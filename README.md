@@ -41,6 +41,8 @@ lake build Lachesis Sources evtchk
 
 [DETAILS.md](DETAILS.md) describes each result in depth, the small kernels we also proved, how to run the tests, the repository's layout, and the model's assumptions and limits. [Lachesis/README.md](Lachesis/README.md) describes the model's design.
 
+An independent [AMD experiment](AMD/README.md) checks the machine code of two small wave32 kernels on gfx1201. Run `bash AMD/check.sh` to check its proofs with Lean alone.
+
 ## License
 
 Apache-2.0, except the production kernels and some hardware-test sources, which keep their own licenses ([NOTICE](NOTICE)).

@@ -1,0 +1,19 @@
+name = "lachesis-amd"
+version = "0.1.0"
+defaultTargets = ["LachesisAMD", "amdchk"]
+
+[[input_file]]
+name = "guardedHex"
+path = "kernels/guarded.hex"
+
+[[input_file]]
+name = "fillHex"
+path = "kernels/fill.hex"
+
+[[lean_lib]]
+name = "LachesisAMD"
+needs = ["guardedHex", "fillHex"]
+
+[[lean_exe]]
+name = "amdchk"
+root = "Main"

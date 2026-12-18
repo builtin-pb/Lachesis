@@ -1,0 +1,64 @@
+{
+  "observed_utc": "2026-12-18T06:44:54.519348+00:00",
+  "target": "gfx1201",
+  "device": "AMD Radeon AI PRO R9700",
+  "hip_runtime": 71626385,
+  "compiler": [
+    "HIP version: 7.16.26385-0000000",
+    "AMD clang version 24.0.0git (https://github.com/ROCm/llvm-project.git d6f6cb691863e9258034ab48c1dfce21689d5606)"
+  ],
+  "threads": [
+    1,
+    2,
+    31,
+    32,
+    33,
+    63,
+    64,
+    65,
+    127,
+    128,
+    257,
+    1023,
+    1024
+  ],
+  "values": [
+    0,
+    305419896,
+    4294967295
+  ],
+  "groups": {
+    "guarded": [
+      1,
+      3
+    ],
+    "fill": [
+      1
+    ]
+  },
+  "lean_toolchain": "leanprover/lean4:v4.35.0",
+  "sources": {
+    "Check.lean": "a98da6aec5e339437aa9631be5480625737b41774eec1905a085ce8279f11202",
+    "Decode.lean": "9a90629fceb08bd40c6c753410d1b2d338e35afd152e5bd5792f0e2f9d664afb",
+    "Model.lean": "d2ea181d9812da038ff7b91354e4193eb27fc12d3255bfd94966bbf5e41a8943",
+    "Proofs.lean": "a8485f5061a8063f6c56836fcaad93f4b5a35cecef41c7ef409b7b71468a9a92",
+    "Main.lean": "6cfbbb26d54b252437491ad57b83280a0872080d4876d7b42913fc0467a4a7f6",
+    "verify.py": "4aa32c8f57772d1b6e0aa76fa3879a559be2e792bb5405143a80066ebb957e4d"
+  },
+  "guarded": {
+    "launches": 78,
+    "predicted_stores": 78,
+    "words_checked_per_launch": 1026,
+    "hex_sha256": "0209c29c2100565f6e68b7b1b4281900f1865860a1722475ad4b557ba0a583fd",
+    "hsaco_sha256": "66b2da6265cbc5c172a2e9bdbcb0b552f0a0a0236d6095859038175899f90e39",
+    "hip_sha256": "aa7e70ba14786aea68645819f75615c83af9338a8ccecd100a9208d4543f1ff8"
+  },
+  "fill": {
+    "launches": 39,
+    "predicted_stores": 8550,
+    "words_checked_per_launch": 1026,
+    "hex_sha256": "9ab076242d635133b88b233cec840f2a2712fb21f36447937ba9112c4fc431dc",
+    "hsaco_sha256": "11a64b40cc4b6492c9d4de2b97ceb3343d23538c4dd289dec867362838fbfc2d",
+    "hip_sha256": "3e750f8c6ed27dd1ddf3fa21521abf078056a363e625dd8c5835ce96b342c0c6"
+  }
+}
