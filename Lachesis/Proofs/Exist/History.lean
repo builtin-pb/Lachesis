@@ -230,7 +230,7 @@ theorem Same.symm {e : E} {u : F} (h : Same G H e u) : Same H G u e :=
 
 theorem Snapshot.embed {f : E → F} (same : ∀ e, Same G H e (f e))
     (ord : ∀ a b, ρ a < ρ b ↔ σ (f a) < σ (f b))
-    (h : Snapshot G ρ (fun _ => True) M) : Snapshot H σ (Set.range f) M := by
+    (h : Snapshot G ρ (fun _ => True) M) : Snapshot H σ (· ∈ Set.range f) M := by
   intro l
   obtain ⟨w,_,hw,hl,he,hm⟩ := h l
   refine ⟨f w,⟨_,rfl⟩,(same _).writes.mpr hw,((same _).mem l).mpr hl,

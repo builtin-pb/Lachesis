@@ -84,7 +84,7 @@ theorem soft_pc {f : Profile ℓ runs} {c : Nat} {b : Matrix.Block ℓ c}
     (v : Visit b f x i) (hp : Cut.Page inspect f x rows) :
     ∀ k < (code d (b.z == 0)).length, (x.st (i+k)).pc = first (b.z == 0)+k := by
   intro k hk
-  have le : k ≤ width (b.z == 0) := by simp only [code,List.length_take] at hk; omega
+  have le : k ≤ width (b.z == 0) := by simp only [Softmax.code,List.length_take] at hk; omega
   rw [location hp (by have := v.before; omega),v.atPos k le]
   rfl
 

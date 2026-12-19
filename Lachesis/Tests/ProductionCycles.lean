@@ -145,7 +145,7 @@ private theorem plain_step {t : T} {s z : S} {r : Rec} (h : Valid (e t) s r z) :
         simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at hv
         obtain ⟨_,_,_,_,_,_,h⟩ := hv
         cases h
-        simp [plain]; rintro _ _ _ _ rfl; rfl
+        simp [plain]
       case alu =>
         simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at hv
         obtain ⟨_,_,_,_,h⟩ := hv

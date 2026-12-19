@@ -111,7 +111,7 @@ theorem follows (hw : cfg.window = e.window) (hs : Sound ρ cfg.reduce)
 
 end Tape
 
-theorem walk_order (h : walk cfg code stop fuel pc b cursor = some p) :
+theorem walk_order {code : Array Line} (h : walk cfg code stop fuel pc b cursor = some p) :
     p.log.Pairwise (fun x y => x.1 < y.1) ∧
     (∀ y ∈ p.log, pc ≤ y.1 ∧ y.1 < code.size) ∧ p.log ≠ [] := by
   induction fuel generalizing pc b p cursor with

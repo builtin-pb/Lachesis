@@ -62,12 +62,14 @@ private theorem other_away {i : Instr Reg} {ch : Choice i} (hi : other i)
     first
       | exact warp_away ‹_›
       | simp [Away,StepOut.isBar,Ev.fp]
-  all_goals
-    intro x
-    intros
-    subst x
-    apply no_bar ‹_›
-    exact (List.of_mem_zip ‹_›).1
+  all_goals first
+    | (intro x
+       intros
+       subst x
+       apply no_bar ‹_›
+       exact (List.of_mem_zip ‹_›).1)
+    | (intros
+       exact no_bar ‹_› (List.of_mem_zip ‹_›).1 _ _)
 
 theorem barrier_unpaired (hc : barrierCheck d) : d.paired = false :=
   by simpa using ((Bool.and_eq_true _ _).mp ((Bool.and_eq_true _ _).mp hc).1).1

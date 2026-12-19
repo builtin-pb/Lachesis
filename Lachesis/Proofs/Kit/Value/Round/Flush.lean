@@ -20,6 +20,7 @@ theorem f32_magnitude (hf : (f32.ex false w).fin = true) : w % 2^31 < 255*2^23 :
   let v := f32.model w
   have h : v.expField ≠ 255 := by
     rw [Fmt.decode] at ht
+    dsimp only at ht
     split at ht
     · contradiction
     next hv =>

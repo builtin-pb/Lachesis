@@ -27,6 +27,7 @@ private theorem updated (w : G.wv a = .mbar s) (u : Update G a (.mb k dt)) :
     have eq := Val.mbar.inj val
     refine ⟨?_,.inr ⟨h.1,eq.symm⟩⟩
     rw [←eq,MbState.step]
+    dsimp only
     split <;> simp
   have eq := Val.mbar.inj val
   exact ⟨eq ▸ le_rfl,.inl eq.symm⟩

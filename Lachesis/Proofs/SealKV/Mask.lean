@@ -19,10 +19,10 @@ private theorem negInf_word {w : Nat} (hw : w < 2^32) (h : f32.ex false w = .inf
       have hn := Bool.eq_true_of_not_eq_false hh
       simp [hn] at h
     have hsign : (f32.model w).signBit = true := by simpa [hnan] using h
-    have hinf : (f32.model w).isInf = true := by
+    have hinf : (f32.model w).isInfinite = true := by
       unfold Fmt.decode at hd
       simp only [hnan,Bool.false_or] at hd
-      cases hi : (f32.model w).isInf
+      cases hi : (f32.model w).isInfinite
       · simp [hi] at hd
       · rfl
     have hmsb : 2^31 ≤ w := by

@@ -37,7 +37,7 @@ theorem drain (H : History d f G) (ht : Matrix.Correction c u) (hz : b.z+1 = key
   intro r
   obtain ⟨seg,atPos⟩ := path H ht hz hp hi hpos
   have pc (k) (hk : k < (code d b.g).length) : (x.st (i+k)).pc = start b.g+k := by
-    simp only [code,List.length_take] at hk
+    simp only [Normalize.code,List.length_take] at hk
     obtain ⟨h₁,h₂⟩ := atPos k (by omega)
     rw [Softmax.location hp h₁,h₂]
     rfl

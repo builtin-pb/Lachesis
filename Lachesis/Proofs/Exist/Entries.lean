@@ -35,7 +35,7 @@ def row (t : T) (i : Nat) (r : StepOut L) (k : Nat) : List (Entry T L) :=
 theorem owned_map (xs : List (Ev L)) : (owned t i k xs).map Prod.snd = xs.filterMap ownStep := by
   conv => rhs; rw [← List.zipIdx_map_fst 0 xs,List.filterMap_map]
   rw [owned,List.map_filterMap]
-  apply List.filterMap_congr
+  apply List.filterMap_congr rfl
   intro p _
   cases h : ownStep p.1 <;> simp [h]
 

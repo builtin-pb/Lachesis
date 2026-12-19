@@ -34,7 +34,7 @@ private theorem bf16_word (s : Bool) {b : Nat} (hb : b < 32640) :
       (((if s then 32768 else 0) + b) &&& (2^7-1)) = b%128
     rw [Nat.and_two_pow_sub_one_eq_mod,Nat.and_two_pow_sub_one_eq_mod]
     split <;> omega
-  have hf : (v.isNaN || v.isInf) = false := by
+  have hf : (v.isNaN || v.isInfinite) = false := by
     change (((v.expField == 255) && (v.fracField != 0)) ||
       ((v.expField == 255) && (v.fracField == 0))) = false
     simp [hfields.1,show b/128 ≠ 255 by omega]
