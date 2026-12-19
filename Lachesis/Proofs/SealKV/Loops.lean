@@ -88,7 +88,7 @@ private theorem finish (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ
   obtain ⟨hpc,hb⟩ := arrival_same (j' := j) hit hbank
   have hline : (env ℓ d t).code[s.pc]? = some (none,.alu outCvt 192 [.reg 191,.reg 190]) := by
     rw [hpc]; exact hd.cvt0
-  apply pack (n := 6) hline hf hb (by native_decide) (by native_decide)
+  apply pack (n := 6) hline hf hb (by rw [getElem?_bank]; decide +kernel) (by rw [getElem?_bank]; decide +kernel)
   intro u hup hu hbu
   have hup' : u.pc = 227 := by omega
   apply segment hd (n := 3) (xs := [outStore false]) (hd.outAfter false) hup' hu hbu (noRules _)
@@ -100,7 +100,7 @@ private theorem finish (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ
     obtain ⟨hpc',hstore⟩ := arrival_same (j' := j) hit hbz
     have hline' : (env ℓ d t).code[z.pc]? = some (none,.alu outCvt 195 [.reg 194,.reg 193]) := by
       rw [hpc']; exact hd.cvt1
-    apply pack (n := 2) hline' hz hstore (by native_decide) (by native_decide)
+    apply pack (n := 2) hline' hz hstore (by rw [getElem?_bank]; decide +kernel) (by rw [getElem?_bank]; decide +kernel)
     intro v hvp hv hbv
     have hvp' : v.pc = 231 := by omega
     apply segment hd (n := 1) (stop := 232) (cut := fun pc _ => pc == 232)
@@ -277,7 +277,7 @@ theorem change_log {t : Thread ℓ} {p : Nat} {tail : Bool} {j j' : Nat} {s : St
     (h : Holds (vals t p tail j) (bank (headerRegs tail)) s) :
     Holds (vals t p tail j') (bank (headerRegs tail)) s := by
   have hself : realizes (bank (headerRegs tail)) (bindTo []) (fun i => i != 26) (headerRegs tail) = true := by
-    cases tail <;> native_decide
+    cases tail <;> (simp only [realizes, getElem?_bank]; decide +kernel)
   exact h.realizes (ρ' := vals t p tail j') (fun i hi => by
     change vals t p tail j i = vals t p tail j' i
     unfold vals

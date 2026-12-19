@@ -347,10 +347,10 @@ def AtWords (e : Fin 4) (s : State) (q : MergeWords) : Prop :=
 
 theorem words_at_cut {s : State} {ρ : Valuation} {b : Bool}
     (h : Holds ρ (bank (headerRegs b)) s) (e : Fin 4) : ∃ q, AtWords e s q := by
-  have hm : (bank (headerRegs b))[50]? = some none := by cases b <;> native_decide
-  have hl : (bank (headerRegs b))[51]? = some none := by cases b <;> native_decide
+  have hm : (bank (headerRegs b))[50]? = some none := by rw [getElem?_bank]; cases b <;> decide +kernel
+  have hl : (bank (headerRegs b))[51]? = some none := by rw [getElem?_bank]; cases b <;> decide +kernel
   have ha : (bank (headerRegs b))[accumReg e]? = some none := by
-    cases b <;> fin_cases e <;> native_decide
+    rw [getElem?_bank]; cases b <;> fin_cases e <;> decide +kernel
   obtain ⟨m,hm',_⟩ := h hm
   obtain ⟨l,hl',_⟩ := h hl
   obtain ⟨a,ha',_⟩ := h ha

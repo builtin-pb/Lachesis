@@ -71,6 +71,17 @@ def bank : Bindings → Bank
   | [] => ∅
   | (d,v) :: ds => (bank ds).insert d v
 
+/-- A register's binding in `bank ds` is its first in `ds`, so the kernel can decide a lookup without the hash map. -/
+theorem getElem?_bank (ds : Bindings) (d : Nat) : (bank ds)[d]? = ds.lookup d := by
+  induction ds with
+  | nil => simp [bank]
+  | cons z ds ih =>
+    obtain ⟨d',v⟩ := z
+    rw [bank, Std.HashMap.getElem?_insert, ih]
+    by_cases h : d' = d
+    · subst h; simp [List.lookup]
+    · simp [List.lookup, h, beq_false_of_ne (Ne.symm h)]
+
 def realizes (b : Bank) (f : Nat → Term) (allow : Nat → Bool) (ds : Bindings) : Bool :=
   ds.all fun (d,v) =>
     match v with
