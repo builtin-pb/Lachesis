@@ -1,0 +1,40 @@
+PASS
+arm PS: 6648 instructions (PS 6648)
+ok   work family ATOMS: 8 in PS, 8 here (8 expected)
+ok   work family F2FP: 320 in PS, 320 here (320 expected)
+ok   work family FADD: 8 in PS, 8 here (8 expected)
+ok   work family FADD2: 263 in PS, 263 here (263 expected)
+ok   work family FFMA: 2 in PS, 2 here (2 expected)
+ok   work family FFMA2: 264 in PS, 264 here (264 expected)
+ok   work family FMNMX: 61 in PS, 61 here (61 expected)
+ok   work family FMNMX3: 185 in PS, 185 here (185 expected)
+ok   work family FMUL: 9 in PS, 9 here (9 expected)
+ok   work family FMUL2: 256 in PS, 256 here (256 expected)
+ok   work family FSEL: 269 in PS, 269 here (269 expected)
+ok   work family FSETP: 9 in PS, 9 here (9 expected)
+ok   work family LDS: 19 in PS, 19 here (19 expected)
+ok   work family LDTM: 44 in PS, 44 here (44 expected)
+ok   work family MUFU: 342 in PS, 342 here (342 expected)
+ok   work family STAS: 1 in PS, 1 here (1 expected)
+ok   work family STG: 2 in PS, 2 here (2 expected)
+ok   work family STS: 55 in PS, 55 here (55 expected)
+ok   work family STTM: 28 in PS, 28 here (28 expected)
+ok   work family UTCATOMSWS: 3 in PS, 3 here (3 expected)
+ok   work family UTCBAR: 12 in PS, 12 here (12 expected)
+ok   work family UTCHMMA: 64 in PS, 64 here (64 expected)
+ok   work family UTMACCTL: 4 in PS, 4 here (4 expected)
+ok   work family UTMACMDFLUSH: 2 in PS, 2 here (2 expected)
+ok   work family UTMALDG: 10 in PS, 10 here (10 expected)
+ok   work family UTMASTG: 4 in PS, 4 here (4 expected)
+ok   mbarrier wait probes (SYNCS.*PHASECHK*): 196 in PS, 196 here (unchanged expected)
+ok   remote arrives (SYNCS.ARRIVE*.RED*): 37 in PS, 37 here (unchanged expected)
+ok   MEMBAR.ALL.GPU: 34 in PS, 34 here (unchanged expected)
+ok   CCTL: 66 in PS, 66 here (unchanged expected)
+note fence-like opcodes (PS -> here): CCTL.IVALL 66->66, CGAERRBAR 34->34, ERRBAR 34->34, FENCE.VIEW.ASYNC.S 21->21, FENCE.VIEW.ASYNC.T 8->8, MEMBAR.ALL.CTA 45->45, MEMBAR.ALL.GPU 34->34
+ok   setmaxnreg plan: entry 128 registers (PS 128), releases to [48, 80], softmax asks [192]: met; spill stores 448 B, loads 520 B (PS: 448, 520; reported)
+note work family LDS in collective fallback blocks: 1 in PS, 1 here
+note work family STS in collective fallback blocks: 1 in PS, 1 here
+note work family UTCBAR in collective fallback blocks: 5 in PS, 5 here
+note work family UTCHMMA in collective fallback blocks: 32 in PS, 32 here
+note work family UTMALDG in collective fallback blocks: 4 in PS, 4 here
+note work family UTMASTG in collective fallback blocks: 2 in PS, 2 here

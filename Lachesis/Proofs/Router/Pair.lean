@@ -77,7 +77,7 @@ private theorem elected (h : Point y 156 5 5 12 (electionRegs y flag)) :
     obtain ⟨hw,h⟩ := h.storeWith rfl (by
         exact congrArg some (shared_address (base := 512) (p := y.t.2.val/32) (by omega)))
       rfl (by decide) (by decide)
-      (shared_bytes y.decoded y.t (p := 512+y.t.2.val/32) (by omega)) (.shared (.group hs))
+      (shared_bytes y.decoded y.hc.cluster y.t (p := 512+y.t.2.val/32) (by omega)) (.shared (.group hs))
     rw [Nat.mod_eq_of_lt (show v < 2^(8*4) from AluOp.gives_f32_lt hv)] at hw
     exact ⟨⟨hl,fun _ => ⟨v,hv,hw⟩⟩,h.keep ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩⟩
   · rw [ite_eq_right hs,ite_eq_left rfl] at h

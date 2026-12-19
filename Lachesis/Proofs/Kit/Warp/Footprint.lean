@@ -188,6 +188,46 @@ theorem placed_mmaReads {x : Mma} {h : Nat} {rs : List (List L × AsyncOperand)}
            exact placed_mmaCells hds l hl)
       | (simp only [Option.pure_def, Option.some.injEq] at hcs; subst hcs; simp at hp)
 
+/-- An MMA reads no map: its operands are Tensor Memory, shared memory and its accumulator. -/
+theorem mmaReads_not_map {x : Mma} {ss : List (Side L)} {h : Nat} {rs : List (List L × AsyncOperand)}
+    (hm : env.mmaReads x ss h = some rs) : ∀ p ∈ rs, ∀ a ok, p.2 ≠ .map a ok := by
+  unfold Env.mmaReads at hm
+  simp only [Option.bind_eq_bind] at hm
+  obtain ⟨c, -, hm⟩ := Option.bind_eq_some_iff.1 hm
+  suffices ∀ p ∈ rs, p.2 = .tmem ∨ p.2 = .src ∨ p.2 = .acc by
+    intro p hp a ok
+    rcases this p hp with h | h | h <;> rw [h] <;> nofun
+  intro p hp
+  split at hm
+  all_goals
+    obtain ⟨as, has, hm⟩ := Option.bind_eq_some_iff.1 hm
+    obtain ⟨bs, hbs, hm⟩ := Option.bind_eq_some_iff.1 hm
+    split at hm
+  all_goals
+    obtain ⟨cs, hcs, hm⟩ := Option.bind_eq_some_iff.1 hm
+    obtain ⟨fs, hfs, hm⟩ : ∃ fs, (∀ q ∈ fs, q.2 = .tmem) ∧ some (as :: bs ++ cs ++ fs) = some rs := by
+      split at hm
+      · exact ⟨[], by simp, by simpa using hm⟩
+      · obtain ⟨fa, hfa, hm⟩ := Option.bind_eq_some_iff.1 hm
+        obtain ⟨fb, hfb, hm⟩ := Option.bind_eq_some_iff.1 hm
+        refine ⟨_, ?_, by simpa only [Option.pure_def, Option.bind_some] using hm⟩
+        simp
+    obtain rfl := Option.some.inj hm
+    obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.1 has
+    simp only [List.mem_cons, List.mem_append] at hp
+    rcases hp with ((rfl | hp) | hp) | hp
+    · simp
+    · obtain ⟨_, -, h⟩ := mapM_mem hbs p hp
+      obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.1 h
+      simp
+    · first
+        | obtain rfl := Option.some.inj hcs; cases hp
+        | obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.1 hcs
+          split at hp
+          · cases hp
+          · obtain rfl := List.mem_singleton.mp hp; simp
+    · simp [hfs p hp]
+
 theorem Placed.bar {wr : Bool} (b : BarId) : Placed env i wr (env.bar b) := .inr (.inl ⟨b, rfl⟩)
 
 theorem Placed.round {wr : Bool} (m : Nat) : Placed env i wr (env.round m) := .inr (.inr (.inl ⟨m, rfl⟩))
@@ -282,12 +322,28 @@ theorem instr_fp (hp : env.pair = none) {c : Choice i} (h : Instr.step env s i c
       · split at hb
         · simp at hb; subst hb; exact hd l (List.mem_of_mem_drop hl)
         · simp at hb
+  case cpFenceProxy dst src =>
+    obtain ⟨mt, v, n⟩ := c
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
+    obtain ⟨d', -, _, -, ⟨r0, s0⟩, hm, ls, hls, h⟩ := h
+    obtain ⟨-, pre, sync, post, he, hs, hpre, hpost⟩ := meetStep_fp (by simp) hm
+    have hrd := placed_bytes (i := .cpFenceProxy dst src) hls (wr := false) (by simp)
+    split at h <;> simp only [Option.bind_eq_some_iff, Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
+    · obtain ⟨-, -, lw, hlw, rfl, -⟩ := h
+      refine ⟨by simp, [.acc ⟨ls, .read .weak .ret v⟩] :: [.acc ⟨lw, .write .weak n⟩] ::
+        [.fence (.tmapRelease (some d'))] :: pre, sync, post, by simp [he], hs, ?_, hpost⟩
+      simp only [List.mem_cons, forall_eq_or_imp]
+      exact ⟨by simpa [Beside, Op.writes] using hrd,
+        by simpa [Beside, Op.writes] using placed_bytes (i := .cpFenceProxy dst src) hlw (wr := true) (by simp),
+        by simp [Beside], hpre⟩
+    · obtain ⟨rfl, -⟩ := h
+      refine ⟨by simp, [.acc ⟨ls, .read .weak .ret v⟩] :: pre, sync, post, by simp [he], hs, ?_, hpost⟩
+      simp only [List.mem_cons, forall_eq_or_imp]
+      exact ⟨by simpa [Beside, Op.writes] using hrd, hpre⟩
   case cpBulk dw sw dst src sz mb cm g =>
-    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-    obtain ⟨_, -, _, -, mb', -, _, -, _, -, ps, -, h⟩ := h
-    simp only [Option.pure_def, Option.some.injEq,
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
       Prod.mk.injEq] at h
-    obtain ⟨ls, hls, _, -, _, -, us, hus, rfl, -⟩ := h
+    obtain ⟨_, -, _, -, mb', -, _, -, _, -, _, -, lm, hlm, _, -, _, -, ls, hls, _, -, _, -, us, hus, rfl, -⟩ := h
     refine Fp.plain (fun u hu b hb l hl => ?_) (by simp [Beside])
     obtain ⟨⟨⟨dw', ad⟩, v, w⟩, hx, he⟩ := mapM_mem hus u hu
     have hdw : ∀ {wr : Bool}, wr = true → dw' = .sp .param → writesParam (.cpBulk dw sw dst src sz mb cm g) = true :=
@@ -302,6 +358,14 @@ theorem instr_fp (hp : env.pair = none) {c : Choice i} (h : Instr.step env s i c
       simp only [Option.bind_eq_some_iff] at hp
       obtain ⟨_, -, hp⟩ := hp
       exact .loc hp hdw
+    rcases List.mem_append.1 hb with hb | hb
+    · simp only [Option.mem_toList, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hb
+      obtain ⟨l', rfl, _, -, rfl⟩ := hb
+      split_ifs at hlm <;> first
+        | (simp only [Option.map_eq_map, Option.map_eq_some_iff, Option.some.injEq, exists_eq_right] at hlm
+           exact placed_bytes hlm (by simp [Op.writes]) l hl)
+        | simp at hlm
+    obtain ⟨-, hb⟩ := List.mem_ite_nil_right.1 hb
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hb
     rcases hb with ((rfl | rfl) | hb) | hb
     · obtain ⟨_, -, hp⟩ := mapM_mem hls l hl

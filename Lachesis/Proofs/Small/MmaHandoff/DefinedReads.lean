@@ -118,8 +118,21 @@ theorem plain_defined (hd : decodeKernelText text = .ok d) (h : X.Admitted) {e :
     obtain ⟨n, hn⟩ := plain_src hA hx hd h hr hi hobj hrf
     simp [hn, Val.obj]
   rcases plain_read hA hx hd hr hi hobj with ⟨t, v, he⟩ | ⟨t, n, v, he⟩ | ⟨t, n, v, -, he⟩ |
-      ⟨t32, j, a, fp, op, v, -, -, he, -⟩ | ⟨t, j, l, v, -, -, he⟩ <;>
-  · intro x hx'
+      ⟨t32, j, a, fp, op, v, -, hj, he, -⟩ | ⟨t, j, l, v, -, -, he⟩
+  case' inr.inr.inr.inl =>
+    obtain rfl : op = .src := by
+      obtain ⟨t', _, _, hxi, ⟨-, -, _, rd, _, _, _, hok, -, ⟨p, hp, hb⟩ | ⟨-, hb⟩⟩ | ⟨-, -, _, hb⟩ |
+        ⟨-, hn, _, _, _, _, -, -, _, -, -⟩⟩ := unit_shape hA hx he
+      · obtain ⟨-, -, -, hrd, -⟩ := hok
+        rw [KLaunch.line_cta t'.1] at hrd
+        obtain ⟨as, bs, rfl, -⟩ := mma_reads_at hd hrd
+        rcases List.mem_pair.mp (List.of_mem_zip hp).1 with h | h <;> rw [h] at hb <;> cases hb <;> rfl
+      · simp at hb
+      · simp [Access.signal] at hb
+      · simp only [hj, Event.own.injEq, Prod.mk.injEq] at hxi
+        omega
+  all_goals
+    intro x hx'
     simp only [Exec.acc?, he, Option.mem_def, Option.some.injEq] at hx'
     subst hx'
     simp [Exec.rv, Exec.acc?, he, Op.rv?, Op.mapR] at hm

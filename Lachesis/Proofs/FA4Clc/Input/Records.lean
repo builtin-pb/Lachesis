@@ -75,7 +75,7 @@ theorem Execution.record {mask : Guard Nat} {dst src mb : Src Nat} {cs : List (S
     have arr : Footprints.array d 232448 = some Out.storage := congrArg Prod.fst (FA4.of_decode Out.addressSpace hd)
     simp only [transfers,Tiles.audit,arr,Option.any_some] at audit
     obtain ⟨args,values,ok⟩ := (Watch.certified audit).passes (tape := tape)
-      (checked.blocks ℓ (block_of hd hc.admits)) checked.ready hr lt line on rfl
+      (checked.blocks ℓ (block_of hd hc.admits) hc.cluster) checked.ready hr lt line on rfl
     have taken := Flow.took (e := (ℓ.prog d).env t) (s := (tape t).st n)
       line on live ((tape t).step atN)
     obtain ⟨sh,a,m,p,eq,box⟩ := (Tiles.active (c := t.1) (t := t.2) (dst := dst)
@@ -85,7 +85,7 @@ theorem Execution.record {mask : Guard Nat} {dst src mb : Src Nat} {cs : List (S
     have v : ((tape t).st n).val ((ℓ.prog d).env t) dst = some sh := (mapM_head.mp values).1
     have atSlot := Option.some.inj (v.symm.trans dest)
     rw [atSlot,Nat.add_assoc 1024] at box
-    exact as_box (t := t) (Out.storage_eq hd hc.smem).2 box
+    exact as_box (t := t) (Out.storage_eq hd hc.cluster hc.smem).2 box
 
 theorem Execution.at_load (home : t.1 = w.home) (warp : t.2.val/32 = 14)
     (won : f.wins t) (hu : u < 2) (hit : f.reached t (b.load u)) :

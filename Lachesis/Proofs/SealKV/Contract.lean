@@ -89,6 +89,8 @@ structure Contract (d : KDecoded) (s : Shape) : Prop where
   /-- Ordinary legal launch and argument widths, with disjoint allocations
   outside the declared variables. -/
   admits : ℓ.Admits d
+  /-- Clusters of one CTA (S:1681–1685); a launch at another cluster shape is not covered. -/
+  cluster : ℓ.cluster = (1, 1, 1)
   /-- A B300 launch, one-dimensional blocks and grid, no dynamic shared
   memory and only scalar kernel parameters. -/
   arch : ℓ.arch = Env.b300

@@ -13,8 +13,8 @@ variable {ℓ : KLaunch} {runs : Thread ℓ → List (StepOut Loc)} {f : Profile
 
 theorem Touch.data (h : Touch f G t p i e) : G.Data e := by
   obtain ⟨a,he,h⟩ := h.2
-  rcases h with ⟨_,_,⟨_,_,_,_,rfl⟩ | ⟨_,rfl⟩⟩ | ⟨_,_,_,_,h⟩
-  · exact .unit_read he
+  rcases h with ⟨_,_,⟨_,_,_,hr,rfl⟩ | ⟨_,rfl⟩⟩ | ⟨_,_,_,_,h⟩
+  · exact .unit_read he fun _ h => by subst h; simp [reads, inputFP] at hr; split at hr <;> simp at hr
   · exact .unit_write he
   · split at h <;> obtain ⟨_,rfl⟩ := h
     · exact .unit_write he

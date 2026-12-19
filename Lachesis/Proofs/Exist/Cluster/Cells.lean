@@ -15,11 +15,11 @@ open Front Realizable Realizable.Layout
 variable {ℓ : KLaunch} {d : KDecoded} {c t u : Nat} {ss : List (Side Loc)}
 
 theorem Frame.peer (geo : Frame ℓ d) (hp : d.paired) (valid : c < ℓ.nctas) :
-    ∃ u, peerCta (ℓ.clusters d) c = some u ∧ u ≠ c := by
+    ∃ u, peerCta (ℓ.clusters) c = some u ∧ u ≠ c := by
   have even := geo.pairs hp
-  let K := ℓ.clusters d
-  have lt : K.rank c < PTX.vol d.cluster := K.rank_lt geo.tiles c
-  have h : K.rank c ^^^ 1 < PTX.vol d.cluster := by
+  let K := ℓ.clusters
+  have lt : K.rank c < PTX.vol ℓ.cluster := K.rank_lt geo.tiles c
+  have h : K.rank c ^^^ 1 < PTX.vol ℓ.cluster := by
     have := Nat.even_iff.mp even
     by_cases hp : Even (K.rank c)
     · rw [Nat.xor_one_of_even hp]
@@ -40,7 +40,7 @@ structure SideAt (c u : Nat) (b : Side Loc) : Prop where
   shared : ∀ a w n, b.sh a = some (w,n) → w ≠ .sp .tmem
 
 theorem paired_env (hp : d.paired) :
-    (ℓ.env d c t).pair = some (pairOf (ℓ.clusters d) c) := ite_eq_left hp
+    (ℓ.env d c t).pair = some (pairOf (ℓ.clusters) c) := ite_eq_left hp
 
 theorem Frame.sides (geo : Frame ℓ d) (hp : d.paired)
     (valid : c < ℓ.nctas) (hs : (ℓ.env d c t).sides = some ss) :
@@ -181,7 +181,7 @@ private theorem mma_index {x : Mma} {k : Nat} (ho : x.ok k) {r i s j}
       tmemAt x.d (x.dAt s j k).1 (x.dAt s j k).2) : r = s ∧ i = j := by
   have hm := ho
   simp only [Mma.ok,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hm
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨_,shape⟩,_⟩,low⟩,hi'⟩,div⟩,_⟩,_⟩,_⟩ := hm
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨_,shape⟩,_⟩,_⟩,low⟩,hi'⟩,div⟩,_⟩,_⟩,_⟩ := hm
   by_cases special : k = 2 ∧ x.m = 128
   · obtain ⟨rfl,h⟩ := special
     have hn : 0 < x.n ∧ x.n % 2 = 0 := by

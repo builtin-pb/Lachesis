@@ -21,7 +21,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {E : Type}
   {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
 
 set_option maxHeartbeats 800000 in
-theorem initial (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
+theorem initial (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
     (maps : ∀ i ∈ [5,6,7,8], ∃ m ∈ FA4.mapAt ℓ d i, FA4.Tile m)
     (hr : (ℓ.prog d).Runs runs) (B : Exec.Protocol.Prefix (ℓ.prog d) runs G) (ha : G.Admitted)
     (inj : Function.Injective name)
@@ -42,15 +42,15 @@ theorem initial (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1
             let code := (tr j).trace.map Stamp.toPacket
             ((chart.layout description.crew code G).plan a.mode (tr j).trace).Rules G := by
   obtain ⟨g,⟨ready,_,addresses,after,launch,_⟩,_,a,free,entry,skippable,area,links⟩ := identified hd
-  refine ⟨g,a,launch ℓ block,ready,free,skippable,area.tests,links,?_⟩
+  refine ⟨g,a,launch ℓ block single,ready,free,skippable,area.tests,links,?_⟩
   intro win tape el
-  refine ⟨fun t => area.atLane (t := t) (launch ℓ block) hr tape el
+  refine ⟨fun t => area.atLane (t := t) (launch ℓ block single) hr tape el
     (w := t.2.val%32 == (win t.1 (t.2.val/32)).val) rfl,?_⟩
-  obtain ⟨f,tr,account⟩ := (launch ℓ block).independent (tape := tape) ready free hr el B ha inj hn
+  obtain ⟨f,tr,account⟩ := (launch ℓ block single).independent (tape := tape) ready free hr el B ha inj hn
     (Includes.full G name) (fun _ => le_rfl) (credited addresses maps win)
   have known := account.whole B inj hn entry
-  exact ⟨f,tr,account,known.seeds,account.protect known hr B ha inj hn entry reserve (ready.fenced (launch ℓ block).unpaired after hr B 0),fun j =>
-    (account.projects known hr B ha inj hn entry reserve (ready.fenced (launch ℓ block).unpaired after hr B 0) j).rules
+  exact ⟨f,tr,account,known.seeds,account.protect known hr B ha inj hn entry reserve (ready.fenced (launch ℓ block single).unpaired after hr B 0),fun j =>
+    (account.projects known hr B ha inj hn entry reserve (ready.fenced (launch ℓ block single).unpaired after hr B 0) j).rules
       (tr j).checked ha⟩
 
 #print axioms initial

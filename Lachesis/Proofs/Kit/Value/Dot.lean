@@ -107,7 +107,7 @@ theorem dot_error {a b : { xs : List Nat // xs.length = 16 }} {c : Nat}
     let xs := a.val.zip b.val
     let ys := xs.map fun p => ((f.ex false p.1).toRat : ℝ) * ((f.ex false p.2).toRat : ℝ)
     let C := ((f32.ex false c).toRat : ℝ)
-    ∃ d, dot ⟨.tc,f,f,f32,f32,16,Env.b300,none⟩ blackwell [] [] a b c = some d ∧
+    ∃ d, dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ blackwell [] [] a b c = some d ∧
       (f32.ex false d).fin = true ∧ (ys.map abs).sum ≤ 2^36 ∧
       |((f32.ex false d).toRat : ℝ)| ≤ |C| + (ys.map abs).sum ∧
       ∀ S B : ℝ, |C| + (ys.map abs).sum ≤ S → S ≤ B → (∀ p ∈ xs,
@@ -138,12 +138,12 @@ theorem dot_error {a b : { xs : List Nat // xs.length = 16 }} {c : Nat}
   obtain ⟨d,hd,hfin,hd',hr⟩ := roundD_error
     (hm.trans_lt (by unfold C; linarith only [hc.2,hbound']))
   refine ⟨d,?_,hfin,hbound',hd'.trans hm,?_⟩
-  · simp only [dot,hps]
-    simp only [blackwell,hf.1,Key.terms,Option.bind_eq_bind,Option.bind_some,Option.getD_none,
+  · simp only [dot,Elt.decode,hps]
+    simp only [blackwell,Elt.bits,hf.1,Key.terms,Option.bind_eq_bind,Option.bind_some,Option.getD_none,
       show (8*32/16 : Nat) = 16 from rfl,
       one_chunk (show (ps.map (·, false)).length = 16 by simpa using hlen),
       plain_anchors,List.map_nil,List.foldl_nil,List.map_map,Function.comp_def,List.map_id',
-      List.foldlM_cons,List.foldlM_nil,addChunk,ht,show f32 ≠ f16 by decide,↓reduceIte,he,hd,Option.pure_def]
+      List.foldlM_cons,List.foldlM_nil,addChunk,Elt.decode,ht,show Elt.fl f32 ≠ Elt.fl f16 by decide,↓reduceIte,he,hd,Option.pure_def]
   intro S B hs hle hB
   have hpos : 0 ≤ (ys.map abs).sum := List.sum_nonneg fun x hx => by
     obtain ⟨y,_,rfl⟩ := List.mem_map.mp hx
@@ -165,7 +165,7 @@ theorem dot_finite {a b : { xs : List Nat // xs.length = 16 }} {c j : Nat}
     (hb : ∀ w ∈ b.val, Operand f w)
     (hj : j < 2^90)
     (hc : (f32.ex false c).fin = true ∧ |((f32.ex false c).toRat : ℝ)| ≤ (j : ℝ)*2^36) :
-    ∃ d, dot ⟨.tc,f,f,f32,f32,16,Env.b300,none⟩ blackwell [] [] a b c = some d ∧
+    ∃ d, dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ blackwell [] [] a b c = some d ∧
       (f32.ex false d).fin = true ∧ |((f32.ex false d).toRat : ℝ)| ≤ ((j+1 : Nat) : ℝ)*2^36 := by
   have hj' : (j:ℝ) < 2^90 := by exact_mod_cast hj
   obtain ⟨d,hd,hf,hs,hm,_⟩ := dot_error hf ha hb ⟨hc.1,hc.2.trans (by linarith)⟩

@@ -139,6 +139,6 @@ theorem Drain.async (h : Drain w f G t i g u j e) : G.proxy e = .async := by
     obtain ⟨_,_,_,rfl⟩ := inside _ hl
     rw [H.run.events.space]
     rfl
-  simp [Exec.proxy,ev,Op.obj,h.payload.issue.2,AsyncOp.asyncProxy,AsyncOp.bulk,hf]
+  simp [Exec.proxy,ev,Op.obj,Op.operand?,h.payload.issue.2,AsyncOp.asyncProxy,AsyncOp.bulk,hf]
 
 end Lachesis.FA4Clc.Proof.Output

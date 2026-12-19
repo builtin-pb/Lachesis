@@ -37,15 +37,17 @@ theorem local_bytes (hd : Decoded d) (t : Fin ℓ.nctas × Fin ℓ.nthreads) {p}
     simp only [List.findSome?_cons,depot,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq,Nat.mod_one,and_true]
     split_ifs <;> simp <;> omega
 
-theorem shared_bytes (hd : Decoded d) (t : Fin ℓ.nctas × Fin ℓ.nthreads) {p} (hp : p < 520) :
+theorem shared_bytes (hd : Decoded d) (single : ℓ.cluster = (1, 1, 1)) (t : Fin ℓ.nctas × Fin ℓ.nthreads) {p}
+    (hp : p < 520) :
     ((ℓ.prog d).env t).bytes (.sp .shared) 4 4 (1024+4*p) = some (sharedWord t.1 p) := by
   have h := hd.2.2.2.2.1
   have locate (b : Nat) (hb : b < 4) (al : Nat) :
       ((ℓ.prog d).env t).locate (.sp .shared) al (1024+4*p+b) =
       d.V.locate t.1 t.2 .shared al (1024+4*p+b) := by
     have hw : 1024+4*p+b < PTX.ctaSharedWindow := by unfold PTX.ctaSharedWindow; omega
-    change (d.vars ℓ.dyn).locateIn (ℓ.clusters d) t.1 t.2 (.sp .shared) al (1024+4*p+b) = _
-    simp only [Vars.locateIn,hd.rank,Nat.div_eq_of_lt hw,Nat.mod_eq_of_lt hw,↓reduceIte,
+    have rank : (ℓ.clusters).rank t.1 = 0 := by rw [KLaunch.clusters, single, Clusters.rank_one]
+    change (d.vars ℓ.dyn).locateIn (ℓ.clusters) t.1 t.2 (.sp .shared) al (1024+4*p+b) = _
+    simp only [Vars.locateIn,rank,Nat.div_eq_of_lt hw,Nat.mod_eq_of_lt hw,↓reduceIte,
       KDecoded.vars_none h.2.1]
   unfold sharedWord
   split_ifs <;> apply four_bytes <;> intro b hb al ha
@@ -59,8 +61,8 @@ theorem shared_bytes (hd : Decoded d) (t : Fin ℓ.nctas × Fin ℓ.nthreads) {p
 /-- A miss in the launch's generic allocation range excludes even the
 module's explicit globals, at any access alignment. -/
 private theorem global_clear (hd : Decoded d) (c t n al : Nat)
-    (hm : (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t .generic 1 n = none) :
-    (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t (.sp .global) al n = none := by
+    (hm : (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t .generic 1 n = none) :
+    (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t (.sp .global) al n = none := by
   have h := hd.2.2.2.2.1
   rw [KDecoded.vars_none h.2.1] at hm ⊢
   change d.V.locate c t .global al n = none
@@ -115,7 +117,7 @@ theorem global_order (hd : Decoded d) (hc : Launch ℓ d) (t : Fin ℓ.nctas × 
   have loc (j : Nat) (hj : j < k) :
       ((ℓ.prog d).env t).locate (.sp .global) 1 (ptr ℓ x + off + j) =
         ℓ.allocLoc 1 (ptr ℓ x + off + j) := by
-    have hn : (d.vars ℓ.dyn).locateIn (ℓ.clusters d) t.1 t.2 (.sp .global) 1 (ptr ℓ x + off + j) = none :=
+    have hn : (d.vars ℓ.dyn).locateIn (ℓ.clusters) t.1 t.2 (.sp .global) 1 (ptr ℓ x + off + j) = none :=
       global_clear hd _ _ _ 1 (hvar A hA _ _ _ (by omega) (by omega))
     change ℓ.locate d t.1 t.2 (.sp .global) 1 (ptr ℓ x + off + j) = _
     simp only [KLaunch.locate,hn]

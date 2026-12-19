@@ -243,13 +243,11 @@ inductive Bind | reg (id : Nat) (t : PTX.Ty) | var (v : Var) | frame (bytes : Li
 
 /-- What a statement is read against: each name in scope, by its innermost declaration ("any variable declared within a
 scope is not available outside the scope", S:26277–26280; ptxas binds registers and variables alike to the innermost
-one); the launched special registers' slots; the cluster's CTAs; and whether the statement is guarded. -/
+one); the launched special registers' slots; and whether the statement is guarded. -/
 structure Names where
   name : String → Option Bind
   /-- A launched special register's register id (`launchedNames`), which only `mov` and `cvt` read (S:46520–46521). -/
   sreg : String → Option Nat := fun _ => none
-  /-- The number of CTAs in a cluster. -/
-  cluster : Nat := 1
   /-- Whether the statement read has a guard (S:7735–7769; `readStmt`), which `bra` reads to count a `bra.uni`
   (`Warned`). -/
   guarded : Bool := false
@@ -302,10 +300,8 @@ def need {α : Type} (what : String) (xs : List (String × α)) : R α := do
   | some a => pure a
   | none => throw s!"no {what}, one of .{" .".intercalate (xs.map (·.1))}"
 
-/-- `.sync.aligned`, both required. -/
-def syncAligned : R Unit := do
-  need "sync" [("sync", ())]
-  need "aligned" [("aligned", ())]
+/-- Each of `qs`, the only qualifier of its set the entry takes. -/
+def needs (qs : List String) : R Unit := qs.forM fun q => need q [(q, ())]
 
 /-- An optional qualifier. -/
 def flag (q : String) : R Bool := do pure (← one [(q, ())]).isSome
@@ -394,9 +390,11 @@ def regWidth (t : PTX.Ty) (xs : List Opd) : R Nat := do
 two's complement; at `.pred`, 0 is false and any other value true. `0f` or `0d` with 8 or 16 hexadecimal digits is a 32-
 or 64-bit float's bits (S:2438–2441), at a bit-size or floating-point type of its width those bits. A floating-point
 literal is otherwise "converted to the appropriate floating-point size … at its use" (S:2436–2438): a decimal one
-(`decimalLit?`), or a `0f` or `0d` one at a floating-point type of another width, is its value's bits where the type
-holds the value exactly, so that no conversion rounds it (its roundings toward −∞ and toward +∞ agree). One that would
-round, as PTX names no rounding, a NaN, or one at a type not floating-point, is refused. -/
+(`decimalLit?`), or a `0d` one at `.f32`, is its value's bits where the type holds the value exactly, so that no
+conversion rounds it (its roundings toward −∞ and toward +∞ agree). One that would round, as PTX names no rounding, a
+NaN, or one at a type not floating-point, is refused, and so is a `0f` one at a floating-point type of another width,
+which ptxas 13.3 does not convert for `sm_103a`: at `.f64` it extends the 32 bits, with zeros in `mov` and `add` and
+with the sign in `mma.sync`'s C, and at `.f16` it rejects every floating-point literal. -/
 def litAt (t : PTX.Ty) (s : String) : Option (Except String Nat) :=
   let hex := fun (n : Nat) (cs : List Char) => if cs.length == n then digits? 16 cs else none
   match parseIntLit? s, s.toList with
@@ -407,6 +405,8 @@ def litAt (t : PTX.Ty) (s : String) : Option (Except String Nat) :=
     let w := if c == 'f' || c == 'F' then 32 else if c == 'd' || c == 'D' then 64 else 0
     if w == 0 then (decimalLit? s).map exactAt else (hex (w / 4) cs).map fun n =>
       if t.kind == .bits w && (t matches .b _ || t matches .f _ 1) then .ok n
+      else if w == 32 && t matches .f .. then
+        .error s!"refused: {s}: a 0f literal at a floating-point type of another width, which ptxas extends, not converts (S:2433-2442)"
       else exactAt ((if w == 32 then Float.f32 else Float.f64).ex false n)
   | none, _ => (decimalLit? s).map exactAt
 where

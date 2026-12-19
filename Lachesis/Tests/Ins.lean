@@ -882,7 +882,7 @@ theorem refusals :
     decodes (oneLine "  mov.u16 %rs0, 1;\n  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [tile], [y], 16, [bar], %rs0;\n") = true ∧
     decodes (oneLine "  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [bar];\n") = true ∧
     decodes (oneLine "  mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r4, %r5, %r6, %r7}, {%r8, %r9}, {%r0, %r1, %r2, %r3};\n") = true ∧
-    refused (oneLine "  mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r4, %r5}, {%r8}, {%r0, %r1, %r2, %r3};\n") = true ∧
+    decodes (oneLine "  mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r4, %r5}, {%r8}, {%r0, %r1, %r2, %r3};\n") = true ∧
     decodes (oneLine "  mov.u32 %r1, 1;\n  st.local.u32 [%rd5], %r1;\n") = true ∧
     decodes (prog "  mov.u32 %r1, 0;\n  TB: .branchtargets L0, L1;\n  brx.idx %r1, TB;\n  L0:\n  L1:\n  mov.u32 %r9, 0;\n" 0) =
       true ∧
@@ -942,19 +942,41 @@ theorem collector_refused :
       refused (oneLine s!"  mov.u32 %r1, 0;\n  mov.u64 %rd1, 0;\n  setp.eq.u32 %p1, %r1, 1;\n  tcgen05.mma.cta_group::1.kind::f16.collector::{c} [%r1], %rd1, %rd1, %r1, %p1;\n")) = true := by
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
 
+/-- `tcgen05.mma.kind::tf32` and `.kind::i8` decode (`Front.tcMma`). `mma.sync`
+decodes at each shape and type the B300's records measured (T1622; `Front.mmaSync`): FP8 A and B mixed, integers with
+`.satfinite` in either place, `.m8n8k16`, 4-bit integers at K = 64, and m16n8k8 into `.f16`, with the register counts
+their shapes give, and `.m8n8k4` at `.f64` in 64-bit registers; refused by name: `.m8n8k4` at `.f16` (four MMAs a warp)
+and a 6-bit type. -/
+theorem mma_forms :
+    let tc (q : String) := oneLine s!"  mov.u32 %r1, 0;\n  mov.u64 %rd1, 0;\n  setp.eq.u32 %p1, %r1, 1;\n  tcgen05.mma.cta_group::1.{q} [%r1], %rd1, %rd1, %r1, %p1;\n"
+    let sync (q : String) := oneLine s!"  mma.sync.aligned.{q};\n"
+    let r4 := "{%r0, %r1, %r2, %r3}, {%r4, %r5, %r6, %r7}, {%r8, %r9}, {%r0, %r1, %r2, %r3}"
+    decodes (tc "kind::tf32") = true ∧ decodes (tc "kind::i8") = true ∧
+    (["m16n8k32.row.col.f32.e4m3.e5m2.f32 " ++ r4, "m16n8k32.row.col.f16.e5m2.e5m2.f16 {%r0, %r1}, {%r4, %r5, %r6, %r7}, {%r8, %r9}, {%r0, %r1}",
+      "m16n8k32.row.col.s32.s8.s8.s32.satfinite " ++ r4, "m16n8k32.row.col.satfinite.s32.u8.s8.s32 " ++ r4,
+      "m16n8k64.row.col.s32.s4.u4.s32 " ++ r4, "m8n8k16.row.col.satfinite.s32.s8.s8.s32 {%r0, %r1}, {%r4}, {%r8}, {%r0, %r1}",
+      "m16n8k8.row.col.f16.f16.f16.f16 {%r0, %r1}, {%r4, %r5}, {%r8}, {%r0, %r1}",
+      "m8n8k4.row.col.f64.f64.f64.f64 {%rd0, %rd1}, {%rd2}, {%rd3}, {%rd0, %rd1}"].all fun q => decodes (sync q)) = true ∧
+    (["m8n8k4.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3, %r4, %r5, %r6, %r7}, {%r4, %r5}, {%r8, %r9}, {%r0, %r1, %r2, %r3, %r4, %r5, %r6, %r7}",
+      "m16n8k32.row.col.f32.e3m2.e3m2.f32 " ++ r4].all fun q => refused (sync q)) = true := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
 /-- A block-scaled `tcgen05.mma` (S:43959–43969) decodes, its scale factors' Tensor Memory addresses in place of the
 disable-output-lane vector: `.kind::mxf8f6f4.block_scale` bare (DeepGEMM's spelling, a block of 32 by default), with
 `.scale_vec::1X` or `.block32`, and `.kind::mxf4nvf4.block_scale.block16.collector::a::discard` (FlashInfer's) or with
-`.scale_vec::4X`. Refused by name: `.kind::mxf4nvf4` without a vector size (S:44219–44220) or with a block of 32, and
-`.kind::mxf4` (D190); `.kind::mxf8f6f4` with `.scale_vec::2X` or without `.block_scale`, and `.kind::f16.block_scale`
-(S:43969, S:44198–44220); another collector usage. -/
+`.scale_vec::4X`; `.kind::mxf4.block_scale` bare, with `.scale_vec::2X` or `.block32`, and `.kind::mxf4nvf4` with a
+block of 32 (read as `.kind::mxf4`, T1621). Refused by name: `.kind::mxf4nvf4` without a vector size (S:44219–44220);
+`.kind::mxf4` with a block of 16; `.kind::mxf8f6f4` with `.scale_vec::2X` or without `.block_scale`, and
+`.kind::f16.block_scale` (S:43969, S:44198–44220); another collector usage. -/
 theorem block_scale_read :
     let mk (q : String) := oneLine s!"  mov.u32 %r1, 0;\n  mov.u64 %rd1, 0;\n  setp.eq.u32 %p1, %r1, 1;\n  tcgen05.mma.cta_group::1.{q} [%r1], %rd1, %rd1, %r1, [%r1], [%r1], %p1;\n"
     (["kind::mxf8f6f4.block_scale", "kind::mxf8f6f4.block_scale.scale_vec::1X", "kind::mxf8f6f4.block_scale.block32",
-      "kind::mxf4nvf4.block_scale.block16.collector::a::discard", "kind::mxf4nvf4.block_scale.scale_vec::4X"].all
+      "kind::mxf4nvf4.block_scale.block16.collector::a::discard", "kind::mxf4nvf4.block_scale.scale_vec::4X",
+      "kind::mxf4.block_scale", "kind::mxf4.block_scale.scale_vec::2X", "kind::mxf4.block_scale.block32",
+      "kind::mxf4nvf4.block_scale.block32", "kind::mxf4nvf4.block_scale.scale_vec::2X"].all
       fun q => decodes (mk q)) = true ∧
-    (["kind::mxf4nvf4.block_scale", "kind::mxf4nvf4.block_scale.block32", "kind::mxf4nvf4.block_scale.scale_vec::2X",
-      "kind::mxf4.block_scale.scale_vec::2X", "kind::mxf8f6f4.block_scale.scale_vec::2X", "kind::mxf8f6f4",
+    (["kind::mxf4nvf4.block_scale", "kind::mxf4.block_scale.block16", "kind::mxf8f6f4.block_scale.scale_vec::2X",
+      "kind::mxf8f6f4",
       "kind::f16.block_scale", "kind::mxf8f6f4.block_scale.collector::a::fill"].all fun q => refused (mk q)) = true := by
   refine ⟨?_, ?_⟩ <;> native_decide
 
@@ -1306,6 +1328,7 @@ theorem brx_reach_barrier :
 #print axioms disp_range
 #print axioms sym_offset_range
 #print axioms collector_refused
+#print axioms mma_forms
 #print axioms block_scale_read
 #print axioms cache_hint_decodes
 #print axioms cache_policy_values

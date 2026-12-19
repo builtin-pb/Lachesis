@@ -77,13 +77,13 @@ private theorem resume_core (mapped : ∀ n, n < PTX.ctaSharedWindow → e.mapa 
       rw [pres k hm]
       exact h hit
 
-private theorem resume_map (shape : d.cluster = (1,1,1)) (t : Fin ℓ.nctas × Fin ℓ.nthreads)
+private theorem resume_map (shape : ℓ.cluster = (1,1,1)) (t : Fin ℓ.nctas × Fin ℓ.nthreads)
     (n : Nat) (lo : n < PTX.ctaSharedWindow) : ((ℓ.prog d).env t).mapa n 0 = some n := by
   change (ℓ.env d t.1 t.2).mapa n 0 = some n
   rw [KLaunch.mapa_one shape]
   simp [mapaOf,Nat.div_eq_of_lt lo,Nat.mod_eq_of_lt lo]
 
-theorem resume_took {r : StepOut Loc} (shape : d.cluster = (1,1,1))
+theorem resume_took {r : StepOut Loc} (shape : ℓ.cluster = (1,1,1))
     (hw : inp.window = ((ℓ.prog d).env t).window) (h : Holds ρ b s)
     (ht : Took ((ℓ.prog d).env t) s i r s') (live : s'.fault = false) :
     Holds ρ (resumeBank inp b s.pc i) s' := by
@@ -122,7 +122,7 @@ private theorem past_dest [DecidableEq L] (line : e.code[s.pc]? = some (g,i))
     · exact .inl (.inl (by rw [eq,dest_of_next supports on (F.pc hf),pc]))
     exact .inl (fall (eq.trans (congrArg (· + 1) pc)))
 
-theorem resume_past (shape : d.cluster = (1,1,1))
+theorem resume_past (shape : ℓ.cluster = (1,1,1))
     (hw : inp.window = ((ℓ.prog d).env t).window) (h : Holds ρ b s)
     (line : ((ℓ.prog d).env t).code[s.pc]? = some (g,i)) (supports : uses i = some u)
     (no : NoStep ((ℓ.prog d).env t) s) (past : Past ((ℓ.prog d).env t) s s')

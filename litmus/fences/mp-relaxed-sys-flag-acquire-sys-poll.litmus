@@ -1,0 +1,23 @@
+name MP across SMs, no writer release: st x; generic st.relaxed.sys.u32 flag, read by an ld.global.acquire.sys.b32 poll; the weak load of x after the loop reads 0
+records T1643 (hardware/b300-2026-12-18/T1643/README.md); hardware/index/release-acquire.md:28; PTX S:7147-7160, S:7116-7119
+status HW+ · B
+note T1643's same_start relaxedsys_acquiresys, the writer half's control: stale in 1,119,241 (ptxas 13.3), 1,115,782 (12.9) and 1,751,761 (the driver JIT) of 545,587,200, all under levers 9 and 25 (helper warps storing to other bytes of x's line), none under lever 0. The relaxed flag store compiles to a generic ST.E.STRONG.SYS, with nothing between it and the payload's STG.E.64.
+note Program bad (PTX): a relaxed flag store heads no release pattern (S:7147-7160), so the weak store and load of x conflict unordered: a data race (S:7116-7119).
+note T1643's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
+expect allowed
+program bad
+grid 2
+decl .global .align 128 .u64 x;
+decl .global .align 128 .u32 flag;
+thread 0 0
+  mov.u64 %rd1, 0x5566778811223344;
+  st.global.u64 [x], %rd1;
+  cvta.global.u64 %rd2, flag;
+  st.relaxed.sys.u32 [%rd2], 1;
+thread 1 0
+  LP:
+  ld.global.acquire.sys.b32 %r0, [flag];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u64 %rd0, [x];
+reads 1 1 0

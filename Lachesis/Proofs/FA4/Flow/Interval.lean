@@ -68,7 +68,7 @@ theorem ready_zero (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
   apply holds_bank
   intro z hz
   have hreg (r : Nat) : (((ℓ.prog d).env t).start.regs r) =
-      d.sregs[r]?.map (Front.sregOf (ℓ.clusters d) ℓ.block t.1 ((ℓ.prog d).env t)) := by
+      d.sregs[r]?.map (Front.sregOf (ℓ.clusters) ℓ.block t.1 ((ℓ.prog d).env t)) := by
     rfl
   simp only [init,List.mem_cons,List.not_mem_nil,or_false] at hz
   rcases hz with rfl | rfl | rfl
@@ -109,8 +109,8 @@ private theorem follow (H : Inputs ℓ d runs wins) (x : ThreadTape d runs t)
   let e := (ℓ.prog d).env t
   have hw : (settings a g u v).window = e.window := by
     have hz : e.window = 0 := by
-      change (ℓ.clusters d).rank t.1.val * PTX.ctaSharedWindow = 0
-      rw [KLaunch.clusters, (single_of H.decode).1]
+      change (ℓ.clusters).rank t.1.val * PTX.ctaSharedWindow = 0
+      rw [KLaunch.clusters, H.contract.cluster]
       simp [Lachesis.Front.Clusters.rank, Lachesis.Front.Clusters.place, Nat.mod_one]
     rw [hz]
     unfold settings

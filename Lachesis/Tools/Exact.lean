@@ -25,8 +25,8 @@ leaves back in `cands`' order (`rankLt`). Proved here:
 - `Prog.stalls` tests the fourteen-event bound over every choice before any choice builds its sets, then flat-maps
   the choices' sets. So it gives `none` when some choice with a waiting thread leaves more than fourteen free events,
   and otherwise every choice's sets in the order of the choices. It also gives `none` past 2^16 choices.
-- `Wit.axScPerLoc` judges exactly the morally strong sets no access extends, enumerated by Bron–Kerbosch (`maxCliques`,
-  whose doc gives the argument).
+- `Wit.axScPerLoc` judges exactly the sets of accesses pairwise atomic with each other that no access extends,
+  enumerated by Bron–Kerbosch (`maxCliques`, whose doc gives the argument).
 - A search stopped at what its mark needs (`Search.grow`'s `need`) reports only what the full search also finds, since
   what it found only grows (`Search.grow`'s doc). It may be decided where the full search, cut short by a bound after
   the witness, is not.

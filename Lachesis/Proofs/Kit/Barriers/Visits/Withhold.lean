@@ -154,13 +154,13 @@ theorem only_grant {z : Instr Nat} (ok : objectWaits z) (late : laterCount z) :
 
 theorem Aligned.rendezvous (A : Aligned G D C tape stop)
     (hw : ℓ.nthreads % 32 = 0) (plain : d.body.all fun x => objectWaits x.2)
-    (checked : Meetings C d) (control : Allocations issuer tape)
+    (unfenced : ∀ g a b, (g, Instr.cpFenceProxy a b) ∉ d.body) (checked : Meetings C d) (control : Allocations issuer tape)
     (hp : G.RestrictsTo D H) (adm : H.Admitted)
     (hb : G.WaitsAt D b) (ev : G.ev b = .own t (t,i) k x)
     (hit : G.In b (.meet t.1 (t.2.val/32) m))
     (early : Earliest G D (positions C tape) (InWarp (ℓ := ℓ) t.1 (t.2.val/32)) (positions C tape t i) k) :
     G.AnswersLast H b := by
-  refine meeting A.unpaired hw lt_trichotomy (ordered C tape) A.runs_ok A.full A.hang hp adm hb ev hit early
+  refine meeting A.unpaired hw lt_trichotomy (ordered C tape) A.runs_ok A.full A.hang unfenced hp adm hb ev hit early
     (tape t) (fun _ cta _ => A.endAt ev cta)
     (fun meet _ cta warp => A.peer checked hb ev early meet cta warp) ?_
   intro p r sm n v g z atI stage line late hn visit _
@@ -215,7 +215,7 @@ variable {Q : Type} [DecidableEq Q] {s : Description Q} {v : String} {finish : Q
   {entry : BarId} {round : Nat} {offsets : List Nat}
 
 theorem Aligned.localProgress (A : Aligned G D C tape stop)
-    (plain : d.body.all fun x => objectWaits x.2)
+    (plain : d.body.all fun x => objectWaits x.2) (unfenced : ∀ g a b, (g, Instr.cpFenceProxy a b) ∉ d.body)
     (checked : Meetings C d) (guards : WaitGuards C d)
     (hp : G.RestrictsTo D H) (adm : H.Admitted)
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((H.ev e).mapE name))
@@ -233,7 +233,7 @@ theorem Aligned.localProgress (A : Aligned G D C tape stop)
   have control := Permissions.allocations pass history
   refine h.per_warp (pos := positions C tape) plain wellFounded_lt A.runs_ok A.full ?_
     (fun hb hit => control.room A.unpaired hw A.full A.hang hp adm hb hit)
-    (fun hb ev hit early => A.rendezvous hw plain checked control hp adm hb ev hit early)
+    (fun hb ev hit early => A.rendezvous hw plain unfenced checked control hp adm hb ev hit early)
   intro c r i n k x b role member hb phase ev early
   obtain ⟨paths,_,_,_,all⟩ := id acct
   obtain ⟨_,ok⟩ := ready.phases

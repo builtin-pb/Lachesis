@@ -1438,7 +1438,7 @@ theorem full_reader (hd : decodeKernelText text = .ok d) {b : E} (hb : X.Reads b
     · obtain ⟨-, -, -, -, hds, -⟩ := hok
       obtain ⟨c', ln, col, hc⟩ := mmaCells_cells hds _ hl
       simp at hc
-    · simp [Exec.strong, Exec.scope?, Exec.proxy, Exec.acc?, Exec.fp, hev, Access.signal, Op.scope?, Op.obj, Upd.obj]
+    · simp [Exec.strong, Exec.scope?, Exec.proxy, Exec.acc?, Exec.fp, hev, Access.signal, Op.scope?, Op.operand?, Op.obj, Upd.obj]
     · obtain ⟨c', ln, col, rfl⟩ := tcCells_cells hc l hl'
       simp at hl
 
@@ -1545,7 +1545,7 @@ theorem init_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E
     obtain ⟨f, hf⟩ := hx.own_event (ownAt_of_mem ((run_has hs32).1 h32 (by omega)))
     have hsync := hbw.sync h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
     have hbase : X.BasePath i0 ic :=
-      .tail (.tail (.tail (.single (.inl hia0)) (.inr (.inl ⟨hsync, not_mbarInitFence_acc ha0⟩)))
+      .tail (.tail (.tail (.single (.inl hia0)) (.inr (.inl ⟨hsync, not_restrictedFence_acc ha0, not_restrictedFence_acc hbw'⟩)))
         (.inl ⟨Prog.po_own hro hbw' hf (.inl (by norm_num)),
           by simp [Exec.tcAfterFence, hf]⟩))
         (.inl ⟨Prog.po_own hro hf hic (.inl (by norm_num)),
@@ -1578,7 +1578,7 @@ theorem grant_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E
   have hsync := hbw.sync h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
   have hbase : X.BasePath g j :=
     .tail (.tail (.tail (.single (.inl (hx.access_order hg ha0 (.inl (by norm_num)))))
-      (.inr (.inl ⟨hsync, not_mbarInitFence_acc ha0⟩)))
+      (.inr (.inl ⟨hsync, not_restrictedFence_acc ha0, not_restrictedFence_acc hbw'⟩)))
       (.inl ⟨Prog.po_own hro hbw' hf (.inl (by norm_num)),
         by simp [Exec.tcAfterFence, hf]⟩))
       (.inl ⟨Prog.po_own hro hf hj (.inl (by norm_num)),
@@ -1589,7 +1589,8 @@ theorem grant_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E
     rfl
   exact .inl ⟨(fun he => by subst he; rw [hxw] at hg; cases hg),
     .inl ⟨⟨g, j, .refl, .single ⟨Exec.obj_unit hxw, by simp [Exec.issueOf, hxw]⟩, .single hbase⟩,
-      (proxy_own hg).trans (proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) htm).symm, .inl (proxy_own hg)⟩⟩
+      (proxy_own hg).trans (proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) htm
+        (by simp [Exec.operand?, Exec.acc?, hxw, Op.operand?])).symm, .inl (proxy_own hg)⟩⟩
 
 /-- **A lane's read of a cell is caused before lane 0's free**: the read is reported by the lane's `tcgen05.wait::ld`
 (`ld_reports`), whose completion (record `18 + o0 t`) precedes its before-fence (record `24 + o0 t`) and its arrival
@@ -1627,7 +1628,7 @@ theorem free_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
         by simp [Exec.tcgen05, hsd, hbf']⟩))
       (.inl ⟨Prog.po_own hro hbf' ha2 (.inl (by omega)),
         .inr (.inl (by simp [Exec.tcBeforeFence, hbf']))⟩))
-      (.inr (.inl ⟨hsync, not_mbarInitFence_acc ha2⟩)))
+      (.inr (.inl ⟨hsync, not_restrictedFence_acc ha2, not_restrictedFence_acc hbw0⟩)))
       (.inl ⟨Prog.po_own hro hbw0 hg (.inl (by norm_num)),
         .inl (by simp [Exec.tcgen05, hbw0, hg])⟩)
   have htm : X.space ly = .tmem := by
@@ -1636,8 +1637,10 @@ theorem free_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
     rfl
   exact .inl ⟨(fun he => by subst he; rw [hy] at hg; cases hg),
     .inl ⟨⟨sd, g, .single (.inl hrep), .refl, .single hbase⟩,
-      (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm).trans (proxy_own hg).symm,
-      .inl (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm)⟩⟩
+      (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm
+        (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?])).trans (proxy_own hg).symm,
+      .inl (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm
+        (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?]))⟩⟩
 
 /-- **The multiply's unit writes once**: two writes of its unit are one event, its record's one write of D (`mmaR`), a
 unit event named by its body's index (`Prog.unit_name`). -/
@@ -1716,8 +1719,10 @@ theorem handoff (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {
     (fun l => by simp [Exec.In, Exec.fp, hq, hi0, Ev.fp]) (by simp [Exec.acq, Exec.acc?, hq, Op.mapR, Op.acq])
     (Prog.po_own hro hq hf (.inl (by omega))) hf (Prog.po_own hro hf hi (.inl (by omega)))
     (by simp [Exec.tcgen05, hi, AsyncOp.tcgen05, AsyncOp.committed]) ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩ (fun hxy => by subst hxy; rw [hy] at hxw; simp at hxw)
-    (proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) (htm lx hcell))
-    (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) (htm ly hly))
+    (proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) (htm lx hcell)
+      (by simp [Exec.operand?, Exec.acc?, hxw, Op.operand?]))
+    (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) (htm ly hly)
+      (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?]))
   · -- `full`'s writes: the init and the commit's arrive-on
     intro w' hw' ⟨l, hlw, hl0⟩
     by_cases hwi : X.IsInit w'
@@ -1752,7 +1757,7 @@ theorem handoff (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {
     have hfs : X.fp a' = full8 := by simp [Exec.fp, hsg, Access.signal]
     refine MorallyStrong.of_strong (by simp [Exec.strong, Exec.scope?, Exec.acc?, hsg, Access.signal, Op.scope?])
       hsb ((cta_full hA hx hfs fun ⟨_, _, h⟩ => by rw [hsg] at h; cases h).trans (cta_full hA hx hfb hbi).symm)
-      (by rw [hpb]; simp [Exec.proxy, hsg, Access.signal, Op.obj, Upd.obj]) (hfs.trans hfb.symm)
+      (by rw [hpb]; simp [Exec.proxy, hsg, Access.signal, Op.operand?, Op.obj, Upd.obj]) (hfs.trans hfb.symm)
   · -- the commit reports the multiply
     exact commit_reports (c := .mma a (128, 8) []) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
       (Exec.obj_unit hxw) rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg

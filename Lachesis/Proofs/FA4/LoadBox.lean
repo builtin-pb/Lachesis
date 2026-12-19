@@ -44,15 +44,16 @@ theorem load_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .o
   have hshared : (.sp .shared : Win) = .sp .shared ∨ (.sp .shared : Win) = .cluster := Or.inl rfl
   have hdst := locate_shared hd hc hshared c t (by omega : sh < 232448) (by decide) ha
   have hcopies : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) (1024+sh)
-      (paramGeneric + (idx+1)*262144) (.tile cs) = some ps := by
-    simp [Env.copies, h₃, hlookup, locate_global hd, hbase, hdst, hps, guard]
+      (paramGeneric + (idx+1)*262144) (some m) (.tile cs) = some ps := by
+    simp [Env.copies, h₃, locate_global hd, hbase, hdst, hps, guard]
+  obtain ⟨xs, hxs⟩ := Option.isSome_iff_exists.mp (mapM_isSome_of_map h₃)
   have hmb : (ℓ.env d c t).bytes (.sp .shared) 8 8 (1024+b) = some (mbFp c b) :=
     shared_bytes hd hc hshared c t (by omega) (by omega) (by decide) hb
   have rank_zero (n : Nat) (hn : n < 232448) : (ℓ.env d c t).rank (1024+n) = some 0 := by
     have hw : 1024 + n < PTX.ctaSharedWindow := by unfold PTX.ctaSharedWindow; omega
     have hmapa : (ℓ.env d c t).mapa (1024+n) 0 = some (1024+n) := by
-      change Front.mapaOf (PTX.vol d.cluster) (1024+n) 0 = _
-      simp [Front.mapaOf, (single_of hd).1, Nat.div_eq_of_lt hw, Nat.mod_eq_of_lt hw]
+      change Front.mapaOf (PTX.vol ℓ.cluster) (1024+n) 0 = _
+      simp [Front.mapaOf, hc.cluster, Nat.div_eq_of_lt hw, Nat.mod_eq_of_lt hw]
     unfold Env.rank
     rw [show 32 = 31 + 1 by decide, List.range_succ_eq_map]
     exact List.find?_cons_of_pos (by simp [hmapa])
@@ -100,22 +101,21 @@ theorem load_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .o
     ⟨[[.issue .bulkMb]], [[⟨ls,.read .weak (.feed .src) v⟩, ⟨cp.map loc,.copy 0⟩,
       .signal (mbFp c b) (.mb 0 (-16384)) q] ++
         (if (fl.map loc).isEmpty then [] else [⟨fl.map loc,.write .weak 0⟩])]⟩
-  have hstep (vs : List (Val × Val)) :
-      Instr.step (ℓ.env d c t) s (.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false) vs =
-        match vs with
-        | [(v,q)] => some (record v q, s.adv)
-        | _ => none := by
-    rcases vs with _ | ⟨⟨v,q⟩, _ | ⟨_,_⟩⟩ <;>
-      simp [-List.partition_eq_filter_filter, Instr.step, h₀, h₁, h₂, hrd, hrm, route, hcopies, hpart, hls, Env.dests, guard,
-        hld, hlf, hmb, hcredit, record]
-  refine ⟨⟨[(.num 0, .num 0)], record (.num 0) (.num 0), s.adv, hstep _⟩, ?_⟩
-  intro vs r s' h
+  have hstep (vm : Option Val) (vs : List (Val × Val)) :
+      Instr.step (ℓ.env d c t) s (.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false)
+        (vm, vs) =
+        match vm, vs with
+        | none, [(v,q)] => some (record v q, s.adv)
+        | _, _ => none := by
+    rcases vm with _ | _ <;> rcases vs with _ | ⟨⟨v,q⟩, _ | ⟨_,_⟩⟩ <;>
+      simp [-List.partition_eq_filter_filter, Instr.step, h₀, h₁, h₂, hxs, hlookup, hrd, hrm, route, hcopies, hpart,
+        hls, Env.dests, guard, hld, hlf, hmb, hcredit, record]
+  refine ⟨⟨(none, [(.num 0, .num 0)]), record (.num 0) (.num 0), s.adv, hstep _ _⟩, ?_⟩
+  rintro ⟨vm, vs⟩ r s' h
   rw [hstep] at h
-  rcases vs with _ | ⟨⟨v,q⟩, _ | ⟨_,_⟩⟩
-  · simp only [reduceCtorEq] at h
-  · simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨rfl, ls, cp.map loc, fl.map loc, v, q, rfl, hfootprint, hsrc⟩
-  · simp only [reduceCtorEq] at h
+  rcases vm with _ | _ <;> rcases vs with _ | ⟨⟨v,q⟩, _ | ⟨_,_⟩⟩ <;>
+    simp only [reduceCtorEq, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨rfl, ls, cp.map loc, fl.map loc, v, q, rfl, hfootprint, hsrc⟩
 
 end Lachesis.FA4

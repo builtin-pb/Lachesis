@@ -463,7 +463,7 @@ Wrong reading separated: placing `.local` bytes in `Space.global`, `Space.param`
 theorem proxy_generic_covers_local :
     (localFenceProg .generic).proxyCovers 1 2 = true ∧
     (localFenceProg .generic).G.ProxyCovers 1 2 := by
-  refine ⟨by decide, ⟨0, 0, 0, .generic, rfl, fun l hl => ?_⟩⟩
+  refine ⟨by decide, .inl ⟨0, 0, 0, .generic, rfl, fun l hl => ?_⟩⟩
   simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Check.Layout.space, Exec.In, Exec.fp,
     Ev.fp] at hl ⊢
   subst hl; simp
@@ -472,31 +472,34 @@ theorem proxy_global_misses_local :
     (localFenceProg (.sp .global)).proxyCovers 1 2 = false ∧
     ¬(localFenceProg (.sp .global)).G.ProxyCovers 1 2 := by
   refine ⟨by decide, ?_⟩
-  rintro ⟨_, _, _, _, hf, hcov⟩
-  simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
-  obtain ⟨-, -, -, rfl⟩ := hf
-  have := hcov 0 (by simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Exec.In, Exec.fp, Ev.fp])
-  simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.space] at this
+  rintro (⟨_, _, _, _, hf, hcov⟩ | ⟨-, ⟨_, _, _, hf⟩, -⟩)
+  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
+    obtain ⟨-, -, -, rfl⟩ := hf
+    have := hcov 0 (by simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Exec.In, Exec.fp, Ev.fp])
+    simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.space] at this
+  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
 
 theorem proxy_shared_misses_local :
     (localFenceProg (.sp .shared)).proxyCovers 1 2 = false ∧
     ¬(localFenceProg (.sp .shared)).G.ProxyCovers 1 2 := by
   refine ⟨by decide, ?_⟩
-  rintro ⟨_, _, _, _, hf, hcov⟩
-  simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
-  obtain ⟨-, -, -, rfl⟩ := hf
-  have := hcov 0 (by simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Exec.In, Exec.fp, Ev.fp])
-  simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.space] at this
+  rintro (⟨_, _, _, _, hf, hcov⟩ | ⟨-, ⟨_, _, _, hf⟩, -⟩)
+  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
+    obtain ⟨-, -, -, rfl⟩ := hf
+    have := hcov 0 (by simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Exec.In, Exec.fp, Ev.fp])
+    simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.space] at this
+  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
 
 theorem proxy_cluster_misses_local :
     (localFenceProg .cluster).proxyCovers 1 2 = false ∧
     ¬(localFenceProg .cluster).G.ProxyCovers 1 2 := by
   refine ⟨by decide, ?_⟩
-  rintro ⟨_, _, _, _, hf, hcov⟩
-  simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
-  obtain ⟨-, -, -, rfl⟩ := hf
-  have := hcov 0 (by simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Exec.In, Exec.fp, Ev.fp])
-  simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.space] at this
+  rintro (⟨_, _, _, _, hf, hcov⟩ | ⟨-, ⟨_, _, _, hf⟩, -⟩)
+  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
+    obtain ⟨-, -, -, rfl⟩ := hf
+    have := hcov 0 (by simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Exec.In, Exec.fp, Ev.fp])
+    simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.space] at this
+  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
 
 /-! ## 8. Static PTX space, qualifier, refusal and slot checks -/
 

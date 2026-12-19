@@ -1,0 +1,90 @@
+Race rows (run3): stale words / words read, plain ld.global and tile load; stale trials; end-state bad words; timeouts
+
+[13.3]
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+info l2_bytes=132644864 pairs=64 trials_per_launch_pair=128
+q2_race       trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=137348848
+cal2_l1       trials=3276800 words=3355443200 plain_stale=3325846294 (zero 3325846294, earlier round 0, other 0; trials 3266488) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=134897792
+q3_pf         trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+q3_pf_late    trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+q3_nopf       trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+q3_cg         trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+cal3_early    trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=3355244024 (zero 3354804931, earlier round 439093, other 0; trials 3276608) end_state_bad=0 timeouts=0 prefetches=0
+cal3_relaxed  trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+pairs (writer SM-reader SM): 0-56 1-57 2-10 3-11 4-12 5-13 6-14 7-15 16-72 17-73 18-26 19-27 20-28 21-29 22-30 23-31 32-86 33-87 34-42 35-43 36-44 37-45 38-46 39-47 48-100 49-101 50-58 51-59 52-60 53-61 54-62 55-63 64-114 65-115 66-74 67-75 68-76 69-77 70-78 71-79 80-88 81-89 82-90 83-91 84-92 85-93 94-102 95-103 96-104 97-105 98-106 99-107 108-116 109-117 110-118 111-119 112-120 113-121 142-8 143-9 144-24 145-25 146-40 147-41
+info same_tpc=0 of 25600
+
+[12.9]
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+info l2_bytes=132644864 pairs=64 trials_per_launch_pair=128
+q2_race       trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=138426640
+cal2_l1       trials=3276800 words=3355443200 plain_stale=3326151459 (zero 3326151459, earlier round 0, other 0; trials 3266359) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=135898952
+q3_pf         trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+q3_pf_late    trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+q3_nopf       trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+q3_cg         trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+cal3_early    trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=3355137078 (zero 3354727831, earlier round 409247, other 0; trials 3276505) end_state_bad=0 timeouts=0 prefetches=0
+cal3_relaxed  trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+pairs (writer SM-reader SM): 0-56 1-57 2-10 3-11 4-12 5-13 6-14 7-15 16-72 17-73 18-26 19-27 20-28 21-29 22-30 23-31 32-86 33-87 34-42 35-43 36-44 37-45 38-46 39-47 48-100 49-101 50-58 51-59 52-60 53-61 54-62 55-63 64-114 65-115 66-74 67-75 68-76 69-77 70-78 71-79 80-88 81-89 82-90 83-91 84-92 85-93 94-102 95-103 96-104 97-105 98-106 99-107 108-116 109-117 110-118 111-119 112-120 113-121 142-8 143-9 144-24 145-25 146-40 147-41
+info same_tpc=0 of 25600
+
+[jit]
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+info l2_bytes=132644864 pairs=64 trials_per_launch_pair=128
+q2_race       trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=137401620
+cal2_l1       trials=3276800 words=3355443200 plain_stale=3340252141 (zero 3340252141, earlier round 0, other 0; trials 3269511) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=137455448
+q3_pf         trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+q3_pf_late    trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+q3_nopf       trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+q3_cg         trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+cal3_early    trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=3355258542 (zero 3354857347, earlier round 401195, other 0; trials 3276623) end_state_bad=0 timeouts=0 prefetches=0
+cal3_relaxed  trials=3276800 words=3355443200 plain_stale=0 (zero 0, earlier round 0, other 0; trials 0) tile_stale=0 (zero 0, earlier round 0, other 0; trials 0) end_state_bad=0 timeouts=0 prefetches=0
+pairs (writer SM-reader SM): 0-56 1-57 2-10 3-11 4-12 5-13 6-14 7-15 16-72 17-73 18-26 19-27 20-28 21-29 22-30 23-31 32-86 33-87 34-42 35-43 36-44 37-45 38-46 39-47 48-100 49-101 50-58 51-59 52-60 53-61 54-62 55-63 64-114 65-115 66-74 67-75 68-76 69-77 70-78 71-79 80-88 81-89 82-90 83-91 84-92 85-93 94-102 95-103 96-104 97-105 98-106 99-107 108-116 109-117 110-118 111-119 112-120 113-121 142-8 143-9 144-24 145-25 146-40 147-41
+info same_tpc=0 of 25600
+
+Warm rows (run3): cycles for 32 dependent ld.global.cg loads, one per line of a 4 KiB box, 20 us after the mode's step
+
+[13.3]
+warm=none n=128 cycles_per_32_dependent_cg_loads: min=20084 p10=20397 median=31585 p90=33344 max=34595
+warm=pf n=128 cycles_per_32_dependent_cg_loads: min=9197 p10=9632 median=21152 p90=22016 max=22635
+warm=l2pf n=128 cycles_per_32_dependent_cg_loads: min=9052 p10=9500 median=21004 p90=21908 max=22478
+warm=hot n=128 cycles_per_32_dependent_cg_loads: min=9119 p10=9500 median=9819 p90=10062 max=10657
+boxes far (none > 26,000 cycles): 64, near: 64; SMs used: [142]
+  near boxes, none: min=20084 median=20866 max=21891
+  near boxes, pf  : min=9197 median=9826 max=10561
+  near boxes, l2pf: min=9052 median=9709 max=10367
+  near boxes, hot : min=9119 median=9765 max=10486
+  far boxes, none: min=31585 median=32973 max=34595
+  far boxes, pf  : min=21152 median=21799 max=22635
+  far boxes, l2pf: min=21004 median=21652 max=22478
+  far boxes, hot : min=9329 median=9974 max=10657
+
+[12.9]
+warm=none n=128 cycles_per_32_dependent_cg_loads: min=20141 p10=20603 median=31578 p90=33560 max=34109
+warm=pf n=128 cycles_per_32_dependent_cg_loads: min=9173 p10=9627 median=21155 p90=21988 max=22621
+warm=l2pf n=128 cycles_per_32_dependent_cg_loads: min=9070 p10=9494 median=21023 p90=21909 max=22471
+warm=hot n=128 cycles_per_32_dependent_cg_loads: min=9138 p10=9498 median=9837 p90=10090 max=10666
+boxes far (none > 26,000 cycles): 64, near: 64; SMs used: [142]
+  near boxes, none: min=20141 median=21033 max=21825
+  near boxes, pf  : min=9173 median=9801 max=10555
+  near boxes, l2pf: min=9070 median=9707 max=10382
+  near boxes, hot : min=9138 median=9774 max=10478
+  far boxes, none: min=31578 median=32845 max=34109
+  far boxes, pf  : min=21155 median=21769 max=22621
+  far boxes, l2pf: min=21023 median=21649 max=22471
+  far boxes, hot : min=9308 median=9963 max=10666
+
+[jit]
+warm=none n=128 cycles_per_32_dependent_cg_loads: min=20080 p10=20573 median=31789 p90=33412 max=34110
+warm=pf n=128 cycles_per_32_dependent_cg_loads: min=9201 p10=9633 median=21177 p90=22020 max=22620
+warm=l2pf n=128 cycles_per_32_dependent_cg_loads: min=9035 p10=9501 median=21027 p90=21903 max=22469
+warm=hot n=128 cycles_per_32_dependent_cg_loads: min=9105 p10=9484 median=9819 p90=10070 max=10648
+boxes far (none > 26,000 cycles): 64, near: 64; SMs used: [142]
+  near boxes, none: min=20080 median=21004 max=22638
+  near boxes, pf  : min=9201 median=9815 max=10566
+  near boxes, l2pf: min=9035 median=9707 max=10363
+  near boxes, hot : min=9105 median=9760 max=10450
+  far boxes, none: min=31789 median=32947 max=34110
+  far boxes, pf  : min=21177 median=21781 max=22620
+  far boxes, l2pf: min=21027 median=21633 max=22469
+  far boxes, hot : min=9302 median=9957 max=10648

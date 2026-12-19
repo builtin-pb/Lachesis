@@ -131,14 +131,14 @@ theorem Forwards.direct (same : ∀ {y}, T y →
     G.Forwards T x x :=
   fun hy ne hc => .inl ⟨ne,.inl ⟨hc,same hy⟩⟩
 
-theorem Forwards.cross (crossing : G.Cross s x)
+theorem Forwards.cross (crossing : ∀ {y}, T y → G.Cross s x y)
     (same : ∀ {y}, T y → G.proxy x = G.proxy y → G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) :
     G.Forwards T x s := by
   intro y hy ne after
   refine .inl ⟨ne,?_⟩
   by_cases eq : G.proxy x = G.proxy y
-  · exact .inl ⟨crossing.through after,eq,same hy eq⟩
-  exact .inr ⟨eq,s,crossing,after⟩
+  · exact .inl ⟨(crossing hy).through after,eq,same hy eq⟩
+  exact .inr ⟨eq,s,crossing hy,after⟩
 
 namespace Protocol.Plan
 
@@ -305,12 +305,13 @@ theorem enter (wait : P.wait w n q) (po : G.po q y) (plain : G.tcgen05 y = false
 
 include F R
 
-theorem forward (tx : T x) (hit : G.In x l) (wr : G.Writes x) (arr : P.arr full (age x) k a) :
-    G.Forwards T x a := by
+/-- A bulk write's completion forwards it to every recipient that reads no map (`nomap`). -/
+theorem forward (nomap : ∀ {e}, T e → G.proxy e ≠ .tensormap) (tx : T x) (hit : G.In x l) (wr : G.Writes x)
+    (arr : P.arr full (age x) k a) : G.Forwards T x a := by
   obtain ⟨i,⟨body,issued⟩,bulk,_,link,_⟩ := F.produce tx hit wr
   have ha := ((R.update arr).modifies (Mode.upd_obj ..)).obj
   intro y ty ne path
-  exact Forwards.cross (T := T) (.inr ⟨bulk,body,.inl ⟨⟨i,issued,link _ arr⟩,ha⟩⟩)
+  exact Forwards.cross (T := T) (fun tz => .of wr.proxy_ne (nomap tz) (.inr ⟨bulk,body,.inl ⟨⟨i,issued,link _ arr⟩,ha⟩⟩))
     (fun tz _ => .inr (F.localCTA tx tz)) ty ne path
 
 include h
@@ -321,13 +322,13 @@ private theorem earlier {i : E} (plain : G.tcgen05 i = false) (edge : G.IssueEdg
   obtain ⟨q,hw,po⟩ := prior
   exact ⟨q,hw,i,.single (enter R h hw po plain),.single edge⟩
 
-theorem exchange (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e) :
+theorem exchange (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e) (nomap : ∀ {e}, T e → G.proxy e ≠ .tensormap) :
     P.Exchange G full empty l T age := by
   refine ⟨?_,?_,?_,fun tx ty xl yl wr wr' eq => .inl (F.unique tx ty xl yl wr wr' eq)⟩
   · intro e tx hit wr
     obtain ⟨i,edge,_,ord,_,prior⟩ := F.produce tx hit wr
     exact ⟨⟨k,F.slot,fun a arr =>
-      ⟨a,F.forward R tx hit wr arr,a,.refl,.refl⟩⟩,fun pos => earlier R h ord edge (prior pos).2⟩
+      ⟨a,F.forward R nomap tx hit wr arr,a,.refl,.refl⟩⟩,fun pos => earlier R h ord edge (prior pos).2⟩
   · intro e ty hit rd
     obtain ⟨⟨q,wait,po⟩,j,hj,ret⟩ := F.consume ty hit rd
     have normal := (IsMemOp.plain (G := G) (x := e) (.inl rd)).1
@@ -336,15 +337,15 @@ theorem exchange (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e) :
     · intro a arr
       obtain ⟨f,covers,load,back⟩ := ret a arr
       have pf : G.tcgen05 f = false := by
-        obtain ⟨_,_,_,_,ev,_⟩ := covers
-        simp [tcgen05,ev]
+        rcases covers with ⟨_,_,_,_,ev,_⟩ | ⟨-,⟨_,_,_,ev⟩,-⟩ <;> simp [tcgen05,ev]
       have pa := ((R.update arr).modifies (Mode.upd_obj ..)).writes
-      exact ⟨f,Forwards.cross (.inl ⟨covers,(path_plain load (.inl normal) pf).reach⟩) (fun tx _ => .inr (F.localCTA ty tx)),
+      exact ⟨f,Forwards.cross (fun tx => .of (nomap ty) (nomap tx) (.inl ⟨covers,(path_plain load (.inl normal) pf).reach⟩))
+        (fun tx _ => .inr (F.localCTA ty tx)),
         f,.refl,.single (path_plain back (.inl pf) (IsMemOp.plain (.inr pa)).1)⟩
     intro a arr
     obtain ⟨x,tx,xl,wr,eq⟩ := F.source arr
     have ne : x ≠ e := fun he => plain ty rd (he ▸ wr)
-    exact ⟨a,⟨x,tx,wr,xl,ne,F.forward R tx xl wr (eq.symm ▸ arr)⟩,a,.refl,.refl⟩
+    exact ⟨a,⟨x,tx,wr,xl,ne,F.forward R nomap tx xl wr (eq.symm ▸ arr)⟩,a,.refl,.refl⟩
   · intro e tx xl wr
     by_cases pos : 0 < age e
     · obtain ⟨_,edge,_,ord,_,prior⟩ := F.produce tx xl wr
@@ -353,7 +354,7 @@ theorem exchange (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e) :
 
 /-- Recover the logical generation of *any* responder observed
 by an ordinary read, even when the response is a vector. -/
-theorem seen (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e)
+theorem seen (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e) (nomap : ∀ {e}, T e → G.proxy e ≠ .tensormap)
     (ty : T y) (yn : ¬G.IsInit y) (nc : ¬G.IsNc y)
     (cover : ∀ v, G.Writes v → G.In v l → ¬G.IsInit v → T v)
     (rf : G.rf x l y) : T x ∧ age x = age y := by
@@ -364,7 +365,7 @@ theorem seen (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e)
   obtain ⟨_,⟨_,issued⟩,_⟩ := F.produce tz zl wr
   have ni : ¬G.IsInit z := by rintro ⟨_,_,init⟩; simp [Exec.issueOf,init] at issued
   have ne : z ≠ y := fun he => plain ty rd (he ▸ wr)
-  have same := (F.exchange R h plain).current R h tz ty zl hit wr rd ni yn nc ne eq cover
+  have same := (F.exchange R h plain nomap).current R h tz ty zl hit wr rd ni yn nc ne eq cover
     (fun _ w a tv same _ => F.unique tv tz a zl w wr same)
   cases h.wf.rf_unique _ _ _ _ rf same
   exact ⟨tz,eq⟩

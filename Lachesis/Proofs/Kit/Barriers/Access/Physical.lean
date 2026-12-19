@@ -8,16 +8,22 @@ import Proofs.Kit.Launch
 
 namespace Lachesis.Front.KLaunch
 
-theorem window_one {d : KDecoded} (shape : d.cluster = (1,1,1)) (ℓ : KLaunch) (c t : Nat) :
+theorem window_one {ℓ : KLaunch} (shape : ℓ.cluster = (1,1,1)) (d : KDecoded) (c t : Nat) :
     (ℓ.env d c t).window = 0 := by
-  change (ℓ.clusters d).rank c * _ = _
+  change ℓ.clusters.rank c * _ = _
   simp [clusters,shape]
 
-theorem mapa_one {d : KDecoded} (shape : d.cluster = (1,1,1)) (ℓ : KLaunch) (c t : Nat) :
+theorem mapa_one {ℓ : KLaunch} (shape : ℓ.cluster = (1,1,1)) (d : KDecoded) (c t : Nat) :
     (ℓ.env d c t).mapa = mapaOf 1 := by
-  change mapaOf (PTX.vol d.cluster) = _
+  change mapaOf (PTX.vol ℓ.cluster) = _
   rw [shape]
   rfl
+
+/-- In clusters of one CTA, a `try_cancel … ::all` reaches its own CTA alone. -/
+theorem everyCta_one {ℓ : KLaunch} (shape : ℓ.cluster = (1,1,1)) (d : KDecoded) (c t : Nat) :
+    (ℓ.env d c t).everyCta = 1 := by
+  simp only [Env.everyCta, mapa_one shape, window_one shape]
+  decide
 
 end Lachesis.Front.KLaunch
 
@@ -34,6 +40,7 @@ structure Addressed {L : Type} (e : Env Nat L) (inp : Inputs) (place : LocalWord
   bar : ∀ id, place (.bar id.val) = [e.bar id]
   full : weight e = 1
   size : e.ctaSize = inp.blockSize
+  every : e.everyCta = 1
 
 variable {L : Type} {e : Env Nat L} {inp : Inputs} {place : LocalWord → List L} {s s' : State}
   {r : StepOut L} {ps : List Pulse} {i : Instr Nat}
@@ -157,7 +164,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {w : Win} {al a : Nat} {l : 
 
 /-- Invert resolution. Failure points are handled in the separate
 proof of continuation, never by the protocol proof. -/
-theorem resolved (shape : d.cluster = (1,1,1))
+theorem resolved (shape : ℓ.cluster = (1,1,1))
     (single : ((d.vars ℓ.dyn).vars.filter (·.space == .shared)) =
         [⟨v,.shared,base,bytes,align,init⟩])
     (hw : w = .sp .shared ∨ w = .cluster)
@@ -173,7 +180,7 @@ theorem resolved (shape : d.cluster = (1,1,1))
     simp [KLaunch.locate,Vars.locateIn,Vars.locate,single,KLaunch.clusters,shape,PTX.vol,Nat.div_eq_of_lt hwnd,Nat.mod_eq_of_lt hwnd] at hit
   all_goals exact ⟨by omega,hit.1.2,hit.2.symm⟩
 
-variable (shape : d.cluster = (1,1,1)) (single : ((d.vars ℓ.dyn).vars.filter (·.space == .shared)) =
+variable (shape : ℓ.cluster = (1,1,1)) (single : ((d.vars ℓ.dyn).vars.filter (·.space == .shared)) =
     [⟨v,.shared,base,bytes,align,init⟩]) (hw : w = .sp .shared ∨ w = .cluster)
   {k n : Nat} {fp : List Loc} {ls : List (List Loc)}
 
@@ -238,6 +245,7 @@ theorem single_array {inp : Inputs}
   · simp [weight,Warp.peers whole]
   · change 32 * ((ℓ.nthreads + 31)/32) = _
     omega
+  · exact KLaunch.everyCta_one shape d u.1 u.2
 
 end Flow.Barriers
 
@@ -275,20 +283,21 @@ theorem Tmap.load_credit {m : Tmap} {cs : List Int} {sh : Nat} {batch : List (Op
 
 namespace Flow.Barriers
 
-/-- A returned credit only has to agree with the map at that address.
-No assumption on the rest of the maps in the launch. -/
+/-- A returned credit only has to agree with the map at that address, which the launch places (the copy reads no map
+in memory). No assumption on the rest of the maps in the launch. -/
 def Credits {L : Type} (e : Env Nat L) (inp : Inputs) : Prop :=
-  ∀ {src n m}, inp.transferBytes src = some n → e.tmap src = some m →
+  ∀ {src n}, inp.transferBytes src = some n → ∃ m, e.tmap src = some m ∧
     ∀ x ∈ m.axes.head?, (m.axes.map (fun y => (y.box + y.step - 1) / y.step)).prod * x.stride = n
 
 theorem Credits.load {L : Type} {e : Env Nat L} {s : State} {inp : Inputs}
     (h : Credits e inp) {src dst n cs batch} (size : inp.transferBytes src = some n)
-    (hit : e.copies s (.sp .shared) (.sp .global) dst src (.tile cs) = some batch) :
+    (hit : e.copies s (.sp .shared) (.sp .global) dst src (e.tmap src) (.tile cs) = some batch) :
     batch.length = n := by
-  simp only [Env.copies,ite_true,Option.bind_eq_bind,Option.bind_eq_some_iff] at hit
-  obtain ⟨_,_,m,hm,_,_,_,_,h'⟩ := hit
+  obtain ⟨m,hm,hn⟩ := h size
+  simp only [Env.copies,hm,ite_true,Option.bind_eq_bind,Option.bind_some,Option.bind_eq_some_iff] at hit
+  obtain ⟨_,_,_,_,_,_,h'⟩ := hit
   obtain ⟨x,hx,eq⟩ := Tmap.load_credit h'
-  exact eq.trans (h size hm x hx)
+  exact eq.trans (hn x hx)
 
 end Flow.Barriers
 
@@ -338,15 +347,14 @@ theorem commit {a}
 /-- In the one-destination case the response and signal share one issue.
 Expose the actual destination and bytes to the consumer of the reply. -/
 theorem cancellation {a mb x} (hx : s.val e mb = some x)
-    (ht : Took e s (.tryCancel a mb (some (.imm 1))) r s') :
+    (ht : Took e s (.tryCancel a mb true) r s') :
     ∃ d out fp response v, s.val e a = some d ∧ e.bytes .cluster 16 16 d = some out ∧
       e.bytes .cluster 8 8 x = some fp ∧ r = ⟨[[.issue (.tryCancel response)]],
         [[⟨out,.write .weak response⟩, .signal fp (.mb 0 (-16)) v]]⟩ := by
-  have hd : e.dests (.sp .shared) (some 1) =
-      [(.cluster,fun m => do guard (e.locate (.sp .shared) 1 m).isSome; e.mapa m 0)] := by rfl
+  have hd : e.dests (.sp .shared) (some e.everyCta) =
+      [(.cluster,fun m => do guard (e.locate (.sp .shared) 1 m).isSome; e.mapa m 0)] := by rw [A.every]; rfl
   obtain ⟨⟨response,ws⟩,hm⟩ := ht
-  simp only [Instr.step,hx,Option.bind_eq_bind,Option.bind_some,Option.pure_def,
-    show (some (.imm 1)).mapM (s.val e) = some (some 1) from rfl,hd,
+  simp only [Instr.step,hx,Option.bind_eq_bind,Option.bind_some,Option.pure_def,ite_true,hd,
     Option.bind_eq_some_iff,Option.some.injEq,Prod.mk.injEq] at hm
   obtain ⟨d,hval,⟨⟩,hw,us,hu,rfl,_⟩ := hm
   obtain ⟨v,rfl⟩ := List.length_eq_one_iff.mp (show ws.length = 1 from (Option.guard_eq_some' _).mp hw)
@@ -358,8 +366,8 @@ theorem cancellation {a mb x} (hx : s.val e mb = some x)
   exact ⟨_,_,_,response,v,hval,hout,hf,rfl⟩
 
 theorem cancel {a mb}
-    (ho : reports e inp s (.tryCancel a mb (some (.imm 1))) = some ps)
-    (ht : Took e s (.tryCancel a mb (some (.imm 1))) r s') :
+    (ho : reports e inp s (.tryCancel a mb true) = some ps)
+    (ht : Took e s (.tryCancel a mb true) r s') :
     ∃ z v, Emits r place ps z v := by
   simp only [reports,uses,Option.bind_some,Uses.observe,onAddress] at ho
   obtain ⟨ns,hns,h⟩ := Option.bind_eq_some_iff.mp ho
@@ -383,18 +391,28 @@ theorem load {d a cs mb}
   obtain ⟨⟨⟩,hle,h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨bytes,credit,h⟩ := Option.bind_eq_some_iff.mp h
   cases h
-  obtain ⟨vs,hm⟩ := ht
+  obtain ⟨⟨vm,vs⟩,hm⟩ := ht
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_some,Option.pure_def,
     show (some mb).mapM (s.val e) = some (some x) by simp [hx],
     Option.mapM_none,Env.dests_none,Option.bind_eq_some_iff,Option.some.injEq,Prod.mk.injEq] at hm
-  obtain ⟨dst,hd,src,hs,_,_,_,_,batch,hb,ls,_,⟨⟩,hw,us,hu,rfl,_⟩ := hm
+  obtain ⟨dst,hd,src,hs,_,_,_,_,_,_,lm,hlm,_,hg,batch,hb,ls,_,⟨⟩,hw,us,hu,rfl,_⟩ := hm
+  obtain rfl := Option.some.inj (hs.symm.trans readAt)
+  obtain ⟨m,hmap,-⟩ := sz credit
+  simp only [ite_true,hmap,Option.isNone_some,Bool.and_false,Bool.false_eq_true,ite_false,Option.some.injEq] at hlm
+  subst hlm
+  cases vm
+  swap
+  · simp at hg
+  simp only [ite_true,hmap,Option.bind_none,Option.map_none,Option.orElse_eq_orElse,Option.orElse_eq_or,
+    Option.or_none,Option.some_or] at hb ⊢
   obtain ⟨⟨v,y⟩,rfl⟩ := List.length_eq_one_iff.mp (show vs.length = 1 from (Option.guard_eq_some' _).mp hw)
   simp only [List.zip_cons_cons,List.zip_nil_left,List.mapM_cons,List.mapM_nil,Option.bind_some,
     Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,
     Option.mapM_some,Option.map_eq_map,Option.map_eq_some_iff,Bool.false_eq_true,ite_false] at hu
   obtain ⟨_,⟨ld,_,lf,_,_,⟨_,⟨fp,hf,rfl⟩,rfl⟩,rfl⟩,_,rfl,rfl⟩ := hu
-  obtain rfl := Option.some.inj (hs.symm.trans readAt)
-  rw [A.bytes (.inl rfl) ((Option.guard_eq_some' _).mp hle) hf,sz.load credit hb]
+  rw [A.bytes (.inl rfl) ((Option.guard_eq_some' _).mp hle) hf,sz.load credit (by rwa [hmap])]
+  simp only [hmap,Option.bind_none,Option.orElse_eq_orElse,Option.orElse_eq_or,Option.or_none,Option.some_or,hb,
+    Option.isSome_some,↓reduceIte,Option.toList_none,List.nil_append,List.length_nil]
   exact Emits.signal (pre := [⟨ls,.read .weak (.feed .src) v⟩,⟨ld,.copy 0⟩])
     (post := if lf.isEmpty then [] else [⟨lf,.write .weak 0⟩]) _ y .bulkMb
     (by simp [other]) (by split <;> simp [other])

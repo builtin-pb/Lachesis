@@ -1,8 +1,12 @@
 // mma-blockscale: where a block-scaled tcgen05.mma reads its scale factors in Tensor Memory, and what it computes.
-// B300 (sm_103a). Two kinds, the production kernels' forms:
+// B300 (sm_103a). Four block-scaled forms, the production kernels':
 //   KIND 0: .kind::mxf8f6f4.block_scale (scale_vec::1X), E4M3 x E4M3, UE8M0 scales, K = 32 (DeepGEMM, paired M 256 N 128)
 //   KIND 1: .kind::mxf4nvf4.block_scale.block16 (scale_vec::4X), E2M1 x E2M1, UE4M3 scales, K = 64 (FlashInfer NVFP4,
-//           paired M 256 N 256, spelled with .collector::a::discard, PTX's default, S:44262)
+//           paired M 256 N 256, spelled with .collector::a::discard, PTX's default, S:44262); also with UE8M0 scales
+//   KIND 2: .kind::mxf4.block_scale.block32 (scale_vec::2X), E2M1 x E2M1, UE8M0 scales, K = 64 (DeepGEMM's FP4 kernels:
+//           one CTA M 128 N 128, paired M 256 N 128, SF IDs 0 and 2 for the two K halves of a 128-wide K step)
+//   KIND 3: .kind::mxf4nvf4.block_scale.block32 (scale_vec::2X), E2M1 x E2M1, UE8M0 scales, K = 64
+//           (UE4M3 at block32 needs sm_107f, S:43405-43406, so it is not built here)
 // Part 1 (placement): with every scale byte neutral (1.0), each Tensor Memory byte of the scale region (all 128 lanes,
 // columns 256..287, all four bytes, in each CTA) is set to 2.0 in turn and the D cells that change are recorded; a byte
 // changing nothing is inert. Part 2 (arithmetic): random operands and scales, written to the bytes part 1 found (every
@@ -21,6 +25,8 @@
 #include <set>
 #include <algorithm>
 #include <chrono>
+#include <csignal>
+#include <unistd.h>
 
 #define CK(x) do { cudaError_t e_ = (x); if (e_ != cudaSuccess) { printf("CUDA_ERROR %s at %s:%d\n", cudaGetErrorString(e_), __FILE__, __LINE__); exit(2); } } while (0)
 
@@ -65,7 +71,8 @@ __device__ __forceinline__ void tld32(uint32_t a, uint32_t* v) {
   asm volatile("tcgen05.ld.sync.aligned.32x32b.x32.b32 " OREGS32 ", [%32];" : W32(v) : "r"(a) : "memory");
 }
 
-// The MMA, issued by one thread. G: cta_group; KIND 0 mxf8f6f4, 1 mxf4nvf4.block16; COLL 1 adds .collector::a::discard.
+// The MMA, issued by one thread. G: cta_group; KIND 0 mxf8f6f4, 1 mxf4nvf4.block16, 2 mxf4.block32, 3 mxf4nvf4.block32;
+// COLL 1 adds .collector::a::discard.
 template <int G, int KIND, int COLL>
 __device__ __forceinline__ void mma(uint32_t d, uint64_t da, uint64_t db, uint32_t idesc, uint32_t sfa, uint32_t sfb, int acc) {
 #define MMA_ASM(SPELL) asm volatile("{\n\t.reg .pred p;\n\tsetp.ne.b32 p, %4, 0;\n\t" SPELL " [%0], %1, %2, %3, [%5], [%6], p;\n\t}" \
@@ -76,6 +83,10 @@ __device__ __forceinline__ void mma(uint32_t d, uint64_t da, uint64_t db, uint32
   else if constexpr (G == 2 && KIND == 1 && COLL == 0) MMA_ASM("tcgen05.mma.cta_group::2.kind::mxf4nvf4.block_scale.block16");
   else if constexpr (G == 1 && KIND == 1 && COLL == 1) MMA_ASM("tcgen05.mma.cta_group::1.kind::mxf4nvf4.block_scale.block16.collector::a::discard");
   else if constexpr (G == 2 && KIND == 1 && COLL == 1) MMA_ASM("tcgen05.mma.cta_group::2.kind::mxf4nvf4.block_scale.block16.collector::a::discard");
+  else if constexpr (G == 1 && KIND == 2 && COLL == 0) MMA_ASM("tcgen05.mma.cta_group::1.kind::mxf4.block_scale.block32");
+  else if constexpr (G == 2 && KIND == 2 && COLL == 0) MMA_ASM("tcgen05.mma.cta_group::2.kind::mxf4.block_scale.block32");
+  else if constexpr (G == 1 && KIND == 3 && COLL == 0) MMA_ASM("tcgen05.mma.cta_group::1.kind::mxf4nvf4.block_scale.block32");
+  else static_assert(G == 0, "no such MMA form");
 #undef MMA_ASM
 }
 
@@ -244,12 +255,15 @@ struct Dec { bool neg; uint32_t sig; int e; };
 static Dec e4m3(uint8_t b) { int E = (b >> 3) & 15, m = b & 7; return E ? Dec{bool(b >> 7), uint32_t(8 + m), E - 7} : Dec{bool(b >> 7), uint32_t(m), -6}; }
 static Dec e2m1(uint8_t n) { int E = (n >> 1) & 3, m = n & 1; return E ? Dec{bool(n >> 3), uint32_t(2 + m), E - 1} : Dec{bool(n >> 3), uint32_t(m), 0}; }
 static Dec ue4m3(uint8_t x) { return e4m3(x & 0x7F); }
+static Dec ue8m0(uint8_t x) { return Dec{false, 8u, (int)x - 127}; }   // 2^(x - 127) with three fraction bits, as ue4m3
+enum { ST_UE4M3, ST_UE8M0 };                                            // scale types (Table 53, bits 23-24)
+static Dec scale_of(uint8_t x, int st) { return st == ST_UE8M0 ? ue8m0(x) : ue4m3(x); }
 static Dec f32d(uint32_t u) { int E = (u >> 23) & 255; uint32_t m = u & 0x7FFFFF; return E ? Dec{bool(u >> 31), (1u << 23) | m, E - 127} : Dec{bool(u >> 31), m, -126}; }
 static float bf(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 static uint32_t fb(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 
 // One element's inputs: K operand codes of A's row and B's column (one per element, E2M1 as a nibble), the scales of
-// each K block (1 for mxf8f6f4 at K 32, 4 for mxf4nvf4.block16 at K 64), and C's bits.
+// each K block (1 for mxf8f6f4 at K 32, 4 for block16 and 2 for block32 at K 64), and C's bits.
 struct Elem { const uint8_t* a; const uint8_t* b; uint8_t sa[4]; uint8_t sb[4]; uint32_t c; };
 
 static Term cterm(uint32_t c) { Dec d = f32d(c); return Term{d.neg, d.sig, d.e, 23}; }
@@ -281,21 +295,24 @@ static uint32_t f8_pred(const Elem& x, int v) {
   return fused(ts, F, -133);
 }
 
-// mxf4nvf4.block16 (K 64, a scale pair per 16 elements): MMA-Sim's gst_fdpa (G 16, F 35, e_zero -139) and alternatives.
-enum { F4_SIM, F4_F34, F4_F36, F4_G8, F4_ZEROSUM, F4_PERPROD, F4_EXACT, F4_SIGNED, F4_ZPROD, F4_ZSCALE, F4_NALT };
+// E2M1 at K 64, a scale pair per bs elements (16: block16; 32: block32, two groups of 16 sharing one scale), scales of
+// type st: MMA-Sim's gst_fdpa (G 16, F 35, e_zero -139; nv_ptx/sim.py:180-195 for every K 64 block-scaled tcgen05.mma)
+// and alternatives. G32 (groups of 32, one per block32 scale) exists only at bs 32; signed-scale and zeroscale-anchor
+// only for UE4M3 (a UE8M0 byte has no sign and no zero).
+enum { F4_SIM, F4_F34, F4_F36, F4_G8, F4_ZEROSUM, F4_PERPROD, F4_EXACT, F4_SIGNED, F4_ZPROD, F4_ZSCALE, F4_G32, F4_NALT };
 static const char* f4_names[F4_NALT] = {"sim", "F34", "F36", "G8", "zerosum-ezero", "perproduct-F25", "exact", "signed-scale",
-                                        "zeroproducts-anchor", "zeroscale-anchor"};
-static uint32_t f4_pred(const Elem& x, int v) {
+                                        "zeroproducts-anchor", "zeroscale-anchor", "G32"};
+static uint32_t f4_pred(const Elem& x, int v, int bs, int st) {
   std::vector<Term> ts;
   if (v == F4_PERPROD) {
     for (int k = 0; k < 64; ++k) {
-      Dec a = e2m1(x.a[k]), b = e2m1(x.b[k]), s = ue4m3(x.sa[k / 16]), t = ue4m3(x.sb[k / 16]);
+      Dec a = e2m1(x.a[k]), b = e2m1(x.b[k]), s = scale_of(x.sa[k / bs], st), t = scale_of(x.sb[k / bs], st);
       ts.push_back(Term{a.neg != b.neg, (uint64_t)a.sig * b.sig * s.sig * t.sig, a.e + b.e + s.e + t.e, 8});
     }
     ts.push_back(cterm(x.c));
     return fused(ts, 25, -133);
   }
-  const int G = v == F4_G8 ? 8 : 16;
+  const int G = v == F4_G8 ? 8 : v == F4_G32 ? 32 : 16;
   int emax = INT_MIN;
   struct GT { i128 P; uint64_t SS; int e; bool zero; };
   std::vector<GT> gs;
@@ -307,8 +324,8 @@ static uint32_t f4_pred(const Elem& x, int v) {
       if (pr) allz = false;
       P += (a.neg != b.neg) ? -pr : pr;
     }
-    Dec s = ue4m3(x.sa[g * G / 16]), t = ue4m3(x.sb[g * G / 16]);
-    if (v == F4_SIGNED && ((x.sa[g * G / 16] ^ x.sb[g * G / 16]) & 0x80)) P = -P;   // the scale bytes' top bits as signs
+    Dec s = scale_of(x.sa[g * G / bs], st), t = scale_of(x.sb[g * G / bs], st);
+    if (v == F4_SIGNED && ((x.sa[g * G / bs] ^ x.sb[g * G / bs]) & 0x80)) P = -P;   // the scale bytes' top bits as signs
     uint64_t SS = (uint64_t)s.sig * t.sig; int e = s.e + t.e;
     // sim: a group of zero products or under a zero scale takes e_zero (gst_fdpa's apply_e_zero); the last two
     // alternatives anchor such a group at its scales' exponent instead
@@ -331,26 +348,40 @@ static uint32_t f4_pred(const Elem& x, int v) {
 
 // ======================================================================================================== configurations
 
+// kind: the MMA template's KIND; st: the scale type; one: a paired configuration's one-CTA counterpart (same N and
+// SF IDs), against which each half is compared.
 struct Cfg {
   const char* name;
-  int kind, G, M, N, sfa, sfb, ida, idb, coll;
+  int kind, G, M, N, sfa, sfb, ida, idb, coll, st;
+  const char* one;
 };
 static const Cfg CFGS[] = {
-  {"f8-1cta",      0, 1, 128, 128, 256, 268, 0, 0, 0},
-  {"f8-1cta-id12", 0, 1, 128, 128, 256, 268, 1, 2, 0},
-  {"f8-1cta-id30", 0, 1, 128, 128, 256, 268, 3, 0, 0},
-  {"f8-pair",      0, 2, 256, 128, 256, 260, 0, 0, 0},   // DeepGEMM: idesc 0x10A00000, SFA 256, SFB 260
-  {"f4-1cta",      1, 1, 128, 256, 256, 264, 0, 0, 1},
-  {"f4-1cta-plain",1, 1, 128, 256, 256, 264, 0, 0, 0},
-  {"f4-pair",      1, 2, 256, 256, 256, 264, 0, 0, 1},   // FlashInfer: idesc 0x10400480, .collector::a::discard
-  {"f8-1cta-swap", 0, 1, 128, 128, 276, 256, 2, 1, 0},   // SFA above SFB, other columns: the cells move with the address
-  {"f4-1cta-swap", 1, 1, 128, 256, 284, 256, 0, 0, 1},
+  {"f8-1cta",      0, 1, 128, 128, 256, 268, 0, 0, 0, ST_UE8M0, nullptr},
+  {"f8-1cta-id12", 0, 1, 128, 128, 256, 268, 1, 2, 0, ST_UE8M0, nullptr},
+  {"f8-1cta-id30", 0, 1, 128, 128, 256, 268, 3, 0, 0, ST_UE8M0, nullptr},
+  {"f8-pair",      0, 2, 256, 128, 256, 260, 0, 0, 0, ST_UE8M0, "f8-1cta"},   // DeepGEMM: idesc 0x10A00000, SFA 256, SFB 260
+  {"f4-1cta",      1, 1, 128, 256, 256, 264, 0, 0, 1, ST_UE4M3, nullptr},
+  {"f4-1cta-plain",1, 1, 128, 256, 256, 264, 0, 0, 0, ST_UE4M3, nullptr},
+  {"f4-pair",      1, 2, 256, 256, 256, 264, 0, 0, 1, ST_UE4M3, "f4-1cta"},   // FlashInfer: idesc 0x10400480, .collector::a::discard
+  {"f8-1cta-swap", 0, 1, 128, 128, 276, 256, 2, 1, 0, ST_UE8M0, nullptr},     // SFA above SFB, other columns: the cells move with the address
+  {"f4-1cta-swap", 1, 1, 128, 256, 284, 256, 0, 0, 1, ST_UE4M3, nullptr},
+  // kind::mxf4.block32 as DeepGEMM issues it: one CTA (sm100_mqa_logits) idesc 0x08A00480 then 0x48A004A0 (SF IDs 0,0
+  // then 2,2) with SFA 8 columns above SFB; paired (sm100_fp8_fp4_gemm_1d1d) 0x10A00480 then 0x50A004A0, SFA 264, SFB 256
+  {"mxf4-1cta",      2, 1, 128, 128, 264, 256, 0, 0, 0, ST_UE8M0, nullptr},
+  {"mxf4-1cta-id22", 2, 1, 128, 128, 264, 256, 2, 2, 0, ST_UE8M0, nullptr},
+  {"mxf4-1cta-id02", 2, 1, 128, 128, 264, 256, 0, 2, 0, ST_UE8M0, nullptr},
+  {"mxf4-pair",      2, 2, 256, 128, 264, 256, 0, 0, 0, ST_UE8M0, "mxf4-1cta"},
+  {"mxf4-pair-id22", 2, 2, 256, 128, 264, 256, 2, 2, 0, ST_UE8M0, "mxf4-1cta-id22"},
+  // kind::mxf4nvf4 with UE8M0 scales: block32 (scale_vec::2X) and block16 (scale_vec::4X), Table 69
+  {"nvf4-b32-1cta",      3, 1, 128, 128, 264, 256, 0, 0, 0, ST_UE8M0, nullptr},
+  {"nvf4-b32-1cta-id20", 3, 1, 128, 128, 264, 256, 2, 0, 0, ST_UE8M0, nullptr},
+  {"nvf4-b16-ue8-1cta",  1, 1, 128, 128, 256, 264, 0, 0, 0, ST_UE8M0, nullptr},
 };
 
 static uint32_t idesc_of(const Cfg& c) {
   uint32_t d = ((uint32_t)c.idb << 4) | ((uint32_t)(c.N >> 3) << 17) | ((uint32_t)(c.M >> 7) << 27) | ((uint32_t)c.ida << 29);
   if (c.kind == 0) d |= 1u << 23;                 // Table 52: E4M3 A and B (0), UE8M0 scales (bit 23)
-  else d |= (1u << 7) | (1u << 10);               // Table 53: E2M1 A and B (1), UE4M3 scales (bits 23-24 = 0)
+  else d |= (1u << 7) | (1u << 10) | ((uint32_t)c.st << 23);   // Table 53: E2M1 A and B (1); bits 23-24 UE4M3 0, UE8M0 1
   return d;
 }
 
@@ -388,6 +419,9 @@ static bool run(const Cfg& c, int acc, int sfcp, bool upload = true) {
     case 1110: L(1, 1, 1, 0); break; case 1111: L(1, 1, 1, 1); break;
     case 2100: L(2, 1, 0, 0); break; case 2101: L(2, 1, 0, 1); break;
     case 2110: L(2, 1, 1, 0); break; case 2111: L(2, 1, 1, 1); break;
+    case 1200: L(1, 2, 0, 0); break; case 1201: L(1, 2, 0, 1); break;
+    case 2200: L(2, 2, 0, 0); break; case 2201: L(2, 2, 0, 1); break;
+    case 1300: L(1, 3, 0, 0); break; case 1301: L(1, 3, 0, 1); break;
     default: printf("BAD_KEY %d\n", key); exit(2);
   }
 #undef L
@@ -414,18 +448,35 @@ static void set_elem(uint8_t* row, int kind, int k, uint8_t v) {
   else if (k & 1) row[k / 2] = (row[k / 2] & 0x0F) | (uint8_t)(v << 4);
   else row[k / 2] = (row[k / 2] & 0xF0) | (v & 15);
 }
-static int K_of(int kind) { return kind == 0 ? 32 : 64; }
-static int NQ_of(int kind) { return kind == 0 ? 1 : 4; }
-static uint8_t neutral(int kind) { return kind == 0 ? 0x7F : 0x38; }   // 1.0 in UE8M0, UE4M3
-static uint8_t doubled(int kind) { return kind == 0 ? 0x80 : 0x40; }   // 2.0
+static int K_of(const Cfg& c) { return c.kind == 0 ? 32 : 64; }
+static int NQ_of(const Cfg& c) { return c.kind == 0 ? 1 : c.kind == 1 ? 4 : 2; }   // scales per row: 1X, 4X, 2X
+static int BS_of(const Cfg& c) { return K_of(c) / NQ_of(c); }                     // elements per scale
+static uint8_t neutral(const Cfg& c) { return c.st == ST_UE8M0 ? 0x7F : 0x38; }   // 1.0 in UE8M0, UE4M3
+static uint8_t doubled(const Cfg& c) { return c.st == ST_UE8M0 ? 0x80 : 0x40; }   // 2.0
+// Block q's scale sits in byte SF_ID + q of its word (1X: the byte SF_ID; 2X: the half-word SF_ID, S:43434-43441 and
+// S:43556-43563; 4X: SF_ID 0, every byte).
+static int sfa_byte(const Cfg& c, int q) { return c.ida + q; }
+static int sfb_byte(const Cfg& c, int q) { return c.idb + q; }
+// The candidates a configuration's campaigns compare (indices into f8_names or f4_names), the reading first.
+static std::vector<int> cands(const Cfg& c) {
+  if (c.kind == 0) return {F8_SIM, F8_F24, F8_F26, F8_TWOSTAGE, F8_EXACT};
+  if (c.st == ST_UE4M3) return {F4_SIM, F4_F34, F4_F36, F4_G8, F4_ZEROSUM, F4_PERPROD, F4_EXACT, F4_SIGNED, F4_ZPROD, F4_ZSCALE};
+  std::vector<int> v = {F4_SIM, F4_F34, F4_F36, F4_G8};
+  if (BS_of(c) == 32) v.push_back(F4_G32);
+  for (int w : {F4_ZEROSUM, F4_PERPROD, F4_EXACT, F4_ZPROD}) v.push_back(w);
+  return v;
+}
+static const char* const* names_of(const Cfg& c) { return c.kind == 0 ? f8_names : f4_names; }
+static uint32_t pred(const Cfg& c, const Elem& e, int v) { return c.kind == 0 ? f8_pred(e, v) : f4_pred(e, v, BS_of(c), c.st); }
 
 static uint8_t* SFB8() { return (uint8_t*)hSFW.data(); }
 static void fill_sf(uint8_t v) { memset(hSFW.data(), v, hSFW.size() * 4); }
 
 // ======================================================================================================== part 1
-// The one-hot sweep. Baseline operands: mxf8f6f4, every A and B element 1.0 (D = 32); mxf4nvf4, A's and B's elements in
-// K block q are 0.5, 1, 2, 4 (D = 16 * (0.25 + 1 + 4 + 16) = 340), so doubling one scale of block q adds 16 * v_q * w_q
-// (4, 16, 64, 256) and names q. A perturbed byte changing a set of D cells feeds the scale of their row (A) or column (B).
+// The one-hot sweep. Baseline operands: mxf8f6f4, every A and B element 1.0 (D = 32); E2M1, A's and B's elements
+// 16h..16h+15 are 0.5, 1, 2, 4 (D = 16 * (0.25 + 1 + 4 + 16) = 340), so doubling one scale of block q adds the block's
+// share (block16: 4, 16, 64, 256; block32: 20, 320) and names q. A perturbed byte changing a set of D cells feeds the
+// scale of their row (A) or column (B).
 
 struct Hit { int i, j, q; };
 struct Src { int cta, lane, col, byte; };
@@ -435,26 +486,26 @@ struct Found {                    // per perturbed byte
 
 static void baseline_ops(const Cfg& c) {
   memset(hA.data(), 0, hA.size()); memset(hB.data(), 0, hB.size());
-  const int K = K_of(c.kind);
+  const int K = K_of(c);
   static const uint8_t f4v[4] = {0x1, 0x2, 0x4, 0x6};  // E2M1 0.5, 1, 2, 4
   for (int i = 0; i < c.M; ++i) for (int k = 0; k < K; ++k) set_elem(&hA[arow(i)], c.kind, k, c.kind == 0 ? 0x38 : f4v[k / 16]);
   for (int j = 0; j < c.N; ++j) for (int k = 0; k < K; ++k) set_elem(&hB[bcol(c, j)], c.kind, k, c.kind == 0 ? 0x38 : f4v[k / 16]);
   for (auto& w : hDpre) w = SENT;
-  fill_sf(neutral(c.kind));
+  fill_sf(neutral(c));
 }
 
-// The reading under test (PTX's Figures 237/241/257/261 as CUTLASS lays scale factors out): row r of a CTA's A takes
-// its scale for block q (byte q, or SFA_ID's byte at 1X) from lane r, column sfa + r/32; column j of B from lane
-// 32p + j%32, column sfb + j/32, byte q (or SFB_ID), read by sub-partition p for its 32 rows, in every CTA computing j.
+// The reading under test (PTX's Figures 237/239/241 and 257/258/259 as CUTLASS lays scale factors out): row r of a
+// CTA's A takes its scale for block q (byte SFA_ID + q: sfa_byte) from lane r, column sfa + r/32; column j of B from
+// lane 32p + j%32, column sfb + j/32, byte SFB_ID + q, read by sub-partition p for its 32 rows, in every CTA computing j.
 static void predicted(const Cfg& c, std::map<size_t, std::vector<Hit>>& pred) {
-  const int NQ = NQ_of(c.kind);
+  const int NQ = NQ_of(c);
   for (int i = 0; i < c.M; ++i) for (int q = 0; q < NQ; ++q) {
     const int cta = i / 128, r = i % 128;
-    auto& v = pred[sfbyte(cta, r, c.sfa + r / 32, c.kind == 0 ? c.ida : q)];
+    auto& v = pred[sfbyte(cta, r, c.sfa + r / 32, sfa_byte(c, q))];
     for (int j = 0; j < c.N; ++j) v.push_back(Hit{i, j, q});
   }
   for (int j = 0; j < c.N; ++j) for (int q = 0; q < NQ; ++q) for (int cta = 0; cta < c.G; ++cta) for (int p = 0; p < 4; ++p) {
-    auto& v = pred[sfbyte(cta, 32 * p + j % 32, c.sfb + j / 32, c.kind == 0 ? c.idb : q)];
+    auto& v = pred[sfbyte(cta, 32 * p + j % 32, c.sfb + j / 32, sfb_byte(c, q))];
     for (int r = 32 * p; r < 32 * p + 32; ++r) v.push_back(Hit{cta * 128 + r, j, q});
   }
 }
@@ -472,11 +523,13 @@ static bool sweep(const Cfg& c, std::vector<Found>& found, FILE* raw) {
   if (!run(c, 0, 0)) return false;
   std::vector<uint32_t> base(hDout);
   const float expect = c.kind == 0 ? 32.f : 340.f;
+  float share[4] = {0, 0, 0, 0};   // what doubling block q's scale adds to D
+  for (int k = 0; k < K_of(c); ++k) { const float v = c.kind == 0 ? 1.f : 0.5f * (float)(1 << (k / 16)); share[k / BS_of(c)] += v * v; }
   size_t badbase = 0;
   for (int i = 0; i < c.M; ++i) for (int j = 0; j < c.N; ++j) badbase += base[dcell(i, j)] != fb(expect);
   printf("SWEEP_BASE cfg=%s idesc=0x%08x cells=%d off_expected=%zu (D %g)\n", c.name, idesc_of(c), c.M * c.N, badbase, expect);
   if (badbase) return false;
-  const uint8_t up = doubled(c.kind);
+  const uint8_t up = doubled(c);
   size_t total = 0, inert = 0, odd = 0;
   auto t0 = std::chrono::steady_clock::now();
   for (int cta = 0; cta < c.G; ++cta) for (int lane = 0; lane < 128; ++lane) for (int col = SF0; col < SF0 + SFN; ++col) {
@@ -485,7 +538,7 @@ static bool sweep(const Cfg& c, std::vector<Found>& found, FILE* raw) {
       SFB8()[bi] = up;
       CK(cudaMemcpy(dSFW + wi, &hSFW[wi], 4, cudaMemcpyHostToDevice));
       if (!run(c, 0, 0, false)) return false;
-      SFB8()[bi] = neutral(c.kind);
+      SFB8()[bi] = neutral(c);
       CK(cudaMemcpy(dSFW + wi, &hSFW[wi], 4, cudaMemcpyHostToDevice));
       ++total;
       Found f; f.s = Src{cta, lane, col, byte};
@@ -494,8 +547,7 @@ static bool sweep(const Cfg& c, std::vector<Found>& found, FILE* raw) {
         if (hDout[di] == base[di]) continue;
         const float dlt = bf(hDout[di]) - expect;
         int q = -1;
-        if (c.kind == 0) q = dlt == expect ? 0 : -1;
-        else q = dlt == 4.f ? 0 : dlt == 16.f ? 1 : dlt == 64.f ? 2 : dlt == 256.f ? 3 : -1;
+        for (int b = 0; b < NQ_of(c); ++b) if (dlt == share[b]) q = b;
         if (q < 0) { ++f.odd; q = 99; }
         f.hits.push_back(Hit{i, j, q});
       }
@@ -546,7 +598,7 @@ static Map map_from(const Cfg& c, const std::vector<Found>& found) {
     else if (js.size() == 1 && is.size() > 1) { auto k = std::make_pair(*js.begin(), *qs.begin()); m.b[k].push_back(bi); for (int i : is) bcov[k].insert(i); }
     else m.ok = false;
   }
-  const int NQ = NQ_of(c.kind);
+  const int NQ = NQ_of(c);
   for (int i = 0; i < c.M; ++i) for (int q = 0; q < NQ; ++q) if ((int)acov[{i, q}].size() != c.N) m.ok = false;
   for (int j = 0; j < c.N; ++j) for (int q = 0; q < NQ; ++q) if ((int)bcov[{j, q}].size() != c.M) m.ok = false;
   return m;
@@ -575,10 +627,12 @@ static uint32_t rand_f32(int elo, int ehi) {   // +-(1 + u) 2^e, e in [elo, ehi]
 
 static const char* f8_camps[] = {"rand", "rand-acc", "wide", "window", "cancel", "overflow", "underflow", "subnormal", "scale-vs-C"};
 static const char* f4_camps[] = {"rand", "rand-acc", "window", "zerosum", "subnormal-scales", "spread", "C-dominant", "zero-scale", "scale-msb"};
+static const char* e8_camps[] = {"rand", "rand-acc", "window", "zerosum", "wide", "spread", "C-dominant", "in-block-window", "zero-products"};
 static int ncamps(int) { return 9; }
+static const char* camp_name(const Cfg& c, int camp) { return (c.kind == 0 ? f8_camps : c.st == ST_UE4M3 ? f4_camps : e8_camps)[camp]; }
 
 static void gen(const Cfg& c, int camp, Prob& P) {
-  P.M = c.M; P.N = c.N; P.K = K_of(c.kind); P.NQ = NQ_of(c.kind);
+  P.M = c.M; P.N = c.N; P.K = K_of(c); P.NQ = NQ_of(c);
   P.A.assign(P.M * P.K, 0); P.B.assign(P.N * P.K, 0); P.SA.assign(P.M * P.NQ, 0); P.SB.assign(P.N * P.NQ, 0); P.C.assign(P.M * P.N, 0);
   P.acc = 1;
   if (c.kind == 0) {
@@ -609,6 +663,46 @@ static void gen(const Cfg& c, int camp, Prob& P) {
           const int es = (int)P.SA[i] - 127 + (int)P.SB[j] - 127;
           P.C[i * P.N + j] = rand_f32(es + ri(-5, 40), es + ri(-5, 40));
         }
+        break; }
+    }
+  } else if (c.st == ST_UE8M0) {
+    // E2M1 under UE8M0 scales (2^(x - 127), x <= 254), NQ blocks of BS elements, for block32 and block16.
+    const int NQ = P.NQ, BS = 64 / NQ;
+    auto sc = [&](int lo, int hi) { for (auto& s : P.SA) s = (uint8_t)ri(lo, hi); for (auto& s : P.SB) s = (uint8_t)ri(lo, hi); };
+    for (auto& x : P.A) x = (uint8_t)(nx() & 15);
+    for (auto& x : P.B) x = (uint8_t)(nx() & 15);
+    switch (camp) {
+      case 0: sc(117, 137); P.acc = 0; break;
+      case 1: sc(117, 137); for (auto& x : P.C) x = rand_f32(-10, 20); break;
+      case 2: sc(124, 130); for (auto& x : P.C) x = rand_f32(18, 30); break;
+      case 3: {   // groups cancelling to zero (pairs v, v against v, -v) under the row's largest scale: it still anchors
+        sc(100, 110);
+        for (int i = 0; i < P.M; ++i) { int g = ri(0, NQ - 1); P.SA[i * NQ + g] = (uint8_t)ri(140, 150);
+          for (int k = BS * g; k < BS * g + BS; k += 2) { uint8_t v = (uint8_t)(1 + nx() % 7); P.A[i * 64 + k] = v; P.A[i * 64 + k + 1] = v; } }
+        for (int j = 0; j < P.N; ++j) for (int k = 0; k < 64; k += 2) {
+          if (nx() % 4 == 0) continue;
+          uint8_t v = (uint8_t)(1 + nx() % 7); P.B[j * 64 + k] = v; P.B[j * 64 + k + 1] = v ^ 8; }
+        for (int j = 0; j < P.N; ++j) if (nx() & 1) P.SB[j * NQ + ri(0, NQ - 1)] = (uint8_t)ri(140, 150);
+        for (auto& x : P.C) x = (nx() & 1) ? 0u : rand_f32(-20, -5);
+        if (nx() & 1) P.acc = 0;
+        break; }
+      case 4: sc(0, 254); for (auto& x : P.C) x = (nx() % 3 == 0) ? 0u : rand_f32(-149, 127); break;   // overflow, underflow
+      case 5: for (auto& s : P.SA) s = (nx() & 1) ? (uint8_t)ri(90, 110) : (uint8_t)ri(140, 160);
+              for (auto& s : P.SB) s = (nx() & 1) ? (uint8_t)ri(90, 110) : (uint8_t)ri(140, 160);
+              for (auto& x : P.C) x = rand_f32(-5, 15); break;
+      case 6: sc(117, 137); for (auto& x : P.C) x = rand_f32(40, 60); break;
+      case 7: {   // block 0's scales 31..51 above the rest: the other blocks' groups lose bits to the window (F, G8, G32)
+        sc(118, 130);
+        for (int i = 0; i < P.M; ++i) P.SA[i * NQ] = (uint8_t)ri(158, 168);
+        for (int j = 0; j < P.N; ++j) P.SB[j * NQ] = (uint8_t)ri(125, 132);
+        for (auto& x : P.C) x = (nx() & 1) ? 0u : rand_f32(-10, 10);
+        break; }
+      case 8: {   // a block, or its first half, of zero products under the row's largest scale, beside a small C
+        sc(110, 127);
+        for (int i = 0; i < P.M; ++i) { int g = ri(0, NQ - 1); P.SA[i * NQ + g] = (uint8_t)ri(150, 165);
+          const int n = (nx() & 1) ? BS : 16;
+          for (int k = BS * g; k < BS * g + n; ++k) P.A[i * 64 + k] = (uint8_t)((nx() & 1) << 3); }   // +-0
+        for (auto& x : P.C) x = (nx() % 4 == 0) ? 0u : rand_f32(-45, -10);
         break; }
     }
   } else {
@@ -657,13 +751,13 @@ static void materialize(const Cfg& c, const Prob& P, int r0, const Map& m, bool 
   for (auto& w : hDpre) w = SENT;
   if (P.acc) for (int i = 0; i < c.M; ++i) for (int j = 0; j < c.N; ++j) hDpre[dcell(i, j)] = P.C[(r0 + i) * P.N + j];
   uint8_t* s = SFB8();
-  for (size_t b = 0; b < hSFW.size() * 4; ++b) s[b] = c.kind == 0 ? (uint8_t)ri(0, 254) : (uint8_t)ri(0, 126);
+  for (size_t b = 0; b < hSFW.size() * 4; ++b) s[b] = c.st == ST_UE8M0 ? (uint8_t)ri(0, 254) : (uint8_t)ri(0, 126);
   if (!sfcp) {
     for (auto& kv : m.a) for (size_t bi : kv.second) s[bi] = P.SA[(r0 + kv.first.first) * P.NQ + kv.first.second];
     for (auto& kv : m.b) for (size_t bi : kv.second) s[bi] = P.SB[kv.first.first * P.NQ + kv.first.second];
   } else {
     for (int cta = 0; cta < c.G; ++cta) for (int x = 0; x < 32; ++x) for (int cc = 0; cc < 8; ++cc) for (int q = 0; q < P.NQ; ++q) {
-      const int r = 32 * cc + x, byteA = c.kind == 0 ? c.ida : q, byteB = c.kind == 0 ? c.idb : q;
+      const int r = 32 * cc + x, byteA = sfa_byte(c, q), byteB = sfb_byte(c, q);
       if (r < 128 && cta * 128 + r < c.M) s[sfbyte(cta, x, c.sfa + cc, byteA)] = P.SA[(r0 + cta * 128 + r) * P.NQ + q];
       if (r < c.N) s[sfbyte(cta, x, c.sfb + cc, byteB)] = P.SB[r * P.NQ + q];
     }
@@ -676,12 +770,12 @@ static Elem elem(const Prob& P, int i, int j) {
   e.c = P.C[i * P.N + j]; return e;
 }
 
-struct Tally { size_t cells = 0, mm[8] = {0}, sep[8] = {0}, nan = 0, sent = 0; };
+struct Tally { size_t cells = 0, mm[16] = {0}, sep[16] = {0}, nan = 0, sent = 0; };   // mm, sep: by position in cands
 
 // Compare rows r0.. of the hardware's D with every candidate.
 static void compare(const Cfg& c, const Prob& P, int r0, Tally& t, const char* tag, int trial, const char* camp) {
-  const int NV = c.kind == 0 ? (int)F8_NALT : (int)F4_NALT;
-  const char* const* names = c.kind == 0 ? f8_names : f4_names;
+  const std::vector<int> cv = cands(c); const int NV = (int)cv.size();
+  const char* const* names = names_of(c);
   std::vector<uint8_t> a1(P.K), b1(P.K);
   Tally u; int shown = 0;
   for (int i = 0; i < c.M; ++i) for (int j = 0; j < c.N; ++j) {
@@ -689,18 +783,18 @@ static void compare(const Cfg& c, const Prob& P, int r0, Tally& t, const char* t
     Elem e = elem(P, r0 + i, j);
     for (int k = 0; k < P.K; ++k) { a1[k] = get_elem(&P.A[(r0 + i) * P.K], 0, k); b1[k] = get_elem(&P.B[j * P.K], 0, k); }
     e.a = a1.data(); e.b = b1.data();
-    uint32_t pv[8];
-    for (int v = 0; v < NV; ++v) pv[v] = c.kind == 0 ? f8_pred(e, v) : f4_pred(e, v);
+    uint32_t pv[16];
+    for (int v = 0; v < NV; ++v) pv[v] = pred(c, e, cv[v]);
     ++u.cells; u.nan += (got & 0x7F800000u) == 0x7F800000u && (got & 0x7FFFFF); u.sent += got == SENT;
     for (int v = 0; v < NV; ++v) { u.mm[v] += got != pv[v]; u.sep[v] += pv[v] != pv[0]; }
     if (got != pv[0] && shown++ < 3)
       printf("  MISMATCH %s trial %d row %d col %d got %08x sim %08x (%s %08x, %s %08x) C %08x sa %02x sb %02x\n", tag, trial, r0 + i, j, got, pv[0],
-             names[1], pv[1], names[NV - 1], pv[NV - 1], e.c, e.sa[0], e.sb[0]);
+             names[cv[1]], pv[1], names[cv[NV - 1]], pv[NV - 1], e.c, e.sa[0], e.sb[0]);
   }
   printf("ARITH %s trial=%d camp=%s acc=%d cells=%zu nan=%zu sentinel=%zu", tag, trial, camp, P.acc, u.cells, u.nan, u.sent);
-  for (int v = 0; v < NV; ++v) printf(" mm_%s=%zu", names[v], u.mm[v]);
+  for (int v = 0; v < NV; ++v) printf(" mm_%s=%zu", names[cv[v]], u.mm[v]);
   printf(" |");
-  for (int v = 1; v < NV; ++v) printf(" sep_%s=%zu", names[v], u.sep[v]);
+  for (int v = 1; v < NV; ++v) printf(" sep_%s=%zu", names[cv[v]], u.sep[v]);
   printf("\n");
   t.cells += u.cells; t.nan += u.nan; t.sent += u.sent;
   for (int v = 0; v < NV; ++v) { t.mm[v] += u.mm[v]; t.sep[v] += u.sep[v]; }
@@ -709,7 +803,33 @@ static void compare(const Cfg& c, const Prob& P, int r0, Tally& t, const char* t
 // Fixed vectors, vector v in row v of A and column v of B (every other element zero), read at D[v][v]: the cells
 // Tests/Numerics decides. Each separates the reading (sim) from one alternative; an EDGE line prints every candidate.
 struct Edge { const char* name; std::vector<std::pair<int, uint8_t>> a, b; uint8_t sa[4], sb[4]; uint32_t c; };
-static std::vector<Edge> edges_of(int kind) {
+// E2M1 under UE8M0, written with a scale per group of 16 (sa, sb); at block32 a block's scale is its first group's, and
+// every vector gives a block's two groups the same scale. One group's scale exponent 16 (2^8 * 2^8), another's -18.
+static std::vector<Edge> edges_e8(int bs) {
+  std::vector<std::pair<int, uint8_t>> g0;
+  for (int k = 0; k < 16; ++k) g0.push_back({k, 0x2});      // E2M1 1.0, first group
+  std::vector<Edge> es = {
+    {"scales-add", g0, g0, {130, 130, 127, 127}, {117, 117, 127, 127}, 0},           // 16 * 2^3 * 2^-10 = 0.125
+    {"scales-extreme", g0, g0, {0x00, 0x00, 127, 127}, {0xFE, 0xFE, 127, 127}, 0},   // 16 * 2^-127 * 2^127 = 16
+    // groups 0 and 1: +2^16 and -2^16; group 2: 0.75 * 2^-18 = 3 * 2^-20: F35 keeps 2^-19, F34 none, F36 and exact all
+    {"window-F35", {{0, 0x2}, {16, 0x2}, {32, 0x3}}, {{0, 0x2}, {16, 0xA}, {32, 0x1}}, {135, 135, 118, 118}, {135, 135, 118, 118}, 0},
+    // groups 2 and 3 each 3 * 2^-20 beside the cancelled +-2^16: groups of 16 truncate each to 2^-19 (sum 2^-18);
+    // groups of 32 sum the block first, 3 * 2^-19
+    {"halves-G32", {{0, 0x2}, {16, 0x2}, {32, 0x3}, {48, 0x3}}, {{0, 0x2}, {16, 0xA}, {32, 0x1}, {48, 0x1}}, {135, 135, 118, 118}, {135, 135, 118, 118}, 0},
+    // group 0: 36 - 36 under exponent 16, group 1 zero, group 2: 3 * 2^-20: the cancelled group anchors the window at
+    // 16 - 35, so 3 * 2^-20 truncates to 2^-19 (zerosum-ezero keeps it)
+    {"cancel-anchors", {{0, 0x7}, {1, 0x7}, {32, 0x3}}, {{0, 0x7}, {1, 0xF}, {32, 0x1}}, {135, 135, 118, 118}, {135, 135, 118, 118}, 0},
+    {"nan-scale", g0, g0, {0xFF, 0xFF, 127, 127}, {127, 127, 127, 127}, 0},           // UE8M0 NaN
+    // C = 1.5 * 2^-40 beside groups of zero products under exponent 46: C survives if they take e_zero (sim), and
+    // truncates to 0 if they anchor at their scales
+    {"zeroproducts", {}, {}, {150, 150, 150, 150}, {150, 150, 150, 150}, 0x2BC00000},
+  };
+  if (bs == 32) for (auto& e : es) for (int q = 0; q < 2; ++q) { e.sa[q] = e.sa[2 * q]; e.sb[q] = e.sb[2 * q]; }
+  return es;
+}
+static std::vector<Edge> edges_of(const Cfg& c) {
+  const int kind = c.kind;
+  if (kind != 0 && c.st == ST_UE8M0) return edges_e8(BS_of(c));
   std::vector<std::pair<int, uint8_t>> ones, g0;
   for (int k = 0; k < 32; ++k) ones.push_back({k, 0x38});   // E4M3 1.0
   for (int k = 0; k < 16; ++k) g0.push_back({k, 0x2});      // E2M1 1.0, first group
@@ -736,10 +856,10 @@ static std::vector<Edge> edges_of(int kind) {
 }
 
 static int edges(const Cfg& c) {
-  const std::vector<Edge> es = edges_of(c.kind);
-  Prob P; P.M = c.M; P.N = c.N; P.K = K_of(c.kind); P.NQ = NQ_of(c.kind); P.acc = 1;
+  const std::vector<Edge> es = edges_of(c);
+  Prob P; P.M = c.M; P.N = c.N; P.K = K_of(c); P.NQ = NQ_of(c); P.acc = 1;
   P.A.assign(P.M * P.K, 0); P.B.assign(P.N * P.K, 0); P.C.assign(P.M * P.N, 0);
-  P.SA.assign(P.M * P.NQ, neutral(c.kind)); P.SB.assign(P.N * P.NQ, neutral(c.kind));
+  P.SA.assign(P.M * P.NQ, neutral(c)); P.SB.assign(P.N * P.NQ, neutral(c));
   for (size_t v = 0; v < es.size(); ++v) {
     for (auto& e : es[v].a) P.A[v * P.K + e.first] = e.second;
     for (auto& e : es[v].b) P.B[v * P.K + e.first] = e.second;
@@ -748,8 +868,8 @@ static int edges(const Cfg& c) {
   }
   materialize(c, P, 0, MAPS[c.name], false);
   if (!run(c, P.acc, 0)) return 2;
-  const int NV = c.kind == 0 ? (int)F8_NALT : (int)F4_NALT;
-  const char* const* names = c.kind == 0 ? f8_names : f4_names;
+  const std::vector<int> cv = cands(c);
+  const char* const* names = names_of(c);
   int bad = 0;
   for (size_t v = 0; v < es.size(); ++v) {
     Elem e = elem(P, (int)v, (int)v);
@@ -759,9 +879,9 @@ static int edges(const Cfg& c) {
     printf(" b=");
     for (auto& x : es[v].b) printf("%d:%02x,", x.first, x.second);
     printf(" sa=%02x%02x%02x%02x sb=%02x%02x%02x%02x c=%08x D=%08x", e.sa[0], e.sa[1], e.sa[2], e.sa[3], e.sb[0], e.sb[1], e.sb[2], e.sb[3], e.c, got);
-    for (int w = 0; w < NV; ++w) printf(" %s=%08x", names[w], c.kind == 0 ? f8_pred(e, w) : f4_pred(e, w));
+    for (int w : cv) printf(" %s=%08x", names[w], pred(c, e, w));
     printf("\n");
-    bad += strcmp(es[v].name, "nan-scale") && got != (c.kind == 0 ? f8_pred(e, 0) : f4_pred(e, 0));
+    bad += strcmp(es[v].name, "nan-scale") && got != pred(c, e, cv[0]);
   }
   printf("VERDICT edges cfg=%s %s (%d of %zu non-NaN vectors off sim)\n", c.name, bad ? "FAIL" : "PASS", bad, es.size() - 1);
   return bad ? 1 : 0;
@@ -772,14 +892,14 @@ static const Cfg* cfg_named(const char* n) { for (auto& c : CFGS) if (!strcmp(c.
 static int arith(const Cfg& c, int reps) {
   const Map& m = MAPS[c.name];
   if (!m.ok) { printf("ARITH_SKIP cfg=%s: no complete placement\n", c.name); return 1; }
-  const int NV = c.kind == 0 ? (int)F8_NALT : (int)F4_NALT;
-  const char* const* names = c.kind == 0 ? f8_names : f4_names;
+  const std::vector<int> cv = cands(c); const int NV = (int)cv.size();
+  const char* const* names = names_of(c);
   Tally t, tcp, tpair;
   int trial = 0;
-  const Cfg* one = c.G == 2 ? cfg_named(c.kind == 0 ? "f8-1cta" : "f4-1cta") : nullptr;
+  const Cfg* one = c.one ? cfg_named(c.one) : nullptr;
   for (int rep = 0; rep < reps; ++rep) for (int camp = 0; camp < ncamps(c.kind); ++camp, ++trial) {
     Prob P; gen(c, camp, P);
-    const char* cn = c.kind == 0 ? f8_camps[camp] : f4_camps[camp];
+    const char* cn = camp_name(c, camp);
     materialize(c, P, 0, m, false);
     if (!run(c, P.acc, 0)) return 2;
     std::vector<uint32_t> hw(hDout);
@@ -801,8 +921,8 @@ static int arith(const Cfg& c, int reps) {
     }
   }
   printf("ARITH_TOTAL cfg=%s cells=%zu nan=%zu sentinel=%zu", c.name, t.cells, t.nan, t.sent);
-  for (int v = 0; v < NV; ++v) printf(" mm_%s=%zu", names[v], t.mm[v]);
-  printf(" |"); for (int v = 1; v < NV; ++v) printf(" sep_%s=%zu", names[v], t.sep[v]); printf("\n");
+  for (int v = 0; v < NV; ++v) printf(" mm_%s=%zu", names[cv[v]], t.mm[v]);
+  printf(" |"); for (int v = 1; v < NV; ++v) printf(" sep_%s=%zu", names[cv[v]], t.sep[v]); printf("\n");
   bool alts = true; for (int v = 1; v < NV; ++v) alts = alts && t.mm[v] > 0;
   printf("CP_ROUTE_TOTAL cfg=%s cells=%zu nan=%zu mm_sim=%zu\n", c.name, tcp.cells, tcp.nan, tcp.mm[0]);
   if (one) printf("PAIR_VS_1CTA_TOTAL cfg=%s cells=%zu differ=%zu\n", c.name, tpair.cells, tpair.mm[0]);
@@ -812,9 +932,13 @@ static int arith(const Cfg& c, int reps) {
   return pass ? 0 : 1;
 }
 
+// The process watchdog: every kernel's wait is bounded (200 ms), and the whole run by 1750 s, inside run.sh's 1800.
+static void on_alarm(int) { const char m[] = "TIMEOUT watchdog\n"; (void)!write(1, m, sizeof m - 1); _exit(3); }
+
 int main(int argc, char** argv) {
   // usage: test [sweep|arith|all|edges] [cfg ...]   (default: all configurations, sweep then arithmetic; edges: the fixed vectors)
   setvbuf(stdout, nullptr, _IOLBF, 0);
+  signal(SIGALRM, on_alarm); alarm(1750);
   const std::string what = argc > 1 ? argv[1] : "all";
   std::vector<const Cfg*> cs;
   for (int a = 2; a < argc; ++a) { const Cfg* c = cfg_named(argv[a]); if (!c) { printf("unknown cfg %s\n", argv[a]); return 2; } cs.push_back(c); }
@@ -834,9 +958,13 @@ int main(int argc, char** argv) {
     ok = ok && f8_pred(e, F8_SIM) == fb(ldexpf(1.f, 30)) && f8_pred(e, F8_EXACT) == fb(ldexpf(1.f, 30));  // 2^-15 * 32 below RZ ulp
     uint8_t v4[64]; for (int k = 0; k < 64; ++k) v4[k] = 0x2;  // 1.0
     Elem f; f.a = v4; f.b = v4; for (int q = 0; q < 4; ++q) { f.sa[q] = 0x38; f.sb[q] = 0x38; } f.c = 0;
-    ok = ok && f4_pred(f, F4_SIM) == fb(64.f) && f4_pred(f, F4_PERPROD) == fb(64.f);
+    ok = ok && f4_pred(f, F4_SIM, 16, ST_UE4M3) == fb(64.f) && f4_pred(f, F4_PERPROD, 16, ST_UE4M3) == fb(64.f);
     f.sa[0] = 0xB8;   // the top bit: ignored by sim (64), a sign under signed-scale (-16 + 48)
-    ok = ok && f4_pred(f, F4_SIM) == fb(64.f) && f4_pred(f, F4_SIGNED) == fb(32.f);
+    ok = ok && f4_pred(f, F4_SIM, 16, ST_UE4M3) == fb(64.f) && f4_pred(f, F4_SIGNED, 16, ST_UE4M3) == fb(32.f);
+    // UE8M0 at block32: scale_A of block 0 is 2^2 (0x81), the rest 1.0: 32 * 4 + 32 = 160, every candidate
+    for (int q = 0; q < 4; ++q) { f.sa[q] = 0x7F; f.sb[q] = 0x7F; } f.sa[0] = 0x81;
+    ok = ok && f4_pred(f, F4_SIM, 32, ST_UE8M0) == fb(160.f) && f4_pred(f, F4_G32, 32, ST_UE8M0) == fb(160.f) &&
+         f4_pred(f, F4_PERPROD, 32, ST_UE8M0) == fb(160.f) && f4_pred(f, F4_SIM, 16, ST_UE8M0) == fb(112.f);   // block16: 16 * 4 + 48
     printf("PREDICTOR_SELFCHECK %s\n", ok ? "OK" : "FAIL");
     if (!ok) return 2;
   }

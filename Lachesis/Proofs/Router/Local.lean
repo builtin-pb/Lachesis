@@ -32,7 +32,7 @@ private theorem locate_owner {a n b : Nat} {w : Win}
     (h : ((ℓ.prog d).env t).locate w a n =
       some (.byte depot.name (some (u.1,some u.2)) b)) : u = t := by
   change ℓ.locate d t.1 t.2 w a n = _ at h
-  have hv : (d.vars ℓ.dyn).locateIn (ℓ.clusters d) t.1 t.2 w a n =
+  have hv : (d.vars ℓ.dyn).locateIn (ℓ.clusters) t.1 t.2 w a n =
       some (.byte depot.name (some (u.1,some u.2)) b) → u = t := by
     intro hv
     by_cases hg : w = .generic

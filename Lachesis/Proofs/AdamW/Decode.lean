@@ -27,7 +27,7 @@ def Parameters (d : KDecoded) : Prop :=
 instance (d : KDecoded) : Decidable (Parameters d) := by unfold Parameters Apart; infer_instance
 
 def Decoded (d : KDecoded) : Prop :=
-  d.cluster = 1 ∧ d.paired = false ∧ d.sregs = [.ctaid .x, .ntid .x, .tid .x] ∧ Parameters d ∧
+  d.peers = false ∧ d.paired = false ∧ d.sregs = [.ctaid .x, .ntid .x, .tid .x] ∧ Parameters d ∧
   (∀ gi ∈ d.body, gi.2.calm = true) ∧ (∀ gi ∈ d.body, windows gi.2 = true) ∧
   d.body[393]? = some (none, .exit) ∧
   ∀ mode < 2, entryCheck d mode = true ∧ ∀ n < 5, ∀ again, loopCheck d mode n again = true

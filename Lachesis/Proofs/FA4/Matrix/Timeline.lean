@@ -93,6 +93,15 @@ theorem writes_none (tw : D.touch t p i e) (hw : G.Writes e) : G.operand? e = no
   obtain ⟨_,_,he⟩ := H.write tw hw
   simp [Exec.operand?,Exec.acc?,he,Op.operand?]
 
+/-- A touch of a cell reads no map: its operand is a matrix one (`classify`). -/
+theorem not_map (tw : D.touch t p i e) (hl : G.In e (.cell c row col)) :
+    ∀ a ok, G.operand? e ≠ some (.map a ok) := by
+  obtain ⟨_,_,_,b,-,-,h⟩ := H.classify tw hl
+  rcases h with ⟨j,h⟩ | ⟨-,j,h⟩ | ⟨j,op,-,h⟩
+  · rcases (H.product h).2.2.2.2 with h | h <;> simp [h]
+  · simp [(H.pack h).2.2.2.2.1]
+  · rw [(H.transfer h).2.2.2.2.1]; split <;> simp
+
 theorem space_cell (row col : Nat) : G.space (.cell c row col) = .tmem := by
   obtain ⟨_,_,_,_,_,_,_,hs,-⟩ := H.events
   rw [hs]
@@ -118,7 +127,7 @@ theorem covered (h : D.touch t p i e) (hl : G.In e (.cell c row col)) (hr : G.Re
   have hne : x ≠ e := by
     rintro rfl
     exact H.read h hr (H.writes_none hw hwr)
-  exact ⟨_,_,_,_,hw,hwr,hx,hne,hb.on_cell hx hl (H.space_cell ..) hne⟩
+  exact ⟨_,_,_,_,hw,hwr,hx,hne,hb.on_cell hx hl (H.space_cell ..) hne (H.not_map hw hx) (H.not_map h hl)⟩
 
 private theorem serial_pipe {a a' : AsyncOp} (hx : D.touch t p i e) (hy : D.touch t r q x)
     (hne : ¬G.SameUnit e x) (hi : G.Issued e i a) (hq : G.Issued x q a')
@@ -186,7 +195,8 @@ theorem order (hx : D.touch t p i e) (hy : D.touch u r q x)
     G.Cause e x ∨ G.Cause x e := by
   have hs := H.space_cell row col
   suffices G.BaseCause e x ∨ G.BaseCause x e from
-    this.imp (fun h => h.on_cell hl hl' hs hne) (fun h => h.on_cell hl' hl hs hne.symm)
+    this.imp (fun h => h.on_cell hl hl' hs hne (H.not_map hx hl) (H.not_map hy hl'))
+      (fun h => h.on_cell hl' hl hs hne.symm (H.not_map hy hl') (H.not_map hx hl))
   obtain ⟨_,_,_,a,hx,hg,ha⟩ := H.classify hx hl
   obtain ⟨_,_,_,b,hy,hg',hb⟩ := H.classify hy hl'
   have hg := hg.trans hg'.symm

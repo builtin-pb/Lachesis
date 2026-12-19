@@ -28,7 +28,7 @@ and the ill-formed or unsupported neighbours it still does not read.
   of a cluster (`ncluster_sregs`). **A dotted declaration head** (S:3184): `.reg.b64`, `.shared.align 32` the code
   and layout of the spaced head.
 * **Read since a check** (S:2436–2438, S:20886–20889, S:19478–19480, S:27098–27103): a floating-point literal at
-  a floating-point type of another width, where the type holds its value exactly; `tcgen05.mma`'s negated
+  a floating-point type of another width, where the type holds its value exactly, but a `0f` one (refused: ptxas 13.3 extends its bits at `.f64`); `tcgen05.mma`'s negated
   `enable-input-d`; `cp.async`'s `ignore-src` (`ignore_src`); `isspacep.param{::entry}`; the bidirectional
   `fence.proxy.alias`, no line; `cp.reduce.async.bulk.relaxed` at `.gpu` or `.sys`, the reduction as without it; an eviction priority on a `.global`
   `ld` or `st`, a hint.
@@ -311,8 +311,8 @@ def twoEntries (body : String) : String := head ++ ".visible .entry e0()\n{\n  r
 
 /-- A paired `.kind::f16` M = 256, N = 16 MMA, its D at Tensor Memory address 0, with the mask `ms`. -/
 def pairedMma (ms : List Nat) : Mma :=
-  { dtype := 1, atype := 0, btype := 0, transA := false, transB := false, n := 16, m := 256, kind := .f16,
-    aTmem := false, d := 0, a := 0, b := 0, accumulate := false, masks := ms }
+  { dtype := 1, atype := 0, btype := 0, transA := false, transB := false, n := 16, m := 256, sat := false,
+    kind := .f16, aTmem := false, d := 0, a := 0, b := 0, accumulate := false, masks := ms }
 
 /-- The model takes a paired MMA with eight words or none (`Mma.ok`), one CTA's with four or none (S:44181–44190). Wrong
 readings separated: four words a CTA whatever the group, and any length. -/
@@ -376,11 +376,13 @@ def heads (regs tile : String) : String := head ++ ".visible .entry k(.param .u6
 def adjacent (is : List (Instr Reg)) (p : Instr Reg → Instr Reg → Bool) : Bool := (is.zip is.tail).any fun (a, b) => p a b
 
 -- A floating-point literal at a floating-point type of another width is its value where the type holds it exactly
--- (S:2436–2438): `0f3F800000`, 1.0, at `.f64` is `0d3FF0000000000000`, and the reverse at `.f32`. One the type would
--- round, as PTX names no rounding, and a NaN are refused, as is a decimal literal the type does not hold; at either
--- sign (−0.1 rounds, −1.0 does not, and a value past `.f32`'s largest rounds to it or to −∞).
-#guard kcode (kern "  .reg .f64 %fd<4>;\n  add.f64 %fd1, %fd2, 0f3F800000;\n") ==
-  kcode (kern "  .reg .f64 %fd<4>;\n  add.f64 %fd1, %fd2, 0d3FF0000000000000;\n")
+-- (S:2436–2438): `0d3FF0000000000000`, 1.0, at `.f32` is `0f3F800000`, as ptxas 13.3 converts it there (`FADD R, R, 1.5`
+-- for `0d3FF8000000000000`). A `0f` one at `.f64` is refused: ptxas 13.3 extends its 32 bits rather than converting
+-- (`add.rn.f64` with `0f40400000` adds the bits 0x0000000040400000). One the type would round, as PTX names
+-- no rounding, and a NaN are refused, as is a decimal literal the type does not hold; at either sign (−0.1 rounds, −1.0
+-- does not, and a value past `.f32`'s largest rounds to it or to −∞).
+#guard verdict (kern "  .reg .f64 %fd<4>;\n  add.f64 %fd1, %fd2, 0f3F800000;\n") == "refused"
+#guard verdict (kern "  .reg .f64 %fd<4>;\n  add.f64 %fd1, %fd2, 0d3FF0000000000000;\n") == "read"
 #guard kcode (kern "  add.f32 %f1, %f2, 0d3FF0000000000000;\n") == kcode (kern "  add.f32 %f1, %f2, 0f3F800000;\n")
 #guard kcode (kern "  add.f32 %f1, %f2, 0d3FF0000000000000;\n") != kcode (kern "  add.f32 %f1, %f2, 0f40000000;\n")
 #guard verdict (kern "  add.f32 %f1, %f2, 0d3FF0000000000001;\n") == "refused"
@@ -470,7 +472,7 @@ theorem ignore_src :
 /-- `mma.sync`'s C (and A, B) elements as the front end reads them, `none` where it does not. -/
 def mmaSrcs (dt c : String) (a : String := "{%r0, %r1, %r2, %r3}") : Option (List (Src Reg) × List (Src Reg)) :=
   (kins (kern s!"  mma.sync.aligned.m16n8k16.row.col.{dt} {a}, \{%r4, %r5}, {c};\n")).findSome? fun
-    | .mmaSync _ _ _ as_ _ cs => some (as_, cs)
+    | .mmaSync _ _ _ _ _ _ _ as_ _ cs => some (as_, cs)
     | _ => none
 
 -- FlashInfer's row sum (`m16k16_rowsum_f16f16f32`): sinks in D and `0.` in C, read as +0; a `0f` literal its bits; a
@@ -486,6 +488,17 @@ def mmaSrcs (dt c : String) (a : String := "{%r0, %r1, %r2, %r3}") : Option (Lis
 #guard verdict (kern "  mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%f0, _, %f1, _}, {%r0, %r1, %r2, %r3}, {%r4, %r5}, {%f2, 0, %f3, 0.};\n") == "fail"
 #guard (mmaSrcs "f16.f16.f16.f16 {%r6, %r7}," "{%r6, 0x3c003c00}" "{%r0, 0x3c004000, %r2, %r3}").map (fun (a, c) => (a.drop 1 |>.head?, c.drop 1)) ==
   some (some (.imm 0x3c004000), [.imm 0x3c003c00])
+-- At `.f64` and `.s32`, a literal is its value at the register's width, as ptxas 13.3 sets C's `1.1`,
+-- `0d3FF8000000000001` and `-7` and A's and B's `0d3FF0000000000000` and `-2` for `sm_103a`; `1.1` itself is
+-- refused, inexact (S:2433-2442), and a `0f` literal at `.f64`, which ptxas extends (here sign-extends), not converts;
+-- a rounding modifier off `.f64` is not read (ptxas: "Illegal rounding modifier").
+#guard (kins (kern "  mma.sync.aligned.m8n8k4.row.col.f64.f64.f64.f64 {%rd2, %rd3}, {0d3FF0000000000000}, {-2}, {1.5, 0d3FF8000000000001};\n")).findSome?
+  (fun | .mmaSync _ _ _ _ _ _ _ as_ bs cs => some (as_, bs, cs) | _ => none) ==
+  some ([.imm 0x3ff0000000000000], [.imm 0xfffffffffffffffe], [.imm 0x3ff8000000000000, .imm 0x3ff8000000000001])
+#guard verdict (kern "  mma.sync.aligned.m8n8k4.row.col.f64.f64.f64.f64 {%rd2, %rd3}, {%rd4}, {%rd5}, {0f3F800000, 1.5};\n") == "refused"
+#guard verdict (kern "  mma.sync.aligned.m16n8k16.row.col.rn.f32.f16.f16.f32 {%f0, %f1, %f2, %f3}, {%r0, %r1, %r2, %r3}, {%r4, %r5}, {%f0, %f1, %f2, %f3};\n") == "fail"
+#guard (kins (kern "  mma.sync.aligned.m8n8k16.row.col.s32.s8.s8.s32 {%r2, %r3}, {%r4}, {%r5}, {-7, 0x12345678};\n")).findSome?
+  (fun | .mmaSync _ _ _ _ _ _ _ _ _ cs => some cs | _ => none) == some [.imm 0xfffffff9, .imm 0x12345678]
 
 -- `cp.async.bulk.prefetch.tensor`: the map's prefetch, then each coordinate read (`.tile` the default); a cache policy
 -- checked first; coordinates of another dimension refused; another load mode not read.

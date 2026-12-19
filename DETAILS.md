@@ -169,8 +169,8 @@ The main limits:
 - **Each theorem covers one grid:** its inputs are in place at launch, and no other grid writes its memory while it runs.
 - **"Never hangs" assumes fair progress:** a thread waiting on memory eventually reads the latest write, and all CTAs of a launch run at once. The latter matters only where a CTA waits on another, since the GPU starts the rest as earlier ones finish.
 - **Some orders come from our tests alone.** The manual does not grant them, but our GPUs never broke them; an order seen on one machine only is marked provisional.
-- **Tensor-core arithmetic follows [MMA-Sim](https://arxiv.org/abs/2511.10909)**, a model fitted to hardware measurements; for `tcgen05`, to B300 measurements only.
-- **Some constructs are refused**, for example Hopper's `wgmma` and instructions that edit a tensor map in memory; `Lachesis/SURFACE.md` lists them. A kernel that uses one cannot be checked until the model defines it.
+- **Tensor-core arithmetic follows [MMA-Sim](https://arxiv.org/abs/2511.10909)**, a model fitted to hardware measurements; for `tcgen05`, to B300 measurements only. Integer `mma.sync` computes PTX's exact sum, clamped or wrapped, as the B300 did in every cell; `tcgen05`'s `.kind::i8`, which PTX gives only on `sm_100a` and `sm_110a`, not the B300, is read the same way unmeasured. FP8 `mma.sync` computes what ptxas 13.3 and 12.9 compile it to for the B300, two f16 MMAs and an add, which the hardware matched in every cell; another ptxas could compile it differently.
+- **Some constructs are refused**, for example Hopper's `wgmma`; `Lachesis/SURFACE.md` lists them. A kernel that uses one cannot be checked until the model defines it.
 
 ## License
 

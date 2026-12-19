@@ -255,7 +255,7 @@ private theorem cancellation {addr mb cm}
   obtain ⟨ok,tests⟩ := A.scanned (t := t) hd hr
   have check := List.all_eq_true.mp (Bool.and_eq_true_iff.mp tests).2 _
     (List.mk_mem_zipIdx_iff_getElem?.mpr line)
-  obtain ⟨rfl,rfl⟩ : mask = none ∧ cm = some (.imm 1) := by simpa using check
+  obtain ⟨rfl,rfl⟩ : mask = none ∧ cm = true := by simpa using check
   obtain ⟨_,_,record⟩ := Mailbox.issue (win := win) h ok
     (List.getElem?_eq_some_iff.mp atN).1 line
   cases atN.symm.trans record
@@ -317,6 +317,11 @@ theorem controlStep {l : Loc} (atN : (runs t)[n]? = some r)
     | exact parity obs take
     | exact completion obs take
     | exact implicit_only single take (fun _ => rfl)
+    | (obtain ⟨_,hs⟩ := take
+       simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,
+         Prod.mk.injEq] at hs
+       obtain ⟨_,_,_,_,rfl,_⟩ := hs
+       simp [Confined])
 
 end Account
 end Lachesis.FA4Clc.Proof

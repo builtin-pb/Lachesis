@@ -60,7 +60,7 @@ theorem score_error {f : Fmt} {q k : Nat → Nat} {S floor : ℝ}
     (hm : f = f16 ∨ (2:ℝ)^(-126:ℤ) ≤ S)
     (hfloor : (2:ℝ)^(1 - (f.exponentBias : ℤ)) = floor)
     (hq : ∀ i < 128, Numerics.Operand f (q i)) (hk : ∀ i < 128, Numerics.Operand f (k i))
-    (hw : Numerics.chain (Numerics.dot ⟨.tc,f,f,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
+    (hw : Numerics.chain (Numerics.dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       q k 0 8 = some w) :
     let Q := fun i => val f (q i)
     let K := fun i => val f (k i)

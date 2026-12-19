@@ -12,7 +12,8 @@ about one decoded code, with the launch left open.
 
 What a launch fixes enters as premises of the theorems that quantify over launches:
 * **Shape:** a grid of CTAs of equal shape, within PTX's ranges, and each thread's place in it (`KLaunch.env`).
-* **Clusters:** the cluster shape the code is read at (`KDecoded.cluster`), which every cluster of the launch has.
+* **Clusters:** the shape every cluster of the launch has (`KLaunch.cluster`), within what the kernel's directives and
+  pairing allow (`Admits`).
 * **Special registers:** their values, from the launch and the thread's place (`KDecoded.sregs`).
 * **Parameters and arguments:** each parameter initialized with its argument's bytes (`KDecoded.params`).
 * **Allocations:** which global allocations exist, where, their sizes and initial bytes (`Alloc`).
@@ -44,16 +45,9 @@ structure KDecoded where
   ext : Option String
   /-- The entry directives the launch checks (`PTX.checkLaunchDirectives`). -/
   dirs : List PTX.EntryDir
-  /-- The cluster shape the code is read at, its CTAs in `x`, `y` and `z`. PTX leaves a kernel's cluster to its launch
-  (`PTX.checkLaunchDirectives`), so the decode chooses one (`decodeKernelText`): the `.reqnctapercluster` directive's;
-  else two CTAs along `x` where an instruction names `.cta_group::2`, the fewest that give each CTA its pair
-  (S:41076–41077), a choice PTX's text does not make; else one CTA. Its number of CTAs (`Names.cluster`) is what
-  `cvta.shared::cluster`'s and `isspacep.shared::cluster`'s window and `try_cancel`'s `::all` mask read.
-  A launch is held to this shape (`KLaunch.Admits`). So a kernel with no `.reqnctapercluster`, including one with only
-  `.maxclusterrank` or `.explicitcluster`, is covered at this cluster only, though PTX and its directives let its host
-  launch others: a paired kernel in clusters of 4, or an unpaired one in clusters of 2, which a `mapa` of rank 1 needs.
-  Not covered: another cluster shape, or a launch whose clusters differ in shape. -/
-  cluster : Nat × Nat × Nat
+  /-- Whether a statement names `.cta_group::2` (`needsPeers`): each CTA then needs its peer (S:41076–41077), so the
+  launch's clusters have an even number of CTAs (`checkCluster`, `KLaunch.Admits`). -/
+  peers : Bool
   /-- Whether the kernel's `tcgen05` instructions are paired (`kernelGroup`, S:41557). Each CTA's step is then given its
   peer's Tensor Memory (`Env.pair`). -/
   paired : Bool
@@ -75,6 +69,18 @@ long. -/
 def KDecoded.vars (d : KDecoded) (n : Nat) : Vars :=
   ⟨d.V.vars.map fun v => if v.space = .shared ∧ d.ext = some v.name then { v with size := n } else v⟩
 
+/-- **Checks a cluster shape** where a statement pairs CTAs if `peers` (`needsPeers`): a launch's (`KLaunch.Admits`), a
+kernel's least launch's (`decodeKernelText`) or a litmus file's (`readLitmus`). Not covered: a cluster of
+other than 1 to 32 CTAs, a rank being a bit of a CTA mask of at most 32 bits (S:45152–45154, `Env.rank`); PTX states
+no number for the most CTAs a cluster may hold (S:1690–1691). Refused: an odd number of CTAs where a statement needs a
+peer, the last rank having none (S:41076–41077; ptxas 13.3 accepts it). A pair is two ranks differing in the last bit
+(S:41076–41077), in whichever dimensions the cluster extends. -/
+def checkCluster (peers : Bool) (shape : Nat × Nat × Nat) : Except String Unit := do
+  if !(0 < PTX.vol shape && PTX.vol shape ≤ 32) then
+    throw "not covered: a cluster of no CTA or of more than 32 (a rank is a bit of a CTA mask, 32 bits at most, S:45152-45154; Env.rank)"
+  if peers && PTX.vol shape % 2 == 1 then
+    throw "refused: .cta_group::2 in a cluster of an odd number of CTAs, whose last rank has no peer (S:41076-41077)"
+
 /-! ## The launch -/
 
 /-- A global allocation the host made: its address, its size, and its initial bytes (`none`: never written, leftover
@@ -88,7 +94,7 @@ structure Alloc where
 
 /-- What a launch fixes (the module doc): the grid's and each CTA's shape, the bytes of dynamic shared memory, the
 arguments, the allocations, the tensor maps, the device's architecture (`Env.arch`, D15; by default the B300's,
-`Env.b300`) and the cluster shape the host gives, if any. -/
+`Env.b300`) and the cluster shape. -/
 structure KLaunch where
   grid : Nat × Nat × Nat
   block : Nat × Nat × Nat
@@ -105,12 +111,19 @@ structure KLaunch where
   /-- The tensor maps the host created "using CUDA APIs" (S:5522–5526), each at its generic address in a parameter
   (`Env.tmap`), over a tensor in an allocation (`Admits`). -/
   maps : List (Nat × Tmap) := []
+  /-- The maps the launch reads in maps' bits in memory (`Env.mapOf`: an opaque object, S:5520–5526). -/
+  mapOf : Nat → Option Tmap := fun _ => none
   arch : Nat := Env.b300
-  /-- The cluster shape the host gives at launch: `some e` for an explicit cluster launch of shape `e`, `none` for an
-  implicit one. From it `PTX.checkLaunchDirectives` gives the launch's cluster. The contract's premise is that all the
-  launch's clusters have that shape. Not covered: a launch whose device may group CTAs otherwise, as under CUDA's
-  preferred cluster dimension, where a device may form clusters of either shape. -/
-  cluster : Option (Nat × Nat × Nat) := none
+  /-- The shape of the launch's clusters, its CTAs in `x`, `y` and `z`: the host's where it gives one; else the
+  `.reqnctapercluster` directive's (S:49985–49986); else one CTA, an implicit launch's "default dimension 1x1x1"
+  (S:1681–1685). A kernel with no `.reqnctapercluster` is so launched at any shape its directives and pairing allow
+  (`Admits`), and a claim about it either holds at every such shape or states the shape as its premise. Each launch
+  is taken as the explicit one of its shape: an implicit launch of an `.explicitcluster` kernel fails (S:50025–50027),
+  so runs nowhere, and the front end does not read `%is_explicit_cluster`, the only difference PTX draws between the
+  two (S:1683–1685). The contract's premise is that all the launch's clusters have this shape. Not covered: a launch
+  whose device may group CTAs otherwise, as under CUDA's preferred cluster dimension, where a device may form clusters
+  of either shape. -/
+  cluster : Nat × Nat × Nat := (1, 1, 1)
 
 namespace KLaunch
 
@@ -119,9 +132,9 @@ variable (ℓ : KLaunch)
 def nctas : Nat := PTX.vol ℓ.grid
 def nthreads : Nat := PTX.vol ℓ.block
 
-/-- The launch's clusters: its grid tiled by blocks of the shape the code is read at (`KDecoded.cluster`, which
-`Admits` requires). A CTA's rank is its place in its block, `x` fastest (`Clusters`). -/
-abbrev clusters (d : KDecoded) : Clusters := ⟨ℓ.grid, d.cluster⟩
+/-- The launch's clusters: its grid tiled by blocks of its cluster shape (`KLaunch.cluster`; `Admits` requires that they
+tile it). A CTA's rank is its place in its block, `x` fastest (`Clusters`). -/
+abbrev clusters : Clusters := ⟨ℓ.grid, ℓ.cluster⟩
 
 /-- The byte an address `n` names in an allocation: byte `n - A.base` of the allocation `A` holding `n`, if `n` is a
 multiple of `al`, the alignment PTX guarantees the access (S:5605–5614). As in `Vars.locate`, `al` states only that
@@ -137,7 +150,7 @@ clusters (`Vars.locateIn` of `KDecoded.vars`); else, in the global or the generi
 (`allocLoc`). An allocation's byte has the same address in both windows, where `cvta.to.global` is the identity
 (`cvta`). -/
 def locate (d : KDecoded) (c t : Nat) (w : Win) (al n : Nat) : Option Loc :=
-  let byte := (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t w al n
+  let byte := (d.vars ℓ.dyn).locateIn ℓ.clusters c t w al n
   match w with
   | .generic | .sp .global => match byte with | some l => some l | none => ℓ.allocLoc al n
   | _ => byte
@@ -146,14 +159,14 @@ def locate (d : KDecoded) (c t : Nat) (w : Win) (al n : Nat) : Option Loc :=
 which gives its lane; its CTA's shared window; its CTA's threads in whole warps and its cluster's threads
 (`Prog.Launch`); the words of its CTA's barriers, its cluster barrier's rounds and its warp's meetings; its CTA's
 Tensor Memory allocator; its warpgroup's `setmaxnreg` word and threads (`wgThreads`, S:36520–36521); and its CTA's
-peer where the kernel is paired. Its cluster has the shape `KDecoded.cluster`, as `Admits` requires of the launch.
+peer where the kernel is paired. Its cluster has the launch's shape (`KLaunch.cluster`).
 A thread's place is its `%ctaid` in the grid and its `%tid` in its CTA (S:46588–46610, S:46802–46820), numbered `x`
 fastest (`Front.pos`). A warp is consecutive threads (S:1657–1659), and the last warp may be partial. Every admitted
 launch's program meets `Prog.Launch` (`KLaunch.prog_launch` in `Proofs/Kit/Launch.lean`). -/
 def env (d : KDecoded) (c t : Nat) : Env Reg Loc :=
   let wgLanes := (((List.range wgThreads).filter fun k => t / wgThreads * wgThreads + k < ℓ.nthreads).map (2 ^ ·)).sum
-  threadEnv (ℓ.clusters d) ℓ.block c t d.body 0 d.sregs (ℓ.locate d c t) ℓ.arch ℓ.maps d.paired
-    ((ℓ.nthreads + 31) / 32) (PTX.vol d.cluster * ℓ.nthreads) wgLanes
+  threadEnv ℓ.clusters ℓ.block c t d.body 0 d.sregs (ℓ.locate d c t) ℓ.arch ℓ.maps ℓ.mapOf d.paired
+    ((ℓ.nthreads + 31) / 32) (PTX.vol ℓ.cluster * ℓ.nthreads) wgLanes
 
 /-- A location's initial value (`Loc.init`). A parameter's byte is its argument's, a declared global's its
 initializer's (0 where none, S:4179–4181, `Var.initByte`), and an allocation's what the launch says. -/
@@ -173,18 +186,20 @@ def init (d : KDecoded) : Loc → Val :=
 /-- **The program of a launch**: every thread of every CTA. Each CTA's cluster is named by its first CTA
 (`Clusters.clu`), and a cancellation response is read in the grid (`Front.clcAnswer`). -/
 def prog (d : KDecoded) : Prog (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc Reg :=
-  { env := fun t => ℓ.env d t.1 t.2, cta := fun t => t.1, clu := (ℓ.clusters d).clu, init := ℓ.init d,
-    space := d.V.spaceOf, home := Loc.home, answer := clcAnswer (ℓ.clusters d) }
+  { env := fun t => ℓ.env d t.1 t.2, cta := fun t => t.1, clu := ℓ.clusters.clu, init := ℓ.init d,
+    space := d.V.spaceOf, home := Loc.home, answer := clcAnswer ℓ.clusters }
 
 /-- The launches the contract admits. The grid and block are within PTX's ranges (S:46653–46687, S:46856–46885). The
-launch meets the entry's dimensions (S:49047–49053, S:49089–49095) and cluster directives, and the cluster they give it
-(`PTX.checkLaunchDirectives`) is the one the code is read at (`KDecoded.cluster`). There is one argument per
+launch meets the entry's dimensions (S:49047–49053, S:49089–49095) and cluster directives at its cluster shape
+(`PTX.checkLaunchDirectives`), and the front end covers that shape, each CTA with its peer where the kernel pairs CTAs
+(`checkCluster`). There is one argument per
 parameter, within its bytes. Allocations lie below `2^64`, are disjoint, and hold no declared variable's byte; a
 parameter's generic address names no parameter byte (D-PWIN), so an allocation may lie there, and a theorem over every
 launch then says more. Each tensor map is well formed (`Tmap.Ok`); their 128 bytes are disjoint and inside a parameter, where
-nothing writes them (S:5522–5524); and each is over a tensor whose first element is 16-byte aligned in an allocation
-(`Env.copies`; T1435: a wholly out-of-bounds load touches its page). An allocation's initial bytes are bytes
-(`Fin 256`).
+nothing writes them (S:5522–5524), and the launch reads their bits as them in memory (`Env.mapOf`); and each is over a
+tensor whose first element is 16-byte aligned in an allocation (`Env.copies`; T1435: a wholly out-of-bounds load
+touches its page). So a kernel that copies its maps whole and edits them only by `tensormap.replace` reads the same
+maps under every launch whose reading reads each of its edits (`Env.Reads`). An allocation's initial bytes are bytes (`Fin 256`).
 Open: `Admits` keeps allocations off declared variables' bytes, not off their slots, so an access past a variable's
 end (`[g+4]` for a 4-byte `g`) may name an allocation's byte. -/
 def Admits (d : KDecoded) : Prop :=
@@ -194,12 +209,13 @@ def Admits (d : KDecoded) : Prop :=
   (∀ A ∈ ℓ.allocs, A.base + A.size ≤ 2 ^ 64) ∧
   (∀ (k k' : Nat) (A A' : Alloc), ℓ.allocs[k]? = some A → ℓ.allocs[k']? = some A' → k ≠ k' →
     A.base + A.size ≤ A'.base ∨ A'.base + A'.size ≤ A.base) ∧
-  (∀ A ∈ ℓ.allocs, ∀ c t n, A.base ≤ n → n < A.base + A.size → (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t .generic 1 n = none) ∧
+  (∀ A ∈ ℓ.allocs, ∀ c t n, A.base ≤ n → n < A.base + A.size → (d.vars ℓ.dyn).locateIn ℓ.clusters c t .generic 1 n = none) ∧
   ℓ.maps.Pairwise (fun p q => p.1 + 128 ≤ q.1 ∨ q.1 + 128 ≤ p.1) ∧
-  (∀ p ∈ ℓ.maps, p.2.Ok ∧ (∃ q ∈ d.params, paramGeneric + q.base ≤ p.1 ∧ p.1 + 128 ≤ paramGeneric + q.base + q.size) ∧
+  (∀ p ∈ ℓ.maps, p.2.Ok ∧ (∃ q n, (q, n) ∈ d.params.zip ℓ.args ∧ paramGeneric + q.base ≤ p.1 ∧
+    p.1 + 128 ≤ paramGeneric + q.base + q.size ∧ ℓ.mapOf (bits n (8 * (p.1 - paramGeneric - q.base)) 1024) = some p.2) ∧
     (ℓ.allocLoc 16 p.2.base).isSome) ∧
-  (PTX.checkLaunchDirectives d.dirs { grid := ℓ.grid, block := ℓ.block, cluster := ℓ.cluster }).toOption =
-    some d.cluster
+  (PTX.checkLaunchDirectives d.dirs { grid := ℓ.grid, block := ℓ.block, cluster := some ℓ.cluster }).toOption =
+    some ℓ.cluster ∧ (checkCluster d.peers ℓ.cluster).isOk
 
 end KLaunch
 

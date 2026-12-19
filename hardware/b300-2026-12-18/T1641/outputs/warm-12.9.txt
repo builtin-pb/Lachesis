@@ -1,0 +1,7 @@
+info pid=3289431
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+warm=none n=128 cycles_per_32_dependent_cg_loads: min=20141 p10=20603 median=31578 p90=33560 max=34109
+warm=pf n=128 cycles_per_32_dependent_cg_loads: min=9173 p10=9627 median=21155 p90=21988 max=22621
+warm=l2pf n=128 cycles_per_32_dependent_cg_loads: min=9070 p10=9494 median=21023 p90=21909 max=22471
+warm=hot n=128 cycles_per_32_dependent_cg_loads: min=9138 p10=9498 median=9837 p90=10090 max=10666
+outcome=complete

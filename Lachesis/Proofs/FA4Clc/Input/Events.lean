@@ -45,7 +45,7 @@ structure Consume (t : Thread ℓ) (b : Batch w) (x : Block w) (o : Bool) (k : N
   used : b.used x o
   payload : Payload f G t (x.mul o k) (mmaIssue (x.product o k)) j e
   inside : InRange G e t.1 b.base 32768
-  read : ¬G.Writes e
+  ev : ∃ fp v, G.ev e = .unit j ⟨fp,.read .weak (.feed .src) v⟩
 
 inductive Touch (d : KDecoded) (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (w : Work ℓ) (e : E) : Prop where
   | fill {t : Thread ℓ} {b : Batch w} {u : Nat} {j : E} (h : Fill d f G t b u j e)
@@ -58,6 +58,16 @@ theorem Fill.range (h : Fill d f G t b u j e) : InRange G e t.1 b.base 32768 := 
   obtain ⟨n,hs,he,hn⟩ := h.inside _ hl
   have := h.box
   exact ⟨n, by omega, by omega, hn⟩
+
+theorem Consume.read {x : Block w} {o : Bool} {k : Nat} (h : Consume f G t b x o k j e) : ¬G.Writes e := by
+  obtain ⟨_,_,he⟩ := h.ev
+  simp [Exec.Writes,Exec.acc?,he,Lachesis.Op.writes]
+
+/-- An MMA's operand read is no map read. -/
+theorem Consume.proxy_ne {x : Block w} {o : Bool} {k : Nat} (h : Consume f G t b x o k j e) :
+    G.proxy e ≠ .tensormap := by
+  obtain ⟨_,_,he⟩ := h.ev
+  exact Exec.proxy_ne_tensormap (by simp [Exec.operand?,Exec.acc?,he,Lachesis.Op.operand?])
 
 theorem Touch.window (h : Touch d f G w e) (hl : G.In e l) :
     ∃ n, 68608 ≤ n ∧ n < 232448 ∧ l = FA4.shared w.home n := by
@@ -105,7 +115,7 @@ theorem Touch.origin (H : Execution w f tape G) (h : Touch d f G w e) (hl : G.In
     exact Input.origin H h.payload
 
 theorem place (H : Execution w f tape G) (h : Payload f G t p op j e)
-    (hr : InRange G e t.1 v n) (hop : op.asyncProxy = true) :
+    (hr : InRange G e t.1 v n) (hop : op.asyncProxy = true) (nomap : G.proxy e ≠ .tensormap) :
     G.ctaOf e = t.1.val ∧ G.proxy e = .async := by
   obtain ⟨_,_,_,_,hi⟩ := h.point
   obtain ⟨hj,hop'⟩ := h.issue
@@ -126,6 +136,8 @@ theorem place (H : Execution w f tape G) (h : Payload f G t p op j e)
       obtain ⟨_,_,_,rfl⟩ := hr _ hl
       rw [hsp]
       rfl
-    simp [Exec.proxy,he,ho,hop',hop,hf]
+    simp only [Exec.proxy,he] at nomap ⊢
+    split_ifs at nomap ⊢ with hm hc
+    all_goals first | rfl | exact absurd rfl nomap | simp [ho,hop',hop,hf] at hc
 
 end Lachesis.FA4Clc.Proof.Input

@@ -29,12 +29,18 @@ private theorem issued_ne_init (iss : G.issueOf e = some i) : ¬G.IsInit e := by
   rintro ⟨_,_,ev⟩
   simp [Exec.issueOf,ev] at iss
 
+/-- A boundary, an allocator access, reads no map. -/
+private theorem Boundary.not_map {p k j op} (h : a.Boundary tape G c p k j op e y) :
+    ∀ b ok, G.operand? e ≠ some (.map b ok) := by
+  obtain ⟨_,_,_,_,_,ev,_⟩ := h
+  simp [Exec.operand?,Exec.acc?,ev,Op.mapR,Op.operand?]
+
 include A he ha size supports windows M
 
 private theorem Evidence.enter (iss : G.issueOf e = some i) (hit : G.In e (.cell c row col)) :
     ∃ w y, a.Boundary tape G c a.grant 3 0 (.alloc 0 16) w y ∧
       G.In w (.cell c row col) ∧ w ≠ e ∧ G.Cause w e := by
-  obtain ⟨_,hr,hc,body,_⟩ := Cells.unit A.unpaired supports windows tape he iss hit
+  obtain ⟨_,hr,hc,body,-,-,nm⟩ := Cells.unit A.unpaired supports windows tape he iss hit
   obtain ⟨u,j,home,lead,pc,lt,live,path⟩ := M.start iss hit
   have visit : a.Visit tape c a.grant :=
     ⟨u,j,_,home,lead,pc,List.getElem?_eq_getElem lt,.inl live⟩
@@ -49,7 +55,7 @@ private theorem Evidence.enter (iss : G.issueOf e = some i) (hit : G.In e (.cell
     exact path ev
   have mem : G.In w (.cell c row col) := by simp [Exec.In,h.fp,cell_rectangle,hr,hc]
   have base : G.BaseCause w e := ⟨w,i,.refl,.single ⟨body,iss⟩,.single edge⟩
-  exact ⟨w,y,h,mem,h.own iss,base.on_cell mem hit (by rw [he.space]; rfl) (h.own iss)⟩
+  exact ⟨w,y,h,mem,h.own iss,base.on_cell mem hit (by rw [he.space]; rfl) (h.own iss) h.not_map nm⟩
 
 variable {id : BarId} (fresh : FreshBarrier d.body a.barrier a.grant id) (delivery : Delivers ℓ G)
 include fresh delivery
@@ -75,6 +81,8 @@ theorem Evidence.last
   obtain ⟨s,done,path⟩ := M.finish iss hit (u := u) (j := j) home lead pc ev
   have base : G.BaseCause w e := ⟨s,e,.single (.inl done),.refl,.single path⟩
   exact base.on_cell hit mem (by rw [he.space]; rfl) ne
+    (Cells.unit A.unpaired supports windows tape he iss hit).2.2.2.2.2.2
+    (by simp [Exec.operand?,Exec.acc?,ev,Op.mapR,Op.operand?])
 
 /-! ## Reads at the two boundaries -/
 
@@ -119,7 +127,7 @@ private theorem Evidence.free_value
       simp [Exec.wv,Exec.acc?,ev,Op.mapR,Upd.eval,Val.obj]
     · cases A.same_boundary he f h (by simp [sites])
       exact (ha.rf_self rf h.ni).elim
-    obtain ⟨n,num⟩ := (Cells.unit A.unpaired supports windows tape he iss hit).2.2.2.2.2 write
+    obtain ⟨n,num⟩ := (Cells.unit A.unpaired supports windows tape he iss hit).2.2.2.2.2.1 write
     rw [num]
     rfl
   obtain ⟨_,_,_,_,_,ev,_⟩ := h
@@ -157,7 +165,7 @@ theorem Evidence.cells (c row col : Nat) : G.Protected (.cell c row col) ((ℓ.p
       exact .inr (.inr ⟨x,wr,mem,ha.co_of_cause write wr ⟨_,hit',mem⟩ (g.own iss') first,ne,before⟩)
     · exact .inr (.inl (A.last he ha size supports windows M fresh delivery f hit' ni hit
         (f.own iss).symm))
-    exact .inl ((issued unit hit').2.2.2.2.2 write)
+    exact .inl ((issued unit hit').2.2.2.2.2.1 write)
   · intro fed e ni _ hit
     rcases classify ni hit with ⟨_,g⟩|⟨_,f⟩|⟨_,iss⟩
     · obtain rfl := A.grant_value he ha size supports windows M fresh delivery g
@@ -189,7 +197,7 @@ theorem Evidence.cells (c row col : Nat) : G.Protected (.cell c row col) ((ℓ.p
     · have ne := (f.own iss).symm
       have earlier := A.last he ha size supports windows M fresh delivery f hit ni hit' ne
       exact ha.co_cycle co (ha.co_of_cause only.1 write ⟨_,hit',hit⟩ ne earlier)
-    obtain ⟨_,num⟩ := (issued unit hit).2.2.2.2.2 write
+    obtain ⟨_,num⟩ := (issued unit hit).2.2.2.2.2.1 write
     rw [num] at obj
     cases obj
   · intros; rw [he.space]; exact fun h => nomatch h
@@ -214,7 +222,7 @@ theorem Evidence.cells (c row col : Nat) : G.Protected (.cell c row col) ((ℓ.p
   · obtain ⟨_,rfl⟩ := A.free_value he ha size supports windows M fresh delivery f
     obtain ⟨_,_,_,_,_,ev,_⟩ := f
     simp [Exec.wv,Exec.acc?,ev,Op.mapR,Upd.eval,Val.owed]
-  obtain ⟨_,num⟩ := (issued iss hit).2.2.2.2.2 write
+  obtain ⟨_,num⟩ := (issued iss hit).2.2.2.2.2.1 write
   rw [num]
   rfl
 

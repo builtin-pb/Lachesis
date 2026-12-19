@@ -175,8 +175,9 @@ set_option hygiene false in
 macro "by_ev" e:ident : tactic => `(tactic| (
   rcases ev_cases hn $e:ident with ⟨l, he⟩ | he | he | he | he | he | he | he | he))
 
-theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) := by
-  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_⟩
+theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧ (∀ e, ¬G.IsRestrictedFence e) := by
+  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e ⟨t, r, k, c, he'⟩ => ?_⟩
+  · by_ev e <;> rw [he] at he' <;> cases he'
   · by_ev e <;> rw [he] at he' <;> cases he'
   · by_ev e <;> rw [he] at he' <;> cases he'
 
@@ -194,7 +195,7 @@ theorem no_read45 (r : E) (l : Loc) (hr : G.Reads r) (hl : G.In r l) (h2 : l ∈
 
 /-- **The race**: in every well-formed execution of the runs, the `u64` store and the racer race at byte `x 4`. -/
 theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e = n) (h : G.WF) : G.Race := by
-  obtain ⟨hu, hf⟩ := facts hn
+  obtain ⟨hu, hf, hrf⟩ := facts hn
   obtain ⟨a, ha⟩ := hcov (.own 0 1 0 0) rfl
   obtain ⟨b, hb⟩ := hcov (.own 1 1 0 0) rfl
   have ea : G.ev a = .own 0 (0, 1) 0 (.acc ⟨x8, .write (.strong .relaxed .gpu) 0x0101010101010101⟩) :=
@@ -219,7 +220,7 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e =
         · rw [(thread1_ev hn hy).2.1] at hacq; cases hacq
         · rw [unitOf_none hu] at hi; cases hi
         · rw [unitOf_none hu] at hi; cases hi
-    rcases cause_into (fun e => ∃ r k x, G.ev e = .own 1 r k x) back hu hf ⟨_, _, _, eb⟩ hc with
+    rcases cause_into (fun e => ∃ r k x, G.ev e = .own 1 r k x) back hu hf hrf ⟨_, _, _, eb⟩ hc with
       ⟨r, k, x, he⟩ | ⟨z, ho, hz⟩
     · rw [ea] at he; simp at he
     · obtain ⟨w', l, hrf⟩ := obs_last ho

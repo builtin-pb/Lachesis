@@ -39,24 +39,25 @@ private theorem uniform {fp : List Loc} (h : Realizable.Single.DataFp fp) :
   obtain ⟨w,hw⟩ := h
   exact ⟨_,fun l hl => (hw _ hl).width d⟩
 
-private theorem widths {r slot}
-    (proper : Realizable.Single.Writes (Realizable.ProperRecord.Own slot) r) :
+private theorem widths {r slot} {nomap : Prop}
+    (own : ∀ x ∈ r.own.flatten, Realizable.ProperRecord.Own slot x)
+    (proper : nomap → Realizable.Single.Writes (Realizable.ProperRecord.Own slot) r) :
     (∀ a, Ev.acc a ∈ r.own.flatten → a.op.reads → Uniform (ℓ.prog d) a.fp) ∧
-    ∀ a ∈ r.unit.flatten, a.op.reads → Uniform (ℓ.prog d) a.fp := by
+    (nomap → ∀ a ∈ r.unit.flatten, a.op.reads → Uniform (ℓ.prog d) a.fp) := by
   constructor
   · intro a ha _
-    rcases proper.actions _ ha with h | ⟨l,eq,_⟩
+    rcases own _ ha with h | ⟨l,eq,_⟩
     · exact uniform h.1
     · change a.fp = [l] at eq
       rw [eq]
       exact ⟨_,fun x hx => by rw [List.mem_singleton.mp hx]⟩
-  · intro a ha _
+  · intro nm a ha _
     obtain ⟨bs,hbs,ha⟩ := List.mem_flatten.mp ha
-    exact uniform (proper.work bs hbs a ha).1
+    exact uniform ((proper nm).work bs hbs a ha).1
 
 theorem pair {t : Th ℓ} {p : Pair Loc} (h : ((ℓ.prog d).env t).pair = some p) :
-    d.paired ∧ p = pairOf (ℓ.clusters d) t.1 := by
-  change (if d.paired then some (pairOf (ℓ.clusters d) t.1.val) else none) = some p at h
+    d.paired ∧ p = pairOf (ℓ.clusters) t.1 := by
+  change (if d.paired then some (pairOf (ℓ.clusters) t.1.val) else none) = some p at h
   split at h
   · exact ⟨by assumption,(Option.some.inj h).symm⟩
   · cases h
@@ -68,7 +69,7 @@ private theorem allocator {l} (h : Allocator (ℓ.prog d) l) :
   rcases h with rfl | ⟨p,he,q⟩
   · exact ⟨_,rfl⟩
   · obtain ⟨_,rfl⟩ := pair he
-    change (peerCta (ℓ.clusters d) t.1).map Loc.alloc = some l at q
+    change (peerCta (ℓ.clusters) t.1).map Loc.alloc = some l at q
     obtain ⟨u,_,eq⟩ := Option.map_eq_some_iff.mp q
     exact ⟨u,eq.symm⟩
 
@@ -143,13 +144,17 @@ theorem syncs_of_immediate
   have lit := List.all_eq_true.mp hi _ h
   cases f <;> first | exact .inl rfl | exact .inr rfl | simp at lit
 
-/-- Fitness on any grid tiled by the decoded cluster shape. Decoding
-ensures that if a CTA needs a peer, the cluster contains one. The
-remaining checks concern counts and map widths. -/
+/-- Fitness on any grid tiled by the launch's cluster shape, each
+cluster with an even number of CTAs if a CTA needs a peer (both
+`KLaunch.Admits`). The remaining checks concern counts, map widths and the maps a copy reads. -/
 theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
-    (tiles : (ℓ.clusters d).Tiles) (hc : Counts (ℓ.prog d)) (hs : Syncs (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
+    (tiles : (ℓ.clusters).Tiles) (pairs : d.peers = true → Even (PTX.vol ℓ.cluster))
+    (hc : Counts (ℓ.prog d)) (hs : Syncs (ℓ.prog d)) (hm : Realizable.Elements ℓ)
+    (maps : PlacedMaps (ℓ.prog d)) :
     Fit (ℓ.prog d) := by
-  have geo := Cluster.frame hd tiles hm
+  have geo := Cluster.frame hd tiles pairs hm
+  have own (t : Th ℓ) (s r z) (hv : Valid ((ℓ.prog d).env t) s r z) :=
+    Cluster.record_own hd geo (t := t.2) t.1.isLt hv
   have record (t : Th ℓ) (s r z) (hv : Valid ((ℓ.prog d).env t) s r z) :=
     Cluster.record hd geo (t := t.2) t.1.isLt hv
   refine {
@@ -163,14 +168,15 @@ theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
     counts := hc
     words := Decoded.words
     locate := ?_
-    widths := fun _ _ _ _ hv => Decoded.widths (record _ _ _ _ hv)
+    widths := fun _ _ _ _ hv => Decoded.widths (own _ _ _ _ hv) (record _ _ _ _ hv)
     nodup := ?_
     polls := fun _ _ _ h => Decoded.polls hd h
     syncs := hs
     aligned := geo.polls hd
     allocators := ?_
     cells := ?_
-    pairs := ?_ }
+    pairs := ?_
+    maps := maps }
   · intro t u n m
     change Loc.meet t.1 (t.2.val/32) n = Loc.meet u.1 (u.2.val/32) m ↔
       n = m ∧ t.1.val = u.1.val ∧ t.2.val/32 = u.2.val/32
@@ -188,11 +194,9 @@ theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
       (c := t.1) (t := t.2) (w := w) (al := 1) (n := n) e)
     exact ⟨h.1,h.2.mpr⟩
   · intro t s r z hv
-    have proper := record _ _ _ _ hv
-    refine ⟨fun a he => (proper.actions _ he).proper,?_⟩
-    intro a ha
+    refine ⟨fun a he => (own _ _ _ _ hv _ he).proper,fun nm a ha => ?_⟩
     obtain ⟨bs,hbs,ha⟩ := List.mem_flatten.mp ha
-    exact (proper.work bs hbs a ha).2
+    exact ((record _ _ _ _ hv nm).work bs hbs a ha).2
   · intro l h
     obtain ⟨c,rfl⟩ := Decoded.allocator h
     refine ⟨⟨_,rfl⟩,?_⟩
@@ -222,11 +226,13 @@ theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
       (w := w) (al := 1) (n := n) hit
     simp [Realizable.Layout.Data,Realizable.Cell,Realizable.Byte,pairOf] at h
 
-/-- A one-CTA cluster tiles any grid. -/
+/-- A one-CTA cluster of a kernel that needs no peer tiles any grid. -/
 theorem fit_of_decoded {text : String} (hd : decodeKernelText text = .ok d)
-    (h1 : d.cluster = (1,1,1)) (hc : Counts (ℓ.prog d)) (hs : Syncs (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
+    (h1 : ℓ.cluster = (1,1,1)) (hp : d.peers = false)
+    (hc : Counts (ℓ.prog d)) (hs : Syncs (ℓ.prog d)) (hm : Realizable.Elements ℓ)
+    (maps : PlacedMaps (ℓ.prog d)) :
     Fit (ℓ.prog d) :=
-  fit_of_tiled hd (by simp [Clusters.Tiles,h1,Nat.mod_one]) hc hs hm
+  fit_of_tiled hd (by simp [Clusters.Tiles,h1,Nat.mod_one]) (by simp [hp]) hc hs hm maps
 
 #print axioms fit_of_tiled
 #print axioms fit_of_decoded

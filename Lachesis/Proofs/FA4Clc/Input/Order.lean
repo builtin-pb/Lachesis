@@ -38,7 +38,7 @@ theorem Fill.single (h : Fill d f G t b u j e) (hy : At f G t (b.load u) 0 y) : 
   have hr := List.getElem?_eq_getElem lt
   have cmd := (H.site (b.loader h.home h.loader h.winner h.box).1).2
   rw [← pos,H.matrix.matrix.pc h.home lt] at cmd
-  obtain ⟨i,kind,took⟩ := Routing.selected (tape := tape) cmd hr
+  obtain ⟨i,-,kind,took⟩ := Routing.selected (tape := tape) cmd hr
   simp only [Routing.accepts] at kind
   split at kind <;> try contradiction
   exact At.same_event h.payload.point hy H.matrix.events.upTo hr pos (Routing.load_stage took).1
@@ -77,7 +77,7 @@ theorem Fill.before_fill (h : Fill d f G t b u j e) (h' : Fill d f G t' b' u' y 
   rw [← hf] at hw
   have lt := b'.guard_lt false u'
   have hr := prior_reached (H.site hw).1 h'.payload.point.reached lt
-  exact async_cause (place H h.payload h.range rfl) (place H h'.payload h'.range rfl) hc hne
+  exact async_cause (place H h.payload h.range rfl h.writes.proxy_ne) (place H h'.payload h'.range rfl h'.writes.proxy_ne) hc hne
     (h'.enter H (h.sent H hw hr hc hph) lt)
 
 theorem Fill.before_mma (h : Fill d f G t b u j e) (h' : Consume f G t' b' z o k y x)
@@ -89,7 +89,7 @@ theorem Fill.before_mma (h : Fill d f G t b u j e) (h' : Consume f G t' b' z o k
   have hr := prior_reached (H.site hw).1 h'.payload.point.reached (Point.trans lt lt')
   have hrep := H.matrix.after (h.sent H hw hr hc (Nat.lt_succ_of_le hph)) h'.payload.point
     h'.home hp lt lt' (Exec.tcgen05_of_asyncOp h'.payload.issue.2)
-  exact async_cause (place H h.payload h.range rfl) (place H h'.payload h'.inside rfl) hc hne
+  exact async_cause (place H h.payload h.range rfl h.writes.proxy_ne) (place H h'.payload h'.inside rfl h'.proxy_ne) hc hne
     (hrep.base h'.payload.data.1 h'.payload.issue.1)
 
 theorem Consume.before_fill (h : Consume f G t b z o k j e) (h' : Fill d f G t' b' u y x)
@@ -103,7 +103,7 @@ theorem Consume.before_fill (h : Consume f G t b z o k j e) (h' : Fill d f G t' 
   obtain ⟨_,_,_,_,last⟩ := Batch.bracket (f := f) h.used h.engine h.part
   have hrep := H.matrix.report (notify H h.home hc hs hw hr hph)
     h.payload.issue rfl h.payload.data.1 h.payload.point last
-  exact async_cause (place H h.payload h.inside rfl) (place H h'.payload h'.range rfl) hc hne
+  exact async_cause (place H h.payload h.inside rfl h.proxy_ne) (place H h'.payload h'.range rfl h'.writes.proxy_ne) hc hne
     (h'.enter H hrep lt)
 
 theorem Fill.order (h : Fill d f G t b u j e) (h' : Fill d f G t' b' u' y x)

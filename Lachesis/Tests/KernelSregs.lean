@@ -4,7 +4,7 @@ import Front.Prog
 # A kernel's special registers the launch fixes
 
 A kernel's launch initializes the fixed special registers the body reads (`Front.launched`, `Front.sregOf`).
-`text` and `text3d` name no cluster, so each CTA is its own cluster (`KDecoded.cluster`); `clusterKern` names clusters of two. Driver values such as `%envreg0` are outside this launch interface (S:47569–47573): any value (`envreg_any`).
+The launches of `text` and `text3d` name no cluster, so each CTA is its own cluster (`KLaunch.cluster`); `clusterKern` names clusters of two. Driver values such as `%envreg0` are outside this launch interface (S:47569–47573): any value (`envreg_any`).
 -/
 
 namespace Lachesis.Front.KernelSregs
@@ -29,7 +29,7 @@ def text : String := "
 }
 "
 
-/-- A launch of 2 CTAs of 64 threads (each CTA its own cluster, `KDecoded.cluster`). -/
+/-- A launch of 2 CTAs of 64 threads (each CTA its own cluster, `KLaunch.cluster`). -/
 def ℓ : KLaunch := { grid := (2, 1, 1), block := (64, 1, 1), dyn := 0, args := [0], allocs := [] }
 
 /-- The four initial slots are in first-use order. -/
@@ -108,7 +108,7 @@ def clusterKernWith (dirs : String) : String := "
 }
 "
 
-/-- `clusterKernWith` whose `.reqnctapercluster 2, 1, 1` makes each cluster two CTAs (`KDecoded.cluster`). -/
+/-- `clusterKernWith` whose `.reqnctapercluster 2, 1, 1` admits only clusters of two CTAs (`KLaunch.Admits`). -/
 def clusterKern : String := clusterKernWith ".reqnctapercluster 2, 1, 1"
 
 /-- The front end reads `%clusterid.x` as a special register the launch fixes (`launched`): the kernel decodes, its one
@@ -119,7 +119,7 @@ theorem cluster_decodes : (decodeKernelText clusterKern).toOption.map (·.sregs)
 /-- On a launch of 4 CTAs in clusters of 2, `%clusterid.x` is `%ctaid.x` over the cluster extent — 0 for CTAs 0 and 1,
 1 for CTAs 2 and 3 — the quotient complementary to `%cluster_ctaid.x`'s remainder (`sregOf`). -/
 theorem cluster_values :
-    let ℓc : KLaunch := { grid := (4, 1, 1), block := (64, 1, 1), dyn := 0, args := [0], allocs := [] }
+    let ℓc : KLaunch := { grid := (4, 1, 1), block := (64, 1, 1), cluster := (2, 1, 1), dyn := 0, args := [0], allocs := [] }
     (decodeKernelText clusterKern).toOption.map (fun d =>
       (List.range 4).map (fun c => (ℓc.env d c 0).start.regs 0)) = some [some 0, some 0, some 1, some 1] := by
   native_decide

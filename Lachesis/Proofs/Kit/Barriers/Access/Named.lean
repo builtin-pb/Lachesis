@@ -30,7 +30,7 @@ theorem located {w : Win} {al n : Nat} {l : Loc}
     obtain ⟨_,_,eq⟩ := List.exists_of_findSome?_eq_some h
     split at eq <;> cases eq
     rfl
-  have var : (d.vars ℓ.dyn).locateIn (ℓ.clusters d) t.1 t.2 w al n = some l → windowLoc l := by
+  have var : (d.vars ℓ.dyn).locateIn (ℓ.clusters) t.1 t.2 w al n = some l → windowLoc l := by
     intro h
     by_cases hg : w = .generic
     · subst w

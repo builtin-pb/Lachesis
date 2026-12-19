@@ -32,7 +32,8 @@ theorem CausalPo.ordinary (h : G.po a b) (ha : G.tcgen05 a = false) (hb : G.tcge
 
 theorem CausalPo.base (h : G.CausalPo a b) : G.BasePath a b := .single (.inl h)
 
-theorem Sync.base (h : G.Sync a b) (hf : ¬G.IsMbarInitFence a) : G.BasePath a b := .single (.inr (.inl ⟨h, hf⟩))
+theorem Sync.base (h : G.Sync a b) (hf : ¬G.IsRestrictedFence a) (hg : ¬G.IsRestrictedFence b) : G.BasePath a b :=
+  .single (.inr (.inl ⟨h, hf, hg⟩))
 
 theorem BasePath.reach (h : G.BasePath a b) : G.BaseCause a b := ⟨a, b, .refl, .refl, .single h⟩
 
@@ -64,10 +65,16 @@ theorem obj_unit {i : E} {b : Access I.Loc E .unit} (he : G.ev a = .unit i b) :
 theorem CompletedBy.edge {x s : E} (h : G.CompletedBy x s) : ∃ i, G.IssueEdge i x := by
   rcases h.2 with ⟨⟨i, hi, -⟩, -⟩ | ⟨i, _, ⟨hi, -⟩, -⟩ <;> exact ⟨i, h.1, hi⟩
 
-/-- A crossing's middle event is a proxy fence or a bulk completion. -/
-theorem Cross.middle {f x : E} (h : G.Cross f x) : (∀ i, ¬G.IssueEdge i f) ∧ ¬G.IsMbarInit f := by
-  rcases h with ⟨⟨t, r, k, sp, hf, _⟩, _⟩ | ⟨bulk, hrep⟩
-  · simp [Exec.IssueEdge, Exec.issueOf, Exec.IsMbarInit, hf]
+/-- A crossing's middle event is a proxy fence, a tensormap acquire or a bulk completion. -/
+theorem Cross.middle {f x y : E} (h : G.Cross f x y) :
+    (∀ i, ¬G.IssueEdge i f) ∧ ¬G.IsMbarInit f ∧ ¬(G.IsMemOp f ∧ G.obj f = false) := by
+  unfold Exec.Cross at h
+  split at h
+  · obtain ⟨-, t, r, k, a, ok, hf, -⟩ := h
+    simp [Exec.IssueEdge, Exec.issueOf, Exec.IsMbarInit, Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, hf]
+  rcases h.2 with ⟨⟨t, r, k, sp, hf, _⟩ | ⟨-, ⟨t, r, k, hf⟩, -⟩, _⟩ | ⟨bulk, hrep⟩
+  · simp [Exec.IssueEdge, Exec.issueOf, Exec.IsMbarInit, Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, hf]
+  · simp [Exec.IssueEdge, Exec.issueOf, Exec.IsMbarInit, Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, hf]
   · rcases hrep.2 with ⟨⟨j, -, hi⟩, obj⟩ | ⟨j, c, ⟨hx,hc⟩, hr⟩
     · cases hf : G.ev f <;> simp [Exec.issueOf, hf] at hi
       simp [Exec.IssueEdge, Exec.IsMbarInit, hf, obj]
@@ -76,23 +83,31 @@ theorem Cross.middle {f x : E} (h : G.Cross f x) : (∀ i, ¬G.IssueEdge i f) �
       rw [hc] at hb
       unfold Exec.TrackedByArm at hr
       split at hr <;> try contradiction
-      all_goals rename_i hf; simp [Exec.IssueEdge, Exec.issueOf, Exec.IsMbarInit, hf]
+      all_goals rename_i hf; simp [Exec.IssueEdge, Exec.issueOf, Exec.IsMbarInit, Exec.IsMemOp, Exec.Reads, Exec.Writes,
+        Exec.acc?, hf]
       rcases hr.2 with ⟨_,hm⟩ | ⟨_,rfl⟩
       · cases c <;> simp [AsyncOp.bulk, AsyncOp.committed] at hb hm
       · contradiction
 
-/-- Base causality composes at an explicit or implicit proxy fence (`Cross.middle`). A bulk completion
-itself carries the access to the fence. -/
-theorem Cross.through {f x y : E} (hf : G.Cross f x) (hy : G.BaseCause f y) : G.BaseCause x y := by
-  have hx : G.BaseCause x f := hf.elim And.right (fun ⟨_, h⟩ => ⟨f, f, .single (.inl h), .refl, .refl⟩)
+/-- Base causality composes at an event that is no unit's and no `mbarrier.init`, such as a crossing's middle
+(`Cross.middle`). -/
+theorem BaseCause.through {a m b : E} (hm : (∀ i, ¬G.IssueEdge i m) ∧ ¬G.IsMbarInit m ∧ ¬(G.IsMemOp m ∧ G.obj m = false))
+    (hx : G.BaseCause a m)
+    (hy : G.BaseCause m b) : G.BaseCause a b := by
   obtain ⟨s, i, hs, hi, hsi⟩ := hx
   obtain ⟨u, j, hu, hj, huj⟩ := hy
-  obtain ⟨ha, hfresh⟩ := hf.middle
+  obtain ⟨ha, hfresh, hmem⟩ := hm
   cases hi with
   | single hi => exact (ha _ hi).elim
   | refl =>
     cases hu with
-    | single hu => exact (hu.elim (fun h => Exists.elim h.edge ha) (fun h => hfresh h.1)).elim
+    | single hu =>
+      rcases hu with h | h | ⟨-, c, h, -⟩
+      · exact (Exists.elim h.edge ha).elim
+      · obtain ⟨_, ⟨⟨_, _, _, c, _, hc⟩, _⟩, _⟩ := h
+        exfalso; cases c
+        exacts [hfresh hc.1, hmem ⟨hc.1, hc.2.1⟩, hc]
+      · exact (Exists.elim h.edge ha).elim
     | refl =>
       refine ⟨s, j, hs, hj, ?_⟩
       cases hsi with
@@ -100,6 +115,49 @@ theorem Cross.through {f x y : E} (hf : G.Cross f x) (hy : G.BaseCause f y) : G.
       | single hsi => cases huj with
         | refl => exact .single hsi
         | single huj => exact .single (hsi.trans huj)
+
+/-- Base causality composes at an explicit or implicit proxy fence, or at a tensormap release and acquire
+(`Cross.middle`). A bulk completion itself carries the access to the fence. -/
+theorem Cross.through {f x y z : E} (hf : G.Cross f x y) (hy : G.BaseCause f z) : G.BaseCause x z := by
+  have hm := hf.middle
+  unfold Exec.Cross at hf
+  split at hf
+  · obtain ⟨-, -, -, -, -, -, -, -, q, _, _, _, _, hq, -, hxq, hqf⟩ := hf
+    exact BaseCause.through (by simp [Exec.IssueEdge, Exec.issueOf, Exec.IsMbarInit, Exec.IsMemOp, Exec.Reads, Exec.Writes,
+      Exec.acc?, hq]) hxq
+      (BaseCause.through hm hqf hy)
+  · exact BaseCause.through hm (hf.2.elim And.right fun ⟨_, h⟩ => ⟨f, f, .single (.inl h), .refl, .refl⟩) hy
+
+/-- Only a map read is in the tensormap proxy. -/
+theorem proxy_ne_tensormap {x : E} (h : ∀ a ok, G.operand? x ≠ some (.map a ok)) : G.proxy x ≠ .tensormap := by
+  cases he : G.ev x with
+  | unit i a =>
+    cases ho : a.op.operand? with
+    | none => simp only [Exec.proxy, he, ho]; split_ifs <;> simp_all
+    | some o =>
+      cases o with
+      | map b ok => exact absurd (by simp [Exec.operand?, Exec.acc?, he, ho]) (h b ok)
+      | _ => simp only [Exec.proxy, he, ho]; split_ifs <;> simp_all
+  | _ => simp [Exec.proxy, he]
+
+/-- A write is in no tensormap proxy: it reads no map. -/
+theorem Writes.proxy_ne {x : E} (h : G.Writes x) : G.proxy x ≠ .tensormap := by
+  refine proxy_ne_tensormap fun b ok ho => ?_
+  obtain ⟨⟨p, op⟩, hacc, ho⟩ := Option.bind_eq_some_iff.mp ho
+  have hw : op.writes := by
+    unfold Exec.Writes at h
+    split at h
+    · simp_all [Exec.acc?]
+    · simpa [hacc] using h
+  cases op <;> simp_all [Op.operand?, Op.writes]
+
+/-- A crossing between two proxies neither of which is the tensormap's: a covering fence after `x`, or `x`'s
+completion. -/
+theorem Cross.of {f x y : E} (hx : G.proxy x ≠ .tensormap) (hy : G.proxy y ≠ .tensormap)
+    (h : G.ProxyCovers f x ∧ G.BaseCause x f ∨ G.IsBulk x ∧ G.CompletedBy x f) : G.Cross f x y := by
+  unfold Exec.Cross
+  rw [ite_eq_right hy]
+  exact ⟨hx, h⟩
 
 /-- A crossing between different proxies is on a base causality path. -/
 theorem fenced_reaches {x y : E} (h : G.Fenced x y) : G.BaseCause x y := by
@@ -204,8 +262,8 @@ theorem AtomicWith.of_obj {t t' : I.Th} {r r' : I.Rec} {k k' : Nat} {fp : List I
   .inr ⟨by simp [Exec.obj, Exec.acc?, ha, hx], by simp [Exec.obj, Exec.acc?, hb, hy],
     fun l => by simp [Exec.In, Exec.fp, Ev.fp, ha, hb]⟩
 
-theorem not_mbarInitFence_acc {t r k fp x} (h : G.ev a = .own t r k (.acc ⟨fp, x⟩)) : ¬G.IsMbarInitFence a := by
-  rintro ⟨t', r', k', h'⟩; rw [h] at h'; cases h'
+theorem not_restrictedFence_acc {t r k fp x} (h : G.ev a = .own t r k (.acc ⟨fp, x⟩)) : ¬G.IsRestrictedFence a := by
+  rintro ⟨t', r', k', c, h'⟩; rw [h] at h'; cases h'
 
 theorem ScopeIncludes.strong (h : G.ScopeIncludes a b) : G.strong a := by
   unfold ScopeIncludes at h
@@ -274,15 +332,15 @@ theorem Admitted.rmw_source (h : G.Admitted) {l : I.Loc} (hr : G.rf w l r) (hw :
 
 /-- No write reads itself (No Thin Air). -/
 theorem Admitted.rf_self (h : G.Admitted) {l : I.Loc} (hrf : G.rf a l a) (_ : ¬G.IsInit a) : False :=
-  h.noThinAir a (.single (.inl (.inr (.inr ⟨l, hrf⟩))))
+  h.noThinAir a (.single (.inl (.inr (.inr (.inr ⟨l, hrf⟩)))))
 
 /-- Time (D-TIME, at `Before`): nothing precedes itself in time, and no read returns a write it precedes. Execution
 precedence's steps are No Thin Air's: `Enables`, and reads-from (`WaitRf`). -/
 theorem Admitted.time (h : G.Admitted) : (∀ x, ¬G.Before x x) ∧ ∀ w l r, G.rf w l r → ¬G.Before r w := by
   have dep {x y} (hb : G.Before x y) : Relation.TransGen (fun a b => G.Dep a b ∨ G.Enables a b) x y :=
-    hb.lift id fun _ _ s => s.elim .inr fun w => .inl (.inr (.inr w.2))
+    hb.lift id fun _ _ s => s.elim .inr fun w => .inl (.inr (.inr (.inr w.2)))
   exact ⟨fun x hb => h.noThinAir x (dep hb),
-    fun w l _ hrf hb => h.noThinAir w (.head (.inl (.inr (.inr ⟨l, hrf⟩))) (dep hb))⟩
+    fun w l _ hrf hb => h.noThinAir w (.head (.inl (.inr (.inr (.inr ⟨l, hrf⟩)))) (dep hb))⟩
 
 /-- Coherence (S:7406–7407): a write causally before an overlapping write precedes it in coherence (`CohCause`'s
 coherence arm, with `co_total`). -/
@@ -961,7 +1019,8 @@ variable {I : Ids} {E : Type} {G : Exec I E}
 execution has no unit events or barrier initializations. A causal
 path into the set starts there or observes a write from outside. -/
 theorem cause_into (T : E → Prop) (hback : ∀ u v, G.BaseEdge u v → T v → T u) (hu : ∀ e i b, G.ev e ≠ .unit i b)
-    (hf : ∀ e, ¬G.IsMbarInit e) {x y : E} (hy : T y) (h : G.Cause x y) : T x ∨ ∃ z, G.Obs x z ∧ T z := by
+    (hf : ∀ e, ¬G.IsMbarInit e) (hr : ∀ e, ¬G.IsRestrictedFence e) {x y : E} (hy : T y) (h : G.Cause x y) :
+    T x ∨ ∃ z, G.Obs x z ∧ T z := by
   have base : ∀ {x y}, G.BasePath x y → T y → T x := fun h => by
     induction h with
     | single h => exact hback _ _ h
@@ -976,10 +1035,11 @@ theorem cause_into (T : E → Prop) (hback : ∀ u v, G.BaseEdge u v → T v →
       rcases hb with _ | hb
       · exact hi'
       · exact base hb hi'
-    rcases hs with _ | (ha | ⟨hfr, -⟩)
+    rcases hs with _ | (ha | ⟨f, ⟨⟨t, r, k, c, hfr, -⟩, -⟩, -⟩ | ⟨-, c, ha, -⟩)
     · exact hs'
     · exact (not_access hu _ ha.edge).elim
-    · exact (hf _ hfr).elim
+    · exact (hr f ⟨t, r, k, c, hfr⟩).elim
+    · exact (not_access hu _ ha.edge).elim
   simp only [Exec.Cause, Exec.ppBase_iff] at h
   rcases h with ⟨-, h, -⟩ | ⟨z, ho, -, h, -⟩ | ⟨hfr, -⟩
   · exact .inl (reach h hy)
@@ -1030,10 +1090,8 @@ theorem valid_ld {sem : Strength Rd} {sp : Win} {k : Nat} {d : R} {a : Src R}
   simp only [Instr.step, loadStep, List.length_singleton, Env.elems_one, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨x, hx, _, ⟨l, hl, rfl⟩, h⟩ := h
   rw [TState.num_of_val hx]
-  match cs, h with
-  | [(v, n)], h =>
-    simp at h
-    exact ⟨l, v, n, h.2.1.symm, hl, h.1, h.2.2.symm⟩
+  obtain _ | ⟨⟨v, n⟩, _ | _⟩ := cs <;> simp at h
+  exact ⟨l, v, n, h.2.1.symm, hl, h.1, h.2.2.symm⟩
 
 theorem valid_st {sem : Strength Wr} {sp : Win} {k : Nat} {a x : Src R}
     (hc : env.code[s.pc]? = some (none, .st sem sp k a [x])) (h : Valid env s r s') :

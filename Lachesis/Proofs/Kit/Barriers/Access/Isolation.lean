@@ -68,12 +68,12 @@ open Front
 variable {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {p : Marked ℓ d c t}
   {s s' : State} {r : StepOut Loc} {g : Guard Nat}
   {dst src mb : Src Nat} {cs : List (Src Nat)}
-  {batch : List (Option Nat × Nat)} {x y : Nat} {fp : List Loc}
+  {batch : List (Option Nat × Nat)} {x y : Nat} {fp : List Loc} {m : Option Tmap}
 
 local notation "e" => ℓ.env d c t
 
 private theorem filled {z : (Option Nat × Nat) → Bool}
-    (copy : (e).copies s (.sp .shared) (.sp .global) x y (.tile cs) = some batch)
+    (copy : (e).copies s (.sp .shared) (.sp .global) x y m (.tile cs) = some batch)
     (test : p.band.above x)
     (out : (batch.filter z).mapM (fun a => (e).locate (.sp .shared) 1 a.2) = some fp) :
     p.loc ∉ fp := by
@@ -84,7 +84,7 @@ private theorem filled {z : (Option Nat × Nat) → Bool}
   exact high test (Tmap.row_le hit (List.mem_filter.mp part).1) atB
 
 private theorem collected {z : (Option Nat × Nat) → Bool}
-    (copy : (e).copies s (.sp .global) (.sp .shared) x y (.tile cs) = some batch)
+    (copy : (e).copies s (.sp .global) (.sp .shared) x y m (.tile cs) = some batch)
     (test : p.band.above y)
     (input : ((batch.filter z).filterMap (·.1)).mapM ((e).locate (.sp .shared) 1) = some fp) :
     p.loc ∉ fp := by
@@ -107,6 +107,18 @@ private theorem global_dst {z : (Option Nat × Nat) → Bool}
   obtain ⟨_,_,loc⟩ := mapM_mem out _ mem
   exact nonshared (by decide) loc
 
+/-- A tile copy's map, read in memory, lies in `.global`. -/
+private theorem global_bytes {al k a} (h : (e).bytes (.sp .global) al k a = some fp) : p.loc ∉ fp := by
+  intro mem
+  obtain ⟨_,_,find⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_,_,loc⟩ := mapM_mem find _ mem
+  exact nonshared (by decide) loc
+
+/-- A copy that has bytes moves its map's. -/
+private theorem picked {o : Option (List (Option Nat × Nat))} {v : Option Val}
+    (h : (o <|> v.map fun _ => []) = some batch) (ok : o.isSome) : o = some batch := by
+  cases o <;> simp_all
+
 theorem tileIn
     (h : p.Inspected g (.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false) s)
     (ht : Took e s (.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false) r s') :
@@ -114,11 +126,11 @@ theorem tileIn
   obtain ⟨args,v,test⟩ := h rfl
   obtain ⟨x,m,hx,hm,rfl⟩ := Warp.mapM_two v
   obtain ⟨above,permit⟩ := Bool.and_eq_true_iff.mp test
-  obtain ⟨vs,step⟩ := ht
+  obtain ⟨⟨vm,vs⟩,step⟩ := ht
   simp only [Instr.step,hx,Option.bind_eq_bind,Option.bind_some,Option.pure_def,
     show (some mb).mapM (s.val e) = some (some m) by simp [hm],
     Option.mapM_none,Env.dests_none,Option.bind_eq_some_iff,Option.some.injEq,Prod.mk.injEq] at step
-  obtain ⟨_,_,_,_,_,_,batch,copy,ls,hs,⟨⟩,hw,us,hu,rfl,_⟩ := step
+  obtain ⟨_,_,_,_,_,_,_,_,lm,hlm,_,_,batch,copy,ls,hs,⟨⟩,hw,us,hu,rfl,_⟩ := step
   obtain ⟨⟨v,y⟩,rfl⟩ := List.length_eq_one_iff.mp (show vs.length = 1 from (Option.guard_eq_some' _).mp hw)
   simp only [List.zip_cons_cons,List.zip_nil_left,List.mapM_cons,List.mapM_nil,Option.bind_some,
     Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,
@@ -128,6 +140,14 @@ theorem tileIn
   refine ⟨by simp,?_⟩
   intro u part ac ha mem
   cases List.mem_singleton.mp part
+  rcases List.mem_append.mp ha with rd | ha
+  · simp only [Option.mem_toList,Option.bind_eq_some_iff,Option.map_eq_some_iff] at rd
+    obtain ⟨l,rfl,_,_,rfl⟩ := rd
+    simp at hlm
+    split at hlm <;> simp at hlm
+    exact (global_bytes hlm mem).elim
+  obtain ⟨ok,ha⟩ := List.mem_ite_nil_right.mp ha
+  have copy := picked copy ok
   rcases List.mem_append.mp ha with data | fill
   · simp at data
     rcases data with rfl | rfl | rfl
@@ -145,10 +165,10 @@ theorem tileOut
     p.Fits (g,.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) r := by
   obtain ⟨args,v,test⟩ := h rfl
   obtain ⟨x,hx,rfl⟩ := Warp.mapM_one v
-  obtain ⟨vs,step⟩ := ht
+  obtain ⟨⟨vm,vs⟩,step⟩ := ht
   simp only [Instr.step,hx,Option.bind_eq_bind,Option.bind_some,Option.pure_def,List.partition_eq_filter_filter,
     Option.mapM_none,Env.dests_none,Option.bind_eq_some_iff,Option.some.injEq,Prod.mk.injEq] at step
-  obtain ⟨_,_,_,_,_,_,batch,copy,ls,hs,⟨⟩,hw,us,hu,rfl,_⟩ := step
+  obtain ⟨_,_,_,_,_,_,_,_,lm,hlm,_,_,batch,copy,ls,hs,⟨⟩,hw,us,hu,rfl,_⟩ := step
   obtain ⟨⟨v,y⟩,rfl⟩ := List.length_eq_one_iff.mp (show vs.length = 1 from (Option.guard_eq_some' _).mp hw)
   simp only [List.zip_cons_cons,List.zip_nil_left,List.mapM_cons,List.mapM_nil,Option.bind_some,
     Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at hu
@@ -156,6 +176,14 @@ theorem tileOut
   refine ⟨by simp,?_⟩
   intro u part ac ha mem
   cases List.mem_singleton.mp part
+  rcases List.mem_append.mp ha with rd | ha
+  · simp only [Option.mem_toList,Option.bind_eq_some_iff,Option.map_eq_some_iff] at rd
+    obtain ⟨l,rfl,_,_,rfl⟩ := rd
+    simp at hlm
+    split at hlm <;> simp at hlm
+    exact (global_bytes hlm mem).elim
+  obtain ⟨ok,ha⟩ := List.mem_ite_nil_right.mp ha
+  have copy := picked copy ok
   rcases List.mem_append.mp ha with data | fill
   · simp at data
     rcases data with rfl | rfl

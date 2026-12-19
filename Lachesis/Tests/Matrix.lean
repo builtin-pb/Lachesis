@@ -544,38 +544,42 @@ def mmaOne (archLine body : String) : String :=
   "  mov.u32 %r0, 0;\n  mov.u32 %r1, 0;\n  mov.u32 %r2, 0;\n  mov.u32 %r3, 0;\n  mov.u64 %rd0, 0;\n" ++
   s!"{body}  st.global.u32 [out0], %r0;\nfinal out0 = 0\n"
 
-/-- Measured `mma.sync` paths decode across `arch ∈ {80, 90, 103}` (including `D-QO` reordered qualifiers); an unmeasured
-launch architecture (`arch 100`), `arch 75` (the target `sm_75`, as every arch of 75 or below, `Front.checkTarget`) and unmeasured legal PTX
-forms (including `.f64.{rn,rz,rm,rp}`) are refused by name; a missing `.sync` or `.aligned`, or a fragment of the wrong
-size, is not read. -/
+/-- Measured `mma.sync` paths decode across `arch ∈ {80, 90, 103}` (including `D-QO` reordered qualifiers), the B300's
+m16n8k8 16-bit and FP8 ones on `arch 103` and the integer ones on each (T1622); a path unmeasured on the launch
+architecture (`arch 100`, m16n8k8 `.f16` on `arch 80`, FP8 on `arch 90`, integers on `arch 86`), `arch 75` (the target
+`sm_75`, as every arch of 75 or below, `Front.checkTarget`) and unmeasured legal PTX forms (including
+`.f64` off `.m8n8k4`, `.kind`) are refused by name; a missing `.sync` or `.aligned`, or a fragment of the wrong size, is
+not read. -/
 theorem mma_parse_and_refusals :
     decodes (mmaOne "" "  mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
     decodes (mmaOne "arch 80\n" "  mma.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%r0, %r1}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1};\n") = true ∧
     decodes (mmaOne "arch 90\n" "  mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
     decodes (mmaOne "arch 80\n" "  mma.sync.aligned.row.col.m16n8k8.f32.tf32.tf32.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
-    refusedWith "mma.sync on arch 100"
+    refusedWith "mma.sync path unmeasured on arch 100"
       (mmaOne "arch 100\n" "  mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
     refusedWith "arch 75 (sm_75 and below"
       (mmaOne "arch 75\n" "  mma.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%r0, %r1}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1};\n") = true ∧
-    refusedWith "at a 16-bit type"
-      (mmaOne "" "  mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
-    refusedWith "at another type"
+    refusedWith "mma.sync path unmeasured on arch 80"
+      (mmaOne "arch 80\n" "  mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
+    decodes (mmaOne "" "  mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
+    refusedWith "mma.sync .f64 off .m8n8k4"
       (mmaOne "" "  mma.sync.aligned.m16n8k8.row.col.f64.f64.f64.f64 {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0};\n") = true ∧
-    refusedWith "at another type"
+    refusedWith "mma.sync .f64 off .m8n8k4"
       (mmaOne "" "  mma.sync.aligned.m16n8k8.row.col.f64.f64.f64.f64.rn {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0};\n") = true ∧
-    refusedWith "at another type"
+    refusedWith "mma.sync .f64 off .m8n8k4"
       (mmaOne "" "  mma.sync.aligned.m16n8k8.row.col.f64.f64.f64.f64.rz {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0};\n") = true ∧
-    refusedWith "mma.sync of another shape"
-      (mmaOne "" "  mma.sync.aligned.m16n8k32.row.col.f32.e4m3.e5m2.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
-    refusedWith "mma.sync of another shape"
+    decodes (mmaOne "" "  mma.sync.aligned.m16n8k32.row.col.f32.e4m3.e5m2.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
+    refusedWith "mma.sync path unmeasured on arch 90"
+      (mmaOne "arch 90\n" "  mma.sync.aligned.m16n8k32.row.col.f32.e4m3.e5m2.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
+    refusedWith "mma.sync with a .kind"
       (mmaOne "" "  mma.sync.aligned.m16n8k32.row.col.kind::f8f6f4.f32.e4m3.e4m3.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
-    refusedWith "at another type"
-      (mmaOne "" "  mma.sync.aligned.m16n8k16.row.col.s32.s8.s8.s32 {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
-    refusedWith "mma.sync of another shape"
-      (mmaOne "" "  mma.sync.aligned.m16n8k32.row.col.s32.u4.u4.s32 {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
+    decodes (mmaOne "arch 90\n" "  mma.sync.aligned.m16n8k16.row.col.s32.s8.s8.s32 {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
+    refusedWith "mma.sync path unmeasured on arch 86"
+      (mmaOne "arch 86\n" "  mma.sync.aligned.m16n8k16.row.col.s32.s8.s8.s32 {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
+    decodes (mmaOne "" "  mma.sync.aligned.m16n8k32.row.col.s32.u4.u4.s32 {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
     refusedWith "mma.sync of another shape"
       (mmaOne "" "  mma.sync.aligned.m16n8k128.row.col.s32.b1.b1.s32.and.popc {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
-    refusedWith "mma.sync of another shape"
+    refusedWith "mma.sync with a .kind"
       (mmaOne "" "  mma.sync.aligned.m16n8k64.row.col.kind::mxf4.block_scale.scale_vec::2X.f32.e2m1.e2m1.f32.ue8m0 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3}, %r0, {0, 0}, %r0, {0, 0};\n") = true ∧
     refusedWith "mma.sp"
       (mmaOne "" "  mma.sp.sync.aligned.m16n8k32.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0, %r0, %r0}, {%r0, %r1, %r2, %r3}, %r0, 0x0;\n") = true ∧
@@ -630,24 +634,24 @@ set_option maxHeartbeats 4000000 in
 5. **Missing and exited lanes**: lane 3, part of whose column 7 of `B` lane 31 holds, faults where lane 31 is absent
    (`s.fault = true`, `["undefined"]`), and an exited warp lane hangs at `syncEvs` (`["hang"]`, `D-EX`). -/
 theorem mma_step_and_programs :
-    (let iF32 : Instr (Fin 4) := .mmaSync Float.f16 Float.f32 [0, 1, 2, 3] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
+    (let iF32 : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f32 false [0, 1, 2, 3] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
        [.imm 0x7f800000, .imm 0x3f800000, .imm 0, .imm 0]
-     let iFin : Instr (Fin 4) := .mmaSync Float.f16 Float.f32 [0, 1, 2, 3] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
+     let iFin : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f32 false [0, 1, 2, 3] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
        [.imm 0x3f800000, .imm 0x3f800000, .imm 0, .imm 0]
      let zInst : Offers := fun _ => some ⟨0, 0⟩
      ((Instr.step (envMma 80 full 0 iF32) {} iF32 (mtOf zInst, [0x12345678, 0x3f800000, 0, 0])).map
        fun (_, s) => [0, 1, 2, 3].map s.regs) == some [some 0x12345678, some 0x3f800000, some 0, some 0] &&
      (Instr.step (envMma 80 full 0 iF32) {} iF32 (mtOf zInst, [0x12345678, 0x12345678, 0, 0])).isNone &&
      (Instr.step (envMma 80 full 0 iFin) {} iFin (mtOf zInst, [0x12345678, 0x3f800000, 0, 0])).isNone) = true ∧
-    (let iF16 : Instr (Fin 4) := .mmaSync Float.f16 Float.f16 [0, 1] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
+    (let iF16 : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f16 false [0, 1] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
        [.imm 0x3c007c00, .imm 0]
      let zInst : Offers := fun _ => some ⟨0, 0⟩
      ((Instr.step (envMma 80 full 0 iF16) {} iF16 (mtOf zInst, [0x1234, 0x3c00, 0, 0])).map
        fun (_, s) => s.regs 0) == some (some 0x3c001234) &&
      (Instr.step (envMma 80 full 0 iF16) {} iF16 (mtOf zInst, [0x1234, 0x5678, 0, 0])).isNone &&
-     ((mmaSyncChoices (envMma 80 full 0 iF16) {} Float.f16 Float.f16 [.imm 0x3c007c00, .imm 0] (mtOf zInst) [0x3c001234]).1.any
+     ((mmaSyncChoices (envMma 80 full 0 iF16) {} 16 16 Float.f16 Float.f16 Float.f16 false [.imm 0x3c007c00, .imm 0] (mtOf zInst) [0x3c001234]).1.any
        fun (_, ws) => ws == [0x1234, 0x3c00, 0, 0])) = true ∧
-    (let iV2 : Instr (Fin 4) := .mmaSync Float.f16 Float.f32 [0, 1, 2, 3] [.imm 0x4000, .imm 0x4500, .imm 0, .imm 0]
+    (let iV2 : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f32 false [0, 1, 2, 3] [.imm 0x4000, .imm 0x4500, .imm 0, .imm 0]
        [.imm 0x4000, .imm 0] [.imm 0, .imm 0, .imm 0, .imm 0]
      let v2Inst : Offers := fun q =>
        if q.val == 0 then some ⟨0, pack6 [0x4000, 0x4500, 0, 0, 0x4000, 0]⟩
@@ -658,7 +662,7 @@ theorem mma_step_and_programs :
          some [some 0x40800000, some 0x40c00000, some 0x41200000, some 0x41700000] &&
      (Instr.step (envMma 80 full 0 iV2) {} iV2 (mtOf v2Inst, [0x40800000, 0x41200000, 0x40c00000, 0x41700000])).isNone &&
      (Instr.step (envMma 80 full 0 iV2) {} iV2 (mtOf v2Inst, [0x40800000, 0x40c00000, 0x40800000, 0x40c00000])).isNone) = true ∧
-    (let iJoin : Instr (Fin 4) := .mmaSync Float.f16 Float.f16 [0, 1] [.imm 0x3c00, .imm 0, .imm 0x3c00, .imm 0]
+    (let iJoin : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f16 false [0, 1] [.imm 0x3c00, .imm 0, .imm 0x3c00, .imm 0]
        [.imm 0x3c00, .imm 0x3c00] [.imm 0x6800, .imm 0]
      let jInst : Offers := fun q =>
        if q.val == 0 then some ⟨0, pack6 [0x3c00, 0, 0x3c00, 0, 0x3c00, 0x3c00]⟩ else some ⟨0, 0⟩
@@ -668,11 +672,11 @@ theorem mma_step_and_programs :
      ((Instr.step (envMma 103 full 0 iJoin) {} iJoin (mtOf jInst, [0x6801, 0, 0, 0])).map fun (_, s) => s.regs 0) ==
        some (some 0x00006801) &&
      (Instr.step (envMma 103 full 0 iJoin) {} iJoin (mtOf jInst, [0x6800, 0, 0, 0])).isNone) = true ∧
-    (let iBf : Instr (Fin 4) := .mmaSync Float.bf16 Float.f32 [0, 1, 2, 3]
+    (let iBf : Instr (Fin 4) := .mmaSync 16 16 Float.bf16 Float.bf16 Float.f32 false [0, 1, 2, 3]
        [.imm 0x3f803f80, .imm 0x3f803f80, .imm 0x3f803f80, .imm 0x3f803f80]
        [.imm 0x40004000, .imm 0x40004000] [.imm 0, .imm 0, .imm 0, .imm 0]
      let bfInst : Offers := fun _ => some ⟨0, pack6 [0x3f803f80, 0x3f803f80, 0x3f803f80, 0x3f803f80, 0x40004000, 0x40004000]⟩
-     let iTf : Instr (Fin 4) := .mmaSync Float.tf32 Float.f32 [0, 1, 2, 3] [.imm 0x40000001, .imm 0x40a00000, .imm 0x40e00000, .imm 0]
+     let iTf : Instr (Fin 4) := .mmaSync 16 8 Float.tf32 Float.tf32 Float.f32 false [0, 1, 2, 3] [.imm 0x40000001, .imm 0x40a00000, .imm 0x40e00000, .imm 0]
        [.imm 0x40000000, .imm 0x3f800000] [.reg 0, .reg 1, .reg 2, .reg 3]
      let tfInst : Offers := fun q =>
        if q.val == 0 then some ⟨0, pack6 [0x40000001, 0x40a00000, 0x40e00000, 0, 0x40000000, 0x3f800000]⟩
@@ -691,7 +695,7 @@ theorem mma_step_and_programs :
        let ℓDef : Front.KLaunch := { grid := (1, 1, 1), block := (32, 1, 1), dyn := 0, args := [], allocs := [] }
        (ℓ80.env d 0 0).arch == 80 && (ℓDef.env d 0 0).arch == 103
      | .error _ => false) = true ∧
-    (let iZ : Instr (Fin 4) := .mmaSync Float.f16 Float.f32 [0, 1, 2, 3] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
+    (let iZ : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f32 false [0, 1, 2, 3] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
        [.imm 0, .imm 0, .imm 0, .imm 0]
      let zInst : Offers := fun q => if q.val == 31 then none else some ⟨0, 0⟩
      ((Instr.step (envMma 80 (full - 2 ^ 31) 3 iZ) {} iZ (mtOf zInst, [0, 0, 0, 0])).map
@@ -714,8 +718,50 @@ theorem mma_step_and_programs :
       "final out0 = 0\n") = some (["hang"], false) := by
   repeat (first | refine ⟨?_, ?_⟩ | native_decide)
 
+/-- `mma.sync.m8n8k4.f64` (T1622) from 64-bit registers, one element each (S:32493–32580): lane 0's row 0 of D takes
+A's row 0 from lanes 0–3 and B's columns 0 and 1 from lanes 0–3 and 4–7. 1 + 2^-53 + 2^-53 ties to even at each step
+of the chain of fused multiply-adds (1.0; the reversed chain gives 1 + 2^-52), and B[0,1] = 2 gives D[0,1] = 2; the
+path has no function on `arch 80` (D15). -/
+theorem mma_f64_step :
+    let one := 0x3ff0000000000000
+    let u := 0x3ca0000000000000
+    let i : Instr (Fin 4) := .mmaSync 8 4 Float.f64 Float.f64 Float.f64 false [0, 1] [.imm one] [.imm one] [.imm 0, .imm 0]
+    let ins : Offers := fun q =>
+      if q.val == 0 then some ⟨0, one + 2 ^ 64 * one⟩
+      else if q.val == 1 || q.val == 2 then some ⟨0, u + 2 ^ 64 * one⟩
+      else if q.val == 4 then some ⟨0, 2 ^ 64 * 0x4000000000000000⟩
+      else some ⟨0, 0⟩
+    ((Instr.step (envMma 103 full 0 i) {} i (mtOf ins, [one, 0x4000000000000000])).map fun (_, s) => [0, 1].map s.regs) ==
+      some [some one, some 0x4000000000000000] &&
+    (Instr.step (envMma 103 full 0 i) {} i (mtOf ins, [one + 1, 0x4000000000000000])).isNone &&
+    (Instr.step (envMma 80 full 0 i) {} i (mtOf ins, [one, 0x4000000000000000])).isNone = true := by
+  native_decide
+
+/-- `mma.sync`s whose A row is 128 bits (T1622): m16n8k8 at `.f16` into `.f32`, A in two registers and B in one, and
+m8n8k16 at `.s8`, A and B in one each (S:33078–33460). Every lane offers its registers all 1.0 halves (`0x3C003C00`)
+or all 1 bytes (`0x01010101`), so each element of D is K: 8.0 and 16. Wrong reading separated: B read from the
+register after a 256-bit row's A (past the offer, D 0). -/
+theorem mma_rows128_step :
+    let h := 0x3C003C00
+    let i : Instr (Fin 4) := .mmaSync 16 8 Float.f16 Float.f16 Float.f32 false [0, 1, 2, 3] [.imm h, .imm h] [.imm h]
+      [.imm 0, .imm 0, .imm 0, .imm 0]
+    let ins : Offers := fun _ => some ⟨0, h + 2 ^ 32 * h + 2 ^ 64 * h⟩
+    let b := 0x01010101
+    let j : Instr (Fin 4) := .mmaSync 8 16 (.int true 8) (.int true 8) Numerics.s32 false [0, 1] [.imm b] [.imm b]
+      [.imm 0, .imm 0]
+    let jns : Offers := fun _ => some ⟨0, b + 2 ^ 32 * b⟩
+    ((Instr.step (envMma 103 full 0 i) {} i (mtOf ins, List.replicate 4 0x41000000)).map fun (_, s) =>
+      [0, 1, 2, 3].map s.regs) == some (List.replicate 4 (some 0x41000000)) &&
+    (Instr.step (envMma 103 full 0 i) {} i (mtOf ins, List.replicate 4 0)).isNone &&
+    ((Instr.step (envMma 103 full 0 j) {} j (mtOf jns, [16, 16])).map fun (_, s) => [0, 1].map s.regs) ==
+      some [some 16, some 16] &&
+    (Instr.step (envMma 103 full 0 j) {} j (mtOf jns, [0, 0])).isNone = true := by
+  native_decide
+
 #print axioms mma_parse_and_refusals
 #print axioms two_arch_refused
 #print axioms mma_step_and_programs
+#print axioms mma_f64_step
+#print axioms mma_rows128_step
 
 end Lachesis.Matrix

@@ -36,7 +36,7 @@ def nextPc (env : Env Reg L) (s : TState Reg) (g : Guard Reg) (i : Instr Reg) : 
 
 /-- The instructions whose meeting compares an operand across the warp (`ArgOk`). -/
 def checkedI : Instr Reg → Bool
-  | .bar .. | .alloc .. | .dealloc .. | .relinquish | .tcLd .. | .tcSt .. | .shfl .. => true
+  | .bar .. | .alloc .. | .dealloc .. | .relinquish | .tcLd .. | .tcSt .. | .shfl .. | .cpFenceProxy .. => true
   | _ => false
 
 /-- The operand a meeting offers (`ArgOk`'s `x`, also shuffle data): a CTA barrier's id, an allocator instruction's column
@@ -51,6 +51,7 @@ def argOf (env : Env Reg L) (s : TState Reg) : Instr Reg → Option Nat
   | .relinquish => some 0
   | .shfl _ _ _ a .. => (s.val env a).map (· % 2 ^ 32)
   | .tcLd _ _ t o _ | .tcSt _ t o _ _ => (s.val env t).map fun v => (v + o) % 2 ^ 32
+  | .cpFenceProxy d a => do pure (cat 64 (← s.val env d) (← s.val env a))
   | _ => none
 
 /-- A record's meeting `.meet l o ins`. -/
@@ -75,6 +76,12 @@ structure StepFacts (env : Env Reg L) (s : TState Reg) (g : Guard Reg) (i : Inst
   fires : g.eval env s = some true → i.mask.isSome → ∃ o ins, MeetR r (env.meet s.meets) o ins
 
 variable {env : Env Reg L} {s s' : TState Reg} {r : StepOut L} {g : Guard Reg} {i : Instr Reg}
+
+/-- A record's meeting stays one where own stages come before it. -/
+theorem MeetR.prefix {l : L} {o : Offer} {ins : Offers} {pre : List (List (Ev L))} {u : List (List (Access L Nat .unit))}
+    (h : MeetR r l o ins) : MeetR ⟨pre ++ r.own, u⟩ l o ins := by
+  obtain ⟨k, j, h⟩ := h
+  exact ⟨pre.length + k, j, by rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]; exact h⟩
 
 /-- A record's meeting lies in one of its stages. -/
 theorem MeetR.mem {l : L} {o : Offer} {ins : Offers} (h : MeetR r l o ins) : ∃ st ∈ r.own, Ev.meet l o ins ∈ st := by
@@ -140,6 +147,20 @@ theorem plain_facts (hg : g.eval env s = some true) (hm : i.mask = none)
   ⟨fun l o ins h => let ⟨st, hst, he⟩ := h.mem; (hr st hst l o ins he).elim, fun _ => by simp [hmeets, hm],
     fun _ => hregs, fun _ => hpc, fun _ _ => he, by simp [hm]⟩
 
+/-- **Stages before a step's own** that hold no meeting keep its facts (`tensormap.cp_fenceproxy`'s copy). -/
+theorem StepFacts.prefix {pre : List (List (Ev L))} {u : List (List (Access L Nat .unit))}
+    (hpre : ∀ st ∈ pre, ∀ l o ins, Ev.meet l o ins ∉ st) (f : StepFacts env s g i r s') :
+    StepFacts env s g i ⟨pre ++ r.own, u⟩ s' := by
+  refine ⟨fun l o ins h => ?_, f.meets, f.regs, f.pc, f.elected, fun hg hm => ?_⟩
+  · obtain ⟨st, hst, he⟩ := h.mem
+    rcases List.mem_append.1 hst with hst | hst
+    · exact (hpre st hst l o ins he).elim
+    obtain ⟨k, hk⟩ := List.mem_iff_getElem?.1 hst
+    obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 he
+    exact f.meet l o ins ⟨k, j, by simp [hk, hj]⟩
+  · obtain ⟨o, ins, h⟩ := f.fires hg hm
+    exact ⟨o, ins, h.prefix⟩
+
 /-- **A rendezvous step** gives its facts where its own stages `rest` hold no meeting, its offer is `argOf`'s where
 the line is checked, and its continuation keeps the pc, the meetings and the registers `writesOf` omits. -/
 theorem meetStep_facts {x : Nat} {ord ok : Bool} {mt : Meet} {rest : List (List (Ev L))} {os : Option (TState Reg)}
@@ -199,12 +220,19 @@ theorem tcStep_facts {x : Nat} {mt : Meet} {rest : Unit → Option (List (List (
   · simp only [hl, Bool.false_eq_true, ↓reduceIte, Option.bind_eq_bind, Option.bind_some, List.nil_append] at h
     exact meetStep_facts hg hpc hx hafter (by simp) h
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 6000000 in
 /-- **An instruction's step gives its facts** where the guard holds, arm by arm. -/
 theorem instr_facts {c : Choice i} (hg : g.eval env s = some true) (h : Instr.step env s i c = some (r, s')) :
     StepFacts env s g i r s' := by
   cases i
   case trap => simp [Instr.step] at h
+  case cpFenceProxy =>
+    obtain ⟨mt, v, n⟩ := c
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
+    obtain ⟨d, hd, a, ha, ⟨r0, s0⟩, hm, h⟩ := h
+    have f := meetStep_facts hg (by simp [nextPc, hg]) (fun _ => by simp [argOf, hd, ha]) (by simp) (by simp) hm
+    split at h <;> simp [Option.bind_eq_some_iff] at h <;> (try cases_type* Exists And) <;> subst_vars
+    exacts [StepFacts.prefix (pre := [_, _, _]) (by simp) f, StepFacts.prefix (pre := [_]) (by simp) f]
   case mmaSync =>
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     cases_type* Exists And
@@ -258,6 +286,14 @@ def Failed (env : Env Reg L) (s : TState Reg) (i : Instr Reg) (r : StepOut L) (x
     (∃ tr ds a, i = .ldmatrix tr ds a) ∨ (∃ tr a xs, i = .stmatrix tr a xs) ∨
     ((needsLane i ∧ ∃ q, ins q = none) ∧ ∃ (k j : Nat) (sem : _) (v : Val), (r.own[k]?).bind (·[j]?) =
       some (Ev.acc ⟨[env.meet s.meets], .read sem (.wait (.reached env.peers)) v⟩))
+
+/-- A failed meeting stays failed where own stages come before the record's. -/
+theorem Failed.prefix {x : Nat} {ins : Offers} {pre : List (List (Ev L))} {u : List (List (Access L Nat .unit))}
+    (h : Failed env s i r x ins) : Failed env s i ⟨pre ++ r.own, u⟩ x ins := by
+  rcases h with h | h | h | h | ⟨hq, k, j, sem, v, h⟩
+  exacts [.inl h, .inr (.inl h), .inr (.inr (.inl h)), .inr (.inr (.inr (.inl h))),
+    .inr (.inr (.inr (.inr ⟨hq, pre.length + k, j, sem, v, by
+      rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]; exact h⟩)))]
 
 /-- **A rendezvous step that faults** failed its meeting's checks (`MeetOk`, or its own `ok`: `ArgOk` where the line is
 checked, `Env.matrixOk` at `ldmatrix` and `stmatrix`), or its continuation is none, where a lane offers nothing
@@ -314,11 +350,11 @@ theorem tcStep_fault {x : Nat} {mt : Meet} {rest : Unit → Option (List (List (
   · simp only [hl, Bool.false_eq_true, ↓reduceIte, Option.bind_eq_bind, Option.bind_some] at h
     exact meetStep_fault hx (.inr (.inl ⟨hc, rfl⟩)) (by simpa using hs) (by simp) hf h
 
-/-- Each element an `mma.sync` reads lies at one lane and half (`matrixCoord`, an 8×8 tile of 16-bit halves). -/
-theorem matrixCoord_one : ∀ tr : Bool, ∀ r < 8, ∀ c < 8,
-    ((List.finRange 32 ×ˢ List.finRange 2).filter fun (p : Fin 32 × Fin 2) => matrixCoord p.1 tr 0 p.2 == (r, 2 * c)).length
-      = 1 := by
-  decide
+/-- A register an `mma.sync` reads lies at a lane of the warp: row or column `g < 8`, register `t mod 4n` along K, n halves
+a register (`mmaSyncOuts`). -/
+theorem frag_lt {g n : Nat} (t : Nat) (hg : g < 8) (hn : 0 < n) : 4 * g + t % (4 * n) / n < 32 := by
+  have : t % (4 * n) / n < 4 := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact Nat.mod_lt _ (by omega))
+  omega
 
 /-- A map whose every result is some has its results. -/
 theorem mapM_isSome {α β : Type} {f : α → Option β} : ∀ {l : List α}, (∀ a ∈ l, (f a).isSome) → (l.mapM f).isSome
@@ -333,34 +369,25 @@ theorem bind_isSome {α β : Type} {x : Option α} {f : α → Option β} (hx : 
     (x >>= f).isSome := by
   obtain ⟨a, rfl⟩ := Option.isSome_iff_exists.1 hx; exact hf a
 
-/-- An `mma.sync`'s outputs are none only where a lane that supplies one offers nothing (`mmaSyncOuts`: each element's
-supplier is the one lane `matrixCoord` names). -/
-theorem mmaSyncOuts_none {x : Numerics.Key} {f : (a b : { xs : List Nat // xs.length = x.k }) → Nat → Option Nat}
-    {cs : List Nat} {ins : Offers} (h : mmaSyncOuts env x f cs ins = none) : ∃ q, ins q = none := by
+/-- An `mma.sync`'s outputs are none only where a lane that supplies one offers nothing (`mmaSyncOuts`: each register
+lies at one lane, `frag_lt`). -/
+theorem mmaSyncOuts_none {m : Nat} {x : Numerics.Key}
+    {f : (a b : { xs : List Nat // xs.length = x.k }) → Nat → Option Nat} {cs : List Nat} {ins : Offers}
+    (h : mmaSyncOuts env m x f cs ins = none) : ∃ q, ins q = none := by
   by_contra hq
   simp only [not_exists, ← ne_eq, Option.ne_none_iff_isSome] at hq
   rw [← Option.not_isSome_iff_eq_none] at h
-  refine h (mapM_isSome fun ⟨⟨m, hh⟩, j⟩ _ => ?_)
-  have hc : (matrixCoord env.lane false m hh).2 / 2 < 8 := by simp [matrixCoord]; omega
+  refine h (mapM_isSome fun ⟨⟨t, hh⟩, j⟩ _ => ?_)
+  have hc : (matrixCoord env.lane false t hh).2 / 2 < 8 := by simp [matrixCoord]; omega
+  have hn : 0 < max 32 x.a.bits / 16 := by omega
   dsimp only
-  generalize matrixCoord env.lane false m hh = mc at hc ⊢
-  have found {α} {xs : List α} (he : xs.length = 1) : xs.head?.isSome := by
-    obtain ⟨_, rfl⟩ := List.length_eq_one_iff.1 he
-    rfl
-  have line {n} {g : Fin n → Option Nat} (ht : ∀ i, (g i).isSome) : (Vector.ofFnM g).isSome := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Vector.ofFnM_succ']
-      exact bind_isSome (ht 0) fun _ => bind_isSome (ih fun i => ht i.succ) fun _ => rfl
-  refine bind_isSome (line fun k => ?_) fun _ => bind_isSome (line fun k => ?_) fun _ => rfl
-  all_goals split <;> (try refine bind_isSome ?_ fun (_ : Nat) => bind_isSome ?_ fun _ => rfl)
-  all_goals
-    apply bind_isSome
-    · rw [← List.head?_filter]
-      exact found (matrixCoord_one _ _ (Nat.mod_lt _ (by omega)) _ (by omega))
-    · rintro ⟨q,h⟩
-      exact bind_isSome (hq q) fun _ => rfl
+  generalize matrixCoord env.lane false t hh = mc at hc ⊢
+  refine bind_isSome (bind_isSome (mapM_isSome fun k _ => ?_) fun _ => rfl) fun _ =>
+    bind_isSome (bind_isSome (mapM_isSome fun k _ => ?_) fun _ => rfl) fun _ => rfl
+  · rw [dif_pos (frag_lt _ (Nat.mod_lt _ (by omega)) hn)]
+    exact bind_isSome (hq _) fun _ => rfl
+  · rw [dif_pos (frag_lt _ hc hn)]
+    exact bind_isSome (hq _) fun _ => rfl
 
 set_option maxHeartbeats 1000000 in
 /-- **An instruction's step that faults** is a rendezvous that failed its checks, arm by arm, and sets only the fault bit. -/
@@ -371,6 +398,16 @@ theorem instr_fault {c : Choice i} (hs : s.fault = false) (h : Instr.step env s 
       Failed env s i r x ins := by
   cases i
   case trap => simp [Instr.step] at h
+  case cpFenceProxy =>
+    obtain ⟨mt, v, n⟩ := c
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
+    obtain ⟨d, hd, a, ha, ⟨r0, s0⟩, hm, h⟩ := h
+    split at h <;> simp [Option.bind_eq_some_iff] at h <;> (try cases_type* Exists And) <;> subst_vars
+    all_goals
+      obtain ⟨h1, x, ins, h2, h3, h4, h5⟩ := meetStep_fault (fun _ => by simp [argOf, hd, ha])
+        (.inr (.inl ⟨rfl, rfl⟩)) (by simp [hs]) (by simp) hf hm
+    exacts [⟨h1, x, ins, h2, h3.prefix (pre := [_, _, _]), h4, h5.prefix (pre := [_, _, _])⟩,
+      ⟨h1, x, ins, h2, h3.prefix (pre := [_]), h4, h5.prefix (pre := [_])⟩]
   case mmaSync =>
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     cases_type* Exists And

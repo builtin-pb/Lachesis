@@ -243,9 +243,10 @@ theorem ranked : Ranked G rk := by
       (try fin_cases t₁) <;> (try fin_cases t₂) <;> simp [G, G0, ev] at ha hb <;>
       (try (obtain ⟨rfl, rfl, rfl, rfl⟩ := ha)) <;> (try (obtain ⟨-, rfl, rfl, rfl⟩ := hb)) <;>
       simp_all [G, G0, rk]
-  · rcases hd with ⟨i, fp, h⟩ | ⟨-, i, _, _, _, _, _, _, -, h⟩ | ⟨l, hrf⟩
+  · rcases hd with ⟨i, fp, h⟩ | ⟨-, i, _, _, _, _, _, _, -, h⟩ | ⟨⟨i, h, -⟩, -⟩ | ⟨l, hrf⟩
     · exact (no_unit b i _ h).elim
     · exact (no_unit b i _ h).elim
+    · rw [Decided.unitOf_none no_unit] at h; cases h
     rcases hrf with ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩ <;> simp [rk]
   · rw [Decided.unitOf_none no_unit] at hu; cases hu
   · obtain ⟨i, j, a, b, ⟨hx, -⟩, -⟩ := hp

@@ -93,7 +93,7 @@ private theorem mag_rz (neg : Bool) {n : Nat} {q : ℤ} (hn : 0 < n)
 /-- Rounding toward zero loses at most one ulp at the given magnitude
 budget. A subnormal below the budget floor may instead be exact. -/
 theorem roundD_error {s q : ℤ} (h : (s.natAbs : ℝ) * 2 ^ q < 2 ^ 127) :
-    ∃ w, roundD f32 s q = some w ∧ (f32.ex false w).fin = true ∧
+    ∃ w, roundD false f32 s q = some w ∧ (f32.ex false w).fin = true ∧
       |((f32.ex false w).toRat : ℝ)| ≤ (s.natAbs : ℝ) * 2 ^ q ∧
       (∀ R : ℝ, s.natAbs * 2 ^ q ≤ R →
         (2 ^ (-126:ℤ) ≤ R ∨ ∃ v : Nat, (s.natAbs : ℝ) * 2 ^ q = v * 2 ^ (-149:ℤ)) →
@@ -137,7 +137,7 @@ theorem roundD_error {s q : ℤ} (h : (s.natAbs : ℝ) * 2 ^ q < 2 ^ 127) :
   exact ht R hR hlat
 
 theorem roundD_abs {s q : ℤ} (h : (s.natAbs : ℝ) * 2 ^ q < 2 ^ 127) :
-    ∃ w, roundD f32 s q = some w ∧ (f32.ex false w).fin = true ∧
+    ∃ w, roundD false f32 s q = some w ∧ (f32.ex false w).fin = true ∧
       |((f32.ex false w).toRat : ℝ)| ≤ (s.natAbs : ℝ) * 2 ^ q := by
   obtain ⟨w,hw,hf,hm,_⟩ := roundD_error h
   exact ⟨w,hw,hf,hm⟩

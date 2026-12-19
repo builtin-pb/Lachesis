@@ -592,12 +592,12 @@ theorem mem_zip_map {α β : Type} {l : List α} {g : α → β} {p : α} {v : �
     · exact ih h
 
 /-- An `f32` rounding gives a 32-bit word: a finite value's bits, or an infinity's. -/
-theorem roundD_f32 {s q : Int} {v : Nat} (h : Numerics.roundD Float.f32 s q = some v) : v < 2 ^ 32 := by
+theorem roundD_f32 {sat : Bool} {s q : Int} {v : Nat} (h : Numerics.roundD sat Float.f32 s q = some v) :
+    v < 2 ^ 32 := by
   have hm : Float.f32.maxFin = 2139095039 := by decide +kernel
   have hs : ∀ n, Float.f32.sign n ≤ 2147483648 := by intro n; cases n <;> decide +kernel
   have hi : ∀ n, (Float.f32.inf n).all (· < 2 ^ 32) = true := by intro n; cases n <;> decide +kernel
-  unfold Numerics.roundD at h
-  dsimp only at h
+  simp only [Numerics.roundD] at h
   rw [hm] at h
   rw [show (2 : ℕ) ^ 32 = 4294967296 from rfl]
   split_ifs at h
@@ -606,6 +606,13 @@ theorem roundD_f32 {s q : Int} {v : Nat} (h : Numerics.roundD Float.f32 s q = so
     | omega
     | (have := hs (decide (s < 0)); omega)
     | (have := hi (decide (s < 0)); rw [h] at this; simpa using this)
+
+/-- An `.s32` rounding gives a 32-bit word: the sum limited or wrapped. -/
+theorem roundD_s32 {sat : Bool} {s q : Int} {v : Nat} (h : Numerics.roundD sat Numerics.s32 s q = some v) :
+    v < 2 ^ 32 := by
+  simp only [Numerics.roundD, Numerics.s32, Option.some.injEq] at h
+  subst h
+  omega
 
 /-- A fold whose every step stays below `B`, from below `B`, ends below it. -/
 theorem foldlM_lt {α : Type} {g : Nat → α → Option Nat} {B : Nat} (hg : ∀ c x v, g c x = some v → v < B) :
@@ -616,9 +623,9 @@ theorem foldlM_lt {α : Type} {g : Nat → α → Option Nat} {B : Nat} (hg : �
     obtain ⟨c', hc', h⟩ := h
     exact foldlM_lt hg (hg c x c' hc') h
 
-/-- A D element with an `f32` D is a 32-bit word (`Numerics.dot`: every chunk rounds into D's format), from a
-32-bit C element. -/
-theorem dot_lt {K : Numerics.Key} (hK : K.d = Float.f32) {p : Numerics.Arch} {sa sb : List Nat}
+/-- A D element with an `f32` or `.s32` D is a 32-bit word (`Numerics.dot`: every chunk rounds into D's format), from
+a 32-bit C element. -/
+theorem dot_lt {K : Numerics.Key} (hK : K.d = Float.f32 ∨ K.d = Numerics.s32) {p : Numerics.Arch} {sa sb : List Nat}
     {a b : { xs : List Nat // xs.length = K.k }} {c v : Nat} (hc : c < 2 ^ 32)
     (hv : Numerics.dot K p sa sb a b c = some v) : v < 2 ^ 32 := by
   unfold Numerics.dot at hv
@@ -628,33 +635,51 @@ theorem dot_lt {K : Numerics.Key} (hK : K.d = Float.f32) {p : Numerics.Arch} {sa
   unfold Numerics.addChunk at hv'
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at hv'
   obtain ⟨dc, -, hv'⟩ := hv'
-  rw [hK] at hv'
-  exact roundD_f32 hv'
+  rcases hK with hK | hK <;> rw [hK] at hv'
+  · exact roundD_f32 hv'
+  · exact roundD_s32 hv'
 
-/-- A measured path's function is `Numerics.dot` (`Key.check`). -/
-theorem check_dot {K : Numerics.Key}
+/-- A path `Key.check` finds is in `Numerics.paths`. -/
+theorem paths_mem {x : Numerics.Key} {o : Numerics.Op} (h : Numerics.paths.lookup x = some o) :
+    (x, o) ∈ Numerics.paths := by
+  obtain ⟨_, _, hl, -⟩ := List.lookup_eq_some_iff.1 h
+  rw [hl]
+  simp
+
+/-- The paths `dot` does not compute are `mma.sync`'s (`fmaChain`, `fp8Sync`). -/
+private theorem paths_lowered : ∀ e ∈ Numerics.paths,
+    (match e.2 with | .fdpa _ => true | _ => false) || e.1.instr != .tc := by
+  decide +kernel
+
+/-- A measured `tcgen05.mma` path's function is `Numerics.dot` (`Key.check`). -/
+theorem check_dot {K : Numerics.Key} (hi : K.instr = .tc)
     {g : List Nat → List Nat → (a b : { xs : List Nat // xs.length = K.k }) → Nat → Option Nat}
     (h : K.check = .ok g) : ∃ p, g = Numerics.dot K p := by
   unfold Numerics.Key.check at h
   split at h
   · cases h
     exact ⟨_, rfl⟩
-  · cases h
+  all_goals first
+    | (cases h; done)
+    | (rename_i hp
+       have hl := paths_lowered _ (paths_mem hp)
+       simp [hi] at hl)
 
-/-- **An MMA's D element with an `f32` D is a 32-bit word** (`Mma.arith`: D's format is `.f32` on every path it
-gives), from a 32-bit C element. -/
+/-- **An MMA's D element is a 32-bit word** (`Mma.arith`: D's format is `.f32` or `.s32` on every path it gives), from
+a 32-bit C element. -/
 theorem arith_lt {x : Mma} {arch : Nat}
     {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
     (h : x.arith arch = some f) {sa sb : List Nat} {a b : { xs : List Nat // xs.length = x.kind.k }} {c v : Nat}
     (hc : c < 2 ^ 32) (hv : f sa sb a b c = some v) : v < 2 ^ 32 := by
   unfold Mma.arith at h
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Except.toOption] at h
-  obtain ⟨ea, -, eb, -, u, -, sc, -, h⟩ := h
+  obtain ⟨ea, -, eb, -, d, hd, sc, -, h⟩ := h
   split at h
   · rename_i g hk
     cases h
-    obtain ⟨p, rfl⟩ := check_dot hk
-    exact dot_lt rfl hc hv
+    obtain ⟨p, rfl⟩ := check_dot rfl hk
+    refine dot_lt ?_ hc hv
+    split_ifs at hd <;> simp only [Option.some.injEq] at hd <;> subst hd <;> simp
   · cases h
 
 /-- A product result fits in a 32-bit word. When the multiply

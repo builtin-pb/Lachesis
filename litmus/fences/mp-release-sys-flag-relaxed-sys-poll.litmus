@@ -1,0 +1,23 @@
+name MP across SMs, no reader acquire: st x; st.global.release.sys.b32 flag, read by a generic ld.relaxed.sys.u32 poll; the weak load of x after the loop reads 0
+records T1643 (hardware/b300-2026-12-18/T1643/README.md); hardware/index/release-acquire.md:28; PTX S:7174-7190, S:7116-7119
+status HW+ · B
+note T1643's same_start releasesys_relaxedsys, the reader half's control: stale in 326,011,916 (ptxas 13.3), 326,917,205 (12.9) and 332,376,691 (the driver JIT) of 545,587,200, at every lever: the reader hits its old L1 copy of x. The poll compiles to a generic LD.E.STRONG.SYS, with no cache control before the payload's LDG.E.64.
+note Program bad (PTX): a relaxed read with no acquire fence after it is no acquire pattern (S:7174-7190), so the weak store and load of x conflict unordered: a data race (S:7116-7119).
+note T1643's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
+expect allowed
+program bad
+grid 2
+decl .global .align 128 .u64 x;
+decl .global .align 128 .u32 flag;
+thread 0 0
+  mov.u64 %rd1, 0x5566778811223344;
+  st.global.u64 [x], %rd1;
+  st.global.release.sys.b32 [flag], 1;
+thread 1 0
+  cvta.global.u64 %rd2, flag;
+  LP:
+  ld.relaxed.sys.u32 %r0, [%rd2];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u64 %rd0, [x];
+reads 1 1 0

@@ -151,17 +151,17 @@ theorem free (unpaired : d.paired = false)
     rw [List.mem_singleton] at mem <;> subst l <;> exact .inl (.inl rfl)
 
 variable (hd : decodeKernelText text = .ok d) (checked : Checked d g)
-  (block : ℓ.block = (512,1,1)) (hr : (ℓ.prog d).Runs runs)
+  (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1)) (hr : (ℓ.prog d).Runs runs)
   (atN : (runs t)[n]? = some r)
 
-include hd checked block hr atN
+include hd checked block single hr atN
 
 theorem load (line : d.body[((tape t).st n).pc]? = some (mask,.ld .weak (.sp .shared) k ds a))
     (fire : mask.eval ((ℓ.prog d).env t) ((tape t).st n) = some true)
     (step : Took ((ℓ.prog d).env t) ((tape t).st n) (.ld .weak (.sp .shared) k ds a) r s')
     (hit : ¬Misses r l) :
     control ℓ l ∨ groupStorage l ∨ ((tape t).st n).pc ∈ Stats.sites := by
-  have B := checked.blocks ℓ block
+  have B := checked.blocks ℓ block single
   have seen : watch.Passes tape := (Watch.certified (FA4.of_decode inspected hd)).passes B checked.ready hr
   obtain ⟨args,read,ok⟩ := seen (List.getElem?_eq_some_iff.mp atN).1 line fire rfl
   obtain ⟨x,hx,rfl⟩ := Warp.mapM_one read
@@ -185,7 +185,7 @@ theorem alloc (line : d.body[((tape t).st n).pc]? = some (mask,.alloc a b))
     (step : Took ((ℓ.prog d).env t) ((tape t).st n) (.alloc a b) r s')
     (hit : ¬Misses r l) :
     groupStorage l ∨ ∃ c row col, l = .cell c row col := by
-  have B := checked.blocks ℓ block
+  have B := checked.blocks ℓ block single
   have seen : watch.Passes tape := (Watch.certified (FA4.of_decode inspected hd)).passes B checked.ready hr
   obtain ⟨args,read,ok⟩ := seen (List.getElem?_eq_some_iff.mp atN).1 line fire rfl
   obtain ⟨x,hx,rfl⟩ := Warp.mapM_one read

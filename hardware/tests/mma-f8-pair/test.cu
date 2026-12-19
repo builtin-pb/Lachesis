@@ -3,6 +3,8 @@
 // hardware result cell by cell, and (b) where D's cells lie in each CTA for M 256 and M 128 and which A rows and B columns
 // each CTA's shared memory supplies. Harness from T324 (probe<G>, bsplit, window predictor, calibration) and T1544
 // (labelled operands, sentinel-filled Tensor Memory, odd issuer). One mode per process: ./test <mode>; ./test --list.
+// The tf32- modes ask the same of tcgen05.mma .kind::tf32 (F32 D, TF32 A and B, K 8), one CTA with A in shared memory or
+// in Tensor Memory and paired, against MMA-Sim's TCGen05MMA for kind::tf32 (F 25, L_max 8, operands' low 13 bits dropped).
 // README.md says what each mode decides and what PASS means.
 #include <cstdio>
 #include <cstdlib>
@@ -17,12 +19,16 @@
 #include <cuda_runtime.h>
 
 constexpr int K = 32;                                   // E4M3 elements per MMA: 32 bytes per operand row
+constexpr int KT = 8;                                   // TF32 elements per MMA: the same 32 bytes (256 bits) per row
 constexpr int AOFF = 0, BOFF = 4096, IMG = 12288;       // per-CTA shared image: A rows 0..127, B rows 0..127, guard
 constexpr int NCOL = 256;                               // Tensor Memory columns allocated, filled and read per CTA
 constexpr uint32_t SENT = 0xDEADBEEFu;                  // Tensor Memory filler outside the predicted D cells
 constexpr uint8_t DECOY = 0x01;                         // E4M3 2^-9 in every unsupplied shared byte
+constexpr uint8_t DECOY_TF32 = 0x3F;                    // tf32 modes: 0x3F3F3F3F, as tf32 0.74658203125
 
-struct Params { uint32_t idesc, lbo, sbo, dcol, issuer, acc; };
+// The MMA's kind: .kind::f8f6f4, .kind::tf32 with A in shared memory, .kind::tf32 with A in Tensor Memory (one CTA).
+enum Kd { F8, TF32, TF32T };
+struct Params { uint32_t idesc, lbo, sbo, dcol, issuer, acc, acol; };   // acol: A's Tensor Memory column (TF32T)
 
 __device__ __forceinline__ uint32_t smem_u32(const void* p) { return (uint32_t)__cvta_generic_to_shared(p); }
 
@@ -47,11 +53,11 @@ __device__ __forceinline__ void cluster_sync() {
 }
 
 // G = 1: independent CTAs (rank = blockIdx.x), each issuing its own MMA. G = 2: one two-CTA cluster; rank p.issuer
-// issues for the pair. Every tcgen05 instruction in probe<G> names cta_group::G. CTA r copies its shared image
+// issues for the pair. Every tcgen05 instruction in probe<G, KD> names cta_group::G; its one MMA is of kind KD. CTA r copies its shared image
 // img[r] (A at AOFF, B at BOFF, K-major, no swizzle) and fills its NCOL Tensor Memory columns from tin[r] (lane-major),
 // one MMA with D at column p.dcol, commit, a time-bounded wait, then every lane and column goes to tout[r].
 // info[4r..4r+3] = Tensor Memory base, wait timed out, SM id, 0.
-template <int G>
+template <int G, int KD>
 __global__ void __launch_bounds__(128) probe(Params p, const uint8_t* img, const uint32_t* tin, uint32_t* tout,
                                              uint32_t* info) {
   __shared__ __align__(1024) uint8_t sbuf[IMG];
@@ -97,15 +103,27 @@ __global__ void __launch_bounds__(128) probe(Params p, const uint8_t* img, const
   if (tid == 0 && (G == 1 || rank == p.issuer)) {
     const uint64_t da = make_desc(smem_u32(sbuf + AOFF), p.lbo, p.sbo), db = make_desc(smem_u32(sbuf + BOFF), p.lbo, p.sbo);
     // The production form: an all-zero disable-output-lane mask (4 words for cta_group::1, 8 for cta_group::2).
+#define MMA_ASM(GROUP, KIND, A, MASK) "{\n\t.reg .pred p;\n\tsetp.ne.b32 p, %4, 0;\n\t" \
+                   "tcgen05.mma.cta_group::" GROUP ".kind::" KIND " [%0], " A ", %2, %3, " MASK ", p;\n\t}"
     if constexpr (G == 1) {
-      asm volatile("{\n\t.reg .pred p;\n\tsetp.ne.b32 p, %4, 0;\n\t"
-                   "tcgen05.mma.cta_group::1.kind::f8f6f4 [%0], %1, %2, %3, {%5,%5,%5,%5}, p;\n\t}"
-                   :: "r"(tbase + p.dcol), "l"(da), "l"(db), "r"(p.idesc), "r"(p.acc), "r"(0u) : "memory");
+      if constexpr (KD == F8)
+        asm volatile(MMA_ASM("1", "f8f6f4", "%1", "{%5,%5,%5,%5}")
+                     :: "r"(tbase + p.dcol), "l"(da), "l"(db), "r"(p.idesc), "r"(p.acc), "r"(0u) : "memory");
+      else if constexpr (KD == TF32)
+        asm volatile(MMA_ASM("1", "tf32", "%1", "{%5,%5,%5,%5}")
+                     :: "r"(tbase + p.dcol), "l"(da), "l"(db), "r"(p.idesc), "r"(p.acc), "r"(0u) : "memory");
+      else                                                          // A from Tensor Memory at column p.acol, lane 0
+        asm volatile(MMA_ASM("1", "tf32", "[%1]", "{%5,%5,%5,%5}")
+                     :: "r"(tbase + p.dcol), "r"(tbase + p.acol), "l"(db), "r"(p.idesc), "r"(p.acc), "r"(0u) : "memory");
       asm volatile("tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [%0];" :: "r"(bar) : "memory");
     } else {
-      asm volatile("{\n\t.reg .pred p;\n\tsetp.ne.b32 p, %4, 0;\n\t"
-                   "tcgen05.mma.cta_group::2.kind::f8f6f4 [%0], %1, %2, %3, {%5,%5,%5,%5,%5,%5,%5,%5}, p;\n\t}"
-                   :: "r"(tbase + p.dcol), "l"(da), "l"(db), "r"(p.idesc), "r"(p.acc), "r"(0u) : "memory");
+      static_assert(KD != TF32T, "A in Tensor Memory is run on one CTA only");
+      if constexpr (KD == F8)
+        asm volatile(MMA_ASM("2", "f8f6f4", "%1", "{%5,%5,%5,%5,%5,%5,%5,%5}")
+                     :: "r"(tbase + p.dcol), "l"(da), "l"(db), "r"(p.idesc), "r"(p.acc), "r"(0u) : "memory");
+      else
+        asm volatile(MMA_ASM("2", "tf32", "%1", "{%5,%5,%5,%5,%5,%5,%5,%5}")
+                     :: "r"(tbase + p.dcol), "l"(da), "l"(db), "r"(p.idesc), "r"(p.acc), "r"(0u) : "memory");
       asm volatile("tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%0], %1;"
                    :: "r"(bar), "h"((unsigned short)3) : "memory");
     }
@@ -154,9 +172,12 @@ struct Mode {
   int issuer, dcol, acc;
   int (*then)(const Mode&);   // the phase run after the labelled placement passes; nullptr: placement only
   const char* what;
+  Kd kd = F8;        // the kind; the labelled placement runs A in shared memory (TF32 for TF32T)
 };
 static int arithmetic(const Mode& md);
 static int types(const Mode& md);
+static int tf32_arith(const Mode& md);
+static int tf32_tmem(const Mode& md);
 static const Mode MODES[] = {
   {"place-m256", 256, 128, true, 0, 0, 0, nullptr, "labelled placement, paired M 256 N 128 (idesc 0x10200010), B split, rank 0 issues"},
   {"place-m256-odd", 256, 128, true, 1, 128, 0, nullptr, "labelled placement, paired M 256 N 128, B split, rank 1 issues, D at column 128"},
@@ -171,7 +192,21 @@ static const Mode MODES[] = {
   {"rand-m128n32-noacc", 128, 32, true, 0, 0, 0, arithmetic, "random E4M3, paired M 128 N 32, input D disabled"},
   {"ref-m128", 128, 128, false, 0, 0, 1, arithmetic, "the one-CTA M 128 N 128 reference alone (T324's form in this harness), accumulate"},
   {"types", 128, 128, false, 0, 0, 1, types, "one-CTA M 128 N 128 under each f8f6f4 element type (E4M3 the control, E5M2, E2M3, E3M2, E2M1), accumulate"},
+  {"tf32-ref-m128", 128, 128, false, 0, 0, 1, tf32_arith, "kind::tf32 one CTA M 128 N 128, A in shared memory, accumulate", TF32},
+  {"tf32-ref-m128-noacc", 128, 128, false, 0, 0, 0, tf32_arith, "kind::tf32 one CTA M 128 N 128, A in shared memory, input D disabled", TF32},
+  {"tf32-m64n64", 64, 64, false, 0, 0, 1, tf32_arith, "kind::tf32 one CTA M 64 N 64 (CUTLASS's idesc 0x04100910), A in shared memory, accumulate", TF32},
+  {"tf32-tmem-m128", 128, 128, false, 0, 0, 1, tf32_tmem, "kind::tf32 one CTA M 128 N 128, A in Tensor Memory, accumulate", TF32T},
+  {"tf32-tmem-m128-noacc", 128, 128, false, 0, 0, 0, tf32_tmem, "kind::tf32 one CTA M 128 N 128, A in Tensor Memory, input D disabled", TF32T},
+  {"tf32-tmem-m64n32", 64, 32, false, 0, 0, 1, tf32_tmem, "kind::tf32 one CTA M 64 N 32 (DeepGEMM's idesc 0x04080910), A in Tensor Memory, accumulate", TF32T},
+  {"tf32-m256", 256, 128, true, 0, 0, 1, tf32_arith, "kind::tf32 paired M 256 N 128, B split, accumulate", TF32},
+  {"tf32-m256-noacc", 256, 128, true, 0, 0, 0, tf32_arith, "kind::tf32 paired M 256 N 128, B split, input D disabled", TF32},
+  {"tf32-m256-odd", 256, 128, true, 1, 128, 1, tf32_arith, "kind::tf32 paired M 256 N 128, B split, rank 1 issues, D at column 128, accumulate", TF32},
+  {"tf32-m128", 128, 128, true, 0, 0, 1, tf32_arith, "kind::tf32 paired M 128 N 128 (2x2 atom), accumulate", TF32},
+  {"tf32-m128-noacc", 128, 128, true, 0, 0, 0, tf32_arith, "kind::tf32 paired M 128 N 128 (2x2 atom), input D disabled", TF32},
+  {"tf32-m128n64", 128, 64, true, 0, 0, 1, tf32_arith, "kind::tf32 paired M 128 N 64 (CUTLASS's idesc 0x08100910), accumulate", TF32},
 };
+static Kd g_kd = F8;                                   // the mode's kind (Mode::kd)
+static Kd shared_kd() { return g_kd == TF32T ? TF32 : g_kd; }   // the kind with A in shared memory
 
 static const char* g_mode = "?";
 [[noreturn]] static void inconclusive(const char* why) {
@@ -228,11 +263,11 @@ static float rz32(double v) {       // RZ to f32 with subnormals; zero is +0; pa
   return v < 0 ? -(float)a : (float)a;
 }
 constexpr int E_ZERO = -133;
-static float fdpa(const Term* t, int F) {   // t[0..K-1] the products, t[K] C (+0 when the input D is disabled)
+static float fdpa(const Term* t, int F, int n = K) {   // t[0..n-1] the products, t[n] C (+0 when the input D is disabled)
   int e[K + 1], emax = INT_MIN;
-  for (int k = 0; k <= K; ++k) { e[k] = t[k].s == 0 ? E_ZERO : t[k].e; emax = std::max(emax, e[k]); }
-  double sum = 0;                          // exact: 33 integers below 2^27
-  for (int k = 0; k <= K; ++k) sum += trunc(ldexp(t[k].s, e[k] - emax + F));
+  for (int k = 0; k <= n; ++k) { e[k] = t[k].s == 0 ? E_ZERO : t[k].e; emax = std::max(emax, e[k]); }
+  double sum = 0;                          // exact: at most 33 integers below 2^27
+  for (int k = 0; k <= n; ++k) sum += trunc(ldexp(t[k].s, e[k] - emax + F));
   return rz32(ldexp(sum, emax - F));
 }
 // Alternative: a nonzero term's exponent taken from its value's leading bit, as if subnormal operands were normalized
@@ -272,7 +307,7 @@ static const char* supply_name(Supply s) { return s == B_WHOLE ? "B whole in eac
 // block b: A rows [128 b, 128 b + 128), all N B columns. Every other byte of the image is DECOY.
 static void build_images(bool paired, int M, int N, Supply sup, const std::vector<uint8_t>& a, const std::vector<uint8_t>& b,
                          int nblk, std::vector<uint8_t>& img) {
-  img.assign((size_t)nblk * IMG, DECOY);
+  img.assign((size_t)nblk * IMG, g_kd == F8 ? DECOY : DECOY_TF32);
   for (int c = 0; c < nblk; ++c) {
     uint8_t* s = &img[(size_t)c * IMG];
     int a0 = 128 * c, na = 128, b0 = 0, nb = N;
@@ -286,9 +321,11 @@ static void build_images(bool paired, int M, int N, Supply sup, const std::vecto
 }
 // Predicted placement (T1544 for kind::f16). M 256 paired and one-CTA block c: CTA c lane L column d + n holds D[128c + L][n].
 // M 128 paired: CTA c lane m + 64h column d + n holds D[64c + m][n + h N/2], m < 64, h in {0,1}, n < N/2.
-struct Map { bool m128pair; int N, dcol; };
+// M 64 one CTA (m64; the model's dRow, T1146): lane 32 q + r column d + n holds D[16 q + r][n], r < 16.
+struct Map { bool m128pair; int N, dcol; bool m64 = false; };
 static bool cell_of(const Map& m, int c, int L, int col, int& i, int& j) {
   const int rel = col - m.dcol;
+  if (m.m64) { if (rel < 0 || rel >= m.N || L % 32 >= 16) return false; i = 16 * (L / 32) + L % 32; j = rel; return true; }
   if (!m.m128pair) { if (rel < 0 || rel >= m.N) return false; i = 128 * c + L; j = rel; return true; }
   const int Nh = m.N / 2;
   if (rel < 0 || rel >= Nh) return false;
@@ -298,10 +335,14 @@ static bool cell_of(const Map& m, int c, int L, int col, int& i, int& j) {
 // ---- device runs
 struct Dev { uint8_t* img; uint32_t *tin, *tout, *info; } g_dev;
 static int g_sm[2] = {-1, -1};
-static uint32_t idesc_of(int Mi, int N) { return (1u << 4) | ((uint32_t)(N >> 3) << 17) | ((uint32_t)(Mi >> 4) << 24); }
-// One launch: G 2 is one two-CTA cluster, G 1 is nblk independent CTAs. Returns false if a wait timed out.
+// F32 D (bits 4-5 = 1), N >> 3 at bits 17-22, M >> 4 at 24-28; tf32 modes TF32 A and B (bits 7-9 and 10-12 = 2; Table 51,
+// S:40017-40229), else E4M3 (0).
+static uint32_t idesc_of(int Mi, int N) {
+  return (1u << 4) | ((uint32_t)(N >> 3) << 17) | ((uint32_t)(Mi >> 4) << 24) | (g_kd == F8 ? 0u : 2u << 7 | 2u << 10);
+}
+// One launch of probe<G, kd>: G 2 is one two-CTA cluster, G 1 is nblk independent CTAs. Returns false if a wait timed out.
 static bool launch(int G, const Params& p, int nblk, const std::vector<uint8_t>& img, const std::vector<uint32_t>& tin,
-                   std::vector<uint32_t>& tout) {
+                   std::vector<uint32_t>& tout, Kd kd = shared_kd()) {
   const size_t words = (size_t)nblk * 128 * NCOL;
   CK(cudaMemcpy(g_dev.img, img.data(), img.size(), cudaMemcpyHostToDevice));
   CK(cudaMemcpy(g_dev.tin, tin.data(), words * 4, cudaMemcpyHostToDevice));
@@ -314,9 +355,10 @@ static bool launch(int G, const Params& p, int nblk, const std::vector<uint8_t>&
     at[0].id = cudaLaunchAttributeClusterDimension;
     at[0].val.clusterDim.x = 2; at[0].val.clusterDim.y = 1; at[0].val.clusterDim.z = 1;
     cfg.attrs = at; cfg.numAttrs = 1;
-    CK(cudaLaunchKernelEx(&cfg, probe<2>, p, (const uint8_t*)g_dev.img, (const uint32_t*)g_dev.tin, g_dev.tout, g_dev.info));
+    CK(cudaLaunchKernelEx(&cfg, kd == F8 ? probe<2, F8> : probe<2, TF32>, p, (const uint8_t*)g_dev.img, (const uint32_t*)g_dev.tin,
+                          g_dev.tout, g_dev.info));
   } else {
-    probe<1><<<nblk, 128>>>(p, g_dev.img, g_dev.tin, g_dev.tout, g_dev.info);
+    (kd == F8 ? probe<1, F8> : kd == TF32 ? probe<1, TF32> : probe<1, TF32T>)<<<nblk, 128>>>(p, g_dev.img, g_dev.tin, g_dev.tout, g_dev.info);
     CK(cudaGetLastError());
   }
   const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);   // host watchdog
@@ -339,9 +381,16 @@ static bool launch(int G, const Params& p, int nblk, const std::vector<uint8_t>&
 // ---- labelled placement
 // A row i and B column j give D[i][j] = i + 256 j exactly: K slots 0..7 hold bit t of i (A) times 2^t (B), slots 8..14
 // hold 256 (A) times bit t of j times 2^t (B), slots 15..31 zero. A product read from an unsupplied (DECOY) byte leaves a
-// non-integer; an unwritten cell keeps SENT.
+// non-integer; an unwritten cell keeps SENT. tf32 modes: A row i holds (i, 256), B column j (1, j), the other 6 elements 0;
+// a product with a decoy word (DECOY_TF32) is a non-integer.
+static void put32(std::vector<uint8_t>& v, size_t at, uint32_t x) { memcpy(&v[at], &x, 4); }   // element at byte at, little-endian
 static void label_operands(int M, int N, std::vector<uint8_t>& a, std::vector<uint8_t>& b) {
   a.assign((size_t)M * K, 0); b.assign((size_t)N * K, 0);
+  if (g_kd != F8) {
+    for (int i = 0; i < M; ++i) { put32(a, (size_t)i * K, fbits((float)i)); put32(a, (size_t)i * K + 4, fbits(256.f)); }
+    for (int j = 0; j < N; ++j) { put32(b, (size_t)j * K, fbits(1.f)); put32(b, (size_t)j * K + 4, fbits((float)j)); }
+    return;
+  }
   for (int i = 0; i < M; ++i) {
     for (int t = 0; t < 8; ++t) a[(size_t)i * K + t] = ((i >> t) & 1) ? 0x38 : 0;
     for (int t = 0; t < 7; ++t) a[(size_t)i * K + 8 + t] = 0x78;
@@ -394,10 +443,11 @@ static void print_labels(const char* row, const LabelCount& r, int M, int N) {
 // Labelled launches. Question: the paired MMA on split images places every cell by the predicted map. Precondition: the
 // one-CTA reference places every cell. Calibrations, which must fire whatever the paired reading: LBO and SBO swapped,
 // one-CTA and paired. Alternative readings, which PASS needs to miss: the other M's map on the question's data, and the
-// unsplit supplies (B whole; A whole for M 128); FAIL names any that places every cell. Returns 0 PASS, 1 FAIL,
-// 2 INCONCLUSIVE.
+// unsplit supplies (B whole; A whole for M 128); FAIL names any that places every cell. One CTA at M 64: the question is
+// the M 64 MMA on the reference's image (its rows 0-63), its calibration LBO and SBO swapped, its alternative the M 128
+// map (row r at lane r). Returns 0 PASS, 1 FAIL, 2 INCONCLUSIVE.
 static int placement(const Mode& md) {
-  const int M = md.M, N = md.N, nref = M / 128;
+  const int M = std::max(md.M, 128), N = md.N, nref = M / 128;   // the one-CTA reference: M 128 rows at least
   std::vector<uint8_t> a, b, img;
   label_operands(M, N, a, b);
   const Map ref_map = {false, N, 0};
@@ -413,6 +463,22 @@ static int placement(const Mode& md) {
   r = check_labels(ref_map, nref, M, N, tout, "cal", false);
   print_labels("calibration one-CTA, LBO and SBO swapped (must fire)", r, M, N);
   fired = fired && !exact(r, M, N);
+  if (!md.paired && md.M == 64) {
+    const Map m64 = {false, N, 0, true};
+    const Params q = {idesc_of(64, N), 128, 256, 0, 0, 0}, qs = {idesc_of(64, N), 256, 128, 0, 0, 0};
+    printf("one-CTA M 64 idesc %08x\n", q.idesc);
+    if (!launch(1, q, 1, img, tin, tout)) inconclusive("one-CTA wait timed out");
+    r = check_labels(m64, 1, 64, N, tout, "label one-CTA M 64", true);
+    print_labels("label one-CTA M 64 (question)", r, 64, N);
+    ok_pair = exact(r, 64, N);
+    r = check_labels(ref_map, 1, 64, N, tout, "alt", false);
+    print_labels("alternative M 128 map (row r at lane r) on the question's data (PASS needs a miss)", r, 64, N);
+    alt_exact = exact(r, 64, N);
+    if (!launch(1, qs, 1, img, tin, tout)) inconclusive("one-CTA wait timed out");
+    r = check_labels(m64, 1, 64, N, tout, "cal", false);
+    print_labels("calibration one-CTA M 64, LBO and SBO swapped (must fire)", r, 64, N);
+    fired = fired && !exact(r, 64, N);
+  }
   if (md.paired) {
     const uint32_t idesc = idesc_of(M, N);
     const Params good2 = {idesc, 128, 256, (uint32_t)md.dcol, (uint32_t)md.issuer, 0};
@@ -807,6 +873,275 @@ static int types(const Mode& md) {
   return v;
 }
 
+// ---- kind::tf32 (the tf32- modes)
+// MMA-Sim's TCGen05MMA for kind::tf32 (nv_ptx/sim.py:157-168): t_fdpa with F 25, RZ-FP32, e_zero -133 and L_max 32 / 4 = 8,
+// so one window over all K = 8 products and C; each operand's low 13 bits dropped first (truncate_fp32_to_tf32,
+// helper.py:41-45, applied in fdpa.py:126-128); frexp_and_normalize of a float32 (subnormal exponent -126, fdpa.py:27-44).
+static Term tf32_term(uint32_t x) { return t32(bitsf(x & 0xFFFFE000u)); }
+// Alternative: round to nearest even at tf32's 10 fraction bits instead of truncating (a carry may reach the exponent).
+static uint32_t rn_tf32(uint32_t x) {
+  const uint32_t low = x & 0x1FFFu, up = low > 0x1000u || (low == 0x1000u && ((x >> 13) & 1));
+  return (x & 0xFFFFE000u) + (up ? 0x2000u : 0u);
+}
+// Alternative: the exact sum of the products and C, rounded once toward zero to f32 with subnormals. Each term is s 2^e with
+// at most 46 fraction bits in s (|s| < 4); the sum is kept as a 640-bit two's complement integer in units 2^-300.
+static float exact_big(const Term* t, int n) {
+  constexpr int LIMBS = 10, BASE = -300;
+  uint64_t w[LIMBS] = {};
+  for (int k = 0; k <= n; ++k) {
+    if (t[k].s == 0) continue;
+    const uint64_t m = (uint64_t)ldexp(fabs(t[k].s), 47);
+    const int sh = t[k].e - 47 - BASE, q = sh / 64, r = sh % 64;
+    uint64_t add[LIMBS] = {};
+    add[q] = m << r;
+    if (r && q + 1 < LIMBS) add[q + 1] = m >> (64 - r);
+    if (t[k].s < 0) { unsigned __int128 c = 1; for (auto& x : add) { c += ~x; x = (uint64_t)c; c >>= 64; } }
+    unsigned __int128 c = 0;
+    for (int l = 0; l < LIMBS; ++l) { c += (unsigned __int128)w[l] + add[l]; w[l] = (uint64_t)c; c >>= 64; }
+  }
+  const bool neg = w[LIMBS - 1] >> 63;
+  if (neg) { unsigned __int128 c = 1; for (auto& x : w) { c += ~x; x = (uint64_t)c; c >>= 64; } }
+  int p = -1;
+  for (int b = 64 * LIMBS - 1; b >= 0 && p < 0; --b) if ((w[b / 64] >> (b % 64)) & 1) p = b;
+  if (p < 0) return 0.f;
+  const int cut = std::max(p - 23, -149 - BASE);   // RZ: bits below the 24th, or below 2^-149, dropped
+  uint64_t v = 0;
+  for (int b = p; b >= cut; --b) v = v << 1 | ((w[b / 64] >> (b % 64)) & 1);
+  double a = ldexp((double)v, cut + BASE);
+  if (a >= 0x1p128) a = INFINITY;
+  return neg ? -(float)a : (float)a;
+}
+static uint32_t f32_rand(int elo, int ehi) {   // random sign and 23-bit fraction, exponent field in [elo, ehi]; 1 in 16 a signed zero
+  const uint64_t r = next();
+  if (((r >> 3) & 15) == 0) return (uint32_t)(r >> 63) << 31;
+  return (uint32_t)(r >> 63) << 31 | (uint32_t)(elo + (int)((r >> 32) % (uint32_t)(ehi - elo + 1))) << 23 | (uint32_t)(r >> 8) & 0x7FFFFFu;
+}
+static const int TKINDS = 11, TALTS = 6;
+static const char* TKIND_NAME[TKINDS] = {
+  "256*256 - 256*256 + 2^-18, C 1 (separates exact)", "... + 2^-9, C 0 (separates F24)", "... + 2^-10, C 0 (separates F26)",
+  "... + 2^-11 in slot 4, C 0 (separates two chunks of 4)", "A 0x3F801001 + row bits, B 1 + column bits, C 0 (separates notrunc and RN)",
+  "random, operand exponents [-8, 8], C 1/5 zero, 1/4 cancelling, else 2^[-12,8]", "random, every finite f32 operand and C",
+  "subnormal A, B 2^[100,127] (1/8 subnormal), C zero, subnormal or 2^[-60,0]", "large C 2^[20,60], operand exponents [-8, 8]",
+  "cancelling C (the negated RZ of the exact product sum), operand exponents [-8, 8]", "signed-zero operands, C over all of f32 or signed zero"};
+static const char* TALT_NAME[TALTS] = {"F24", "F26", "exact", "notrunc", "rn", "chunk4"};
+// One cell's terms from A's row and B's column (f32 words) under an operand conversion, C last.
+template <class Conv> static void tterms(const uint32_t* a, const uint32_t* b, float c, Conv conv, Term* t) {
+  for (int k = 0; k < KT; ++k) { const Term x = conv(a[k]), y = conv(b[k]); t[k] = {x.s * y.s, x.e + y.e}; }
+  t[KT] = t32(c);
+}
+static float exact_products(const uint32_t* a, const uint32_t* b) {   // RZ of the exact sum of the tf32 products, C 0
+  Term t[KT + 1];
+  tterms(a, b, 0.f, tf32_term, t);
+  return exact_big(t, KT);
+}
+static void tgen(int kind, int M, int N, std::vector<uint32_t>& a, std::vector<uint32_t>& b, std::vector<float>& C) {
+  a.assign((size_t)M * KT, 0); b.assign((size_t)N * KT, 0); C.assign((size_t)M * N, 0.f);
+  if (kind <= 3) {                             // 256 * 256 - 256 * 256 (emax 16) and one small product
+    const int slot = kind == 3 ? 4 : 2;
+    const float sa = kind == 0 || kind == 1 ? 0x1p-9f : kind == 2 ? 0x1p-10f : 0x1p-11f, sb = kind == 0 ? 0x1p-9f : 1.f;
+    for (int i = 0; i < M; ++i) { a[(size_t)i * KT] = fbits(256.f); a[(size_t)i * KT + 1] = fbits(-256.f); a[(size_t)i * KT + slot] = fbits(sa); }
+    for (int j = 0; j < N; ++j) { b[(size_t)j * KT] = fbits(256.f); b[(size_t)j * KT + 1] = fbits(256.f); b[(size_t)j * KT + slot] = fbits(sb); }
+    for (auto& c : C) c = kind == 0 ? 1.f : 0.f;
+    return;
+  }
+  if (kind == 4) {                             // low bits 0x1001: truncation drops them, RN rounds up, notrunc keeps them
+    for (int i = 0; i < M; ++i) a[(size_t)i * KT] = 0x3F801001u | (uint32_t)(i & 15) << 14;
+    for (int j = 0; j < N; ++j) b[(size_t)j * KT] = 0x3F800000u | (uint32_t)(j & 7) << 20;
+    return;
+  }
+  if (kind == 10) {
+    for (auto& x : a) x = (uint32_t)(next() >> 63) << 31;
+    for (auto& x : b) x = (uint32_t)(next() >> 63) << 31;
+    for (auto& c : C) c = (next() >> 62) & 1 ? wide_f32() : bitsf((uint32_t)((next() >> 63) << 31));
+    return;
+  }
+  if (kind == 6) { for (auto& x : a) x = f32_rand(0, 254); for (auto& x : b) x = f32_rand(0, 254); }
+  else if (kind == 7) {
+    for (auto& x : a) x = f32_rand(0, 0);
+    for (auto& x : b) x = (next() & 7) == 0 ? f32_rand(0, 0) : f32_rand(227, 254);
+  } else { for (auto& x : a) x = f32_rand(119, 135); for (auto& x : b) x = f32_rand(119, 135); }
+  for (int i = 0; i < M; ++i)
+    for (int j = 0; j < N; ++j) {
+      float& c = C[(size_t)i * N + j];
+      const uint64_t r = next();
+      if (kind == 6) c = wide_f32();
+      else if (kind == 7) c = r % 3 == 0 ? 0.f : r % 3 == 1 ? bitsf(f32_rand(0, 0)) : bitsf(f32_rand(67, 127));
+      else if (kind == 8) c = bitsf(f32_rand(147, 187) | 0x00400000u);
+      else if (kind == 9 || (r % 5 != 0 && (r >> 40) % 4 == 0)) c = -exact_products(&a[(size_t)i * KT], &b[(size_t)j * KT]);
+      else if (r % 5 != 0) c = bitsf((uint32_t)(((r >> 16) & 1) << 31) | ((uint32_t)(127 - 12 + (int)((r >> 20) % 21)) << 23) | (uint32_t)((r >> 32) & 0x7fffffu));
+    }
+}
+// Operand bytes: element k of row r at bytes 32 r + 4 k (K-major, the shared image's 32 bytes a row); rows from M to rows zero.
+static std::vector<uint8_t> tbytes(const std::vector<uint32_t>& x, int rows) {
+  std::vector<uint8_t> v((size_t)rows * K, 0);
+  for (size_t e = 0; e < x.size(); ++e) put32(v, e / KT * K + e % KT * 4, x[e]);
+  return v;
+}
+constexpr int ACOL = 192;                      // A's Tensor Memory column in the TF32T modes (lane 0); labels fill columns 128-255
+// The model's reading of A in Tensor Memory (Env.mmaReads, Env.span; kind::f16 at M 128, D135): row r at D's lane for row r
+// (lane r; at M 64 Layout F's 32 (r/16) + r % 16, the model's dRow, one lane alignment for A and D, S:42949-42952), its 256
+// bits in 8 consecutive 32-bit columns, so tf32 element k at column ACOL + k.
+static int alane(int M, int r) { return M == 64 ? 32 * (r / 16) + r % 16 : r; }
+static void fill_a(int M, const std::vector<uint32_t>& a, uint32_t acol, std::vector<uint32_t>& tin) {
+  for (int r = 0; r < M; ++r) for (int k = 0; k < KT; ++k) tin[(size_t)alane(M, r) * NCOL + acol + k] = a[(size_t)r * KT + k];
+}
+
+// The random phase of a tf32 mode. Each trial runs the one-CTA M 128 reference with A in shared memory (two blocks for M 256;
+// rows 64-127 zero for M 64) and, but in the tf32-ref modes, the question on the same A, B and C: the paired MMA, the one-CTA
+// M 64 MMA, or (TF32T) the MMA with A in Tensor Memory at ACOL (the raw f32 words, low bits included; A's shared rows decoys).
+// Returns 0 PASS, 1 FAIL, 2 INCONCLUSIVE.
+static int tf32_arith(const Mode& md) {
+  const int M = md.M, N = md.N, Mr = std::max(M, 128), nref = Mr / 128, TRIALS = 66;
+  const bool question = md.paired || M == 64 || md.kd == TF32T;
+  const Params pref = {idesc_of(128, N), 128, 256, 0, 0, (uint32_t)md.acc};
+  const Params pq = {idesc_of(M, N), 128, 256, (uint32_t)md.dcol, (uint32_t)md.issuer, (uint32_t)md.acc, ACOL};
+  const Map ref_map = {false, N, 0}, qmap = {md.paired && M == 128, N, md.dcol, !md.paired && M == 64};
+  std::vector<uint32_t> a, b, tin, tout, Dq, Dr;
+  std::vector<uint8_t> img;
+  std::vector<float> C, Cr;
+  struct Tally { long cells = 0, sim = 0, szero = 0, ref = 0, refsim = 0, alt[TALTS] = {}, portC = 0, extra = 0; } per[TKINDS], tot;
+  int shown = 0, trials = 0;
+  const auto start = std::chrono::steady_clock::now();
+  for (int trial = 0; trial < TRIALS; ++trial) {
+    if (std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() > 60) break;
+    const int kind = trial % TKINDS;
+    tgen(kind, M, N, a, b, C);
+    Tally& c = per[kind];
+    const std::vector<uint8_t> ab = tbytes(a, Mr), bb = tbytes(b, N);
+    Cr.assign((size_t)Mr * N, 0.f);
+    std::copy(C.begin(), C.end(), Cr.begin());
+    build_images(false, Mr, N, READING, ab, bb, nref, img);
+    fill_tin(ref_map, nref, N, Cr, tin);
+    if (!launch(1, pref, nref, img, tin, tout, TF32)) inconclusive("one-CTA wait timed out");
+    gather(ref_map, nref, Mr, N, tin, tout, Dr, c.extra);
+    if (md.paired) {
+      build_images(true, M, N, READING, ab, bb, 2, img);
+      fill_tin(qmap, 2, N, C, tin);
+      if (!launch(2, pq, 2, img, tin, tout, TF32)) inconclusive("paired wait timed out");
+      gather(qmap, 2, M, N, tin, tout, Dq, c.extra);
+    } else if (question) {
+      if (md.kd == TF32T) build_images(false, Mr, N, READING, std::vector<uint8_t>((size_t)Mr * K, DECOY_TF32), bb, 1, img);
+      fill_tin(qmap, 1, N, C, tin);
+      if (md.kd == TF32T) fill_a(M, a, ACOL, tin);
+      if (!launch(1, pq, 1, img, tin, tout, md.kd)) inconclusive("one-CTA wait timed out");
+      gather(qmap, 1, M, N, tin, tout, Dq, c.extra);
+    }
+    Term t[KT + 1], u[KT + 1], v[5];
+    for (int i = 0; i < M; ++i)
+      for (int j = 0; j < N; ++j) {
+        const size_t cell = (size_t)i * N + j;
+        const uint32_t *ar = &a[(size_t)i * KT], *bc = &b[(size_t)j * KT];
+        const float cc = md.acc ? C[cell] : 0.f;
+        tterms(ar, bc, cc, tf32_term, t);
+        const uint32_t sim = fbits(fdpa(t, 25, KT)), ref = Dr[cell], got = question ? Dq[cell] : ref;
+        uint32_t alt[TALTS];
+        alt[0] = fbits(fdpa(t, 24, KT));
+        alt[1] = fbits(fdpa(t, 26, KT));
+        alt[2] = fbits(exact_big(t, KT));
+        tterms(ar, bc, cc, [](uint32_t x) { return t32(bitsf(x)); }, u);
+        alt[3] = fbits(fdpa(u, 25, KT));
+        tterms(ar, bc, cc, [](uint32_t x) { return t32(bitsf(rn_tf32(x))); }, u);
+        alt[4] = fbits(fdpa(u, 25, KT));
+        for (int k = 0; k < 4; ++k) v[k] = t[k];
+        v[4] = t[KT];
+        const float c1 = fdpa(v, 25, 4);       // an infinite first chunk stays infinite, as in MMA-Sim's loop (fdpa.py:133-145)
+        v[4] = t32(c1);
+        for (int k = 0; k < 4; ++k) v[k] = t[4 + k];
+        alt[5] = std::isfinite(c1) ? fbits(fdpa(v, 25, 4)) : fbits(c1);
+        ++c.cells;
+        c.sim += got != sim;
+        c.szero += got != sim && (got & 0x7fffffffu) == 0 && (sim & 0x7fffffffu) == 0;
+        c.ref += got != ref;
+        c.refsim += ref != sim;
+        for (int x = 0; x < TALTS; ++x) c.alt[x] += got != alt[x];
+        if (!md.acc) { t[KT] = t32(C[cell]); c.portC += got != fbits(fdpa(t, 25, KT)); }
+        if ((got != sim || got != ref) && shown++ < 8) {
+          printf("EDGE tf32 trial=%d kind=%d D[%d][%d] hw=%08x ref=%08x sim=%08x C=%08x A=", trial, kind, i, j, got, ref, sim, fbits(C[cell]));
+          for (int k = 0; k < KT; ++k) printf("%08x%s", ar[k], k + 1 < KT ? "," : " B=");
+          for (int k = 0; k < KT; ++k) printf("%08x%s", bc[k], k + 1 < KT ? "," : "\n");
+        }
+      }
+    ++trials;
+  }
+  printf("random trials %d of %d (%d kinds)\n", trials, TRIALS, TKINDS);
+  auto line = [&](const char* row, const Tally& c) {
+    printf("TF32 %s cells=%ld mm_sim=%ld szero=%ld", row, c.cells, c.sim, c.szero);
+    if (question) printf(" mm_ref=%ld ref_sim=%ld", c.ref, c.refsim);
+    for (int x = 0; x < TALTS; ++x) printf(" mm_%s=%ld", TALT_NAME[x], c.alt[x]);
+    if (!md.acc) printf(" mm_portC=%ld", c.portC);
+    printf(" outside=%ld\n", c.extra);
+  };
+  for (int k = 0; k < TKINDS; ++k) {
+    char row[200];
+    snprintf(row, sizeof row, "kind=%d (%s)", k, TKIND_NAME[k]);
+    line(row, per[k]);
+    tot.cells += per[k].cells; tot.sim += per[k].sim; tot.szero += per[k].szero; tot.ref += per[k].ref; tot.refsim += per[k].refsim;
+    for (int x = 0; x < TALTS; ++x) tot.alt[x] += per[k].alt[x];
+    tot.portC += per[k].portC; tot.extra += per[k].extra;
+  }
+  line("total", tot);
+  if (tot.cells == 0) return 2;
+  if (tot.sim != 0 || tot.ref != 0 || tot.extra != 0) return 1;
+  bool fired = md.acc || tot.portC > 0;
+  for (int x = 0; x < TALTS; ++x) fired = fired && tot.alt[x] > 0;
+  if (!fired) { printf("arithmetic: an alternative did not separate\n"); return 2; }
+  return 0;
+}
+
+// A in Tensor Memory, by labels. Tensor Memory columns 128-255 of every lane L hold (128 + L) 2^(col - ACOL), exact in tf32;
+// B's column j is 1 at element j % 8 and 0 elsewhere, accumulate off, so D[i][j] is the label of the cell the MMA read as A's
+// row i, element j % 8, decoded to its lane and column (D at column 0 by the map the labelled phase confirmed). Question:
+// every cell reads lane alane(M, i), column ACOL + j % 8. Calibration (must fire): A's address at ACOL + 32. Then the random
+// phase. Returns 0 PASS, 1 FAIL, 2 INCONCLUSIVE.
+static int tf32_tmem(const Mode& md) {
+  const int M = md.M, N = md.N;
+  const Map dmap = {false, N, 0, M == 64};
+  std::vector<uint8_t> b((size_t)N * K, 0), img;
+  for (int j = 0; j < N; ++j) put32(b, (size_t)j * K + 4 * (j % KT), fbits(1.f));
+  build_images(false, 128, N, READING, std::vector<uint8_t>((size_t)128 * K, DECOY_TF32), b, 1, img);
+  std::vector<uint32_t> tin((size_t)2 * 128 * NCOL, SENT), tout, D;
+  for (int L = 0; L < 128; ++L) for (int col = 128; col < NCOL; ++col) tin[(size_t)L * NCOL + col] = fbits(ldexpf((float)(128 + L), col - ACOL));
+  auto decode_label = [](uint32_t x, int& L, int& col) {
+    const float f = bitsf(x);
+    if (!(f > 0) || !std::isnormal(f)) return false;
+    int e;
+    const float sig = ldexpf(frexpf(f, &e), 8);
+    L = (int)sig - 128; col = e - 8 + ACOL;
+    return sig == floorf(sig) && L >= 0 && L < 128 && col >= 128 && col < NCOL;
+  };
+  bool all = false, fired = false;
+  for (int row = 0; row < 2; ++row) {
+    const uint32_t acol = row == 0 ? ACOL : ACOL + 32;
+    if (!launch(1, {idesc_of(M, N), 128, 256, 0, 0, 0, acol}, 1, img, tin, tout, TF32T)) inconclusive("one-CTA wait timed out");
+    long extra = 0, match = 0, mism = 0, junk = 0, unwritten = 0;
+    gather(dmap, 1, M, N, tin, tout, D, extra);
+    std::vector<std::pair<std::pair<int, int>, long>> off;   // (lane - alane, column - ACOL - k) of the cells read, counted
+    for (int i = 0; i < M; ++i)
+      for (int j = 0; j < N; ++j) {
+        const uint32_t x = D[(size_t)i * N + j];
+        int L, col;
+        if (x == SENT) { ++unwritten; continue; }
+        if (!decode_label(x, L, col)) { ++junk; continue; }
+        const std::pair<int, int> d = {L - alane(M, i), col - ACOL - j % KT};
+        if (d.first == 0 && d.second == 0) ++match; else ++mism;
+        auto it = std::find_if(off.begin(), off.end(), [&](const auto& o) { return o.first == d; });
+        if (it == off.end()) off.push_back({d, 1}); else ++it->second;
+        if (row == 0 && j < KT && (i % 16 == 0 || i % 16 == 15)) printf("AMAP i=%d k=%d lane=%d col=%d\n", i, j, L, col);
+      }
+    printf("tmem A labels, A at column %u (%s): cells %d match %ld mismatch %ld junk %ld unwritten %ld outside %ld\n", acol,
+           row == 0 ? "question" : "calibration, must fire", M * N, match, mism, junk, unwritten, extra);
+    std::sort(off.begin(), off.end(), [](const auto& x, const auto& y) { return x.second > y.second; });
+    for (size_t o = 0; o < off.size() && o < 6; ++o)
+      printf("  AOFFSET lane%+d col%+d cells=%ld\n", off[o].first.first, off[o].first.second, off[o].second);
+    if (row == 0) all = match == (long)M * N && extra == 0;
+    else fired = match < (long)M * N;
+  }
+  printf("tmem A placement %s\n", !fired ? "INCONCLUSIVE (the calibration did not fire)" : all ? "PASS" : "FAIL");
+  if (!fired) return 2;
+  if (!all) return 1;
+  return tf32_arith(md);
+}
+
 int main(int argc, char** argv) {
   setvbuf(stdout, nullptr, _IOLBF, 0);
   const int nmodes = (int)(sizeof MODES / sizeof MODES[0]);
@@ -818,6 +1153,7 @@ int main(int argc, char** argv) {
   for (int i = 0; i < nmodes; ++i) if (!strcmp(argv[1], MODES[i].name)) md = &MODES[i];
   if (!md) { printf("unknown mode %s (--list)\n", argv[1]); return 2; }
   g_mode = md->name;
+  g_kd = md->kd;
   printf("mode %s: %s\n", md->name, md->what);
   cudaDeviceProp prop;
   CK(cudaGetDeviceProperties(&prop, 0));

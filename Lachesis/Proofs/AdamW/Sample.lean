@@ -37,7 +37,7 @@ theorem sample_contract {d : KDecoded} {adamw : Bool} {word decay : Nat}
     by decide +kernel
   have unique : ∀ b < sample.grid.1, ∀ c < sample.grid.1,
       slot sample b = slot sample c → chunk sample b = chunk sample c → b = c := by decide +kernel
-  refine ⟨KLaunch.admits_of_check h, by exact (show (1,1) = (1,1) ∧ 3 ≤ 320 by decide +kernel),
+  refine ⟨KLaunch.admits_of_check h, rfl, by exact (show (1,1) = (1,1) ∧ 3 ≤ 320 by decide +kernel),
     rfl, rfl, mode, by exact (show 0 < 65536 ∧ 65536 ≤ 2^31 - 2048 by decide +kernel),
     work, unique, ?_, ?_, ?_⟩
   · exact fun i hi => small i (used i hi)

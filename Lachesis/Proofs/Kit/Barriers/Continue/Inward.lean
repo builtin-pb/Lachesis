@@ -49,16 +49,20 @@ def Received (ℓ : KLaunch) (d : KDecoded) (x : Var) (c t : Nat) (layout : Layo
   addr ∈ layout.descriptors ∧ ∃ m, ℓ.maps.lookup addr = some m ∧
     ∃ parts ps, m.bytes parts sh = some ps ∧ Filled ℓ d x c t sh word layout.bytes ps r
 
-private theorem issue {ps : List (Option Nat × Nat)}
+private theorem issue {m : Tmap} {ps : List (Option Nat × Nat)}
     (dstVal : s.val (ℓ.env d c t) dst = some sh) (srcVal : s.val (ℓ.env d c t) src = some addr)
-    (signal : s.val (ℓ.env d c t) mb = some word)
-    (list : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) sh addr (.tile cs) = some ps)
+    (signal : s.val (ℓ.env d c t) mb = some word) (lookup : (ℓ.env d c t).tmap addr = some m)
+    (list : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) sh addr (some m) (.tile cs) = some ps)
     (source : ∀ p ∈ ps, ∀ n, p.1 = some n → ((ℓ.env d c t).locate (.sp .global) 1 n).isSome)
     (enough : Footprints.Holds x d ℓ) (shmem : fits x sh n) (mbOk : Footprints.fits x word 8)
     (foot : (ps.map Prod.snd).Perm ((List.range n).map (sh+·))) :
     let op := Instr.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false
     Can (ℓ.env d c t) s op ∧ ∀ r u, Took (ℓ.env d c t) s op r u → Filled ℓ d x c t sh word n ps r := by
   let e := ℓ.env d c t
+  obtain ⟨_,hcs⟩ : ∃ vs, cs.mapM (s.val (ℓ.env d c t)) = some vs := by
+    cases h : cs.mapM fun a => (s.val (ℓ.env d c t) a).map (toInt 32)
+    · simp [Env.copies,h] at list
+    · exact Option.isSome_iff_exists.mp (mapM_isSome_of_map h)
   obtain ⟨cp,fl,div⟩ : ∃ cp fl, ps.partition (·.1.isSome) = (cp,fl) := ⟨_,_,rfl⟩
   have perm : (cp ++ fl).Perm ps := by
     rw [List.partition_eq_filter_filter,Prod.mk.injEq] at div
@@ -91,11 +95,15 @@ private theorem issue {ps : List (Option Nat × Nat)}
     ⟨[[.issue .bulkMb]],[[⟨ls,.read .weak (.feed .src) v⟩,⟨cp.map loc,.copy 0⟩,
       .signal (Mailbox.span x.name c (word-x.base) 8) (.mb 0 (-n : Int)) w] ++
         (if (fl.map loc).isEmpty then [] else [⟨fl.map loc,.write .weak 0⟩])]⟩
-  have step (v w) : Instr.step (ℓ.env d c t) s op [(v,w)] = some (record v w,s.adv) := by
-    simp [-List.partition_eq_filter_filter,op,Instr.step,dstVal,srcVal,signal,hd,hb,route,list,div,hls,
-      Env.dests,guard,data,zero,cell,len,record,Option.pure_def]
-  refine ⟨⟨[(.num 0,.num 0)],_,_,step _ _⟩,?_⟩
-  rintro r u ⟨vs,exec⟩
+  have step (v w) : Instr.step (ℓ.env d c t) s op (none,[(v,w)]) = some (record v w,s.adv) := by
+    simp [-List.partition_eq_filter_filter,op,Instr.step,dstVal,srcVal,signal,hd,hb,route,lookup,hcs,list,div,
+      hls,Env.dests,guard,data,zero,cell,len,record,Option.pure_def]
+  refine ⟨⟨(none,[(.num 0,.num 0)]),_,_,step _ _⟩,?_⟩
+  rintro r u ⟨⟨vm,vs⟩,exec⟩
+  obtain rfl : vm = none := by
+    cases vm
+    · rfl
+    simp [op,Instr.step,dstVal,srcVal,signal,lookup,guard] at exec
   have one : vs.length = 1 := by
     by_contra bad
     simp [op,Instr.step,Env.dests,dstVal,srcVal,signal,guard,bad] at exec
@@ -132,9 +140,9 @@ theorem load (host : ℓ.Admits d) (maps : layout.Supplied ℓ)
     simp only [fits,Bool.and_eq_true,beq_iff_eq] at shmem
     exact shmem.1.1.2
   obtain ⟨ps,hps,perm⟩ := bytes valid baseOk shape dim row pos
-  have copy : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) sh addr (.tile cs) = some ps := by
-    simp [Env.copies,coords,lookup,hg,hd,hps,guard]
-  obtain ⟨can,steps⟩ := issue dstVal srcVal signal copy
+  have copy : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) sh addr (some m) (.tile cs) = some ps := by
+    simp [Env.copies,coords,hg,hd,hps,guard]
+  obtain ⟨can,steps⟩ := issue dstVal srcVal signal lookup copy
     (fun a ha n eq => global (covered _ _ _ hps a ha n eq)) enough shmem mbOk perm
   exact ⟨can,fun r u step => ⟨member,m,found,_,ps,hps,steps r u step⟩⟩
 

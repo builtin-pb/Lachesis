@@ -37,7 +37,7 @@ theorem env_meet (t : Fin ℓ.nctas × Fin ℓ.nthreads) : ((ℓ.prog d).env t).
 
 theorem env_bar (t : Fin ℓ.nctas × Fin ℓ.nthreads) : ((ℓ.prog d).env t).bar = .bar t.1 := rfl
 
-theorem env_round (t : Fin ℓ.nctas × Fin ℓ.nthreads) : ((ℓ.prog d).env t).round = .cround ((ℓ.clusters d).cta t.1 0) := rfl
+theorem env_round (t : Fin ℓ.nctas × Fin ℓ.nthreads) : ((ℓ.prog d).env t).round = .cround ((ℓ.clusters).cta t.1 0) := rfl
 
 /-- **Two threads meeting at one word are lanes of one warp**: one code, one shared window, one meeting word per count. -/
 theorem mates {t t' : Fin ℓ.nctas × Fin ℓ.nthreads} (hc : (t.1 : Nat) = t'.1) (hw : (t.2 : Nat) / 32 = t'.2 / 32) :
@@ -275,7 +275,7 @@ theorem locate_np (t : Fin ℓ.nctas × Fin ℓ.nthreads) {w : Win} {al n : Nat}
     (h : ((ℓ.prog d).env t).locate w al n = some l) :
     (∀ c w m, l ≠ .meet c w m) ∧ ((d.V.vars.map (·.name)).Nodup → w ≠ .sp .param → d.V.spaceOf l ≠ .param) := by
   change ℓ.locate d t.1 t.2 w al n = some l at h
-  have hin : (d.vars ℓ.dyn).locateIn (ℓ.clusters d) t.1 t.2 w al n = some l →
+  have hin : (d.vars ℓ.dyn).locateIn (ℓ.clusters) t.1 t.2 w al n = some l →
       (∀ c w m, l ≠ .meet c w m) ∧ ((d.V.vars.map (·.name)).Nodup → w ≠ .sp .param → d.V.spaceOf l ≠ .param) := by
     intro h
     by_cases hg : w = .generic

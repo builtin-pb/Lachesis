@@ -120,6 +120,7 @@ theorem finished {z : Nat} {v : Val} (he : Touch f G t p i e) (hl : G.In e (.cel
   obtain ⟨s,hcomp,hpath⟩ := hrep.trans (Exec.path_plain (hq.po H.events.upTo hp hlt) hs ha.plain.1)
   have hb : G.BaseCause e a := ⟨s,a,.single (.inl hcomp),.refl,.single hpath⟩
   exact hb.on_cell hl (by simp [Exec.In,ha.fp,cell_rectangle,hr,hc]) ((M.handoffs c).space_cell ..) (ha.ne_touch he).symm
+    (Touch.not_map he) ha.not_map
 
 end Context
 end Lachesis.FA4.Allocator

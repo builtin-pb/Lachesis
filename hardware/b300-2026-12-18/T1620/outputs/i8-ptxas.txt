@@ -1,0 +1,29 @@
+// i8.cu, the minimal file built below (hardware/b300-2026-12-18/T1620)
+// Minimal tcgen05.mma.kind::i8 (one CTA, A and B descriptors, the corpus kernels' form without the mask): does ptxas accept it for the B300?
+__global__ void k(unsigned d, unsigned long long a, unsigned long long b, unsigned idesc, int acc) {
+  asm volatile("{\n\t.reg .pred p;\n\tsetp.ne.b32 p, %4, 0;\n\ttcgen05.mma.cta_group::1.kind::i8 [%0], %1, %2, %3, p;\n\t}"
+               :: "r"(d), "l"(a), "l"(b), "r"(idesc), "r"(acc) : "memory");
+}
+
+$ /usr/local/cuda-13.3/bin/nvcc -O2 -std=c++17 -gencode arch=compute_103a,code=sm_103a -cubin -o i8-13.3-103a.cubin i8.cu
+ptxas /tmp/…_i8.ptx, line 35; error   : Feature '.kind::i8' not supported on .target 'sm_103a'
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+$ /usr/local/cuda-13.3/bin/nvcc -O2 -std=c++17 -gencode arch=compute_103f,code=sm_103f -cubin -o i8-13.3-103f.cubin i8.cu
+ptxas /tmp/…_i8.ptx, line 35; error   : Feature '.kind::i8' not supported on .target 'sm_103f'
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+$ /usr/local/cuda-13.3/bin/nvcc -O2 -std=c++17 -gencode arch=compute_100a,code=sm_100a -cubin -o i8-13.3-100a.cubin i8.cu
+exit 0
+$ /usr/local/cuda-12.9/bin/nvcc -O2 -std=c++17 -gencode arch=compute_103a,code=sm_103a -cubin -o i8-12.9-103a.cubin i8.cu
+ptxas /tmp/…_i8.ptx, line 35; error   : Feature '.kind::i8' not supported on .target 'sm_103a'
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+$ /usr/local/cuda-12.9/bin/nvcc -O2 -std=c++17 -gencode arch=compute_103f,code=sm_103f -cubin -o i8-12.9-103f.cubin i8.cu
+ptxas /tmp/…_i8.ptx, line 35; error   : Feature '.kind::i8' not supported on .target 'sm_103f'
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+$ /usr/local/cuda-12.9/bin/nvcc -O2 -std=c++17 -gencode arch=compute_100a,code=sm_100a -cubin -o i8-12.9-100a.cubin i8.cu
+exit 0
+$ cuobjdump -sass i8-13.3-100a.cubin | grep UTC
+/*00a0*/                   UTCIMMA gdesc[UR10], gdesc[UR12], tmem[UR8], tmem[UR4], idesc[UR5], UP0 ;

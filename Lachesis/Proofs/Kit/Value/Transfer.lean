@@ -45,52 +45,57 @@ theorem Delivers.value (v : G.Delivers w r q k n) (ha : G.Admitted)
   exact (parts w l h).2 q p n hr hw hv
 
 private theorem operand_data (hs : ¬G.Invalid) {i : E} {ls : List I.Loc} {s : Strength Rd}
-    {o : AsyncOperand} {z : Val} (hr : G.ev r = .unit i ⟨ls,.read s (.feed o) z⟩) :
+    {o : AsyncOperand} {z : Val} (hr : G.ev r = .unit i ⟨ls,.read s (.feed o) z⟩)
+    (hm : ∀ a, o ≠ .map a true) :
     (G.rv r).obj = false := by
   rw [show G.rv r = z by simp [rv,acc?,hr,Op.rv?]]
   apply Bool.eq_false_iff.mpr
   intro h
-  exact hs (.inl ⟨r,⟨.unit,.read s (.feed o) z⟩,by simp [acc?,hr],by simp [Op.defined,h]⟩)
+  refine hs (.inl ⟨r,⟨.unit,.read s (.feed o) z⟩,by simp [acc?,hr],?_⟩)
+  cases o with
+  | map a ok => cases ok <;> simp_all [Op.defined]
+  | _ => simp [Op.defined,h]
 
-/-- A safe unit operand always receives data. The footprint need not be
-identical to the writer's, even when the read is of just one location. -/
+/-- A safe unit operand other than a map always receives data (a map read may return the map's object). The
+footprint need not be identical to the writer's, even when the read is of just one location. -/
 theorem Delivers.operand (v : G.Delivers w r q k n) (ha : G.Admitted) (hs : ¬G.Invalid)
     {i : E} {ls : List I.Loc} {s : Strength Rd} {o : AsyncOperand} {z : Val}
-    (hr : G.ev r = .unit i ⟨ls,.read s (.feed o) z⟩) :
+    (hr : G.ev r = .unit i ⟨ls,.read s (.feed o) z⟩) (hm : ∀ a, o ≠ .map a true := by simp) :
     z.part k q = some n := by
   have he : G.rv r = z := by simp [rv,acc?,hr,Op.rv?]
   rw [← he]
-  exact v.value ha (operand_data hs hr)
+  exact v.value ha (operand_data hs hr hm)
 
 /-- A safe execution supplies a numerical slice to every location of a
-unit operand. The reads-from witness is retained even when we do not yet
+unit operand other than a map. The reads-from witness is retained even when we do not yet
 know which instruction was the last writer. -/
 theorem Admitted.delivered (ha : G.Admitted) (hs : ¬G.Wrong)
     {i : E} {ls : List I.Loc} {s : Strength Rd} {o : AsyncOperand} {z : Val}
-    (hr : G.ev r = .unit i ⟨ls,.read s (.feed o) z⟩) (hl : ls[q]? = some l) :
+    (hr : G.ev r = .unit i ⟨ls,.read s (.feed o) z⟩) (hl : ls[q]? = some l)
+    (hm : ∀ a, o ≠ .map a true := by simp) :
     ∃ w n, G.Delivers w r q (G.space l).bits n ∧ z.part (G.space l).bits q = some n := by
   have hv : ¬G.Invalid := fun h => hs (.inr (.inr (.inr (.inl h))))
   have he : G.Reads r := by simp [Reads,acc?,hr,Op.reads]
   have hfp : (G.fp r)[q]? = some l := by simpa only [fp,hr] using hl
   obtain ⟨w,h⟩ := ha.wf.rf_total r l he (List.mem_of_getElem? hfp)
   obtain ⟨p,hp⟩ := List.mem_iff_getElem?.mp (ha.wf.rf_wf _ _ _ h).2.2.1
-  have hd := data_source ha (operand_data hv hr) h
+  have hd := data_source ha (operand_data hv hr hm) h
   have left : G.wv w ≠ .leftover := fun hw => hs (.inr (.inl
     ⟨r,by simp [obj,acc?,hr,Op.obj],w,l,h,hw⟩))
   obtain ⟨x,hx⟩ : ∃ x, G.wv w = .num x := by
     cases eq : G.wv w <;> rw [eq] at hd left <;> first | contradiction | exact ⟨_,rfl⟩
   have del : G.Delivers w r q (G.space l).bits (bits x ((G.space l).bits*p) (G.space l).bits) :=
     ⟨l,p,h,hp,hfp,rfl,by rw [hx]; rfl⟩
-  exact ⟨w,_,del,del.operand ha hv hr⟩
+  exact ⟨w,_,del,del.operand ha hv hr hm⟩
 
 /-- A copy preserves significance between its source and destination lists. -/
 theorem Delivers.copy {i j : E} {ls fp : List I.Loc} {s : Strength Rd} {o : AsyncOperand} {z : Val}
     (v : G.Delivers w r p k n) (ha : G.Admitted) (hs : ¬G.Invalid)
     (hr : G.ev r = .unit i ⟨ls,.read s (.feed o) z⟩)
-    (hc : G.ev y = .unit j ⟨fp,.copy r⟩) :
+    (hc : G.ev y = .unit j ⟨fp,.copy r⟩) (hm : ∀ a, o ≠ .map a true := by simp) :
     (G.wv y).part k p = some n := by
   rw [show G.wv y = z by simp [wv,rv,acc?,hc,hr,Op.rv?]]
-  exact v.operand ha hs hr
+  exact v.operand ha hs hr hm
 
 /-- The last writer criterion for a read that may share its location with
 its own unit's result. A dependent write cannot feed its operand (D-NTA).
@@ -111,7 +116,7 @@ theorem Admitted.rf_before_result (h : G.Admitted)
   · exact (h.no_read_overwritten hy hn hw hlw (Ne.symm he) hne hc
       (h.co_of_cause hwy hw ⟨l,hyl,hlw⟩ he h₁)).elim
   · exact (h.not_cause_rf hy hn h₂).elim
-  · exact (h.noThinAir y (.tail (.single (.inl (.inr (.inr ⟨l,hy⟩)))) (.inl h₃))).elim
+  · exact (h.noThinAir y (.tail (.single (.inl (.inr (.inr (.inr ⟨l,hy⟩))))) (.inl h₃))).elim
 
 end Lachesis.Exec
 

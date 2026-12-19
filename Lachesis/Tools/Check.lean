@@ -618,15 +618,20 @@ def srcOf (b : Nat) : Option Nat := match P.ev b with
   | .unit _ ⟨_, .copy s⟩ => some s
   | _ => none
 
-/-- The program's part of `Exec.Dep` as pairs: a unit's copy after the read it copies (`srcOf`), and an MMA's write
-after each read of its unit (D is computed from the unit's reads), the MMA reads gathered by unit first. -/
+/-- The program's part of `Exec.Dep` as pairs: a unit's copy after the read it copies (`srcOf`), an MMA's write
+after each read of its unit (D is computed from the unit's reads), and a unit's write after its map read, the MMA and
+map reads gathered by unit first. -/
 def depPairs : List (Nat × Nat) :=
   let fed := succPairs P.n (P.rng.filterMap fun a => match P.iss a with
     | some (.mma ..) => if P.reads a then (P.G.issueOf a).map (·, a) else none
     | _ => none)
-  P.rng.flatMap fun b => ((srcOf P b).map (·, b)).toList ++ match P.ev b with
+  let maps := succPairs P.n (P.rng.filterMap fun a =>
+    if P.G.operand? a matches some (.map ..) then (P.G.issueOf a).map (·, a) else none)
+  P.rng.flatMap fun b => ((srcOf P b).map (·, b)).toList ++ (match P.ev b with
     | .unit i ⟨_, .write ..⟩ => (fed.getD i []).map (·, b)
-    | _ => []
+    | _ => []) ++ match P.G.issueOf b with
+    | some i => if P.writes b then (maps.getD i []).map (·, b) else []
+    | none => []
 
 /-- Each big footprint's (over 32 locations: an operand, a span) position of each location, for `assembleOf`. -/
 def fpBig (P : Prog) (src : List (Nat × Nat)) : Std.HashMap Nat (Std.HashMap Nat Nat) :=
@@ -747,8 +752,8 @@ structure Facts where
   sw : Array (Array Bool)
   Rc : Array (Array Bool)
   C : Array (Array Bool)
-  /-- Base causality's edges as successors: `Tabs.stat`'s, and each synchronization but one from a
-  `fence.mbarrier_init` (`Exec.BaseEdge`). -/
+  /-- Base causality's edges as successors: `Tabs.stat`'s, and each synchronization but one from or into a restricted
+  fence (`Exec.BaseEdge`). -/
   Bs : Array (List Nat) := #[]
 
 
@@ -780,12 +785,35 @@ def isPfence (f : Nat) : Bool := match P.ev f with
   | .own _ _ _ (.fence (.proxy _)) => true
   | _ => false
 
+/-- `Exec.Cross`'s tensormap arm: an acquire `f` naming `y`'s map, after a release of every access or of that map's
+copy reached from `x`, with `x` reaching `f` and `f` reaching `y` (`reach`, `Exec.BaseCause`). -/
+def tmapCross (reach : Nat → Nat → Bool) (x y : Nat) : Bool := match P.G.operand? y with
+  | some (.map a _) => P.rng.any fun f => (match P.ev f with
+      | .own _ _ _ (.fence (.tmapAcquire b)) => b == a
+      | _ => false) && reach x f && reach f y && P.rng.any fun q => (match P.ev q with
+        | .own _ _ _ (.fence (.tmapRelease b)) => b.all (· == a)
+        | _ => false) && reach x q && reach q f
+  | _ => false
+
 def isFresh (x : Nat) : Bool := match P.ev x with
   | .own _ _ _ (.acc ⟨_, .fresh _⟩) => true
   | _ => false
 
-def isFenceInit (f : Nat) : Bool := match P.ev f with
-  | .own _ _ _ (.fence .mbarInit) => true
+/-- `Exec.IsRestrictedFence`. -/
+def isRestricted (f : Nat) : Bool := match P.ev f with
+  | .own _ _ _ (.fence (.restricted _)) => true
+  | _ => false
+
+/-- `Exec.Restricts`. -/
+def restricts (f x : Nat) : Bool := match P.ev f with
+  | .own _ _ _ (.fence (.restricted .mbarInit)) => P.isFresh x && P.po x f
+  | .own _ _ _ (.fence (.restricted (.sharedCta _))) =>
+    (P.reads x || P.writes x) && !P.G.obj x && (P.fp x).all fun l => P.space l == .shared && P.owner l == P.cta f
+  | _ => false
+
+/-- `f` is the restricted fence `c`. -/
+def isRestrictedAs (c : Restrict) (f : Nat) : Bool := match P.ev f with
+  | .own _ _ _ (.fence (.restricted c')) => c' == c
   | _ => false
 
 /-- Every event's closure under the successors `t` (`closureT`). -/
@@ -808,9 +836,9 @@ structure Tabs where
   acqs : Array (List (Nat × Bool)) := #[]
   /-- Each event's proxy fences and completions a crossing from it may pass (`Wit.causeTabs`). -/
   cross : Array (List Nat) := #[]
-  /-- Each `mbarrier.init`'s `fence.mbarrier_init`s after it in program order (`Wit.initHop`). -/
-  inits : Array (List Nat) := #[]
-  /-- The maximal sets of pairwise morally strong accesses of a location, each once (`Wit.axScPerLoc`). -/
+  /-- Each event's restricted release fences whose class holds it (`Exec.Restricts`; `restrictedHop`, the proxy pairs). -/
+  rfences : Array (List Nat) := #[]
+  /-- The maximal sets of a location's accesses pairwise atomic with each other, each once (`Wit.axScPerLoc`). -/
   scSets : List (List Nat) := []
 
 /-- The accesses of location `l`. -/
@@ -846,11 +874,11 @@ def tabs : Tabs :=
     acqs := (P.rng.map fun r => if !P.reads r then [] else
       (P.rng.filter fun y => P.G.acq y && (r == y || P.G.strong r && P.po r y && (!P.reads y || P.sameFp y r))).map
         fun y => (y, r != y && P.reads y)).toArray,
-    cross := (P.rng.map fun x => (fences ++ reps.getD x []).filter fun f =>
+    cross := (P.rng.map fun x => if P.proxy x == .tensormap then [] else (fences ++ reps.getD x []).filter fun f =>
       P.proxyCovers f x || P.isBulk x && (reps.getD x []).contains f).toArray,
-    inits := (P.rng.map fun x => if P.isFresh x then P.rng.filter fun f => P.po x f && P.isFenceInit f else []).toArray,
+    rfences := (P.rng.map fun x => P.rng.filter (P.restricts · x)).toArray,
     scSets := ((List.range P.locs).flatMap fun l =>
-      maxCliques (fun a b => P.ms a b && P.ms b a) [] (P.accesses l) []).eraseDups }
+      maxCliques (fun a b => P.atomicWith a b && P.atomicWith b a) [] (P.accesses l) []).eraseDups }
 
 end Prog
 
@@ -870,15 +898,32 @@ namespace Wit
 
 variable (P : Prog) (W : Wit)
 
-/-- `Exec.MbarInitSync`: an `mbarrier.init` `x`, and a `fence.mbarrier_init` after it (`Tabs.inits`) synchronizing
-with `y`. -/
-def initHop (S : Prog.Tabs) (sw : Array (Array Bool)) (x y : Nat) : Bool := (S.inits.getD x []).any fun f => look sw f y
+/-- `Exec.Releases`, for a fence `f` whose class holds `x` (`Tabs.rfences`): `x` or a completion of it reaches `f` by
+base causality (`Br`). -/
+def releases (S : Prog.Tabs) (Br : Array (Array Bool)) (f x : Nat) : Bool :=
+  (x :: S.reps.getD x []).any fun s => look Br s f
+
+/-- `Exec.RestrictedSync`: a restricted release fence that releases `x` (`releases`) synchronizing with `y`. -/
+def restrictedHop (S : Prog.Tabs) (sw Br : Array (Array Bool)) (x y : Nat) : Bool :=
+  (S.rfences.getD x []).any fun f => look sw f y && releases S Br f x
+
+/-- `Exec.TcHop`'s after-fences from `c`, read off base causality's closures `B` and observation `O`: `c` itself, or a
+write after a before-fence `c` reaches, observed by a wait `wt` (a blocking read, not left open: `heads`) before the
+after-fence. -/
+def tcHops (wt : Nat → Bool) (B O : Array (Option (List Nat))) (c : Nat) : List Nat :=
+  let bs := ((B.getD c none).getD []).filter P.G.tcBeforeFence
+  let ws := c :: P.rng.filter fun w => bs.any fun b => P.po b w
+  let rs := (ws.flatMap fun w => (O.getD w none).getD []).filter wt
+  P.rng.filter fun f => P.G.tcAfterFence f && rs.any fun r => P.po r f
 
 /-- The causality tables (`Exec.BaseCause`, `Cross`, `Fenced`, `ProxyPreserved`, `MbarInitSignal`, `Cause`) from the
 synchronization table `sw`, the base-causality closures `B` and observation `O`. `Rc` runs from `x` or an exit of it
-(`Fr`, `ReflGen CarriedBy` then `ReflGen BasePath`) to `y` or its issue (`ReflGen IssueEdge`). A crossing's `f` is a
-proxy fence (`proxyCovers` holds of no other event) or a completion of `x`. -/
-def causeTabs (S : Prog.Tabs) (sw : Array (Array Bool)) (B O : List (Option (List Nat))) :
+(`Fr`, `ReflGen CarriedBy` then `ReflGen BasePath`; a Tensor Memory access's exits include the after-fences `TcSync`
+reaches, the closure of `tcHops` from its completions) to `y` or its issue (`ReflGen IssueEdge`). A crossing's `f` is a
+proxy fence (`proxyCovers` holds of no other event), the acquire of a uni-directional pair whose release covers a
+generic `x` (`Exec.ProxyCovers`' second arm) or a completion of `x`, or into the tensormap proxy a tensormap acquire
+(`tmapCross`). -/
+def causeTabs (S : Prog.Tabs) (sw : Array (Array Bool)) (wt : Nat → Bool) (B O : List (Option (List Nat))) :
     Array (Array Bool) × Array (Array Bool) :=
   let n := P.n
   let mk : List Nat → Array Bool := fun l => l.foldl (fun a y => a.set! y true) (Array.replicate n false)
@@ -887,9 +932,14 @@ def causeTabs (S : Prog.Tabs) (sw : Array (Array Bool)) (B O : List (Option (Lis
   let O := O.toArray
   let orA : Array Bool → Array Bool → Array Bool := fun a b => row fun i => a.getD i false || b.getD i false
   let Br : Array (Array Bool) := (P.rng.map fun x => mk ((B.getD x none).getD [])).toArray
+  let tmem : Nat → Bool := fun x => (P.fp x).any fun l => P.space l == .tmem
+  let comps := P.rng.flatMap fun x => if tmem x then S.reps.getD x [] else []
+  let T : Array (List Nat) := (P.rng.map fun c =>
+    if P.G.tcAfterFence c || comps.contains c then tcHops P wt B O c else []).toArray
   let Fr : Array (Array Bool) := (P.rng.map fun x =>
-    let hops := if (S.inits.getD x []).isEmpty then [] else P.rng.filter (initHop S sw x)
-    (x :: S.reps.getD x [] ++ hops).foldl
+    let hops := if (S.rfences.getD x []).isEmpty then [] else P.rng.filter (restrictedHop S sw Br x)
+    let tcs := if tmem x then (S.reps.getD x []).flatMap fun c => (closureT n T c).getD [] else []
+    (x :: S.reps.getD x [] ++ hops ++ tcs).foldl
       (fun a s => orA (a.set! s true) (Br.getD s #[])) (Array.replicate n false)).toArray
   let Rc : Array (Array Bool) := (P.rng.map fun x => let a := Fr.getD x #[]
     P.rng.foldl (fun r i => if a.getD i false then (S.issS.getD i []).foldl (·.set! · true) r else r) a).toArray
@@ -900,9 +950,14 @@ def causeTabs (S : Prog.Tabs) (sw : Array (Array Bool)) (B O : List (Option (Lis
   let ct : Nat → Nat := fun x => match px[x]? with
     | some p => p.2
     | none => P.cta x
+  let pairs : Array (List Nat) := (P.rng.map fun x =>
+    if P.proxy x != .generic then [] else
+      let vs := (S.rfences.getD x []).filter fun v => P.isRestrictedAs (.sharedCta true) v && releases S Br v x
+      P.rng.filter fun f => P.isRestrictedAs (.sharedCluster true) f && vs.any fun v => look sw v f).toArray
   let pp : Nat → Nat → Bool := fun x y => x != y &&
     ((look Rc x y && pr x == pr y && (pr x == .generic || ct x == ct y)) ||
-     pr x != pr y && (S.cross.getD x []).any fun f => look Rc x f && look Rc f y)
+     pr x != pr y && if pr y == .tensormap then pr x == .generic && P.tmapCross (look Rc) x y
+       else (S.cross.getD x [] ++ pairs.getD x []).any fun f => look Rc x f && look Rc f y)
   let Pp : Array (Array Bool) := (P.rng.map fun x => row fun y => pp x y).toArray
   let C : Array (Array Bool) := (P.rng.map fun x =>
     let a := ((O.getD x none).getD []).foldl (fun a z => orA a (Pp.getD z #[])) (Pp.getD x #[])
@@ -942,9 +997,9 @@ def facts (S : Prog.Tabs) (T : List (Option (List Nat))) : Facts :=
     (P.closuresOf (succPairs P.n (rp.filter fun (a, b) => P.atomicWith a b)))
   let ps := swPairs P W S O
   let sw := table P ps
-  let Bs := succUnion S.statS (succPairs P.n (ps.filter fun (u, _) => !P.isFenceInit u))
+  let Bs := succUnion S.statS (succPairs P.n (ps.filter fun (u, v) => !P.isRestricted u && !P.isRestricted v))
   let B := P.closuresOf Bs
-  let (Rc, C) := causeTabs P S sw B O
+  let (Rc, C) := causeTabs P S sw (fun r => P.G.blocks r && !leftOpen W r) B O
   { B, O, T, sw, Rc, C, Bs }
 
 variable (F : Facts)
@@ -998,19 +1053,19 @@ def axCohCause : Bool :=
     (srcs P W r).length == (P.fp r).length && (srcs P W r).all fun (l, w) => P.writes w && P.inFp w l) &&
   P.rng.all fun a => isNc P a || P.rng.all fun b => isNc P b || !cause F b a || !com P W a b
 
-/-- `Exec.ScPerLoc`: no set of pairwise morally strong accesses to a location has a cycle of program order and
-communication within it. It suffices to search one location at a time (`Exec.ScPerLoc`). Initial writes have no
-incoming edge. A weak unit access is morally strong with nothing, and no singleton can cycle (strict program order,
-strict coherence and no self-read by No Thin Air). Only the sets no access extends are judged: the maximal sets of pairwise morally strong
-accesses (`maxCliques` from `R = X = []` over `accesses`, which filters `List.range` and so has no duplicates), found
-once per program, each once over all locations (`Tabs.scSets`; `com` reads no location, so a set two locations give is
-judged alike). That this suffices is argued, not proved. A set's judgment reads only its members. The relation within a
-set is contained in the one within any larger set, and `TransGen` (`closureB_spec`) only grows with its relation, so a
-cycle within a set is one within every larger set. Adding accesses while one extends the set ends at a pairwise
-morally strong set no access extends, which `maxCliques` gives: each branch adds the next candidate `v` or moves it to
-`X`, and a set is given at a leaf with no candidate left and none in `X` related to all of it, so exactly when no
-access extends it. A set's successors are tabled from its members alone: the set ascends (`maxCliques` keeps
-`accesses`' order), so its table is `succTab` of the relation within it, and its closures are `closureB`'s
+/-- `Exec.ScPerLoc`: no set of a location's accesses pairwise atomic with each other (`atomicWith`) has a cycle of
+program order and communication within it. It suffices to search one location at a time (`Exec.ScPerLoc`). Initial
+writes have no incoming edge. A weak unit access that is no object's step is atomic with nothing, and no singleton can
+cycle (strict program order, strict coherence and no self-read by No Thin Air). Only the sets no access extends are
+judged: the maximal such sets (`maxCliques` from `R = X = []` over `accesses`, which filters `List.range` and so has
+no duplicates), found once per program, each once over all locations (`Tabs.scSets`; `com` reads no location, so a set
+two locations give is judged alike). That this suffices is argued, not proved. A set's judgment reads only its
+members. The relation within a set is contained in the one within any larger set, and `TransGen` (`closureB_spec`)
+only grows with its relation, so a cycle within a set is one within every larger set. Adding accesses while one
+extends the set ends at such a set no access extends, which `maxCliques` gives: each branch adds the next candidate
+`v` or moves it to `X`, and a set is given at a leaf with no candidate left and none in `X` related to all of it, so
+exactly when no access extends it. A set's successors are tabled from its members alone: the set ascends (`maxCliques`
+keeps `accesses`' order), so its table is `succTab` of the relation within it, and its closures are `closureB`'s
 (`closureT_succTab`). -/
 def axScPerLoc (S : Prog.Tabs) : Bool :=
   S.scSets.all fun C =>
@@ -1488,7 +1543,7 @@ no synchronization and no observation. Each term of the causality table only gro
 causality and observation, and a realization's base causality closes `Facts.Bs`, which holds wherever `Tabs.stat` holds,
 so this table is contained in every realization's (`Facts.C`). -/
 def fixedCause (S : Tabs) : Array (Array Bool) :=
-  (Wit.causeTabs P S #[] (P.closuresOf S.statS) []).2
+  (Wit.causeTabs P S #[] (fun _ => false) (P.closuresOf S.statS) []).2
 
 /-- Execution precedence in every realization: the closures of what waits for what alone, contained in each
 realization's (`Wit.times` closes it with each object step's source). -/

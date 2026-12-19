@@ -25,20 +25,18 @@ private theorem operand (h : Footprints.Holds x d ℓ) (safe : inBounds x k a tr
 private theorem left (h : u.ok) (yes : u.aTmem) :
     ∃ as, (ℓ.env d c t).span u.a u.m (u.kind.k * u.kind.bits / 32) = some as := by
   simp only [Mma.ok,Bool.and_eq_true] at h
-  have rows : u.m = 128 := by simpa [yes] using h.1.1.1.1.1.1.1.2
-  have f := h.1.1.1.1.1.1.1.1
+  have rows : u.m = 128 := by simpa [yes] using h.1.1.1.1.1.1.1.1.2
+  have f := h.1.1.1.1.1.1.1.1.1
   simp only [yes,Bool.not_true,Bool.false_or,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at f
   simp [tmemLane,tmemCol,tmemCols] at f
   refine ⟨_,locate_span ℓ d c t (by omega) ?_⟩
-  rw [f.1.1]
-  change u.a + 8 ≤ 512
-  omega
+  rcases f.1.1 with hk | hk <;> rw [hk] <;> change u.a + 8 ≤ 512 <;> omega
 
 private theorem dest (h : u.ok) (nz : !u.cells.isEmpty) :
     ∃ ds, (ℓ.env d c t).mmaCells u = some ds ∧ ds ≠ [] := by
   have size : u.m = 64 ∨ u.m = 128 := by
     simp only [Mma.ok,Bool.and_eq_true] at h
-    have hs := h.1.1.1.1.1.1.1.2
+    have hs := h.1.1.1.1.1.1.1.1.2
     simp only [Nat.mul_one,Bool.or_eq_true,Bool.and_eq_true,beq_iff_eq] at hs
     exact hs.imp_left And.left
   have range : 0 < u.n ∧ u.d % 2^16 + u.n ≤ 512 := by

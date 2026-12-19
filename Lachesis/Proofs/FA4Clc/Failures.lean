@@ -33,10 +33,10 @@ theorem next_of_grant
   obtain ⟨_,ok⟩ := prepared walk
   have block := block_of hd hc.admits
   have warp : ℓ.nthreads % 32 = 0 := by simp [KLaunch.nthreads,block,PTX.vol]
-  have blocks := checked.blocks ℓ block
+  have blocks := checked.blocks ℓ block hc.cluster
   exact Operands.next checked.ready (FA4.of_decode defined hd) ok.slots warp hr run live
-    (checked.progress (FA4.of_decode locations hd) block hc.smem hc.maps hr run live
-      (Queries.progress (single_of hd).1 checked.ready (FA4.of_decode queries hd) run live
+    (checked.progress (FA4.of_decode locations hd) block hc.cluster hc.smem hc.maps hr run live
+      (Queries.progress hc.cluster checked.ready (FA4.of_decode queries hd) run live
         (grant (Products.progress (FA4.of_decode productsReady hd) hc.smem hc.arch blocks checked.ready hr run live
           (Tiles.progress (FA4.of_decode inbound hd) hc.admits (supplied hc.maps hc.inputs)
             hc.smem blocks checked.ready hr run live other)))))
@@ -48,7 +48,7 @@ theorem next_of_output
   refine next_of_grant hd hc hr run live ?_ other
   intro rem
   obtain ⟨_,checked,_⟩ := identified hd
-  have blocks := checked.blocks ℓ (block_of hd hc.admits)
+  have blocks := checked.blocks ℓ (block_of hd hc.admits) hc.cluster
   have test := (Bool.and_eq_true_iff.mp (FA4.of_decode checkedSlot hd)).1
   simp only [storage,Option.any_eq_true,Bool.and_eq_true] at test
   obtain ⟨a,seen,⟨⟨_,array,fit⟩,_⟩,good⟩ := test

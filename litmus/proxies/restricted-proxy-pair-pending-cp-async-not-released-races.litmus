@@ -1,0 +1,24 @@
+name A cp.async still pending at the restricted proxy release is not released: the peer's bulk copy after the proxy acquire races the copy's write
+records PTX S:27046-27054, S:21031-21034
+status PTX
+note Twin of Tests/SyncRestrict.lean's completed_copy_clean without cp.async.wait_all: the release orders the copy's write only once a completion reports it.
+expect bad
+block 2
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .align 16 .u32 dst[4];
+decl .global .u32 f;
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  cp.async.cg.shared.global [stage], [src], 16;
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [f], 1;
+thread 0 1
+  L:
+  ld.relaxed.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final dst = 0

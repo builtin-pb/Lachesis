@@ -43,7 +43,7 @@ set_option maxHeartbeats 500000 in
 /-- The group check, variables and code all come from the same invocation
 of the reader. -/
 theorem inputs {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok d) :
-    (∃ ss, kernelGroup ss = .ok d.paired ∧ checkCluster ss d.cluster = .ok ()) ∧
+    (∃ ss, kernelGroup ss = .ok d.paired ∧ needsPeers ss = d.peers) ∧
     Source text d.V ∧ ∀ P : Instr Reg → Prop,
       (∀ {E F n vs body nb C fuel top s s' b l n' k v' fr code ys},
         (readBody E d.V F n vs body nb C fuel top).run s = .ok ((b,l,n',k,v',fr),s') →
@@ -75,8 +75,9 @@ theorem inputs {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok 
   have hd := skip_if hd (fun e => by cases e)
   obtain ⟨_,_,hd⟩ := bind_ok.mp hd
   obtain ⟨_,hg,hd⟩ := bind_ok.mp hd
-  extract_lets _ at hd
-  obtain ⟨⟨⟩,ok,hd⟩ := bind_ok.mp hd
+  extract_lets _ _ at hd
+  obtain ⟨⟨⟩,-,hd⟩ := bind_ok.mp hd
+  obtain ⟨_,-,hd⟩ := bind_ok.mp hd
   repeat have hd := skip_if hd (fun e => by cases e)
   obtain ⟨_,_,hd⟩ := bind_ok.mp hd
   obtain ⟨⟨texts,decls⟩,hvars,hd⟩ := bind_ok.mp hd
@@ -86,7 +87,7 @@ theorem inputs {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok 
   obtain ⟨⟨⟨b,l,n,k,v,f⟩,s⟩,hb,hd⟩ := bind_ok.mp hd
   obtain ⟨⟨code,ys⟩,hc,hd⟩ := bind_ok.mp hd
   obtain rfl := pure_ok.mp hd
-  refine ⟨⟨_,hg,ok⟩,?_,?_⟩
+  refine ⟨⟨_,hg,rfl⟩,?_,?_⟩
   · have hin := List.mem_filterMap.mp ((congrArg (fun xs => (nm,ps,dirs,body) ∈ xs) he).mpr (List.mem_singleton_self _))
     obtain ⟨top,hm,h⟩ := hin
     cases top <;> simp only [reduceCtorEq,Option.some.injEq,Prod.mk.injEq,Option.all_none,ite_true] at h

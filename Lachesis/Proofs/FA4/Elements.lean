@@ -20,9 +20,9 @@ theorem Forward.elements {ℓ : KLaunch} {d : KDecoded} {blocks heads batches : 
     (slots : ∀ x ∈ layout, 128 ≤ x.2 → x.2 = 128 ∧
       ∃ i ∈ [5,6,7,8], layout[i]? = some x) : Realizable.Elements ℓ := by
   intro p hm a ha
-  obtain ⟨q,hq,hlo,hhi⟩ := (hc.admits.2.2.2.2.2.2.2.2.1 p hm).2.1
+  obtain ⟨q,_,hq,hlo,hhi,-⟩ := (hc.admits.2.2.2.2.2.2.2.2.1 p hm).2.1
   have hv : (q.base,q.size) ∈ layout := hp ▸
-    (List.mem_map_of_mem (f := fun v => (v.base,v.size)) hq)
+    (List.mem_map_of_mem (f := fun v => (v.base,v.size)) (List.of_mem_zip hq).1)
   obtain ⟨hs,i,hi,he⟩ := slots _ hv (by simp only; omega)
   change q.size = 128 at hs
   have eq : p.1 = paramGeneric + q.base := by omega

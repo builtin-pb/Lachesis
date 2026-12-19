@@ -836,8 +836,8 @@ theorem env_sh (t : Nat) : ((launch fill out).env d 0 t).bytes (.sp .shared) 4 4
   simp only [Except.toOption, Option.map_some, Option.some.injEq] at hw
   have hv : ∀ n, d.vars n = d.V := KDecoded.vars_none (by simpa [hd, Except.toOption] using decoded_ext)
   have ht : ∀ w al n, w = .sp .shared ∨ w = .cluster →
-      d.V.locateIn ((launch fill out).clusters d) 0 t w al n = d.V.locateIn ⟨(1, 1, 1), (1, 1, 1)⟩ 0 0 w al n := by
-    rw [KLaunch.clusters, (KDecoded.is_of decoded hd).cluster]
+      d.V.locateIn ((launch fill out).clusters) 0 t w al n = d.V.locateIn ⟨(1, 1, 1), (1, 1, 1)⟩ 0 0 w al n := by
+    rw [KLaunch.clusters, show (launch fill out).cluster = (1, 1, 1) from rfl]
     rintro w al n (rfl | rfl)
     · simp only [Vars.locateIn, Clusters.rank_zero, Vars.locate_shared_tid d.V _ t 0]
     · simp only [Vars.locateIn, PTX.vol, Nat.mul_one]
@@ -882,7 +882,7 @@ theorem th_annot (th : Th fill out) :
       (t < 32 → env.bytes (.sp .shared) 4 4 (1024 + 4 * t) = some (tile4 t)) → env.alloc = some (.alloc 0) →
       t < 64 → Annot env (A env t) μ)
     (fun _ _ hk _ _ hw hl ha hf hc htl hal ht => annot hk (KDecoded.is_of decoded hd) hw hl ha hf hc htl hal ht)
-    (by norm_num) (by norm_num) th (by simp only [KLaunch.env, Front.threadEnv, KLaunch.clusters, (KDecoded.is_of decoded hd).cluster, Clusters.rank_one, Nat.zero_mul]) ?_ ?_ ?_ ?_ ?_ ?_ ht
+    (by norm_num) (by norm_num) th (by simp only [KLaunch.env, Front.threadEnv, KLaunch.clusters, KLaunch.line, Clusters.rank_one, Nat.zero_mul]) ?_ ?_ ?_ ?_ ?_ ?_ ht
   all_goals rw [KLaunch.line_cta th.1]
   exacts [env_leads (d := d) _, hta, hfull, hfullc, fun h => htile _ h, rfl]
 

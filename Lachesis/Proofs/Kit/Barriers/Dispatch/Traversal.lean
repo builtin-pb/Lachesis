@@ -80,7 +80,7 @@ theorem KLaunch.requests {ℓ : KLaunch} {d : KDecoded} {runs}
     (ha : ∀ p ∈ A, p ≠ last → ∃ c, (ℓ.prog d).Cancels runs p.1 p.2 c) :
     A.card ≤ ℓ.nctas + 1 := by
   have h (r c : Nat) (h : (ℓ.prog d).answer r = some (some c)) : c ∈ Finset.range ℓ.nctas := by
-    obtain ⟨coord,rfl⟩ := answer_inside (K := ℓ.clusters d) h
+    obtain ⟨coord,rfl⟩ := answer_inside (K := ℓ.clusters) h
     exact Finset.mem_range.mpr coord.linear.1
   simpa using hs.requests_le h ha
 

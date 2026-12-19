@@ -125,7 +125,7 @@ theorem KLaunch.field_arg {ℓ : KLaunch} {d : KDecoded} (ha : ℓ.Admits d) {i 
 
 /-- A thread's special registers (`sregOf`, the model's). -/
 def KLaunch.sreg (ℓ : KLaunch) (d : KDecoded) (t : Fin ℓ.nctas × Fin ℓ.nthreads) : PTX.SReg → Nat :=
-  sregOf (ℓ.clusters d) ℓ.block t.1 (ℓ.env d t.1 t.2)
+  sregOf (ℓ.clusters) ℓ.block t.1 (ℓ.env d t.1 t.2)
 
 /-- A decode that declares only parameters outside `.shared` declares no variable in another space. -/
 theorem KDecoded.locate_none {d : KDecoded} {ps : List Var} (hv : d.V.vars.filter (·.space != .shared) = ps)
@@ -155,7 +155,7 @@ theorem KDecoded.generic_none {d : KDecoded} {ps : List Var} (hv : d.V.vars.filt
 theorem KDecoded.global_alloc {ℓ : KLaunch} {d : KDecoded} {ps : List Var}
     (hv : d.V.vars.filter (·.space != .shared) = ps) (hps : ∀ q ∈ ps, q.space = .param) {c t al m : Nat} {l : Loc}
     (h : (ℓ.env d c t).locate (.sp .global) al m = some l) : ℓ.allocLoc al m = some l := by
-  have hn : (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t (.sp .global) al m = none := by
+  have hn : (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t (.sp .global) al m = none := by
     simp only [Vars.locateIn, d.vars_locate _ (sp := .global) (by decide),
       KDecoded.locate_none hv hps (sp := .global) (by decide) (by decide)]
   simpa only [KLaunch.env, Front.threadEnv, KLaunch.locate, hn] using h

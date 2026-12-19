@@ -301,7 +301,7 @@ theorem barrier_cause {a b : E} {i k i' k' : Nat} {xa xb : Ev Loc} (ea : G.ev a 
   exact h.base_cause
     ((CausalPo.base (CausalPo.ordinary (Prog.po_own hro ea ea0 (.inl (by omega))) hda
         (by simp [Exec.tcgen05, ea0]))).trans
-      ((Sync.base (round_sync hn hinj hcov h ha0 hb1) (not_mbarInitFence_acc ea0)).trans
+      ((Sync.base (round_sync hn hinj hcov h ha0 hb1) (not_restrictedFence_acc ea0) (not_restrictedFence_acc eb1)).trans
         (CausalPo.base (CausalPo.ordinary (Prog.po_own hro eb1 eb (.inl hi'))
           (by simp [Exec.tcgen05, eb1]) hdb)))) (proxy_own ea) (proxy_own eb)
 

@@ -1,0 +1,235 @@
+T1582: tensormap-edit/test-b.cu, cuobjdump -sass of each build; per instruction: write scoreboard, read scoreboard, wait mask (bits 46-48, 49-51, 52-57 of the control word; 7 = none). The copy (tensormap.cp_fenceproxy) is one warp-wide LDS + ATOMG.E.EXCH.STRONG.GPU (write scoreboard 5); every later tensor-map instruction waits on it: the acquire through DEPBAR {5,4,3,2,1,0}, the load through the ELECT of its issue loop (wait bit 5).
+
+ptxas 13.3 (V13.3.73), row A, copy to load:
+    1cc0 LDS R25, [R75]                                               wbar 1 rbar 7 wait 000000
+    1cd0 IMAD.X R81, RZ, RZ, R89, P0                                  wbar 7 rbar 7 wait 000000
+    1ce0 BSSY B0, 0x1eb0                                              wbar 7 rbar 7 wait 000000
+    1cf0 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R80], R25                   wbar 5 rbar 1 wait 000010
+    1d00 @P2 BRA 0x1ea0                                               wbar 7 rbar 7 wait 000000
+    1d10 R2UR UR8, R88                                                wbar 7 rbar 7 wait 000000
+    1d20 S2UR UR6, SR_CgaCtaId                                        wbar 2 rbar 7 wait 000000
+    1d30 R2UR UR9, R89                                                wbar 7 rbar 7 wait 000000
+    1d40 VIADD R25, R27.reuse, 0x600                                  wbar 7 rbar 7 wait 000010
+    1d50 R2UR UR4, R27                                                wbar 7 rbar 7 wait 000000
+    1d60 UMOV UR7, URZ                                                wbar 7 rbar 7 wait 000000
+    1d70 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000000
+    1d80 LEA R25, R74, R25, 0x18                                      wbar 7 rbar 7 wait 000000
+    1d90 R2UR UR5, R25                                                wbar 7 rbar 7 wait 000000
+    1da0 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    1db0 CCTL.E.C.LDCU.IV.DEEP [UR8]                                  wbar 1 rbar 7 wait 000000
+    1dc0 UTMACCTL.IV [UR8]                                            wbar 7 rbar 1 wait 000010
+    1dd0 UTMACMDFLUSH                                                 wbar 7 rbar 3 wait 000000
+    1de0 NOP                                                          wbar 7 rbar 7 wait 001000
+    1df0 UIADD3 UR4, UPT, UPT, UR4, 0x400, URZ                        wbar 7 rbar 7 wait 000000
+    1e00 ULEA UR4, UR6, UR4, 0x18                                     wbar 7 rbar 7 wait 000100
+    1e10 UMOV UR6, URZ                                                wbar 7 rbar 7 wait 000000
+    1e20 @P0 ELECT P1, URZ, PT                                        wbar 7 rbar 7 wait 100000
+    1e30 UTMALDG.2D [UR4], [UR8]                                      wbar 7 rbar 2 wait 000110
+
+ptxas 13.3 (V13.3.73), row B, copy to load:
+    2890 LDS R25, [R75]                                               wbar 1 rbar 7 wait 000000
+    28a0 WARPSYNC.ALL                                                 wbar 7 rbar 7 wait 000000
+    28b0 BSSY B0, 0x2a70                                              wbar 7 rbar 7 wait 000000
+    28c0 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R80], R25                   wbar 5 rbar 1 wait 000010
+    28d0 @P1 BRA 0x2a60                                               wbar 7 rbar 7 wait 000000
+    28e0 R2UR UR4, R88.reuse                                          wbar 7 rbar 7 wait 000000
+    28f0 VIADD R91, R91, 0x600                                        wbar 7 rbar 7 wait 000000
+    2900 R2UR UR5, R89.reuse                                          wbar 7 rbar 7 wait 000000
+    2910 UMOV UR6, URZ                                                wbar 7 rbar 7 wait 000000
+    2920 R2UR UR8, R88                                                wbar 7 rbar 7 wait 000000
+    2930 UMOV UR7, URZ                                                wbar 7 rbar 7 wait 000000
+    2940 LEA R91, R74, R91, 0x18                                      wbar 7 rbar 7 wait 000000
+    2950 R2UR UR9, R89                                                wbar 7 rbar 7 wait 000000
+    2960 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000000
+    2970 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    2980 CCTL.E.C.LDCU.IV.DEEP [UR4]                                  wbar 2 rbar 7 wait 000000
+    2990 UTMACCTL.IV [UR4]                                            wbar 7 rbar 2 wait 000100
+    29a0 UTMACMDFLUSH                                                 wbar 7 rbar 3 wait 000000
+    29b0 NOP                                                          wbar 7 rbar 7 wait 001000
+    29c0 R2UR UR4, R77                                                wbar 7 rbar 7 wait 000100
+    29d0 R2UR UR5, R91                                                wbar 7 rbar 7 wait 000010
+    29e0 @P0 ELECT P4, URZ, PT                                        wbar 7 rbar 7 wait 100000
+    29f0 UTMALDG.2D [UR4], [UR8]                                      wbar 7 rbar 1 wait 000010
+
+ptxas 13.3 (V13.3.73), row C, copy to load:
+    3430 LDS R25, [R75]                                               wbar 2 rbar 7 wait 000000
+    3440 WARPSYNC.ALL                                                 wbar 7 rbar 7 wait 000000
+    3450 BSSY B0, 0x35a0                                              wbar 7 rbar 7 wait 000000
+    3460 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R80], R25                   wbar 5 rbar 2 wait 000100
+    3470 @P2 BRA 0x3590                                               wbar 7 rbar 7 wait 000000
+    3480 VIADD R91, R91, 0x600                                        wbar 7 rbar 7 wait 000000
+    3490 R2UR UR8, R88                                                wbar 7 rbar 7 wait 000000
+    34a0 UMOV UR6, URZ                                                wbar 7 rbar 7 wait 000000
+    34b0 R2UR UR9, R89                                                wbar 7 rbar 7 wait 000000
+    34c0 UMOV UR7, URZ                                                wbar 7 rbar 7 wait 000000
+    34d0 LEA R91, R74, R91, 0x18                                      wbar 7 rbar 7 wait 000000
+    34e0 R2UR UR4, R77                                                wbar 7 rbar 7 wait 000000
+    34f0 R2UR UR5, R91                                                wbar 7 rbar 7 wait 000000
+    3500 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000110
+    3510 @P0 ELECT P4, URZ, PT                                        wbar 7 rbar 7 wait 100000
+    3520 UTMALDG.2D [UR4], [UR8]                                      wbar 7 rbar 1 wait 000010
+
+ptxas 13.3 (V13.3.73), row D, copy to load:
+    3f70 @P2 BRA 0x4000                                               wbar 7 rbar 7 wait 000000
+    3f80 R2UR UR4, R88                                                wbar 7 rbar 7 wait 000000
+    3f90 R2UR UR5, R89                                                wbar 7 rbar 7 wait 000000
+    3fa0 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    3fb0 CCTL.E.C.LDCU.IV.DEEP [UR4]                                  wbar 2 rbar 7 wait 000000
+    3fc0 UTMACCTL.IV [UR4]                                            wbar 7 rbar 2 wait 000100
+    3fd0 UTMACMDFLUSH                                                 wbar 7 rbar 3 wait 000000
+    3fe0 NOP                                                          wbar 7 rbar 7 wait 001000
+    3ff0 NOP                                                          wbar 7 rbar 7 wait 000000
+    4000 NOP                                                          wbar 7 rbar 7 wait 000000
+    4010 BSYNC.RECONVERGENT B0                                        wbar 7 rbar 7 wait 000100
+    4020 LDS R25, [R75]                                               wbar 2 rbar 7 wait 000000
+    4030 WARPSYNC.ALL                                                 wbar 7 rbar 7 wait 000000
+    4040 BSSY B0, 0x4190                                              wbar 7 rbar 7 wait 000000
+    4050 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R80], R25                   wbar 5 rbar 2 wait 000100
+    4060 @P2 BRA 0x4180                                               wbar 7 rbar 7 wait 000000
+    4070 VIADD R25, R85, 0x600                                        wbar 7 rbar 7 wait 000100
+    4080 R2UR UR8, R88                                                wbar 7 rbar 7 wait 000000
+    4090 UMOV UR6, URZ                                                wbar 7 rbar 7 wait 000000
+    40a0 R2UR UR9, R89                                                wbar 7 rbar 7 wait 000000
+    40b0 UMOV UR7, URZ                                                wbar 7 rbar 7 wait 000000
+    40c0 LEA R25, R74, R25, 0x18                                      wbar 7 rbar 7 wait 000000
+    40d0 R2UR UR4, R77                                                wbar 7 rbar 7 wait 000000
+    40e0 R2UR UR5, R25                                                wbar 7 rbar 7 wait 000000
+    40f0 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000010
+    4100 @P0 ELECT P2, URZ, PT                                        wbar 7 rbar 7 wait 100000
+    4110 UTMALDG.2D [UR4], [UR8]                                      wbar 7 rbar 1 wait 000010
+
+ptxas 13.3 (V13.3.73), row E, copy to load:
+    4b20 LDS R75, [R75]                                               wbar 1 rbar 7 wait 000000
+    4b30 WARPSYNC.ALL                                                 wbar 7 rbar 7 wait 000000
+    4b40 R2UR UR4, R88                                                wbar 7 rbar 7 wait 000000
+    4b50 R2UR UR5, R89                                                wbar 7 rbar 7 wait 000000
+    4b60 BSSY B0, 0x4d00                                              wbar 7 rbar 7 wait 000000
+    4b70 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R80], R75                   wbar 5 rbar 1 wait 000010
+    4b80 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    4b90 CCTL.E.C.LDCU.IV.DEEP [UR4]                                  wbar 2 rbar 7 wait 000000
+    4ba0 UTMACCTL.IV [UR4]                                            wbar 7 rbar 1 wait 000100
+    4bb0 UTMACMDFLUSH                                                 wbar 7 rbar 2 wait 000000
+    4bc0 NOP                                                          wbar 7 rbar 7 wait 000100
+    4bd0 @P1 BRA 0x4cf0                                               wbar 7 rbar 7 wait 000000
+    4be0 VIADD R85, R85, 0x600                                        wbar 7 rbar 7 wait 000000
+    4bf0 R2UR UR8, R88                                                wbar 7 rbar 7 wait 000000
+    4c00 UMOV UR6, URZ                                                wbar 7 rbar 7 wait 000000
+    4c10 R2UR UR9, R89                                                wbar 7 rbar 7 wait 000000
+    4c20 UMOV UR7, URZ                                                wbar 7 rbar 7 wait 000000
+    4c30 LEA R85, R74, R85, 0x18                                      wbar 7 rbar 7 wait 000000
+    4c40 R2UR UR4, R77                                                wbar 7 rbar 7 wait 000010
+    4c50 R2UR UR5, R85                                                wbar 7 rbar 7 wait 000000
+    4c60 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000000
+    4c70 @P0 ELECT P2, URZ, PT                                        wbar 7 rbar 7 wait 100000
+    4c80 UTMALDG.2D [UR4], [UR8]                                      wbar 7 rbar 1 wait 000010
+
+ptxas 12.9 (V12.9.86), row A, copy to load:
+    1c80 LDS R25, [R75]                                               wbar 0 rbar 7 wait 000000
+    1c90 IMAD.X R81, RZ, RZ, R89, P0                                  wbar 7 rbar 7 wait 000000
+    1ca0 BSSY B0, 0x1e50                                              wbar 7 rbar 7 wait 000000
+    1cb0 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R80], R25                   wbar 5 rbar 0 wait 000001
+    1cc0 @P2 BRA 0x1e40                                               wbar 7 rbar 7 wait 000000
+    1cd0 R2UR UR8, R88                                                wbar 7 rbar 7 wait 000000
+    1ce0 S2UR UR6, SR_CgaCtaId                                        wbar 1 rbar 7 wait 000000
+    1cf0 R2UR UR9, R89                                                wbar 7 rbar 7 wait 000000
+    1d00 VIADD R25, R27.reuse, 0x600                                  wbar 7 rbar 7 wait 000001
+    1d10 R2UR UR4, R27                                                wbar 7 rbar 7 wait 000000
+    1d20 UMOV UR7, URZ                                                wbar 7 rbar 7 wait 000000
+    1d30 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000000
+    1d40 LEA R25, R74, R25, 0x18                                      wbar 7 rbar 7 wait 000000
+    1d50 R2UR UR5, R25                                                wbar 7 rbar 7 wait 000000
+    1d60 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    1d70 CCTL.E.C.LDCU.IV.DEEP [UR8]                                  wbar 0 rbar 7 wait 000000
+    1d80 UTMACCTL.IV [UR8]                                            wbar 7 rbar 0 wait 000001
+    1d90 UIADD3 UR4, UPT, UPT, UR4, 0x400, URZ                        wbar 7 rbar 7 wait 000000
+    1da0 ULEA UR4, UR6, UR4, 0x18                                     wbar 7 rbar 7 wait 000010
+    1db0 UMOV UR6, URZ                                                wbar 7 rbar 7 wait 000000
+    1dc0 @P0 ELECT P1, URZ, PT                                        wbar 7 rbar 7 wait 100000
+    1dd0 UTMALDG.2D [UR4], [UR8]                                      wbar 7 rbar 1 wait 000000
+
+ptxas 12.9 (V12.9.86), row B, copy to load:
+    2820 LDS R25, [R75]                                               wbar 0 rbar 7 wait 000000
+    2830 BSSY B0, 0x29d0                                              wbar 7 rbar 7 wait 000000
+    2840 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R80], R25                   wbar 5 rbar 0 wait 000001
+    2850 @P1 BRA 0x29c0                                               wbar 7 rbar 7 wait 000000
+    2860 R2UR UR4, R88.reuse                                          wbar 7 rbar 7 wait 000000
+    2870 VIADD R91, R91, 0x600                                        wbar 7 rbar 7 wait 000000
+    2880 R2UR UR5, R89.reuse                                          wbar 7 rbar 7 wait 000000
+    2890 UMOV UR6, URZ                                                wbar 7 rbar 7 wait 000000
+    28a0 R2UR UR8, R88                                                wbar 7 rbar 7 wait 000000
+    28b0 UMOV UR7, URZ                                                wbar 7 rbar 7 wait 000000
+    28c0 LEA R91, R74, R91, 0x18                                      wbar 7 rbar 7 wait 000000
+    28d0 R2UR UR9, R89                                                wbar 7 rbar 7 wait 000000
+    28e0 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000000
+    28f0 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    2900 CCTL.E.C.LDCU.IV.DEEP [UR4]                                  wbar 1 rbar 7 wait 000000
+    2910 UTMACCTL.IV [UR4]                                            wbar 7 rbar 1 wait 000010
+    2920 R2UR UR4, R77                                                wbar 7 rbar 7 wait 000010
+    2930 R2UR UR5, R91                                                wbar 7 rbar 7 wait 000000
+    2940 @P0 ELECT P4, URZ, PT                                        wbar 7 rbar 7 wait 100000
+    2950 UTMALDG.2D [UR4], [UR8]                                      wbar 7 rbar 1 wait 000000
+
+ptxas 12.9 (V12.9.86), row C, copy to load:
+    3380 LDS R25, [R75]                                               wbar 1 rbar 7 wait 000000
+    3390 BSSY B0, 0x34e0                                              wbar 7 rbar 7 wait 000000
+    33a0 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R80], R25                   wbar 5 rbar 1 wait 000010
+    33b0 @P2 BRA 0x34d0                                               wbar 7 rbar 7 wait 000000
+    33c0 VIADD R91, R91, 0x600                                        wbar 7 rbar 7 wait 000000
+    33d0 R2UR UR8, R88                                                wbar 7 rbar 7 wait 000000
+    33e0 UMOV UR6, URZ                                                wbar 7 rbar 7 wait 000000
+    33f0 R2UR UR9, R89                                                wbar 7 rbar 7 wait 000000
+    3400 UMOV UR7, URZ                                                wbar 7 rbar 7 wait 000000
+    3410 LEA R91, R74, R91, 0x18                                      wbar 7 rbar 7 wait 000000
+    3420 R2UR UR4, R77                                                wbar 7 rbar 7 wait 000000
+    3430 R2UR UR5, R91                                                wbar 7 rbar 7 wait 000000
+    3440 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000000
+    3450 @P0 ELECT P4, URZ, PT                                        wbar 7 rbar 7 wait 100000
+    3460 UTMALDG.2D [UR4], [UR8]                                      wbar 7 rbar 2 wait 000000
+
+ptxas 12.9 (V12.9.86), row D, copy to load:
+    3e70 @P2 BRA 0x3ee0                                               wbar 7 rbar 7 wait 000000
+    3e80 R2UR UR4, R88                                                wbar 7 rbar 7 wait 000000
+    3e90 R2UR UR5, R89                                                wbar 7 rbar 7 wait 000000
+    3ea0 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    3eb0 CCTL.E.C.LDCU.IV.DEEP [UR4]                                  wbar 1 rbar 7 wait 000000
+    3ec0 UTMACCTL.IV [UR4]                                            wbar 7 rbar 1 wait 000010
+    3ed0 NOP                                                          wbar 7 rbar 7 wait 000000
+    3ee0 WARPSYNC.ALL                                                 wbar 7 rbar 7 wait 000000
+    3ef0 NOP                                                          wbar 7 rbar 7 wait 000000
+    3f00 LDS R25, [R75]                                               wbar 2 rbar 7 wait 000000
+    3f10 BSSY B0, 0x4060                                              wbar 7 rbar 7 wait 000000
+    3f20 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R80], R25                   wbar 5 rbar 2 wait 000100
+    3f30 @P2 BRA 0x4050                                               wbar 7 rbar 7 wait 000000
+    3f40 VIADD R25, R85, 0x600                                        wbar 7 rbar 7 wait 000100
+    3f50 R2UR UR8, R88                                                wbar 7 rbar 7 wait 000000
+    3f60 UMOV UR6, URZ                                                wbar 7 rbar 7 wait 000000
+    3f70 R2UR UR9, R89                                                wbar 7 rbar 7 wait 000000
+    3f80 UMOV UR7, URZ                                                wbar 7 rbar 7 wait 000000
+    3f90 LEA R25, R74, R25, 0x18                                      wbar 7 rbar 7 wait 000000
+    3fa0 R2UR UR4, R77                                                wbar 7 rbar 7 wait 000010
+    3fb0 R2UR UR5, R25                                                wbar 7 rbar 7 wait 000000
+    3fc0 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000000
+    3fd0 @P0 ELECT P2, URZ, PT                                        wbar 7 rbar 7 wait 100000
+    3fe0 UTMALDG.2D [UR4], [UR8]                                      wbar 7 rbar 1 wait 000000
+
+ptxas 12.9 (V12.9.86), row E, copy to load:
+    49e0 LDS R75, [R75]                                               wbar 0 rbar 7 wait 000000
+    49f0 R2UR UR4, R88                                                wbar 7 rbar 7 wait 000000
+    4a00 R2UR UR5, R89                                                wbar 7 rbar 7 wait 000000
+    4a10 BSSY B0, 0x4b90                                              wbar 7 rbar 7 wait 000000
+    4a20 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R80], R75                   wbar 5 rbar 0 wait 000001
+    4a30 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    4a40 CCTL.E.C.LDCU.IV.DEEP [UR4]                                  wbar 1 rbar 7 wait 000000
+    4a50 UTMACCTL.IV [UR4]                                            wbar 7 rbar 0 wait 000010
+    4a60 @P1 BRA 0x4b80                                               wbar 7 rbar 7 wait 000000
+    4a70 VIADD R85, R85, 0x600                                        wbar 7 rbar 7 wait 000000
+    4a80 R2UR UR8, R88                                                wbar 7 rbar 7 wait 000000
+    4a90 UMOV UR6, URZ                                                wbar 7 rbar 7 wait 000000
+    4aa0 R2UR UR9, R89                                                wbar 7 rbar 7 wait 000000
+    4ab0 UMOV UR7, URZ                                                wbar 7 rbar 7 wait 000000
+    4ac0 LEA R85, R74, R85, 0x18                                      wbar 7 rbar 7 wait 000000
+    4ad0 R2UR UR4, R77                                                wbar 7 rbar 7 wait 000001
+    4ae0 R2UR UR5, R85                                                wbar 7 rbar 7 wait 000000
+    4af0 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000000
+    4b00 @P0 ELECT P2, URZ, PT                                        wbar 7 rbar 7 wait 100000
+    4b10 UTMALDG.2D [UR4], [UR8]                                      wbar 7 rbar 0 wait 000000

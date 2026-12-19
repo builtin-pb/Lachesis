@@ -1,0 +1,82 @@
+pf.twin-in.3d ctl map=param tc=13.3: outcome=complete check=ok
+pf.twin-in.4d ctl map=param tc=13.3: outcome=complete check=ok
+pf.twin-oob.3d ctl map=param tc=13.3: outcome=complete check=ok
+pf.twin-oob.4d ctl map=param tc=13.3: outcome=complete check=ok
+pf.twin-split.3d ctl map=param tc=13.3: outcome=complete check=ok
+pf.twin-split.4d ctl map=param tc=13.3: outcome=complete check=ok
+pf.unmapped-in.3d q map=param tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.unmapped-in.4d q map=param tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.unmapped-oob.3d q map=param tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.unmapped-oob.4d q map=param tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.box-unmapped.3d q map=param tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.box-unmapped.4d q map=param tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.base-unmapped.3d q map=param tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration None)
+pf.base-unmapped.4d q map=param tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration None)
+ld.twin-in.3d ctl map=param tc=13.3: outcome=complete check=ok
+ld.twin-in.4d ctl map=param tc=13.3: outcome=complete check=ok
+ld.unmapped-in.3d cal map=param tc=13.3: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.unmapped-in.4d cal map=param tc=13.3: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.unmapped-oob.3d cal map=param tc=13.3: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.unmapped-oob.4d cal map=param tc=13.3: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.box-unmapped.3d cal map=param tc=13.3: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.box-unmapped.4d cal map=param tc=13.3: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.base-unmapped.3d obs map=param tc=13.3: outcome=complete check=ok
+ld.base-unmapped.4d obs map=param tc=13.3: outcome=complete check=ok
+tmapf.mapped.3d ctl map=param tc=13.3: outcome=complete check=ok
+tmapf.unmapped.3d cal map=param tc=13.3: outcome=deferred-fault:CUDA_ERROR_ILLEGAL_ADDRESS
+pf.twin-in.3d ctl map=global tc=13.3: outcome=complete check=ok
+pf.twin-oob.3d ctl map=global tc=13.3: outcome=complete check=ok
+pf.twin-split.3d ctl map=global tc=13.3: outcome=complete check=ok
+pf.unmapped-in.3d q map=global tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.unmapped-oob.3d q map=global tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.box-unmapped.3d q map=global tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.base-unmapped.3d q map=global tc=13.3: outcome=complete check=ok (control outcome=complete check=ok; calibration None)
+ld.twin-in.3d ctl map=global tc=13.3: outcome=complete check=ok
+ld.unmapped-in.3d cal map=global tc=13.3: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.unmapped-oob.3d cal map=global tc=13.3: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.box-unmapped.3d cal map=global tc=13.3: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.base-unmapped.3d obs map=global tc=13.3: outcome=complete check=ok
+tmapf.mapped.3d ctl map=global tc=13.3: outcome=complete check=ok
+tmapf.unmapped.3d cal map=global tc=13.3: outcome=deferred-fault:CUDA_ERROR_ILLEGAL_ADDRESS
+pf.twin-in.3d ctl map=param tc=12.9: outcome=complete check=ok
+pf.twin-in.4d ctl map=param tc=12.9: outcome=complete check=ok
+pf.twin-oob.3d ctl map=param tc=12.9: outcome=complete check=ok
+pf.twin-oob.4d ctl map=param tc=12.9: outcome=complete check=ok
+pf.twin-split.3d ctl map=param tc=12.9: outcome=complete check=ok
+pf.twin-split.4d ctl map=param tc=12.9: outcome=complete check=ok
+pf.unmapped-in.3d q map=param tc=12.9: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.unmapped-in.4d q map=param tc=12.9: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.unmapped-oob.3d q map=param tc=12.9: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.unmapped-oob.4d q map=param tc=12.9: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.box-unmapped.3d q map=param tc=12.9: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.box-unmapped.4d q map=param tc=12.9: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.base-unmapped.3d q map=param tc=12.9: outcome=complete check=ok (control outcome=complete check=ok; calibration None)
+pf.base-unmapped.4d q map=param tc=12.9: outcome=complete check=ok (control outcome=complete check=ok; calibration None)
+ld.twin-in.3d ctl map=param tc=12.9: outcome=complete check=ok
+ld.unmapped-in.3d cal map=param tc=12.9: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.unmapped-oob.3d cal map=param tc=12.9: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.box-unmapped.3d cal map=param tc=12.9: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.base-unmapped.3d obs map=param tc=12.9: outcome=complete check=ok
+tmapf.mapped.3d ctl map=param tc=12.9: outcome=complete check=ok
+tmapf.unmapped.3d cal map=param tc=12.9: outcome=deferred-fault:CUDA_ERROR_ILLEGAL_ADDRESS
+pf.twin-in.3d ctl map=param tc=jit: outcome=complete check=ok
+pf.twin-in.4d ctl map=param tc=jit: outcome=complete check=ok
+pf.twin-oob.3d ctl map=param tc=jit: outcome=complete check=ok
+pf.twin-oob.4d ctl map=param tc=jit: outcome=complete check=ok
+pf.twin-split.3d ctl map=param tc=jit: outcome=complete check=ok
+pf.twin-split.4d ctl map=param tc=jit: outcome=complete check=ok
+pf.unmapped-in.3d q map=param tc=jit: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.unmapped-in.4d q map=param tc=jit: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.unmapped-oob.3d q map=param tc=jit: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.unmapped-oob.4d q map=param tc=jit: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.box-unmapped.3d q map=param tc=jit: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.box-unmapped.4d q map=param tc=jit: outcome=complete check=ok (control outcome=complete check=ok; calibration outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS)
+pf.base-unmapped.3d q map=param tc=jit: outcome=complete check=ok (control outcome=complete check=ok; calibration None)
+pf.base-unmapped.4d q map=param tc=jit: outcome=complete check=ok (control outcome=complete check=ok; calibration None)
+ld.twin-in.3d ctl map=param tc=jit: outcome=complete check=ok
+ld.unmapped-in.3d cal map=param tc=jit: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.unmapped-oob.3d cal map=param tc=jit: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.box-unmapped.3d cal map=param tc=jit: outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS
+ld.base-unmapped.3d obs map=param tc=jit: outcome=complete check=ok
+tmapf.mapped.3d ctl map=param tc=jit: outcome=complete check=ok
+tmapf.unmapped.3d cal map=param tc=jit: outcome=deferred-fault:CUDA_ERROR_ILLEGAL_ADDRESS

@@ -33,20 +33,19 @@ private theorem product_touch (eng : Engine f w.home.val t) (hj : j < 8)
   have hi : G.Issued e i (mmaIssue (b.product o j)) := ⟨by simp [Exec.issueOf,ev],hq⟩
   simp only [Exec.In,Exec.fp,ev] at hl
   rcases ha with ⟨fp,a,v,hfp,rfl⟩|⟨n,rfl⟩
-  · have consume (p : Batch w) (used : p.used b o)
+  · have consume (p : Batch w) (used : p.used b o) (src : a = .src)
         (inside : ∀ y ∈ fp, ∃ m, p.base ≤ m ∧ m < p.base+32768 ∧ y = FA4.shared t.1 m) :
         Touch d f G w e :=
       .consume (b := p) (x := b) (o := o) (k := j) (j := i)
-        ⟨Fin.ext eng.cta,eng.warp,eng.wins,hj,used,⟨hp,hi,.unit_read ev⟩,
-          by simpa only [InRange,Exec.In,Exec.fp,ev] using inside,
-          by simp [Exec.Writes,Exec.acc?,ev,Op.writes]⟩
+        ⟨Fin.ext eng.cta,eng.warp,eng.wins,hj,used,⟨hp,hi,.unit_read ev (by subst src; simp)⟩,
+          by simpa only [InRange,Exec.In,Exec.fp,ev] using inside,fp,v,by subst src; exact ev⟩
     rcases reads_mem hfp with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨-,rfl,rfl⟩
     · cases o
-      · exact consume (.query b) (.inl ⟨rfl,rfl⟩) fun _ hy => inTile.mem (q_in_tile b.hg hj) hy
+      · exact consume (.query b) (.inl ⟨rfl,rfl⟩) rfl fun _ hy => inTile.mem (q_in_tile b.hg hj) hy
       change l ∈ rectangle t.1 (64+128*b.g+8*j) 128 8 at hl
       obtain ⟨_,_,_,_,he⟩ := mem_rectangle.mp hl
       exact absurd he (hs _ _ _)
-    · refine consume (.pair b o) (.inr rfl) ?_
+    · refine consume (.pair b o) (.inr rfl) rfl ?_
       have hv : (2*b.phase+o.toNat)%3 < 3 := Nat.mod_lt _ (by decide)
       cases o
       · exact fun _ hy => inTile.mem (k_in_tile hv hj) hy

@@ -1,0 +1,194 @@
+== run-hw3/13.3.73
+summary all sources loaded=62 class found=60 class missing=1 class n/a=1 forms=62
+no instruction of its class: 1: ctl.cvt.s32.s16
+abs.s16	abs	LDG 1/1	class	PRMT IABS PRMT
+abs.s32	abs	LDG 1/1	class	IABS MOV
+abs.s64	abs	LDG 1/1	class	IADD3 ISETP.LT.AND IMAD.X SEL SEL
+dp4a.u32.u32	dp4a	LDG 3/3	class	IDP.4A.U8.U8
+dp2a.lo.u32.u32	dp2a	LDG 3/3	class	IDP.2A.LO.U16.U8
+dp2a.hi.u32.u32	dp2a	LDG 3/3	class	IDP.2A.HI.U16.U8
+dp4a.u32.s32	dp4a	LDG 3/3	class	IDP.4A.U8.S8
+dp2a.lo.u32.s32	dp2a	LDG 3/3	class	IDP.2A.LO.U16.S8
+dp2a.hi.u32.s32	dp2a	LDG 3/3	class	IDP.2A.HI.U16.S8
+dp4a.s32.u32	dp4a	LDG 3/3	class	IDP.4A.S8.U8
+dp2a.lo.s32.u32	dp2a	LDG 3/3	class	IDP.2A.LO.S16.U8
+dp2a.hi.s32.u32	dp2a	LDG 3/3	class	IDP.2A.HI.S16.U8
+dp4a.s32.s32	dp4a	LDG 3/3	class	IDP.4A.S8.S8
+dp2a.lo.s32.s32	dp2a	LDG 3/3	class	IDP.2A.LO.S16.S8
+dp2a.hi.s32.s32	dp2a	LDG 3/3	class	IDP.2A.HI.S16.S8
+cvt.rn.satfinite.e3m2x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C
+cvt.rn.satfinite.relu.e3m2x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.RELU.E3M2.F32.PACK_AB_MERGE_C
+cvt.rn.satfinite.e2m3x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C
+cvt.rn.satfinite.relu.e2m3x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.RELU.E2M3.F32.PACK_AB_MERGE_C
+cvt.rn.f16x2.e2m3x2	narrow	LDG 1/1	class	F2FP.F16.E2M3.UNPACK_B
+cvt.rn.bf16x2.e2m3x2	narrow	LDG 1/1	class	F2FP.BF16.E2M3.UNPACK_B
+cvt.rn.f16x2.e3m2x2	narrow	LDG 1/1	class	F2FP.F16.E3M2.UNPACK_B
+cvt.rn.bf16x2.e3m2x2	narrow	LDG 1/1	class	F2FP.BF16.E3M2.UNPACK_B
+cvt.rn.bf16x2.ue8m0x2	narrow	LDG 1/1	class	F2FP.BF16.E8.UNPACK_B
+cvt.rs.bf16x2.f32	rs	LDG 3/3	class	F2FP.BF16.F32.PACK_AB.RS
+cvt.rs.relu.bf16x2.f32	rs	LDG 3/3	class	F2FP.RELU.BF16.F32.PACK_AB.RS
+cvt.rs.satfinite.bf16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.BF16.F32.PACK_AB.RS
+cvt.rs.relu.satfinite.bf16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.RELU.BF16.F32.PACK_AB.RS
+cvt.rs.f16x2.f32	rs	LDG 3/3	class	F2FP.F16.F32.PACK_AB.RS
+cvt.rs.relu.f16x2.f32	rs	LDG 3/3	class	F2FP.RELU.F16.F32.PACK_AB.RS
+cvt.rs.satfinite.f16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.F16.F32.PACK_AB.RS
+cvt.rs.relu.satfinite.f16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.RELU.F16.F32.PACK_AB.RS
+cvt.rs.satfinite.e4m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e4m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E4M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E4M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e5m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E5M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E5M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e5m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E5M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E5M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e2m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e2m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E2M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E2M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e3m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e3m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E3M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E3M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e2m1x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e2m1x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E2M1.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E2M1.F32.PACK_AB_MERGE_C.RS
+fma.rm.f32	float	LDG 3/3	class	FFMA.RM
+sub.ftz.f32	float	LDG 2/2	class	FADD.FTZ
+setp.equ.f32	float	LDG 2/2	class	FSETP.NE.AND SEL
+setp.equ.f32.inf	float	LDG 1/1	class	FSETP.NE.AND SEL
+setp.equ.f32.zero	float	LDG 1/1	class	FSETP.NE.AND SEL
+min.ftz.f32	float	LDG 2/2	class	FMNMX.FTZ
+shr.s32	shr	LDG 2/2	class	SHF.R.S32.HI
+mul.hi.s64	mul.hi	LDG 2/2	class	ISETP.LT.AND IMAD.WIDE.U32 IMAD.WIDE.U32 IMAD.X IADD3 IMAD.MOV.U32 IMAD.WIDE.U32.X IADD3 IADD3.X SEL SEL IADD3 ISETP.LT.AND IMAD.WIDE.U32 SEL IMAD.X SEL
+bfe.s32	bfe	LDG 3/3	class	PRMT PRMT PRMT SHF.R.S32.HI SGXT
+min.s16	min	LDG 2/2	class	VIMNMX.S16
+setp.lt.s32	setp	LDG 2/2	class	ISETP.GE.AND SEL
+cvt.s32.s16	cvt	LDG 1/1	n/a	PRMT MOV
+add.rn.f32	float	LDG 2/2	class	FADD
+ctl.shr.s32	control	LDG 2/2	class	SHF.R.U32.HI
+ctl.mul.hi.s64	control	LDG 2/2	class	IMAD.WIDE.U32 IMAD.WIDE.U32 IADD3.X MOV IADD3 IMAD.WIDE.U32 IMAD.WIDE.U32.X
+ctl.bfe.s32	control	LDG 3/3	class	PRMT PRMT PRMT SHF.R.U32.HI SGXT.U32
+ctl.min.s16	control	LDG 2/2	class	VIMNMX.U16
+ctl.setp.lt.s32	control	LDG 2/2	class	ISETP.LT.U32.AND SEL
+ctl.cvt.s32.s16	control	LDG 1/1	MISSING	
+ctl.add.rn.f32	control	LDG 2/2	class	FADD.RZ
+== run-hw3/12.9.86
+summary all sources loaded=60 class found=58 class missing=1 class n/a=1 forms=60
+no SASS: 2: cvt.rn.bf16x2.e2m3x2 cvt.rn.bf16x2.e3m2x2
+no instruction of its class: 1: ctl.cvt.s32.s16
+abs.s16	abs	LDG 1/1	class	PRMT IABS PRMT
+abs.s32	abs	LDG 1/1	class	IABS MOV
+abs.s64	abs	LDG 1/1	class	IADD3 ISETP.LT.AND IMAD.X SEL SEL
+dp4a.u32.u32	dp4a	LDG 3/3	class	IDP.4A.U8.U8
+dp2a.lo.u32.u32	dp2a	LDG 3/3	class	IDP.2A.LO.U16.U8
+dp2a.hi.u32.u32	dp2a	LDG 3/3	class	IDP.2A.HI.U16.U8
+dp4a.u32.s32	dp4a	LDG 3/3	class	IDP.4A.U8.S8
+dp2a.lo.u32.s32	dp2a	LDG 3/3	class	IDP.2A.LO.U16.S8
+dp2a.hi.u32.s32	dp2a	LDG 3/3	class	IDP.2A.HI.U16.S8
+dp4a.s32.u32	dp4a	LDG 3/3	class	IDP.4A.S8.U8
+dp2a.lo.s32.u32	dp2a	LDG 3/3	class	IDP.2A.LO.S16.U8
+dp2a.hi.s32.u32	dp2a	LDG 3/3	class	IDP.2A.HI.S16.U8
+dp4a.s32.s32	dp4a	LDG 3/3	class	IDP.4A.S8.S8
+dp2a.lo.s32.s32	dp2a	LDG 3/3	class	IDP.2A.LO.S16.S8
+dp2a.hi.s32.s32	dp2a	LDG 3/3	class	IDP.2A.HI.S16.S8
+cvt.rn.satfinite.e3m2x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C
+cvt.rn.satfinite.relu.e3m2x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.RELU.E3M2.F32.PACK_AB_MERGE_C
+cvt.rn.satfinite.e2m3x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C
+cvt.rn.satfinite.relu.e2m3x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.RELU.E2M3.F32.PACK_AB_MERGE_C
+cvt.rn.f16x2.e2m3x2	narrow	LDG 1/1	class	F2FP.F16.E2M3.UNPACK_B
+cvt.rn.f16x2.e3m2x2	narrow	LDG 1/1	class	F2FP.F16.E3M2.UNPACK_B
+cvt.rn.bf16x2.ue8m0x2	narrow	LDG 1/1	class	F2FP.BF16.E8.UNPACK_B
+cvt.rs.bf16x2.f32	rs	LDG 3/3	class	F2FP.BF16.F32.PACK_AB.RS
+cvt.rs.relu.bf16x2.f32	rs	LDG 3/3	class	F2FP.RELU.BF16.F32.PACK_AB.RS
+cvt.rs.satfinite.bf16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.BF16.F32.PACK_AB.RS
+cvt.rs.relu.satfinite.bf16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.RELU.BF16.F32.PACK_AB.RS
+cvt.rs.f16x2.f32	rs	LDG 3/3	class	F2FP.F16.F32.PACK_AB.RS
+cvt.rs.relu.f16x2.f32	rs	LDG 3/3	class	F2FP.RELU.F16.F32.PACK_AB.RS
+cvt.rs.satfinite.f16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.F16.F32.PACK_AB.RS
+cvt.rs.relu.satfinite.f16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.RELU.F16.F32.PACK_AB.RS
+cvt.rs.satfinite.e4m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e4m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E4M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E4M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e5m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E5M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E5M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e5m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E5M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E5M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e2m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e2m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E2M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E2M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e3m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e3m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E3M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E3M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e2m1x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e2m1x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E2M1.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E2M1.F32.PACK_AB_MERGE_C.RS
+fma.rm.f32	float	LDG 3/3	class	FFMA.RM
+sub.ftz.f32	float	LDG 2/2	class	FADD.FTZ
+setp.equ.f32	float	LDG 2/2	class	FSETP.NE.AND SEL
+setp.equ.f32.inf	float	LDG 1/1	class	FSETP.NE.AND SEL
+setp.equ.f32.zero	float	LDG 1/1	class	FSETP.NE.AND SEL
+min.ftz.f32	float	LDG 2/2	class	FMNMX.FTZ
+shr.s32	shr	LDG 2/2	class	SHF.R.S32.HI
+mul.hi.s64	mul.hi	LDG 2/2	class	ISETP.LT.AND IMAD.WIDE.U32 IMAD.WIDE.U32 IMAD.X IADD3 IMAD.MOV.U32 IMAD.WIDE.U32.X IADD3 IADD3.X SEL SEL IADD3 ISETP.LT.AND IMAD.WIDE.U32 SEL IMAD.X SEL
+bfe.s32	bfe	LDG 3/3	class	PRMT PRMT PRMT SHF.R.S32.HI SGXT
+min.s16	min	LDG 2/2	class	VIMNMX.S16
+setp.lt.s32	setp	LDG 2/2	class	ISETP.GE.AND SEL
+cvt.s32.s16	cvt	LDG 1/1	n/a	PRMT MOV
+add.rn.f32	float	LDG 2/2	class	FADD
+ctl.shr.s32	control	LDG 2/2	class	SHF.R.U32.HI
+ctl.mul.hi.s64	control	LDG 2/2	class	IMAD.WIDE.U32 IMAD.WIDE.U32 IADD3.X MOV IADD3 IMAD.WIDE.U32 IMAD.WIDE.U32.X
+ctl.bfe.s32	control	LDG 3/3	class	PRMT PRMT PRMT SHF.R.U32.HI SGXT.U32
+ctl.min.s16	control	LDG 2/2	class	VIMNMX.U16
+ctl.setp.lt.s32	control	LDG 2/2	class	ISETP.LT.U32.AND SEL
+ctl.cvt.s32.s16	control	LDG 1/1	MISSING	
+ctl.add.rn.f32	control	LDG 2/2	class	FADD.RZ
+== run-hw3/jit
+summary all sources loaded=62 class found=60 class missing=1 class n/a=1 forms=62
+no instruction of its class: 1: ctl.cvt.s32.s16
+abs.s16	abs	LDG 1/1	class	PRMT IABS PRMT
+abs.s32	abs	LDG 1/1	class	IABS MOV
+abs.s64	abs	LDG 1/1	class	IADD3 ISETP.LT.AND IMAD.X SEL SEL
+dp4a.u32.u32	dp4a	LDG 3/3	class	IDP.4A.U8.U8
+dp2a.lo.u32.u32	dp2a	LDG 3/3	class	IDP.2A.LO.U16.U8
+dp2a.hi.u32.u32	dp2a	LDG 3/3	class	IDP.2A.HI.U16.U8
+dp4a.u32.s32	dp4a	LDG 3/3	class	IDP.4A.U8.S8
+dp2a.lo.u32.s32	dp2a	LDG 3/3	class	IDP.2A.LO.U16.S8
+dp2a.hi.u32.s32	dp2a	LDG 3/3	class	IDP.2A.HI.U16.S8
+dp4a.s32.u32	dp4a	LDG 3/3	class	IDP.4A.S8.U8
+dp2a.lo.s32.u32	dp2a	LDG 3/3	class	IDP.2A.LO.S16.U8
+dp2a.hi.s32.u32	dp2a	LDG 3/3	class	IDP.2A.HI.S16.U8
+dp4a.s32.s32	dp4a	LDG 3/3	class	IDP.4A.S8.S8
+dp2a.lo.s32.s32	dp2a	LDG 3/3	class	IDP.2A.LO.S16.S8
+dp2a.hi.s32.s32	dp2a	LDG 3/3	class	IDP.2A.HI.S16.S8
+cvt.rn.satfinite.e3m2x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C
+cvt.rn.satfinite.relu.e3m2x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.RELU.E3M2.F32.PACK_AB_MERGE_C
+cvt.rn.satfinite.e2m3x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C
+cvt.rn.satfinite.relu.e2m3x2.f32	narrow	LDG 2/2	class	F2FP.SATFINITE.RELU.E2M3.F32.PACK_AB_MERGE_C
+cvt.rn.f16x2.e2m3x2	narrow	LDG 1/1	class	F2FP.F16.E2M3.UNPACK_B
+cvt.rn.bf16x2.e2m3x2	narrow	LDG 1/1	class	F2FP.BF16.E2M3.UNPACK_B
+cvt.rn.f16x2.e3m2x2	narrow	LDG 1/1	class	F2FP.F16.E3M2.UNPACK_B
+cvt.rn.bf16x2.e3m2x2	narrow	LDG 1/1	class	F2FP.BF16.E3M2.UNPACK_B
+cvt.rn.bf16x2.ue8m0x2	narrow	LDG 1/1	class	F2FP.BF16.E8.UNPACK_B
+cvt.rs.bf16x2.f32	rs	LDG 3/3	class	F2FP.BF16.F32.PACK_AB.RS
+cvt.rs.relu.bf16x2.f32	rs	LDG 3/3	class	F2FP.RELU.BF16.F32.PACK_AB.RS
+cvt.rs.satfinite.bf16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.BF16.F32.PACK_AB.RS
+cvt.rs.relu.satfinite.bf16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.RELU.BF16.F32.PACK_AB.RS
+cvt.rs.f16x2.f32	rs	LDG 3/3	class	F2FP.F16.F32.PACK_AB.RS
+cvt.rs.relu.f16x2.f32	rs	LDG 3/3	class	F2FP.RELU.F16.F32.PACK_AB.RS
+cvt.rs.satfinite.f16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.F16.F32.PACK_AB.RS
+cvt.rs.relu.satfinite.f16x2.f32	rs	LDG 3/3	class	F2FP.SATFINITE.RELU.F16.F32.PACK_AB.RS
+cvt.rs.satfinite.e4m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e4m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E4M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E4M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e5m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E5M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E5M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e5m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E5M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E5M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e2m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e2m3x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E2M3.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E2M3.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e3m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e3m2x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E3M2.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E3M2.F32.PACK_AB_MERGE_C.RS
+cvt.rs.satfinite.e2m1x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C.RS
+cvt.rs.relu.satfinite.e2m1x4.f32	rs	LDG 5/5	class	F2FP.SATFINITE.RELU.E2M1.F32.PACK_AB_MERGE_C.RS F2FP.SATFINITE.RELU.E2M1.F32.PACK_AB_MERGE_C.RS
+fma.rm.f32	float	LDG 3/3	class	FFMA.RM
+sub.ftz.f32	float	LDG 2/2	class	FADD.FTZ
+setp.equ.f32	float	LDG 2/2	class	FSETP.NE.AND SEL
+setp.equ.f32.inf	float	LDG 1/1	class	FSETP.NE.AND SEL
+setp.equ.f32.zero	float	LDG 1/1	class	FSETP.NE.AND SEL
+min.ftz.f32	float	LDG 2/2	class	FMNMX.FTZ
+shr.s32	shr	LDG 2/2	class	SHF.R.S32.HI
+mul.hi.s64	mul.hi	LDG 2/2	class	ISETP.LT.AND IMAD.WIDE.U32 IMAD.WIDE.U32 IMAD.X IADD3 IMAD.MOV.U32 IMAD.WIDE.U32.X IADD3 IADD3.X SEL SEL IADD3 ISETP.LT.AND IMAD.WIDE.U32 SEL IMAD.X SEL
+bfe.s32	bfe	LDG 3/3	class	PRMT PRMT PRMT SHF.R.S32.HI SGXT
+min.s16	min	LDG 2/2	class	VIMNMX.S16
+setp.lt.s32	setp	LDG 2/2	class	ISETP.GE.AND SEL
+cvt.s32.s16	cvt	LDG 1/1	n/a	PRMT MOV
+add.rn.f32	float	LDG 2/2	class	FADD
+ctl.shr.s32	control	LDG 2/2	class	SHF.R.U32.HI
+ctl.mul.hi.s64	control	LDG 2/2	class	IMAD.WIDE.U32 IMAD.WIDE.U32 IADD3.X MOV IADD3 IMAD.WIDE.U32 IMAD.WIDE.U32.X
+ctl.bfe.s32	control	LDG 3/3	class	PRMT PRMT PRMT SHF.R.U32.HI SGXT.U32
+ctl.min.s16	control	LDG 2/2	class	VIMNMX.U16
+ctl.setp.lt.s32	control	LDG 2/2	class	ISETP.LT.U32.AND SEL
+ctl.cvt.s32.s16	control	LDG 1/1	MISSING	
+ctl.add.rn.f32	control	LDG 2/2	class	FADD.RZ

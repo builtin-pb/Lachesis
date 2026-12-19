@@ -25,12 +25,12 @@ variable {ℓ : KLaunch} {d : KDecoded} {g : Schedule Cut LocalWord Nat}
 /-- Each row names its contacts in order. Only sites queried by the
 data proof need their opcode and absolute phase recovered. -/
 theorem from_rows (path : Journey g G name tape (fun t => (runs t).length) h win v)
-    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
+    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
     (checked : Checked d g) (hr : (ℓ.prog d).Runs runs)
     (he : (ℓ.prog d).Executes runs G) (adm : G.Admitted)
     (inj : Function.Injective name)
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((G.ev e).mapE name))
-    (live : ∀ t, ((tape t).st (runs t).length).fault = false)
+    (live : ∀ t, ((tape t).st (runs t).length).fault = false) (placed : PlacedLoads tape)
     (phase : ∀ t, (rows t).map Prod.snd = predicted (ℓ := ℓ) g win v t)
     (ordered : ∀ t, (keys (rows t)).Pairwise earlier)
     (prior : ∀ {t p y}, (p,y) ∈ keys (rows t) → f.Prior d t p)
@@ -41,12 +41,12 @@ theorem from_rows (path : Journey g G name tape (fun t => (runs t).length) h win
     (source : ∀ {t p s n}, label t p s → f.pos t n = p →
       n < (runs t).length → named d ((tape t).st n).pc s) :
     Handoffs f label G := by
-  obtain ⟨r,hf,_,marks,blocks⟩ := projections path hd block checked hr he adm inj hn live
+  obtain ⟨r,hf,_,marks,blocks⟩ := projections path hd block single checked hr he adm inj hn live
   have seen {t n} (hit : n < (runs t).length) (y : Direction) :
       (f.pos t n,y) ∈ keys (rows t) ↔ ∃ z, (n,z) ∈ actual tape win t ∧ direction z = y := by
     obtain ⟨_,mask,i,line,_⟩ := Warp.stepFacts ((tape t).step (List.getElem?_eq_getElem hit))
     exact (used hit line y).trans (at_step path hd live hit line y).symm
-  refine handoffs path hd block checked hr he adm inj hn live ?_
+  refine handoffs path hd block single checked hr he adm inj hn live placed ?_
   refine coordinates phase ordered ?_ contains ?_ source
   · intro t
     obtain ⟨_,B⟩ := blocks t.1

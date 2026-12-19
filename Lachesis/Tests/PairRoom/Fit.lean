@@ -62,7 +62,9 @@ theorem fit (test : Sample) : Fit test.core := by
     aligned := ?_
     allocators := ?_
     cells := fun t _ _ _ _ _ _ h => room_cells test h t
-    pairs := ?_ }
+    pairs := ?_
+    maps := ⟨fun _ _ _ _ mem => (by obtain ⟨l,h,_⟩ := checked mem; cases l <;> cases h),
+      fun _ _ _ _ _ _ hv _ hu => by rw [(clean_record hv).1] at hu; cases hu⟩ }
   · intro t u n m
     rw [(layout test t).2.1,(layout test u).2.1,Loc.meet.injEq,warp]
     tauto

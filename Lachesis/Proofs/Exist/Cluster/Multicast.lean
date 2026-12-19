@@ -122,11 +122,11 @@ private theorem tile_window {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Op
   exact all i (List.getElem?_eq_some_iff.mp (List.mk_mem_zipIdx_iff_getElem?.mp hi)).1
     b (List.mem_range.mp hb)
 
-variable {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {s : TState Reg} {dst src : Nat}
+variable {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {s : TState Reg} {dst src a : Nat}
   {sz : Span Reg} {ps : List (Option Nat × Nat)}
 
 private theorem window (geo : Frame ℓ d)
-    (hc : (ℓ.env d c t).copies s .cluster (.sp .global) dst src sz = some ps)
+    (hc : (ℓ.env d c t).copies s .cluster (.sp .global) dst src ((ℓ.env d c t).tmap a) sz = some ps)
     (low : ∀ p ∈ ps, sharedBase ≤ p.2 % PTX.ctaSharedWindow) :
     ∃ q, ∀ p ∈ ps, p.2 / PTX.ctaSharedWindow = q := by
   cases sz with
@@ -142,7 +142,7 @@ private theorem window (geo : Frame ℓ d)
   | tile cs =>
     simp only [Env.copies,ite_true,Option.bind_eq_bind,Option.bind_eq_some_iff] at hc
     obtain ⟨cs,_,m,hmap,_,_,_,_,h⟩ := hc
-    change ℓ.maps.lookup src = some m at hmap
+    change ℓ.maps.lookup a = some m at hmap
     exact tile_window (geo.elements _ (lookup_mem hmap)) h low
 
 private theorem mapped_at {α β : Type} {xs : List α} {ys : List β} {f : α → Option β}
@@ -154,10 +154,10 @@ private theorem mapped_at {α β : Type} {xs : List α} {ys : List β} {f : α �
   rw [hi] at e
   exact ⟨_,e⟩
 
-/-- Success at one recipient locates every original byte, including
+/-- Success at one recipient of a copy through a map the launch places locates every original byte, including
 the bytes filled with zeros. They all come from the same shared window. -/
 theorem Frame.offsets (geo : Frame ℓ d) {m : Nat} {w ad ld lf}
-    (hc : (ℓ.env d c t).copies s .cluster (.sp .global) dst src sz = some ps)
+    (hc : (ℓ.env d c t).copies s .cluster (.sp .global) dst src ((ℓ.env d c t).tmap a) sz = some ps)
     (hd : (w, ad) ∈ (ℓ.env d c t).dests .cluster (some m))
     (hw : ((ps.partition (·.1.isSome)).1.mapM fun p => do
       (ℓ.env d c t).locate w 1 (← ad p.2)) = some ld)

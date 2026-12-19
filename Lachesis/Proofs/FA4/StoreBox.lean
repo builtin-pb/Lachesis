@@ -43,11 +43,11 @@ theorem store_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .
   have hfoot := ht.footprint hps (show (1024 + sh) % 128 = 0 by omega)
   let cp := ps.filterMap fun (g, a) => g.map (some a, ·)
   have hcopies :
-      (ℓ.env d c t).copies s (.sp .global) (.sp .shared) (paramGeneric + 2359296) (1024 + sh) (.tile cs) =
-        some cp := by
+      (ℓ.env d c t).copies s (.sp .global) (.sp .shared) (paramGeneric + 2359296) (1024 + sh) (some m)
+        (.tile cs) = some cp := by
     have hsh := locate_shared hd hc (Or.inl rfl) c t (by omega : sh < 232448)
       (by decide : 1024 % 128 = 0) ha
-    simp [Env.copies, h₂, hmap, locate_global hd, hbase, hsh, ite_eq_left hcoords, hps, cp, guard]
+    simp [Env.copies, h₂, locate_global hd, hbase, hsh, ite_eq_left hcoords, hps, cp, guard]
   have hpair : ∀ p ∈ cp, ∃ a n, p = (some a, n) ∧ (some n, a) ∈ ps := by
     intro p hp
     obtain ⟨⟨g, a⟩, hg, he⟩ := List.mem_filterMap.mp hp
@@ -83,15 +83,19 @@ theorem store_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .
       obtain ⟨a, n, rfl, hn⟩ := hpair p hp
       rw [locate_global hd]
       exact (hc.output m hm).1 n ⟨_, _, _, _, hps, hn, rfl⟩)
+  obtain ⟨xs, hxs⟩ := Option.isSome_iff_exists.mp (mapM_isSome_of_map h₂)
   have hstep (v w : Val) :
       Instr.step (ℓ.env d c t) s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false)
-        [(v, w)] = some (⟨[[.issue .bulkGroup]], [[⟨ls, .read .weak (.feed .src) v⟩, ⟨ld, .copy 0⟩]]⟩, s.adv) := by
-    simp [-List.partition_eq_filter_filter, Instr.step, Env.dests, h₀, h₁, hcopies, hpartition, hls, hld, guard]
-  refine ⟨⟨[(.num 0, .num 0)], _, _, hstep _ _⟩, ?_⟩
-  intro vs r s' he
+        (none, [(v, w)]) = some (⟨[[.issue .bulkGroup]], [[⟨ls, .read .weak (.feed .src) v⟩, ⟨ld, .copy 0⟩]]⟩, s.adv) := by
+    simp [-List.partition_eq_filter_filter, Instr.step, Env.dests, h₀, h₁, hxs, hmap, hcopies, hpartition, hls, hld,
+      guard]
+  refine ⟨⟨(none, [(.num 0, .num 0)]), _, _, hstep _ _⟩, ?_⟩
+  rintro ⟨_ | _, vs⟩ r s' he
+  swap
+  · simp [Instr.step, h₀, h₁, hxs, hmap, guard] at he
   have hlen : vs.length = 1 := by
     by_contra hn
-    simp [Instr.step, Env.dests, h₀, h₁, guard, hn] at he
+    simp [Instr.step, Env.dests, h₀, h₁, hxs, guard, hn] at he
   obtain ⟨⟨v, w⟩, rfl⟩ := List.length_eq_one_iff.mp hlen
   rw [hstep] at he
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj he)

@@ -40,7 +40,7 @@ theorem chain_error {a b : Nat → Nat} {c j : Nat} {S R : ℝ} {U : Nat → ℝ
     |C| + (∑ i ∈ range (16*j), |A i * B i|) ≤ S →
     0 ≤ R → (∀ i < 16*j, 0 ≤ U i) →
     (∀ i < 16*j, A i ≠ 0 → B i ≠ 0 → place f (A i) * place f (B i) ≤ S + U i + R) →
-    ∃ d, chain (dot ⟨.tc,f,f,f32,f32,16,Env.b300,none⟩ blackwell [] []) a b c j = some d ∧
+    ∃ d, chain (dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ blackwell [] []) a b c j = some d ∧
       (f32.ex false d).fin = true ∧ |((f32.ex false d).toRat : ℝ)| ≤ 2^125 + j*2^36 ∧
       |((f32.ex false d).toRat : ℝ)| ≤ |C| + (∑ i ∈ range (16*j), |A i * B i|) ∧
       |((f32.ex false d).toRat : ℝ) - (C + ∑ i ∈ range (16*j), A i * B i)| ≤
@@ -136,7 +136,7 @@ theorem chain_pv {a b : Nat → Nat} {c j : Nat} {M ε : ℝ}
     let T := ∑ i ∈ range (16*j), P i
     let X := ∑ i ∈ range (16*j), P i * |V i|
     (∀ i < 16*j, 0 ≤ P i) → (∀ i < 16*j, P i ≠ 0 → |V i| ≤ M) →
-    ∃ d, chain (dot ⟨.tc,f,f,f32,f32,16,Env.b300,none⟩ blackwell [] []) a b c j = some d ∧
+    ∃ d, chain (dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ blackwell [] []) a b c j = some d ∧
       (f32.ex false d).fin = true ∧ |((f32.ex false d).toRat : ℝ)| ≤ |C| + X ∧
       |((f32.ex false d).toRat : ℝ) - (C + ∑ i ∈ range (16*j), P i * V i)| ≤
         (10*j/2^24)*(|C| + X) + min (ε*T/2^10) (X/2^11) + j/2^25 * M := by

@@ -949,6 +949,18 @@ theorem no_fresh : ∀ e, ¬(𝕏).IsMbarInit e := by
     rcases ev_cases hph hcan hx with ⟨-, -, -, -, ⟨s, v, h⟩ | ⟨s, n, h⟩ | ⟨v, h⟩⟩ | ⟨-, -, -, ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ |
       ⟨-, -, h⟩ | ⟨-, -, h⟩⟩ <;> cases h
 
+theorem no_restricted : ∀ e, ¬(𝕏).IsRestrictedFence e := by
+  rintro ⟨n, hg⟩ ⟨t, r, k, c, he⟩
+  cases n with
+  | unit _ _ _ => exact absurd hg (Real.not_unit (units hph hcan))
+  | init l => cases he
+  | own t' i' k' j' =>
+    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hg
+    rw [Real.ev_own hg hx] at he
+    obtain ⟨-, -, -, rfl⟩ := Event.own.inj he
+    rcases ev_cases hph hcan hx with ⟨-, -, -, -, ⟨s, v, h⟩ | ⟨s, n, h⟩ | ⟨v, h⟩⟩ | ⟨-, -, -, ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ |
+      ⟨-, -, h⟩ | ⟨-, -, h⟩⟩ <;> cases h
+
 /-- An observation ranks after what it observes (`Gen.Latest`). -/
 theorem obs_rank {w r : Real.Node runs} (h : (𝕏).Obs w r) : rank runs w < rank runs r := by
   rcases h with h | ⟨h, -⟩
@@ -1112,7 +1124,7 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
     · exact hp
     all_goals simp [Ev.Data] at hdb
   intro h
-  rcases Racer.cause_into T hback hu (no_fresh hph hcan) (by simp only [T]; simp [hpb]) h with
+  rcases Racer.cause_into T hback hu (no_fresh hph hcan) (no_restricted hph hcan) (by simp only [T]; simp [hpb]) h with
     hTa | ⟨z, hz, hTz⟩
   · simp only [T] at hTa
     rcases hTa with ⟨hc, h1⟩ | ⟨h0, -⟩

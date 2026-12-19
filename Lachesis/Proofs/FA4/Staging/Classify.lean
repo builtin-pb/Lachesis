@@ -26,8 +26,7 @@ theorem of_matrix (h : Matrix.Touch f G t p j e) (hl : G.In e l)
   subst p
   rw [Matrix.product_at hg hj] at hop
   exact .consume (b := b) (j := j) ⟨hi,hw,hw',hz,hg,hj,hu,⟨h.1,⟨h.edge.2,hop⟩,h.data⟩,
-    by simpa only [InRange,Exec.In,Exec.fp,he] using hr,
-    by simp [Exec.Writes,Exec.acc?,he,Lachesis.Op.writes]⟩
+    by simpa only [InRange,Exec.In,Exec.fp,he] using hr,_,_,he⟩
 
 theorem Source.idx_mem (s : Source) : s.idx ∈ [5,6,7] := by
   rcases s with _|(_|_) <;> simp [idx]

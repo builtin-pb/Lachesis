@@ -45,25 +45,26 @@ theorem barrier {b n f id k count} (hf : f = .sync ∨ f = .arrive)
     exact ⟨rfl,rfl⟩
 
 set_option maxHeartbeats 500000 in
-theorem product {elt acc ds as_ bs cs mt ws}
-    (line : Live env s (.mmaSync elt acc ds as_ bs cs))
-    (h : Instr.step env s (.mmaSync elt acc ds as_ bs cs) (mt,ws) = some (r,z)) :
-    ∃ x, legal env s x (.mmaSync elt acc ds as_ bs cs) ∧
-      ∀ ins (M : Mem L), Prepared P env s (.mmaSync elt acc ds as_ bs cs) x ins M := by
+theorem product {m k a b acc sat ds as_ bs cs mt ws}
+    (line : Live env s (.mmaSync m k a b acc sat ds as_ bs cs))
+    (h : Instr.step env s (.mmaSync m k a b acc sat ds as_ bs cs) (mt,ws) = some (r,z)) :
+    ∃ x, legal env s x (.mmaSync m k a b acc sat ds as_ bs cs) ∧
+      ∀ ins (M : Mem L), Prepared P env s (.mmaSync m k a b acc sat ds as_ bs cs) x ins M := by
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some'] at h
   obtain ⟨f,hf,_,⟨hd,ha,hb,hc,_⟩,xs,hxs,_,_,ys,hys,_⟩ := h
-  have he : (Numerics.Key.sync elt acc env.arch).check = .ok f := by
-    cases ho : (Numerics.Key.sync elt acc env.arch).check <;> simp [ho,Except.toOption] at hf
+  have he : (Numerics.Key.sync a b acc m k sat env.arch).check = .ok f := by
+    cases ho : (Numerics.Key.sync a b acc m k sat env.arch).check <;> simp [ho,Except.toOption] at hf
     rw [hf]
-  refine ⟨ys.foldr (fun x a => bits x 0 32 + 2 ^ 32 * a) 0,trivial,?_⟩
+  refine ⟨ys.foldr (fun x y => bits x 0 (max 32 a.bits) + 2 ^ (max 32 a.bits) * y) 0,trivial,?_⟩
   intro ins M
-  obtain ⟨ws',hlen,hbound,hok⟩ := sync_words env elt acc he xs ins
-  have hg := (Option.guard_eq_some' (p := ds.length = acc.bits / 8 ∧ as_.length = 4 ∧
-      bs.length = 2 ∧ cs.length = acc.bits / 8 ∧ ws'.length = 4 ∧ ∀ v ∈ ws', v < 2 ^ acc.bits) ()
-    ).mpr ⟨hd,ha,hb,hc,hlen,hbound⟩
+  obtain ⟨ws',hlen,hbound,hok⟩ := sync_words env he xs ins
+  have hg := (Option.guard_eq_some' (p := ds.length = m * acc.bits / (4 * max 32 acc.bits) ∧
+      as_.length = m * k * a.bits / (32 * max 32 a.bits) ∧ bs.length = k * a.bits / (4 * max 32 a.bits) ∧
+      cs.length = m * acc.bits / (4 * max 32 acc.bits) ∧
+      ws'.length = m / 4 ∧ ∀ v ∈ ws', v < 2 ^ acc.bits) ()).mpr ⟨hd,ha,hb,hc,hlen,hbound⟩
   have hg' := (Option.guard_eq_some' ()).mpr hok
-  let outs := (ws'.toChunks (32 / acc.bits)).map fun vs => vs.foldr (fun v hi => cat acc.bits hi v) 0
-  let next := (mmaSyncOuts env (.sync elt acc env.arch) (f [] []) xs ins).map fun _ =>
+  let outs := (ws'.toChunks (max 32 acc.bits / acc.bits)).map fun vs => vs.foldr (fun v hi => cat acc.bits hi v) 0
+  let next := (mmaSyncOuts env m (.sync a b acc m k sat env.arch) (f [] []) xs ins).map fun _ =>
     (ds.zip outs).foldl (fun t p => t.set p.1 p.2) s
   apply posted false
   intro a w
@@ -490,5 +491,6 @@ theorem prepare (geo : Fit P)
     · simp only [Instr.step,hl,Option.bind_eq_bind,Option.bind_some,check]
     · rintro _ ⟨⟩
       exact ⟨rfl,rfl⟩
+  case cpFenceProxy => exact (geo.maps.1 t g _ _ (List.mem_of_getElem? line)).elim
 
 end Lachesis.Exist.Lane

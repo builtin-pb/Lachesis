@@ -21,12 +21,17 @@ variable {i' n : Nat} (H : Execution d f G) (T : Trace d f)
 
 theorem InRange.cover (ev : (ℓ.prog d).Executes runs G) {v s : Nat} (h : InRange G e t.1 v s)
     (hf : G.ev x = .own t (t,n) 0 (.fence (.proxy (.sp .shared)))) : G.ProxyCovers x e := by
-  refine ⟨_,_,_,_,hf,?_⟩
+  refine .inl ⟨_,_,_,_,hf,?_⟩
   intro l hl
   obtain ⟨_,_,_,rfl⟩ := h l hl
   have ⟨_,_,_,_,_,_,_,hsp,hh,_⟩ := ev
   rw [Exec.cluOf,ev.own_cta hf,hh,hsp]
   exact ⟨fun _ => rfl,rfl,fun _ => rfl⟩
+
+/-- A store's source read is no map read. -/
+theorem Drain.proxy_ne (h : Drain f G t i g u j e) : G.proxy e ≠ .tensormap := by
+  obtain ⟨_,_,ev⟩ := h.ev
+  exact Exec.proxy_ne_tensormap (by simp [Exec.operand?,Exec.acc?,ev,Op.operand?])
 
 include H T
 
@@ -48,9 +53,10 @@ theorem Write.before_drain (h : Write f G t i g r k e) (h' : Drain f G t' i' g u
   obtain ⟨_,_,hx⟩ := h.ev
   have h₁ := Exec.path_plain (h.point.po H.events.upTo hp hv)
     (.inl (by simp [Exec.tcgen05,hx])) (by simp [Exec.tcgen05,he])
-  have hy := (h'.payload.place H h'.inside rfl).2
-  exact .inl ⟨hne,.inr ⟨by rw [hy]; simp [Exec.proxy,hx],v,.inl ⟨(h.range.cover H.events he),
-    ⟨e,v,.refl,.refl,.single h₁⟩⟩,⟨v,j,.refl,.single ⟨h'.payload.data.1,h'.payload.issue.1⟩,.single h₀⟩⟩⟩
+  have hy := (h'.payload.place H h'.inside rfl h'.proxy_ne).2
+  exact .inl ⟨hne,.inr ⟨by rw [hy]; simp [Exec.proxy,hx],v,.of (by simp [Exec.proxy,hx]) h'.proxy_ne
+    (.inl ⟨(h.range.cover H.events he),⟨e,v,.refl,.refl,.single h₁⟩⟩),
+    ⟨v,j,.refl,.single ⟨h'.payload.data.1,h'.payload.issue.1⟩,.single h₀⟩⟩⟩
 
 theorem Drain.completion (h : Drain f G t i g u j e)
     (hr : f.reached t ((Op.wait g).point i 0)) :
@@ -90,8 +96,8 @@ theorem Drain.before_write (h : Drain f G t i g u j e) (h' : Write f G t' i' g r
     (by simp [Exec.tcgen05,he]) (by simp [Exec.tcgen05,hx])
   have h₁ := Exec.path_plain (ha.po H.events.upTo hp hw)
     (.inl (by simp [Exec.tcgen05,hwait])) (by simp [Exec.tcgen05,he])
-  have hy := (h.payload.place H h.inside rfl).2
-  exact .inl ⟨hne,.inr ⟨by rw [hy]; simp [Exec.proxy,hx],v,.inl ⟨(h.inside.cover H.events he),
-    ⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩⟩,⟨v,x,.refl,.refl,.single h₀⟩⟩⟩
+  have hy := (h.payload.place H h.inside rfl h.proxy_ne).2
+  exact .inl ⟨hne,.inr ⟨by rw [hy]; simp [Exec.proxy,hx],v,.of h.proxy_ne (by simp [Exec.proxy,hx])
+    (.inl ⟨(h.inside.cover H.events he),⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩⟩),⟨v,x,.refl,.refl,.single h₀⟩⟩⟩
 
 end Lachesis.FA4.Staging

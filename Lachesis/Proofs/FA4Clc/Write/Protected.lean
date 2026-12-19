@@ -77,6 +77,7 @@ theorem Heap.protected (hd : decodeKernelText text = .ok d) (checked : Checked d
     · exact (store.writer.separate tr hc read hx).elim
     exact inj (write.writer.unique tr hd hc store.writer)
   obtain ⟨data,num⟩ := checked.ready.data hr he ha (single_of hd).2 ni mem (.inr store.plain)
+    fun _ _ h => store.noRead (Exec.reads_of_operand h)
   refine ⟨?_,?_,?_,?_,?_,?_,?_⟩
   · intro a x ne hw hm hi hi' ha hx _
     exact (ne ((unique hi (.inr hw) ha).trans (unique hi' hm hx).symm)).elim

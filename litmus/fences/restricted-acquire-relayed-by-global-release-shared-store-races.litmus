@@ -1,0 +1,30 @@
+name A store to shared memory released by fence.release.sync_restrict::shared::cta and acquired by fence.acquire.sync_restrict::shared::cluster, then relayed by the acquiring warp's st.release.global flag to a third warp, which reads the store: PTX gives the relay no order, so the read races (D-RACQ's looser half)
+records hardware/index/proxies-clc.md:6 (T992: the restricted acquire compiles to no instruction) (PTX S:27046-27054)
+status PTX: the restricted acquire's effect applies only to operations on .shared::cluster objects (S:27052-27054), so the acquiring warp's global release after it does not carry the store, which races with the third warp's read (S:7116-7119). No record of this program.
+note The model orders the store before every later operation of the acquiring thread (D-RACQ, at Exec.RestrictedSync), so the relay carries it and the program is clean; reading the acquire as ending the path at its thread's later .shared::cluster operations would race here.
+expect bad departs D-RACQ
+block 96
+decl .global .u32 g;
+local .shared .align 8 .b64 bar;
+local .shared .u32 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0;
+  st.shared.u32 [x], 1;
+  fence.release.sync_restrict::shared::cta.cluster;
+  mbarrier.arrive.relaxed.cluster.shared::cta.b64 _, [bar];
+thread 0 32
+  barrier.sync 0;
+  L:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  st.release.cta.global.u32 [g], 1;
+thread 0 64
+  barrier.sync 0;
+  L2:
+  ld.acquire.cta.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L2;
+  ld.shared.u32 %r1, [x];
+reads 2 1 0

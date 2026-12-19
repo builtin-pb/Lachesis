@@ -31,7 +31,7 @@ def predicted (g : Schedule Cut LocalWord Nat) (win : Nat → Nat → Fin 32)
     t.2 (elected (Blocks.wins (ℓ := ℓ) win t.1) t.2)
 
 theorem projections (path : Journey g G name tape (fun t => (runs t).length) h win v)
-    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
+    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
     (checked : Checked d g) (hr : (ℓ.prog d).Runs runs)
     (he : (ℓ.prog d).Executes runs G) (adm : G.Admitted)
     (inj : Function.Injective name)
@@ -43,7 +43,7 @@ theorem projections (path : Journey g G name tape (fun t => (runs t).length) h w
         g (g.expand g.start (route (ℓ := ℓ) v j)) T := by
   obtain ⟨_,r,_,_,_,_,account⟩ := path
   have B := Exec.Protocol.Prefix.full he
-  have reserved := (checked.confined (spaces hd) block hr tape hn).1
+  have reserved := (checked.confined (spaces hd) block single hr tape hn).1
   have fence := checked.ready.fenced h.unpaired checked.after hr B 0
   obtain ⟨paths,reads,_,_,all⟩ := account
   obtain ⟨_,ok⟩ := checked.ready.phases

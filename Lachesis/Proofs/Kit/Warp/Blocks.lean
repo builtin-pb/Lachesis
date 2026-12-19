@@ -87,6 +87,16 @@ private theorem instr_blocks (hp : env.pair = none) {c : Choice i}
     obtain ⟨_,_,_,_,_,_,_,_,_,_,h⟩ := h
     split at h <;> simp only [Option.bind_eq_some_iff,Option.some.injEq,Prod.mk.injEq] at h <;>
       cases_type* Exists And <;> subst_vars <;> simp [Classified,classified]
+  case cpFenceProxy =>
+    obtain ⟨mt, v, n⟩ := c
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
+    obtain ⟨_, -, _, -, ⟨r0, s0⟩, hm, ls, -, h⟩ := h
+    have hy := meeting (by simp [Classified]) hm
+    split at h <;> simp only [Option.bind_eq_some_iff, Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
+    · obtain ⟨-, -, lw, -, rfl, -⟩ := h
+      simpa [Classified, classified, Op.blocks] using hy
+    · obtain ⟨rfl, -⟩ := h
+      simpa [Classified, classified, Op.blocks] using hy
   case' bar f => cases f
   all_goals
     simp only [Instr.step,loadStep,Env.peerWait_unpaired hp,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,

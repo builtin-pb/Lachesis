@@ -27,6 +27,7 @@ FAMILY = {
     'lop3': r'LOP3|PLOP3|LOP|MOV|IMAD\.MOV|SEL|CS2R', 'setp': r'ISETP|PLOP3|SEL|LOP3|ISETP\.\w+\.X',
     'selp': r'SEL|FSEL|ISETP', 'cvt': None, 'mov': None, 'pack': None, 'unpack': None, 'chain': r'.',
     'control': r'.',
+    'abs': r'IABS|IADD3|SEL', 'dp4a': r'IDP\.4A', 'dp2a': r'IDP\.2A', 'narrow': r'F2FP|F2F', 'rs': r'F2FP\.\S*\.RS',
     'float': r'FADD|FMUL|FFMA|FMNMX|FSETP|FSET|HADD2|HFMA2|HMUL2|HMNMX2|HSETP2|F2F|F2FP|I2F|F2I|MUFU|DADD|DFMA|'
              r'DMUL|DSETP|DMNMX|FCHK|CALL|LOP3|PRMT|IMAD|FSEL|SEL|FMUL2|FADD2|FFMA2|FRND|I2FP|F2IP|HADD2\.F32',
 }

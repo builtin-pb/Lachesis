@@ -5,7 +5,7 @@ import Model.Syntax
 namespace Lachesis
 
 def detOp : AluOp → Bool
-  | .div .. | .rem .. | .flt .. | .fcvt .. => false
+  | .div .. | .rem .. | .flt .. | .fcvt .. | .rs .. => false
   | .bfe w _ => w != 64
   | .bfi w => w != 64
   | .neg w => w != 16

@@ -248,7 +248,7 @@ def span (v : String) (c b : Nat) := Mailbox.span v c b 4
 
 structure Evidence (a : GrantSlot) (v : String) (b : Nat)
     (tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t)) : Prop where
-  single : d.cluster = (1,1,1)
+  single : ℓ.cluster = (1,1,1)
   unpaired : d.paired = false
   lines : a.Program d.body
   seen : (a.watch d.body.length).Passes tape

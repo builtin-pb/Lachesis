@@ -184,9 +184,11 @@ theorem merge :
   have counts : Exist.Counts (ℓ.prog d) := by
     intro t u j g b x w _ h
     exact (Bool.false_ne_true (hd.calm _ (List.mem_of_getElem? h))).elim
-  exact Exist.realizable_of_safe (Exist.fit_of_decoded hdec hd.cluster counts
+  exact Exist.realizable_of_safe (Exist.fit_of_decoded hdec hc.cluster hd.peers counts
     (fun _ _ _ _ _ h => (Bool.false_ne_true (hd.calm _ h)).elim)
-    (by simp [Realizable.Elements,hc.maps])) hs
+    (by simp [Realizable.Elements,hc.maps])
+    ⟨fun _ _ _ _ h => (Bool.false_ne_true (hd.calm _ h)).elim,
+      fun _ _ _ _ _ _ hv _ hu => by rw [(valid_calm hd.calm hv).1] at hu; cases hu⟩) hs
 
 #print axioms merge
 #print axioms non_split_preserved

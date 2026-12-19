@@ -72,9 +72,10 @@ structure LitmusThread where
 
 /-- A litmus file's tensor map line,
 `tensormap VAR = TENSOR .type dims {..} strides {..} box {..} steps {..} swizzle none|32|64|128 [atom 32|64]`
-(`Tools/Runner.lean`). The launch places the map at the `.param` variable `varId` (`Env.tmap`), over the `.global`
-variable `tensor`. It holds the element type, the sizes, the strides from axis 1 in bytes, the box and traversal
-strides (`Axis`), the swizzle's span (16 for none) and its atom (16 where the line gives none). -/
+(`Tools/Runner.lean`). The launch places the map at the `.param` variable `varId` (`Env.tmap`), whose first 128 bytes
+are its bits (`mapBits`), over the `.global` variable `tensor`. It holds the element type, the sizes, the strides from
+axis 1 in bytes, the box and traversal strides (`Axis`), the swizzle's span (16 for none) and its atom (16 where the
+line gives none). -/
 structure TmapDecl where
   varId : Nat
   tensor : Nat

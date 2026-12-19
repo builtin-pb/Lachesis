@@ -7,7 +7,8 @@ import Proofs.FA4.Output.Maxima
 **What is proved.** `host_attention` is the theorem to read. The front end decodes the kernel's PTX, and for every
 host launch in range (`Host.Range`) the decoded program has three properties:
 1. the program is safe (`Prog.Safe`): no admitted execution races, faults or hangs;
-2. some complete run has an admitted execution, so the third conclusion is not vacuous;
+2. where the kernel's tile copies read the maps the launch places (`Exist.PlacedMaps`), some complete run has an
+   admitted execution, so the third conclusion is not vacuous;
 3. on inputs meeting `Values`, every complete admitted execution leaves, at every query row, column, head and batch
    whose row budget κ (below) is at most 2¹⁰, a finite O element within the bound below of exact attention over the
    reals, and a finite LSE element within its bound of the exact log-sum-exp (`Within`).
@@ -96,11 +97,11 @@ within PTX's stated error, "ulp" read as representable steps (`Model/Approx.lean
 scale and with arbitrary contents in one allocation. `nonzero_inputs`: every geometry in range also has nonzero
 inputs meeting `Values` with κ = 18225/512 on every row, so the third conclusion covers every element.
 `Sample.host_overflow`: at a host launch in range with inputs meeting `Values` but κ > 2¹⁰, complete admitted
-executions exist and every one stores −∞ in the first row's LSE. `Sample.guard_witness`: with seqQ = 2³² − 1, which
-the signed query count in `Shape` excludes, a launch meeting `Contract` and `TileInputs` has a complete admitted run
-that fails the output conclusion (the first row's LSE stays 0 where the reference is ln 2). `Contract.missing_last`:
-at a partial last batch, which `Shape.wholeBatches` excludes, a valid (query block, head, batch) triple is never
-scheduled.
+executions exist (where the tile copies read the maps the launch places) and every one stores −∞ in the first row's
+LSE. `Sample.guard_witness`: with seqQ = 2³² − 1, which the signed query count in `Shape` excludes, a launch meeting
+`Contract` and `TileInputs` has a complete admitted run (likewise) that fails the output conclusion (the first row's
+LSE stays 0 where the reference is ln 2). `Contract.missing_last`: at a partial last batch, which
+`Shape.wholeBatches` excludes, a valid (query block, head, batch) triple is never scheduled.
 -/
 
 namespace Lachesis.FA4.Out
@@ -126,13 +127,13 @@ def Within (ℓ : KLaunch) (d : KDecoded) {E : Type} (X : Exec (ids (Thread ℓ)
       |(l.toRat : ℝ) - attnL f16 ℓ d n i h b| ≤ logError (keys ℓ) κ + |attnL f16 ℓ d n i h b| / 2^22
 
 /-- **The same for every launch the contract admits.** One decoding `d` of the text and, for every launch `ℓ` with
-`Contract ℓ d`, three conclusions: the program is safe; some complete run has an admitted execution; and under
-`Shape` and `Values`, every complete admitted execution is `Within` the bound at every query row, head and batch of
-the launch. -/
+`Contract ℓ d`, three conclusions: the program is safe; where the kernel's tile copies read the maps the launch places
+(`Exist.PlacedMaps`), some complete run has an admitted execution; and under `Shape` and `Values`, every complete
+admitted execution is `Within` the bound at every query row, head and batch of the launch. -/
 theorem attention :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ, Contract ℓ d →
       (ℓ.prog d).Safe ∧
-      (∃ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X ∧ X.Admitted) ∧
+      (Exist.PlacedMaps (ℓ.prog d) → ∃ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X ∧ X.Admitted) ∧
       (Shape ℓ d → Values f16 ℓ d → ∀ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X → X.Admitted →
         Within ℓ d X (seqQ ℓ) (heads ℓ) (batches ℓ)) := by
   have decoded (x : Except String KDecoded) (h : x.toOption.isSome) : ∃ d, x = .ok d := by
@@ -141,8 +142,10 @@ theorem attention :
     | ok d => exact ⟨d,rfl⟩
   obtain ⟨d,hd⟩ := decoded _ decodes
   refine ⟨d,hd,fun ℓ hc => ?_⟩
-  obtain ⟨safe,⟨r,hcpl,hr,E,X,hex,had⟩,_⟩ := Proof.claim hd hc
-  refine ⟨safe,⟨E,X,⟨r,hr,hcpl,hex⟩,had⟩,?_⟩
+  obtain ⟨safe,real,_⟩ := Proof.claim hd hc
+  refine ⟨safe,fun maps => ?_,?_⟩
+  · obtain ⟨r,hcpl,hr,E,X,hex,had⟩ := real maps
+    exact ⟨E,X,⟨r,hr,hcpl,hex⟩,had⟩
   intro hs hv E X hx had i hi e he h hh b hb
   dsimp only
   intro hk
@@ -158,7 +161,8 @@ theorem attention :
 for every host launch `x` with `x.Range`, three conclusions:
 1. safe (`Prog.Safe`): nothing undefined, no race or other wrong step in any admitted execution, every run bounded,
    nothing faulty at the end, and no hang (under D-FAIR);
-2. some complete run has an admitted execution, so the third conclusion is not vacuous;
+2. where the kernel's tile copies read the maps the launch places (`Exist.PlacedMaps`), some complete run has an
+   admitted execution, so the third conclusion is not vacuous;
 3. if the inputs meet `Values`, every complete admitted execution is `Within` the bound: each logical O and LSE
    element, at every query row i < sq, column e < 128, head h < nh and batch b < nb whose row budget κ is at most
    2¹⁰, is finite and within its error estimate.
@@ -169,7 +173,7 @@ theorem host_attention :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ x : Host, x.Range →
       let ℓ := launch x
       (ℓ.prog d).Safe ∧
-      (∃ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X ∧ X.Admitted) ∧
+      (Exist.PlacedMaps (ℓ.prog d) → ∃ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X ∧ X.Admitted) ∧
       (Values f16 ℓ d → ∀ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X → X.Admitted →
         Within ℓ d X x.sq x.nh x.nb) := by
   obtain ⟨d,hd,all⟩ := attention

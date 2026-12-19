@@ -100,9 +100,20 @@ def namedOf (texts : Array String) (ds : List PTX.VarDecl) (others : List String
   let words := bodyWords items
   pure (texts.toList.findIdxs words.contains)
 
-/-- The fixed special registers the statements name, each once in order of use (PTX spellings, S:2314–2393). -/
+/-- Whether a statement reads the cluster's shared window (`spaceWindow`), whose size is the cluster's CTA count's
+(S:47253–47254): `cvta` (S:19528–19614) or `isspacep` (S:19469–19477) at `.shared::cluster`. -/
+def Stmt.clusterWindow (s : Stmt) : Bool :=
+  match s.op with
+  | "cvta" :: q | "isspacep" :: q => q.contains "shared::cluster"
+  | _ => false
+
+/-- The fixed special registers the statements read, each once in order of use (PTX spellings, S:2314–2393): those they
+name, and `%cluster_nctarank` where a statement reads the cluster's shared window, whose size it gives
+(`Stmt.clusterWindow`, `spaceWindow`). -/
 def launchedUsedOf (items : List BItem) : List PTX.SReg :=
-  ((bodyWords items).filterMap fun name => launched.find? (fun r => r.print == name)).eraseDups
+  ((items.flatMap fun i => bodyWords [i] ++ match i with
+      | .stmt st => if st.clusterWindow then [PTX.SReg.clusterNctarank.print] else []
+      | _ => []).filterMap fun name => launched.find? (fun r => r.print == name)).eraseDups
 
 /-- The launched special registers' names and the decoder state for the first register slots, indexed by `used` as in
 `threadEnv`. -/
@@ -356,18 +367,8 @@ def bodyVars (items : List BItem) : List Decl :=
 /-! ## A kernel -/
 
 /-- Whether a statement of `ss` pairs CTAs: one naming `.cta_group::2`, a copy included (S:22391–22392). Each CTA then
-needs its peer, the CTA whose rank differs in the last bit (S:41076–41077). -/
+needs its peer, the CTA whose rank differs in the last bit (S:41076–41077; `checkCluster`). -/
 def needsPeers (ss : List Stmt) : Bool := ss.any (·.ctaGroup == some "cta_group::2")
-
-/-- **Checks the cluster a program is read at** (`KDecoded.cluster`, or a litmus launch's in `readLitmus`), for its
-statements `ss`. Not covered: a cluster of other than 1 to 32 CTAs, a rank being a bit of a CTA mask of at most 32 bits
-(S:45152–45154, `Env.rank`). Refused: an odd number of CTAs where a statement needs a peer (`needsPeers`), the last
-rank having none (S:41076–41077; ptxas 13.3 accepts it). -/
-def checkCluster (ss : List Stmt) (shape : Nat × Nat × Nat) : Except String Unit := do
-  if !(0 < PTX.vol shape && PTX.vol shape ≤ 32) then
-    throw "not covered: a cluster of no CTA or of more than 32 (a rank is a bit of a CTA mask, 32 bits at most, S:45152-45154; Env.rank)"
-  if needsPeers ss && PTX.vol shape % 2 == 1 then
-    throw "refused: .cta_group::2 in a cluster of an odd number of CTAs, whose last rank has no peer (S:41076-41077)"
 
 /-- **The kernel decode** (`Kernel.lean`): a kernel's text read with no launch. The kernel is the `.entry` named
 `name`, or with no name the module's one `.entry`; each `.entry` "defines a kernel entry point" (S:48474), the others
@@ -377,10 +378,13 @@ names sits after the static `.shared` variables with no bytes of its own; the la
 (`KDecoded.vars`). `buildLayout` does not cover any other named `.extern .shared` declaration. The code gives the
 fixed special registers its first register slots, in order of use. The entry's body is a block inside its
 parameters', inside the module's, and the module's functions it calls are read in place (`readBody`), their bodies
-counted among its statements wherever the decode reads them. It is read at one cluster (`KDecoded.cluster`), as
-`checkCluster` admits. Not covered: a module-level `.param` variable (S:3084–3087); a function defined twice, or
-declaring a variable in its body. Refused: a module not beginning with `.version` and
-`.target` (S:1890–1891); a target `targetsOf` refuses; several `.entry` declarations and no name; a `setmaxnreg.inc` no
+counted among its statements wherever the decode reads them. It is read with no cluster shape, which the launch gives
+(`KLaunch.cluster`). A kernel whose directives and pairing admit no launch is refused, so no claim about its launches is
+vacuous for them. Its least launch, which fails their checks (`checkCluster`, `PTX.checkLaunchDirectives`) only if every
+launch does, finds it: one cluster of the `.reqnctapercluster` shape, else of two CTAs where the kernel pairs them
+(`needsPeers`), else of one, in blocks of the `.reqntid` shape, else of one thread. Not covered: a module-level
+`.param` variable (S:3084–3087); a function defined twice, or declaring a variable in its body. Refused: a module not
+beginning with `.version` and `.target` (S:1890–1891); a target `targetsOf` refuses; several `.entry` declarations and no name; a `setmaxnreg.inc` no
 release can serve (`registerPool`). The module's `.const` variables (S:3007–3025) are laid out nowhere: `ld.const` is
 refused (`ld`), and a word naming one names nothing, so is not covered. -/
 def decodeKernelText (text : String) (name : Option String := none) : Except String KDecoded := do
@@ -409,12 +413,19 @@ def decodeKernelText (text : String) (name : Option String := none) : Except Str
   if !(bodyVars calls).isEmpty then throw "not covered: a variable declared in a .func body"
   let stmts := (body ++ calls).filterMap fun | .stmt s => some s | _ => none
   registerPool dirs (dirs.findSome? fun | .reqntid e | .maxntid e => some (PTX.vol e) | _ => none) stmts
-  -- `paired`: the `tcgen05` group (S:41557); `needsPeers`: any `.cta_group::2`, a copy's included (S:22391–22392). So
-  -- a kernel that pairs only its copies is read at clusters of 2 with `tcgen05` unpaired (`ClusterLaunch.mixed_groups`)
+  -- `paired`: the `tcgen05` group (S:41557); `peers`: any `.cta_group::2`, a copy's included (S:22391–22392). So a
+  -- kernel that pairs only its copies needs even clusters with `tcgen05` unpaired (`ClusterLaunch.mixed_groups`)
   let paired ← kernelGroup stmts
+  let peers := needsPeers stmts
+  -- a kernel whose directives and pairing admit no launch is refused: its least launch (the module doc) is checked as
+  -- `KLaunch.Admits` checks each launch against them
   let cluster := (dirs.findSome? fun | .reqnctapercluster e => some e | _ => none).getD
-    (if needsPeers stmts then 2 else 1, 1, 1)
-  checkCluster stmts cluster
+    (if peers then (2, 1, 1) else (1, 1, 1))
+  checkCluster peers cluster
+  let _ ← (PTX.checkLaunchDirectives dirs
+      { grid := cluster, block := (dirs.findSome? fun | .reqntid e => some e | _ => none).getD (1, 1, 1),
+        cluster := some cluster }).mapError
+    (s!"refused: a kernel whose directives admit no launch, its least failing: {·}")
   let declarations := tops.filterMap fun | .decl d => some d | _ => none
   if declarations.any (·.space == "param") then throw "not covered: a .param variable outside an .entry (S:3084-3087)"
   if declarations.any (·.space == "reg") then throw "refused: a .reg at module scope (ptxas: \"not allowed with ABI\")"
@@ -430,14 +441,14 @@ def decodeKernelText (text : String) (name : Option String := none) : Except Str
   let V ← Vars.of names layout
   let used := launchedUsedOf (body ++ calls)
   let (sreg, initial) := launchedSlots used
-  let E : Names := { name := fun _ => none, sreg, cluster := PTX.vol cluster }
+  let E : Names := { name := fun _ => none, sreg }
   let nm := (modDecls.map (·.items.length)).sum
   let module := frameOf V texts names (List.range nm)
   let frames := [[], frameOf V texts names (List.range' nm ps.length), module]
   let ((b, _, _, _, _, _), st) ← (readBody E V frames initial.regs.length (names.toList.drop (nm + ps.length)) body 1
     { funcs, module } funcs.length).run initial
   let (body, _) ← codeOf [b]
-  pure { body, sregs := used, V, ext := ext.head?.map fun i => names.getD i.varId "", dirs, cluster, paired,
+  pure { body, sregs := used, V, ext := ext.head?.map fun i => names.getD i.varId "", dirs, peers, paired,
          warned := st.warned }
 
 /-! ## A litmus file -/
@@ -609,8 +620,8 @@ def readLitmus (text : String) : Except String LitmusRead := do
   let stmts := bodies.flatten.filterMap fun | .stmt s => some s | _ => none
   registerPool L.dirs (some (PTX.vol cfg.block)) stmts
   let paired ← kernelGroup stmts
-  checkCluster stmts cdims
-  let E : Names := { name := fun _ => none, cluster := PTX.vol cdims, sreg }
+  checkCluster (needsPeers stmts) cdims
+  let E : Names := { name := fun _ => none, sreg }
   -- each header variable, whether a `local` line declares it (in the kernel's block) or a `decl` line (the module's)
   let inKernel := L.vars.flatMap fun (local?, d) => d.items.map fun _ => local?
   let modFrame := frameOf V texts names (inKernel.findIdxs (!·))
@@ -627,23 +638,24 @@ def readLitmus (text : String) : Except String LitmusRead := do
   if (maps.map (·.1)).eraseDups.length != maps.length then throw "not covered: two tensor maps for one variable"
   let arch := L.arch.getD Env.b300
   for (_, i) in code do
-    if let .mmaSync elt acc .. := i then
-      if (Numerics.Key.sync elt acc arch).check.toOption.isNone then
-        throw s!"refused: mma.sync on arch {arch} (unmeasured in MMA-Sim, D15; S:34102-34310)"
+    if let .mmaSync m k a b acc sat .. := i then
+      if (Numerics.Key.sync a b acc m k sat arch).check.toOption.isNone then
+        throw s!"refused: mma.sync path unmeasured on arch {arch} (D15; S:34102-34310)"
   let threads := (places.zip starts).map fun ((cta, tid), e) =>
     let here := places.filter (·.1 == cta)
     let warps := (here.map (·.2 / 32)).eraseDups.length
     let cluSize := (places.filter fun th => K.clu th.1 == K.clu cta).length
     let wgLanes := ((here.filter (·.2 / wgThreads == tid / wgThreads)).map fun th => 2 ^ (th.2 % wgThreads)).sum
     let env := threadEnv K cfg.block cta tid code e used (V.locateIn K cta tid)
-      arch maps paired warps cluSize wgLanes
+      arch maps mapOfBits paired warps cluSize wgLanes
     { cta, env : Thr }
   let bytes := V.vars.flatMap fun v => match v.space with
     | .shared => ctas.flatMap fun k => (List.range v.size).map fun b => (Loc.byte v.name (some (k, none)) b, none)
     | .local => places.flatMap fun (c, t) => (List.range v.size).map fun b => (Loc.byte v.name (some (c, some t)) b, none)
     | _ => (List.range v.size).map fun b => (Loc.byte v.name none b,
-      if b < 128 && L.tmaps.any fun d => names[d.varId]? == some v.name then none
-      else some (v.initByte b))
+      match (L.tmaps.zip maps).find? (names[·.1.varId]? == some v.name) with
+      | some (_, _, m) => if b < 128 then some (bits (mapBits m) (8 * b) 8) else some (v.initByte b)
+      | none => some (v.initByte b))
   pure ⟨{ threads, bytes, clusters := K }, V, L,
     (0 :: lits).eraseDups, st.warned⟩
 

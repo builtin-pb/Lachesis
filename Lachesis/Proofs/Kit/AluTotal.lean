@@ -44,7 +44,7 @@ private theorem round_fits {f : Fmt} (hf : bounded f)
 /-- Restrict the result formats and exclude 16-bit negation, which has
 no result on −32768 (D-NEG). -/
 def supports (test : Fmt → Bool) : AluOp → Bool
-  | .flt _ f .. | .fcvt _ f .. => test f
+  | .flt _ f .. | .fcvt _ f .. | .rs f .. => test f
   | .neg w => w != 16
   | _ => true
 

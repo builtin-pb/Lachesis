@@ -396,7 +396,7 @@ theorem progress (ht : vals (.tid .x) < 2 ^ 32) (f : List Loc → Val) (ins : Of
     unfold Valid
     simp only [hcode, hpc, List.map_cons, List.map_nil, List.cons_append, List.nil_append, List.getElem?_cons_succ,
       List.getElem?_cons_zero, body]
-    refine ⟨[(v', w')], ?_⟩
+    refine ⟨(none, [(v', w')]), ?_⟩
     rw [step_unguarded hf, hst]; rfl
   · interval_cases k
     all_goals try (simp [ann] at hA; done)

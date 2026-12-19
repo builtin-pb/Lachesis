@@ -4,7 +4,7 @@ import Mathlib.Data.Finset.Card
 /-! # A ranked execution is admitted
 
 An execution has one rank for program order, issues, dependencies (`Exec.Dep`), pipelined pairs and
-completions. Dependencies include reads-from, a copy's source and the operands of an MMA result. A
+completions. Dependencies include reads-from, a copy's source, the operands of an MMA result and a unit's map read. A
 signal can follow a write in the same unit. Every read takes the last earlier write of each byte,
 coherence ranks overlapping writes, and the Fence-SC order ranks SC fences. `Ranked.admitted` derives
 all the order axioms. Each witness supplies well-formed reads, their values and `WaitsSatisfied`. -/
@@ -49,7 +49,7 @@ theorem trans_rank {R : E → E → Prop} (hR : ∀ a b, R a b → rk a < rk b) 
 include h
 
 theorem rf (w l r) (hwr : G.rf w l r) : rk w < rk r :=
-  h.dep w r (.inr (.inr ⟨l, hwr⟩))
+  h.dep w r (.inr (.inr (.inr ⟨l, hwr⟩)))
 
 theorem waits (a b) (hw : G.Enables a b) : rk a < rk b := by
   rcases hw with ⟨-, hp, -⟩ | hu | ⟨hr, -⟩
@@ -59,7 +59,7 @@ theorem waits (a b) (hw : G.Enables a b) : rk a < rk b := by
 
 theorem obs {a b : E} (ho : G.Obs a b) : rk a < rk b := by
   rcases ho with ho | ⟨ho, -⟩ <;>
-    refine trans_rank ?_ ho <;> exact fun a b e => h.dep a b (.inr (.inr e.1))
+    refine trans_rank ?_ ho <;> exact fun a b e => h.dep a b (.inr (.inr (.inr e.1)))
 
 theorem sync {x y : E} (hs : G.Sync x y) : rk x < rk y := by
   obtain ⟨hsc | ⟨w, r, ⟨-, hrel⟩, ho, ⟨-, -, hacq⟩⟩, -⟩ := hs
@@ -86,15 +86,6 @@ theorem bedge {u v : E} (hb : G.BaseEdge u v) : rk u < rk v := by
 theorem base {u v : E} (hb : G.BasePath u v) : rk u < rk v :=
   trans_rank (fun _ _ e => h.bedge e) hb
 
-theorem initHop {x y : E} (hi : G.MbarInitSync x y) : rk x < rk y := by
-  obtain ⟨-, f, hpo, -, hs⟩ := hi
-  exact (h.po _ _ hpo).trans (h.sync hs)
-
-theorem exit_ {x s : E} (he : G.CarriedBy x s) : rk x < rk s := by
-  rcases he with hr | hi
-  · exact h.rep _ _ hr
-  · exact h.initHop hi
-
 omit h in
 /-- An optional step of a relation that goes up. -/
 theorem refl_rank {R : E → E → Prop} (hR : ∀ a b, R a b → rk a < rk b) {a b : E} (hab : Relation.ReflGen R a b) :
@@ -102,6 +93,28 @@ theorem refl_rank {R : E → E → Prop} (hR : ∀ a b, R a b → rk a < rk b) {
   rcases hab with _ | hab
   · exact .inl rfl
   · exact .inr (hR _ _ hab)
+
+theorem restrictedHop {x y : E} (hi : G.RestrictedSync x y) : rk x < rk y := by
+  obtain ⟨f, ⟨-, s, hxs, hsf⟩, hs⟩ := hi
+  have := h.sync hs
+  have h2 := h.base hsf
+  rcases refl_rank (fun _ _ e => h.rep _ _ e) hxs with rfl | h1 <;> omega
+
+theorem tcHop {c f : E} (ht : G.TcHop c f) : rk c < rk f := by
+  obtain ⟨-, w, r, ho, -, hp, hw⟩ := ht
+  have hcw : rk c ≤ rk w := by
+    rcases hw with rfl | ⟨b, hb, -, hbw⟩
+    · exact le_refl _
+    · exact le_of_lt ((h.base hb).trans (h.po _ _ hbw))
+  have := h.obs ho
+  have := h.po _ _ hp
+  omega
+
+theorem exit_ {x s : E} (he : G.CarriedBy x s) : rk x < rk s := by
+  rcases he with hr | hi | ⟨-, c, hc, ht⟩
+  · exact h.rep _ _ hr
+  · exact h.restrictedHop hi
+  · exact (h.rep _ _ hc).trans (trans_rank (fun _ _ e => h.tcHop e) ht)
 
 /-- `BaseCause` goes up, strictly between distinct events. -/
 theorem reach {x y : E} (hr : G.BaseCause x y) : x = y ∨ rk x < rk y := by
@@ -115,7 +128,13 @@ theorem reach {x y : E} (hr : G.BaseCause x y) : x = y ∨ rk x < rk y := by
 theorem ppBase {x y : E} (hp : G.ProxyPreserved x y) : rk x < rk y := by
   obtain ⟨hne, ⟨hr, -⟩ | ⟨-, f, hc, h2⟩⟩ := hp
   · exact (h.reach hr).resolve_left hne
-  · have h1 : x = f ∨ rk x < rk f := hc.elim (fun p => h.reach p.2) (fun p => .inr (h.rep _ _ p.2))
+  · have h1 : x = f ∨ rk x < rk f := by
+      unfold Exec.Cross at hc
+      split at hc
+      · obtain ⟨-, -, -, -, -, -, -, -, q, -, -, -, -, -, -, hxq, hqf⟩ := hc
+        rcases h.reach hxq with rfl | h1 <;> rcases h.reach hqf with rfl | h2
+        exacts [.inl rfl, .inr h2, .inr h1, .inr (h1.trans h2)]
+      · exact hc.2.elim (fun p => h.reach p.2) (fun p => .inr (h.rep _ _ p.2))
     rcases h1 with rfl | h1 <;> rcases h.reach h2 with rfl | h2
     · exact absurd rfl hne
     · exact h2
@@ -194,7 +213,7 @@ end Lachesis.Ranked
 #print axioms Lachesis.Ranked.Ranked.sync
 #print axioms Lachesis.Ranked.Ranked.bedge
 #print axioms Lachesis.Ranked.Ranked.base
-#print axioms Lachesis.Ranked.Ranked.initHop
+#print axioms Lachesis.Ranked.Ranked.restrictedHop
 #print axioms Lachesis.Ranked.Ranked.exit_
 #print axioms Lachesis.Ranked.Ranked.reach
 #print axioms Lachesis.Ranked.Ranked.cause

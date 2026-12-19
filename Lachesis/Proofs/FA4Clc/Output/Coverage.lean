@@ -61,7 +61,7 @@ theorem owner (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
       ∃ m ≤ (v c).extra, (v c).tile (ℓ := ℓ) c m = p := by
   let j : Fin ℓ.nctas := ⟨linearIndex ℓ.grid p,hp.linear.1⟩
   have red (t : Thread ℓ) : (ℓ.prog d).clu ((ℓ.prog d).cta t) = t.1.val := by
-    simp [KLaunch.prog,KLaunch.clusters,(single_of hd).1,Clusters.clu]
+    simp [KLaunch.prog,KLaunch.clusters,hc.cluster,Clusters.clu]
   let t : Thread ℓ := (j,⟨0,by simp [KLaunch.nthreads,block_of hd hc.admits,PTX.vol]⟩)
   obtain ⟨s,run,exit|⟨u,n,r,k,issue,yes⟩⟩ := done t
   · refine ⟨j,⟨t,red t,?_⟩,0,Nat.zero_le _,hp.linear.2⟩
@@ -81,13 +81,13 @@ theorem owner (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     exact ⟨_,_,_,_,ev,by rw [ct,cl]; exact red u,rfl⟩
   have eq := (hist u.1).2.2 req ev
   have ok : r.testBit clcSuccess := by
-    change clcAnswer (ℓ.clusters d) r = some (some _) at yes
+    change clcAnswer (ℓ.clusters) r = some (some _) at yes
     cases hz : r.testBit clcSuccess
     · simp [clcAnswer,hz] at yes
     rfl
   refine ⟨u.1,started,m+1,((v u.1).more m).mp (by rw [eq]; exact ok),?_⟩
   rw [Stream.tile,eq]
-  obtain ⟨hin,hidx⟩ := answer_inside (K := ℓ.clusters d) yes
+  obtain ⟨hin,hidx⟩ := answer_inside (K := ℓ.clusters) yes
   exact hin.linear.2.symm.trans ((congrArg (pos ℓ.grid) hidx).trans hp.linear.2)
 
 #print axioms Shape.covers

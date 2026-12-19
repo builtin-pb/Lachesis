@@ -1,0 +1,94 @@
+T1645: the SASS of each form, run hw3, ptxas 13.3.73 -O3 sm_103a (run-hw3/13.3.73/sass/<form>.sass); the form's instructions only, the loads and stores around them omitted.
+
+== abs.s16
+/*00e0*/                   PRMT R0, R2, 0x9910, RZ ;
+/*00f0*/                   IABS R0, R0 ;
+/*0100*/                   PRMT R7, R0, 0x7710, RZ ;
+
+== abs.s32
+/*00e0*/                   IABS R0, R2 ;
+/*00f0*/                   MOV R7, R0 ;
+
+== abs.s64
+/*00e0*/                   IADD3 R7, P1, PT, RZ, -R2, RZ ;
+/*00f0*/                   ISETP.LT.AND P0, PT, R3, RZ, PT ;
+/*0100*/                   IMAD.X R11, RZ, RZ, ~R3, P1 ;
+/*0110*/                   SEL R6, R7, R2, P0 ;
+/*0120*/                   SEL R7, R11, R3, P0 ;
+
+== dp4a.u32.u32
+/*0100*/                   IDP.4A.U8.U8 R9, R0, R9, R6 ;
+
+== dp4a.s32.s32
+/*0100*/                   IDP.4A.S8.S8 R9, R0, R9, R6 ;
+
+== dp2a.lo.u32.u32
+/*0100*/                   IDP.2A.LO.U16.U8 R9, R0, R9, R6 ;
+
+== dp2a.hi.u32.s32
+/*0100*/                   IDP.2A.HI.U16.S8 R9, R0, R9, R6 ;
+
+== cvt.rn.satfinite.e2m3x2.f32
+/*00f0*/                   F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C R9, R0, R9, RZ ;
+
+== cvt.rn.satfinite.relu.e3m2x2.f32
+/*00f0*/                   F2FP.SATFINITE.RELU.E3M2.F32.PACK_AB_MERGE_C R9, R0, R9, RZ ;
+
+== cvt.rn.f16x2.e2m3x2
+/*00e0*/                   F2FP.F16.E2M3.UNPACK_B R7, R2 ;
+
+== cvt.rn.bf16x2.e3m2x2
+/*00e0*/                   F2FP.BF16.E3M2.UNPACK_B R7, R2, 4.5736980577097704378e-41.H0 ;
+
+== cvt.rn.bf16x2.ue8m0x2
+/*00e0*/                   F2FP.BF16.E8.UNPACK_B R7, R2 ;
+
+== cvt.rs.bf16x2.f32
+/*0100*/                   F2FP.BF16.F32.PACK_AB.RS R6, R0, R9, R6 ;
+
+== cvt.rs.relu.satfinite.bf16x2.f32
+/*0100*/                   F2FP.SATFINITE.RELU.BF16.F32.PACK_AB.RS R6, R0, R9, R6 ;
+
+== cvt.rs.f16x2.f32
+/*0100*/                   F2FP.F16.F32.PACK_AB.RS R6, R0, R9, R6 ;
+
+== cvt.rs.satfinite.e4m3x4.f32
+/*0120*/                   F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C.RS R0, R0, R9, R8 ;
+/*0130*/                   F2FP.SATFINITE.E4M3.F32.PACK_AB_MERGE_C.RS R11, R6, R11, R0 ;
+
+== cvt.rs.satfinite.e5m2x4.f32
+/*0120*/                   F2FP.SATFINITE.E5M2.F32.PACK_AB_MERGE_C.RS R0, R0, R9, R8 ;
+/*0130*/                   F2FP.SATFINITE.E5M2.F32.PACK_AB_MERGE_C.RS R11, R6, R11, R0 ;
+
+== cvt.rs.satfinite.e2m3x4.f32
+/*0120*/                   F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C.RS R0, R0, R9, R8 ;
+/*0130*/                   F2FP.SATFINITE.E2M3.F32.PACK_AB_MERGE_C.RS R11, R6, R11, R0 ;
+
+== cvt.rs.satfinite.e3m2x4.f32
+/*0120*/                   F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C.RS R0, R0, R9, R8 ;
+/*0130*/                   F2FP.SATFINITE.E3M2.F32.PACK_AB_MERGE_C.RS R11, R6, R11, R0 ;
+
+== cvt.rs.satfinite.e2m1x4.f32
+/*0120*/                   F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C.RS R0, R0, R9, R8 ;
+/*0130*/                   F2FP.SATFINITE.E2M1.F32.PACK_AB_MERGE_C.RS R11, R6, R11, R0 ;
+
+== fma.rm.f32
+/*0100*/                   FFMA.RM R9, R0, R9, R11 ;
+
+== sub.ftz.f32
+/*00f0*/                   FADD.FTZ R9, R0, -R9 ;
+
+== setp.equ.f32
+/*00f0*/                   FSETP.NE.AND P0, PT, R0, R9, PT ;
+/*0100*/                   SEL R7, RZ, 0x1, P0 ;
+
+== setp.equ.f32.inf
+/*00e0*/                   FSETP.NE.AND P0, PT, R2, +INF , PT ;
+/*00f0*/                   SEL R7, RZ, 0x1, P0 ;
+
+== setp.equ.f32.zero
+/*00e0*/                   FSETP.NE.AND P0, PT, R2, RZ, PT ;
+/*00f0*/                   SEL R7, RZ, 0x1, P0 ;
+
+== min.ftz.f32
+/*00f0*/                   FMNMX.FTZ R9, R0, R9, PT ;

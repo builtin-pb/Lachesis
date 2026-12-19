@@ -14,12 +14,12 @@ theorem addressSpace :
       some (some storage,[]) := by native_decide
 
 theorem storage_eq {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .ok d)
-    (smem : 232448 ≤ ℓ.dyn) :
+    (single : ℓ.cluster = (1,1,1)) (smem : 232448 ≤ ℓ.dyn) :
     Footprints.Holds storage d ℓ ∧ d.V.vars.filter (·.space == .global) = [] := by
   have h := addressSpace
   rw [hd] at h
   simp only [Except.toOption,Option.map_some,Option.some.injEq,Prod.mk.injEq] at h
-  exact ⟨Footprints.array_holds (single_of hd).1 h.1 smem,h.2⟩
+  exact ⟨Footprints.array_holds single h.1 smem,h.2⟩
 
 #print axioms storage_eq
 end Lachesis.FA4Clc.Proof.Out

@@ -31,8 +31,9 @@ set_option linter.unusedSectionVars false
 
 /-! ## Proxies -/
 
-/-- The proxy an access goes through (S:7056–7066): generic, or asynchronous (`Exec.proxy`). -/
-inductive Proxy | generic | async
+/-- The proxy an access goes through (S:7056–7066): generic, asynchronous, or the tensormap proxy, through which a
+tile copy reads its map (S:22297–22300; `Exec.proxy`). -/
+inductive Proxy | generic | async | tensormap
   deriving DecidableEq, Repr, Inhabited
 
 /-! ## Identities -/
@@ -581,10 +582,12 @@ def answers : Bool := match a with
   | _ => true
 
 /-- The access is defined on what it read (S:28747–28750, S:28813–28846). A value returned to the thread or fed to an
-operand must be data, not an object's state. A condition and an update must be defined on the value. A blocking
-update has already answered true to its condition (`Exec.WaitsSatisfied`). -/
+operand must be data, not an object's state, and a map read must give a map the copy can use (`AsyncOperand.map`). A
+condition and an update must be defined on the value. A blocking update has already answered true to its condition
+(`Exec.WaitsSatisfied`). -/
 def defined : Bool := match a with
   | .read _ (.test c) v | .read _ (.wait c) v => (c.eval v).isSome
+  | .read _ (.feed (.map _ ok)) _ => ok
   | .read _ _ v | .nc v => !v.obj
   | .rmw _ u _ v => (u.eval v).isSome
   | _ => true

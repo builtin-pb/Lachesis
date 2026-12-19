@@ -51,25 +51,27 @@ set_option linter.unusedSectionVars false
 
 variable {I : Ids} {E : Type} {G : Exec I E}
 
-/-- A Tensor Memory access is generic: the asynchronous proxy is an asynchronous operation's access with no Tensor
-Memory byte (`proxy`, S:7055–7057, S:41415–41416). -/
-theorem proxy_tmem {x : E} {l : I.Loc} (hl : l ∈ G.fp x) (hs : G.space l = .tmem) : G.proxy x = .generic := by
+/-- A Tensor Memory access that reads no map is generic: the asynchronous proxy is an asynchronous operation's access
+with no Tensor Memory byte, the tensormap proxy a map read's (`proxy`, S:7055–7057, S:41415–41416). -/
+theorem proxy_tmem {x : E} {l : I.Loc} (hl : l ∈ G.fp x) (hs : G.space l = .tmem)
+    (hm : ∀ a ok, G.operand? x ≠ some (.map a ok)) : G.proxy x = .generic := by
   unfold Exec.proxy
   split
   · next i a hev =>
     have hla : l ∈ a.fp := by simpa [Exec.fp, hev] using hl
-    rw [ite_eq_right_iff]
+    simp only [Exec.operand?, Exec.acc?, hev, Option.bind_some] at hm
+    rw [ite_eq_right (by rcases h : a.op.operand? with _ | (_ | _ | _ | ⟨b, ok⟩) <;> simp_all), ite_eq_right_iff]
     simp only [Bool.and_eq_true, List.all_eq_true]
     rintro ⟨-, h⟩
     simpa [hs] using h l hla
   · rfl
 
-/-- An access of an asynchronous-proxy operation's unit (a bulk copy's, a `tcgen05.mma`'s), no object update, with no
-Tensor Memory byte, is asynchronous (`proxy`, S:7056–7066, S:41415–41416). -/
+/-- An access of an asynchronous-proxy operation's unit (a bulk copy's, a `tcgen05.mma`'s), no object update and no
+map read, with no Tensor Memory byte, is asynchronous (`proxy`, S:7056–7066, S:41415–41416). -/
 theorem proxy_async {x i : E} {a : Access I.Loc E .unit} {c : AsyncOp} (hx : G.ev x = .unit i a) (ho : a.op.obj = false)
-    (hi : G.asyncOp i = some c) (hc : c.asyncProxy = true) (hl : ∀ l ∈ a.fp, G.space l ≠ .tmem) :
-    G.proxy x = .async := by
-  simpa [Exec.proxy, hx, ho, hi, hc, List.all_eq_true] using hl
+    (hi : G.asyncOp i = some c) (hc : c.asyncProxy = true) (hl : ∀ l ∈ a.fp, G.space l ≠ .tmem)
+    (hm : ∀ b ok, a.op.operand? ≠ some (.map b ok) := by simp [Op.operand?]) : G.proxy x = .async := by
+  rcases h : a.op.operand? with _ | (_ | _ | _ | ⟨b, ok⟩) <;> simp_all [Exec.proxy, List.all_eq_true]
 
 /-- **A commit reports its thread's earlier MMAs.** The arrive-on of a `tcgen05.commit` issued at `i` reports each
 access of an operation issued at `j` before it whose issue is committed (an MMA, a `tcgen05.cp`: S:45128–45135). -/
@@ -106,18 +108,18 @@ caused before the access `y` of an operation issued at `i` (the `tcgen05.ld`), w
 (the wait), `q` is program-ordered before an after-fence `f` and `f`
 before `i`, a `tcgen05` instruction (`CausalPo`: every earlier instruction passes to the after-fence, which
 passes to later `tcgen05` instructions only, D-ORD); both accesses of one proxy, generic or performed in one CTA (`exit_cause`). -/
-theorem rep_after_fence {x s q f i y : E} (hx : G.CompletedBy x s) (hsq : G.Sync s q)
+theorem rep_after_fence {x s q f i y : E} (hx : G.CompletedBy x s) (hsq : G.Sync s q) (hqr : ¬G.IsRestrictedFence q)
     (hqf : G.po q f) {t : I.Th} {r : I.Rec} {k : Nat}
     (hf : G.ev f = .own t r k (.fence .tcAfter)) (hfi : G.po f i) (hti : G.tcgen05 i = true) (hy : G.IssueEdge i y)
     (hne : x ≠ y) (hp : G.proxy x = G.proxy y) (hc : G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) : G.Cause x y := by
-  -- a signal and a completion are no `fence.mbarrier_init`
-  have hs : ¬G.IsMbarInitFence s := by
-    rintro ⟨t, r, k, hf⟩
+  -- a signal and a completion are no restricted fence
+  have hs : ¬G.IsRestrictedFence s := by
+    rintro ⟨t, r, k, c, hf⟩
     rcases hx.2 with ⟨-, hsig⟩ | ⟨j, c, -, harm⟩
     · simp [obj, acc?, hf] at hsig
     · simp [TrackedByArm, hf] at harm
   exact exit_cause (.inl hx)
-    ((Sync.base hsq hs).trans ((CausalPo.base ⟨hqf, by simp [tcAfterFence, hf]⟩).trans
+    ((Sync.base hsq hs hqr).trans ((CausalPo.base ⟨hqf, by simp [tcAfterFence, hf]⟩).trans
       (CausalPo.base ⟨hfi, .inl (by rw [hti]; simp [tcgen05, hf])⟩))) hy hne hp hc
 
 /-- **The hand-off through an mbarrier.** On an mbarrier initialized by `i0` whose writes after it are arrivals `A`
@@ -144,7 +146,7 @@ theorem mb_rep_after_fence [DecidableEq E] (h : G.Admitted) {A : Finset E} {i0 :
       (fun S hS => ⟨by simpa using (Finset.card_le_card hS).trans hc, by simp [MbState.txOk], .inl (by simp)⟩)
       (fun S hS h1 _ => Finset.eq_of_subset_of_card_le hS (by simp at h1; omega)) hq hql s hsA)
     (hs s hsA q hrd hql (not_init_own hq))
-  exact rep_after_fence hx hsync hqf hf hfi hti hy hne (px.trans py.symm) (.inl px)
+  exact rep_after_fence hx hsync (not_restrictedFence_acc hq) hqf hf hfi hti hy hne (px.trans py.symm) (.inl px)
 
 /-- **A read between two writes reads the first.** A read `y` of byte `l` (not `ld.global.nc`) caused after a write `x`
 of it, where every other non-initial write of `l` is caused before `x` or after `y`, reads `l` from `x`: the byte has a

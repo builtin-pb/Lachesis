@@ -46,7 +46,7 @@ theorem locate (h : (ℓ.env d c t).locate w al n = some l) : Data w l := by
       Byte l := by
     obtain ⟨_,_,_,_,_,_,_,rfl⟩ := varInfo h
     exact ⟨_,rfl⟩
-  have var {w' : Win} (hw : w' ≠ .sp .tmem) (h : (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t w' al n = some l) :
+  have var {w' : Win} (hw : w' ≠ .sp .tmem) (h : (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t w' al n = some l) :
       Byte l := by
     by_cases hg : w' = .generic
     · subst hg

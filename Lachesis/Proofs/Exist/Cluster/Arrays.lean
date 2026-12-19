@@ -76,8 +76,8 @@ private theorem offset_eq {a b r u : Nat}
   exact Nat.add_left_cancel (Option.some.inj (h.trans h'.symm))
 
 include placed valid in
-theorem Frame.bulk {s dw sw dst src sz ps ad} {cm : Option Nat} {xs : List (Option Nat × Nat)}
-    (hc : (ℓ.env d c t).copies s dw sw dst src sz = some ps)
+theorem Frame.bulk {s dw sw dst src a sz ps ad} {cm : Option Nat} {xs : List (Option Nat × Nat)}
+    (hc : (ℓ.env d c t).copies s dw sw dst src ((ℓ.env d c t).tmap a) sz = some ps)
     (dist : cm.isSome → (ps.map fun x => x.2 % PTX.ctaSharedWindow).Nodup)
     (hd : (w, ad) ∈ (ℓ.env d c t).dests dw cm) (hx : xs.Sublist ps)
     (h : (xs.mapM fun p => do (ℓ.env d c t).locate w 1 (← ad p.2)) = some ls) :
@@ -98,7 +98,7 @@ theorem Frame.bulk {s dw sw dst src sz ps ad} {cm : Option Nat} {xs : List (Opti
       obtain rfl := placed.injective valid ha hb
       obtain ⟨_,_,hi⟩ := Option.bind_eq_some_iff.mp hi
       obtain ⟨_,_,hj⟩ := Option.bind_eq_some_iff.mp hj
-      exact offset_eq (n := PTX.vol d.cluster) (r := r) hi hj
+      exact offset_eq (n := PTX.vol ℓ.cluster) (r := r) hi hj
     · intro _ _ z hz
       obtain ⟨_,_,hz⟩ := Option.bind_eq_some_iff.mp hz
       exact locate hz

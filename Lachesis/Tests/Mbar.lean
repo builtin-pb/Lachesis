@@ -31,6 +31,15 @@ bounded search).
   `cp_async_arrive_weak_tx_peer_certified`). A no-op inval fails `load_after_inval` and
   `store_after_inval`; an inval defined on any value fails `inval_uninit` and `inval_twice`; a window blind to the
   re-init fails `reinit_window`; one that a re-init anywhere before the update voids fails `reinit_queried`.
+* **One history per word** (D-C1, `Exec.ScPerLoc` over `Exec.AtomicWith`): a peer CTA's default remote arrive and the
+  home CTA's `.cta` queries are steps of one word, sequentially consistent with program order whatever their scopes.
+  After a wait saw phase 0 complete, its thread's parity-1 query answers false (`remote_cta_wait_no_older_phase`); the
+  arrive's `.cta` release still publishes nothing to the home CTA's wait (`remote_cta_publishes_nothing`, a race); and
+  another warp, ordered after the waiter only by a relaxed flag, may still find phase 0 incomplete
+  (`remote_cta_other_warp_lags`). The first holds of one-shot relaxed queries too
+  (`remote_cta_one_shot_no_older_phase`). A reading by moral strength alone fails the first; one that moves the remote
+  arrive's scope to the home CTA fails the second; one current phase that every later query reads fails the third; one
+  that orders only a blocking or acquiring observation fails the fourth.
 * **Phase-token waits** (S:29480–29484, S:29895–29904; D-TK, `Step.lean`'s `Phase.state`): an arrive returns a
   state whose bit 63 is the captured phase's parity, and a `try_wait`/`test_wait` on a state tests the phase of that
   parity. A `test_wait` on the token of an arrive in phase 1, after that arrive completed it, answers true
@@ -128,6 +137,18 @@ def cpAsyncArriveWeakTxPeer : String :=
 
 def invalNotReadAnswer : String :=
   "name mbarrier.inval does not count as an answer of reads\nstatus PTX S:29197-29209\nexpect allowed\nprogram clean\ndecl .global .u32 x = 5;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.inval.shared::cta.b64 [bar];\n  ld.global.u32 %r1, [x];\nreads 0 5\n"
+def remoteCtaNextParity : String :=
+  "name After its parity-0 wait loop saw phase 0 complete (a local arrive and a peer CTA's default remote arrive), the thread's one-shot parity-1 query answers true: an older phase (D-C1)\nexpect forbidden\ngrid 2\ncluster 2\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 F;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 2;\n  fence.mbarrier_init.release.cluster;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\n  mbarrier.arrive.shared::cta.b64 _, [F];\n  LP:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra LP;\n  mbarrier.test_wait.parity.shared::cta.b64 %p2, [F], 1;\n  selp.u32 %r1, 1, 2, %p2;\n  st.global.u32 [out], %r1;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\nthread 1 0\n  mov.u32 %r1, F;\n  mapa.shared::cluster.u32 %r2, %r1, 0;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\n  mbarrier.arrive.shared::cluster.b64 _, [%r2];\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\nfinal out = 1\n"
+
+def remoteCtaPublishesNothing : String :=
+  "name A peer CTA's weak DSMEM store, then its default remote arrive on the home CTA's count-1 barrier; the home CTA's default wait loop, then a load of the stored word: the arrive's .cta release does not reach the wait across CTAs, so the store and the load race\nexpect bad\ngrid 2\ncluster 2\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 F;\nlocal .shared .align 4 .b32 x;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 1;\n  st.shared.u32 [x], 0;\n  fence.mbarrier_init.release.cluster;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [x];\n  st.global.u32 [out], %r1;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\nthread 1 0\n  mov.u32 %r1, F;\n  mapa.shared::cluster.u32 %r2, %r1, 0;\n  mov.u32 %r3, x;\n  mapa.shared::cluster.u32 %r4, %r3, 0;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\n  st.shared::cluster.u32 [%r4], 1;\n  mbarrier.arrive.shared::cluster.b64 _, [%r2];\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\nfinal out = 0\n"
+
+def remoteCtaOtherWarpLags : String :=
+  "name After a warp's wait saw phase 0 complete (its own arrive and a peer CTA's default remote arrive), another warp of the CTA that read the first warp's later relaxed flag queries phase 0 and finds it incomplete\nexpect unseen\ngrid 2\ncluster 2\nblock 64\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 F;\nlocal .shared .align 4 .b32 flag;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 2;\n  st.shared.u32 [flag], 0;\n  fence.mbarrier_init.release.cluster;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\n  mbarrier.arrive.shared::cta.b64 _, [F];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra LW;\n  st.relaxed.cta.shared.u32 [flag], 1;\nthread 0 32\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\n  LF:\n  ld.relaxed.cta.shared.u32 %r1, [flag];\n  setp.ne.u32 %p2, %r1, 1;\n  @%p2 bra LF;\n  mbarrier.test_wait.parity.shared::cta.b64 %p3, [F], 0;\n  selp.u32 %r2, 1, 2, %p3;\n  st.global.u32 [out], %r2;\nthread 1 0\n  mov.u32 %r1, F;\n  mapa.shared::cluster.u32 %r2, %r1, 0;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\n  mbarrier.arrive.shared::cluster.b64 _, [%r2];\nfinal out = 2\n"
+
+def remoteCtaOneShotNextParity : String :=
+  "name After its one-shot relaxed parity-0 query found phase 0 complete (a local arrive and a peer CTA's default remote arrive), the thread's next one-shot relaxed parity-1 query answers true: an older phase (D-C1)\nexpect forbidden\ngrid 2\ncluster 2\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 F;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 2;\n  fence.mbarrier_init.release.cluster;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\n  mbarrier.arrive.shared::cta.b64 _, [F];\n  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;\n  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p2, [F], 1;\n  selp.u32 %r1, 1, 0, %p1;\n  selp.u32 %r2, 2, 0, %p2;\n  add.u32 %r3, %r1, %r2;\n  st.global.u32 [out], %r3;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\nthread 1 0\n  mov.u32 %r1, F;\n  mapa.shared::cluster.u32 %r2, %r1, 0;\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\n  mbarrier.arrive.shared::cluster.b64 _, [%r2];\n  barrier.cluster.arrive.release;\n  barrier.cluster.wait.acquire;\nfinal out = 3\n"
+
 theorem count_two_completes : summary countTwoCompletes = some ([], true) := by native_decide
 
 theorem count_one_incomplete : summary countOneIncomplete = some ([], false) := by native_decide
@@ -195,6 +216,27 @@ theorem cp_async_arrive_weak_tx_peer_certified :
 
 theorem inval_not_read_answer : summary invalNotReadAnswer = some ([], true) := by native_decide
 
+/-- D-C1 (`Exec.ScPerLoc` over `Exec.AtomicWith`): a peer CTA's default remote arrive is not morally strong with the
+home CTA's `.acquire.cta` queries (S:7101–7103), yet the word's steps are sequentially consistent per location, so a
+thread whose wait saw phase 0 complete never answers a later query from phase 0: its parity-1 query is false
+(S:29911–29914; T748, T758, T1650). A reading that orders only morally strong steps admits the outcome. -/
+theorem remote_cta_wait_no_older_phase : summary remoteCtaNextParity = some ([], false) := by native_decide
+
+/-- The scopes still bound synchronization (`Exec.Obs`, `Exec.Sync`): the peer's `.release.cta` arrive does not
+publish its DSMEM store to the home CTA's `.acquire.cta` wait (S:29496–29497, S:29949–29950), so the store and the
+later load race. A reading that makes the remote arrive morally strong with the home CTA's waits finds it clean. -/
+theorem remote_cta_publishes_nothing : summary remoteCtaPublishesNothing = some (["race"], true) := by native_decide
+
+/-- Sequential consistency per location orders one thread's view, not every observer's: another warp that read the
+waiter's later relaxed flag may still find phase 0 incomplete (the B300 never showed it, T1579's relaxed control). A
+reading of one current phase that every later query reads forbids it. -/
+theorem remote_cta_other_warp_lags : summary remoteCtaOtherWarpLags = some ([], true) := by native_decide
+
+/-- The order is the word's, not an acquiring wait's: with both queries one-shot and relaxed, so that neither acquires
+nor heads an acquire pattern (D-Q1), a thread whose parity-0 query found phase 0 complete still never answers its next
+parity-1 query from phase 0 (qy11, T748). A reading that orders only a blocking or acquiring observation admits it. -/
+theorem remote_cta_one_shot_no_older_phase : summary remoteCtaOneShotNextParity = some ([], false) := by native_decide
+
 #print axioms count_two_completes
 #print axioms count_one_incomplete
 #print axioms count_above_pending
@@ -221,5 +263,9 @@ theorem inval_not_read_answer : summary invalNotReadAnswer = some ([], true) := 
 #print axioms inval_same_cta_cp_async_weak_tx_races
 #print axioms cp_async_arrive_weak_tx_peer_certified
 #print axioms inval_not_read_answer
+#print axioms remote_cta_wait_no_older_phase
+#print axioms remote_cta_publishes_nothing
+#print axioms remote_cta_other_warp_lags
+#print axioms remote_cta_one_shot_no_older_phase
 
 end Lachesis.Mbar

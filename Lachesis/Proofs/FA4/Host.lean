@@ -2,6 +2,7 @@ import Proofs.FA4.Divider
 import Proofs.FA4.Output.Statement
 import Proofs.Kit.Input
 import Proofs.Kit.Lines
+import Proofs.Kit.Sample
 
 /-!
 # The static-persistent host launch
@@ -23,7 +24,8 @@ def mapRows (sq sk i : Nat) : Nat := if i = 6 ∨ i = 7 then sk else sq
 /-- Addresses are in bytes. Each allocation carries its own initial bytes, including
 arbitrary Q, K and V contents. O and LSE need no initialization. The scale is the
 already rounded f32 multiplier of the base-two exponential (`softmax_scale · log₂ e`).
-`unused i` supplies the unread part of slot i in little-endian order. -/
+`unused i` supplies the unread part of slot i in little-endian order, and `mapOf` the hardware's reading of a
+descriptor's bytes as a map (`Env.mapOf`). -/
 structure Host where
   g : Nat
   sq : Nat
@@ -44,6 +46,7 @@ structure Host where
   lseHead : Nat := sq
   lseBatch : Nat := sq * nh
   unused : Nat → Nat := fun _ => 0
+  mapOf : Nat → Option Tmap
 
 def Host.qBlocks (x : Host) := (x.sq + 255) / 256
 def Host.count (x : Host) := x.qBlocks * x.nh * x.nb
@@ -59,7 +62,8 @@ def Host.view (x : Host) (i : Nat) : Tmap :=
   tensor (if i = 5 then x.q else if i = 6 then x.k else if i = 7 then x.v else x.o)
     (mapRows x.sq x.sk i) x.nh x.nb 128 (x.strides i)
 
-/-- The opaque descriptor bytes are arbitrary. The model resolves each descriptor
+/-- The opaque descriptor bytes are arbitrary: the host supplies the hardware's reading of them (`Env.mapOf`), and the
+claim holds under any reading of the descriptors as the maps. The model resolves each descriptor
 through `maps` at its parameter address. K:35–51 reads only the indicated fields of
 the other parameters (`params_read`). LSE's strides count f32 elements. -/
 def launch (x : Host) : KLaunch :=
@@ -71,13 +75,34 @@ def launch (x : Host) : KLaunch :=
       divider x.qBlocks + 2^80 * u 12 2, u 13 4, divider x.nh + 2^80 * u 14 2,
       u 15 4, x.count, u 17 4],
     allocs := x.allocs,
-    maps := [5,6,7,8].map fun i => (paramGeneric + 2^18 * (i+1), x.view i) }
+    maps := [5,6,7,8].map fun i => (paramGeneric + 2^18 * (i+1), x.view i), mapOf := x.mapOf }
 
-/-- The example launches of both schedulers pack the five buffers in one allocation. -/
+/-- A tensor of halves whose fields fit their widths has bits a litmus launch reads as it (`mapOfBits`): those of
+any map's edits (`mapOfBits_set`). -/
+theorem tensor_bits {base rows nh nb : Nat} {s : Nat × Nat × Nat} (hb : base < 2 ^ 64) (hr : rows < 2 ^ 32)
+    (hh : nh < 2 ^ 32) (hn : nb < 2 ^ 32) (hs : s.1 < 2 ^ 64 ∧ s.2.1 < 2 ^ 64 ∧ s.2.2 < 2 ^ 64) :
+    ∃ y < 2 ^ 1024, mapOfBits y = some (tensor base rows nh nb 128 s) := by
+  have h0 : mapOfBits (mapBits (tensor 0 0 0 0 128)) = some (tensor 0 0 0 0 128) := by decide +kernel
+  obtain ⟨_, -, h1⟩ := mapOfBits_set (f := .address) (v := base) h0
+  obtain ⟨_, -, h2⟩ := mapOfBits_set (f := .dim 1) (v := rows) h1
+  obtain ⟨_, -, h3⟩ := mapOfBits_set (f := .dim 2) (v := nh) h2
+  obtain ⟨_, -, h4⟩ := mapOfBits_set (f := .dim 3) (v := nb) h3
+  obtain ⟨_, -, h5⟩ := mapOfBits_set (f := .stride 0) (v := s.1) h4
+  obtain ⟨_, -, h6⟩ := mapOfBits_set (f := .stride 1) (v := s.2.1) h5
+  obtain ⟨y, hy, h7⟩ := mapOfBits_set (f := .stride 2) (v := s.2.2) h6
+  refine ⟨y, hy, h7.trans ?_⟩
+  simp [Tmap.set, tensor]
+  omega
+
+/-- The example launches of both schedulers pack the five buffers in one allocation; the descriptors hold the maps'
+bits as a litmus launch reads them (`mapBits`, `mapOfBits`). -/
 def Host.packed (g sq sk nh nb : Nat) : Host :=
-  { g, sq, sk, nh, nb, scaleBits := 0, q := 2^24, k := 2^24 + 2^22, v := 2^24 + 2^23,
-    o := 2^24 + 3*2^22, lse := 2^25,
-    strides := fun i => (256, 256 * mapRows sq sk i, 256 * mapRows sq sk i * nh), allocs := [⟨2^24,2^25,fun _ => some 0⟩] }
+  let x : Host :=
+    { g, sq, sk, nh, nb, scaleBits := 0, q := 2^24, k := 2^24 + 2^22, v := 2^24 + 2^23,
+      o := 2^24 + 3*2^22, lse := 2^25,
+      strides := fun i => (256, 256 * mapRows sq sk i, 256 * mapRows sq sk i * nh),
+      allocs := [⟨2^24,2^25,fun _ => some 0⟩], mapOf := mapOfBits }
+  { x with unused := fun i => if i ∈ [5,6,7,8] then mapBits (x.view i) else 0 }
 
 /-- A whole row of one host tensor starts at its column zero. The rest of
 the row occupies the next 255 bytes, irrespective of the outer strides. -/
@@ -109,6 +134,8 @@ structure Host.Range (x : Host) : Prop where
   layout : ∀ i ∈ [5,6,7,8], (x.view i).Ok
   /-- TMA needs aligned bases, and loading an uninitialized input reads leftover data. -/
   aligned : ∀ i ∈ [5,6,7,8], (x.view i).base % 16 = 0
+  /-- The launch reads each descriptor as its map. -/
+  descriptors : ∀ i ∈ [5,6,7,8], x.mapOf (x.unused i % 256 ^ 128) = some (x.view i)
   inputs : ∀ i ∈ [5,6,7], ∀ p, x.Row i p → (launch x).Written p 256
   /-- Each O row must fit and must not race a load. -/
   output : ∀ p, x.Row 8 p → (launch x).Buffer p 256
@@ -346,11 +373,12 @@ directives. Each supplies its grid, argument vector and parameter layout. -/
 theorem admits_at {grid : Nat × Nat × Nat} {args : List Nat} {layout : List (Nat × Nat)}
     (hp : d.params.map (fun v => (v.base,v.size)) = layout)
     (hg : d.V.vars.all (·.space != .global) = true)
-    (he : d.dirs = [.reqntid (512,1,1), .minnctapersm 1, .maxnreg 128] ∧ d.cluster = (1,1,1))
+    (he : d.dirs = [.reqntid (512,1,1), .minnctapersm 1, .maxnreg 128] ∧ d.peers = false)
     (slots : ∀ i ∈ [5,6,7,8], layout[i]? = some (2^18 * (i+1),128))
     (size : 0 < grid.1 ∧ grid.1 < 2^31 ∧ 0 < grid.2.1 ∧ grid.2.1 ≤ 65535 ∧ 0 < grid.2.2 ∧ grid.2.2 ≤ 65535)
     (len : args.length = layout.length)
-    (fits : ∀ p ∈ (layout.map Prod.snd).zip args, p.2 < 256 ^ p.1) :
+    (fits : ∀ p ∈ (layout.map Prod.snd).zip args, p.2 < 256 ^ p.1)
+    (desc : ∀ i ∈ [5,6,7,8], args[i]? = some (x.unused i % 256 ^ 128)) :
     ({launch x with grid, args} : KLaunch).Admits d := by
   have hsize : d.params.map (·.size) = layout.map Prod.snd := by
     rw [← hp, List.map_map]; rfl
@@ -373,8 +401,8 @@ theorem admits_at {grid : Nat × Nat × Nat} {args : List Nat} {layout : List (N
   · intro A hA c t n hn hu
     obtain ⟨_,hs,hl⟩ := hx.addresses A hA
     unfold Front.Apart at hs hl
-    have ns : ¬(sharedGeneric ≤ n ∧ n - sharedGeneric < PTX.vol ((launch x).clusters d).shape * PTX.ctaSharedWindow) := by
-      simp only [he.2, PTX.vol, Nat.one_mul]; omega
+    have ns : ¬(sharedGeneric ≤ n ∧ n - sharedGeneric < PTX.vol ((launch x).clusters).shape * PTX.ctaSharedWindow) := by
+      simp only [launch, PTX.vol, Nat.one_mul]; omega
     have nl : ¬(localGeneric ≤ n ∧ n - localGeneric < slotSpace) := by simp only [slotSpace]; omega
     have empty : d.V.vars.filter (·.space == .global) = [] := by
       simpa [List.filter_eq_nil_iff, List.all_eq_true] using hg
@@ -391,8 +419,13 @@ theorem admits_at {grid : Nat × Nat × Nat} {args : List Nat} {layout : List (N
     rw [List.getElem?_map] at hpi
     obtain ⟨q,hq,hqe⟩ := Option.map_eq_some_iff.mp hpi
     obtain ⟨hb,hs⟩ := Prod.mk.inj hqe
-    exact ⟨q,List.mem_of_getElem? hq,by rw [hb],by rw [hb,hs]⟩
+    refine ⟨q, _, List.mem_of_getElem? (List.getElem?_zip_eq_some.2 ⟨hq, desc i hi⟩), by rw [hb], by rw [hb,hs], ?_⟩
+    have h := hx.descriptors i hi
+    change x.mapOf (bits _ (8 * (paramGeneric + 2^18 * (i+1) - paramGeneric - q.base)) (8 * 128)) = some (x.view i)
+    rwa [hb, Nat.add_sub_cancel_left, Nat.sub_self, Nat.mul_zero, bits, Nat.pow_zero, Nat.div_one, Nat.pow_mul,
+      Nat.mod_mod]
   · rw [he.1,he.2]
+    refine ⟨?_,rfl⟩
     have pos : PTX.vol grid ≠ 0 := by simp [PTX.vol,size.1.ne',size.2.2.1.ne',size.2.2.2.2.1.ne']
     simp [-PTX.vol, launch, PTX.checkLaunchDirectives, PTX.checkEntryDirectives, pos, Nat.mod_one, List.forIn_cons]
     rfl
@@ -405,7 +438,8 @@ theorem admits (hd : decodeKernelText text = .ok d) : (launch x).Admits d := by
   simp only [Except.toOption, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hp hg he
   have hgrid : x.g < 2^31 := by have := hx.schedule; have := hx.count_pos; omega
   exact hx.admits_at (grid := (launch x).grid) hp hg ⟨he.1,he.2.1⟩ (by decide)
-    ⟨hx.grid,hgrid,by simp [launch]⟩ rfl hx.fits
+    ⟨hx.grid,hgrid,by simp [launch]⟩ rfl hx.fits fun i hi => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; rcases hi with rfl|rfl|rfl|rfl <;> rfl
 
 /-! ## All the host's launches satisfy the contract -/
 
@@ -421,7 +455,7 @@ theorem forward {grid : Nat × Nat × Nat} {args : List Nat}
       mapAt {launch x with grid, args} d i = some (x.view i) := hm hi
   have hin (i : Nat) (hi : i ∈ [5,6,7]) := view (i := i) (List.mem_append_left [8] hi)
   have ho := view (i := 8) (by simp)
-  refine ⟨ha,rfl,le_refl _,?_,?_,?_,hx.rows_fit,?_,?_⟩
+  refine ⟨ha,rfl,rfl,le_refl _,?_,?_,?_,hx.rows_fit,?_,?_⟩
   · exact fun i hi => ⟨x.view i,hm hi,rfl,rfl⟩
   · intro i hi m hm' n hn
     obtain rfl : m = x.view i := Option.some.inj ((Option.mem_def.mp hm').symm.trans (hin i hi))

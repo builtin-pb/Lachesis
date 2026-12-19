@@ -1,0 +1,172 @@
+T1622 SASS excerpts. Both builds (ptxas 13.3.73 and 12.9.86, nvcc -O2, sm_103a) give the same per-kernel table of tensor, conversion and add instructions (sass-ops.txt in each outputs/ directory; byte-identical). Kernels are probe<Op> with Op named for the form (Op_k32_f32_e4m3_e4m3 = m16n8k32.row.col.f32.e4m3.e4m3.f32, Op_k64_sat_s4_s4 = m16n8k64...s4.s4.s32.satfinite, Op_m8k32_sat = m8n8k32.row.col.satfinite.s32.s4.s4.s32, etc.).
+
+== per-kernel table (kernel, instruction, count), both builds
+Op_k32_f16_e4m3_e4m3 F2FP.F16.E4M3.UNPACK_B 12
+Op_k32_f16_e4m3_e4m3 HADD2 2
+Op_k32_f16_e4m3_e4m3 HMMA.16816.F16 2
+Op_k32_f16_e4m3_e5m2 F2FP.F16.E4M3.UNPACK_B 8
+Op_k32_f16_e4m3_e5m2 F2FP.F16.E5M2.UNPACK_B 4
+Op_k32_f16_e4m3_e5m2 HADD2 2
+Op_k32_f16_e4m3_e5m2 HMMA.16816.F16 2
+Op_k32_f16_e5m2_e4m3 F2FP.F16.E4M3.UNPACK_B 4
+Op_k32_f16_e5m2_e4m3 F2FP.F16.E5M2.UNPACK_B 8
+Op_k32_f16_e5m2_e4m3 HADD2 2
+Op_k32_f16_e5m2_e4m3 HMMA.16816.F16 2
+Op_k32_f16_e5m2_e5m2 F2FP.F16.E5M2.UNPACK_B 12
+Op_k32_f16_e5m2_e5m2 HADD2 2
+Op_k32_f16_e5m2_e5m2 HMMA.16816.F16 2
+Op_k32_f32_e4m3_e4m3 F2FP.F16.E4M3.UNPACK_B 12
+Op_k32_f32_e4m3_e4m3 FADD 4
+Op_k32_f32_e4m3_e4m3 HMMA.16816.F32 2
+Op_k32_f32_e4m3_e5m2 F2FP.F16.E4M3.UNPACK_B 8
+Op_k32_f32_e4m3_e5m2 F2FP.F16.E5M2.UNPACK_B 4
+Op_k32_f32_e4m3_e5m2 FADD 4
+Op_k32_f32_e4m3_e5m2 HMMA.16816.F32 2
+Op_k32_f32_e5m2_e4m3 F2FP.F16.E4M3.UNPACK_B 4
+Op_k32_f32_e5m2_e4m3 F2FP.F16.E5M2.UNPACK_B 8
+Op_k32_f32_e5m2_e4m3 FADD 4
+Op_k32_f32_e5m2_e4m3 HMMA.16816.F32 2
+Op_k32_f32_e5m2_e5m2 F2FP.F16.E5M2.UNPACK_B 12
+Op_k32_f32_e5m2_e5m2 FADD 4
+Op_k32_f32_e5m2_e5m2 HMMA.16816.F32 2
+Op_k32_sat_s8_s8 IMMA.16832.S8.S8.SAT 1
+Op_k32_sat_s8_u8 IMMA.16832.S8.U8.SAT 1
+Op_k32_sat_u8_s8 IMMA.16832.U8.S8.SAT 1
+Op_k32_sat_u8_u8 IMMA.16832.U8.U8.SAT 1
+Op_k32_wrap_s8_s8 IMMA.16832.S8.S8 1
+Op_k32_wrap_s8_u8 IMMA.16832.S8.U8 1
+Op_k32_wrap_u8_s8 IMMA.16832.U8.S8 1
+Op_k32_wrap_u8_u8 IMMA.16832.U8.U8 1
+Op_k64_sat_s4_s4 IMMA.16832.S8.S8 2
+Op_k64_sat_s4_u4 IMMA.16832.S8.U8 2
+Op_k64_sat_u4_s4 IMMA.16832.U8.S8 2
+Op_k64_sat_u4_u4 IMMA.16832.U8.U8 2
+Op_k64_wrap_s4_s4 IMMA.16832.S8.S8 2
+Op_k64_wrap_s4_u4 IMMA.16832.S8.U8 2
+Op_k64_wrap_u4_s4 IMMA.16832.U8.S8 2
+Op_k64_wrap_u4_u4 IMMA.16832.U8.U8 2
+Op_k8_f16_f16 HMMA.1688.F16 1
+Op_k8_f32_bf16 HMMA.1688.F32.BF16 1
+Op_k8_f32_f16 HMMA.1688.F32 1
+Op_m8k16_sat IMMA.16816.S8.S8.SAT 1
+Op_m8k16_wrap IMMA.16816.S8.S8 1
+Op_m8k32_sat IMMA.16816.S8.S8 2
+Op_m8k32_wrap IMMA.16816.S8.S8 2
+Op_m8n8k4_f64 DMMA.8x8x4 1
+sass_check=PASS (32 probe kernels, each its expected tensor instructions; fp8 first HMMA on RZ)
+
+== ptxas 13.3.73: fp8 F32 D (conversion, two HMMA with RZ then accumulating, FADD of C)
+ /*0200*/                   F2FP.F16.E4M3.UNPACK_B R8, R14 ;
+ /*0210*/                   F2FP.F16.E4M3.UNPACK_B R14, R14.H1 ;
+ /*0220*/                   F2FP.F16.E4M3.UNPACK_B R9, R15.reuse ;
+ /*0230*/                   F2FP.F16.E4M3.UNPACK_B R15, R15.H1 ;
+ /*0240*/                   F2FP.F16.E4M3.UNPACK_B R4, R11 ;
+ /*0250*/                   F2FP.F16.E4M3.UNPACK_B R5, R17 ;
+ /*0260*/                   F2FP.F16.E4M3.UNPACK_B R6, R10 ;
+ /*0270*/                   F2FP.F16.E4M3.UNPACK_B R10, R10.H1 ;
+ /*0280*/                   F2FP.F16.E4M3.UNPACK_B R7, R20 ;
+ /*0290*/                   HMMA.16816.F32 R4, R4, R8, RZ ;
+ /*02a0*/                   F2FP.F16.E4M3.UNPACK_B R8, R11.H1 ;
+ /*02b0*/                   F2FP.F16.E4M3.UNPACK_B R9, R17.H1 ;
+ /*02c0*/                   F2FP.F16.E4M3.UNPACK_B R11, R20.H1 ;
+ /*02e0*/                   HMMA.16816.F32 R4, R8, R14, R4 ;
+ /*0320*/                   FADD R3, R3, R6 ;
+ /*0330*/                   FADD R5, R12, R5 ;
+ /*0340*/                   FADD R7, R2, R7 ;
+ /*0350*/                   FADD R13, R13, R4 ;
+
+== ptxas 13.3.73: fp8 F16 D
+ /*01e0*/                   F2FP.F16.E5M2.UNPACK_B R4, R2 ;
+ /*01f0*/                   F2FP.F16.E5M2.UNPACK_B R5, R14 ;
+ /*0200*/                   F2FP.F16.E5M2.UNPACK_B R6, R15 ;
+ /*0210*/                   F2FP.F16.E5M2.UNPACK_B R7, R16 ;
+ /*0220*/                   F2FP.F16.E5M2.UNPACK_B R8, R17 ;
+ /*0230*/                   F2FP.F16.E5M2.UNPACK_B R9, R18 ;
+ /*0240*/                   HMMA.16816.F16 R10, R4, R8, RZ ;
+ /*0250*/                   F2FP.F16.E5M2.UNPACK_B R4, R2.H1 ;
+ /*0260*/                   F2FP.F16.E5M2.UNPACK_B R5, R14.H1 ;
+ /*0270*/                   F2FP.F16.E5M2.UNPACK_B R6, R15.H1 ;
+ /*0280*/                   F2FP.F16.E5M2.UNPACK_B R7, R16.H1 ;
+ /*0290*/                   F2FP.F16.E5M2.UNPACK_B R8, R17.H1 ;
+ /*02a0*/                   F2FP.F16.E5M2.UNPACK_B R9, R18.H1 ;
+ /*02b0*/                   HMMA.16816.F16 R6, R4, R8, R10 ;
+ /*02f0*/                   HADD2 R3, R6, R3 ;
+ /*0300*/                   HADD2 R7, R7, R20 ;
+
+== ptxas 13.3.73: m8n8k32 .satfinite (two IMMA with RZ, halves added, C added with sign-checked clamp)
+ /*0460*/                   IMMA.16816.S8.S8 R4, R6.ROW, R10.COL, RZ ;
+ /*0640*/                   IMMA.16816.S8.S8 R8, R8.ROW, R10.COL, RZ ;
+ /*0650*/                   IMAD.IADD R4, R4, 0x1, R8 ;
+ /*0660*/                   IMAD.IADD R6, R5, 0x1, R9 ;
+ /*0670*/                   IMAD.IADD R5, R3, 0x1, R4 ;
+ /*0680*/                   IMAD.IADD R7, R13, 0x1, R6 ;
+ /*0690*/                   PLOP3.LUT P0, PT, R4.SIGN, R3.SIGN, R5.SIGN, 0x2, 0x0 ;
+ /*06a0*/                   PLOP3.LUT P2, PT, R6.reuse.SIGN, R13.reuse.SIGN, R7.reuse.SIGN, 0x2, 0x0 ;
+ /*06b0*/                   PLOP3.LUT P3, PT, R6.SIGN, R13.SIGN, R7.SIGN, 0x40, 0x0 ;
+ /*06d0*/                   PLOP3.LUT P1, PT, R4.SIGN, R3.SIGN, R5.SIGN, 0x40, 0x0 ;
+ /*06e0*/                   SEL R3, R5, 0x7fffffff, !P0 ;
+ /*06f0*/                   SEL R7, R7, 0x7fffffff, !P2 ;
+ /*0700*/                   SEL R3, R3, 0x80000000, !P1 ;
+ /*0710*/                   SEL R7, R7, 0x80000000, !P3 ;
+ /*0720*/                   RET.REL.NODEC R12 0x0 ;
+
+== ptxas 13.3.73: m8n8k4 f64
+ /*0240*/                   DMMA.8x8x4 R8, R8, R10, R4 ;
+
+== ptxas 12.9.86: fp8 F32 D (conversion, two HMMA with RZ then accumulating, FADD of C)
+ /*0200*/                   F2FP.F16.E4M3.UNPACK_B R8, R14 ;
+ /*0210*/                   F2FP.F16.E4M3.UNPACK_B R14, R14.H1 ;
+ /*0220*/                   F2FP.F16.E4M3.UNPACK_B R9, R15.reuse ;
+ /*0230*/                   F2FP.F16.E4M3.UNPACK_B R15, R15.H1 ;
+ /*0240*/                   F2FP.F16.E4M3.UNPACK_B R4, R11 ;
+ /*0250*/                   F2FP.F16.E4M3.UNPACK_B R5, R17 ;
+ /*0260*/                   F2FP.F16.E4M3.UNPACK_B R6, R10 ;
+ /*0270*/                   F2FP.F16.E4M3.UNPACK_B R10, R10.H1 ;
+ /*0280*/                   F2FP.F16.E4M3.UNPACK_B R7, R20 ;
+ /*0290*/                   HMMA.16816.F32 R4, R4, R8, RZ ;
+ /*02a0*/                   F2FP.F16.E4M3.UNPACK_B R8, R11.H1 ;
+ /*02b0*/                   F2FP.F16.E4M3.UNPACK_B R9, R17.H1 ;
+ /*02c0*/                   F2FP.F16.E4M3.UNPACK_B R11, R20.H1 ;
+ /*02d0*/                   HMMA.16816.F32 R4, R8, R14, R4 ;
+ /*0300*/                   FADD R13, R13, R4 ;
+ /*0310*/                   FADD R5, R2, R5 ;
+ /*0320*/                   FADD R3, R3, R6 ;
+ /*0330*/                   FADD R7, R12, R7 ;
+
+== ptxas 12.9.86: fp8 F16 D
+ /*01e0*/                   F2FP.F16.E5M2.UNPACK_B R4, R2 ;
+ /*01f0*/                   F2FP.F16.E5M2.UNPACK_B R5, R14 ;
+ /*0200*/                   F2FP.F16.E5M2.UNPACK_B R6, R15 ;
+ /*0210*/                   F2FP.F16.E5M2.UNPACK_B R7, R16 ;
+ /*0220*/                   F2FP.F16.E5M2.UNPACK_B R8, R17 ;
+ /*0230*/                   F2FP.F16.E5M2.UNPACK_B R9, R18 ;
+ /*0240*/                   HMMA.16816.F16 R10, R4, R8, RZ ;
+ /*0250*/                   F2FP.F16.E5M2.UNPACK_B R4, R2.H1 ;
+ /*0260*/                   F2FP.F16.E5M2.UNPACK_B R5, R14.H1 ;
+ /*0270*/                   F2FP.F16.E5M2.UNPACK_B R6, R15.H1 ;
+ /*0280*/                   F2FP.F16.E5M2.UNPACK_B R7, R16.H1 ;
+ /*0290*/                   F2FP.F16.E5M2.UNPACK_B R8, R17.H1 ;
+ /*02a0*/                   F2FP.F16.E5M2.UNPACK_B R9, R18.H1 ;
+ /*02b0*/                   HMMA.16816.F16 R6, R4, R8, R10 ;
+ /*02e0*/                   HADD2 R3, R6, R3 ;
+ /*02f0*/                   HADD2 R7, R7, R20 ;
+
+== ptxas 12.9.86: m8n8k32 .satfinite (two IMMA with RZ, halves added, C added with sign-checked clamp)
+ /*0460*/                   IMMA.16816.S8.S8 R4, R6.ROW, R10.COL, RZ ;
+ /*0640*/                   IMMA.16816.S8.S8 R8, R8.ROW, R10.COL, RZ ;
+ /*0650*/                   IMAD.IADD R4, R4, 0x1, R8 ;
+ /*0660*/                   IMAD.IADD R6, R5, 0x1, R9 ;
+ /*0670*/                   IMAD.IADD R5, R3, 0x1, R4 ;
+ /*0680*/                   IMAD.IADD R7, R13, 0x1, R6 ;
+ /*0690*/                   PLOP3.LUT P0, PT, R4.SIGN, R3.SIGN, R5.SIGN, 0x2, 0x0 ;
+ /*06a0*/                   PLOP3.LUT P2, PT, R6.reuse.SIGN, R13.reuse.SIGN, R7.reuse.SIGN, 0x2, 0x0 ;
+ /*06b0*/                   PLOP3.LUT P3, PT, R6.SIGN, R13.SIGN, R7.SIGN, 0x40, 0x0 ;
+ /*06d0*/                   PLOP3.LUT P1, PT, R4.SIGN, R3.SIGN, R5.SIGN, 0x40, 0x0 ;
+ /*06e0*/                   SEL R3, R5, 0x7fffffff, !P0 ;
+ /*06f0*/                   SEL R7, R7, 0x7fffffff, !P2 ;
+ /*0700*/                   SEL R3, R3, 0x80000000, !P1 ;
+ /*0710*/                   SEL R7, R7, 0x80000000, !P3 ;
+ /*0720*/                   RET.REL.NODEC R12 0x0 ;
+
+== ptxas 12.9.86: m8n8k4 f64
+ /*0240*/                   DMMA.8x8x4 R8, R8, R10, R4 ;

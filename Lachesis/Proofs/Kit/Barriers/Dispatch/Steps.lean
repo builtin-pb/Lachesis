@@ -69,7 +69,7 @@ private theorem succs {j k n} (support : uses i = some u) (ne : i ≠ .exit)
   cases i <;> simp [Warp.succs]
 
 private theorem past_off (check : Closed m d p inp role states) (reach : Reached p states s q)
-    (shape : d.cluster = (1,1,1)) (hw : inp.window = ((ℓ.prog d).env t).window)
+    (shape : ℓ.cluster = (1,1,1)) (hw : inp.window = ((ℓ.prog d).env t).window)
     (line : ((ℓ.prog d).env t).code[s.pc]? = some (g,i)) (support : uses i = some u)
     (site : p.sites[s.pc]? = some v) (off : v.active = false)
     (no : NoStep ((ℓ.prog d).env t) s) (past : Past ((ℓ.prog d).env t) s s')
@@ -101,7 +101,7 @@ private theorem past_off (check : Closed m d p inp role states) (reach : Reached
       ((pres k mem).symm.trans (Std.HashSet.mem_iff_contains.mp live))
 
 variable (check : Closed m d p inp role states)
-  (shape : d.cluster = (1,1,1)) (hw : inp.window = ((ℓ.prog d).env t).window)
+  (shape : ℓ.cluster = (1,1,1)) (hw : inp.window = ((ℓ.prog d).env t).window)
   (must : ∀ {s : State} {q g i a}, m.signal q (g,i) (s.val ((ℓ.prog d).env t)) = some a → a ≠ .quiet →
     g = none ∧ i.mask = none ∧ Can ((ℓ.prog d).env t) s i)
 

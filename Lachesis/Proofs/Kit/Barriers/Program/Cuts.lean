@@ -35,7 +35,7 @@ theorem tc_target
       · rintro a mb ⟨⟨y,ws⟩,ok⟩
         simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
           Option.some.injEq,Prod.mk.injEq] at ok
-        obtain ⟨_,_,_,_,_,_,_,_,_,_,rfl,_⟩ := ok
+        obtain ⟨_,_,_,_,_,_,_,_,rfl,_⟩ := ok
         simp at atIssue
         obtain ⟨_,rfl⟩ := List.mem_replicate.mp (List.mem_of_getElem? atIssue)
         simp [Exec.tcgen05,he,AsyncOp.tcgen05,AsyncOp.committed] at tc
@@ -64,7 +64,7 @@ theorem tc_target
       · rintro _ _ _ _ ⟨_,ok⟩
         simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
           Option.some.injEq,Prod.mk.injEq] at ok
-        obtain ⟨_,_,_,_,mb,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,rfl,_⟩ := ok
+        obtain ⟨_,_,_,_,mb,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,rfl,_⟩ := ok
         simp at atIssue
         obtain ⟨_,rfl⟩ := List.mem_replicate.mp (List.mem_of_getElem? atIssue)
         cases mb <;> simp [Exec.tcgen05,he,AsyncOp.tcgen05,AsyncOp.committed] at tc

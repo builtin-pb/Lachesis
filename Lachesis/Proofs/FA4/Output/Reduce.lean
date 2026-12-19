@@ -37,7 +37,7 @@ def Piece (fmt : Fmt) (a b : Nat → Nat) (row col j v : Nat) (write : Nat → P
   ∃ (env : Env Nat Loc) (r : StepOut Loc) (x : Mma) (cta : Nat),
     x.Record (reads cta x) (dest cta x) r ∧
     env.pair = none ∧ x.kind = .f16 ∧ x.m = 128 ∧ x.n = 128 ∧ x.masks = [] ∧
-    HEq (x.arith env.arch) (some (Numerics.dot ⟨.tc,fmt,fmt,f32,f32,16,Env.b300,none⟩ Numerics.blackwell)) ∧
+    HEq (x.arith env.arch) (some (Numerics.dot ⟨.tc,fmt,fmt,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell)) ∧
     (∃ s s' d u z t idx en cs, env.mmaOf s .f16 d 0 u t z idx [] none en = some x ∧
       Instr.step env s (.mma .f16 d 0 u t z idx [] none en) cs = some (r,s')) ∧
     (∀ A, OperandAt r 0 (left cta x) (if x.aTmem then .tmem else .src) A →
@@ -51,7 +51,7 @@ def Piece (fmt : Fmt) (a b : Nat → Nat) (row col j v : Nat) (write : Nat → P
 theorem reduce (hr : row < 128) (hc : col < 128)
     (step : ∀ j < 8, ∀ v, Prefix W c j v → Piece fmt a b row col j v (W j))
     (hj : j ≤ 8)
-    (h : Numerics.chain (Numerics.dot ⟨.tc,fmt,fmt,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
+    (h : Numerics.chain (Numerics.dot ⟨.tc,fmt,fmt,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       a b c j = some v) : Prefix W c j v := by
   induction j generalizing v with
   | zero => exact Option.some.inj h

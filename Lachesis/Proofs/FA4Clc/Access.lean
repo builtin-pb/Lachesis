@@ -109,12 +109,12 @@ theorem Transfers.classify (hl : Payload ℓ d l) (ni : ¬G.IsInit e) (hm : G.Is
   unfold scalarOrFill at direct
   split at direct
   · exact (hl.argument (Scalar.parameter action use)).elim
-  · rcases Scalar.load (tape := tape) hd checked block hr atN line on_ action use with ctrl|group|stat
+  · rcases Scalar.load (tape := tape) hd checked block hc.cluster hr atN line on_ action use with ctrl|group|stat
     · exact (hl.ordinary ctrl).elim
     · exact (hl.localData group).elim
     exact event.scalar H hd atN hit (thread_only rfl action) (.inl stat)
   · exact event.scalar H hd atN hit (thread_only rfl action) (Scalar.store hd line)
-  · exact (avoid (Scalar.alloc (tape := tape) hd checked block hr atN line on_ action use)).elim
+  · exact (avoid (Scalar.alloc (tape := tape) hd checked block hc.cluster hr atN line on_ action use)).elim
   · exact (avoid (Scalar.free (single_of hd).2 action use)).elim
   · exact event.inward H hd hc checked hr he inj hn A atN hl hit line on_
   exact (Bool.false_ne_true direct).elim

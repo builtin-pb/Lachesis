@@ -1,0 +1,47 @@
+# T1650 (B300): after CUTLASS's CTA-scope wait saw a phase that a peer CTA's default (`.release.cta`) remote arrive completed, the waiter's next queries never read an older state: 0 of 355,200,000 probes a build in the question row, with 27.5–29.3 million phases where the remote arrive completed the phase while the waiter polled; in the calibration, 23.5 million next-parity probes a build answered true
+
+**Question.** CUTLASS's two-CTA GEMMs complete a phase of a count-2 barrier with one local arrive and one arrive from the peer CTA, `mapa.shared::cluster.u32` then `mbarrier.arrive.shared::cluster.b64 _, [remAddr32]` at default semantics (`.release.cta`), and wait at CTA scope (`mbarrier.try_wait.parity.shared::cta.b64` with `0x989680`, default `.acquire.cta`). At `reset` the model's sequential consistency per location (`ScPerLoc` in [Model.lean](../../../Lachesis/Model/Model.lean)) ranges over operations that are pairwise morally strong, and a `.cta` arrive from CTA 1 is not morally strong with CTA 0's queries, so the model admits a later query by the waiting thread that answers from an older state of the barrier (phase k incomplete after the wait saw it complete). Earlier records never saw such a regression ([mbarrier-query-pairs.md](../../index/mbarrier-query-pairs.md), ledger qy11); T748's mode 6 is this completion, with 32 CTAs and 160–306 windows a build. Does one occur at production-like stress?
+
+**Result.** Per row and build, summed over four levers (88,800,000 phases a row and build, four probes each):
+
+| Row | Peer's arrive | Wait loop and probes | Older-state answers, ptxas 13.3 / 12.9 | Phases the remote arrive completed while the waiter polled, 13.3 / 12.9 | Status |
+|---|---|---|---:|---:|---|
+| Q | default (`.release.cta`) | default (`.acquire.cta`) | 0 / 0 of 355,200,000 probes | 27,498,703 / 29,315,689 | HW0 cal. |
+| S | `.release.cluster` | `.acquire.cluster` (PTX grants coherence) | 0 / 0 | 34,905,787 / 35,667,587 | HW0 cal. |
+| X | default | default (the phase after C) | 0 / 0 | 1,121,805 / 1,756,635 | HW0 cal. |
+| C | default | default; the next phase released before the probes (calibration) | 0 / 0 back from phase k+1 to k | 29,551,082 / 30,773,488 | HW+ |
+
+C's probes read the newer state (phase k+1 complete) in 14,180,213 / 12,448,613 phases (13.3 / 12.9): 49,051,316 / 47,996,142 probes, of which 23,501,489 / 23,473,283 next-parity probes answered true; in 2,970,958 / 1,254,128 phases phase k+1 completed between two probes of one `asm` statement. Per lever (phases a launch × launches; flood; delay exponents of the arrivers, the waiter and C), the question row's windows and C's next-parity trues, 13.3 / 12.9:
+
+| Lever | Q windows | C next-parity trues |
+|---|---:|---:|
+| 240,000 × 8, no flood, 12/12/13 | 764,732 / 749,532 | 19,836,369 / 19,836,819 |
+| 120,000 × 8, barrier flood, 12/12/13 | 9,070,473 / 9,558,349 | 1,814,464 / 1,795,171 |
+| 120,000 × 8, barrier and DSMEM-store flood, 12/12/13 | 8,623,658 / 9,060,056 | 1,849,143 / 1,839,744 |
+| 120,000 × 8, barrier flood, 6/6/10 | 9,039,840 / 9,947,752 | 1,513 / 1,549 |
+
+In Q the remote arrive completed the phase in 81,745,091 / 81,745,682 phases; the waiter's loop started before the local arrive issued (`win_t`) in 33,214,232 / 34,996,651, and its `try_wait` answered false before true in 25,001 / 23,239 (at most three polls a phase in any row). No launch stalled (a lost remote arrival would hang its cluster until the watchdog), so every phase completed with both arrivals counted; the local arriver's record was never stale. Two earlier runs of the same levers with a build differing only in its counters gave the same zeros: Q 0 of 88,800,000 phases a build (27,668,136 / 27,150,119 windows; C newer in 13,060,612 / 12,452,296 phases) and, with four launches per flood lever, 0 of 62,160,000 (14,215,472 / 13,946,983 windows).
+
+## Program
+
+[hardware/tests/remote-cta-arrive-coherence](../../tests/remote-cta-arrive-coherence/README.md) `test.cu`. 74 clusters of two 256-thread CTAs, one CTA per SM (160 KiB of dynamic shared memory), each cluster on an SM pair 2i, 2i+1, as the run printed; persistent, the rows Q, S, C, X interleaved per phase. Per phase k of barrier F (CTA 0, count 2): CTA 0's warp 0 lane 0 (L) waits for its empty barrier E0, a random delay, reads its clock, arrives on F locally (`mbarrier.arrive.shared::cta.b64 _`) and queries F once, relaxed (false: the remote arrival was still to land); CTA 1's warp 0 lane 0 (R) waits for E1 (in CTA 1), a random delay, and arrives in the production form (Q, C, X) or at `.release.cluster` (S). CTA 0's warp 1 lane 0 (O, the waiter) waits a random delay, reads its clock, runs CUTLASS's wait loop with a poll counter, then in one `asm` statement queries F with four `mbarrier.test_wait.parity` (next parity, same, next, same; predicates materialized after the last), and only then arrives on E0 and E1 at `.release.cluster` (L and R wait on them at `.acquire.cluster`), the address of each release depending on the four answers. A next-parity true or a same-parity false is an older state; nothing can complete phase k+1 before the answers. In C, O releases E0 and E1 right after its loop and waits a random delay before probing. Delays are log-spread (exponent uniform up to the lever, then uniform below 2^e cycles). Floods: every other warp of both CTAs arrives on and queries its private barriers and arrives remotely on the peer's (flood 2 adds a remote shared store per iteration), never F, E0 or E1. A window (`win_t`) is a phase whose waiter read its clock before L read its own before arriving (one SM's clock): the completion landed while the waiter polled.
+
+## SASS
+
+[sass-excerpts.txt](sass-excerpts.txt) (`audit.py`). In both builds each wait loop is `SYNCS.PHASECHK.TRANS64.TRYWAIT`, `@!P0 NANOSLEEP.SYNCS 0x989680`, `@!P0 SYNCS.PHASECHK.TRANS64` (a re-check) and `@!P0 BRA` back (S adds `@P0 CCTL.IVALL`), its parity operand a constant. In every block the four probes are four distinct `SYNCS.PHASECHK.TRANS64` after the loop's exit branch, which waits on the loop's last answer. In Q, C and X nothing between the probes waits on an earlier one, except before the fourth in three blocks (a `SEL` of the first answer: 13.3's C and X; an `IMAD.U32` sharing the first two probes' scoreboard: 12.9's X); in S each probe is followed by a predicated `CCTL.IVALL` that waits on it. In Q, S and X an instruction waiting on each probe's scoreboard precedes the release (`MEMBAR.ALL.CTA`, `MEMBAR.ALL.GPU`, `ERRBAR`, `CGAERRBAR`, `SYNCS.ARRIVE`); in C the releases precede the probes. R's default remote arrive is a bare `SYNCS.ARRIVE.TRANS64.RED.A1T0`, its `.release.cluster` one has the same four-instruction prefix, and L's local arrive is a bare `SYNCS.ARRIVE.TRANS64.A1T0`. So every row is hardware-decided: each probe is a query of the barrier issued after the wait's true answer returned. The audit flags its positive control, `shared-operand.cu` (the poll counter a plain `"+r"` operand), in both builds: Q's and C's loops recompute their parity from the counter inside the loop (13.3 `SHF.L.U32 R6, R8, 0x1f`; 12.9 `IMAD.MOV.U32 R7, RZ, RZ, R6`), so a second poll would ask for the previous phase. ptxas did this to a development build of the test; no recorded run used it.
+
+## What the zeros show
+
+After a CTA-scope wait saw a phase complete, the same thread's later queries never found it incomplete, though the completing arrival came from the peer CTA at `.release.cta`, in 27.5–29.3 million phases a build where it landed while the thread polled, under barrier and cluster-path floods across all 148 SMs. The calibration, the same code with the next phase released before the probes, read the newer state 23.5 million times a build, and caught the state changing between two probes of one statement 1.25–2.97 million times, so the probes read the barrier's state as served, not a copy of the wait's answer. The home SM serves one history per barrier word to its own queries, whatever the arriving thread's scope. This extends qy11 (T408, T444, T521, T600, T748) to the production remote-arrive form at production-like stress, and supports reading an mbarrier word's steps as sequentially consistent whatever their scopes; no observation here needs the model to admit the regression.
+
+## Run
+
+2026-12-18, 19:33–19:36 EST, our B300 node (B300 SXM6 AC, cc 10.3, driver 620.70.10), GPU 7 through the agent board as backfill. A process not on the board shared GPU 7 throughout (81% and 91% utilization at the two programs' starts). Our kernels use under 1 GB. ptxas 13.3.73 and 12.9.86. Launches took 481–3,362 ms. Outputs, binaries and SASS are hashed in [sha256.txt](sha256.txt); the binaries, full SASS and audits are kept on the node. The earlier runs were at 19:25 and 19:28.
+
+## Caveats
+
+- One machine; no H200 run (the A100 has no clusters).
+- Clusters on SM pairs 2i, 2i+1 only (the placement production two-CTA clusters get); one waiter per cluster, its probes right after the wait; later queries after other work, and `try_wait` or token queries as probes, are not tested here (T748, T755 and T771 cover spellings).
+- The window count uses L's clock read before its arrive as a lower bound of the arrival, so it undercounts polling completions; S's probes are issued one after another's answer.
+
+Status: HW0 cal. (Q, S, X), HW+ (C, the calibration) · B only · ptxas 13.3.73 and 12.9.86.

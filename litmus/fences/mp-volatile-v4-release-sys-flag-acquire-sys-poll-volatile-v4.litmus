@@ -1,0 +1,23 @@
+name MP across SMs, volatile vector payload: st.volatile.global.v4.b32 x; st.global.release.sys.b32 flag, read by an ld.global.acquire.sys.b32 poll; the ld.volatile.global.v4.b32 of x after the loop reads 0
+records T1643 (hardware/b300-2026-12-18/T1643/README.md); hardware/index/release-acquire.md:28; PTX S:6981-6985, S:6855-6860, S:7147-7151, S:7174-7178, S:7278-7280, S:7576-7577
+status HW0 cal. · B
+note T1643's quad releasesys_acquiresys: 0 stale and 0 torn of 545,587,200 per toolchain (ptxas 13.3, 12.9, the driver JIT); the writer half calibrated at levers 9 and 25 (mp-volatile-v4-relaxed-sys-flag-acquire-sys-poll stale 805,139-1,156,160 times in the same runs). The reader half is not calibrated: with the release kept, a relaxed poll then the volatile load (quad releasesys_relaxedsys) was never stale, the load reading L2 (LDG.E.128.STRONG.SYS), not the old L1 copy. Each volatile v4 access is one 16-byte instruction (STG.E.128.STRONG.SYS, LDG.E.128.STRONG.SYS).
+note A volatile access is relaxed at .sys (S:6981-6985), read by the model as .relaxed.gpu (Front.strengthOf, Front.sysScope), and a vector access is one scalar access per element (S:6855-6860). Each element's store precedes the release and each element's load follows the acquire, so every element reads the store (S:7576-7577). The shape, less their bar.sync and fence.sc.sys before the flag and bar.sync after the poll, is flashinfer's PCIe IPC all-gather and reduce-scatter (volatile v4 payloads, st.release.sys flags, acquire.sys polls, volatile v4 reads).
+note T1643's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound; its payload {P0, P1, P0, P1}).
+expect forbidden
+program clean
+grid 2
+decl .global .align 128 .b32 x[4];
+decl .global .align 128 .u32 flag;
+thread 0 0
+  mov.u32 %r1, 0x11223344;
+  mov.u32 %r2, 0x55667788;
+  st.volatile.global.v4.b32 [x], {%r1, %r2, %r1, %r2};
+  st.global.release.sys.b32 [flag], 1;
+thread 1 0
+  LP:
+  ld.global.acquire.sys.b32 %r0, [flag];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.volatile.global.v4.b32 {%r4, %r5, %r6, %r7}, [x];
+reads 1 1 0

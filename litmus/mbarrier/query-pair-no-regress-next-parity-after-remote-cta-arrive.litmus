@@ -1,0 +1,33 @@
+name After its parity-0 wait loop saw phase 0 complete, completed by a local arrive and a peer CTA's default remote arrive (.release.cta), a thread's parity-1 query of phase 1, which nothing can complete, answers true
+records T1650 (CUTLASS's spelling at production stress: 0 older-state answers of 355,200,000 probes a build, 27.5-29.3M phases a build where the remote arrive completed the phase while the waiter polled; calibration 23.5M next-parity trues a build); T748 (mode 6, a remote arrive.release.cta completing the phase: 0 regressions, 160-306 windows a build on the B300, 209 on the H200); T758 (next parity after a peer's complete_tx); hardware/index/mbarrier-query-pairs.md:10-12; ledger qy11
+status HW0 cal. · B (T1650, T748) H (T748: R103); next parity after a cluster-scope completion also H (T758: R108)
+note The production form of the CUTLASS two-CTA GEMMs (K:sgl-fp8-scaled-mm-m256plus:1093-1094, mapa then mbarrier.arrive.shared::cluster.b64 at default semantics; their waits try_wait.parity.shared::cta with a time hint, default .acquire.cta). The peer's arrive is not morally strong with the home CTA's queries (S:7101-7103), so sequential consistency per location by moral strength alone (S:7538-7542) leaves the outcome open; PTX's mbarrier text forbids it (one sequence of phases, S:28808-28810; all prior primary phases complete, S:28893-28895; a query of the current incomplete phase answers false, S:29911-29914), as the .cluster form's test does (next-parity-query-after-parity-0-success-never-true). The model forbids it by D-C1 (ScPerLoc over AtomicWith).
+note Simplification against T1650: one fresh barrier, one phase, one probe; T1650 runs a persistent ring with handshakes over the whole GPU.
+expect forbidden
+grid 2
+cluster 2
+decl .global .u32 out;
+local .shared .align 8 .b64 F;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [F], 2;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.arrive.shared::cta.b64 _, [F];
+  LP:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [F], 0, 10000000;
+  @!%p1 bra LP;
+  mbarrier.test_wait.parity.shared::cta.b64 %p2, [F], 1;
+  selp.u32 %r1, 1, 2, %p2;
+  st.global.u32 [out], %r1;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+thread 1 0
+  mov.u32 %r1, F;
+  mapa.shared::cluster.u32 %r2, %r1, 0;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  mbarrier.arrive.shared::cluster.b64 _, [%r2];
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+final out = 1

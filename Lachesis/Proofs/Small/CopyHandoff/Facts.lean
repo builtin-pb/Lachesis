@@ -617,7 +617,7 @@ theorem f8_props {b : E} (hr : X.Reads b) (hl : X.In b (.byte "flag" (some (0, n
   · obtain ⟨t1, -, -, -, -, -, -, -, -, -, hj, -, -, -, -⟩ := unit_of hA hx hb
     exact ⟨by simp [Exec.strong, Exec.scope?, hb, Access.signal, Exec.acc?, Op.scope?], by
       simp [Exec.ctaOf, Exec.thOf, hb, hj, Access.signal, f8, hsp, hho, KLaunch.prog, List.range_succ_eq_map,
-        Vars.spaceOf, Loc.home], by simp [Exec.proxy, Exec.operand?, hb, Access.signal, Exec.acc?, Op.obj, Upd.obj],
+        Vars.spaceOf, Loc.home], by simp [Exec.proxy, hb, Access.signal, Op.operand?, Op.obj, Upd.obj],
       by simp [Exec.fp, hb, Access.signal]⟩
   · exact ⟨by simp [Exec.strong, Exec.scope?, hb, Op.scope?, Exec.acc?], hca hb, proxy_own hb, by simp [Exec.fp, hb, Ev.fp]⟩
   · exact ⟨by simp [Exec.strong, Exec.scope?, hb, Op.scope?, Exec.acc?], hca hb, proxy_own hb, by simp [Exec.fp, hb, Ev.fp]⟩
@@ -822,17 +822,20 @@ theorem copy_cause (h : X.Admitted) {t : Th B src dst allocs} {q y : E} {w : Val
   have hnt : ∀ nm p b, X.space (.byte nm p b) ≠ .tmem := fun nm p b he => by
     have h8 : (X.space (.byte nm p b)).bits = 8 := by rw [hx.space]; simp [KLaunch.prog]
     rw [he] at h8; simp [Space.bits] at h8
-  have hpub := fun x (hux : X.issueOf x = some j) (hkx : X.obj x = false) (hwx : ∀ l ∈ X.fp x, X.space l ≠ .tmem) =>
-    Exec.bulk_publishes h (w := x) ⟨j, hux, by simp [Exec.asyncOp, hj, AsyncOp.bulk]⟩ hwx
+  have hpub := fun x (hux : X.issueOf x = some j) (hkx : X.obj x = false) (hwx : ∀ l ∈ X.fp x, X.space l ≠ .tmem)
+      (hmx : ∀ a ok, X.operand? x ≠ some (.map a ok)) =>
+    Exec.bulk_publishes h (w := x) ⟨j, hux, by simp [Exec.asyncOp, hj, AsyncOp.bulk]⟩ hwx hmx
       ⟨hkx, .inl ⟨⟨j, hux, by simp [Exec.issueOf, hsg]⟩, (Exec.obj_unit hsg)⟩⟩
     (by simp [Exec.rel, hsg, Access.signal, Exec.acc?, Op.rel]) hobs hms hq (by simp [Exec.acq, hq, Op.acq, Exec.acc?]) (hx.access_order hq hy (.inl hi))
     (proxy_own hy)
   exact ⟨hpub c huc (Exec.obj_unit hc) (fun l hl => by
-      simp only [Exec.fp, hc, s16, List.mem_map] at hl; obtain ⟨b, -, rfl⟩ := hl; exact hnt _ _ _),
+      simp only [Exec.fp, hc, s16, List.mem_map] at hl; obtain ⟨b, -, rfl⟩ := hl; exact hnt _ _ _)
+      (by simp [Exec.operand?, Exec.acc?, hc, Op.operand?]),
     hpub rd hur (Exec.obj_unit hrd) (fun l hl => by
       simp only [Exec.fp, hrd] at hl
       rw [hx.space]
-      rcases d.V.spaceOf_gridByte (hls0 l hl) with h | h <;> simp [KLaunch.prog, h])⟩
+      rcases d.V.spaceOf_gridByte (hls0 l hl) with h | h <;> simp [KLaunch.prog, h])
+      (by simp [Exec.operand?, Exec.acc?, hrd, Op.operand?])⟩
 
 /-! ### The parameters -/
 

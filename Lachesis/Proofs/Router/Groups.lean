@@ -46,7 +46,7 @@ private theorem groupRead (h : Point y 175 7 6 12 (routeRegs y flag)) :
     have hp : 512+y.t.2.val%32 < 520 := by omega
     obtain ⟨v,hv,h⟩ := h.loadWith rfl (by
         exact congrArg some (shared_address hp))
-      (by decide) (by decide) (shared_bytes y.decoded y.t hp)
+      (by decide) (by decide) (shared_bytes y.decoded y.hc.cluster y.t hp)
       (P := SharedRead y (512+y.t.2.val%32))
       (fun _ _ hw _ _ hi hl => ⟨.shared hp (hw (by decide)),_,_,hi,hl⟩)
     exact ⟨v,by simpa [GroupRead,he] using hv,

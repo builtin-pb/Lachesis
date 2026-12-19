@@ -66,10 +66,9 @@ private theorem staged (U : (timeline w f G).Recorded w.home f G b o u t n r (b.
   have read : Consume f G t m b o u y e := by
     refine ⟨Fin.ext U.engine.cta,U.engine.warp,U.engine.wins,U.bound,use,
       ⟨⟨n,_,(List.getElem?_eq_some_iff.mp U.hit).1,U.point,hy⟩,
-       ⟨by simp [Exec.issueOf,he],by rw [Exec.asyncOp,hy]⟩,.unit_read he⟩,?_,?_⟩
-    · intro l hl
-      exact inTile.mem (c:=t.1) fits (by simpa only [Exec.In,Exec.fp,he] using hl)
-    · simp [Exec.Writes,Exec.acc?,he,Op.writes]
+       ⟨by simp [Exec.issueOf,he],by rw [Exec.asyncOp,hy]⟩,.unit_read he⟩,?_,_,_,he⟩
+    intro l hl
+    exact inTile.mem (c:=t.1) fits (by simpa only [Exec.In,Exec.fp,he] using hl)
   exact H.sample R read he index hj hr hk
 
 theorem qk (R : AtRow w b.tile i h a) (hr : row < 128)

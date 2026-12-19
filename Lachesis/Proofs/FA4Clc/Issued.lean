@@ -62,8 +62,8 @@ theorem issued_agreement
   classical
   obtain ⟨g,checked,walk,_,_,_,_,area,_⟩ := identified hd
   obtain ⟨_,ready⟩ := prepared walk
-  have single := block_of hd hc.admits
-  have B := checked.blocks ℓ single
+  have block := block_of hd hc.admits
+  have B := checked.blocks ℓ block hc.cluster
   have hw : ℓ.nthreads % 32 = 0 := by rw [B.threads]; omega
   obtain ⟨win,el⟩ := Warp.live_winners hr
   let inp := fun t => (description.crew.memberAt (ℓ := ℓ) win t).inp
@@ -75,7 +75,7 @@ theorem issued_agreement
   have data (t) : Nonempty (Monitor.Traced (monitor d) Out.storage.name Out.storage.base
       (Out.choice (ℓ := ℓ) win t) (tape t)) := by
     refine Monitor.traced (t := t) (tape := tape) verified checked.ready B hr el low
-      ?_ (Out.storage_eq hd hc.smem).1 ?_ ?_ ?_ ?_
+      ?_ (Out.storage_eq hd hc.cluster hc.smem).1 ?_ ?_ ?_ ?_
     all_goals dsimp only [monitor]; decide
   let paths := fun t => Classical.choice (data t)
   have check := FA4.of_decode checkedMasks hd

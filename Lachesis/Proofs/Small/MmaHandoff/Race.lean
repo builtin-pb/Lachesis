@@ -112,7 +112,7 @@ theorem no_race_full (hd : decodeKernelText text = .ok d) (h : X.Admitted) {a b 
     · obtain ⟨hsb, hpb, hfb⟩ := full_reader hA hx hd hrb hib hlb h8
       exact .inl (.inl (MorallyStrong.of_strong (by simp [Exec.strong, Exec.scope?, Exec.acc?, ha, Access.signal, Op.scope?])
         hsb ((cta_full hA hx hfa hia).trans (cta_full hA hx hfb hib).symm)
-        (by rw [hpb]; simp [Exec.proxy, ha, Access.signal, Op.obj, Upd.obj]) (hfa.trans hfb.symm)))
+        (by rw [hpb]; simp [Exec.proxy, ha, Access.signal, Op.operand?, Op.obj, Upd.obj]) (hfa.trans hfb.symm)))
     rcases full_writer hA hx (hmb.resolve_left hrb) hib hlb h8 with ⟨t1, h10, hb⟩ | ⟨t1, ic', x', v', -, -, hb⟩
     · have hfb : X.fp b = full8 := by simp [Exec.fp, hb, Ev.fp]
       exact .inr (.inr (init_cause hA hx hd h hb h10 a hra (fun l' => by simp only [Exec.In, hfa, hfb]) hia))
@@ -394,7 +394,7 @@ theorem grant_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
   have hsync := hbw.sync h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
   have hbase : X.BasePath g i :=
     .tail (.tail (.tail (.single (.inl (hx.access_order hg ha0 (.inl (by norm_num)))))
-      (.inr (.inl ⟨hsync, not_mbarInitFence_acc ha0⟩)))
+      (.inr (.inl ⟨hsync, not_restrictedFence_acc ha0, not_restrictedFence_acc hbw'⟩)))
       (.inl ⟨Prog.po_own hro hbw' hf (.inl (by omega)),
         by simp [Exec.tcAfterFence, hf]⟩))
       (.inl ⟨Prog.po_own hro hf hi (.inl (by omega)),
@@ -405,7 +405,8 @@ theorem grant_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
     rfl
   exact .inl ⟨(fun he => by subst he; rw [hy] at hg; cases hg),
     .inl ⟨⟨g, i, .refl, .single ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩, .single hbase⟩,
-      (proxy_own hg).trans (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm).symm, .inl (proxy_own hg)⟩⟩
+      (proxy_own hg).trans (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm
+        (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?])).symm, .inl (proxy_own hg)⟩⟩
 
 set_option maxHeartbeats 4000000 in
 /-- **A read of a Tensor Memory cell that writes nothing** is a warp-0 lane's `tcgen05.ld` read of that cell, issued
@@ -537,7 +538,7 @@ theorem full_ups (hd : decodeKernelText text = .ok d) {i0 : E} {t0 : Th fill out
     have hfs : X.fp a' = full8 := by simp [Exec.fp, hsg, Access.signal]
     exact MorallyStrong.of_strong (by simp [Exec.strong, Exec.scope?, Exec.acc?, hsg, Access.signal, Op.scope?])
       hsb ((cta_full hA hx hfs fun ⟨_, _, h⟩ => by rw [hsg] at h; cases h).trans (cta_full hA hx hfb hbi).symm)
-      (by rw [hpb]; simp [Exec.proxy, hsg, Access.signal, Op.obj, Upd.obj]) (hfs.trans hfb.symm)
+      (by rw [hpb]; simp [Exec.proxy, hsg, Access.signal, Op.operand?, Op.obj, Upd.obj]) (hfs.trans hfb.symm)
 
 /-- **The multiply's write of D is caused before each lane's `tcgen05.ld` read** (`handoff`): the lane's wait on
 `full` returned (its run reaches the load, `run_wait`), so the commit arrived (`commit_of_wait`); lane 0's init exists
@@ -595,14 +596,15 @@ theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
     (hs sg hsA q hrd hql (not_init_own hq))
   have hrep : X.CompletedBy x sg := commit_reports (c := .mma a (128, 8) []) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
     (Exec.obj_unit hxw) rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg
-  have hns : ¬X.IsMbarInitFence sg := fun ⟨_, _, _, h'⟩ => by rw [hsg] at h'; cases h'
-  have hbase : X.BasePath sg g := (Sync.base hsync hns).trans (CausalPo.base ⟨Prog.po_own hro hq hg (.inl (by omega)),
+  have hns : ¬X.IsRestrictedFence sg := fun ⟨_, _, _, _, h'⟩ => by rw [hsg] at h'; cases h'
+  have hbase : X.BasePath sg g := (Sync.base hsync hns (not_restrictedFence_acc hq)).trans (CausalPo.base ⟨Prog.po_own hro hq hg (.inl (by omega)),
       .inl (by simp [Exec.tcgen05, hq, hg])⟩)
   have htm : X.space lx = .tmem := by
     obtain ⟨c, ln, col, rfl⟩ := hcell
     rw [hx.space]
     rfl
   have px : X.proxy x = .generic := proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) htm
+    (by simp [Exec.operand?, Exec.acc?, hxw, Op.operand?])
   exact .inl ⟨(fun he => by subst he; rw [hg] at hxw; cases hxw),
     .inl ⟨⟨sg, g, .single (.inl hrep), .refl, .single hbase⟩, px.trans (proxy_own hg).symm, .inl px⟩⟩
 

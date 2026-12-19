@@ -47,7 +47,7 @@ theorem signal_cases {line : Line} {get : Src Nat → Option Nat} {P : Line → 
       P (none,.arrive (.strong (.relaxed,.release) .cta) .cluster dst x k tx)
         (if f then .expect else .ack))
     (send : ∀ x y, get x = some m.box → get y = some m.full →
-      P (none,.tryCancel x y (some (.imm 1))) .send)
+      P (none,.tryCancel x y true) .send)
     (wait : ∀ dst x bit (hint : Option (Src Nat)) (f : Bool) vs,
       get x = some (if f then m.full else m.empty) →
       get bit = some (if f then q.odd else !q.odd).toNat → hint.toList.mapM get = some vs →
@@ -123,7 +123,7 @@ private theorem count_value {n : Nat} {k : MbCount} (lt : n < 2^32)
   unfold mbCount at count
   split at count <;> first | cases count; rfl | contradiction
 
-theorem signal_record (shape : d.cluster = (1,1,1)) (unpaired : d.paired = false)
+theorem signal_record (shape : ℓ.cluster = (1,1,1)) (unpaired : d.paired = false)
     (single : ∃ bytes align init, (d.vars ℓ.dyn).vars.filter (·.space == .shared) =
       [⟨v,.shared,inp.base,bytes,align,init⟩])
     (addressed : Addressed e inp (LocalWord.fp v t.1)) (supports : uses i = some u)

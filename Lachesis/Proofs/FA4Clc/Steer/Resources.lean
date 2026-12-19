@@ -29,7 +29,7 @@ variable {d : KDecoded} {ℓ : KLaunch}
 
 theorem Checked.resources {C : Warp.Cert} {special : Flow.Line → Bool}
     (checked : Checked d g) (test : storage d) (groups : rounds d)
-    (block : ℓ.block = (512,1,1)) (smem : 232448 ≤ ℓ.dyn) (hr : (ℓ.prog d).Runs runs)
+    (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1)) (smem : 232448 ≤ ℓ.dyn) (hr : (ℓ.prog d).Runs runs)
     (he : (ℓ.prog d).Executes runs G) (adm : G.Admitted) (nc : ∀ e, ¬G.IsNc e)
     (ok : C.covers special d) (other : ∀ g z, special (g,z) → z.mask = none)
     (common : Warp.Common C tape (fun t => (runs t).length)) (delivery : Delivers ℓ G)
@@ -39,7 +39,7 @@ theorem Checked.resources {C : Warp.Cert} {special : Flow.Line → Bool}
   simp only [storage,Option.any_eq_true,Bool.and_eq_true] at test
   obtain ⟨a,seen,⟨⟨x,array,fit⟩,order⟩,good⟩ := test
   obtain ⟨id,fresh⟩ := freshBarrier order
-  have blocks := checked.blocks ℓ block
+  have blocks := checked.blocks ℓ block single
   have addr : ∀ t, a.address = (description.crew.memberAt (ℓ := ℓ) (fun _ _ => 0) t).inp.base+280 :=
     fun _ => (GrantSlot.found seen).2.1
   have A := GrantSlot.verified (tape := tape) good blocks checked.ready hr addr
@@ -55,7 +55,7 @@ theorem Checked.resources {C : Warp.Cert} {special : Flow.Line → Bool}
   · cases l <;> try contradiction
     case meet => exact Warp.protect_meet blocks.unpaired hr he adm _ _ _
     case alloc => exact A.allocator he adm fresh delivery hr prefer _
-    case wg => exact registerWords checked groups block hr he adm _ _
+    case wg => exact registerWords checked groups block single hr he adm _ _
   exact A.protected he adm fresh delivery nc hit _
 
 #print axioms Checked.resources

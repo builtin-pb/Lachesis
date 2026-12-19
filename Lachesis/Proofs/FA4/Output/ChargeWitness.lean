@@ -17,14 +17,14 @@ def kA (i : Nat) : Nat := if i = 0 then 0x3c00 else if i < 16 then 0x100 else 0
 def kB (i : Nat) : Nat := if i = 0 then 0x3c00 else if 16 ≤ i ∧ i < 31 then 0x100 else 0
 
 theorem keyA :
-    Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
+    Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       (fun _ => 1) kA 0 8 = some 0x33800000 :=
   subnormal_score.1
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 theorem keyB :
-    Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
+    Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       (fun _ => 1) kB 0 8 = some 0x33800780 := by decide
 
 theorem finite_inputs :

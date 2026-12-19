@@ -38,7 +38,7 @@ private theorem windows (hd : decodeKernelText text = .ok d) :
 
 theorem Trace.execution {C : Warp.Cert} {special : Flow.Line → Bool}
     (T : Trace w f tape) (flow : Routing.Handoffs f (Site w f) G)
-    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (smem : 232448 ≤ ℓ.dyn)
+    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1)) (smem : 232448 ≤ ℓ.dyn)
     (supports : ∀ {g z}, (g,z) ∈ d.body → ∃ u, uses z = some u)
     (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted)
     (live : ∀ t, ((tape t).st (runs t).length).fault = false)
@@ -48,7 +48,7 @@ theorem Trace.execution {C : Warp.Cert} {special : Flow.Line → Bool}
   have threads : ℓ.nthreads = 512 := by simp [KLaunch.nthreads,block,PTX.vol]
   have whole : ℓ.nthreads % 32 = 0 := by rw [threads]
   have unpaired := (single_of hd).2
-  exact ⟨threads,unpaired,(Out.storage_eq hd smem).1,supports,windows hd,he,ha,live,T,flow,
+  exact ⟨threads,unpaired,(Out.storage_eq hd single smem).1,supports,windows hd,he,ha,live,T,flow,
     fun home reached same warp => T.publish live hr common ok other unpaired whole he ha
       home reached same warp⟩
 
@@ -90,7 +90,7 @@ def Enclosed (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (c row col : Nat) :=
 
 theorem cells {g : Exec.Protocol.Schedule Cut Exec.Protocol.LocalWord Nat}
     (hd : decodeKernelText text = .ok d) (checked : Checked d g)
-    (block : ℓ.block = (512,1,1)) (supports : ∀ {g z}, (g,z) ∈ d.body → ∃ u, uses z = some u)
+    (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1)) (supports : ∀ {g z}, (g,z) ∈ d.body → ∃ u, uses z = some u)
     (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G)
     (ha : G.Admitted) (delivery : Delivers ℓ G)
     (run : ∀ c, Execution (Work.ofStream (ℓ := ℓ) c (v c)) f tape G)
@@ -101,7 +101,7 @@ theorem cells {g : Exec.Protocol.Schedule Cut Exec.Protocol.LocalWord Nat}
   obtain ⟨id,fresh⟩ := freshBarrier order
   have addr : ∀ t, a.address = (description.crew.memberAt (ℓ := ℓ) (fun _ _ => 0) t).inp.base+280 :=
     fun _ => (GrantSlot.found slot).2.1
-  have A := GrantSlot.verified (tape := tape) good (checked.blocks ℓ block) checked.ready hr addr
+  have A := GrantSlot.verified (tape := tape) good (checked.blocks ℓ block single) checked.ready hr addr
   have cols := (GrantSlot.found slot).2.2
   have M := transfers hd slot supports he run
   refine ⟨A.cells he ha cols supports (windows hd) M fresh delivery c row col,?_⟩

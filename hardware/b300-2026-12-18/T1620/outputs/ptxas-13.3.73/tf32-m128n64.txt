@@ -1,0 +1,29 @@
+mode tf32-m128n64: kind::tf32 paired M 128 N 64 (CUTLASS's idesc 0x08100910), accumulate
+device NVIDIA B300 SXM6 AC cc 10.3, runtime 13030, driver 13050
+label one-CTA reference (must match): cells 8192 match 8192 mismatch 0 junk 0 unwritten 0 extra 0 missing 0 duplicated 0
+calibration one-CTA, LBO and SBO swapped (must fire): cells 8192 match 0 mismatch 8192 junk 368 unwritten 0 extra 0 missing 6511 duplicated 1
+paired idesc 08100910, issuer rank 0, D at column 0
+pair on SMs 142 and 143
+label paired, split supply (question): cells 8192 match 8192 mismatch 0 junk 0 unwritten 0 extra 0 missing 0 duplicated 0
+  CTA 0 Tensor Memory: A rows from CTA0's half 4096, CTA1's half 0 cells; B columns from CTA0's half 2048, CTA1's half 2048 cells
+  CTA 1 Tensor Memory: A rows from CTA0's half 0, CTA1's half 4096 cells; B columns from CTA0's half 2048, CTA1's half 2048 cells
+alternative M 256 map on the question's data (PASS needs a miss): cells 8192 match 2048 mismatch 6144 junk 0 unwritten 8192 extra 0 missing 0 duplicated 0
+calibration paired, LBO and SBO swapped (must fire): cells 8192 match 0 mismatch 8192 junk 1536 unwritten 0 extra 0 missing 7679 duplicated 1
+alternative paired, B whole in each CTA (PASS needs a miss): cells 8192 match 4096 mismatch 4096 junk 0 unwritten 0 extra 0 missing 4096 duplicated 4096
+alternative paired, A whole in each CTA (PASS needs a miss): cells 8192 match 4096 mismatch 4096 junk 0 unwritten 0 extra 0 missing 4096 duplicated 4096
+placement PASS
+random trials 66 of 66 (11 kinds)
+TF32 kind=0 (256*256 - 256*256 + 2^-18, C 1 (separates exact)) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=0 mm_F26=0 mm_exact=49152 mm_notrunc=0 mm_rn=0 mm_chunk4=0 outside=0
+TF32 kind=1 (... + 2^-9, C 0 (separates F24)) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=49152 mm_F26=0 mm_exact=0 mm_notrunc=0 mm_rn=0 mm_chunk4=0 outside=0
+TF32 kind=2 (... + 2^-10, C 0 (separates F26)) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=0 mm_F26=49152 mm_exact=49152 mm_notrunc=0 mm_rn=0 mm_chunk4=0 outside=0
+TF32 kind=3 (... + 2^-11 in slot 4, C 0 (separates two chunks of 4)) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=0 mm_F26=0 mm_exact=49152 mm_notrunc=0 mm_rn=0 mm_chunk4=49152 outside=0
+TF32 kind=4 (A 0x3F801001 + row bits, B 1 + column bits, C 0 (separates notrunc and RN)) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=0 mm_F26=0 mm_exact=0 mm_notrunc=49152 mm_rn=49152 mm_chunk4=0 outside=0
+TF32 kind=5 (random, operand exponents [-8, 8], C 1/5 zero, 1/4 cancelling, else 2^[-12,8]) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=16871 mm_F26=12262 mm_exact=17838 mm_notrunc=49151 mm_rn=48843 mm_chunk4=19720 outside=0
+TF32 kind=6 (random, every finite f32 operand and C) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=1026 mm_F26=619 mm_exact=6097 mm_notrunc=16672 mm_rn=13470 mm_chunk4=2244 outside=0
+TF32 kind=7 (subnormal A, B 2^[100,127] (1/8 subnormal), C zero, subnormal or 2^[-60,0]) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=24497 mm_F26=16628 mm_exact=24154 mm_notrunc=49140 mm_rn=48623 mm_chunk4=18928 outside=0
+TF32 kind=8 (large C 2^[20,60], operand exponents [-8, 8]) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=5238 mm_F26=3136 mm_exact=18618 mm_notrunc=8604 mm_rn=8198 mm_chunk4=5544 outside=0
+TF32 kind=9 (cancelling C (the negated RZ of the exact product sum), operand exponents [-8, 8]) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=36226 mm_F26=35604 mm_exact=48504 mm_notrunc=49152 mm_rn=48973 mm_chunk4=40764 outside=0
+TF32 kind=10 (signed-zero operands, C over all of f32 or signed zero) cells=49152 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=0 mm_F26=0 mm_exact=0 mm_notrunc=0 mm_rn=0 mm_chunk4=0 outside=0
+TF32 total cells=540672 mm_sim=0 szero=0 mm_ref=0 ref_sim=0 mm_F24=133010 mm_F26=117401 mm_exact=262667 mm_notrunc=221871 mm_rn=217259 mm_chunk4=136352 outside=0
+VERDICT tf32-m128n64 PASS
+exit 0

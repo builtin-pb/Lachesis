@@ -254,7 +254,7 @@ theorem Starts.publish (start : f.Starts t keep header)
       some (n,.post w u))
     (eq : header = xs ++ .init b v :: ys) (before : (signals xs).length ≤ k)
     (src : Chart.Source G t n a) (th : G.IsThread a)
-    (obj : G.obj a) (read : G.Reads a) (sync : G.Sync a y) :
+    (obj : G.obj a) (read : G.Reads a) (sync : G.Sync a y) (hy : ¬G.IsRestrictedFence y) :
     ∃ z, f.Root G t b z ∧ G.wv z = .mbar (.fresh v) ∧ G.BasePath z y := by
   obtain ⟨i,le,init⟩ := start.present mark eq before
   have mem := (List.mem_filter.mp (List.mem_of_getElem? mark)).1
@@ -280,7 +280,7 @@ theorem Starts.publish (start : f.Starts t keep header)
       rw [ownAt,hr]; rfl
     obtain ⟨z,hz⟩ := B.earlier hd obj read (.inl prior) fresh
     exact ⟨z,⟨_,lt,c,init,hz⟩,by simp [Exec.wv,Exec.acc?,hz],
-      (B.events.access_order hz hd (.inl prior)).base.trans (sync.base (by simp [Exec.IsMbarInitFence,hd]))⟩
+      (B.events.access_order hz hd (.inl prior)).base.trans (sync.base (by simp [Exec.IsRestrictedFence,hd]) hy)⟩
   | _ => simp [Exec.Reads,Exec.acc?,hd] at read
 
 variable (inj : Function.Injective name)

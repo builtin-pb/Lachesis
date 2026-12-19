@@ -165,7 +165,7 @@ private theorem follows {k pc j n : Nat}
       exact out
 
 theorem progress {fuel limit} {remaining : Instr Nat → Bool}
-    (shape : d.cluster = (1,1,1)) (ready : desc.Evidence d plan) (ok : test fuel limit d)
+    (shape : ℓ.cluster = (1,1,1)) (ready : desc.Evidence d plan) (ok : test fuel limit d)
     (run : Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start rs s)
     (live : s.fault = false)
     (other : Operands.Needed (fun i => remaining i && !(field i)) d ℓ t s) :

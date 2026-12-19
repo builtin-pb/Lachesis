@@ -66,7 +66,8 @@ theorem Fill.before_fill (h : Fill d f G t b u j e) (h' : Fill d f G t' b' u' y 
   rw [← hf] at hw
   have lt := b'.guard_lt false u'
   have hr := prior_reached (H.labels.prior hw.role) h'.payload.point.reached lt
-  exact async_cause (h.payload.place H h.range rfl) (h'.payload.place H h'.range rfl) hc hne
+  exact async_cause (h.payload.place H h.range rfl h.writes.proxy_ne) (h'.payload.place H h'.range rfl h'.writes.proxy_ne)
+    hc hne
     (h'.enter H (h.sent H T hw hr hc hph) lt)
 
 include H T in
@@ -79,7 +80,7 @@ theorem Fill.before_mma (h : Fill d f G t b u j e) (h' : Consume f G t' b' a z y
   have hr := prior_reached (H.labels.prior hw.role) h'.payload.point.reached (Point.trans lt lt')
   have hrep := (h.sent H T hw hr hc (Nat.lt_succ_of_le hph)).after H h'.payload.point hp hm lt lt'
     (Exec.tcgen05_of_asyncOp h'.payload.issue.2)
-  exact async_cause (h.payload.place H h.range rfl) (h'.payload.place H h'.inside rfl) hc hne
+  exact async_cause (h.payload.place H h.range rfl h.writes.proxy_ne) (h'.payload.place H h'.inside rfl h'.proxy_ne) hc hne
     (hrep.base h'.payload.data.1 h'.payload.issue.1)
 
 include H in
@@ -93,7 +94,7 @@ theorem Consume.before_fill (h : Consume f G t b a z j e) (h' : Fill d f G t' b'
   have hr := prior_reached (H.labels.prior hw.role) h'.payload.point.reached lt
   have last := (Batch.positions h.used h.key h.half h.part).2.2
   have hrep := (H.notify hs hw hr hc hph).report H h.payload.issue rfl h.payload.data.1 h.payload.point last
-  exact async_cause (h.payload.place H h.inside rfl) (h'.payload.place H h'.range rfl) hc hne
+  exact async_cause (h.payload.place H h.inside rfl h.proxy_ne) (h'.payload.place H h'.range rfl h'.writes.proxy_ne) hc hne
     (h'.enter H hrep lt)
 
 end Lachesis.FA4.Staging

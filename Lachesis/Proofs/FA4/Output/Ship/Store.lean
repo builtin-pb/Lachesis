@@ -41,8 +41,15 @@ private theorem store_pairs {src dst : List Loc} {v : Val}
   have ha := hargs.matrix
   simp only [Call.eval,List.map_cons,Term.eval,mapM_head] at ha
   obtain ⟨dst',src',cs,rfl,h₁,h₀,h₂⟩ := ha
-  obtain ⟨_,hstep⟩ := took hcode hon hf hvld
-  obtain ⟨m,ps,ls,ld,w,hmap,hbytes,hls,hld,hr,_⟩ := step_cpTileStore hstep
+  obtain ⟨c,hstep⟩ := took hcode hon hf hvld
+  have hmt : (((ℓ.prog d).env t).tmap (x.num ((ℓ.prog d).env t) dst')).isSome := by
+    rw [TState.num_of_val h₁]
+    cases hm : ((ℓ.prog d).env t).tmap _ with
+    | some _ => rfl
+    | none =>
+      rcases c with ⟨_ | _, _ | ⟨⟨_, _⟩, _ | ⟨_, _⟩⟩⟩ <;>
+        simp [Instr.step, Env.dests, Option.bind_eq_some_iff, storeRec, h₁, hm] at hstep
+  obtain ⟨m,ps,ls,ld,w,hmap,hbytes,hls,hld,hr,_⟩ := step_cpTileStore hmt hstep
   cases hr
   have hcs := congrArg (List.map (toInt 32)) (TState.map_num_of_mapM h₂)
   rw [Cut.Slice.word,ho',Nat.add_sub_cancel,

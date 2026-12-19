@@ -25,6 +25,26 @@ theorem Here.ne_touch (ha : Here f G u q k a x) (he : Touch f G t p i e) : a ≠
   rw [ha] at he
   cases he
 
+/-- A thread's access reads no map: only a unit's read feeds an operand. -/
+theorem Here.not_map (ha : Here f G u q k a x) : ∀ b ok, G.operand? a ≠ some (.map b ok) := by
+  obtain ⟨_,_,h⟩ := ha
+  obtain ⟨fp,op⟩ := x
+  cases op with
+  | read s u v => cases u <;> simp [Exec.operand?, Exec.acc?, h, Op.mapR, Op.operand?]
+  | _ => simp [Exec.operand?, Exec.acc?, h, Op.mapR, Op.operand?]
+
+/-- A touch of a cell reads no map: an MMA's operand or a lane's Tensor Memory access. -/
+theorem Touch.not_map (he : Touch f G t p i e) : ∀ b ok, G.operand? e ≠ some (.map b ok) := by
+  obtain ⟨a,he,h⟩ := he.2
+  rcases h with ⟨-, -, ⟨_,op,_,hop,rfl⟩ | ⟨_,rfl⟩⟩ | ⟨-,-,_, -, h⟩
+  · intro b ok ho
+    simp [Exec.operand?, Exec.acc?, he, Op.operand?] at ho
+    subst ho
+    simp only [reads, inputFP] at hop
+    split_ifs at hop <;> simp at hop
+  · simp [Exec.operand?, Exec.acc?, he, Op.operand?]
+  · split at h <;> obtain ⟨_,rfl⟩ := h <;> simp [Exec.operand?, Exec.acc?, he, Op.operand?]
+
 private def Begins (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (c : Nat) (i : E) : Prop :=
   ∃ u : Thread ℓ, Lead c u ∧ f.reached u ⟨0,0,556⟩ ∧
     ∀ {a b v}, Here f G u ⟨0,0,556⟩ 3 a ⟨rectangle c 0 128 512,.rmw .weak (.alloc b 16) none v⟩ →
@@ -98,6 +118,7 @@ theorem granted (he : Touch f G t p i e) (hl : G.In e (.cell c row col)) :
   intro a b v ha
   have hb : G.BaseCause a e := ⟨a,i,.refl,.single he.edge,.single (hx ha)⟩
   exact hb.on_cell (by simp [Exec.In,ha.fp,cell_rectangle,hr,hc]) hl ((M.handoffs c).space_cell ..) (ha.ne_touch he)
+    ha.not_map (Touch.not_map he)
 
 end Context
 end Lachesis.FA4.Allocator

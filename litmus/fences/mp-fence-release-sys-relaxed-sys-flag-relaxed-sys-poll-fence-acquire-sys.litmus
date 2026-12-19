@@ -1,0 +1,26 @@
+name MP across SMs, MoE all-to-all shape: st x; fence.release.sys; generic st.relaxed.sys.u32 flag, read by a generic ld.relaxed.sys.u32 poll, then fence.acquire.sys; the weak load of x after it reads the store
+records T1643 (hardware/b300-2026-12-18/T1643/README.md); hardware/index/release-acquire.md:28; PTX S:7157-7160, S:7184-7186, S:7278-7280, S:7576-7577
+status HW0 cal. · B
+note T1643's same_start relfencesys_acqfencesys: 0 stale of 545,587,200 per toolchain (ptxas 13.3, 12.9, the driver JIT); the writer half calibrated at levers 9 and 25 (mp-relaxed-sys-flag-relaxed-sys-poll-fence-acquire-sys stale 641,443-1,036,996 times in the same runs), the reader half at every lever (mp-release-sys-flag-relaxed-sys-poll stale 326-332M times). The fences compile to MEMBAR.ALL.SYS; ERRBAR; CGAERRBAR and to a bare CCTL.IVALL.
+note TensorRT-LLM's MoE all-to-all: the dispatch kernel's writes, fence.release.sys and st.relaxed.sys.u32 flags to its peers; the combine kernel's ld.relaxed.sys.u32 poll (with a timeout trap), fence.acquire.sys, bar.sync, then the reads. The model reads .sys as .gpu (Front.sysScope).
+note T1643's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
+expect forbidden
+program clean
+grid 2
+decl .global .align 128 .u64 x;
+decl .global .align 128 .u32 flag;
+thread 0 0
+  mov.u64 %rd1, 0x5566778811223344;
+  st.global.u64 [x], %rd1;
+  fence.release.sys;
+  cvta.global.u64 %rd2, flag;
+  st.relaxed.sys.u32 [%rd2], 1;
+thread 1 0
+  cvta.global.u64 %rd2, flag;
+  LP:
+  ld.relaxed.sys.u32 %r0, [%rd2];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  fence.acquire.sys;
+  ld.global.u64 %rd0, [x];
+reads 1 1 0

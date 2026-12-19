@@ -127,7 +127,7 @@ theorem matrix_rf (tw : D.touch t p i w) (tr : D.touch u p' q r)
   have hs : G.space (.cell c row col) = .tmem := by rw [F.events.space]; rfl
   refine F.admitted.rf_before_result hr hl'
     (by simp [Exec.IsNc,er]) hw hl (by simp [Exec.IsInit,ew]) hne
-    (last.1.on_cell hl hl' hs hne) ?_
+    (last.1.on_cell hl hl' hs hne (F.toHandoffs.not_map tw hl) (F.toHandoffs.not_map tr hl')) ?_
   intro x hx lx hn ne
   rcases F.bounds tw tr hl hl' hn lx with h|h|⟨_,_,_,tx⟩
   · exact .inl h
@@ -141,8 +141,9 @@ theorem matrix_rf (tw : D.touch t p i w) (tr : D.touch u p' q r)
     · exact nomatch (F.toHandoffs.writes_none t' hx).symm.trans (F.pack af).2.2.2.2.1
     exact .inr ⟨b,_,_,_,j,op,rfl,g'.trans hg.symm,hop,t',am,lx⟩
   rcases last.2 x atCell hx ne with h | h | h
-  · exact .inl (h.on_cell lx hl hs ne)
-  · exact .inr (.inl (h.on_cell hl' lx hs (by rintro rfl; exact F.not_reads tx hx hr)))
+  · exact .inl (h.on_cell lx hl hs ne (F.toHandoffs.not_map tx lx) (F.toHandoffs.not_map tw hl))
+  · exact .inr (.inl (h.on_cell hl' lx hs (by rintro rfl; exact F.not_reads tx hx hr)
+      (F.toHandoffs.not_map tr hl') (F.toHandoffs.not_map tx lx)))
   · exact .inr (.inr h)
 
 theorem product_rf (a : D.acc t i w b o j)

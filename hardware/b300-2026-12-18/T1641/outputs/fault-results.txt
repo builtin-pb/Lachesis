@@ -1,0 +1,82 @@
+pf.twin-in.3d role=ctl map=param tc=13.3 | outcome=complete check=ok
+pf.twin-in.4d role=ctl map=param tc=13.3 | outcome=complete check=ok
+pf.twin-oob.3d role=ctl map=param tc=13.3 | outcome=complete check=ok
+pf.twin-oob.4d role=ctl map=param tc=13.3 | outcome=complete check=ok
+pf.twin-split.3d role=ctl map=param tc=13.3 | outcome=complete check=ok
+pf.twin-split.4d role=ctl map=param tc=13.3 | outcome=complete check=ok
+pf.unmapped-in.3d role=q ctl=pf.twin-in.3d cal=ld.unmapped-in.3d map=param tc=13.3 | outcome=complete check=ok
+pf.unmapped-in.4d role=q ctl=pf.twin-in.4d cal=ld.unmapped-in.4d map=param tc=13.3 | outcome=complete check=ok
+pf.unmapped-oob.3d role=q ctl=pf.twin-oob.3d cal=ld.unmapped-oob.3d map=param tc=13.3 | outcome=complete check=ok
+pf.unmapped-oob.4d role=q ctl=pf.twin-oob.4d cal=ld.unmapped-oob.4d map=param tc=13.3 | outcome=complete check=ok
+pf.box-unmapped.3d role=q ctl=pf.twin-split.3d cal=ld.box-unmapped.3d map=param tc=13.3 | outcome=complete check=ok
+pf.box-unmapped.4d role=q ctl=pf.twin-split.4d cal=ld.box-unmapped.4d map=param tc=13.3 | outcome=complete check=ok
+pf.base-unmapped.3d role=q ctl=pf.twin-split.3d cal=- map=param tc=13.3 | outcome=complete check=ok
+pf.base-unmapped.4d role=q ctl=pf.twin-split.4d cal=- map=param tc=13.3 | outcome=complete check=ok
+ld.twin-in.3d role=ctl map=param tc=13.3 | outcome=complete check=ok
+ld.twin-in.4d role=ctl map=param tc=13.3 | outcome=complete check=ok
+ld.unmapped-in.3d role=cal map=param tc=13.3 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14b6dd200000
+ld.unmapped-in.4d role=cal map=param tc=13.3 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14b55d200000
+ld.unmapped-oob.3d role=cal map=param tc=13.3 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14555d200000
+ld.unmapped-oob.4d role=cal map=param tc=13.3 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x1490fd200000
+ld.box-unmapped.3d role=cal map=param tc=13.3 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x152afd200000
+ld.box-unmapped.4d role=cal map=param tc=13.3 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14e67d200000
+ld.base-unmapped.3d role=obs map=param tc=13.3 | outcome=complete check=ok
+ld.base-unmapped.4d role=obs map=param tc=13.3 | outcome=complete check=ok
+tmapf.mapped.3d role=ctl map=param tc=13.3 | outcome=complete check=ok
+tmapf.unmapped.3d role=cal map=param tc=13.3 | outcome=deferred-fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14589d200000
+pf.twin-in.3d role=ctl map=global tc=13.3 | outcome=complete check=ok
+pf.twin-oob.3d role=ctl map=global tc=13.3 | outcome=complete check=ok
+pf.twin-split.3d role=ctl map=global tc=13.3 | outcome=complete check=ok
+pf.unmapped-in.3d role=q ctl=pf.twin-in.3d cal=ld.unmapped-in.3d map=global tc=13.3 | outcome=complete check=ok
+pf.unmapped-oob.3d role=q ctl=pf.twin-oob.3d cal=ld.unmapped-oob.3d map=global tc=13.3 | outcome=complete check=ok
+pf.box-unmapped.3d role=q ctl=pf.twin-split.3d cal=ld.box-unmapped.3d map=global tc=13.3 | outcome=complete check=ok
+pf.base-unmapped.3d role=q ctl=pf.twin-split.3d cal=- map=global tc=13.3 | outcome=complete check=ok
+ld.twin-in.3d role=ctl map=global tc=13.3 | outcome=complete check=ok
+ld.unmapped-in.3d role=cal map=global tc=13.3 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x150e5d200000
+ld.unmapped-oob.3d role=cal map=global tc=13.3 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14d19d200000
+ld.box-unmapped.3d role=cal map=global tc=13.3 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14ecbd200000
+ld.base-unmapped.3d role=obs map=global tc=13.3 | outcome=complete check=ok
+tmapf.mapped.3d role=ctl map=global tc=13.3 | outcome=complete check=ok
+tmapf.unmapped.3d role=cal map=global tc=13.3 | outcome=deferred-fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x1509dd200000
+pf.twin-in.3d role=ctl map=param tc=12.9 | outcome=complete check=ok
+pf.twin-in.4d role=ctl map=param tc=12.9 | outcome=complete check=ok
+pf.twin-oob.3d role=ctl map=param tc=12.9 | outcome=complete check=ok
+pf.twin-oob.4d role=ctl map=param tc=12.9 | outcome=complete check=ok
+pf.twin-split.3d role=ctl map=param tc=12.9 | outcome=complete check=ok
+pf.twin-split.4d role=ctl map=param tc=12.9 | outcome=complete check=ok
+pf.unmapped-in.3d role=q ctl=pf.twin-in.3d cal=ld.unmapped-in.3d map=param tc=12.9 | outcome=complete check=ok
+pf.unmapped-in.4d role=q ctl=pf.twin-in.4d cal=ld.unmapped-in.4d map=param tc=12.9 | outcome=complete check=ok
+pf.unmapped-oob.3d role=q ctl=pf.twin-oob.3d cal=ld.unmapped-oob.3d map=param tc=12.9 | outcome=complete check=ok
+pf.unmapped-oob.4d role=q ctl=pf.twin-oob.4d cal=ld.unmapped-oob.4d map=param tc=12.9 | outcome=complete check=ok
+pf.box-unmapped.3d role=q ctl=pf.twin-split.3d cal=ld.box-unmapped.3d map=param tc=12.9 | outcome=complete check=ok
+pf.box-unmapped.4d role=q ctl=pf.twin-split.4d cal=ld.box-unmapped.4d map=param tc=12.9 | outcome=complete check=ok
+pf.base-unmapped.3d role=q ctl=pf.twin-split.3d cal=- map=param tc=12.9 | outcome=complete check=ok
+pf.base-unmapped.4d role=q ctl=pf.twin-split.4d cal=- map=param tc=12.9 | outcome=complete check=ok
+ld.twin-in.3d role=ctl map=param tc=12.9 | outcome=complete check=ok
+ld.unmapped-in.3d role=cal map=param tc=12.9 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14c1fd200000
+ld.unmapped-oob.3d role=cal map=param tc=12.9 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14907d200000
+ld.box-unmapped.3d role=cal map=param tc=12.9 | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14f23d200000
+ld.base-unmapped.3d role=obs map=param tc=12.9 | outcome=complete check=ok
+tmapf.mapped.3d role=ctl map=param tc=12.9 | outcome=complete check=ok
+tmapf.unmapped.3d role=cal map=param tc=12.9 | outcome=deferred-fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x15351d200000
+pf.twin-in.3d role=ctl map=param tc=jit | outcome=complete check=ok
+pf.twin-in.4d role=ctl map=param tc=jit | outcome=complete check=ok
+pf.twin-oob.3d role=ctl map=param tc=jit | outcome=complete check=ok
+pf.twin-oob.4d role=ctl map=param tc=jit | outcome=complete check=ok
+pf.twin-split.3d role=ctl map=param tc=jit | outcome=complete check=ok
+pf.twin-split.4d role=ctl map=param tc=jit | outcome=complete check=ok
+pf.unmapped-in.3d role=q ctl=pf.twin-in.3d cal=ld.unmapped-in.3d map=param tc=jit | outcome=complete check=ok
+pf.unmapped-in.4d role=q ctl=pf.twin-in.4d cal=ld.unmapped-in.4d map=param tc=jit | outcome=complete check=ok
+pf.unmapped-oob.3d role=q ctl=pf.twin-oob.3d cal=ld.unmapped-oob.3d map=param tc=jit | outcome=complete check=ok
+pf.unmapped-oob.4d role=q ctl=pf.twin-oob.4d cal=ld.unmapped-oob.4d map=param tc=jit | outcome=complete check=ok
+pf.box-unmapped.3d role=q ctl=pf.twin-split.3d cal=ld.box-unmapped.3d map=param tc=jit | outcome=complete check=ok
+pf.box-unmapped.4d role=q ctl=pf.twin-split.4d cal=ld.box-unmapped.4d map=param tc=jit | outcome=complete check=ok
+pf.base-unmapped.3d role=q ctl=pf.twin-split.3d cal=- map=param tc=jit | outcome=complete check=ok
+pf.base-unmapped.4d role=q ctl=pf.twin-split.4d cal=- map=param tc=jit | outcome=complete check=ok
+ld.twin-in.3d role=ctl map=param tc=jit | outcome=complete check=ok
+ld.unmapped-in.3d role=cal map=param tc=jit | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14effd200000
+ld.unmapped-oob.3d role=cal map=param tc=jit | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x14531d200000
+ld.box-unmapped.3d role=cal map=param tc=jit | outcome=fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x15199d200000
+ld.base-unmapped.3d role=obs map=param tc=jit | outcome=complete check=ok
+tmapf.mapped.3d role=ctl map=param tc=jit | outcome=complete check=ok
+tmapf.unmapped.3d role=cal map=param tc=jit | outcome=deferred-fault:CUDA_ERROR_ILLEGAL_ADDRESS xid=31@0x1475bd200000

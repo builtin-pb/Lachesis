@@ -70,7 +70,7 @@ structure Consume (t : Thread ℓ) (b : Batch ℓ) (a : Part) (z : Nat) (j e : E
   used : b.used a z
   payload : Payload f G t (a.site (keys ℓ) b.i z) (mmaIssue (a.op (keys ℓ) b.i z)) j e
   inside : InRange G e t.1 b.base 32768
-  read : ¬G.Writes e
+  ev : ∃ fp v, G.ev e = .unit j ⟨fp,.read .weak (.feed .src) v⟩
 
 structure Write (t : Thread ℓ) (i g j k : Nat) (e : E) : Prop where
   tile : i < passes ℓ t.1

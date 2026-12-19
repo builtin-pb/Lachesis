@@ -71,7 +71,7 @@ theorem observe {k : Schedule Cut LocalWord Nat}
         (spec t.2.val (choice (ℓ := ℓ) win t)).Observes ((ℓ.prog d).env t) ((tape t).st a) →
         stepAt tape win t a < m := by
   obtain ⟨_,ok⟩ := prepared walk
-  have h := checked.blocks ℓ one
+  have h := checked.blocks ℓ one H.cluster
   let l := description.crew.memberAt (ℓ := ℓ) win t
   let w := spec t.2.val l.inp.elected
   obtain ⟨ha',hi⟩ := h.bounds t

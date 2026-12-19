@@ -142,7 +142,7 @@ noncomputable def rk (e : Node runs) : Nat := keyRank runs (fun _ _ _ _ => 0) (F
 noncomputable def X (ρ : Node runs → Nat := rk runs) : Exec (ids Th Cta Clu L) (Node runs) := On P runs (fun e => e) ρ
 
 /-- The orders among units' events. Clear reads-from in `Dep` to keep just
-the dependencies of copies and MMA results. `UnitOrder.dep` adds the
+the dependencies of copies, MMA results and map reads. `UnitOrder.dep` adds the
 independently chosen read sources. Completions use the actual execution. -/
 def UnitOrder {I : Ids} {E : Type} (G : Exec I E) (a b : E) : Prop :=
   G.issueOf b = some a ∨ { G with rf := fun _ _ _ => False }.Dep a b ∨ G.Pipe a b ∨ G.CompletedBy a b
@@ -150,10 +150,12 @@ def UnitOrder {I : Ids} {E : Type} (G : Exec I E) (a b : E) : Prop :=
 /-- With no unit's event there is no such order. -/
 theorem UnitOrder.none {I : Ids} {E : Type} {G : Exec I E} (hu : ∀ e i b, G.ev e ≠ .unit i b) {a b : E} :
     ¬UnitOrder G a b := by
-  rintro (h | (⟨i, fp, h⟩ | ⟨-, i, _, _, _, _, _, _, -, h⟩ | ⟨l, h⟩) | ⟨i, j, c, c', ⟨h, -⟩, -⟩ | h)
+  rintro (h | (⟨i, fp, h⟩ | ⟨-, i, _, _, _, _, _, _, -, h⟩ | ⟨⟨i, h, -⟩, -⟩ | ⟨l, h⟩) | ⟨i, j, c, c', ⟨h, -⟩, -⟩ | h)
   · rw [Decided.unitOf_none hu] at h; cases h
   · exact hu b i _ h
   · exact hu b i _ h
+  · change G.issueOf a = some i at h
+    rw [Decided.unitOf_none hu] at h; cases h
   · exact h
   · rw [Decided.unitOf_none hu] at h; cases h
   · exact Decided.not_access hu a h.edge
@@ -162,9 +164,10 @@ theorem UnitOrder.none {I : Ids} {E : Type} {G : Exec I E} (hu : ∀ e i b, G.ev
 theorem UnitOrder.dep {I : Ids} {E : Type} {G : Exec I E} {σ : E → Nat}
     (hU : ∀ a b, UnitOrder G a b → σ a < σ b) (hr : ∀ a l b, G.rf a l b → σ a < σ b) :
     ∀ a b, G.Dep a b → σ a < σ b := by
-  rintro a b (h | h | ⟨l, h⟩)
+  rintro a b (h | h | h | ⟨l, h⟩)
   · exact hU a b (.inr (.inl (.inl h)))
   · exact hU a b (.inr (.inl (.inr (.inl h))))
+  · exact hU a b (.inr (.inl (.inr (.inr (.inl h)))))
   · exact hr a l b h
 
 variable {P runs} {ρ : Node runs → Nat}
@@ -791,7 +794,7 @@ theorem keyRank_units_of_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th
     · exact .inl h
     · exact .inr ⟨h, .inr ⟨rfl, mix_lt (digit_lt hj) (.inl (enc_lt (by omega) hu hor))⟩⟩
   change ∀ a b, UnitOrder G a b → rk' a < rk' b
-  rintro a b (h | (⟨i, fp, h⟩ | ⟨hr, i, z, s, o, fp, w, n, ⟨hu, hi⟩, hw⟩ | ⟨_, h⟩) |
+  rintro a b (h | (⟨i, fp, h⟩ | ⟨hr, i, z, s, o, fp, w, n, ⟨hu, hi⟩, hw⟩ | ⟨⟨i, ha, hb⟩, hw, m, ok, hm⟩ | ⟨_, h⟩) |
     ⟨i, j, _, _, ⟨hx, _⟩, ⟨hy, _⟩, hpo, _⟩ |
     ⟨ac, ⟨⟨i, ha, hb⟩, ho⟩ | ⟨i, c, ⟨ha, _⟩, hr⟩⟩)
   · exact unit b a h
@@ -833,6 +836,22 @@ theorem keyRank_units_of_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th
     apply same (mapU hv) (mapU hw)
     rw [tier_mapR, tier_mapR]
     exact lt_of_le_of_ne ht (reads_tier hv hr)
+  · -- A map read is in the read tier, below every write of its unit.
+    change G.issueOf a = some i at ha
+    change G.issueOf b = some i at hb
+    obtain ⟨⟨fp, x⟩, ha⟩ := Exec.unitOf_some ha
+    obtain ⟨⟨fp', y⟩, hb⟩ := Exec.unitOf_some hb
+    change G.operand? a = _ at hm
+    change G.Writes b at hw
+    simp only [Exec.operand?, Exec.acc?, ha, Option.bind_some] at hm
+    simp only [Exec.Writes, Exec.acc?, hb, Option.any_some] at hw
+    apply same (mapU ha) (mapU hb)
+    rw [tier_mapR, tier_mapR]
+    cases x <;> simp [Op.operand?] at hm
+    cases y with
+    | read => simp [Op.writes] at hw
+    | rmw s u k v => simp only [tier]; split_ifs <;> omega
+    | _ => simp [tier]
   · exact False.elim h
   · exact (after a i j hx hpo).trans (unit b j hy)
   · obtain ⟨as, ha⟩ := Exec.unitOf_some ha

@@ -168,7 +168,7 @@ them. -/
 theorem no_cycle (h : X.Admitted) (hw : X.BarWord l c q n wt ι) (x : {e // X.In e l ∧ ¬X.IsInit e}) :
     ¬Relation.TransGen (fun a b : {e // X.In e l ∧ ¬X.IsInit e} => X.po a b ∨ X.Com a b) x x :=
   h.scPerLoc {e | X.In e l ∧ ¬X.IsInit e} (fun a b =>
-    hw.strong a.property.1 b.property.1 a.property.2 b.property.2) x
+    .inl (hw.strong a.property.1 b.property.1 a.property.2 b.property.2)) x
 
 /-- A write at the word: its initial value or an arrival. -/
 theorem writes (hw : X.BarWord l c q n wt ι) {w : E} (hww : X.Writes w) (hl : X.In w l) :
@@ -514,7 +514,9 @@ theorem publish (h : X.Admitted) (hw : X.BarWord l c q n wt ι) {t t' : I.Th} {p
     (ha : X.Arrives l q n (wt t) t a) (hb : X.WaitsOn l p t' b) (hp : ι a ≤ p) (hx : X.CausalPo x a) (hy : X.CausalPo b y)
     (px : X.proxy x = .generic) (py : X.proxy y = .generic) : X.Cause x y := by
   obtain ⟨r, k, u, he⟩ := ha
-  exact LemSync.sync_cause h hx (hw.sync h ⟨r, k, u, he⟩ hb hp) (not_mbarInitFence_acc he) hy px py
+  obtain ⟨r', k', v, hb'⟩ := hb
+  exact LemSync.sync_cause h hx (hw.sync h ⟨r, k, u, he⟩ ⟨r', k', v, hb'⟩ hp) (not_restrictedFence_acc he)
+    (not_restrictedFence_acc hb') hy px py
 
 /-- **A phase every thread arrives at is past at the word's last write**: where every thread of the CTA made its
 `p`-th arrival, a coherence-last write of the word wrote a phase past `p`. It is an arrival (one is coherence-after the

@@ -63,7 +63,7 @@ def uses : Instr Nat → Option Uses
   | .unpack _ _ a => some { inputs := [a] }
   | .bra _ => some { jump := true }
   | .mapa _ a (.imm 0) => some { inputs := [a] }
-  | .tryCancel _ a (some (.imm 1)) => some (onAddress [a] fun _ b _ => some [.post (.mb b) (.mb 0 (-16))])
+  | .tryCancel _ a true => some (onAddress [a] fun _ b _ => some [.post (.mb b) (.mb 0 (-16))])
   | .arrive (.strong (.relaxed,.release) .cta) .cluster _ a n tx => some (arrival [a,n,tx])
   | i => do
     let p ← port i
@@ -200,13 +200,13 @@ Use the source instruction of the actual post to distinguish them.
 
 def requestSources (w v : LocalWord) (line : Line) : Pulse → Bool
   | .post z u =>
-    (!(z == w && u == .mb 0 (-16)) || (line matches (none,.tryCancel _ _ (some (.imm 1))))) &&
+    (!(z == w && u == .mb 0 (-16)) || (line matches (none,.tryCancel _ _ true))) &&
     (z != v || (line.2 matches .arrive ..))
   | _ => true
 
 theorem requestSources.issue {w v g i}
     (h : requestSources w v (g,i) (.post w (.mb 0 (-16)))) :
-    g = none ∧ ∃ a mb, i = .tryCancel a mb (some (.imm 1)) := by
+    g = none ∧ ∃ a mb, i = .tryCancel a mb true := by
   simp [requestSources] at h
   split at h
   · rename_i eq

@@ -23,12 +23,12 @@ theorem registerWords {d : KDecoded} {ℓ : KLaunch}
     {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
     {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
     {g : Exec.Protocol.Schedule Cut Exec.Protocol.LocalWord Nat}
-    (e : Checked d g) (ok : rounds d) (block : ℓ.block = (512,1,1))
+    (e : Checked d g) (ok : rounds d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
     (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted)
     (j w : Nat) : G.Protected (.wg j w) ((ℓ.prog d).Complete runs) := by
   classical
   choose x prefer using fun t => prefer_exit (hr.1 t)
-  have B := e.blocks ℓ block
+  have B := e.blocks ℓ block single
   have hw : ℓ.nthreads % 128 = 0 := by rw [B.threads]; rfl
   exact Register.protect B.unpaired hw (Station.required (tape := x) ok B e.ready hr) hr he ha prefer j w
 

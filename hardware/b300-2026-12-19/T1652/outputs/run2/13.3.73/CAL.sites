@@ -1,0 +1,10 @@
+# CAL: 3 edited lines of the kernel's 7463
+K:5
+-	.extern .shared .align 1024 .b8 __dynamic_shmem__0[];
++	.visible .global .align 16 .u64 lachesis_cal[5]; .extern .shared .align 1024 .b8 __dynamic_shmem__0[];
+K:253
+-	barrier.cluster.arrive;
++	{ .reg .pred %lq; .reg .b64 %ls, %ln, %lt; .reg .b32 %lx, %ly; mov.u32 %lx, %tid.x; setp.ne.b32 %lq, %lx, 0; @%lq bra LC_253; mov.u64 %ls, %clock64; mov.u64 %ln, %globaltimer; mov.u32 %lx, %ctaid.x; mov.u32 %ly, %ctaid.y; or.b32 %lx, %lx, %ly; mov.u32 %ly, %ctaid.z; or.b32 %lx, %lx, %ly; setp.ne.b32 %lq, %lx, 0; @!%lq st.global.u64 [lachesis_cal+8], %ls; @!%lq st.global.u64 [lachesis_cal+16], %ln; ld.global.u64 %lt, [lachesis_cal]; LS_253: mov.u64 %ln, %clock64; sub.u64 %ln, %ln, %ls; setp.lt.u64 %lq, %ln, %lt; @%lq bra LS_253; LC_253: mov.u64 %ln, 0; } barrier.cluster.arrive;
+K:7461
+-	ret;
++	{ .reg .pred %lq; .reg .b64 %ls, %ln; .reg .b32 %lx, %ly; mov.u32 %lx, %tid.x; mov.u32 %ly, %ctaid.x; or.b32 %lx, %lx, %ly; mov.u32 %ly, %ctaid.y; or.b32 %lx, %lx, %ly; mov.u32 %ly, %ctaid.z; or.b32 %lx, %lx, %ly; setp.ne.b32 %lq, %lx, 0; @%lq bra LE_7461; mov.u64 %ls, %clock64; mov.u64 %ln, %globaltimer; st.global.u64 [lachesis_cal+24], %ls; st.global.u64 [lachesis_cal+32], %ln; LE_7461: mov.u64 %ln, 0; } ret;

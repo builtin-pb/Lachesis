@@ -56,6 +56,11 @@ theorem returns {o : Out} (h : Output o) : Emits (pure o) := by
   intro x hx
   exact gets_pure hx ▸ h
 
+/-- Returning code after a space window's sizing code (`spaceWindow_bind`). -/
+theorem returns_after {sized xs : List (Instr Reg)} (h : ∀ i ∈ sized, Raw i) (g : Output (.ins xs)) :
+    Emits (pure (.ins (sized ++ xs))) :=
+  returns fun i hi => (List.mem_append.mp hi).elim (h i) (g i)
+
 theorem abort {s : String} : Emits (throw s) := fun _ h => (gets_throw h).elim
 
 theorem refused {s : String} : Emits (refuse s) := abort
@@ -74,12 +79,44 @@ theorem failed {k : α → Form} {e : String} : Emits ((throw e : R α) >>= k) :
   obtain ⟨_,h,_⟩ := gets_bind ho
   exact (gets_throw h).elim
 
+/-- A space window's sizing code (`spaceWindow`: the `.shared::cluster` window's CTA count times one CTA's part) is an `.alu`. -/
+theorem spaceWindow_raw {s : Space} {a b c : Src Reg} {sized : List (Instr Reg)}
+    (h : Gets spaceWindow (s, some (a, b, c, sized))) : ∀ i ∈ sized, Raw i := by
+  unfold spaceWindow at h
+  obtain ⟨⟨s',own⟩,-,h⟩ := gets_bind h
+  split at h
+  split at h
+  · split at h
+    · obtain ⟨⟩ := gets_pure h; simp
+    · split at h
+      · obtain ⟨⟩ := gets_pure h; simp
+      · obtain ⟨_,-,h⟩ := gets_bind h
+        split at h
+        · obtain ⟨_,-,h⟩ := gets_bind h
+          obtain ⟨_,-,h⟩ := gets_bind h
+          obtain ⟨⟩ := gets_pure h; simp [Raw]
+        · exact (gets_throw h).elim
+  · obtain ⟨⟩ := gets_pure h
+
+/-- A form reading a space window (`spaceWindow`) emits only `Raw` instructions if it does for each window whose sizing code does. -/
+theorem spaceWindow_bind {k : Space × Option (Src Reg × Src Reg × Src Reg × List (Instr Reg)) → Form}
+    (unplaced : ∀ s, Emits (k (s, none)))
+    (placed : ∀ s a b c sized, (∀ i ∈ sized, Raw i) → Emits (k (s, some (a, b, c, sized)))) :
+    Emits (spaceWindow >>= k) := by
+  intro o ho
+  obtain ⟨⟨s,w⟩,hw,ho⟩ := gets_bind ho
+  rcases w with _ | ⟨a,b,c,sized⟩
+  · exact unplaced s o ho
+  · exact placed s a b c sized (spaceWindow_raw hw) o ho
+
 scoped macro "checkForms" : tactic => `(tactic|
   repeat' first
   | with_reducible apply guarded
   | with_reducible apply branches
   | with_reducible exact failed
+  | with_reducible apply spaceWindow_bind <;> intros
   | with_reducible apply skip; intro x
+  | with_reducible apply returns_after; assumption; simp [Output,Raw,predInto]
   | with_reducible apply returns; (try split_ifs) <;> simp [Output,Raw,predInto]
   | with_reducible exact refused
   | with_reducible exact abort
@@ -115,6 +152,10 @@ theorem mov_safe : Emits mov := by
 
 theorem cvtUe8m0_safe : Emits cvtUe8m0 := by
   unfold cvtUe8m0
+  checkForms
+
+theorem cvtRs_safe : Emits cvtRs := by
+  unfold cvtRs
   checkForms
 
 theorem redAsync_safe : Emits redAsync := by

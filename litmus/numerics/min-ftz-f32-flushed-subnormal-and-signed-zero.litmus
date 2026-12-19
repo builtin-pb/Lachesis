@@ -1,0 +1,27 @@
+name min.ftz.f32 reads a subnormal source as the zero of its sign and orders -0 below +0: min(2^-149, -0) is -0, min(-2^-149, +0) is -0 (the flushed -0), min(-2^-149, 1) is -0, not the subnormal, and min(NaN, 1) is 1
+records T1645 (hardware/b300-2026-12-18/T1645/README.md: form min.ftz.f32); T1478 (min.ftz.f32 agreeing wherever the model decides); hardware/index/numerics.md
+status HW+ · B (ptxas 13.3, 12.9 and the driver JIT, sm_103a)
+note PTX: min returns the smaller operand, a NaN giving way to the other, with -0 smaller than +0 (S:12553-12583); .ftz flushes subnormal inputs to sign-preserving zero (S:12398-12400, S:11208-11213).
+note Simplification: the record loaded its operands from global memory, one row per thread; here one thread moves the same words in.
+expect allowed
+block 1
+decl .global .u32 x[4];
+thread 0 0
+  mov.b32 %f1, 0x00000001;
+  mov.b32 %f2, 0x80000000;
+  mov.b32 %f3, 0x80000001;
+  mov.b32 %f4, 0x00000000;
+  mov.b32 %f5, 0x3f800000;
+  mov.b32 %f6, 0x7fc00000;
+  min.ftz.f32 %f7, %f1, %f2;
+  st.global.u32 [x], %f7;
+  min.ftz.f32 %f7, %f3, %f4;
+  st.global.u32 [x+4], %f7;
+  min.ftz.f32 %f7, %f3, %f5;
+  st.global.u32 [x+8], %f7;
+  min.ftz.f32 %f7, %f6, %f5;
+  st.global.u32 [x+12], %f7;
+final x = 0x80000000
+final x+4 = 0x80000000
+final x+8 = 0x80000000
+final x+12 = 0x3f800000

@@ -1,0 +1,39 @@
+name the tcgen05 fences carry only tcgen05 operations: an ordinary st.shared before the before-fence and relaxed arrive races the other warp's ld.shared after the wait loop and after-fence
+records PTX S:41254-41265, S:41343-41395; twin of tcgen05/relaxed-handoff-st-fences-other-warp-ld-reads-store
+status PTX
+note Warp 0 and warp 4 reach the same Tensor Memory lanes 0-31 (S:41648-41672); one thread of each runs (block 160), as the one-lane tcgen05 files do (Tools/Runner.lean). The allocation of all 512 columns can only be at address 0, so both use 0. barrier.sync 0 orders the mbarrier.init and the grant before thread 128 (D-TW: the allocator is ordinary), and barrier.sync 1 the load before the free.
+note The twin with an ordinary st.shared to d after wait::st and an ld.shared of d before the tcgen05.ld. The fences order tcgen05 operations (S:41261-41265), the arrive is relaxed and the wait acquires nothing, so the ordinary pair races (a reading of the fences as release and acquire fences would order it); the tcgen05 pair stays ordered.
+expect bad
+block 160
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+local .shared .align 4 .b32 d;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 512;
+  barrier.sync 0;
+  mov.u32 %r0, 0;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r1, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  st.shared.u32 [d], 1;
+  tcgen05.fence::before_thread_sync;
+  mbarrier.arrive.relaxed.cluster.shared::cta.b64 _, [bar];
+  barrier.sync 1;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+thread 0 128
+  barrier.sync 0;
+  mov.u32 %r0, 0;
+  L:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r5, [d];
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r2;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 1;
+final out = 5

@@ -201,6 +201,11 @@ theorem argOf_eq {C : Cert} {env env' : Env Reg L} {s s' : TState Reg} (hw : env
     rw [val_eq hw h (show C.srcU n = true from hi), hb'] at hb
     cases hb
     exact congrArg (Nat.pair _) (by simpa using hd t n rfl)
+  case cpFenceProxy d a =>
+    simp only [Cert.argU, Bool.and_eq_true] at hi
+    apply Option.some.inj
+    rw [← hx, ← hy]
+    simp only [argOf, val_eq hw h hi.1, val_eq hw h hi.2]
   all_goals
     apply Option.some.inj
     rw [← hx, ← hy]

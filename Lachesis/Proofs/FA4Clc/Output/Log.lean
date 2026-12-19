@@ -71,7 +71,7 @@ theorem Path.lse (P : Path f (tape u) b n) (A : Tail H b u R s) {ls : List Loc}
         z = if nonzero.apply [s.sum,0] = 0 then 0xff800000 else w := by
   obtain ⟨store,addr,src,bank,line,tab,factor,operand⟩ :=
     parse A.lane.group _ (log_graph H.decode b.hg (zero ℓ))
-  have heap : Tiles.HeapOnly d := (Out.storage_eq H.decode H.contract.smem).2
+  have heap : Tiles.HeapOnly d := (Out.storage_eq H.decode H.contract.cluster H.contract.smem).2
   obtain ⟨r,v,hr,hw⟩ :=
     FA4.Out.Log.scalar heap.address bytes P.segment P.holds line tab operand (address A)
   apply FA4.Out.Log.output H.matrix.events H.endpoints bytes P.segment store hr hw

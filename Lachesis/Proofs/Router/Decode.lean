@@ -39,7 +39,7 @@ def Layout (d : KDecoded) : Prop :=
 instance (d : KDecoded) : Decidable (Layout d) := by unfold Layout; infer_instance
 
 def Decoded (d : KDecoded) : Prop :=
-  d.cluster = (1, 1, 1) ∧ d.paired = false ∧ d.dirs = [] ∧
+  d.peers = false ∧ d.paired = false ∧ d.dirs = [] ∧
   d.sregs = [.tid .x, .ctaid .x, .ntid .x, .nctaid .x] ∧ Layout d ∧
   d.body.length = 691 ∧ (d.warned.unfused = 10 ∧ d.warned.guardedUni = 0) ∧
   d.body[113]? = some (none, .approx .tanh false 89 [.reg 80]) ∧
@@ -62,13 +62,6 @@ theorem Decoded.of {d : KDecoded} (hd : decodeKernelText text = .ok d) : Decoded
   have h := decoded
   rw [hd] at h
   exact of_decide_eq_true h
-
-/-- Each cluster is one CTA, of rank 0 (its shared window the first). -/
-theorem Decoded.rank {d : KDecoded} (hd : Decoded d) {ℓ : KLaunch} (c : Nat) : (ℓ.clusters d).rank c = 0 := by
-  simp only [Clusters.rank, Clusters.place, hd.1]
-  generalize pos ℓ.grid c = p
-  obtain ⟨x, y, z⟩ := p
-  simp [Nat.mod_one]
 
 #print axioms decoded
 #print axioms decodes

@@ -49,13 +49,13 @@ def declTypes : List (String × Ty) :=
    ("f16x2", .f Float.f16 2), ("pred", .pred)]
 
 /-- The type qualifiers: a declaration's (`declTypes`), and those only an instruction names, the additional packed and
-alternate formats (S:3431–3510, S:3537–3657). In particular `.bf16` and `.bf16x2` call for bit-size variables
-(S:3441–3444, S:3539–3544). `.ue8m0x2` is no `Ty`. Its format has no `Float.Fmt` (`Float.ue8m0`) and `cvt` reads
-it by name. -/
+alternate formats (S:3431–3510, S:3537–3657) with `cvt.rs`'s fours `.e4m3x4`, `.e5m2x4`, `.e2m1x4`, `.e2m3x4` and
+`.e3m2x4` (S:19683–19685). In particular `.bf16` and `.bf16x2` call for bit-size variables (S:3441–3444,
+S:3539–3544). `.ue8m0x2` is no `Ty`. Its format has no `Float.Fmt` (`Float.ue8m0`) and `cvt` reads it by name. -/
 def types : List (String × Ty) :=
-  declTypes ++ [("bf16", .f Float.bf16 1), ("bf16x2", .f Float.bf16 2),
-    ("f32x2", .f Float.f32 2), ("tf32", .f Float.tf32 1), ("e4m3x2", .f Float.e4m3 2),
-    ("e5m2x2", .f Float.e5m2 2), ("e2m1x2", .f Float.e2m1 2)]
+  declTypes ++ [("bf16", .f Float.bf16 1), ("bf16x2", .f Float.bf16 2), ("f32x2", .f Float.f32 2),
+    ("tf32", .f Float.tf32 1)] ++ [("e4m3", Float.e4m3), ("e5m2", Float.e5m2), ("e2m1", Float.e2m1),
+    ("e2m3", Float.e2m3), ("e3m2", Float.e3m2)].flatMap fun (s, f) => [(s ++ "x2", .f f 2), (s ++ "x4", .f f 4)]
 
 /-- A vector special register's dimension: `.x`, `.y` or `.z` (S:46588–46840). -/
 inductive Dim3

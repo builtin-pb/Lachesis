@@ -35,7 +35,7 @@ theorem rectangle_nonempty (hm : 0 < m) (hn : 0 < n) : rectangle c a m n ≠ [] 
 theorem locate_cell {a : Nat} (ℓ : KLaunch) (d : KDecoded) (c t : Nat)
     (hr : a / 2^16 < 128) (hc : a % 2^16 < 512) :
     (ℓ.env d c t).locate (.sp .tmem) 1 a = some (.cell c (a / 2^16) (a % 2^16)) := by
-  change (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t (.sp .tmem) 1 a = _
+  change (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t (.sp .tmem) 1 a = _
   simp only [Vars.locateIn, hr, hc, and_self, ↓reduceIte]
 
 /-- No wrap, nor any carry into the next row. -/

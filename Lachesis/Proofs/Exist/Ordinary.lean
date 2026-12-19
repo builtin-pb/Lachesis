@@ -97,6 +97,7 @@ theorem ordinary (geo : Fit P) (a : Cut P)
     · exact ⟨n,.inl h⟩
     · exact ⟨0,.inr (h t)⟩
   obtain ⟨u,z,hv,hs,ht,hc,hw,hf⟩ := Single.replay P.space a.memory n line off choice
+    (geo.maps.2 t _ _ _ _ (a.run t) choice)
   have failed (k) (hk : Ev.issue (.tryCancel k) ∈ u.own.flatten) : P.answer k = some none := by
     rw [hf k hk]
     obtain ⟨row,mem,h⟩ := List.mem_flatten.mp hk

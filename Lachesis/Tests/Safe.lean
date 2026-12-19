@@ -899,7 +899,7 @@ theorem base_hand (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 <
     (heads_own eb rfl fun _ => rfl)
     (by simp [Exec.acq, Exec.acc?, eb, wt1, Op.acq]) hms (fun h => by rw [h, eb] at eW; cases eW)
   exact (CausalPo.base (CausalPo.ordinary (Prog.po_own hro ea eW (.inl (by decide))) (by simp [Exec.tcgen05, ea, st0])
-    (by simp [Exec.tcgen05, eW, Peer.rel]))).trans ((Sync.base hsync (LemSync.not_mbarInitFence_of_writes hWw)).trans
+    (by simp [Exec.tcgen05, eW, Peer.rel]))).trans ((Sync.base hsync (LemSync.not_restrictedFence_of_writes hWw) (not_restrictedFence_acc eb)).trans
     (CausalPo.base (CausalPo.ordinary (Prog.po_own hro eb ey (.inl (by decide))) (by simp [Exec.tcgen05, eb, wt1])
     (by simp [Exec.tcgen05, ey, sty]))))
 

@@ -20,7 +20,7 @@ theorem cancel {a mb cm answer ws}
     ∃ choice, Accepted d M fail s (Instr.step env s (.tryCancel a mb cm) choice) := by
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some',
     Option.pure_def] at h
-  obtain ⟨addr,ha,m,hm',_,hcm,_,hlen,_,hu,_⟩ := h
+  obtain ⟨addr,ha,m,hm',_,hlen,_,hu,_⟩ := h
   let g := fun (x : (Win × (Nat → Option Nat)) × Val) => do
     let la ← env.bytes x.1.1 16 16 (← x.1.2 addr)
     let lm ← env.bytes x.1.1 8 8 (← x.1.2 m)
@@ -37,7 +37,7 @@ theorem cancel {a mb cm answer ws}
   have hg := (Option.guard_eq_some' ()).mpr hl
   refine ⟨(fail,ws'),?_⟩
   simp only [g,Option.bind_eq_bind,Option.pure_def] at hu'
-  simp only [Instr.step,ha,hm',hcm,hg,hu',Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
+  simp only [Instr.step,ha,hm',hg,hu',Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
   refine ⟨issues hs,rfl,rfl,by simp,?_⟩
   intro n hn
   simp only [List.flatten_cons,List.flatten_nil,List.append_nil] at hn
@@ -46,12 +46,19 @@ theorem cancel {a mb cm answer ws}
   rfl
 
 set_option maxHeartbeats 1300000 in
-theorem bulk {dw sw dst src sz mb cm g vs}
-    (h : Instr.step env s (.cpBulk dw sw dst src sz mb cm g) vs = some (r,z)) :
+/-- `hm`: the copy reads no map in memory, its map, if a tile's, being one the launch places (`Env.tmap`). -/
+theorem bulk {dw sw dst src sz mb cm g vm vs}
+    (h : Instr.step env s (.cpBulk dw sw dst src sz mb cm g) (vm,vs) = some (r,z)) (hm : vm = none) :
     ∃ choice, Accepted d M fail s (Instr.step env s (.cpBulk dw sw dst src sz mb cm g) choice) := by
+  subst hm
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some',
-    Option.pure_def] at h
-  obtain ⟨addr,hd,_,hs,m,hmb,_,h1,_,h2,_,hc,ls,hls,_,hcm,_,hlen,_,hu,_⟩ := h
+    Option.pure_def,Option.bind_none,Option.map_none,Option.isSome_none,Option.orElse_eq_orElse,
+    Option.orElse_eq_or,Option.or_none] at h
+  obtain ⟨addr,hd,_,hs,m,hmb,_,hx,_,h1,_,h2,lm,hlm,_,hl0,_,hc,ls,hls,_,hcm,_,hlen,_,hu,_⟩ := h
+  cases lm
+  case some => cases hl0
+  simp only [hc,Option.isSome_some,ite_true,Option.bind_none,Option.toList_none,List.nil_append,
+    List.length_nil] at hu
   obtain ⟨vs',us',hl,hu',hscan⟩ := destinations (d := d) (M := M) hlen hu (choose := by
     rintro ⟨w,ad⟩ _ ⟨_,_⟩ bs hb N
     simp only [Option.bind_eq_some_iff,Option.some.injEq] at hb
@@ -90,13 +97,15 @@ theorem bulk {dw sw dst src sz mb cm g vs}
   have g1 := (Option.guard_eq_some' ()).mpr h1
   have g2 := (Option.guard_eq_some' ()).mpr h2
   have gl := (Option.guard_eq_some' ()).mpr hl
-  refine ⟨vs',?_⟩
+  refine ⟨(none,vs'),?_⟩
   simp only [Option.bind_some] at hu'
   cases sz
   all_goals
     try simp only [eq_self] at g2
-    simp only [Instr.step,hd,hs,hmb,g1,g2,hc,hls,hcm,gl,hu',Option.bind_eq_bind,
-      Option.bind_some,Option.pure_def,Accepted]
+    simp only [Instr.step,hd,hs,hmb,hx,g1,g2,hlm,hc,hls,hcm,gl,hu',Option.bind_eq_bind,
+      Option.bind_some,Option.pure_def,Accepted,Option.bind_none,Option.map_none,Option.isSome_none,
+      Option.orElse_eq_orElse,Option.orElse_eq_or,Option.or_none,guard_true,Option.isSome_some,ite_true,
+      Option.toList_none,List.nil_append,List.length_nil]
     refine ⟨issues hscan,rfl,rfl,by simp,?_⟩
     intro n hn
     simp only [List.flatten_cons,List.flatten_nil,List.append_nil] at hn
@@ -209,11 +218,29 @@ private theorem async {dst src k n v}
     · exact ⟨okRead hv rfl rfl,okWrite rfl rfl,trivial⟩
 
 set_option maxHeartbeats 1800000 in
+/-- `nomap`: the step reads no map in memory. -/
 theorem active {choice : Choice i}
-    (hi : independent i) (h : Instr.step env s i choice = some (r,z)) :
+    (hi : independent i) (h : Instr.step env s i choice = some (r,z))
+    (nomap : ∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)) :
     ∃ q, Accepted d M fail s (Instr.step env s i q) := by
   cases i <;> try cases hi
-  case cpBulk => exact bulk h
+  case cpBulk =>
+    obtain ⟨_ | v,vs⟩ := choice
+    · exact bulk h rfl
+    refine ⟨(some v,vs),?_⟩
+    rw [h]
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some',
+      Option.pure_def] at h
+    obtain ⟨_,-,_,-,_,-,_,-,_,-,_,-,lm,-,_,hl,_,-,_,-,_,-,_,-,us,hu,he⟩ := h
+    obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj he).symm
+    cases us with
+    | nil => exact ⟨issues trivial,rfl,rfl,by simp,by simp⟩
+    | cons u _ =>
+      obtain ⟨l,rfl⟩ := Option.isSome_iff_exists.1 (hl.trans rfl)
+      obtain ⟨_,-,hf⟩ := mapM_mem hu u (by simp)
+      simp only [Option.bind_eq_some_iff,Option.some.injEq] at hf
+      obtain ⟨_,-,_,-,_,-,rfl⟩ := hf
+      exact (nomap _ List.mem_cons_self _ (List.mem_append_left _ (List.mem_singleton_self _)) _ _ rfl).elim
   case cpAsync => exact async h
   case cpReduce =>
     obtain ⟨v,us⟩ := choice
@@ -318,6 +345,34 @@ theorem active {choice : Choice i}
       exact ⟨⟨okRead hu rfl rfl,okRead hv rfl rfl,trivial⟩,rfl,rfl,by simp⟩
   case mma => exact product h
   case tcCp => exact tcCp h
+  case tmapReplace w a f v =>
+    obtain ⟨_,_⟩ := choice
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some'] at h
+    obtain ⟨_,ha,l,hl,n,hv,_,-,_⟩ := h
+    obtain ⟨x,hx⟩ := Mem.read_exists d M l
+    suffices hy : ∃ y, Instr.step env s (.tmapReplace w a f v) (x,y) =
+        some (⟨[[.acc ⟨l,.rmw .weak (.atom (.exch y) 128) none x⟩]],[]⟩,s.adv) by
+      obtain ⟨y,hy⟩ := hy
+      exact ⟨(x,y),by rw [hy]; exact ⟨⟨okRead hx rfl rfl,trivial⟩,rfl,rfl,by simp⟩⟩
+    simp only [Instr.step,ha,hl,hv,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Option.bind_eq_some_iff,
+      Option.guard_eq_some',exists_and_right,exists_const,and_true]
+    have hlen : l.length = 128 := by
+      simp only [Env.bytes,Option.bind_eq_bind,Option.bind_eq_some_iff] at hl
+      obtain ⟨_,-,hl⟩ := hl
+      simpa using (mapM_getElem? hl).1
+    rw [hlen]
+    cases x
+    case num k =>
+      cases hk : env.mapOf k with
+      | none => exact ⟨0,by simp [hk]⟩
+      | some m =>
+        by_cases he : env.Reads (m.set f n)
+        · obtain ⟨y,hy,he⟩ := he
+          exact ⟨y,by simpa [hk] using (⟨hy,.inl he⟩ : y < 2 ^ 1024 ∧
+            (env.mapOf y = some (m.set f n) ∨ ¬env.Reads (m.set f n)))⟩
+        · exact ⟨0,by simpa [hk] using (⟨by norm_num,.inr he⟩ : 0 < 2 ^ 1024 ∧
+            (env.mapOf 0 = some (m.set f n) ∨ ¬env.Reads (m.set f n)))⟩
+    all_goals exact ⟨0,by simp⟩
   all_goals
     refine ⟨choice,?_⟩
     rw [h]
@@ -368,7 +423,8 @@ memory. It advances neither clock and answers cancellations with failure. -/
 theorem replay (d : L → Space) (M : Mem L) (fail : Nat)
     (line : env.code[s.pc]? = some (g,i))
     (off : g.eval env s = some false ∨ independent i)
-    (h : Valid env s r z) :
+    (h : Valid env s r z)
+    (nomap : ∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)) :
     ∃ r' z', Valid env s r' z' ∧ Serial d M r' ∧
       z'.meets = s.meets ∧ z'.clu = s.clu ∧
       (∀ l o y, Ev.meet l o y ∉ r'.own.flatten) ∧
@@ -386,7 +442,7 @@ theorem replay (d : L → Space) (M : Mem L) (fail : Nat)
     exact ⟨q,by simp [step,hf,hg]⟩
   | true =>
     have hi := off.resolve_left (by simp [hg])
-    obtain ⟨q',hq⟩ := active (d := d) (M := M) (fail := fail) hi (choice := q) h
+    obtain ⟨q',hq⟩ := active (d := d) (M := M) (fail := fail) hi (choice := q) h nomap
     obtain ⟨r',z',_,taken⟩ := accepted line hf hg hq
     exact ⟨r',z',taken⟩
 

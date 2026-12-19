@@ -1,0 +1,55 @@
+# DF: 18 edited lines of the kernel's 7463
+K:1138
+-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r716], %r4647, 10000000;
++	mbarrier.try_wait.parity.shared.b64 P1, [%r716], %r4647, 10000000;
+K:1191
+-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r719], %r4647, 10000000;
++	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r719], %r4647, 10000000;
+K:1304
+-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r771], %r4647, 10000000;
++	mbarrier.try_wait.parity.shared.b64 P1, [%r771], %r4647, 10000000;
+K:1351
+-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r775], %r4647, 10000000;
++	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r775], %r4647, 10000000;
+K:1486
+-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r758], %r4647, 10000000;
++	mbarrier.try_wait.parity.shared.b64 P1, [%r758], %r4647, 10000000;
+K:1539
+-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r761], %r4647, 10000000;
++	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r761], %r4647, 10000000;
+K:1562
+-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r771], %r4647, 10000000;
++	mbarrier.try_wait.parity.shared.b64 P1, [%r771], %r4647, 10000000;
+K:1609
+-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r775], %r4647, 10000000;
++	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r775], %r4647, 10000000;
+K:3227
+-	tcgen05.fence::before_thread_sync; mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r64], %r1777;
++	tcgen05.fence::before_thread_sync; mbarrier.arrive.shared::cluster.b64 _, [%r64], %r1777;
+K:3244
+-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r65], %r1796;
++	mbarrier.arrive.shared::cluster.b64 _, [%r65], %r1796;
+K:4753
+-	tcgen05.fence::before_thread_sync; mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r64], %r2730;
++	tcgen05.fence::before_thread_sync; mbarrier.arrive.shared::cluster.b64 _, [%r64], %r2730;
+K:4770
+-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r65], %r2749;
++	mbarrier.arrive.shared::cluster.b64 _, [%r65], %r2749;
+K:5810
+-	tcgen05.fence::before_thread_sync; mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r64], %r3408;
++	tcgen05.fence::before_thread_sync; mbarrier.arrive.shared::cluster.b64 _, [%r64], %r3408;
+K:5827
+-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r65], %r3427;
++	mbarrier.arrive.shared::cluster.b64 _, [%r65], %r3427;
+K:6394
+-	tcgen05.fence::before_thread_sync; mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r413], %r3756;
++	tcgen05.fence::before_thread_sync; mbarrier.arrive.shared::cluster.b64 _, [%r413], %r3756;
+K:6615
+-	tcgen05.fence::before_thread_sync; mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r414], %r4015;
++	tcgen05.fence::before_thread_sync; mbarrier.arrive.shared::cluster.b64 _, [%r414], %r4015;
+K:6989
+-	tcgen05.fence::before_thread_sync; mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r413], %r4311;
++	tcgen05.fence::before_thread_sync; mbarrier.arrive.shared::cluster.b64 _, [%r413], %r4311;
+K:7359
+-	tcgen05.fence::before_thread_sync; mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r414], %r4604;
++	tcgen05.fence::before_thread_sync; mbarrier.arrive.shared::cluster.b64 _, [%r414], %r4604;

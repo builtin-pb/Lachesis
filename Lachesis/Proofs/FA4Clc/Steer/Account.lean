@@ -50,12 +50,12 @@ structure Account (g : Schedule Cut LocalWord Nat)
   guarded : Guarded (ℓ := ℓ) G "__dynamic_shmem__0" shared (fun _ => true)
   plan : ∃ h win v, Journey g G name tape stop h win v
 
-variable (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
+variable (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
   (maps : ∀ i ∈ [5,6,7,8], ∃ m ∈ FA4.mapAt ℓ d i, FA4.Tile m)
   (ha : ℓ.Admits d) (checked : Checked d g) (walk : steering d g)
   (hr : (ℓ.prog d).Runs runs)
 
-include hd block maps ha checked walk hr
+include hd block single maps ha checked walk hr
 
 set_option maxHeartbeats 800000 in
 theorem account (B : Exec.Protocol.Prefix (ℓ.prog d) runs G) (adm : G.Admitted)
@@ -68,7 +68,7 @@ theorem account (B : Exec.Protocol.Prefix (ℓ.prog d) runs G) (adm : G.Admitted
   obtain ⟨p,ok⟩ := prepared walk
   obtain ⟨win,index,el,R⟩ := facts.reads
   choose v hist using R.history B.events adm
-  have h := checked.blocks ℓ block
+  have h := checked.blocks ℓ block single
   have lane (t) := ok.lane block h ha hr B.events adm loads (le t) el R (hist t.1)
   let cuts := route (ℓ := ℓ) v
   have follows : Blocks.Follows description g .exit win tape stop (fun t => cuts t.1) := by
@@ -87,11 +87,11 @@ theorem account (B : Exec.Protocol.Prefix (ℓ.prog d) runs G) (adm : G.Admitted
       change seed w (32*r+i) q ps = ps
       change q ≠ .boot at ne
       simp [seed,ne]) B adm inj hn sends follows
-  have reserved := (checked.confined (spaces hd) block hr tape hn).1
+  have reserved := (checked.confined (spaces hd) block single hr tape hn).1
   have records : Blocks.Recorded (ℓ := ℓ) G "__dynamic_shmem__0" g.mode stop :=
     ⟨by rw [checked.ready.mode]; exact facts.seeds,reads⟩
   obtain ⟨delivery,assigned,protectedWords⟩ := all.placed checked.ready checked.opening hr B adm inj
-    (fun _ _ => records) hn reserved (checked.ready.fenced (checked.blocks ℓ block).unpaired checked.after hr B 0)
+    (fun _ _ => records) hn reserved (checked.ready.fenced (checked.blocks ℓ block single).unpaired checked.after hr B 0)
   exact ⟨facts,loads,fun t => (lane t).2,delivery,assigned,protectedWords,h,win,v,index,f,el,R,hist,follows,all⟩
 
 #print axioms account

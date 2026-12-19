@@ -129,16 +129,17 @@ theorem step_cpBulk {dw sw : Win} {dst src k mb : Src R}
     | some n => exact ⟨n, rfl⟩
   obtain ⟨nk, hnk⟩ : ∃ n, s.val env k = some n := by
     cases hx : s.val env k with
-    | none => simp [Instr.step, Env.copies, Option.bind_eq_some_iff, hnd, hns, hnm, hx] at h
+    | none => simp [Instr.step, Env.copies, hnd, hns, hnm, hx] at h
     | some n => exact ⟨n, rfl⟩
   rw [TState.num_of_val hnd, TState.num_of_val hns, TState.num_of_val hnm, TState.num_of_val hnk]
-  rcases c with _ | ⟨⟨v, w⟩, _ | ⟨_, _⟩⟩
+  rcases c with ⟨_ | _, _ | ⟨⟨v, w⟩, _ | ⟨_, _⟩⟩⟩
   · simp [Instr.step, Env.dests, Env.copies, hnd, hns, hnm, hnk] at h
-  · simp [Instr.step, Env.dests, Env.copies, Option.bind_eq_some_iff, copies_some, copies_none,
+  · simp [Instr.step, Env.dests, Env.copies, Option.bind_eq_some_iff, Option.or_none, copies_some, copies_none,
       Function.comp_def, hnd, hns, hnm, hnk] at h
-    obtain ⟨-, ⟨-, hs, hd⟩, ls, hls, ld, lm, ⟨hld, hlm⟩, rfl, rfl⟩ := h
-    exact ⟨ls, ld, lm, v, w, by simp [Env.bytes, hs, hls], by simp [Env.bytes, hd, hld], hlm, rfl, rfl⟩
-  · simp [Instr.step, Env.dests, Env.copies, hnd, hns, hnm, hnk] at h
+    obtain ⟨-, ⟨hk, hs, hd⟩, ls, hls, ld, lm, ⟨hld, hlm⟩, rfl, rfl⟩ := h
+    exact ⟨ls, ld, lm, v, w, by simp [Env.bytes, hs, hls], by simp [Env.bytes, hd, hld], hlm,
+      by simp [tileRec, hk, hs, hd], rfl⟩
+  all_goals simp [Instr.step, Env.dests, Env.copies, hnd, hns, hnm, hnk] at h
 
 /-- **A bulk copy steps** where its size is a multiple of 16, its destination is not a cluster address of a `.shared`
 source, and its three addresses name bytes: its unit reads what the choice `v` says and its complete-tx reads `w`. -/
@@ -147,7 +148,7 @@ theorem step_cpBulk_some {dw sw : Win} {dst src k mb : Src R} {ls ld lm : List L
     (hls : env.bytes sw 16 (s.num env k % 2 ^ 32) (s.num env src) = some ls)
     (hld : env.bytes dw 16 (s.num env k % 2 ^ 32) (s.num env dst) = some ld)
     (hlm : env.bytes dw 8 8 (s.num env mb) = some lm) (hr : ∀ x ∈ [dst, src, k, mb], (s.val env x).isSome) :
-    Instr.step env s (.cpBulk dw sw dst src (.bytes k) (some mb) none false) [(v, w)] =
+    Instr.step env s (.cpBulk dw sw dst src (.bytes k) (some mb) none false) (none, [(v, w)]) =
       some (tileRec ls ld lm [] (s.num env k % 2 ^ 32) v w, s.adv) := by
   have hg : sw = .sp .shared → dw = .cluster → env.locate (.sp .shared) 1 (s.num env dst) = none :=
     fun h1 h2 => absurd ⟨h1, h2⟩ hw
@@ -156,8 +157,8 @@ theorem step_cpBulk_some {dw sw : Win} {dst src k mb : Src R} {ls ld lm : List L
   obtain ⟨hd, hld⟩ := hld
   have hk' : s.num env k % 16 = 0 := by
     rw [← Nat.mod_mod_of_dvd _ (show 16 ∣ 2 ^ 32 by norm_num)]; exact hk
-  simp [Instr.step, Env.dests, Env.copies, copies_some, copies_none, Function.comp_def, hk', hs, hd, hls, hld, hlm,
-    tileRec, TState.val_of_isSome (hr dst (by simp)), TState.val_of_isSome (hr src (by simp)),
+  simp [Instr.step, Env.dests, Env.copies, Option.or_none, copies_some, copies_none, Function.comp_def, hk', hs, hd,
+    hls, hld, hlm, tileRec, TState.val_of_isSome (hr dst (by simp)), TState.val_of_isSome (hr src (by simp)),
     TState.val_of_isSome (hr k (by simp)), TState.val_of_isSome (hr mb (by simp))]
   rw [guard, ite_eq_left hg]; rfl
 
@@ -173,12 +174,13 @@ theorem not_comp_isSome {α β : Type} : (not ∘ fun x : Option α × β => x.1
   funext x; rcases x with ⟨_ | a, b⟩ <;> rfl
 
 /-- **A tile load's step**, from `.global` on an mbarrier, with no CTA mask or `.cta_group::2` (`Instr.cpBulk` of a
-`Span.tile`): its record is its issue alone and one unit, the read of the source bytes of the map's bytes `ps`
-(`Tmap.bytes`, the map at the source address, the box at the coordinates' 32-bit values, the shared side at the
+`Span.tile`) through a map the launch places (`ht`): its record is its issue alone and one unit, the read of the source
+bytes of the map's bytes `ps` (`Tmap.bytes`, the map at the source address, the box at the coordinates' 32-bit values, the shared side at the
 destination address), their copy to their destination bytes, the complete-tx of `ps`'s length, every byte of the box,
 and the zeros' write to the destination bytes of the pairs with no source (`tileRec`). -/
 theorem step_cpTile {dw : Win} {dst src mb : Src R} {cs : List (Src R)}
     {c : Choice (Instr.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false)}
+    (ht : (env.tmap (s.num env src)).isSome)
     (h : Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false) c = some (r, s')) :
     ∃ m ps ls ld lf lm v w, env.tmap (s.num env src) = some m ∧
       m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env dst) = some ps ∧
@@ -186,16 +188,20 @@ theorem step_cpTile {dw : Win} {dst src mb : Src R} {cs : List (Src R)}
       (ps.filter (·.1.isSome)).mapM (fun p => env.locate dw 1 p.2) = some ld ∧
       (ps.filter (·.1.isNone)).mapM (fun p => env.locate dw 1 p.2) = some lf ∧
       env.bytes dw 8 8 (s.num env mb) = some lm ∧ r = tileRec ls ld lm lf ps.length v w ∧ s' = s.adv := by
-  rcases c with _ | ⟨⟨v, w⟩, _ | ⟨_, _⟩⟩ <;> simp [Instr.step, Env.copies, Env.dests, Option.bind_eq_some_iff,
-    List.partition_eq_filter_filter, filterMap_filter_isSome, not_comp_isSome] at h
-  obtain ⟨nd, hnd, ns, hns, nm, hnm, -, ps, ⟨xs, hxs, m, hm, -, -, hps⟩, ls, hls, ld, lf, lm, ⟨hld, hlf, hlm⟩, rfl,
-    rfl⟩ := h
+  obtain ⟨ns, hns⟩ : ∃ n, s.val env src = some n := by
+    cases hx : s.val env src with
+    | none => simp [Instr.step, hx] at h
+    | some n => exact ⟨n, rfl⟩
+  obtain ⟨m0, hm0⟩ := Option.isSome_iff_exists.1 (TState.num_of_val hns ▸ ht)
+  rcases c with ⟨_ | _, _ | ⟨⟨v, w⟩, _ | ⟨_, _⟩⟩⟩ <;> simp [Instr.step, Env.copies, Env.dests, Option.bind_eq_some_iff,
+    Option.or_none, List.partition_eq_filter_filter, filterMap_filter_isSome, not_comp_isSome, hns, hm0] at h
+  obtain ⟨nd, hnd, nm, hnm, -, -, ps, ⟨xs, hxs, hb, hd, hps⟩, ls, hls, ld, lf, lm, ⟨hld, hlf, hlm⟩, rfl, rfl⟩ := h
   have hxs' := Front.mapM_of_imp (g := fun c => some (toInt 32 (s.num env c)))
     (fun c y hy => by obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.1 hy; rw [TState.num_of_val hb]) hxs
   rw [Front.mapM_some (g := fun c => toInt 32 (s.num env c)) fun _ _ => rfl, Option.some.injEq] at hxs'
   subst hxs'
   rw [TState.num_of_val hnd, TState.num_of_val hns, TState.num_of_val hnm]
-  exact ⟨m, ps, ls, ld, lf, lm, v, w, hm, hps, hls, hld, hlf, hlm, by simp [tileRec], rfl⟩
+  exact ⟨m0, ps, ls, ld, lf, lm, v, w, hm0, hps, hls, hld, hlf, hlm, by simp [tileRec, hxs, hb, hd, hps], rfl⟩
 
 /-- **A tile load steps** where the map at the source address is one whose first element names a byte, the
 destination address is 128-byte aligned, the box at the coordinates has the bytes `ps` (`Tmap.bytes`), every source
@@ -211,15 +217,17 @@ theorem step_cpTile_some {dw : Win} {dst src mb : Src R} {cs : List (Src R)} {m 
     (hlf : (ps.filter (·.1.isNone)).mapM (fun p => env.locate dw 1 p.2) = some lf)
     (hlm : env.bytes dw 8 8 (s.num env mb) = some lm) (hrk : env.rank (s.num env dst) = env.rank (s.num env mb))
     (hr : ∀ x ∈ dst :: src :: mb :: cs, (s.val env x).isSome) :
-    Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false) [(v, w)] =
+    Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false) (none, [(v, w)]) =
       some (tileRec ls ld lm lf ps.length v w, s.adv) := by
+  have hcs0 : cs.mapM (s.val env) = some (cs.map (s.num env)) :=
+    Front.mapM_some fun x hx => TState.val_of_isSome (hr x (by simp [hx]))
   have hcs : cs.mapM (fun c => (s.val env c).map (toInt 32)) = some (cs.map fun x => toInt 32 (s.num env x)) :=
     Front.mapM_some fun x hx => by rw [TState.val_of_isSome (hr x (by simp [hx]))]; rfl
   have hrk' : ((env.rank (s.num env dst)).bind fun r => (env.rank (s.num env mb)).bind fun q => some (route false r q)) =
       env.rank (s.num env mb) := by
     rw [hrk]; cases env.rank (s.num env mb) <;> rfl
-  simp [Instr.step, Env.copies, Env.dests, List.partition_eq_filter_filter, filterMap_filter_isSome, not_comp_isSome, hcs, hm, hb,
-    hd, hps, hls, hld, hlf, hlm, hrk', tileRec, TState.val_of_isSome (hr dst (by simp)),
+  simp [Instr.step, Env.copies, Env.dests, Option.or_none, List.partition_eq_filter_filter, filterMap_filter_isSome,
+    not_comp_isSome, hcs0, hcs, hm, hb, hd, hps, hls, hld, hlf, hlm, hrk', tileRec, TState.val_of_isSome (hr dst (by simp)),
     TState.val_of_isSome (hr src (by simp)), TState.val_of_isSome (hr mb (by simp))]
 
 /-- **A tile load steps**, pointwise (`step_cpTile_some` with the bytes' lists found): where every source byte of the
@@ -233,7 +241,7 @@ theorem step_cpTile_exists {dw : Win} {dst src mb : Src R} {cs : List (Src R)} {
     (hg : ∀ p ∈ ps, ∀ g, p.1 = some g → (env.locate (.sp .global) 1 g).isSome)
     (hsh : ∀ p ∈ ps, (env.locate dw 1 p.2).isSome) (hlm : (env.bytes dw 8 8 (s.num env mb)).isSome)
     (hrk : env.rank (s.num env dst) = env.rank (s.num env mb)) (hr : ∀ x ∈ dst :: src :: mb :: cs, (s.val env x).isSome) :
-    ∃ ls ld lf lm, Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false) [(v, w)] =
+    ∃ ls ld lf lm, Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false) (none, [(v, w)]) =
       some (tileRec ls ld lm lf ps.length v w, s.adv) := by
   obtain ⟨ls, hls⟩ := Option.isSome_iff_exists.1 (Front.mapM_isSome (l := ps.filterMap (·.1)) fun g h => by
     obtain ⟨p, hp, hpg⟩ := List.mem_filterMap.1 h; exact hg p hp g hpg)
@@ -275,26 +283,32 @@ theorem storePairs_dst {β : Type} (f : Nat → Option β) (ps : List (Option Na
   | cons p ps ih => rcases p with ⟨_ | g, a⟩ <;> simp [ih, List.mapM_cons]
 
 /-- **A tile store's step**, from `.shared::cta` to `.global` in the bulk async-group (`Instr.cpBulk` of a `Span.tile`
-with no mbarrier): its record is its issue alone and one unit, the read of the shared bytes of the box's elements in
-bounds (`Tmap.bytes`, the map at the destination address, the shared side at the source address) and their copy to
+with no mbarrier) through a map the launch places (`ht`): its record is its issue alone and one unit, the read of the
+shared bytes of the box's elements in bounds (`Tmap.bytes`, the map at the destination address, the shared side at the source address) and their copy to
 their global bytes (`storeRec`). -/
 theorem step_cpTileStore {dst src : Src R} {cs : List (Src R)}
     {c : Choice (Instr.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false)}
+    (ht : (env.tmap (s.num env dst)).isSome)
     (h : Instr.step env s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) c = some (r, s')) :
     ∃ m ps ls ld v, env.tmap (s.num env dst) = some m ∧
       m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env src) = some ps ∧
       (ps.filterMap fun p => p.1.map fun _ => p.2).mapM (env.locate (.sp .shared) 1) = some ls ∧
       (ps.filterMap (·.1)).mapM (env.locate (.sp .global) 1) = some ld ∧ r = storeRec ls ld v ∧ s' = s.adv := by
-  rcases c with _ | ⟨⟨v, w⟩, _ | ⟨_, _⟩⟩ <;> simp [Instr.step, Env.copies, Env.dests, Option.bind_eq_some_iff,
-    List.partition_eq_filter_filter, not_comp_isSome, storePairs_some, storePairs_none, storePairs_src,
-    storePairs_dst] at h
-  obtain ⟨nd, hnd, ns, hns, xs, m, ps, ⟨hxs, hm, -, -, hps⟩, ls, hls, ld, hld, rfl, rfl⟩ := h
+  obtain ⟨nd, hnd⟩ : ∃ n, s.val env dst = some n := by
+    cases hx : s.val env dst with
+    | none => simp [Instr.step, hx] at h
+    | some n => exact ⟨n, rfl⟩
+  obtain ⟨m0, hm0⟩ := Option.isSome_iff_exists.1 (TState.num_of_val hnd ▸ ht)
+  rcases c with ⟨_ | _, _ | ⟨⟨v, w⟩, _ | ⟨_, _⟩⟩⟩ <;> simp [Instr.step, Env.copies, Env.dests, Option.bind_eq_some_iff,
+    Option.or_none, List.partition_eq_filter_filter, not_comp_isSome, storePairs_some, storePairs_none, storePairs_src,
+    storePairs_dst, hnd, hm0] at h
+  obtain ⟨ns, hns, -, xs, ps, ⟨hxs, hb, hs, hps⟩, ls, hls, ld, hld, rfl, rfl⟩ := h
   have hxs' := Front.mapM_of_imp (g := fun c => some (toInt 32 (s.num env c)))
     (fun c y hy => by obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.1 hy; rw [TState.num_of_val hb]) hxs
   rw [Front.mapM_some (g := fun c => toInt 32 (s.num env c)) fun _ _ => rfl, Option.some.injEq] at hxs'
   subst hxs'
   rw [TState.num_of_val hnd, TState.num_of_val hns]
-  exact ⟨m, ps, ls, ld, v, hm, hps, hls, hld, rfl, rfl⟩
+  exact ⟨m0, ps, ls, ld, v, hm0, hps, hls, hld, by simpa [storeRec, hxs, hb, hs.1, hps] using hs.2, rfl⟩
 
 /-- **A tile store steps** where the map at the destination address is one whose first element names a byte, the
 source address is 128-byte aligned, the coordinates are non-negative, the box at them has the bytes `ps`
@@ -307,13 +321,15 @@ theorem step_cpTileStore_some {dst src : Src R} {cs : List (Src R)} {m : Tmap} {
     (hls : (ps.filterMap fun p => p.1.map fun _ => p.2).mapM (env.locate (.sp .shared) 1) = some ls)
     (hld : (ps.filterMap (·.1)).mapM (env.locate (.sp .global) 1) = some ld)
     (hr : ∀ x ∈ dst :: src :: cs, (s.val env x).isSome) :
-    Instr.step env s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) [(v, w)] =
+    Instr.step env s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) (none, [(v, w)]) =
       some (storeRec ls ld v, s.adv) := by
+  have hcs0 : cs.mapM (s.val env) = some (cs.map (s.num env)) :=
+    Front.mapM_some fun x hx => TState.val_of_isSome (hr x (by simp [hx]))
   have hcs : cs.mapM (fun c => (s.val env c).map (toInt 32)) = some (cs.map fun x => toInt 32 (s.num env x)) :=
     Front.mapM_some fun x hx => by rw [TState.val_of_isSome (hr x (by simp [hx]))]; rfl
   have hc' : (∀ x ∈ cs, 0 ≤ toInt 32 (s.num env x)) = True := eq_true hc
-  simp [Instr.step, Env.copies, Env.dests, List.partition_eq_filter_filter, not_comp_isSome, storePairs_some,
-    storePairs_none, storePairs_src, storePairs_dst, hcs, hm, hb, hs, hc', hps, hls, hld, storeRec,
+  simp [Instr.step, Env.copies, Env.dests, Option.or_none, List.partition_eq_filter_filter, not_comp_isSome,
+    storePairs_some, storePairs_none, storePairs_src, storePairs_dst, hcs0, hcs, hm, hb, hs, hc', hps, hls, hld, storeRec,
     TState.val_of_isSome (hr dst (by simp)), TState.val_of_isSome (hr src (by simp))]
 
 end Step
@@ -590,11 +606,13 @@ theorem read_before {x j b y : E} {t : I.Th} {r : I.Rec} {k : Nat} {ls : List I.
   have hcb : G.CompletedBy x b := ⟨Exec.obj_unit hx, .inr ⟨j, .bulkGroup, hi,
     by simp [Exec.TrackedByArm, hb, hg, Exec.operand?, Exec.acc?, hx, Op.operand?]⟩⟩
   have hne : G.proxy x ≠ G.proxy y := by rw [hpx, hy]; decide
-  exact .inl ⟨fun e => hne (e ▸ rfl), .inr ⟨hne, b, .inr ⟨⟨j, hi.1, by rw [hi.2]; rfl⟩, hcb⟩, hby.reach⟩⟩
+  have hc : G.Cross b x y :=
+    .of (by rw [hpx]; decide) (by rw [hy]; decide) (.inr ⟨⟨j, hi.1, by rw [hi.2]; rfl⟩, hcb⟩)
+  exact .inl ⟨fun e => hne (e ▸ rfl), .inr ⟨hne, b, hc, hby.reach⟩⟩
 
 /-- **A copy's access before a `tcgen05` operation's read of shared memory** (S:41415–41416, S:20688–20691,
-S:41264–41265): a body access `w` of a copy's unit outside the Tensor Memory (a bulk copy's or tile load's write,
-`tile_events`), whose complete-tx `sg` an acquiring parity wait `q` observes, morally strong with it, is caused before
+S:41264–41265): a body access `w` of a copy's unit outside the Tensor Memory and not its read of a map (a bulk copy's
+or tile load's write, `tile_events`), whose complete-tx `sg` an acquiring parity wait `q` observes, morally strong with it, is caused before
 each read `y` outside the Tensor Memory by the unit of a `tcgen05` operation issued at `i` after an after-fence `f` after
 `q` (a `tcgen05.mma`'s read through its shared-memory descriptors), where `y` is performed in `w`'s CTA: both are
 asynchronous (`proxy_async`), so proxy preservation's same-block clause orders them through the complete-tx, the wait
@@ -609,12 +627,14 @@ theorem mma_after {w sg q f i y j : E} {tj : I.Th} {rj : I.Rec} {kj : Nat} {c c'
     (hobs : G.Obs sg q) (hs : G.MorallyStrong sg q) (hqf : G.po q f) {tf : I.Th} {rf : I.Rec} {kf : Nat}
     (hf : G.ev f = .own tf rf kf (.fence .tcAfter)) (hfi : G.po f i) (hy : G.ev y = .unit i a')
     (ha' : a'.op.obj = false) (hi : G.asyncOp i = some c') (hc' : c'.tcgen05 = true)
-    (hyt : ∀ l ∈ a'.fp, G.space l ≠ .tmem) (hcta : G.ctaOf w = G.ctaOf y) : G.Cause w y := by
+    (hyt : ∀ l ∈ a'.fp, G.space l ≠ .tmem) (hcta : G.ctaOf w = G.ctaOf y)
+    (hwm : ∀ b ok, a.op.operand? ≠ some (.map b ok) := by simp [Op.operand?])
+    (hym : ∀ b ok, a'.op.operand? ≠ some (.map b ok) := by simp [Op.operand?]) : G.Cause w y := by
   have hpw : G.proxy w = .async :=
     proxy_async (c := c) hw ha (by simp [Exec.asyncOp, hj]) (by simp [AsyncOp.asyncProxy, hc])
-      hwt
+      hwt hwm
   have hpy : G.proxy y = .async :=
-    proxy_async hy ha' hi (by simp [AsyncOp.asyncProxy, hc']) hyt
+    proxy_async hy ha' hi (by simp [AsyncOp.asyncProxy, hc']) hyt hym
   have hne : w ≠ y := by
     rintro rfl
     obtain ⟨rfl, -⟩ := Event.unit.inj (hw.symm.trans hy)
@@ -623,7 +643,7 @@ theorem mma_after {w sg q f i y j : E} {tj : I.Th} {rj : I.Rec} {kj : Nat} {c c'
     cases c <;> simp_all [AsyncOp.bulk, AsyncOp.tcgen05, AsyncOp.committed]
   exact rep_after_fence (unit_completes hj hc hw ha hsg (by simp [Access.signal, Op.obj, Upd.obj])).2
     (LemSync.handoff_sync (by simp [Exec.Writes, Exec.acc?, hsg, Access.signal, Op.writes])
-      (by simp [Exec.rel, Exec.acc?, hsg, Access.signal, Op.rel]) hq hacq hobs hs)
+      (by simp [Exec.rel, Exec.acc?, hsg, Access.signal, Op.rel]) hq hacq hobs hs) (not_restrictedFence_acc hq)
     hqf hf hfi ((tcgen05_of_asyncOp hi).trans hc') ⟨(Exec.obj_unit hy).trans ha', by simp [Exec.issueOf, hy]⟩
     hne (hpw.trans hpy.symm)
     (.inr hcta)

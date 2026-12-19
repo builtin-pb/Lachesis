@@ -1,0 +1,54 @@
+name A second reading warp loads the tile and meets the arriving warp at bar.sync; only then does the arriving warp run the restricted proxy release and a relaxed remote arrive, and the refiller its relaxed cluster wait loop, restricted proxy acquire and bulk refill: the refill never overtakes the other warp's read (the release is cumulative)
+records T816; hardware/index/proxies-remote.md:9 (PTX S:7143-7145, S:27046-27054, S:27064-27066, S:27104-27106)
+status HW0 cal. (beyond a 40-cycle spin) · B H (T816: 0 of 1.14G words on B300, against 1.47% of 2.27G with nothing after the barrier and 0.012% behind a 40-cycle spin)
+note Placement kept from litmus/proxies/remote-restricted-proxy-release-relaxed-arrive-refill-held, the first wait and the read moved to a second warp of the reading CTA that meets the arriving warp at bar.sync 1, 64: a base path runs from the read to the release, whose class holds it (.shared::cta of its CTA), so the pair orders it before the async refill (Exec.ProxyCovers' second arm); only PTX 9.4's ::read form is non-cumulative (S:27064-27066).
+expect forbidden
+program clean
+grid 2
+cluster 2
+block 64
+decl .global .align 16 .u32 src0[4];
+decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, full;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src0], 16, [%r6];
+  LE:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src1], 16, [%r6];
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, empty;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  bar.sync 1, 64;
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r6];
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  LF2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 1;
+  @!%p2 bra LF2;
+thread 1 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile];
+  bar.sync 1, 64;
+reads 2 1
+values 0 1

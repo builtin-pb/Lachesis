@@ -24,7 +24,7 @@ is covered here (`Admitted.base_cause`); a pattern crossing proxies needs the pr
 How statements read on the model. a check named an event's operation (`G.op e`) and its source (`(G.info e).src`); the model
 names an event by its shape (`G.ev e = .own t r k (.acc ⟨fp, a⟩)`), which also decides that it is not an initial write, so
 `¬G.IsInit` premises on such events follow from the shape. `(G.info e).sem.rel`/`.acq` are the model's
-`G.rel e`/`G.acq e`; `G.op s ≠ .fenceInit` is `¬G.IsMbarInitFence s`. wait `.mbWait p` is a blocking
+`G.rel e`/`G.acq e`; `G.op s ≠ .fenceInit` is `¬G.IsRestrictedFence s`. wait `.mbWait p` is a blocking
 read with condition `.parity odd`; its `.barWait n` a CTA barrier's wait, a blocking read with condition `.past p` for the
 phase `p` its thread's arrival joined. The handoff lemmas need
 of the arrive only what synchronization reads of it (a non-initial releasing write), so they are stated with those
@@ -34,7 +34,7 @@ became when the barrier's word took its phases; unlike a check, `bar_sync` assum
 word.
 
 All ten of theorems are restated; none is left out. The proofs also use
-`not_mbarInitFence_of_writes`, `MorallyStrong.symm`, `mb_step` (one update's step on a first-phase state) and `arrival` (a concrete `mbarrier.arrive` meets the
+`not_restrictedFence_of_writes`, `MorallyStrong.symm`, `mb_step` (one update's step on a first-phase state) and `arrival` (a concrete `mbarrier.arrive` meets the
 arrival premise of the first-phase family). -/
 
 namespace Lachesis.LemSync
@@ -46,13 +46,18 @@ set_option linter.unusedSectionVars false
 variable {I : Ids} {E : Type} {G : Exec I E} {a b q s x y : E}
 
 /-- Synchronization carries program order on both sides into causality. -/
-theorem sync_cause (h : G.Admitted) (hx : G.CausalPo x s) (hs : G.Sync s q) (hf : ¬G.IsMbarInitFence s) (hy : G.CausalPo q y)
-    (px : G.proxy x = .generic) (py : G.proxy y = .generic) : G.Cause x y :=
-  h.base_cause ((CausalPo.base hx).trans ((Sync.base hs hf).trans (CausalPo.base hy))) px py
+theorem sync_cause (h : G.Admitted) (hx : G.CausalPo x s) (hs : G.Sync s q) (hf : ¬G.IsRestrictedFence s)
+    (hg : ¬G.IsRestrictedFence q) (hy : G.CausalPo q y) (px : G.proxy x = .generic) (py : G.proxy y = .generic) :
+    G.Cause x y :=
+  h.base_cause ((CausalPo.base hx).trans ((Sync.base hs hf hg).trans (CausalPo.base hy))) px py
 
-/-- A write is no `fence.mbarrier_init`. -/
-theorem not_mbarInitFence_of_writes (hw : G.Writes a) : ¬G.IsMbarInitFence a := by
-  rintro ⟨t, r, k, e⟩; simp [Exec.Writes, Exec.acc?, e] at hw
+/-- A write is no restricted fence. -/
+theorem not_restrictedFence_of_writes (hw : G.Writes a) : ¬G.IsRestrictedFence a := by
+  rintro ⟨t, r, k, c, e⟩; simp [Exec.Writes, Exec.acc?, e] at hw
+
+/-- A read is no restricted fence. -/
+theorem not_restrictedFence_of_reads (hr : G.Reads a) : ¬G.IsRestrictedFence a := by
+  rintro ⟨t, r, k, c, e⟩; simp [Exec.Reads, Exec.acc?, e] at hr
 
 /-! ## mbarrier phase hand-off -/
 
@@ -72,7 +77,8 @@ theorem handoff (h : G.Admitted) {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.L
     (hq : G.ev q = .own t r k (.acc ⟨fp, .read sq (.wait (.parity odd)) v⟩)) (hacq : G.acq q = true)
     (hobs : G.Obs a q) (hs : G.MorallyStrong a q) (hx : G.CausalPo x a) (hy : G.CausalPo q y) (px : G.proxy x = .generic)
     (py : G.proxy y = .generic) : G.Cause x y :=
-  sync_cause h hx (handoff_sync hwa hrel hq hacq hobs hs) (not_mbarInitFence_of_writes hwa) hy px py
+  sync_cause h hx (handoff_sync hwa hrel hq hacq hobs hs) (not_restrictedFence_of_writes hwa) (not_restrictedFence_acc hq)
+    hy px py
 
 /-- What an `mbarrier.init` is: a write, no read, writing a fresh object of its count. -/
 theorem mb_init {i0 : E} {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {c : MbCount}
@@ -363,13 +369,13 @@ theorem bar_publish (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' �
     (ha' : a' ∈ A) (hcta : G.ctaOf a = G.ctaOf b) (ha : a ∈ A) (hrel : G.rel a = true) (hx : G.CausalPo x a)
     (hy : G.CausalPo b y) (px : G.proxy x = .generic) (py : G.proxy y = .generic) : G.Cause x y := by
   obtain ⟨t', r', k', s', u', he⟩ := harr a ha
-  exact sync_cause h hx (bar_sync h hone hw harr hinit hsum hpos hb ha' hcta ha hrel) (not_mbarInitFence_acc he) hy px
-    py
+  exact sync_cause h hx (bar_sync h hone hw harr hinit hsum hpos hb ha' hcta ha hrel) (not_restrictedFence_acc he)
+    (not_restrictedFence_acc hb) hy px py
 
 end Bar
 
 #print axioms sync_cause
-#print axioms not_mbarInitFence_of_writes
+#print axioms not_restrictedFence_of_writes
 #print axioms handoff_sync
 #print axioms handoff
 #print axioms mb_init

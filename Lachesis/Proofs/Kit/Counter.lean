@@ -107,14 +107,14 @@ theorem sync_read (h : G.Admitted) (hc : G.CountedFp fp A) {a b r x y : E} {l : 
 
 /-- **What is base-before a release side is caused before what is base-after a later acquire side**: an event at or
 base-before (`BasePath`) the release side `x` of an earlier read-modify-write is caused before (`Cause`) an event at or
-base-after the acquire side `y` of a later one, where `x` is no `fence.mbarrier_init`, and both are
-generic (a thread's events are, `proxy_own`). -/
+base-after the acquire side `y` of a later one, where neither side is a restricted fence (`Exec.IsRestrictedFence`), and
+both are generic (a thread's events are, `proxy_own`). -/
 theorem publish (h : G.Admitted) (hc : G.CountedFp fp A) {a b x y p q : E} (ha : a ∈ A) (hb : b ∈ A)
     (hab : G.co a b) (hm : G.MorallyStrong a b) (hx : G.RelPattern x a) (hy : G.AcqPattern b y)
-    (hxy : G.MorallyStrong x y) (hne : x ≠ y) (hxf : ¬G.IsMbarInitFence x) (hp : p = x ∨ G.BasePath p x)
-    (hq : q = y ∨ G.BasePath y q) (pp : G.proxy p = .generic) (pq : G.proxy q = .generic) :
+    (hxy : G.MorallyStrong x y) (hne : x ≠ y) (hxf : ¬G.IsRestrictedFence x) (hyf : ¬G.IsRestrictedFence y)
+    (hp : p = x ∨ G.BasePath p x) (hq : q = y ∨ G.BasePath y q) (pp : G.proxy p = .generic) (pq : G.proxy q = .generic) :
     G.Cause p q := by
-  have hxyb : G.BasePath x y := (sync h hc ha hb hab hm hx hy hxy hne).base hxf
+  have hxyb : G.BasePath x y := (sync h hc ha hb hab hm hx hy hxy hne).base hxf hyf
   have hpy : G.BasePath p y := by
     rcases hp with rfl | hp
     · exact hxyb

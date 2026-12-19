@@ -40,8 +40,8 @@ private def sampleDecodes (d : KDecoded) : Prop :=
   sample.args.length = d.params.length ∧
   (∀ pn ∈ d.params.zip sample.args, pn.2 < 256^pn.1.size) ∧
   (∀ v ∈ (d.vars sample.dyn).vars, v.space = .global → v.base+v.size ≤ sampleBase) ∧
-  (PTX.checkLaunchDirectives d.dirs {grid := sample.grid, block := sample.block, cluster := sample.cluster}).toOption =
-    some d.cluster
+  (PTX.checkLaunchDirectives d.dirs {grid := sample.grid, block := sample.block, cluster := some sample.cluster}).toOption =
+    some sample.cluster ∧ (checkCluster d.peers sample.cluster).isOk
 
 private instance (d : KDecoded) : Decidable (sampleDecodes d) := by unfold sampleDecodes; infer_instance
 
@@ -98,7 +98,7 @@ private theorem workspaceData : ∀ r < 12, ∀ p < 5,
 /-- Twelve rows over two CTAs, each merging one four-piece batch and one tail piece. -/
 theorem sample_contract {d : KDecoded} (hdec : decodeKernelText text = .ok d) : Contract sample d sampleShape := by
   have ha := sampleAdmits hdec
-  refine ⟨ha,rfl,rfl,rfl,rfl,rfl,by decide,by decide,by decide,
+  refine ⟨ha,rfl,rfl,rfl,rfl,rfl,rfl,by decide,by decide,by decide,
     sampleBuffer (by decide) (by decide),sampleBuffer (by decide) (by decide),
     sampleBuffer (by decide) (by decide),sampleBuffer (by decide) (by decide),
     by decide,by decide,by decide,by decide,by simp [seqLens,sample,KLaunch.arg],?_,?_,?_,by unfold Apart; decide⟩

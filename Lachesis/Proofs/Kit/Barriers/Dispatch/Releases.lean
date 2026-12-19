@@ -118,7 +118,7 @@ variable {L : Type} {e : Env Nat L} {rs : List (StepOut L)} {x : Tape e rs}
 
 theorem asking_at {n k j r : Nat} (checked : tests e.code)
     (event : rs[n]?.bind (fun out => out.own[k]?.bind (·[j]?)) = some (.issue (.tryCancel r))) :
-    ∃ a mb, e.code[(x.st n).pc]? = some (none,.tryCancel a mb (some (.imm 1))) := by
+    ∃ a mb, e.code[(x.st n).pc]? = some (none,.tryCancel a mb true) := by
   obtain ⟨out,hr,list,hl,hit⟩ := (show ∃ out, rs[n]? = some out ∧
       ∃ list : List (Ev L), out.own[k]? = some list ∧ list[j]? = some (.issue (.tryCancel r)) by
     simpa only [Option.bind_eq_some_iff] using event)
@@ -130,7 +130,7 @@ theorem asking_at {n k j r : Nat} (checked : tests e.code)
     by_cases present : ∃ a mb cm, i = .tryCancel a mb cm
     · obtain ⟨a,mb,cm,rfl⟩ := present
       have h := List.all_eq_true.mp (Bool.and_eq_true_iff.mp checked).2 _ (List.mk_mem_zipIdx_iff_getElem?.mpr line)
-      have shape : g = none ∧ cm = some (.imm 1) := by simpa using h
+      have shape : g = none ∧ cm = true := by simpa using h
       exact ⟨a,mb,by rw [shape.1,shape.2] at line; exact line⟩
     push Not at present
     exact (step_noCancel present step _ (List.mem_of_getElem? hl) r (List.mem_of_getElem? hit)).elim

@@ -8,7 +8,11 @@ the side's two accesses with a relaxed flag access: a fence, or `spin`, the leve
 in `_nodep` inside the poll, before each payload load). `--fences` adds, on `global_xcta` `same_start`, the fence halves
 (`scfence` fence.sc, `membar` membar.gl or .cta, `acqrelfence` fence.acq_rel) and the reader halves `strong` and
 `spinstrong` (a relaxed flag load, the payload loaded `.relaxed.gpu`, from L2, never a stale L1 copy; the second after a
-spin). A timed row times its reader's step if it has one, else its writer from before its payload store to after its
+spin). `--sys` writes only the `SYS` rows, on `global_xcta`: `.sys` flags, fences and a volatile payload in the
+corpus's spellings (`st.global.release.sys.b32`, `ld.global.acquire.sys.b32`, generic `st.relaxed.sys.u32` and
+`ld.relaxed.sys.u32`, `fence.release.sys`, `fence.acquire.sys`), on `same_start` and on `quad`, a 16-byte payload stored
+`st.volatile.global.v4.b32` and loaded `ld.volatile.global.v4.b32` (a load whose two halves differ, a tear, counts as
+odd). A timed row times its reader's step if it has one, else its writer from before its payload store to after its
 flag store.
 rows.txt gives each row's expected payload and whether both halves order (a question row). Places:
   global_xcta  two CTAs on two SMs, all global, a `.gpu` flag; the others are two warps of one CTA, a `.cta` flag
@@ -51,11 +55,21 @@ FENCES = {"scfence_acquire": ("fence.sc", "relaxed", "acquire", "", ""),
           "release_strong": ("", "release", "relaxed", "", "relaxed.gpu"),
           "release_spinstrong": ("", "release", "relaxed", "spin", "relaxed.gpu")}
 ROWS = FLAGS | FENCES
+QUAD = {"quad": ("v4.b32", 0, "v4.b32", 0, P1 << 32 | P0)}  # stored {P0, P1, P0, P1}
+SYS = {"relaxedsys_acquiresys": ("", "relaxed", "acquire", "", ""),
+       "spinsys_acquiresys": ("spin", "relaxed", "acquire", "", ""),
+       "releasesys_acquiresys": ("", "release", "acquire", "", ""),
+       "relfencesys_acquiresys": ("fence.release", "relaxed", "acquire", "", ""),
+       "releasesys_relaxedsys": ("", "release", "relaxed", "", ""),
+       "releasesys_acqfencesys": ("", "release", "relaxed", "fence.acquire", ""),
+       "relaxedsys_acqfencesys": ("", "relaxed", "relaxed", "fence.acquire", ""),
+       "relfencesys_acqfencesys": ("fence.release", "relaxed", "relaxed", "fence.acquire", "")}
+ALL = ROWS | SYS
 
 
 def ordered(flags):
     """Whether both halves order: a release or fence before the flag store, an acquire or fence after its load."""
-    wstep, release, acquire, rstep, _ = ROWS[flags]
+    wstep, release, acquire, rstep, _ = ALL[flags]
     return (wstep not in ("", "spin") or release == "release") and (rstep not in ("", "spin") or acquire == "acquire")
 
 
@@ -71,7 +85,8 @@ mov.u64 %c1, %clock64; sub.u64 %c1, %c1, %c0; setp.lt.u64 %p, %c1, %spincycles;
 WARPS = 8
 
 
-def slot():
+def slot(sys=False):
+    # A `.sys` row also forms the flag's generic address, from the unconverted parameter, as the corpus's kernels do.
     return """
 mad.lo.u32 %slot, %e, %span, %lanebase;
 mul.lo.u32 %t0, %slot, %mult;
@@ -79,16 +94,17 @@ and.b32 %t0, %t0, 0x3fffff;
 mad.wide.u32 %data, %t0, 128, %arena;
 mul.lo.u32 %t0, %slot, %mult;
 and.b32 %t0, %t0, 0x1fffff;
-mad.wide.u32 %flag, %t0, 128, %flags;"""
+mad.wide.u32 %flag, %t0, 128, %flags;""" + ("\nmad.wide.u32 %gflag, %t0, 128, %gflags;" if sys else "")
 
 
 def entry(place, pair, flags, timed):
-    ssuf, soff, lsuf, loff, expect = PAIRS[pair]
-    wstep, release, acquire, rstep, pload = ROWS[flags]
+    ssuf, soff, lsuf, loff, expect = (PAIRS | QUAD)[pair]
+    wstep, release, acquire, rstep, pload = ALL[flags]
+    sys, quad = flags in SYS, pair in QUAD
     nodep = place.endswith("_nodep")
     base = place.removesuffix("_nodep").removesuffix("_gpuscope")
     cross = base == "global_xcta"
-    scope = "gpu" if cross or "gpuscope" in place else "cta"
+    scope = "sys" if sys else "gpu" if cross or "gpuscope" in place else "cta"
     pspace = "shared" if base.startswith("shared_cta") else "global"
     fspace = "shared" if base in ("shared_cta", "global_cta_sharedflag") else "global"
     data = "%sdata" if pspace == "shared" else "%data"
@@ -106,6 +122,21 @@ def entry(place, pair, flags, timed):
     value = "%s64" if ssuf == "u64" else "%s0"
     loaded = "%v64" if lsuf == "u64" else "%v32"
     widen = "" if lsuf == "u64" else "cvt.u64.u32 %v64, %v32;"
+    volatile = ""
+    if quad:  # the halves folded: the low one, or 1 where they differ
+        value, loaded, volatile = "{%s0, %s1, %s0, %s1}", "{%q0, %q1, %q2, %q3}", ".volatile"
+        widen = "mov.b64 %v64, {%q0, %q1}; mov.b64 %w64, {%q2, %q3}; setp.ne.u64 %p, %v64, %w64; @%p mov.u64 %v64, 1;"
+        pload = "volatile"
+    if sys:  # the corpus's spellings: a release or acquire flag access global, a relaxed one generic
+        fstore = ("st.global.release.sys.b32 [%flag], 1;" if release == "release" else
+                  "st.relaxed.sys.u32 [%gflag], 1;")
+        fload = ("ld.global.acquire.sys.b32 %f, [%flag];" if acquire == "acquire" else
+                 "ld.relaxed.sys.u32 %f, [%gflag];")
+    else:
+        fstore = f"st.{release}.{scope}{fsuffix}.u32 [{flag}], 1;"
+        fload = f"ld.{acquire}.{scope}{fsuffix}.u32 %f, [{flag}];"
+    extra = ("\n.reg .u64 %gflag, %gflags;" if sys else "") + ("\n.reg .u32 %q0, %q1, %q2, %q3;\n.reg .u64 %w64;"
+                                                              if quad else "")
     roles = 1 if cross else 2
     # A timed row counts its trials by the cycles of its timed step: over 1,500, 3,000 and 6,000, and the most.
     clock = dict.fromkeys(("wide", "registers", "zero", "start", "stop", "report", "rstart", "rstop", "rcount"), "")
@@ -143,10 +174,10 @@ setp.gt.u32 %p, %tr, 6000; @%p add.u32 %g3, %g3, 1;"""}
 .reg .u32 %slot, %t0, %t1, %t2, %cnt, %f, %v32, %s0, %s1, %sdata, %sflag, %inc, %c, %h, %role;
 .reg .u32 %checked, %stale, %odd, %late, %timeouts, %primebad, %rec, %sm;
 .reg .u64 %arena, %flags, %gates, %out, %noise, %data, %flag, %gate, %v64, %s64, %recv, %c0, %c1, %d, %acc, %naddr,\
- %gdata, %spincycles{clock["wide"]};{clock["registers"]}
+ %gdata, %spincycles{clock["wide"]};{clock["registers"]}{extra}
 .loc 1 1 0
 ld.param.u64 %arena, [arena]; cvta.to.global.u64 %arena, %arena;
-ld.param.u64 %flags, [flags]; cvta.to.global.u64 %flags, %flags;
+ld.param.u64 %flags, [flags]; {"mov.u64 %gflags, %flags; " if sys else ""}cvta.to.global.u64 %flags, %flags;
 ld.param.u64 %gates, [gates]; cvta.to.global.u64 %gates, %gates;
 ld.param.u64 %out, [out]; cvta.to.global.u64 %out, %out;
 ld.param.u64 %noise, [noise]; cvta.to.global.u64 %noise, %noise;
@@ -181,7 +212,7 @@ shr.u32 %t0, %lever, 16; cvt.u64.u32 %spincycles, %t0;
 mov.u32 %s0, {P0}; mov.u32 %s1, {P1}; mov.b64 %s64, {{%s0, %s1}};
 
 epoch:
-.loc 1 100 0{slot()}"""]
+.loc 1 100 0{slot(sys)}"""]
     if not cross:
         L += ["@!%reader bra primed;"]
     if fspace == "shared":
@@ -227,11 +258,11 @@ delay:
 mov.u64 %c1, %clock64; sub.u64 %c1, %c1, %c0; setp.lt.u64 %p, %c1, %d;
 @%p bra delay;{clock["start"]}
 .loc 1 201 0
-st{psuffix}.{ssuf} {at(soff)}, {value};
+st{volatile}{psuffix}.{ssuf} {at(soff)}, {value};
 .loc 1 205 0
 {step(wstep, scope, "spin")}
 .loc 1 202 0
-st.{release}.{scope}{fsuffix}.u32 [{flag}], 1;
+{fstore}
 .loc 1 203 0{clock["stop"]}
 bra next;
 
@@ -239,7 +270,7 @@ read:
 mov.u32 %cnt, 0;
 poll:
 .loc 1 211 0
-ld.{acquire}.{scope}{fsuffix}.u32 %f, [{flag}];
+{fload}
 {payload if nodep else ""}
 setp.ne.u32 %p, %f, 0;
 @%p bra seen;
@@ -303,7 +334,7 @@ setp.eq.u32 %p, %c, 0xffffffff;
 @%p bra h_done;
 setp.eq.u32 %p, %c, 0;
 @%p bra h_loop;
-sub.u32 %e, %c, 1;{slot()}
+sub.u32 %e, %c, 1;{slot(sys)}
 mul.lo.u32 %h, %h, 1664525; add.u32 %h, %h, 1013904223;
 shr.u32 %t1, %h, 11; mad.wide.u32 %naddr, %t1, 128, %noise;
 @!%peerside bra h_writer;
@@ -348,9 +379,20 @@ ret;
     return "\n".join(L)
 
 
-def plan(timed, fences):
+def plan(timed, fences, sys=False):
     """PLACE PAIR LEVER MULT EPOCHS LAUNCHES FLAGS, one line per comparison; MULT scatters a launch's lines."""
     overlapping, scattered = ("narrow_first", "wide_first"), 0x9E3779B1
+    if sys:
+        if timed:
+            for cycles in (500, 1500, 3000, 6000, 12000, 24000):
+                yield ("global_xcta", "same_start", cycles << 16 | 9, 1, 256, 100,
+                       "relaxedsys_acquiresys,spinsys_acquiresys,releasesys_acquiresys,relfencesys_acquiresys")
+            return
+        rows = ",".join(f for f in SYS if f != "spinsys_acquiresys")
+        for lever in (0, 9, 25):
+            for pair in ("same_start", "quad"):
+                yield "global_xcta", pair, lever, 1, 256, 300, rows
+        return
     if fences:
         writer = "relaxed_acquire,spin_acquire,scfence_acquire,membar_acquire,acqrelfence_acquire,release_acquire"
         reader = "release_strong,release_spinstrong,release_scfence,release_membar,release_acqrelfence"
@@ -406,18 +448,22 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--timed", action="store_true", help="time the writer; cross-CTA rows only")
     parser.add_argument("--fences", action="store_true", help="the fence rows: cross-CTA, same_start only")
+    parser.add_argument("--sys", action="store_true", help="the .sys and volatile rows: cross-CTA, same_start and quad")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    places = ("global_xcta", "global_xcta_nodep") if args.fences else ("global_xcta",) if args.timed else PLACES
-    pairs, flags = (("same_start",), ROWS) if args.fences else (PAIRS, FLAGS)
+    places = (("global_xcta",) if args.sys else ("global_xcta", "global_xcta_nodep") if args.fences else
+              ("global_xcta",) if args.timed else PLACES)
+    pairs, flags = ((("same_start", "quad"), SYS) if args.sys else (("same_start",), ROWS) if args.fences else
+                    (PAIRS, FLAGS))
     rows = [(place, pair, f) for place in places for pair in pairs for f in flags]
     text = [f'.version 8.8\n.target {args.arch}\n.address_size 64\n.file 1 "message.ptx"',
             ".shared .align 128 .b8 scratch[16384];\n.shared .align 128 .b8 cur[128];"]
     text += [entry(*row, args.timed) for row in rows]
     (args.out / "message.ptx").write_text("\n\n".join(text) + "\n")
-    (args.out / "rows.txt").write_text("".join(f"{' '.join(row)} {PAIRS[row[1]][4]} {int(ordered(row[2]))}\n"
+    (args.out / "rows.txt").write_text("".join(f"{' '.join(row)} {(PAIRS | QUAD)[row[1]][4]} {int(ordered(row[2]))}\n"
                                                for row in rows))
-    (args.out / "plan.txt").write_text("".join(" ".join(map(str, line)) + "\n" for line in plan(args.timed, args.fences)))
+    (args.out / "plan.txt").write_text("".join(" ".join(map(str, line)) + "\n"
+                                               for line in plan(args.timed, args.fences, args.sys)))
 
 
 if __name__ == "__main__":

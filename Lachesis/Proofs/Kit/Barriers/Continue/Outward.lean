@@ -74,8 +74,8 @@ theorem store (ok : HeapOnly d) (shared : Footprints.Holds x d ℓ) (fit : fits 
   have hm : (ℓ.env d c t).tmap addr = some m := lookup
   have atS := base (c := c) (t := t) shared fit
   let cp := ps.filterMap fun (g,a) => g.map (some a,·)
-  have copies : (ℓ.env d c t).copies s (.sp .global) (.sp .shared) addr sh (.tile cs) = some cp := by
-    simp [Env.copies,h₂,hm,ok.address,good,atS,ite_eq_left valid,box,cp,guard]
+  have copies : (ℓ.env d c t).copies s (.sp .global) (.sp .shared) addr sh (some m) (.tile cs) = some cp := by
+    simp [Env.copies,h₂,ok.address,good,atS,ite_eq_left valid,box,cp,guard]
   have pair : ∀ p ∈ cp, ∃ b a, p = (some b,a) ∧ (some a,b) ∈ ps := by
     intro p hp
     obtain ⟨⟨g,b⟩,hg,eq⟩ := List.mem_filterMap.mp hp
@@ -112,12 +112,17 @@ theorem store (ok : HeapOnly d) (shared : Footprints.Holds x d ℓ) (fit : fits 
       obtain ⟨b,a,rfl,hit⟩ := pair p hp
       rw [ok.address]
       exact room _ _ hit)
+  obtain ⟨_,hcs⟩ := Option.isSome_iff_exists.mp (mapM_isSome_of_map h₂)
   intro op
-  have step (v w : Val) : Instr.step (ℓ.env d c t) s op [(v,w)] =
+  have step (v w : Val) : Instr.step (ℓ.env d c t) s op (none,[(v,w)]) =
       some (⟨[[.issue .bulkGroup]],[[⟨ls,.read .weak (.feed .src) v⟩,⟨ld,.copy 0⟩]]⟩,s.adv) := by
-    simp [-List.partition_eq_filter_filter,op,Instr.step,Env.dests,h₀,h₁,copies,partition,hls,hld,guard]
-  refine ⟨⟨[(.num 0,.num 0)],_,_,step _ _⟩,?_⟩
-  rintro r u ⟨vs,exec⟩
+    simp [-List.partition_eq_filter_filter,op,Instr.step,Env.dests,h₀,h₁,hm,hcs,copies,partition,hls,hld,guard]
+  refine ⟨⟨(none,[(.num 0,.num 0)]),_,_,step _ _⟩,?_⟩
+  rintro r u ⟨⟨vm,vs⟩,exec⟩
+  obtain rfl : vm = none := by
+    cases vm
+    · rfl
+    simp [op,Instr.step,h₀,h₁,hm,guard] at exec
   have len : vs.length = 1 := by
     by_contra bad
     simp [op,Instr.step,Env.dests,h₀,h₁,guard,bad] at exec

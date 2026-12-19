@@ -1,0 +1,20 @@
+== test 12.9: nvcc 12.9 -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a exit=0
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+== test 13.0: nvcc 13.0 -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a exit=0
+Cuda compilation tools, release 13.0, V13.0.88
+Build cuda_13.0.r13.0/compiler.36424714_0
+== test 13.1: nvcc 13.1 -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a exit=0
+Cuda compilation tools, release 13.1, V13.1.115
+Build cuda_13.1.r13.1/compiler.37061995_0
+== test 13.2: nvcc 13.2 -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a exit=0
+Cuda compilation tools, release 13.2, V13.2.78
+Build cuda_13.2.r13.2/compiler.37668154_0
+== test 13.3: nvcc 13.3 -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a exit=0
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+== test jit: nvcc 13.3 -O3 -std=c++17 -gencode arch=compute_103a,code=compute_103a exit=0 (the driver JITs the embedded PTX)
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+== test 12.9 sm_100a (audit only): nvcc 12.9 -O3 -std=c++17 -gencode arch=compute_100a,code=sm_100a -cubin exit=0
+== test 13.3 sm_100a (audit only): nvcc 13.3 -O3 -std=c++17 -gencode arch=compute_100a,code=sm_100a -cubin exit=0

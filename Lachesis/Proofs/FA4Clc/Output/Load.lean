@@ -60,7 +60,7 @@ private theorem copied {src dst fill : List Loc} {x z : Val} {off : Nat}
   refine box_byte (t:=s) ht (H.shape.swizzle _ mem _ hm) hm bytes ?_ ?_ b.bounds.2
     (H.locate s) hj hr hk hq
   · intro g v l hv hl
-    have heap : Tiles.HeapOnly d := (Out.storage_eq H.decode H.contract.smem).2
+    have heap : Tiles.HeapOnly d := (Out.storage_eq H.decode H.contract.cluster H.contract.smem).2
     cases g <;> simpa only [KLaunch.prog,heap.address] using! pair hv hl
   · unfold Batch.base
     split <;> simp only [FA4.Matrix.qBase,FA4.Matrix.kvBase] <;> omega
@@ -83,8 +83,8 @@ theorem sample (R : AtRow w b.i i h a) (get : Consume f G t b m o u y e)
     H.stats.input.at_load H.decode H.contract check H.run home warp won hu reach
   have reads : G.Reads e := by simp [Exec.Reads,Exec.acc?,he,Op.reads]
   have hit := (List.getElem?_eq_some_iff.mp hg).1
-  apply assemble (addr:=b.addr d i h a r (16*j+k)) H.matrix.admitted H.valid he
-  intro q hq
+  refine assemble (addr:=b.addr d i h a r (16*j+k)) H.matrix.admitted H.valid he (fun q hq => ?_)
+    fun a ha => by obtain ⟨_,_,hx⟩ := get.ev; simp [he,ha] at hx
   obtain ⟨sh,hslot,orig⟩ := H.copied R home warp won hg hp hj hr hk hq
   have fp : (G.fp e)[2*pos+q]? = some (FA4.shared s.1 sh) := by
     rw [Exec.fp,he,index q hq,get.home,← home]

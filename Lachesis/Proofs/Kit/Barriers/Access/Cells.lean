@@ -46,7 +46,7 @@ private def hide (e : Env Nat Loc) := { e with locate := fun w =>
   | _ => e.locate w }
 
 private def Plain (x : Access Loc Nat .unit) : Prop :=
-  (∃ fp o y, x = ⟨fp,.read .weak (.feed o) y⟩) ∨ ∃ fp n, x = ⟨fp,.write .weak n⟩
+  (∃ fp o y, x = ⟨fp,.read .weak (.feed o) y⟩ ∧ ∀ a ok, o ≠ .map a ok) ∨ ∃ fp n, x = ⟨fp,.write .weak n⟩
 
 private def Record (z : Instr Nat) (r : StepOut Loc) (c row col : Nat) : Prop :=
   (∀ {k j : Nat} {x : Access Loc Empty .thread},
@@ -102,7 +102,7 @@ private theorem load {sh ds a o h}
   refine issue rfl ht ?_
   intro a ha
   obtain ⟨⟨_,_,_⟩,_,rfl⟩ := List.mem_map.mp ha
-  exact .inl ⟨_,_,_,rfl⟩
+  exact .inl ⟨_,_,_,rfl,fun _ _ => nofun⟩
 
 private theorem store {sh a o h xs}
     (ht : Took ((ℓ.prog d).env t) s (.tcSt sh a o h xs) r s') :
@@ -134,13 +134,35 @@ private theorem multiply {k dst o a aT b j ms sc en}
   refine ⟨?_,rfl⟩
   obtain ⟨⟨_,_,_⟩,_,he⟩ := Front.mapM_mem hus xs hx
   simp only [Option.bind_eq_some_iff,Option.some.injEq] at he
-  obtain ⟨_,_,_,_,_,_,_,_,rfl⟩ := he
+  obtain ⟨_,hrs,_,_,_,_,_,_,rfl⟩ := he
   rcases List.mem_append.mp ha with before | after
-  · obtain ⟨⟨⟨_,_⟩,_⟩,_,rfl⟩ := List.mem_map.mp before
-    exact .inl ⟨_,_,_,rfl⟩
+  · obtain ⟨⟨⟨_,_⟩,_⟩,hz,rfl⟩ := List.mem_map.mp before
+    exact .inl ⟨_,_,_,rfl,Warp.mmaReads_not_map hrs _ (List.of_mem_zip hz).1⟩
   split at after <;> simp at after
   subst a
   exact .inr ⟨_,_,rfl⟩
+
+/-- A cancellation request writes the cluster's shared windows (`Env.dests`), which hiding Tensor Memory leaves. -/
+private theorem cancel_same (e : Env Nat Loc) {a mb : Src Nat} (x) :
+    Instr.step (hide e) s (.tryCancel a mb true) x = Instr.step e s (.tryCancel a mb true) x := by
+  obtain ⟨r, ws⟩ := x
+  have each : ∀ p ∈ (e.dests (.sp .shared) (some e.everyCta)).zip ws, p.1.1 = .cluster := by
+    intro p hp
+    obtain ⟨_,_,h⟩ := List.mem_map.mp (List.of_mem_zip hp).1
+    rw [← h]
+  simp only [Instr.step, ite_true]
+  rw [show (hide e).dests (.sp .shared) (some (hide e).everyCta) = e.dests (.sp .shared) (some e.everyCta) from rfl]
+  generalize e.dests (.sp .shared) (some e.everyCta) = ds at *
+  congr 1; funext; congr 1; funext; congr 1; funext; congr 1
+  exact mapM_congr' fun ⟨⟨w,_⟩,_⟩ hp => by cases each _ hp; rfl
+
+set_option maxHeartbeats 1400000 in
+/-- A tile copy locates only shared and global memory, which hiding Tensor Memory leaves. -/
+private theorem tile_same (e : Env Nat Loc) {dw sw : Space} {dst src : Src Nat} {cs mb}
+    (h : dw = .shared ∧ sw = .global ∨ dw = .global ∧ sw = .shared) (x) :
+    Instr.step (hide e) s (.cpBulk (.sp dw) (.sp sw) dst src (.tile cs) mb none false) x =
+      Instr.step e s (.cpBulk (.sp dw) (.sp sw) dst src (.tile cs) mb none false) x := by
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := h <;> rcases x with ⟨_, _ | _⟩ <;> rfl
 
 private theorem free {x y}
     (ht : Took ((ℓ.prog d).env t) s (.dealloc x y) r s') :
@@ -178,10 +200,7 @@ private theorem classify {u} (hp : d.paired = false)
     all_goals try split at he
     all_goals cases he
   case' h_4 fld => cases fld
-  case h_8 =>
-    apply away hp ht
-    rintro _ ⟨_,vs⟩
-    cases vs <;> rfl
+  case h_8 => exact away hp ht fun e _ => cancel_same e _
   all_goals first
     | exact scalar_load hp ht byte
     | exact scalar_store hp ht byte
@@ -190,6 +209,7 @@ private theorem classify {u} (hp : d.paired = false)
     | exact multiply ht
     | exact free ht
     | exact ⟨fun _ _ => rfl,by simp [(grant_of hp ht).1]⟩
+    | exact away hp ht fun e => tile_same e (by simp)
     | exact away hp ht (fun _ _ => rfl)
     | exact away hp ht (by intro _ vs; cases vs <;> rfl)
 
@@ -237,7 +257,7 @@ theorem instruction {xs : List (Access Loc Nat .unit)} {x : Access Loc Nat .unit
 theorem unit (tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t))
     (he : (ℓ.prog d).Executes runs G) (iss : G.issueOf e = some i) (hit : G.In e (.cell c row col)) :
     G.originCta e = c ∧ row < 128 ∧ col < 512 ∧ G.obj e = false ∧ G.Data e ∧
-      (G.Writes e → ∃ n, G.wv e = .num n) := by
+      (G.Writes e → ∃ n, G.wv e = .num n) ∧ ∀ a ok, G.operand? e ≠ some (.map a ok) := by
   cases ev : G.ev e with
   | init | own => simp [Exec.issueOf,ev] at iss
   | unit _ y =>
@@ -270,10 +290,12 @@ theorem unit (tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t))
     swap
     · simp at ux
     rcases ((classify unpaired ht ok (List.all_eq_true.mp windows _ mem)).2 xs ux b bx hl).1 with
-      ⟨_,_,_,rfl⟩|⟨_,_,rfl⟩
+      ⟨_,_,_,rfl,hm⟩|⟨_,_,rfl⟩
     · rw [Access.mapR_read eq] at ev
-      exact ⟨Exec.obj_unit ev,.unit_read ev,by simp [Exec.Writes,Exec.acc?,ev,Op.writes]⟩
+      exact ⟨Exec.obj_unit ev,.unit_read ev (hm · false),by simp [Exec.Writes,Exec.acc?,ev,Op.writes],
+        fun a ok => by simpa [Exec.operand?,Exec.acc?,ev,Op.operand?] using hm a ok⟩
     rw [Access.mapR_write eq] at ev
-    exact ⟨Exec.obj_unit ev,.unit_write ev,fun _ => ⟨_,by rw [Exec.wv,Exec.acc?,ev]⟩⟩
+    exact ⟨Exec.obj_unit ev,.unit_write ev,fun _ => ⟨_,by rw [Exec.wv,Exec.acc?,ev]⟩,
+      by simp [Exec.operand?,Exec.acc?,ev,Op.operand?]⟩
 
 end Lachesis.Flow.Barriers.Cells

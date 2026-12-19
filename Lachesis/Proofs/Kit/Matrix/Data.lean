@@ -22,10 +22,19 @@ theorem Data.read (h : G.ev e = .own t r k (.acc ⟨fp,.read .weak .ret v⟩)) :
 theorem Data.write (h : G.ev e = .own t r k (.acc ⟨fp,.write .weak n⟩)) : G.Data e := by
   simp [Data,obj,strong,acc?,scope?,h,Op.mapR,Op.obj,Op.scope?,Op.defined]
 
-theorem Data.unit_read (h : G.ev e = .unit j ⟨fp,.read .weak (.feed o) v⟩) : G.Data e := by
+theorem Data.unit_read (h : G.ev e = .unit j ⟨fp,.read .weak (.feed o) v⟩) (ho : ∀ a, o ≠ .map a false := by simp) :
+    G.Data e := by
   simp [Data,obj,strong,acc?,scope?,Reads,rv,h,Op.obj,Op.scope?,Op.rv?,Op.reads,Op.defined]
   rintro n rfl
-  rfl
+  cases o with
+  | map a ok => cases ok; exact absurd rfl (ho a); rfl
+  | _ => rfl
+
+/-- An access feeding an operand reads. -/
+theorem reads_of_operand {o : AsyncOperand} (h : G.operand? e = some o) : G.Reads e := by
+  simp only [operand?, Option.bind_eq_some_iff] at h
+  obtain ⟨⟨_, op⟩, ha, h⟩ := h
+  cases op <;> (try simp [Op.operand?] at h) <;> simp [Reads, ha, Op.reads]
 
 theorem Data.unit_write (h : G.ev e = .unit j ⟨fp,.write .weak n⟩) : G.Data e := by
   simp [Data,obj,strong,acc?,scope?,h,Op.obj,Op.scope?,Op.defined]

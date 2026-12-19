@@ -104,6 +104,7 @@ variable {A E : Type} [LT A] {d : KDecoded} {ℓ : KLaunch}
 theorem meeting (unpaired : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (tri : ∀ x y : A, x < y ∨ x = y ∨ y < x)
     (mono : ∀ t i j, j < (runs t).length → i < j → pos t i < pos t j)
     (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G) (hang : G.HangAt D)
+    (unfenced : ∀ g a b, (g, Instr.cpFenceProxy a b) ∉ d.body)
     (hp : G.RestrictsTo D H) (ha : H.Admitted)
     (hb : G.WaitsAt D b) (ev : G.ev b = .own t (t,i) k x)
     (hit : G.In b (.meet t.1 (t.2.val/32) m))
@@ -140,7 +141,7 @@ theorem meeting (unpaired : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (tri 
   have atMeet : Visit (runs t) i (.meet t.1 (t.2.val/32) m) := ⟨rec,hri,_,_,hmrec⟩
   obtain ⟨positive,count⟩ := count_step hv hmrec hstage
   have hall (u : Fin ℓ.nctas × Fin ℓ.nthreads) (hu : u.1 = t.1) (hw' : u.2.val/32 = t.2.val/32) :=
-    early.arrived hr he hang mono tri (t := u) ⟨hu,hw'⟩ positive (ex u hu hw')
+    early.arrived hr he hang unfenced mono tri (t := u) ⟨hu,hw'⟩ positive (ex u hu hw')
       (common atMeet u hu hw').1 (common atMeet u hu hw').2
   apply Warp.answer unpaired hw hr he hang hp ha event (fun u hu hw' => (hall u hu hw').2)
   by_cases hn : n = 32

@@ -76,7 +76,8 @@ variable {I : Ids} {E : Type} {G : Exec I E}
 with no unit's event and no `mbarrier.init` in `T`, unless the event is observed (`Obs`): the forward counterpart of
 `Racer.cause_into`. -/
 theorem cause_out (T : E → Prop) (hfwd : ∀ u v, G.BaseEdge u v → T u → T v) (hu : ∀ e i b, G.ev e ≠ .unit i b)
-    (hf : ∀ e, T e → ¬G.IsMbarInit e) {x y : E} (hx : T x) (h : G.Cause x y) : T y ∨ ∃ z, G.Obs x z := by
+    (hf : ∀ e, T e → ¬G.IsMbarInit e) (hrf : ∀ e, T e → ¬G.IsRestrictedFence e) {x y : E} (hx : T x)
+    (h : G.Cause x y) : T y ∨ ∃ z, G.Obs x z := by
   have base : ∀ {x y}, G.BasePath x y → T x → T y := fun h => by
     induction h with
     | single h => exact hfwd _ _ h
@@ -84,10 +85,16 @@ theorem cause_out (T : E → Prop) (hfwd : ∀ u v, G.BaseEdge u v → T u → T
   have reach : ∀ {x y}, G.BaseCause x y → T x → T y := fun h hx => by
     obtain ⟨s, i, hs, hi, hb⟩ := h
     have hs' : T s := by
-      rcases hs with _ | (ha | ⟨hfr, -⟩)
+      rcases hs with _ | (ha | ⟨f, ⟨⟨t, r, k, c, he, -⟩, s', hxs, hsf⟩, -⟩ | ⟨-, c, ha, -⟩)
       · exact hx
       · exact (Decided.not_access hu _ ha.edge).elim
-      · exact (hf _ hx hfr).elim
+      · have hs'' : T s' := by
+          rcases hxs with _ | hxs
+          · exact hx
+          · exact (Decided.not_access hu _ hxs.edge).elim
+        have hf' : T f := base hsf hs''
+        exact (hrf f hf' ⟨t, r, k, c, he⟩).elim
+      · exact (Decided.not_access hu _ ha.edge).elim
     have hi' : T i := by
       rcases hb with _ | hb
       · exact hs'
@@ -104,10 +111,10 @@ theorem cause_out (T : E → Prop) (hfwd : ∀ u v, G.BaseEdge u v → T u → T
 /-- **An event that is no object's step, nothing observes and whose base-causal successors stay in `T` is causally
 before nothing outside `T`** (`cause_out`; an observation from it begins with a hop, `Decided.obs_first_ms`). -/
 theorem not_cause_out (T : E → Prop) (hfwd : ∀ u v, G.BaseEdge u v → T u → T v) (hu : ∀ e i b, G.ev e ≠ .unit i b)
-    (hf : ∀ e, T e → ¬G.IsMbarInit e) {x y : E} (hx : T x) (hxo : G.obj x = false) (hobs : ∀ z, ¬G.Hop x z)
-    (hy : ¬T y) : ¬G.Cause x y := by
+    (hf : ∀ e, T e → ¬G.IsMbarInit e) (hrf : ∀ e, T e → ¬G.IsRestrictedFence e) {x y : E} (hx : T x)
+    (hxo : G.obj x = false) (hobs : ∀ z, ¬G.Hop x z) (hy : ¬T y) : ¬G.Cause x y := by
   intro h
-  rcases cause_out T hfwd hu hf hx h with h' | ⟨z, ho⟩
+  rcases cause_out T hfwd hu hf hrf hx h with h' | ⟨z, ho⟩
   · exact hy h'
   · obtain ⟨r, l, hrf, hm⟩ := Decided.obs_first_ms ho hxo
     exact hobs r ⟨⟨l, hrf⟩, hm⟩
@@ -211,12 +218,18 @@ theorem relaxed_race (hB : 1 < B) (hsem : sem = .relaxed) : (𝕏).Admitted ∧ 
   · -- the store causes nothing outside thread 0's events from it on
     refine not_cause_out (fun e => ∃ i k x, (𝕏).ev e = .own t0 (t0, i) k x ∧ 5 ≤ i)
       (bedge_tail hr fun i k j x hm hi fp a hx => ?_) hu
-      (fun e ⟨i, k, x, he, hi⟩ ⟨t, r, k', fp, c, hf⟩ => ?_) ⟨5, 0, _, hea, le_refl _⟩ (by simp [Exec.obj, hea, Op.obj, Exec.acc?]) (fun z ⟨⟨l, hrf⟩, hms⟩ => ?_)
+      (fun e ⟨i, k, x, he, hi⟩ ⟨t, r, k', fp, c, hf⟩ => ?_)
+      (fun e ⟨i, k, x, he, hi⟩ ⟨t, r, k', c, hf⟩ => ?_) ⟨5, 0, _, hea, le_refl _⟩ (by simp [Exec.obj, hea, Op.obj, Exec.acc?]) (fun z ⟨⟨l, hrf⟩, hms⟩ => ?_)
       fun ⟨i, k, x, he, hi⟩ => ?_
     · rcases tail0 hm ht0 hi with rfl | rfl | rfl
       · cases hx; rfl
       · cases hx; rfl
       · cases hx
+    · rw [he] at hf
+      obtain ⟨-, -, -, rfl⟩ := Event.own.inj hf
+      obtain ⟨i', j, hr', hm⟩ := ev_pos hr he
+      obtain ⟨-, rfl⟩ := Prod.mk.inj hr'
+      rcases tail0 hm ht0 hi with h | h | h <;> cases h
     · rw [he] at hf
       obtain ⟨-, -, -, rfl⟩ := Event.own.inj hf
       obtain ⟨i', j, hr', hm⟩ := ev_pos hr he
@@ -246,11 +259,17 @@ theorem relaxed_race (hB : 1 < B) (hsem : sem = .relaxed) : (𝕏).Admitted ∧ 
   · -- the load causes nothing outside its thread's events from it on
     refine not_cause_out (fun e => ∃ i k x, (𝕏).ev e = .own t1 (t1, i) k x ∧ 6 ≤ i)
       (bedge_tail hr fun i k j x hm hi fp a hx => ?_) hu
-      (fun e ⟨i, k, x, he, hi⟩ ⟨t, r, k', fp, c, hf⟩ => ?_) ⟨6, 0, _, heb, le_refl _⟩ (by simp [Exec.obj, heb, Op.obj, Exec.acc?]) (fun z ⟨⟨l, hrf⟩, _⟩ => ?_)
+      (fun e ⟨i, k, x, he, hi⟩ ⟨t, r, k', fp, c, hf⟩ => ?_)
+      (fun e ⟨i, k, x, he, hi⟩ ⟨t, r, k', c, hf⟩ => ?_) ⟨6, 0, _, heb, le_refl _⟩ (by simp [Exec.obj, heb, Op.obj, Exec.acc?]) (fun z ⟨⟨l, hrf⟩, _⟩ => ?_)
       fun ⟨i, k, x, he, hi⟩ => ?_
     · rcases tail1 hm (by omega) hi with rfl | rfl
       · cases hx; rfl
       · cases hx
+    · rw [he] at hf
+      obtain ⟨-, -, -, rfl⟩ := Event.own.inj hf
+      obtain ⟨i', j, hr', hm⟩ := ev_pos hr he
+      obtain ⟨-, rfl⟩ := Prod.mk.inj hr'
+      rcases tail1 hm (by omega) hi with h | h <;> cases h
     · rw [he] at hf
       obtain ⟨-, -, -, rfl⟩ := Event.own.inj hf
       obtain ⟨i', j, hr', hm⟩ := ev_pos hr he

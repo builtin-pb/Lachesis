@@ -42,7 +42,11 @@ private theorem ordinary {x} (o : G.obj x) : G.proxy x = .generic := by
   cases e : G.ev x with
   | unit i a =>
     have obj : a.op.obj := by simpa [Exec.obj,Exec.acc?,e] using o
-    simp [Exec.proxy,e,obj]
+    have feeds : a.op.operand? = none := by
+      revert obj; cases a.op with
+      | read _ u _ => cases u <;> simp [Op.obj,Op.operand?]
+      | _ => simp [Op.operand?]
+    simp [Exec.proxy,e,obj,feeds]
   | _ => simp [Exec.proxy,e]
 
 private theorem strong {x u} (upd : Update G x u) : G.strong x := by
@@ -157,7 +161,7 @@ private theorem monotone {w z z' : E} {S T} {p : MbState} {b' : Bool}
   classical
   obtain rfl := C.unique early.init early.seed late.init late.seed
   obtain ⟨l,rf⟩ := early.rf
-  obtain ⟨hw,_,hl,hrl⟩ := h.wf.rf_wf _ _ _ rf
+  obtain ⟨hw,hr,hl,hrl⟩ := h.wf.rf_wf _ _ _ rf
   have mem : l ∈ fp := fr ▸ hrl
   obtain ⟨_,⟨_,zero,_⟩|⟨cw,d,t,x,up,_⟩⟩ := C.writes hw hl mem early.value
   · exact zero ▸ Nat.zero_le _
@@ -174,7 +178,8 @@ private theorem monotone {w z z' : E} {S T} {p : MbState} {b' : Bool}
   have ret := wr.returns h
   have sync := Sync.of_obs (.inl (.single ⟨⟨l,rf⟩,ms⟩)) u.rel ret.head ret.acq ms
     (by rintro rfl; exact ret.readOnly hw)
-  have chain := (sync.base (LemSync.not_mbarInitFence_of_writes hw)).trans path
+  have chain := (sync.base (LemSync.not_restrictedFence_of_writes hw) (LemSync.not_restrictedFence_of_reads hr)).trans
+    path
   refine (late.mono _ _ early.value hw u.obj early.last nz ?_).1
   by_cases eq : w = a
   · exact .inl eq

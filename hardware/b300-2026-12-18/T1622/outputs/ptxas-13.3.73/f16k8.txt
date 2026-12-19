@@ -1,0 +1,164 @@
+DEVICE NVIDIA B300 SXM6 AC cc=10.3 mode=f16k8
+FORM f16k8 mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 M=16 N=8 K=8 words/lane A=2 B=1 C=4
+LAYOUT m16n8k8.row.col.f32.f16.f16.f32 A_trials=128 off=0 B_trials=64 off=0 C_trials=4 off=0 PASS
+ARITH m16n8k8.row.col.f32.f16.f16.f32 rand cells=32768 off=0
+ALT m16n8k8.row.col.f32.f16.f16.f32 rand F24 differ=7494
+ALT m16n8k8.row.col.f32.f16.f16.f32 rand F26 differ=3902
+ALT m16n8k8.row.col.f32.f16.f16.f32 rand exact-one-rounding differ=6821
+ALT m16n8k8.row.col.f32.f16.f16.f32 rand two-K-halves differ=9026
+ALT m16n8k8.row.col.f32.f16.f16.f32 rand subnormal-leading-bit-exponent differ=2
+ALT m16n8k8.row.col.f32.f16.f16.f32 rand subnormal-inputs-zero differ=2868
+ALT m16n8k8.row.col.f32.f16.f16.f32 rand ieee-zero-sign differ=0
+ARITH m16n8k8.row.col.f32.f16.f16.f32 cancel cells=16384 off=0
+ALT m16n8k8.row.col.f32.f16.f16.f32 cancel F24 differ=11741
+ALT m16n8k8.row.col.f32.f16.f16.f32 cancel F26 differ=11770
+ALT m16n8k8.row.col.f32.f16.f16.f32 cancel exact-one-rounding differ=16383
+ALT m16n8k8.row.col.f32.f16.f16.f32 cancel two-K-halves differ=13745
+ALT m16n8k8.row.col.f32.f16.f16.f32 cancel subnormal-leading-bit-exponent differ=3
+ALT m16n8k8.row.col.f32.f16.f16.f32 cancel subnormal-inputs-zero differ=2077
+ALT m16n8k8.row.col.f32.f16.f16.f32 cancel ieee-zero-sign differ=0
+EDGE m16n8k8.row.col.f32.f16.f16.f32 subnormal-A hw=0x34800000 pred=0x34800000 MATCH alternatives_off: subnormal-inputs-zero
+EDGE m16n8k8.row.col.f32.f16.f16.f32 subnormal-B hw=0x34800000 pred=0x34800000 MATCH alternatives_off: subnormal-inputs-zero
+EDGE m16n8k8.row.col.f32.f16.f16.f32 subnormal-x-subnormal hw=0x28800000 pred=0x28800000 MATCH alternatives_off: subnormal-inputs-zero
+EDGE m16n8k8.row.col.f32.f16.f16.f32 subnormal-raw-exponent hw=0x27800000 pred=0x27800000 MATCH alternatives_off: exact-one-rounding subnormal-leading-bit-exponent subnormal-inputs-zero
+EDGE m16n8k8.row.col.f32.f16.f16.f32 subnormal-beside-one hw=0x3f800000 pred=0x3f800000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.f16.f16.f32 window-K-products-at-2^-25 hw=0x43800002 pred=0x43800002 MATCH alternatives_off: F24 F26 exact-one-rounding
+EDGE m16n8k8.row.col.f32.f16.f16.f32 f16-tie-plus-2^-26 hw=0x43801000 pred=0x43801000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.f16.f16.f32 f16-tie-plus-2^-25 hw=0x43801000 pred=0x43801000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.f16.f16.f32 f16-max-plus-8 hw=0x477fe800 pred=0x477fe800 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.f16.f16.f32 f16-max-plus-16-tie hw=0x477ff000 pred=0x477ff000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.f16.f16.f32 f16-overflow-2^16 hw=0x47800000 pred=0x47800000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.f16.f16.f32 cancelling-products-beside-small hw=0x37000000 pred=0x37000000 MATCH alternatives_off: F24 F26 exact-one-rounding
+EDGE m16n8k8.row.col.f32.f16.f16.f32 zero-all-negative-zero hw=0x0 pred=0x0 MATCH alternatives_off: ieee-zero-sign
+EDGE m16n8k8.row.col.f32.f16.f16.f32 zero-exact-cancel hw=0x0 pred=0x0 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.f16.f16.f32 zero-tiny-negative hw=0xb0800000 pred=0xb0800000 MATCH alternatives_off: subnormal-inputs-zero
+EDGE m16n8k8.row.col.f32.f16.f16.f32 subnormal-raw-exponent-big-x-sub hw=0x3b000000 pred=0x3b000000 MATCH alternatives_off: F26 exact-one-rounding subnormal-leading-bit-exponent subnormal-inputs-zero
+EDGE m16n8k8.row.col.f32.f16.f16.f32 f16-ezero-tie hw=0x33000002 pred=0x33000002 MATCH alternatives_off: subnormal-inputs-zero
+ARITH m16n8k8.row.col.f32.f16.f16.f32 edges cells=2176 off=0
+ALT m16n8k8.row.col.f32.f16.f16.f32 edges F24 differ=2
+ALT m16n8k8.row.col.f32.f16.f16.f32 edges F26 differ=3
+ALT m16n8k8.row.col.f32.f16.f16.f32 edges exact-one-rounding differ=4
+ALT m16n8k8.row.col.f32.f16.f16.f32 edges two-K-halves differ=0
+ALT m16n8k8.row.col.f32.f16.f16.f32 edges subnormal-leading-bit-exponent differ=2
+ALT m16n8k8.row.col.f32.f16.f16.f32 edges subnormal-inputs-zero differ=7
+ALT m16n8k8.row.col.f32.f16.f16.f32 edges ieee-zero-sign differ=1
+SEPARATION m16n8k8.row.col.f32.f16.f16.f32 F24 differ=19237 SEPARATED
+SEPARATION m16n8k8.row.col.f32.f16.f16.f32 F26 differ=15675 SEPARATED
+SEPARATION m16n8k8.row.col.f32.f16.f16.f32 exact-one-rounding differ=23208 SEPARATED
+SEPARATION m16n8k8.row.col.f32.f16.f16.f32 two-K-halves differ=22771 SEPARATED
+SEPARATION m16n8k8.row.col.f32.f16.f16.f32 subnormal-leading-bit-exponent differ=7 SEPARATED
+SEPARATION m16n8k8.row.col.f32.f16.f16.f32 subnormal-inputs-zero differ=4952 SEPARATED
+SEPARATION m16n8k8.row.col.f32.f16.f16.f32 ieee-zero-sign differ=1 SEPARATED
+FORM_RESULT m16n8k8.row.col.f32.f16.f16.f32 PASS (prediction off in 0 cells)
+FORM f16k8 mma.sync.aligned.m16n8k8.row.col.f16.f16.f16.f16 M=16 N=8 K=8 words/lane A=2 B=1 C=2
+LAYOUT m16n8k8.row.col.f16.f16.f16.f16 A_trials=128 off=0 B_trials=64 off=0 C_trials=4 off=0 PASS
+EDGE m16n8k8.row.col.f16.f16.f16.f16 subnormal-raw-exponent SKIP (not representable in this form)
+ARITH m16n8k8.row.col.f16.f16.f16.f16 rand cells=32768 off=0
+ALT m16n8k8.row.col.f16.f16.f16.f16 rand F24 differ=3
+ALT m16n8k8.row.col.f16.f16.f16.f16 rand F26 differ=2
+ALT m16n8k8.row.col.f16.f16.f16.f16 rand exact-one-rounding differ=2
+ALT m16n8k8.row.col.f16.f16.f16.f16 rand two-K-halves differ=6068
+ALT m16n8k8.row.col.f16.f16.f16.f16 rand subnormal-leading-bit-exponent differ=0
+ALT m16n8k8.row.col.f16.f16.f16.f16 rand subnormal-inputs-zero differ=2080
+ALT m16n8k8.row.col.f16.f16.f16.f16 rand ieee-zero-sign differ=0
+ALT m16n8k8.row.col.f16.f16.f16.f16 rand f32-sum-then-rn-f16 differ=2
+ALT m16n8k8.row.col.f16.f16.f16.f16 rand f16-overflow-max-finite differ=0
+ARITH m16n8k8.row.col.f16.f16.f16.f16 cancel cells=16384 off=0
+ALT m16n8k8.row.col.f16.f16.f16.f16 cancel F24 differ=3586
+ALT m16n8k8.row.col.f16.f16.f16.f16 cancel F26 differ=2128
+ALT m16n8k8.row.col.f16.f16.f16.f16 cancel exact-one-rounding differ=3252
+ALT m16n8k8.row.col.f16.f16.f16.f16 cancel two-K-halves differ=15231
+ALT m16n8k8.row.col.f16.f16.f16.f16 cancel subnormal-leading-bit-exponent differ=0
+ALT m16n8k8.row.col.f16.f16.f16.f16 cancel subnormal-inputs-zero differ=6828
+ALT m16n8k8.row.col.f16.f16.f16.f16 cancel ieee-zero-sign differ=55
+ALT m16n8k8.row.col.f16.f16.f16.f16 cancel f32-sum-then-rn-f16 differ=0
+ALT m16n8k8.row.col.f16.f16.f16.f16 cancel f16-overflow-max-finite differ=0
+EDGE m16n8k8.row.col.f16.f16.f16.f16 subnormal-A hw=0x4 pred=0x4 MATCH alternatives_off: subnormal-inputs-zero
+EDGE m16n8k8.row.col.f16.f16.f16.f16 subnormal-B hw=0x4 pred=0x4 MATCH alternatives_off: subnormal-inputs-zero
+EDGE m16n8k8.row.col.f16.f16.f16.f16 subnormal-x-subnormal hw=0x0 pred=0x0 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f16.f16.f16.f16 subnormal-beside-one hw=0x3c00 pred=0x3c00 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f16.f16.f16.f16 window-K-products-at-2^-25 hw=0x5c00 pred=0x5c00 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f16.f16.f16.f16 f16-tie-plus-2^-26 hw=0x5c00 pred=0x5c00 MATCH alternatives_off: F26 exact-one-rounding
+EDGE m16n8k8.row.col.f16.f16.f16.f16 f16-tie-plus-2^-25 hw=0x5c01 pred=0x5c01 MATCH alternatives_off: F24 f32-sum-then-rn-f16
+EDGE m16n8k8.row.col.f16.f16.f16.f16 f16-max-plus-8 hw=0x7bff pred=0x7bff MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f16.f16.f16.f16 f16-max-plus-16-tie hw=0x7c00 pred=0x7c00 MATCH alternatives_off: f16-overflow-max-finite
+EDGE m16n8k8.row.col.f16.f16.f16.f16 f16-overflow-2^16 hw=0x7c00 pred=0x7c00 MATCH alternatives_off: f16-overflow-max-finite
+EDGE m16n8k8.row.col.f16.f16.f16.f16 cancelling-products-beside-small hw=0x80 pred=0x80 MATCH alternatives_off: F24 F26 exact-one-rounding
+EDGE m16n8k8.row.col.f16.f16.f16.f16 zero-all-negative-zero hw=0x0 pred=0x0 MATCH alternatives_off: ieee-zero-sign
+EDGE m16n8k8.row.col.f16.f16.f16.f16 zero-exact-cancel hw=0x0 pred=0x0 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f16.f16.f16.f16 zero-tiny-negative hw=0x0 pred=0x0 MATCH alternatives_off: ieee-zero-sign
+EDGE m16n8k8.row.col.f16.f16.f16.f16 subnormal-raw-exponent-f16-tie hw=0x1800 pred=0x1800 MATCH alternatives_off: exact-one-rounding subnormal-leading-bit-exponent subnormal-inputs-zero
+EDGE m16n8k8.row.col.f16.f16.f16.f16 f16-ezero-tie hw=0x0 pred=0x0 MATCH alternatives_off: F26 exact-one-rounding f32-sum-then-rn-f16
+ARITH m16n8k8.row.col.f16.f16.f16.f16 edges cells=2048 off=0
+ALT m16n8k8.row.col.f16.f16.f16.f16 edges F24 differ=2
+ALT m16n8k8.row.col.f16.f16.f16.f16 edges F26 differ=3
+ALT m16n8k8.row.col.f16.f16.f16.f16 edges exact-one-rounding differ=4
+ALT m16n8k8.row.col.f16.f16.f16.f16 edges two-K-halves differ=0
+ALT m16n8k8.row.col.f16.f16.f16.f16 edges subnormal-leading-bit-exponent differ=1
+ALT m16n8k8.row.col.f16.f16.f16.f16 edges subnormal-inputs-zero differ=3
+ALT m16n8k8.row.col.f16.f16.f16.f16 edges ieee-zero-sign differ=2
+ALT m16n8k8.row.col.f16.f16.f16.f16 edges f32-sum-then-rn-f16 differ=2
+ALT m16n8k8.row.col.f16.f16.f16.f16 edges f16-overflow-max-finite differ=2
+SEPARATION m16n8k8.row.col.f16.f16.f16.f16 F24 differ=3591 SEPARATED
+SEPARATION m16n8k8.row.col.f16.f16.f16.f16 F26 differ=2133 SEPARATED
+SEPARATION m16n8k8.row.col.f16.f16.f16.f16 exact-one-rounding differ=3258 SEPARATED
+SEPARATION m16n8k8.row.col.f16.f16.f16.f16 two-K-halves differ=21299 SEPARATED
+SEPARATION m16n8k8.row.col.f16.f16.f16.f16 subnormal-leading-bit-exponent differ=1 SEPARATED
+SEPARATION m16n8k8.row.col.f16.f16.f16.f16 subnormal-inputs-zero differ=8911 SEPARATED
+SEPARATION m16n8k8.row.col.f16.f16.f16.f16 ieee-zero-sign differ=57 SEPARATED
+SEPARATION m16n8k8.row.col.f16.f16.f16.f16 f32-sum-then-rn-f16 differ=4 SEPARATED
+SEPARATION m16n8k8.row.col.f16.f16.f16.f16 f16-overflow-max-finite differ=2 SEPARATED
+FORM_RESULT m16n8k8.row.col.f16.f16.f16.f16 PASS (prediction off in 0 cells)
+FORM f16k8 mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32 M=16 N=8 K=8 words/lane A=2 B=1 C=4
+LAYOUT m16n8k8.row.col.f32.bf16.bf16.f32 A_trials=128 off=0 B_trials=64 off=0 C_trials=4 off=0 PASS
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 subnormal-raw-exponent SKIP (not representable in this form)
+ARITH m16n8k8.row.col.f32.bf16.bf16.f32 rand cells=32768 off=0
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 rand F24 differ=3525
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 rand F26 differ=2038
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 rand exact-one-rounding differ=7228
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 rand two-K-halves differ=3284
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 rand subnormal-leading-bit-exponent differ=0
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 rand subnormal-inputs-zero differ=0
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 rand ieee-zero-sign differ=0
+ARITH m16n8k8.row.col.f32.bf16.bf16.f32 cancel cells=16384 off=0
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 cancel F24 differ=6460
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 cancel F26 differ=6521
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 cancel exact-one-rounding differ=16345
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 cancel two-K-halves differ=9771
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 cancel subnormal-leading-bit-exponent differ=0
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 cancel subnormal-inputs-zero differ=0
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 cancel ieee-zero-sign differ=0
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 subnormal-A hw=0x40000 pred=0x40000 MATCH alternatives_off: subnormal-inputs-zero
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 subnormal-B hw=0x40000 pred=0x40000 MATCH alternatives_off: subnormal-inputs-zero
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 subnormal-x-subnormal hw=0x0 pred=0x0 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 subnormal-beside-one hw=0x3f800000 pred=0x3f800000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 window-K-products-at-2^-25 hw=0x43800002 pred=0x43800002 MATCH alternatives_off: F24 F26 exact-one-rounding
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 f16-tie-plus-2^-26 hw=0x43801000 pred=0x43801000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 f16-tie-plus-2^-25 hw=0x43801000 pred=0x43801000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 f16-max-plus-8 hw=0x477fe800 pred=0x477fe800 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 f16-max-plus-16-tie hw=0x477ff000 pred=0x477ff000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 f16-overflow-2^16 hw=0x47800000 pred=0x47800000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 cancelling-products-beside-small hw=0x37000000 pred=0x37000000 MATCH alternatives_off: F24 F26 exact-one-rounding
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 zero-all-negative-zero hw=0x0 pred=0x0 MATCH alternatives_off: ieee-zero-sign
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 zero-exact-cancel hw=0x0 pred=0x0 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 zero-tiny-negative hw=0xb0800000 pred=0xb0800000 MATCH alternatives_off: none
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 subnormal-raw-exponent-big-x-sub hw=0x3c800000 pred=0x3c800000 MATCH alternatives_off: F26 exact-one-rounding subnormal-leading-bit-exponent subnormal-inputs-zero
+EDGE m16n8k8.row.col.f32.bf16.bf16.f32 f16-ezero-tie hw=0x33000002 pred=0x33000002 MATCH alternatives_off: none
+ARITH m16n8k8.row.col.f32.bf16.bf16.f32 edges cells=2048 off=0
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 edges F24 differ=2
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 edges F26 differ=3
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 edges exact-one-rounding differ=3
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 edges two-K-halves differ=0
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 edges subnormal-leading-bit-exponent differ=1
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 edges subnormal-inputs-zero differ=3
+ALT m16n8k8.row.col.f32.bf16.bf16.f32 edges ieee-zero-sign differ=1
+SEPARATION m16n8k8.row.col.f32.bf16.bf16.f32 F24 differ=9987 SEPARATED
+SEPARATION m16n8k8.row.col.f32.bf16.bf16.f32 F26 differ=8562 SEPARATED
+SEPARATION m16n8k8.row.col.f32.bf16.bf16.f32 exact-one-rounding differ=23576 SEPARATED
+SEPARATION m16n8k8.row.col.f32.bf16.bf16.f32 two-K-halves differ=13055 SEPARATED
+SEPARATION m16n8k8.row.col.f32.bf16.bf16.f32 subnormal-leading-bit-exponent differ=1 SEPARATED
+SEPARATION m16n8k8.row.col.f32.bf16.bf16.f32 subnormal-inputs-zero differ=3 SEPARATED
+SEPARATION m16n8k8.row.col.f32.bf16.bf16.f32 ieee-zero-sign differ=1 SEPARATED
+FORM_RESULT m16n8k8.row.col.f32.bf16.bf16.f32 PASS (prediction off in 0 cells)
+VERDICT f16k8 PASS
+exit 0

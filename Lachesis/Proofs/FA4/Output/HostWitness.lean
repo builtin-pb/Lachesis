@@ -51,7 +51,17 @@ theorem host_sizes (g sq sk nh nb : Nat) (c : Fin (2^32)) (data : Nat → Fin 25
   let o := v + 256*nk
   let l := o + 256*nq
   let a : Alloc := ⟨q,512*nq + 512*nk + 4*nq,fun j => some (data j)⟩
-  let x : Host := { g,sq,sk,nh,nb,scaleBits := c,q,k,v,o,lse := l,allocs := [a] }
+  let x0 : Host := { g,sq,sk,nh,nb,scaleBits := c,q,k,v,o,lse := l,allocs := [a],mapOf := mapOfBits }
+  -- Every field of a map fits its width in the litmus encoding.
+  have descriptor (i : Nat) : ∃ y < 2 ^ 1024, mapOfBits y = some (x0.view i) := by
+    have := Nat.le_mul_of_pos_right nh hb
+    have := Nat.le_mul_of_pos_left nb hh
+    have := Nat.le_mul_of_pos_right (sq*nh) hb
+    have := Nat.le_mul_of_pos_right (sk*nh) hb
+    refine tensor_bits ?_ ?_ ?_ ?_ ⟨?_, ?_, ?_⟩ <;> simp only [x0, mapRows, Nat.mul_assoc] <;> (try split_ifs) <;>
+      omega
+  choose u hu hm using descriptor
+  let x : Host := { x0 with unused := u }
   have geometry (p : Nat) : (x.view p).Ok ∧
       extent (x.view p) = 256 * (mapRows sq sk p * nh * nb) := by
     have hr : 0 < mapRows sq sk p := by unfold mapRows; split <;> omega
@@ -61,11 +71,12 @@ theorem host_sizes (g sq sk nh nb : Nat) (c : Fin (2^32)) (data : Nat → Fin 25
       q ≤ (x.view p).base ∧ (x.view p).base + extent (x.view p) ≤ o ∧ (x.view p).base % 16 = 0 := by
     rw [(geometry p).2]
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
-    rcases hp with rfl|rfl|rfl <;> simp [Host.view,tensor,x,mapRows] <;> omega
+    rcases hp with rfl|rfl|rfl <;> simp [Host.view,tensor,x,x0,mapRows] <;> omega
   have he : extent (x.view 8) = 256*nq := (geometry 8).2
   have last : l + 4*nq = a.base + a.size := by simp only [a]; omega
   refine ⟨x,rfl,rfl,rfl,rfl,rfl,rfl,?_,a,rfl,fun _ _ => rfl⟩
-  refine ⟨hg,hq,hk,hh,hb,hstep,?_,by simp [x],fun p _ => (geometry p).1,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  refine ⟨hg,hq,hk,hh,hb,hstep,?_,by simp [x,x0],fun p _ => (geometry p).1,?_,fun i _ => ?_,
+    ?_,?_,?_,?_,?_,?_,?_⟩
   · intro A ha
     obtain rfl := List.mem_singleton.mp ha
     simp [Front.Apart,a,q,sharedGeneric,localGeneric,PTX.ctaSharedWindow]
@@ -75,18 +86,20 @@ theorem host_sizes (g sq sk nh nb : Nat) (c : Fin (2^32)) (data : Nat → Fin 25
     rcases hi with hi|rfl
     · exact (left i hi).2.2
     · change o % 16 = 0; omega
+  · rw [show (1024:ℕ) = 8 * 128 from rfl, pow_mul] at hu
+    exact (congrArg mapOfBits (Nat.mod_eq_of_lt (hu i))).trans (hm i)
   · intro i hi p hp
     obtain ⟨hl,hu,_⟩ := left i hi
-    exact ⟨a,by simp [FA4.launch,x],hl.trans hp.span.1,hp.span.2.trans (hu.trans (by omega)),fun _ _ => rfl⟩
+    exact ⟨a,by simp [FA4.launch,x,x0],hl.trans hp.span.1,hp.span.2.trans (hu.trans (by omega)),fun _ _ => rfl⟩
   · intro p hp
     have hb : (x.view 8).base = o := rfl
     obtain ⟨hl,hu⟩ := hp.span
     rw [hb] at hl
     rw [hb,he] at hu
-    exact ⟨a,by simp [FA4.launch,x],show q ≤ p by omega,by omega⟩
+    exact ⟨a,by simp [FA4.launch,x,x0],show q ≤ p by omega,by omega⟩
   · intro p hp i hi r hr
     exact Or.inr (hr.span.2.trans ((left i hi).2.1.trans hp.span.1))
-  · refine ⟨show l%4 = 0 by omega,fun h hh' b hb' => ⟨a,by simp [FA4.launch,x],?_,?_⟩⟩
+  · refine ⟨show l%4 = 0 by omega,fun h hh' b hb' => ⟨a,by simp [FA4.launch,x,x0],?_,?_⟩⟩
     · change q ≤ l + 4 * (sq*h + sq*nh*b)
       omega
     · change l + 4 * (sq*h + sq*nh*b) + 4*sq ≤ a.base + a.size
@@ -120,10 +133,12 @@ theorem host_sizes (g sq sk nh nb : Nat) (c : Fin (2^32)) (data : Nat → Fin 25
 #print axioms host_sizes
 
 private def mixed : Host :=
-  { g := 1, sq := 2, sk := 2, nh := 3, nb := 2, scaleBits := 0x3f800000,
-    q := 4096, o := 4096+256, k := 4096+6144, v := 4096+6400, lse := 4096+12288,
-    strides := fun _ => (1536,512,3072), lseHead := 4, lseBatch := 6,
-    allocs := [⟨4096,12352,fun j => if 256 ≤ j ∧ j < 512 then none else some 0x38⟩] }
+  let x : Host :=
+    { g := 1, sq := 2, sk := 2, nh := 3, nb := 2, scaleBits := 0x3f800000,
+      q := 4096, o := 4096+256, k := 4096+6144, v := 4096+6400, lse := 4096+12288,
+      strides := fun _ => (1536,512,3072), lseHead := 4, lseBatch := 6,
+      allocs := [⟨4096,12352,fun j => if 256 ≤ j ∧ j < 512 then none else some 0x38⟩], mapOf := mapOfBits }
+  { x with unused := fun i => if i ∈ [5,6,7,8] then mapBits (x.view i) else 0 }
 
 private theorem gap : ¬(launch mixed).Written mixed.q (extent (mixed.view 5)) := by
   rintro ⟨a,ha,_,_,hw⟩
@@ -139,7 +154,9 @@ theorem alternating :
     ∃ x : Host, x.Range ∧ (x.sq,x.nh,x.nb,x.lseHead,x.lseBatch) = (2,3,2,4,6) ∧
       ¬Apart (x.view 8) (x.view 5) ∧ ¬(launch x).Written x.q (extent (x.view 5)) := by
   refine ⟨mixed,?_,rfl,by decide,gap⟩
-  constructor <;> first | decide | simp [KLaunch.Written, KLaunch.Buffer, Front.Apart,
+  constructor
+  case descriptors => decide +kernel
+  all_goals first | decide | simp [KLaunch.Written, KLaunch.Buffer, Front.Apart,
     launch,mixed,Host.view,Host.Row,elemAddr,mapRows,Host.lseVector,tensor,sharedGeneric,localGeneric]
   all_goals (repeat' first | apply And.intro | intro) <;> omega
 
@@ -157,7 +174,7 @@ private theorem fill_range (hx : x.Range) : (filled x).Range := by
     obtain ⟨a,hm,hb,he⟩ := ha
     exact ⟨fill a,List.mem_map_of_mem hm,hb,he⟩
   refine ⟨hx.grid,hx.rows,hx.keys,hx.heads_pos,hx.batches_pos,hx.schedule,?_,?_,
-    hx.layout,hx.aligned,?_,fun p hp => buf (hx.output p hp),hx.separate,
+    hx.layout,hx.aligned,hx.descriptors,?_,fun p hp => buf (hx.output p hp),hx.separate,
     ⟨hx.lse.1,fun h hh b hb => buf (hx.lse.2 h hh b hb)⟩,hx.widths,hx.spacing,hx.apart⟩
   · intro a ha
     obtain ⟨a',ha',rfl⟩ := List.mem_map.mp ha

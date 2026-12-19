@@ -35,7 +35,7 @@ theorem admits {d : KDecoded} (hd : decodeKernelText text = .ok d) (D : Nat) : (
   have hdirs := KDecoded.dirs_of (by native_decide : (decodeKernelText text).toOption.map (·.dirs) = some []) hd
   refine ⟨by simp [KLaunch.line], by simp [KLaunch.line], by simp [KLaunch.line, hD.params, params], fun q a h => ?_,
     by simp [KLaunch.line, Ain, Aout], fun k k' A A' hk hk' hne => ?_, fun A hA c' t' m h1 h2 => ?_,
-    by simp [KLaunch.line], by simp [KLaunch.line], KLaunch.implicit rfl hD.cluster (by rw [hdirs]; rfl)⟩
+    by simp [KLaunch.line], by simp [KLaunch.line], KLaunch.single rfl hD.peers (by rw [hdirs]; rfl)⟩
   · simp only [hD.params, params, KLaunch.line, List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq,
       List.not_mem_nil, or_false] at h
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> norm_num
@@ -43,7 +43,7 @@ theorem admits {d : KDecoded} (hd : decodeKernelText text = .ok d) (D : Nat) : (
       (obtain rfl := hk; obtain rfl := hk'; first | exact .inl (by decide) | exact .inr (by decide))
   · simp only [KLaunch.line, List.mem_cons, List.not_mem_nil, or_false] at hA
     rcases hA with rfl | rfl <;> simp only [Ain, Aout] at h1 h2 <;>
-      rw [hD.locateIn_eq (.inl rfl), ite_eq_right (by simp only [sharedGeneric]; omega)]
+      rw [hD.locateIn_eq (.inl rfl) (by rfl), ite_eq_right (by simp only [sharedGeneric]; omega)]
 
 /-- The buffers: 4 host-written words at 4096, the output word at 8192. -/
 theorem buffers : Buffers 1 8 [4096, 8192, 4] [Ain, Aout] :=
@@ -70,8 +70,8 @@ theorem enough {d : KDecoded} (hd : decodeKernelText text = .ok d) :
 /-- **Past the launch's dynamic shared bytes, `s` names no byte**: the decode's one `.shared` variable is `s` at 1024
 (`decoded_s`), `ℓ.dyn` bytes long at the launch (`KDecoded.vars`), so a shared address from `1024 + ℓ.dyn` on,
 inside the CTA's window, reaches nothing. -/
-theorem locate_past {d : KDecoded} (hd : decodeKernelText text = .ok d) (ℓ : KLaunch) (c t al : Nat) {a : Nat}
-    (ha : 1024 + ℓ.dyn ≤ a) (ha' : a < 2 ^ 24) : (ℓ.env d c t).locate (.sp .shared) al a = none := by
+theorem locate_past {d : KDecoded} (hd : decodeKernelText text = .ok d) (ℓ : KLaunch) (single : ℓ.cluster = (1, 1, 1))
+    (c t al : Nat) {a : Nat} (ha : 1024 + ℓ.dyn ≤ a) (ha' : a < 2 ^ 24) : (ℓ.env d c t).locate (.sp .shared) al a = none := by
   have h := decoded_s
   rw [hd] at h
   simp only [Except.toOption, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
@@ -80,7 +80,7 @@ theorem locate_past {d : KDecoded} (hd : decodeKernelText text = .ok d) (ℓ : K
   have hvs : (d.vars ℓ.dyn).vars.filter (·.space == .shared) = [{ v₀ with size := ℓ.dyn }] := by
     rw [d.vars_shared, hvs₀]; simp [hext, hn]
   have hw : a < PTX.ctaSharedWindow := ha'
-  simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, KLaunch.clusters, (KDecoded.is_of decoded hd).cluster, Vars.locateIn,
+  simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, KLaunch.clusters, single, Vars.locateIn,
     Nat.div_eq_of_lt hw, Nat.mod_eq_of_lt hw, Clusters.rank_one, ite_true, Vars.locate, hvs]
   simp [hb]
   omega
@@ -138,7 +138,7 @@ theorem run7 {d : KDecoded} (hd : decodeKernelText text = .ok d) :
   have hp2 : ((launch 28).env d 0 7).bytes (.sp .param) 4 4 786432 = some p2 :=
     (KLaunch.kenv (launch 28) d 0 7).bytes_is hD (q := params[2]) (by simp [params])
   have hpast : ((launch 28).env d 0 7).bytes (.sp .shared) 4 4 1052 = none := by
-    simp [Env.bytes, locate_past hd (launch 28) 0 7 4 (a := 1052) (by decide) (by decide)]
+    simp [Env.bytes, locate_past hd (launch 28) rfl 0 7 4 (a := 1052) (by decide) (by decide)]
   have hw : ((launch 28).env d 0 7).window = 0 := by simp [KLaunch.env, Front.threadEnv]
   have hen : ((launch 28).env d 0 7).entry = 0 := rfl
   simp only [recs7, pre, List.cons_append, List.nil_append]

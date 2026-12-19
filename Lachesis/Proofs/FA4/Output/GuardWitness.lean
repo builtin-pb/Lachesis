@@ -89,11 +89,11 @@ private theorem fails (hd : decodeKernelText text = .ok d) (hz : Ends X first 0)
   norm_num at he hlog
   linarith
 
-/-- On a decoded launch satisfying both input predicates, complete admitted
-runs exist and every such execution violates the LSE estimate at κ = 0. -/
+/-- On a decoded launch satisfying both input predicates, where the kernel's tile copies read the maps the launch
+places (`Exist.PlacedMaps`), complete admitted runs exist and every such execution violates the LSE estimate at κ = 0. -/
 theorem guard_witness :
     ∃ d, ∃ hd : decodeKernelText text = .ok d, ∃ hc : Contract skipped d, ∃ hv : TileInputs skipped d,
-      realizable hd hc ∧ ¬output hd hc hv := by
+      realizable hd hc ∧ (Exist.PlacedMaps (skipped.prog d) → ¬output hd hc hv) := by
   have decoded (x : Except String KDecoded) (h : x.toOption.isSome) : ∃ d, x = .ok d := by
     cases x with
     | error => cases h
@@ -102,8 +102,8 @@ theorem guard_witness :
   have hc : Contract skipped d := contract hd (by decide) (by decide) (by decide)
   have hv := admitted_values hd
   have h := complete hd hc
-  refine ⟨d,hd,hc,hv,h,?_⟩
-  obtain ⟨rs,hcpl,hr,E,X,he,ha⟩ := h
+  refine ⟨d,hd,hc,hv,h,fun maps => ?_⟩
+  obtain ⟨rs,hcpl,hr,E,X,he,ha⟩ := h maps
   intro ho
   exact fails hd (ends (initial hd hc hr he ha)) (ho rs hr hcpl E X he ha).2
 

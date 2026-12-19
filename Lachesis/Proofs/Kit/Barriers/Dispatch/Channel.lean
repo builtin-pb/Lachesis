@@ -151,7 +151,7 @@ structure Issue (j : Fin ℓ.nctas) (m : Nat) (i : E) where
   atW : u.name w = .unit t n 0 0
   number : u.index t (t,n) = m
   place : (u.chart j).Contribution u.kernel.crew (u.code j) (u.script j) u.ready 1 m t n
-  line : ∃ x mb, d.body[((u.tape t).st n).pc]? = some (none,.tryCancel x mb (some (.imm 1)))
+  line : ∃ x mb, d.body[((u.tape t).st n).pc]? = some (none,.tryCancel x mb true)
 
 variable {u}
 
@@ -180,7 +180,7 @@ theorem Actual.number (arr : (u.plan j).arr u.ready m 1 a)
 theorem Actual.placed {k o} (ev : G.ev i = .own t (t,n) k o)
     {v} (recAt : (runs t)[n]? = some ⟨[[.issue (.tryCancel r)]],
       [[⟨u.bytes t.1,.write .weak r⟩,.signal (LocalWord.fp u.region t.1 u.ready) (.mb 0 (-16)) v]]⟩)
-    (line : ∃ x mb, d.body[((u.tape t).st n).pc]? = some (none,.tryCancel x mb (some (.imm 1)))) :
+    (line : ∃ x mb, d.body[((u.tape t).st n).pc]? = some (none,.tryCancel x mb true)) :
     Nonempty (u.Issue t.1 (u.index t (t,n)) i) := by
   obtain ⟨name,rfl,rfl⟩ := request_name u.named recAt ev
   obtain ⟨w,a,wn,an,write,sig,only⟩ := request_pair u.inj H.units u.named recAt name

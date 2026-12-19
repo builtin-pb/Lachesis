@@ -66,7 +66,8 @@ private theorem approx {g op ftz dst srcs} (hφ : Legal d φ)
 theorem replay (M : Mem Loc) (hφ : Legal d φ)
     {g i} (line : (ℓ.env d c t).code[s.pc]? = some (g,i))
     (off : g.eval (ℓ.env d c t) s = some false ∨ independent i)
-    (h : Valid (ℓ.env d c t) s r z) :
+    (h : Valid (ℓ.env d c t) s r z)
+    (nomap : ∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)) :
     ∃ r' z', Valid (ℓ.env d c t) s r' z' ∧ Serial d.V.spaceOf M r' ∧
       z'.meets = s.meets ∧ z'.clu = s.clu ∧
       (∀ l o y, Ev.meet l o y ∉ r'.own.flatten) ∧
@@ -79,7 +80,7 @@ theorem replay (M : Mem Loc) (hφ : Legal d φ)
     obtain ⟨r',z',he,hv,hs,hc,hz,hmeet,hcancel⟩ :=
       Single.accepted line h.fault on_ hq
     exact ⟨r',z',hv,hs,hc,hz,hmeet,hcancel,sel _ _ he⟩
-  obtain ⟨r',z',hv,hs,hc,hz,hwr,hcan⟩ := Single.replay d.V.spaceOf M 0 line off h
+  obtain ⟨r',z',hv,hs,hc,hz,hwr,hcan⟩ := Single.replay d.V.spaceOf M 0 line off h nomap
   refine ⟨r',z',hv,hs,hc,hz,hwr,hcan,fun _ _ _ _ _ l on_ => ?_⟩
   cases line.symm.trans l
   exact (ap ⟨⟨_,_,_,_,rfl⟩,on_⟩).elim

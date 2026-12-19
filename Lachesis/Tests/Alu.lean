@@ -12,6 +12,9 @@ the runner's mark and verdict). The programs separate the rule from plausible wr
   nonzero); `and.pred`, `or.pred` (`and_or_pred`).
 * **`not`, `neg`** (S:16282–16321, S:10002–10064): `not_b32`, `neg_s32`; `neg.s16` of −32768 undefined (D-NEG,
   S:9309–9328: `neg_s16`, against −32767 and `neg.s32` of −2^31, both defined).
+* **`abs`, `dp4a`, `dp2a`** (S:9966–10001, S:10732–10836): `abs_s32` (`abs.s32` of −2^31 is −2^31, as the B300
+  gives, T1645; `abs.s16` of −32768 undefined, D-NEG through `neg`); `dp4a_types` (each operand extended by its own
+  type, the sum wrapping at 32 bits); `dp2a_modes` (`.hi` takes `b`'s bytes 2 and 3).
 * **`div`, `rem`** (S:9886–9964): unsigned on the type's bits (`div_u32`, `div_u32_high`: `0xFFFFFFF9 / 2` read
   unsigned); a signed quotient rounded toward zero (`div_s32_exact`; `div_s32_neg`: `-7 / 2` is -3, not -4 and not
   undefined; `div_s32_nn`: `-7 / -2` is 3, not the Euclidean 4); `rem_u32`, `rem_s32_exact`, `rem_s32_nn` (`-7 % -2` is
@@ -111,6 +114,53 @@ theorem neg_s16 :
     mark (negS16 0x8000 0x1234) = some ("PASS", "bad [undefined], outcome admitted") ∧
       summary (negS16 0x8001 0x7FFF) = some ([], true) ∧ summary (negS16 0x8001 0x8001) = some ([], false) ∧
       summary (negS32Min 0x80000000) = some ([], true) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-! ## `abs` on signed integers, `dp4a`, `dp2a` -/
+
+def absS32 (a v : Nat) : String := prog s!"  mov.u32 %r1, {a};\n  abs.s32 %r9, %r1;\n" v
+
+/-- `abs.s16` of `a`, the result widened by `cvt.u32.u16` and stored. -/
+def absS16 (a v : Nat) : String :=
+  s!"name alu\nexpect allowed\nblock 1\nlocal .reg .b16 %rs<4>;\ndecl .global .u32 x;\nthread 0 0\n  mov.u16 %rs1, {a};\n" ++
+    s!"  abs.s16 %rs2, %rs1;\n  cvt.u32.u16 %r9, %rs2;\n  st.global.u32 [x], %r9;\nfinal x = {v}\n"
+
+/-- `abs.s32` of −5 is 5, not −5; of −2^31 it is −2^31 (`0x80000000`, `|a|` cut to 32 bits, as the B300 gives, T1645),
+not the saturated `0x7FFFFFFF` and not undefined; `abs.s16` of −32768 is undefined, as `neg.s16`'s (D-NEG), and of
+−32767 it is 32767. -/
+theorem abs_s32 :
+    summary (absS32 0xFFFFFFFB 5) = some ([], true) ∧ summary (absS32 0xFFFFFFFB 0xFFFFFFFB) = some ([], false) ∧
+      summary (absS32 0x80000000 0x80000000) = some ([], true) ∧
+      summary (absS32 0x80000000 0x7FFFFFFF) = some ([], false) ∧
+      mark (absS16 0x8000 0x1234) = some ("PASS", "bad [undefined], outcome admitted") ∧
+      summary (absS16 0x8001 0x7FFF) = some ([], true) ∧ summary (absS16 0x8001 0x8001) = some ([], false) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- `op d, a, b, c` on `.u32` operands moved in, `d` stored. -/
+def dot (op : String) (a b c v : Nat) : String :=
+  prog s!"  mov.u32 %r1, {a};\n  mov.u32 %r2, {b};\n  mov.u32 %r3, {c};\n  {op} %r9, %r1, %r2, %r3;\n" v
+
+/-- `dp4a` (S:10740–10766): `a`'s bytes `1, 0x7F, 0xFF, 0x80` against `2` each, plus 10, are `1 + 127 − 1 − 128` signed,
+`2·(−1) + 10 = 8`, and unsigned `2·511 + 10 = 1032`, each type pair taking its own; `.u32.s32` reads `a` unsigned and
+`b` signed (all `0xFF`, −1 each: −511, `0xFFFFFE01`, not `.s32.u32`'s −255 from the swapped roles, `0xFFFFFF01`); the
+sum wraps at 32 bits (`0x7FFFFFFF + 4` is `0x80000003`, not saturated). -/
+theorem dp4a_types :
+    summary (dot "dp4a.s32.s32" 0x80FF7F01 0x02020202 10 8) = some ([], true) ∧
+      summary (dot "dp4a.s32.s32" 0x80FF7F01 0x02020202 10 1032) = some ([], false) ∧
+      summary (dot "dp4a.u32.u32" 0x80FF7F01 0x02020202 10 1032) = some ([], true) ∧
+      summary (dot "dp4a.u32.s32" 0x80FF7F01 0xFFFFFFFF 0 0xFFFFFE01) = some ([], true) ∧
+      summary (dot "dp4a.u32.s32" 0x80FF7F01 0xFFFFFFFF 0 0xFFFFFF01) = some ([], false) ∧
+      summary (dot "dp4a.s32.s32" 0x01010101 0x01010101 0x7FFFFFFF 0x80000003) = some ([], true) ∧
+      summary (dot "dp4a.s32.s32" 0x01010101 0x01010101 0x7FFFFFFF 0x7FFFFFFF) = some ([], false) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- `dp2a` (S:10788–10818): `a`'s halves `2` and `0xFFFF` against `b`'s bytes `1, 2` under `.lo` and `3, 4` under `.hi`:
+signed `2·3 − 4 + 5 = 7` under `.hi`, not `.lo`'s `2·1 − 2 + 5 = 5`; unsigned `.lo`, `2 + 65535·2 + 5 = 131077`. -/
+theorem dp2a_modes :
+    summary (dot "dp2a.hi.s32.s32" 0xFFFF0002 0x04030201 5 7) = some ([], true) ∧
+      summary (dot "dp2a.hi.s32.s32" 0xFFFF0002 0x04030201 5 5) = some ([], false) ∧
+      summary (dot "dp2a.lo.s32.s32" 0xFFFF0002 0x04030201 5 5) = some ([], true) ∧
+      summary (dot "dp2a.lo.u32.u32" 0xFFFF0002 0x04030201 5 131077) = some ([], true) := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
 
 /-! ## `div`, `rem` (D-REM) -/
@@ -714,6 +764,9 @@ theorem havoc_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.h
 #print axioms not_b32
 #print axioms neg_s32
 #print axioms neg_s16
+#print axioms abs_s32
+#print axioms dp4a_types
+#print axioms dp2a_modes
 #print axioms div_u32
 #print axioms div_u32_high
 #print axioms div_s32_exact

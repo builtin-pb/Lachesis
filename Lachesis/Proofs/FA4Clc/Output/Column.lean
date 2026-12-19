@@ -83,7 +83,7 @@ noncomputable def Values.column (hv : Values bf16 ℓ d) (hs : TileShape ℓ d)
 
 /-- The eight measured tensor-core operations on the Q and K words. -/
 def scoreBits (ℓ : KLaunch) (d : KDecoded) (i j h b : Nat) : Nat → Option Nat :=
-  Numerics.chain (Numerics.dot ⟨.tc,bf16,bf16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
+  Numerics.chain (Numerics.dot ⟨.tc,bf16,bf16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
     (fun k => word16 ℓ d 5 [k,i,h,b]) (fun k => loaded ℓ d i 6 j k h b) 0
 
 theorem Values.score_finite (hv : Values bf16 ℓ d) {r : Nat} (hr : r ≤ 8) :

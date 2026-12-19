@@ -1,4 +1,5 @@
 import Model.Step
+import Front.Decode
 import Tools.Check
 import Tools.ApproxCheck
 
@@ -259,7 +260,7 @@ def Instr.srcs : Instr R → List (Src R)
   | .cpAsync a x _ n => [a, x, n]
   | .arrive _ _ _ a n tx => [a, n, tx]
   | .st _ _ _ a xs | .tcSt _ a _ _ xs | .stmatrix _ a xs => a :: xs
-  | .mmaSync _ _ _ as_ bs cs => as_ ++ bs ++ cs
+  | .mmaSync _ _ _ _ _ _ _ as_ bs cs => as_ ++ bs ++ cs
   | .alu _ _ srcs | .havoc _ _ srcs | .approx _ _ _ srcs => srcs
   | .unpack _ _ a | .clcQuery _ a .. => [a]
   | .atom _ _ _ _ _ a srcs | .red _ _ _ _ _ a srcs => a :: srcs
@@ -267,7 +268,10 @@ def Instr.srcs : Instr R → List (Src R)
   | .casSpin _ _ _ _ a srcs _ _ n _ _ => a :: srcs ++ [n]
   | .cpBulk _ _ a b (.bytes k) mb cm _ => a :: b :: k :: mb.toList ++ cm.toList
   | .cpBulk _ _ a b (.tile cs) mb cm _ => a :: b :: cs ++ mb.toList ++ cm.toList
-  | .tryCancel a mb cm => a :: mb :: cm.toList
+  | .tmapReplace _ a _ v => [a, v]
+  | .cpFenceProxy a b => [a, b]
+  | .tmapAcquire a => [a]
+  | .tryCancel a mb _ => [a, mb]
   | .cpReduce a b k _ _ => [a, b, k]
   | .shfl _ _ _ a b c m => [a, b, c, m]
   | .vote _ _ a _ m => [a, m]
@@ -356,6 +360,15 @@ theorem Instr.step_none_of_unread (env : Env R L) (s : TState R) (i : Instr R) (
       | some s1 =>
         have hs1 : Exits env p pos s1 = false := by simpa [hs] using he
         simp [Instr.step, hs, hs1]
+  case tmapReplace w a' f v =>
+    simp only [Instr.srcs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
+    rcases ha with rfl | rfl <;> simp [Instr.step, hn, bind_none_right]
+  case cpFenceProxy d a' =>
+    simp only [Instr.srcs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
+    rcases ha with rfl | rfl <;> simp [Instr.step, hn, bind_none_right]
+  case tmapAcquire a' =>
+    simp only [Instr.srcs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
+    subst ha; simp [Instr.step, hn]
   all_goals (try (rename_i sz _ _ _; cases (sz : Span R)))
   all_goals (try (rename_i f; cases (f : BarForm R)))
   all_goals (try (rename_i sc _; rcases (sc : Option ((Src R × Nat) × (Src R × Nat))) with _ | ⟨⟨_, _⟩, _, _⟩))
@@ -493,20 +506,20 @@ def ldMatrixChoices (env : Env R L) (s : TState R) (ds : List R) (ask' : Nat →
   ((cycle [] (regs.map (·.1))).map List.flatten,
    regs.any (·.2.1) || (regs.filter (·.2.2)).length > 1)
 
-/-- An `mma.sync`'s proposals for its four `D` elements (`choices`): those `mmaSyncOuts` gives at the lane's meeting
+/-- An `mma.sync`'s proposals for its `D` elements (`choices`): those `mmaSyncOuts` gives at the lane's meeting
 `mt`. An open element (D37) tries 0, 1 and each program value cut to the element's width (each 16-bit half where D is
 `.f16`), `dom` reversed so that `final` outcomes come first; the four are combined by `cycle` and flagged
 (`Found.opened`). Zeros stand in where a lane that supplies an operand has not met, proposed again once it has, or is
 absent, where the step faults whatever they are. -/
-def mmaSyncChoices (env : Env R L) (s : TState R) (elt acc : Float.Fmt) (cs : List (Src R)) (mt : Meet)
-    (dom : List Nat) : List (Meet × List Nat) × Bool :=
-  let x := Numerics.Key.sync elt acc env.arch
-  match x.check.toOption.map fun f => mmaSyncOuts env x (f [] []) (cs.map (s.num env)) mt.1 with
+def mmaSyncChoices (env : Env R L) (s : TState R) (m k : Nat) (a b acc : Numerics.Elt) (sat : Bool) (cs : List (Src R))
+    (mt : Meet) (dom : List Nat) : List (Meet × List Nat) × Bool :=
+  let x := Numerics.Key.sync a b acc m k sat env.arch
+  match x.check.toOption.map fun f => mmaSyncOuts env m x (f [] []) (cs.map (s.num env)) mt.1 with
   | none => ([], false)
-  | some none => ([(mt, [0, 0, 0, 0])], false)
+  | some none => ([(mt, List.replicate (m / 4) 0)], false)
   | some (some es) =>
     let w := acc.bits
-    let raw := dom.reverse.flatMap fun v => (List.range (32 / w)).map fun j => bits v (w * j) w
+    let raw := dom.reverse.flatMap fun v => (List.range (max 32 w / w)).map fun j => bits v (w * j) w
     ((cycle 0 (es.map fun e => (e.map ([·])).getD (raw ++ [0, 1]).eraseDups)).map (mt, ·), es.any Option.isNone)
 
 /-- The waits the search tries for a lane of a paired allocator instruction (`Env.peerWait`), a choice the model
@@ -535,7 +548,7 @@ def choices (env : Env R L) (s : TState R) (syncs : BarId → Nat) (supplied : N
     (waits : List Bool := [true, false]) : List (Choice i) × Bool :=
   match i with
   | .st .. | .unpack .. | .clcQuery .. | .bra _ | .brx .. | .fence _ | .mbInit .. | .mapa .. | .groupCommit _ | .asyncWait _
-    | .prefetchMap _ | .policy _ | .exit | .trap => ([()], false)
+    | .prefetchMap _ | .tmapAcquire _ | .policy _ | .exit | .trap => ([()], false)
   -- an opaque 64-bit policy (D-POL): the listed constants and the program's values, the rest open where a line other
   -- than a hint's policy check reads the destination (a created policy passes every such check)
   | .createPolicy d _ => ((cachePolicies ++ dom).eraseDups.filter (· < 2 ^ 64),
@@ -594,21 +607,42 @@ def choices (env : Env R L) (s : TState R) (syncs : BarId → Nat) (supplied : N
     | none => ([], false)
   -- the issues, one per destination (`Env.dests`), then each destination's unit: its read, its copy, its signal and a
   -- tile load's zeros
+  -- A tile copy through a map in memory first reads the map, one value for every unit, and does nothing else where
+  -- the launch reads no usable map in it
   | .cpBulk dw sw dst src sz mb cm _ =>
     let n := (env.dests .generic (cm.map (s.num env))).length
+    let a := s.num env (if sw = .sp .global then src else dst)
+    let vm := if sz matches .tile _ && (env.tmap a).isNone then some (ask n) else none
+    let p := if vm.isSome then 1 else 0
     -- only a tile load writes zeros (`Env.copies`), so a byte copy's pairs need not be built
-    let fill := match sz with
-      | .bytes _ => false
-      | .tile _ => ((env.copies s dw sw (s.num env dst) (s.num env src) sz).getD []).any (·.1.isNone)
-    let b := (if mb.isSome then 3 else 2) + if fill then 1 else 0
-    ([(List.range n).map fun u => (ask (n + b * u), ask (n + b * u + 2))], false)
+    let ps := match sz with
+      | .bytes _ => some []
+      | .tile _ => env.copies s dw sw (s.num env dst) (s.num env src)
+          (env.tmap a <|> vm.bind fun | .num k => env.mapOf k | _ => none) sz
+    let b := p + (ps.elim 0 fun ps => (if mb.isSome then 3 else 2) + if ps.any (·.1.isNone) then 1 else 0)
+    ([(vm, (List.range n).map fun u => (ask (n + b * u + p), ask (n + b * u + p + 2)))], false)
+  -- the read the map's edit reads, then the value it writes: the litmus launch's bits (`Front.mapBits`) of the edit of
+  -- the map it reads, or, where the launch reads none, 0 and the program's values (`dom`), flagged
+  | .tmapReplace _ _ f v =>
+    let x := ask 0
+    match x with
+    | .num k => match env.mapOf k with
+      | some m => ([(x, Front.mapBits (m.set f (s.num env v)))], false)
+      | none => ((0 :: dom).eraseDups.map (x, ·), true)
+    | _ => ([(x, 0)], false)
+  -- every lane's read of the source, the leading lane's copy of it (the value it writes) and release, then the
+  -- rendezvous
+  | .cpFenceProxy .. =>
+    let v := ask 0
+    if env.leads then ([(mt 3, v, match v with | .num k => k % 2 ^ 1024 | _ => 0)], false)
+    else ([(mt 1, v, 0)], false)
   -- the issues, then each destination's write of the response and its signal. The responses tried are 0 and the
   -- program's values (`Runner.searchOf` adds the successes naming the clusters it leaves free), each with its bits
   -- outside D75's fields as the value gives them; `GS.attempt` keeps those the search's launch gives
   -- (`Launch.responds`). This is a cut of the responses. `GS.openMasks` follows the untried choices: `Found.opened`
   -- where they reach a decision, `Found.untried` where they may meet the outcome.
-  | .tryCancel _ _ cm =>
-    let n := (env.dests .generic (cm.map (s.num env))).length
+  | .tryCancel _ _ all =>
+    let n := (env.dests .generic (if all then some env.everyCta else none)).length
     ((0 :: dom).eraseDups.map fun r => (r, (List.range n).map fun u => ask (n + 2 * u + 1)), false)
   -- the issue, the source's read, then each element's update and the value it reads
   | .cpReduce _ _ k _ n =>
@@ -654,7 +688,7 @@ def choices (env : Env R L) (s : TState R) (syncs : BarId → Nat) (supplied : N
   | .tcSt .. => ([mt 1], false)
   -- the rendezvous, then two 2-byte reads per register (`ldMatrixChoices`)
   | .ldmatrix _ ds _ => let (cs, o) := ldMatrixChoices env s ds ask' dom; (cs.map (mt 0, ·), o)
-  | .mmaSync elt acc _ _ _ cs => mmaSyncChoices env s elt acc cs (mt 0) dom
+  | .mmaSync m k a b acc sat _ _ _ cs => mmaSyncChoices env s m k a b acc sat cs (mt 0) dom
 where
   ask' (j : Nat) : Option Val := if concrete then (supplied j).filter (· != .leftover) else supplied j
   ask (j : Nat) : Val := (ask' j).getD (.num 0)
@@ -1416,50 +1450,64 @@ def GS.attempt (rp : Option (Replay R)) (g : GS R) (t : Nat) (force : Bool) : At
   let mut its := its
   let mut dirty := false
   let mut forced : Option (Nat × Val) := none
-  for j in [gt.held:its.size] do
-    if dirty && ((Item.wait? its[j]!).isSome || Item.writes its[j]!) then
+  let mut start := gt.held
+  let mut again := true
+  while again do
+    again := false
+    for j in [start:its.size] do
+      if dirty && ((Item.wait? its[j]!).isSome || Item.writes its[j]!) then
+        if let some (_, r, _) := (propsOn vals).1.head? then
+          its := r.items.toArray
+        dirty := false
+      let it := its[j]!
+      if Item.reads it && (vals[j]!).isNone then
+        let v := (hint j).getD (h.look La (Item.fp it) (it matches .inr _))
+        if (hint j).isSome then known := false else srcs := srcs.set! j (h.srcsOf (Item.fp it))
+        dirty := true
+        match Item.wait? it with
+        | some a =>
+          -- Before the first allocator write, test every allocator of the grant.
+          -- Otherwise complementary holes would leave no proposal after both
+          -- local tests had answered.
+          let allocs : List Nat := match Item.grantUnits? it with
+            | some _ => (List.range' j (its.size - j)).filter fun q => (Item.grantUnits? its[q]!).isSome
+            | none => []
+          let value := fun q => (hint q).getD (h.look La (Item.fp its[q]!))
+          let answers := match Item.grantUnits? it with
+            | some k => Val.commonRoom (allocs.map value) k
+            | none => (a.withVal v).answers
+          if (hint j).isNone && !answers then
+            if force then
+              -- forced: the value is left to `choices` (one that answers), so the program holds the wait
+              forced := some (j, v)
+              known := false
+              srcs := srcs.set! j []
+              break
+            let since := if gt.blocked.isSome then gt.since else h.ver
+            let gt' := { gt with vals := vals, srcs := srcs, held := j, blocked := some h.ver, since := since, its := its }
+            return .waits { h with th := h.th.set! t gt', known := known }
+          -- The first write also needs the base chosen on *both* inputs.
+          -- A later hand-over wait can leave these writes in memory.
+          if !allocs.isEmpty then
+            for q in allocs do
+              vals := vals.set! q (some (value q))
+              if (hint q).isSome then known := false else srcs := srcs.set! q (h.srcsOf (Item.fp its[q]!))
+            if let some (_, r, _) := (propsOn vals).1.head? then
+              its := r.items.toArray
+            dirty := false
+        | none => pure ()
+        vals := vals.set! j (some v)
+      h := GS.commit La h t i its j (j + 1) vals
+    -- a read can lengthen its record, whose later items its value places (a tile copy's map, `Instr.cpBulk`): the
+    -- record recomputed on the values read goes on past them where it keeps their footprints
+    if dirty && forced.isNone then
       if let some (_, r, _) := (propsOn vals).1.head? then
-        its := r.items.toArray
-      dirty := false
-    let it := its[j]!
-    if Item.reads it && (vals[j]!).isNone then
-      let v := (hint j).getD (h.look La (Item.fp it) (it matches .inr _))
-      if (hint j).isSome then known := false else srcs := srcs.set! j (h.srcsOf (Item.fp it))
-      dirty := true
-      match Item.wait? it with
-      | some a =>
-        -- Before the first allocator write, test every allocator of the grant.
-        -- Otherwise complementary holes would leave no proposal after both
-        -- local tests had answered.
-        let allocs : List Nat := match Item.grantUnits? it with
-          | some _ => (List.range' j (its.size - j)).filter fun q => (Item.grantUnits? its[q]!).isSome
-          | none => []
-        let value := fun q => (hint q).getD (h.look La (Item.fp its[q]!))
-        let answers := match Item.grantUnits? it with
-          | some k => Val.commonRoom (allocs.map value) k
-          | none => (a.withVal v).answers
-        if (hint j).isNone && !answers then
-          if force then
-            -- forced: the value is left to `choices` (one that answers), so the program holds the wait
-            forced := some (j, v)
-            known := false
-            srcs := srcs.set! j []
-            break
-          let since := if gt.blocked.isSome then gt.since else h.ver
-          let gt' := { gt with vals := vals, srcs := srcs, held := j, blocked := some h.ver, since := since, its := its }
-          return .waits { h with th := h.th.set! t gt', known := known }
-        -- The first write also needs the base chosen on *both* inputs.
-        -- A later hand-over wait can leave these writes in memory.
-        if !allocs.isEmpty then
-          for q in allocs do
-            vals := vals.set! q (some (value q))
-            if (hint q).isSome then known := false else srcs := srcs.set! q (h.srcsOf (Item.fp its[q]!))
-          if let some (_, r, _) := (propsOn vals).1.head? then
-            its := r.items.toArray
-          dirty := false
-      | none => pure ()
-      vals := vals.set! j (some v)
-    h := GS.commit La h t i its j (j + 1) vals
+        if its.size < r.items.length && its.toList.map Item.fp == (r.items.take its.size).map Item.fp then
+          start := its.size
+          its := r.items.toArray
+          vals := vals ++ Array.replicate (its.size - vals.size) none
+          srcs := srcs ++ Array.replicate (its.size - srcs.size) []
+          again := true
   let (cs, o) := propsOn vals
   let cs := cs.map Prod.snd
   -- a forced wait no value of `dom` answers takes its latest value
@@ -2394,6 +2442,14 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
         -- a parameter's bytes, which no instruction writes (D-PWIN, `Front.Vars.locateIn`),
         -- hold their initial value in every run
         if fp.all La.param.contains then continue
+        -- a read of a whole tensor map, a tile copy's of its map in memory (`AsyncOperand.map`), `tensormap.replace`'s or
+        -- `tensormap.cp_fenceproxy`'s, takes only the values the program's writes give it: one more write of a program
+        -- value would rebuild a map's 128 bytes from a piece of at most 16. A cut, as `dom`'s: a map that only a write
+        -- grown from the map's own value gives is missed
+        let line := do let s ← (← g.th[t]?).sts[i]?; (← La.envs[t]?).code[s.pc]?
+        if line.any (fun (_, ins) => ins matches .tmapReplace .. | .cpFenceProxy ..) ||
+            (((g.th[t]?).bind (·.recs[i]?)).bind (·.items[j]?)).any (fun
+              | .inr (_, a) => (a.op.operand? matches some (.map ..)) | _ => false) then continue
         -- a read the program was grown speculating (`GS.spec`) at a value no write of it gives (`GS.offers`): one more
         -- write over that value (`placed`) would compose several writes' values
         if g.spec.any (fun (t', i', j', _) => t' == t && i' == i && j' == j) && !g.offers La fp (.num w) then continue

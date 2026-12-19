@@ -614,7 +614,7 @@ theorem line_th9 {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs : List A
   have h2 : th.2.val < B := by have := th.2.isLt; simpa [KLaunch.nthreads, KLaunch.line] using this
   let ℓ := KLaunch.line G B D args allocs
   let env := ℓ.env d th.1 th.2
-  let vals := sregOf (ℓ.clusters d) ℓ.block th.1 env
+  let vals := sregOf (ℓ.clusters) ℓ.block th.1 env
   have hc : vals (.ctaid .x) = th.1 := Nat.mod_eq_of_lt h1
   have ht : vals (.tid .x) = th.2 := Nat.mod_eq_of_lt h2
   simpa [hc, ht] using h env vals (KLaunch.kenv ℓ d th.1 th.2) (by rw [hc]; omega) (by rw [ht]; omega) rfl

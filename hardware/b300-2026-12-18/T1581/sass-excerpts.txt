@@ -1,0 +1,125 @@
+T1581: tensormap-edit/test.cu (FA4 shape), cuobjdump -sass of each build, memory and fence instructions from the 64-byte copy to the first tile load; per instruction: write scoreboard, read scoreboard, wait mask (7 = none). STG.E.STRONG.SYS + MEMBAR.SC.SYS + CCTL.IVALL are the harness's progress marks (mapped host memory), not FA4's.
+
+ptxas 13.3 (V13.3.73):
+    0200 @P0 LDC.64 R2, c[0x0][0x4c0]                                 wbar 1 rbar 7 wait 000000
+    0210 @P0 LDC.64 R4, c[0x0][R20+0x380]                             wbar 1 rbar 7 wait 000000
+    0220 @P0 LDC.64 R6, c[0x0][R20+0x388]                             wbar 1 rbar 7 wait 000000
+    0230 @P0 LDC.64 R8, c[0x0][R20+0x390]                             wbar 1 rbar 7 wait 000000
+    0240 @P0 LDC.64 R10, c[0x0][R20+0x398]                            wbar 1 rbar 7 wait 000000
+    0250 @P0 LDC.64 R12, c[0x0][R20+0x3a0]                            wbar 2 rbar 7 wait 000000
+    0260 @P0 LDC.64 R14, c[0x0][R20+0x3a8]                            wbar 2 rbar 7 wait 000000
+    0270 @P0 LDC.64 R16, c[0x0][R20+0x3b0]                            wbar 2 rbar 7 wait 000000
+    0280 @P0 STG.E.ENL2.256 desc[UR14][R2.64], R4, R8                 wbar 7 rbar 1 wait 000010
+    0290 @P0 LDC.64 R18, c[0x0][R20+0x3b8]                            wbar 2 rbar 7 wait 000000
+    02a0 @P0 STG.E.ENL2.256 desc[UR14][R2.64+0x20], R12, R16          wbar 7 rbar 2 wait 000100
+    02c0 MEMBAR.ALL.CTA                                               wbar 7 rbar 3 wait 000000
+    0320 LDC.64 R2, c[0x0][0x4c8]                                     wbar 1 rbar 7 wait 000100
+    0390 LDC.64 R6, c[0x0][R16+0x380]                                 wbar 2 rbar 1 wait 000000
+    03a0 LDC.64 R18, c[0x0][R16+0x390]                                wbar 4 rbar 3 wait 000000
+    03b0 LDC.64 R4, c[0x0][R16+0x398]                                 wbar 2 rbar 1 wait 000000
+    03c0 LDC.64 R14, c[0x0][R16+0x388]                                wbar 2 rbar 3 wait 000000
+    03d0 LDC.64 R12, c[0x0][R16+0x3a0]                                wbar 2 rbar 1 wait 000000
+    03e0 LDC.64 R10, c[0x0][R16+0x3a8]                                wbar 2 rbar 3 wait 000000
+    0430 UTMACMDFLUSH                                                 wbar 7 rbar 0 wait 000000
+    0440 DEPBAR.LE SB0, 0x0                                           wbar 7 rbar 7 wait 000000
+    04e0 LDC.64 R16, c[0x0][0x4c0]                                    wbar 1 rbar 7 wait 001010
+    04f0 LDG.E R20, desc[UR14][R16.64+0x1c]                           wbar 3 rbar 7 wait 000010
+    0530 STG.E desc[UR14][R16.64+0x1c], R21                           wbar 7 rbar 1 wait 000000
+    0540 LDG.E R20, desc[UR14][R16.64+0x1c]                           wbar 2 rbar 7 wait 000000
+    0570 STG.E desc[UR14][R16.64+0x1c], R23                           wbar 7 rbar 1 wait 000000
+    0580 LDG.E R20, desc[UR14][R16.64+0x1c]                           wbar 2 rbar 7 wait 000000
+    05a0 STG.E desc[UR14][R16.64+0x1c], R25                           wbar 7 rbar 1 wait 000000
+    05b0 LDG.E R20, desc[UR14][R16.64+0x1c]                           wbar 2 rbar 7 wait 000000
+    0620 STG.E.64 desc[UR14][R16.64], R6                              wbar 7 rbar 1 wait 000000
+    0630 STG.E desc[UR14][R16.64+0xc], R27                            wbar 7 rbar 1 wait 000000
+    0640 STG.E desc[UR14][R16.64+0x28], R15                           wbar 7 rbar 1 wait 000000
+    0650 STG.E desc[UR14][R16.64+0x10], R19                           wbar 7 rbar 1 wait 000000
+    0660 STG.E.64 desc[UR14][R16.64+0x20], R28                        wbar 7 rbar 1 wait 000000
+    0670 STG.E desc[UR14][R16.64+0x2c], RZ                            wbar 7 rbar 1 wait 000000
+    0680 STG.E desc[UR14][R16.64+0x14], RZ                            wbar 7 rbar 1 wait 000000
+    0690 STG.E desc[UR14][R16.64+0x30], RZ                            wbar 7 rbar 1 wait 000000
+    06a0 STG.E desc[UR14][R16.64+0x18], RZ                            wbar 7 rbar 1 wait 000000
+    06c0 STG.E desc[UR14][R16.64+0x1c], R5                            wbar 7 rbar 1 wait 000000
+    0720 LDC.64 R18, c[0x0][0x4c0]                                    wbar 1 rbar 7 wait 010010
+    0730 LDCU.64 UR4, c[0x0][0x4c0]                                   wbar 4 rbar 7 wait 000000
+    0740 MEMBAR.ALL.CTA                                               wbar 7 rbar 5 wait 000000
+    0750 MEMBAR.ALL.GPU                                               wbar 7 rbar 7 wait 100000
+    0760 ERRBAR                                                       wbar 7 rbar 7 wait 000000
+    0770 CGAERRBAR                                                    wbar 7 rbar 7 wait 000000
+    07c0 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    07d0 CCTL.E.C.LDCU.IV.DEEP [UR6]                                  wbar 1 rbar 7 wait 000000
+    07e0 UTMACCTL.IV [UR6]                                            wbar 7 rbar 1 wait 000010
+    07f0 UTMACMDFLUSH                                                 wbar 7 rbar 2 wait 000000
+    0810 UTMACCTL.PF [UR4]                                            wbar 7 rbar 2 wait 010000
+    0830 LDC.64 R4, c[0x0][0x4d8]                                     wbar 4 rbar 7 wait 000000
+    08a0 STG.E.STRONG.SYS desc[UR14][R4.64], R7                       wbar 7 rbar 4 wait 010000
+    08b0 STG.E.STRONG.SYS desc[UR14][R4.64+0x4], R8                   wbar 7 rbar 4 wait 000000
+    08c0 STG.E.STRONG.SYS desc[UR14][R4.64+0x8], RZ                   wbar 7 rbar 4 wait 000000
+    08f0 MEMBAR.ALL.CTA                                               wbar 7 rbar 5 wait 000000
+    0900 MEMBAR.SC.SYS                                                wbar 7 rbar 7 wait 100000
+    0910 ERRBAR                                                       wbar 7 rbar 7 wait 000000
+    0920 CGAERRBAR                                                    wbar 7 rbar 7 wait 000000
+    0930 CCTL.IVALL                                                   wbar 7 rbar 7 wait 000000
+    0940 SYNCS.ARRIVE.TRANS64 RZ, [R17+URZ], R6                       wbar 7 rbar 4 wait 000000
+    0a00 UTMALDG.3D [UR8], [UR6]                                      wbar 7 rbar 1 wait 000000
+
+ptxas 12.9 (V12.9.86):
+    0200 @P0 LDC.64 R4, c[0x0][R20+0x380]                             wbar 2 rbar 7 wait 000000
+    0210 @P0 LDC.64 R6, c[0x0][R20+0x388]                             wbar 2 rbar 7 wait 000000
+    0220 @P0 LDC.64 R8, c[0x0][R20+0x390]                             wbar 2 rbar 7 wait 000000
+    0230 @P0 LDC.64 R10, c[0x0][R20+0x398]                            wbar 2 rbar 7 wait 000000
+    0240 @P0 LDC.64 R12, c[0x0][R20+0x3a0]                            wbar 3 rbar 7 wait 000000
+    0250 @P0 LDC.64 R14, c[0x0][R20+0x3a8]                            wbar 3 rbar 7 wait 000000
+    0260 @P0 LDC.64 R16, c[0x0][R20+0x3b0]                            wbar 3 rbar 7 wait 000000
+    0270 @P0 STG.E.ENL2.256 desc[UR14][R2.64], R4, R8                 wbar 7 rbar 2 wait 000100
+    0280 @P0 LDC.64 R18, c[0x0][R20+0x3b8]                            wbar 3 rbar 7 wait 000000
+    0290 @P0 STG.E.ENL2.256 desc[UR14][R2.64+0x20], R12, R16          wbar 7 rbar 3 wait 001000
+    02b0 MEMBAR.ALL.CTA                                               wbar 7 rbar 4 wait 000000
+    0300 LDC.64 R2, c[0x0][0x4c8]                                     wbar 2 rbar 7 wait 001000
+    0370 LDC.64 R6, c[0x0][R16+0x380]                                 wbar 3 rbar 2 wait 001000
+    0380 LDC.64 R18, c[0x0][R16+0x390]                                wbar 4 rbar 2 wait 010000
+    0390 LDC.64 R4, c[0x0][R16+0x398]                                 wbar 1 rbar 2 wait 000000
+    03a0 LDC.64 R14, c[0x0][R16+0x388]                                wbar 1 rbar 2 wait 000000
+    03b0 LDC.64 R10, c[0x0][R16+0x3a0]                                wbar 1 rbar 2 wait 000000
+    03c0 LDC.64 R12, c[0x0][R16+0x3a8]                                wbar 1 rbar 2 wait 000000
+    0410 UTMACMDFLUSH                                                 wbar 7 rbar 0 wait 000000
+    0420 DEPBAR.LE SB0, 0x0                                           wbar 7 rbar 7 wait 000000
+    04b0 LDC.64 R16, c[0x0][0x4c0]                                    wbar 2 rbar 7 wait 000100
+    04c0 LDG.E R20, desc[UR14][R16.64+0x1c]                           wbar 2 rbar 7 wait 000100
+    0500 STG.E desc[UR14][R16.64+0x1c], R21                           wbar 7 rbar 1 wait 000000
+    0510 LDG.E R20, desc[UR14][R16.64+0x1c]                           wbar 2 rbar 7 wait 000000
+    0540 STG.E desc[UR14][R16.64+0x1c], R23                           wbar 7 rbar 1 wait 000000
+    0550 LDG.E R20, desc[UR14][R16.64+0x1c]                           wbar 2 rbar 7 wait 000000
+    0570 STG.E desc[UR14][R16.64+0x1c], R25                           wbar 7 rbar 1 wait 000000
+    0580 LDG.E R20, desc[UR14][R16.64+0x1c]                           wbar 2 rbar 7 wait 000000
+    05f0 STG.E.64 desc[UR14][R16.64], R6                              wbar 7 rbar 1 wait 001000
+    0600 STG.E desc[UR14][R16.64+0xc], R27                            wbar 7 rbar 1 wait 000000
+    0610 STG.E desc[UR14][R16.64+0x28], R15                           wbar 7 rbar 1 wait 000000
+    0620 STG.E desc[UR14][R16.64+0x10], R19                           wbar 7 rbar 1 wait 000000
+    0630 STG.E.64 desc[UR14][R16.64+0x20], R28                        wbar 7 rbar 1 wait 000000
+    0640 STG.E desc[UR14][R16.64+0x2c], RZ                            wbar 7 rbar 1 wait 000000
+    0650 STG.E desc[UR14][R16.64+0x14], RZ                            wbar 7 rbar 1 wait 000000
+    0660 STG.E desc[UR14][R16.64+0x30], RZ                            wbar 7 rbar 1 wait 000000
+    0670 STG.E desc[UR14][R16.64+0x18], RZ                            wbar 7 rbar 1 wait 000000
+    0690 STG.E desc[UR14][R16.64+0x1c], R5                            wbar 7 rbar 1 wait 000000
+    06e0 LDC.64 R16, c[0x0][0x4c0]                                    wbar 1 rbar 7 wait 000110
+    06f0 LDCU.64 UR4, c[0x0][0x4c0]                                   wbar 2 rbar 7 wait 000000
+    0700 MEMBAR.ALL.CTA                                               wbar 7 rbar 7 wait 000000
+    0710 MEMBAR.ALL.GPU                                               wbar 7 rbar 7 wait 000000
+    0720 ERRBAR                                                       wbar 7 rbar 7 wait 000000
+    0730 CGAERRBAR                                                    wbar 7 rbar 7 wait 000000
+    0770 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    0780 CCTL.E.C.LDCU.IV.DEEP [UR6]                                  wbar 1 rbar 7 wait 000000
+    0790 UTMACCTL.IV [UR6]                                            wbar 7 rbar 1 wait 000010
+    07a0 UTMACCTL.PF [UR4]                                            wbar 7 rbar 1 wait 000100
+    07c0 LDC.64 R4, c[0x0][0x4d8]                                     wbar 2 rbar 7 wait 000000
+    0820 STG.E.STRONG.SYS desc[UR14][R4.64], R7                       wbar 7 rbar 2 wait 000100
+    0830 STG.E.STRONG.SYS desc[UR14][R4.64+0x4], R8                   wbar 7 rbar 2 wait 000000
+    0840 STG.E.STRONG.SYS desc[UR14][R4.64+0x8], RZ                   wbar 7 rbar 2 wait 000000
+    0860 MEMBAR.ALL.CTA                                               wbar 7 rbar 7 wait 000000
+    0870 MEMBAR.SC.SYS                                                wbar 7 rbar 7 wait 000000
+    0880 ERRBAR                                                       wbar 7 rbar 7 wait 000000
+    0890 CGAERRBAR                                                    wbar 7 rbar 7 wait 000000
+    08a0 CCTL.IVALL                                                   wbar 7 rbar 7 wait 000000
+    08b0 SYNCS.ARRIVE.TRANS64 RZ, [R15+URZ], R6                       wbar 7 rbar 2 wait 000000
+    0960 UTMALDG.3D [UR8], [UR4]                                      wbar 7 rbar 1 wait 000000

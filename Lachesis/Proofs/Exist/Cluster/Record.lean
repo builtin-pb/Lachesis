@@ -197,10 +197,26 @@ private theorem dependent (geo : Frame ℓ d) (valid : c < ℓ.nctas)
       rw [List.flatten_cons,List.flatten_nil,List.append_nil]
       exact matrix geo valid hls
     · apply met h; simp
+  case cpFenceProxy =>
+    obtain ⟨_,_,_,_,⟨r0,_⟩,hm,ls,hls,h⟩ := h
+    have own := (met hm (by simp)).actions
+    split at h <;> simp only [Option.bind_eq_some_iff,Option.some.injEq,Prod.mk.injEq] at h <;>
+      cases_type* And Exists <;> subst_vars <;> refine ⟨fun x hx => ?_,by simp⟩ <;>
+      simp only [List.flatten_cons,List.flatten_nil,List.flatten_append,List.cons_append,List.nil_append,
+        List.append_nil,List.mem_cons] at hx
+    · rcases hx with rfl | rfl | rfl | hx
+      · exact .inl (fixed (geo.bytes valid hls))
+      · exact .inl (fixed (geo.bytes valid ‹(ℓ.env d c t).bytes (.sp .global) 128 128 _ = some _›))
+      · exact .inl trivial
+      · exact own x hx
+    · rcases hx with rfl | hx
+      · exact .inl (fixed (geo.bytes valid hls))
+      · exact own x hx
 
-theorem record {text : String} (hd : decodeKernelText text = .ok d)
+/-- A step's own events are proper, whatever map it reads in memory. -/
+theorem record_own {text : String} (hd : decodeKernelText text = .ok d)
     (geo : Frame ℓ d) (valid : c < ℓ.nctas)
-    (hv : Valid (ℓ.env d c t) s r z) : Writes (Own ((ℓ.env d c t).meet s.meets)) r := by
+    (hv : Valid (ℓ.env d c t) s r z) : ∀ x ∈ r.own.flatten, Own ((ℓ.env d c t).meet s.meets) x := by
   unfold Valid at hv
   split at hv
   · rename_i g i line
@@ -209,7 +225,27 @@ theorem record {text : String} (hd : decodeKernelText text = .ok d)
     obtain ⟨_,_,_,_,h⟩ := h
     split at h
     · by_cases hi : Exist.independent i
-      · exact ProperRecord.independent (single geo valid (Reader.decoded_line hd line) hi h)
+      · exact fun x hx => .inl (single_own geo valid (Reader.decoded_line hd line) hi h x hx)
+      · exact (dependent geo valid hi h).actions
+    · obtain ⟨rfl,_⟩ := Prod.mk.inj (Option.some.inj h)
+      simp
+  · exact hv.elim
+
+/-- A step that reads no map in memory has proper events and units. -/
+theorem record {text : String} (hd : decodeKernelText text = .ok d)
+    (geo : Frame ℓ d) (valid : c < ℓ.nctas)
+    (hv : Valid (ℓ.env d c t) s r z) (nomap : ∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)) :
+    Writes (Own ((ℓ.env d c t).meet s.meets)) r := by
+  unfold Valid at hv
+  split at hv
+  · rename_i g i line
+    obtain ⟨choice,h⟩ := hv
+    simp only [step,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
+    obtain ⟨_,_,_,_,h⟩ := h
+    split at h
+    · by_cases hi : Exist.independent i
+      · exact ProperRecord.independent
+          (single geo valid (Reader.decoded_line hd line) hi (fun _ _ _ _ _ _ _ _ _ => nomap) h)
       · exact dependent geo valid hi h
     · obtain ⟨rfl,_⟩ := Prod.mk.inj (Option.some.inj h)
       exact ProperRecord.independent Realizable.Single.silent

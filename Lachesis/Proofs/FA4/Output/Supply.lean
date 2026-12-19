@@ -89,14 +89,15 @@ theorem supply (hevents : (ℓ.prog d).Executes runs G) (ha : G.Admitted) (valid
 theorem assemble {ls : List Loc} {o : AsyncOperand} (ha : G.Admitted) (valid : ¬G.Invalid)
     (he : G.ev e = .unit i ⟨ls,.read .weak (.feed o) v⟩)
     (get : ∀ q < 2, ∃ w, G.Delivers w e (2*pos+q) 8
-      (match (generalizing := false) addr with | some a => initByte ℓ d (a+q) | none => 0)) :
+      (match (generalizing := false) addr with | some a => initByte ℓ d (a+q) | none => 0))
+    (hm : ∀ a, o ≠ .map a true := by simp) :
     v.part 16 pos = some (match (generalizing := false) addr with
       | some a => initByte ℓ d a + 256 * initByte ℓ d (a+1)
       | none => 0) := by
   obtain ⟨_,lo⟩ := get 0 (by decide)
   obtain ⟨_,hi⟩ := get 1 (by decide)
-  have h₀ := lo.operand ha valid he
-  have h₁ := hi.operand ha valid he
+  have h₀ := lo.operand ha valid he hm
+  have h₁ := hi.operand ha valid he hm
   cases v <;> try contradiction
   rename_i n
   simp only [part_eight,Nat.add_zero] at h₀ h₁

@@ -1,0 +1,60 @@
+T1583: tensormap-edit/test-c.cu (CUTLASS shape), cuobjdump -sass of each build, from the copy (tensormap.cp_fenceproxy) to the first tile load; per instruction: write scoreboard, read scoreboard, wait mask (7 = none).
+
+ptxas 13.3 (V13.3.73):
+    0590 UISETP.NE.U32.AND UP0, UPT, UR8, URZ, UPT                    wbar 7 rbar 7 wait 010000
+    05a0 IADD3 R20, PT, PT, R5, 0x1f, -R0                             wbar 7 rbar 7 wait 000000
+    05b0 LDCU.64 UR14, c[0x0][0x358]                                  wbar 3 rbar 7 wait 000000
+    05c0 BSSY B0, 0x8d0                                               wbar 7 rbar 7 wait 000000
+    05d0 USEL UR4, UR10, UR4, !UP0                                    wbar 7 rbar 7 wait 000100
+    05e0 USEL UR5, UR11, UR5, !UP0                                    wbar 7 rbar 7 wait 000000
+    05f0 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R2], R7                     wbar 5 rbar 1 wait 000010
+    0600 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    0610 CCTL.E.C.LDCU.IV.DEEP [UR6]                                  wbar 2 rbar 7 wait 000000
+    0620 UTMACCTL.IV [UR6]                                            wbar 7 rbar 2 wait 000100
+    0630 UTMACMDFLUSH                                                 wbar 7 rbar 4 wait 000000
+    0640 NOP                                                          wbar 7 rbar 7 wait 010000
+    0650 LEA.HI R2, R20, 0x1, RZ, 0x1b                                wbar 7 rbar 7 wait 000010
+    0660 @P0 BRA 0x8c0                                                wbar 7 rbar 7 wait 000000
+    0670 S2R R8, SR_CgaCtaId                                          wbar 1 rbar 7 wait 000000
+    0680 UIADD3 UR6, UPT, UPT, UR12, 0x2400, URZ                      wbar 7 rbar 7 wait 000100
+    0690 IMAD.MOV.U32 R3, RZ, RZ, 0x2000                              wbar 7 rbar 7 wait 000000
+    06a0 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000000
+    06b0 LDCU UR10, c[0x0][0x41c]                                     wbar 2 rbar 7 wait 000000
+    06c0 IMAD.U32 R5, RZ, RZ, UR6                                     wbar 7 rbar 7 wait 000000
+    06d0 UIADD3 UR6, UPT, UPT, UR12, 0x400, URZ                       wbar 7 rbar 7 wait 000000
+    06e0 LDCU UR11, c[0x0][0x428]                                     wbar 4 rbar 7 wait 000000
+    06f0 ULEA UR8, UR13, UR6, 0x18                                    wbar 7 rbar 7 wait 000000
+    0700 LEA R8, R8, R5, 0x18                                         wbar 7 rbar 7 wait 000010
+    0710 SYNCS.ARRIVE.TRANS64 RZ, [R8+URZ], R3                        wbar 7 rbar 1 wait 100000
+    0720 R2UR UR9, R8                                                 wbar 7 rbar 7 wait 011100
+    0730 @P0 ELECT P1, URZ, PT                                        wbar 7 rbar 7 wait 000000
+    0740 UTMALDG.2D [UR8], [UR4]                                      wbar 7 rbar 2 wait 000100
+    copywait: 0600 DEPBAR {5,4,3,2,1,0}
+
+ptxas 12.9 (V12.9.86):
+    05a0 IADD3 R21, PT, PT, R21, 0x1f, -R0                            wbar 7 rbar 7 wait 000000
+    05b0 LDCU.64 UR14, c[0x0][0x358]                                  wbar 3 rbar 7 wait 000000
+    05c0 BSSY B0, 0x8a0                                               wbar 7 rbar 7 wait 000000
+    05d0 LEA.HI R20, R21, 0x1, RZ, 0x1b                               wbar 7 rbar 7 wait 000000
+    05e0 USEL UR4, UR10, UR4, !UP0                                    wbar 7 rbar 7 wait 000100
+    05f0 USEL UR5, UR11, UR5, !UP0                                    wbar 7 rbar 7 wait 000000
+    0600 ATOMG.E.EXCH.STRONG.GPU PT, RZ, [R2], R5                     wbar 5 rbar 1 wait 000010
+    0610 DEPBAR {5,4,3,2,1,0}                                         wbar 7 rbar 7 wait 000000
+    0620 CCTL.E.C.LDCU.IV.DEEP [UR8]                                  wbar 2 rbar 7 wait 000000
+    0630 UTMACCTL.IV [UR8]                                            wbar 7 rbar 1 wait 000100
+    0640 @P0 BRA 0x890                                                wbar 7 rbar 7 wait 001000
+    0650 S2R R7, SR_CgaCtaId                                          wbar 2 rbar 7 wait 000000
+    0660 UIADD3 UR6, UPT, UPT, UR7, 0x2400, URZ                       wbar 7 rbar 7 wait 000000
+    0670 IMAD.MOV.U32 R2, RZ, RZ, 0x2000                              wbar 7 rbar 7 wait 000010
+    0680 PLOP3.LUT P0, PT, PT, PT, PT, 0x80, 0x8                      wbar 7 rbar 7 wait 000000
+    0690 LDCU UR10, c[0x0][0x41c]                                     wbar 1 rbar 7 wait 000000
+    06a0 IMAD.U32 R4, RZ, RZ, UR6                                     wbar 7 rbar 7 wait 000000
+    06b0 UIADD3 UR6, UPT, UPT, UR7, 0x400, URZ                        wbar 7 rbar 7 wait 000000
+    06c0 LDCU UR11, c[0x0][0x428]                                     wbar 3 rbar 7 wait 000000
+    06d0 ULEA UR8, UR12, UR6, 0x18                                    wbar 7 rbar 7 wait 000000
+    06e0 LEA R7, R7, R4, 0x18                                         wbar 7 rbar 7 wait 000100
+    06f0 SYNCS.ARRIVE.TRANS64 RZ, [R7+URZ], R2                        wbar 7 rbar 2 wait 100000
+    0700 R2UR UR9, R7                                                 wbar 7 rbar 7 wait 001010
+    0710 @P0 ELECT P1, URZ, PT                                        wbar 7 rbar 7 wait 000000
+    0720 UTMALDG.2D [UR8], [UR4]                                      wbar 7 rbar 1 wait 000000
+    copywait: 0610 DEPBAR {5,4,3,2,1,0}

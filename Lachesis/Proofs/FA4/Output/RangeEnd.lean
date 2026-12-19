@@ -113,12 +113,17 @@ theorem range_end (hd : decodeKernelText text = .ok d) :
 /-! ## Within the host domain -/
 
 private def exampleHost : Host :=
-  { g := 1, sq := 1, sk := 1, nh := 1, nb := 1, scaleBits := 0x7f000000,
-    q := 2^24, k := 2^24+256, v := 2^24+512, o := 2^24+768, lse := 2^24+1024,
-    allocs := [⟨2^24,1028,fun j => some (if j%2 = 0 then 0 else if j < 256 then 0x24 else 0x3c)⟩] }
+  let x : Host :=
+    { g := 1, sq := 1, sk := 1, nh := 1, nb := 1, scaleBits := 0x7f000000,
+      q := 2^24, k := 2^24+256, v := 2^24+512, o := 2^24+768, lse := 2^24+1024,
+      allocs := [⟨2^24,1028,fun j => some (if j%2 = 0 then 0 else if j < 256 then 0x24 else 0x3c)⟩],
+      mapOf := mapOfBits }
+  { x with unused := fun i => if i ∈ [5,6,7,8] then mapBits (x.view i) else 0 }
 
 private theorem in_range : exampleHost.Range := by
-  constructor <;> first | decide | simp [KLaunch.Written, KLaunch.Buffer, Front.Apart,
+  constructor
+  case descriptors => decide +kernel
+  all_goals first | decide | simp [KLaunch.Written, KLaunch.Buffer, Front.Apart,
     FA4.launch,exampleHost,Host.view,Host.Row,elemAddr,mapRows,Host.lseVector,tensor,sharedGeneric,localGeneric]
 
 private theorem host_words (hd : decodeKernelText text = .ok d) (k : Nat) (hk : k < 128) :
@@ -154,7 +159,7 @@ theorem host_overflow (hd : decodeKernelText text = .ok d) :
     ∃ x : Host, x.Range ∧
       let ℓ := FA4.launch x
       Shape ℓ d ∧ Values f16 ℓ d ∧ 2^10 < κ f16 0 ℓ d (seqK ℓ) 0 0 0 ∧
-      (∃ (E : Type) (G : Exec _ E), CompleteExecution ℓ d G ∧ G.Admitted) ∧
+      (Exist.PlacedMaps (ℓ.prog d) → ∃ (E : Type) (G : Exec _ E), CompleteExecution ℓ d G ∧ G.Admitted) ∧
       ∀ (E : Type) (G : Exec _ E), CompleteExecution ℓ d G → G.Admitted →
         LSE ℓ G 0 0 0 = .inf true := by
   let ℓ := FA4.launch exampleHost
@@ -180,13 +185,14 @@ theorem host_overflow (hd : decodeKernelText text = .ok d) :
       change b < 1 at hb
       rw [input,show j = 0 by omega,show h = 0 by omega,show b = 0 by omega,(hin e he).2.2,hV]
       norm_num
-  obtain ⟨rs,complete,runs,E,G,he,ha⟩ := Proof.realizable hd hc
-  refine ⟨exampleHost,in_range,hs,hv,?_,⟨E,G,⟨rs,runs,complete,he⟩,ha⟩,?_⟩
+  refine ⟨exampleHost,in_range,hs,hv,?_,fun maps => ?_,?_⟩
   · apply lt_of_not_ge
     intro h
     have a := hin 0 (by decide)
     exact range_outside (ℓ := ℓ) (by decide) a.1 a.2.1
       ⟨_,h,(maxOver_spec hs.keys.1 (fun j => scale ℓ * size f16 0 ℓ d 0 j 0 0)).2 0 hs.keys.1⟩
+  · obtain ⟨rs,complete,runs,E,G,he,ha⟩ := Proof.realizable hd hc maps
+    exact ⟨E,G,⟨rs,runs,complete,he⟩,ha⟩
   intro E G hx had
   obtain ⟨ls,hls,hend⟩ := overflow_end hd hc ⟨hv,hs.toTileShape⟩ hs.signed (by decide) (by decide)
     (by decide) (by decide) (fun k hk => ⟨(hin k hk).1,(hin k hk).2.1⟩) hx had

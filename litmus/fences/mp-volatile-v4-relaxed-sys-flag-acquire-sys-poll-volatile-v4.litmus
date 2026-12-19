@@ -1,0 +1,24 @@
+name MP across SMs, volatile vector payload, no writer release: st.volatile.global.v4.b32 x; generic st.relaxed.sys.u32 flag, read by an ld.global.acquire.sys.b32 poll; the ld.volatile.global.v4.b32 of x after the loop reads 0
+records T1643 (hardware/b300-2026-12-18/T1643/README.md); hardware/index/release-acquire.md:28; PTX S:6981-6985, S:7099-7108, S:7116-7119, S:7147-7160
+status HW+ · B
+note T1643's quad relaxedsys_acquiresys, the writer half's control: stale in 810,595 (ptxas 13.3), 805,139 (12.9) and 1,156,160 (the driver JIT) of 545,587,200, all under levers 9 and 25, none under lever 0, never torn: the relaxed flag (ST.E.STRONG.SYS) overtook the whole volatile store (STG.E.128.STRONG.SYS).
+note Program clean (PTX): volatile accesses are relaxed at .sys (S:6981-6985), so x's store and load are strong, of scopes including each other's thread, and morally strong (S:7099-7108): no data race (S:7116-7119), though the relaxed flag store heads no release pattern (S:7147-7160) and nothing orders them.
+note T1643's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound; its payload {P0, P1, P0, P1}).
+expect allowed
+program clean
+grid 2
+decl .global .align 128 .b32 x[4];
+decl .global .align 128 .u32 flag;
+thread 0 0
+  mov.u32 %r1, 0x11223344;
+  mov.u32 %r2, 0x55667788;
+  st.volatile.global.v4.b32 [x], {%r1, %r2, %r1, %r2};
+  cvta.global.u64 %rd2, flag;
+  st.relaxed.sys.u32 [%rd2], 1;
+thread 1 0
+  LP:
+  ld.global.acquire.sys.b32 %r0, [flag];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.volatile.global.v4.b32 {%r4, %r5, %r6, %r7}, [x];
+reads 1 1 0

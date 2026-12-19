@@ -3,11 +3,13 @@
 two to four), with its inputs; for each form a single-entry PTX module for the GPU, its input rows, and, per input row
 and machine result, a single-thread litmus file for the model.
 
-    gen.py forms OUT [--seed S] [--rand N] [--chains K] [--family all|kernel|every|bits]
+    gen.py forms OUT [--seed S] [--rand N] [--chains K] [--family all|kernel|every|bits|hwforms]
         writes OUT/forms.json, OUT/ptx/<id>.ptx (one entry `probe`) and OUT/in/<id>.bin (rows of 8-byte slots,
         little-endian, one slot per source), and OUT/manifest.tsv (id, rows, input slots, output slots). `--family
         kernel`: the central kernels' register computations with an immediate operand instead (`kernel_forms`);
-        `every`: both; `bits`: `popc`, `clz`, `shf`, `prmt` (`bit_forms`). Every family carries the controls.
+        `every`: both; `bits`: `popc`, `clz`, `shf`, `prmt` (`bit_forms`); `hwforms`: integer `abs`, `dp4a`,
+        `dp2a`, the 6-bit float conversions, `ue8m0x2` to `bf16x2`, stochastic rounding `cvt.rs` and four float
+        spellings (`hwforms_forms`). Every family carries the controls.
     gen.py litmus OUT RESULTS... LITDIR
         RESULTS: directories of <id>.out files (rows of 8-byte output slots, as the harness writes). Writes one litmus
         file per distinct (form, row, result) into LITDIR, its twin `<name>.x.litmus` with every result's bit 0 flipped
@@ -20,6 +22,7 @@ destination (`st.global`); a predicate source is set by `setp.ne.u32` from a 32-
 stored through `selp.u32 1, 0` (the same lines on both sides).
 """
 import json
+import math
 import os
 import random
 import re
@@ -37,7 +40,9 @@ LUTS = [0x00, 0xff, 0xf0, 0xcc, 0xaa, 0x96, 0xe8, 0xea, 0x80, 0xfe, 0x1e, 0x6a, 
 
 # Floating-point formats: (exponent bits, fraction bits, element bits), e4m3 with no infinities (S:3500-3530).
 FMTS = {'f64': (11, 52, 64), 'f32': (8, 23, 32), 'f16': (5, 10, 16), 'bf16': (8, 7, 16), 'e4m3': (4, 3, 8),
-        'e5m2': (5, 2, 8)}
+        'e5m2': (5, 2, 8), 'e2m3': (2, 3, 8), 'e3m2': (3, 2, 8), 'e2m1': (2, 1, 4)}
+# The formats without infinities or NaNs: every code a finite number (S:3433-3501).
+FINITE = ('e2m3', 'e3m2', 'e2m1')
 # A value class: a scalar format, or a packed one (its element format and count), and its register kind.
 FCLS = {'f64': ('f64', 1, 'd'), 'f32': ('f32', 1, 'r'), 'f16': ('f16', 1, 'h'), 'bf16': ('bf16', 1, 'h'),
         'f32x2': ('f32', 2, 'd'), 'f16x2': ('f16', 2, 'r'), 'bf16x2': ('bf16', 2, 'r'), 'e4m3x2': ('e4m3', 2, 'h'),
@@ -187,6 +192,8 @@ def reg(kind, n):
 class Form:
     nrand = None   # random rows, if not the run's
     cap = None     # rows of the edge cross product kept, if not 900
+    rows = None    # the rows themselves, if given (`hwforms_forms`)
+    version = '8.8'   # the module's PTX ISA version
 
     def __init__(self, fid, family, lines, srcs, dsts, note=''):
         # srcs: [(register, class, width)]; class 'val' (a value of the width), 'amt' (a 32-bit count), 'pred'
@@ -466,6 +473,186 @@ def float_forms():
     return F
 
 
+def f32_bits(x):
+    """The f32 encoding of a number f32 holds exactly (a Python float)."""
+    return struct.unpack('<I', struct.pack('<f', x))[0]
+
+
+def fmt_values(fmt):
+    """The positive finite values of a narrow format, ascending (S:3433-3501): e4m3's 0x7f is its NaN, e5m2's top
+    exponent infinities and NaNs; the 6- and 4-bit formats have neither."""
+    e, m, _ = FMTS[fmt]
+    bias = (1 << (e - 1)) - 1
+    out = []
+    for c in range(1 << (e + m)):
+        ex, fr = c >> m, c & ((1 << m) - 1)
+        if fmt == 'e4m3' and c == 0x7f or fmt not in FINITE + ('e4m3',) and ex == (1 << e) - 1:
+            continue
+        out.append(fr * 2.0 ** (1 - bias - m) if ex == 0 else ((1 << m) + fr) * 2.0 ** (ex - bias - m))
+    return out
+
+
+F32_SPECIAL = [0, 1, 0x7fffff, 0x800000, 0x7f7fffff, 0x7f800000, 0x7fc00000, 0x7f800001, 0x7fffffff, 0x7fa00000]
+
+
+def narrow_inputs(fmt, rng, nrand=300):
+    """f32 inputs for a conversion to fmt: every value of the format and its f32 neighbours, each midpoint (a tie) and
+    its neighbours, values just past the largest finite (satfinite) and far past it, values below the least
+    subnormal, f32's zeros, subnormals, infinities and NaNs, both signs, and random f32s in and around the range."""
+    vs = fmt_values(fmt)
+    xs = set(F32_SPECIAL)
+    for v in vs:
+        x = f32_bits(v)
+        xs |= {x, x + 1} | ({x - 1} if x else set())
+    big = vs[-1]
+    ulp_max = big - vs[-2]
+    for v, w in list(zip(vs, vs[1:])) + [(big, big + ulp_max), (big + ulp_max, big + 2 * ulp_max)]:
+        x = f32_bits((v + w) / 2)
+        xs |= {x - 1, x, x + 1}
+    for v in (big * 2, big * 4, 2.0 ** 20, 1e30, vs[1] / 4, vs[1] * 0.75, 2.0 ** -126):
+        xs.add(f32_bits(v))
+    lo, hi = math.frexp(vs[1])[1] - 4, math.frexp(big)[1] + 2
+    for _ in range(nrand):
+        if rng.r.random() < 0.2:
+            xs.add(rng.r.getrandbits(31))
+        else:
+            xs.add(((rng.r.randint(lo, hi) + 127 - 1) << 23) | rng.r.getrandbits(23))
+    xs = sorted(x for x in xs if x < 0x80000000)
+    return xs + [x | 0x80000000 for x in xs]
+
+
+def rs_inputs(fmt, rng, binades, nrand=6):
+    """f32 inputs for stochastic rounding to fmt (m fraction bits): in each binade 2^E, the kept bits random and the
+    bits below the destination's last place (D of them; more for a subnormal result) zero, one, all ones, the half
+    and its neighbours, each rbits field's alignment (a single bit at D-8, D-13, D-16 and the bits below it), the
+    fractions 1 - 2^-j (j = 1..16) and just below them (each random bit's weight), and random; both signs; with the
+    f32 specials."""
+    e, m, _ = FMTS[fmt]
+    bias = (1 << (e - 1)) - 1
+    emin = 1 - bias
+    xs = set(F32_SPECIAL)
+    for E in binades:
+        if not -149 <= E <= 127:
+            continue
+        D = 23 - m + max(0, emin - E)
+        sub = E < -126
+        top = 23 if not sub else 23 - (-126 - E)   # the f32 fraction bits of the binade's leading one
+        D -= 23 - top                               # an f32 subnormal input has fewer bits to discard
+        ts = {0, 1, (1 << D) - 1, 1 << (D - 1), (1 << (D - 1)) - 1, (1 << (D - 1)) + 1, 3 << (D - 2)}
+        for k in (8, 13, 16, 4, 2):
+            if D > k:
+                ts |= {1 << (D - k), (1 << (D - k)) - 1, (1 << (D - k)) + 1}
+        # the discarded fraction 1 - 2^-j and just below it: a random bit of weight 2^-j carries at the first only
+        ts |= {(1 << D) - (1 << (D - j)) - z for j in range(1, 17) if j < D for z in (0, 1)}
+        ts |= {rng.r.getrandbits(D) for _ in range(nrand)}
+        for t in ts:
+            if D <= top:
+                kept = rng.r.getrandbits(top - D) << D
+            else:
+                kept = 0
+            frac = kept | (t & ((1 << min(D, top)) - 1))
+            if sub:
+                xs.add((1 << top) | frac)
+            else:
+                xs.add(((E + 127) << 23) | frac)
+    xs = sorted(x for x in xs if x < 0x80000000)
+    return xs + [x | 0x80000000 for x in xs]
+
+
+RBITS = sorted({0, 0xffffffff, 0x55555555, 0xaaaaaaaa, 0x7fff7fff, 0x80008000, 0x1fff1fff, 0x0fff0fff, 0x00ff00ff,
+                0xff00ff00, 0x7f7f7f7f, 0x80808080, 0x0f0f0f0f, 0xf0f0f0f0} | {1 << k for k in range(32)} |
+               {0xff << (8 * j) for j in range(4)} | {0xffff << (16 * j) for j in range(2)} |
+               {0xfff << (16 * j) for j in range(2)} | {0x1fff << (16 * j) for j in range(2)})
+
+
+def hwforms_forms(rng):
+    """TRIHWFORMS1's forms: integer `abs` at each width (its minimum among the edges); `dp4a` and `dp2a` at every
+    type pair on packed bytes 0x00, 0x01, 0x7f, 0x80, 0xff and their neighbours with accumulators at the extremes;
+    `cvt` to the 6-bit formats from f32 (`.rn`, `.relu`) on every value, neighbour and tie, and from them
+    and `ue8m0x2` to `f16x2`/`bf16x2` on all 65,536 inputs; stochastic rounding `cvt.rs` to every destination class
+    on structured inputs crossed with structured random bits; and four float spellings the corpus uses."""
+    F = []
+    for t, k, w in (('s16', 'h', 16), ('s32', 'r', 32), ('s64', 'd', 64)):
+        a, d = reg(k, 1), reg(k, 5)
+        f = Form(f"abs.{t}", 'abs', [f"abs.{t} {d}, {a};"], [(a, 'val', w)], [(d, k)])
+        f.nrand = 512
+        F.append(f)
+    # dp4a, dp2a: packed bytes
+    bs = [0x00, 0x01, 0x02, 0x7e, 0x7f, 0x80, 0x81, 0xfe, 0xff]
+    words = {b * 0x01010101 for b in bs} | {b << (8 * i) for b in bs for i in range(4)}
+    words |= {sum(rng.r.choice(bs) << (8 * i) for i in range(4)) for _ in range(24)}
+    words |= {rng.r.getrandbits(32) for _ in range(24)} | {0x7fff8000, 0x80007fff, 0xffff0001, 0x00017fff}
+    words = sorted(words)
+    accs = [0, 1, 0xffffffff, 0x7fffffff, 0x80000000, 0x7ffffff0, 0x80000010]
+    dprows = []
+    for x in words:
+        for y in words:
+            dprows.append([x, y, rng.r.choice(accs + [rng.r.getrandbits(32)])])
+    dprows += [[rng.r.getrandbits(32) for _ in range(3)] for _ in range(1024)]
+    for at in ('u32', 's32'):
+        for bt in ('u32', 's32'):
+            for op in ('dp4a', 'dp2a.lo', 'dp2a.hi'):
+                f = Form(f"{op}.{at}.{bt}", op.split('.')[0], [f"{op}.{at}.{bt} %r5, %r1, %r2, %r3;"],
+                         [('%r1', 'val', 32), ('%r2', 'val', 32), ('%r3', 'val', 32)], [('%r5', 'r')])
+                f.rows = dprows
+                F.append(f)
+    # f32 to the 6-bit formats, two sources
+    for fmt in ('e3m2', 'e2m3'):
+        xs = narrow_inputs(fmt, rng)
+        n = len(xs)
+        rows = [[xs[i], xs[(i + n // 2 + 1) % n]] for i in range(n)]
+        rows += [[rng.r.getrandbits(32), rng.r.getrandbits(32)] for _ in range(256)]
+        for md in ('rn.satfinite', 'rn.satfinite.relu'):   # `.rz` here needs sm_107f (S:20370-20374)
+            f = Form(f"cvt.{md}.{fmt}x2.f32", 'narrow', [f"cvt.{md}.{fmt}x2.f32 %rs5, %r1, %r2;"],
+                     [('%r1', 'f32', 32), ('%r2', 'f32', 32)], [('%rs5', 'h')])
+            f.rows = rows
+            F.append(f)
+    # to f16x2 and bf16x2 from the 6-bit formats and ue8m0, every 16-bit input
+    every16 = [[v] for v in range(1 << 16)]
+    for src in ('e2m3x2', 'e3m2x2', 'ue8m0x2'):
+        for dst in (('f16x2', 'bf16x2') if src != 'ue8m0x2' else ('bf16x2',)):
+            f = Form(f"cvt.rn.{dst}.{src}", 'narrow', [f"cvt.rn.{dst}.{src} %r5, %rs1;"], [('%rs1', 'val', 16)],
+                     [('%r5', 'r')])
+            f.rows = every16
+            if dst == 'bf16x2' and src != 'ue8m0x2':
+                f.version = '9.2'   # S:20191
+            F.append(f)
+    # stochastic rounding: each destination's inputs in every source position, crossed with structured random bits
+    rs = [('bf16x2', 'bf16', 2, list(range(-136, -118)) + list(range(-3, 4)) + list(range(124, 128))),
+          ('f16x2', 'f16', 2, range(-28, 17)), ('e4m3x4', 'e4m3', 4, range(-12, 10)),
+          ('e5m2x4', 'e5m2', 4, range(-19, 17)), ('e2m3x4', 'e2m3', 4, range(-6, 5)),
+          ('e3m2x4', 'e3m2', 4, range(-8, 7)), ('e2m1x4', 'e2m1', 4, range(-4, 5))]
+    for dst, fmt, nsrc, binades in rs:
+        xs = rs_inputs(fmt, rng, binades)
+        n = len(xs)
+        offs = [0, n // 4 + 1, n // 2 + 3, 3 * n // 4 + 5][:nsrc]
+        rows = []
+        for r in RBITS:
+            rows += [[xs[(i + o) % n] for o in offs] + [r] for i in range(n)]
+        for _ in range(2):
+            rows += [[xs[(i + o) % n] for o in offs] + [rng.r.getrandbits(32)] for i in range(n)]
+        rows += [[rng.r.getrandbits(32) for _ in range(nsrc + 1)] for _ in range(512)]
+        srcs = [(f"%r{i + 1}", 'f32', 32) for i in range(nsrc)] + [('%r6', 'val', 32)]
+        ops = '%r1, %r2' if nsrc == 2 else '{%r1, %r2, %r3, %r4}'
+        d, dk = ('%rs5', 'h') if dst == 'e2m1x4' else ('%r5', 'r')
+        mods = ['', '.relu', '.satfinite', '.relu.satfinite'] if nsrc == 2 else ['.satfinite', '.relu.satfinite']
+        for md in mods:
+            f = Form(f"cvt.rs{md}.{dst}.f32", 'rs', [f"cvt.rs{md}.{dst}.f32 {d}, {ops}, %r6;"], srcs, [(d, dk)])
+            f.rows = rows
+            F.append(f)
+    # the corpus's float spellings, on the harness's float edges and random rows
+    for line, ns, dst, note in (("fma.rm.f32 %r5, %r1, %r2, %r3;", 3, ('%r5', 'r'), ''),
+                                ("sub.ftz.f32 %r5, %r1, %r2;", 2, ('%r5', 'r'), ''),
+                                ("setp.equ.f32 %p5, %r1, %r2;", 2, ('%p5', 'p'), ''),
+                                ("setp.equ.f32 %p5, %r1, 0f7F800000;", 1, ('%p5', 'p'), '.inf'),
+                                ("setp.equ.f32 %p5, %r1, 0f00000000;", 1, ('%p5', 'p'), '.zero'),
+                                ("min.ftz.f32 %r5, %r1, %r2;", 2, ('%r5', 'r'), '')):
+        f = Form(line.split()[0] + note, 'float', [line], [(f"%r{i + 1}", 'f32', 32) for i in range(ns)], [dst])
+        f.nrand, f.cap = 2048, 4096
+        F.append(f)
+    return F
+
+
 COMPUTE = ('add', 'sub', 'mul', 'mad', 'div', 'rem', 'min', 'max', 'neg', 'abs', 'and', 'or', 'xor', 'not', 'shl', 'shr',
            'bfe', 'bfi', 'brev', 'bfind', 'lop3', 'setp', 'selp', 'set', 'cvt', 'mov', 'fma', 'rcp')
 IMM = re.compile(r'^-?(0[xX][0-9a-fA-F]+|0[fFdD][0-9a-fA-F]+|\d+)$')
@@ -647,7 +834,7 @@ def out_bytes(f):
 
 def ptx_module(f, target):
     body = load_lines(f, True) + f.lines + store_lines(f, True)
-    return f""".version 8.8
+    return f""".version {f.version}
 .target {target}
 .address_size 64
 
@@ -719,6 +906,8 @@ def all_forms(seed, chains, family='all'):
         F = F + kernel_forms()
     elif family == 'bits':
         F = bit_forms() + [by[orig] for orig, _ in CONTROLS[:7]]
+    elif family == 'hwforms':
+        F = hwforms_forms(Rng(seed * 7919 + 5)) + [by[orig] for orig, _ in CONTROLS[:7]]
     ids = {f.id for f in F}
     for orig, line in CONTROLS:
         if orig not in ids:
@@ -740,6 +929,8 @@ def cmd_forms(out, seed, nrand, chains, target, family):
         rng = Rng(seed * 1000003 + idx)
         if getattr(f, 'control_of', None):
             rows = rows_of[f.control_of]
+        elif f.rows is not None:
+            rows = f.rows
         else:
             n = f.nrand if f.nrand is not None else nrand if f.family != 'chain' else max(64, nrand // 2)
             rows = rows_for(f.srcs, rng, n, f.cap or 900)

@@ -55,7 +55,8 @@ program, which stands for a module whose address size is 64, since a litmus file
   the launch places a tensor map at `.param` variable `MAP`'s generic address (`Env.tmap`, `Front.tmapOf`; the host's
   map, S:5520–5526) over `.global` variable `TENSOR`: its element type, each dimension's size in elements, the byte
   strides of dimensions 1 and up, the box and the traversal steps per dimension, and the swizzle span and atom (16
-  where none is given).
+  where none is given). `MAP`'s first 128 bytes hold the map's bits (`Front.mapBits`), and the launch reads any 128
+  bytes as the map they encode (`Env.mapOf`, `Front.mapOfBits`).
 - `values V…`: additional values for the search to try (`domOf`).
 -/
 
@@ -348,7 +349,7 @@ def launch (d : Decoded) (V : Vars) (fuel : Nat) (vs : List Nat) (absent free : 
        mapa := th.env.mapa, ctaSize := th.env.ctaSize,
        cluSize := th.env.cluSize, bar := fun b => idx (th.env.bar b), round := fun m => idx (th.env.round m),
        meet := fun n => idx (th.env.meet n), arch := th.env.arch,
-       alloc := th.env.alloc.map idx, tmap := th.env.tmap, wg := th.env.wg.map idx,
+       alloc := th.env.alloc.map idx, tmap := th.env.tmap, mapOf := th.env.mapOf, wg := th.env.wg.map idx,
        wgLanes := th.env.wgLanes,
        pair := th.env.pair.map fun p => ⟨fun i => ((locOf i).bind p.peer).map idx, idx p.hand⟩ } : Env Reg Nat)
   let initOf : Nat → Lachesis.Val := fun i => match locOf i with

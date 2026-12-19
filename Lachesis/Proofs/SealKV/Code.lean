@@ -233,7 +233,7 @@ private instance (l : Flow.Line) : Decidable (StoreWindow l) := by
   cases i <;> unfold StoreWindow <;> infer_instance
 
 structure Decoded (d : KDecoded) : Prop where
-  cluster : d.cluster = 1
+  peers : d.peers = false
   paired : d.paired = false
   sregs : d.sregs = [.ctaid .x, .ntid .x, .tid .x]
   noShared : ∀ v ∈ d.V.vars, v.space ≠ .shared
@@ -262,7 +262,7 @@ structure Decoded (d : KDecoded) : Prop where
 
 instance (d : KDecoded) : Decidable (Decoded d) := by
   let P : Prop :=
-    d.cluster = 1 ∧ d.paired = false ∧ d.sregs = [.ctaid .x, .ntid .x, .tid .x] ∧
+    d.peers = false ∧ d.paired = false ∧ d.sregs = [.ctaid .x, .ntid .x, .tid .x] ∧
       (∀ v ∈ d.V.vars, v.space ≠ .shared) ∧ (d.V.vars.map (·.name)).Nodup ∧
       (d.params.map (·.name)).Nodup ∧ d.params.map (fun v => (v.base,v.size,v.align)) = layout ∧
       (∀ q ∈ d.params, ∀ v ∈ d.params, v ≠ q → Apart v.base v.size q.base q.size) ∧

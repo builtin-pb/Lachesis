@@ -63,6 +63,8 @@ def bytes (x : Tensor) := width ℓ x * elements ℓ x
 floating-point argument, input, approximation result or intermediate score. -/
 structure Launch (d : KDecoded) : Prop where
   admits : ℓ.Admits d
+  /-- Clusters of one CTA (S:1681–1685); a launch at another cluster shape is not covered. -/
+  cluster : ℓ.cluster = (1, 1, 1)
   /-- One block per token, one warp per group. No dynamic shared memory
   or tensor maps (deepseek:390–394,569–574). Admits gives 0 < tokens < 2^31. -/
   grid : ℓ.grid.2 = (1, 1)

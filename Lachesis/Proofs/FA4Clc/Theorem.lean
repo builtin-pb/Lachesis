@@ -75,7 +75,8 @@ open Front
 open Lachesis.Float (bf16)
 
 /-- The PTX decodes. For every launch its contract admits, no execution races, reads uninitialized
-memory, takes an undefined step, faults or hangs, and some complete run has an admitted execution. -/
+memory, takes an undefined step, faults or hangs, and, where the kernel's tile copies read the maps the launch places
+(`Exist.PlacedMaps`), some complete run has an admitted execution. -/
 theorem causal :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ, Contract ℓ d →
       (ℓ.prog d).Safe ∧ realizable ℓ d := by

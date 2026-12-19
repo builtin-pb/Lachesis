@@ -41,19 +41,22 @@ open FloatLib.Floats.Formats.BinaryInterchange
 /-! ## Formats and their elements -/
 
 /-- A floating-point format: its exponent and fraction widths and special codes (FloatLib's `FloatFormat`), and the
-number of low bits its reader ignores, 13 for `.tf32`, which is read from a 32-bit register, and 0 for every other
-format. -/
+bits around an element that its reader ignores: `low` below it, 13 for `.tf32`, which is read from a 32-bit register,
+and `high` above it, 2 for `.e2m3` and `.e3m2`, each held in a byte "where each .b8 element has 6-bit floating point
+value and 2 MSB bits padded with zeros" (S:3473–3487); 0 for every other format. -/
 structure Fmt extends FloatFormat where
   low : Nat := 0
+  high : Nat := 0
   deriving DecidableEq, Repr
 
-/-- The width an element occupies; for `.tf32`, its 32-bit register. -/
-def Fmt.bits (f : Fmt) : Nat := f.bitWidth + f.low
+/-- The width an element occupies: for `.tf32`, its 32-bit register; for `.e2m3` and `.e3m2`, a byte. -/
+def Fmt.bits (f : Fmt) : Nat := f.bitWidth + f.low + f.high
 
-/-! The formats (S:3433–3471, S:3485–3498): `.f16`, `.bf16`, `.tf32` (read in a 32-bit register's high 19 bits), `.f32`,
-`.f64`, `.e4m3` (no infinity, one NaN code per sign, S:3446–3451), `.e5m2` and `.e2m1` (two exponent bits and one
+/-! The formats (S:3433–3487): `.f16`, `.bf16`, `.tf32` (read in a 32-bit register's high 19 bits), `.f32`,
+`.f64`, `.e4m3` (no infinity, one NaN code per sign, S:3446–3451), `.e5m2`, `.e2m1` (two exponent bits and one
 fraction bit, no infinity and no NaN, S:3466–3471: every code a number; FloatLib's layout, the OCP MX one, bias 1, its
-largest value 6). -/
+largest value 6), and `.e2m3` and `.e3m2` (two exponent bits and three fraction bits, three and two, likewise without
+infinity or NaN, S:3473–3487; the OCP MX layouts, biases 1 and 3, largest values 7.5 and 28). -/
 def f16 : Fmt := { toFloatFormat := .binary16 }
 def bf16 : Fmt := { toFloatFormat := .bfloat16 }
 def tf32 : Fmt := { toFloatFormat := .tf32, low := 13 }
@@ -62,6 +65,10 @@ def f64 : Fmt := { toFloatFormat := .binary64 }
 def e4m3 : Fmt := { toFloatFormat := .e4m3fn }
 def e5m2 : Fmt := { toFloatFormat := .e5m2 }
 def e2m1 : Fmt := { toFloatFormat := .e2m1 }
+-- each in a byte, its two high bits padding (S:3473–3480)
+def e2m3 : Fmt := { toFloatFormat := .e2m3, high := 2 }
+-- (S:3481–3487)
+def e3m2 : Fmt := { toFloatFormat := .e3m2, high := 2 }
 
 /-- A term of a sum, `sig · 2^(exp − frac)`: a signed significand `sig` and MMA-Sim's raw exponent `exp`, the exponent
 of the significand's place `2^frac`. -/
@@ -74,7 +81,7 @@ structure Term where
 /-- A product: significands multiply, raw exponents add (the MMA's products, `Numerics.dot`). -/
 def Term.mul (x y : Term) : Term := ⟨x.sig * y.sig, x.exp + y.exp, x.frac + y.frac⟩
 
-/-- Bits `x` in FloatLib's layout of `f`, with the ignored low bits dropped. -/
+/-- Bits `x` in FloatLib's layout of `f`, with the ignored low and high bits dropped. -/
 def Fmt.model (f : Fmt) (x : Nat) : Model f.toFloatFormat := .ofNatBits (x / 2 ^ f.low)
 
 /-- The number bits `x` encode, as a term, in IEEE 754's layout with the format's special codes; none for a NaN or an
@@ -100,8 +107,10 @@ def Fmt.canon (f : Fmt) : Nat := f.signMaskNat - 1
 /-! ## Exact values and the rounding -/
 
 /-- A rounding direction (S:11644–11661): to nearest, ties to even (`.rn`); toward zero (`.rz`); toward −∞ (`.rm`);
-toward +∞ (`.rp`). -/
-inductive Mode | rn | rz | rm | rp
+toward +∞ (`.rp`); or stochastic (`.rs`), away from zero when the "integer addition of the supplied random bits" to the
+discarded bits carries out of them (S:20073–20076): the `w` random bits `r` are added just below the last place kept,
+so the value rounds away when its discarded fraction plus `r / 2^w` reaches one (T1645). -/
+inductive Mode | rn | rz | rm | rp | rs (w r : Nat)
   deriving DecidableEq, Repr
 
 /-- An exact value: a NaN, PTX's canonical one when `canon` (S:12406, S:12538) and otherwise one PTX leaves unspecified
@@ -132,6 +141,7 @@ def Mode.rint (m : Mode) (neg : Bool) (n d : Nat) (k : Int) : Nat :=
     | .rz => false
     | .rm => neg
     | .rp => !neg
+    | .rs w x => (2 ^ w - x) * D ≤ 2 ^ w * t
   r + up.toNat
 
 /-- The magnitude's bits of `n / d · 2^q` (`n`, `d` positive, sign `neg`) rounded in mode `m` to `f`'s fraction bits
@@ -157,9 +167,9 @@ def Fmt.mag (f : Fmt) (m : Mode) (neg ftz : Bool) (n d : Nat) (q : Int) : Nat :=
 infinity of its sign (`Fmt.inf`), or the largest finite value where the mode rounds away from that infinity (`.rz`,
 `.rm` of a positive value, `.rp` of a negative one: IEEE 754 §7.4) or under `.satfinite`, which also takes an infinity
 there (S:20115–20124). A zero keeps its sign. A canonical NaN gives `Fmt.canon`; an unspecified one gives `none`,
-meaning any NaN of `f` (`AluOp.lanes`), but under `.satfinite` into a format without a NaN (`.e2m1`) the positive
-largest finite value: "NaN results are converted to positive MAX_NORM" (S:20120–20121). An overflow in a format without
-an infinity also gives `none`; only `.satfinite` conversions reach such a format (S:19862–19866). -/
+meaning any NaN of `f` (`AluOp.lanes`), but under `.satfinite` into a format without a NaN (`.e2m1`, `.e2m3`, `.e3m2`)
+the positive largest finite value: "NaN results are converted to positive MAX_NORM" (S:20120–20121). An overflow in a
+format without an infinity also gives `none`; only `.satfinite` conversions reach such a format (S:19862–19866). -/
 def Fmt.round (f : Fmt) (m : Mode) (ftz sf : Bool) : Ex → Option Nat
   | .nan c => if c then some f.canon else if sf && !f.supportsNaN then some f.maxFin else none
   | .inf neg => if sf then some (f.sign neg + f.maxFin) else f.inf neg

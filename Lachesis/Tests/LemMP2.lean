@@ -383,14 +383,14 @@ theorem init_cause {ini y : E} (hini : name ini = .own 0 0 0 0)
   · obtain ⟨bw, hbw⟩ := hcov (.own 1 0 3 0) rfl
     have ebw := Prog.ev_own hn hbw rfl
     have ey := Prog.ev_own hn hy rfl
-    exact sync_cause h hx (round_sync hn hinj hcov h ha0 (.inl hbw)) (not_mbarInitFence_acc ea0)
-      ⟨Prog.po_own hro ebw ey (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, ebw, ey]⟩ (proxy_own eini) (proxy_own ey)
+    exact sync_cause h hx (round_sync hn hinj hcov h ha0 (.inl hbw)) (not_restrictedFence_acc ea0)
+      (not_restrictedFence_acc ebw) ⟨Prog.po_own hro ebw ey (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, ebw, ey]⟩ (proxy_own eini) (proxy_own ey)
   all_goals
     obtain ⟨bw, hbw⟩ := hcov (.own 2 0 3 0) rfl
     have ebw := Prog.ev_own hn hbw rfl
     have ey := Prog.ev_own hn hy rfl
-    exact sync_cause h hx (round_sync hn hinj hcov h ha0 (.inr hbw)) (not_mbarInitFence_acc ea0)
-      ⟨Prog.po_own hro ebw ey (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, ebw, ey]⟩ (proxy_own eini) (proxy_own ey)
+    exact sync_cause h hx (round_sync hn hinj hcov h ha0 (.inr hbw)) (not_restrictedFence_acc ea0)
+      (not_restrictedFence_acc ebw) ⟨Prog.po_own hro ebw ey (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, ebw, ey]⟩ (proxy_own eini) (proxy_own ey)
 
 /-- Each producer's store is causally before the consumer's load of its slot: the wait returns on `bar`'s first phase,
 whose two arrivals are the producers' (`mb_handoff`). -/

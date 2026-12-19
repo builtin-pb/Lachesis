@@ -174,7 +174,7 @@ def Crew.memberAt (c : Crew Q) (winner : Nat → Nat → Fin 32)
   c.lane (t.2.val / 32) (t.2.val % 32) (t.2.val % 32 == (winner t.1 (t.2.val/32)).val)
 
 structure Blocks (s : Description Q) (d : KDecoded) (ℓ : KLaunch) (v : String) (finish : Q) : Prop where
-  single : d.cluster = (1,1,1)
+  single : ℓ.cluster = (1,1,1)
   unpaired : d.paired = false
   aligned : Warp.Blk ℓ
   positive : 0 < ℓ.nthreads

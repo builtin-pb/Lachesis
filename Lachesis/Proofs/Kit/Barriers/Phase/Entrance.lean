@@ -115,6 +115,7 @@ theorem published (B : Exec.Protocol.Prefix P runs G)
   obtain ⟨xs,ys,eq,le⟩ := h.before _ (c.member hs hj _) _ _ init
   obtain ⟨thread,obj,read⟩ := ordinary arr
   obtain ⟨z,root,result,path⟩ := Starts.publish hf (starts _ _ hs hj) B sent eq le source thread obj read sync
+    (Exec.not_restrictedFence_acc hy)
   exact ⟨z,⟨s,j,hs,hj,root⟩,result.trans state.symm,path⟩
 
 end Report

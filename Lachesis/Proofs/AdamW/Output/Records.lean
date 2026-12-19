@@ -87,7 +87,7 @@ theorem Visit.bytes (v : Visit ℓ d t x c base) (hc : Contract ℓ d) (hd : Par
     ((active_iff (hi.trans_le (min_le_left _ _))).mp hi) hj] at hfp
   obtain ⟨_,_,hm⟩ := Option.bind_eq_some_iff.mp hfp
   have he (a : Nat) : (ℓ.env d t.1 t.2).locate (.sp .global) 1 a = ℓ.allocLoc 1 a := by
-    cases h : (d.vars ℓ.dyn).locateIn (ℓ.clusters d) t.1 t.2 (.sp .global) 1 a with
+    cases h : (d.vars ℓ.dyn).locateIn (ℓ.clusters) t.1 t.2 (.sp .global) 1 a with
     | none => simp [KLaunch.env,Front.threadEnv,KLaunch.locate,h]
     | some l =>
       have hl : (ℓ.env d t.1 t.2).locate (.sp .global) 1 a = some l := by

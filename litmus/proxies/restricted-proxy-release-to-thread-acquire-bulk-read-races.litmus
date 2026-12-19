@@ -1,0 +1,24 @@
+name The restricted proxy release paired with the restricted thread acquire fence.acquire.sync_restrict::shared::cluster instead of the proxy acquire: the acquire sequence holds no .acquire proxy fence, so the peer's bulk copy races the generic store
+records PTX S:27046-27054, S:27104-27106
+status PTX
+note Twin of the pair with the proxy acquire (litmus/proxies/remote-restricted-proxy-release-relaxed-arrive-refill-held, clean); only the acquire's proxy bit differs.
+expect bad
+block 2
+decl .global .align 16 .u32 dst[4];
+decl .global .u32 f;
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.v4.u32 [stage], {%r1, %r1, %r1, %r1};
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [f], 1;
+thread 0 1
+  L:
+  ld.relaxed.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final dst = 0

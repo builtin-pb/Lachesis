@@ -97,7 +97,7 @@ theorem scores_exact (h : Point y 96 1 3 12 (beforeCount y bias)) :
   obtain ⟨hv,h⟩ := h.storeWith rfl (by
       have e := shared_address (base := 0) (p := y.t.2.val) (by omega)
       rw [Nat.zero_add] at e; exact congrArg some e)
-    rfl (by decide) (by decide) (shared_bytes y.decoded y.t (p := y.t.2.val) (by omega))
+    rfl (by decide) (by decide) (shared_bytes y.decoded y.hc.cluster y.t (p := y.t.2.val) (by omega))
     (.shared .score)
   obtain ⟨b,hb,h⟩ := h.alu rfl rfl rfl (AluOp.gives_total _ (by decide) _) (by decide) (by decide)
   obtain ⟨s,hadd,h⟩ := h.alu rfl rfl rfl (AluOp.gives_total _ (by decide) _) (by decide) (by decide)
@@ -105,7 +105,7 @@ theorem scores_exact (h : Point y 96 1 3 12 (beforeCount y bias)) :
   router_alu h 3
   obtain ⟨hs,h⟩ := h.storeWith rfl (by
       exact congrArg some (shared_address (base := 256) (p := y.t.2.val) (by omega)))
-    rfl (by decide) (by decide) (shared_bytes y.decoded y.t (p := 256+y.t.2.val) (by omega))
+    rfl (by decide) (by decide) (shared_bytes y.decoded y.hc.cluster y.t (p := 256+y.t.2.val) (by omega))
     (.shared .bias)
   have hvl := AluOp.gives_f32_lt hfma
   have hsl := AluOp.gives_f32_lt hadd

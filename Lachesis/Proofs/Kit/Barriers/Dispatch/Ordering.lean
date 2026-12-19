@@ -28,14 +28,19 @@ variable {E : Type} {ℓ : KLaunch} {d : KDecoded} {m : Monitor} {v : String} {b
 theorem Posted.edge (P : L.Posted G name j n) : G.IssueEdge P.issue P.w :=
   ⟨Exec.obj_unit P.write,by rw [Exec.issueOf,P.write]⟩
 
-theorem Posted.forward (P : L.Posted G name j n) {y : E} (ne : P.w ≠ y)
+/-- A response write is in no tensormap proxy. -/
+theorem Posted.proxy_ne (P : L.Posted G name j n) : G.proxy P.w ≠ .tensormap :=
+  Exec.Writes.proxy_ne (by simp [Exec.Writes,Exec.acc?,P.write,Op.writes])
+
+/-- A response write's completion forwards it to a reader of no map (`hy`). -/
+theorem Posted.forward (P : L.Posted G name j n) {y : E} (ne : P.w ≠ y) (hy : G.proxy y ≠ .tensormap)
     (same : G.proxy P.w = G.proxy y → G.proxy P.w = .generic ∨ G.ctaOf P.w = G.ctaOf y)
     (via : G.BaseCause P.a y) : G.Cause P.w y := by
   have signal : G.obj P.a := Exec.obj_unit P.signal
   have comp : G.CompletedBy P.w P.a :=
     ⟨P.edge.1,.inl ⟨⟨_,P.edge.2,by rw [Exec.issueOf,P.signal]⟩,signal⟩⟩
   have bulk : G.IsBulk P.w := ⟨_,P.edge.2,by rw [Exec.asyncOp,P.event]; rfl⟩
-  exact Exec.Forwards.cross (T := fun e => e = y) (.inr ⟨bulk,comp⟩)
+  exact Exec.Forwards.cross (T := fun e => e = y) (by rintro _ rfl; exact .of P.proxy_ne hy (.inr ⟨bulk,comp⟩))
     (by rintro _ rfl; exact same) rfl ne via
 
 include he adm onto hn H in
@@ -50,10 +55,10 @@ theorem Posted.release (P : L.Posted G name j n) (bound : n < M)
   obtain ⟨q,ret,nq,_⟩ := L.wait_event onto hn lt wait level
   obtain ⟨a,send,_,sync⟩ := H.sends adm ret bound n (Nat.lt_succ_self _)
   obtain rfl := H.send_unique bound P.send send
-  have first : G.BasePath P.a q := .single (.inr (.inl ⟨sync,by
-    rintro ⟨_,_,_,bad⟩; cases P.signal.symm.trans bad⟩))
   obtain ⟨_,hit⟩ := L.wait_record lt wait level
   have atQ := ev_own hn nq hit
+  have first : G.BasePath P.a q := .single (.inr (.inl ⟨sync,
+    (fun ⟨_,_,_,_,bad⟩ => by cases P.signal.symm.trans bad),Exec.not_restrictedFence_acc atQ⟩))
   exact first.trans (Exec.CausalPo.ordinary (he.upTo.order atQ ev (.inl before))
     (by rw [Exec.tcgen05,atQ]) plain).base
 
@@ -64,7 +69,7 @@ theorem Posted.earlier {r} (P : L.Posted G name j n) (Q : L.Posted G name j r)
     (by rw [Q.count]; exact lt)
   have path := P.release he adm onto hn H bound (hk.trans Q.lt) wait count Q.event hk
     (by rw [Exec.tcgen05,Q.event]; rfl)
-  refine P.forward ne (fun _ => .inr ?_) ⟨_,_,.refl,.single Q.edge,.single path⟩
+  refine P.forward ne Q.proxy_ne (fun _ => .inr ?_) ⟨_,_,.refl,.single Q.edge,.single path⟩
   obtain ⟨_,_,_,_,_,cta,_⟩ := he
   simp only [Exec.ctaOf,Exec.thOf,P.write,Q.write,P.event,Q.event,cta]
   rfl
@@ -85,10 +90,10 @@ theorem Posted.reuse {r} (Q : L.Posted G name j r) (lt : n < r) (bound : n < M)
       ⟨LocalWord.fp v j (.mb (m.empty-base)),.rmw (.strong (.relaxed,.release) .cta) (.mb 1 0) (some .ret) z⟩)
     by rw [ownAt,List.getElem?_eq_getElem hi,record]; rfl)
   refine ⟨i,hi,act,eq,a,_,atA,?_⟩
-  have first : G.BasePath a q := .single (.inr (.inl ⟨sync,by
-    rintro ⟨_,_,_,bad⟩; cases atA.symm.trans bad⟩))
   obtain ⟨_,hit⟩ := L.wait_record (hk.trans Q.lt) wait (n := n+1) count
   have atQ := ev_own hn nq hit
+  have first : G.BasePath a q := .single (.inr (.inl ⟨sync,Exec.not_restrictedFence_acc atA,
+    Exec.not_restrictedFence_acc atQ⟩))
   exact first.trans (Exec.CausalPo.ordinary (he.upTo.order atQ Q.event (.inl hk))
     (by rw [Exec.tcgen05,atQ]) (by rw [Exec.tcgen05,Q.event]; rfl)).base
 
@@ -146,7 +151,7 @@ theorem Posted.later {r} (Q : L.Posted G name j r) (lt : n < r) (bound : n < M)
   have tail := (Exec.CausalPo.ordinary (he.upTo.order atF atA (.inl high))
     (by rw [Exec.tcgen05,atF]) (by rw [Exec.tcgen05,atA])).base
   have covers : G.ProxyCovers f y := by
-    refine ⟨_,_,_,_,atF,?_⟩
+    refine .inl ⟨_,_,_,_,atF,?_⟩
     intro byte mem
     rw [Exec.In,Exec.fp,ev] at mem
     obtain ⟨_,_,rfl⟩ := List.mem_map.mp mem
@@ -155,7 +160,8 @@ theorem Posted.later {r} (Q : L.Posted G name j r) (lt : n < r) (bound : n < M)
     rw [Exec.cluOf,cta,space,home]
     exact ⟨fun _ => rfl,rfl,fun _ => rfl⟩
   have ne : y ≠ Q.w := by rintro rfl; cases ev.symm.trans Q.write
-  exact Exec.Forwards.cross (T := fun e => e = Q.w) (.inl ⟨covers,path.reach⟩)
+  exact Exec.Forwards.cross (T := fun e => e = Q.w)
+    (by rintro _ rfl; exact .of (by simp [Exec.proxy,ev]) Q.proxy_ne (.inl ⟨covers,path.reach⟩))
     (fun _ _ => .inl (by rw [Exec.proxy,ev])) rfl ne
     ⟨_,_,.refl,.single Q.edge,.single (tail.trans reach)⟩
 

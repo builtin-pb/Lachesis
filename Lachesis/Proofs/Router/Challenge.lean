@@ -90,8 +90,8 @@ theorem decoded : Decoded d := Decoded.of y.hd
 theorem threads : y.t.2.val < 256 := by rw [← y.hc.nthreads]; exact y.t.2.isLt
 theorem cta : y.t.1.val < ℓ.grid.1 := by rw [← y.hc.nctas]; exact y.t.1.isLt
 theorem window : y.env.window = 0 := by
-  change (ℓ.clusters d).rank y.t.1.val * PTX.ctaSharedWindow = 0
-  rw [y.decoded.rank, Nat.zero_mul]
+  change (ℓ.clusters).rank y.t.1.val * PTX.ctaSharedWindow = 0
+  rw [KLaunch.clusters, y.hc.cluster, Clusters.rank_one, Nat.zero_mul]
 
 end Challenge
 

@@ -23,7 +23,7 @@ variable {m : Monitor} {role : Nat} {d : KDecoded} {p : Program} {inp : Inputs}
 the continuation. -/
 structure Located (m : Monitor) (ℓ : KLaunch) (d : KDecoded) (t : Fin ℓ.nctas × Fin ℓ.nthreads)
     (region : String) (base : Nat) : Prop where
-  shape : d.cluster = (1,1,1)
+  shape : ℓ.cluster = (1,1,1)
   supports : ∀ {g i}, (g,i) ∈ d.body → ∃ u, uses i = some u
   must : ∀ {s : State} {q g i a}, m.signal q (g,i) (s.val ((ℓ.prog d).env t)) = some a → a ≠ .quiet →
     g = none ∧ i.mask = none ∧ Can ((ℓ.prog d).env t) s i

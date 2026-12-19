@@ -40,6 +40,9 @@ structure Contract (d : KDecoded) : Prop where
   /-- Ordinary kernel launch with one argument per parameter and disjoint allocations
   (multi_tensor_apply.cuh:92–93, Front.KLaunch.Admits). -/
   admits : ℓ.Admits d
+  /-- An ordinary launch, with no cluster dimension: each CTA its own cluster (multi_tensor_apply.cuh:92–93,
+  S:1681–1685). -/
+  cluster : ℓ.cluster = (1, 1, 1)
   /-- Scalar grid and block dimensions, one CTA per table entry, at most 320,
   512 threads per CTA (multi_tensor_apply.cuh:18–19,82–93, adam.cu:18,724–728). -/
   grid : ℓ.grid.2 = (1, 1) ∧ ℓ.grid.1 ≤ 320

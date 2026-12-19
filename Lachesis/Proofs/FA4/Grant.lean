@@ -48,7 +48,7 @@ private theorem full_span {a : Nat} {cs : List Loc}
     have hidx : i < cs.length := hlen.symm ▸ (List.getElem?_eq_some_iff.mp hi).1
     have hloc := hget i
     rw [hi, Option.bind_some, List.getElem?_eq_getElem hidx] at hloc
-    change (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t (.sp .tmem) 1 (tmemAt a r j) = some _ at hloc
+    change (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t (.sp .tmem) 1 (tmemAt a r j) = some _ at hloc
     simp only [Vars.locateIn] at hloc
     split at hloc
     · assumption

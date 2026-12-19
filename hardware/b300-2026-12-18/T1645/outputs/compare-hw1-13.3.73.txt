@@ -1,0 +1,47 @@
+toolchain 13.3.73
+controls ctl.shr.s32:FAIL=299,differ=299,fired ctl.mul.hi.s64:FAIL=513,differ=513,fired ctl.bfe.s32:FAIL=399,differ=399,fired ctl.min.s16:FAIL=326,differ=326,fired ctl.setp.lt.s32:FAIL=398,differ=398,fired ctl.cvt.s32.s16:FAIL=104,differ=104,fired ctl.add.rn.f32:FAIL=276,differ=276,fired
+totals FAIL=2315 OPEN=3100 PASS=475675
+abs.s16	abs	428	OPEN=1 PASS=427
+abs.s32	abs	482	PASS=482
+abs.s64	abs	522	PASS=522
+dp4a.u32.u32	dp4a	9673	PASS=9673
+dp2a.lo.u32.u32	dp2a	9673	PASS=9673
+dp2a.hi.u32.u32	dp2a	9673	PASS=9673
+dp4a.u32.s32	dp4a	9673	PASS=9673
+dp2a.lo.u32.s32	dp2a	9673	PASS=9673
+dp2a.hi.u32.s32	dp2a	9673	PASS=9673
+dp4a.s32.u32	dp4a	9673	PASS=9673
+dp2a.lo.s32.u32	dp2a	9673	PASS=9673
+dp2a.hi.s32.u32	dp2a	9673	PASS=9673
+dp4a.s32.s32	dp4a	9673	PASS=9673
+dp2a.lo.s32.s32	dp2a	9673	PASS=9673
+dp2a.hi.s32.s32	dp2a	9673	PASS=9673
+cvt.rn.satfinite.e3m2x2.f32	narrow	1272	PASS=1272
+cvt.rn.satfinite.e2m3x2.f32	narrow	1272	PASS=1272
+cvt.rn.f16x2.e2m3x2	narrow	65536	PASS=65536
+cvt.rn.bf16x2.e2m3x2	narrow	65536	PASS=65536
+cvt.rn.f16x2.e3m2x2	narrow	65536	PASS=65536
+cvt.rn.bf16x2.e3m2x2	narrow	65536	PASS=65536
+cvt.rn.bf16x2.ue8m0x2	narrow	65536	OPEN=256 PASS=65280
+fma.rm.f32	float	6144	OPEN=1834 PASS=4310
+sub.ftz.f32	float	3204	OPEN=379 PASS=2825
+setp.equ.f32	float	3204	PASS=3204
+setp.equ.f32.inf	float	2082	PASS=2082
+setp.equ.f32.zero	float	2082	PASS=2082
+min.ftz.f32	float	3204	OPEN=36 PASS=3168
+shr.s32	shr	929	PASS=929
+mul.hi.s64	mul.hi	1192	PASS=1192
+bfe.s32	bfe	1506	PASS=1506
+min.s16	min	707	PASS=707
+setp.lt.s32	setp	1003	PASS=1003
+cvt.s32.s16	cvt	226	PASS=226
+add.rn.f32	float	1156	OPEN=297 PASS=859
+ctl.shr.s32	control	929	FAIL=299 PASS=630
+ctl.mul.hi.s64	control	1192	FAIL=513 PASS=679
+ctl.bfe.s32	control	1506	FAIL=399 PASS=1107
+ctl.min.s16	control	707	FAIL=326 PASS=381
+ctl.setp.lt.s32	control	1003	FAIL=398 PASS=605
+ctl.cvt.s32.s16	control	226	FAIL=104 PASS=122
+ctl.add.rn.f32	control	1156	FAIL=276 OPEN=297 PASS=583
+FAIL rows (not controls): 0
+verdict agree

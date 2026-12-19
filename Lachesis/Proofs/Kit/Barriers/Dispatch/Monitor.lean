@@ -81,7 +81,7 @@ def classify (q : Cursor) : Line → List Nat → List Nat → Option Signal
   | (none,.arrive (.strong (.relaxed,.release) .cta) .cluster ..),[a],[1,tx] =>
     if a == m.full && tx == 16 then some .expect else
     if a == m.empty && tx == 0 then some .ack else none
-  | (none,.tryCancel _ _ (some (.imm 1))),[a,b],[] =>
+  | (none,.tryCancel _ _ true),[a,b],[] =>
     if a == m.box && b == m.full then some .send else none
   | (none,.waitLoop .acquire .cta d _ .parity _ [] p false _),[a],bit::_ =>
     if d != p then none else

@@ -217,7 +217,7 @@ theorem tail_line (th : Th fill out) {z z' : TState Reg} {r : StepOut Loc}
   obtain ⟨k, hpc⟩ : ∃ k, z.pc = k := ⟨_, rfl⟩
   rw [hpc] at hl ⊢
   have hw : ((launch fill out).env d th.1 th.2).window = 0 := by
-    simp only [KLaunch.env, Front.threadEnv, KLaunch.clusters, hD.cluster, Clusters.rank_one, Nat.zero_mul]
+    simp only [KLaunch.env, Front.threadEnv, KLaunch.clusters, show (launch fill out).cluster = (1, 1, 1) from rfl, Clusters.rank_one, Nat.zero_mul]
   have hfullc : ((launch fill out).env d th.1 th.2).bytes .cluster 8 8 1152 = some full8 := by
     rw [KLaunch.line_cta th.1]; exact (env_sh hd th.2).2.2.1
   have halloc : ((launch fill out).env d th.1 th.2).alloc = some (.alloc 0) := by
@@ -842,7 +842,7 @@ theorem admits {d : KDecoded} (hd : decodeKernelText text = .ok d) {fill : Nat} 
   have hsg : sharedGeneric = 2 ^ 40 := rfl
   refine ⟨by simp [KLaunch.line], by simp [KLaunch.line], by simp [KLaunch.line, hD.params, params], fun q n h => ?_,
     fun A hA => ?_, fun k k' A A' hk hk' hne => ?_, fun A hA c' t' n h1 h2 => ?_, by simp [KLaunch.line],
-    by simp [KLaunch.line], KLaunch.implicit rfl hD.cluster (by rw [hdirs]; rfl)⟩
+    by simp [KLaunch.line], KLaunch.single rfl hD.peers (by rw [hdirs]; rfl)⟩
   · simp only [hD.params, params, KLaunch.line, List.zip_cons_cons, List.zip_nil_right, List.mem_cons,
       Prod.mk.injEq, List.not_mem_nil, or_false] at h
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> norm_num <;> omega
@@ -852,7 +852,7 @@ theorem admits {d : KDecoded} (hd : decodeKernelText text = .ok d) {fill : Nat} 
   · rcases k with _ | k <;> rcases k' with _ | k' <;> simp_all [KLaunch.line]
   · simp only [KLaunch.line, List.mem_singleton] at hA
     subst hA
-    rw [hD.locateIn_eq (.inl rfl), ite_eq_right (by omega)]
+    rw [hD.locateIn_eq (.inl rfl) (by rfl), ite_eq_right (by omega)]
 
 #print axioms defined
 #print axioms admits

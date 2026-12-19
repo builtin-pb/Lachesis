@@ -62,12 +62,12 @@ variable {clock : Thread ℓ → List (Moment LocalWord)} {marks : Thread ℓ �
 include C hf live
 
 private theorem posted (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((G.ev e).mapE name))
-    (hl : label t p s) (hs : s.sends = some (w,m,k))
+    (placed : PlacedLoads tape) (hl : label t p s) (hs : s.sends = some (w,m,k))
     (mark : (n,z) ∈ r.marks t) (pos : f.pos t n = p) (ha : name a = (r.entry t n).name t n) :
     SendAt f G t p s a := by
   obtain ⟨step,hr,_,emission⟩ := Report.checked hf mark
   have hi := (List.getElem?_eq_some_iff.mp hr).1
-  obtain ⟨i,cmd,ht⟩ := selected (C.source hl pos hi) hr
+  obtain ⟨i,line,cmd,ht⟩ := selected (C.source hl pos hi) hr
   have ok := (show (tape t).Live (runs t).length from ⟨le_rfl,live t⟩).earlier hi
   have own {j : Nat} {fp sc u b y}
       (ev : (step.own[j]?).bind (·[0]?) = some (.acc ⟨fp,.rmw sc u b y⟩)) (hu : contribution u) :
@@ -97,9 +97,10 @@ private theorem posted (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((G.e
        exact own ev trivial)
     | (obtain ⟨_,_,_,_,_,_,_,ev,_⟩ := bar_stage ht ok.2
        exact own ev trivial)
-    | (obtain ⟨issue,_,_,_,ev⟩ := load_stage ht
-       exact bulk ev issue)
     | (obtain ⟨issue,_,_,ev⟩ := commit_stage ht
+       exact bulk ev issue)
+    | (obtain ⟨issue,ev⟩ := load_stage ht
+       obtain ⟨_,_,_,ev⟩ := ev (placed _ _ _ _ _ _ hi line)
        exact bulk ev issue)
 
 private theorem acquired (hl : label t p s) (hs : s.returns = some (w,m))
@@ -108,7 +109,7 @@ private theorem acquired (hl : label t p s) (hs : s.returns = some (w,m))
     WaitAt f G t p s q := by
   obtain ⟨step,hr,_,emission⟩ := Report.checked hf mark
   have hi := (List.getElem?_eq_some_iff.mp hr).1
-  obtain ⟨i,cmd,ht⟩ := selected (C.source hl pos hi) hr
+  obtain ⟨i,-,cmd,ht⟩ := selected (C.source hl pos hi) hr
   have ok := (show (tape t).Live (runs t).length from ⟨le_rfl,live t⟩).earlier hi
   have read {j : Nat} {fp sc b y}
       (ev : (step.own[j]?).bind (·[0]?) = some (.acc ⟨fp,.read sc (.wait b) y⟩))
@@ -133,15 +134,16 @@ end Events
 /-- Use the same stream and elections that order the cancellation
 responses. The coordinate obligations are entirely local to a lane. -/
 theorem handoffs (path : Journey g G name tape (fun t => (runs t).length) h win v)
-    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
+    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
     (checked : Checked d g) (hr : (ℓ.prog d).Runs runs)
     (he : (ℓ.prog d).Executes runs G) (adm : G.Admitted)
     (inj : Function.Injective name)
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((G.ev e).mapE name))
     (live : ∀ t, ((tape t).st (runs t).length).fault = false)
+    (placed : PlacedLoads tape)
     (C : Coordinates tape f label (predicted (ℓ := ℓ) g win v) (actual tape win)) :
     Handoffs f label G := by
-  obtain ⟨r,hf,_,marks,blocks⟩ := projections path hd block checked hr he adm inj hn live
+  obtain ⟨r,hf,_,marks,blocks⟩ := projections path hd block single checked hr he adm inj hn live
   constructor
   intro t u p p' s s' w j m seat hl hs reached hc hl' hs' lt
   obtain ⟨n,hi,pos⟩ := reached
@@ -153,7 +155,7 @@ theorem handoffs (path : Journey g G name tape (fun t => (runs t).length) h win 
   rw [hc] at send
   obtain ⟨l,y,a,q,hit,ha,hq,edges⟩ := B.hand he adm inj rfl hc ret seen send lt
   have atSender := pin (show (actual tape win u)[k]? = some (l,y) by rw [← marks]; exact hit)
-  have sent := posted C hf live hn hl' hs' (List.mem_of_getElem? hit) atSender ha
+  have sent := posted C hf live hn placed hl' hs' (List.mem_of_getElem? hit) atSender ha
   exact ⟨sent.reached,a,q,sent,acquired C hf live hl hs (List.mem_of_getElem? seen) pos hq,edges⟩
 
 end Lachesis.FA4Clc.Proof.Routing

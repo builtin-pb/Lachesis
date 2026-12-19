@@ -84,7 +84,7 @@ structure Frame (a : Column) (z : Nat) (s : Row) (W : Nat → Prop) : Prop where
   product : ∃ p : Nat → Nat,
     (∀ k < 128, ∃ y, (AluOp.fcvt (.flt f32) a.fmt 2 1 .rn false false false).gives
       [s.P32 (2*(k/2)+1),s.P32 (2*(k/2))] y ∧ p k = bits y (16*(k%2)) 16) ∧
-    ∀ w, Numerics.chain (Numerics.dot ⟨.tc,a.fmt,a.fmt,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
+    ∀ w, Numerics.chain (Numerics.dot ⟨.tc,a.fmt,a.fmt,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       p (fun k => a.V (a.start z+k)) (s.O a.e) 8 = some w → W w
 
 /-- Visits in program order. The ballot may bypass a multiplication only

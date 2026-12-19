@@ -1,0 +1,21 @@
+name A thread arrives on its CTA's own mbarrier, then fence.release.sync_restrict::shared::cta and a relaxed flag; a peer that acquires the flag invalidates the mbarrier: the arrive is an operation on a .shared::cta object, so the restricted release orders it before the invalidation
+records PTX S:27046-27054, S:29452-29454
+status PTX
+note The model leaves an object's step out of a restricted release's class (D-RREL, at Exec.Releases), so the arrive races the invalidation and the program line is a MISS (the outcome holds, so the expect line names no departure); with fence.release.cluster the program is clean.
+expect allowed
+program clean
+block 2
+decl .global .u32 f;
+local .shared .align 8 .b64 b;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [b], 1;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [b];
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [f], 1;
+thread 0 1
+  L:
+  ld.acquire.cta.global.u32 %r1, [f];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra L;
+  mbarrier.inval.shared::cta.b64 [b];
+final f = 1

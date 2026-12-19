@@ -56,7 +56,7 @@ private theorem backward {w r : E} {l : L} {t : Th} {i i' k k' : Nat}
         fun _ _ x => (same x).symm⟩
     · exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hr⟩,by rw [Exec.proxy,Exec.proxy,hw,hr],fun _ _ => same⟩
     exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hw⟩,rfl,fun _ _ _ => Iff.rfl⟩
-  exact ha.scPerLoc S (fun a b => strong a b a.property b.property) ⟨r,.inl rfl⟩
+  exact ha.scPerLoc S (fun a b => .inl (strong a b a.property b.property)) ⟨r,.inl rfl⟩
     (.tail (b := ⟨w,.inr rfl⟩) (.single (.inl po)) (.inr (.inl ⟨l,rf⟩)))
 
 /-- A new failure without unit effects needs a meeting across the cut or a byte

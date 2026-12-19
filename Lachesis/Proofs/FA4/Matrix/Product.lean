@@ -63,8 +63,8 @@ theorem Part.located (hg : a.half < 2) (hj : a.j < 8)
   refine ⟨hok, ?_, hdst, mmaReads_at ?_ (by unfold op; split <;> rfl) ?_ ?_ hdst (dest_ne c _)⟩
   · change ((a.op B i z).arith ℓ.arch).isSome
     rwa [hc.arch]
-  · change (ℓ.clusters d).rank c * PTX.ctaSharedWindow = 0
-    rw [KLaunch.clusters, (single_of hd).1, Clusters.rank_one, Nat.zero_mul]
+  · change (ℓ.clusters).rank c * PTX.ctaSharedWindow = 0
+    rw [KLaunch.clusters, hc.cluster, Clusters.rank_one, Nat.zero_mul]
   · unfold op
     split
     · simp only [pv, left, shape, MmaKind.k, MmaKind.bits, ↓reduceIte]

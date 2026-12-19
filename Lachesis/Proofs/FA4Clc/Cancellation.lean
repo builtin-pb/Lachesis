@@ -41,19 +41,19 @@ structure Facts (G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) 
     Warp.Elections ℓ d runs (fun t => t.2.val%32 == (win t.1 (t.2.val/32)).val) ∧ Mailbox.Responses G tape
     (fun t => (description.crew.memberAt (ℓ := ℓ) win t).inp) (.mb 2336) index
 
-variable (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
+variable (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
   (maps : ∀ i ∈ [5,6,7,8], ∃ m ∈ FA4.mapAt ℓ d i, FA4.Tile m)
   (hr : (ℓ.prog d).Runs runs) (tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t))
 
-include hd block maps hr
+include hd block single maps hr
 
 set_option maxHeartbeats 1000000 in
 private theorem answers (events : (ℓ.prog d).Issued runs G) (ha : G.Admitted) (nc : ∀ e, ¬G.IsNc e) :
     Facts G tape := by
   obtain ⟨B,name,inj,units,hn⟩ := events
   obtain ⟨_,checked,_⟩ := identified hd
-  obtain ⟨reserve,only⟩ := checked.confined (spaces hd) block hr tape hn
-  obtain ⟨g,a,h,ready,free,_,tests,links,area⟩ := initial hd block maps hr B ha inj hn
+  obtain ⟨reserve,only⟩ := checked.confined (spaces hd) block single hr tape hn
+  obtain ⟨g,a,h,ready,free,_,tests,links,area⟩ := initial hd block single maps hr B ha inj hn
     (fun j b hb => reserve j b (List.mem_append_right _ hb))
   obtain ⟨win,el⟩ := Warp.live_winners hr
   obtain ⟨scans,f,tr,selected,seeds,guard,rules⟩ := area win tape el
@@ -75,13 +75,13 @@ include he
 theorem no_retry (ha : G.Admitted) :
     Facts G tape := by
   obtain ⟨_,checked,_⟩ := identified hd
-  exact answers hd block maps hr tape he.issued ha (checked.ready.coherent hr he)
+  exact answers hd block single maps hr tape he.issued ha (checked.ready.coherent hr he)
 
 theorem stalled {D : E → Prop} {H : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) {e // D e}}
     (hang : G.HangAt D) (hp : G.RestrictsTo D H) (ha : H.Admitted) :
     Facts H tape := by
   obtain ⟨_,checked,_⟩ := identified hd
-  apply answers hd block maps hr tape (he.issuedAt hang hp) ha _
+  apply answers hd block single maps hr tape (he.issuedAt hang hp) ha _
   rintro e ⟨_,_,_,_,_,ev⟩
   exact checked.ready.coherent hr he e.val ⟨_,_,_,_,_,hp.own_iff.mp ev⟩
 

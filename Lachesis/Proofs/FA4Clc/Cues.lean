@@ -30,11 +30,11 @@ def check (d : KDecoded) := audit d fun p g states =>
   description.crew.startup .boot 0 1 counters a qs &&
     [none,some false,some true].all (recycle a (.mb 2336) (.mb 2344) 14 16)) p g states
 
-theorem projected {d : KDecoded} (shape : d.cluster = (1,1,1) ∧ d.paired = false) (h : check d) :
+theorem projected {d : KDecoded} (unpaired : d.paired = false) (h : check d) :
     ∃ g, Checked d g ∧ steering d g ∧ ∃ a, cues.Free description d g a ∧
       Startup description.crew .boot a 0 1 counters ∧ ExpectSkippable g ∧ response.Accepted input d ∧
       Recycle a (.mb 2336) (.mb 2344) 14 16 := by
-  obtain ⟨g,ready,p,states,hp,bc,test⟩ := checked shape h
+  obtain ⟨g,ready,p,states,hp,bc,test⟩ := checked unpaired h
   obtain ⟨part,test⟩ := Bool.and_eq_true_iff.mp test
   obtain ⟨steer,area⟩ := Bool.and_eq_true_iff.mp part
   simp only [Factor.extra,Bool.and_eq_true,List.all_eq_true] at test

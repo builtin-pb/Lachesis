@@ -75,7 +75,7 @@ structure Marked (ℓ : KLaunch) (d : KDecoded) (c t : Nat) where
   band : Band
   region : String
   base : Nat
-  shape : d.cluster = (1,1,1)
+  shape : ℓ.cluster = (1,1,1)
   unpaired : d.paired = false
   single : ∃ bytes align init, (d.vars ℓ.dyn).vars.filter (·.space == .shared) =
     [⟨region,.shared,base,bytes,align,init⟩]
@@ -309,9 +309,9 @@ theorem commit (h : p.Inspected g (.commit a none) s)
   exact .inl ⟨(allowed (o := .counter) test (.inr rfl) hf mem).1,_,_,_,rfl⟩
 
 theorem cancel {inp place} (A : Addressed e inp place)
-    (h : p.Inspected g (.tryCancel a m (some (.imm 1))) s)
-    (ht : Took e s (.tryCancel a m (some (.imm 1))) r s') :
-    p.Fits (g,.tryCancel a m (some (.imm 1))) r := by
+    (h : p.Inspected g (.tryCancel a m true) s)
+    (ht : Took e s (.tryCancel a m true) r s') :
+    p.Fits (g,.tryCancel a m true) r := by
   obtain ⟨args,v,test⟩ := h rfl
   obtain ⟨x,y,hx,hy,rfl⟩ := Warp.mapM_two v
   obtain ⟨d,out,fp,response,v,eq,output,signal,rfl⟩ := A.cancellation hy ht

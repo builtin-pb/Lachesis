@@ -62,7 +62,7 @@ theorem ordinary (fit : Fit P) (hi : independent i)
     simp only [List.flatten_cons,List.flatten_nil,List.append_nil] at hx
     obtain ⟨_,hz,rfl⟩ := List.mem_map.mp hx
     exact element fit he (List.of_mem_zip (List.of_mem_zip hz).1).1
-  case atom | mbInit | mbInval | arrive | mbTx | test =>
+  case atom | mbInit | mbInval | arrive | mbTx | test | tmapReplace =>
     obtain ⟨_,_,_,he,_⟩ := h
     cases_type* And Exists
     subst_vars
@@ -338,6 +338,21 @@ private theorem dependent (fit : Fit P) (hi : ¬ independent i)
       rw [List.flatten_cons,List.flatten_nil,List.append_nil]
       exact matrix fit hls
     · apply meetStep_own h sync; simp
+  case cpFenceProxy =>
+    obtain ⟨_,_,_,_,⟨r0,_⟩,hm,ls,hls,h⟩ := h
+    have own : ∀ x ∈ r0.own.flatten, Placed P ((P.env t).meet s.meets) x := meetStep_own hm sync (by simp)
+    split at h <;> simp only [Option.bind_eq_some_iff,Option.some.injEq,Prod.mk.injEq] at h <;>
+      cases_type* And Exists <;> subst_vars <;> intro x hx <;>
+      simp only [List.flatten_cons,List.flatten_nil,List.flatten_append,List.cons_append,List.nil_append,
+        List.append_nil,List.mem_cons] at hx
+    · rcases hx with rfl | rfl | rfl | hx
+      · exact Data.placed (bytes fit hls)
+      · exact Data.placed (bytes fit ‹(P.env t).bytes (.sp .global) 128 128 _ = some _›)
+      · exact Data.placed (by simp [Data,Ev.fp])
+      · exact own x hx
+    · rcases hx with rfl | hx
+      · exact Data.placed (bytes fit hls)
+      · exact own x hx
 
 end Address
 

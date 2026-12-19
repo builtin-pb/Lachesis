@@ -721,7 +721,8 @@ end Thread
 
 /-- **Slot `u` of CTA `c`'s array `s`**, as each of its threads addresses it (`1024 + 4u`, the decode's base of `s`),
 where the launch's dynamic shared memory holds it. -/
-theorem bytes_slot {d : KDecoded} (hd : decodeKernelText text = .ok d) (ℓ : KLaunch) (c t : Nat) {u : Nat}
+theorem bytes_slot {d : KDecoded} (hd : decodeKernelText text = .ok d) (ℓ : KLaunch) (single : ℓ.cluster = (1, 1, 1))
+    (c t : Nat) {u : Nat}
     (hu : 4 * u + 4 ≤ ℓ.dyn) (hw : u < 1024) : (ℓ.env d c t).bytes (.sp .shared) 4 4 (1024 + 4 * u) = some (slot c u) := by
   have h := decoded_s
   rw [hd] at h
@@ -737,7 +738,7 @@ theorem bytes_slot {d : KDecoded} (hd : decodeKernelText text = .ok d) (ℓ : KL
       (ℓ.env d c t).locate (.sp .shared) al (1024 + 4 * u + j) = some (.byte "s" (some (c, none)) (4 * u + j)) := by
     intro al j hal4 hj halj
     have hw : 1024 + 4 * u + j < PTX.ctaSharedWindow := by unfold PTX.ctaSharedWindow; omega
-    simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, KLaunch.clusters, (KDecoded.is_of decoded hd).cluster,
+    simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, KLaunch.clusters, single,
       Vars.locateIn, Nat.div_eq_of_lt hw, Nat.mod_eq_of_lt hw, Clusters.rank_one, ite_true, Vars.locate, hvs]
     have h1 : v₀.align % al = 0 := by rw [hal]; exact Nat.mod_eq_zero_of_dvd (Nat.dvd_trans hal4 (by norm_num))
     have h2 : (1024 + 4 * u + j - 1024) % al = 0 := Nat.mod_eq_zero_of_dvd (by
@@ -772,7 +773,7 @@ omit hd in
 /-- A thread's `%tid.x`, `%ctaid.x` and `%ntid.x` in a 1-D launch. -/
 theorem sregs (d : KDecoded) (th : Th G B D args allocs) :
     let ℓ := KLaunch.line G B D args allocs
-    let vals := sregOf (ℓ.clusters d) ℓ.block th.1 (ℓ.env d th.1 th.2)
+    let vals := sregOf (ℓ.clusters) ℓ.block th.1 (ℓ.env d th.1 th.2)
     vals (.tid .x) = th.2 ∧ vals (.ctaid .x) = th.1 ∧ vals (.ntid .x) = B := by
   obtain ⟨h1, h2⟩ := th_lt th
   simp [sregOf, pos, coord, KLaunch.line, KLaunch.env, Front.threadEnv, Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2]
@@ -782,9 +783,9 @@ theorem th_annot (hB : B ≤ 1024) (hdyn : 4 * B ≤ D) (th : Th G B D args allo
     Inv ((KLaunch.line G B D args allocs).env d th.1 th.2) (A ((KLaunch.line G B D args allocs).env d th.1 th.2) th.1 th.2 B) := by
   obtain ⟨h0, h6, h3⟩ := sregs d th
   have := annot (KLaunch.kenv (KLaunch.line G B D args allocs) d th.1 th.2) (KDecoded.is_of decoded hd)
-    (by simp only [KLaunch.env, Front.threadEnv, KLaunch.clusters, (KDecoded.is_of decoded hd).cluster,
+    (by simp only [KLaunch.env, Front.threadEnv, KLaunch.clusters, KLaunch.line,
       Clusters.rank_one, Nat.zero_mul])
-    (fun u hu => by rw [h6]; exact bytes_slot hd _ _ _ (by rw [h3] at hu; simp only [KLaunch.line]; omega) (by rw [h3] at hu; omega))
+    (fun u hu => by rw [h6]; exact bytes_slot hd _ (by rfl) _ _ (by rw [h3] at hu; simp only [KLaunch.line]; omega) (by rw [h3] at hu; omega))
     (by rw [h0, h3]; exact (th_lt th).2) (by rw [h3]; exact hB)
   rwa [h0, h6, h3] at this
 
@@ -1966,7 +1967,7 @@ theorem alloc_bytes {d : KDecoded} (hd : decodeKernelText text = .ok d) {ℓ : K
   · simp only [hg, guard, ite_true, pure_bind] at h
     obtain ⟨j, hj, hl'⟩ := mapM_mem h l hl
     have hj4 := List.mem_range.1 hj
-    have hnone := hD.locateIn_global (dyn := ℓ.dyn) (K := ℓ.clusters d) c t 1 (m + j)
+    have hnone := hD.locateIn_global (dyn := ℓ.dyn) (K := ℓ.clusters) c t 1 (m + j)
     exact ⟨j, hj4, by simpa [KLaunch.env, Front.threadEnv, KLaunch.locate, hnone] using hl'⟩
   · simp [hg, guard] at h
 
@@ -2409,7 +2410,7 @@ theorem launch_exists {d : KDecoded} (hd : decodeKernelText text = .ok d) :
   have hdirs := KDecoded.dirs_of (by native_decide : (decodeKernelText text).toOption.map (·.dirs) = some []) hd
   refine ⟨⟨by simp [KLaunch.line], by simp [KLaunch.line], by simp [KLaunch.line, hD.params, params], fun q a h => ?_,
     by simp [KLaunch.line, Ain, Aout], fun k k' A A' hk hk' hne => ?_, fun A hA c' t' m h1 h2 => ?_,
-    by simp [KLaunch.line], by simp [KLaunch.line], KLaunch.implicit rfl hD.cluster (by rw [hdirs]; decide)⟩,
+    by simp [KLaunch.line], by simp [KLaunch.line], KLaunch.single rfl hD.peers (by rw [hdirs]; decide)⟩,
     ⟨4096, 8192, 8, Ain, Aout, rfl, by simp, by simp, by norm_num, by norm_num, by simp [Ain], by simp [Ain],
       fun _ _ _ => rfl, by simp [Aout], by simp [Aout], by norm_num, by norm_num⟩⟩
   · simp only [hD.params, params, KLaunch.line, List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq,
@@ -2419,7 +2420,7 @@ theorem launch_exists {d : KDecoded} (hd : decodeKernelText text = .ok d) :
       (obtain rfl := hk; obtain rfl := hk'; first | exact .inl (by decide) | exact .inr (by decide))
   · simp only [KLaunch.line, List.mem_cons, List.not_mem_nil, or_false] at hA
     rcases hA with rfl | rfl <;> simp only [Ain, Aout] at h1 h2 <;>
-      rw [hD.locateIn_eq (.inl rfl), ite_eq_right (by simp only [sharedGeneric]; omega)]
+      rw [hD.locateIn_eq (.inl rfl) (by rfl), ite_eq_right (by simp only [sharedGeneric]; omega)]
 
 end Witness
 

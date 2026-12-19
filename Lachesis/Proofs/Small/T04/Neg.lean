@@ -121,7 +121,7 @@ allocation below `2^64`, no declared variable at its bytes, and no tensor map. -
 theorem admits (hdirs : d.dirs = []) : launch.Admits d := by
   refine ⟨by simp [KLaunch.line], by simp [KLaunch.line], by simp [KLaunch.line, hD.params, params], fun q n h => ?_,
     by simp [KLaunch.line, A0], fun k k' A A' hk hk' hne => ?_, fun A hA c' t' n h1 h2 => ?_,
-    by simp [KLaunch.line], by simp [KLaunch.line], KLaunch.implicit rfl hD.cluster (by rw [hdirs]; decide)⟩
+    by simp [KLaunch.line], by simp [KLaunch.line], KLaunch.single rfl hD.peers (by rw [hdirs]; decide)⟩
   · simp only [hD.params, params, KLaunch.line, List.zip_cons_cons, List.zip_nil_right, List.mem_cons,
       List.not_mem_nil, or_false, Prod.mk.injEq] at h
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> norm_num
@@ -129,7 +129,7 @@ theorem admits (hdirs : d.dirs = []) : launch.Admits d := by
   · simp only [KLaunch.line, List.mem_singleton] at hA
     subst hA
     simp only [A0] at h1 h2
-    rw [hD.locateIn_eq (.inl rfl), ite_eq_right (by simp only [sharedGeneric]; omega)]
+    rw [hD.locateIn_eq (.inl rfl) (by rfl), ite_eq_right (by simp only [sharedGeneric]; omega)]
 
 /-- The output word's bytes, in every thread. -/
 theorem bytes_word (c' t : Nat) : (launch.env d c' t).bytes (.sp .global) 4 4 4096 = some word := by
@@ -140,7 +140,8 @@ end Launch
 
 /-- **Slot `u` of CTA `c`'s array `s`**, as each of the copy's threads addresses it (`T04.bytes_slot`'s proof, on the
 copy's decode). -/
-theorem bytes_slot {d : KDecoded} (hd : decodeKernelText textNeg = .ok d) (ℓ : KLaunch) (c t : Nat) {u : Nat}
+theorem bytes_slot {d : KDecoded} (hd : decodeKernelText textNeg = .ok d) (ℓ : KLaunch) (single : ℓ.cluster = (1, 1, 1))
+    (c t : Nat) {u : Nat}
     (hu : 4 * u + 4 ≤ ℓ.dyn) (hw : u < 1024) : (ℓ.env d c t).bytes (.sp .shared) 4 4 (1024 + 4 * u) = some (slot c u) := by
   have h := decodedNeg_s
   rw [hd] at h
@@ -156,7 +157,7 @@ theorem bytes_slot {d : KDecoded} (hd : decodeKernelText textNeg = .ok d) (ℓ :
       (ℓ.env d c t).locate (.sp .shared) al (1024 + 4 * u + j) = some (.byte "s" (some (c, none)) (4 * u + j)) := by
     intro al j hal4 hj halj
     have hw : 1024 + 4 * u + j < PTX.ctaSharedWindow := by unfold PTX.ctaSharedWindow; omega
-    simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, KLaunch.clusters, (KDecoded.is_of decodedNeg hd).cluster, Vars.locateIn,
+    simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, KLaunch.clusters, single, Vars.locateIn,
       Nat.div_eq_of_lt hw, Nat.mod_eq_of_lt hw, Clusters.rank_one, ite_true, Vars.locate, hvs]
     have h1 : v₀.align % al = 0 := by rw [hal]; exact Nat.mod_eq_zero_of_dvd (Nat.dvd_trans hal4 (by norm_num))
     have h2 : (1024 + 4 * u + j - 1024) % al = 0 := Nat.mod_eq_zero_of_dvd (by
@@ -266,8 +267,8 @@ theorem run0 : ∃ sf, Run (launch.env d 0 0) (launch.env d 0 0).start (recs (la
     (KLaunch.kenv launch d 0 0).bytes_is hD (q := params[1]) (by simp [params])
   have hp2 : (launch.env d 0 0).bytes (.sp .param) 4 4 786432 = some p2 :=
     (KLaunch.kenv launch d 0 0).bytes_is hD (q := params[2]) (by simp [params])
-  have hs0 := bytes_slot hd launch 0 0 (u := 0) (by decide) (by decide)
-  have hs1 := bytes_slot hd launch 0 0 (u := 1) (by decide) (by decide)
+  have hs0 := bytes_slot hd launch rfl 0 0 (u := 0) (by decide) (by decide)
+  have hs1 := bytes_slot hd launch rfl 0 0 (u := 1) (by decide) (by decide)
   simp only [Nat.mul_zero, Nat.add_zero, Nat.reduceMul, Nat.reduceAdd] at hs0 hs1
   have hg := bytes_word hD 0 0
   have hw : (launch.env d 0 0).window = 0 := by simp [KLaunch.env, Front.threadEnv]
@@ -314,8 +315,8 @@ theorem run1 : ∃ sf, Run (launch.env d 0 1) (launch.env d 0 1).start (recs (la
     (KLaunch.kenv launch d 0 1).bytes_is hD (q := params[1]) (by simp [params])
   have hp2 : (launch.env d 0 1).bytes (.sp .param) 4 4 786432 = some p2 :=
     (KLaunch.kenv launch d 0 1).bytes_is hD (q := params[2]) (by simp [params])
-  have hs0 := bytes_slot hd launch 0 1 (u := 0) (by decide) (by decide)
-  have hs1 := bytes_slot hd launch 0 1 (u := 1) (by decide) (by decide)
+  have hs0 := bytes_slot hd launch rfl 0 1 (u := 0) (by decide) (by decide)
+  have hs1 := bytes_slot hd launch rfl 0 1 (u := 1) (by decide) (by decide)
   simp only [Nat.mul_zero, Nat.add_zero, Nat.reduceMul, Nat.reduceAdd] at hs0 hs1
   have hg := bytes_word hD 0 1
   have hw : (launch.env d 0 1).window = 0 := by simp [KLaunch.env, Front.threadEnv]

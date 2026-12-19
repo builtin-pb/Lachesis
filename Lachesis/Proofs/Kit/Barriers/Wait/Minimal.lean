@@ -177,6 +177,17 @@ theorem exit_live (hv : Valid e s r s') (exit : Exited e s') : s'.fault = false 
   obtain ⟨z,ht⟩ := took hi (facts.meet _ _ _ hm).2.1 live hv
   suffices pc : s'.pc = s.pc by simp [Exited,pc,hi] at exit
   cases i <;> try contradiction
+  case cpFenceProxy =>
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at ht
+    obtain ⟨_,_,_,_,⟨r0,s0⟩,hm',_,_,ht⟩ := ht
+    obtain rfl : s0 = s' := by
+      split at ht
+      · simp only [Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,Prod.mk.injEq] at ht
+        obtain ⟨_,_,_,_,_,_,_,h⟩ := ht
+        exact h
+      · simp only [Option.pure_def,Option.bind_some,Option.some.injEq,Prod.mk.injEq] at ht
+        exact ht.2
+    exact meet_here hm' (by simp [live]) fault
   case' bar => cases ‹BarForm _› <;> simp only [Instr.step,Option.bind_eq_bind,Option.pure_def,Option.bind_some] at ht
   all_goals
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at ht
@@ -233,7 +244,7 @@ variable {A E : Type} [LT A] {ℓ : KLaunch} {d : KDecoded}
   {t : Fin ℓ.nctas × Fin ℓ.nthreads} {word : Loc}
 
 theorem arrived (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G) (hang : G.HangAt D)
-    (early : Earliest G D pos group p k)
+    (unfenced : ∀ g a b, (g, Instr.cpFenceProxy a b) ∉ d.body) (early : Earliest G D pos group p k)
     (mono : ∀ t i j, j < (runs t).length → i < j → pos t i < pos t j)
     (tri : ∀ x y : A, x < y ∨ x = y ∨ y < x)
     (member : group t) (stage : 0 < k)
@@ -246,11 +257,15 @@ theorem arrived (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G
   refine ⟨⟨i,hi,atP⟩,?_⟩
   obtain ⟨x,prefer⟩ := prefer_exit (hr.1 t)
   obtain ⟨r,rec,o,ins,met⟩ := visit i hi atP
+  have plain : ¬∃ g a b, ((ℓ.prog d).env t).code[(x.st i).pc]? = some (g,.cpFenceProxy a b) :=
+    fun ⟨_,_,_,h⟩ => unfenced _ _ _ (List.mem_of_getElem? h)
   rcases arrival_or_fault (x.step rec) met with ⟨l,le,sm,v,arr⟩ | ⟨fault,ne,empty⟩
-  · obtain ⟨a,ev⟩ := he.own_event (show ownAt runs t i l 1 =
+  · replace le := le.resolve_right plain
+    obtain ⟨a,ev⟩ := he.own_event (show ownAt runs t i l 1 =
       some (.acc ⟨[word],.rmw sm .rendezvousArrive none v⟩) by simpa [ownAt,rec] using arr)
     exact ⟨_,_,_,_,_,early.done he hang mono member ev atP (by omega)
       (by simp [Exec.blocks,Exec.acc?,ev,Op.blocks]),le,ev⟩
+  replace empty := empty.resolve_left plain
   rcases last with done | lt | ⟨b,j,y,hb,ev⟩
   · rw [x.fault_last (by omega) fault] at ne
     exact (ne (prefer (endAt done))).elim

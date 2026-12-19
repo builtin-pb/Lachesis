@@ -23,9 +23,9 @@ theorem responds : (ℓ.prog d).Responds := by
   intro runs hr E G he D hang exit H hp adm
   choose tape prefer using fun t => prefer_exit (hr.1 t)
   obtain ⟨name,inj,onto,hn,_⟩ := id he
-  obtain ⟨stop,A,ends,_⟩ := restricted hd block hc.maps hc.admits hr tape he checked walk hang hp adm inj hn
+  obtain ⟨stop,A,ends,_⟩ := restricted hd block hc.cluster hc.maps hc.admits hr tape he checked walk hang hp adm inj hn
   have ex := fun t free done => prefer t (exit t free done)
-  exact answer hd block hc.admits checked extra hr he hang hp adm inj onto hn ex A ends
+  exact answer hd block hc.cluster hc.admits checked extra hr he hang hp adm inj onto hn ex A ends
 
 theorem advances {runs} (hr : (ℓ.prog d).Runs runs) {E : Type} {G : Exec _ E}
     (he : (ℓ.prog d).Executes runs G) (adm : G.Admitted) :
@@ -38,8 +38,8 @@ theorem advances {runs} (hr : (ℓ.prog d).Runs runs) {E : Type} {G : Exec _ E}
   have nc := checked.ready.coherent hr he
   choose tape prefer using fun t => prefer_exit (hr.1 t)
   obtain ⟨name,inj,_,hn,_⟩ := he.upTo
-  have A := admitted hd block hc.maps hc.admits hr tape he checked walk adm inj hn
-  have resources := A.resources hd block hc.admits hc.smem checked hr he adm nc prefer
+  have A := admitted hd block hc.cluster hc.maps hc.admits hr tape he checked walk adm inj hn
+  have resources := A.resources hd block hc.cluster hc.admits hc.smem checked hr he adm nc prefer
   intro t
   refine ⟨A.length t,?_⟩
   intro s run

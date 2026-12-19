@@ -82,7 +82,7 @@ theorem mask (a : Track d φ G i h b) :
   Softmax.TileMask a.hv.toTileShape a.B _
 
 theorem score (a : Track d φ G i h b) (hk : k < 128) :
-    Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
+    Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       (fun j => word16 ℓ d 5 [j,i,h,b])
       (fun j => word16 ℓ d 6 [j,128*(keys ℓ-1-a.B.z)+k,h,b]) 0 8 = some (a.s.S k) := by
   have h := (a.inv.scores.dot k hk).1

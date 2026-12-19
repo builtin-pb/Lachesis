@@ -697,11 +697,11 @@ theorem probe_launch {d : KDecoded} (hd : decodeKernelText base = .ok d) :
     (probeLaunch 128).Admits d ∧ ¬(probeLaunch 129).Admits d := by
   have hp : (decodeKernelText base).toOption.map (·.params.length) = some 1 := by native_decide
   have he : (decodeKernelText base).toOption.map (·.dirs) = some [.maxntid (128, 1, 1)] := by native_decide
-  have hc : (decodeKernelText base).toOption.map (·.cluster) = some 1 := by native_decide
+  have hc : (decodeKernelText base).toOption.map (·.peers) = some false := by native_decide
   rw [hd] at hp he hc
   have hlen : d.params.length = 1 := Option.some.inj hp
   have hdirs : d.dirs = [.maxntid (128, 1, 1)] := Option.some.inj he
-  have hcl : d.cluster = (1, 1, 1) := Option.some.inj hc
+  have hcl : d.peers = false := Option.some.inj hc
   constructor
   · refine ⟨by decide, by decide, by simp [probeLaunch, hlen], ?_, ?_, ?_, ?_, by decide, ?_,
       by rw [hdirs, hcl]; decide⟩
@@ -714,7 +714,8 @@ theorem probe_launch {d : KDecoded} (hd : decodeKernelText base = .ok d) :
   · rintro ⟨-, -, -, -, -, -, -, -, -, h⟩
     rw [hdirs, hcl] at h
     exact (by decide : (PTX.checkLaunchDirectives [.maxntid (128, 1, 1)]
-      { grid := (probeLaunch 129).grid, block := (probeLaunch 129).block }).toOption ≠ some (1, 1, 1)) h
+      { grid := (probeLaunch 129).grid, block := (probeLaunch 129).block, cluster := some (1, 1, 1) }).toOption ≠
+        some (1, 1, 1)) h.1
 
 -- Limits compare volume, requirements compare dimensions, and the mutually exclusive pairs cannot coincide.
 open PTX in

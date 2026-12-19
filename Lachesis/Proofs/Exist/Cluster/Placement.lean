@@ -28,27 +28,16 @@ private theorem peers {ss : List Stmt} (h : kernelGroup ss = .ok true) : needsPe
   · exact List.any_eq_true.mpr ⟨s,hs,beq_iff_eq.mpr hg⟩
   · cases hg
 
-private theorem evenCluster {ss : List Stmt} {shape : Nat × Nat × Nat} {p : Bool}
-    (h : kernelGroup ss = .ok p) (ok : checkCluster ss shape = .ok ()) (hp : p) :
-    Even (PTX.vol shape) := by
-  have yes := peers (hp ▸ h)
-  unfold checkCluster at ok
-  have ok := skip_if ok (fun e => by cases e)
-  by_contra odd
-  have ho : PTX.vol shape % 2 = 1 := by rw [Nat.even_iff] at odd; omega
-  simp only [yes,ho,beq_self_eq_true,Bool.and_self,ite_true] at ok
-  cases ok
-
-theorem even {text : String} (hd : decodeKernelText text = .ok d) (hp : d.paired) :
-    Even (PTX.vol d.cluster) := by
-  obtain ⟨_,hg,ok⟩ := (Layout.inputs hd).1
-  exact evenCluster hg ok hp
+/-- A paired kernel needs peers: its `tcgen05` statements name `.cta_group::2`. -/
+theorem needs {text : String} (hd : decodeKernelText text = .ok d) (hp : d.paired) : d.peers = true := by
+  obtain ⟨_,hg,hpe⟩ := (Layout.inputs hd).1
+  exact hpe ▸ peers (hp ▸ hg)
 
 /-- A satisfying launch supplies tiling. The decoder lays out the
 variables. The bound on tensor map elements is used only for copies. -/
 structure Frame (ℓ : KLaunch) (d : KDecoded) : Prop extends Placed (d.vars ℓ.dyn) where
-  tiles : (ℓ.clusters d).Tiles
-  pairs : d.paired → Even (PTX.vol d.cluster)
+  tiles : (ℓ.clusters).Tiles
+  pairs : d.paired → Even (PTX.vol ℓ.cluster)
   elements : Elements ℓ
   start : ∀ v ∈ (d.vars ℓ.dyn).vars, v.space = .shared → sharedBase ≤ v.base
 
@@ -87,10 +76,10 @@ private theorem shared_start {V : Vars} {text : String} (source : Layout.Source 
   rw [hs]
   exact Nat.le_add_right _ _
 
-theorem frame {text : String} (hd : decodeKernelText text = .ok d)
-    (tiles : (ℓ.clusters d).Tiles) (hm : Elements ℓ) : Frame ℓ d := by
+theorem frame {text : String} (hd : decodeKernelText text = .ok d) (tiles : (ℓ.clusters).Tiles)
+    (pairs : d.peers = true → Even (PTX.vol ℓ.cluster)) (hm : Elements ℓ) : Frame ℓ d := by
   have source := (Layout.decoded hd).1
-  refine ⟨dynamic (Layout.source_placed source) _,tiles,even hd,hm,?_⟩
+  refine ⟨dynamic (Layout.source_placed source) _,tiles,fun hp => pairs (needs hd hp),hm,?_⟩
   intro v hv hs
   obtain ⟨q,hq,_,space,base,_⟩ := original hv
   rw [base]
@@ -129,11 +118,11 @@ private def selects (K : Clusters) (c : Nat) (w : Win) (u : Nat) : Prop :=
 
 private def Named (ℓ : KLaunch) (d : KDecoded) (c : Nat) (w : Win) (al n : Nat) (l : Loc) : Prop :=
   ∃ v ∈ (d.vars ℓ.dyn).vars, ∃ p i, l = .byte v.name p i ∧ v.space = source w p ∧
-    v.align % al = 0 ∧ i % al = 0 ∧ n = v.base + i + offset (ℓ.clusters d) w p ∧
-    ∀ u, p = some (u,none) → selects (ℓ.clusters d) c w u
+    v.align % al = 0 ∧ i % al = 0 ∧ n = v.base + i + offset (ℓ.clusters) w p ∧
+    ∀ u, p = some (u,none) → selects (ℓ.clusters) c w u
 
-private theorem shared {m u : Nat} (sel : selects (ℓ.clusters d) c w u)
-    (hn : n = m + offset (ℓ.clusters d) w (some (u,none)))
+private theorem shared {m u : Nat} (sel : selects (ℓ.clusters) c w u)
+    (hn : n = m + offset (ℓ.clusters) w (some (u,none)))
     (h : (d.vars ℓ.dyn).locate u t .shared al m = some l) : Named ℓ d c w al n l := by
   obtain ⟨v,hv,hs,ha,i,hi,he,hl⟩ := varInfo h
   refine ⟨v,hv,some (u,none),i,by simpa [hs] using hl,?_,ha,hi,by rw [hn,he],?_⟩
@@ -142,11 +131,11 @@ private theorem shared {m u : Nat} (sel : selects (ℓ.clusters d) c w u)
     cases h
     exact sel
 
-private theorem remote (tiles : (ℓ.clusters d).Tiles) (valid : c < ℓ.nctas) {q : Nat}
+private theorem remote (tiles : (ℓ.clusters).Tiles) (valid : c < ℓ.nctas) {q : Nat}
     (hw : w = .cluster ∨ w = .generic)
-    (hq : q / PTX.ctaSharedWindow < PTX.vol d.cluster)
+    (hq : q / PTX.ctaSharedWindow < PTX.vol ℓ.cluster)
     (he : n = q + if w = .generic then sharedGeneric else 0)
-    (h : (d.vars ℓ.dyn).locate ((ℓ.clusters d).cta c (q / PTX.ctaSharedWindow)) t
+    (h : (d.vars ℓ.dyn).locate ((ℓ.clusters).cta c (q / PTX.ctaSharedWindow)) t
       .shared al (q % PTX.ctaSharedWindow) = some l) : Named ℓ d c w al n l := by
   have hr := (Clusters.cta_spec tiles valid hq).2.1
   refine shared (.inr ⟨hw,by rw [hr]⟩) ?_ h
@@ -169,7 +158,7 @@ private theorem localVar {s : Space} {m : Nat}
   · rw [h] at hs hl hn
     exact ⟨v,hv,_,i,hl,hs,ha,hi,by simpa [offset,he] using hn,by intro u h; cases h⟩
 
-private theorem lookup (tiles : (ℓ.clusters d).Tiles) (valid : c < ℓ.nctas)
+private theorem lookup (tiles : (ℓ.clusters).Tiles) (valid : c < ℓ.nctas)
     (h : (ℓ.env d c t).locate w al n = some l) :
     (w = .sp .tmem ∧ l = .cell c (n / 65536) (n % 65536)) ∨
     ℓ.allocLoc al n = some l ∨ Named ℓ d c w al n l := by
@@ -265,7 +254,7 @@ private theorem aligned {k : Nat} (hk : k = 4 ∨ k = 8) (hw : w ≠ .sp .tmem)
       (try simp only [localGeneric,sharedGeneric,PTX.ctaSharedWindow,Nat.reducePow] at *) <;> omega
 
 private theorem atHome (h : (ℓ.env d c t).locate (.sp .shared) 1 n = some l) :
-    n / PTX.ctaSharedWindow = (ℓ.clusters d).rank c ∧
+    n / PTX.ctaSharedWindow = (ℓ.clusters).rank c ∧
     (d.vars ℓ.dyn).locate c t .shared 1 (n % PTX.ctaSharedWindow) = some l := by
   simp only [KLaunch.env,threadEnv,KLaunch.locate,Vars.locateIn] at h
   split at h
@@ -276,12 +265,12 @@ variable {k m c' t' : Nat} {ls us : List Loc}
 
 include geo in
 private theorem sameByte (hs : (ℓ.env d c t).locate (.sp .shared) 1 n = some l)
-    (sel : selects (ℓ.clusters d) c' w c) :
+    (sel : selects (ℓ.clusters) c' w c) :
     (ℓ.env d c' t').locate w 1 ((if w = .generic then sharedGeneric else 0) + n) = some l := by
   obtain ⟨hr,hv⟩ := atHome hs
   rw [Vars.locate_shared_tid _ c t t'] at hv
   have size := Clusters.rank_lt geo.tiles c
-  have hn : n < PTX.vol (ℓ.clusters d).shape * PTX.ctaSharedWindow :=
+  have hn : n < PTX.vol (ℓ.clusters).shape * PTX.ctaSharedWindow :=
     (Nat.div_lt_iff_lt_mul (by decide : 0 < PTX.ctaSharedWindow)).mp (by rw [hr]; exact size)
   simp only [KLaunch.clusters,PTX.vol] at size hn
   rcases sel with ⟨rfl,rfl⟩|⟨rfl|rfl,hs⟩
@@ -293,7 +282,7 @@ include geo in
 private theorem overlap (hc : c' < ℓ.nctas)
     (hs : (ℓ.env d c t).locate (.sp .shared) 1 n = some l)
     (hw : (ℓ.env d c' t').locate w 1 m = some l) :
-    selects (ℓ.clusters d) c' w c ∧ m = (if w = .generic then sharedGeneric else 0) + n := by
+    selects (ℓ.clusters) c' w c ∧ m = (if w = .generic then sharedGeneric else 0) + n := by
   obtain ⟨hr,hv⟩ := atHome hs
   obtain ⟨v,mem,space,_,i,_,hn,rfl⟩ := varInfo hv
   rw [space] at hw

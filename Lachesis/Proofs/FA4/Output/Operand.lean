@@ -67,7 +67,7 @@ theorem sample_half {pos : Nat} {ls : List Loc} (h : Consume f G t b m z i e)
   have get (q : Nat) (hq : q < 2) :=
     H.sample_byte hv h reads (pos := 2*pos+q) (by rw [Exec.fp,he]; exact index q hq) hj hr hk hq
   unfold inputWord word16
-  exact assemble H.matrix.admitted H.valid he get
+  exact assemble H.matrix.admitted H.valid he get fun a ha => by obtain ⟨_,_,hx⟩ := h.ev; simp [he,ha] at hx
 
 /-- Each MMA operand byte has a reads-from witness, including at an
 out-of-bounds coordinate. The source of the latter is the zero write. -/

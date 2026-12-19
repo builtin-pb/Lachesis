@@ -73,7 +73,7 @@ theorem progress {remaining : Instr Nat → Bool} (test : audit desc fuel levels
     · rename_i kind d0 o0 a0 am0 b0 i0 en0
       obtain ⟨_,values,h⟩ := (Watch.certified covered).atEnd block ready hr run live here on rfl
       cases kind with
-      | f8f6f4 | mxf8f6f4 | mxf4nvf4 => cases ok
+      | tf32 | f8f6f4 | i8 | mxf8f6f4 | mxf4 | mxf4nvf4 => cases ok
       | f16 =>
         obtain ⟨_,_,_,eq,loc⟩ := site (c := thread.1) (t := thread.2) (dst := d0) (a := a0)
           (b := b0) (i := i0) (en := en0) (k := .f16) (o := o0) (atmem := am0)

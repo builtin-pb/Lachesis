@@ -1,0 +1,9 @@
+PASS	litmus/fences/mp-fence-release-sys-relaxed-sys-flag-acquire-sys-poll.litmus	forbidden,program clean	clean, outcome forbidden	execs 2	programs 1	7 ms	-	
+PASS	litmus/fences/mp-fence-release-sys-relaxed-sys-flag-relaxed-sys-poll-fence-acquire-sys.litmus	forbidden,program clean	clean, outcome forbidden	execs 2	programs 1	9 ms	-	
+PASS	litmus/fences/mp-relaxed-sys-flag-acquire-sys-poll.litmus	allowed,program bad	bad [race], outcome admitted, search stopped at the witness	execs 2	programs 1	34 ms	checked	outcome checked 30 ms, race checked 30 ms	race thread 0 instruction 1 (st) / thread 1 instruction 6 (ld)
+PASS	litmus/fences/mp-relaxed-sys-flag-relaxed-sys-poll-fence-acquire-sys.litmus	allowed,program bad	bad [race], outcome admitted, search stopped at the witness	execs 2	programs 1	48 ms	checked	outcome checked 43 ms, race checked 43 ms	race thread 0 instruction 1 (st) / thread 1 instruction 8 (ld)
+PASS	litmus/fences/mp-release-sys-flag-acquire-sys-poll.litmus	forbidden,program clean	clean, outcome forbidden	execs 2	programs 1	7 ms	-	
+PASS	litmus/fences/mp-release-sys-flag-relaxed-sys-poll-fence-acquire-sys.litmus	forbidden,program clean	clean, outcome forbidden	execs 2	programs 1	8 ms	-	
+PASS	litmus/fences/mp-release-sys-flag-relaxed-sys-poll.litmus	allowed,program bad	bad [race], outcome admitted, search stopped at the witness	execs 2	programs 1	34 ms	checked	outcome checked 31 ms, race checked 31 ms	race thread 0 instruction 1 (st) / thread 1 instruction 6 (ld)
+PASS	litmus/fences/mp-volatile-v4-relaxed-sys-flag-acquire-sys-poll-volatile-v4.litmus	allowed,program clean	clean, outcome admitted	execs 32	programs 1	231 ms	checked	outcome checked 125 ms
+PASS	litmus/fences/mp-volatile-v4-release-sys-flag-acquire-sys-poll-volatile-v4.litmus	forbidden,program clean	clean, outcome forbidden	execs 2	programs 1	28 ms	-	

@@ -51,17 +51,18 @@ variable (hd : decodeKernelText text = .ok d)
 include hd
 
 omit tr in
-private theorem Visit.started (h : Visit tape win v t n p pc) : (ℓ.prog d).Started runs t.1.val := by
-  refine ⟨t,by simp [KLaunch.prog,KLaunch.clusters,(single_of hd).1,Clusters.clu],?_⟩
+private theorem Visit.started (h : Visit tape win v t n p pc) (single : ℓ.cluster = (1,1,1)) :
+    (ℓ.prog d).Started runs t.1.val := by
+  refine ⟨t,by simp [KLaunch.prog,KLaunch.clusters,single,Clusters.clu],?_⟩
   intro nil
   have := h.reached
   simp [nil] at this
 
 theorem Visit.same (h : Visit tape win v t n p pc) (h' : Visit tape win v t' n' p' pc)
-    (eq : strip ℓ p = strip ℓ p') (lane : t.1 = t'.1 → t.2.val = t'.2.val) :
+    (eq : strip ℓ p = strip ℓ p') (lane : t.1 = t'.1 → t.2.val = t'.2.val) (single : ℓ.cluster = (1,1,1)) :
     t = t' ∧ n = n' := by
   rw [←h.tile,←h'.tile] at eq
-  obtain ⟨cta,turn⟩ := tr.owner (h.started hd) (h'.started hd) h.turn h'.turn eq
+  obtain ⟨cta,turn⟩ := tr.owner (h.started hd single) (h'.started hd single) h.turn h'.turn eq
   obtain rfl := Prod.ext cta (Fin.ext (lane cta))
   refine ⟨rfl,le_antisymm (le_of_not_gt ?_) (le_of_not_gt ?_)⟩
   · exact fun lt => (h'.before tr h lt).ne turn.symm
@@ -126,7 +127,7 @@ theorem Writer.unique (h : Writer tape win v l x) (h' : Writer tape win v l y) :
     obtain ⟨hr,eh,eb⟩ := hc.lseDistinct _ valid _ hh _ hb _ valid' _ hh' _ hb' (by omega)
     unfold row at hr
     obtain rfl : k = k' := by omega
-    obtain ⟨rfl,rfl⟩ := visit.same tr hd visit' (hc.equal hp hp' (by omega) eh eb) (by intro; omega)
+    obtain ⟨rfl,rfl⟩ := visit.same tr hd visit' (hc.equal hp hp' (by omega) eh eb) (by intro; omega) hc.cluster
     rfl
   case scalar.tensor _ _ _ _ visit _ _ valid byte _ _ _ _ _ _ _ _ byte' =>
     exact (apart tr hc visit valid byte byte').elim
@@ -145,7 +146,7 @@ theorem Writer.unique (h : Writer tape win v l x) (h' : Writer tape win v l y) :
       simp only [choice,beq_iff_eq,cta] at lane lane'
       have same : t.2.val%32 = t'.2.val%32 := by rw [lane.2,lane'.2,lane.1,lane'.1]
       omega
-    obtain ⟨rfl,rfl⟩ := visit.same tr hd visit' stripEq lanes
+    obtain ⟨rfl,rfl⟩ := visit.same tr hd visit' stripEq lanes hc.cluster
     rfl
 
 #print axioms Writer.unique

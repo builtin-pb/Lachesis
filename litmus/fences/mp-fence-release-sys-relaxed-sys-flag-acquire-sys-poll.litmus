@@ -1,0 +1,24 @@
+name MP across SMs through fence.release.sys: st x; fence.release.sys; generic st.relaxed.sys.u32 flag, read by an ld.global.acquire.sys.b32 poll; the weak load of x after the loop reads the store
+records T1643 (hardware/b300-2026-12-18/T1643/README.md); hardware/index/release-acquire.md:28; PTX S:7157-7160, S:7174-7178, S:7278-7280, S:7576-7577
+status HW0 cal. · B
+note T1643's same_start relfencesys_acquiresys: 0 stale of 545,587,200 per toolchain (ptxas 13.3, 12.9, the driver JIT), 363,724,800 of them under levers 9 and 25, where the unfenced twin (mp-relaxed-sys-flag-acquire-sys-poll) was stale 1.1-1.8M times in the same runs. fence.release.sys compiles to MEMBAR.ALL.SYS; ERRBAR; CGAERRBAR. Its timed build (lever 9): 10.0% of the fenced steps took 3,000-6,000 cycles and none left a stale load, where spins as long left x stale at rates predicting about 1,200 (T1643's README).
+note A release fence then a strong write is a release pattern (S:7157-7160); the model reads .sys as .gpu (Front.sysScope), so this is mp-fence-release-gpu-relaxed-flag-acquire-poll with the corpus's spellings (TensorRT-LLM's MoE all-to-all dispatch signals).
+note T1643's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
+expect forbidden
+program clean
+grid 2
+decl .global .align 128 .u64 x;
+decl .global .align 128 .u32 flag;
+thread 0 0
+  mov.u64 %rd1, 0x5566778811223344;
+  st.global.u64 [x], %rd1;
+  fence.release.sys;
+  cvta.global.u64 %rd2, flag;
+  st.relaxed.sys.u32 [%rd2], 1;
+thread 1 0
+  LP:
+  ld.global.acquire.sys.b32 %r0, [flag];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u64 %rd0, [x];
+reads 1 1 0

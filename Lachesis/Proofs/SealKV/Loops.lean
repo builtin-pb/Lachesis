@@ -16,7 +16,7 @@ abbrev env (ℓ : KLaunch) (d : KDecoded) (t : Thread ℓ) : Env Nat Loc := (ℓ
 abbrev Walk (ℓ : KLaunch) (d : KDecoded) (t : Thread ℓ) (n : Nat) (s : State) : Prop :=
   BoundedFrom (env ℓ d t) (Reads ℓ d) (Footprint ℓ d t) n s
 
-theorem segment (hd : Decoded d) {t : Thread ℓ} {s : State} {ρ : Valuation} {bs : Bindings}
+theorem segment (hd : Decoded d) (single : ℓ.cluster = (1, 1, 1)) {t : Thread ℓ} {s : State} {ρ : Valuation} {bs : Bindings}
     {rules : Rules} {xs : List Access} {pc stop fuel n : Nat} {cut : Nat → Bank → Bool}
     (hc : Path.check d.body (simplify rules) stop cut fuel pc (bank bs) xs)
     (hp : s.pc = pc) (hf : s.fault = false) (hb : Holds ρ (bank bs) s)
@@ -24,11 +24,10 @@ theorem segment (hd : Decoded d) {t : Thread ℓ} {s : State} {ρ : Valuation} {
     (post : ∀ z b, cut z.pc b → z.fault = false → Holds ρ b z → Walk ℓ d t n z) :
     Walk ℓ d t (fuel+n) s := by
   have hwin : (env ℓ d t).window = 0 := by
-    have h1 : d.cluster = (1, 1, 1) := hd.cluster
-    simp [env,KLaunch.prog,KLaunch.env,threadEnv,KLaunch.clusters,h1]
+    simp [env,KLaunch.prog,KLaunch.env,threadEnv,KLaunch.clusters,single]
   exact Path.sound (by rwa [hp]) hwin hd.lineOK hr.sound hb hf footprint_empty ht post
 
-theorem segment_trace (hd : Decoded d) {t : Thread ℓ} {rs : List (StepOut Loc)}
+theorem segment_trace (hd : Decoded d) (single : ℓ.cluster = (1, 1, 1)) {t : Thread ℓ} {rs : List (StepOut Loc)}
     (x : Tape (env ℓ d t) rs) {i : Nat} {ρ : Valuation} {bs : Bindings}
     {rules : Rules} {xs : List Access} {pc stop fuel : Nat} {cut : Nat → Bank → Bool}
     (hc : Path.check d.body (simplify rules) stop cut fuel pc (bank bs) xs)
@@ -40,8 +39,7 @@ theorem segment_trace (hd : Decoded d) {t : Thread ℓ} {rs : List (StepOut Loc)
       ∀ j pc, pcs[j]? = some pc → (x.st (i+j)).pc = pc := by
   obtain ⟨pcs,hpcs⟩ := Path.counters_exist hc
   have hwin : (env ℓ d t).window = 0 := by
-    have h1 : d.cluster = (1, 1, 1) := hd.cluster
-    simp [env,KLaunch.prog,KLaunch.env,threadEnv,KLaunch.clusters,h1]
+    simp [env,KLaunch.prog,KLaunch.env,threadEnv,KLaunch.clusters,single]
   obtain ⟨hlen,hsteps,b,hcut,hfault,hbank⟩ := Path.follow x
     (by rwa [hp]) (by rwa [hp]) hwin hd.lineOK hr.sound hb hf footprint_empty ht hread hi hexit
     (cut := cut) (pcs := pcs) (fuel := fuel) (stop := stop)
@@ -83,7 +81,7 @@ private theorem finish (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ
     (hs : splitRow ℓ (row t)) {p j : Nat} {tail : Bool} (hp : s.pc = 215)
     (hf : s.fault = false) (hb : Holds (vals t p tail j) (bank finishRegs) s) :
     Walk ℓ d t 18 s := by
-  apply segment hd (n := 7) hd.outBefore hp hf hb (noRules _) noAccess
+  apply segment hd hc.cluster (n := 7) hd.outBefore hp hf hb (noRules _) noAccess
   intro s b hit hf hbank
   obtain ⟨hpc,hb⟩ := arrival_same (j' := j) hit hbank
   have hline : (env ℓ d t).code[s.pc]? = some (none,.alu outCvt 192 [.reg 191,.reg 190]) := by
@@ -91,7 +89,7 @@ private theorem finish (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ
   apply pack (n := 6) hline hf hb (by native_decide) (by native_decide)
   intro u hup hu hbu
   have hup' : u.pc = 227 := by omega
-  apply segment hd (n := 3) (xs := [outStore false]) (hd.outAfter false) hup' hu hbu (noRules _)
+  apply segment hd hc.cluster (n := 3) (xs := [outStore false]) (hd.outAfter false) hup' hu hbu (noRules _)
   · intro a hm
     simp only [List.mem_singleton] at hm
     subst a
@@ -103,7 +101,7 @@ private theorem finish (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ
     apply pack (n := 2) hline' hz hstore (by native_decide) (by native_decide)
     intro v hvp hv hbv
     have hvp' : v.pc = 231 := by omega
-    apply segment hd (n := 1) (stop := 232) (cut := fun pc _ => pc == 232)
+    apply segment hd hc.cluster (n := 1) (stop := 232) (cut := fun pc _ => pc == 232)
       (xs := [outStore true]) (hd.outAfter true) hvp' hv hbv (noRules _)
     · intro a hm
       simp only [List.mem_singleton] at hm
@@ -190,7 +188,7 @@ private theorem piece (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ}
   let ρ := vals t p (site == 4) (pieceOffset site)
   let masked := decide (ℓ.word (lseAddr ℓ (row t) (p+pieceOffset site)) = maskedWord)
   obtain ⟨hfit,ht⟩ := piece_conditions hd hc t hs site p hpiece
-  apply segment hd (n := n) (ρ := ρ) (xs := pieceAccesses site masked) (hd.piece site masked) hpc hf hb hfit ht
+  apply segment hd hc.cluster (n := n) (ρ := ρ) (xs := pieceAccesses site masked) (hd.piece site masked) hpc hf hb hfit ht
   intro z b hcut hz hbank
   obtain ⟨hp,hb'⟩ := arrival_same (j' := pieceOffset site) hcut hbank
   exact post z hp hz hb'
@@ -296,7 +294,7 @@ private theorem runTail (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread �
   have hstep : Walk ℓ d t (29+(5+B)) s := by
     apply piece hd hc hs 4 p (by simpa [pieceOffset] using hp) hpc hf hb
     intro z hz hzok hzbank
-    apply segment hd (hd.latch true more left) hz hzok hzbank hcorrect noAccess
+    apply segment hd hc.cluster (hd.latch true more left) hz hzok hzbank hcorrect noAccess
     intro u b hit hu hub
     by_cases hmore : p+1<n
     · have hcut : arrives 182 (headerRegs true) (advance true) u.pc b := by
@@ -345,7 +343,7 @@ private theorem setupTail (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread 
     (hpc : s.pc = 179) (hf : s.fault = false) (hb : Holds (vals t p false 0) (bank pieceRegs) s) :
     Walk ℓ d t (40*(countFor t-p)+21) s := by
   have hpath : Walk ℓ d t (3+(40*(countFor t-p)+18)) s := by
-    apply segment hd hd.tailSetup hpc hf hb (noRules _) noAccess
+    apply segment hd hc.cluster hd.tailSetup hpc hf hb (noRules _) noAccess
     intro z b hit hz hbank
     obtain ⟨hpc',hbank'⟩ := tail_arrival hc hs hp hit hbank
     exact runTail hd hc hs p hleft hpc' hz hbank'
@@ -365,7 +363,7 @@ private theorem runMain (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread �
   have hlatch {z : State} (hz : z.pc = 172) (hzok : z.fault = false)
       (hzbank : Holds (vals t p false 0) (bank (headerRegs false)) z) :
       Walk ℓ d t (7+B) z := by
-    apply segment hd (hd.latch false more left) hz hzok hzbank hcorrect noAccess
+    apply segment hd hc.cluster (hd.latch false more left) hz hzok hzbank hcorrect noAccess
     intro u b hit hu hub
     by_cases hmore : p+4<mainCount t
     · have hcut : arrives 66 (headerRegs false) (advance false) u.pc b := by
@@ -474,7 +472,7 @@ theorem runMerge (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ} {s :
   have wbound : 40*countFor t+21 ≤ 40*sh.warps+21 := by omega
   let tail := decide (countFor t < 4)
   rw [show 40*sh.warps+43 = 22+(40*sh.warps+21) by omega]
-  apply segment hd (hd.setup tail) hpc hf hb (setup_correct hc hs) noAccess
+  apply segment hd hc.cluster (hd.setup tail) hpc hf hb (setup_correct hc hs) noAccess
   intro z b hit hz hbank
   by_cases htail : countFor t < 4
   · have hcut : arrives 179 pieceRegs [(23,.lit 0)] z.pc b := by simpa [tail,htail] using hit

@@ -145,7 +145,7 @@ theorem Responses.history (hx : (ℓ.prog d).ExecutesUpTo runs G) (ha : G.Admitt
     rw [correct _ _ _ _ _ _ hb ev] at fail
     obtain ⟨_,_,_,_,_,_,_,_,_,ans⟩ := hx
     rw [ans] at yes
-    change clcAnswer (ℓ.clusters d) z = some (some c) at yes
+    change clcAnswer (ℓ.clusters) z = some (some c) at yes
     simp [clcAnswer,fail] at yes
   exact ⟨⟨pay,Nat.find ex,threshold⟩,Nat.find_min' ex upper,fun h => existsAt _ ((threshold _).mpr h),
     fun req ev => correct _ _ _ _ _ _ req ev⟩
@@ -306,7 +306,7 @@ theorem Responses.assigned (live : (ℓ.prog d).Started runs j.val) (h : m ≤ (
     obtain ⟨_,_,_,hn,_,ct,cl,_⟩ := hx
     obtain ⟨p,k,eq,_,recAt⟩ := Prog.own_name hn ev
     obtain rfl := (Prod.mk.inj eq).2
-    have ok : (clcAnswer (ℓ.clusters d) r).isSome := hs.1 t _ k r recAt
+    have ok : (clcAnswer (ℓ.clusters) r).isSome := hs.1 t _ k r recAt
     obtain ⟨answer,yes⟩ := Option.isSome_iff_exists.mp ok
     cases answer with
     | none => exact (no_cancel success yes).elim

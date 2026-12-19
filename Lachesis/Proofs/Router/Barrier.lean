@@ -121,14 +121,27 @@ private theorem once (hc : barrierCheck d) {rs : List (StepOut Loc)}
     · rw [List.filter_cons_of_pos (by rfl),List.length_cons,hz (fun _ => hs)]
       omega
 
+/-- No step starts a unit. -/
+theorem valid_units (hc : barrierCheck d) (hv : Valid ((ℓ.prog d).env t) s r z) : r.unit = [] := by
+  rcases step_shape hc hv with ⟨h,-⟩ | ⟨-,-,_,_,_,_,_,rfl⟩
+  · exact h.1
+  · rfl
+
 theorem no_units (hc : barrierCheck d) (hr : (ℓ.prog d).Runs runs) :
     ∀ t (i : Nat) (r : StepOut Loc), (runs t)[i]? = some r → r.unit = [] := by
   intro t i r hi
   obtain ⟨_,hr⟩ := hr.1 t
   obtain ⟨_,_,hv⟩ := Warp.valid_at hr hi
-  rcases step_shape hc hv with ⟨h,-⟩ | ⟨-,-,_,_,_,_,_,rfl⟩
-  · exact h.1
-  · rfl
+  exact valid_units hc hv
+
+/-- No line copies a tensor map. -/
+theorem no_fenceproxy (hc : barrierCheck d) {g a b} : (g, Instr.cpFenceProxy a b) ∉ d.body := by
+  intro mem
+  obtain ⟨p,hp⟩ := List.mem_iff_getElem?.mp mem
+  simp only [barrierCheck,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hc
+  have h := (hc.2 ((g,.cpFenceProxy a b),p) (List.mk_mem_zipIdx_iff_getElem?.2 hp)).1
+  revert h
+  split <;> simp [other]
 
 private theorem classified (hc : barrierCheck d) (hb : ℓ.block = (256,1,1)) (hr : (ℓ.prog d).Runs runs)
     {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}

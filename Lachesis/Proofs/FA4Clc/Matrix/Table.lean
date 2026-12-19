@@ -105,9 +105,9 @@ variable {ℓ : KLaunch} {d : KDecoded} {q : Exec.Protocol.Schedule Cut Exec.Pro
   {tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t)}
   {t pc k : Nat} {won : Bool} {r : Row} {z : Instr Nat} {g : Guard Nat}
 
-theorem observed (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
+theorem observed (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
     (checked : Checked d q) (hr : (ℓ.prog d).Runs runs) : access.Passes tape :=
-  (Watch.certified (FA4.of_decode addresses hd)).passes (checked.blocks ℓ block) checked.ready hr
+  (Watch.certified (FA4.of_decode addresses hd)).passes (checked.blocks ℓ block single) checked.ready hr
 
 private theorem member (h : d.body[pc]? = some (g,z)) (mat : issued z) :
     pc ∈ positions d := List.mem_filterMap.mpr

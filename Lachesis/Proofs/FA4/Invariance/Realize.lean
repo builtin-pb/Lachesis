@@ -71,6 +71,7 @@ private theorem invariant (hφ : Legal d φ) :
   single a pa t g i line off r z valid := by
     obtain ⟨r',z',hv,hs,hm,hc,hmeet,hfail,selected⟩ :=
       replay (ℓ := ℓ) (c := t.1) (t := t.2) a.memory hφ line off valid
+        (a.fit.maps.2 t _ _ _ _ (a.run t) valid)
     obtain ⟨v,ht,hz,whole⟩ := Exist.one (a := a) (t := t) a.fit hv hs hm hc hmeet
       (a.fit.ordinary line off hv) (by intro n h; rw [hfail n h]; rfl)
     refine ⟨v,⟨t,by rw [ht]; simp⟩,whole,extend pa v ?_⟩
@@ -85,12 +86,12 @@ end Witness
 /-- Every legal approximation function, one that returns an allowed
 result wherever PTX allows one (`Witness.possible` builds one), has a
 complete admitted execution of every contract launch of this decoded
-kernel using it throughout. -/
+kernel using it throughout, where the kernel's tile copies read the maps the launch places (`Exist.PlacedMaps`). -/
 theorem common_choices (hd : decodeKernelText text = .ok d) (hφ : Legal d φ)
-    (hc : Contract ℓ d) :
+    (hc : Contract ℓ d) (maps : Exist.PlacedMaps (ℓ.prog d)) :
     ∃ (E : Type) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E), RunsWith φ ℓ d G ∧ G.Admitted := by
   obtain ⟨a,pa,ok,hex⟩ :=
-    (Witness.invariant (ℓ := ℓ) hφ).complete (Proof.fit hd hc) (Witness.empty _) (safe hd hc)
+    (Witness.invariant (ℓ := ℓ) hφ).complete (Proof.fit hd hc maps) (Witness.empty _) (safe hd hc)
   obtain ⟨hr,E,G,he,ha⟩ := a.sound ok
   choose x hx using pa
   exact ⟨E,G,⟨a.rs,hr,he,fun t => ⟨x t,by rw [(hx t).1]; exact hex t,(hx t).2⟩⟩,ha⟩

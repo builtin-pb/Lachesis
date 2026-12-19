@@ -18,17 +18,18 @@ theorem Obs.reads (h : G.Admitted) (ho : G.Obs x y) : G.Reads y := by
     exact (h.wf.rf_wf _ _ _ hr).2.1
 
 theorem IsMemOp.plain (h : G.IsMemOp x) :
-    G.tcgen05 x = false ∧ ¬G.IsMbarInitFence x := by
+    G.tcgen05 x = false ∧ ¬G.IsRestrictedFence x := by
   cases he : G.ev x with
   | own t r k a =>
-    cases a <;> simp [IsMemOp,Reads,Writes,acc?,tcgen05,IsMbarInitFence,he] at h ⊢
-  | _ => simp [tcgen05,IsMbarInitFence,he]
+    cases a <;> simp [IsMemOp,Reads,Writes,acc?,tcgen05,IsRestrictedFence,he] at h ⊢
+  | _ => simp [tcgen05,IsRestrictedFence,he]
 
 theorem Obs.path (h : G.Admitted) (ho : G.Obs x y) (hs : G.Sync x y) :
     G.tcgen05 x = false ∧ G.BasePath x y ∧ G.tcgen05 y = false := by
   classical
   obtain ⟨ha,hf⟩ := IsMemOp.plain (G := G) (x := x) (.inr (Obs.writes h ho))
-  exact ⟨ha,hs.base hf,(IsMemOp.plain (G := G) (x := y) (.inl (Obs.reads h ho))).1⟩
+  obtain ⟨hb,hg⟩ := IsMemOp.plain (G := G) (x := y) (.inl (Obs.reads h ho))
+  exact ⟨ha,hs.base hf hg,hb⟩
 
 /-- The F14 audit point. Only use the synchronous pair of the wait and the before-fence (S:41120–41121). -/
 theorem tc_wait_order {a b : E} {t : I.Th} {q : I.Rec} {k : Nat} {d : AsyncWait}
@@ -87,9 +88,12 @@ theorem Issued.wait_before {w : Bool} {t : I.Th} {r r' : I.Rec} {k k' : Nat}
 theorem Pipe.toBase (h : G.Pipe x y) : G.BaseCause x y :=
   ⟨x,y,.refl,.refl,.single (.single (.inr (.inr (.inl h))))⟩
 
+/-- Base causality between two accesses of one Tensor Memory cell, neither a map read, is causality: both are generic
+(`proxy_tmem`). -/
 theorem BaseCause.on_cell {l : I.Loc} (h : G.BaseCause x y) (hx : G.In x l) (hy : G.In y l)
-    (hl : G.space l = .tmem) (hne : x ≠ y) : G.Cause x y := by
-  have px := proxy_tmem hx hl
-  exact .inl ⟨hne,.inl ⟨h,px.trans (proxy_tmem hy hl).symm,.inl px⟩⟩
+    (hl : G.space l = .tmem) (hne : x ≠ y) (hmx : ∀ a ok, G.operand? x ≠ some (.map a ok))
+    (hmy : ∀ a ok, G.operand? y ≠ some (.map a ok)) : G.Cause x y := by
+  have px := proxy_tmem hx hl hmx
+  exact .inl ⟨hne,.inl ⟨h,px.trans (proxy_tmem hy hl hmy).symm,.inl px⟩⟩
 
 end Lachesis.Exec

@@ -1,0 +1,22 @@
+name sub.ftz.f32 (no rounding modifier, so .rn) flushes a subnormal result to the zero of its sign and reads a subnormal source as that zero: (2^-126 + 2^-149) - 2^-126 = 2^-149 gives +0, 2^-126 - (2^-126 + 2^-149) gives -0, and 1 - 2^-149 is exactly 1, the subnormal subtrahend read as 0
+records T1645 (hardware/b300-2026-12-18/T1645/README.md: form sub.ftz.f32); T1478 (sub.{rn,rz,rm,rp}.ftz.f32 agreeing wherever the model decides); hardware/index/numerics.md
+status HW+ · B (ptxas 13.3, 12.9 and the driver JIT, sm_103a)
+note PTX: sub.f32 without a rounding modifier rounds to nearest (S:11777-11779); .ftz flushes subnormal inputs and results to sign-preserving zero (S:11208-11213); the model flushes by tininess after rounding (T1481).
+note Simplification: the record loaded its operands from global memory, one row per thread; here one thread moves the same words in.
+expect allowed
+block 1
+decl .global .u32 x[3];
+thread 0 0
+  mov.b32 %f1, 0x00800001;
+  mov.b32 %f2, 0x00800000;
+  sub.ftz.f32 %f3, %f1, %f2;
+  st.global.u32 [x], %f3;
+  sub.ftz.f32 %f3, %f2, %f1;
+  st.global.u32 [x+4], %f3;
+  mov.b32 %f4, 0x3f800000;
+  mov.b32 %f5, 0x00000001;
+  sub.ftz.f32 %f3, %f4, %f5;
+  st.global.u32 [x+8], %f3;
+final x = 0x00000000
+final x+4 = 0x80000000
+final x+8 = 0x3f800000

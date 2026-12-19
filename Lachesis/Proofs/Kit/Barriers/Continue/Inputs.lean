@@ -18,7 +18,7 @@ def reads (i : Instr Nat) :=
   | .unpack _ _ a | .mapa _ a (.imm 0) | .clcQuery _ a .. => [a]
   | .bra _ => []
   | .stmatrix _ a xs => a :: xs
-  | .tryCancel a m (some (.imm 1)) => [a,m]
+  | .tryCancel a m true => [a,m]
   | .arrive _ .cluster _ a n k => [a,n,k]
   | _ => ((port i).map fun (p : Port) => p.inputs ++ p.data).getD []
 

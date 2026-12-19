@@ -38,7 +38,7 @@ theorem unscaled_overflow :
     let x := charge (val bf16 0x5f80) (1/2^126)
     (bf16.ex false 0x5f80).fin ∧ (f32.ex false 0x00800000).pos ∧
       val f32 0x00800000 * max (1/2^126) (128*x*x) = 512 ∧
-      Numerics.dot ⟨.tc,bf16,bf16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [] a a 0 =
+      Numerics.dot ⟨.tc,bf16,bf16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [] a a 0 =
         some 0x7f800000 ∧ (f32.ex false 0x7f800000).fin = false := by
   refine ⟨rfl,rfl,?_,by decide +kernel,rfl⟩
   norm_num [charge,val,Float.Ex.toRat,

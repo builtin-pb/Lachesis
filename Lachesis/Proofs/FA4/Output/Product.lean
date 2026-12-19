@@ -25,7 +25,7 @@ abbrev AccWord (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E
 accumulator rounding between instructions. Q stays in its slot for the
 tile. K is the key batch for this block. -/
 def scoreBits (d : KDecoded) (b : Block ℓ c) (row col : Nat) : Nat → Option Nat :=
-  Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
+  Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
     (inputWord (ℓ := ℓ) d ⟨b.tile,0,.q b.g,b.hg,rfl⟩ c row)
     (inputWord (ℓ := ℓ) d ⟨b.tile,b.z,.kv false,b.hz⟩ c col) 0
 
@@ -60,12 +60,11 @@ theorem staged (hv : TileShape ℓ d) (ht : Engine f c t) (hj : j < 8)
   have hc : Consume f G t a ⟨false,b.g,j⟩ b.z i e := by
     refine ⟨by rw [ha,ht.cta]; exact b.ht,ht.warp,ht.wins,b.hz,b.hg,hj,hu,
       ⟨⟨n,_,(List.getElem?_eq_some_iff.mp hr).1,?_,hi⟩,
-       ⟨by simp [Exec.issueOf,he],?_⟩,.unit_read he⟩,?_,?_⟩
+       ⟨by simp [Exec.issueOf,he],?_⟩,.unit_read he⟩,?_,_,_,he⟩
     · rw [ha]; exact hp
     · rw [Exec.asyncOp,hi,b.at_mul false hj,ha]
     · intro l hl
       exact inTile.mem (c := t.1) hin (by simpa only [Exec.In,Exec.fp,he] using hl)
-    · simp [Exec.Writes,Exec.acc?,he,Op.writes]
   intro k hk
   rw [← ht.cta]
   exact H.operand hv hc he hj hrow hk

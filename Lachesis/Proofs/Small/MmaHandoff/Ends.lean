@@ -984,7 +984,7 @@ theorem full_ans (hd : decodeKernelText text = .ok d) {D : E → Prop} {H : Exec
   have hbase : H.BasePath xi xc :=
     .tail (.tail (.tail (.single (.inl ⟨Prog.po_own hroH hiH haH (.inl (by simp [bp, o0, h00])),
         by simp [Exec.tcgen05, hiH, haH]⟩))
-      (.inr (.inl ⟨hsync, not_mbarInitFence_acc haH⟩)))
+      (.inr (.inl ⟨hsync, not_restrictedFence_acc haH, not_restrictedFence_acc hbH⟩)))
       (.inl ⟨Prog.po_own hroH hbH hfH (.inl (by simp [bp, h32])),
         by simp [Exec.tcAfterFence, hfH]⟩))
       (.inl ⟨Prog.po_own hroH hfH hcH (.inl (by norm_num)),

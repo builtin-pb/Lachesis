@@ -28,6 +28,33 @@ variable {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {p : Marked ℓ d c t}
 
 local notation "e" => ℓ.env d c t
 
+/-- An outbound tile transfer writes only global memory, through any map. -/
+private theorem store_global {dst src : Src Nat} {cs : List (Src Nat)} {q}
+    (h : Instr.step e s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) q = some (r, s')) :
+    (∀ st ∈ r.own, ∀ b, .acc b ∉ st) ∧
+      ∀ u ∈ r.unit, ∀ b ∈ u, b.op.writes → ∀ l ∈ b.fp, ∃ a, (e).locate (.sp .global) 1 a = some l := by
+  obtain ⟨vm, vs⟩ := q
+  simp only [Instr.step, Option.mapM_none, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+    Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨_,_,_,_,_,rfl,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,rfl,_,_,us,hu,rfl,_⟩ := h
+  refine ⟨by simp, fun u hu' b hb wr l hl => ?_⟩
+  obtain ⟨⟨⟨w, ad⟩, _⟩, hd, ha⟩ := mapM_mem hu u hu'
+  obtain ⟨rfl, rfl⟩ : w = .sp .global ∧ ad = some := by simpa [Env.dests] using (List.of_mem_zip hd).1
+  simp only [Option.mapM_none, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at ha
+  obtain ⟨ld, hld, lf, hlf, _, rfl, rfl⟩ := ha
+  have glob {xs : List (Option Nat × Nat)} {ls : List Loc}
+      (h : xs.mapM (fun p => (some p.2).bind ((e).locate (.sp .global) 1)) = some ls) (hl : l ∈ ls) :
+      ∃ a, (e).locate (.sp .global) 1 a = some l := by
+    obtain ⟨_,_,hp⟩ := mapM_mem h l hl
+    exact ⟨_, hp⟩
+  simp only [List.mem_append, List.mem_ite_nil_right, List.mem_ite_nil_left, List.mem_cons, Option.toList_none,
+    List.not_mem_nil, or_false, Option.mem_toList, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hb
+  rcases hb with ⟨_,_,_,_,rfl⟩ | ⟨-, (rfl | rfl) | ⟨-, rfl⟩⟩
+  · cases wr
+  · cases wr
+  · exact glob hld hl
+  · exact glob hlf hl
+
 set_option maxHeartbeats 500000 in
 theorem no_writes {u} (free : p.band.owner = .unassigned)
     (A : Addressed e inp place) (supports : uses i = some u)
@@ -66,14 +93,9 @@ theorem no_writes {u} (free : p.band.owner = .unassigned)
     cases eq
     exact nonshared (by decide) loc
   · obtain ⟨_,step⟩ := ht
-    obtain ⟨_,_,_,_,_,_,_,_,dest,rfl,_⟩ := step_cpTileStore step
-    refine ⟨by simp [storeRec],?_⟩
-    intro u hu b hb wr mem
-    cases List.mem_singleton.mp hu
-    rcases List.mem_cons.mp hb with rfl | last
-    · cases wr
-    cases List.mem_singleton.mp last
-    obtain ⟨_,_,loc⟩ := mapM_mem dest _ mem
+    obtain ⟨own,unit⟩ := store_global step
+    refine ⟨fun st hs b hb => (own st hs b hb).elim,fun u hu b hb wr mem => ?_⟩
+    obtain ⟨_,loc⟩ := unit u hu b hb wr _ mem
     exact nonshared (by decide) loc
   have fit : p.Fits (g,i) r := by
     by_cases eq : (Band.audit [p.band]).inputs i = Watch.shared i

@@ -1,0 +1,49 @@
+Fri Dec 18 07:11:50 PM EST 2026
+device=NVIDIA B300 SXM6 AC cc=10.3 sms=148 driver=13050 iters=4000 launches=4 floodwarps=0 delaymask=0
+buffers: 0x152b7d000000 0x152b7d000200 0x152b7d000400 0x152b7d000600
+launch 0: A 592000/0/0/0/0 B 592000/0/0/0/0 C 142/0/0/591858/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 1: A 592000/0/0/0/0 B 592000/0/0/0/0 C 127/0/0/591873/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 2: A 592000/0/0/0/0 B 592000/0/0/0/0 C 112/0/0/591888/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 3: A 592000/0/0/0/0 B 592000/0/0/0/0 C 139/0/0/591861/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+TOTAL A lane31 acquires, lane31 loads (question)         trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL B lane0 acquires, lane0 loads (control)            trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL C lane31 loads, no acquire (calibration)           trials=2368000 current=520 stale_address=0 stale_dim=0 stale_both=2367480 other=0
+TOTAL D lane31 acquires before the copy (calibration)    trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL E all lanes acquire, lane0 loads (CUTLASS shape)   trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+rc=0
+device=NVIDIA B300 SXM6 AC cc=10.3 sms=148 driver=13050 iters=4000 launches=4 floodwarps=0 delaymask=1023
+buffers: 0x14943d000000 0x14943d000200 0x14943d000400 0x14943d000600
+launch 0: A 592000/0/0/0/0 B 592000/0/0/0/0 C 99/0/0/591901/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 1: A 592000/0/0/0/0 B 592000/0/0/0/0 C 95/0/0/591905/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 2: A 592000/0/0/0/0 B 592000/0/0/0/0 C 106/0/0/591894/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 3: A 592000/0/0/0/0 B 592000/0/0/0/0 C 121/0/0/591879/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+TOTAL A lane31 acquires, lane31 loads (question)         trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL B lane0 acquires, lane0 loads (control)            trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL C lane31 loads, no acquire (calibration)           trials=2368000 current=421 stale_address=0 stale_dim=0 stale_both=2367579 other=0
+TOTAL D lane31 acquires before the copy (calibration)    trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL E all lanes acquire, lane0 loads (CUTLASS shape)   trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+rc=0
+device=NVIDIA B300 SXM6 AC cc=10.3 sms=148 driver=13050 iters=4000 launches=4 floodwarps=3 delaymask=0
+buffers: 0x14811d000000 0x14811d000200 0x14811d000400 0x14811d000600
+launch 0: A 592000/0/0/0/0 B 592000/0/0/0/0 C 217/0/0/591783/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 1: A 592000/0/0/0/0 B 592000/0/0/0/0 C 191/0/0/591809/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 2: A 592000/0/0/0/0 B 592000/0/0/0/0 C 181/0/0/591819/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 3: A 592000/0/0/0/0 B 592000/0/0/0/0 C 217/0/0/591783/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+TOTAL A lane31 acquires, lane31 loads (question)         trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL B lane0 acquires, lane0 loads (control)            trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL C lane31 loads, no acquire (calibration)           trials=2368000 current=806 stale_address=0 stale_dim=0 stale_both=2367194 other=0
+TOTAL D lane31 acquires before the copy (calibration)    trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL E all lanes acquire, lane0 loads (CUTLASS shape)   trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+rc=0
+device=NVIDIA B300 SXM6 AC cc=10.3 sms=148 driver=13050 iters=4000 launches=4 floodwarps=3 delaymask=1023
+buffers: 0x149f1d000000 0x149f1d000200 0x149f1d000400 0x149f1d000600
+launch 0: A 592000/0/0/0/0 B 592000/0/0/0/0 C 200/0/0/591800/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 1: A 592000/0/0/0/0 B 592000/0/0/0/0 C 136/0/0/591864/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 2: A 592000/0/0/0/0 B 592000/0/0/0/0 C 212/0/0/591788/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+launch 3: A 592000/0/0/0/0 B 592000/0/0/0/0 C 188/0/0/591812/0 D 592000/0/0/0/0 E 592000/0/0/0/0   (ok/stale-address/stale-dim/stale-both/other)
+TOTAL A lane31 acquires, lane31 loads (question)         trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL B lane0 acquires, lane0 loads (control)            trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL C lane31 loads, no acquire (calibration)           trials=2368000 current=736 stale_address=0 stale_dim=0 stale_both=2367264 other=0
+TOTAL D lane31 acquires before the copy (calibration)    trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+TOTAL E all lanes acquire, lane0 loads (CUTLASS shape)   trials=2368000 current=2368000 stale_address=0 stale_dim=0 stale_both=0 other=0
+rc=0

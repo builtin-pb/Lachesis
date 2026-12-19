@@ -36,8 +36,8 @@ theorem th_progress (hB : B ≤ 1024) (hdyn : 4 * B ≤ D) (th : Th G B D args a
         (s.num ((KLaunch.line G B D args allocs).env d th.1 th.2) (.reg 23)))).adv) := by
   obtain ⟨h0, h6, h3⟩ := sregs d th
   exact progress (KLaunch.kenv (KLaunch.line G B D args allocs) d th.1 th.2) (KDecoded.is_of decoded hd)
-    (by simp only [KLaunch.env, Front.threadEnv, KLaunch.clusters, (KDecoded.is_of decoded hd).cluster, Clusters.rank_one, Nat.zero_mul])
-    (fun u hu => by rw [h6]; exact bytes_slot hd _ _ _ (by rw [h3] at hu; simp only [KLaunch.line]; omega) (by rw [h3] at hu; omega))
+    (by simp only [KLaunch.env, Front.threadEnv, KLaunch.clusters, KLaunch.line, Clusters.rank_one, Nat.zero_mul])
+    (fun u hu => by rw [h6]; exact bytes_slot hd _ (by rfl) _ _ (by rw [h3] at hu; simp only [KLaunch.line]; omega) (by rw [h3] at hu; omega))
     (by rw [h0, h3]; exact (th_lt th).2)
     (by rw [h3]; exact hB) f ins hins u0 w0 u w sum hsum (by rw [h0, h6, h3]; exact hA) hx hbar h13 h40
 

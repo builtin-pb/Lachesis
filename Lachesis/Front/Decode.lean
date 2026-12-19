@@ -160,8 +160,8 @@ structure Decoded where
   /-- The threads, in file order. -/
   threads : List Thr
   /-- Every byte of the program's variables, with its initial value: `some n` for a global's or parameter's byte, its
-  initializer's or else 0; `none`, leftover contents, for a shared or `.local` byte (S:2915, S:4177–4179) and for a
-  tensor map's 128 bytes, the host's opaque encoding (S:5522–5526). -/
+  initializer's or else 0, a tensor map's 128 bytes the litmus launch's encoding of it (`mapBits`); `none`, leftover
+  contents, for a shared or `.local` byte (S:2915, S:4177–4179). -/
   bytes : List (Loc × Option Nat)
   /-- The launch's clusters (`LitmusFile.buildLaunch`: the `grid` and `cluster` lines or `.reqnctapercluster`,
   S:49952). -/
@@ -420,11 +420,11 @@ S:36520–36525). The CTA's rank fixes its shared window (T941), and its cluster
 (`Clusters`). -/
 def threadEnv (K : Clusters) (block : Nat × Nat × Nat) (c t : Nat) (code : List (Guard Reg × Instr Reg)) (entry : Nat)
     (sregs : List PTX.SReg) (locate : Win → Nat → Nat → Option Loc) (arch : Nat) (maps : List (Nat × Tmap))
-    (paired : Bool) (warps cluSize wgLanes : Nat) : Env Reg Loc :=
+    (mapOf : Nat → Option Tmap) (paired : Bool) (warps cluSize wgLanes : Nat) : Env Reg Loc :=
   let env : Env Reg Loc :=
     { code, entry, tid := t, window := K.rank c * PTX.ctaSharedWindow, locate, mapa := mapaOf (PTX.vol K.shape),
       ctaSize := 32 * warps, cluSize, wgLanes, bar := .bar c, round := .cround (K.clu c),
-      meet := .meet c (t / 32), arch, alloc := some (.alloc c), tmap := fun n => maps.lookup n,
+      meet := .meet c (t / 32), arch, alloc := some (.alloc c), tmap := fun n => maps.lookup n, mapOf,
       wg := some (.wg c (t / wgThreads)), pair := if paired then some (pairOf K c) else none }
   { env with initial := fun r => sregs[r]?.map (sregOf K block c env) }
 
@@ -507,6 +507,25 @@ def clcAnswer (K : Clusters) (r : Nat) : Option (Option Nat) :=
 since the names are made distinct (`apart`). -/
 def Vars.byId (V : Vars) (names : Array String) (id : Nat) : Option Var :=
   names[id]?.bind fun n => V.vars.find? (·.name == n)
+
+/-- The bits a litmus launch reads as a map (`Env.mapOf`), a choice of its own, as it chooses addresses (D-BASE): from
+bit 0, the global address (64 bits), the rank, the swizzle's span and its atom (8 bits each), each axis's size and
+stride (32 and 64 bits), then, past the first 64 bytes, each axis's box and step (32 bits each), as the B300's maps
+hold the box's byte count there (T1069, T1120); a rank outside [1, 5] reads no map. Every edit of a map it reads
+(`Tmap.set`) cuts its field to the field's width, so it reads the edit in `mapBits`'s bits. An outcome that reads a
+map's bytes is this launch's, as one that reads an address is: the B300 places the fields elsewhere (T1583). -/
+def mapOfBits (n : Nat) : Option Tmap := do
+  let r := bits n 64 8
+  guard (1 ≤ r ∧ r ≤ 5)
+  pure { base := bits n 0 64, span := bits n 72 8, atom := bits n 80 8, axes := (List.range r).map fun i =>
+    { size := bits n (88 + 96 * i) 32, stride := bits n (120 + 96 * i) 64, box := bits n (568 + 64 * i) 32,
+      step := bits n (600 + 64 * i) 32 } }
+
+/-- The bits in which `mapOfBits` reads a map whose fields fit their widths: the litmus launch's encoding (D-BASE). -/
+def mapBits (m : Tmap) : Nat :=
+  m.base % 2 ^ 64 + 2 ^ 64 * (m.axes.length % 2 ^ 8) + 2 ^ 72 * (m.span % 2 ^ 8) + 2 ^ 80 * (m.atom % 2 ^ 8) +
+    (m.axes.zipIdx.map fun (a, i) => 2 ^ (88 + 96 * i) * (a.size % 2 ^ 32 + 2 ^ 32 * (a.stride % 2 ^ 64)) +
+      2 ^ (568 + 64 * i) * (a.box % 2 ^ 32 + 2 ^ 32 * (a.step % 2 ^ 32))).sum
 
 /-- A declared tensor map (`PTX.TmapDecl`) where the launch places it: at its `.param` variable's generic address
 (`paramGeneric`), over its `.global` variable, with axis 0's stride the element's size. Refused: a tensor outside

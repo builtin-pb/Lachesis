@@ -46,7 +46,7 @@ theorem starts_tid {d : KDecoded} {ℓ : KLaunch} {r : Nat}
   intro a b h
   simp only [List.mem_singleton,Prod.mk.injEq] at h
   obtain ⟨rfl,rfl⟩ := h
-  change d.sregs[_]?.map (sregOf (ℓ.clusters d) ℓ.block t.1 ((ℓ.prog d).env t)) = _
+  change d.sregs[_]?.map (sregOf (ℓ.clusters) ℓ.block t.1 ((ℓ.prog d).env t)) = _
   rw [tid]
   change some (t.2.val % ℓ.block.1) = _
   have size : ℓ.nthreads = ℓ.block.1 := by simp [KLaunch.nthreads,one]
@@ -56,7 +56,7 @@ theorem starts_tid {d : KDecoded} {ℓ : KLaunch} {r : Nat}
 The chart does not depend on the register chosen by the decoder. -/
 theorem Blocks.of_tid {Q : Type} {s : Description Q} {v : String} {last : Q}
     {d : KDecoded} {ℓ : KLaunch} {base r : Nat}
-    (shape : d.cluster = (1,1,1) ∧ d.paired = false)
+    (shape : ℓ.cluster = (1,1,1) ∧ d.paired = false)
     (tid : d.sregs[r]? = some (.tid .x)) (array : singleShared d = some (v,base))
     (block : ℓ.block = (32*s.crew.roles,1,1)) (roles : 0 < s.crew.roles)
     (width : ∀ a, a < s.crew.roles → s.crew.size a = 32)

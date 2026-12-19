@@ -310,7 +310,9 @@ theorem fit : Fit exampleProgram := by
     cells := fun t _ _ _ _ _ _ _ => ⟨_,span t _ _,fun p hp => by
       obtain rfl : pair = p := Option.some.inj hp
       exact Option.isSome_iff_exists.mpr ⟨_,across _ _⟩⟩
-    pairs := ?_ }
+    pairs := ?_
+    maps := ⟨fun t _ _ _ mem => by cases t <;> simp [exampleProgram,lane,request,poll] at mem,
+      fun _ _ _ _ _ _ hv _ hu => by rw [(records hv).1] at hu; cases hu⟩ }
   · intro t u j g b x wait _ h
     have mem := List.mem_of_getElem? h
     cases t <;> simp [exampleProgram,lane,request,poll] at mem

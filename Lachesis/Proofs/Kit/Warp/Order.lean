@@ -54,6 +54,6 @@ theorem ordered (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) (hx : (�
     (by simp [Exec.rel, Exec.acc?, he, Op.rel])
     (Exec.heads_own hb rfl (by simp [Op.query]))
     (by simp [Exec.acq, Exec.acc?, hb, Op.acq]) hms hne
-  exact .single (.inr (.inl ⟨hs, Exec.not_mbarInitFence_acc he⟩))
+  exact .single (.inr (.inl ⟨hs, Exec.not_restrictedFence_acc he, Exec.not_restrictedFence_acc hb⟩))
 
 end Lachesis.Warp

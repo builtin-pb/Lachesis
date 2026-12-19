@@ -51,7 +51,7 @@ theorem received (hs : (ℓ.prog d).Scheduled runs) (hx : (ℓ.prog d).ExecutesU
   obtain ⟨_,_,_,hn,_,_,_,_,_,ans⟩ := hx
   obtain ⟨m,j,eq,_,event⟩ := Prog.own_name hn issue
   obtain rfl := (Prod.mk.inj eq).2
-  have ok : (clcAnswer (ℓ.clusters d) r).isSome := hs.1 _ _ _ _ event
+  have ok : (clcAnswer (ℓ.clusters) r).isSome := hs.1 _ _ _ _ event
   have bound : r < 2^128 := by
     by_contra bad
     simp only [clcAnswer,ite_eq_left (le_of_not_gt bad)] at ok
@@ -85,7 +85,7 @@ theorem received (hs : (ℓ.prog d).Scheduled runs) (hx : (ℓ.prog d).ExecutesU
     dsimp only
     split
     · rename_i success
-      cases e : clcAnswer (ℓ.clusters d) r with
+      cases e : clcAnswer (ℓ.clusters) r with
       | none => simp [e] at ok
       | some res =>
         cases res with
@@ -95,7 +95,7 @@ theorem received (hs : (ℓ.prog d).Scheduled runs) (hx : (ℓ.prog d).ExecutesU
           rw [eq]
           exact ⟨inside,⟨r,j,event,e⟩,e⟩
     · rename_i fail
-      change clcAnswer (ℓ.clusters d) r = _
+      change clcAnswer (ℓ.clusters) r = _
       simp [clcAnswer,fail]
       exact bound
 
@@ -129,6 +129,7 @@ structure Replies (ℓ : KLaunch) (G : Exec (ids ((Fin ℓ.nctas × Fin ℓ.nthr
     ∀ {y}, ¬G.IsInit y → G.IsMemOp y → G.In y l → T y
   localCTA : ∀ {y}, T y → G.cluOf y = c
   ordinary : ∀ {y}, T y → G.Reads y → ¬G.Writes y
+  nomap : ∀ {y}, T y → G.proxy y ≠ .tensormap
   request : ∀ {m i}, G.Request index c m i →
     ∃ (t : (Fin ℓ.nctas × Fin ℓ.nthreads)), ∃ n r a w, G.ev i = .own t (t,n) 0 (.issue (.tryCancel r)) ∧
       p.arr full m k a ∧ G.issueOf a = some i ∧
@@ -160,7 +161,7 @@ theorem delivery (hs : (ℓ.prog d).Scheduled runs) (hx : (ℓ.prog d).ExecutesU
       intro l hl
       have inside : l ∈ xs := by simpa [Exec.fp,write] using hl
       obtain ⟨bits,bulk,cover⟩ := F.payload _ inside
-      refine ⟨bits,bulk.exchange F.rules ha F.ordinary,fun _ wr hit ni => cover ni (.inr wr) hit,?_⟩
+      refine ⟨bits,bulk.exchange F.rules ha F.ordinary F.nomap,fun _ wr hit ni => cover ni (.inr wr) hit,?_⟩
       rintro v wr hit ⟨u,iv,iw⟩
       have eq : j = u := by simpa [Exec.issueOf,write] using iw
       subst u
@@ -199,7 +200,7 @@ theorem observes {m i} (ask : G.Request index c m i) :
   obtain ⟨_,_,_,_,atY⟩ := thread
   have ni := Exec.not_init_own atY
   have ty := cover ni (.inl rd) inY
-  have eq := (bulk.seen F.rules ha F.ordinary ty ni (nc y)
+  have eq := (bulk.seen F.rules ha F.ordinary F.nomap ty ni (nc y)
     (fun _ wr hl hn => cover hn (.inr wr) hl) rf).2
   obtain ⟨⟨q,wait,po⟩,_⟩ := bulk.consume ty inY rd
   exact ⟨(F.localCTA ty).symm,_,_,wait,by omega,po⟩

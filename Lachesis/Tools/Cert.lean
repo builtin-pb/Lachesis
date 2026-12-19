@@ -934,7 +934,7 @@ end Cert
 def mapEnv {R L L' : Type} (f : L → L') (pr : Option (Pair L')) (e : Env R L) : Env R L' :=
   { code := e.code, entry := e.entry, initial := e.initial, tid := e.tid, window := e.window, locate := fun w k a => (e.locate w k a).map f,
     mapa := e.mapa, ctaSize := e.ctaSize, cluSize := e.cluSize, bar := f ∘ e.bar,
-    round := f ∘ e.round, meet := f ∘ e.meet, arch := e.arch, tmap := e.tmap, alloc := e.alloc.map f,
+    round := f ∘ e.round, meet := f ∘ e.meet, arch := e.arch, tmap := e.tmap, mapOf := e.mapOf, alloc := e.alloc.map f,
     wg := e.wg.map f, wgLanes := e.wgLanes, pair := pr }
 
 /-- A found run's threads and locations: the launch's threads; the locations its program keeps (`Found.Run.keep`), by

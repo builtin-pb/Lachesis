@@ -29,10 +29,10 @@ variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ}
 
 theorem Chart.context {s : Exec.Protocol.Schedule Cut Exec.Protocol.LocalWord Nat} (chart : Chart w d f)
     (run : Matrix.Execution w f tape G) (flow : Routing.Handoffs f (Routing.Site w f) G)
-    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
+    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
     (ready : Checked d s) (hr : (ℓ.prog d).Runs runs) : Context w f tape G :=
   ⟨run,block,flow,chart,FA4.of_decode checkedCode hd,
-    (Watch.certified (FA4.of_decode checkedVectors hd)).passes (ready.blocks ℓ block) ready.ready hr⟩
+    (Watch.certified (FA4.of_decode checkedVectors hd)).passes (ready.blocks ℓ block single) ready.ready hr⟩
 
 theorem vector_mem (hg : g < 2) (hr : r < 16) (z : Bool) :
     (vectorPC g r z,g,r) ∈ vectors :=
@@ -67,7 +67,7 @@ theorem lane_number {t : Thread ℓ} {n : Nat} (block : ℓ.block = (512,1,1))
   induction n with
   | zero =>
     rw [(tape t).start]
-    change d.sregs[0]?.map (sregOf (ℓ.clusters d) ℓ.block t.1 ((ℓ.prog d).env t)) = _
+    change d.sregs[0]?.map (sregOf (ℓ.clusters) ℓ.block t.1 ((ℓ.prog d).env t)) = _
     rw [beq_iff_eq.mp start]
     change some (t.2.val % ℓ.block.1) = _
     have size : ℓ.nthreads = ℓ.block.1 := by

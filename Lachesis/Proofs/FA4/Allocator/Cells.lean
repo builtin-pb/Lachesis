@@ -201,7 +201,9 @@ theorem cell_defined (hf : G.Fed) (hi : ¬G.IsInit a)
       (by simp [Exec.obj,Exec.acc?,he,Op.obj]) (by simp [Exec.IsNc,he])
     simp [Exec.rv,Exec.acc?,he,Op.rv?] at hv
     rw [hv] at he
-    simp [Exec.acc?,he,Op.defined,Val.obj]
+    cases o with
+    | map b ok => exact (Touch.not_map h b ok (by simp [Exec.operand?,Exec.acc?,he,Op.operand?])).elim
+    | _ => simp [Exec.acc?,he,Op.defined,Val.obj]
   obtain ⟨_,he,hin⟩ := h.2
   rcases hin with ⟨_,_,⟨_,_,_,_,rfl⟩ | ⟨_,rfl⟩⟩ | ⟨_,_,_,_,hin⟩
   · exact read he

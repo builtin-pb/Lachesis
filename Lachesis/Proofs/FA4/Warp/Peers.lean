@@ -98,13 +98,21 @@ theorem peer_arrives (h : ProgressPoints d f)
   subst n
   obtain ⟨x,_,hex⟩ := h.tapes u
   obtain ⟨r,hr',o,ins,hmeet⟩ := hv'
+  have plain : ¬∃ g a b, ((ℓ.prog d).env u).code[(x.st j).pc]? = some (g,.cpFenceProxy a b) := by
+    have hcode : (decodeKernelText text).toOption.map (fun d =>
+        d.body.all fun x => !x.2 matches .cpFenceProxy ..) = some true := by native_decide
+    rw [hd] at hcode
+    rintro ⟨_,_,_,h⟩
+    simpa using List.all_eq_true.mp (Option.some.inj hcode) _ (List.mem_of_getElem? h)
   rcases arrival_or_fault (x.step hr') hmeet with ⟨l,h1,sm,v,harr⟩ | ⟨hf,hn,hna⟩
-  · have ho : ownAt runs u j l 1 = some (.acc ⟨[.meet t.1 (t.2.val/32) m],.rmw sm .rendezvousArrive none v⟩) :=
+  · replace h1 := h1.resolve_right plain
+    have ho : ownAt runs u j l 1 = some (.acc ⟨[.meet t.1 (t.2.val/32) m],.rmw sm .rendezvousArrive none v⟩) :=
       by simpa [ownAt,hr'] using harr
     obtain ⟨a,ha⟩ := hx.own_event ho
     have hD := peer_done hx hh hk hb hm hu hw hpos ha (by omega)
       (by simp [Exec.blocks,Exec.acc?,ha,Op.blocks])
     exact ⟨_,_,_,_,_,hD,h1,ha⟩
+  replace hna := hna.resolve_left plain
   obtain ⟨k',b',a,he⟩ := hj' x hex hf hn
   obtain ⟨_,q,r',heq,hr'',hacc⟩ := hx.upTo.own_at he
   cases heq

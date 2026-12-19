@@ -1,0 +1,12 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+arm=B threads=512 max_threads=512 regs=128 local_bytes=160 footprint=233472 per_sm=233472
+arm=R threads=512 max_threads=512 regs=128 local_bytes=160 footprint=233472 per_sm=233472
+arm=RX threads=512 max_threads=512 regs=128 local_bytes=160 footprint=233472 per_sm=233472
+arm=DF threads=512 max_threads=512 regs=128 local_bytes=160 footprint=233472 per_sm=233472
+arm=CAL threads=512 max_threads=512 regs=128 local_bytes=160 footprint=233472 per_sm=233472
+tensor_maps hw64_match=0 used=driver differing_words: Q.w1:captured=0x0,driver=0x10000046530 Q.w2:captured=0x0,driver=0x20000000000010 Q.w4:captured=0x0,driver=0x1fff0000007f Q.w5:captured=0x0,driver=0xf Q.w6:captured=0x0,driver=0x3f00000000000000 Q.w7:captured=0x0,driver=0x7f Q.w8:captured=0x0,driver=0x4000 Q.w9:captured=0x0,driver=0x400 K.w1:captured=0x0,driver=0x10000046530 K.w2:captured=0x0,driver=0x20000000000010 K.w4:captured=0x0,driver=0x1fff0000007f K.w5:captured=0x0,driver=0xf K.w6:captured=0x0,driver=0x3f00000000000000 K.w7:captured=0x0,driver=0x3f K.w8:captured=0x0,driver=0x2000 K.w9:captured=0x0,driver=0x400 V.w1:captured=0x0,driver=0x10000046530 V.w2:captured=0x0,driver=0x20000000000010 V.w4:captured=0x0,driver=0x1fff0000007f V.w5:captured=0x0,driver=0xf V.w6:captured=0x0,driver=0x3f00000000000000 V.w7:captured=0x0,driver=0x7f V.w8:captured=0x0,driver=0x4000 V.w9:captured=0x0,driver=0x400 O.w1:captured=0x0,driver=0x10000046530 O.w2:captured=0x0,driver=0x20000000000010 O.w4:captured=0x0,driver=0x1fff0000007f O.w5:captured=0x0,driver=0xf O.w6:captured=0x0,driver=0x3f00000000000000 O.w7:captured=0x0,driver=0x7f O.w8:captured=0x0,driver=0x4000 O.w9:captured=0x0,driver=0x400
+shape=f8k batch=1 heads=16 seqlen_q=8192 seqlen_k=8192 grid=32x16x1 rounds=800
+calibration b_us=392.845 cycles_per_ns=1.89725 spin_cycles=7453 launches_per_sample=10
+warmup_rounds=32
+DONE failed_checks=0
+bench_exit=0

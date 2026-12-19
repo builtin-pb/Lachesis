@@ -798,7 +798,7 @@ theorem partial_cause {ld : E} {tc : Th G B D pin ppart pctr pout allocs} {i : N
       by simp [Exec.scope?, hy, Exec.ScopeIncludes]⟩, (proxy_own hfj).trans (proxy_own hy).symm,
       fun hm _ => absurd hm (by simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, hfj])⟩
     (fun e => by subst e; rw [hfj] at hy; simp at hy)
-    (by rintro ⟨_, _, _, h⟩; rw [hfj] at h; cases h)
+    (by simp [Exec.IsRestrictedFence, hfj]) (by simp [Exec.IsRestrictedFence, hy])
     (.inr (.single (.inl (CausalPo.ordinary (Prog.po_own hro hst hfj (.inl (by norm_num))) (by simp [Exec.tcgen05, hst])
       (by simp [Exec.tcgen05, hfj])))))
     (.inr (.single (.inl (CausalPo.ordinary (Prog.po_own hro hy hld (.inl hi)) (by simp [Exec.tcgen05, hy])

@@ -113,6 +113,14 @@ def Counts : Prop :=
 def Syncs : Prop :=
   ∀ t g b n f, (g, Instr.bar b n f) ∈ (P.env t).code → f = .sync ∨ f = .arrive
 
+/-- The kernel's tensor maps are those the launch places (`Env.tmap`), whose footprints the launch checks: no line
+copies a map in memory (`tensormap.cp_fenceproxy`, whose leader writes before the meeting; not yet covered), and no
+step a thread reaches reads one there. -/
+def PlacedMaps : Prop :=
+  (∀ t g a b, (g, Instr.cpFenceProxy a b) ∉ (P.env t).code) ∧
+  ∀ t rs s r z, Run (P.env t) (P.env t).start rs s → Valid (P.env t) s r z →
+    ∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)
+
 /-- Launch and operand conditions under which safety gives a serial run. -/
 structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
   /-- The participants determine the sizes and live lanes. The two
@@ -148,14 +156,17 @@ structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
   Memory window must select cells so a grant cannot change a poll byte. -/
   locate : ∀ t w n l, (P.env t).locate w 1 n = some l →
     P.space l ≠ .res ∧ (w = .sp .tmem → P.space l = .tmem)
-  /-- Numeric reads take their slices at one width, even on a repeated address. -/
+  /-- Numeric reads take their slices at one width, even on a repeated address; a unit's, where it reads no map
+  in memory. -/
   widths : ∀ t s r z, Valid (P.env t) s r z →
     (∀ a, Ev.acc a ∈ r.own.flatten → a.op.reads → Uniform P a.fp) ∧
-    ∀ a ∈ r.unit.flatten, a.op.reads → Uniform P a.fp
-  /-- A write cannot require two different values of the same byte. -/
+    ((∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)) →
+      ∀ a ∈ r.unit.flatten, a.op.reads → Uniform P a.fp)
+  /-- A write cannot require two different values of the same byte; a unit's, where it reads no map in memory. -/
   nodup : ∀ t s r z, Valid (P.env t) s r z →
     (∀ a, Ev.acc a ∈ r.own.flatten → a.op.writes → a.fp.Nodup) ∧
-    ∀ a ∈ r.unit.flatten, a.op.writes → a.fp.Nodup
+    ((∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)) →
+      ∀ a ∈ r.unit.flatten, a.op.writes → a.fp.Nodup)
   /-- A poll needs at least one byte to wait on. A failed first attempt
   must preserve the bytes tested by all numeric polls. -/
   polls : ∀ t g i, (g,i) ∈ (P.env t).code → PollLine P.space (P.env t) i
@@ -176,6 +187,8 @@ structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
   /-- Data stores must leave the hand-over byte to the two leaders. -/
   pairs : ∀ t p, (P.env t).pair = some p → P.space p.hand = .shared ∧
     ∀ u w n, (P.env u).locate w 1 n ≠ some p.hand
+  /-- Every tile copy reads a map the launch places. -/
+  maps : PlacedMaps P
 
 namespace Fit
 

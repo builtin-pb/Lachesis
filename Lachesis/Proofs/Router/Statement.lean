@@ -48,8 +48,10 @@ theorem confined (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
 theorem realizable_of_safe (hd : decodeKernelText text = .ok d) (hc : Launch ℓ d)
     (hs : (ℓ.prog d).Safe) : Realizable (ℓ.prog d) := by
   obtain ⟨h1,_,_,_,_,_,_,_,_,hbar,_⟩ := Decoded.of hd
-  exact Exist.realizable_of_safe (Exist.fit_of_decoded hd h1 (Exist.counts_of_immediate hbar) (Exist.syncs_of_immediate hbar)
-    (by simp [Realizable.Elements,hc.maps])) hs
+  have hb := checked_barrier hd
+  exact Exist.realizable_of_safe (Exist.fit_of_decoded hd hc.cluster h1 (Exist.counts_of_immediate hbar) (Exist.syncs_of_immediate hbar)
+    (by simp [Realizable.Elements,hc.maps])
+    ⟨fun _ _ _ _ => no_fenceproxy hb, fun _ _ _ _ _ _ hv _ hu => by rw [valid_units hb hv] at hu; cases hu⟩) hs
 
 /-- Each admitted launch has at least one complete execution. -/
 theorem realizable (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) : Realizable (ℓ.prog d) :=

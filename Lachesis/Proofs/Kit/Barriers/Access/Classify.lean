@@ -66,13 +66,19 @@ theorem bulk {dw sw d a sz cm g} (ht : Took e s (.cpBulk dw sw d a sz none cm g)
   obtain ⟨_,h⟩ := ht
   simp only [Instr.step,Option.mapM_none,Option.bind_eq_bind,Option.bind_some,Option.bind_eq_some_iff,
     Option.pure_def,Option.some.injEq,Prod.mk.injEq] at h
-  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,us,hus,rfl,_⟩ := h
+  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,us,hus,rfl,_⟩ := h
   refine ⟨by simp [separate],?_⟩
   intro u hu ac hac
   obtain ⟨⟨⟨_,_⟩,_,_⟩,_,he⟩ := Front.mapM_mem hus u hu
   simp only [Option.bind_eq_some_iff,Option.some.injEq] at he
   obtain ⟨_,_,_,_,rfl⟩ := he
-  split at hac <;> simp at hac <;> rcases hac with rfl | rfl | rfl <;> trivial
+  rcases List.mem_append.1 hac with hac | hac
+  · simp only [Option.mem_toList,Option.bind_eq_some_iff,Option.map_eq_some_iff] at hac
+    obtain ⟨_,_,_,_,rfl⟩ := hac
+    trivial
+  obtain ⟨-,hac⟩ := List.mem_ite_nil_right.1 hac
+  simp at hac
+  rcases hac with rfl | rfl | ⟨-,rfl⟩ <;> trivial
 
 theorem alloc {a n} (ht : Took e s (.alloc a n) r s') : NoPost r := by
   obtain ⟨_,h⟩ := ht
@@ -161,7 +167,7 @@ theorem Addressed.init (A : Addressed e inp place) {a n} (ho : reports e inp s (
 /-- Eliminate an instruction with a reported effect by its decoded form. -/
 theorem cases_report {u : Uses} (hu : uses i = some u) (h : u.report ≠ none)
     {goal : Instr Nat → Prop}
-    (cancel : ∀ a mb, goal (.tryCancel a mb (some (.imm 1))))
+    (cancel : ∀ a mb, goal (.tryCancel a mb true))
     (arrive : ∀ sp d a k tx, sp = .sp .shared ∨ sp = .cluster →
       goal (.arrive (.strong (.relaxed,.release) .cta) sp d a k tx))
     (init : ∀ a n, goal (.mbInit a n))

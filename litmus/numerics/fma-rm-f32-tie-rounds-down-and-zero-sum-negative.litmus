@@ -1,0 +1,25 @@
+name fma.rm.f32 rounds toward minus infinity: -(1+2^-12)·(1+2^-12) + 0, exactly -(1 + 2^-11 + 2^-24), half a unit between two floats, gives -(1 + 2^-11 + 2^-23) (0xbf801001), where .rn's tie to even gives 0xbf801000; the same product plus a positive addend rounds down to the lower neighbour; and 1·1 + (-1), an exact zero sum of opposite signs, is -0
+records T1645 (hardware/b300-2026-12-18/T1645/README.md: form fma.rm.f32); T1478 (fma.rm.f32 among its float forms, agreeing wherever the model decides); hardware/index/numerics.md
+status HW+ · B (ptxas 13.3, 12.9 and the driver JIT, sm_103a)
+note PTX: fma.rm rounds the exact a·b + c once toward minus infinity (S:11964, S:12010-12012); an exact zero sum of opposite signs is -0 when rounding toward minus infinity (IEEE 754 §6.3, Float.Ex.add).
+note Simplification: the record loaded its operands from global memory, one row per thread; here one thread moves the same words in.
+expect allowed
+block 1
+decl .global .u32 x[3];
+thread 0 0
+  mov.b32 %f1, 0xbf800800;
+  mov.b32 %f2, 0x3f800800;
+  mov.b32 %f3, 0x00000000;
+  fma.rm.f32 %f4, %f1, %f2, %f3;
+  st.global.u32 [x], %f4;
+  mov.b32 %f5, 0x3f800800;
+  mov.b32 %f6, 0x33000000;
+  fma.rm.f32 %f4, %f5, %f2, %f6;
+  st.global.u32 [x+4], %f4;
+  mov.b32 %f7, 0x3f800000;
+  mov.b32 %f8, 0xbf800000;
+  fma.rm.f32 %f4, %f7, %f7, %f8;
+  st.global.u32 [x+8], %f4;
+final x = 0xbf801001
+final x+4 = 0x3f801000
+final x+8 = 0x80000000

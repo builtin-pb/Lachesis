@@ -49,6 +49,15 @@ theorem Drain.read (h : Drain f G t i g u j e) : ¬G.Writes e := by
   obtain ⟨_,_,he⟩ := h.ev
   simp [Exec.Writes,Exec.acc?,he,Lachesis.Op.writes]
 
+theorem Consume.read {a : Matrix.Part} (h : Consume f G t b a k j e) : ¬G.Writes e := by
+  obtain ⟨_,_,he⟩ := h.ev
+  simp [Exec.Writes,Exec.acc?,he,Lachesis.Op.writes]
+
+/-- An MMA's operand read is no map read. -/
+theorem Consume.proxy_ne {a : Matrix.Part} (h : Consume f G t b a k j e) : G.proxy e ≠ .tensormap := by
+  obtain ⟨_,_,he⟩ := h.ev
+  exact Exec.proxy_ne_tensormap (by simp [Exec.operand?,Exec.acc?,he,Lachesis.Op.operand?])
+
 theorem Touch.window (h : Touch d f G e) (hl : G.In e l) :
     ∃ c n, 3072 ≤ n ∧ n < 232448 ∧ l = shared c n := by
   cases h with
@@ -89,7 +98,7 @@ theorem Touch.writes_num (h : Touch d f G e) (hw : G.Writes e)
     simp [Exec.wv,Exec.acc?,he]
 
 theorem Payload.place {op : AsyncOp} {v n : Nat} (h : Payload f G t p op j e)
-    (H : Execution d f G) (hr : InRange G e t.1 v n) (hop : op.asyncProxy = true) :
+    (H : Execution d f G) (hr : InRange G e t.1 v n) (hop : op.asyncProxy = true) (nomap : G.proxy e ≠ .tensormap) :
     G.ctaOf e = t.1.val ∧ G.proxy e = .async := by
   obtain ⟨_,_,_,_,hi⟩ := h.point
   obtain ⟨hj,hop'⟩ := h.issue
@@ -110,6 +119,8 @@ theorem Payload.place {op : AsyncOp} {v n : Nat} (h : Payload f G t p op j e)
       obtain ⟨_,_,_,rfl⟩ := hr _ hl
       rw [hsp]
       rfl
-    simp [Exec.proxy,he,ho,hop',hop,hf]
+    simp only [Exec.proxy,he] at nomap ⊢
+    split_ifs at nomap ⊢ with hm hc
+    all_goals first | rfl | exact absurd rfl nomap | simp [ho,hop',hop,hf] at hc
 
 end Lachesis.FA4.Staging

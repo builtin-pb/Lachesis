@@ -83,7 +83,8 @@ theorem prefix_contract {gx : Nat} (hd : decodeKernelText text = .ok d) (hx : x.
       (fun hi => grouped_map (w:=w) (n:=n) hd hi) hx.seqQ_eq hx.lse_eq
     refine hx.admits_at (FA4.of_decode params_of hd) (FA4.of_decode no_globals hd)
       ⟨congrArg Prod.fst (FA4.of_decode dirs_of hd),(single_of hd).1⟩ (by decide)
-      ⟨grid.1,grid.2.trans_lt top,hx.heads_pos,nh,hx.batches_pos,nb⟩ rfl ?_
+      ⟨grid.1,grid.2.trans_lt top,hx.heads_pos,nh,hx.batches_pos,nb⟩ rfl ?_ fun i hi => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; rcases hi with rfl|rfl|rfl|rfl <;> rfl
     have div {d : Nat} (h : 0 < d) (u : d < 2^32) : FA4.divider d < 256^12 :=
       (FA4.divider_spec h u 0 (by decide)).1
     have f₁ := div hx.heads_pos (by omega)

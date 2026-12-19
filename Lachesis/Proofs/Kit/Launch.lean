@@ -19,7 +19,7 @@ the locations distinguished by allocation index), and starts with the allocation
 
 A launch's program meets the launch premise (`Prog.Launch`, `KLaunch.prog_launch`), whatever its shape, its last warp
 whole or partial: each thread's `ctaSize` is 32 for each warp of its CTA,
-its `cluSize` its cluster's threads, `KDecoded.cluster` CTAs' worth. Of the contract (`KLaunch.Admits`) only this is
+its `cluSize` its cluster's threads, `KLaunch.cluster` CTAs' worth. Of the contract (`KLaunch.Admits`) only this is
 needed: the clusters tile the grid (`KLaunch.Admits.tiles`), so a cluster holds a CTA of each rank and no other
 (`Clusters.cta_spec`, `Clusters.cta_rank`, `Clusters.card`).
 -/
@@ -66,6 +66,21 @@ theorem mapM_isSome {α β : Type} {f : α → Option β} : ∀ {l : List α}, (
     obtain ⟨y, hy⟩ := Option.isSome_iff_exists.1 (h x (by simp))
     obtain ⟨ys, hys⟩ := Option.isSome_iff_exists.1 (mapM_isSome (l := l) fun z hz => h z (List.mem_cons_of_mem _ hz))
     rw [List.mapM_cons, hy, hys]; rfl
+
+/-- `mapM` of a function gives something where `mapM` of its results, mapped, does. -/
+theorem mapM_isSome_of_map {α β γ : Type} {f : α → Option β} {g : β → γ} :
+    ∀ {l : List α} {ys : List γ}, l.mapM (fun x => (f x).map g) = some ys → (l.mapM f).isSome
+  | [], _, _ => rfl
+  | x :: l, ys, h => by
+    rw [List.mapM_cons] at h
+    cases hx : f x with
+    | none => simp [hx] at h
+    | some y =>
+      cases hl : l.mapM (fun x => (f x).map g) with
+      | none => simp [hx, hl] at h
+      | some zs =>
+        obtain ⟨ys', hys'⟩ := Option.isSome_iff_exists.1 (mapM_isSome_of_map hl)
+        rw [List.mapM_cons, hx, hys']; rfl
 
 /-- `mapM` under a function giving at least what another gives. -/
 theorem mapM_of_imp {α β : Type} {f g : α → Option β} (h : ∀ x y, f x = some y → g x = some y) :
@@ -174,7 +189,7 @@ structure KEnv (env : Env Reg Loc) (d : KDecoded) (vals : PTX.SReg → Nat) : Pr
 
 /-- **Every thread of every launch** is an abstract environment with these facts. -/
 theorem KLaunch.kenv (ℓ : KLaunch) (d : KDecoded) (c t : Nat) :
-    KEnv (ℓ.env d c t) d (sregOf (ℓ.clusters d) ℓ.block c (ℓ.env d c t)) where
+    KEnv (ℓ.env d c t) d (sregOf (ℓ.clusters) ℓ.block c (ℓ.env d c t)) where
   code := rfl
   initial _ := rfl
   entry := rfl
@@ -182,7 +197,7 @@ theorem KLaunch.kenv (ℓ : KLaunch) (d : KDecoded) (c t : Nat) :
   bytes al k n ls h := by
     have hl : ∀ al n l, d.V.locateIn ⟨(1, 1, 1), (1, 1, 1)⟩ 0 0 (.sp .param) al n = some l →
         (ℓ.env d c t).locate (.sp .param) al n = some l := fun al n l h => by
-      have h' : (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t (.sp .param) al n = some l := by
+      have h' : (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t (.sp .param) al n = some l := by
         simpa only [Vars.locateIn, d.vars_locate ℓ.dyn (sp := .param) (by decide),
           Vars.locate_nonshared d.V (sp := .param) (by decide) (by decide) c t 0 0] using h
       simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, h']
@@ -221,10 +236,10 @@ theorem allocLoc_eq (ℓ : KLaunch) {a al n : Nat} {A : Alloc} (hA : ℓ.allocs[
 theorem bytes_alloc (ℓ : KLaunch) (d : KDecoded) (c t : Nat) {a k n : Nat} {A : Alloc} (hA : ℓ.allocs[a]? = some A)
     (hlo : A.base ≤ n) (hhi : n + k ≤ A.base + A.size) (hal : n % k = 0) (hpos : 0 < k)
     (hdis : ∀ k' A', ℓ.allocs[k']? = some A' → k' ≠ a → A'.base + A'.size ≤ A.base ∨ A.base + A.size ≤ A'.base)
-    (hV : ∀ al j, j < k → (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t (.sp .global) al (n + j) = none) :
+    (hV : ∀ al j, j < k → (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t (.sp .global) al (n + j) = none) :
     (ℓ.env d c t).bytes (.sp .global) k k n =
       some ((List.range k).map fun j => .heap a (n - A.base + j)) := by
-  have hloc : ∀ al m, (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t (.sp .global) al m = none →
+  have hloc : ∀ al m, (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t (.sp .global) al m = none →
       (ℓ.env d c t).locate (.sp .global) al m = ℓ.allocLoc al m := fun al m h => by
     simp only [KLaunch.env, Front.threadEnv, KLaunch.locate, h]
   have h0 : (ℓ.env d c t).locate (.sp .global) k n = some (.heap a (n - A.base)) := by
@@ -543,26 +558,40 @@ theorem checkLaunchDirectives_tiles (dirs : List PTX.EntryDir) (cfg : PTX.Launch
       ne_eq, PTX.vol, Nat.mul_eq_zero, not_or]
   all_goals grind
 
-/-- **A launch the contract admits is tiled by its clusters**: the shape `KDecoded.cluster`, at least one CTA in each
+/-- **A launch the contract admits is tiled by its clusters**: the shape `KLaunch.cluster`, at least one CTA in each
 dimension, dividing the grid's. -/
-theorem KLaunch.Admits.tiles {ℓ : KLaunch} {d : KDecoded} (h : ℓ.Admits d) : (ℓ.clusters d).Tiles := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hc⟩ := h
+theorem KLaunch.Admits.tiles {ℓ : KLaunch} {d : KDecoded} (h : ℓ.Admits d) : ℓ.clusters.Tiles := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, hc, -⟩ := h
   exact (checkLaunchDirectives_tiles _ _ _ hc).2.2
 
 theorem KLaunch.Admits.x_pos {ℓ : KLaunch} {d : KDecoded} (h : ℓ.Admits d) :
     0 < ℓ.grid.1 ∧ 0 < ℓ.block.1 := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hc⟩ := h
+  obtain ⟨-, -, -, -, -, -, -, -, -, hc, -⟩ := h
   obtain ⟨hg, hb, -⟩ := checkLaunchDirectives_tiles _ _ _ hc
   exact ⟨Nat.zero_lt_of_lt (pos_lt hg).1, Nat.zero_lt_of_lt (pos_lt hb).1⟩
 
-/-- **An implicit launch of a kernel of one CTA a cluster** meets `KLaunch.Admits`' cluster conjunct once the
-directives admit its grid and block (`PTX.checkLaunchDirectives`, no cluster given). -/
-theorem KLaunch.implicit {ℓ : KLaunch} {d : KDecoded} (hℓ : ℓ.cluster = none) (h1 : d.cluster = (1, 1, 1))
-    (h : (PTX.checkLaunchDirectives d.dirs { grid := ℓ.grid, block := ℓ.block }).toOption = some (1, 1, 1)) :
-    (PTX.checkLaunchDirectives d.dirs { grid := ℓ.grid, block := ℓ.block, cluster := ℓ.cluster }).toOption =
-      some d.cluster := by
-  rw [hℓ, h1]
-  exact h
+/-- **A kernel that pairs CTAs is launched in clusters of an even number of CTAs** (`checkCluster`, S:41076–41077). -/
+theorem KLaunch.Admits.even {ℓ : KLaunch} {d : KDecoded} (h : ℓ.Admits d) (hp : d.peers = true) :
+    Even (PTX.vol ℓ.cluster) := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hc⟩ := h
+  rw [hp] at hc
+  rw [Nat.even_iff]
+  by_contra odd
+  have ho : PTX.vol ℓ.cluster % 2 = 1 := by omega
+  have h2 : (true && PTX.vol ℓ.cluster % 2 == 1) = true := by rw [ho]; rfl
+  unfold checkCluster at hc
+  simp only [h2, ite_true] at hc
+  split at hc <;> simp [Except.isOk, Except.toBool, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at hc
+
+/-- **A launch of one CTA a cluster of an unpaired kernel** meets `KLaunch.Admits`' cluster conjuncts once the
+directives admit its grid and block at that shape (`PTX.checkLaunchDirectives`). -/
+theorem KLaunch.single {ℓ : KLaunch} {d : KDecoded} (hℓ : ℓ.cluster = (1, 1, 1)) (hp : d.peers = false)
+    (h : (PTX.checkLaunchDirectives d.dirs { grid := ℓ.grid, block := ℓ.block, cluster := some (1, 1, 1) }).toOption =
+      some (1, 1, 1)) :
+    (PTX.checkLaunchDirectives d.dirs { grid := ℓ.grid, block := ℓ.block, cluster := some ℓ.cluster }).toOption =
+      some ℓ.cluster ∧ (checkCluster d.peers ℓ.cluster).isOk := by
+  rw [hℓ, hp]
+  exact ⟨h, rfl⟩
 
 /-- Adjacent ranks in a pair belong to distinct CTAs. -/
 theorem Clusters.peer_ne {K : Clusters} (hK : K.Tiles) {c : Nat} (hc : c < PTX.vol K.grid) :
@@ -585,10 +614,10 @@ theorem Clusters.allocator_peer {K : Clusters} (hK : K.Tiles) {c : Nat} (hc : c 
 
 /-- **A kernel launch's program meets the launch premise** (`Prog.Launch`), whatever its shape, where its clusters tile
 the grid (`KLaunch.Admits.tiles`): thread `i` of CTA `c` has 32 for each of the `⌈n / 32⌉` warps its CTA's `n` threads
-fill; its cluster's `KDecoded.cluster` CTAs' threads; and the threads `k` with `⌊i / 128⌋·128 + k` below the block's
+fill; its cluster's `KLaunch.cluster` CTAs' threads; and the threads `k` with `⌊i / 128⌋·128 + k` below the block's
 threads, those of its warpgroup. -/
 theorem KLaunch.prog_launch_of_tiles (ℓ : KLaunch) (d : KDecoded)
-    (hK : (ℓ.clusters d).Tiles) : (ℓ.prog d).Launch := by
+    (hK : ℓ.clusters.Tiles) : (ℓ.prog d).Launch := by
   rintro ⟨c, i⟩
   have hi := i.isLt
   refine ⟨?_, ?_, ?_, fun k => ?_⟩
@@ -608,15 +637,15 @@ theorem KLaunch.prog_launch_of_tiles (ℓ : KLaunch) (d : KDecoded)
   · have hclu : (Finset.univ.filter fun t' : Fin ℓ.nctas × Fin ℓ.nthreads =>
         (ℓ.prog d).clu ((ℓ.prog d).cta t') = (ℓ.prog d).clu ((ℓ.prog d).cta (c, i))) =
         ((Finset.univ : Finset (Fin ℓ.nctas)).filter fun c' : Fin ℓ.nctas =>
-          (ℓ.clusters d).clu c' = (ℓ.clusters d).clu c) ×ˢ Finset.univ := by
+          (ℓ.clusters).clu c' = (ℓ.clusters).clu c) ×ˢ Finset.univ := by
       ext ⟨c', i'⟩
       rw [Finset.mem_filter, Finset.mem_product]
       simp only [Finset.mem_univ, true_and, and_true, Finset.mem_filter, prog]
     have hcard : ((Finset.univ : Finset (Fin ℓ.nctas)).filter fun c' : Fin ℓ.nctas =>
-        (ℓ.clusters d).clu c' = (ℓ.clusters d).clu c).card = PTX.vol d.cluster := Clusters.card (K := ℓ.clusters d) hK c
+        ℓ.clusters.clu c' = ℓ.clusters.clu c).card = PTX.vol ℓ.cluster := Clusters.card (K := ℓ.clusters) hK c
     rw [hclu, Finset.card_product, hcard, Finset.card_univ, Fintype.card_fin]
     rfl
-  · change (if d.paired then some (pairOf (ℓ.clusters d) c) else none).elim True
+  · change (if d.paired then some (pairOf (ℓ.clusters) c) else none).elim True
       (fun p => (some (Loc.alloc c)).elim True fun a => p.peer a ≠ some a)
     split
     · exact Clusters.allocator_peer hK c.isLt

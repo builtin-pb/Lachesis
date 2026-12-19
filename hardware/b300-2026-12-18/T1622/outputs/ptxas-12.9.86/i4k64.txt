@@ -1,0 +1,211 @@
+DEVICE NVIDIA B300 SXM6 AC cc=10.3 mode=i4k64
+FORM i4k64 mma.sync.aligned.m16n8k64.row.col.s32.s4.s4.s32.satfinite M=16 N=8 K=64 words/lane A=4 B=2 C=4
+LAYOUT m16n8k64.row.col.s32.s4.s4.s32.satfinite A_trials=1024 off=0 B_trials=512 off=0 C_trials=4 off=0 PASS
+ARITH m16n8k64.row.col.s32.s4.s4.s32.satfinite rand cells=32768 off=0
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite rand other-overflow-rule differ=0
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite rand clamp-each-partial-sum-K-order differ=0
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite rand clamp-each-partial-sum-reverse-K differ=0
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite rand A-signedness-misread differ=32343
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite rand B-signedness-misread differ=32376
+ARITH m16n8k64.row.col.s32.s4.s4.s32.satfinite near-limit cells=32768 off=0
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite near-limit other-overflow-rule differ=555
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite near-limit clamp-each-partial-sum-K-order differ=880
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite near-limit clamp-each-partial-sum-reverse-K differ=864
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite near-limit A-signedness-misread differ=32199
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite near-limit B-signedness-misread differ=32221
+ARITH m16n8k64.row.col.s32.s4.s4.s32.satfinite partial-sum-order cells=8192 off=0
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite partial-sum-order other-overflow-rule differ=589
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite partial-sum-order clamp-each-partial-sum-K-order differ=4096
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite partial-sum-order clamp-each-partial-sum-reverse-K differ=4096
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite partial-sum-order A-signedness-misread differ=8192
+ALT m16n8k64.row.col.s32.s4.s4.s32.satfinite partial-sum-order B-signedness-misread differ=0
+SEPARATION m16n8k64.row.col.s32.s4.s4.s32.satfinite other-overflow-rule differ=1144 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.s4.s32.satfinite clamp-each-partial-sum-K-order differ=4976 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.s4.s32.satfinite clamp-each-partial-sum-reverse-K differ=4960 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.s4.s32.satfinite A-signedness-misread differ=72734 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.s4.s32.satfinite B-signedness-misread differ=64597 SEPARATED
+FORM_RESULT m16n8k64.row.col.s32.s4.s4.s32.satfinite PASS (prediction off in 0 cells)
+FORM i4k64 mma.sync.aligned.m16n8k64.row.col.s32.s4.s4.s32 M=16 N=8 K=64 words/lane A=4 B=2 C=4
+LAYOUT m16n8k64.row.col.s32.s4.s4.s32 A_trials=1024 off=0 B_trials=512 off=0 C_trials=4 off=0 PASS
+ARITH m16n8k64.row.col.s32.s4.s4.s32 rand cells=32768 off=0
+ALT m16n8k64.row.col.s32.s4.s4.s32 rand other-overflow-rule differ=0
+ALT m16n8k64.row.col.s32.s4.s4.s32 rand clamp-each-partial-sum-K-order differ=0
+ALT m16n8k64.row.col.s32.s4.s4.s32 rand clamp-each-partial-sum-reverse-K differ=0
+ALT m16n8k64.row.col.s32.s4.s4.s32 rand A-signedness-misread differ=32359
+ALT m16n8k64.row.col.s32.s4.s4.s32 rand B-signedness-misread differ=32358
+ARITH m16n8k64.row.col.s32.s4.s4.s32 near-limit cells=32768 off=0
+ALT m16n8k64.row.col.s32.s4.s4.s32 near-limit other-overflow-rule differ=498
+ALT m16n8k64.row.col.s32.s4.s4.s32 near-limit clamp-each-partial-sum-K-order differ=953
+ALT m16n8k64.row.col.s32.s4.s4.s32 near-limit clamp-each-partial-sum-reverse-K differ=982
+ALT m16n8k64.row.col.s32.s4.s4.s32 near-limit A-signedness-misread differ=32359
+ALT m16n8k64.row.col.s32.s4.s4.s32 near-limit B-signedness-misread differ=32358
+ARITH m16n8k64.row.col.s32.s4.s4.s32 partial-sum-order cells=8192 off=0
+ALT m16n8k64.row.col.s32.s4.s4.s32 partial-sum-order other-overflow-rule differ=589
+ALT m16n8k64.row.col.s32.s4.s4.s32 partial-sum-order clamp-each-partial-sum-K-order differ=4405
+ALT m16n8k64.row.col.s32.s4.s4.s32 partial-sum-order clamp-each-partial-sum-reverse-K differ=4376
+ALT m16n8k64.row.col.s32.s4.s4.s32 partial-sum-order A-signedness-misread differ=8192
+ALT m16n8k64.row.col.s32.s4.s4.s32 partial-sum-order B-signedness-misread differ=0
+SEPARATION m16n8k64.row.col.s32.s4.s4.s32 other-overflow-rule differ=1087 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.s4.s32 clamp-each-partial-sum-K-order differ=5358 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.s4.s32 clamp-each-partial-sum-reverse-K differ=5358 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.s4.s32 A-signedness-misread differ=72910 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.s4.s32 B-signedness-misread differ=64716 SEPARATED
+FORM_RESULT m16n8k64.row.col.s32.s4.s4.s32 PASS (prediction off in 0 cells)
+FORM i4k64 mma.sync.aligned.m16n8k64.row.col.s32.s4.u4.s32.satfinite M=16 N=8 K=64 words/lane A=4 B=2 C=4
+LAYOUT m16n8k64.row.col.s32.s4.u4.s32.satfinite A_trials=1024 off=0 B_trials=512 off=0 C_trials=4 off=0 PASS
+ARITH m16n8k64.row.col.s32.s4.u4.s32.satfinite rand cells=32768 off=0
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite rand other-overflow-rule differ=0
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite rand clamp-each-partial-sum-K-order differ=0
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite rand clamp-each-partial-sum-reverse-K differ=0
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite rand A-signedness-misread differ=32768
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite rand B-signedness-misread differ=32353
+ARITH m16n8k64.row.col.s32.s4.u4.s32.satfinite near-limit cells=32768 off=0
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite near-limit other-overflow-rule differ=680
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite near-limit clamp-each-partial-sum-K-order differ=867
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite near-limit clamp-each-partial-sum-reverse-K differ=934
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite near-limit A-signedness-misread differ=32682
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite near-limit B-signedness-misread differ=32287
+ARITH m16n8k64.row.col.s32.s4.u4.s32.satfinite partial-sum-order cells=8192 off=0
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite partial-sum-order other-overflow-rule differ=542
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite partial-sum-order clamp-each-partial-sum-K-order differ=4096
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite partial-sum-order clamp-each-partial-sum-reverse-K differ=4096
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite partial-sum-order A-signedness-misread differ=8192
+ALT m16n8k64.row.col.s32.s4.u4.s32.satfinite partial-sum-order B-signedness-misread differ=8192
+SEPARATION m16n8k64.row.col.s32.s4.u4.s32.satfinite other-overflow-rule differ=1222 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.u4.s32.satfinite clamp-each-partial-sum-K-order differ=4963 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.u4.s32.satfinite clamp-each-partial-sum-reverse-K differ=5030 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.u4.s32.satfinite A-signedness-misread differ=73642 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.u4.s32.satfinite B-signedness-misread differ=72832 SEPARATED
+FORM_RESULT m16n8k64.row.col.s32.s4.u4.s32.satfinite PASS (prediction off in 0 cells)
+FORM i4k64 mma.sync.aligned.m16n8k64.row.col.s32.s4.u4.s32 M=16 N=8 K=64 words/lane A=4 B=2 C=4
+LAYOUT m16n8k64.row.col.s32.s4.u4.s32 A_trials=1024 off=0 B_trials=512 off=0 C_trials=4 off=0 PASS
+ARITH m16n8k64.row.col.s32.s4.u4.s32 rand cells=32768 off=0
+ALT m16n8k64.row.col.s32.s4.u4.s32 rand other-overflow-rule differ=0
+ALT m16n8k64.row.col.s32.s4.u4.s32 rand clamp-each-partial-sum-K-order differ=0
+ALT m16n8k64.row.col.s32.s4.u4.s32 rand clamp-each-partial-sum-reverse-K differ=0
+ALT m16n8k64.row.col.s32.s4.u4.s32 rand A-signedness-misread differ=32768
+ALT m16n8k64.row.col.s32.s4.u4.s32 rand B-signedness-misread differ=32371
+ARITH m16n8k64.row.col.s32.s4.u4.s32 near-limit cells=32768 off=0
+ALT m16n8k64.row.col.s32.s4.u4.s32 near-limit other-overflow-rule differ=695
+ALT m16n8k64.row.col.s32.s4.u4.s32 near-limit clamp-each-partial-sum-K-order differ=1054
+ALT m16n8k64.row.col.s32.s4.u4.s32 near-limit clamp-each-partial-sum-reverse-K differ=1094
+ALT m16n8k64.row.col.s32.s4.u4.s32 near-limit A-signedness-misread differ=32768
+ALT m16n8k64.row.col.s32.s4.u4.s32 near-limit B-signedness-misread differ=32371
+ARITH m16n8k64.row.col.s32.s4.u4.s32 partial-sum-order cells=8192 off=0
+ALT m16n8k64.row.col.s32.s4.u4.s32 partial-sum-order other-overflow-rule differ=590
+ALT m16n8k64.row.col.s32.s4.u4.s32 partial-sum-order clamp-each-partial-sum-K-order differ=4392
+ALT m16n8k64.row.col.s32.s4.u4.s32 partial-sum-order clamp-each-partial-sum-reverse-K differ=4390
+ALT m16n8k64.row.col.s32.s4.u4.s32 partial-sum-order A-signedness-misread differ=8192
+ALT m16n8k64.row.col.s32.s4.u4.s32 partial-sum-order B-signedness-misread differ=8192
+SEPARATION m16n8k64.row.col.s32.s4.u4.s32 other-overflow-rule differ=1285 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.u4.s32 clamp-each-partial-sum-K-order differ=5446 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.u4.s32 clamp-each-partial-sum-reverse-K differ=5484 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.u4.s32 A-signedness-misread differ=73728 SEPARATED
+SEPARATION m16n8k64.row.col.s32.s4.u4.s32 B-signedness-misread differ=72934 SEPARATED
+FORM_RESULT m16n8k64.row.col.s32.s4.u4.s32 PASS (prediction off in 0 cells)
+FORM i4k64 mma.sync.aligned.m16n8k64.row.col.s32.u4.s4.s32.satfinite M=16 N=8 K=64 words/lane A=4 B=2 C=4
+LAYOUT m16n8k64.row.col.s32.u4.s4.s32.satfinite A_trials=1024 off=0 B_trials=512 off=0 C_trials=4 off=0 PASS
+ARITH m16n8k64.row.col.s32.u4.s4.s32.satfinite rand cells=32768 off=0
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite rand other-overflow-rule differ=0
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite rand clamp-each-partial-sum-K-order differ=0
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite rand clamp-each-partial-sum-reverse-K differ=0
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite rand A-signedness-misread differ=32385
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite rand B-signedness-misread differ=32768
+ARITH m16n8k64.row.col.s32.u4.s4.s32.satfinite near-limit cells=32768 off=0
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite near-limit other-overflow-rule differ=669
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite near-limit clamp-each-partial-sum-K-order differ=902
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite near-limit clamp-each-partial-sum-reverse-K differ=903
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite near-limit A-signedness-misread differ=32324
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite near-limit B-signedness-misread differ=32677
+ARITH m16n8k64.row.col.s32.u4.s4.s32.satfinite partial-sum-order cells=8192 off=0
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite partial-sum-order other-overflow-rule differ=625
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite partial-sum-order clamp-each-partial-sum-K-order differ=4096
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite partial-sum-order clamp-each-partial-sum-reverse-K differ=4096
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite partial-sum-order A-signedness-misread differ=8192
+ALT m16n8k64.row.col.s32.u4.s4.s32.satfinite partial-sum-order B-signedness-misread differ=8192
+SEPARATION m16n8k64.row.col.s32.u4.s4.s32.satfinite other-overflow-rule differ=1294 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.s4.s32.satfinite clamp-each-partial-sum-K-order differ=4998 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.s4.s32.satfinite clamp-each-partial-sum-reverse-K differ=4999 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.s4.s32.satfinite A-signedness-misread differ=72901 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.s4.s32.satfinite B-signedness-misread differ=73637 SEPARATED
+FORM_RESULT m16n8k64.row.col.s32.u4.s4.s32.satfinite PASS (prediction off in 0 cells)
+FORM i4k64 mma.sync.aligned.m16n8k64.row.col.s32.u4.s4.s32 M=16 N=8 K=64 words/lane A=4 B=2 C=4
+LAYOUT m16n8k64.row.col.s32.u4.s4.s32 A_trials=1024 off=0 B_trials=512 off=0 C_trials=4 off=0 PASS
+ARITH m16n8k64.row.col.s32.u4.s4.s32 rand cells=32768 off=0
+ALT m16n8k64.row.col.s32.u4.s4.s32 rand other-overflow-rule differ=0
+ALT m16n8k64.row.col.s32.u4.s4.s32 rand clamp-each-partial-sum-K-order differ=0
+ALT m16n8k64.row.col.s32.u4.s4.s32 rand clamp-each-partial-sum-reverse-K differ=0
+ALT m16n8k64.row.col.s32.u4.s4.s32 rand A-signedness-misread differ=32352
+ALT m16n8k64.row.col.s32.u4.s4.s32 rand B-signedness-misread differ=32768
+ARITH m16n8k64.row.col.s32.u4.s4.s32 near-limit cells=32768 off=0
+ALT m16n8k64.row.col.s32.u4.s4.s32 near-limit other-overflow-rule differ=680
+ALT m16n8k64.row.col.s32.u4.s4.s32 near-limit clamp-each-partial-sum-K-order differ=1091
+ALT m16n8k64.row.col.s32.u4.s4.s32 near-limit clamp-each-partial-sum-reverse-K differ=1094
+ALT m16n8k64.row.col.s32.u4.s4.s32 near-limit A-signedness-misread differ=32352
+ALT m16n8k64.row.col.s32.u4.s4.s32 near-limit B-signedness-misread differ=32768
+ARITH m16n8k64.row.col.s32.u4.s4.s32 partial-sum-order cells=8192 off=0
+ALT m16n8k64.row.col.s32.u4.s4.s32 partial-sum-order other-overflow-rule differ=546
+ALT m16n8k64.row.col.s32.u4.s4.s32 partial-sum-order clamp-each-partial-sum-K-order differ=4359
+ALT m16n8k64.row.col.s32.u4.s4.s32 partial-sum-order clamp-each-partial-sum-reverse-K differ=4379
+ALT m16n8k64.row.col.s32.u4.s4.s32 partial-sum-order A-signedness-misread differ=8192
+ALT m16n8k64.row.col.s32.u4.s4.s32 partial-sum-order B-signedness-misread differ=8192
+SEPARATION m16n8k64.row.col.s32.u4.s4.s32 other-overflow-rule differ=1226 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.s4.s32 clamp-each-partial-sum-K-order differ=5450 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.s4.s32 clamp-each-partial-sum-reverse-K differ=5473 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.s4.s32 A-signedness-misread differ=72896 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.s4.s32 B-signedness-misread differ=73728 SEPARATED
+FORM_RESULT m16n8k64.row.col.s32.u4.s4.s32 PASS (prediction off in 0 cells)
+FORM i4k64 mma.sync.aligned.m16n8k64.row.col.s32.u4.u4.s32.satfinite M=16 N=8 K=64 words/lane A=4 B=2 C=4
+LAYOUT m16n8k64.row.col.s32.u4.u4.s32.satfinite A_trials=1024 off=0 B_trials=512 off=0 C_trials=4 off=0 PASS
+ARITH m16n8k64.row.col.s32.u4.u4.s32.satfinite rand cells=32768 off=0
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite rand other-overflow-rule differ=0
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite rand clamp-each-partial-sum-K-order differ=0
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite rand clamp-each-partial-sum-reverse-K differ=0
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite rand A-signedness-misread differ=32768
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite rand B-signedness-misread differ=32768
+ARITH m16n8k64.row.col.s32.u4.u4.s32.satfinite near-limit cells=32768 off=0
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite near-limit other-overflow-rule differ=4032
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite near-limit clamp-each-partial-sum-K-order differ=0
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite near-limit clamp-each-partial-sum-reverse-K differ=0
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite near-limit A-signedness-misread differ=32724
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite near-limit B-signedness-misread differ=32734
+ARITH m16n8k64.row.col.s32.u4.u4.s32.satfinite partial-sum-order cells=8192 off=0
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite partial-sum-order other-overflow-rule differ=4096
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite partial-sum-order clamp-each-partial-sum-K-order differ=0
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite partial-sum-order clamp-each-partial-sum-reverse-K differ=0
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite partial-sum-order A-signedness-misread differ=8192
+ALT m16n8k64.row.col.s32.u4.u4.s32.satfinite partial-sum-order B-signedness-misread differ=8192
+SEPARATION m16n8k64.row.col.s32.u4.u4.s32.satfinite other-overflow-rule differ=8128 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.u4.s32.satfinite clamp-each-partial-sum-K-order differ=0 NOT_SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.u4.s32.satfinite clamp-each-partial-sum-reverse-K differ=0 NOT_SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.u4.s32.satfinite A-signedness-misread differ=73684 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.u4.s32.satfinite B-signedness-misread differ=73694 SEPARATED
+FORM_RESULT m16n8k64.row.col.s32.u4.u4.s32.satfinite PASS (prediction off in 0 cells)
+FORM i4k64 mma.sync.aligned.m16n8k64.row.col.s32.u4.u4.s32 M=16 N=8 K=64 words/lane A=4 B=2 C=4
+LAYOUT m16n8k64.row.col.s32.u4.u4.s32 A_trials=1024 off=0 B_trials=512 off=0 C_trials=4 off=0 PASS
+ARITH m16n8k64.row.col.s32.u4.u4.s32 rand cells=32768 off=0
+ALT m16n8k64.row.col.s32.u4.u4.s32 rand other-overflow-rule differ=0
+ALT m16n8k64.row.col.s32.u4.u4.s32 rand clamp-each-partial-sum-K-order differ=0
+ALT m16n8k64.row.col.s32.u4.u4.s32 rand clamp-each-partial-sum-reverse-K differ=0
+ALT m16n8k64.row.col.s32.u4.u4.s32 rand A-signedness-misread differ=32768
+ALT m16n8k64.row.col.s32.u4.u4.s32 rand B-signedness-misread differ=32768
+ARITH m16n8k64.row.col.s32.u4.u4.s32 near-limit cells=32768 off=0
+ALT m16n8k64.row.col.s32.u4.u4.s32 near-limit other-overflow-rule differ=4050
+ALT m16n8k64.row.col.s32.u4.u4.s32 near-limit clamp-each-partial-sum-K-order differ=4050
+ALT m16n8k64.row.col.s32.u4.u4.s32 near-limit clamp-each-partial-sum-reverse-K differ=4050
+ALT m16n8k64.row.col.s32.u4.u4.s32 near-limit A-signedness-misread differ=32768
+ALT m16n8k64.row.col.s32.u4.u4.s32 near-limit B-signedness-misread differ=32768
+ARITH m16n8k64.row.col.s32.u4.u4.s32 partial-sum-order cells=8192 off=0
+ALT m16n8k64.row.col.s32.u4.u4.s32 partial-sum-order other-overflow-rule differ=4096
+ALT m16n8k64.row.col.s32.u4.u4.s32 partial-sum-order clamp-each-partial-sum-K-order differ=4096
+ALT m16n8k64.row.col.s32.u4.u4.s32 partial-sum-order clamp-each-partial-sum-reverse-K differ=4096
+ALT m16n8k64.row.col.s32.u4.u4.s32 partial-sum-order A-signedness-misread differ=8192
+ALT m16n8k64.row.col.s32.u4.u4.s32 partial-sum-order B-signedness-misread differ=8192
+SEPARATION m16n8k64.row.col.s32.u4.u4.s32 other-overflow-rule differ=8146 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.u4.s32 clamp-each-partial-sum-K-order differ=8146 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.u4.s32 clamp-each-partial-sum-reverse-K differ=8146 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.u4.s32 A-signedness-misread differ=73728 SEPARATED
+SEPARATION m16n8k64.row.col.s32.u4.u4.s32 B-signedness-misread differ=73728 SEPARATED
+FORM_RESULT m16n8k64.row.col.s32.u4.u4.s32 PASS (prediction off in 0 cells)
+VERDICT i4k64 PASS
+exit 0

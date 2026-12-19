@@ -142,19 +142,19 @@ theorem Description.Evidence.arguments (ready : desc.Evidence d g) (unpaired : d
     obtain ⟨t,_,_,_,_,⟨fp,op⟩,_,atN,slot,_,eq⟩ := unit_name named ev
     obtain ⟨xs,hx,h⟩ := Option.bind_eq_some_iff.mp slot
     obtain ⟨_,_,hv⟩ := valid_at (hr.1 t).choose_spec atN
-    have nowrite : op.writes ≠ true := by
-      intro writes
-      refine (step_writes unpaired hn hw hv).2 xs (List.mem_of_getElem? hx) _ (List.mem_of_getElem? h) writes l ?_ hp
-      rw [←(Access.mk.inj eq).1]
-      simpa [Exec.In,Exec.fp,ev] using hit
+    have hl : l ∈ fp := by simpa [Exec.In,Exec.fp,ev,(Access.mk.inj eq).1] using hit
+    have nowrite : op.writes ≠ true := fun writes =>
+      (step_writes unpaired hn hw hv).2 xs (List.mem_of_getElem? hx) _ (List.mem_of_getElem? h) writes l hl hp
     have kind := (Payloads.valid unpaired hv (fun mem => ready.supports mem)).2
       xs (List.mem_of_getElem? hx) _ (List.mem_of_getElem? h)
     cases op with
     | read mode use _ =>
       cases use
-      obtain rfl : mode = .weak := kind
+      obtain rfl : mode = .weak := kind.1
       rw [Access.mapR_read eq] at ev
-      exact ⟨.unit_read ev,by simp [Exec.Writes,Exec.acc?,ev,Op.writes]⟩
+      refine ⟨.unit_read ev fun a ho => ?_,by simp [Exec.Writes,Exec.acc?,ev,Op.writes]⟩
+      obtain ⟨_,_,loc⟩ := (kind.2 a false ho).2 l hl
+      exact (locate_np t loc).2 hn nofun hp
     | _ => exact (nowrite rfl).elim
 
 end Lachesis.Flow.Barriers

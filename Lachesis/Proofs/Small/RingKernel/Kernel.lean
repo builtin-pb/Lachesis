@@ -733,7 +733,7 @@ omit hd in
 /-- A launch thread's `%tid.x` and `%ntid.x`. -/
 theorem th_vals (th : Th B p n allocs) :
     let ℓ := launch B p n allocs
-    let vals := sregOf (ℓ.clusters d) ℓ.block th.1 (ℓ.env d th.1 th.2)
+    let vals := sregOf (ℓ.clusters) ℓ.block th.1 (ℓ.env d th.1 th.2)
     vals (.tid .x) = th.2 ∧ vals (.ntid .x) = B := by
   have ht : (th.2 : Nat) < B := by have := th.2.isLt; simpa [KLaunch.nthreads, KLaunch.line] using this
   exact ⟨Nat.mod_eq_of_lt ht, rfl⟩

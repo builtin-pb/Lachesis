@@ -24,15 +24,16 @@ private theorem address (f : Holds x d ℓ) {k} (ok : fits x n k) :
 
 theorem request (f : Holds x d ℓ)
     (ha : s.val ((ℓ.prog d).env t) a = some n) (hb : s.val ((ℓ.prog d).env t) b = some m)
-    (ok : fits x n 16 && fits x m 8) : Can ((ℓ.prog d).env t) s (.tryCancel a b (some (.imm 1))) := by
+    (ok : fits x n 16 && fits x m 8) : Can ((ℓ.prog d).env t) s (.tryCancel a b true) := by
   let e := (ℓ.prog d).env t
   obtain ⟨hn,hm⟩ := Bool.and_eq_true_iff.mp ok
   obtain ⟨la,xa⟩ := address (t := t) f hn
   obtain ⟨lb,xb⟩ := address (t := t) f hm
   obtain ⟨_,out⟩ := Option.isSome_iff_exists.mp (bytes (c := t.1) (t := t.2) f (.inr rfl) hn)
   obtain ⟨_,word⟩ := Option.isSome_iff_exists.mp (bytes (c := t.1) (t := t.2) f (.inr rfl) hm)
-  have hd : e.dests (.sp .shared) (some 1) =
-      [(.cluster,fun p => do guard (e.locate (.sp .shared) 1 p).isSome; e.mapa p 0)] := rfl
+  have hd : e.dests (.sp .shared) (some e.everyCta) =
+      [(.cluster,fun p => do guard (e.locate (.sp .shared) 1 p).isSome; e.mapa p 0)] := by
+    rw [show e.everyCta = 1 from KLaunch.everyCta_one f.1 d t.1 t.2]; rfl
   change e.bytes .cluster 16 16 n = _ at out
   change e.bytes .cluster 8 8 m = _ at word
   change s.val e _ = _ at ha hb
@@ -40,8 +41,7 @@ theorem request (f : Holds x d ℓ)
   change e.mapa _ _ = _ at xa xb
   change Can e _ _
   apply existsStep (c := (0,[.num 0]))
-  simp only [Instr.step,ha,hb,Option.bind_eq_bind,Option.bind_some,Option.pure_def,
-    show (some (.imm 1)).mapM (s.val e) = some (some 1) from rfl,hd]
+  simp only [Instr.step,ha,hb,Option.bind_eq_bind,Option.bind_some,Option.pure_def,ite_true,hd]
   simp [out,word,la,lb,xa,xb,guard,Option.pure_def]
 
 theorem init (f : Holds x d ℓ)

@@ -86,7 +86,7 @@ theorem portion {j : Nat} (h : Footprints.Holds x d ℓ) (good : fits x sh n)
   rw [Footprints.locate h (.inl rfl) (by omega) (by omega) (by omega) (Nat.mod_one _) (Nat.mod_one _)]
   rfl
 
-theorem local_rank (shape : d.cluster = (1,1,1)) (bound : n < PTX.ctaSharedWindow) :
+theorem local_rank (shape : ℓ.cluster = (1,1,1)) (bound : n < PTX.ctaSharedWindow) :
     (ℓ.env d c t).rank n = some 0 := by
   have h : (ℓ.env d c t).mapa n 0 = some n := by
     rw [KLaunch.mapa_one shape]

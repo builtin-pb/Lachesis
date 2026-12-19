@@ -35,13 +35,21 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {t : Thread ℓ} {n : Nat} {s : FA4.Site} {x : StepOut Loc}
 
 theorem selected (site : named d ((tape t).st n).pc s) (hit : (runs t)[n]? = some x) :
-    ∃ i, accepts s i ∧ Took ((ℓ.prog d).env t) ((tape t).st n) i x ((tape t).st (n+1)) := by
+    ∃ i, d.body[((tape t).st n).pc]? = some (none,i) ∧ accepts s i ∧
+      Took ((ℓ.prog d).env t) ((tape t).st n) i x ((tape t).st (n+1)) := by
   simp only [named,Option.any_eq_true] at site
   obtain ⟨⟨g,i⟩,atPC,ok⟩ := site
   obtain ⟨hg,valid⟩ := Bool.and_eq_true_iff.mp ok
   obtain rfl : g = none := Option.isNone_iff_eq_none.mp hg
   have step := (tape t).step hit
-  exact ⟨i,valid,Flow.took (e := (ℓ.prog d).env t) (s := (tape t).st n) atPC rfl step.fault step⟩
+  exact ⟨i,atPC,valid,Flow.took (e := (ℓ.prog d).env t) (s := (tape t).st n) atPC rfl step.fault step⟩
+
+variable (tape) in
+/-- Each tile load of these runs names a map the launch places (`Env.tmap`), not one in memory. -/
+def PlacedLoads : Prop :=
+  ∀ t n dst src cs mb, n < (runs t).length →
+    d.body[((tape t).st n).pc]? = some (none,.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false) →
+    (((ℓ.prog d).env t).tmap (((tape t).st n).num ((ℓ.prog d).env t) src)).isSome
 
 end Instruction
 
@@ -100,24 +108,24 @@ theorem commit_stage {mb} (ht : Took e s (.commit mb none) r s') :
   obtain ⟨_,⟨fp,_,rfl⟩,_,rfl,rfl⟩ := hu
   exact ⟨rfl,fp,v,rfl⟩
 
+/-- A tile load issues once; through a map the launch places, its unit's third event is its signal. -/
 theorem load_stage {d a cs mb}
     (ht : Took e s (.cpBulk (.sp .shared) (.sp .global) d a (.tile cs) (some mb) none false) r s') :
-    r.own[0]? = some [.issue .bulkMb] ∧
-    ∃ fp tx v, (r.unit[0]?).bind (·[2]?) = some (.signal fp (.mb 0 tx) v) := by
-  obtain ⟨vs,step⟩ := ht
-  cases hx : s.val e mb with
-  | none => simp [Instr.step,hx] at step
-  | some x =>
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_some,Option.pure_def,
-      show (some mb).mapM (s.val e) = some (some x) by simp [hx],
-      Option.mapM_none,Env.dests_none,Option.bind_eq_some_iff,Option.some.injEq,Prod.mk.injEq] at step
-    obtain ⟨_,_,_,_,_,_,_,_,batch,_,_,_,⟨⟩,hw,_,hu,rfl,_⟩ := step
-    obtain ⟨⟨_,v⟩,rfl⟩ := List.length_eq_one_iff.mp (show vs.length = 1 from (Option.guard_eq_some' _).mp hw)
-    simp only [List.zip_cons_cons,List.zip_nil_left,List.mapM_cons,List.mapM_nil,Option.bind_some,
-      Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,
-      Option.mapM_some,Option.map_eq_map,Option.map_eq_some_iff,Bool.false_eq_true,ite_false] at hu
-    obtain ⟨_,⟨_,_,_,_,_,⟨_,⟨fp,_,rfl⟩,rfl⟩,rfl⟩,_,rfl,rfl⟩ := hu
-    exact ⟨rfl,fp,-(batch.length : Int),v,rfl⟩
+    r.own[0]? = some [.issue .bulkMb] ∧ ((e.tmap (s.num e a)).isSome →
+      ∃ fp tx v, (r.unit[0]?).bind (·[2]?) = some (.signal fp (.mb 0 tx) v)) := by
+  obtain ⟨⟨vm,vs⟩,step⟩ := ht
+  refine ⟨?_,fun placed => ?_⟩
+  · simp only [Instr.step,Option.bind_eq_bind,Option.bind_some,Option.bind_eq_some_iff,Option.pure_def,
+      Option.some.injEq,Option.mapM_none,Env.dests_none,Prod.mk.injEq] at step
+    obtain ⟨_,_,_,_,_,hmb,_,_,_,_,_,_,_,_,_,_,_,_,_,_,⟨⟩,hw,us,hu,rfl,_⟩ := step
+    obtain ⟨_,_,rfl⟩ := Option.map_eq_some_iff.mp hmb
+    obtain ⟨_,rfl⟩ := List.length_eq_one_iff.mp (show vs.length = 1 from (Option.guard_eq_some' _).mp hw)
+    simp only [List.zip_cons_cons,List.zip_nil_left,List.mapM_cons,List.mapM_nil,Option.bind_eq_bind,
+      Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at hu
+    obtain ⟨_,_,_,rfl,rfl⟩ := hu
+    rfl
+  obtain ⟨_,_,_,_,_,lm,_,w,-,-,-,-,-,-,rfl,-⟩ := step_cpTile placed step
+  exact ⟨lm,_,w,rfl⟩
 
 end Stage
 
@@ -133,7 +141,7 @@ theorem commit {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepO
   obtain ⟨n,x,small,pos,he⟩ := hp
   obtain ⟨n',j,r,hn,hr,hx⟩ := events.own_at he
   obtain ⟨-,rfl⟩ := Prod.mk.inj hn
-  obtain ⟨i,cmd,ht⟩ := selected (source pos small) hr
+  obtain ⟨i,-,cmd,ht⟩ := selected (source pos small) hr
   simp only [accepts] at cmd
   split at cmd <;> try contradiction
   rw [(commit_stage ht).1] at hx

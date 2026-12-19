@@ -95,7 +95,7 @@ private theorem sigmoid_load
   router_alu h 3
   have ha := shared_address (base := 0) (p := id) (by omega)
   rw [Nat.zero_add] at ha
-  have he := shared_bytes y.decoded y.t (p := id) (by omega)
+  have he := shared_bytes y.decoded y.hc.cluster y.t (p := id) (by omega)
   rw [← ha] at he
   obtain ⟨v,hv,h⟩ := h.loadWith rfl rfl (by decide) (by decide) he (P := SharedRead y id)
     (fun _ _ hw _ _ hi hv => ⟨.shared (by omega) (hw (by decide)),_,_,hi,hv⟩)

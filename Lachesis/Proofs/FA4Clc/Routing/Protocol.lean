@@ -51,12 +51,12 @@ theorem Site.commit {a m : Nat} {e : E} (hl : Site w f t p (.commit a m))
   exact hl.instruction hd block checked
 
 theorem protocol (path : Journey g G name tape (fun t => (runs t).length) h win v)
-    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
+    (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
     (checked : Checked d g) (hr : (ℓ.prog d).Runs runs)
     (he : (ℓ.prog d).Executes runs G) (adm : G.Admitted)
     (inj : Function.Injective name)
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((G.ev e).mapE name))
-    (live : ∀ t, ((tape t).st (runs t).length).fault = false)
+    (live : ∀ t, ((tape t).st (runs t).length).fault = false) (placed : PlacedLoads tape)
     (wins : ∀ t, f.wins t = elected (Blocks.wins (ℓ := ℓ) win t.1) t.2)
     (pc : ∀ {t n}, n < (runs t).length → (f.pos t n).pc = ((tape t).st n).pc)
     (prior : ∀ {t : Thread ℓ} {p}, marked (Work.ofStream (ℓ := ℓ) t.1 (v t.1)) t.2 (f.wins t) p → f.Prior d t p)
@@ -68,7 +68,7 @@ theorem protocol (path : Journey g G name tape (fun t => (runs t).length) h win 
   obtain ⟨balanced,ok⟩ := verified hd checked
   let work (t : Thread ℓ) := Work.ofStream (ℓ := ℓ) t.1 (v t.1)
   let data (t : Thread ℓ) := indexed d g (work t) t.2 (f.wins t)
-  refine from_rows (rows := data) path hd block checked hr he adm inj hn live ?_ ?_ ?_ ?_ ?_ ?_
+  refine from_rows (rows := data) path hd block single checked hr he adm inj hn live placed ?_ ?_ ?_ ?_ ?_ ?_
   · intro t
     unfold data
     rw [indexed_time ok (bounds block t),wins]

@@ -1,0 +1,274 @@
+== ptxas 13.3: test.cu, audit.py (loop, probes and release; the instructions between are in the full audit on the node)
+13.3/test.sass block 1 (shape Q): loop 14c0-1500, base R96
+    14c0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R96+URZ], R35              wbar 0 rbar 7 wait 000000
+    14d0 @!P0 NANOSLEEP.SYNCS 0x989680                                  wbar 7 rbar 7 wait 000001
+    14e0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R96+URZ], R35                 wbar 0 rbar 7 wait 000000
+    1500 @!P0 BRA 0x14c0                                                wbar 7 rbar 7 wait 000001
+    -- exit --
+    15a0 SYNCS.PHASECHK.TRANS64 P5, [R96+URZ], R37                      wbar 0 rbar 7 wait 000000
+    1620 SYNCS.PHASECHK.TRANS64 P4, [R96+URZ], R35                      wbar 0 rbar 7 wait 000000
+    1680 SYNCS.PHASECHK.TRANS64 P0, [R96+URZ], R37                      wbar 1 rbar 7 wait 000000
+    16d0 SYNCS.PHASECHK.TRANS64 P6, [R96+URZ], R35                      wbar 2 rbar 7 wait 000000
+    16f0 SEL R45, RZ, 0x1, !P0                                          wbar 7 rbar 7 wait 000010
+    1700 PLOP3.LUT P0, PT, !P5, !PT, !P4, 0x5f, 0x0                     wbar 7 rbar 7 wait 000001
+    1720 SEL R102, RZ, 0x1, !P6                                         wbar 7 rbar 7 wait 000100
+    1740 SEL R6, RZ, 0x1, !P0                                           wbar 7 rbar 7 wait 000000
+    1800 MEMBAR.ALL.CTA                                                 wbar 7 rbar 0 wait 000000
+    1810 MEMBAR.ALL.GPU                                                 wbar 7 rbar 7 wait 000001
+    1820 ERRBAR                                                         wbar 7 rbar 7 wait 000000
+    1830 CGAERRBAR                                                      wbar 7 rbar 7 wait 000000
+    1840 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ                     wbar 7 rbar 0 wait 000000
+    loop phase operand R35, written inside the loop: none
+    probes 4 distinct at 15a0, 1620, 1680, 16d0 after exit 1500, write scoreboards [0, 1, 2]
+    between: none
+    release 1840 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ; first wait on each probe's scoreboard before it: probe 0 (sb0) 1700 PLOP3.LUT P0, PT, !P5, !PT, !P4, 0x5f, 0x0; probe 1 (sb0) 1700 PLOP3.LUT P0, PT, !P5, !PT, !P4, 0x5f, 0x0; probe 2 (sb1) 16f0 SEL R45, RZ, 0x1, !P0; probe 3 (sb2) 1720 SEL R102, RZ, 0x1, !P6
+    verdict: OK
+13.3/test.sass block 2 (shape S): loop 1c80-1cd0, base R96
+    1c80 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R96+URZ], R37              wbar 0 rbar 7 wait 000000
+    1c90 @!P0 NANOSLEEP.SYNCS 0x989680                                  wbar 7 rbar 7 wait 000001
+    1ca0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R96+URZ], R37                 wbar 0 rbar 7 wait 000000
+    1cb0 @P0 CCTL.IVALL                                                 wbar 7 rbar 7 wait 000001
+    1cd0 @!P0 BRA 0x1c80                                                wbar 7 rbar 7 wait 000000
+    -- exit --
+    1ce0 SYNCS.PHASECHK.TRANS64 P4, [R96+URZ], R35                      wbar 0 rbar 7 wait 000000
+    1cf0 @P4 CCTL.IVALL                                                 wbar 7 rbar 7 wait 000001
+    1d90 SYNCS.PHASECHK.TRANS64 P5, [R96+URZ], R37                      wbar 0 rbar 7 wait 000000
+    1da0 @P5 CCTL.IVALL                                                 wbar 7 rbar 7 wait 000001
+    1de0 SYNCS.PHASECHK.TRANS64 P0, [R96+URZ], R35                      wbar 0 rbar 7 wait 000000
+    1df0 @P0 CCTL.IVALL                                                 wbar 7 rbar 7 wait 000001
+    1e40 SEL R45, RZ, 0x1, !P4                                          wbar 7 rbar 7 wait 000000
+    1e50 SYNCS.PHASECHK.TRANS64 P6, [R96+URZ], R37                      wbar 0 rbar 7 wait 000000
+    1e60 @P6 CCTL.IVALL                                                 wbar 7 rbar 7 wait 000001
+    1e70 SEL R47, RZ, 0x1, !P0                                          wbar 7 rbar 7 wait 000000
+    1e80 PLOP3.LUT P0, PT, !P4, !PT, !P5, 0x5f, 0x0                     wbar 7 rbar 7 wait 000000
+    1eb0 SEL R100, RZ, 0x1, !P6                                         wbar 7 rbar 7 wait 000000
+    1ee0 SEL R6, RZ, 0x1, !P0                                           wbar 7 rbar 7 wait 000000
+    1f50 MEMBAR.ALL.CTA                                                 wbar 7 rbar 0 wait 000000
+    1f60 MEMBAR.ALL.GPU                                                 wbar 7 rbar 7 wait 000001
+    1f70 ERRBAR                                                         wbar 7 rbar 7 wait 000000
+    1f80 CGAERRBAR                                                      wbar 7 rbar 7 wait 000000
+    1f90 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ                     wbar 7 rbar 0 wait 000000
+    loop phase operand R37, written inside the loop: none
+    probes 4 distinct at 1ce0, 1d90, 1de0, 1e50 after exit 1cd0, write scoreboards [0]
+    between: probe 1 after 1cf0 @P4 CCTL.IVALL; probe 2 after 1cf0 @P4 CCTL.IVALL; probe 3 after 1cf0 @P4 CCTL.IVALL
+    release 1f90 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ; first wait on each probe's scoreboard before it: probe 0 (sb0) 1cf0 @P4 CCTL.IVALL; probe 1 (sb0) 1da0 @P5 CCTL.IVALL; probe 2 (sb0) 1df0 @P0 CCTL.IVALL; probe 3 (sb0) 1e60 @P6 CCTL.IVALL
+    verdict: OK
+13.3/test.sass block 3 (shape C): loop 23a0-23e0, base R96
+    23a0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R96+URZ], R35              wbar 0 rbar 7 wait 000000
+    23b0 @!P0 NANOSLEEP.SYNCS 0x989680                                  wbar 7 rbar 7 wait 000001
+    23c0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R96+URZ], R35                 wbar 0 rbar 7 wait 000000
+    23e0 @!P0 BRA 0x23a0                                                wbar 7 rbar 7 wait 000001
+    -- exit --
+    2430 MEMBAR.ALL.CTA                                                 wbar 7 rbar 1 wait 000000
+    2440 MEMBAR.ALL.GPU                                                 wbar 7 rbar 7 wait 000010
+    2450 ERRBAR                                                         wbar 7 rbar 7 wait 000000
+    2460 CGAERRBAR                                                      wbar 7 rbar 7 wait 000000
+    2470 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R98+URZ], RZ                    wbar 7 rbar 7 wait 000000
+    25b0 MEMBAR.ALL.CTA                                                 wbar 7 rbar 0 wait 000000
+    25c0 MEMBAR.ALL.GPU                                                 wbar 7 rbar 7 wait 000001
+    25d0 ERRBAR                                                         wbar 7 rbar 7 wait 000000
+    25e0 CGAERRBAR                                                      wbar 7 rbar 7 wait 000000
+    25f0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R6+URZ], RZ                 wbar 7 rbar 0 wait 000000
+    26e0 @!P0 BRA 0x2690                                                wbar 7 rbar 7 wait 000000
+    2700 SYNCS.PHASECHK.TRANS64 P6, [R96+URZ], R37                      wbar 0 rbar 7 wait 000000
+    2770 SYNCS.PHASECHK.TRANS64 P0, [R96+URZ], R35                      wbar 1 rbar 7 wait 000000
+    27d0 SYNCS.PHASECHK.TRANS64 P4, [R96+URZ], R37                      wbar 2 rbar 7 wait 000000
+    2830 SEL R9, RZ, 0x1, !P6                                           wbar 7 rbar 7 wait 000001
+    2880 SYNCS.PHASECHK.TRANS64 P5, [R96+URZ], R35                      wbar 0 rbar 7 wait 000000
+    loop phase operand R35, written inside the loop: none
+    probes 4 distinct at 2700, 2770, 27d0, 2880 after exit 23e0, write scoreboards [0, 1, 2]
+    between: probe 3 after 2830 SEL R9, RZ, 0x1, !P6
+    release before probes: 2470 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R98+URZ], RZ, 25f0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R6+URZ], RZ
+    verdict: OK
+13.3/test.sass block 4 (shape Q): loop 2c90-2cd0, base R96
+    2c90 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R96+URZ], R37              wbar 0 rbar 7 wait 000000
+    2ca0 @!P0 NANOSLEEP.SYNCS 0x989680                                  wbar 7 rbar 7 wait 000001
+    2cb0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R96+URZ], R37                 wbar 0 rbar 7 wait 000000
+    2cd0 @!P0 BRA 0x2c90                                                wbar 7 rbar 7 wait 000001
+    -- exit --
+    2ce0 SYNCS.PHASECHK.TRANS64 P2, [R96+URZ], R35                      wbar 0 rbar 7 wait 000000
+    2d30 SYNCS.PHASECHK.TRANS64 P4, [R96+URZ], R37                      wbar 1 rbar 7 wait 000000
+    2d40 SYNCS.PHASECHK.TRANS64 P6, [R96+URZ], R35                      wbar 2 rbar 7 wait 000000
+    2d50 SEL R29, RZ, 0x1, !P2                                          wbar 7 rbar 7 wait 000001
+    2d70 SYNCS.PHASECHK.TRANS64 P5, [R96+URZ], R37                      wbar 0 rbar 7 wait 000000
+    2d80 PLOP3.LUT P0, PT, !P2, !PT, !P4, 0x5f, 0x0                     wbar 7 rbar 7 wait 000010
+    2d90 SEL R8, RZ, 0x1, !P4                                           wbar 7 rbar 7 wait 000000
+    2db0 SEL R31, RZ, 0x1, !P6                                          wbar 7 rbar 7 wait 000100
+    2de0 SEL R94, RZ, 0x1, !P5                                          wbar 7 rbar 7 wait 000001
+    2e10 SEL R6, RZ, 0x1, !P0                                           wbar 7 rbar 7 wait 000000
+    2ea0 MEMBAR.ALL.CTA                                                 wbar 7 rbar 0 wait 000000
+    2eb0 MEMBAR.ALL.GPU                                                 wbar 7 rbar 7 wait 000001
+    2ec0 ERRBAR                                                         wbar 7 rbar 7 wait 000000
+    2ed0 CGAERRBAR                                                      wbar 7 rbar 7 wait 000000
+    2ee0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R98+URZ], RZ                    wbar 7 rbar 7 wait 000000
+    loop phase operand R37, written inside the loop: none
+    probes 4 distinct at 2ce0, 2d30, 2d40, 2d70 after exit 2cd0, write scoreboards [0, 1, 2]
+    between: probe 3 after 2d50 SEL R29, RZ, 0x1, !P2
+    release 2ee0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R98+URZ], RZ; first wait on each probe's scoreboard before it: probe 0 (sb0) 2d50 SEL R29, RZ, 0x1, !P2; probe 1 (sb1) 2d80 PLOP3.LUT P0, PT, !P2, !PT, !P4, 0x5f, 0x0; probe 2 (sb2) 2db0 SEL R31, RZ, 0x1, !P6; probe 3 (sb0) 2de0 SEL R94, RZ, 0x1, !P5
+    verdict: OK
+-- arrives (L local at the lowest address, the observer's releases, R's remote arrives Q S C X, then the flood's)
+13.3/test.sass arrive 0970 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R7+URZ], RZ: ordering before: none
+13.3/test.sass arrive 1840 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ: ordering before: ['1800 MEMBAR.ALL.CTA', '1810 MEMBAR.ALL.GPU', '1820 ERRBAR', '1830 CGAERRBAR']
+13.3/test.sass arrive 18e0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R9+URZ], RZ: ordering before: ['18a0 MEMBAR.ALL.CTA', '18b0 MEMBAR.ALL.GPU', '18c0 ERRBAR', '18d0 CGAERRBAR']
+13.3/test.sass arrive 1f90 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ: ordering before: ['1f50 MEMBAR.ALL.CTA', '1f60 MEMBAR.ALL.GPU', '1f70 ERRBAR', '1f80 CGAERRBAR']
+13.3/test.sass arrive 2010 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ: ordering before: ['1fd0 MEMBAR.ALL.CTA', '1fe0 MEMBAR.ALL.GPU', '1ff0 ERRBAR', '2000 CGAERRBAR']
+13.3/test.sass arrive 2470 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R98+URZ], RZ: ordering before: ['2430 MEMBAR.ALL.CTA', '2440 MEMBAR.ALL.GPU', '2450 ERRBAR', '2460 CGAERRBAR']
+13.3/test.sass arrive 25f0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R6+URZ], RZ: ordering before: ['25b0 MEMBAR.ALL.CTA', '25c0 MEMBAR.ALL.GPU', '25d0 ERRBAR', '25e0 CGAERRBAR']
+13.3/test.sass arrive 2ee0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R98+URZ], RZ: ordering before: ['2ea0 MEMBAR.ALL.CTA', '2eb0 MEMBAR.ALL.GPU', '2ec0 ERRBAR', '2ed0 CGAERRBAR']
+13.3/test.sass arrive 2f80 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R39+URZ], RZ: ordering before: ['2f40 MEMBAR.ALL.CTA', '2f50 MEMBAR.ALL.GPU', '2f60 ERRBAR', '2f70 CGAERRBAR']
+13.3/test.sass arrive 47e0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ: ordering before: none
+13.3/test.sass arrive 4a00 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ: ordering before: ['49c0 MEMBAR.ALL.CTA', '49d0 MEMBAR.ALL.GPU', '49e0 ERRBAR', '49f0 CGAERRBAR']
+13.3/test.sass arrive 4c00 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ: ordering before: none
+13.3/test.sass arrive 4e10 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ: ordering before: none
+13.3/test.sass arrive 4fd0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R7+URZ], RZ: ordering before: none
+13.3/test.sass arrive 5050 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R9+URZ], RZ: ordering before: none
+== ptxas 12.9: test.cu, audit.py (loop, probes and release; the instructions between are in the full audit on the node)
+12.9/test.sass block 1 (shape Q): loop 14c0-1500, base R33
+    14c0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R33+URZ], RZ               wbar 2 rbar 1 wait 000010
+    14d0 @!P0 NANOSLEEP.SYNCS 0x989680                                  wbar 7 rbar 7 wait 000100
+    14e0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R33+URZ], RZ                  wbar 2 rbar 7 wait 000000
+    1500 @!P0 BRA 0x14c0                                                wbar 7 rbar 7 wait 000100
+    -- exit --
+    1550 SYNCS.PHASECHK.TRANS64 P3, [R33+URZ], R92                      wbar 2 rbar 7 wait 000000
+    1600 SYNCS.PHASECHK.TRANS64 P4, [R33+URZ], RZ                       wbar 2 rbar 7 wait 000000
+    1650 SYNCS.PHASECHK.TRANS64 P6, [R33+URZ], R92                      wbar 3 rbar 7 wait 000000
+    1690 SYNCS.PHASECHK.TRANS64 P5, [R33+URZ], RZ                       wbar 4 rbar 7 wait 000000
+    16a0 PLOP3.LUT P0, PT, !P3, !PT, !P4, 0x5f, 0x0                     wbar 7 rbar 7 wait 000100
+    16b0 SEL R41, RZ, 0x1, !P6                                          wbar 7 rbar 7 wait 001000
+    16d0 SEL R98, RZ, 0x1, !P5                                          wbar 7 rbar 7 wait 010000
+    16f0 SEL R6, RZ, 0x1, !P0                                           wbar 7 rbar 7 wait 000000
+    1730 SEL R26, RZ, 0x1, !P3                                          wbar 7 rbar 7 wait 000000
+    17b0 MEMBAR.ALL.CTA                                                 wbar 7 rbar 7 wait 000000
+    17c0 MEMBAR.ALL.GPU                                                 wbar 7 rbar 7 wait 000000
+    17d0 ERRBAR                                                         wbar 7 rbar 7 wait 000000
+    17e0 CGAERRBAR                                                      wbar 7 rbar 7 wait 000000
+    17f0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ                     wbar 7 rbar 2 wait 000000
+    loop phase operand RZ, written inside the loop: none
+    probes 4 distinct at 1550, 1600, 1650, 1690 after exit 1500, write scoreboards [2, 3, 4]
+    between: none
+    release 17f0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ; first wait on each probe's scoreboard before it: probe 0 (sb2) 16a0 PLOP3.LUT P0, PT, !P3, !PT, !P4, 0x5f, 0x0; probe 1 (sb2) 16a0 PLOP3.LUT P0, PT, !P3, !PT, !P4, 0x5f, 0x0; probe 2 (sb3) 16b0 SEL R41, RZ, 0x1, !P6; probe 3 (sb4) 16d0 SEL R98, RZ, 0x1, !P5
+    verdict: OK
+12.9/test.sass block 2 (shape S): loop 1cb0-1cf0, base R33
+    1cb0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R33+URZ], R7               wbar 3 rbar 2 wait 000000
+    1cc0 @!P0 NANOSLEEP.SYNCS 0x989680                                  wbar 7 rbar 7 wait 001000
+    1cd0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R33+URZ], R7                  wbar 3 rbar 7 wait 000000
+    1ce0 @P0 CCTL.IVALL                                                 wbar 7 rbar 7 wait 001000
+    1cf0 @!P0 BRA 0x1c80                                                wbar 7 rbar 7 wait 000000
+    -- exit --
+    1d00 SYNCS.PHASECHK.TRANS64 P3, [R33+URZ], RZ                       wbar 3 rbar 7 wait 000000
+    1d10 @P3 CCTL.IVALL                                                 wbar 7 rbar 7 wait 001000
+    1db0 SYNCS.PHASECHK.TRANS64 P4, [R33+URZ], R92                      wbar 2 rbar 7 wait 000000
+    1dc0 @P4 CCTL.IVALL                                                 wbar 7 rbar 7 wait 000100
+    1e00 SYNCS.PHASECHK.TRANS64 P6, [R33+URZ], RZ                       wbar 2 rbar 7 wait 000000
+    1e10 @P6 CCTL.IVALL                                                 wbar 7 rbar 7 wait 000100
+    1e60 SEL R41, RZ, 0x1, !P3                                          wbar 7 rbar 7 wait 000000
+    1e70 SYNCS.PHASECHK.TRANS64 P5, [R33+URZ], R92                      wbar 2 rbar 7 wait 000000
+    1e80 @P5 CCTL.IVALL                                                 wbar 7 rbar 7 wait 000100
+    1e90 PLOP3.LUT P0, PT, !P3, !PT, !P4, 0x5f, 0x0                     wbar 7 rbar 7 wait 000000
+    1ea0 SEL R43, RZ, 0x1, !P6                                          wbar 7 rbar 7 wait 000000
+    1ed0 SEL R98, RZ, 0x1, !P5                                          wbar 7 rbar 7 wait 000000
+    1f00 SEL R6, RZ, 0x1, !P0                                           wbar 7 rbar 7 wait 000000
+    1f70 MEMBAR.ALL.CTA                                                 wbar 7 rbar 7 wait 000000
+    1f80 MEMBAR.ALL.GPU                                                 wbar 7 rbar 7 wait 000000
+    1f90 ERRBAR                                                         wbar 7 rbar 7 wait 000000
+    1fa0 CGAERRBAR                                                      wbar 7 rbar 7 wait 000000
+    1fb0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ                     wbar 7 rbar 2 wait 000000
+    loop phase operand R7, written inside the loop: none
+    probes 4 distinct at 1d00, 1db0, 1e00, 1e70 after exit 1cf0, write scoreboards [2, 3]
+    between: probe 1 after 1d10 @P3 CCTL.IVALL; probe 2 after 1d10 @P3 CCTL.IVALL; probe 3 after 1d10 @P3 CCTL.IVALL
+    release 1fb0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ; first wait on each probe's scoreboard before it: probe 0 (sb3) 1d10 @P3 CCTL.IVALL; probe 1 (sb2) 1dc0 @P4 CCTL.IVALL; probe 2 (sb2) 1e10 @P6 CCTL.IVALL; probe 3 (sb2) 1e80 @P5 CCTL.IVALL
+    verdict: OK
+12.9/test.sass block 3 (shape C): loop 23c0-2400, base R33
+    23c0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R33+URZ], RZ               wbar 3 rbar 2 wait 000100
+    23d0 @!P0 NANOSLEEP.SYNCS 0x989680                                  wbar 7 rbar 7 wait 001000
+    23e0 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R33+URZ], RZ                  wbar 3 rbar 7 wait 000000
+    2400 @!P0 BRA 0x23c0                                                wbar 7 rbar 7 wait 001000
+    -- exit --
+    2450 MEMBAR.ALL.CTA                                                 wbar 7 rbar 7 wait 000000
+    2460 MEMBAR.ALL.GPU                                                 wbar 7 rbar 7 wait 000000
+    2470 ERRBAR                                                         wbar 7 rbar 7 wait 000000
+    2480 CGAERRBAR                                                      wbar 7 rbar 7 wait 000000
+    2490 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R94+URZ], RZ                    wbar 7 rbar 7 wait 000000
+    25d0 MEMBAR.ALL.CTA                                                 wbar 7 rbar 7 wait 000000
+    25e0 MEMBAR.ALL.GPU                                                 wbar 7 rbar 7 wait 000000
+    25f0 ERRBAR                                                         wbar 7 rbar 7 wait 000000
+    2600 CGAERRBAR                                                      wbar 7 rbar 7 wait 000000
+    2610 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R6+URZ], RZ                 wbar 7 rbar 3 wait 000000
+    2700 @!P0 BRA 0x26b0                                                wbar 7 rbar 7 wait 000000
+    2720 SYNCS.PHASECHK.TRANS64 P4, [R33+URZ], R92                      wbar 3 rbar 7 wait 000000
+    27b0 SYNCS.PHASECHK.TRANS64 P3, [R33+URZ], RZ                       wbar 4 rbar 7 wait 000000
+    2810 SYNCS.PHASECHK.TRANS64 P5, [R33+URZ], R92                      wbar 5 rbar 7 wait 000000
+    28a0 SYNCS.PHASECHK.TRANS64 P6, [R33+URZ], RZ                       wbar 1 rbar 7 wait 000000
+    loop phase operand RZ, written inside the loop: none
+    probes 4 distinct at 2720, 27b0, 2810, 28a0 after exit 2400, write scoreboards [1, 3, 4, 5]
+    between: none
+    release before probes: 2490 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R94+URZ], RZ, 2610 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R6+URZ], RZ
+    verdict: OK
+12.9/test.sass block 4 (shape Q): loop 2ce0-2d10, base R33
+    2ce0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R33+URZ], R7               wbar 1 rbar 0 wait 000000
+    2cf0 @!P0 NANOSLEEP.SYNCS 0x989680                                  wbar 7 rbar 7 wait 000010
+    2d00 @!P0 SYNCS.PHASECHK.TRANS64 P0, [R33+URZ], R7                  wbar 1 rbar 7 wait 000000
+    2d10 @!P0 BRA 0x2cb0                                                wbar 7 rbar 7 wait 000010
+    -- exit --
+    2d20 SYNCS.PHASECHK.TRANS64 P2, [R33+URZ], RZ                       wbar 1 rbar 7 wait 000000
+    2d90 SYNCS.PHASECHK.TRANS64 P3, [R33+URZ], R92                      wbar 1 rbar 7 wait 000000
+    2db0 SYNCS.PHASECHK.TRANS64 P4, [R33+URZ], RZ                       wbar 2 rbar 7 wait 000000
+    2dc0 SYNCS.PHASECHK.TRANS64 P5, [R33+URZ], R92                      wbar 4 rbar 3 wait 000000
+    2dd0 PLOP3.LUT P0, PT, !P2, !PT, !P3, 0x5f, 0x0                     wbar 7 rbar 7 wait 000010
+    2de0 SEL R26, RZ, 0x1, !P3                                          wbar 7 rbar 7 wait 000000
+    2e00 SEL R29, RZ, 0x1, !P4                                          wbar 7 rbar 7 wait 000100
+    2e30 SEL R92, RZ, 0x1, !P5                                          wbar 7 rbar 7 wait 010000
+    2e50 SEL R6, RZ, 0x1, !P0                                           wbar 7 rbar 7 wait 000000
+    2e90 SEL R27, RZ, 0x1, !P2                                          wbar 7 rbar 7 wait 000000
+    2ee0 MEMBAR.ALL.CTA                                                 wbar 7 rbar 7 wait 000000
+    2ef0 MEMBAR.ALL.GPU                                                 wbar 7 rbar 7 wait 000000
+    2f00 ERRBAR                                                         wbar 7 rbar 7 wait 000000
+    2f10 CGAERRBAR                                                      wbar 7 rbar 7 wait 000000
+    2f20 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R94+URZ], RZ                    wbar 7 rbar 7 wait 000000
+    loop phase operand R7, written inside the loop: none
+    probes 4 distinct at 2d20, 2d90, 2db0, 2dc0 after exit 2d10, write scoreboards [1, 2, 4]
+    between: probe 3 after 2da0 IMAD.U32 R93, RZ, RZ, UR4
+    release 2f20 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R94+URZ], RZ; first wait on each probe's scoreboard before it: probe 0 (sb1) 2dd0 PLOP3.LUT P0, PT, !P2, !PT, !P3, 0x5f, 0x0; probe 1 (sb1) 2dd0 PLOP3.LUT P0, PT, !P2, !PT, !P3, 0x5f, 0x0; probe 2 (sb2) 2e00 SEL R29, RZ, 0x1, !P4; probe 3 (sb4) 2e30 SEL R92, RZ, 0x1, !P5
+    verdict: OK
+-- arrives (L local at the lowest address, the observer's releases, R's remote arrives Q S C X, then the flood's)
+12.9/test.sass arrive 09a0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R7+URZ], RZ: ordering before: none
+12.9/test.sass arrive 17f0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ: ordering before: ['17b0 MEMBAR.ALL.CTA', '17c0 MEMBAR.ALL.GPU', '17d0 ERRBAR', '17e0 CGAERRBAR']
+12.9/test.sass arrive 1890 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R45+URZ], RZ: ordering before: ['1850 MEMBAR.ALL.CTA', '1860 MEMBAR.ALL.GPU', '1870 ERRBAR', '1880 CGAERRBAR']
+12.9/test.sass arrive 1fb0 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R6+URZ], RZ: ordering before: ['1f70 MEMBAR.ALL.CTA', '1f80 MEMBAR.ALL.GPU', '1f90 ERRBAR', '1fa0 CGAERRBAR']
+12.9/test.sass arrive 2030 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R26+URZ], RZ: ordering before: ['1ff0 MEMBAR.ALL.CTA', '2000 MEMBAR.ALL.GPU', '2010 ERRBAR', '2020 CGAERRBAR']
+12.9/test.sass arrive 2490 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R94+URZ], RZ: ordering before: ['2450 MEMBAR.ALL.CTA', '2460 MEMBAR.ALL.GPU', '2470 ERRBAR', '2480 CGAERRBAR']
+12.9/test.sass arrive 2610 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R6+URZ], RZ: ordering before: ['25d0 MEMBAR.ALL.CTA', '25e0 MEMBAR.ALL.GPU', '25f0 ERRBAR', '2600 CGAERRBAR']
+12.9/test.sass arrive 2f20 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R94+URZ], RZ: ordering before: ['2ee0 MEMBAR.ALL.CTA', '2ef0 MEMBAR.ALL.GPU', '2f00 ERRBAR', '2f10 CGAERRBAR']
+12.9/test.sass arrive 2fd0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R35+URZ], RZ: ordering before: ['2f90 MEMBAR.ALL.CTA', '2fa0 MEMBAR.ALL.GPU', '2fb0 ERRBAR', '2fc0 CGAERRBAR']
+12.9/test.sass arrive 4870 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ: ordering before: none
+12.9/test.sass arrive 4aa0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ: ordering before: ['4a60 MEMBAR.ALL.CTA', '4a70 MEMBAR.ALL.GPU', '4a80 ERRBAR', '4a90 CGAERRBAR']
+12.9/test.sass arrive 4ca0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ: ordering before: none
+12.9/test.sass arrive 4eb0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R8+URZ], RZ: ordering before: none
+12.9/test.sass arrive 5090 SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R5+URZ], RZ: ordering before: none
+12.9/test.sass arrive 50f0 SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R7+URZ], RZ: ordering before: none
+== ptxas 13.3: shared-operand.cu (audit positive control)
+control-13.3/test.sass block 1 (shape Q): loop 14d0-1500, base R35
+    loop phase operand R6, written inside the loop: ['14b0 SHF.L.U32 R6, R8.reuse, 0x1f, RZ']
+    verdict: CHECK
+control-13.3/test.sass block 2 (shape S): loop 1c90-1ce0, base R35
+    loop phase operand R96, written inside the loop: none
+    verdict: OK
+control-13.3/test.sass block 3 (shape C): loop 23d0-2400, base R35
+    loop phase operand R6, written inside the loop: ['23b0 SHF.L.U32 R6, R102.reuse, 0x1f, RZ']
+    verdict: CHECK
+control-13.3/test.sass block 4 (shape Q): loop 2cb0-2cf0, base R35
+    loop phase operand R96, written inside the loop: none
+    verdict: OK
+== ptxas 12.9: shared-operand.cu (audit positive control)
+control-12.9/test.sass block 1 (shape Q): loop 14f0-1520, base R33
+    loop phase operand R7, written inside the loop: ['14e0 IMAD.MOV.U32 R7, RZ, RZ, R6']
+    verdict: CHECK
+control-12.9/test.sass block 2 (shape S): loop 1cd0-1d10, base R33
+    loop phase operand R7, written inside the loop: none
+    verdict: OK
+control-12.9/test.sass block 3 (shape C): loop 2410-2440, base R33
+    loop phase operand R7, written inside the loop: ['2400 IMAD.MOV.U32 R7, RZ, RZ, R6']
+    verdict: CHECK
+control-12.9/test.sass block 4 (shape Q): loop 2d20-2d50, base R33
+    loop phase operand R7, written inside the loop: none
+    verdict: OK

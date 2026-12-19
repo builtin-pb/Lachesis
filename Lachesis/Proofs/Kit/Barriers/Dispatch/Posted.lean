@@ -57,7 +57,7 @@ theorem posted (L : Ledger m ℓ v base issued) (hs : (ℓ.prog d).Scheduled iss
   obtain ⟨u,nu⟩ := onto (.own (j,l) i 0 0) (by simp [evAt,atI])
   obtain ⟨w,a,nw,na,wr,sig,_⟩ := request_pair inj (fun _ _ => onto _) hn record nu
   refine ⟨⟨l,i,lt,act,count,u,w,a,r,z,nw,na,ev_own hn nu atI,wr,sig,?_⟩,nw,na⟩
-  have ok : (clcAnswer (ℓ.clusters d) r).isSome := hs.1 _ _ _ _ atI
+  have ok : (clcAnswer (ℓ.clusters) r).isSome := hs.1 _ _ _ _ atI
   constructor
   · by_contra! le
     simp only [clcAnswer,ite_eq_left le] at ok

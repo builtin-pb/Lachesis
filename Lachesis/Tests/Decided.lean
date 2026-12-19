@@ -69,7 +69,7 @@ theorem obs_first_ms {x z : E} (h : G.Obs x z) (hx : G.obj x = false) : ∃ r l,
 
 /-- **Causality from a closed set.** Base causality never leaves a set of events closed under program order none of
 which releases, where no event is a unit's (no pipelined pair, no completion, no issue edge) and none is an
-`mbarrier.init` (no `fence.mbarrier_init` hop, no D-INIT signal), and the Fence-SC order relates only `fence.sc`s
+`mbarrier.init` (no restricted release's hop, no D-INIT signal), and the Fence-SC order relates only `fence.sc`s
 (`WF.sc_wf`), which release; causality from it stays in it, or begins with an observation. -/
 theorem cause_closed (S : E → Prop) (hpo : ∀ a b, S a → G.po a b → S b) (hrel : ∀ x, S x → G.rel x = false)
     (hu : ∀ e i b, G.ev e ≠ .unit i b) (hf : ∀ e, ¬G.IsMbarInit e) (hsc : ∀ a b, G.sc a b → G.ScFence a ∧ G.ScFence b)
@@ -95,10 +95,18 @@ theorem cause_closed (S : E → Prop) (hpo : ∀ a b, S a → G.po a b → S b) 
   have reach : ∀ {x y}, S x → G.BaseCause x y → S y := fun hx h => by
     obtain ⟨s, i, hs, hi, hb⟩ := h
     have hs' : S s := by
-      rcases hs with _ | (ha | ⟨hfr, -⟩)
+      rcases hs with _ | (ha | ⟨f, ⟨-, s', hxs, hsf⟩, hsy⟩ | ⟨-, c, ha, -⟩)
       · exact hx
       · exact (not_access hu _ ha.edge).elim
-      · exact (hf _ hfr).elim
+      · have hs'' : S s' := by
+          rcases hxs with _ | hxs
+          · exact hx
+          · exact (not_access hu _ hxs.edge).elim
+        have hf' : S f := base hs'' hsf
+        rcases hsy.1 with hp | ⟨w, r, hw, -⟩
+        · exact (nsc hf' hp).elim
+        · have := hw.1; rw [hrel _ hf'] at this; cases this
+      · exact (not_access hu _ ha.edge).elim
     have hi' : S i := by
       rcases hb with _ | hb
       · exact hs'

@@ -50,7 +50,7 @@ theorem locate_shared (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
   have hg : 1024 + n < 1024 + ℓ.dyn := by have := hc.smem; omega
   change ℓ.locate d c t w al (1024 + n) = _
   rcases hw with rfl | rfl <;>
-    simp [KLaunch.locate, (single_of hd).1, Vars.locateIn, Vars.locate, Nat.div_eq_of_lt h, Nat.mod_eq_of_lt h,
+    simp [KLaunch.locate, hc.cluster, Vars.locateIn, Vars.locate, Nat.div_eq_of_lt h, Nat.mod_eq_of_lt h,
       array_at hd, ha, he, hg, shared, Nat.mod_one, KLaunch.clusters]
 
 theorem shared_bytes (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) {w : Win}

@@ -734,7 +734,7 @@ theorem th_progress (th : Th fill out) {b : Nat} (hb : b < 16) {s : TState Reg} 
       ¬Exited env s → ∃ r s', Valid env s r s' ∧ Picks (launch fill out) d fill b (dCells b) (wsOf d fill out b) env t r)
     (fun _ _ hk _ _ hw hl ha hfu hc htl hal ht hsp htc hmm hou s rs hA hq hf hx =>
       progress hk (KDecoded.is_of decoded hd) hw hl ha hfu hc htl hal ht _ hb hsp htc hmm hou hA hq hf hx)
-    (by norm_num) (by norm_num) th (by simp only [KLaunch.env, Front.threadEnv, KLaunch.clusters, (KDecoded.is_of decoded hd).cluster, Clusters.rank_one, Nat.zero_mul]) ?_ ?_ ?_ ?_ ?_ ?_ ht ?_ ?_ ?_ ?_ s rs hA hq hf hx
+    (by norm_num) (by norm_num) th (by simp only [KLaunch.env, Front.threadEnv, KLaunch.clusters, KLaunch.line, Clusters.rank_one, Nat.zero_mul]) ?_ ?_ ?_ ?_ ?_ ?_ ht ?_ ?_ ?_ ?_ s rs hA hq hf hx
   all_goals rw [KLaunch.line_cta th.1]
   · exact env_leads (d := d) _
   · exact hta

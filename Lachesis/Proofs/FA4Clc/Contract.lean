@@ -4,10 +4,9 @@ import Proofs.FA4Clc.Decode
 /-!
 # Launches of FlashAttention-4's causal forward kernel
 
-The host uses one CTA per cluster, 512 threads per CTA, bf16 inputs and head
-dimension 128. The front end reads the kernel with a 1 × 1 × 1 cluster. A
-launch may specify the same shape explicitly. `KLaunch.Admits` checks it against
-the decode. At this shape each rank-zero `mapa` names the issuing CTA.
+The host uses one CTA per cluster (the contract's `cluster`), 512 threads per
+CTA, bf16 inputs and head dimension 128. At this shape each rank-zero `mapa`
+names the issuing CTA.
 
 Each CTA begins with its own tile. At K:fa4-clc-causal:785 the load warp asks
 to cancel a cluster that has yet to start. The CTA's roles read the response
@@ -51,8 +50,8 @@ def tiles (ℓ : KLaunch) : Nat := blocks ℓ * pairs ℓ
 premises FlashAttention-4's forward kernels share (`FA4.Forward`, `Proofs/FA4/Contract.lean`) at this kernel's query
 blocks, heads and batches, and its scheduler's own. Each field cites the lines needing it and what goes wrong without
 it; the shared premises' fa4-1cta lines (`FA4.Forward`'s fields) have these counterparts here:
-* `admits`: the same directives (K:fa4-clc-causal:39–40, `dirs_of`), so 512 threads a CTA (`block_of`) and one CTA a
-  cluster.
+* `admits`: the same directives (K:fa4-clc-causal:39–40, `dirs_of`), so 512 threads a CTA (`block_of`).
+* `cluster`: one CTA a cluster, as the scheduler's grid (`grid`).
 * `arch`: `.target sm_103a` (K:fa4-clc-causal:2); the MMAs (K:fa4-clc-causal:1123–1125 and on, instruction descriptor
   `0x8200490`, K:fa4-clc-causal:969) have no arithmetic elsewhere (`arch_needed`).
 * `smem`: the same footprint, the barriers and the response slot from offset 0 (K:fa4-clc-causal:90–224, the slot at
@@ -132,13 +131,13 @@ theorem params_of :
 theorem no_globals : (decodeKernelText text).toOption.map (fun d => d.V.vars.all (·.space != .global)) = some true := by
   native_decide
 
-/-- The entry's directives and the geometry at which the front end read the body. -/
-theorem dirs_of : (decodeKernelText text).toOption.map (fun d => (d.dirs,d.cluster,d.paired)) =
-    some ([.reqntid (512, 1, 1), .minnctapersm 1, .maxnreg 128], (1, 1, 1), false) := by
+/-- The entry's directives, and its `tcgen05` unpaired: no CTA needs a peer. -/
+theorem dirs_of : (decodeKernelText text).toOption.map (fun d => (d.dirs,d.peers,d.paired)) =
+    some ([.reqntid (512, 1, 1), .minnctapersm 1, .maxnreg 128], false, false) := by
   native_decide
 
 theorem single_of {d : KDecoded} (hd : decodeKernelText text = .ok d) :
-    d.cluster = (1,1,1) ∧ d.paired = false := by
+    d.peers = false ∧ d.paired = false := by
   have h := FA4.of_decode dirs_of hd
   exact ⟨congrArg (·.2.1) h,congrArg (·.2.2) h⟩
 

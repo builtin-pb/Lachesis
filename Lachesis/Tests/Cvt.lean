@@ -2,7 +2,7 @@ import Front.Prog
 import Tools.Runner
 
 /-!
-# `cvt` to E2M1 and UE8M0, and to an integral value, decided on programs (`Tests/Cvt`)
+# `cvt` to E2M1, E2M3, E3M2 and UE8M0, from UE8M0, stochastically and to an integral value, decided on programs (`Tests/Cvt`)
 
 Each reading decided on one-thread programs through the checker (`Runner.summary`: the faults found and whether
 `final x = v` is admitted), the value PTX gives admitted and a plausible wrong reading's not, and on the model's
@@ -18,6 +18,15 @@ definitions directly where a value is open (a NaN) or a property spans a whole f
   magnitude (`ue8m0_negative`, S:20122–20124); a magnitude below `2^-127`, zero included, the least code (`ue8m0_tiny`);
   past `2^127` and an infinity `0xfe` under `.satfinite`, the NaN without (`ue8m0_overflow`); a NaN the NaN
   (`ue8m0_nan`); every code's number its own code (`ue8m0_codes`).
+* **E2M3 and E3M2** (S:3473–3487, S:19750–19762; `Float.e2m3`, `e3m2`, `Fmt.high`): `a` high (`fp6_order`); ties to
+  even (`fp6_ties`); `.satfinite`'s largest values, the sign in bit 5, a NaN the positive largest (`fp6_satfinite`);
+  back to `.f16x2` and `.bf16x2`, the pad bits unread (`fp6_widen`). **`cvt.rn.bf16x2.ue8m0x2`** (S:19657,
+  S:19787–19791; `CvtSrc.scale`): each code's number exactly, code 0 a subnormal, `0xFF` a NaN (`ue8m0_widen`).
+* **`cvt.rs`** (S:19628–19653, S:19833–19848, S:20073–20076; `Float.Mode.rs`, `AluOp.rs`): a pair's element by its own
+  half of `rbits`, `.f16` by its 13 low bits, a subnormal result too, a subnormal source not flushed and a negative one
+  rounded away from zero (`rs_pairs`); an overflow the infinity, or the largest finite value under `.satfinite`
+  (`rs_overflow`); an element of four by its pair's 16 bits, reversed for the higher, and `.e2m1x4`'s pairs by bytes of
+  both halves (`rs_fours`, D-RS).
 * **`cvt.{rni,rzi,rmi,rpi}{.ftz}{.sat}` between one floating-point type** (S:19972–19994, S:20078–20080;
   `Float.Arith.rint`): ties to even under `.rni` (`rint_ties`); each mode's direction on both signs (`rint_modes`); a
   zero result keeps its sign (`rint_zero_sign`); an integral or infinite source kept (`rint_kept`); `.ftz` flushes a
@@ -28,10 +37,13 @@ definitions directly where a value is open (a NaN) or a property spans a whole f
   positive one kept (`relu_f16`), a NaN, which the conversion leaves any NaN, the canonical NaN (`relu_nan`); each element of a pair alone (`relu_pair`); after
   `.satfinite`, so a NaN into `.e2m1x2` is the positive largest (`relu_e2m1`).
 * **Spellings** (`spellings`): `.satfinite` required to `.e2m1x2` (S:19862–19866), `.rn` or `.rz` only (S:19674),
-  `.relu` read there and from `.f16x2` to `.e4m3x2`, not by `.rm`, to `.f32`, from an integer or from `.f64` (S:19626–19661); `.ue8m0x2` in `.rz` or `.rp` (S:19675), with or without `.satfinite`, a `.b16` destination
-  (S:19781), its `.bf16x2` source not read; an integer rounding modifier between one type of `.f16`, `.bf16`, `.f32`,
-  `.f64` read, not between `.f16` and `.bf16` or from another size (S:19974–19976, S:20079), not with `.sat` on
-  `.bf16` (S:20106–20107).
+  `.relu` read there and from `.f16x2` to `.e4m3x2`, not by `.rm`, to `.f32`, from an integer or from `.f64`
+  (S:19626–19661); `.ue8m0x2` in `.rz` or `.rp` (S:19675), with or without `.satfinite`, a `.b16` destination (S:19781),
+  its `.bf16x2` source not read, and from it to `.bf16x2` in `.rn` only, the destination's type first (S:19657);
+  `.e2m3x2` and `.e3m2x2` likewise, `.satfinite` required, and from them to `.f16x2` or `.bf16x2` in `.rn` only
+  (S:19638–19652); `cvt.rs` to a pair or four, `.satfinite` required to four (S:19641), `.relu` not read; an integer
+  rounding modifier between one type of `.f16`, `.bf16`, `.f32`, `.f64` read, not between `.f16` and `.bf16` or from
+  another size (S:19974–19976, S:20079), not with `.sat` on `.bf16` (S:20106–20107).
 -/
 
 namespace Lachesis.CvtTest
@@ -163,6 +175,87 @@ theorem ue8m0_codes :
     (List.range 255).all (fun c => [true, false].all fun up => [true, false].all fun sf =>
       Float.ue8m0 up sf (.num false 1 1 ((c : Int) - 127)) == c) = true := by native_decide
 
+/-! ## E2M3 and E3M2 (each in a byte whose two high bits pad it, S:3473–3487), and UE8M0 to `.bf16x2` -/
+
+/-- `(1, 0.5)`: E2M3 `0x0804` and E3M2 `0x0C08`, `a` in the high byte (S:19750–19755), not `0x0408`, `0x080C`. -/
+theorem fp6_order :
+    Gives (pair16 "cvt.rn.satfinite.e2m3x2.f32" "3F800000" "3F000000") 0x0804 0x0408 ∧
+    Gives (pair16 "cvt.rn.satfinite.e3m2x2.f32" "3F800000" "3F000000") 0x0C08 0x080C := by native_decide
+
+/-- Ties to even: E2M3 `1.0625` is `1` and `1.1875` is `1.25` (`0x080A`, not away from zero, `0x090A`); E3M2 `1.125` is
+`1` and `1.375` is `1.5` (`0x0C0E`, not `0x0D0E`). -/
+theorem fp6_ties :
+    Gives (pair16 "cvt.rn.satfinite.e2m3x2.f32" "3F880000" "3F980000") 0x080A 0x090A ∧
+    Gives (pair16 "cvt.rn.satfinite.e3m2x2.f32" "3F900000" "3FB00000") 0x0C0E 0x0D0E := by native_decide
+
+/-- `.satfinite`: `100` and `−∞` are E2M3's largest finite values of their signs, `7.5` and `−7.5`, the sign in bit 5
+and the pad bits zero (`0x1F3F`, not a sign in bit 7, `0x1F9F`); a NaN of either sign is E3M2's positive largest, `28`
+(`0x1F1F`, S:20120–20121), not its sign kept (`0x1F3F`). The B300 gives these words (T1645). -/
+theorem fp6_satfinite :
+    Gives (pair16 "cvt.rn.satfinite.e2m3x2.f32" "42C80000" "FF800000") 0x1F3F 0x1F9F ∧
+    Gives (pair16 "cvt.rn.satfinite.e3m2x2.f32" "7FC00000" "FFC00000") 0x1F1F 0x1F3F := by native_decide
+
+/-- Back to `.f16x2` and `.bf16x2`: E2M3 `0x1F08` is `7.5` high and `1` low (`0x47803C00`, not `0x3C004780`); a byte's
+two pad bits are not read, so `0xC808` is `0x0808`'s `1` and `1` (as on the B300, T1645); E3M2 `0x1F01` is `28` high and
+its least subnormal, `2^-4`, low (`0x41E03D80`). -/
+theorem fp6_widen :
+    Gives "  mov.b16 %rs1, 0x1F08;\n  cvt.rn.f16x2.e2m3x2 %r9, %rs1;\n" 0x47803C00 0x3C004780 ∧
+    Gives "  mov.b16 %rs1, 0xC808;\n  cvt.rn.f16x2.e2m3x2 %r9, %rs1;\n" 0x3C003C00 0xBC003C00 ∧
+    Gives "  mov.b16 %rs1, 0x1F01;\n  cvt.rn.bf16x2.e3m2x2 %r9, %rs1;\n" 0x41E03D80 0x3D8041E0 := by native_decide
+
+/-- `cvt.rn.bf16x2.ue8m0x2` (S:19657, S:19787–19791; `CvtSrc.scale`): `0x7F80` is `1` high and `2` low (`0x3F804000`,
+not `0x40003F80`); code 0 is `2^-127`, a `.bf16` subnormal (`0x0040` each), not flushed to zero; `0xFE01` is `2^127`
+and `2^-126`; code `0xFF` is a NaN, its bits left open (the B300 gives `0x7FFF`, T1645). -/
+theorem ue8m0_widen :
+    Gives "  mov.b16 %rs1, 0x7F80;\n  cvt.rn.bf16x2.ue8m0x2 %r9, %rs1;\n" 0x3F804000 0x40003F80 ∧
+    Gives "  mov.b16 %rs1, 0x0000;\n  cvt.rn.bf16x2.ue8m0x2 %r9, %rs1;\n" 0x00400040 0 ∧
+    Gives "  mov.b16 %rs1, 0xFE01;\n  cvt.rn.bf16x2.ue8m0x2 %r9, %rs1;\n" 0x7F000080 0x7F800080 ∧
+    Float.bf16.round .rn false false ((CvtSrc.scale .ue8m0).ex false 0xFF) = none := by native_decide
+
+/-! ## Stochastic rounding (`cvt.rs`; `Float.Mode.rs`, `AluOp.rs`) -/
+
+/-- `cvt.op %r9, 0f<a>, 0f<b>, rbits` with `rbits = r`. -/
+def rs2 (op a b : String) (r : Nat) : String := s!"  mov.b32 %r1, {r};\n  {op} %r9, 0f{a}, 0f{b}, %r1;\n"
+
+/-- `cvt.op %r9, \{x, x, x, x}, rbits` with `rbits = r`, into `%rs1` and read out as a `.u32` when `half`. -/
+def rs4 (op x : String) (r : Nat) (half : Bool) : String :=
+  let d := if half then "%rs1" else "%r9"
+  s!"  mov.b32 %r1, {r};\n  {op} {d}, \{0f{x}, 0f{x}, 0f{x}, 0f{x}}, %r1;\n" ++
+    if half then "  cvt.u32.u16 %r9, %rs1;\n" else ""
+
+/-- A pair's element takes its own half of `rbits`, `a` the upper (S:19839–19840): `1 + 2^-8`, half a `.bf16` place,
+rounds up with `0x8000` and down with `0x7FFF` (`0x3F813F80`, not the halves exchanged, `0x3F803F81`). `.f16` adds a
+half's low 13 bits (S:19835–19837): `1 + 2^-11` rounds down with `0xE000` and up with `0x1000` (`0x3C003C01`, not all
+16 bits added, `0x3C013C01`), and `1.5 · 2^-24` between the least two subnormals likewise, down with `0x0FFF` and up
+with `0x1000`. A subnormal `.f32` source is not flushed: `(2^22 + 1) · 2^-149` is `64 + 2^-16` places of a subnormal
+`.bf16`, kept as `0x0040` with `0` (not flushed, `0x0000`) and carried to `0x0041` by `0xFFFF`; a negative source
+rounds away from zero, `-(1 + 2^-8)` to `0xBF81` with `0x8000`. The B300 gives these words (T1645). -/
+theorem rs_pairs :
+    Gives (rs2 "cvt.rs.bf16x2.f32" "3F808000" "3F808000" 0x80007FFF) 0x3F813F80 0x3F803F81 ∧
+    Gives (rs2 "cvt.rs.f16x2.f32" "3F801000" "3F801000" 0xE0001000) 0x3C003C01 0x3C013C01 ∧
+    Gives (rs2 "cvt.rs.f16x2.f32" "33C00000" "33C00000" 0x0FFF1000) 0x00010002 0x00020001 ∧
+    Gives (rs2 "cvt.rs.bf16x2.f32" "00400001" "BF808000" 0x00008000) 0x0040BF81 0x0000BF81 ∧
+    Gives (rs2 "cvt.rs.bf16x2.f32" "00400001" "BF808000" 0xFFFF8000) 0x0041BF81 0x0040BF81 := by native_decide
+
+/-- An overflow is the infinity, the largest `.f32` rounding up past `.bf16`'s largest finite value (`0x7F807F7F`, not
+`0x7F7F7F7F`), and under `.satfinite` the largest finite value (`0x7F7F7F7F`). -/
+theorem rs_overflow :
+    Gives (rs2 "cvt.rs.bf16x2.f32" "7F7FFFFF" "7F7FFFFF" 0x00010000) 0x7F807F7F 0x7F7F7F7F ∧
+    Gives (rs2 "cvt.rs.satfinite.bf16x2.f32" "7F7FFFFF" "7F7FFFFF" 0x00010000) 0x7F7F7F7F 0x7F807F7F := by
+  native_decide
+
+/-- An element of four takes the 16 bits its pair shares, the higher element reversed (D-RS): with `rbits` `0x00018000`,
+`1.0625`, half an E4M3 or E2M3 place, rounds up in `f` (bit 15 of the lower half) and `a` (bit 0 of the upper,
+reversed), and down in `e` and `b` (`0x39383839`, not the bits unreversed, `0x38383939`; E2M3 `0x09080809`). Under
+`.e2m1x4` the pair `{e, f}` shares bytes 2 and 0, byte 2 above: with `0x00800000`, `1.25`, half an E2M1 place, rounds
+up in `f` alone (`0x2223`, not the halves read as above, `0x2222`), and with `1` in `e` alone, its bits reversed
+(`0x2232`, not byte 0 above, `0x2222`). The B300 gives these words (T1645). -/
+theorem rs_fours :
+    Gives (rs4 "cvt.rs.satfinite.e4m3x4.f32" "3F880000" 0x00018000 false) 0x39383839 0x38383939 ∧
+    Gives (rs4 "cvt.rs.satfinite.e2m3x4.f32" "3F880000" 0x00018000 false) 0x09080809 0x08080909 ∧
+    Gives (rs4 "cvt.rs.satfinite.e2m1x4.f32" "3FA00000" 0x00800000 true) 0x2223 0x2222 ∧
+    Gives (rs4 "cvt.rs.satfinite.e2m1x4.f32" "3FA00000" 1 true) 0x2232 0x2222 := by native_decide
+
 /-! ## Rounding to an integral value -/
 
 /-- `.rni` ties to even: `2.5` is `2`, not `3`; `3.5` is `4`, not `3`; `−2.5` is `−2`, not `−3`. -/
@@ -268,7 +361,22 @@ theorem spellings :
     verdict "  cvt.rni.f16.f32 %h1, %f2;\n" = "fail" ∧
     verdict "  cvt.rni.f32.s32 %f1, %r2;\n" = "fail" ∧
     verdict "  cvt.rni.f16x2.f16x2 %r1, %r2;\n" = "fail" ∧
-    verdict "  cvt.rzi.s32.f32 %r1, %f2;\n" = "read" := by native_decide
+    verdict "  cvt.rzi.s32.f32 %r1, %f2;\n" = "read" ∧
+    verdict "  cvt.rn.satfinite.e2m3x2.f32 %h1, %f1, %f2;\n" = "read" ∧
+    verdict "  cvt.rz.satfinite.e3m2x2.f32 %h1, %f1, %f2;\n" = "read" ∧
+    verdict "  cvt.rn.e3m2x2.f32 %h1, %f1, %f2;\n" = "fail" ∧
+    verdict "  cvt.rn.f16x2.e2m3x2 %r1, %h1;\n" = "read" ∧
+    verdict "  cvt.rn.bf16x2.ue8m0x2 %r1, %h1;\n" = "read" ∧
+    verdict "  cvt.rz.bf16x2.ue8m0x2 %r1, %h1;\n" = "fail" ∧
+    verdict "  cvt.rn.ue8m0x2.bf16x2 %r1, %h1;\n" = "fail" ∧
+    verdict "  cvt.rn.satfinite.e2m3x2.e3m2x2 %h1, %h2;\n" = "fail" ∧
+    verdict "  cvt.rz.f16x2.e2m3x2 %r1, %h1;\n" = "fail" ∧
+    verdict "  cvt.rs.f16x2.f32 %r1, %f1, %f2, %r2;\n" = "read" ∧
+    verdict "  cvt.rs.satfinite.e4m3x4.f32 %r1, {%f1, %f2, %f1, %f2}, %r2;\n" = "read" ∧
+    verdict "  cvt.rs.satfinite.e2m1x4.f32 %h1, {%f1, %f2, %f1, %f2}, %r2;\n" = "read" ∧
+    verdict "  cvt.rs.e4m3x4.f32 %r1, {%f1, %f2, %f1, %f2}, %r2;\n" = "fail" ∧
+    verdict "  cvt.rs.relu.bf16x2.f32 %r1, %f1, %f2, %r2;\n" = "fail" ∧
+    verdict "  cvt.rn.satfinite.e4m3x4.f32 %r1, {%f1, %f2, %f1, %f2};\n" ≠ "read" := by native_decide
 
 /-! ## `.relu` -/
 
@@ -302,6 +410,14 @@ theorem relu_e2m1 :
 #print axioms relu_pair
 #print axioms relu_e2m1
 #print axioms e2m1_order
+#print axioms fp6_order
+#print axioms fp6_ties
+#print axioms fp6_satfinite
+#print axioms fp6_widen
+#print axioms ue8m0_widen
+#print axioms rs_pairs
+#print axioms rs_overflow
+#print axioms rs_fours
 #print axioms e2m1_ties
 #print axioms e2m1_rz
 #print axioms e2m1_satfinite

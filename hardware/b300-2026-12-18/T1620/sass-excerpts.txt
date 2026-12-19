@@ -1,0 +1,37 @@
+T1620 SASS excerpts: every MMA and commit line of each build's test.sass (cuobjdump -sass of runs' test, built by ASSEMBLE_ONLY=1 run.sh), with run.sh's audit line. probe<G, KD>: G 1 one CTA, G 2 a two-CTA cluster; KD 0 kind::f8f6f4 (UTCQMMA, the ref-m128 control), KD 1 kind::tf32 with A in shared memory (UTCHMMA, both operands gdesc), KD 2 kind::tf32 with A in Tensor Memory (UTCHMMA with A a tmem operand). Mangled names: _Z5probeILi<G>ELi<KD>EE...
+
+== ptxas 13.3.73
+		Function : _Z5probeILi1ELi0EEv6ParamsPKhPKjPjS5_
+/*1860*/                   UTCQMMA gdesc[UR6], gdesc[UR8], tmem[UR11], tmem[UR4], idesc[UR5], UP0 ;
+/*18e0*/                   UTCBAR [UR4], URZ ;
+		Function : _Z5probeILi1ELi2EEv6ParamsPKhPKjPjS5_
+/*1850*/                   UTCHMMA tmem[UR10], gdesc[UR6], tmem[UR9], tmem[UR4], idesc[UR5], UP0 ;
+/*18d0*/                   UTCBAR [UR4], URZ ;
+		Function : _Z5probeILi1ELi1EEv6ParamsPKhPKjPjS5_
+/*1860*/                   UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR11], tmem[UR4], idesc[UR5], UP0 ;
+/*18e0*/                   UTCBAR [UR4], URZ ;
+		Function : _Z5probeILi2ELi1EEv6ParamsPKhPKjPjS5_
+/*1cc0*/                   UTCHMMA.2CTA gdesc[UR6], gdesc[UR8], tmem[UR11], tmem[UR4], idesc[UR5], UP0 ;
+/*1d50*/                   UTCBAR.2CTA.MULTICAST [UR4], URZ, UR5 ;
+		Function : _Z5probeILi2ELi0EEv6ParamsPKhPKjPjS5_
+/*1cc0*/                   UTCQMMA.2CTA gdesc[UR6], gdesc[UR8], tmem[UR11], tmem[UR4], idesc[UR5], UP0 ;
+/*1d50*/                   UTCBAR.2CTA.MULTICAST [UR4], URZ, UR5 ;
+sass_check=PASS probe<1,0>: Q1 1 of 1 MMA, commit 1 of 1; probe<2,0>: Q2 1 of 1 MMA, commit 1 of 1; probe<1,1>: H1 1 of 1 MMA, commit 1 of 1; probe<2,1>: H2 1 of 1 MMA, commit 1 of 1; probe<1,2>: T1 1 of 1 MMA, commit 1 of 1;
+
+== ptxas 12.9.86
+		Function : _Z5probeILi1ELi0EEv6ParamsPKhPKjPjS5_
+/*1a40*/                   UTCQMMA gdesc[UR10], gdesc[UR12], tmem[UR6], tmem[UR4], idesc[UR5], UP0 ;
+/*1ae0*/                   UTCBAR [UR4], URZ ;
+		Function : _Z5probeILi1ELi2EEv6ParamsPKhPKjPjS5_
+/*1a30*/                   UTCHMMA tmem[UR7], gdesc[UR10], tmem[UR6], tmem[UR4], idesc[UR5], UP0 ;
+/*1ad0*/                   UTCBAR [UR4], URZ ;
+		Function : _Z5probeILi1ELi1EEv6ParamsPKhPKjPjS5_
+/*1a40*/                   UTCHMMA gdesc[UR10], gdesc[UR12], tmem[UR6], tmem[UR4], idesc[UR5], UP0 ;
+/*1ae0*/                   UTCBAR [UR4], URZ ;
+		Function : _Z5probeILi2ELi1EEv6ParamsPKhPKjPjS5_
+/*1f80*/                   UTCHMMA.2CTA gdesc[UR6], gdesc[UR8], tmem[UR10], tmem[UR4], idesc[UR5], UP0 ;
+/*2010*/                   UTCBAR.2CTA.MULTICAST [UR4], URZ, UR5 ;
+		Function : _Z5probeILi2ELi0EEv6ParamsPKhPKjPjS5_
+/*1f80*/                   UTCQMMA.2CTA gdesc[UR6], gdesc[UR8], tmem[UR10], tmem[UR4], idesc[UR5], UP0 ;
+/*2010*/                   UTCBAR.2CTA.MULTICAST [UR4], URZ, UR5 ;
+sass_check=PASS probe<1,0>: Q1 1 of 1 MMA, commit 1 of 1; probe<2,0>: Q2 1 of 1 MMA, commit 1 of 1; probe<1,1>: H1 1 of 1 MMA, commit 1 of 1; probe<2,1>: H2 1 of 1 MMA, commit 1 of 1; probe<1,2>: T1 1 of 1 MMA, commit 1 of 1;

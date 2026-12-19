@@ -254,8 +254,7 @@ theorem piece_route (hdec : decodeKernelText text = .ok d) {sh : Shape} (hc : Co
   have hr := beq_iff_eq.mp (List.all_eq_true.mp hroute.2 masked (by cases masked <;> decide))
   obtain ⟨hcorrect,haccess⟩ := piece_conditions hd hc t hs site p hp
   have hwin : (env ℓ d t).window = 0 := by
-    have h1 : d.cluster = (1, 1, 1) := hd.cluster
-    simp [env,KLaunch.prog,KLaunch.env,threadEnv,KLaunch.clusters,h1]
+    simp [env,KLaunch.prog,KLaunch.env,threadEnv,KLaunch.clusters,hc.cluster]
   have hpcheck := hd.piece site masked
   unfold pieceCheck at hpcheck
   obtain ⟨hlen,hpcs,b,hcut,hf,hend⟩ := Path.follow x (by rwa [hpc]) (by rwa [hpc]) hwin hd.lineOK

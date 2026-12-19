@@ -1,0 +1,35 @@
+Kernel-log Xid lines per fault-row process of run1 (matched by the harness's pid); healthy-load processes not listed.
+prefetch rows (pf.*): 49 processes, 0 Xid lines
+12.9  ld.base-unmapped.3d.param    xid_lines=0 
+12.9  ld.box-unmapped.3d.param     xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2615695, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x14f2_3d200000. Fault is of type FAULT
+12.9  ld.twin-in.3d.param          xid_lines=0 
+12.9  ld.unmapped-in.3d.param      xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2614747, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x14c1_fd200000. Fault is of type FAULT
+12.9  ld.unmapped-oob.3d.param     xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2615286, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x1490_7d200000. Fault is of type FAULT
+12.9  tmapf.mapped.3d.param        xid_lines=0 
+12.9  tmapf.unmapped.3d.param      xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2618268, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_GCC faulted @ 0x1535_1d200000. Fault is of type FAULT_
+13.3  ld.base-unmapped.3d.global   xid_lines=0 
+13.3  ld.base-unmapped.3d.param    xid_lines=0 
+13.3  ld.base-unmapped.4d.param    xid_lines=0 
+13.3  ld.box-unmapped.3d.global    xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2609159, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x14ec_bd200000. Fault is of type FAULT
+13.3  ld.box-unmapped.3d.param     xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2591955, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x152a_fd200000. Fault is of type FAULT
+13.3  ld.box-unmapped.4d.param     xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2594386, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x14e6_7d200000. Fault is of type FAULT
+13.3  ld.twin-in.3d.global         xid_lines=0 
+13.3  ld.twin-in.3d.param          xid_lines=0 
+13.3  ld.twin-in.4d.param          xid_lines=0 
+13.3  ld.unmapped-in.3d.global     xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2607490, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x150e_5d200000. Fault is of type FAULT
+13.3  ld.unmapped-in.3d.param      xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2587664, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x14b6_dd200000. Fault is of type FAULT
+13.3  ld.unmapped-in.4d.param      xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2588699, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x14b5_5d200000. Fault is of type FAULT
+13.3  ld.unmapped-oob.3d.global    xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2608143, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x14d1_9d200000. Fault is of type FAULT
+13.3  ld.unmapped-oob.3d.param     xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2589564, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x1455_5d200000. Fault is of type FAULT
+13.3  ld.unmapped-oob.4d.param     xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2591166, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x1490_fd200000. Fault is of type FAULT
+13.3  tmapf.mapped.3d.global       xid_lines=0 
+13.3  tmapf.mapped.3d.param        xid_lines=0 
+13.3  tmapf.unmapped.3d.global     xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2610735, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_GCC faulted @ 0x1509_dd200000. Fault is of type FAULT_
+13.3  tmapf.unmapped.3d.param      xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2598105, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_GCC faulted @ 0x1458_9d200000. Fault is of type FAULT_
+jit   ld.base-unmapped.3d.param    xid_lines=0 
+jit   ld.box-unmapped.3d.param     xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2628930, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x1519_9d200000. Fault is of type FAULT
+jit   ld.twin-in.3d.param          xid_lines=0 
+jit   ld.unmapped-in.3d.param      xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2625893, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x14ef_fd200000. Fault is of type FAULT
+jit   ld.unmapped-oob.3d.param     xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2627476, name=harness, channel 0x0000001a, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_T1_8 faulted @ 0x1453_1d200000. Fault is of type FAULT
+jit   tmapf.mapped.3d.param        xid_lines=0 
+jit   tmapf.unmapped.3d.param      xid_lines=1 NVRM: Xid (PCI:0000:62:00): 31, pid=2630948, name=harness, channel 0x0000001b, intr 00000000. MMU Fault: ENGINE GRAPHICS GPC1 GPCCLIENT_GCC faulted @ 0x1475_bd200000. Fault is of type FAULT_

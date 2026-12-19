@@ -29,10 +29,9 @@ theorem value_input (H : History d f G) (hv : TileShape ℓ d) (ht : Engine f c 
   have hc : Consume f G t V ⟨true,b.g,j⟩ b.z i e := by
     refine ⟨by rw [ht.cta]; exact b.ht,ht.warp,ht.wins,b.hz,b.hg,hj,.inr ⟨rfl,rfl⟩,
       ⟨⟨n,_,(List.getElem?_eq_some_iff.mp hr).1,hp,hi⟩,
-       ⟨by simp [Exec.issueOf,he],by rw [Exec.asyncOp,hi]⟩,.unit_read he⟩,?_,?_⟩
-    · intro l hl
-      exact inTile.mem (c := t.1) (v_in_tile hslot hj) (by simp only [Exec.In,Exec.fp,he] at hl; exact hl)
-    · simp [Exec.Writes,Exec.acc?,he,Op.writes]
+       ⟨by simp [Exec.issueOf,he],by rw [Exec.asyncOp,hi]⟩,.unit_read he⟩,?_,_,_,he⟩
+    intro l hl
+    exact inTile.mem (c := t.1) (v_in_tile hslot hj) (by simp only [Exec.In,Exec.fp,he] at hl; exact hl)
   intro k hk
   have index (q : Nat) (hq : q < 2) :
       (tileBytes t.1 (nMajor V.base j) true)[2*(16*col+k)+q]? =

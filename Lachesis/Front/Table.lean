@@ -36,7 +36,7 @@ def exit : Form := pure (.ins [.exit])
 def ret : Form := pure .ret
 
 def brx : Form := do
-  need "idx" [("idx", ())]
+  needs ["idx"]
   refuseQ (· == "uni") "brx.idx.uni (S:26387)"
   let .word s ← next | throw "an index register expected"
   let (i, _) ← regNamed (· == .bits 32) s
@@ -60,8 +60,7 @@ with no fault or hang (T532). An `.inc` short of registers does wait on the mach
 not show. -/
 def setmaxnreg : Form := do
   need "direction" [("inc", ()), ("dec", ())]
-  syncAligned
-  need "type" [("u32", ())]
+  needs ["sync", "aligned", "u32"]
   let some n ← natLit? (← next) | throw "a constant expected"
   if n < 24 || n > 256 || n % 8 != 0 then
     refuse "a setmaxnreg count outside [24, 256] or not a multiple of 8 (S:46459-46460)"
@@ -97,7 +96,7 @@ def griddep : Form := do
 other effect; the model has no time, so the statement is its read of `t`, a copy into a fresh register that no
 line reads (`AluOp.mov`), which keeps a guard's read of its predicate (`readStmt`). -/
 def nanosleep : Form := do
-  need "type" [("u32", ())]
+  needs ["u32"]
   pure (.ins [.alu .mov (← freshReg) [← src (.u 32)]])
 
 /-- `trap` (S:46395–46420): `Instr.trap`. `brkpt` (S:46281–46299), which "Suspends execution" (S:46291), is read as
@@ -134,12 +133,6 @@ def call : Form := do
   if let some o ← next? then params o
   pure (.ins is)
 
-/-- `tensormap.replace`, `tensormap.cp_fenceproxy` and `fence.proxy.tensormap::generic` (S:23116, S:26995, S:30249),
-which edit tensor maps: refused by name. The model's maps are launch data at `.param` addresses (`Env.tmap`); a map
-written in memory (S:23378–23379) and read through the tensormap proxy (S:22300–22301) is outside it. -/
-def tensormap : Form :=
-  refuse "tensormap.replace, tensormap.cp_fenceproxy and fence.proxy.tensormap::generic (S:23116, S:26995, S:30249): a tensor map edited in memory and read through the tensormap proxy (S:23378-23379, S:22300-22301); the model's maps are launch data in .param"
-
 /-- A `tcgen05` instruction (S:41435–45160) without the subfeatures the model does not take: refused by name. A collector
 usage other than PTX's default, `::discard` (S:44262–44263, read at `tcMma`), is one. -/
 def tc (f : Form) : Form := do
@@ -163,6 +156,7 @@ def table : List (String × Form) :=
    ("shl", shift false), ("shr", shift true), ("selp", selp), ("setp", setp), ("set", set),
    ("lop3", lop3), ("shf", shf), ("prmt", prmt), ("bfe", bfe), ("bfi", bfi),
    ("brev", bitUn .brev false), ("popc", bitUn .popc true), ("clz", bitUn .clz true), ("bfind", bfind),
+   ("dp4a", dp 4), ("dp2a", dp 2),
    ("mov", mov), ("cvt", cvt), ("cvta", cvta), ("isspacep", isspacep),
    -- memory, ordering and warp collectives (`Memory.lean`)
    ("ld", ld), ("st", st), ("atom", atom), ("red", red),
@@ -191,7 +185,8 @@ def table : List (String × Form) :=
    -- control (here)
    ("bra", bra), ("brx", brx), ("ret", ret), ("exit", exit), ("trap", trap), ("brkpt", trap), ("call", call),
    ("setmaxnreg", setmaxnreg), ("griddepcontrol", griddep), ("nanosleep", nanosleep),
-   ("tensormap", tensormap), ("fence.proxy.tensormap::generic", tensormap),
+   ("tensormap.replace", tmapReplace), ("tensormap.cp_fenceproxy", cpFenceProxy),
+   ("fence.proxy.tensormap::generic", tmapFence),
    -- refused by name
    ("ret.uni", refuse "ret.uni (S:26545-26553)"),
    ("tcgen05.shift", refuse "tcgen05.shift (S:42323-42329)"),

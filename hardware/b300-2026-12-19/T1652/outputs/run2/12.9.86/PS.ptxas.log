@@ -1,0 +1,7 @@
+ptxas info    : 0 bytes gmem
+ptxas info    : Compiling entry function 'kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0' for 'sm_103a'
+ptxas info    : Function properties for kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_None_None_tensor0000o11101213_tensorpt_0
+    168 bytes stack frame, 472 bytes spill stores, 496 bytes spill loads
+ptxas info    : Used 128 registers, used 16 barriers, 168 bytes cumulative stack size
+ptxas info    : Compile time = 739.445 ms
+PS ptxas 0.85 s

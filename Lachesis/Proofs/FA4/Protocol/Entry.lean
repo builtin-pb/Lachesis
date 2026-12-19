@@ -107,8 +107,12 @@ theorem Context.entry_init (h : Context d f G) (hq : At f G t entryPt 3 q)
   have hm : ownAt runs u j 0 0 = some (.acc ⟨mbFp u.1.val b,.fresh n⟩) := by rw [ownAt,hr']; rfl
   obtain ⟨z,hz⟩ := h.cut.earlier hev (by simp [Exec.obj,Exec.acc?,hev,Op.obj,Upd.obj])
     (by simp [Exec.Reads,Exec.acc?,hev,Op.reads]) (.inl hji) hm
+  have htq : t.2.val < 512 := by rw [← h.block]; exact t.2.isLt
+  obtain ⟨iq,_,hrq,hiq,hrecq⟩ := h.trace.record (At.reached hq) (Label.entry f t htq)
+  obtain ⟨_,_,_,_,_,_,rfl,_⟩ := hrecq
+  have hevq := hq.single h.cut.events hrq hiq (by rfl)
   exact ⟨z,⟨u,p,_,hc,hl,⟨j,_,hj',hj,hz⟩⟩,
     (h.cut.events.access_order hz hev (.inl hji)).base.trans
-      (hsync.base (by simp [Exec.IsMbarInitFence,hev]))⟩
+      (hsync.base (by simp [Exec.IsRestrictedFence,hev]) (by simp [Exec.IsRestrictedFence,hevq]))⟩
 
 end Lachesis.FA4.Protocol

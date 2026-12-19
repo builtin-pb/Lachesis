@@ -54,11 +54,15 @@ def HasCompleteExecution (ℓ : KLaunch) (d : KDecoded) : Prop :=
 /-- No CTA barrier counts or tensor maps remain to check. -/
 private theorem fit {d : KDecoded} (hd : decodeKernelText text = .ok d)
     {ℓ : KLaunch} (hc : Contract ℓ d) : Exist.Fit (ℓ.prog d) := by
-  obtain ⟨h1,_,_,_,calm,_⟩ := Decoded.of hd
-  refine Exist.fit_of_decoded hd h1 ?_ ?_ ?_
+  obtain ⟨hp,_,_,_,calm,_⟩ := Decoded.of hd
+  refine Exist.fit_of_decoded hd hc.cluster hp ?_ ?_ ?_ ?_
   · exact fun _ _ _ _ _ _ _ _ h => (Bool.false_ne_true (calm _ (List.mem_of_getElem? h))).elim
   · exact fun _ _ _ _ _ h => (Bool.false_ne_true (calm _ h)).elim
   · simp [Realizable.Elements,hc.maps]
+  · refine ⟨fun _ _ _ _ h => (Bool.false_ne_true (calm _ h)).elim,?_⟩
+    intro _ _ _ _ _ _ hv _ hu
+    rw [(valid_calm calm hv).1] at hu
+    cases hu
 
 /-- The contract admits a run in which each read takes the last write. -/
 theorem serial_of_contract {d : KDecoded} (hd : decodeKernelText text = .ok d)

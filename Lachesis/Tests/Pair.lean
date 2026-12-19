@@ -196,8 +196,8 @@ theorem mma_f8_halves :
 
 /-- A paired M = 256, N = 32 `.kind::f8f6f4` MMA with an MN-major B. -/
 def f8T : Mma :=
-  { dtype := 1, atype := 0, btype := 0, transA := false, transB := true, n := 32, m := 256, kind := .f8f6f4,
-    aTmem := false, d := 0, a := 0, b := 0, accumulate := false, masks := [] }
+  { dtype := 1, atype := 0, btype := 0, transA := false, transB := true, n := 32, m := 256, sat := false,
+    kind := .f8f6f4, aTmem := false, d := 0, a := 0, b := 0, accumulate := false, masks := [] }
 
 /-- A paired `.kind::f8f6f4` MMA's N steps (Table 63, S:42596–42609): 16 for a K-major B, 32 for an MN-major one
 (`Mma.ok`). Wrong reading separated: a step of 16 for an MN-major 8-bit B (N = 48 would be read). -/

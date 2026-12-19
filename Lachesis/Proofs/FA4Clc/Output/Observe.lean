@@ -43,7 +43,7 @@ theorem observe {i h b : Nat} {p : Out.Point} (hd : decodeKernelText text = .ok 
   obtain ⟨g,name,tape,f,win,v,index,checked,_,inj,hn,A,_,T,H,hist⟩ := observations hd hc hr he ha
   obtain ⟨c,start,u,hu,rfl⟩ := owner hd hc he done hist hp
   let w := Work.ofStream (ℓ:=ℓ) c (v c)
-  have cell := Matrix.cells (v:=v) hd checked (block_of hd hc.admits) checked.ready.supports
+  have cell := Matrix.cells (v:=v) hd checked (block_of hd hc.admits) hc.cluster checked.ready.supports
     hr he ha A.delivery (fun c => (T.stats c).input.matrix)
   have classify {e l} := T.classify (e:=e) (l:=l) hd hc checked hr he inj hn A
   have heap {x k a} (ni : ¬G.IsInit x) (hm : G.IsMemOp x) (hx : G.In x (.heap k a)) :
@@ -55,7 +55,7 @@ theorem observe {i h b : Nat} {p : Out.Point} (hd : decodeKernelText text = .ok 
     apply H.prefer
     apply done.active_exit hr.2.2
     have eq : (ℓ.prog d).clu ((ℓ.prog d).cta t) = t.1.val := by
-      simp [KLaunch.prog,KLaunch.clusters,(single_of hd).1,Clusters.clu]
+      simp [KLaunch.prog,KLaunch.clusters,hc.cluster,Clusters.clu]
     rw [eq,ht]
     exact start
   · intro r l x read h₁ hw h₂

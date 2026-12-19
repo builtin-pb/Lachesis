@@ -75,7 +75,7 @@ private theorem setup (h : Replay x sh) {i : Nat}
       else (x.st j).pc = 66 ∧ Holds (vals t) (bank (headerRegs false)) (x.st j) := by
   let tail := decide (countFor t < 4)
   have hd := Decoded.of h.decode
-  obtain ⟨pcs,b,_,hl,hcut,hbank,_⟩ := segment_trace hd x (start_path h.decode tail) hp hi.2 hb
+  obtain ⟨pcs,b,_,hl,hcut,hbank,_⟩ := segment_trace hd h.contract.cluster x (start_path h.decode tail) hp hi.2 hb
     (setup_correct h.contract h.split) noAccess h.reads hi.1 h.exit
   obtain ⟨hcut',hzero⟩ := Bool.and_eq_true_iff.mp hcut
   refine ⟨i+pcs.length,hl,start_words hbank hzero,?_⟩
@@ -117,7 +117,7 @@ private theorem tail_setup (h : Replay x sh) {i p : Nat} (hp : p = mainCount t)
     ∃ j, x.Live j ∧ (x.st j).pc = 182 ∧ Holds (vals t p true) (bank (headerRegs true)) (x.st j) ∧
       AtWords e (x.st j) q := by
   have hd := Decoded.of h.decode
-  obtain ⟨pcs,b,hpcs,hl,hcut,hbank,hpc'⟩ := segment_trace hd x hd.tailSetup hpc hi.2 hb
+  obtain ⟨pcs,b,hpcs,hl,hcut,hbank,hpc'⟩ := segment_trace hd h.contract.cluster x hd.tailSetup hpc hi.2 hb
     (noRules _) noAccess h.reads hi.1 h.exit
   have hframe := (frames_at h.decode).1
   rw [tailFrames,hpcs,Option.any] at hframe
@@ -137,7 +137,7 @@ private theorem latch (h : Replay x sh) {i p : Nat} {tail : Bool}
   let more := decide (p+stride tail < limit t tail)
   let left := decide (countFor t%4 ≠ 0)
   have hd := Decoded.of h.decode
-  obtain ⟨pcs,b,hpcs,hl,hcut,hbank,hpc⟩ := segment_trace hd x (hd.latch tail more left) hp hi.2 hb
+  obtain ⟨pcs,b,hpcs,hl,hcut,hbank,hpc⟩ := segment_trace hd h.contract.cluster x (hd.latch tail more left) hp hi.2 hb
     (latch_correct h.contract h.split hle) noAccess h.reads hi.1 h.exit
   have hh := (frames_at h.decode).2 tail more left
   rw [latchFrames,hpcs,Option.any] at hh

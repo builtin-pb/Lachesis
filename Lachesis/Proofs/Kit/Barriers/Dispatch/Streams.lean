@@ -11,6 +11,13 @@ variable {E : Type} {ℓ : KLaunch} {d : KDecoded}
   {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
   {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
 
+/-- A channel's user reads no map. -/
+theorem user_proxy {tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t)} {j : Fin ℓ.nctas} {y : E}
+    (ty : User G tape j y) : G.proxy y ≠ .tensormap := by
+  cases ty with
+  | response _ _ _ wo => exact wo.1.proxy_ne
+  | vector _ ev _ => simp [Exec.proxy,ev]
+
 section
 
 variable {u : Channel ℓ d runs G} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
@@ -41,7 +48,7 @@ theorem Actual.before :
 
 theorem Actual.after {f : E} {m} (atF : G.ev f = .own t (t,m) 0 (.fence (.proxy (.sp .shared)))) :
     G.ProxyCovers f y := by
-  refine ⟨_,_,_,_,atF,?_⟩
+  refine .inl ⟨_,_,_,_,atF,?_⟩
   intro l hl
   obtain ⟨_,_,rfl,sub⟩ := H.vector ev line
   have mem := sub (show l ∈ _ from by simpa [Exec.In,Exec.fp,Ev.fp,ev] using hl)
@@ -161,7 +168,7 @@ theorem Actual.bulk (hl : l ∈ u.bytes j) :
 
 theorem Actual.protected (only : Separate G u.tape u.region u.box.offset)
     (nc : ∀ e, ¬G.IsNc e) (hl : l ∈ u.bytes j) {done : Prop} : G.Protected l done := by
-  have F := (H.bulk hl).exchange (H.rules j) H.admitted (fun h => (H.data h).2.2.2.2)
+  have F := (H.bulk hl).exchange (H.rules j) H.admitted (fun h => (H.data h).2.2.2.2) user_proxy
   apply F.protect (H.rules j) H.admitted nc (only j l hl) (fun h => (H.data h).2.2.2.1)
     _ (fun h => (H.data h).2.2.1) (fun h _ => (H.data h).2.1.trans (H.byte hl).2.symm)
   · intro e mem wr
@@ -335,13 +342,14 @@ include H only
 
 theorem Actual.replies (j : Fin ℓ.nctas) :
     ℓ.Replies G u.index j.val (u.plan j) u.ready u.empty 1 (u.bytes j) (User G u.tape j) u.age := by
-  refine ⟨H.rules j,by rw [u.slots]; decide,?_,?_,fun h => (H.data h).2.2.2.2,?_,H.signal,?_⟩
+  refine ⟨H.rules j,by rw [u.slots]; decide,?_,?_,fun h => (H.data h).2.2.2.2,?_,?_,H.signal,?_⟩
   · intro l hl
     exact ⟨by rw [(H.byte hl).1]; rfl,H.bulk hl,only j l hl⟩
   · intro y ty
     obtain ⟨_,_,_,_,_,_,clu,_⟩ := H.part.events
     rw [Exec.cluOf,(H.data ty).1,clu]
     simp [KLaunch.prog,KLaunch.clusters,u.block.single,Clusters.clu]
+  · exact user_proxy
   · intro m i req
     obtain ⟨A⟩ := H.request req
     exact ⟨_,_,_,_,_,A.event,A.send,A.signal,A.write,A.written.1,A.written.2.2,A.unique⟩
@@ -362,7 +370,7 @@ theorem Actual.no_retry : ¬G.RetryCancel := by
 
 theorem Actual.bound {j : Fin ℓ.nctas} {m i} (req : G.Request u.index j.val m i) : m ≤ ℓ.nctas := by
   have all (r c : Nat) (yes : (ℓ.prog d).answer r = some (some c)) : c ∈ Finset.range ℓ.nctas := by
-    obtain ⟨coord,rfl⟩ := answer_inside (K := ℓ.clusters d) yes
+    obtain ⟨coord,rfl⟩ := answer_inside (K := ℓ.clusters) yes
     exact Finset.mem_range.mpr coord.linear.1
   simpa using ((H.replies only j).serial H.admitted nc hs H.part.events).bound
     H.admitted hs H.part.events all req

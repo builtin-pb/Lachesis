@@ -42,30 +42,34 @@ theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
   · cases hb
   cases i
   case cpBulk _ _ _ _ _ _ _ g =>
+    obtain ⟨vm,_⟩ := c
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
       Option.some.injEq,Prod.mk.injEq] at h
-    obtain ⟨_,_,_,_,mb,_,h⟩ := h
-    cases_type* And Exists
-    subst_vars
-    obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) bs hb
-    simp only [Option.bind_eq_some_iff,Option.some.injEq] at hh
-    cases_type* And Exists
-    subst_vars
-    refine ⟨?_, by cases mb <;> simp, ?_⟩
-    · intro fp src hcopy
-      split_ifs at hcopy <;> simp at hcopy
-      all_goals
-        rcases hcopy with ⟨_,rfl⟩ | hc
-        · exact ⟨_,_,_,rfl⟩
-        subst_vars
-        cases mb <;> cases g <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at *
-    · intro fp a u o v hw
-      split_ifs at hw <;> simp at hw
-      all_goals
-        subst_vars
-        cases mb <;> cases g <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at *
-        all_goals cases_type* And Exists; subst_vars
-        all_goals exact located (by assumption)
+    obtain ⟨_,_,_,_,mb,_,_,_,_,_,_,_,lm,_,_,hg,h⟩ := h
+    cases vm <;> cases lm <;> simp at hg
+    all_goals
+      cases_type* And Exists
+      subst_vars
+      obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) bs hb
+      simp only [Option.bind_eq_some_iff,Option.some.injEq,Option.bind_none,Option.bind_some,Option.map_some,
+        Option.toList_none,Option.toList_some,List.nil_append,List.length_nil,List.length_singleton] at hh
+      cases_type* And Exists
+      subst_vars
+      refine ⟨?_, by cases mb <;> simp, ?_⟩
+      · intro fp src hcopy
+        split_ifs at hcopy ⊢ <;> simp at hcopy
+        all_goals
+          rcases hcopy with ⟨_,rfl⟩ | hc
+          · exact ⟨_,_,_,rfl⟩
+          subst_vars
+          cases mb <;> cases g <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at *
+      · intro fp a u o v hw
+        split_ifs at hw <;> simp at hw
+        all_goals
+          subst_vars
+          cases mb <;> cases g <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at *
+          all_goals cases_type* And Exists; subst_vars
+          all_goals exact located (by assumption)
   case tryCancel | commit | tcCp | mma =>
     try (change _ × _ at c; obtain ⟨_,_⟩ := c)
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
@@ -158,6 +162,10 @@ theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
       Prod.mk.injEq] at h
     obtain ⟨_, -, rfl, -⟩ := h
     simp at hb
+  case cpFenceProxy =>
+    simp [Instr.step, meetStep, Option.bind_eq_some_iff] at h
+    (try split_ifs at h) <;> (try simp [Option.bind_eq_some_iff] at h) <;> (try cases_type* And Exists) <;>
+      (try subst_vars) <;> simp at hb
   all_goals
     simp [Instr.step, loadStep, meetStep, meetEv, tcIssue, Instr.mask, full, Option.bind_eq_some_iff] at h
     (try split_ifs at h) <;> (try simp at h) <;> (try cases_type* And Exists) <;> (try subst_vars)
@@ -168,6 +176,146 @@ theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
 theorem sourced (h : Valid env s r t) : r.Sourced :=
   fun _ hb _ _ _ hj => (unit_facts h hb).1 _ _ (List.mem_of_getElem? hj)
 
+omit [DecidableEq R] in
+/-- An MMA reads no map in memory: its operands are shared memory, Tensor Memory and the accumulator. -/
+theorem mmaReads_no_map {x : Mma} {ss : List (Side L)} {h : Nat} {rs} (hr : env.mmaReads x ss h = some rs) (b ok) :
+    ∀ p ∈ rs, p.2 ≠ .map b ok := by
+  unfold Env.mmaReads at hr
+  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at hr
+  obtain ⟨c, -, hr⟩ := hr
+  split_ifs at hr <;> cases hsc : x.scales <;> simp only [hsc] at hr <;>
+    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at hr <;>
+    cases_type* Exists And <;> subst_vars <;>
+    simp only [List.forall_mem_cons, List.forall_mem_append]
+  all_goals (repeat' apply And.intro)
+  all_goals first
+    | (simp; done)
+    | (split <;> simp)
+    | (rintro ⟨a, o⟩ hq
+       obtain ⟨_,_,hh⟩ := mapM_mem (by assumption) _ hq
+       simp only [Option.map_eq_some_iff] at hh
+       obtain ⟨_,_,hh⟩ := hh
+       cases hh
+       simp)
+
+set_option maxHeartbeats 2500000 in
+/-- A unit reads a map in memory only at a tensor copy (`Instr.cpBulk` of a `.tile` span): no other line's step names a
+map operand. -/
+theorem unit_no_map (h : Valid env s r t)
+    (hc : ∀ g dw sw dst src cs mb cm gg, env.code[s.pc]? ≠ some (g, .cpBulk dw sw dst src (.tile cs) mb cm gg))
+    {bs} (hb : bs ∈ r.unit) : ∀ x ∈ bs, ∀ b ok, x.op.operand? ≠ some (.map b ok) := by
+  unfold Valid at h
+  split at h
+  swap
+  · exact h.elim
+  rename_i guard i line
+  replace h := post_of_step h
+  rcases h with ⟨-,c,h⟩ | ⟨-,rfl,-⟩
+  swap
+  · cases hb
+  cases i
+  case cpBulk dw sw dst src sz mb cm g =>
+    cases sz with
+    | tile cs => exact (hc _ _ _ _ _ _ _ _ _ line).elim
+    | bytes k =>
+      obtain ⟨vm,_⟩ := c
+      simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+        Option.some.injEq,Prod.mk.injEq] at h
+      obtain ⟨_,_,_,_,mb,_,_,_,_,_,_,_,lm,hlm,_,hg,h⟩ := h
+      simp at hlm
+      subst hlm
+      cases vm <;> simp at hg
+      cases_type* And Exists
+      subst_vars
+      obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) bs hb
+      simp only [Option.bind_eq_some_iff,Option.some.injEq,Option.bind_none,Option.bind_some,Option.map_some,
+        Option.map_none, Option.toList_none,Option.toList_some,List.nil_append,List.length_nil] at hh
+      cases_type* And Exists
+      subst_vars
+      intro x hx b ok
+      split_ifs at hx <;> simp [Access.signal] at hx <;> (try rcases hx with rfl | rfl | hx) <;>
+        (try cases_type* Or And Exists) <;> (try subst_vars) <;> simp [Op.operand?, Access.signal] at *
+      all_goals
+        cases mb <;> cases g <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at * <;>
+          cases_type* And Exists <;> subst_vars <;> simp [Access.signal]
+  case bar f =>
+    obtain ⟨_,_⟩ := c
+    cases f <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.bind_some] at h <;> cases_type* Exists And <;>
+      (have emp : r.unit = [] := meetStep_unit (by assumption); simp [emp] at hb)
+  case mmaSync | alloc | dealloc | relinquish =>
+    obtain ⟨_,_⟩ := c
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    cases_type* Exists And
+    have emp : r.unit = [] := by first | exact meetStep_unit (by assumption) | exact tcStep_unit (by assumption)
+    simp [emp] at hb
+  case trap => simp [Instr.step] at h
+  case clcQuery _ _ _ fld =>
+    cases fld <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;>
+      (try cases_type* And Exists) <;> (try subst_vars) <;> simp at hb
+  case activemask =>
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
+      Prod.mk.injEq] at h
+    obtain ⟨_, -, rfl, -⟩ := h
+    simp at hb
+  case cpFenceProxy =>
+    simp [Instr.step, meetStep, Option.bind_eq_some_iff] at h
+    (try split_ifs at h) <;> (try simp [Option.bind_eq_some_iff] at h) <;> (try cases_type* And Exists) <;>
+      (try subst_vars) <;> simp at hb
+  case tryCancel | commit | tcCp | mma =>
+    try (change _ × _ at c; obtain ⟨_,_⟩ := c)
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+      Option.some.injEq,Prod.mk.injEq] at h
+    cases_type* And Exists
+    subst_vars
+    obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) bs hb
+    try casesm* _ × _
+    simp only [Option.bind_eq_some_iff,Option.some.injEq] at hh
+    cases_type* And Exists
+    subst_vars
+    all_goals simp [Access.signal, Op.operand?]
+    all_goals
+      rintro x (⟨a, o, v, hm, rfl⟩ | ⟨-, rfl⟩) b <;> simp
+      exact ⟨mmaReads_no_map (by assumption) b false _ (List.of_mem_zip hm).1,
+        mmaReads_no_map (by assumption) b true _ (List.of_mem_zip hm).1⟩
+  case cpReduce =>
+    obtain ⟨_,_⟩ := c
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+      Option.some.injEq,Prod.mk.injEq] at h
+    cases_type* And Exists
+    subst_vars
+    simp at hb
+    subst bs
+    simp [Access.signal, Op.operand?]
+    intro a ha b
+    obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) _ ha
+    simp [Option.bind_eq_some_iff] at hh
+    cases_type* And Exists
+    subst_vars
+    simp
+  case cpAsync =>
+    simp [Instr.step, Option.bind_eq_some_iff] at h
+    cases_type* And Exists
+    split_ifs at * <;> (try simp [Option.bind_eq_some_iff] at *) <;>
+      (try cases_type* And Exists) <;> (try subst_vars) <;> simp_all [Op.operand?]
+  case redAsync _ _ _ _ _ mb =>
+    obtain ⟨_,_⟩ := c
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+      Option.some.injEq,Prod.mk.injEq] at h
+    cases_type* And Exists
+    subst_vars
+    simp at hb
+    subst bs
+    simp [Access.signal, Op.operand?]
+  all_goals
+    simp [Instr.step, loadStep, meetStep, meetEv, tcIssue, Instr.mask, full, Option.bind_eq_some_iff] at h
+    (try split_ifs at h) <;> (try simp at h) <;> (try cases_type* And Exists) <;> (try subst_vars)
+  all_goals (try simp at hb)
+  all_goals (try subst bs)
+  all_goals simp [Access.signal, Op.operand?]
+  all_goals (intros; subst_vars; simp [Op.operand?])
+
 #print axioms unit_facts
+#print axioms unit_no_map
 
 end Lachesis.Realizable

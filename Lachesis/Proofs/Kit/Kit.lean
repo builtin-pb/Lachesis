@@ -50,12 +50,12 @@ variables (other than `.shared` ones, exactly the parameters, each a `.param` va
 `.global` variable, so a `.global` address names nothing, a parameter's address in the `.param` window included
 (D-PWIN), and a generic one a shared variable's byte or nothing, `Is.locateIn_eq`) and each parameter's bytes (`Var.locs`), named by one access of its size aligned to its
 size (not covered: a parameter whose alignment is not a multiple of its size, such as `.param .align 64 .b8 tmap[128]`),
-and its launch's geometry: each CTA its own cluster (`KDecoded.cluster`), its `tcgen05` unpaired (`KDecoded.paired`).
+and its pairing: no statement pairs CTAs (`KDecoded.peers`), its `tcgen05` unpaired (`KDecoded.paired`).
 A decidable conjunction: one `native_decide` of `checkText` decides it from the text, and its parts are read off it
 (`Is.body`, …). -/
 def KDecoded.Is (d : KDecoded) (c : List (Guard Reg × Instr Reg)) (sr : List PTX.SReg) (ps : List Var) : Prop :=
   d.body = c ∧ d.sregs = sr ∧ d.params = ps ∧ d.V.vars.filter (·.space != .shared) = ps ∧
-    (∀ q ∈ ps, d.bytes q.size q.size q.base = some (q.locs q.size)) ∧ d.cluster = (1, 1, 1) ∧ d.paired = false
+    (∀ q ∈ ps, d.bytes q.size q.size q.base = some (q.locs q.size)) ∧ d.peers = false ∧ d.paired = false
 
 instance (d : KDecoded) (c : List (Guard Reg × Instr Reg)) (sr : List PTX.SReg) (ps : List Var) :
     Decidable (d.Is c sr ps) := by
@@ -68,7 +68,7 @@ theorem KDecoded.Is.vars {d : KDecoded} {c sr ps} (h : d.Is c sr ps) : d.V.vars.
   h.2.2.2.1
 theorem KDecoded.Is.bytes {d : KDecoded} {c sr ps} (h : d.Is c sr ps) :
     ∀ q ∈ ps, d.bytes q.size q.size q.base = some (q.locs q.size) := h.2.2.2.2.1
-theorem KDecoded.Is.cluster {d : KDecoded} {c sr ps} (h : d.Is c sr ps) : d.cluster = (1, 1, 1) := h.2.2.2.2.2.1
+theorem KDecoded.Is.peers {d : KDecoded} {c sr ps} (h : d.Is c sr ps) : d.peers = false := h.2.2.2.2.2.1
 theorem KDecoded.Is.paired {d : KDecoded} {c sr ps} (h : d.Is c sr ps) : d.paired = false := h.2.2.2.2.2.2
 
 /-- A kernel text's decode checked: it decodes, to these (`KDecoded.Is`). -/
@@ -132,14 +132,16 @@ theorem KDecoded.Is.locate_none {d : KDecoded} {c sr ps} (h : d.Is c sr ps) {sp 
 /-- **What a `.global` or generic address names in a kernel's decode**, at any dynamic shared size `dyn`
 (`KDecoded.vars`): a generic address in the CTA's shared window from `sharedGeneric` a shared variable's byte
 (S:5652–5661), any other nothing (the decode declares no `.global` variable, and no such address names a parameter's
-byte, D-PWIN). -/
+byte, D-PWIN), in clusters of one CTA. -/
 theorem KDecoded.Is.locateIn_eq {d : KDecoded} {c sr ps} (h : d.Is c sr ps) {w : Win}
-    (hw : w = .generic ∨ w = .sp .global) {dyn : Nat} {g : Nat × Nat × Nat} (cta tid al n : Nat) :
-    (d.vars dyn).locateIn ⟨g, d.cluster⟩ cta tid w al n =
+    (hw : w = .generic ∨ w = .sp .global) {dyn : Nat} {K : Clusters} (single : K.shape = (1, 1, 1))
+    (cta tid al n : Nat) :
+    (d.vars dyn).locateIn K cta tid w al n =
       if w = .generic ∧ sharedGeneric ≤ n ∧ n - sharedGeneric < PTX.ctaSharedWindow then
         (d.vars dyn).locate cta tid .shared al (n - sharedGeneric)
       else none := by
-  rw [h.cluster]
+  obtain ⟨g, s⟩ := K
+  obtain rfl : s = (1, 1, 1) := single
   rcases hw with rfl | rfl
   · simp only [Vars.locateIn_generic, d.vars_locate dyn (sp := .local) (by decide), d.vars_locate dyn (sp := .global) (by decide),
       h.locate_none (sp := .local) (by decide) (by decide), h.locate_none (sp := .global) (by decide) (by decide),
@@ -298,7 +300,7 @@ theorem KLaunch.line_th {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs :
   have h2 : th.2.val < B := by have := th.2.isLt; simpa [KLaunch.nthreads, line] using this
   let ℓ := line G B D args allocs
   let env := ℓ.env d th.1 th.2
-  let vals := sregOf (ℓ.clusters d) ℓ.block th.1 env
+  let vals := sregOf (ℓ.clusters) ℓ.block th.1 env
   have hc : vals (.ctaid .x) = th.1 := Nat.mod_eq_of_lt h1
   have ht : vals (.tid .x) = th.2 := Nat.mod_eq_of_lt h2
   simpa [hc, ht] using h env vals (KLaunch.kenv ℓ d th.1 th.2) (by rw [hc]; omega) (by rw [ht]; omega)
@@ -306,7 +308,7 @@ theorem KLaunch.line_th {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs :
 /-- A 1-D launch the contract admits: its shape. -/
 theorem KLaunch.line_shape {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs : List Alloc}
     (h : (line G B D args allocs).Admits d) : 0 < G ∧ G < 2 ^ 31 ∧ 0 < B ∧ B ≤ 1024 := by
-  obtain ⟨⟨hg, -⟩, ⟨hb, -⟩, -, -, -, -, -, -, -, hc⟩ := h
+  obtain ⟨⟨hg, -⟩, ⟨hb, -⟩, -, -, -, -, -, -, -, hc, -⟩ := h
   obtain ⟨x, y, -⟩ := checkLaunchDirectives_tiles _ _ _ hc
   exact ⟨by simpa [line, PTX.vol] using x, hg, by simpa [line, PTX.vol] using y, hb⟩
 

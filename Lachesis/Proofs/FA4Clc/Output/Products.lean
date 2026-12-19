@@ -85,7 +85,7 @@ theorem multiply (hr : row < 128) (hc : col < 128)
     (init : ∀ {t : Thread ℓ} {j n : Nat} {r : StepOut Loc},
       (timeline w f G).Recorded w.home f G b o j t n r (b.product o j) →
       j = 0 → AccAt r (b.product o j).accumulate row col z)
-    (hv : Numerics.chain (Numerics.dot ⟨.tc,bf16,bf16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] [])
+    (hv : Numerics.chain (Numerics.dot ⟨.tc,bf16,bf16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       X Y z 8 = some v) : Result f G b o row col v := by
   obtain ⟨t,ht⟩ := H.matrix.engine
   let W := fun j => (timeline w f G).word G w.home b o j row col

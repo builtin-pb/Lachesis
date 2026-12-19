@@ -5,7 +5,7 @@ import Proofs.Kit.Value.Dot
 /-!
 # Launches for checking the output statement
 
-Keep the four maps of `FA4.two` and use one tile of one head. The host supplies a
+Keep the four maps of `FA4.two` and their descriptors and use one tile of one head. The host supplies a
 function on half-word offsets for the tensor data. All LSE rows occupy a disjoint
 region of the allocation. Those bytes start at zero.
 -/
@@ -28,7 +28,9 @@ theorem contract_sat {d : KDecoded} (hd : decodeKernelText text = .ok d) :
     Contract two d ∧ Contract three d ∧ Contract third d := by
   refine ⟨Host.Range.contract ?_ hd, Host.Range.contract ?_ hd, Host.Range.contract ?_ hd⟩
   all_goals
-    constructor <;> first | decide | simp [KLaunch.Written, KLaunch.Buffer, Front.Apart,
+    constructor
+    case descriptors => decide +kernel
+    all_goals first | decide | simp [KLaunch.Written, KLaunch.Buffer, Front.Apart,
       launch, Host.packed, Host.view, Host.Row, Out.elemAddr, mapRows, Host.lseVector, tensor, sharedGeneric, localGeneric]
     all_goals (repeat' first | apply And.intro | intro) <;> omega
 
@@ -51,7 +53,8 @@ private def byte (data : Nat → Nat) (b : Nat) : Option (Fin 256) :=
 
 def launch (sq sk c : Nat) (data : Nat → Nat) : KLaunch :=
   { two with
-    args := [sq, sk, 0, 0, 2^25, 0, 0, 0, 0, c, 0, 0, divider 1, 0, divider 1, 0, 1, 0]
+    args := [sq, sk, 0, 0, 2^25] ++ [5,6,7,8].map (two.args.getD · 0) ++
+      [c, 0, 0, divider 1, 0, divider 1, 0, 1, 0]
     allocs := [⟨2^24, 2^35, byte data⟩] }
 
 variable {sq sk c n i : Nat} {data : Nat → Nat} {d : KDecoded} {m : Tmap}
@@ -72,7 +75,10 @@ private theorem maps (hd : decodeKernelText text = .ok d) (hi : i ∈ [5,6,7,8])
 
 private theorem fits (hq : sq < 2^32) (hk : sk < 2^32) (hc : c < 2^32) :
     ∀ p ∈ (paramLayout.map Prod.snd).zip (launch sq sk c data).args, p.2 < 256 ^ p.1 := by
-  norm_num [paramLayout, launch, List.zip, divider, ceilLog2]
+  have h : ∀ i ∈ [5,6,7,8], two.args.getD i 0 < 256 ^ 128 := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rintro i (rfl|rfl|rfl|rfl) <;> exact Nat.mod_lt _ (by decide)
+  norm_num [paramLayout, launch, List.zip, divider, ceilLog2] at h ⊢
   omega
 
 private theorem within (hp : (n, m) ∈ two.maps) :
@@ -84,11 +90,11 @@ private theorem admitted (hd : decodeKernelText text = .ok d)
     (hq : sq < 2^32) (hk : sk < 2^32) (hc : c < 2^32) :
     (launch sq sk c data).Admits d := by
   obtain ⟨hg,hb,hlen,_,_,_,_,hp,hm,he⟩ := (contract_sat hd).1.admits
+  have ht := params_of
+  rw [hd] at ht
+  simp only [Except.toOption, Option.map_some, Option.some.injEq] at ht
   refine ⟨hg,hb,hlen,?_,?_,?_,?_,hp,?_,he⟩
   · intro p a ha
-    have ht := params_of
-    rw [hd] at ht
-    simp only [Except.toOption, Option.map_some, Option.some.injEq] at ht
     have hs := congrArg (List.map Prod.snd) ht
     have hz : (p.size, a) ∈ (d.params.map (·.size)).zip (launch sq sk c data).args := by
       rw [List.zip_map_left]
@@ -126,10 +132,18 @@ private theorem admitted (hd : decodeKernelText text = .ok d)
     change (d.vars two.dyn).locateIn _ _ _ _ _ _ = _
     simp [Vars.locateIn_generic, hs, hl, Vars.locate, hnil]
   · intro p h
-    refine ⟨(hm p h).1,(hm p h).2.1,?_⟩
+    obtain ⟨ok, ⟨q, n, hz, lo, hi, hr⟩, -⟩ := hm p h
     obtain ⟨ha,hl,hu⟩ := within (n := p.1) (m := p.2) h
-    rw [loc ha hl hu]
-    rfl
+    refine ⟨ok, ⟨q, n, ?_, lo, hi, hr⟩, by rw [loc ha hl hu]; rfl⟩
+    obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp hz
+    obtain ⟨hq, hn⟩ := List.getElem?_zip_eq_some.mp hk
+    have hs := congrArg (·[k]?) ht
+    simp only [List.getElem?_map, hq, Option.map_some] at hs
+    obtain ⟨hk, -⟩ := List.getElem?_eq_some_iff.mp hs.symm
+    change k < 18 at hk
+    refine List.mem_of_getElem? (List.getElem?_zip_eq_some.2 ⟨hq, ?_⟩)
+    interval_cases k <;> simp only [paramLayout, List.getElem?_cons_succ, List.getElem?_cons_zero,
+      Option.some.injEq, Prod.mk.injEq] at hs <;> first | omega | simp [launch, hn]
 
 private theorem stocked (sq sk c : Nat) (data : Nat → Nat) (hn : n < 2^24) :
     (((launch sq sk c data).allocs[0]?).bind (·.init n)).isSome = true := by
@@ -142,7 +156,7 @@ theorem contract (hd : decodeKernelText text = .ok d)
   have div (i : Nat) (hi : i = 12 ∨ i = 14) : Divider (launch sq sk c data) i := by
     exact (divider_of (ℓ := launch sq sk c data) (d := 1) (pad := 0) (i := i)
       (by rcases hi with rfl|rfl <;> rfl) (by decide) (by decide) (by decide)).2
-  refine ⟨⟨admitted hd hq hk hc, h.arch, h.smem, h.maps, ?_, ?_,
+  refine ⟨⟨admitted hd hq hk hc, rfl, h.arch, h.smem, h.maps, ?_, ?_,
     by norm_num [blocks, launch,arg,List.getD,divider,ceilLog2], ?_, ?_⟩,
     h.grid, ⟨div 12 (.inl rfl),div 14 (.inr rfl)⟩,
     by norm_num [tiles, launch, two, Host.packed, FA4.launch,arg,List.getD]⟩

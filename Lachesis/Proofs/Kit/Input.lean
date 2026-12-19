@@ -124,7 +124,7 @@ theorem Env.elems_alloc {ps : List Var} (ha : ℓ.Admits d) (hv : d.V.vars.filte
   obtain ⟨a, haA⟩ := List.mem_iff_getElem?.1 hA
   have hdis : ∀ k' A', ℓ.allocs[k']? = some A' → k' ≠ a → A'.base + A'.size ≤ A.base ∨ A.base + A.size ≤ A'.base :=
     fun k' A' h' hne => ha.2.2.2.2.2.1 k' a A' A h' haA hne
-  have hn : ∀ al x, (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t (.sp .global) al x = none := fun al x => by
+  have hn : ∀ al x, (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t (.sp .global) al x = none := fun al x => by
     simp only [Vars.locateIn, d.vars_locate _ (sp := .global) (by decide),
       KDecoded.locate_none hv hps (sp := .global) (by decide) (by decide)]
   have hloc : ∀ al x, (ℓ.env d c t).locate (.sp .global) al x = ℓ.allocLoc al x := fun al x => by

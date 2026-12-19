@@ -57,7 +57,7 @@ private theorem readScore {pc x : Nat} {b : Regs} {a : Src Reg}
   change ofInt 32 (↑(AluOp.apply (.add 32) [2048,
     AluOp.apply (.shl 32) [expertId y g,2]]) + 0) = _ at had
   rw [had] at ha
-  apply h.loadWith hc ha hp (by omega) (shared_bytes y.decoded y.t hn)
+  apply h.loadWith hc ha hp (by omega) (shared_bytes y.decoded y.hc.cluster y.t hn)
   intro i w v _ _ hw _ _ hi hv
   rw [CandidateScore,ite_eq_left hg]
   exact ⟨.shared hn (hw (by decide)),i,w,hi,hv⟩

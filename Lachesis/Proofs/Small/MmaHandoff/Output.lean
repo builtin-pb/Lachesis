@@ -486,7 +486,7 @@ theorem tile_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
   have hbase : X.BasePath f j :=
     .tail (.tail (.tail (.single (.inl ⟨Prog.po_own hro hf ha1 (.inl (by omega)),
         by simp [Exec.tcgen05, hf, ha1]⟩))
-      (.inr (.inl ⟨hsync, not_mbarInitFence_acc ha1⟩)))
+      (.inr (.inl ⟨hsync, not_restrictedFence_acc ha1, not_restrictedFence_acc hbw'⟩)))
       (.inl ⟨Prog.po_own hro hbw' hf32 (.inl (by norm_num)),
         by simp [Exec.tcAfterFence, hf32]⟩))
       (.inl ⟨Prog.po_own hro hf32 hj (.inl (by norm_num)),
@@ -494,22 +494,34 @@ theorem tile_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
   have hsh : ∀ jb, X.space (tileB jb) = .shared ∧ X.home (tileB jb) = 0 := fun jb => by
     obtain ⟨-, -, -, -, -, -, -, hsp, hhome, -⟩ := hx
     rw [hsp, hhome]; simp [KLaunch.prog, tileB, Loc.home, Vars.spaceOf]
+  obtain rfl : op = .src := by
+    obtain ⟨t', _, _, hxi, ⟨-, -, _, rd, _, _, _, hok, -, ⟨p, hp, hb⟩ | ⟨-, hb⟩⟩ | ⟨-, -, _, hb⟩ |
+      ⟨-, hn, _, _, _, _, -, -, _, -, -⟩⟩ := unit_shape hA hx hy
+    · obtain ⟨-, -, -, hrd, -⟩ := hok
+      rw [KLaunch.line_cta t'.1] at hrd
+      obtain ⟨as, bs, rfl, -⟩ := mma_reads_at hd hrd
+      rcases List.mem_pair.mp (List.of_mem_zip hp).1 with h | h <;> rw [h] at hb <;> cases hb <;> rfl
+    · simp at hb
+    · simp [Access.signal] at hb
+    · simp only [hj, Event.own.injEq, Prod.mk.injEq] at hxi
+      omega
   have hpy : X.proxy y = .async := by
     have hall : fp.all (X.space · != .tmem) = true := List.all_eq_true.2 fun l hl => by
       obtain ⟨jb, -, rfl⟩ := hfp l hl
       simp [(hsh jb).1]
-    simp [Exec.proxy, hy, Exec.asyncOp, hj, AsyncOp.asyncProxy, AsyncOp.tcgen05, AsyncOp.committed, Op.obj, hall]
+    simp [Exec.proxy, hy, Exec.asyncOp, hj, AsyncOp.asyncProxy, AsyncOp.tcgen05, AsyncOp.committed, Op.operand?, Op.obj,
+      hall]
   have hcov : X.ProxyCovers f st := by
-    refine ⟨t, _, _, .sp .shared, hf, fun l hl => ?_⟩
+    refine .inl ⟨t, _, _, .sp .shared, hf, fun l hl => ?_⟩
     simp only [Exec.In, Exec.fp, hst, Ev.fp, tile4, List.mem_map, List.mem_range] at hl
     obtain ⟨jj, -, rfl⟩ := hl
     have hcf : X.ctaOf f = 0 := by simp [Exec.ctaOf, Exec.thOf, hf, hct]
     refine ⟨fun _ => ?_, (hsh _).1, fun _ => by rw [(hsh _).2, hcf]⟩
     simp [Exec.cluOf, hcf, (hsh _).2]
   exact .inl ⟨(fun he => by subst he; rw [hy] at hst; cases hst),
-    .inr ⟨by rw [proxy_own hst, hpy]; simp, f, .inl ⟨hcov,
+    .inr ⟨by rw [proxy_own hst, hpy]; simp, f, .of (by simp [proxy_own hst]) (by simp [hpy]) (.inl ⟨hcov,
       ⟨st, f, .refl, .refl, .single (.single (.inl ⟨Prog.po_own hro hst hf (.inl (by norm_num)),
-        by simp [Exec.tcgen05, hst, hf]⟩))⟩⟩,
+        by simp [Exec.tcgen05, hst, hf]⟩))⟩⟩),
       ⟨f, j, .refl, .single ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩, .single hbase⟩⟩⟩
 
 /-- **The multiply reads each byte of the block from its lane's store**: the byte `jb`'s only write is warp-0 lane

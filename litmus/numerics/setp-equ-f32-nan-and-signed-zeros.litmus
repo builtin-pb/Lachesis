@@ -1,0 +1,30 @@
+name setp.equ.f32 holds where the operands are equal or either is a NaN: NaN against 1 and NaN against itself hold, +0 against -0 holds, 1 against 2 does not
+records T1645 (hardware/b300-2026-12-18/T1645/README.md: form setp.equ.f32); T1478 (setp.equ.f32 agreeing on every row); hardware/index/numerics.md
+status HW+ · B (ptxas 13.3, 12.9 and the driver JIT, sm_103a)
+note PTX: .equ is "a == b" or either operand a NaN (Table 24, S:7888-7894); -0 equals +0 (S:7847-7935; Float.Ex.cmp).
+note Simplification: the record loaded its operands from global memory and stored each predicate through selp, one row per thread; here one thread moves the same words in.
+expect allowed
+block 1
+decl .global .u32 x[4];
+thread 0 0
+  mov.b32 %f1, 0x7fc00000;
+  mov.b32 %f2, 0x3f800000;
+  mov.b32 %f3, 0x40000000;
+  mov.b32 %f4, 0x00000000;
+  mov.b32 %f5, 0x80000000;
+  setp.equ.f32 %p1, %f1, %f2;
+  selp.u32 %r1, 1, 0, %p1;
+  st.global.u32 [x], %r1;
+  setp.equ.f32 %p1, %f1, %f1;
+  selp.u32 %r1, 1, 0, %p1;
+  st.global.u32 [x+4], %r1;
+  setp.equ.f32 %p1, %f4, %f5;
+  selp.u32 %r1, 1, 0, %p1;
+  st.global.u32 [x+8], %r1;
+  setp.equ.f32 %p1, %f2, %f3;
+  selp.u32 %r1, 1, 0, %p1;
+  st.global.u32 [x+12], %r1;
+final x = 1
+final x+4 = 1
+final x+8 = 1
+final x+12 = 0

@@ -1,0 +1,22 @@
+name MP across SMs, all-reduce barrier shape: st x; st.global.release.sys.b32 flag, read by an ld.global.acquire.sys.b32 poll; the weak load of x after the loop reads the store
+records T1643 (hardware/b300-2026-12-18/T1643/README.md); hardware/index/release-acquire.md:28; PTX S:7147-7160, S:7174-7178, S:7036-7040
+status HW0 cal. · B
+note T1643's same_start releasesys_acquiresys: 0 stale of 545,587,200 per toolchain (ptxas 13.3, 12.9, the driver JIT); the writer half calibrated at levers 9 and 25 (mp-relaxed-sys-flag-acquire-sys-poll stale 1.1-1.8M times in the same runs), the reader half at every lever (mp-release-sys-flag-relaxed-sys-poll stale 326-332M times). The release compiles to MEMBAR.ALL.SYS; ERRBAR; CGAERRBAR before STG.E.STRONG.SYS, the acquire to LDG.E.STRONG.SYS and a CCTL.IVALL waiting on it.
+note The spellings are the corpus's (flashinfer's and TensorRT-LLM's custom all-reduce barriers: a release.sys flag store to a peer, an acquire.sys poll of its own flag). The model reads .sys as .gpu (Front.sysScope: one launch on one device, S:7032-7040), so this is the .gpu release/acquire pair.
+note T1643's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
+expect forbidden
+program clean
+grid 2
+decl .global .align 128 .u64 x;
+decl .global .align 128 .u32 flag;
+thread 0 0
+  mov.u64 %rd1, 0x5566778811223344;
+  st.global.u64 [x], %rd1;
+  st.global.release.sys.b32 [flag], 1;
+thread 1 0
+  LP:
+  ld.global.acquire.sys.b32 %r0, [flag];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u64 %rd0, [x];
+reads 1 1 0

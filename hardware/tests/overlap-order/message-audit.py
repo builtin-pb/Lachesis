@@ -2,8 +2,8 @@
 
 Per row: the instructions from the payload store to the flag store (W) and from the flag load to the payload load (R), with the
 scoreboards each sets (w, r) and waits on. A row is bad if one of the four accesses is missing, repeated or out of order, if a
-side message-probes.py's ROWS gives neither a fence nor a release or acquire flag access has a fence or cache control, or a
-fence side no MEMBAR.
+side message-probes.py's ALL gives neither a fence nor a release or acquire flag access has a fence or cache control, or a
+fence side none (`fence.acquire.sys` is a bare `CCTL.IVALL`).
 `held` says whether an instruction after the flag load, to the payload load, waits on the flag load's scoreboard: if so, the
 compiled code orders the two loads.
 """
@@ -37,7 +37,17 @@ for i, s in enumerate(text):
 
 
 def spaces(name):
-    """The address spaces of the payload and flag opcodes: S shared, G global, empty for a generic access."""
+    """The address spaces of the payload, flag store and flag load: S shared, G global, empty for generic."""
+    flags = row(name)
+    if flags in probes.SYS:  # the corpus's spellings: a release or acquire flag access global, a relaxed one generic
+        _, release, acquire, _, _ = probes.SYS[flags]
+        return "G", "G" * (release == "release"), "G" * (acquire == "acquire")
+    payload, flag = place_spaces(name)
+    return payload, flag, flag
+
+
+def place_spaces(name):
+    """The payload's and flag's address spaces, by the row's place."""
     if "shared_cta_globalflag" in name:
         return "", "G"
     if "shared_cta" in name:
@@ -58,19 +68,24 @@ def show(window):
     return "; ".join(shown)
 
 
+def row(name):
+    """The row's entry name in message-probes.py's ALL."""
+    return max((f for f in probes.ALL if name.endswith("_" + f)), key=len)
+
+
 def sides(name):
-    """Per side, the step between its two accesses and its flag access's semantics, from the row's entry in ROWS."""
-    wstep, release, acquire, rstep, _ = probes.ROWS[max((f for f in probes.ROWS if name.endswith("_" + f)), key=len)]
+    """Per side, the step between its two accesses and its flag access's semantics, from the row's entry in ALL."""
+    wstep, release, acquire, rstep, _ = probes.ALL[row(name)]
     return (wstep, release), (rstep, acquire)
 
 
 bad = 0
 rows = {name: code for name, code in rows.items() if name.startswith("mp_")}
 for name, code in rows.items():
-    payload, flag = spaces(name)
+    payload, fstore, fload = spaces(name)
     # message-probes.py gives the four accesses these .loc lines.
     at = [[k for k, x in enumerate(code) if x[0] == loc and re.search(rf"(^|\s){op}\b", x[1])]
-          for loc, op in ((201, "ST" + payload), (202, "ST" + flag), (211, "LD" + flag), (212, "LD" + payload))]
+          for loc, op in ((201, "ST" + payload), (202, "ST" + fstore), (211, "LD" + fload), (212, "LD" + payload))]
     if any(len(x) != 1 for x in at) or at[0] >= at[1] or at[2] >= at[3]:
         bad += 1
         print("BAD", name, at)
@@ -79,9 +94,10 @@ for name, code in rows.items():
     ordering = sorted(set(re.findall(ORDERING, write + read)))
     for (kind, semantics), side in zip(sides(name), (write, read)):
         fence = kind not in ("", "spin")
-        if not fence and semantics == "relaxed" and re.search(ORDERING, side) or fence and "MEMBAR" not in side:
+        ordered = re.search(ORDERING, side)
+        if not fence and semantics == "relaxed" and ordered or fence and not ordered:
             bad += 1
-            print("BAD:", kind or semantics, "side with", sorted(set(re.findall(ORDERING, side))) or "no MEMBAR", name)
+            print("BAD:", kind or semantics, "side with", sorted(set(re.findall(ORDERING, side))) or "no fence", name)
     sb = code[at[2][0]][2]
     held = sb != 7 and any(x[4] >> sb & 1 for x in code[at[2][0] + 1:at[3][0] + 1])
     print(name, "| W:", write, "| R:", read, "| ordering:", ",".join(ordering) or "none", "| held:", "yes" if held else "no")

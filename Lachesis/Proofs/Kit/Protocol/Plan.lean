@@ -116,7 +116,8 @@ theorem Update.modifies (h : Update G a u) (ho : u.obj) : Modifies G a u := by
     split
     · rename_i he
       simp [acc?, he] at ha
-    · rfl
+    · rename_i he
+      simp [acc?, he] at ha
     · simp [ha, Op.rel]
   refine ⟨by simp [Reads, ha, Op.reads], hw, hn, by simp [obj, ha, Op.obj, ho], hrel, ?_, ?_, ?_⟩
   · unfold wv

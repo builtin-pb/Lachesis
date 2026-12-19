@@ -81,7 +81,7 @@ theorem checked_visits (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d
   have dec := Decoded.of hd
   have hcode := (ℓ.kenv d t.1 t.2).code
   have hfinal := tape_final x dec
-  have hw : (ℓ.env d t.1 t.2).window = 0 := window_zero dec
+  have hw : (ℓ.env d t.1 t.2).window = 0 := window_zero hc.cluster
   induction fuel generalizing c base with
   | zero => omega
   | succ fuel ih =>
@@ -146,7 +146,7 @@ theorem checked_entry (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
   rw [← (ℓ.kenv d t.1 t.2).code] at hpath
   have hf := tape_final x dec
   have hstart : x.Live 0 := by rw [Tape.Live,x.start]; exact ⟨Nat.zero_le _,rfl⟩
-  obtain ⟨hfollow,hseg⟩ := replay (window_zero dec) (enter_ok hc)
+  obtain ⟨hfollow,hseg⟩ := replay (window_zero hc.cluster) (enter_ok hc)
     (params_ok hc dec.2.2.2.1) hp he hf hstart (by rw [x.start]; rfl)
     (by rw [x.start]; exact initial_ok hc dec) hpath
   have hl : x.Live p.log.length := by simpa [pathCode] using hseg.live

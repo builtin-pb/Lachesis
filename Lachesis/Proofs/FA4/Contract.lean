@@ -116,6 +116,8 @@ structure Forward (ℓ : KLaunch) (d : KDecoded) (blocks heads batches : Nat) : 
   well formed (`Tmap.Ok`: among them, no two in-bounds elements share a byte), in its parameter, its first element
   16-byte aligned in an allocation. -/
   admits : ℓ.Admits d
+  /-- Clusters of one CTA (S:1681–1685); a launch at another cluster shape is not covered. -/
+  cluster : ℓ.cluster = (1, 1, 1)
   /-- The B300 (`.target sm_103a`, K:fa4-1cta:2, loads on no other device). The MMA's arithmetic is the measured
   function of the architecture (D15, `Mma.arith`); elsewhere FA4's MMAs (K:fa4-1cta:833–840) have none, an **undefined
   step** (`arch_needed`). -/
@@ -206,13 +208,13 @@ theorem params_of :
 theorem no_globals : (decodeKernelText text).toOption.map (fun d => d.V.vars.all (·.space != .global)) = some true := by
   native_decide
 
-/-- The entry's directives (K:fa4-1cta:27–28), and the geometry the front end reads the code at: each CTA its own
-cluster, its `tcgen05` unpaired (`KDecoded.cluster`, `KDecoded.paired`). -/
-theorem fa4_dirs : (decodeKernelText text).toOption.map (fun d => (d.dirs, d.cluster, d.paired)) =
-    some ([.reqntid (512, 1, 1), .minnctapersm 1, .maxnreg 128], (1, 1, 1), false) := by
+/-- The entry's directives (K:fa4-1cta:27–28), and its `tcgen05` unpaired: no CTA needs a peer (`KDecoded.peers`,
+`KDecoded.paired`). -/
+theorem fa4_dirs : (decodeKernelText text).toOption.map (fun d => (d.dirs, d.peers, d.paired)) =
+    some ([.reqntid (512, 1, 1), .minnctapersm 1, .maxnreg 128], false, false) := by
   native_decide
 
-theorem single_of {d : KDecoded} (hd : decodeKernelText text = .ok d) : d.cluster = (1, 1, 1) ∧ d.paired = false := by
+theorem single_of {d : KDecoded} (hd : decodeKernelText text = .ok d) : d.peers = false ∧ d.paired = false := by
   have h := fa4_dirs
   rw [hd] at h
   have h := Option.some.inj h
@@ -229,7 +231,7 @@ S:49089–49091). -/
 theorem block_of_dirs {d : KDecoded} {ℓ : KLaunch}
     (hdirs : d.dirs = [.reqntid (512, 1, 1), .minnctapersm 1, .maxnreg 128]) (ha : ℓ.Admits d) :
     ℓ.block = (512, 1, 1) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hc⟩ := ha
+  obtain ⟨-, -, -, -, -, -, -, -, -, hc, -⟩ := ha
   obtain ⟨hg, hb, -⟩ := checkLaunchDirectives_tiles _ _ _ hc
   by_contra h
   simp [-PTX.vol, hdirs, PTX.checkEntryDirectives, PTX.checkLaunchDirectives, hg.ne', hb.ne', h, List.forIn_cons] at hc

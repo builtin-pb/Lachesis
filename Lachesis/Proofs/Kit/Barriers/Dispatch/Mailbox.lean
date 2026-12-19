@@ -66,7 +66,7 @@ include ok h
 
 theorem issue (lt : i < rs.length)
     (line : ((ℓ.prog d).env t).code[(x.st i).pc]? =
-      some (none,.tryCancel a mb (some (.imm 1)))) :
+      some (none,.tryCancel a mb true)) :
     ∃ response y, rs[i]? = some ⟨[[.issue (.tryCancel response)]],
       [[⟨span v t.1 z.offset 16,.write .weak response⟩,
         .signal (LocalWord.fp v t.1 (.mb z.full)) (.mb 0 (-16)) y]]⟩ := by
@@ -229,7 +229,7 @@ def tests (body : List Line) : Bool :=
         code[pc+1]? == some (none,.alu (.pack 64) d [.reg a,.reg b]) &&
         code[pc+2]? == some (none,.clcQuery q (.reg d) clcSuccess none) &&
         (failed code pc).check body
-    | .tryCancel _ _ cm => line.1.isNone && cm == some (.imm 1)
+    | .tryCancel _ _ all => line.1.isNone && all
     | _ => true
 
 variable {L : Type} {e : Env Nat L} {s s' : State} {a b d lo hi : Nat}

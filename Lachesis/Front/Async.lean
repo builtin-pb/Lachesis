@@ -114,30 +114,28 @@ def kernelGroup (ss : List Stmt) : Except String Bool := do
 disable-output-lane vector has four words, eight under `.cta_group::2` (S:44181–44190; their lanes, `Mma.on`). A
 block-scaled kind takes `.block_scale` and its scale factors' Tensor Memory addresses in place of the vector
 (S:43959–43969), and a vector size naming its block (`MmaKind.block`; `.scale_vec::NX` a block of K/N, S:44198–44220):
-`.kind::mxf8f6f4`'s only, by default (Table 68, S:43229–43332), and `.kind::mxf4nvf4`'s required one (S:44219–44220).
-A collector usage `::discard` is PTX's default (S:44262–44263). Refused by name: `.kind::tf32`, `.kind::i8`,
-`.kind::mxf4` and `.kind::mxf4nvf4` with a block of 32 (D190). A negated `enable-input-d` is its value's complement,
-taken into a fresh predicate (`predInto`; ptxas 13.3 takes it).
-
-Departure from PTX (stricter): D190. `tcgen05.mma` with `.kind::tf32`, `.kind::i8` or `.kind::mxf4`, or
-`.kind::mxf4nvf4` with a block of 32 (`.scale_vec::2X`, `.block32`), is refused by name. PTX: S:43954, S:44037,
-S:43969 (the kinds), S:44198–44220. Basis: every `tcgen05` form of the production kernels studied decodes without
-them, and the kinds read (`MmaKind`) are those MMA-Sim's function is taken for (D15) whose arithmetic the records
-measured (T1570). -/
+`.kind::mxf8f6f4`'s and `.kind::mxf4`'s only, by default (Table 68, S:43229–43332), and `.kind::mxf4nvf4`'s required
+one (S:44219–44220). `.kind::mxf4nvf4` with a block of 32 is `.kind::mxf4`: the same E2M1 elements, descriptor (Table 53)
+and UE8M0 scales, its only scale type at that block before `sm_107f` (S:43405–43406; `MmaKind.scale`); the B300 issued
+both as one instruction word and computed them alike (T1621). A collector usage `::discard` is PTX's default
+(S:44262–44263). A negated `enable-input-d` is its value's complement, taken into a fresh predicate (`predInto`; ptxas
+13.3 takes it). -/
 def tcMma : Form := do
   let g ← group
-  let some k ← need "kind" [("kind::f16", some MmaKind.f16), ("kind::f8f6f4", some .f8f6f4),
-      ("kind::mxf8f6f4", some .mxf8f6f4), ("kind::mxf4nvf4", some .mxf4nvf4), ("kind::tf32", none), ("kind::i8", none),
-      ("kind::mxf4", none)] | refuse "tcgen05.mma .kind::tf32, .kind::i8 and .kind::mxf4 (D190)"
+  let k ← need "kind" [("kind::f16", MmaKind.f16), ("kind::tf32", .tf32), ("kind::f8f6f4", .f8f6f4), ("kind::i8", .i8),
+    ("kind::mxf8f6f4", .mxf8f6f4), ("kind::mxf4", .mxf4), ("kind::mxf4nvf4", .mxf4nvf4)]
   if (← flag "block_scale") != k.block.isSome then
     refuse "ill-formed: .block_scale goes with .kind::mxf8f6f4, .kind::mxf4 and .kind::mxf4nvf4 (S:43959-43969)"
-  if k.block.isSome then
+  let k ← if k.block.isNone then pure k else
     match ← one [("scale_vec::1X", k.k), ("scale_vec::2X", k.k / 2), ("scale_vec::4X", k.k / 4), ("block16", 16),
         ("block32", 32)] with
-    | none => if k == .mxf4nvf4 then refuse "ill-formed: .kind::mxf4nvf4 without .scale_vectorsize (S:44219-44220)"
-    | some b => if some b != k.block then
-        refuse (if b == 32 then "tcgen05.mma .kind::mxf4nvf4 with a block of 32 (D190)"
-          else s!"ill-formed: a block of {b} under this kind (Table 68, S:43229-43332)")
+    | none => do
+      if k == .mxf4nvf4 then refuse "ill-formed: .kind::mxf4nvf4 without .scale_vectorsize (S:44219-44220)"
+      pure k
+    | some b =>
+      if some b == k.block then pure k
+      else if k == .mxf4nvf4 && b == 32 then pure .mxf4
+      else refuse s!"ill-formed: a block of {b} under this kind (Table 68, S:43229-43332)"
   ignore ["collector::a::discard"] "the default collector usage (S:44262)"
   ignore ["collector::b::discard"] "the default collector usage (S:44263)"
   let (d, dk) ← tmem
@@ -161,7 +159,7 @@ def tcMma : Form := do
 address. -/
 def tcCommit : Form := do
   let _ ← group
-  need "completion" [("mbarrier::arrive::one", ())]
+  needs ["mbarrier::arrive::one"]
   let mc ← multicast
   let w ← mbSpace [("shared::cluster", .cluster)]
   let mb ← mem w
@@ -177,7 +175,7 @@ def tcCommit : Form := do
 def cpAsync : Form := do
   let cg ← need "cache operator" [("ca", false), ("cg", true)]
   let dw ← need "destination" ctaShared
-  need "source" [("global", ())]
+  needs ["global"]
   prefetchSize (.sp .global)
   let d ← mem dw
   let s ← mem (.sp .global)
@@ -219,9 +217,7 @@ def cpReduce : Form := do
   if ← flag "relaxed" then
     if (← need "scope" scopes) != sysScope then
       refuse "cp.reduce.async.bulk.relaxed at .cta or .cluster scope (the reduction's updates are at .gpu, S:21600-21602)"
-  need "destination" [("global", ())]
-  need "source" [("shared::cta", ())]
-  need "completion" [("bulk_group", ())]
+  needs ["global", "shared::cta", "bulk_group"]
   let q := (← getThe Rest).quals
   if let (some o, some t) := (q.find? (["min", "max"].contains ·), q.find? (["f16", "bf16"].contains ·)) then
     refuse s!"cp.reduce.async.bulk.{o}.{t} (S:21531-21545)"
@@ -232,7 +228,61 @@ def cpReduce : Form := do
   pure (.ins [.cpReduce d s k o (t.width / 8)])
 
 /-- `prefetch.tensormap [a]` (S:19065–19080), generic addressing: `Instr.prefetchMap`. -/
-def prefetchMap : Form := do need "kind" [("tensormap", ())]; pure (.ins [.prefetchMap (← mem .generic)])
+def prefetchMap : Form := do needs ["tensormap"]; pure (.ins [.prefetchMap (← mem .generic)])
+
+/-! ## Tensor maps in memory -/
+
+/-- The scope of a tensormap proxy fence (S:27007, S:30262): `.gpu` or `.sys`, which order a kernel's threads
+alike (`sysScope`); the model's fences name none (`Fence.tmapRelease`). Refused by name: `.cta` and `.cluster`, whose
+smaller sets of observing threads it would not keep. -/
+def tmapScope : R Unit := do
+  if (← need "scope" scopes) != .gpu then
+    refuse "a tensormap proxy fence at .cta or .cluster scope (S:27007, S:30262)"
+
+/-- The size operand of a tensormap proxy fence or copy, the one valid value, 128 (S:27070, S:30275). -/
+def size128 : R Unit := do
+  let some 128 ← natLit? (← next) | throw "a size of 128 expected (S:27070, S:30275)"
+
+/-- `tensormap.replace.tile.f.ss.b1024.type [a], {ord,} v` (S:23116–23379): `Instr.tmapReplace` of `.global_address`,
+`.global_dim` or `.global_stride` (`MapField`) of a map in `.global` or `.shared::cta`, `.type` being `.b64` but for
+`.global_dim`'s `.b32` (S:23147–23149), and `ord` an immediate in [0..4] (S:23150–23152). Refused by name: the other
+fields, which change a map's rank, box or modes, and generic addressing, whose address may lie outside both windows
+(S:23373–23377). -/
+def tmapReplace : Form := do
+  needs ["tile", "b1024"]
+  let some w ← one (("global", Win.sp .global) :: ctaShared) | refuse "a generic tensormap.replace (S:23373-23377)"
+  let some f ← one [("global_address", none), ("global_dim", some MapField.dim), ("global_stride", some .stride)]
+    | refuse "tensormap.replace of a field other than .global_address, .global_dim and .global_stride (S:23127-23130)"
+  let t : PTX.Ty := if (f.map (· 0)) == some (.dim 0) then .b 32 else .b 64
+  needs [if t == .b 32 then "b32" else "b64"]
+  let a ← mem w
+  let f ← match f with
+    | none => pure .address
+    | some g => do
+      let some i := (← natLit? (← next)).filter (· ≤ 4) | throw "an ordinal in [0..4] expected (S:23150-23152)"
+      pure (g i)
+  pure (.ins [.tmapReplace w a f (← src t)])
+
+/-- `tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.scope.sync.aligned [dst], [src], 128`
+(S:30249–30290): `Instr.cpFenceProxy`, at the scopes `tmapScope` takes. -/
+def cpFenceProxy : Form := do
+  needs ["global", "shared::cta", "tensormap::generic", "release", "sync", "aligned"]
+  tmapScope
+  let d ← mem (.sp .global)
+  let s ← mem (.sp .shared)
+  size128
+  pure (.ins [.cpFenceProxy d s])
+
+/-- `fence.proxy.tensormap::generic.release.scope` and `fence.proxy.tensormap::generic.acquire.scope [a], 128`
+(S:26995–27106), at the scopes `tmapScope` takes: `Fence.tmapRelease` and `Instr.tmapAcquire`, the address generic
+(S:27071–27073). -/
+def tmapFence : Form := do
+  let acq ← need "semantics" [("release", false), ("acquire", true)]
+  tmapScope
+  if !acq then return .ins [.fence (.tmapRelease none)]
+  let a ← mem .generic
+  size128
+  pure (.ins [.tmapAcquire a])
 
 /-- `cp.async.bulk.prefetch.tensor.Nd.L2.global{.tile} [map, {c, …}]` (S:22804–22832), "a hint to the system to
 initiate the asynchronous prefetch of tensor data to the cache" (S:22808): the map's prefetch, `prefetch.tensormap`'s
@@ -242,11 +292,11 @@ a scratch register no line reads, so that it is read as every operand is. Not co
 Departure from PTX (choice, looser): D-TPF. The box is no access: PTX treats the prefetch as "a weak memory operation"
 (S:22925), so another thread's unordered write to the box would race with it, which the model does not judge. PTX:
 S:22808, S:22925. Basis: the prefetch changes no value a thread reads; on the B300 it did not fault on never-mapped
-memory and left no stale value after racing or earlier prefetches (T1641, pending its record). -/
+memory, in bounds or out, where a tile load of the same box did, and left no stale value after racing or earlier
+prefetches, the calibrations firing (T1641: HW0 cal., ptxas 13.3 and 12.9 and the driver JIT). -/
 def prefetchTensor : Form := do
   let dim ← need "dimension" [("1d", 1), ("2d", 2), ("3d", 3), ("4d", 4), ("5d", 5)]
-  need "level" [("L2", ())]
-  need "source" [("global", ())]
+  needs ["L2", "global"]
   ignore ["tile"] "the load mode assumed when absent (S:22870)"
   let .mem [m, .vec cs] ← next | throw "a tensor map and its coordinates expected"
   if cs.length != dim then refuse "ill-formed: coordinates of another dimension (S:22841-22866)"
@@ -262,16 +312,16 @@ nCols`, `tcgen05.dealloc.cta_group::k.sync.aligned.b32 taddr, nCols` and
 `tcDealloc` and `tcRelinquish`. -/
 def ctaGroupSync : R Unit := do
   let _ ← group
-  syncAligned
+  needs ["sync", "aligned"]
 def tcAlloc : Form := do
   ctaGroupSync
   if !(← flag "shared::cta") then refuse "a generic tcgen05.alloc destination (S:41435; no form reads one)"
-  need "type" [("b32", ())]
+  needs ["b32"]
   let a ← mem (.sp .shared)
   pure (.ins [.alloc a (← src (.b 32))])
 def tcDealloc : Form := do
   ctaGroupSync
-  need "type" [("b32", ())]
+  needs ["b32"]
   let t ← src (.b 32)
   pure (.ins [.dealloc t (← src (.b 32))])
 def tcRelinquish : Form := do ctaGroupSync; pure (.ins [.relinquish])
@@ -286,13 +336,13 @@ def tcShapes : List (String × Option (TcShape × Nat)) :=
 r` (S:41686–41757, S:41191–41200). The vector has the size the shape and repeat give, at most 128 registers, and
 `.16x32bx2`'s half-split offset is an immediate. Refused by name: `.pack::16b` and `.unpack::16b`. -/
 def tcLdSt (isLd : Bool) : Form := do
-  syncAligned
+  needs ["sync", "aligned"]
   let some (sh, per) ← need "shape" tcShapes |
     refuse "tcgen05.ld/st .16x64b and .16x128b (S:39398-39443; no in-scope kernel or litmus test uses them)"
   let num ← need "repeat" ((List.range 8).map fun i => (s!"x{2 ^ i}", 2 ^ i))
   refuseQ (["pack::16b", "unpack::16b"].contains ·)
     "tcgen05.ld .pack::16b, tcgen05.st .unpack::16b (S:41686-41689; no in-scope kernel uses them)"
-  need "type" [("b32", ())]
+  needs ["b32"]
   let half : R Nat := do
     if sh != .s16x32bx2 then return 0
     let some v ← natLit? (← next) | throw "a half-split offset other than a non-negative immediate"
@@ -312,7 +362,7 @@ def tcLdSt (isLd : Bool) : Form := do
 
 /-- `tcgen05.wait::ld.sync.aligned`, `tcgen05.wait::st.sync.aligned` (S:42131–42133): `Instr.tcWait`. -/
 def tcWait (st : Bool) : Form := do
-  syncAligned
+  needs ["sync", "aligned"]
   pure (.ins [.tcWait st])
 
 /-- `tcgen05.fence::before_thread_sync`, `::after_thread_sync` (S:41255–41265). -/
@@ -339,22 +389,19 @@ reads the response's fields (`Front.clcField`, `clcSuccess`) from the 128-bit ha
 A `get_first_ctaid` query takes no step where the success bit is clear (S:30511–30512), and `w` is any 32-bit value
 (S:30506). -/
 def clcTry : Form := do
-  need "async" [("async", ())]
-  need "state space" [("shared::cta", ())]
-  need "completion" [("mbarrier::complete_tx::bytes", ())]
+  needs ["async", "shared::cta", "mbarrier::complete_tx::bytes"]
   let mc ← flag "multicast::cluster::all"
-  need "type" [("b128", ())]
+  needs ["b128"]
   let a ← mem (.sp .shared)
   let mb ← mem (.sp .shared)
-  let csize := (← read).cluster
-  pure (.ins [.tryCancel a mb (if mc then some (.imm (2 ^ csize - 1)) else none)])
+  pure (.ins [.tryCancel a mb mc])
 
 def clcQuery : Form := do
   let q ← need "query" [("is_canceled", none), ("get_first_ctaid::x", some (some PTX.Dim3.x)),
     ("get_first_ctaid::y", some (some .y)), ("get_first_ctaid::z", some (some .z)), ("get_first_ctaid", some none)]
   let v4 ← flag "v4"
   let t ← ty ["pred", "b32"]
-  need "handle type" [("b128", ())]
+  needs ["b128"]
   let dO ← next
   let h ← src (.b 128)
   let get := fun (f : Option PTX.Dim3) (d : Reg) =>
@@ -370,51 +417,79 @@ def clcQuery : Form := do
     pure (.ins ([get (some .x) x, get (some .y) y, get (some .z) z] ++ w))
   | _, _, _, _ => throw "clusterlaunchcontrol.query_cancel not in the layer"
 
-/-- `mma.sync.aligned.m16n8k16.row.col.dtype.f16.f16.ctype` and its `.bf16` form, and `.m16n8k8` at `.tf32`
-(S:34102–34728): `Instr.mmaSync`, with A's and D's types and the fragment sizes PTX's tables give (S:33048–33460,
-S:34113–34125). A source element may be a literal (S:5683–5685), C's at C's type (`.f32` or `.f16x2`'s `.b32`), A's
-and B's at `.b32`; D's may be the sink `_` (S:7731–7733). Refused by name: `.m16n8k8` at `.f16` and `.bf16`, unmeasured
-(D15), and the other shapes and types PTX gives (S:34112–34184); in an `.f32` C, a 64-bit floating-point literal
-(decimal or `0d`) whose low 32 bits are not its value at `.f32`, as ptxas 12.8 to 13.3 take there those bits, not the
-value converted (S:2433–2438), so that only `0.` is read among the decimal ones. -/
+/-- `mma.sync.aligned.shape.row.col{.rnd}{.satfinite}.dtype.atype.btype.ctype d, a, b, c` (S:34102–34728):
+`Instr.mmaSync`, with the shape's M (16, or 8 for `.m8n8`) and K, A's, B's and D's types and `.satfinite`. The types
+are floating-point (`.f16`, `.bf16`, `.tf32`, `.e4m3`, `.e5m2`, one A and B type but for the two 8-bit ones, into
+`.f32`, or `.f16` from `.f16` and the 8-bit ones; `.f64` into `.f64`, rounding `.rn`, its default, S:34281–34290) or
+integers of one width (`.s8`, `.u8`, `.s4`, `.u4`, into `.s32`, saturating under `.satfinite`), C's type D's, and A's
+row K·w bits for w-bit elements: 128 or 256 at M = 16, and at M = 8 128 for integers and 256 for `.f64`
+(S:34112–34184). The fragments PTX's figures give (S:33048–33460): r-bit registers, r = 32 or w if wider (`.f64`,
+S:32493–32580), A's M·K·w/(32·r), B's K·w/(4·r), and C's and D's M·8/32 elements. A source element may be a literal
+(S:5683–5685), C's at C's type (`.f16x2`'s `.b32` for `.f16`), A's and B's at r bits; D's may be the sink `_`
+(S:7731–7733). Which of these have arithmetic is `Numerics.paths`, checked at the launch (D15). Refused by name: the
+other shapes (`.m16n8k4`, the single-bit ones), `.m8n8k4` at `.f16` (four MMAs a warp, S:32331–32334), `.f64` off
+`.m8n8k4` (S:34159–34163) or rounding otherwise (S:34281–34290), the other types (`.b1`, the 6- and 4-bit
+floating-point types, `.kind` and `.block_scale`) PTX gives (S:34112–34184), and in an `.f32` C a 64-bit
+floating-point literal (decimal or `0d`) whose low 32 bits are not its value at `.f32`, as ptxas 12.8 to 13.3 take there
+those bits, not the value converted (S:2433–2438), in every form but the FP8 ones, whose C an `FADD` adds converted,
+and which the one refusal covers too; so only `0.` is read among the decimal ones. -/
 def mmaSync : Form := do
   need "aligned" [("aligned", ())]
-  let some k16 ← one [("m16n8k16", true), ("m16n8k8", false)] | refuse "mma.sync of another shape (S:34112-34184)"
+  let some (m, k) ← one [("m16n8k8", (16, 8)), ("m16n8k16", (16, 16)), ("m16n8k32", (16, 32)), ("m16n8k64", (16, 64)),
+      ("m8n8k16", (8, 16)), ("m8n8k32", (8, 32)), ("m8n8k4", (8, 4))] | refuse "mma.sync of another shape (S:34112-34184)"
+  if (m, k) == (8, 4) then refuseQ (· == "f16") "mma.sync .m8n8k4 at .f16, four MMAs a warp (S:32331-32334)"
+  if (← one [("kind::f8f6f4", ()), ("kind::mxf8f6f4", ()), ("kind::mxf4", ()), ("kind::mxf4nvf4", ())]).isSome then
+    refuse "mma.sync with a .kind (S:34112-34184)"
   need "A's layout" [("row", ())]
   need "B's layout" [("col", ())]
-  let fl : List (String × Float.Fmt) := [("f16", Float.f16), ("bf16", Float.bf16), ("tf32", Float.tf32), ("f32", Float.f32)]
-  let tyOf : R Float.Fmt := do
-    let some f ← one fl | refuse "mma.sync at another type (S:34112-34184)"
-    pure f
-  let (acc, elt, b, c) := (← tyOf, ← tyOf, ← tyOf, ← tyOf)
-  unless elt == b && acc == c && (acc == Float.f32 || acc == Float.f16 && elt == Float.f16) &&
-      elt != Float.f32 && !(k16 && elt == Float.tf32) do throw "mma.sync not in the layer"
-  if !k16 && elt != Float.tf32 then refuse "mma.sync.aligned.m16n8k8 at a 16-bit type (unmeasured, D15; S:34113-34125)"
-  let dc := acc.bits / 8 -- four elements in 32-bit registers (S:33048–33460)
+  let rn ← one [("rn", true), ("rz", false), ("rm", false), ("rp", false)]
+  let sat ← flag "satfinite"
+  let tys : List (String × Numerics.Elt) := [("f16", Float.f16), ("bf16", Float.bf16), ("tf32", Float.tf32),
+    ("f32", Float.f32), ("f64", Float.f64), ("e4m3", Float.e4m3), ("e5m2", Float.e5m2), ("s8", .int true 8), ("u8", .int false 8),
+    ("s4", .int true 4), ("u4", .int false 4), ("s32", Numerics.s32)]
+  let tyOf : R Numerics.Elt := do
+    let some x ← one tys | refuse "mma.sync at another type (S:34112-34184)"
+    pure x
+  let d ← tyOf
+  let a ← tyOf
+  let b ← tyOf
+  let c ← tyOf
+  if a == Float.f64 && (m, k) != (8, 4) then refuse "mma.sync .f64 off .m8n8k4 (S:34159-34163)"
+  if a == Float.f64 && rn == some false then refuse "mma.sync .f64 rounding other than .rn (S:34281-34290)"
+  let fp8 : List Numerics.Elt := [Float.e4m3, Float.e5m2]
+  let ints : List Numerics.Elt := [.int true 8, .int false 8, .int true 4, .int false 4]
+  let ok := c == d && (rn.isNone || a == Float.f64) && (if d == Numerics.s32 then ints.contains a && ints.contains b && a.bits == b.bits
+      else (d == Float.f32 && a != Float.f64 || d == Float.f16 && (a == Float.f16 || fp8.contains a) ||
+        d == Float.f64 && a == Float.f64) && !ints.contains a && a != Numerics.s32 && a != Float.f32 &&
+        (a == b || fp8.contains a && fp8.contains b) && !sat) &&
+    (if m == 16 then k * a.bits == 128 || k * a.bits == 256
+      else d == Numerics.s32 && k * a.bits == 128 || d == Float.f64 && k * a.bits == 256)
+  if !ok then throw "mma.sync not in the layer"
+  let r := max 32 a.bits
   let srcs := fun (n : Nat) (t : PTX.Ty) => do (← vecOf n (← next)).mapM (srcOf t)
-  let ds ← (← vecOf dc (← next)).mapM (dstOf (.bits 32))
-  let as_ ← srcs 4 (.b 32)
-  let bs ← srcs 2 (.b 32)
-  let ct := if acc == Float.f32 then .f acc 1 else .b 32
-  let cs ← (← vecOf dc (← next)).mapM fun o => do
+  let ds ← (← vecOf (m * d.bits / (4 * r)) (← next)).mapM (dstOf (.bits r))
+  let as_ ← srcs (m * k * a.bits / (32 * r)) (.b r)
+  let bs ← srcs (k * a.bits / (4 * r)) (.b r)
+  let ct : PTX.Ty := match d with | .fl f => if f == Float.f16 then .b 32 else .f f 1 | .int _ w => .s w
+  let cs ← (← vecOf (m * d.bits / (4 * r)) (← next)).mapM fun o => do
     let c ← srcOf ct o
-    if let (.word s, .imm n, .f _ _) := (o, c, ct) then
+    if let (.word s, .imm n, true) := (o, c, d == Float.f32) then
       if !(s.startsWith "0f" || s.startsWith "0F") && (litAt (.f Float.f64 1) s).any (·.toOption.map (· % 2 ^ 32) != some n) then
-        refuse s!"{s} in mma.sync's C: ptxas takes a 64-bit literal's low 32 bits there, not its value (S:2433-2438)"
+        refuse s!"{s} in mma.sync's C: ptxas takes a 64-bit literal's low 32 bits there but in the FP8 forms, not its value (S:2433-2438)"
     pure c
-  pure (.ins [.mmaSync elt acc ds as_ bs cs])
+  pure (.ins [.mmaSync m k a b d sat ds as_ bs cs])
 
 /-- `ldmatrix.sync.aligned.m8n8.num{.trans}.shared{::cta}.b16 d, [a]` and `stmatrix…` (S:34737–34760,
 S:35089–35110), `num` being `.x1`, `.x2` or `.x4` registers. Refused by name: the other shapes (S:34737–34744,
 S:35089–35091) and generic addressing (S:34756–34758, S:35099–35101). -/
 def ldst (isLd : Bool) : Form := do
-  syncAligned
+  needs ["sync", "aligned"]
   if !(← flag "m8n8") then refuse "ldmatrix or stmatrix of another shape (S:34737-34744, S:35089-35091)"
   let n ← need "num" [("x1", 1), ("x2", 2), ("x4", 4)]
   let tr ← flag "trans"
   let some w ← one ctaShared |
     refuse "ldmatrix or stmatrix by generic address (S:34756-34758, S:35099-35101)"
-  need "type" [("b16", ())]
+  needs ["b16"]
   if isLd then
     let xs ← vecOf n (← next)
     let ds ← xs.mapM (dstOf (.bits 32))

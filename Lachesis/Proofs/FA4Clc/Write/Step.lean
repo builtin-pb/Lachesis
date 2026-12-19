@@ -40,7 +40,7 @@ private theorem classify {inputs : List (Src Nat)} {z : Point} {x : Nat}
     let e := (ℓ.prog d).env t
     Can e s i ∧ ∀ r u, Took e s i r u → Sent ℓ d t yes z s.pc r := by
   obtain ⟨certP,cert⟩ := certificate hd
-  obtain ⟨mem,heap⟩ := storage_eq hd smem
+  obtain ⟨mem,heap⟩ := storage_eq hd H.cluster smem
   unfold sources at q
   split at q
   · rename_i a src
@@ -92,7 +92,7 @@ theorem progress_prefix (one : ℓ.block = (512,1,1)) (walk : steering d g)
     Operands.Needed remaining d ℓ t ((tape t).st (runs t).length) := by
   obtain ⟨_,_,_,_,free,_,_,box,_⟩ := identified hd
   obtain ⟨_,cert⟩ := certificate hd
-  have h := checked.blocks ℓ one
+  have h := checked.blocks ℓ one H.cluster
   have live : (tape t).Live (runs t).length := ⟨le_rfl,clean⟩
   obtain ⟨ha',hi⟩ := h.bounds t
   obtain ⟨elected,_,window,_,start,_⟩ := h.entry win t
@@ -131,7 +131,7 @@ theorem progress (one : ℓ.block = (512,1,1)) (walk : steering d g)
   let T := Function.update traces t x
   have eq : T t = x := Function.update_self ..
   obtain ⟨name,inj,_,hn,_⟩ := he.upTo
-  have A := admitted hd one boxes ha hr T he checked walk adm inj hn
+  have A := admitted hd one H.cluster boxes ha hr T he checked walk adm inj hn
   obtain ⟨_,cert⟩ := certificate hd
   obtain ⟨_,win,v,path⟩ := A.plan
   have tr := trace hd ha one H cert checked hr he adm (fun u => clean (T u).last_run) path

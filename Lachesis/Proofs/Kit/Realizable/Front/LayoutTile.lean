@@ -194,10 +194,10 @@ theorem tile {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat × Nat
       (ex.trans ((congrArg some hfst).trans ey.symm))
     exact ⟨Prod.ext hfst hsnd,hbc⟩
 
-/-- Destination uniqueness before placement or multicast. -/
+/-- Destination uniqueness before placement or multicast, through a map the launch places. -/
 theorem copies {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {s : TState Reg} {dw sw : Win}
-    {dst src : Nat} {sz : Span Reg} {ps : List (Option Nat × Nat)} (hm : Elements ℓ)
-    (h : (ℓ.env d c t).copies s dw sw dst src sz = some ps) : (ps.map Prod.snd).Nodup := by
+    {dst src a : Nat} {sz : Span Reg} {ps : List (Option Nat × Nat)} (hm : Elements ℓ)
+    (h : (ℓ.env d c t).copies s dw sw dst src ((ℓ.env d c t).tmap a) sz = some ps) : (ps.map Prod.snd).Nodup := by
   cases sz with
   | bytes k =>
     simp only [Env.copies,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h

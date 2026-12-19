@@ -1,0 +1,1029 @@
+== 13.3  R1: mbar F (arrive.relaxed.cluster after the before-fence; consumer after-fence)  (_Z1kILi1ELi5ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  2690  STTM tmem[UR8], R27                                              wr=- rd=0 wait=-
+  26a0  IMAD.U32 R14, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  26b0  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  26c0  NOP                                                              wr=- rd=- wait=5
+  26d0  ISETP.NE.U32.AND P0, PT, R118, RZ, PT                            wr=- rd=- wait=-
+  26e0  VIADD R16, R14, 0x10                                             wr=- rd=- wait=-
+  26f0  IMAD.U32 R9, RZ, RZ, UR5                                         wr=- rd=- wait=-
+  2700  LEA R16, R9, R16, 0x18                                           wr=- rd=- wait=-
+  2710  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R16+URZ], RZ                      wr=- rd=5 wait=-
+  2720  S2UR UR4, SR_CLOCKLO                                             wr=0 rd=- wait=-
+  2730  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0da0  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R18+URZ], R17                wr=0 rd=- wait=-
+  0db0  ISETP.LT.U32.AND P1, PT, R16.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0dc0  VIADD R16, R16, 0x1                                              wr=- rd=- wait=-
+  0dd0  @!P0 BRA P1, 0xd90                                               wr=- rd=- wait=0
+  0de0  BSYNC B2                                                         wr=- rd=- wait=-
+  0df0  IMAD.IADD R11, R11, 0x1, R16                                     wr=- rd=- wait=-
+  0e00  @P0 BRA 0xea0                                                    wr=- rd=- wait=-
+  0e10  ISETP.NE.U32.AND P0, PT, R118, RZ, PT                            wr=- rd=- wait=-
+  0e20  VIADD R2, R2, 0x1                                                wr=- rd=- wait=-
+  0e30  @P0 BRA 0x27c0                                                   wr=- rd=- wait=-
+  0e40  VIADD R16, R14, 0x400                                            wr=- rd=- wait=-
+  0e50  IMAD.MOV.U32 R17, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0e60  LEA R16, R9, R16, 0x18                                           wr=- rd=- wait=-
+  0e70  IMAD R16, R23, 0x4, R16                                          wr=- rd=- wait=-
+  0e80  STS [R16+0xe000], R17                                            wr=- rd=0 wait=-
+  0e90  BRA 0x27c0                                                       wr=- rd=- wait=-
+  0ea0  ISETP.NE.U32.AND P4, PT, R118, RZ, PT                            wr=- rd=- wait=-
+  0eb0  NOP                                                              wr=- rd=- wait=-
+  0ec0  CS2R.32 R18, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0ed0  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0ee0  LDTM R16, tmem[UR8]                                              wr=0 rd=- wait=-
+== 13.3  R2: rlx F (st.relaxed flag after the before-fence; consumer after-fence)  (_Z1kILi1ELi6ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  2740  STTM tmem[UR9], R25                                              wr=- rd=0 wait=-
+  2750  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2760  NOP                                                              wr=- rd=- wait=5
+  2770  STS [R11], R26                                                   wr=- rd=0 wait=-
+  2780  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  2790  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+ consumer
+  0df0  LDS R5, [R11]                                                    wr=0 rd=- wait=-
+  0e00  ISETP.GE.U32.AND P0, PT, R4.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e10  VIADD R6, R4, 0x1                                                wr=- rd=- wait=-
+  0e20  YIELD                                                            wr=- rd=- wait=-
+  0e30  IMAD.MOV.U32 R4, RZ, RZ, R6                                      wr=- rd=- wait=-
+  0e40  ISETP.NE.U32.AND P1, PT, R5, R26, PT                             wr=- rd=- wait=0
+  0e50  @!P0 BRA P1, 0xdf0                                               wr=- rd=- wait=-
+  0e60  BSYNC B2                                                         wr=- rd=- wait=-
+  0e70  ISETP.NE.U32.AND P0, PT, R5, R26, PT                             wr=- rd=- wait=-
+  0e80  IMAD.IADD R9, R9, 0x1, R6                                        wr=- rd=- wait=-
+  0e90  @!P0 BRA 0xf50                                                   wr=- rd=- wait=-
+  0ea0  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0eb0  VIADD R3, R3, 0x1                                                wr=- rd=- wait=-
+  0ec0  @P0 BRA 0x2850                                                   wr=- rd=- wait=-
+  0ed0  S2UR UR5, SR_CgaCtaId                                            wr=0 rd=- wait=-
+  0ee0  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  0ef0  IMAD.MOV.U32 R5, RZ, RZ, -0x1                                    wr=- rd=- wait=-
+  0f00  UIADD3 UR4, UPT, UPT, UR4, 0x400, URZ                            wr=- rd=- wait=-
+  0f10  ULEA UR4, UR5, UR4, 0x18                                         wr=- rd=- wait=0
+  0f20  LEA R4, R18, UR4, 0x2                                            wr=- rd=- wait=-
+  0f30  STS [R4+0xe000], R5                                              wr=- rd=0 wait=-
+  0f40  BRA 0x2850                                                       wr=- rd=- wait=-
+  0f50  ISETP.NE.U32.AND P4, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0f60  NOP                                                              wr=- rd=- wait=-
+  0f70  CS2R.32 R6, SR_CLOCKLO                                           wr=- rd=- wait=-
+  0f80  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f90  LDTM R4, tmem[UR9]                                               wr=0 rd=- wait=-
+== 13.3  R3: mbar Q (no before-fence)  (_Z1kILi1ELi5ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  2690  STTM tmem[UR8], R27                                              wr=- rd=0 wait=-
+  26a0  IMAD.U32 R14, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  26b0  FENCE.VIEW.ASYNC.T                                               wr=0 rd=- wait=-
+  26c0  ISETP.NE.U32.AND P0, PT, R118, RZ, PT                            wr=- rd=- wait=-
+  26d0  VIADD R16, R14, 0x10                                             wr=- rd=- wait=-
+  26e0  IMAD.U32 R9, RZ, RZ, UR5                                         wr=- rd=- wait=5
+  26f0  LEA R16, R9, R16, 0x18                                           wr=- rd=- wait=-
+  2700  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R16+URZ], RZ                      wr=- rd=0 wait=0
+  2710  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+  2720  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0da0  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R18+URZ], R17                wr=0 rd=- wait=-
+  0db0  ISETP.LT.U32.AND P1, PT, R16.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0dc0  VIADD R16, R16, 0x1                                              wr=- rd=- wait=-
+  0dd0  @!P0 BRA P1, 0xd90                                               wr=- rd=- wait=0
+  0de0  BSYNC B2                                                         wr=- rd=- wait=-
+  0df0  IMAD.IADD R11, R11, 0x1, R16                                     wr=- rd=- wait=-
+  0e00  @P0 BRA 0xea0                                                    wr=- rd=- wait=-
+  0e10  ISETP.NE.U32.AND P0, PT, R118, RZ, PT                            wr=- rd=- wait=-
+  0e20  VIADD R2, R2, 0x1                                                wr=- rd=- wait=-
+  0e30  @P0 BRA 0x27b0                                                   wr=- rd=- wait=-
+  0e40  VIADD R16, R14, 0x400                                            wr=- rd=- wait=-
+  0e50  IMAD.MOV.U32 R17, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0e60  LEA R16, R9, R16, 0x18                                           wr=- rd=- wait=-
+  0e70  IMAD R16, R23, 0x4, R16                                          wr=- rd=- wait=-
+  0e80  STS [R16+0xe000], R17                                            wr=- rd=0 wait=-
+  0e90  BRA 0x27b0                                                       wr=- rd=- wait=-
+  0ea0  ISETP.NE.U32.AND P4, PT, R118, RZ, PT                            wr=- rd=- wait=-
+  0eb0  NOP                                                              wr=- rd=- wait=-
+  0ec0  CS2R.32 R18, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0ed0  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0ee0  LDTM R16, tmem[UR8]                                              wr=0 rd=- wait=-
+== 13.3  R4: mbar F, no consumer after-fence  (_Z1kILi1ELi5ELi1ELi4ELi1ELi0EEv6Params)
+ producer
+  2680  STTM tmem[UR8], R27                                              wr=- rd=0 wait=-
+  2690  IMAD.U32 R14, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  26a0  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  26b0  NOP                                                              wr=- rd=- wait=5
+  26c0  ISETP.NE.U32.AND P0, PT, R118, RZ, PT                            wr=- rd=- wait=-
+  26d0  VIADD R16, R14, 0x10                                             wr=- rd=- wait=-
+  26e0  IMAD.U32 R9, RZ, RZ, UR5                                         wr=- rd=- wait=-
+  26f0  LEA R16, R9, R16, 0x18                                           wr=- rd=- wait=-
+  2700  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R16+URZ], RZ                      wr=- rd=5 wait=-
+  2710  S2UR UR4, SR_CLOCKLO                                             wr=0 rd=- wait=-
+  2720  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0da0  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R18+URZ], R17                wr=0 rd=- wait=-
+  0db0  ISETP.LT.U32.AND P1, PT, R16.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0dc0  VIADD R16, R16, 0x1                                              wr=- rd=- wait=-
+  0dd0  @!P0 BRA P1, 0xd90                                               wr=- rd=- wait=0
+  0de0  BSYNC B2                                                         wr=- rd=- wait=-
+  0df0  IMAD.IADD R11, R11, 0x1, R16                                     wr=- rd=- wait=-
+  0e00  @P0 BRA 0xea0                                                    wr=- rd=- wait=-
+  0e10  ISETP.NE.U32.AND P0, PT, R118, RZ, PT                            wr=- rd=- wait=-
+  0e20  VIADD R2, R2, 0x1                                                wr=- rd=- wait=-
+  0e30  @P0 BRA 0x27b0                                                   wr=- rd=- wait=-
+  0e40  VIADD R16, R14, 0x400                                            wr=- rd=- wait=-
+  0e50  IMAD.MOV.U32 R17, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0e60  LEA R16, R9, R16, 0x18                                           wr=- rd=- wait=-
+  0e70  IMAD R16, R23, 0x4, R16                                          wr=- rd=- wait=-
+  0e80  STS [R16+0xe000], R17                                            wr=- rd=0 wait=-
+  0e90  BRA 0x27b0                                                       wr=- rd=- wait=-
+  0ea0  ISETP.NE.U32.AND P4, PT, R118, RZ, PT                            wr=- rd=- wait=-
+  0eb0  CS2R.32 R18, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0ec0  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0ed0  LDTM R16, tmem[UR8]                                              wr=0 rd=- wait=-
+== 13.3  rlx Q (no before-fence)  (_Z1kILi1ELi6ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  2740  STTM tmem[UR9], R25                                              wr=- rd=0 wait=-
+  2750  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2760  STS [R11], R26                                                   wr=- rd=0 wait=5
+  2770  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  2780  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+ consumer
+  0df0  LDS R5, [R11]                                                    wr=0 rd=- wait=-
+  0e00  ISETP.GE.U32.AND P0, PT, R4.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e10  VIADD R6, R4, 0x1                                                wr=- rd=- wait=-
+  0e20  YIELD                                                            wr=- rd=- wait=-
+  0e30  IMAD.MOV.U32 R4, RZ, RZ, R6                                      wr=- rd=- wait=-
+  0e40  ISETP.NE.U32.AND P1, PT, R5, R26, PT                             wr=- rd=- wait=0
+  0e50  @!P0 BRA P1, 0xdf0                                               wr=- rd=- wait=-
+  0e60  BSYNC B2                                                         wr=- rd=- wait=-
+  0e70  ISETP.NE.U32.AND P0, PT, R5, R26, PT                             wr=- rd=- wait=-
+  0e80  IMAD.IADD R9, R9, 0x1, R6                                        wr=- rd=- wait=-
+  0e90  @!P0 BRA 0xf50                                                   wr=- rd=- wait=-
+  0ea0  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0eb0  VIADD R3, R3, 0x1                                                wr=- rd=- wait=-
+  0ec0  @P0 BRA 0x2840                                                   wr=- rd=- wait=-
+  0ed0  S2UR UR5, SR_CgaCtaId                                            wr=0 rd=- wait=-
+  0ee0  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  0ef0  IMAD.MOV.U32 R5, RZ, RZ, -0x1                                    wr=- rd=- wait=-
+  0f00  UIADD3 UR4, UPT, UPT, UR4, 0x400, URZ                            wr=- rd=- wait=-
+  0f10  ULEA UR4, UR5, UR4, 0x18                                         wr=- rd=- wait=0
+  0f20  LEA R4, R18, UR4, 0x2                                            wr=- rd=- wait=-
+  0f30  STS [R4+0xe000], R5                                              wr=- rd=0 wait=-
+  0f40  BRA 0x2840                                                       wr=- rd=- wait=-
+  0f50  ISETP.NE.U32.AND P4, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0f60  NOP                                                              wr=- rd=- wait=-
+  0f70  CS2R.32 R6, SR_CLOCKLO                                           wr=- rd=- wait=-
+  0f80  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f90  LDTM R4, tmem[UR9]                                               wr=0 rd=- wait=-
+== 12.9  R1: mbar F (arrive.relaxed.cluster after the before-fence; consumer after-fence)  (_Z1kILi1ELi5ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  2550  STTM tmem[UR8], R26                                              wr=- rd=0 wait=-
+  2560  MOV R27, UR4                                                     wr=- rd=- wait=-
+  2570  FENCE.VIEW.ASYNC.T                                               wr=3 rd=- wait=-
+  2580  NOP                                                              wr=- rd=- wait=3
+  2590  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  25a0  VIADD R17, R27, 0x10                                             wr=- rd=- wait=-
+  25b0  IMAD.U32 R28, RZ, RZ, UR5                                        wr=- rd=- wait=5
+  25c0  LEA R17, R28, R17, 0x18                                          wr=- rd=- wait=-
+  25d0  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R17+URZ], RZ                      wr=- rd=3 wait=-
+  25e0  CS2R R16, SR_CLOCKLO                                             wr=- rd=- wait=3
+  25f0  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0f20  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R30+URZ], R17                wr=0 rd=- wait=-
+  0f30  ISETP.LT.U32.AND P1, PT, R16.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0f40  VIADD R16, R16, 0x1                                              wr=- rd=- wait=-
+  0f50  @!P0 BRA P1, 0xf10                                               wr=- rd=- wait=0
+  0f60  BSYNC B2                                                         wr=- rd=- wait=-
+  0f70  IMAD.IADD R3, R3, 0x1, R16                                       wr=- rd=- wait=-
+  0f80  @P0 BRA 0x1000                                                   wr=- rd=- wait=-
+  0f90  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0fa0  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0fb0  @P0 BRA 0x2650                                                   wr=- rd=- wait=-
+  0fc0  IMAD R16, R23, 0x4, R0                                           wr=- rd=- wait=-
+  0fd0  IMAD.MOV.U32 R17, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0fe0  STS [R16+0xe000], R17                                            wr=- rd=3 wait=-
+  0ff0  BRA 0x2650                                                       wr=- rd=- wait=-
+  1000  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  1010  NOP                                                              wr=- rd=- wait=-
+  1020  CS2R R16, SR_CLOCKLO                                             wr=- rd=- wait=-
+  1030  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  1040  NOP                                                              wr=- rd=- wait=-
+  1050  LDTM R17, tmem[UR8]                                              wr=0 rd=- wait=-
+== 12.9  R2: rlx F (st.relaxed flag after the before-fence; consumer after-fence)  (_Z1kILi1ELi6ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  2520  STTM tmem[UR8], R28                                              wr=- rd=0 wait=-
+  2530  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2540  NOP                                                              wr=- rd=- wait=5
+  2550  STS [R18], R26                                                   wr=- rd=0 wait=-
+  2560  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2570  CS2R R10, SR_CLOCKLO                                             wr=- rd=- wait=-
+ consumer
+  0ed0  LDS R11, [R18]                                                   wr=0 rd=- wait=-
+  0ee0  ISETP.GE.U32.AND P0, PT, R10.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0ef0  VIADD R16, R10, 0x1                                              wr=- rd=- wait=-
+  0f00  YIELD                                                            wr=- rd=- wait=-
+  0f10  IMAD.MOV.U32 R10, RZ, RZ, R16                                    wr=- rd=- wait=-
+  0f20  ISETP.NE.AND P1, PT, R11, R26, PT                                wr=- rd=- wait=0
+  0f30  @!P0 BRA P1, 0xed0                                               wr=- rd=- wait=-
+  0f40  BSYNC B2                                                         wr=- rd=- wait=-
+  0f50  ISETP.NE.AND P0, PT, R11, R26, PT                                wr=- rd=- wait=-
+  0f60  IMAD.IADD R3, R3, 0x1, R16                                       wr=- rd=- wait=-
+  0f70  @!P0 BRA 0xff0                                                   wr=- rd=- wait=-
+  0f80  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f90  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0fa0  @P0 BRA 0x25e0                                                   wr=- rd=- wait=-
+  0fb0  IMAD R10, R25, 0x4, R0                                           wr=- rd=- wait=-
+  0fc0  IMAD.MOV.U32 R11, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0fd0  STS [R10+0xe000], R11                                            wr=- rd=4 wait=-
+  0fe0  BRA 0x25e0                                                       wr=- rd=- wait=-
+  0ff0  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  1000  NOP                                                              wr=- rd=- wait=-
+  1010  CS2R R10, SR_CLOCKLO                                             wr=- rd=- wait=-
+  1020  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  1030  NOP                                                              wr=- rd=- wait=-
+  1040  LDTM R11, tmem[UR8]                                              wr=0 rd=- wait=-
+== 12.9  R3: mbar Q (no before-fence)  (_Z1kILi1ELi5ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  2550  STTM tmem[UR8], R26                                              wr=- rd=0 wait=-
+  2560  MOV R27, UR4                                                     wr=- rd=- wait=-
+  2570  FENCE.VIEW.ASYNC.T                                               wr=3 rd=- wait=-
+  2580  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2590  VIADD R17, R27, 0x10                                             wr=- rd=- wait=-
+  25a0  IMAD.U32 R28, RZ, RZ, UR5                                        wr=- rd=- wait=5
+  25b0  LEA R17, R28, R17, 0x18                                          wr=- rd=- wait=-
+  25c0  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R17+URZ], RZ                      wr=- rd=3 wait=3
+  25d0  CS2R R16, SR_CLOCKLO                                             wr=- rd=- wait=3
+  25e0  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0f20  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R30+URZ], R17                wr=0 rd=- wait=-
+  0f30  ISETP.LT.U32.AND P1, PT, R16.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0f40  VIADD R16, R16, 0x1                                              wr=- rd=- wait=-
+  0f50  @!P0 BRA P1, 0xf10                                               wr=- rd=- wait=0
+  0f60  BSYNC B2                                                         wr=- rd=- wait=-
+  0f70  IMAD.IADD R3, R3, 0x1, R16                                       wr=- rd=- wait=-
+  0f80  @P0 BRA 0x1000                                                   wr=- rd=- wait=-
+  0f90  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0fa0  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0fb0  @P0 BRA 0x2640                                                   wr=- rd=- wait=-
+  0fc0  IMAD R16, R23, 0x4, R0                                           wr=- rd=- wait=-
+  0fd0  IMAD.MOV.U32 R17, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0fe0  STS [R16+0xe000], R17                                            wr=- rd=3 wait=-
+  0ff0  BRA 0x2640                                                       wr=- rd=- wait=-
+  1000  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  1010  NOP                                                              wr=- rd=- wait=-
+  1020  CS2R R16, SR_CLOCKLO                                             wr=- rd=- wait=-
+  1030  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  1040  NOP                                                              wr=- rd=- wait=-
+  1050  LDTM R17, tmem[UR8]                                              wr=0 rd=- wait=-
+== 12.9  R4: mbar F, no consumer after-fence  (_Z1kILi1ELi5ELi1ELi4ELi1ELi0EEv6Params)
+ producer
+  2540  STTM tmem[UR8], R26                                              wr=- rd=0 wait=-
+  2550  MOV R27, UR4                                                     wr=- rd=- wait=-
+  2560  FENCE.VIEW.ASYNC.T                                               wr=3 rd=- wait=-
+  2570  NOP                                                              wr=- rd=- wait=3
+  2580  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2590  VIADD R17, R27, 0x10                                             wr=- rd=- wait=-
+  25a0  IMAD.U32 R28, RZ, RZ, UR5                                        wr=- rd=- wait=5
+  25b0  LEA R17, R28, R17, 0x18                                          wr=- rd=- wait=-
+  25c0  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R17+URZ], RZ                      wr=- rd=3 wait=-
+  25d0  CS2R R16, SR_CLOCKLO                                             wr=- rd=- wait=3
+  25e0  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0f20  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R30+URZ], R17                wr=0 rd=- wait=-
+  0f30  ISETP.LT.U32.AND P1, PT, R16.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0f40  VIADD R16, R16, 0x1                                              wr=- rd=- wait=-
+  0f50  @!P0 BRA P1, 0xf10                                               wr=- rd=- wait=0
+  0f60  BSYNC B2                                                         wr=- rd=- wait=-
+  0f70  IMAD.IADD R3, R3, 0x1, R16                                       wr=- rd=- wait=-
+  0f80  @P0 BRA 0x1000                                                   wr=- rd=- wait=-
+  0f90  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0fa0  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0fb0  @P0 BRA 0x2640                                                   wr=- rd=- wait=-
+  0fc0  IMAD R16, R23, 0x4, R0                                           wr=- rd=- wait=-
+  0fd0  IMAD.MOV.U32 R17, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0fe0  STS [R16+0xe000], R17                                            wr=- rd=0 wait=-
+  0ff0  BRA 0x2640                                                       wr=- rd=- wait=-
+  1000  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  1010  CS2R R16, SR_CLOCKLO                                             wr=- rd=- wait=-
+  1020  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  1030  NOP                                                              wr=- rd=- wait=-
+  1040  LDTM R17, tmem[UR8]                                              wr=0 rd=- wait=-
+== 12.9  rlx Q (no before-fence)  (_Z1kILi1ELi6ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  2520  STTM tmem[UR8], R28                                              wr=- rd=0 wait=-
+  2530  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2540  STS [R18], R26                                                   wr=- rd=0 wait=-
+  2550  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2560  CS2R R10, SR_CLOCKLO                                             wr=- rd=- wait=-
+ consumer
+  0ed0  LDS R11, [R18]                                                   wr=0 rd=- wait=-
+  0ee0  ISETP.GE.U32.AND P0, PT, R10.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0ef0  VIADD R16, R10, 0x1                                              wr=- rd=- wait=-
+  0f00  YIELD                                                            wr=- rd=- wait=-
+  0f10  IMAD.MOV.U32 R10, RZ, RZ, R16                                    wr=- rd=- wait=-
+  0f20  ISETP.NE.AND P1, PT, R11, R26, PT                                wr=- rd=- wait=0
+  0f30  @!P0 BRA P1, 0xed0                                               wr=- rd=- wait=-
+  0f40  BSYNC B2                                                         wr=- rd=- wait=-
+  0f50  ISETP.NE.AND P0, PT, R11, R26, PT                                wr=- rd=- wait=-
+  0f60  IMAD.IADD R3, R3, 0x1, R16                                       wr=- rd=- wait=-
+  0f70  @!P0 BRA 0xff0                                                   wr=- rd=- wait=-
+  0f80  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f90  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0fa0  @P0 BRA 0x25d0                                                   wr=- rd=- wait=-
+  0fb0  IMAD R10, R25, 0x4, R0                                           wr=- rd=- wait=-
+  0fc0  IMAD.MOV.U32 R11, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0fd0  STS [R10+0xe000], R11                                            wr=- rd=4 wait=-
+  0fe0  BRA 0x25d0                                                       wr=- rd=- wait=-
+  0ff0  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  1000  NOP                                                              wr=- rd=- wait=-
+  1010  CS2R R10, SR_CLOCKLO                                             wr=- rd=- wait=-
+  1020  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  1030  NOP                                                              wr=- rd=- wait=-
+  1040  LDTM R11, tmem[UR8]                                              wr=0 rd=- wait=-
+== 13.0  R1: mbar F (arrive.relaxed.cluster after the before-fence; consumer after-fence)  (_Z1kILi1ELi5ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  2430  STTM tmem[UR8], R29                                              wr=- rd=0 wait=-
+  2440  IMAD.U32 R11, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  2450  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2460  NOP                                                              wr=- rd=- wait=5
+  2470  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2480  VIADD R9, R11, 0x10                                              wr=- rd=- wait=-
+  2490  IMAD.U32 R26, RZ, RZ, UR5                                        wr=- rd=- wait=-
+  24a0  LEA R9, R26, R9, 0x18                                            wr=- rd=- wait=-
+  24b0  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R9+URZ], RZ                       wr=- rd=5 wait=-
+  24c0  S2UR UR4, SR_CLOCKLO                                             wr=0 rd=- wait=-
+  24d0  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0e50  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R10+URZ], R9                 wr=0 rd=- wait=-
+  0e60  ISETP.LT.U32.AND P1, PT, R8.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e70  VIADD R8, R8, 0x1                                                wr=- rd=- wait=-
+  0e80  @!P0 BRA P1, 0xe40                                               wr=- rd=- wait=0
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  IADD3 R14, PT, PT, R14, R8, RZ                                   wr=- rd=- wait=-
+  0eb0  @P0 BRA 0xf30                                                    wr=- rd=- wait=-
+  0ec0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0ed0  VIADD R13, R13, 0x1                                              wr=- rd=- wait=-
+  0ee0  @P0 BRA 0x2540                                                   wr=- rd=- wait=-
+  0ef0  IMAD R8, R24, 0x4, R19                                           wr=- rd=- wait=-
+  0f00  IMAD.MOV.U32 R9, RZ, RZ, -0x1                                    wr=- rd=- wait=-
+  0f10  STS [R8+0xe000], R9                                              wr=- rd=1 wait=-
+  0f20  BRA 0x2540                                                       wr=- rd=- wait=-
+  0f30  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f40  NOP                                                              wr=- rd=- wait=-
+  0f50  CS2R.32 R10, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f60  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f70  LDTM R8, tmem[UR8]                                               wr=0 rd=- wait=-
+== 13.0  R2: rlx F (st.relaxed flag after the before-fence; consumer after-fence)  (_Z1kILi1ELi6ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  2420  STTM tmem[UR8], R29                                              wr=- rd=0 wait=-
+  2430  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2440  NOP                                                              wr=- rd=- wait=5
+  2450  STS [R17], R26                                                   wr=- rd=0 wait=-
+  2460  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2470  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+ consumer
+  0e20  LDS R9, [R17]                                                    wr=0 rd=- wait=-
+  0e30  ISETP.GE.U32.AND P0, PT, R8.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e40  VIADD R11, R8, 0x1                                               wr=- rd=- wait=-
+  0e50  YIELD                                                            wr=- rd=- wait=-
+  0e60  IMAD.MOV.U32 R8, RZ, RZ, R11                                     wr=- rd=- wait=-
+  0e70  ISETP.NE.AND P1, PT, R9, R26, PT                                 wr=- rd=- wait=0
+  0e80  @!P0 BRA P1, 0xe20                                               wr=- rd=- wait=-
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  ISETP.NE.AND P0, PT, R9, R26, PT                                 wr=- rd=- wait=-
+  0eb0  IMAD.IADD R14, R14, 0x1, R11                                     wr=- rd=- wait=-
+  0ec0  @!P0 BRA 0xf40                                                   wr=- rd=- wait=-
+  0ed0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0ee0  VIADD R13, R13, 0x1                                              wr=- rd=- wait=-
+  0ef0  @P0 BRA 0x24f0                                                   wr=- rd=- wait=-
+  0f00  IMAD R8, R25, 0x4, R20                                           wr=- rd=- wait=-
+  0f10  IMAD.MOV.U32 R9, RZ, RZ, -0x1                                    wr=- rd=- wait=-
+  0f20  STS [R8+0xe000], R9                                              wr=- rd=1 wait=-
+  0f30  BRA 0x24f0                                                       wr=- rd=- wait=-
+  0f40  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f50  NOP                                                              wr=- rd=- wait=-
+  0f60  CS2R.32 R10, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f70  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f80  LDTM R8, tmem[UR8]                                               wr=0 rd=- wait=-
+== 13.0  R3: mbar Q (no before-fence)  (_Z1kILi1ELi5ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  2430  STTM tmem[UR8], R29                                              wr=- rd=0 wait=-
+  2440  IMAD.U32 R11, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  2450  FENCE.VIEW.ASYNC.T                                               wr=0 rd=- wait=-
+  2460  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2470  VIADD R9, R11, 0x10                                              wr=- rd=- wait=-
+  2480  IMAD.U32 R26, RZ, RZ, UR5                                        wr=- rd=- wait=5
+  2490  LEA R9, R26, R9, 0x18                                            wr=- rd=- wait=-
+  24a0  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R9+URZ], RZ                       wr=- rd=0 wait=0
+  24b0  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+  24c0  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0e50  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R10+URZ], R9                 wr=0 rd=- wait=-
+  0e60  ISETP.LT.U32.AND P1, PT, R8.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e70  VIADD R8, R8, 0x1                                                wr=- rd=- wait=-
+  0e80  @!P0 BRA P1, 0xe40                                               wr=- rd=- wait=0
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  IADD3 R14, PT, PT, R14, R8, RZ                                   wr=- rd=- wait=-
+  0eb0  @P0 BRA 0xf30                                                    wr=- rd=- wait=-
+  0ec0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0ed0  VIADD R13, R13, 0x1                                              wr=- rd=- wait=-
+  0ee0  @P0 BRA 0x2530                                                   wr=- rd=- wait=-
+  0ef0  IMAD R8, R24, 0x4, R19                                           wr=- rd=- wait=-
+  0f00  IMAD.MOV.U32 R9, RZ, RZ, -0x1                                    wr=- rd=- wait=-
+  0f10  STS [R8+0xe000], R9                                              wr=- rd=1 wait=-
+  0f20  BRA 0x2530                                                       wr=- rd=- wait=-
+  0f30  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f40  NOP                                                              wr=- rd=- wait=-
+  0f50  CS2R.32 R10, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f60  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f70  LDTM R8, tmem[UR8]                                               wr=0 rd=- wait=-
+== 13.0  R4: mbar F, no consumer after-fence  (_Z1kILi1ELi5ELi1ELi4ELi1ELi0EEv6Params)
+ producer
+  2420  STTM tmem[UR8], R29                                              wr=- rd=0 wait=-
+  2430  IMAD.U32 R11, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  2440  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2450  NOP                                                              wr=- rd=- wait=5
+  2460  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2470  VIADD R9, R11, 0x10                                              wr=- rd=- wait=-
+  2480  IMAD.U32 R26, RZ, RZ, UR5                                        wr=- rd=- wait=-
+  2490  LEA R9, R26, R9, 0x18                                            wr=- rd=- wait=-
+  24a0  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R9+URZ], RZ                       wr=- rd=5 wait=-
+  24b0  S2UR UR4, SR_CLOCKLO                                             wr=0 rd=- wait=-
+  24c0  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0e50  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R10+URZ], R9                 wr=0 rd=- wait=-
+  0e60  ISETP.LT.U32.AND P1, PT, R8.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e70  VIADD R8, R8, 0x1                                                wr=- rd=- wait=-
+  0e80  @!P0 BRA P1, 0xe40                                               wr=- rd=- wait=0
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  IADD3 R14, PT, PT, R14, R8, RZ                                   wr=- rd=- wait=-
+  0eb0  @P0 BRA 0xf30                                                    wr=- rd=- wait=-
+  0ec0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0ed0  VIADD R13, R13, 0x1                                              wr=- rd=- wait=-
+  0ee0  @P0 BRA 0x2530                                                   wr=- rd=- wait=-
+  0ef0  IMAD R8, R24, 0x4, R19                                           wr=- rd=- wait=-
+  0f00  IMAD.MOV.U32 R9, RZ, RZ, -0x1                                    wr=- rd=- wait=-
+  0f10  STS [R8+0xe000], R9                                              wr=- rd=0 wait=-
+  0f20  BRA 0x2530                                                       wr=- rd=- wait=-
+  0f30  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f40  CS2R.32 R10, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f50  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f60  LDTM R8, tmem[UR8]                                               wr=0 rd=- wait=-
+== 13.0  rlx Q (no before-fence)  (_Z1kILi1ELi6ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  2420  STTM tmem[UR8], R29                                              wr=- rd=0 wait=-
+  2430  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2440  STS [R17], R26                                                   wr=- rd=0 wait=5
+  2450  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2460  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+ consumer
+  0e20  LDS R9, [R17]                                                    wr=0 rd=- wait=-
+  0e30  ISETP.GE.U32.AND P0, PT, R8.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e40  VIADD R11, R8, 0x1                                               wr=- rd=- wait=-
+  0e50  YIELD                                                            wr=- rd=- wait=-
+  0e60  IMAD.MOV.U32 R8, RZ, RZ, R11                                     wr=- rd=- wait=-
+  0e70  ISETP.NE.AND P1, PT, R9, R26, PT                                 wr=- rd=- wait=0
+  0e80  @!P0 BRA P1, 0xe20                                               wr=- rd=- wait=-
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  ISETP.NE.AND P0, PT, R9, R26, PT                                 wr=- rd=- wait=-
+  0eb0  IMAD.IADD R14, R14, 0x1, R11                                     wr=- rd=- wait=-
+  0ec0  @!P0 BRA 0xf40                                                   wr=- rd=- wait=-
+  0ed0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0ee0  VIADD R13, R13, 0x1                                              wr=- rd=- wait=-
+  0ef0  @P0 BRA 0x24e0                                                   wr=- rd=- wait=-
+  0f00  IMAD R8, R25, 0x4, R20                                           wr=- rd=- wait=-
+  0f10  IMAD.MOV.U32 R9, RZ, RZ, -0x1                                    wr=- rd=- wait=-
+  0f20  STS [R8+0xe000], R9                                              wr=- rd=1 wait=-
+  0f30  BRA 0x24e0                                                       wr=- rd=- wait=-
+  0f40  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f50  NOP                                                              wr=- rd=- wait=-
+  0f60  CS2R.32 R10, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f70  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f80  LDTM R8, tmem[UR8]                                               wr=0 rd=- wait=-
+== 13.1  R1: mbar F (arrive.relaxed.cluster after the before-fence; consumer after-fence)  (_Z1kILi1ELi5ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  2470  STTM tmem[UR8], R25                                              wr=- rd=0 wait=-
+  2480  IMAD.U32 R26, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  2490  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  24a0  NOP                                                              wr=- rd=- wait=5
+  24b0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  24c0  VIADD R14, R26, 0x10                                             wr=- rd=- wait=-
+  24d0  IMAD.U32 R27, RZ, RZ, UR5                                        wr=- rd=- wait=-
+  24e0  LEA R14, R27, R14, 0x18                                          wr=- rd=- wait=-
+  24f0  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R14+URZ], RZ                      wr=- rd=5 wait=-
+  2500  S2UR UR4, SR_CLOCKLO                                             wr=0 rd=- wait=-
+  2510  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0e50  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R16+URZ], R15                wr=0 rd=- wait=-
+  0e60  ISETP.LT.U32.AND P1, PT, R14.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0e70  VIADD R14, R14, 0x1                                              wr=- rd=- wait=-
+  0e80  @!P0 BRA P1, 0xe40                                               wr=- rd=- wait=0
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  IMAD.IADD R2, R2, 0x1, R14                                       wr=- rd=- wait=-
+  0eb0  @P0 BRA 0xf50                                                    wr=- rd=- wait=-
+  0ec0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0ed0  VIADD R0, R0, 0x1                                                wr=- rd=- wait=-
+  0ee0  @P0 BRA 0x25a0                                                   wr=- rd=- wait=-
+  0ef0  VIADD R14, R26, 0x400                                            wr=- rd=- wait=-
+  0f00  IMAD.MOV.U32 R17, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0f10  LEA R15, R27, R14, 0x18                                          wr=- rd=- wait=-
+  0f20  IMAD R14, R22, 0x4, R15                                          wr=- rd=- wait=-
+  0f30  STS [R14+0xe000], R17                                            wr=- rd=0 wait=-
+  0f40  BRA 0x25a0                                                       wr=- rd=- wait=-
+  0f50  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f60  NOP                                                              wr=- rd=- wait=-
+  0f70  CS2R.32 R16, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f80  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f90  LDTM R14, tmem[UR8]                                              wr=0 rd=- wait=-
+== 13.1  R2: rlx F (st.relaxed flag after the before-fence; consumer after-fence)  (_Z1kILi1ELi6ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  24d0  STTM tmem[UR13], R25                                             wr=- rd=0 wait=-
+  24e0  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  24f0  NOP                                                              wr=- rd=- wait=5
+  2500  STS [R13], R26                                                   wr=- rd=0 wait=-
+  2510  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2520  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+ consumer
+  0e50  LDS R5, [R13]                                                    wr=0 rd=- wait=-
+  0e60  ISETP.GE.U32.AND P0, PT, R4.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e70  VIADD R27, R4, 0x1                                               wr=- rd=- wait=-
+  0e80  YIELD                                                            wr=- rd=- wait=-
+  0e90  IMAD.MOV.U32 R4, RZ, RZ, R27                                     wr=- rd=- wait=-
+  0ea0  ISETP.NE.AND P1, PT, R5, R26, PT                                 wr=- rd=- wait=0
+  0eb0  @!P0 BRA P1, 0xe50                                               wr=- rd=- wait=-
+  0ec0  BSYNC B2                                                         wr=- rd=- wait=-
+  0ed0  ISETP.NE.AND P0, PT, R5, R26, PT                                 wr=- rd=- wait=-
+  0ee0  IMAD.IADD R10, R10, 0x1, R27                                     wr=- rd=- wait=-
+  0ef0  @!P0 BRA 0xfb0                                                   wr=- rd=- wait=-
+  0f00  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f10  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0f20  @P0 BRA 0x25e0                                                   wr=- rd=- wait=-
+  0f30  S2UR UR5, SR_CgaCtaId                                            wr=0 rd=- wait=-
+  0f40  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  0f50  MOV R5, 0xffffffff                                               wr=- rd=- wait=-
+  0f60  UIADD3 UR4, UPT, UPT, UR4, 0x400, URZ                            wr=- rd=- wait=-
+  0f70  ULEA UR4, UR5, UR4, 0x18                                         wr=- rd=- wait=0
+  0f80  LEA R4, R19, UR4, 0x2                                            wr=- rd=- wait=-
+  0f90  STS [R4+0xe000], R5                                              wr=- rd=0 wait=-
+  0fa0  BRA 0x25e0                                                       wr=- rd=- wait=-
+  0fb0  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0fc0  NOP                                                              wr=- rd=- wait=-
+  0fd0  CS2R.32 R6, SR_CLOCKLO                                           wr=- rd=- wait=-
+  0fe0  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0ff0  LDTM R4, tmem[UR13]                                              wr=0 rd=- wait=-
+== 13.1  R3: mbar Q (no before-fence)  (_Z1kILi1ELi5ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  2470  STTM tmem[UR8], R25                                              wr=- rd=0 wait=-
+  2480  IMAD.U32 R26, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  2490  FENCE.VIEW.ASYNC.T                                               wr=0 rd=- wait=-
+  24a0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  24b0  VIADD R14, R26, 0x10                                             wr=- rd=- wait=-
+  24c0  IMAD.U32 R27, RZ, RZ, UR5                                        wr=- rd=- wait=5
+  24d0  LEA R14, R27, R14, 0x18                                          wr=- rd=- wait=-
+  24e0  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R14+URZ], RZ                      wr=- rd=0 wait=0
+  24f0  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+  2500  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0e50  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R16+URZ], R15                wr=0 rd=- wait=-
+  0e60  ISETP.LT.U32.AND P1, PT, R14.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0e70  VIADD R14, R14, 0x1                                              wr=- rd=- wait=-
+  0e80  @!P0 BRA P1, 0xe40                                               wr=- rd=- wait=0
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  IMAD.IADD R2, R2, 0x1, R14                                       wr=- rd=- wait=-
+  0eb0  @P0 BRA 0xf50                                                    wr=- rd=- wait=-
+  0ec0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0ed0  VIADD R0, R0, 0x1                                                wr=- rd=- wait=-
+  0ee0  @P0 BRA 0x2590                                                   wr=- rd=- wait=-
+  0ef0  VIADD R14, R26, 0x400                                            wr=- rd=- wait=-
+  0f00  IMAD.MOV.U32 R17, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0f10  LEA R15, R27, R14, 0x18                                          wr=- rd=- wait=-
+  0f20  IMAD R14, R22, 0x4, R15                                          wr=- rd=- wait=-
+  0f30  STS [R14+0xe000], R17                                            wr=- rd=0 wait=-
+  0f40  BRA 0x2590                                                       wr=- rd=- wait=-
+  0f50  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f60  NOP                                                              wr=- rd=- wait=-
+  0f70  CS2R.32 R16, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f80  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f90  LDTM R14, tmem[UR8]                                              wr=0 rd=- wait=-
+== 13.1  R4: mbar F, no consumer after-fence  (_Z1kILi1ELi5ELi1ELi4ELi1ELi0EEv6Params)
+ producer
+  2460  STTM tmem[UR8], R25                                              wr=- rd=0 wait=-
+  2470  IMAD.U32 R26, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  2480  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2490  NOP                                                              wr=- rd=- wait=5
+  24a0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  24b0  VIADD R14, R26, 0x10                                             wr=- rd=- wait=-
+  24c0  IMAD.U32 R27, RZ, RZ, UR5                                        wr=- rd=- wait=-
+  24d0  LEA R14, R27, R14, 0x18                                          wr=- rd=- wait=-
+  24e0  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R14+URZ], RZ                      wr=- rd=5 wait=-
+  24f0  S2UR UR4, SR_CLOCKLO                                             wr=0 rd=- wait=-
+  2500  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0e50  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R16+URZ], R15                wr=0 rd=- wait=-
+  0e60  ISETP.LT.U32.AND P1, PT, R14.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0e70  VIADD R14, R14, 0x1                                              wr=- rd=- wait=-
+  0e80  @!P0 BRA P1, 0xe40                                               wr=- rd=- wait=0
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  IMAD.IADD R2, R2, 0x1, R14                                       wr=- rd=- wait=-
+  0eb0  @P0 BRA 0xf50                                                    wr=- rd=- wait=-
+  0ec0  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0ed0  VIADD R0, R0, 0x1                                                wr=- rd=- wait=-
+  0ee0  @P0 BRA 0x2590                                                   wr=- rd=- wait=-
+  0ef0  VIADD R14, R26, 0x400                                            wr=- rd=- wait=-
+  0f00  IMAD.MOV.U32 R17, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0f10  LEA R15, R27, R14, 0x18                                          wr=- rd=- wait=-
+  0f20  IMAD R14, R22, 0x4, R15                                          wr=- rd=- wait=-
+  0f30  STS [R14+0xe000], R17                                            wr=- rd=0 wait=-
+  0f40  BRA 0x2590                                                       wr=- rd=- wait=-
+  0f50  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f60  CS2R.32 R16, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f70  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f80  LDTM R14, tmem[UR8]                                              wr=0 rd=- wait=-
+== 13.1  rlx Q (no before-fence)  (_Z1kILi1ELi6ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  24d0  STTM tmem[UR13], R25                                             wr=- rd=0 wait=-
+  24e0  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  24f0  STS [R13], R26                                                   wr=- rd=0 wait=5
+  2500  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  2510  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+ consumer
+  0e50  LDS R5, [R13]                                                    wr=0 rd=- wait=-
+  0e60  ISETP.GE.U32.AND P0, PT, R4.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e70  VIADD R27, R4, 0x1                                               wr=- rd=- wait=-
+  0e80  YIELD                                                            wr=- rd=- wait=-
+  0e90  IMAD.MOV.U32 R4, RZ, RZ, R27                                     wr=- rd=- wait=-
+  0ea0  ISETP.NE.AND P1, PT, R5, R26, PT                                 wr=- rd=- wait=0
+  0eb0  @!P0 BRA P1, 0xe50                                               wr=- rd=- wait=-
+  0ec0  BSYNC B2                                                         wr=- rd=- wait=-
+  0ed0  ISETP.NE.AND P0, PT, R5, R26, PT                                 wr=- rd=- wait=-
+  0ee0  IMAD.IADD R10, R10, 0x1, R27                                     wr=- rd=- wait=-
+  0ef0  @!P0 BRA 0xfb0                                                   wr=- rd=- wait=-
+  0f00  ISETP.NE.AND P0, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0f10  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0f20  @P0 BRA 0x25d0                                                   wr=- rd=- wait=-
+  0f30  S2UR UR5, SR_CgaCtaId                                            wr=0 rd=- wait=-
+  0f40  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  0f50  MOV R5, 0xffffffff                                               wr=- rd=- wait=-
+  0f60  UIADD3 UR4, UPT, UPT, UR4, 0x400, URZ                            wr=- rd=- wait=-
+  0f70  ULEA UR4, UR5, UR4, 0x18                                         wr=- rd=- wait=0
+  0f80  LEA R4, R19, UR4, 0x2                                            wr=- rd=- wait=-
+  0f90  STS [R4+0xe000], R5                                              wr=- rd=0 wait=-
+  0fa0  BRA 0x25d0                                                       wr=- rd=- wait=-
+  0fb0  ISETP.NE.AND P4, PT, R117, RZ, PT                                wr=- rd=- wait=-
+  0fc0  NOP                                                              wr=- rd=- wait=-
+  0fd0  CS2R.32 R6, SR_CLOCKLO                                           wr=- rd=- wait=-
+  0fe0  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0ff0  LDTM R4, tmem[UR13]                                              wr=0 rd=- wait=-
+== 13.2  R1: mbar F (arrive.relaxed.cluster after the before-fence; consumer after-fence)  (_Z1kILi1ELi5ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  2710  STTM tmem[UR8], R25                                              wr=- rd=0 wait=-
+  2720  IMAD.U32 R24, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  2730  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2740  NOP                                                              wr=- rd=- wait=5
+  2750  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  2760  VIADD R14, R24, 0x10                                             wr=- rd=- wait=-
+  2770  IMAD.U32 R27, RZ, RZ, UR5                                        wr=- rd=- wait=-
+  2780  LEA R14, R27, R14, 0x18                                          wr=- rd=- wait=-
+  2790  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R14+URZ], RZ                      wr=- rd=5 wait=-
+  27a0  S2UR UR4, SR_CLOCKLO                                             wr=0 rd=- wait=-
+  27b0  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0e50  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R16+URZ], R15                wr=0 rd=- wait=-
+  0e60  ISETP.LT.U32.AND P1, PT, R14.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0e70  VIADD R14, R14, 0x1                                              wr=- rd=- wait=-
+  0e80  @!P0 BRA P1, 0xe40                                               wr=- rd=- wait=0
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  IMAD.IADD R2, R2, 0x1, R14                                       wr=- rd=- wait=-
+  0eb0  @P0 BRA 0xf50                                                    wr=- rd=- wait=-
+  0ec0  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0ed0  VIADD R0, R0, 0x1                                                wr=- rd=- wait=-
+  0ee0  @P0 BRA 0x2840                                                   wr=- rd=- wait=-
+  0ef0  VIADD R14, R24, 0x400                                            wr=- rd=- wait=-
+  0f00  IMAD.MOV.U32 R15, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0f10  LEA R14, R27, R14, 0x18                                          wr=- rd=- wait=-
+  0f20  IMAD R14, R21, 0x4, R14                                          wr=- rd=- wait=-
+  0f30  STS [R14+0xe000], R15                                            wr=- rd=0 wait=-
+  0f40  BRA 0x2840                                                       wr=- rd=- wait=-
+  0f50  ISETP.NE.U32.AND P4, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0f60  NOP                                                              wr=- rd=- wait=-
+  0f70  CS2R.32 R16, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f80  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f90  LDTM R14, tmem[UR8]                                              wr=0 rd=- wait=-
+== 13.2  R2: rlx F (st.relaxed flag after the before-fence; consumer after-fence)  (_Z1kILi1ELi6ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  2770  STTM tmem[UR13], R25                                             wr=- rd=0 wait=-
+  2780  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2790  NOP                                                              wr=- rd=- wait=5
+  27a0  STS [R13], R24                                                   wr=- rd=0 wait=-
+  27b0  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  27c0  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+ consumer
+  0e50  LDS R5, [R13]                                                    wr=0 rd=- wait=-
+  0e60  ISETP.GE.U32.AND P0, PT, R4.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e70  VIADD R27, R4, 0x1                                               wr=- rd=- wait=-
+  0e80  YIELD                                                            wr=- rd=- wait=-
+  0e90  IMAD.MOV.U32 R4, RZ, RZ, R27                                     wr=- rd=- wait=-
+  0ea0  ISETP.NE.U32.AND P1, PT, R5, R24, PT                             wr=- rd=- wait=0
+  0eb0  @!P0 BRA P1, 0xe50                                               wr=- rd=- wait=-
+  0ec0  BSYNC B2                                                         wr=- rd=- wait=-
+  0ed0  ISETP.NE.U32.AND P0, PT, R5, R24, PT                             wr=- rd=- wait=-
+  0ee0  IMAD.IADD R10, R10, 0x1, R27                                     wr=- rd=- wait=-
+  0ef0  @!P0 BRA 0xfb0                                                   wr=- rd=- wait=-
+  0f00  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0f10  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0f20  @P0 BRA 0x2880                                                   wr=- rd=- wait=-
+  0f30  S2UR UR5, SR_CgaCtaId                                            wr=0 rd=- wait=-
+  0f40  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  0f50  IMAD.MOV.U32 R5, RZ, RZ, -0x1                                    wr=- rd=- wait=-
+  0f60  UIADD3 UR4, UPT, UPT, UR4, 0x400, URZ                            wr=- rd=- wait=-
+  0f70  ULEA UR4, UR5, UR4, 0x18                                         wr=- rd=- wait=0
+  0f80  LEA R4, R18, UR4, 0x2                                            wr=- rd=- wait=-
+  0f90  STS [R4+0xe000], R5                                              wr=- rd=0 wait=-
+  0fa0  BRA 0x2880                                                       wr=- rd=- wait=-
+  0fb0  ISETP.NE.U32.AND P4, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0fc0  NOP                                                              wr=- rd=- wait=-
+  0fd0  CS2R.32 R6, SR_CLOCKLO                                           wr=- rd=- wait=-
+  0fe0  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0ff0  LDTM R4, tmem[UR13]                                              wr=0 rd=- wait=-
+== 13.2  R3: mbar Q (no before-fence)  (_Z1kILi1ELi5ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  2710  STTM tmem[UR8], R25                                              wr=- rd=0 wait=-
+  2720  IMAD.U32 R24, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  2730  FENCE.VIEW.ASYNC.T                                               wr=0 rd=- wait=-
+  2740  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  2750  VIADD R14, R24, 0x10                                             wr=- rd=- wait=-
+  2760  IMAD.U32 R27, RZ, RZ, UR5                                        wr=- rd=- wait=5
+  2770  LEA R14, R27, R14, 0x18                                          wr=- rd=- wait=-
+  2780  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R14+URZ], RZ                      wr=- rd=0 wait=0
+  2790  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+  27a0  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0e50  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R16+URZ], R15                wr=0 rd=- wait=-
+  0e60  ISETP.LT.U32.AND P1, PT, R14.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0e70  VIADD R14, R14, 0x1                                              wr=- rd=- wait=-
+  0e80  @!P0 BRA P1, 0xe40                                               wr=- rd=- wait=0
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  IMAD.IADD R2, R2, 0x1, R14                                       wr=- rd=- wait=-
+  0eb0  @P0 BRA 0xf50                                                    wr=- rd=- wait=-
+  0ec0  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0ed0  VIADD R0, R0, 0x1                                                wr=- rd=- wait=-
+  0ee0  @P0 BRA 0x2830                                                   wr=- rd=- wait=-
+  0ef0  VIADD R14, R24, 0x400                                            wr=- rd=- wait=-
+  0f00  IMAD.MOV.U32 R15, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0f10  LEA R14, R27, R14, 0x18                                          wr=- rd=- wait=-
+  0f20  IMAD R14, R21, 0x4, R14                                          wr=- rd=- wait=-
+  0f30  STS [R14+0xe000], R15                                            wr=- rd=0 wait=-
+  0f40  BRA 0x2830                                                       wr=- rd=- wait=-
+  0f50  ISETP.NE.U32.AND P4, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0f60  NOP                                                              wr=- rd=- wait=-
+  0f70  CS2R.32 R16, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f80  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f90  LDTM R14, tmem[UR8]                                              wr=0 rd=- wait=-
+== 13.2  R4: mbar F, no consumer after-fence  (_Z1kILi1ELi5ELi1ELi4ELi1ELi0EEv6Params)
+ producer
+  2700  STTM tmem[UR8], R25                                              wr=- rd=0 wait=-
+  2710  IMAD.U32 R24, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  2720  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2730  NOP                                                              wr=- rd=- wait=5
+  2740  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  2750  VIADD R14, R24, 0x10                                             wr=- rd=- wait=-
+  2760  IMAD.U32 R27, RZ, RZ, UR5                                        wr=- rd=- wait=-
+  2770  LEA R14, R27, R14, 0x18                                          wr=- rd=- wait=-
+  2780  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R14+URZ], RZ                      wr=- rd=5 wait=-
+  2790  S2UR UR4, SR_CLOCKLO                                             wr=0 rd=- wait=-
+  27a0  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0e50  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R16+URZ], R15                wr=0 rd=- wait=-
+  0e60  ISETP.LT.U32.AND P1, PT, R14.reuse, 0xffff, PT                   wr=- rd=- wait=-
+  0e70  VIADD R14, R14, 0x1                                              wr=- rd=- wait=-
+  0e80  @!P0 BRA P1, 0xe40                                               wr=- rd=- wait=0
+  0e90  BSYNC B2                                                         wr=- rd=- wait=-
+  0ea0  IMAD.IADD R2, R2, 0x1, R14                                       wr=- rd=- wait=-
+  0eb0  @P0 BRA 0xf50                                                    wr=- rd=- wait=-
+  0ec0  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0ed0  VIADD R0, R0, 0x1                                                wr=- rd=- wait=-
+  0ee0  @P0 BRA 0x2830                                                   wr=- rd=- wait=-
+  0ef0  VIADD R14, R24, 0x400                                            wr=- rd=- wait=-
+  0f00  IMAD.MOV.U32 R15, RZ, RZ, -0x1                                   wr=- rd=- wait=-
+  0f10  LEA R14, R27, R14, 0x18                                          wr=- rd=- wait=-
+  0f20  IMAD R14, R21, 0x4, R14                                          wr=- rd=- wait=-
+  0f30  STS [R14+0xe000], R15                                            wr=- rd=0 wait=-
+  0f40  BRA 0x2830                                                       wr=- rd=- wait=-
+  0f50  ISETP.NE.U32.AND P4, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0f60  CS2R.32 R16, SR_CLOCKLO                                          wr=- rd=- wait=-
+  0f70  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0f80  LDTM R14, tmem[UR8]                                              wr=0 rd=- wait=-
+== 13.2  rlx Q (no before-fence)  (_Z1kILi1ELi6ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  2770  STTM tmem[UR13], R25                                             wr=- rd=0 wait=-
+  2780  FENCE.VIEW.ASYNC.T                                               wr=5 rd=- wait=-
+  2790  STS [R13], R24                                                   wr=- rd=0 wait=5
+  27a0  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  27b0  S2UR UR4, SR_CLOCKLO                                             wr=5 rd=- wait=-
+ consumer
+  0e50  LDS R5, [R13]                                                    wr=0 rd=- wait=-
+  0e60  ISETP.GE.U32.AND P0, PT, R4.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0e70  VIADD R27, R4, 0x1                                               wr=- rd=- wait=-
+  0e80  YIELD                                                            wr=- rd=- wait=-
+  0e90  IMAD.MOV.U32 R4, RZ, RZ, R27                                     wr=- rd=- wait=-
+  0ea0  ISETP.NE.U32.AND P1, PT, R5, R24, PT                             wr=- rd=- wait=0
+  0eb0  @!P0 BRA P1, 0xe50                                               wr=- rd=- wait=-
+  0ec0  BSYNC B2                                                         wr=- rd=- wait=-
+  0ed0  ISETP.NE.U32.AND P0, PT, R5, R24, PT                             wr=- rd=- wait=-
+  0ee0  IMAD.IADD R10, R10, 0x1, R27                                     wr=- rd=- wait=-
+  0ef0  @!P0 BRA 0xfb0                                                   wr=- rd=- wait=-
+  0f00  ISETP.NE.U32.AND P0, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0f10  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0f20  @P0 BRA 0x2870                                                   wr=- rd=- wait=-
+  0f30  S2UR UR5, SR_CgaCtaId                                            wr=0 rd=- wait=-
+  0f40  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  0f50  IMAD.MOV.U32 R5, RZ, RZ, -0x1                                    wr=- rd=- wait=-
+  0f60  UIADD3 UR4, UPT, UPT, UR4, 0x400, URZ                            wr=- rd=- wait=-
+  0f70  ULEA UR4, UR5, UR4, 0x18                                         wr=- rd=- wait=0
+  0f80  LEA R4, R18, UR4, 0x2                                            wr=- rd=- wait=-
+  0f90  STS [R4+0xe000], R5                                              wr=- rd=0 wait=-
+  0fa0  BRA 0x2870                                                       wr=- rd=- wait=-
+  0fb0  ISETP.NE.U32.AND P4, PT, R117, RZ, PT                            wr=- rd=- wait=-
+  0fc0  NOP                                                              wr=- rd=- wait=-
+  0fd0  CS2R.32 R6, SR_CLOCKLO                                           wr=- rd=- wait=-
+  0fe0  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  0ff0  LDTM R4, tmem[UR13]                                              wr=0 rd=- wait=-
+== jit  R1: mbar F (arrive.relaxed.cluster after the before-fence; consumer after-fence)  (_Z1kILi1ELi5ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  27d0  STTM tmem[UR39], R30                                             wr=- rd=0 wait=-
+  27e0  FENCE.VIEW.ASYNC.T                                               wr=0 rd=- wait=-
+  27f0  IMAD.U32 R15, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  2800  NOP                                                              wr=- rd=- wait=0
+  2810  UMOV UR4, 0x108                                                  wr=- rd=- wait=-
+  2820  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  2830  VIADD R11, R15, UR4                                              wr=- rd=- wait=-
+  2840  MOV R8, UR5                                                      wr=- rd=- wait=-
+  2850  LEA R11, R8, R11, 0x18                                           wr=- rd=- wait=-
+  2860  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R11+URZ], RZ                      wr=- rd=0 wait=-
+  2870  S2UR UR4, SR_CLOCKLO                                             wr=1 rd=- wait=-
+  2880  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0ed0  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], R10                wr=0 rd=- wait=-
+  0ee0  ISETP.LT.U32.AND P1, PT, R9.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0ef0  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0f00  @!P0 BRA P1, 0xeb0                                               wr=- rd=- wait=0
+  0f10  BSYNC B2                                                         wr=- rd=- wait=-
+  0f20  IADD3 R24, PT, PT, R24, R9, RZ                                   wr=- rd=- wait=-
+  0f30  @P0 BRA 0xfe0                                                    wr=- rd=- wait=-
+  0f40  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  0f50  IADD3 R22, PT, PT, R22, 0x1, RZ                                  wr=- rd=- wait=-
+  0f60  @P0 BRA 0x2920                                                   wr=- rd=- wait=-
+  0f70  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  0f80  MOV R20, 0xffffffff                                              wr=- rd=- wait=-
+  0f90  VIADD R9, R15, UR4                                               wr=- rd=- wait=-
+  0fa0  LEA R10, R8, R9, 0x18                                            wr=- rd=- wait=-
+  0fb0  IMAD R9, R17, 0x4, R10                                           wr=- rd=- wait=-
+  0fc0  STS [R9+0xe000], R20                                             wr=- rd=1 wait=-
+  0fd0  BRA 0x2920                                                       wr=- rd=- wait=-
+  0fe0  ISETP.NE.U32.AND P4, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  0ff0  NOP                                                              wr=- rd=- wait=-
+  1000  CS2R.32 R11, SR_CLOCKLO                                          wr=- rd=- wait=-
+  1010  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  1020  LDTM R9, tmem[UR39]                                              wr=0 rd=- wait=-
+== jit  R2: rlx F (st.relaxed flag after the before-fence; consumer after-fence)  (_Z1kILi1ELi6ELi1ELi4ELi1ELi1EEv6Params)
+ producer
+  2860  STTM tmem[UR38], R21                                             wr=- rd=0 wait=-
+  2870  FENCE.VIEW.ASYNC.T                                               wr=0 rd=- wait=-
+  2880  NOP                                                              wr=- rd=- wait=0
+  2890  STS [R10], R20                                                   wr=- rd=0 wait=-
+  28a0  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  28b0  S2UR UR4, SR_CLOCKLO                                             wr=0 rd=- wait=-
+ consumer
+  0f00  LDS R7, [R10]                                                    wr=0 rd=- wait=-
+  0f10  ISETP.GE.U32.AND P0, PT, R6.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0f20  VIADD R15, R6, 0x1                                               wr=- rd=- wait=-
+  0f30  YIELD                                                            wr=- rd=- wait=-
+  0f40  IMAD.MOV.U32 R6, RZ, RZ, R15                                     wr=- rd=- wait=-
+  0f50  ISETP.NE.U32.AND P1, PT, R7, R20, PT                             wr=- rd=- wait=0
+  0f60  @!P0 BRA P1, 0xf00                                               wr=- rd=- wait=-
+  0f70  BSYNC B2                                                         wr=- rd=- wait=-
+  0f80  ISETP.NE.U32.AND P0, PT, R7, R20, PT                             wr=- rd=- wait=-
+  0f90  IADD3 R24, PT, PT, R24, R15, RZ                                  wr=- rd=- wait=-
+  0fa0  @!P0 BRA 0x1070                                                  wr=- rd=- wait=-
+  0fb0  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  0fc0  IADD3 R22, PT, PT, R22, 0x1, RZ                                  wr=- rd=- wait=-
+  0fd0  @P0 BRA 0x2980                                                   wr=- rd=- wait=-
+  0fe0  S2UR UR6, SR_CgaCtaId                                            wr=0 rd=- wait=-
+  0ff0  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  1000  UMOV UR5, 0x400                                                  wr=- rd=- wait=-
+  1010  MOV R7, 0xffffffff                                               wr=- rd=- wait=-
+  1020  UIADD3 UR4, UPT, UPT, UR5, UR4, URZ                              wr=- rd=- wait=-
+  1030  ULEA UR4, UR6, UR4, 0x18                                         wr=- rd=- wait=0
+  1040  LEA R6, R17, UR4, 0x2                                            wr=- rd=- wait=-
+  1050  STS [R6+0xe000], R7                                              wr=- rd=0 wait=-
+  1060  BRA 0x2980                                                       wr=- rd=- wait=-
+  1070  ISETP.NE.U32.AND P4, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  1080  NOP                                                              wr=- rd=- wait=-
+  1090  CS2R.32 R8, SR_CLOCKLO                                           wr=- rd=- wait=-
+  10a0  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  10b0  LDTM R6, tmem[UR38]                                              wr=0 rd=- wait=-
+== jit  R3: mbar Q (no before-fence)  (_Z1kILi1ELi5ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  27d0  STTM tmem[UR39], R30                                             wr=- rd=0 wait=-
+  27e0  IMAD.U32 R15, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  27f0  FENCE.VIEW.ASYNC.T                                               wr=1 rd=- wait=-
+  2800  UMOV UR4, 0x108                                                  wr=- rd=- wait=-
+  2810  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  2820  VIADD R11, R15, UR4                                              wr=- rd=- wait=-
+  2830  MOV R8, UR5                                                      wr=- rd=- wait=0
+  2840  LEA R11, R8, R11, 0x18                                           wr=- rd=- wait=-
+  2850  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R11+URZ], RZ                      wr=- rd=0 wait=1
+  2860  S2UR UR4, SR_CLOCKLO                                             wr=1 rd=- wait=-
+  2870  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0ed0  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], R10                wr=0 rd=- wait=-
+  0ee0  ISETP.LT.U32.AND P1, PT, R9.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0ef0  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0f00  @!P0 BRA P1, 0xeb0                                               wr=- rd=- wait=0
+  0f10  BSYNC B2                                                         wr=- rd=- wait=-
+  0f20  IADD3 R24, PT, PT, R24, R9, RZ                                   wr=- rd=- wait=-
+  0f30  @P0 BRA 0xfe0                                                    wr=- rd=- wait=-
+  0f40  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  0f50  IADD3 R22, PT, PT, R22, 0x1, RZ                                  wr=- rd=- wait=-
+  0f60  @P0 BRA 0x2910                                                   wr=- rd=- wait=-
+  0f70  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  0f80  MOV R20, 0xffffffff                                              wr=- rd=- wait=-
+  0f90  VIADD R9, R15, UR4                                               wr=- rd=- wait=-
+  0fa0  LEA R10, R8, R9, 0x18                                            wr=- rd=- wait=-
+  0fb0  IMAD R9, R17, 0x4, R10                                           wr=- rd=- wait=-
+  0fc0  STS [R9+0xe000], R20                                             wr=- rd=1 wait=-
+  0fd0  BRA 0x2910                                                       wr=- rd=- wait=-
+  0fe0  ISETP.NE.U32.AND P4, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  0ff0  NOP                                                              wr=- rd=- wait=-
+  1000  CS2R.32 R11, SR_CLOCKLO                                          wr=- rd=- wait=-
+  1010  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  1020  LDTM R9, tmem[UR39]                                              wr=0 rd=- wait=-
+== jit  R4: mbar F, no consumer after-fence  (_Z1kILi1ELi5ELi1ELi4ELi1ELi0EEv6Params)
+ producer
+  27c0  STTM tmem[UR39], R30                                             wr=- rd=0 wait=-
+  27d0  FENCE.VIEW.ASYNC.T                                               wr=0 rd=- wait=-
+  27e0  IMAD.U32 R15, RZ, RZ, UR4                                        wr=- rd=- wait=-
+  27f0  NOP                                                              wr=- rd=- wait=0
+  2800  UMOV UR4, 0x108                                                  wr=- rd=- wait=-
+  2810  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  2820  VIADD R11, R15, UR4                                              wr=- rd=- wait=-
+  2830  MOV R8, UR5                                                      wr=- rd=- wait=-
+  2840  LEA R11, R8, R11, 0x18                                           wr=- rd=- wait=-
+  2850  SYNCS.ARRIVE.TRANS64.A1T0 RZ, [R11+URZ], RZ                      wr=- rd=0 wait=-
+  2860  S2UR UR4, SR_CLOCKLO                                             wr=1 rd=- wait=-
+  2870  NOP                                                              wr=- rd=- wait=-
+ consumer
+  0ed0  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], R10                wr=0 rd=- wait=-
+  0ee0  ISETP.LT.U32.AND P1, PT, R9.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0ef0  VIADD R9, R9, 0x1                                                wr=- rd=- wait=-
+  0f00  @!P0 BRA P1, 0xeb0                                               wr=- rd=- wait=0
+  0f10  BSYNC B2                                                         wr=- rd=- wait=-
+  0f20  IADD3 R24, PT, PT, R24, R9, RZ                                   wr=- rd=- wait=-
+  0f30  @P0 BRA 0xfe0                                                    wr=- rd=- wait=-
+  0f40  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  0f50  IADD3 R22, PT, PT, R22, 0x1, RZ                                  wr=- rd=- wait=-
+  0f60  @P0 BRA 0x2910                                                   wr=- rd=- wait=-
+  0f70  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  0f80  MOV R20, 0xffffffff                                              wr=- rd=- wait=-
+  0f90  VIADD R9, R15, UR4                                               wr=- rd=- wait=-
+  0fa0  LEA R10, R8, R9, 0x18                                            wr=- rd=- wait=-
+  0fb0  IMAD R9, R17, 0x4, R10                                           wr=- rd=- wait=-
+  0fc0  STS [R9+0xe000], R20                                             wr=- rd=1 wait=-
+  0fd0  BRA 0x2910                                                       wr=- rd=- wait=-
+  0fe0  ISETP.NE.U32.AND P4, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  0ff0  CS2R.32 R11, SR_CLOCKLO                                          wr=- rd=- wait=-
+  1000  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  1010  LDTM R9, tmem[UR39]                                              wr=0 rd=- wait=-
+== jit  rlx Q (no before-fence)  (_Z1kILi1ELi6ELi0ELi4ELi1ELi1EEv6Params)
+ producer
+  2860  STTM tmem[UR38], R21                                             wr=- rd=0 wait=-
+  2870  FENCE.VIEW.ASYNC.T                                               wr=0 rd=- wait=-
+  2880  STS [R10], R20                                                   wr=- rd=0 wait=0
+  2890  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  28a0  S2UR UR4, SR_CLOCKLO                                             wr=0 rd=- wait=-
+ consumer
+  0f00  LDS R7, [R10]                                                    wr=0 rd=- wait=-
+  0f10  ISETP.GE.U32.AND P0, PT, R6.reuse, 0xffff, PT                    wr=- rd=- wait=-
+  0f20  VIADD R15, R6, 0x1                                               wr=- rd=- wait=-
+  0f30  YIELD                                                            wr=- rd=- wait=-
+  0f40  IMAD.MOV.U32 R6, RZ, RZ, R15                                     wr=- rd=- wait=-
+  0f50  ISETP.NE.U32.AND P1, PT, R7, R20, PT                             wr=- rd=- wait=0
+  0f60  @!P0 BRA P1, 0xf00                                               wr=- rd=- wait=-
+  0f70  BSYNC B2                                                         wr=- rd=- wait=-
+  0f80  ISETP.NE.U32.AND P0, PT, R7, R20, PT                             wr=- rd=- wait=-
+  0f90  IADD3 R24, PT, PT, R24, R15, RZ                                  wr=- rd=- wait=-
+  0fa0  @!P0 BRA 0x1070                                                  wr=- rd=- wait=-
+  0fb0  ISETP.NE.U32.AND P0, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  0fc0  IADD3 R22, PT, PT, R22, 0x1, RZ                                  wr=- rd=- wait=-
+  0fd0  @P0 BRA 0x2970                                                   wr=- rd=- wait=-
+  0fe0  S2UR UR6, SR_CgaCtaId                                            wr=0 rd=- wait=-
+  0ff0  UMOV UR4, 0x400                                                  wr=- rd=- wait=-
+  1000  UMOV UR5, 0x400                                                  wr=- rd=- wait=-
+  1010  MOV R7, 0xffffffff                                               wr=- rd=- wait=-
+  1020  UIADD3 UR4, UPT, UPT, UR5, UR4, URZ                              wr=- rd=- wait=-
+  1030  ULEA UR4, UR6, UR4, 0x18                                         wr=- rd=- wait=0
+  1040  LEA R6, R17, UR4, 0x2                                            wr=- rd=- wait=-
+  1050  STS [R6+0xe000], R7                                              wr=- rd=0 wait=-
+  1060  BRA 0x2970                                                       wr=- rd=- wait=-
+  1070  ISETP.NE.U32.AND P4, PT, R121, RZ, PT                            wr=- rd=- wait=-
+  1080  NOP                                                              wr=- rd=- wait=-
+  1090  CS2R.32 R8, SR_CLOCKLO                                           wr=- rd=- wait=-
+  10a0  WARPSYNC.ALL                                                     wr=- rd=- wait=-
+  10b0  LDTM R6, tmem[UR38]                                              wr=0 rd=- wait=-

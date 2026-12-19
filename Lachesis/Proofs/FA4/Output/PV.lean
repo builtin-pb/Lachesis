@@ -29,7 +29,7 @@ theorem Invariant.pv (h : Invariant b f G x s) (H : History d f G) (hv : TileSha
     ∃ p : Nat → Nat, (∀ k < 128, ∃ y,
       Softmax.convert.gives [s.P32 (2*(k/2)+1),s.P32 (2*(k/2))] y ∧
       p k = y / 2^(16*(k%2)) % 2^16) ∧
-    ∀ w, Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none⟩ Numerics.blackwell [] []) p
+    ∀ w, Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] []) p
       (fun k => word16 ℓ d 7 [col,128*(keys ℓ-1-b.z)+k,
         head ℓ (work ℓ c b.tile),batch ℓ (work ℓ c b.tile)]) (s.O col) 8 = some w →
       AccWord f G b true 7 (t.2.val%128) col w := by

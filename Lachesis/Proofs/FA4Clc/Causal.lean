@@ -16,7 +16,7 @@ theorem identified {d : KDecoded} (hd : decodeKernelText text = .ok d) :
     ∃ g, Checked d g ∧ steering d g ∧ ∃ a, cues.Free description d g a ∧
       Startup description.crew .boot a 0 1 counters ∧ ExpectSkippable g ∧ response.Accepted input d ∧
       Recycle a (.mb 2336) (.mb 2344) 14 16 :=
-  projected (d := d) (single_of hd) (Bool.and_eq_true_iff.mp (FA4.of_decode verified hd)).1
+  projected (d := d) (single_of hd).2 (Bool.and_eq_true_iff.mp (FA4.of_decode verified hd)).1
 
 set_option maxHeartbeats 800000 in
 theorem spaces {d : KDecoded} (hd : decodeKernelText text = .ok d) :

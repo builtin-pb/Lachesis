@@ -175,7 +175,7 @@ private theorem runLengths (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread
   let split := decide (1 < toInt 32 (countFor t))
   have hc' := length_checked (ℓ := ℓ) hd live split
   rw [show 40*sh.warps+64 = 21+(40*sh.warps+43) by omega]
-  apply segment hd hc' hp hf hb (lengthTests_correct hd hc t live split (by simp [live]) (by simp [split]))
+  apply segment hd hc.cluster hc' hp hf hb (lengthTests_correct hd hc t live split (by simp [live]) (by simp [split]))
   · exact length_accesses hd hc t hr live (by simp [live])
   · intro z b cut hz hbank
     by_cases hs : splitRow ℓ (row t)
@@ -220,7 +220,7 @@ private theorem runBatch (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread �
   change Walk ℓ d t (2+(40*sh.warps+65)) (s.set 21 (batch ℓ (row t))).adv
   have hb' : Holds (vals t) (bank remStartRegs) (s.set 21 (batch ℓ (row t))).adv :=
     (hb.set (fits_term.mpr rfl : Fits (vals t) (some batchT) (batch ℓ (row t))) 21).adv
-  apply segment hd (s := (s.set 21 (batch ℓ (row t))).adv) (t := t) (n := 40*sh.warps+65)
+  apply segment hd hc.cluster (s := (s.set 21 (batch ℓ (row t))).adv) (t := t) (n := 40*sh.warps+65)
     hd.remainder (by simp [TState.adv,TState.set,hp]) hf hb' (rem_correct hc t) noAccess
   intro z b hz hzok hbank
   obtain ⟨hpc',hbank'⟩ := arrival_same (j' := 0) hz hbank
@@ -232,7 +232,7 @@ theorem thread (hd : Decoded d) (hc : Contract ℓ d sh) (t : Thread ℓ) :
     Walk ℓ d t (40*sh.warps+88) (env ℓ d t).start := by
   let outside := decide (rows ℓ ≤ row t)
   rw [show 40*sh.warps+88 = 20+(40*sh.warps+68) by omega]
-  apply segment hd (hd.row outside) rfl rfl (val_start hd hc t) (row_correct hc t) (param_accesses hd hc t)
+  apply segment hd hc.cluster (hd.row outside) rfl rfl (val_start hd hc t) (row_correct hc t) (param_accesses hd hc t)
   intro z b cut hf hbank
   by_cases hrow : row t < rows ℓ
   · have hcut : arrives 19 divBatchRegs [] z.pc b := by simpa [outside,show ¬rows ℓ ≤ row t by omega] using cut
@@ -263,7 +263,7 @@ theorem split_entry (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ} {
   rw [hrow] at ht
   have hpc : (x.st 0).pc = 0 := by rw [x.start]; rfl
   have hinit : (x.st 0).fault = false := by rw [x.start]; rfl
-  obtain ⟨ps,b,_,hi,hcut,hb,_⟩ := segment_trace hd x (i := 0) (hd.row false) hpc hinit
+  obtain ⟨ps,b,_,hi,hcut,hb,_⟩ := segment_trace hd hc.cluster x (i := 0) (hd.row false) hpc hinit
     (by rw [x.start]; exact val_start hd hc t) ht (param_accesses hd hc t) hread (Nat.zero_le _) hexit
   obtain ⟨hpc',hb'⟩ := arrival_same (j' := 0) hcut hb
   have hline : (env ℓ d t).code[(x.st (0+ps.length)).pc]? =
@@ -280,7 +280,7 @@ theorem split_entry (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ} {
   have hb1 : Holds (vals t) (bank remStartRegs) (x.st (0+ps.length+1)) := by
     rw [hstate]
     exact (hb'.set (fits_term.mpr rfl : Fits (vals t) (some batchT) (batch ℓ (row t))) 21).adv
-  obtain ⟨ps',b',_,hi₂,hc₂,hb₂,_⟩ := segment_trace hd x (i := 0+ps.length+1) hd.remainder
+  obtain ⟨ps',b',_,hi₂,hc₂,hb₂,_⟩ := segment_trace hd hc.cluster x (i := 0+ps.length+1) hd.remainder
     hc1 hi'.2 hb1 (rem_correct hc t) noAccess hread hi'.1 hexit
   obtain ⟨hpc₂,hbank₂⟩ := arrival_same (j' := 0) hc₂ hb₂
   have hline₂ : (env ℓ d t).code[(x.st (0+ps.length+1+ps'.length)).pc]? =
@@ -301,7 +301,7 @@ theorem split_entry (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ} {
   unfold lengthCheck at hlen
   have hlaccess := length_accesses hd hc t hs.1 true (by simp [hs.2.1])
   have hsplit : 1 < toInt 32 (countFor t) := hs.2.2
-  obtain ⟨ps₃,b₃,_,hi₄,hc₄,hb₄,_⟩ := segment_trace hd x (i := 0+ps.length+1+ps'.length+1)
+  obtain ⟨ps₃,b₃,_,hi₄,hc₄,hb₄,_⟩ := segment_trace hd hc.cluster x (i := 0+ps.length+1+ps'.length+1)
     hlen hc₃ hi₃.2 hb₃ (lengthTests_correct hd hc t true true (by simp [hs.2.1]) (by simp [hsplit]))
     hlaccess hread hi₃.1 hexit
   obtain ⟨hpc₄,hbank₄⟩ := arrival_same (j' := 0) hc₄ hb₄

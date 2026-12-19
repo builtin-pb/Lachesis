@@ -3,7 +3,7 @@ import Front.Kernel
 /-!
 # The instructions and CTA group of a kernel launch
 
-`KLaunch` places `KDecoded.cluster` CTAs a cluster and every thread runs the decoded
+`KLaunch` places `KLaunch.cluster` CTAs a cluster and every thread runs the decoded
 body from its first line; an unpaired kernel's threads have no `Env.pair`.
 These statements use neither decoding nor host validity.
 -/

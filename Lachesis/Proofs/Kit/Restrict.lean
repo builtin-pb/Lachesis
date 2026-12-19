@@ -274,34 +274,61 @@ private theorem enables (he : H.Enables x y) : G.Enables x.val y.val := by
   · simp only [h.reads,h.res.Writes] at hn
     exact .inr (.inr ⟨h.completed hc,hn⟩)
 
+private theorem kinds (z : {e // D e}) :
+    H.tcgen05 z = G.tcgen05 z.val ∧
+    H.tcBeforeFence z = G.tcBeforeFence z.val ∧ H.tcAfterFence z = G.tcAfterFence z.val := by
+  simp only [tcgen05,tcBeforeFence,tcAfterFence,← h.res.1]
+  cases H.ev z with
+  | own _ _ _ e =>
+    cases e <;> try exact ⟨rfl,rfl,rfl⟩
+    case fence f => cases f <;> exact ⟨rfl,rfl,rfl⟩
+    case asyncWait d => cases d <;> exact ⟨rfl,rfl,rfl⟩
+  | _ => exact ⟨rfl,rfl,rfl⟩
+
 private theorem causalPo (hp : H.CausalPo x y) : G.CausalPo x.val y.val := by
-  have kinds (z : {e // D e}) :
-      H.tcgen05 z = G.tcgen05 z.val ∧
-      H.tcBeforeFence z = G.tcBeforeFence z.val ∧ H.tcAfterFence z = G.tcAfterFence z.val := by
-    simp only [tcgen05,tcBeforeFence,tcAfterFence,← h.res.1]
-    cases H.ev z with
-    | own _ _ _ e =>
-      cases e <;> try exact ⟨rfl,rfl,rfl⟩
-      case fence f => cases f <;> exact ⟨rfl,rfl,rfl⟩
-      case asyncWait d => cases d <;> exact ⟨rfl,rfl,rfl⟩
-    | _ => exact ⟨rfl,rfl,rfl⟩
-  simpa only [CausalPo,h.res.po,(kinds x).1,(kinds y).1,(kinds x).2.1,(kinds y).2.2] using hp
+  simpa only [CausalPo,h.res.po,(h.kinds x).1,(h.kinds y).1,(h.kinds x).2.1,(h.kinds y).2.2] using hp
 
 private theorem base (hb : H.BasePath x y) : G.BasePath x.val y.val := by
   refine Relation.TransGen.lift Subtype.val ?_ x y hb
   rintro a b (hp | ⟨hs,hn⟩ | hp | ⟨hi,hr⟩)
   · exact .inl (h.causalPo hp)
-  · simp only [IsMbarInitFence,h.res.own_iff] at hn
+  · simp only [IsRestrictedFence,h.res.own_iff] at hn
     exact .inr (.inl ⟨h.sync hs,hn⟩)
   · exact .inr (.inr (.inl (h.pipe hp)))
   · exact .inr (.inr (.inr ⟨⟨(h.obj _) ▸ hi.1,by rw [h.issue,hi.2]; rfl⟩,by rw [← h.rel]; exact hr⟩))
 
+private theorem tcHop (ht : H.TcHop x y) : G.TcHop x.val y.val := by
+  obtain ⟨hf, w, r, ho, hb, hp, hw⟩ := ht
+  refine ⟨by rw [← (h.kinds y).2.2]; exact hf, w.val, r.val, h.obs ho, by rw [← h.blocks]; exact hb,
+    h.res.po.mp hp, ?_⟩
+  rcases hw with rfl | ⟨b, hcb, hbf, hbw⟩
+  · exact .inl rfl
+  · exact .inr ⟨b.val, h.base hcb, by rw [← (h.kinds b).2.1]; exact hbf, h.res.po.mp hbw⟩
+
+private theorem restricts (hr : H.Restricts x y) : G.Restricts x.val y.val := by
+  obtain ⟨t,r,k,c,hf,hc⟩ := hr
+  refine ⟨t,r,k,c,h.res.own_iff.mp hf,?_⟩
+  cases c
+  · exact ⟨by simpa only [IsMbarInit,h.res.own_iff] using hc.1,h.res.po.mp hc.2⟩
+  all_goals first
+    | exact hc
+    | exact ⟨(h.mem y).1 hc.1,by rw [← h.obj]; exact hc.2.1,fun l hl => by
+        rw [← h.res.2.2.2.2.1,← h.res.2.2.2.2.2.1,← h.cta]; exact hc.2.2 l ((h.res.In y l).2 hl)⟩
+
+private theorem releases (hr : H.Releases f x) : G.Releases f.val x.val := by
+  obtain ⟨hr,s,hxs,hsf⟩ := hr
+  refine ⟨h.restricts hr,s.val,?_,?_⟩
+  · cases hxs with
+    | refl => exact .refl
+    | single hc => exact .single (h.completed hc)
+  · exact h.base hsf
+
 private theorem carried (hc : H.CarriedBy x y) : G.CarriedBy x.val y.val := by
-  rcases hc with hc|⟨hi,f,hp,hf,hs⟩
+  rcases hc with hc|⟨f,hr,hs⟩|⟨⟨l,hl,hs⟩,c,hc,ht⟩
   · exact .inl (h.completed hc)
-  simp only [IsMbarInit,h.res.own_iff] at hi
-  simp only [IsMbarInitFence,h.res.own_iff] at hf
-  exact .inr ⟨hi,f.val,h.res.po.mp hp,hf,h.sync hs⟩
+  · exact .inr (.inl ⟨f.val,h.releases hr,h.sync hs⟩)
+  · refine .inr (.inr ⟨⟨l,(h.res.In x l).1 hl,by rw [← h.res.2.2.2.2.1]; exact hs⟩,c.val,h.completed hc,?_⟩)
+    exact Relation.TransGen.lift Subtype.val (fun _ _ e => h.tcHop e) c y ht
 
 private theorem baseCause (hc : H.BaseCause x y) : G.BaseCause x.val y.val := by
   obtain ⟨s,i,hs,hi,hb⟩ := hc
@@ -322,9 +349,20 @@ private theorem proxyPreserved (hp : H.ProxyPreserved x y) : G.ProxyPreserved x.
   · simp only [h.cta,h.proxy] at he hc
     exact .inl ⟨h.baseCause hb,he,hc⟩
   · refine .inr ⟨by rwa [← h.proxy,← h.proxy],f.val,?_,h.baseCause hy⟩
-    rcases ha with ⟨⟨t,r,k,sp,hf,hc⟩,hx⟩|⟨⟨i,hi,hb⟩,hc⟩
+    unfold Exec.Cross at ha ⊢
+    simp only [h.proxy] at ha
+    by_cases hm : G.proxy y.val = .tensormap
+    · rw [ite_eq_left hm] at ha ⊢
+      obtain ⟨hg,t,r,k,a,ok,hf,ho,q,t',r',k',b,hq,hb,hxq,hqf⟩ := ha
+      exact ⟨hg,t,r,k,a,ok,h.res.own_iff.mp hf,by rwa [← h.operand],q.val,t',r',k',b,h.res.own_iff.mp hq,hb,
+        h.baseCause hxq,h.baseCause hqf⟩
+    rw [ite_eq_right hm] at ha ⊢
+    refine ⟨ha.1,?_⟩
+    rcases ha.2 with ⟨⟨t,r,k,sp,hf,hc⟩|⟨hg,⟨t,r,k,hf⟩,v,⟨t',r',k',hv⟩,hr,hs⟩,hx⟩|⟨⟨i,hi,hb⟩,hc⟩
     · simp only [h.res.In,h.res.2.2.2.2.1,h.res.2.2.2.2.2.1,h.res.2.2.2.1,h.clu,h.cta] at hc
-      exact .inl ⟨⟨_,_,_,_,h.res.own_iff.mp hf,hc⟩,h.baseCause hx⟩
+      exact .inl ⟨.inl ⟨_,_,_,_,h.res.own_iff.mp hf,hc⟩,h.baseCause hx⟩
+    · exact .inl ⟨.inr ⟨by rw [← h.proxy]; exact hg,⟨t,r,k,h.res.own_iff.mp hf⟩,v.val,⟨t',r',k',h.res.own_iff.mp hv⟩,
+        h.releases hr,h.sync hs⟩,h.baseCause hx⟩
     · exact .inr ⟨⟨i.val,by rw [h.issue,hi]; rfl,by rwa [h.async]⟩,h.completed hc⟩
 
 /-- A causal path inside the restriction is still a causal path in the original execution. -/
@@ -337,10 +375,12 @@ theorem cause (hc : H.Cause x y) : G.Cause x.val y.val := by
       i.val,by rw [h.issue,hi']; rfl,h.baseCause hb⟩)
 
 private theorem dep (hd : H.Dep x y) : G.Dep x.val y.val := by
-  rcases hd with ⟨i,fp,he⟩|⟨hr,i,d,s,t,fp,w,n,hi,he⟩|⟨l,hf⟩
+  rcases hd with ⟨i,fp,he⟩|⟨hr,i,d,s,t,fp,w,n,hi,he⟩|⟨⟨i,hx,hy⟩,hw,m,ok,hm⟩|⟨l,hf⟩
   · exact .inl ⟨i.val,fp,by rw [← h.res.1,he]; rfl⟩
   · exact .inr (.inl ⟨(h.reads _).mp hr,i.val,d,s,t,fp,w,n,h.issued hi,by rw [← h.res.1,he]; rfl⟩)
-  · exact .inr (.inr ⟨_,(h.rf ..).mp hf⟩)
+  · exact .inr (.inr (.inl ⟨⟨i.val,by rw [h.issue,hx]; rfl,by rw [h.issue,hy]; rfl⟩,(h.res.Writes _).mp hw,m,ok,
+      by rw [← h.operand,hm]⟩))
+  · exact .inr (.inr (.inr ⟨_,(h.rf ..).mp hf⟩))
 
 private theorem com (hc : H.Com x y) : G.Com x.val y.val := by
   rcases hc with ⟨l,hf⟩|hc|⟨w,l,hf,hm,ne,hc⟩
@@ -354,7 +394,7 @@ private theorem scPerLoc (hs : G.ScPerLoc) : H.ScPerLoc := by
   let f : S → T := fun x => ⟨x.val.val, x.val, x.property, rfl⟩
   refine hs T ?_ (f x) (Relation.TransGen.lift f (fun _ _ he => he.imp h.res.po.mp h.com) x x loop)
   rintro ⟨_,u,hu,rfl⟩ ⟨_,v,hv,rfl⟩
-  exact (h.ms ..).mp (ha ⟨u,hu⟩ ⟨v,hv⟩)
+  exact (h.atomic ..).mp (ha ⟨u,hu⟩ ⟨v,hv⟩)
 
 /-- Admission is inherited by a restriction closed under reads-from. The type of the restricted execution accounts for the other event references. -/
 theorem admitted (ha : G.Admitted) : H.Admitted := by

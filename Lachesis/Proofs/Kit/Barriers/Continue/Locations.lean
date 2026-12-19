@@ -41,10 +41,10 @@ private theorem prefetch (supplied : ∀ n ∈ maps, (ℓ.maps.lookup n).isSome)
   apply Operands.existsStep (c := ())
   simp [Instr.step,ha,found,Option.pure_def]
 
-private theorem mapped {dst} (shape : d.cluster = (1,1,1)) (ha : s.val ((ℓ.prog d).env t) a = some n) (ok : (mapaOf 1 n 0).isSome) :
+private theorem mapped {dst} (shape : ℓ.cluster = (1,1,1)) (ha : s.val ((ℓ.prog d).env t) a = some n) (ok : (mapaOf 1 n 0).isSome) :
     Can ((ℓ.prog d).env t) s (.mapa dst a (.imm 0)) := by
   obtain ⟨_,h⟩ := Option.isSome_iff_exists.mp ok
-  rw [← KLaunch.mapa_one shape ℓ t.1 t.2] at h
+  rw [← KLaunch.mapa_one shape d t.1 t.2] at h
   change Env.mapa ((ℓ.prog d).env t) n 0 = _ at h
   apply Operands.existsStep (c := ())
   simp [Instr.step,ha,h,show s.val ((ℓ.prog d).env t) (.imm 0) = some 0 from rfl,Option.pure_def]

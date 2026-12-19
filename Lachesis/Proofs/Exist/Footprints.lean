@@ -40,6 +40,22 @@ theorem Matches.width (h : Matches G e (effect read a))
 
 end
 
+omit [DecidableEq L] in
+/-- A record of a run is a step from a state the run reaches. -/
+private theorem reached {env : Env R L} {r : StepOut L} :
+    ∀ {s₀ s : TState R} {rs : List (StepOut L)}, Run env s₀ rs s → r ∈ rs →
+      ∃ ps x y, Run env s₀ ps x ∧ Valid env x r y := by
+  intro s₀ s rs
+  induction rs generalizing s₀ with
+  | nil => intro _ h; cases h
+  | cons r' rs ih =>
+    intro hr hm
+    obtain ⟨s',hv,hr⟩ := hr
+    rcases List.mem_cons.mp hm with rfl | hm
+    · exact ⟨[],s₀,s',rfl,hv⟩
+    · obtain ⟨ps,x,y,hp,hx⟩ := ih hr hm
+      exact ⟨r' :: ps,x,y,⟨s',hv,hp⟩,hx⟩
+
 namespace Prefix
 
 variable (p : Prefix P)
@@ -64,8 +80,8 @@ theorem proper {e : Node p.rs} (hw : p.full.Writes e) : (p.full.fp e).Nodup := b
     simp only [unitAt,Option.bind_eq_some_iff] at ha
     obtain ⟨r,hr,bs,hbs,hj⟩ := ha
     have hm := p.unit_matches (e := ⟨_,hg⟩) rfl hr hbs hj
-    obtain ⟨_,_,hv⟩ := run_valid (p.run t) (List.mem_of_getElem? hr)
-    exact hm.proper ((p.fit.nodup _ _ _ _ hv).2 _
+    obtain ⟨_,_,_,hrun,hv⟩ := reached (p.run t) (List.mem_of_getElem? hr)
+    exact hm.proper ((p.fit.nodup _ _ _ _ hv).2 (p.fit.maps.2 _ _ _ _ _ hrun hv) _
       (List.mem_flatten.mpr ⟨bs,List.mem_of_getElem? hbs,List.mem_of_getElem? hj⟩)) hw
 
 theorem width {e : Node p.rs} (hr : p.full.Reads e) :
@@ -89,8 +105,8 @@ theorem width {e : Node p.rs} (hr : p.full.Reads e) :
     simp only [unitAt,Option.bind_eq_some_iff] at ha
     obtain ⟨r,hrun,bs,hbs,hj⟩ := ha
     have hm := p.unit_matches (e := ⟨_,hg⟩) rfl hrun hbs hj
-    obtain ⟨_,_,hv⟩ := run_valid (p.run t) (List.mem_of_getElem? hrun)
-    exact hm.width ((p.fit.widths _ _ _ _ hv).2 _
+    obtain ⟨_,_,_,hreach,hv⟩ := reached (p.run t) (List.mem_of_getElem? hrun)
+    exact hm.width ((p.fit.widths _ _ _ _ hv).2 (p.fit.maps.2 _ _ _ _ _ hreach hv) _
       (List.mem_flatten.mpr ⟨bs,List.mem_of_getElem? hbs,List.mem_of_getElem? hj⟩)) hr
 
 theorem layout {E : Type} {G : Exec (ids Th Cta Clu L) E} {ι : E → Node p.rs}

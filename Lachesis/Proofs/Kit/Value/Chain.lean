@@ -41,7 +41,7 @@ theorem chain_finite {f : Fmt} {a b : Nat → Nat} {j : Nat}
     (hf : f.bits = 16 ∧ f.fracWidth ≤ 12) (hj : j ≤ 2^90)
     (ha : ∀ i < 16*j, Operand f (a i))
     (hb : ∀ i < 16*j, Operand f (b i)) :
-    ∃ n, chain (dot ⟨.tc,f,f,f32,f32,16,Env.b300,none⟩ blackwell [] []) a b 0 j = some n ∧
+    ∃ n, chain (dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ blackwell [] []) a b 0 j = some n ∧
       (f32.ex false n).fin = true ∧ |((f32.ex false n).toRat : ℝ)| ≤ (j : ℝ)*2^36 := by
   induction j with
   | zero => exact ⟨0,rfl,dot_zero⟩

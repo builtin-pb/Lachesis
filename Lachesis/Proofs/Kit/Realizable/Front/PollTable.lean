@@ -296,6 +296,6 @@ theorem table_ok : ∀ p ∈ table, Emits p.2 := by
     checkForms
   all_goals first
     | exact alu_safe _ _ _ | exact flt_safe _ _ | exact compare_safe _ _ _
-    | exact cvtUe8m0_safe | exact runtime_raw (by assumption)
+    | exact cvtUe8m0_safe | exact cvtRs_safe | exact runtime_raw (by assumption)
 
 end Lachesis.Realizable.Reader

@@ -21,7 +21,7 @@ passed to the instances that read them.
 Where a definition quantifies over an unbounded type, the audit decides a bounded form proved equal, or says which
 direction it decides:
 * `Relation.TransGen` over a finite type, by saturation (`mem_reach`, from `Check.sat_spec`).
-* `ScPerLoc`'s sets `S : Set E`, by the cliques of mutually morally strong events (`scPerLoc_iff`). This
+* `ScPerLoc`'s sets `S : Set E`, by the cliques of events mutually atomic with each other (`scPerLoc_iff`). This
   is exponential, so it is decided only where `cliqueBound` is within the cap, and is otherwise counted undecided.
 * `HangAt`'s `D` and its `∃ H`: the checker's stall candidates give them (`Prog.stalls`, `Prog.sub`, `admittedRuns`),
   and the audit judges `HangAt`'s body there. Its `∃ v` ranges over too many values to enumerate, so it is tried at
@@ -249,8 +249,14 @@ instance (x : E) : Decidable (G.IsMbarInit x) := by
     | acc a => rcases a with ⟨fp, a⟩; cases a <;> simp <;> infer_instance
     | _ => simp <;> infer_instance
   | _ => simp <;> infer_instance
-instance (f : E) : Decidable (G.IsMbarInitFence f) := by
-  unfold Exec.IsMbarInitFence; cases G.ev f with
+instance (f : E) : Decidable (G.IsRestrictedFence f) := by
+  unfold Exec.IsRestrictedFence; cases G.ev f with
+  | own t r k x => cases x with
+    | fence f => cases f <;> simp <;> infer_instance
+    | _ => simp <;> infer_instance
+  | _ => simp <;> infer_instance
+instance (c : Restrict) (f : E) : Decidable (∃ t r k, G.ev f = .own t r k (.fence (.restricted c))) := by
+  cases G.ev f with
   | own t r k x => cases x with
     | fence f => cases f <;> simp <;> infer_instance
     | _ => simp <;> infer_instance
@@ -272,19 +278,19 @@ instance (e : E) : Decidable (G.mbUpdate e) := by
   cases G.upd? e with
   | none => exact isFalse (by simp)
   | some u => cases u <;> first | exact isTrue (.inl ⟨_, _, rfl⟩) | exact isTrue (.inr rfl) | exact isFalse (by simp)
-instance (f x : E) : Decidable (G.ProxyCovers f x) := by
-  unfold Exec.ProxyCovers; cases G.ev f with
-  | own t r k x => cases x with
-    | fence f => cases f with
-      | proxy sp => cases sp <;> simp <;> infer_instance
-      | _ => simp <;> infer_instance
-    | _ => simp <;> infer_instance
-  | _ => simp <;> infer_instance
 
 variable [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co] [DecidableRel G.sc]
 
 instance (a b : E) : Decidable (G.po a b) := by
   unfold Exec.po; cases G.ev a <;> cases G.ev b <;> simp <;> infer_instance
+instance (f x : E) : Decidable (G.Restricts f x) := by
+  unfold Exec.Restricts; cases G.ev f with
+  | own t r k y => cases y with
+    | fence f => cases f with
+      | restricted c => cases c <;> simp <;> infer_instance
+      | _ => simp <;> infer_instance
+    | _ => simp <;> infer_instance
+  | _ => simp <;> infer_instance
 instance (w r : E) : Decidable (G.Hop w r) := by unfold Exec.Hop; infer_instance
 /-- The relation of `Obs`'s second closure: reads-from between steps atomic with each other. -/
 def RfAt (a b : E) : Prop := (∃ l, G.rf a l b) ∧ G.AtomicWith a b
@@ -330,9 +336,28 @@ instance decBefore [DecidableRel G.Enables] : DecidableRel G.Before := fun a b =
 instance (u v : E) : Decidable (G.CausalPo u v) := by unfold Exec.CausalPo; infer_instance
 instance decBEdge [DecidableRel G.Sync] : DecidableRel G.BaseEdge := fun u v => by unfold Exec.BaseEdge; infer_instance
 instance decBase [DecidableRel G.BaseEdge] : DecidableRel G.BasePath := fun a b => decTransGen G.BaseEdge a b
-instance decInitHop [DecidableRel G.Sync] : DecidableRel G.MbarInitSync := fun x y => by
-  unfold Exec.MbarInitSync; infer_instance
-instance decExit [DecidableRel G.MbarInitSync] : DecidableRel G.CarriedBy := fun x s => by unfold Exec.CarriedBy; infer_instance
+instance decReleases [DecidableRel G.CompletedBy] [DecidableRel G.BasePath] : DecidableRel G.Releases := fun f x => by
+  unfold Exec.Releases; infer_instance
+instance decRestrictedHop [DecidableRel G.Sync] [DecidableRel G.Releases] : DecidableRel G.RestrictedSync := fun x y => by
+  unfold Exec.RestrictedSync; infer_instance
+/-- A `TcHop`'s write side: `c` itself, or a write after a before-fence `c` reaches (tabled apart by `withTables`). -/
+def TcRel (c w : E) : Prop := c = w ∨ ∃ b, G.BasePath c b ∧ G.tcBeforeFence b ∧ G.po b w
+instance decTcRel [DecidableRel G.BasePath] : DecidableRel (TcRel G) := fun c w => by unfold TcRel; infer_instance
+/-- A `TcHop`'s write side observed by `r`. -/
+def TcRelObs (c r : E) : Prop := ∃ w, TcRel G c w ∧ G.Obs w r
+instance decTcRelObs [DecidableRel (TcRel G)] [DecidableRel G.Obs] : DecidableRel (TcRelObs G) := fun c r => by
+  unfold TcRelObs; infer_instance
+theorem tcHop_iff (c f : E) : G.TcHop c f ↔ G.tcAfterFence f ∧ ∃ r, TcRelObs G c r ∧ G.blocks r ∧ G.po r f := by
+  unfold Exec.TcHop TcRelObs TcRel
+  exact and_congr_right fun _ => ⟨fun ⟨w, r, ho, hb, hp, hw⟩ => ⟨r, ⟨w, hw, ho⟩, hb, hp⟩,
+    fun ⟨r, ⟨w, hw, ho⟩, hb, hp⟩ => ⟨w, r, ho, hb, hp, hw⟩⟩
+/-- `TcHop`, one existential at a time through `TcRelObs` (`N³` with it tabled). -/
+instance decTcHop [DecidableRel (TcRelObs G)] : DecidableRel G.TcHop := fun c f =>
+  decidable_of_iff _ (tcHop_iff G c f).symm
+instance decTcSync [DecidableRel (Relation.TransGen G.TcHop)] : DecidableRel G.TcSync := fun x f => by
+  unfold Exec.TcSync; infer_instance
+instance decExit [DecidableRel G.RestrictedSync] [DecidableRel G.TcSync] : DecidableRel G.CarriedBy := fun x s => by
+  unfold Exec.CarriedBy; infer_instance
 /-- `x` or an exit of it reaches `i` by base causality (`BaseCause`'s first and third conjuncts, tabled apart by
 `withTables`). -/
 def ExitBase (x i : E) : Prop := ∃ s, Relation.ReflGen G.CarriedBy x s ∧ Relation.ReflGen G.BasePath s i
@@ -344,9 +369,49 @@ theorem reach_iff (x y : E) : G.BaseCause x y ↔ ∃ i, ExitBase G x i ∧ Rela
 /-- `BaseCause`, one existential at a time through `ExitBase` (`N³` with it tabled, not `N⁴`). -/
 instance decReach [DecidableRel (ExitBase G)] : DecidableRel G.BaseCause := fun x y =>
   decidable_of_iff _ (reach_iff G x y).symm
-instance [DecidableRel G.BaseCause] (f x : E) : Decidable (G.Cross f x) := by unfold Exec.Cross; infer_instance
-instance decFenced [DecidableRel G.BaseCause] : DecidableRel G.Fenced := fun x y => by unfold Exec.Fenced; infer_instance
-instance decPPBase [DecidableRel G.BaseCause] : DecidableRel G.ProxyPreserved := fun x y => by
+/-- A tensormap acquire at `f` of a map `P` holds of (`Exec.Cross`). -/
+instance (f : E) (P : Nat → Prop) [DecidablePred P] :
+    Decidable (∃ t r k a, G.ev f = .own t r k (.fence (.tmapAcquire a)) ∧ P a) := by
+  cases G.ev f with
+  | own t r k x => cases x with
+    | fence f => cases f <;> simp <;> infer_instance
+    | _ => simp <;> infer_instance
+  | _ => simp <;> infer_instance
+/-- A tensormap release at `q` of every access or of the copy to the map at `a` (`Exec.Cross`). -/
+instance (q : E) (a : Nat) :
+    Decidable (∃ t r k b, G.ev q = .own t r k (.fence (.tmapRelease b)) ∧ b ∈ [none, some a]) := by
+  cases G.ev q with
+  | own t r k x => cases x with
+    | fence f => cases f <;> simp <;> infer_instance
+    | _ => simp <;> infer_instance
+  | _ => simp <;> infer_instance
+instance [DecidableRel G.Sync] [DecidableRel G.Releases] (f x : E) : Decidable (G.ProxyCovers f x) := by
+  unfold Exec.ProxyCovers
+  refine @instDecidableOr _ _ ?_ inferInstance
+  cases G.ev f with
+  | own t r k x => cases x with
+    | fence f => cases f with
+      | proxy sp => cases sp <;> simp <;> infer_instance
+      | _ => simp <;> infer_instance
+    | _ => simp <;> infer_instance
+  | _ => simp <;> infer_instance
+instance decCross [DecidableRel G.Sync] [DecidableRel G.Releases] [DecidableRel G.BaseCause] (f x y : E) :
+    Decidable (G.Cross f x y) := by
+  unfold Exec.Cross
+  rw [show (∃ t r k a ok, G.ev f = .own t r k (.fence (.tmapAcquire a)) ∧ G.operand? y = some (.map a ok) ∧
+        ∃ q t' r' k' b, G.ev q = .own t' r' k' (.fence (.tmapRelease b)) ∧ b ∈ [none, some a] ∧ G.BaseCause x q ∧
+          G.BaseCause q f) ↔
+      ∃ t r k a, G.ev f = .own t r k (.fence (.tmapAcquire a)) ∧ ∃ ok : Bool, G.operand? y = some (.map a ok) ∧
+        ∃ q, (∃ t' r' k' b, G.ev q = .own t' r' k' (.fence (.tmapRelease b)) ∧ b ∈ [none, some a]) ∧
+          G.BaseCause x q ∧ G.BaseCause q f from
+    ⟨fun ⟨t, r, k, a, ok, h1, h2, q, t', r', k', b, h3, h4, h5, h6⟩ => ⟨t, r, k, a, h1, ok, h2, q, ⟨t', r', k', b, h3, h4⟩, h5, h6⟩,
+      fun ⟨t, r, k, a, h1, ok, h2, q, ⟨t', r', k', b, h3, h4⟩, h5, h6⟩ => ⟨t, r, k, a, ok, h1, h2, q, t', r', k', b, h3, h4, h5, h6⟩⟩]
+  infer_instance
+instance decFenced [DecidableRel G.Sync] [DecidableRel G.Releases] [DecidableRel G.BaseCause] :
+    DecidableRel G.Fenced := fun x y => by
+  unfold Exec.Fenced; infer_instance
+instance decPPBase [DecidableRel G.Sync] [DecidableRel G.Releases] [DecidableRel G.BaseCause] :
+    DecidableRel G.ProxyPreserved := fun x y => by
   unfold Exec.ProxyPreserved; infer_instance
 instance decInitSignal [DecidableRel G.BaseCause] : DecidableRel G.MbarInitSignal := fun x s => by
   unfold Exec.MbarInitSignal; infer_instance
@@ -360,7 +425,7 @@ end Decide
 /-! ## Bounded forms
 
 `ScPerLoc` quantifies over every set of events (`S : Set E`); it equals the same statement over the cliques of
-pairwise morally strong events, enumerated as sublists (`cliques`, complete by `mem_cliques`):
+events pairwise atomic with each other, enumerated as sublists (`cliques`, complete by `mem_cliques`):
 `scPerLoc_iff`. -/
 
 section Cliques
@@ -439,20 +504,20 @@ instance (a b : E) : Decidable (G.Com a b) := by
   infer_instance
 
 /-- Events eligible for `ScPerLoc`, in the enumeration's order. -/
-def eligible : List E := (FinEnum.toList E).filter fun a => G.MorallyStrong a a
+def eligible : List E := (FinEnum.toList E).filter fun a => G.AtomicWith a a
 
-/-- Two events morally strong both ways, the relation `ScPerLoc`'s sets are pairwise in. -/
-def msBoth (a b : E) : Bool := decide (G.MorallyStrong a b ∧ G.MorallyStrong b a)
+/-- Two events atomic with each other both ways, the relation `ScPerLoc`'s sets are pairwise in. -/
+def atomicBoth (a b : E) : Bool := decide (G.AtomicWith a b ∧ G.AtomicWith b a)
 
-theorem scPerLoc_iff : G.ScPerLoc ↔ ∀ S ∈ cliques (msBoth G) (eligible G),
+theorem scPerLoc_iff : G.ScPerLoc ↔ ∀ S ∈ cliques (atomicBoth G) (eligible G),
     ∀ x : {a // a ∈ S}, ¬Relation.TransGen (fun a b : {a // a ∈ S} => G.po a b ∨ G.Com a b) x x := by
   have hnd : (FinEnum.toList E).Nodup := FinEnum.nodup_toList
-  have hsymm : Std.Symm (fun a b => G.MorallyStrong a b ∧ G.MorallyStrong b a) := ⟨fun _ _ h => ⟨h.2, h.1⟩⟩
+  have hsymm : Std.Symm (fun a b => G.AtomicWith a b ∧ G.AtomicWith b a) := ⟨fun _ _ h => ⟨h.2, h.1⟩⟩
   constructor
   · intro h S hS x
     rw [mem_cliques _ _ _ _ le_rfl] at hS
-    have hp : S.Pairwise (fun a b => G.MorallyStrong a b ∧ G.MorallyStrong b a) :=
-      hS.2.imp fun hab => by simpa [msBoth] using hab
+    have hp : S.Pairwise (fun a b => G.AtomicWith a b ∧ G.AtomicWith b a) :=
+      hS.2.imp fun hab => by simpa [atomicBoth] using hab
     refine h {a | a ∈ S} ?_ x
     rintro ⟨a, ha⟩ ⟨b, hb⟩
     by_cases he : a = b
@@ -473,9 +538,9 @@ theorem scPerLoc_iff : G.ScPerLoc ↔ ∀ S ∈ cliques (msBoth G) (eligible G),
         · have := hms ⟨a, h⟩ ⟨a, h⟩; simp [h, this]
         · simp [h]
       rw [this]; exact List.filter_sublist
-    have hpw : s.Pairwise (fun a b => msBoth G a b = true) :=
+    have hpw : s.Pairwise (fun a b => atomicBoth G a b = true) :=
       (hnd.filter _).pairwise_of_forall_ne fun a ha b hb _ => by
-        simp only [msBoth, decide_eq_true_eq]
+        simp only [atomicBoth, decide_eq_true_eq]
         exact ⟨hms ⟨a, (hmem a).1 ha⟩ ⟨b, (hmem b).1 hb⟩, hms ⟨b, (hmem b).1 hb⟩ ⟨a, (hmem a).1 ha⟩⟩
     let f : S → {a // a ∈ s} := fun a => ⟨a, (hmem _).2 a.property⟩
     exact h s ((mem_cliques _ _ _ _ le_rfl).2 ⟨hsub, hpw⟩) (f x)
@@ -533,8 +598,16 @@ theorem wf_iff : G.WF ↔ concl (@Exec.WF.rf_wf I E G) ∧ concl (@Exec.WF.rf_to
 
 instance : Decidable G.WF := decidable_of_iff _ (wf_iff G).symm
 
+instance (a : E) : Decidable (∃ m ok, G.operand? a = some (.map m ok)) :=
+  decidable_of_iff ((G.operand? a).any (· matches .map ..)) <| by
+    cases G.operand? a with
+    | none => simp
+    | some o => cases o <;> simp
+
 instance (a b : E) : Decidable (G.Dep a b) := by
   unfold Exec.Dep Exec.Issued
+  generalize hm : (G.SameUnit a b ∧ G.Writes b ∧ ∃ m ok, G.operand? a = some (.map m ok)) = M
+  have : Decidable M := hm ▸ inferInstance
   cases h : G.ev b with
   | unit i x =>
     rcases x with ⟨fp, x⟩
@@ -557,21 +630,21 @@ instance [DecidableRel G.Cause] : Decidable G.CohCause := by
 instance [DecidableRel G.BasePath] : Decidable G.BaseAcyclic := by unfold Exec.BaseAcyclic; infer_instance
 instance decAtomicity [DecidableRel G.AtomicWith] : Decidable G.Atomicity := by unfold Exec.Atomicity; infer_instance
 
-/-- A sufficient check for `ScPerLoc`. On a cycle from one of its sets, each edge joins a morally strong pair. -/
-def MsRel (a b : E) : Prop := G.MorallyStrong a b ∧ (G.po a b ∨ G.Com a b)
-instance : DecidableRel (MsRel G) := fun a b => by unfold MsRel; infer_instance
+/-- A sufficient check for `ScPerLoc`. On a cycle from one of its sets, each edge joins a pair `AtomicWith`. -/
+def AtomicRel (a b : E) : Prop := G.AtomicWith a b ∧ (G.po a b ∨ G.Com a b)
+instance : DecidableRel (AtomicRel G) := fun a b => by unfold AtomicRel; infer_instance
 
 /-- A cycle in a clique can start at a memory operation if it contains one. From there all the
-other memory operations must be morally strong with it, even if a fence lies in between. -/
-theorem scPerLoc_of (h : ∀ x, ¬Relation.TransGen (fun a b => MsRel G a b ∧
-    (G.IsMemOp b → G.IsMemOp x ∧ G.MorallyStrong x b)) x x) : G.ScPerLoc := by
+other memory operations must be atomic with it, even if a fence lies in between. -/
+theorem scPerLoc_of (h : ∀ x, ¬Relation.TransGen (fun a b => AtomicRel G a b ∧
+    (G.IsMemOp b → G.IsMemOp x ∧ G.AtomicWith x b)) x x) : G.ScPerLoc := by
   intro S hms x hx
   let r := fun a b : S => G.po a b ∨ G.Com a b
   by_cases m : ∃ y : S, G.IsMemOp y ∧ Relation.TransGen r y y
   · obtain ⟨y, hy, p⟩ := m
     exact h y (Relation.TransGen.lift Subtype.val (fun a b e => ⟨⟨hms a b, e⟩, fun _ => ⟨hy, hms y b⟩⟩) y y p)
   have go : ∀ a b : S, Relation.TransGen r a b → Relation.TransGen r b a →
-      Relation.TransGen (fun a b => MsRel G a b ∧ (G.IsMemOp b → G.IsMemOp x ∧ G.MorallyStrong x b))
+      Relation.TransGen (fun a b => AtomicRel G a b ∧ (G.IsMemOp b → G.IsMemOp x ∧ G.AtomicWith x b))
         a.val b.val := by
     intro a b p
     induction p with
@@ -583,10 +656,10 @@ theorem scPerLoc_of (h : ∀ x, ¬Relation.TransGen (fun a b => MsRel G a b ∧
 
 /-- `ScPerLoc` by `scPerLoc_of` where it suffices, else by the cliques (`scPerLoc_iff`). -/
 instance : Decidable G.ScPerLoc :=
-  let _ := (tab (MsRel G)).dec
-  let _ := (tab G.MorallyStrong).dec
-  if h : ∀ x, ¬Relation.TransGen (fun a b => MsRel G a b ∧
-      (G.IsMemOp b → G.IsMemOp x ∧ G.MorallyStrong x b)) x x then isTrue (scPerLoc_of G h)
+  let _ := (tab (AtomicRel G)).dec
+  let _ := (tab G.AtomicWith).dec
+  if h : ∀ x, ¬Relation.TransGen (fun a b => AtomicRel G a b ∧
+      (G.IsMemOp b → G.IsMemOp x ∧ G.AtomicWith x b)) x x then isTrue (scPerLoc_of G h)
   else decidable_of_iff _ (scPerLoc_iff G).symm
 
 theorem admitted_iff : G.Admitted ↔ concl (@Exec.Admitted.wf I E G) ∧ concl (@Exec.Admitted.noThinAir I E G) ∧
@@ -791,7 +864,14 @@ def withTables {α : Type} {E : Type} [FinEnum E] [FinEnum I.Loc] (G : Exec I E)
   let _ := (tab G.Sync).dec
   let _ := (tab G.BaseEdge).dec
   let _ : DecidableRel G.BasePath := (tabTransGen G.BaseEdge).dec
-  let _ := (tab G.MbarInitSync).dec
+  let _ := (tab G.CompletedBy).dec
+  let _ := (tab G.Releases).dec
+  let _ := (tab G.RestrictedSync).dec
+  let _ := (tab (TcRel G)).dec
+  let _ := (tab (TcRelObs G)).dec
+  let _ := (tab G.TcHop).dec
+  let _ := (tabTransGen G.TcHop).dec
+  let _ := (tab G.TcSync).dec
   let _ := (tab G.CarriedBy).dec
   let _ := (tab (ExitBase G)).dec
   let _ := (tab G.BaseCause).dec
@@ -825,7 +905,7 @@ def judge {E : Type} [FinEnum E] [FinEnum I.Loc]
    ("CohCause", some (decide G.CohCause)),
    ("BaseAcyclic", some (decide G.BaseAcyclic)),
    ("Atomicity", some (decide G.Atomicity)),
-   ("ScPerLoc", if decide (cliqueBound (msBoth G) (eligible G) ≤ cap) then some (decide G.ScPerLoc) else none)],
+   ("ScPerLoc", if decide (cliqueBound (atomicBoth G) (eligible G) ≤ cap) then some (decide G.ScPerLoc) else none)],
     faults := [("Race", some (decide G.Race)),
    ("OutsideLifetime", some (decide G.OutsideLifetime)),
    ("ReadsLeftover", some (decide (∃ i, G.ReadsLeftover i))),
@@ -1227,7 +1307,7 @@ Where the checker's Boolean reads the model's accessors on its own execution `P.
 relation on `P.G`, for a program whose execution's events are its layout's and whose record order is the order of
 numbers (`Layout.prog`'s, `prog_ev`, `prog_ro`). The rest, closest first: reads-from (`Check.Real.rfB`, the bridge
 from a realization to an execution, `execOf`), then observation's hops, the release and acquire sides, the
-synchronization table (`swPairs`), the base-causality edges (`Facts.Bs`, `initHop`) and the closures over them
+synchronization table (`swPairs`), the base-causality edges (`Facts.Bs`, `restrictedHop`) and the closures over them
 (`causeTabs`), then each axiom and fault (`Wit.ax*`), and last `stuckIn` against `HangAt`'s body, which needs the
 leftover family stated on the model's side first. -/
 

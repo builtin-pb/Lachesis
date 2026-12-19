@@ -164,6 +164,14 @@ theorem tcStep_unit {env : Env R L} {s : TState R} {i : Instr R} {x : Nat} {mt :
     | some l => rw [hre] at h; exact meetStep_unit h
   · exact meetStep_unit h
 
+/-- `tensormap.cp_fenceproxy`'s step issues no unit. -/
+theorem cpFenceProxy_unit {env : Env R L} {s : TState R} {dst src : Src R} {c : Choice (Instr.cpFenceProxy dst src)}
+    {r : StepOut L} {s' : TState R} (h : Instr.step env s (.cpFenceProxy dst src) c = some (r, s')) : r.unit = [] := by
+  obtain ⟨mt, v, n⟩ := c
+  simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
+  obtain ⟨_, -, _, -, ⟨_, _⟩, -, h⟩ := h
+  split at h <;> simp [Option.bind_eq_some_iff] at h <;> (try cases_type* Exists And) <;> subst_vars <;> rfl
+
 set_option maxHeartbeats 1000000 in
 /-- **Every record an instruction's step emits is `StepOut.IssueAlone`**, arm by arm. -/
 theorem Instr.step_issueAlone {env : Env R L} {s : TState R} {i : Instr R} {c : Choice i} {r : StepOut L}
@@ -208,6 +216,7 @@ theorem Instr.step_issueAlone {env : Env R L} {s : TState R} {i : Instr R} {c : 
   case cpBulk _ _ _ _ _ mb _ _ =>
     cases mb <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> (try cases_type* And Exists) <;>
       (try subst_vars) <;> simp [StepOut.IssueAlone]
+  case cpFenceProxy => exact fun hu => absurd (cpFenceProxy_unit h) hu
   case cpArrive inc _ =>
     cases inc <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> (try cases_type* And Exists) <;>
       (try subst_vars) <;> simp [StepOut.IssueAlone]
@@ -355,6 +364,13 @@ theorem Instr.step_noCancel {env : Env R L} {s : TState R} {i : Instr R} {c : Ch
   case cpBulk _ _ _ _ _ mb _ _ =>
     cases mb <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> (try cases_type* And Exists) <;>
       (try subst_vars) <;> simp [StepOut.NoCancel]
+  case cpFenceProxy =>
+    obtain ⟨mt, v, n⟩ := c
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
+    obtain ⟨_, -, _, -, ⟨_, _⟩, hm, h⟩ := h
+    have hn := meetStep_noCancel (by simp) hm
+    split at h <;> simp [Option.bind_eq_some_iff] at h <;> (try cases_type* Exists And) <;> subst_vars <;>
+      simpa [StepOut.NoCancel, or_imp, forall_and] using hn
   case cpArrive inc _ =>
     cases inc <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> (try cases_type* And Exists) <;>
       (try subst_vars) <;> simp [StepOut.NoCancel]

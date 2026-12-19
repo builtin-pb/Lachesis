@@ -112,12 +112,17 @@ def v (a b : String) : String := k.replace a b
 #guard refused (v "m8n8.x1.shared.b16 [s], {%r7}" "m16n8.x1.trans.shared.b8 [s], {%r7}")
 /-- `k`'s `mma.sync` line. -/
 def mma : String := "mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r8, %r9, %r10, %r11}, {%r2, %r3, %r4, %r5}, {%r6, %r7}, {%r8, %r9, %r10, %r11};"
--- `mma.sp` (S:36069-36482); `mma.sync` of another shape or type (S:34112-34184).
+-- `mma.sp` (S:36069-36482); `mma.sync` of another shape (`.b1`, S:34112-34184) and `.f64` off `.m8n8k4` (S:34159-34163).
 #guard refused (v mma "mma.sp.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r8, %r9, %r10, %r11}, {%r2, %r3}, {%r6, %r7}, {%r8, %r9, %r10, %r11}, %r12, 0x0;")
 #guard refused (v mma "mma.sp::ordered_metadata.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r8, %r9, %r10, %r11}, {%r2, %r3}, {%r6, %r7}, {%r8, %r9, %r10, %r11}, %r12, 0x0;")
-#guard refused (v "m16n8k16.row.col.f32.f16.f16.f32" "m16n8k32.row.col.f32.e4m3.e4m3.f32")
-#guard refused (v "f32.f16.f16.f32 {%r8, %r9, %r10, %r11}, {%r2, %r3, %r4, %r5}, {%r6, %r7},"
-  "s32.s8.s8.s32 {%r8, %r9, %r10, %r11}, {%r2, %r3}, {%r6},")
+#guard refused (v "m16n8k16.row.col.f32.f16.f16.f32" "m16n8k256.row.col.s32.b1.b1.s32.and.popc")
+#guard refused (v "m16n8k16.row.col.f32.f16.f16.f32 {%r8, %r9, %r10, %r11}, {%r2, %r3, %r4, %r5}, {%r6, %r7}, {%r8, %r9, %r10, %r11}"
+  "m16n8k8.row.col.f64.f64.f64.f64 {%rd0, %rd1, %rd2, %rd3}, {%rd0, %rd1, %rd2, %rd3}, {%rd0, %rd1}, {%rd0, %rd1, %rd2, %rd3}")
+-- `.f64` rounding (S:34281-34290): `.rn`, its default, read; `.rz` refused.
+#guard msg (v "m16n8k16.row.col.f32.f16.f16.f32 {%r8, %r9, %r10, %r11}, {%r2, %r3, %r4, %r5}, {%r6, %r7}, {%r8, %r9, %r10, %r11}"
+  "m8n8k4.row.col.rn.f64.f64.f64.f64 {%rd0, %rd1}, {%rd2}, {%rd3}, {%rd0, %rd1}") == ""
+#guard refused (v "m16n8k16.row.col.f32.f16.f16.f32 {%r8, %r9, %r10, %r11}, {%r2, %r3, %r4, %r5}, {%r6, %r7}, {%r8, %r9, %r10, %r11}"
+  "m8n8k4.row.col.rz.f64.f64.f64.f64 {%rd0, %rd1}, {%rd2}, {%rd3}, {%rd0, %rd1}")
 -- A floating-point type in a wider register: refused by name, not ill-formed; a narrower register: ill-formed.
 #guard refused (v "ld.global.u32 %rd1" "ld.global.f32 %rd1") &&
   (msg (v "ld.global.u32 %rd1" "ld.global.f32 %rd1")).startsWith "refused: a 32-bit floating-point type in a 64-bit register"

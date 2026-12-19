@@ -223,7 +223,7 @@ names no declared variable's byte: `KDecoded.Is.locateIn_eq`), and no tensor map
 theorem admits (hdirs : d.dirs = []) : launch.Admits d := by
   refine ⟨by simp [KLaunch.line], by simp [KLaunch.line], by simp [KLaunch.line, hD.params, params], fun q n h => ?_,
     by simp [KLaunch.line, A0], fun k k' A A' hk hk' hne => ?_, fun A hA c' t' n h1 h2 => ?_,
-    by simp [KLaunch.line], by simp [KLaunch.line], KLaunch.implicit rfl hD.cluster (by rw [hdirs]; decide)⟩
+    by simp [KLaunch.line], by simp [KLaunch.line], KLaunch.single rfl hD.peers (by rw [hdirs]; decide)⟩
   · simp only [hD.params, params, KLaunch.line, List.zip_cons_cons, List.zip_nil_right, List.mem_singleton,
       Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
@@ -232,7 +232,7 @@ theorem admits (hdirs : d.dirs = []) : launch.Admits d := by
   · simp only [KLaunch.line, List.mem_singleton] at hA
     subst hA
     simp only [A0] at h1 h2
-    rw [hD.locateIn_eq (.inl rfl), if_neg (by simp only [sharedGeneric]; omega)]
+    rw [hD.locateIn_eq (.inl rfl) (by rfl), if_neg (by simp only [sharedGeneric]; omega)]
 
 /-- The word's bytes, in every thread. -/
 theorem bytes_word (c' t : Nat) : (launch.env d c' t).bytes (.sp .global) 4 4 4096 = some word := by
@@ -1514,7 +1514,7 @@ theorem cta (th : T2D) : (th.1 : Nat) = 0 := by
 theorem admits {d : KDecoded} {c : List (Guard Reg × Instr Reg)} (hD : d.Is c [.tid .x] params)
     (hdirs : d.dirs = []) : L2D.Admits d := by
   refine ⟨by simp [L2D], by simp [L2D], by simp [L2D, hD.params, params], fun q n h => ?_, by simp [L2D, A0],
-    fun k k' A A' hk hk' hne => ?_, fun A hA c' t' n h1 h2 => ?_, by simp [L2D], by simp [L2D], KLaunch.implicit rfl hD.cluster (by rw [hdirs]; decide)⟩
+    fun k k' A A' hk hk' hne => ?_, fun A hA c' t' n h1 h2 => ?_, by simp [L2D], by simp [L2D], KLaunch.single rfl hD.peers (by rw [hdirs]; decide)⟩
   · simp only [hD.params, params, L2D, List.zip_cons_cons, List.zip_nil_right, List.mem_singleton,
       Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
@@ -1523,7 +1523,7 @@ theorem admits {d : KDecoded} {c : List (Guard Reg × Instr Reg)} (hD : d.Is c [
   · simp only [L2D, List.mem_singleton] at hA
     subst hA
     simp only [A0] at h1 h2
-    rw [hD.locateIn_eq (.inl rfl), if_neg (by simp only [sharedGeneric]; omega)]
+    rw [hD.locateIn_eq (.inl rfl) (by rfl), if_neg (by simp only [sharedGeneric]; omega)]
 
 /-- A record no barrier step makes. -/
 def NoBar (env : Env Reg Loc) (r : StepOut Loc) : Prop :=
@@ -1577,7 +1577,7 @@ include hd
 theorem to_bar (th : T2D) : ∃ s, Run (L2D.env d th.1 th.2) (L2D.env d th.1 th.2).start (recs th) s := by
   have hD := KDecoded.is_of BarHandoff.decoded hd
   have hk := KLaunch.kenv L2D d th.1 th.2
-  let vals := sregOf (L2D.clusters d) L2D.block th.1 (L2D.env d th.1 th.2)
+  let vals := sregOf (L2D.clusters) L2D.block th.1 (L2D.env d th.1 th.2)
   have hv : vals (.tid .x) = th.2 % 32 := rfl
   have hs : (L2D.env d th.1 th.2).bytes (.sp .shared) 4 4 ((L2D.env d th.1 th.2).window + 1024) = some s4 := by
     rw [cta th]; exact bytes_s decoded_s hd L2D th.2

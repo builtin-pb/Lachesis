@@ -26,15 +26,20 @@ for tc in ${TOOLCHAINS:-/usr/local/cuda-13.3 /usr/local/cuda-12.9}; do
     echo "ptxas $ver: build failed, see $d/build.txt"; status=1; continue
   fi
   "$tc/bin/cuobjdump" -sass "$d/test" > "$d/test.sass"
-  # The audit: probe<2> holds exactly one UTCQMMA.2CTA and one UTCBAR.2CTA.MULTICAST and no one-CTA form;
-  # probe<1> exactly one UTCQMMA and one UTCBAR, neither .2CTA.
+  # The audit: each probe<G, KD> holds exactly one MMA of its form and one commit, and no other MMA or commit form:
+  # KD 0 (f8f6f4) UTCQMMA, KD 1 (tf32) UTCHMMA, both operands gdesc; KD 2 (tf32, A in Tensor Memory) UTCHMMA with A a
+  # tmem operand; .2CTA and UTCBAR.2CTA.MULTICAST for G 2, neither for G 1.
   grep -E 'Function :|UTC[A-Z0-9_.]*MMA|UTCBAR' "$d/test.sass" | sed 's/^ *//; s/ *\/\* 0x[0-9a-f]* \*\/ *$//' > "$d/sass-excerpt.txt"
-  audit=$(awk '/Function :/ { f = ($0 ~ /probeILi2E/) ? 2 : ($0 ~ /probeILi1E/) ? 1 : 0; next }
-    f && /UTC[A-Z0-9_.]*MMA/ { if ($0 ~ /UTCQMMA\.2CTA /) m2[f]++; else if ($0 ~ /UTCQMMA /) m1[f]++; else other++ }
-    f && /UTCBAR/ { if ($0 ~ /UTCBAR\.2CTA\.MULTICAST /) b2[f]++; else if ($0 ~ /UTCBAR /) b1[f]++; else other++ }
-    END { ok = m2[2] == 1 && b2[2] == 1 && m1[2] + b1[2] == 0 && m1[1] == 1 && b1[1] == 1 && m2[1] + b2[1] == 0 && other + 0 == 0
-          print "sass_check=" (ok ? "PASS" : "FAIL") " probe<2>: UTCQMMA.2CTA " m2[2] + 0 ", UTCBAR.2CTA.MULTICAST " b2[2] + 0 \
-                "; probe<1>: UTCQMMA " m1[1] + 0 ", UTCBAR " b1[1] + 0 "; other forms " other + 0 }' "$d/test.sass")
+  audit=$(awk '/Function :/ { f = ""; if (match($0, /probeILi[12]ELi[0-2]EE/)) f = substr($0, RSTART + 8, 1) substr($0, RSTART + 12, 1); next }
+    f != "" && /UTC[A-Z0-9_.]*MMA/ { m = $0 ~ /UTCQMMA\.2CTA gdesc\[[^]]*\], gdesc/ ? "Q2" : $0 ~ /UTCQMMA gdesc\[[^]]*\], gdesc/ ? "Q1" :
+        $0 ~ /UTCHMMA\.2CTA gdesc\[[^]]*\], gdesc/ ? "H2" : $0 ~ /UTCHMMA gdesc\[[^]]*\], gdesc/ ? "H1" :
+        $0 ~ /UTCHMMA tmem\[[^]]*\], gdesc/ ? "T1" : "other"; mma[f, m]++; nm[f]++ }
+    f != "" && /UTCBAR/ { b = $0 ~ /UTCBAR\.2CTA\.MULTICAST / ? "2" : $0 ~ /UTCBAR / ? "1" : "other"; bar[f, b]++; nb[f]++ }
+    END { n = split("10 Q1 20 Q2 11 H1 21 H2 12 T1", w, " "); ok = 1; s = ""
+          for (i = 1; i < n; i += 2) { f = w[i]; g = substr(f, 1, 1)
+            good = mma[f, w[i + 1]] == 1 && nm[f] == 1 && bar[f, g] == 1 && nb[f] == 1; ok = ok && good
+            s = s " probe<" g "," substr(f, 2, 1) ">: " w[i + 1] " " mma[f, w[i + 1]] + 0 " of " nm[f] + 0 " MMA, commit " bar[f, g] + 0 " of " nb[f] + 0 ";" }
+          print "sass_check=" (ok ? "PASS" : "FAIL") s }' "$d/test.sass")
   echo "$audit" >> "$d/sass-excerpt.txt"
   echo "ptxas $ver: built; $audit"
   [[ $audit == sass_check=PASS* ]] || status=1

@@ -44,7 +44,7 @@ theorem OnWord.signal (hx : (ℓ.prog d).ExecutesUpTo runs G) {u : Upd} {v}
     OnWord G t.1.val (.mb b) a ∧ Update G a u := by
   obtain ⟨i,x,_,_,hissue⟩ := hi
   refine ⟨⟨by simp [Exec.fp,he,Word.fp,Access.signal],?_,
-    by simp [Exec.proxy,he,Access.signal,Op.obj,hu],
+    by simp [Exec.proxy,he,Access.signal,Op.obj,Op.operand?,hu],
     by simp [Exec.strong,Exec.scope?,Exec.acc?,he,Access.signal,Op.scope?]⟩,
     .unit,.cluster,none,v,by simp [Exec.acc?,he,Access.signal],trivial⟩
   obtain ⟨_,_,_,_,_,hcta,_,_,hhome,_⟩ := hx

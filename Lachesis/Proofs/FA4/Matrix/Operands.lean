@@ -17,7 +17,7 @@ def kvBase (s : Nat) : Nat := 134144 + 32768*s
 def kMajor (base j : Nat) : Nat := cat 32 0x40004040 (65536 + (1024 + base)/16 + j/4*1024 + j%4*2)
 def nMajor (base j : Nat) : Nat := cat 32 0x40004040 (67108864 + (1024 + base)/16 + j*128)
 
-def shape (tr : Bool) : IDesc := ⟨1,0,0,false,tr,128,128⟩
+def shape (tr : Bool) : IDesc := ⟨1,0,0,false,tr,128,128,false⟩
 
 def qk (g s j : Nat) (acc : Bool) : Mma :=
   ⟨shape false, .f16, false, 128*g, kMajor (qBase g) j, kMajor (kvBase s) j, acc, [], none⟩

@@ -179,7 +179,11 @@ theorem Chart.Source.here (B : (ℓ.prog d).ExecutesUpTo runs G)
     simp [Exec.issueOf,ha] at issue
     subst j
     have fp : u.fp = LocalWord.fp v t.1 (.mb b) := by simpa [Exec.fp,ha] using home
-    refine ⟨?_,by simp [Exec.proxy,ha,h]⟩
+    have nomap : u.op.operand? = none := by
+      cases hop : u.op with
+      | read _ use _ => cases use; simp_all [Op.obj]
+      | _ => simp [Op.operand?]
+    refine ⟨?_,by simp [Exec.proxy,ha,h,nomap]⟩
     obtain ⟨_,_,_,_,_,ct,_,_,hm,_⟩ := B
     simp only [Exec.ctaOf,Exec.thOf,ha,he,ct,hm]
     cases hf : u.fp.find? (G.space · = .shared) with

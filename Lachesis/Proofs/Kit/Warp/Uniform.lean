@@ -46,7 +46,7 @@ variable {R : Type}
 
 /-- The registers an instruction's step may change (`Instr.step`): its destinations. -/
 def writesOf : Instr R → List R
-  | .ld _ _ _ ds _ | .ldNc _ ds _ | .unpack _ ds _ | .tcLd _ ds .. | .ldmatrix _ ds _ | .mmaSync _ _ ds .. => ds
+  | .ld _ _ _ ds _ | .ldNc _ ds _ | .unpack _ ds _ | .tcLd _ ds .. | .ldmatrix _ ds _ | .mmaSync _ _ _ _ _ _ ds .. => ds
   | .alu _ d _ | .havoc _ d _ | .approx _ _ d _ | .clcQuery d .. | .atom _ _ _ _ d .. | .arrive _ _ d .. | .test _ d ..
   | .vote _ d .. | .redux _ _ d .. | .activemask d | .mapa d .. | .createPolicy d _ | .bar _ _ (.red _ d _ _) => [d]
   | .waitLoop _ _ d _ _ _ body _ _ _ => d :: body.map (·.2.1)
@@ -171,13 +171,14 @@ def outM (paramU : Bool) (i : Instr Reg) (x : Reg) : Option Nat := match i with
   | _ => none
 
 /-- The operands whose agreement we check include a CTA barrier's name, an allocator
-instruction's column count (the address in a deallocation is a run premise), shuffle data, a `tcgen05.ld`/`st` address register; none where only `MeetOk` is checked. `ldmatrix` and
+instruction's column count (the address in a deallocation is a run premise), shuffle data, a `tcgen05.ld`/`st` address register, a `tensormap.cp_fenceproxy`'s two addresses; none where only `MeetOk` is checked. `ldmatrix` and
 `stmatrix` (`Env.matrixOk`) are not covered: the check fails there. -/
 def argU : Instr Reg → Bool
   | .bar b _ _ => C.srcU b
   | .shfl _ _ _ a .. => C.srcU a
   | .alloc _ n | .dealloc _ n => C.srcU n
   | .tcLd _ _ t _ _ | .tcSt _ t _ _ _ => C.srcU t
+  | .cpFenceProxy d a => C.srcU d && C.srcU a
   | .ldmatrix .. | .stmatrix .. => false
   | _ => true
 
@@ -285,7 +286,8 @@ def nregsOf (code : List (Guard Reg × Instr Reg)) : Nat :=
 `atom`, `red`, `mbarrier.arrive`, `mbarrier.expect_tx`/`complete_tx`, a `cas` retry loop, a bulk copy's destination).
 The front end decodes none (`st.param` is refused, D-PWIN); `param_reads` needs it of a hand-built body. -/
 def writesParam : Instr Reg → Bool
-  | .st _ w .. | .atom _ w .. | .red _ w .. | .arrive _ w .. | .mbTx _ _ w .. | .casSpin _ w .. | .cpBulk w .. =>
+  | .st _ w .. | .atom _ w .. | .red _ w .. | .arrive _ w .. | .mbTx _ _ w .. | .casSpin _ w .. | .cpBulk w ..
+  | .tmapReplace w .. =>
     w == .sp .param
   | _ => false
 

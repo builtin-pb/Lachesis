@@ -32,7 +32,7 @@ theorem shapes : (one.grid, tiles one, two.grid, tiles two, arg two 22 0 4, arg 
 /-- The launch's response decoder accepts success naming the CTA at (1, 0, 0). -/
 theorem cancels_other {d : KDecoded} (hd : decodeKernelText text = .ok d) :
     (one.prog d).answer (2 ^ 64 + 1) = some (some 1) := by
-  simp only [KLaunch.prog,KLaunch.clusters,(single_of hd).1]
+  simp only [KLaunch.prog,KLaunch.clusters]
   decide
 
 theorem key_blocks : (List.range (blocks one)).map (keyBlocks one) = [4, 6] ∧
@@ -52,7 +52,9 @@ theorem contract_sat (hd : decodeKernelText text = .ok d) :
     grouped_contract (x:=Host.packed 1 1024 256 1 1) (w:=1) hd ?_ le_rfl (by decide)
       (by decide) (by decide) (by decide)⟩
   all_goals
-    constructor <;> first | decide | simp [KLaunch.Written, KLaunch.Buffer, Front.Apart,
+    constructor
+    case descriptors => decide +kernel
+    all_goals first | decide | simp [KLaunch.Written, KLaunch.Buffer, Front.Apart,
       FA4.launch, Host.packed, Host.view, Host.Row, FA4.Out.elemAddr, FA4.mapRows, Host.lseVector, FA4.tensor,
       sharedGeneric, localGeneric]
     all_goals (repeat' first | apply And.intro | intro) <;> omega

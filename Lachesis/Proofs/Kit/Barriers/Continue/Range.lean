@@ -21,7 +21,7 @@ def array (d : KDecoded) (capacity : Nat) :=
   | _ => none
 
 def Holds (x : Var) (d : KDecoded) (ℓ : KLaunch) :=
-  d.cluster = (1,1,1) ∧ ∃ n, x.size ≤ n ∧ ((d.vars ℓ.dyn).vars.filter (·.space == .shared)) =
+  ℓ.cluster = (1,1,1) ∧ ∃ n, x.size ≤ n ∧ ((d.vars ℓ.dyn).vars.filter (·.space == .shared)) =
     [⟨x.name,.shared,x.base,n,x.align,x.init⟩]
 
 def fits (x : Var) (a size : Nat) :=
@@ -30,7 +30,7 @@ def fits (x : Var) (a size : Nat) :=
 
 variable {d : KDecoded} {ℓ : KLaunch} {x : Var} {capacity al a n : Nat} {w : Win} {c t : Nat}
 
-theorem array_holds (shape : d.cluster = (1,1,1)) (test : array d capacity = some x) (enough : capacity ≤ ℓ.dyn) : Holds x d ℓ := by
+theorem array_holds (shape : ℓ.cluster = (1,1,1)) (test : array d capacity = some x) (enough : capacity ≤ ℓ.dyn) : Holds x d ℓ := by
   refine ⟨shape,?_⟩
   unfold array at test
   rw [KDecoded.vars_shared] at test

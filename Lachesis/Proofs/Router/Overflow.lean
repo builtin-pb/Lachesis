@@ -76,7 +76,7 @@ private theorem negative (y : Challenge ℓ d) (hg : ℓ.grid.1 = 8388609)
 globals and the sole allocation of this particular launch. -/
 private theorem outside (hd : Decoded d) (c t : Nat) (ht : t < 256) :
     oversized.locate d c t (.sp .global) 4 (2^33 + 4*t) = none := by
-  have hv : (d.vars oversized.dyn).locateIn (oversized.clusters d) c t (.sp .global) 4 (2^33 + 4*t) = none := by
+  have hv : (d.vars oversized.dyn).locateIn (oversized.clusters) c t (.sp .global) 4 (2^33 + 4*t) = none := by
     simp only [Vars.locateIn,d.vars_locate _ (sp := .global) (by decide)]
     exact hd.global_miss _ _ _ (by omega)
   rw [KLaunch.locate,hv]

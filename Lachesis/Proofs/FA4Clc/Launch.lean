@@ -21,7 +21,7 @@ structure Checked (d : KDecoded) (g : Schedule Cut LocalWord Nat) : Prop where
   opening : Startup description.crew .boot g 0 1 shared
   maps : descriptors d
   after : beforeCommit.check d.body
-  blocks : ∀ ℓ : KLaunch, ℓ.block = (512,1,1) → Blocks description d ℓ "__dynamic_shmem__0" .exit
+  blocks : ∀ ℓ : KLaunch, ℓ.block = (512,1,1) → ℓ.cluster = (1,1,1) → Blocks description d ℓ "__dynamic_shmem__0" .exit
   generated : ∃ p rows, compile description.control d.body budget.liveness = some p ∧
     description.sketch.generate p budget.discovery = .ok rows ∧ g = description.sketch.graph rows
 
@@ -30,7 +30,7 @@ def audit (d : KDecoded)
   setup d && description.check budget d fun p g states =>
     description.crew.startup .boot 0 1 shared g states && extra p g states
 
-theorem checked {d : KDecoded} {extra} (shape : d.cluster = (1,1,1) ∧ d.paired = false) (h : audit d extra) :
+theorem checked {d : KDecoded} {extra} (unpaired : d.paired = false) (h : audit d extra) :
     ∃ g, Checked d g ∧ ∃ p states, compile description.control d.body budget.liveness = some p ∧
       broadcasts d p ∧ extra p g states := by
   simp only [audit,setup,Bool.and_eq_true,beq_iff_eq] at h
@@ -38,8 +38,8 @@ theorem checked {d : KDecoded} {extra} (shape : d.cluster = (1,1,1) ∧ d.paired
   obtain ⟨p,rows,hp,hg,bc,ok,ready⟩ := description.selects test
   obtain ⟨init,ex⟩ := Bool.and_eq_true_iff.mp ok
   refine ⟨_,⟨ready,Crew.startup_ok init,maps,after,?_,⟨p,rows,hp,hg,rfl⟩⟩,p,_,hp,bc,ex⟩
-  intro ℓ block
-  exact Blocks.of_tid shape tid array block (Nat.zero_lt_succ 15) (fun _ _ => rfl)
+  intro ℓ block single
+  exact Blocks.of_tid ⟨single,unpaired⟩ tid array block (Nat.zero_lt_succ 15) (fun _ _ => rfl)
     (fun _ _ _ => ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩)
 
 #print axioms checked

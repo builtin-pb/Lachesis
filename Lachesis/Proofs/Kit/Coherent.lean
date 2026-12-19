@@ -31,13 +31,13 @@ private def StepOut.Classified (nc weak queries : Bool) (r : StepOut L) : Prop :
 variable {nc weak queries : Bool}
 
 omit [DecidableEq R] in
-private theorem meet_coherent {env : Env R L} {s : TState R} {i : Instr R} {x : Nat} {ord : Bool} {mt : Meet}
+private theorem meet_inClass {env : Env R L} {s : TState R} {i : Instr R} {x : Nat} {ord : Bool} {mt : Meet}
     {rest : List (List (Ev L))} {t : Option (TState R)} {ok : Bool} {r : StepOut L} {s' : TState R}
     (hr : ∀ st ∈ rest, ∀ x ∈ st, Ev.inClass nc weak queries x)
-    (h : meetStep env s i x ord mt rest t ok = some (r, s')) : r.Classified nc weak queries := by
+    (h : meetStep env s i x ord mt rest t ok = some (r, s')) : ∀ st ∈ r.own, ∀ x ∈ st, Ev.inClass nc weak queries x := by
   simp only [meetStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
   obtain ⟨_, -, _, -, _, -, h⟩ := h
-  split at h <;> cases h <;> left <;> simp [Ev.inClass, syncEvs, meetEv, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj]
+  split at h <;> cases h <;> simp [Ev.inClass, syncEvs, meetEv, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj]
   exact hr
 
 omit [DecidableEq R] in
@@ -53,12 +53,12 @@ private theorem tc_coherent {env : Env R L} {s : TState R} {i : Instr R} {x : Na
     | none => simp [hre] at h
     | some l =>
       rw [hre] at h
-      refine meet_coherent ?_ h
+      refine .inl (meet_inClass ?_ h)
       intro st hst
       rcases List.mem_append.1 hst with hst | hst
       · exact hr l hre st hst
       · exact ha st hst
-  · refine meet_coherent ?_ h
+  · refine .inl (meet_inClass ?_ h)
     intro st hst
     exact ha st (by simpa using hst)
 
@@ -102,16 +102,24 @@ private theorem coherent_of_step {env : Env R L} {s : TState R} {i : Instr R} {c
     obtain ⟨_, -, rfl, -⟩ := h
     left; simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj, Upd.obj]
   case trap => simp [Instr.step] at h
+  case cpFenceProxy =>
+    obtain ⟨_, _, _⟩ := c
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
+    obtain ⟨_, -, _, -, ⟨r0, s0⟩, hm, h⟩ := h
+    have h0 := meet_inClass (nc := nc) (weak := weak) (queries := queries) (by simp) hm
+    left
+    split at h <;> simp [Option.bind_eq_some_iff] at h <;> (try cases_type* Exists And) <;> subst_vars <;>
+      simpa [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Op.scope?, or_imp, forall_and] using h0
   case mmaSync =>
     obtain ⟨_, _⟩ := c
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     cases_type* Exists And
-    refine meet_coherent ?_ (by assumption)
+    refine .inl (meet_inClass ?_ (by assumption))
     simp
   case bar f =>
     obtain ⟨_, _⟩ := c
     cases f <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.bind_some] at h <;> cases_type* Exists And <;> refine meet_coherent ?_ (by assumption) <;>
+      Option.bind_some] at h <;> cases_type* Exists And <;> refine .inl (meet_inClass ?_ (by assumption)) <;>
       simp [barEvs, Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj]
   case alloc =>
     obtain ⟨_, _, _, _, _, _, _, blk⟩ := c

@@ -260,7 +260,7 @@ theorem store_cause {a b : E} {t t' : Fin 64} {i k : Nat} {y : Ev Loc} (ha : nam
   exact h.base_cause
     ((CausalPo.base ⟨Prog.po_own hro ea ear (.inl (by decide)),
         by simp [Exec.tcgen05, Exec.tcAfterFence, ea, ear]⟩).trans
-      ((Sync.base (wait_sync hn hinj hcov h har hwt) (not_mbarInitFence_acc ear)).trans
+      ((Sync.base (wait_sync hn hinj hcov h har hwt) (not_restrictedFence_acc ear) (not_restrictedFence_acc ewt)).trans
         (CausalPo.base (CausalPo.ordinary (Prog.po_own hro ewt eb (.inl hi))
           (by simp [Exec.tcgen05, ewt]) hd)))) (proxy_own ea) (proxy_own eb)
 

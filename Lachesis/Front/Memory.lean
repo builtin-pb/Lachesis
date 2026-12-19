@@ -218,7 +218,7 @@ def atomOp (fts : List String) (ftz : Float.Fmt → Option Bool) (swaps : Bool) 
   let (ts, t) ← tyNamed (atomInts.map (·.1) ++ fts)
   if let .f fmt k := t then
     if fmt.bits == 16 then need "add.noftz (S:27243, S:27677, S:21500)" [("noftz", ())]
-    need "operation" [("add", ())]
+    needs ["add"]
     if fmt = Float.f32 then
       refuseQ (· == "noftz")
         "atom/red/cp.reduce .add.noftz.f32 (S:27243, S:27256, S:27677, S:27688, S:21502-21503; T905)"
@@ -297,14 +297,33 @@ def atom : Form := do
 
 /-! ## Fences and barriers -/
 
-/-- `fence{.sem}.scope` (S:26980–27013; `.acq_rel` where none is given, S:27038–27039) and
-`fence.mbarrier_init.release.cluster` (S:26988–26991): `Fence.thread`, `Fence.mbarInit`. -/
-def fence : Form := do
-  refuseQ (·.startsWith "sync_restrict::") "fence{.proxy.async::generic}.sem.sync_restrict (S:26983, S:26997)"
-  if ← flag "mbarrier_init" then
+/-- The restricted fences' forms (S:26983–26998, S:27052–27060), thread fences or, with `proxy`, uni-directional proxy
+fences: `.sync_restrict::shared::cta` with `.release`, and `.sync_restrict::shared::cluster` with `.acquire`, each at
+`.cluster`; `none` for neither. `.sync_restrict::shared::cluster::read`, a non-cumulative release (S:27062–27068), is
+refused by name (`SURFACE.md`, Refusals by name). A restricted acquire acts only where a restricted release synchronizes with it (D-RACQ, at
+`Model.lean`'s `RestrictedSync`). -/
+def restrictedFence (proxy : Bool) : R (Option Restrict) := do
+  refuseQ (· == "sync_restrict::shared::cluster::read")
+    "fence.proxy.async::generic.release.sync_restrict::shared::cluster::read (S:26998, S:27062-27068)"
+  if ← flag "sync_restrict::shared::cta" then
     need "semantics" [("release", ())]
     need "scope" [("cluster", ())]
-    return .ins [.fence .mbarInit]
+    return some (.sharedCta proxy)
+  if ← flag "sync_restrict::shared::cluster" then
+    need "semantics" [("acquire", ())]
+    need "scope" [("cluster", ())]
+    return some (.sharedCluster proxy)
+  return none
+
+/-- `fence{.sem}.scope` (S:26980–27013; `.acq_rel` where none is given, S:27038–27039), and the restricted fences
+`fence.mbarrier_init.release.cluster` (S:26988–26991) and `fence.{release,acquire}.sync_restrict` (`restrictedFence`):
+`Fence.thread`, `Fence.restricted`. -/
+def fence : Form := do
+  if let some c ← restrictedFence false then
+    return .ins [.fence (.restricted c)]
+  if ← flag "mbarrier_init" then
+    needs ["release", "cluster"]
+    return .ins [.fence (.restricted .mbarInit)]
   let o := (← one [("sc", FOrd.sc), ("acq_rel", .acqRel), ("acquire", .acquire), ("release", .release)]).getD .acqRel
   pure (.ins [.fence (.thread o (← need "scope" scopes))])
 
@@ -316,9 +335,12 @@ def bulkWins : List (String × Win) := [("global", .sp .global), ("shared::cta",
 `fence.proxy.alias` orders only "memory accesses performed using virtually aliased addresses to the same memory
 location" (S:27098–27099, S:7050–7053) and acts within its thread (S:27089–27093): no instruction, as no two addresses
 alias (D-LAY; `Model.lean`'s `ProxyPreserved`). Refused by name: `.alias` with a `.sem`, which "can form a release
-sequence" (S:27104–27105), and the fabric forms (S:27000). -/
+sequence" (S:27104–27105), and the fabric forms (S:27000). The uni-directional `fence.proxy.async::generic` comes only
+restricted (S:26996–26998, `restrictedFence`). -/
 def fenceProxy : Form := do
-  refuseQ (·.startsWith "sync_restrict::") "fence{.proxy.async::generic}.sem.sync_restrict (S:26983, S:26997)"
+  if ← flag "async::generic" then
+    let some c ← restrictedFence true | refuse "fence.proxy.async::generic without .sync_restrict (S:26996-26998)"
+    return .ins [.fence (.restricted c)]
   if ← flag "alias" then
     refuseQ (fun q => ["acquire", "release"].contains q || (q.splitOn "::").contains "fabric")
       "fence.proxy.alias with .acquire or .release, and the fabric forms (S:27000, S:27104-27105)"
@@ -390,7 +412,7 @@ def anyShared : List (String × Win) := ctaShared ++ [("shared::cluster", .clust
 
 def mbSpace (xs : List (String × Win)) : R Win := do
   let some w ← one xs | refuse "a generic mbarrier address (S:29145; no form reads one)"
-  need "type" [("b64", ())]
+  needs ["b64"]
   pure w
 
 /-- An mbarrier count: an immediate in its range (`mbCount`), read as written, one outside it being refused, as PTX
@@ -487,8 +509,7 @@ def redAsync : Form := do
       let _ ← one [("global", ())]
       pure (.strong (.relaxed, .release) (← need "scope" (scopes.filter (["gpu", "sys"].contains ·.1))))
     else do
-      need "semantics" [("relaxed", ())]
-      need "scope" [("cluster", ())]
+      needs ["relaxed", "cluster"]
       let _ ← one [("mbarrier::complete_tx::bytes", ())]
       if !(← flag "shared::cluster") then
         refuse "red.async's mbarrier form with generic addresses (S:28173-28175; as a generic mbarrier, S:29145)"
@@ -514,9 +535,9 @@ def red : Form := do
 
 /-- `shfl.sync.mode.b32 d{|p}, a, b, c, membermask` (S:17316–17390), with a fresh `p` where none is given. -/
 def shfl : Form := do
-  need "sync" [("sync", ())]
+  needs ["sync"]
   let md ← need "mode" [("up", ShflMode.up), ("down", .down), ("bfly", .bfly), ("idx", .idx)]
-  need "type" [("b32", ())]
+  needs ["b32"]
   let (d, p) ← match ← next with
     | .pipe a b => do pure (← dstOf (.bits 32) a, ← dstOf .pred b)
     | o => do pure (← dstOf (.bits 32) o, ← freshReg)
@@ -528,16 +549,16 @@ def shfl : Form := do
 /-- `vote.sync.{all,any,uni}.pred d, {!}a, membermask` and `vote.sync.ballot.b32 d, {!}a, membermask` (S:28372–28419),
 `a` a predicate register. -/
 def vote : Form := do
-  need "sync" [("sync", ())]
+  needs ["sync"]
   let md ← need "mode" [("all", VoteMode.all), ("any", .any), ("uni", .uni), ("ballot", .ballot)]
-  let t ← if md == .ballot then do need "type" [("b32", ())]; pure (PTX.Ty.b 32) else do need "type" [("pred", ())]; pure .pred
+  let t ← if md == .ballot then do needs ["b32"]; pure (PTX.Ty.b 32) else do needs ["pred"]; pure .pred
   let d ← dst t
   let (a, neg) ← predOpd
   pure (.ins [.vote md d a neg (← maskOpd (← next))])
 
 /-- `elect.sync d|p, membermask` (S:28672–28692). -/
 def elect : Form := do
-  need "sync" [("sync", ())]
+  needs ["sync"]
   let .pipe a b ← next | throw "elect.sync d|p"
   let d ← dstOf (.bits 32) a
   let p ← dstOf .pred b
@@ -551,7 +572,7 @@ first (`AluOp.flt`). The pick's identity is a NaN, which gives way to every numb
 number passes (−∞ for `.max`, +∞ for `.min`). The canonical NaN PTX gives an all-NaN reduction, or under `.NaN` one
 meeting a NaN (S:28580–28584), is `reduxOf`'s, whose fold takes every offer through `AluOp.apply`. -/
 def redux : Form := do
-  need "sync" [("sync", ())]
+  needs ["sync"]
   let opS ← need "operation" ([("add", "add"), ("min", "min"), ("max", "max"), ("and", "and"), ("or", "or"), ("xor", "xor")])
   let (ts, t) ← tyNamed ["u32", "s32", "b32", "f32"]
   if let .f f _ := t then
@@ -584,11 +605,11 @@ def redux : Form := do
 Refusals by name). -/
 def createPolicy : Form := do
   refuseQ (fun q => q == "range" || q == "cvt") "createpolicy.range and createpolicy.cvt (S:19345-19357)"
-  need "kind" [("fractional", ())]
+  needs ["fractional"]
   let _ ← need "primary priority" [("L2::evict_last", ()), ("L2::evict_normal", ()), ("L2::evict_first", ()),
     ("L2::evict_unchanged", ())]
   ignore ["L2::evict_first", "L2::evict_unchanged"] "the secondary priority, a performance hint only (S:19359-19362, S:17929-17930)"
-  need "type" [("b64", ())]
+  needs ["b64"]
   let d ← dst (.b 64)
   let fraction ← match ← next? with
     | some o => srcOf (.f Float.f32 1) o
@@ -596,11 +617,11 @@ def createPolicy : Form := do
   pure (.ins [.createPolicy d fraction])
 
 /-- `activemask.b32 d` (S:28512–28524). -/
-def activemask : Form := do need "type" [("b32", ())]; pure (.ins [.activemask (← dst (.b 32))])
+def activemask : Form := do needs ["b32"]; pure (.ins [.activemask (← dst (.b 32))])
 
 /-- `mapa.shared::cluster.{u32,u64} d, a, b` (S:20536–20553): `Instr.mapa`. Generic `mapa` is not covered. -/
 def mapa : Form := do
-  need "state space" [("shared::cluster", ())]
+  needs ["shared::cluster"]
   let t ← ty ["u32", "u64"]
   let d ← dst t
   let a ← src t

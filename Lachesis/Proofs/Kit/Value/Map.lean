@@ -52,7 +52,18 @@ theorem step_cpTile_byte {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TS
         match g with
         | some x => ∃ i : Nat, ld[i]? = some l ∧ ∃ u, ls[i]? = some u ∧ env.locate (.sp .global) 1 x = some u
         | none => l ∈ lf := by
-  obtain ⟨m,ps,_,_,_,_,_,_,hm,hb,hls,hld,hlf,_,he,_⟩ := step_cpTile h
+  have ht : (env.tmap (s.num env src)).isSome := by
+    obtain ⟨ns, hns⟩ : ∃ n, s.val env src = some n := by
+      cases hx : s.val env src with
+      | none => simp [Instr.step, hx] at h
+      | some n => exact ⟨n, rfl⟩
+    rw [TState.num_of_val hns]
+    cases hm : env.tmap ns with
+    | some _ => rfl
+    | none =>
+      rcases c with ⟨_ | _, _ | ⟨⟨_, _⟩, _ | ⟨_, _⟩⟩⟩ <;>
+        simp [Instr.step, Env.dests, Option.bind_eq_some_iff, tileRec, hns, hm] at h
+  obtain ⟨m,ps,_,_,_,_,_,_,hm,hb,hls,hld,hlf,_,he,_⟩ := step_cpTile ht h
   obtain ⟨rfl,rfl,rfl⟩ := tileRec_footprints he
   refine ⟨m,ps,hm,hb,?_⟩
   rintro (_|x) a l hp hl

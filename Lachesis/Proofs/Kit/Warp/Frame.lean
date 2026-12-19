@@ -3,8 +3,9 @@ import Proofs.Kit.Warp.Footprint
 /-! # Position of a meeting's arrival
 
 The only event which can precede the rendezvous in the record is a
-Tensor Memory issue. An unsuccessful meeting with no arrival ends the
-thread's run without exiting, and cannot block in the failed record.
+Tensor Memory issue, but in `tensormap.cp_fenceproxy`, whose copy and
+release precede it (D-CFP). An unsuccessful meeting with no arrival ends
+the thread's run without exiting, and cannot block in the failed record.
 -/
 
 namespace Lachesis.Warp
@@ -27,7 +28,8 @@ private def Body (env : Env Reg Loc) (s : TState Reg) (i : Instr Reg)
 
 private def Frame (env : Env Reg Loc) (s : TState Reg) (i : Instr Reg)
     (r : StepOut Loc) (s' : TState Reg) : Prop :=
-  Body env s i r.own s' ∨ ∃ c ys, r.own = [.issue c] :: ys ∧ Body env s i ys s'
+  Body env s i r.own s' ∨ (∃ c ys, r.own = [.issue c] :: ys ∧ Body env s i ys s') ∨
+  (∃ a b, i = .cpFenceProxy a b) ∧ ∃ pre ys, r.own = pre ++ ys ∧ Post i pre ∧ Body env s i ys s'
 
 private theorem syncBody {x : Nat} {ord ok : Bool} {mt : Meet} {ys : List (List (Ev Loc))}
     {so : Option (TState Reg)} (hp : Post i ys)
@@ -43,7 +45,7 @@ private theorem issued {x : Nat} {mt : Meet} {c : AsyncOp} {u : List (Access Loc
   simp only [tcIssue, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
   obtain ⟨⟨r0,s1⟩,hm,h⟩ := h
   cases h
-  exact .inr ⟨_,_,rfl,syncBody (by simp [Post]) hm⟩
+  exact .inr (.inl ⟨_,_,rfl,syncBody (by simp [Post]) hm⟩)
 
 private theorem allocated {x : Nat} {mt : Meet} {rest : Unit → Option (List (List (Ev Loc)))}
     {after : List (List (Ev Loc))}
@@ -62,6 +64,18 @@ set_option maxHeartbeats 1200000 in
 private theorem frame {c : Choice i} (hi : i.mask.isSome) (h : Instr.step env s i c = some (r,s')) :
     Frame env s i r s' := by
   cases i <;> try contradiction
+  case cpFenceProxy a b =>
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨_,_,_,_,⟨r0,s0⟩,hm,_,_,h⟩ := h
+    have hb := syncBody (i := .cpFenceProxy a b) (by simp [Post]) hm
+    refine .inr (.inr ⟨⟨_,_,rfl⟩,?_⟩)
+    split at h
+    · simp only [Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,Prod.mk.injEq] at h
+      obtain ⟨_,_,_,_,_,rfl,rfl,rfl⟩ := h
+      exact ⟨_,_,rfl,by simp [Post],hb⟩
+    · simp only [Option.pure_def,Option.bind_some,Option.some.injEq,Prod.mk.injEq] at h
+      obtain ⟨rfl,rfl⟩ := h
+      exact ⟨[_],_,rfl,by simp [Post],hb⟩
   case' bar f => cases f
   all_goals
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
@@ -94,19 +108,23 @@ private theorem shape {l : Loc} {o : Offer} {ins : Offers} (hv : Valid env s r s
 
 theorem arrival_or_fault {l : Loc} {o : Offer} {ins : Offers}
     (hv : Valid env s r s') (hm : MeetR r l o ins) :
-    (∃ k ≤ 1, ∃ sm v, (r.own[k]?).bind (·[1]?) =
+    (∃ k, (k ≤ 1 ∨ ∃ g a b, env.code[s.pc]? = some (g,.cpFenceProxy a b)) ∧ ∃ sm v, (r.own[k]?).bind (·[1]?) =
       some (.acc ⟨[l],.rmw sm .rendezvousArrive none v⟩)) ∨
-    (s'.fault = true ∧ ¬Exited env s' ∧
-      ∀ (k j : Nat) a, (r.own[k]?).bind (·[j]?) ≠ some (.acc a)) := by
-  obtain ⟨_,_,hc,rfl,hb | ⟨c,ys,hy,hb⟩⟩ := shape hv hm
+    (s'.fault = true ∧ ¬Exited env s' ∧ ((∃ g a b, env.code[s.pc]? = some (g,.cpFenceProxy a b)) ∨
+      ∀ (k j : Nat) a, (r.own[k]?).bind (·[j]?) ≠ some (.acc a))) := by
+  obtain ⟨_,_,hc,rfl,hb | ⟨c,ys,hy,hb⟩ | ⟨⟨a,b,rfl⟩,pre,ys,hy,_,hb⟩⟩ := shape hv hm
   · rcases hb with ⟨hf,hp,x,ins,he⟩ | ⟨x,ord,mt,post,he,_⟩
-    · exact .inr ⟨hf,by simp [Exited,hp,hc],by
-        rintro (_|k) (_|j) a <;> simp [he,meetEv]⟩
-    · exact .inl ⟨0,by decide,_,_,by rw [he]; rfl⟩
+    · exact .inr ⟨hf,by simp [Exited,hp,hc],.inr (by
+        rintro (_|k) (_|j) a <;> simp [he,meetEv])⟩
+    · exact .inl ⟨0,.inl (by decide),_,_,by rw [he]; rfl⟩
   · rcases hb with ⟨hf,hp,x,ins,rfl⟩ | ⟨x,ord,mt,post,rfl,_⟩
-    · exact .inr ⟨hf,by simp [Exited,hp,hc],by
-        rintro (_|_|k) (_|j) a <;> simp [hy,meetEv]⟩
-    · exact .inl ⟨1,by decide,_,_,by rw [hy]; rfl⟩
+    · exact .inr ⟨hf,by simp [Exited,hp,hc],.inr (by
+        rintro (_|_|k) (_|j) a <;> simp [hy,meetEv])⟩
+    · exact .inl ⟨1,.inl (by decide),_,_,by rw [hy]; rfl⟩
+  · rcases hb with ⟨hf,hp,-⟩ | ⟨x,ord,mt,post,rfl,_⟩
+    · exact .inr ⟨hf,by simp [Exited,hp,hc],.inl ⟨_,_,_,hc⟩⟩
+    · exact .inl ⟨pre.length,.inr ⟨_,_,_,hc⟩,_,_,by
+        rw [hy,List.getElem?_append_right (Nat.le_refl _),Nat.sub_self]; rfl⟩
 
 private theorem count_body {ys : List (List (Ev Loc))} (h : Body env s i ys s')
     {k j : Nat} {fp sm n v} (he : (ys[k]?).bind (·[j]?) =
@@ -129,12 +147,20 @@ theorem count_step {l : Loc} {o : Offer} {ins : Offers} (hv : Valid env s r s') 
     0 < k ∧ (n = env.peers ∨ ∃ g i, env.code[s.pc]? = some (g,i) ∧ laterCount i) := by
   obtain ⟨g,i,hc,_,h⟩ := shape hv hm
   have h' : 0 < k ∧ (n = env.peers ∨ laterCount i) := by
-    rcases h with h | ⟨c,ys,hy,h⟩
+    rcases h with h | ⟨c,ys,hy,h⟩ | ⟨⟨a,b,rfl⟩,pre,ys,hy,hp,h⟩
     · exact count_body h he
+    · rw [hy] at he
+      cases k with
+      | zero => cases j <;> simp at he
+      | succ k => exact ⟨by omega,(count_body h he).2⟩
     rw [hy] at he
-    cases k with
-    | zero => cases j <;> simp at he
-    | succ k => exact ⟨by omega,(count_body h he).2⟩
+    by_cases hk : k < pre.length
+    · rw [List.getElem?_append_left hk] at he
+      obtain ⟨st,hst,hj⟩ := bind_getElem_mem he
+      exact ((hp.resolve_left (by simp [laterCount])) st (List.mem_of_getElem? hst) _ _ _ _
+        (List.mem_of_getElem? hj)).elim
+    rw [List.getElem?_append_right (by omega)] at he
+    exact ⟨by have := (count_body h he).1; omega,(count_body h he).2⟩
   exact ⟨h'.1,h'.2.imp_right (fun h => ⟨_,_,hc,h⟩)⟩
 
 end Lachesis.Warp

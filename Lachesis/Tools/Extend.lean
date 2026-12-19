@@ -275,12 +275,12 @@ theorem scPerLoc (hs : G.ScPerLoc) : G'.ScPerLoc := by
   have hf : Function.Injective f := fun _ _ he => Subtype.ext (h.g_inj (congrArg Subtype.val he))
   obtain ⟨e, -, hce⟩ := cycle_img (R := fun u v : S => G.po u v ∨ G.Com u v)
     (R' := fun u v : S' => G'.po u v ∨ G'.Com u v) hf (fun u v huv => by
-      obtain ⟨a, b, ha, hb, -⟩ := img_of h.morallyStrong_iff u v (hms u v)
+      obtain ⟨a, b, ha, hb, -⟩ := img_of h.atomicWith_iff u v (hms u v)
       refine ⟨⟨a, show g a ∈ S' from ha ▸ u.property⟩, ⟨b, show g b ∈ S' from hb ▸ v.property⟩,
         Subtype.ext ha, Subtype.ext hb, ?_⟩
       rw [ha, hb, iff_g h.g_inj h.po_iff, iff_g h.g_inj h.com_iff] at huv
       exact huv) hc
-  exact hs S (fun u v => (iff_g h.g_inj h.morallyStrong_iff u v).1 (hms (f u) (f v))) e hce
+  exact hs S (fun u v => (iff_g h.g_inj h.atomicWith_iff u v).1 (hms (f u) (f v))) e hce
 
 theorem admitted (hA : G.Admitted) : G'.Admitted :=
   ⟨h.wf hA.wf, h.noThinAir hA.noThinAir, h.waitsSatisfied hA.waitsSatisfied, h.cohCause hA.cohCause, h.baseAcyclic hA.baseAcyclic,

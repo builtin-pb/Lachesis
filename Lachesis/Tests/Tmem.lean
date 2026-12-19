@@ -379,11 +379,12 @@ def descA : Nat := 8 * 2 ^ 16 + 16 * 2 ^ 32 + 2 ^ 46
 def descB : Nat := 1024 + 8 * 2 ^ 16 + 16 * 2 ^ 32 + 2 ^ 46
 
 /-- The instruction descriptor's forms (`IDesc.of`, Table 51): `idesc64x8` decodes, as it does with the sparsity
-selector set (bits 0–1, read only when sparse, S:40039–40046); each of bits 2, 3, 6, 13, 14, 23, 29, 30 and 31 set gives
-none (PTX's fixed fields and D182). Wrong readings separated: the selector judged (bits 0–1 none); a field not judged
-(one of those bits decoding). -/
+selector set (bits 0–1, read only when sparse, S:40039–40046) and with bit 3, saturation (S:40058–40064); each of bits
+2, 6, 13, 14, 23, 29, 30 and 31 set gives none (PTX's fixed fields and D182). Wrong readings separated: the selector
+judged (bits 0–1 none); a field not judged (one of those bits decoding); bit 3 ignored. -/
 theorem idesc_forms : (IDesc.of idesc64x8).isSome ∧ (IDesc.of (idesc64x8 + 3)).isSome ∧
-    [2, 3, 6, 13, 14, 23, 29, 30, 31].all (fun b => (IDesc.of (idesc64x8 + 2 ^ b)).isNone) := by decide
+    (IDesc.of idesc64x8).map (·.sat) = some false ∧ (IDesc.of (idesc64x8 + 8)).map (·.sat) = some true ∧
+    [2, 6, 13, 14, 23, 29, 30, 31].all (fun b => (IDesc.of (idesc64x8 + 2 ^ b)).isNone) := by decide
 
 /-- The shared memory descriptor's forms (`Desc.of`, Table 49): `descA` decodes, as it does with swizzling code 2, 4 or
 6; bit 14, 15, 30, 31, 47, 52, 53, 54 or 60 set, bit 46 clear (bits 46–48 not `0b001`) or swizzling code 1, 3, 5 or 7
@@ -512,14 +513,69 @@ theorem mma_scaled_ids :
 /-- A `.kind::mxf4nvf4.block16` MMA's four factors per row, block `q`'s from byte `q` (T1570's 4X campaign): A's rows
 1.0 (E2M1 `2`) in K's first 16 elements and 0 beyond, B all 1.0, scale_A's cells with bytes 1, 2, 4 and 8 (UE4M3
 `0x38`, `0x40`, `0x48`, `0x50`) and scale_B's all 1.0, so every element of D is 16, the first block's. Under type code
-1 (UE8M0, which no record measures at a block of 16) the MMA has no arithmetic. Wrong readings separated: the blocks
-read from the top byte down (128); the two type codes swapped (no arithmetic for FlashInfer's code 0). -/
+2 (UE5M3, which no record measures) the MMA has no arithmetic. Wrong readings separated: the blocks read from the top
+byte down (128); the two type codes swapped (code 0's factors read as UE8M0). -/
 theorem mma_scaled_blocks :
     (mxOuts (mxMma .mxf4nvf4 1 0 0 0) [.num (0x2222222222222222 * ((2 ^ 32768 - 1) / (2 ^ 256 - 1))),
       .num (2 * ((2 ^ 2048 - 1) / 15)), .num (cellsOf (List.replicate 128 0x50484038)),
       .num (cellsOf (List.replicate 32 0x38383838))]).map
       (fun os => os.length == 1024 && os.all (· == some 0x41800000)) = some true ∧
-    (mxMma .mxf4nvf4 1 1 0 0).map (fun x => (x.arith 103).isNone) = some true := by
+    (mxMma .mxf4nvf4 1 2 0 0).map (fun x => (x.arith 103).isNone) = some true := by
+  native_decide
+
+/-- A `.kind::tf32` MMA (T1620), A's and B's type code 2 (bits 7–9 and 10–12, Table 51) and every element 1.0
+(`0x3F800000`), so each element of D is K = 8. Under code 0 (f16's) the kind has no arithmetic, and a transposed A or B
+(bit 15 or 16) is no form (`Mma.ok`, S:42588–42590). Wrong readings separated: `.tf32` at code 0 (D 0 here, an
+arithmetic there); 16-bit elements (K = 16); either transpose taken. -/
+theorem mma_tf32 :
+    let x := fun t => (IDesc.of (idesc64x8 + t)).map fun i =>
+      ({ toIDesc := i, kind := .tf32, aTmem := false, d := 0, a := descA, b := descB, accumulate := false,
+         masks := [] } : Mma)
+    let tf := 2 * 2 ^ 7 + 2 * 2 ^ 10
+    (mxOuts (x tf) [.num (cellsOf (List.replicate 512 0x3F800000)), .num (cellsOf (List.replicate 64 0x3F800000))]).map
+      (fun os => os.length == 512 && os.all (· == some 0x41000000)) = some true ∧
+    (x 0).map (fun x => (x.arith 103).isNone) = some true ∧ (x tf).map (·.ok) = some true ∧
+    [2 ^ 15, 2 ^ 16].all (fun t => (x (tf + t)).map (·.ok) == some false) := by
+  native_decide
+
+/-- A `.kind::i8` MMA into `.s32` (D type 2, bits 4–5), on `sm_100a` (arch 100) and unmeasured (D15): A's and B's
+type codes 1 (`.s8`) or 0 (`.u8`) (bits 7–9 and 10–12, Table 51), saturation from bit 3, and C in every cell (`en` 1).
+32 products of −128 · −128 beside C = 2^31 − 1 limit to it with bit 3 and wrap without; A's `0xff` is 255 under `.u8`
+(beside C = −2^31, limited) and −1 under `.s8`. On the B300 (103), into `.f32` (D type 1), and a floating-point kind
+with bit 3, the MMA has no arithmetic. N steps by 8 to 32 on one CTA, then by 16, and by 32 paired (Table 48,
+S:38700–39092; `Mma.ok`). Wrong readings separated: bit 3 ignored; the codes swapped; i8 run on the B300; N = 40 read
+as `.kind::f8f6f4`'s; a paired N = 16 read with the one-CTA step. -/
+theorem mma_i8 :
+    let x := fun (k : MmaKind) (t : Nat) => (IDesc.of (idesc64x8 + t)).map fun i =>
+      ({ toIDesc := i, kind := k, aTmem := false, d := 0, a := descA, b := descB, accumulate := true,
+         masks := [] } : Mma)
+    let run := fun (t a b c : Nat) => show Option (List (Option Nat)) from do
+      let x ← x .i8 (16 + t)
+      let f ← x.arith 100
+      pure (x.outs f [.num (bytesOf 2048 a), .num (bytesOf 256 b), .num (cellsOf (List.replicate 512 c))])
+    let ss := 2 ^ 7 + 2 ^ 10
+    let sized := fun (k : MmaKind) (m n : Nat) =>
+      ({ toIDesc := ⟨2, 1, 1, false, false, n, m, false⟩, kind := k, aTmem := false, d := 0, a := descA, b := descB,
+         accumulate := false, masks := [] } : Mma)
+    [(ss + 8, 0x80, 0x80, 0x7fffffff, 0x7fffffff), (ss, 0x80, 0x80, 0x7fffffff, 0x8007ffff),
+      (2 ^ 10 + 8, 0xff, 0x80, 0x80000000, 0x80000000), (ss, 0xff, 0x80, 0, 0x1000)].all
+      (fun (t, a, b, c, d) => (run t a b c).map (fun os => os.length == 512 && os.all (· == some d)) == some true) ∧
+    [(x .i8 (16 + ss), 103), (x .i8 ss, 100), (x .f16 8, 103)].all (fun (y, arch) => y.map (fun z => (z.arith arch).isNone) == some true) ∧
+    [24, 32, 48, 256].all (fun n => (sized .i8 64 n).ok) ∧ [40, 264].all (fun n => !(sized .i8 128 n).ok) ∧
+    (sized .f8f6f4 128 40).ok ∧ [32, 64, 256].all (fun n => (sized .i8 256 n).ok 2) ∧
+    [16, 48].all (fun n => !(sized .i8 256 n).ok 2) ∧
+    (sized .f8f6f4 256 48).ok 2 = true := by
+  native_decide
+
+/-- A `.kind::mxf4` MMA (`.block32`, UE8M0, T1621): A and B all 1.0 (E2M1 `2`), each row's two factors 2 and 1
+(UE8M0 `0x80` and `0x7F` from byte 0) and scale_B's all 1, so each element of D is 32 · 2 + 32 = 96. Under type code 0
+(UE4M3, `sm_107f`'s at a block of 32, S:43405–43406) the MMA has no arithmetic. Wrong readings separated: blocks of 16
+(80); code 0 read as UE8M0. -/
+theorem mma_mxf4 :
+    (mxOuts (mxMma .mxf4 1 1 0 0) [.num (2 * ((2 ^ 32768 - 1) / 15)), .num (2 * ((2 ^ 2048 - 1) / 15)),
+      .num (cellsOf (List.replicate 128 0x7F7F7F80)), .num (cellsOf (List.replicate 32 0x7F7F7F7F))]).map
+      (fun os => os.length == 1024 && os.all (· == some 0x42C00000)) = some true ∧
+    (mxMma .mxf4 1 0 0 0).map (fun x => (x.arith 103).isNone) = some true := by
   native_decide
 
 /-- A factor's first byte is a multiple of the factors a row takes, so that they lie in its cell ("The SFA_ID value
@@ -696,16 +752,17 @@ theorem pipe_accumulator_model : (pipePair (m128 0) (m128 0) dWr dWr).exec.Pipe 
 
 theorem mma_self_feed_model :
     ¬({ selfFeed.exec with rf := fun w l r => w = 3 ∧ l = 0 ∧ r = 2 } : Exec Check.NatIds Nat).NoThinAir := fun h =>
-  h 3 (.tail (.single (.inl (.inr (.inr ⟨0, rfl, rfl, rfl⟩))))
+  h 3 (.tail (.single (.inl (.inr (.inr (.inr ⟨0, rfl, rfl, rfl⟩)))))
     (.inl (.inr (.inl ⟨rfl, 1, 0, (128, 16), [], [0], _, 0x3F800000, ⟨rfl, rfl⟩, rfl⟩))))
 
 theorem zero_fill_model :
     ¬({ zeroFill.exec with rf := fun w l r => (w = 7 ∧ l = 0 ∧ r = 3) ∨ (w = 4 ∧ l = 1 ∧ r = 6) } :
       Exec Check.NatIds Nat).Dep 3 4 := by
-  rintro (⟨i, fp, h⟩ | ⟨-, i, d, s, t, fp, w, n, ⟨hu, hi⟩, h⟩ | ⟨l, h⟩)
+  rintro (⟨i, fp, h⟩ | ⟨-, i, d, s, t, fp, w, n, ⟨hu, hi⟩, h⟩ | ⟨-, -, m, ok, h⟩ | ⟨l, h⟩)
   · cases h
   · change some 2 = some i at hu; cases hu
     change some AsyncOp.cpAsync = some _ at hi; cases hi
+  · change some AsyncOperand.src = _ at h; cases h
   · simp at h
 
 /-! ## A Tensor Memory address's displacement
@@ -885,6 +942,8 @@ end Lachesis.Tmem
 #print axioms Lachesis.Tmem.idesc_scaled_forms
 #print axioms Lachesis.Tmem.mma_scaled_ids
 #print axioms Lachesis.Tmem.mma_scaled_blocks
+#print axioms Lachesis.Tmem.mma_tf32
+#print axioms Lachesis.Tmem.mma_mxf4
 #print axioms Lachesis.Tmem.mma_scaled_id_forms
 #print axioms Lachesis.Tmem.pipe_ld_st
 #print axioms Lachesis.Tmem.pipe_copy_shift_model

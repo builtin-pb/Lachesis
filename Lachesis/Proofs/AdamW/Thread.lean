@@ -45,9 +45,8 @@ theorem header_ok {b : Bank} {x : Term} {mode u : Nat}
     unfold values
     split <;> first | rfl | contradiction
 
-theorem window_zero (hd : Decoded d) : (ℓ.env d t.1 t.2).window = 0 := by
-  have h1 : d.cluster = (1, 1, 1) := hd.1
-  change (ℓ.clusters d).rank t.1 * PTX.ctaSharedWindow = 0
+theorem window_zero (h1 : ℓ.cluster = (1, 1, 1)) : (ℓ.env d t.1 t.2).window = 0 := by
+  change (ℓ.clusters).rank t.1 * PTX.ctaSharedWindow = 0
   rw [KLaunch.clusters, h1, Clusters.rank_one, Nat.zero_mul]
 
 theorem loop (hc : Contract ℓ d) (hd : Decoded d) {k : Nat}
@@ -58,7 +57,7 @@ theorem loop (hc : Contract ℓ d) (hd : Decoded d) {k : Nat}
   induction k generalizing c s with
   | zero => omega
   | succ k ih =>
-    have hw : (ℓ.env d t.1 t.2).window = 0 := window_zero hd
+    have hw : (ℓ.env d t.1 t.2).window = 0 := window_zero hc.cluster
     obtain ⟨_,_,_,hp,_,_,hex,check⟩ := hd
     rw [show 172*(k+1)+1 = 172+(172*k+1) by omega]
     refine Segment.sound (stop := 393) (cut := finish (ℓ.arg 10) (decide (c + 2048 < count ℓ t.1))) ?_
@@ -79,7 +78,7 @@ def bound (ℓ : KLaunch) := 44 + (172 * ((ℓ.arg 0 + 2047) / 2048) + 1)
 
 theorem thread (hc : Contract ℓ d) (hd : Decoded d) :
     BoundedFrom (ℓ.env d t.1 t.2) (Inputs ℓ d) (Private d (Own ℓ t)) (bound ℓ) (ℓ.env d t.1 t.2).start := by
-  have hw : (ℓ.env d t.1 t.2).window = 0 := window_zero hd
+  have hw : (ℓ.env d t.1 t.2).window = 0 := window_zero hc.cluster
   have ⟨hp,_,_,_,check⟩ := hd.2.2.2
   unfold bound
   refine Segment.sound (stop := loopPC (ℓ.arg 10)) (cut := header (ℓ.arg 10) (.lit 0)) ?_ (enter_ok hc).sound

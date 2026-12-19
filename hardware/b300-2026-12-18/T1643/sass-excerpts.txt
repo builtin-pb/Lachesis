@@ -1,0 +1,170 @@
+T1643 SASS excerpts: sm_103a, ptxas 13.3.73 (message-run.sh build), lines 201-213 of message.ptx: payload store (201), writer step (205), flag store (202), flag load (211), reader step (214), payload load (212).
+ptxas 12.9.86, the driver JIT (620.70.10) and sm_100a under 13.3 give the same instructions and waits in every row, differing only in scoreboard numbers (message-audit.py's lines, compared with scoreboards stripped).
+
+== mp_global_xcta_same_start_releasesys_acquiresys
+	//## File "message.ptx", line 201
+        /*0670*/                   IMAD.MOV.U32 R16, RZ, RZ, 0x11223344 ;
+        /*0680*/                   IMAD.MOV.U32 R17, RZ, RZ, 0x55667788 ;
+	//## File "message.ptx", line 202
+        /*0690*/                   IMAD.MOV.U32 R19, RZ, RZ, 0x1 ;
+	//## File "message.ptx", line 201
+        /*06a0*/                   STG.E.64 desc[UR6][R12.64], R16 ;
+	//## File "message.ptx", line 202
+        /*06b0*/                   MEMBAR.ALL.SYS ;
+        /*06c0*/                   ERRBAR;
+        /*06d0*/                   CGAERRBAR ;
+        /*06e0*/                   STG.E.STRONG.SYS desc[UR6][R14.64], R19 ;
+	//## File "message.ptx", line 203
+        /*06f0*/                   BRA `(.L_x_389) ;
+.L_x_386:
+        /*0700*/                   IMAD.MOV.U32 R16, RZ, RZ, RZ ;
+.L_x_391:
+	//## File "message.ptx", line 211
+        /*0710*/                   LDG.E.STRONG.SYS R17, desc[UR6][R14.64] ;
+        /*0720*/                   CCTL.IVALL ;
+	//## File "message.ptx", line 203
+        /*0730*/                   YIELD ;
+	//## File "message.ptx", line 211
+        /*0740*/                   ISETP.NE.U32.AND P0, PT, R17, RZ, PT ;
+        /*0750*/               @P0 BRA `(.L_x_390) ;
+        /*0760*/                   VIADD R16, R16, 0x1 ;
+        /*0770*/                   ISETP.GE.U32.AND P0, PT, R16, 0x10000, PT ;
+        /*0780*/              @!P0 BRA `(.L_x_391) ;
+        /*0790*/                   VIADD R5, R5, 0x1 ;
+        /*07a0*/                   BRA `(.L_x_389) ;
+.L_x_390:
+	//## File "message.ptx", line 212
+        /*07b0*/                   LDG.E.64 R12, desc[UR6][R12.64] ;
+	//## File "message.ptx", line 213
+
+== mp_global_xcta_same_start_relfencesys_acqfencesys
+	//## File "message.ptx", line 201
+        /*0670*/                   IMAD.MOV.U32 R16, RZ, RZ, 0x11223344 ;
+        /*0680*/                   IMAD.MOV.U32 R17, RZ, RZ, 0x55667788 ;
+	//## File "message.ptx", line 202
+        /*0690*/                   IMAD.MOV.U32 R19, RZ, RZ, 0x1 ;
+	//## File "message.ptx", line 201
+        /*06a0*/                   STG.E.64 desc[UR6][R12.64], R16 ;
+	//## File "message.ptx", line 205
+        /*06b0*/                   MEMBAR.ALL.SYS ;
+        /*06c0*/                   ERRBAR;
+        /*06d0*/                   CGAERRBAR ;
+	//## File "message.ptx", line 202
+        /*06e0*/                   ST.E.STRONG.SYS desc[UR6][R14.64], R19 ;
+	//## File "message.ptx", line 203
+        /*06f0*/                   BRA `(.L_x_244) ;
+.L_x_241:
+        /*0700*/                   IMAD.MOV.U32 R16, RZ, RZ, RZ ;
+.L_x_246:
+	//## File "message.ptx", line 211
+        /*0710*/                   LD.E.STRONG.SYS R17, desc[UR6][R14.64] ;
+	//## File "message.ptx", line 203
+        /*0720*/                   YIELD ;
+	//## File "message.ptx", line 211
+        /*0730*/                   ISETP.NE.U32.AND P0, PT, R17, RZ, PT ;
+        /*0740*/               @P0 BRA `(.L_x_245) ;
+        /*0750*/                   VIADD R16, R16, 0x1 ;
+        /*0760*/                   ISETP.GE.U32.AND P0, PT, R16, 0x10000, PT ;
+        /*0770*/              @!P0 BRA `(.L_x_246) ;
+        /*0780*/                   VIADD R5, R5, 0x1 ;
+        /*0790*/                   BRA `(.L_x_244) ;
+.L_x_245:
+	//## File "message.ptx", line 214
+        /*07a0*/                   CCTL.IVALL ;
+	//## File "message.ptx", line 212
+        /*07b0*/                   LDG.E.64 R12, desc[UR6][R12.64] ;
+	//## File "message.ptx", line 213
+
+== mp_global_xcta_quad_releasesys_acquiresys
+	//## File "message.ptx", line 201
+        /*06b0*/                   IMAD.MOV.U32 R8, RZ, RZ, 0x11223344 ;
+        /*06c0*/                   IMAD.MOV.U32 R9, RZ, RZ, 0x55667788 ;
+        /*06d0*/                   IMAD.MOV.U32 R10, RZ, RZ, 0x11223344 ;
+        /*06e0*/                   IMAD.MOV.U32 R11, RZ, RZ, 0x55667788 ;
+	//## File "message.ptx", line 202
+        /*06f0*/                   IMAD.MOV.U32 R21, RZ, RZ, 0x1 ;
+	//## File "message.ptx", line 201
+        /*0700*/                   STG.E.128.STRONG.SYS desc[UR6][R14.64], R8 ;
+	//## File "message.ptx", line 202
+        /*0710*/                   MEMBAR.ALL.SYS ;
+        /*0720*/                   ERRBAR;
+        /*0730*/                   CGAERRBAR ;
+        /*0740*/                   STG.E.STRONG.SYS desc[UR6][R22.64], R21 ;
+	//## File "message.ptx", line 203
+        /*0750*/                   BRA `(.L_x_156) ;
+.L_x_153:
+        /*0760*/                   IMAD.MOV.U32 R21, RZ, RZ, RZ ;
+.L_x_158:
+	//## File "message.ptx", line 211
+        /*0770*/                   LDG.E.STRONG.SYS R8, desc[UR6][R22.64] ;
+        /*0780*/                   CCTL.IVALL ;
+	//## File "message.ptx", line 203
+        /*0790*/                   YIELD ;
+	//## File "message.ptx", line 211
+        /*07a0*/                   ISETP.NE.U32.AND P0, PT, R8, RZ, PT ;
+        /*07b0*/               @P0 BRA `(.L_x_157) ;
+        /*07c0*/                   VIADD R21, R21, 0x1 ;
+        /*07d0*/                   ISETP.GE.U32.AND P0, PT, R21, 0x10000, PT ;
+        /*07e0*/              @!P0 BRA `(.L_x_158) ;
+        /*07f0*/                   VIADD R5, R5, 0x1 ;
+        /*0800*/                   BRA `(.L_x_156) ;
+.L_x_157:
+	//## File "message.ptx", line 212
+        /*0810*/                   LDG.E.128.STRONG.SYS R8, desc[UR6][R14.64] ;
+	//## File "message.ptx", line 213
+
+== mp_global_xcta_quad_relaxedsys_acquiresys
+	//## File "message.ptx", line 201
+        /*06b0*/                   IMAD.MOV.U32 R8, RZ, RZ, 0x11223344 ;
+        /*06c0*/                   IMAD.MOV.U32 R9, RZ, RZ, 0x55667788 ;
+        /*06d0*/                   IMAD.MOV.U32 R10, RZ, RZ, 0x11223344 ;
+        /*06e0*/                   IMAD.MOV.U32 R11, RZ, RZ, 0x55667788 ;
+	//## File "message.ptx", line 202
+        /*06f0*/                   IMAD.MOV.U32 R21, RZ, RZ, 0x1 ;
+	//## File "message.ptx", line 201
+        /*0700*/                   STG.E.128.STRONG.SYS desc[UR6][R14.64], R8 ;
+	//## File "message.ptx", line 202
+        /*0710*/                   ST.E.STRONG.SYS desc[UR6][R22.64], R21 ;
+	//## File "message.ptx", line 203
+        /*0720*/                   BRA `(.L_x_215) ;
+.L_x_212:
+        /*0730*/                   IMAD.MOV.U32 R21, RZ, RZ, RZ ;
+.L_x_217:
+	//## File "message.ptx", line 211
+        /*0740*/                   IMAD.MOV.U32 R8, RZ, RZ, R22 ;
+        /*0750*/                   IMAD.MOV.U32 R9, RZ, RZ, R23 ;
+        /*0760*/                   LDG.E.STRONG.SYS R8, desc[UR6][R8.64] ;
+        /*0770*/                   CCTL.IVALL ;
+	//## File "message.ptx", line 203
+        /*0780*/                   YIELD ;
+	//## File "message.ptx", line 211
+        /*0790*/                   ISETP.NE.U32.AND P0, PT, R8, RZ, PT ;
+        /*07a0*/               @P0 BRA `(.L_x_216) ;
+        /*07b0*/                   VIADD R21, R21, 0x1 ;
+        /*07c0*/                   ISETP.GE.U32.AND P0, PT, R21, 0x10000, PT ;
+        /*07d0*/              @!P0 BRA `(.L_x_217) ;
+        /*07e0*/                   VIADD R5, R5, 0x1 ;
+        /*07f0*/                   BRA `(.L_x_215) ;
+.L_x_216:
+	//## File "message.ptx", line 212
+        /*0800*/                   LDG.E.128.STRONG.SYS R8, desc[UR6][R14.64] ;
+	//## File "message.ptx", line 213
+
+== message-audit.py, every row (13.3): W = payload store to flag store, R = flag load to payload load, {w/r scoreboard set, waits}
+mp_global_xcta_quad_relfencesys_acqfencesys | W: STG.E.128.STRONG.SYS{r0}; MEMBAR.ALL.SYS{}; ERRBAR{}; CGAERRBAR{}; ST.E.STRONG.SYS{r0} | R: LD.E.STRONG.SYS{w2}; ISETP.NE.U32.AND{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_12; CCTL.IVALL{wait111111}; LDG.E.128.STRONG.SYS{w2} | ordering: CCTL.IVALL,CGAERRBAR,ERRBAR,MEMBAR.ALL.SYS | held: yes
+mp_global_xcta_quad_relaxedsys_acqfencesys | W: STG.E.128.STRONG.SYS{r0}; ST.E.STRONG.SYS{r0} | R: LD.E.STRONG.SYS{w2}; ISETP.NE.U32.AND{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_41; CCTL.IVALL{wait111111}; LDG.E.128.STRONG.SYS{w2} | ordering: CCTL.IVALL | held: yes
+mp_global_xcta_quad_releasesys_acqfencesys | W: STG.E.128.STRONG.SYS{r0}; MEMBAR.ALL.SYS{}; ERRBAR{}; CGAERRBAR{}; STG.E.STRONG.SYS{r0} | R: LD.E.STRONG.SYS{w2}; ISETP.NE.U32.AND{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_70; CCTL.IVALL{wait111111}; LDG.E.128.STRONG.SYS{w2} | ordering: CCTL.IVALL,CGAERRBAR,ERRBAR,MEMBAR.ALL.SYS | held: yes
+mp_global_xcta_quad_releasesys_relaxedsys | W: STG.E.128.STRONG.SYS{r0}; MEMBAR.ALL.SYS{}; ERRBAR{}; CGAERRBAR{}; STG.E.STRONG.SYS{r0} | R: LD.E.STRONG.SYS{w2}; ISETP.NE.U32.AND{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_99; LDG.E.128.STRONG.SYS{w2} | ordering: CGAERRBAR,ERRBAR,MEMBAR.ALL.SYS | held: yes
+mp_global_xcta_quad_relfencesys_acquiresys | W: STG.E.128.STRONG.SYS{r0}; MEMBAR.ALL.SYS{}; ERRBAR{}; CGAERRBAR{}; ST.E.STRONG.SYS{r0} | R: LDG.E.STRONG.SYS{w2}; CCTL.IVALL{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_128; LDG.E.128.STRONG.SYS{w2} | ordering: CCTL.IVALL,CGAERRBAR,ERRBAR,MEMBAR.ALL.SYS | held: yes
+mp_global_xcta_quad_releasesys_acquiresys | W: STG.E.128.STRONG.SYS{r0}; MEMBAR.ALL.SYS{}; ERRBAR{}; CGAERRBAR{}; STG.E.STRONG.SYS{r0} | R: LDG.E.STRONG.SYS{w2}; CCTL.IVALL{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_157; LDG.E.128.STRONG.SYS{w2} | ordering: CCTL.IVALL,CGAERRBAR,ERRBAR,MEMBAR.ALL.SYS | held: yes
+mp_global_xcta_quad_spinsys_acquiresys | W: STG.E.128.STRONG.SYS{r0}; CS2R{wait000001}; .L_x_185; @!P0 BRA{}; ST.E.STRONG.SYS{r0} | R: LDG.E.STRONG.SYS{w2}; CCTL.IVALL{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_187; LDG.E.128.STRONG.SYS{w2} | ordering: CCTL.IVALL | held: yes
+mp_global_xcta_quad_relaxedsys_acquiresys | W: STG.E.128.STRONG.SYS{r0}; ST.E.STRONG.SYS{r0} | R: LDG.E.STRONG.SYS{w2}; CCTL.IVALL{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_216; LDG.E.128.STRONG.SYS{w2} | ordering: CCTL.IVALL | held: yes
+mp_global_xcta_same_start_relfencesys_acqfencesys | W: STG.E.64{r0}; MEMBAR.ALL.SYS{}; ERRBAR{}; CGAERRBAR{}; ST.E.STRONG.SYS{r0} | R: LD.E.STRONG.SYS{w2}; ISETP.NE.U32.AND{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_245; CCTL.IVALL{wait111111}; LDG.E.64{w2} | ordering: CCTL.IVALL,CGAERRBAR,ERRBAR,MEMBAR.ALL.SYS | held: yes
+mp_global_xcta_same_start_relaxedsys_acqfencesys | W: STG.E.64{r0}; ST.E.STRONG.SYS{r0} | R: LD.E.STRONG.SYS{w2}; ISETP.NE.U32.AND{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_274; CCTL.IVALL{wait111111}; LDG.E.64{w2} | ordering: CCTL.IVALL | held: yes
+mp_global_xcta_same_start_releasesys_acqfencesys | W: STG.E.64{r0}; MEMBAR.ALL.SYS{}; ERRBAR{}; CGAERRBAR{}; STG.E.STRONG.SYS{r0} | R: LD.E.STRONG.SYS{w2}; ISETP.NE.U32.AND{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_303; CCTL.IVALL{wait111111}; LDG.E.64{w2} | ordering: CCTL.IVALL,CGAERRBAR,ERRBAR,MEMBAR.ALL.SYS | held: yes
+mp_global_xcta_same_start_releasesys_relaxedsys | W: STG.E.64{r0}; MEMBAR.ALL.SYS{}; ERRBAR{}; CGAERRBAR{}; STG.E.STRONG.SYS{r0} | R: LD.E.STRONG.SYS{w2}; ISETP.NE.U32.AND{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_332; LDG.E.64{w2} | ordering: CGAERRBAR,ERRBAR,MEMBAR.ALL.SYS | held: yes
+mp_global_xcta_same_start_relfencesys_acquiresys | W: STG.E.64{r0}; MEMBAR.ALL.SYS{}; ERRBAR{}; CGAERRBAR{}; ST.E.STRONG.SYS{r0} | R: LDG.E.STRONG.SYS{w2}; CCTL.IVALL{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_361; LDG.E.64{w2} | ordering: CCTL.IVALL,CGAERRBAR,ERRBAR,MEMBAR.ALL.SYS | held: yes
+mp_global_xcta_same_start_releasesys_acquiresys | W: STG.E.64{r0}; MEMBAR.ALL.SYS{}; ERRBAR{}; CGAERRBAR{}; STG.E.STRONG.SYS{r0} | R: LDG.E.STRONG.SYS{w2}; CCTL.IVALL{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_390; LDG.E.64{w2} | ordering: CCTL.IVALL,CGAERRBAR,ERRBAR,MEMBAR.ALL.SYS | held: yes
+mp_global_xcta_same_start_spinsys_acquiresys | W: STG.E.64{r0}; CS2R{wait000001}; .L_x_418; @!P0 BRA{}; ST.E.STRONG.SYS{r0} | R: LDG.E.STRONG.SYS{w2}; CCTL.IVALL{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_420; LDG.E.64{w2} | ordering: CCTL.IVALL | held: yes
+mp_global_xcta_same_start_relaxedsys_acquiresys | W: STG.E.64{r0}; ST.E.STRONG.SYS{r0} | R: LDG.E.STRONG.SYS{w2}; CCTL.IVALL{wait000100}; @P0 BRA{}; @!P0 BRA{}; BRA{}; .L_x_449; LDG.E.64{w2} | ordering: CCTL.IVALL | held: yes
+rows 16 bad 0

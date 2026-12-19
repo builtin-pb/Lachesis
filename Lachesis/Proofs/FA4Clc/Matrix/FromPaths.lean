@@ -28,7 +28,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {q : Exec.Protocol.Schedule Cut Exec.Pro
 private theorem observed : Paths.recorder.keep 1356 ∧
     ∀ pc ∈ [2681,4095,5048], Paths.recorder.keep pc := by native_decide
 
-theorem trace (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1))
+theorem trace (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1)) (single : ℓ.cluster = (1,1,1))
     (checked : Checked d q) (hr : (ℓ.prog d).Runs runs)
     (H : Paths.ProfileOf tape win v f) (home : w = Work.ofStream (ℓ := ℓ) w.home (v w.home)) :
     Trace w f tape := by
@@ -70,7 +70,7 @@ theorem trace (hd : decodeKernelText text = .ok d) (block : ℓ.block = (512,1,1
   · intro t n b o j eng hj hit pos
     exact multiply hd checked H home eng hj hit pos
   · intro t n b op j _ valid hit pos
-    exact lane_seen hd checked H (Table.observed hd block checked hr) valid hit pos
+    exact lane_seen hd checked H (Table.observed hd block single checked hr) valid hit pos
   · intro t n atC hit bar
     exact Table.sync hd (lt t) (mem atC hit (observed.2 _ bar)) bar
 
@@ -84,8 +84,8 @@ theorem execution (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     (flow : Routing.Handoffs f (Routing.Site w f) G) : Execution w f tape G := by
   have block := block_of hd hc.admits
   have cover := (Bool.and_eq_true_iff.mp (FA4.of_decode checkedMasks hd)).1
-  exact (trace hd block checked hr H home).execution (flow.restrict fun h => h.routing)
-    hd block hc.smem checked.ready.supports hr he ha live cover Mailbox.noMask common
+  exact (trace hd block hc.cluster checked hr H home).execution (flow.restrict fun h => h.routing)
+    hd block hc.cluster hc.smem checked.ready.supports hr he ha live cover Mailbox.noMask common
 
 #print axioms execution
 end Lachesis.FA4Clc.Proof.Matrix
