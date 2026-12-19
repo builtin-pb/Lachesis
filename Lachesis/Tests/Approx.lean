@@ -152,6 +152,26 @@ theorem sqrt_ftz_subnormal : Holds .sqrt true [0x00000001] 0 :=
 theorem rsqrt_ftz_subnormal : Holds .rsqrt true [0x00000001] 0x7f800000 :=
   holds_special (e := .inf false) (by native_decide) (by native_decide) (by native_decide) rfl
 
+/-- `sqrt`, `rsqrt` and `lg2.approx.f32` on −1 and −2⁻¹⁴⁹ give exactly the NaNs
+(S:12893–12895, S:13006–13008, S:13357–13359, S:11218–11219). -/
+theorem negative_nan (g : Fn) (hg : g = .sqrt ∨ g = .rsqrt ∨ g = .lg2)
+    (x : Nat) (hx : x = 0xbf800000 ∨ x = 0x80000001) (r : Nat) :
+    Holds g false [x] r ↔ r < 2 ^ 32 ∧ (f32.model r).isNaN = true := by
+  have ht : g.special [f32.ex false x] = some (.nan false) := by
+    rcases hg with rfl | rfl | rfl <;> rcases hx with rfl | rfl <;> decide +kernel
+  simp only [Holds, List.map_cons, List.map_nil, ht, Fmt.round]
+  rfl
+
+/-- `.ftz` reads −2⁻¹⁴⁹ as −0 before applying the tables (S:12939, S:13035, S:13387). -/
+theorem negative_flush :
+    Holds .sqrt true [0x80000001] 0x80000000 ∧ Holds .rsqrt true [0x80000001] 0xff800000 ∧
+    Holds .lg2 true [0x80000001] 0xff800000 :=
+  ⟨checkApproxGives_true (by decide +kernel), checkApproxGives_true (by decide +kernel),
+    checkApproxGives_true (by decide +kernel)⟩
+
+#print axioms negative_nan
+#print axioms negative_flush
+
 /-! ## Decided values on kernel-like inputs (the series check, any finite input) -/
 
 /-- `ex2.approx.ftz.f32` of −3.7 (`0xc06ccccd`): `2^-3.7` rounds to `1033737764`; two steps either side are admitted. -/

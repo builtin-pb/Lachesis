@@ -28,19 +28,19 @@ theorem source (hC : G.Counted l) (ha : G.Admitted) {A : Finset E}
     (hb : G.ev b = .own t r k (.acc ⟨[l], .read sem (.wait (.reached n)) v⟩)) :
     ∃ z ∈ A, G.rf z l b ∧ n ≤ (A.filter (G.co · z)).card + 1 := by
   have hi := not_init_own hb
-  obtain ⟨z, hrf⟩ := ha.wf.rf_total b l (by simp [Reads, acc?, hb, Op.reads]) hi (by simp [In, fp, hb, Ev.fp])
+  obtain ⟨z, hrf⟩ := ha.wf.rf_total b l (by simp [Reads, acc?, hb, Op.reads]) (by simp [In, fp, hb, Ev.fp])
   obtain ⟨hw, -, hl, -⟩ := ha.wf.rf_wf z _ b hrf
   have hrv : G.rv b = v := by simp [rv, acc?, hb, Op.rv?]
   have hans := ha.blocks_answers hb rfl
   have hone : ∀ e l', G.In e l → G.In e l' → l' = l := fun _ _ h h' => hC.one h h'
   rcases hC.writes hw hl with hz | hz
-  · rw [ha.rv_one hone hrf hi (by simp [hC.init z hz hl, Val.obj]), hC.init z hz hl] at hrv
+  · rw [ha.rv_one hone hrf (by simp [hC.init z hz hl, Val.obj]), hC.init z hz hl] at hrv
     subst v
     simp [Op.answers, Cond.eval, Nat.not_le_of_lt hn] at hans
   have hzA := (hA z).2 hz
   have hwv := bar_count (A := A) ha hone (fun w hw hl => (hC.writes hw hl).imp_right (hA w).2)
     (fun a h => (hA a).1 h) hC.init z hzA
-  rw [ha.rv_one hone hrf hi (by simp [hwv, Val.obj]), hwv] at hrv
+  rw [ha.rv_one hone hrf (by simp [hwv, Val.obj]), hwv] at hrv
   subst v
   exact ⟨z, hzA, hrf, by simpa only [Op.answers, Cond.eval, beq_iff_eq, Option.some.injEq, decide_eq_true_eq] using hans⟩
 
@@ -57,7 +57,7 @@ theorem finite (hx : P.ExecutesUpTo runs G) (l : L) : {a | G.Arrival l a}.Finite
 theorem arrived (hC : G.Counted l) (hx : P.ExecutesUpTo runs G) (ha : G.Admitted)
     (hr : G.Reads e) (hi : ¬G.IsInit e) (hin : G.In e l) : ∃ n, G.rv e = .arrived n := by
   classical
-  exact hC.rv_arrived ha (A := (finite hx l).toFinset) (fun _ => by simp) hr hi hin
+  exact hC.rv_arrived ha (A := (finite hx l).toFinset) (fun _ => by simp) hr hin
 
 theorem defined (hC : G.Counted l) (hx : P.ExecutesUpTo runs G) (ha : G.Admitted)
     {a : Σ p, Op E p} (hin : G.In e l) (hacc : a ∈ G.acc? e) : a.2.defined = true := by

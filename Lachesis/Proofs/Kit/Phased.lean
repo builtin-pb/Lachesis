@@ -582,11 +582,12 @@ theorem rounds (hx : (ℓ.prog d).Executes runs X)
         (own_potc hx hph ea' eb (.inr ⟨rfl, by omega⟩)).1, (own_potc hx hph eb ha (.inl hj)).1⟩
     · rw [badRec_isBar] at hb'; cases hb'
   · rw [hct, ← weight_sum (d := d) t0.1]
+    have mem t := @Finset.mem_filter _ (X.cta · = (t0.1 : Nat)) (fun _ => Classical.propDecidable _) Finset.univ t
     refine Finset.sum_nbij' (fun t => t.2) (fun q => (t0.1, q)) (fun t _ => Finset.mem_univ _)
-      (fun q _ => Finset.mem_filter.2 ⟨Finset.mem_univ _, by rw [hct]⟩) (fun t ht => ?_) (fun q _ => rfl)
+      (fun q _ => (mem _).2 ⟨Finset.mem_univ _, by rw [hct]⟩) (fun t ht => ?_) (fun q _ => rfl)
       (fun t ht => ?_)
-    · have := (Finset.mem_filter.1 ht).2; rw [hct] at this; exact Prod.ext (Fin.ext this.symm) rfl
-    · have := (Finset.mem_filter.1 ht).2; rw [hct] at this; rw [this]
+    · rw [mem, hct] at ht; exact Prod.ext (Fin.ext ht.2.symm) rfl
+    · rw [mem, hct] at ht; rw [ht.2]
   · rintro x t r k y a hxe hmx hox ⟨ra, ka, ua, hae⟩ hι
     obtain ⟨i, j, rr, rfl, -, hrr, hsh⟩ := own_shape hn hph hxe
     have hρ : round runs X x = rnd (runs t) i := by simp [round, hxe]
@@ -776,7 +777,7 @@ theorem no_race (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
     obtain ⟨i', rr', rfl, hrr', hnm'⟩ := mem_pos hn hph hb hmb
     have hc : ∀ {a b : E} {i i' k k' x y}, X.ev a = .own t (t, i) k x → X.ev b = .own t (t, i') k' y →
         (i < i' ∨ (i = i' ∧ k < k')) → X.Cause a b := fun ha hb hlt =>
-      h.base_cause (own_potc hx hph ha hb hlt).base (not_init_own ha) (proxy_own ha) (proxy_own hb)
+      h.base_cause (own_potc hx hph ha hb hlt).base (proxy_own ha) (proxy_own hb)
     rcases Nat.lt_trichotomy i i' with hl | rfl | hl
     · exact .inl (hc ha hb (.inl hl))
     · rcases Nat.lt_trichotomy k k' with hk | rfl | hk
@@ -878,7 +879,7 @@ theorem word_rv (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
   classical
   obtain ⟨A, hA, -⟩ := arrivals (fun t a => ∃ r k s u, X.ev a = .own t r k (.acc ⟨[l], .rmw s .rendezvousArrive none u⟩))
     fun _ _ _ ⟨_, _, _, _, h⟩ ⟨_, _, _, _, h'⟩ => arrive_unique hx hph h h'
-  exact (counted hx hph hl).rv_arrived h hA hb hbi hbl
+  exact (counted hx hph hl).rv_arrived h hA hb hbl
 
 /-- A write of a byte writes a number or leftover contents, never an object's state. -/
 theorem byte_wv (hx : (ℓ.prog d).Executes runs X)
@@ -928,9 +929,9 @@ theorem byte_num (hx : (ℓ.prog d).Executes runs X)
 
 /-- A read of bytes returns a number (`Exec.Returns`: its sources write no object's state, `byte_wv`). -/
 theorem read_num (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {r : E} (hr : X.Reads r) (hi : ¬X.IsInit r)
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {r : E} (hr : X.Reads r)
     (hb : ∀ l ∈ X.fp r, ∃ p, l.ByteAt p) : ∃ n, X.rv r = .num n := by
-  refine (((h.wf.rv_wf r hr hi).2 fun w l hrf => ?_).1).imp fun _ h => h.1
+  refine (h.wf.rv_wf r hr).number fun w l hrf => ?_
   obtain ⟨hw, -, hwl, hrl⟩ := h.wf.rf_wf w l r hrf
   obtain ⟨p, hp⟩ := hb l hrl
   exact byte_wv hx hph hp hw hwl
@@ -958,12 +959,14 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
     fun {b t r k a} he hr => by
       have hw := (rounds hx hph).word t
       rw [hct] at hw
-      exact hw.rv_bar h hr (not_init_own he) (by simp [Exec.In, Exec.fp, he, Ev.fp])
+      exact hw.rv_bar h hr (by simp [Exec.In, Exec.fp, he, Ev.fp])
   refine ⟨?_, ?_, ?_, ?_⟩
   · -- no access outside its CTA's lifetime: a thread's shared bytes are its CTA's
     rintro ⟨y, l, hr, -⟩
-    obtain ⟨-, hi, hyl, hsh, hor⟩ := hr.resolve_right fun ⟨_, _, _, hu, _⟩ => by
+    have remote := hr.resolve_right fun ⟨_, _, _, hu, _⟩ => by
       rcases ev_cases hx hph y with ⟨l', h'⟩ | ⟨t, r, k, x, h'⟩ <;> simp [Exec.issueOf, h'] at hu
+    have hi := remote.not_init
+    obtain ⟨-, hyl, hsh, hor⟩ := remote
     rcases ev_cases hx hph y with ⟨l', h'⟩ | ⟨t, r, k, x, he⟩
     · exact hi ⟨_, _, h'⟩
     obtain ⟨i, j, rr, rfl, -, -, hs⟩ := own_shape hn hph he
@@ -988,7 +991,7 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
       | _ => simp [Exec.mbUpdate, Exec.upd?, he, Exec.acc?] at hu
     all_goals simp [Exec.mbUpdate, Exec.upd?, he, Exec.acc?] at hu
   · -- no invalid access
-    rintro (⟨e, a, hact, hdef⟩ | ⟨w, w', hco, -, hobj, hpw⟩ | ⟨w, l, hst, hwl, hpl⟩)
+    rintro (⟨e, a, hact, hdef⟩ | ⟨w, w', hco, -, hobj, hrw'⟩ | ⟨w, l, hst, hwl, hpl⟩)
     · rcases ev_cases hx hph e with ⟨l, h'⟩ | ⟨t, r, k, x, he⟩
       · simp [Exec.acc?, h'] at hact
       obtain ⟨i, j, rr, rfl, -, -, hs⟩ := own_shape hn hph he
@@ -1001,11 +1004,11 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
           subst hact
           have hfp := hd.bytes
           obtain ⟨-, ⟨s, v, rfl⟩ | ⟨s, n, rfl⟩ | ⟨v, rfl⟩⟩ := hd
-          · obtain ⟨n, hn'⟩ := read_num h hx hph (by simp [Exec.Reads, Exec.acc?, he, Op.reads]) (not_init_own he)
+          · obtain ⟨n, hn'⟩ := read_num h hx hph (r := e) (by simp [Exec.Reads, Exec.acc?, he, Op.reads])
               (by simpa [Exec.fp, he, Ev.fp] using hfp)
             simp [Exec.rv, he, Op.rv?, Exec.acc?] at hn'; subst hn'; simp [Op.defined, Val.obj] at hdef
           · simp [Op.defined] at hdef
-          · obtain ⟨n, hn'⟩ := read_num h hx hph (by simp [Exec.Reads, Exec.acc?, he, Op.reads]) (not_init_own he)
+          · obtain ⟨n, hn'⟩ := read_num h hx hph (r := e) (by simp [Exec.Reads, Exec.acc?, he, Op.reads])
               (by simpa [Exec.fp, he, Ev.fp] using hfp)
             simp [Exec.rv, he, Op.rv?, Exec.acc?] at hn'; subst hn'; simp [Op.defined, Val.obj] at hdef
         | _ => simp [Exec.acc?, he] at hact
@@ -1018,10 +1021,9 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
         | (obtain ⟨s, hs, hc⟩ := hbr he (by simp [Exec.Reads, Exec.acc?, he, Op.reads])
            simp [Exec.rv, he, Op.rv?, Exec.acc?] at hs; subst hs
            rcases hc with hc | hc <;> simp [Op.defined, Upd.eval, Cond.eval, BarState.arrive, hc] at hdef)
-    · obtain ⟨hw', hrw'⟩ := hpw
-      obtain ⟨hw, -, l, hwl, hwl'⟩ := h.wf.co_wf w w' hco
+    · obtain ⟨hw, hw', l, hwl, hwl'⟩ := h.wf.co_wf w w' hco
       rcases ev_cases hx hph w' with ⟨l', h'⟩ | ⟨t, r, k, x, he⟩
-      · exact h.co_cycle hco (h.wf.co_init w' w ⟨_, _, h'⟩ hw' hw ⟨l, hwl', hwl⟩
+      · exact h.co_cycle hco (h.wf.co_init w' w ⟨_, _, h'⟩ hw ⟨l, hwl', hwl⟩
           (fun e => by subst e; exact h.wf.co_irrefl _ hco))
       obtain ⟨i, j, rr, rfl, -, -, hs⟩ := own_shape hn hph he
       have hl' : l ∈ x.fp := by simpa [Exec.In, Exec.fp, he] using hwl'
@@ -1044,7 +1046,8 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
         · simp [hsp, KLaunch.prog, Vars.spaceOf] at hpl
       all_goals simp only [Ev.fp, List.mem_singleton] at hl'; subst hl'; simp [hsp, KLaunch.prog, Vars.spaceOf] at hpl
   · -- no Tensor Memory held: no write writes an allocator's state but an initial value, all free
-    rintro ⟨w, hw, hwv, -⟩
+    rintro ⟨w, hwv, -⟩
+    have hw := Exec.writes_of_owed hwv
     rcases ev_cases hx hph w with ⟨l, h'⟩ | ⟨t, r, k, x, he⟩
     · simp only [Exec.wv, h', Exec.acc?, Op.mapR] at hwv
       exact Bool.false_ne_true ((KLaunch.init_owed _ _ _).symm.trans hwv)
@@ -1121,7 +1124,7 @@ theorem no_hang_at (hx : (ℓ.prog d).Executes runs X)
   -- program order is by position
   have hpo : ∀ a b e, X.po a b → X.po b e → X.po a e := fun _ _ _ => hx.upTo.po_trans
   refine Exec.no_hang_at (rank runs X) hpo fun b hb hmin => ?_
-  obtain ⟨t, i, ins, u0, w0, u, w, hrr, hbe⟩ := wait_pos hx hph hb.2.2.1
+  obtain ⟨t, i, ins, u0, w0, u, w, hrr, hbe⟩ := wait_pos hx hph hb.2.1
   have hm : ∀ t', rnd (runs t) i < ((runs t').filter StepOut.isBar).length := fun t' => by
     have h := hall b hb hmin t'
     rcases hbe with he | he <;> simp [rank, he] at h <;> omega
@@ -1213,12 +1216,12 @@ theorem not_hangs {M : Nat} (hn : ∀ th, ((ℓ.prog d).env th).NoCancel)
       simp [rank, he] <;> omega
   have hDt := hh.2.2.2.1
   refine no_hang_at hx hph' (fun b hb hmin t' => ?_) hh
-  obtain ⟨t, r, k, y, hbe⟩ := hb.1
+  obtain ⟨t, r, k, y, hbe⟩ := hb.thread
   have hbt : X.thOf b = some t := by simp [Exec.thOf, hbe]
   by_cases hdone : ∀ e, X.thOf e = some t' → D e
   · -- an exited thread made `M` barriers
     rw [(((hph t' _ _ (hs t')).2.2 (hx.exited hn (fun th => ⟨s th, hs th⟩) (hex t' hdone))).recs fun m ins u0 w0 u w => launch_bar _ _ _ _ _ _ _ _ _).1]
-    exact lt_of_lt_of_le (hlt b t hb.2.2.1 hbt) (hph t _ _ (hs t)).2.1
+    exact lt_of_lt_of_le (hlt b t hb.2.1 hbt) (hph t _ _ (hs t)).2.1
   · -- another waits at no lower rank
     push Not at hdone
     obtain ⟨e, he, hne⟩ := hdone
@@ -1231,7 +1234,7 @@ theorem not_hangs {M : Nat} (hn : ∀ th, ((ℓ.prog d).env th).NoCancel)
       rcases hb'e with rfl | ⟨t1, r1, r2, k1, k2, x1, y1, h1, h2, -⟩
       · exact he
       · simp only [Exec.thOf, h2] at he; simp [Exec.thOf, h1, he]
-    have := hlt b' t' hb'.2.2.1 hb't
+    have := hlt b' t' hb'.2.1 hb't
     have := hmin b' hb'
     omega
 

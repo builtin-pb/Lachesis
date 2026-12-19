@@ -1,10 +1,11 @@
 import Front.Prog
 
 /-!
-# The front end refuses an instruction PTX does not permit or leaves undefined
+# Decisions on ill-formed instructions and their controls
 
-The front end reads no instruction PTX does not permit or leaves undefined, so such a program is unloadable, never
-judged. Each rule a check added or generalized is decided here on both sides, and an unsized one-dimensional array with
+A refusal makes a program unloadable. Verdicts assume ptxas accepts the program (`SURFACE.md`). For instance
+`exit.L2::cache_hint 0;` passes the reader but ptxas rejects it (S:26582).
+Each rule a check added or generalized is decided here on both sides, and an unsized one-dimensional array with
 an initializer is laid out with the initializer's length (`buildLayout`, S:4147–4149). The witnesses are the litmus
 files a check kept from (`litmus/memory/st-shared-v4-u64-ill-formed-refused`,
 `litmus/mbarrier/arrive-shared-cluster-register-destination-ill-formed-refused`,
@@ -37,6 +38,25 @@ def kern (body : String) : String :=
 
 -- the base is read
 #guard verdict (kern "") == "read"
+
+-- S:3441–3444, S:3539–3544. The bf16 forms use bit-size registers, as required by both assemblers.
+#guard verdict (kern "  .reg .bf16 v;\n  mov.b16 v, 0;\n") == "fail"
+#guard verdict (kern "  .reg .bf16x2 v;\n  mov.b32 v, 0;\n") == "fail"
+#guard verdict (kern "  .reg .b16 v;\n  mov.b16 v, 0;\n  add.rn.bf16 v, v, v;\n") == "read"
+#guard verdict (kern "  .reg .b32 v;\n  mov.b32 v, 0;\n  add.rn.bf16x2 v, v, v;\n") == "read"
+
+-- The former ReadProbes statements now fail for the corresponding reason.
+#guard kcode (kern "  .reg .b16 %h11;\n  cvt.tf32.f16 %r1, %h11;\n") ==
+  "refused: cvt at a bit-size type, .pred, .f32x2 or .tf32 (S:19623-19680): `cvt.tf32.f16`"
+#guard kcode (kern ("  .reg .b64 %rd11;\n" ++
+  "  cp.async.bulk.tensor.2d.global.shared::cta.bulk_group.cta_group::1 [%rd1, {%r1, %r2}], [%rd11];\n")) ==
+  "refused: ill-formed: .cta_group without an mbarrier (S:22387): `cp.async.bulk.tensor.2d.global.shared::cta.bulk_group.cta_group::1`"
+
+-- Neither CTA group on a bulk tensor store. The group qualifies an mbarrier completion (S:22387–22393).
+#guard verdict (kern "  cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [%rd1, {0}], [tile];\n") == "read"
+#guard verdict (kern "  cp.async.bulk.tensor.1d.global.shared::cta.bulk_group.cta_group::1 [%rd1, {0}], [tile];\n") == "refused"
+#guard verdict (kern "  cp.async.bulk.tensor.1d.global.shared::cta.bulk_group.cta_group::2 [%rd1, {0}], [tile];\n") == "refused"
+#guard verdict (kern "  cp.async.bulk.tensor.1d.shared::cta.global.mbarrier::complete_tx::bytes.cta_group::1 [tile], [%rd1, {0}], [bar];\n") == "read"
 
 /-- An entry whose parameter carries the `.ptr` hint `attr`. -/
 def ptrKern (attr : String) : String :=
@@ -119,8 +139,12 @@ def ptrKern (attr : String) : String :=
 #guard verdict (kern "  clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {%r1, %r4, %r2, %r3}, %h;\n") == "read"
 #guard verdict (kern "  mov.b64 {%r2, %r2}, %rd2;\n") != "read"
 #guard verdict (kern "  mov.b64 {%r2, %r3}, %rd2;\n") == "read"
--- `setp`'s second destination `p|q` is not in the typed syntax (`Instr.setp`): refused
-#guard verdict (kern "  setp.eq.u32 %p1|%p2, %r2, %r3;\n") == "refused"
+-- `setp`'s second destination `p|q`, the negated comparison (S:15706–15707): read (`Tests/Alu.lean`), under a guard
+-- naming `p` too (`setp_guard`); a guard naming `q`, which `p`'s line precedes, is refused (`readStmt`)
+#guard verdict (kern "  setp.eq.u32 %p1|%p2, %r2, %r3;\n") == "read"
+#guard verdict (kern "  @%p1 setp.eq.u32 %p1|%p2, %r2, %r3;\n") == "read"
+#guard verdict (kern "  @%p2 setp.eq.u32 %p1|%p2, %r2, %r3;\n") == "refused"
+#guard verdict (kern "  @%p2 setp.eq.u32 %p1|%p3, %r2, %r3;\n") == "read"
 
 -- `.noftz` on `atom` and `red` as the operation and type give it (`AtomOp.noftz`): required at `.add` of a 16-bit
 -- floating-point type (S:27367–27391, S:27506–27510; ptxas 13.3: "'.noftz' modifier required for instruction 'atom'
@@ -235,11 +259,11 @@ def kernQ (body : String) : String := kern ("  .reg .b32 %q<256>;\n" ++ body)
 #guard verdict (kern "  tcgen05.st.sync.aligned.16x128b.x1.unpack::16b.b32 [%r1], {%r2, %r3};\n") == "refused"
 #guard verdict (kern "  tcgen05.st.sync.aligned.16x128b.x1.unpack::16b.b32 [%r1], {%r2};\n") != "read"
 #guard verdict (kern "  tcgen05.ld.sync.aligned.32x32b.x2.pack::16b.b32 {%r2, %r3}, [%r1];\n") == "refused"
--- `tcgen05.ld.red` (S:41712–41725, S:41840–41844), `tcgen05.commit`'s `.sync_restrict::shared::read::mma::a` and its
--- multicast mask's width (S:45110–45114): refused by name
+-- `tcgen05.ld.red` (S:41712–41725, S:41840–41844) and `tcgen05.commit`'s `.sync_restrict::shared::read::mma::a`: refused
+-- by name; its multicast mask's width `::32b` (S:45150–45156): read
 #guard verdict (kern "  tcgen05.ld.red.sync.aligned.32x32b.x2.max.u32 {%r2, %r3}, %r4, [%r1];\n") == "refused"
 #guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.sync_restrict::shared::read::mma::a.shared::cluster.b64 [bar];\n") == "refused"
-#guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster::32b.b64 [bar], %r2;\n") == "refused"
+#guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster::32b.b64 [bar], %r2;\n") == "read"
 #guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];\n") == "read"
 #guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [%r1+8];\n") == "read"
 -- generic addressing of a barrier, which PTX permits (S:45158–45160, S:29145): refused by its name
@@ -342,8 +366,12 @@ def kernQ (body : String) : String := kern ("  .reg .b32 %q<256>;\n" ++ body)
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  cvt.rzi.ftz.s32.f64 %r1, %fd1;\n") != "read"
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  .reg .b16 %rs<4>;\n  cvt.rn.ftz.f16.f64 %rs1, %fd1;\n") != "read"
 #guard verdict (kern "  .reg .b16 %rs<4>;\n  cvt.ftz.u32.u16 %r1, %rs1;\n") != "read"
--- kept witness: read, though ptxas rejects it ("Illegal modifier '.ftz' for instruction 'cvt'", CUDA 13.3)
-#guard verdict (kern "  .reg .f32 %f<4>;\n  cvt.rn.ftz.tf32.f32 %r1, %f1;\n") == "read"
+-- S:19635,19674. Even exact 1.0 must survive conversion for the high-bit reader of an MMA (S:3458–3464).
+-- The prior lowering returned 0x1fc00. The .ftz spelling, which ptxas 13.3 rejects, was read too.
+#guard verdict (kern "  cvt.rn.tf32.f32 %r1, 0f3f800000;\n") == "refused"
+#guard verdict (kern "  cvt.f32.tf32 %r1, %r2;\n") == "refused"
+#guard verdict (kern "  cvt.f32.f32 %r1, %r2;\n") == "read"
+#guard verdict (kern "  .reg .f32 %f<4>;\n  cvt.rn.ftz.tf32.f32 %r1, %f1;\n") == "refused"
 #guard verdict (kern "  .reg .f32 %f<4>;\n  cvt.rn.ftz.f16x2.f32 %r1, %f1, %f2;\n") != "read"
 #guard verdict (kern "  .reg .f32 %f<4>;\n  .reg .b16 %rs<4>;\n  cvt.rn.satfinite.ftz.f16.f32 %rs1, %f1;\n") != "read"
 #guard verdict (kern "  .reg .f32 %f<4>;\n  .reg .b16 %rs<4>;\n  cvt.rn.sat.f16.f32 %rs1, %f1;\n") == "read"
@@ -368,10 +396,10 @@ def kernQ (body : String) : String := kern ("  .reg .b32 %q<256>;\n" ++ body)
 #guard verdict (kern "  TB: .branchtargets L0;\n  {\n    brx.idx %r1, TB;\n  }\n  L0:\n") == "read"
 #guard verdict (kern "  {\n    TB: .branchtargets L0;\n    brx.idx %r1, TB;\n  }\n  {\n    TB: .branchtargets L0;\n    brx.idx %r2, TB;\n  }\n  L0:\n") == "read"
 
--- Named refusals: `brx.idx.uni` (S:26387, T1286) and `.branchtargets` range shorthand `N<k>` (S:48786)
+-- Named refusal: `brx.idx.uni` (S:26387, T1286); the `.branchtargets` range shorthand `N<k>` (S:48786–48788) is read
 #guard verdict (kern "  TB: .branchtargets L0;\n  brx.idx.uni %r1, TB;\n  L0:\n") == "refused"
 #guard verdict (kern "  TB: .branchtargets L0;\n  @%p1 brx.idx.uni %r1, TB;\n  L0:\n") == "refused"
-#guard verdict (kern "  L0:\n  L1:\n  TB: .branchtargets L<2>;\n  brx.idx %r1, TB;\n") == "refused"
+#guard verdict (kern "  L0:\n  L1:\n  TB: .branchtargets L<2>;\n  brx.idx %r1, TB;\n") == "read"
 
 -- Index operand must be a 32-bit register (`.bits 32`, S:26391): immediate, 64-bit, predicate, special reg rejected
 #guard verdict (kern "  TB: .branchtargets L0;\n  brx.idx 0, TB;\n  L0:\n") != "read"
@@ -409,19 +437,20 @@ def hidden : String :=
 #guard verdict (kern "  call.uni f;\n") == "refused"
 #guard verdict (kern "  call %rd1;\n") == "refused"
 
--- Each supported collective requires an integer membermask (S:17328, S:26856, S:28386, S:28563, S:28685).
+-- Each supported collective requires an integer membermask (S:17328, S:26856, S:28386, S:28563, S:28685), a literal
+-- converted to 32 bits (S:2409–2412).
 #guard ["bar.warp.sync ", "shfl.sync.idx.b32 %r1, %r2, %r3, %r4, ", "vote.sync.all.pred %p1, %p2, ",
         "elect.sync %r1|%p1, ", "redux.sync.add.u32 %r1, %r2, "].all fun op =>
   let test := fun m => verdict (kern (".reg .f32 %f1;\n.reg .s32 %i;\n" ++ op ++ m ++ ";\n"))
-  (["%r5", "%i", "-1"].all fun m => test m == "read") &&
-  (["%f1", "0fFFFFFFFF", "tile", "tile+4", "0x1ffffffff"].all fun m => test m == "refused")
+  (["%r5", "%i", "-1", "0x1ffffffff"].all fun m => test m == "read") &&
+  (["%f1", "0fFFFFFFFF", "tile", "tile+4"].all fun m => test m == "refused")
 
 #guard verdict (kern "ret.uni;\n") == "refused"
 #guard verdict (kern "L: .callprototype _ .noreturn;\n") == "refused"
 #guard verdict (kern "L: .calltargets k;\n") == "refused"
 #guard verdict (kern "lop3.b32 %r1, %r2, %r3, %r4, 1;\n") == "read"
-#guard verdict (kern "lop3.or.b32 %r1|%p1, %r2, %r3, %r4, 1, %p2;\n") == "refused"
-#guard verdict (kern "lop3.and.b32 _|%p1, %r2, %r3, %r4, 1, %p2;\n") == "refused"
+#guard verdict (kern "lop3.or.b32 %r1|%p1, %r2, %r3, %r4, 1, %p2;\n") == "read"
+#guard verdict (kern "lop3.and.b32 _|%p1, %r2, %r3, %r4, 1, %p2;\n") == "read"
 #guard verdict (kern "atom.global.add.noftz.f32 %r1, [%rd1], %r2;\n") == "refused"
 #guard verdict (kern "red.global.add.noftz.f32 [%rd1], %r2;\n") == "refused"
 #guard verdict (kern "cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f32 [%rd1], [tile], 16;\n") == "refused"

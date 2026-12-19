@@ -184,9 +184,9 @@ theorem neg_store
   rcases (threads hD).th_exited hG hB _ g hxs with ⟨-, -, u, w, n0, n1, ls, hn0, hn1, hls, hr⟩ | ⟨h, -⟩
   swap; · exact absurd ⟨rfl, rfl⟩ h
   obtain ⟨x0, rfl, hx0⟩ := Solo.read hx hs hadm (i := 5) (fp := p0) (u := u) (by rw [hr, pos0]; simp +contextual)
-    (by rw [hr, pos0]; simp +contextual) (by simp [p0]) v (init_p0 hD)
+    (by rw [hr, pos0]; simp +contextual) v (init_p0 hD)
   obtain ⟨x1, rfl, hx1⟩ := Solo.read hx hs hadm (i := 6) (fp := p1) (u := w) (by rw [hr, pos0]; simp +contextual)
-    (by rw [hr, pos0]; simp +contextual) (by simp [p1]) p (init_p1 hD)
+    (by rw [hr, pos0]; simp +contextual) p (init_p1 hD)
   have hn0' : n0 = v := by simp [Loaded, p0] at hn0 hx0 hv ⊢; omega
   have hn1' : n1 = p := by simp [Loaded, p1] at hn1 hx1 hp64 ⊢; omega
   subst hn0'

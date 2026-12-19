@@ -37,8 +37,7 @@ include H
 
 theorem Execution.handoffs : (timeline w f G).Handoffs w.home d f G where
   events := H.events
-  body t := Touch.body t
-  issued t := Touch.issued t
+  edge t := Touch.edge t
   read t := Touch.reads_some t
   write t := Touch.write t
   product a := ⟨a.engine,a.piece,a.point,a.issue,a.operand.imp_right And.left⟩
@@ -62,7 +61,7 @@ theorem Execution.handoffs : (timeline w f G).Handoffs w.home d f G where
   consume a m hw hx hg hp := (a.before_feed H hw m hg hp).base hx m.issue.1
   serial hx hy := H.serial hx hy
   classify tx lx := by
-    obtain ⟨_,_,touch,-,-,b,hg,cell⟩ := H.cell (Touch.issued tx) lx
+    obtain ⟨_,_,touch,-,-,b,hg,cell⟩ := H.cell (Touch.edge tx).2 lx
     exact ⟨_,_,_,b,touch,hg,cell⟩
 
 theorem Execution.order (hi : G.issueOf e = some i) (hq : G.issueOf x = some q)

@@ -610,9 +610,9 @@ theorem returns :
   · -- a reader's load: thread 0's store
     have hfp : (𝕏).fp ⟨.own t 6 0 0, h⟩ = s4 := by simp [Exec.fp, hev, Ev.fp]
     rw [show (𝕏).rv ⟨.own t 6 0 0, h⟩ = .num 1 by simp [Exec.rv, hev, Op.rv?, Exec.acc?], hfp]
-    refine Real.returns_one (w₀ := ⟨.own t0 5 0 0, hgs⟩) (fun w l hrf => ?_) (by simp [Exec.fp, hevs, Ev.fp])
-      s4_nodup (by simp [s4]) (by simp [Exec.wv, hevs, Exec.acc?])
+    refine Real.returns_all (fun w l hrf => ?_) s4_nodup
       (by rw [width_sum (k := 8) fun l hl => by simp only [s4, List.mem_map] at hl; obtain ⟨_, _, rfl⟩ := hl; rfl]; simp [s4])
+    suffices hw : w = ⟨.own t0 5 0 0, hgs⟩ by rw [hw]; simp [Exec.fp, hevs, Ev.fp, Exec.wv, Exec.acc?]
     have hl4 : l ∈ s4 := by
       have : (𝕏).In ⟨.own t 6 0 0, h⟩ l := hrf.2.2.1; simpa [Exec.In, hfp] using this
     exact Real.rf_eq (Real.keyRank_ne Finish.ord_inj) hrf (by simp [Exec.Writes, Exec.acc?, hevs, Op.writes])

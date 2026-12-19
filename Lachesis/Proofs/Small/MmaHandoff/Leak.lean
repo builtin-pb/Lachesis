@@ -122,7 +122,8 @@ theorem no_leak (hd : decodeKernelText text = .ok d) (h : X.Admitted) (hc : ((la
   classical
   have hmeet : ∀ e (t : Th fill out) r k m u, X.ev e = .own t r k (.acc ⟨[((launch fill out).env d t.1 t.2).meet m],
       .rmw .weak .rendezvousArrive none u⟩) → ∃ n, u = .arrived n := fun _ _ _ _ _ _ he => meet_arrive_rv hA hx hd h he
-  rintro ⟨w, hw, hwv, hlast⟩
+  rintro ⟨w, hwv, hlast⟩
+  have hw := Exec.writes_of_owed hwv
   obtain ⟨t0, h00⟩ : ∃ t : Th fill out, (t.2 : Nat) = 0 :=
     ⟨(⟨0, by simp [KLaunch.nctas, KLaunch.line]⟩, ⟨0, by simp [KLaunch.nthreads, KLaunch.line]⟩), rfl⟩
   have hF0 : Full ((launch fill out).env d t0.1 t0.2) t0.2 (runs t0) := by
@@ -174,7 +175,7 @@ theorem no_leak (hd : decodeKernelText text = .ok d) (h : X.Admitted) (hc : ((la
       | (obtain ⟨nn, hnn⟩ := Hfr hev ‹_› ‹_›
          subst hnn
          simp [Exec.wv, Exec.acc?, hev, Upd.eval, Val.owed] at hwv)
-      | (obtain ⟨s, hs', -⟩ := hbw.rv_bar h (b := w) (by simp [Exec.Reads, Exec.acc?, hev, Op.reads]) hi
+      | (obtain ⟨s, hs', -⟩ := hbw.rv_bar h (b := w) (by simp [Exec.Reads, Exec.acc?, hev, Op.reads])
            (by simp [Exec.In, Exec.fp, hev, Ev.fp, (bar_env t).1])
          simp [Exec.rv, Exec.acc?, hev, Op.rv?] at hs'
          subst hs'

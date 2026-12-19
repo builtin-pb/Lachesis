@@ -415,7 +415,7 @@ theorem param_read (hp64 : p < 2 ^ 64) {rs : Th B p allocs → List (StepOut Loc
       (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
     rw [hx.space]
     exact Warp.param_space (v := params[0]) (by rw [hD.params]; simp [params]) j
-  obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr (by simp [p8]) (init_p8 hd) hsrc
+  obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr (init_p8 hd) hsrc
   refine ⟨y, hy1, ?_⟩
   have h8 : (256 : Nat) ^ p8.length = 2 ^ 64 := by simp [p8]
   rw [h8, Nat.mod_eq_of_lt hp64] at hy2; exact hy2
@@ -549,7 +549,7 @@ theorem no_fault {runs : Th B p allocs → List (StepOut Loc)}
   have hB := (KLaunch.line_shape hℓ).2.2.2
   have hph := phases hd hB hrun
   have hq := Lachesis.quiet hadm hx hph
-  rintro ((h | ⟨i, hr, hi, hobj, w, l, hrf, hwv⟩ | h | h | ⟨i, w, ⟨t, r, k, fp, v, h⟩, -⟩ | h) | h | h)
+  rintro ((h | ⟨i, hobj, w, l, hrf, hwv⟩ | h | h | ⟨i, w, ⟨t, r, k, fp, v, h⟩, -⟩ | h) | h | h)
   · -- no race: two threads' accesses of a byte are thread 0's, of round 0, and thread 32's, of round 1
     refine Lachesis.no_race hadm hx hph (fun a b t t' i i' x y ha hb htt hdx _ ⟨l, hla, hlb⟩ _ =>
       .inr ⟨by rw [KLaunch.line_cta t.1, KLaunch.line_cta t'.1], fun he => htt (KLaunch.line_th_eq ?_)⟩) h
@@ -559,7 +559,8 @@ theorem no_fault {runs : Th B p allocs → List (StepOut Loc)}
     rcases tid_rnd hd hB hrun hx ha hg hla' with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
     rcases tid_rnd hd hB hrun hx hb hg hlb' with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
   · -- no leftover: a load of `s` reads thread 0's store (`publish`), the parameter load its initial bytes
-    obtain ⟨hw, -, hwl, hil⟩ := hadm.wf.rf_wf w l i hrf
+    obtain ⟨hw, hr, hwl, hil⟩ := hadm.wf.rf_wf w l i hrf
+    have hi := hr.not_init
     have hnum : (∃ p, l.ByteAt p) → ¬X.IsInit w → False := fun hb hwi => by
       rcases write hd hB hrun hx hw hwi hwl hb with ⟨t', ⟨-, h'⟩ | ⟨-, fp, n, h'⟩⟩ <;> simp [Exec.wv, h', Exec.acc?] at hwv
     rcases ev_shape hd hB hrun hx i with hi' | ⟨t, j, k, x, h, ⟨fp, a, rfl, rfl, -, ⟨-, -, -, -, rfl⟩ |

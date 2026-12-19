@@ -54,14 +54,13 @@ section Values
 
 variable {I : Ids} {E : Type} {G : Exec I E} {r : E}
 
-/-- A read of a footprint of `k > 0` bytes that returns each byte from an initial value, the one of byte `i` the number
+/-- A read of a footprint of `k` bytes that returns each byte from an initial value, the one of byte `i` the number
 `y`'s byte of significance `i`, returns a number equal to `y` below `256^k`. -/
-theorem rv_of_inits (h : G.Admitted) (hr : G.Reads r) (hi : ¬G.IsInit r) {fp : List I.Loc} (hfp : G.fp r = fp)
-    (hpos : 0 < fp.length) (y : Nat) (hsrc : ∀ w l, G.rf w l r → G.IsInit w)
+theorem rv_of_inits (h : G.Admitted) (hr : G.Reads r) {fp : List I.Loc} (hfp : G.fp r = fp)
+    (y : Nat) (hsrc : ∀ w l, G.rf w l r → G.IsInit w)
     (hinit : ∀ i l v w, fp[i]? = some l → G.ev w = .init l v → v = .num (y / 256 ^ i % 256))
     (hsp : ∀ l ∈ fp, (G.space l).bits = 8 := by intro l _; rfl) :
     ∃ x, G.rv r = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := by
-  have hret := h.wf.rv_wf r hr hi
   -- each source is the initial value of the byte it gives
   have hsrcv : ∀ w l, G.rf w l r → ∃ i, fp[i]? = some l ∧ G.ev w = .init l (.num (y / 256 ^ i % 256)) := by
     intro w l hrf
@@ -73,25 +72,21 @@ theorem rv_of_inits (h : G.Admitted) (hr : G.Reads r) (hi : ¬G.IsInit r) {fp : 
     obtain ⟨i, hi', hl⟩ := List.getElem_of_mem hrl
     have hl' : fp[i]? = some l := by rw [List.getElem?_eq_getElem hi', hl]
     exact ⟨i, hl', by rw [hw, hinit i l v' w hl' hw]⟩
-  have hnobj : ∀ w l, G.rf w l r → (G.wv w).obj = false := fun w l hrf => by
-    obtain ⟨i, -, hw⟩ := hsrcv w l hrf
-    simp [Exec.wv, hw, Val.obj, Exec.acc?]
-  have hbytes := (hret.2 hnobj).2
+  rcases h.wf.rv_wf r hr with ⟨ho,w,l,hrf,hv⟩ | ⟨⟨x,hx,_⟩,hbytes⟩
+  · obtain ⟨_, -, hw⟩ := hsrcv w l hrf
+    simp [hv, Exec.wv, hw, Val.obj, Exec.acc?] at ho
   have hb : ∀ i < fp.length, (G.rv r).part 8 i = some (y / 256 ^ i % 256) := fun i hi' => by
     have hl : fp[i]? = some fp[i] := List.getElem?_eq_getElem hi'
     have hsp' : (G.space fp[i]).bits = 8 := hsp fp[i] (List.getElem_mem hi')
-    obtain ⟨w, hrf⟩ := h.wf.rf_total r fp[i] hr hi (by simp [Exec.In, hfp])
+    obtain ⟨w, hrf⟩ := h.wf.rf_total r fp[i] hr (by simp [Exec.In, hfp])
     obtain ⟨i', hl', hw⟩ := hsrcv w _ hrf
-    have := hbytes w fp[i] i 0 (y / 256 ^ i' % 256) hrf (by rw [hfp]; exact hl) (by simp [Exec.fp, hw])
+    have := (hbytes w fp[i] hrf).2 i 0 (y / 256 ^ i' % 256) (by rw [hfp]; exact hl) (by simp [Exec.fp, hw])
       (by rw [hsp']; simp [Exec.wv, hw, part_eight, Exec.acc?])
     rw [hsp'] at this
     have hy : y / 256 ^ i' % 256 = y / 256 ^ i % 256 := by
       have hv := hinit i fp[i] _ w hl hw
       injection hv
     rw [hy] at this; exact this
-  obtain ⟨x, hx⟩ : ∃ x, G.rv r = .num x := by
-    have := hb 0 hpos
-    cases hrv : G.rv r <;> simp_all [Val.part]
   refine ⟨x, hx, mod_of_bytes x y _ fun i hi' => ?_⟩
   have := hb i hi'
   rw [hx, part_eight] at this; exact Option.some.inj this
@@ -106,9 +101,8 @@ theorem returns_init_bytes {src : E → I.Loc → Prop} {fp : List I.Loc} {y : N
     (hinj : ∀ (i i' : Nat) (l : I.Loc), fp[i]? = some l → fp[i']? = some l → i = i')
     (hyb : y < 2 ^ (8 * fp.length))
     (hsp : ∀ l ∈ fp, (G.space l).bits = 8 := by intro l _; rfl) : G.Returns src fp (.num y) := by
-  refine ⟨fun ⟨w, l, hs, ho⟩ => ?_,
-    fun _ => ⟨⟨y, rfl, by rw [width_sum hsp]; exact hyb⟩, fun w l i j x hs hl hj hx => ?_⟩⟩
-  · obtain ⟨i, v, -, hw, rfl | rfl⟩ := hsrc w l hs <;> simp [Exec.wv, hw, Val.obj, Exec.acc?] at ho
+  refine .inr ⟨⟨y, rfl, by rw [width_sum hsp]; exact hyb⟩, fun w l hs => ⟨?_, fun i j x hl hj hx => ?_⟩⟩
+  · obtain ⟨i, v, -, hw, rfl | rfl⟩ := hsrc w l hs <;> simp [Exec.wv, hw, Val.obj, Exec.acc?]
   · obtain ⟨i', v, hl', hw, hv⟩ := hsrc w l hs
     obtain rfl := hinj i i' l hl hl'
     have hsp' : (G.space l).bits = 8 := hsp l (List.mem_of_getElem? hl)
@@ -147,14 +141,16 @@ private def initial : Exec (ids Unit Nat Nat Nat) Nat :=
 (`= 256^2`) is not returnable. -/
 theorem two_bytes_high_bits :
     ¬initial.Returns (fun w l => w = l ∧ l ∈ [0, 1]) [0, 1] (.num 65536) := fun h => by
-  obtain ⟨⟨n, hn, hlt⟩, -⟩ := h.2 fun w l ⟨hw, _⟩ => by subst hw; rfl
+  rcases h with ⟨ho,_⟩ | ⟨⟨n, hn, hlt⟩, -⟩
+  · cases ho
   simp only [Val.num.injEq] at hn; subst hn
   exact absurd hlt (by decide)
 
 /-- **A one-byte read's number is below `2^8`** (`Exec.Returns`'s number bound): from one zero byte, `256` is not
 returnable. -/
 theorem one_byte_forces_whole_value : ¬initial.Returns (fun w l => w = l ∧ l = 0) [0] (.num 256) := fun h => by
-  obtain ⟨⟨n, hn, hlt⟩, -⟩ := h.2 fun w l ⟨hw, _⟩ => by subst hw; rfl
+  rcases h with ⟨ho,_⟩ | ⟨⟨n, hn, hlt⟩, -⟩
+  · cases ho
   simp only [Val.num.injEq] at hn; subst hn
   exact absurd hlt (by decide)
 
@@ -188,20 +184,19 @@ significance** (`Exec.Returns`): reading bytes `1` and `2` from one store of `0x
 `0x3456` and nothing else. -/
 theorem part_of_store_iff (n : Nat) :
     store32.Returns (fun w l => w = 0 ∧ l ∈ [1, 2]) [1, 2] (.num n) ↔ n = 0x3456 := by
-  have hnobj : ∀ w l, w = 0 ∧ l ∈ [1, 2] → (store32.wv w).obj = false := by
-    rintro w l ⟨rfl, -⟩; rfl
   constructor
   · intro h
-    obtain ⟨⟨m, hm, hlt⟩, hs⟩ := h.2 hnobj
+    rcases h with ⟨ho,_⟩ | ⟨⟨m, hm, hlt⟩, hs⟩
+    · cases ho
     obtain rfl := Val.num.inj hm
-    have h1 := hs 0 1 0 1 0x56 ⟨rfl, by simp⟩ rfl (by decide) (by decide)
-    have h2 := hs 0 2 1 2 0x34 ⟨rfl, by simp⟩ rfl (by decide) (by decide)
+    have h1 := (hs 0 1 ⟨rfl, by simp⟩).2 0 1 0x56 rfl (by decide) (by decide)
+    have h2 := (hs 0 2 ⟨rfl, by simp⟩).2 1 2 0x34 rfl (by decide) (by decide)
     simp [store32, initial, Space.bits, Val.part, bits] at h1 h2 hlt
     omega
   · rintro rfl
-    refine ⟨fun ⟨w, l, hs, ho⟩ => absurd ho (by rw [hnobj w l hs]; decide),
-      fun _ => ⟨⟨_, rfl, by decide⟩, ?_⟩⟩
-    rintro w l i j x ⟨rfl, -⟩ hi hj hx
+    refine .inr ⟨⟨_, rfl, by decide⟩, ?_⟩
+    rintro w l ⟨rfl, -⟩
+    refine ⟨rfl, fun i j x hi hj hx => ?_⟩
     rcases i with _ | _ | i <;> simp at hi <;> subst hi <;>
       rcases j with _ | _ | _ | _ | j <;> simp [store32, initial, Exec.fp, Ev.fp] at hj <;>
       simp [store32, initial, Exec.wv, Exec.acc?, Op.mapR, Val.part, bits, Space.bits] at hx ⊢ <;> omega
@@ -234,20 +229,19 @@ private def wide16 : Exec (ids Unit Nat Nat Nat) Nat :=
 reading bytes `0` and `1` from one write of `0x123456` to them returns `0x3456` and nothing else. -/
 theorem whole_of_wide_iff (n : Nat) :
     wide16.Returns (fun w l => w = 0 ∧ l ∈ [0, 1]) [0, 1] (.num n) ↔ n = 0x3456 := by
-  have hnobj : ∀ w l, w = 0 ∧ l ∈ [0, 1] → (wide16.wv w).obj = false := by
-    rintro w l ⟨rfl, -⟩; rfl
   constructor
   · intro h
-    obtain ⟨⟨m, hm, hlt⟩, hs⟩ := h.2 hnobj
+    rcases h with ⟨ho,_⟩ | ⟨⟨m, hm, hlt⟩, hs⟩
+    · cases ho
     obtain rfl := Val.num.inj hm
-    have h0 := hs 0 0 0 0 0x56 ⟨rfl, by simp⟩ rfl (by decide) (by decide)
-    have h1 := hs 0 1 1 1 0x34 ⟨rfl, by simp⟩ rfl (by decide) (by decide)
+    have h0 := (hs 0 0 ⟨rfl, by simp⟩).2 0 0 0x56 rfl (by decide) (by decide)
+    have h1 := (hs 0 1 ⟨rfl, by simp⟩).2 1 1 0x34 rfl (by decide) (by decide)
     simp [wide16, initial, Space.bits, Val.part, bits] at h0 h1 hlt
     omega
   · rintro rfl
-    refine ⟨fun ⟨w, l, hs, ho⟩ => absurd ho (by rw [hnobj w l hs]; decide),
-      fun _ => ⟨⟨_, rfl, by decide⟩, ?_⟩⟩
-    rintro w l i j x ⟨rfl, -⟩ hi hj hx
+    refine .inr ⟨⟨_, rfl, by decide⟩, ?_⟩
+    rintro w l ⟨rfl, -⟩
+    refine ⟨rfl, fun i j x hi hj hx => ?_⟩
     rcases i with _ | _ | i <;> simp at hi <;> subst hi <;>
       rcases j with _ | _ | j <;> simp [wide16, initial, Exec.fp, Ev.fp] at hj <;>
       simp [wide16, initial, Exec.wv, Exec.acc?, Op.mapR, Val.part, bits, Space.bits] at hx ⊢ <;> omega
@@ -346,11 +340,11 @@ initial value (`honly`) and the launch's initial values of its bytes are `a`'s (
 `KLaunch.init_locs`, or an input's), the number it reads agrees with `a` on its width (`rv_of_inits`). -/
 theorem load_of_inits (hx : (ℓ.prog d).ExecutesUpTo runs X) (h : X.Admitted) {r : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
     {i k : Nat} {fp : List Loc} {s : Strength Rd} {v : Val} {a : Nat}
-    (hr : X.ev r = .own t (t, i) k (.acc ⟨fp, .read s .ret v⟩)) (hn : 0 < fp.length)
+    (hr : X.ev r = .own t (t, i) k (.acc ⟨fp, .read s .ret v⟩))
     (hinit : ∀ j l, fp[j]? = some l → ℓ.init d l = .num (a / 256 ^ j % 256)) (honly : ∀ w l, X.rf w l r → X.IsInit w) :
     ∃ y, v = .num y ∧ y % 256 ^ fp.length = a % 256 ^ fp.length := by
   obtain ⟨y, hy1, hy2⟩ := rv_of_inits h (by simp [Exec.Reads, Exec.acc?, hr, Op.reads])
-    (Exec.not_init_own hr) (by simp [Exec.fp, hr, Ev.fp]) hn a honly
+    (fp := fp) (by simp [Exec.fp, hr, Ev.fp]) a honly
     (fun j l v w hl hw => by rw [hx.initial_value hw]; exact hinit j l hl)
     (fun l hl => by obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hl; rw [hx.space]; exact init_num_bits ℓ d (hinit j l hj))
   exact ⟨y, by simpa [Exec.rv, hr, Op.rv?, Exec.acc?] using hy1, hy2⟩

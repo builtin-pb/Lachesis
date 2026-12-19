@@ -13,7 +13,8 @@ float-to-integer conversions give any value of the destination's width instead (
    domain, the instruction's table of corner cases gives the result exactly (`Fn.special`). For `rcp`, `sqrt` and
    `rsqrt` those tables are IEEE's division and root (S:12684–12700, S:12885–12897, S:12998–13025); `ex2`, `lg2` and
    `tanh` have their own (S:13433–13456, S:13349–13376, S:13514–13538). Elsewhere PTX bounds the result against `y`, the
-   real function of the sources' values (`Fn.real`, over Mathlib's `Real`).
+   real function of the sources' values (`Fn.real`, over Mathlib's `Real`). The `div.approx` result for very large
+   finite divisors (S:12213–12215) remains open (`SURFACE.md`).
 2. **The bound** (`Fn.bound`, an `Err`) is PTX's statement for the input, or none where PTX states none, and then the
    result is any value of the width. It admits a result within `steps` steps of the correct rounding of some `z` within
    `abs + rel·|y|` of `y` (`Err.Holds`). "The maximum ulp error is k" is `⟨k, 0, 0⟩` (`z = y`); "the maximum absolute
@@ -110,17 +111,15 @@ noncomputable def Fn.real : Fn → List ℝ → ℝ
   | .tanh, [x] => Real.tanh x
   | _, _ => 0
 
-/-- The exact result, from the instruction's table of corner cases, where the source lies outside the function's finite
-domain. For `rcp`, `sqrt` and `rsqrt` the tables are IEEE's division and root (`Ex.div`, `Ex.sqrt`) on ±0, ±Inf and NaN,
-so only a zero or non-finite source is taken from them (`Ex.finNZ`). The tables of `ex2`, `lg2` and `tanh` are
-S:13433–13456, S:13349–13376 and S:13514–13538 (for `tanh`, ±Inf gives ±1.0, a zero itself and a NaN a NaN). `div` has
-none (S:12185–12282). Among negative finite inputs, the tables of `sqrt`, `rsqrt` and `lg2` name only "-normal"
-(S:12882–12909, S:12996–13028, S:13347–13387) and are silent on a subnormal. The model leaves the whole negative finite
-region to the bound, which admits any value there, so it commits no result a table does not name. -/
+/-- The corner tables on the inputs outside the functions' finite domains. `rcp`, `sqrt` and `rsqrt` use IEEE
+division and root (`Ex.div`, `Ex.sqrt`, S:12684–12700, S:12882–12909, S:12996–13028). `ex2`, `lg2` and `tanh`
+have their own tables (S:13433–13456, S:13349–13376, S:13514–13538). The three functions whose finite domain
+is positive return a NaN on negative inputs, including subnormals when unflushed (S:12934–12939, S:13029–13035,
+S:13381–13387). With `.ftz` such a subnormal enters as −0 (`Fmt.ex`). -/
 def Fn.special : Fn → List Ex → Option Ex
   | .rcp, [x] => if x.finNZ then none else some (one.div x)
-  | .sqrt, [x] => if x.finNZ then none else some x.sqrt
-  | .rsqrt, [x] => if x.finNZ then none else some (one.div x.sqrt)
+  | .sqrt, [x] => if x.pos then none else some x.sqrt
+  | .rsqrt, [x] => if x.pos then none else some (one.div x.sqrt)
   | .ex2, [x] => match x with
     | .inf true => some (.num false 0 1 0)
     | .num _ 0 _ _ => some one
@@ -128,7 +127,7 @@ def Fn.special : Fn → List Ex → Option Ex
     | x => some x
   | .lg2, [x] => match x with
     | .num _ 0 _ _ => some (.inf true)
-    | .num _ (_ + 1) _ _ => none
+    | .num false (_ + 1) _ _ => none
     | .inf false => some (.inf false)
     | _ => some (.nan false)
   | .tanh, [x] => match x with
@@ -137,29 +136,25 @@ def Fn.special : Fn → List Ex → Option Ex
     | x => some x
   | _, _ => none
 
-/-- PTX's error bound for sources `es`, or none where PTX states none, and then the result is any value of the width:
+/-- Bounds on the remaining inputs after `Fn.special`. With no bound the result is any value of the width.
 * `rcp`, 1 step (S:12682), and `ex2`, 2 steps (S:13457–13458);
 * `div.full`, 2 steps (S:12217–12219), and `div.approx`, 2 steps for `|b|` in [2^-126, 2^126] (S:12210–12213), each on a
-  finite numerator and a finite nonzero divisor, so `0/b` keeps its bound;
+  finite numerator and a finite nonzero divisor, so `0/b` keeps its bound. Open for `div.approx` with
+  `2^126 < |b| < 2^128` (S:12213–12215, `SURFACE.md`).
 * `sqrt`, 2^-23 relative (S:12879–12880), and `rsqrt`, 2^-22.9 relative (S:13026–13027), each on a positive finite
   input;
 * `lg2` on a positive finite input, 2^-22 absolute on (0.5, 2) and 2^-22 relative elsewhere (S:13377–13379);
-* `tanh`, 2^-11 relative "over the entire floating point range" (S:13540–13541).
-
-A non-positive finite input to `sqrt`, `rsqrt` or `lg2` has no bound, so its result is any value: the tables are silent
-on a negative subnormal (`Fn.special`). -/
+* `tanh`, 2^-11 relative "over the entire floating point range" (S:13540–13541). -/
 noncomputable def Fn.bound : Fn → List Ex → Option Err
   | .rcp, _ => some ⟨1, 0, 0⟩
   | .div full, [a, b] =>
     if a.fin ∧ b.finNZ ∧ (full ∨ (2 : ℚ) ^ (-126 : ℤ) ≤ |b.toRat| ∧ |b.toRat| ≤ (2 : ℚ) ^ (126 : ℤ))
     then some ⟨2, 0, 0⟩ else none
-  | .sqrt, [x] => if x.pos then some ⟨0, 0, tp (-23)⟩ else none
-  | .rsqrt, [x] => if x.pos then some ⟨0, 0, tp (-22.9)⟩ else none
+  | .sqrt, _ => some ⟨0, 0, tp (-23)⟩
+  | .rsqrt, _ => some ⟨0, 0, tp (-22.9)⟩
   | .ex2, _ => some ⟨2, 0, 0⟩
   | .tanh, _ => some ⟨0, 0, tp (-11)⟩
-  | .lg2, [x] =>
-    if 0 < x.toRat then (if 1 / 2 < x.toRat ∧ x.toRat < 2 then some ⟨0, tp (-22), 0⟩ else some ⟨0, 0, tp (-22)⟩)
-    else none
+  | .lg2, [x] => some (if 1 / 2 < x.toRat ∧ x.toRat < 2 then ⟨0, tp (-22), 0⟩ else ⟨0, 0, tp (-22)⟩)
   | _, _ => none
 
 /-! ## The result -/
@@ -167,7 +162,7 @@ noncomputable def Fn.bound : Fn → List Ex → Option Err
 /-- Bits `r` are a result PTX admits for the `.f32` approximate instruction `g`, with `.ftz` when `ftz`, on source bits
 `xs`, read under `ftz` (`Fmt.ex`). The result has 32 bits. On a source the corner-case table lists, it is the table's
 exact value rounded (`Fmt.round`), a NaN being any NaN (S:11218–11219). Elsewhere it is the flush of a value meeting
-PTX's bound, or any 32-bit value where PTX states none. The operand count is a premise of the step (`Instr.step`,
+PTX's bound, or any 32-bit value where `Fn.bound` gives none. The operand count is a premise of the step (`Instr.step`,
 `Fn.arity`). -/
 def Holds (g : Fn) (ftz : Bool) (xs : List Nat) (r : Nat) : Prop :=
   let es := xs.map (f32.ex ftz)

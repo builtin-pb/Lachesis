@@ -1,0 +1,29 @@
+name Control: the same two mbarriers with default (acquire) waits and (release) arrives: both completing is a cycle of synchronization, which base causality forbids
+records none
+status PTX: Causality (S:7325-7341), each hop a release arrive read by an acquire wait
+note Twin of `mbarrier-relaxed-wait-cycle`. Each hop is a release arrive read by an acquire wait, so base causality closes the cycle (`BaseAcyclic`) without what the waits hold.
+expect forbidden
+program bad
+block 64
+local .shared .align 8 .b64 ba;
+local .shared .align 8 .b64 bb;
+decl .global .u32 o0;
+decl .global .u32 o1;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [ba], 1;
+  mbarrier.init.shared::cta.b64 [bb], 1;
+  barrier.sync 1, 64;
+  LA:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [ba], 0;
+  @!%p1 bra LA;
+  mbarrier.arrive.shared::cta.b64 _, [bb];
+  st.relaxed.gpu.global.u32 [o0], 1;
+thread 0 32
+  barrier.sync 1, 64;
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bb], 0;
+  @!%p1 bra LB;
+  mbarrier.arrive.shared::cta.b64 _, [ba];
+  st.relaxed.gpu.global.u32 [o1], 1;
+final o0 = 1
+final o1 = 1

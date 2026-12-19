@@ -168,7 +168,8 @@ theorem elect (h : Point y 156 5 k δ b) (hx : b.lookup 126 = some full)
   obtain ⟨mt,x⟩ := c
   simp only [Instr.step,hs.vote (by decide),true_or,Option.bind_eq_bind,Option.bind_eq_some_iff,
     Option.guard_eq_some'] at hstep
-  obtain ⟨_,⟨hx',_⟩,_,_,hstep⟩ := hstep
+  obtain ⟨_,hbit,_,_,hstep⟩ := hstep
+  simp only [y.lanes, full, Nat.testBit_two_pow_sub_one, decide_eq_true_eq] at hbit
   have hn : 5 < rounds y.t.2.val := by unfold rounds; split <;> decide
   obtain ⟨hu,hg,_,hnext⟩ := hs.sync hn heq hj ha ht hw hi hstep (.inl ⟨by decide,rfl,rfl⟩)
     (fun _ => by constructor <;> simp [meetingPc,groupLow,expertLow] <;> omega)

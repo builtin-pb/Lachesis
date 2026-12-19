@@ -48,7 +48,7 @@ theorem stage_rf (h : Fill d f G t b u i w) (h' : Consume f G s b m z j r)
     (phase:=Batch.phase) (empty:=Batch.empty) (full:=Batch.full) H.matrix.admitted
     (fun h => ⟨h.winner,h.loader,h.range,h.inside,h.payload,h.writes⟩)
     (fun lo hi lo' hi' => (Batch.overlap lo hi lo' hi').2)
-    h (fun h₁ hx => H.same_box h h₁ hw hx) h'.payload.body h'.read h'.inside ?_
+    h (fun h₁ hx => H.same_box h h₁ hw hx) ⟨_,h'.payload.issue.1⟩ h'.read h'.inside ?_
     (fun hc => h.before_mma H.matrix H.staging h' hc rfl le_rfl)
     (fun hf hc => hf.before_fill H.matrix H.staging h hc)
     (fun hf hc => h'.before_fill H.matrix hf hc) hw hr hread

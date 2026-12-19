@@ -22,9 +22,9 @@ was developed against.
   bytes reaches the `k` bytes from its address, in significance order (`Env.bytes`, S:6819–6824), and a vector access
   has one footprint per element (`Env.elems`, S:6857–6860).
 * **The thread state** (`TState`) holds the pc, the registers over the register type `R` (`none`: no value yet), the
-  number of warp meetings made, the cluster barrier's arrivals and waits, the leader the warp elected, and whether a
-  meeting's checks failed (`fault`). Every field is a number, a flag or a function, so equal states are equal however
-  they were built. Reading a register that holds no value faults (D82, `TState.val`).
+  number of warp meetings made, the cluster barrier's arrivals and waits, the leader the warp elected, whether a
+  meeting's checks failed (`fault`) and the cache policies the thread can use. Reading a register that holds no
+  value faults (D82, `TState.val`).
 * **Warp instances** (D-WARP): a lane's `n`-th warp meeting meets its mates' `n`-th (`Env.meet`), at one line
   (`MeetOk`) and with the full membermask (`Instr.mask`, `full`), so a collective in a loop meets at a new instance
   each time it runs. Each lane offers its line and an operand (`Offer`); an instance (`Offers`) holds each lane's
@@ -120,19 +120,19 @@ inductive AsyncOp | bulkMb | bulkGroup | tryCancel (r : Nat) | cpAsync | cpArriv
   | tcLd | tcSt | commit | red
   deriving DecidableEq, Repr, Inhabited
 
-/-- The issue of a `tcgen05` operation: an MMA, a copy, a load, a store or a commit. -/
-def AsyncOp.tcgen05 (c : AsyncOp) : Bool := c matches .mma .. | .tcCp _ | .tcLd | .tcSt | .commit
-
 /-- What `tcgen05.commit` tracks (S:41205–41221, S:45128–45135): the thread's MMAs and copies. -/
 def AsyncOp.committed (c : AsyncOp) : Bool := c matches .mma .. | .tcCp _
 
-/-- Whether the operation acts in the asynchronous proxy (S:7056–7066): bulk copies and `tcgen05` operations do;
-`cp.async` and `red.async` act in the generic proxy (S:20911–20912, S:28104). -/
-def AsyncOp.asyncProxy (c : AsyncOp) : Bool := !(c matches .cpAsync | .cpArrive | .red)
+/-- The issue of a `tcgen05` operation: an MMA, a copy, a load, a store or a commit. -/
+def AsyncOp.tcgen05 (c : AsyncOp) : Bool := c.committed || (c matches .tcLd | .tcSt | .commit)
 
 /-- An issue that completes as a bulk copy does (S:20841–20843; `Exec.IsBulk`): a bulk copy or reduction, and a
 `try_cancel`, whose response is written by "the asynchronous copy operations" (S:30359–30360). -/
 def AsyncOp.bulk (c : AsyncOp) : Bool := c matches .bulkMb | .bulkGroup | .tryCancel _
+
+/-- Whether the operation acts in the asynchronous proxy (S:7056–7066): bulk copies and `tcgen05` operations do;
+`cp.async` and `red.async` act in the generic proxy (S:20911–20912, S:28104). -/
+def AsyncOp.asyncProxy (c : AsyncOp) : Bool := c.bulk || c.tcgen05
 
 /-- The operand an asynchronous read names. `tmem` and `acc` are the Tensor Memory operands PTX's pipelined pairs name
 (S:41167–41194): `tmem` an MMA's A or metadata (a block-scaled MMA's scale factors) or a `tcgen05.ld`'s source, and `acc` an MMA's C. `src` is a source
@@ -159,7 +159,7 @@ inductive TcShape | s32x32b | s16x256b | s16x32bx2
 
 /-- The shapes of `tcgen05.cp` the front end decodes, each `lanes × bits` (S:39350–39371, S:42246–42250): `.128x256b` and
 `.128x128b`, 128 lanes of eight or four 32-bit words; and `.32x128b`, which requires `.warpx4` (S:42289–42291), 32
-lanes of four words "multicasted into all 4 warps" (S:42300–42301), each warp of a warpgroup reaching its own 32 lanes
+lanes of four words "multicasted into all 4 warps" (S:42281, S:42291–42292), each warp of a warpgroup reaching its own 32 lanes
 (S:41649–41670). Its copies are `CpShape.copies`. -/
 inductive CpShape | s128x256b | s128x128b | s32x128b
   deriving DecidableEq, Repr
@@ -420,20 +420,20 @@ def AluOp.arity : AluOp → Nat
 def product (w : Nat) (sg : Bool) (x y : Nat) : Int :=
   if sg then toInt w x * toInt w y else ((x % 2 ^ w) * (y % 2 ^ w) : Nat)
 
-/-- A floating-point computation's result elements on sources `xs`, lowest first, with their format. Each element is
-its bits, or `none` where it is a NaN whose bits PTX leaves unspecified (`Float.Fmt.round`). The result is `none` for
+/-- A floating-point computation's result elements on sources `xs`, lowest first, with their format (S:11976–11985,
+S:19692–19708). Each element is its bits, or `none` where it is a NaN whose bits PTX leaves unspecified (`Float.Fmt.round`). The result is `none` for
 any other computation. -/
 def AluOp.lanes : AluOp → List Nat → Option (Float.Fmt × List (Option Nat))
   | .flt o f k m ftz sat, xs => some (f, (List.range k).map fun i =>
-    let x := o.eval m (xs.map fun x => f.ex ftz (bits x (i * f.bits) f.bits))
+    let x := o.eval m (xs.map fun x => f.ex ftz (x / 2 ^ (i * f.bits)))
     f.round m ftz false (if sat then x.sat else x))
   | .fcvt s f _ k m ftz sat sf, xs => some (f, xs.reverse.flatMap fun x =>
-    (List.range k).map fun i => let y := s.ex ftz (bits x (i * s.bits) s.bits)
+    (List.range k).map fun i => let y := s.ex ftz (x / 2 ^ (i * s.bits))
       f.round m (cvtFtz ftz f) sf (if sat then y.sat else y))
   | _, _ => none
 
 /-- The result on sources `xs`, which hold `o.arity` values (`Instr.step` requires it). A floating-point result packs
-its elements, lowest first. Where the model leaves the value open (`AluOp.unspec`), this is one value it allows: an
+its elements, lowest first. Where `AluOp.unspec` admits several answers, this is one of them. For instance an
 unspecified NaN element is the canonical NaN, which the machines give (T1112) and the checker proposes first
 (`Search.choices`). -/
 def AluOp.apply : AluOp → List Nat → Nat
@@ -466,7 +466,7 @@ def AluOp.apply : AluOp → List Nat → Nat
   | .bfi w, [a, b, c, d] => ofBits w fun i => if c % 256 ≤ i ∧ i < c % 256 + d % 256 then a.testBit (i - c % 256) else b.testBit i
   | .brev w, [x] => ofBits w fun i => x.testBit (w - 1 - i)
   | .bfind w sg sh, [x] =>
-    let a := if sg && x.testBit (w - 1) then 2 ^ w - 1 - x % 2 ^ w else x % 2 ^ w
+    let a := if sg && x.testBit (w - 1) then 2 ^ w - 1 - x % 2 ^ w else x
     match msb? w a with
     | some i => if sh then w - 1 - i else i
     | none => 2 ^ 32 - 1
@@ -710,14 +710,22 @@ inductive Instr (R : Type)
   S:29355–29366). -/
   | mbTx (expect : Bool) (sc : Scope) (sp : Win) (a tx : Src R)
   /-- A `try_wait` or `test_wait`, on a parity or on a state (`ph`), whose answer no recognized retry loop consumes. It
-  is relaxed.
+  is relaxed and heads no acquire pattern (`Exec.HeadsAcquire`); its observation carries causality's arm as any read's
+  (`Exec.Cause`).
 
   Departure from PTX (premise, stricter): D-Q1. A query whose answer no recognized retry loop consumes acquires
-  nothing, however it is spelled. PTX gives its `.acquire` form, the default, acquire semantics on a true answer.
-  PTX: S:29939–29947. Basis: compiled code need not wait for such a query's answer. On the B300, the driver JIT 13.4
-  compiled a one-shot `.acquire.cta` query to the same code as a relaxed one, with no wait for its answer before the
-  thread's later bulk copy, and after a true answer that copy carried data older than the release the query observed
-  (61,182 of 14,610,803 true answers, T1414; also T438, T1413).
+  nothing, however it is spelled, and heads no acquire pattern, not even with an acquire fence after it. PTX gives
+  its `.acquire` form, the default, acquire semantics on a true answer, and makes any strong read followed by an
+  acquire fence an acquire pattern. PTX: S:29939–29947, S:7184–7194. Basis: compiled code need not wait for such a
+  query's answer. On the B300, the driver JIT 13.4 compiled a one-shot `.acquire.cta` query to the same code as a
+  relaxed one, with no wait for its answer before the thread's later bulk copy, and after a true answer that copy
+  carried data older than the release the query observed (61,182 of 14,610,803 true answers, T1414; also T438,
+  T1413). After a true one-shot relaxed query, `fence.sc.cta`, whose code waits for no query, and the after-fence, the
+  thread's `tcgen05.ld` read the accumulator from before the MMA whose commit the query observed (898,432 stale
+  lane-trials, 1,148,290 true answers, ptxas 13.3, T481), and its `tcgen05.mma` an operand from before the observed
+  bulk copy (T514; T513 for an `.acquire.cta` query); behind `fence.acq_rel.cta`, an acquire fence, that `tcgen05.ld`
+  read stale under ptxas 12.9 and driver 610 (1,270,528 stale lane-trials, T481). `fence.acquire`'s code waits for
+  the answer (T1578), as a retry loop's exit does.
 
   `hint`, a `try_wait`'s `suspendTimeHint`, is read (D82: one never written faults). It bounds only how long the thread
   may be suspended (S:29884–29891), which the step does not time. -/
@@ -926,7 +934,7 @@ inductive Instr (R : Type)
   /-- `tcgen05.cp.cta_group::k.sh{.warpx4} [d + o], sd` (S:42233–42320): the thread issues the copy (`AsyncOp.tcCp`),
   one unit in each CTA it spans for each of the shape's copies (`Env.sides`, `CpShape.copies`; "from the shared memory
   of the current and the peer CTA to the Tensor Memory of the respective CTA", S:42261–42266; `.warpx4` "multicasted
-  into all 4 warps", S:42300–42301). Each unit reads its CTA's rows of the shape that the shared memory descriptor `sd`
+  into all 4 warps", S:42281, S:42291–42292). Each unit reads its CTA's rows of the shape that the shared memory descriptor `sd`
   gives (S:42254–42256), each row the shape's 32-bit words, and copies word `j` of row `r` to its CTA's cell `r` lanes
   and `j` columns from its copy's lanes past `d + o`. PTX gives the source only by its descriptor, and the shape as
   lanes by bits (S:39350–39371); the model reads it as a K-major matrix of 4-byte elements (`Desc.address`), the
@@ -1072,13 +1080,14 @@ host's API that creates maps asks (S:5522–5526; the API also bounds a box and 
 * Each axis's stride, box and step are positive (S:4506–4508: a step is at least 1).
 * The strides from axis 1 on are multiples of 16 bytes (the host's API, `cuTensorMapEncodeTiled`).
 * The axes of more than one element nest in some order, each one's extent within the other's stride, so no two
-  elements, each at most 16 bytes wide, share a byte. A stride is an axis's extent plus its padding (S:4402–4404),
+  elements share a byte given the host element width (at most 16 bytes, S:4385–4404). This width is a premise,
+  not checked here. A stride is an axis's extent plus its padding (S:4402–4404),
   read without fixing the axes' order: FlashAttention 4's causal kernel places unit axes at smaller strides.
 * Axis 0 is not strided (S:4510–4512), and the box's row along it is a multiple of 16 bytes (S:4488–4489) within the
   swizzle's span (T542). -/
 def Tmap.Ok (m : Tmap) : Prop :=
   [(16, 16), (32, 16), (64, 16), (128, 16), (128, 32)].contains (m.span, m.atom) ∧
-  (m.axes.all fun a => 0 < a.stride ∧ 0 < a.box ∧ 0 < a.step) ∧ m.axes.tail.all (·.stride % 16 = 0) ∧
+  (m.axes.all fun a => 0 < a.stride ∧ 0 < a.box) ∧ (m.axes.tail.all fun a => 0 < a.step ∧ a.stride % 16 = 0) ∧
   (m.axes.filter (1 < ·.size)).Pairwise (fun a b => a.size * a.stride ≤ b.stride ∨ b.size * b.stride ≤ a.stride) ∧
   m.axes.head?.any fun a => a.step = 1 ∧ a.box * a.stride % 16 = 0 ∧ (m.span = 16 ∨ a.box * a.stride ≤ m.span)
 
@@ -1190,7 +1199,7 @@ def Env.peers {R L : Type} (env : Env R L) : Nat :=
 
 /-- The thread's state: its pc; its registers over the register type `R` (`none`: no value); the warp meetings it has
 made; its cluster barrier arrivals and waits; the leader its warp elected (S:28688–28689); whether a meeting's checks
-failed; and the cache policies it created. -/
+failed, and its available cache policies. -/
 structure TState (R : Type) where
   pc : Nat := 0
   regs : R → Option Nat := fun _ => none
@@ -1203,9 +1212,9 @@ structure TState (R : Type) where
   elected : Option Nat := none
   /-- A meeting's checks failed (`meetStep`): the behavior is undefined from here, and no step follows. -/
   fault : Bool := false
-  /-- The values the thread's `createpolicy` steps gave, each once, each a policy its hinted accesses may name (D-POL,
-  `Instr.policy`). -/
-  policies : List Nat := []
+  /-- Policies its hinted accesses may name. The thread starts with `cachePolicies` and adds each value its
+  `createpolicy` steps give (D-POL, `Instr.policy`). -/
+  policies : List Nat := cachePolicies
 
 /-- The thread starts at its entry with the launch's initial register values (S:46520–46522). -/
 def Env.start {R L : Type} (env : Env R L) : TState R := { pc := env.entry, regs := env.initial }
@@ -1424,19 +1433,20 @@ Tests: `litmus/collectives/bar-arrive-twice-counts-sync-96`, `litmus/collectives
 def weight (env : Env R L) : Nat := if env.leads then 33 - env.peers else 1
 
 /-- `shfl.sync`'s source lane for lane `lane` on operands `b` and `c`, and whether it is in range (the result `p`).
-Out of range, the source is the lane's own (S:17361–17390). -/
+Out of range, the source is the lane's own (S:17361–17390). The caller supplies `Env.lane`, below 32.
+So a successful `.up` stays below 32 too. The other modes compare against the five-bit `maxL`. -/
 def shflSrc (md : ShflMode) (lane b c : Nat) : Nat × Bool :=
   let bv := b % 32
-  let cv := c % 32
   let seg := (c / 256) % 32
-  let maxL := (lane &&& seg) ||| (cv &&& (31 - seg))
-  let minL := lane &&& seg
-  let (j, ok) : Int × Bool := match md with
-    | .up => ((lane : Int) - bv, decide ((maxL : Int) ≤ (lane : Int) - bv))
-    | .down => (lane + bv, decide (lane + bv ≤ maxL))
-    | .bfly => (lane ^^^ bv, decide (lane ^^^ bv ≤ maxL))
-    | .idx => (minL ||| (bv &&& (31 - seg)), decide ((minL ||| (bv &&& (31 - seg))) ≤ maxL))
-  if ok then (j.toNat % 32, true) else (lane, false)
+  let select (x : Nat) := (lane &&& seg) ||| (x &&& (31 - seg))
+  let maxL := select (c % 32)
+  let test (j : Nat) := (j, decide (j ≤ maxL))
+  let (j, ok) := match md with
+    | .up => (lane - bv, decide (maxL + bv ≤ lane))
+    | .down => test (lane + bv)
+    | .bfly => test (lane ^^^ bv)
+    | .idx => test (select bv)
+  if ok then (j, true) else (lane, false)
 
 /-- `vote.sync`'s answer over the instance's predicates (S:28388–28419), which include every participant's
 (`Env.peers`). The ballot has the bit of each present lane whose predicate is true; a lane the launch does not hold

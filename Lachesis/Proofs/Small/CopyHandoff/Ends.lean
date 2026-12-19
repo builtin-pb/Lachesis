@@ -126,7 +126,7 @@ theorem hang_free {D : E → Prop}
         (.acc ⟨[.bar 0 0], .read (.strong .acquire .cta) (.wait (.past q)) w⟩)) ∨
       (ib = 7 + off t.2 ∧ kb = 1) := by
     intro b t ib kb z hb hbe
-    obtain ⟨t', w, h | ⟨q, h⟩ | h⟩ := block_kind hA hx hb.2.2.1
+    obtain ⟨t', w, h | ⟨q, h⟩ | h⟩ := block_kind hA hx hb.2.1
     all_goals
       have h' := h
       rw [hbe, Event.own.injEq] at h'
@@ -166,7 +166,7 @@ theorem hang_free {D : E → Prop}
       obtain ⟨e, he, hne⟩ := hall
       obtain ⟨b, hb, hbt⟩ := hwt t e he hne
       obtain ⟨k, s, hAt⟩ := hA t
-      obtain ⟨t2, w, h | ⟨q, h⟩ | h⟩ := block_kind hA hx hb.2.2.1
+      obtain ⟨t2, w, h | ⟨q, h⟩ | h⟩ := block_kind hA hx hb.2.1
       all_goals
         obtain rfl : t2 = t := by simpa [Exec.thOf, h] using hbt
         obtain ⟨i, j, hr, -, ho⟩ := Prog.own_name hn h
@@ -179,7 +179,7 @@ theorem hang_free {D : E → Prop}
     intro t p1 p2 hno a i k y hae hik
     by_contra hna
     obtain ⟨b, hb, hba⟩ := hDt a ⟨_, _, _, _, hae⟩ hna
-    obtain ⟨t', r', kb, z, hbe⟩ := hb.1
+    obtain ⟨t', r', kb, z, hbe⟩ := hb.thread
     obtain ⟨ib, -, rfl, -⟩ := (ev_shape hA).own hx.upTo hbe
     rcases hba with rfl | hpo
     · have h' := hbe
@@ -246,7 +246,7 @@ theorem hang_free {D : E → Prop}
             simp only [mk] at this
             exact Fin.ext (by omega)
   by_cases hbW : ∃ wp, X.In b (Loc.meet 0 wp 0)
-  · obtain ⟨t, w, hbe | ⟨q, hbe⟩ | hbe⟩ := block_kind hA hx hb.2.2.1
+  · obtain ⟨t, w, hbe | ⟨q, hbe⟩ | hbe⟩ := block_kind hA hx hb.2.1
     · exact keyW b t w hb hbe
     all_goals obtain ⟨wp, hl⟩ := hbW; simp [Exec.In, Exec.fp, hbe, Ev.fp, f8] at hl
   have hW : ∀ b' t w, X.WaitsAt D b' → X.ev b' ≠ .own t (t, 5) 1 (.acc ⟨[.meet 0 (t.2 / 32) 0], .read .weak (.wait (.reached (((launch B src dst allocs).env d t.1 t.2).peers))) w⟩) := fun b' t w hb' hbe' => by
@@ -263,7 +263,7 @@ theorem hang_free {D : E → Prop}
   by_cases hbR : X.In b (.bar 0 0)
   · -- a barrier wait answers: every thread's arrival is done, and the wait is for the phase its arrival read
     -- (`Exec.BarWord.answer`)
-    obtain ⟨t, w, hbe | ⟨q, hbe⟩ | hbe⟩ := block_kind hA hx hb.2.2.1
+    obtain ⟨t, w, hbe | ⟨q, hbe⟩ | hbe⟩ := block_kind hA hx hb.2.1
     · exact absurd ⟨t.2 / 32, by simp [Exec.In, Exec.fp, hbe, Ev.fp]⟩ hbW
     swap; · simp [Exec.In, Exec.fp, hbe, Ev.fp, f8] at hbR
     -- the wait's phase is its arrival's, the first
@@ -292,7 +292,7 @@ theorem hang_free {D : E → Prop}
     split_ifs at this <;> omega
   -- so the wait is on `flag`
   obtain ⟨q, hq, rfl⟩ : ∃ q, X.WaitsAt D q ∧ q = b := ⟨b, hb, rfl⟩
-  obtain ⟨t, w, hqe | ⟨p, hqe⟩ | hqe⟩ := block_kind hA hx hq.2.2.1
+  obtain ⟨t, w, hqe | ⟨p, hqe⟩ | hqe⟩ := block_kind hA hx hq.2.1
   · exact (hW q t w hq hqe).elim
   · exact (hR q t p w hq hqe).elim
   have hB0 : 0 < B := by have := t.2.isLt; simp [KLaunch.nthreads, KLaunch.line] at this; omega
@@ -306,7 +306,7 @@ theorem hang_free {D : E → Prop}
     · push Not at hall
       obtain ⟨e, he, hne⟩ := hall
       obtain ⟨b, hb, hbt⟩ := hwt _ e he hne
-      obtain ⟨t2, w, h | ⟨p', h⟩ | h⟩ := block_kind hA hx hb.2.2.1
+      obtain ⟨t2, w, h | ⟨p', h⟩ | h⟩ := block_kind hA hx hb.2.1
       · exact absurd h (hW b t2 w hb)
       · exact absurd h (hR b t2 p' w hb)
       · obtain rfl : t2 = th0 hB0 := by simpa [Exec.thOf, h] using hbt
@@ -340,7 +340,7 @@ theorem hang_free {D : E → Prop}
   have hcm : H.Cause xi xm := cause_of_po hroH hiH hmH (.inl (by norm_num))
   have hcs : H.Cause xi xs := Copy.init_signal hiH hsH rfl
     (fun l => by simp [Exec.In, Exec.fp, hiH, hsH, Ev.fp])
-    (CausalPo.base ⟨Prog.po_own hroH hiH hjH (.inl (by norm_num)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, hiH, hjH, AsyncOp.tcgen05]⟩)
+    (CausalPo.base ⟨Prog.po_own hroH hiH hjH (.inl (by norm_num)), by simp [Exec.tcgen05, Exec.tcAfterFence, hiH, hjH, AsyncOp.tcgen05, AsyncOp.committed]⟩)
   -- `flag`'s writes: initial values, the init and the two updates
   obtain ⟨A, hAc, hwX, harr, -, -, -⟩ := f8_tx hA hx (t0 := th0 hB0) rfl hi0
   have hAeq : ∀ a ∈ A, a = xm.1 ∨ a = xs.1 := by
@@ -426,7 +426,8 @@ thread all of whose events are done has exited, so its run is `Full` (`hang_free
 theorem no_hang {d : KDecoded} (hd : decodeKernelText text = .ok d) {B src dst : Nat} {allocs : List Alloc}
     (hℓ : (launch B src dst allocs).Admits d) : ¬((launch B src dst allocs).prog d).Hangs := by
   obtain ⟨-, -, -, hB⟩ := KLaunch.line_shape hℓ
-  rintro ⟨runs, ⟨hR, -⟩, E, X, D, hx, hh, hth⟩
+  rintro ⟨runs, hsched, E, X, D, hx, hh, hth⟩
+  have hR := (Prog.Runs.of_post hsched hth).1
   have hA : ∀ th, ∃ k s, ann ((launch B src dst allocs).env d th.1 th.2) th.2 k s (runs th) := fun th =>
     let ⟨s, g, _⟩ := hth th
     let ⟨_, h⟩ := ((th_annot hd hB th).run g).1

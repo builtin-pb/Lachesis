@@ -22,7 +22,7 @@ def Resolves (G : Exec I E) (D : E → Prop) :=
 theorem Resolves.excludes (h : G.Resolves D) : ¬G.HangAt D := by
   rintro ⟨_,_,_,_,_,_,H,hp,ha,stuck⟩
   obtain ⟨b,hb,answer⟩ := h H hp ha
-  exact answer.not_blocked hb (stuck b hb)
+  exact answer.not_blocked (stuck b hb)
 
 end Lachesis.Exec
 
@@ -52,7 +52,11 @@ theorem Exec.no_retry_of_serial {I : Ids} {E : Type} {G : Exec I E} (index : I.T
       G.issueOf w = some a → G.WriteOnly w → G.rf w l d → G.IsThread d →
       G.clu (G.cta t) = G.clu (G.ctaOf d) ∧ G.Before a d) : ¬G.RetryCancel := by
   rintro ⟨a, w, l, d, b, ha, hw, hr, hd, hc, hn, t, q, k, r, u, p, j, v, he, hf, hb, hne⟩
-  obtain ⟨h, hbefore⟩ := receive he ha hw hr hd
+  have ww : G.Writes w := by
+    cases e : G.ev w with
+    | unit _ s => exact (Exec.acc_mem (G := G) (e := w) (op := ⟨_,s.op⟩) (by simp [Exec.acc?,e])).2.resolve_left hw
+    | _ => simp [Exec.issueOf,e] at ha
+  obtain ⟨h, hbefore⟩ := receive he ha ⟨ww,hw⟩ hr hd
   rw [hc] at h
   have hcl : G.clu (G.cta t) = G.clu (G.cta u) := by simpa [Exec.ctaOf, Exec.thOf, hb] using h
   exact hn (.inr ((serial he hb hcl (stop he hf hb hcl hne)).trans hbefore))
@@ -119,11 +123,12 @@ def Responds (P : Prog Th Cta Clu L R) : Prop :=
 /-- Cancellation is ruled out only in the peer cluster that has started.
 No assumption is made that the full execution of a stall is admitted. -/
 theorem Responds.no_hang (waits : P.Responds) : ¬P.Hangs := by
-  rintro ⟨runs, hr, E, G, D, he, hh, hs⟩
+  rintro ⟨runs, hsched, E, G, D, he, hh, hend⟩
+  have hr := Prog.Runs.of_post hsched hend
   apply Exec.Resolves.excludes _ hh
   apply waits runs hr he D hh
   intro t active done
-  obtain ⟨s, hrun, hx⟩ := hs t
+  obtain ⟨s, hrun, hx⟩ := hend t
   refine ⟨s, hrun, (hx done).resolve_right ?_⟩
   rintro ⟨e, t', q, r, _, hi, ha⟩
   obtain ⟨_, _, _, hn, _⟩ := he

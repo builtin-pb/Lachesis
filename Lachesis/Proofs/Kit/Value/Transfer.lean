@@ -28,21 +28,21 @@ theorem Delivers.lt (v : G.Delivers w r q k n) : n < 2^k := by
   rw [← Option.some.inj h]
   exact Nat.mod_lt _ (Nat.two_pow_pos _)
 
-private theorem data_source (ha : G.Admitted) (hi : ¬G.IsInit r) (ho : (G.rv r).obj = false)
+private theorem data_source (ha : G.Admitted) (ho : (G.rv r).obj = false)
     {x : E} {m : I.Loc} (hx : G.rf x m r) : (G.wv x).obj = false := by
-  have ret := ha.wf.rv_wf r (ha.wf.rf_wf _ _ _ hx).2.1 hi
-  apply Bool.eq_false_iff.mpr
-  intro hm
-  obtain ⟨_,_,_,hz,he⟩ := ret.1 ⟨x,m,hx,hm⟩
-  rw [he,hz] at ho
-  contradiction
+  have ret := ha.wf.rv_wf r (ha.wf.rf_wf _ _ _ hx).2.1
+  rcases ret with ⟨h,_⟩ | ⟨_,parts⟩
+  · rw [ho] at h; cases h
+  exact (parts x m hx).1
 
 theorem Delivers.value (v : G.Delivers w r q k n) (ha : G.Admitted)
-    (hi : ¬G.IsInit r) (ho : (G.rv r).obj = false) :
+    (ho : (G.rv r).obj = false) :
     (G.rv r).part k q = some n := by
   obtain ⟨l,p,h,hw,hr,rfl,hv⟩ := v
-  have ret := ha.wf.rv_wf r (ha.wf.rf_wf _ _ _ h).2.1 hi
-  exact (ret.2 fun _ _ => data_source ha hi ho).2 w l q p n h hr hw hv
+  have ret := ha.wf.rv_wf r (ha.wf.rf_wf _ _ _ h).2.1
+  rcases ret with ⟨obj,_⟩ | ⟨_,parts⟩
+  · rw [ho] at obj; cases obj
+  exact (parts w l h).2 q p n hr hw hv
 
 private theorem operand_data (hs : ¬G.Invalid) {i : E} {ls : List I.Loc} {s : Strength Rd}
     {o : AsyncOperand} {z : Val} (hr : G.ev r = .unit i ⟨ls,.read s (.feed o) z⟩) :
@@ -60,7 +60,7 @@ theorem Delivers.operand (v : G.Delivers w r q k n) (ha : G.Admitted) (hs : ¬G.
     z.part k q = some n := by
   have he : G.rv r = z := by simp [rv,acc?,hr,Op.rv?]
   rw [← he]
-  exact v.value ha (by simp [IsInit,hr]) (operand_data hs hr)
+  exact v.value ha (operand_data hs hr)
 
 /-- A safe execution supplies a numerical slice to every location of a
 unit operand. The reads-from witness is retained even when we do not yet
@@ -70,14 +70,13 @@ theorem Admitted.delivered (ha : G.Admitted) (hs : ¬G.Wrong)
     (hr : G.ev r = .unit i ⟨ls,.read s (.feed o) z⟩) (hl : ls[q]? = some l) :
     ∃ w n, G.Delivers w r q (G.space l).bits n ∧ z.part (G.space l).bits q = some n := by
   have hv : ¬G.Invalid := fun h => hs (.inr (.inr (.inr (.inl h))))
-  have hi : ¬G.IsInit r := by simp [IsInit,hr]
   have he : G.Reads r := by simp [Reads,acc?,hr,Op.reads]
   have hfp : (G.fp r)[q]? = some l := by simpa only [fp,hr] using hl
-  obtain ⟨w,h⟩ := ha.wf.rf_total r l he hi (List.mem_of_getElem? hfp)
+  obtain ⟨w,h⟩ := ha.wf.rf_total r l he (List.mem_of_getElem? hfp)
   obtain ⟨p,hp⟩ := List.mem_iff_getElem?.mp (ha.wf.rf_wf _ _ _ h).2.2.1
-  have hd := data_source ha hi (operand_data hv hr) h
+  have hd := data_source ha (operand_data hv hr) h
   have left : G.wv w ≠ .leftover := fun hw => hs (.inr (.inl
-    ⟨r,he,hi,by simp [obj,acc?,hr,Op.obj],w,l,h,hw⟩))
+    ⟨r,by simp [obj,acc?,hr,Op.obj],w,l,h,hw⟩))
   obtain ⟨x,hx⟩ : ∃ x, G.wv w = .num x := by
     cases eq : G.wv w <;> rw [eq] at hd left <;> first | contradiction | exact ⟨_,rfl⟩
   have del : G.Delivers w r q (G.space l).bits (bits x ((G.space l).bits*p) (G.space l).bits) :=
@@ -97,12 +96,12 @@ theorem Delivers.copy {i j : E} {ls fp : List I.Loc} {s : Strength Rd} {o : Asyn
 its own unit's result. A dependent write cannot feed its operand (D-NTA).
 In particular the same MMA's C and D need no fictitious causal order. -/
 theorem Admitted.rf_before_result (h : G.Admitted)
-    (hr : G.Reads r) (hl : G.In r l) (hi : ¬G.IsInit r) (hn : ¬G.IsNc r)
+    (hr : G.Reads r) (hl : G.In r l) (hn : ¬G.IsNc r)
     (hw : G.Writes w) (hlw : G.In w l) (hwi : ¬G.IsInit w) (hne : w ≠ r)
     (hc : G.Cause w r)
     (others : ∀ x, G.Writes x → G.In x l → ¬G.IsInit x → x ≠ w →
       G.Cause x w ∨ G.Cause r x ∨ G.Dep r x) : G.rf w l r := by
-  obtain ⟨y,hy⟩ := h.wf.rf_total r l hr hi hl
+  obtain ⟨y,hy⟩ := h.wf.rf_total r l hr hl
   by_cases he : y = w
   · rwa [← he]
   obtain ⟨hwy,_,hyl,_⟩ := h.wf.rf_wf _ _ _ hy
@@ -112,7 +111,7 @@ theorem Admitted.rf_before_result (h : G.Admitted)
   · exact (h.no_read_overwritten hy hn hw hlw (Ne.symm he) hne hc
       (h.co_of_cause hwy hw ⟨l,hyl,hlw⟩ he h₁)).elim
   · exact (h.not_cause_rf hy hn h₂).elim
-  · exact (h.noThinAir y hwy hiy (.tail (.single (.inr (.inr ⟨l,hy⟩))) h₃)).elim
+  · exact (h.noThinAir y (.tail (.single (.inl (.inr (.inr ⟨l,hy⟩)))) (.inl h₃))).elim
 
 end Lachesis.Exec
 

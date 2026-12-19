@@ -231,10 +231,10 @@ theorem el1_idx {i j : Nat} {l : Loc} (hi : el1[i]? = some l) (hj : el1[j]? = so
 set_option maxHeartbeats 4000000 in
 theorem ranked : Ranked G rk := by
   refine ⟨fun a b hov hne => ?_, fun a b hpo => ?_, fun a b hd => ?_, fun u i hu => ?_,
-    fun x y hp => ?_, fun a s hr => (Decided.not_access no_unit a hr.1).elim,
+    fun x y hp => ?_, fun a s hr => (Decided.not_access no_unit a hr.edge).elim,
     fun a b => Iff.rfl, fun a b => ⟨False.elim, fun h => (no_sc a h.1).elim⟩,
-    fun a _ ha => (no_sc a ha).elim, fun w l r hrf w' _ hl' hlt => ?_, fun a b hi ha hb hov hne => ?_,
-    fun w l r hrf => ?_, fun r l hr hi hl => ?_, fun w w' l r h1 h2 => ?_, fun r hr hi => ?_, fun r a ha hb => ?_⟩
+    fun a _ ha => (no_sc a ha).elim, fun w l r hrf w' _ hl' hlt => ?_, fun a b hi hb hov hne => ?_,
+    fun w l r hrf => ?_, fun r l hr hl => ?_, fun w w' l r h1 h2 => ?_, fun r hr => ?_, fun r a ha hb => ?_⟩
   · obtain ⟨l, ha, hb⟩ := hov
     rcases in_cases a l ha with rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
       rcases in_cases b l hb with rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> simp_all [rk]
@@ -248,7 +248,7 @@ theorem ranked : Ranked G rk := by
     · exact (no_unit b i _ h).elim
     rcases hrf with ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩ <;> simp [rk]
   · rw [Decided.unitOf_none no_unit] at hu; cases hu
-  · obtain ⟨i, j, a, b, kx, ky, ⟨hx, -⟩, -⟩ := hp
+  · obtain ⟨i, j, a, b, ⟨hx, -⟩, -⟩ := hp
     rw [Decided.unitOf_none no_unit] at hx; cases hx
   · rcases hrf with ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩ <;>
       rcases in_cases w' l hl' with rfl | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> simp_all [rk]
@@ -268,9 +268,9 @@ theorem ranked : Ranked G rk := by
   · rcases h1 with ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩ <;> rcases h2 with ⟨h, rfl, -⟩ | ⟨h, rfl, -⟩ <;> simp_all
   · have hobj : ∀ w l, G.rf w l r → (G.wv w).obj = false := fun w l hrf => by
       rcases hrf with ⟨-, rfl, -⟩ | ⟨-, rfl, -⟩ <;> simp [Exec.wv, G, G0, ev, Val.obj, Exec.acc?]
-    refine ⟨fun ⟨w, l, hrf, ho⟩ => (by rw [hobj w l hrf] at ho; cases ho), fun _ => ?_⟩
+    right
     rcases reads_only r hr with rfl | rfl
-    · refine ⟨⟨_, rfl, by simp [Exec.fp, Ev.fp, G, G0, ev, el, el0, Space.bits]⟩, fun w l i j x hrf hi' hj hx => ?_⟩
+    · refine ⟨⟨_, rfl, by simp [Exec.fp, Ev.fp, G, G0, ev, el, el0, Space.bits]⟩, fun w l hrf => ⟨hobj _ _ hrf, fun i j x hi' hj hx => ?_⟩⟩
       rcases hrf with ⟨-, rfl, -⟩ | ⟨h, -, -⟩
       · have hj0 : j = 0 := by
           rcases j with _ | j
@@ -280,7 +280,7 @@ theorem ranked : Ranked G rk := by
         simp [Exec.wv, G, G0, ev, Val.part, bits, Exec.acc?] at hx
         simp [Exec.rv, G, G0, ev, Op.rv?, Val.part, bits, ← hx, Exec.acc?]
       · simp at h
-    · refine ⟨⟨_, rfl, by simp [Exec.fp, Ev.fp, G, G0, ev, el, el1, Space.bits]⟩, fun w l i j x hrf hi' hj hx => ?_⟩
+    · refine ⟨⟨_, rfl, by simp [Exec.fp, Ev.fp, G, G0, ev, el, el1, Space.bits]⟩, fun w l hrf => ⟨hobj _ _ hrf, fun i j x hi' hj hx => ?_⟩⟩
       rcases hrf with ⟨h, -, -⟩ | ⟨-, rfl, -⟩
       · simp at h
       · have hi'' : el1[i]? = some l := by simpa [Exec.fp, Ev.fp, G, G0, ev, el] using hi'

@@ -19,27 +19,10 @@ variable {d : KDecoded} {ℓ : KLaunch}
   {c w m n x y : Nat} {ins : Offers} {l : Loc}
   {t : Fin ℓ.nctas × Fin ℓ.nthreads} {s s' : State} {r : StepOut Loc}
 
-private def electedLane (ins : Offers) :=
-  (List.finRange 32).findSome? fun j => (ins j).map Offer.arg
-
 private structure Pick (d : KDecoded) (runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc))
     (l : Loc) (y : Nat) : Prop where
   result : ∃ t o z, MeetIn (runs t) l o z ∧ electedLane z = some y
   site : ∀ {t o z}, MeetIn (runs t) l o z → ∃ g i, d.body[o.site]? = some (g,i) ∧ isElect i
-
-private theorem offer {e : Env Reg Loc} {a b mask mt} {o : Offer}
-    (step : Instr.step e s (.elect a b mask) (mt,x) = some (r,s'))
-    (atM : MeetR r l o ins) :
-    o.arg < 32 ∧ (s.elected = none ∨ s.elected = some o.arg) := by
-  simp only [Instr.step,meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,
-    Option.guard_eq_some',Option.pure_def,Option.some.injEq] at step
-  obtain ⟨_,⟨hx,_⟩,_,hx',_,_,_,_,_,_,h⟩ := step
-  have eq : o.arg = x := by
-    obtain ⟨k,j,hk⟩ := atM
-    split at h <;> cases h <;> rcases k with _ | _ | k <;> rcases j with _ | _ | j <;>
-      simp [syncEvs,meetEv] at hk
-    all_goals exact congrArg Offer.arg hk.2.1.symm
-  rw [eq]; exact ⟨hx,hx'⟩
 
 private theorem elected (hm : (ℓ.prog d).Met runs)
     {g a b mask mt} {i : Nat} (hr : (runs t)[i]? = some r)
@@ -99,8 +82,9 @@ private theorem Pick.supplier (hr : (ℓ.prog d).Runs runs)
   obtain ⟨dst,pred,mask,rfl⟩ : ∃ a b mask, I' = .elect a b mask := by
     cases I' <;> simp_all [isElect]
   obtain ⟨⟨mt,y⟩,hs⟩ := took hc' hg live hv
-  have h := offer hs hm
-  exact ⟨h.1,v,hl.1.symm,hl.2.1.symm,n,s,pre,live,hl.2.2.symm,h.2⟩
+  have h := elect_facts hs
+  rw [h.2.2.2.1 _ _ _ hm]
+  exact ⟨h.1,v,hl.1.symm,hl.2.1.symm,n,s,pre,live,hl.2.2.symm,h.2.1⟩
 
 private theorem Pick.after (hr : (ℓ.prog d).Runs runs)
     (p : Pick (ℓ := ℓ) d runs (.meet c w m) x)

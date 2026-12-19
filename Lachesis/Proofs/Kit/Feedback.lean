@@ -8,7 +8,7 @@ can link two records. In its absence each jump between threads needs a byte. If
 every incoming read holds each outgoing write in its own record or a later one,
 a trip round the failure must include two different reads whose sources need not
 have preceded them. One such read would be reading a write that follows it in
-execution precedence, contrary to `Time`. An RMW handing on its own result
+execution precedence, contrary to No Thin Air (`Exec.Admitted.time`). An RMW handing on its own result
 requires no time edge between the read and its own update.
 -/
 
@@ -47,12 +47,9 @@ private theorem not_init (hn : ∀ e, P.evAt rs (name e) = some ((G.ev e).mapE n
   cases eq : name w <;> rw [eq] at hw hx <;> try contradiction
   all_goals simp [evAt,Event.mapE,Option.map_eq_some_iff,Option.bind_eq_some_iff] at hx
 
-private theorem Transfer.unordered (hn : ∀ e, P.evAt rs (name e) = some ((G.ev e).mapE name))
-    (ha : G.Admitted) {w r : E} {a b} (h : Transfer rs G name p w r a b) (ne : ¬G.Before w r) :
+private theorem Transfer.unordered {w r : E} {a b} (h : Transfer rs G name p w r a b) (ne : ¬G.Before w r) :
     UnorderedSource rs G name p r := by
-  obtain ⟨l,rf⟩ := h.1
-  have no : ¬(G.obj r ∨ G.blocks r) := fun how => ne (.single (.inr
-    ⟨how,(ha.wf.rf_wf w l r rf).2.1,h.1,not_init hn h.2.1⟩))
+  have no : ¬(G.obj r ∨ G.blocks r) := fun how => ne (.single (.inr ⟨how,h.1⟩))
   exact ⟨Bool.eq_false_iff.mpr (not_or.mp no).1,Bool.eq_false_iff.mpr (not_or.mp no).2,w,a,b,h,ne⟩
 
 /-- Either a meeting links distinct records in the component, a read fails to hold
@@ -97,7 +94,7 @@ theorem feedback (ha : G.Admitted) (hn : ∀ e, P.evAt rs (name e) = some ((G.ev
     · obtain ⟨w,r,a,b,h,un⟩ := slow
       refine ⟨w,r,a,b,h,fun w' r' c d next ne => ?_⟩
       by_contra early
-      exact fail (.inr (.inr ⟨r',r,ne,Transfer.unordered hn ha next early,Transfer.unordered hn ha h un⟩))
+      exact fail (.inr (.inr ⟨r',r,ne,Transfer.unordered next early,Transfer.unordered h un⟩))
     obtain ⟨w,r,a,b,h⟩ := (starts loop loop).resolve_left fun z => lt_irrefl _ z.2
     exact ⟨w,r,a,b,h,fun w' r' c d next _ => Classical.byContradiction fun ne => slow ⟨w',r',c,d,next,ne⟩⟩
   obtain ⟨w,r,a,b,h,hold⟩ := beginAt
@@ -138,7 +135,7 @@ theorem feedback (ha : G.Admitted) (hn : ∀ e, P.evAt rs (name e) = some ((G.ev
   have ni := not_init hn h.2.2.1
   rcases reaches atA h rfl with rfl|before
   · exact ha.rf_self rf ni
-  exact ha.time.2 _ _ _ rf ni before
+  exact ha.time.2 _ _ _ rf before
 
 #print axioms feedback
 

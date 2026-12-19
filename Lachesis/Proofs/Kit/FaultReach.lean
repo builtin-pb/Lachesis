@@ -144,15 +144,7 @@ theorem Executes.cut (hx : P.Executes rs G) (ha : G.Admitted) (hm : P.Met rs) (h
   let H := Cert.subOf G D
   have hres : G.RestrictsTo D H := ⟨fun x => same_record hn cut x,rfl,rfl,rfl,rfl,rfl,rfl⟩
   have hclosed : G.Closed D H := by
-    refine ⟨hres,?_,?_,fun _ _ _ => Iff.rfl,fun _ _ => Iff.rfl,fun _ _ => Iff.rfl⟩
-    · rintro a b hb ⟨t,r,r',k,k',x,y,he,hf,hp⟩
-      obtain ⟨i,j,rfl,h₁,_⟩ := own_name hn he
-      obtain ⟨i',j',rfl,h₂,_⟩ := own_name hn hf
-      simp only [D,kept,h₁,h₂,Name.record,Option.elim] at hb ⊢
-      rw [ro] at hp
-      rcases hp with ⟨_,hlt⟩|⟨heq,_⟩
-      · exact lt_trans hlt hb
-      · exact (Prod.mk.inj heq).2.symm ▸ hb
+    refine ⟨hres,?_,fun _ _ _ => Iff.rfl,fun _ _ => Iff.rfl,fun _ _ => Iff.rfl⟩
     · intro a l b hb hf
       unfold D kept at hb ⊢
       cases ea : (name a).record with

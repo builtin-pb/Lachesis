@@ -22,7 +22,7 @@ def Link (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
 
 def Notice (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
     (t : Thread ℓ) (p : Point) (u : Thread ℓ) (q : Point) : Prop :=
-  ∃ j a y, At f G t p 0 j ∧ G.asyncOp j = some .commit ∧ G.issueOf a = some j ∧ G.IsSignal a ∧
+  ∃ j a y, At f G t p 0 j ∧ G.asyncOp j = some .commit ∧ G.issueOf a = some j ∧ G.obj a ∧
     At f G u q 1 y ∧ G.BasePath a y ∧ G.tcgen05 y = false
 
 def Received (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
@@ -80,11 +80,11 @@ theorem Execution.notify (hx : Label f t p (.commit b n)) (hy : Label f u q (.wa
   exact ⟨j,x,y,hj,H.commit hx hj,hi,hsig,hy',hb,hc⟩
 
 theorem Notice.report {op : AsyncOp} (h : Notice f G t p u q)
-    (hi : G.Issued e i op) (hc : op.committed = true) (he : G.IsBodyAccess e)
+    (hi : G.Issued e i op) (hc : op.committed = true) (he : G.obj e = false)
     (ha : At f G t r 0 i) (hlt : r < p) : Received f G e u q := by
-  obtain ⟨j,x,y,hj,hcmt,hix,hsig,hy,hb,hf⟩ := h
+  obtain ⟨j,x,y,hj,hcmt,hix,-,hy,hb,hf⟩ := h
   have hp := ha.po H.events.upTo hj hlt
-  exact ⟨y,1,hy,⟨x,hi.reported he hc hp hcmt hix hsig,hb⟩,.inl hf⟩
+  exact ⟨y,1,hy,⟨x,hi.reported he hc hp hcmt hix,hb⟩,.inl hf⟩
 
 theorem Received.forward (h : Received f G e t r) (hl : Link f G t p u q) (hlt : r < p) :
     Received f G e u q := by
@@ -97,9 +97,9 @@ theorem Received.after (h : Received f G e t p) (hi : At f G t r 0 i)
     (ht : G.tcgen05 i = true) : G.ReportedTo e i := by
   obtain ⟨x,k,hx,hb,hx'⟩ := h
   obtain ⟨v,n,hv,hf⟩ := H.fence (.inl ⟨rfl,rfl⟩) (prior_reached hp hi.reached hr) hm
-  exact hb.trans (Exec.path_after hx' hf (hx.po H.events.upTo hv hq) (hv.po H.events.upTo hi hr) ht)
+  exact hb.trans (Exec.path_after hf (hx.po H.events.upTo hv hq) (hv.po H.events.upTo hi hr) ht)
 
-theorem move_report {w : Bool} (hi : G.Issued e i (if w then .tcSt else .tcLd)) (he : G.IsBodyAccess e)
+theorem move_report {w : Bool} (hi : G.Issued e i (if w then .tcSt else .tcLd)) (he : G.obj e = false)
     (ha : At f G t p 0 i) (hr : f.reached t s)
     (hq : f.Prior d t q) (hm : marker q.pc = some (.wait w))
     (hf : f.Prior d t r) (hb : marker r.pc = some .before)

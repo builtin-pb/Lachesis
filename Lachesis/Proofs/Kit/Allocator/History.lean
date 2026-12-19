@@ -25,9 +25,10 @@ theorem read_initial (h : G.Admitted)
     · exact init hinit hy' hr'
     exact absurd (after hy hinit hy' hr' (by rintro rfl; exact h.rf_self hrf hi)) (h.not_cause_rf hrf hn)
   obtain ⟨l,hl⟩ := hl
-  obtain ⟨w,hw⟩ := h.wf.rf_total r l hr hi hl
-  obtain ⟨y,_,hy,_,he⟩ := (h.wf.rv_wf r hr hi).1 ⟨w,l,hw,by rw [src hw]; exact hv⟩
-  exact he.trans (src hy)
+  obtain ⟨w,hw⟩ := h.wf.rf_total r l hr hl
+  have ret := h.wf.rv_wf r hr
+  obtain ⟨y,_,hy,he⟩ := ret.object_source (ret.obj_of hw (by rw [src hw]; exact hv))
+  exact he.symm.trans (src hy)
 
 /-- A causally last write determines the value returned at its footprint. -/
 theorem read_last (h : G.Admitted)
@@ -38,9 +39,9 @@ theorem read_last (h : G.Admitted)
     (hne : x ≠ r) (hc : G.Cause x r)
     (others : ∀ {y l}, G.Writes y → ¬G.IsInit y → G.In y l → G.In r l → y ≠ r → y ≠ x →
       G.Cause y x ∨ G.Cause r y) : G.rv r = G.wv x := by
-  refine h.rv_eq hr hi ?_ hfp hfits
+  refine h.rv_eq hr ?_ hfp hfits
   intro l hl
-  obtain ⟨y,hy⟩ := h.wf.rf_total r l hr hi hl
+  obtain ⟨y,hy⟩ := h.wf.rf_total r l hr hl
   have hxl : G.In x l := by rw [In,hfp]; exact hl
   by_cases he : y = x
   · exact he ▸ hy

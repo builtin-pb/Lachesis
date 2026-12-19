@@ -198,7 +198,7 @@ theorem word_rv (h : X.Admitted) {b : E} {w : Nat} (hr : X.Reads b) (hl : X.In b
     (hi : ¬X.IsInit b) : ∃ k, X.rv b = .arrived k := by
   classical
   obtain ⟨A, hA', -⟩ := arrivals (fun t a => ∃ r k s u, X.ev a = .own t r k (.acc ⟨[.meet 0 w 0], .rmw s .rendezvousArrive none u⟩)) (word_one hA hx)
-  exact (word_counted hA hx w).rv_arrived h hA' hr hi hl
+  exact (word_counted hA hx w).rv_arrived h hA' hr hl
 
 /-! ### The accesses -/
 
@@ -349,11 +349,11 @@ theorem glob_wv {w : E} (hw : X.Writes w) {l : Loc} (hb : l.ByteAt none) (hl : X
   · simp [Exec.wv, he, Val.obj, Exec.acc?]
 
 /-- **A read of global or parameter bytes returns a number** (`glob_wv`, `Returns`). -/
-theorem glob_rv (h : X.Admitted) {r : E} (hr : X.Reads r) (hi : ¬X.IsInit r)
+theorem glob_rv (h : X.Admitted) {r : E} (hr : X.Reads r)
     (hl : ∀ l, X.In r l → l.ByteAt none) : ∃ n, X.rv r = .num n :=
-  ((h.wf.rv_wf r hr hi).2 fun w l hrf => by
+  (h.wf.rv_wf r hr).number fun w l hrf => by
     obtain ⟨hw, -, hwl, hrl⟩ := h.wf.rf_wf w l r hrf
-    exact glob_wv hA hx hw (hl l hrl) hwl).1.imp fun _ h => h.1
+    exact glob_wv hA hx hw (hl l hrl) hwl
 
 /-- **The copy writes a number**: what it read of global bytes (`glob_rv`). -/
 theorem copy_wv (h : X.Admitted) {w i rd : E} (he : X.ev w = .unit i ⟨s16, .copy rd⟩) : ∃ n, X.wv w = .num n := by
@@ -365,7 +365,7 @@ theorem copy_wv (h : X.Admitted) {w i rd : E} (he : X.ev w = .unit i ⟨s16, .co
     · rw [hsg] at he; simp [Access.signal] at he
   obtain rfl : rd = rd' := by rw [hc] at he; cases he; rfl
   obtain ⟨n, hn⟩ := glob_rv hA hx h (r := rd) (by simp [Exec.Reads, Exec.acc?, hrd, Op.reads])
-    (fun ⟨_, _, h'⟩ => by rw [hrd] at h'; cases h') (fun l hl' => hls l (by simpa [Exec.In, Exec.fp, hrd] using hl'))
+    (fun l hl' => hls l (by simpa [Exec.In, Exec.fp, hrd] using hl'))
   exact ⟨n, by simp [Exec.wv, hc, hn, Exec.acc?]⟩
 
 /-- **A write of a byte not `flag`'s writes no object's state**: a global or parameter byte's (`glob_wv`), a shared
@@ -391,12 +391,12 @@ theorem byte_wv (h : X.Admitted) {w : E} (hw : X.Writes w) {l : Loc} {p : Option
     simp [hn, Val.obj]
 
 /-- **A read of bytes not `flag`'s returns a number** (`byte_wv`, `Returns`). -/
-theorem byte_rv (h : X.Admitted) {r : E} (hr : X.Reads r) (hi : ¬X.IsInit r)
+theorem byte_rv (h : X.Admitted) {r : E} (hr : X.Reads r)
     (hl : ∀ l, X.In r l → (∃ p, l.ByteAt p) ∧ l ∉ f8) : ∃ n, X.rv r = .num n :=
-  ((h.wf.rv_wf r hr hi).2 fun w l hrf => by
+  (h.wf.rv_wf r hr).number fun w l hrf => by
     obtain ⟨hw, -, hwl, hrl⟩ := h.wf.rf_wf w l r hrf
     obtain ⟨⟨p, hp⟩, hf⟩ := hl l hrl
-    exact byte_wv hA hx h hw hp hwl hf).1.imp fun _ h => h.1
+    exact byte_wv hA hx h hw hp hwl hf
 
 /-- **No `ld.global.nc`.** -/
 theorem no_nc {i : E} : ¬X.IsNc i := by
@@ -499,7 +499,9 @@ theorem no_lifetime (hc : ∀ y l, ¬X.CancelIn y l) : ¬X.OutsideLifetime := by
   have hx' := hx
   obtain ⟨-, -, -, -, -, -, -, -, hho, -⟩ := hx'
   rintro ⟨y, l, hr, -⟩
-  obtain ⟨-, hi, hl, -, hor⟩ := hr.resolve_right (hc y l)
+  have remote := hr.resolve_right (hc y l)
+  have hi := remote.not_init
+  obtain ⟨-, hl, -, hor⟩ := remote
   apply hor
   have hy0 : X.originCta y = 0 := by
     cases hev : X.ev y with
@@ -516,7 +518,8 @@ theorem no_lifetime (hc : ∀ y l, ¬X.CancelIn y l) : ¬X.OutsideLifetime := by
 /-- **No Tensor Memory held**: the allocator's initial state is all free, and no other write writes an allocator's
 state (`wv_val`). -/
 theorem no_leak (h : X.Admitted) : ¬X.Leak := by
-  rintro ⟨w, hw, hwv, -⟩
+  rintro ⟨w, hwv, -⟩
+  have hw := Exec.writes_of_owed hwv
   by_cases hi : X.IsInit w
   · obtain ⟨l, v, he⟩ := hi
     simp only [Exec.wv, he, hx.initial_value he, Exec.acc?, Op.mapR] at hwv
@@ -556,7 +559,7 @@ initial bytes, every other write of `flag` being caused after it (`f8_cause`); n
 theorem valid (h : X.Admitted) : ¬X.Invalid := by
   have hx' := hx
   obtain ⟨-, -, -, -, -, -, -, hsp, -⟩ := hx'
-  rintro (⟨e, a, ha, hdef⟩ | ⟨w, w', hco, -, hobj, hw', hrw'⟩ | ⟨e, l, hst, hl, hloc⟩)
+  rintro (⟨e, a, ha, hdef⟩ | ⟨w, w', hco, -, hobj, hrw'⟩ | ⟨e, l, hst, hl, hloc⟩)
   · -- an access defined on what it read
     rcases acc_cases ha with ⟨t, r, k, fp, a, he, rfl⟩ | ⟨i, b, he, rfl⟩
     swap
@@ -564,7 +567,6 @@ theorem valid (h : X.Admitted) : ¬X.Invalid := by
       obtain ⟨-, ls, v', w, rd, c, sg, -, -, hls, -, hrd, hc, hsg, hun⟩ := unit_of hA hx he
       rcases hun e _ he with h1 | h1 | h1 <;> subst h1
       · obtain ⟨n, hn⟩ := glob_rv hA hx h (r := e) (by simp [Exec.Reads, Exec.acc?, hrd, Op.reads])
-          (fun ⟨_, _, h'⟩ => by rw [hrd] at h'; cases h')
           (fun l hl => hls l (by simpa [Exec.In, Exec.fp, hrd] using hl))
         rw [hrd] at he; cases he
         simp [Exec.rv, hrd, Exec.acc?, Op.rv?] at hn; subst hn; simp [Op.defined, Val.obj] at hdef
@@ -587,7 +589,7 @@ theorem valid (h : X.Admitted) : ¬X.Invalid := by
     all_goals obtain ⟨-, -, -, -, rfl⟩ : _ ∧ _ ∧ _ ∧ _ ∧ _ := by simpa using he
     all_goals try (simp [Op.defined] at hdef; done)
     · -- a parameter load
-      obtain ⟨n, hn⟩ := glob_rv hA hx h (hr rfl) hi fun l hl => by
+      obtain ⟨n, hn⟩ := glob_rv hA hx h (hr rfl) fun l hl => by
         rcases hps with rfl | rfl <;> simp only [Exec.In, Exec.fp, he', Ev.fp, p0, p1, List.mem_map] at hl <;>
           obtain ⟨b, -, rfl⟩ := hl <;> rfl
       simp [Exec.rv, he', Op.rv?, Exec.acc?] at hn; subst hn; simp [Op.defined, Val.obj] at hdef
@@ -596,9 +598,9 @@ theorem valid (h : X.Admitted) : ¬X.Invalid := by
       rcases word_ev hA hx hl hnb hi with rfl | ⟨wp, rfl, h3⟩
       · obtain ⟨t', -, ⟨r', k', u', he''⟩ | ⟨p', r', k', v', he''⟩⟩ := (bar_word hA hx).acc e hl hi <;>
           rw [he''] at he' <;> cases he'
-        · obtain ⟨st, hk, hst⟩ := (bar_word hA hx).rv_bar h (by simp [Exec.Reads, Exec.acc?, he'', Op.reads]) hi hl
+        · obtain ⟨st, hk, hst⟩ := (bar_word hA hx).rv_bar h (by simp [Exec.Reads, Exec.acc?, he'', Op.reads]) hl
           simp [Exec.rv, he'', Op.rv?, Exec.acc?] at hk; subst hk; simp [Op.defined, Upd.eval, BarState.arrive, hst] at hdef
-        · obtain ⟨st, hk, -⟩ := (bar_word hA hx).rv_bar h (by simp [Exec.Reads, Exec.acc?, he'', Op.reads]) hi hl
+        · obtain ⟨st, hk, -⟩ := (bar_word hA hx).rv_bar h (by simp [Exec.Reads, Exec.acc?, he'', Op.reads]) hl
           simp [Exec.rv, he'', Op.rv?, Exec.acc?] at hk; subst hk; simp [Op.defined, Cond.eval] at hdef
       rcases h3 with ⟨t', r', k', s', u', he''⟩ | ⟨t', r', k', o, ins, he''⟩ |
         ⟨t', r', k', s', n', v', he''⟩ <;> rw [he''] at he' <;> cases he'
@@ -618,16 +620,16 @@ theorem valid (h : X.Admitted) : ¬X.Invalid := by
         (by simp [Exec.In, Exec.fp, he', Ev.fp, f8]) (by simp [f8]) hi
       simp [Exec.rv, he', Op.rv?, Exec.acc?] at hs; subst hs; simp [Op.defined, Cond.eval] at hdef
     · -- a slot load
-      obtain ⟨n, hn⟩ := byte_rv hA hx h (hr rfl) hi fun l hl => by
+      obtain ⟨n, hn⟩ := byte_rv hA hx h (hr rfl) fun l hl => by
         simp only [Exec.In, Exec.fp, he', Ev.fp, sw, List.mem_map] at hl
         obtain ⟨b, -, rfl⟩ := hl
         exact ⟨⟨_, rfl⟩, by simp [f8]⟩
       simp [Exec.rv, he', Op.rv?, Exec.acc?] at hn; subst hn; simp [Op.defined, Val.obj] at hdef
   · -- a plain write over an object's state
-    obtain ⟨hw, -, l, hwl, hwl'⟩ := h.wf.co_wf w w' hco
+    obtain ⟨hw, hw', l, hwl, hwl'⟩ := h.wf.co_wf w w' hco
     have hne : w ≠ w' := fun e => h.wf.co_irrefl w (e ▸ hco)
     by_cases hi' : X.IsInit w'
-    · exact h.co_cycle hco (h.wf.co_init w' w hi' hw' hw ⟨l, hwl', hwl⟩ hne.symm)
+    · exact h.co_cycle hco (h.wf.co_init w' w hi' hw ⟨l, hwl', hwl⟩ hne.symm)
     have hbyte : ∀ nm p b, l = .byte nm p b → X.IsInit w → False := by
       rintro nm p b rfl ⟨l', v, he⟩
       obtain rfl : Loc.byte nm p b = l' := by simpa [Exec.In, Exec.fp, he] using hwl

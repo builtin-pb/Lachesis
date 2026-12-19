@@ -1,6 +1,5 @@
 import Proofs.FA4.Staging.Proxy
 import Proofs.FA4Clc.Output.Protocol
-import Proofs.Kit.Staging.Group
 import Proofs.Kit.Commit
 
 /-!
@@ -37,8 +36,8 @@ theorem Write.before_drain (h : Write w f G t i g r k z e) (h' : Drain w f G t' 
   obtain ⟨_,_,hx⟩ := h.ev
   have h₁ := Exec.path_plain (h.point.po H.run.events.upTo hp (tail_lt (vector_bounds h.half h.vector z).2))
     (.inl (by simp [Exec.tcgen05,hx])) (by simp [Exec.tcgen05,he,proxy])
-  exact .inl ⟨hne,.inr ⟨v,⟨by rw [h'.async H]; simp [Exec.proxy,hx],.inl (h.range.cover H.run.events he)⟩,
-    ⟨e,v,.refl,.refl,.single h₁⟩,⟨v,j,.refl,.single ⟨h'.payload.body,h'.payload.issue.1⟩,.single h₀⟩⟩⟩
+  exact .inl ⟨hne,.inr ⟨by rw [h'.async H]; simp [Exec.proxy,hx],v,.inl ⟨(h.range.cover H.run.events he),
+    ⟨e,v,.refl,.refl,.single h₁⟩⟩,⟨v,j,.refl,.single ⟨h'.payload.data.1,h'.payload.issue.1⟩,.single h₀⟩⟩⟩
 
 theorem Drain.completion (h : Drain w f G t i g u j e)
     (hr : f.reached t (tail w i (262+4*g))) :
@@ -49,19 +48,17 @@ theorem Drain.completion (h : Drain w f G t i g u j e)
   have lt : tail w i (253+7*g) < tail w i (261+4*g) := tail_lt (by omega)
   have hs : tail w i (storePC g u) < tail w i (253+7*g) := tail_lt (store_bounds hg u).2
   obtain ⟨b,m,hb,hcmt⟩ := H.committed h.home h.warp h.tile hg ha.reached lt
-  have hh : G.NewerGroups true b a (1-g) := by
+  have hh : G.CommitsBetween true b a (1-g) := by
     rcases (show g = 0 ∨ g = 1 by omega) with rfl | rfl
     · have later : tail w i (253+7*1) < tail w i (261+4*0) := tail_lt (by decide)
       obtain ⟨c,l,hc,hcc⟩ := H.committed h.home h.warp h.tile (by decide : 1 < 2) ha.reached later
       exact ⟨c,hb.po H.run.events.upTo hc (tail_lt (by decide)),
-        hc.po H.run.events.upTo ha later,⟨_,_,_,hcc⟩,trivial⟩
-    · exact trivial
-  have complete := H.run.events.upTo.group (h.payload.point.po H.run.events.upTo hb hs)
-    (hb.po H.run.events.upTo ha lt) ⟨_,_,_,hcmt⟩ hh
-  refine ⟨a,n,ha,he,h.payload.body,.inr ⟨h.payload.body,j,.bulkGroup,h.payload.issue,?_⟩⟩
+        ⟨_,_,_,hcc⟩,hc.po H.run.events.upTo ha later⟩
+    · exact hb.po H.run.events.upTo ha lt
+  refine ⟨a,n,ha,he,h.payload.data.1,.inr ⟨j,.bulkGroup,h.payload.issue,?_⟩⟩
   rw [Exec.TrackedByArm,he]
   obtain ⟨_,_,hev⟩ := h.ev
-  exact ⟨h.payload.point.po H.run.events.upTo ha (Point.trans hs lt),rfl,complete,
+  exact ⟨rfl,⟨b,h.payload.point.po H.run.events.upTo hb hs,⟨_,_,_,hcmt⟩,hh⟩,
     by simp [Exec.operand?,Exec.acc?,hev,Op.operand?]⟩
 
 theorem Drain.before_write (h : Drain w f G t i g u j e) (h' : Write w f G t' i' g r k z x)
@@ -75,7 +72,7 @@ theorem Drain.before_write (h : Drain w f G t i g u j e) (h' : Write w f G t' i'
     (by simp [Exec.tcgen05,he,proxy]) (by simp [Exec.tcgen05,hx])
   have h₁ := Exec.path_plain (ha.po H.run.events.upTo hp (tail_lt (by omega)))
     (.inl (by simp [Exec.tcgen05,hwait])) (by simp [Exec.tcgen05,he,proxy])
-  exact .inl ⟨hne,.inr ⟨v,⟨by rw [h.async H]; simp [Exec.proxy,hx],.inl (h.inside.cover H.run.events he)⟩,
-    ⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩,⟨v,x,.refl,.refl,.single h₀⟩⟩⟩
+  exact .inl ⟨hne,.inr ⟨by rw [h.async H]; simp [Exec.proxy,hx],v,.inl ⟨(h.inside.cover H.run.events he),
+    ⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩⟩,⟨v,x,.refl,.refl,.single h₀⟩⟩⟩
 
 end Lachesis.FA4Clc.Proof.Output

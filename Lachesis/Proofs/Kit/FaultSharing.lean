@@ -37,10 +37,8 @@ private theorem backward {w r : E} {l : L} {t : Th} {i i' k k' : Nat}
     {a b : Access L Empty .thread} (ha : G.Admitted) (po : G.po r w) (rf : G.rf w l r)
     (hw : G.ev w = .own t (t,i) k (.acc a)) (hr : G.ev r = .own t (t,i') k' (.acc b)) :
     (∃ v, b.op = .nc v) ∧ ¬(∀ x, x ∈ a.fp ↔ x ∈ b.fp) := by
-  have iw : ¬G.IsInit w := by simp [Exec.IsInit,hw]
-  have ir : ¬G.IsInit r := by simp [Exec.IsInit,hr]
   have base := (Exec.CausalPo.ordinary po (by rw [Exec.tcgen05,hr]) (by rw [Exec.tcgen05,hw])).base
-  have cause := ha.base_cause base ir (by rw [Exec.proxy,hr]) (by rw [Exec.proxy,hw])
+  have cause := ha.base_cause base (by rw [Exec.proxy,hr]) (by rw [Exec.proxy,hw])
   have nc : G.IsNc r := Classical.byContradiction fun no => ha.not_cause_rf rf no cause
   obtain ⟨_,_,_,fp,v,hv⟩ := nc
   rw [hr] at hv
@@ -50,19 +48,16 @@ private theorem backward {w r : E} {l : L} {t : Th} {i i' k k' : Nat}
     intro x
     rw [Exec.In,Exec.In,Exec.fp,Exec.fp,hw,hr]
     exact overlap x
-  obtain ⟨writes,reads,wl,rl⟩ := ha.wf.rf_wf _ _ _ rf
   let S := fun z => z = r ∨ z = w
-  have access : ∀ z, S z → G.IsMemOp z ∧ ¬G.IsInit z ∧ G.In z l := by
-    rintro _ (rfl|rfl)
-    · exact ⟨.inl reads,ir,rl⟩
-    exact ⟨.inr writes,iw,wl⟩
-  have strong : ∀ x y, S x → S y → x ≠ y → G.MorallyStrong x y := by
-    rintro _ _ (rfl|rfl) (rfl|rfl) ne <;> try exact (ne rfl).elim
+  have strong : ∀ x y, S x → S y → G.MorallyStrong x y := by
+    rintro _ _ (rfl|rfl) (rfl|rfl)
+    · exact ⟨.inl ⟨t,_,_,_,_,_,_,hr,hr⟩,rfl,fun _ _ _ => Iff.rfl⟩
     · exact ⟨.inl ⟨t,_,_,_,_,_,_,hr,hw⟩,by rw [Exec.proxy,Exec.proxy,hw,hr],
         fun _ _ x => (same x).symm⟩
-    exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hr⟩,by rw [Exec.proxy,Exec.proxy,hw,hr],fun _ _ => same⟩
-  exact ha.scPerLoc l S access strong r (.tail
-    (.single ⟨.inl rfl,.inr rfl,.inl po⟩) ⟨.inr rfl,.inl rfl,.inr (.inl ⟨l,rf⟩)⟩)
+    · exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hr⟩,by rw [Exec.proxy,Exec.proxy,hw,hr],fun _ _ => same⟩
+    exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hw⟩,rfl,fun _ _ _ => Iff.rfl⟩
+  exact ha.scPerLoc S (fun a b => strong a b a.property b.property) ⟨r,.inl rfl⟩
+    (.tail (b := ⟨w,.inr rfl⟩) (.single (.inl po)) (.inr (.inl ⟨l,rf⟩)))
 
 /-- A new failure without unit effects needs a meeting across the cut or a byte
 written beyond it. In the latter case either another thread reads that byte or a

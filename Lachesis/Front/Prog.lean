@@ -16,7 +16,7 @@ typed copy of PTX's statements is made: a declaration enters the layout's terms 
   around it, innermost first, a declaration counting from its line. ptxas does the same: an inner block's use before
   its own declaration writes the outer register (`cuobjdump -sass`). A launched special register (`launchedNames`) is
   a register numbered first, in order of use. Declaring the name of a special register the front end reads
-  (`launchedNames`, `varying`) as a register, variable or parameter is refused by name (`Decl.of`). ptxas reads a
+  (`launchedNames`, `varying`) as a register, variable or parameter is refused by name (`itemOf`). ptxas reads a
   register so named as the special register until it is written (`.reg .b32 %clock;` then `add.u32 %r1, %clock, 1`
   adds to `SR_CLOCKLO`; after `mov.u32 %clock, 5`, `mov.u32 %r1, %clock` gives 5), and a variable so named as the
   variable, which neither scope reading gives.
@@ -41,7 +41,7 @@ def spaceOfDecl : String → Except String Space
 /-- A variable declaration in the layout's terms, its names given ids from `n` on. -/
 def varDeclOf (d : Decl) (n : Nat) : Except String PTX.VarDecl := do
   let link : PTX.Linkage := match d.linkage with
-    | some "visible" => .visible | some "extern" => .extern | some "weak" => .weak | _ => .none
+    | some "visible" | some "weak" => .exported | some "extern" => .extern | _ => .none
   let space ← spaceOfDecl d.space
   pure { linkage := link, space, align := d.align, vec := d.vec,
          ty := ← scalarOf d.ty,
@@ -60,13 +60,6 @@ def varsOf (ds : List Decl) (n : Nat := 0) : Except String (Array String × List
 variable, which is named apart by its place among the declarations. -/
 def apart (xs : Array String) : Array String :=
   xs.mapIdx fun i x => if (xs.extract 0 i).contains x then s!"{x}@{i}" else x
-
-def regNamesOf (d : Decl) (n : Nat) : List (String × Nat × PTX.Ty) :=
-  let t := (PTX.types.lookup d.ty).getD (.b 0)
-  let names := d.items.flatMap fun i => match i.range with
-    | some c => (List.range c).map fun j => s!"{i.name}{j}"
-    | none => [i.name]
-  names.zipIdx.map fun (s, j) => (s, n + j, t)
 
 /-! ## Operands' names -/
 
@@ -98,15 +91,14 @@ def namedOf (texts : Array String) (ds : List PTX.VarDecl) (others : List String
     Except String (List Nat) := do
   let names := texts.toList ++ others ++ items.flatMap fun
     | .decl d =>
-      if d.space == "reg" then (regNamesOf d 0).map (·.1)
-      else if d.space == "param" then d.items.map (·.name) else []
+      if d.space == "reg" || d.space == "param" then d.items.map (·.name) else []
     | .label l | .targets l _ => [l]
     | _ => []
   let shared := (ds.filter (·.space == .shared)).flatMap fun d => d.items.map fun i => texts.getD i.varId ""
   if let some x := shared.find? fun x => names.count x > 1 then
     throw s!"refused: the .shared variable {x}, its name declared again (S:26277-26280)"
   let words := bodyWords items
-  pure ((List.range texts.size).filter fun k => words.contains (texts.getD k ""))
+  pure (texts.toList.findIdxs words.contains)
 
 /-- The fixed special registers the statements name, each once in order of use (PTX spellings, S:2314–2393). -/
 def launchedUsedOf (items : List BItem) : List PTX.SReg :=
@@ -121,6 +113,19 @@ private def launchedSlots (used : List PTX.SReg) : (String → Option Reg) × DS
 
 /-- A block's declarations, each name with what it stands for. -/
 abbrev Frame := List (String × Bind)
+
+/-- A register frame from a declaration, the same in a body or on a litmus `local` line, a range's element under its
+name in the range (`rangeKey`). Binders are scalar. A vector register cannot bind its name as that of a single element
+(S:4115–4118, S:5683–5697). -/
+def regNamesOf (d : Decl) (n : Nat) : Except String Frame := do
+  if d.vec != 1 then throw "not covered: a vector register (S:4115-4118)"
+  let some t := PTX.declTypes.lookup d.ty | throw s!"a register of unknown type .{d.ty}"
+  pure (d.items.zipIdx.map fun (i, j) => ((if i.ranged then rangeKey i.name else none).getD i.name, .reg (n + j) t))
+
+/-- What a spelling names in a block's frame: its own declaration, or the element of a range its numeral names
+(`rangeKey`, S:4283–4298); never both, one block declaring no name twice (`Frame.once`). -/
+def Frame.named (fr : Frame) (s : String) : Option Bind :=
+  (List.lookup s fr).orElse fun _ => (rangeKey s).bind (List.lookup · fr)
 
 /-- The variables `ids` of a layout, each declared name with its variable (`names`: the layout's names; `texts`: the
 declared ones). Only variables laid out are included: a `.shared` one no statement names is not (`PTX.buildLayout`). -/
@@ -137,7 +142,14 @@ def onceEach {m : Type → Type} [Monad m] [MonadExcept String m] (xs : List Str
     m Unit := do
   if let some x := xs.find? fun x => xs.count x > 1 then throw (message x)
 
-/-- Refuses by name, as not covered: a module variable's name declared more than once, or also the selected entry's
+/-- Checks a block's frame: one declaration per name (`onceEach`), a range's element (S:4283–4298) counted under each
+spelling that names it (`Frame.named`), the first name declared twice reported. -/
+def Frame.once {m : Type → Type} [Monad m] [MonadExcept String m] (fr : Frame) : m Unit := do
+  onceEach (fr.map (·.1))
+  if let some (x, _) := fr.find? fun (x, _) => (rangeKey x).any fun r => fr.any (·.1 == r) then
+    throw s!"{x} declared twice in one block, also by a range (ptxas: \"Duplicate definition\")"
+
+/-- Outside coverage are a module variable's name declared more than once or used also as the selected entry's
 name, since the model reads one declaration per name (PTX lets an `.extern` declaration repeat, S:49837–49840); and an
 `.extern` variable outside `.shared`, which external linkage resolves against another module's definition
 (S:49837–49840, S:49852). -/
@@ -150,68 +162,194 @@ private def checkVarDecls (moduleDecls locals : List Decl) (body : List BItem) (
       (fun d => d.linkage == some "extern" && d.space != "shared") then
     throw s!"not covered: .extern .{d.space} {", ".intercalate (d.items.map (·.name))}, external linkage (S:49837-49840, S:49852)"
 
+/-- The bytes of a `.param` declaration's variable `i`: its type's, by its vector and array extents (S:4133–4155); none for
+an array of no size, which a function's last parameter may be, "an arbitrary number of parameters … packed into a
+single array object" (S:48597–48599). -/
+def paramBytes (d : Decl) (i : Item) : Except String (Option Nat) := do
+  let some t := PTX.declTypes.lookup d.ty | throw s!"a .param of unknown type .{d.ty}"
+  if t.width % 8 != 0 then throw s!"a .param of type .{d.ty}"
+  pure ((i.dims.mapM id).map fun ds => t.width / 8 * d.vec * ds.foldl (· * ·) 1)
+
+/-- The call's `.param` variables a body's declaration makes (`Bind.frame`): a fresh register for each byte. Not covered:
+an array of no size, outside a function's parameters. -/
+def frameVars (d : Decl) : DM Frame :=
+  d.items.mapM fun i => do
+    let some k ← paramBytes d i | throw s!"not covered: {i.name}, a .param array of no size outside a function's parameters"
+    pure (i.name, .frame (← (List.range k).mapM fun _ => freshReg))
+
+/-- A direct call's parts (S:26441–26444): whether it is `.uni`, its return parameters, its callee and its arguments. -/
+def callOf (st : Stmt) : Option (Bool × List Opd × String × List Opd) := do
+  guard (st.op == ["call"] || st.op == ["call", "uni"])
+  let (rs, os) := match st.opds with | .paren rs :: os => (rs, os) | os => ([], os)
+  match os with
+  | [.word f] => some (st.op.length == 2, rs, f, [])
+  | [.word f, .paren as] => some (st.op.length == 2, rs, f, as)
+  | _ => none
+
+/-- The functions of `fs` that `items` call (S:26441–26444), directly or through one another, each once (`callOf`):
+each round adds one at least, so `fs.length` rounds reach them all. -/
+def reachable (fs : List (String × Func)) (items : List BItem) : List Func :=
+  (go fs.length (callees items) []).map (·.2)
+where
+  callees (items : List BItem) : List String := items.filterMap fun | .stmt st => (callOf st).map (·.2.2.1) | _ => none
+  go : Nat → List String → List (String × Func) → List (String × Func)
+    | 0, _, acc => acc
+    | k + 1, todo, acc =>
+      let new := fs.filter fun (f, _) => todo.contains f && !acc.any (·.1 == f)
+      if new.isEmpty then acc else go k (new.flatMap fun (_, F) => callees F.body) (acc ++ new)
+
+/-- An operand reader run on its own against the names `E`. -/
+def alone {α : Type} (E : Names) (x : R α) : DM α := (x.run E).run' { quals := [], opds := [] }
+
+/-- A call's frame: each formal of the function `F` bound to what it stands for in the call, with the copies
+(destination, source) that pass the arguments in and the results out ("Arguments are pass-by-value", S:26467; S:48591–48595). A `.param` formal's
+actual is a `.param` variable of the caller with as many bytes (any number for an array of no size, which an omitted
+last argument leaves empty, S:48601–48604): an input formal stands for its actual's bytes, which the callee only reads
+("it is illegal to write to an input parameter", S:3242–3243), a return one for fresh bytes copied into its actual's
+after the body, so an actual passed both in and out keeps its input until the call returns. A `.reg` formal is a fresh
+register numbered from `n`: an input one set from its actual, a register or a literal, by `mov` before the body, a
+return one copied into its actual, a register, after it. Not covered: another actual, or a call with other numbers of
+them. -/
+def callFrame (E : Names) (F : Func) (rets args : List Opd) (n : Nat) :
+    DM (Frame × List (Reg × Src Reg) × List (Reg × Src Reg) × Nat) := do
+  let args := args ++ (List.replicate (F.ps.length - args.length) (Opd.paren [])).take
+    (if F.ps.getLast?.any (fun d => d.items.any (·.dims.contains none)) then 1 else 0)
+  if rets.length != F.rets.length || args.length != F.ps.length then
+    throw "a call's operands other than its callee's parameters"
+  let mut fr : Frame := []
+  let mut pre : List (Reg × Src Reg) := []
+  let mut post : List (Reg × Src Reg) := []
+  let mut k := n
+  for (ret, d, o) in (F.rets.zip rets).map (fun (d, o) => (true, d, o)) ++ (F.ps.zip args).map fun (d, o) => (false, d, o) do
+    let some i := d.items.head? | throw "a parameter without a name"
+    if d.space == "param" then
+      let bs ← match o, E.name (match o with | .word s => s | _ => "") with
+        | _, some (.frame bs) => pure bs
+        | .paren [], _ => pure []
+        | _, _ => throw s!"not covered: {i.name}'s argument, other than a .param variable"
+      if let some m ← paramBytes d i then
+        if bs.length != m then throw s!"not covered: an argument of another size than {i.name}"
+      let own ← if ret then bs.mapM fun _ => freshReg else pure bs
+      fr := fr ++ [(i.name, .frame own)]
+      if ret then post := post ++ bs.zip (own.map .reg)
+    else
+      let some t := PTX.declTypes.lookup d.ty | throw s!"a register of unknown type .{d.ty}"
+      if d.vec != 1 || !i.dims.isEmpty then throw "not covered: a vector or array register parameter (S:4115-4118)"
+      let r ← regOf k
+      fr := fr ++ [(i.name, .reg k t)]
+      k := k + 1
+      if ret then post := post ++ [(← alone E (dstOf t.kind o), .reg r)]
+      else pre := pre ++ [(r, ← alone E (srcOf t o))]
+  pure (fr, pre, post, k)
+
+/-- What a body's calls of the module's functions are read against (`readBody`): the functions the module defines,
+those being inlined around the body (`inside`), and the module's frame, the only names a function's body sees besides
+its parameters (S:48591–48592). -/
+structure Callees where
+  /-- The module's function definitions (S:48558–48569), each name once (`decodeKernelText`). -/
+  funcs : List (String × Func) := []
+  inside : List String := []
+  module : Frame := []
+
 /-- A body read. Each statement is read by the table against the names in scope; labels and `.branchtargets` tables are
 keyed by name and block, and each branch goes to the key of the innermost block around it declaring its label. The
 blocks around the body are `frames`, innermost first; the first is the body's own, which its top-level declarations
-join. A declaration joins its block's frame, one declaration per register or variable name in a block (`onceEach`),
-and a statement reads each name as the innermost frame declaring it gives it, a register or a variable alike
-(S:26277–26280). `n` is the first id the body's register declarations take, and `vnames` its variables' names in the
-layout (`apart`), in order. It gives the body, the numbers its statements name (`Rest.lits`), the next register id and
-block number, the names left and its own frame. -/
+join. A declaration joins its block's frame, one declaration per register or variable name in a block (`Frame.once`),
+and a statement reads each name as the innermost frame declaring it gives it (`Frame.named`), a register or a variable
+alike (S:26277–26280). `n` is the first id the body's register declarations take, `vnames` its variables' names in the
+layout (`apart`), in order, `nb0` the first number its inner blocks take and `top` its own. It gives the body, the
+numbers its statements name (`Rest.lits`), the next register id and block number, the names left and its own frame.
+
+A direct call of a function of `C` (`callOf`) is read in place (S:26456–26459): its frame (`callFrame`), its body read
+as a block of its own against its parameters and the module's names, each return a branch to the point after it, and
+the results passed out there. A guarded call skips all of it where its guard fails, the guard read once (S:7741–7745)
+before the call reads or writes a register. A recursive call, of a function being read around it, which inlining
+cannot end (PTX allows recursion, S:48618–48620), is refused by name (`SURFACE.md`, Refusals by name), as is a guarded
+`call.uni`, whose promise that its guard agrees across the warp (S:26460–26462) D-UNI does not take. A call of any other
+callee is a statement (`call`). `fuel`, at least the number of `C`'s functions not being
+read, bounds the nesting. -/
 def readBody (E0 : Names) (V : Vars) (frames0 : List Frame) (n : Nat)
-    (vnames : List String) (items : List BItem) (nb0 : Nat := 1) :
+    (vnames : List String) (items : List BItem) (nb0 : Nat := 1) (C : Callees := {}) (fuel : Nat := 0)
+    (top : Nat := 0) :
     DM (Body × List Nat × Nat × Nat × List String × Frame) := do
   let mut frames := frames0
-  let mut blocks : List Nat := [0]
+  let mut blocks : List Nat := [top]
   let mut nb := nb0
   let mut next := n
   let mut vns := vnames
   let mut lits : Array Nat := #[]
-  let mut code : Array Stm := #[]
-  let mut chains : Array (List Nat) := #[]
+  -- each statement's reading with its chain of blocks; a function's statements, read in place, have theirs resolved
+  let mut code : Array (Stm × Option (List Nat)) := #[]
   let mut labels : List (String × Nat × Nat) := []
   let mut tables : List (String × List Nat × List String) := []
+  let mut keyed : List (String × Nat) := []
+  let mut keyedTables : List (String × List String) := []
   for it in items do
     match it with
     | .open => frames := [] :: frames; blocks := nb :: blocks; nb := nb + 1
     | .close => frames := frames.drop 1; blocks := blocks.drop 1
     | .decl d =>
       let bs : Frame ← if d.space == "reg" then do
-          if d.vec != 1 then throw "not covered: a vector register (S:4115-4118)"
-          let rs := regNamesOf d next
+          let rs ← regNamesOf d next
           next := next + rs.length
-          pure (rs.map fun (x, id, t) => (x, Bind.reg id t))
-        else if d.space == "param" then pure (d.items.map fun i => (i.name, Bind.arg))
+          pure rs
+        else if d.space == "param" then frameVars d
         else do
           let here := vns.take d.items.length
           vns := vns.drop d.items.length
           pure ((d.items.zip here).filterMap fun (i, x) => (V.vars.find? (·.name == x)).map fun v => (i.name, .var v))
-      onceEach ((bs ++ frames.headD []).map (·.1))
-      frames := match frames with | f :: fs => (bs ++ f) :: fs | [] => [bs]
-    | .label l => labels := labels ++ [(l, blocks.headD 0, code.size)]
+      let frame := bs ++ frames.headD []
+      Frame.once frame
+      frames := frame :: frames.drop 1
+    | .label l => labels := labels ++ [(l, blocks.headD top, code.size)]
     | .targets l ls => tables := tables ++ [(l, blocks, ls)]
     | .stmt st =>
       let fs := frames
-      let (g, o, r) ← readStmt table { E0 with name := fun s => fs.findSome? (·.lookup s) } st
-      code := code.push (g, o)
-      lits := lits ++ r.lits
-      chains := chains.push blocks
+      let E := { E0 with name := fun s => fs.findSome? (Frame.named · s) }
+      let some (uni, rets, f, args, F) := (callOf st).bind fun (u, rs, f, as) => (C.funcs.lookup f).map (u, rs, f, as, ·)
+        | let (g, o, r) ← readStmt table E st
+          code := code.push ((g, o), some blocks)
+          lits := lits ++ r.lits
+      let recursive := s!"refused: a recursive call of {f}, which the front end's inlining cannot end (S:48618-48620)"
+      if C.inside.contains f then throw recursive
+      let fuel' + 1 := fuel | throw recursive
+      let g : Guard Reg ← match st.guard with
+        | some (p, pos) => do
+          if uni then throw s!"refused: a guarded call.uni of {f}, whose promise (S:26460-26462) D-UNI does not take"
+          pure (some ((← alone E (regNamed (· == .pred) p)).1, pos))
+        | none => pure none
+      let (fr, pre, post, k) ← callFrame E F rets args next
+      -- the points where the body returns and after the call: keys no label takes, a label's key being its name, `@`,
+      -- its block
+      let (back, past) := (s!"@{nb}", s!"@{nb}+")
+      let (b, ls, k, nb', _, _) ←
+        readBody E0 V [[], fr, C.module] k [] F.body (nb + 1) { C with inside := f :: C.inside } fuel' nb
+      next := k
+      nb := nb'
+      lits := lits ++ ls.toArray
+      -- the skip where the guard fails, the arguments' copies, the body, each return a branch to the results' copies
+      let copies := fun (ms : List (Reg × Src Reg)) => ((none, Out.ins (ms.map fun (d, a) => .alu .mov d [a])), none)
+      let head := g.toList.map (fun (p, pos) => ((some (p, !pos), Out.bra past), none)) ++ [copies pre]
+      let inner := b.code.map fun (g', o) => ((g', match o with | .ret => Out.bra back | o => o), none)
+      let base := code.size + head.length
+      keyed := keyed ++ b.labels.map (fun (l, q) => (l, base + q)) ++ [(back, base + inner.size), (past, base + inner.size + 1)]
+      keyedTables := keyedTables ++ b.tables
+      code := code ++ head.toArray ++ inner ++ #[copies post]
   -- a label's key in a chain of blocks: the innermost declaring it
-  let names := labels.map (fun (l, b, _) => (l, b)) ++ tables.map (fun (l, c, _) => (l, c.headD 0))
+  let names := labels.map (fun (l, b, _) => (l, b)) ++ tables.map (fun (l, c, _) => (l, c.headD top))
   let keyIn := fun (chain : List Nat) (l : String) =>
-    match chain.find? (fun b => names.contains (l, b)) with
-    | some b => s!"{l}@{b}"
-    | none => s!"{l}@0"   -- the outermost block, shared by a litmus file's thread bodies (the runner's format)
-  let resolved := code.toList.zipIdx.map fun ((g, o), q) => match o with
-    | .bra l => (g, Out.bra (keyIn (chains.getD q [0]) l))
-    | .brx i t => (g, .brx i (keyIn (chains.getD q [0]) t))
-    | o => (g, o)
-  let tbls := tables.map fun (l, c, ls) => (s!"{l}@{c.headD 0}", ls.map (keyIn c))
-  pure (⟨resolved.toArray, labels.map (fun (l, b, q) => (s!"{l}@{b}", q)), tbls⟩, lits.toList, next, nb, vns,
-    frames.headD [])
+    -- Block 0 is shared by a litmus file's thread bodies.
+    s!"{l}@{(chain.find? (fun b => names.contains (l, b))).getD top}"
+  let resolved := code.map fun ((g, o), chain) => match chain, o with
+    | some chain, .bra l => (g, Out.bra (keyIn chain l))
+    | some chain, .brx i t => (g, .brx i (keyIn chain t))
+    | _, o => (g, o)
+  let tbls := tables.map fun (l, c, ls) => (s!"{l}@{c.headD top}", ls.map (keyIn c))
+  pure (⟨resolved, labels.map (fun (l, b, q) => (s!"{l}@{b}", q)) ++ keyed, tbls ++ keyedTables⟩, lits.toList, next, nb,
+    vns, frames.headD [])
 
-/-- A body's variable declarations, laid out with the module's: not its registers, nor its calls' arguments
-(`Bind.arg`). -/
+/-- A body's variable declarations, laid out with the module's: not its registers, nor its calls' `.param` variables
+(`Bind.frame`). -/
 def bodyVars (items : List BItem) : List Decl :=
   items.filterMap fun | .decl d => if d.space != "reg" && d.space != "param" then some d else none | _ => none
 
@@ -238,8 +376,10 @@ the module's, a `.shared` one only where a statement names it (`namedOf`). So th
 names sits after the static `.shared` variables with no bytes of its own; the launch gives its bytes
 (`KDecoded.vars`). `buildLayout` does not cover any other named `.extern .shared` declaration. The code gives the
 fixed special registers its first register slots, in order of use. The entry's body is a block inside its
-parameters', inside the module's. It is read at one cluster (`KDecoded.cluster`), as `checkCluster` admits.
-Not covered: a module-level `.param` variable (S:3084–3087). Refused: a module not beginning with `.version` and
+parameters', inside the module's, and the module's functions it calls are read in place (`readBody`), their bodies
+counted among its statements wherever the decode reads them. It is read at one cluster (`KDecoded.cluster`), as
+`checkCluster` admits. Not covered: a module-level `.param` variable (S:3084–3087); a function defined twice, or
+declaring a variable in its body. Refused: a module not beginning with `.version` and
 `.target` (S:1890–1891); a target `targetsOf` refuses; several `.entry` declarations and no name; a `setmaxnreg.inc` no
 release can serve (`registerPool`). The module's `.const` variables (S:3007–3025) are laid out nowhere: `ld.const` is
 refused (`ld`), and a word naming one names nothing, so is not covered. -/
@@ -261,7 +401,13 @@ def decodeKernelText (text : String) (name : Option String := none) : Except Str
     | [] => throw "not covered: no .entry (of the name given)"
     | _ => throw s!"refused: multiple .entry declarations, {if name.isSome then "one name twice" else "none named"} (S:48465-48478)"
   PTX.checkEntryDirectives dirs
-  let stmts := body.filterMap fun | .stmt s => some s | _ => none
+  let funcs := tops.filterMap fun | .func nm f => some (nm, f) | _ => none
+  onceEach (funcs.map (·.1)) fun x => s!"not covered: .func {x} defined twice"
+  -- the bodies of the functions the entry calls, read in place (`readBody`); not covered: a variable declared in one
+  let called := reachable funcs body
+  let calls := called.flatMap (·.body)
+  if !(bodyVars calls).isEmpty then throw "not covered: a variable declared in a .func body"
+  let stmts := (body ++ calls).filterMap fun | .stmt s => some s | _ => none
   registerPool dirs (dirs.findSome? fun | .reqntid e | .maxntid e => some (PTX.vol e) | _ => none) stmts
   -- `paired`: the `tcgen05` group (S:41557); `needsPeers`: any `.cta_group::2`, a copy's included (S:22391–22392). So
   -- a kernel that pairs only its copies is read at clusters of 2 with `tcgen05` unpaired (`ClusterLaunch.mixed_groups`)
@@ -276,17 +422,20 @@ def decodeKernelText (text : String) (name : Option String := none) : Except Str
   let modDecls := declarations.filter (·.space != "const")
   let (texts, decls) ← varsOf (modDecls ++ ps ++ bodyVars body)
   let names := apart texts
-  let named ← namedOf texts decls [entry] body
+  let formals := called.flatMap fun f => (f.rets ++ f.ps).flatMap (·.items.map (·.name))
+  let named ← namedOf texts decls (entry :: formals) (body ++ calls)
   let ext := decls.flatMap fun d =>
-    if d.linkage == .extern && d.space == .shared then d.items.filter (named.contains ·.varId) else []
+    if d.linkage == .extern then d.items.filter (named.contains ·.varId) else []
   let layout ← PTX.buildLayout (decls.drop modDecls.length ++ decls.take modDecls.length) named
   let V ← Vars.of names layout
-  let used := launchedUsedOf body
+  let used := launchedUsedOf (body ++ calls)
   let (sreg, initial) := launchedSlots used
   let E : Names := { name := fun _ => none, sreg, cluster := PTX.vol cluster }
   let nm := (modDecls.map (·.items.length)).sum
-  let frames := [[], frameOf V texts names (List.range' nm ps.length), frameOf V texts names (List.range nm)]
-  let ((b, _, _, _, _, _), st) ← (readBody E V frames initial.regs.length (names.toList.drop (nm + ps.length)) body).run initial
+  let module := frameOf V texts names (List.range nm)
+  let frames := [[], frameOf V texts names (List.range' nm ps.length), module]
+  let ((b, _, _, _, _, _), st) ← (readBody E V frames initial.regs.length (names.toList.drop (nm + ps.length)) body 1
+    { funcs, module } funcs.length).run initial
   let (body, _) ← codeOf [b]
   pure { body, sregs := used, V, ext := ext.head?.map fun i => names.getD i.varId "", dirs, cluster, paired,
          warned := st.warned }
@@ -413,12 +562,11 @@ def readHeader (src : String) : Except String LRead := do
   pure ⟨{ varNames := names, grid, block, cluster, arch, vars, dirs := dirs.toList, threads := threads.toList,
           tmaps := ← later.toList.mapM (· names) }, regs.toList, bodies.toList⟩
 
-/-- The registers the runner declares for every thread: `%r<32>`, `%rd<32>`, `%p<16>` and `%f<16>`. -/
+/-- The litmus file format gives each thread four implicit register declarations `%r<32>`, `%rd<32>`, `%p<16>`
+and `%f<16>`. Their lengths are part of the format. Their names expand from zero (S:4283–4298). -/
 def litmusRegDecls : List Decl :=
-  [{ space := "reg", ty := "b32", items := [{ name := "%r", range := some 32 }] },
-   { space := "reg", ty := "b64", items := [{ name := "%rd", range := some 32 }] },
-   { space := "reg", ty := "pred", items := [{ name := "%p", range := some 16 }] },
-   { space := "reg", ty := "f32", items := [{ name := "%f", range := some 16 }] }]
+  [("%r", "b32", 32), ("%rd", "b64", 32), ("%p", "pred", 16), ("%f", "f32", 16)].map fun (x, ty, n) =>
+    { space := "reg", ty, items := (List.range n).map fun j => { name := s!"{x}{j}", ranged := true } }
 
 /-- A litmus file decoded: its program with its variables, its header as read (`PTX.LitmusFile`, with the header's
 names as written), the numbers its program names, 0 first and each once (the checker's values, `Runner.searchOf`), and
@@ -446,18 +594,16 @@ def readLitmus (text : String) : Except String LitmusRead := do
   let (btexts, bdecls) ← varsOf (bodies.flatMap bodyVars) nh
   let texts := L.varNames ++ btexts
   let names := apart texts
-  let regs := fun (ds : List Decl) (n0 : Nat) =>
-    ds.foldl (fun (acc, n) d => let rs := regNamesOf d n; (acc ++ rs.map fun (x, id, t) => (x, Bind.reg id t), n + rs.length))
-      (([] : Frame), n0)
   let used := launchedUsedOf bodies.flatten
   let (sreg, initial) := launchedSlots used
-  let (rtop, n1) := regs litmusRegDecls initial.regs.length
-  let (ltop, n) := regs lregs n1
-  let top := rtop ++ ltop
-  onceEach (top.map (·.1))
+  let (top, n) ← (litmusRegDecls ++ lregs).foldlM (fun (acc, n) d => do
+    let rs ← regNamesOf d n
+    pure (acc ++ rs, n + rs.length)) (([] : Frame), initial.regs.length)
+  Frame.once top
   let mod := L.vars.filterMap fun (local?, d) => if local? then none else some d
   let ent := (L.vars.filterMap fun (local?, d) => if local? then some d else none) ++ bdecls
-  let layout ← PTX.buildLayout (ent ++ mod) (← namedOf texts (mod ++ ent) (top.map (·.1)) bodies.flatten)
+  let regNames := (litmusRegDecls ++ lregs).flatMap (·.items.map (·.name))
+  let layout ← PTX.buildLayout (ent ++ mod) (← namedOf texts (mod ++ ent) regNames bodies.flatten)
   let V ← Vars.of names layout
   let K : Clusters := ⟨cfg.grid, cdims⟩
   let stmts := bodies.flatten.filterMap fun | .stmt s => some s | _ => none
@@ -467,18 +613,16 @@ def readLitmus (text : String) : Except String LitmusRead := do
   let E : Names := { name := fun _ => none, cluster := PTX.vol cdims, sreg }
   -- each header variable, whether a `local` line declares it (in the kernel's block) or a `decl` line (the module's)
   let inKernel := L.vars.flatMap fun (local?, d) => d.items.map fun _ => local?
-  let modFrame := frameOf V texts names ((List.range nh).filter (inKernel[·]? == some false))
-  let kernel : Frame :=
-    frameOf V texts names ((List.range nh).filter (inKernel[·]? == some true)) ++ top
+  let modFrame := frameOf V texts names (inKernel.findIdxs (!·))
+  let kernel := frameOf V texts names (inKernel.findIdxs id) ++ top
   let step := fun (acc : List Body × List Nat × Nat × Nat × List String × Frame) (b : List BItem) => do
     let (bs, ls, k, nb, vns, f) := acc
     let (b, ls', k, nb, vns, f) ← readBody E V [f, modFrame] k vns b nb
     pure (bs ++ [b], ls ++ ls', k, nb, vns, f)
   let ((bs, lits, _, _, _, _), st) ← ((bodies.foldlM step ([], [], n, 1, names.toList.drop nh, kernel) : DM _)).run initial
   let (code, starts) ← codeOf bs
-  let ths0 := L.threads.map fun t => (t.cta, t.tid)
-  let ctas := (ths0.map (·.1)).eraseDups
-  let ths := ths0.zip starts
+  let places := L.threads.map fun t => (t.cta, t.tid)
+  let ctas := (places.map (·.1)).eraseDups
   let maps ← L.tmaps.mapM fun d => tmapOf V names d
   if (maps.map (·.1)).eraseDups.length != maps.length then throw "not covered: two tensor maps for one variable"
   let arch := L.arch.getD Env.b300
@@ -486,22 +630,21 @@ def readLitmus (text : String) : Except String LitmusRead := do
     if let .mmaSync elt acc .. := i then
       if (Numerics.Key.sync elt acc arch).check.toOption.isNone then
         throw s!"refused: mma.sync on arch {arch} (unmeasured in MMA-Sim, D15; S:34102-34310)"
-  let threads := ths.map fun ((cta, tid), e) =>
-    let warps := ((ths.filter (·.1.1 == cta)).map (·.1.2 / 32)).eraseDups.length
-    let cluSize := (ths.filter fun th => K.clu th.1.1 == K.clu cta).length
-    let wgLanes := ((ths.filter fun th => th.1.1 == cta && th.1.2 / wgThreads == tid / wgThreads).map fun th =>
-      2 ^ (th.1.2 % wgThreads)).sum
+  let threads := (places.zip starts).map fun ((cta, tid), e) =>
+    let here := places.filter (·.1 == cta)
+    let warps := (here.map (·.2 / 32)).eraseDups.length
+    let cluSize := (places.filter fun th => K.clu th.1 == K.clu cta).length
+    let wgLanes := ((here.filter (·.2 / wgThreads == tid / wgThreads)).map fun th => 2 ^ (th.2 % wgThreads)).sum
     let env := threadEnv K cfg.block cta tid code e used (V.locateIn K cta tid)
       arch maps paired warps cluSize wgLanes
     { cta, env : Thr }
-  let places := (ths.map (·.1)).eraseDups
   let bytes := V.vars.flatMap fun v => match v.space with
     | .shared => ctas.flatMap fun k => (List.range v.size).map fun b => (Loc.byte v.name (some (k, none)) b, none)
     | .local => places.flatMap fun (c, t) => (List.range v.size).map fun b => (Loc.byte v.name (some (c, some t)) b, none)
     | _ => (List.range v.size).map fun b => (Loc.byte v.name none b,
       if b < 128 && L.tmaps.any fun d => names[d.varId]? == some v.name then none
       else some (v.initByte b))
-  pure ⟨{ threads, bytes, clusters := K, answer := clcAnswer K }, V, L,
+  pure ⟨{ threads, bytes, clusters := K }, V, L,
     (0 :: lits).eraseDups, st.warned⟩
 
 end Lachesis.Front

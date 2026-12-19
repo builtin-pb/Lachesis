@@ -1,7 +1,7 @@
 name Reader lane's fence.proxy.async.shared::cta before a default (.release.cta) remote arrive races with the peer CTA's bulk refill even when the refiller waits with .acquire.cluster
 records PTX S:7099-7104 (scope of moral strength), S:27088-27096 (proxy fence composes with synchronization), S:29939-29947 (acquiring mbarrier.try_wait); repaired twin of proxies/remote-reader-cta-proxy-fence-default-arrive-refill-held (T142c, T424, T465c, T465d)
 status PTX (not run: T465's refiller waited with .relaxed.cluster plus fence.acquire.cluster, kept in remote-reader-cta-proxy-fence-default-arrive-refill-held)
-note Repaired twin of proxies/remote-reader-cta-proxy-fence-default-arrive-refill-held (#1253): T465's refiller waits on empty with mbarrier.try_wait.parity.relaxed.cluster followed by fence.acquire.cluster, which forms no acquire pattern in PTX (S:29939-29947) or the model (D-RQ), so that file also races on the refiller's wait even if rank 1 arrives .release.cluster. Replacing rank 0's wait with mbarrier.try_wait.parity.acquire.cluster leaves rank 1's default (.release.cta) remote arrive as the sole fault: its .release.cluster twin is clean.
+note Repaired twin of proxies/remote-reader-cta-proxy-fence-default-arrive-refill-held (#1253): T465's refiller waits on empty with mbarrier.try_wait.parity.relaxed.cluster followed by fence.acquire.cluster, an acquire pattern (S:7184-7186; the model's D-RQ, which denied it, was retired), so that file's race rests, as this one's, on rank 1's default (.release.cta) remote arrive. Replacing rank 0's wait with mbarrier.try_wait.parity.acquire.cluster leaves rank 1's default (.release.cta) remote arrive as the sole fault: its .release.cluster twin is clean.
 expect bad
 grid 2
 cluster 2

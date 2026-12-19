@@ -39,8 +39,7 @@ namespace Timeline
 structure Handoffs (D : Timeline ℓ B E) (c : Nat) (d : KDecoded) (f : Profile ℓ runs)
     (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) : Prop where
   events : (ℓ.prog d).Executes runs G
-  body : ∀ {t p i e}, D.touch t p i e → G.IsBodyAccess e
-  issued : ∀ {t p i e}, D.touch t p i e → G.issueOf e = some i
+  edge : ∀ {t p i e}, D.touch t p i e → G.IssueEdge i e
   read : ∀ {t p i e}, D.touch t p i e → G.Reads e → G.operand? e ≠ none
   write : ∀ {t p i e}, D.touch t p i e → G.Writes e → ∃ fp n, G.ev e = .unit i ⟨fp,.write .weak n⟩
   product : ∀ {t i e b o j}, D.acc t i e b o j →
@@ -59,19 +58,19 @@ structure Handoffs (D : Timeline ℓ B E) (c : Nat) (d : KDecoded) (f : Profile 
   pv_qk : ∀ {b b' j k}, j < 8 → D.group b = D.group b' → D.phase b < D.phase b' →
     D.mul b true j < D.mul b' false k
   publish : ∀ {t u i q w x b b' j k o op row col},
-    D.acc t i w b o j → D.move u q x b' k op row col → G.IsBodyAccess w → G.IsBodyAccess x →
+    D.acc t i w b o j → D.move u q x b' k op row col → G.obj w = false → G.obj x = false →
     op.output = o → D.group b = D.group b' → D.phase b ≤ D.phase b' → G.BaseCause w x
   release : ∀ {t u i q w x b b' j k o op row col},
-    D.move t i w b j op row col → D.acc u q x b' o k → G.IsBodyAccess w → G.IsBodyAccess x →
+    D.move t i w b j op row col → D.acc u q x b' o k → G.obj w = false → G.obj x = false →
     op.output = o → D.group b = D.group b' → D.phase b < D.phase b' → G.BaseCause w x
   supply : ∀ {t u i q w x b b' j k row col},
-    D.move t i w b j .pack row col → D.feed u q x b' k col → G.IsBodyAccess w → G.IsBodyAccess x →
+    D.move t i w b j .pack row col → D.feed u q x b' k col → G.obj w = false → G.obj x = false →
     D.group b = D.group b' → D.phase b ≤ D.phase b' → G.BaseCause w x
   reuse : ∀ {t u i q w x b b' j k op row col},
-    D.feed t i w b j col → D.move u q x b' k op row col → G.IsBodyAccess w → G.IsBodyAccess x →
+    D.feed t i w b j col → D.move u q x b' k op row col → G.obj w = false → G.obj x = false →
     op.output = false → D.group b = D.group b' → D.phase b < D.phase b' → G.BaseCause w x
   consume : ∀ {t u i q w x b b' j k col},
-    D.acc t i w b false j → D.feed u q x b' k col → G.IsBodyAccess w → G.IsBodyAccess x →
+    D.acc t i w b false j → D.feed u q x b' k col → G.obj w = false → G.obj x = false →
     D.group b = D.group b' → D.phase b ≤ D.phase b' → G.BaseCause w x
   serial : ∀ {t p r i q w x}, D.touch t p i w → D.touch t r q x → i = q ∨ G.po i q ∨ G.po q i
   classify : ∀ {t p i x row col}, D.touch t p i x → G.In x (.cell c row col) →
@@ -101,7 +100,7 @@ theorem space_cell (row col : Nat) : G.space (.cell c row col) = .tmem := by
 
 /-- The first MMA of a block gives a prior write for its later
 reductions, and also for the next block's accumulating PV. -/
-theorem earlier (h : D.acc t i e b isO j) (hx : D.touch t p i e)
+theorem earlier (h : D.acc t i e b isO j)
     (ho : G.operand? e = some .acc) (hy : D.touch t r q x)
     (ha : D.acc t q x b' isO 0) (hw : G.Writes x) (hl : G.In x (.cell c row col))
     (hg : D.group b' = D.group b) (hp : D.mul b' isO 0 < D.mul b isO j) :
@@ -109,7 +108,7 @@ theorem earlier (h : D.acc t i e b isO j) (hx : D.touch t p i e)
   obtain ⟨_,_,pi,⟨_,hi⟩,_⟩ := H.product h
   obtain ⟨_,_,pq,⟨_,hq⟩,_⟩ := H.product ha
   have hpo := pq.po H.events.upTo pi hp
-  refine ⟨_,_,_,_,hy,hw,hl,Exec.Pipe.toBase ⟨H.body hy,H.body hx,_,_,_,_,hq,hi,hpo,?_⟩⟩
+  refine ⟨_,_,_,_,hy,hw,hl,Exec.Pipe.toBase ⟨_,_,_,_,hq,hi,hpo,?_⟩⟩
   simp [pipes,ho,H.writes_none hy hw,hg]
 
 theorem covered (h : D.touch t p i e) (hl : G.In e (.cell c row col)) (hr : G.Reads e)
@@ -126,9 +125,9 @@ private theorem serial_pipe {a a' : AsyncOp} (hx : D.touch t p i e) (hy : D.touc
     (hf : pipes (a,G.operand? e) (a',G.operand? x)) (hb : pipes (a',G.operand? x) (a,G.operand? e)) :
     G.BaseCause e x ∨ G.BaseCause x e := by
   rcases H.serial hx hy with rfl | hp | hp
-  · exact (hne ⟨i,H.issued hx,H.issued hy⟩).elim
-  · exact .inl (Exec.Pipe.toBase ⟨H.body hx,H.body hy,i,q,a,a',hi,hq,hp,hf⟩)
-  · exact .inr (Exec.Pipe.toBase ⟨H.body hy,H.body hx,q,i,a',a,hq,hi,hp,hb⟩)
+  · exact (hne ⟨i,(H.edge hx).2,(H.edge hy).2⟩).elim
+  · exact .inl (Exec.Pipe.toBase ⟨i,q,a,a',hi,hq,hp,hf⟩)
+  · exact .inr (Exec.Pipe.toBase ⟨q,i,a',a,hq,hi,hp,hb⟩)
 
 private theorem accumulators (hx : D.touch t p i e) (hy : D.touch u r q x)
     (hne : ¬G.SameUnit e x) (hw : G.operand? e = none) (hg : D.group b = D.group b')
@@ -159,27 +158,27 @@ private theorem acc_lane (hx : D.touch t p i e) (hy : D.touch u r q x) (hg : D.g
     (ha : D.acc t i e b op.output j) (hb : D.move u q x b' k op row col) :
     G.BaseCause e x ∨ G.BaseCause x e := by
   rcases le_or_gt (D.phase b) (D.phase b') with hn | hn
-  · exact .inl (H.publish ha hb (H.body hx) (H.body hy) rfl hg hn)
-  · exact .inr (H.release hb ha (H.body hy) (H.body hx) rfl hg.symm hn)
+  · exact .inl (H.publish ha hb (H.edge hx).1 (H.edge hy).1 rfl hg hn)
+  · exact .inr (H.release hb ha (H.edge hy).1 (H.edge hx).1 rfl hg.symm hn)
 
 private theorem acc_feed (hx : D.touch t p i e) (hy : D.touch u r q x)
     (hw : G.operand? e = none) (hg : D.group b = D.group b')
     (ha : D.acc t i e b false j) (hb : D.feed u q x b' k col) :
     G.BaseCause e x ∨ G.BaseCause x e := by
   rcases le_or_gt (D.phase b) (D.phase b') with hn | hn
-  · exact .inl (H.consume ha hb (H.body hx) (H.body hy) hg hn)
+  · exact .inl (H.consume ha hb (H.edge hx).1 (H.edge hy).1 hg hn)
   obtain ⟨en,_,pa,⟨_,hi⟩,_⟩ := H.product ha
   obtain ⟨en',hj,pb,hu,ht,_⟩ := H.pack hb
   obtain rfl := en.eq en'
   have hp := pb.po H.events.upTo pa (H.pv_qk hj hg.symm hn)
-  exact .inr (Exec.Pipe.toBase ⟨H.body hy,H.body hx,_,_,_,_,hu,hi,hp,by rw [ht,hw]; rfl⟩)
+  exact .inr (Exec.Pipe.toBase ⟨_,_,_,_,hu,hi,hp,by rw [ht,hw]; rfl⟩)
 
 private theorem pack_feed (hx : D.touch t p i e) (hy : D.touch u r q x)
     (hg : D.group b = D.group b') (ha : D.move t i e b j .pack row col) (hb : D.feed u q x b' k col) :
     G.BaseCause e x ∨ G.BaseCause x e := by
   rcases le_or_gt (D.phase b) (D.phase b') with hn | hn
-  · exact .inl (H.supply ha hb (H.body hx) (H.body hy) hg hn)
-  · exact .inr (H.reuse hb ha (H.body hy) (H.body hx) rfl hg.symm hn)
+  · exact .inl (H.supply ha hb (H.edge hx).1 (H.edge hy).1 hg hn)
+  · exact .inr (H.reuse hb ha (H.edge hy).1 (H.edge hx).1 rfl hg.symm hn)
 
 theorem order (hx : D.touch t p i e) (hy : D.touch u r q x)
     (hl : G.In e (.cell c row col)) (hl' : G.In x (.cell c row col))

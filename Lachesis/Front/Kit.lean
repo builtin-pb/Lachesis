@@ -12,7 +12,7 @@ The general part of the front end, which reads PTX text straight into the model'
   the syntax's order, each at the type it gives (`dst`, `src`, `mem`, `tmem`, `label`). Then `done` fails the statement
   if anything is left unread, so nothing the text says is dropped.
 * **Names** (`Names`): what each name in scope stands for by its innermost declaration (`Bind`), a register with its id
-  and declared type, a laid-out variable (`Front.Var`) or a call's argument.
+  and declared type, a laid-out variable (`Front.Var`) or a call's `.param` variable (`Bind.frame`).
 * **For the checker:** the numbers the operands name (`Rest.lits`: each literal at its type, each address offset), in
   reading order, the values the search tries (`Runner.domOf`).
 
@@ -49,8 +49,7 @@ space (S:1874–1903), and a string literal is kept whole. `none` on an unclosed
 def lexAux : List Char → LexMode → List Tok → Option (List Tok)
   | [], .code w, out => some ((pushWordRev w out).reverse)
   | [], .line, out => some out.reverse
-  | [], .block, _ => none
-  | [], .str _, _ => none
+  | [], _, _ => none
   | '\n' :: cs, .line, out => lexAux cs (.code []) out
   | _ :: cs, .line, out => lexAux cs .line out
   | '*' :: '/' :: cs, .block, out => lexAux cs (.code []) out
@@ -92,30 +91,29 @@ def parseIntLit? (s : String) : Option Int :=
     let nat? : Option Nat := match cs with
       | '0' :: 'x' :: ds@(_ :: _) | '0' :: 'X' :: ds@(_ :: _) => digits? 16 ds
       | '0' :: 'b' :: ds@(_ :: _) | '0' :: 'B' :: ds@(_ :: _) => digits? 2 ds
-      | '0' :: ds@(_ :: _) => digits? 8 ds
+      | '0' :: ds => digits? 8 ds
       | ds@(_ :: _) => digits? 10 ds
       | [] => none
     nat?.map fun n => if neg then -(n : Int) else (n : Int)
 
 /-- A decimal floating-point literal's exact value (S:2440–2442): digits with an optional decimal point and an optional
-signed exponent, at least one of the two (else it is an integer), and an optional `-`. An exponent written beyond ±1000
-is not read, a bound on the reader's work. -/
+exponent, at least one of the two (else it is an integer). Either number can have a leading `-`. A `+` is a separate
+token (`isWordChar`). An exponent written beyond ±1000 is not read, a bound on the reader's work. -/
 def decimalLit? (s : String) : Option Float.Ex := do
-  let (neg, cs) := match s.toList with | '-' :: cs => (true, cs) | cs => (false, cs)
+  let sign : List Char → Bool × List Char := fun | '-' :: cs => (true, cs) | cs => (false, cs)
+  let (neg, cs) := sign s.toList
   let (man, ex) := match cs.span (fun c => c != 'e' && c != 'E') with | (m, []) => (m, none) | (m, _ :: e) => (m, some e)
   let (ip, fp) := match man.span (· != '.') with | (i, []) => (i, none) | (i, _ :: f) => (i, some f)
   guard (fp.isSome || ex.isSome)
-  let ds := ip ++ fp.getD []
-  guard (!ds.isEmpty && ds.all Char.isDigit)
+  let decimal := fun (ds : List Char) => if ds.isEmpty then none else digits? 10 ds
   let e : Int ← match ex with
     | none => pure 0
     | some es =>
-      let (sg, es) := match es with | '-' :: r => (true, r) | '+' :: r => (false, r) | r => (false, r)
-      guard (!es.isEmpty && es.all Char.isDigit)
-      let k ← digits? 10 es
+      let (sg, es) := sign es
+      let k ← decimal es
       pure (if sg then -(k : Int) else k)
   guard (e.natAbs ≤ 1000)
-  let m ← digits? 10 ds
+  let m ← decimal (ip ++ fp.getD [])
   let e := e - (fp.getD []).length
   pure (if 0 ≤ e then .num neg (m * 10 ^ e.toNat) 1 0 else .num neg m (10 ^ e.natAbs) 0)
 
@@ -143,7 +141,6 @@ def readOpds (ts : List Tok) : Option (List Opd × List Tok) := go (ts.length + 
 where
   /-- One operand and the tokens after it. -/
   opd : Nat → List Tok → Option (Opd × List Tok)
-    | 0, _ => none
     | n + 1, .punct '[' :: ts => do
       let (xs, ts) ← go n ts
       match ts with | .punct ']' :: ts => pure (.mem xs, ts) | _ => none
@@ -176,15 +173,14 @@ structure Stmt where
   opds : List Opd
   deriving Repr
 
-/-- A statement from its tokens, the last of which is `;`. -/
+/-- A statement from its tokens up to but excluding `;`. -/
 def Stmt.of (ts : List Tok) : Option Stmt := do
   let (g, ts) := match ts with
     | .punct '@' :: .punct '!' :: .word p :: ts => (some (p, false), ts)
     | .punct '@' :: .word p :: ts => (some (p, true), ts)
     | ts => (none, ts)
   let .word op :: ts := ts | none
-  let (os, rest) ← if ts == [.punct ';'] then some ([], ts) else readOpds ts
-  if rest != [.punct ';'] then none
+  let (os, []) ← if ts.isEmpty then some ([], []) else readOpds ts | none
   pure ⟨g, op.splitOn ".", os⟩
 
 /-! ## Special registers and scopes -/
@@ -225,8 +221,9 @@ with the lines a call reads as: none for `vprintf`, which `printf` calls, and `t
 Departure from PTX (premise, both): D-RT. A call runs its callee's body until `ret` (S:26458–26459), and an `.extern`
 callee's body is not in the module: these two are the runtime's. The premise: `vprintf` "prints formatted output from a
 kernel to a host-side output stream" (CUDA C++ Programming Guide 12.6, §7.35) and writes no memory or register the
-program reads. Its result, "the number of arguments parsed" (§7.35), is never read (a read of a call's argument is
-refused by name, `varNamed`). Looser: its reads of the format string and the arguments are no events, so a race on them,
+program reads. Its result, "the number of arguments parsed" (§7.35), is never written: its return variable's bytes
+are registers no line writes, so a read of them has no step (D82). Looser: its reads of the format string and the
+arguments are no events, so a race on them,
 or an invalid pointer among them, is not judged. Stricter: `__assertfail` "stops the kernel execution" (§7.32), as
 `trap` aborts it (S:46405), but here a run reaching it is undefined (`Instr.trap`), so the program is bad where the
 guide gives the stop. PTX: S:26458–26459. Basis: the guide; on B300, H200 and A100 an asserting thread never ran its
@@ -236,11 +233,13 @@ def runtime : List (String × List (Instr Reg)) := [("vprintf", []), ("__assertf
 /-! ## The reader -/
 
 /-- What a name in scope stands for: a register, with its declaration's id and type (S:4283–4298); a variable as the
-layout places it (`Front.Var`); or a call's argument, a function-scoped `.param` variable, per-thread and read-write,
-"that serve[s] as function call arguments" (S:3083–3088). A call's argument is laid out nowhere, since the calls the
-reader takes read none (`runtime`, D-RT): `st.param` writes one as no line (`Memory.lean`'s `st`), and nothing reads one
-(`varNamed`). -/
-inductive Bind | reg (id : Nat) (t : PTX.Ty) | var (v : Var) | arg
+layout places it (`Front.Var`); or a call's frame variable, a function-scoped `.param` variable: a caller's argument or
+return variable, or a device function's `.param` formal, which stands for its call's actual. It is per-thread and
+read-write (S:3083–3088), and PTX code "should make no assumptions about the relative locations or ordering of .param
+space variables" (S:3104–3107), whose bytes the ABI passes in registers or on the stack: so its bytes are registers of
+their own, lowest first, which `st.param` writes (`unpack`) and `ld.param` reads (`packInto`), and which no address
+names (`varNamed`). -/
+inductive Bind | reg (id : Nat) (t : PTX.Ty) | var (v : Var) | frame (bytes : List Reg)
 
 /-- What a statement is read against: each name in scope, by its innermost declaration ("any variable declared within a
 scope is not available outside the scope", S:26277–26280; ptxas binds registers and variables alike to the innermost
@@ -311,10 +310,9 @@ def syncAligned : R Unit := do
 /-- An optional qualifier. -/
 def flag (q : String) : R Bool := do pure (← one [(q, ())]).isSome
 
-/-- Qualifiers `qs`, at most one present, read and given no meaning. `why` says why, citing PTX or a departure; an
+/-- Qualifiers `qs`, at most one present, read and given no meaning. `_why` says why, citing PTX or a departure; an
 untrusted lint checks that every call cites an `S:` line or a `D<n>`. -/
-def ignore (qs : List String) (why : String) : R Unit := do
-  let _ := why
+def ignore (qs : List String) (_why : String) : R Unit := do
   let _ ← one (qs.map fun q => (q, ()))
 
 /-- The instruction type and its spelling, one of `xs`: the first type qualifier (`PTX.types`) not yet read, so that two
@@ -394,33 +392,31 @@ def regWidth (t : PTX.Ty) (xs : List Opd) : R Nat := do
 
 /-- A literal's value at type `t` (S:2405–2412, S:2400–2402). An integer is taken modulo `2^w`, a negative one as its
 two's complement; at `.pred`, 0 is false and any other value true. `0f` or `0d` with 8 or 16 hexadecimal digits is a 32-
-or 64-bit float's bits (S:2438–2441), only at its own width: PTX converts a 64-bit constant to the type at its use
-(S:2436–2438), and ptxas 13.3 accepts `0d` at `.f32` and `0f` at `.f64`, a conversion not read here, so refused. A
-decimal literal (`decimalLit?`) at a floating-point type is its value's bits where the type holds the value exactly,
-so that no conversion rounds it (its roundings toward zero and toward +∞ agree); one that would round, or at a type
-not floating-point, is refused. -/
+or 64-bit float's bits (S:2438–2441), at a bit-size or floating-point type of its width those bits. A floating-point
+literal is otherwise "converted to the appropriate floating-point size … at its use" (S:2436–2438): a decimal one
+(`decimalLit?`), or a `0f` or `0d` one at a floating-point type of another width, is its value's bits where the type
+holds the value exactly, so that no conversion rounds it (its roundings toward −∞ and toward +∞ agree). One that would
+round, as PTX names no rounding, a NaN, or one at a type not floating-point, is refused. -/
 def litAt (t : PTX.Ty) (s : String) : Option (Except String Nat) :=
   let hex := fun (n : Nat) (cs : List Char) => if cs.length == n then digits? 16 cs else none
   match parseIntLit? s, s.toList with
   | some v, _ =>
     if t matches .f .. then some (.error s!"{s}: an integer literal at a floating-point type") else -- ptxas
-    some (.ok (match t.kind with | .pred => if v = 0 then 0 else 1 | .bits w => (v % 2 ^ w).toNat))
+    some (.ok (match t.kind with | .pred => if v = 0 then 0 else 1 | .bits w => ofInt w v))
   | none, '0' :: c :: cs =>
     let w := if c == 'f' || c == 'F' then 32 else if c == 'd' || c == 'D' then 64 else 0
-    if w == 0 then decimalAt else (hex (w / 4) cs).map fun n =>
+    if w == 0 then (decimalLit? s).map exactAt else (hex (w / 4) cs).map fun n =>
       if t.kind == .bits w && (t matches .b _ || t matches .f _ 1) then .ok n
-      else .error s!"refused: {s}: a {w}-bit float literal at another type (converted, S:2436-2438)"
-  | none, _ => decimalAt
+      else exactAt ((if w == 32 then Float.f32 else Float.f64).ex false n)
+  | none, _ => (decimalLit? s).map exactAt
 where
-  decimalAt : Option (Except String Nat) := (decimalLit? s).map fun x =>
+  exactAt (x : Float.Ex) : Except String Nat :=
     let exact := match t with
-      | .f f 1 => match f.round .rz false false x, f.round .rp false false x with
-        | some a, some b => if a == b then some a else none
-        | _, _ => none
+      | .f f 1 => (f.round .rm false false x).filter fun a => f.round .rp false false x == some a
       | _ => none
     match exact with
     | some a => .ok a
-    | none => .error s!"refused: {s}: a decimal literal its type does not hold exactly (converted, S:2433-2442)"
+    | none => .error s!"refused: {s}: a floating-point literal its type does not hold exactly (converted, S:2433-2442)"
 
 /-- A constant offset `k` added to an address, a signed 32-bit integer (S:5588–5595): `[a+k]`, and `mov`'s and `cvta`'s
 `var+imm` (S:17009, S:19543). Nonnegative offsets are recorded for the checker's address literals. -/
@@ -435,7 +431,7 @@ variable (D-LAY, `Vars.of`; S:5592–5595, S:19571–19573; T1010, T1011). -/
 def varAt (v : Var) (k : Int) : R (Src Reg) := do
   let k ← disp k
   if k < 0 then throw s!"a negative offset from {v.name}"
-  if k ≥ 2 ^ 18 then
+  if k ≥ slotSize then
     refuse s!"an offset of 2^18 or more from {v.name} (D-LAY, S:5592–5595, S:19571–19573; T1010, T1011)"
   let n := v.base + k.toNat
   pure (if v.space == .shared then .shared n else .imm n)
@@ -444,7 +440,8 @@ def varAt (v : Var) (k : Int) : R (Src Reg) := do
 def varNamed (s : String) : R Var := do
   match (← read).name s with
   | some (.var v) => pure v
-  | some .arg => refuse s!"{s}, a call's argument, read (S:3083-3088; no call the reader takes writes one, D-RT)"
+  | some (.frame _) =>
+    refuse s!"the address of {s}, a call's .param variable (a device function's formal's is moved to .local, S:3245-3251)"
   | _ => throw s!"{s}: no variable"
 
 /-- A source at type `t` (S:5569–5606): a register of its kind, a literal (`litAt`), a variable's address `x` or
@@ -453,8 +450,7 @@ def srcOf (t : PTX.Ty) : Opd → R (Src Reg)
   | .word s => do
     match (← read).name s, litAt t s with
     | some (.reg ..), _ => pure (.reg (← regNamed (· == t.kind) s).1)
-    | some (.var v), _ => varAt v 0
-    | some .arg, _ => varAt (← varNamed s) 0
+    | some _, _ => varAt (← varNamed s) 0
     | none, some (.ok n) => do lit n; pure (.imm n)
     | none, some (.error e) => throw e
     | none, none => throw s!"{s}: no variable or register"
@@ -463,7 +459,7 @@ def srcOf (t : PTX.Ty) : Opd → R (Src Reg)
 
 def src (t : PTX.Ty) : R (Src Reg) := do srcOf t (← next)
 
-/-- An operand's integer literal, unconverted: an operand ptxas range-checks (a membermask, `natLit?`'s). -/
+/-- An operand's integer literal, unconverted: an operand whose reader checks its value (a membermask, `natLit?`'s). -/
 def rawLit? : Opd → Option Int
   | .word s => parseIntLit? s
   | _ => none
@@ -484,6 +480,10 @@ def predSrcOf : Opd → R (Src Reg × Bool)
 
 def predSrc : R (Src Reg × Bool) := do predSrcOf (← next)
 
+/-- A predicate source `c`, negated where `neg` (`predSrcOf`), taken into the fresh register `r`: `c`, or its
+complement (S:7735–7769). -/
+def predInto (r : Reg) (c : Src Reg) (neg : Bool) : Instr Reg := .alu (.xor 1) r [c, .imm (if neg then 1 else 0)]
+
 /-- One of the spellings `xs`, as written. -/
 def oneOf (xs : List String) : R (Option String) := one (xs.map fun x => (x, x))
 
@@ -503,12 +503,15 @@ def addrOf (what : String) : Opd → R (String × Int)
   | _ => throw s!"{what} expected"
 
 /-- A memory operand `[a]` or `[a+k]` in window `w` (S:5569–5661): a 32- or 64-bit register's value plus `k` at its
-width (`Src.disp`), or a variable's address plus `k`, the variable in `w` (`holds`). -/
+width (`Src.disp`), or a variable's address plus `k`, the variable in `w` (`holds`). Refused by name: an address register
+of another width, which PTX allows (S:5569–5606) without saying how it extends to the module's address size
+(S:48415–48426); ptxas 13.3 takes a 16-bit one with a warning. -/
 def memOf (w : Win) (o : Opd) : R (Src Reg) := do
   let (s, k) ← addrOf "an address" o
   if let some (.reg id t) := (← read).name s then
     if let .bits rw := t.kind then
-      if rw != 32 && rw != 64 then refuse s!"ill-formed: {s}, an address register of {rw} bits (S:5569-5606)"
+      if rw != 32 && rw != 64 then
+        refuse s!"{s}, an address register of {rw} bits, whose extension to an address PTX leaves unsaid (S:5569-5606, S:48415-48426; ptxas 13.3 warns)"
       let r ← regOf id
       let k ← disp k
       return .disp r rw k
@@ -517,6 +520,24 @@ def memOf (w : Win) (o : Opd) : R (Src Reg) := do
   varAt v k
 
 def mem (w : Win) : R (Src Reg) := do memOf w (← next)
+
+/-- The bytes, from byte `k` on, of the call's frame variable (`Bind.frame`) an address `[x]` (from byte 0) or `[x+k]`
+names (S:5580–5594); none where it names none, or there is no operand. -/
+def frameAt? : Option Opd → R (Option (List Reg))
+  | some (.mem [.word s]) => named s 0
+  | some (.mem [.sum s k]) => do named s (← liftExcept (intOf k))
+  | _ => pure none
+where
+  named (s : String) (k : Int) : R (Option (List Reg)) := do
+    let some (.frame bs) := (← read).name s | return none
+    if k < 0 then throw s!"a negative offset in {s}"
+    pure (some (bs.drop k.toNat))
+
+/-- The lines setting `d` to the `w`-bit sources `xs`, the first lowest, as `mov`'s pack does (S:17107–17125): the
+first, then each next one above those before it (`AluOp.pack`). -/
+def packInto (w : Nat) (d : Reg) : List (Src Reg) → List (Instr Reg)
+  | [] => []
+  | x :: xs => .alu .mov d [x] :: xs.zipIdx.map fun (c, i) => .alu (.pack (w * (i + 1))) d [.reg d, c]
 
 /-- A Tensor Memory address `[t+k]` (S:38627–38641): a 32-bit register and `k` as a 32-bit pattern. -/
 def tmemOf (o : Opd) : R (Src Reg × Nat) := do
@@ -544,14 +565,14 @@ def srcS (t : PTX.Ty) (o : Opd) : R (Src Reg) := do
 
 /-- A membermask is a 32-bit integer (`shfl.sync` S:17328, `bar.warp.sync` S:26856, `vote.sync` S:28386, `redux.sync`
 S:28563, `elect.sync` S:28685): a `.b32`, `.u32` or `.s32` register read at the step, or a signed or unsigned 32-bit
-integer literal. A literal is converted to 32 bits (S:2409–2412), so `-1` is every lane. A partial literal mask is
+integer literal. A literal is converted to 32 bits (S:2409–2412), so `-1` is every lane (ptxas 13.3 converts a wider
+one alike). A partial literal mask is
 refused by name (D-WARP); a register mask that is not full has no step (`Step.meetStep`). -/
 def maskOpd (o : Opd) : R (Src Reg) := do
   if let some v := rawLit? o then
-    if -2 ^ 31 ≤ v ∧ v < 2 ^ 32 then
-      if (v % 2 ^ 32).toNat != full then refuse "a partial membermask (D-WARP)"
-      lit full
-      return .imm full
+    if ofInt 32 v != full then refuse "a partial membermask (D-WARP)"
+    lit full
+    return .imm full
   else if let .word s := o then
     if let some (.reg id t) := (← read).name s then
       if t.int && t.width == 32 then return .reg (← regOf id)
@@ -566,12 +587,15 @@ def label : R String := do
 
 /-- What a statement reads as: the lines the thread runs (an instruction with the lines it needs before and after it),
 a branch to a label or through a `.branchtargets` table (S:26343–26406), resolved where the program's labels are
-placed, or an mbarrier query with its `.sem.scope` (S:29945–29951), whose meaning is its loop's (`Loop.lean`). -/
+placed, an mbarrier query with its `.sem.scope` (S:29945–29951), whose meaning is its loop's (`Loop.lean`), or a
+return, which resumes the caller after its call (`readBody`) and in an entry exits the thread (S:26549, S:26558;
+`bodyLines`). -/
 inductive Out
   | ins (is : List (Instr Reg))
   | bra (l : String)
   | brx (idx : Reg) (table : String)
   | query (o : Rd) (sc : Scope) (d : Reg) (a : Src Reg) (ph : Phase) (par : Src Reg) (hint : Option (Src Reg))
+  | ret
   deriving Repr
 
 /-- An instruction form: reads its qualifiers and operands and gives the lines. -/
@@ -589,12 +613,15 @@ def lookupForm (table : List (String × Form)) (op : List String) : Option (Form
 
 /-- A statement read: its guard (S:7735–7769) and what its entry reads, with nothing left unread. A predicated statement
 that lowers to no instruction is refused by name (`SURFACE.md`, Refusals by name): its guard reads its predicate
-register (S:7742–7745), which no line would read.
+register (S:7742–7745), which no line would read. So is one whose lowering writes its guard's register on a line
+before its last (an ALU line, the only kind a lowering writes a predicate with before its last): every line reads the
+guard, which PTX reads once (S:7741–7745), so a later line would not run.
 
 A statement with `.L2::cache_hint` names its 64-bit `cache_policy` in its last operand, in each instruction the table
 reads that PTX gives the qualifier (`ld` S:17922–17930, `ld.global.nc` S:18158–18166, `st` S:18412–18420, `cp.async`
 S:20925–20930, `cp.async.bulk` S:21299–21307, `cp.reduce.async.bulk` S:21591–21596, `cp.async.bulk.tensor`
-S:22481–22486, `cp.reduce.async.bulk.tensor` S:22742–22747, `atom` S:27522–27531, `red` S:27925–27934). The rest is
+S:22481–22486, `cp.reduce.async.bulk.tensor` S:22742–22747, `cp.async.bulk.prefetch.tensor` S:22812–22814,
+S:22915–22920, `atom` S:27522–27531, `red` S:27925–27934). The rest is
 read as the statement without the hint, after a line that checks the policy (`Instr.policy`, D-POL). -/
 def readStmt (table : List (String × Form)) (E : Names) (st : Stmt) : DM (Guard Reg × Out × Rest) := do
   let some (f, qs) := lookupForm table st.op | throw s!"not in the table: {".".intercalate st.op}"
@@ -610,12 +637,16 @@ def readStmt (table : List (String × Form)) (E : Names) (st : Stmt) : DM (Guard
     let some p := st.opds.getLast? | throw "a cache_policy expected"
     pure (.ins (.policy (← srcOf (.b 64) p) :: is))
   let (o, r) ← tryCatch ((read.run { E with guarded := st.guard.isSome }).run
-      { quals := if hinted then qs.erase "L2::cache_hint" else qs,
+      { quals := qs.erase "L2::cache_hint",
         opds := if hinted then st.opds.dropLast else st.opds }) fun e =>
     throw s!"{e}: `{".".intercalate st.op}`"
   match g, o with
   | some _, .ins [] =>
     throw s!"refused: a predicated statement that lowers to no instruction (its guard reads its predicate, S:7742-7745): `{".".intercalate st.op}`"
+  | some (p, _), .ins is =>
+    if is.dropLast.any fun | .alu _ d _ => d == p | _ => false then
+      throw s!"refused: a predicated statement writing its guard before another destination (the guard is read once, S:7741-7745): `{".".intercalate st.op}`"
+    else pure (g, o, r)
   | _, _ => pure (g, o, r)
 
 end Lachesis.Front

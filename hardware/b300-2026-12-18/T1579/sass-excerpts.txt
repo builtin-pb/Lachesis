@@ -1,0 +1,31 @@
+c-13.3/test-c.sass _Z4kernijji @2540: SYNCS.PHASECHK.TRANS64 P0, [UR5], R6  [wbar 0]
+    2550 MEMBAR.ALL.CTA                                               wbar 7 rbar 1 wait 000000
+    2560 STS [UR5+0x80], R7                                           wbar 7 rbar 2 wait 000010
+    qwait: none; ord: ['MEMBAR.ALL.CTA']; branch: none
+c-13.3/test-c.sass _Z4kernijji @25e0: SYNCS.PHASECHK.TRANS64 P0, [UR5], R6  [wbar 0]
+    25f0 STS [UR5+0x80], R7                                           wbar 7 rbar 3 wait 000000
+    qwait: none; ord: none; branch: none
+c-13.3/test-c.sass _Z4kernijji @2670: SYNCS.PHASECHK.TRANS64 P0, [UR5], R6  [wbar 0]
+    2680 SEL R4, RZ, 0x1, !P0                                         wbar 7 rbar 7 wait 000001
+    2690 MEMBAR.ALL.CTA                                               wbar 7 rbar 0 wait 000000
+    26a0 NOP                                                          wbar 7 rbar 7 wait 111111
+    26b0 STS [UR5+0x80], R7                                           wbar 7 rbar 0 wait 000000
+    qwait: 2680 SEL R4, RZ, 0x1, !P0; ord: ['MEMBAR.ALL.CTA', 'NOP']; branch: none
+c-13.3/test-c.sass _Z4kernijji @29e0: SYNCS.PHASECHK.TRANS64 P0, [UR5], R6  [wbar 0]
+    29f0 STS [UR5+0x1108], R4                                         wbar 7 rbar 1 wait 000000
+    qwait: none; ord: none; branch: none
+c-12.9/test-c.sass _Z4kernijji @2530: SYNCS.PHASECHK.TRANS64 P0, [UR5], R7  [wbar 0]
+    2540 MEMBAR.ALL.CTA                                               wbar 7 rbar 2 wait 000000
+    2550 STS [UR5+0x80], R17                                          wbar 7 rbar 2 wait 000100
+    qwait: none; ord: ['MEMBAR.ALL.CTA']; branch: none
+c-12.9/test-c.sass _Z4kernijji @25d0: SYNCS.PHASECHK.TRANS64 P0, [UR5], R7  [wbar 0]
+    25e0 STS [UR5+0x80], R17                                          wbar 7 rbar 3 wait 000000
+    qwait: none; ord: none; branch: none
+c-12.9/test-c.sass _Z4kernijji @2660: SYNCS.PHASECHK.TRANS64 P0, [UR5], R7  [wbar 0]
+    2670 SEL R4, RZ, 0x1, !P0                                         wbar 7 rbar 7 wait 000001
+    2680 MEMBAR.ALL.CTA                                               wbar 7 rbar 0 wait 000000
+    2690 STS [UR5+0x80], R17                                          wbar 7 rbar 0 wait 000001
+    qwait: 2670 SEL R4, RZ, 0x1, !P0; ord: ['MEMBAR.ALL.CTA']; branch: none
+c-12.9/test-c.sass _Z4kernijji @29c0: SYNCS.PHASECHK.TRANS64 P0, [UR5], R7  [wbar 0]
+    29d0 STS [UR5+0x1108], R4                                         wbar 7 rbar 4 wait 000000
+    qwait: none; ord: none; branch: none

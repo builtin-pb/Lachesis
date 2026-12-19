@@ -26,7 +26,7 @@ private theorem same (tw : D.touch t p i w) (tx : D.touch t p' q x)
   have hg := List.getElem?_eq_getElem hn
   obtain ⟨⟨_,one⟩,single⟩ := record hg hp
   obtain rfl := atW.same_event atX F.events.upTo hg hp one
-  exact ⟨rfl,fun hw hx => F.events.unit_write_unique hg he single (F.issued tw) (F.issued tx)
+  exact ⟨rfl,fun hw hx => F.events.unit_write_unique hg he single (F.edge tw).2 (F.edge tx).2
     ⟨hw,F.not_reads tw hw⟩ ⟨hx,F.not_reads tx hx⟩ hl hl'⟩
 
 private theorem writer (m : D.move t i w b j op row col)
@@ -36,7 +36,8 @@ private theorem writer (m : D.move t i w b j op row col)
   · intro hw
     simp [hw] at ho
     have hn : ¬G.Reads w := fun hr => F.read tw hr ho
-    obtain ⟨_,⟨_,z⟩,he,hz⟩ := F.body tw
+    obtain ⟨⟨_,z⟩,he⟩ := Exec.unitOf_some (F.edge tw).2
+    have hz := (Exec.obj_unit he).symm.trans (F.edge tw).1
     cases z <;> simp [Exec.Writes,Exec.Reads,Exec.acc?,he,Op.writes,Op.reads,Op.obj] at hz hn ⊢
   intro hw
   rw [F.toHandoffs.writes_none tw hw] at ho
@@ -55,7 +56,7 @@ theorem ordered (row col : Nat) (o : Bool) (g : Nat) :
     obtain rfl := eng.eq eng'
     have lt : D.mul b o j < D.mul b' o k :=
       F.mul_lt (h.imp_right fun h => ⟨F.inject hg.symm h.1,h.2⟩)
-    refine Exec.Pipe.toBase ⟨F.body tw,F.body tx,i,q,_,_,hi,hq,pa.po F.events.upTo pa' lt,?_⟩
+    refine Exec.Pipe.toBase ⟨i,q,_,_,hi,hq,pa.po F.events.upTo pa' lt,?_⟩
     rcases hw with hw | hw
     · rcases arg' with ho | ho <;> simp [Exec.pipes,F.toHandoffs.writes_none tw hw,ho,hg]
     · rcases arg with ho | ho <;> simp [Exec.pipes,F.toHandoffs.writes_none tx hw,ho,hg]
@@ -71,9 +72,9 @@ theorem ordered (row col : Nat) (o : Bool) (g : Nat) :
     obtain ⟨_,_,he⟩ := F.write tx hx
     exact .inr (.inl ⟨hr,i,_,_,_,_,_,_,hi,he⟩)
   · rintro z j y w x ⟨b,t,p,i,rfl,rfl,tw,a,-⟩ ⟨b',u,p',q,k,op,rfl,hg,ho,tx,m,-⟩ hp
-    exact F.publish a m (F.body tw) (F.body tx) ho hg.symm hp
+    exact F.publish a m (F.edge tw).1 (F.edge tx).1 ho hg.symm hp
   · rintro z y k w x ⟨b,t,p,i,j,op,rfl,rfl,ho,tw,m,-⟩ ⟨b',u,p',q,rfl,hg,tx,a,-⟩ hp
-    exact F.release m a (F.body tw) (F.body tx) ho hg.symm hp
+    exact F.release m a (F.edge tw).1 (F.edge tx).1 ho hg.symm hp
   · rintro z y w x ⟨b,t,p,i,j,op,rfl,rfl,ho,tw,m,-⟩ ⟨b',u,p',q,k,op',rfl,hg,ho',tx,m',-⟩ hw hp hs
     obtain ⟨ct,ow,pt,it,ot,-⟩ := F.transfer m
     obtain ⟨cu,ou,pu,iu,ou',-⟩ := F.transfer m'
@@ -82,7 +83,7 @@ theorem ordered (row col : Nat) (o : Bool) (g : Nat) :
     subst u
     have hw' := (F.writer m' tx).mpr hw
     have lt := F.lane_lt m m' (ho.trans ho'.symm) hg.symm hw' hp (fun h => hs ((F.writer m tw).mp h))
-    refine Exec.Pipe.toBase ⟨F.body tw,F.body tx,_,_,_,_,it,iu,pt.po F.events.upTo pu lt,?_⟩
+    refine Exec.Pipe.toBase ⟨_,_,_,_,it,iu,pt.po F.events.upTo pu lt,?_⟩
     rw [ot,ou',LaneOp.issue,LaneOp.issue,hw']
     cases op.write <;> rfl
   · rintro z w x ⟨b,t,p,i,j,op,rfl,rfl,ho,tw,m,l⟩ ⟨b',u,p',q,k,op',hp,hg,ho',tx,m',l'⟩ hw hx
@@ -104,15 +105,15 @@ theorem ordered (row col : Nat) (o : Bool) (g : Nat) :
       have h := (F.writer m tw).mpr hw
       cases op <;> simp [LaneOp.output,LaneOp.write] at h ho ⊢
     subst op
-    exact F.supply m a (F.body tw) (F.body tr) hg.symm hp.ge
+    exact F.supply m a (F.edge tw).1 (F.edge tr).1 hg.symm hp.ge
   · rintro z y k r x ⟨b,t,p,i,j,rfl,rfl,rfl,tr,a⟩ ⟨b',u,p',q,rfl,hg,tx,a',-⟩ hx hp
     obtain ⟨en,hj,pt,it,ot,-⟩ := F.pack a
     obtain ⟨en',-,pu,⟨_,iu⟩,-⟩ := F.product a'
     obtain rfl := en.eq en'
     have po := pt.po F.events.upTo pu (F.pv_qk hj hg.symm hp)
-    exact Exec.Pipe.toBase ⟨F.body tr,F.body tx,_,_,_,_,it,iu,po,by rw [ot,F.toHandoffs.writes_none tx hx]; rfl⟩
+    exact Exec.Pipe.toBase ⟨_,_,_,_,it,iu,po,by rw [ot,F.toHandoffs.writes_none tx hx]; rfl⟩
   · rintro z y r x ⟨b,t,p,i,j,rfl,rfl,rfl,tr,a⟩ ⟨b',u,p',q,k,op,rfl,hg,ho,tx,m,-⟩ hp
-    exact F.reuse a m (F.body tr) (F.body tx) ho hg.symm hp
+    exact F.reuse a m (F.edge tr).1 (F.edge tx).1 ho hg.symm hp
 
 theorem matrix_rf (tw : D.touch t p i w) (tr : D.touch u p' q r)
     (hw : G.Writes w) (hr : G.Reads r)
@@ -121,10 +122,10 @@ theorem matrix_rf (tw : D.touch t p i w) (tr : D.touch u p' q r)
     (last : (D.occupants G c row col o g).Last G w r) :
     G.rf w (.cell c row col) r := by
   have hne : w ≠ r := by rintro rfl; exact F.not_reads tw hw hr
-  obtain ⟨_,_,ew,-⟩ := F.body tw
-  obtain ⟨_,_,er,-⟩ := F.body tr
+  obtain ⟨_,ew⟩ := Exec.unitOf_some (F.edge tw).2
+  obtain ⟨_,er⟩ := Exec.unitOf_some (F.edge tr).2
   have hs : G.space (.cell c row col) = .tmem := by rw [F.events.space]; rfl
-  refine F.admitted.rf_before_result hr hl' (by simp [Exec.IsInit,er])
+  refine F.admitted.rf_before_result hr hl'
     (by simp [Exec.IsNc,er]) hw hl (by simp [Exec.IsInit,ew]) hne
     (last.1.on_cell hl hl' hs hne) ?_
   intro x hx lx hn ne

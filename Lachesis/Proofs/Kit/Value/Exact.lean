@@ -55,11 +55,11 @@ private theorem raw_mag (m : Mode) (s : Bool) {e r : Nat} (hr : r < 2^23) :
     have : 23 ≤ n.log2 := (Nat.le_log2 hn).mpr (by unfold n; rw [ite_eq_right he]; omega)
     unfold q; omega
   have hk : q - (q + 23) + 23 = 0 := by omega
-  simp only [hn,↓reduceIte,Fmt.mag,show f32.fracWidth = 23 from rfl,
+  simp only [hn,↓reduceIte,Fmt.mag,Mode.rint,show f32.fracWidth = 23 from rfl,
     show f32.exponentBias = 127 from rfl,show (1 : Nat).log2 = 0 from rfl,
     Nat.cast_ofNat,Nat.cast_zero,pow_zero,mul_one,one_mul,hl.not_gt,sub_zero,
     Bool.false_eq_true,Bool.false_and,show (1 : ℤ) - 127 = -126 from rfl,hlead,hk,
-    le_refl,Int.toNat_zero,Nat.div_one,Nat.mod_one,bne_self_eq_false,
+    neg_zero,Int.toNat_zero,Nat.div_one,Nat.mod_one,bne_self_eq_false,
     Bool.toNat_false,add_zero]
   unfold q n
   split <;> omega

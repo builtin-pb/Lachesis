@@ -221,7 +221,7 @@ theorem ends (hℓ : (launch G B v p allocs).Admits d)
     {s : TState Reg}
     (g : Run ((launch G B v p allocs).env d th.1 th.2) ((launch G B v p allocs).env d th.1 th.2).start rs s) :
     rs.length ≤ 11 := by
-  obtain ⟨⟨-, hG, -⟩, ⟨-, hB, -⟩, -⟩ := hℓ
+  obtain ⟨⟨hG, -⟩, ⟨hB, -⟩, -⟩ := hℓ
   have := (th_annot hd hG hB th).bound g
   simpa only [μ, KLaunch.start_pc, Nat.sub_zero] using this
 
@@ -292,9 +292,9 @@ theorem guarded_store
   swap; · exact absurd ⟨rfl, rfl⟩ h
   -- the loads return the arguments; the store writes `v` to the word, the one store
   obtain ⟨x0, rfl, hx0⟩ := Solo.read hx hs hadm (i := 5) (fp := p0) (u := u) (by rw [hr, pos0]; simp +contextual)
-    (by rw [hr, pos0]; simp +contextual) (by simp [p0]) v (init_p0 hD)
+    (by rw [hr, pos0]; simp +contextual) v (init_p0 hD)
   obtain ⟨x1, rfl, hx1⟩ := Solo.read hx hs hadm (i := 6) (fp := p1) (u := w) (by rw [hr, pos0]; simp +contextual)
-    (by rw [hr, pos0]; simp +contextual) (by simp [p1]) p (init_p1 hD)
+    (by rw [hr, pos0]; simp +contextual) p (init_p1 hD)
   have hn0' : n0 % 2 ^ (8 * 4) = v := by simp [Loaded, p0] at hn0 hx0 hv ⊢; omega
   have hn1' : n1 = p := by simp [Loaded, p1] at hn1 hx1 hp64 ⊢; omega
   rw [hn1', Nat.mod_eq_of_lt hp64, bytes_word hD hℓ hA hp ho hal] at hls
@@ -334,7 +334,7 @@ theorem defined : ¬((launch G B v p allocs).prog d).Undefined := by
   have hpos : positions [e, e, e, e, e, ld0 u, ld1 w, e] =
       [(5, 0, 0, .acc ⟨p0, .read .weak .ret u⟩), (6, 0, 0, .acc ⟨p1, .read .weak .ret w⟩)] := rfl
   obtain ⟨x1, rfl, hx1⟩ := Solo.read hx hs hadm (i := 6) (fp := p1) (u := w) (by rw [hrs, hpos]; simp +contextual)
-    (by rw [hrs, hpos]; simp +contextual) (by simp [p1]) p (init_p1 hD)
+    (by rw [hrs, hpos]; simp +contextual) p (init_p1 hD)
   have hn1' : n1 = p := by simp [Loaded, p1] at hn1 hx1 hp64 ⊢; omega
   rw [num_disp h8, hn1', Nat.mod_eq_of_lt hp64]; simp [bytes_word hD hℓ hA hp ho hal]
 

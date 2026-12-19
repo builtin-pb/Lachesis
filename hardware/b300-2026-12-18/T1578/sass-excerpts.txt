@@ -1,0 +1,315 @@
+a-13.3/test-a.sass _Z4kernij @19c0: SYNCS.PHASECHK.TRANS64 P0, [UR5], R10  [wbar 0]
+    19d0 NOP                                                          wbar 7 rbar 7 wait 111111
+    19e0 LDS R13, [UR5+0x10]                                          wbar 1 rbar 7 wait 000000
+    qwait: 19d0 NOP; ord: ['NOP']; branch: none
+a-13.3/test-a.sass _Z4kernij @1a50: SYNCS.PHASECHK.TRANS64 P0, [UR5], R16  [wbar 0]
+    1a60 LDS R13, [UR5+0x10]                                          wbar 2 rbar 7 wait 000000
+    qwait: none; ord: none; branch: none
+a-13.3/test-a.sass _Z4kernij @1b30: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R10+URZ], R17  [wbar 0]
+    1b40 LDS R13, [R10+0x10]                                          wbar 2 rbar 1 wait 000000
+    qwait: none; ord: none; branch: none
+a-13.3/test-a.sass _Z4kernij @1bc0: SYNCS.PHASECHK.TRANS64 P0, [UR5], R16  [wbar 0]
+    1bd0 @P0 NOP                                                      wbar 7 rbar 7 wait 111111
+    1be0 LDS R13, [UR5+0x10]                                          wbar 0 rbar 7 wait 000000
+    qwait: 1bd0 @P0 NOP; ord: ['@P0 NOP']; branch: none
+a-13.3/test-a.sass _Z4kernij @1c50: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R10+URZ], R13  [wbar 0]
+    1c60 @!P0 BRA 0x23a0                                              wbar 7 rbar 7 wait 000001
+    1c70 NOP                                                          wbar 7 rbar 7 wait 111111
+    1c80 LDS R13, [R10+0x10]                                          wbar 0 rbar 4 wait 000000
+    qwait: 1c60 @!P0 BRA 0x23a0; ord: ['NOP']; branch: ['@!P0 BRA 0x23a0']
+a-13.3/test-a.sass _Z4kernij @1cf0: SYNCS.PHASECHK.TRANS64 P0, [UR5], R16  [wbar 0]
+    1d00 MEMBAR.SC.CTA                                                wbar 7 rbar 1 wait 000000
+    1d10 LDS R13, [UR5+0x10]                                          wbar 3 rbar 7 wait 000010
+    qwait: none; ord: ['MEMBAR.SC.CTA']; branch: none
+a-12.9/test-a.sass _Z4kernij @1b00: SYNCS.PHASECHK.TRANS64 P0, [UR5], R0  [wbar 0]
+    1b10 NOP                                                          wbar 7 rbar 7 wait 111111
+    1b20 LDS R14, [UR5+0x10]                                          wbar 2 rbar 7 wait 000000
+    qwait: 1b10 NOP; ord: ['NOP']; branch: none
+a-12.9/test-a.sass _Z4kernij @1b90: SYNCS.PHASECHK.TRANS64 P0, [UR5], R18  [wbar 0]
+    1ba0 LDS R14, [UR5+0x10]                                          wbar 3 rbar 7 wait 000000
+    qwait: none; ord: none; branch: none
+a-12.9/test-a.sass _Z4kernij @1c70: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R13+URZ], R18  [wbar 0]
+    1c80 @!P0 BRA 0x24c0                                              wbar 7 rbar 7 wait 000001
+    1c90 LDS R14, [R13+0x10]                                          wbar 2 rbar 0 wait 000000
+    qwait: 1c80 @!P0 BRA 0x24c0; ord: none; branch: ['@!P0 BRA 0x24c0']
+a-12.9/test-a.sass _Z4kernij @1d00: SYNCS.PHASECHK.TRANS64 P0, [UR5], R18  [wbar 0]
+    1d10 @P0 NOP                                                      wbar 7 rbar 7 wait 111111
+    1d20 LDS R14, [UR5+0x10]                                          wbar 0 rbar 7 wait 000000
+    qwait: 1d10 @P0 NOP; ord: ['@P0 NOP']; branch: none
+a-12.9/test-a.sass _Z4kernij @1d90: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R13+URZ], R18  [wbar 0]
+    1da0 @!P0 BRA 0x2500                                              wbar 7 rbar 7 wait 000001
+    1db0 NOP                                                          wbar 7 rbar 7 wait 111111
+    1dc0 LDS R14, [R13+0x10]                                          wbar 0 rbar 4 wait 000000
+    qwait: 1da0 @!P0 BRA 0x2500; ord: ['NOP']; branch: ['@!P0 BRA 0x2500']
+a-12.9/test-a.sass _Z4kernij @1e30: SYNCS.PHASECHK.TRANS64 P0, [UR5], R18  [wbar 0]
+    1e40 MEMBAR.SC.CTA                                                wbar 7 rbar 2 wait 000000
+    1e50 LDS R14, [UR5+0x10]                                          wbar 3 rbar 7 wait 000100
+    qwait: none; ord: ['MEMBAR.SC.CTA']; branch: none
+b-13.3/test-b.sass _Z4kernILi6EEvPjPyjj @03c0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R24  [wbar 1]
+    03d0 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 000010
+    03e0 @!P0 BRA 0x16e0                                              wbar 7 rbar 7 wait 011100
+    03f0 LDG.E.STRONG.SM R21, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 03d0 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x16e0']
+b-13.3/test-b.sass _Z4kernILi6EEvPjPyjj @0530: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R22  [wbar 2]
+    0540 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 000100
+    0550 @!P0 BRA 0x1730                                              wbar 7 rbar 7 wait 000000
+    0560 LDG.E.STRONG.SM R10, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0540 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x1730']
+b-13.3/test-b.sass _Z4kernILi6EEvPjPyjj @0670: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R24  [wbar 3]
+    0680 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 001000
+    0690 @!P0 BRA 0x1780                                              wbar 7 rbar 7 wait 000000
+    06a0 LDG.E.STRONG.SM R8, desc[UR6][R2.64]                         wbar 3 rbar 7 wait 000000
+    qwait: 0680 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x1780']
+b-13.3/test-b.sass _Z4kernILi6EEvPjPyjj @07b0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R22  [wbar 4]
+    07c0 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 010000
+    07d0 @!P0 BRA 0x17d0                                              wbar 7 rbar 7 wait 000000
+    07e0 LDG.E.STRONG.SM R6, desc[UR6][R2.64]                         wbar 4 rbar 7 wait 000000
+    qwait: 07c0 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x17d0']
+b-13.3/test-b.sass _Z4kernILi6EEvPjPyjj @08e0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R24  [wbar 0]
+    08f0 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 000001
+    0900 @!P0 BRA 0x1820                                              wbar 7 rbar 7 wait 000000
+    0910 LDG.E.STRONG.SM R4, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 08f0 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x1820']
+b-13.3/test-b.sass _Z4kernILi6EEvPjPyjj @0a30: SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R19+URZ], R22  [wbar 2]
+    0a40 @P1 CCTL.IVALL                                               wbar 7 rbar 7 wait 000100
+    0a50 @!P1 BRA 0x1870                                              wbar 7 rbar 7 wait 000000
+    0a60 LDG.E.STRONG.SM R0, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0a40 @P1 CCTL.IVALL; ord: ['@P1 CCTL.IVALL']; branch: ['@!P1 BRA 0x1870']
+b-13.3/test-b.sass _Z4kernILi6EEvPjPyjj @0b80: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R19+URZ], R24  [wbar 5]
+    0b90 @P2 CCTL.IVALL                                               wbar 7 rbar 7 wait 100000
+    0ba0 @!P2 BRA 0x18c0                                              wbar 7 rbar 7 wait 000000
+    0bb0 LDG.E.STRONG.SM R24, desc[UR6][R2.64]                        wbar 5 rbar 7 wait 000000
+    qwait: 0b90 @P2 CCTL.IVALL; ord: ['@P2 CCTL.IVALL']; branch: ['@!P2 BRA 0x18c0']
+b-13.3/test-b.sass _Z4kernILi6EEvPjPyjj @0cc0: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R19+URZ], R22  [wbar 5]
+    0cd0 @P2 CCTL.IVALL                                               wbar 7 rbar 7 wait 100000
+    0ce0 @!P2 BRA 0x1910                                              wbar 7 rbar 7 wait 000000
+    0cf0 LDG.E.STRONG.SM R22, desc[UR6][R2.64]                        wbar 5 rbar 7 wait 000000
+    qwait: 0cd0 @P2 CCTL.IVALL; ord: ['@P2 CCTL.IVALL']; branch: ['@!P2 BRA 0x1910']
+b-13.3/test-b.sass _Z4kernILi5EEvPjPyjj @0600: SYNCS.PHASECHK.TRANS64 P0, [R19+URZ], R6  [wbar 0]
+    0610 @!P0 BRA 0x700                                               wbar 7 rbar 7 wait 000001
+    0620 LDG.E.STRONG.SM R5, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0610 @!P0 BRA 0x700; ord: none; branch: ['@!P0 BRA 0x700']
+b-13.3/test-b.sass _Z4kernILi4EEvPjPyjj @0600: SYNCS.PHASECHK.TRANS64 P0, [R19+URZ], R6  [wbar 0]
+    0610 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0620 @!P0 BRA 0x710                                               wbar 7 rbar 7 wait 000001
+    0630 LDG.E.STRONG.SM R5, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0610 CCTL.IVALL; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x710']
+b-13.3/test-b.sass _Z4kernILi3EEvPjPyjj @0600: SYNCS.PHASECHK.TRANS64 P0, [R19+URZ], R6  [wbar 0]
+    0610 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 111111
+    0620 @!P0 BRA 0x710                                               wbar 7 rbar 7 wait 000000
+    0630 LDG.E.STRONG.SM R5, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0610 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x710']
+b-13.3/test-b.sass _Z4kernILi2EEvPjPyjj @03c0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R24  [wbar 1]
+    03d0 @!P0 BRA 0x16e0                                              wbar 7 rbar 7 wait 011110
+    03e0 NOP                                                          wbar 7 rbar 7 wait 111111
+    03f0 LDG.E.STRONG.SM R21, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 03d0 @!P0 BRA 0x16e0; ord: ['NOP']; branch: ['@!P0 BRA 0x16e0']
+b-13.3/test-b.sass _Z4kernILi2EEvPjPyjj @0530: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R22  [wbar 2]
+    0540 @!P0 BRA 0x1720                                              wbar 7 rbar 7 wait 000100
+    0550 NOP                                                          wbar 7 rbar 7 wait 111111
+    0560 LDG.E.STRONG.SM R10, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0540 @!P0 BRA 0x1720; ord: ['NOP']; branch: ['@!P0 BRA 0x1720']
+b-13.3/test-b.sass _Z4kernILi2EEvPjPyjj @0670: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R24  [wbar 3]
+    0680 @!P0 BRA 0x1760                                              wbar 7 rbar 7 wait 001000
+    0690 NOP                                                          wbar 7 rbar 7 wait 111111
+    06a0 LDG.E.STRONG.SM R8, desc[UR6][R2.64]                         wbar 3 rbar 7 wait 000000
+    qwait: 0680 @!P0 BRA 0x1760; ord: ['NOP']; branch: ['@!P0 BRA 0x1760']
+b-13.3/test-b.sass _Z4kernILi2EEvPjPyjj @07b0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R22  [wbar 4]
+    07c0 @!P0 BRA 0x17a0                                              wbar 7 rbar 7 wait 010000
+    07d0 NOP                                                          wbar 7 rbar 7 wait 111111
+    07e0 LDG.E.STRONG.SM R6, desc[UR6][R2.64]                         wbar 4 rbar 7 wait 000000
+    qwait: 07c0 @!P0 BRA 0x17a0; ord: ['NOP']; branch: ['@!P0 BRA 0x17a0']
+b-13.3/test-b.sass _Z4kernILi2EEvPjPyjj @08e0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R24  [wbar 0]
+    08f0 @!P0 BRA 0x17e0                                              wbar 7 rbar 7 wait 000001
+    0900 NOP                                                          wbar 7 rbar 7 wait 111111
+    0910 LDG.E.STRONG.SM R4, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 08f0 @!P0 BRA 0x17e0; ord: ['NOP']; branch: ['@!P0 BRA 0x17e0']
+b-13.3/test-b.sass _Z4kernILi2EEvPjPyjj @0a30: SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R19+URZ], R22  [wbar 2]
+    0a40 @!P1 BRA 0x1820                                              wbar 7 rbar 7 wait 000100
+    0a50 NOP                                                          wbar 7 rbar 7 wait 111111
+    0a60 LDG.E.STRONG.SM R0, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0a40 @!P1 BRA 0x1820; ord: ['NOP']; branch: ['@!P1 BRA 0x1820']
+b-13.3/test-b.sass _Z4kernILi2EEvPjPyjj @0b80: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R19+URZ], R24  [wbar 5]
+    0b90 @!P2 BRA 0x1860                                              wbar 7 rbar 7 wait 100000
+    0ba0 NOP                                                          wbar 7 rbar 7 wait 111111
+    0bb0 LDG.E.STRONG.SM R24, desc[UR6][R2.64]                        wbar 5 rbar 7 wait 000000
+    qwait: 0b90 @!P2 BRA 0x1860; ord: ['NOP']; branch: ['@!P2 BRA 0x1860']
+b-13.3/test-b.sass _Z4kernILi2EEvPjPyjj @0cc0: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R19+URZ], R22  [wbar 5]
+    0cd0 @!P2 BRA 0x18a0                                              wbar 7 rbar 7 wait 100000
+    0ce0 NOP                                                          wbar 7 rbar 7 wait 111111
+    0cf0 LDG.E.STRONG.SM R22, desc[UR6][R2.64]                        wbar 5 rbar 7 wait 000000
+    qwait: 0cd0 @!P2 BRA 0x18a0; ord: ['NOP']; branch: ['@!P2 BRA 0x18a0']
+b-13.3/test-b.sass _Z4kernILi1EEvPjPyjj @03c0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R24  [wbar 1]
+    03d0 @!P0 BRA 0x16e0                                              wbar 7 rbar 7 wait 011110
+    03e0 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    03f0 LDG.E.STRONG.SM R21, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 03d0 @!P0 BRA 0x16e0; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x16e0']
+b-13.3/test-b.sass _Z4kernILi1EEvPjPyjj @0530: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R22  [wbar 2]
+    0540 @!P0 BRA 0x1720                                              wbar 7 rbar 7 wait 000100
+    0550 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0560 LDG.E.STRONG.SM R10, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0540 @!P0 BRA 0x1720; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x1720']
+b-13.3/test-b.sass _Z4kernILi1EEvPjPyjj @0670: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R24  [wbar 3]
+    0680 @!P0 BRA 0x1760                                              wbar 7 rbar 7 wait 001000
+    0690 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    06a0 LDG.E.STRONG.SM R8, desc[UR6][R2.64]                         wbar 3 rbar 7 wait 000000
+    qwait: 0680 @!P0 BRA 0x1760; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x1760']
+b-13.3/test-b.sass _Z4kernILi1EEvPjPyjj @07b0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R22  [wbar 4]
+    07c0 @!P0 BRA 0x17a0                                              wbar 7 rbar 7 wait 010000
+    07d0 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    07e0 LDG.E.STRONG.SM R6, desc[UR6][R2.64]                         wbar 4 rbar 7 wait 000000
+    qwait: 07c0 @!P0 BRA 0x17a0; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x17a0']
+b-13.3/test-b.sass _Z4kernILi1EEvPjPyjj @08e0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R24  [wbar 0]
+    08f0 @!P0 BRA 0x17e0                                              wbar 7 rbar 7 wait 000001
+    0900 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0910 LDG.E.STRONG.SM R4, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 08f0 @!P0 BRA 0x17e0; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x17e0']
+b-13.3/test-b.sass _Z4kernILi1EEvPjPyjj @0a30: SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R19+URZ], R22  [wbar 2]
+    0a40 @!P1 BRA 0x1820                                              wbar 7 rbar 7 wait 000100
+    0a50 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0a60 LDG.E.STRONG.SM R0, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0a40 @!P1 BRA 0x1820; ord: ['CCTL.IVALL']; branch: ['@!P1 BRA 0x1820']
+b-13.3/test-b.sass _Z4kernILi1EEvPjPyjj @0b80: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R19+URZ], R24  [wbar 5]
+    0b90 @!P2 BRA 0x1860                                              wbar 7 rbar 7 wait 100000
+    0ba0 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0bb0 LDG.E.STRONG.SM R24, desc[UR6][R2.64]                        wbar 5 rbar 7 wait 000000
+    qwait: 0b90 @!P2 BRA 0x1860; ord: ['CCTL.IVALL']; branch: ['@!P2 BRA 0x1860']
+b-13.3/test-b.sass _Z4kernILi1EEvPjPyjj @0cc0: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R19+URZ], R22  [wbar 5]
+    0cd0 @!P2 BRA 0x18a0                                              wbar 7 rbar 7 wait 100000
+    0ce0 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0cf0 LDG.E.STRONG.SM R22, desc[UR6][R2.64]                        wbar 5 rbar 7 wait 000000
+    qwait: 0cd0 @!P2 BRA 0x18a0; ord: ['CCTL.IVALL']; branch: ['@!P2 BRA 0x18a0']
+b-12.9/test-b.sass _Z4kernILi6EEvPjPyjj @0390: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], RZ  [wbar 0]
+    03a0 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 000001
+    03b0 @!P0 BRA 0x1620                                              wbar 7 rbar 7 wait 000010
+    03c0 LDG.E.STRONG.SM R21, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 03a0 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x1620']
+b-12.9/test-b.sass _Z4kernILi6EEvPjPyjj @04f0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], R10  [wbar 1]
+    0500 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 000010
+    0510 @!P0 BRA 0x1670                                              wbar 7 rbar 7 wait 000001
+    0520 LDG.E.STRONG.SM R8, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0500 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x1670']
+b-12.9/test-b.sass _Z4kernILi6EEvPjPyjj @0630: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], RZ  [wbar 1]
+    0640 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 000010
+    0650 @!P0 BRA 0x16c0                                              wbar 7 rbar 7 wait 000001
+    0660 LDG.E.STRONG.SM R6, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0640 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x16c0']
+b-12.9/test-b.sass _Z4kernILi6EEvPjPyjj @0770: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], R10  [wbar 1]
+    0780 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 000010
+    0790 @!P0 BRA 0x1710                                              wbar 7 rbar 7 wait 000001
+    07a0 LDG.E.STRONG.SM R4, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0780 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x1710']
+b-12.9/test-b.sass _Z4kernILi6EEvPjPyjj @08a0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], RZ  [wbar 1]
+    08b0 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 000010
+    08c0 @!P0 BRA 0x1760                                              wbar 7 rbar 7 wait 000001
+    08d0 LDG.E.STRONG.SM R5, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 08b0 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x1760']
+b-12.9/test-b.sass _Z4kernILi6EEvPjPyjj @09f0: SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R11+URZ], R10  [wbar 1]
+    0a00 @P1 CCTL.IVALL                                               wbar 7 rbar 7 wait 000010
+    0a10 @!P1 BRA 0x17b0                                              wbar 7 rbar 7 wait 000001
+    0a20 LDG.E.STRONG.SM R23, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0a00 @P1 CCTL.IVALL; ord: ['@P1 CCTL.IVALL']; branch: ['@!P1 BRA 0x17b0']
+b-12.9/test-b.sass _Z4kernILi6EEvPjPyjj @0b40: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R11+URZ], RZ  [wbar 1]
+    0b50 @P2 CCTL.IVALL                                               wbar 7 rbar 7 wait 000010
+    0b60 @!P2 BRA 0x1800                                              wbar 7 rbar 7 wait 000001
+    0b70 LDG.E.STRONG.SM R24, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0b50 @P2 CCTL.IVALL; ord: ['@P2 CCTL.IVALL']; branch: ['@!P2 BRA 0x1800']
+b-12.9/test-b.sass _Z4kernILi6EEvPjPyjj @0c80: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R11+URZ], R10  [wbar 1]
+    0c90 @P2 CCTL.IVALL                                               wbar 7 rbar 7 wait 000010
+    0ca0 @!P2 BRA 0x1850                                              wbar 7 rbar 7 wait 000001
+    0cb0 LDG.E.STRONG.SM R10, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0c90 @P2 CCTL.IVALL; ord: ['@P2 CCTL.IVALL']; branch: ['@!P2 BRA 0x1850']
+b-12.9/test-b.sass _Z4kernILi5EEvPjPyjj @05f0: SYNCS.PHASECHK.TRANS64 P0, [R19+URZ], R6  [wbar 0]
+    0600 @!P0 BRA 0x6f0                                               wbar 7 rbar 7 wait 000001
+    0610 LDG.E.STRONG.SM R5, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0600 @!P0 BRA 0x6f0; ord: none; branch: ['@!P0 BRA 0x6f0']
+b-12.9/test-b.sass _Z4kernILi4EEvPjPyjj @05f0: SYNCS.PHASECHK.TRANS64 P0, [R19+URZ], R6  [wbar 0]
+    0600 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0610 @!P0 BRA 0x700                                               wbar 7 rbar 7 wait 000001
+    0620 LDG.E.STRONG.SM R5, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0600 CCTL.IVALL; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x700']
+b-12.9/test-b.sass _Z4kernILi3EEvPjPyjj @05f0: SYNCS.PHASECHK.TRANS64 P0, [R19+URZ], R6  [wbar 0]
+    0600 @P0 CCTL.IVALL                                               wbar 7 rbar 7 wait 111111
+    0610 @!P0 BRA 0x700                                               wbar 7 rbar 7 wait 000000
+    0620 LDG.E.STRONG.SM R5, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0600 @P0 CCTL.IVALL; ord: ['@P0 CCTL.IVALL']; branch: ['@!P0 BRA 0x700']
+b-12.9/test-b.sass _Z4kernILi2EEvPjPyjj @0390: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], RZ  [wbar 0]
+    03a0 @!P0 BRA 0x1620                                              wbar 7 rbar 7 wait 000011
+    03b0 NOP                                                          wbar 7 rbar 7 wait 111111
+    03c0 LDG.E.STRONG.SM R21, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 03a0 @!P0 BRA 0x1620; ord: ['NOP']; branch: ['@!P0 BRA 0x1620']
+b-12.9/test-b.sass _Z4kernILi2EEvPjPyjj @04f0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], R10  [wbar 1]
+    0500 @!P0 BRA 0x1660                                              wbar 7 rbar 7 wait 000011
+    0510 NOP                                                          wbar 7 rbar 7 wait 111111
+    0520 LDG.E.STRONG.SM R8, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0500 @!P0 BRA 0x1660; ord: ['NOP']; branch: ['@!P0 BRA 0x1660']
+b-12.9/test-b.sass _Z4kernILi2EEvPjPyjj @0630: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], RZ  [wbar 1]
+    0640 @!P0 BRA 0x16a0                                              wbar 7 rbar 7 wait 000011
+    0650 NOP                                                          wbar 7 rbar 7 wait 111111
+    0660 LDG.E.STRONG.SM R6, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0640 @!P0 BRA 0x16a0; ord: ['NOP']; branch: ['@!P0 BRA 0x16a0']
+b-12.9/test-b.sass _Z4kernILi2EEvPjPyjj @0770: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], R10  [wbar 1]
+    0780 @!P0 BRA 0x16e0                                              wbar 7 rbar 7 wait 000011
+    0790 NOP                                                          wbar 7 rbar 7 wait 111111
+    07a0 LDG.E.STRONG.SM R4, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0780 @!P0 BRA 0x16e0; ord: ['NOP']; branch: ['@!P0 BRA 0x16e0']
+b-12.9/test-b.sass _Z4kernILi2EEvPjPyjj @08a0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], RZ  [wbar 1]
+    08b0 @!P0 BRA 0x1720                                              wbar 7 rbar 7 wait 000011
+    08c0 NOP                                                          wbar 7 rbar 7 wait 111111
+    08d0 LDG.E.STRONG.SM R5, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 08b0 @!P0 BRA 0x1720; ord: ['NOP']; branch: ['@!P0 BRA 0x1720']
+b-12.9/test-b.sass _Z4kernILi2EEvPjPyjj @09f0: SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R11+URZ], R10  [wbar 1]
+    0a00 @!P1 BRA 0x1760                                              wbar 7 rbar 7 wait 000011
+    0a10 NOP                                                          wbar 7 rbar 7 wait 111111
+    0a20 LDG.E.STRONG.SM R23, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0a00 @!P1 BRA 0x1760; ord: ['NOP']; branch: ['@!P1 BRA 0x1760']
+b-12.9/test-b.sass _Z4kernILi2EEvPjPyjj @0b40: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R11+URZ], RZ  [wbar 1]
+    0b50 @!P2 BRA 0x17a0                                              wbar 7 rbar 7 wait 000011
+    0b60 NOP                                                          wbar 7 rbar 7 wait 111111
+    0b70 LDG.E.STRONG.SM R24, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0b50 @!P2 BRA 0x17a0; ord: ['NOP']; branch: ['@!P2 BRA 0x17a0']
+b-12.9/test-b.sass _Z4kernILi2EEvPjPyjj @0c80: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R11+URZ], R10  [wbar 1]
+    0c90 @!P2 BRA 0x17e0                                              wbar 7 rbar 7 wait 000011
+    0ca0 NOP                                                          wbar 7 rbar 7 wait 111111
+    0cb0 LDG.E.STRONG.SM R10, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0c90 @!P2 BRA 0x17e0; ord: ['NOP']; branch: ['@!P2 BRA 0x17e0']
+b-12.9/test-b.sass _Z4kernILi1EEvPjPyjj @0390: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], RZ  [wbar 0]
+    03a0 @!P0 BRA 0x1620                                              wbar 7 rbar 7 wait 000011
+    03b0 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    03c0 LDG.E.STRONG.SM R21, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 03a0 @!P0 BRA 0x1620; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x1620']
+b-12.9/test-b.sass _Z4kernILi1EEvPjPyjj @04f0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], R10  [wbar 1]
+    0500 @!P0 BRA 0x1660                                              wbar 7 rbar 7 wait 000011
+    0510 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0520 LDG.E.STRONG.SM R8, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0500 @!P0 BRA 0x1660; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x1660']
+b-12.9/test-b.sass _Z4kernILi1EEvPjPyjj @0630: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], RZ  [wbar 1]
+    0640 @!P0 BRA 0x16a0                                              wbar 7 rbar 7 wait 000011
+    0650 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0660 LDG.E.STRONG.SM R6, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0640 @!P0 BRA 0x16a0; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x16a0']
+b-12.9/test-b.sass _Z4kernILi1EEvPjPyjj @0770: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], R10  [wbar 1]
+    0780 @!P0 BRA 0x16e0                                              wbar 7 rbar 7 wait 000011
+    0790 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    07a0 LDG.E.STRONG.SM R4, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 0780 @!P0 BRA 0x16e0; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x16e0']
+b-12.9/test-b.sass _Z4kernILi1EEvPjPyjj @08a0: SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R11+URZ], RZ  [wbar 1]
+    08b0 @!P0 BRA 0x1720                                              wbar 7 rbar 7 wait 000011
+    08c0 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    08d0 LDG.E.STRONG.SM R5, desc[UR6][R2.64]                         wbar 2 rbar 7 wait 000000
+    qwait: 08b0 @!P0 BRA 0x1720; ord: ['CCTL.IVALL']; branch: ['@!P0 BRA 0x1720']
+b-12.9/test-b.sass _Z4kernILi1EEvPjPyjj @09f0: SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R11+URZ], R10  [wbar 1]
+    0a00 @!P1 BRA 0x1760                                              wbar 7 rbar 7 wait 000011
+    0a10 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0a20 LDG.E.STRONG.SM R23, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0a00 @!P1 BRA 0x1760; ord: ['CCTL.IVALL']; branch: ['@!P1 BRA 0x1760']
+b-12.9/test-b.sass _Z4kernILi1EEvPjPyjj @0b40: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R11+URZ], RZ  [wbar 1]
+    0b50 @!P2 BRA 0x17a0                                              wbar 7 rbar 7 wait 000011
+    0b60 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0b70 LDG.E.STRONG.SM R24, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0b50 @!P2 BRA 0x17a0; ord: ['CCTL.IVALL']; branch: ['@!P2 BRA 0x17a0']
+b-12.9/test-b.sass _Z4kernILi1EEvPjPyjj @0c80: SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R11+URZ], R10  [wbar 1]
+    0c90 @!P2 BRA 0x17e0                                              wbar 7 rbar 7 wait 000011
+    0ca0 CCTL.IVALL                                                   wbar 7 rbar 7 wait 111111
+    0cb0 LDG.E.STRONG.SM R10, desc[UR6][R2.64]                        wbar 2 rbar 7 wait 000000
+    qwait: 0c90 @!P2 BRA 0x17e0; ord: ['CCTL.IVALL']; branch: ['@!P2 BRA 0x17e0']

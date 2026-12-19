@@ -104,7 +104,7 @@ private theorem Evidence.free_value
   obtain ⟨x,_,g⟩ := A.opened he ha size (A.prior (h.visit he) (by simp [sites]) lt)
   obtain ⟨wr,rd,_⟩ := h.modifies rfl
   have read : ∃ n, G.rv e = .num n := by
-    apply ((ha.wf.rv_wf e rd h.ni).2 ?_).1.imp fun _ h => h.1
+    apply (ha.wf.rv_wf e rd).number
     intro w l rf
     obtain ⟨write,_,hit,here⟩ := ha.wf.rf_wf w l e rf
     have mem : G.In x l := by rw [Exec.In,g.fp,←h.fp]; exact here
@@ -150,7 +150,7 @@ theorem Evidence.cells (c row col : Nat) : G.Protected (.cell c row col) ((ℓ.p
     obtain ⟨x,_,iss',wr,mem,ne,before⟩ := M.cover iss hit read
     by_cases init : G.IsInit w
     · have distinct : w ≠ x := by rintro rfl; exact issued_ne_init iss' init
-      exact .inr (.inr ⟨x,wr,mem,ha.wf.co_init _ _ init write wr ⟨_,hit',mem⟩ distinct,ne,before⟩)
+      exact .inr (.inr ⟨x,wr,mem,ha.wf.co_init _ _ init wr ⟨_,hit',mem⟩ distinct,ne,before⟩)
     rcases classify init hit' with ⟨_,g⟩|⟨_,f⟩|⟨_,unit⟩
     · have first := A.first he ha size supports windows M fresh delivery g (issued_ne_init iss') mem
         (g.own iss')
@@ -170,7 +170,7 @@ theorem Evidence.cells (c row col : Nat) : G.Protected (.cell c row col) ((ℓ.p
     have coherent : ¬G.IsNc e := by
       rintro ⟨_,_,_,_,_,ev⟩
       simp [Exec.issueOf,ev] at iss
-    exact fun op hop => defined op hop (fun read => fed.value ha read ni plain coherent)
+    exact fun op hop => defined op hop (fun read => fed.value ha read plain coherent)
   · intro e w co adjacent obj only ni hit hit'
     obtain ⟨write,_,_⟩ := ha.wf.co_wf _ _ co
     rcases classify ni hit' with ⟨_,g⟩|⟨_,f⟩|⟨_,iss⟩
@@ -180,7 +180,7 @@ theorem Evidence.cells (c row col : Nat) : G.Protected (.cell c row col) ((ℓ.p
     · obtain ⟨x,_,g,mem,ne,before⟩ := A.enter he ha size supports windows M iss hit'
       have wr := (g.modifies rfl).1
       have distinct : e ≠ x := by rintro rfl; exact g.ni init
-      exact adjacent x (ha.wf.co_init _ _ init write wr ⟨_,hit,mem⟩ distinct)
+      exact adjacent x (ha.wf.co_init _ _ init wr ⟨_,hit,mem⟩ distinct)
         (ha.co_of_cause wr only.1 ⟨_,mem,hit'⟩ ne before)
     rcases classify init hit with ⟨_,g⟩|⟨_,f⟩|⟨_,unit⟩
     · obtain rfl := A.grant_value he ha size supports windows M fresh delivery g
@@ -193,7 +193,9 @@ theorem Evidence.cells (c row col : Nat) : G.Protected (.cell c row col) ((ℓ.p
     rw [num] at obj
     cases obj
   · intros; rw [he.space]; exact fun h => nomatch h
-  · rintro _ e ⟨_,ni,hit,_,outside⟩
+  · intro _ e remote
+    have ni := remote.not_init
+    obtain ⟨_,hit,_,outside⟩ := remote
     exfalso
     apply outside
     have home : G.home = Loc.home := by

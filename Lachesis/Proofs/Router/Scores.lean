@@ -40,7 +40,7 @@ private theorem logit_address (y : Challenge ℓ d) :
   simp only [bytes,width,elements] at he
   have ht := y.threads
   have hc := y.cta
-  have hg := y.hc.admits.1.2.1
+  have hg := y.hc.admits.1.1
   rw [cvt_s (by decide)]
   simp only [AluOp.apply,Bool.false_eq_true,↓reduceIte,Nat.shiftLeft_eq,
     show Nat.min (2%2^32) 64 = 2 by rfl,Int.add_zero,ofInt_natCast]

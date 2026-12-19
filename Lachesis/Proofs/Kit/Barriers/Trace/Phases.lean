@@ -147,7 +147,7 @@ theorem Blocks.named_protected (h : Blocks s d ℓ v finish)
   · exact fun rd ro hl => .inl (observed rd ro hl)
   · rw [B.events.space]
     exact fun h => nomatch h
-  · rintro _ a ⟨_,_,_,space,_⟩
+  · rintro _ a ⟨_,_,space,_⟩
     rw [B.events.space] at space
     cases space <;> contradiction
 
@@ -269,7 +269,9 @@ theorem Blocks.Selected.protect {stop}
     · obtain ⟨_,rfl⟩ := inside
       rw [B.events.space]
       exact fun h => nomatch h
-    rintro _ x ⟨hm,hi,hl,_,ne⟩
+    intro _ x remote
+    have hi := remote.not_init
+    obtain ⟨hm,hl,_,ne⟩ := remote
     apply False.elim
     apply ne
     obtain ⟨_,rfl⟩ := inside

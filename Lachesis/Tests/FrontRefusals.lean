@@ -6,15 +6,17 @@ import Front.Prog
 A construct PTX gives that the model does not take is refused by name, a message beginning `refused` (`evtchk` marks
 such a program by its expectation, `Runner.judgeRefused`); a text the front end does not read for another reason is not
 covered (`NOTCOV`). Each rule below is decided on both sides: `k` holds the read side of every rule, and each variant
-below changes one line of it to a construct the front end refuses by name. ptxas accepts `k` and every variant but the narrower register, which it rejects
+below changes one line of it to a construct the front end refuses by name, or, for the forms read, reads. ptxas accepts `k` and every variant but the narrower register, which it rejects
 (`/usr/local/cuda-13.3/bin/ptxas -arch=sm_103a f.ptx -o /dev/null`).
 
 A floating-point type in a wider register, which PTX allows for a bit-size register ("Bit-size source registers may be
 used with any appropriately-sized instruction type", S:8653-8679), is refused by name and not called ill-formed. A
-register narrower than its type is ill-formed (S:8053-8067; ptxas: "Arguments mismatch"). A retry loop polling a signed
+register narrower than its type is ill-formed (S:8053-8067; ptxas: "Arguments mismatch"); a 16-bit address register and a
+`.v8` of a 16-bit type, which ptxas 13.3 takes, are refused by name and not called ill-formed. A membermask literal is
+converted to 32 bits, as any literal is. A retry loop polling a signed
 load into a wider register is refused by name (its sign-extension is a line after the poll, so the recognized loop's exit
 would compare the value before it); one polling a load of its register's width is read as one `Instr.spin`. A
-`.branchtargets` range of labels (`L<2>`) is refused by name. A register declared under the name of a special register
+`.branchtargets` range of labels (`L<2>`) is read as the labels it names. A register declared under the name of a special register
 the front end reads is refused by name (`Front.Decl.of`): ptxas reads it as the special register until it is written.
 A guarded statement that lowers to no instruction (`griddepcontrol.wait`) is refused by name (`Front.readStmt`); unguarded,
 it is read.
@@ -75,22 +77,27 @@ L1:
 /-- `k` with line `a` replaced by `b`. -/
 def v (a b : String) : String := k.replace a b
 
--- `prmt`'s `.mode` (S:17413-17415).
-#guard refused (v "prmt.b32 %r1" "prmt.b32.f4e %r1")
--- `mad.hi`, `mad.hi.sat.s32` (S:9623-9626).
-#guard refused (v "mad.lo.s32" "mad.hi.s32")
-#guard refused (v "mad.lo.s32" "mad.hi.sat.s32")
--- `setp.BoolOp`, `setp`'s second destination, `set.BoolOp` (S:15706-15711, S:15569).
-#guard refused (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.s32 %p1, %r2, %r3, %p2;")
-#guard refused (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.s32 %p1|%p2, %r2, %r3;")
-#guard refused (v "set.lt.u32.f32 %r6, %r2, %r3;" "set.lt.and.u32.f32 %r6, %r2, %r3, %p1;")
+-- Read, each lowered to the model's register computations (`Front/Compute.lean`; decided in
+-- `Tests/Alu.lean`): `prmt`'s `.mode` (S:17462-17463), `mad.hi` and `mad.hi.sat.s32` (S:9640, S:9654-9658),
+-- `setp.BoolOp`, `setp`'s second destination and `set.BoolOp` (S:15729-15731, S:15630-15635).
+#guard msg (v "prmt.b32 %r1" "prmt.b32.f4e %r1") == ""
+#guard msg (v "mad.lo.s32" "mad.hi.s32") == ""
+#guard msg (v "mad.lo.s32" "mad.hi.sat.s32") == ""
+#guard msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.s32 %p1, %r2, %r3, %p2;") == ""
+#guard msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.s32 %p1|%p2, %r2, %r3;") == ""
+#guard msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.s32 %p1|_, %r2, %r3, !%p2;") == ""
+#guard msg (v "set.lt.u32.f32 %r6, %r2, %r3;" "set.lt.and.u32.f32 %r6, %r2, %r3, %p1;") == ""
+-- `.sat` is `mad.hi.s32`'s only (S:9658): elsewhere it is not read; a `.BoolOp` without its `c`, or a `p|q` on `set`,
+-- is not read either, and none is a refusal.
+#guard !refused (v "mad.lo.s32" "mad.lo.sat.s32") && msg (v "mad.lo.s32" "mad.lo.sat.s32") != ""
+#guard !refused (v "mad.lo.s32" "mad.hi.sat.u32") && msg (v "mad.lo.s32" "mad.hi.sat.u32") != ""
+#guard !refused (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.s32 %p1, %r2, %r3;") &&
+  msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.s32 %p1, %r2, %r3;") != ""
+#guard !refused (v "set.lt.u32.f32 %r6, %r2, %r3;" "set.lt.u32.f32 %r6|%r7, %r2, %r3;") &&
+  msg (v "set.lt.u32.f32 %r6, %r2, %r3;" "set.lt.u32.f32 %r6|%r7, %r2, %r3;") != ""
 -- `compare` reads the qualifiers before the operands, the destination's included, and forms the operation (`cmpOp`)
--- after them: a `.BoolOp` is refused by name whatever its operands; a missing comparison is not covered before a `p|q`
--- or a destination of another kind is refused; a comparison its type lacks fails after a source of another kind.
-#guard (msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.s32;")).startsWith "refused: set/setp .BoolOp"
-#guard (msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.s32 %x, %r2, %r3, %p2;")).startsWith "refused: set/setp .BoolOp"
-#guard (msg (v "set.lt.u32.f32 %r6, %r2, %r3;" "set.lt.and.u32.f32 %x, %r2, %r3, %p1;")).startsWith
-  "refused: set/setp .BoolOp"
+-- after them: a missing comparison is not covered before a `p|q` or a destination of another kind is refused; a
+-- comparison its type lacks fails after a source of another kind.
 #guard (msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.s32 %p1|%p2, %r2, %r3;")).startsWith "no comparison"
 #guard (msg (v "set.lt.u32.f32 %r6, %r2, %r3;" "set.u32.f32 %p1, %r2, %r3;")).startsWith "no comparison"
 #guard (msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lo.f32 %p1, %rd1, %rd2;")).startsWith
@@ -116,15 +123,33 @@ def mma : String := "mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r8, %r9
   (msg (v "ld.global.u32 %rd1" "ld.global.f32 %rd1")).startsWith "refused: a 32-bit floating-point type in a 64-bit register"
 #guard refused (v "ld.global.u32 %rd1" "ld.global.u32 %h1") &&
   (msg (v "ld.global.u32 %rd1" "ld.global.u32 %h1")).startsWith "refused: ill-formed"
+-- An address register of 16 bits, which PTX allows without saying how it extends to the address size (S:5569-5606,
+-- S:48415-48426; ptxas 13.3 warns), and a `.v8` of a 16-bit type, which PTX does not support (S:18120-18122; ptxas
+-- 13.3 takes the store): refused by name, neither called ill-formed.
+#guard (msg (v "ld.global.u32 %rd1, [%rd2]" "ld.global.u32 %rd1, [%h1]")).startsWith
+  "refused: %h1, an address register of 16 bits"
+#guard (msg (v "ld.global.u32 %rd1, [%rd2];" "st.global.v8.b16 [%rd2], {%h1, %h1, %h1, %h1, %h1, %h1, %h1, %h1};")).startsWith
+  "refused: .v8 of a type other than a 32-bit one"
+-- A membermask literal is converted to 32 bits (S:2409-2412), as ptxas 13.3 converts it: `0x1FFFFFFFF` is the full
+-- warp's, read as `-1` is; `0x1FFFFFFFE` is a partial one (D-WARP).
+#guard (match decodeKernelText (v "mov.u32 %r14, 0;" "shfl.sync.idx.b32 %r14, %r1, 0, 31, 0x1FFFFFFFF;"),
+    decodeKernelText (v "mov.u32 %r14, 0;" "shfl.sync.idx.b32 %r14, %r1, 0, 31, -1;") with
+  | .ok a, .ok b => reprStr a.body == reprStr b.body | _, _ => false)
+#guard (msg (v "mov.u32 %r14, 0;" "shfl.sync.idx.b32 %r14, %r1, 0, 31, 0x1FFFFFFFE;")).startsWith
+  "refused: a partial membermask"
 -- A polled signed load into a wider register: its extension a line after the poll, which the loop would not run.
 #guard refused (v "ld.relaxed.gpu.global.s32 %r13" "ld.relaxed.gpu.global.s8 %r13")
--- A range of labels in `.branchtargets` (S:48786).
-#guard refused (v "TB: .branchtargets L0, L1;" "TB: .branchtargets L<2>;")
+-- A range of labels in `.branchtargets` (S:48786-48787) names `L0` and `L1`: the same code as the list; a range
+-- whose prefix ends in a digit is not read, as a register range's.
+#guard (match decodeKernelText k, decodeKernelText (v "TB: .branchtargets L0, L1;" "TB: .branchtargets L<2>;") with
+  | .ok a, .ok b => a.body.length == b.body.length && reprStr a.body == reprStr b.body | _, _ => false)
+#guard !refused (v "TB: .branchtargets L0, L1;" "TB: .branchtargets L0<2>;") &&
+  msg (v "TB: .branchtargets L0, L1;" "TB: .branchtargets L0<2>;") != ""
 -- A register declared under a special register's name (S:2314-2393), which ptxas reads as the special register until
 -- written: refused by name.
 #guard (msg (v "  .reg .pred %p<4>;" "  .reg .pred %p<4>;\n  .reg .b32 %clock;")).startsWith "refused: %clock declared"
 #guard (msg (v "  .reg .pred %p<4>;" "  .reg .pred %p<4>;\n  .reg .b32 %laneid;")).startsWith "refused: %laneid declared"
--- A function-scoped `.param` in a body declares a call's argument (S:3083-3088, `Bind.arg`): read; without its `;`,
+-- A function-scoped `.param` in a body declares a call's `.param` variable (S:3083-3088, `Bind.frame`): read; without its `;`,
 -- not read ("a declaration ends with ;").
 #guard msg (v "  ret;\n}" "  ret;\n  .param .b32 pp;\n}") == ""
 #guard (msg (v "  ret;\n}" "  ret;\n  .param .b32 pp\n}")).startsWith "a declaration ends with ;"

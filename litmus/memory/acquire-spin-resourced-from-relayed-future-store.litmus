@@ -1,0 +1,27 @@
+name An acquiring spin that a releaser satisfies could also read a relaxed store held behind a relay's spin on its own later store: through that cycle its data read would race
+records none
+status PTX: No Thin Air (S:7474-7477), thread 2's store control-dependent on its spin
+note Thread 0 publishes data with a release store of x = 1. Thread 1 spins (acquire) on x == 1, reads data, then stores y = 1 (relaxed). Thread 2 spins (relaxed) on y == 1, then stores x = 1 (relaxed). Thread 2's store waits for thread 1's spin, so thread 1's spin reads thread 0's release and its data read is ordered: the program is clean and data reads 1. An execution in which thread 1's spin reads thread 2's store is a cycle of reads-from and what the spins hold, which No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) forbids; no other axiom excludes it (the hops through y and x are relaxed, so no synchronization joins them), and in it thread 1's data read would race with thread 0's store. The program never hangs: thread 0 always stores x.
+expect forbidden
+program clean
+grid 3
+decl .global .u32 x;
+decl .global .u32 y;
+decl .global .u32 data;
+thread 0 0
+  st.global.u32 [data], 1;
+  st.release.gpu.global.u32 [x], 1;
+thread 1 0
+  L0:
+  ld.acquire.gpu.global.u32 %r0, [x];
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra L0;
+  ld.global.u32 %r1, [data];
+  st.relaxed.gpu.global.u32 [y], 1;
+thread 2 0
+  L1:
+  ld.relaxed.gpu.global.u32 %r0, [y];
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra L1;
+  st.relaxed.gpu.global.u32 [x], 1;
+reads 1 1 0

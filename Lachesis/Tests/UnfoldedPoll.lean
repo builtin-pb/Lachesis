@@ -210,7 +210,7 @@ private theorem probe_zero {v k} (h : Layout rs) (hx : program.Executes rs G)
   have ni : ¬G.IsInit r := by simp [Exec.IsInit,hr]
   have hp : G.fp r = Z := by rw [Exec.fp,hr]; rfl
   have rv : G.rv r = v := by rw [Exec.rv,Exec.acc?,hr]; rfl
-  obtain ⟨j,hj,zero⟩ := rv_of_inits ha read ni hp (by decide : 0 < 4) 0 (by
+  obtain ⟨j,hj,zero⟩ := rv_of_inits ha read hp 0 (by
     intro w l rf
     obtain ⟨hw,_,mem,hl⟩ := ha.wf.rf_wf _ _ _ rf
     have hz : l ∈ Z := by simpa [Exec.In,hp] using hl
@@ -234,10 +234,10 @@ private theorem source {t l v n} (h : Layout rs) (hx : program.Executes rs G)
   have ni : ¬G.IsInit r := by simp [Exec.IsInit,hr]
   have fp : G.fp r = [l] := by rw [Exec.fp,hr]; rfl
   have bits : (G.space l).bits = 8 := by rw [hx.space,hl.2]
-  obtain ⟨w,rf⟩ := ha.wf.rf_total r l read ni (by simp [Exec.In,fp])
+  obtain ⟨w,rf⟩ := ha.wf.rf_total r l read (by simp [Exec.In,fp])
   obtain ⟨wr,_,mem,_⟩ := ha.wf.rf_wf _ _ _ rf
   have val {m} (hw : G.fp w = [l]) (wm : G.wv w = .num m) (size : m < 256) : n = m := by
-    have eh := ha.rv_eq read ni (w := w) (by simpa [Exec.In,fp] using rf) (hw.trans fp.symm)
+    have eh := ha.rv_eq read (w := w) (by simpa [Exec.In,fp] using rf) (hw.trans fp.symm)
       (.inr ⟨m,8,wm,by simp [fp,bits],by rw [fp]; exact size⟩)
     have rv : G.rv r = v := by rw [Exec.rv,Exec.acc?,hr]; rfl
     rw [rv,wm] at eh
@@ -418,8 +418,9 @@ theorem safe : program.Safe := by
     · exact (prefix_progress h hx ha (hr.1 t0).choose_spec (List.prefix_refl _)).2 rfl
     · obtain ⟨_,_,_,_,pref⟩ := h.2
       exact pref.length_le.trans (by decide : 3 ≤ 8)
-  · rintro ⟨rs,hr,E,G,D,hx,⟨_,_,_,blocked,⟨u,hu,hnd⟩,_⟩,_⟩
-    obtain ⟨b,⟨_,_,hb,_⟩,_⟩ := blocked u hu hnd
+  · rintro ⟨rs,hsched,E,G,D,hx,⟨_,_,_,blocked,⟨u,hu,hnd⟩,_⟩,hend⟩
+    have hr := Prog.Runs.of_post hsched hend
+    obtain ⟨b,⟨_,hb,_⟩,_⟩ := blocked u hu hnd
     rcases (layout hr).site hx b with ⟨_,he⟩|⟨t,i,v,he,_,hv⟩
     · simp [Exec.blocks,Exec.acc?,he] at hb
     cases hv <;> simp [Exec.blocks,Exec.acc?,he,Op.mapR,Op.blocks,ld,st,probe] at hb

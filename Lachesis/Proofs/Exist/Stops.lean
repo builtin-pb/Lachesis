@@ -34,7 +34,7 @@ noncomputable def part :=
 
 theorem unit_done {u i : Node p.rs} (hu : p.full.issueOf u = some i) :
     p.done stop u ↔ p.done stop i := by
-  obtain ⟨b,hb⟩ := Real.unitOf_some hu
+  obtain ⟨b,hb⟩ := Exec.unitOf_some hu
   obtain ⟨t,n,a,j,h,_,rfl,_,hi,_⟩ := Real.unit_node (fun t => closed (p.run t)) hb
   simp only [done,hi]
 
@@ -44,17 +44,19 @@ theorem po_done {a b : Node p.rs} (ha : p.full.po a b) (hb : p.done stop b) : p.
   omega
 
 theorem before {a b : Node p.rs} (ha : p.full.Enables a b) (hb : p.done stop b) : p.done stop a := by
-  rcases ha with ⟨_,h,_⟩ | h | ⟨⟨_,⟨⟨i,h,h'⟩,_⟩ | ⟨_,j,c,⟨hj,_⟩,hr⟩⟩,_⟩
+  rcases ha with ⟨_,h,_⟩ | h | ⟨⟨_,⟨⟨i,h,h'⟩,_⟩ | ⟨j,c,⟨hj,_⟩,hr⟩⟩,_⟩
   · exact p.po_done stop h hb
   · exact (p.unit_done stop h).mp hb
   · exact (p.unit_done stop h).mpr ((p.unit_done stop h').mp hb)
   · apply (p.unit_done stop hj).mpr
     unfold TrackedByArm at hr
     split at hr <;> try contradiction
+    · exact p.po_done stop (hr.2.po rfl) hb
+    · exact p.po_done stop (hr.2.1.po rfl) hb
     all_goals try exact p.po_done stop hr.1 hb
     rename_i i op he
     have hi : p.full.issueOf b = some i := by simp [Exec.issueOf,he]
-    exact p.po_done stop hr.2.1 ((p.unit_done stop hi).mp hb)
+    exact p.po_done stop hr.1 ((p.unit_done stop hi).mp hb)
 
 theorem performs : p.full.RestrictsTo (p.done stop) (p.part stop) := by
   apply Real.performs
@@ -111,7 +113,7 @@ theorem first {t : Th} {b : Node p.rs} (hn : b.1 = .own t (stop t).1 (stop t).2 
   have hb : b = ⟨_,hg⟩ := Subtype.ext hn
   obtain ⟨x,hx⟩ := Option.isSome_iff_exists.mp hg
   have he : p.full.ev b = .own t (t,(stop t).1) (stop t).2 x := hb ▸ Real.ev_own hg hx
-  refine ⟨⟨⟨_,_,_,_,he⟩,by simp [done,hn],hw,?_⟩,by simp [Exec.thOf,he]⟩
+  refine ⟨⟨by simp [done,hn],hw,?_⟩,by simp [Exec.thOf,he]⟩
   intro e hpo
   obtain ⟨u,i,k,j,i',k',j',h1,h2,hlt⟩ := po_pos hpo
   rw [hn] at h2
@@ -165,16 +167,16 @@ theorem at_stops (ok : Answers (p.part stop)) (together : p.Together stop)
   · obtain ⟨t,h⟩ := someWait
     obtain ⟨b,hb,hw,_⟩ := h.wait
     have hh := (p.first stop hb hw).1
-    exact ⟨b,hh.1,hh.2.1⟩
+    exact ⟨b,hh.thread,hh.1⟩
   · intro e he
-    obtain ⟨b,hb,rfl | h,hf⟩ := later e he.1 he.2.1
+    obtain ⟨b,hb,rfl | h,hf⟩ := later e he.thread he.1
     · exact hf
-    · exact (hb.2.1 (he.2.2.2 _ h)).elim
+    · exact (hb.1 (he.2.2 _ h)).elim
   · intro t all
     rcases each t with h | ⟨_,ho⟩
     · obtain ⟨b,hb,hw,_⟩ := h.wait
       have hh := p.first stop hb hw
-      exact (hh.1.2.1 (all _ hh.2)).elim
+      exact (hh.1.1 (all _ hh.2)).elim
     · exact ho
 
 end Prefix

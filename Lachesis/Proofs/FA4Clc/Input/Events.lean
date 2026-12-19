@@ -88,10 +88,8 @@ theorem Touch.writes_num (h : Touch d f G w e) (hw : G.Writes e)
 private theorem origin (H : Execution w f tape G) (h : Payload f G t p op j e) :
     G.originCta e = t.1.val := by
   obtain ⟨_,_,_,_,hi⟩ := h.point
-  obtain ⟨_,_,he,_⟩ := h.body
-  have hj := h.issue.1
-  simp only [Exec.issueOf,he,Option.some.injEq] at hj
-  have ho : G.originCta e = G.ctaOf j := by simp [Exec.originCta,he,hj]
+  obtain ⟨_,he⟩ := Exec.unitOf_some h.issue.1
+  have ho : G.originCta e = G.ctaOf j := by simp [Exec.originCta,he]
   exact ho.trans (H.matrix.events.own_cta hi)
 
 theorem Touch.origin (H : Execution w f tape G) (h : Touch d f G w e) (hl : G.In e l) :
@@ -110,10 +108,9 @@ theorem place (H : Execution w f tape G) (h : Payload f G t p op j e)
     (hr : InRange G e t.1 v n) (hop : op.asyncProxy = true) :
     G.ctaOf e = t.1.val ∧ G.proxy e = .async := by
   obtain ⟨_,_,_,_,hi⟩ := h.point
-  obtain ⟨i,a,he,ho⟩ := h.body
   obtain ⟨hj,hop'⟩ := h.issue
-  simp only [Exec.issueOf,he,Option.some.injEq] at hj
-  subst i
+  obtain ⟨a,he⟩ := Exec.unitOf_some hj
+  have ho := (Exec.obj_unit he).symm.trans h.data.1
   simp only [InRange,Exec.In,Exec.fp,he] at hr
   obtain ⟨_,_,_,_,_,hcta,_,hsp,hhome,_⟩ := H.matrix.events
   constructor

@@ -17,7 +17,7 @@ theorem Least.prior (h : Least d f G D rank q) (hp : G.RestrictsTo D H)
     (hlt : k' < k) (hm : ownAt runs t i k' 0 = some y) :
     ∃ a, H.ev a = .own t (t,i) k' y := by
   obtain ⟨a,ha⟩ := h.executes.own_event hm
-  have hd := h.waits.2.2.2 a (h.executes.upTo.order ha he (.inr ⟨rfl,hlt⟩))
+  have hd := h.waits.2.2 a (h.executes.upTo.order ha he (.inr ⟨rfl,hlt⟩))
   exact ⟨⟨a,hd⟩,hp.own_iff.mpr ha⟩
 
 theorem Least.parity (h : Least d f G D rank q) (hp : G.RestrictsTo D H)
@@ -35,7 +35,7 @@ theorem Least.parity (h : Least d f G D rank q) (hp : G.RestrictsTo D H)
   obtain ⟨z,hw,hz⟩ := hc.mb_word hm (.test rfl hl rfl ht)
   refine hr.parity_answer hc.admitted hw (Word.named b) ?_
     ⟨t,(t,i),1,mbFp t.1.val b,.cta,r,?_⟩ ?_
-    (hc.missing h.executes.upTo hp he hr hl hq h.waits.2.1 hg)
+    (hc.missing h.executes.upTo hp he hr hl hq h.waits.1 hg)
   · intro l
     rw [Exec.In,Exec.In,hz.fp hc]
     simp [Exec.fp,hqev,Ev.fp,Word.fp]

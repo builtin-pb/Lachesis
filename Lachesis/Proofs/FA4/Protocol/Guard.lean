@@ -54,15 +54,15 @@ theorem SendAt.lift (ha : SendAt f H t p s a) (hp : G.RestrictsTo D H) :
     SendAt f G t p s a.val := by
   cases s <;> try exact At.lift ha hp
   all_goals
-    obtain ⟨e,he,hi,⟨e',y,hy,ho⟩,hm⟩ := ha
-    simp only [Exec.issueOf,hy,Option.some.injEq] at hi
-    subst e'
+    obtain ⟨e,he,hi,ho,hm⟩ := ha
+    obtain ⟨y,hy⟩ := Exec.unitOf_some hi
     have hg := hp.1 a
     rw [hy] at hg
     simp only [Event.mapE] at hg
     obtain ⟨fp,op⟩ := y
     cases op <;> simp [Exec.mbUpdate,Exec.upd?,Exec.acc?,hy] at hm
-    exact ⟨e.val,he.lift hp,by simp [Exec.issueOf,← hg],⟨_,_,hg.symm,ho⟩,
+    exact ⟨e.val,he.lift hp,by simp [Exec.issueOf,← hg],
+      by simpa [Exec.obj,Exec.acc?,Op.obj,hy,← hg] using ho,
       by simpa [Exec.mbUpdate,Exec.upd?,Exec.acc?,← hg] using hm⟩
 
 theorem WaitAt.unique (hq : WaitAt f G t p s q) {r : E} (hr : WaitAt f G t p s r)

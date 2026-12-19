@@ -123,8 +123,8 @@ theorem Evidence.publish (read : a.Fetched v b tape G c e y) :
   obtain ⟨w,store⟩ := he.own_of (k := 4) (j := 0)
     (x := .acc ⟨span v u.1 b,.write .weak (32*o)⟩) atJ (by rw [shape,ite_eq_left lead]; rfl)
   have base := path store (by rw [Exec.tcgen05,store])
-  exact ⟨w,32*o,⟨u,j,rfl,rfl,grant,store⟩,ha.base_ne base (Exec.not_init_own store),
-    ha.base_cause base (Exec.not_init_own store) (Exec.proxy_own store) (Exec.proxy_own event)⟩
+  exact ⟨w,32*o,⟨u,j,rfl,rfl,grant,store⟩,ha.base_ne base,
+    ha.base_cause base (Exec.proxy_own store) (Exec.proxy_own event)⟩
 
 omit A he ha fresh delivery in
 theorem Touch.writer (h : a.Touch v b tape G c e) (write : G.Writes e) :

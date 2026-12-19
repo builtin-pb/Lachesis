@@ -38,7 +38,7 @@ theorem CutReads.stall (he : P.Executes runs G) (hang : G.HangAt D)
   · rw [eq]; exact he.upTo.own_lt raw
   rw [eq]
   apply Nat.lt_succ_of_le
-  refine le_of_not_gt fun late => hb.2.1 ?_
+  refine le_of_not_gt fun late => hb.1 ?_
   refine he.upTo.done_before hang ⟨_,_,_,_,atB⟩ (he.upTo.order atB raw (.inl late)) e.property
     (.inr (.inl ?_)) (fun h => h.2 (by simp [Exec.Reads,Exec.acc?,raw,Op.mapR,Op.reads]))
   cases u <;> simp [Exec.obj,Exec.acc?,raw,ev,Op.mapR,Op.obj] at obj ⊢ <;> assumption
@@ -215,12 +215,8 @@ theorem reaches {c : Nat} {entry : BarId} (ha : G.Admitted) (ht : Fenced G entry
       | _ => simp [Exec.po,h] at po
     have normal : G.tcgen05 a = false := by
       cases o <;> simp [Exec.obj,Exec.acc?,he',Exec.tcgen05] at obj ⊢
-    exact ha.base_cause (ordinary normal) (Exec.not_init_own he) (Exec.proxy_own he) (Exec.proxy_own he')
-  have signal : G.IsSignal a := by
-    cases he : G.ev a with
-    | unit j x => exact ⟨j,x,he,by simpa [Exec.obj,Exec.acc?,he] using obj⟩
-    | _ => simp [Exec.issueOf,he] at issue
-  refine .inr (.inr ⟨hz,signal,fun l => by rw [Exec.In,Exec.In,same],.inl ⟨i,issue,?_⟩⟩)
+    exact ha.base_cause (ordinary normal) (Exec.proxy_own he) (Exec.proxy_own he')
+  refine .inr (.inr ⟨hz,obj,fun l => by rw [Exec.In,Exec.In,same],⟨i,issue,?_⟩⟩)
   cases ht' : G.tcgen05 i
   · exact Exec.BasePath.reach (ordinary ht')
   have mb : G.mbUpdate a := use.resolve_right fun query => by
@@ -289,7 +285,7 @@ theorem Located.shared (loc : Located p G bytes keep) (born : E → Prop)
   refine ⟨z,loc.word kept update ⟨l,hl⟩ fp
     (by simp [Writes,acc?,hz,Op.mapR,Op.writes]) (by simp [Reads,acc?,hz,Op.mapR,Op.reads])
     state ?_ (fun _ ha hs _ => ⟨.inr (first ha hs).1,(first ha hs).2.1,(first ha hs).2.2.1⟩)
-    (fun _ _ ha hs hb ht => same_cta_scope ((first ha hs).2.2.2.trans (first hb ht).2.2.2.symm)),birth⟩
+    (fun _ _ ha hs hb ht => ScopeIncludes.of_cta ((first ha hs).2.2.2.trans (first hb ht).2.2.2.symm)),birth⟩
   rintro a hw ⟨l,al,zl⟩
   rw [In,fp] at zl
   rcases reserve al zl (.inr hw) with hi | h | (⟨_,_,h⟩|h) | query

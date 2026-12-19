@@ -184,11 +184,9 @@ structure MbWord (G : Exec I E) (A : Finset E) (i0 : E) (c : MbCount) : Prop ext
 
 /-- A read that returns every byte of its footprint, not empty, from one write of an object's state returns that
 state. -/
-theorem Admitted.rv_src (h : G.Admitted) {r w : E} {l : I.Loc} (hr : G.Reads r) (hi : ¬G.IsInit r)
+theorem Admitted.rv_src (h : G.Admitted) {r w : E} {l : I.Loc} (hr : G.Reads r)
     (hall : ∀ l, G.In r l → G.rf w l r) (hl : G.In r l) (ho : (G.wv w).obj = true) : G.rv r = G.wv w := by
-  obtain ⟨hobj, -⟩ := h.wf.rv_wf r hr hi
-  obtain ⟨w', l', hw', -, hv⟩ := hobj ⟨w, l, hall l hl, ho⟩
-  rw [hv, h.wf.rf_unique w' w l' r hw' (hall l' (h.wf.rf_wf w' l' r hw').2.2.2)]
+  exact h.rv_obj hr hall ((h.wf.rv_wf r hr).obj_of (hall l hl) ho)
 
 namespace MbWord
 
@@ -271,33 +269,30 @@ theorem rank_state (h : G.Admitted) (hm : MbWord G A i0 c) :
   have hla : G.In a l0 := (hal l0).2 hl0
   rcases LemSync.mb_src h hm.writes hi0 hm.first (fun a ha => (hm.arr a ha).imp_right fun h => h.imp_right fun h => h.imp_right And.left) hm.strong hrd hal hai (not_nc_writes hwa) with
     hall | ⟨w, hwA, l, hrf, hall⟩
-  · obtain ⟨-, hat⟩ := h.atomicity i0 l0 a (hall l0 hla) hrd hwa
+  · obtain ⟨-, hat⟩ := h.rmw_source (hall l0 hla) hwa
     have hnone : ∀ b ∈ A, ¬G.co b a := by
       intro b hb hba
-      have hb0 : b ≠ i0 := by rintro rfl; exact hm.not_reads_init (hm.arr b hb).1
-      have hba' : b ≠ a := by rintro rfl; exact h.wf.co_irrefl b hba
-      exact hat b (hm.arr b hb).2.1 (hm.inA hl0 b hb) hb0 hba' (hm.strong b hb a hrd hal hai).atomic
+      exact hat b (hm.strong b hb a hrd hal hai).atomic
         ⟨hm.init_co h hb, hba⟩
     have h0 : G.rank A a = 0 := by
       unfold Exec.rank
       exact Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun b hb => hnone b hb)
     rw [← hm', h0]
     refine ⟨?_, fun b hb hba => (hnone b hb hba).elim, .inl rfl⟩
-    rw [h.rv_src hrd hai hall hla (by rw [hm.wv_init]; rfl), hm.wv_init]
+    rw [h.rv_src hrd hall hla (by rw [hm.wv_init]; rfl), hm.wv_init]
   · have hal' : G.In a l := (h.wf.rf_wf w l a hrf).2.2.2
     have hinA := hm.inA ((hal l).1 hal')
-    obtain ⟨hco, hat⟩ := h.atomicity w l a hrf hrd hwa
+    obtain ⟨hco, hat⟩ := h.rmw_source hrf hwa
     have hbelow : ∀ b ∈ A, G.co b a → b ≠ w → G.co b w := by
       intro b hb hba hbw
-      have hab : b ≠ a := by rintro rfl; exact h.wf.co_irrefl b hba
       rcases h.wf.co_total b w (hm.arr b hb).2.1 (hm.arr w hwA).2.1 ⟨l, hinA b hb, hinA w hwA⟩ hbw with h1 | h1
       · exact h1
-      · exact absurd ⟨h1, hba⟩ (hat b (hm.arr b hb).2.1 (hinA b hb) hbw hab (hm.strong b hb a hrd hal hai).atomic)
+      · exact absurd ⟨h1, hba⟩ (hat b (hm.strong b hb a hrd hal hai).atomic)
     have hlt : G.rank A w < m := hm' ▸ hm.rank_lt h hwA ha hco
     obtain ⟨hrw, hobw, -⟩ := ih _ hlt w hwA rfl
     have hwv' : G.wv w = .mbar (MbState.after c.1 (G.rank A w + 1)) := by
       rw [(hm.arr w hwA).2.2.2.2, hrw, MbState.after_succ c.2.1]; rfl
-    have hrv : G.rv a = G.wv w := h.rv_src hrd hai hall hal' (by rw [hwv']; rfl)
+    have hrv : G.rv a = G.wv w := h.rv_src hrd hall hal' (by rw [hwv']; rfl)
     have hins : G.rank A a = G.rank A w + 1 := by
       unfold Exec.rank
       have hset : A.filter (G.co · a) = insert w (A.filter (G.co · w)) := by
@@ -349,7 +344,7 @@ theorem mb_read (h : G.Admitted) (hm : MbWord G A i0 c) {q : E} (hrd : G.Reads q
   rcases LemSync.mb_src h hm.writes hi0 hm.first (fun a ha => (hm.arr a ha).imp_right fun h => h.imp_right fun h => h.imp_right And.left) hm.strong hrd hql hqi hqn with
     hall | ⟨w, hwA, l, hrf, hall⟩
   · refine ⟨0, ?_, .inl rfl, fun b _ hb => absurd hb (Nat.not_lt_zero _), fun b hb hc hbq => ?_⟩
-    · rw [h.rv_src hrd hqi hall hlq (by rw [hm.wv_init]; rfl), hm.wv_init]
+    · rw [h.rv_src hrd hall hlq (by rw [hm.wv_init]; rfl), hm.wv_init]
     · exfalso
       have hb0 : b ≠ i0 := by rintro rfl; exact hm.not_reads_init (hm.arr b hb).1
       exact h.co_cycle (h.co_of_cause_rf (hall l0 hlq) hqn (hm.arr b hb).2.1 (hm.inA hl0 b hb) hb0 hbq hc)
@@ -360,7 +355,7 @@ theorem mb_read (h : G.Admitted) (hm : MbWord G A i0 c) {q : E} (hrd : G.Reads q
     have hwv' : G.wv w = .mbar (MbState.after c.1 (G.rank A w + 1)) := by
       rw [(hm.arr w hwA).2.2.2.2, hrw, MbState.after_succ c.2.1]; rfl
     have hop : G.Hop w q := ⟨⟨l, hrf⟩, hm.strong w hwA q hrd hql hqi⟩
-    refine ⟨G.rank A w + 1, by rw [h.rv_src hrd hqi hall hlq' (by rw [hwv']; rfl), hwv'], .inr ⟨w, hwA, rfl⟩,
+    refine ⟨G.rank A w + 1, by rw [h.rv_src hrd hall hlq' (by rw [hwv']; rfl), hwv'], .inr ⟨w, hwA, rfl⟩,
       fun b hb hlt => ?_, fun b hb hc hbq => ?_⟩
     · by_cases hbw : b = w
       · subst hbw; exact .inl (.single hop)
@@ -439,12 +434,12 @@ theorem read_mono (h : G.Admitted) (hm : MbWord G A i0 c) (hrel : ∀ a ∈ A, G
   · omega
   have hobs := hobs₁ w hwA (by omega)
   have hs := hm.strong w hwA q' hrd' hq'l hq'i
-  have hsync := LemSync.handoff_sync h (hm.arr w hwA).2.1 (hrel w hwA) hq' hacq hobs hs
+  have hsync := LemSync.handoff_sync (hm.arr w hwA).2.1 (hrel w hwA) hq' hacq hobs hs
   have hbase : G.BasePath w q :=
     (Sync.base hsync (LemSync.not_mbarInitFence_of_writes (hm.arr w hwA).2.1)).trans hb
   have hwi := (hm.arr w hwA).2.2.1
-  have hc := h.base_cause hbase hwi (hs.2.1.trans (proxy_own hq')) hqp
-  have := hcau₂ w hwA hc (h.base_ne hbase hwi)
+  have hc := h.base_cause hbase (hs.2.1.trans (proxy_own hq')) hqp
+  have := hcau₂ w hwA hc (h.base_ne hbase)
   omega
 
 /-! ## A ring -/
@@ -561,14 +556,14 @@ theorem phase_lo (h : G.Admitted) {A B : Finset E} {iX iY : E} {cX cY : MbCount}
   obtain ⟨⟨tW, rW, jW, fpW, sW, vW, hWev⟩, hWl, hWacq⟩ := RX.shape _ _ W hW
   have hVrd : G.Reads V := by simp [Exec.Reads, Exec.acc?, hVev, Op.reads]
   have hWrd : G.Reads W := by simp [Exec.Reads, Exec.acc?, hWev, Op.reads]
-  have s1 := LemSync.handoff_sync h (hX.arr a ha).2.1 (RX.rel a ha) hVev hVacq hobs
+  have s1 := LemSync.handoff_sync (hX.arr a ha).2.1 (RX.rel a ha) hVev hVacq hobs
     (hX.strong a ha V hVrd hVl (not_init_own hVev))
-  have s2 := LemSync.handoff_sync h (hY.arr b hbB).2.1 (RY.rel b hbB) hWev hWacq (hSobs b hbS)
+  have s2 := LemSync.handoff_sync (hY.arr b hbB).2.1 (RY.rel b hbB) hWev hWacq (hSobs b hbS)
     (hY.strong b hbB W hWrd hWl (not_init_own hWev))
   have cyc : G.BasePath a a :=
     (Sync.base s1 (LemSync.not_mbarInitFence_of_writes (hX.arr a ha).2.1)).trans ((CausalPo.base hVb).trans
       ((Sync.base s2 (LemSync.not_mbarInitFence_of_writes (hY.arr b hbB).2.1)).trans (CausalPo.base hWa)))
-  exact h.base_ne cyc (hX.arr a ha).2.2.1 rfl
+  exact h.base_ne cyc rfl
 
 /-- **An arrival is no later than its use**: where every arrival of use `u` has at least `cX·u` before it, it has
 fewer than `cX·(u + 1)`: the `cX·(u + 1)` arrivals ranked below that all have uses at most `u`, and with it they would
@@ -611,12 +606,12 @@ theorem phase_hi (h : G.Admitted) {iX iY : E} {cX : MbCount} {whoX : E → K} {w
   omega
 
 /-- An arrival a wait observes, released and acquired, is base-causally before what follows the wait. -/
-theorem MbWord.handoff (h : G.Admitted) (hm : MbWord G A i0 c) (hrel : ∀ a ∈ A, G.rel a = true) {a q y : E}
+theorem MbWord.handoff (hm : MbWord G A i0 c) (hrel : ∀ a ∈ A, G.rel a = true) {a q y : E}
     (ha : a ∈ A) {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {sq : Strength Rd} {odd : Bool} {v : Val}
     (hq : G.ev q = .own t r k (.acc ⟨fp, .read sq (.wait (.parity odd)) v⟩)) (hql : G.SameFp q i0)
     (hacq : G.acq q = true) (hobs : G.Obs a q) (hy : G.CausalPo q y) : G.BasePath a y := by
   have hrd : G.Reads q := by simp [Exec.Reads, Exec.acc?, hq, Op.reads]
-  exact (Sync.base (LemSync.handoff_sync h (hm.arr a ha).2.1 (hrel a ha) hq hacq hobs
+  exact (Sync.base (LemSync.handoff_sync (hm.arr a ha).2.1 (hrel a ha) hq hacq hobs
     (hm.strong a ha q hrd hql (not_init_own hq))) (LemSync.not_mbarInitFence_of_writes (hm.arr a ha).2.1)).trans
     (CausalPo.base hy)
 
@@ -636,7 +631,7 @@ theorem MbWord.phase_handoff (h : G.Admitted) (hm : MbWord G A i0 c) (hrel : ∀
     by_contra hge
     push Not at hge
     exact absurd (Nat.div_le_div_right hge) (not_le.2 hph)
-  exact (CausalPo.base hx).trans (hm.handoff h hrel ha hq hql hacq (hobs a ha hlt) hy)
+  exact (CausalPo.base hx).trans (hm.handoff hrel ha hq hql hacq (hobs a ha hlt) hy)
 
 /-- **Every thread arrived for each phase a count covers**: where some arrival ranks at least `c·m - 1` (a read counted
 `c·m`), every thread's arrival of every use below `m` exists: the `c·m` arrivals ranked below `c·m` are, by
@@ -717,9 +712,9 @@ theorem exact_gen (h : G.Admitted) {A B : Finset E} {iX iY : E} {cX cY : MbCount
   obtain rfl := RX.uniq k u W' W hW' hW
   obtain ⟨⟨tW, rW, jW, fpW, sW, vW, hWev⟩, hWl, hWacq⟩ := RX.shape _ _ W' hW
   obtain ⟨⟨tV, rV, jV, fpV, sV, vV, hVev⟩, hVl, hVacq⟩ := RY.shape _ _ V hV
-  have cyc : G.BasePath b b := (hY.handoff h RY.rel hbB hWev hWl hWacq hobsb hW'a).trans
-    (hX.handoff h RX.rel haA hVev hVl hVacq hobsa hVb)
-  exact h.base_ne cyc (hY.arr b hbB).2.2.1 rfl
+  have cyc : G.BasePath b b := (hY.handoff RY.rel hbB hWev hWl hWacq hobsb hW'a).trans
+    (hX.handoff RX.rel haA hVev hVl hVacq hobsa hVb)
+  exact h.base_ne cyc rfl
 
 /-- **No arrival of a ring opens a phase no wait saw** (`Exec.UnwaitedPhase`'s witness): an arrival of use `u ≥ 1` on a word
 reads phase `u`, and an acquiring wait of the other role read phase `u` of the same word before it: the wait of use
@@ -729,9 +724,9 @@ theorem seen_gen (h : G.Admitted) {A B : Finset E} {iX iY : E} {cX cY : MbCount}
     {waitY : K → Nat → E → Prop} {waitX : K' → Nat → E → Prop} {dX dY : Nat}
     (hX : MbWord G A iX cX) (hY : MbWord G B iY cY)
     (RX : Role G A cX.1 whoX use waitY iY dX) (RY : Role G B cY.1 whoY use waitX iX dY) (hd : 1 ≤ dX + dY) :
-    ∀ a ∈ A, 1 ≤ (G.rv a).phase → ∃ w, (∃ x ∈ G.acc? w, x.2.query ∧ x.2.answers) ∧ G.SameFp w a ∧ ¬G.IsInit w ∧
+    ∀ a ∈ A, 1 ≤ (G.rv a).phase → ∃ w, (∃ x ∈ G.acc? w, x.2.query ∧ x.2.answers) ∧ G.SameFp w a ∧
       (G.rv w).phase = (G.rv a).phase ∧ G.BaseOrBefore w a ∧
-      ¬∃ s l f, G.rf s l w ∧ G.WriteOnly f ∧ G.co s f ∧ G.co f a := by
+      ¬∃ s l f, G.rf s l w ∧ ¬G.Reads f ∧ G.co s f ∧ G.co f a := by
   have hloX := phase_lo h hX hY RX RY hd
   have hloY := phase_lo h hY hX RY RX (by omega)
   intro a ha hph
@@ -756,16 +751,16 @@ theorem seen_gen (h : G.Admitted) {A B : Finset E} {iX iY : E} {cX cY : MbCount}
   have hVrd : G.Reads V := by simp [Exec.Reads, Exec.acc?, hVev, Op.reads]
   have hVi := not_init_own hVev
   refine ⟨V, ⟨_, acc_own hVev, by simp [Op.query], by simpa [Op.answers] using h.blocks_answers hVev (by simp [Op.blocks])⟩,
-    fun l => (hVl l).trans ((hX.arr a ha).2.2.2.1 l).symm, hVi, by rw [hvN]; simp only [Val.phase, MbState.after]; omega,
-    .inl (BasePath.reach ((CausalPo.base hVb).trans (hY.handoff h RY.rel hbB hWev hWl hWacq hobsb hWa))), ?_⟩
-  rintro ⟨s, l, f, hrf, ⟨hfw, hfr⟩, hsf, hfa⟩
-  obtain ⟨-, -, l', hfl', hal'⟩ := h.wf.co_wf f a hfa
+    fun l => (hVl l).trans ((hX.arr a ha).2.2.2.1 l).symm, by rw [hvN]; simp only [Val.phase, MbState.after]; omega,
+    .inl (BasePath.reach ((CausalPo.base hVb).trans (hY.handoff RY.rel hbB hWev hWl hWacq hobsb hWa))), ?_⟩
+  rintro ⟨s, l, f, hrf, hfr, hsf, hfa⟩
+  obtain ⟨hfw, -, l', hfl', hal'⟩ := h.wf.co_wf f a hfa
   have hfiX : G.Overlap f iX := ⟨l', hfl', ((hX.arr a ha).2.2.2.1 l').1 hal'⟩
   obtain ⟨hsw, -, hsl, hVl'⟩ := h.wf.rf_wf s l V hrf
   obtain ⟨-, -, hsf'⟩ := h.wf.co_wf s f hsf
   rcases hX.writes f hfw hfiX with hfi | rfl | hfA
   · have hsf0 : s ≠ f := fun e => h.wf.co_irrefl s (e ▸ hsf)
-    exact h.co_cycle hsf (h.wf.co_init f s hfi hfw hsw (let ⟨l, h1, h2⟩ := hsf'; ⟨l, h2, h1⟩) hsf0.symm)
+    exact h.co_cycle hsf (h.wf.co_init f s hfi hsw (let ⟨l, h1, h2⟩ := hsf'; ⟨l, h2, h1⟩) hsf0.symm)
   · rcases hX.writes s hsw ⟨l, hsl, (hVl l).1 hVl'⟩ with hsi | rfl | hsA
     · exact h.no_read_init hrf (not_nc_acc hVev) hsi hfw ((hVl l).1 hVl') hX.init_not_init
         (by rintro rfl; exact hX.not_reads_init hVrd)
@@ -806,7 +801,7 @@ theorem Ring.fill (h : G.Admitted) (hR : Ring G AF AE iF iE cF cE whoF whoE use 
     (ha : a ∈ AF) {k : C} (hq : waitF k (use a) q) (hx : G.CausalPo x a) (hy : G.CausalPo q y) : G.BasePath x y := by
   obtain ⟨N, -, hfl, hobs, -⟩ := hR.cons.floor h hR.full hR.prod.rel (use a) k q hq
   obtain ⟨⟨t, r, j, fp, sq, v, hev⟩, hql, hacq⟩ := hR.cons.shape k (use a) q hq
-  exact (CausalPo.base hx).trans (hR.full.handoff h hR.prod.rel ha hev hql hacq
+  exact (CausalPo.base hx).trans (hR.full.handoff hR.prod.rel ha hev hql hacq
     (hobs a ha (lt_of_lt_of_le ((hR.phase h).1 a ha).2 hfl)) hy)
 
 /-- **A round's reads before the slot's next fill.** An access before a consumer's arrival of use `u` on `empty` is
@@ -815,7 +810,7 @@ theorem Ring.free (h : G.Admitted) (hR : Ring G AF AE iF iE cF cE whoF whoE use 
     (ha : a ∈ AE) {k : P} (hq : waitE k (use a + 1) q) (hx : G.CausalPo x a) (hy : G.CausalPo q y) : G.BasePath x y := by
   obtain ⟨N, -, hfl, hobs, -⟩ := hR.prod.floor h hR.empty hR.cons.rel (use a + 1) k q hq
   obtain ⟨⟨t, r, j, fp, sq, v, hev⟩, hql, hacq⟩ := hR.prod.shape k (use a + 1) q hq
-  exact (CausalPo.base hx).trans (hR.empty.handoff h hR.cons.rel ha hev hql hacq
+  exact (CausalPo.base hx).trans (hR.empty.handoff hR.cons.rel ha hev hql hacq
     (hobs a ha (lt_of_lt_of_le ((hR.phase h).2 a ha).2 (by simpa using hfl))) hy)
 
 /-- **Each wait of a ring reads exactly its phase**: a consumer's wait of use `u` on `full` reads phase `u + 1`, a
@@ -830,8 +825,8 @@ theorem Ring.exact (h : G.Admitted) (hR : Ring G AF AE iF iE cF cE whoF whoE use
 an acquiring wait of the same word that read the same phase before it (`Exec.UnwaitedPhase`, D58). -/
 theorem Ring.seen (h : G.Admitted) (hR : Ring G AF AE iF iE cF cE whoF whoE use waitE waitF) :
     ∀ a, a ∈ AF ∨ a ∈ AE → 1 ≤ (G.rv a).phase → ∃ w, (∃ x ∈ G.acc? w, x.2.query ∧ x.2.answers) ∧ G.SameFp w a ∧
-      ¬G.IsInit w ∧ (G.rv w).phase = (G.rv a).phase ∧ G.BaseOrBefore w a ∧
-      ¬∃ s l f, G.rf s l w ∧ G.WriteOnly f ∧ G.co s f ∧ G.co f a := by
+      (G.rv w).phase = (G.rv a).phase ∧ G.BaseOrBefore w a ∧
+      ¬∃ s l f, G.rf s l w ∧ ¬G.Reads f ∧ G.co s f ∧ G.co f a := by
   rintro a (ha | ha)
   · exact seen_gen h hR.full hR.empty hR.prod hR.cons (by omega) a ha
   · exact seen_gen h hR.empty hR.full hR.cons hR.prod (by omega) a ha
@@ -891,9 +886,9 @@ theorem MbWord.last (h : G.Admitted) (hm : MbWord G A i0 c) {l : I.Loc} (hl : G.
   have hcases : ∀ w, G.Writes w → G.In w l → G.IsInit w ∨ w = i0 ∨ w ∈ A := fun w hw hwl =>
     hm.writes w hw ⟨l, hwl, hl⟩
   have hinit : ∀ w, G.IsInit w → G.Writes w → G.In w l → G.co w i0 := fun w hwi hw hwl =>
-    h.wf.co_init w i0 hwi hw hwi0 ⟨l, hwl, hl⟩ (fun e => hm.init_not_init (e ▸ hwi))
+    h.wf.co_init w i0 hwi hwi0 ⟨l, hwl, hl⟩ (fun e => hm.init_not_init (e ▸ hwi))
   have hinitA : ∀ w a, G.IsInit w → G.Writes w → G.In w l → a ∈ A → G.co w a := fun w a hwi hw hwl ha =>
-    h.wf.co_init w a hwi hw (hm.arr a ha).2.1 ⟨l, hwl, hm.inA hl a ha⟩
+    h.wf.co_init w a hwi (hm.arr a ha).2.1 ⟨l, hwl, hm.inA hl a ha⟩
       (fun e => (hm.arr a ha).2.2.1 (e ▸ hwi))
   refine ⟨?_, fun w hw hwl hlast => ?_⟩
   · by_cases hA : A.Nonempty
@@ -1002,7 +997,7 @@ theorem read_between (h : G.Admitted) {s y : E} (hy : G.Reads y) (hyi : ¬G.IsIn
   have hall : ∀ l, G.In y l → G.rf s l y := by
     intro l hl
     have hsl : G.In s l := by unfold Exec.In at hl ⊢; rw [hfp]; exact hl
-    obtain ⟨w, hrf⟩ := h.wf.rf_total y l hy hyi hl
+    obtain ⟨w, hrf⟩ := h.wf.rf_total y l hy hl
     by_cases hws : w = s
     · exact hws ▸ hrf
     exfalso
@@ -1010,11 +1005,11 @@ theorem read_between (h : G.Admitted) {s y : E} (hy : G.Reads y) (hyi : ¬G.IsIn
     by_cases hwi : G.IsInit w
     · exact h.no_read_init hrf hyn hwi hs hsl hsi hne hsy
     have hwy : w ≠ y := by
-      rintro rfl; exact h.noThinAir w hww hwi (.single (.inr (.inr ⟨l, hrf⟩)))
+      rintro rfl; exact h.rf_self hrf hwi
     rcases hw w hww ⟨l, hwl, hl⟩ hwi hws hwy with hc | hc
     · exact h.co_cycle (h.co_of_cause hww hs ⟨l, hwl, hsl⟩ hws hc) (h.co_of_cause_rf hrf hyn hs hsl (Ne.symm hws) hne hsy)
     · exact h.not_cause_rf hrf hyn hc
-  exact ⟨hall, fun hn => h.rv_eq hy hyi hall hfp hn⟩
+  exact ⟨hall, fun hn => h.rv_eq hy hall hfp hn⟩
 
 /-! ## What the broken copies break -/
 
@@ -1032,13 +1027,12 @@ theorem init_race (h : G.Admitted) {i0 q : E} {l : I.Loc} {t t' : I.Th} {r r' : 
     (hnc : ¬G.Cause i0 q) : G.Race := by
   obtain ⟨hw, hr, hli, hlq⟩ := h.wf.rf_wf i0 l q hrf
   have hqi := not_init_own hq
-  refine ⟨l, i0, q, fun he => ht ?_, .inr hw, .inl hr, not_init_own hi, hqi, hli, hlq, .inl hw, ?_, ?_, hnc,
+  refine ⟨l, i0, q, hw, .inl hr, not_init_own hi, hqi, hli, hlq, ?_, ?_, hnc,
     h.not_cause_rf hrf (not_nc_acc hq hx)⟩
-  · rw [he] at hi; rw [hi] at hq; exact (Event.own.inj hq).1
   · rintro ⟨u, hu, -⟩; simp [Exec.issueOf, hi] at hu
   · rintro (⟨⟨_, _, _, _, _, _, _, h1, h2⟩ | ⟨hs, -⟩, -⟩ | ⟨ho, -⟩)
     · rw [hi] at h1; rw [hq] at h2; cases h1; cases h2; exact ht rfl
-    · simp [Exec.strong, Exec.scope?, hi, Op.scope?, Exec.acc?] at hs
+    · simp [Exec.ScopeIncludes, Exec.scope?, hi, Op.scope?, Exec.acc?] at hs
     · simp [Exec.obj, hi, Op.obj, Exec.acc?] at ho
 
 /-- A wait of a role of offset 1 reads at least one count of the other word: that word has an arrival of rank 0, and
@@ -1071,8 +1065,8 @@ theorem no_wait (h : G.Admitted) {A B : Finset E} {iX iY : E} {cX cY : MbCount} 
   have hbW' := (RX.first h hY RY.rel hW').2 b hb hb0
   obtain ⟨⟨tV, rV, jV, fpV, sV, vV, hVev⟩, hVl, hVacq⟩ := RY.shape _ _ V hV
   obtain ⟨⟨tW, rW, jW, fpW, sW, vW, hWev⟩, hWl, hWacq⟩ := RX.shape _ _ W' hW'
-  exact h.base_ne ((hY.handoff h RY.rel hb hWev hWl hWacq hbW' hW'a).trans
-    (hX.handoff h RX.rel ha hVev hVl hVacq (haV a ha ha0) hVb)) (hY.arr b hb).2.2.1 rfl
+  exact h.base_ne ((hY.handoff RY.rel hb hWev hWl hWacq hbW' hW'a).trans
+    (hX.handoff RX.rel ha hVev hVl hVacq (haV a ha ha0) hVb)) rfl
 
 /-! ## A word counted by rounds, with transactions -/
 
@@ -1182,13 +1176,12 @@ theorem state (h : G.Admitted) (hm : TxWord G A i0 c da dt rd) :
     (fun a ha => (hm.arr a ha).imp_right fun h => h.imp_right fun h => h.imp_right And.left) hm.strong hrd hal hai
     (not_nc_writes hwa) with hall | ⟨w, hwA, l, hrf, hall⟩
   · have hla : G.In a l0 := (hal l0).2 hl0
-    obtain ⟨-, hat⟩ := h.atomicity i0 l0 a (hall l0 hla) hrd hwa
+    obtain ⟨-, hat⟩ := h.rmw_source (hall l0 hla) hwa
     have hnone : ∀ b ∈ A, ¬G.co b a := by
       intro b hb hba
       obtain ⟨hrb, hwb, hbi, hbl, -⟩ := hm.arr b hb
       have hb0 : b ≠ i0 := by rintro rfl; exact (LemSync.mb_init hi0).2.1 hrb
-      have hba' : b ≠ a := by rintro rfl; exact h.wf.co_irrefl b hba
-      exact hat b hwb (hinA hl0 b hb) hb0 hba' (hm.strong b hb a hrd hal hai).atomic
+      exact hat b (hm.strong b hb a hrd hal hai).atomic
         ⟨h.co_of_cause (LemSync.mb_init hi0).1 hwb ⟨l0, hl0, hinA hl0 b hb⟩ hb0.symm (hm.first b hrb hbl hbi), hba⟩
     have h0 : rd a = 0 := by
       by_contra hne
@@ -1196,17 +1189,16 @@ theorem state (h : G.Admitted) (hm : TxWord G A i0 c da dt rd) :
       exact hnone b hb (hm.order b hb a ha (by omega))
     have hS : G.earlier A rd a = ∅ := Finset.filter_eq_empty_iff.2 fun b hb hx => hnone b hb hx.2
     refine ⟨?_, fun b hb hba => (hnone b hb hba).elim⟩
-    rw [h.rv_src hrd hai hall hla (by rw [(LemSync.mb_init hi0).2.2]; rfl), (LemSync.mb_init hi0).2.2, hS, h0]
+    rw [h.rv_src hrd hall hla (by rw [(LemSync.mb_init hi0).2.2]; rfl), (LemSync.mb_init hi0).2.2, hS, h0]
     simp [MbState.fresh]
   · have hal' : G.In a l := (h.wf.rf_wf w l a hrf).2.2.2
     have hinA' := hinA ((hal l).1 hal')
-    obtain ⟨hco, hat⟩ := h.atomicity w l a hrf hrd hwa
+    obtain ⟨hco, hat⟩ := h.rmw_source hrf hwa
     have hbelow : ∀ b ∈ A, G.co b a → b ≠ w → G.co b w := by
       intro b hb hba hbw
-      have hab : b ≠ a := by rintro rfl; exact h.wf.co_irrefl b hba
       rcases h.wf.co_total b w (hm.arr b hb).2.1 (hm.arr w hwA).2.1 ⟨l, hinA' b hb, hinA' w hwA⟩ hbw with h1 | h1
       · exact h1
-      · exact absurd ⟨h1, hba⟩ (hat b (hm.arr b hb).2.1 (hinA' b hb) hbw hab (hm.strong b hb a hrd hal hai).atomic)
+      · exact absurd ⟨h1, hba⟩ (hat b (hm.strong b hb a hrd hal hai).atomic)
     have hlt : G.rank A w < m := by
       rw [← hm']
       unfold Exec.rank
@@ -1218,7 +1210,7 @@ theorem state (h : G.Admitted) (hm : TxWord G A i0 c da dt rd) :
     obtain ⟨hwS, hsub, hwv⟩ := hm.wv_eq h hwA hrw
     have hop : G.Hop w a := ⟨⟨l, hrf⟩, hm.strong w hwA a hrd hal hai⟩
     refine ⟨?_, fun b hb hba => ?_⟩
-    · rw [h.rv_src hrd hai hall hal' (by rw [hwv]; rfl), hwv]
+    · rw [h.rv_src hrd hall hal' (by rw [hwv]; rfl), hwv]
       have hwr : rd w ≤ rd a := not_lt.1 fun hlt' => h.co_cycle (hm.order a ha w hwA hlt') hco
       rcases Nat.lt_or_eq_of_le hwr with hlt' | heq
       · have hS : G.earlier A rd a = ∅ := Finset.filter_eq_empty_iff.2 fun b hb hx => by
@@ -1273,14 +1265,14 @@ theorem obs (h : G.Admitted) (hm : TxWord G A i0 c da dt rd) {q : E} (hrd : G.Re
   rcases LemSync.mb_src h hm.writes hi0 hm.first
     (fun a ha => (hm.arr a ha).imp_right fun h => h.imp_right fun h => h.imp_right And.left) hm.strong hrd hql hqi
     hqn with hall | ⟨w, hwA, l, hrf, hall⟩
-  · rw [h.rv_src hrd hqi hall ((hql l0).2 hl0) (by rw [(LemSync.mb_init hi0).2.2]; rfl),
+  · rw [h.rv_src hrd hall ((hql l0).2 hl0) (by rw [(LemSync.mb_init hi0).2.2]; rfl),
       (LemSync.mb_init hi0).2.2] at hu
     simp [Val.phase, MbState.fresh] at hu
   · have hlq : G.In q l := (h.wf.rf_wf w l q hrf).2.2.2
     have hinA : ∀ x ∈ A, G.In x l := fun x hx => ((hm.arr x hx).2.2.2.1 l).2 ((hql l).1 hlq)
     obtain ⟨hrw, hobw⟩ := hm.state h w hwA
     obtain ⟨hwS, hsub, hwv⟩ := hm.wv_eq h hwA hrw
-    rw [h.rv_src hrd hqi hall hlq (by rw [hwv]; rfl), hwv] at hu
+    rw [h.rv_src hrd hall hlq (by rw [hwv]; rfl), hwv] at hu
     have hop : G.Hop w q := ⟨⟨l, hrf⟩, hm.strong w hwA q hrd hql hqi⟩
     by_cases hbw : b = w
     · subst hbw; exact .inl (.single hop)
@@ -1332,7 +1324,7 @@ theorem handoff (h : G.Admitted) (hm : TxWord G A i0 c da dt rd) {a q x y : E} (
     (hy : G.CausalPo q y) : G.BasePath x y := by
   have hrd : G.Reads q := by simp [Exec.Reads, Exec.acc?, hq, Op.reads]
   have hwa := (hm.arr a ha).2.1
-  exact (CausalPo.base hx).trans ((Sync.base (LemSync.handoff_sync h hwa hrel hq hacq
+  exact (CausalPo.base hx).trans ((Sync.base (LemSync.handoff_sync hwa hrel hq hacq
     (hm.wait_obs h hq hql hodd hfl a ha rfl) (hm.strong a ha q hrd hql (not_init_own hq)))
     (LemSync.not_mbarInitFence_of_writes hwa)).trans (CausalPo.base hy))
 
@@ -1352,7 +1344,7 @@ theorem Obs.writes (h : G.Admitted) {a b : E} (ho : G.Obs a b) : G.Writes a := b
 (`IsBulk`: its writes, and its source reads; outside the Tensor Memory, `hw`, as a bulk copy's are) whose completion `s` (`CompletedBy`), a release, an acquiring parity wait `q`
 observes, the two morally strong, is caused before every generic access program-ordered after `q`: `w` reaches `s` (its exit), `s` synchronizes with `q`
 (`LemSync.handoff_sync`), and the crossing from the copy's asynchronous proxy to the generic one is the completion's
-implicit proxy fence (`Cross`). Not covered: a completion another instruction reports for a non-bulk unit (`TrackedBy`),
+implicit proxy fence (`Cross`). Not covered: a completion another instruction reports for a non-bulk unit (`TrackedByArm`),
 such as `tcgen05.commit`'s, whose MMA's writes PTX orders after the wait only with `tcgen05.fence::after_thread_sync`
 (S:41304–41313). -/
 theorem bulk_publishes (h : G.Admitted) {w s q y : E} {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc}
@@ -1362,24 +1354,19 @@ theorem bulk_publishes (h : G.Admitted) {w s q y : E} {t : I.Th} {r : I.Rec} {k 
     (hy : G.CausalPo q y) (hg : G.proxy y = .generic) : G.Cause w y := by
   have hws := hobs.writes h
   have hbase : G.BasePath s y := Relation.TransGen.tail (Relation.TransGen.single (show G.BaseEdge s q from
-    Or.inr (Or.inl ⟨LemSync.handoff_sync h hws hrel hq hacq hobs hs, LemSync.not_mbarInitFence_of_writes hws⟩)))
+    Or.inr (Or.inl ⟨LemSync.handoff_sync hws hrel hq hacq hobs hs, LemSync.not_mbarInitFence_of_writes hws⟩)))
     (show G.BaseEdge q y from Or.inl hy)
   have hpa : G.proxy w = .async := by
-    obtain ⟨j, b, hev, hbo⟩ := hr.1
+    obtain ⟨j, hu, hi⟩ := hb
+    obtain ⟨b, hev⟩ := unitOf_some hu
+    obtain ⟨c, hc, hbulk⟩ := (Option.any_eq_true _ _).mp hi
+    have hbo := (obj_unit hev).symm.trans hr.1
     have hfp : (b.fp.all fun l => G.space l != .tmem) = true := by
       simpa [Exec.fp, hev] using hw
-    clear hw
-    obtain ⟨i, hu, hi⟩ := hb
-    simp only [Exec.issueOf, hev, Option.some.injEq] at hu; subst hu
-    rcases hc : G.asyncOp j with _ | c
-    · simp [hc] at hi
-    · rw [hc] at hi
-      cases c <;> simp_all [Exec.proxy, AsyncOp.bulk, AsyncOp.asyncProxy]
+    simp [Exec.proxy, hev, hbo, hc, AsyncOp.asyncProxy, hbulk, hfp]
   have hne : w ≠ y := fun he => by rw [he, hg] at hpa; cases hpa
-  have hcross : G.Cross s w y := ⟨fun he => (by rw [hpa, hg] at he; cases he), Or.inr ⟨hb, hr⟩⟩
-  have hr1 : G.BaseCause w s := ⟨s, s, Relation.ReflGen.single (Or.inl hr), Relation.ReflGen.refl, Relation.ReflGen.refl⟩
-  have hr2 : G.BaseCause s y := ⟨s, y, Relation.ReflGen.refl, Relation.ReflGen.refl, Relation.ReflGen.single hbase⟩
-  exact Or.inl ⟨hne, Or.inr ⟨s, hcross, hr1, hr2⟩⟩
+  have diff : G.proxy w ≠ G.proxy y := by rw [hpa, hg]; decide
+  exact .inl ⟨hne, .inr ⟨diff, s, .inr ⟨hb, hr⟩, hbase.reach⟩⟩
 
 end Exec
 

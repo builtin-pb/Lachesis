@@ -70,7 +70,7 @@ theorem history (ih : P.EarlierGood G e) (H : P.Rules G) (h : G.Admitted)
     ∃ m S, P.History G w s m S := by
   rcases hs.kind with rfl | ha
   · exact ⟨_, _, .initial H h hw⟩
-  have h' := ih (hs.before H hw hr ha).1 (H.reading hw ha).ni
+  have h' := ih (hs.before hw hr ha).1 (H.reading hw ha).ni
   obtain ⟨_,_,ha⟩ := ha
   exact (h'.arr ha).history
 

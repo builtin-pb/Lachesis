@@ -62,8 +62,7 @@ theorem product {elt acc ds as_ bs cs mt ws}
       bs.length = 2 ∧ cs.length = acc.bits / 8 ∧ ws'.length = 4 ∧ ∀ v ∈ ws', v < 2 ^ acc.bits) ()
     ).mpr ⟨hd,ha,hb,hc,hlen,hbound⟩
   have hg' := (Option.guard_eq_some' ()).mpr hok
-  let outs := if acc.bits = 32 then ws' else [cat 16 (ws'.getD 1 0) (ws'.getD 0 0),
-    cat 16 (ws'.getD 3 0) (ws'.getD 2 0)]
+  let outs := (ws'.toChunks (32 / acc.bits)).map fun vs => vs.foldr (fun v hi => cat acc.bits hi v) 0
   let next := (mmaSyncOuts env (.sync elt acc env.arch) (f [] []) xs ins).map fun _ =>
     (ds.zip outs).foldl (fun t p => t.set p.1 p.2) s
   apply posted false
@@ -154,7 +153,7 @@ theorem loadCells (geo : Fit P) {sh ds addr o h a ls}
   refine issue (tag := .tcLd) (u := u) line rfl rfl rfl time (by simp) ?_ ?_ ?_ ?_
   · intro a w
     refine ⟨((ins,a,w),cs),?_⟩
-    simp only [Instr.step,ha,he,hg,Option.bind_eq_bind,Option.bind_some]
+    simp only [Instr.step,ha,tmemAt_zero_row,he,hg,Option.bind_eq_bind,Option.bind_some]
     rfl
   · simpa using Single.grouped (xs := u) (ys := []) (by
         intro b hb
@@ -184,7 +183,7 @@ theorem storeCells (geo : Fit P) {sh addr o h xs a ls ws}
   refine issue (tag := .tcSt) (u := u) (z := s) line rfl rfl rfl ⟨rfl,rfl⟩ (by simp) ?_ ?_ ?_ ?_
   · intro a w
     refine ⟨(ins,a,w),?_⟩
-    simp only [Instr.step,ha,he,hx,Option.bind_eq_bind,Option.bind_some]
+    simp only [Instr.step,ha,tmemAt_zero_row,he,hx,Option.bind_eq_bind,Option.bind_some]
     rfl
   · simpa using Single.grouped (xs := []) (ys := u) (by simp)
       (by
@@ -261,15 +260,14 @@ theorem loadMatrix (geo : Fit P) {tr ds addr x cs}
       obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hb
       exact ⟨Single.okRead (hread p hp) rfl rfl,rfl⟩
     obtain ⟨quiet,good⟩ := stage geo f scan (fun _ hp => hw _ (List.of_mem_zip hp).1)
-    let pack := fun (p : R × Nat) =>
-      cat 16 (cs'.getD (2 * p.2 + 1) (.num 0,0)).2 (cs'.getD (2 * p.2) (.num 0,0)).2
-    let z := ds.zipIdx.foldl (fun t p => t.set p.1 (pack p)) s
+    let pack := fun (p : R × List (Val × Nat)) => p.2.foldr (fun c hi => cat 16 hi c.2) 0
+    let z := (ds.zip (cs'.toChunks 2)).foldl (fun t p => t.set p.1 (pack p)) s
     refine ⟨_,?_,good⟩
     refine reply line (fullMask rfl) ((ins,a,w),cs') (s' := some z) ?_ quiet ?_
     · simp only [Instr.step,hg,ha,he,Option.bind_eq_bind,Option.bind_some,check]
       rfl
     · rintro _ ⟨⟩
-      exact Single.registerClocks Prod.fst pack ds.zipIdx s
+      exact Single.registerClocks Prod.fst pack (ds.zip (cs'.toChunks 2)) s
 
 theorem storeMatrix (geo : Fit P) {tr addr xs x vs}
     (line : Live (P.env t) s (.stmatrix tr addr xs))

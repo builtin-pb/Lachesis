@@ -665,7 +665,7 @@ theorem bar_word :
     all_goals try (simp [f8, s4] at hl'; done)
     · exact ⟨t, hct t, .inl ⟨_, _, _, h⟩⟩
     · exact ⟨t, hct t, .inr ⟨q, _, _, _, h⟩⟩
-  · rw [Finset.filter_true_of_mem fun t _ => hct t]; exact KLaunch.line_one_weight_sum
+  · simp only [hct, eq_self, Finset.filter_true]; exact KLaunch.line_one_weight_sum
 
 /-- **`bar.sync` orders thread 0's `mbarrier.init` before every reader's attempt and wait**: thread 0 arrives at the
 barrier's word after its init; the reader waits there, before its loop, for a phase its arrival's (0) is at most; a
@@ -796,11 +796,12 @@ theorem flag_obj (hadm : X.Admitted) {b : E} {t : Th B allocs} {r : (ids (Th B a
       · exact ⟨MbState.fresh c1.1, by simp [Exec.wv, h, Exec.acc?]⟩
       · obtain rfl := arrive_rv hd hB hrun hx hadm ht' h
         exact ⟨(MbState.fresh 1).step 1 0, by simp [Exec.wv, h, Upd.eval, Upd.mbStep, MbState.fresh, c1, MbState.txOk, Exec.acc?]⟩
-  obtain ⟨w, hrf⟩ := hadm.wf.rf_total b _ hr hi hl0
+  obtain ⟨w, hrf⟩ := hadm.wf.rf_total b _ hr hl0
   obtain ⟨s, hs⟩ := hsrc w _ hrf
-  obtain ⟨w', l', hrf', -, hv⟩ := (hadm.wf.rv_wf b hr hi).1 ⟨w, _, hrf, by simp [hs, Val.obj]⟩
+  have ret := hadm.wf.rv_wf b hr
+  obtain ⟨w', l', hrf', hv⟩ := ret.object_source (ret.obj_of hrf (by simp [hs, Val.obj]))
   obtain ⟨s', hs'⟩ := hsrc w' l' hrf'
-  exact ⟨s', hv.trans hs'⟩
+  exact ⟨s', hv.symm.trans hs'⟩
 
 /-- **A reader's wait that returned read thread 0's arrive**: the wait answered (`WaitsSatisfied`) on parity 0, so it read
 an object's state past phase 0 (`Returns`), which neither `flag`'s leftover initial bytes nor the init's fresh state is,
@@ -812,13 +813,12 @@ theorem wait_arrive (hadm : X.Admitted) {q : E} {t : Th B allocs} {w : Val}
   have hr : X.Reads q := by simp [Exec.Reads, Exec.acc?, hq, Op.reads]
   have hi : ¬X.IsInit q := not_init_own hq
   have hans := hadm.blocks_answers hq (by simp [Op.blocks])
-  have hret := hadm.wf.rv_wf q hr hi
+  have hret := hadm.wf.rv_wf q hr
   have hrv : X.rv q = w := by simp [Exec.rv, hq, Op.rv?, Exec.acc?]
   rw [hrv] at hret
   simp only [Exec.acc?, hq, Option.map_some, Option.getD_some, Op.answers, Op.mapR] at hans
-  by_cases hobj : ∃ s l, X.rf s l q ∧ (X.wv s).obj
-  · obtain ⟨s, l, hrf, hso, rfl⟩ := hret.1 hobj
-    obtain ⟨hw, -, hsl, hql⟩ := hadm.wf.rf_wf s l q hrf
+  rcases hret with ⟨hso,s,l,hrf,rfl⟩ | ⟨⟨n,rfl,-⟩,-⟩
+  · obtain ⟨hw, -, hsl, hql⟩ := hadm.wf.rf_wf s l q hrf
     have hl8 : l ∈ f8 := by simpa [Exec.In, Exec.fp, hq, Ev.fp] using hql
     by_cases hsi : X.IsInit s
     · obtain ⟨l', v', h'⟩ := hsi
@@ -829,11 +829,7 @@ theorem wait_arrive (hadm : X.Admitted) {q : E} {t : Th B allocs} {w : Val}
     · obtain ⟨t', ht', h | ⟨v', h⟩⟩ := f8_write hd hB hrun hx hw hsi hsl hl8
       · simp [Exec.wv, h, Cond.eval, MbState.fresh, Exec.acc?] at hans
       · exact ⟨s, t', v', ht', h⟩
-  · obtain ⟨n, rfl, -⟩ := (hret.2 fun s l h => by
-      cases hb : (X.wv s).obj
-      · rfl
-      · exact absurd ⟨s, l, h, hb⟩ hobj).1
-    simp [Cond.eval] at hans
+  · simp [Cond.eval] at hans
 
 /-- **The mbarrier publishes thread 0's store to every reader's load**, in runs stopped anywhere: the reader's wait of
 parity 0 acquires and returned, so it read thread 0's arrive (`wait_arrive`), which after its store releases and is the
@@ -906,9 +902,7 @@ theorem publish (hadm : X.Admitted) {ld : E} {t : Th B allocs}
     have hc0 := (hx.own_cta ham).trans (KLaunch.one_cta _)
     rcases hreads b hr hl hi with rfl | ⟨t', k, y, -, hy, h⟩
     · exact MorallyStrong.of_acc ham ham (.inl rfl)
-    · exact MorallyStrong.of_acc ham h (.inr ⟨rfl, by simp [hy], by
-        simp [Exec.ScopeIncludes, Exec.scope, Exec.scope?, Op.scope?, ham, hc0, (hx.own_cta h).trans (KLaunch.one_cta _), Exec.acc?], by
-        simp [Exec.ScopeIncludes, Exec.scope, Exec.scope?, hy, h, hc0, (hx.own_cta h).trans (KLaunch.one_cta _), Exec.acc?]⟩)
+    · exact MorallyStrong.of_cta ham h (hc0.trans ((hx.own_cta h).trans (KLaunch.one_cta _)).symm) rfl (by simp [hy])
   exact ⟨st, t0, ht0, hst, LemSync.mb_handoff (A := {am}) hadm hw hi0 hci
     (fun a ha => by rw [Finset.mem_singleton.1 ha]; exact LemSync.arrival ham (hsame ham))
     hs (by simp [c1]) (fun a ha => by rw [Finset.mem_singleton.1 ha]; simp [Exec.rel, ham, Op.rel, Exec.acc?])
@@ -964,17 +958,17 @@ theorem word_rv (hadm : X.Admitted) {l : Loc} (hl : ∃ t : Th B allocs, l = W t
   classical
   obtain ⟨A, hA, -⟩ := arrivals (fun t a => ∃ r k s u, X.ev a = .own t r k (.acc ⟨[l], .rmw s .rendezvousArrive none u⟩))
     fun _ _ _ ⟨_, _, _, _, h⟩ ⟨_, _, _, _, h'⟩ => arrival_uniq hd hB hrun hx (arrival_of_ev hd hB hrun hx h) (arrival_of_ev hd hB hrun hx h')
-  exact (word_counted hd hB hrun hx hl).rv_arrived hadm hA hb hbi hbl
+  exact (word_counted hd hB hrun hx hl).rv_arrived hadm hA hb hbl
 
 /-- The barrier's word's reads return a state its arrivals are defined on (`Exec.BarWord.rv_bar`). -/
 theorem bar_word_rv (hadm : X.Admitted) {b : E} (hb : X.Reads b) (hbi : ¬X.IsInit b) (hbl : X.In b R) :
     ∃ s, X.rv b = .bar s ∧ (s.arrived = 0 ∨ s.form = (0, none)) :=
-  (bar_word hd hB hrun hx).rv_bar hadm hb hbi hbl
+  (bar_word hd hB hrun hx).rv_bar hadm hb hbl
 
 /-- A read of `slot` returns a number: its sources are `slot`'s leftover initial bytes and thread 0's store of 1. -/
-theorem slot_num (hadm : X.Admitted) {r : E} (hr : X.Reads r) (hi : ¬X.IsInit r) (hfp : X.fp r = s4) :
+theorem slot_num (hadm : X.Admitted) {r : E} (hr : X.Reads r) (hfp : X.fp r = s4) :
     ∃ n, X.rv r = .num n := by
-  refine (((hadm.wf.rv_wf r hr hi).2 fun w l hrf => ?_).1).imp fun _ h => h.1
+  refine (hadm.wf.rv_wf r hr).number fun w l hrf => ?_
   obtain ⟨hw, -, hwl, hrl⟩ := hadm.wf.rf_wf w l r hrf
   have hl4 : l ∈ s4 := by simpa [Exec.In, hfp] using hrl
   by_cases hwi : X.IsInit w
@@ -994,7 +988,8 @@ theorem no_race (hadm : X.Admitted) : ¬X.Race := by
   obtain ⟨-, -, -, -, hro, -⟩ := hx'
   have hdis : ∀ {l : Loc}, l ∈ f8 → l ∉ s4 := by
     intro l hl; simp only [f8, List.mem_map] at hl; obtain ⟨j, -, rfl⟩ := hl; simp [s4]
-  rintro ⟨l, e1, e2, hne, hm1, hm2, hi1, hi2, hl1, hl2, hwr, -, hat, hc1, hc2⟩
+  rintro ⟨l, e1, e2, hwr, hm2, hi1, hi2, hl1, hl2, hu, hat, hc1, hc2⟩
+  have hne := Exec.ne_of_conflict hi1 hu hat
   by_cases hw : l = R ∨ ∃ t : Th B allocs, l = W t
   · have hobj : ∀ e, X.IsMemOp e → X.In e l → ¬X.IsInit e →
         ∃ t i k x, X.ev e = .own t (t, i) k (.acc ⟨[l], x⟩) ∧ x.obj = true := by
@@ -1006,7 +1001,7 @@ theorem no_race (hadm : X.Admitted) : ¬X.Race := by
       all_goals try (rcases hw with rfl | ⟨t', rfl⟩ <;> simp [f8, s4] at hl'; done)
       · simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, h] at hm
       all_goals exact ⟨t, _, _, _, h, rfl⟩
-    obtain ⟨t, i, k, x, h, hx1⟩ := hobj e1 hm1 hl1 hi1
+    obtain ⟨t, i, k, x, h, hx1⟩ := hobj e1 (.inr hwr) hl1 hi1
     obtain ⟨t', i', k', y, h', hy1⟩ := hobj e2 hm2 hl2 hi2
     exact hat (AtomicWith.of_obj h h' hx1 hy1)
   · have hloc := fun {e : E} (h : X.In e l) => at_loc hd hB hrun hx h
@@ -1032,9 +1027,8 @@ theorem no_race (hadm : X.Admitted) : ¬X.Race := by
          obtain rfl := KLaunch.line_th_eq (h0.trans ht'.symm)
          obtain rfl := (ev_shape hd hB hrun).acc_unique hx.upTo hi0 h2
          exact hc2 hc)
-      | exact hat (MorallyStrong.of_acc h1 h2 (.inr ⟨rfl, rfl, by
-          simp [Exec.ScopeIncludes, Exec.scope, Exec.scope?, Op.scope?, h1, (hx.own_cta h1).trans (KLaunch.one_cta _), (hx.own_cta h2).trans (KLaunch.one_cta _), Exec.acc?], by
-          simp [Exec.ScopeIncludes, Exec.scope, Exec.scope?, Op.scope?, h2, (hx.own_cta h1).trans (KLaunch.one_cta _), (hx.own_cta h2).trans (KLaunch.one_cta _), Exec.acc?]⟩)).atomic
+      | exact hat (MorallyStrong.of_cta h1 h2 (by rw [hx.own_cta h1, hx.own_cta h2, KLaunch.one_cta, KLaunch.one_cta])
+          rfl rfl).atomic
       | (obtain ⟨st, th0, h0, hst, hc⟩ := publish hd hB hrun hx hadm h2
          obtain rfl := KLaunch.line_th_eq (h0.trans ht.symm)
          obtain rfl := (ev_shape hd hB hrun).acc_unique hx.upTo hst h1
@@ -1049,7 +1043,9 @@ theorem no_lifetime (hc : ∀ y l, ¬X.CancelIn y l) : ¬X.OutsideLifetime := by
   have hx' := hx
   obtain ⟨-, -, -, -, -, -, -, hsp, hhome, -⟩ := hx'
   rintro ⟨y, l, hr, -⟩
-  obtain ⟨-, hi, hl, hsh, hor⟩ := hr.resolve_right (hc y l)
+  have remote := hr.resolve_right (hc y l)
+  have hi := remote.not_init
+  obtain ⟨-, hl, hsh, hor⟩ := remote
   rcases at_loc hd hB hrun hx hl with ⟨v, h⟩ | ⟨t, -, hl', h⟩ | ⟨t, v, -, hl', h⟩ | ⟨t, v, -, hl', h⟩ |
     ⟨t, v, -, hl', h⟩ | ⟨t, -, hl', h⟩ | ⟨t, v, -, hl', h⟩ | ⟨t, rfl, -⟩ | ⟨rfl, -⟩
   · exact hi ⟨_, _, h⟩
@@ -1062,8 +1058,9 @@ theorem no_lifetime (hc : ∀ y l, ¬X.CancelIn y l) : ¬X.OutsideLifetime := by
 /-- **No read of leftover contents**: a reader's load of `slot` reads thread 0's store (`publish`,
 `Admitted.no_read_init`); every other read is an object's operation. -/
 theorem no_leftover (hadm : X.Admitted) (i : E) : ¬X.ReadsLeftover i := by
-  rintro ⟨hr, hi, hobj, w, l, hrf, hwv⟩
-  obtain ⟨hw, -, hwl, hil⟩ := hadm.wf.rf_wf w l i hrf
+  rintro ⟨hobj, w, l, hrf, hwv⟩
+  obtain ⟨hw, hr, hwl, hil⟩ := hadm.wf.rf_wf w l i hrf
+  have hi := hr.not_init
   rcases at_loc hd hB hrun hx hil with ⟨v, h⟩ | ⟨t, -, hl', h⟩ | ⟨t, v, -, hl', h⟩ | ⟨t, v, -, hl', h⟩ |
     ⟨t, v, -, hl', h⟩ | ⟨t, -, hl', h⟩ | ⟨t, v, -, hl', h⟩ | ⟨t, rfl, ⟨ins, h⟩ | ⟨u0, h⟩ | ⟨w0, h⟩⟩ |
     ⟨rfl, t, ⟨u, h⟩ | ⟨q₀, w', h⟩⟩
@@ -1104,7 +1101,7 @@ theorem valid (hadm : X.Admitted) : ¬X.Invalid := by
   have hx' := hx
   obtain ⟨name, -, -, hn, -, -, -, hsp, -⟩ := hx'
   have hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := by obtain ⟨-, -, -, -, hro, -⟩ := hx; exact hro
-  rintro (⟨e, x', hx1, hdef⟩ | ⟨w, w', hco, -, hobj, hpw⟩ | ⟨w, l, hst, hin, hpar⟩)
+  rintro (⟨e, x', hx1, hdef⟩ | ⟨w, w', hco, -, hobj, hrw'⟩ | ⟨w, l, hst, hin, hpar⟩)
   · rcases (ev_shape hd hB hrun).ev_cases hx.upTo (th_units hd hB hrun) e with ⟨l, h⟩ | ⟨t, i, k, j, x, h, hsh⟩
     · simp [Exec.acc?, h] at hx1
     · obtain ⟨hw1, hw2, hw3⟩ := env_words (d := d) t
@@ -1141,15 +1138,14 @@ theorem valid (hadm : X.Admitted) : ¬X.Invalid := by
       · obtain ⟨s, hs⟩ := flag_obj hd hB hrun hx hadm h (by simp) (by simp [Exec.Reads, Exec.acc?, h, Op.reads])
         simp [Exec.rv, h, Op.rv?, Exec.acc?] at hs; subst hs; simp [Op.defined, Cond.eval] at hdef
       -- a load of `slot` returns a number
-      · obtain ⟨n, hn'⟩ := slot_num hd hB hrun hx hadm (by simp [Exec.Reads, Exec.acc?, h, Op.reads])
-          (not_init_own h) (by simp [Exec.fp, h, Ev.fp])
+      · obtain ⟨n, hn'⟩ := slot_num hd hB hrun hx hadm (r := e) (by simp [Exec.Reads, Exec.acc?, h, Op.reads])
+          (by simp [Exec.fp, h, Ev.fp])
         simp [Exec.rv, h, Op.rv?, Exec.acc?] at hn'; subst hn'; simp [Op.defined, Val.obj] at hdef
-  · obtain ⟨hw', hrw'⟩ := hpw
-    obtain ⟨hw, -, l, hwl, hwl'⟩ := hadm.wf.co_wf w w' hco
+  · obtain ⟨hw, hw', l, hwl, hwl'⟩ := hadm.wf.co_wf w w' hco
     rcases at_loc hd hB hrun hx hwl' with ⟨v, h⟩ | ⟨t, ht, hl', h⟩ | ⟨t, v, -, hl', h⟩ | ⟨t, v, -, hl', h⟩ |
       ⟨t, v, -, hl', h⟩ | ⟨t, -, hl', h⟩ | ⟨t, v, -, hl', h⟩ | ⟨t, rfl, ⟨ins, h⟩ | ⟨u0, h⟩ | ⟨w0, h⟩⟩ |
       ⟨rfl, t, ⟨u, h⟩ | ⟨q₀, w1, h⟩⟩
-    · exact hadm.co_cycle hco (hadm.wf.co_init w' w ⟨_, _, h⟩ hw' hw ⟨l, hwl', hwl⟩
+    · exact hadm.co_cycle hco (hadm.wf.co_init w' w ⟨_, _, h⟩ hw ⟨l, hwl', hwl⟩
         (fun e => by subst e; exact hadm.wf.co_irrefl _ hco))
     all_goals try (simp [Exec.Writes, Exec.acc?, h, Op.writes] at hw'; done)
     all_goals try (simp [Exec.Reads, Exec.acc?, h, Op.reads] at hrw'; done)
@@ -1184,7 +1180,8 @@ theorem valid (hadm : X.Admitted) : ¬X.Invalid := by
 allocator state (an arrival writes a count, `word_rv`, or a barrier's state, `bar_word_rv`; the init and the arrive an
 mbarrier's state, `arrive_rv`). -/
 theorem no_leak (hadm : X.Admitted) : ¬X.Leak := by
-  rintro ⟨w, hw, hwv, -⟩
+  rintro ⟨w, hwv, -⟩
+  have hw := Exec.writes_of_owed hwv
   rcases (ev_shape hd hB hrun).ev_cases hx.upTo (th_units hd hB hrun) w with ⟨l, h⟩ | ⟨t, i, k, j, x, h, hsh⟩
   · simp only [Exec.wv, h, Exec.acc?, Op.mapR] at hwv
     exact Bool.false_ne_true ((KLaunch.init_owed _ _ _).symm.trans hwv)

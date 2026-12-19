@@ -86,11 +86,11 @@ theorem horner_zero {f a b : Nat} (hz : f = 0 ∨ f = 0x80000000)
     (hy : (single .fma).gives [b,f,0x3f800000] y) : y = 0x3f800000 := by
   rcases hz with rfl | rfl
   all_goals
-    have ea : a = 0x3e6906a4 := Float.scalar (by decide) rfl ha
+    have ea : a = 0x3e6906a4 := Float.scalar rfl ha
     subst a
-    have eb : b = 0x3f31f519 := Float.scalar (by decide) rfl hb
+    have eb : b = 0x3f31f519 := Float.scalar rfl hb
     subst b
-    exact Float.scalar (by decide) rfl hy
+    exact Float.scalar rfl hy
 
 /-- Clipping −∞ to −127 gives zero residual and an exponent field of
 zero. The mask is exact even for a single lane of the pair. -/
@@ -98,13 +98,13 @@ theorem Expand.masked (h : Expand u p q) (hi : i < 2) (hmi : element u i = 0xff8
     (if i = 0 then p else q) = 0 := by
   obtain ⟨l,r,e,f,a,b,y,hl,hr,he,hf,ha,hb,hy,hw⟩ := h.lane hi
   rw [hmi] at hl
-  have el : l = 0xc2fe0000 := Float.scalar (by decide) rfl hl
+  have el : l = 0xc2fe0000 := Float.scalar rfl hl
   subst l
-  have er : r = 0x4b3fff81 := Float.scalar (by decide) rfl hr
+  have er : r = 0x4b3fff81 := Float.scalar rfl hr
   subst r
-  have ee : e = 0xc2fe0000 := Float.scalar (by decide) rfl he
+  have ee : e = 0xc2fe0000 := Float.scalar rfl he
   subst e
-  have ef : f = 0 := Float.scalar (by decide) rfl hf
+  have ef : f = 0 := Float.scalar rfl hf
   rw [hw,horner_zero (.inl ef) ha hb hy]
   rfl
 

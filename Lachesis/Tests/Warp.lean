@@ -52,6 +52,20 @@ theorem shfl_absent : faultAfter 0 (.shfl .idx 0 1 (.imm 5) (.imm 3) (.imm 31) (
 theorem shfl_up_out : regsAfter 0 (.shfl .up 0 1 (.imm 5) (.imm 1) (.imm 0) (.imm full))
     (met (inst [(0, ⟨0, 5⟩)])) = some (some 5, some 0) := by decide
 
+/-- Lane 2 shuffles up one place. The source must meet the clamp even when the subtraction does not
+underflow (S:17377–17390). Checking only underflow or using `minLane` would accept lane 1 both times. -/
+theorem shfl_up_clamp :
+    let read := fun c => regsAfter 2 (.shfl .up 0 1 (.imm 5) (.imm 1) (.imm c) (.imm full))
+      (met (inst [(1, ⟨0, 7⟩), (2, ⟨0, 5⟩)]))
+    read 1 = some (some 7, some 1) ∧ read 2 = some (some 5, some 0) := by decide
+
+/-- The high bits of `c` select two-lane segments (S:17364–17390). Lane 2 takes the low bit
+of index 5 within its own segment. Reducing the clamp to zero excludes lane 3. -/
+theorem shfl_idx_segment :
+    let read := fun c => regsAfter 2 (.shfl .idx 0 1 (.imm 5) (.imm 5) (.imm c) (.imm full))
+      (met (inst [(2, ⟨0, 5⟩), (3, ⟨0, 7⟩)]))
+    read 0x1e01 = some (some 7, some 1) ∧ read 0x1e00 = some (some 5, some 0) := by decide
+
 /-! ## The meeting's checks (D-WARP: `MeetOk`, `Instr.mask`) -/
 
 /-- Lane 0's `shfl.sync` on the state `{ regs := m in register 2 }`, its mask register 2. -/
@@ -277,6 +291,8 @@ theorem guard_skipped : (step (envW 0 (.bar (.imm 0) (.imm 0) .sync)) sP (some (
 #print axioms shfl_source
 #print axioms shfl_absent
 #print axioms shfl_up_out
+#print axioms shfl_up_clamp
+#print axioms shfl_idx_segment
 #print axioms mask_full
 #print axioms mask_partial
 #print axioms shfl_two_sites

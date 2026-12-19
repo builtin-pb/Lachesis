@@ -395,11 +395,11 @@ variable {issued : T → List Rec} {E : Type} {G : Exec (ids T Nat Nat L) E}
 /-- A nonzero old value needs some byte from a noninitial write. -/
 private theorem supplied (he : election.Executes issued G) (ha : G.Admitted)
     {r : E} (hr : G.Reads r) (hi : ¬G.IsInit r) {fp : List L} (hfp : G.fp r = fp)
-    (hp : 0 < fp.length) (hf : ∀ l ∈ fp, election.init l = .num 0 ∧ (election.space l).bits = 8)
+    (hf : ∀ l ∈ fp, election.init l = .num 0 ∧ (election.space l).bits = 8)
     {m : Nat} (h : Loaded fp.length (G.rv r) m) (nz : m ≠ 0) :
     ∃ w l, G.rf w l r ∧ ¬G.IsInit w := by
   by_contra! none
-  obtain ⟨n,hn,eq⟩ := rv_of_inits ha hr hi hfp hp 0 none (by
+  obtain ⟨n,hn,eq⟩ := rv_of_inits ha hr hfp 0 none (by
     intro i l v w hl hw
     rw [he.initial_value hw,(hf l (List.mem_of_getElem? hl)).1]
     simp) (fun l hl => by rw [he.space]; exact (hf l hl).2)
@@ -436,9 +436,8 @@ private theorem unique_winner (he : election.Executes issued G) (ha : G.Admitted
   have fx : G.fp r0 = x := by rw [Exec.fp,ix]; rfl
   have fy : G.fp r3 = [y] := by rw [Exec.fp,iy]; rfl
   have sz : x.length = 4 := by native_decide
-  have pos : 0 < x.length := by rw [sz]; decide
   obtain ⟨w,l,rf,ni⟩ := supplied he ha (by rw [Exec.Reads,Exec.acc?,iy]; rfl)
-    (by simp [Exec.IsInit,iy]) fy (by simp) ya (by rw [got]; exact lu) mz
+    (by simp [Exec.IsInit,iy]) fy ya (by rw [got]; exact lu) mz
   have nz' : n' ≠ 0 := by
     obtain ⟨wr,_,win,rin⟩ := ha.wf.rf_wf _ _ _ rf
     have ly : l = y := by simpa [Exec.In,fy] using rin
@@ -455,10 +454,10 @@ private theorem unique_winner (he : election.Executes issued G) (ha : G.Admitted
       Loaded 4 (G.rv r) p → p ≠ 0 → ∃ w, G.co w r ∧
         (w = r0 ∨ (name w = .own t1 0 0 0 ∧ G.ev w = .own t1 (t1,0) 0 (add x 1 v'))) := by
     intro r fr rr wr ir p ld ne
-    obtain ⟨w,l,rf,ni⟩ := supplied he ha rr ir fr pos xa (by rw [sz]; exact ld) ne
+    obtain ⟨w,l,rf,ni⟩ := supplied he ha rr ir fr xa (by rw [sz]; exact ld) ne
     obtain ⟨write,_,wl,rl⟩ := ha.wf.rf_wf _ _ _ rf
     have lx : l ∈ x := by simpa [Exec.In,fr] using rl
-    refine ⟨w,(ha.atomicity _ _ _ rf rr wr).1,?_⟩
+    refine ⟨w,(ha.rmw_source rf wr).1,?_⟩
     rcases Prog.name_cases ev units w with ⟨l,_,hw⟩|⟨t,i,k,j,e,hat,ho,hw⟩
     · exact (ni ⟨_,_,hw⟩).elim
     rcases all t i k j e ho with ⟨rfl,rfl,rfl,rfl,rfl⟩|⟨rfl,rfl,rfl,rfl,rfl⟩|rfl|rfl|⟨rfl,_⟩
@@ -646,18 +645,18 @@ private theorem zero (hx : buffered.Executes runs G) (ha : G.Admitted) {r : E} {
   have hi : ¬G.IsInit r := by simp [Exec.IsInit,he]
   have eq : G.fp r = fp := by rw [Exec.fp,he]; rfl
   have val : G.rv r = v := by rw [Exec.rv,Exec.acc?,he]; rfl
-  have ret := ha.wf.rv_wf r hr hi
-  obtain ⟨⟨m,hm,_⟩,bytes⟩ := ret.2 (fun w l rf => by rw [src w l rf]; rfl)
+  rcases ha.wf.rv_wf r hr with ⟨ho,a,l,rf,hv⟩ | ⟨⟨m,hm,_⟩,bytes⟩
+  · rw [hv,src a l rf] at ho; cases ho
   rw [←val,hm] at load
   have mod := mod_of_bytes m 0 4 (by
     intro i le
     rw [←sz] at le
-    obtain ⟨w,rf⟩ := ha.wf.rf_total r fp[i] hr hi (by simp [Exec.In,eq])
+    obtain ⟨w,rf⟩ := ha.wf.rf_total r fp[i] hr (by simp [Exec.In,eq])
     have mem : fp[i] ∈ G.fp w := (ha.wf.rf_wf _ _ _ rf).2.2.1
     obtain ⟨j,leq,hj⟩ := List.getElem_of_mem mem
     have pos : (G.fp w)[j]? = some fp[i] := by rw [List.getElem?_eq_getElem leq,hj]
     have hs : (G.space fp[i]).bits = 8 := by rw [hx.space]; exact sp _ (List.getElem_mem _)
-    have hb := bytes w fp[i] i j 0 rf (by rw [eq]; exact List.getElem?_eq_getElem le) pos
+    have hb := (bytes w fp[i] rf).2 i j 0 (by rw [eq]; exact List.getElem?_eq_getElem le) pos
       (by rw [src w _ rf,hs,part_eight]; simp)
     rw [hs,hm,part_eight] at hb
     simpa using Option.some.inj hb)

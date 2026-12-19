@@ -1,0 +1,48 @@
+Fri Dec 18 02:38:28 AM EST 2026
+7, NVIDIA B300 SXM6 AC, 78848 MiB, 620.70.10
+== a-13.3
+SMs 148, CTAs 148, trials per CTA per launch 300000 (rows interleaved), launches 6
+launch 0 R0 relaxed test_wait, no fence (calibration)     lane-trials 236800000 true 136472320 stale_among_true 388320 other 0
+launch 0 R1 relaxed test_wait, fence.acquire.cta          lane-trials 236800000 true 134829056 stale_among_true 0 other 0
+launch 0 R2 relaxed test_wait, @q fence.acquire.cta       lane-trials 236800000 true 138377632 stale_among_true 0 other 0
+launch 0 R3 relaxed try_wait loop, fence.acquire.cta      lane-trials 236800000 true 236800000 stale_among_true 0 other 0
+launch 0 R4 relaxed try_wait loop, no fence (control)     lane-trials 236800000 true 236800000 stale_among_true 100541792 other 0
+launch 0 R5 relaxed test_wait, fence.sc.cta (T720 R1)     lane-trials 236800000 true 142228608 stale_among_true 0 other 0
+launch 1 R0 relaxed test_wait, no fence (calibration)     lane-trials 236800000 true 136507392 stale_among_true 375296 other 0
+launch 1 R1 relaxed test_wait, fence.acquire.cta          lane-trials 236800000 true 134862912 stale_among_true 0 other 0
+launch 1 R2 relaxed test_wait, @q fence.acquire.cta       lane-trials 236800000 true 138278208 stale_among_true 0 other 0
+launch 1 R3 relaxed try_wait loop, fence.acquire.cta      lane-trials 236800000 true 236800000 stale_among_true 0 other 0
+launch 1 R4 relaxed try_wait loop, no fence (control)     lane-trials 236800000 true 236800000 stale_among_true 100714560 other 0
+launch 1 R5 relaxed test_wait, fence.sc.cta (T720 R1)     lane-trials 236800000 true 142161376 stale_among_true 0 other 0
+launch 2 R0 relaxed test_wait, no fence (calibration)     lane-trials 236800000 true 136487360 stale_among_true 373248 other 0
+launch 2 R1 relaxed test_wait, fence.acquire.cta          lane-trials 236800000 true 134857152 stale_among_true 0 other 0
+launch 2 R2 relaxed test_wait, @q fence.acquire.cta       lane-trials 236800000 true 138366048 stale_among_true 0 other 0
+launch 2 R3 relaxed try_wait loop, fence.acquire.cta      lane-trials 236800000 true 236800000 stale_among_true 0 other 0
+launch 2 R4 relaxed try_wait loop, no fence (control)     lane-trials 236800000 true 236800000 stale_among_true 100677024 other 0
+launch 2 R5 relaxed test_wait, fence.sc.cta (T720 R1)     lane-trials 236800000 true 142287168 stale_among_true 0 other 0
+launch 3 R0 relaxed test_wait, no fence (calibration)     lane-trials 236800000 true 136428480 stale_among_true 377952 other 0
+launch 3 R1 relaxed test_wait, fence.acquire.cta          lane-trials 236800000 true 134886144 stale_among_true 0 other 0
+launch 3 R2 relaxed test_wait, @q fence.acquire.cta       lane-trials 236800000 true 138318656 stale_among_true 0 other 0
+launch 3 R3 relaxed try_wait loop, fence.acquire.cta      lane-trials 236800000 true 236800000 stale_among_true 0 other 0
+launch 3 R4 relaxed try_wait loop, no fence (control)     lane-trials 236800000 true 236800000 stale_among_true 100788512 other 0
+launch 3 R5 relaxed test_wait, fence.sc.cta (T720 R1)     lane-trials 236800000 true 142263936 stale_among_true 0 other 0
+launch 4 R0 relaxed test_wait, no fence (calibration)     lane-trials 236800000 true 136419840 stale_among_true 371648 other 0
+launch 4 R1 relaxed test_wait, fence.acquire.cta          lane-trials 236800000 true 134834976 stale_among_true 0 other 0
+launch 4 R2 relaxed test_wait, @q fence.acquire.cta       lane-trials 236800000 true 138340288 stale_among_true 0 other 0
+launch 4 R3 relaxed try_wait loop, fence.acquire.cta      lane-trials 236800000 true 236800000 stale_among_true 0 other 0
+launch 4 R4 relaxed try_wait loop, no fence (control)     lane-trials 236800000 true 236800000 stale_among_true 100726752 other 0
+launch 4 R5 relaxed test_wait, fence.sc.cta (T720 R1)     lane-trials 236800000 true 142181056 stale_among_true 0 other 0
+launch 5 R0 relaxed test_wait, no fence (calibration)     lane-trials 236800000 true 136481856 stale_among_true 380128 other 0
+launch 5 R1 relaxed test_wait, fence.acquire.cta          lane-trials 236800000 true 134837472 stale_among_true 0 other 0
+launch 5 R2 relaxed test_wait, @q fence.acquire.cta       lane-trials 236800000 true 138330368 stale_among_true 0 other 0
+launch 5 R3 relaxed try_wait loop, fence.acquire.cta      lane-trials 236800000 true 236800000 stale_among_true 0 other 0
+launch 5 R4 relaxed try_wait loop, no fence (control)     lane-trials 236800000 true 236800000 stale_among_true 100673376 other 0
+launch 5 R5 relaxed test_wait, fence.sc.cta (T720 R1)     lane-trials 236800000 true 142139232 stale_among_true 0 other 0
+TOTAL R0 relaxed test_wait, no fence (calibration)     lane-trials 1420800000 true 818797248 stale_among_true 2266592 other 0
+TOTAL R1 relaxed test_wait, fence.acquire.cta          lane-trials 1420800000 true 809107712 stale_among_true 0 other 0
+TOTAL R2 relaxed test_wait, @q fence.acquire.cta       lane-trials 1420800000 true 830011200 stale_among_true 0 other 0
+TOTAL R3 relaxed try_wait loop, fence.acquire.cta      lane-trials 1420800000 true 1420800000 stale_among_true 0 other 0
+TOTAL R4 relaxed try_wait loop, no fence (control)     lane-trials 1420800000 true 1420800000 stale_among_true 604122016 other 0
+TOTAL R5 relaxed test_wait, fence.sc.cta (T720 R1)     lane-trials 1420800000 true 853261376 stale_among_true 0 other 0
+rc=0
+Fri Dec 18 02:38:35 AM EST 2026

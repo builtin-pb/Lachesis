@@ -33,8 +33,8 @@ theorem Trace.room (h : Trace d f) (hd : decodeKernelText text = .ok d) (hc : Co
     (hx : (ℓ.prog d).Executes runs G) (hs : Scope f G) (hh : G.HangAt D)
     (hp : G.RestrictsTo D H) (ha : H.Admitted)
     (hb : G.WaitsAt D a) (hl : G.In a (.alloc c)) : G.AnswersLast H a := by
-  obtain ⟨_,_,_,_,he⟩ := hb.1
-  have hm := hb.2.2.1
+  obtain ⟨_,_,_,_,he⟩ := hb.thread
+  have hm := hb.2.1
   have hw := full_warps hd hc
   cases h.update hw hx.upTo hs (Exec.not_init_own he) hl with
   | take ht _ he =>

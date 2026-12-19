@@ -32,7 +32,7 @@ Two thread events compare by key, thread, position (`keyRank_lt`). A kernel whos
 wait for each other keys each wait after what it waits for (a record's round, a reader's records past the writer's),
 and lines up the stages of records that meet (a barrier's) under one key, `σ` ordering the arrivals. Of its own reads a kernel
 proves `Returns`, by `rf_init` where a byte's only write before the read is its initial value, by `rf_eq` where a
-write of it ranks last before the read, and by `returns_last` (through `returns_one`) where one write of the read's
+write of it ranks last before the read, and by `returns_last` (through `returns_all`) where one write of the read's
 footprint ranks last before it (`returns_prior` for a read-modify-write, weighing only the writes before it).
 -/
 
@@ -150,13 +150,13 @@ def UnitOrder {I : Ids} {E : Type} (G : Exec I E) (a b : E) : Prop :=
 /-- With no unit's event there is no such order. -/
 theorem UnitOrder.none {I : Ids} {E : Type} {G : Exec I E} (hu : ∀ e i b, G.ev e ≠ .unit i b) {a b : E} :
     ¬UnitOrder G a b := by
-  rintro (h | (⟨i, fp, h⟩ | ⟨-, i, _, _, _, _, _, _, -, h⟩ | ⟨l, h⟩) | ⟨-, i, j, c, c', kx, ky, ⟨h, -⟩, -⟩ | ⟨h, -⟩)
+  rintro (h | (⟨i, fp, h⟩ | ⟨-, i, _, _, _, _, _, _, -, h⟩ | ⟨l, h⟩) | ⟨i, j, c, c', ⟨h, -⟩, -⟩ | h)
   · rw [Decided.unitOf_none hu] at h; cases h
   · exact hu b i _ h
   · exact hu b i _ h
   · exact h
   · rw [Decided.unitOf_none hu] at h; cases h
-  · exact Decided.not_access hu a h
+  · exact Decided.not_access hu a h.edge
 
 /-- All dependencies follow the rank once a read takes an earlier write. -/
 theorem UnitOrder.dep {I : Ids} {E : Type} {G : Exec I E} {σ : E → Nat}
@@ -316,21 +316,21 @@ theorem same_thread {t : Th} {i k j : Nat} {h : Good runs (.own t i k j)} {z : N
 
 /-- An observation's source writes every location its reader reads (`MorallyStrong`'s footprints). -/
 theorem obs_in {w r : Node runs} (h : (X P runs ρ).Obs w r) {l : L} (hl : (X P runs ρ).In r l) :
-    (X P runs ρ).In w l := by
+    (X P runs ρ).Writes w ∧ (X P runs ρ).In w l := by
   have ms : ∀ w r, (X P runs ρ).MorallyStrong w r → (∃ l, (X P runs ρ).rf w l r) → ∀ l, (X P runs ρ).In r l →
-      (X P runs ρ).In w l := by
+      (X P runs ρ).Writes w ∧ (X P runs ρ).In w l := by
     rintro w r ⟨-, -, hfp⟩ ⟨l', hrf⟩ l hl
-    exact (hfp (.inr hrf.2.2.2.1) (.inl hrf.1) l).2 hl
+    exact ⟨hrf.2.2.2.1, (hfp (.inr hrf.2.2.2.1) (.inl hrf.1) l).2 hl⟩
   rcases h with h | ⟨h, hms⟩
   · induction h generalizing l with
     | single hh => exact ms _ _ hh.2 hh.1 l hl
-    | tail _ hh ih => exact ih (ms _ _ hh.2 hh.1 l hl)
+    | tail _ hh ih => exact ih (ms _ _ hh.2 hh.1 l hl).2
   · obtain ⟨c, ⟨⟨l1, hrf1⟩, -⟩, -⟩ := Relation.TransGen.head'_iff.1 h
     have hr : (X P runs ρ).Reads r := by
       cases h with
       | single hh => exact hh.1.elim fun _ hrf => hrf.1
       | tail _ hh => exact hh.1.elim fun _ hrf => hrf.1
-    exact (hms.2.2 (.inr hrf1.2.2.2.1) (.inl hr) l).2 hl
+    exact ⟨hrf1.2.2.2.1, (hms.2.2 (.inr hrf1.2.2.2.1) (.inl hr) l).2 hl⟩
 
 /-- Each event is what the runs have at its name, where their records are closed. -/
 theorem evAt (hc : ∀ t, ∀ r ∈ runs t, r.Closed) (e : Node runs) :
@@ -702,12 +702,10 @@ theorem unit_rank (hc : ∀ t, ∀ r ∈ runs t, r.Closed) {e i : Node runs} {b'
   refine ⟨t, ii, u, j, b, rfl, hi, hm, hb, hii, hu, hj, ?_, keyRank_unit hb, by rw [hi]; rfl⟩
   rw [← tier_mapR Subtype.val b', hm, tier_mapR]
 
-/-- An access of a unit (`IsBodyAccess`) is no signal: a read, a write, a copy or a reduction's element. -/
+/-- An access of a unit (`obj` false) is no signal: a read, a write, a copy or a reduction's element. -/
 theorem access_tier {I : Ids} {E : Type} {G : Exec I E} {a i : E} {b : Access I.Loc E .unit} (he : G.ev a = .unit i b)
-    (h : G.IsBodyAccess a) : tier b ≤ 2 := by
-  obtain ⟨_, _, he', hob⟩ := h
-  rw [he, Event.unit.injEq] at he'
-  obtain ⟨-, rfl⟩ := he'
+    (hob : G.obj a = false) : tier b ≤ 2 := by
+  simp only [Exec.obj, Exec.acc?, he, Option.any_some] at hob
   obtain ⟨fp, x⟩ := b
   cases x with
   | read => simp [tier]
@@ -715,14 +713,6 @@ theorem access_tier {I : Ids} {E : Type} {G : Exec I E} {a i : E} {b : Access I.
   | copy => simp [tier]
   | rmw s u k v =>
     simp only [Op.obj] at hob; simp [tier, hob]
-
-/-- An event of a unit is that unit's event. -/
-theorem unitOf_some {I : Ids} {E : Type} {G : Exec I E} {a i : E} (h : G.issueOf a = some i) :
-    ∃ b, G.ev a = .unit i b := by
-  unfold Exec.issueOf at h
-  split at h
-  next i' b hb => exact ⟨b, by rw [hb, Option.some.inj h]⟩
-  next => cases h
 
 /-- A unit's event that reads is a read or a read-modify-write. -/
 theorem reads_tier {I : Ids} {E : Type} {G : Exec I E} {a i : E} {b : Access I.Loc E .unit} (he : G.ev a = .unit i b)
@@ -771,7 +761,7 @@ theorem keyRank_units_of_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th
     unfold posN
     omega
   have unit (u i : E) (h : G.issueOf u = some i) : rk' i < rk' u := by
-    obtain ⟨a, ha⟩ := unitOf_some h
+    obtain ⟨a, ha⟩ := Exec.unitOf_some h
     obtain ⟨j, _, he⟩ := offset (mapU ha)
     change key (ι i) < key (ι u)
     rw [he]
@@ -784,7 +774,7 @@ theorem keyRank_units_of_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th
     exact mix_lt hj (.inl ht)
   -- Even at equal keys the entire unit precedes the next stage.
   have after (x i y : E) (hx : G.issueOf x = some i) (hpo : G.po i y) : rk' x < rk' y := by
-    obtain ⟨a, hx⟩ := unitOf_some hx
+    obtain ⟨a, hx⟩ := Exec.unitOf_some hx
     obtain ⟨t, n, u, j, b, _, hi, _, _, hn, hu, hj, _, hr, _⟩ :=
       unit_rank (κ := κ) (σ := σ) hc (mapU hx)
     obtain ⟨_, _, _, _, m, k, l, hi', hy, hor⟩ := po_pos (po_map event ro i y hpo)
@@ -802,8 +792,8 @@ theorem keyRank_units_of_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th
     · exact .inr ⟨h, .inr ⟨rfl, mix_lt (digit_lt hj) (.inl (enc_lt (by omega) hu hor))⟩⟩
   change ∀ a b, UnitOrder G a b → rk' a < rk' b
   rintro a b (h | (⟨i, fp, h⟩ | ⟨hr, i, z, s, o, fp, w, n, ⟨hu, hi⟩, hw⟩ | ⟨_, h⟩) |
-    ⟨_, _, i, j, _, _, ⟨hx, _⟩, ⟨hy, _⟩, hpo, _⟩ |
-    ⟨ac, ⟨⟨i, ha, hb⟩, j, bs, he, ho⟩ | ⟨_, i, c, ⟨ha, _⟩, hr⟩⟩)
+    ⟨i, j, _, _, ⟨hx, _⟩, ⟨hy, _⟩, hpo, _⟩ |
+    ⟨ac, ⟨⟨i, ha, hb⟩, ho⟩ | ⟨i, c, ⟨ha, _⟩, hr⟩⟩)
   · exact unit b a h
   · -- A copy source has the same issuer and lies in the read tier.
     obtain ⟨t, n, u, j, _, ⟨_, op⟩, _, hb, hi, hm⟩ := unit_node hc (mapU h)
@@ -820,7 +810,7 @@ theorem keyRank_units_of_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th
     exact same hx (mapU h) (by simp [Op.mapR, tier])
   · change G.issueOf a = some i at hu
     change G.Reads a at hr
-    obtain ⟨v, hv⟩ := unitOf_some hu
+    obtain ⟨v, hv⟩ := Exec.unitOf_some hu
     obtain ⟨t, k, u, j, c, _, hui, _, ha, _, _, _, ht, _⟩ :=
       unit_rank (κ := κ) (σ := σ) hc (mapU hv)
     obtain ⟨_, _, _, j', _, ⟨fp', op⟩, _, hb, hui', he⟩ := unit_node hc (mapU hw)
@@ -845,9 +835,9 @@ theorem keyRank_units_of_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th
     exact lt_of_le_of_ne ht (reads_tier hv hr)
   · exact False.elim h
   · exact (after a i j hx hpo).trans (unit b j hy)
-  · obtain ⟨as, ha⟩ := unitOf_some ha
-    rw [Exec.issueOf, he] at hb
-    obtain rfl := Option.some.inj hb
+  · obtain ⟨as, ha⟩ := Exec.unitOf_some ha
+    obtain ⟨bs, he⟩ := Exec.unitOf_some hb
+    simp only [Exec.obj, Exec.acc?, he, Option.any_some] at ho
     have h₁ := access_tier ha ac
     have h₂ : tier bs = 3 := by
       obtain ⟨fp, o⟩ := bs
@@ -860,9 +850,11 @@ theorem keyRank_units_of_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th
     omega
   · unfold Exec.TrackedByArm at hr
     split at hr
+    · exact after a i b ha (hr.2.po ro)
+    · exact after a i b ha (hr.2.1.po ro)
     all_goals try exact after a i b ha hr.1
     · rename_i he
-      exact (after a i _ ha hr.2.1).trans (unit b _ (by rw [Exec.issueOf, he]))
+      exact (after a i _ ha hr.1).trans (unit b _ (by rw [Exec.issueOf, he]))
     · exact hr.elim
 
 end Rank
@@ -990,7 +982,7 @@ theorem performs (D : Node runs → Prop) (σ : {e // D e} → Nat)
 /-- A read one of whose sources wrote an object's state may return that state (`Exec.Returns`). -/
 theorem returns_obj {I : Ids} {E : Type} {G : Exec I E} {src : E → I.Loc → Prop} {fp : List I.Loc} {w₀ : E}
     {l₀ : I.Loc} (hs : src w₀ l₀) (ho : (G.wv w₀).obj = true) : G.Returns src fp (G.wv w₀) :=
-  ⟨fun _ => ⟨w₀, l₀, hs, ho, rfl⟩, fun hall => by have := hall w₀ l₀ hs; rw [ho] at this; cases this⟩
+  .inl ⟨ho, w₀, l₀, hs, rfl⟩
 
 /-- Numbers below `256 ^ n` with the same `n` bytes are equal. -/
 theorem eq_of_bytes : ∀ {n y m : Nat}, y < 256 ^ n → m < 256 ^ n →
@@ -1016,7 +1008,7 @@ theorem waits_fail {E : Type} {ι : E → Node runs} {σ : E → Nat} {b : Node 
     (hlast : ∀ w, (On P runs ι σ).Writes w → (On P runs ι σ).In w l → ¬σ w₀ < σ w)
     (ho : ((On P runs ι σ).wv w₀).obj = true)
     (hf : ((X P runs ρ).acc? b).map (fun a => (a.2.withVal ((On P runs ι σ).wv w₀)).answers) = some false) :
-    (∃ w l, (On P runs ι σ).Writes w ∧ (On P runs ι σ).In w l ∧ (X P runs ρ).In b l) ∧
+    (X P runs ρ).fp b ≠ [] ∧
       ∃ v, (On P runs ι σ).Returns (fun w l => (X P runs ρ).In b l ∧ (On P runs ι σ).Writes w ∧
           (On P runs ι σ).In w l ∧ ∀ w', (On P runs ι σ).Writes w' → (On P runs ι σ).In w' l →
             ¬(On P runs ι σ).co w w') ((X P runs ρ).fp b) v ∧
@@ -1024,7 +1016,7 @@ theorem waits_fail {E : Type} {ι : E → Node runs} {σ : E → Nat} {b : Node 
   have hs : (X P runs ρ).In b l ∧ (On P runs ι σ).Writes w₀ ∧ (On P runs ι σ).In w₀ l ∧
       ∀ w', (On P runs ι σ).Writes w' → (On P runs ι σ).In w' l → ¬(On P runs ι σ).co w₀ w' :=
     ⟨hbl, hw, hwl, fun w' hw' hl' hco => hlast w' hw' hl' hco.2.2.2⟩
-  exact ⟨⟨w₀, l, hw, hwl, hbl⟩, _, returns_obj hs ho, hf⟩
+  exact ⟨List.ne_nil_of_mem hbl, _, returns_obj hs ho, hf⟩
 
 /-- A byte whose only write ranked before the read is its initial value is read from it. -/
 theorem rf_init {w r : Node runs} {l : L} (hrf : (X P runs ρ).rf w l r)
@@ -1071,14 +1063,14 @@ theorem rf_last {w r : Node runs} {l : L} (hrf : (X P runs ρ).rf w l r) (h0 : �
     have := hmax w' hw' hl' (by omega)
     omega
 
-/-- A number all of whose bytes are read from one write of the same footprint, of that number, is returned. -/
-theorem returns_one {I : Ids} {E : Type} {G : Exec I E} {src : E → I.Loc → Prop} {fp : List I.Loc} {w₀ : E} {n : Nat}
-    (hsrc : ∀ w l, src w l → w = w₀) (hfp : G.fp w₀ = fp) (hnd : fp.Nodup) (hne : fp ≠ []) (hw : G.wv w₀ = .num n)
+/-- **A read every source of which wrote its footprint, in order, the number `n`** returns `n`. -/
+theorem returns_all {I : Ids} {E : Type} {G : Exec I E} {src : E → I.Loc → Prop} {fp : List I.Loc} {n : Nat}
+    (hsrc : ∀ w l, src w l → G.fp w = fp ∧ G.wv w = .num n) (hnd : fp.Nodup)
     (hb : n < 2 ^ (fp.map fun l => (G.space l).bits).sum) :
     G.Returns src fp (.num n) := by
-  refine ⟨fun ⟨w, l, hs, ho⟩ => ?_, fun _ => ⟨⟨n, rfl, hb⟩, fun w l i j x hs hl hj hx => ?_⟩⟩
-  · rw [hsrc w l hs, hw] at ho; simp [Val.obj] at ho
-  · obtain rfl := hsrc w l hs
+  refine .inr ⟨⟨n, rfl, hb⟩, fun w l hs => ⟨?_, fun i j x hl hj hx => ?_⟩⟩
+  · rw [(hsrc w l hs).2]; rfl
+  · obtain ⟨hfp, hw⟩ := hsrc w l hs
     rw [hfp] at hj
     obtain ⟨hi, rfl⟩ := List.getElem?_eq_some_iff.1 hl
     obtain ⟨hj', hj⟩ := List.getElem?_eq_some_iff.1 hj
@@ -1091,13 +1083,14 @@ the number `n`, ranks before the read, and every other non-initial write of one 
 ranks before `w₀`. -/
 theorem returns_prior (h0 : ∀ l, ρ ⟨.init l, trivial⟩ = 0) (hpos : ∀ e, ¬(X P runs ρ).IsInit e → 0 < ρ e)
     {r w₀ : Node runs} {n : Nat} (hw₀ : (X P runs ρ).Writes w₀) (hi₀ : ¬(X P runs ρ).IsInit w₀)
-    (hfp : (X P runs ρ).fp w₀ = (X P runs ρ).fp r) (hnd : ((X P runs ρ).fp r).Nodup) (hne : (X P runs ρ).fp r ≠ [])
+    (hfp : (X P runs ρ).fp w₀ = (X P runs ρ).fp r) (hnd : ((X P runs ρ).fp r).Nodup)
     (hv : (X P runs ρ).wv w₀ = .num n)
     (hb : n < 2 ^ (((X P runs ρ).fp r).map fun l => ((X P runs ρ).space l).bits).sum) (hlt : ρ w₀ < ρ r)
     (hout : ∀ w l, (X P runs ρ).Writes w → ¬(X P runs ρ).IsInit w → (X P runs ρ).In w l → l ∈ (X P runs ρ).fp r →
       w ≠ w₀ → ρ w < ρ r → ρ w < ρ w₀) :
     (X P runs ρ).Returns (fun w l => (X P runs ρ).rf w l r) ((X P runs ρ).fp r) (.num n) := by
-  refine returns_one (fun w l hrf => ?_) hfp hnd hne hv hb
+  refine returns_all (fun w l hrf => ?_) hnd hb
+  suffices he : w = w₀ by rw [he]; exact ⟨hfp,hv⟩
   obtain ⟨-, -, hlr, hw, hwl, hwlt, hmax⟩ := hrf
   have hl₀ : (X P runs ρ).In w₀ l := by show l ∈ (X P runs ρ).fp w₀; rw [hfp]; exact hlr
   have h1 := hmax w₀ hw₀ hl₀ hlt
@@ -1112,13 +1105,13 @@ ranks before the load and every other write of one of its bytes that is not an i
 after the load. -/
 theorem returns_last (h0 : ∀ l, ρ ⟨.init l, trivial⟩ = 0) (hpos : ∀ e, ¬(X P runs ρ).IsInit e → 0 < ρ e)
     {r w₀ : Node runs} {n : Nat} (hw₀ : (X P runs ρ).Writes w₀) (hi₀ : ¬(X P runs ρ).IsInit w₀)
-    (hfp : (X P runs ρ).fp w₀ = (X P runs ρ).fp r) (hnd : ((X P runs ρ).fp r).Nodup) (hne : (X P runs ρ).fp r ≠ [])
+    (hfp : (X P runs ρ).fp w₀ = (X P runs ρ).fp r) (hnd : ((X P runs ρ).fp r).Nodup)
     (hv : (X P runs ρ).wv w₀ = .num n)
     (hb : n < 2 ^ (((X P runs ρ).fp r).map fun l => ((X P runs ρ).space l).bits).sum) (hlt : ρ w₀ < ρ r)
     (hout : ∀ w l, (X P runs ρ).Writes w → ¬(X P runs ρ).IsInit w → (X P runs ρ).In w l → l ∈ (X P runs ρ).fp r →
       w ≠ w₀ → ρ w < ρ w₀ ∨ ρ r < ρ w) :
     (X P runs ρ).Returns (fun w l => (X P runs ρ).rf w l r) ((X P runs ρ).fp r) (.num n) :=
-  returns_prior h0 hpos hw₀ hi₀ hfp hnd hne hv hb hlt fun w l hw hi hl hlr hne' hlt' =>
+  returns_prior h0 hpos hw₀ hi₀ hfp hnd hv hb hlt fun w l hw hi hl hlr hne' hlt' =>
     (hout w l hw hi hl hlr hne').resolve_right (by omega)
 
 /-! ## A read's source by its key -/
@@ -1168,19 +1161,5 @@ theorem keyRank_key {a b : Name Th L} (ha : Good runs a) (hb : Good runs b) (hbi
     rw [ea]; exact rank_lt hs hp (.inl h)
 
 end Key
-
-/-- **A read every source of which wrote its footprint, in order, the number `n`** returns `n`. -/
-theorem returns_all {I : Ids} {E : Type} {G : Exec I E} {src : E → I.Loc → Prop} {fp : List I.Loc} {n : Nat}
-    (hsrc : ∀ w l, src w l → G.fp w = fp ∧ G.wv w = .num n) (hnd : fp.Nodup) (hne : fp ≠ [])
-    (hb : n < 2 ^ (fp.map fun l => (G.space l).bits).sum) :
-    G.Returns src fp (.num n) := by
-  refine ⟨fun ⟨w, l, hs, ho⟩ => ?_, fun _ => ⟨⟨n, rfl, hb⟩, fun w l i j x hs hl hj hx => ?_⟩⟩
-  · rw [(hsrc w l hs).2] at ho; simp [Val.obj] at ho
-  · obtain ⟨hfp, hw⟩ := hsrc w l hs
-    rw [hfp] at hj
-    obtain ⟨hi, rfl⟩ := List.getElem?_eq_some_iff.1 hl
-    obtain ⟨hj', hj⟩ := List.getElem?_eq_some_iff.1 hj
-    obtain rfl := (List.Nodup.getElem_inj_iff hnd).1 hj
-    rw [hw] at hx; exact hx
 
 end Lachesis.Real

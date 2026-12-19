@@ -220,8 +220,7 @@ theorem arrive_before {I : Ids} {E : Type} {G : Exec I E} (hadm : G.Admitted) {l
   obtain ⟨t, r, k, s, u, he⟩ := (hA b).1 hb
   rcases hc.pred hadm hb with ⟨p, hpA, -, hall, hins, hpn⟩ | ⟨-, h0⟩
   · have hstep : G.Before p b := Relation.TransGen.single (.inr ⟨.inl (by
-      simp [Exec.obj, Exec.acc?, he, Op.obj, Upd.obj]), (hc.rmw b hb).1,
-      ⟨l, hall l (by simp [Exec.In, Exec.fp, he, Ev.fp])⟩, (hc.rmw p hpA).2.2.2.1⟩)
+      simp [Exec.obj, Exec.acc?, he, Op.obj, Upd.obj]), l, hall l (by simp [Exec.In, Exec.fp, he, Ev.fp])⟩)
     have hmem : a ∈ insert p (A.filter (G.co · p)) := hins ▸ Finset.mem_filter.2 ⟨ha, hab⟩
     rcases Finset.mem_insert.1 hmem with rfl | hap
     · exact hstep

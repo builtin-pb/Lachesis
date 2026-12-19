@@ -11,8 +11,9 @@ order, each label standing before a statement; a block leaves no trace (S:26278�
   `Instr.alu`, `unpack`, `mapa`). A value the model leaves open (`havoc`) is not one: it need not compute alike in
   each iteration;
 * the poll, unguarded: a query (`Out.query`), one `Instr.ld` into one register, or one `Instr.atom` `.cas`. A signed
-  load into a wider register, whose sign extension is a second line of its statement, is refused by name (`loopAt`):
-  the exit would compare the value before the extension;
+  load into a wider register fails `loopAt`'s exit check. The comparison reads the wider register, so it cannot
+  compare at the poll's width (`ld`, `setp`, S:17946–17949, S:15697–15784). A CAS always has the compare and
+  replacement operands (`atom`, S:27240–27299);
 * register statements (`post`), which hold the exit;
 * the branch back: `@p bra L` or `@!p bra L`, or the exit forward and then the branch back, `@p bra X; bra L; X:`.
 
@@ -48,7 +49,7 @@ def loopAt (code : Array Stm) (lbl : String → Option Nat) (labelled : Nat → 
     | some (none, .ins is) => if is.all (regLine · |>.isSome) then some is else none
     | _ => none
   let run := fun q => (List.range' q (code.size - q)).takeWhile (lines? · |>.isSome)
-  let ls := fun (qs : List Nat) => qs.flatMap fun q => (lines? q).getD []
+  let ls := fun (qs : List Nat) => (qs.filterMap lines?).flatten
   let pre := run s
   let pp := s + pre.length
   let post := run (pp + 1)
@@ -61,24 +62,24 @@ def loopAt (code : Array Stm) (lbl : String → Option Nat) (labelled : Nat → 
         | some (none, .bra t') => if lbl t' == some s && lbl t == some (pb + 2) then some (p, !pos, 2) else none
         | _ => none
     | _ => none
-  -- the poll, as the instruction it is in a loop, the register it writes, its operands, and whether lines follow it in
-  -- its statement (a signed load's extension into a wider register)
-  let poll : Option (Instr Reg × Reg × List (Src Reg) × Bool) := match at? pp with
-    | some (none, .query o sc d a ph x h) => some (.waitLoop o sc d a ph x [] d false h, d, a :: x :: h.toList, false)
-    | some (none, .ins (i@(.ld _ _ _ [d] a) :: ext)) => some (i, d, [a], !ext.isEmpty)
-    | some (none, .ins [i@(.atom _ _ _ .cas d a xs)]) => some (i, d, a :: xs, false)
+  -- The poll, the register it writes and its operands. Any extension after a load is to a wider register,
+  -- so the exit cannot pass the width test below (`ld` and `setp`).
+  let poll : Option (Instr Reg × Reg × List (Src Reg)) := match at? pp with
+    | some (none, .query o sc d a ph x h) => some (.waitLoop o sc d a ph x [] d false h, d, a :: x :: h.toList)
+    | some (none, .ins (i@(.ld _ _ _ [d] a) :: _)) => some (i, d, [a])
+    | some (none, .ins [i@(.atom _ _ _ .cas d a xs)]) => some (i, d, a :: xs)
     | _ => none
-  let (some (p, rep, nb), some (pi, d, reads, ext)) := (back, poll) | return none
+  let (some (p, rep, nb), some (pi, d, reads)) := (back, poll) | return none
   let pr := reads.filterMap Src.reg?
-  let rw := fun (i : Instr Reg) => let (xs, ds) := (regLine i).getD ([], []); (xs.filterMap Src.reg?, ds)
-  let iter := (ls pre).map rw ++ (pr, [d]) :: (ls post).map rw
+  let rw := fun qs => ((ls qs).filterMap regLine).map fun (xs, ds) => (xs.filterMap Src.reg?, ds)
+  let iter := rw pre ++ (pr, [d]) :: rw post
   let ws := iter.flatMap (·.2)
   let (ok, w) := iter.foldl (fun (ok, w) (rs, xs) => (ok && rs.all (fun r => w.contains r || !ws.contains r), xs ++ w))
     (true, [])
   if !(ok && w.contains p) then return none
   let isWait := pi matches .waitLoop ..
-  let (early, exit) := post.span fun q => !isWait && ((lines? q).getD []).all fun i =>
-    (rw i).1.all (· != d) && (rw i).2.all fun r => r != d && !pr.contains r
+  let (early, exit) := post.span fun q => !isWait && (rw [q]).all fun (rs, ds) =>
+    rs.all (· != d) && ds.all fun r => r != d && !pr.contains r
   let some body := (ls exit).mapM (fun | .alu o r xs => some (o, r, xs) | _ => none) | return none
   let hs := ls (pre ++ early)
   let n := pre.length + 1 + post.length + nb
@@ -89,20 +90,17 @@ def loopAt (code : Array Stm) (lbl : String → Option Nat) (labelled : Nat → 
     throw "refused: a polling loop whose exit is other than one setp of the value read against another operand (`Cond.cmp`)"
   match pi with
   | .ld o sp k _ a =>
-    if ext then throw "refused: a polled signed load into a wider register (its sign-extension is a line after the poll)"
     let (t, sg, x) ← test k
     pure (some (hs ++ [.spin o sp k d a t sg x p rep], n))
-  | .atom o sp k _ _ a xs =>
+  | .atom o sp k _ _ a [b, c] =>
     let (t, sg, x) ← test k
     let exitsOn := fun (m v : Nat) => (Cond.cmp t (8 * k) sg v rep).eval (.num m) == some true
-    let still := match xs with
-      | [b, c] => b == c || (match b, x with
-        | .imm m, .imm v => exitsOn m v
-        | _, _ => b == x && exitsOn 0 0)
-      | _ => false
+    let still := b == c || match b, x with
+      | .imm m, .imm v => exitsOn m v
+      | _, _ => b == x && exitsOn 0 0
     if !still then
       throw "refused: a compare-and-swap loop whose iteration that repeats may swap (`Instr.casSpin`'s premise)"
-    pure (some (hs ++ [.casSpin o sp k d a xs t sg x p rep], n))
+    pure (some (hs ++ [.casSpin o sp k d a [b, c] t sg x p rep], n))
   | .waitLoop o sc _ a ph x _ _ _ h =>
     let writes := d :: body.map (·.2.1)
     if !writes.contains p || writes.any pr.contains then return none
@@ -116,7 +114,8 @@ inductive Line
   | brx (g : Guard Reg) (idx : Reg) (table : String)
 
 /-- A body's lines, and the index of each statement's first line. A loop becomes its hoisted lines and its one
-instruction, and a query no loop claims a one-shot test, relaxed (D-Q1). `labels` gives each label's statement. -/
+instruction, a query no loop claims a one-shot test, relaxed (D-Q1), and a return, in an entry's body, an exit
+(S:26558). `labels` gives each label's statement. -/
 def bodyLines (code : Array Stm) (labels : List (String × Nat)) : Except String (List Line × Array Nat) := do
   let lbl := fun l => labels.lookup l
   let labelled := fun q => labels.any (·.2 == q)
@@ -124,7 +123,8 @@ def bodyLines (code : Array Stm) (labels : List (String × Nat)) : Except String
   let mut pos : Array Nat := #[]
   let mut pc := 0
   for _ in [0:code.size] do
-    if code.size ≤ pc then break
+    let some (g, o) := code[pc]? | break
+    -- A back edge needs a label. Skip scanning the remaining instructions at each unlabelled pc.
     match ← (if labelled pc then loopAt code lbl labelled pc else pure none) with
     | some (is, k) =>
       pos := pos ++ (List.replicate k out.size).toArray
@@ -132,12 +132,12 @@ def bodyLines (code : Array Stm) (labels : List (String × Nat)) : Except String
       pc := pc + k
     | none =>
       pos := pos.push out.size
-      let (g, o) := code[pc]?.getD (none, .ins [])
       out := out ++ (match o with
         | .ins is => is.map (Line.ins g)
         | .bra l => [Line.bra g l]
         | .brx i t => [Line.brx g i t]
-        | .query _ sc d a ph x h => [Line.ins g (.test sc d a ph x h)]).toArray
+        | .query _ sc d a ph x h => [Line.ins g (.test sc d a ph x h)]
+        | .ret => [Line.ins g .exit]).toArray
       pc := pc + 1
   pure (out.toList, pos)
 

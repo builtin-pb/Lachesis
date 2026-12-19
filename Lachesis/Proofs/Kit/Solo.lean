@@ -172,8 +172,8 @@ theorem Solo.src_obj {w r : E} {l : Loc} (hrf : X.rf w l r) : (X.wv w).obj = fal
     rw [h]; rfl
 
 /-- A read returns a number. -/
-theorem Solo.rv_num {r : E} (hr : X.Reads r) (hi : ¬X.IsInit r) : ∃ n, X.rv r = .num n := by
-  obtain ⟨n, hn, -⟩ := ((hadm.wf.rv_wf r hr hi).2 fun w l hrf => Solo.src_obj hx hs hadm hrf).1
+theorem Solo.rv_num {r : E} (hr : X.Reads r) : ∃ n, X.rv r = .num n := by
+  obtain ⟨n, hn⟩ := (hadm.wf.rv_wf r hr).number fun w l hrf => Solo.src_obj hx hs hadm hrf
   exact ⟨n, hn⟩
 
 omit hadm in
@@ -211,16 +211,16 @@ theorem Solo.safe (hinit : ∀ i fp v, (i, 0, 0, .acc ⟨fp, .read .weak .ret v�
       · exact .inr (.inr ⟨i, fp, a, h, ha⟩)
   have hrace : ¬X.Race := Solo.not_race hx hs
   refine ⟨?_, fun _ => not_hang fun e => ?_⟩
-  · rintro ((hr | ⟨i, hr, hi, -, w', l, hrf, hwv⟩ | ⟨a', hmb, -⟩ | hinv | ⟨i, w', ⟨t, r, k, fp, v', h⟩, -⟩ |
-      ⟨i₁, w', -, -, -, hu, -⟩) | ⟨y, l, ⟨hm, hi, hin, hsh, -⟩ | ⟨-, i₂, r₂, hu₂, -⟩, -⟩ | ⟨w, hw, hwv, -⟩)
+  · rintro ((hr | ⟨i, -, w', l, hrf, hwv⟩ | ⟨a', hmb, -⟩ | hinv | ⟨i, w', ⟨t, r, k, fp, v', h⟩, -⟩ |
+      ⟨i₁, w', -, -, -, hu, -⟩) | ⟨y, l, remote | ⟨-, i₂, r₂, hu₂, -⟩, -⟩ | ⟨w, hwv, -⟩)
     · exact hrace hr
     · -- a read of leftover contents: of an initial value, which `hinit` excludes
       by_cases hwi : X.IsInit w'
       · obtain ⟨l', v, hw⟩ := hwi
-        obtain ⟨-, -, hwl, hrl⟩ := hadm.wf.rf_wf w' l i hrf
+        obtain ⟨-, hr, hwl, hrl⟩ := hadm.wf.rf_wf w' l i hrf
         have hl : l = l' := by simpa [Exec.In, Exec.fp, hw] using hwl
         subst hl
-        obtain ⟨i', fp, a, hm, h, -, ⟨v'', rfl⟩ | ⟨n, rfl⟩⟩ := Solo.acc hx hs (.inl hr) hi
+        obtain ⟨i', fp, a, hm, h, -, ⟨v'', rfl⟩ | ⟨n, rfl⟩⟩ := Solo.acc hx hs (.inl hr) hr.not_init
         · refine hinit i' fp v'' hm l (by simpa [Exec.In, Exec.fp, Ev.fp, h] using hrl) ?_
           rw [← Solo.init hx hs hw]; simpa [Exec.wv, hw, Exec.acc?] using hwv
         · simp [Exec.Reads, Exec.acc?, h, Op.reads] at hr
@@ -237,7 +237,7 @@ theorem Solo.safe (hinit : ∀ i fp v, (i, 0, 0, .acc ⟨fp, .read .weak .ret v�
         · simp [Exec.acc?, h] at ha; subst ha
           have hr : X.Reads e' := by simp [Exec.Reads, Exec.acc?, h, Op.reads]
           have hi : ¬X.IsInit e' := fun ⟨_, _, h'⟩ => by rw [h] at h'; cases h'
-          obtain ⟨n, hv⟩ := Solo.rv_num hx hs hadm hr hi
+          obtain ⟨n, hv⟩ := Solo.rv_num hx hs hadm hr
           simp [Exec.rv, h, Op.rv?, Exec.acc?] at hv; subst hv
           simp [Op.defined, Val.obj] at hdef
         · simp [Exec.acc?, h] at ha; subst ha; simp [Op.defined] at hdef
@@ -270,8 +270,9 @@ theorem Solo.safe (hinit : ∀ i fp v, (i, 0, 0, .acc ⟨fp, .read .weak .ret v�
     · rcases hshape i with ⟨_, _, h'⟩ | ⟨_, _, _, h'⟩ | ⟨_, _, _, h', ⟨_, rfl⟩ | ⟨_, rfl⟩⟩ <;> rw [h'] at h <;> cases h
     · rcases hshape w' with ⟨_, _, h'⟩ | ⟨_, _, _, h'⟩ | ⟨_, _, _, h', _⟩ <;> simp [Exec.issueOf, h'] at hu
     · -- every access is of non-shared bytes
-      obtain ⟨i, fp, a, -, h, hfp, -⟩ := Solo.acc hx hs hm hi
-      have hb := hfp l (by simpa [Exec.In, Exec.fp, Ev.fp, h] using hin)
+      obtain ⟨i, fp, a, -, h, hfp, -⟩ := Solo.acc hx hs remote.1 remote.not_init
+      have hsh := remote.2.2.1
+      have hb := hfp l (by simpa [Exec.In, Exec.fp, Ev.fp, h] using remote.2.1)
       rw [hspace] at hsh
       rcases d.V.spaceOf_gridByte hb with h | h <;> simp [KLaunch.prog, h] at hsh
     · rcases hshape y with ⟨_, _, h'⟩ | ⟨_, _, _, h'⟩ | ⟨_, _, _, h', _⟩ <;> simp [Exec.issueOf, h'] at hu₂
@@ -280,7 +281,7 @@ theorem Solo.safe (hinit : ∀ i fp v, (i, 0, 0, .acc ⟨fp, .read .weak .ret v�
       · obtain ⟨l, x, h⟩ := hi
         simp only [Exec.wv, h, Solo.init hx hs h, Exec.acc?, Op.mapR] at hwv
         exact Bool.false_ne_true ((KLaunch.init_owed ℓ d _).symm.trans hwv)
-      · obtain ⟨n, h⟩ := Solo.wv_num hx hs hadm hw hi
+      · obtain ⟨n, h⟩ := Solo.wv_num hx hs hadm (Exec.writes_of_owed hwv) hi
         rw [h] at hwv; cases hwv
   · rcases hshape e with ⟨l', x', h⟩ | ⟨t, r, k, h⟩ | ⟨i, fp, a, h, ⟨v, rfl⟩ | ⟨n, rfl⟩⟩ <;>
       simp [Exec.blocks, h, Op.blocks, Exec.acc?]
@@ -291,7 +292,8 @@ nothing blocks (`not_hang`). -/
 theorem Solo.not_hangs
     (hs : ∀ runs, (∀ th, ∃ s, Run ((ℓ.prog d).env th) ((ℓ.prog d).env th).start (runs th) s) → Solo runs t0) :
     ¬(ℓ.prog d).Hangs := by
-  rintro ⟨runs, ⟨hR, -⟩, E, X, D, ⟨name, -, -, hn, -⟩, hh, -⟩
+  rintro ⟨runs, hsched, E, X, D, ⟨name, -, -, hn, -⟩, hh, hth⟩
+  have hR := (Prog.Runs.of_post hsched hth).1
   have hs' := hs runs hR
   refine not_hang (fun e => ?_) hh
   rcases hs'.cases hn e with ⟨l, h⟩ | ⟨t, r, k, h⟩ | ⟨i, fp, a, -, -, h, -, ⟨v, rfl⟩ | ⟨n, rfl⟩⟩ <;>
@@ -315,17 +317,17 @@ theorem Solo.read_src {r : E} {i : Nat} {fp : List Loc} {u : Val}
   · obtain ⟨_, -, -, -, hro, -⟩ := hx
     exact hadm.not_cause_rf hrf (Exec.not_nc_acc hr) (cause_of_po hro hr h (.inl hlt))
 
-/-- **A load no earlier store of `t0` overlaps returns its bytes' initial number**: where byte `j` of its `k > 0` bytes
+/-- **A load no earlier store of `t0` overlaps returns its bytes' initial number**: where byte `j` of its `k` bytes
 starts as `y`'s byte `j`, it returns a number equal to `y` below `256^k`. -/
 theorem Solo.read {i : Nat} {fp : List Loc} {u : Val}
     (hp : (i, 0, 0, .acc ⟨fp, .read .weak .ret u⟩) ∈ positions (runs t0))
     (hno : ∀ i' fp' n, (i', 0, 0, .acc ⟨fp', .write .weak n⟩) ∈ positions (runs t0) → i' < i → ∀ l ∈ fp', l ∉ fp)
-    (hpos : 0 < fp.length) (y : Nat) (hy : ∀ j l, fp[j]? = some l → ℓ.init d l = .num (y / 256 ^ j % 256)) :
+    (y : Nat) (hy : ∀ j l, fp[j]? = some l → ℓ.init d l = .num (y / 256 ^ j % 256)) :
     ∃ x, u = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := by
   obtain ⟨r, hr⟩ := Solo.event hx hs hp
   have hrd : X.Reads r := by simp [Exec.Reads, Exec.acc?, hr, Op.reads]
   have hri : ¬X.IsInit r := fun ⟨_, _, h⟩ => by rw [hr] at h; cases h
-  obtain ⟨x, hx1, hx2⟩ := rv_of_inits hadm hrd hri (fp := fp) (by simp [Exec.fp, hr, Ev.fp]) hpos y
+  obtain ⟨x, hx1, hx2⟩ := rv_of_inits hadm hrd (fp := fp) (by simp [Exec.fp, hr, Ev.fp]) y
     (Solo.read_src hx hs hadm hr hno)
     (fun j l v w hl hw => by rw [Solo.init hx hs hw, hy j l hl])
     (fun l hl => by

@@ -45,7 +45,7 @@ theorem Execution.accumulator (h : Engine f w.home.val t) (hr : f.reached t (b.m
     have hm : x.m = 128 := by cases o <;> rfl
     have hn : x.n = 128 := by cases o <;> rfl
     rw [mmaIssue,hd,hm,hn] at issue
-    exact ⟨_,touch.issued,issue⟩
+    exact ⟨_,touch.edge.2,issue⟩
   · simp [Exec.Writes,Exec.acc?,he,Op.writes]
   · have hl := (dest_interval b.hg).mpr ⟨hcol,ho,hg⟩
     simp only [Exec.In,Exec.fp,he,dest,cell_rectangle]
@@ -75,7 +75,7 @@ theorem Soft.writer (h : Soft b t) (hj : j < 4) (hr : f.reached t (b.lane .pack 
   obtain ⟨e,i,he,hi⟩ := H.events.unit_write hget ub own
   have point : Issue f G t (b.lane .pack j) i := ⟨n,_,_,hget,hp,stage,hi⟩
   have touch : Touch f G t (b.lane .pack j) i e := ⟨point,.inr ⟨_,_,he⟩⟩
-  refine ⟨i,e,touch,⟨h.home,hrow,hv,point.point,⟨touch.issued,?_⟩,?_,hlo,hhi⟩,?_,?_⟩
+  refine ⟨i,e,touch,⟨h.home,hrow,hv,point.point,⟨touch.edge.2,?_⟩,?_,hlo,hhi⟩,?_,?_⟩
   · change G.asyncOp i = some .tcSt
     simp [Exec.asyncOp,hi]
   · change G.operand? e = none

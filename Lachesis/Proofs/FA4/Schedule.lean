@@ -96,7 +96,7 @@ theorem threads (hd : decodeKernelText text = .ok d) : ℓ.nthreads = 512 := by
   simp [KLaunch.nthreads, PTX.vol, block_of hd hc.admits]
 
 theorem work_lt : work ℓ c i < tiles ℓ ↔ i < passes ℓ c := by
-  have hg := hc.admits.1.1
+  have hg := hc.admits.x_pos.1
   rw [← Nat.succ_le_iff (m := i), passes, Nat.le_div_iff_mul_le hg, Nat.succ_mul, Nat.mul_comm i]
   unfold work
   omega
@@ -104,7 +104,7 @@ theorem work_lt : work ℓ c i < tiles ℓ ↔ i < passes ℓ c := by
 theorem passes_le (c : Nat) : passes ℓ c ≤ tiles ℓ := by
   by_contra! h
   have he := hc.work_lt.mpr h
-  have hk := Nat.mul_le_mul_right (tiles ℓ) hc.admits.1.1
+  have hk := Nat.mul_le_mul_right (tiles ℓ) hc.admits.x_pos.1
   rw [Nat.one_mul] at hk
   unfold work at he
   omega

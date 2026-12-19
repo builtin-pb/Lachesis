@@ -44,11 +44,8 @@ def Touch (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
   Issue f G t p i ∧ ((∃ fp a v, G.ev e = .unit i ⟨fp,.read .weak (.feed a) v⟩) ∨
     ∃ fp n, G.ev e = .unit i ⟨fp,.write .weak n⟩)
 
-theorem Touch.issued (h : Touch f G t p i e) : G.issueOf e = some i := by
-  rcases h.2 with ⟨_,_,_,he⟩|⟨_,_,he⟩ <;> simp [Exec.issueOf,he]
-
-theorem Touch.body (h : Touch f G t p i e) : G.IsBodyAccess e := by
-  rcases h.2 with ⟨_,_,_,he⟩|⟨_,_,he⟩ <;> exact ⟨_,_,he,rfl⟩
+theorem Touch.edge (h : Touch f G t p i e) : G.IssueEdge i e := by
+  rcases h.2 with ⟨_,_,_,he⟩|⟨_,_,he⟩ <;> exact ⟨Exec.obj_unit he,by rw [Exec.issueOf,he]⟩
 
 theorem Touch.reads_some (h : Touch f G t p i e) (hr : G.Reads e) : G.operand? e ≠ none := by
   rcases h.2 with ⟨_,_,_,he⟩|⟨_,_,he⟩ <;>

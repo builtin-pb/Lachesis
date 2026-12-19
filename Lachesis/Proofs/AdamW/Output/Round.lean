@@ -14,44 +14,20 @@ namespace Lachesis.Adam
 
 open Lachesis.Float
 
-private theorem grid_top (n : Nat) (q L : ℤ) (j : Nat)
-    (h : (n:ℝ) * 2^q < 2^(L + (j:ℤ) - 23)) :
-    let k := q - L + 23
-    let N := if 0 ≤ k then n * 2 ^ k.toNat else n
-    let D := if 0 ≤ k then 1 else 2 ^ (-k).toNat
-    N / D + 1 ≤ 2^j := by
-  dsimp only
-  split_ifs with hk
-  · have he : n * 2^((q-L+23).toNat) < 2^j := by
-      apply Nat.cast_lt (α := ℝ).mp
-      push_cast
-      rw [← zpow_natCast,Int.toNat_of_nonneg hk,← zpow_natCast]
-      have hh := mul_lt_mul_of_pos_right h (by positivity : (0:ℝ) < 2^(-L+23))
-      rw [mul_assoc,← zpow_add₀ two_ne_zero,← zpow_add₀ two_ne_zero,
-        show L+(j:ℤ)-23+(-L+23) = j by ring,
-        show q+(-L+23) = q-L+23 by ring] at hh
-      exact hh
-    simp only [Nat.div_one]
-    omega
-  · have he : n < 2^j * 2^((-(q-L+23)).toNat) := by
-      apply Nat.cast_lt (α := ℝ).mp
-      push_cast
-      rw [← zpow_natCast,← zpow_natCast,Int.toNat_of_nonneg (by omega),← zpow_add₀ two_ne_zero]
-      have hh := mul_lt_mul_of_pos_right h (by positivity : (0:ℝ) < 2^(-q))
-      rw [mul_assoc,← zpow_add₀ two_ne_zero,add_neg_cancel,zpow_zero,mul_one,← zpow_add₀ two_ne_zero] at hh
-      exact hh.trans_eq (by congr 1; ring)
-    exact Nat.div_lt_of_lt_mul (by rwa [Nat.mul_comm])
-
-private def significand (n : Nat) (k : ℤ) : Nat :=
-  let N := if 0 ≤ k then n * 2 ^ k.toNat else n
-  let D := if 0 ≤ k then 1 else 2 ^ (-k).toNat
-  let r := N / D
-  let t := N % D
-  r + (t != 0 && (D < 2*t || (2*t == D && r % 2 == 1))).toNat
-
-private theorem sig_top {n : Nat} {q L : ℤ} {j : Nat}
-    (h : (n:ℝ)*2^q < 2^(L+(j:ℤ)-23)) : significand n (q-L+23) ≤ 2^j :=
-  (Nat.add_le_add_left (Bool.toNat_le _) _).trans (grid_top n q L j h)
+private theorem sig_top (s : Bool) {n : Nat} {q L : ℤ} {j : Nat}
+    (h : (n:ℝ)*2^q < 2^(L+(j:ℤ)-23)) : Mode.rn.rint s n 1 (q-L+23) ≤ 2^j := by
+  unfold Mode.rint
+  refine le_trans (Nat.add_le_add_left (Bool.toNat_le _) _) ?_
+  apply Nat.div_lt_of_lt_mul
+  let k := q-L+23
+  apply Nat.cast_lt (α := ℝ).mp
+  simp only [one_mul,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,← zpow_natCast]
+  have hh := mul_lt_mul_of_pos_right h (by positivity : (0:ℝ) < 2^((k.toNat:ℤ)-q))
+  rw [mul_assoc,← zpow_add₀ two_ne_zero,← zpow_add₀ two_ne_zero,
+    show q+((k.toNat:ℤ)-q) = k.toNat by ring,
+    show L+(j:ℤ)-23+((k.toNat:ℤ)-q) = j+((-k).toNat:ℤ) by unfold k; omega,
+    zpow_add₀ two_ne_zero] at hh
+  rwa [mul_comm (2 ^ (j : ℤ) : ℝ)] at hh
 
 private theorem mag_ftz (s : Bool) {n : Nat} {q : ℤ} (hn : n ≠ 0) :
     f32.mag .rn s true n 1 q = f32.mag .rn s false n 1 q ∨
@@ -69,10 +45,10 @@ private theorem mag_ftz (s : Bool) {n : Nat} {q : ℤ} (hn : n ≠ 0) :
     omega
   have mag (ftz : Bool) : f32.mag .rn s ftz n 1 q =
       let M := if ftz then L else max L (-126)
-      let v : ℤ := (M+126) * 2^23 + significand n (q-M+23)
+      let v : ℤ := (M+126) * 2^23 + Mode.rn.rint s n 1 (q-M+23)
       if ftz && decide (v < 2^23) then 0 else v.toNat := by
     simp only [Fmt.mag,show Nat.log2 1 = 0 from rfl,Nat.cast_zero,sub_zero,pow_zero,
-      mul_one,one_mul,ite_eq_right hlo.not_gt,nl,show f32.fracWidth = 23 from rfl,significand]
+      mul_one,one_mul,ite_eq_right hlo.not_gt,nl,show f32.fracWidth = 23 from rfl]
     rfl
   rw [mag true,mag false]
   dsimp only
@@ -80,28 +56,18 @@ private theorem mag_ftz (s : Bool) {n : Nat} {q : ℤ} (hn : n ≠ 0) :
   by_cases hl : -126 ≤ L
   · left
     rw [max_eq_left hl]
-    have hsig : 2^23 ≤ significand n (q-L+23) := by
-      unfold significand
+    have hsig : 2^23 ≤ Mode.rn.rint s n 1 (q-L+23) := by
+      unfold Mode.rint
       refine le_trans ?_ (Nat.le_add_right _ _)
-      split_ifs with hk
-      · rw [Nat.div_one]
-        have he : n.log2 + (q-L+23).toNat = 23 := by
-          have h := Int.toNat_of_nonneg hk
-          dsimp only [L] at h
-          omega
-        rw [← he,pow_add]
-        exact Nat.mul_le_mul_right _ hlo
-      · apply (Nat.le_div_iff_mul_le (by positivity)).mpr
-        rw [← pow_add,show (23:Nat) + (-(q-L+23)).toNat = n.log2 by
-          have h := Int.toNat_of_nonneg (show 0 ≤ -(q-L+23) by omega)
-          dsimp only [L] at h
-          omega]
-        exact hlo
-    rw [ite_eq_right (show ¬ (L+126)*2^23 + (significand n (q-L+23):ℤ) < 2^23 by omega)]
+      apply (Nat.le_div_iff_mul_le (by positivity)).mpr
+      rw [one_mul,← pow_add,show (23:Nat) + (-(q-L+23)).toNat = n.log2 + (q-L+23).toNat by unfold L; omega,
+        pow_add]
+      exact Nat.mul_le_mul_right _ hlo
+    rw [ite_eq_right (show ¬ (L+126)*2^23 + (Mode.rn.rint s n 1 (q-L+23):ℤ) < 2^23 by omega)]
   · right
     rw [max_eq_right (by omega : L ≤ -126)]
-    have ht := sig_top (j := 24) (show (n:ℝ)*2^q < 2^(L+(24:ℤ)-23) by rw [show L+24-23 = L+1 by ring]; exact hval)
-    have hb := sig_top (j := 23) (q := q) (L := -126) (hval.trans_le
+    have ht := sig_top s (j := 24) (show (n:ℝ)*2^q < 2^(L+(24:ℤ)-23) by rw [show L+24-23 = L+1 by ring]; exact hval)
+    have hb := sig_top s (j := 23) (q := q) (L := -126) (hval.trans_le
       (zpow_le_zpow_right₀ (by norm_num) (by omega : L+1 ≤ -126 + (23:ℤ) - 23)))
     constructor
     · split <;> omega
@@ -181,12 +147,10 @@ private theorem rn_error {o : Arith} {xs : List Nat} {w : Nat} {y : ℝ}
       (hh : o.eval .rn (ys.map (f32.ex ftz)) = .num s n 1 q)
       (hr : f32.round .rn ftz false (.num s n 1 q) = some z) :
       (AluOp.flt o f32 1 .rn ftz false).gives ys z = true :=
-    (AluOp.gives_flt_some (by simpa only [show f32.bits = 32 from rfl,f32_ex_mod,
-      Bool.false_eq_true,↓reduceIte,hh] using hr)).mpr rfl
+    (AluOp.gives_flt_some (by simpa only [Bool.false_eq_true,↓reduceIte,hh] using hr)).mpr rfl
   obtain ⟨hpf,hpe⟩ := hex p (hget false (hmap ▸ he) hp)
   obtain ⟨z,hz,hzf,hze⟩ := ftz_round s n q hp hpf
-  have hw : w = z := (AluOp.gives_flt_some (by simpa only [show f32.bits = 32 from rfl,
-    f32_ex_mod,Bool.false_eq_true,↓reduceIte,he] using hz)).mp h
+  have hw : w = z := (AluOp.gives_flt_some (by simpa only [Bool.false_eq_true,↓reduceIte,he] using hz)).mp h
   rw [hw]
   refine ⟨hzf,(abs_sub_le _ (real32 p) _).trans ?_⟩
   have hh := hpe.trans (max_le (le_add_of_nonneg_right (by positivity)) (le_add_of_nonneg_left (by positivity)))

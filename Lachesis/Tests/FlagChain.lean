@@ -146,12 +146,12 @@ private theorem monotone (hx : program.Executes runs G) (ha : G.Admitted)
       (n = 0 ∧ ∃ w, G.rf w (byte b) r ∧ G.IsInit w) ∨ (n = 1 ∧ ∃ w, G.rf w (byte b) r ∧ S w) := by
     obtain ⟨⟨rd,ni,atB⟩,nw⟩ := read hr
     have rr := rd.resolve_right nw
-    obtain ⟨w,rf⟩ := ha.wf.rf_total r _ rr ni atB
+    obtain ⟨w,rf⟩ := ha.wf.rf_total r _ rr atB
     obtain ⟨wr,_,wl,_⟩ := ha.wf.rf_wf _ _ _ rf
     have fr : G.fp r = [byte b] := by rw [Exec.fp,hr]; rfl
     have bits : ∀ b, program.init (byte b) = .num 0 ∧ (program.space (byte b)).bits = 8 := by native_decide
     have same (j : Nat) (lt : j < 256) (eq : G.wv w = .num j) (fp : G.fp w = [byte b]) : n = j := by
-      have h := ha.rv_eq rr ni (w := w) (by simpa [Exec.In,fr] using rf) (fp.trans fr.symm)
+      have h := ha.rv_eq rr (w := w) (by simpa [Exec.In,fr] using rf) (fp.trans fr.symm)
         (.inr ⟨j,8,eq,by simpa [fr,hx.space] using (bits b).2,by rw [fr]; exact lt⟩)
       have hv : G.rv r = v := by rw [Exec.rv,Exec.acc?,hr]; rfl
       rw [hv,eq] at h
@@ -170,22 +170,22 @@ private theorem monotone (hx : program.Executes runs G) (ha : G.Admitted)
   obtain ⟨sy,ny⟩ := read hy'
   rcases src hx' hn with ⟨rfl,_⟩|⟨rfl,w,wx,sw⟩ <;> rcases src hy' hm with ⟨rfl,v,vf,vi⟩|⟨rfl,_⟩ <;>
     try exact dec rfl
-  have ms : ∀ a b, S a → S b → a ≠ b → G.MorallyStrong a b := by
-    intro e f he hf _
+  have ms : ∀ a b, S a → S b → G.MorallyStrong a b := by
+    intro e f he hf
     obtain ⟨fe,se,pe,_⟩ := property hx all he.2.1 he.2.2
     obtain ⟨ff,sf,pf,_⟩ := property hx all hf.2.1 hf.2.2
     refine ⟨.inr ?_,pe.trans pf.symm,fun _ _ => ?_⟩
-    · simp [Exec.strong,Exec.scope,se,sf,Exec.ScopeIncludes]
+    · simp [se,sf,Exec.ScopeIncludes]
     · simp [Exec.SameFp,Exec.In,fe,ff]
   obtain ⟨ww,_,hw,_⟩ := ha.wf.rf_wf _ _ _ wx
-  obtain ⟨wv,_,hv,_⟩ := ha.wf.rf_wf _ _ _ vf
-  have co := ha.wf.co_init v w vi wv ww ⟨_,hv,hw⟩ (fun h => sw.2.1 (h ▸ vi))
+  obtain ⟨_,_,hv,_⟩ := ha.wf.rf_wf _ _ _ vf
+  have co := ha.wf.co_init v w vi ww ⟨_,hv,hw⟩ (fun h => sw.2.1 (h ▸ vi))
   have po : G.po x y := by
     obtain ⟨_,_,_,_,ro,_⟩ := hx
     exact ⟨_,_,_,_,_,_,_,hx',hy',.inl (by rw [ro]; exact ⟨rfl,Nat.lt_succ_self _⟩)⟩
-  apply ha.scPerLoc _ S (fun _ h => h) ms w
-  exact .tail (.tail (.single ⟨sw,sx,.inr (.inl ⟨_,wx⟩)⟩) ⟨sx,sy,.inl po⟩)
-    ⟨sy,sw,.inr (.inr (.inr ⟨_,_,vf,hw,ww,fun h => ny (h.symm ▸ ww),co⟩))⟩
+  apply ha.scPerLoc S (fun a b => ms a b a.property b.property) ⟨w,sw⟩
+  exact .tail (b := ⟨y,sy⟩) (.tail (b := ⟨x,sx⟩) (.single (.inr (.inl ⟨_,wx⟩))) (.inl po))
+    (.inr (.inr (.inr ⟨_,_,vf,hw,fun (h : y = w) => ny (h.symm ▸ ww),co⟩)))
 
 variable {s z : S} {rs : List Rec}
 

@@ -57,9 +57,9 @@ private theorem leader_done (hd : decodeKernelText text = .ok d) (hc : Contract 
       (.acc ⟨[.meet t.1 (t.2.val/32) m],.rmw .weak .rendezvousArrive none v⟩)) : D a := by
   by_contra hn
   obtain ⟨q,hq,rfl | hpo⟩ := hh.2.2.2.1 a ⟨_,_,_,_,ha⟩ hn
-  · have := hq.2.2.1
+  · have := hq.2.1
     simp [Exec.blocks,Exec.acc?,ha,Op.blocks] at this
-  obtain ⟨u',r,l,x,he⟩ := hq.1
+  obtain ⟨u',r,l,x,he⟩ := hq.thread
   obtain ⟨j',_,_,rfl,_,_⟩ := hx.upTo.own_at he
   obtain ⟨hu',hlt⟩ := hx.upTo.po_at hpo he ha
   subst u'
@@ -73,7 +73,7 @@ private theorem leader_done (hd : decodeKernelText text = .ok d) (hc : Contract 
   have hri := List.getElem?_eq_getElem (hx.upTo.own_lt he)
   obtain ⟨_,_,s,_,mt,v',z,v1,v2,v3,_,heq⟩ := hgr hri (by rw [hpos])
   have hlead := performs (d := d) (full_warps hd hc) ht
-  have hblk := hq.2.2.1
+  have hblk := hq.2.1
   have hl2 : 2 ≤ l := by omega
   interval_cases l
   · apply hh.no_answer hq
@@ -99,8 +99,8 @@ theorem answers (h : ProgressPoints d f)
     (hp : G.RestrictsTo D H) (ha : H.Admitted)
     (hb : G.WaitsAt D b) (hm : ∀ b', G.WaitsAt D b' → rank b ≤ rank b')
     {c w : Nat} (hin : G.In b (.meet c w m)) : G.AnswersLast H b := by
-  obtain ⟨_,_,_,_,hthread⟩ := hb.1
-  have hblk := hb.2.2.1
+  obtain ⟨_,_,_,_,hthread⟩ := hb.thread
+  have hblk := hb.2.1
   rcases (meet_counted (single_of hd).2 hr.later hx.upTo c w m).acc b hin (Exec.not_init_own hthread) with
     ⟨_,_,_,_,_,he⟩ | ⟨_,_,_,_,_,he⟩ | ⟨t,r,k,sem,n,v,he⟩
   · simp [Exec.blocks,Exec.acc?,he,Op.blocks] at hblk

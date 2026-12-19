@@ -18,7 +18,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
 include H
 
 theorem Move.releaseDrain (h : Move f G t i e b j .drain row col)
-    (he : G.IsBodyAccess e) (hr : f.reached t b.releaseO) :
+    (he : G.obj e = false) (hr : f.reached t b.releaseO) :
     ∃ r, r < b.releaseO ∧ Received f G e t r := by
   have ht := h.correction rfl
   have hj : j < 8 := h.valid.2.2.2.1
@@ -38,7 +38,7 @@ theorem Move.releaseDrain (h : Move f G t i e b j .drain row col)
     omega
 
 theorem Move.releaseRescale (h : Move f G t i e b j op row col)
-    (ha : op = .rescaleLd ∨ op = .rescaleSt) (he : G.IsBodyAccess e) (hr : f.reached t b.releaseO) :
+    (ha : op = .rescaleLd ∨ op = .rescaleSt) (he : G.obj e = false) (hr : f.reached t b.releaseO) :
     ∃ r, r < b.releaseO ∧ Received f G e t r := by
   have hj : j < 8 := by rcases ha with rfl | rfl <;> exact h.valid.2.2.2.1
   have hz : b.z+1 < keys ℓ := by rcases ha with rfl | rfl <;> exact h.valid.2.2.2.2
@@ -66,7 +66,7 @@ theorem Move.releaseRescale (h : Move f G t i e b j op row col)
       simp only [Block.afterKey]
       omega
 
-theorem Move.before_pv (h : Move f G t i e b j op row col) (he : G.IsBodyAccess e)
+theorem Move.before_pv (h : Move f G t i e b j op row col) (he : G.obj e = false)
     (hy : op.output = true) (ha : Acc f G u q x b' true k) (hg : b.g = b'.g) (hn : b.phase < b'.phase) :
     G.ReportedTo e q := by
   have hu := ha.engine

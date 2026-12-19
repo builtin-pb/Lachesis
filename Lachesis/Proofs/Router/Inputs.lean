@@ -52,7 +52,7 @@ theorem HostRead.returns (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Execut
       exact Bool.false_ne_true (ho.not_input.symm.trans (heq ▸ hx))
     | shared => obtain ⟨_,_,heq⟩ := sharedWord_byte hmem'; cases heq
     | «local» => obtain ⟨_,heq⟩ := localWord_byte hmem'; cases heq
-  obtain ⟨u,rfl,hu⟩ := load_of_inits he.upTo ha hread (by rwa [hb.length]) hinit only
+  obtain ⟨u,rfl,hu⟩ := load_of_inits he.upTo ha hread hinit only
   rw [hb.length] at hu
   rw [Loaded,show 2^(8*n) = 256^n by rw [pow_mul]; rfl,hu] at hl
   exact hl

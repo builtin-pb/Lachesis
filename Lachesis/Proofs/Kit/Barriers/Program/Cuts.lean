@@ -38,7 +38,7 @@ theorem tc_target
         obtain ⟨_,_,_,_,_,_,_,_,_,_,rfl,_⟩ := ok
         simp at atIssue
         obtain ⟨_,rfl⟩ := List.mem_replicate.mp (List.mem_of_getElem? atIssue)
-        simp [Exec.tcgen05,he,AsyncOp.tcgen05] at tc
+        simp [Exec.tcgen05,he,AsyncOp.tcgen05,AsyncOp.committed] at tc
       · rintro _ _ _ _ _ _ ⟨⟨_,_⟩,ok⟩
         simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
           Option.some.injEq,Prod.mk.injEq] at ok
@@ -67,7 +67,7 @@ theorem tc_target
         obtain ⟨_,_,_,_,mb,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,rfl,_⟩ := ok
         simp at atIssue
         obtain ⟨_,rfl⟩ := List.mem_replicate.mp (List.mem_of_getElem? atIssue)
-        cases mb <;> simp [Exec.tcgen05,he,AsyncOp.tcgen05] at tc
+        cases mb <;> simp [Exec.tcgen05,he,AsyncOp.tcgen05,AsyncOp.committed] at tc
     exact (unit rfl).elim
   contradiction
 
@@ -163,7 +163,6 @@ theorem Description.Evidence.fenced (ready : s.Evidence d g) (unpaired : d.paire
     | own _ _ _ ev => cases ev <;> simp [Exec.Writes,Exec.acc?,Exec.tcgen05,o] at tc ⊢
     | _ => simp [Exec.tcgen05,o] at tc
   obtain ⟨f,hf⟩ := B.prior hi (.inr ⟨⟨a,issue⟩,no⟩) (.inl kn) fence
-  exact Exec.path_after (.inl (Exec.IsMemOp.plain (G := G) (x := y) (.inl read)).1)
-    hf (B.events.order hy hf (.inl mk)) (B.events.order hf hi (.inl kn)) tc
+  exact Exec.path_after hf (B.events.order hy hf (.inl mk)) (B.events.order hf hi (.inl kn)) tc
 
 end Lachesis.Flow.Barriers

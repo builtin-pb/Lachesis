@@ -27,6 +27,17 @@ and the ill-formed or unsupported neighbours it still does not read.
 * **`%nclusterid`, `%cluster_nctarank`** (S:47098–47099, S:47253–47254): the clusters in each grid dimension, the CTAs
   of a cluster (`ncluster_sregs`). **A dotted declaration head** (S:3184): `.reg.b64`, `.shared.align 32` the code
   and layout of the spaced head.
+* **Read since a check** (S:2436–2438, S:20886–20889, S:19478–19480, S:27098–27103): a floating-point literal at
+  a floating-point type of another width, where the type holds its value exactly; `tcgen05.mma`'s negated
+  `enable-input-d`; `cp.async`'s `ignore-src` (`ignore_src`); `isspacep.param{::entry}`; the bidirectional
+  `fence.proxy.alias`, no line; `cp.reduce.async.bulk.relaxed` at `.gpu` or `.sys`, the reduction as without it; an eviction priority on a `.global`
+  `ld` or `st`, a hint.
+* **Read since a check**: `mma.sync`'s literal sources (S:5683–5685) and sink destinations (S:7731–7733), in an
+  `.f32` C a 64-bit literal only where its low 32 bits, which ptxas takes there, are its value (`0.`, not `1.5`, `-0.`
+  or `0d3FF8…`); `cp.async.bulk.prefetch.tensor` (S:22804–22925), the map's prefetch after reading its coordinates; a
+  vector `atom` or `red` (S:27258–27270, S:27690–27702) at `.global` (decided in `Tests/Ins.lean`'s `vector_red`,
+  `vector_atom`), by generic address refused, of more than 16 bytes, of `.f64` or in shared memory ill-formed; a
+  `.b16` pack of four elements ill-formed (S:17108–17125).
 -/
 
 open Lachesis Lachesis.PTX Lachesis.Front
@@ -358,5 +369,146 @@ def heads (regs tile : String) : String := head ++ ".visible .entry k(.param .u6
 #guard kcode (heads ".reg " ".shared .align 32") != kcode (heads ".reg " ".shared")
 #guard verdict (kern "  .reg.b32.foo %q;\n") == "fail"
 #guard verdict (kern "  .reg.b32 .b64 %q;\n") == "fail"
+
+/-! ## Forms read -/
+
+/-- Whether instruction `a` comes right before `b` somewhere in `is`. -/
+def adjacent (is : List (Instr Reg)) (p : Instr Reg → Instr Reg → Bool) : Bool := (is.zip is.tail).any fun (a, b) => p a b
+
+-- A floating-point literal at a floating-point type of another width is its value where the type holds it exactly
+-- (S:2436–2438): `0f3F800000`, 1.0, at `.f64` is `0d3FF0000000000000`, and the reverse at `.f32`. One the type would
+-- round, as PTX names no rounding, and a NaN are refused, as is a decimal literal the type does not hold; at either
+-- sign (−0.1 rounds, −1.0 does not, and a value past `.f32`'s largest rounds to it or to −∞).
+#guard kcode (kern "  .reg .f64 %fd<4>;\n  add.f64 %fd1, %fd2, 0f3F800000;\n") ==
+  kcode (kern "  .reg .f64 %fd<4>;\n  add.f64 %fd1, %fd2, 0d3FF0000000000000;\n")
+#guard kcode (kern "  add.f32 %f1, %f2, 0d3FF0000000000000;\n") == kcode (kern "  add.f32 %f1, %f2, 0f3F800000;\n")
+#guard kcode (kern "  add.f32 %f1, %f2, 0d3FF0000000000000;\n") != kcode (kern "  add.f32 %f1, %f2, 0f40000000;\n")
+#guard verdict (kern "  add.f32 %f1, %f2, 0d3FF0000000000001;\n") == "refused"
+#guard verdict (kern "  .reg .f64 %fd<4>;\n  add.f64 %fd1, %fd2, 0f7FC00000;\n") == "refused"
+#guard verdict (kern "  add.f32 %f1, %f2, 0.1;\n") == "refused"
+#guard verdict (kern "  add.f32 %f1, %f2, 0dBFB999999999999A;\n") == "refused"
+#guard verdict (kern "  add.f32 %f1, %f2, -0.1;\n") == "refused"
+#guard verdict (kern "  add.f32 %f1, %f2, 0dC7F0000000000001;\n") == "refused"
+#guard kcode (kern "  add.f32 %f1, %f2, 0dBFF0000000000000;\n") == kcode (kern "  add.f32 %f1, %f2, 0fBF800000;\n")
+
+-- `tcgen05.mma`'s negated `enable-input-d` (ptxas 13.3 takes it): its complement in a fresh predicate, the MMA reading
+-- that; unnegated, the register itself, as before.
+#guard adjacent (kins (kern "  tcgen05.mma.cta_group::1.kind::f16 [%r1], %rd1, %rd2, %r2, !%p1;\n")) fun
+  | .alu (.xor 1) t [.reg _, .imm 1], .mma _ _ _ _ _ _ _ _ _ (.reg t') => t == t' | _, _ => false
+#guard !adjacent (kins (kern "  tcgen05.mma.cta_group::1.kind::f16 [%r1], %rd1, %rd2, %r2, %p1;\n")) fun
+  | .alu (.xor 1) _ _, .mma .. => true | _, _ => false
+
+/-- One thread copying `g` (5 by default) into the shared `s` by `cp.async` with `ignore-src` `p` (where `%p1` holds when `c` is 1)
+from the address `src`, then storing what `s` holds to `x`. -/
+def ignoreSrc (p src : String) (c v : Nat) (init : Nat := 5) : String :=
+  s!"name ignore-src\nexpect allowed\nblock 1\ndecl .global .u32 x;\ndecl .global .u32 g = {init};\n" ++
+  "local .shared .align 4 .u32 s;\nthread 0 0\n  mov.u64 %rd3, 3;\n" ++
+  s!"  mov.u32 %r1, {c};\n  setp.eq.u32 %p1, %r1, 1;\n  cp.async.ca.shared.global [s], [{src}], 4, {p};\n" ++
+  s!"  cp.async.wait_all;\n  ld.shared.u32 %r9, [s];\n  st.global.u32 [x], %r9;\nfinal x = {v}\n"
+
+/-- `cp.async`'s `ignore-src` (S:20886–20889): where it holds, the source is "ignored completely" and zeros copied, so
+`x` is 0, never 5, and a source address naming nothing (3) is never read; where it does not, `g`'s 5 is copied, and the
+address naming nothing has no step; `!%p1` its complement. -/
+theorem ignore_src :
+    Runner.summary (ignoreSrc "%p1" "g" 1 0) = some ([], true) ∧ Runner.summary (ignoreSrc "%p1" "g" 1 5) = some ([], false) ∧
+    Runner.summary (ignoreSrc "%p1" "g" 0 5) = some ([], true) ∧ Runner.summary (ignoreSrc "%p1" "g" 0 0) = some ([], false) ∧
+    Runner.summary (ignoreSrc "!%p1" "g" 1 5) = some ([], true) ∧
+    Runner.summary (ignoreSrc "!%p1" "g" 1 0) = some ([], false) ∧
+    Runner.summary (ignoreSrc "%p1" "%rd3" 1 0) = some ([], true) ∧
+    ((Runner.summary (ignoreSrc "%p1" "%rd3" 0 0)).map (·.1.isEmpty)) = some false := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+-- `!1` is the integer expression 0 (S:2591), a byte count (S:20881–20889). Reading it as a
+-- complemented predicate would copy all four bytes. Only the literal spelling of the count is read here.
+#guard ["!1", "!0"].all fun p => match readLitmus (ignoreSrc p "g" 1 5) with
+  | .error e => e.contains "a source expected"
+  | _ => false
+#guard Runner.summary (ignoreSrc "0" "g" 1 0) == some ([], true)
+-- One byte of 0x105 distinguishes this from copying the whole word or zeroing it.
+#guard Runner.summary (ignoreSrc "1" "g" 1 5 0x105) == some ([], true)
+#guard Runner.summary (ignoreSrc "!%p1" "g" 0 0) == some ([], true)
+
+-- `isspacep.param{::entry}` (S:19478–19480): the `.param` window's test (D-BASE), not `.local`'s; `.const` and so
+-- `.global` still refused (the front end places no `.const` window).
+#guard verdict (kern "  isspacep.param %p1, %rd1;\n") == "read"
+#guard kcode (kern "  isspacep.param %p1, %rd1;\n") == kcode (kern "  isspacep.param::entry %p1, %rd1;\n")
+#guard kcode (kern "  isspacep.param %p1, %rd1;\n") != kcode (kern "  isspacep.local %p1, %rd1;\n")
+#guard verdict (kern "  isspacep.const %p1, %rd1;\n") == "refused"
+#guard verdict (kern "  isspacep.global %p1, %rd1;\n") == "refused"
+
+-- The bidirectional `fence.proxy.alias` (`membar.proxy.alias` reads alike, `Tests/Membar.lean`) orders accesses through virtual aliases only
+-- (S:27098–27099), which never arise (D-LAY): no line. Guarded, a statement of no line is refused; with `.release` or
+-- `.acquire`, which can form a release sequence (S:27104–27105), and the fabric forms, refused.
+#guard kcode (kern "  fence.proxy.alias;\n") == kcode (kern "")
+#guard verdict (kern "  setp.eq.u32 %p1, %r1, 0;\n  @%p1 fence.proxy.alias;\n") == "refused"
+#guard verdict (kern "  fence.proxy.alias.release.sys;\n") == "refused"
+#guard verdict (kern "  fence.proxy.generic::fabric.alias.release.sys;\n") == "refused"
+
+-- `cp.reduce.async.bulk`'s `.relaxed.sys`, the default (S:21604), and `.relaxed.gpu`, the scope of the model's updates:
+-- the same code as the form without them; at `.cta` or `.cluster`, a narrower scope, refused.
+#guard kcode (kern "  cp.reduce.async.bulk.relaxed.gpu.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n") ==
+  kcode (kern "  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n")
+#guard kcode (kern "  cp.reduce.async.bulk.relaxed.sys.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n") ==
+  kcode (kern "  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n")
+#guard verdict (kern "  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n") == "read"
+#guard verdict (kern "  cp.reduce.async.bulk.relaxed.cta.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n") ==
+  "refused"
+
+-- An eviction priority on `ld`, `ld.global.nc` and `st` (S:16961–16963), a performance hint: on `.global` the code of
+-- the access without it, `.level2`'s only on a 256-bit access (S:17893–17898); under generic addressing or in another
+-- space, refused.
+#guard kcode (kern "  ld.global.L1::evict_last.u32 %r1, [%rd1];\n") == kcode (kern "  ld.global.u32 %r1, [%rd1];\n")
+#guard kcode (kern "  st.global.L1::evict_normal.u32 [%rd1], %r1;\n") == kcode (kern "  st.global.u32 [%rd1], %r1;\n")
+#guard kcode (kern "  ld.global.nc.L1::no_allocate.L2::evict_normal.L2::256B.v4.u64 {%rd2, %rd3, %rd4, %rd5}, [%rd1];\n") ==
+  kcode (kern "  ld.global.nc.v4.u64 {%rd2, %rd3, %rd4, %rd5}, [%rd1];\n")
+#guard verdict (kern "  ld.global.L2::evict_last.u32 %r1, [%rd1];\n") == "fail"
+#guard verdict (kern "  ld.L1::evict_last.u32 %r1, [%rd1];\n") == "refused"
+#guard verdict (kern "  ld.shared.L1::evict_last.u32 %r1, [tile];\n") == "refused"
+
+#print axioms ignore_src
+
+/-- `mma.sync`'s C (and A, B) elements as the front end reads them, `none` where it does not. -/
+def mmaSrcs (dt c : String) (a : String := "{%r0, %r1, %r2, %r3}") : Option (List (Src Reg) × List (Src Reg)) :=
+  (kins (kern s!"  mma.sync.aligned.m16n8k16.row.col.{dt} {a}, \{%r4, %r5}, {c};\n")).findSome? fun
+    | .mmaSync _ _ _ as_ _ cs => some (as_, cs)
+    | _ => none
+
+-- FlashInfer's row sum (`m16k16_rowsum_f16f16f32`): sinks in D and `0.` in C, read as +0; a `0f` literal its bits; a
+-- 64-bit literal whose low 32 bits are not its `.f32` value (ptxas 12.8–13.3 take those bits there) refused; an
+-- integer at `.f32` not read (ptxas: "different types"); at an `.f16` accumulator and in A, an integer the register's
+-- bits.
+#guard (mmaSrcs "f32.f16.f16.f32 {%f0, _, %f1, _}," "{%f2, 0., %f3, 0.}").map (·.2.drop 1 |>.head?) == some (some (.imm 0))
+#guard (mmaSrcs "f32.f16.f16.f32 {%f0, %f1, %f2, %f3}," "{%f2, 0f3FC00000, %f3, 0d0000000000000000}").any
+  (· matches (_, [.reg _, .imm 0x3FC00000, .reg _, .imm 0]))
+#guard verdict (kern "  mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%f0, _, %f1, _}, {%r0, %r1, %r2, %r3}, {%r4, %r5}, {%f2, 1.5, %f3, 0.};\n") == "refused"
+#guard verdict (kern "  mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%f0, _, %f1, _}, {%r0, %r1, %r2, %r3}, {%r4, %r5}, {%f2, -0., %f3, 0.};\n") == "refused"
+#guard verdict (kern "  mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%f0, _, %f1, _}, {%r0, %r1, %r2, %r3}, {%r4, %r5}, {%f2, 0d3FF8000000000000, %f3, 0.};\n") == "refused"
+#guard verdict (kern "  mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%f0, _, %f1, _}, {%r0, %r1, %r2, %r3}, {%r4, %r5}, {%f2, 0, %f3, 0.};\n") == "fail"
+#guard (mmaSrcs "f16.f16.f16.f16 {%r6, %r7}," "{%r6, 0x3c003c00}" "{%r0, 0x3c004000, %r2, %r3}").map (fun (a, c) => (a.drop 1 |>.head?, c.drop 1)) ==
+  some (some (.imm 0x3c004000), [.imm 0x3c003c00])
+
+-- `cp.async.bulk.prefetch.tensor`: the map's prefetch, then each coordinate read (`.tile` the default); a cache policy
+-- checked first; coordinates of another dimension refused; another load mode not read.
+#guard ((kins (kern "  cp.async.bulk.prefetch.tensor.2d.L2.global.tile [%rd1, {%r1, %r2}];\n")).drop 1 |>.take 3 |>.map
+  (fun | .prefetchMap (.reg _) => "map" | .alu .mov _ [.reg _] => "read" | _ => "other")) == ["map", "read", "read"]
+#guard kcode (kern "  cp.async.bulk.prefetch.tensor.2d.L2.global [%rd1, {%r1, %r2}];\n") ==
+  kcode (kern "  cp.async.bulk.prefetch.tensor.2d.L2.global.tile [%rd1, {%r1, %r2}];\n")
+#guard ((kins (kern "  cp.async.bulk.prefetch.tensor.1d.L2.global.L2::cache_hint [%rd1, {%r1}], %rd2;\n")).drop 1).head?.any
+  (· matches .policy _)
+#guard verdict (kern "  cp.async.bulk.prefetch.tensor.3d.L2.global [%rd1, {%r1, %r2}];\n") == "refused"
+#guard verdict (kern "  cp.async.bulk.prefetch.tensor.2d.L2.global.im2col [%rd1, {%r1, %r2}], {%h1};\n") == "fail"
+
+-- A vector `atom` or `red`: by generic address refused; past 16 bytes, at `.f64`, at an integer type or outside
+-- `.global` not read.
+#guard verdict (kern "  red.global.add.v4.f32 [%rd1], {%f0, %f1, %f2, %f3};\n") == "read"
+#guard verdict (kern "  red.add.v4.f32 [%rd1], {%f0, %f1, %f2, %f3};\n") == "refused"
+#guard verdict (kern "  atom.global.add.noftz.v8.f16x2 {%r0, %r1, %r2, %r3, %r4, %r5, %r6, %r7}, [%rd1], {%r0, %r1, %r2, %r3, %r4, %r5, %r6, %r7};\n") == "fail"
+#guard verdict (kern "  red.global.add.v2.f64 [%rd1], {%rd2, %rd3};\n") == "fail"
+#guard verdict (kern "  red.global.add.v2.u32 [%rd1], {%r1, %r2};\n") == "fail"
+#guard verdict (kern "  red.shared.add.noftz.v2.f16x2 [tile], {%r1, %r2};\n") == "fail"
+
+-- A `.b16` pack or unpack of two bytes is read, of four elements not.
+#guard verdict (kern "  mov.b16 %h1, {0x12, 0x34};\n") == "read"
+#guard verdict (kern "  mov.b16 %h1, {1, 2, 3, 4};\n") == "fail"
 
 end Lachesis.PTX.FormProbes

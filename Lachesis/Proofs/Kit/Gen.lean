@@ -79,17 +79,21 @@ theorem latest_total {rk : E → Nat} {a r : E} {l : I.Loc} (hr : G.Reads r) (hn
 theorem Seq.ranked {rk : E → Nat} (h : Seq G rk)
     (hi : ∀ r l, G.Reads r → ¬G.IsInit r → G.In r l → ∃ a, G.IsInit a ∧ G.Writes a ∧ G.In a l) :
     Ranked.Ranked G rk := by
+  have ni (r : E) (hr : G.Reads r) : ¬G.IsInit r := by
+    rintro ⟨_, _, he⟩
+    simp [Exec.Reads, Exec.acc?, he] at hr
   refine ⟨h.ne, h.po, h.dep, h.unit, h.pipe, h.rep, h.co, h.sc, h.sc_ne,
     fun w l r hrf w' hw' hl' hlt => ?_,
-    fun a b ha _ _ hov hne => h.init a b ha hov hne, fun w l r hrf => ?_, fun r l hr hni hl => ?_,
-    fun w w' l r h1 h2 => ?_, h.rv, h.answers⟩
+    fun a b hi _ => h.init a b hi, fun w l r hrf => ?_, fun r l hr hl => ?_,
+    fun w w' l r h1 h2 => ?_, fun r hr => h.rv r hr (ni r hr), h.answers⟩
   · obtain ⟨-, -, -, hw, hl, -, hmax⟩ := (h.rf w l r).1 hrf
     by_cases he : w' = w
     · exact .inl he
     · exact .inr (Nat.lt_of_le_of_ne (hmax w' hw' hl' hlt) (h.ne w' w ⟨l, hl', hl⟩ he))
   · obtain ⟨hr, -, hrl, hw, hl, -⟩ := (h.rf w l r).1 hrf
     exact ⟨hw, hr, hl, hrl⟩
-  · obtain ⟨a, hai, haw, hal⟩ := hi r l hr hni hl
+  · have hni := ni r hr
+    obtain ⟨a, hai, haw, hal⟩ := hi r l hr hni hl
     obtain ⟨w, hw⟩ := latest_total hr hni hl haw hal (h.init a r hai ⟨l, hal, hl⟩ fun he => hni (he ▸ hai))
     exact ⟨w, (h.rf w l r).2 hw⟩
   · obtain ⟨-, -, -, hw1, hl1, hlt1, hm1⟩ := (h.rf w l r).1 h1

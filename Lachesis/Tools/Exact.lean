@@ -396,7 +396,7 @@ theorem times_tabs (P : Prog) (W : Wit) (x y : Nat) (hx : x < P.n) :
     inClosure ((Wit.times P W P.tabs).getD x none) y = true ↔
       Closure P.n (fun a b => P.waitsFor a b || Wit.objRf P W a b) x y := by
   have hws : P.tabs.waitsS.size = P.n := by simp [Prog.tabs, Layout.rng, Layout.n]
-  let ps := (Real.rfPairs P W.R).filter fun (p : Nat × Nat) => (P.G.obj p.2 || P.G.blocks p.2) && !P.isInit p.1
+  let ps := (Real.rfPairs P W.R).filter fun (p : Nat × Nat) => P.G.obj p.2 || P.G.blocks p.2
   have hmem : ∀ a b, a < P.n →
       (b ∈ (succUnion P.tabs.waitsS (succPairs P.n ps)).getD a [] ↔
         b < P.n ∧ (P.waitsFor a b || Wit.objRf P W a b) = true) := by
@@ -408,8 +408,7 @@ theorem times_tabs (P : Prog) (W : Wit) (x y : Nat) (hx : x < P.n) :
         simp [Prog.tabs, Wit.look, Layout.rng, ha, hb, Array.getD_eq_getD_getElem?]
       · simp [Prog.tabs, Layout.rng, ha, hb, Array.getD_eq_getD_getElem?]
     rw [hw]
-    simp only [ps, List.mem_filter, mem_rfPairs, Bool.or_eq_true, Wit.objRf, Wit.rfB, Real.rfB, Bool.and_eq_true,
-      Bool.not_eq_true']
+    simp only [ps, List.mem_filter, mem_rfPairs, Bool.or_eq_true, Wit.objRf, Wit.rfB, Real.rfB, Bool.and_eq_true]
     grind
   have ht : ∀ a, ∀ b ∈ (succUnion P.tabs.waitsS (succPairs P.n ps)).getD a [], b < P.n := by
     intro a b hb
@@ -486,7 +485,7 @@ def admittedRunsFold (P : Prog) : List (Wit × Facts) :=
   term of `Wit.causeTabs` only grows with the synchronization table, base causality and observation, and `Wit.times`
   closes `Tabs.waits` with more. So an order putting a writer after one that causes it fails `axCohCause` (the keys'
   orders form one coherence order, `coConsistent`), and a source caused by its read, after it, or older than a write
-  causing the read fails `axCohCause` or `axTime`. Hand-built rows decide these cases (`Tests/Defects.lean`'s
+  causing the read fails `axCohCause` or `Real.ntaB`. Hand-built rows decide these cases (`Tests/Defects.lean`'s
   `rows_exact`). -/
 def AdmittedRunsExact : Prop := ∀ P : Prog, P.admittedRuns = admittedRunsFold P
 

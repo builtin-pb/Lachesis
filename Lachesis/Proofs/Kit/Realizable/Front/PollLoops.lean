@@ -96,14 +96,13 @@ theorem loop_ok {code : Array Stm} {lbl labelled s is k} (good : Good code)
     · exact good _ (Array.mem_of_getElem? he)
   have hoist (qs : List Nat) : ∀ i ∈ ls qs, Checked i := by
     intro i hi
-    obtain ⟨q,_,hi⟩ := List.mem_flatMap.mp hi
-    unfold lines? at hi
-    split at hi
-    · split at hi
-      · exact hoisted (by assumption) i hi
-      · cases hi
-    · cases hi
-  have source {i d xs x} (hp : poll = some (i,d,xs,x)) :
+    obtain ⟨xs,mem,hi⟩ := List.mem_flatten.mp hi
+    obtain ⟨q,_,hx⟩ := List.mem_filterMap.mp mem
+    unfold lines? at hx
+    split at hx <;> try split at hx
+    all_goals cases hx
+    exact hoisted (by assumption) i hi
+  have source {i d xs} (hp : poll = some (i,d,xs)) :
       Raw i ∧ (match (generalizing := false) i with | .atom _ _ _ op .. => op = .cas | _ => True) := by
     unfold poll at hp
     split at hp
@@ -118,7 +117,7 @@ theorem loop_ok {code : Array Stm} {lbl labelled s is k} (good : Good code)
   split at h
   swap
   · cases h
-  rename_i p rep nb pi d reads ext he
+  rename_i p rep nb pi d reads he
   have hp := source (Prod.mk.inj he).2
   extract_lets +onlyGivenNames pr rw iter ws at h
   split at h
@@ -130,8 +129,7 @@ theorem loop_ok {code : Array Stm} {lbl labelled s is k} (good : Good code)
   · cases h
   extract_lets -underBinder +onlyGivenNames hs n test at h
   split at h
-  · have h := skip_if h (fun e => by cases e)
-    obtain ⟨⟨_,_,_⟩,_,h⟩ := bind_ok.mp h
+  · obtain ⟨⟨_,_,_⟩,_,h⟩ := bind_ok.mp h
     exact good_tail h (hoist _) hp.1
   · obtain ⟨hp,he⟩ := hp
     have hp := cas_raw hp he
@@ -143,9 +141,6 @@ theorem loop_ok {code : Array Stm} {lbl labelled s is k} (good : Good code)
     rename_i stable
     refine good_tail h (hoist _) ⟨hp.1,hp.2,?_⟩
     unfold same at stable
-    split at stable
-    swap
-    · contradiction
     apply stable_pair
     unfold exits at stable
     simp only [Bool.not_eq_true',Bool.not_eq_false,Bool.or_eq_true,beq_iff_eq] at stable

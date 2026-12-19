@@ -26,7 +26,7 @@ private theorem reads (hd : Decoded d) (hc : Contract ℓ d sh)
         obtain ⟨_,_,hh⟩ := h
         obtain ⟨_,_,_,_,_,he⟩ := allocLoc_byte hh
         cases he)
-      hk (mem_positions hj) hl
+      (mem_positions hj) hl
   · intro st hst fp v hev a n w hload hlen hloc hnot hh
     obtain ⟨i,hi⟩ := List.mem_iff_getElem?.mp hr
     obtain ⟨k,hk⟩ := List.mem_iff_getElem?.mp hst
@@ -35,7 +35,7 @@ private theorem reads (hd : Decoded d) (hc : Contract ℓ d sh)
       (by simp [ownAt,hi,hk,hj])
     have hsrc := rf_init hx had (OutputByte ℓ) hu hw (r := e)
       (fun l hl => hnot l (by simpa [Exec.In,Exec.fp,he,Ev.fp] using hl))
-    obtain ⟨y,rfl,hy⟩ := nc_holds hx.upTo had hc.admits he hlen hloc hh hsrc
+    obtain ⟨y,rfl,hy⟩ := nc_holds hx.upTo had hc.admits he hloc hh hsrc
     change n = y % 2^(8*fp.length) at hload
     rw [show 2^(8*fp.length) = 256^fp.length by rw [pow_mul]; rfl] at hload
     exact hload.trans hy

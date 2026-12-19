@@ -23,15 +23,6 @@ variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {b : Block w}
   {t : Thread ℓ} {i e : E} {o : Bool} {c row col j k : Nat}
   {op : LaneOp} {x : Access Loc E .unit}
 
-private theorem unit_of_issue (h : G.issueOf e = some i) :
-    ∃ x, G.ev e = .unit i x := by
-  cases ev : G.ev e with
-  | init | own => simp [Exec.issueOf,ev] at h
-  | unit _ x =>
-    simp only [Exec.issueOf,ev,Option.some.injEq] at h
-    subst i
-    exact ⟨_,rfl⟩
-
 theorem cell_cta (unpaired : d.paired = false)
     (supports : ∀ {g z}, (g,z) ∈ d.body → ∃ u, uses z = some u)
     (windows : d.body.all fun l => Cells.byteWindows l.2)
@@ -39,7 +30,7 @@ theorem cell_cta (unpaired : d.paired = false)
     (he : (ℓ.prog d).Executes runs G)
     (iss : G.issueOf e = some i) (hl : G.In e (.cell c row col)) : c < ℓ.nctas := by
   have origin := (Cells.unit unpaired supports windows tape he iss hl).1
-  obtain ⟨_,ev⟩ := unit_of_issue iss
+  obtain ⟨_,ev⟩ := Exec.unitOf_some iss
   obtain ⟨t,_,_,_,_,_,issue⟩ := he.unit_issuer ev
   rw [Exec.originCta,ev] at origin
   have eq : t.1.val = c := (he.own_cta issue).symm.trans origin
@@ -120,7 +111,7 @@ private theorem lane_cell (home : t.1 = w.home)
 theorem Execution.cell (H : Execution w f tape G)
     (iss : G.issueOf e = some i) (hit : G.In e (.cell w.home row col)) :
     ∃ t p, Touch f G t p i e ∧ Cell w f G t i e row col := by
-  obtain ⟨y,ev⟩ := unit_of_issue iss
+  obtain ⟨y,ev⟩ := Exec.unitOf_some iss
   obtain ⟨_,_,_,hn,_⟩ := H.events.upTo
   obtain ⟨t,n,u,k,r,x,_,atN,h,tag,eq⟩ := Prog.unit_name hn ev
   obtain ⟨xs,hu,hk⟩ := Warp.bind_getElem_mem h

@@ -71,6 +71,6 @@ theorem Execution.start (H : Execution w f tape G)
     (prior_reached (H.before site.home mark) hi.reached lt)
   exact (Exec.path_plain (here.po H.events.upTo hv (by decide))
     (.inl (by simp [Exec.tcgen05,ha])) hv').trans (hb.trans
-    (Exec.path_after (.inl hy') hf (hy.po H.events.upTo hz hlt) (hz.po H.events.upTo hi lt) tc))
+    (Exec.path_after hf (hy.po H.events.upTo hz hlt) (hz.po H.events.upTo hi lt) tc))
 
 end Lachesis.FA4Clc.Proof.Matrix

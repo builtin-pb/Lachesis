@@ -36,13 +36,25 @@ theorem num_disp {x : R} {n w : Nat} (h : s.regs x = some n) : s.num env (.disp 
 @[simp] theorem Loaded.exists (k : Nat) (v : Val) : ∃ n, Loaded k v n := by
   cases v <;> simp [Loaded]
 
+namespace Float
+
+open FloatLib.Floats.Formats.BinaryInterchange
+
+theorem f32_ex_mod (w : Nat) (ftz : Bool) : f32.ex ftz (w % 2^32) = f32.ex ftz w := by
+  have h : f32.model (w % 2^32) = f32.model w := by
+    simp only [Fmt.model,show f32.low = 0 from rfl,pow_zero,Nat.div_one]
+    exact Model.ofNatBits_toNatBits (Model.ofNatBits (fmt := f32.toFloatFormat) w)
+  simp only [Fmt.ex,Fmt.decode,h]
+
+end Float
+
 /-- A one-element floating-point computation's lane (`AluOp.lanes`): the exact operation on each operand's low `f.bits`
 bits, saturated where `.sat` is set, rounded once into `f`. -/
 theorem AluOp.lanes_flt_one (o : Float.Arith) (f : Float.Fmt) (m : Float.Mode) (ftz sat : Bool) (xs : List Nat) :
     (AluOp.flt o f 1 m ftz sat).lanes xs = some (f,
-      [let x := o.eval m (xs.map fun x => f.ex ftz (x % 2 ^ f.bits))
+      [let x := o.eval m (xs.map (f.ex ftz))
        f.round m ftz false (if sat then x.sat else x)]) := by
-  simp [AluOp.lanes, List.range_one, bits]
+  simp [AluOp.lanes, List.range_one]
 
 /-- PTX gives a one-element floating-point computation its `AluOp.apply` value (where `f.canon` is an `f.bits`-bit NaN
 of `f`): the rounded value, or `f.canon` where PTX leaves the NaN open. -/
@@ -50,7 +62,7 @@ theorem AluOp.gives_flt_apply (o : Float.Arith) {f : Float.Fmt} (m : Float.Mode)
     (hc : f.canon < 2 ^ f.bits ∧ (f.model f.canon).isNaN = true) :
     (AluOp.flt o f 1 m ftz sat).gives xs ((AluOp.flt o f 1 m ftz sat).apply xs) = true := by
   have hl := AluOp.lanes_flt_one o f m ftz sat xs
-  generalize (let x := o.eval m (xs.map fun x => f.ex ftz (x % 2 ^ f.bits))
+  generalize (let x := o.eval m (xs.map (f.ex ftz))
     f.round m ftz false (if sat then x.sat else x)) = y at hl
   cases y with
   | none =>
@@ -71,8 +83,8 @@ theorem AluOp.exists_gives_f32 (o : Float.Arith) (m : Float.Mode) (ftz sat : Boo
 PTX gives (`AluOp.gives`). -/
 theorem AluOp.gives_flt_some {o : Float.Arith} {f : Float.Fmt} {m : Float.Mode} {ftz sat : Bool} {xs : List Nat}
     {r y : Nat}
-    (hr : f.round m ftz false (if sat then (o.eval m (xs.map fun x => f.ex ftz (x % 2 ^ f.bits))).sat
-           else o.eval m (xs.map fun x => f.ex ftz (x % 2 ^ f.bits))) = some r) :
+    (hr : f.round m ftz false (if sat then (o.eval m (xs.map (f.ex ftz))).sat
+           else o.eval m (xs.map (f.ex ftz))) = some r) :
     (AluOp.flt o f 1 m ftz sat).gives xs y = true ↔ y = r := by
   have hl := AluOp.lanes_flt_one o f m ftz sat xs
   dsimp only at hl
@@ -83,8 +95,8 @@ theorem AluOp.gives_flt_some {o : Float.Arith} {f : Float.Fmt} {m : Float.Mode} 
 NaN of `f` (`AluOp.gives`). -/
 theorem AluOp.gives_flt_none {o : Float.Arith} {f : Float.Fmt} {m : Float.Mode} {ftz sat : Bool} {xs : List Nat}
     {y : Nat}
-    (hr : f.round m ftz false (if sat then (o.eval m (xs.map fun x => f.ex ftz (x % 2 ^ f.bits))).sat
-           else o.eval m (xs.map fun x => f.ex ftz (x % 2 ^ f.bits))) = none) :
+    (hr : f.round m ftz false (if sat then (o.eval m (xs.map (f.ex ftz))).sat
+           else o.eval m (xs.map (f.ex ftz))) = none) :
     (AluOp.flt o f 1 m ftz sat).gives xs y = true ↔ y < 2 ^ f.bits ∧ (f.model y).isNaN = true := by
   have hl := AluOp.lanes_flt_one o f m ftz sat xs
   dsimp only at hl
@@ -114,8 +126,8 @@ theorem Float.f32_round_lt {m : Float.Mode} {ftz sf : Bool} {x : Float.Ex} {r : 
 theorem AluOp.gives_f32_lt {o : Float.Arith} {m : Float.Mode} {ftz sat : Bool} {xs : List Nat} {y : Nat}
     (h : (AluOp.flt o Float.f32 1 m ftz sat).gives xs y = true) : y < 2 ^ 32 := by
   cases hr : Float.f32.round m ftz false
-      (if sat then (o.eval m (xs.map fun x => Float.f32.ex ftz (x % 2 ^ Float.f32.bits))).sat
-       else o.eval m (xs.map fun x => Float.f32.ex ftz (x % 2 ^ Float.f32.bits))) with
+      (if sat then (o.eval m (xs.map (Float.f32.ex ftz))).sat
+       else o.eval m (xs.map (Float.f32.ex ftz))) with
   | none => exact ((AluOp.gives_flt_none hr).1 h).1
   | some r => rw [(AluOp.gives_flt_some hr).1 h]; exact Float.f32_round_lt hr
 
@@ -352,6 +364,9 @@ theorem mmaStep_cases {s s' : TState R} {k : MmaKind} {d a b i en : Src R} {o : 
     · cases hg
   · cases hok
 
+/-- A Tensor Memory address with only the column offset. -/
+theorem tmemAt_zero_row (a o : Nat) : tmemAt a 0 o = (a + o) % 2 ^ 32 := rfl
+
 /-- **A `tcgen05.ld`'s step, read**: the cells at its address, the values it takes (one 4-byte number each), and its
 issue and rendezvous (`tcIssue`) with the unit reading them. -/
 theorem tcLdStep_cases {s s' : TState R} {sh : TcShape} {ds : List R} {t : Src R} {o : Nat}
@@ -416,7 +431,7 @@ theorem tcLdStep_some {s : TState R} {sh : TcShape} {ds : List R} {t : Src R} {o
     ∃ s', Instr.step env s (.tcLd sh ds t o h) (mt, cs) =
       some (⟨[.issue .tcLd] :: syncEvs env s ((a + o) % 2 ^ 32) false mt,
         [(ls.zip cs).map fun (l, v, _) => ⟨[l], .read .weak (.feed .tmem) v⟩]⟩, s') := by
-  simp only [Instr.step, Option.bind_eq_bind, ht, hls, Option.bind_some, guard]
+  simp only [Instr.step, Option.bind_eq_bind, ht, tmemAt_zero_row, hls, Option.bind_some, guard]
   rw [if_pos ⟨hcs, hL⟩]
   simp only [Option.bind_some, tcIssue]
   rw [meetStep_some (by rfl) rfl hok]

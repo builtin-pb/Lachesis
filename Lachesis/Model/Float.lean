@@ -120,6 +120,20 @@ def Fmt.ex (f : Fmt) (ftz : Bool) (x : Nat) : Ex :=
   | some t => .num v.signBit (if ftz && t.sig.natAbs < 2 ^ t.frac then 0 else t.sig.natAbs) 1 (t.exp - t.frac)
   | none => if v.isNaN then .nan false else .inf v.signBit
 
+/-- Magnitude of `n / d · 2^k` rounded to an integer, with sign `neg` (S:11644–11661, S:19972–19994).
+The exponent shifts the numerator or denominator. An exact result never steps up. -/
+def Mode.rint (m : Mode) (neg : Bool) (n d : Nat) (k : Int) : Nat :=
+  let N := n * 2 ^ k.toNat
+  let D := d * 2 ^ (-k).toNat
+  let r := N / D
+  let t := N % D
+  let up := t != 0 && match m with
+    | .rn => D < 2 * t || (2 * t == D && r % 2 == 1)
+    | .rz => false
+    | .rm => neg
+    | .rp => !neg
+  r + up.toNat
+
 /-- The magnitude's bits of `n / d · 2^q` (`n`, `d` positive, sign `neg`) rounded in mode `m` to `f`'s fraction bits
 below its leading place. There is no largest exponent: an overflowing value gives bits past `f.maxFin`. Without `ftz`,
 the leading place is taken no lower than the least normal exponent's, which gives the subnormals. With `ftz` there is no
@@ -134,19 +148,9 @@ def Fmt.mag (f : Fmt) (m : Mode) (neg ftz : Bool) (n d : Nat) (q : Int) : Nat :=
   -- the leading place `2^e`, `e = ⌊log₂ (n / d · 2^q)⌋`, and the place the rounding keeps the fraction bits below
   let e : Int := (a : Int) - b - (if n * 2 ^ b < d * 2 ^ a then 1 else 0) + q
   let lead := if ftz then e else max e (1 - (f.exponentBias : Int))
-  -- the value in units of the last place kept is `N / D`
-  let k : Int := q - lead + f.fracWidth
-  let N := if 0 ≤ k then n * 2 ^ k.toNat else n
-  let D := if 0 ≤ k then d else d * 2 ^ (-k).toNat
-  let r := N / D
-  let t := N % D
-  let up := t != 0 && match m with
-    | .rn => D < 2 * t || (2 * t == D && r % 2 == 1)
-    | .rz => false
-    | .rm => neg
-    | .rp => !neg
+  let sig := m.rint neg n d (q - lead + f.fracWidth)
   -- the biased exponent times the fraction's unit plus the significand: the encoding, past the least normal's too
-  let v : Int := (lead + f.exponentBias - 1) * 2 ^ f.fracWidth + (r + up.toNat : Nat)
+  let v : Int := (lead + f.exponentBias - 1) * 2 ^ f.fracWidth + sig
   if ftz && v < 2 ^ f.fracWidth then 0 else v.toNat
 
 /-- Exact value `x` rounded into `f` in mode `m` (`Fmt.mag`), with `.ftz` and `.satfinite` (`sf`). An overflow is the
@@ -171,18 +175,13 @@ def isNeg : Ex → Bool
   | .num s .. | .inf s => s
   | .nan _ => false
 
-/-- `-x` (S:12353); a NaN gives an unspecified NaN (S:12372). -/
-def neg : Ex → Ex
+/-- Set the sign of a number or infinity (`neg` flips it, `abs` clears it, S:12353, S:12299).
+A NaN gives an unspecified NaN (S:12372, S:12318, S:14160). PTX passes a `.f64` NaN through `abs` unchanged,
+which the model reads as any NaN (D-NAN, `AluOp.unspec`). -/
+def withSign (s : Bool) : Ex → Ex
   | .nan _ => .nan false
-  | .inf s => .inf !s
-  | .num s n d q => .num (!s) n d q
-
-/-- `|x|` (S:12299). A NaN gives an unspecified NaN (S:12318, S:14160). PTX passes a `.f64` NaN through unchanged, which
-the model reads as any NaN (D-NAN, `AluOp.unspec`). -/
-def abs : Ex → Ex
-  | .nan _ => .nan false
-  | .inf _ => .inf false
-  | .num _ n d q => .num false n d q
+  | .inf _ => .inf s
+  | .num _ n d q => .num s n d q
 
 /-- The signed numerator `±n · d' · 2^k` of `±(n / d) · 2^k` over the common denominator `d · d'`. -/
 def over (s : Bool) (n d' : Nat) (k : Int) : Int := (if s then -1 else 1) * (n * d' * 2 ^ k.toNat : Nat)
@@ -239,15 +238,14 @@ def cmp : Ex → Ex → Option Ordering
 
 /-- PTX's `max` (`hi`) or `min` of `x` and `y` (S:12553–12583): a NaN gives way to the other operand (`max_num`), two
 give a NaN, or under `.NaN` (`nan`) one makes the result the canonical NaN (`max_nan`, S:12406, S:12538); of equal
-operands +0 is the larger ("+0.0 > -0.0 here"). -/
+operands +0 is the larger ("+0.0 > -0.0 here"). In the left fold `y` is always a decoded operand
+(`Fmt.ex`), so returning it when both are NaNs leaves the payload open. -/
 def pick (hi nan : Bool) (x y : Ex) : Ex :=
-  match x, y, x.cmp y with
-  | .nan _, .nan _, _ => .nan nan
-  | .nan _, _, _ => if nan then .nan true else y
-  | _, .nan _, _ => if nan then .nan true else x
-  | _, _, some .lt => if hi then y else x
-  | _, _, some .gt => if hi then x else y
-  | _, _, _ => if hi == x.isNeg then y else x
+  match x.cmp y with
+  | none => if nan then .nan true else if x matches .nan _ then y else x
+  | some .lt => if hi then y else x
+  | some .gt => if hi then x else y
+  | some .eq => if hi == x.isNeg then y else x
 
 /-- `.sat`: `x` clamped to [+0, 1], and a NaN to +0 (S:11214–11215). −0 also becomes +0: PTX's range "[0.0, 1.0]" could
 hold −0, and the model reads its lower bound as +0, as `max` orders +0 above −0 (S:12583). No hardware record decides
@@ -258,29 +256,6 @@ def sat (x : Ex) : Ex :=
   | some .gt, _ => .num false 1 1 0
   | _, _ => .num false 0 1 0
 
-/-- `x` rounded to an integral value in mode `m` (`cvt`'s integer rounding, S:19972–19994, S:20078–20080: `.rni` to the
-nearest integer, ties to even; `.rzi` toward zero; `.rmi` toward −∞; `.rpi` toward +∞). A NaN gives an unspecified NaN,
-as every NaN result (S:11218–11219); an infinity is kept; a number keeps its sign, a zero result included, so `−0.3`
-toward zero is `−0` (IEEE 754 §5.9). The result is "an integral value, stored in floating-point format" (S:20079–20080),
-and `Fmt.round` stores it exactly in the source's format, whatever its mode: a number whose last place is 1 or more is
-already integral and is its own result, and below that the result is an integer of at most the format's `2^frac`,
-which the format holds; an integer is never subnormal, so `.ftz` leaves it. -/
-def rint (m : Mode) : Ex → Ex
-  | .nan _ => .nan false
-  | .inf s => .inf s
-  | .num s n d q =>
-    -- `|x|` is `N / D`, its integer part `r` and remainder `t`
-    let N := if 0 ≤ q then n * 2 ^ q.toNat else n
-    let D := if 0 ≤ q then d else d * 2 ^ (-q).toNat
-    let r := N / D
-    let t := N % D
-    let up := t != 0 && match m with
-      | .rn => D < 2 * t || (2 * t == D && r % 2 == 1)
-      | .rz => false
-      | .rm => s
-      | .rp => !s
-    .num s (r + up.toNat) 1 0
-
 end Ex
 
 /-- Exact value `x` converted to `.ue8m0` (S:3489–3494): "an 8-bit unsigned floating-point format with 8 bits for
@@ -288,7 +263,7 @@ exponent and 0 bits for mantissa", with no infinity and the one NaN `0xff`. Code
 `2^(c − 127)`: the code `0x7f` is "value 1" (S:19721). It has no sign, no fraction and so no zero; FloatLib's layouts
 all have a sign bit and a fraction bit, so it is no `Fmt`, and this is its rounding.
 
-The conversion takes `x`'s magnitude (`Ex.abs`): `.satfinite` measures "the absolute value of input (ignoring sign)",
+The conversion takes `x`'s magnitude (`Ex.withSign`): `.satfinite` measures "the absolute value of input (ignoring sign)",
 giving "a positive MAX_NORM in .ue8m0x2 ... for which the destination sign is not supported" (S:20122–20124), and the
 model reads a number within range the same way. The magnitude rounds up (`up`, `.rp`) to the least code whose number is
 at least it, or down (`.rz`) to the greatest at most it, PTX's two modes here (`.frnd3`, S:19675). A magnitude below
@@ -298,7 +273,7 @@ the format has nothing below. Above `2^127` upward, or an infinity, has no code:
 NaN. A NaN gives the NaN (S:20118–20119). -/
 def ue8m0 (up sf : Bool) (x : Ex) : Nat :=
   let num := fun (c : Nat) => Ex.num false 1 1 ((c : Int) - 127)
-  match x.abs with
+  match x.withSign false with
   | .nan _ => 0xff
   | .inf _ => if sf then 0xfe else 0xff
   | y =>
@@ -353,18 +328,21 @@ def Arith.arity : Arith → Nat
   | .pick _ _ k => k
 
 /-- The exact result on operands `xs` (of `o.arity`), rounding mode `m` fixing an exact zero sum's sign and `rint`'s
-direction. -/
+direction. An integral conversion preserves the sign of zero and infinities (S:20078–20080,
+IEEE 754 §5.9). The integer fits the source format exactly. Either the input's last place is at least one or the
+integer is at most `2^frac`. A NaN is unspecified (S:11218–11219). -/
 def Arith.eval (m : Mode) : Arith → List Ex → Ex
   | .add, [x, y] => x.add m y
-  | .sub, [x, y] => x.add m y.neg
+  | .sub, [x, y] => x.add m (y.withSign !y.isNeg)
   | .mul, [x, y] => x.mul y
   | .fma, [x, y, z] => (x.mul y).add m z
   | .div, [x, y] => x.div y
   | .sqrt, [x] => x.sqrt
-  | .neg, [x] => x.neg
-  | .abs, [x] => x.abs
+  | .neg, [x] => x.withSign !x.isNeg
+  | .abs, [x] => x.withSign false
   | .pick hi nan _, x :: xs => xs.foldl (Ex.pick hi nan) x
-  | .rint, [x] => x.rint m
+  | .rint, [.inf s] => .inf s
+  | .rint, [.num s n d q] => .num s (m.rint s n d q) 1 0
   | _, _ => .nan false
 
 /-- A comparison: the outcomes of `Ex.cmp` it holds on, less, equal, greater, unordered (Tables 23–25, S:7847–7935):

@@ -83,9 +83,9 @@ private theorem mag_ftz (s : Bool) {n : Nat} (q : ℤ) (hn : 0 < n) (hh : n < 2^
       refine lt_of_lt_of_eq (Nat.mul_lt_mul_of_pos_right hn' (Nat.two_pow_pos (23-n.log2))) ?_
       rw [← pow_add,show n.log2+1+(23-n.log2) = 24 by omega]
   have hk : q - ((n.log2:ℤ)+q) + 23 = (23:ℤ) - n.log2 := by omega
-  simp only [Fmt.mag,show f32.fracWidth = 23 from rfl,show f32.exponentBias = 127 from rfl,
+  simp only [Fmt.mag,Mode.rint,show f32.fracWidth = 23 from rfl,show f32.exponentBias = 127 from rfl,
     show (1:Nat).log2 = 0 from rfl,pow_zero,mul_one,one_mul,h₀.not_gt,↓reduceIte,
-    Nat.cast_zero,sub_zero,Nat.cast_ofNat, hk,show 0 ≤ (23:ℤ) - n.log2 by omega,
+    Nat.cast_zero,sub_zero,Nat.cast_ofNat, hk,show (-((23:ℤ)-n.log2)).toNat = 0 by omega,
     show ((23:ℤ)-n.log2).toNat = 23-n.log2 by omega,Bool.true_and,
     Nat.div_one,Nat.mod_one,bne_self_eq_false,Bool.false_and,Bool.toNat_false,add_zero,
     decide_eq_true_eq]

@@ -135,9 +135,9 @@ theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
     cases mb <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at * <;>
       cases_type* And Exists Or <;> subst_vars <;> first
         | exact located (by assumption)
-        | (obtain rfl := List.mem_singleton.mp (List.of_mem_zip ‹(_, _) ∈ List.zip _ _›).1
-           exact located (by assumption))
-        | (simp at *; done)
+        | simp at *
+    subst_vars
+    exact located (by assumption)
   case bar f =>
     obtain ⟨_,_⟩ := c
     cases f <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,

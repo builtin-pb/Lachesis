@@ -26,7 +26,7 @@ theorem objects (unpaired : d.paired = false) (checked : d.body.all fun x => obj
     (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G)
     (hb : G.WaitsAt D b) (ev : G.ev b = .own t (t,i) k x) :
     AtPhase G t i b ∨ G.In b (.alloc t.1) ∨ ∃ m, G.In b (.meet t.1 (t.2.val/32) m) := by
-  have blocks := hb.2.2.1
+  have blocks := hb.2.1
   cases x <;> simp only [Exec.blocks,Exec.acc?,ev] at blocks <;> try cases blocks
   case acc a =>
     have b' : a.op.blocks := by simpa using blocks
@@ -125,7 +125,7 @@ theorem meeting (unpaired : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (tri 
         ∃ j, j < (runs u).length ∧ pos u j = pos t i) →
       n = 33 ∧ Extra G D (.meet t.1 (t.2.val/32) m)) :
     G.AnswersLast H b := by
-  have block := hb.2.2.1
+  have block := hb.2.1
   rcases (meet_counted unpaired hr.later he.upTo _ _ m).acc b hit (Exec.not_init_own ev) with
     ⟨_,_,_,_,_,event⟩ | ⟨_,_,_,_,_,event⟩ | ⟨u,r,l,sem,n,v,event⟩
   · simp [Exec.blocks,Exec.acc?,event,Op.blocks] at block

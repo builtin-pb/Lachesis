@@ -116,14 +116,9 @@ private theorem Maxima.at_word (h : Maxima s r) (hx : x ∈ r) : Maxima s {x} :=
 
 /-- A specified single lane determines the entire arithmetic result. -/
 theorem scalar {xs : List Nat} {o : Arith} {m : Mode} {f : Fmt} {ftz : Bool}
-    (hx : ∀ n ∈ xs, n < 2^f.bits)
     (hr : f.round m ftz false (o.eval m (xs.map (f.ex ftz))) = some x)
     (hg : (AluOp.flt o f 1 m ftz false).gives xs y) : y = x := by
-  have he : xs.map (fun n => f.ex ftz (bits n 0 f.bits)) = xs.map (f.ex ftz) := by
-    apply List.map_congr_left
-    intro n hn
-    simp only [bits,pow_zero,Nat.div_one,Nat.mod_eq_of_lt (hx n hn)]
-  simpa [AluOp.gives,AluOp.apply,AluOp.unspec,he,hr] using hg
+  simpa [AluOp.gives,AluOp.apply,AluOp.unspec,hr] using hg
 
 theorem Maxima.two (a : Maxima s p) (b : Maxima t q) : Maxima (s ∪ t)
     ((AluOp.flt (.pick true false 2) f32 1 .rn false false).image [p,q]) := by
@@ -134,11 +129,7 @@ theorem Maxima.two (a : Maxima s p) (b : Maxima t q) : Maxima (s ∪ t)
   obtain ⟨z,hz,hp⟩ := combine (a.at_word hx) (b.at_word hy)
   have he := (hz z rfl).1.round
   rw [← hp] at he
-  have hw : w = z := scalar (by
-    simp only [List.mem_cons,List.not_mem_nil,or_false]
-    rintro n (rfl|rfl)
-    · exact (a _ hx).1.1
-    · exact (b _ hy).1.1) he hg
+  have hw : w = z := scalar he hg
   exact hz _ hw
 
 theorem Maxima.three (a : Maxima s p) (b : Maxima t q) (c : Maxima u r) :
@@ -152,12 +143,7 @@ theorem Maxima.three (a : Maxima s p) (b : Maxima t q) (c : Maxima u r) :
   obtain ⟨n,hn,hq⟩ := combine hv (c.at_word hz)
   have he := (hn n rfl).1.round
   rw [← hq,← hp] at he
-  have hw : w = n := scalar (by
-    simp only [List.mem_cons,List.not_mem_nil,or_false]
-    rintro m (rfl|rfl|rfl)
-    · exact (a _ hx).1.1
-    · exact (b _ hy).1.1
-    · exact (c _ hz).1.1) he hg
+  have hw : w = n := scalar he hg
   exact hn _ hw
 
 #print axioms Maxima.two

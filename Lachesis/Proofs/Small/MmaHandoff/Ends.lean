@@ -293,8 +293,8 @@ theorem answers_done {I : Ids} {E : Type} {G : Exec I E} {l : I.Loc} (hC : G.Cou
   obtain ⟨⟨wl, hwl1, hwl2, hwl3⟩, hval⟩ := hC.last hp hH hw0 hl0 hD0 hA
   have hbl : G.In b l := by simp [Exec.In, Exec.fp, hbe, Ev.fp]
   intro hans
-  obtain ⟨w', l', ⟨hbl', hw'1, hw'2, hw'3⟩, -, hv⟩ :=
-    hret.1 ⟨wl, l, ⟨hbl, hwl1, hwl2, hwl3⟩, by rw [hval wl hwl1 hwl2 hwl3]; rfl⟩
+  obtain ⟨w', l', ⟨hbl', hw'1, hw'2, hw'3⟩, hv⟩ :=
+    hret.object_source (hret.obj_of (w := wl) ⟨hbl, hwl1, hwl2, hwl3⟩ (by rw [hval wl hwl1 hwl2 hwl3]; rfl))
   obtain rfl : l' = l := by simpa [Exec.In, Exec.fp, hbe, Ev.fp] using hbl'
   rw [hval w' hw'1 hw'2 hw'3] at hv
   subst hv
@@ -316,27 +316,27 @@ theorem one_update {I : Ids} {E : Type} {G : Exec I E} (h : G.Admitted) {i0 a : 
   have hla : ∀ l, l ∈ G.fp i0 → G.In a l := fun l hl => by simp [Exec.In, hfa, hl]
   have hli : ∀ l, l ∈ G.fp i0 → G.In i0 l := fun l hl => by simp [Exec.In, hl]
   have hcoa : G.co i0 a := h.co_of_cause hiw haw ⟨l0, hli l0 hl0, hla l0 hl0⟩ hia hca
-  refine ⟨h.rv_eq ha hai (fun l hl => ?_) hfa.symm hn0, fun w l hww hwl hl => ⟨fun hlast => ?_, ?_⟩⟩
-  · obtain ⟨w, hrf⟩ := h.wf.rf_total a l ha hai hl
+  refine ⟨h.rv_eq ha (fun l hl => ?_) hfa.symm hn0, fun w l hww hwl hl => ⟨fun hlast => ?_, ?_⟩⟩
+  · obtain ⟨w, hrf⟩ := h.wf.rf_total a l ha hl
     obtain ⟨hww, -, hwl, -⟩ := h.wf.rf_wf w l a hrf
     have hl' : l ∈ G.fp i0 := by rw [← hfa]; exact hl
     rcases hw w hww ⟨l, hwl, hli l hl'⟩ with hwi | e | e
     · by_cases e : w = i0
       · rw [← e]; exact hrf
       · exact (h.co_cycle (h.co_of_cause_rf hrf (not_nc_writes haw) hiw (hli l hl') (Ne.symm e) hia hca)
-          (h.wf.co_init w i0 hwi hww hiw ⟨l, hwl, hli l hl'⟩ e)).elim
+          (h.wf.co_init w i0 hwi hiw ⟨l, hwl, hli l hl'⟩ e)).elim
     · rw [← e]; exact hrf
     · rw [e] at hrf; exact (h.rf_self hrf hai).elim
   · rcases hw w hww ⟨l, hwl, hli l hl⟩ with hwi | e | e
     · by_cases e : w = a
       · exact e
-      · exact (hlast a haw (hla l hl) (h.wf.co_init w a hwi hww haw ⟨l, hwl, hla l hl⟩ e)).elim
+      · exact (hlast a haw (hla l hl) (h.wf.co_init w a hwi haw ⟨l, hwl, hla l hl⟩ e)).elim
     · exact (hlast a haw (hla l hl) (by rw [e]; exact hcoa)).elim
     · exact e
   · intro hwa w' hw' hl' hco'
     rw [hwa] at hco'
     rcases hw w' hw' ⟨l, hl', hli l hl⟩ with hwi | e | e
-    · exact h.co_cycle hco' (h.wf.co_init w' a hwi hw' haw ⟨l, hl', hla l hl⟩ (fun e => hai (e ▸ hwi)))
+    · exact h.co_cycle hco' (h.wf.co_init w' a hwi haw ⟨l, hl', hla l hl⟩ (fun e => hai (e ▸ hwi)))
     · exact h.co_cycle hco' (by rw [e]; exact hcoa)
     · rw [e] at hco'; exact h.wf.co_irrefl a hco'
 
@@ -478,7 +478,7 @@ theorem bar_done (hd : decodeKernelText text = .ok d) {D : E → Prop}
     obtain ⟨b', hb', hb'x⟩ := hL.stall x ⟨_, _, _, _, hxe⟩ hxD
     have hb'a : X.po b' a := hb'x.elim (fun e => e ▸ hxa) fun h => hx.upTo.po_trans h hxa
     obtain ⟨ta, ra, ka, ya, -, hae, hobj, hsc⟩ := hw.ev_cases hal hai
-    exact hb'.2.1 (hL.waits b' a hDa (.inl ⟨.inl hb'.2.2.1, hb'a, .inr ⟨.inr (.inl (by simp [Exec.obj, hae, hobj, Exec.acc?])),
+    exact hb'.1 (hL.waits b' a hDa (.inl ⟨.inl hb'.2.1, hb'a, .inr ⟨.inr (.inl (by simp [Exec.obj, hae, hobj, Exec.acc?])),
       .inr (.inr (by simp [Exec.strong, Exec.scope?, hae, hsc, Exec.acc?]))⟩⟩))
 
 /-- **A least-ranked barrier wait answers**: every thread holds a position at its rank or above, so its arrival of the
@@ -536,15 +536,15 @@ theorem bar_ans (hd : decodeKernelText text = .ok d) {D : E → Prop}
     (w0 := x1) ((hL.perf.agree x1).2.2.2.1.2 ⟨_, _, hi1⟩)
     (by rw [Exec.In, (hL.perf.agree x1).1]; exact (show X.In e1 (.bar 0 0) by simp [Exec.In, Exec.fp, hi1]))
   obtain ⟨sl, hsl, -⟩ := hH.wv_bar hL.adm hwl1 hwl2
-  obtain ⟨w'', l', ⟨hbl', hw'1, hw'2, hw'3⟩, -, hv⟩ :=
-    hrt.1 ⟨wl, _, ⟨hbl, hwl1, hwl2, hwl3⟩, by simp [hsl, Val.obj]⟩
+  obtain ⟨w'', l', ⟨hbl', hw'1, hw'2, hw'3⟩, hv⟩ :=
+    hrt.object_source (hrt.obj_of (w := wl) ⟨hbl, hwl1, hwl2, hwl3⟩ (by simp [hsl, Val.obj]))
   obtain rfl : l' = .bar 0 0 := by simpa [Exec.In, Exec.fp, hbe, Ev.fp] using hbl'
   have hp := hH.last hL.adm (p := m) hall (t0 := t) (by rw [hL.perf.2.2.1, hcta]; exact KLaunch.one_cta t) hw'1 hw'2
     hw'3
   obtain ⟨s', hs', -⟩ := hH.wv_bar hL.adm hw'1 hw'2
   rw [hs'] at hp
   intro hans
-  rw [hv, hs'] at hans
+  rw [← hv, hs'] at hans
   rw [hq, hph] at hbe
   simp [Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval, Val.phase] at hans hp
   omega
@@ -862,10 +862,10 @@ theorem room_ans {D : E → Prop} {H : Exec (ids (Th fill out) Nat Nat Loc) {e /
            have := own_unique hA (fun _ => .refl) hx hev hbe (hx.upTo.own_lt hev) 0 fun j z hz _ => by
              simp only [Shape, Shape0, Shape1, SyncEv, BarEv, o0, ht, ↓reduceIte] at hz
              cases_type* Or And Exists <;> omega
-           exact hb.2.1 (this ▸ x.2))
+           exact hb.1 (this ▸ x.2))
         | (obtain rfl : t' = t := KLaunch.line_th_eq (by omega)
            have hpo := Prog.po_own hro hbe hev (.inl (by norm_num))
-           exact hb.2.1 (hL.waits b x.1 x.2 (.inl ⟨.inl hb.2.2.1, hpo, .inr ⟨.inl (by
+           exact hb.1 (hL.waits b x.1 x.2 (.inl ⟨.inl hb.2.1, hpo, .inr ⟨.inl (by
              simp [Exec.Writes, Exec.acc?, hev, Op.writes]), .inr (.inl fun h => h.2 (by
              simp [Exec.Reads, Exec.acc?, hev, Op.reads]))⟩⟩)))
     | unit i bd =>
@@ -898,8 +898,8 @@ theorem room_ans {D : E → Prop} {H : Exec (ids (Th fill out) Nat Nat Loc) {e /
     obtain rfl : Loc.alloc 0 = l' := by simpa [Exec.In, Exec.fp, he'] using hl'
     rw [(hL.perf.agree x).2.2.2.2.2, Exec.wv, he', hx.initial_value he']
     simp [KLaunch.prog, KLaunch.init, Loc.init]
-  obtain ⟨w'', l', ⟨hbl', hw'1, hw'2, hw'3⟩, -, hv⟩ :=
-    hrt.1 ⟨wl, _, ⟨hbl, hwl1, hwl2, hwl3⟩, by rw [hval wl hwl1 hwl2]; rfl⟩
+  obtain ⟨w'', l', ⟨hbl', hw'1, hw'2, hw'3⟩, hv⟩ :=
+    hrt.object_source (hrt.obj_of (w := wl) ⟨hbl, hwl1, hwl2, hwl3⟩ (by rw [hval wl hwl1 hwl2]; rfl))
   obtain rfl : l' = .alloc 0 := by simpa [Exec.In, Exec.fp, hbe, Ev.fp] using hbl'
   rw [hval w'' hw'1 hw'2] at hv
   subst hv
@@ -983,12 +983,12 @@ theorem full_ans (hd : decodeKernelText text = .ok d) {D : E → Prop} {H : Exec
     (hL.perf.waitsOn.2 ⟨_, _, _, hb⟩) (hra0.trans_le (Nat.zero_le _))
   have hbase : H.BasePath xi xc :=
     .tail (.tail (.tail (.single (.inl ⟨Prog.po_own hroH hiH haH (.inl (by simp [bp, o0, h00])),
-        by simp [Exec.startsTcgen05, hiH], by simp [Exec.tcgen05, hiH, haH]⟩))
+        by simp [Exec.tcgen05, hiH, haH]⟩))
       (.inr (.inl ⟨hsync, not_mbarInitFence_acc haH⟩)))
-      (.inl ⟨Prog.po_own hroH hbH hfH (.inl (by simp [bp, h32])), by simp [Exec.startsTcgen05, hbH],
+      (.inl ⟨Prog.po_own hroH hbH hfH (.inl (by simp [bp, h32])),
         by simp [Exec.tcAfterFence, hfH]⟩))
-      (.inl ⟨Prog.po_own hroH hfH hcH (.inl (by norm_num)), by simp [Exec.startsTcgen05, hfH],
-        by simp [Exec.tcgen05, hfH, hcH, AsyncOp.tcgen05]⟩)
+      (.inl ⟨Prog.po_own hroH hfH hcH (.inl (by norm_num)),
+        by simp [Exec.tcgen05, hfH, hcH, AsyncOp.tcgen05, AsyncOp.committed]⟩)
   have hcs : H.Cause xi xs :=
     Copy.init_signal hiH hsH rfl (fun l => by simp [Exec.In, Exec.fp, hiH, hsH, Ev.fp]) hbase
   -- `full`'s writes: initial values, the init and the arrive-on
@@ -1020,21 +1020,21 @@ theorem full_ans (hd : decodeKernelText text = .ok d) {D : E → Prop} {H : Exec
     rw [h1, ← hrv, hra, hiv]
     first | decide | rfl
   have hsl0 : H.In xs (.byte "full" (some (0, none)) 0) := by simp only [Exec.In, hfa]; exact hl0'
-  obtain ⟨w', l', ⟨hql', hw'1, hw'2, hw'3⟩, -, hv⟩ := hrt.1 ⟨xs, _, ⟨by simp [Exec.In, Exec.fp, hqe, Ev.fp, full8],
-    hsw, hsl0, (hlast xs _ hsw hsl0 hl0').2 rfl⟩, by rw [hwv]; rfl⟩
+  obtain ⟨w', l', ⟨hql', hw'1, hw'2, hw'3⟩, hv⟩ := hrt.object_source (hrt.obj_of (w := xs)
+    ⟨by simp [Exec.In, Exec.fp, hqe, Ev.fp, full8], hsw, hsl0, (hlast xs _ hsw hsl0 hl0').2 rfl⟩ (by rw [hwv]; rfl))
   have hl' : l' ∈ H.fp xi := by simpa [Exec.In, Exec.fp, hqe, Ev.fp, hiH] using hql'
   obtain rfl := (hlast w' l' hw'1 hw'2 hl').1 hw'3
   intro hans
-  rw [hv, hwv] at hans
+  rw [← hv, hwv] at hans
   simp [Exec.acc?, hqe, Op.withVal, Op.answers, Cond.eval] at hans
 
 /-- **A least-ranked waiting event answers** (`Answers`): at a warp's word (`warp_waits`), the barrier's (`bar_ans`),
 the allocator (`room_ans`), `full` (`full_ans`). -/
 theorem answers (hd : decodeKernelText text = .ok d) : Answers d runs X := by
   intro D H R b hL hb hR v hrt
-  obtain ⟨t, r, k, y, hbe⟩ := hb.1
+  obtain ⟨t, r, k, y, hbe⟩ := hb.thread
   obtain ⟨w, ⟨ht, h⟩ | ⟨ht, bb, h⟩ | ⟨ht, h⟩ | ⟨m, hm, h⟩ | ⟨m, hm, q, h⟩ | ⟨ht, h⟩ | ⟨ht, h⟩ | ⟨ht, h⟩ | ⟨ht, h⟩⟩ :=
-    block_kind hA hx hbe hb.2.2.1
+    block_kind hA hx hbe hb.2.1
   all_goals simp only [rkE, h] at hR
   · exact warp_waits hA hx hd hL hrt (.inl ⟨ht, h, hR⟩)
   · exact room_ans hA hx hL hb ht h hrt
@@ -1068,16 +1068,7 @@ theorem hang_free {D : E → Prop}
       obtain ⟨w, ⟨_,h⟩ | ⟨_,_,h⟩ | ⟨_,h⟩ | ⟨_,_,h⟩ | ⟨_,_,_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩⟩ :=
         block_kind hA hx he (by simp [Exec.blocks,Exec.acc?,he,Op.blocks])
       all_goals first | (rw [he] at h; cases h; done) | simp [Exec.fp,h,Ev.fp]
-    rcases (hwait b hb).one_word hHadm (.alloc 0) one with ⟨a, hwf, hna⟩ | hr
-    · exfalso
-      obtain ⟨t, r, k, y, hbe⟩ := hb.1
-      rcases hwf with ⟨-, hpo, -⟩ | hu | ⟨⟨-, ⟨⟨i, -, hu⟩, -⟩ | ⟨-, j, c, -, harm⟩⟩, -⟩
-      · exact hna (hb.2.2.2 a hpo)
-      · simp [Exec.issueOf, hbe] at hu
-      · simp [Exec.issueOf, hbe] at hu
-      · have hbl := hb.2.2.1
-        cases y <;> simp [Exec.TrackedByArm, Exec.blocks, Exec.acc?, hbe] at harm hbl
-    · exact hr
+    exact (hwait b hb).one_word hHadm (.alloc 0) one
   -- a thread with an event not done waits (a unit event's issuer is not done)
   have hwt : ∀ t e, X.thOf e = some t → ¬D e → ∃ b, X.WaitsAt D b ∧ X.thOf b = some t := by
     intro t e he hne
@@ -1106,7 +1097,7 @@ theorem hang_free {D : E → Prop}
     intro a t i k y hae hlt
     by_contra hna
     obtain ⟨b', hb', hba⟩ := hDt a ⟨_, _, _, _, hae⟩ hna
-    obtain ⟨t', r', kb, z, hbe⟩ := hb'.1
+    obtain ⟨t', r', kb, z, hbe⟩ := hb'.thread
     have h1 := hmin b' hb'
     obtain ⟨ib, jb, rfl, -, hsb⟩ := own_shape hA hx hbe
     obtain ⟨ia, ja, hia, -, hsa⟩ := own_shape hA hx hae
@@ -1141,7 +1132,7 @@ theorem hang_free {D : E → Prop}
     · push Not at hall
       obtain ⟨e, he, hne⟩ := hall
       obtain ⟨b', hb', hbt⟩ := hwt t e he hne
-      obtain ⟨t', r', kb, z, hbe⟩ := hb'.1
+      obtain ⟨t', r', kb, z, hbe⟩ := hb'.thread
       obtain rfl : t' = t := by simpa [Exec.thOf, hbe] using hbt
       obtain ⟨ib, jb, rfl, hpb, hsb⟩ := own_shape hA hx hbe
       have h1 := hmin b' hb'
@@ -1158,7 +1149,8 @@ of whose events are done has exited, so its run is `Full` (`hang_free`, `answers
 and this still holds; that the kernel ends is `Prog.Safe` whole. -/
 theorem no_hang {d : KDecoded} (hd : decodeKernelText text = .ok d) {fill : Nat} {out : Alloc} :
     ¬((launch fill out).prog d).Hangs := by
-  rintro ⟨runs, ⟨hR, -⟩, E, X, D, hx, hh, hth⟩
+  rintro ⟨runs, hsched, E, X, D, hx, hh, hth⟩
+  have hR := (Prog.Runs.of_post hsched hth).1
   have hA : ∀ th, ∃ k s, ann ((launch fill out).env d th.1 th.2) th.2 k s (runs th) := fun th =>
     let ⟨s, g, _⟩ := hth th
     ⟨_, s, th_ann hd th g⟩

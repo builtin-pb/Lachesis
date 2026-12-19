@@ -387,8 +387,8 @@ theorem reject_cvta_to_param_sym :
 
 /-- Refusals and non-covered `.param` instructions: 32-bit `cvta.param` (`S:48416–48426`), strong/volatile `ld.param`
 (`S:17855–17875`), `st.param` (`st.param::func`, `S:3094`), `atom.param` (`S:27252`), module-level `.param` or litmus
-`local .param` outside a thread body (`S:3084–3087`); a function-scoped `.param` declaration, a call's argument
-(`Front.Bind.arg`, D-RT), decodes. -/
+`local .param` outside a thread body (`S:3084–3087`); a function-scoped `.param` declaration, a call's `.param`
+variable (`Front.Bind.frame`), decodes. -/
 theorem refuse_cvta_param_u32 : (decodeKernelText (wrapKernel "" "cvta.param.u32 %r1, %r2;")).isOk = false := by
   native_decide
 theorem reject_ld_param_acquire :

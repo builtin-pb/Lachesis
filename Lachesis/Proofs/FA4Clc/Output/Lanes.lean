@@ -46,7 +46,7 @@ theorem lane_read (home : t.1 = w.home)
   obtain ⟨e,i,he,hi⟩ := H.matrix.events.unit_read hr hb own
   have te : Touch f G t (b.lane op j) i e :=
     ⟨⟨n,r,_,hr,hp,ho,hi⟩,.inl ⟨_,_,_,he⟩⟩
-  refine ⟨i,e,v,hb,he,te,home,rfl,hv,te.1.point,⟨te.issued,by simp [Exec.asyncOp,hi]⟩,?_,?_⟩
+  refine ⟨i,e,v,hb,he,te,home,rfl,hv,te.1.point,⟨te.edge.2,by simp [Exec.asyncOp,hi]⟩,?_,?_⟩
   · simp [Exec.operand?,Exec.acc?,he,Op.operand?,read]
   exact ⟨Nat.le_add_right ..,Nat.add_lt_add_left hk _⟩
 
@@ -72,7 +72,7 @@ theorem lane_write (home : t.1 = w.home)
   obtain ⟨e,i,he,hi⟩ := H.matrix.events.unit_write hr hb own
   have te : Touch f G t (b.lane op j) i e :=
     ⟨⟨n,r,_,hr,hp,ho,hi⟩,.inr ⟨_,_,he⟩⟩
-  refine ⟨i,e,v,hb,he,te,home,rfl,hv,te.1.point,⟨te.issued,by simp [Exec.asyncOp,hi]⟩,?_,?_⟩
+  refine ⟨i,e,v,hb,he,te,home,rfl,hv,te.1.point,⟨te.edge.2,by simp [Exec.asyncOp,hi]⟩,?_,?_⟩
   · simp [Exec.operand?,Exec.acc?,he,Op.operand?,write]
   exact ⟨Nat.le_add_right ..,Nat.add_lt_add_left hk _⟩
 

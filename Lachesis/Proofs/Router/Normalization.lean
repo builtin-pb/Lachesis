@@ -159,7 +159,7 @@ private theorem butterfly {u : Nat → Offers} {a b : Fin 32 → Nat} {m distanc
   rw [(h (partner q distance)).1,Option.some.injEq] at reply
   cases reply
   simpa only [AluOp.gives,AluOp.unspec,AluOp.apply,AluOp.lanes_flt_one,
-    List.map_cons,show Float.f32.bits = 32 by rfl,Nat.mod_mod] using add
+    List.map_cons,Float.f32_ex_mod] using add
 
 /-- Each reply is the word its partner sent at this same meeting.
 This identifies all 160 additions without choosing a NaN payload. -/

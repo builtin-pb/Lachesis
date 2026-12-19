@@ -62,7 +62,7 @@ private theorem admitted {d : KDecoded} (h : Decoded d) {n size arg : Nat}
       args := [arg], allocs := [⟨2^34, size, fun _ => some 0⟩] } d := by
   have miss := h.global_miss
   obtain ⟨hc,_,hd,_,⟨hp,_⟩,_⟩ := h
-  refine ⟨⟨hn.1,hn.2,by simp⟩, by simp, by rw [hp]; rfl, ?_, ?_, ?_, ?_,
+  refine ⟨⟨hn.2,by simp⟩, by simp, by rw [hp]; rfl, ?_, ?_, ?_, ?_,
     .nil, by simp, ?_⟩
   · rw [hp]
     intro p n he

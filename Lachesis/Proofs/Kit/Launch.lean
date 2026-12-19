@@ -204,17 +204,18 @@ theorem allocLoc_eq (ℓ : KLaunch) {a al n : Nat} {A : Alloc} (hA : ℓ.allocs[
     (hhi : n + al ≤ A.base + A.size) (hal : n % al = 0) (hpos : 0 < al)
     (hdis : ∀ k A', ℓ.allocs[k]? = some A' → k ≠ a → A'.base + A'.size ≤ A.base ∨ A.base + A.size ≤ A'.base) :
     ℓ.allocLoc al n = some (.heap a (n - A.base)) := by
-  obtain ⟨ha, -⟩ := List.getElem?_eq_some_iff.1 hA
   unfold KLaunch.allocLoc
   rw [if_pos hal]
-  refine findSome?_unique (a := a) ?_ (List.mem_range.2 ha) fun k _ hk => ?_
-  · simp only [hA, Option.bind_some, if_pos (show A.base ≤ n ∧ n < A.base + A.size by omega)]
-  · cases hk' : ℓ.allocs[k]? with
-    | none => rfl
-    | some A' =>
-      have := hdis k A' hk' hk
-      dsimp only [Option.bind]
-      exact if_neg (by omega)
+  refine findSome?_unique (a := (A, a)) ?_ (List.mk_mem_zipIdx_iff_getElem?.2 hA) ?_
+  · exact if_pos (show A.base ≤ n ∧ n < A.base + A.size by omega)
+  · rintro ⟨A', k⟩ hk hne
+    have hk' := List.mk_mem_zipIdx_iff_getElem?.1 hk
+    have hd := hdis k A' hk' fun e => by
+      subst k
+      rw [hA] at hk'
+      cases hk'
+      exact hne rfl
+    exact if_neg (show ¬(A'.base ≤ n ∧ n < A'.base + A'.size) by omega)
 
 /-- A `k`-byte access of an allocation's bytes, aligned, where no variable or parameter is. -/
 theorem bytes_alloc (ℓ : KLaunch) (d : KDecoded) (c t : Nat) {a k n : Nat} {A : Alloc} (hA : ℓ.allocs[a]? = some A)
@@ -241,14 +242,10 @@ theorem allocLoc_byte {ℓ : KLaunch} {al m : Nat} {l : Loc} (h : ℓ.allocLoc a
       l = .heap k (m - Al.base) := by
   unfold KLaunch.allocLoc at h
   split_ifs at h
-  obtain ⟨k, -, hk⟩ := List.exists_of_findSome?_eq_some h
-  cases hA : ℓ.allocs[k]? with
-  | none => simp [hA] at hk
-  | some Al =>
-    simp only [hA, Option.bind_some] at hk
-    split_ifs at hk with hin
-    cases hk
-    exact ⟨k, Al, hA, hin.1, hin.2, rfl⟩
+  obtain ⟨⟨A, k⟩, hk, e⟩ := List.exists_of_findSome?_eq_some h
+  dsimp only at e
+  split_ifs at e with hin
+  exact ⟨k, A, List.mk_mem_zipIdx_iff_getElem?.1 hk, hin.1, hin.2, (Option.some.inj e).symm⟩
 
 /-- **Two addresses naming one allocation byte are one.** -/
 theorem allocLoc_inj {ℓ : KLaunch} {m m' : Nat} {l : Loc} (h : ℓ.allocLoc 1 m = some l)
@@ -524,9 +521,11 @@ theorem Clusters.card {K : Clusters} (hK : K.Tiles) (c : Fin (PTX.vol K.grid)) :
 @[simp] theorem Clusters.rank_zero (K : Clusters) : K.rank 0 = 0 := by
   simp [Clusters.rank, Clusters.place, pos]
 
-/-- **Launch directives checked to a cluster `e`** tile the grid by it in each dimension, at least one CTA in each. -/
+/-- **Launch directives checked to a cluster `e`** give a nonempty block and grid,
+tiled by `e` in each dimension, at least one CTA in each. -/
 theorem checkLaunchDirectives_tiles (dirs : List PTX.EntryDir) (cfg : PTX.LaunchConfig) (e : Nat × Nat × Nat)
-    (h : (PTX.checkLaunchDirectives dirs cfg).toOption = some e) : (⟨cfg.grid, e⟩ : Clusters).Tiles := by
+    (h : (PTX.checkLaunchDirectives dirs cfg).toOption = some e) :
+    0 < PTX.vol cfg.grid ∧ 0 < PTX.vol cfg.block ∧ (⟨cfg.grid, e⟩ : Clusters).Tiles := by
   have he : PTX.checkLaunchDirectives dirs cfg = .ok e := by
     cases hr : PTX.checkLaunchDirectives dirs cfg <;> simp_all [Except.toOption]
   clear h
@@ -541,14 +540,20 @@ theorem checkLaunchDirectives_tiles (dirs : List PTX.EntryDir) (cfg : PTX.Launch
     simp only [Clusters.Tiles]
     simp_all only [Bool.or_eq_true_iff, not_or, beq_iff_eq, bne_iff_ne, not_not, Nat.pos_iff_ne_zero,
       Nat.one_ne_zero, Nat.mod_one, not_false_eq_true, and_true, true_and, Option.getD_none, Option.getD_some,
-      ne_eq]
-  all_goals omega
+      ne_eq, PTX.vol, Nat.mul_eq_zero, not_or]
+  all_goals grind
 
 /-- **A launch the contract admits is tiled by its clusters**: the shape `KDecoded.cluster`, at least one CTA in each
 dimension, dividing the grid's. -/
 theorem KLaunch.Admits.tiles {ℓ : KLaunch} {d : KDecoded} (h : ℓ.Admits d) : (ℓ.clusters d).Tiles := by
   obtain ⟨-, -, -, -, -, -, -, -, -, hc⟩ := h
-  exact checkLaunchDirectives_tiles _ _ _ hc
+  exact (checkLaunchDirectives_tiles _ _ _ hc).2.2
+
+theorem KLaunch.Admits.x_pos {ℓ : KLaunch} {d : KDecoded} (h : ℓ.Admits d) :
+    0 < ℓ.grid.1 ∧ 0 < ℓ.block.1 := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, hc⟩ := h
+  obtain ⟨hg, hb, -⟩ := checkLaunchDirectives_tiles _ _ _ hc
+  exact ⟨Nat.zero_lt_of_lt (pos_lt hg).1, Nat.zero_lt_of_lt (pos_lt hb).1⟩
 
 /-- **An implicit launch of a kernel of one CTA a cluster** meets `KLaunch.Admits`' cluster conjunct once the
 directives admit its grid and block (`PTX.checkLaunchDirectives`, no cluster given). -/

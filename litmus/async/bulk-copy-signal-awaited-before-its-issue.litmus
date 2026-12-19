@@ -1,0 +1,28 @@
+name A bulk copy's complete-tx awaited by the thread whose release lets the copy be issued: every real run deadlocks
+records none
+status PTX: an issue precedes its operation (S:7226-7228), and No Thin Air (S:7474-7477)
+note Thread 0 arrives on bar expecting 16 bytes, spins (acquire) until flag == 1, then issues a bulk copy that completes the transaction on bar. Thread 32 waits (acquire) for bar's phase 0, then releases flag. flag == 1 needs the wait to read the copy's complete-tx, which is issued only after the spin reads the release that follows the wait. Every step is causality but one, the issue before its own signal, which causality does not carry (S:7242-7244): so neither `BaseAcyclic` nor `CohCause` closes the cycle, and No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) does.
+expect forbidden
+program bad
+block 64
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 flag;
+local .shared .align 128 .u32 buf[4];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.proxy.async.shared::cta;
+  barrier.sync 1, 64;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  L0:
+  ld.acquire.gpu.global.u32 %r0, [flag];
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra L0;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [buf], [src], 16, [bar];
+thread 0 32
+  barrier.sync 1, 64;
+  L1:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L1;
+  st.release.gpu.global.u32 [flag], 1;
+final flag = 1

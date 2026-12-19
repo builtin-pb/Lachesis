@@ -73,7 +73,7 @@ theorem StopCut.outcome {s : StopCut P} (h : s.Final)
     exact .inl ⟨hp.ok,exit⟩
   | joint a p stop done =>
     obtain ⟨hang,out⟩ := p.at_stops stop done.ok done.together done.pending done.each
-    exact .inr ⟨p.rs,p.runs,_,p.full,p.done stop,p.executes,hang,fun t =>
+    exact .inr ⟨p.rs,p.runs.2,_,p.full,p.done stop,p.executes,hang,fun t =>
       ⟨_,p.run t,fun h => .inl (out t h)⟩⟩
 
 theorem stopCut_end {s : StopCut P} (h : s.Final)

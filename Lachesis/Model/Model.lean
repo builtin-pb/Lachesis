@@ -7,7 +7,7 @@ import Mathlib.Logic.Relation
 An execution (`Exec`) is a single structure: the events of one run, with reads-from, coherence and the Fence-SC order
 as fields. Program order, synchronization, causality and time are definitions over it, and identities are types
 (`Ids`), as in TensorLean's `PTXGraph`. Definitions read what an access does through one lookup (`acc?`), whoever
-performs it; a few, such as `IsNc` and `IsSignal`, match the event itself.
+performs it; a few, such as `IsNc` and `ScFence`, match the event itself.
 
 **Causality** is PTX's causality order over base causality (`BaseCause`): the transitive closure of program order,
 synchronization and pipelined pairs. Program order leaves out the pairs PTX leaves unordered for `tcgen05`
@@ -18,15 +18,15 @@ first two clauses, and a path that crosses from one proxy to another needs a pro
 **Memory is bytes.** PTX's unit of storage is the byte (S:6815), and a memory instruction acts on every byte of its
 location, the range from its address to its data type's size (S:6819–6830). So a location (`Ids.Loc`) is one byte,
 and an access's footprint (`Exec.fp`) is the bytes it covers, least significant first (D-LE). Reads-from is per byte
-(S:7389–7390). Single-copy atomicity (`SingleCopy`, S:7419–7427) keeps a read atomic with a write from mixing that
+(S:7389–7390). Single-copy atomicity (`Atomicity`, S:7419–7427) keeps a read atomic with a write from mixing that
 write's bytes with older ones. Coherence (`co`, S:7373–7377) orders overlapping writes; D-TOT makes it total on them.
 Objects such as mbarriers are locations too, so reads-from and coherence order their steps.
 
 **Judgments.** An execution is `Admitted` when it is well formed, answers each blocking access and satisfies PTX's
-axioms and `Time`, which forbids cycles of waiting (`Before`). It is `Faulty` when something it does goes wrong
-(`Wrong`: a race, a read of leftover contents, an undefined access, among others) or an obligation at its end is unmet
-(a remote access outside its CTA's lifetime, Tensor Memory left allocated). `HangAt` states where an execution can
-stop for good with a thread not ended.
+axioms; for No Thin Air what a wait holds is a dependency, so nothing waits for itself (`NoThinAir`). It is `Faulty`
+when something it does goes wrong (`Wrong`: a race, a read of leftover contents, an undefined access, among others) or
+an obligation at its end is unmet (a remote access outside its CTA's lifetime, Tensor Memory left allocated). `HangAt`
+states where an execution can stop for good with a thread not ended.
 
 Departure from PTX (premise, looser): D-LE. Bytes are little-endian: a value's `i`th byte holds its bits `8i … 8i+7`
 (`Val.part`) and lies at the access's address plus `i` (`Env.bytes`). So a read of part of a wider write returns the
@@ -129,8 +129,8 @@ def IsInit (e : E) : Prop := ∃ l v, G.ev e = .init l v
 def IsThread (e : E) : Prop := ∃ t r k x, G.ev e = .own t r k x
 
 /-- An `ld.global.nc` read. PTX says "The memory consistency model does not apply" to it (S:6801–6803). It reads
-from writes as every read does (`WF`), and `CohCause` skips it; `ScPerLoc`, `Time` and program order treat it as any
-read. -/
+from writes as every read does (`WF`), and `CohCause` skips it; `ScPerLoc`, `NoThinAir` and program order treat it as
+any read. -/
 def IsNc (e : E) : Prop := ∃ t r k fp v, G.ev e = .own t r k (.acc ⟨fp, .nc v⟩)
 
 /-- The issue that started the unit performing `e`. -/
@@ -212,9 +212,6 @@ def scope? (e : E) : Option Scope := match G.ev e with
   | .own _ _ _ (.fence .mbarInit) => some .cluster
   | _ => (G.acc? e).bind (·.2.scope?)
 
-/-- The scope of a strong operation or a fence (`scope?`). A weak event gets `.cta`, which no rule reads. -/
-def scope (e : E) : Scope := (G.scope? e).getD .cta
-
 /-- A strong operation or a fence of the release and acquire patterns (`scope?`). -/
 def strong (e : E) : Bool := (G.scope? e).isSome
 
@@ -222,7 +219,7 @@ def strong (e : E) : Bool := (G.scope? e).isSome
 acquire-release or `fence.sc` memory fence (S:6937); `fence.mbarrier_init`; or a completion's signal, either a
 `complete_tx`, which releases at cluster scope (S:21326–21328), or an arrive-on (D-CR).
 
-Departure from PTX (looser): D-CR. The arrive-on a completion signals is a release at cluster scope (`scope`). So an
+Departure from PTX (looser): D-CR. The arrive-on a completion signals is a release at cluster scope (`scope?`). So an
 acquiring wait that reads it synchronizes with it, and through the completion (`CarriedBy`, only as a path's first
 step) it carries the work the unit tracks. It does not carry the issuer's earlier instructions (S:7240–7244): those
 reach the waiter only through a release pattern before the issue, a release fence followed by the signal, and never
@@ -248,7 +245,7 @@ S:7651–7660), is one. PTX: S:7157–7160, S:7184–7186, S:6937. Basis: the PT
 PTX names (S:1605–1607), gives the atomics ABI
 (docs.nvidia.com/cuda/ptx-writers-guide-to-interoperability/atomic-abi.html). It maps C++'s `seq_cst` fence, itself a
 release and an acquire fence, to `fence.sc`, and a `seq_cst` store to `fence.sc; st.relaxed`, and calls the mapping
-proven correct. That needs `fence.sc` to head both patterns. No hardware record tests either half. Tests:
+proven correct. That needs `fence.sc` to head both patterns. T1577 tested each half on the B300 at GPU scope. Tests:
 `litmus/fences/lone-fence-sc-gpu-release-pattern-mp-clean` (the release half: the model forbids the stale load, which
 the narrow reading admits) and `litmus/fences/lone-fence-sc-with-release-store-races` (the acquire half: the model
 finds no fault, where on the narrow reading the two weak accesses race). -/
@@ -262,14 +259,6 @@ acquire, acquire-release or `fence.sc` memory fence (S:6937; `fence.sc` by D-SC,
 def acq (e : E) : Bool := match G.ev e with
   | .own _ _ _ (.fence (.thread o _)) => o != .release
   | _ => (G.acc? e).any (·.2.acq)
-
-/-- An mbarrier query (`Op.query`) that does not acquire: a `.relaxed` one, or one no retry loop consumes, which
-D-Q1 makes relaxed. It orders nothing: it heads no acquire pattern (D-RQ, at `HeadsAcquire`) and carries no
-observation (D-COBS, at `Cause`). -/
-def relaxedQuery (e : E) : Bool := (G.acc? e).any (·.2.query) && !G.acq e
-
-/-- A fence of the release and acquire patterns (S:7147–7198): a thread fence or `fence.mbarrier_init`. -/
-def IsMemFence (e : E) : Prop := ∃ t r k, G.ev e = .own t r k (.fence .mbarInit) ∨ ∃ o s, G.ev e = .own t r k (.fence (.thread o s))
 
 /-- A `fence.sc`, which the Fence-SC order relates (S:7261–7262). -/
 def ScFence (e : E) : Prop := ∃ t r k s, G.ev e = .own t r k (.fence (.thread .sc s))
@@ -286,13 +275,6 @@ def operand? (e : E) : Option AsyncOperand := (G.acc? e).bind (·.2.operand?)
 /-- `u` is the work of the unit issue `i` started, and `i` issued `c`. -/
 def Issued (u i : E) (c : AsyncOp) : Prop := G.issueOf u = some i ∧ G.asyncOp i = some c
 
-/-- A unit's body access: what it does to memory, not to an object (a read feeding an operand, a write, a copy, a bulk
-reduction's update of an element). -/
-def IsBodyAccess (e : E) : Prop := ∃ i a, G.ev e = .unit i a ∧ a.op.obj = false
-
-/-- A unit's completion signal: its update of an object. -/
-def IsSignal (e : E) : Prop := ∃ i a, G.ev e = .unit i a ∧ a.op.obj
-
 /-- Two events of one unit: the work of one issue at one destination, so a multicast has one unit per destination.
 Where each event is performed is `ctaOf`'s: a copy's source read at its issuer, its write and signal where they land. -/
 def SameUnit (a b : E) : Prop := ∃ i, G.issueOf a = some i ∧ G.issueOf b = some i
@@ -305,7 +287,7 @@ otherwise specified" (S:7055–7057). So a Tensor Memory access shares one proxy
 which are accesses of the cells too (`Step.tcStep`). -/
 def proxy (e : E) : Proxy := match G.ev e with
   | .unit i a =>
-    if !a.op.obj && ((G.asyncOp i).map AsyncOp.asyncProxy).getD false && a.fp.all (G.space · != .tmem) then .async else .generic
+    if !a.op.obj && (G.asyncOp i).any AsyncOp.asyncProxy && a.fp.all (G.space · != .tmem) then .async else .generic
   | _ => .generic
 
 /-- The value a write writes: its number, a fresh object, its update of what it read, or what its source read. Where
@@ -334,11 +316,10 @@ separately (`Env.mmaReads`). Leftover contents are some number (S:4177–4179; T
 a leftover word) and give no slice, so a location read from them may hold any slice. A read of them returns a number,
 never an object's state, and is a fault (`ReadsLeftover`). -/
 def Returns (src : E → I.Loc → Prop) (fp : List I.Loc) (v : Val) : Prop :=
-  ((∃ w l, src w l ∧ (G.wv w).obj) → ∃ w l, src w l ∧ (G.wv w).obj ∧ v = G.wv w) ∧
-  ((∀ w l, src w l → (G.wv w).obj = false) →
-    (∃ n, v = .num n ∧ n < 2 ^ (fp.map fun l => (G.space l).bits).sum) ∧
-    (∀ w l i j x, src w l → fp[i]? = some l → (G.fp w)[j]? = some l →
-      (G.wv w).part (G.space l).bits j = some x → v.part (G.space l).bits i = some x))
+  (v.obj ∧ ∃ w l, src w l ∧ v = G.wv w) ∨
+  (∃ n, v = .num n ∧ n < 2 ^ (fp.map fun l => (G.space l).bits).sum) ∧
+    ∀ w l, src w l → (G.wv w).obj = false ∧ ∀ i j x, fp[i]? = some l → (G.fp w)[j]? = some l →
+      (G.wv w).part (G.space l).bits j = some x → v.part (G.space l).bits i = some x
 
 /-- Program order (S:7219–7223): a thread's events in the order of their records, within one record by stage. -/
 def po (a b : E) : Prop :=
@@ -346,12 +327,13 @@ def po (a b : E) : Prop :=
 
 /-! ## Scope, moral strength, observation -/
 
-/-- "a scope that includes the thread executing the other operation" (S:7101–7103), at the places where the events
-are performed (`ctaOf`). -/
-def ScopeIncludes (s : Scope) (a b : E) : Prop := match s with
-  | .cta => G.ctaOf a = G.ctaOf b
-  | .cluster => G.cluOf a = G.cluOf b
-  | .gpu => True
+/-- `a` is strong with "a scope that includes the thread executing the other operation" `b` (S:7102–7104),
+at the places where the events are performed (`ctaOf`). -/
+def ScopeIncludes (a b : E) : Prop := match G.scope? a with
+  | some .cta => G.ctaOf a = G.ctaOf b
+  | some .cluster => G.cluOf a = G.cluOf b
+  | some .gpu => True
+  | none => False
 
 def SameThread (a b : E) : Prop := ∃ t r k x r' k' y, G.ev a = .own t r k x ∧ G.ev b = .own t r' k' y
 
@@ -359,7 +341,7 @@ def SameThread (a b : E) : Prop := ∃ t r k x r' k' y, G.ev a = .own t r k x �
 partially are never morally strong, and a data race between them is PTX's mixed-size data race (S:7124–7129), a
 `Race` like any other. -/
 def MorallyStrong (a b : E) : Prop :=
-  (G.SameThread a b ∨ (G.strong a ∧ G.strong b ∧ G.ScopeIncludes (G.scope a) a b ∧ G.ScopeIncludes (G.scope b) b a)) ∧
+  (G.SameThread a b ∨ G.ScopeIncludes a b ∧ G.ScopeIncludes b a) ∧
     G.proxy a = G.proxy b ∧ (G.IsMemOp a → G.IsMemOp b → G.SameFp a b)
 
 /-- Atomic with each other: morally strong, or two steps of one object's word (`Upd.obj`, `Cond.obj`), whether a
@@ -369,8 +351,8 @@ S:26909–26937). Nor does it give the allocator one: its instructions take and 
 scope (S:41444–41455). For an mbarrier's word this is a departure.
 
 Departure from PTX (looser): D-C1. An mbarrier word's steps are atomic with each other whatever their scopes and
-places. So arrivals of mixed scopes, local or remote, on one mbarrier never race (`Race`), none is lost
-(`Atomicity`), no read of the word is torn (`SingleCopy`), and a wait reads the count they leave. The steps form one
+places. So arrivals of mixed scopes, local or remote, on one mbarrier never race (`Race`). None is lost and
+no read of the word is torn (`Atomicity`). A wait reads the count they leave. The steps form one
 history, which an acquiring wait observes back to each step morally strong with it (`Obs`: PTX's phase rule,
 S:29956–29969, and D-OBJ). `mbarrier.inval`, which ends the object, is not a step (`Upd.obj`);
 `cp.async.mbarrier.arrive`'s transaction (`Upd.mbInc`) is. PTX: S:7116–7119, S:7429–7436 (a race and atomicity rest
@@ -422,35 +404,35 @@ def Obs (w r : E) : Prop :=
 
 def IsCommitGroup (bulk : Bool) (c : E) : Prop := ∃ t r k, G.ev c = .own t r k (.commitGroup bulk)
 
-def NewerGroups (bulk : Bool) (c b : E) : Nat → Prop
-  | 0 => True
-  | k + 1 => ∃ c', G.po c c' ∧ G.po c' b ∧ G.IsCommitGroup bulk c' ∧ NewerGroups bulk c' b k
-
-def GroupComplete (bulk : Bool) (j b : E) (k : Nat) : Prop :=
-  ∃ c, G.po j c ∧ G.po c b ∧ G.IsCommitGroup bulk c ∧ (∀ c', G.po j c' → G.po c' c → ¬G.IsCommitGroup bulk c') ∧
-    G.NewerGroups bulk c b k
+/-- At least this many matching commits strictly between `j` and `b` in program order. A wait that allows the
+newest `k` groups to remain pending reports an operation if there are at least `k + 1` such commits. The first
+commits the operation and the rest put its group outside those `k` (S:20663–20672, S:21031–21034, S:23078–23081). -/
+def CommitsBetween (bulk : Bool) (j b : E) : Nat → Prop
+  | 0 => G.po j b
+  | k + 1 => ∃ c, G.po j c ∧ G.IsCommitGroup bulk c ∧ CommitsBetween bulk c b k
 
 /-- Event `b`, another instruction's completion, reports access `a`, which `j` issued as `c` (S:23070–23099,
 S:42137–42141, S:45128–45135, S:7233–7239). A group wait reports the accesses of the groups it completes, its `.read`
 form only the reads that feed an operand; a `tcgen05.wait::ld` or `::st` reports its thread's earlier `tcgen05.ld`s
-or `tcgen05.st`s; a commit's or `cp.async.mbarrier.arrive`'s unit reports what it tracks, by its signal (`IsSignal`):
-an arrive-on, or the complete-tx that the form without `.noinc` makes (D-CPTX, `Instr.cpArrive`). -/
+or `tcgen05.st`s; a commit's or `cp.async.mbarrier.arrive`'s unit reports what it tracks, by its signal:
+an arrive-on, or the complete-tx that the form without `.noinc` makes (D-CPTX, `Instr.cpArrive`). The units
+of a `.commit` and a `.cpArrive` have only signals (`Instr.step`). -/
 def TrackedByArm (a j : E) (c : AsyncOp) (b : E) : Prop := match G.ev b with
   | .own _ _ _ (.asyncWait (.group bulk k)) =>
-    G.po j b ∧ (if bulk then c = .bulkGroup else c = .cpAsync) ∧ G.GroupComplete bulk j b k
-  | .own _ _ _ (.asyncWait (.groupRead k)) => G.po j b ∧ c = .bulkGroup ∧ G.GroupComplete true j b k ∧ (G.operand? a).isSome
+    (if bulk then c = .bulkGroup else c = .cpAsync) ∧ G.CommitsBetween bulk j b (k + 1)
+  | .own _ _ _ (.asyncWait (.groupRead k)) => c = .bulkGroup ∧ G.CommitsBetween true j b (k + 1) ∧ (G.operand? a).isSome
   | .own _ _ _ (.asyncWait .tcLd) => G.po j b ∧ c = .tcLd
   | .own _ _ _ (.asyncWait .tcSt) => G.po j b ∧ c = .tcSt
-  | .unit i s => s.op.obj ∧ G.po j i ∧
+  | .unit i _ => G.po j i ∧
       ((G.asyncOp i = some .commit ∧ c.committed) ∨ (G.asyncOp i = some .cpArrive ∧ c = .cpAsync))
   | _ => False
 
-def TrackedBy (a b : E) : Prop := G.IsBodyAccess a ∧ ∃ j c, G.Issued a j c ∧ G.TrackedByArm a j c b
-
 /-- Event `s` completes access `a`: the signal of `a`'s own unit, or another instruction's completion that reports
-it (`TrackedBy`) (S:7237–7244, S:21326–21328). An observed completion makes no access final: a fill's writes and a
+it (`TrackedByArm`) (S:7237–7244, S:21326–21328). A unit's work on an object (`obj`) is a signal, its other work
+an access. An observed completion makes no access final: a fill's writes and a
 later refill are ordered for coherence and races only by causality (`Cause`), as any two writes are. -/
-def CompletedBy (a s : E) : Prop := G.IsBodyAccess a ∧ ((G.SameUnit a s ∧ G.IsSignal s) ∨ G.TrackedBy a s)
+def CompletedBy (a s : E) : Prop :=
+  G.obj a = false ∧ ((G.SameUnit a s ∧ G.obj s) ∨ ∃ j c, G.Issued a j c ∧ G.TrackedByArm a j c s)
 
 /-- PTX's pipelined pairs (S:41163–41197). Each pair is an earlier instruction's Tensor Memory operand and a later
 one's, keyed by each unit's issue and access (`some o` for a read of operand `o`, `none` for a write), with the premise
@@ -475,7 +457,8 @@ def pipes : AsyncOp × Option AsyncOperand → AsyncOp × Option AsyncOperand �
   | _, _ => false
 
 /-- PTX's pipelined pairs, within one thread (D-C4): the pair orders the two operations' accesses of their Tensor
-Memory operands (`pipes`) "in the same order as the instructions that issued them" (S:41166–41168). The pairs compose,
+Memory operands (`pipes`) "in the same order as the instructions that issued them" (S:41166–41168). None of the
+issues paired by `pipes` emits a signal (`step`), so every access of either is a body access. The pairs compose,
 so the order reaches accesses of cells the two do not share: a copy precedes a later accumulating MMA's C read through
 an MMA that reads the copy as A and one that writes that accumulator (S:41183, S:41171, S:41179).
 
@@ -486,45 +469,39 @@ S:41258–41259. Cost: PTX's canonical pattern 3, pipelined instructions of diff
 (S:41323–41342), is not ordered. Basis: simplicity. PTX's reading would add an issue order between a warp's threads,
 which the model draws nowhere else. -/
 def Pipe (x y : E) : Prop :=
-  G.IsBodyAccess x ∧ G.IsBodyAccess y ∧ ∃ i j a b, G.Issued x i a ∧ G.Issued y j b ∧ G.po i j ∧
+  ∃ i j a b, G.Issued x i a ∧ G.Issued y j b ∧ G.po i j ∧
     pipes (a, G.operand? x) (b, G.operand? y)
 
 /-! ## Synchronization -/
 
-/-- `x` heads a release pattern on write `w` (S:7147–7170). A release fence before an asynchronous operation's issue
-heads one on the operation's strong write (S:7162–7165), but not on a `cp.async.mbarrier.arrive`'s signal, in either
-spelling. PTX orders that arrive-on after the thread's prior `cp.async` operations, "but not to those of any other
+/-- Given a write `w` (in `Sync` it starts an `Obs`, so it writes by `WF.rf_wf`), `x` heads a release pattern on it
+(S:7147–7170). A releasing event that does not write is a fence. Before an asynchronous operation's issue it
+heads a pattern on its strong write
+(S:7162–7165), except for a `cp.async.mbarrier.arrive`'s signal, in either spelling. PTX orders that arrive-on after the thread's prior `cp.async` operations, "but not to those of any other
 instruction issued by the thread" (S:7237–7240, S:29751–29756). So the signal publishes only the copies it completes
 (`CompletedBy`, S:29963–29965; D-CR). -/
 def RelPattern (x w : E) : Prop :=
-  G.Writes w ∧ G.rel x ∧
-  (x = w ∨ G.strong w ∧
-    (G.po x w ∧ (G.IsMemFence x ∨ G.Writes x ∧ G.SameFp x w) ∨
-      G.IsMemFence x ∧ ∃ i, G.issueOf w = some i ∧ G.asyncOp i ≠ some .cpArrive ∧ G.po x i))
+  G.rel x ∧ (x = w ∨ G.strong w ∧
+    (G.po x w ∧ (¬G.Writes x ∨ G.SameFp x w) ∨
+      ¬G.Writes x ∧ ∃ i, G.issueOf w = some i ∧ G.asyncOp i ≠ some .cpArrive ∧ G.po x i))
 
-/-- A read that can head an acquire pattern (S:7172–7202, S:29940–29947): a read operation (`Op.readOp`) that
-answers true, other than a `relaxedQuery` (D-RQ).
+/-- A read operation that can head an acquire pattern (S:7172–7202, S:29940–29947). An mbarrier query can do
+so only as a recognized retry loop's wait, relaxed or acquiring. `Instr.step` emits `.test` only for one-shot queries
+and loops' first attempts (D-Q1, at `Instr.test`). Every blocking read answers true in an admitted execution
+(`WaitsSatisfied`). -/
+def HeadsAcquire (r : E) : Prop := ∃ a ∈ G.acc? r, a.2.readOp ∧ (a.2.query → a.2.blocks)
 
-Departure from PTX (choice, stricter): D-RQ. A relaxed mbarrier query heads no acquire pattern, even before `tcgen05`
-operations. PTX's canonical `tcgen05` patterns order work after a relaxed `try_wait` loop and an after-fence
-(S:41305–41392), and its own example of an observed completion observes it with a relaxed `try_wait` (S:7188–7194).
-PTX: S:41305–41392, S:7188–7194. Basis: simplicity, one acquire rule for every read a pattern rests on; hardware does
-not require it. On the B300, relaxed `try_wait` and `test_wait` loops followed by the after-fence and `tcgen05`
-operations never let those operations read stale data (T563, T488); only a single relaxed query outside any loop
-failed to order them (T488, T481e), which D-Q1 covers. -/
-def HeadsAcquire (r : E) : Prop := ∃ a ∈ G.acc? r, a.2.readOp ∧ a.2.answers ∧ ¬G.relaxedQuery r
-
-/-- `y` ends an acquire pattern on read `r` (S:7174–7202).
+/-- `y` ends an acquire pattern on read `r` (S:7174–7202). An acquiring event that does not read is a fence.
 
 Departure from PTX (choice, stricter): D-ACQ. PTX's acquire pattern through an observed completion of an asynchronous
-operation's strong read, followed by an acquire fence (S:7188–7194), is not stated. A unit's read is no read operation
-(`Op.readOp`): its value feeds an operand. Its only strong reads are reductions' (`cp.reduce.async.bulk`'s element
-updates, `red.async`'s), which head no acquire pattern (S:7199–7202), so an arm stating the pattern could never fire.
+operation's strong read, followed by an acquire fence (S:7188–7194), is not stated. A unit's operand reads are weak
+(`Instr.step`). Its strong reads belong to completion signals (`Access.signal`) and reductions (`cp.reduce.async.bulk`,
+`red.async`, S:7199–7202). Neither returns the value it reads, so neither heads a pattern (`Op.readOp`).
 PTX: S:7188–7194. Basis: no program the front end takes reaches the pattern, as the strong bulk copies
 (`cp.async.bulk.relaxed.scope`) are refused (`Front/Async.lean`). -/
 def AcqPattern (r y : E) : Prop :=
   G.HeadsAcquire r ∧ G.acq y ∧
-  (r = y ∨ G.strong r ∧ G.po r y ∧ (G.IsMemFence y ∨ G.HeadsAcquire y ∧ G.SameFp y r))
+  (r = y ∨ G.strong r ∧ G.po r y ∧ (¬G.Reads y ∨ G.HeadsAcquire y ∧ G.SameFp y r))
 
 /-- Synchronization (S:7265–7280): a `fence.sc` before another in the Fence-SC order (S:7270–7271), or a release
 pattern whose write precedes a read of an acquire pattern in observation order (S:7278–7280). -/
@@ -533,12 +510,12 @@ def Sync (x y : E) : Prop :=
 
 /-! ## What waits for what (time)
 
-Execution precedence is the model's own (D-TIME, at `Time`). These definitions state what PTX's waiting instructions
+Execution precedence is the model's own (D-TIME, at `Before`). These definitions state what PTX's waiting instructions
 wait for. Each part cites PTX's text, or the hardware records of an order PTX does not grant, or says it rests on
-neither. `Time` requires that nothing waits for itself. -/
+neither. What a wait holds is a dependency for No Thin Air (`NoThinAir`), so nothing waits for itself. -/
 
-/-- An event that waited: one that blocks (`blocks`), or a thread's event that reports a completion, which it waits
-for: a group wait (S:21031–21034, S:23078–23081) or a `tcgen05.wait` (S:42137–42141). The blocking events are:
+/-- Among thread events (`Enables` uses this under `po`), a wait blocks (`blocks`) or reports a completion
+(`CompletedBy`), as in a group wait (S:21031–21034, S:23078–23081) or a `tcgen05.wait` (S:42137–42141). The blocking events are:
 * a wait loop's answering query: "Suspended thread resumes execution when the specified phase completes"
   (S:29886–29889);
 * a rendezvous' wait, a barrier's (S:26712–26716, S:26910–26915) or a warp collective's (S:17324–17326,
@@ -546,7 +523,7 @@ for: a group wait (S:21031–21034, S:23078–23081) or a `tcgen05.wait` (S:4213
 * an allocation's read-modify-write of its allocator, which "blocks if the requested amount of Tensor Memory is not
   available" (S:41445–41451);
 * a paired allocator instruction's read of the peer's allocator (S:40995–41007, `Step.Env.peerWait`). -/
-def IsWait (a : E) : Prop := G.blocks a ∨ (G.IsThread a ∧ ∃ x, G.TrackedBy x a)
+def IsWait (a : E) : Prop := G.blocks a ∨ ∃ x, G.CompletedBy x a
 
 /-- A thread's exit. -/
 def IsExit (e : E) : Prop := ∃ t r k, G.ev e = .own t r k .exit
@@ -563,7 +540,7 @@ arm): ptxas issues a plain global store after a `.relaxed` wait loop with a runt
 test (T1201). The model leaves such writes unheld in every space. -/
 def WriteOnly (b : E) : Prop := G.Writes b ∧ ¬G.Reads b
 
-/-- What waits for what, one step of execution precedence, the model's own (D-TIME, at `Time`):
+/-- What waits for what, one step of execution precedence, the model's own (D-TIME, at `Before`):
 1. A waited thread event holds its thread's later events. An acquiring one holds all of them: a barrier's wait, as
    "no new memory access is requested by this thread before the barrier completes" (S:26712–26716), and an acquiring
    wait loop (S:7196–7197, read for time), as compiled: in the code ptxas emits for the B300, the A100 and the
@@ -598,11 +575,25 @@ def Enables (a b : E) : Prop :=
 /-- An object step or a blocking read returns after the write it read. A blocking read waits for the value it
 returns (the lines cited at `IsWait`; an mbarrier's updates in a phase precede a true wait that observes its
 completion), and an object's steps form one history (`obj`). No PTX sentence states that a read returns after the
-write it reads (D-TIME, at `Time`). An initial value is no event in time. -/
-def WaitRf (a b : E) : Prop := (G.obj b ∨ G.blocks b) ∧ G.Reads b ∧ (∃ l, G.rf a l b) ∧ ¬G.IsInit a
+write it reads (D-TIME, at `Before`). This includes initial values, which nothing precedes. -/
+def WaitRf (a b : E) : Prop := (G.obj b ∨ G.blocks b) ∧ ∃ l, G.rf a l b
 
-/-- Execution precedence: the transitive closure of the steps above, the model's own (D-TIME, at `Time`), with D-QL
-in `Enables`'s first arm. -/
+/-- Execution precedence: the transitive closure of the steps above, with D-QL in `Enables`'s first arm. It decides
+progress, where `HangAt` reads its steps (`Enables`), and lifetime, through `BaseOrBefore`. That nothing waits for
+itself is No Thin Air's (`NoThinAir`), whose steps hold it (`Proofs/Kit/Facts.lean`, `Exec.Admitted.time`).
+
+Departure from PTX (choice, both): D-TIME. Execution precedence (`Enables`, `WaitRf`, `Before`) is the model's own. PTX
+defines no such relation; its "execution ordering" instructions (S:41254–41265) order `tcgen05` operations, which
+causality states through `CausalPo`. PTX states what each waiting instruction waits for (barriers S:26700–26716,
+`mbarrier.try_wait` S:29882–29891, completions S:7236–7244), when some accesses are performed (an overlapping
+read-modify-write wholly before another, S:7133–7137; none after an acquiring wait before the participants' releasing
+arrive, S:29971–29974), and that a peer CTA's shared memory outlives an access to it (S:1666–1669). It does not state
+that a value is returned after it is written. Which event waits for which, and what a later event may not overtake,
+are the model's choice; a plain store that a relaxed wait does not hold may overtake it (T1201). They are read through
+`BaseOrBefore`, whose doc names its readers, and by `HangAt`; `NoThinAir` reads `Enables` as dependencies (D-NTA). The
+choice is looser where execution precedence orders a pair `BaseOrBefore` asks about, and stricter where `HangAt` finds
+a stall. PTX: S:1666–1669, S:7133–7137, S:7236–7244, S:26700–26716, S:29882–29891, S:29971–29974,
+S:41254–41265. Basis: what the machines run (T1201; T734's lifetime runs, at `InLifetime`). -/
 def Before : E → E → Prop := Relation.TransGen fun a b => G.Enables a b ∨ G.WaitRf a b
 
 /-! ## Causality (S:7325–7366) -/
@@ -617,27 +608,19 @@ def tcgen05 (e : E) : Bool := match G.ev e with
     true
   | _ => false
 
-/-- The event starts an asynchronous `tcgen05` operation: it is the issue of `tcgen05.mma`, `.cp`, `.ld` or `.st`. PTX
-counts every other `tcgen05` instruction, `.commit` included, as synchronous (S:41126–41146). -/
-def startsTcgen05 (e : E) : Bool := match G.ev e with
-  | .own _ _ _ (.issue c) => c.tcgen05 && c != .commit
-  | _ => false
-
 /-- `tcgen05.fence::before_thread_sync`. -/
 def tcBeforeFence (e : E) : Bool := G.ev e matches .own _ _ _ (.fence .tcBefore)
 
 /-- `tcgen05.fence::after_thread_sync`. -/
 def tcAfterFence (e : E) : Bool := G.ev e matches .own _ _ _ (.fence .tcAfter)
 
-/-- **Program order that causality counts**: a thread's event `u` before its event `v`, unless
-* `u` starts an asynchronous `tcgen05` operation, which is ordered with none of its thread's later ones
-  (S:41115–41116): the operation is observed only through its completion (`CompletedBy`) or a pipeline (`Pipe`); or
-* the order crosses between a `tcgen05` instruction and an ordinary one other than through the fence for its
-  direction: out of `tcgen05` only from the before-fence, into it only to the after-fence (S:41255–41265; D-ORD).
+/-- **Program order that causality counts** stays among ordinary instructions (S:7219–7223) or among `tcgen05`
+instructions (S:41120–41121), crossing between them only out of the before-fence or into the after-fence (D-ORD,
+S:41255–41265). Both fences are synchronous `tcgen05` instructions (S:41142).
 
-So ordinary instructions are ordered among themselves (S:7219–7223), and a synchronous `tcgen05` instruction, either
-fence among them (S:41142), with the thread's `tcgen05` instructions (S:41120–41121). The two fences are where
-`tcgen05` operations meet "execution ordering instructions" (S:41255–41258).
+The issue of an asynchronous `tcgen05` operation is in this order. Its operand reads have no `BasePath`
+back to the issue. In a program their only possible steps are pipeline edges (`Pipe`) to another weak
+`tcgen05` access. A completion (`CompletedBy`) carries the work (S:41115–41116, S:7229–7230, S:7237–7244).
 
 The before-fence orders what it takes in "before all subsequent tcgen05 and the execution ordering operations"
 (S:41261–41262). So a completion wait carries the operations it reports to a later ordinary instruction, a thread
@@ -684,9 +667,9 @@ S:7331 gives the wait program order. Tests:
 `litmus/tcgen05/ld-wait-ld-relaxed-shared-flag-no-before-fence-st`,
 `litmus/tcgen05/ld-wait-ld-bar-sync-dealloc-no-tcgen05-fence`. -/
 def CausalPo (u v : E) : Prop :=
-  G.po u v ∧ ¬G.startsTcgen05 u ∧ (G.tcgen05 u = G.tcgen05 v ∨ G.tcBeforeFence u ∨ G.tcAfterFence v)
+  G.po u v ∧ (G.tcgen05 u = G.tcgen05 v ∨ G.tcBeforeFence u ∨ G.tcAfterFence v)
 
-def IssueEdge (i a : E) : Prop := G.IsBodyAccess a ∧ G.issueOf a = some i
+def IssueEdge (i a : E) : Prop := G.obj a = false ∧ G.issueOf a = some i
 
 def IsMbarInitFence (f : E) : Prop := ∃ t r k, G.ev f = .own t r k (.fence .mbarInit)
 
@@ -697,9 +680,9 @@ That last step is PTX's release pattern "a release asynchronous operation that p
 (S:7167–7170), which, as every release pattern does, "makes prior operations from the current thread visible"
 (S:7143–7145): the operation is "ordered after prior instructions in the same thread" (S:7229–7230), so the path
 from the issuer's earlier instructions runs through the issue to the write that heads the pattern (`RelPattern`, its
-`x = w` case) and on through `Sync`. Only such a write continues a path: a relaxed or weak unit access, or a signal
-(no body access, `IssueEdge`), is reached only as a path's last step (`BaseCause`), as an asynchronous operation's
-completion carries none of its issuer's instructions (S:7240–7244). -/
+`x = w` case) and on through `Sync`. Only such a write continues a path from its issue.
+A relaxed or weak access can be reached from the issue by `IssueEdge` at the end of a path (`BaseCause`).
+A signal is never the target of `IssueEdge`. The completion carries none of its issuer's instructions (S:7240–7244). -/
 def BaseEdge (u v : E) : Prop :=
   G.CausalPo u v ∨ (G.Sync u v ∧ ¬G.IsMbarInitFence u) ∨ G.Pipe u v ∨ (G.IssueEdge u v ∧ G.rel v)
 
@@ -726,8 +709,8 @@ write, which heads its own release pattern (`BaseEdge`, S:7167–7170). An async
 its issue's predecessors and observed through its completion, but it "does not transitively establish ordering with
 respect to prior instructions from the issuing thread" (S:7240–7244). A `tcgen05` operation after
 `tcgen05.fence::after_thread_sync` is ordered after what reaches the fence (S:41264–41265, `CausalPo`) the same way,
-its issue a last step. Otherwise its commit's arrive-on (D-CR, at `rel`) would carry the issuer's stores and loads
-before the fence, which the B300 leaves unordered (T1548;
+with the edge from issue to body (`IssueEdge`) last. Continuing through the body to the commit's arrive-on
+(D-CR, at `rel`) would carry the issuer's stores and loads before the fence, which the B300 leaves unordered (T1548,
 `litmus/tcgen05/commit-to-peer-after-fence-does-not-carry-issuer-store`, `…-load`). The relation is reflexive, each
 part being optional; `ProxyPreserved` requires distinct events. -/
 def BaseCause (x y : E) : Prop :=
@@ -748,8 +731,8 @@ def ProxyCovers (f x : E) : Prop :=
 
 def IsBulk (x : E) : Prop := ∃ i, G.issueOf x = some i ∧ (G.asyncOp i).any AsyncOp.bulk
 
-/-- A proxy fence at `f` for the crossing from `x` to `y`, which are in different proxies: an explicit proxy fence
-covering `x`'s bytes (`ProxyCovers`), or, when `x` is a bulk copy's or bulk reduction's own access, its completion `f`
+/-- Where `x` reaches a crossing. An explicit proxy fence `f` must cover its bytes (`ProxyCovers`) and follow
+it in base causality. A bulk copy's or bulk reduction's own access reaches its completion `f` by `CarriedBy`
 (a `try_cancel` response's too: D-CLCF at `Instr.tryCancel`). A bulk completion "is followed by an implicit
 generic-async proxy fence. So the result of the asynchronous operation is made visible to the generic proxy as soon as
 its completion is observed" (S:20841–20843). Only the copy's own accesses cross there, as they are the result the
@@ -776,7 +759,7 @@ after them. Tests:
 after `.read 0`, with no proxy fence: the model finds no fault and forbids the copy holding the overwrite, where the
 literal text makes the two race), `litmus/async/bulk-store-wait-read-0-later-store-not-read`,
 `litmus/async/bulk-store-wait-read-1-named-barrier-sibling-overwrite-not-in-copy`. -/
-def Cross (f x y : E) : Prop := G.proxy x ≠ G.proxy y ∧ (G.ProxyCovers f x ∨ (G.IsBulk x ∧ G.CompletedBy x f))
+def Cross (f x : E) : Prop := G.ProxyCovers f x ∧ G.BaseCause x f ∨ G.IsBulk x ∧ G.CompletedBy x f
 
 /-- A crossing between proxies on a base causality path from `x` to `y`: a crossing (`Cross`) that `x` reaches and
 that reaches `y`, as a proxy fence's effect composes "with other forms of synchronization" (S:27094–27096). PTX's third
@@ -785,7 +768,7 @@ proxy-preservation clause asks for "an alias proxy fence along the base causalit
 order no other pair of accesses in different proxies, so this is a reading of the proxy fences' own text, which orders
 memory accesses between proxies (S:27078–27106), of a bulk copy's implicit fence (S:20841–20843), and of a `.read`
 completion's for the reads it reports (D-RDF, at `Cross`). -/
-def Fenced (x y : E) : Prop := ∃ f, G.Cross f x y ∧ G.BaseCause x f ∧ G.BaseCause f y
+def Fenced (x y : E) : Prop := G.proxy x ≠ G.proxy y ∧ ∃ f, G.Cross f x ∧ G.BaseCause f y
 
 /-- Proxy-preserved base causality order (S:7343–7354), an order, so `x ≠ y`. Two events in one proxy are ordered by
 `BaseCause` when the proxy is generic or both are performed in one CTA (`ctaOf`). A peer's bulk copy into this CTA's
@@ -806,39 +789,21 @@ def ProxyPreserved (x y : E) : Prop :=
 
 /-- An `mbarrier.init` before a signal on its word (D-INIT).
 
-Departure from PTX (looser): D-INIT. An `mbarrier.init` that reaches the issue of an asynchronous operation, or an
-access the operation's signal completes, precedes that signal on the same object; PTX orders the signal only after the
-operation's own accesses. The second case is how an `init` reaches a `tcgen05.commit`'s signal without reaching its
-issue, which program order reaches from an ordinary instruction only through an after-fence (`CausalPo`, D-ORD): a
-prologue's `init`, barrier, after-fence and MMA before the commit that arrives on the barrier. The order reaches the
-signal only, never onward: it is an arm of `Cause`, not a step of `BaseCause`. PTX: S:7237–7244. Basis: hardware,
+Departure from PTX (looser): D-INIT. An `mbarrier.init` that reaches an issue precedes its signal on the same
+object. PTX orders the signal only after the operation's own accesses. In particular, an after-fence reached from
+the `init` orders it before a later `tcgen05.commit`, including when the commit tracks an intervening MMA. This
+grant reaches the signal only, as an arm of `Cause`. PTX: S:7237–7244. Basis: hardware,
 provisional: compiled order on one B300, hardware's own order untested. A bulk copy right after `init` was credited
 to the new object in every trial (18,432 copies, T1407, T1418). After a barrier from the initializing thread, other
 warps' and cluster peers' operations never met the bytes from before the `init` (0 of 969,932,800 trials in 244
 programs, T1421). In every build the copy or commit waits for the `init` (`hardware/index/mbarrier-lifetime.md`). -/
 def MbarInitSignal (x s : E) : Prop :=
-  G.IsMbarInit x ∧ G.IsSignal s ∧ G.SameFp x s ∧
-    ((∃ i, G.issueOf s = some i ∧ G.BaseCause x i) ∨ ∃ a, G.CompletedBy a s ∧ G.BaseCause x a)
+  G.IsMbarInit x ∧ G.obj s ∧ G.SameFp x s ∧
+    ∃ i, G.issueOf s = some i ∧ G.BaseCause x i
 
-/-- Causality order (S:7356–7366), with D-INIT and D-COBS.
-
-Departure from PTX (choice, stricter): D-COBS. The observation arm passes through no `relaxedQuery`: a `.relaxed` wait
-loop, or a query no retry loop consumes (relaxed by D-Q1), observes an arrival but orders nothing after it. Every other
-observer carries the order as in PTX's arm, loads, reductions and arrivals included. PTX: S:7362–7366 (the arm: "For
-some operation Z, X precedes Z in observation order, and Z precedes Y in proxy-preserved base causality order", Z any
-read ending observation order, S:7252–7254). Basis: PTX's text for the query. The default `.acquire` query is the
-object's acquire operation (S:7176–7178, S:29940–29942), and "The .relaxed qualifier does not provide any memory
-ordering semantics and visibility guarantees" (S:29944–29947), which the model reads as no order through a relaxed
-query of either kind; a query outside a retry loop is relaxed (D-Q1). No hardware record tests the arm itself. On the
-B300 and the H200, a peer's arrive landed on a re-initialized object in 1–13% of trials when the `mbarrier.inval` and
-re-`init` followed a query that had observed nothing (T622), and a relaxed `try_wait` answered true while the thread's
-next, independent store reached the peer before the arrive it reported (T1039), an order to another address that the
-arm never gives. Tests: `litmus/open-faults/mbarrier-inval-after-oneshot-test-wait-races` and
-`litmus/mbarrier/relaxed-wait-hides-inval-reuse-race-bad` (`bad`), against
-`litmus/mbarrier/acquire-wait-orders-inval-reuse-clean` (clean); a reduction's observation still carries
-(`litmus/memory/red-observation-orders-later-store`, `Tests/Pat.lean`'s `reduction_observation`). -/
+/-- Causality order (S:7356–7366), with D-INIT. -/
 def Cause (x y : E) : Prop :=
-  G.ProxyPreserved x y ∨ (∃ z, G.Obs x z ∧ ¬G.relaxedQuery z ∧ G.ProxyPreserved z y) ∨
+  G.ProxyPreserved x y ∨ (∃ z, G.Obs x z ∧ G.ProxyPreserved z y) ∨
     G.MbarInitSignal x y
 
 /-- What precedes `y` for a CTA's lifetime (`InLifetime`), an mbarrier phase's window (`UnwaitedPhase`) and a
@@ -846,9 +811,9 @@ def Cause (x y : E) : Prop :=
 time (`Before`). PTX states none of the three as an order. The disjunction is not closed under composition: `o`
 reaching `z` and `z` before `y` give no `BaseOrBefore o y`. That is stricter where `BaseOrBefore` is negated, as in all
 three readers, which so find more faults. The relation is reflexive, as `BaseCause` is; its readers ask only about
-distinct events (`InLifetime`'s `o` is in the home CTA and the remote `y` is not; `UnwaitedPhase`'s query is a read
-and its update a read-modify-write or a signal; `RetryCancel`'s observation is a read and its other request an
-issue). -/
+distinct events. `InLifetime`'s `o` belongs to the home CTA. A remote `y` acts for another CTA (`originCta`), a
+`CancelIn` event is a unit's, and neither is an exit. `UnwaitedPhase` compares a query with a read-modify-write
+or a signal. `RetryCancel` compares a read with an issue. -/
 def BaseOrBefore (x y : E) : Prop := G.BaseCause x y ∨ G.Before x y
 
 /-! ## Admitted executions -/
@@ -877,14 +842,14 @@ such an outcome in one trial (T944: another warp's MMA after a spin left a copy'
 The program races either way, so its race verdict is unchanged. -/
 structure WF : Prop where
   rf_wf : ∀ w l r, G.rf w l r → G.Writes w ∧ G.Reads r ∧ G.In w l ∧ G.In r l
-  rf_total : ∀ r l, G.Reads r → ¬G.IsInit r → G.In r l → ∃ w, G.rf w l r
+  rf_total : ∀ r l, G.Reads r → G.In r l → ∃ w, G.rf w l r
   rf_unique : ∀ w w' l r, G.rf w l r → G.rf w' l r → w = w'
-  rv_wf : ∀ r, G.Reads r → ¬G.IsInit r → G.Returns (fun w l => G.rf w l r) (G.fp r) (G.rv r)
+  rv_wf : ∀ r, G.Reads r → G.Returns (fun w l => G.rf w l r) (G.fp r) (G.rv r)
   co_wf : ∀ a b, G.co a b → G.Writes a ∧ G.Writes b ∧ G.Overlap a b
   co_irrefl : ∀ a, ¬G.co a a
   co_trans : ∀ a b c, G.co a b → G.co b c → G.Overlap a c → G.co a c
   co_total : ∀ a b, G.Writes a → G.Writes b → G.Overlap a b → a ≠ b → G.co a b ∨ G.co b a
-  co_init : ∀ a b, G.IsInit a → G.Writes a → G.Writes b → G.Overlap a b → a ≠ b → G.co a b
+  co_init : ∀ a b, G.IsInit a → G.Writes b → G.Overlap a b → a ≠ b → G.co a b
   sc_wf : ∀ a b, G.sc a b → G.ScFence a ∧ G.ScFence b
   sc_total : ∀ a b, G.ScFence a → G.ScFence b → G.MorallyStrong a b → a ≠ b → G.sc a b ∨ G.sc b a
 
@@ -897,21 +862,33 @@ def Dep (a b : E) : Prop :=
   (∃ i fp, G.ev b = .unit i ⟨fp, .copy a⟩) ∨
     (G.Reads a ∧ ∃ i d s t fp w n, G.Issued a i (.mma d s t) ∧ G.ev b = .unit i ⟨fp, .write w n⟩) ∨ ∃ l, G.rf a l b
 
-/-- No Thin Air (S:7472–7477), over copies, an MMA's result and reads-from only (`Dep`).
+/-- No Thin Air (S:7472–7477): no event reaches itself through dependencies (`Dep`) and what waits hold (`Enables`). PTX
+forbids a value "self-satisfying through chains of instruction dependencies and inter-thread communication"
+(S:7474–7477). What a wait holds is read as depending on the wait: a spin's exit is a control dependency of what follows
+it, an instruction that blocks and a completion that waits "until" its operations are done (S:23078–23093) hold what
+follows them by that order, and an issue holds its operation's events. So nothing waits for itself, no read returns a
+write it precedes in time (`Before`; `Proofs/Kit/Facts.lean`, `Exec.Admitted.time`), and no wait returns a value that
+its own hold produces through reads that do not wait (`litmus/memory/lb-relayed-through-two-relaxed-atomics`, forbidden;
+`litmus/async/two-bulk-stores-lb-through-group-waits`, forbidden, undecided).
 
-Departure from PTX (choice, stricter): D-NTA. No value is self-satisfying through copies, MMAs and reads-from, but a
-thread's data, address and control dependencies are no edge: a store whose value, address or execution depends on a
-load may precede it. So the model admits values that PTX's own load-buffering example with dependencies forbids,
-where PTX allows only `x == 0 AND y == 0` (S:7479–7504; `litmus/memory/manual-lb-data-deps`, forbidden, admitted).
-Cost: no claim holds only because No Thin Air excludes a speculated run. A program PTX keeps race-free that way is
-judged racy (`litmus/memory/lb-weak-load-one-shot-nonzero-branch-gate`), and an outcome only No Thin Air forbids is
-admitted (`litmus/memory/lb-relaxed-gpu-one-shot-nonzero-branch-gate`). PTX: S:7472–7531. Basis: no rule of the model
-relies on static analysis of values or dependencies, which would guess at what ptxas keeps. ptxas drops guards and
-dependencies PTX's text would count: it deletes a spin made dead by forwarding and issues the later store
-unconditionally (T578, T297), and it merges two loads of one word, deleting the guard on their agreement (T604;
-`hardware/index/dependencies.md`). Stores ptxas keeps behind the load were never seen to load-buffer (T016, T117,
-T879), so the cost is completeness only. -/
-def NoThinAir : Prop := ∀ w, G.Writes w → ¬G.IsInit w → ¬Relation.TransGen G.Dep w w
+Departure from PTX (choice, both): D-NTA. No value is self-satisfying through copies, MMAs, reads-from and what waits
+hold. Stricter: a thread's other data, address and control dependencies are no edge, so a store whose value, address or
+execution depends on a load may precede it unless the load waits and holds it. So the model admits values that PTX's own
+load-buffering example with dependencies forbids, where PTX allows only `x == 0 AND y == 0` (S:7479–7504;
+`litmus/memory/manual-lb-data-deps`, forbidden, admitted). Cost: no claim holds only because such a dependency excludes
+a speculated run. A program PTX keeps race-free that way is judged racy
+(`litmus/memory/lb-weak-load-one-shot-nonzero-branch-gate`), and an outcome only No Thin Air forbids is admitted
+(`litmus/memory/lb-relaxed-gpu-one-shot-nonzero-branch-gate`). Looser: what a wait holds is an edge where PTX's text
+names an order but no dependency, as from a copy's source read through its completion to what follows the group wait,
+and where ptxas drops the dependency it names: a loop that can never repeat is still a wait (D-QL), and ptxas may delete
+it and issue the store after it first (T578). PTX: S:7472–7531, S:23078–23093. Basis: no rule of the model relies on
+static analysis of values or dependencies, which would guess at what ptxas keeps. ptxas drops guards and dependencies
+PTX's text would count: it deletes a spin made dead by forwarding and issues the later store unconditionally (T578,
+T297), and it merges two loads of one word, deleting the guard on their agreement (T604;
+`hardware/index/dependencies.md`). Stores ptxas keeps behind the load were never seen to load-buffer (T016, T117, T879),
+so the stricter side costs completeness only. What a wait holds is the order compiled code keeps (D-QL's basis, at
+`Enables`), the dead loop aside. -/
+def NoThinAir : Prop := ∀ x, ¬Relation.TransGen (fun a b => G.Dep a b ∨ G.Enables a b) x x
 
 /-- Every blocking access reads a value on which it answers true; for a rendezvous' wait, its word counts every
 participant (`Cond.reached`, `Step.syncEvs`). -/
@@ -922,8 +899,7 @@ an overlapping write after it in coherence; a read before an overlapping write t
 of a byte both access. Like PTX's axioms, it reads coherence at the bytes both access (Causality's "for any byte
 accessed by both R and W", S:7576–7577). -/
 def Com (a b : E) : Prop :=
-  (∃ l, G.rf a l b) ∨ (G.Writes a ∧ G.Writes b ∧ G.co a b) ∨
-    (∃ w l, G.rf w l a ∧ G.In b l ∧ G.Writes b ∧ a ≠ b ∧ G.co w b)
+  (∃ l, G.rf a l b) ∨ G.co a b ∨ ∃ w l, G.rf w l a ∧ G.In b l ∧ a ≠ b ∧ G.co w b
 
 /-- Coherence and Causality as one condition (S:7404–7408, S:7569–7579): "Relations in communication order cannot
 contradict causality order" (S:7571–7572), except where an `ld.global.nc` read takes part (`IsNc`, S:6801–6803).
@@ -933,44 +909,29 @@ arm gives Coherence, "If a write W precedes an overlapping write W' in causality
 coherence order", which says no more, since coherence relates every two overlapping writes (D-TOT, `WF.co_total`). -/
 def CohCause : Prop := ∀ a b, ¬G.IsNc a → ¬G.IsNc b → G.Com a b → ¬G.Cause b a
 
-/-- Base causality is an order: transitive (`BasePath`, S:7325) and acyclic. No event but an initial one base-reaches
+/-- Base causality is an order: transitive (`BasePath`, S:7325) and acyclic. No event base-reaches
 itself, so a cycle of `BaseEdge` steps (program order as `CausalPo` keeps it, synchronization, pipelines) is
 forbidden. The order is stated on base causality's own steps (`BasePath`), not on `BaseCause`. An issue reaching its
-operation's access (`IssueEdge`) and an access's exit through a completion (`CompletedBy`) or `MbarInitSync` are not
+operation's non-releasing access (`IssueEdge`) and an access's exit through a completion (`CompletedBy`) or `MbarInitSync` are not
 steps of this order: asynchronous operations "are not part of the program order" (S:7229–7230), and a bulk copy's
 complete-tx "does not transitively establish ordering with respect to prior instructions from the issuing thread"
 (S:7243–7245). A `tcgen05` operation's order after the after-fence is a path's end too (at `BaseCause`, T1548).
 
 A cycle that base causality does not close but a chain of `BaseCause` paths does, through issues and completions, is
-left to `Time` where a wait puts it in execution precedence, and admitted where none does. Examples are `Rows.relay2`'s
-two bulk copies with a non-blocking acquire load, and an acquire load, the after-fence and a commit another thread
-awaits (`litmus/tcgen05/commit-after-fence-acquire-load-cycle`): the load does not block, so `Time` does not forbid
-them (`Rows.orderRows`). With `Sync`'s Fence-SC disjunct, this is also PTX's whole Fence-SC axiom, "Fence-SC order
+left to `NoThinAir` where what a wait holds (`Enables`) carries it, and admitted where nothing does. Examples are
+`Rows.relay2`'s two bulk copies with a non-blocking acquire load, and an acquire load, the after-fence and a commit
+another thread awaits (`litmus/tcgen05/commit-after-fence-acquire-load-cycle`): the load does not block, so it holds
+nothing (`Rows.orderRows`). With `Sync`'s Fence-SC disjunct, this is also PTX's whole Fence-SC axiom, "Fence-SC order
 cannot contradict causality order" (S:7412–7414): between two fences causality is base causality, as nothing carries
 a fence on (`CarriedBy`) and no issue reaches one (`IssueEdge`), so `BaseCause` adds nothing there. -/
-def BaseAcyclic : Prop := ∀ x, ¬G.IsInit x → ¬G.BasePath x x
+def BaseAcyclic : Prop := ∀ x, ¬G.BasePath x x
 
-/-- Time: execution precedence (`Before`) has no cycle, since a cycle of waits is a stall (`HangAt`), not a run; and
-no event but an initial one precedes in time a write it reads from.
+/-- Atomicity (S:7419–7436). A read `r` and a write `u` atomic with it (`AtomicWith`, D-C1) access the same bytes.
+If `r` reads any byte from `u` (single-copy, S:7421–7427), or follows `u` in coherence (a read-modify-write,
+S:7431–7436), no byte of `r` comes from a write before `u` in coherence.
 
-Departure from PTX (choice, both): D-TIME. Execution precedence (`Enables`, `WaitRf`, `Before`) and this axiom are the
-model's own. PTX defines no such relation and no axiom over one; its "execution ordering" instructions (S:41254–41265)
-order `tcgen05` operations, which causality states through `CausalPo`. PTX states what each waiting instruction waits
-for (barriers S:26700–26716, `mbarrier.try_wait` S:29882–29891, completions S:7236–7244), when some accesses are
-performed (an overlapping read-modify-write wholly before another, S:7133–7137; none after an acquiring wait before
-the participants' releasing arrive, S:29971–29974), and that a peer CTA's shared memory outlives an access to it
-(S:1666–1669). It does not state that waiting is acyclic or that a value is returned after it is written. Which event
-waits for which, and what a later event may not overtake, are the model's choice; a plain store that a relaxed wait
-does not hold may overtake it (T1201). They are read through `BaseOrBefore`, whose doc names its readers, and by
-`HangAt`. The choice is looser where execution precedence orders a pair `BaseOrBefore` asks about, or `Time` removes
-an execution, and stricter where `HangAt` finds a stall. PTX: S:1666–1669, S:7133–7137, S:7236–7244, S:26700–26716,
-S:29882–29891, S:29971–29974, S:41254–41265. Basis: what the machines run (T1201; T734's lifetime runs, at
-`InLifetime`). -/
-def Time : Prop := (∀ x, ¬G.Before x x) ∧ ∀ w l r, G.rf w l r → ¬G.IsInit r → ¬G.Before r w
-
-/-- Atomicity of read-modify-writes (S:7429–7436), "for the set of bytes accessed by both" (S:7431–7433), between
-operations atomic with each other (`AtomicWith`). Its first conjunct, that a read-modify-write follows the write it
-reads in coherence, is no part of PTX's axiom. For a morally strong pair it follows from `ScPerLoc`, and for an
+The first conjunct, that a read-modify-write follows the write it reads in coherence, is no part of PTX's
+axiom. For a morally strong pair it follows from `ScPerLoc`, and for an
 object's steps, which need not be morally strong, it is D-C1's grant. For any other pair, such as a weak write that a
 cross-CTA atomic reads, causality ordering the pair gives it in one order and forbids the other (`CohCause`), and
 otherwise the two race (`Race`); so it removes only executions in which they race. Open corner: PTX makes overlapping
@@ -979,33 +940,26 @@ partially or completely" (S:7131–7137), but the model states it for complete o
 atomics may both read what preceded them (`litmus/memory/mixed-size-atomic-lost-update`, forbidden, admitted); the
 program is a mixed-size race (`Race`), so it is judged bad. -/
 def Atomicity : Prop :=
-  ∀ w l r, G.rf w l r → G.Reads r → G.Writes r → G.co w r ∧
-    ∀ w', G.Writes w' → G.In w' l → w' ≠ w → w' ≠ r → G.AtomicWith w' r → ¬(G.co w w' ∧ G.co w' r)
+  ∀ w l r, G.rf w l r → (G.Writes r → G.co w r) ∧
+    ∀ u, G.AtomicWith r u → (G.co u r ∨ ∃ k, G.rf u k r) → ¬G.co w u
 
-/-- Single-copy atomicity (S:7419–7427), between operations atomic with each other (`AtomicWith`, D-C1): a read that
-returns a byte from a write returns none of that write's bytes from a write before it in coherence, "for the set of
-bytes accessed by both" (S:7421–7423). -/
-def SingleCopy : Prop :=
-  ∀ r w w' l l', G.AtomicWith r w → G.rf w l r → G.rf w' l' r → G.In w l' → ¬G.co w' w
-
-/-- Sequential consistency per location (S:7538–7542): among operations at one byte, pairwise morally strong, program
-order and communication order (`Com`) form no cycle. -/
+/-- Sequential consistency per location (S:7538–7542): among pairwise morally strong events, program order and
+communication order form no cycle. A cycle needs communication, since program order is strict. Its memory operations
+all touch the byte of that communication (`MorallyStrong` requires complete overlap). Any other event only connects
+two program-order edges, already ordered directly. -/
 def ScPerLoc : Prop :=
-  ∀ (l : I.Loc) (S : E → Prop), (∀ a, S a → G.IsMemOp a ∧ ¬G.IsInit a ∧ G.In a l) →
-    (∀ a b, S a → S b → a ≠ b → G.MorallyStrong a b) →
-    ∀ x, ¬Relation.TransGen (fun a b => S a ∧ S b ∧ (G.po a b ∨ G.Com a b)) x x
+  ∀ S : Set E, (∀ a b : S, G.MorallyStrong a b) →
+    ∀ x : S, ¬Relation.TransGen (fun a b : S => G.po a b ∨ G.Com a b) x x
 
-/-- An execution the model admits: well formed, each blocking access answered, satisfying PTX's axioms (S:7401–7662)
-and `Time` (D-TIME). -/
+/-- An execution the model admits: well formed, each blocking access answered, satisfying PTX's axioms
+(S:7401–7662). -/
 structure Admitted : Prop where
   wf : G.WF
   noThinAir : G.NoThinAir
   waitsSatisfied : G.WaitsSatisfied
   cohCause : G.CohCause
   baseAcyclic : G.BaseAcyclic
-  time : G.Time
   atomicity : G.Atomicity
-  singleCopy : G.SingleCopy
   scPerLoc : G.ScPerLoc
 
 /-! ## Faults -/
@@ -1021,7 +975,7 @@ be active and should not have exited"). The paired cases are a paired allocation
 the peer's cells, and the pick-up of a paired allocation's base in the even CTA's shared memory (`Instr.step`'s
 `.alloc`). -/
 def Remote (y : E) (l : I.Loc) : Prop :=
-  G.IsMemOp y ∧ ¬G.IsInit y ∧ G.In y l ∧ (G.space l = .shared ∨ G.space l = .tmem) ∧ G.originCta y ≠ G.home l
+  G.IsMemOp y ∧ G.In y l ∧ (G.space l = .shared ∨ G.space l = .tmem) ∧ G.originCta y ≠ G.home l
 
 /-- `y` lies within CTA `c`'s lifetime: "the shared memory of the peer CTA exists before communicating with it via
 shared memory and the peer CTA hasn't exited before completing the shared memory operation" (S:1666–1669). Some thread
@@ -1066,11 +1020,12 @@ reallocated cell kept its value while the other tenant was idle (T1152, T1154) a
 `litmus/admission/initial-byte-constant` (the constant: forbidden; the model judges the program `bad [leftover]` and
 admits the outcome). -/
 def ReadsLeftover (i : E) : Prop :=
-  G.Reads i ∧ ¬G.IsInit i ∧ G.obj i = false ∧ ∃ w l, G.rf w l i ∧ G.wv w = .leftover
+  G.obj i = false ∧ ∃ w l, G.rf w l i ∧ G.wv w = .leftover
 
-/-- A data race at location `l` (S:7116–7119). -/
+/-- A data race at location `l` (S:7116–7119), naming the writer first. No event races with itself: its own
+thread's events are morally strong with themselves, a unit's events of the same unit. -/
 def RaceAt (l : I.Loc) : Prop :=
-  ∃ a b, a ≠ b ∧ G.IsMemOp a ∧ G.IsMemOp b ∧ ¬G.IsInit a ∧ ¬G.IsInit b ∧ G.In a l ∧ G.In b l ∧ (G.Writes a ∨ G.Writes b) ∧
+  ∃ a b, G.Writes a ∧ G.IsMemOp b ∧ ¬G.IsInit a ∧ ¬G.IsInit b ∧ G.In a l ∧ G.In b l ∧
     ¬G.SameUnit a b ∧ ¬G.AtomicWith a b ∧ ¬G.Cause a b ∧ ¬G.Cause b a
 
 /-- A data race at some location. A mixed-size one (S:7124–7129) is a `Race` like any other, judged on admitted
@@ -1105,8 +1060,8 @@ first, and no query answering true on that phase precedes it (`BaseOrBefore`). T
 reads the object the update reads, with no write that reads nothing (a re-`init`) between them in coherence. -/
 def UnwaitedPhase : Prop :=
   ∃ a, G.mbUpdate a ∧ (G.rv a).phase ≥ 1 ∧ ¬∃ w, (∃ x ∈ G.acc? w, x.2.query ∧ x.2.answers) ∧ G.SameFp w a ∧
-    ¬G.IsInit w ∧ (G.rv w).phase = (G.rv a).phase ∧ G.BaseOrBefore w a ∧
-    ¬∃ s l f, G.rf s l w ∧ G.WriteOnly f ∧ G.co s f ∧ G.co f a
+    (G.rv w).phase = (G.rv a).phase ∧ G.BaseOrBefore w a ∧
+    ¬∃ s l f, G.rf s l w ∧ ¬G.Reads f ∧ G.co s f ∧ G.co f a
 
 /-- An access outside its definition, the one validity rule (S:28747–28750, S:28813–28846, S:17859–17861,
 S:18363–18365, S:27282–27284, S:27710–27712): an event undefined on what it read (`Op.defined`); a write that reads
@@ -1119,7 +1074,7 @@ it names a parameter's byte (D-PWIN, `Front/Decode.lean`'s `Vars.locateIn`). Ope
 kernels examined uses `.volatile` on `.local`. -/
 def Invalid : Prop :=
   (∃ e, ∃ a ∈ G.acc? e, a.2.defined = false) ∨
-  (∃ w w', G.co w w' ∧ (∀ x, G.co w x → ¬G.co x w') ∧ (G.wv w).obj ∧ G.WriteOnly w') ∨
+  (∃ w w', G.co w w' ∧ (∀ x, G.co w x → ¬G.co x w') ∧ (G.wv w).obj ∧ ¬G.Reads w') ∨
   ∃ e l, G.strong e ∧ G.In e l ∧ G.space l = .local
 
 /-- `ld.global.nc` of data the kernel writes (S:6801–6803, S:18107).
@@ -1134,20 +1089,20 @@ def NcWritten : Prop := ∃ i w, G.IsNc i ∧ G.Writes w ∧ ¬G.IsInit w ∧ G.
 /-- An object held at the end (`Val.owed`): an object's coherence-last state is one PTX does not let a kernel end in,
 either an allocator still holding Tensor Memory (S:41464–41465) or a warpgroup's `setmaxnreg` round that some of its
 threads never joined (S:46456–46457). -/
-def Leak : Prop := ∃ w, G.Writes w ∧ (G.wv w).owed ∧ ∀ w', ¬G.co w w'
+def Leak : Prop := ∃ w, (G.wv w).owed ∧ ∀ w', ¬G.co w w'
 
 /-- **Issuing `try_cancel` after observing a failed one** (S:30378–30379: "If the executing CTA has already observed
 the completion of a `clusterlaunchcontrol.try_cancel` instruction as failed, then the behavior of issuing a subsequent
 `clusterlaunchcontrol.try_cancel` instruction is undefined"). A `try_cancel` issue `i₁` failed
-(`G.answer r₁ = some none`), and a thread's read `rd` read its unit's plain response write `w`. The write is
-`WriteOnly`, not the mbarrier signal, whose arrival carries no verdict (S:30373–30376). The read is a thread's
+(`G.answer r₁ = some none`), and a thread's read `rd` read its unit's response write `w`. This source of `rf` reads
+nothing, excluding the mbarrier signal whose arrival carries no verdict (S:30373–30376). The read is a thread's
 (`IsThread`), so `ctaOf rd` is the reading thread's CTA, not a shared byte's home or a copy's issuer, and a unit's copy
 of the response that no thread reads is no observation. Meanwhile another `try_cancel` step `(t₂, q₂) ≠ (t₁, q₁)` in
 that CTA issued `i₂` without preceding `rd` (`¬G.BaseOrBefore i₂ rd`). Steps, not issues, are compared, as one
 multicast step emits one issue per destination CTA of the cluster (S:30353–30357). An issue ordered before the
 observation, still in flight when `rd` reads, does not fault; one after `rd` or unordered with it does. -/
 def RetryCancel : Prop :=
-  ∃ i₁ w l rd i₂, G.issueOf w = some i₁ ∧ G.WriteOnly w ∧ G.rf w l rd ∧ G.IsThread rd ∧
+  ∃ i₁ w l rd i₂, G.issueOf w = some i₁ ∧ ¬G.Reads w ∧ G.rf w l rd ∧ G.IsThread rd ∧
     G.ctaOf rd = G.ctaOf i₂ ∧ ¬G.BaseOrBefore i₂ rd ∧
     ∃ t₁ q₁ k₁ r₁ t₂ q₂ k₂ r₂, G.ev i₁ = .own t₁ q₁ k₁ (.issue (.tryCancel r₁)) ∧ G.answer r₁ = some none ∧
       G.ev i₂ = .own t₂ q₂ k₂ (.issue (.tryCancel r₂)) ∧ (t₁, q₁) ≠ (t₂, q₂)
@@ -1178,7 +1133,7 @@ def RestrictsTo (D : E → Prop) (H : Exec I {e // D e}) : Prop :=
 
 /-- With the events `D` done, thread event `b` is where its thread waits: a blocking event not done, every event
 before it in program order done. -/
-def WaitsAt (D : E → Prop) (b : E) : Prop := G.IsThread b ∧ ¬D b ∧ G.blocks b ∧ ∀ a, G.po a b → D a
+def WaitsAt (D : E → Prop) (b : E) : Prop := ¬D b ∧ G.blocks b ∧ ∀ a, G.po a b → D a
 
 /-- The thread and record identify a grant. The wait gives its requested size (`Instr.step`, S:41000–41007,
 S:41445–41451). The cell update has no room test. -/
@@ -1186,16 +1141,16 @@ def grant? (e : E) : Option ((I.Th × I.Rec) × Nat) := match G.ev e with
   | .own t r _ (.acc ⟨_, .rmw _ (.alloc ..) (some (.wait (.room k))) _⟩) => some ((t, r), k)
   | _ => none
 
-/-- What keeps a waiting event from returning (D-FAIR below). An enabler is missing, or the coherence-last
-values fail the wait. A grant waits for one base that fits every allocator (S:41445–41451, S:41000–41007).
+/-- What keeps a waiting event from returning (D-FAIR below). A blocking access needs only its thread's
+prior events, already done (`WaitsAt`). Its condition fails on the coherence-last values of a nonempty footprint.
+In a program, every location has at least one done write (`Prog.evAt` and `HangAt`, initial values, S:6873–6876).
+A grant waits for one base that fits every allocator (S:41445–41451, S:41000–41007).
 Each allocator must have a source. A value of the wrong sort fails the test. Testing the base the stopped step
 guessed would miss a different base that has become free. -/
 def Blocked (D : E → Prop) (H : Exec I {e // D e}) (b : E) : Prop :=
-  (∃ a, G.Enables a b ∧ ¬D a) ∨
   let src := fun e w l => G.In e l ∧ H.Writes w ∧ H.In w l ∧ ∀ w', H.Writes w' → H.In w' l → ¬H.co w w'
   (G.grant? b).elim
-    ((∃ w l, H.Writes w ∧ H.In w l ∧ G.In b l) ∧
-      ∃ v, H.Returns (src b) (G.fp b) v ∧ ((G.acc? b).map fun a => (a.2.withVal v).answers) = some false)
+    (G.fp b ≠ [] ∧ ∃ v, H.Returns (src b) (G.fp b) v ∧ ((G.acc? b).map fun a => (a.2.withVal v).answers) = some false)
     fun g => ∃ xs : List (E × Val), (∀ e, e ∈ xs.map Prod.fst ↔ (G.grant? e).map Prod.fst = some g.1) ∧
       (∀ x ∈ xs, (∃ w l, src x.1 w l) ∧ H.Returns (src x.1) (G.fp x.1) x.2) ∧
       Val.commonRoom (xs.map Prod.snd) g.2 = false
@@ -1211,12 +1166,11 @@ thread whose events are all done has ended is read off the runs (`Prog.Hangs`). 
   (S:41000–41007, S:41445–41451, T761, T765). The two CTAs have distinct allocator words (`Prog.Launch`,
   S:41076–41095). No cut can count one CTA's new allocation against the other.
 * An execution of the events `D` alone is admitted, with its coherence orders rather than a sequentially consistent
-  memory. In it, every waiting event waits for an event not done, or its condition fails on a value it returns from the
-  coherence-last writes of the bytes it reads (`Blocked`). A location nothing writes holds no value to fail on.
+  memory. Each waiting event's condition fails on a value it returns from the coherence-last writes of its bytes
+  (`Blocked`). An empty footprint holds no value to fail on.
 
 For a program satisfying `Prog.Launch`, fairness rules out leaving an enabled step idle forever. If waits
-alone keep all unfinished threads from advancing, each wait must lack an enabler or fail on the last values
-above. This says nothing about whether a step is defined or whether its other guards can be met.
+alone keep all unfinished threads from advancing, each wait must fail on the last values above. This says nothing about whether a step is defined or whether its other guards can be met.
 Only the program's events, runs, values read and layout bear on a stall, independently of `G`'s reads-from
 or coherence. A rendezvous whose participant never arrives because it exited or waits elsewhere hangs here.
 Its wait's count fails on its word's last count (D-EX, `Step.syncEvs`). The checker searches for such states.

@@ -518,7 +518,7 @@ theorem complete_of {w : Witness Th L R} (hr : ran (w.tab P) = true)
 
 section Verdict
 
-variable {I : Ids} {E : Type} [FinEnum E] [FinEnum I.Loc] [DecidableEq I.Th] [DecidableEq I.Rec] [DecidableEq I.Clu]
+variable {I : Ids} {E : Type} [FinEnum E] [FinEnum I.Loc] [DecidableEq I.Th] [DecidableEq I.Rec] [DecidableEq I.Cta] [DecidableEq I.Clu]
   (G : Exec I E) [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co] [DecidableRel G.sc]
 
 instance [DecidableRel G.Cause] [DecidableRel G.BaseOrBefore] : Decidable G.Wrong := by unfold Exec.Wrong; infer_instance
@@ -535,7 +535,7 @@ def verdict : Bool × Bool × Bool × List String × List (E × E) := withTables
       ("invalid", decide G.Invalid), ("nc", decide G.NcWritten), ("leftover", decide (∃ i, G.ReadsLeftover i)),
       ("leak", decide G.Leak), ("try_cancel", decide G.RetryCancel)].filter (·.2)).map (·.1),
     (FinEnum.toList E).flatMap fun a => (FinEnum.toList E).filterMap fun b =>
-      if decide (RacePair G a b) then some (a, b) else none)
+      if decide (RacePair G a b ∨ RacePair G b a) then some (a, b) else none)
 
 theorem admitted_of (h : withTables G (decide G.Admitted) = true) : G.Admitted := by
   dsimp only [withTables] at h; exact of_decide' h
@@ -632,29 +632,44 @@ theorem stuck_of {env : Env R L} {s : TState R} (h : stuckAt env s = true) :
 
 /-! ## Issued effects beyond a failed instruction -/
 
-theorem past_of {env : Env R L} {s u : TState R} {via : Option (TState R × Pick R)}
-    (h : pastAt env s via = some u) : Prog.Past env s u := by
+theorem cited_valid {env : Env R L} {s a b : TState R} {c : Cross R} (h : (a, b) ∈ cited env s c) :
+    ∃ r, a.pc = s.pc ∧ Valid env a r b := by
+  simp only [cited, List.mem_filterMap] at h
+  obtain ⟨x, -, h⟩ := h
+  split at h
+  · rename_i hp
+    obtain ⟨⟨r, b'⟩, hs, he⟩ := Option.map_eq_some_iff.1 h
+    simp only [Prod.mk.injEq] at he
+    obtain ⟨rfl, rfl⟩ := he
+    exact ⟨r, hp, valid_of_stepAt hs⟩
+  · cases h
+
+theorem past_of {env : Env R L} {s u : TState R} {c : Cross R}
+    (h : pastAt env s c = some u) : Prog.Past env s u := by
   unfold pastAt at h
   split at h
+  · rename_i hc
+    cases h
+    simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.any_eq_true, List.all_eq_true, bne_iff_ne,
+      ne_eq] at hc
+    obtain ⟨⟨ht, hpc⟩, hregs⟩ := hc
+    refine ⟨rfl, ?_, fun d => ?_, fun g hg he => by simp [trapAt, hg, he] at ht⟩
+    · rcases hpc with hpc | ⟨⟨a, b⟩, hm, hb⟩
+      · exact .inl hpc
+      · obtain ⟨r, ha, hv⟩ := cited_valid hm
+        exact .inr ⟨a, r, b, ha, hv, hb.symm⟩
+    · cases hf : c.regs.find? (·.1 == d) with
+      | none => left; simp [hf]
+      | some x =>
+        obtain ⟨⟨a, b⟩, hm, hne⟩ := hregs x (List.mem_of_find?_eq_some hf)
+        have hx : x.1 = d := by simpa using List.find?_some hf
+        obtain ⟨r, ha, hv⟩ := cited_valid hm
+        exact .inr ⟨a, r, b, ha, hv, by rw [← hx]; exact hne⟩
   · cases h
-  rename_i ht
-  have trap : ∀ g, env.code[s.pc]? = some (g, .trap) → g.eval env s ≠ some true := fun g hc he => by
-    simp [trapAt, hc, he] at ht
-  cases via with
-  | none => cases h; exact ⟨rfl, .inl rfl, fun _ => .inl rfl, trap⟩
-  | some ap =>
-    obtain ⟨a, p⟩ := ap
-    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Prod.exists,
-      Option.ite_some_none_eq_some] at h
-    obtain ⟨r, b, step, pc, rfl⟩ := h
-    refine ⟨rfl, .inr ⟨a, r, b, pc, valid_of_stepAt step, rfl⟩, fun d => ?_, trap⟩
-    by_cases eq : a.regs d = b.regs d
-    · left; simp [eq]
-    · exact .inr ⟨a, r, b, pc, valid_of_stepAt step, eq⟩
 
 private def laterStep (env : Env R L) (s : TState R) : LaterPick R → Option (StepOut L × TState R)
   | .inl p => stepAt env s p
-  | .inr via => if stuckAt env s then (pastAt env s via).map (⟨[], []⟩, ·) else none
+  | .inr c => if stuckAt env s then (pastAt env s c).map (⟨[], []⟩, ·) else none
 
 private theorem later_of {env : Env R L} {s z : TState R} {ps : List (LaterPick R)} {rs : List (StepOut L)}
     (h : replay (laterStep env) s ps = some (rs, z)) : Prog.Later env s rs := by
@@ -797,7 +812,7 @@ theorem hangs_of {w : Witness Th L R} {done : List (Name Th L)} {vals : List (Na
     have h2 := waits_of (w.G P) (doneIn _ done) (subOf (w.G P) (doneIn _ done)) _
       ⟨hperf, admitted_of _ hA, FinEnum.toList _, of_decide' hW⟩
     exact hang_of _ _ _ h1 h2
-  refine ⟨_, hruns, _, w.X P, Sum.elim (doneIn _ done) fun _ => True, hex,
+  refine ⟨_, hruns.2, _, w.X P, Sum.elim (doneIn _ done) fun _ => True, hex,
     (w.ext P).hangAt (fun _ => Iff.rfl) (fun x hx => ?_) hG, fun t => ?_⟩
   · rcases x with e | _
     · exact absurd rfl (hx e)

@@ -64,8 +64,8 @@ structure KDecoded where
 /-- The kernel's parameters, in declaration order: its `.param` variables. A parameter is an "addressable, read-only
 variable declared in the .param state space", whose value the host passes and `ld.param` reads (S:3110–3115; per grid
 and read-only, S:2921–2924). `mov` reads its `.param` address (S:3117–3118), and `cvta.param` converts that address to
-the generic window (`paramGeneric`, `Compute.lean`'s `cvta`), where it names no parameter's byte, only the launch's
-tensor maps (D-PWIN, `Front.Vars.locateIn`). Each parameter sits in its `.param` slot (`Vars.of`), at a location in
+the generic window (`paramGeneric`, `Compute.lean`'s `cvta`), where it can name a tensor map or an independent
+allocation, never the parameter's byte (D-PWIN, `KLaunch.locate`). Each parameter sits in its `.param` slot (`Vars.of`), at a location in
 `Space.param` (`Vars.spaceOf`) that only `ld.param` reaches. The launch initializes it with its argument's bytes,
 least significant first (`KLaunch.init`). -/
 def KDecoded.params (d : KDecoded) : List Var := d.V.vars.filter (·.space == .param)
@@ -128,7 +128,7 @@ multiple of `al`, the alignment PTX guarantees the access (S:5605–5614). As in
 alignment. -/
 def allocLoc (al n : Nat) : Option Loc :=
   if n % al = 0 then
-    (List.range ℓ.allocs.length).findSome? fun k => (ℓ.allocs[k]?).bind fun A =>
+    ℓ.allocs.zipIdx.findSome? fun (A, k) =>
       if A.base ≤ n ∧ n < A.base + A.size then some (.heap k (n - A.base)) else none
   else none
 
@@ -137,11 +137,10 @@ clusters (`Vars.locateIn` of `KDecoded.vars`); else, in the global or the generi
 (`allocLoc`). An allocation's byte has the same address in both windows, where `cvta.to.global` is the identity
 (`cvta`). -/
 def locate (d : KDecoded) (c t : Nat) (w : Win) (al n : Nat) : Option Loc :=
+  let byte := (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t w al n
   match w with
-  | .generic | .sp .global => match (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t w al n with
-    | some l => some l
-    | none => ℓ.allocLoc al n
-  | _ => (d.vars ℓ.dyn).locateIn (ℓ.clusters d) c t w al n
+  | .generic | .sp .global => match byte with | some l => some l | none => ℓ.allocLoc al n
+  | _ => byte
 
 /-- Thread `t` of CTA `c`, as `readLitmus` gives a litmus thread: its code and initial registers; its linear `%tid`,
 which gives its lane; its CTA's shared window; its CTA's threads in whole warps and its cluster's threads
@@ -181,16 +180,16 @@ def prog (d : KDecoded) : Prog (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc R
 launch meets the entry's dimensions (S:49047–49053, S:49089–49095) and cluster directives, and the cluster they give it
 (`PTX.checkLaunchDirectives`) is the one the code is read at (`KDecoded.cluster`). There is one argument per
 parameter, within its bytes. Allocations lie below `2^64`, are disjoint, and hold no declared variable's byte; a
-parameter's generic address names none (D-PWIN), so an allocation may lie there, and a theorem over every launch then
-says more. Each tensor map is well formed (`Tmap.Ok`); their 128 bytes are disjoint and inside a parameter, where
+parameter's generic address names no parameter byte (D-PWIN), so an allocation may lie there, and a theorem over every
+launch then says more. Each tensor map is well formed (`Tmap.Ok`); their 128 bytes are disjoint and inside a parameter, where
 nothing writes them (S:5522–5524); and each is over a tensor whose first element is 16-byte aligned in an allocation
 (`Env.copies`; T1435: a wholly out-of-bounds load touches its page). An allocation's initial bytes are bytes
 (`Fin 256`).
 Open: `Admits` keeps allocations off declared variables' bytes, not off their slots, so an access past a variable's
 end (`[g+4]` for a 4-byte `g`) may name an allocation's byte. -/
 def Admits (d : KDecoded) : Prop :=
-  (0 < ℓ.grid.1 ∧ ℓ.grid.1 < 2 ^ 31 ∧ 0 < ℓ.grid.2.1 ∧ ℓ.grid.2.1 ≤ 65535 ∧ 0 < ℓ.grid.2.2 ∧ ℓ.grid.2.2 ≤ 65535) ∧
-  (0 < ℓ.block.1 ∧ ℓ.block.1 ≤ 1024 ∧ 0 < ℓ.block.2.1 ∧ ℓ.block.2.1 ≤ 1024 ∧ 0 < ℓ.block.2.2 ∧ ℓ.block.2.2 ≤ 64) ∧
+  (ℓ.grid.1 < 2 ^ 31 ∧ ℓ.grid.2.1 ≤ 65535 ∧ ℓ.grid.2.2 ≤ 65535) ∧
+  (ℓ.block.1 ≤ 1024 ∧ ℓ.block.2.1 ≤ 1024 ∧ ℓ.block.2.2 ≤ 64) ∧
   ℓ.args.length = d.params.length ∧ (∀ p n, (p, n) ∈ d.params.zip ℓ.args → n < 256 ^ p.size) ∧
   (∀ A ∈ ℓ.allocs, A.base + A.size ≤ 2 ^ 64) ∧
   (∀ (k k' : Nat) (A A' : Alloc), ℓ.allocs[k]? = some A → ℓ.allocs[k']? = some A' → k ≠ k' →

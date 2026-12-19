@@ -70,7 +70,7 @@ private theorem sub_value {x m : Nat} (hx : (f32.ex false x).fin = true)
   let e := min qx qm
   let k := Ex.over sx nx 1 (qx - e) + Ex.over (!sm) nm 1 (qm - e)
   let s := if k = 0 then (if sx == !sm then sx else Mode.rn == .rm) else decide (k < 0)
-  refine ⟨s, k.natAbs, e, by simp [s, k, e, ex, em, Arith.eval, Ex.neg, Ex.add], ?_⟩
+  refine ⟨s, k.natAbs, e, by simp [s, k, e, ex, em, Arith.eval, Ex.withSign, Ex.isNeg, Ex.add], ?_⟩
   rw [ex, em, sub_eq_add_neg, ← show ((Ex.num (!sm) nm 1 qm).toRat : ℝ) =
       -((Ex.num sm nm 1 qm).toRat : ℝ) by cases sm <;> simp [num_value]]
   rw [over_rat sx nx (min_le_left qx qm), over_rat (!sm) nm (min_le_right qx qm), ← add_mul, ← Int.cast_add]

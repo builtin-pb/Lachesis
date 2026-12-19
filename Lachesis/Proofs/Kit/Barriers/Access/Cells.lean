@@ -56,10 +56,10 @@ private def Record (z : Instr Nat) (r : StepOut Loc) (c row col : Nat) : Prop :=
     Plain x ∧ (z matches .mma .. | .tcLd .. | .tcSt ..)
 
 private theorem away (hp : d.paired = false) (step : Took ((ℓ.prog d).env t) s z r s')
-    (same : ∀ x, Instr.step (hide ((ℓ.prog d).env t)) s z x = Instr.step ((ℓ.prog d).env t) s z x) :
+    (same : ∀ (e : Env Nat Loc) x, Instr.step (hide e) s z x = Instr.step e s z x) :
     Record z r c row col := by
   obtain ⟨x,h⟩ := step
-  have facts := instr_fp (env := hide ((ℓ.prog d).env t)) (env_pair hp t) ((same x).trans h)
+  have facts := instr_fp (env := hide ((ℓ.prog d).env t)) (env_pair hp t) ((same _ x).trans h)
   have miss : ∀ wr, ¬Placed (hide ((ℓ.prog d).env t)) z wr (.cell c row col) := by
     rintro wr (⟨w,k,n,loc,_⟩|⟨_,he⟩|⟨_,he⟩|he|he)
     · by_cases h : w = .sp .tmem
@@ -156,15 +156,15 @@ private theorem scalar_load {w k ds a}
     (byte : byteWindows (.ld .weak w k ds a)) :
     Record (.ld .weak w k ds a) r c row col := by
   cases w with
-  | sp sp => cases sp <;> first | contradiction | exact away hp ht (fun _ => rfl)
-  | _ => exact away hp ht (fun _ => rfl)
+  | sp sp => cases sp <;> first | contradiction | exact away hp ht (fun _ _ => rfl)
+  | _ => exact away hp ht (fun _ _ => rfl)
 
 private theorem scalar_store {w k a xs}
     (hp : d.paired = false)
     (ht : Took ((ℓ.prog d).env t) s (.st .weak (.sp w) k a xs) r s')
     (byte : byteWindows (.st .weak (.sp w) k a xs)) :
     Record (.st .weak (.sp w) k a xs) r c row col := by
-  cases w <;> first | contradiction | exact away hp ht (fun _ => rfl)
+  cases w <;> first | contradiction | exact away hp ht (fun _ _ => rfl)
 
 set_option maxHeartbeats 1400000 in
 private theorem classify {u} (hp : d.paired = false)
@@ -180,7 +180,7 @@ private theorem classify {u} (hp : d.paired = false)
   case' h_4 fld => cases fld
   case h_8 =>
     apply away hp ht
-    rintro ⟨_,vs⟩
+    rintro _ ⟨_,vs⟩
     cases vs <;> rfl
   all_goals first
     | exact scalar_load hp ht byte
@@ -190,8 +190,8 @@ private theorem classify {u} (hp : d.paired = false)
     | exact multiply ht
     | exact free ht
     | exact ⟨fun _ _ => rfl,by simp [(grant_of hp ht).1]⟩
-    | exact away hp ht (fun _ => rfl)
-    | exact away hp ht (by intro vs; cases vs <;> rfl)
+    | exact away hp ht (fun _ _ => rfl)
+    | exact away hp ht (by intro _ vs; cases vs <;> rfl)
 
 variable {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
   {tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t)}
@@ -236,7 +236,7 @@ theorem instruction {xs : List (Access Loc Nat .unit)} {x : Access Loc Nat .unit
 
 theorem unit (tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t))
     (he : (ℓ.prog d).Executes runs G) (iss : G.issueOf e = some i) (hit : G.In e (.cell c row col)) :
-    G.originCta e = c ∧ row < 128 ∧ col < 512 ∧ G.IsBodyAccess e ∧ G.Data e ∧
+    G.originCta e = c ∧ row < 128 ∧ col < 512 ∧ G.obj e = false ∧ G.Data e ∧
       (G.Writes e → ∃ n, G.wv e = .num n) := by
   cases ev : G.ev e with
   | init | own => simp [Exec.issueOf,ev] at iss
@@ -272,8 +272,8 @@ theorem unit (tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t))
     rcases ((classify unpaired ht ok (List.all_eq_true.mp windows _ mem)).2 xs ux b bx hl).1 with
       ⟨_,_,_,rfl⟩|⟨_,_,rfl⟩
     · rw [Access.mapR_read eq] at ev
-      exact ⟨⟨_,_,ev,rfl⟩,.unit_read ev,by simp [Exec.Writes,Exec.acc?,ev,Op.writes]⟩
+      exact ⟨Exec.obj_unit ev,.unit_read ev,by simp [Exec.Writes,Exec.acc?,ev,Op.writes]⟩
     rw [Access.mapR_write eq] at ev
-    exact ⟨⟨_,_,ev,rfl⟩,.unit_write ev,fun _ => ⟨_,by rw [Exec.wv,Exec.acc?,ev]⟩⟩
+    exact ⟨Exec.obj_unit ev,.unit_write ev,fun _ => ⟨_,by rw [Exec.wv,Exec.acc?,ev]⟩⟩
 
 end Lachesis.Flow.Barriers.Cells

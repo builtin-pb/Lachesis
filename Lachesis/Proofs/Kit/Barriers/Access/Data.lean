@@ -292,7 +292,7 @@ theorem data (hi : ¬G.IsInit e) (mem : G.IsMemOp e)
       intro hf _
       rw [Exec.wv,Exec.acc?,ev]
       exact hf.value ha (by simp [Exec.Reads,Exec.acc?,ev',Op.reads])
-        (by simp [Exec.IsInit,ev']) (Exec.Data.unit_read ev').1 (ready.coherent hr he rd)
+        (Exec.Data.unit_read ev').1 (ready.coherent hr he rd)
     | rmw =>
       obtain ⟨_,op⟩ := a
       cases op <;> simp [Op.mapR] at eq

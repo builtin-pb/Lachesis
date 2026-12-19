@@ -238,11 +238,11 @@ private theorem parameter_agreement (hd : Decoded d) (hc : Contract ℓ d sh)
   rcases hread with ⟨sem,rfl⟩ | rfl
   · have only := rf_init hex had (fun l => ¬d.ParamByte l) hu (stores_not_param hd hL)
       (r := e) (fun l hl hnp => hnp (hpbyte l (by simpa [Exec.In,Exec.fp,he,Ev.fp] using hl)))
-    obtain ⟨y,hy1,hy2⟩ := load_of_inits hex.upTo had he (by simpa [hlen] using hb) hini only
+    obtain ⟨y,hy1,hy2⟩ := load_of_inits hex.upTo had he hini only
     exact ⟨y,hy1,hmod y hy2⟩
   · have only := rf_init hex had (fun l => ¬d.ParamByte l) hu (stores_not_param hd hL)
       (r := e) (fun l hl hnp => hnp (hpbyte l (by simpa [Exec.In,Exec.fp,he,Ev.fp] using hl)))
-    obtain ⟨y,hy1,hy2⟩ := nc_of_inits hex.upTo had he (by simpa [hlen] using hb) hini only
+    obtain ⟨y,hy1,hy2⟩ := nc_of_inits hex.upTo had he hini only
     exact ⟨y,hy1,hmod y hy2⟩
 
 private theorem write_line {e : Env Nat Loc} {s z : State} {r : StepOut Loc} {st : List (Ev Loc)}

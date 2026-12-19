@@ -53,11 +53,11 @@ theorem notify (hx : Site w f t p (.commit b n)) (hy : Site w f u q (.wait b m))
   exact ⟨j,x,y,hj,H.commit hx.home hx hj,hi,hsig,hy',hb,hc⟩
 
 theorem report {op : AsyncOp} (h : Notice f G t p u q)
-    (hi : G.Issued e i op) (hc : op.committed = true) (he : G.IsBodyAccess e)
+    (hi : G.Issued e i op) (hc : op.committed = true) (he : G.obj e = false)
     (ha : At f G t r 0 i) (hlt : r < p) : Received f G e u q := by
-  obtain ⟨j,x,y,hj,hcmt,hix,hsig,hy,hb,hf⟩ := h
+  obtain ⟨j,x,y,hj,hcmt,hix,-,hy,hb,hf⟩ := h
   have hp := ha.po H.events.upTo hj hlt
-  exact ⟨y,1,hy,⟨x,hi.reported he hc hp hcmt hix hsig,hb⟩,.inl hf⟩
+  exact ⟨y,1,hy,⟨x,hi.reported he hc hp hcmt hix,hb⟩,.inl hf⟩
 
 theorem forward (h : Received f G e t r) (hl : Link f G t p u q) (hlt : r < p) :
     Received f G e u q := by
@@ -71,10 +71,10 @@ theorem after (h : Received f G e t p) (hi : At f G t r 0 i)
   obtain ⟨x,k,hx,hb,hx'⟩ := h
   obtain ⟨v,n,hv,hf⟩ := H.fence home (.inl ⟨rfl,rfl⟩) hm
     (prior_reached (H.before home hm) hi.reached hr)
-  exact hb.trans (Exec.path_after hx' hf (hx.po H.events.upTo hv hq) (hv.po H.events.upTo hi hr) ht)
+  exact hb.trans (Exec.path_after hf (hx.po H.events.upTo hv hq) (hv.po H.events.upTo hi hr) ht)
 
 theorem move {store : Bool} (hi : G.Issued e i (if store then .tcSt else .tcLd))
-    (he : G.IsBodyAccess e) (ha : At f G t p 0 i) (hr : f.reached t s)
+    (he : G.obj e = false) (ha : At f G t p 0 i) (hr : f.reached t s)
     (home : t.1 = w.home) (hm : Mark w f t q (.wait store)) (hb : Mark w f t r .before)
     (hpq : p < q) (hqr : q < r) (hrs : r < s) : Received f G e t r := by
   have h := prior_reached (H.before home hb) hr hrs

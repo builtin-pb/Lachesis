@@ -67,7 +67,7 @@ theorem locate (h : (ℓ.env d c t).locate w al n = some l) : Data w l := by
     split at h
     · exact ⟨_,_,_,(Option.some.inj h).symm⟩
     · cases h
-  · unfold KLaunch.locate at h
+  · simp only [KLaunch.locate] at h
     split at h
     all_goals first
       | exact var hw h

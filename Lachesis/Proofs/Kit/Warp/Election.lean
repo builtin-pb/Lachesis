@@ -18,20 +18,21 @@ variable {d : KDecoded} {ℓ : KLaunch} {C : Cert}
   {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
   {c w m n x y : Nat} {ins : Offers}
 
-private def first (ins : Offers) : Option Nat :=
+def electedLane (ins : Offers) : Option Nat :=
   (List.finRange 32).findSome? fun j => (ins j).map (·.arg)
 
-private theorem elect_facts {env : Env Reg Loc} {s s' : TState Reg} {r : StepOut Loc}
+theorem elect_facts {env : Env Reg Loc} {s s' : TState Reg} {r : StepOut Loc}
     {dst pred : Reg} {mask : Src Reg} {mt : Meet}
     (h : Instr.step env s (.elect dst pred mask) (mt, x) = some (r, s')) :
     x < 32 ∧ (s.elected = none ∨ s.elected = some x) ∧
     MeetR r (env.meet s.meets) ⟨s.pc, x⟩ mt.1 ∧
     (∀ l o ins, MeetR r l o ins → o.arg = x) ∧
-    (s'.fault = false → ∀ u, first mt.1 = some u → s'.elected = some u ∧
+    (s'.fault = false → ∀ u, electedLane mt.1 = some u → s'.elected = some u ∧
       s'.regs = ((s.set dst u).set pred (if u = env.lane.val then 1 else 0)).regs) := by
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.guard_eq_some'] at h
-  obtain ⟨_, ⟨hx, _⟩, _, hg, hs⟩ := h
-  refine ⟨hx, hg, ?_⟩
+  obtain ⟨_, hx, _, hg, hs⟩ := h
+  simp only [Env.lanes, bits, Nat.testBit_mod_two_pow, Bool.and_eq_true, decide_eq_true_eq] at hx
+  refine ⟨hx.1, hg, ?_⟩
   simp only [meetStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at hs
   obtain ⟨_, _, _, _, _, _, hs⟩ := hs
   split at hs <;> cases hs <;> refine ⟨⟨0, 0, rfl⟩, ?_, ?_⟩
@@ -40,7 +41,7 @@ private theorem elect_facts {env : Env Reg Loc} {s s' : TState Reg} {r : StepOut
       simp [syncEvs, meetEv] at h
     exact congrArg Offer.arg h.2.1.symm
   · intro _ u hu
-    unfold first at hu
+    unfold electedLane at hu
     simp only [hu, Option.getD_some]
     exact ⟨rfl, rfl⟩
   · rintro l o ins ⟨k, j, h⟩
@@ -55,13 +56,13 @@ private def AtElect (d : KDecoded) (runs : Fin ℓ.nctas × Fin ℓ.nthreads →
 
 private def Chosen (d : KDecoded) (runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc))
     (c w m x : Nat) : Prop :=
-  ∃ ins, AtElect (ℓ := ℓ) d runs c w m ins ∧ first ins = some x
+  ∃ ins, AtElect (ℓ := ℓ) d runs c w m ins ∧ electedLane ins = some x
 
 private theorem exists_first (hr : (ℓ.prog d).Runs runs) (h : AtElect (ℓ := ℓ) d runs c w m ins) :
-    ∃ x, first ins = some x := by
+    ∃ x, electedLane ins = some x := by
   obtain ⟨_, _, _, _, _, _, _, _, _, hm, _⟩ := h
   obtain ⟨q, o, hq⟩ := met_own hr.2.1 (meetIn_of_ownAt hm)
-  cases hh : first ins with
+  cases hh : electedLane ins with
   | some x => exact ⟨x, rfl⟩
   | none =>
     have := List.findSome?_eq_none_iff.1 hh q (List.mem_finRange q)

@@ -46,7 +46,7 @@ theorem no_store {I : Ids} {E : Type} {G : Exec I E} {rk : E → Nat}
   obtain ⟨w,hw,hl,le,top⟩ := Nat.findGreatest_spec (P := before) (le_of_lt lt) ⟨z,wz,hz,lt,rfl⟩
   obtain ⟨single,obj⟩ := prev w hw hl le
   apply clean
-  refine .inr (.inl ⟨w,e,(seq.co w e).mpr ⟨hw,wi.1,⟨_,hl,here⟩,le⟩,?_,obj,wi⟩)
+  refine .inr (.inl ⟨w,e,(seq.co w e).mpr ⟨hw,wi.1,⟨_,hl,here⟩,le⟩,?_,obj,wi.2⟩)
   intro x wx xe
   obtain ⟨_,write,⟨m,hm,hit⟩,low⟩ := (seq.co _ _).mp wx
   obtain rfl : m = l := by simpa [Exec.In,single] using hm

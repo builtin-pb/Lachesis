@@ -32,7 +32,7 @@ private theorem Acc.cover (h : Acc f G t i e b (output col) j)
   have hp' := H.matrix.required (.inl (h.engine.product a (output col)))
   have hv := prior_reached hp' h.point.reached hp
   obtain ⟨q,x,hy,ha,hw,hl⟩ := h.engine.writer H hv hrow hcol (hg'.trans hg) rfl
-  exact (H.handoffs c).earlier h hx ho hy ha hw hl hg' hp
+  exact (H.handoffs c).earlier h ho hy ha hw hl hg' hp
 
 private theorem Move.cover (h : Move f G t i e b j op row col)
     (hx : Touch f G t p i e) (hy : op.output = output col)
@@ -43,7 +43,7 @@ private theorem Move.cover (h : Move f G t i e b j op row col)
   have hpri := H.matrix.required (.inl (hu.product b op.output))
   have hm := prior_reached hpri hr (hp 0 (by decide))
   obtain ⟨q,x,hx',ha,hw,hl⟩ := hu.writer H hm hrow hcol hg hy.symm
-  exact ⟨_,_,_,_,hx',hw,hl,(hv.acc ha hx'.body rfl le_rfl).base hx.body hx.issued⟩
+  exact ⟨_,_,_,_,hx',hw,hl,(hv.acc ha hx'.edge.1 rfl le_rfl).base hx.edge.1 hx.edge.2⟩
 
 private theorem Feed.pack_reached (h : Feed f G t i e b j col) (ht : Soft b u) :
     f.reached u (b.lane .pack (j/2)) := by
@@ -74,7 +74,7 @@ private theorem Feed.cover (h : Feed f G t i e b j col)
   have hc := h.cols
   obtain ⟨q,x,hx',ha,hw,hl⟩ :=
     hs.writer H (by omega : j/2 < 4) hp (by omega : u.2.val%128 = row) (col := col) (by omega) (by omega)
-  exact ⟨_,_,_,_,hx',hw,hl,(ha.before_feed H hx'.body h rfl le_rfl).base hx.body hx.issued⟩
+  exact ⟨_,_,_,_,hx',hw,hl,(ha.before_feed H hx'.edge.1 h rfl le_rfl).base hx.edge.1 hx.edge.2⟩
 
 theorem Touch.cover (h : Touch f G t p i e) (hl : G.In e (.cell c row col)) (hr : G.Reads e) :
     ∃ u p q x, Touch f G u p q x ∧ G.Writes x ∧ G.In x (.cell c row col) ∧ x ≠ e ∧ G.Cause x e := by

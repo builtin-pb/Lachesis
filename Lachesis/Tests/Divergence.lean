@@ -251,7 +251,7 @@ theorem safe (b) : (program b).Safe := by
     apply nz
     refine StrongWords.forwarded_zero (X := X b) (Y := [Y b]) (t0 := t0 b) (t1 := t1 b)
       hx ha load (by simp [ownAt,head,one,ld]; rfl) copy (fun nm => by simp [ownAt,first nm,one,ld]; rfl)
-      ?_ (by cases b <;> native_decide) (by decide : 0 < 1) (by cases b <;> native_decide)
+      ?_ (by cases b <;> native_decide) (by cases b <;> native_decide)
       (by cases b <;> native_decide) (by cases b <;> native_decide)
     intro t r mem
     rcases two b t with rfl|rfl

@@ -122,7 +122,7 @@ private theorem final_half (hdec : decodeKernelText text = .ok d) (hc : Contract
       refine ⟨?_,hl⟩
       by_cases hi' : X.IsInit e
       · have hne : e ≠ ev := fun h => hI (h ▸ hi')
-        exact (hlast ev hW hlev (had.wf.co_init e ev hi' hw' hW ⟨l,hin',hlev⟩ hne)).elim
+        exact (hlast ev hW hlev (had.wf.co_init e ev hi' hW ⟨l,hin',hlev⟩ hne)).elim
       · exact huniq e l (hls l hl) hw' hin' hi'
     · rintro ⟨he,hl⟩
       subst e
@@ -131,7 +131,7 @@ private theorem final_half (hdec : decodeKernelText text = .ok d) (hc : Contract
       intro other hw' hi' hco
       by_cases hinit : X.IsInit other
       · have hne : other ≠ ev := fun h => hI (h ▸ hinit)
-        have hc' := had.wf.co_init other ev hinit hw' hW ⟨l,hi',hlev⟩ hne
+        have hc' := had.wf.co_init other ev hinit hW ⟨l,hi',hlev⟩ hne
         exact had.wf.co_irrefl ev (had.wf.co_trans ev other ev hco hc' ⟨l,hlev,hlev⟩)
       · have heq := huniq other l (hls l hl) hw' hi' hinit
         exact had.wf.co_irrefl ev (heq ▸ hco)

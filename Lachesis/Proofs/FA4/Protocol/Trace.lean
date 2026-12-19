@@ -53,7 +53,7 @@ def At (t : Thread ℓ) (p : Point) (k : Nat) (e : E) : Prop :=
 
 def SendAt (t : Thread ℓ) (p : Point) (s : Site) (a : E) : Prop :=
   match s with
-  | .load .. | .commit .. => ∃ i, At f G t p 0 i ∧ G.issueOf a = some i ∧ G.IsSignal a ∧ G.mbUpdate a
+  | .load .. | .commit .. => ∃ i, At f G t p 0 i ∧ G.issueOf a = some i ∧ G.obj a ∧ G.mbUpdate a
   | .bar .. => At f G t p 2 a
   | _ => At f G t p 0 a
 

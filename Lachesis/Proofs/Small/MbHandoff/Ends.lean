@@ -175,7 +175,7 @@ theorem hang_free {D : E → Prop}
     · push Not at hall
       obtain ⟨e, he, hne⟩ := hall
       obtain ⟨b, hb, hbt⟩ := hwt t e he hne
-      obtain ⟨t2, n, s2, w2, h | h⟩ | ⟨t2, w2, -, h⟩ := block_shape hd hB hrun hx hb.2.2.1
+      obtain ⟨t2, n, s2, w2, h | h⟩ | ⟨t2, w2, -, h⟩ := block_shape hd hB hrun hx hb.2.1
       all_goals
         obtain rfl : t2 = t := by simpa [Exec.thOf, h] using hbt
         exact bar_at hd hB hrun hx.upTo h (by decide)
@@ -188,7 +188,7 @@ theorem hang_free {D : E → Prop}
     intro b l hb hbl hl hall
     obtain ⟨t, r, k, s, n, w, hbe⟩ : ∃ t r k s n w,
         X.ev b = .own t r k (.acc ⟨[l], .read s (.wait (.reached n)) w⟩) := by
-      obtain ⟨t, n, s, w, h | h⟩ | ⟨t, w, -, h⟩ := block_shape hd hB hrun hx hb.2.2.1
+      obtain ⟨t, n, s, w, h | h⟩ | ⟨t, w, -, h⟩ := block_shape hd hB hrun hx hb.2.1
       · obtain rfl : l = W t := by simpa [Exec.In, Exec.fp, h, Ev.fp] using hbl
         exact ⟨_, _, _, _, _, _, h⟩
       · obtain rfl : l = R := by simpa [Exec.In, Exec.fp, h, Ev.fp] using hbl
@@ -249,7 +249,7 @@ theorem hang_free {D : E → Prop}
     intro b hb hbl hall
     obtain ⟨t, n, w, hbe⟩ : ∃ (t : Th B allocs) (n : Nat) (w : Val),
         X.ev b = .own t (t, 3) 3 (.acc ⟨[R], .read (.strong .acquire .cta) (.wait (.past n)) w⟩) := by
-      obtain ⟨t, n, s, w, h | h⟩ | ⟨t, w, -, h⟩ := block_shape hd hB hrun hx hb.2.2.1
+      obtain ⟨t, n, s, w, h | h⟩ | ⟨t, w, -, h⟩ := block_shape hd hB hrun hx hb.2.1
       · simp [Exec.In, Exec.fp, h, Ev.fp] at hbl
       · exact ⟨t, n, w, h⟩
       · simp [Exec.In, Exec.fp, h, Ev.fp, f8] at hbl
@@ -279,7 +279,7 @@ theorem hang_free {D : E → Prop}
     refine keyW b (W t) hb hbl ⟨t, rfl⟩ fun t' a ha => ?_
     by_contra hna
     obtain ⟨b', hb', hb'a⟩ := hDt a (hthr ha) hna
-    exact absurd (block_before hd hB hrun hx ha hb'.2.2.1 hb'a).1 (by simp)
+    exact absurd (block_before hd hB hrun hx ha hb'.2.1 hb'a).1 (by simp)
   have hwarp : ¬∃ (b' : E) (t : Th B allocs), X.WaitsAt D b' ∧ X.In b' (W t) := fun ⟨b', t, hb', hl⟩ => by
     have := hmin b' hb'
     simp only [hbW, show ∃ t : Th B allocs, X.In b' (W t) from ⟨t, hl⟩, ↓reduceIte] at this
@@ -288,13 +288,13 @@ theorem hang_free {D : E → Prop}
   · refine keyR b hb hbR fun t' a ha => ?_
     by_contra hna
     obtain ⟨b', hb', hb'a⟩ := hDt a (hthr ha) hna
-    exact hwarp ⟨b', t', hb', (block_before hd hB hrun hx ha hb'.2.2.1 hb'a).2⟩
+    exact hwarp ⟨b', t', hb', (block_before hd hB hrun hx ha hb'.2.1 hb'a).2⟩
   have hbarw : ¬∃ b', X.WaitsAt D b' ∧ X.In b' R := fun ⟨b', hb', hl⟩ => by
     have := hmin b' hb'
     simp only [hbW, hbR, hl, ↓reduceIte] at this
     split_ifs at this <;> omega
   -- a reader waits on `flag`
-  obtain ⟨t, n, s, w, h | h⟩ | ⟨t, w, ht, hbe⟩ := block_shape hd hB hrun hx hb.2.2.1
+  obtain ⟨t, n, s, w, h | h⟩ | ⟨t, w, ht, hbe⟩ := block_shape hd hB hrun hx hb.2.1
   · exact absurd ⟨t, by simp [Exec.In, Exec.fp, h, Ev.fp]⟩ hbW
   · exact absurd (by simp [Exec.In, Exec.fp, h, Ev.fp]) hbR
   -- thread 0's init and arrive, done
@@ -306,7 +306,7 @@ theorem hang_free {D : E → Prop}
   have hxs0 := hex0 fun e he => by
     by_contra hne
     obtain ⟨b', hb', hb't⟩ := hwt t0 e he hne
-    obtain ⟨t2, n2, s2, w2, h | h⟩ | ⟨t2, w2, ht2, h⟩ := block_shape hd hB hrun hx hb'.2.2.1
+    obtain ⟨t2, n2, s2, w2, h | h⟩ | ⟨t2, w2, ht2, h⟩ := block_shape hd hB hrun hx hb'.2.1
     · exact hwarp ⟨b', t2, hb', by simp [Exec.In, Exec.fp, h, Ev.fp]⟩
     · exact hbarw ⟨b', hb', by simp [Exec.In, Exec.fp, h, Ev.fp]⟩
     · obtain rfl : t2 = t0 := by simpa [Exec.thOf, h] using hb't
@@ -326,7 +326,7 @@ theorem hang_free {D : E → Prop}
     intro a i x ha hna
     by_contra hnd
     obtain ⟨b', hb', hb'a⟩ := hDt a ⟨_, _, _, _, ha⟩ hnd
-    rcases block_before0 hd hB hrun hx ht0 ha hna hb'.2.2.1 hb'a with hw | hr
+    rcases block_before0 hd hB hrun hx ht0 ha hna hb'.2.1 hb'a with hw | hr
     · exact hwarp ⟨b', t0, hb', hw⟩
     · exact hbarw ⟨b', hb', hr⟩
   let xi : {e // D e} := ⟨i0, hdone hi0 (by simp [Exec.blocks, hi0, Op.blocks, Exec.acc?])⟩
@@ -396,7 +396,8 @@ theorem ends :
       Run ((launch B allocs).env d th.1 th.2) ((launch B allocs).env d th.1 th.2).start rs s → rs.length ≤ 25) ∧
     ¬((launch B allocs).prog d).Hangs := by
   have hB := (KLaunch.line_shape hℓ).2.2.2
-  refine ⟨fun th rs s g => ?_, fun ⟨runs, ⟨hR, _⟩, E, X, D, hx, hh, hth⟩ =>
+  refine ⟨fun th rs s g => ?_, fun ⟨runs, hsched, E, X, D, hx, hh, hth⟩ =>
+    let hR := (Prog.Runs.of_post hsched hth).1
     hang_free hd hB hR hx (fun th => let ⟨s, g, h⟩ := hth th; ⟨s, g, fun hall =>
       hx.exited ((KDecoded.is_of decoded hd).noCancel (by simp [body])) hR (h hall)⟩) hh⟩
   have := (th_annot hd hB th).bound g

@@ -157,12 +157,12 @@ being caused after it (`init_cause`); the multiply's write of D the grant's left
 initial `.unheld` lying before the grant of them (`mma_granted`, `grant_cause`), the free lying after it (`mma_free`); no write that reads
 nothing touches an object's word (`word_obj`). -/
 theorem no_overwrite (hd : decodeKernelText text = .ok d) (h : X.Admitted) :
-    ¬∃ w w', X.co w w' ∧ (∀ x, X.co w x → ¬X.co x w') ∧ (X.wv w).obj ∧ X.WriteOnly w' := by
+    ¬∃ w w', X.co w w' ∧ (∀ x, X.co w x → ¬X.co x w') ∧ (X.wv w).obj ∧ ¬X.Reads w' := by
   classical
-  rintro ⟨w, w', hco, himm, hobj, hw', hrw'⟩
-  obtain ⟨hw, -, l, hwl, hwl'⟩ := h.wf.co_wf w w' hco
+  rintro ⟨w, w', hco, himm, hobj, hrw'⟩
+  obtain ⟨hw, hw', l, hwl, hwl'⟩ := h.wf.co_wf w w' hco
   have hne : w ≠ w' := fun e => h.wf.co_irrefl w (e ▸ hco)
-  have hi' : ¬X.IsInit w' := fun hi => h.co_cycle hco (h.wf.co_init w' w hi hw' hw ⟨l, hwl', hwl⟩ hne.symm)
+  have hi' : ¬X.IsInit w' := fun hi => h.co_cycle hco (h.wf.co_init w' w hi hw ⟨l, hwl', hwl⟩ hne.symm)
   have hinit : ∀ nm p b, l = .byte nm p b → ¬X.IsInit w := by
     rintro nm p b rfl hwi
     simp [init_src hx (l := .byte nm p b) (p := p) rfl hwi hwl] at hobj
@@ -199,7 +199,7 @@ theorem no_overwrite (hd : decodeKernelText text = .ok d) (h : X.Admitted) :
       have hgl' : X.In g (.cell 0 ln col) := by simpa [Exec.In, Exec.fp, hg, Ev.fp] using hgl
       have hwg : w ≠ g := fun e => hgi (e ▸ hwi)
       have hgx : g ≠ w' := fun e => by rw [e, he'] at hg; cases hg
-      exact himm g (h.wf.co_init w g hwi hw hgw ⟨_, hwl, hgl'⟩ hwg)
+      exact himm g (h.wf.co_init w g hwi hgw ⟨_, hwl, hgl'⟩ hwg)
         (h.co_of_cause hgw hw' ⟨_, hgl', hwl'⟩ hgx (grant_cause hA hx hd h hg h00 h32 hi he' hl' ⟨0, ln, col, rfl⟩))
     rcases cell_writer hA hx hw hwi hwl with ⟨t, b, cs, u, ht, hcs, he⟩ | ⟨t, a'', cs, u, ht, hcs, he⟩ |
         ⟨t, i', x', a'', rd', ds', vs', ws', -, -, -, -, he⟩

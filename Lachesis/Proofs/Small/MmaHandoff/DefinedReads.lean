@@ -98,7 +98,7 @@ theorem meet_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {b : E} {w
     (hbi : ¬X.IsInit b) (hbl : X.In b (.meet 0 w m)) : ∃ k, X.rv b = .arrived k := by
   classical
   have hfin := hx.upTo.finite_own (Q := X.Arrival (.meet 0 w m)) fun a ⟨t, r, k, s, u, he⟩ => ⟨t, r, k, _, he⟩
-  exact (word_counted hA hx hd w m).rv_arrived h (A := hfin.toFinset) (fun a => by simp) hb hbi hbl
+  exact (word_counted hA hx hd w m).rv_arrived h (A := hfin.toFinset) (fun a => by simp) hb hbl
 
 omit hA hx in
 /-- **An access that reads nothing is defined** (`Op.defined`). -/
@@ -114,10 +114,9 @@ returns it to a register or feeds it to an operand. -/
 theorem plain_defined (hd : decodeKernelText text = .ok d) (h : X.Admitted) {e : E} (hr : X.Reads e)
     (hobj : X.obj e = false) : ∀ x ∈ X.acc? e, x.2.defined = true := by
   have hi : ¬X.IsInit e := fun ⟨l, v, h'⟩ => by simp [Exec.Reads, Exec.acc?, h'] at hr
-  obtain ⟨-, hnum⟩ := h.wf.rv_wf e hr hi
-  obtain ⟨m, hm, -⟩ := (hnum fun w l hrf => by
+  obtain ⟨m, hm⟩ := (h.wf.rv_wf e hr).number fun w l hrf => by
     obtain ⟨n, hn⟩ := plain_src hA hx hd h hr hi hobj hrf
-    simp [hn, Val.obj]).1
+    simp [hn, Val.obj]
   rcases plain_read hA hx hd hr hi hobj with ⟨t, v, he⟩ | ⟨t, n, v, he⟩ | ⟨t, n, v, -, he⟩ |
       ⟨t32, j, a, fp, op, v, -, -, he, -⟩ | ⟨t, j, l, v, -, -, he⟩ <;>
   · intro x hx'
@@ -165,7 +164,7 @@ state. -/
 theorem bar_defined (hd : decodeKernelText text = .ok d) (h : X.Admitted) {e : E} (hr : X.Reads e) (hi : ¬X.IsInit e)
     (hl : X.In e (.bar 0 0)) : ∀ x ∈ X.acc? e, x.2.defined = true := by
   have hbw := bar_word hA (fun _ => .refl) hx hd
-  obtain ⟨s, hs, hst⟩ := hbw.rv_bar h hr hi hl
+  obtain ⟨s, hs, hst⟩ := hbw.rv_bar h hr hl
   obtain ⟨t, -, ⟨r, k, u, he⟩ | ⟨p, r, k, v, he⟩⟩ := hbw.acc e hl hi <;>
   · simp only [Exec.rv, Exec.acc?, he, Op.mapR, Op.rv?, Option.bind_some, Option.getD_some] at hs
     subst hs
@@ -254,12 +253,12 @@ theorem wait_mbar (hd : decodeKernelText text = .ok d) (h : X.Admitted) {e : E} 
     · simp [Exec.wv, Exec.acc?, hw', Op.mapR]
     · obtain rfl := arrive_rv hA hx hd h h32 hi' hw'
       simp [Exec.wv, Exec.acc?, hw', Access.signal, Upd.eval, Upd.mbStep, MbState.fresh, c1, MbState.txOk]
-  obtain ⟨hobj, -⟩ := h.wf.rv_wf e hr hi
-  obtain ⟨w0, hrf0⟩ := h.wf.rf_total e (.byte "full" (some (0, none)) 0) hr hi (by simp [Exec.In, hfp, full8])
+  have ret := h.wf.rv_wf e hr
+  obtain ⟨w0, hrf0⟩ := h.wf.rf_total e (.byte "full" (some (0, none)) 0) hr (by simp [Exec.In, hfp, full8])
   obtain ⟨s0, hs0⟩ := hsrc _ _ hrf0
-  obtain ⟨w, l, hrf, -, hv⟩ := hobj ⟨w0, _, hrf0, by simp [hs0, Val.obj]⟩
+  obtain ⟨w, l, hrf, hv⟩ := ret.object_source (ret.obj_of hrf0 (by simp [hs0, Val.obj]))
   obtain ⟨s, hs⟩ := hsrc w l hrf
-  exact ⟨s, hv.trans hs⟩
+  exact ⟨s, hv.symm.trans hs⟩
 
 /-- **Every read of `full` is defined** on what it read: a warp-0 lane's wait loop (its parity test and wait) reads an
 mbarrier state, `full`'s init or the commit's arrive-on, never its initial bytes (`init_cause`); the commit's arrive-on

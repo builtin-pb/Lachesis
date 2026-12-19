@@ -122,7 +122,7 @@ def prog : Prog (Fin 4) Nat Nat Loc Reg where
     (fun _ _ => .leftover)
   space := decoded.V.spaceOf
   home := Loc.home
-  answer := decoded.d.answer
+  answer := Front.clcAnswer decoded.d.clusters
 
 theorem layout (t : Fin 4) :
     (prog.env t).locate = decoded.V.locateIn K (t.val / 2) (t.val % 2 * 32) ∧
@@ -447,26 +447,23 @@ open Exec
 variable {I : Ids} {E : Type} {G : Exec I E} {l : I.Loc} {p a : E}
 
 /-- The value read by a singleton allocator update is the value of its coherence predecessor. -/
-theorem read_predecessor (h : G.Admitted) (hr : G.Reads a) (hw : G.Writes a) (hi : ¬G.IsInit a)
+theorem read_predecessor (h : G.Admitted) (hr : G.Reads a) (hw : G.Writes a)
     (ha : G.fp a = [l]) (hp : G.fp p = [l]) (hobj : (G.wv p).obj = true) (hco : G.co p a)
     (hatom : G.AtomicWith p a ∨ ∀ x, ¬G.co x p)
     (cover : ∀ x, G.Writes x → G.In x l → G.co x a → x = p ∨ G.co x p) :
     G.rv a = G.wv p := by
   have ham : G.In a l := by simp [Exec.In, ha]
-  have hpm : G.In p l := by simp [Exec.In, hp]
-  obtain ⟨w, hrf⟩ := h.wf.rf_total a l hr hi ham
+  obtain ⟨w, hrf⟩ := h.wf.rf_total a l hr ham
   obtain ⟨hww, _, hwm, _⟩ := h.wf.rf_wf w l a hrf
-  obtain ⟨hwa, himmediate⟩ := h.atomicity w l a hrf hr hw
-  have hne : p ≠ a := fun e => h.wf.co_irrefl a (e ▸ hco)
+  obtain ⟨hwa, himmediate⟩ := h.rmw_source hrf hw
   have hwp : w = p := by
     rcases cover w hww hwm hwa with he | hbefore
     · exact he
     rcases hatom with hpa | hn
-    · exact (himmediate p (h.wf.co_wf p a hco).1 hpm
-        (fun e => h.wf.co_irrefl p (e ▸ hbefore)) hne hpa ⟨hbefore, hco⟩).elim
+    · exact (himmediate p hpa ⟨hbefore, hco⟩).elim
     · exact (hn w hbefore).elim
   subst w
-  refine h.rv_eq hr hi (fun loc hloc => ?_) (hp.trans ha.symm) (.inl ⟨hobj, by simp [ha]⟩)
+  refine h.rv_eq hr (fun loc hloc => ?_) (hp.trans ha.symm) (.inl ⟨hobj, by simp [ha]⟩)
   obtain rfl : loc = l := by simpa [Exec.In, ha] using hloc
   exact hrf
 
@@ -498,7 +495,7 @@ private theorem atomic {e e' u u'} (h : AllocatorRmw G l e u) (h' : AllocatorRmw
 private theorem reads {e e' u u'} (h : AllocatorRmw G l e u) (h' : AllocatorRmw G l e' u')
     (hadm : G.Admitted) (hobj : (G.wv e').obj = true) (hco : G.co e' e)
     (hc : ∀ x, G.Writes x → G.In x l → G.co x e → x = e' ∨ G.co x e') : G.rv e = G.wv e' :=
-  read_predecessor hadm h.rw.1 h.rw.2.1 h.rw.2.2 h.fp h'.fp hobj hco (.inl (h'.atomic h)) hc
+  read_predecessor hadm h.rw.1 h.rw.2.1 h.fp h'.fp hobj hco (.inl (h'.atomic h)) hc
 
 end AllocatorRmw
 
@@ -544,7 +541,7 @@ private theorem Requests.inputs {z a b f c : E} {baseA baseB baseC addr : Nat}
     have hzx := h.firstWrites x hw (he' ▸ he) hxa
     exact hadm.wf.co_irrefl z (hzx ▸ hx)
   have hra : G.rv a = .tmem TmemState.init :=
-    (read_predecessor hadm h.first.rw.1 h.first.rw.2.1 h.first.rw.2.2 h.first.fp hzf
+    (read_predecessor hadm h.first.rw.1 h.first.rw.2.1 h.first.fp hzf
       (by simp [hzv, Val.obj]) hza (.inr hzfirst) (fun x hw hm hx => .inl (h.firstWrites x hw hm hx))).trans hzv
   have haVal : ∃ mid : TmemState, Upd.eval (.alloc baseA 8) (.tmem TmemState.init) = some (.tmem mid) := by
     refine ⟨⟨TmemState.init.sizes.set baseA 8, 8⟩, ?_⟩
@@ -625,9 +622,9 @@ theorem cluster_barrier_sync (h : G.Admitted) (hc : G.Counted l) {A : Finset E}
   have hwr : G.Writes a := by simp [Exec.Writes, Exec.acc?, arrive, Op.writes]
   have hrel : G.rel a = true := by simp [Exec.rel, Exec.acc?, arrive, Op.rel]
   have hacq : G.acq q = true := by simp [Exec.acq, Exec.acc?, wait, Op.acq]
-  have hstrong : G.MorallyStrong a q := MorallyStrong.of_acc arrive wait (.inr ⟨rfl, rfl,
-    by simpa [Exec.ScopeIncludes, Exec.scope, Exec.scope?, Exec.acc?, Op.scope?, arrive] using same,
-    by simpa [Exec.ScopeIncludes, Exec.scope, Exec.scope?, Exec.acc?, Op.scope?, wait] using same.symm⟩)
+  have hstrong : G.MorallyStrong a q := MorallyStrong.of_acc arrive wait (.inr ⟨
+    by simpa [Exec.ScopeIncludes, Exec.scope?, Exec.acc?, Op.scope?, arrive] using same,
+    by simpa [Exec.ScopeIncludes, Exec.scope?, Exec.acc?, Op.scope?, wait] using same.symm⟩)
   obtain ⟨tz, rz, kz, sz, vz, hez⟩ := (cover z).1 hz
   have finalHop : (∃ loc, G.rf z loc q) ∧ G.AtomicWith z q := ⟨⟨l, hzq⟩,
     AtomicWith.of_obj hez wait rfl rfl⟩
@@ -639,7 +636,7 @@ theorem cluster_barrier_sync (h : G.Admitted) (hc : G.Counted l) {A : Finset E}
         (fun e he => let ⟨te, re, ke, se, ve, he⟩ := (cover e).1 he
           ⟨te, re, ke, se, .rendezvousArrive, ve, he, rfl, by intro v; cases v <;> simp [Upd.eval]⟩)
       exact .tail (count.chain h a ha z hz hco) finalHop
-  refine Sync.of_obs obs hwr hrel (heads_own wait rfl (h.blocks_answers wait rfl) (fun _ => hacq))
+  refine Sync.of_obs obs hrel (heads_own wait rfl fun _ => rfl)
     hacq hstrong ?_
   intro eq
   have hwq : G.Writes q := eq ▸ hwr
@@ -666,16 +663,14 @@ theorem split_not_hang {peer : E} (done : D e) (waiting : ¬D peer) (grant : (G.
   intro hh
   exact waiting (hh.2.2.2.2.2.1 peer e done grant (by rw [same]))
 
-/-- With all enablers done, a missing allocator state cannot witness a failed room test. -/
+/-- A missing allocator state cannot witness a failed room test. -/
 theorem missing_state {peer : E} {g : (I.Th × I.Rec) × Nat} {H : Exec I {x // D x}}
     (grant : G.grant? e = some g) (same : G.grant? peer = some g)
-    (ready : ∀ a, G.Enables a e → D a)
     (missing : ∀ w l, G.In peer l → H.Writes w → H.In w l →
       ¬(∀ z, H.Writes z → H.In z l → ¬H.co w z)) :
     ¬G.Blocked D H e := by
-  rintro (⟨a, ha, hna⟩ | h)
-  · exact hna (ready a ha)
-  simp only [grant, Option.elim] at h
+  intro h
+  simp only [Exec.Blocked, grant, Option.elim] at h
   obtain ⟨xs, cover, last, -⟩ := h
   obtain ⟨⟨p, v⟩, hmem, hp⟩ := List.mem_map.mp ((cover peer).mpr (by rw [same]; rfl))
   change p = peer at hp
@@ -687,12 +682,11 @@ theorem missing_state {peer : E} {g : (I.Th × I.Rec) × Nat} {H : Exec I {x // 
 still take that half. This uses the progress test on the grant, including its alternative base. -/
 theorem guessed_zero {t : I.Th} {q : I.Rec} {i : Nat} {l : I.Loc} {v : Val} {H : Exec I {x // D x}}
     (he : G.ev e = .own t q i (.acc ⟨[l], .rmw .weak (.alloc 0 8) (some (.wait (.room 8))) v⟩))
-    (ready : ∀ a, G.Enables a e → D a)
     (free : ∀ x, (G.grant? x).map Prod.fst = some (t, q) → ∀ a l, G.In x l → H.Writes a → H.In a l →
       (∀ w, H.Writes w → H.In w l → ¬H.co a w) → H.wv a = .tmem highHole ∨ H.wv a = .tmem TmemState.init) :
     ¬G.Blocked D H e := by
   have ge : G.grant? e = some ((t, q), 8) := by simp [Exec.grant?, he]
-  apply Exec.grant_not_blocked ge ready (show 8 ∈ List.range allocUnits by decide)
+  apply Exec.grant_not_blocked ge (show 8 ∈ List.range allocUnits by decide)
   intro x hg a m hm hw hi hc
   rcases free x hg a m hm hw hi hc with h | h
   · exact ⟨_, h, common_high.2.1⟩
@@ -715,9 +709,7 @@ theorem complementary_blocked {H : Exec I {x // D x}} {peer : E} {t : I.Th} {q :
       (hc : ∀ w, H.Writes w → H.In w loc → ¬H.co a w) (hv : H.wv a = .tmem s) :
       H.Returns (fun w l => G.In x l ∧ H.Writes w ∧ H.In w l ∧
         ∀ w', H.Writes w' → H.In w' l → ¬H.co w w') (G.fp x) (.tmem s) := by
-    have ho : (H.wv a).obj = true := by rw [hv]; rfl
-    exact ⟨fun _ => ⟨a, loc, ⟨hx, hw, hi, hc⟩, ho, hv.symm⟩,
-      fun all => (Bool.false_ne_true ((all a loc ⟨hx, hw, hi, hc⟩).symm.trans ho)).elim⟩
+    exact .inl ⟨rfl, a, loc, ⟨hx, hw, hi, hc⟩, hv.symm⟩
   obtain ⟨a, haw, hai, hac, hav⟩ := leftLast
   obtain ⟨c, hcw, hci, hcc, hcv⟩ := rightLast
   obtain ⟨s, hcv, noRoom⟩ : ∃ s, H.wv c = .tmem s ∧ Val.commonRoom [.tmem lowHole, .tmem s] 8 = false := by
@@ -727,8 +719,7 @@ theorem complementary_blocked {H : Exec I {x // D x}} {peer : E} {t : I.Th} {q :
   have ge : G.grant? e = some ((t, q), 8) := by simp [Exec.grant?, he]
   have gp : G.grant? peer = some ((t, q), 8) := by simp [Exec.grant?, hp]
   have blocked (x : E) (hx : G.grant? x = some ((t, q), 8)) : G.Blocked D H x := by
-    right
-    simp only [hx, Option.elim]
+    simp only [Exec.Blocked, hx, Option.elim]
     refine ⟨[(e, .tmem lowHole), (peer, .tmem s)], ?_, ?_, noRoom⟩
     · intro y
       simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
@@ -800,7 +791,7 @@ theorem free_last (hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {D : E → P
     (cause_of_po hro' hB hF (.inl hbf))
   have coAF : H.co A F := hH.wf.co_trans _ _ _ coAB coBF (ov rA.fp rF.fp)
   have coZ {x : {e // D e}} (hx : H.Writes x) (hl : H.fp x = [l]) (hn : x ≠ Z) : H.co Z x :=
-    hH.wf.co_init Z x hZi hZw hx (ov hZf hl) (Ne.symm hn)
+    hH.wf.co_init Z x hZi hx (ov hZf hl) (Ne.symm hn)
   have hnZa : A ≠ Z := fun e => rA.rw.2.2 (e ▸ hZi)
   have hnZb : B ≠ Z := fun e => rB.rw.2.2 (e ▸ hZi)
   have hnZf : F ≠ Z := fun e => rF.rw.2.2 (e ▸ hZi)
@@ -824,7 +815,7 @@ theorem free_last (hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {D : E → P
     · exact hH.co_cycle hx coZB
     · exact hH.co_cycle hx (hH.wf.co_trans _ _ _ coZA coAF (ov hZf rF.fp))
   have hra : H.rv A = .tmem TmemState.init :=
-    (read_predecessor hH rA.rw.1 rA.rw.2.1 rA.rw.2.2 rA.fp hZf (by simp [hZv, Val.obj]) coZA (.inr zfirst)
+    (read_predecessor hH rA.rw.1 rA.rw.2.1 rA.fp hZf (by simp [hZv, Val.obj]) coZA (.inr zfirst)
       (fun x hw hl hx => by
         rcases four x hw hl with rfl | rfl | rfl | rfl
         · exact .inl rfl
@@ -1427,13 +1418,12 @@ theorem common : highHole.fits 0 1 = false ∧ highHole.fits 8 1 = true ∧
 all done writes, whatever coherence order the execution of the cut gives them. -/
 private theorem room_at_eight {I : Ids} {E : Type} {G : Exec I E} {D : E → Prop}
     (g : (I.Th × I.Rec) × Nat)
-    (ready : ∀ b, G.WaitsAt D b → G.grant? b = some g ∧ ∀ a, G.Enables a b → D a)
+    (grant : ∀ b, G.WaitsAt D b → G.grant? b = some g)
     (room : ∀ x, (G.grant? x).map Prod.fst = some g.1 → ∀ a l, D a → G.In x l → G.Writes a → G.In a l →
       (match G.wv a with | .tmem s => s.fits 8 g.2 | _ => false) = true) : ¬G.HangAt D := by
   rintro ⟨-, -, -, waiting, ⟨e, he, hn⟩, -, H, hr, -, blocked⟩
   obtain ⟨b, hb, -⟩ := waiting e he hn
-  obtain ⟨hg, en⟩ := ready b hb
-  refine Exec.grant_not_blocked hg en (show 8 ∈ List.range allocUnits by decide) ?_ (blocked b hb)
+  refine Exec.grant_not_blocked (grant b hb) (show 8 ∈ List.range allocUnits by decide) ?_ (blocked b hb)
   intro x hx a l hm hw hi _
   rw [hr.wv]
   have fit := room x hx a.val l a.property hm ((hr.Writes a).mp hw) ((hr.In a l).mp hi)

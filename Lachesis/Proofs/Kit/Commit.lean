@@ -74,16 +74,16 @@ theorem proxy_async {x i : E} {a : Access I.Loc E .unit} {c : AsyncOp} (hx : G.e
 /-- **A commit reports its thread's earlier MMAs.** The arrive-on of a `tcgen05.commit` issued at `i` reports each
 access of an operation issued at `j` before it whose issue is committed (an MMA, a `tcgen05.cp`: S:45128–45135). -/
 theorem commit_reports {x j i s : E} {c : AsyncOp} {fp : List I.Loc} {st : Strength (Rd × Wr)} {v : Val}
-    (hx : G.Issued x j c) (hacc : G.IsBodyAccess x) (hc : c.committed = true) (hpo : G.po j i)
+    (hx : G.Issued x j c) (hacc : G.obj x = false) (hc : c.committed = true) (hpo : G.po j i)
     (hi : G.asyncOp i = some .commit) (hs : G.ev s = .unit i ⟨fp, .rmw st (.mb 1 0) none v⟩) : G.CompletedBy x s :=
-  ⟨hacc, .inr ⟨hacc, j, c, hx, by simp [TrackedByArm, hs, hpo, hi, hc, Op.obj, Upd.obj]⟩⟩
+  ⟨hacc, .inr ⟨j, c, hx, by simp [TrackedByArm, hs, hpo, hi, hc]⟩⟩
 
 /-- **A `tcgen05.wait::ld` reports its thread's earlier loads.** The completion `s` of a `tcgen05.wait::ld` reports each
 access of a `tcgen05.ld` issued at `j` before it (S:42140–42141): the edge from a load's read of a cell to what follows
 the wait (a before-fence, a barrier, the free). -/
-theorem ld_reports {y j s : E} {t : I.Th} {r : I.Rec} {k : Nat} (hy : G.Issued y j .tcLd) (hacc : G.IsBodyAccess y)
+theorem ld_reports {y j s : E} {t : I.Th} {r : I.Rec} {k : Nat} (hy : G.Issued y j .tcLd) (hacc : G.obj y = false)
     (hpo : G.po j s) (hs : G.ev s = .own t r k (.asyncWait .tcLd)) : G.CompletedBy y s :=
-  ⟨hacc, .inr ⟨hacc, j, .tcLd, hy, by simp [TrackedByArm, hs, hpo]⟩⟩
+  ⟨hacc, .inr ⟨j, .tcLd, hy, by simp [TrackedByArm, hs, hpo]⟩⟩
 
 /-- **An exit's causality.** An access `x` with an exit `s` is caused before every access `y` of an operation whose
 issue `i` `s` reaches in base causality, both of one proxy, generic or performed in one CTA (`ProxyPreserved`'s first
@@ -91,7 +91,7 @@ arm, S:7346–7351), given `x ≠ y`. With `BaseAcyclic` on base
 causality alone, the issue edge and the completion are no steps of the order, so `x ≠ y` no longer follows from the
 cycle closing: the caller supplies it (an MMA's write and the `tcgen05.ld`'s read differ by kind). The
 after-fence-to-issue step of `BasePath` is program order with no execution-precedence counterpart (the after-fence waits
-for nothing), so `Time` does not close this cycle. -/
+for nothing), so No Thin Air does not close this cycle. -/
 theorem exit_cause {x s i y : E} (hx : G.CarriedBy x s) (hb : G.BasePath s i) (hy : G.IssueEdge i y)
     (hne : x ≠ y) (hp : G.proxy x = G.proxy y) (hc : G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) : G.Cause x y :=
   .inl ⟨hne, .inl ⟨⟨s, i, .single hx, .single hy, .single hb⟩, hp, hc⟩⟩
@@ -103,22 +103,22 @@ theorem tcgen05_of_asyncOp {i : E} {c : AsyncOp} (h : G.asyncOp i = some c) : G.
 
 /-- **A reported access reaches past an after-fence.** An access `x` the signal `s` reports (the multiply's write) is
 caused before the access `y` of an operation issued at `i` (the `tcgen05.ld`), where `s` synchronizes with an event `q`
-that starts no asynchronous `tcgen05` operation (the wait), `q` is program-ordered before an after-fence `f` and `f`
-before `i`, a `tcgen05` instruction (`CausalPo`: anything but an asynchronous start passes to the after-fence, which
+(the wait), `q` is program-ordered before an after-fence `f` and `f`
+before `i`, a `tcgen05` instruction (`CausalPo`: every earlier instruction passes to the after-fence, which
 passes to later `tcgen05` instructions only, D-ORD); both accesses of one proxy, generic or performed in one CTA (`exit_cause`). -/
 theorem rep_after_fence {x s q f i y : E} (hx : G.CompletedBy x s) (hsq : G.Sync s q)
-    (hqf : G.po q f) (hq : G.startsTcgen05 q = false) {t : I.Th} {r : I.Rec} {k : Nat}
+    (hqf : G.po q f) {t : I.Th} {r : I.Rec} {k : Nat}
     (hf : G.ev f = .own t r k (.fence .tcAfter)) (hfi : G.po f i) (hti : G.tcgen05 i = true) (hy : G.IssueEdge i y)
     (hne : x ≠ y) (hp : G.proxy x = G.proxy y) (hc : G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) : G.Cause x y := by
   -- a signal and a completion are no `fence.mbarrier_init`
   have hs : ¬G.IsMbarInitFence s := by
     rintro ⟨t, r, k, hf⟩
-    rcases hx with ⟨-, ⟨-, i', a', hsig, -⟩ | ⟨-, j, c, -, harm⟩⟩
-    · rw [hf] at hsig; cases hsig
+    rcases hx.2 with ⟨-, hsig⟩ | ⟨j, c, -, harm⟩
+    · simp [obj, acc?, hf] at hsig
     · simp [TrackedByArm, hf] at harm
   exact exit_cause (.inl hx)
-    ((Sync.base hsq hs).trans ((CausalPo.base ⟨hqf, by simp [hq], by simp [tcAfterFence, hf]⟩).trans
-      (CausalPo.base ⟨hfi, by simp [startsTcgen05, hf], .inl (by rw [hti]; simp [tcgen05, hf])⟩))) hy hne hp hc
+    ((Sync.base hsq hs).trans ((CausalPo.base ⟨hqf, by simp [tcAfterFence, hf]⟩).trans
+      (CausalPo.base ⟨hfi, .inl (by rw [hti]; simp [tcgen05, hf])⟩))) hy hne hp hc
 
 /-- **The hand-off through an mbarrier.** On an mbarrier initialized by `i0` whose writes after it are arrivals `A`
 (`LemSync.mb_obs_all`'s premises), an access `x` that an arrival `s ∈ A` reports (the multiply's write, reported by the
@@ -139,12 +139,12 @@ theorem mb_rep_after_fence [DecidableEq E] (h : G.Admitted) {A : Finset E} {i0 :
     (hfi : G.po f i) (hti : G.tcgen05 i = true) (hy : G.IssueEdge i y)
     (hne : x ≠ y) (px : G.proxy x = .generic) (py : G.proxy y = .generic) : G.Cause x y := by
   have hrd : G.Reads q := by simp [Exec.Reads, Exec.acc?, hq, Op.reads]
-  have hsync := LemSync.handoff_sync h (harr s hsA).2.1 hrel hq hacq
+  have hsync := LemSync.handoff_sync (harr s hsA).2.1 hrel hq hacq
     (LemSync.mb_obs_all (da := fun _ => 1) (dt := fun _ => 0) h hw hi0 hci harr hs
       (fun S hS => ⟨by simpa using (Finset.card_le_card hS).trans hc, by simp [MbState.txOk], .inl (by simp)⟩)
       (fun S hS h1 _ => Finset.eq_of_subset_of_card_le hS (by simp at h1; omega)) hq hql s hsA)
     (hs s hsA q hrd hql (not_init_own hq))
-  exact rep_after_fence hx hsync hqf (by simp [startsTcgen05, hq]) hf hfi hti hy hne (px.trans py.symm) (.inl px)
+  exact rep_after_fence hx hsync hqf hf hfi hti hy hne (px.trans py.symm) (.inl px)
 
 /-- **A read between two writes reads the first.** A read `y` of byte `l` (not `ld.global.nc`) caused after a write `x`
 of it, where every other non-initial write of `l` is caused before `x` or after `y`, reads `l` from `x`: the byte has a
@@ -152,7 +152,7 @@ source (`rf_total`), and that source is `x` (`LemLast.reads_last`). -/
 theorem rf_between (h : G.Admitted) {x y : E} {l : I.Loc} (hy : G.Reads y) (hyl : G.In y l) (hyi : ¬G.IsInit y)
     (hyn : ¬G.IsNc y) (hx : G.Writes x) (hxl : G.In x l) (hxi : ¬G.IsInit x) (hne : x ≠ y) (hxy : G.Cause x y)
     (hw : ∀ w, G.Writes w → G.In w l → ¬G.IsInit w → w ≠ x → G.Cause w x ∨ G.Cause y w) : G.rf x l y := by
-  obtain ⟨w, hrf⟩ := h.wf.rf_total y l hy hyi hyl
+  obtain ⟨w, hrf⟩ := h.wf.rf_total y l hy hyl
   obtain rfl := LemLast.reads_last h hrf hyi hyn hx hxl hxi hne hxy fun w' hw' hl' hi' hne' _ => hw w' hw' hl' hi' hne'
   exact hrf
 

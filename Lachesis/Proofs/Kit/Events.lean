@@ -233,7 +233,7 @@ theorem Prog.Executes.access_order (hx : P.Executes runs G) {a b : E} {t : Th} {
     {x y : Op Empty .thread} (ha : G.ev a = .own t (t, i) k (.acc ⟨fp, x⟩)) (hb : G.ev b = .own t (t, i') k' (.acc ⟨fp', y⟩))
     (h : i < i' ∨ (i = i' ∧ k < k')) : G.CausalPo a b := by
   obtain ⟨-, -, -, -, hro, -⟩ := hx
-  exact ⟨Prog.po_own hro ha hb h, by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, ha, hb]⟩
+  exact ⟨Prog.po_own hro ha hb h, by simp [Exec.tcgen05, Exec.tcAfterFence, ha, hb]⟩
 
 /-- **A thread event's CTA** is its thread's. -/
 theorem Prog.Executes.own_cta (hx : P.Executes runs G) {e : E} {t : Th} {r : Th × Nat} {k : Nat} {x : Ev L}
@@ -342,7 +342,7 @@ theorem access_order {a b : E} {t : Th} {i i' k k' : Nat} {fp fp' : List L} {x y
     (ha : G.ev a = .own t (t, i) k (.acc ⟨fp, x⟩)) (hb : G.ev b = .own t (t, i') k' (.acc ⟨fp', y⟩))
     (h : i < i' ∨ (i = i' ∧ k < k')) : G.CausalPo a b := by
   obtain ⟨-, -, -, -, hro, -⟩ := hx
-  exact ⟨Prog.po_own hro ha hb h, by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, ha, hb]⟩
+  exact ⟨Prog.po_own hro ha hb h, by simp [Exec.tcgen05, Exec.tcAfterFence, ha, hb]⟩
 
 /-- A thread event's CTA is its thread's (`Prog.Executes.own_cta`). -/
 theorem own_cta {e : E} {t : Th} {r : Th × Nat} {k : Nat} {x : Ev L} (he : G.ev e = .own t r k x) :
@@ -396,9 +396,11 @@ theorem po_at {a b : E} (hpo : G.po a b) {t t' : Th} {i i' k k' : Nat} {x y : Ev
   · exact ⟨rfl, .inl h⟩
   · exact ⟨rfl, .inr ⟨congrArg Prod.snd h, h'⟩⟩
 
-/-- **Program order is transitive** (it is by position). -/
-theorem po_trans {a b e : E} (h1 : G.po a b) (h2 : G.po b e) : G.po a e := by
-  obtain ⟨-, -, -, -, hro, -⟩ := hx
+end Prog.ExecutesUpTo
+
+/-- Program order is transitive when records are ordered by position. -/
+theorem Prog.po_trans (hro : G.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {a b e : E}
+    (h1 : G.po a b) (h2 : G.po b e) : G.po a e := by
   obtain ⟨t, r, r', k, k', x, y, ha, hb, h1⟩ := h1
   obtain ⟨t', s, s', j, j', x', z, hb', he, h2⟩ := h2
   rw [hb] at hb'
@@ -411,6 +413,17 @@ theorem po_trans {a b e : E} (h1 : G.po a b) (h2 : G.po b e) : G.po a e := by
   · exact .inl ⟨h2a, h2b⟩
   · exact .inr ⟨rfl, h1.trans h2⟩
 
-end Prog.ExecutesUpTo
+theorem Prog.ExecutesUpTo.po_trans (hx : P.ExecutesUpTo runs G) {a b e : E}
+    (h1 : G.po a b) (h2 : G.po b e) : G.po a e := by
+  obtain ⟨-, -, -, -, hro, -⟩ := hx
+  exact Prog.po_trans hro h1 h2
+
+theorem Exec.CommitsBetween.po {bulk k} {j b : E} (hc : G.CommitsBetween bulk j b k)
+    (hro : G.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) : G.po j b := by
+  induction k generalizing j with
+  | zero => exact hc
+  | succ k ih =>
+    obtain ⟨c,hp,_,hr⟩ := hc
+    exact Prog.po_trans hro hp (ih hr)
 
 end Lachesis

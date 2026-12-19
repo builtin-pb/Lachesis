@@ -77,8 +77,8 @@ private theorem pending (hd : decodeKernelText text = .ok d) (hr : (ℓ.prog d).
     (hx : (ℓ.prog d).Executes runs G) (ht : Trace d f) {b : E} (hb : G.WaitsAt D b) :
     (∃ l, G.In b l ∧ ¬OffWord l) ∨ (∃ c, G.In b (.alloc c)) ∨
       ∃ c w m, G.In b (.meet c w m) := by
-  obtain ⟨t,_,k,x,he⟩ := hb.1
-  have hbl := hb.2.2.1
+  obtain ⟨t,_,k,x,he⟩ := hb.thread
+  have hbl := hb.2.1
   cases x <;> simp only [Exec.blocks,Exec.acc?,he] at hbl <;> try cases hbl
   case acc a =>
     have hba : a.op.blocks := by simpa using hbl

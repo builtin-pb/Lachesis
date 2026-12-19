@@ -38,13 +38,14 @@ def arity : R Nat := do pure ((← one [("v2", 2), ("v4", 4), ("v8", 8)]).getD 1
 
 /-- The window of an access. A 256-bit access, `.v8` of a 32-bit type or `.v4` of a 64-bit one, is in `.global`, its
 generic addressing pointing to `.global` only (S:17880–17889, S:18120–18128, S:18381–18389). It is ill-formed in
-another space, as is a `.v8` of another type, which is no 256-bit access (S:17880–17882, S:18120–18122,
-S:18381–18383). -/
+another space (ptxas 13.3: "global state space expected"). Refused by name: a `.v8` of another type, which PTX supports
+only for 32-bit types (S:17880–17882, S:18120–18122, S:18381–18383) and ptxas 13.3 rejects for 64-bit ones, yet takes
+in `st.global.v8.b16` (and crashes on the load). -/
 def wideOf (n : Nat) (t : PTX.Ty) (w : Win) : R Win :=
   if n * t.width == 256 then match w with
     | .generic | .sp .global => pure (.sp .global)
     | _ => refuse "ill-formed: a 256-bit access outside .global (S:17880-17889, S:18120-18128, S:18381-18389)"
-  else if n == 8 then refuse "ill-formed: .v8 of a type other than a 32-bit one (S:17880-17882, S:18120-18122, S:18381-18383)"
+  else if n == 8 then refuse ".v8 of a type other than a 32-bit one, which PTX does not support (S:17880-17882, S:18120-18122, S:18381-18383)"
   else pure w
 
 /-- `.level::prefetch_size` (`.L2::64B`, `.L2::128B` or `.L2::256B`), "treated as a performance hint only"
@@ -54,6 +55,18 @@ name elsewhere: it "may only be used with .global state space and with generic a
 def prefetchSize (w : Win) : R Unit := do
   if (← oneOf ["L2::64B", "L2::128B", "L2::256B"]).isSome && w != .sp .global then
     refuse "a prefetch size without .global (generic addressing off .global undefined, S:17916-17918)"
+
+/-- `.level1::eviction_priority` and `.level2::eviction_priority` (S:17781–17797, S:18089–18095, S:18304–18319),
+"treated as a performance hint" (S:16961–16963): read with no meaning where the access names `.global` (`w`), as
+`.level2`'s only on a 256-bit access (`wide`; S:17893–17898, S:18133–18138, S:18394–18399). Refused by name elsewhere:
+it "is supported for .global state space and generic addresses where the address points to .global state space"
+(S:16961–16963), and nothing here checks where a generic address points. -/
+def evictionPriority (w : Win) (wide : Bool) : R Unit := do
+  let l1 ← oneOf ["L1::evict_normal", "L1::evict_unchanged", "L1::evict_first", "L1::evict_last", "L1::no_allocate"]
+  let l2 ← oneOf ["L2::evict_normal", "L2::evict_first", "L2::evict_last"]
+  if l2.isSome && !wide then throw ".level2::eviction_priority on an access other than a 256-bit one (S:17893-17898)"
+  if (l1.isSome || l2.isSome) && w != .sp .global then
+    refuse "an eviction priority without .global (supported where the address points to .global, S:16961-16963)"
 
 /-- The qualifiers `ld` and `st` share (S:17779–17801, S:18303–18325), as `atomic` reads those of `atom` and `red`: the
 `.sem` with its scope (`strengthOf`: none, `.weak`, `.volatile`, `.relaxed` or the form's own order `own`), the state
@@ -67,7 +80,7 @@ def access {O : Type} (relaxed : O) (own : String × O) (wins : List (String × 
   let w := (← one wins).getD .generic
   let n ← arity
   let t ← ty memTys
-  unless semS.all (· == "weak") || (match w with
+  unless (s matches .weak) || (match w with
     | .generic | .sp .global | .sp .shared | .cluster => true
     | .sp .local => semS == some "volatile"
     | _ => false) do
@@ -76,12 +89,43 @@ def access {O : Type} (relaxed : O) (own : String × O) (wins : List (String × 
     refuse "a strong or vector .b128 access (beyond the memory model's 64-bit scalars, S:6857–6858)"
   pure (semS, s, w, n, t)
 
+/-- `ld.param{::func}{.vec}.type d, [a]` and `st.param{::func}{.vec}.type [a], b` (S:17818–17826, S:18339) of a call's
+frame variable `a` (`Bind.frame`, its bytes `bs` from `a`'s offset on): element `i` is the type's `k` bytes from `i·k`,
+lowest first. A load packs them into its register (`packInto`), sign-extending a signed type in a wider one as `ld`
+does (S:17946–17949); a store splits its source into them (`Instr.unpack`), a wider source register cut to the type
+(S:8053–8067). A predicated one is refused by name (`SURFACE.md`, Refusals by name): PTX forbids predicating one
+that passes an argument or reads a return (S:18341, S:17830–17831), and a device function's formal is its call's
+variable. An access with `.param::entry`, which "must be a kernel parameter address, otherwise behavior is undefined"
+(S:17826–17827), or with a `.sem`, cache operator or hint, is not covered. -/
+def frameAccess (load : Bool) (bs : List Reg) : Form := do
+  need "state space" [("param", ()), ("param::func", ())]
+  if (← read).guarded then refuse "a predicated ld.param or st.param of a call's .param variable (S:18341, S:17830-17831)"
+  let n := (← one [("v2", 2), ("v4", 4)]).getD 1
+  let t ← ty memTys
+  let k := t.width / 8
+  if bs.length < n * k then throw "an access past the end of a .param variable"
+  let byteAt := fun (i : Nat) => (bs.drop (i * k)).take k
+  if load then
+    let xs ← vecOf n (← next)
+    let rw ← regWidth t xs
+    let ds ← xs.mapM (dstOf (.bits rw))
+    let _ ← next
+    let ext := if t.signed && rw != t.width then ds.map fun d => Instr.alu (.cvt rw t.width true) d [.reg d] else []
+    pure (.ins ((ds.zipIdx.flatMap fun (d, i) => packInto 8 d ((byteAt i).map .reg)) ++ ext))
+  else
+    let _ ← next
+    let xs ← vecOf n (← next)
+    let rw ← regWidth t xs
+    let ss ← xs.mapM (srcOf (t.at rw))
+    pure (.ins (ss.zipIdx.map fun (s, i) => .unpack 8 (byteAt i) s))
+
 /-- `ld{.sem.scope}{.ss}{.cop}{.vec}.type d, [a]` (S:17779–17801) and `ld.global{.cop}.nc{.vec}.type d, [a]`
 (S:18086–18092): one access of the type's size per element (S:6857–6860). The destination registers have the type's
 width or, for an integer or bit-size type, a wider one; a signed value is sign-extended after the load (S:17946–17949,
 S:8673–8675). `.nc` is a read the memory model does not order (`Instr.ldNc`), and a cache operator is a hint
 (S:16856–16858). A kernel parameter may be addressed with `.param` or `.param::entry` (S:17818–17826). The `.sem`,
-space, vector and type are read as `st`'s (`access`), and a prefetch size is a hint (`prefetchSize`). Refused by name:
+space, vector and type are read as `st`'s (`access`), and a prefetch size and an eviction priority are hints
+(`prefetchSize`, `evictionPriority`). Refused by name:
 a sink element (S:17902–17910), and `ld.const` (S:3009–3010; a module's `.const` variables are laid out nowhere,
 `decodeKernelText`).
 
@@ -97,50 +141,50 @@ Tests: `litmus/memory/b128-racing-stores-halves-from-two-writers-races` and its 
 `v2-u64-racing-stores-halves-from-two-writers-races`: the model judges both bad (a race), forbidding the first's
 outcome and admitting the second's. -/
 def ld : Form := do
-  refuseQ (· == "const") "ld.const (S:3009-3010)"
-  let nc ← flag "nc"
-  let (semS, s, w, n, t) ← access Rd.relaxed ("acquire", .acquire) (spaceWins ++ [("param", .sp .param), ("param::entry", .sp .param)])
-  prefetchSize w
-  if semS.all (· == "weak") then  -- only a weak load names one (S:17779-17800; ptxas rejects .acquire with .cg)
-    ignore (if nc then ["ca", "cg", "cs"] else ["ca", "cg", "cs", "lu", "cv"])
-      "a cache operator, a performance hint that does not change the memory consistency behavior (S:16856-16858)"
-  if nc && (semS.isSome || w != .sp .global) then throw "ld.nc is ld.global.nc without .sem"
-  let xs ← vecOf n (← next)
-  if xs.any (· matches .sink) then
-    refuse "a load's sink `_` element (its location is not read, S:17902–17910; `Instr.ld` reads each element)"
-  let rw ← regWidth t xs
-  let ds ← xs.mapM (dstOf (.bits rw))
-  let a ← mem w
-  let ext := if t matches .s _ then
-    if rw != t.width then ds.map fun d => Instr.alu (.cvt rw t.width true) d [.reg d] else [] else []
-  let ww ← wideOf n t w
-  pure (.ins ((if nc then Instr.ldNc (t.width / 8) ds a else .ld s ww (t.width / 8) ds a) :: ext))
+  match ← frameAt? (← getThe Rest).opds[1]? with
+  | some bs => frameAccess true bs
+  | none =>
+    refuseQ (· == "const") "ld.const (S:3009-3010)"
+    let nc ← flag "nc"
+    let (semS, s, w, n, t) ← access Rd.relaxed ("acquire", .acquire) (spaceWins ++ [("param", .sp .param), ("param::entry", .sp .param)])
+    prefetchSize w
+    evictionPriority w (n * t.width == 256)
+    if s matches .weak then  -- only a weak load names one (S:17779-17800; ptxas rejects .acquire with .cg)
+      ignore (if nc then ["ca", "cg", "cs"] else ["ca", "cg", "cs", "lu", "cv"])
+        "a cache operator, a performance hint that does not change the memory consistency behavior (S:16856-16858)"
+    if nc && (semS.isSome || w != .sp .global) then throw "ld.nc is ld.global.nc without .sem"
+    let xs ← vecOf n (← next)
+    if xs.any (· matches .sink) then
+      refuse "a load's sink `_` element (its location is not read, S:17902–17910; `Instr.ld` reads each element)"
+    let rw ← regWidth t xs
+    let ds ← xs.mapM (dstOf (.bits rw))
+    let a ← mem w
+    let ext := if t.signed && rw != t.width then ds.map fun d => Instr.alu (.cvt rw t.width true) d [.reg d] else []
+    let ww ← wideOf n t w
+    pure (.ins ((if nc then Instr.ldNc (t.width / 8) ds a else .ld s ww (t.width / 8) ds a) :: ext))
 
 /-- `st{.sem.scope}{.ss}{.cop}{.vec}.type [a], b` (S:18303–18325): one access of the type's size per element, from
 sources of one width (registers or literals: D-LIT, `vecOf`). The `.sem`, space, vector and type are read as `ld`'s
-(`access`). An `st.param{::func}` (S:18339–18341) to a call's argument (`Bind.arg`) decodes to no line, since no call
-the front end takes reads it (D-RT); its sources are read as `st`'s and dropped. Refused by name: `st.param` to any
-other variable, a kernel parameter included (read-only, S:2921–2928). A weak `.b128` is one access of 16 bytes
-(D-B128, at `ld`). -/
+(`access`), and an eviction priority is a hint (`evictionPriority`). An `st.param{::func}` writes a call's frame variable
+(`frameAccess`). Refused by name: `st.param` to any other variable, a kernel parameter included (read-only,
+S:2921–2928). A weak `.b128` is one access of 16 bytes (D-B128, at `ld`). -/
 def st : Form := do
-  refuseQ (· == "async") "st.async (S:18538)"
-  refuseQ (· == "bulk") "st.bulk (S:18753-18800)"
-  if (← oneOf ["param", "param::func"]).isSome then
-    let n := (← one [("v2", 2), ("v4", 4)]).getD 1
-    let t ← ty (PTX.types.map (·.1))
-    let (x, _) ← addrOf "an address" (← next)
-    let some .arg := (← read).name x | refuse "st.param{::func} to a variable other than a call's argument (S:18339-18341, S:2921-2928)"
+  match ← frameAt? (← getThe Rest).opds[0]? with
+  | some bs => frameAccess false bs
+  | none =>
+    refuseQ (· == "async") "st.async (S:18538)"
+    refuseQ (· == "bulk") "st.bulk (S:18753-18800)"
+    if (← oneOf ["param", "param::func"]).isSome then
+      refuse "st.param{::func} to a variable other than a call's .param variable (S:18339-18341, S:2921-2928)"
+    let (_, s, w, n, t) ← access Wr.relaxed ("release", .release) spaceWins
+    evictionPriority w (n * t.width == 256)
+    if s matches .weak then
+      ignore ["wb", "cg", "cs", "wt"] "a cache operator (S:16856-16858)"
+    let aO ← next
     let xs ← vecOf n (← next)
-    let _ ← xs.mapM (srcOf (t.at (← regWidth t xs)))
-    return .ins []
-  let (semS, s, w, n, t) ← access Wr.relaxed ("release", .release) spaceWins
-  if semS.all (· == "weak") then
-    ignore ["wb", "cg", "cs", "wt"] "a cache operator (S:16856-16858)"
-  let aO ← next
-  let xs ← vecOf n (← next)
-  let rw ← regWidth t xs
-  let a ← memOf w aO
-  pure (.ins [.st s (← wideOf n t w) (t.width / 8) a (← xs.mapM (srcOf (t.at rw)))])
+    let rw ← regWidth t xs
+    let a ← memOf w aO
+    pure (.ins [.st s (← wideOf n t w) (t.width / 8) a (← xs.mapM (srcOf (t.at rw)))])
 
 /-- The integer types `atom` reads, each with its operations and their meanings (Table 41, S:27304–27428). `add`,
 `and`, `or`, `xor`, `min` and `max` are the register computation on the old value and `b`. -/
@@ -173,7 +217,7 @@ S:27256; S:27677, S:27688; S:21500–21503; T905, ptxas 13.4). -/
 def atomOp (fts : List String) (ftz : Float.Fmt → Option Bool) (swaps : Bool) : R (PTX.Ty × Nat × AtomOp) := do
   let (ts, t) ← tyNamed (atomInts.map (·.1) ++ fts)
   if let .f fmt k := t then
-    if t.width / k == 16 then need "add.noftz (S:27243, S:27677, S:21500)" [("noftz", ())]
+    if fmt.bits == 16 then need "add.noftz (S:27243, S:27677, S:21500)" [("noftz", ())]
     need "operation" [("add", ())]
     if fmt = Float.f32 then
       refuseQ (· == "noftz")
@@ -187,28 +231,69 @@ def atomOp (fts : List String) (ftz : Float.Fmt → Option Bool) (swaps : Bool) 
     throw "red and cp.reduce have no exch or cas (S:27683-27685, S:21455-21457)"
   pure (t, 1, op)
 
+/-- `atom`'s and `red`'s vector qualifier (S:27258–27270, S:27690–27702): `.v2` and `.v4` of `.f32`, `.f16x2` or
+`.bf16x2`, and `.v8` too of `.f16` or `.bf16`, so 16 bytes at most (S:27429–27462, S:27839–27870), in the global
+window (S:27284, S:27712); 1 where none is given. Refused by name: generic addressing, which PTX allows where the
+address falls in the global window, as the model's generic window reaches shared memory too. -/
+def vector (t : PTX.Ty) (w : Win) : R Nat := do
+  let some n ← one [("v2", 2), ("v4", 4), ("v8", 8)] | pure 1
+  unless t matches .f .. && t.width ≤ 32 && n * t.width ≤ 128 do
+    throw s!"a vector of {n} not given at this type (S:27429-27462, S:27839-27870)"
+  if w == .generic then refuse "a vector atom or red by generic address (S:27284, S:27712)"
+  if w != .sp .global then throw "a vector atom or red outside .global (S:27284, S:27712)"
+  pure n
+
 /-- The qualifiers `atom` and `red` share (S:27240–27299, S:27665–27712): a `.sem` among the form's own (`sems`;
 `.relaxed` where none is given), a scope (`.gpu` where none is given), and `.global`, `.shared{::cta,::cluster}` or
-generic addressing (S:27245, S:27282–27284, S:27679, S:27710–27712); then the type and operation (`atomOp`).
-Subnormals flush as `fltAtomFtz` decides, so a generic `.add.f32`, which can reach either window, is refused
-(S:27503–27505, S:27913–27915). -/
+generic addressing (S:27245, S:27282–27284, S:27679, S:27710–27712); then the type and operation (`atomOp`), and the
+vector's length (`vector`). Subnormals flush as `fltAtomFtz` decides, so a generic `.add.f32`, which can reach either
+window, is refused (S:27503–27505, S:27913–27915). -/
 def atomic (sems : List (String × Rd × Wr)) (fts : List String) (swaps : Bool) :
-    R (Strength (Rd × Wr) × Win × PTX.Ty × Nat × AtomOp) := do
+    R (Strength (Rd × Wr) × Win × PTX.Ty × Nat × Nat × AtomOp) := do
   let o := (← one sems).getD (.relaxed, .relaxed)
   let s := Strength.strong o ((← one scopes).getD .gpu)
   let w := (← one (spaceWins.filter (·.1 != "local"))).getD .generic
   let (t, k, op) ← atomOp fts (fltAtomFtz · w) swaps
-  pure (s, w, t, k, op)
+  pure (s, w, t, ← vector t w, k, op)
 
-/-- `atom{.sem}{.scope}{.space}.op.type d, [a], b{, c}` (S:27240–27299; `atomic`), `c` only with `.cas`. -/
+/-- A vector's sources `xs` of type `t` as one source, the first lowest (`packInto`; S:27287–27288, S:27715–27716), or
+the one source itself. -/
+def packedSrc (t : PTX.Ty) (xs : List Opd) : R (List (Instr Reg) × Src Reg) := do
+  match ← xs.mapM (srcOf t) with
+  | [x] => pure ([], x)
+  | xs => do let r ← freshReg; pure (packInto t.width r xs, .reg r)
+
+/-- `atom{.sem}{.scope}{.space}.op.type d, [a], b{, c}` (S:27240–27299; `atomic`), `c` only with `.cas`. On a packed
+or vector type (S:27258–27270), one access of all its `e` elements, each updated by the operation (`AluOp.flt` on `e`
+elements), from `b`'s registers packed (`packedSrc`) into `d`'s, unpacked (`Instr.unpack`; S:27287–27288).
+
+Departure from PTX (choice, both): D-VAT. An `atom` on a packed or vector type is one atomic access, where "the
+atomicity is guaranteed separately for each of the individual scalar elements; the entire atom is not guaranteed to be
+atomic as a single access" (S:27476–27478). Looser: two such `atom`s take one order in all their elements. Stricter: an
+access of one element alone overlaps the `atom` partly, so it races where unordered (`Tests/Ins.lean`,
+`vector_red_race`). Shortcut: no production or proved kernel runs one, so no verdict changes, and no machine split one:
+two contributors' racing `.v4.f32` adds took one order in all four elements in 56,832,000 pairs on the B300 and
+50,688,000 on the H200, as did `red.v4` (T1207). `red` keeps PTX's elements (`Instr.red`). PTX: S:27476–27478. Basis:
+the model has no access returning several elements each atomic alone, and one access is what the machines did. -/
 def atom : Form := do
-  let (s, w, t, _, op) ← atomic [("relaxed", (.relaxed, .relaxed)), ("acquire", (.acquire, .relaxed)),
-    ("release", (.relaxed, .release)), ("acq_rel", (.acquire, .release))] ["f32", "f64", "f16", "bf16"] true
-  let d ← dst t
+  let (s, w, t, n, k, op) ← atomic [("relaxed", (.relaxed, .relaxed)), ("acquire", (.acquire, .relaxed)),
+    ("release", (.relaxed, .release)), ("acq_rel", (.acquire, .release))] ["f32", "f64", "f16", "bf16", "f16x2", "bf16x2"]
+    true
+  let dO ← next
   let a ← mem w
-  let b ← src t
-  let c ← if op == .cas then do pure [← src t] else pure []
-  pure (.ins [.atom s w (t.width / 8) op d a (b :: c)])
+  if n * k == 1 then
+    let d ← dstOf t.kind dO
+    let b ← src t
+    let c ← if op == .cas then do pure [← src t] else pure []
+    pure (.ins [.atom s w (t.width / 8) op d a (b :: c)])
+  else
+    -- a packed or vector type is a floating-point one (`atomOp`, `vector`)
+    let .alu (.flt o f _ m z sat) := op | throw "a packed or vector atom of a floating-point operation only"
+    let ds ← (← vecOf n dO).mapM (dstOf (.bits t.width))
+    let (pre, b) ← packedSrc t (← vecOf n (← next))
+    let r ← if let [d] := ds then pure d else freshReg
+    pure (.ins (pre ++ .atom s w (n * t.width / 8) (.alu (.flt o f (n * k) m z sat)) r a [b] ::
+      if n == 1 then [] else [.unpack t.width ds (.reg r)]))
 
 /-! ## Fences and barriers -/
 
@@ -227,10 +312,18 @@ def fence : Form := do
 def bulkWins : List (String × Win) := [("global", .sp .global), ("shared::cta", .sp .shared), ("shared::cluster", .cluster)]
 
 /-- `fence.proxy.async{.global|.shared::cta|.shared::cluster}` (S:26980–27013, S:27095–27125), and its synonym
-`membar.proxy` (S:27108): the async proxy fence of the window named, or of all memory where none is. -/
+`membar.proxy` (S:27108): the async proxy fence of the window named, or of all memory where none is. The bidirectional
+`fence.proxy.alias` orders only "memory accesses performed using virtually aliased addresses to the same memory
+location" (S:27098–27099, S:7050–7053) and acts within its thread (S:27089–27093): no instruction, as no two addresses
+alias (D-LAY; `Model.lean`'s `ProxyPreserved`). Refused by name: `.alias` with a `.sem`, which "can form a release
+sequence" (S:27104–27105), and the fabric forms (S:27000). -/
 def fenceProxy : Form := do
   refuseQ (·.startsWith "sync_restrict::") "fence{.proxy.async::generic}.sem.sync_restrict (S:26983, S:26997)"
-  if !(← flag "async") then refuse "a proxy fence other than fence.proxy.async: .alias, fabric (S:26990-27014)"
+  if ← flag "alias" then
+    refuseQ (fun q => ["acquire", "release"].contains q || (q.splitOn "::").contains "fabric")
+      "fence.proxy.alias with .acquire or .release, and the fabric forms (S:27000, S:27104-27105)"
+    return .ins []
+  if !(← flag "async") then refuse "a proxy fence other than fence.proxy.async and .alias (S:26990-27014)"
   let w := (← one bulkWins).getD .generic
   pure (.ins [.fence (.proxy w)])
 
@@ -300,8 +393,9 @@ def mbSpace (xs : List (String × Win)) : R Win := do
   need "type" [("b64", ())]
   pure w
 
-/-- An mbarrier count: an immediate in its range (`mbCount`), read as written, one outside it being refused as ptxas
-range-checks it (S:29127–29130, S:29474–29475); or a 32-bit register. -/
+/-- An mbarrier count: an immediate in its range (`mbCount`), read as written, one outside it being refused, as PTX
+bounds it (S:29127–29130, S:29474–29475; ptxas 13.3 rejects it in `init` and a 0 in `arrive`, but takes an `arrive`'s
+2^20); or a 32-bit register. -/
 def countOf (o : Opd) : R (Src Reg) := do
   match ← natLit? o with
   | some v => if (mbCount v).isSome then pure (.imm v) else
@@ -399,23 +493,24 @@ def redAsync : Form := do
       if !(← flag "shared::cluster") then
         refuse "red.async's mbarrier form with generic addresses (S:28173-28175; as a generic mbarrier, S:29145)"
       pure (.strong (.relaxed, .relaxed) .cluster)
-  let ops := redAsyncOps !rel
-  let o ← need "operation" (ops.map fun (n, _) => (n, n))
-  let (_, t) ← tyNamed ((ops.lookup o).getD [])
-  let some f := (atomInts.flatMap (·.2)).lookup o | throw s!"{o}: no operation"
+  let (ts, f) ← need "operation" ((redAsyncOps !rel).filterMap fun (o, ts) =>
+    ((atomInts.flatMap (·.2)).lookup o).map (o, ts, ·))
+  let t ← ty ts
   let a ← mem (if rel then .sp .global else .cluster)
   let b ← src t
   let mb ← if rel then pure none else do pure (some (← mem .cluster))
   pure (.ins [.redAsync s (t.width / 8) (f t.width t.signed) a b mb])
 
-/-- `red{.sem}{.scope}{.space}.op{.noftz}.type [a], b` (S:27665–28040; `atomic`), without `.exch` or `.cas`
-(S:27683–27685), operating element by element for a packed type (S:27476–27478), and `red.async` (`redAsync`). -/
+/-- `red{.sem}{.scope}{.space}.op{.noftz}{.vec}.type [a], b` (S:27665–28040; `atomic`), without `.exch` or `.cas`
+(S:27683–27685), operating element by element for a packed or vector type (S:27886–27888), a vector's sources packed
+into one (`packedSrc`), and `red.async` (`redAsync`). -/
 def red : Form := do
   if ← flag "async" then return ← redAsync
-  let (s, w, t, k, op) ← atomic [("relaxed", (.relaxed, .relaxed)), ("release", (.relaxed, .release))]
+  let (s, w, t, n, k, op) ← atomic [("relaxed", (.relaxed, .relaxed)), ("release", (.relaxed, .release))]
     ["f32", "f64", "f16", "bf16", "f16x2", "bf16x2"] false
   let a ← mem w
-  pure (.ins [.red s w (t.width / 8 / k) k op a [← src t]])
+  let (pre, b) ← packedSrc t (← vecOf n (← next))
+  pure (.ins (pre ++ [.red s w (t.width / 8 / k) (n * k) op a [b]]))
 
 /-- `shfl.sync.mode.b32 d{|p}, a, b, c, membermask` (S:17316–17390), with a fresh `p` where none is given. -/
 def shfl : Form := do

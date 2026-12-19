@@ -16,10 +16,8 @@ namespace Lachesis.Front
 PTX's shape ranges, the arguments within their parameters, the allocations disjoint, every declared variable outside
 `.shared` a parameter, and the entry's launch directives. -/
 def KLaunch.checkAdmits (ℓ : KLaunch) (d : KDecoded) : Bool :=
-  decide ((0 < ℓ.grid.1 ∧ ℓ.grid.1 < 2 ^ 31 ∧ 0 < ℓ.grid.2.1 ∧ ℓ.grid.2.1 ≤ 65535 ∧ 0 < ℓ.grid.2.2 ∧
-      ℓ.grid.2.2 ≤ 65535) ∧
-    (0 < ℓ.block.1 ∧ ℓ.block.1 ≤ 1024 ∧ 0 < ℓ.block.2.1 ∧ ℓ.block.2.1 ≤ 1024 ∧ 0 < ℓ.block.2.2 ∧
-      ℓ.block.2.2 ≤ 64) ∧
+  decide ((ℓ.grid.1 < 2 ^ 31 ∧ ℓ.grid.2.1 ≤ 65535 ∧ ℓ.grid.2.2 ≤ 65535) ∧
+    (ℓ.block.1 ≤ 1024 ∧ ℓ.block.2.1 ≤ 1024 ∧ ℓ.block.2.2 ≤ 64) ∧
     ℓ.args.length = d.params.length ∧ (∀ pn ∈ d.params.zip ℓ.args, pn.2 < 256 ^ pn.1.size) ∧
     (∀ A ∈ ℓ.allocs, A.base + A.size ≤ sharedGeneric) ∧
     ℓ.allocs.Pairwise (fun A A' => A.base + A.size ≤ A'.base ∨ A'.base + A'.size ≤ A.base) ∧

@@ -88,21 +88,13 @@ theorem Touch.writes_num (h : Touch d f G e) (hw : G.Writes e)
     obtain ⟨_,_,he⟩ := h.ev
     simp [Exec.wv,Exec.acc?,he]
 
-theorem Payload.body {op : AsyncOp} (h : Payload f G t p op j e) : G.IsBodyAccess e := by
-  have hi := h.issue.1
-  have hd := h.data.1
-  cases he : G.ev e with
-  | unit i a => exact ⟨i,a,he,by simpa [Exec.obj,Exec.acc?,he] using hd⟩
-  | _ => simp [Exec.issueOf,he] at hi
-
 theorem Payload.place {op : AsyncOp} {v n : Nat} (h : Payload f G t p op j e)
     (H : Execution d f G) (hr : InRange G e t.1 v n) (hop : op.asyncProxy = true) :
     G.ctaOf e = t.1.val ∧ G.proxy e = .async := by
   obtain ⟨_,_,_,_,hi⟩ := h.point
-  obtain ⟨i,a,he,ho⟩ := h.body
   obtain ⟨hj,hop'⟩ := h.issue
-  simp only [Exec.issueOf,he,Option.some.injEq] at hj
-  subst i
+  obtain ⟨a,he⟩ := Exec.unitOf_some hj
+  have ho := (Exec.obj_unit he).symm.trans h.data.1
   simp only [InRange,Exec.In,Exec.fp,he] at hr
   obtain ⟨_,_,_,_,_,hcta,_,hsp,hhome,_⟩ := H.events
   constructor

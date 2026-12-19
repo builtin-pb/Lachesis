@@ -53,7 +53,7 @@ theorem ExecutesUpTo.done_before (hx : P.ExecutesUpTo runs G)
   by_contra hn
   obtain ⟨q,hq,hqa⟩ := hh.2.2.2.1 a ha hn
   have hqb : G.po q b := hqa.elim (fun e => e.symm ▸ hp) (fun h => hx.po_trans h hp)
-  exact hq.2.1 (hh.2.1 q b hb (.inl ⟨.inl hq.2.2.1,hqb,.inr ⟨he,.inr (.inl hw)⟩⟩))
+  exact hq.1 (hh.2.1 q b hb (.inl ⟨.inl hq.2.1,hqb,.inr ⟨he,.inr (.inl hw)⟩⟩))
 
 end Prog
 

@@ -148,7 +148,7 @@ theorem Actual.bulk (hl : l ∈ u.bytes j) :
     obtain ⟨i,A,eq⟩ := H.writer tx wx
     refine ⟨i,?_,?_,?_,fun a h => ?_,A.previous H.part.events⟩
     · rw [← eq]
-      exact ⟨⟨_,_,A.write,rfl⟩,by rw [Exec.issueOf,A.write]⟩
+      exact ⟨Exec.obj_unit A.write,by rw [Exec.issueOf,A.write]⟩
     · rw [← eq]
       exact ⟨i,by rw [Exec.issueOf,A.write],by rw [Exec.asyncOp,A.event]; rfl⟩
     · rw [Exec.tcgen05,A.event]; rfl

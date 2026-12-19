@@ -48,7 +48,7 @@ theorem tc_load (hv : vs.length = ds.length) (hl : ∀ v ∈ vs, Loaded 4 v.1 v.
         { dst with meets := dst.meets + 1 }.adv) := by
   have he := locate_lane ℓ d c t h hc
   rw [← ha] at he
-  simp only [Instr.step, Option.bind_eq_bind, hb, he, Option.bind_some, guard]
+  simp only [Instr.step, Option.bind_eq_bind, hb, tmemAt_zero_row, he, Option.bind_some, guard]
   rw [ite_eq_left ⟨hv, hl⟩]
   simp only [tcIssue]
   rw [meetStep_some (by rfl) rfl hm]
@@ -100,7 +100,7 @@ theorem tc_store (hm : (MeetOk s mt.1 && ArgOk ((x+o) % 2^32) mt.1) = true) :
         { s with meets := s.meets + 1 }.adv) := by
   have he := locate_lane ℓ d c t h hc
   rw [← ha] at he
-  simp only [Instr.step, Option.bind_eq_bind, hb, he, hw, Option.bind_some, tcIssue]
+  simp only [Instr.step, Option.bind_eq_bind, hb, tmemAt_zero_row, he, hw, Option.bind_some, tcIssue]
   rw [meetStep_some (by rfl) rfl hm]
   simp only [fragment, (mapM_getElem? hw).1]
   rfl
@@ -111,7 +111,7 @@ theorem tc_store_step (hs : Instr.step (ℓ.env d c t) s (.tcSt .s32x32b b o h x
       [fragment c t a ws fun w => .write .weak (w % 2^32)]⟩ ∧ s' = { s with meets := s.meets + 1 }.adv := by
   have he := locate_lane ℓ d c t h hc
   rw [← ha] at he
-  simp only [Instr.step, Option.bind_eq_bind, hb, he, hw, Option.bind_some] at hs
+  simp only [Instr.step, Option.bind_eq_bind, hb, tmemAt_zero_row, he, hw, Option.bind_some] at hs
   rcases tcIssue_cases hs with ⟨-, rfl, rfl⟩ | ⟨-, -, rfl⟩
   · simp [fragment, (mapM_getElem? hw).1]
   · cases hf

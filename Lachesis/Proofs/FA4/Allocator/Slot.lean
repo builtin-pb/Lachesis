@@ -58,7 +58,7 @@ theorem publish (hc : t.1.val = c) (ht : t.2.val/32 = 12)
   obtain ⟨hr,q,hq',hs,hpath⟩ := H.start hu hc (grant_label f ht) hq.reached (by decide)
   obtain ⟨_,_,w,_,_,_,hw⟩ := H.grant hu hr
   have hb := (hpath hw).trans (Exec.path_plain (hq'.po H.events.upTo hq (by decide)) (.inl hs) ha.plain.1)
-  exact ⟨u,w,hu,hw,H.admitted.base_ne hb hw.ni,H.admitted.base_cause hb hw.ni hw.plain.2 ha.plain.2⟩
+  exact ⟨u,w,hu,hw,H.admitted.base_ne hb,H.admitted.base_cause hb hw.plain.2 ha.plain.2⟩
 
 theorem value (hc : t.1.val = c) (ht : t.2.val/32 = 12)
     (ha : Here f G t ⟨0,0,559⟩ 0 a ⟨slot c,.read .weak .ret v⟩) : v = .num 0 := by

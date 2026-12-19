@@ -25,20 +25,17 @@ variable {E : Type} {ℓ : KLaunch} {d : KDecoded} {m : Monitor} {v : String} {b
   (hn : ∀ e, (ℓ.prog d).evAt issued (name e) = some ((G.ev e).mapE name))
   (H : Handshake G M (L.ack name j) (L.send name j) (L.wait name j true) (L.wait name j false))
 
-theorem Posted.body (P : L.Posted G name j n) : G.IsBodyAccess P.w :=
-  ⟨_,_,P.write,rfl⟩
-
 theorem Posted.edge (P : L.Posted G name j n) : G.IssueEdge P.issue P.w :=
-  ⟨P.body,by rw [Exec.issueOf,P.write]⟩
+  ⟨Exec.obj_unit P.write,by rw [Exec.issueOf,P.write]⟩
 
 theorem Posted.forward (P : L.Posted G name j n) {y : E} (ne : P.w ≠ y)
     (same : G.proxy P.w = G.proxy y → G.proxy P.w = .generic ∨ G.ctaOf P.w = G.ctaOf y)
     (via : G.BaseCause P.a y) : G.Cause P.w y := by
-  have signal : G.IsSignal P.a := ⟨_,_,P.signal,rfl⟩
+  have signal : G.obj P.a := Exec.obj_unit P.signal
   have comp : G.CompletedBy P.w P.a :=
-    ⟨P.body,.inl ⟨⟨_,P.edge.2,by rw [Exec.issueOf,P.signal]⟩,signal⟩⟩
+    ⟨P.edge.1,.inl ⟨⟨_,P.edge.2,by rw [Exec.issueOf,P.signal]⟩,signal⟩⟩
   have bulk : G.IsBulk P.w := ⟨_,P.edge.2,by rw [Exec.asyncOp,P.event]; rfl⟩
-  exact Exec.Forwards.bulk (T := fun e => e = y) comp signal bulk
+  exact Exec.Forwards.cross (T := fun e => e = y) (.inr ⟨bulk,comp⟩)
     (by rintro _ rfl; exact same) rfl ne via
 
 include he adm onto hn H in
@@ -158,7 +155,7 @@ theorem Posted.later {r} (Q : L.Posted G name j r) (lt : n < r) (bound : n < M)
     rw [Exec.cluOf,cta,space,home]
     exact ⟨fun _ => rfl,rfl,fun _ => rfl⟩
   have ne : y ≠ Q.w := by rintro rfl; cases ev.symm.trans Q.write
-  exact Exec.Forwards.fence (T := fun e => e = Q.w) path covers
+  exact Exec.Forwards.cross (T := fun e => e = Q.w) (.inl ⟨covers,path.reach⟩)
     (fun _ _ => .inl (by rw [Exec.proxy,ev])) rfl ne
     ⟨_,_,.refl,.single Q.edge,.single (tail.trans reach)⟩
 

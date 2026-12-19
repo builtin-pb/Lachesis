@@ -149,12 +149,12 @@ private theorem protect_byte (hd : decodeKernelText text = .ok d) (hc : Launch �
       · left
         rw [initial hw0 hwl]
         cases hval : ℓ.init d l <;> simp [hval,Val.obj] at hn ho ⊢
-      exact .inr (.inr ⟨x,hx,hxl,ha.wf.co_init _ _ hw0 hw hx ⟨l,hwl,hxl⟩
+      exact .inr (.inr ⟨x,hx,hxl,ha.wf.co_init _ _ hw0 hx ⟨l,hwl,hxl⟩
         (by rintro rfl; exact hix hw0),hne,hca⟩)
     exact .inl ((payload hw0 (.inr hw) hwl).num hw)
   · intro hf a hi hm hl op hop
     obtain ⟨hobj,-,hdef⟩ := (payload hi hm hl).data
-    exact hdef _ hop (fun hr => hf.value ha hr hi hobj (hn a))
+    exact hdef _ hop (fun hr => hf.value ha hr hobj (hn a))
   · intro a b hco _ hobj _ _ hl _
     by_cases hi : G.IsInit a
     · rw [initial hi hl,ho] at hobj
@@ -165,7 +165,9 @@ private theorem protect_byte (hd : decodeKernelText text = .ok d) (hc : Launch �
     cases hobj
   · intro _ _ hi hm hl hs
     exact ((payload hi hm hl).data.2.1 hs).elim
-  · rintro _ a ⟨hm,hi,hl,hsp,hne⟩
+  · intro _ a remote
+    have hi := remote.not_init
+    obtain ⟨hm,hl,hsp,hne⟩ := remote
     rcases (payload hi hm hl).place he ht hl with hg | ⟨c,p,hc',hct⟩
     · rw [he.space] at hsp
       change d.V.spaceOf l = .shared ∨ d.V.spaceOf l = .tmem at hsp
@@ -218,9 +220,9 @@ theorem trace_safe (hd : decodeKernelText text = .ok d) (hc : Launch ℓ d)
       all_goals simp [h] at hfp) cells
   obtain ⟨hR,hF,hI,hC⟩ := checked
   have ok : ¬G.Wrong := by
-    rintro (h | ⟨r,_,hi,hobj,w,l,hrf,hleft⟩ | ⟨a,hmb,-⟩ | h | ⟨a,_,h,-⟩ | h)
+    rintro (h | ⟨r,hobj,w,l,hrf,hleft⟩ | ⟨a,hmb,-⟩ | h | ⟨a,_,h,-⟩ | h)
     · exact hR h
-    · obtain ⟨_,hv⟩ := hF.source ha hi hobj (hn r) hrf
+    · obtain ⟨_,hv⟩ := hF.source ha hobj (hn r) hrf
       rw [hv] at hleft
       cases hleft
     · exact hm a hmb

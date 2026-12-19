@@ -71,10 +71,10 @@ variable {ℓ : KLaunch} {d : KDecoded} {E : Type} {X : Exec (ids (Fin ℓ.nctas
 on its width (`nc_of_inits`, `KLaunch.Holds.init`). -/
 theorem nc_holds {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)} (hx : (ℓ.prog d).ExecutesUpTo runs X)
     (h : X.Admitted) (ha : ℓ.Admits d) {r : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i k : Nat} {fp : List Loc} {v : Val}
-    {q a : Nat} (hr : X.ev r = .own t (t, i) k (.acc ⟨fp, .nc v⟩)) (hn : 0 < fp.length)
+    {q a : Nat} (hr : X.ev r = .own t (t, i) k (.acc ⟨fp, .nc v⟩))
     (hloc : ∀ j l, fp[j]? = some l → ℓ.allocLoc 1 (q + j) = some l) (hh : ℓ.Holds q fp.length a)
     (honly : ∀ w l, X.rf w l r → X.IsInit w) : ∃ y, v = .num y ∧ y % 256 ^ fp.length = a % 256 ^ fp.length :=
-  nc_of_inits hx h hr hn (fun j l hl => KLaunch.Holds.init ha hh (List.getElem?_eq_some_iff.1 hl).1 (hloc j l hl)) honly
+  nc_of_inits hx h hr (fun j l hl => KLaunch.Holds.init ha hh (List.getElem?_eq_some_iff.1 hl).1 (hloc j l hl)) honly
 
 /-- **A launch's `.global` window is unaliased**: its bytes grid-wide (`KLaunch.bytes_plain`) and, in a decode that
 declares only parameters outside `.shared`, an allocation's, one address's (`KDecoded.global_alloc`,
@@ -151,12 +151,12 @@ theorem load_param {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut L
     (hu : ∀ t, ∀ r ∈ runs t, r.unit = [])
     (hw : ∀ t i k j fp (o : Op Empty .thread), (i, k, j, .acc ⟨fp, o⟩) ∈ positions (runs t) → o.writes → ∀ l ∈ fp, W l)
     {i : Nat} {q : Var} (hq : d.params[i]? = some q) (hW : ∀ b, ¬W (.byte q.name none b))
-    {t : Fin ℓ.nctas × Fin ℓ.nthreads} {o k : Nat} (hk : 0 < k) {u : Val} {i' k' j' : Nat}
+    {t : Fin ℓ.nctas × Fin ℓ.nthreads} {o k : Nat} {u : Val} {i' k' j' : Nat}
     (hr : (i', k', j', .acc ⟨(List.range k).map fun j => .byte q.name none (o + j), .read .weak .ret u⟩) ∈
       positions (runs t))
     {n : Nat} (hn : Loaded k u n) : n = (ℓ.arg i).field o k := by
   obtain ⟨e, he⟩ := hx.own_event (ownAt_of_mem hr)
-  obtain ⟨y, rfl, hy⟩ := load_of_inits hx.upTo hadm he (by simpa using hk) (a := ℓ.arg i / 256 ^ o)
+  obtain ⟨y, rfl, hy⟩ := load_of_inits hx.upTo hadm he (a := ℓ.arg i / 256 ^ o)
     (fun j l hj => by
       obtain ⟨hj, rfl⟩ := List.getElem?_eq_some_iff.1 hj
       simp only [List.getElem_map, List.getElem_range, KLaunch.init_arg ha hnd hq, Nat.div_div_eq_div_mul, pow_add])

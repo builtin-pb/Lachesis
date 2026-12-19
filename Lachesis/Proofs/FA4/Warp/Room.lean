@@ -79,8 +79,8 @@ theorem room (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     rcases hp' with hlt | ⟨hj',rfl⟩
     · have he' : At f G t (f.pos t j) k u.val := ⟨j,x,hj,rfl,hev⟩
       exact absurd (hh.2.1 b u.val u.property (.inl
-        ⟨.inl hwait.2.2.1,hb'.po hx.upTo he' hlt,.inr ⟨.inl hw',.inr (.inl fun h => h.2 hrd)⟩⟩))
-        hwait.2.1
+        ⟨.inl hwait.2.1,hb'.po hx.upTo he' hlt,.inr ⟨.inl hw',.inr (.inl fun h => h.2 hrd)⟩⟩))
+        hwait.1
     · have he' : At f G t ⟨0,0,556⟩ 2 u.val := ⟨j,x,hj,hj',hev⟩
       have hi' := List.getElem?_eq_getElem hi
       obtain ⟨_,_,s,_,mt,v',z',v1,v2,v3,_,heq⟩ := hgr hi' (by rw [hpos])
@@ -88,7 +88,7 @@ theorem room (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
       obtain rfl : b = u.val := hb'.same_event he' hx.upTo hi' hpos
         (x := .acc ⟨[.alloc t.1],.rmw .weak (.alloc z' 16) (some (.wait (.room 16))) v'⟩)
         (by rw [heq]; simp [syncEvs,grantStages,hlead])
-      exact (hwait.2.1 u.property).elim
+      exact (hwait.1 u.property).elim
   have hmem : ∀ l', G.In b l' → l' = l := by simp [Exec.In,Exec.fp,hb,Ev.fp,l]
   refine ⟨.tmem TmemState.init,rfl,
     ⟨w0,l,by simp [Exec.In,Exec.fp,hb,Ev.fp,l],by simp [Exec.Writes,he0],

@@ -115,10 +115,6 @@ theorem special_ex2 {e : Ex} (h : e.finNZ = true) : Fn.special .ex2 [e] = none :
 theorem special_rcp {e : Ex} (h : e.finNZ = true) : Fn.special .rcp [e] = none := by
   simp [Fn.special, h]
 
-theorem finNZ_of_pos {e : Ex} (h : e.pos = true) : e.finNZ = true := by
-  match e, h with
-  | .num false (_ + 1) _ _, _ => rfl
-
 /-- `ex2.approx.f32` (no `.ftz`) of bits `x` gives `r`: `x` finite nonzero, `lo ≤ 2^x ≤ hi` shown by powers, and `r`
 within 2 steps of their common rounding. -/
 def ex2Check (x : Nat) (lo hi : ℚ) (r : Nat) : Bool :=
@@ -204,11 +200,10 @@ theorem sqrtCheck_sound {ftz : Bool} {x : Nat} {lo hi : ℚ} {r' r : Nat} (h : s
     Holds .sqrt ftz [x] r := by
   simp only [sqrtCheck, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   obtain ⟨⟨⟨hp, hr, hlo0, hhi0, hlo, hhi⟩, hfl⟩, hu⟩ := h
-  have hnz := finNZ_of_pos hp
   refine ⟨hr, ?_⟩
-  simp only [List.map_cons, List.map_nil, Fn.special, hnz, ite_true]
+  simp only [List.map_cons, List.map_nil, Fn.special, hp, ite_true]
   intro e he
-  simp only [Fn.bound, hp, ite_true, Option.some.injEq] at he
+  simp only [Fn.bound, Option.some.injEq] at he
   subst he
   obtain ⟨h1, h2⟩ := sqrt_encl (x := ((f32.ex ftz x).toRat : ℝ)) hlo0 hhi0 (by exact_mod_cast hlo) (by exact_mod_cast hhi)
   exact ⟨r', hfl, relCheck_sound tp_neg23.ge h1 h2 hu⟩
@@ -239,11 +234,10 @@ theorem rsqrtCheck_sound {ftz : Bool} {x : Nat} {lo hi : ℚ} {r' r : Nat} (h : 
     Holds .rsqrt ftz [x] r := by
   simp only [rsqrtCheck, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   obtain ⟨⟨⟨hp, hr, hlo0, hhi0, hlo, hhi⟩, hfl⟩, hu⟩ := h
-  have hnz := finNZ_of_pos hp
   refine ⟨hr, ?_⟩
-  simp only [List.map_cons, List.map_nil, Fn.special, hnz, ite_true]
+  simp only [List.map_cons, List.map_nil, Fn.special, hp, ite_true]
   intro e he
-  simp only [Fn.bound, hp, ite_true, Option.some.injEq] at he
+  simp only [Fn.bound, Option.some.injEq] at he
   subst he
   obtain ⟨h1, h2⟩ := sqrt_encl (x := ((f32.ex ftz x).toRat⁻¹ : ℚ)) hlo0 hhi0 (by exact_mod_cast hlo) (by exact_mod_cast hhi)
   push_cast at h1 h2
@@ -399,9 +393,8 @@ theorem lg2Check_sound {ftz : Bool} {x : Nat} {lo hi : ℚ} {r' r : Nat} (h : lg
   intro e he
   refine ⟨r', hfl, hn, ((f32.ex false r').toRat : ℝ), r', ?_, ⟨_, _, le_refl _, le_refl _, hround, hround⟩, by simp⟩
   simp only [Fn.real]
-  have hq0' : (0 : ℚ) < (f32.ex ftz x).toRat := hqdef ▸ hq0
   simp only [Fn.bound] at he
-  rw [if_pos hq0'] at he
+  rw [← hqdef] at he
   split_ifs at he h1 h2 with hc
   · cases he
     rw [tp_neg22]; simp only [zero_mul, add_zero]
@@ -692,7 +685,6 @@ private def boundChoices (g : Fn) (ftz : Bool) (xs : List Nat) (dom : List Nat) 
     (checkedChoices [x] (near ((lo + hi) / 2)) (ex2SeriesCheck ftz x) (fun h => ex2SeriesCheck_sound h), true)
   | .lg2, [x] =>
     let q := (f32.ex ftz x).toRat
-    if q ≤ 0 then ([], true) else
     let (lo, hi) := lg2Iv q
     (checkedChoices [x] (near ((lo + hi) / 2)) (lg2Check ftz x lo hi) (fun h => lg2Check_sound h), true)
   | .tanh, [x] =>

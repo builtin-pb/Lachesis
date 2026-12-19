@@ -94,7 +94,7 @@ theorem halves (h : Blocks s d ℓ v finish)
     have ne : w ≠ y := by rintro rfl; cases ev.symm.trans load
     have nc : ¬G.IsNc y := by simp [Exec.IsNc,load]
     obtain ⟨before,others⟩ := order load
-    obtain ⟨e,rf⟩ := adm.wf.rf_total _ _ rd ny yb
+    obtain ⟨e,rf⟩ := adm.wf.rf_total _ _ rd yb
     have same : e = w := by
       refine Exec.rf_last adm wr wb nw before ny nc ne ?_ rf
       intro b write touch diff

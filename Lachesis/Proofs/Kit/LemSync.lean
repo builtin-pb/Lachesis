@@ -33,8 +33,8 @@ read-modify-write of the word alone adding its weight at the count, `Upd.bar`), 
 became when the barrier's word took its phases; unlike a check, `bar_sync` assumes each arrival touches the
 word.
 
-All ten of theorems are restated; none is left out. Four lemmas are added that a check had elsewhere or did not
-need: `not_mbarInitFence_of_writes` (a check read an event's operation off `G.op`), `morallyStrong_symm` (`RelFacts`), `mb_step` (one update's step on a first-phase state) and `arrival` (a concrete `mbarrier.arrive` meets the
+All ten of theorems are restated; none is left out. The proofs also use
+`not_mbarInitFence_of_writes`, `MorallyStrong.symm`, `mb_step` (one update's step on a first-phase state) and `arrival` (a concrete `mbarrier.arrive` meets the
 arrival premise of the first-phase family). -/
 
 namespace Lachesis.LemSync
@@ -48,7 +48,7 @@ variable {I : Ids} {E : Type} {G : Exec I E} {a b q s x y : E}
 /-- Synchronization carries program order on both sides into causality. -/
 theorem sync_cause (h : G.Admitted) (hx : G.CausalPo x s) (hs : G.Sync s q) (hf : ¬G.IsMbarInitFence s) (hy : G.CausalPo q y)
     (px : G.proxy x = .generic) (py : G.proxy y = .generic) : G.Cause x y :=
-  h.base_cause ((CausalPo.base hx).trans ((Sync.base hs hf).trans (CausalPo.base hy))) (po_not_init hx.1) px py
+  h.base_cause ((CausalPo.base hx).trans ((Sync.base hs hf).trans (CausalPo.base hy))) px py
 
 /-- A write is no `fence.mbarrier_init`. -/
 theorem not_mbarInitFence_of_writes (hw : G.Writes a) : ¬G.IsMbarInitFence a := by
@@ -56,16 +56,13 @@ theorem not_mbarInitFence_of_writes (hw : G.Writes a) : ¬G.IsMbarInitFence a :=
 
 /-! ## mbarrier phase hand-off -/
 
-/-- A releasing arrive observed by an acquiring wait synchronizes with it: the wait returned (it blocks, so its exit
-condition holds), and it acquires. -/
-theorem handoff_sync (h : G.Admitted) {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {sq : Strength Rd}
+/-- A releasing arrive observed by an acquiring wait synchronizes with it. -/
+theorem handoff_sync {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {sq : Strength Rd}
     {odd : Bool} {v : Val} (hwa : G.Writes a) (hrel : G.rel a = true)
     (hq : G.ev q = .own t r k (.acc ⟨fp, .read sq (.wait (.parity odd)) v⟩)) (hacq : G.acq q = true)
     (hobs : G.Obs a q) (hs : G.MorallyStrong a q) : G.Sync a q := by
-  have hrd : G.Reads q := by simp [Exec.Reads, Exec.acc?, hq, Op.reads]
-  have hans := h.blocks_answers hq (by simp [Op.blocks])
-  refine Sync.of_obs hobs hwa hrel
-    (heads_own hq (by simp [Op.readOp]) hans fun _ => hacq) hacq hs ?_
+  refine Sync.of_obs hobs hrel
+    (heads_own hq (by simp [Op.readOp]) fun _ => rfl) hacq hs ?_
   rintro rfl; simp [Exec.Writes, Exec.acc?, hq, Op.writes] at hwa
 
 /-- **The mbarrier hand-off.** An access program-ordered before a releasing arrive is causally before an access
@@ -75,7 +72,7 @@ theorem handoff (h : G.Admitted) {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.L
     (hq : G.ev q = .own t r k (.acc ⟨fp, .read sq (.wait (.parity odd)) v⟩)) (hacq : G.acq q = true)
     (hobs : G.Obs a q) (hs : G.MorallyStrong a q) (hx : G.CausalPo x a) (hy : G.CausalPo q y) (px : G.proxy x = .generic)
     (py : G.proxy y = .generic) : G.Cause x y :=
-  sync_cause h hx (handoff_sync h hwa hrel hq hacq hobs hs) (not_mbarInitFence_of_writes hwa) hy px py
+  sync_cause h hx (handoff_sync hwa hrel hq hacq hobs hs) (not_mbarInitFence_of_writes hwa) hy px py
 
 /-- What an `mbarrier.init` is: a write, no read, writing a fresh object of its count. -/
 theorem mb_init {i0 : E} {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {c : MbCount}
@@ -103,14 +100,6 @@ section Mb
 
 variable [DecidableEq E] {A : Finset E} {i0 : E} {t0 : I.Th} {r0 : I.Rec} {k0 : Nat} {fp0 : List I.Loc}
   {c : MbCount} {da : E → Nat} {dt : E → Int}
-
-/-- Moral strength is symmetric (S:7099–7108 states it of a pair). -/
-theorem morallyStrong_symm (h : G.MorallyStrong a b) : G.MorallyStrong b a := by
-  obtain ⟨h1, h2, h3⟩ := h
-  refine ⟨?_, h2.symm, fun hb ha l => (h3 ha hb l).symm⟩
-  rcases h1 with ⟨t, r, k, x, r', k', y, ea, eb⟩ | ⟨sa, sb, ca, cb⟩
-  · exact .inl ⟨t, r', k', y, r, k, x, eb, ea⟩
-  · exact .inr ⟨sb, sa, cb, ca⟩
 
 /-- An `mbarrier.arrive` of count 1 and no transactions on the object's footprint is an arrival of the lemmas below. -/
 theorem arrival {a : E} {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {sa : Strength (Rd × Wr)}
@@ -144,26 +133,25 @@ theorem mb_src (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 → G
   · exact .inl hall
   · push Not at hall
     obtain ⟨l, hl, hnrf⟩ := hall
-    obtain ⟨w, hrf⟩ := h.wf.rf_total b l hrd hbi hl
+    obtain ⟨w, hrf⟩ := h.wf.rf_total b l hrd hl
     rcases hsrc w l hrf with rfl | hwA
     · exact (hnrf hrf).elim
     · obtain ⟨hwr, hww, hwi, hwl⟩ := harr w hwA
       have hat : ∀ w' ∈ A, G.AtomicWith b w' := fun w' hw' =>
-        .inl (morallyStrong_symm (hs w' hw' b hrd hbl hbi))
+        .inl (hs w' hw' b hrd hbl hbi).symm
       have hwlI : G.In w l := (hwl l).2 ((hbl l).1 hl)
       refine .inr ⟨w, hwA, l, hrf, fun l' hl' => ?_⟩
-      obtain ⟨w', hrf'⟩ := h.wf.rf_total b l' hrd hbi hl'
-      have hwl' : G.In w l' := (hwl l').2 ((hbl l').1 hl')
+      obtain ⟨w', hrf'⟩ := h.wf.rf_total b l' hrd hl'
       suffices hww' : w' = w from hww' ▸ hrf'
       by_contra hne
       rcases hsrc w' l' hrf' with e | hw'A
       · subst w'
-        exact h.singleCopy b w i0 l l' (hat w hwA) hrf hrf' hwl'
+        exact (h.atomicity i0 l' b hrf').2 w (hat w hwA) (.inr ⟨l,hrf⟩)
           (h.co_of_cause hi0w hww ⟨l, (hbl l).1 hl, hwlI⟩ hne (hci w hwr hwl hwi))
       · have hw'l : G.In w' l := ((harr w' hw'A).2.2.2 l).2 ((hbl l).1 hl)
         rcases h.wf.co_total w w' hww (harr w' hw'A).2.1 ⟨l, hwlI, hw'l⟩ (Ne.symm hne) with hco | hco
-        · exact h.singleCopy b w' w l' l (hat w' hw'A) hrf' hrf hw'l hco
-        · exact h.singleCopy b w w' l l' (hat w hwA) hrf hrf' hwl' hco
+        · exact (h.atomicity w l b hrf).2 w' (hat w' hw'A) (.inr ⟨l',hrf'⟩) hco
+        · exact (h.atomicity w' l' b hrf').2 w (hat w hwA) (.inr ⟨l,hrf⟩) hco
 
 /-- **No update passes zero from above** (`Upd.mbStep`, D-TXP): where the updates `insert w S` sum to at least zero or
 each is at most zero, `S` leaves the tx-count at most zero or `w` keeps it at least zero. -/
@@ -231,15 +219,15 @@ theorem mb_count (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 →
   intro a ha hm s hs'
   obtain ⟨hrd, hwa, hai, hal, -⟩ := harr a ha
   rcases mb_src h hw hi0 hci harr' hs hrd hal hai (not_nc_writes hwa) with hall | ⟨w, hwA, l, hrf, hall⟩
-  · have hrv : G.rv a = G.wv i0 := h.rv_obj hrd hai hall (by rw [hs']; rfl)
+  · have hrv : G.rv a = G.wv i0 := h.rv_obj hrd hall (by rw [hs']; rfl)
     rw [hs', (mb_init hi0).2.2] at hrv; cases hrv
     exact ⟨∅, Finset.empty_subset _, Finset.notMem_empty _, by simp [MbState.fresh], by simp⟩
   · have hal' : G.In a l := (h.wf.rf_wf w l a hrf).2.2.2
     obtain ⟨-, -, hwi, hwl, hwv⟩ := harr w hwA
-    have hrv : G.rv a = G.wv w := h.rv_obj hrd hai hall (by rw [hs']; rfl)
+    have hrv : G.rv a = G.wv w := h.rv_obj hrd hall (by rw [hs']; rfl)
     rw [hs'] at hrv
     have hwa' : w ≠ a := by rintro rfl; exact h.rf_self hrf hai
-    have hco : G.co w a := (h.atomicity w l a hrf hrd hwa).1
+    have hco : G.co w a := (h.rmw_source hrf hwa).1
     have hinA : ∀ x ∈ A, G.In x l := fun x hx => ((harr x hx).2.2.2.1 l).2 ((hal l).1 hal')
     cases hrw : G.rv w with
     | mbar s'' =>
@@ -292,12 +280,12 @@ theorem mb_obs_all (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 �
   have hob : (G.rv q).obj = true := by
     rw [hrv0]; cases v <;> simp_all [Cond.eval, Val.obj]
   rcases mb_src h hw hi0 hci harr' hs hrd hql hqi (not_nc_acc hq) with hall | ⟨w, hwA, l, hrf, hall⟩
-  · have hrv : G.rv q = G.wv i0 := h.rv_obj hrd hqi hall hob
+  · have hrv : G.rv q = G.wv i0 := h.rv_obj hrd hall hob
     rw [hrv0, (mb_init hi0).2.2] at hrv
     rw [hrv] at hans
     simp [Cond.eval, MbState.fresh] at hans
   · obtain ⟨-, -, hwi, hwl, hwv⟩ := harr w hwA
-    have hrv : G.rv q = G.wv w := h.rv_obj hrd hqi hall hob
+    have hrv : G.rv q = G.wv w := h.rv_obj hrd hall hob
     rw [hrv0] at hrv
     rw [hrv, hwv] at hans
     cases hrw : G.rv w with
@@ -358,13 +346,9 @@ theorem bar_sync (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l
   obtain ⟨o, sc, rfl⟩ : ∃ o sc, s' = .strong (o, .release) sc := by
     rcases s' with _ | ⟨⟨o, _ | _⟩, sc⟩ <;> simp [Exec.rel, he, Op.rel, Exec.acc?] at hrel ⊢
   have hms : G.MorallyStrong a b :=
-    ⟨.inr ⟨by simp [Exec.strong, Exec.scope?, he, Op.scope?, Exec.acc?], by simp [Exec.strong, Exec.scope?, hb, Op.scope?, Exec.acc?],
-      by cases sc <;> simp [Exec.scope, Exec.scope?, he, Op.scope?, Exec.ScopeIncludes, Exec.cluOf, hcta, Exec.acc?],
-      by simp only [Exec.scope, Exec.scope?, hb, Op.scope?, Option.getD_some, Exec.acc?, Op.mapR, Option.bind_some, Option.bind_none, Option.getD_none]; exact hcta.symm⟩,
-      by simp [Exec.proxy, Exec.operand?, he, hb, Exec.acc?], fun _ _ l' => by simp [Exec.In, Exec.fp, Ev.fp, he, hb]⟩
-  refine Sync.of_obs (.inr ⟨bar_obs h hone hw harr hinit hsum hpos hb0 a ha, hms⟩)
-    (by simp [Exec.Writes, Exec.acc?, he, Op.writes]) hrel
-    (heads_own hb (by simp [Op.readOp]) (h.blocks_answers hb (by simp [Op.blocks])) (by simp [Op.query]))
+    MorallyStrong.of_cta he hb hcta rfl rfl
+  refine Sync.of_obs (.inr ⟨bar_obs h hone hw harr hinit hsum hpos hb0 a ha, hms⟩) hrel
+    (heads_own hb (by simp [Op.readOp]) (by simp [Op.query]))
     (by simp [Exec.acq, hb, Op.acq, Exec.acc?]) hms ?_
   rintro rfl; rw [he] at hb; cases hb
 
@@ -389,7 +373,7 @@ end Bar
 #print axioms handoff_sync
 #print axioms handoff
 #print axioms mb_init
-#print axioms morallyStrong_symm
+#print axioms MorallyStrong.symm
 #print axioms mb_step
 #print axioms arrival
 #print axioms mb_src

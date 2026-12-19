@@ -13,12 +13,12 @@ namespace Lachesis.PTX
 
 /-! ## Declarations and entry directives -/
 
-/-- A variable's or an `.entry`'s linking directive (S:49816–49951). -/
+/-- A variable's linkage for placement (S:49816–49951). `.weak` and `.visible` share the first group in `buildLayout`. -/
 inductive Linkage
-  | none | visible | extern | weak
+  | none | exported | extern
   deriving DecidableEq, Repr, Inhabited
 
-/-- A variable's shape: a scalar, or an array with its extents, `none` for an omitted one `[]` (S:4113–4132). -/
+/-- A variable's shape: a scalar, or an array with its extents, `none` for an omitted one `[]` (S:4133–4155). -/
 inductive VarShape
   | scalar
   | array (dims : List (Option Nat))

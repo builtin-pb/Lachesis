@@ -106,11 +106,11 @@ theorem fault_free {program : Prog T C D L R} (words fixed : List (List L))
       {a : E} {t : T} {i k v} (h : G.ev a = .own t (t,i) k (.acc ⟨fp,.read s u v⟩)) : ∃ n, v = .num n := by
     have read : G.Reads a := by rw [Exec.Reads,Exec.acc?,h]; rfl
     have hi : ¬G.IsInit a := by simp [Exec.IsInit,h]
-    obtain ⟨n,eq,_⟩ := ((ha.wf.rv_wf a read hi).2 (by
+    obtain ⟨n,eq⟩ := (ha.wf.rv_wf a read).number (by
       intro w l rf
       obtain ⟨_,_,hw,hl⟩ := ha.wf.rf_wf w l a rf
       obtain ⟨_,e⟩ := source_value hi hl hw
-      rw [e]; rfl)).1
+      rw [e]; rfl)
     exact ⟨n,(show G.rv a = v by rw [Exec.rv,Exec.acc?,h]; rfl).symm.trans eq⟩
 
   have shape : ∀ a, G.issueOf a = none ∧ ¬G.IsNc a ∧ ¬G.mbUpdate a ∧
@@ -125,7 +125,7 @@ theorem fault_free {program : Prog T C D L R} (words fixed : List (List L))
     all_goals simp [Exec.issueOf,Exec.IsNc,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.IsInit,Exec.wv,he,
       Op.mapR,Op.defined,Cond.eval,Val.obj,Val.owed]
   apply Exec.not_faulty
-  · rintro ⟨l,a,b,_,_,_,hi,hj,hl,hm,write,_,bad,_⟩
+  · rintro ⟨l,a,b,write,_,hi,hj,hl,hm,_,bad,_⟩
     obtain ⟨fa,pa,sa⟩ := access hi hl
     obtain ⟨fb,pb,sb⟩ := access hj hm
     have same := (disjoint l _ fa hl).2.2 _ fb hm
@@ -135,14 +135,14 @@ theorem fault_free {program : Prog T C D L R} (words fixed : List (List L))
       · exact ⟨sa,sb⟩
       · exact (separate _ fa fb).elim
       · exact (separate _ fb fa).elim
-      · exact (write.elim sa sb).elim
+      · exact (sa write).elim
     apply bad
     refine .inl ⟨.inr ?_,pa.trans pb.symm,fun _ _ => ?_⟩
-    · simp [Exec.strong,Exec.scope,sa,sb,Exec.ScopeIncludes]
+    · simp [sa,sb,Exec.ScopeIncludes]
     · simp [Exec.SameFp,Exec.In,same]
-  · rintro r ⟨_,hi,_,w,l,rf,hl⟩
-    obtain ⟨_,_,hw,hr'⟩ := ha.wf.rf_wf w _ _ rf
-    obtain ⟨_,he⟩ := source_value hi hr' hw
+  · rintro r ⟨_,w,l,rf,hl⟩
+    obtain ⟨_,rd,hw,hr'⟩ := ha.wf.rf_wf w _ _ rf
+    obtain ⟨_,he⟩ := source_value rd.not_init hr' hw
     rw [he] at hl; contradiction
   · rintro ⟨u,h,_⟩; exact (shape u).2.2.1 h
   · rintro (⟨u,a,h,v⟩ | ⟨w,z,h,_,ho,_⟩ | ⟨u,l,hs,hl,sp⟩)
@@ -152,7 +152,7 @@ theorem fault_free {program : Prog T C D L R} (words fixed : List (List L))
         intro hi
         by_cases he : z = w
         · exact ha.wf.co_irrefl _ (he ▸ h)
-        have hb := ha.wf.co_init _ _ hi hz hw ⟨l,hn,hm⟩ he
+        have hb := ha.wf.co_init _ _ hi hw ⟨l,hn,hm⟩ he
         exact ha.wf.co_irrefl w (ha.wf.co_trans _ _ _ h hb ⟨l,hm,hm⟩)
       obtain ⟨_,he⟩ := source_value ni hn hm
       rw [he] at ho; contradiction
@@ -161,10 +161,11 @@ theorem fault_free {program : Prog T C D L R} (words fixed : List (List L))
       contradiction
   · rintro ⟨u,_,h,_⟩; exact (shape u).2.1 h
   · rintro ⟨_,w,_,_,_,h,_⟩; rw [(shape w).1] at h; contradiction
-  · rintro ⟨u,l,(⟨_,hi,hl,sp,_⟩|⟨_,_,_,he,_⟩),_⟩
-    · simp [hx.space,(disjoint l _ (access hi hl).1 hl).1] at sp
+  · rintro ⟨u,l,(hr|⟨_,_,_,he,_⟩),_⟩
+    · have sp := hr.2.2.1
+      simp [hx.space,(disjoint l _ (access hr.not_init hr.2.1).1 hr.2.1).1] at sp
     · rw [(shape u).1] at he; contradiction
-  · rintro ⟨w,_,hw,_⟩; rw [(shape w).2.2.2.2.2] at hw; contradiction
+  · rintro ⟨w,hw,_⟩; rw [(shape w).2.2.2.2.2] at hw; contradiction
 
 #print axioms fault_free
 
@@ -193,8 +194,9 @@ theorem safe_of_bound {program : Prog T C D L R} (words : List (List L)) (n : Na
   refine ⟨no_failure,⟨n,fun rs hr _ G hx ha => ?_⟩,?_⟩
   · have ok := fault_free words [] init (by simp) (by simpa using disjoint) hx ha (site hr hx)
     exact ⟨bound hr hx ha,fun h => ok (.inl h),fun _ => ok⟩
-  · rintro ⟨rs,hr,E,G,D,hx,⟨_,_,_,blocked,⟨u,hu,hnd⟩,_⟩,_⟩
-    obtain ⟨b,⟨_,_,hb,_⟩,_⟩ := blocked u hu hnd
+  · rintro ⟨rs,hsched,E,G,D,hx,⟨_,_,_,blocked,⟨u,hu,hnd⟩,_⟩,hend⟩
+    have hr := Prog.Runs.of_post hsched hend
+    obtain ⟨b,⟨_,hb,_⟩,_⟩ := blocked u hu hnd
     rcases site hr hx b with ⟨_,he⟩ | ⟨t,i,k,v,he,hs⟩
     · simp [Exec.blocks,Exec.acc?,he] at hb
     cases hs <;> first | contradiction | simp [Exec.blocks,Exec.acc?,he,Op.mapR,Op.blocks] at hb
@@ -279,7 +281,7 @@ theorem forwarded_zero {program : Prog T C D L R} {E : Type} {G : Exec (ids T C 
     (first : m ≠ 0 → ownAt rs t1 0 0 0 = some (rd Y u))
     (events : ∀ t, ∀ r ∈ rs t, r.unit = [] ∧ ∀ a ∈ r.own.flatten,
       a ∈ [rd [X] v,rd Y u,wr X (m % 256),.exit])
-    (diff : X ∉ Y) (width : 0 < Y.length) (x0 : program.init X = .num 0) (bits : (program.space X).bits = 8)
+    (diff : X ∉ Y) (x0 : program.init X = .num 0) (bits : (program.space X).bits = 8)
     (init : ∀ l ∈ Y, program.init l = .num 0 ∧ (program.space l).bits = 8) : n = 0 := by
   have keep := he
   obtain ⟨_,_,cov,ev,_⟩ := keep
@@ -312,7 +314,7 @@ theorem forwarded_zero {program : Prog T C D L R} {E : Type} {G : Exec (ids T C 
       simp only [Exec.In,ef,List.mem_singleton] at hb
       subst l
       exact diff (show X ∈ Y by simpa [Exec.In,fp] using hl)
-    obtain ⟨k,hk,heq⟩ := rv_of_inits ha hr hi fp width 0 inits (by
+    obtain ⟨k,hk,heq⟩ := rv_of_inits ha hr fp 0 inits (by
       intro i l a b hl hw
       rw [he.initial_value hw,(init l (List.mem_of_getElem? hl)).1]
       simp) (fun l hl => by rw [he.space]; exact (init l hl).2)
@@ -326,7 +328,7 @@ theorem forwarded_zero {program : Prog T C D L R} {E : Type} {G : Exec (ids T C 
   have hr : G.Reads r := by rw [Exec.Reads,Exec.acc?,read]; rfl
   have hi : ¬G.IsInit r := by simp [Exec.IsInit,read]
   have fp : G.fp r = [X] := by rw [Exec.fp,read]; rfl
-  obtain ⟨b,rf⟩ := ha.wf.rf_total r X hr hi (by simp [Exec.In,fp])
+  obtain ⟨b,rf⟩ := ha.wf.rf_total r X hr (by simp [Exec.In,fp])
   obtain ⟨wr,_,mem,_⟩ := ha.wf.rf_wf b X r rf
   have hw : G.fp b = [X] ∧ G.wv b = .num 0 := by
     rcases writes b wr with ⟨l,a,init⟩|⟨fp,hval⟩
@@ -334,7 +336,7 @@ theorem forwarded_zero {program : Prog T C D L R} {E : Type} {G : Exec (ids T C 
       subst l
       exact ⟨by rw [Exec.fp,init],by rw [Exec.wv,init,he.initial_value init]; exact x0⟩
     · exact ⟨fp,by rw [hval,zero]⟩
-  have eh := ha.rv_eq hr hi (w := b) (by simpa [Exec.In,fp] using rf) (hw.1.trans fp.symm)
+  have eh := ha.rv_eq hr (w := b) (by simpa [Exec.In,fp] using rf) (hw.1.trans fp.symm)
     (.inr ⟨0,8,hw.2,by simp [fp,he.space,bits],by simp [fp]⟩)
   have rv : G.rv r = v := by rw [Exec.rv,Exec.acc?,read]; rfl
   rw [rv,hw.2] at eh
@@ -357,7 +359,7 @@ theorem no_echo {program : Prog T C D L R} {t0 t1 : T} {X : L} {Y : List L}
       ¬Prog.NoStep (program.env t1) z ∧ ∃ v n, Loaded Y.length v n ∧
         (n ≠ 0 → qs[0]? = some (singleton (rd Y v))) ∧
         qs <+: [singleton (rd Y v),singleton (wr X (n % 256)),singleton .exit])
-    (diff : X ∉ Y) (pos : 0 < Y.length) (x0 : program.init X = .num 0) (bits : (program.space X).bits = 8)
+    (diff : X ∉ Y) (x0 : program.init X = .num 0) (bits : (program.space X).bits = 8)
     (init : ∀ l ∈ Y, program.init l = .num 0 ∧ (program.space l).bits = 8) :
     ¬program.Undefined := by
   rintro ⟨p,⟨t,z,h,hz⟩,rs,hb,_,_,E,G,he,ha⟩
@@ -388,7 +390,7 @@ theorem no_echo {program : Prog T C D L R} {t0 t1 : T} {X : L} {Y : List L}
       rcases hm with rfl|rfl|rfl <;> simp [singleton]
   refine (Nat.ne_of_gt big) (forwarded_zero (t0 := t0) (t1 := t1)
     (X := X) (Y := Y) he ha load ?_ copied ?_ events
-    diff pos x0 bits init)
+    diff x0 bits init)
   · have len : 0 < (p t0).length := (List.getElem?_eq_some_iff.mp start).choose
     simp [ownAt,eq,List.getElem?_append_left len,start,singleton]
   · intro nz

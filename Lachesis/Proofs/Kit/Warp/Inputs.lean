@@ -98,10 +98,10 @@ theorem param_done (h : earlyInputs n d.body)
     simp [h0] at hi
   obtain ⟨-, -, hN⟩ := before_early (env := (ℓ.prog d).env t) h hpre (stepFacts hv).1 hp0
   by_contra hD
-  obtain ⟨b, ⟨⟨th, rb, kb, y, hb⟩, -, hblock, -⟩, hpo⟩ := hh.2.2.2.1 e ⟨_, _, _, _, he⟩ hD
-  obtain ⟨ib, jb, r', rfl, hri, hy⟩ := hx.upTo.own_at hb
-  rcases hpo with rfl | hpo
+  obtain ⟨b, ⟨-, hblock, -⟩, rfl | hpo⟩ := hh.2.2.2.1 e ⟨_, _, _, _, he⟩ hD
   · simp [Exec.blocks, Exec.acc?, he, Op.mapR, Op.blocks] at hblock
+  obtain ⟨th, rb, _, kb, _, y, _, hb, -⟩ := id hpo
+  obtain ⟨ib, jb, r', rfl, hri, hy⟩ := hx.upTo.own_at hb
   obtain ⟨rfl, hi⟩ := hx.upTo.po_at hpo hb he
   have hi' : ib < i := by omega
   have hr' : ((runs th).take i)[ib]? = some r' := by

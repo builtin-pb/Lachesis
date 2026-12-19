@@ -23,8 +23,7 @@ theorem nan_of_none
     (hr : f32.round m false false (o.eval m (xs.map (f32.ex false))) = none) :
     f32.ex false x = .nan false := by
   have hn := ((AluOp.gives_flt_none (o := o) (f := f32) (m := m) (xs := xs)
-    (ftz := false) (sat := false) (by
-      simpa only [show f32.bits = 32 from rfl,Float.f32_ex_mod,Bool.false_eq_true,↓reduceIte] using hr)).mp h).2
+    (ftz := false) (sat := false) hr).mp h).2
   simp [Fmt.ex,Fmt.decode,hn]
 
 theorem scalar

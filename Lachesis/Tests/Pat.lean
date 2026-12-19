@@ -19,16 +19,14 @@ names, S:27100–27102), each decided with verdict (choice 7: no change of meani
   (`acq_other_location`), the acquire load before the poll (`acq_reversed`), the acquire load at `.cta` with the
   release in another CTA (`acq_cta_end`).
 * **S:7188**, an asynchronous operation's strong read whose completion the thread observes, then an acquire fence:
-  hand-built rows (`Rows.lean`), through the completion signal and an acquiring wait (`obsRows`) and through a
-  `wait_group` that reports the read (`groupRows`). theorems on them (`obs_rows`, `group_rows`) are not stated:
-  rows make the bulk store's write and the bulk copy's read of `m` strong (`.relaxed`), and a unit's reads and
-  writes are weak (the thread step emits them `.weak`), so `Exec.AcqPattern` states no S:7186–7192 clause (missing; the arm a check had could not
-  fire here, `Agree.lean`'s `Exec.acqSide_iff_noRep` at e56fd23c0). The first row of each, newly ordered
-  program, is racy with its outcome admitted, where a check forbids the outcome (checker gives the same verdict on
-  its rows with their unit accesses weak). Only their premises are decided here (`rows_premises`).
+  hand-built rows through a completion signal and an acquiring or relaxed wait (`obsRows`), and through a
+  `wait_group` that reports the read (`groupRows`). Only their premises are decided here (`rows_premises`).
+  `Rows.lean` explains why the bulk copy's weak read of `m` leaves the outcome admitted (D-ACQ).
 * **The read an acquire pattern rests on** is a read operation (`Op.readOp`): a relaxed arrive, sink or token,
   heads none (`arrive_sink_races`, `arrive_token_races`), nor a counted barrier's arrival (`count_arrive_races`);
-  `atom.relaxed` then `fence.acquire` heads one, `red` does not (`atom_heads`, `red_heads_not`).
+  `atom.relaxed` then `fence.acquire` heads one, `red` does not (`atom_heads`, `red_heads_not`); among
+  mbarrier queries only a retry loop's wait heads one, not a one-shot query before `fence.acquire`
+  (`oneshot_fence_races`, D-Q1).
 * **The window a proxy fence names** (`triwarp1_decided`): `fence.proxy.async.shared::cta` leaves a peer CTA's store
   racing the peer's bulk copy (S:27100–27102, S:3283–3288) while covering the thread's own; `.shared::cluster` and no
   state space order the peer's; `.global` does not. A fence run in another cluster covers no byte of a CTA's shared
@@ -46,8 +44,8 @@ names, S:27100–27102), each decided with verdict (choice 7: no change of meani
   covers the waiter, and ordinary memory keeps PTX's per-hop rule.
 * **Base causality is an order** (`order_decided`, `Exec.BaseAcyclic`): `relay2`, a cycle through two bulk
   copies' completions closed by an acquire load that does not block, is forbidden; its other outcome is admitted.
-* **Causality's observation arm stops at a query that does not acquire** (`oneshot_query_races` and five more,
-  `Exec.Cause`, D-COBS).
+* **Causality's observation arm passes through every read** (`oneshot_query_orders` and five more, `Exec.Cause`,
+  S:7362–7366).
 * **No fence makes a `cp.async.mbarrier.arrive`'s signal a release side** (`cp_arrive_fence_races` and three more,
   `Exec.RelPattern`, S:7237–7240).
 
@@ -116,7 +114,11 @@ heads one (`atom_heads`), and `red` in its place does not (`red_heads_not`, S:71
 every read-modify-write a read operation (the arrives turn clean), one returning a value (the token arrive turns
 clean), none (the stale load after the `atom` turns admitted), `red` among them (the stale load after `red` turns
 forbidden). A CTA barrier's arrival, whose second must read the peer's, is a weak object step (`Step.barEvs`) and heads
-no pattern under any of them (`count_arrive_races`). -/
+no pattern under any of them (`count_arrive_races`). An mbarrier query heads one only as a retry loop's wait: a one-shot
+relaxed `test_wait`, then `fence.acquire`, leaves the load after it racing on the run where it answers true
+(`oneshot_fence_races`, D-Q1, T481, T513, T514). A relaxed retry loop in its place heads a pattern as a strong read
+(S:7184–7186, T1578), and the stale load is forbidden (`loop_fence_orders`, also `reinit_pattern_orders`). With no
+such gate the one-shot program turns clean. -/
 
 def arriveSink : String :=
   "name A relaxed mbarrier arrive with sink destination, then fence.acquire, is no acquire pattern: the arriver learns of the released phase only through a relayed relaxed flag, so its weak data load races with the releaser's weak data store\nrecords PTX S:6905-6908 (read operations are ld and atom, not red; mbarrier.arrive is none), S:7174-7194 (acquire patterns rest on a strong read, or on an observed completion), S:29480-29494 (mbarrier.arrive returns an opaque state or nothing with `_`; .relaxed \"does not provide any memory ordering semantics\"), S:29935-29954 (only an .acquire query forms a pattern), S:7147-7170, S:7265-7280, S:7116-7119 (data race)\nstatus PTX\nnote a check, claim 1. Thread 0 stores the data and arrives with release on a count-1 barrier, completing phase 0. Thread 2 polls phase 0 with a relaxed try_wait loop, then stores a relaxed flag; it has no fence, so it heads no pattern under any reading of S:7184. Thread 1 polls the flag (relaxed), arrives with .relaxed and sink `_` in phase 1 (legal: a true wait of phase 0 precedes it, S:28897-28899), then runs fence.acquire.cta and loads the data. Thread 1's only acquire pattern is its flag poll then the fence (S:7184), which no release pattern on the flag meets: thread 2's store is relaxed with no release fence before it. The arrive is no read operation (S:6905-6908) and returns nothing here, so it heads no pattern.\nnote Program bad (PTX): nothing in causality order (S:7327-7366) orders thread 0's weak data store before thread 1's weak data load; they conflict and are not morally strong (S:7097-7108, S:7116-7119). Heads let the relaxed arrive head an acquire pattern: the arrive must read thread 0's arrive (thread 2's true wait reads it, and execution precedence puts thread 1's arrive after that wait), so thread 0's release synchronizes with thread 1's fence and the model certifies the program clean.\nnote Reading: PTX's text points both ways on whether an arrive is a strong read: S:7151 makes mbarrier.arrive.release [M] a release operation on M, S:7176 makes a query an acquire operation though Table 20 (S:6905-6908) omits it, and S:7186 lets atom.relaxed [M]; fence.acquire head a pattern. With sink `_` the arrive returns nothing, as a red returns nothing, and S:7199-7202 excludes red's read by name for that reason; as compiled for the B300 a sink arrive is a reduction too, SYNCS.ARRIVE.TRANS64.RED (a remote relaxed arrive, hardware/index/compiler.md:46; a local expect_tx, query-loops.md:17; this local relaxed arrive's SASS is not recorded). The expectation takes that reading; it is the stricter one (the model certifies the program clean only under the other).\nnote Lachesis/Tests/Pat.lean's copy: the three lanes share one body, its barrier.sync one line, branching on %tid.x after it (D-WARP: a warp meets at one line).\nexpect bad\nblock 3\ndecl .global .u32 data;\ndecl .global .u32 flag;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  B:\n  mov.u32 %r9, %tid.x;\n  setp.eq.u32 %p0, %r9, 0;\n  setp.eq.u32 %p3, %r9, 1;\n  setp.eq.u32 %p4, %r9, 2;\n  @%p0 mbarrier.init.shared::cta.b64 [bar], 1;\n  barrier.sync 0;\n  @%p3 bra T1;\n  @%p4 bra T2;\n  st.global.u32 [data], 1;\n  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];\n  exit;\n  T1:\n  LF:\n  ld.relaxed.cta.global.u32 %r1, [flag];\n  setp.ne.u32 %p1, %r1, 1;\n  @%p1 bra LF;\n  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [bar];\n  fence.acquire.cta;\n  ld.global.u32 %r0, [data];\n  exit;\n  T2:\n  LW:\n  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p2, [bar], 0;\n  @!%p2 bra LW;\n  st.relaxed.cta.global.u32 [flag], 1;\nthread 0 1\n  bra B;\nthread 0 2\n  bra B;\n"
@@ -133,6 +135,12 @@ def redHeadsNot : String :=
 def countArrive : String :=
   "name A counted barrier arrival that must read the peer's arrival, then fence.acquire, is no acquire pattern: bar.arrive is only a source of barrier synchronization, so the weak load races with the peer's weak store\nrecords PTX S:7273-7276 (bar.arrive's arrival is a source of synchronization with a bar.sync or bar.red wait only), S:6905-6908 (read operations are ld and atom), S:7174-7194 (acquire patterns), S:7116-7119 (data race)\nstatus PTX\nnote a check (scrutiny of claim 1). Thread 0 arrives at phase 0 of barrier 1, warp 32 stores the data and arrives, warp 64 runs bar.sync, completing the phase, and then stores a relaxed flag. Thread 0 polls the flag (relaxed), arrives again (phase 1), runs fence.acquire.cta and loads the data. Its second arrival must read the barrier's word after warp 32's releasing arrival (Exec.Obs, Step.barEvs), but an arrival is no read operation (S:6905-6908) and heads no acquire pattern, so only a wait acquires from it. Nothing releases the flag, so nothing orders the store before the load.\nexpect bad\nblock 96\ndecl .global .u32 x;\ndecl .global .u32 flag;\nthread 0 0\n  barrier.arrive 1, 96;\n  LF:\n  ld.relaxed.cta.global.u32 %r1, [flag];\n  setp.ne.u32 %p1, %r1, 1;\n  @%p1 bra LF;\n  barrier.arrive 1, 96;\n  fence.acquire.cta;\n  ld.global.u32 %r0, [x];\nthread 0 32\n  mov.u32 %r2, 1;\n  st.global.u32 [x], %r2;\n  barrier.arrive 1, 96;\nthread 0 64\n  barrier.sync 1, 96;\n  st.relaxed.cta.global.u32 [flag], 1;\n"
 
+def oneShotFence : String :=
+  "name A one-shot relaxed mbarrier.test_wait, then fence.acquire, is no acquire pattern: on the run where the query answers true, the load after the fence races with the releaser's store\nrecords PTX S:7172-7194 (acquire patterns), S:29939-29947; T481, T513, T514 (D-Q1)\nstatus PTX (D-Q1: a query no retry loop consumes heads no acquire pattern)\nnote a check. Lane 0 stores x and arrives .release.cta on the count-one barrier. Lane 32 queries phase 0 once with a relaxed test_wait, skips the rest on a false answer, and otherwise runs fence.acquire.cta and loads x. PTX makes a strong read followed by an acquire fence an acquire pattern (S:7184-7186); the model's D-Q1 lets no one-shot query head one, so nothing orders the store before the load. Its near miss is the same program with a relaxed try_wait retry loop in place of the query, which heads a pattern: no fault found, the stale load forbidden.\nexpect bad\nblock 33\ndecl .global .u32 x = 0;\nlocal .shared .align 8 .b64 F;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 1;\n  bar.sync 0;\n  st.global.u32 [x], 1;\n  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [F];\nthread 0 32\n  bar.sync 0;\n  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra END;\n  fence.acquire.cta;\n  ld.global.u32 %r1, [x];\n  END:\nreads 1 0\n"
+
+def loopFence : String :=
+  "name A relaxed mbarrier.try_wait retry loop, then fence.acquire, is an acquire pattern: the release it observes synchronizes with the fence, and the load after it reads the releaser's store\nrecords PTX S:7184-7194 (a strong read followed by an acquire fence; PTX's own example observes with a relaxed try_wait), S:29939-29947; T1578 (B300: after a relaxed query, then fence.acquire, 0 stale loads)\nstatus PTX; CO · B\nnote a check, the retry-loop twin of oneShotFence (Tests/Pat.lean). Lane 0 stores x and arrives .release.cta on the count-one barrier. Lane 32 polls phase 0 with a relaxed try_wait loop, then runs fence.acquire.cta and loads x. The loop's exiting wait is a strong read of the barrier, so it and the fence are one acquire pattern (S:7184-7186), with which lane 0's release synchronizes: the stale load is forbidden. A one-shot query in its place heads none (D-Q1).\nexpect forbidden\nprogram clean\nblock 33\ndecl .global .u32 x = 0;\nlocal .shared .align 8 .b64 F;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 1;\n  bar.sync 0;\n  st.global.u32 [x], 1;\n  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [F];\nthread 0 32\n  bar.sync 0;\n  L:\n  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra L;\n  fence.acquire.cta;\n  ld.global.u32 %r1, [x];\nreads 1 0\n"
+
 /-- A program's faults and whether its outcome is admitted, from the search whether or not its stall search ended. -/
 def found (text : String) : Option (List String × Bool) :=
   match verdictOf text with
@@ -144,6 +152,8 @@ theorem arrive_token_races : found arriveToken = some (["race"], true) := by nat
 theorem atom_heads : summary atomHeads = some ([], false) := by native_decide
 theorem red_heads_not : summary redHeadsNot = some ([], true) := by native_decide
 theorem count_arrive_races : found countArrive = some (["race"], true) := by native_decide
+theorem oneshot_fence_races : summary oneShotFence = some (["race"], true) := by native_decide
+theorem loop_fence_orders : summary loopFence = some ([], false) := by native_decide
 
 /-! ## The Fence-SC order (`Exec.sc`, S:7261–7271)
 
@@ -235,8 +245,11 @@ of the observed write and read, draft D-ENDS, admits the stale value). A peer's 
 relayed by a relaxed `.cluster` arrive of the waiter's CTA reaches an `.acquire.cta` wait by morally strong hops, but
 the release and the wait are not morally strong, so they do not synchronize (S:7278–7280,
 `litmus/mbarrier/peer-release-own-relaxed-cluster-relay-cta-wait-races`). A word initialized again starts a new history: `mbarrier.init` reads nothing, so a release on the first
-incarnation reaches no wait on the second (`reinit_not_observed`; a history by coherence order would join them; the
-full search also finds a hang, which the second `init` brings, none without it, its cause not traced). Across
+incarnation, observed by a one-shot query that heads no pattern, reaches no acquiring wait on the second
+(`reinit_not_observed`; a history by coherence order would join them). A relaxed wait loop on the first incarnation
+still heads an acquire pattern that an acquire wait on the second ends, both reading the one word (S:7180–7182), so
+the release it observes orders the waiter's later load (`reinit_pattern_orders`; the search also finds a hang, which
+the second `init` brings, none without it, its cause not traced). Across
 phases the history goes on (D-OBJ): a phase-0 release relayed by a relaxed `.cta` phase-1 arrive reaches a phase-1
 `.acquire.cluster` wait, so the model certifies a program PTX read per phase calls racy (`earlier_phase_certified`, the
 departure's witness, `unseen` in the suite; keeping to the completed phase judges it racy). The `tcgen05` fences are synchronous (S:41142): one thread's `init`,
@@ -249,7 +262,10 @@ def relayCtaFlag : String :=
   "name A CTA-scoped flag write can head a race-free ordinary observation chain through a peer-covered atomic\nrecords PTX S:7099-7108, S:7157-7160, S:7247-7257, S:7278-7280, S:7343-7365, S:7576-7577\nstatus PTX\nnote The relay publishes go only after its atomic read the original flag write. The consumer reads flag only after acquiring go. The atomic is then causally before the flag read and is the last flag write. Hence the initial flag write is causally before that read through observation to the atomic and proxy-preserved base causality from it (S:7364-7365). All other conflicting pairs are morally strong. PTX also lets the flag's ordinary observation chain carry the producer's release fence to the final acquire, excluding x = 0.\nexpect forbidden\nprogram clean\ngrid 2\ncluster 2\nblock 33\ndecl .global .u32 x = 0;\ndecl .global .u32 flag = 0;\ndecl .global .u32 go = 0;\nthread 0 0\n  st.relaxed.gpu.global.u32 [x], 1;\n  fence.acq_rel.cluster;\n  st.relaxed.cta.global.u32 [flag], 1;\nthread 0 32\n  atom.relaxed.cluster.global.add.u32 %r0, [flag], 1;\n  setp.eq.u32 %p0, %r0, 1;\n  @%p0 st.release.cluster.global.u32 [go], 1;\nthread 1 0\n  ld.acquire.cluster.global.u32 %r0, [go];\n  setp.ne.u32 %p0, %r0, 1;\n  @%p0 bra DONE;\n  ld.acquire.cluster.global.u32 %r1, [flag];\n  ld.relaxed.gpu.global.u32 %r2, [x];\n  DONE:\n  ret;\nreads 1 1\nreads 2 1 2 0\n"
 
 def reinitHistory : String :=
-  "name A releasing arrival on a barrier's first incarnation does not reach a wait on the word initialized again: the waiter's relaxed wait acquires nothing, so its later load races with the releaser's store\nrecords PTX S:7116-7119, S:29120-29121 (mbarrier.init initializes the object), S:29956-29961 (the completed phase of the object the wait reads)\nstatus PTX\nnote a check (what becomes of a word initialized again). Lane 0 stores x and arrives .release.cta on the count-one barrier (phase 0 of the first incarnation completes). Lane 32 waits relaxed for that phase, invalidates the barrier, initializes it again (count one), arrives relaxed and waits .acquire.cta on the new phase 0, then loads x. The first arrival is coherence-before the new incarnation's steps, but mbarrier.init reads nothing, so no chain of the word's reads joins them; PTX's phase rule names the completed phase of the object the wait reads.\nexpect bad\nblock 33\ndecl .global .u32 x = 0;\nlocal .shared .align 8 .b64 F;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 1;\n  bar.sync 0;\n  st.global.u32 [x], 1;\n  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [F];\nthread 0 32\n  bar.sync 0;\n  LW:\n  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra LW;\n  mbarrier.inval.shared::cta.b64 [F];\n  mbarrier.init.shared::cta.b64 [F], 1;\n  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd1, [F];\n  LV:\n  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [F], 0;\n  @!%p2 bra LV;\n  ld.global.u32 %r1, [x];\nreads 1 0\n"
+  "name A releasing arrival on a barrier's first incarnation reaches the acquiring wait on the word initialized again: the waiter's relaxed wait loop and that wait are one acquire pattern on the word, so its later load reads the releaser's store\nrecords PTX S:7116-7119, S:7180-7182 (a strong read on M followed by an acquire operation on M), S:7362-7366 (causality's observation arm), S:29120-29121 (mbarrier.init initializes the object), S:29956-29961 (the completed phase of the object the wait reads)\nstatus PTX\nnote a check (what becomes of a word initialized again). Lane 0 stores x and arrives .release.cta on the count-one barrier (phase 0 of the first incarnation completes). Lane 32 waits relaxed for that phase, invalidates the barrier, initializes it again (count one), arrives relaxed and waits .acquire.cta on the new phase 0, then loads x. The first arrival is coherence-before the new incarnation's steps, but mbarrier.init reads nothing, so no chain of the word's reads joins them; PTX's phase rule names the completed phase of the object the wait reads.\nnote a check: LW, a strong read of F, and LV, an acquire operation on F, are one acquire pattern (S:7180-7182) with which lane 0's release, which LW observes, synchronizes, so the load reads 1; LW's observation orders the arrival before the inval (S:7362-7366). A hang is still found, which the second init brings. The one-shot twin (Tests/Pat.lean's reinitOneShot) keeps the history's witness.\nexpect bad\nblock 33\ndecl .global .u32 x = 0;\nlocal .shared .align 8 .b64 F;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 1;\n  bar.sync 0;\n  st.global.u32 [x], 1;\n  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [F];\nthread 0 32\n  bar.sync 0;\n  LW:\n  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra LW;\n  mbarrier.inval.shared::cta.b64 [F];\n  mbarrier.init.shared::cta.b64 [F], 1;\n  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd1, [F];\n  LV:\n  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [F], 0;\n  @!%p2 bra LV;\n  ld.global.u32 %r1, [x];\nreads 1 0\n"
+
+def reinitOneShot : String :=
+  "name A releasing arrival on a barrier's first incarnation, observed by a one-shot relaxed test_wait, reaches no acquiring wait on the word initialized again: the waiter's later load races with the releaser's store\nrecords PTX S:7116-7119, S:29120-29121 (mbarrier.init initializes the object), S:29956-29961 (the completed phase of the object the wait reads)\nstatus PTX (D-Q1: a query no retry loop consumes heads no acquire pattern)\nnote a check, the twin of reinitHistory (Tests/Pat.lean) whose first wait is a one-shot relaxed test_wait, which heads no acquire pattern; its false answer skips the rest. On the true run only the word's history could join lane 0's release to the acquiring wait on the second incarnation, and mbarrier.init reads nothing, so nothing orders the store before the load. A history by coherence order would join them and certify the program clean.\nexpect bad\nblock 33\ndecl .global .u32 x = 0;\nlocal .shared .align 8 .b64 F;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 1;\n  bar.sync 0;\n  st.global.u32 [x], 1;\n  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [F];\nthread 0 32\n  bar.sync 0;\n  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra END;\n  mbarrier.inval.shared::cta.b64 [F];\n  mbarrier.init.shared::cta.b64 [F], 1;\n  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd1, [F];\n  LV:\n  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [F], 0;\n  @!%p2 bra LV;\n  ld.global.u32 %r1, [x];\n  END:\nreads 1 0\n"
 
 def earlierPhase : String :=
   "name A release arrive of phase 0 against an acquiring wait on phase 1, joined only by the waiter's own relaxed .cta wait and arrive, two CTAs\nrecords PTX S:7099-7108, S:7116-7119, S:7247-7257, S:29956-29961, S:29971-29974; T1485 (the sq_cl rows), T1460\nstatus PTX, open both ways; HW0 cal., CO (T1485, T1460, B300)\nnote The peer stores x and completes phase 0 by a .release.cluster arrive. The waiter sees phase 0 by a .relaxed.cta wait, completes phase 1 by its own .relaxed.cta arrive, acquires phase 1 at .cluster and loads x.\nnote Two of PTX's rules do not order the store before the load: an acquiring wait shows what was requested before a release arrive \"during the completed phase\" (S:29956-29961), and the peer's was in the phase before; a chain of atomic operations needs every hop morally strong (S:7099-7108, S:7247-7257), and the waiter's .cta steps leave the peer out. Read so, the program races (S:7116-7119). A third names no phase: accesses after the wait \"are not performed and not visible to memory accesses performed prior to mbarrier.arrive having release semantics\" by the other participants (S:29971-29974), which a stale load would contradict. The model orders them (D-OBJ, Exec.Obs) and finds no fault.\nnote No machine decides. T1485 ran this shape and T1460 one with a third thread as the relay, 0 stale of 19,398,656 a row and of 74M, a calibration firing, but ptxas fences the store before the .release.cluster arrive, so the zeros are the compiler's. Expected bad until December 11 (the maintainers, that day: unseen).\nexpect unseen\ngrid 2\ncluster 2\ndecl .global .u32 x = 0;\nlocal .shared .align 8 .b64 gate;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [gate], 1;\n  fence.mbarrier_init.release.cluster;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  L0:\n  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p0, [gate], 0;\n  @!%p0 bra L0;\n  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [gate];\n  L1:\n  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [gate], 1;\n  @!%p1 bra L1;\n  ld.global.u32 %r0, [x];\nthread 1 0\n  mov.u32 %r0, gate;\n  mapa.shared::cluster.u32 %r1, %r0, 0;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  st.global.u32 [x], 1;\n  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r1];\nreads 0 0\n"
@@ -261,23 +277,28 @@ def initCommitNoFence : String :=
   "name The same without the after-fence: the init and the commit's signal race\nnote model check (run/check2/e1b-init-empty-commit-no-fence.litmus). An ordinary instruction passes nothing to a tcgen05.commit but through the after-fence (D-ORD, CausalPo), so nothing orders the init before the commit's signal.\nexpect allowed\nblock 32\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];\n  LX:\n  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p7, [bar], 0;\n  @!%p7 bra LX;\n  st.global.u32 [out], 1;\nfinal out = 1\n"
 
 theorem relay_cta_flag_clean : summary relayCtaFlag = some ([], false) := by native_decide
-/-- The relaxed wait `LW` observes lane 0's arrival but orders nothing after it (D-COBS), so the arrival may also land
-after lane 32's `mbarrier.inval`: an `invalid` fault beside the load's race. -/
-theorem reinit_not_observed : found reinitHistory = some (["race", "invalid", "hang"], true) := by native_decide
+/-- The relaxed wait loop `LW` heads an acquire pattern that the acquire wait `LV` on the same word ends (S:7180–7182),
+so lane 0's release synchronizes with `LV` and the load reads the store; `LW`'s observation orders lane 0's arrival
+before lane 32's `mbarrier.inval` (S:7362–7366). Only a hang is left. -/
+theorem reinit_pattern_orders : summary reinitHistory = some (["hang"], false) := by native_decide
+/-- The one-shot query heads no pattern (D-Q1) and `mbarrier.init` reads nothing, so lane 0's release reaches no wait on
+the second incarnation: the load races with the store. -/
+theorem reinit_not_observed : summary reinitOneShot = some (["race"], true) := by native_decide
 theorem earlier_phase_certified : summary earlierPhase = some ([], false) := by native_decide
 theorem init_fence_commit_clean : summary initFenceCommit = some ([], true) := by native_decide
 theorem init_commit_races : found initCommitNoFence = some (["race", "hang"], true) := by native_decide
 
-/-! ## Causality's observation arm stops at a query that does not acquire (D-COBS)
+/-! ## Causality's observation arm passes through every read (S:7356–7366)
 
-The litmus files' texts. A one-shot `test_wait` and a `.relaxed.cluster` wait loop each observe a peer's arrival
-but order nothing after it, so the arrival races the owner's `mbarrier.inval` (`oneshot_query_races`,
-`relaxed_wait_races`); the repaired twins' acquiring wait orders it (`oneshot_repaired_clean`, `acquire_wait_orders`); a
-relaxed load still carries (`wrc_relaxed_poll_forbidden`), and so does a reduction, on the run where it reads the
-store (`reduction_observation`: observation and proxy-preserved order give causality there, through an observer that
-heads no acquire pattern, and base causality alone does not). Each wrong reading fails one: no gate (the races turn
-clean), a gate at every observer heading no acquire pattern (`HeadsAcquire z`: the reduction's run loses
-causality), at every observer that does not acquire (the WRC outcome turns admitted). -/
+The litmus files' texts. A one-shot `test_wait` and a `.relaxed.cluster` wait loop each observe a peer's arrival, and
+the arm orders it before the owner's later `mbarrier.inval` (`oneshot_query_orders`, `relaxed_wait_orders`), as the
+repaired twins' acquiring wait does (`oneshot_repaired_clean`, `acquire_wait_orders`); a relaxed load carries
+(`wrc_relaxed_poll_forbidden`), and so does a reduction, on the run where it reads the store (`reduction_observation`:
+observation and proxy-preserved order give causality there, through an observer that heads no acquire pattern, and
+base causality alone does not). Each wrong reading fails one: a gate at every query that does not acquire (the two
+inval programs turn racy), at every observer heading no acquire pattern (`HeadsAcquire z`: the one-shot
+program turns racy and the reduction's run loses causality), at every observer that does not acquire (the WRC outcome
+turns admitted). -/
 
 def oneShotInval : String := include_str "../../litmus/open-faults/mbarrier-inval-after-oneshot-test-wait-races.litmus"
 def oneShotRepaired : String :=
@@ -287,9 +308,13 @@ def acquireWaitReuse : String := include_str "../../litmus/mbarrier/acquire-wait
 def wrcRelaxedPoll : String := include_str "../../litmus/memory/wrc-relaxed-poll-release-acquire-poll-weak-read.litmus"
 def redObservation : String := include_str "../../litmus/memory/red-observation-orders-later-store.litmus"
 
-theorem oneshot_query_races : found oneShotInval = some (["race"], true) := by native_decide
+/-- The one-shot `test_wait` acquires nothing (D-Q1), but its observation orders the peer's arrival before the
+`mbarrier.inval` (S:7362–7366). -/
+theorem oneshot_query_orders : summary oneShotInval = some ([], true) := by native_decide
 theorem oneshot_repaired_clean : summary oneShotRepaired = some ([], true) := by native_decide
-theorem relaxed_wait_races : found relaxedWaitReuse = some (["race", "invalid"], true) := by native_decide
+/-- The `.relaxed.cluster` wait loop observes the remote arrive, which the arm orders before the `mbarrier.inval` and
+the later store (S:7362–7366). -/
+theorem relaxed_wait_orders : summary relaxedWaitReuse = some ([], true) := by native_decide
 theorem acquire_wait_orders : summary acquireWaitReuse = some ([], true) := by native_decide
 theorem wrc_relaxed_poll_forbidden : summary wrcRelaxedPoll = some ([], false) := by native_decide
 
@@ -382,6 +407,8 @@ theorem bulk_fence_decided : bulkFenceRows.all (fun r => let P := r.P.prog
 #print axioms order_decided
 #print axioms bulk_fence_decided
 #print axioms count_arrive_races
+#print axioms oneshot_fence_races
+#print axioms loop_fence_orders
 #print axioms sc_gpu_forbidden
 #print axioms sc_cta_admitted
 #print axioms sc_vs_acq_rel_admitted
@@ -391,13 +418,14 @@ theorem bulk_fence_decided : bulkFenceRows.all (fun r => let P := r.P.prog
 #print axioms remote_cta_arrive_rel_fence
 #print axioms copy_exited_peer
 #print axioms relay_cta_flag_clean
+#print axioms reinit_pattern_orders
 #print axioms reinit_not_observed
 #print axioms earlier_phase_certified
 #print axioms init_fence_commit_clean
 #print axioms init_commit_races
-#print axioms oneshot_query_races
+#print axioms oneshot_query_orders
 #print axioms oneshot_repaired_clean
-#print axioms relaxed_wait_races
+#print axioms relaxed_wait_orders
 #print axioms acquire_wait_orders
 #print axioms wrc_relaxed_poll_forbidden
 #print axioms cp_arrive_fence_races

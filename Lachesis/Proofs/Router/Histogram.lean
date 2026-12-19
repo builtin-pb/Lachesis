@@ -112,7 +112,7 @@ set_option maxHeartbeats 2000000 in
 private theorem prepare (hc : Contract ℓ d) (hp : ptr ℓ .counts ≠ 0) (hg : word y 0 < elements ℓ .counts)
     (h : Point y 55 1 0 0 (limits y bias)) :
     Cleared y ∧ Point y 96 1 3 12 (beforeCount y bias) := by
-  have hgrid := y.hc.admits.1.1
+  have hgrid := y.hc.admits.x_pos.1
   have hs : 256 ≤ 256*ℓ.grid.1 := by omega
   have hw := hc.stride hp
   have hsize := size y

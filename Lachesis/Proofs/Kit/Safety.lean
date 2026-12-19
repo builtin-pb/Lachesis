@@ -26,20 +26,20 @@ def FedAt (G : Exec I E) (l : I.Loc) : Prop :=
 def Fed (G : Exec I E) : Prop := ∀ l, G.FedAt l
 
 theorem Fed.source (hf : G.Fed) (h : G.Admitted) {r w : E} {l : I.Loc}
-    (hi : ¬G.IsInit r) (ho : G.obj r = false) (hn : ¬G.IsNc r) (hr : G.rf w l r) :
+    (ho : G.obj r = false) (hn : ¬G.IsNc r) (hr : G.rf w l r) :
     ∃ n, G.wv w = .num n := by
   obtain ⟨hw, hr', hwl, hrl⟩ := h.wf.rf_wf w l r hr
-  rcases hf l hr' hi ho hrl hw hwl with hnum | hc | ⟨x, hx, hxl, hwx, hne, hc⟩
+  rcases hf l hr' hr'.not_init ho hrl hw hwl with hnum | hc | ⟨x, hx, hxl, hwx, hne, hc⟩
   · exact hnum
   · exact absurd hc (h.not_cause_rf hr hn)
   · exact (h.no_read_overwritten hr hn hx hxl (by rintro rfl; exact h.wf.co_irrefl _ hwx) hne hc hwx).elim
 
 theorem Fed.value (hf : G.Fed) (h : G.Admitted) {r : E}
-    (hr : G.Reads r) (hi : ¬G.IsInit r) (ho : G.obj r = false) (hn : ¬G.IsNc r) :
+    (hr : G.Reads r) (ho : G.obj r = false) (hn : ¬G.IsNc r) :
     ∃ n, G.rv r = .num n := by
-  apply ((h.wf.rv_wf r hr hi).2 ?_).1.imp fun _ h => h.1
+  apply (h.wf.rv_wf r hr).number
   intro w l hw
-  obtain ⟨n, hh⟩ := hf.source h hi ho hn hw
+  obtain ⟨n, hh⟩ := hf.source h ho hn hw
   rw [hh]; rfl
 
 end Exec
@@ -76,18 +76,19 @@ theorem safe_of_waits (n : Nat)
   · intro runs hr E G he ha
     obtain ⟨ht, ho, hn, hf, hv, hw, hcomplete⟩ := prefixes runs hr he ha
     have ok : ¬G.Wrong := by
-      rintro (h | ⟨r, _, hi, hobj, w, l, hrf, hleft⟩ | h | h | ⟨i, _, hi, _⟩ | h)
+      rintro (h | ⟨r, hobj, w, l, hrf, hleft⟩ | h | h | ⟨i, _, hi, _⟩ | h)
       · exact ho h
-      · obtain ⟨_, hd⟩ := hf.source ha hi hobj (hn r) hrf
+      · obtain ⟨_, hd⟩ := hf.source ha hobj (hn r) hrf
         rw [hd] at hleft; cases hleft
       · exact hw h
       · exact hv h
       · exact hn i hi
       · exact he.noRetryCancel hc hr.1 h
     exact ⟨fun t => (ht t).1, ok, fun hdone bad => bad.elim ok (fun bad' => bad'.elim (hcomplete hdone).1 (hcomplete hdone).2)⟩
-  · rintro ⟨runs, hr, E, G, D, he, hang, hs⟩
+  · rintro ⟨runs, hsched, E, G, D, he, hang, hend⟩
+    have hr := Prog.Runs.of_post hsched hend
     obtain ⟨rank, answer⟩ := waits runs hr he D hang fun t hdone => by
-      obtain ⟨s, hrun, hx⟩ := hs t
+      obtain ⟨s, hrun, hx⟩ := hend t
       exact ⟨s, hrun, he.exited hc hr.1 (hx hdone)⟩
     exact Exec.no_hang_least rank answer hang
 

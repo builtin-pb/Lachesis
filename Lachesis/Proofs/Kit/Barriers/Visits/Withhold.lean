@@ -40,8 +40,8 @@ theorem Aligned.held (A : Aligned G D C tape stop) (hw : ℓ.nthreads % 32 = 0)
     joined A.unpaired hw A.runs_ok.later B.events (covered_restrict A.full A.hang.2.1 hp) adm (hp.own (x := ⟨q,done⟩) hit)
       (u := t) (congrArg Fin.val cta.symm) warp.symm
   have le := count_after (tape t) (A.full.upTo.own_lt ev) single (visit atN) count
-  exact hb.2.1 (A.hang.2.1 b a a.property
-    (.inl ⟨.inl hb.2.2.1,A.full.upTo.order ev (hp.own_iff.mp arrive) (.inl le),.inl acq⟩))
+  exact hb.1 (A.hang.2.1 b a a.property
+    (.inl ⟨.inl hb.2.1,A.full.upTo.order ev (hp.own_iff.mp arrive) (.inl le),.inl acq⟩))
 
 end
 

@@ -1,8 +1,9 @@
-name One-shot mbarrier.test_wait outside a retry loop orders nothing, so weak @%p0 mbarrier.inval races with peer warp's arrive
+name One-shot mbarrier.test_wait outside a retry loop acquires nothing, but its observation orders the peer warp's arrive before the weak @%p0 mbarrier.inval
 records T622, T1039; PTX S:7099-7119, S:29197-29209; the project's rules; open-fault list item 6 (origin/, notes/open-faults.md)
-status PTX (weak mbarrier.inval unordered against mbarrier.arrive when test_wait is outside a retry loop)
-note D-Q1 downgrades one-shot test_wait to .relaxed.cta, which remains strong and enters Obs ; PPBase in Exec.Cause on [mb], ordering warp 1's arrive before warp 0's weak mbarrier.inval and certifying clean.
-expect bad
+status a ruling
+note approved, ruled the relaxed-query change "Land as built": a one-shot query still heads no acquire pattern (D-Q1), but what it observes carries causality (D-COBS retired; T1580: 0 of 47.36M let the observed arrive land on the re-initialized barrier), so warp 1's arrive is ordered before the inval and the program is clean; the expectation follows that ruling.
+expect allowed
+program clean
 block 64
 local .shared .align 8 .b64 mb;
 thread 0 0

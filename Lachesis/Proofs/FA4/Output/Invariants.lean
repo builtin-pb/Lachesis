@@ -31,7 +31,7 @@ theorem invariants (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) (h
   obtain ⟨f,H⟩ := history hd hc hr complete he ha
   refine ⟨f,H,?_⟩
   intro tile ht row hr
-  let t : Thread ℓ := (⟨tile%ℓ.grid.1,by rw [hc.grid_size]; exact Nat.mod_lt _ hc.admits.1.1⟩,
+  let t : Thread ℓ := (⟨tile%ℓ.grid.1,by rw [hc.grid_size]; exact Nat.mod_lt _ hc.admits.x_pos.1⟩,
     ⟨row,by rw [H.matrix.threads]; omega⟩)
   let i := tile/ℓ.grid.1
   have hw : work ℓ t.1 i = tile := Nat.mod_add_div tile ℓ.grid.1

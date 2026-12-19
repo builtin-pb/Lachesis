@@ -148,8 +148,7 @@ theorem packed_round {hi lo z w : Nat} (j : Fin 2) (h : outCvt.gives [hi,lo] z)
   let es := [a,b]
   have hlanes : (AluOp.fcvt (.flt f32) bf16 2 1 .rn false false false).lanes [hi,lo] =
       some (bf16,es) := by
-    simp [AluOp.lanes,CvtSrc.bits,CvtSrc.ex,cvtFtz,a,b,es,show f32.bits = 32 from rfl,
-      f32_ex_mod,bits,-Nat.reducePow]
+    simp [AluOp.lanes,CvtSrc.bits,CvtSrc.ex,cvtFtz,a,b,es,-Nat.reducePow]
   have hfield : es[j.val]? = some (some w) := by
     fin_cases j <;> exact congrArg some hr
   unfold outCvt at h

@@ -72,7 +72,7 @@ private theorem dynamic {d : KDecoded} (h : Placed d.V) (n : Nat) : Placed (d.va
 
 private theorem shared_start {V : Vars} {text : String} (source : Layout.Source text V) :
     ∀ v ∈ V.vars, v.space = .shared → sharedBase ≤ v.base := by
-  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,h⟩ := source
+  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,h⟩ := source
   dsimp only [Vars.of] at h
   split at h
   · cases h

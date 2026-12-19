@@ -188,12 +188,8 @@ theorem nonshared (ne : sp ≠ .shared) :
   change ℓ.locate d c t (.sp sp) al a = some p.loc at hit
   have alloc : ℓ.allocLoc al a ≠ some p.loc := by
     intro h
-    unfold KLaunch.allocLoc at h
-    split at h
-    · obtain ⟨k,_,hk⟩ := List.exists_of_findSome?_eq_some h
-      cases he : ℓ.allocs[k]? <;> simp only [he,Option.bind_none,Option.bind_some,reduceCtorEq] at hk
-      split at hk <;> cases hk
-    cases h
+    obtain ⟨_, _, _, _, _, he⟩ := allocLoc_byte h
+    cases he
   have miss := off (c := c) (t := t) (al := al) (a := a) (p := p) (d.vars ℓ.dyn) ne
   cases sp
   case global =>

@@ -43,7 +43,7 @@ theorem Fill.sent (h : Fill d f G t b u j e) (hw : Label f t' p (.wait b.full m)
     H.flow.hand hw rfl hr hc hx rfl hlt
   obtain rfl := h.single H T hy
   obtain ⟨-,hp,hf⟩ := Exec.Obs.path H.admitted ho hs'
-  exact ⟨r,1,hy',⟨sg,⟨h.payload.body,.inl ⟨⟨j,h.payload.issue.1,hi⟩,hs⟩⟩,hp⟩,.inl hf⟩
+  exact ⟨r,1,hy',⟨sg,⟨h.payload.data.1,.inl ⟨⟨j,h.payload.issue.1,hi⟩,hs⟩⟩,hp⟩,.inl hf⟩
 
 include H in
 theorem Fill.enter (h : Fill d f G t b u j e) (hr : Received f G x t p) (hlt : p < b.load u) :
@@ -54,9 +54,9 @@ theorem Fill.enter (h : Fill d f G t b u j e) (hr : Received f G x t p) (hlt : p
     obtain ⟨_,x,_,_,hj⟩ := h.payload.point
     cases x <;> simp [Exec.asyncOp,hj] at he
     subst_vars
-    simp [Exec.tcgen05,hj,AsyncOp.tcgen05]
+    simp [Exec.tcgen05,hj,AsyncOp.tcgen05,AsyncOp.committed]
   exact (hb.trans (Exec.path_plain (hv.po H.events.upTo h.payload.point hlt) hv' hop)).base
-    h.payload.body h.payload.issue.1
+    h.payload.data.1 h.payload.issue.1
 
 include H T in
 theorem Fill.before_fill (h : Fill d f G t b u j e) (h' : Fill d f G t' b' u' y x)
@@ -80,7 +80,7 @@ theorem Fill.before_mma (h : Fill d f G t b u j e) (h' : Consume f G t' b' a z y
   have hrep := (h.sent H T hw hr hc (Nat.lt_succ_of_le hph)).after H h'.payload.point hp hm lt lt'
     (Exec.tcgen05_of_asyncOp h'.payload.issue.2)
   exact async_cause (h.payload.place H h.range rfl) (h'.payload.place H h'.inside rfl) hc hne
-    (hrep.base h'.payload.body h'.payload.issue.1)
+    (hrep.base h'.payload.data.1 h'.payload.issue.1)
 
 include H in
 theorem Consume.before_fill (h : Consume f G t b a z j e) (h' : Fill d f G t' b' u y x)
@@ -92,7 +92,7 @@ theorem Consume.before_fill (h : Consume f G t b a z j e) (h' : Fill d f G t' b'
   have lt := b'.guard_lt true u
   have hr := prior_reached (H.labels.prior hw.role) h'.payload.point.reached lt
   have last := (Batch.positions h.used h.key h.half h.part).2.2
-  have hrep := (H.notify hs hw hr hc hph).report H h.payload.issue rfl h.payload.body h.payload.point last
+  have hrep := (H.notify hs hw hr hc hph).report H h.payload.issue rfl h.payload.data.1 h.payload.point last
   exact async_cause (h.payload.place H h.inside rfl) (h'.payload.place H h'.range rfl) hc hne
     (h'.enter H hrep lt)
 

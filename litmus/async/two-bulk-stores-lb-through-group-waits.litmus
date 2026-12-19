@@ -1,0 +1,31 @@
+name Two warps each bulk-store one tile, wait for the group, then overwrite the other's tile: each copy returning the other's overwrite is load buffering through two group waits
+records none
+status PTX: a group wait waits until its copies have read their source (S:23078-23093), so each overwrite follows the other copy's read
+note Copy A reads tile a; thread 0 waits for its group, then writes tile b. Copy B reads tile b; thread 1 waits for its group, then writes tile a. Both copies returning the overwrites is self-satisfying: each copy's read precedes its completion, which holds the overwrite the other copy reads. No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) forbids it. A copy's source read does not block, so execution precedence alone (`Before`, `WaitRf`) does not reach it. The copies' reads race with the overwrites in every run, so only the outcome changes.
+expect forbidden
+program bad
+block 64
+decl .global .align 16 .b8 ga[16];
+decl .global .align 16 .b8 gb[16];
+local .shared .align 16 .b8 ta[16];
+local .shared .align 16 .b8 tb[16];
+thread 0 0
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [ta], {%r0, %r0, %r0, %r0};
+  st.shared.v4.u32 [tb], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  barrier.sync 1, 64;
+  cp.async.bulk.global.shared::cta.bulk_group [ga], [ta], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  mov.u32 %r1, 1;
+  st.shared.v4.u32 [tb], {%r1, %r1, %r1, %r1};
+thread 0 32
+  barrier.sync 1, 64;
+  cp.async.bulk.global.shared::cta.bulk_group [gb], [tb], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  mov.u32 %r1, 1;
+  st.shared.v4.u32 [ta], {%r1, %r1, %r1, %r1};
+final ga = 1
+final gb = 1

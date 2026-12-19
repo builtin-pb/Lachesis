@@ -284,7 +284,7 @@ theorem access (ev : G.ev b = .own t (t,i) k x)
     have final := (tape u).until_exit (A.finished ev cta done)
     rwa [show j+1 = (runs u).length by omega]
   · contradiction
-  have block := wait.2.2.1
+  have block := wait.2.1
   cases y <;> try simp [Exec.blocks,Exec.acc?,hit] at block
   obtain ⟨_,n,rec,eq',atJ,stage⟩ := A.full.upTo.own_at hit
   cases eq'

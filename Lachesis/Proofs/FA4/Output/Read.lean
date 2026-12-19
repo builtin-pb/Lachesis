@@ -91,7 +91,7 @@ theorem score_read (hb : Matrix.Soft b t) (hj : j < 4) (hk : k < 32)
   obtain ⟨i,e,v,ub,he,te,iss⟩ := H.lane_read hm hld (by rwa [hn] : k < _) hr hp
   rw [hc,hb.cta,Nat.add_assoc] at ub he
   have mv : Move f G t i e b j .score (t.2.val%128) (128*b.g+(32*j+k)) := by
-    refine ⟨hb.cta,rfl,⟨b.hz,b.hg,hb.group,hj⟩,hm,te.1,⟨te.issued,iss⟩,?_,?_⟩
+    refine ⟨hb.cta,rfl,⟨b.hz,b.hg,hb.group,hj⟩,hm,te.1,⟨te.edge.2,iss⟩,?_,?_⟩
     · simp [Exec.operand?,Exec.acc?,he,Op.operand?,LaneOp.write]
     · simp only [Lane.col,Lane.n,↓reduceIte]
       omega

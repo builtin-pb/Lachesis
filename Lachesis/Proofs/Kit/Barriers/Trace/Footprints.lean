@@ -162,7 +162,7 @@ theorem Located.word (h : Located p G bytes keep) (retained : keep w)
     (reads : ∀ b, G.Reads b → G.SameFp b z → ¬G.IsInit b →
       (G.IsInit z ∨ G.Cause z b) ∧ G.strong b ∧ G.proxy b = .generic)
     (scope : ∀ a b, G.Reads a → G.SameFp a z → G.Reads b → G.SameFp b z →
-      G.ScopeIncludes (G.scope a) a b) : (p j).Word G w z := by
+      G.strong a → G.ScopeIncludes a b) : (p j).Word G w z := by
   have same {a} (ha : (p j).Arr w a ∨ (p j).Wait w a) : G.SameFp a z :=
     fun l => by rw [Exec.In,Exec.In,h.atWord ha,home]
   refine ⟨by simpa [Exec.In,home] using byte,hw,fresh,state,?_,fun b hb he hn => (reads b hb he hn).1,
@@ -181,11 +181,8 @@ theorem Located.word (h : Located p G bytes keep) (retained : keep w)
     have ani : ¬G.IsInit a := by rintro ⟨_,_,hi⟩; simp [Exec.acc?,hi] at hit
     obtain ⟨_,as',ap⟩ := reads _ ar ha' ani
     obtain ⟨_,bs,bp⟩ := reads _ hb he hn
-    exact ⟨.inr ⟨as',bs,scope _ _ ar ha' hb he,scope _ _ hb he ar ha'⟩,ap.trans bp.symm,
+    exact ⟨.inr ⟨scope _ _ ar ha' hb he as',scope _ _ hb he ar ha' bs⟩,ap.trans bp.symm,
       fun _ _ l => (ha' l).trans (he l).symm⟩
-
-theorem same_cta_scope {a b : E} (h : G.ctaOf a = G.ctaOf b) : G.ScopeIncludes (G.scope a) a b := by
-  cases G.scope a <;> simp [Exec.ScopeIncludes,Exec.cluOf,h]
 
 theorem Layout.Accounts.arrives {A : Type} {f : Layout W A E} {mode : W → Mode}
     {T : List (Stamp W A)} (h : f.Accounts mode T G) (c : Stamp.Checked mode T)

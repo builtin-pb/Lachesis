@@ -25,7 +25,7 @@ theorem of_matrix (h : Matrix.Touch f G t p j e) (hl : G.In e l)
   obtain ⟨b,rfl,hu,rfl⟩ := hh
   subst p
   rw [Matrix.product_at hg hj] at hop
-  exact .consume (b := b) (j := j) ⟨hi,hw,hw',hz,hg,hj,hu,⟨h.1,⟨h.issued,hop⟩,h.data⟩,
+  exact .consume (b := b) (j := j) ⟨hi,hw,hw',hz,hg,hj,hu,⟨h.1,⟨h.edge.2,hop⟩,h.data⟩,
     by simpa only [InRange,Exec.In,Exec.fp,he] using hr,
     by simp [Exec.Writes,Exec.acc?,he,Lachesis.Op.writes]⟩
 

@@ -222,7 +222,7 @@ private theorem Layout.returned (h : Layout rs v n a b y m)
   have hi : ¬G.IsInit r := by simp [Exec.IsInit,hr]
   have hp : G.fp r = Z := by rw [Exec.fp,hr]; rfl
   have rv : G.rv r = b := by rw [Exec.rv,Exec.acc?,hr]; rfl
-  obtain ⟨k,hk,zero⟩ := rv_of_inits ha read hi hp (by decide : 0 < 4) 0 (by
+  obtain ⟨k,hk,zero⟩ := rv_of_inits ha read hp 0 (by
     intro w l rf
     obtain ⟨hw,_,mem,hl⟩ := ha.wf.rf_wf _ _ _ rf
     exact ⟨_,_,h.read_only hx.upTo (show l ∈ Z by simpa [Exec.In,hp] using hl) hw mem⟩) (by
@@ -302,10 +302,10 @@ private theorem from_zero {t : T} {l : L} {r : E} (ha : G.Admitted)
   have read : G.Reads r := by rw [Exec.Reads,Exec.acc?,he]; rfl
   have hi : ¬G.IsInit r := by simp [Exec.IsInit,he]
   have fp : G.fp r = [l] := by rw [Exec.fp,he]; rfl
-  obtain ⟨w,rf⟩ := ha.wf.rf_total r l read hi (by simp [Exec.In,fp])
+  obtain ⟨w,rf⟩ := ha.wf.rf_total r l read (by simp [Exec.In,fp])
   obtain ⟨wr,_,mem,_⟩ := ha.wf.rf_wf w l r rf
   obtain ⟨hw,zero⟩ := src w wr mem
-  have eh := ha.rv_eq read hi (w := w) (by simpa [Exec.In,fp] using rf) (hw.trans fp.symm)
+  have eh := ha.rv_eq read (w := w) (by simpa [Exec.In,fp] using rf) (hw.trans fp.symm)
     (.inr ⟨0,8,zero,by simp [fp,bits],by simp [fp]⟩)
   have rv : G.rv r = v := by rw [Exec.rv,Exec.acc?,he]; rfl
   rw [rv,zero] at eh
@@ -319,17 +319,16 @@ private theorem last_zero {u : Val} (h : Layout rs v n a b y m) (hx : program.Ex
     (ret : G.Returns (fun w l => l ∈ Z ∧ G.Writes w ∧ G.In w l ∧
       ∀ w', G.Writes w' → G.In w' l → ¬G.co w w') Z u) :
     ∃ k, u = .num k ∧ k % 2^32 = 0 := by
-  obtain ⟨⟨k,hk,_⟩,bytes⟩ := ret.2 (by
-    rintro w l ⟨hl,wr,mem,_⟩
-    rw [Exec.wv,h.read_only hx hl wr mem]
-    rfl)
+  rcases ret with ⟨ho,w,l,⟨hl,wr,mem,_⟩,rfl⟩ | ⟨⟨k,hk,_⟩,bytes⟩
+  · rw [Exec.wv,h.read_only hx hl wr mem] at ho
+    cases ho
   refine ⟨k,hk,mod_of_bytes k 0 Z.length ?_⟩
   intro i hi
   have hmem : Z[i] ∈ Z := List.getElem_mem hi
   have read : G.Reads p := by rw [Exec.Reads,Exec.acc?,hp]; rfl
   have ni : ¬G.IsInit p := by simp [Exec.IsInit,hp]
   have fp : G.fp p = Z := by rw [Exec.fp,hp]; rfl
-  obtain ⟨w,rf⟩ := ha.wf.rf_total p Z[i] read ni (by rw [Exec.In,fp]; exact hmem)
+  obtain ⟨w,rf⟩ := ha.wf.rf_total p Z[i] read (by rw [Exec.In,fp]; exact hmem)
   obtain ⟨wr,_,mem,_⟩ := ha.wf.rf_wf _ _ _ rf
   have hw := h.read_only hx hmem wr mem
   have bits : (G.space Z[i]).bits = 8 := by rw [hx.space]; exact (zeros _ hmem).2
@@ -338,9 +337,9 @@ private theorem last_zero {u : Val} (h : Layout rs v n a b y m) (hx : program.Ex
     by_cases he : w' = w
     · exact ha.wf.co_irrefl _ (he ▸ co)
     have init : G.IsInit w' := ⟨_,_,h.read_only hx hmem wr' mem'⟩
-    have rev := ha.wf.co_init w' w init wr' wr ⟨_,mem',mem⟩ he
+    have rev := ha.wf.co_init w' w init wr ⟨_,mem',mem⟩ he
     exact ha.wf.co_irrefl w (ha.wf.co_trans w w' w co rev ⟨_,mem,mem⟩)
-  have giv := bytes w Z[i] i 0 0 ⟨hmem,wr,mem,last⟩ (List.getElem?_eq_getElem hi)
+  have giv := (bytes w Z[i] ⟨hmem,wr,mem,last⟩).2 i 0 0 (List.getElem?_eq_getElem hi)
     (by rw [Exec.fp,hw]; rfl) (by rw [Exec.wv,hw,bits]; rfl)
   rw [hk,bits,part_eight] at giv
   simpa using giv
@@ -348,7 +347,8 @@ private theorem last_zero {u : Val} (h : Layout rs v n a b y m) (hx : program.Ex
 /-- A blocked poll holds the strong store. In the execution of the events already
 done neither load can then read a nonzero value. So the poll can return. -/
 theorem no_hang : ¬program.Hangs := by
-  rintro ⟨rs,hr,E,G,D,hx,⟨_,closed,_,waiting,⟨x,tx,miss⟩,_,H,hp,ha,blocked⟩,_⟩
+  rintro ⟨rs,hsched,E,G,D,hx,⟨_,closed,_,waiting,⟨x,tx,miss⟩,_,H,hp,ha,blocked⟩,hend⟩
+  have hr := Prog.Runs.of_post hsched hend
   obtain ⟨v,n,a,b,y,m,h,lx,ly,firstY⟩ := layout hr
   have sites := h.site hx.upTo
   have upto := hx.performs closed hp
@@ -358,7 +358,7 @@ theorem no_hang : ¬program.Hangs := by
     cases hs <;> try rfl
     all_goals simp [Exec.blocks,Exec.acc?,he,ld,st,probe,Op.mapR,Op.blocks] at hb
   obtain ⟨r,atR,_⟩ := waiting x tx miss
-  have er := wait atR.2.2.1
+  have er := wait atR.2.1
   have done {e : E} {t : T} {q k z} (d : D e) (he : G.ev e = .own t q k z) :
       H.ev ⟨e,d⟩ = .own t q k z := by
     have eq := hp.1 ⟨e,d⟩
@@ -369,9 +369,9 @@ theorem no_hang : ¬program.Hangs := by
   have absent : ∀ w, H.ev w ≠ .own t0 (t0,2) 0 (st Y 1) := by
     intro w ew
     have eg : G.ev w.val = .own t0 (t0,2) 0 (st Y 1) := by rw [←hp.1 w,ew]; rfl
-    apply atR.2.1
+    apply atR.1
     apply closed _ _ w.property
-    exact .inl ⟨.inl atR.2.2.1,(hx.access_order er eg (.inl (by decide))).1,
+    exact .inl ⟨.inl atR.2.1,(hx.access_order er eg (.inl (by decide))).1,
       .inr ⟨.inl (by rw [Exec.Writes,Exec.acc?,eg]; rfl),
         .inr (.inr (by rw [Exec.strong,Exec.scope?,Exec.acc?,eg]; rfl))⟩⟩
   have noY : m = 0 := by
@@ -381,11 +381,11 @@ theorem no_hang : ¬program.Hangs := by
     have du : D u := by
       by_contra nu
       obtain ⟨w,hw,eq|po⟩ := waiting u (by rw [Exec.IsThread,eu]; exact ⟨_,_,_,_,rfl⟩) nu
-      · have ee := wait hw.2.2.1
+      · have ee := wait hw.2.1
         rw [eq,eu] at ee
         exact Nat.zero_ne_one (Event.own.inj ee).2.2.1
       · obtain ⟨_,_,_,_,_,_,_,ew,ev,_⟩ := po
-        rw [wait hw.2.2.1] at ew
+        rw [wait hw.2.1] at ew
         rw [eu] at ev
         obtain ⟨rfl,_⟩ := Event.own.inj ew
         exact (show t1 ≠ t0 by native_decide) (Event.own.inj ev).1
@@ -410,7 +410,7 @@ theorem no_hang : ¬program.Hangs := by
       rw [←eq,List.getElem?_append_left (by omega)]
     simp [ownAt,first 0 (by decide),first 1 (by decide)]; exact ⟨rfl,rfl⟩
   obtain ⟨u,eu⟩ := hx.own_event inputs.1
-  have du := atR.2.2.2 u (hx.access_order eu er (.inl (by decide))).1
+  have du := atR.2.2 u (hx.access_order eu er (.inl (by decide))).1
   have noX : n = 0 := by
     refine from_zero ha (done du eu) (by rw [upto.space]; native_decide) ?_ lx
     intro w wr mem
@@ -421,25 +421,17 @@ theorem no_hang : ¬program.Hangs := by
     · exact (outside.2.2 mem).elim
     · rw [Exec.fp,Exec.wv,Exec.acc?,he,noY]; exact ⟨rfl,rfl⟩
   obtain ⟨p,ep⟩ := hx.own_event inputs.2
-  have dp := atR.2.2.2 p (hx.access_order ep er (.inr ⟨rfl,by decide⟩)).1
-  rcases blocked r atR with ⟨w,why,nw⟩|bad
-  · rcases why with ⟨_,po,_⟩|issue|⟨comp,_⟩
-    · exact nw (atR.2.2.2 w po)
-    · simp [Exec.issueOf,er] at issue
-    · have hs := sites w
-      have unit : ¬G.IsBodyAccess w := by
-        generalize he : G.ev w = q at hs
-        cases hs <;> simp [Exec.IsBodyAccess,he]
-      exact unit comp.1
-  · have nf : G.grant? r = none := by rw [Exec.grant?,er]; rfl
-    have fp : G.fp r = Z := by rw [Exec.fp,er]; rfl
-    simp only [nf,Option.elim_none,Exec.In,fp] at bad
-    obtain ⟨_,z,ret,ans⟩ := bad
-    obtain ⟨k,rfl,hk⟩ := last_zero h upto ha (done dp ep) ret
-    rw [Exec.acc?,er,noX] at ans
-    simp only [poll,Op.mapR,Option.map_some,Op.withVal,Op.answers,cond,Cond.eval,Cmp.on,
-      Bool.false_eq_true,↓reduceIte,Cmp.test,hk] at ans
-    contradiction
+  have dp := atR.2.2 p (hx.access_order ep er (.inr ⟨rfl,by decide⟩)).1
+  have bad := blocked r atR
+  have nf : G.grant? r = none := by rw [Exec.grant?,er]; rfl
+  have fp : G.fp r = Z := by rw [Exec.fp,er]; rfl
+  simp only [Exec.Blocked,nf,Option.elim_none,Exec.In,fp] at bad
+  obtain ⟨_,z,ret,ans⟩ := bad
+  obtain ⟨k,rfl,hk⟩ := last_zero h upto ha (done dp ep) ret
+  rw [Exec.acc?,er,noX] at ans
+  simp only [poll,Op.mapR,Option.map_some,Op.withVal,Op.answers,cond,Cond.eval,Cmp.on,
+    Bool.false_eq_true,↓reduceIte,Cmp.test,hk] at ans
+  contradiction
 
 theorem safe : program.Safe := by
   refine ⟨no_failure,⟨6,fun rs hr _ G hx ha => ?_⟩,no_hang⟩

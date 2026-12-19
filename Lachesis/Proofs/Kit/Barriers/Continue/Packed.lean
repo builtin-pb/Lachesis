@@ -53,7 +53,8 @@ theorem bytes (valid : m.Ok) (base : (ℓ.allocLoc 16 m.base).isSome)
     by_contra h
     simp [KLaunch.allocLoc,h] at base
   obtain ⟨len,width,unit,extent⟩ := packed
-  have align := aligned (tail := tail) valid.2.2.1
+  have align := aligned (tail := tail) (axes := m.axes.tail) (List.all_eq_true.mpr fun a ha =>
+    decide_eq_true (of_decide_eq_true (List.all_eq_true.mp valid.2.2.1 a ha)).2)
   obtain ⟨a,as,ha⟩ : ∃ a as, m.axes = a::as := by
     cases eq : m.axes with
     | nil => rw [eq,List.length_nil] at len; omega

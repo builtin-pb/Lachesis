@@ -1,0 +1,25 @@
+name A bulk store's source read returns a store another warp makes after seeing, through a relaxed flag, the copy's completion: only through a cycle of waits
+records none
+status PTX: data race (S:7116-7119), the copy's read and the later store unordered by causality
+note Thread 0 bulk-stores its tile (1s) to global, waits for the group, then sets a relaxed flag. Thread 1 spins (acquire) on the flag, then stores 2s to the tile. The copy's read returning 2 precedes, through its completion, the flag, the spin and the store, the write it reads: a cycle that No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) forbids. With the flag relaxed, the copy's read and thread 1's store are unordered by causality, so they race in every run (and thread 0's first store races with thread 1's too); with a release flag, causality orders them (the completion's implicit proxy fence, `Cross`) and `CohCause` excludes the future read. Either way the program is bad, so only the outcome changes.
+expect bad
+block 64
+decl .global .align 16 .b8 out[16];
+decl .global .u32 f;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  st.relaxed.gpu.global.u32 [f], 1;
+thread 0 32
+  L:
+  ld.acquire.gpu.global.u32 %r1, [f];
+  setp.ne.u32 %p0, %r1, 1;
+  @%p0 bra L;
+  mov.u32 %r0, 2;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+final out = 2

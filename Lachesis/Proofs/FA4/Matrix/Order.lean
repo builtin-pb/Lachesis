@@ -34,8 +34,7 @@ include H
 
 theorem Execution.handoffs (c : Nat) : (timeline f G c).Handoffs c d f G where
   events := H.events
-  body tw := Touch.body tw
-  issued tw := Touch.issued tw
+  edge tw := Touch.edge tw
   read tw := Touch.reads_some tw
   write tw := Touch.write tw
   product a := ⟨a.engine,a.piece,a.point,a.issue,a.operand.imp_right And.left⟩

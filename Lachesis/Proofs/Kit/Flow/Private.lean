@@ -80,7 +80,7 @@ theorem private_execution (own : Fin ℓ.nctas × Fin ℓ.nthreads → Loc → P
   have inputs : ∀ t, ∀ r ∈ issued t, Inputs ℓ d r := by
     rintro t _ hm i q o k w n hq hk hl rfl
     obtain ⟨j,hj⟩ := List.mem_iff_getElem?.mp hm
-    exact load_param hx hadm ha hn _ hu writes hq (by rintro b ⟨_,_,h⟩; contradiction) hk (mem_positions hj) hl
+    exact load_param hx hadm ha hn _ hu writes hq (by rintro b ⟨_,_,h⟩; contradiction) (mem_positions hj) hl
   have prefix_inputs (t) : ∀ r ∈ runs t, Inputs ℓ d r := fun r h => inputs t r ((hpre t).subset h)
   have each (t) : (runs t).length ≤ n ∧ ∀ r ∈ runs t, Private d (own t) r := by
     obtain ⟨s,g⟩ := hR t

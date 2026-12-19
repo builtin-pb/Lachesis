@@ -45,7 +45,7 @@ def program (test : Sample) : Prog (Fin 4) Nat Nat Loc Reg where
     (fun _ _ => .leftover)
   space := test.input.V.spaceOf
   home := Loc.home
-  answer := test.input.d.answer
+  answer := Front.clcAnswer test.input.d.clusters
 
 def script (test : Sample) (t : Fin 4) : List Line :=
   let sync : List Line := [.arrive, .wait]

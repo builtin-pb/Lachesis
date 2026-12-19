@@ -207,9 +207,8 @@ private theorem buffer_loc {ℓ : KLaunch} {p n a al : Nat}
   obtain ⟨A,hm,hb,he⟩ := hw
   obtain ⟨k,hk⟩ := List.mem_iff_getElem?.mp hm
   rw [KLaunch.allocLoc,ite_eq_left ha,List.findSome?_isSome_iff]
-  refine ⟨k, List.mem_range.mpr (List.getElem?_eq_some_iff.mp hk).1, ?_⟩
-  rw [hk, Option.bind_some, ite_eq_left (show A.base ≤ a ∧ a < A.base + A.size by omega)]
-  rfl
+  refine ⟨(A,k), List.mk_mem_zipIdx_iff_getElem?.mpr hk, ?_⟩
+  simp [show A.base ≤ a by omega, show a < A.base + A.size by omega]
 
 /-- No remainder in a product of whole batches. -/
 theorem batches_of_count {ℓ : KLaunch} {nb : Nat} (hp : 0 < blocks ℓ * heads ℓ)
@@ -355,7 +354,7 @@ theorem admits_at {grid : Nat × Nat × Nat} {args : List Nat} {layout : List (N
     ({launch x with grid, args} : KLaunch).Admits d := by
   have hsize : d.params.map (·.size) = layout.map Prod.snd := by
     rw [← hp, List.map_map]; rfl
-  refine ⟨size, ?_, ?_, ?_, fun A hA => (hx.addresses A hA).1, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨size.2.1, size.2.2.2.1, size.2.2.2.2.2⟩, ?_, ?_, ?_, fun A hA => (hx.addresses A hA).1, ?_, ?_, ?_, ?_, ?_⟩
   · simp [launch]
   · have h := congrArg List.length hsize
     rw [List.length_map,List.length_map] at h

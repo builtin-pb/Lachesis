@@ -67,8 +67,7 @@ theorem half_words
   let es := [out lo,out hi]
   have he : (AluOp.fcvt (.flt f32) f16 2 1 .rn false false false).lanes [hi,lo] =
       some (f16,es) := by
-    simp [AluOp.lanes,CvtSrc.bits,CvtSrc.ex,cvtFtz,bits,show f32.bits = 32 from rfl,
-      f32_ex_mod,es,out,-Nat.reducePow]
+    simp [AluOp.lanes,CvtSrc.bits,CvtSrc.ex,cvtFtz,es,out,-Nat.reducePow]
   have hw {i w} (hi' : i < 2)
       (hr : f16.round .rn false false (f32.ex false (if i = 0 then lo else hi)) = some w) :
       es[i]? = some (some w) := by

@@ -44,13 +44,18 @@ private theorem mag_rz (neg : Bool) {n : Nat} {q : ℤ} (hn : 0 < n)
   · have hn' := Nat.log2_self_le hn.ne'
     have hf : f32.fracWidth = 23 := rfl
     have hb : f32.exponentBias = 127 := rfl
-    simp only [Fmt.mag,hf,hb,show (1 : Nat).log2 = 0 from rfl,pow_zero,mul_one,one_mul,hn'.not_gt,
+    simp only [Fmt.mag,Float.Mode.rint,hf,hb,show (1 : Nat).log2 = 0 from rfl,pow_zero,mul_one,one_mul,hn'.not_gt,
       ↓reduceIte,Nat.cast_zero,sub_zero,Nat.cast_ofNat,Bool.false_eq_true,Bool.false_and,Bool.and_false,
       Bool.toNat_false,add_zero,show (1:ℤ)-127 = -126 from rfl]
     unfold r
     rw [← floor_shift]
-    unfold k L e
-    split <;> omega
+    split <;> rename_i hk
+    · rw [show (-k).toNat = 0 by omega, pow_zero, Nat.div_one]
+      unfold k L e
+      omega
+    · rw [show k.toNat = 0 by omega, pow_zero, mul_one]
+      unfold k L e
+      omega
   · exact (mul_le_mul_of_nonneg_right (Nat.floor_le (by positivity : (0:ℝ) ≤ n*2^k))
       (by positivity : (0 : ℝ) ≤ 2 ^ (L-23))).trans_eq
       (by rw [mul_assoc,← zpow_add₀ two_ne_zero,show k+(L-23) = q by unfold k; omega])

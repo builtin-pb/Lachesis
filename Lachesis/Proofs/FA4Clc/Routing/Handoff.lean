@@ -79,7 +79,7 @@ private theorem posted (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((G.e
   have bulk {j : Nat} {fp b tx y op}
       (ev : (step.unit[0]?).bind (·[j]?) = some (.signal fp (.mb b tx) y))
       (issue : step.own[0]? = some [.issue op]) :
-      ∃ i, At f G t p 0 i ∧ G.issueOf a = some i ∧ G.IsSignal a ∧ G.mbUpdate a := by
+      ∃ i, At f G t p 0 i ∧ G.issueOf a = some i ∧ G.obj a ∧ G.mbUpdate a := by
     have named : name a = .unit t n 0 j := by rw [ha,(emission.unit ev trivial).1] <;> rfl
     obtain ⟨i,⟨l,o⟩,e,he,eq⟩ := Prog.unit_ev hn named hr ev
     have atEv : ownAt runs t n 0 0 = some (.issue op) := by rw [ownAt,hr]; simp [issue]
@@ -88,7 +88,7 @@ private theorem posted (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((G.e
       exact eq
     rw [sig] at e
     exact ⟨i,⟨n,_,hi,pos,Prog.ev_own hn he atEv⟩,by simp [Exec.issueOf,e],
-      ⟨_,_,e,rfl⟩,.inl ⟨b,tx,by rw [Exec.upd?,Exec.acc?,e]; rfl⟩⟩
+      Exec.obj_unit e,.inl ⟨b,tx,by rw [Exec.upd?,Exec.acc?,e]; rfl⟩⟩
   cases s <;> try contradiction
   all_goals simp only [accepts] at cmd
   all_goals split at cmd <;> try contradiction

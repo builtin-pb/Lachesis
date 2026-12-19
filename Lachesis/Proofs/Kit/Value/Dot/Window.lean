@@ -13,16 +13,16 @@ namespace Lachesis.Numerics
 open Lachesis.Float (Term)
 
 private theorem align_error (n k q : ℤ) :
-    let z := if 0 ≤ k then n * 2 ^ k.toNat else n.tdiv (2 ^ (-k).toNat)
+    let z := (n * 2 ^ k.toNat).tdiv (2 ^ (-k).toNat)
     |(z : ℝ) * 2 ^ q - n * 2 ^ (k + q)| ≤ 2 ^ q ∧
       (0 ≤ k → (z : ℝ) * 2 ^ q = n * 2 ^ (k + q)) := by
   dsimp only
-  split
-  next hk =>
+  by_cases hk : 0 ≤ k
+  · simp only [show (-k).toNat = 0 by omega, pow_zero, Int.tdiv_one]
     rw [Int.cast_mul,Int.cast_pow,Int.cast_ofNat,← zpow_natCast,Int.toNat_of_nonneg hk,
       zpow_add₀ two_ne_zero,mul_assoc,sub_self,abs_zero]
     exact ⟨by positivity,fun _ => rfl⟩
-  next hk =>
+  · simp only [show k.toNat = 0 by omega, pow_zero, mul_one]
     refine ⟨?_,fun h => (hk h).elim⟩
     let d := (2 : ℤ) ^ (-k).toNat
     have hd : 0 < d := by unfold d; positivity
@@ -71,7 +71,7 @@ private theorem window (ts : List Term) (lo : ℤ) :
 private theorem trunc_error (q : ℤ) (ts : List Term) (s : ℤ) :
     let z := ts.foldl (fun s t =>
       let k := t.exp - t.frac - q
-      s + if 0 ≤ k then t.sig * 2 ^ k.toNat else t.sig.tdiv (2 ^ (-k).toNat)) s
+      s + (t.sig * 2 ^ k.toNat).tdiv (2 ^ (-k).toNat)) s
     let err := |(z : ℝ) * 2 ^ q - (s * 2 ^ q +
       (ts.map (fun t => (t.sig : ℝ) * 2 ^ (t.exp - t.frac : ℤ))).sum)|
     err ≤ ts.length * 2 ^ q ∧
@@ -80,10 +80,10 @@ private theorem trunc_error (q : ℤ) (ts : List Term) (s : ℤ) :
   | nil => simp
   | cons t ts ih =>
     let k := t.exp - t.frac - q
-    let y := if 0 ≤ k then t.sig * 2 ^ k.toNat else t.sig.tdiv (2 ^ (-k).toNat)
+    let y := (t.sig * 2 ^ k.toNat).tdiv (2 ^ (-k).toNat)
     let z := ts.foldl (fun s t =>
       let k := t.exp - t.frac - q
-      s + if 0 ≤ k then t.sig * 2 ^ k.toNat else t.sig.tdiv (2 ^ (-k).toNat)) (s+y)
+      s + (t.sig * 2 ^ k.toNat).tdiv (2 ^ (-k).toNat)) (s+y)
     let x := (t.sig : ℝ) * 2 ^ (t.exp - t.frac : ℤ)
     let u := (ts.map (fun t => (t.sig : ℝ) * 2 ^ (t.exp - t.frac : ℤ))).sum
     have ha : |(y : ℝ) * 2 ^ q - x| ≤ 2 ^ q ∧ (0 ≤ k → (y : ℝ) * 2 ^ q = x) := by

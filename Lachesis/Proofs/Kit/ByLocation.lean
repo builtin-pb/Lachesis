@@ -50,11 +50,11 @@ theorem Protected.of_data {T : E → Prop} {done : Prop}
     · obtain ⟨x,hx,hxw,hxl,hne,hc⟩ := cover (classify hi (.inl hr) hl) hl hr
       by_cases he : w = x
       · subst w; exact .inl (num hx hxw)
-      exact .inr (.inr ⟨x,hxw,hxl,ha.wf.co_init _ _ h hw hxw ⟨l,hl',hxl⟩ he,hne,hc⟩)
+      exact .inr (.inr ⟨x,hxw,hxl,ha.wf.co_init _ _ h hxw ⟨l,hl',hxl⟩ he,hne,hc⟩)
     exact .inl (num (classify h (.inr hw) hl') hw)
   · intro hf e hi hm hl op hop
     obtain ⟨ho,_,hd⟩ := data (classify hi hm hl)
-    exact hd op hop (fun hr => hf.value ha hr hi ho (coherent e))
+    exact hd op hop (fun hr => hf.value ha hr ho (coherent e))
   · intro a b hc _ ho hw hi' hl hl'
     by_cases hi : G.IsInit a
     · exact Bool.false_ne_true ((initial (classify hi' (.inr hw.1) hl') hl' hi hl).symm.trans ho)
@@ -64,14 +64,16 @@ theorem Protected.of_data {T : E → Prop} {done : Prop}
     cases ho
   · intro _ e hi hm hl hs
     exact ((data (classify hi hm hl)).2.1 hs).elim
-  · rintro _ e ⟨hm,hi,hl,_,hn⟩
+  · intro _ e h
+    have hi := h.not_init
+    obtain ⟨hm,hl,_,hn⟩ := h
     exact (hn (origin (classify hi hm hl) hl)).elim
   · intro _ _ a hw hi hl _
     obtain ⟨_,hv⟩ := num (classify hi (.inr hw) hl) hw
     rw [hv]
     rfl
 
-private theorem acc_mem {op} (h : op ∈ G.acc? e) : ¬G.IsInit e ∧ G.IsMemOp e := by
+theorem acc_mem {op} (h : op ∈ G.acc? e) : ¬G.IsInit e ∧ G.IsMemOp e := by
   have hi : ¬G.IsInit e := by
     rintro ⟨_,_,he⟩
     simp [acc?,he] at h
@@ -125,7 +127,7 @@ theorem Executes.read_only (he : P.Executes runs G) (ha : G.Admitted) {l : L}
     G.Protected l (P.Complete runs) := by
   refine ⟨fun _ hw _ hi _ hl _ _ => ((uses hi hl).2 hw).elim,?_,?_,
     fun _ _ _ hw hi _ hl => (uses hi hl).2 hw.1,fun _ _ hi _ hl hs => ((uses hi hl).1.2.1 hs).elim,
-    fun _ _ hr => (space hr.2.2.2.1).elim,fun _ _ _ hw hi hl _ => ((uses hi hl).2 hw).elim⟩
+    fun _ _ hr => (space hr.2.2.1).elim,fun _ _ _ hw hi hl _ => ((uses hi hl).2 hw).elim⟩
   · intro r w _ _ _ _ hw hl
     have hi : G.IsInit w := by by_contra h; exact (uses h hl).2 hw
     obtain ⟨l',v,hv⟩ := hi
@@ -135,7 +137,7 @@ theorem Executes.read_only (he : P.Executes runs G) (ha : G.Admitted) {l : L}
     exact .inl initial
   · intro hf e hi _ hl op ho
     obtain ⟨hobj,_,hd⟩ := (uses hi hl).1
-    exact hd _ ho (fun hr => hf.value ha hr hi hobj (coherent e))
+    exact hd _ ho (fun hr => hf.value ha hr hobj (coherent e))
 
 /-- Cancellation may write a response or signal a barrier in the issuing CTA.
 Both events must lie in the destination's lifetime, even for a local request. -/
@@ -157,14 +159,14 @@ theorem Executes.checked_of_lifetime (he : P.Executes runs G) (ha : G.Admitted)
       suffices op.2.defined by exact Bool.false_ne_true (hn.symm.trans this)
       by_cases h : G.fp e = []
       · obtain ⟨⟨ho,_,hd⟩,-⟩ := empty hf hi hm h
-        exact hd _ hacc (fun hr => hf.value ha hr hi ho (coherent e))
+        exact hd _ hacc (fun hr => hf.value ha hr ho (coherent e))
       obtain ⟨l,hl⟩ := List.exists_mem_of_ne_nil _ h
       exact (cells hi hm hl).defined hf hi hm hl op hacc
     · obtain ⟨hwa,hwb,l,hl,hl'⟩ := ha.wf.co_wf a b hco
       have hne : a ≠ b := by rintro rfl; exact ha.wf.co_irrefl a hco
       have hi : ¬G.IsInit b := fun h =>
-        ha.co_cycle hco (ha.wf.co_init b a h hwb hwa ⟨l,hl',hl⟩ hne.symm)
-      exact (cells hi (.inr hwb) hl').overwrite hco hn ho hw hi hl hl'
+        ha.co_cycle hco (ha.wf.co_init b a h hwa ⟨l,hl',hl⟩ hne.symm)
+      exact (cells hi (.inr hwb) hl').overwrite hco hn ho ⟨hwb,hw⟩ hi hl hl'
     obtain ⟨hi,hm⟩ := Exec.strong_mem hs hl
     exact (cells hi hm hl).nonlocal hf hi hm hl hs hlocal
   intro done
@@ -172,9 +174,10 @@ theorem Executes.checked_of_lifetime (he : P.Executes runs G) (ha : G.Admitted)
   · rintro ⟨e,l,hr,hn⟩
     apply hn
     rcases hr with hr|hr
-    · exact (cells hr.2.1 hr.1 hr.2.2.1).lifetime done hr
+    · exact (cells hr.not_init hr.1 hr.2.1).lifetime done hr
     exact cancel done hr
-  rintro ⟨a,hw,ho,hlast⟩
+  rintro ⟨a,ho,hlast⟩
+  have hw := Exec.writes_of_owed ho
   suffices (G.wv a).owed = false by exact Bool.false_ne_true (this.symm.trans ho)
   by_cases hi : G.IsInit a
   · obtain ⟨l,v,hev⟩ := hi

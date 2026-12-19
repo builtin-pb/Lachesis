@@ -53,13 +53,12 @@ private theorem initial {runs : Thread skipped → List (StepOut Loc)}
 
 private theorem ends (h : ∀ e l, l ∈ first → X.Writes e → X.In e l → X.wv e = .num 0) :
     Ends X first 0 := by
-  refine ⟨?_,fun _ => ⟨⟨0,rfl,Nat.two_pow_pos _⟩,?_⟩⟩
-  · rintro ⟨e,l,⟨hl,hw,hin,_⟩,ho⟩
-    rw [h e l hl hw hin] at ho
-    cases ho
-  · rintro e l i j x ⟨hl,hw,hin,_⟩ _ _ hx
-    rw [h e l hl hw hin] at hx
-    simpa [Val.part,bits] using hx
+  refine .inr ⟨⟨0,rfl,Nat.two_pow_pos _⟩,?_⟩
+  rintro e l ⟨hl,hw,hin,_⟩
+  rw [h e l hl hw hin]
+  refine ⟨rfl,?_⟩
+  intro i j x _ _ hx
+  simpa [Val.part,bits] using hx
 
 /-- Every key meets the repaired charge premise at zero. -/
 theorem reference (hd : decodeKernelText text = .ok d) (r a b : Nat) :

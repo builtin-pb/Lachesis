@@ -1,8 +1,9 @@
-name Relaxed cluster wait after scope-missing relaxed CTA arrive must not order remote relaxed arrive before post-inval reuse
+name Relaxed cluster wait after a scope-missing relaxed CTA arrive orders the observed remote arrive before post-inval reuse
 records PTX S:7099-7108, S:7116-7119, S:29946-29947; twin of mbarrier/acquire-wait-orders-inval-reuse-clean.litmus; open-fault list item 7 (origin/, notes/open-faults.md)
-status PTX
-note Every mbarrier operation on gate is .relaxed (S:29946-29947: .relaxed provides no memory ordering). When thread 1's remote .relaxed.cluster arrive precedes thread 0's local .relaxed.cta arrive, thread 1's arrive and thread 0's post-inval st.relaxed.cta on gate race (S:7116-7119), yet Exec.Obs + Exec.Cause order them without checking release/acquire (#984, #1008).
-expect bad
+status a ruling
+note Every mbarrier operation on gate is .relaxed. approved, ruled the relaxed-query change "Land as built": every query's observation carries causality (D-COBS retired, T1579, T1580), so thread 1's arrive, which the loop observed, precedes thread 0's inval and post-inval store on gate, and the program is clean; the expectation follows that ruling.
+expect allowed
+program clean
 grid 2
 cluster 2
 local .shared .align 8 .b64 gate;

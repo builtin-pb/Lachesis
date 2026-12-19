@@ -23,7 +23,7 @@ theorem stage_rf (h : Fill d f G t b u i y) (h' : Consume f G s b m o k j r)
   refine ring_rf (F:=Fill d f G) (base:=Batch.base) (load:=Batch.load)
     (phase:=Batch.phase) (empty:=Batch.empty) (full:=Batch.full) H.matrix.admitted
     (fun a => ⟨a.winner,a.loader,a.range,a.inside,a.payload,a.writes⟩)
-    Batch.overlap h ?_ h'.payload.body h'.read h'.inside ?_
+    Batch.overlap h ?_ ⟨_,h'.payload.issue.1⟩ h'.read h'.inside ?_
     (fun _ => h.before_mma H.stats.input h' rfl le_rfl)
     (fun hf _ => hf.before_fill H.stats.input h)
     (fun hf _ => h'.before_fill H.stats.input hf) hy hr hread

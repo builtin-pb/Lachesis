@@ -37,7 +37,7 @@ private theorem leave {pc : Nat} (home : u.1 = w.home) (lead : u.2.val = 384)
 private theorem matrix_end {o : Bool} {a : AsyncOp} (home : u.1 = w.home) (lead : u.2.val = 384)
     (ha : f.reached u (w.drain 1356)) (ht : Engine f w.home.val t)
     (hj : j < 8) (hp : At f G t (b.mul o j) 0 i)
-    (hi : G.Issued e i a) (hc : a.committed = true) (he : G.IsBodyAccess e) :
+    (hi : G.Issued e i a) (hc : a.committed = true) (he : G.obj e = false) :
     Received f G e u (w.drain 1353) := by
   obtain ⟨z,hz,hz'⟩ := H.lane 256 (by decide)
   have group : z.2.val/128 = 2 := by rw [hz']
@@ -53,7 +53,7 @@ private theorem matrix_end {o : Bool} {a : AsyncOp} (home : u.1 = w.home) (lead 
   exact H.forward (H.report hn hi hc he hp before) out lt
 
 private theorem transfer_end (home : u.1 = w.home) (lead : u.2.val = 384)
-    (ha : f.reached u (w.drain 1356)) (h : Move f G t i e b j op row col) (he : G.IsBodyAccess e) :
+    (ha : f.reached u (w.drain 1356)) (h : Move f G t i e b j op row col) (he : G.obj e = false) :
     Received f G e u (w.drain 1353) := by
   by_cases ho : op.output = false
   · have ht := h.soft ho
@@ -89,9 +89,9 @@ theorem finish (iss : G.issueOf e = some i) (hl : G.In e (.cell w.home row col))
   have hr : Received f G e u (w.drain 1353) := by
     rcases cell with ⟨_,h⟩|⟨_,_,h⟩|⟨_,_,_,h⟩
     · obtain ⟨_,hi⟩ := h.issue
-      exact H.matrix_end hu lead ha.reached h.engine h.piece h.point hi rfl touch.body
-    · exact H.matrix_end hu lead ha.reached h.engine h.piece h.point h.issue rfl touch.body
-    · exact H.transfer_end hu lead ha.reached h touch.body
+      exact H.matrix_end hu lead ha.reached h.engine h.piece h.point hi rfl touch.edge.1
+    · exact H.matrix_end hu lead ha.reached h.engine h.piece h.point h.issue rfl touch.edge.1
+    · exact H.transfer_end hu lead ha.reached h touch.edge.1
   obtain ⟨_,_,hq,hrep,hs⟩ := hr
   exact hrep.trans (Exec.path_plain (hq.po H.events.upTo ha (exit_free w)) hs
     (by simp [Exec.tcgen05,ev]))

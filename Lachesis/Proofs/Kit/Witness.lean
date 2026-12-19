@@ -52,14 +52,15 @@ reaches it passes with no execution (issue #744). -/
 theorem returns_reordered {w : E} {a b : I.Loc} (hab : a ≠ b) (ha : (G.space a).bits = 8) (hb : (G.space b).bits = 8)
     (hf : G.fp w = [a, b]) (hv : G.wv w = .num 0x0102) :
     G.Returns (fun w' _ => w' = w) [b, a] (.num 0x0201) ∧ ¬G.Returns (fun w' _ => w' = w) [b, a] (.num 0x0102) := by
-  refine ⟨⟨fun ⟨w', l, h, ho⟩ => ?_,
-    fun _ => ⟨⟨_, rfl, ?_⟩, fun w' l i j x h hi hj hx => ?_⟩⟩, fun h => ?_⟩
-  · subst h; simp [hv, Val.obj] at ho
+  refine ⟨.inr ⟨⟨_, rfl, ?_⟩, fun w' l h => ⟨?_, fun i j x hi hj hx => ?_⟩⟩, fun h => ?_⟩
   · simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, hb, ha]; decide
+  · subst h; simp [hv, Val.obj]
   · subst h; rw [hf] at hj; rw [hv] at hx
     rcases i with _ | _ | i <;> rcases j with _ | _ | j <;> simp_all [Val.part, bits]
     subst hx; decide
-  · have := (h.2 fun w' l h => by subst h; simp [hv, Val.obj]).2 w b 0 1 1 rfl rfl (by simp [hf])
+  · rcases h with ⟨ho,_⟩ | ⟨_,parts⟩
+    · cases ho
+    have := (parts w b rfl).2 0 1 1 rfl (by simp [hf])
       (by simp [hv, hb, Val.part, bits])
     simp [hb, Val.part, bits] at this
 
@@ -345,7 +346,7 @@ theorem no_leftover_value {E : Type} (G : Exec (ids (Fin 1) (Fin 1) Unit Loc) E)
     | init l v => rw [hge] at h; simp [Event.mapE] at h
     | unit i b => rw [hge] at h; simp [Event.mapE] at h
   intro hadm
-  exact hadm.rv_ne_leftover (r := e) (by simp [Exec.Reads, Exec.acc?, hg, Op.reads]) (by simp [Exec.IsInit, hg])
+  exact hadm.rv_ne_leftover (r := e) (by simp [Exec.Reads, Exec.acc?, hg, Op.reads])
     (by simp [Exec.rv, hg, Op.rv?, Exec.acc?])
 
 end LeftoverW

@@ -75,7 +75,7 @@ open), the value PTX gives admitted and a plausible wrong reading's not:
   source read at 0 (T970), above the copy size undefined: `cp_src_size`; only the `n` bytes read must exist, the
   address aligned to the copy size (S:20891–20892; `Vars.locate`): `cp_src_short`.
 * **Refused by name** (each needing a design of its own; the front end's forms): a 32-bit `cvta` of a shared, parameter or local address, a strong or vector `.b128` access,
-  unmeasured `mma.sync` paths, `brx.idx.uni`, `.branchtargets` range shorthand (`refusals`), an offset of `2^18` or more
+  unmeasured `mma.sync` paths, `brx.idx.uni` (`refusals`, where the `.branchtargets` range shorthand decodes), an offset of `2^18` or more
   from a variable (`sym_offset_range`), `tcgen05.mma`'s `.collector::*` usages but the default `::discard` (`collector_refused`) and its block-scaled forms outside the measured blocks (`block_scale_read`, where DeepGEMM's and FlashInfer's spellings decode; a `.multicast::cluster` bulk copy and
   `clusterlaunchcontrol` decode: `Tests/Clc.lean`; `ldmatrix` and `stmatrix` decode: `Tests/Matrix.lean`; `.local`
   accesses and 64-bit `cvta` `.local` decode: `Tests/Local.lean`).
@@ -93,6 +93,16 @@ open), the value PTX gives admitted and a plausible wrong reading's not:
   loop keeping `D-Q1` loop recognition and `.acquire` ordering (`branchtargets_loop_acquire`).
 * **`trap`** has no step (S:46393–46420; `Instr.trap`): `trap_undefined` (a run reaching it is undefined; a skipped one
   is nothing).
+* **Vector and packed `atom` and `red`** (S:27258–27270, S:27690–27702): a vector `red` adds element `i`
+  of `b` to element `i` of `[a]`, each element its own access (`vector_red`); an `atom` on a packed or vector type
+  returns the old elements and adds each (`vector_atom`; one access, D-VAT); `vector_red_race` (a scalar `.f32` on one
+  element of a racing `.v4.f32` reduction is morally strong with it, a `.b32` store not; with a `.v4.f32` `atom`,
+  neither).
+* **`mov.b16` packs and unpacks two bytes** (S:17107–17125): `mov_b16` (`{a, b}` is `a | b << 8`, not
+  `b | a << 8`).
+* **An initializer is read at its declared type** (S:2433–2438, S:4153–4166): `init_types` (a `0d`
+  literal at `.f32` its value, `1.5`, at `.f64` its bits; an integer at `.f32`, which ptxas rejects, and a `0f` literal
+  at `.f64`, whose bits ptxas zero-extends instead of converting the value, not read).
 -/
 
 namespace Lachesis.Ins
@@ -716,6 +726,85 @@ theorem packed_red :
     faultsOf (packedRed "  mov.b32 %r2, 0x3f800000;\n  red.relaxed.gpu.global.add.f32 [x], %r2;\n") = some ["race"] := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
 
+/-! ## Vector and packed `atom` and `red`, `mov.b16`, initializers -/
+
+/-- One thread running `body` with 16 zero bytes `v` (S:4179–4181) and 8- and 16-bit registers, then storing `%r9`. -/
+def vec (body : String) (v : Nat) : String :=
+  progAt "block 1\ndecl .global .align 16 .b8 v[16];\nlocal .reg .b8 %b<4>;\nlocal .reg .b16 %rs<4>;\n" 0 0 body v
+
+/-- `.v4.f32` adds `{1, 2, 1, 2}` in order: element 1 is `2.0`, not the reversed `1.0`; `.v2.bf16x2` twice adds each of
+its four halves alone: word 1 is `(6, 2)`, not one 32-bit sum (`0x80807F00`); `.v8.f16`'s element 5 is its sixth source,
+the high half of word 2. -/
+theorem vector_red :
+    let r := "  mov.f32 %f1, 0f3F800000;\n  mov.f32 %f2, 0f40000000;\n  red.global.add.v4.f32 [v], {%f1, %f2, %f1, %f2};\n"
+    let b := "  mov.b32 %r1, 0x3F804000;\n  mov.b32 %r2, 0x40403F80;\n  red.global.add.noftz.v2.bf16x2 [v], {%r1, %r2};\n"
+    let h := "  mov.b16 %rs1, 0x3C00;\n  mov.b16 %rs2, 0x4000;\n" ++
+      "  red.relaxed.gpu.global.add.noftz.v8.f16 [v], {%rs1, %rs1, %rs1, %rs1, %rs1, %rs2, %rs1, %rs1};\n"
+    summary (vec (r ++ "  ld.global.u32 %r9, [v+4];\n") 0x40000000) = some ([], true) ∧
+    summary (vec (r ++ "  ld.global.u32 %r9, [v+4];\n") 0x3F800000) = some ([], false) ∧
+    summary (vec (b ++ b ++ "  ld.global.u32 %r9, [v+4];\n") 0x40C04000) = some ([], true) ∧
+    summary (vec (b ++ b ++ "  ld.global.u32 %r9, [v+4];\n") 0x80807F00) = some ([], false) ∧
+    summary (vec (h ++ "  ld.global.u32 %r9, [v+8];\n") 0x40003C00) = some ([], true) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- `.v4.f32` on `{1, 2, 3, 4}` returns element 1's old `2.0` (not `3.0`) and leaves element 2 `3 + 1 = 4.0`; a packed
+`.f16x2` adds each half, `(1, 2)` to `(2, 4)`, `0x40004400`, not the 32-bit integer sum `0x78008000`, and returns the old
+word. -/
+theorem vector_atom :
+    let a := "  mov.f32 %f1, 0f3F800000;\n  mov.f32 %f2, 0f40000000;\n  mov.f32 %f3, 0f40400000;\n" ++
+      "  mov.f32 %f4, 0f40800000;\n  st.global.v4.f32 [v], {%f1, %f2, %f3, %f4};\n" ++
+      "  atom.global.add.v4.f32 {%f5, %f6, %f7, %f8}, [v], {%f1, %f1, %f1, %f1};\n"
+    let p := "  mov.b32 %r1, 0x3C004000;\n  st.global.b32 [v], %r1;\n  atom.global.add.noftz.f16x2 %r2, [v], %r1;\n"
+    summary (vec (a ++ "  mov.b32 %r9, %f6;\n") 0x40000000) = some ([], true) ∧
+    summary (vec (a ++ "  mov.b32 %r9, %f6;\n") 0x40400000) = some ([], false) ∧
+    summary (vec (a ++ "  ld.global.u32 %r9, [v+8];\n") 0x40800000) = some ([], true) ∧
+    summary (vec (p ++ "  ld.global.u32 %r9, [v];\n") 0x40004400) = some ([], true) ∧
+    summary (vec (p ++ "  ld.global.u32 %r9, [v];\n") 0x78008000) = some ([], false) ∧
+    summary (vec (p ++ "  mov.b32 %r9, %r2;\n") 0x3C004000) = some ([], true) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- Two CTAs: CTA 0's `.v4.f32` add on `v`, a reduction or an `atom` (`red`), against CTA 1's `t1`. -/
+def vecRace (red : Bool) (t1 : String) : String :=
+  "name ins\nexpect allowed\ngrid 2\ndecl .global .u32 x;\ndecl .global .align 16 .b8 v[16];\nthread 0 0\n" ++
+  "  mov.f32 %f1, 0f3F800000;\n" ++ (if red then "  red.relaxed.gpu.global.add.v4.f32 [v], "
+    else "  atom.relaxed.gpu.global.add.v4.f32 {%f4, %f5, %f6, %f7}, [v], ") ++ "{%f1, %f1, %f1, %f1};\n" ++
+  s!"thread 1 0\n{t1}final x = 0\n"
+
+/-- An `.f32` reduction on element 2 overlaps the reduction's element completely (clean, S:27886–27888) and the `atom`'s
+one access only partly (a race, D-VAT's stricter half); an `.f32` `atom` likewise; a `.b32` store races either. -/
+theorem vector_red_race :
+    faultsOf (vecRace true "  mov.f32 %f2, 0f3F800000;\n  red.relaxed.gpu.global.add.f32 [v+8], %f2;\n") = some [] ∧
+    faultsOf (vecRace true "  st.global.b32 [v+8], 7;\n") = some ["race"] ∧
+    faultsOf (vecRace false "  mov.f32 %f2, 0f3F800000;\n  red.relaxed.gpu.global.add.f32 [v+8], %f2;\n") = some ["race"] ∧
+    faultsOf (vecRace false "  mov.f32 %f2, 0f3F800000;\n  atom.relaxed.gpu.global.add.f32 %f3, [v+8], %f2;\n") =
+      some ["race"] := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- `mov.b16 %rs1, {0x12, 0x34}` is `0x3412`, not `0x1234`; unpacking `0x3412` gives `0x34` as the second byte. -/
+theorem mov_b16 :
+    summary (vec "  mov.b16 %rs1, {0x12, 0x34};\n  cvt.u32.u16 %r9, %rs1;\n" 0x3412) = some ([], true) ∧
+    summary (vec "  mov.b16 %rs1, {0x12, 0x34};\n  cvt.u32.u16 %r9, %rs1;\n" 0x1234) = some ([], false) ∧
+    summary (vec "  mov.b16 %rs1, 0x3412;\n  mov.b16 {%b1, %b2}, %rs1;\n  cvt.u32.u8 %r9, %b2;\n" 0x34) = some ([], true) ∧
+    summary (vec "  mov.b16 %rs1, 0x3412;\n  mov.b16 {%b1, %b2}, %rs1;\n  cvt.u32.u8 %r9, %b2;\n" 0x12) = some ([], false) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- `decl`'s initializer `i` at type `t`, its low word stored. -/
+def initd (t i : String) (v : Nat) : String :=
+  progAt s!"block 1\ndecl .global .align 8 {t} g = {i};\n" 0 0 "  ld.global.u32 %r9, [g];\n" v
+
+theorem init_types :
+    summary (initd ".f32" "0d3FF8000000000000" 0x3FC00000) = some ([], true) ∧
+    summary (initd ".f32" "0d3FF8000000000000" 0) = some ([], false) ∧
+    summary (initd ".f64" "0d3FF8000000000001" 1) = some ([], true) ∧
+    !decodes (initd ".f32" "1" 0) ∧ !decodes (initd ".f64" "0f3FC00000" 0) ∧ decodes (initd ".f32" "1.5" 0x3FC00000) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+#print axioms vector_red
+#print axioms vector_atom
+#print axioms vector_red_race
+#print axioms mov_b16
+#print axioms init_types
+
 /-! ## `cp.async` with a source size -/
 
 /-- One thread fills `src` with 1s and `tile` with 7s, copies 16 bytes with source size `%r5` (set by `size`) from `src`
@@ -799,7 +888,7 @@ theorem refusals :
       true ∧
     refused (prog "  mov.u32 %r1, 0;\n  TB: .branchtargets L0, L1;\n  brx.idx.uni %r1, TB;\n  L0:\n  L1:\n  mov.u32 %r9, 0;\n" 0) =
       true ∧
-    refused (prog "  mov.u32 %r1, 0;\n  L0:\n  L1:\n  TB: .branchtargets L<2>;\n  brx.idx %r1, TB;\n  mov.u32 %r9, 0;\n" 0) =
+    decodes (prog "  mov.u32 %r1, 0;\n  L0:\n  L1:\n  TB: .branchtargets L<2>;\n  brx.idx %r1, TB;\n  mov.u32 %r9, 0;\n" 0) =
       true := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 

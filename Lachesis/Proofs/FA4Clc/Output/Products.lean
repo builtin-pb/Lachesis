@@ -45,11 +45,11 @@ theorem Execution.recorded (H : Execution w f tape G) (ht : Engine f w.home t)
   refine ⟨te,?_,?_⟩
   · intro arg
     refine ⟨ht,hj,issue.point,?_,arg.imp_right (fun h => ⟨h.1,?_⟩)⟩
-    · cases o <;> exact ⟨_,te.issued,iss⟩
+    · cases o <;> exact ⟨_,te.edge.2,iss⟩
     have hx := h.2
     cases o <;> simp [Block.product,Paths.product,FA4.Matrix.qk,FA4.Matrix.pv] at hx ⊢ <;> tauto
   rintro rfl h k hk
-  exact ⟨ht,hj,issue.point,⟨te.issued,iss⟩,h,Nat.le_add_right _ _,Nat.add_lt_add_left hk _⟩
+  exact ⟨ht,hj,issue.point,⟨te.edge.2,iss⟩,h,Nat.le_add_right _ _,Nat.add_lt_add_left hk _⟩
 
 end Matrix
 
@@ -104,7 +104,8 @@ theorem multiply (hr : row < 128) (hc : col < 128)
   · cases o <;> rfl
   · change HEq (Mma.arith _ ℓ.arch) _
     rw [H.contract.arch]
-    cases o <;> rfl
+    cases o <;> dsimp [Mma.arith, Block.product, Paths.product, FA4.Matrix.qk, FA4.Matrix.pv] <;>
+      rw [show MmaKind.f16.k = 16 by decide] <;> rfl
   intro A ha
   rw [show (b.product o j).aTmem = o by cases o <;> rfl] at ha
   exact lhs U ha

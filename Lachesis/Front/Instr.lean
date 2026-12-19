@@ -5,7 +5,7 @@ import Model.Syntax
 
 The types that instructions and declarations name (`Ty`), the kind of register each fits (`Kind`), and the special
 registers a launch fixes (`SReg`; `Front.launched` lists them). The readers look a type up by its spelling in `types`
-(Table 8, S:3371–3402; the alternate formats and packed types, S:3431–3657).
+(Table 8, S:3371–3405; the alternate formats and packed types, S:3431–3657).
 -/
 
 namespace Lachesis.PTX
@@ -14,7 +14,7 @@ namespace Lachesis.PTX
 inductive Kind | pred | bits (w : Nat)
   deriving DecidableEq, Repr
 
-/-- A type (Table 8, S:3371–3402): `w` bits untyped, unsigned or signed; `n` elements of a floating-point format, more
+/-- A type (Table 8, S:3371–3405): `w` bits untyped, unsigned or signed; `n` elements of a floating-point format, more
 than one for a packed type (S:3537–3657); or the predicate. -/
 inductive Ty | b (w : Nat) | u (w : Nat) | s (w : Nat) | f (fmt : Float.Fmt) (n : Nat) | pred
   deriving DecidableEq, Repr
@@ -40,20 +40,21 @@ def Ty.shape : Ty → Option (Float.Fmt × Nat)
   | .f fm n => some (fm, n)
   | _ => none
 
-/-- The types a declaration may name, with their spellings: PTX's fundamental types (Table 8, S:3371–3402), and
-`.bf16` and `.bf16x2`, which PTX lists only as instruction types (S:3440–3443, S:3537–3543). -/
+/-- The types a declaration may name, with their spellings (Table 8, S:3371–3405). -/
 def declTypes : List (String × Ty) :=
   [("b8", .b 8), ("b16", .b 16), ("b32", .b 32), ("b64", .b 64), ("b128", .b 128),
    ("u8", .u 8), ("u16", .u 16), ("u32", .u 32), ("u64", .u 64),
    ("s8", .s 8), ("s16", .s 16), ("s32", .s 32), ("s64", .s 64),
-   ("f16", .f Float.f16 1), ("bf16", .f Float.bf16 1), ("f32", .f Float.f32 1), ("f64", .f Float.f64 1),
-   ("f16x2", .f Float.f16 2), ("bf16x2", .f Float.bf16 2), ("pred", .pred)]
+   ("f16", .f Float.f16 1), ("f32", .f Float.f32 1), ("f64", .f Float.f64 1),
+   ("f16x2", .f Float.f16 2), ("pred", .pred)]
 
-/-- The type qualifiers: a declaration's (`declTypes`), and those only an instruction names, `.f32x2` (S:3537–3657)
-and the alternate formats `.tf32`, `.e4m3x2`, `.e5m2x2` and `.e2m1x2` (S:3431–3510). `.ue8m0x2` is no `Ty`, its format
-no `Float.Fmt` (`Float.ue8m0`); `cvt` reads it by name. -/
+/-- The type qualifiers: a declaration's (`declTypes`), and those only an instruction names, the additional packed and
+alternate formats (S:3431–3510, S:3537–3657). In particular `.bf16` and `.bf16x2` call for bit-size variables
+(S:3441–3444, S:3539–3544). `.ue8m0x2` is no `Ty`. Its format has no `Float.Fmt` (`Float.ue8m0`) and `cvt` reads
+it by name. -/
 def types : List (String × Ty) :=
-  declTypes ++ [("f32x2", .f Float.f32 2), ("tf32", .f Float.tf32 1), ("e4m3x2", .f Float.e4m3 2),
+  declTypes ++ [("bf16", .f Float.bf16 1), ("bf16x2", .f Float.bf16 2),
+    ("f32x2", .f Float.f32 2), ("tf32", .f Float.tf32 1), ("e4m3x2", .f Float.e4m3 2),
     ("e5m2x2", .f Float.e5m2 2), ("e2m1x2", .f Float.e2m1 2)]
 
 /-- A vector special register's dimension: `.x`, `.y` or `.z` (S:46588–46840). -/

@@ -29,11 +29,11 @@ structure Ranked (G : Exec I E) (rk : E → Nat) : Prop where
   sc : ∀ a b, G.sc a b ↔ G.ScFence a ∧ G.ScFence b ∧ rk a < rk b
   sc_ne : ∀ a b, G.ScFence a → G.ScFence b → a ≠ b → rk a ≠ rk b
   last : ∀ w l r, G.rf w l r → ∀ w', G.Writes w' → G.In w' l → rk w' < rk r → w' = w ∨ rk w' < rk w
-  init_first : ∀ a b, G.IsInit a → G.Writes a → G.Writes b → G.Overlap a b → a ≠ b → rk a < rk b
+  init_first : ∀ a b, G.IsInit a → G.Writes b → G.Overlap a b → a ≠ b → rk a < rk b
   rf_wf : ∀ w l r, G.rf w l r → G.Writes w ∧ G.Reads r ∧ G.In w l ∧ G.In r l
-  rf_total : ∀ r l, G.Reads r → ¬G.IsInit r → G.In r l → ∃ w, G.rf w l r
+  rf_total : ∀ r l, G.Reads r → G.In r l → ∃ w, G.rf w l r
   rf_unique : ∀ w w' l r, G.rf w l r → G.rf w' l r → w = w'
-  rv_wf : ∀ r, G.Reads r → ¬G.IsInit r → G.Returns (fun w l => G.rf w l r) (G.fp r) (G.rv r)
+  rv_wf : ∀ r, G.Reads r → G.Returns (fun w l => G.rf w l r) (G.fp r) (G.rv r)
   waitsSatisfied : G.WaitsSatisfied
 
 namespace Ranked
@@ -62,7 +62,7 @@ theorem obs {a b : E} (ho : G.Obs a b) : rk a < rk b := by
     refine trans_rank ?_ ho <;> exact fun a b e => h.dep a b (.inr (.inr e.1))
 
 theorem sync {x y : E} (hs : G.Sync x y) : rk x < rk y := by
-  obtain ⟨hsc | ⟨w, r, ⟨-, -, hrel⟩, ho, ⟨-, -, hacq⟩⟩, -⟩ := hs
+  obtain ⟨hsc | ⟨w, r, ⟨-, hrel⟩, ho, ⟨-, -, hacq⟩⟩, -⟩ := hs
   · exact ((h.sc _ _).1 hsc).2.2
   have hxw : rk x ≤ rk w := by
     rcases hrel with rfl | ⟨-, ⟨hpo, -⟩ | ⟨-, i, hi, -, hpo⟩⟩
@@ -113,35 +113,27 @@ theorem reach {x y : E} (hr : G.BaseCause x y) : x = y ∨ rk x < rk y := by
 
 /-- `ProxyPreserved` goes up: its path, of one proxy or through a proxy fence, reaches. -/
 theorem ppBase {x y : E} (hp : G.ProxyPreserved x y) : rk x < rk y := by
-  obtain ⟨hne, ⟨hr, -⟩ | ⟨f, -, h1, h2⟩⟩ := hp
+  obtain ⟨hne, ⟨hr, -⟩ | ⟨-, f, hc, h2⟩⟩ := hp
   · exact (h.reach hr).resolve_left hne
-  · rcases h.reach h1 with rfl | h1 <;> rcases h.reach h2 with rfl | h2
+  · have h1 : x = f ∨ rk x < rk f := hc.elim (fun p => h.reach p.2) (fun p => .inr (h.rep _ _ p.2))
+    rcases h1 with rfl | h1 <;> rcases h.reach h2 with rfl | h2
     · exact absurd rfl hne
     · exact h2
     · exact h1
     · exact h1.trans h2
 
 theorem cause {x y : E} (hc : G.Cause x y) : rk x < rk y := by
-  rcases hc with hp | ⟨z, ho, -, hp⟩ | ⟨-, -, -, ⟨i, hi, hr⟩ | ⟨a, hra, hr⟩⟩
+  rcases hc with hp | ⟨z, ho, hp⟩ | ⟨-, -, -, i, hi, hr⟩
   · exact h.ppBase hp
   · exact (h.obs ho).trans (h.ppBase hp)
   · rcases h.reach hr with rfl | h1
     · exact h.unit _ _ hi
     · exact h1.trans (h.unit _ _ hi)
-  · rcases h.reach hr with rfl | h1
-    · exact h.rep _ _ hra
-    · exact h1.trans (h.rep _ _ hra)
-
-theorem before {a b : E} (hb : G.Before a b) : rk a < rk b := by
-  refine trans_rank (R := fun a b => G.Enables a b ∨ G.WaitRf a b) ?_ hb
-  rintro a b (hw | ⟨-, -, ⟨l, hl⟩, -⟩)
-  · exact h.waits a b hw
-  · exact h.rf a l b hl
 
 /-- A read is ranked before every write of a byte it reads coherence-after its source. -/
-theorem fr {w a b : E} {l : I.Loc} (hrf : G.rf w l a) (hb : G.In b l) (hw : G.Writes b) (hab : a ≠ b)
+theorem fr {w a b : E} {l : I.Loc} (hrf : G.rf w l a) (hb : G.In b l) (hab : a ≠ b)
     (hco : G.co w b) : rk a < rk b := by
-  have hwb := ((h.co _ _).1 hco).2.2.2
+  obtain ⟨-, hw, -, hwb⟩ := (h.co _ _).1 hco
   have hov : G.Overlap a b := ⟨l, (h.rf_wf _ _ _ hrf).2.2.2, hb⟩
   have hne := h.ne _ _ hov hab
   rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
@@ -152,18 +144,20 @@ theorem fr {w a b : E} {l : I.Loc} (hrf : G.rf w l a) (hb : G.In b l) (hw : G.Wr
 
 /-- Communication order goes up. -/
 theorem com {a b : E} (hc : G.Com a b) : rk a < rk b := by
-  rcases hc with ⟨l, hl⟩ | ⟨-, -, hco⟩ | ⟨w, l, hrf, hb, hw, hab, hco⟩
+  rcases hc with ⟨l, hl⟩ | hco | ⟨w, l, hrf, hb, hab, hco⟩
   · exact h.rf _ _ _ hl
   · exact ((h.co _ _).1 hco).2.2.2
-  · exact h.fr hrf hb hw hab hco
+  · exact h.fr hrf hb hab hco
 
 /-- **A ranked execution is admitted.** -/
 theorem admitted : G.Admitted := by
+  have same {x y} (ha : G.AtomicWith x y) (hx : G.IsMemOp x) (hy : G.IsMemOp y) : G.SameFp x y :=
+    ha.elim (fun h => h.2.2 hx hy) (·.2.2)
   refine ⟨⟨h.rf_wf, h.rf_total, h.rf_unique, h.rv_wf, fun a b hab => ?_, fun a ha => ?_, fun a b c hab hbc hac => ?_,
-    fun a b ha hb hov hne => ?_, fun a b hi ha hb hov hne => ?_, fun a b hab => ?_,
-    fun a b ha hb _ hne => ?_⟩, fun w _ _ hcyc => ?_, h.waitsSatisfied,
-    fun a b _ _ hcom hc => lt_asymm (h.com hcom) (h.cause hc), fun x _ hcyc => ?_, ⟨fun x hx => ?_, fun w l r hrf _ hb => ?_⟩, fun w l r hrf _ hwr => ⟨?_, fun w' hw' hl' hne hne' _ hco => ?_⟩,
-    fun r w w' l l' _ hrf hrf' hin hco => ?_, fun l S hS _ x hcyc => ?_⟩
+    fun a b ha hb hov hne => ?_, fun a b hi hb hov hne => ?_, fun a b hab => ?_,
+    fun a b ha hb _ hne => ?_⟩, fun x hcyc => ?_, h.waitsSatisfied,
+    fun a b _ _ hcom hc => lt_asymm (h.com hcom) (h.cause hc), fun x hcyc => ?_,
+    fun w l r hrf => ⟨fun hwr => ?_, fun w' hat he hco => ?_⟩, fun S _ x hcyc => ?_⟩
   · obtain ⟨ha, hb, hov, -⟩ := (h.co _ _).1 hab; exact ⟨ha, hb, hov⟩
   · exact lt_irrefl _ ((h.co _ _).1 ha).2.2.2
   · obtain ⟨ha', -, -, h1⟩ := (h.co _ _).1 hab
@@ -173,28 +167,24 @@ theorem admitted : G.Admitted := by
     · exact .inl ((h.co _ _).2 ⟨ha, hb, hov, hlt⟩)
     · obtain ⟨l, h1, h2⟩ := hov
       exact .inr ((h.co _ _).2 ⟨hb, ha, ⟨l, h2, h1⟩, hgt⟩)
-  · exact (h.co _ _).2 ⟨ha, hb, hov, h.init_first _ _ hi ha hb hov hne⟩
+  · have ha : G.Writes a := by obtain ⟨_, _, he⟩ := hi; simp [Exec.Writes, he]
+    exact (h.co _ _).2 ⟨ha, hb, hov, h.init_first _ _ hi hb hov hne⟩
   · obtain ⟨ha, hb, -⟩ := (h.sc _ _).1 hab; exact ⟨ha, hb⟩
   · rcases Nat.lt_or_gt_of_ne (h.sc_ne _ _ ha hb hne) with hlt | hgt
     · exact .inl ((h.sc _ _).2 ⟨ha, hb, hlt⟩)
     · exact .inr ((h.sc _ _).2 ⟨hb, ha, hgt⟩)
-  · exact lt_irrefl _ (trans_rank h.dep hcyc)
+  · exact lt_irrefl _ (trans_rank (fun a b s => s.elim (h.dep a b) (h.waits a b)) hcyc)
   · exact lt_irrefl _ (h.base hcyc)
-  · exact lt_irrefl _ (h.before hx)
-  · exact lt_asymm (h.rf _ _ _ hrf) (h.before hb)
   · have hw := (h.rf_wf _ _ _ hrf)
     exact (h.co _ _).2 ⟨hw.1, hwr, ⟨l, hw.2.2.1, hw.2.2.2⟩, h.rf _ _ _ hrf⟩
-  · obtain ⟨-, -, -, h1⟩ := (h.co _ _).1 hco.1
-    obtain ⟨-, -, -, h2⟩ := (h.co _ _).1 hco.2
-    rcases h.last _ _ _ hrf w' hw' hl' h2 with rfl | hlt
-    · exact hne rfl
-    · omega
-  · obtain ⟨-, hww, -, h1⟩ := (h.co _ _).1 hco
-    rcases h.last _ _ _ hrf' w hww hin (h.rf _ _ _ hrf) with rfl | hlt
+  · obtain ⟨-, hw', -, h1⟩ := (h.co _ _).1 hco
+    have hl' := (same hat (.inl (h.rf_wf _ _ _ hrf).2.1) (.inr hw') l).mp (h.rf_wf _ _ _ hrf).2.2.2
+    have hlt : rk w' < rk r := h.com (he.elim (fun c => .inr (.inl c)) .inl)
+    rcases h.last _ _ _ hrf w' hw' hl' hlt with rfl | lt
     · exact lt_irrefl _ h1
-    · omega
-  · refine lt_irrefl _ (trans_rank (rk := rk) ?_ hcyc)
-    exact fun a b hab => hab.2.2.elim (h.po a b) h.com
+    · exact lt_asymm h1 lt
+  · refine lt_irrefl _ (trans_rank (rk := fun v : S => rk v) ?_ hcyc)
+    exact fun a b hab => hab.elim (h.po a b) h.com
 
 end Ranked
 
@@ -208,7 +198,6 @@ end Lachesis.Ranked
 #print axioms Lachesis.Ranked.Ranked.exit_
 #print axioms Lachesis.Ranked.Ranked.reach
 #print axioms Lachesis.Ranked.Ranked.cause
-#print axioms Lachesis.Ranked.Ranked.before
 #print axioms Lachesis.Ranked.Ranked.trans_rank
 #print axioms Lachesis.Ranked.Ranked.fr
 #print axioms Lachesis.Ranked.Ranked.admitted

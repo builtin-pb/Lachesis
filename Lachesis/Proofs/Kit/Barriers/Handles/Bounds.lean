@@ -122,8 +122,8 @@ theorem Evidence.boundaries (h : a.Boundary tape G c a.grant 3 0 (.alloc 0 16) e
     ((tape t).fault_free lim)
   obtain rfl := cut.once pc here (he.upTo.own_lt ev) (lt'.trans lim)
   have base := (he.access_order ev ev' (.inl lt')).base
-  exact ⟨ha.base_ne base (Exec.not_init_own ev),
-    ha.base_cause base (Exec.not_init_own ev) (Exec.proxy_own ev) (Exec.proxy_own ev')⟩
+  exact ⟨ha.base_ne base,
+    ha.base_cause base (Exec.proxy_own ev) (Exec.proxy_own ev')⟩
 
 end
 

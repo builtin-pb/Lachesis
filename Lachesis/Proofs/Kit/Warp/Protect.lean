@@ -27,7 +27,7 @@ theorem Exec.Protected.resource {I : Ids} {E : Type} {G : Exec I E} {l : I.Loc} 
   · intro _ _ _ _ _ hw hi _ hl
     exact hw.2 (hr (.inr hw.1) hi hl).1
   · intros; simp [hs]
-  · rintro _ _ ⟨_,_,_,hl,_⟩
+  · rintro _ _ ⟨_,_,hl,_⟩
     simp [hs] at hl
 
 namespace Warp

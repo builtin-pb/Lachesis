@@ -128,7 +128,7 @@ theorem alloc_rv (h : X.Admitted) {t0 : Th fill out} {g : E} {b : Nat} {v : Val}
   have hgi : ¬X.IsInit g := fun ⟨_, _, h'⟩ => by rw [hg] at h'; cases h'
   have hgnc : ¬X.IsNc g := fun ⟨_, _, _, _, _, h'⟩ => by rw [hg] at h'; cases h'
   have hrvg : X.rv g = v := by simp [Exec.rv, Exec.acc?, hg, Op.rv?]
-  obtain ⟨w, hrf⟩ := h.wf.rf_total g (.alloc 0) hgr hgi hlg
+  obtain ⟨w, hrf⟩ := h.wf.rf_total g (.alloc 0) hgr hlg
   obtain ⟨hww, -, hwl, -⟩ := h.wf.rf_wf w _ g hrf
   rcases hw w hww hwl with hwi | rfl | hc
   · obtain ⟨l, v0, he⟩ := hwi
@@ -137,7 +137,7 @@ theorem alloc_rv (h : X.Admitted) {t0 : Th fill out} {g : E} {b : Nat} {v : Val}
     have hinit : X.wv w = .tmem TmemState.init := by
       simp only [Exec.wv, he, hx.initial_value he]
       simp [KLaunch.prog, KLaunch.init, Loc.init]
-    rw [← hrvg, h.rv_eq hgr hgi (fun l hl => (hallg l hl) ▸ hrf) (by simp [Exec.fp, he, hg, Ev.fp])
+    rw [← hrvg, h.rv_eq hgr (fun l hl => (hallg l hl) ▸ hrf) (by simp [Exec.fp, he, hg, Ev.fp])
       (Or.inl ⟨by rw [hinit]; simp [Val.obj], by simp [Exec.fp, hg, Ev.fp]⟩), hinit]
   · exact (h.rf_self hrf hgi).elim
   · exact (h.not_cause_rf hrf hgnc hc).elim
@@ -165,16 +165,16 @@ theorem dealloc_rv (h : X.Admitted) {t0 : Th fill out} {g f : E} {b a : Nat} {v 
   have hrvf : X.rv f = v' := by simp [Exec.rv, Exec.acc?, hf, Op.rv?]
   have hwvg : X.wv g = ((Upd.alloc b 1).eval (.tmem TmemState.init)).getD (.tmem TmemState.init) := by
     simp [Exec.wv, hg, Exec.acc?, hv]
-  obtain ⟨w', hrf'⟩ := h.wf.rf_total f (.alloc 0) hfr hfi hlf
+  obtain ⟨w', hrf'⟩ := h.wf.rf_total f (.alloc 0) hfr hlf
   obtain ⟨hww', -, hwl', -⟩ := h.wf.rf_wf w' _ f hrf'
   rcases hw w' hww' hwl' with hwi | rfl | rfl
   · have hwg : w' ≠ g := fun e => hgi (e ▸ hwi)
-    have hco1 : X.co w' g := h.wf.co_init w' g hwi hww' hgw ⟨_, hwl', hlg⟩ hwg
+    have hco1 : X.co w' g := h.wf.co_init w' g hwi hgw ⟨_, hwl', hlg⟩ hwg
     have hco2 : X.co g f := h.co_of_cause hgw hfw ⟨_, hlg, hlf⟩ hgf hcgf
     have hat : X.AtomicWith g f := .inr ⟨by simp [Exec.obj, Exec.acc?, hg, Op.obj, Upd.obj],
       by simp [Exec.obj, Exec.acc?, hf, Op.obj, Upd.obj], fun l => by simp [Exec.In, Exec.fp, hg, hf, Ev.fp]⟩
-    exact ((h.atomicity w' _ f hrf' hfr hfw).2 g hgw hlg hwg.symm hgf hat ⟨hco1, hco2⟩).elim
-  · rw [← hrvf, h.rv_eq hfr hfi (fun l hl => (hallf l hl) ▸ hrf') (by simp [Exec.fp, hg, hf, Ev.fp])
+    exact ((h.rmw_source hrf' hfw).2 g hat ⟨hco1, hco2⟩).elim
+  · rw [← hrvf, h.rv_eq hfr (fun l hl => (hallf l hl) ▸ hrf') (by simp [Exec.fp, hg, hf, Ev.fp])
       (Or.inl ⟨by rw [hwvg]; simp [Upd.eval, TmemState.init, allocUnits, tmemCols, unitCols, Val.obj],
         by simp [Exec.fp, hf, Ev.fp]⟩), hwvg]
   · exact (h.rf_self hrf' hfi).elim
@@ -304,10 +304,10 @@ theorem grant_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
     obtain ⟨c, ln, col, rfl⟩ := hcell _ hgl
     simp only [Exec.wv, he, hx.initial_value he]
     simp [KLaunch.prog, KLaunch.init, Loc.init]
-  obtain ⟨w0, hrf0⟩ := h.wf.rf_total g l0 hgr hgi hgl0
-  obtain ⟨hobj, -⟩ := h.wf.rv_wf g hgr hgi
-  obtain ⟨w', l', hw', -, hv⟩ := hobj ⟨w0, l0, hrf0, by rw [hunheld w0 l0 hrf0]; rfl⟩
-  rw [← hrvg, hv, hunheld w' l' hw']
+  obtain ⟨w0, hrf0⟩ := h.wf.rf_total g l0 hgr hgl0
+  have ret := h.wf.rv_wf g hgr
+  obtain ⟨w', l', hw', hv⟩ := ret.object_source (ret.obj_of hrf0 (by rw [hunheld w0 l0 hrf0]; rfl))
+  rw [← hrvg, ← hv, hunheld w' l' hw']
 
 /-- **The grant is defined** on what it reads: an allocation on a cell nobody holds is its grant (`Upd.eval`). -/
 theorem grant_defined (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {t0 : Th fill out} {b : Nat}
@@ -351,13 +351,12 @@ theorem free_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {f : E} {t
   obtain rfl := (Prod.mk.inj hr).2
   obtain ⟨b, v, cg, ug, hfit, hcg, h42, h43, h44⟩ := run_alloc hs0 hpf (by norm_num)
   obtain ⟨va, a', hva, hld, -, cs', u', hcs', h29⟩ := run_free hs0 hpf
-  -- the allocation is defined, so reads a Tensor Memory state, where the unit fits: `b < 16`
+  -- The allocation's wait answered, so it read a Tensor Memory state, where its unit fits.
   obtain ⟨g2, hg2⟩ := hx.own_event (ownAt_of_mem h42)
-  have hdef := alloc_defined hA hx hd h (fun ⟨_, _, h'⟩ => by rw [hg2] at h'; cases h')
-    (by simp [Exec.In, Exec.fp, hg2, Ev.fp] : X.In g2 (.alloc 0))
-    ⟨.thread, .rmw .weak (.alloc b 1) (some (.wait (.room 1))) v⟩ (by simp [Exec.acc?, hg2, Op.mapR])
   have hb : b < 16 := by
-    cases v <;> simp [Op.defined, Upd.eval, Cond.eval, Val.fits, TmemState.fits, allocUnits, tmemCols, unitCols] at hdef hfit ⊢; omega
+    have ans := h.blocks_answers hg2 rfl
+    cases v <;> simp [Op.answers, Cond.eval, Val.fits, TmemState.fits, allocUnits, tmemCols, unitCols] at ans hfit ⊢
+    omega
   rw [← h00] at hcg hcs'
   obtain ⟨g4, hg4⟩ := hx.own_event (ownAt_of_mem h44)
   obtain ⟨r, hr⟩ := hx.own_event (ownAt_of_mem hld)
@@ -398,8 +397,7 @@ theorem free_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {f : E} {t
       obtain rfl : w = f := free_unique hA hx h00 hcs'' hcs he hf
       exact (h.rf_self hrf hfi).elim
     · simp [Exec.wv, Exec.acc?, he, Val.obj]
-  obtain ⟨-, hnum⟩ := h.wf.rv_wf f hfr hfi
-  obtain ⟨⟨n, hn, -⟩, -⟩ := hnum hsrc
+  obtain ⟨n, hn⟩ := (h.wf.rv_wf f hfr).number hsrc
   exact ⟨n, hrvf.symm.trans hn⟩
 
 /-- **The free of the cells is defined** on what it reads: a free of cells holding a number (`Upd.eval`). -/
@@ -485,7 +483,9 @@ theorem no_lifetime (hd : decodeKernelText text = .ok d) (hc : ∀ y l, ¬X.Canc
   have hx' := hx
   obtain ⟨-, -, -, -, -, -, -, hsp, hho, -⟩ := hx'
   rintro ⟨y, l, hr, -⟩
-  obtain ⟨-, hi, hl, hsh, hor⟩ := hr.resolve_right (hc y l)
+  have remote := hr.resolve_right (hc y l)
+  have hi := remote.not_init
+  obtain ⟨-, hl, hsh, hor⟩ := remote
   apply hor
   have hy0 : X.originCta y = 0 := by
     cases hev : X.ev y with
@@ -575,9 +575,9 @@ theorem arrive_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {c i : E
       exact (h.rf_self hrf hci).elim
   -- so it reads the init's state, `full`'s first phase
   have hall : ∀ l, X.In c l → X.rf i0 l c := fun l hl => by
-    obtain ⟨w, hrf⟩ := h.wf.rf_total c l hcr hci hl
+    obtain ⟨w, hrf⟩ := h.wf.rf_total c l hcr hl
     rwa [← hsrc w l hrf]
-  have hrv := h.rv_eq hcr hci hall (by rw [hfp, hfp0])
+  have hrv := h.rv_eq hcr hall (by rw [hfp, hfp0])
     (Or.inl ⟨by simp [Exec.wv, hi0, Exec.acc?, Val.obj], by rw [hfp]; simp [full8]⟩)
   have hv : X.rv c = v := by simp [Exec.rv, Exec.acc?, hc, Access.signal, Op.rv?]
   rw [← hv, hrv]

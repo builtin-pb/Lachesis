@@ -47,11 +47,11 @@ private theorem pending (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     j = i ∧ ∃ b k' y, G.WaitsAt D b ∧ G.ev b = .own t (t,i) k' y ∧ (b = e ∨ k' < k) := by
   obtain ⟨b,hb,hpo⟩ := hh.2.2.2.1 e ⟨_,_,_,_,hev⟩ hd
   have hge {l k y} (hy : G.ev b = .own t (t,l) k y) : i ≤ l :=
-    Nat.le_of_not_gt fun h => hb.2.1 (hl b l k y hy h hb.2.2.1)
+    Nat.le_of_not_gt fun h => hb.1 (hl b l k y hy h hb.2.1)
   rcases hpo with rfl | hpo
   · obtain rfl := Nat.le_antisymm hj (hge hev)
     exact ⟨rfl,_,_,_,hb,hev,.inl rfl⟩
-  obtain ⟨t',r',k',y,hy⟩ := hb.1
+  obtain ⟨t',r',k',y,hy⟩ := hb.thread
   obtain ⟨l,_,_,rfl,-⟩ := he.upTo.own_at hy
   obtain ⟨rfl,hle⟩ := he.upTo.po_at hpo hy hev
   have := hge hy
@@ -68,17 +68,17 @@ theorem done (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
   obtain ⟨h,_,_,_,hb,_,hpos⟩ := pending he hh hl hev (by omega) hd
   obtain ⟨-,hk,hnb⟩ := hj.resolve_left (by omega)
   rcases hpos with rfl | hlt
-  · exact hnb hb.2.2.1
+  · exact hnb hb.2.1
   · omega
 
 theorem all_done (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     (hl : Live G D t (runs t).length) : ∀ e, G.thOf e = some t → D e := by
   apply hh.done_if_no_wait
   intro b hb ht
-  obtain ⟨u,r,k,x,hy⟩ := hb.1
+  obtain ⟨u,r,k,x,hy⟩ := hb.thread
   obtain rfl : u = t := by simpa [Exec.thOf,hy] using ht
   obtain ⟨j,_,_,rfl,hj,-⟩ := he.upTo.own_at hy
-  exact hb.2.1 (hl _ _ _ _ hy (List.getElem?_eq_some_iff.1 hj).choose hb.2.2.1)
+  exact hb.1 (hl _ _ _ _ hy (List.getElem?_eq_some_iff.1 hj).choose hb.2.1)
 
 /-- Either the next record is live, or some event of this record is the
 lane's pending wait. -/
@@ -105,7 +105,7 @@ theorem next (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
   rcases advance he hh hl hi with hl' | ⟨b,k,j,x,hb,hy,hmem⟩
   · exact .inr ⟨hl',hr⟩
   obtain ⟨st,hst,hj⟩ := Warp.bind_getElem_mem hmem
-  have hblock := hb.2.2.1
+  have hblock := hb.2.1
   cases x <;> simp only [Exec.blocks,Exec.acc?,hy] at hblock <;> try cases hblock
   case acc a =>
     have := ho st (List.mem_of_getElem? hst) a (List.mem_of_getElem? hj)
@@ -136,7 +136,7 @@ private theorem sync (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
   rcases advance he hh hl hi with h | ⟨b,k,j,x,hw,hx,hmem⟩
   · exact .inr ⟨early,.inl h⟩
   rw [ho] at hmem
-  have hblk := hw.2.2.1
+  have hblk := hw.2.1
   rcases k with _ | _ | k
   · rcases j with _ | _ | j <;> simp [syncEvs] at hmem <;> subst hmem <;>
       simp [Exec.blocks,Exec.acc?,hx,Op.blocks,meetEv] at hblk
@@ -177,13 +177,13 @@ theorem bar (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     ⟨fun m hm => early m (by omega),fun _ => ⟨a,hd,harr⟩⟩
   rcases h with hl' | ⟨b,k,j,x,hw,hx,hmem⟩
   · exact .inr ⟨hl',reached (done he hh hl' ha (.inl (by omega)))⟩
-  have hblk := hw.2.2.1
+  have hblk := hw.2.1
   rcases k with _ | _ | k <;> cases j <;> simp [barEvs] at hmem <;> subst hmem
   · simp [Exec.blocks,Exec.acc?,hx,Op.blocks] at hblk
   have hp := (he.access_order ha hx (.inr ⟨rfl,by decide⟩)).1
   have hv : G.rv a = u := by simp [Exec.rv,Exec.acc?,ha,Op.rv?]
   exact .inl (.inr (.inr ⟨a,b,hw,harr,⟨_,_,_,by rw [hv]; exact hx⟩,hp,
-    reached (hw.2.2.2 _ hp)⟩))
+    reached (hw.2.2 _ hp)⟩))
 
 end Live
 

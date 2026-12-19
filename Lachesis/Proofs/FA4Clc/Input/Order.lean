@@ -50,14 +50,14 @@ theorem Fill.sent (h : Fill d f G t b u j e) (hw : Site w f t' p (.wait b.full m
     H.flow.hand hw rfl hr hc hx rfl hlt
   obtain rfl := h.single H hy
   obtain ⟨-,hp,hf⟩ := Exec.Obs.path H.matrix.admitted ho hs'
-  exact ⟨r,1,hy',⟨sg,⟨h.payload.body,.inl ⟨⟨j,h.payload.issue.1,hi⟩,hs⟩⟩,hp⟩,.inl hf⟩
+  exact ⟨r,1,hy',⟨sg,⟨h.payload.data.1,.inl ⟨⟨j,h.payload.issue.1,hi⟩,hs⟩⟩,hp⟩,.inl hf⟩
 
 theorem Fill.enter (h : Fill d f G t b u j e) (hr : Received f G x t p) (hlt : p < b.load u) :
     G.BaseCause x e := by
   obtain ⟨v,k,hv,hb,hv'⟩ := hr
   have hop : G.tcgen05 j = false := Exec.tcgen05_of_asyncOp h.payload.issue.2
   exact (hb.trans (Exec.path_plain (hv.po H.matrix.events.upTo h.payload.point hlt) hv' hop)).base
-    h.payload.body h.payload.issue.1
+    h.payload.data.1 h.payload.issue.1
 
 private theorem notify (home : t.1 = w.home) (same : t.1 = t'.1)
     (commit : Site w f t p (.commit a n)) (wait : Site w f t' q (.wait a m))
@@ -90,7 +90,7 @@ theorem Fill.before_mma (h : Fill d f G t b u j e) (h' : Consume f G t' b' z o k
   have hrep := H.matrix.after (h.sent H hw hr hc (Nat.lt_succ_of_le hph)) h'.payload.point
     h'.home hp lt lt' (Exec.tcgen05_of_asyncOp h'.payload.issue.2)
   exact async_cause (place H h.payload h.range rfl) (place H h'.payload h'.inside rfl) hc hne
-    (hrep.base h'.payload.body h'.payload.issue.1)
+    (hrep.base h'.payload.data.1 h'.payload.issue.1)
 
 theorem Consume.before_fill (h : Consume f G t b z o k j e) (h' : Fill d f G t' b' u y x)
     (hf : b.empty = b'.empty) (hph : b.phase < b'.phase) (hne : e ≠ x) : G.Cause e x := by
@@ -102,7 +102,7 @@ theorem Consume.before_fill (h : Consume f G t b z o k j e) (h' : Fill d f G t' 
   have hr := prior_reached (H.site hw).1 h'.payload.point.reached lt
   obtain ⟨_,_,_,_,last⟩ := Batch.bracket (f := f) h.used h.engine h.part
   have hrep := H.matrix.report (notify H h.home hc hs hw hr hph)
-    h.payload.issue rfl h.payload.body h.payload.point last
+    h.payload.issue rfl h.payload.data.1 h.payload.point last
   exact async_cause (place H h.payload h.inside rfl) (place H h'.payload h'.range rfl) hc hne
     (h'.enter H hrep lt)
 

@@ -59,7 +59,7 @@ theorem Word.last (hw : P.Word G w z) (H : P.Rules G) (h : G.Admitted) :
   refine ⟨s,m,S,hh,hsw,hsfp,fun a haw hov => ?_⟩
   rcases hw.cover a haw hov with ⟨hi,_⟩ | ha
   · obtain ⟨l,hal,hzl⟩ := hov
-    exact or_iff_not_imp_left.mpr fun hne => h.wf.co_init _ _ hi haw hsw
+    exact or_iff_not_imp_left.mpr fun hne => h.wf.co_init _ _ hi hsw
       ⟨l,hal,(hsfp l).mpr hzl⟩ hne
   exact top a ((kind _).mpr ha)
 

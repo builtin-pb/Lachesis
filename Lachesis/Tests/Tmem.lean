@@ -552,7 +552,7 @@ def cpUnits (sh : CpShape) (vs : List Val) : Option (List (Nat × Nat × Option 
       | [⟨ls, .read .weak (.feed .src) _⟩, ⟨cs, .copy 0⟩] => some (ls.length, cs.length, cs[0]?, cs[sh.cols]?)
       | _ => none
 
-/-- `tcgen05.cp.cta_group::1.32x128b.warpx4 [0], descA` (S:42300–42301, S:41649–41670): four units, one per warp's 32
+/-- `tcgen05.cp.cta_group::1.32x128b.warpx4 [0], descA` (S:42281, S:42291–42292, S:41649–41670): four units, one per warp's 32
 lanes, each reading the 32 rows of four words (512 bytes) and copying them to 128 cells, row 1's word 0 to lane
 `32·w + 1`, column 0; one value read is no step. `.128x128b`: one unit, 128 rows of four words (2048 bytes) to 512
 cells, row 1's word 0 at lane 1. Wrong readings separated: `.warpx4` copying to lanes 0–31 alone (one unit), or each row
@@ -635,7 +635,7 @@ theorem pipe_ld_st : piped .tcSt .tcLd (⟨[0], .write .weak 7⟩) (⟨[0], .rea
 /-- The model's relation itself on the shifted copy: no pipelined pair (S:41183), where per-cell rule gave one. -/
 theorem pipe_copy_shift_model :
     ¬(pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.Pipe 3 5 := by
-  rintro ⟨-, -, i, j, a, b, ⟨hu, hi⟩, ⟨hu', hj⟩, -, hp⟩
+  rintro ⟨i, j, a, b, ⟨hu, hi⟩, ⟨hu', hj⟩, -, hp⟩
   have e2 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 2 = .own 0 0 0 (.issue (.tcCp 1)) := rfl
   have e3 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 3 = .unit 2 ⟨[0], .copy 0⟩ := rfl
   have e4 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 4 =
@@ -669,8 +669,9 @@ def selfFeed : Check.Layout :=
 write is thin air (S:7474–7477, `NoThinAir`: `model_admits_accumulator_feedback` admitted it), while
 reading the cell's earlier value is not. Wrong reading separated: `Dep` (a copy's source and reads-from
 only). -/
-theorem mma_no_self_feed : Check.Real.ntaB selfFeed.prog ⟨#[[], [], [3], []], #[[0, 3]], []⟩ = false ∧
-    Check.Real.ntaB selfFeed.prog ⟨#[[], [], [0], []], #[[0, 3]], []⟩ = true := by decide
+theorem mma_no_self_feed :
+    Check.Real.ntaB selfFeed.prog ⟨#[[], [], [3], []], #[[0, 3]], []⟩ selfFeed.prog.tabs = false ∧
+    Check.Real.ntaB selfFeed.prog ⟨#[[], [], [0], []], #[[0, 3]], []⟩ selfFeed.prog.tabs = true := by decide +kernel
 
 /-- A `cp.async` (issue 2) reading X (location 0, event 3) and zero-filling Z (location 1, event 4), and a bulk copy
 (issue 5) reading Z (event 6) into X (event 7) (scrutiny, `ProbeZeroFill`). -/
@@ -683,19 +684,20 @@ def zeroFill : Check.Layout :=
 (4 → 6 → 7 → 3) is no thin air. Wrong reading separated: every unit's write depending on its unit's reads. -/
 theorem zero_fill_not_fed : (Check.Real.depPairs zeroFill.prog ++
       Check.Real.rfPairs zeroFill.prog ⟨#[[], [], [], [7], [], [], [4], []], #[[0, 7], [1, 4]], []⟩).contains (3, 4) = false ∧
-    Check.Real.ntaB zeroFill.prog ⟨#[[], [], [], [7], [], [], [4], []], #[[0, 7], [1, 4]], []⟩ = true := by decide
+    Check.Real.ntaB zeroFill.prog ⟨#[[], [], [], [7], [], [], [4], []], #[[0, 7], [1, 4]], []⟩
+      zeroFill.prog.tabs = true := by decide +kernel
 
 /-- The model's relations themselves (`Exec.Pipe`, `Exec.NoThinAir`, `Exec.Dep`), where the theorems above decide the
 checker's: two MMAs' D writes at one accumulator are a pipelined pair; the MMA reading its own D write as C is thin
 air; `cp.async`'s zero fill depends on nothing it read. -/
 theorem pipe_accumulator_model : (pipePair (m128 0) (m128 0) dWr dWr).exec.Pipe 3 5 :=
-  ⟨⟨2, _, rfl, rfl⟩, ⟨4, _, rfl, rfl⟩, 2, 4, m128 0, m128 0, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,
+  ⟨2, 4, m128 0, m128 0, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,
     ⟨0, 0, 1, 0, 0, _, _, rfl, rfl, .inl (show (0 : Nat) < 1 by decide)⟩, by decide⟩
 
 theorem mma_self_feed_model :
     ¬({ selfFeed.exec with rf := fun w l r => w = 3 ∧ l = 0 ∧ r = 2 } : Exec Check.NatIds Nat).NoThinAir := fun h =>
-  h 3 rfl (by rintro ⟨l, v, hv⟩; cases hv)
-    (.tail (.single (.inr (.inr ⟨0, rfl, rfl, rfl⟩))) (.inr (.inl ⟨rfl, 1, 0, (128, 16), [], [0], _, 0x3F800000, ⟨rfl, rfl⟩, rfl⟩)))
+  h 3 (.tail (.single (.inl (.inr (.inr ⟨0, rfl, rfl, rfl⟩))))
+    (.inl (.inr (.inl ⟨rfl, 1, 0, (128, 16), [], [0], _, 0x3F800000, ⟨rfl, rfl⟩, rfl⟩))))
 
 theorem zero_fill_model :
     ¬({ zeroFill.exec with rf := fun w l r => (w = 7 ∧ l = 0 ∧ r = 3) ∨ (w = 4 ∧ l = 1 ∧ r = 6) } :
@@ -768,25 +770,24 @@ theorem mma_ld_part_tmem :
     (mmaLdExec 0x40800000).Returns (fun w l => w = 3 ∧ l = 1) [1] (.num 0x40800000) ∧
     ¬(mmaLdExec 0).Returns (fun w l => w = 3 ∧ l = 1) [1] (.num 0) := by
   refine ⟨by native_decide, by native_decide, ?_, ?_⟩
-  · refine ⟨?_, fun _ => ⟨⟨0x40800000, rfl, by decide⟩, ?_⟩⟩
-    · rintro ⟨w, l, ⟨rfl, rfl⟩, ho⟩; cases ho
-    · rintro w l i j x ⟨rfl, rfl⟩ hi hj hx
-      have hi0 : i = 0 := by rcases i with _ | _ <;> simp_all
-      have hj1 : j = 1 := by
-        change ([0, 1] : List Nat)[j]? = some 1 at hj
-        match j with
-        | 0 => cases hj
-        | 1 => rfl
-        | _ + 2 => cases hj
-      subst hi0 hj1
-      have h32 : ((mmaLdExec 0x40800000).space 1).bits = 32 := by decide
-      rw [h32] at hx ⊢
-      have hwv : ((mmaLdExec 0x40800000).wv 3).part 32 1 = some 0x40800000 := by decide
-      rw [hwv] at hx; cases hx; decide
-  · intro h
-    obtain ⟨-, h2⟩ := h
-    obtain ⟨-, hpart⟩ := h2 (by rintro w l ⟨rfl, rfl⟩; rfl)
-    have hx := hpart 3 1 0 1 0x40800000 ⟨rfl, rfl⟩ rfl rfl (by decide)
+  · refine .inr ⟨⟨0x40800000, rfl, by decide⟩, ?_⟩
+    rintro w l ⟨rfl, rfl⟩
+    refine ⟨rfl, fun i j x hi hj hx => ?_⟩
+    have hi0 : i = 0 := by rcases i with _ | _ <;> simp_all
+    have hj1 : j = 1 := by
+      change ([0, 1] : List Nat)[j]? = some 1 at hj
+      match j with
+      | 0 => cases hj
+      | 1 => rfl
+      | _ + 2 => cases hj
+    subst hi0 hj1
+    have h32 : ((mmaLdExec 0x40800000).space 1).bits = 32 := by decide
+    rw [h32] at hx ⊢
+    have hwv : ((mmaLdExec 0x40800000).wv 3).part 32 1 = some 0x40800000 := by decide
+    rw [hwv] at hx; cases hx; decide
+  · rintro (⟨ho,_⟩ | ⟨_,hpart⟩)
+    · cases ho
+    have hx := (hpart 3 1 ⟨rfl, rfl⟩).2 0 1 0x40800000 rfl rfl (by decide)
     exact absurd hx (by decide)
 
 /-- Two warps (`block 64`) on one 32-bit `.shared` word `w`: thread 0 initializes `w` to `0x11223344`, synchronizes, and

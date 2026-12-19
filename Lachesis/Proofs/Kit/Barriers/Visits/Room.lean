@@ -200,11 +200,11 @@ theorem Allocations.room (control : Allocations issuer tape) (unpaired : d.paire
     (hb : G.WaitsAt D b) (hit : G.In b (.alloc c)) : G.AnswersLast H b := by
   classical
   obtain ⟨name,inj,_,hn,_⟩ := id full
-  have noninit : ¬G.IsInit b := fun h => hb.2.1 (hang.1 _ h)
+  have noninit : ¬G.IsInit b := fun h => hb.1 (hang.1 _ h)
   obtain ⟨t,i,g,z,acc,home,lead,tag,line,on_,act,ev,_,stall⟩ :=
     allocator_event tape unpaired hw hn noninit hit
   have role := control.owner (full.upTo.own_lt ev) line on_ act
-  obtain ⟨x,y,l,k,v,rfl,good,rfl⟩ := stall hb.2.2.1
+  obtain ⟨x,y,l,k,v,rfl,good,rfl⟩ := stall hb.2.1
   obtain ⟨w,initial⟩ := full.initial (.alloc c)
   let w0 : {e // D e} := ⟨w,hang.1 _ ⟨_,_,initial⟩⟩
   have init : H.ev w0 = .init (.alloc c) (.tmem TmemState.init) := hp.init initial
@@ -222,9 +222,9 @@ theorem Allocations.room (control : Allocations issuer tape) (unpaired : d.paire
     subst t'
     rcases lt_trichotomy j i with before | rfl | after
     · exact (control.first (full.upTo.own_lt ev) line on_ before line' op).elim
-    · exact (hb.2.1 (inj (tag'.trans tag.symm) ▸ u.property)).elim
-    exact (hb.2.1 (hang.2.1 b u u.property (.inl
-      ⟨.inl hb.2.2.1,full.upTo.order ev ev' (.inl after),
+    · exact (hb.1 (inj (tag'.trans tag.symm) ▸ u.property)).elim
+    exact (hb.1 (hang.2.1 b u u.property (.inl
+      ⟨.inl hb.2.1,full.upTo.order ev ev' (.inl after),
         .inr ⟨.inl writes,.inr (.inl fun h => h.2 reads)⟩⟩))).elim
   refine ⟨.tmem TmemState.init,rfl,⟨w0,_,hit,by simp [Exec.Writes,init],
     by simp [Exec.In,Exec.fp,init],fun u wr mem => ?_⟩,?_,?_⟩
@@ -303,9 +303,9 @@ theorem Aligned.extra_done {addr size : Src Nat} (A : Aligned G D C tape stop) (
     D e := by
   by_contra missing
   obtain ⟨q,hq,rfl|pre⟩ := A.hang.2.2.2.1 e ⟨_,_,_,_,arrive⟩ missing
-  · have h := hq.2.2.1
+  · have h := hq.2.1
     simp [Exec.blocks,Exec.acc?,arrive,Op.blocks] at h
-  obtain ⟨u',_,m,y,ev⟩ := hq.1
+  obtain ⟨u',_,m,y,ev⟩ := hq.thread
   obtain ⟨j',p,r',rfl,slot,hit⟩ := A.full.upTo.own_at ev
   obtain ⟨rfl,order⟩ := A.full.upTo.po_at pre ev arrive
   rcases order with before|⟨rfl,lt⟩
@@ -314,7 +314,7 @@ theorem Aligned.extra_done {addr size : Src Nat} (A : Aligned G D C tape stop) (
   · exact early hq ev ⟨cta,warp⟩ (.inr ⟨eq,by omega⟩)
   rw [atJ] at slot
   cases slot
-  have blocked := hq.2.2.1
+  have blocked := hq.2.1
   cases y <;> simp only [Exec.blocks,Exec.acc?,ev] at blocked <;> try cases blocked
   case acc y =>
     have mem := grant.block lead (by omega) lt hit (by simpa using blocked)

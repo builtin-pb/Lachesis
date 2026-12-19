@@ -99,7 +99,7 @@ theorem Heap.protected (hd : decodeKernelText text = .ok d) (checked : Checked d
   · intro _ x hi hm hit strong
     obtain rfl := unique hi hm hit
     exact (data.2.1 strong).elim
-  · rintro _ x ⟨_,_,_,space,_⟩
+  · rintro _ x ⟨_,_,space,_⟩
     rw [he.space] at space
     rcases space with h|h <;> cases h
   intro fed _ x hw hi hit _

@@ -82,6 +82,16 @@ private theorem pair_place {x y : Nat} {u v : Term} {S B : ℝ}
   · rw [Float.Fmt.signed_decode hv]
     exact mul_ne_zero (by exact_mod_cast h₂) (by positivity)
 
+/-- The sixteen products of a 16-bit dot fit in a single Blackwell chunk. -/
+theorem one_chunk {α : Type} {xs : List α} (hlen : xs.length = 16) :
+    xs.toChunks 16 = [xs] := by
+  iterate 16
+    rcases xs with _ | ⟨x,xs⟩
+    · simp at hlen
+  simp at hlen
+  subst xs
+  rfl
+
 /-- Without block scaling no term anchors a chunk's window beyond `fused`'s own rule (`Key.terms`). -/
 theorem plain_anchors (ps : List Term) : (ps.map (·, false)).filter (·.2) = [] := by
   induction ps <;> simp_all
@@ -130,9 +140,9 @@ theorem dot_error {a b : { xs : List Nat // xs.length = 16 }} {c : Nat}
   refine ⟨d,?_,hfin,hbound',hd'.trans hm,?_⟩
   · simp only [dot,hps]
     simp only [blackwell,hf.1,Key.terms,Option.bind_eq_bind,Option.bind_some,Option.getD_none,
-      show (8*32/16 : Nat) = 16 from rfl,show (16+16-1)/16 = (1 : Nat) from rfl,
-      List.range_one,List.map_cons,List.map_nil,zero_mul,List.drop_zero,← List.map_take,List.take_of_length_le hlen.le,
-      plain_anchors,List.foldl_nil,List.map_map,Function.comp_def,List.map_id',
+      show (8*32/16 : Nat) = 16 from rfl,
+      one_chunk (show (ps.map (·, false)).length = 16 by simpa using hlen),
+      plain_anchors,List.map_nil,List.foldl_nil,List.map_map,Function.comp_def,List.map_id',
       List.foldlM_cons,List.foldlM_nil,addChunk,ht,show f32 ≠ f16 by decide,↓reduceIte,he,hd,Option.pure_def]
   intro S B hs hle hB
   have hpos : 0 ≤ (ys.map abs).sum := List.sum_nonneg fun x hx => by

@@ -71,7 +71,7 @@ theorem Invariant.rescale (h : Invariant b f G x s) (hz : b.z+1 < keys ℓ)
   obtain ⟨q,e,z,ub,ev,te,iss⟩ := H.lane_write hm hst (by rwa [hn] : k < _) recorded pos
   rw [eq,ht.cta,hrw,Nat.add_assoc] at ev ub
   have writes : G.Writes e := by simp [Exec.Writes,Exec.acc?,ev,Op.writes]
-  exact ⟨q,e,z,ub,ev,te,ht.cta,hrw,hv,hm,te.1,⟨te.issued,iss⟩,(H.matrix.handoffs c).writes_none te writes,
+  exact ⟨q,e,z,ub,ev,te,ht.cta,hrw,hv,hm,te.1,⟨te.edge.2,iss⟩,(H.matrix.handoffs c).writes_none te writes,
     by simp [Lane.col,Lane.n,baseCol]; omega⟩
 
 #print axioms Invariant.rescale

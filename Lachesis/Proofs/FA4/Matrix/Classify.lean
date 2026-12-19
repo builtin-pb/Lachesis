@@ -100,12 +100,12 @@ theorem Touch.cell (h : Touch f G t p i e) (hl : G.In e (.cell c row col)) : Cel
   simp only [Exec.In,Exec.fp,he] at hl
   rcases hb with ⟨hm,hi,⟨fp,o,v,hfp,rfl⟩ | ⟨w,rfl⟩⟩ | ⟨hm,hi,j,hj,hb⟩
   · rcases reads_mem hfp with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨ha,rfl,rfl⟩
-    · exact feed_cell h.1 hm ⟨h.issued,hi⟩ hl (by simp [Exec.operand?,Exec.acc?,he,Op.operand?])
+    · exact feed_cell h.1 hm ⟨h.edge.2,hi⟩ hl (by simp [Exec.operand?,Exec.acc?,he,Op.operand?])
     · exact absurd hl no_shared_cell
-    · exact acc_cell h.1 hm ⟨h.issued,hi⟩ hl (.inr ⟨by simp [Exec.operand?,Exec.acc?,he,Op.operand?],ha⟩)
-  · exact acc_cell h.1 hm ⟨h.issued,hi⟩ hl (.inl (by simp [Exec.operand?,Exec.acc?,he,Op.operand?]))
+    · exact acc_cell h.1 hm ⟨h.edge.2,hi⟩ hl (.inr ⟨by simp [Exec.operand?,Exec.acc?,he,Op.operand?],ha⟩)
+  · exact acc_cell h.1 hm ⟨h.edge.2,hi⟩ hl (.inl (by simp [Exec.operand?,Exec.acc?,he,Op.operand?]))
   · split at hb <;> rename_i hs <;> obtain ⟨_,rfl⟩ := hb <;>
-      exact lane_cell h.1 hm ⟨h.issued,hi⟩ hj (List.mem_singleton.mp hl)
+      exact lane_cell h.1 hm ⟨h.edge.2,hi⟩ hj (List.mem_singleton.mp hl)
         (by simp [Exec.operand?,Exec.acc?,he,Op.operand?,hs])
 
 theorem Touch.cta (h : Touch f G t p i e) (hl : G.In e (.cell c row col)) : t.1.val = c := by

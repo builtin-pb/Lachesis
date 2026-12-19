@@ -54,7 +54,7 @@ theorem before (hb : G.WaitsAt D b) (ev : G.ev b = .own t (t,i) k x) :
   · rw [eq]; exact A.full.upTo.own_lt ev
   rw [eq]
   exact Nat.lt_succ_of_le (le_of_not_gt fun lt =>
-    ha.2.1 (hb.2.2.2 a (A.full.upTo.order atA ev (.inl lt))))
+    ha.1 (hb.2.2 a (A.full.upTo.order atA ev (.inl lt))))
 
 theorem finished (ev : G.ev b = .own t (t,i) k x) (cta : u.1 = t.1)
     (done : ∀ e, G.thOf e = some u → D e) :
@@ -76,7 +76,7 @@ theorem reaches (hb : G.WaitsAt D b) (ev : G.ev b = .own t (t,i) k x)
     ∃ j, j < stop u ∧ positions C tape u j = positions C tape t i := by
   by_cases h : ∃ b, G.WaitsAt D b ∧ G.thOf b = some u
   · obtain ⟨b,wait,th⟩ := h
-    obtain ⟨a,q,l,z,hit⟩ := wait.1
+    obtain ⟨a,q,l,z,hit⟩ := wait.thread
     simp [Exec.thOf,hit] at th
     subst a
     obtain ⟨j,_,_,rfl,_⟩ := A.full.upTo.own_at hit

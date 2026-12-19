@@ -40,14 +40,9 @@ theorem located {w : Win} {al n : Nat} {l : Loc}
     split at h <;> (try split_ifs at h) <;> first | exact absurd rfl hg | exact variable_loc h | (cases h; rfl)
   have alloc : ℓ.allocLoc al n = some l → windowLoc l := by
     intro h
-    unfold KLaunch.allocLoc at h
-    split at h
-    · obtain ⟨k,_,hk⟩ := List.exists_of_findSome?_eq_some h
-      cases hA : ℓ.allocs[k]? <;> simp only [hA,Option.bind_none,Option.bind_some,reduceCtorEq] at hk
-      split at hk <;> cases hk
-      rfl
-    cases h
-  unfold KLaunch.locate at hit
+    obtain ⟨_, _, _, _, _, rfl⟩ := allocLoc_byte h
+    rfl
+  simp only [KLaunch.locate] at hit
   split at hit <;> first
     | exact var hit
     | (split at hit
@@ -186,7 +181,7 @@ theorem Located.bar (unpaired : d.paired = false) {p : Fin ℓ.nctas → Plan Lo
   refine ⟨z,h.word enabled update ⟨.bar j b,by simp [LocalWord.fp,b.isLt]⟩
     (by simp [fp,hz,LocalWord.fp,b.isLt]) (by simp [Writes,hz]) (by simp [Reads,acc?,hz]) ?_
     ?_ (fun _ ha he _ => ⟨.inl ⟨_,_,hz⟩,(props ha he).2.1,(props ha he).2.2.1⟩)
-    (fun _ _ ha he hb hf => same_cta_scope ((props ha he).1.trans (props hb hf).1.symm))⟩
+    (fun _ _ ha he hb hf => ScopeIncludes.of_cta ((props ha he).1.trans (props hb hf).1.symm))⟩
   · rw [wv,hz]
     cases eq : (p j).mode (.bar b.val) <;> rw [eq] at kind <;> first | rfl | cases kind
   rintro a ha ⟨l,al,zl⟩

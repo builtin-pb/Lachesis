@@ -39,23 +39,17 @@ inductive Proxy | generic | async
 
 /-- The identities an execution names, as types: threads, records (a thread's executed instructions), CTAs, clusters
 and locations. A location is a byte of memory, or the word of a CTA barrier, of a cluster barrier's round or of a warp
-instance. The model compares identities only for equality; the checker numbers them (`Check.NatIds`). -/
+instance. The model compares identities only for equality. `Prog.Launch` decides CTA and cluster
+equality to count participants. The checker numbers the identities (`Check.NatIds`). -/
 structure Ids where
   Th : Type
   Rec : Type
   Cta : Type
   Clu : Type
   Loc : Type
-  [decTh : DecidableEq Th]
-  [decRec : DecidableEq Rec]
-  [decCta : DecidableEq Cta]
-  [decClu : DecidableEq Clu]
-  [decLoc : DecidableEq Loc]
   [inhCta : Inhabited Cta]
-  [inhClu : Inhabited Clu]
-  [inhLoc : Inhabited Loc]
 
-attribute [instance] Ids.decTh Ids.decRec Ids.decCta Ids.decClu Ids.decLoc Ids.inhCta Ids.inhClu Ids.inhLoc
+attribute [instance] Ids.inhCta
 
 
 /-! ## Values -/
@@ -212,7 +206,9 @@ def Val.owed : Val → Bool
   | _ => false
 
 /-- Whether base `b` is a valid choice for an allocation of `k` units that reads `v`: the range must fit the allocator's
-state (D-TA). Where `v` is no allocator's state, any base is, since the allocation is undefined there (`Op.defined`). -/
+state (D-TA). On any other value the step can name any base. The allocator's wait cannot answer on that
+value (`Cond.eval`, `Exec.WaitsSatisfied`). An unheld cell receives a grant without that wait
+(`Upd.eval`, `Instr.step`). -/
 def Val.fits : Val → Nat → Nat → Bool
   | .tmem t, b, k => t.fits b k
   | _, _, _ => true
@@ -511,8 +507,6 @@ namespace Op
 
 variable {R : Type} {p : Perf} (a : Op R p)
 
-def reads : Bool := a matches .read .. | .nc _ | .rmw ..
-
 /-- A write: a store, `mbarrier.init`'s fresh object, a copy, and every read-modify-write, including a compare-and-swap
 that fails.
 
@@ -531,9 +525,11 @@ the model finds no fault, the literal text a race) and `litmus/memory/failed-ato
 def writes : Bool := a matches .write .. | .fresh _ | .copy _ | .rmw ..
 
 /-- The value it read. -/
-def rv? : Option Val := match a with
+@[simp] def rv? : Option Val := match a with
   | .read _ _ v | .nc v | .rmw _ _ _ v => some v
   | _ => none
+
+def reads : Bool := a.rv?.isSome
 
 /-- The scope of a strong access. -/
 def scope? : Option Scope := match a with
@@ -557,14 +553,14 @@ def blocks : Bool := a matches .read _ (.wait _) _ | .rmw _ _ (some (.wait _)) _
 /-- An mbarrier query (PTX gives a `.relaxed` one no ordering, S:29944–29947). -/
 def query : Bool := a matches .read _ (.test (.parity _)) _ | .read _ (.wait (.parity _)) _
 
-/-- The access counts as a read operation. Table 20's read operations are "All variants of ld instruction and atom
+/-- Which reads can support an acquire pattern, given its strength and order (`Exec.AcqPattern`).
+Table 20's read operations are "All variants of ld instruction and atom
 instruction (but not red instruction)" (S:6905–6908): a thread's read, and an `atom` read-modify-write (an atomic or
 compare-and-swap update) that returns what it read. The read of an object's acquire operation counts too: an mbarrier
-query (S:7176–7178; `Exec.HeadsAcquire` drops a `.relaxed` one, S:29944–29947), and a barrier's wait, with which an
-arrival synchronizes (S:7273–7276).
+query (S:7176–7178; `Exec.HeadsAcquire` lets only a retry loop's wait head a pattern), and a barrier's wait, with
+which an arrival synchronizes (S:7273–7276).
 
-These are not read operations:
-* a unit's access, whose read feeds an operand;
+A unit's operand read is weak (`Instr.step`), so it cannot form the pattern. Exclude:
 * an `ld.global.nc` read, to which the memory consistency model does not apply (S:6801–6803);
 * any other read-modify-write: `red`, whose read heads no acquire pattern (S:7199–7202); an arrival at an mbarrier or
   a barrier (`bar.arrive` is only a source of the barrier's synchronization, S:7273–7274); and `mbarrier.inval`.
@@ -573,10 +569,10 @@ An arrive's token is an opaque state (S:29480–29483) that only a query reads f
 token is not a read operation either. S:7151 makes `mbarrier.arrive.release` a release operation, a write side
 (`Exec.RelPattern`); S:7176 makes the query the object's acquire operation; S:7186's strong reads are `ld` and `atom`;
 and a `.relaxed` arrive "does not provide any memory ordering semantics" (S:29493–29494). -/
-def readOp : Bool := match p, a with
-  | .thread, .read .. => true
-  | .thread, .rmw _ u (some _) _ => !u.obj
-  | _, _ => false
+def readOp : Bool := match a with
+  | .read .. => true
+  | .rmw _ u (some _) _ => !u.obj
+  | _ => false
 
 /-- The read answers true on what it read. A value returned to the thread always does; a test or a wait does when its
 condition holds of the value (only a true answer acquires, S:29940–29947). -/
@@ -585,11 +581,12 @@ def answers : Bool := match a with
   | _ => true
 
 /-- The access is defined on what it read (S:28747–28750, S:28813–28846). A value returned to the thread or fed to an
-operand must be data, not an object's state; a condition and an update must be defined on the value. -/
+operand must be data, not an object's state. A condition and an update must be defined on the value. A blocking
+update has already answered true to its condition (`Exec.WaitsSatisfied`). -/
 def defined : Bool := match a with
   | .read _ (.test c) v | .read _ (.wait c) v => (c.eval v).isSome
   | .read _ _ v | .nc v => !v.obj
-  | .rmw _ u b v => (u.eval v).isSome && (match b with | some (.wait c) => (c.eval v).isSome | _ => true)
+  | .rmw _ u _ v => (u.eval v).isSome
   | _ => true
 
 /-- The operand its read feeds (PTX's pipelined pairs, S:41163–41194; `Exec.Pipe`). -/
@@ -650,7 +647,6 @@ inductive Event (I : Ids) (E : Type)
   | init (l : I.Loc) (v : Val)
   | own (t : I.Th) (r : I.Rec) (k : Nat) (e : Ev I.Loc)
   | unit (i : E) (a : Access I.Loc E .unit)
-  deriving DecidableEq
 
 /-- **What a thread step emits**: its own events, stage by stage, and the accesses of each unit its issues start, one
 list per issue. The `u`th list is the unit of stage 0's `u`th event, and a copy names its source by its position in its

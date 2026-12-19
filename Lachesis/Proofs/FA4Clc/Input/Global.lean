@@ -68,7 +68,7 @@ theorem reads_num (read : FA4.Staging.Input d G e)
   have notInit : ¬G.IsInit e := by
     obtain ⟨_,_,_,h⟩ := read.ev
     simp [Exec.IsInit,h]
-  apply ((ha.wf.rv_wf e read.read notInit).2 ?_).1.imp fun _ h => h.1
+  apply (ha.wf.rv_wf e read.read).number
   intro w l hw
   obtain ⟨hw',_,hwl,hel⟩ := ha.wf.rf_wf w l e hw
   obtain ⟨_,hnum⟩ := initial hc he read hel (hi w l hw' hwl hel) hwl

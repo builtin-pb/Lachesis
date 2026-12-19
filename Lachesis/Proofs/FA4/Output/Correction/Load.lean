@@ -75,7 +75,7 @@ theorem output_load (ht : Matrix.Correction c u) (hs : u.2.val%128 = row)
     H.lane_read hm (hld.trans hwr) (by rwa [hn] : k < _) hr hp
   rw [hc,ht.cta,hs,Nat.add_assoc] at ub ev
   have mv : Move f G u i e b j op row (baseCol true b.g+(16*j+k)) := by
-    refine ⟨ht.cta,hs,hv,hm,te.1,⟨te.issued,by rw [LaneOp.issue,hwr]; exact iss⟩,?_,?_⟩
+    refine ⟨ht.cta,hs,hv,hm,te.1,⟨te.edge.2,by rw [LaneOp.issue,hwr]; exact iss⟩,?_,?_⟩
     · simp [Exec.operand?,Exec.acc?,ev,Op.operand?,hwr]
     · rcases hz with ⟨rfl,_⟩|⟨rfl,_⟩ <;> simp [Lane.col,Lane.n,baseCol] <;> omega
   obtain ⟨t,q,y,ty,a,hy,hfp,hv'⟩ := hw

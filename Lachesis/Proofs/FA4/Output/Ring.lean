@@ -43,7 +43,7 @@ theorem ring_rf {B : Type} {b : B} {u : Nat} {load : B → Nat → Point}
       full b = full b' ∧ empty b = empty b' ∧ (phase b = phase b' → b = b'))
     (h : F t b u i w)
     (box : ∀ {j x}, F t b u j x → G.In x l → w = x)
-    (reader : G.IsBodyAccess r) (noWrite : ¬G.Writes r)
+    (reader : ∃ j, G.issueOf r = some j) (noWrite : ¬G.Writes r)
     (inside : InRange G r s.1 (base b) 32768)
     (classify : ∀ {x}, G.Writes x → G.In x l → ¬G.IsInit x → ∃ t b u j, F t b u j x)
     (before : t.1 = s.1 → w ≠ r → G.Cause w r)
@@ -56,8 +56,9 @@ theorem ring_rf {B : Type} {b : B} {u : Nat} {load : B → Nat → Point}
   obtain ⟨hc,-⟩ := range.meet inside hw hr
   have hc := Fin.ext hc
   have hne : w ≠ r := by rintro rfl; exact noWrite writes
-  obtain ⟨_,_,hw',-⟩ := payload.body
-  obtain ⟨_,_,hr',-⟩ := reader
+  obtain ⟨_,hw'⟩ := Exec.unitOf_some payload.issue.1
+  obtain ⟨_,iss⟩ := reader
+  obtain ⟨_,hr'⟩ := Exec.unitOf_some iss
   refine Exec.rf_between ha hread hr (by simp [Exec.IsInit,hr']) (by simp [Exec.IsNc,hr'])
     writes hw (by simp [Exec.IsInit,hw']) hne (before hc hne) ?_
   intro x wx hx hn ne

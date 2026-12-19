@@ -116,7 +116,7 @@ theorem liveRole (h : Blocks s d ℓ v finish) (he : (ℓ.prog d).Executes runs 
       (ℓ.prog d).Started runs ((ℓ.prog d).clu j) := by
   obtain ⟨_,_,_,pending,⟨e,he',nd⟩,_⟩ := hang
   obtain ⟨b,hb,_⟩ := pending e he' nd
-  obtain ⟨t,_,_,_,ev⟩ := hb.1
+  obtain ⟨t,_,_,_,ev⟩ := hb.thread
   obtain ⟨j,r,i,hr,hi,rfl⟩ := h.cover t
   exact ⟨j,r,hr,⟨b,i,hi,hb,by simp [Exec.thOf,ev]⟩,he.started ev⟩
 

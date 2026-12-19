@@ -28,7 +28,7 @@ structure LaunchConfig where
 def alignUp (off align : Nat) : Nat :=
   ((off + align - 1) / align) * align
 
-/-- A variable's number of elements: 1 for a scalar, the product of an array's extents (S:4113–4132), and none for
+/-- A variable's number of elements: 1 for a scalar, the product of an array's extents (S:4133–4155), and zero for
 an array with an omitted extent, such as an unsized `.extern .shared` array, whose bytes the launch gives
 (`Front/Kernel.lean`'s `KDecoded.vars`). -/
 def VarShape.elemCount : VarShape → Nat
@@ -44,7 +44,8 @@ structure VarSlot where
   offset : Nat
   byteSize : Nat
   align : Nat
-  initBytes : List Nat
+  /-- Each byte has eight bits (S:6815). -/
+  initBytes : List (Fin 256)
   deriving DecidableEq, Repr
 
 /-- The size of one CTA's part of the cluster's shared window. The shared address `a` of the cluster's CTA of rank
@@ -59,12 +60,14 @@ structure MemLayout where
   sharedBytesPerCta : Nat
   deriving DecidableEq, Repr
 
-private def packLittleEndianBytes (elemBytes : Nat) (v : Int) : List Nat :=
-  let bits : Nat := if v ≥ 0 then v.toNat else (2 ^ (elemBytes * 8) - ((-v).toNat % (2 ^ (elemBytes * 8))))
-  (List.range elemBytes).map fun i => (bits / (2 ^ (i * 8))) % 256
+/-- The low bytes of an integer initializer, least significant first (S:2578–2589, D-LE). -/
+private def packLittleEndianBytes (elemBytes : Nat) (v : Int) : List (Fin 256) :=
+  let u := ofInt (elemBytes * 8) v
+  (List.range elemBytes).map fun i => ⟨bits u (i * 8) 8, Nat.mod_lt _ (by decide)⟩
 
 /-- Lay out the declared `.shared`, `.global`, `.param` and `.local` variables (S:4262–4270), a `.shared` one only
-where an instruction names it (`named`). They go in the order ptxas 12.9 and 13.3 use (compared over a thousand
+where an instruction names it (`named`). External declarations must be shared (`Front.checkVarDecls`, S:49837–49840).
+They go in the order ptxas 12.9 and 13.3 use (compared over a thousand
 programs with `cuobjdump -sass`; no hardware record): the `.weak` and `.visible` variables, then the others in the
 order of `decls` (the readers give the entry's declarations before the module's), then the `.extern` array. Each sits
 at a multiple of its alignment and of its type's natural alignment, a declared alignment below the natural one being
@@ -79,9 +82,9 @@ would split into two locations. And ptxas 13.3 keeps a sized one in declaration 
 where the window goes last (as compiled; `litmus/admission/sized-extern-shared-array-not-covered`). -/
 def buildLayout (decls : List VarDecl) (named : List Nat) : Except String MemLayout := do
   -- the `.extern .shared` window goes after the static variables, wherever it is declared (T1011)
-  let link := fun (ls : List Linkage) => decls.filter (ls.contains ·.linkage)
-  let decls := link [.weak, .visible] ++ link [.none] ++ link [.extern]
-  let ext := decls.flatMap fun d => if d.linkage == .extern && d.space == .shared then
+  let link := fun l => decls.filter (·.linkage == l)
+  let decls := link .exported ++ link .none ++ link .extern
+  let ext := decls.flatMap fun d => if d.linkage == .extern then
     d.items.filter (named.contains ·.varId) else []
   if ext.length > 1 || ext.any (·.shape != .array [none]) then
     throw "not covered: .extern .shared declarations other than one unsized array (T1011)"
@@ -153,7 +156,7 @@ def checkEntryDirectives (dirs : List EntryDir) : Except String Unit := do
 shape where the host gives one (an explicit cluster launch); else the `.reqnctapercluster` directive's ("runtime will
 use the specified values for configuring the launch if the same are not specified at launch time", S:49985–49986);
 else one CTA, an implicit cluster launch's "default dimension 1x1x1" (S:1681–1685). The checks, after
-`checkEntryDirectives`: a host's shape equals the directive's (S:49990–49992); the host gives one where
+`checkEntryDirectives`: a host's shape equals the directive's (S:49990–49992); the host or a directive gives one where
 `.explicitcluster` is stated (S:50025–50027); the cluster has at most `.maxclusterrank` CTAs (S:50058–50060); the grid
 is whole clusters (S:1690–1692); and the block meets `.maxntid` and `.reqntid` (S:49047–49050, S:49089–49091). -/
 def checkLaunchDirectives (dirs : List EntryDir) (cfg : LaunchConfig) : Except String (Nat × Nat × Nat) := do
@@ -177,13 +180,13 @@ def checkLaunchDirectives (dirs : List EntryDir) (cfg : LaunchConfig) : Except S
           if c != e then throw s!"cluster {c} does not match .reqnctapercluster {e} (S:49952)"
         reqCluster := some e
     | .maxclusterrank n =>
-        maxRank := some (min n (maxRank.getD n))
+        maxRank := some n
     | .explicitcluster | .minnctapersm _ | .maxnreg _ => pure ()
   if dirs.contains .explicitcluster && reqCluster.isNone then
     throw "refused: .explicitcluster on a launch with no cluster dimension, which fails (S:50025-50027)"
   let eff := reqCluster.getD (1, 1, 1)
   let (cx, cy, cz) := eff
-  if cx == 0 || cy == 0 || cz == 0 then throw "cluster extent cannot be 0"
+  -- No zero extent divides an axis of the nonempty grid.
   if gx % cx != 0 || gy % cy != 0 || gz % cz != 0 then
     throw s!"grid {cfg.grid} not divisible by cluster {eff} (S:49952)"
   if let some mr := maxRank then

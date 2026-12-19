@@ -206,10 +206,11 @@ theorem bar_word (hc : barrierCheck d) (hb : ℓ.block = (256,1,1))
       rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin]
       simp [KLaunch.nthreads,hb]
     refine Eq.trans ?_ hsum
+    have mem t := @Finset.mem_filter _ (G.cta · = (c : Nat)) (fun _ => Classical.propDecidable _) Finset.univ t
     refine Finset.sum_nbij' (fun t => t.2) (fun q => (c,q)) (fun _ _ => Finset.mem_univ _)
-      (fun _ _ => Finset.mem_filter.2 ⟨Finset.mem_univ _,hct _⟩) (fun t ht => ?_) (fun _ _ => rfl)
+      (fun _ _ => (mem _).2 ⟨Finset.mem_univ _,hct _⟩) (fun t ht => ?_) (fun _ _ => rfl)
       (fun _ _ => rfl)
-    have ht := (Finset.mem_filter.1 ht).2
+    have ht := ((mem _).1 ht).2
     rw [hct] at ht
     exact Prod.ext (Fin.ext ht.symm) rfl
 

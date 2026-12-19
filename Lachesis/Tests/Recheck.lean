@@ -135,7 +135,7 @@ private theorem returned {t : T} {i : Nat} {a b : Val} {n : Nat} (h : ∀ u, ∀
   have hi : ¬G.IsInit r := by simp [Exec.IsInit,hr]
   have hp : G.fp r = Z := by rw [Exec.fp,hr]; rfl
   have rv : G.rv r = b := by rw [Exec.rv,Exec.acc?,hr]; rfl
-  obtain ⟨k,hk,zero⟩ := rv_of_inits ha read hi hp (by decide : 0 < 4) 0 (by
+  obtain ⟨k,hk,zero⟩ := rv_of_inits ha read hp 0 (by
     intro w l rf
     obtain ⟨hw,_,mem,hl⟩ := ha.wf.rf_wf _ _ _ rf
     have inZ : l ∈ Z := by simpa [Exec.In,hp] using hl

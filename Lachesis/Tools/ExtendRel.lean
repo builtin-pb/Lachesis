@@ -92,6 +92,13 @@ end Op
 
 namespace Exec
 
+theorem WaitsAt.thread {I : Ids} {E : Type} {G : Exec I E} {D : E → Prop} {b : E}
+    (h : G.WaitsAt D b) : G.IsThread b := by
+  have hb := h.2.1
+  cases he : G.ev b with
+  | own => exact ⟨_, _, _, _, he⟩
+  | _ => simp [blocks, acc?, he] at hb
+
 /-- **`G'` extends `G`**: `g` sends `G`'s events one-to-one into `G'`'s, and `f` its locations into `G'`'s. Every other
 event of `G'` is the initial value of a location outside `f`'s image, which no other event touches. Reads-from,
 coherence and the Fence-SC order are `G`'s, carried by `g` and `f`; so are the runs, the layout and the `try_cancel`
@@ -236,32 +243,22 @@ theorem origin_g (e : E) : G'.originCta (g e) = G.originCta e := by
   cases G.ev e <;> simp [Event.mapL, h.ctaOf_g]
 theorem rv_g (e : E) : G'.rv (g e) = G.rv e := by
   simp only [Exec.rv, Exec.acc?, h.ev]; ev_cases G.ev e
-theorem scope_g (e : E) : G'.scope (g e) = G.scope e := by
-  simp only [Exec.scope, Exec.scope?, Exec.acc?, h.ev]; ev_cases G.ev e
+theorem scope_g (e : E) : G'.scope? (g e) = G.scope? e := by
+  simp only [Exec.scope?, Exec.acc?, h.ev]; ev_cases G.ev e
 theorem strong_g (e : E) : G'.strong (g e) = G.strong e := by
-  simp only [Exec.strong, Exec.scope?, Exec.acc?, h.ev]; ev_cases G.ev e
+  simp only [Exec.strong, h.scope_g]
 theorem rel_g (e : E) : G'.rel (g e) = G.rel e := by
   simp only [Exec.rel, Exec.acc?, h.ev]; ev_cases G.ev e
 theorem acq_g (e : E) : G'.acq (g e) = G.acq e := by
   simp only [Exec.acq, Exec.acc?, h.ev]; ev_cases G.ev e
-theorem isFence_g (e : E) : G'.IsMemFence (g e) ↔ G.IsMemFence e := by
-  simp only [Exec.IsMemFence, h.ev]; ev_cases G.ev e
 theorem scFence_g (e : E) : G'.ScFence (g e) ↔ G.ScFence e := by
   simp only [Exec.ScFence, h.ev]; ev_cases G.ev e
 theorem obj_g (e : E) : G'.obj (g e) = G.obj e := by
   simp only [Exec.obj, Exec.acc?, h.ev]; ev_cases G.ev e
 theorem blocks_g (e : E) : G'.blocks (g e) = G.blocks e := by
   simp only [Exec.blocks, Exec.acc?, h.ev]; ev_cases G.ev e
-theorem relaxedQuery_g (e : E) : G'.relaxedQuery (g e) = G.relaxedQuery e := by
-  simp only [Exec.relaxedQuery, Exec.acq, Exec.acc?, h.ev]; ev_cases G.ev e
 theorem operand_g (e : E) : G'.operand? (g e) = G.operand? e := by
   simp only [Exec.operand?, Exec.acc?, h.ev]; ev_cases G.ev e
-theorem isAccess_g (e : E) : G'.IsBodyAccess (g e) ↔ G.IsBodyAccess e := by
-  simp only [Exec.IsBodyAccess, h.ev]
-  cases G.ev e <;> simp [Event.mapL, Op.obj_mapR]
-theorem isSignal_g (e : E) : G'.IsSignal (g e) ↔ G.IsSignal e := by
-  simp only [Exec.IsSignal, h.ev]
-  cases G.ev e <;> simp [Event.mapL, Op.obj_mapR]
 theorem proxy_g (e : E) : G'.proxy (g e) = G.proxy e := by
   simp only [Exec.proxy, h.ev]
   cases G.ev e <;> simp [Event.mapL, Op.obj_mapR, h.iss_g, List.all_map, Function.comp_def, h.space]
@@ -279,8 +276,6 @@ theorem isExit_g (e : E) : G'.IsExit (g e) ↔ G.IsExit e := by
   simp only [Exec.IsExit, h.ev]; ev_cases G.ev e
 theorem tcgen05_g (e : E) : G'.tcgen05 (g e) = G.tcgen05 e := by
   simp only [Exec.tcgen05, h.ev]; ev_cases G.ev e
-theorem startsTcgen05_g (e : E) : G'.startsTcgen05 (g e) = G.startsTcgen05 e := by
-  simp only [Exec.startsTcgen05, h.ev]; ev_cases G.ev e
 theorem beforeFence_g (e : E) : G'.tcBeforeFence (g e) = G.tcBeforeFence e := by
   simp only [Exec.tcBeforeFence, h.ev]; ev_cases G.ev e
 theorem afterFence_g (e : E) : G'.tcAfterFence (g e) = G.tcAfterFence e := by
@@ -294,7 +289,7 @@ theorem upd_g (e : E) : G'.upd? (g e) = G.upd? e := by
 theorem mbUpdate_g (e : E) : G'.mbUpdate (g e) ↔ G.mbUpdate e := by
   simp only [Exec.mbUpdate, h.upd_g]
 theorem heads_g (e : E) : G'.HeadsAcquire (g e) ↔ G.HeadsAcquire e := by
-  simp only [Exec.HeadsAcquire, h.relaxedQuery_g, h.acc_g]
+  simp only [Exec.HeadsAcquire, h.acc_g]
   rcases G.acc? e with _ | ⟨p, op⟩
   · simp
   · simp only [Option.map_some, Option.mem_def, Option.some.injEq, exists_eq_left']
@@ -428,8 +423,10 @@ theorem sc_g (a b : E) : G'.sc (g a) (g b) ↔ G.sc a b := by
   · rintro ⟨a', b', ha, hb, hc⟩
     rwa [h.g_inj ha, h.g_inj hb]
   · exact fun hc => ⟨a, b, rfl, rfl, hc⟩
-theorem covers_g (s : Scope) (a b : E) : G'.ScopeIncludes s (g a) (g b) ↔ G.ScopeIncludes s a b := by
-  cases s <;> simp [Exec.ScopeIncludes, h.ctaOf_g, h.cluOf_g]
+theorem covers_g (a b : E) : G'.ScopeIncludes (g a) (g b) ↔ G.ScopeIncludes a b := by
+  unfold Exec.ScopeIncludes
+  rw [h.scope_g]
+  split <;> simp [h.ctaOf_g, h.cluOf_g]
 
 private theorem g_of_po {x y : E'} (hp : G'.po x y) : (∃ a, x = g a) ∧ ∃ b, y = g b := by
   obtain ⟨_, _, _, _, _, _, _, hx, hy, -⟩ := hp
@@ -439,36 +436,23 @@ private theorem po_g (a b : E) : G'.po (g a) (g b) ↔ G.po a b := by
   simp only [Exec.po, h.ev, h.ro]
   cases G.ev a <;> cases G.ev b <;> simp [Event.mapL]
 
-theorem newer_g (bulk : Bool) (c b : E) (k : Nat) : G'.NewerGroups bulk (g c) (g b) k ↔ G.NewerGroups bulk c b k := by
+theorem commits_g (bulk : Bool) (c b : E) (k : Nat) : G'.CommitsBetween bulk (g c) (g b) k ↔ G.CommitsBetween bulk c b k := by
   induction k generalizing c with
-  | zero => simp [Exec.NewerGroups]
+  | zero => simp [Exec.CommitsBetween, h.po_g]
   | succ k ih =>
-    simp only [Exec.NewerGroups]
+    simp only [Exec.CommitsBetween]
     constructor
-    · rintro ⟨c', h1, h2, h3, h4⟩
+    · rintro ⟨c', h1, h2, h3⟩
       obtain ⟨-, d, rfl⟩ := h.g_of_po h1
-      exact ⟨d, (h.po_g ..).1 h1, (h.po_g ..).1 h2, (h.isCommit_g ..).1 h3, (ih d).1 h4⟩
-    · rintro ⟨d, h1, h2, h3, h4⟩
-      exact ⟨g d, (h.po_g ..).2 h1, (h.po_g ..).2 h2, (h.isCommit_g ..).2 h3, (ih d).2 h4⟩
-theorem groupDone_g (bulk : Bool) (j b : E) (k : Nat) :
-    G'.GroupComplete bulk (g j) (g b) k ↔ G.GroupComplete bulk j b k := by
-  simp only [Exec.GroupComplete]
-  constructor
-  · rintro ⟨c', h1, h2, h3, h4, h5⟩
-    obtain ⟨-, c, rfl⟩ := h.g_of_po h1
-    exact ⟨c, (h.po_g ..).1 h1, (h.po_g ..).1 h2, (h.isCommit_g ..).1 h3, fun d hd1 hd2 hd3 =>
-      h4 (g d) ((h.po_g ..).2 hd1) ((h.po_g ..).2 hd2) ((h.isCommit_g ..).2 hd3), (h.newer_g ..).1 h5⟩
-  · rintro ⟨c, h1, h2, h3, h4, h5⟩
-    refine ⟨g c, (h.po_g ..).2 h1, (h.po_g ..).2 h2, (h.isCommit_g ..).2 h3, fun d' hd1 hd2 hd3 => ?_,
-      (h.newer_g ..).2 h5⟩
-    obtain ⟨-, d, rfl⟩ := h.g_of_po hd1
-    exact h4 d ((h.po_g ..).1 hd1) ((h.po_g ..).1 hd2) ((h.isCommit_g ..).1 hd3)
+      exact ⟨d, (h.po_g ..).1 h1, (h.isCommit_g ..).1 h2, (ih d).1 h3⟩
+    · rintro ⟨d, h1, h2, h3⟩
+      exact ⟨g d, (h.po_g ..).2 h1, (h.isCommit_g ..).2 h2, (ih d).2 h3⟩
 theorem reportArm_g (a j : E) (c : AsyncOp) (b : E) : G'.TrackedByArm (g a) (g j) c (g b) ↔ G.TrackedByArm a j c b := by
   simp only [Exec.TrackedByArm, h.ev]
   cases G.ev b with
   | init => rfl
   | own t r k y => cases y with
-    | asyncWait d => cases d <;> simp [Event.mapL, Ev.mapL, h.po_g, h.groupDone_g, h.operand_g]
+    | asyncWait d => cases d <;> simp [Event.mapL, Ev.mapL, h.po_g, h.commits_g, h.operand_g]
     | _ => rfl
   | unit i s => simp [Event.mapL, h.po_g, h.iss_g]
 private theorem forall_in_g (e : E) (P : B → Prop) :
@@ -502,12 +486,12 @@ theorem sameThread_iff : G'.SameThread = Img g G.SameThread := by
     cases G.ev a <;> cases G.ev b <;> simp [Event.mapL]
 theorem morallyStrong_iff : G'.MorallyStrong = Img g G.MorallyStrong := by
   refine eq_img (fun x y hm => ?_) fun a b => ?_
-  · rcases hm.1 with hs | ⟨hx, hy, -⟩
+  · rcases hm.1 with hs | ⟨hx, hy⟩
     · rw [h.sameThread_iff] at hs
       exact img_ends hs
-    · exact ⟨h.g_of fun l v he => by simp [Exec.strong, Exec.scope?, Exec.acc?, he] at hx,
-        h.g_of fun l v he => by simp [Exec.strong, Exec.scope?, Exec.acc?, he] at hy⟩
-  · simp only [Exec.MorallyStrong, h.sameThread_iff, img_g h.g_inj, h.strong_g, h.scope_g, h.covers_g, h.proxy_g,
+    · exact ⟨h.g_of fun l v he => by simp [Exec.ScopeIncludes, Exec.scope?, Exec.acc?, he] at hx,
+        h.g_of fun l v he => by simp [Exec.ScopeIncludes, Exec.scope?, Exec.acc?, he] at hy⟩
+  · simp only [Exec.MorallyStrong, h.sameThread_iff, img_g h.g_inj, h.covers_g, h.proxy_g,
       h.mem_g, h.sameFp_g]
 theorem atomicWith_iff : G'.AtomicWith = Img g G.AtomicWith := by
   refine eq_img (fun x y hm => ?_) fun a b => ?_
@@ -542,17 +526,6 @@ private theorem issued_g (a : E) (j' : E') (c : AsyncOp) : G'.Issued (g a) j' c 
   · rintro ⟨j, rfl, hj, hc⟩
     exact ⟨by simp [hj], by rwa [h.iss_g]⟩
 
-theorem reports_iff : G'.TrackedBy = Img g G.TrackedBy := by
-  refine eq_img (fun x y hr => ?_) fun a b => ?_
-  · obtain ⟨hx, _, _, -, hr⟩ := hr
-    exact ⟨h.g_of fun l v he => by simp [Exec.IsBodyAccess, he] at hx,
-      h.g_of fun l v he => by simp [Exec.TrackedByArm, he] at hr⟩
-  · simp only [Exec.TrackedBy, h.isAccess_g]
-    refine and_congr_right fun _ => ⟨fun ⟨j', c, hi, hr⟩ => ?_, fun ⟨j, c, hi, hr⟩ => ?_⟩
-    · obtain ⟨j, rfl, hi'⟩ := (h.issued_g a j' c).1 hi
-      exact ⟨j, c, hi', (h.reportArm_g ..).1 hr⟩
-    · exact ⟨g j, c, (h.issued_g ..).2 ⟨j, rfl, hi⟩, (h.reportArm_g ..).2 hr⟩
-
 theorem sameUnit_g (a b : E) : G'.SameUnit (g a) (g b) ↔ G.SameUnit a b := by
   simp only [Exec.SameUnit, h.unitOf_g]
   constructor
@@ -565,19 +538,23 @@ theorem sameUnit_g (a b : E) : G'.SameUnit (g a) (g b) ↔ G.SameUnit a b := by
 
 theorem rep_iff : G'.CompletedBy = Img g G.CompletedBy := by
   refine eq_img (fun x y hr => ?_) fun a b => ?_
-  · obtain ⟨hx, ⟨-, hy⟩ | hr⟩ := hr
-    · exact ⟨h.g_of fun l v he => by simp [Exec.IsBodyAccess, he] at hx,
-        h.g_of fun l v he => by simp [Exec.IsSignal, he] at hy⟩
-    · rw [h.reports_iff] at hr
-      exact img_ends hr
-  · simp only [Exec.CompletedBy, h.isAccess_g, h.isSignal_g, h.sameUnit_g, h.reports_iff, img_g h.g_inj]
+  · refine ⟨h.g_of fun l v he => ?_, h.g_of fun l v he => ?_⟩
+    · rcases hr.2 with ⟨⟨_, hx, -⟩, -⟩ | ⟨_, _, ⟨hx, -⟩, -⟩ <;> simp [Exec.issueOf, he] at hx
+    · rcases hr.2 with ⟨_, hy⟩ | ⟨_, _, -, ht⟩
+      · simp [Exec.obj, Exec.acc?, he] at hy
+      · simp [Exec.TrackedByArm, he] at ht
+  · simp only [Exec.CompletedBy, h.obj_g, h.sameUnit_g]
+    refine and_congr_right fun _ => or_congr_right ⟨fun ⟨j', c, hi, hr⟩ => ?_, fun ⟨j, c, hi, hr⟩ => ?_⟩
+    · obtain ⟨j, rfl, hi'⟩ := (h.issued_g a j' c).1 hi
+      exact ⟨j, c, hi', (h.reportArm_g ..).1 hr⟩
+    · exact ⟨g j, c, (h.issued_g ..).2 ⟨j, rfl, hi⟩, (h.reportArm_g ..).2 hr⟩
 theorem pipe_iff : G'.Pipe = Img g G.Pipe := by
   refine eq_img (fun x y hp => ?_) fun a b => ?_
-  · obtain ⟨hx, hy, -⟩ := hp
-    exact ⟨h.g_of fun l v he => by simp [Exec.IsBodyAccess, he] at hx,
-      h.g_of fun l v he => by simp [Exec.IsBodyAccess, he] at hy⟩
-  · simp only [Exec.Pipe, h.isAccess_g, h.operand_g]
-    refine and_congr_right fun _ => and_congr_right fun _ => ⟨fun ⟨i', j', a', b', hi, hj, hp, hpp⟩ => ?_,
+  · obtain ⟨_, _, _, _, ⟨hx, -⟩, ⟨hy, -⟩, -⟩ := hp
+    exact ⟨h.g_of fun l v he => by simp [Exec.issueOf, he] at hx,
+      h.g_of fun l v he => by simp [Exec.issueOf, he] at hy⟩
+  · simp only [Exec.Pipe, h.operand_g]
+    refine ⟨fun ⟨i', j', a', b', hi, hj, hp, hpp⟩ => ?_,
       fun ⟨i, j, a', b', hi, hj, hp, hpp⟩ => ?_⟩
     · obtain ⟨i, rfl, hi'⟩ := (h.issued_g ..).1 hi
       obtain ⟨j, rfl, hj'⟩ := (h.issued_g ..).1 hj
@@ -596,19 +573,19 @@ private theorem unitOf_ex (u : E) (P : E' → Prop) :
 
 theorem relSide_iff : G'.RelPattern = Img g G.RelPattern := by
   refine eq_img (fun x w hr => ?_) fun a b => ?_
-  · obtain ⟨-, hx, rfl | ⟨hw, -⟩⟩ := hr
+  · obtain ⟨hx, rfl | ⟨hw, -⟩⟩ := hr
     · exact ⟨h.g_of fun l v he => by simp [Exec.rel, Exec.acc?, he] at hx,
         h.g_of fun l v he => by simp [Exec.rel, Exec.acc?, he] at hx⟩
     · exact ⟨h.g_of fun l v he => by simp [Exec.rel, Exec.acc?, he] at hx,
         h.g_of fun l v he => by simp [Exec.strong, Exec.scope?, Exec.acc?, he] at hw⟩
-  · simp only [Exec.RelPattern, h.writes_g, h.rel_g, h.strong_g, h.po_g, h.isFence_g, h.sameFp_g, h.g_inj.eq_iff,
+  · simp only [Exec.RelPattern, h.rel_g, h.strong_g, h.po_g, h.writes_g, h.sameFp_g, h.g_inj.eq_iff,
       h.unitOf_ex, h.iss_g]
 theorem acqSide_iff : G'.AcqPattern = Img g G.AcqPattern := by
   refine eq_img (fun r y ha => ?_) fun a b => ?_
   · obtain ⟨hr, hy, -⟩ := ha
     exact ⟨h.g_of fun l v he => by simp [Exec.HeadsAcquire, Exec.acc?, he] at hr,
       h.g_of fun l v he => by simp [Exec.acq, Exec.acc?, he] at hy⟩
-  · simp only [Exec.AcqPattern, h.heads_g, h.acq_g, h.strong_g, h.po_g, h.isFence_g, h.sameFp_g, h.g_inj.eq_iff]
+  · simp only [Exec.AcqPattern, h.heads_g, h.acq_g, h.strong_g, h.po_g, h.reads_g, h.sameFp_g, h.g_inj.eq_iff]
 theorem sync_iff : G'.Sync = Img g G.Sync := by
   refine eq_img (fun x y hs => ?_) fun a b => ?_
   · have hm := hs.2.1
@@ -623,9 +600,9 @@ theorem sync_iff : G'.Sync = Img g G.Sync := by
     · rintro ⟨w, r, hr, ho, hq⟩
       exact ⟨g w, g r, ⟨a, w, rfl, rfl, hr⟩, ⟨w, r, rfl, rfl, ho⟩, ⟨r, b, rfl, rfl, hq⟩⟩
 theorem waited_g (e : E) : G'.IsWait (g e) ↔ G.IsWait e := by
-  simp only [Exec.IsWait, h.blocks_g, h.isThread_g, h.reports_iff]
-  refine or_congr_right (and_congr_right fun _ => ⟨fun ⟨_, a, b, _, hb, hr⟩ => ⟨a, h.g_inj hb ▸ hr⟩,
-    fun ⟨a, hr⟩ => ⟨g a, a, e, rfl, rfl, hr⟩⟩)
+  simp only [Exec.IsWait, h.blocks_g, h.rep_iff]
+  exact or_congr_right ⟨fun ⟨_, a, b, _, hb, hr⟩ => ⟨a, h.g_inj hb ▸ hr⟩,
+    fun ⟨a, hr⟩ => ⟨g a, a, e, rfl, rfl, hr⟩⟩
 theorem waitsFor_iff : G'.Enables = Img g G.Enables := by
   refine eq_img (fun x y hw => ?_) fun a b => ?_
   · rcases hw with ⟨-, hp, -⟩ | hu | ⟨hr, -⟩
@@ -639,8 +616,8 @@ theorem waitsFor_iff : G'.Enables = Img g G.Enables := by
   · simp only [Exec.Enables, h.waited_g, h.po_g, h.acq_g, h.effect_g, h.reads_g, h.plainWrite_g, h.strong_g,
       h.unitOf_g, h.rep_iff, img_g h.g_inj, h.writes_g, Option.map_eq_some_iff, h.g_inj.eq_iff, exists_eq_right]
 theorem objRf_iff : G'.WaitRf = Img g G.WaitRf :=
-  eq_img (fun _ _ ⟨_, _, ⟨_, hr⟩, _⟩ => h.rf_ends hr) fun a b => by
-    simp only [Exec.WaitRf, h.obj_g, h.blocks_g, h.reads_g, h.rf_ex, h.isInit_g]
+  eq_img (fun _ _ ⟨_, _, hr⟩ => h.rf_ends hr) fun a b => by
+    simp only [Exec.WaitRf, h.obj_g, h.blocks_g, h.rf_ex]
 theorem before_iff : G'.Before = Img g G.Before := by
   have hu : (fun a b => G'.Enables a b ∨ G'.WaitRf a b) = Img g (fun a b => G.Enables a b ∨ G.WaitRf a b) := by
     rw [h.waitsFor_iff, h.objRf_iff]
@@ -653,7 +630,7 @@ theorem before_iff : G'.Before = Img g G.Before := by
   exact transGen_img h.g_inj x y
 theorem poTc_iff : G'.CausalPo = Img g G.CausalPo :=
   eq_img (fun _ _ hp => h.g_of_po hp.1) fun a b => by
-    simp only [Exec.CausalPo, h.po_g, h.startsTcgen05_g, h.tcgen05_g, h.beforeFence_g, h.afterFence_g]
+    simp only [Exec.CausalPo, h.po_g, h.tcgen05_g, h.beforeFence_g, h.afterFence_g]
 theorem issueEdge_iff : G'.IssueEdge = Img g G.IssueEdge := by
   refine eq_img (fun i x hi => ?_) fun a b => ?_
   · obtain ⟨-, hu⟩ := hi
@@ -661,7 +638,7 @@ theorem issueEdge_iff : G'.IssueEdge = Img g G.IssueEdge := by
     rw [h.unitOf_g] at hu
     obtain ⟨a, -, rfl⟩ := Option.map_eq_some_iff.1 hu
     exact ⟨⟨a, rfl⟩, b, rfl⟩
-  · simp only [Exec.IssueEdge, h.isAccess_g, h.unitOf_g, Option.map_eq_some_iff, h.g_inj.eq_iff, exists_eq_right]
+  · simp only [Exec.IssueEdge, h.obj_g, h.unitOf_g, Option.map_eq_some_iff, h.g_inj.eq_iff, exists_eq_right]
 theorem bEdge_iff : G'.BaseEdge = Img g G.BaseEdge := by
   refine eq_img (fun x y hb => ?_) fun a b => ?_
   · rcases hb with hb | ⟨hb, -⟩ | hb | ⟨hb, -⟩
@@ -725,32 +702,27 @@ private theorem reach_g (a b : E) : G'.BaseCause (g a) (g b) ↔ G.BaseCause a b
   rw [h.reach_iff, img_g h.g_inj, h.g_inj.eq_iff]
   exact ⟨fun | .inl rfl => ⟨a, a, .refl, .refl, .refl⟩ | .inr hr => hr, .inr⟩
 
-theorem cross_g (f₀ x y : E) : G'.Cross (g f₀) (g x) (g y) ↔ G.Cross f₀ x y := by
-  simp only [Exec.Cross, h.proxy_g, h.proxyCovers_g, h.isBulk_g, h.rep_iff, img_g h.g_inj]
-
-private theorem cross_fst {f₀ x y : E'} (hc : G'.Cross f₀ x y) : ∃ e, f₀ = g e := by
-  rcases hc.2 with hp | ⟨-, hr⟩
-  · exact h.proxyCovers_fst hp
-  · rw [h.rep_iff] at hr
-    exact (img_ends hr).2
+theorem cross_iff : G'.Cross = Img g G.Cross := by
+  refine eq_img (fun f x hp => ?_) fun a b => ?_
+  · rcases hp with ⟨hc, hx⟩ | ⟨_, hr⟩
+    · have hf := h.proxyCovers_fst hc
+      rw [h.reach_iff] at hx
+      rcases hx with rfl | hx
+      exacts [⟨hf, hf⟩, ⟨hf, (img_ends hx).1⟩]
+    · rw [h.rep_iff] at hr
+      exact (img_ends hr).symm
+  · simp only [Exec.Cross, h.proxyCovers_g, h.isBulk_g, h.reach_g, h.rep_iff, img_g h.g_inj]
 
 theorem fenced_iff : G'.Fenced = Img g G.Fenced := by
   refine eq_img (fun x y hf => ?_) fun a b => ?_
-  · obtain ⟨f₀, hc, hx, hy⟩ := hf
-    obtain ⟨e, rfl⟩ := h.cross_fst hc
-    rw [h.reach_iff] at hx hy
-    refine ⟨?_, ?_⟩
-    · rcases hx with rfl | hx
-      exacts [⟨e, rfl⟩, (img_ends hx).1]
-    · rcases hy with rfl | hy
-      exacts [⟨e, rfl⟩, (img_ends hy).2]
-  · simp only [Exec.Fenced]
-    constructor
-    · rintro ⟨f', hc, hx, hy⟩
-      obtain ⟨f₀, rfl⟩ := h.cross_fst hc
-      exact ⟨f₀, (h.cross_g ..).1 hc, (h.reach_g ..).1 hx, (h.reach_g ..).1 hy⟩
-    · rintro ⟨f₀, hc, hx, hy⟩
-      exact ⟨g f₀, (h.cross_g ..).2 hc, (h.reach_g ..).2 hx, (h.reach_g ..).2 hy⟩
+  · obtain ⟨_, f, hc, hy⟩ := hf
+    rw [h.cross_iff] at hc
+    rw [h.reach_iff] at hy
+    refine ⟨(img_ends hc).2, ?_⟩
+    rcases hy with rfl | hy
+    exacts [(img_ends hc).1, (img_ends hy).2]
+  · simp only [Exec.Fenced, h.proxy_g, h.cross_iff, ex_img_left h.g_inj, h.reach_g]
+
 theorem pPBase_iff : G'.ProxyPreserved = Img g G.ProxyPreserved := by
   refine eq_img (fun x y hp => ?_) fun a b => ?_
   · obtain ⟨hne, ⟨hr, -⟩ | hf⟩ := hp
@@ -764,17 +736,15 @@ theorem initSignal_iff : G'.MbarInitSignal = Img g G.MbarInitSignal := by
   refine eq_img (fun x s hi => ?_) fun a b => ?_
   · obtain ⟨hx, hs, -⟩ := hi
     exact ⟨h.g_of fun l v he => by simp [Exec.IsMbarInit, he] at hx,
-      h.g_of fun l v he => by simp [Exec.IsSignal, he] at hs⟩
-  · simp only [Exec.MbarInitSignal, h.isFresh_g, h.isSignal_g, h.sameFp_g, h.unitOf_ex, h.reach_g, h.rep_iff,
-      ex_img_left h.g_inj]
+      h.g_of fun l v he => by simp [Exec.obj, Exec.acc?, he] at hs⟩
+  · simp only [Exec.MbarInitSignal, h.isFresh_g, h.obj_g, h.sameFp_g, h.unitOf_ex, h.reach_g]
 theorem cause_iff : G'.Cause = Img g G.Cause := by
   refine eq_img (fun x y hc => ?_) fun a b => ?_
-  · rcases hc with hp | ⟨z, ho, -, hp⟩ | hi
+  · rcases hc with hp | ⟨z, ho, hp⟩ | hi
     · rw [h.pPBase_iff] at hp; exact img_ends hp
     · rw [h.obs_iff] at ho; rw [h.pPBase_iff] at hp; exact ⟨(img_ends ho).1, (img_ends hp).2⟩
     · rw [h.initSignal_iff] at hi; exact img_ends hi
-  · simp only [Exec.Cause, h.pPBase_iff, h.obs_iff, h.initSignal_iff, img_g h.g_inj, ex_img_right h.g_inj,
-      h.relaxedQuery_g]
+  · simp only [Exec.Cause, h.pPBase_iff, h.obs_iff, h.initSignal_iff, img_g h.g_inj, ex_img_right h.g_inj]
 theorem prior_iff (x y : E') : G'.BaseOrBefore x y ↔ x = y ∨ Img g G.BaseOrBefore x y := by
   simp only [Exec.BaseOrBefore, h.reach_iff, h.before_iff]
   constructor
@@ -826,7 +796,7 @@ theorem dep_iff : G'.Dep = Img g G.Dep := by
     | _ => simp [Event.mapL]
 theorem com_iff : G'.Com = Img g G.Com := by
   refine eq_img (fun x y hc => ?_) fun a b => ?_
-  · rcases hc with ⟨_, hr⟩ | ⟨-, -, hc⟩ | ⟨w, l, hr, -, -, -, hc⟩
+  · rcases hc with ⟨_, hr⟩ | hc | ⟨w, l, hr, -, -, hc⟩
     · exact h.rf_ends hr
     · rw [h.co] at hc
       obtain ⟨a, b, rfl, rfl, -⟩ := hc
@@ -834,12 +804,12 @@ theorem com_iff : G'.Com = Img g G.Com := by
     · rw [h.co] at hc
       obtain ⟨-, b, -, rfl, -⟩ := hc
       exact ⟨(h.rf_ends hr).2, b, rfl⟩
-  · simp only [Exec.Com, h.rf_ex, h.writes_g, h.co_g]
-    refine or_congr_right (or_congr_right ⟨fun ⟨w', l', hr, hi, hw, hne, hc⟩ => ?_, fun ⟨w, l, hr, hi, hw, hne, hc⟩ =>
-      ⟨g w, f l, (h.rf_g ..).2 hr, (h.in_g ..).2 hi, hw, h.g_inj.ne hne, (h.co_g ..).2 hc⟩⟩)
+  · simp only [Exec.Com, h.rf_ex, h.co_g]
+    refine or_congr_right (or_congr_right ⟨fun ⟨w', l', hr, hi, hne, hc⟩ => ?_, fun ⟨w, l, hr, hi, hne, hc⟩ =>
+      ⟨g w, f l, (h.rf_g ..).2 hr, (h.in_g ..).2 hi, h.g_inj.ne hne, (h.co_g ..).2 hc⟩⟩)
     obtain ⟨w, l, r, rfl, rfl, hr', hr⟩ := (h.rf _ _ _).1 hr
     cases h.g_inj hr'
-    exact ⟨w, l, hr, (h.in_g ..).1 hi, hw, fun he => hne (he ▸ rfl), (h.co_g ..).1 hc⟩
+    exact ⟨w, l, hr, (h.in_g ..).1 hi, fun he => hne (he ▸ rfl), (h.co_g ..).1 hc⟩
 
 end Ext
 end Exec

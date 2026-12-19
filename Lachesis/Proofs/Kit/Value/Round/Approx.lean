@@ -97,7 +97,7 @@ theorem Holds.ex2_error (h : Holds .ex2 true [x] w) (hf : (f32.ex false x).fin =
 
 private theorem normal_pos (hf : (f32.ex false x).fin = true) (hl : 1/2 ≤ v[x]) :
     f32.ex true x = f32.ex false x ∧
-    ∃ s n d q, f32.ex true x = .num s (n+1) d q := by
+    ∃ n d q, f32.ex true x = .num false (n+1) d q := by
   have he := f32_normal hf (by linarith [le_abs_self v[x]])
   refine ⟨he,?_⟩
   rw [he]
@@ -105,7 +105,13 @@ private theorem normal_pos (hf : (f32.ex false x).fin = true) (hl : 1/2 ≤ v[x]
   | num s n d q =>
     cases n
     · simp [hx,Ex.toRat] at hl; norm_num at hl
-    · exact ⟨_,_,_,_,rfl⟩
+    · cases s
+      · exact ⟨_,_,_,rfl⟩
+      · have h0 : (f32.ex false x).toRat ≤ 0 := by
+          rw [hx, Ex.toRat, ite_eq_left rfl, neg_one_mul, neg_mul, neg_nonpos]
+          positivity
+        have h0' : v[x] ≤ 0 := by exact_mod_cast h0
+        linarith
   | _ => rw [hx] at hf; contradiction
 
 /-- One step. On this input interval the flush and underflow error
@@ -114,7 +120,7 @@ theorem Holds.rcp_error (h : Holds .rcp true [x] w) (hf : (f32.ex false x).fin =
     (hl : 1/2 ≤ v[x]) (hu : v[x] ≤ 2^29) :
     (f32.ex false w).fin = true ∧ 0 < v[w] ∧
       |v[w] - v[x]⁻¹| ≤ 3.1/2^24 * v[x]⁻¹ := by
-  obtain ⟨he,s,n,d,q,h'⟩ := normal_pos hf hl
+  obtain ⟨he,n,d,q,h'⟩ := normal_pos hf hl
   have hs : Fn.special .rcp [f32.ex true x] = none := by rw [h']; rfl
   have ht := nonspecial (e := ⟨1,0,0⟩) h hs rfl
   rw [he,Fn.real] at ht
@@ -132,24 +138,21 @@ private theorem lg2_bound (h : Holds .lg2 true [x] w) (hf : (f32.ex false x).fin
     ∃ r, f32.flush true r = w ∧ ∃ z c,
       |z - Real.logb 2 v[x]| ≤ max 1 |Real.logb 2 v[x]| / 2^22 ∧
       Rounds f32 z c ∧ |f32.ord r - f32.ord c| ≤ (0:ℤ) := by
-  obtain ⟨he,s,n,d,q,h'⟩ := normal_pos hf hl
+  obtain ⟨he,n,d,q,h'⟩ := normal_pos hf hl
   have hs : Fn.special .lg2 [f32.ex true x] = none := by rw [h']; rfl
-  have hp : 0 < (f32.ex true x).toRat := by
-    rw [he]
-    exact_mod_cast (by linarith : 0 < v[x])
   have he' : tp (-22) = 1/2^22 := by
     unfold tp
     rw [Real.rpow_neg (by norm_num)]
     norm_num
   by_cases hq : 1/2 < (f32.ex true x).toRat ∧ (f32.ex true x).toRat < 2
-  · have ht := nonspecial (e := ⟨0,1/2^22,0⟩) h hs (by simp only [Fn.bound,hp,hq,↓reduceIte,he',and_self])
+  · have ht := nonspecial (e := ⟨0,1/2^22,0⟩) h hs (by simp only [Fn.bound,hq,↓reduceIte,he',and_self])
     rw [he,Fn.real] at ht
     obtain ⟨r,hr,-,z,c,hz,hc,hd⟩ := ht
     refine ⟨r,hr,z,c,?_,hc,hd⟩
     dsimp only at hz
     rw [zero_mul,add_zero] at hz
     exact hz.trans (by gcongr; exact le_max_left _ _)
-  · have ht := nonspecial (e := ⟨0,0,1/2^22⟩) h hs (by simp only [Fn.bound,hp,hq,↓reduceIte,he'])
+  · have ht := nonspecial (e := ⟨0,0,1/2^22⟩) h hs (by simp only [Fn.bound,hq,↓reduceIte,he'])
     rw [he,Fn.real] at ht
     obtain ⟨r,hr,-,z,c,hz,hc,hd⟩ := ht
     refine ⟨r,hr,z,c,?_,hc,hd⟩

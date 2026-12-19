@@ -308,12 +308,12 @@ theorem active {choice : Choice i}
     obtain ⟨u,hu⟩ := Mem.read_exists d M ls
     cases lm with
     | none =>
-      refine ⟨(u,[]),?_⟩
+      refine ⟨(u,u),?_⟩
       simp only [Instr.step,ha,he,hb,hx,hlm,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
       exact ⟨⟨okRead hu rfl rfl,trivial⟩,rfl,rfl,by simp⟩
     | some lm =>
       obtain ⟨v,hv⟩ := Mem.read_exists d (M.put ls (((Upd.atom x k).eval u).getD u)) lm
-      refine ⟨(u,[v]),?_⟩
+      refine ⟨(u,v),?_⟩
       simp only [Instr.step,ha,he,hb,hx,hlm,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
       exact ⟨⟨okRead hu rfl rfl,okRead hv rfl rfl,trivial⟩,rfl,rfl,by simp⟩
   case mma => exact product h

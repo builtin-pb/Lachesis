@@ -31,7 +31,7 @@ private theorem initial_byte {r : E} {l : Loc} {p a : Nat} (hevents : (ℓ.prog 
   have hin : G.In r l := List.mem_of_getElem? hr
   obtain ⟨k,n,rfl⟩ := h.heap hin
   obtain ⟨_,_,_,he⟩ := h.ev
-  obtain ⟨i,hi⟩ := ha.wf.rf_total _ _ h.read (by simp [Exec.IsInit,he]) hin
+  obtain ⟨i,hi⟩ := ha.wf.rf_total _ _ h.read hin
   obtain ⟨hw,-,hi',-⟩ := ha.wf.rf_wf _ _ _ hi
   obtain ⟨init,v,hv⟩ := stable h hin hw hi'
   obtain ⟨l,y,hy⟩ := init

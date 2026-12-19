@@ -38,7 +38,7 @@ theorem Execution.facts (H : Execution w f tape G)
     (by intro b j k hj; simp only [Block.lane,Block.atKey,Block.softPC]; split_ifs <;> omega)
     (by intro b j; simp [Block.lane,Block.afterKey]; split <;> omega)
   bounds tw tr hl hl' hn lx := by
-    refine (bounds _ _ (Touch.issued tw) (Touch.issued tr) hl hl' hn lx).imp_right (Or.imp_right ?_)
+    refine (bounds _ _ (Touch.edge tw).2 (Touch.edge tr).2 hl hl' hn lx).imp_right (Or.imp_right ?_)
     rintro ⟨q,iss⟩
     obtain ⟨t,p,tx,-⟩ := H.cell iss lx
     exact ⟨t,p,q,tx⟩

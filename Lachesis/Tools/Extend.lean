@@ -107,8 +107,8 @@ theorem prior_g (a b : E) : G'.BaseOrBefore (g a) (g b) ↔ G.BaseOrBefore a b :
 theorem waitsAt_g {D : E → Prop} {D' : E' → Prop} (hD : ∀ e, D' (g e) ↔ D e) (b : E) :
     G'.WaitsAt D' (g b) ↔ G.WaitsAt D b := by
   unfold WaitsAt
-  rw [h.isThread_g, hD, h.blocks_g]
-  refine and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ =>
+  rw [hD, h.blocks_g]
+  refine and_congr_right fun _ => and_congr_right fun _ =>
     ⟨fun ha a hp => (hD a).1 (ha (g a) ((iff_g h.g_inj h.po_iff a b).2 hp)), fun ha a' hp => ?_⟩
   obtain ⟨a, b₀, rfl, hb, hp⟩ := img_of h.po_iff a' (g b) hp
   cases h.g_inj hb
@@ -129,48 +129,26 @@ theorem returns_iff {src : E → A → Prop} {src' : E' → B → Prop}
   have hidx : ∀ (xs : List A) (i : Nat) (l : A), (xs.map f)[i]? = some (f l) ↔ xs[i]? = some l := by
     intro xs i l
     simp [List.getElem?_map, h.f_inj.eq_iff]
-  have hobj : (∃ w' l', src' w' l' ∧ (G'.wv w').obj) ↔ ∃ w l, src w l ∧ (G.wv w).obj := by
-    constructor
-    · rintro ⟨w', l', hs', ho⟩
-      obtain ⟨w, l, rfl, rfl, hsrc⟩ := (hs w' l').1 hs'
-      exact ⟨w, l, hsrc, by rwa [h.wv_g] at ho⟩
-    · rintro ⟨w, l, hsrc, ho⟩
-      exact ⟨g w, f l, (hsg w l).2 hsrc, by rwa [h.wv_g]⟩
   have hwidth : ((fp.map f).map fun l => (G'.space l).bits) = (fp.map fun l => (G.space l).bits) := by
     induction fp with
     | nil => rfl
     | cons a t ih => simp only [List.map_cons]; rw [h.space a, ih]
   unfold Returns
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    refine ⟨fun ho => ?_, fun ho => ?_⟩
-    · obtain ⟨w', l', hs', ho', hv⟩ := h₁ (hobj.2 ho)
+  rw [hwidth]
+  refine or_congr (and_congr_right fun _ => ?_) (and_congr_right fun _ => ?_)
+  · constructor
+    · rintro ⟨w', l', hs', hv⟩
       obtain ⟨w, l, rfl, rfl, hsrc⟩ := (hs w' l').1 hs'
-      exact ⟨w, l, hsrc, by rwa [h.wv_g] at ho', by rwa [h.wv_g] at hv⟩
-    · have ho' : ∀ w' l', src' w' l' → (G'.wv w').obj = false := by
-        intro w' l' hs'
-        obtain ⟨w, l, rfl, rfl, hsrc⟩ := (hs w' l').1 hs'
-        rw [h.wv_g]; exact ho w l hsrc
-      obtain ⟨hn, hp⟩ := h₂ ho'
-      refine ⟨?_, fun w l i j x hsrc hi hj hx => ?_⟩
-      · obtain ⟨n, hvn, hnb⟩ := hn; refine ⟨n, hvn, ?_⟩; rw [← hwidth]; exact hnb
-      · have := hp (g w) (f l) i j x ((hsg w l).2 hsrc) ((hidx fp i l).2 hi)
-          (by rw [h.fp_g]; exact (hidx _ j l).2 hj) (by rwa [h.wv_g, h.space])
-        rwa [h.space] at this
-  · rintro ⟨h₁, h₂⟩
-    refine ⟨fun ho => ?_, fun ho => ?_⟩
-    · obtain ⟨w, l, hsrc, ho', hv⟩ := h₁ (hobj.1 ho)
-      exact ⟨g w, f l, (hsg w l).2 hsrc, by rwa [h.wv_g], by rwa [h.wv_g]⟩
-    · have ho' : ∀ w l, src w l → (G.wv w).obj = false := fun w l hsrc => by
-        rw [← h.wv_g]; exact ho (g w) (f l) ((hsg w l).2 hsrc)
-      obtain ⟨hn, hp⟩ := h₂ ho'
-      refine ⟨?_, fun w' l' i j x hs' hi hj hx => ?_⟩
-      · obtain ⟨n, hvn, hnb⟩ := hn; refine ⟨n, hvn, ?_⟩; rw [hwidth]; exact hnb
-      · obtain ⟨w, l, rfl, rfl, hsrc⟩ := (hs w' l').1 hs'
-        rw [h.space]
-        rw [h.fp_g] at hj
-        rw [h.wv_g, h.space] at hx
-        exact hp w l i j x hsrc ((hidx fp i l).1 hi) ((hidx _ j l).1 hj) hx
+      exact ⟨w, l, hsrc, by rwa [h.wv_g] at hv⟩
+    · rintro ⟨w, l, hsrc, hv⟩
+      exact ⟨g w, f l, (hsg w l).2 hsrc, by rwa [h.wv_g]⟩
+  constructor
+  · intro parts w l hw
+    have := parts (g w) (f l) ((hsg w l).2 hw)
+    simpa only [h.wv_g, h.fp_g, h.space, hidx] using this
+  · intro parts w' l' hw
+    obtain ⟨w, l, rfl, rfl, hsrc⟩ := (hs w' l').1 hw
+    simpa only [h.wv_g, h.fp_g, h.space, hidx] using parts w l hsrc
 
 /-- A write coherence-last at a location `P'` names, `G`'s at one `P` names. -/
 theorem last_iff {P : A → Prop} {P' : B → Prop} (hP : ∀ l', P' l' ↔ ∃ l, l' = f l ∧ P l) (w' : E') (l' : B) :
@@ -194,10 +172,10 @@ theorem wf (hw : G.WF) : G'.WF where
     obtain ⟨w, l, r, rfl, rfl, rfl, hr₀⟩ := (h.rf w' l' r').1 hr
     obtain ⟨h₁, h₂, h₃, h₄⟩ := hw.rf_wf w l r hr₀
     exact ⟨(h.writes_g w).2 h₁, (h.reads_g r).2 h₂, (h.in_g w l).2 h₃, (h.in_g r l).2 h₄⟩
-  rf_total r' l' hr hi hin := by
+  rf_total r' l' hr hin := by
     rcases img_or g r' with ⟨r, rfl⟩ | hx
     · obtain ⟨l, rfl, hl⟩ := (h.in_g_iff r l').1 hin
-      obtain ⟨w, hw'⟩ := hw.rf_total r l ((h.reads_g r).1 hr) (fun hi' => hi ((h.isInit_g r).2 hi')) hl
+      obtain ⟨w, hw'⟩ := hw.rf_total r l ((h.reads_g r).1 hr) hl
       exact ⟨g w, (h.rf_g w r l).2 hw'⟩
     · exact absurd hr (h.other_facts hx).2.2.1
   rf_unique w₁ w₂ l' r' h₁ h₂ := by
@@ -205,11 +183,11 @@ theorem wf (hw : G.WF) : G'.WF where
     obtain ⟨b, l₂, r₂, rfl, hl, hr, hb⟩ := (h.rf _ _ _).1 h₂
     cases h.f_inj hl; cases h.g_inj hr
     rw [hw.rf_unique a b l r ha hb]
-  rv_wf r' hr hi := by
-    obtain ⟨r, rfl⟩ := h.of_not_init hi
+  rv_wf r' hr := by
+    obtain ⟨r, rfl⟩ := (img_or g r').resolve_right fun hx => (h.other_facts hx).2.2.1 hr
     rw [h.fp_g, h.rv_g]
     exact (h.returns_iff (h.rf_r r) _ _).2
-      (hw.rv_wf r ((h.reads_g r).1 hr) (fun hi' => hi ((h.isInit_g r).2 hi')))
+      (hw.rv_wf r ((h.reads_g r).1 hr))
   co_wf a' b' hc := by
     obtain ⟨a, b, rfl, rfl, hc₀⟩ := (h.co a' b').1 hc
     obtain ⟨h₁, h₂, h₃⟩ := hw.co_wf a b hc₀
@@ -232,11 +210,11 @@ theorem wf (hw : G.WF) : G'.WF where
       · obtain ⟨l, h₁, h₂⟩ := ho
         exact absurd (h.other_overlap hy ⟨l, h₂, h₁⟩) hne
     · exact absurd (h.other_overlap hx ho).symm hne
-  co_init a' b' hi ha hb ho hne := by
+  co_init a' b' hi hb ho hne := by
     rcases img_or g a' with ⟨a, rfl⟩ | hx
     · rcases img_or g b' with ⟨b, rfl⟩ | hy
       · rw [h.co_g]
-        exact hw.co_init a b ((h.isInit_g a).1 hi) ((h.writes_g a).1 ha) ((h.writes_g b).1 hb)
+        exact hw.co_init a b ((h.isInit_g a).1 hi) ((h.writes_g b).1 hb)
           ((h.overlap_g a b).1 ho) (fun e => hne (congrArg g e))
       · obtain ⟨l, h₁, h₂⟩ := ho
         exact absurd (h.other_overlap hy ⟨l, h₂, h₁⟩) hne
@@ -251,9 +229,12 @@ theorem wf (hw : G.WF) : G'.WF where
     exact hw.sc_total a b ((h.scFence_g a).1 ha) ((h.scFence_g b).1 hb) hm₀ (fun e => hne (congrArg g e))
 
 theorem noThinAir (hn : G.NoThinAir) : G'.NoThinAir := by
-  intro w' hw hi hc
-  obtain ⟨w, rfl, hc₀⟩ := cycle_img h.g_inj (img_of h.dep_iff) hc
-  exact hn w ((h.writes_g w).1 hw) (fun hi' => hi ((h.isInit_g w).2 hi')) hc₀
+  intro x hc
+  refine (cycle_img (R := fun a b => G.Dep a b ∨ G.Enables a b) h.g_inj (fun x y hd => ?_) hc).elim fun a ⟨_, hc₀⟩ =>
+    hn a hc₀
+  rcases hd with hd | hd
+  · obtain ⟨a, b, rfl, rfl, hr⟩ := img_of h.dep_iff x y hd; exact ⟨a, b, rfl, rfl, .inl hr⟩
+  · obtain ⟨a, b, rfl, rfl, hr⟩ := img_of h.waitsFor_iff x y hd; exact ⟨a, b, rfl, rfl, .inr hr⟩
 
 theorem waitsSatisfied (hx : G.WaitsSatisfied) : G'.WaitsSatisfied := by
   intro r' a ha hb
@@ -268,89 +249,73 @@ theorem cohCause (hc : G.CohCause) : G'.CohCause := by
     ((iff_g h.g_inj h.cause_iff b a).1 hcause)
 
 theorem baseAcyclic (ho : G.BaseAcyclic) : G'.BaseAcyclic := by
-  intro x hi hc
-  obtain ⟨a, rfl, hc₀⟩ := cycle_img h.g_inj (img_of h.bEdge_iff) hc
-  exact ho a (fun h' => hi ((h.isInit_g a).2 h')) hc₀
-
-theorem time (ht : G.Time) : G'.Time := by
-  refine ⟨fun x hb => ?_, fun w' l' r' hr hi hb => ?_⟩
-  · obtain ⟨a, b, rfl, hab, hb₀⟩ := img_of h.before_iff x x hb
-    cases h.g_inj hab
-    exact ht.1 a hb₀
-  · obtain ⟨w, l, r, rfl, rfl, rfl, hr₀⟩ := (h.rf w' l' r').1 hr
-    exact ht.2 w l r hr₀ (fun h' => hi ((h.isInit_g r).2 h')) ((iff_g h.g_inj h.before_iff r w).1 hb)
+  intro x hc
+  obtain ⟨a, -, hc₀⟩ := cycle_img h.g_inj (img_of h.bEdge_iff) hc
+  exact ho a hc₀
 
 theorem atomicity (ha : G.Atomicity) : G'.Atomicity := by
-  intro w' l' r' hr hrd hwr
+  intro w' l' r' hr
   obtain ⟨w, l, r, rfl, rfl, rfl, hr₀⟩ := (h.rf w' l' r').1 hr
-  obtain ⟨hco, hno⟩ := ha w l r hr₀ ((h.reads_g r).1 hrd) ((h.writes_g r).1 hwr)
-  refine ⟨(h.co_g w r).2 hco, fun x hx hin hxw hxr hat ⟨h₁, h₂⟩ => ?_⟩
-  obtain ⟨y, r₁, rfl, hr₁, hat₀⟩ := img_of h.atomicWith_iff x (g r) hat
+  obtain ⟨hco, hno⟩ := ha w l r hr₀
+  refine ⟨fun hw => (h.co_g w r).2 (hco ((h.writes_g r).1 hw)), fun x hat he hc => ?_⟩
+  obtain ⟨r₁, y, hr₁, rfl, hat₀⟩ := img_of h.atomicWith_iff (g r) x hat
   cases h.g_inj hr₁
-  exact hno y ((h.writes_g y).1 hx) ((h.in_g y l).1 hin) (fun e => hxw (congrArg g e))
-    (fun e => hxr (congrArg g e)) hat₀ ⟨(h.co_g w y).1 h₁, (h.co_g y r).1 h₂⟩
-
-theorem singleCopy (hs : G.SingleCopy) : G'.SingleCopy := by
-  intro r' w₁' w₂' l₁' l₂' hat h₁ h₂ hin hco
-  obtain ⟨w₁, l₁, r, rfl, rfl, rfl, h₁'⟩ := (h.rf _ _ _).1 h₁
-  obtain ⟨w₂, l₂, r₂, rfl, rfl, hr, h₂'⟩ := (h.rf _ _ _).1 h₂
+  refine hno y hat₀ ?_ ((h.co_g w y).1 hc)
+  rcases he with h₂ | ⟨k, hf⟩
+  · exact .inl ((h.co_g y r).1 h₂)
+  obtain ⟨v, k, t, hy, _, hr, h₀⟩ := (h.rf _ _ _).1 hf
+  cases h.g_inj hy
   cases h.g_inj hr
-  exact hs r w₁ w₂ l₁ l₂ ((iff_g h.g_inj h.atomicWith_iff r w₁).1 hat) h₁' h₂' ((h.in_g w₁ l₂).1 hin)
-    ((h.co_g w₂ w₁).1 hco)
+  exact .inr ⟨_, h₀⟩
 
 theorem scPerLoc (hs : G.ScPerLoc) : G'.ScPerLoc := by
-  intro l' S' hS hms x hc
-  have hg' : ∀ y, S' y → ∃ e, y = g e := fun y hy => h.of_not_init (hS y hy).2.1
-  obtain ⟨b, ⟨hx, -⟩, -⟩ := Relation.TransGen.head'_iff.1 hc
-  obtain ⟨a, rfl⟩ := hg' x hx
-  obtain ⟨l, rfl, -⟩ := (h.in_g_iff a l').1 (hS _ hx).2.2
-  obtain ⟨e, -, hce⟩ := cycle_img (R := fun u v => S' (g u) ∧ S' (g v) ∧ (G.po u v ∨ G.Com u v))
-    (R' := fun u v => S' u ∧ S' v ∧ (G'.po u v ∨ G'.Com u v)) h.g_inj
-    (fun u v huv => by
-      obtain ⟨hu, hv, hpc⟩ := huv
-      obtain ⟨u, rfl⟩ := hg' u hu
-      obtain ⟨v, rfl⟩ := hg' v hv
-      refine ⟨u, v, rfl, rfl, hu, hv, ?_⟩
-      rwa [iff_g h.g_inj h.po_iff, iff_g h.g_inj h.com_iff] at hpc) hc
-  refine hs l (fun u => S' (g u)) (fun u hu => ?_) (fun u v hu hv hne => ?_) e hce
-  · obtain ⟨hm, hi, hin⟩ := hS _ hu
-    exact ⟨(h.mem_g u).1 hm, fun h' => hi ((h.isInit_g u).2 h'), (h.in_g u l).1 hin⟩
-  · exact (iff_g h.g_inj h.morallyStrong_iff u v).1 (hms _ _ hu hv (fun e => hne (h.g_inj e)))
+  intro S' hms x hc
+  let S := {x | g x ∈ S'}
+  let f : S → S' := fun x => ⟨g x, x.property⟩
+  have hf : Function.Injective f := fun _ _ he => Subtype.ext (h.g_inj (congrArg Subtype.val he))
+  obtain ⟨e, -, hce⟩ := cycle_img (R := fun u v : S => G.po u v ∨ G.Com u v)
+    (R' := fun u v : S' => G'.po u v ∨ G'.Com u v) hf (fun u v huv => by
+      obtain ⟨a, b, ha, hb, -⟩ := img_of h.morallyStrong_iff u v (hms u v)
+      refine ⟨⟨a, show g a ∈ S' from ha ▸ u.property⟩, ⟨b, show g b ∈ S' from hb ▸ v.property⟩,
+        Subtype.ext ha, Subtype.ext hb, ?_⟩
+      rw [ha, hb, iff_g h.g_inj h.po_iff, iff_g h.g_inj h.com_iff] at huv
+      exact huv) hc
+  exact hs S (fun u v => (iff_g h.g_inj h.morallyStrong_iff u v).1 (hms (f u) (f v))) e hce
 
 theorem admitted (hA : G.Admitted) : G'.Admitted :=
   ⟨h.wf hA.wf, h.noThinAir hA.noThinAir, h.waitsSatisfied hA.waitsSatisfied, h.cohCause hA.cohCause, h.baseAcyclic hA.baseAcyclic,
-    h.time hA.time, h.atomicity hA.atomicity, h.singleCopy hA.singleCopy, h.scPerLoc hA.scPerLoc⟩
+    h.atomicity hA.atomicity, h.scPerLoc hA.scPerLoc⟩
 
 /-! ## Faults, one by one -/
 
 theorem race (hR : G.Race) : G'.Race := by
-  obtain ⟨l, a, b, hne, ha, hb, hia, hib, hla, hlb, hw, hsu, hat, hc₁, hc₂⟩ := hR
-  exact ⟨f l, g a, g b, fun e => hne (h.g_inj e), (h.mem_g a).2 ha, (h.mem_g b).2 hb,
+  obtain ⟨l, a, b, ha, hb, hia, hib, hla, hlb, hsu, hat, hc₁, hc₂⟩ := hR
+  exact ⟨f l, g a, g b, (h.writes_g a).2 ha, (h.mem_g b).2 hb,
     fun e => hia ((h.isInit_g a).1 e), fun e => hib ((h.isInit_g b).1 e), (h.in_g a l).2 hla, (h.in_g b l).2 hlb,
-    hw.imp (h.writes_g a).2 (h.writes_g b).2, fun e => hsu ((h.sameUnit_g a b).1 e),
+    fun e => hsu ((h.sameUnit_g a b).1 e),
     fun e => hat ((iff_g h.g_inj h.atomicWith_iff a b).1 e), fun e => hc₁ ((iff_g h.g_inj h.cause_iff a b).1 e),
     fun e => hc₂ ((iff_g h.g_inj h.cause_iff b a).1 e)⟩
 
 theorem leftover {i : E} (hL : G.ReadsLeftover i) : G'.ReadsLeftover (g i) := by
-  obtain ⟨hr, hi, ho, w, l, hrf, hv⟩ := hL
-  exact ⟨(h.reads_g i).2 hr, fun e => hi ((h.isInit_g i).1 e), by rw [h.obj_g]; exact ho, g w, f l,
+  obtain ⟨ho, w, l, hrf, hv⟩ := hL
+  exact ⟨by rw [h.obj_g]; exact ho, g w, f l,
     (h.rf_g w i l).2 hrf, by rw [h.wv_g]; exact hv⟩
 
 theorem window (hW : G.UnwaitedPhase) : G'.UnwaitedPhase := by
   obtain ⟨a, hu, hp, hn⟩ := hW
   refine ⟨g a, (h.mbUpdate_g a).2 hu, by rw [h.rv_g]; exact hp, ?_⟩
-  rintro ⟨w', ⟨x, hx, hq, han⟩, hsf, hi, hph, hpr, hno⟩
+  rintro ⟨w', ⟨x, hx, hq, han⟩, hsf, hph, hpr, hno⟩
   obtain ⟨w, x₀, rfl, hx₀, rfl⟩ := h.mem_acc hx
   refine hn ⟨w, ⟨x₀, hx₀, by simpa [Op.query_mapR] using hq, by simpa [Op.answers_mapR] using han⟩,
-    (h.sameFp_g w a).1 hsf, fun e => hi ((h.isInit_g w).2 e), by rwa [h.rv_g, h.rv_g] at hph,
+    (h.sameFp_g w a).1 hsf, by rwa [h.rv_g, h.rv_g] at hph,
     (h.prior_g w a).1 hpr, fun ⟨s, l, f₀, hrf, hpw, h₁, h₂⟩ => hno ⟨g s, f l, g f₀, (h.rf_g s w l).2 hrf,
-      (h.plainWrite_g f₀).2 hpw, (h.co_g s f₀).2 h₁, (h.co_g f₀ a).2 h₂⟩⟩
+      (h.reads_g f₀).not.2 hpw, (h.co_g s f₀).2 h₁, (h.co_g f₀ a).2 h₂⟩⟩
 
 theorem invalid (hI : G.Invalid) : G'.Invalid := by
   rcases hI with ⟨e, a, ha, hd⟩ | ⟨w, w', hc, hn, ho, hp⟩ | ⟨e, l, hs, hin, hsp⟩
   · exact .inl ⟨g e, ⟨a.1, a.2.mapR g⟩, h.acc_mem_g ha, by simpa [Op.defined_mapR] using hd⟩
   · refine .inr (.inl ⟨g w, g w', (h.co_g w w').2 hc, fun x hx hx' => ?_, by rwa [h.wv_g],
-      (h.plainWrite_g w').2 hp⟩)
+      (h.reads_g w').not.2 hp⟩)
     obtain ⟨a, b, ha, rfl, hab⟩ := (h.co _ _).1 hx
     cases h.g_inj ha
     exact hn b hab ((h.co_g b w').1 hx')
@@ -363,7 +328,7 @@ theorem ncWritten (hn : G.NcWritten) : G'.NcWritten := by
 
 theorem retryCancel (hR : G.RetryCancel) : G'.RetryCancel := by
   obtain ⟨i₁, w, l, rd, i₂, hu, hp, hrf, hth, hc, hpr, t₁, q₁, k₁, r₁, t₂, q₂, k₂, r₂, h₁, ha, h₂, hne⟩ := hR
-  refine ⟨g i₁, g w, f l, g rd, g i₂, ?_, (h.plainWrite_g w).2 hp, (h.rf_g w rd l).2 hrf, (h.isThread_g rd).2 hth,
+  refine ⟨g i₁, g w, f l, g rd, g i₂, ?_, (h.reads_g w).not.2 hp, (h.rf_g w rd l).2 hrf, (h.isThread_g rd).2 hth,
     by rw [h.ctaOf_g, h.ctaOf_g, hc], fun hp' => hpr ((h.prior_g i₂ rd).1 hp'), t₁, q₁, k₁, r₁, t₂, q₂, k₂, r₂,
     by rw [h.ev, h₁]; rfl, by rw [h.answer]; exact ha, by rw [h.ev, h₂]; rfl, hne⟩
   rw [h.unitOf_g, hu]; rfl
@@ -380,8 +345,8 @@ theorem wrong (hW : G.Wrong) : G'.Wrong := by
 theorem lifetime (hL : G.OutsideLifetime) : G'.OutsideLifetime := by
   obtain ⟨y, l, hr, hw⟩ := hL
   refine ⟨g y, f l, ?_, ?_⟩
-  · rcases hr with ⟨hm, hi, hin, hsp, ho⟩ | ⟨hin, i, r, hu, ha⟩
-    · exact .inl ⟨(h.mem_g y).2 hm, fun e => hi ((h.isInit_g y).1 e), (h.in_g y l).2 hin,
+  · rcases hr with ⟨hm, hin, hsp, ho⟩ | ⟨hin, i, r, hu, ha⟩
+    · exact .inl ⟨(h.mem_g y).2 hm, (h.in_g y l).2 hin,
         by rw [h.space]; exact hsp, by rw [h.origin_g, h.home]; exact ho⟩
     · exact .inr ⟨(h.in_g y l).2 hin, g i, r, by rw [h.unitOf_g, hu]; rfl, by rw [h.iss_g]; exact ha⟩
   rintro ⟨⟨o', ho', hc, hp⟩, e', he', hce, hpe⟩
@@ -392,8 +357,8 @@ theorem lifetime (hL : G.OutsideLifetime) : G'.OutsideLifetime := by
     (h.isExit_g e).1 he', by rwa [h.ctaOf_g] at hce, (h.prior_g y e).1 hpe⟩
 
 theorem leak (hK : G.Leak) : G'.Leak := by
-  obtain ⟨w, hw, hv, hl⟩ := hK
-  refine ⟨g w, (h.writes_g w).2 hw, by rw [h.wv_g]; exact hv, fun w' hc => ?_⟩
+  obtain ⟨w, hv, hl⟩ := hK
+  refine ⟨g w, by rw [h.wv_g]; exact hv, fun w' hc => ?_⟩
   obtain ⟨a, b, ha, rfl, hab⟩ := (h.co _ _).1 hc
   cases h.g_inj ha
   exact hl b hab
@@ -516,14 +481,13 @@ theorem hangAt {D : E → Prop} {D' : E' → Prop} (hD : ∀ e, D' (g e) ↔ D e
     rw [h.grant_g] at he
     rw [h.grant_g, h.grant_g] at heq
     exact (hD a).2 (htogether a e ((hD e).1 hd) he heq)
-  · obtain ⟨b, rfl⟩ := h.of_thread hb'.1
-    rcases hw b ((h.waitsAt_g hD b).1 hb') with ⟨a, hwf, hna⟩ | test
-    · exact .inl ⟨g a, (iff_g h.g_inj h.waitsFor_iff a b).2 hwf, fun hd => hna ((hD a).1 hd)⟩
-    right
+  · obtain ⟨b, rfl⟩ := h.of_thread hb'.thread
+    have test := hw b ((h.waitsAt_g hD b).1 hb')
+    unfold Blocked at test ⊢
     rw [h.grant_g]
     cases hg : G.grant? b <;> rw [hg] at test
-    · obtain ⟨⟨w, l, hw₁, hw₂, hw₃⟩, v, hv, hans⟩ := test
-      refine ⟨⟨g' w, f l, (hE.writes_g w).2 hw₁, (hE.in_g w l).2 hw₂, (h.in_g b l).2 hw₃⟩, v, ?_, ?_⟩
+    · obtain ⟨ne, v, hv, hans⟩ := test
+      refine ⟨by simpa [h.fp_g] using ne, v, ?_, ?_⟩
       · simp only [h.fp_g]
         exact (hE.returns_iff (hE.last_iff (h.in_g_iff b)) _ _).2 hv
       · rw [h.acc_g]

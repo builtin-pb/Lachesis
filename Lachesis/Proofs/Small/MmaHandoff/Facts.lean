@@ -736,6 +736,8 @@ theorem mma_reads_at {t a : Nat} {rd : List (List Loc × AsyncOperand)}
     ∃ as bs, rd = [(as, .src), (bs, .src)] ∧ as.length = 32 * 128 ∧ bs.length = 32 * 8 ∧
       ∀ r k j, k < 16 → j < 2 → (r < 128 → as[32 * r + (2 * k + j)]? = some (tileB (16 * (r % 8) + 2 * k % 16 + j))) ∧
         (r < 8 → bs[32 * r + (2 * k + j)]? = some (tileB (16 * (r % 8) + 2 * k % 16 + j))) := by
+  have hb2 : (xOf a).kind.bytes = 2 := by simp [xOf, MmaKind.bytes, MmaKind.bits]
+  have hk16 : (xOf a).kind.k = 16 := by simp [xOf, MmaKind.k, MmaKind.bits]
   have hsh : ∀ (m : Nat) (ls : List Loc),
       ((List.range m).flatMap (fun r => (List.range (xOf a).kind.k).flatMap fun k => (List.range (xOf a).kind.bytes).map
         fun j => ((launch fill out).env d 0 t).window + (⟨1024, 0, 0, 0, 0⟩ : Desc).address false (xOf a).kind.bytes r k + j)).mapM
@@ -748,8 +750,6 @@ theorem mma_reads_at {t a : Nat} {rd : List (List Loc × AsyncOperand)}
         (List.range (xOf a).kind.bytes).map fun j' => ((launch fill out).env d 0 t).window +
           (⟨1024, 0, 0, 0, 0⟩ : Desc).address false (xOf a).kind.bytes r' k' + j'))[32 * r + (2 * k + j)]? =
         some ((⟨1024, 0, 0, 0, 0⟩ : Desc).address false 2 r k + j) := by
-      have hb2 : (xOf a).kind.bytes = 2 := rfl
-      have hk16 : (xOf a).kind.k = 16 := rfl
       simp only [hw, hb2, hk16, List.flatMap_def]
       rw [flatten_getElem? (n := 32) (fun z hz => by
         rcases List.mem_map.1 hz with ⟨_, _, rfl⟩; simp [List.length_flatten, Function.comp_def]) (by omega)]
@@ -777,11 +777,9 @@ theorem mma_reads_at {t a : Nat} {rd : List (List Loc × AsyncOperand)}
   refine ⟨as, bs, rfl, ?_, ?_, fun r k j hk hj =>
     ⟨fun hr => hsh _ _ has r k j (by simpa using hr) hk hj, fun hr => hsh _ _ hbs r k j (by simpa using hr) hk hj⟩⟩
   · rw [(mapM_getElem? has).1]
-    simp only [List.length_flatMap, List.length_map, List.length_range, List.map_const', List.sum_replicate_nat, xOf_m]
-    rfl
+    simp only [List.length_flatMap, List.length_map, List.length_range, List.map_const', List.sum_replicate_nat, xOf_m, hb2, hk16]
   · rw [(mapM_getElem? hbs).1]
-    simp only [List.length_flatMap, List.length_map, List.length_range, List.map_const', List.sum_replicate_nat, xOf_n]
-    rfl
+    simp only [List.length_flatMap, List.length_map, List.length_range, List.map_const', List.sum_replicate_nat, xOf_n, hb2, hk16]
 
 /-- **The multiply's operand reads** (`Env.mmaReads` of `xOf a`): every byte is one of the block's. -/
 theorem mma_reads_tile {t a : Nat} {rd : List (List Loc × AsyncOperand)}
@@ -1117,7 +1115,7 @@ theorem bar_word (hd : decodeKernelText text = .ok d) :
   have hlen : ∀ {t : Th fill out} {i : Nat} {r : StepOut Loc}, (runs t).length ≤ i → (issued t)[i]? = some r →
       bp 0 t.2 + 2 ≤ (runs t).length := fun hi hr => (hT _).2.2.1 (by have := (List.getElem?_eq_some_iff.1 hr).1; omega)
   refine ⟨?_, ?_, ⟨2, fun t a _ => ?_⟩, fun t a a' ha ha' hr => ?_, fun t a ha hr => ?_, fun _ _ => weight_pos _,
-    by rw [Finset.filter_true_of_mem fun t _ => hct t]; exact th_weight_sum⟩
+    by simp only [hct, eq_self, Finset.filter_true]; exact th_weight_sum⟩
   · rintro w ⟨l, v, he⟩ hl
     obtain rfl : Loc.bar 0 0 = l := by simpa [Exec.In, Exec.fp, he] using hl
     simp [Exec.wv, he, hx.initial_value he, KLaunch.prog, KLaunch.init, Loc.init, Exec.acc?]
@@ -1548,10 +1546,10 @@ theorem init_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E
     have hsync := hbw.sync h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
     have hbase : X.BasePath i0 ic :=
       .tail (.tail (.tail (.single (.inl hia0)) (.inr (.inl ⟨hsync, not_mbarInitFence_acc ha0⟩)))
-        (.inl ⟨Prog.po_own hro hbw' hf (.inl (by norm_num)), by simp [Exec.startsTcgen05, hbw'],
+        (.inl ⟨Prog.po_own hro hbw' hf (.inl (by norm_num)),
           by simp [Exec.tcAfterFence, hf]⟩))
-        (.inl ⟨Prog.po_own hro hf hic (.inl (by norm_num)), by simp [Exec.startsTcgen05, hf],
-          by simp [Exec.tcgen05, hf, hic, commit_issue hA hx hic h32, AsyncOp.tcgen05]⟩)
+        (.inl ⟨Prog.po_own hro hf hic (.inl (by norm_num)),
+          by simp [Exec.tcgen05, hf, hic, commit_issue hA hx hic h32, AsyncOp.tcgen05, AsyncOp.committed]⟩)
     exact Copy.init_signal hi0 hb' rfl (fun l => (hbl l).symm) hbase
 
 /-- **The grant is caused before the multiply's write of D**: lane 0's grant of the allocated cells (record 3) precedes
@@ -1581,16 +1579,16 @@ theorem grant_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E
   have hbase : X.BasePath g j :=
     .tail (.tail (.tail (.single (.inl (hx.access_order hg ha0 (.inl (by norm_num)))))
       (.inr (.inl ⟨hsync, not_mbarInitFence_acc ha0⟩)))
-      (.inl ⟨Prog.po_own hro hbw' hf (.inl (by norm_num)), by simp [Exec.startsTcgen05, hbw'],
+      (.inl ⟨Prog.po_own hro hbw' hf (.inl (by norm_num)),
         by simp [Exec.tcAfterFence, hf]⟩))
-      (.inl ⟨Prog.po_own hro hf hj (.inl (by norm_num)), by simp [Exec.startsTcgen05, hf],
-        by simp [Exec.tcgen05, hf, hj, AsyncOp.tcgen05]⟩)
+      (.inl ⟨Prog.po_own hro hf hj (.inl (by norm_num)),
+        by simp [Exec.tcgen05, hf, hj, AsyncOp.tcgen05, AsyncOp.committed]⟩)
   have htm : X.space lx = .tmem := by
     obtain ⟨c, ln, col, rfl⟩ := hcell
     rw [hx.space]
     rfl
   exact .inl ⟨(fun he => by subst he; rw [hxw] at hg; cases hg),
-    .inl ⟨⟨g, j, .refl, .single ⟨⟨_, _, hxw, rfl⟩, by simp [Exec.issueOf, hxw]⟩, .single hbase⟩,
+    .inl ⟨⟨g, j, .refl, .single ⟨Exec.obj_unit hxw, by simp [Exec.issueOf, hxw]⟩, .single hbase⟩,
       (proxy_own hg).trans (proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) htm).symm, .inl (proxy_own hg)⟩⟩
 
 /-- **A lane's read of a cell is caused before lane 0's free**: the read is reported by the lane's `tcgen05.wait::ld`
@@ -1622,15 +1620,15 @@ theorem free_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
   obtain ⟨bf, hbf'⟩ := hx.own_event (ownAt_of_mem hbf)
   have hsync := hbw.sync h ⟨_, _, _, ha2⟩ ⟨_, _, _, hbw0⟩ hr2.le
   have hrep : X.CompletedBy y sd := ld_reports ⟨by simp [Exec.issueOf, hy], by simp [Exec.asyncOp, hi]⟩
-    ⟨_, _, hy, rfl⟩ (Prog.po_own hro hi hsd (.inl (by omega))) hsd
+    (Exec.obj_unit hy) (Prog.po_own hro hi hsd (.inl (by omega))) hsd
   have hbase : X.BasePath sd g :=
     .tail (.tail (.tail
-      (.single (.inl ⟨Prog.po_own hro hsd hbf' (.inl (by omega)), by simp [Exec.startsTcgen05, hsd],
+      (.single (.inl ⟨Prog.po_own hro hsd hbf' (.inl (by omega)),
         by simp [Exec.tcgen05, hsd, hbf']⟩))
-      (.inl ⟨Prog.po_own hro hbf' ha2 (.inl (by omega)), by simp [Exec.startsTcgen05, hbf'],
+      (.inl ⟨Prog.po_own hro hbf' ha2 (.inl (by omega)),
         .inr (.inl (by simp [Exec.tcBeforeFence, hbf']))⟩))
       (.inr (.inl ⟨hsync, not_mbarInitFence_acc ha2⟩)))
-      (.inl ⟨Prog.po_own hro hbw0 hg (.inl (by norm_num)), by simp [Exec.startsTcgen05, hbw0],
+      (.inl ⟨Prog.po_own hro hbw0 hg (.inl (by norm_num)),
         .inl (by simp [Exec.tcgen05, hbw0, hg])⟩)
   have htm : X.space ly = .tmem := by
     obtain ⟨c, ln, col, rfl⟩ := hly
@@ -1717,7 +1715,7 @@ theorem handoff (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {
     (by simp [Exec.rel, Exec.acc?, hsg, Access.signal, Op.rel]) ?_ hq
     (fun l => by simp [Exec.In, Exec.fp, hq, hi0, Ev.fp]) (by simp [Exec.acq, Exec.acc?, hq, Op.mapR, Op.acq])
     (Prog.po_own hro hq hf (.inl (by omega))) hf (Prog.po_own hro hf hi (.inl (by omega)))
-    (by simp [Exec.tcgen05, hi, AsyncOp.tcgen05]) ⟨⟨_, _, hy, rfl⟩, by simp [Exec.issueOf, hy]⟩ (fun hxy => by subst hxy; rw [hy] at hxw; simp at hxw)
+    (by simp [Exec.tcgen05, hi, AsyncOp.tcgen05, AsyncOp.committed]) ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩ (fun hxy => by subst hxy; rw [hy] at hxw; simp at hxw)
     (proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) (htm lx hcell))
     (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) (htm ly hly))
   · -- `full`'s writes: the init and the commit's arrive-on
@@ -1757,7 +1755,7 @@ theorem handoff (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {
       (by rw [hpb]; simp [Exec.proxy, hsg, Access.signal, Op.obj, Upd.obj]) (hfs.trans hfb.symm)
   · -- the commit reports the multiply
     exact commit_reports (c := .mma a (128, 8) []) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
-      ⟨_, _, hxw, rfl⟩ rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg
+      (Exec.obj_unit hxw) rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg
 
 /-- **A lane's read of a cell the multiply wrote reads that write** (`Exec.rf_between`): the write is caused before
 the read (`handoff`); every other write of the cell is the grant, caused before the write (`grant_cause`), or the free,

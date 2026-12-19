@@ -82,23 +82,12 @@ theorem keep {src' : F → I.Loc → Prop} {ls : List I.Loc} {v : Val}
     (fp : ∀ w, H.fp (f w) = G.fp w) (wv : ∀ w, H.wv (f w) = G.wv w)
     (sources : ∀ w l, src' w l ↔ ∃ a, w = f a ∧ src a l)
     (ret : G.Returns src ls v) : H.Returns src' ls v := by
-  constructor
-  · rintro ⟨w,l,hs,ho⟩
-    obtain ⟨a,rfl,h⟩ := (sources w l).mp hs
-    obtain ⟨b,m,hb,hb',he⟩ := ret.1 ⟨a,l,h,(wv a) ▸ ho⟩
-    exact ⟨f b,m,(sources _ _).mpr ⟨b,rfl,hb⟩,by rwa [wv],he.trans (wv b).symm⟩
-  · intro ho
-    have no (a l) (h : src a l) : (G.wv a).obj = false := by
-      rw [← wv]; exact ho _ _ ((sources _ _).mpr ⟨a,rfl,h⟩)
-    obtain ⟨⟨n,hvn,hnb⟩,slice⟩ := ret.2 no
-    refine ⟨⟨n,hvn,?_⟩,?_⟩
-    · rw [space]; exact hnb
-    · intro w l i j x hs hi hj hx
-      obtain ⟨a,rfl,h⟩ := (sources w l).mp hs
-      rw [fp] at hj
-      rw [space,wv] at hx
-      rw [space]
-      exact slice _ _ _ _ _ h hi hj hx
+  rcases ret with ⟨ho,w,l,hw,hv⟩ | ⟨⟨n,hn,hb⟩,parts⟩
+  · exact .inl ⟨ho,f w,l,(sources _ _).mpr ⟨w,rfl,hw⟩,hv.trans (wv w).symm⟩
+  refine .inr ⟨⟨n,hn,by rwa [space]⟩,fun w l hs => ?_⟩
+  obtain ⟨a,rfl,h⟩ := (sources w l).mp hs
+  rw [wv,fp,space]
+  exact parts _ _ h
 
 #print axioms latest
 #print axioms keep

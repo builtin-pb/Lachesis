@@ -36,7 +36,7 @@ the runner's mark and verdict). The programs separate the rule from plausible wr
   `bfind.u32`).
 * **`shf`, `prmt`** (S:16606–16631, S:17407–17440): `shf_l_wrap` (the high word's bits enter; the amount mod 32),
   `shf_l_clamp` (at most 32), `shf_r_wrap`, `shf_r_clamp` (at most 32, not past it); `prmt_generic` (bytes picked low
-  to high, a sign replicated). `prmt` with a mode is not covered.
+  to high, a sign replicated); `prmt_modes` (each mode the generic form under its table's row for `c`'s two low bits).
 * **`lop3`** (S:16359–16603): `lop3_table` (the table applied to `0xF0, 0xCC, 0xAA` gives itself: `0xF0` selects `a`,
   not `c`).
 * **Pack and unpack** (S:17082–17166): `pack_unpack` (`a.x` the low half; swapped halves not admitted), four elements
@@ -208,6 +208,24 @@ def madWideU32 (v : Nat) : String :=
 theorem mad_wide_u32 : summary (madWideU32 0xFFFFFFFE) = some ([], true) ∧ summary (madWideU32 0) = some ([], false) := by
   constructor <;> native_decide
 
+/-- `mad.hi` adds `c` to the product's high half (S:9640): `.u32` `0x80000000 · 4` has high half 2, so 7, not `.lo`'s
+5; `.s32` `−2 · 2^30` has high half −1, so 2, not the unsigned 0x40000002. `mad.hi.sat.s32` clamps the exact sum to
+the signed range (S:9654–9658): `0x3FFFFFFF + 0x7FFFFFFF` gives `0x7FFFFFFF`, not the wrapped `0xBFFFFFFE`;
+`0xC0000000 + 0x80000000` gives `0x80000000`, not `0x40000000`; a sum in range, 2, is kept. -/
+def madHi (mode : String) (a b c v : Nat) : String :=
+  prog s!"  mov.u32 %r1, {a};\n  mov.u32 %r2, {b};\n  mov.u32 %r3, {c};\n  mad.{mode} %r9, %r1, %r2, %r3;\n" v
+
+theorem mad_hi : summary (madHi "hi.u32" 0x80000000 4 5 7) = some ([], true) ∧
+    summary (madHi "hi.u32" 0x80000000 4 5 5) = some ([], false) ∧
+    summary (madHi "hi.s32" 0xFFFFFFFE 0x40000000 3 2) = some ([], true) ∧
+    summary (madHi "hi.s32" 0xFFFFFFFE 0x40000000 3 0x40000002) = some ([], false) ∧
+    summary (madHi "hi.sat.s32" 0x7FFFFFFF 0x7FFFFFFF 0x7FFFFFFF 0x7FFFFFFF) = some ([], true) ∧
+    summary (madHi "hi.sat.s32" 0x7FFFFFFF 0x7FFFFFFF 0x7FFFFFFF 0xBFFFFFFE) = some ([], false) ∧
+    summary (madHi "hi.sat.s32" 0x80000000 0x7FFFFFFF 0x80000000 0x80000000) = some ([], true) ∧
+    summary (madHi "hi.sat.s32" 0x80000000 0x7FFFFFFF 0x80000000 0x40000000) = some ([], false) ∧
+    summary (madHi "hi.sat.s32" 0xFFFFFFFE 0x40000000 3 2) = some ([], true) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
 def bfeU32 (v : Nat) : String := prog "  mov.u32 %r1, 0x12345678;\n  bfe.u32 %r9, %r1, 8, 8;\n" v
 
 theorem bfe_u32 : summary (bfeU32 0x56) = some ([], true) ∧ summary (bfeU32 0x78) = some ([], false) := by
@@ -365,6 +383,21 @@ theorem prmt_generic : summary (prmtG 0x7531 0x88664422) = some ([], true) ∧
     summary (prmtG 0x00FB 0x1111FF00) = some ([], true) ∧ summary (prmtG 0x00FB 0x11118844) = some ([], false) := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
 
+/-- `prmt`'s modes take `c`'s two low bits `k` and the row `k` of the mode's table (S:17462–17463, S:17487–17735; `a =
+0x33221100`, `b = 0x77665544`, so byte `i` is `0x11·i`): `.f4e` at `c = 0xFFFFFFF5` (`k = 1`) gives bytes 1–4,
+`0x44332211`, not the generic form's reading of `c`'s nibbles as selectors (`0x00000055`); each mode's row as its
+table gives it, `.b4e` at 1 and 3, `.rc8` at 2, `.ecl` at 1, `.ecr` at 2 and `.rc16` at 1 and 2. -/
+def prmtM (m : String) (c v : Nat) : String :=
+  prog s!"  mov.u32 %r1, 0x33221100;\n  mov.u32 %r2, 0x77665544;\n  prmt.b32.{m} %r9, %r1, %r2, {c};\n" v
+
+theorem prmt_modes : summary (prmtM "f4e" 0xFFFFFFF5 0x44332211) = some ([], true) ∧
+    summary (prmtM "f4e" 0xFFFFFFF5 0x00000055) = some ([], false) ∧ summary (prmtM "f4e" 3 0x66554433) = some ([], true) ∧
+    summary (prmtM "b4e" 1 0x66770011) = some ([], true) ∧ summary (prmtM "b4e" 3 0x00112233) = some ([], true) ∧
+    summary (prmtM "rc8" 2 0x22222222) = some ([], true) ∧ summary (prmtM "ecl" 1 0x33221111) = some ([], true) ∧
+    summary (prmtM "ecr" 2 0x22221100) = some ([], true) ∧ summary (prmtM "rc16" 1 0x33223322) = some ([], true) ∧
+    summary (prmtM "rc16" 2 0x11001100) = some ([], true) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
 def bfindU32 (v : Nat) : String := prog "  mov.u32 %r1, 0x00010000;\n  bfind.u32 %r9, %r1;\n" v
 
 theorem bfind_u32 : summary (bfindU32 16) = some ([], true) ∧ summary (bfindU32 15) = some ([], false) := by
@@ -395,6 +428,77 @@ def lop3Table (v : Nat) : String :=
   prog "  mov.u32 %r1, 0xF0;\n  mov.u32 %r2, 0xCC;\n  mov.u32 %r3, 0xAA;\n  lop3.b32 %r9, %r1, %r2, %r3, 0xF0;\n" v
 
 theorem lop3_table : summary (lop3Table 0xF0) = some ([], true) ∧ summary (lop3Table 0xAA) = some ([], false) := by
+  constructor <;> native_decide
+
+/-- `lop3.BoolOp`'s predicate is `(d != 0) BoolOp q` (S:16380): `a & b & c` (`0x80`) of `1, 1, 1` is 1, so `.or` with
+a false `q` gives true and `.and` with a true one true; of `1, 1, 0` it is 0, so `.and` gives false even with `q`
+true; the sink `_` takes `d` (S:16382–16383). `%r9` is the predicate, 1 or 0, plus twice `d`. -/
+def lop3P (op c q v : Nat) : String :=
+  prog (s!"  mov.u32 %r1, 1;\n  mov.u32 %r3, {c};\n  setp.eq.u32 %p1, %r1, {q};\n" ++
+    s!"  lop3.{if op == 0 then "or" else "and"}.b32 %r4|%p2, %r1, %r1, %r3, 0x80, %p1;\n  lop3.and.b32 _|%p3, %r1, %r1, %r3, 0x80, %p1;\n" ++
+    "  selp.u32 %r5, 1, 0, %p2;\n  shl.b32 %r6, %r4, 1;\n  add.u32 %r9, %r5, %r6;\n") v
+
+/-- `!q`, which ptxas 13.3 takes, is `q`'s complement: with `d` 1, `.and` gives `!q`, 1 where `q` is false. -/
+def lop3N (q v : Nat) : String :=
+  prog (s!"  mov.u32 %r1, 1;\n  setp.eq.u32 %p1, %r1, {q};\n  lop3.and.b32 %r4|%p2, %r1, %r1, %r1, 0x80, !%p1;\n" ++
+    "  selp.u32 %r9, 1, 0, %p2;\n") v
+
+theorem lop3_neg : summary (lop3N 0 1) = some ([], true) ∧ summary (lop3N 0 0) = some ([], false) ∧
+    summary (lop3N 1 0) = some ([], true) ∧ summary (lop3N 1 1) = some ([], false) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+theorem lop3_pred : summary (lop3P 0 1 0 3) = some ([], true) ∧ summary (lop3P 0 1 0 2) = some ([], false) ∧
+    summary (lop3P 1 1 1 3) = some ([], true) ∧ summary (lop3P 1 0 1 0) = some ([], true) ∧
+    summary (lop3P 1 0 1 1) = some ([], false) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- `setp`'s combining forms and second destination follow `t = (a CmpOp b) ? 1 : 0; p = BoolOp(t, c); q =
+BoolOp(!t, c)` (S:15729–15731); `%r9` is `p + 2q`, with `%p1` true, `%p2` false and `3 < 5`. `!c` negates `c`
+(`setp_neg`: 1, not 0); `q` is `BoolOp(!t, c)`, not `!p` (`setp_q`: 0, not 2); `c` is read before `p` is written, so a
+`p` naming `c` leaves `q` the old `c`'s (`setp_alias`: 2, not 0); without `.BoolOp`, `q` is `!t`, true when an
+operand is NaN, not the reversed comparison (`setp_nan`: 2, not 0). `set`'s combined result is `1.0` or all ones
+(S:15630–15635): `.xor` of a true comparison with a true `c` is 0 (`set_xor`), `.or` of a false one with a true `c`
+`1.0f` (`set_or`). -/
+def setpC (line : String) (v : Nat) : String :=
+  prog (s!"  mov.u32 %r1, 3;\n  mov.u32 %r2, 5;\n  setp.eq.u32 %p1, %r1, 3;\n  setp.ne.u32 %p2, %r1, 3;\n{line}" ++
+    "  selp.u32 %r4, 1, 0, %p3;\n  selp.u32 %r5, 2, 0, %p4;\n  add.u32 %r9, %r4, %r5;\n") v
+
+theorem setp_neg : summary (setpC "  setp.lt.and.s32 %p3|%p4, %r1, %r2, !%p2;\n" 1) = some ([], true) ∧
+    summary (setpC "  setp.lt.and.s32 %p3|%p4, %r1, %r2, !%p2;\n" 0) = some ([], false) := by
+  constructor <;> native_decide
+
+theorem setp_q : summary (setpC "  setp.lt.and.s32 %p3|%p4, %r1, %r2, %p2;\n" 0) = some ([], true) ∧
+    summary (setpC "  setp.lt.and.s32 %p3|%p4, %r1, %r2, %p2;\n" 2) = some ([], false) := by
+  constructor <;> native_decide
+
+theorem setp_alias :
+    summary (setpC "  setp.eq.u32 %p3, %r1, 3;\n  setp.lt.and.s32 %p3|%p4, %r2, %r1, %p3;\n" 2) = some ([], true) ∧
+    summary (setpC "  setp.eq.u32 %p3, %r1, 3;\n  setp.lt.and.s32 %p3|%p4, %r2, %r1, %p3;\n" 0) = some ([], false) := by
+  constructor <;> native_decide
+
+/-- The guard is read once (S:7741–7745): `@%p1 setp.gt.s32 %p1|%p2, 3, 5` writes `%p1` false and `%p2` true, 2, not
+`%p2` left false by a guard re-read after `p`'s write. -/
+theorem setp_guard :
+    summary (setpC "  setp.eq.u32 %p3, %r1, 3;\n  setp.ne.u32 %p4, %r1, 3;\n  @%p3 setp.gt.s32 %p3|%p4, %r1, %r2;\n" 2) =
+      some ([], true) ∧
+    summary (setpC "  setp.eq.u32 %p3, %r1, 3;\n  setp.ne.u32 %p4, %r1, 3;\n  @%p3 setp.gt.s32 %p3|%p4, %r1, %r2;\n" 0) =
+      some ([], false) := by
+  constructor <;> native_decide
+
+theorem setp_nan :
+    summary (setpC "  mov.f32 %f1, 0f7FC00000;\n  setp.lt.f32 %p3|%p4, %f1, 0f3F800000;\n" 2) = some ([], true) ∧
+    summary (setpC "  mov.f32 %f1, 0f7FC00000;\n  setp.lt.f32 %p3|%p4, %f1, 0f3F800000;\n" 0) = some ([], false) := by
+  constructor <;> native_decide
+
+def setC (line : String) (v : Nat) : String :=
+  prog (s!"  mov.f32 %f1, 0f3F800000;\n  mov.f32 %f2, 0f40000000;\n  mov.u32 %r1, 3;\n  setp.eq.u32 %p1, %r1, 3;\n{line}") v
+
+theorem set_xor : summary (setC "  set.lt.xor.u32.f32 %r9, %f1, %f2, %p1;\n" 0) = some ([], true) ∧
+    summary (setC "  set.lt.xor.u32.f32 %r9, %f1, %f2, %p1;\n" 0xFFFFFFFF) = some ([], false) := by
+  constructor <;> native_decide
+
+theorem set_or : summary (setC "  set.gt.or.f32.f32 %f3, %f1, %f2, %p1;\n  mov.b32 %r9, %f3;\n" 0x3F800000) = some ([], true) ∧
+    summary (setC "  set.gt.or.f32.f32 %f3, %f1, %f2, %p1;\n  mov.b32 %r9, %f3;\n" 1) = some ([], false) := by
   constructor <;> native_decide
 
 /-! ## Pack, unpack, `selp.f32` -/
@@ -459,6 +563,17 @@ theorem tanh_near :
 /-- An approximate computation reads its sources: a never-written one faults (D82). -/
 theorem approx_unwritten :
     mark (prog "  ex2.approx.f32 %f2, %f1;\n  mov.b32 %r9, %f2;\n" 0) = some ("PASS", "bad [undefined], outcome admitted") := by
+  native_decide
+
+/-- `nanosleep.u32 t` is its read of `t` (S:46307–46318): with `t` written, the program runs on (`nanosleep_runs`, also
+guarded); with `t` never written, it is undefined (D82), as an `approx` source is (`nanosleep_unwritten`). -/
+theorem nanosleep_runs :
+    summary (prog "  mov.u32 %r1, 100;\n  nanosleep.u32 %r1;\n  setp.eq.u32 %p1, %r1, 100;\n  @%p1 nanosleep.u32 7;\n  mov.u32 %r9, 1;\n" 1) =
+      some ([], true) := by
+  native_decide
+
+theorem nanosleep_unwritten :
+    mark (prog "  nanosleep.u32 %r5;\n  mov.u32 %r9, 1;\n" 1) = some ("PASS", "bad [undefined], outcome admitted") := by
   native_decide
 
 /-- Thread 0 stores `y[i]`, `i` computed from `%r1`'s value by `rem 4`; thread 32 stores `y[3]`: a data race when `i` is 3
@@ -645,6 +760,15 @@ theorem havoc_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.h
 #print axioms shf_r_clamp
 #print axioms shf_r_wrap
 #print axioms prmt_generic
+#print axioms prmt_modes
+#print axioms mad_hi
+#print axioms lop3_pred
+#print axioms setp_neg
+#print axioms setp_q
+#print axioms setp_alias
+#print axioms setp_nan
+#print axioms set_xor
+#print axioms set_or
 #print axioms bfind_u32
 #print axioms bfind_shiftamt
 #print axioms bfind_zero
@@ -657,9 +781,13 @@ theorem havoc_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.h
 #print axioms tanh_near
 #print axioms approx_near
 #print axioms approx_unwritten
+#print axioms nanosleep_runs
+#print axioms nanosleep_unwritten
 #print axioms cvta_to_global
 #print axioms cvta_global
 #print axioms unpack_b16
 #print axioms havoc_width
+#print axioms setp_guard
+#print axioms lop3_neg
 
 end Lachesis.Alu

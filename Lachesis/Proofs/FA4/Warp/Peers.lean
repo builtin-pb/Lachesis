@@ -27,8 +27,8 @@ theorem peer_done (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     (hle : l ≤ k) (hn : ¬G.blocks a) : D a := by
   by_contra hna
   obtain ⟨q,hq,rfl | hpo⟩ := hh.2.2.2.1 a ⟨_,_,_,_,ha⟩ hna
-  · exact hn hq.2.2.1
-  obtain ⟨z,r,k',x,he⟩ := hq.1
+  · exact hn hq.2.1
+  obtain ⟨z,r,k',x,he⟩ := hq.thread
   obtain ⟨i',_,_,rfl,_,_⟩ := hx.upTo.own_at he
   obtain ⟨rfl,hl⟩ := hx.upTo.po_at hpo he ha
   have hq' : At f G _ (f.pos _ i') k' q := ⟨_,_,hx.upTo.own_lt he,rfl,he⟩
@@ -61,7 +61,7 @@ private theorem peer_reaches (h : ProgressPoints d f)
     exact (hn (h' ⟨s,hx',he'⟩)).elim
   push Not at he
   obtain ⟨q,hq,hth⟩ := he
-  obtain ⟨z,r,k',y,he⟩ := hq.1
+  obtain ⟨z,r,k',y,he⟩ := hq.thread
   simp [Exec.thOf,he] at hth
   subst z
   obtain ⟨j',_,_,rfl,_,_⟩ := hx.upTo.own_at he
@@ -70,7 +70,7 @@ private theorem peer_reaches (h : ProgressPoints d f)
   rcases Point.trichotomy (f.pos u j') p with hl | heq | hg
   · exact (Nat.not_lt_of_ge (hm _ hq) (hk.before hq' hb hu hw (.inl hl))).elim
   · refine ⟨j',hj',heq,fun _ _ _ _ => ?_⟩
-    have hblk := hq.2.2.1
+    have hblk := hq.2.1
     cases y <;> try simp [Exec.blocks,Exec.acc?,he] at hblk
     exact ⟨_,_,_,he⟩
   · obtain ⟨j,hj,hpos⟩ := hp.prior hj' hg

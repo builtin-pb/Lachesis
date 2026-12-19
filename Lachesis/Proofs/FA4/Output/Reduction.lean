@@ -46,6 +46,8 @@ theorem score_piece (hv : TileShape ℓ d) (ht : Engine f c t)
     rw [b.at_mul false hk]
     change HEq (Mma.arith _ ℓ.arch) _
     rw [H.book.input.contract.arch]
+    dsimp [Mma.arith, Part.op, qk]
+    rw [show MmaKind.f16.k = 16 by decide]
     rfl
   · intro A ha
     unfold x at ha

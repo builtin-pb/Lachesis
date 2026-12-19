@@ -107,7 +107,7 @@ theorem cell_fed : G.FedAt (.cell c row col) := by
   · exact (Bool.false_ne_true (ho.symm.trans h.modifies.2.2)).elim
   obtain ⟨_,_,_,x,hx,hwr,hlx,hne,hb⟩ := h.cover M hl hr
   by_cases hinit : G.IsInit w
-  · exact .inr (.inr ⟨x,hwr,hlx,H.admitted.wf.co_init _ _ hinit hw hwr ⟨_,hwl,hlx⟩
+  · exact .inr (.inr ⟨x,hwr,hlx,H.admitted.wf.co_init _ _ hinit hwr ⟨_,hwl,hlx⟩
       (by rintro rfl; exact untied hx hinit),hne,hb⟩)
   rcases H.cell hinit hwl with hs | ⟨_,_,_,h'⟩
   · cases hs with
@@ -141,7 +141,7 @@ private theorem free_reads (ht : Lead c t)
     (prior_reached (H.trace.prior ht.warp).1 (ha.position H.events.upTo).reached entry_lt_drain)
   have hn := Exec.not_nc_writes (ha.wr rfl)
   have hr : ∃ n, G.rv a = .num n := by
-    apply ((H.admitted.wf.rv_wf a (ha.rd rfl) ha.ni).2 ?_).1.imp fun _ h => h.1
+    apply (H.admitted.wf.rv_wf a (ha.rd rfl)).number
     intro y l hrf
     obtain ⟨hw,_,hl,h⟩ := H.admitted.wf.rf_wf y l a hrf
     have hx' : G.In x l := by rw [Exec.In,hx.fp,←ha.fp]; exact h
@@ -197,7 +197,7 @@ theorem cell_defined (hf : G.Fed) (hi : ¬G.IsInit a)
   have read {i fp o y} (he : G.ev a = .unit i ⟨fp,.read .weak (.feed o) y⟩) :
       ∀ x ∈ G.acc? a, x.2.defined := by
     obtain ⟨n,hv⟩ := hf.value H.admitted (r := a)
-      (by simp [Exec.Reads,Exec.acc?,he,Op.reads]) hi
+      (by simp [Exec.Reads,Exec.acc?,he,Op.reads])
       (by simp [Exec.obj,Exec.acc?,he,Op.obj]) (by simp [Exec.IsNc,he])
     simp [Exec.rv,Exec.acc?,he,Op.rv?] at hv
     rw [hv] at he
@@ -216,14 +216,14 @@ theorem cell_reuse (hco : G.co a b)
   obtain ⟨ha,_,hov⟩ := H.admitted.wf.co_wf _ _ hco
   have hne : a ≠ b := by rintro rfl; exact H.admitted.wf.co_irrefl _ hco
   have hi' : ¬G.IsInit b := fun hi => H.admitted.co_cycle hco
-    (H.admitted.wf.co_init b a hi hw.1 ha ⟨_,hl',hl⟩ hne.symm)
+    (H.admitted.wf.co_init b a hi ha ⟨_,hl',hl⟩ hne.symm)
   rcases H.cell hi' hl' with h | ⟨u,p,i,h⟩
   · exact (hw.2 h.modifies.2.1).elim
   by_cases hi : G.IsInit a
   · obtain ⟨t,ht,hp,hb⟩ := H.granted M h hl'
     obtain ⟨_,x,_,_,_,hx,_⟩ := H.grant ht hp
     have hx' := rect_in hx hl' h
-    exact ⟨x,H.admitted.wf.co_init _ _ hi ha (hx.wr rfl) ⟨_,hl,hx'⟩
+    exact ⟨x,H.admitted.wf.co_init _ _ hi (hx.wr rfl) ⟨_,hl,hx'⟩
       (by rintro rfl; exact hx.ni hi),H.admitted.co_of_cause (hx.wr rfl) hw.1 ⟨_,hx',hl'⟩
         (hx.ne_touch h) (hb hx)⟩
   rcases H.cell hi hl with hs | ⟨_,_,_,h'⟩

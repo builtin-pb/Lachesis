@@ -124,11 +124,11 @@ private theorem is_signal {y : Access Loc E .unit}
     {R : Type} {name : E → R} {fp : List Loc} {n : Nat} {tx : Int} {v : Val}
     (he : G.ev a = .unit b y)
     (hmap : (⟨y.fp,y.op.mapR name⟩ : Access Loc R .unit) = .signal fp (.mb n tx) v) :
-    G.issueOf a = some b ∧ G.IsSignal a ∧ G.mbUpdate a := by
+    G.issueOf a = some b ∧ G.obj a ∧ G.mbUpdate a := by
   obtain ⟨_,op⟩ := y
   cases op <;> simp [Access.signal,Op.mapR] at hmap
   rcases hmap with ⟨rfl,rfl,rfl,rfl,rfl⟩
-  exact ⟨by simp [Exec.issueOf,he],⟨_,_,he,rfl⟩,.inl ⟨n,tx,by simp [Exec.upd?,Exec.acc?,he]⟩⟩
+  exact ⟨by simp [Exec.issueOf,he],Exec.obj_unit he,.inl ⟨n,tx,by simp [Exec.upd?,Exec.acc?,he]⟩⟩
 
 private theorem project_unit (hx : (ℓ.prog d).ExecutesUpTo runs G) (ht : Trace d f)
     {y : Access Loc E .unit} (he : G.ev a = .unit b y) : Projection f G a := by

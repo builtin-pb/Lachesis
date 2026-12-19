@@ -344,13 +344,23 @@ theorem mmaSyncOuts_none {x : Numerics.Key} {f : (a b : { xs : List Nat // xs.le
   have hc : (matrixCoord env.lane false m hh).2 / 2 < 8 := by simp [matrixCoord]; omega
   dsimp only
   generalize matrixCoord env.lane false m hh = mc at hc ⊢
-  refine bind_isSome (mapM_isSome fun k _ => ?_) fun _ => bind_isSome (mapM_isSome fun k _ => ?_) fun _ => rfl
-  all_goals split <;> (try refine bind_isSome ?_ fun _ => bind_isSome ?_ fun _ => rfl)
-  all_goals split
-  all_goals first
-    | exact bind_isSome (hq _) fun _ => rfl
-    | (rename_i hne; exact (hne _ _ (List.length_eq_one_iff.1
-        (matrixCoord_one _ _ (Nat.mod_lt _ (by omega)) _ (by omega))).choose_spec).elim)
+  have found {α} {xs : List α} (he : xs.length = 1) : xs.head?.isSome := by
+    obtain ⟨_, rfl⟩ := List.length_eq_one_iff.1 he
+    rfl
+  have line {n} {g : Fin n → Option Nat} (ht : ∀ i, (g i).isSome) : (Vector.ofFnM g).isSome := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Vector.ofFnM_succ']
+      exact bind_isSome (ht 0) fun _ => bind_isSome (ih fun i => ht i.succ) fun _ => rfl
+  refine bind_isSome (line fun k => ?_) fun _ => bind_isSome (line fun k => ?_) fun _ => rfl
+  all_goals split <;> (try refine bind_isSome ?_ fun (_ : Nat) => bind_isSome ?_ fun _ => rfl)
+  all_goals
+    apply bind_isSome
+    · rw [← List.head?_filter]
+      exact found (matrixCoord_one _ _ (Nat.mod_lt _ (by omega)) _ (by omega))
+    · rintro ⟨q,h⟩
+      exact bind_isSome (hq q) fun _ => rfl
 
 set_option maxHeartbeats 1000000 in
 /-- **An instruction's step that faults** is a rendezvous that failed its checks, arm by arm, and sets only the fault bit. -/

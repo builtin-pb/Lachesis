@@ -30,8 +30,8 @@ theorem protect_base {c : Nat} {l : Loc} (hl : l ∈ FA4.slot c) :
     exact Bool.false_ne_true ((H.base_write hl hw ha).1.symm.trans ho)
   · obtain ⟨_,_,rfl⟩ := List.mem_map.mp hl
     intros; rw [H.events.space]; exact fun h => nomatch h
-  · rintro _ _ ⟨_,hi,ha,_,hn⟩
-    exact (hn (H.base_local hl hi ha)).elim
+  · intro _ _ remote
+    exact (remote.2.2.2 (H.base_local hl remote.not_init remote.2.1)).elim
 
 theorem protect_cell (M : Matrix.Execution d f G) (c row col : Nat) :
     G.Protected (.cell c row col) ((ℓ.prog d).Complete runs) := by
@@ -42,7 +42,7 @@ theorem protect_cell (M : Matrix.Execution d f G) (c row col : Nat) :
     obtain ⟨x,hx,hx'⟩ := H.cell_reuse M hco ha hb ho hw
     exact hn x hx hx'
   · intros; rw [H.events.space]; exact fun h => nomatch h
-  · rintro _ _ ⟨_,hi,ha,_,hn⟩
-    exact (hn (H.cell_local hi ha)).elim
+  · intro _ _ remote
+    exact (remote.2.2.2 (H.cell_local remote.not_init remote.2.1)).elim
 
 end Lachesis.FA4.Allocator.Context

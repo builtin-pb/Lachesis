@@ -25,8 +25,8 @@ cluster barrier's rounds (`TState.clu`) itself, at run time.
   address `[r+k]` is the sum at the register's width, `k` a signed 32-bit displacement (S:5588–5595; `Src.disp`,
   `memOf`). A shared address is not truncated to 32 bits (S:5616–5618, S:5626–5627).
 * **Generic addresses** (`Vars.locateIn`, D-BASE). The cluster's shared window and the `.local` window name their bytes,
-  the executing thread's in `.local` (S:2840–2842, S:3066–3069, S:5653–5661; T966, T982); the `.param` window names none
-  (D-PWIN); any other generic address is global (S:5655–5657).
+  the executing thread's in `.local` (S:2840–2842, S:3066–3069, S:5653–5661; T966, T982); the `.param` window names no
+  parameter byte (D-PWIN). Any other generic address is global (S:5655–5657).
 * **A `try_cancel` response's fields** (`clcAnswer`).
 -/
 
@@ -166,9 +166,6 @@ structure Decoded where
   /-- The launch's clusters (`LitmusFile.buildLaunch`: the `grid` and `cluster` lines or `.reqnctapercluster`,
   S:49952). -/
   clusters : Clusters
-  /-- What a `try_cancel`'s response says (`Prog.answer`): its "16-byte opaque value" (S:30373–30376) read in the B300's
-  layout (D75, `clcAnswer`). -/
-  answer : Nat → Option (Option Nat)
 
 /-! ## Variables and addresses -/
 
@@ -181,12 +178,12 @@ structure Var where
   base : Nat
   size : Nat
   align : Nat
-  /-- Its initializer's bytes (globals), in order from its first. -/
-  init : List Nat := []
+  /-- Its initializer's bytes (globals, S:4179–4181, S:6815), in order from its first. -/
+  init : List (Fin 256) := []
   deriving Repr, Inhabited
 
-/-- A variable's initial byte `b`: its initializer's, or 0 where it gives none (S:4179–4181), taken modulo 256. -/
-def Var.initByte (v : Var) (b : Nat) : Nat := v.init.getD b 0 % 256
+/-- Given the initializer bytes packed by `PTX.buildLayout`, supply 0 where omitted (S:4179–4181). -/
+def Var.initByte (v : Var) (b : Nat) : Fin 256 := v.init.getD b 0
 
 /-- The program's variables. -/
 structure Vars where
@@ -284,9 +281,10 @@ gives it no address (S:5652–5661).
 
 Departure from PTX (choice, looser): D-BASE. Each generic window lies at one base for every program and context: the
 cluster's shared window at `2^40` (`sharedGeneric`), the kernel `.param` window at `2^42` (`paramGeneric`) and the
-thread-relative `.local` window at `2^44` (`localGeneric`). Each lies above the one before and above every global
-(`Vars.of`), and each is as long as its space, the shared window `PTX.ctaSharedWindow` bytes for each CTA of the cluster
-(`genericWindow`). So `cvta` of a `.shared`, `.param` or `.local` address adds its window's base, and a program that
+thread-relative `.local` window at `2^44` (`localGeneric`). Each is as long as its space, the shared window `PTX.ctaSharedWindow`
+bytes for each CTA of the cluster (`genericWindow`). These bases are above the declared globals for up to
+`(2^40 - 2^32) / slotSize` global slots (`Vars.of`). The reader does not bound their number, and launch allocations
+can lie higher (`KLaunch.Admits`). So `cvta` of a `.shared`, `.param` or `.local` address adds its window's base, and a program that
 reads a converted address's value, or asks `isspacep` of an address, rests on these bases. The model answers `isspacep`
 by these windows and their lengths: `.shared::cta` gives 1 for any address in the executing CTA's part, where PTX gives
 1 "only if the address is of a variable declared in the executing CTA" (S:19492–19493). PTX: S:5652–5661, S:3101–3104
@@ -296,14 +294,12 @@ back (`cvta`). -/
 def sharedGeneric : Nat := 2 ^ 40
 
 /-- The generic address of the kernel `.param` window, which PTX does not give (S:5652–5661). `cvta.param` puts a
-parameter's address there (`cvta`), and the launch its tensor maps (`tmapOf`); an address there names no byte (D-PWIN,
-`Vars.locateIn`). It is one base for every program and context, above `sharedGeneric` and every global (D-BASE, at
-`sharedGeneric`). -/
+parameter's address there (`cvta`), and the launch its tensor maps (`tmapOf`); an address there names no parameter byte (D-PWIN,
+`Vars.locateIn`). One base for every program and context (D-BASE, at `sharedGeneric`). -/
 def paramGeneric : Nat := 2 ^ 42
 
 /-- The generic address of the thread-relative `.local` window. Generic addressing maps a window of `.local` memory, and
-PTX gives it no address (S:2840–2842, S:5653–5661). It is one base for every program and context, above `paramGeneric`,
-`sharedGeneric` and every global (D-BASE, at `sharedGeneric`). -/
+PTX gives it no address (S:2840–2842, S:5653–5661). One base for every program and context (D-BASE, at `sharedGeneric`). -/
 def localGeneric : Nat := 2 ^ 44
 
 /-- The generic window of state space `s` for `n` CTAs: its base and its size. "Each window is defined by a window base
@@ -334,11 +330,12 @@ match the state space of the address operand, otherwise the behavior is undefine
 "truncated if the register width exceeds the state space address width for the target architecture" (S:5616–5618). For a
 number no shared address can be, the model takes the mismatch rule, the stricter one.
 
-Departure from PTX (choice, stricter): D-PWIN. A `.global` or generic address in the `.param` window names no byte. PTX
-says that "the kernel parameter space window is always contained within the global space window", and that a generic
+Departure from PTX (choice, stricter): D-PWIN. A `.global` or generic address in the `.param` window names no parameter
+byte. PTX says that "the kernel parameter space window is always contained within the global space window", and that a generic
 address there "maps to an address in the underlying state space by subtracting the window base" (S:3102–3104,
 S:5658–5661). Here a parameter is read by `ld.param` alone, and its window's address (`cvta.param`, `paramGeneric`)
-names only the tensor map the launch places there (`Env.tmap`). So no instruction writes a kernel parameter, as none may
+can name the tensor map the launch places there (`Env.tmap`). A kernel launch can also place an independent heap
+allocation there (`KLaunch.locate`). So no instruction writes a kernel parameter, as none may
 (S:2921–2924, S:3112–3115): `st.param` is refused by name (`Memory.lean`'s `st`), and `atom` and `red` on `.param` are
 refused. Nor can a store whose address the model's unstated No Thin Air leaves free (D-NTA) justify itself by writing
 the pointer it was loaded from (`litmus/operands/param-pointer-stores-justify-each-other`). PTX: S:3102–3104,
@@ -446,7 +443,7 @@ def launched : List PTX.SReg :=
 
 /-- What a decode reads with a warning, counted for the tools to print (`Runner.warnings`) and carried by the decode
 (`KDecoded.warned`, `LitmusRead.warned`): the floating-point `add`, `sub` and `mul` without a rounding modifier, each
-read as its `.rn` form computed alone (D-UNF, `Compute.lean`'s `fltBin`); the unguarded `bra.uni`s, each read exactly as
+read as its `.rn` form computed alone (D-UNF, `Compute.lean`'s `fltArith`); the unguarded `bra.uni`s, each read exactly as
 `bra`; and the guarded ones, each read as the guarded `bra` under D-UNI's premise (`Table.lean`'s `bra`). -/
 structure Warned where
   unfused : Nat := 0
@@ -464,7 +461,7 @@ abbrev DM := StateT DState (Except String)
 /-- A register by its id: its number, a new one at its first appearance. -/
 def regOf (id : Nat) : DM Reg := do
   let rs := (← get).regs
-  let k := (rs.idxOf? (some id)).getD rs.length
+  let k := rs.idxOf (some id)
   if k == rs.length then modify fun st => { st with regs := rs ++ [some id] }
   pure k
 
@@ -522,9 +519,9 @@ def tmapOf (V : Vars) (names : Array String) (d : PTX.TmapDecl) : Except String 
   let raw : List PTX.Ty := [.b 32, .b 64, .u 8, .u 16, .u 32, .s 32, .u 64, .s 64, .f Float.f16 1, .f Float.bf16 1,
     .f Float.f32 1, .f Float.f64 1]
   let n := d.dims.length
-  if (V.byId names d.tensor).all (·.space != .global) then
+  let some t := (V.byId names d.tensor).filter (·.space == .global) |
     throw "refused: a tensor map over a variable outside .global (S:4382–4383, S:22224–22274, S:22305–22306; T1434)"
-  let (some p, some t) := (V.byId names d.varId, V.byId names d.tensor) | throw "not covered: a tensor map's variables"
+  let some p := V.byId names d.varId | throw "not covered: a tensor map's variables"
   if p.space != .param || p.size < 128 || !raw.contains d.ty || d.box.length != n ||
     d.steps.length != n || d.strides.length + 1 != n then
     throw s!"not covered: tensor map {p.name}"

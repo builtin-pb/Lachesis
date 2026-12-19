@@ -1,0 +1,34 @@
+Fri Dec 18 02:40:08 AM EST 2026
+7, NVIDIA B300 SXM6 AC, 78848 MiB, 620.70.10
+== b-13.3
+clusters 74, trials per cluster per launch 100000, reps 3, one-shot spin 0..6000 cycles
+V0 relaxed loop; ld.ca (control)                           seed 12345 trials 7400000 true 7400000 stale_among_true 7400000 newer 0 warmup_old 7399446
+V1 relaxed loop; fence.acquire.cluster; ld.ca              seed 12345 trials 7400000 true 7400000 stale_among_true 0 newer 0 warmup_old 0
+V2 relaxed loop; fence.acquire.cta; ld.ca (scope control)  seed 12345 trials 7400000 true 7400000 stale_among_true 7394884 newer 0 warmup_old 7394798
+V3 one-shot relaxed; @p fence.acquire.cluster; ld.ca       seed 12345 trials 7400000 true 2210492 stale_among_true 0 newer 0 warmup_old 5185168
+V4 one-shot relaxed; fence.acquire.cluster; ld.ca          seed 12345 trials 7400000 true 2210273 stale_among_true 0 newer 0 warmup_old 0
+V5 one-shot relaxed; ld.ca (control)                       seed 12345 trials 7400000 true 2212612 stale_among_true 2211921 newer 0 warmup_old 7395928
+V6 acquire.cluster loop; ld.ca (reference)                 seed 12345 trials 7400000 true 7400000 stale_among_true 0 newer 0 warmup_old 0
+V0 relaxed loop; ld.ca (control)                           seed 13345 trials 7400000 true 7400000 stale_among_true 7400000 newer 0 warmup_old 7399488
+V1 relaxed loop; fence.acquire.cluster; ld.ca              seed 13345 trials 7400000 true 7400000 stale_among_true 0 newer 0 warmup_old 0
+V2 relaxed loop; fence.acquire.cta; ld.ca (scope control)  seed 13345 trials 7400000 true 7400000 stale_among_true 7394730 newer 0 warmup_old 7394646
+V3 one-shot relaxed; @p fence.acquire.cluster; ld.ca       seed 13345 trials 7400000 true 2211462 stale_among_true 0 newer 0 warmup_old 5185428
+V4 one-shot relaxed; fence.acquire.cluster; ld.ca          seed 13345 trials 7400000 true 2211105 stale_among_true 0 newer 0 warmup_old 0
+V5 one-shot relaxed; ld.ca (control)                       seed 13345 trials 7400000 true 2213982 stale_among_true 2213288 newer 0 warmup_old 7396078
+V6 acquire.cluster loop; ld.ca (reference)                 seed 13345 trials 7400000 true 7400000 stale_among_true 0 newer 0 warmup_old 0
+V0 relaxed loop; ld.ca (control)                           seed 14345 trials 7400000 true 7400000 stale_among_true 7400000 newer 0 warmup_old 7399324
+V1 relaxed loop; fence.acquire.cluster; ld.ca              seed 14345 trials 7400000 true 7400000 stale_among_true 0 newer 0 warmup_old 0
+V2 relaxed loop; fence.acquire.cta; ld.ca (scope control)  seed 14345 trials 7400000 true 7400000 stale_among_true 7399750 newer 0 warmup_old 7399676
+V3 one-shot relaxed; @p fence.acquire.cluster; ld.ca       seed 14345 trials 7400000 true 2210323 stale_among_true 0 newer 0 warmup_old 5187083
+V4 one-shot relaxed; fence.acquire.cluster; ld.ca          seed 14345 trials 7400000 true 2209428 stale_among_true 0 newer 0 warmup_old 0
+V5 one-shot relaxed; ld.ca (control)                       seed 14345 trials 7400000 true 2212045 stale_among_true 2211112 newer 0 warmup_old 7394302
+V6 acquire.cluster loop; ld.ca (reference)                 seed 14345 trials 7400000 true 7400000 stale_among_true 0 newer 0 warmup_old 0
+TOTAL V0 relaxed loop; ld.ca (control)                           trials 22200000 true 22200000 stale_among_true 22200000 newer 0 warmup_old 22198258
+TOTAL V1 relaxed loop; fence.acquire.cluster; ld.ca              trials 22200000 true 22200000 stale_among_true 0 newer 0 warmup_old 0
+TOTAL V2 relaxed loop; fence.acquire.cta; ld.ca (scope control)  trials 22200000 true 22200000 stale_among_true 22189364 newer 0 warmup_old 22189120
+TOTAL V3 one-shot relaxed; @p fence.acquire.cluster; ld.ca       trials 22200000 true 6632277 stale_among_true 0 newer 0 warmup_old 15557679
+TOTAL V4 one-shot relaxed; fence.acquire.cluster; ld.ca          trials 22200000 true 6630806 stale_among_true 0 newer 0 warmup_old 0
+TOTAL V5 one-shot relaxed; ld.ca (control)                       trials 22200000 true 6638639 stale_among_true 6636321 newer 0 warmup_old 22186308
+TOTAL V6 acquire.cluster loop; ld.ca (reference)                 trials 22200000 true 22200000 stale_among_true 0 newer 0 warmup_old 0
+rc=0
+Fri Dec 18 02:40:18 AM EST 2026

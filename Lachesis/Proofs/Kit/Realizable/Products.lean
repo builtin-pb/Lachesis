@@ -76,18 +76,6 @@ theorem sync_lt {elt acc : Float.Fmt} {arch : Nat}
     exact half_round_lt h
   · exact dot_lt rfl hc hv
 
-private theorem half_input (w : Nat) (cs : List Nat) (j : Nat) :
-    ((cs.flatMap fun y => (List.range (32 / w)).map fun i => bits y (w * i) w).getD j 0) < 2 ^ w := by
-  rw [List.getD_eq_getElem?_getD]
-  generalize h : (List.flatMap _ _)[j]? = z
-  cases z with
-  | none => exact Nat.two_pow_pos _
-  | some n =>
-    have hn := List.mem_of_getElem? h
-    simp only [List.mem_flatMap,List.mem_map] at hn
-    obtain ⟨_,_,_,_,rfl⟩ := hn
-    exact Nat.mod_lt _ (Nat.two_pow_pos _)
-
 /-- Four results on a sync instance. The guard remains satisfiable even
 when a supplier is absent and the instruction will fault. -/
 theorem sync_words {L R : Type} (env : Env R L) (elt acc : Float.Fmt)
@@ -103,17 +91,31 @@ theorem sync_words {L R : Type} (env : Env R L) (elt acc : Float.Fmt)
     simp
   | some es =>
     unfold mmaSyncOuts at he
-    refine ⟨es.map (·.getD 0),?_,?_,?_⟩
-    · rw [List.length_map,(mapM_getElem? he).1]
-      rfl
+    have le : es.length ≤ 4 := by
+      rw [(mapM_getElem? he).1, List.length_zip]
+      exact min_le_left _ _
+    let fill := List.replicate (4 - es.length) 0
+    refine ⟨es.map (·.getD 0) ++ fill,?_,?_,?_⟩
+    · simp only [List.length_append,List.length_map,fill,List.length_replicate]
+      omega
     · intro v hv
-      obtain ⟨_ | n,h,rfl⟩ := List.mem_map.mp hv
-      · exact Nat.two_pow_pos _
-      obtain ⟨⟨⟨_,_⟩,j⟩,_,h⟩ := mapM_mem he _ h
-      simp only [Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
-      obtain ⟨_,_,_,_,h⟩ := h
-      exact sync_lt hf (half_input _ cs j) h
-    · simp only [Option.all_some,List.all_eq_true]
+      rcases List.mem_append.mp hv with h | h
+      · obtain ⟨e,he',rfl⟩ := List.mem_map.mp h
+        rcases e with _ | n
+        · exact Nat.two_pow_pos _
+        obtain ⟨⟨⟨_,_⟩,j⟩,hm,h⟩ := mapM_mem he _ he'
+        simp only [Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
+        obtain ⟨_,_,_,_,h⟩ := h
+        refine sync_lt hf ?_ h
+        obtain ⟨_,_,hm⟩ := List.mem_flatMap.mp (List.of_mem_zip hm).2
+        obtain ⟨_,_,rfl⟩ := List.mem_map.mp hm
+        exact Nat.mod_lt _ (Nat.two_pow_pos _)
+      rw [(List.mem_replicate.mp h).2]
+      exact Nat.two_pow_pos _
+    · have hz := List.zip_append (l₁ := es) (l₂ := es.map (·.getD 0))
+        (r₁ := []) (r₂ := fill) (by simp)
+      simp only [List.append_nil, List.zip_nil_left] at hz
+      simp only [Option.all_some,hz,List.all_eq_true]
       rintro ⟨e,v⟩ h
       have eq := mem_zip_map h
       subst v

@@ -87,21 +87,6 @@ theorem bind {u : R α} {k : α → Form} (h : ∀ a, Gets u a → Emits (k a)) 
   obtain ⟨a,ha,hk⟩ := gets_bind ho
   exact h a ha o hk
 
-theorem alu_lines {xs : List α} {f : α → R (Instr Reg)} {ys}
-    (h : Gets (xs.mapM f) ys)
-    (good : ∀ x i, Gets (f x) i → Raw i) : ∀ i ∈ ys, Raw i := by
-  induction xs generalizing ys with
-  | nil =>
-    rw [List.mapM_nil] at h
-    obtain rfl := gets_pure h
-    simp
-  | cons x xs ih =>
-    rw [List.mapM_cons] at h
-    obtain ⟨i,hi,h⟩ := gets_bind h
-    obtain ⟨is,his,h⟩ := gets_bind h
-    obtain rfl := gets_pure h
-    exact List.forall_mem_cons.mpr ⟨good _ _ hi,ih his⟩
-
 /-- Every value a reader can return satisfies `P`. The reader's guards,
 matches and binds are opened by `yields`; only the returned tuples remain. -/
 def Yields (P : α → Prop) (f : R α) : Prop := ∀ x, Gets f x → P x
@@ -138,14 +123,47 @@ theorem atomOp_width {fts ftz swaps} : Yields (fun r : PTX.Ty × Nat × AtomOp =
 
 /-- The qualifiers shared by atom and red name no Tensor Memory. -/
 theorem atomic_width {sems fts swaps} :
-    Yields (fun r : Strength (Rd × Wr) × Win × PTX.Ty × Nat × AtomOp => r.2.1 ≠ .sp .tmem ∧
-      (r.2.2.2.2 = .cas → r.2.2.1.width / 8 = 4 ∨ r.2.2.1.width / 8 = 8)) (atomic sems fts swaps) := by
+    Yields (fun r : Strength (Rd × Wr) × Win × PTX.Ty × Nat × Nat × AtomOp => r.2.1 ≠ .sp .tmem ∧
+      (r.2.2.2.2.2 = .cas → r.2.2.1.width / 8 = 4 ∨ r.2.2.1.width / 8 = 8)) (atomic sems fts swaps) := by
   unfold atomic
   yields
   all_goals exact ⟨window ‹_› (by decide),atomOp_width _ ‹_›⟩
 
+theorem packInto_raw {w : Nat} {d : Reg} {xs : List (Src Reg)} : ∀ i ∈ packInto w d xs, Raw i := by
+  cases xs with
+  | nil => simp [packInto]
+  | cons => intro i hi; rcases List.mem_cons.mp hi with rfl | hi <;> [trivial; (obtain ⟨_, _, rfl⟩ := List.mem_map.mp hi; trivial)]
+
+/-- A vector's sources are packed by register lines only. -/
+theorem packedSrc_raw {t : PTX.Ty} {xs : List Opd} :
+    Yields (fun r : List (Instr Reg) × Src Reg => ∀ i ∈ r.1, Raw i) (packedSrc t xs) := by
+  unfold packedSrc
+  yields
+  all_goals first | exact packInto_raw | simp
+
+/-- A call's `.param` variable is read and written by register lines only. -/
+theorem frame_safe (load : Bool) (bs : List Reg) : Emits (frameAccess load bs) := by
+  unfold frameAccess
+  repeat' first
+    | with_reducible apply guarded
+    | with_reducible apply branches
+    | with_reducible apply skip; intro x
+    | dsimp only
+    | split
+  all_goals apply returns; intro i hi
+  all_goals first
+    | (obtain ⟨_, _, rfl⟩ := List.mem_map.mp hi; trivial)
+    | (rcases List.mem_append.mp hi with hi | hi
+       · obtain ⟨_, _, hi⟩ := List.mem_flatMap.mp hi
+         exact packInto_raw i hi
+       · first | cases hi | (obtain ⟨_, _, rfl⟩ := List.mem_map.mp hi; trivial))
+
 theorem load_safe : Emits ld := by
   unfold ld
+  apply skip; intro _
+  apply skip; intro _
+  split
+  · exact frame_safe _ _
   apply skip; intro _
   apply skip; intro _
   apply bind; rintro ⟨sem,s,w,n,t⟩ ht
@@ -164,49 +182,60 @@ theorem load_safe : Emits ld := by
 
 theorem atom_safe : Emits atom := by
   unfold atom
-  apply bind; rintro ⟨s,w,t,k,op⟩ ht
+  apply bind; rintro ⟨s,w,t,n,k,op⟩ ht
   obtain ⟨hw,hk⟩ := atomic_width _ ht
   dsimp only at hw hk
   repeat' first
+    | with_reducible apply bind (u := packedSrc _ _); rintro ⟨pre, b⟩ hp
     | with_reducible apply skip; intro x
     | with_reducible apply branches
-  all_goals apply returns; cases op <;> simp_all [Output,Raw]
+    | with_reducible exact abort
+    | dsimp only
+    | split
+  all_goals apply returns
+  all_goals first
+    | (cases op <;> simp_all [Output,Raw])
+    | (intro i hi
+       rcases List.mem_append.mp hi with hi | hi
+       · exact packedSrc_raw _ hp i hi
+       · (try simp only [List.mem_cons, List.mem_nil_iff, or_false] at hi); rcases hi with rfl | rfl <;> trivial)
 
-theorem mapped {xs : List α} {f : α → R (Instr Reg)}
-    (good : ∀ x i, Gets (f x) i → Raw i) :
-    Emits (xs.mapM f >>= fun ys => pure (.ins ys)) :=
-  bind (fun _ h => returns (alu_lines h good))
+/-- A reduction's vector is packed by register lines only. -/
+theorem red_safe : Emits red := by
+  unfold red
+  repeat' first
+    | with_reducible apply bind (u := packedSrc _ _); rintro ⟨pre, b⟩ hp
+    | with_reducible apply branches
+    | with_reducible exact redAsync_safe
+    | with_reducible apply skip; intro x
+    | dsimp only
+  all_goals apply returns; intro i hi
+  all_goals rcases List.mem_append.mp hi with hi | hi
+  all_goals first | exact packedSrc_raw _ hp i hi | simp_all [Raw]
 
 theorem store_safe : Emits st := by
   unfold st
   repeat' first
+    | with_reducible exact frame_safe _ _
     | with_reducible apply guarded
-    | with_reducible apply branches
-    | with_reducible exact failed
-    | with_reducible apply mapped; intro x i h
     | with_reducible apply skip; intro x
     | with_reducible apply returns; simp [Output,Raw]
     | dsimp only
     | split
-  all_goals
-    rename_i h
-    obtain ⟨_,_,h⟩ := gets_bind h
-    obtain ⟨_,_,h⟩ := gets_bind h
-    obtain rfl := gets_pure h
-    exact True.intro
 
-private theorem masked {dw sw : Win} {mc : Bool} {d s sz mb g}
-    (ok : mc → dw = .cluster ∧ sw = .sp .global) :
+private theorem masked {dw sw : Win} {mc : Option PTX.Ty} {d s sz mb g}
+    (ok : mc.isSome → dw = .cluster ∧ sw = .sp .global) :
     Emits (do
-      let cm ← if mc then some <$> src (.b 16) else pure none
+      let cm ← mc.mapM src
       pure (.ins [.cpBulk dw sw d s sz mb cm g])) := by
-  dsimp only
-  split
-  · apply skip
+  cases mc with
+  | some _ =>
+    apply skip
     intro cm
     apply returns
-    simp [Output,Raw, (ok ‹_›).1, (ok ‹_›).2]
-  · apply bind
+    simp [Output,Raw, (ok rfl).1, (ok rfl).2]
+  | none =>
+    apply bind
     intro cm h
     obtain rfl := gets_pure h
     apply returns
@@ -253,7 +282,7 @@ private theorem runtime_raw {f : String} {is : List (Instr Reg)} (h : runtime.lo
 set_option maxHeartbeats 6000000 in
 theorem table_ok : ∀ p ∈ table, Emits p.2 := by
   simp only [table,List.map_cons,List.map_nil,List.cons_append,List.nil_append,List.forall_mem_cons,
-    load_safe,atom_safe,store_safe,copies.1,copies.2,refused,mov_safe,query_safe,true_and]
+    load_safe,atom_safe,red_safe,store_safe,copies.1,copies.2,refused,mov_safe,query_safe,true_and]
   repeat' apply And.intro
   all_goals try with_reducible exact List.forall_mem_nil _
   all_goals try with_reducible apply checked_tc
@@ -266,7 +295,7 @@ theorem table_ok : ∀ p ∈ table, Emits p.2 := by
       Lean.Elab.Tactic.unfoldTarget reader
     checkForms
   all_goals first
-    | exact alu_safe _ _ _ | exact flt_safe _ _ _ | exact compare_safe _ _ _ | exact mixed_safe _ _ _
-    | exact cvtUe8m0_safe | exact redAsync_safe | exact runtime_raw (by assumption)
+    | exact alu_safe _ _ _ | exact flt_safe _ _ | exact compare_safe _ _ _
+    | exact cvtUe8m0_safe | exact runtime_raw (by assumption)
 
 end Lachesis.Realizable.Reader

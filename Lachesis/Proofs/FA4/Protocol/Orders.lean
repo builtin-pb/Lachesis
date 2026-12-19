@@ -50,7 +50,7 @@ theorem Context.no_overwrite (h : Context d f G) (hm : Matrix.Trace d f)
   obtain ⟨ha,_,l',ha',hb'⟩ := had.wf.co_wf _ _ hco
   have hne : a ≠ b := fun e => had.wf.co_irrefl _ (e ▸ hco)
   have hib : ¬G.IsInit b :=
-    fun hi => had.co_cycle hco (had.wf.co_init _ _ hi hw.1 ha ⟨l',hb',ha'⟩ hne.symm)
+    fun hi => had.co_cycle hco (had.wf.co_init _ _ hi ha ⟨l',hb',ha'⟩ hne.symm)
   obtain ⟨c,w,_,ht⟩ := h.locate hib hb hn
   rcases ht with ht | ⟨i,rfl,hz⟩
   · exact hw.2 (Exec.obj_reads (ht.info (keep := fun _ => True) h).2.1)

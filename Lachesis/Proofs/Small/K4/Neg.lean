@@ -365,15 +365,15 @@ theorem neg_zero (hn0 : 0 < n)
     intro i' fp' m' h
     rw [hr] at h; exact mem_pos0_write h
   have hread : ∀ i fp v (y : Nat), (i, 0, 0, .acc ⟨fp, .read .weak .ret v⟩) ∈ positions (runs (KLaunch.th0 hG0 hB0)) →
-      i < 18 → 0 < fp.length →
+      i < 18 →
       (∀ j l, fp[j]? = some l → (launch G B n pin pout allocs).init d l = .num (y / 256 ^ j % 256)) →
-      ∃ x, v = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := fun i fp v y hp hi hpos hy =>
+      ∃ x, v = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := fun i fp v y hp hi hy =>
     Solo.read hx hs hadm hp (fun i' fp' m hw hlt => by
-      obtain ⟨j, it, -, rfl, -⟩ := hwpos i' fp' m hw; exact absurd hlt (by omega)) hpos y hy
+      obtain ⟨j, it, -, rfl, -⟩ := hwpos i' fp' m hw; exact absurd hlt (by omega)) y hy
   -- the parameters' loads return the arguments
-  obtain ⟨x0, rfl, hx0⟩ := hread 5 p0 u n (by rw [hr, mem_pos0]; simp) (by omega) (by simp [p0]) (init_p0 hD.params)
-  obtain ⟨x1, rfl, hx1⟩ := hread 6 p1 w1 pin (by rw [hr, mem_pos0]; simp) (by omega) (by simp [p1]) (init_p1 hD.params)
-  obtain ⟨x2, rfl, hx2⟩ := hread 7 p2 w2 pout (by rw [hr, mem_pos0]; simp) (by omega) (by simp [p2]) (init_p2 hD.params)
+  obtain ⟨x0, rfl, hx0⟩ := hread 5 p0 u n (by rw [hr, mem_pos0]; simp) (by omega) (init_p0 hD.params)
+  obtain ⟨x1, rfl, hx1⟩ := hread 6 p1 w1 pin (by rw [hr, mem_pos0]; simp) (by omega) (init_p1 hD.params)
+  obtain ⟨x2, rfl, hx2⟩ := hread 7 p2 w2 pout (by rw [hr, mem_pos0]; simp) (by omega) (init_p2 hD.params)
   have hn0'' : n0 = n := by simp [Loaded, p0] at hn0 hx0 hn ⊢; omega
   have hpp := ptr_lt hD.params hℓ
   have hn1' : n1 = pin := by simp [Loaded, p1] at hn1 hx1 hpp ⊢; omega

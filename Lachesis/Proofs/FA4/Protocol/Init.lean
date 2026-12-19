@@ -43,15 +43,12 @@ theorem Context.commit_path (h : Context d f G) (hm : Matrix.Trace d f)
   have hn : ¬G.Writes e := by simp [Exec.Writes,Exec.acc?,hiss]
   obtain ⟨y,hy⟩ := h.cut.prior hev (.inr ⟨⟨a,ha⟩,hn⟩) (.inl hj) hm'
   have hya : At f G t p' 0 y := ⟨j,_,lt_trans hj hi',hp',hy⟩
-  have hlt : t.2.val < 512 := by rw [← h.block]; exact t.2.isLt
-  have hq' : WaitAt f G t entryPt (.bar 0 0 true 0 t.2.val) q := hq
-  have hq₀ := (hq'.ordinary (Label.entry f t hlt) rfl h).1
-  exact Exec.path_after (.inl hq₀) hy (hq.po h.cut.events hya (.inl ho))
-    (h.cut.events.order hy hev (.inl hj)) (by simp [Exec.tcgen05,hiss,AsyncOp.tcgen05])
+  exact Exec.path_after hy (hq.po h.cut.events hya (.inl ho))
+    (h.cut.events.order hy hev (.inl hj)) (by simp [Exec.tcgen05,hiss,AsyncOp.tcgen05,AsyncOp.committed])
 
 theorem Touch.origin (ha : Touch f G c (.mb b) a) (h : Context d f G) :
     ∃ t : Thread ℓ, ∃ p k e, t.1 = c ∧ entryPt < p ∧ At f G t p k e ∧
-      (a = e ∨ G.issueOf a = some e ∧ G.IsSignal a ∧
+      (a = e ∨ G.issueOf a = some e ∧ G.obj a ∧
         (G.tcgen05 e = false ∨ k = 0 ∧ ∃ m, Label f t p (.commit b m))) := by
   cases ha with
   | test hc hl hw ha =>
@@ -67,7 +64,7 @@ theorem Touch.origin (ha : Touch f G c (.mb b) a) (h : Context d f G) :
       obtain ⟨_,_,hr,hp',hrec⟩ := h.trace.record he.reached hl
       obtain ⟨_,_,_,_,rfl,_⟩ := hrec
       have hiss := he.single h.cut.events hr hp' (by rfl)
-      exact ⟨_,_,0,e,hc,hp,he,.inr ⟨hi,hsg,.inl (by simp [Exec.tcgen05,hiss,AsyncOp.tcgen05])⟩⟩
+      exact ⟨_,_,0,e,hc,hp,he,.inr ⟨hi,hsg,.inl (by simp [Exec.tcgen05,hiss,AsyncOp.tcgen05,AsyncOp.committed])⟩⟩
     case commit =>
       obtain ⟨e,he,hi,hsg,_⟩ := ha
       obtain ⟨rfl,_,_⟩ := hs
@@ -90,9 +87,9 @@ theorem Context.initialize (h : Context d f G) (hm : Matrix.Trace d f)
       obtain ⟨_,x,_,_,hx⟩ := he
       have ho := (ha.info (keep := fun _ => True) h).2.1
       cases x <;> simp [Exec.obj,Exec.acc?,hx,Exec.tcgen05] at ho ⊢
-    exact h.admitted.base_cause (ordinary he0) (Exec.not_init_own hev) (Exec.proxy_own hev)
+    exact h.admitted.base_cause (ordinary he0) (Exec.proxy_own hev)
       (ha.onWord h).proxy
-  · refine .inr (.inr ⟨⟨_,_,_,_,_,hev⟩,hsg,?_,.inl ⟨e,hi,?_⟩⟩)
+  · refine .inr (.inr ⟨⟨_,_,_,_,_,hev⟩,hsg,?_,⟨e,hi,?_⟩⟩)
     · intro l; simp [Exec.In,hz.fp h,(ha.onWord h).fp]
     · rcases htc with htc | ⟨rfl,m,hl⟩
       · exact (ordinary htc).reach

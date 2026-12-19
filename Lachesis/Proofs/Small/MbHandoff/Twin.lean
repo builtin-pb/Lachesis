@@ -84,9 +84,9 @@ theorem cause_out (T : E → Prop) (hfwd : ∀ u v, G.BaseEdge u v → T u → T
   have reach : ∀ {x y}, G.BaseCause x y → T x → T y := fun h hx => by
     obtain ⟨s, i, hs, hi, hb⟩ := h
     have hs' : T s := by
-      rcases hs with _ | (⟨ha, -⟩ | ⟨hfr, -⟩)
+      rcases hs with _ | (ha | ⟨hfr, -⟩)
       · exact hx
-      · exact (Decided.not_access hu _ ha).elim
+      · exact (Decided.not_access hu _ ha.edge).elim
       · exact (hf _ hx hfr).elim
     have hi' : T i := by
       rcases hb with _ | hb
@@ -95,9 +95,9 @@ theorem cause_out (T : E → Prop) (hfwd : ∀ u v, G.BaseEdge u v → T u → T
     rcases hi with _ | ⟨-, hu'⟩
     · exact hi'
     · rw [Decided.unitOf_none hu] at hu'; cases hu'
-  rcases h with ⟨-, ⟨h, -⟩ | ⟨f, -, h1, h2⟩⟩ | ⟨z, ho, -⟩ | ⟨hfr, -⟩
+  simp only [Exec.Cause, Exec.ppBase_iff] at h
+  rcases h with ⟨-, h, -⟩ | ⟨z, ho, -⟩ | ⟨hfr, -⟩
   · exact .inl (reach h hx)
-  · exact .inl (reach h2 (reach h1 hx))
   · exact .inr ⟨z, ho⟩
   · exact (hf _ hx hfr).elim
 
@@ -161,7 +161,7 @@ theorem bedge_tail {t : Th B allocs} {n : Nat}
     ∀ u v, (𝕏).BaseEdge u v → (∃ i k x, (𝕏).ev u = .own t (t, i) k x ∧ n ≤ i) →
       ∃ i k x, (𝕏).ev v = .own t (t, i) k x ∧ n ≤ i := by
   rintro u v (⟨⟨t', r, r', k1, k2, x1, y, h1, h2, hor⟩, -⟩ | ⟨⟨hsc | ⟨w, q, hrs, -, -⟩, -, -⟩, -⟩ |
-    ⟨i', j', a', b', kx, ky, ⟨hi', -⟩, -⟩ | ⟨⟨-, hi'⟩, -⟩) ⟨i, k, x, hu, hi⟩
+    ⟨i', j', a', b', ⟨hi', -⟩, -⟩ | ⟨⟨-, hi'⟩, -⟩) ⟨i, k, x, hu, hi⟩
   · rw [hu] at h1
     obtain ⟨rfl, rfl, rfl, rfl⟩ := Event.own.inj h1
     obtain ⟨i', j, rfl, -⟩ := ev_pos hr h2
@@ -170,7 +170,7 @@ theorem bedge_tail {t : Th B allocs} {n : Nat}
     · exact Nat.le_of_lt (Nat.lt_of_le_of_lt hi h)
     · obtain ⟨-, rfl⟩ := Prod.mk.inj h; exact hi
   · exact hsc.elim
-  · have h := hrs.2.1
+  · have h := hrs.1
     obtain ⟨i'', j, hr', hm⟩ := ev_pos hr hu
     obtain ⟨-, rfl⟩ := Prod.mk.inj hr'
     cases x with
@@ -199,14 +199,14 @@ theorem relaxed_race (hB : 1 < B) (hsem : sem = .relaxed) : (𝕏).Admitted ∧ 
   have hne : t0 ≠ t1 := fun h => by rw [h] at ht0; omega
   have hu : ∀ e i b, (𝕏).ev e ≠ .unit i b := Real.no_unit (fun t r hm => recs_units r (hr t ▸ hm))
   refine ⟨exec_admitted hr, .byte "slot" (some (0, none)) 0, ⟨.own t0 5 0 0, hga⟩, ⟨.own t1 6 0 0, hgb⟩,
-    Decided.ne_of_ev hea heb (by simp [hne]), .inr (by simp [Exec.Writes, Exec.acc?, hea, Op.writes]),
+    by simp [Exec.Writes, Exec.acc?, hea, Op.writes],
     .inl (by simp [Exec.Reads, Exec.acc?, heb, Op.reads]), not_init_own hea, not_init_own heb,
     by simp [Exec.In, Exec.fp, hea, Ev.fp, s4], by simp [Exec.In, Exec.fp, heb, Ev.fp, s4],
-    .inl (by simp [Exec.Writes, Exec.acc?, hea, Op.writes]), ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_⟩
   · rintro ⟨i, hi, -⟩; rw [Decided.unitOf_none hu] at hi; cases hi
   · rintro (⟨⟨t, r, k, x, r', k', y, h1, h2⟩ | ⟨hs, -⟩, -⟩ | ⟨ho, -⟩)
     · rw [hea] at h1; rw [heb] at h2; cases h1; exact hne (Event.own.inj h2).1.symm
-    · simp [Exec.strong, Exec.scope?, hea, Op.scope?, Exec.acc?] at hs
+    · simp [Exec.ScopeIncludes, Exec.scope?, hea, Op.scope?, Exec.acc?] at hs
     · simp [Exec.obj, hea, Op.obj, Exec.acc?] at ho
   · -- the store causes nothing outside thread 0's events from it on
     refine not_cause_out (fun e => ∃ i k x, (𝕏).ev e = .own t0 (t0, i) k x ∧ 5 ≤ i)
@@ -241,7 +241,7 @@ theorem relaxed_race (hB : 1 < B) (hsem : sem = .relaxed) : (𝕏).Admitted ∧ 
           | (simp [Exec.Reads, Exec.acc?, h2, Op.reads] at hzr; done)
           | (simp only [Ev.fp, List.mem_singleton, (env_words (d := d) t0).1, (env_words (d := d) t0).2.1] at hzl'
              subst hzl'; simp [s4] at hl4)
-      · simp [Exec.strong, Exec.scope?, hea, Op.scope?, Exec.acc?] at hs
+      · simp [Exec.ScopeIncludes, Exec.scope?, hea, Op.scope?, Exec.acc?] at hs
     · rw [heb] at he; exact hne (Event.own.inj he).1.symm
   · -- the load causes nothing outside its thread's events from it on
     refine not_cause_out (fun e => ∃ i k x, (𝕏).ev e = .own t1 (t1, i) k x ∧ 6 ≤ i)

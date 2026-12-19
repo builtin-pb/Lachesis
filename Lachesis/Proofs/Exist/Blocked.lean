@@ -202,12 +202,8 @@ theorem blocked (snap : Snapshot (p.part stop) (p.rank ∘ Subtype.val) (fun _ =
         cases eq
         exact (plain fp s b n k v (by simp)).elim
     have hf : p.full.fp e = a.fp := by rw [Exec.fp,hev]; rfl
-    obtain ⟨sources,last⟩ := last snap he (v := v) (by rw [hf]; exact read)
-    obtain ⟨l,hl⟩ := List.exists_mem_of_ne_nil _ ne
-    obtain ⟨z,hm,hz,hzl,_⟩ := sources l (by rw [Exec.In,hf]; exact hl)
-    right
-    simp only [no,Option.elim]
-    refine ⟨⟨z,l,hz,hzl,hm⟩,v,last,?_⟩
+    simp only [fails,Exec.Blocked,no,Option.elim]
+    refine ⟨by rw [hf]; exact ne, v, (last snap he (v := v) (by rw [hf]; exact read)).2, ?_⟩
     rw [Exec.acc?,hev]
     exact congrArg some ((thread_map (E := Node p.rs) a.op v).2.trans fail)
   | @one ys l b k v s left right read no =>
@@ -215,8 +211,7 @@ theorem blocked (snap : Snapshot (p.part stop) (p.rank ∘ Subtype.val) (fun _ =
     apply stop_at hr hb rfl
     intro e ev hev he
     have hg : p.full.grant? e = some ((t,(t,(stop t).1)),k) := by rw [Exec.grant?,hev]
-    right
-    simp only [hg,Option.elim]
+    simp only [fails,Exec.Blocked,hg,Option.elim]
     refine ⟨[(e,s)],?_,?_,no⟩
     · intro u
       simp only [List.map_cons,List.map_nil,List.mem_singleton]
@@ -247,8 +242,7 @@ theorem blocked (snap : Snapshot (p.part stop) (p.rank ∘ Subtype.val) (fun _ =
     intro e ev hev he
     have hg : p.full.grant? e = some ((t,(t,(stop t).1)),k) := by rw [Exec.grant?,hev]
     have hg' : p.full.grant? f = some ((t,(t,(stop t).1)),k) := by rw [Exec.grant?,hf]
-    right
-    simp only [hg,Option.elim]
+    simp only [fails,Exec.Blocked,hg,Option.elim]
     refine ⟨[(e,s),(f,s')],?_,?_,no⟩
     · intro u
       simp only [List.map_cons,List.map_nil,List.mem_cons,List.not_mem_nil,or_false]

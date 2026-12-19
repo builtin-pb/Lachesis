@@ -24,17 +24,18 @@ theorem floor_shift (n : Nat) (k : ℤ) :
     rw [hp,← div_eq_mul_inv,Nat.floor_div_natCast,Nat.floor_natCast]
 
 theorem term_shift (n : ℤ) (k : ℤ) :
-    (if 0 ≤ k then n * 2 ^ k.toNat else n.tdiv (2 ^ (-k).toNat)).natAbs =
+    ((n * 2 ^ k.toNat).tdiv (2 ^ (-k).toNat)).natAbs =
       ⌊(n.natAbs : ℝ) * 2 ^ k⌋₊ := by
-  rw [← floor_shift]
+  rw [← floor_shift,Int.natAbs_tdiv,Int.natAbs_mul,Int.natAbs_pow,Int.natAbs_pow]
+  change n.natAbs * 2 ^ k.toNat / 2 ^ (-k).toNat = _
   split
-  · rw [Int.natAbs_mul,Int.natAbs_pow]; rfl
-  · rw [Int.natAbs_tdiv,Int.natAbs_pow]; rfl
+  next h => simp [show (-k).toNat = 0 by omega]
+  next h => simp [show k.toNat = 0 by omega]
 
 private theorem trunc_sum (q : ℤ) (ts : List Term) (s : ℤ) :
     ((ts.foldl (fun s t =>
       let k := t.exp - t.frac - q
-      s + if 0 ≤ k then t.sig * 2 ^ k.toNat else t.sig.tdiv (2 ^ (-k).toNat)) s).natAbs : ℝ) * 2 ^ q ≤
+      s + (t.sig * 2 ^ k.toNat).tdiv (2 ^ (-k).toNat)) s).natAbs : ℝ) * 2 ^ q ≤
       (s.natAbs : ℝ) * 2 ^ q + (ts.map fun t => (t.sig.natAbs : ℝ) * 2 ^ (t.exp - t.frac : ℤ)).sum := by
   induction ts generalizing s with
   | nil => simp
@@ -44,7 +45,7 @@ private theorem trunc_sum (q : ℤ) (ts : List Term) (s : ℤ) :
     rw [← add_assoc]
     refine add_le_add_left ?_ _
     let k := t.exp - t.frac - q
-    let y := if 0 ≤ k then t.sig * 2 ^ k.toNat else t.sig.tdiv (2 ^ (-k).toNat)
+    let y := (t.sig * 2 ^ k.toNat).tdiv (2 ^ (-k).toNat)
     have h : ((s+y).natAbs : ℝ) ≤ (s.natAbs : ℝ) + y.natAbs := by exact_mod_cast Int.natAbs_add_le s y
     refine (mul_le_mul_of_nonneg_right h (by positivity : (0 : ℝ) ≤ 2 ^ q)).trans ?_
     rw [add_mul]

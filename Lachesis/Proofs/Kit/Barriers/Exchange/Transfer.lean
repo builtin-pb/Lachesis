@@ -131,43 +131,14 @@ theorem Forwards.direct (same : ∀ {y}, T y →
     G.Forwards T x x :=
   fun hy ne hc => .inl ⟨ne,.inl ⟨hc,same hy⟩⟩
 
-theorem Forwards.cross (path : G.Outgoing x s)
-    (point : ¬G.IsBodyAccess s ∧ ¬G.IsMbarInit s)
-    (crossing : G.ProxyCovers s x ∨ G.IsBulk x ∧ G.CompletedBy x s)
+theorem Forwards.cross (crossing : G.Cross s x)
     (same : ∀ {y}, T y → G.proxy x = G.proxy y → G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) :
     G.Forwards T x s := by
   intro y hy ne after
   refine .inl ⟨ne,?_⟩
   by_cases eq : G.proxy x = G.proxy y
-  · refine .inl ⟨path.enter ?_,eq,same hy eq⟩
-    obtain ⟨u,i,first,last,mid⟩ := after
-    cases first with
-    | refl => exact ⟨i,mid,last⟩
-    | single step => exact (step.elim (fun h => point.1 h.1) (fun h => point.2 h.1)).elim
-  exact .inr ⟨s,⟨eq,crossing⟩,path.enter ⟨s,.refl,.refl⟩,after⟩
-
-theorem Forwards.bulk (hc : G.CompletedBy x s) (hs : G.IsSignal s) (hb : G.IsBulk x)
-    (same : ∀ {y}, T y → G.proxy x = G.proxy y → G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) :
-    G.Forwards T x s := by
-  obtain ⟨i,a,he,ha⟩ := hs
-  refine cross (T := T) ⟨s,.single (.inl hc),.refl⟩ ?_ (.inr ⟨hb,hc⟩) same
-  constructor
-  · rintro ⟨j,b,he',h⟩
-    cases he.symm.trans he'
-    exact Bool.false_ne_true (h.symm.trans ha)
-  · rintro ⟨_,_,_,_,_,he'⟩
-    cases he.symm.trans he'
-
-theorem Forwards.fence (path : G.BasePath x s) (covers : G.ProxyCovers s x)
-    (same : ∀ {y}, T y → G.proxy x = G.proxy y → G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) :
-    G.Forwards T x s := by
-  refine cross (T := T) ⟨x,.refl,.single path⟩ ?_ (.inl covers) same
-  obtain ⟨_,_,_,_,he,_⟩ := covers
-  constructor
-  · rintro ⟨_,_,he',_⟩
-    cases he.symm.trans he'
-  · rintro ⟨_,_,_,_,_,he'⟩
-    cases he.symm.trans he'
+  · exact .inl ⟨crossing.through after,eq,same hy eq⟩
+  exact .inr ⟨eq,s,crossing,after⟩
 
 namespace Protocol.Plan
 
@@ -273,7 +244,7 @@ theorem current {w y : E} (hw : T w) (hy : T y) (wl : G.In w l) (yl : G.In y l)
     G.rf w l y := by
   obtain ⟨recv,back,_⟩ := F.use hy yl rd
   have before := (F.post hw wl wr).1.cause R h recv hy ne (Nat.lt_succ_of_le eq.le)
-  obtain ⟨v,hv⟩ := h.wf.rf_total _ _ rd yn yl
+  obtain ⟨v,hv⟩ := h.wf.rf_total _ _ rd yl
   have same : v = w := by
     refine rf_last h wr wl wn before yn nc ne ?_ hv
     intro a ha al distinct
@@ -326,13 +297,6 @@ variable {P : Plan W E} {G : Exec I E} {full empty : W} {k : Nat} {l : I.Loc}
   {T : E → Prop} {age : E → Nat} {n j : Nat} {a q x y : E} {w : W}
   (F : P.Bulk G full empty k l T age) (R : P.Rules G) (h : G.Admitted)
 
-include R in
-theorem signal {i : E} (arr : P.arr w n j a) (issue : G.issueOf a = some i) :
-    G.IsSignal a := by
-  have obj := ((R.update arr).modifies (Mode.upd_obj ..)).obj
-  cases he : G.ev a <;> simp [issueOf,he] at issue
-  exact ⟨_,_,he,by simpa [Exec.obj,acc?,he] using obj⟩
-
 include R h in
 theorem enter (wait : P.wait w n q) (po : G.po q y) (plain : G.tcgen05 y = false) :
     G.BasePath q y := by
@@ -344,9 +308,10 @@ include F R
 theorem forward (tx : T x) (hit : G.In x l) (wr : G.Writes x) (arr : P.arr full (age x) k a) :
     G.Forwards T x a := by
   obtain ⟨i,⟨body,issued⟩,bulk,_,link,_⟩ := F.produce tx hit wr
-  have ha := signal R arr (link _ arr)
+  have ha := ((R.update arr).modifies (Mode.upd_obj ..)).obj
   intro y ty ne path
-  exact Forwards.bulk (T := T) ⟨body,.inl ⟨⟨i,issued,link _ arr⟩,ha⟩⟩ ha bulk (fun tz _ => .inr (F.localCTA tx tz)) ty ne path
+  exact Forwards.cross (T := T) (.inr ⟨bulk,body,.inl ⟨⟨i,issued,link _ arr⟩,ha⟩⟩)
+    (fun tz _ => .inr (F.localCTA tx tz)) ty ne path
 
 include h
 
@@ -374,7 +339,7 @@ theorem exchange (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e) :
         obtain ⟨_,_,_,_,ev,_⟩ := covers
         simp [tcgen05,ev]
       have pa := ((R.update arr).modifies (Mode.upd_obj ..)).writes
-      exact ⟨f,Forwards.fence (path_plain load (.inl normal) pf) covers (fun tx _ => .inr (F.localCTA ty tx)),
+      exact ⟨f,Forwards.cross (.inl ⟨covers,(path_plain load (.inl normal) pf).reach⟩) (fun tx _ => .inr (F.localCTA ty tx)),
         f,.refl,.single (path_plain back (.inl pf) (IsMemOp.plain (.inr pa)).1)⟩
     intro a arr
     obtain ⟨x,tx,xl,wr,eq⟩ := F.source arr
@@ -396,8 +361,8 @@ theorem seen (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e)
   obtain ⟨⟨q,wait,_⟩,_⟩ := F.consume ty hit rd
   obtain ⟨_,arr,_⟩ := ((R.good h q).wait wait).reached _ (Nat.lt_succ_self _) _ F.slot
   obtain ⟨z,tz,zl,wr,eq⟩ := F.source arr
-  obtain ⟨_,⟨⟨_,_,ev,_⟩,_⟩,_⟩ := F.produce tz zl wr
-  have ni : ¬G.IsInit z := by rintro ⟨_,_,init⟩; cases init.symm.trans ev
+  obtain ⟨_,⟨_,issued⟩,_⟩ := F.produce tz zl wr
+  have ni : ¬G.IsInit z := by rintro ⟨_,_,init⟩; simp [Exec.issueOf,init] at issued
   have ne : z ≠ y := fun he => plain ty rd (he ▸ wr)
   have same := (F.exchange R h plain).current R h tz ty zl hit wr rd ni yn nc ne eq cover
     (fun _ w a tv same _ => F.unique tv tz a zl w wr same)

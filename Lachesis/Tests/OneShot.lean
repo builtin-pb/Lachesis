@@ -181,13 +181,10 @@ theorem ordinary (g : Bool) : ¬(program g).OrdinaryFailure := by
       have fp : b.fp = b'.fp := congrArg Access.fp hof
       simp only [Exec.In,Exec.fp,he,hw,fp] at hl hl'
       exact (hu.2 s hqs b' (List.mem_of_getElem? hj) l hl hl').elim
-  have wf := ha.wf.rv_wf r (by rw [Exec.Reads,Exec.acc?,he]; rfl) (by simp [Exec.IsInit,he])
+  have wf := ha.wf.rv_wf r (by rw [Exec.Reads,Exec.acc?,he]; rfl)
   have rv : G.rv r = v := by rw [Exec.rv,Exec.acc?,he]; rfl
-  by_cases has : ∃ w l, G.rf w l r ∧ (G.wv w).obj
-  · obtain ⟨w,l,hs,_,hw⟩ := wf.1 has
-    exact src w l hs (by rw [←hw,rv,yes])
-  push Not at has
-  obtain ⟨n,hn,_⟩ := (wf.2 (by simpa using has)).1
+  rcases wf with ⟨_,w,l,hs,hw⟩ | ⟨⟨n,hn,_⟩,_⟩
+  · exact src w l hs (by rw [←hw,rv,yes])
   rw [←rv,hn] at yes
   contradiction
 

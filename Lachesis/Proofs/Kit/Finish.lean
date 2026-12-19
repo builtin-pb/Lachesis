@@ -1001,7 +1001,7 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
         · exact (Nat.lt_or_ge _ _).imp (fun h3 => ⟨congrArg Prod.fst h0, h3⟩) fun h3 => ⟨h0, by omega, by omega⟩
   have hu := Real.no_unit (P := ℓ.prog d) (runs := runs) (ρ := rank runs) (units hph hcan)
   have hback : ∀ u v, (𝕏).BaseEdge u v → T v → T u := by
-    rintro u v (hp | ⟨⟨hs | ⟨w, r, hrel, hobs, hacq⟩, -⟩, -⟩ | ⟨i, j, a', b', kx, ky, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩) hT
+    rintro u v (hp | ⟨⟨hs | ⟨w, r, hrel, hobs, hacq⟩, -⟩, -⟩ | ⟨i, j, a', b', ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩) hT
     · exact hpo u v hp.1 hT
     · exact hs.elim
     · -- `v` acquires: a round's wait, of an earlier round; `w` writes its word: an arrival ranked before it
@@ -1032,15 +1032,15 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
           · omega
         have hrin : (𝕏).In r (R ℓ tv) := by
           have hvin : (𝕏).In ⟨.own tv iv 3 0, hv⟩ (R ℓ tv) := by simp [Exec.In, Exec.fp, hev, Ev.fp]
-          rcases hrv with rfl | ⟨-, -, ⟨t', r', k', h | ⟨o, s', h⟩⟩ | ⟨-, hfp⟩⟩
+          rcases hrv with rfl | ⟨-, -, h | ⟨-, hfp⟩⟩
           · exact hvin
-          · rw [hev] at h; cases h
-          · rw [hev] at h; cases h
+          · exact (h (by rw [Exec.Reads, Exec.acc?, hev]; rfl)).elim
           · exact (hfp _).1 hvin
-        rcases write_R hph hcan hrel.1 (Real.obs_in hobs hrin) with ⟨⟨l, v', hi⟩, -⟩ | ⟨t', i', h', rfl, hc', hr', -⟩
+        obtain ⟨hwrite, hin⟩ := Real.obs_in hobs hrin
+        rcases write_R hph hcan hwrite hin with ⟨⟨l, v', hi⟩, -⟩ | ⟨t', i', h', rfl, hc', hr', -⟩
         · exfalso
-          rcases hrel.2.2 with rfl | ⟨hs, -⟩
-          · have := hrel.2.1; simp [Exec.rel, hi, Exec.acc?] at this
+          rcases hrel.2 with rfl | ⟨hs, -⟩
+          · have := hrel.1; simp [Exec.rel, hi, Exec.acc?] at this
           · simp [Exec.strong, Exec.scope?, hi, Exec.acc?] at hs
         · have hrk : rank runs ⟨.own t' i' 2 0, h'⟩ < rank runs ⟨.own tv iv 3 0, hv⟩ := by
             have h1 := obs_rank hph hcan hobs
@@ -1052,7 +1052,7 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
           have hrnd' : rnd (runs t') i' ≤ rnd (runs tv) iv := by unfold Lex at hrk; omega
           have hTw : T ⟨.own t' i' 2 0, h'⟩ := by
             simp only [T]; exact .inl ⟨Fin.ext (hc'.trans (congrArg Fin.val hc)), by omega⟩
-          rcases hrel.2.2 with rfl | ⟨-, ⟨hpo', -⟩ | ⟨-, i, hi, -⟩⟩
+          rcases hrel.2 with rfl | ⟨-, ⟨hpo', -⟩ | ⟨-, i, hi, -⟩⟩
           · exact hTw
           · exact hpo _ _ hpo' hTw
           · rw [Decided.unitOf_none hu] at hi; cases hi
@@ -1074,7 +1074,7 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
         simpa [Exec.In, Exec.fp, hevz] using this
       exact ⟨⟨_, _, _, _, rfl⟩, by simpa [Exec.fp, hevz] using (data_of_byte hph hcan hxz hp hlz).2.bytes,
         hrf.2.2.2.2.2.1⟩
-    · rw [hweak _ hwb] at hs; cases hs
+    · have := hs.strong; simp [hweak _ hwb] at this
   have hobs : ∀ z, (𝕏).Obs ⟨.own ta ia ka ja, hga⟩ z → ¬T z := by
     intro z hz hT
     have key : (∃ i k j h, z = ⟨.own ta i k j, h⟩) ∧ rank runs ⟨.own ta ia ka ja, hga⟩ < rank runs z := by
@@ -1097,7 +1097,7 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
         refine ⟨?_, hrk z h⟩
         rcases hms with ⟨hst | ⟨hs, -⟩, -⟩
         · exact Real.same_thread hst
-        · rw [hweak _ hda'] at hs; cases hs
+        · have := hs.strong; simp [hweak _ hda'] at this
     obtain ⟨⟨i, k, j, h, rfl⟩, hlt⟩ := key
     simp only [T] at hT
     rcases hT with ⟨hc, h1⟩ | ⟨h0, -⟩
@@ -1135,13 +1135,13 @@ theorem race (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) → (�
     cases xa with
     | acc act => obtain ⟨fp, act⟩ := act; rcases hda.2 with ⟨s, v, rfl⟩ | ⟨s, n, rfl⟩ | ⟨v, rfl⟩ <;> simp [Exec.obj, ha, Op.obj, Exec.acc?]
     | _ => simp [Exec.obj, ha, Exec.acc?]
-  refine ⟨l, a, b, Decided.ne_of_ev ha hb (by simp [hne]), hma, hmb, not_init_own ha, not_init_own hb, hla, hlb, hw,
-    fun ⟨i, hi, _⟩ => (by rw [Decided.unitOf_none hu] at hi; cases hi), ?_,
-    unordered hph hcan hweak ha hb hda hdb hne (hm.imp id Eq.ge), unordered hph hcan hweak hb ha hdb hda hne.symm
-      (hm.imp Ne.symm Eq.le)⟩
+  refine Lachesis.Exec.race_of hma hmb (not_init_own ha) (not_init_own hb) hla hlb hw
+    (fun ⟨i, hi, _⟩ => by rw [Decided.unitOf_none hu] at hi; cases hi) ?_
+    (unordered hph hcan hweak ha hb hda hdb hne (hm.imp id Eq.ge))
+    (unordered hph hcan hweak hb ha hdb hda hne.symm (hm.imp Ne.symm Eq.le))
   rintro (⟨⟨t, r, k, x, r', k', y, h1, h2⟩ | ⟨hs, -⟩, -⟩ | ⟨ho, -⟩)
   · rw [ha] at h1; rw [hb] at h2; cases h1; exact hne (Event.own.inj h2).1.symm
-  · rw [hwa] at hs; cases hs
+  · have := hs.strong; simp [hwa] at this
   · rw [hoa] at ho; cases ho
 
 end Exec
@@ -1154,7 +1154,7 @@ ranks before the load and every other write of one of its bytes that is not an i
 theorem returns_last {ℓ : KLaunch} {d : KDecoded} {runs : Th ℓ → List (StepOut Loc)} {r w₀ : Real.Node runs} {n : Nat}
     (hw₀ : (Real.X (ℓ.prog d) runs (rank runs)).Writes w₀) (hi₀ : ¬(Real.X (ℓ.prog d) runs (rank runs)).IsInit w₀)
     (hfp : (Real.X (ℓ.prog d) runs (rank runs)).fp w₀ = (Real.X (ℓ.prog d) runs (rank runs)).fp r)
-    (hnd : ((Real.X (ℓ.prog d) runs (rank runs)).fp r).Nodup) (hne : (Real.X (ℓ.prog d) runs (rank runs)).fp r ≠ [])
+    (hnd : ((Real.X (ℓ.prog d) runs (rank runs)).fp r).Nodup)
     (hv : (Real.X (ℓ.prog d) runs (rank runs)).wv w₀ = .num n)
     (hb : n < 2 ^ (((Real.X (ℓ.prog d) runs (rank runs)).fp r).map fun l =>
       ((Real.X (ℓ.prog d) runs (rank runs)).space l).bits).sum) (hlt : rank runs w₀ < rank runs r)
@@ -1163,7 +1163,7 @@ theorem returns_last {ℓ : KLaunch} {d : KDecoded} {runs : Th ℓ → List (Ste
       rank runs r < rank runs w) :
     (Real.X (ℓ.prog d) runs (rank runs)).Returns (fun w l => (Real.X (ℓ.prog d) runs (rank runs)).rf w l r)
       ((Real.X (ℓ.prog d) runs (rank runs)).fp r) (.num n) :=
-  Real.returns_last (fun _ => rfl) (rank_pos (d := d)) hw₀ hi₀ hfp hnd hne hv hb hlt
+  Real.returns_last (fun _ => rfl) (rank_pos (d := d)) hw₀ hi₀ hfp hnd hv hb hlt
     fun w l h1 h2 h3 h4 h5 => .inr (hafter w l h1 h2 h3 h4 h5)
 
 /-! In any execution of runs stopped anywhere, through `Phased.lean`'s rounds (one line per round for every warp). -/

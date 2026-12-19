@@ -26,7 +26,7 @@ theorem packed_lane {o : Arith} {m : Mode} {xs : List Nat} {k i w : Nat} {ftz sa
     (hg : (AluOp.flt o f32 k m ftz sat).gives xs w) (hi : i < k) :
     (AluOp.flt o f32 1 m ftz sat).gives (xs.map (fun v => bits v (32*i) 32)) (bits w (32*i) 32) := by
   let out := fun j =>
-    let x := o.eval m (xs.map fun v => f32.ex ftz (bits v (32*j) 32))
+    let x := o.eval m (xs.map fun v => f32.ex ftz (v / 2 ^ (32*j)))
     f32.round m ftz false (if sat then x.sat else x)
   let es := (List.range k).map out
   have he : es[i]? = some (out i) := by simp [es,hi]
@@ -34,7 +34,7 @@ theorem packed_lane {o : Arith} {m : Mode} {xs : List Nat} {k i w : Nat} {ftz sa
     simp only [AluOp.lanes,show f32.bits = 32 from rfl,Nat.mul_comm _ 32]; rfl
   have hs : (AluOp.flt o f32 1 m ftz sat).lanes (xs.map (fun v => bits v (32*i) 32)) =
       some (f32,[out i]) := by
-    simp [show f32.bits = 32 from rfl,bits,Function.comp_def,out]
+    simp [show f32.bits = 32 from rfl,bits,Function.comp_def,out,f32_ex_mod,-Nat.reducePow]
   simp only [AluOp.gives,AluOp.unspec,AluOp.apply,hb,show f32.bits = 32 from rfl] at hg
   simp only [AluOp.gives,AluOp.unspec,AluOp.apply,hs,show f32.bits = 32 from rfl]
   by_cases ha : es.all (·.isSome) = true

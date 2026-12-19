@@ -291,15 +291,9 @@ theorem locate_np (t : Fin ℓ.nctas × Fin ℓ.nthreads) {w : Win} {al n : Nat}
   have halloc : ℓ.allocLoc al n = some l →
       (∀ c w m, l ≠ .meet c w m) ∧ ((d.V.vars.map (·.name)).Nodup → w ≠ .sp .param → d.V.spaceOf l ≠ .param) := by
     intro h
-    unfold KLaunch.allocLoc at h
-    split at h
-    · obtain ⟨k, -, hk⟩ := List.exists_of_findSome?_eq_some h
-      cases hA : ℓ.allocs[k]? <;> simp only [hA, Option.bind_none, Option.bind_some, reduceCtorEq] at hk
-      split at hk
-      · cases hk; simp [Vars.spaceOf]
-      · cases hk
-    · cases h
-  unfold KLaunch.locate at h
+    obtain ⟨_, _, _, _, _, rfl⟩ := allocLoc_byte h
+    simp [Vars.spaceOf]
+  simp only [KLaunch.locate] at h
   split at h
   all_goals first
     | exact hin h
@@ -458,7 +452,7 @@ theorem param_step (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.var
     obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hy
     obtain ⟨v, hv, b, rfl⟩ := hbyte z hz
     exact param_init hℓ hv b
-  obtain ⟨y, rfl, hy⟩ := load_of_inits hx hadm he (by omega) (a := paramVal d ℓ k x j)
+  obtain ⟨y, rfl, hy⟩ := load_of_inits hx hadm he (a := paramVal d ℓ k x j)
     (fun b z hb => by
       have h1 := bytesNum_byte hnum b (ℓ.init d z) (by simp [List.getElem?_map, hb])
       simpa [paramVal, hfp] using h1) honly

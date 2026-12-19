@@ -144,40 +144,34 @@ and distinct accesses of a stage are apart. -/
 theorem Sep.not_race (hread : ∀ t o l, read t o l → ro l ∨ own t l) : ¬X.Race := by
   have hx' := hx
   obtain ⟨-, -, -, -, hro, -⟩ := hx'
-  rintro ⟨l, a, b, hne, ma, mb, ia, ib, la, lb, hw, -, -, hab, hba⟩
-  obtain ⟨ta, i, k, j, fp, x, hpa, ha, -, -⟩ := Sep.acc hx hs ma ia
+  rintro ⟨l, a, b, hw, mb, ia, ib, la, lb, hu, hat, hab, hba⟩
+  have hne := Exec.ne_of_conflict ia hu hat
+  obtain ⟨ta, i, k, j, fp, x, hpa, ha, -, -⟩ := Sep.acc hx hs (.inr hw) ia
   obtain ⟨tb, i', k', j', fp', y, hpb, hb, -, -⟩ := Sep.acc hx hs mb ib
   have hla : l ∈ fp := by simpa [Exec.In, Exec.fp, Ev.fp, ha] using la
   have hlb : l ∈ fp' := by simpa [Exec.In, Exec.fp, Ev.fp, hb] using lb
-  -- A byte outside the thread's ownership can only be read.
-  have hkind : ∀ {t i k j fp} {o : Op Empty .thread} {e : E}, (i, k, j, Ev.acc ⟨fp, o⟩) ∈ positions (runs t) →
-      X.ev e = .own t (t, i) k (.acc ⟨fp, o⟩) → l ∈ fp → X.IsMemOp e → (ro l ∧ ¬X.Writes e) ∨ own t l := by
-    intro t i k j fp o e hp he hl hm
-    by_cases w : X.Writes e
-    · exact .inr (hs.wr t i k j fp o hp (by simpa [Exec.Writes, Exec.acc?, he] using w) l hl)
-    have r : o.reads := by simpa [Exec.Reads, Exec.acc?, he] using Or.resolve_right hm w
-    exact (hread t o l (hs.rd t i k j fp o hp r l hl)).imp_left fun h => ⟨h, w⟩
-  rcases hkind hpa ha hla ma with ⟨hra, hxw⟩ | hoa <;>
-    rcases hkind hpb hb hlb mb with ⟨hrb, hyw⟩ | hob
-  · exact hw.elim hxw hyw
-  · exact hs.own_ro tb l hob hra
-  · exact hs.own_ro ta l hoa hrb
-  · obtain rfl := hs.disj ta tb l hoa hob
-    rcases lt_trichotomy i i' with h | rfl | h
-    · exact hab (cause_of_po hro ha hb (.inl h))
-    · rcases lt_trichotomy k k' with h | rfl | h
-      · exact hab (cause_of_po hro ha hb (.inr ⟨rfl, h⟩))
-      · by_cases hjj : j = j'
-        · subst hjj
-          obtain ⟨rfl, rfl⟩ : fp = fp' ∧ x = y := by
-            have h2 := ownAt_of_mem hpb
-            rw [ownAt_of_mem hpa] at h2; cases h2; exact ⟨rfl, rfl⟩
-          exact hne (Sep.eq_of_pos hx hs ha hb fun j1 j2 h1 h2 => by
-            by_contra hne'
-            exact hs.apart ta i k j1 j2 _ _ h1 h2 hne' l (by simpa [Ev.fp] using hla) (by simpa [Ev.fp] using hla))
-        · exact hs.apart ta i k j j' _ _ hpa hpb hjj l (by simpa [Ev.fp] using hla) (by simpa [Ev.fp] using hlb)
-      · exact hba (cause_of_po hro hb ha (.inr ⟨rfl, h⟩))
-    · exact hba (cause_of_po hro hb ha (.inl h))
+  have hoa := hs.wr ta i k j fp x hpa (by simpa [Exec.Writes, Exec.acc?, ha] using hw) l hla
+  have hob : own tb l := by
+    rcases mb with hy | hy
+    · have hr : y.reads := by simpa [Exec.Reads, Exec.acc?, hb] using hy
+      exact (hread tb y l (hs.rd tb i' k' j' fp' y hpb hr l hlb)).resolve_left (hs.own_ro ta l hoa)
+    exact hs.wr tb i' k' j' fp' y hpb (by simpa [Exec.Writes, Exec.acc?, hb] using hy) l hlb
+  obtain rfl := hs.disj ta tb l hoa hob
+  rcases lt_trichotomy i i' with h | rfl | h
+  · exact hab (cause_of_po hro ha hb (.inl h))
+  · rcases lt_trichotomy k k' with h | rfl | h
+    · exact hab (cause_of_po hro ha hb (.inr ⟨rfl, h⟩))
+    · by_cases hjj : j = j'
+      · subst hjj
+        obtain ⟨rfl, rfl⟩ : fp = fp' ∧ x = y := by
+          have h2 := ownAt_of_mem hpb
+          rw [ownAt_of_mem hpa] at h2; cases h2; exact ⟨rfl, rfl⟩
+        exact hne (Sep.eq_of_pos hx hs ha hb fun j1 j2 h1 h2 => by
+          by_contra hne'
+          exact hs.apart ta i k j1 j2 _ _ h1 h2 hne' l (by simpa [Ev.fp] using hla) (by simpa [Ev.fp] using hla))
+      · exact hs.apart ta i k j j' _ _ hpa hpb hjj l (by simpa [Ev.fp] using hla) (by simpa [Ev.fp] using hlb)
+    · exact hba (cause_of_po hro hb ha (.inr ⟨rfl, h⟩))
+  · exact hba (cause_of_po hro hb ha (.inl h))
 
 /-- **No fault and no hang**. Each read sees initialized bytes, read-only or its own. `Op.readOp`
 excludes `ld.global.nc` on owned bytes, as even a store by the reader would fault (`Exec.NcWritten`). -/
@@ -195,16 +189,16 @@ theorem Sep.safe (hinit : ∀ l, ro l → ℓ.init d l ≠ .leftover)
       · exact .inr (.inl ⟨_, _, _, h⟩)
       all_goals exact .inr (.inr ⟨t, i, k, fp, _, h, by simp⟩)
   refine ⟨?_, calm_not_hang hs.units (fun t i k j fp a hm => (hs.ev t i k j _ hm).blocks fp a rfl) hx⟩
-  rintro ((hr | ⟨i, hr, hi, -, w', l, hrf, hwv⟩ | ⟨a', hmb, -⟩ | hinv | ⟨i, w', hnc, hww, hwi, hov⟩ |
-      ⟨i₁, w', -, -, -, hu, -⟩) | ⟨y, l, ⟨hm, hi, hin, hsh, -⟩ | ⟨-, i₂, r₂, hu₂, -⟩, -⟩ | ⟨w, hw, hwv, -⟩)
+  rintro ((hr | ⟨i, -, w', l, hrf, hwv⟩ | ⟨a', hmb, -⟩ | hinv | ⟨i, w', hnc, hww, hwi, hov⟩ |
+      ⟨i₁, w', -, -, -, hu, -⟩) | ⟨y, l, remote | ⟨-, i₂, r₂, hu₂, -⟩, -⟩ | ⟨w, hwv, -⟩)
   · exact Sep.not_race hx hs (fun t o l h => (hread t o l h).imp_right And.left) hr
   · -- A read of leftover contents must come from an initial value.
     by_cases hwi : X.IsInit w'
     · obtain ⟨l', v, hw⟩ := hwi
-      obtain ⟨-, -, hwl, hrl⟩ := hadm.wf.rf_wf w' l i hrf
+      obtain ⟨-, hr, hwl, hrl⟩ := hadm.wf.rf_wf w' l i hrf
       have hl : l = l' := by simpa [Exec.In, Exec.fp, hw] using hwl
       subst hl
-      obtain ⟨t, i', k, j, fp, a, hm, h, -, ha⟩ := Sep.acc hx hs (.inl hr) hi
+      obtain ⟨t, i', k, j, fp, a, hm, h, -, ha⟩ := Sep.acc hx hs (.inl hr) hr.not_init
       have hrl' : l ∈ fp := by simpa [Exec.In, Exec.fp, Ev.fp, h] using hrl
       have hra : a.reads := by simpa [Exec.Reads, Exec.acc?, h] using hr
       have hrd := hread t a l (hs.rd t i' k j fp a hm hra l hrl')
@@ -225,12 +219,12 @@ theorem Sep.safe (hinit : ∀ l, ro l → ℓ.init d l ≠ .leftover)
       all_goals subst ha
       · have hr : X.Reads e' := by simp [Exec.Reads, Exec.acc?, h, Op.reads]
         have hi : ¬X.IsInit e' := Exec.not_init_own h
-        obtain ⟨n, hv, -⟩ := ((hadm.wf.rv_wf e' hr hi).2 fun w l hrf => Sep.src_obj hx hs hadm hrf).1
+        obtain ⟨n, hv⟩ := (hadm.wf.rv_wf e' hr).number fun w l hrf => Sep.src_obj hx hs hadm hrf
         simp [Exec.rv, h, Op.rv?, Exec.acc?] at hv; subst hv
         simp [Op.defined, Val.obj] at hdef
       · have hr : X.Reads e' := by simp [Exec.Reads, Exec.acc?, h, Op.reads]
         have hi : ¬X.IsInit e' := Exec.not_init_own h
-        obtain ⟨n, hv, -⟩ := ((hadm.wf.rv_wf e' hr hi).2 fun w l hrf => Sep.src_obj hx hs hadm hrf).1
+        obtain ⟨n, hv⟩ := (hadm.wf.rv_wf e' hr).number fun w l hrf => Sep.src_obj hx hs hadm hrf
         simp [Exec.rv, h, Op.rv?, Exec.acc?] at hv; subst hv
         simp [Op.defined, Val.obj] at hdef
       · simp [Op.defined] at hdef
@@ -269,7 +263,8 @@ theorem Sep.safe (hinit : ∀ l, ro l → ℓ.init d l ≠ .leftover)
       ((hread ti ai l hrd).resolve_right fun h => hnc h.2.1)
   · rcases hshape w' with ⟨_, _, h'⟩ | ⟨_, _, _, h'⟩ | ⟨_, _, _, _, _, h', _⟩ <;> simp [Exec.issueOf, h'] at hu
   · -- every access is of grid-wide bytes, none shared
-    have hb := Sep.byte hx hs hm hi hin
+    have hb := Sep.byte hx hs remote.1 remote.not_init remote.2.1
+    have hsh := remote.2.2.1
     rw [hspace] at hsh
     rcases d.V.spaceOf_gridByte hb with h | h <;> simp [KLaunch.prog, h] at hsh
   · rcases hshape y with ⟨_, _, h'⟩ | ⟨_, _, _, h'⟩ | ⟨_, _, _, _, _, h', _⟩ <;> simp [Exec.issueOf, h'] at hu₂
@@ -278,7 +273,7 @@ theorem Sep.safe (hinit : ∀ l, ro l → ℓ.init d l ≠ .leftover)
     · obtain ⟨l, x, h⟩ := hi
       simp only [Exec.wv, h, Sep.init hx hs h, Exec.acc?] at hwv
       exact Bool.false_ne_true ((KLaunch.init_owed ℓ d _).symm.trans hwv)
-    · obtain ⟨n, h⟩ := Sep.wv_num hx hs hw hi
+    · obtain ⟨n, h⟩ := Sep.wv_num hx hs (Exec.writes_of_owed hwv) hi
       rw [h] at hwv; cases hwv
 
 end Exec
@@ -309,11 +304,11 @@ theorem rf_init {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)
 are `a`'s, the number it reads agrees with `a` on its width. -/
 theorem nc_of_inits {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)} (hx : (ℓ.prog d).ExecutesUpTo runs X)
     (h : X.Admitted) {r : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i k : Nat} {fp : List Loc} {v : Val} {a : Nat}
-    (hr : X.ev r = .own t (t, i) k (.acc ⟨fp, .nc v⟩)) (hn : 0 < fp.length)
+    (hr : X.ev r = .own t (t, i) k (.acc ⟨fp, .nc v⟩))
     (hinit : ∀ j l, fp[j]? = some l → ℓ.init d l = .num (a / 256 ^ j % 256)) (honly : ∀ w l, X.rf w l r → X.IsInit w) :
     ∃ y, v = .num y ∧ y % 256 ^ fp.length = a % 256 ^ fp.length := by
   obtain ⟨y, hy1, hy2⟩ := rv_of_inits h (by simp [Exec.Reads, Exec.acc?, hr, Op.reads])
-    (Exec.not_init_own hr) (by simp [Exec.fp, hr, Ev.fp]) hn a honly
+    (fp := fp) (by simp [Exec.fp, hr, Ev.fp]) a honly
     (fun j l v w hl hw => by rw [hx.initial_value hw]; exact hinit j l hl)
     (fun l hl => by obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hl; rw [hx.space]; exact init_num_bits ℓ d (hinit j l hj))
   exact ⟨y, by simpa [Exec.rv, hr, Op.rv?, Exec.acc?] using hy1, hy2⟩
@@ -708,7 +703,8 @@ theorem Sep.prog_safe (own : Fin ℓ.nctas × Fin ℓ.nthreads → Loc → Prop)
   · obtain ⟨hs, hn⟩ := ordinary runs hr E X hx hadm
     have h := (Sep.safe hx hs hadm hinit hread).1
     exact ⟨hn, fun hw => h (.inl hw), fun _ => h⟩
-  · rintro ⟨runs, hr, E, X, D, hx, hh, -⟩
+  · rintro ⟨runs, hsched, E, X, D, hx, hh, hend⟩
+    have hr := Prog.Runs.of_post hsched hend
     have hc : ∀ t, ∀ r ∈ runs t, r.Calm := fun t =>
       run_calm (env := (ℓ.prog d).env t) hcalm (hr.later t)
     exact calm_not_hang (fun t r hr => (hc t r hr).1) (fun t i k j fp a hm => calm_pos (hc t) hm) hx D hh

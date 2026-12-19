@@ -1,0 +1,92 @@
+Fri Dec 18 02:44:23 AM EST 2026
+7, NVIDIA B300 SXM6 AC, 95546 MiB, 620.70.10
+== c-12.9
+SMs 148, CTAs 148, trials per CTA per launch 100000 (rows interleaved), launches 4, delay mask 511, LQ 8
+launch 0 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3616629 z2 3699999 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3597805 z2 3700000 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3618219 z2 3700000 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R3 W not waiting (calibration)                     trials 3700000 z 3615355 z2 1779023 weak(z=1,z2=0) 1841132 poll_timeouts 0
+launch 1 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3617062 z2 3700000 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3597812 z2 3700000 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3617761 z2 3699999 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R3 W not waiting (calibration)                     trials 3700000 z 3615044 z2 1778299 weak(z=1,z2=0) 1841676 poll_timeouts 0
+launch 2 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3616659 z2 3700000 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3597780 z2 3700000 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3618034 z2 3700000 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R3 W not waiting (calibration)                     trials 3700000 z 3615270 z2 1774117 weak(z=1,z2=0) 1845946 poll_timeouts 0
+launch 3 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3616570 z2 3700000 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3597412 z2 3700000 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3617961 z2 3700000 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R3 W not waiting (calibration)                     trials 3700000 z 3615514 z2 1778926 weak(z=1,z2=0) 1841409 poll_timeouts 0
+TOTAL R0 relaxed flag, relaxed poll (control)            trials 14800000 z 14466920 z2 14799999 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R1 st.release.cta flag, ld.acquire.cta poll        trials 14800000 z 14390809 z2 14800000 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 14800000 z 14471975 z2 14799999 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R3 W not waiting (calibration)                     trials 14800000 z 14461183 z2 7110365 weak(z=1,z2=0) 7370163 poll_timeouts 0
+rc=0
+SMs 148, CTAs 148, trials per CTA per launch 100000 (rows interleaved), launches 4, delay mask 2047, LQ 8
+launch 0 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 2500035 z2 3145862 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 2491379 z2 3222597 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 2503801 z2 3274117 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R3 W not waiting (calibration)                     trials 3700000 z 2500204 z2 1831202 weak(z=1,z2=0) 987165 poll_timeouts 0
+launch 1 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 2499836 z2 3146375 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 2489857 z2 3221477 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 2503631 z2 3273898 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R3 W not waiting (calibration)                     trials 3700000 z 2501852 z2 1831505 weak(z=1,z2=0) 988596 poll_timeouts 0
+launch 2 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 2499627 z2 3145629 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 2489617 z2 3220133 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 2503505 z2 3272706 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R3 W not waiting (calibration)                     trials 3700000 z 2500083 z2 1830954 weak(z=1,z2=0) 987892 poll_timeouts 0
+launch 3 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 2499457 z2 3145222 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 2490548 z2 3223693 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 2503163 z2 3276336 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R3 W not waiting (calibration)                     trials 3700000 z 2500823 z2 1831195 weak(z=1,z2=0) 987885 poll_timeouts 0
+TOTAL R0 relaxed flag, relaxed poll (control)            trials 14800000 z 9998955 z2 12583088 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R1 st.release.cta flag, ld.acquire.cta poll        trials 14800000 z 9961401 z2 12887900 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 14800000 z 10014100 z2 13097057 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R3 W not waiting (calibration)                     trials 14800000 z 10002962 z2 7324856 weak(z=1,z2=0) 3951538 poll_timeouts 0
+rc=0
+SMs 148, CTAs 148, trials per CTA per launch 100000 (rows interleaved), launches 4, delay mask 2047, LQ 64
+launch 0 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3465964 z2 3682431 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3461614 z2 3686364 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3466774 z2 3690849 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R3 W not waiting (calibration)                     trials 3700000 z 3465197 z2 1831249 weak(z=1,z2=0) 1660673 poll_timeouts 0
+launch 1 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3466240 z2 3682436 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3460780 z2 3686460 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3467023 z2 3690865 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R3 W not waiting (calibration)                     trials 3700000 z 3465447 z2 1831507 weak(z=1,z2=0) 1660695 poll_timeouts 0
+launch 2 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3465863 z2 3682492 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3461512 z2 3686274 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3467035 z2 3690978 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R3 W not waiting (calibration)                     trials 3700000 z 3465565 z2 1830799 weak(z=1,z2=0) 1661407 poll_timeouts 0
+launch 3 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3465773 z2 3682565 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3460967 z2 3686265 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3467426 z2 3691147 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R3 W not waiting (calibration)                     trials 3700000 z 3465851 z2 1831357 weak(z=1,z2=0) 1661207 poll_timeouts 0
+TOTAL R0 relaxed flag, relaxed poll (control)            trials 14800000 z 13863840 z2 14729924 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R1 st.release.cta flag, ld.acquire.cta poll        trials 14800000 z 13844873 z2 14745363 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 14800000 z 13868258 z2 14763839 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R3 W not waiting (calibration)                     trials 14800000 z 13862060 z2 7324912 weak(z=1,z2=0) 6643982 poll_timeouts 0
+rc=0
+SMs 148, CTAs 148, trials per CTA per launch 100000 (rows interleaved), launches 4, delay mask 8191, LQ 256
+launch 0 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3320844 z2 3440101 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3319031 z2 3464065 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3322262 z2 3472555 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 0 R3 W not waiting (calibration)                     trials 3700000 z 3320435 z2 1845151 weak(z=1,z2=0) 1531395 poll_timeouts 0
+launch 1 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3320612 z2 3439635 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3319418 z2 3463590 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3321321 z2 3471289 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 1 R3 W not waiting (calibration)                     trials 3700000 z 3320485 z2 1843878 weak(z=1,z2=0) 1532515 poll_timeouts 0
+launch 2 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3320675 z2 3439468 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3319425 z2 3463600 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3320265 z2 3470433 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 2 R3 W not waiting (calibration)                     trials 3700000 z 3320250 z2 1843316 weak(z=1,z2=0) 1532735 poll_timeouts 0
+launch 3 R0 relaxed flag, relaxed poll (control)            trials 3700000 z 3321555 z2 3440250 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R1 st.release.cta flag, ld.acquire.cta poll        trials 3700000 z 3318794 z2 3464020 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 3700000 z 3320654 z2 3471859 weak(z=1,z2=0) 0 poll_timeouts 0
+launch 3 R3 W not waiting (calibration)                     trials 3700000 z 3320409 z2 1844913 weak(z=1,z2=0) 1531987 poll_timeouts 0
+TOTAL R0 relaxed flag, relaxed poll (control)            trials 14800000 z 13283686 z2 13759454 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R1 st.release.cta flag, ld.acquire.cta poll        trials 14800000 z 13276668 z2 13855275 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R2 fence.acq_rel.cta + relaxed flag, acquire poll  trials 14800000 z 13284502 z2 13886136 weak(z=1,z2=0) 0 poll_timeouts 0
+TOTAL R3 W not waiting (calibration)                     trials 14800000 z 13281579 z2 7377258 weak(z=1,z2=0) 6128632 poll_timeouts 0
+rc=0
+Fri Dec 18 02:44:38 AM EST 2026

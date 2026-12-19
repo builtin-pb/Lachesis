@@ -45,7 +45,7 @@ private theorem of_slots {xs : Array String} {l : PTX.MemLayout} {V : Vars}
     cases q.space <;> dsimp only [slotSize,sharedBase] <;> rcases hk with rfl|rfl <;> omega
 
 theorem source_placed {text : String} {V : Vars} (h : Source text V) : Placed V := by
-  obtain ⟨ver,ts,rest,xs,n,ps,dirs,body,ds,texts,decls,named,others,j,l,
+  obtain ⟨ver,ts,rest,xs,n,ps,dirs,body,ds,texts,decls,named,others,items,j,l,
     _,_,htops,he,hd,hv,hn,hl,hV⟩ := h
   have all := tops htops
   have hp : (∀ p ∈ ps, Legal p) ∧ LegalBody body := all _ he

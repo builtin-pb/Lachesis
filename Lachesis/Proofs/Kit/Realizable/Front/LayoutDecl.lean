@@ -73,20 +73,8 @@ private theorem headDecl_legal {hs mk} (e : headDecl hs = .ok mk) (is : List Ite
 theorem decl {many d} (e : Decl.of many ts = .ok (d,us)) : Legal d := by
   simp only [Decl.of] at e
   obtain ⟨mk,hm,e⟩ := bind_ok.mp e
-  split at e
-  · obtain ⟨⟨is,r⟩,_,e⟩ := bind_ok.mp e
-    dsimp only at e
-    split at e
-    · cases e
-    obtain ⟨rfl,rfl⟩ := Prod.mk.inj (pure_ok.mp e)
-    exact headDecl_legal hm _
-  · obtain ⟨⟨i,r⟩,_,e⟩ := bind_ok.mp e
-    obtain ⟨_,he,e⟩ := bind_ok.mp e
-    obtain rfl := pure_ok.mp he
-    dsimp only at e
-    split at e
-    · cases e
-    obtain ⟨rfl,rfl⟩ := Prod.mk.inj (pure_ok.mp e)
-    exact headDecl_legal hm _
+  obtain ⟨⟨_,_⟩,_,e⟩ := bind_ok.mp e
+  obtain ⟨rfl,rfl⟩ := Prod.mk.inj (pure_ok.mp e)
+  exact headDecl_legal hm _
 
 end Lachesis.Realizable.Layout

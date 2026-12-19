@@ -28,7 +28,7 @@ theorem protect_bar (hc : barrierCheck d) (hb : ℓ.block = (256,1,1))
   refine .resource (by rw [he.space]; rfl) (fun _ hi hl => reads hi hl)
     (fun _ _ hi hj hl hm => hw.atomic hl hm hi hj) ?_ ?_
   · intro e hi hl op hop
-    obtain ⟨s,hs,hc⟩ := hw.rv_bar ha (reads hi hl).1 hi hl
+    obtain ⟨s,hs,hc⟩ := hw.rv_bar ha (reads hi hl).1 hl
     obtain ⟨_,_,⟨_,_,_,h⟩ | ⟨_,_,_,_,h⟩⟩ := hw.acc e hl hi <;>
       simp only [Exec.acc?,h,Option.mem_def,Option.some.injEq,Op.mapR] at hop <;>
       subst hop <;> simp [Exec.rv,h,Op.rv?,Exec.acc?] at hs <;> subst hs

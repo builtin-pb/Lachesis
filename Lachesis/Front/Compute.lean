@@ -30,11 +30,9 @@ def ftzOn (t : PTX.Ty) : R Bool :=
 /-- The four IEEE rounding modifiers (S:11644–11661, S:20049–20060). -/
 def rnds : List (String × Float.Mode) := [("rn", .rn), ("rz", .rz), ("rm", .rm), ("rp", .rp)]
 
-/-- The floating-point lines of `add` and `mul` (S:11613–11620, S:11841–11843, S:13595–13599, S:13820–13824), each type
-with the rounding modifiers it spells and whether it takes `.sat`. -/
-def fltLines : List (String × List (String × Float.Mode) × Bool) :=
-  [("f32", rnds, true), ("f32x2", rnds, false), ("f64", rnds, false), ("f16", [("rn", .rn)], true),
-   ("f16x2", [("rn", .rn)], true), ("bf16", [("rn", .rn)], false), ("bf16x2", [("rn", .rn)], false)]
+/-- The floating-point types of `add`, `sub`, `mul` and `fma` (S:11613–11620, S:11841–11843, S:11955–11959,
+S:13595–13599, S:13820–13824, S:13926–13932). -/
+def fltLines : List String := ["f32", "f32x2", "f64", "f16", "f16x2", "bf16", "bf16x2"]
 
 /-- The half-precision source types of the mixed-precision `add`, `sub` and `fma` (S:14669–14675, S:14764–14769,
 S:14858–14861). -/
@@ -53,9 +51,9 @@ def mixed (o : Float.Arith) (e : Float.Fmt) (m : Float.Mode) : Form := do
   pure (.ins (ws.map (fun (a, r) => .alu (.fcvt (.flt e) Float.f32 1 1 .rn false false false) r [a]) ++
     [.alu (.flt o Float.f32 1 m false sat) d (ws.map (Src.reg ·.2) ++ [c])]))
 
-/-- `add`, `sub` or `mul` on the floating-point type `t` spelled `s`: each element rounded once in the mode its `.rnd`
-names, with `.ftz` and `.sat` where its line takes them (`AluOp.flt`). `add` and `sub` `.f32.{f16,bf16}` take `a` in
-half precision (`mixed`, S:14669, S:14764); PTX spells no such `mul` (S:14944–14947). The packed mixed forms (sm_107f)
+/-- `add`, `sub`, `mul` or `fma` at one of `fltLines`: each element rounded once in the mode its `.rnd`
+names, with `.ftz` and `.sat` where its line takes them (`AluOp.flt`). In the mixed forms the sources before the last are in
+half precision (`mixed`, S:14669, S:14764, S:14858). PTX spells no such `mul` (S:14944–14947). The packed mixed forms (sm_107f)
 leave qualifiers unread (S:14671–14673, S:14765–14767, S:14944–14947).
 
 Departure from PTX (premise, looser): D-UNF. An `add`, `sub` or `mul` without a rounding modifier is read as its `.rn`
@@ -66,29 +64,30 @@ premise is that the compiled program keeps the operations separate. Each such op
 warning (`Warned.unfused`). PTX: S:11662–11667, S:11776–11781, S:11892–11897, S:13638–13643, S:13748–13753,
 S:13859–13864, S:14720–14725, S:14814–14819. Basis: PTX's stated default. The contraction witnesses and
 compiler-specific evidence are in `SURFACE.md` (D-UNF). -/
-def fltBin (o : Float.Arith) (s : String) (t : PTX.Ty) : Form := do
-  let some (_, rnds, satOk) := fltLines.find? (·.1 == s) | throw s!"{s}: no floating-point line"
-  let .f fm k := t | throw s!"{s}: not a floating-point type"
-  let half ← if s == "f32" && !(o matches .mul) then one halfs else pure none
-  let md ← match ← one rnds with
+def fltArith (o : Float.Arith) (t : PTX.Ty) : Form := do
+  let .f fm k := t | throw "a floating-point type expected"
+  let scalar32 := fm == Float.f32 && k == 1
+  let half ← if scalar32 && !(o matches .mul) then one halfs else pure none
+  let rnds := if fm.bits == 16 then [("rn", Float.Mode.rn)] else rnds
+  let md ← if o matches .fma then need "rounding modifier" rnds else match ← one rnds with
     | some md => pure md
     | none => do modifyThe DState fun st => { st with warned.unfused := st.warned.unfused + 1 }; pure .rn
   if let some e := half then return ← mixed o e md
   let ftz ← ftzOn t
-  let sat ← if satOk then flag "sat" else pure false
-  alu (.flt o fm k md ftz sat) t [t, t]
+  let sat ← if scalar32 || fm == Float.f16 then flag "sat" else pure false
+  alu (.flt o fm k md ftz sat) t (.replicate o.arity t)
 
 /-- `add.type d, a, b` (S:9400–9407; `.sat` and the packed integer types not read) and `sub.type d, a, b` (S:9393–9564;
-`.sat` not read): `o` (`a + b`, `a - b`) at the type's width; on a floating-point type, `fltBin` with `f`. -/
+`.sat` not read): `o` (`a + b`, `a - b`) at the type's width; on a floating-point type, `fltArith` with `f`. -/
 def addSub (o : Nat → AluOp) (f : Float.Arith) : Form := do
-  let (s, t) ← tyNamed (us16to64 ++ fltLines.map (·.1))
-  if t.int then alu (o t.width) t [t, t] else fltBin f s t
+  let t ← ty (us16to64 ++ fltLines)
+  if t.int then alu (o t.width) t [t, t] else fltArith f t
 
 /-- `mul.mode.type d, a, b` (S:9565–9574): `.lo` the low half of the product, `.hi` the high half, `.wide` the whole
-product of 16- or 32-bit sources, `d` twice as wide (S:9586–9589); on a floating-point type, `fltBin`. -/
+product of 16- or 32-bit sources, `d` twice as wide (S:9586–9589); on a floating-point type, `fltArith`. -/
 def mul : Form := do
-  let (s, t) ← tyNamed (us16to64 ++ fltLines.map (·.1))
-  if !t.int then return ← fltBin .mul s t
+  let t ← ty (us16to64 ++ fltLines)
+  if !t.int then return ← fltArith .mul t
   match ← need "mode" [("lo", "lo"), ("hi", "hi"), ("wide", "wide")] with
   | "lo" => alu (.mulLo t.width) t [t, t]
   | "hi" => alu (.mulHi t.width t.signed) t [t, t]
@@ -97,16 +96,29 @@ def mul : Form := do
     alu (.mulWide t.width t.signed) (t.at (2 * t.width)) [t, t]
 
 /-- `mad.mode.type d, a, b, c` (S:9615–9627): `.lo` the low half of `a·b` plus `c`; `.wide` the whole product of 16- or
-32-bit sources plus `c`, `c` and `d` twice as wide (S:9640–9673). `.hi`, `mad.hi.sat.s32` included, is refused by name
-(`SURFACE.md`, Refusals by name). -/
+32-bit sources plus `c`, `c` and `d` twice as wide (S:9640–9673); `.hi` the high half plus `c` (S:9640), the high half
+taken first into a fresh register (`AluOp.mulHi`, then `add`). `mad.hi.sat.s32` (S:9624) limits the sum to the 32-bit
+signed range (S:9654–9658): the high half and `c`, sign-extended, are added exactly at 64 bits, clamped to
+[−2^31, 2^31 − 1] and cut to 32 bits. -/
 def mad : Form := do
-  refuseQ (· == "hi") "mad.hi (S:9623-9626)"
   let t ← ty us16to64
-  if ← need "mode" [("lo", false), ("wide", true)] then
+  match ← need "mode" [("lo", "lo"), ("hi", "hi"), ("wide", "wide")] with
+  | "lo" => alu (.madLo t.width) t [t, t, t]
+  | "hi" =>
+    let sat ← if t == .s 32 then flag "sat" else pure false
+    let d ← dst t
+    let (a, b, c) := (← src t, ← src t, ← src t)
+    let h ← freshReg
+    let mh := Instr.alu (.mulHi t.width t.signed) h [a, b]
+    if !sat then return .ins [mh, .alu (.add t.width) d [.reg h, c]]
+    let (x, y, s, lo, hi) := (← freshReg, ← freshReg, ← freshReg, ← freshReg, ← freshReg)
+    pure (.ins [mh, .alu (.cvt 64 32 true) x [.reg h], .alu (.cvt 64 32 true) y [c], .alu (.add 64) s [.reg x, .reg y],
+      .alu (.min 64 true) lo [.reg s, .imm (2 ^ 31 - 1)], .alu (.max 64 true) hi [.reg lo, .imm (2 ^ 64 - 2 ^ 31)],
+      .alu (.cvt 32 64 false) d [.reg hi]])
+  | _ =>
     if t.width == 64 then throw "not covered: mad.wide.{u64,s64}"
     let wide := t.at (2 * t.width)
     alu (.madWide t.width t.signed) wide [t, t, wide]
-  else alu (.madLo t.width) t [t, t, t]
 
 /-- `1.0` in format `f` (FloatLib's). -/
 def oneIn (f : Float.Fmt) : Nat := (FloatLib.Floats.Formats.BinaryInterchange.Model.posOne f.toFloatFormat).toNatBits
@@ -115,16 +127,19 @@ def oneIn (f : Float.Fmt) : Nat := (FloatLib.Floats.Formats.BinaryInterchange.Mo
 
 /-- `mov.type d, a` (S:16997–17081): a copy (`AluOp.mov`) of a register, a literal, a variable's address (S:17023–17030)
 or a launched special register. One `varying` lists reads as any value of the type's width (D-ENV for `%envreg`).
-`mov.b{32,64,128} d, {a, b}` packs two halves (`AluOp.pack`), and `d, {a, b, c, e}` four quarters, as the halves
-`{a, b}` and `{c, e}` packed (fresh registers) and then packed; `mov.b{32,64,128} {d0, d1}` or `{d0, d1, d2, d3}, a`
-unpacks one (`Instr.unpack`), a sink `_` element going to a fresh register (S:17082–17166). -/
+`mov.b{16,32,64,128} d, {a, b}` packs two halves (`AluOp.pack`), and `mov.b{32,64,128} d, {a, b, c, e}` four
+quarters, as the halves `{a, b}` and `{c, e}` packed (fresh registers) and then packed; `mov.b{16,32,64,128} {d0, d1}`
+or `mov.b{32,64,128} {d0, d1, d2, d3}, a` unpacks one (`Instr.unpack`), a sink `_` element going to a fresh register
+(S:17082–17166), elements of 8 bits at least (S:17108–17125). -/
 def mov : Form := do
   let (s, t) ← tyNamed ["pred", "b16", "b32", "b64", "b128", "u16", "u32", "u64", "s16", "s32", "s64", "f32", "f64"]
   let dO ← next
   let aO ← next
   let vec := fun (o : Opd) => match o with | .vec xs => xs.length == 2 || xs.length == 4 | _ => false
-  if (vec dO || vec aO) && (!s.startsWith "b" || t.width < 32) then
-    throw "a pack or unpack is read at .b32, .b64 or .b128 only"
+  if (vec dO || vec aO) && (!s.startsWith "b" || t.width < 16) then
+    throw "a pack or unpack is read at .b16, .b32, .b64 or .b128 only"
+  if [dO, aO].any (· matches .vec [_, _, _, _]) && t.width < 32 then
+    throw "ill-formed: a .b16 of four elements, under 8 bits each (S:17108-17125)"
   let half := PTX.Ty.b (t.width / 2)
   let quarter := PTX.Ty.b (t.width / 4)
   match dO, aO with
@@ -134,7 +149,7 @@ def mov : Form := do
     pure (.ins [.unpack e.width (← xs.mapM (dstOf e.kind)) (← srcOf t a)])
   | d, .vec [x, y] =>
     let d ← dstOf t.kind d
-    pure (.ins [.alu (.pack (t.width / 2)) d [← srcOf half x, ← srcOf half y]])
+    pure (.ins [.alu (.pack half.width) d [← srcOf half x, ← srcOf half y]])
   | d, .vec [x, y, z, u] =>
     let d ← dstOf t.kind d
     let (lo, hi) := (← freshReg, ← freshReg)
@@ -152,12 +167,6 @@ def mov : Form := do
     let d ← dstOf t.kind d
     pure (.ins [.alu .mov d [← srcS t a]])
 
-/-- The types `cvt`'s syntax spells that the reader knows (S:19623–19680): another, a bit-size type or `.pred`, is
-ill-formed. `.ue8m0x2`, whose format is no `Float.Fmt`, is read by name (`cvtUe8m0`). -/
-def cvtTys : List String :=
-  ["u8", "u16", "u32", "u64", "s8", "s16", "s32", "s64", "f16", "bf16", "f32", "f64", "f16x2", "bf16x2", "tf32",
-   "e4m3x2", "e5m2x2", "e2m1x2"]
-
 /-- `cvt.frnd3{.satfinite}.ue8m0x2.f32 d, a, b` (S:19655, S:19675): `d` a `.b16` (S:19781), each `.f32` source converted
 to `.ue8m0` and `a` packed high (`AluOp.ue8m0`). Not covered: the `.bf16x2` source (S:19656). -/
 def cvtUe8m0 : Form := do
@@ -174,12 +183,19 @@ other packed destinations (S:19615–20436), in registers of the types' width or
   than its register sign-extended to it (`AluOp.cvt`, S:6441–6445);
 * to a floating-point type, element by element in the mode its rounding modifier names, or `.rn` where none is given and
   no precision is lost (S:20045–20048), with `.ftz`, `.sat` and `.satfinite` (`AluOp.fcvt`); the two-source pack puts
-  `a` high, `b` low (S:19690–19693, S:19723–19727);
+  `a` high, `b` low (S:19690–19693, S:19723–19727); with `.relu`, to 16 bits or fewer from `.f32`, or between a pair
+  of 16-bit elements and a pair of 8 bits or fewer, by `.rn` or `.rz` (S:19626–19661), each element then clamped to +0
+  if negative and a NaN made the canonical NaN (S:20109–20114), `max.NaN` with +0 (`Float.Arith.pick`, +0 above −0),
+  so −0 is counted negative by its sign, which the text leaves open and no hardware record decides;
 * between one floating-point type of `.dtype`'s, `.f16`, `.bf16`, `.f32` or `.f64`, with an integer rounding modifier,
   the source rounded to an integral value in the mode it names (`.rni` as `.rn`, …; S:19972–19994, S:20078–20080), with
   `.ftz` and `.sat` (`AluOp.flt`, `Float.Arith.rint`);
 * from a floating-point type to an integer one, any value of the register's width (`Instr.havoc`, D-FL);
 * to `.ue8m0x2`, `cvtUe8m0`.
+
+Refused by name: the bit-size types, `.pred` and `.f32x2`, which the syntax omits (S:19623–19680), and `.tf32`.
+Its representation is implementation-defined (S:3458–3464), and `Fmt.round` lacks the 13 low bits of the register
+`mma.sync` reads (`Float.tf32`).
 
 Not covered: an integer rounding modifier to a floating-point type from an integer or from another size, which is
 illegal (S:19974–19976), or between `.f16` and `.bf16`, and a modifier between integer types. -/
@@ -188,10 +204,10 @@ def cvt : Form := do
   -- one rounding modifier, `.frnd` or `.irnd`: its mode, and whether it rounds to an integer (S:19623–19624,
   -- S:19672–19673)
   let rd ← one (rnds.map (fun (s, m) => (s, (m, false))) ++ rnds.map fun (s, m) => (s ++ "i", (m, true)))
-  let (dn, dt) ← tyNamed (PTX.types.map (·.1))
-  let (sn, st) ← tyNamed (PTX.types.map (·.1))
-  if let some s := [dn, sn].find? (!cvtTys.contains ·) then
-    refuse s!"ill-formed: cvt.{s}, a type its syntax does not spell (S:19676-19678)"
+  let dt ← need "type" PTX.types
+  let st ← need "type" PTX.types
+  if [dt, st].any (fun t => (t matches .b _ | .pred) || t == .f Float.f32 2 || t == .f Float.tf32 1) then
+    refuse "cvt at a bit-size type, .pred, .f32x2 or .tf32 (S:19623-19680)"
   let dO ← next
   let aO ← next
   let bO ← next?
@@ -203,33 +219,35 @@ def cvt : Form := do
   let sf ← if dt.shape.any (·.1.bits ≤ 8) then need "satfinite (S:19637)" [("satfinite", true)]
     else if dt.shape.any (·.1.bits == 16) && (f32 st || st.shape == some (Float.f16, 2)) then flag "satfinite"
     else pure false
-  let gen := bO.isNone && !sf
+  -- `.relu` from `.f32` to 16 bits or fewer, or between a pair of 16-bit elements and a pair of 8 bits or fewer
+  -- (S:19626–19661)
+  let pair := fun (t : PTX.Ty) (p : Nat → Bool) => t.shape.any fun (e, k) => k == 2 && p e.bits
+  let relu ← if dt.shape.any (·.1.bits ≤ 16) && f32 st ||
+      [(dt, st), (st, dt)].any fun (a, b) => pair a (· == 16) && pair b (· ≤ 8) then flag "relu" else pure false
+  if relu && !(rd matches some (.rn, false) | some (.rz, false)) then throw "cvt .relu rounds by .rn or .rz (S:19626-19661)"
+  let gen := bO.isNone && !sf && !relu
   let ftz ← if gen && (f32 dt || f32 st) then flag "ftz" else pure false
   let sat ← if gen && (dt.int || [Float.f16, Float.f32, Float.f64].any fun f => dt.shape == some (f, 1)) then flag "sat"
     else pure false
   let rw ← regWidth dt [dO]
-  let d ← dstOf (if dt.int then .bits rw else dt.kind) dO
-  let srcT := fun (o : Opd) => do
-    match ← regBits o with
-    | some w => if st.int && st.width ≤ w then srcS (st.at w) o else srcS st o
-    | none => srcS st o
+  let d ← dstOf (.bits rw) dO
+  let srcT := fun (o : Opd) => do srcS (st.at (max st.width ((← regBits o).getD 0))) o
   let a ← srcT aO
-  let mods := rd.isSome || ftz || sat || sf
   match dt.shape, st.shape, bO with
   | none, some _, none => pure (.ins [.havoc rw d [a]])
   | none, none, none =>
-    if mods then throw "cvt not in the layer"
+    if rd.isSome || sat then throw "cvt not in the layer"
     let (dw, sw, sg) := (dt.width, st.width, st.signed)
     let o := if dt.signed && dw != rw then AluOp.cvt rw (min dw sw) (sg || dw ≤ sw) else .cvt dw sw sg
     pure (.ins [.alu o d [a]])
   | some (f, k), src, b? =>
     if let some (m, true) := rd then
-      unless dt == st && b?.isNone && ["f16", "bf16", "f32", "f64"].contains dn do throw "cvt not in the layer"
+      unless dt == st && b?.isNone && k == 1 do throw "cvt not in the layer"
       return .ins [.alu (.flt .rint f 1 m ftz sat) d [a]]
     let (g, k', n, exact) ← match src, b? with
       | some (e, k'), none => pure (CvtSrc.flt e, k', 1, decide (e.expWidth ≤ f.expWidth ∧ e.fracWidth ≤ f.fracWidth))
       | none, none => pure (.int st.width st.signed, 1, 1, false)
-      | some (e, 1), some _ => if k == 2 then pure (.flt e, 1, 2, false) else throw "cvt not in the layer"
+      | some (e, 1), some _ => pure (.flt e, 1, 2, false)
       | _, _ => throw "cvt not in the layer"
     if k != k' * n then throw "cvt not in the layer"
     if k == 2 && !(rd matches some (.rn, _) | some (.rz, _)) then throw "a pair's conversion is .rn or .rz (S:19627, S:19631, S:19637, S:19674)"
@@ -237,7 +255,9 @@ def cvt : Form := do
       | some (m, _) => pure m
       | none => if exact then pure Float.Mode.rn else throw "cvt not in the layer"
     let srcs ← match b? with | some b => do pure [a, ← srcT b] | none => pure [a]
-    pure (.ins [.alu (.fcvt g f n k' m ftz sat sf) d srcs])
+    if !relu then return .ins [.alu (.fcvt g f n k' m ftz sat sf) d srcs]
+    let r ← freshReg
+    pure (.ins [.alu (.fcvt g f n k' m ftz sat sf) r srcs, .alu (.flt (.pick true true 2) f k .rn false false) d [.reg r, .imm 0]])
   | _, _, _ => throw "cvt not in the layer"
 
 /-- The state space an address form's qualifier names (`cvta`, `isspacep`), with its generic window as the executing CTA
@@ -256,8 +276,9 @@ def spaceWindow : R (Space × Option (Src Reg × Src Reg × Nat)) := do
 /-- `cvta.space.size d, a` and `cvta.to.space.size d, a` (S:19528–19614): for `.global` the identity, a `mov`; for the
 other spaces, at 64 bits, `a`'s offset in its space at the same offset in the space's generic window (`spaceWindow`;
 S:5658–5661), and `.to` the reverse. An operand outside the window or space, where PTX leaves the result undefined
-(S:19565–19577), gives the address `2^31` past the result's start, which names nothing. A variable operand is taken only
-without `.to`, in the space named. Refused by name: a 32-bit conversion of a `.shared`, `.param` or `.local` address, as
+(S:19565–19577), gives the address `2^31` past the result window's start. Open: a displacement or a separate launch
+allocation (`KLaunch.locate`) may still yield a byte. A variable operand is taken only without `.to`, in the space
+named. Refused by name: a 32-bit conversion of a `.shared`, `.param` or `.local` address, as
 a generic address has the module's address size, 64 (S:48416–48426, `decodeKernelText`), and the front end's windows lie
 past 2^32 (`sharedGeneric`). -/
 def cvta : Form := do
@@ -283,13 +304,13 @@ def cvta : Form := do
       .alu .selp res [.reg off, .imm (2 ^ 31), .reg inside], .alu (.add 64) (← dstOf t.kind dO) [.reg res, p]])
 
 /-- `isspacep.space p, a` (S:19469–19477): whether the generic address `a` lies in the space's window (`spaceWindow`;
-D-BASE, at `sharedGeneric`), for `.shared{::cta}` the executing CTA's part of the cluster's (S:19487, S:19491–19493).
-`a` is a 64-bit register; a literal or a variable is not covered. Refused by name: a 32-bit address, which PTX allows
-(S:19476–19477), since the module's address size is 64 (S:48416–48426); `.const`, whose window the front end does not
-place, and so `.global`, whose window is the generic space less the `.const`, `.local` and `.shared` ones (S:5657–5660);
-and `.param{::entry}`, which none of the production kernels studied asks. -/
+D-BASE, at `sharedGeneric`), for `.shared{::cta}` the executing CTA's part of the cluster's (S:19487, S:19491–19493),
+for `.param{::entry}` the kernel parameters' (S:19478–19480). `a` is a 64-bit register; a literal or a variable is not
+covered. Refused by name: a 32-bit address, which PTX allows (S:19476–19477), since the module's address size is 64
+(S:48416–48426); `.const`, whose window the front end does not place, and so `.global`, whose window is the generic
+space less the `.const`, `.local` and `.shared` ones (S:5657–5660). -/
 def isspacep : Form := do
-  refuseQ (["param", "param::entry", "const"].contains ·) "isspacep .param or .const (S:19471)"
+  refuseQ (· == "const") "isspacep .const (S:19471)"
   let (_, some (_, base, size)) ← spaceWindow | refuse "isspacep .global (S:19471)"
   let p ← dst .pred
   let .word r ← next | throw "isspacep: an address register expected"
@@ -302,8 +323,8 @@ def isspacep : Form := do
 /-! ## Integer and bit computations -/
 
 /-- `div.type d, a, b` and `rem.type d, a, b` (S:9886–9964, S:12193–12200): `AluOp.div`, `rem` (D-REM); `div.rnd{.ftz}`
-on a floating-point type rounded once (`AluOp.flt`); `div.approx.f32` and `div.full.f32` a result within PTX's stated
-error, 2 ulp (`Instr.approx`, `Model/Approx.lean`; S:12210–12219). -/
+on floats rounded once (`AluOp.flt`). `div.approx.f32` and `div.full.f32` use `Instr.approx` with the bounds in
+`Fn.bound`. Open for `div.approx` with `2^126 < |b| < 2^128` (S:12210–12219, `SURFACE.md`). -/
 def divRem (rem : Bool) : Form := do
   if rem then
     let t ← ty us16to64
@@ -328,11 +349,8 @@ integer type (`AluOp.neg`); on a floating-point type, each half of `.f16x2` and 
 S:14131–14133), exactly, with `.ftz` (`AluOp.flt`). -/
 def negAbs (isNeg : Bool) : Form := do
   let t ← ty (["f16", "bf16", "f32", "f64", "f16x2", "bf16x2"] ++ if isNeg then ["s16", "s32", "s64"] else [])
-  let ftz ← ftzOn t
-  match t with
-  | .s w => alu (.neg w) t [t]
-  | .f f k => alu (.flt (if isNeg then .neg else .abs) f k .rn ftz false) t [t]
-  | _ => throw "neg not in the layer"
+  if let .f f k := t then alu (.flt (if isNeg then .neg else .abs) f k .rn (← ftzOn t) false) t [t]
+  else alu (.neg t.width) t [t]
 
 /-- `min` and `max` (S:10065–10250, S:12390–12654, S:14181–14414). On an integer type, at its width, signed when the
 type is (`AluOp.min`, `max`); `.relu.s32` then clamps a negative result to 0 (S:10074, S:10127, S:10166, S:10219). On a
@@ -345,17 +363,17 @@ against S:12551, S:12601, S:14352); the model follows the text, an open corner. 
 whose canonical NaN (S:12538) the flip would change. -/
 def minMax (isMax : Bool) : Form := do
   let t ← ty (us16to64 ++ ["f16", "bf16", "f32", "f64", "f16x2", "bf16x2"])
-  if t.int then
+  let .f f k := t | do
     let o := if isMax then AluOp.max t.width t.signed else .min t.width t.signed
     let relu ← if t == .s 32 then flag "relu" else pure false
     if !relu then return ← alu o t [t, t]
     let d ← dst t
     let r ← freshReg
     return .ins [.alu o r [← src t, ← src t], .alu (.max t.width t.signed) d [.reg r, .imm 0]]
-  let .f f k := t | throw "min/max not in the layer"
   let ftz ← ftzOn t
-  let nan ← if f == Float.f64 then pure false else flag "NaN"   -- `min.f64` spells no `.NaN` (S:12400)
-  let xorsign ← if f == Float.f64 then pure false else flag "xorsign"   -- nor `.xorsign` (S:12400, S:12532)
+  -- Neither modifier at .f64 (S:12400, S:12532).
+  let (nan, xorsign) ← if f == Float.f64 then pure (false, false)
+                        else do pure (← flag "NaN", ← flag "xorsign")
   if xorsign then
     need "abs (S:12548)" [("abs", ())]
     if nan then refuse "min or max .xorsign.abs with .NaN (S:12538, S:12551)"
@@ -369,22 +387,14 @@ def minMax (isMax : Bool) : Form := do
   let a ← src t
   let b ← src t
   let c ← (← next?).mapM (srcOf t)
-  if c.isSome && !(f == Float.f32 && k == 1) then throw "a third min or max source only at .f32 (S:12399, S:12531)"
+  if c.isSome && f != Float.f32 then throw "a third min or max source only at .f32 (S:12399, S:12531)"
   pure (.ins [.alu (.flt (.pick isMax nan (2 + c.toList.length)) f k .rn ftz false) d ([a, b] ++ c.toList)])
 
 /-- `fma.rnd{.ftz}{.sat}.type d, a, b, c` (S:11948–12058, S:13919–14046), rounded once (`AluOp.flt`), and
 `fma.rnd{.sat}.f32.{f16,bf16} d, a, b, c`, `a` and `b` in half precision (`mixed`); the rounding modifier is required
 ("no default", S:14888). The packed mixed form (sm_107f) leaves qualifiers unread (S:14859). -/
 def fma : Form := do
-  let (s, t) ← tyNamed (fltLines.map (·.1))
-  let some (_, rs, satOk) := fltLines.find? (·.1 == s) | throw "fma not in the layer"
-  let .f f k := t | throw "fma not in the layer"
-  let m ← need "rounding modifier" rs
-  if s == "f32" then
-    if let some e ← one halfs then return ← mixed .fma e m
-  let ftz ← ftzOn t
-  let sat ← if satOk then flag "sat" else pure false
-  alu (.flt .fma f k m ftz sat) t [t, t, t]
+  fltArith .fma (← ty fltLines)
 
 /-- `rcp`, `sqrt`, `rsqrt`, `ex2`, `lg2` and `tanh` (S:12655–13140, S:13327–13542, S:14423–14425, S:14516–14520), in
 their syntax's forms. An `.approx` `.f32` gives a result within PTX's stated error (`Instr.approx`,
@@ -395,25 +405,26 @@ def approxUn (name : String) (g : Float.Fn) : Form := do
   let ap ← flag "approx"
   let m ← if ap then pure none else one rnds
   let ftz ← flag "ftz"
-  let (s, t) ← tyNamed (match g with
+  let t ← ty (match g with
     | .ex2 => ["f32", "f16", "bf16"]
     | .tanh => ["f32", "f16", "f16x2", "bf16", "bf16x2"]
     | _ => ["f32", "f64"])
+  let .f f _ := t | throw s!"{name} not in the layer"
+  let f32 := f == Float.f32
   let (approxOk, exact) : Bool × Option Float.Arith := match g with
-    | .rcp => (s == "f32" || s == "f64" && ftz, some .div)
-    | .sqrt => (s == "f32", some .sqrt)
+    | .rcp => (f32 || ftz, some .div)
+    | .sqrt => (f32, some .sqrt)
     | .rsqrt => (true, none)
-    | .ex2 => (s == "f32" || s == "f16" && !ftz || s == "bf16" && ftz, none)
-    | .lg2 => (s == "f32", none)
+    | .ex2 => (f32 || f == Float.f16 && !ftz || f == Float.bf16 && ftz, none)
+    | .lg2 => (f32, none)
     | .tanh => (!ftz, none)
     | .div _ => (false, none)
-  let rounded := if s == "f32" || s == "f64" && !ftz then Prod.mk <$> m <*> exact else none
+  let rounded := if f32 || !ftz then Prod.mk <$> m <*> exact else none
   unless ap && approxOk || rounded.isSome do throw s!"{name} outside its syntax's forms"
-  let .f f _ := t | throw s!"{name} not in the layer"
   let d ← dst t
   let a ← src t
   match rounded with
-  | none => pure (.ins [if f == Float.f32 then .approx g ftz d [a] else .havoc t.width d [a]])
+  | none => pure (.ins [if f32 then .approx g ftz d [a] else .havoc t.width d [a]])
   | some (md, o) =>
     pure (.ins [.alu (.flt o f 1 md ftz false) d (if o matches .div then [.imm (oneIn f), a] else [a])])
 
@@ -467,7 +478,6 @@ def cmpOp (c : String) (ftz : Bool) (t : PTX.Ty) (v : Nat) : R AluOp := do
   let op : Option AluOp := match t with
     | .f f 1 => (fltCmps.lookup c).map fun r => .fsetp r f ftz v
     | _ => do
-      guard (t.int && !ftz)
       let k ← intCmps.lookup c <|> (if t.signed then none else unsCmps.lookup c)
       guard (!(t matches .b _) || k == .eq || k == .ne)
       pure (.setp k t.width t.signed)
@@ -476,51 +486,101 @@ def cmpOp (c : String) (ftz : Bool) (t : PTX.Ty) (v : Nat) : R AluOp := do
 
 /-- `.CmpOp{.ftz}` of two sources of type `st` into `d` (`setp`, `set`). On an integer type, `AluOp.setp`, `lo ls hi hs`
 the unsigned `lt le gt ge` (S:7773–7779), only `eq` and `ne` on a bit-size type; on a floating-point type, `AluOp.fsetp`
-with the relations of Tables 24 and 25 (S:7847–7935), giving `v` where it holds. Refused by name: a combining operation
-`.BoolOp` (S:15569, S:15707, S:15711). The destination comes as its reader `d`, read after the qualifiers as the syntax
-writes it (S:15567, S:15705–15706); the operation they name (`cmpOp`) is formed after the sources. -/
-def compare (st : PTX.Ty) (v : Nat) (d : R Reg) : Form := do
-  let c ← need "comparison" cmps
-  refuseQ (["and", "or", "xor"].contains ·) "set/setp .BoolOp (S:15569, S:15707, S:15711)"
+with the relations of Tables 24 and 25 (S:7847–7935), giving `v` where it holds. The destinations come as their reader
+`d`, read after the qualifiers as the syntax writes them (S:15567, S:15705–15706): `p`, and `setp`'s second, `q`; the
+operation they name (`cmpOp`) is formed after the sources.
+
+A combining operation `.BoolOp` with `{!}c` (S:15569, S:15707), or a second destination, follows PTX's semantics
+blocks, `t = (a CmpOp b) ? 1 : 0; p = BoolOp(t, c); q = BoolOp(!t, c)` (S:15729–15731) and `d = BoolOp(t, c) ? 1.0f :
+0x00000000`, all ones to an integer type (S:15630–15635): `t` and `c`, negated where written `!c` (`predInto`), are taken
+first into fresh predicates, so a destination naming a source changes no later line; `p` receives `v` where its value holds and `0`
+elsewhere (through `selp` unless `v` is 1), last, after `q`, so that a guard naming `p` holds for every line (one
+naming `q` is refused, `readStmt`). Without `.BoolOp`, the operation is `.and` and `c` is 1, the value `t`. -/
+def compare (st : PTX.Ty) (v : Nat) (d : R (Reg × Option Reg)) : Form := do
+  -- The floating-point names include all six signed comparisons (S:7773–7779, S:7847–7883).
+  let names := fltCmps.map (·.1) ++ unsCmps.map (·.1)
+  let c ← need "comparison" (names.map fun s => (s, s))
+  let bo ← one [("and", AluOp.and 1), ("or", AluOp.or 1), ("xor", AluOp.xor 1)]
   let ftz ← ftzOn st
-  let p ← d
+  let (p, q) ← d
   let a ← src st
   let b ← src st
-  pure (.ins [.alu (← cmpOp c ftz st v) p [a, b]])
-where
-  cmps : List (String × String) := ((intCmps ++ unsCmps).map (·.1) ++ fltCmps.map (·.1)).eraseDups.map fun s => (s, s)
+  if bo.isNone && q.isNone then return .ins [.alu (← cmpOp c ftz st v) p [a, b]]
+  let cmp ← cmpOp c ftz st 1
+  let (o, cR, neg) ← match bo with
+    | some o => do let (cR, neg) ← predSrc; pure (o, cR, neg)
+    | none => pure (AluOp.and 1, Src.imm 1, false)
+  let t ← freshReg
+  let cc ← freshReg
+  let nt ← freshReg
+  let u ← if v == 1 then pure p else freshReg
+  pure (.ins ([.alu cmp t [a, b], predInto cc cR neg] ++
+    (q.toList.flatMap fun q => [predInto nt (.reg t) true, .alu o q [.reg nt, .reg cc]]) ++
+    .alu o u [.reg t, .reg cc] :: if v == 1 then [] else [.alu .selp p [.imm v, .imm 0, .reg u]]))
 
-/-- `setp.CmpOp{.ftz}.type p, a, b` (S:15697–15784, S:16047–16050): `compare` into a predicate. Refused by name: a
-second destination `p|q` (S:15706–15707). -/
+/-- `setp.CmpOp{.BoolOp}{.ftz}.type p[|q], a, b{, {!}c}` (S:15697–15784, S:16047–16050): `compare` into a predicate,
+and its complement's into `q` where written. -/
 def setp : Form := do
   let t ← ty (i16to64 ++ ["f16", "bf16", "f32", "f64"])
   compare t 1 do
-    let dO ← next
-    if dO matches .pipe .. then refuse "setp's second destination p|q (S:15706-15707)"
-    dstOf .pred dO
+    match ← next with
+    | .pipe p q => do pure (← dstOf .pred p, some (← dstOf .pred q))
+    | o => do pure (← dstOf .pred o, none)
 
-/-- `set.CmpOp{.ftz}.dtype.stype d, a, b` (S:15559–15696, S:15904–15906) comparing a floating-point type: `compare` into
-`d`, `1.0` to a floating-point destination, all ones to an integer one, where the comparison holds (S:15588–15590). -/
+/-- `set.CmpOp{.BoolOp}{.ftz}.dtype.stype d, a, b{, {!}c}` (S:15559–15696, S:15904–15906) comparing a floating-point
+type: `compare` into `d`, `1.0` to a floating-point destination, all ones to an integer one, where the comparison holds
+(S:15588–15590). -/
 def set : Form := do
   let dt ← ty ["u32", "s32", "f32"]
   let st ← ty ["f16", "bf16", "f32", "f64"]
-  compare st (match dt with | .f f _ => oneIn f | t => 2 ^ t.width - 1) (dst dt)
+  compare st (match dt with | .f f _ => oneIn f | t => 2 ^ t.width - 1) do pure (← dst dt, none)
 
-/-- `lop3.b32 d, a, b, c, immLut` (S:16367), whose predicate output, the sink `_|p` included, is refused
-(S:16368–16383); `shf.{l,r}.{clamp,wrap}.b32 d, a, b, c` (S:16606–16631); and `prmt.b32 d, a, b, c` (S:17407–17440),
-whose `.mode` is refused by name (`SURFACE.md`, Refusals by name): `AluOp.lop3`, `shf`, `prmt`. -/
+/-- `lop3.b32 d, a, b, c, immLut` (S:16367): `AluOp.lop3`; with `.BoolOp`, `lop3.BoolOp.b32 d|p, a, b, c, immLut, q`
+(S:16368–16370), also `p = (d != 0) BoolOp q` (S:16380, S:16582), `d` a fresh register where the sink `_` stands
+(S:16382–16383), and `q` taken into a fresh predicate, its complement where written `!q` (`predInto`, as `setp`'s `{!}c`,
+S:15707; ptxas 13.3 takes it). -/
 def lop3 : Form := do
-  refuseQ (["and", "or"].contains ·) "lop3.BoolOp.b32 predicate output (S:16368-16383)"
+  let bo ← one [("and", AluOp.and 1), ("or", AluOp.or 1)]
   need "type" [("b32", ())]
-  alu .lop3 (.b 32) (.replicate 4 (.b 32))
+  let some o := bo | alu .lop3 (.b 32) (.replicate 4 (.b 32))
+  let .pipe dO pO ← next | throw "lop3.BoolOp: d|p expected"
+  let d ← dstOf (.bits 32) dO
+  let p ← dstOf .pred pO
+  let xs ← (List.replicate 4 (PTX.Ty.b 32)).mapM src
+  let (q, neg) ← predSrc
+  let t ← freshReg
+  let c ← freshReg
+  pure (.ins [.alu .lop3 d xs, .alu (.setp .ne 32 false) t [.reg d, .imm 0],
+    predInto c q neg, .alu o p [.reg t, .reg c]])
+
+/-- `shf.{l,r}.{clamp,wrap}.b32 d, a, b, c` (S:16606–16631): `AluOp.shf`. -/
 def shf : Form := do
   let r ← need "direction" [("l", false), ("r", true)]
   let cl ← need "mode" [("clamp", true), ("wrap", false)]
   need "type" [("b32", ())]
   alu (.shf r cl) (.b 32) [.b 32, .b 32, .u 32]  -- `c` "the unsigned 32-bit value" (S:16615–16616)
+
+/-- `prmt.b32{.mode} d, a, b, c` (S:17407–17440): `AluOp.prmt`, the generic form. A `.mode` takes `c`'s two low bits
+`k` as every byte's selector (S:17462–17463, S:17749), and its table gives, for each `k`, the source byte of each
+destination byte, all below 8 (S:17487–17735), so no sign is replicated (S:17429–17430). That row is the generic form's
+selector `s_k`, its byte `i`'s source in bits `4i` to `4i + 3`: the mode reads as the generic form under `s_k`, the
+16 bits of `modes`' word `m` at `16k` (`m >> 16k`, whose higher bits the generic form does not read). -/
 def prmt : Form := do
-  refuseQ (["f4e", "b4e", "rc8", "ecl", "ecr", "rc16"].contains ·) "prmt's .mode (S:17413-17415)"
-  need "type" [("b32", ())]; alu .prmt (.b 32) [.b 32, .b 32, .b 32]
+  let m ← one modes
+  need "type" [("b32", ())]
+  let some m := m | alu .prmt (.b 32) [.b 32, .b 32, .b 32]
+  let d ← dst (.b 32)
+  let a ← src (.b 32)
+  let b ← src (.b 32)
+  let c ← src (.b 32)
+  let (k, sh, s) := (← freshReg, ← freshReg, ← freshReg)
+  pure (.ins [.alu (.and 32) k [c, .imm 3], .alu (.shl 32) sh [.reg k, .imm 4], .alu (.shr 64 false) s [.imm m, .reg sh],
+    .alu .prmt d [a, b, .reg s]])
+where
+  /-- Each mode's table (S:17487–17735), its rows `s_0`, …, `s_3` from the low 16 bits up. -/
+  modes : List (String × Nat) := [("f4e", 0x6543543243213210), ("b4e", 0x0123701267015670),
+    ("rc8", 0x3333222211110000), ("ecl", 0x3333322232113210), ("ecr", 0x3210221011100000),
+    ("rc16", 0x3232101032321010)]
 
 /-- `bfe.{u,s}{32,64} d, a, b, c` and `bfi.b{32,64} d, f, b, c, d` (S:10486–10601): the field's position and length
 `.u32`s (`AluOp.bfe`, `bfi`). -/

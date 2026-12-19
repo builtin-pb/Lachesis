@@ -65,8 +65,8 @@ among those events that PTX's memory model allows.
   state, and the warp collectives match up. `Complete runs` adds that every thread has
   exited.
 * `Executes runs G`: `G`'s events are exactly those runs' events. `G.Admitted`: `G` is
-  well formed, answers each wait, and satisfies PTX's memory-model axioms (S:7401–7662)
-  and the model's time order (D-TIME).
+  well formed, answers each wait, and satisfies PTX's memory-model axioms (S:7401–7662),
+  with what a wait holds a dependency for No Thin Air (D-TIME, D-NTA).
 * `Safe`. No admitted execution, stopped at any point, leaves a thread with no valid next
   step, even counting what threads could issue past such a step (D-UB). That rules out, among other things, an access outside every allocation and every
   variable, and a read of a never-written register. It does not confine accesses to the

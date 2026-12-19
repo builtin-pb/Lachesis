@@ -36,7 +36,7 @@ theorem cause_of_po {Th Cta Clu L : Type} [DecidableEq Th] [DecidableEq Cta] [De
 /-- **No hang where nothing blocks**: a hang leaves some thread at an event it waits at, which blocks. -/
 theorem not_hang (hb : ∀ e, G.blocks e = false) {D : E → Prop} : ¬G.HangAt D := by
   rintro ⟨-, -, -, hwait, ⟨e, he, hd⟩, -⟩
-  obtain ⟨b, ⟨-, -, hbl, -⟩, -⟩ := hwait e he hd
+  obtain ⟨b, ⟨-, hbl, -⟩, -⟩ := hwait e he hd
   rw [hb b] at hbl; cases hbl
 
 variable {Th Cta Clu L : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [Inhabited Cta]
@@ -48,14 +48,14 @@ theorem race_free_one {t0 : Th} (hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2
     (hacc : ∀ e, X.IsMemOp e → ¬X.IsInit e → ∃ i k fp y, X.ev e = .own t0 (t0, i) k (.acc ⟨fp, y⟩))
     (hone : ∀ a b i k fp fp' y y', X.ev a = .own t0 (t0, i) k (.acc ⟨fp, y⟩) → X.ev b = .own t0 (t0, i) k (.acc ⟨fp', y'⟩) →
       X.Overlap a b → a = b) : ¬X.Race := by
-  rintro ⟨l, a, b, hne, ma, mb, ia, ib, la, lb, -, -, -, hab, hba⟩
-  obtain ⟨i, k, fp, y, ha⟩ := hacc a ma ia
+  rintro ⟨l, a, b, hw, mb, ia, ib, la, lb, hu, hat, hab, hba⟩
+  obtain ⟨i, k, fp, y, ha⟩ := hacc a (.inr hw) ia
   obtain ⟨i', k', fp', y', hb⟩ := hacc b mb ib
   rcases lt_trichotomy i i' with h | rfl | h
   · exact hab (cause_of_po hro ha hb (.inl h))
   · rcases lt_trichotomy k k' with h | rfl | h
     · exact hab (cause_of_po hro ha hb (.inr ⟨rfl, h⟩))
-    · exact hne (hone a b i k fp fp' y y' ha hb ⟨l, la, lb⟩)
+    · exact Exec.ne_of_conflict ia hu hat (hone a b i k fp fp' y y' ha hb ⟨l, la, lb⟩)
     · exact hba (cause_of_po hro hb ha (.inr ⟨rfl, h⟩))
   · exact hba (cause_of_po hro hb ha (.inl h))
 

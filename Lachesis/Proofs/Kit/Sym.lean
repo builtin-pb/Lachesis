@@ -488,8 +488,8 @@ theorem ldmatrix_frame {tr : Bool} {ds : List R} {a : Src R} {c : Choice (.ldmat
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at hs
   obtain ⟨_, -, hs⟩ := hs
   split at hs <;> obtain ⟨_, -, hs⟩ := hs
-  · exact Frame.meet (meetStep_frame hs) (set_frame Prod.fst _ _ (fun _ => List.fst_mem_of_mem_zipIdx) s).1
-      (set_frame Prod.fst _ _ (fun _ => List.fst_mem_of_mem_zipIdx) s).2
+  · exact Frame.meet (meetStep_frame hs) (set_frame Prod.fst _ _ (fun _ h => (List.of_mem_zip h).1) s).1
+      (set_frame Prod.fst _ _ (fun _ h => (List.of_mem_zip h).1) s).2
   · rcases meetStep_frame hs with hf | ⟨_, h0, -⟩
     · exact .inl hf
     · cases h0

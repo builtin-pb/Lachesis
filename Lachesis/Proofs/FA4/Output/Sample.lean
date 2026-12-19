@@ -58,8 +58,7 @@ variable {sq sk c n i : Nat} {data : Nat → Nat} {d : KDecoded} {m : Tmap}
 
 theorem loc {al : Nat} (ha : n % al = 0) (h : 2^24 ≤ n) (hu : n < 2^24 + 2^35) :
     (launch sq sk c data).allocLoc al n = some (.heap 0 (n - 2^24)) := by
-  simp only [KLaunch.allocLoc, launch, ha, ↓reduceIte, List.length_singleton,
-    List.range_one, List.findSome?_cons, List.getElem?_cons_zero, Option.bind_some, h, hu, and_self]
+  simp only [KLaunch.allocLoc, launch, ha, h, hu, List.zipIdx_cons, List.findSome?_cons, true_and, ↓reduceIte]
 
 private theorem maps (hd : decodeKernelText text = .ok d) (hi : i ∈ [5,6,7,8])
     (hm : m ∈ mapAt (launch sq sk c data) d i) :
@@ -219,8 +218,7 @@ private theorem blank (sq sk c : Nat) (data : Nat → Nat) (d : KDecoded) (h : 2
     rw [loc (Nat.mod_one _) (by omega) hu, Nat.add_sub_cancel_left]
     rw [Option.map_some, zero_init _ _ _ _ _ (by omega)]
   · have hv : (launch sq sk c data).allocLoc 1 n = none := by
-      simp only [KLaunch.allocLoc, Nat.mod_one, ↓reduceIte, launch, List.length_singleton,
-        List.range_one, List.findSome?_cons, List.getElem?_cons_zero, Option.bind_some,hu, and_false]
+      simp only [KLaunch.allocLoc, launch, Nat.mod_one, hu, List.zipIdx_cons, List.findSome?_cons, and_false, ↓reduceIte]
       rfl
     rw [hv]
     rfl

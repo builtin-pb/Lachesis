@@ -259,11 +259,10 @@ theorem store_cause {a b : E} {t t' : Fin 64} {i k : Nat} {y : Ev Loc} (ha : nam
   have ewt := Prog.ev_own hn hwt rfl
   exact h.base_cause
     ((CausalPo.base ⟨Prog.po_own hro ea ear (.inl (by decide)),
-        by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, ea, ear]⟩).trans
+        by simp [Exec.tcgen05, Exec.tcAfterFence, ea, ear]⟩).trans
       ((Sync.base (wait_sync hn hinj hcov h har hwt) (not_mbarInitFence_acc ear)).trans
         (CausalPo.base (CausalPo.ordinary (Prog.po_own hro ewt eb (.inl hi))
-          (by simp [Exec.tcgen05, ewt]) hd))))
-    (not_init_own ea) (proxy_own ea) (proxy_own eb)
+          (by simp [Exec.tcgen05, ewt]) hd)))) (proxy_own ea) (proxy_own eb)
 
 /-- A load of slot `k` after the barrier reads lane `k`'s store: each of its bytes, the leftover contents being
 overwritten before it. -/
@@ -278,7 +277,7 @@ theorem load_reads (hsp : G.space = P.space) {b : E} {t : Fin 64} {i k : Nat} {v
     simp only [Event.own.injEq, Prod.mk.injEq] at eb
     omega
   have hall : ∀ l, G.In b l → G.rf s l b := fun l hl => by
-    obtain ⟨wr, hrf⟩ := h.wf.rf_total b l hr (not_init_own eb) hl
+    obtain ⟨wr, hrf⟩ := h.wf.rf_total b l hr hl
     obtain ⟨hww, -, hwl, -⟩ := h.wf.rf_wf wr l b hrf
     have hlk : l ∈ slot4 k := by simpa [Exec.In, Exec.fp, Ev.fp, eb] using hl
     rcases writer hn hww with hi' | ⟨t', h3⟩ | ⟨t', h3⟩ | ⟨t', h3⟩
@@ -296,26 +295,26 @@ theorem load_reads (hsp : G.space = P.space) {b : E} {t : Fin 64} {i k : Nat} {v
     · have e3 := Prog.ev_own hn h3 rfl
       simp only [Exec.In, Exec.fp, Ev.fp, e3, List.mem_singleton] at hwl
       subst hwl; simp [slot4] at hlk
-  have := h.rv_eq hr (not_init_own eb) hall (by simp [Exec.fp, Ev.fp, es, eb])
+  have := h.rv_eq hr hall (by simp [Exec.fp, Ev.fp, es, eb])
     (.inr ⟨1, 8, by simp [Exec.wv, es, Exec.acc?], fun _ _ => by simp [hsp, P, Space.bits],
       by simp [Exec.fp, Ev.fp, eb, slot4]⟩)
   simpa [Exec.rv, Exec.wv, eb, es, Op.rv?, Exec.acc?] using this
 
 set_option maxHeartbeats 1000000 in
 theorem race_free : ¬G.Race := by
-  rintro ⟨l, a, b, hne, ma, mb, ia, ib, hla, hlb, hw, -, hat, hab, hba⟩
+  rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, hu, hat, hab, hba⟩
+  have hne := Exec.ne_of_conflict ia hu hat
   obtain ⟨ta, ha⟩ := own_cases hn ia
   obtain ⟨tb, hb⟩ := own_cases hn ib
   rcases ha with ha | ha | ha | ha | ha | ha | ha | ha | ha <;>
     rcases hb with hb | hb | hb | hb | hb | hb | hb | hb | hb <;>
     have ea := Prog.ev_own hn ha rfl <;> have eb := Prog.ev_own hn hb rfl <;>
-    simp only [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, Exec.In, Exec.fp, Ev.fp, ea, eb, Op.reads,
-      Op.writes, Bool.false_eq_true, or_false, false_or, or_self, List.mem_singleton, Op.mapR, Option.any_some, Option.any_none] at ma mb hla hlb hw
+    simp only [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, Exec.In, Exec.fp, Ev.fp, ea, eb, Op.reads, Op.rv?, Option.isSome,
+      Op.writes, Bool.false_eq_true, or_false, false_or, or_self, List.mem_singleton, Op.mapR, Option.any_some, Option.any_none] at mb hla hlb hw
   all_goals first
     | exact hne (hinj (by rw [ha, hb, Fin.ext (slot4_inj hla hlb)]))
     | exact hat (AtomicWith.of_obj ea eb rfl rfl)
     | exact hab (store_cause hn hinj hcov hro h ha eb (by decide) (by simp [Exec.tcgen05, eb]))
-    | exact hba (store_cause hn hinj hcov hro h hb ea (by decide) (by simp [Exec.tcgen05, ea]))
     | (subst hla; simp [slot4] at hlb; done)
     | (subst hlb; simp [slot4] at hla; done)
     | (subst hla; rw [(Loc.meet.inj hlb).1] at ea; exact hat (AtomicWith.of_obj ea eb rfl rfl))

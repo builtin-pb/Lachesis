@@ -97,7 +97,7 @@ private theorem read_latest (ha : G.Admitted) (hs : Gen.Seq G rk) {a w : E} {u :
     ⟨hr,ni,by simp [Exec.In,word],hw,by simp [Exec.In,fp],prior,last⟩
   have all : ∀ l, G.In a l → G.rf w l a := by
     intro l h; simp [Exec.In,word] at h; exact h ▸ rf
-  have read := ha.rv_eq hr ni all (fp.trans word.symm)
+  have read := ha.rv_eq hr all (fp.trans word.symm)
     (.inl ⟨by rw [hv]; rfl,by simp [word]⟩)
   simpa [Exec.rv,Exec.acc?,ev,Op.rv?,hv] using read
 

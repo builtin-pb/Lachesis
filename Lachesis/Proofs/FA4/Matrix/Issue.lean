@@ -29,8 +29,8 @@ private theorem product_inst (ht : multiplyAt ℓ t w (s.pos pc))
     have hl : 2 * (((s.o-1)*keys ℓ + s.j)%6)%3 = 2 * ((s.o-1)*keys ℓ + s.j)%3 := by omega
     have hd : (128 * (Part.ofPC pc).half) % 2^32 = 128 * (Part.ofPC pc).half :=
       Nat.mod_eq_of_lt (by omega)
-    have hi : IDesc.of (136314896 % 2^32) = some (shape false) := by rfl
-    simp only [Env.mmaOf,hu,ha,hb,hq,hen,List.mapM_nil,Option.pure_def,Option.bind_eq_bind,
+    have hi : IDesc.of 136314896 = some (shape false) := by rfl
+    simp only [Env.mmaOf,tmemAt_zero_row,hu,ha,hb,hq,hen,List.mapM_nil,Option.pure_def,Option.bind_eq_bind,
       Option.bind_some,product,Slice.pos,key,Part.op,Part.slot,hv,Bool.false_eq_true,↓reduceIte,
       Bool.toNat_false,Nat.sub_zero,qk,hi,hd,bit,hl,Nat.add_zero]
     rfl
@@ -46,8 +46,8 @@ private theorem product_inst (ht : multiplyAt ℓ t w (s.pos pc))
       Nat.mod_eq_of_lt (by omega)
     have hA : (64+128*(Part.ofPC pc).half+8*(Part.ofPC pc).j) % 2^32 =
         64+128*(Part.ofPC pc).half+8*(Part.ofPC pc).j := Nat.mod_eq_of_lt (by omega)
-    have hi : IDesc.of (136380432 % 2^32) = some (shape true) := by rfl
-    simp only [Env.mmaOf,hu,ha,hb,hq,hen,List.mapM_nil,Option.pure_def,Option.bind_eq_bind,
+    have hi : IDesc.of 136380432 = some (shape true) := by rfl
+    simp only [Env.mmaOf,tmemAt_zero_row,hu,ha,hb,hq,hen,List.mapM_nil,Option.pure_def,Option.bind_eq_bind,
       Option.bind_some,product,Slice.pos,key,Part.op,Part.slot,hv,↓reduceIte,Bool.toNat_true,pv,
       hi,hd,hA,bit,hl,hf]
     rfl

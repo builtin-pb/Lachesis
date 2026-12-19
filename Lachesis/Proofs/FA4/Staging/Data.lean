@@ -27,10 +27,8 @@ theorem Touch.data (h : Touch d f G e) : G.Data e := by
 private theorem Payload.origin {op : AsyncOp} {t : Thread ℓ} {p : Point} {j : E}
     (H : Execution d f G) (h : Payload f G t p op j e) : G.originCta e = t.1.val := by
   obtain ⟨_,_,_,_,hi⟩ := h.point
-  obtain ⟨_,_,he,_⟩ := h.body
-  have hj := h.issue.1
-  simp only [Exec.issueOf,he,Option.some.injEq] at hj
-  have ho : G.originCta e = G.ctaOf j := by simp [Exec.originCta,he,hj]
+  obtain ⟨_,he⟩ := Exec.unitOf_some h.issue.1
+  have ho : G.originCta e = G.ctaOf j := by simp [Exec.originCta,he]
   exact ho.trans (H.events.own_cta hi)
 
 theorem Touch.origin (H : Execution d f G) (h : Touch d f G e) (hl : G.In e l) :
@@ -115,7 +113,7 @@ theorem Input.reads_num (H : Execution d f G) (hc : Contract ℓ d) (h : Input d
   have he : ¬G.IsInit e := by
     obtain ⟨_,_,_,h⟩ := h.ev
     simp [Exec.IsInit,h]
-  apply ((H.admitted.wf.rv_wf e h.read he).2 ?_).1.imp fun _ h => h.1
+  apply (H.admitted.wf.rv_wf e h.read).number
   intro w l hw
   obtain ⟨hw',_,hwl,hel⟩ := H.admitted.wf.rf_wf w l e hw
   obtain ⟨_,hnum⟩ := h.initial H hc hel (hi w l hw' hwl hel) hwl

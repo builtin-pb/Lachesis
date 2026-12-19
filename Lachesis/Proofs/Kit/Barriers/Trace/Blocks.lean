@@ -122,7 +122,7 @@ theorem Includes.stall {D : E → Prop} {H : Exec (ids Th Cta Clu L) {e // D e}}
   rcases ends t with h | ⟨b,m,k,y,hb,hw,h⟩
   · rwa [h]
   rw [h]
-  exact Nat.lt_succ_of_le (le_of_not_gt fun more => hw.2.1 (need.prior hr he hang hp hn hb more))
+  exact Nat.lt_succ_of_le (le_of_not_gt fun more => hw.1 (need.prior hr he hang hp hn hb more))
 
 variable [DecidableEq Q] {s : Description Q} {d : KDecoded} {g : Schedule Q LocalWord Nat}
 

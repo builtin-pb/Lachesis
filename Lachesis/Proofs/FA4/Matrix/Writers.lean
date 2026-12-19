@@ -62,7 +62,7 @@ theorem Engine.writer (h : Engine f c t) (hr : f.reached t (b.mul isO 0))
       change x.m = _ at hM
       change x.n = _ at hN
       rw [hd,hM,hN] at hass
-      exact ⟨_,ht.issued,hass⟩
+      exact ⟨_,ht.edge.2,hass⟩
     · simp [Exec.Writes,Exec.acc?,he,Op.writes]
     · have hl := (dest_interval b.hg).mpr ⟨hcol,ho,hg⟩
       simp only [Exec.In,Exec.fp,he,dest,cell_rectangle]
@@ -108,7 +108,7 @@ theorem Soft.writer (h : Soft b t) (hj : j < 4) (hr : f.reached t (b.lane .pack 
       refine ⟨ha,_,he,.inr ⟨hm,hass,a,hlt,?_⟩⟩
       simp only [hw,↓reduceIte]
       exact ⟨w,rfl⟩
-    refine ⟨i,e,ht,⟨h.cta,hrow,⟨b.hz,b.hg,h.group,hj⟩,hm,ha,⟨ht.issued,?_⟩,?_,hlo,hhi⟩,?_,?_⟩
+    refine ⟨i,e,ht,⟨h.cta,hrow,⟨b.hz,b.hg,h.group,hj⟩,hm,ha,⟨ht.edge.2,?_⟩,?_,hlo,hhi⟩,?_,?_⟩
     · rw [hass,laneIssue,hw]
       rfl
     · simp [Exec.operand?,Exec.acc?,he,Op.operand?,LaneOp.write]

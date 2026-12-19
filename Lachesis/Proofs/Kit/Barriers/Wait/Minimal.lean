@@ -54,7 +54,7 @@ theorem exists_of (wf : WellFounded ((· < ·) : A → A → Prop)) (pos : Th �
   let atStage (p : A) (k : Nat) :=
     ∃ b u n x, group u ∧ G.WaitsAt D b ∧ G.ev b = .own u (u,n) k x ∧ pos u n = p
   obtain ⟨b,u,gu,hb,ht⟩ := waiting
-  obtain ⟨v,q,k,x,ev⟩ := hb.1
+  obtain ⟨v,q,k,x,ev⟩ := hb.thread
   simp [Exec.thOf,ev] at ht
   subst v
   obtain ⟨n,_,_,rfl,_,_⟩ := he.upTo.own_at ev
@@ -87,7 +87,7 @@ theorem reaches [DecidableEq R] (tri : ∀ x y : A, x < y ∨ x = y ∨ y < x)
         ∃ a j x, G.WaitsAt D a ∧ G.ev a = .own t (t,i) j x) := by
   by_cases w : ∃ b, G.WaitsAt D b ∧ G.thOf b = some t
   · obtain ⟨b,hb,th⟩ := w
-    obtain ⟨u,_,j,x,ev⟩ := hb.1
+    obtain ⟨u,_,j,x,ev⟩ := hb.thread
     simp [Exec.thOf,ev] at th
     subst u
     obtain ⟨i,_,_,rfl,_,_⟩ := he.upTo.own_at ev
@@ -108,7 +108,7 @@ theorem before {b x} (member : group t)
     ∀ a, G.po a b → D a := by
   intro a po
   have earlier {q} (hq : G.WaitsAt D q) (pre : G.po q b) : False := by
-    obtain ⟨u,r,l,o,hit⟩ := hq.1
+    obtain ⟨u,r,l,o,hit⟩ := hq.thread
     obtain ⟨i,_,_,rfl,_,_⟩ := he.upTo.own_at hit
     obtain ⟨rfl,order⟩ := he.upTo.po_at pre hit ev
     apply early hq hit member
@@ -125,8 +125,8 @@ theorem done {a x} (member : group t)
     (ev : G.ev a = .own t (t,n) j x) (eq : pos t n = p) (le : j ≤ k) (free : ¬G.blocks a) : D a := by
   by_contra nd
   obtain ⟨q,hq,rfl | lt⟩ := hang.2.2.2.1 a ⟨_,_,_,_,ev⟩ nd
-  · exact free hq.2.2.1
-  exact hq.2.1 (before he hang early mono member ev eq le q lt)
+  · exact free hq.2.1
+  exact hq.1 (before he hang early mono member ev eq le q lt)
 
 end Earliest
 
@@ -255,7 +255,7 @@ theorem arrived (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G
   · rw [x.fault_last (by omega) fault] at ne
     exact (ne (prefer (endAt done))).elim
   · exact (Bool.false_ne_true ((x.fault_free lt).symm.trans fault)).elim
-  have blocks := hb.2.2.1
+  have blocks := hb.2.1
   cases y <;> try simp [Exec.blocks,Exec.acc?,ev] at blocks
   obtain ⟨_,n,r',eq,rec',acc⟩ := he.upTo.own_at ev
   cases eq

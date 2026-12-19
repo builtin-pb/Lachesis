@@ -95,7 +95,7 @@ theorem Computed.pack (h : Computed b f x i S old prev m a n sum w P)
   obtain ⟨p,hp,rfl⟩ := v.path.tc_store (List.all_eq_true.mp hs k (List.mem_range.mpr hk)) hr hz
   obtain ⟨y,hy,hz⟩ := from_source hk (fun u hu => (h.p32 u hu).2) hp
   rw [hb.cta,hc,show 128*b.g+64+16*j+k%16 = 64+128*b.g+k by unfold j; omega,hz] at he
-  refine ⟨y,q,e,hy,ht,⟨hb.cta,rfl,⟨b.hz,b.hg,hb.group,hj⟩,hp',ht.1,⟨ht.issued,hi⟩,?_,?_⟩,he⟩
+  refine ⟨y,q,e,hy,ht,⟨hb.cta,rfl,⟨b.hz,b.hg,hb.group,hj⟩,hp',ht.1,⟨ht.edge.2,hi⟩,?_,?_⟩,he⟩
   · simp [Exec.operand?,Exec.acc?,he,Op.operand?,LaneOp.write]
   · simp [Lane.col,Lane.n]
     omega

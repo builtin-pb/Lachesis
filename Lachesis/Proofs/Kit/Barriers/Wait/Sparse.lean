@@ -113,13 +113,13 @@ theorem Ends.before {limit : Th → Nat} {t} (h : Ends G D runs limit) (he : P.E
   · rw [eq]; exact he.upTo.own_lt atB
   rw [eq]
   exact Nat.lt_succ_of_le (le_of_not_gt fun lt =>
-    ha.2.1 (done a (he.upTo.order atA atB (.inl lt))))
+    ha.1 (done a (he.upTo.order atA atB (.inl lt))))
 
 theorem Ends.quiet {limit : Th → Nat} (h : Ends G D runs limit) (t)
     (done : ∀ e, G.thOf e = some t → D e) : limit t = (runs t).length := by
   rcases h t with eq | ⟨a,m,k,y,atA,ha,_⟩
   · exact eq
-  exact (ha.2.1 (done a (by simp [Exec.thOf,atA]))).elim
+  exact (ha.1 (done a (by simp [Exec.thOf,atA]))).elim
 
 theorem Report.first (he : P.Executes runs G) (hang : G.HangAt D) (hp : G.RestrictsTo D H)
     (inj : Function.Injective name)
@@ -135,7 +135,7 @@ theorem Report.first (he : P.Executes runs G) (hang : G.HangAt D) (hp : G.Restri
     ∃ q, q.role = r ∧ a.Candidate c code G H mode T q ∧ a.Through c code r q.rank := by
   intro chart
   obtain ⟨i,n,b,hi,hb,ev,peers⟩ := first
-  have inside := ends.before he ev hb.2.2.2
+  have inside := ends.before he ev hb.2.2
   obtain ⟨x,u,rfl,hx⟩ := atPhase hn hf obs I hr hi ev inside
   have each (j) (hj : j < c.size x.role) :
       ∃ a m v, chart.Stopped c code G T a x j m v ∧ (∀ e, G.po e a → D e) ∧

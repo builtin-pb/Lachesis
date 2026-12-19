@@ -48,7 +48,7 @@ theorem Here.before (h : Here f G t p k a x) (H : Context d f G) (h' : Here f G 
     (hp : p < p') : a ≠ a' ∧ G.Cause a a' := by
   have ho := (h.position H.events.upTo).po H.events.upTo (h'.position H.events.upTo) hp
   have hb := (Exec.CausalPo.ordinary ho h.plain.1 h'.plain.1).base
-  exact ⟨H.admitted.base_ne hb h.ni,H.admitted.base_cause hb h.ni h.plain.2 h'.plain.2⟩
+  exact ⟨H.admitted.base_ne hb,H.admitted.base_cause hb h.plain.2 h'.plain.2⟩
 
 namespace Context
 

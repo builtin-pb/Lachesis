@@ -60,14 +60,6 @@ theorem WaitAt.ordinary (ha : WaitAt f G t p s q) (hl : Label f t p s)
   rcases ht with ⟨_,⟨_,_,_,_,_,_,hq⟩⟩ | ⟨_,_,_,_,_,_,_,⟨_,_,_,_,_,_,hq⟩⟩
   all_goals exact ⟨by simp [Exec.tcgen05,hq],Exec.not_init_own hq,Exec.proxy_own hq⟩
 
-/-- A returning wait acquires (`Exec.acq`): its query passes `Exec.Cause`'s observation arm (D-COBS). -/
-theorem WaitAt.acq (ha : WaitAt f G t p s q) (hl : Label f t p s)
-    (hs : s.returns = some (w,m)) (h : Context d f G) : G.acq q = true := by
-  obtain ⟨_,ht⟩ := wait_info (keep := fun _ => True) (m := m) (w := w) (c := t.1)
-    (q := q) h.trace h.cut h.admitted ⟨trivial,t,p,s,rfl,hl,hs,ha⟩
-  rcases ht with ⟨_,⟨_,_,_,_,_,_,hq⟩⟩ | ⟨_,_,_,_,_,_,_,⟨_,_,_,_,_,_,hq⟩⟩
-  all_goals simp [Exec.acq,Exec.acc?,hq,Op.acq]
-
 theorem WaitAt.path (ha : WaitAt f G t p s q) (hl : Label f t p s) (hs : s.returns = some (w,m))
     {s' : Site} {w' m'} (ha' : WaitAt f G t p' s' a) (hl' : Label f t p' s')
     (hs' : s'.returns = some (w',m')) (h : Context d f G) (hp : p < p') :

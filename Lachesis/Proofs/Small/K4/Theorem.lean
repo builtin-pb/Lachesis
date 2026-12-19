@@ -562,43 +562,35 @@ def roundSum (inp : Nat → Nat) : Nat → Option Nat
   | k + 1 => (roundSum inp k).bind fun s =>
       Float.f32.round .rn false false ((Float.f32.ex false s).add .rn (Float.f32.ex false (inp (k + 1))))
 
-/-- Where no NaN occurs up to element `i` (`roundSum inp i = some r`), every `add.rn.f32` running-sum chain from `+0` on
-32-bit inputs `inp` has `y i = r`. -/
+/-- Where no NaN occurs up to element `i` (`roundSum inp i = some r`), every `add.rn.f32` running-sum chain from `+0`
+reading the low 32 bits of each `inp j` has `y i = r`. -/
 theorem roundSum_eq {inp y : Nat → Nat} : ∀ {i r : Nat},
-    (∀ j ≤ i, inp j < 2 ^ 32) →
     (∀ j ≤ i, add.gives [match j with | 0 => 0 | k + 1 => y k, inp j] (y j) = true) →
     roundSum inp i = some r → y i = r
-  | 0, r, hinp, hg, hr => by
-    have hb : Float.f32.bits = 32 := rfl
-    have h0 : 0 % 2 ^ 32 = 0 := rfl
-    have hi0 : inp 0 % 2 ^ 32 = inp 0 := Nat.mod_eq_of_lt (hinp 0 (Nat.le_refl _))
+  | 0, r, hg, hr => by
     exact (AluOp.gives_flt_some (o := .add) (f := Float.f32) (m := .rn) (ftz := false) (sat := false)
-      (xs := [0, inp 0]) (by simp only [List.map, Float.Arith.eval, hb, h0, hi0]; exact hr)).1 (hg 0 (Nat.le_refl _))
-  | k + 1, r, hinp, hg, hr => by
+      (xs := [0, inp 0]) hr).1 (hg 0 (Nat.le_refl _))
+  | k + 1, r, hg, hr => by
     simp only [roundSum, Option.bind_eq_bind, Option.bind_eq_some_iff] at hr
     obtain ⟨s, hs, hr⟩ := hr
-    have hyk : y k = s := roundSum_eq (fun j hj => hinp j (by omega)) (fun j hj => hg j (by omega)) hs
-    have hb : Float.f32.bits = 32 := rfl
-    have hs32 : s % 2 ^ 32 = s := Nat.mod_eq_of_lt (AluOp.gives_f32_lt (hyk ▸ hg k (by omega)))
-    have hik : inp (k + 1) % 2 ^ 32 = inp (k + 1) := Nat.mod_eq_of_lt (hinp (k + 1) (Nat.le_refl _))
+    have hyk : y k = s := roundSum_eq (fun j hj => hg j (by omega)) hs
     have hgk := hg (k + 1) (Nat.le_refl _)
     dsimp only at hgk
     rw [hyk] at hgk
     exact (AluOp.gives_flt_some (o := .add) (f := Float.f32) (m := .rn) (ftz := false) (sat := false)
-      (xs := [s, inp (k + 1)]) (by simp only [List.map, Float.Arith.eval, hb, hs32, hik]; exact hr)).1 hgk
+      (xs := [s, inp (k + 1)]) hr).1 hgk
 
 /-- **Where no NaN occurs up to element `i`, `Output` determines element `i`'s coherence-last write to hold the one
 value `r`**. -/
 theorem output_roundSum {ℓ : KLaunch} {d : KDecoded} {n a1 o1 a2 o2 i r : Nat} {T : Type} [DecidableEq T] {E : Type}
     {X : Exec (ids T Nat Nat Loc) E} (hadm : X.Admitted)
-    (hin : ∀ j < 4 * n, ℓ.init d (.heap a1 (o1 + j)) ≠ .leftover)
     (hout : Output ℓ d n a1 o1 a2 o2 X) (hi : i < n) (hr : roundSum (elem ℓ d a1 o1) i = some r) :
     ∃ st, X.Writes st ∧ ¬X.IsInit st ∧ X.fp st = word a2 (o2 + 4 * i) ∧ X.wv st = .num r ∧
       (∀ w, X.Writes w → X.Overlap w st → w ≠ st → X.co w st) ∧
       ∀ st', X.Writes st' → X.fp st' = word a2 (o2 + 4 * i) →
         (∀ w, X.Writes w → X.Overlap w st' → w ≠ st' → X.co w st') → X.wv st' = .num r := by
   obtain ⟨y, hy⟩ := hout
-  have hyr : y i = r := roundSum_eq (fun j hj => elem_lt (by omega) hin) (fun j hj => (hy j (by omega)).1) hr
+  have hyr : y i = r := roundSum_eq (fun j hj => (hy j (by omega)).1) hr
   obtain ⟨st, hw, hni, hfp, hwv, hco⟩ := (hy i hi).2
   rw [hyr] at hwv
   refine ⟨st, hw, hni, hfp, hwv, hco, fun st' hw' hfp' hco' => ?_⟩
@@ -696,15 +688,15 @@ theorem scan (hin : ∀ j < 4 * n, (launch G B n pin pout allocs).init d (.heap 
     intro i' fp' m' h
     rw [hr] at h; exact mem_pos0_write h
   have hread : ∀ i fp v (y : Nat), (i, 0, 0, .acc ⟨fp, .read .weak .ret v⟩) ∈ positions (runs (KLaunch.th0 hG0 hB0)) →
-      i < 19 → 0 < fp.length →
+      i < 19 →
       (∀ j l, fp[j]? = some l → (launch G B n pin pout allocs).init d l = .num (y / 256 ^ j % 256)) →
-      ∃ x, v = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := fun i fp v y hp hi hpos hy =>
+      ∃ x, v = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := fun i fp v y hp hi hy =>
     Solo.read hx hs hadm hp (fun i' fp' m hw hlt => by
-      obtain ⟨j, it, -, rfl, -⟩ := hwpos i' fp' m hw; exact absurd hlt (by omega)) hpos y hy
+      obtain ⟨j, it, -, rfl, -⟩ := hwpos i' fp' m hw; exact absurd hlt (by omega)) y hy
   -- the parameters' loads return the arguments
-  obtain ⟨x0, rfl, hx0⟩ := hread 5 p0 u n (by rw [hr, mem_pos0]; simp) (by omega) (by simp [p0]) (init_p0 hD.params)
-  obtain ⟨x1, rfl, hx1⟩ := hread 6 p1 w1 pin (by rw [hr, mem_pos0]; simp) (by omega) (by simp [p1]) (init_p1 hD.params)
-  obtain ⟨x2, rfl, hx2⟩ := hread 7 p2 w2 pout (by rw [hr, mem_pos0]; simp) (by omega) (by simp [p2]) (init_p2 hD.params)
+  obtain ⟨x0, rfl, hx0⟩ := hread 5 p0 u n (by rw [hr, mem_pos0]; simp) (by omega) (init_p0 hD.params)
+  obtain ⟨x1, rfl, hx1⟩ := hread 6 p1 w1 pin (by rw [hr, mem_pos0]; simp) (by omega) (init_p1 hD.params)
+  obtain ⟨x2, rfl, hx2⟩ := hread 7 p2 w2 pout (by rw [hr, mem_pos0]; simp) (by omega) (init_p2 hD.params)
   have hn0' : n0 = n := by simp [Loaded, p0] at hn0 hx0 hn ⊢; omega
   have hpp := ptr_lt hD.params hℓ
   have hn1' : n1 = pin := by simp [Loaded, p1] at hn1 hx1 hpp ⊢; omega
@@ -772,7 +764,7 @@ theorem scan (hin : ∀ j < 4 * n, (launch G B n pin pout allocs).init d (.heap 
       (fun i' fp' m' hw hlt => by
         obtain ⟨j', it', hj', rfl, rfl⟩ := hwpos i' fp' m' hw
         rw [(hit j' it' hj').2]; exact hapart j' (by omega))
-      (by simp [word]) (elem (launch G B n0 n1 n2 allocs) d a1 o1 i) (elem_byte hi hin)
+      (elem (launch G B n0 n1 n2 allocs) d a1 o1 i) (elem_byte hi hin)
     have helt := elem_lt (ℓ := launch G B n0 n1 n2 allocs) (d := d) (a := a1) (o := o1) hi hin
     have hm_eq : m = elem (launch G B n0 n1 n2 allocs) d a1 o1 i := by
       rw [hxval] at hxm; simp [Loaded, word] at hxm hxm' helt ⊢; omega
@@ -801,7 +793,7 @@ theorem rounded_scan
       ∀ w, X.Writes w → ¬X.IsInit w → X.Overlap w st → w = st := by
   have hsc := scan hd hℓ hA1 hp1 ho1 hal1 hA2 hp2 ho2 hal2 hin hc hx hadm
   obtain ⟨st, h1, h2, h3, h5, h6⟩ := hsc.2.2.1 i hi
-  obtain ⟨_, -, -, -, -, -, huniq⟩ := output_roundSum hadm hin (hsc.2.2.2.2 hdis) hi hr
+  obtain ⟨_, -, -, -, -, -, huniq⟩ := output_roundSum hadm (hsc.2.2.2.2 hdis) hi hr
   exact ⟨st, h1, h2, h3, huniq st h1 h3 h5, h5, h6⟩
 
 #print axioms rounded_scan
@@ -820,11 +812,11 @@ theorem defined : ¬((launch G B n pin pout allocs).prog d).Undefined := by
   have hpp := ptr_lt hD.params hℓ
   -- a parameter load returns its argument: no step writes a parameter's byte (`Warp.param_reads`)
   have hrd : ∀ (i : Nat) (fp : List Loc) (v : Val) (y : Nat), (runs (KLaunch.th0 hG0 hB0))[i]? = some ⟨[[.acc ⟨fp, .read .weak .ret v⟩]], []⟩ →
-      (∀ l ∈ fp, d.V.spaceOf l = .param) → 0 < fp.length →
+      (∀ l ∈ fp, d.V.spaceOf l = .param) →
       (∀ j l, fp[j]? = some l → (launch G B n pin pout allocs).init d l = .num (y / 256 ^ j % 256)) →
-      ∃ x, v = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := fun i fp v y hg hsp hpos hy => by
+      ∃ x, v = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := fun i fp v y hg hsp hy => by
     obtain ⟨r, hr⟩ := hx.own_event ((ownAt_prefix hpi).1 (ownAt_of_mem (mem_positions hg)))
-    refine load_of_inits hx.upTo hadm hr hpos hy fun w l hrf => Warp.param_reads hD.paired
+    refine load_of_inits hx.upTo hadm hr hy fun w l hrf => Warp.param_reads hD.paired
       (by simpa [hd, Except.toOption] using names) (by rw [hD.body]; decide)
       (fun th => let ⟨_, _, h, he, ht⟩ := hb th; Prog.issued_later h he ht) hx.upTo hadm ?_ hrf
     rw [hx.space]
@@ -840,12 +832,9 @@ theorem defined : ¬((launch G B n pin pout allocs).prog d).Undefined := by
     intro u w1 w2 n0 n1 n2 xs tl it hrs htl hn0 hn1 hn2
     have hget : ∀ k, k < 12 → (runs (KLaunch.th0 hG0 hB0))[k]? = (pre u w1 w2)[k]? := fun k hk => by
       rw [hrs, List.append_assoc, List.getElem?_append_left (by simp [pre]; omega)]
-    obtain ⟨x0, rfl, hx0⟩ := hrd 5 p0 u n (by rw [hget 5 (by omega)]; rfl) (hsp 0 (by decide)) (by simp [p0])
-      (init_p0 hD.params)
-    obtain ⟨x1, rfl, hx1⟩ := hrd 6 p1 w1 pin (by rw [hget 6 (by omega)]; rfl) (hsp 1 (by decide)) (by simp [p1])
-      (init_p1 hD.params)
-    obtain ⟨x2, rfl, hx2⟩ := hrd 7 p2 w2 pout (by rw [hget 7 (by omega)]; rfl) (hsp 2 (by decide)) (by simp [p2])
-      (init_p2 hD.params)
+    obtain ⟨x0, rfl, hx0⟩ := hrd 5 p0 u n (by rw [hget 5 (by omega)]; rfl) (hsp 0 (by decide)) (init_p0 hD.params)
+    obtain ⟨x1, rfl, hx1⟩ := hrd 6 p1 w1 pin (by rw [hget 6 (by omega)]; rfl) (hsp 1 (by decide)) (init_p1 hD.params)
+    obtain ⟨x2, rfl, hx2⟩ := hrd 7 p2 w2 pout (by rw [hget 7 (by omega)]; rfl) (hsp 2 (by decide)) (init_p2 hD.params)
     refine ⟨?_, ?_, ?_⟩
     · simp [Loaded, p0] at hn0 hx0 hn ⊢; omega
     · simp [Loaded, p1] at hn1 hx1 hpp ⊢; omega

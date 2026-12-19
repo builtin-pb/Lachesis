@@ -1,0 +1,22 @@
+name Past a failed mov from a register never written, its destination publishes the value a load-buffering partner returns
+records PTX S:2979-2998, S:4179-4180, S:7506-7533. D82 and D-UB. No hardware run.
+status PTX
+note On x = 1, T0 reaches mov.u32 %r2, %r3 with %r3 never written: no step (D82). Past it %r2 may hold any value, since a step of the line from a state with %r3 set changes %r2 (Prog.Past, D-UB); with 1 the store publishes 1 to y, which T1 copies to x.
+note The model finds it undefined (Lean: Sweep.havoc_undefined, by Cert.undefined_of_failure). evtchk finds it undefined, checked: past a failure the search gives a register a step of the line writes each value it tries (GT.continuePast).
+expect unseen
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  @!%p0 bra END;
+  mov.u32 %r2, %r3;
+  st.relaxed.gpu.global.u8 [y], %r2;
+  END:
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+reads 0 1
+values 0 1

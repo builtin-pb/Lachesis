@@ -23,7 +23,7 @@ theorem Contract.scheduled (hc : Contract ℓ d) (t : Nat) :
   rw [hc.grid_size]
   constructor
   · intro ht
-    have hl := Nat.mod_lt t hc.admits.1.1
+    have hl := Nat.mod_lt t hc.admits.x_pos.1
     have he : work ℓ (t % ℓ.grid.1) (t / ℓ.grid.1) = t := Nat.mod_add_div ..
     refine ⟨(t % ℓ.grid.1,t / ℓ.grid.1),⟨hl,hc.work_lt.mp (he.symm ▸ ht),he⟩,?_⟩
     rintro ⟨c,i⟩ ⟨hc',_,hi⟩

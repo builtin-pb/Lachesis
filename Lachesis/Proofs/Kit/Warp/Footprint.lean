@@ -328,14 +328,13 @@ theorem instr_fp (hp : env.pair = none) {c : Choice i} (h : Instr.step env s i c
     obtain ⟨_, _⟩ := c
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
     obtain ⟨_, -, ls, hls, _, -, _, -, lm, hlm, h⟩ := h
-    simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨_, -, rfl, -⟩ := h
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, -⟩ := h
     refine Fp.plain (fun u hu b hb l hl => ?_) (by simp [Beside])
     simp only [List.mem_singleton] at hu; subst hu
     rcases List.mem_cons.1 hb with rfl | hb
     · exact placed_bytes hls (fun _ hw => by split at hw <;> cases hw) l hl
-    · obtain ⟨⟨l', v⟩, hz, rfl⟩ := List.mem_map.1 hb
-      have hl' := (List.of_mem_zip hz).1
+    · obtain ⟨l', hl', rfl⟩ := List.mem_map.1 hb
       rcases mb with _ | m
       · simp at hlm; subst hlm; simp at hl'
       · simp only [Option.mapM_some, Option.map_eq_map, Option.map_eq_some_iff] at hlm

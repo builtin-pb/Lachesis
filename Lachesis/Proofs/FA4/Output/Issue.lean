@@ -46,10 +46,10 @@ theorem qk_step (ht : Engine f c t) (hj : j < 8)
   obtain ⟨u,x,y,z,h,cs,hx,hstep⟩ := Seen.mma he hf hv
   refine ⟨v,v',u,x,y,z,h,cs,?_,hstep⟩
   have hd : 128*b.g % 2^32 = 128*b.g := Nat.mod_eq_of_lt (by have := b.hg; omega)
-  have hid : IDesc.of (136314896 % 2^32) = some (Matrix.shape false) := rfl
+  have hid : IDesc.of 136314896 = some (Matrix.shape false) := rfl
   have bit (u : Bool) : (u.toNat != 0) = u := by cases u <;> rfl
   rw [b.at_mul false hj,hx]
-  simp only [Env.mmaOf,TState.val,Option.bind_eq_bind,Option.bind_some,Option.pure_def,
+  simp only [Env.mmaOf,tmemAt_zero_row,TState.val,Option.bind_eq_bind,Option.bind_some,Option.pure_def,
     List.mapM_nil,Part.op,a,Bool.false_eq_true,↓reduceIte,qk,hid,bit,Nat.add_zero,hd]
   rfl
 

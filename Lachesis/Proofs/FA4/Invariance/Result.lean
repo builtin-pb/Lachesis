@@ -38,7 +38,7 @@ theorem last (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
         Cut.Page (Cut.inspectAll (Cut.census d.body.toArray)) a.f x rs ∧ FixedApprox φ x := by
   obtain ⟨runs,f,H,pages⟩ := hx.history hd hc ha
   obtain ⟨tile,ht,r,hr,hrow,hhead,hbatch⟩ := hs.row hc hi hh hb
-  let t : Thread ℓ := (⟨tile%ℓ.grid.1,by rw [hc.grid_size]; exact Nat.mod_lt _ hc.admits.1.1⟩,
+  let t : Thread ℓ := (⟨tile%ℓ.grid.1,by rw [hc.grid_size]; exact Nat.mod_lt _ hc.admits.x_pos.1⟩,
     ⟨r,by rw [H.matrix.threads]; omega⟩)
   let p := tile/ℓ.grid.1
   have hw : work ℓ t.1 p = tile := Nat.mod_add_div tile ℓ.grid.1

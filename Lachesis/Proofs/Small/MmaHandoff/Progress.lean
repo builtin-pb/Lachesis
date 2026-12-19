@@ -652,6 +652,7 @@ theorem reads_some {t a : Nat} : (((launch fill out).env d 0 t).mmaReads (xOf a)
     intro x hx
     simp only [List.mem_flatMap, List.mem_map, List.mem_range] at hx
     obtain ⟨r, -, k, -, j, hj, rfl⟩ := hx
+    rw [show (xOf a).kind.bytes = 2 by simp [xOf, MmaKind.bytes, MmaKind.bits]] at hj ⊢
     have := desc_addr false r k j hj
     rw [hw, Nat.zero_add]
     exact tile_some hd this.1 this.2

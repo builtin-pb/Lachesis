@@ -564,9 +564,7 @@ theorem tx_rounds {A : Finset E} {rd da : E → Nat} {dt : E → Int} {e : Nat �
 their scopes: a complete-tx, at cluster scope, with a CTA-scope arrive or wait on its mbarrier. -/
 theorem _root_.Lachesis.Exec.MorallyStrong.of_strong {a b : E} (hsa : G.strong a = true) (hsb : G.strong b = true)
     (hc : G.ctaOf a = G.ctaOf b) (hp : G.proxy a = G.proxy b) (hf : G.fp a = G.fp b) : G.MorallyStrong a b := by
-  have hcov : ∀ s x y, G.ctaOf x = G.ctaOf y → G.ScopeIncludes s x y := fun s x y h => by
-    cases s <;> simp [Exec.ScopeIncludes, Exec.cluOf, h]
-  exact ⟨.inr ⟨hsa, hsb, hcov _ _ _ hc, hcov _ _ _ hc.symm⟩, hp, fun _ _ l => by simp [Exec.In, hf]⟩
+  exact ⟨.inr ⟨.of_cta hc hsa, .of_cta hc.symm hsb⟩, hp, fun _ _ l => by simp [Exec.In, hf]⟩
 
 /-- **A copy's accesses are bulk and completed by its signal** (`Exec.IsBulk`, `Exec.CompletedBy`): a body access of a
 unit of an issue that completes as a bulk copy (`AsyncOp.bulk`), with the unit's signal, as `Exec.bulk_publishes` asks
@@ -574,26 +572,25 @@ of its `w` and `s`: a bulk copy's or tile load's read, copy and zeros' write wit
 theorem unit_completes {j e sg : E} {t : I.Th} {r : I.Rec} {k : Nat} {c : AsyncOp} {a b : Access I.Loc E .unit}
     (hj : G.ev j = .own t r k (.issue c)) (hc : c.bulk = true) (he : G.ev e = .unit j a) (ha : a.op.obj = false)
     (hsg : G.ev sg = .unit j b) (hb : b.op.obj = true) : G.IsBulk e ∧ G.CompletedBy e sg :=
-  ⟨⟨j, by simp [Exec.issueOf, he], by simp [Exec.asyncOp, hj, hc]⟩, ⟨j, a, he, ha⟩,
-    .inl ⟨⟨j, by simp [Exec.issueOf, he], by simp [Exec.issueOf, hsg]⟩, ⟨j, b, hsg, hb⟩⟩⟩
+  ⟨⟨j, by simp [Exec.issueOf, he], by simp [Exec.asyncOp, hj, hc]⟩, (Exec.obj_unit he).trans ha,
+    .inl ⟨⟨j, by simp [Exec.issueOf, he], by simp [Exec.issueOf, hsg]⟩, (Exec.obj_unit hsg).trans hb⟩⟩
 
 /-- **A tile store's read before what follows its `.read` wait** (D-RDF, at `Exec.Cross`; S:23095–23100,
 S:20841–20843): a bulk-group copy's read `x` of its source (a tile store's, `store_events`), outside the Tensor Memory,
-reported by a `cp.async.bulk.wait_group.read n` `b` after its issue that completes its group (`GroupComplete`), is
+reported by a `cp.async.bulk.wait_group.read n` `b` after its issue that completes its group (`CommitsBetween`), is
 caused before each generic access `y` that `b` reaches by base causality (an overwrite of the source, in the thread or
 past a barrier): the wait is the crossing (`Cross`'s bulk arm, the read's completion), so no `fence.proxy.async`. -/
 theorem read_before {x j b y : E} {t : I.Th} {r : I.Rec} {k : Nat} {ls : List I.Loc} {v : Val}
     (hj : G.ev j = .own t r k (.issue .bulkGroup)) (hx : G.ev x = .unit j ⟨ls, .read .weak (.feed .src) v⟩)
     (hxt : ∀ l ∈ ls, G.space l ≠ .tmem) {tb : I.Th} {rb : I.Rec} {kb n : Nat}
-    (hb : G.ev b = .own tb rb kb (.asyncWait (.groupRead n))) (hjb : G.po j b) (hg : G.GroupComplete true j b n)
+    (hb : G.ev b = .own tb rb kb (.asyncWait (.groupRead n))) (hg : G.CommitsBetween true j b (n + 1))
     (hy : G.proxy y = .generic) (hby : G.BasePath b y) : G.Cause x y := by
   have hi : G.Issued x j .bulkGroup := ⟨by simp [Exec.issueOf, hx], by simp [Exec.asyncOp, hj]⟩
   have hpx : G.proxy x = .async := proxy_async hx rfl hi.2 rfl hxt
-  have hcb : G.CompletedBy x b := ⟨⟨j, _, hx, rfl⟩, .inr ⟨⟨j, _, hx, rfl⟩, j, .bulkGroup, hi,
-    by simp [Exec.TrackedByArm, hb, hjb, hg, Exec.operand?, Exec.acc?, hx, Op.operand?]⟩⟩
+  have hcb : G.CompletedBy x b := ⟨Exec.obj_unit hx, .inr ⟨j, .bulkGroup, hi,
+    by simp [Exec.TrackedByArm, hb, hg, Exec.operand?, Exec.acc?, hx, Op.operand?]⟩⟩
   have hne : G.proxy x ≠ G.proxy y := by rw [hpx, hy]; decide
-  exact .inl ⟨fun e => hne (e ▸ rfl), .inr ⟨b, ⟨hne, .inr ⟨⟨j, hi.1, by rw [hi.2]; rfl⟩, hcb⟩⟩,
-    ⟨b, b, .single (.inl hcb), .refl, .refl⟩, ⟨b, y, .refl, .refl, .single hby⟩⟩⟩
+  exact .inl ⟨fun e => hne (e ▸ rfl), .inr ⟨hne, b, .inr ⟨⟨j, hi.1, by rw [hi.2]; rfl⟩, hcb⟩, hby.reach⟩⟩
 
 /-- **A copy's access before a `tcgen05` operation's read of shared memory** (S:41415–41416, S:20688–20691,
 S:41264–41265): a body access `w` of a copy's unit outside the Tensor Memory (a bulk copy's or tile load's write,
@@ -603,7 +600,7 @@ each read `y` outside the Tensor Memory by the unit of a `tcgen05` operation iss
 asynchronous (`proxy_async`), so proxy preservation's same-block clause orders them through the complete-tx, the wait
 and the after-fence (`Exec.rep_after_fence`), with no `fence.proxy.async`. The wait's observation is the count's
 (`LemSync.mb_obs_all` in the first phase). -/
-theorem mma_after (h : G.Admitted) {w sg q f i y j : E} {tj : I.Th} {rj : I.Rec} {kj : Nat} {c c' : AsyncOp}
+theorem mma_after {w sg q f i y j : E} {tj : I.Th} {rj : I.Rec} {kj : Nat} {c c' : AsyncOp}
     {a a' : Access I.Loc E .unit} {lm : List I.Loc} {dt : Int} {v' : Val}
     (hj : G.ev j = .own tj rj kj (.issue c)) (hc : c.bulk = true) (hw : G.ev w = .unit j a) (ha : a.op.obj = false)
     (hwt : ∀ l ∈ a.fp, G.space l ≠ .tmem) (hsg : G.ev sg = .unit j (.signal lm (.mb 0 dt) v'))
@@ -614,20 +611,20 @@ theorem mma_after (h : G.Admitted) {w sg q f i y j : E} {tj : I.Th} {rj : I.Rec}
     (ha' : a'.op.obj = false) (hi : G.asyncOp i = some c') (hc' : c'.tcgen05 = true)
     (hyt : ∀ l ∈ a'.fp, G.space l ≠ .tmem) (hcta : G.ctaOf w = G.ctaOf y) : G.Cause w y := by
   have hpw : G.proxy w = .async :=
-    proxy_async (c := c) hw ha (by simp [Exec.asyncOp, hj]) (by cases c <;> simp_all [AsyncOp.bulk, AsyncOp.asyncProxy])
+    proxy_async (c := c) hw ha (by simp [Exec.asyncOp, hj]) (by simp [AsyncOp.asyncProxy, hc])
       hwt
   have hpy : G.proxy y = .async :=
-    proxy_async hy ha' hi (by cases c' <;> simp_all [AsyncOp.tcgen05, AsyncOp.asyncProxy]) hyt
+    proxy_async hy ha' hi (by simp [AsyncOp.asyncProxy, hc']) hyt
   have hne : w ≠ y := by
     rintro rfl
     obtain ⟨rfl, -⟩ := Event.unit.inj (hw.symm.trans hy)
     simp only [Exec.asyncOp, hj, Option.some.injEq] at hi
     subst hi
-    cases c <;> simp_all [AsyncOp.bulk, AsyncOp.tcgen05]
+    cases c <;> simp_all [AsyncOp.bulk, AsyncOp.tcgen05, AsyncOp.committed]
   exact rep_after_fence (unit_completes hj hc hw ha hsg (by simp [Access.signal, Op.obj, Upd.obj])).2
-    (LemSync.handoff_sync h (by simp [Exec.Writes, Exec.acc?, hsg, Access.signal, Op.writes])
+    (LemSync.handoff_sync (by simp [Exec.Writes, Exec.acc?, hsg, Access.signal, Op.writes])
       (by simp [Exec.rel, Exec.acc?, hsg, Access.signal, Op.rel]) hq hacq hobs hs)
-    hqf (by simp [startsTcgen05, hq]) hf hfi ((tcgen05_of_asyncOp hi).trans hc') ⟨⟨i, a', hy, ha'⟩, by simp [Exec.issueOf, hy]⟩
+    hqf hf hfi ((tcgen05_of_asyncOp hi).trans hc') ⟨(Exec.obj_unit hy).trans ha', by simp [Exec.issueOf, hy]⟩
     hne (hpw.trans hpy.symm)
     (.inr hcta)
 
@@ -636,8 +633,8 @@ a copy's complete-tx is not read before the object is made, with no `fence.mbarr
 theorem init_signal {sg j : E} {fs : List I.Loc} {st : Strength (Rd × Wr)} {u : Upd} {v : Val}
     (hi0 : G.ev i0 = .own t0 r0 k0 (.acc ⟨fp0, .fresh c⟩)) (hsg : G.ev sg = .unit j ⟨fs, .rmw st u none v⟩)
     (hu : u.obj = true) (hfp : G.SameFp i0 sg) (hb : G.BasePath i0 j) : G.Cause i0 sg :=
-  .inr (.inr ⟨⟨t0, r0, k0, fp0, c, hi0⟩, ⟨j, _, hsg, hu⟩, hfp,
-    .inl ⟨j, by simp [Exec.issueOf, hsg], i0, j, .refl, .refl, .single hb⟩⟩)
+  .inr (.inr ⟨⟨t0, r0, k0, fp0, c, hi0⟩, (Exec.obj_unit hsg).trans hu, hfp,
+    j, by simp [Exec.issueOf, hsg], i0, j, .refl, .refl, .single hb⟩)
 
 end Copy
 

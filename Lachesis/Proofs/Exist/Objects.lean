@@ -91,18 +91,16 @@ private theorem Prefix.word (p : Prefix P) (ok : Realizable.Answers p.full)
         (by simpa [Exec.Writes,Exec.acc?,hev] using hw)
         (by simpa [Exec.In,Exec.fp,hev,Ev.fp] using hl) res
       have read : p.full.Reads r' := by simp [Exec.Reads,Exec.acc?,hev,Op.reads]
-      have notInit := Exec.not_init_own hev
-      obtain ⟨y,hy⟩ := adm.wf.rf_total r' _ read notInit hl
+      obtain ⟨y,hy⟩ := adm.wf.rf_total r' _ read hl
       have lt : p.rank y < n := lt_of_lt_of_eq hy.2.2.2.2.2.1 hN
       obtain ⟨_,_,hs⟩ := ih _ lt y hy.2.2.2.1 hy.2.2.2.2.1 rfl
-      have ret := (ok.reads _ read notInit).1 ⟨y,_,hy,obj _ hs⟩
-      obtain ⟨z,l,hz,_,hv⟩ := ret
-      have eq : l = l₀ := by
-        have hm : p.full.In r' l := hz.2.2.1
-        simpa [Exec.In,Exec.fp,hev,Ev.fp] using hm
-      subst l
-      have uniq := adm.wf.rf_unique _ _ _ _ hz hy
-      subst z
+      have all : ∀ l, p.full.In r' l → (byRank p.full p.rank).rf y l r' := by
+        intro l hm
+        obtain rfl : l = l₀ := by simpa [Exec.In,Exec.fp,hev,Ev.fp] using hm
+        exact hy
+      have hv : p.full.rv r' = p.full.wv y :=
+        adm.rv_obj (r := r') (w := y) read all
+          ((adm.wf.rv_wf r' read).obj_of (w := y) (l := l₀) hy (obj _ hs))
       have vv : v = p.full.wv y := by simpa [Exec.rv,Exec.acc?,hev,Op.rv?] using hv
       refine ⟨by simp [Exec.issueOf,hev],by simp [Exec.fp,hev,Ev.fp],?_⟩
       simpa only [Exec.wv,hev,Exec.acc?,Op.mapR] using step r' _ _ _ _ _ _ _ hev (vv.symm ▸ hs)

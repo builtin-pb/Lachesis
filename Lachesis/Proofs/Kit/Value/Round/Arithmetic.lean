@@ -15,12 +15,6 @@ namespace Lachesis.Float
 
 open FloatLib.Floats.Formats.BinaryInterchange
 
-theorem f32_ex_mod (w : Nat) (ftz : Bool) : f32.ex ftz (w % 2^32) = f32.ex ftz w := by
-  have h : f32.model (w % 2^32) = f32.model w := by
-    simp only [Fmt.model,show f32.low = 0 from rfl,pow_zero,Nat.div_one]
-    exact Model.ofNatBits_toNatBits (Model.ofNatBits (fmt := f32.toFloatFormat) w)
-  simp only [Fmt.ex,Fmt.decode,h]
-
 private def Dyadic (e : Ex) (u : ℝ) : Prop :=
   (∃ s n q, e = .num s n 1 q) ∧ (e.toRat : ℝ) = u
 
@@ -32,10 +26,10 @@ private theorem decoded {f : Fmt} {x : Nat} (hx : (f.ex false x).fin = true) :
 
 variable {a b : Ex} {u v : ℝ}
 
-private theorem Dyadic.neg (ha : Dyadic a u) : Dyadic a.neg (-u) := by
+private theorem Dyadic.neg (ha : Dyadic a u) : Dyadic (a.withSign !a.isNeg) (-u) := by
   obtain ⟨⟨s,n,q,rfl⟩,rfl⟩ := ha
   refine ⟨⟨_,_,_,rfl⟩,?_⟩
-  cases s <;> simp [Ex.neg,num_value]
+  cases s <;> simp [Ex.withSign,Ex.isNeg,num_value]
 
 private theorem Dyadic.mul (ha : Dyadic a u) (hb : Dyadic b v) : Dyadic (a.mul b) (u*v) := by
   obtain ⟨⟨s,n,q,rfl⟩,rfl⟩ := ha
@@ -66,9 +60,7 @@ variable {x y z w : Nat} {o : Arith} {m : Mode} {xs : List Nat}
 
 theorem f32_scalar (hg : (AluOp.flt o f32 1 m false false).gives xs w) {p : Nat}
     (hp : f32.round m false false (o.eval m (xs.map (f32.ex false))) = some p) :
-    w = p := by
-  refine (AluOp.gives_flt_some (o := o) (m := m) (sat := false) ?_).mp hg
-  simpa only [show f32.bits = 32 from rfl,f32_ex_mod,Bool.false_eq_true,↓reduceIte] using hp
+    w = p := (AluOp.gives_flt_some (o := o) (m := m) (sat := false) hp).mp hg
 
 private theorem Dyadic.step (hg : (AluOp.flt o f32 1 .rn false false).gives xs w)
     (h : Dyadic (o.eval .rn (xs.map (f32.ex false))) u) (hb : |u| ≤ 2^120) :

@@ -95,13 +95,13 @@ theorem Channel.receive (ch : Channel f G t u p q a) (ev : (ℓ.prog d).Executes
   have same : G.rv r = G.wv w := by
     refine (Exec.read_between ha (by simp [Exec.Reads,Exec.acc?,er,Op.reads]) nr
       (by simp [Exec.IsNc,er]) (by simp [Exec.Writes,Exec.acc?,ew,Op.writes]) nw
-      (by simp [Exec.fp,ew,er,ch.cta,Ev.fp]) (ha.base_cause path nw pw pr)
-      (ha.base_ne path nw) ?_).2 (.inr ⟨z,8,by simp [Exec.wv,Exec.acc?,ew],?_,by rw [fp]; exact hn⟩)
+      (by simp [Exec.fp,ew,er,ch.cta,Ev.fp]) (ha.base_cause path pw pr)
+      (ha.base_ne path) ?_).2 (.inr ⟨z,8,by simp [Exec.wv,Exec.acc?,ew],?_,by rw [fp]; exact hn⟩)
     · rintro x hx ⟨l,lx,lr⟩ nx ne nr'
       obtain ⟨k,atX,tx,px,later⟩ := others hx lx lr nx
       rcases Point.trichotomy k p with h|rfl|h
       · exact .inl (ha.base_cause
-          (Exec.path_plain (atX.po ev.upTo atW h) (.inl tx) tw) nx px pw)
+          (Exec.path_plain (atX.po ev.upTo atW h) (.inl tx) tw) px pw)
       · exact (ne (atX.same_event atW ev.upTo hw hp (by rw [sw]; rfl))).elim
       exact .inr (later h (Ne.symm nr'))
     intro l h

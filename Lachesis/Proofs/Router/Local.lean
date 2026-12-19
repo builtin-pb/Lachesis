@@ -46,7 +46,7 @@ private theorem locate_owner {a n b : Nat} {w : Win}
       | cases hv
       | (obtain ⟨hsp,hc,ht⟩ := var_owner hv
          first | contradiction | exact Prod.ext (Fin.ext hc) (Fin.ext ht))
-  unfold KLaunch.locate at h
+  simp only [KLaunch.locate] at h
   split at h
   all_goals first
     | exact hv h

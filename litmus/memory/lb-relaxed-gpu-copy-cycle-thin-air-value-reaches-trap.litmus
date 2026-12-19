@@ -1,0 +1,22 @@
+name Load buffering through two copies, a value out of thin air reaches a trap: T0 traps when x + 3 = 10
+records PTX S:7472-7504, S:46393-46405. D-NTA. No hardware run.
+status PTX
+note The model admits x = y = 7 out of thin air: register dependencies are no edge of No Thin Air (D-NTA), so the cycle T1's store of x, T0's load of x, T0's store of y, T1's load of y, T1's store of x is admitted. T0 then reaches the trap with its guard true, so the model finds the program undefined (Lean: Sweep.oota_undefined, by Cert.undefined_of_failure).
+note evtchk finds it undefined, checked: the search tries the values the reads line names, 7 among them (Runner.domOf). Other values out of thin air it does not try, and says so (an open value tried over the written values only).
+expect unseen
+program clean
+note Program clean (PTX): every value either load could read other than 0 is self-satisfying through the copies, which No Thin Air forbids (S:7472-7477), so T0 reads 0 and never traps.
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  st.relaxed.gpu.global.u8 [y], %r0;
+  add.u32 %r1, %r0, 3;
+  setp.eq.u32 %p0, %r1, 10;
+  @%p0 trap;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+reads 0 7
+values 0 1

@@ -74,13 +74,10 @@ theorem Records.touch {name : E → Name (Thread ℓ) Loc}
         cases hv
         exact ⟨v,Access.mapR_read ha⟩
 
-theorem Touch.issued (h : Touch f G t p i e) : G.issueOf e = some i := by
-  obtain ⟨_,he,-⟩ := h.2
-  simp [Exec.issueOf,he]
-
-theorem Touch.body (h : Touch f G t p i e) : G.IsBodyAccess e := by
+theorem Touch.edge (h : Touch f G t p i e) : G.IssueEdge i e := by
   obtain ⟨a,he,h⟩ := h.2
-  refine ⟨i,a,he,?_⟩
+  refine ⟨?_,by rw [Exec.issueOf,he]⟩
+  rw [Exec.obj_unit he]
   rcases h with ⟨-, -, ⟨_,_,_,-,rfl⟩ | ⟨_,rfl⟩⟩ | ⟨-,-,_, -, h⟩
   · rfl
   · rfl

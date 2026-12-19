@@ -82,7 +82,7 @@ private theorem mmaOf {e : Env Nat Loc} {s : State} {i : Instr Nat} {ds : List N
     have hd : ((b.product false j).d + 0) % 2^32 = (b.product false j).d :=
       Nat.mod_eq_of_lt (by change 128*b.g < 2^32; omega)
     unfold Block.product at hd
-    simp only [Env.mmaOf,hu,ha,hv,hq,hen,List.mapM_nil,Option.pure_def,Option.bind_eq_bind,
+    simp only [Env.mmaOf,tmemAt_zero_row,hu,ha,hv,hq,hen,List.mapM_nil,Option.pure_def,Option.bind_eq_bind,
       Option.bind_some,hd,bit]
     rfl
   · refine ⟨u,a,some (8*j),v,q,en,rfl,?_⟩
@@ -90,7 +90,7 @@ private theorem mmaOf {e : Env Nat Loc} {s : State} {i : Instr Nat} {ds : List N
       Nat.mod_eq_of_lt (by change 256+128*b.g < 2^32; omega)
     have hA : (64+128*b.g+8*j) % 2^32 = 64+128*b.g+8*j := Nat.mod_eq_of_lt (by omega)
     unfold Block.product at hd
-    simp only [Env.mmaOf,hu,ha,hv,hq,hen,List.mapM_nil,Option.pure_def,Option.bind_eq_bind,
+    simp only [Env.mmaOf,tmemAt_zero_row,hu,ha,hv,hq,hen,List.mapM_nil,Option.pure_def,Option.bind_eq_bind,
       Option.bind_some,hd,hA,bit]
     rfl
 

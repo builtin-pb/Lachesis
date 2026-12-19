@@ -387,7 +387,7 @@ theorem read_v (hG : G < 2 ^ 31) (hB : B ≤ 1024) (hG0 : 0 < G) (hB0 : 0 < B) (
     have hm' := (positions_prefix hp' hm).1
     rw [pos0] at hm'; simp [p0_ne_p1] at hm'; obtain ⟨rfl, -⟩ := hm'
     obtain ⟨x0, rfl, hx0⟩ := Solo.read hx hs hadm hm (fun i' fp' n hw hlt => by
-      have := (positions_prefix hp' hw).1; rw [pos0] at this; simp at this; omega) (by simp [p0]) v (init_p0 hD)
+      have := (positions_prefix hp' hw).1; rw [pos0] at this; simp at this; omega) v (init_p0 hD)
     simp [Loaded, p0] at hn0 hx0 hv ⊢; omega
   · have := hp'.subset hu; simp [recs1, e, ex, ld0] at this
 
@@ -487,7 +487,7 @@ theorem loop_exit
   obtain ⟨hv1, hmv⟩ := loop_count hv hg hm
   subst m
   obtain ⟨x1, rfl, hx1⟩ := Solo.read hx hs hadm (i := 9 + 4 * v) (fp := p1) (u := w)
-    (by rw [hr, pos0]; simp) (by rw [hr, pos0]; simp +contextual +arith) (by simp [p1]) p (init_p1 (KDecoded.is_of decoded hd))
+    (by rw [hr, pos0]; simp) (by rw [hr, pos0]; simp +contextual +arith) p (init_p1 (KDecoded.is_of decoded hd))
   have hn1' : n1 = p := by simp [Loaded, p1] at hn1 hx1 hp64 ⊢; omega
   rw [hn1', Nat.mod_eq_of_lt hp64, bytes_word hd hℓ hA hp ho hal] at hls
   cases hls
@@ -530,7 +530,7 @@ theorem defined : ¬((launch G B v p allocs).prog d).Undefined := by
   obtain ⟨x1, rfl, hx1⟩ := Solo.read hx hs hadm (mem_positions hget) (fun i' fp' n hw hlt => by
       obtain ⟨h, hlen⟩ := positions_prefix hpre hw
       rw [pos0] at h; simp at h
-      rw [hrs] at hlen; simp [pre, loopR] at hlen; omega) (by simp [p1]) p (init_p1 (KDecoded.is_of decoded hd))
+      rw [hrs] at hlen; simp [pre, loopR] at hlen; omega) p (init_p1 (KDecoded.is_of decoded hd))
   have hn1' : n1 = p := by simp [Loaded, p1] at hn1 hx1 hp64 ⊢; omega
   rw [num_disp h10, hn1', Nat.mod_eq_of_lt hp64]; simp [bytes_word hd hℓ hA hp ho hal]
 

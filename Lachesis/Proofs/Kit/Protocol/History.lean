@@ -86,7 +86,7 @@ theorem order (hh : P.History G w s m S) (H : P.Rules G) (h : G.Admitted)
   · rcases has with rfl | hco
     · exact (hw.fresh (H.reading hw ha).reads).elim
     · exact (h.co_cycle hco (hw.init_co H h ha)).elim
-  obtain ⟨hbef, hop⟩ := hs.before H hw hr hsa
+  obtain ⟨hbef, hop⟩ := hs.before hw hr hsa
   rcases has with rfl | hco
   · exact ⟨hbef, .single hop⟩
   obtain ⟨hab,hobs⟩ := hh.links ha hco
@@ -102,7 +102,7 @@ theorem reached (hh : P.History G w s m S) (H : P.Rules G) (h : G.Admitted)
   have hobs : G.Obs a q := .inl hops
   obtain ⟨_,hm⟩ := H.modifies ha'
   obtain ⟨_,hr'⟩ := H.returns h hq
-  exact ⟨a,ha,hbef,hobs,.of_obs hobs hm.writes hm.rel hr'.head hr'.acq
+  exact ⟨a,ha,hbef,hobs,.of_obs hobs hm.rel hr'.head hr'.acq
     (hw.strong a ha' q hr.reads hr.fp hr.ni) (fun e => hr'.readOnly (e ▸ hm.writes))⟩
 
 theorem push (hh : P.History G w s m S) (H : P.Rules G) (h : G.Admitted)

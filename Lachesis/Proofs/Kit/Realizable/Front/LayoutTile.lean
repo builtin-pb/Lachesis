@@ -1,6 +1,7 @@
 import Proofs.Kit.Realizable.Front.LayoutDecode
 import Proofs.Kit.Realizable.Front.Layout
 import Proofs.Kit.Realizable.Front.Geometry
+import Proofs.Kit.TensorSeparation
 
 /-!
 # Each tile destination occurs once
@@ -144,13 +145,12 @@ theorem tile {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat × Nat
   have ⟨ok,hc,_⟩ := (Option.guard_eq_some' u).mp hg
   let n (b : Axis) := (b.box + b.step - 1) / b.step
   let qs := m.axes.foldr (fun b qs => qs.flatMap fun q => (List.range (n b)).map (· :: q)) [[]]
-  have pos (b) (hb : b ∈ m.axes) : 0 < b.stride ∧ 0 < b.box ∧ 0 < b.step := by
-    simpa only [decide_eq_true_eq] using List.all_eq_true.mp ok.2.1 b hb
+  have hs := ok.2.2.2.2
+  rw [ha] at hs
+  simp only [Option.any_some,decide_eq_true_eq] at hs
   have hn : 0 < n a := by
-    have hs := ok.2.2.2.2
-    rw [ha] at hs
-    simp only [Option.any_some,decide_eq_true_eq] at hs
-    simpa [n,hs.1] using (pos a (List.mem_of_head? ha)).2.1
+    have hp := of_decide_eq_true (List.all_eq_true.mp ok.2.1 a (List.mem_of_head? ha))
+    simpa [n,hs.1] using hp.2
   have hq : qs.Nodup ∧ ∀ q ∈ qs, q.length = m.axes.length := samples n m.axes
   have hi : qs.zipIdx.Nodup := List.Nodup.of_map Prod.fst (by simpa only [List.zipIdx_map_fst] using hq.1)
   constructor
@@ -184,7 +184,7 @@ theorem tile {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat × Nat
     have ex := List.mem_zipIdx_iff_getElem?.mp hx
     have ey := List.mem_zipIdx_iff_getElem?.mp hy
     obtain ⟨ls,he,inside,ho,hp,recover⟩ := pair m.axes cs x.1 y.1 hc
-      (hq.2 _ (List.mem_of_getElem? ex)) (hq.2 _ (List.mem_of_getElem? ey)) (fun a ha => (pos a ha).2.2)
+      (hq.2 _ (List.mem_of_getElem? ex)) (hq.2 _ (List.mem_of_getElem? ey)) ok.step_pos
       (fun p h => by simpa only [decide_eq_true_eq] using List.all_eq_true.mp h₁ p h)
       (fun p h => by simpa only [decide_eq_true_eq] using List.all_eq_true.mp h₂ p h)
     have ⟨hbc,hp'⟩ := separate ok ha (hm a ha) (List.mem_range.mp hb) (List.mem_range.mp hc') ls he inside

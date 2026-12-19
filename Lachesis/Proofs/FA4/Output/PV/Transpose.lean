@@ -49,7 +49,7 @@ theorem transpose_byte {s j col k q : Nat} (c : Nat) (hs : s < 3)
   change _[32*col+2*k+q]? = _ at hm
   change _[32*(16*j+k)+2*(col%16)+q]? = _ at hn
   simp only [tileBytes,hd,he,Option.toList_some,List.flatMap_singleton,List.getElem?_map,
-    hm,hn,Desc.address,MmaKind.bytes,Bool.false_eq_true,show (128 : Nat) ≠ 0 by decide,↓reduceIte]
+    hm,hn,Desc.address,MmaKind.bytes,MmaKind.bits,Bool.false_eq_true,show (128 : Nat) ≠ 0 by decide,↓reduceIte]
   rw [show 16*a+2*(col%(128/2))+16384*(col/(128/2))+128*(k%8)+1024*(k/8) =
       16*b+1024*((16*j+k)/8)+128*((16*j+k)%8)+2*(col%16) by unfold a b; omega]
 

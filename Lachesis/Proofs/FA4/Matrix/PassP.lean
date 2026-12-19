@@ -77,7 +77,7 @@ theorem Soft.giveLate (ht : Soft b t) (hu : Engine f c u)
   have hr : f.reached v b.warpP := prior_reached hpri hand.sent b.warp_late
   exact ⟨v,H.warp hr hmark hc.symm hw.symm,hand⟩
 
-theorem Move.early (h : Move f G t i e b j op row col) (he : G.IsBodyAccess e)
+theorem Move.early (h : Move f G t i e b j op row col) (he : G.obj e = false)
     (hy : op = .score ∨ op = .pack ∧ j < 3)
     (hr : f.reached t b.ready) : Received f G e t b.done := by
   have ht := h.soft (by rcases hy with rfl | ⟨rfl,-⟩ <;> rfl)
@@ -102,7 +102,7 @@ theorem Move.early (h : Move f G t i e b j op row col) (he : G.IsBodyAccess e)
       simp only [Block.done,Block.atKey]
       split <;> omega
 
-theorem Move.late (h : Move f G t i e b 3 .pack row col) (he : G.IsBodyAccess e)
+theorem Move.late (h : Move f G t i e b 3 .pack row col) (he : G.obj e = false)
     (hr : f.reached t b.warpP) : Received f G e t b.doneLate := by
   have ht := h.soft rfl
   obtain ⟨hf,hm⟩ := ht.mark (m := .before) H.matrix 2388 3302 (by decide) (by decide) rfl rfl
@@ -115,7 +115,7 @@ theorem Move.late (h : Move f G t i e b 3 .pack row col) (he : G.IsBodyAccess e)
     simp only [Block.doneLate,Block.atKey]
     split <;> omega
 
-private theorem Move.give (h : Move f G t i e b j op row col) (he : G.IsBodyAccess e)
+private theorem Move.give (h : Move f G t i e b j op row col) (he : G.obj e = false)
     (hy : op.output = false) (hu : Engine f c u)
     (hi : At f G u p 0 q) (hq : G.tcgen05 q = true) (hg : b.g = b'.g) (hn : b.phase ≤ b'.phase)
     (hp : b'.afterP false < p) (hl : op = .pack → j = 3 → b'.afterP true < p) : G.ReportedTo e q := by
@@ -132,7 +132,7 @@ private theorem Move.give (h : Move f G t i e b j op row col) (he : G.IsBodyAcce
     have ha := ht.give H hu hi hg hn hp
     exact hu.take H hi hq hp ((h.early H he hj' ha.sent).forward H ha b.done_ready)
 
-theorem Move.before_feed (h : Move f G t i e b j .pack row col) (he : G.IsBodyAccess e)
+theorem Move.before_feed (h : Move f G t i e b j .pack row col) (he : G.obj e = false)
     (ha : Feed f G u q x b' k col) (hg : b.g = b'.g) (hn : b.phase ≤ b'.phase) :
     G.ReportedTo e q := by
   apply h.give H he rfl ha.engine ha.point (Exec.tcgen05_of_asyncOp ha.issue.2) hg hn (b'.after_mul (by simp))
@@ -142,13 +142,13 @@ theorem Move.before_feed (h : Move f G t i e b j .pack row col) (he : G.IsBodyAc
   have := ha.cols
   omega
 
-theorem Move.before_qk (h : Move f G t i e b j op row col) (he : G.IsBodyAccess e)
+theorem Move.before_qk (h : Move f G t i e b j op row col) (he : G.obj e = false)
     (hy : op.output = false) (ha : Acc f G u q x b' false k) (hg : b.g = b'.g) (hn : b.phase < b'.phase) :
     G.ReportedTo e q :=
   h.give H he hy ha.engine ha.point (ha.issue.elim fun _ hi => Exec.tcgen05_of_asyncOp hi.2) rfl le_rfl
     (Block.after_qk hg hn false) (fun _ _ => Block.after_qk hg hn true)
 
-theorem Acc.before_feed {idx : Nat} (h : Acc f G t i e b false j) (he : G.IsBodyAccess e)
+theorem Acc.before_feed {idx : Nat} (h : Acc f G t i e b false j) (he : G.obj e = false)
     (ha : Feed f G u q x b' k idx) (hg : b.g = b'.g) (hn : b.phase ≤ b'.phase) :
     G.ReportedTo e q := by
   obtain ⟨v,hv,hw⟩ := H.of_cta t (128*b'.g) (by have := b'.hg; omega)

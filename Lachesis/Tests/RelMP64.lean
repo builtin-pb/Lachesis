@@ -303,8 +303,7 @@ theorem barrier_cause {a b : E} {i k i' k' : Nat} {xa xb : Ev Loc} (ea : G.ev a 
         (by simp [Exec.tcgen05, ea0]))).trans
       ((Sync.base (round_sync hn hinj hcov h ha0 hb1) (not_mbarInitFence_acc ea0)).trans
         (CausalPo.base (CausalPo.ordinary (Prog.po_own hro eb1 eb (.inl hi'))
-          (by simp [Exec.tcgen05, eb1]) hdb))))
-    (not_init_own ea) (proxy_own ea) (proxy_own eb)
+          (by simp [Exec.tcgen05, eb1]) hdb)))) (proxy_own ea) (proxy_own eb)
 
 /-- The load is causally after the second store (`mb_handoff`): `bar`'s writes are its leftover contents, the `init`
 and the one releasing arrive (count 1); every other read of `bar` is causally after the `init` (by program order or the
@@ -331,8 +330,8 @@ theorem cause_st1_ld {s1 ld : E} (hs1 : name s1 = .own 0 3 0 0) (hld : name ld =
     · exact (hm (.inl hrd)).elim
   refine LemSync.mb_handoff (A := {arr}) h ?_ eini ?_ ?_ ?_ (by simp) ?_ ew
     (fun l => by simp [Exec.In, Exec.fp, Ev.fp, ew, eini]) (by simp [Exec.acq, ew, Op.acq, Exec.acc?])
-    (Finset.mem_singleton_self arr) ⟨Prog.po_own hro es1 earr (.inl (by decide)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, es1, earr]⟩
-    ⟨Prog.po_own hro ew eld (.inl (by decide)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, ew, eld]⟩ (proxy_own es1)
+    (Finset.mem_singleton_self arr) ⟨Prog.po_own hro es1 earr (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, es1, earr]⟩
+    ⟨Prog.po_own hro ew eld (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, ew, eld]⟩ (proxy_own es1)
     (proxy_own eld)
   · rintro w' hw' ⟨l, hl, hli⟩
     have hl8 : l ∈ bar8 := by simpa [Exec.In, Exec.fp, Ev.fp, eini] using hli
@@ -346,7 +345,7 @@ theorem cause_st1_ld {s1 ld : E} (hs1 : name s1 = .own 0 3 0 0) (hld : name ld =
   · intro b hrd hf hbi
     rcases hacc b hrd hf hbi with h3 | h3 | h3 <;> have eb := Prog.ev_own hn h3 rfl <;> first
       | exact h.base_cause (CausalPo.base ⟨Prog.po_own hro eini eb (.inl (by decide)),
-          by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, eini, eb]⟩) (not_init_own eini) (proxy_own eini) (proxy_own eb)
+          by simp [Exec.tcgen05, Exec.tcAfterFence, eini, eb]⟩) (proxy_own eini) (proxy_own eb)
       | exact barrier_cause hn hinj hcov hro h eini (by decide) eb (by decide) (by simp [Exec.tcgen05, eini])
           (by simp [Exec.tcgen05, eb])
   · intro a ha
@@ -355,12 +354,13 @@ theorem cause_st1_ld {s1 ld : E} (hs1 : name s1 = .own 0 3 0 0) (hld : name ld =
   · intro a ha b hrd hf hbi
     rw [Finset.mem_singleton.1 ha]
     rcases hacc b hrd hf hbi with h3 | h3 | h3 <;> have eb := Prog.ev_own hn h3 rfl <;>
-      exact MorallyStrong.of_acc earr eb (.inr ⟨rfl, rfl, .of_subsingleton, .of_subsingleton⟩)
+      exact MorallyStrong.of_cta earr eb (Subsingleton.elim _ _) rfl rfl
   · intro a ha
     rw [Finset.mem_singleton.1 ha]; simp [Exec.rel, earr, Op.rel, Exec.acc?]
 
 theorem race_free : ¬G.Race := by
-  rintro ⟨l, a, b, hne, ma, mb, ia, ib, hla, hlb, hw, -, hat, hab, hba⟩
+  rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, hu, hat, hab, hba⟩
+  have hne := Exec.ne_of_conflict ia hu hat
   rcases touch hn ia hla with ⟨hl, ha⟩ | ⟨hl, ha⟩ | ⟨hfa, ha⟩ | ⟨hfa, ha⟩ | ⟨hma, -⟩
   · rcases touch hn ib hlb with ⟨-, hb⟩ | ⟨hl', -⟩ | ⟨hfb, -⟩ | ⟨hfb, -⟩ | ⟨hmb, -⟩
     · rcases ha with ha | ha | ha <;> rcases hb with hb | hb | hb <;>
@@ -383,7 +383,7 @@ theorem race_free : ¬G.Race := by
         have ea := Prog.ev_own hn ha rfl <;> have eb := Prog.ev_own hn hb rfl <;> first
         | exact hne (hinj (ha.trans hb.symm))
         | exact hat (MorallyStrong.of_acc ea eb (.inl rfl)).atomic
-        | exact hat (MorallyStrong.of_acc ea eb (.inr ⟨rfl, rfl, .of_subsingleton, .of_subsingleton⟩)).atomic
+        | exact hat (MorallyStrong.of_cta ea eb (Subsingleton.elim _ _) rfl rfl).atomic
         | exact hab (barrier_cause hn hinj hcov hro h ea (by decide) eb (by decide) (by simp [Exec.tcgen05, ea])
             (by simp [Exec.tcgen05, eb]))
         | exact hba (barrier_cause hn hinj hcov hro h eb (by decide) ea (by decide) (by simp [Exec.tcgen05, eb])
@@ -411,7 +411,7 @@ theorem race_free : ¬G.Race := by
         have ea := Prog.ev_own hn ha rfl <;> have eb := Prog.ev_own hn hb rfl <;>
         exact hat (AtomicWith.of_obj ea eb rfl rfl)
     · exact (hr hlb).elim
-  · exact (hma ma).elim
+  · exact (hma (.inr hw)).elim
 
 /-- The load reads the second store, all eight bytes (`rv_last`): the only other non-initial write overlapping it is
 the first store, causally before the second. -/
@@ -434,7 +434,7 @@ theorem load_value (hsp : G.space = P.space) : v = .num 0x0101010101010101 := by
       · exact (hwi hi).elim
       · obtain rfl := hinj (h3.trans hs0.symm)
         exact .inl (h.base_cause (CausalPo.base ⟨Prog.po_own hro es0 es1
-          (.inl (by decide)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, es0, es1]⟩) (not_init_own es0) (proxy_own es0) (proxy_own es1))
+          (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, es0, es1]⟩) (proxy_own es0) (proxy_own es1))
       · exact (hw1 (hinj (h3.trans hs1.symm))).elim
       · exact (data_bar hl8 hb).elim
       · simp [data8] at hl8

@@ -32,12 +32,12 @@ theorem recorded (ht : Engine f c t) (hj : j < 8)
   refine ⟨te,?_,?_⟩
   · intro acc
     refine ⟨ht,hj,te.1,?_,acc.imp_right (fun h => ⟨h.1,?_⟩)⟩
-    · cases o <;> exact ⟨_,te.issued,iss⟩
+    · cases o <;> exact ⟨_,te.edge.2,iss⟩
     have hx := h.2
     rw [b.at_mul o hj] at hx
     cases o <;> simp [Part.op,pv,qk] at hx ⊢ <;> tauto
   rintro rfl h k hk
-  exact ⟨ht,hj,te.1,⟨te.issued,iss⟩,h,Nat.le_add_right _ _,Nat.add_lt_add_left hk _⟩
+  exact ⟨ht,hj,te.1,⟨te.edge.2,iss⟩,h,Nat.le_add_right _ _,Nat.add_lt_add_left hk _⟩
 
 #print axioms recorded
 end Lachesis.FA4.Out.History

@@ -83,7 +83,7 @@ theorem sqrt_zero (h : Holds .sqrt true [x] w) (hf : (f32.ex false x).fin = true
     exact Nat.cast_eq_zero.mp ((mul_eq_zero.mp hh).resolve_right (by positivity))
   subst n
   have hw : w = f32.sign s := by
-    simpa [Holds,he,Fn.special,Ex.finNZ,Ex.sqrt,Fmt.round] using h.2
+    simpa [Holds,he,Fn.special,Ex.pos,Ex.sqrt,Fmt.round] using h.2
   have hs : f32.ex false (f32.sign s) = .num s 0 1 (-149) := by cases s <;> decide +kernel
   rw [hw,real32,hs]
   simp [Ex.fin,Ex.toRat]
@@ -92,17 +92,14 @@ theorem sqrt_error (h : Holds .sqrt true [x] w) (hx : (f32.ex true x).pos = true
     (hb : Real.sqrt (ftz32 x) ≤ 2^39) :
     (f32.ex false w).fin = true ∧
       |real32 w - Real.sqrt (ftz32 x)| ≤ 4/2^24 * Real.sqrt (ftz32 x) + 1/2^125 := by
-  have hspecial : Fn.special .sqrt [f32.ex true x] = none := by
-    cases he : f32.ex true x <;> simp [he,Ex.pos] at hx
-    rename_i s n d q
-    cases s <;> cases n <;> simp_all [Fn.special,Ex.pos,Ex.finNZ]
+  have hspecial : Fn.special .sqrt [f32.ex true x] = none := by simp [Fn.special,hx]
   have htp : tp (-23) = 2 / 2^24 := by
     unfold tp
     rw [Real.rpow_neg (by norm_num : (0:ℝ) ≤ 2)]
     norm_num
   simp only [Holds,List.map_cons,List.map_nil,hspecial] at h
   have hbound : Fn.bound .sqrt [f32.ex true x] = some ⟨0,0,2/2^24⟩ := by
-    simp [Fn.bound,hx,htp]
+    simp [Fn.bound,htp]
   obtain ⟨r,rfl,-,z,c,hz,hc,hd⟩ := h.2 _ hbound
   let v := Real.sqrt (ftz32 x)
   have hv : 0 ≤ v := Real.sqrt_nonneg _

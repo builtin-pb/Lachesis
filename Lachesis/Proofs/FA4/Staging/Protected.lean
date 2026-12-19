@@ -34,9 +34,7 @@ private theorem initial_byte {p} (hb : l.ByteAt p) (hi : G.IsInit e) (hl : G.In 
 
 include cog in
 private theorem read_value (hf : G.Fed) (hd : G.Data e) (hr : G.Reads e) : ∃ n, G.rv e = .num n := by
-  apply hf.value H.admitted hr _ hd.1 (cog e)
-  rintro ⟨_,_,he⟩
-  simp [Exec.Reads,Exec.acc?,he] at hr
+  exact hf.value H.admitted hr hd.1 (cog e)
 
 include cog in
 theorem Staging.Touch.owed (hf : G.Fed) (h : Staging.Touch d f G e) (hw : G.Writes e) :
@@ -103,7 +101,9 @@ theorem Global.Touch.protected
     exact H.admitted.wf.co_irrefl _ hco
   · intro _ e hi hm hl hs
     exact ((classify hi hm hl).data.2.1 hs).elim
-  · rintro _ e ⟨hm,hi,hl,hs,_⟩
+  · intro _ e remote
+    have hi := remote.not_init
+    obtain ⟨hm,hl,hs,_⟩ := remote
     obtain ⟨_,_,rfl⟩ := (classify hi hm hl).heap hl
     rw [H.events.space] at hs
     rcases hs with hs | hs <;> cases hs

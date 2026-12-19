@@ -106,7 +106,7 @@ private theorem Actual.unit {y : E} {l : Loc} (A : u.Issue j m i) (issued : G.is
   rcases pair issued with wr | ⟨same,atY⟩
   · have mem : l ∈ u.bytes A.t.1 := by simpa only [Exec.In,Exec.fp,wr] using hit
     have completed : G.CompletedBy y A.a :=
-      ⟨⟨_,_,wr,rfl⟩,.inl ⟨⟨i,issued,A.signal⟩,_,_,sig,rfl⟩⟩
+      ⟨Exec.obj_unit wr,.inl ⟨⟨i,issued,A.signal⟩,Exec.obj_unit sig⟩⟩
     exact ⟨(H.byte mem).2.trans (congrArg Fin.val A.cta),
       .inr (.single (.inl (.inr (.inr ⟨completed,by simp [Exec.Reads,Exec.acc?,wr,Op.reads]⟩))))⟩
   have mem : l ∈ LocalWord.fp u.region A.t.1 u.ready := by

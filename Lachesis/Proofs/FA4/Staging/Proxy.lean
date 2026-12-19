@@ -1,5 +1,4 @@
 import Proofs.FA4.Staging.Epilogue
-import Proofs.Kit.Staging.Group
 
 /-!
 # Proxy crossings at the epilogue
@@ -43,15 +42,15 @@ theorem Write.before_drain (h : Write f G t i g r k e) (h' : Drain f G t' i' g u
     obtain ⟨_,x,_,_,hj⟩ := h'.payload.point
     cases x <;> simp [Exec.asyncOp,hj] at hi
     subst_vars
-    simp [Exec.tcgen05,hj,AsyncOp.tcgen05]
+    simp [Exec.tcgen05,hj,AsyncOp.tcgen05,AsyncOp.committed]
   have h₀ := link.transfer H.events.upTo hp h'.payload.point hf (store i' u h'.half).1
     (by simp [Exec.tcgen05,he]) hp'
   obtain ⟨_,_,hx⟩ := h.ev
   have h₁ := Exec.path_plain (h.point.po H.events.upTo hp hv)
     (.inl (by simp [Exec.tcgen05,hx])) (by simp [Exec.tcgen05,he])
   have hy := (h'.payload.place H h'.inside rfl).2
-  exact .inl ⟨hne,.inr ⟨v,⟨by rw [hy]; simp [Exec.proxy,hx],.inl (h.range.cover H.events he)⟩,
-    ⟨e,v,.refl,.refl,.single h₁⟩,⟨v,j,.refl,.single ⟨h'.payload.body,h'.payload.issue.1⟩,.single h₀⟩⟩⟩
+  exact .inl ⟨hne,.inr ⟨by rw [hy]; simp [Exec.proxy,hx],v,.inl ⟨(h.range.cover H.events he),
+    ⟨e,v,.refl,.refl,.single h₁⟩⟩,⟨v,j,.refl,.single ⟨h'.payload.data.1,h'.payload.issue.1⟩,.single h₀⟩⟩⟩
 
 theorem Drain.completion (h : Drain f G t i g u j e)
     (hr : f.reached t ((Op.wait g).point i 0)) :
@@ -62,21 +61,19 @@ theorem Drain.completion (h : Drain f G t i g u j e)
   obtain ⟨-,hs,hc,_⟩ := store i u h.half
   have h₁ := occurs (a := .commit g) (z := 0) (w := f.wins t) h.tile ⟨h.warp,rfl,h.half⟩
   obtain ⟨b,m,hb,hcmt⟩ := T.mark H (x := .commitGroup true) h₁ (T.before h₁ hr hc) (fun _ h => h)
-  have hh : G.NewerGroups true b a (1-g) := by
+  have hh : G.CommitsBetween true b a (1-g) := by
     have := h.half
     rcases (show g = 0 ∨ g = 1 by omega) with rfl | rfl
     · have h₂ := occurs (a := .commit 1) (z := 0) (w := f.wins t) h.tile ⟨h.warp,rfl,by decide⟩
       have lt : (Op.commit 1).point i 0 < (Op.wait 0).point i 0 := .inr ⟨rfl,.inr ⟨rfl,by simp [Op.point,Op.pc]⟩⟩
       obtain ⟨c,l,hc,hcc⟩ := T.mark H (x := .commitGroup true) h₂ (T.before h₂ hr lt) (fun _ h => h)
       exact ⟨c,hb.po H.events.upTo hc (.inr ⟨rfl,.inr ⟨rfl,by simp [Op.point,Op.pc]⟩⟩),
-        hc.po H.events.upTo ha lt,⟨_,_,_,hcc⟩,trivial⟩
-    · exact trivial
-  have hg := H.events.upTo.group (h.payload.point.po H.events.upTo hb hs)
-    (hb.po H.events.upTo ha hc) ⟨_,_,_,hcmt⟩ hh
-  refine ⟨_,_,ha,he,h.payload.body,.inr ⟨h.payload.body,j,.bulkGroup,h.payload.issue,?_⟩⟩
+        ⟨_,_,_,hcc⟩,hc.po H.events.upTo ha lt⟩
+    · exact hb.po H.events.upTo ha hc
+  refine ⟨_,_,ha,he,h.payload.data.1,.inr ⟨j,.bulkGroup,h.payload.issue,?_⟩⟩
   rw [Exec.TrackedByArm,he]
   obtain ⟨_,_,hev⟩ := h.ev
-  exact ⟨h.payload.point.po H.events.upTo ha (Point.trans hs hc),rfl,hg,
+  exact ⟨rfl,⟨b,h.payload.point.po H.events.upTo hb hs,⟨_,_,_,hcmt⟩,hh⟩,
     by simp [Exec.operand?,Exec.acc?,hev,Lachesis.Op.operand?]⟩
 
 theorem Drain.before_write (h : Drain f G t i g u j e) (h' : Write f G t' i' g r k x)
@@ -94,7 +91,7 @@ theorem Drain.before_write (h : Drain f G t i g u j e) (h' : Write f G t' i' g r
   have h₁ := Exec.path_plain (ha.po H.events.upTo hp hw)
     (.inl (by simp [Exec.tcgen05,hwait])) (by simp [Exec.tcgen05,he])
   have hy := (h.payload.place H h.inside rfl).2
-  exact .inl ⟨hne,.inr ⟨v,⟨by rw [hy]; simp [Exec.proxy,hx],.inl (h.inside.cover H.events he)⟩,
-    ⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩,⟨v,x,.refl,.refl,.single h₀⟩⟩⟩
+  exact .inl ⟨hne,.inr ⟨by rw [hy]; simp [Exec.proxy,hx],v,.inl ⟨(h.inside.cover H.events he),
+    ⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩⟩,⟨v,x,.refl,.refl,.single h₀⟩⟩⟩
 
 end Lachesis.FA4.Staging

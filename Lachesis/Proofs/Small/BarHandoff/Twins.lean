@@ -469,7 +469,7 @@ theorem nobar_bad {d : KDecoded} (hd : decodeKernelText textNoBar = .ok d) :
       simp [Exec.rv, he, Op.rv?, Exec.acc?]]
     refine Finish.returns_last (w₀ := ⟨.own t0 4 0 0, hga⟩) (by simp [Exec.Writes, Exec.acc?, hea, Op.writes])
       (not_init_own hea) (by rw [hfp]; simp [Exec.fp, hea, Ev.fp])
-      (by rw [hfp]; exact (List.nodup_range).map fun _ _ h => by cases h; rfl) (by simp [hfp, s4])
+      (by rw [hfp]; exact (List.nodup_range).map fun _ _ h => by cases h; rfl)
       (by simp [Exec.wv, hea, Exec.acc?])
       (by rw [hfp, width_sum (k := 8) fun l hl => by simp only [s4, List.mem_map] at hl; obtain ⟨_, _, rfl⟩ := hl; rfl]; decide)
       ((Finish.rank_lt runs hga hg ha hx).2
@@ -1240,18 +1240,18 @@ theorem h_admitted : (Real.X (launch.prog d) runs).RestrictsTo (fun e => DN e.1)
 theorem g_waits_for {a e : Real.Node runs} (h : (Real.X (launch.prog d) runs).Enables a e) :
     (Real.X (launch.prog d) runs).blocks a = true ∧ (Real.X (launch.prog d) runs).po a e := by
   have hu : ∀ e i b, (Real.X (launch.prog d) runs).ev e ≠ .unit i b := Real.no_unit (units hr)
-  rcases h with ⟨hw, hpo, -⟩ | h | ⟨⟨ha, -⟩, -⟩
-  · rcases hw with hb | ⟨-, x, hx, -⟩
+  rcases h with ⟨hw, hpo, -⟩ | h | ⟨ha, -⟩
+  · rcases hw with hb | ⟨x, hx⟩
     · exact ⟨hb, hpo⟩
-    · exact absurd hx (Decided.not_access hu x)
+    · exact absurd hx.edge (Decided.not_access hu x)
   · rw [Decided.unitOf_none hu] at h; cases h
-  · exact absurd ha (Decided.not_access hu a)
+  · exact absurd ha.edge (Decided.not_access hu a)
 
 /-- A barrier wait of a thread but 0 is where its thread waits once its earlier events are done. -/
 theorem g_waitsAt {t : Th} {k : Nat} (h0 : (t.2 : Nat) ≠ 0) (hk : k = 1 ∨ k = 3)
     (hg : Real.Good runs (.own t 3 k 0)) (hD : ¬DN (.own t 3 k 0)) (hpre : ∀ k' j', k' < k → DN (.own t 3 k' j')) :
     (Real.X (launch.prog d) runs).WaitsAt (fun e => DN e.1) ⟨.own t 3 k 0, hg⟩ := by
-  refine ⟨⟨t, (t, 3), k, _, rfl⟩, hD, ?_, fun a hpo => ?_⟩
+  refine ⟨hD, ?_, fun a hpo => ?_⟩
   · rcases hk with rfl | rfl
     · simp [Exec.blocks, Real.ev_own hg (bar_at hr h0).2.1, Op.blocks, Exec.acc?]
     · simp [Exec.blocks, Real.ev_own hg (bar_at hr h0).2.2.2, Op.blocks, Exec.acc?]
@@ -1287,7 +1287,7 @@ theorem hang : (Real.X (launch.prog d) runs).HangAt (fun e => DN e.1) := by
     all_goals subst_vars; simp [Exec.grant?,he]
   refine ⟨fun e ⟨l, v, h⟩ => ?_, fun a e he hw => ?_, fun u e _ h => ?_, fun e ht hd => ?_,
     ⟨⟨.own (⟨0, by decide⟩, ⟨1, by decide⟩) 3 1 0, good_bar hr h1 (by decide) (.inl rfl)⟩, ⟨_, _, 1, _, rfl⟩,
-      by simp [DN]⟩, (fun _ e _ h => by simp [noGrant e] at h), 𝔻, (h_admitted hr).1, (h_admitted hr).2, fun b hb => .inr ?_⟩
+      by simp [DN]⟩, (fun _ e _ h => by simp [noGrant e] at h), 𝔻, (h_admitted hr).1, (h_admitted hr).2, fun b hb => ?_⟩
   · -- the initial values are done
     rcases node_pos hr e with ⟨l', hn, -⟩ | ⟨t, i, k, j, x, -, he, -⟩
     · show DN e.1; rw [hn]; trivial
@@ -1355,11 +1355,10 @@ theorem hang : (Real.X (launch.prog d) runs).HangAt (fun e => DN e.1) := by
         · exact .inr ⟨t, (t, 3), (t, 3), 1, k, _, x, rfl, he, .inr ⟨rfl, hk1⟩⟩
       · exact .inr ⟨t, (t, 3), (t, i), 1, k, _, x, rfl, he, .inl ⟨rfl, hi⟩⟩
   · -- each waiting event's condition fails on what its own word's coherence-last write wrote
-    rw [noGrant b]
-    simp only [Option.elim]
-    obtain ⟨⟨tb, rb, kb, xb, hbt⟩, hbD, hbb, hpre⟩ := hb
+    simp only [Exec.Blocked, noGrant b, Option.elim]
+    obtain ⟨hbD, hbb, hpre⟩ := hb
     rcases node_pos hr b with ⟨l, -, he⟩ | ⟨t, i, k, j, y, hn, he, hp⟩
-    · rw [he] at hbt; cases hbt
+    · simp [Exec.blocks, Exec.acc?, he] at hbb
     have hd' : ¬DN (.own t i k j) := by rw [← hn]; exact hbD
     simp only [DN] at hd'
     have h0 : (t.2 : Nat) ≠ 0 := fun h => hd' (.inl h)

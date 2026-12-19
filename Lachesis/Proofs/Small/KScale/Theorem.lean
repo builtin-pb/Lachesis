@@ -86,9 +86,8 @@ theorem decoded : checkText text body [.ctaid .x, .tid .x] params = true := by n
 /-- `o` on `x` and 1.5 has one element (`AluOp.lanes`): the exact product of the two `.f32` values rounded to nearest,
 ties to even, into `.f32` (`Float.Fmt.round`), `none` where it is a NaN. -/
 theorem lanes_o (x : Nat) : o.lanes [x, c15] = some (Float.f32,
-    [Float.f32.round .rn false false ((Float.f32.ex false (x % 2 ^ 32)).mul (Float.f32.ex false c15))]) := by
-  have hb : Float.f32.bits = 32 := rfl
-  simpa [hb, Float.Arith.eval, c15] using AluOp.lanes_flt_one .mul Float.f32 .rn false false [x, c15]
+    [Float.f32.round .rn false false ((Float.f32.ex false x).mul (Float.f32.ex false c15))]) := by
+  simp [Float.Arith.eval, c15]
 
 /-- PTX gives `o` on any `x` and 1.5 its value `AluOp.apply`: the rounded product, or where that is a NaN the canonical
 `.f32` NaN, one of the NaNs PTX allows there. -/
@@ -96,23 +95,18 @@ theorem gives_apply (x : Nat) : o.gives [x, c15] (o.apply [x, c15]) :=
   AluOp.gives_f32_apply .mul .rn false false [x, c15]
 
 /-- Where the product is not a NaN, the one value PTX gives is its rounding. -/
-theorem gives_some {x r y : Nat} (hx : x < 2 ^ 32)
+theorem gives_some {x r y : Nat}
     (hr : Float.f32.round .rn false false ((Float.f32.ex false x).mul (Float.f32.ex false c15)) = some r)
     (hy : o.gives [x, c15] y) : y = r := by
-  have hb : Float.f32.bits = 32 := rfl
-  have hc15 : c15 % 2 ^ 32 = c15 := by decide
   exact (AluOp.gives_flt_some (o := .mul) (f := Float.f32) (m := .rn) (ftz := false) (sat := false)
-    (xs := [x, c15]) (by simp only [List.map, Float.Arith.eval, hb, Nat.mod_eq_of_lt hx, hc15]; exact hr)).1 hy
+    (xs := [x, c15]) hr).1 hy
 
 /-- Where the product is a NaN (`x` a NaN), PTX gives any `.f32` NaN. -/
-theorem gives_nan {x y : Nat} (hx : x < 2 ^ 32)
+theorem gives_nan {x y : Nat}
     (hr : Float.f32.round .rn false false ((Float.f32.ex false x).mul (Float.f32.ex false c15)) = none) :
     o.gives [x, c15] y ↔ y < 2 ^ 32 ∧ (Float.f32.model y).isNaN := by
-  have hb : Float.f32.bits = 32 := rfl
-  have hc15 : c15 % 2 ^ 32 = c15 := by decide
-  simpa only [hb, Bool.coe_iff_coe] using AluOp.gives_flt_none (o := .mul) (f := Float.f32) (m := .rn) (ftz := false)
-    (sat := false) (xs := [x, c15]) (y := y)
-    (by simp only [List.map, Float.Arith.eval, hb, Nat.mod_eq_of_lt hx, hc15]; exact hr)
+  exact AluOp.gives_flt_none (o := .mul) (f := Float.f32) (m := .rn) (ftz := false) (sat := false)
+    (xs := [x, c15]) hr
 
 /-- A rounded `.f32` value has 32 bits. -/
 theorem round_lt {m : Float.Mode} {ftz sf : Bool} {x : Float.Ex} {r : Nat}
@@ -278,7 +272,7 @@ theorem ends (hℓ : (launch G B v p allocs).Admits d)
     {s : TState Reg}
     (g : Run ((launch G B v p allocs).env d th.1 th.2) ((launch G B v p allocs).env d th.1 th.2).start rs s) :
     rs.length ≤ 12 := by
-  obtain ⟨⟨-, hG, -⟩, ⟨-, hB, -⟩, -⟩ := hℓ
+  obtain ⟨⟨hG, -⟩, ⟨hB, -⟩, -⟩ := hℓ
   have := (th_annot hd hG hB th).bound g
   simpa only [μ, KLaunch.start_pc, Nat.sub_zero] using this
 
@@ -343,9 +337,9 @@ theorem scaled_store
   rcases (threads hD).th_exited hG hB _ g hxs with ⟨-, -, u, w, n0, n1, y, ls, hn0, hn1, hy, hls, hr⟩ | ⟨h, -⟩
   swap; · exact absurd ⟨rfl, rfl⟩ h
   obtain ⟨x0, rfl, hx0⟩ := Solo.read hx hs hadm (i := 5) (fp := p0) (u := u) (by rw [hr, pos0]; simp +contextual)
-    (by rw [hr, pos0]; simp +contextual) (by simp [p0]) v (init_p0 hD)
+    (by rw [hr, pos0]; simp +contextual) v (init_p0 hD)
   obtain ⟨x1, rfl, hx1⟩ := Solo.read hx hs hadm (i := 6) (fp := p1) (u := w) (by rw [hr, pos0]; simp +contextual)
-    (by rw [hr, pos0]; simp +contextual) (by simp [p1]) p (init_p1 hD)
+    (by rw [hr, pos0]; simp +contextual) p (init_p1 hD)
   have hn0' : n0 = v := by simp [Loaded, p0] at hn0 hx0 hv ⊢; omega
   have hn1' : n1 = p := by simp [Loaded, p1] at hn1 hx1 hp64 ⊢; omega
   rw [hn1', Nat.mod_eq_of_lt hp64, bytes_word hD hℓ hA hp ho hal] at hls
@@ -382,7 +376,7 @@ theorem defined : ¬((launch G B v p allocs).prog d).Undefined := by
   have hpos : positions [e, e, e, e, e, ld0 u, ld1 w, e, e] =
       [(5, 0, 0, .acc ⟨p0, .read .weak .ret u⟩), (6, 0, 0, .acc ⟨p1, .read .weak .ret w⟩)] := rfl
   obtain ⟨x1, rfl, hx1⟩ := Solo.read hx hs hadm (i := 6) (fp := p1) (u := w) (by rw [hrs, hpos]; simp +contextual)
-    (by rw [hrs, hpos]; simp +contextual) (by simp [p1]) p (init_p1 hD)
+    (by rw [hrs, hpos]; simp +contextual) p (init_p1 hD)
   have hn1' : n1 = p := by simp [Loaded, p1] at hn1 hx1 hp64 ⊢; omega
   rw [num_disp h8, hn1', Nat.mod_eq_of_lt hp64]; simp [bytes_word hD hℓ hA hp ho hal]
 
@@ -406,7 +400,7 @@ theorem rounded_store {r : Nat}
       (∀ w, X.Writes w → X.Overlap w st → w ≠ st → X.co w st) ∧ ∀ w, X.Writes w → ¬X.IsInit w → w = st := by
   obtain ⟨-, -, st, h1, h2, h3, ⟨y, hy, h4⟩, h5, h6⟩ := scaled_store hd hℓ hA hp ho hal hc hx hadm
   refine ⟨st, h1, h2, h3, ?_, h5, h6⟩
-  rw [h4, gives_some (args_lt (KDecoded.is_of decoded hd) hℓ hA hp ho hal).1 hr hy, Nat.mod_eq_of_lt (round_lt hr)]
+  rw [h4, gives_some hr hy, Nat.mod_eq_of_lt (round_lt hr)]
 
 /-- At the tie `v = 1 + 2⁻²³` the word gets `0x3FC00002`, the even neighbour (truncation would give `0x3FC00001`). -/
 theorem rounded_tie (hv1 : v = 0x3F800001)
@@ -466,7 +460,7 @@ theorem realizable {r : Nat}
   have hx := Real.executes (P := (launch G B v p allocs).prog d) fun t r hr => StepOut.Closed.of_nil (hs.plain t r hr).1
   obtain ⟨st, -, hw, hi, hfp, hwv, -⟩ := Solo.write_only hx hs hadm (i := 9) (fp := word a off)
     (n := y % 2 ^ (8 * 4)) (by rw [hr', pos0]; simp +contextual) (by rw [hr', pos0]; simp +contextual)
-  have hyr : y % 2 ^ (8 * 4) = r := by rw [gives_some hv hr hy]; exact Nat.mod_eq_of_lt (round_lt hr)
+  have hyr : y % 2 ^ (8 * 4) = r := by rw [gives_some hr hy]; exact Nat.mod_eq_of_lt (round_lt hr)
   exact ⟨runs, hc, KLaunch.met_plain hs.plain, _, _, hx, hadm, st, hw, hi, hfp, by rw [hwv, hyr]⟩
 
 end Thm

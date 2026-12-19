@@ -307,8 +307,7 @@ theorem strong {e r : E} (he : name e ∈ [.own 0 3 0 0, .own 1 2 0 0])
   all_goals first
     | exact (hm (.inl hr)).elim
     | (have er := Prog.ev_own hn h3 rfl; simp [Exec.Reads, Exec.acc?, er, Op.reads] at hr; done)
-    | exact MorallyStrong.of_acc (Prog.ev_own hn he rfl) (Prog.ev_own hn h3 rfl)
-        (.inr ⟨rfl, rfl, .of_subsingleton, .of_subsingleton⟩)
+    | exact MorallyStrong.of_cta (Prog.ev_own hn he rfl) (Prog.ev_own hn h3 rfl) (Subsingleton.elim _ _) rfl rfl
     | (have ee := Prog.ev_own hn he rfl
        simp only [Exec.In, Exec.fp, Ev.fp, ee] at hel
        first
@@ -379,19 +378,19 @@ theorem init_cause {ini y : E} (hini : name ini = .own 0 0 0 0)
   have eini := Prog.ev_own hn hini rfl
   have ea0 := Prog.ev_own hn ha0 rfl
   have hx : G.CausalPo ini a0 :=
-    ⟨Prog.po_own hro eini ea0 (.inl (by decide)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, eini, ea0]⟩
+    ⟨Prog.po_own hro eini ea0 (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, eini, ea0]⟩
   rcases hy with hy | hy | hy
   · obtain ⟨bw, hbw⟩ := hcov (.own 1 0 3 0) rfl
     have ebw := Prog.ev_own hn hbw rfl
     have ey := Prog.ev_own hn hy rfl
     exact sync_cause h hx (round_sync hn hinj hcov h ha0 (.inl hbw)) (not_mbarInitFence_acc ea0)
-      ⟨Prog.po_own hro ebw ey (.inl (by decide)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, ebw, ey]⟩ (proxy_own eini) (proxy_own ey)
+      ⟨Prog.po_own hro ebw ey (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, ebw, ey]⟩ (proxy_own eini) (proxy_own ey)
   all_goals
     obtain ⟨bw, hbw⟩ := hcov (.own 2 0 3 0) rfl
     have ebw := Prog.ev_own hn hbw rfl
     have ey := Prog.ev_own hn hy rfl
     exact sync_cause h hx (round_sync hn hinj hcov h ha0 (.inr hbw)) (not_mbarInitFence_acc ea0)
-      ⟨Prog.po_own hro ebw ey (.inl (by decide)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, ebw, ey]⟩ (proxy_own eini) (proxy_own ey)
+      ⟨Prog.po_own hro ebw ey (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, ebw, ey]⟩ (proxy_own eini) (proxy_own ey)
 
 /-- Each producer's store is causally before the consumer's load of its slot: the wait returns on `bar`'s first phase,
 whose two arrivals are the producers' (`mb_handoff`). -/
@@ -432,7 +431,7 @@ theorem slot_cause {st ld : E}
     · simp [Exec.Reads, Exec.acc?, Prog.ev_own hn h3 rfl, Op.reads] at hr
     · have er := Prog.ev_own hn h3 rfl
       exact h.base_cause (CausalPo.base ⟨Prog.po_own hro eini er (.inl (by decide)),
-        by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, eini, er]⟩) (not_init_own eini) (proxy_own eini) (proxy_own er)
+        by simp [Exec.tcgen05, Exec.tcAfterFence, eini, er]⟩) (proxy_own eini) (proxy_own er)
     · exact init_cause hn hinj hcov hro h hini (.inl h3)
     · exact init_cause hn hinj hcov hro h hini (.inr (.inl h3))
     · exact init_cause hn hinj hcov hro h hini (.inr (.inr h3))
@@ -463,18 +462,19 @@ theorem slot_cause {st ld : E}
   · have est := Prog.ev_own hn hs' rfl
     have eld := Prog.ev_own hn hl' rfl
     exact mb_handoff h hw eini hci harr hs hc hrel eqw (sfp eqw) (by simp [Exec.acq, eqw, Op.acq, Exec.acc?]) (by simp)
-      ⟨Prog.po_own hro est ep0 (.inl (by decide)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, est, ep0]⟩
-      ⟨Prog.po_own hro eqw eld (.inl (by decide)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, eqw, eld]⟩ (proxy_own est)
+      ⟨Prog.po_own hro est ep0 (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, est, ep0]⟩
+      ⟨Prog.po_own hro eqw eld (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, eqw, eld]⟩ (proxy_own est)
       (proxy_own eld)
   · have est := Prog.ev_own hn hs' rfl
     have eld := Prog.ev_own hn hl' rfl
     exact mb_handoff h hw eini hci harr hs hc hrel eqw (sfp eqw) (by simp [Exec.acq, eqw, Op.acq, Exec.acc?]) (by simp)
-      ⟨Prog.po_own hro est ep1 (.inl (by decide)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, est, ep1]⟩
-      ⟨Prog.po_own hro eqw eld (.inl (by decide)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, eqw, eld]⟩ (proxy_own est)
+      ⟨Prog.po_own hro est ep1 (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, est, ep1]⟩
+      ⟨Prog.po_own hro eqw eld (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, eqw, eld]⟩ (proxy_own est)
       (proxy_own eld)
 
 theorem race_free : ¬G.Race := by
-  rintro ⟨l, e, f, hne, me, mf, ie, if_, hle, hlf, hw, -, hat, hef, hfe⟩
+  rintro ⟨l, e, f, hw, mf, ie, if_, hle, hlf, hu, hat, hef, hfe⟩
+  have hne := Exec.ne_of_conflict ie hu hat
   rcases touch hn ie hle with ⟨hl, ha⟩ | ⟨hl, ha⟩ | ⟨hl, ha⟩ | ⟨hfa, ha⟩ | ⟨hfa, ha⟩ | ⟨hma, -⟩
   · rcases touch hn if_ hlf with ⟨-, hb⟩ | ⟨hl', -⟩ | ⟨hl', -⟩ | ⟨hfb, -⟩ | ⟨hfb, -⟩ | ⟨hmb, -⟩
     · rcases ha with ha | ha <;> rcases hb with hb | hb <;> first
@@ -502,7 +502,7 @@ theorem race_free : ¬G.Race := by
     · rcases ha with ha | ha | ha | ha | ha <;> rcases hb with hb | hb | hb | hb | hb <;>
         have ea := Prog.ev_own hn ha rfl <;> have eb := Prog.ev_own hn hb rfl <;> first
         | exact hne (hinj (ha.trans hb.symm))
-        | exact hat (MorallyStrong.of_acc ea eb (.inr ⟨rfl, rfl, .of_subsingleton, .of_subsingleton⟩)).atomic
+        | exact hat (MorallyStrong.of_cta ea eb (Subsingleton.elim _ _) rfl rfl).atomic
         | exact hat (MorallyStrong.of_acc ea eb (.inl rfl)).atomic
         | exact hef (init_cause hn hinj hcov hro h ha (by simp [hb]))
         | exact hfe (init_cause hn hinj hcov hro h hb (by simp [ha]))
@@ -531,7 +531,7 @@ theorem race_free : ¬G.Race := by
         have ea := Prog.ev_own hn ha rfl <;> have eb := Prog.ev_own hn hb rfl <;>
         exact hat (AtomicWith.of_obj ea eb rfl rfl)
     · exact (hr hlf).elim
-  · exact (hma me).elim
+  · exact (hma (.inr hw)).elim
 
 /-- Each load reads its producer's store: every byte's leftover contents are overwritten before it (`slot_cause`), and
 the store is the slot's only other write. -/
@@ -546,7 +546,7 @@ theorem load_value (hsp : G.space = P.space) {st ld : E}
     have hrl : G.Reads ld := by simp [Exec.Reads, Exec.acc?, eld, Op.reads]
     have hws : G.Writes st := by simp [Exec.Writes, Exec.acc?, est, Op.writes]
     have hall : ∀ l, G.In ld l → G.rf st l ld := fun l hl' => by
-      obtain ⟨w, hw⟩ := h.wf.rf_total ld l hrl (not_init_own eld) hl'
+      obtain ⟨w, hw⟩ := h.wf.rf_total ld l hrl hl'
       obtain ⟨hww, -, hwl, -⟩ := h.wf.rf_wf w l ld hw
       have hsl : G.In st l := by simpa [Exec.In, Exec.fp, Ev.fp, est, eld] using hl'
       rcases writer hn hww hwl with hi | ⟨hd, h3⟩ | ⟨hd, h3⟩ | ⟨hb, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
@@ -558,7 +558,7 @@ theorem load_value (hsp : G.space = P.space) {st ld : E}
         | exact (d_bar (k := 0) (by simpa [Exec.In, Exec.fp, Ev.fp, est] using hsl) hb).elim
         | exact (d_bar (k := 1) (by simpa [Exec.In, Exec.fp, Ev.fp, est] using hsl) hb).elim
         | (simp [Exec.In, Exec.fp, Ev.fp, est, d4] at hsl; done)
-    have := h.rv_eq hrl (not_init_own eld) hall (by simp [Exec.fp, Ev.fp, est, eld])
+    have := h.rv_eq hrl hall (by simp [Exec.fp, Ev.fp, est, eld])
       (.inr ⟨1, 8, by simp [Exec.wv, est, Exec.acc?], fun _ _ => by simp [hsp, P, Space.bits],
         by simp [Exec.fp, Ev.fp, eld, d4]⟩)
     simpa [Exec.rv, Exec.wv, eld, est, Op.rv?, Exec.acc?] using this

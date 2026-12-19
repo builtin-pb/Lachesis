@@ -90,9 +90,10 @@ private theorem same_dot (c : Nat)
   have hf (t : Term) := same_fused (List.Forall₂.cons (show related t t from .inl rfl) hr) 25 (-133)
   simp only [dot,hp,hq]
   simp only [blackwell,show f16.bits = 16 from rfl,Key.terms,Option.bind_eq_bind,Option.bind_some,Option.getD_none,
-    show (8*32/16 : Nat) = 16 from rfl,show (16+16-1)/16 = (1 : Nat) from rfl,
-    List.range_one,List.map_cons,List.map_nil,zero_mul,List.drop_zero,← List.map_take,List.take_of_length_le hl.le,
-    List.take_of_length_le hl'.le,plain_anchors,List.foldl_nil,List.map_map,Function.comp_def,List.map_id',
+    show (8*32/16 : Nat) = 16 from rfl,
+    one_chunk (show (ps.map (·, false)).length = 16 by simpa using hl),
+    one_chunk (show (qs.map (·, false)).length = 16 by simpa using hl'),
+    plain_anchors,List.map_nil,List.foldl_nil,List.map_map,Function.comp_def,List.map_id',
     List.foldlM_cons,List.foldlM_nil,addChunk,
     show f32 ≠ f16 by decide,↓reduceIte,Option.pure_def]
   cases hc : f32.decode c <;> simp only [Option.bind_none,Option.bind_some,hf]

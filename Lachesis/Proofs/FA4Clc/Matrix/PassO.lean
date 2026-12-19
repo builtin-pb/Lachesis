@@ -24,7 +24,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {b b' : Block w}
 include H
 
 private theorem Move.releaseDrain (h : Move f G t i e b j .drain row col)
-    (he : G.IsBodyAccess e) (hr : f.reached t b.releaseO) :
+    (he : G.obj e = false) (hr : f.reached t b.releaseO) :
     ∃ r, r < b.releaseO ∧ Received f G e t r := by
   have ht := h.correction rfl
   have hj : j < 8 := h.valid.2.2.2.1
@@ -43,7 +43,7 @@ private theorem Move.releaseDrain (h : Move f G t i e b j .drain row col)
     omega
 
 private theorem Move.releaseRescale (h : Move f G t i e b j op row col)
-    (ha : op = .rescaleLd ∨ op = .rescaleSt) (he : G.IsBodyAccess e) (hr : f.reached t b.releaseO) :
+    (ha : op = .rescaleLd ∨ op = .rescaleSt) (he : G.obj e = false) (hr : f.reached t b.releaseO) :
     ∃ r, r < b.releaseO ∧ Received f G e t r := by
   have hj : j < 8 := by rcases ha with rfl | rfl <;> exact h.valid.2.2.2.1
   have hz : b.z+1 < 1+w.extra b.tile := by rcases ha with rfl | rfl <;> exact h.valid.2.2.2.2
@@ -64,7 +64,7 @@ private theorem Move.releaseRescale (h : Move f G t i e b j op row col)
     simp only [Block.doneRescale,Block.waitRescale,Block.afterKey]
     split <;> omega
 
-theorem Move.release (h : Move f G t i e b j op row col) (he : G.IsBodyAccess e)
+theorem Move.release (h : Move f G t i e b j op row col) (he : G.obj e = false)
     (hy : op.output = true) (hr : f.reached t b.releaseO) :
     ∃ r, r < b.releaseO ∧ Received f G e t r := by
   cases op with
@@ -73,7 +73,7 @@ theorem Move.release (h : Move f G t i e b j op row col) (he : G.IsBodyAccess e)
   | rescaleSt => exact h.releaseRescale H (.inr rfl) he hr
   | _ => cases hy
 
-theorem Move.before_pv (h : Move f G t i e b j op row col) (he : G.IsBodyAccess e)
+theorem Move.before_pv (h : Move f G t i e b j op row col) (he : G.obj e = false)
     (hy : op.output = true) (ha : Acc f G u q x b' true k) (hg : b.g = b'.g) (hn : b.phase < b'.phase) :
     G.ReportedTo e q := by
   have hu := ha.engine

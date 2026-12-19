@@ -17,7 +17,8 @@ namespace Lachesis.Front
 for a warning, guarded ones apart (`Names.guarded`, `Warned`). `.uni` promises that "all active threads in a warp that
 are currently executing this instruction have identical values for the guard predicate and branch target"
 (S:26346–26347). Unguarded, its guard is true in every thread and its target one label, so the promise holds and the
-reading is exact; guarded, it rests on D-UNI. `ret` and `exit` (S:26537–26603): the thread exits.
+reading is exact; guarded, it rests on D-UNI. `exit` (S:26574–26603): the thread exits. `ret` (S:26537–26573): a
+return, `Out.ret`.
 
 Departure from PTX (premise, looser): D-UNI. A guarded `bra.uni` is read as the guarded `bra`. The premise: wherever it
 runs, its guard agrees across the active threads of its warp, as `.uni` promises (S:26346–26347). ptxas relies on the
@@ -31,6 +32,8 @@ def bra : Form := do
   pure (.bra (← label))
 
 def exit : Form := pure (.ins [.exit])
+
+def ret : Form := pure .ret
 
 def brx : Form := do
   need "idx" [("idx", ())]
@@ -81,7 +84,7 @@ def registerPool (dirs : List PTX.EntryDir) (b : Option Nat) (ss : List Stmt) : 
   let ns := ss.filterMap fun s => if s.op.head? == some "setmaxnreg" then
     (s.opds.head?.bind rawLit?).map ((s.op.contains "inc", ·.toNat)) else none
   let m := ns.foldl (fun m x => min m x.2) r
-  if ns.any fun (inc, n) => inc && min b wgThreads * n + (b - min b wgThreads) * m > b * r then
+  if ns.any fun (inc, n) => inc && min b wgThreads * n + (b - wgThreads) * m > b * r then
     throw "refused: a setmaxnreg.inc no release in its CTA's pool can serve (S:46443-46449)"
 /-- `griddepcontrol.{launch_dependents,wait}` (S:28635–28647) reads as no line. It acts only on other grids, the
 dependents the runtime launches and the prerequisite grids it waits for, and a program is one grid (the premise at
@@ -90,6 +93,13 @@ def griddep : Form := do
   need "action" [("launch_dependents", ()), ("wait", ())]
   pure (.ins [])
 
+/-- `nanosleep.u32 t` (S:46307–46324) suspends the thread for at most `2t` nanoseconds (S:46317–46318), PTX giving it no
+other effect; the model has no time, so the statement is its read of `t`, a copy into a fresh register that no
+line reads (`AluOp.mov`), which keeps a guard's read of its predicate (`readStmt`). -/
+def nanosleep : Form := do
+  need "type" [("u32", ())]
+  pure (.ins [.alu .mov (← freshReg) [← src (.u 32)]])
+
 /-- `trap` (S:46395–46420): `Instr.trap`. `brkpt` (S:46281–46299), which "Suspends execution" (S:46291), is read as
 `trap`: PTX gives the thread no next step (a debugger may resume it, as one may a failed `assert`, CUDA C++ Programming
 Guide 12.6, §7.32, outside the program), and a `trap` has none. A run reaching either is undefined (`Instr.trap`), and
@@ -97,27 +107,30 @@ the model certifies nothing past it. -/
 def trap : Form := pure (.ins [.trap])
 
 /-- `call{.uni} (r), f, (a, …)`, `call{.uni} f, (a, …)` and `call{.uni} f` (S:26441–26444) to a CUDA runtime function:
-the lines `runtime` gives it (D-RT). Its return parameter and arguments are each a call's argument (`Bind.arg`), which
-no line reads or writes. A call of any other callee, an indirect call's register among them (S:26446–26454), or with a
-register or another variable in either list (S:26466–26467), is refused by name (`SURFACE.md`, Refusals by name). A
-literal there, or an undeclared name, is not covered. `.uni` promises one guard value and one target across the warp
-(S:26460–26462). A direct call's target is one, and a guarded call that reads as `trap` traps wherever a lane's guard
-holds, a fault however ptxas reads the promise; a guarded call that reads as no line is refused (`readStmt`). -/
+the lines `runtime` gives it (D-RT). Its return parameter and arguments are each a call's `.param` variable
+(`Bind.frame`). A call of a function the module defines is inlined (`readBody`). Refused by name: an indirect call, its
+callee a register (S:26446–26454), and a call of any other callee, or with a register or another variable in either
+list (S:26466–26467). A literal there, or an undeclared name, is not covered. `.uni` promises one guard value and one
+target across the warp (S:26460–26462). A direct call's target is one, and a guarded call that reads as `trap` traps
+wherever a lane's guard holds, a fault however ptxas reads the promise; a guarded call that reads as no line is refused
+(`readStmt`). -/
 def call : Form := do
   let _ ← flag "uni"
   let params : Opd → R Unit := fun o => do
     let .paren xs := o | throw "a parameter list expected"
     for x in xs do
-      let .word s := x | refuse "a call's operand other than a call's argument (S:26466-26467)"
+      let .word s := x | refuse "a call's operand other than a call's .param variable (S:26466-26467)"
       match (← read).name s with
-      | some .arg => pure ()
-      | some _ => refuse s!"{s}, a call's operand other than a call's argument (S:26466-26467)"
+      | some (.frame _) => pure ()
+      | some _ => refuse s!"{s}, a call's operand other than a call's .param variable (S:26466-26467)"
       | none => throw s!"{s}: no variable or register (a literal call operand not covered)"
-  let f ← match ← next with
-    | o@(.paren _) => do params o; next
-    | o => pure o
+  let (r, f) ← match ← next with
+    | o@(.paren _) => do pure (some o, ← next)
+    | o => pure (none, o)
   let .word f := f | throw "a callee expected"
-  let some is := runtime.lookup f | refuse s!"a call of {f}, not a CUDA runtime function (S:26436-26459; D-RT)"
+  if let some (.reg ..) := (← read).name f then refuse s!"an indirect call through {f} (S:26446-26454)"
+  let some is := runtime.lookup f | refuse s!"a call of {f}, not a CUDA runtime function nor one the module defines (S:26436-26459; D-RT)"
+  if let some o := r then params o
   if let some o ← next? then params o
   pure (.ins is)
 
@@ -132,7 +145,7 @@ usage other than PTX's default, `::discard` (S:44262–44263, read at `tcMma`), 
 def tc (f : Form) : Form := do
   refuseQ (fun q => ["ws", "sp", "exclusive", "b8x16", "red", "spcompress"].contains q ||
       q.startsWith "collector::" && !(["collector::a::discard", "collector::b::discard"].contains q) ||
-      q.startsWith "sync_restrict::" || q.startsWith "multicast::cluster::")
+      q.startsWith "sync_restrict::")
     "tcgen05 unmodeled subfeature (S:41435)"
   f
 
@@ -167,6 +180,7 @@ def table : List (String × Form) :=
    ("cp.async.bulk.wait_group", groupWait true), ("cp.async", cpAsync), ("cp.async.commit_group", groupCommit false),
    ("cp.async.wait_group", groupWait false), ("cp.async.wait_all", asyncWaitAll), ("cp.async.mbarrier.arrive", asyncArrive),
    ("cp.reduce.async.bulk", cpReduce), ("prefetch", prefetchMap),
+   ("cp.async.bulk.prefetch.tensor", prefetchTensor),
    ("tcgen05.mma", tc tcMma), ("tcgen05.commit", tc tcCommit),
    ("tcgen05.alloc", tc tcAlloc), ("tcgen05.dealloc", tc tcDealloc), ("tcgen05.relinquish_alloc_permit", tc tcRelinquish),
    ("tcgen05.ld", tc (tcLdSt true)), ("tcgen05.st", tc (tcLdSt false)), ("tcgen05.wait::ld", tc (tcWait false)),
@@ -175,13 +189,12 @@ def table : List (String × Form) :=
    ("clusterlaunchcontrol.try_cancel", clcTry), ("clusterlaunchcontrol.query_cancel", clcQuery),
    ("mma.sync", mmaSync), ("ldmatrix", ldst true), ("stmatrix", ldst false),
    -- control (here)
-   ("bra", bra), ("brx", brx), ("ret", exit), ("exit", exit), ("trap", trap), ("brkpt", trap), ("call", call),
-   ("setmaxnreg", setmaxnreg), ("griddepcontrol", griddep),
+   ("bra", bra), ("brx", brx), ("ret", ret), ("exit", exit), ("trap", trap), ("brkpt", trap), ("call", call),
+   ("setmaxnreg", setmaxnreg), ("griddepcontrol", griddep), ("nanosleep", nanosleep),
    ("tensormap", tensormap), ("fence.proxy.tensormap::generic", tensormap),
    -- refused by name
    ("ret.uni", refuse "ret.uni (S:26545-26553)"),
    ("tcgen05.shift", refuse "tcgen05.shift (S:42323-42329)"),
-   ("nanosleep", refuse "nanosleep (S:46307)"),
    ("match", refuse "match.sync (S:28441)"), ("mma.sp", refuse "sparse mma.sp (S:36069-36482)"),
    ("mma.sp::ordered_metadata", refuse "sparse mma.sp (S:36069-36482)"),
    ("wmma", refuse "wmma warp-level matrix operations (S:31288-32324)"),

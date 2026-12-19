@@ -664,9 +664,8 @@ theorem slot_read {r : Sub runs} {t : Th} (hfp : (𝔻).fp r = slot 0 t.2) (hrv 
     simp only [Loc.byte.injEq] at h
     omega
   rw [hrv]
-  refine Real.returns_one (w₀ := mkS t 13 0 0 (good_evs hr hm) hD0) (fun w l hrf => ?_)
-    (by rw [hfp]; simp [Exec.fp, hev, Ev.fp]) (by rw [hfp]; exact hnd) (by rw [hfp]; simp [slot])
-    (by simp [Exec.wv, hev, Exec.acc?]) (Nat.two_pow_pos _)
+  refine Real.returns_all (fun w l hrf => ?_) (by rw [hfp]; exact hnd) (Nat.two_pow_pos _)
+  suffices hw : w = mkS t 13 0 0 (good_evs hr hm) hD0 by rw [hw, hfp]; simp [Exec.fp, hev, Ev.fp, Exec.wv, Exec.acc?]
   have hl : l ∈ slot 0 t.2 := by obtain ⟨-, -, hl, -⟩ := hrf; rw [← hfp]; exact hl
   refine src_eq hr hrf (by simp [Exec.Writes, Exec.acc?, hev, Op.writes])
     (by simpa [Exec.In, Exec.fp, hev, Ev.fp] using hl) (by simp only [rk, mkS, rkN] at hgt ⊢; omega) ?_
@@ -812,12 +811,12 @@ theorem h_admitted (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) :
 theorem g_waits_for {a e : Real.Node runs} (h : (Real.X (launch.prog d) runs).Enables a e) :
     (Real.X (launch.prog d) runs).blocks a = true ∧ (Real.X (launch.prog d) runs).po a e := by
   have hu : ∀ e i b, (Real.X (launch.prog d) runs).ev e ≠ .unit i b := Real.no_unit (units hr)
-  rcases h with ⟨hw, hpo, -⟩ | h | ⟨⟨ha, -⟩, -⟩
-  · rcases hw with hb | ⟨-, x, hx, -⟩
+  rcases h with ⟨hw, hpo, -⟩ | h | ⟨ha, -⟩
+  · rcases hw with hb | ⟨x, hx⟩
     · exact ⟨hb, hpo⟩
-    · exact absurd hx (Decided.not_access hu x)
+    · exact absurd hx.edge (Decided.not_access hu x)
   · rw [Decided.unitOf_none hu] at h; cases h
-  · exact absurd ha (Decided.not_access hu a)
+  · exact absurd ha.edge (Decided.not_access hu a)
 
 /-- An event done precedes in program order only events done: `DN` is closed downward in its thread's order. -/
 theorem dn_po {a e : Real.Node runs} (h : (Real.X (launch.prog d) runs).po a e) (he : DN e.1) : DN a.1 := by
@@ -841,7 +840,7 @@ theorem good_b : Real.Good runs (.own T0 26 1 0) :=
 
 /-- **Thread 0 waits at warp 0's second word** once its earlier events are done. -/
 theorem waits_b : (Real.X (launch.prog d) runs).WaitsAt (fun e => DN e.1) ⟨.own T0 26 1 0, good_b hr⟩ := by
-  refine ⟨⟨T0, (T0, 26), 1, _, rfl⟩, by simp [DN, T0, i0], ?_, fun a hpo => ?_⟩
+  refine ⟨by simp [DN, T0, i0], ?_, fun a hpo => ?_⟩
   · simp [Exec.blocks, Real.ev_own (good_b hr) (own_evs hr (t := T0) (by simp [evs, evsL, T0, i0] :
       (26, 1, 0, Ev.acc ⟨[W1], .read .weak (.wait (.reached 2)) (.arrived 1)⟩) ∈ evs T0.2)), Op.blocks, Exec.acc?]
   · obtain ⟨t', r, r', k1, k2, x, y, ha, hb, hor⟩ := hpo
@@ -870,7 +869,7 @@ theorem hang (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) :
     all_goals casesm* _ ∨ _, _ ∧ _ <;> subst_vars <;> simp [Exec.grant?,he]
   refine ⟨fun e ⟨l, v, h⟩ => ?_, fun a e he hw => dn_po hr (g_waits_for hr hw).2 he,
     fun u e _ h => ?_, fun e ht hd => ?_, ⟨⟨.own T0 26 1 0, good_b hr⟩, ⟨_, _, 1, _, rfl⟩, by simp [DN, T0, i0]⟩,
-    (fun _ e _ h => by simp [noGrant e] at h), 𝔻, (h_admitted hr hD).1, (h_admitted hr hD).2, fun b hb => .inr ?_⟩
+    (fun _ e _ h => by simp [noGrant e] at h), 𝔻, (h_admitted hr hD).1, (h_admitted hr hD).2, fun b hb => ?_⟩
   · -- the initial values are done
     rcases node_pos hr e with ⟨l', hn, -⟩ | ⟨t, i, k, j, x, -, he, -⟩
     · show DN e.1; rw [hn]; trivial
@@ -897,11 +896,10 @@ theorem hang (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) :
       | exact .inr ⟨T0, (T0, 26), (T0, 26), 1, _, _, _, rfl, he, .inr ⟨rfl, by decide⟩⟩
       | exact .inr ⟨T0, (T0, 26), (T0, _), 1, _, _, _, rfl, he, .inl ⟨rfl, by decide⟩⟩
   · -- the wait's condition fails on what its word's coherence-last write wrote: thread 0's own arrival
-    rw [noGrant b]
-    simp only [Option.elim]
-    obtain ⟨⟨tb, rb, kb, xb, hbt⟩, hbD, hbb, hpre⟩ := hb
+    simp only [Exec.Blocked, noGrant b, Option.elim]
+    obtain ⟨hbD, hbb, hpre⟩ := hb
     rcases node_pos hr b with ⟨l, -, he⟩ | ⟨t, i, k, j, y, hn, he, hp⟩
-    · rw [he] at hbt; cases hbt
+    · simp [Exec.blocks, Exec.acc?, he] at hbb
     have hd' : ¬DN (.own t i k j) := by rw [← hn]; exact hbD
     simp only [DN] at hd'
     have h0 : (t.2 : Nat) = 0 := by have := th_lt t; omega

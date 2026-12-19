@@ -153,7 +153,7 @@ theorem Exec.Protocol.LocalWord.apart {v c c' w w' l}
 namespace Flow.Barriers
 
 variable {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {w : Win} {al a : Nat} {l : Loc}
-  {v : String} {base bytes align : Nat} {init : List Nat}
+  {v : String} {base bytes align : Nat} {init : List (Fin 256)}
 
 /-- Invert resolution. Failure points are handled in the separate
 proof of continuation, never by the protocol proof. -/

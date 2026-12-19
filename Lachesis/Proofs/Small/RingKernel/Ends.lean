@@ -118,7 +118,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
     intro a t i k x ha hlow
     by_contra hna
     obtain ⟨b', hb', hb'a⟩ := hDt a ⟨_, _, _, _, ha⟩ hna
-    obtain ⟨t', i', k', y, hb'e, -⟩ := block_cases hd hB2 hB hrun hx.upTo hb'.2.2.1
+    obtain ⟨t', i', k', y, hb'e, -⟩ := block_cases hd hB2 hB hrun hx.upTo hb'.2.1
     have hpos : t' = t ∧ (i' < i ∨ (i' = i ∧ k' ≤ k)) := by
       rcases hb'a with rfl | ⟨t1, r1, r2, k1, k2, x1, y1, h1, h2, ho⟩
       · rw [ha] at hb'e
@@ -134,7 +134,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
         · exact ⟨rfl, .inl ho⟩
         · obtain ⟨-, rfl⟩ := Prod.mk.inj ho; exact ⟨rfl, .inr ⟨rfl, hk.le⟩⟩
     obtain ⟨rfl, hpos⟩ := hpos
-    exact absurd (hmin b' hb') (Nat.not_le.2 (hlow b' i' k' y hb'.2.2.1 hb'e hpos))
+    exact absurd (hmin b' hb') (Nat.not_le.2 (hlow b' i' k' y hb'.2.1 hb'e hpos))
   -- nothing blocks before a thread's barrier record, nor at its stage 0
   have hpre : ∀ a (t : Th B p n allocs) i k x, X.ev a = .own t (t, i) k x → (i < pl t.2 ∨ (i = pl t.2 ∧ k = 0)) →
       D a := fun a t i k x ha hi => hdone a t i k x ha fun b' i' k' y hb' hb'e hpos => by
@@ -178,7 +178,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
         rcases hb'e with rfl | ⟨t1, r1, r2, k1, k2, x1, y1, h1, h2, -⟩
         · exact he
         · simp only [Exec.thOf, h2] at he; simp [Exec.thOf, h1, he]
-      obtain ⟨t', i', k', y, hbe', hcs⟩ := block_cases hd hB2 hB hrun hx.upTo hb'.2.2.1
+      obtain ⟨t', i', k', y, hbe', hcs⟩ := block_cases hd hB2 hB hrun hx.upTo hb'.2.1
       obtain rfl : t' = t := by simpa [Exec.thOf, hbe'] using hb't
       refine ⟨b', i', k', y, hb', hbe', hmin b' hb', ?_⟩
       rcases hcs with ⟨rfl, ⟨rfl, -⟩ | ⟨rfl, -⟩⟩ | ⟨ht, rfl, m, rfl, -⟩ | ⟨ht, rfl, m, rfl, -⟩
@@ -271,7 +271,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
     · simp [recs, base, pre, pl, ht]
     · simp [recs, base, pre, pl, ht]
   -- the waiting event of least rank
-  obtain ⟨t, i, k, x, hbe, hcs⟩ := block_cases hd hB2 hB hrun hx.upTo hb.2.2.1
+  obtain ⟨t, i, k, x, hbe, hcs⟩ := block_cases hd hB2 hB hrun hx.upTo hb.2.1
   have hlt := hx.upTo.own_lt hbe
   rcases hcs with ⟨rfl, ⟨rfl, hrk, w0, rfl⟩ | ⟨rfl, hrk, q, w0, rfl⟩⟩ | ⟨ht, rfl, m, rfl, hrk, vb, rfl⟩ |
     ⟨ht, rfl, m, rfl, hrk, vb, rfl⟩
@@ -396,7 +396,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
       have hq' := hXev q _ _ _ _ hq
       obtain rfl := KLaunch.line_th_eq (ht'.trans ht.symm)
       rw [show 2 * (m / 2) + m % 2 = m by omega, Nat.add_zero] at hq'
-      exact hb.2.1 ((ev_shape hd hB2 hB hrun).acc_unique hx.upTo hq' hbe ▸ q.2)
+      exact hb.1 ((ev_shape hd hB2 hB hrun).acc_unique hx.upTo hq' hbe ▸ q.2)
     have hall : ∀ (k' : Rd B p n allocs) u', u' < m / 2 →
         ∃ a ∈ AE, reader H dflt a = k' ∧ useOf H a = u' := by
       intro k' u' hu'
@@ -409,7 +409,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
             List.length_cons, List.length_nil] at hyl ⊢
           simp only [pl, k'.2, ↓reduceIte]
           omega
-        · obtain ⟨t'', i3, k3, y3, h', hcs'⟩ := block_cases hd hB2 hB hrun hx.upTo hb'.2.2.1
+        · obtain ⟨t'', i3, k3, y3, h', hcs'⟩ := block_cases hd hB2 hB hrun hx.upTo hb'.2.1
           rw [hbe'] at h'
           obtain ⟨rfl, h2, rfl, rfl⟩ := Event.own.inj h'
           obtain ⟨-, rfl⟩ := Prod.mk.inj h2
@@ -479,7 +479,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
       rintro q ⟨v, hq⟩
       have hq' := hXev q _ _ _ _ hq
       rw [show 2 * (m / 2) + m % 2 = m by omega, ← par1] at hq'
-      exact hb.2.1 ((ev_shape hd hB2 hB hrun).acc_unique hx.upTo hq' hbe ▸ q.2)
+      exact hb.1 ((ev_shape hd hB2 hB hrun).acc_unique hx.upTo hq' hbe ▸ q.2)
     have hall : ∀ (k' : Unit) u', u' ≤ m / 2 → ∃ a ∈ AF, (fun _ => ()) a = k' ∧ useOf H a = u' := by
       intro k' u' hu'
       -- thread 0's records reach its arrival of round `2u' + m % 2`: exited, or waiting at a later round
@@ -490,7 +490,7 @@ theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
             List.length_cons, List.length_nil] at hxl ⊢
           simp only [pl, ↓reduceIte]
           omega
-        · obtain ⟨t'', i3, k3, y3, h', hcs'⟩ := block_cases hd hB2 hB hrun hx.upTo hb'.2.2.1
+        · obtain ⟨t'', i3, k3, y3, h', hcs'⟩ := block_cases hd hB2 hB hrun hx.upTo hb'.2.1
           rw [hbe'] at h'
           obtain ⟨rfl, h2, rfl, rfl⟩ := Event.own.inj h'
           obtain ⟨-, rfl⟩ := Prod.mk.inj h2

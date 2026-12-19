@@ -31,19 +31,13 @@ namespace Exec
 
 variable {I : Ids} {E : Type} {G : Exec I E} [DecidableEq E]
 
-/-- **Atomicity is symmetric.** -/
-theorem AtomicWith.symm {a b : E} (h : G.AtomicWith a b) : G.AtomicWith b a :=
-  h.elim (fun m => .inl (LemSync.morallyStrong_symm m)) fun ⟨oa, ob, s⟩ => .inr ⟨ob, oa, fun l => (s l).symm⟩
-
 /-- **No race, from a table of orders**: where each write `a` and each other access `b` of a byte `a` touches, not of
 `a`'s unit, are atomic or ordered by causality either way, no two accesses race (S:7116–7119). -/
 theorem no_race_of (ht : ∀ a b l, a ≠ b → G.Writes a → G.IsMemOp b → ¬G.IsInit a → ¬G.IsInit b → G.In a l → G.In b l →
     ¬G.SameUnit a b → G.AtomicWith a b ∨ G.Cause a b ∨ G.Cause b a) : ¬G.Race := by
-  rintro ⟨l, a, b, hne, hma, hmb, hia, hib, hla, hlb, hw | hw, hsu, hat, hc1, hc2⟩
-  · rcases ht a b l hne hw hmb hia hib hla hlb hsu with h | h | h
-    exacts [hat h, hc1 h, hc2 h]
-  · rcases ht b a l hne.symm hw hma hib hia hlb hla (fun ⟨i, h1, h2⟩ => hsu ⟨i, h2, h1⟩) with h | h | h
-    exacts [hat h.symm, hc2 h, hc1 h]
+  rintro ⟨l, a, b, hw, hmb, hia, hib, hla, hlb, hsu, hat, hc1, hc2⟩
+  rcases ht a b l (ne_of_conflict hia hsu hat) hw hmb hia hib hla hlb hsu with h | h | h
+  exacts [hat h, hc1 h, hc2 h]
 
 omit [DecidableEq E] in
 /-- **No read of leftover contents, from a table**: where no write but an initial value writes leftover contents, and
@@ -52,11 +46,12 @@ caused before it, no read returns leftover contents (`Admitted.no_read_init`). -
 theorem no_leftover_of (h : G.Admitted) (hwv : ∀ w, G.Writes w → ¬G.IsInit w → G.wv w ≠ .leftover)
     (hc : ∀ i w l, G.Reads i → ¬G.IsInit i → G.obj i = false → G.rf w l i → G.IsInit w → G.wv w = .leftover →
       ¬G.IsNc i ∧ ∃ x, G.Writes x ∧ G.In x l ∧ ¬G.IsInit x ∧ x ≠ i ∧ G.Cause x i) (i : E) : ¬G.ReadsLeftover i := by
-  rintro ⟨hr, hi, hobj, w, l, hrf, hwv'⟩
+  rintro ⟨hobj, w, l, hrf, hwv'⟩
+  obtain ⟨hw, hr, -⟩ := h.wf.rf_wf w l i hrf
   by_cases hwi : G.IsInit w
-  · obtain ⟨hn, x, hx, hxl, hxi, hxr, hcx⟩ := hc i w l hr hi hobj hrf hwi hwv'
+  · obtain ⟨hn, x, hx, hxl, hxi, hxr, hcx⟩ := hc i w l hr hr.not_init hobj hrf hwi hwv'
     exact h.no_read_init hrf hn hwi hx hxl hxi hxr hcx
-  · exact hwv w (h.wf.rf_wf w l i hrf).1 hwi hwv'
+  · exact hwv w hw hwi hwv'
 
 omit [DecidableEq E] in
 /-- **A unit's read-modify-write of `G` is the execution's**, of the same issue. -/
@@ -130,7 +125,6 @@ theorem two_updates (h : G.Admitted) {a b : E} (hw : ∀ w, G.Writes w → G.Ove
   have hov : ∀ x, G.fp x = G.fp i0 → G.Overlap i0 x := fun x hx => ⟨l0, by simp [Exec.In, hl0], by simp [Exec.In, hx, hl0]⟩
   have hia : i0 ≠ a := by rintro rfl; exact hir ha
   have hib : i0 ≠ b := by rintro rfl; exact hir hb
-  have hab : a ≠ b := by rintro rfl; exact h.wf.co_irrefl a hco
   have hcoa : G.co i0 a := h.co_of_cause hiw haw (hov a hfa) hia hca
   have hcob : G.co i0 b := h.co_of_cause hiw hbw (hov b hfb) hib hcb
   -- a source of a byte of `i0`'s is coherence-after `i0` or is it
@@ -144,35 +138,34 @@ theorem two_updates (h : G.Admitted) {a b : E} (hw : ∀ w, G.Writes w → G.Ove
       · exact .inl e
       · have hir' : i0 ≠ r := by rintro rfl; exact hir hr
         have := h.co_of_cause_rf hrf (not_nc_writes hrw) hiw (by simp [Exec.In, hl]) (Ne.symm e) hir' hcr
-        exact (h.co_cycle this (h.wf.co_init w i0 hwi hww hiw ⟨l, hwl, by simp [Exec.In, hl]⟩ (Ne.symm e).symm)).elim
+        exact (h.co_cycle this (h.wf.co_init w i0 hwi hiw ⟨l, hwl, by simp [Exec.In, hl]⟩ (Ne.symm e).symm)).elim
     · exact .inl e
     · exact .inr (.inl e)
     · exact .inr (.inr e)
   have hra : G.rv a = G.wv i0 := by
-    refine h.rv_eq ha hai (fun l hl => ?_) hfa.symm hn0
-    obtain ⟨w, hrf⟩ := h.wf.rf_total a l ha hai hl
+    refine h.rv_eq ha (fun l hl => ?_) hfa.symm hn0
+    obtain ⟨w, hrf⟩ := h.wf.rf_total a l ha hl
     rcases hsrc a w l ha haw hai hfa hca hrf with rfl | rfl | rfl
     · exact hrf
     · exact (h.rf_self hrf hai).elim
-    · exact (h.co_cycle (h.atomicity w l a hrf ha haw).1 hco).elim
-  refine ⟨hra, h.rv_eq hb hbi (fun l hl => ?_) (hfa.trans hfb.symm) (hna hra), fun w l hww hwl hl => ⟨fun hlast => ?_, ?_⟩⟩
-  · obtain ⟨w, hrf⟩ := h.wf.rf_total b l hb hbi hl
-    have hla : G.In a l := by simp only [Exec.In, hfa]; rw [← hfb]; exact hl
+    · exact (h.co_cycle (h.rmw_source hrf haw).1 hco).elim
+  refine ⟨hra, h.rv_eq hb (fun l hl => ?_) (hfa.trans hfb.symm) (hna hra), fun w l hww hwl hl => ⟨fun hlast => ?_, ?_⟩⟩
+  · obtain ⟨w, hrf⟩ := h.wf.rf_total b l hb hl
     rcases hsrc b w l hb hbw hbi hfb hcb hrf with rfl | rfl | rfl
-    · exact ((h.atomicity w l b hrf hb hbw).2 a haw hla hia.symm hab hat ⟨hcoa, hco⟩).elim
+    · exact ((h.rmw_source hrf hbw).2 a hat ⟨hcoa, hco⟩).elim
     · exact hrf
     · exact (h.rf_self hrf hbi).elim
   · have hlb : G.In b l := by simp [Exec.In, hfb, hl]
     rcases hw w hww ⟨l, hwl, by simp [Exec.In, hl]⟩ with hwi | rfl | rfl | rfl
     · by_cases e : w = b
       · exact e
-      · exact (hlast b hbw hlb (h.wf.co_init w b hwi hww hbw ⟨l, hwl, hlb⟩ e)).elim
+      · exact (hlast b hbw hlb (h.wf.co_init w b hwi hbw ⟨l, hwl, hlb⟩ e)).elim
     · exact (hlast b hbw hlb hcob).elim
     · exact (hlast b hbw hlb hco).elim
     · rfl
   · rintro rfl w' hw' hl' hco'
     rcases hw w' hw' ⟨l, hl', by simp [Exec.In, hl]⟩ with hwi | rfl | rfl | rfl
-    · exact h.co_cycle hco' (h.wf.co_init w' w hwi hw' hww ⟨l, hl', hwl⟩ (fun e => hbi (e ▸ hwi)))
+    · exact h.co_cycle hco' (h.wf.co_init w' w hwi hww ⟨l, hl', hwl⟩ (fun e => hbi (e ▸ hwi)))
     · exact h.co_cycle hco' hcob
     · exact h.co_cycle hco' hco
     · exact h.wf.co_irrefl w' hco'
@@ -201,10 +194,10 @@ theorem tx_read {b : E} (hrd : G.Reads b) (hbl : G.SameFp b i0) (hbi : ¬G.IsIni
     intro b hrd hbl hbi hbn hA
     have hb0 : G.In b l0 := (hbl l0).2 (by simp [Exec.In, Exec.fp, hi0, Ev.fp, hl0])
     rcases LemSync.mb_src h hw hi0 hci harr' hs hrd hbl hbi hbn with hall | ⟨w, hwA, l, hrf, hall⟩
-    · rw [h.rv_src hrd hbi hall hb0 hfresh, (LemSync.mb_init hi0).2.2]
+    · rw [h.rv_src hrd hall hb0 hfresh, (LemSync.mb_init hi0).2.2]
       exact ⟨_, rfl⟩
     · obtain ⟨s, hs'⟩ := hA w hwA l hrf
-      rw [h.rv_src hrd hbi hall (h.wf.rf_wf w l b hrf).2.2.2 (by rw [hs']; rfl), hs']
+      rw [h.rv_src hrd hall (h.wf.rf_wf w l b hrf).2.2.2 (by rw [hs']; rfl), hs']
       exact ⟨s, rfl⟩
   have hwA : ∀ m, ∀ a ∈ A, (A.filter (G.co · a)).card = m → ∃ s, G.wv a = .mbar s := by
     intro m
@@ -213,7 +206,7 @@ theorem tx_read {b : E} (hrd : G.Reads b) (hbl : G.SameFp b i0) (hbi : ¬G.IsIni
     intro a ha hm
     obtain ⟨hrd, hwa, hai, hal, hwv⟩ := harr a ha
     obtain ⟨s, hs'⟩ := hsrc a hrd hal hai (not_nc_writes hwa) fun w hwA' l hrf => by
-      have hco : G.co w a := (h.atomicity w l a hrf hrd hwa).1
+      have hco : G.co w a := (h.rmw_source hrf hwa).1
       have hal' : G.In a l := (h.wf.rf_wf w l a hrf).2.2.2
       refine ih _ ?_ w hwA' rfl
       rw [← hm]
@@ -258,14 +251,14 @@ theorem tx_wait {q : E} {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {sq :
   simp only [Exec.acc?, hq, Option.map_some, Option.getD_some, Op.answers, beq_iff_eq, Op.mapR] at hans
   have hq0 : G.In q l0 := (hql l0).2 (by simp [Exec.In, Exec.fp, hi0, Ev.fp, hl0])
   rcases LemSync.mb_src h hw hi0 hci harr' hs hrd hql hqi (not_nc_acc hq) with hall | ⟨w, hwA, l, hrf, hall⟩
-  · rw [← hrv0, h.rv_src hrd hqi hall hq0 (by rw [(LemSync.mb_init hi0).2.2]; rfl),
+  · rw [← hrv0, h.rv_src hrd hall hq0 (by rw [(LemSync.mb_init hi0).2.2]; rfl),
       (LemSync.mb_init hi0).2.2] at hans
     simp [Cond.eval, MbState.fresh] at hans
   · obtain ⟨-, -, -, -, hwv⟩ := harr w hwA
     obtain ⟨S, hS, hwS, hs'⟩ := tx_state h hw hi0 hl0 hci harr hs hok hlast hwA
     obtain ⟨he, hdone⟩ := tx_step_eq hok hS hwA hwS
     rw [hs', he, Option.getD_some] at hwv
-    rw [← hrv0, h.rv_src hrd hqi hall (h.wf.rf_wf w l q hrf).2.2.2 (by rw [hwv]; rfl), hwv] at hans
+    rw [← hrv0, h.rv_src hrd hall (h.wf.rf_wf w l q hrf).2.2.2 (by rw [hwv]; rfl), hwv] at hans
     have hph : (MbState.step (da w) (dt w) ⟨c.1, 0, c.1 - S.sum da, S.sum dt⟩).phase ≠ 0 := by
       intro h0; simp [Cond.eval, h0] at hans
     obtain ⟨h1, h2⟩ := hdone hph

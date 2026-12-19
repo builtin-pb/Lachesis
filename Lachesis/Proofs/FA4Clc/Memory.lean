@@ -109,9 +109,9 @@ theorem prefixes :
   obtain ⟨order,fed,valid,finish⟩ := he.checked_of_lifetime ha (ℓ.initial_clear d) nc lifetime
     (fun hf {_} => checked.ready.empty hr he ha (single_of hd).2 hf) protect
   have ok : ¬G.Wrong := by
-    rintro (race|⟨r,_,hi,obj,w,l,rf,left⟩|phase|fault|⟨i,_,bad,_⟩|retry)
+    rintro (race|⟨r,obj,w,l,rf,left⟩|phase|fault|⟨i,_,bad,_⟩|retry)
     · exact order race
-    · obtain ⟨_,val⟩ := fed.source ha hi obj (nc r) rf
+    · obtain ⟨_,val⟩ := fed.source ha obj (nc r) rf
       rw [val] at left
       cases left
     · exact A.placement.no_window ha he.upTo.finite_noninitial phase

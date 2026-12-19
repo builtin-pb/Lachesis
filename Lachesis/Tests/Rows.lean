@@ -22,11 +22,11 @@ cluster 0 (`Layout.clu`: clusters of two CTAs, each named by its first, `Front.C
 listed last: the access must come before an exit of the CTA that owns the memory (`Exec.InLifetime`, S:1666–1669), which
 a program without exits never meets.
 
-One part has no counterpart: rows give the bulk store's write and the bulk copy's read of `m` a strength
-(`.relaxed.gpu`, `.relaxed.cta`, `rlx`), and a unit's reads and writes are weak (the thread
-step emits them `.weak`, through its issue's proxy; `Agree.lean`'s `Exec.rep_weak` at e56fd23c0). They are weak here, as the thread step emits every unit access, so the first
-row of `obsRows` and of `groupRows`, the program a check orders through S:7188, is racy with its outcome admitted, where
-a check forbids it; `Pat.lean` decides only their premises.
+bulk store writes `m` and its bulk copy reads `m` at `.relaxed.gpu` or `.relaxed.cta`. Here both accesses
+are weak (`uW`, `uR`, as in `Instr.step`). The completion signal (`uCtx`) is strong on the barrier. On the rows
+that seek ordering through S:7188 (the first and fourth of `obsRows`, the first of `groupRows`), the checker
+finds a race and admits the outcome that `.bad "race" false` asks it to forbid. `Pat.lean` decides only the
+premises of these rows.
 
 A row is a program, its outcome and what the checker must decide (`Want`): `clean a`, no fault found and the outcome
 admitted iff `a`; `bad f a`, fault `f` found and the outcome admitted iff `a`. The judge (`Row.ok`) is (`Row.check`) on the checker on events, as `Search.lean`'s `grow` judges one program: the
@@ -144,8 +144,8 @@ def obsRows : List Row := [
   ⟨obsProg (mbWait 1 2 2 ++ ld 1 3 0), obsOut 15, .bad "race" true⟩,
   -- near miss: fence.acquire before the observation
   ⟨obsProg (fence 1 2 .acquire .gpu ++ mbWait 1 3 2 ++ ld 1 4 0), obsOut 16, .bad "race" true⟩,
-  -- D-RQ (stricter): observed by a relaxed wait loop, then fence.acquire: PTX's own example orders it (S:7191-7194)
-  ⟨obsProg (mbWait 1 2 2 .relaxed ++ fence 1 3 .acquire .gpu ++ ld 1 4 0), obsOut 16, .bad "race" true⟩,
+  -- The first row with a relaxed retry loop observing completion before fence.acquire (S:7188–7194).
+  ⟨obsProg (mbWait 1 2 2 .relaxed ++ fence 1 3 .acquire .gpu ++ ld 1 4 0), obsOut 16, .bad "race" false⟩,
   -- near miss: an arrive reading the completion signal observes no completion (S:20702-20708)
   ⟨obsProg (mbWait 1 2 2 .relaxed ++ mbArr 1 3 2 .relaxed ++ fence 1 4 .acquire .gpu ++ ld 1 5 0), obsOut 17,
     .bad "race" true⟩]
@@ -287,7 +287,7 @@ wait observes a completion and the load reading 1 is admitted (no order lost to 
 missed). Thread 2's load reading 1 closes a cycle through both copies' issues and completions (`IssueEdge`, `CarriedBy`), but
 not a cycle of base-causality steps (`Exec.BasePath`): with `BaseAcyclic` on base causality alone these are no steps of the order.
 No causality path closes it either (`Exec.BaseCause` takes the issue edge only last, a completion only first) and no wait
-puts it in time (the load does not block, `Time`), so the model admits it.
+puts it in time (the load does not block, so it holds nothing for `NoThinAir`), so the model admits it.
 A first cluster round shows each CTA started (S:1666–1669). Locations: `src` 0 (holding 7), `dst0` 1 (CTA 0's), `dst1`
 2 (CTA 1's), `bar0` 3 (CTA 0's), `bar1` 4 (CTA 1's), `f` 5, the round 6. Events: the round 7–12; thread 0's arrive
 (13), query and wait (14, 15), issue (16), its unit's read (17), copy (18) and `complete_tx` (19); thread 1's arrive

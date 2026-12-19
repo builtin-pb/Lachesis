@@ -137,8 +137,8 @@ theorem atomic_of {a b : E} {l : Loc} (ma : G.IsMemOp a) (mb : G.IsMemOp b) (ia 
   have ms : ∀ {fp : List Loc} {x y : Op Empty .thread} {ta tb : Fin 2} {ra rb : Fin 2 × Nat} {ka kb : Nat},
       G.ev a = .own ta ra ka (.acc ⟨fp, x⟩) → G.ev b = .own tb rb kb (.acc ⟨fp, y⟩) → x.scope? = some .gpu →
       y.scope? = some .gpu → G.AtomicWith a b := fun ha hb hx hy =>
-    (MorallyStrong.of_acc ha hb (.inr ⟨by simp [hx], by simp [hy], by simp [Exec.ScopeIncludes, Exec.scope, Exec.scope?, ha, hx, Exec.acc?],
-      by simp [Exec.ScopeIncludes, Exec.scope, Exec.scope?, hb, hy, Exec.acc?]⟩)).atomic
+    (MorallyStrong.of_acc ha hb (.inr ⟨by simp [Exec.ScopeIncludes, Exec.scope?, ha, hx, Exec.acc?],
+      by simp [Exec.ScopeIncludes, Exec.scope?, hb, hy, Exec.acc?]⟩)).atomic
   rcases ev_cases hn a with ⟨l', ea⟩ | ea | ea | ea | ea | ea | ea <;>
     rcases ev_cases hn b with ⟨l'', eb⟩ | eb | eb | eb | eb | eb | eb <;>
     first
@@ -157,8 +157,8 @@ theorem race_free {runs : Fin 2 → List (StepOut Loc)} (hc : P.Complete runs) {
     {G : Exec (ids (Fin 2) (Fin 2) Unit Loc) E} (hx : P.Executes runs G) : ¬G.Race := by
   obtain ⟨v, w, rfl⟩ := runs_eq hc
   obtain ⟨name, -, -, hn, -⟩ := hx
-  rintro ⟨l, a, b, -, ma, mb, ia, ib, hla, hlb, hw, -, hat, -⟩
-  exact hat (atomic_of hn ma mb ia ib hla hlb hw)
+  rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, -, hat, -⟩
+  exact hat (atomic_of hn (.inr hw) mb ia ib hla hlb (.inl hw))
 
 end Vec
 
@@ -249,8 +249,8 @@ theorem invalid_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runs
   have rld : G.Reads ld := by simp [Exec.Reads, Exec.acc?, eld, Op.reads]
   have cause : G.Cause ini ld :=
     h.base_cause (CausalPo.base ⟨Prog.po_own hro eini eld (.inl (by decide)),
-      by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, eini, eld]⟩) (not_init_own eini) (proxy_own eini) (proxy_own eld)
-  obtain ⟨w, hrf⟩ := h.wf.rf_total ld (.bar 0) rld (not_init_own eld) (by simp [Exec.In, Exec.fp, Ev.fp, eld, b8])
+      by simp [Exec.tcgen05, Exec.tcAfterFence, eini, eld]⟩) (proxy_own eini) (proxy_own eld)
+  obtain ⟨w, hrf⟩ := h.wf.rf_total ld (.bar 0) rld (by simp [Exec.In, Exec.fp, Ev.fp, eld, b8])
   obtain rfl := LemLast.reads_last (x := ini) h hrf (not_init_own eld) (not_nc_acc eld)
     (by simp [Exec.Writes, Exec.acc?, eini, Op.writes]) (by simp [Exec.In, Exec.fp, Ev.fp, eini, b8])
     (not_init_own eini) (ne_of_ev eini eld (by simp)) cause fun w' hw' _ hi hne _ => by
@@ -259,12 +259,11 @@ theorem invalid_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runs
       · exact (hne (hinj (hnw.trans hini.symm))).elim
       · simp [Exec.Writes, Exec.acc?, he, Op.writes] at hw'
       · simp [Exec.Writes, Exec.acc?, he] at hw'
-  obtain ⟨w', l', -, ho, hv⟩ := (h.wf.rv_wf ld rld (not_init_own eld)).1
-    ⟨w, _, hrf, by simp [Exec.wv, eini, Val.obj, Exec.acc?]⟩
+  have ho := (h.wf.rv_wf ld rld).obj_of hrf (by simp [Exec.wv, eini, Val.obj, Exec.acc?])
   have hrv : G.rv ld = v := by simp [Exec.rv, eld, Op.rv?, Exec.acc?]
   refine .inl ⟨ld, ⟨.thread, .read (.strong .relaxed .gpu) .ret v⟩, by simp [Exec.acc?, eld], ?_⟩
   simp only [Op.defined, Bool.not_eq_false']
-  rw [← hrv, hv]; exact ho
+  rwa [← hrv]
 
 end
 

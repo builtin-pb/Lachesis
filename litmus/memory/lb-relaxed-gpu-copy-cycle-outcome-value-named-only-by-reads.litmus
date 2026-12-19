@@ -1,0 +1,17 @@
+name Load buffering through two copies, the outcome's value named only on the reads line
+records PTX S:7472-7504. D-NTA. No hardware run.
+status PTX
+note T0 copies x to y and T1 copies y to x; nothing writes 7. PTX forbids T0 reading 7: the value would justify itself through the copies (No Thin Air, S:7472-7477). The model admits it: register dependencies are no edge of No Thin Air (D-NTA), as in manual-lb-data-deps.
+note evtchk says outcome admitted, checked, the search trying the values the reads line names (Runner.domOf).
+expect forbidden departs D-NTA
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  st.relaxed.gpu.global.u8 [y], %r0;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+reads 0 7
+values 0 1

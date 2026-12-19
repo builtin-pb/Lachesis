@@ -44,7 +44,7 @@ theorem tile_rules {ℓ : KLaunch} {d : KDecoded} (hc : Contract ℓ d) {c i : N
     Rules.Correct (env ℓ base c i j) (startRules (decide (i < passes ℓ c))) ∧
     (i < passes ℓ c → Rules.Correct (env ℓ base c i j) (stepRules (decide (i+1 < passes ℓ c)))) := by
   have hw := hc.work_signed hi hcta
-  have ht : tiles ℓ < 2 ^ 31 := (Nat.lt_add_of_pos_right hc.admits.1.1).trans_le hc.schedule
+  have ht : tiles ℓ < 2 ^ 31 := (Nat.lt_add_of_pos_right hc.admits.x_pos.1).trans_le hc.schedule
   have signed {n : Nat} (hn : n < 2 ^ 31) : toInt 32 n = (n : Int) := by
     have hn' : n < 2 ^ 32 := hn.trans (by decide)
     simp only [toInt, Nat.mod_eq_of_lt hn', show 32 - 1 = 31 by decide, ite_eq_left hn]

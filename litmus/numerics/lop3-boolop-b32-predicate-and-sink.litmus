@@ -1,8 +1,8 @@
 name lop3.{or,and}.b32 d|p and _|p combine (d != 0) across all 32 result bits with predicate operand q
 records T1156 (<hw-outputs>/b300-2026-11-03/T1156/test.cu:13-17, :181-208; out-test.txt:7-8 "cases=1048576 bad_word=0 bad_pred=0 bad_sink=0 ... bit0_pred_diff=437438"); hardware/index/numerics-integers.md:13; PTX S:16364-16395
 status HW+ · B H (ptxas 12.9 and 13.0-13.3 on B300, CUDA 12.6 on H200; sm_80 rejects the sm_82+ .BoolOp predicate form at assembly)
-note With a = 0x80000000, b = 0x80000000, c = 0 and immLut = 128 (a & b & ~c = 0x80000000, nonzero only in bit 31 so bit 0 is 0, separating whole-word d != 0 from bit-0 reduction): for q = false, lop3.or.b32 sets p = true and lop3.and.b32 sets p = false on both d|p and _|p; for a = 0 (d = 0) and q = true, lop3.or.b32 sets p = true and lop3.and.b32 sets p = false.
-note Simplification: the record swept all 256 immLut values across 4,096 inputs; here one thread runs immLut = 128 on one-hot MSB and zero inputs across d|p and _|p.
+note With a = 0x80000000, b = 0x80000000, c = 0 and immLut = 64 (a & b & ~c, 0xF0 & 0xCC & ~0xAA, S:16407-16408; = 0x80000000, nonzero only in bit 31 so bit 0 is 0, separating whole-word d != 0 from bit-0 reduction): for q = false, lop3.or.b32 sets p = true and lop3.and.b32 sets p = false on both d|p and _|p; for a = 0 (d = 0) and q = true, lop3.or.b32 sets p = true and lop3.and.b32 sets p = false.
+note Simplification: the record swept all 256 immLut values across 4,096 inputs; here one thread runs immLut = 64 on one-hot MSB and zero inputs across d|p and _|p. Corrected from immLut = 128, which is a & b & c (S:16401-16402) and gives d = 0 here, against this note's own reading and finals; the file was refused by name before, so never run.
 note Source branch, commit 3877854721c9e367a4196902b112ea96ee77d0d2.
 expect allowed
 block 1
@@ -11,16 +11,16 @@ thread 0 0
   mov.b32 %r1, 0x80000000;
   mov.b32 %r2, 0;
   setp.ne.u32 %p1, %r2, 0;
-  lop3.or.b32 %r3|%p2, %r1, %r1, %r2, 128, %p1;
+  lop3.or.b32 %r3|%p2, %r1, %r1, %r2, 64, %p1;
   selp.u32 %r4, 1, 0, %p2;
-  lop3.and.b32 %r5|%p3, %r1, %r1, %r2, 128, %p1;
+  lop3.and.b32 %r5|%p3, %r1, %r1, %r2, 64, %p1;
   selp.u32 %r6, 1, 0, %p3;
-  lop3.or.b32 _|%p4, %r1, %r1, %r2, 128, %p1;
+  lop3.or.b32 _|%p4, %r1, %r1, %r2, 64, %p1;
   selp.u32 %r7, 1, 0, %p4;
-  lop3.and.b32 _|%p5, %r1, %r1, %r2, 128, %p1;
+  lop3.and.b32 _|%p5, %r1, %r1, %r2, 64, %p1;
   selp.u32 %r8, 1, 0, %p5;
   setp.eq.u32 %p6, %r2, 0;
-  lop3.or.b32 _|%p7, %r2, %r2, %r2, 128, %p6;
+  lop3.or.b32 _|%p7, %r2, %r2, %r2, 64, %p6;
   selp.u32 %r9, 1, 0, %p7;
   st.global.u32 [out], %r3;
   st.global.u32 [out+4], %r4;

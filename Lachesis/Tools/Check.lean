@@ -6,7 +6,7 @@ import Model.Model
 The checker judges a program as numbered events. A program is its events (`Event NatIds Nat`) and its layout (each
 thread's CTA, the cluster size, each location's home CTA and space), read as an execution of the model (`Prog.G`). So
 each fact of one event is the model's own: `Exec.acc?` and an access's facts (`Op.reads`, `obj`, `blocks`, `acq`,
-`rel`, `strong`, `scope`, `proxy`, `ctaOf`, `issueOf`, `fp`, …).
+`rel`, `strong`, `scope?`, `proxy`, `ctaOf`, `issueOf`, `fp`, …).
 
 A realization fixes reads-from, coherence and the Fence-SC order. The values it reads are filled into the events
 (`Real.vals`, `Real.G`), so what a read answers, whether it is defined and what a write writes are the model's too
@@ -440,32 +440,26 @@ def issuedAfter (x w : Nat) : Bool := match P.G.issueOf w with
 
 def issuer (i : Nat) : Nat := (P.G.issueOf i).getD i
 def iss (i : Nat) : Option AsyncOp := (P.G.issueOf i).bind P.G.asyncOp
-/-- `Exec.IsBodyAccess`. -/
-def isAccess (i : Nat) : Bool := match P.G.ev i with
-  | .unit _ a => !a.op.obj
-  | _ => false
+/-- A unit's access, whose value the unit provides (`Exec.IssueEdge`). -/
+def isAccess (i : Nat) : Bool := (P.G.issueOf i).isSome && !P.G.obj i
 def proxy (i : Nat) : Proxy := P.G.proxy i
 
 def inFp (i l : Nat) : Bool := (P.fp i).contains l
 def overlap (a b : Nat) : Bool := (P.fp a).any (P.inFp b)
 def sameFp (a b : Nat) : Bool := (P.fp a).all (P.inFp b) && (P.fp b).all (P.inFp a)
 
-def covers (s : Scope) (a b : Nat) : Bool := match s with
-  | .cta => P.G.ctaOf a == P.G.ctaOf b
-  | .cluster => P.G.cluOf a == P.G.cluOf b
-  | .gpu => true
+instance {I : Ids} [DecidableEq I.Cta] [DecidableEq I.Clu] {E : Type} (G : Exec I E) (a b : E) :
+    Decidable (G.ScopeIncludes a b) := by
+  unfold Exec.ScopeIncludes
+  split <;> infer_instance
 
 /-- Morally strong (`Exec.MorallyStrong`). -/
 def ms (a b : Nat) : Bool :=
-  (P.sameTh a b || (P.G.strong a && P.G.strong b && P.covers (P.G.scope a) a b && P.covers (P.G.scope b) b a)) &&
+  (P.sameTh a b || decide (P.G.ScopeIncludes a b ∧ P.G.ScopeIncludes b a)) &&
     P.proxy a == P.proxy b && (!(P.mem a && P.mem b) || P.sameFp a b)
 
 /-- `Exec.AtomicWith`. -/
 def atomicWith (a b : Nat) : Bool := P.ms a b || (P.G.obj a && P.G.obj b && P.sameFp a b)
-
-def isFence (i : Nat) : Bool := match P.ev i with
-  | .own _ _ _ (.fence (.thread ..)) | .own _ _ _ (.fence .mbarInit) => true
-  | _ => false
 
 /-- The writes to location `l` (tabled, `Layout.prog`: in a well-formed program, `wf`, every write's footprint is
 among the `locs` locations). -/
@@ -480,46 +474,31 @@ def isCommit (bulk : Bool) (c : Nat) : Bool := match P.ev c with
   | .own _ _ _ (.commitGroup b) => b == bulk
   | _ => false
 
-def newer (bulk : Bool) (c b : Nat) : Nat → Bool
-  | 0 => true
-  | k + 1 => P.rng.any fun c' => P.po c c' && P.po c' b && P.isCommit bulk c' && newer bulk c' b k
-
-def groupDone (bulk : Bool) (j b k : Nat) : Bool :=
-  P.rng.any fun c => P.po j c && P.po c b && P.isCommit bulk c &&
-    (P.rng.all fun c' => !(P.po j c' && P.po c' c && P.isCommit bulk c')) && P.newer bulk c b k
+def commitsBetween (bulk : Bool) (j b : Nat) : Nat → Bool
+  | 0 => P.po j b
+  | k + 1 => P.rng.any fun c => P.po j c && P.isCommit bulk c && commitsBetween bulk c b k
 
 /-- What completion `b` reports of access `a`, issued by `j` as `c` (`Exec.TrackedByArm`). -/
 def reportArm (a j : Nat) (c : AsyncOp) (b : Nat) : Bool := match P.ev b with
   | .own _ _ _ (.asyncWait (.group bulk k)) =>
-    P.po j b && (if bulk then c == .bulkGroup else c == .cpAsync) && P.groupDone bulk j b k
+    (if bulk then c == .bulkGroup else c == .cpAsync) && P.commitsBetween bulk j b (k + 1)
   | .own _ _ _ (.asyncWait (.groupRead k)) =>
-    P.po j b && c == .bulkGroup && P.groupDone true j b k && (P.G.operand? a).isSome
+    c == .bulkGroup && P.commitsBetween true j b (k + 1) && (P.G.operand? a).isSome
   | .own _ _ _ (.asyncWait .tcLd) => P.po j b && c == .tcLd
   | .own _ _ _ (.asyncWait .tcSt) => P.po j b && c == .tcSt
-  | .unit i s => s.op.obj && P.po j i && match P.G.asyncOp i with
+  | .unit i _ => P.po j i && match P.G.asyncOp i with
     | some .commit => c.committed
     | some .cpArrive => c == .cpAsync
     | _ => false
   | _ => false
 
-def reports (a b : Nat) : Bool :=
-  P.isAccess a && match P.G.issueOf a with
-  | some j => match P.G.asyncOp j with
-    | some c => P.reportArm a j c b
-    | none => false
-  | none => false
-
-/-- `Exec.IsSignal`. -/
-def isSignal (i : Nat) : Bool := match P.ev i with
-  | .unit _ a => a.op.obj
-  | _ => false
-
 /-- `Exec.CompletedBy`. -/
-def rep (a s : Nat) : Bool := P.isAccess a && ((P.sameUnit a s && P.isSignal s) || P.reports a s)
+def rep (a s : Nat) : Bool :=
+  !P.G.obj a && ((P.sameUnit a s && P.G.obj s) || (P.iss a).any fun c => P.reportArm a (P.issuer a) c s)
 
 /-! ### What waits for what (`Exec.Enables`) -/
 
-def waited (a : Nat) : Bool := P.G.blocks a || (P.isThread a && P.rng.any fun x => P.reports x a)
+def waited (a : Nat) : Bool := P.G.blocks a || P.rng.any fun x => P.rep x a
 
 /-- The blocking reads (a wait, a spin): the reads, not initial, whose access blocks; each has an exit condition
 (`Wit.needOk`). -/
@@ -541,7 +520,7 @@ def waitsFor (a b : Nat) : Bool := P.waitsVia (P.waited a) (P.effect b) a b
 
 /-- PTX's pipelined pairs (`Exec.Pipe`). -/
 def pipe (x y : Nat) : Bool :=
-  P.isAccess x && P.isAccess y && P.po (P.issuer x) (P.issuer y) &&
+  P.po (P.issuer x) (P.issuer y) &&
   match P.iss x, P.iss y with
   | some a, some b => Exec.pipes (a, P.G.operand? x) (b, P.G.operand? y)
   | _, _ => false
@@ -617,7 +596,7 @@ variable (P : Prog) (R : Real)
 def srcs (i : Nat) : List (Nat × Nat) := (P.fp i).zip (R.rf.getD i [])
 
 /-- The writes read `i` reads from, each once (its readers ask only membership, so a word's bytes from one write give
-one, not one per byte: `rfPairs`, `Wit.axTime`, `Wit.com`). -/
+one, not one per byte: `rfPairs`, `Wit.com`). -/
 def rfOf (i : Nat) : List Nat := ((srcs P R i).map (·.2)).eraseDups
 
 def coIdx (l a : Nat) : Nat := (R.co.getD l []).idxOf a
@@ -627,11 +606,11 @@ def coBefore (a b : Nat) : Bool := match (P.fp a).find? (P.inFp b) with
   | some l => coIdx R l a < coIdx R l b
   | none => false
 
-def rfB (a b : Nat) : Bool := P.reads b && !P.isInit b && P.writes a && (rfOf P R b).contains a
+def rfB (a b : Nat) : Bool := P.reads b && P.writes a && (rfOf P R b).contains a
 
 /-- The pairs `rfB` holds of, built from each read's sources (`rfOf`), not from a test of every pair. -/
 def rfPairs : List (Nat × Nat) :=
-  P.rng.flatMap fun b => if P.reads b && !P.isInit b then (rfOf P R b).filterMap fun a =>
+  P.rng.flatMap fun b => if P.reads b then (rfOf P R b).filterMap fun a =>
     if P.writes a then some (a, b) else none else []
 
 /-- The read a unit's copy copies (`Exec.Dep`). -/
@@ -730,13 +709,16 @@ def wval (w : Nat) : Val := wvOf W.G w
 
 /-- `Exec.RelPattern`. -/
 def relSide (x w : Nat) : Bool :=
-  P.writes w && P.G.rel x && (x == w || P.G.strong w &&
-    (P.po x w && (P.isFence x || P.writes x && P.sameFp x w) ||
-      P.isFence x && P.issuedAfter x w && (P.G.issueOf w).bind P.G.asyncOp != some .cpArrive))
+  P.G.rel x && (x == w || P.G.strong w &&
+    (P.po x w && (!P.writes x || P.sameFp x w) ||
+      !P.writes x && P.issuedAfter x w && (P.G.issueOf w).bind P.G.asyncOp != some .cpArrive))
 
-/-- `Exec.HeadsAcquire`, on the values read. -/
+instance {I : Ids} {E : Type} (G : Exec I E) (r : E) : Decidable (G.HeadsAcquire r) := by
+  unfold Exec.HeadsAcquire; infer_instance
+
+/-- Open reads do not head a pattern in the search. -/
 def heads (r : Nat) : Bool :=
-  !leftOpen W r && (W.G.acc? r).any (·.2.readOp) && answersOf W.G r && !W.G.relaxedQuery r
+  !leftOpen W r && decide (W.G.HeadsAcquire r)
 
 /-- The pairs `ps` as a table over the events: cell `(x, y)` holds whether `ps` contains the pair (each pair set
 once; a pair outside the events sets nothing). -/
@@ -746,7 +728,7 @@ def table (ps : List (Nat × Nat)) : Array (Array Bool) :=
 def look (t : Array (Array Bool)) (x y : Nat) : Bool := (t.getD x #[]).getD y false
 
 /-- `Exec.WaitRf`. -/
-def objRf (a b : Nat) : Bool := (P.G.obj b || P.G.blocks b) && P.reads b && rfB P W a b && !P.isInit a
+def objRf (a b : Nat) : Bool := (P.G.obj b || P.G.blocks b) && rfB P W a b
 
 end Wit
 
@@ -775,11 +757,11 @@ namespace Prog
 variable (P : Prog)
 
 /-- `Exec.IssueEdge`. -/
-def issB (i a : Nat) : Bool := P.isAccess a && P.G.issueOf a == some i
+def issB (i a : Nat) : Bool := !P.G.obj a && P.G.issueOf a == some i
 
 /-- `Exec.CausalPo`. -/
 def poTc (u v : Nat) : Bool :=
-  P.po u v && !P.G.startsTcgen05 u && (P.G.tcgen05 u == P.G.tcgen05 v || P.G.tcBeforeFence u || P.G.tcAfterFence v)
+  P.po u v && (P.G.tcgen05 u == P.G.tcgen05 v || P.G.tcBeforeFence u || P.G.tcAfterFence v)
 
 def isBulk (x : Nat) : Bool := ((P.iss x).map AsyncOp.bulk).getD false
 
@@ -859,11 +841,11 @@ def tabs : Tabs :=
     (P.rng.map fun a => P.row fun b => P.waitsVia (wd.getD a false) (ef.getD b false) a b).toArray
   let succ := fun (t : Array (Array Bool)) => t.map fun r => P.rng.filter (r.getD · false)
   { stat, reps, fences, waits, statS := succ stat, waitsS := succ waits,
-    issS := succPairs P.n (P.rng.filterMap fun a => if P.isAccess a then (P.G.issueOf a).map (·, a) else none),
+    issS := succPairs P.n (P.rng.filterMap fun a => if P.G.obj a then none else (P.G.issueOf a).map (·, a)),
     rels := (P.rng.map fun w => if P.writes w then P.rng.filter (Wit.relSide P · w) else []).toArray,
     acqs := (P.rng.map fun r => if !P.reads r then [] else
-      (P.rng.filter fun y => P.G.acq y && (r == y || P.G.strong r && P.po r y && (P.isFence y || P.sameFp y r))).map
-        fun y => (y, r != y && !P.isFence y)).toArray,
+      (P.rng.filter fun y => P.G.acq y && (r == y || P.G.strong r && P.po r y && (!P.reads y || P.sameFp y r))).map
+        fun y => (y, r != y && P.reads y)).toArray,
     cross := (P.rng.map fun x => (fences ++ reps.getD x []).filter fun f =>
       P.proxyCovers f x || P.isBulk x && (reps.getD x []).contains f).toArray,
     inits := (P.rng.map fun x => if P.isFresh x then P.rng.filter fun f => P.po x f && P.isFenceInit f else []).toArray,
@@ -876,11 +858,11 @@ namespace Real
 
 variable (P : Prog) (R : Real)
 
-/-- `Exec.NoThinAir`: no write reaches itself by `Exec.Dep`, the program's pairs (`depPairs`) and the reads-from pairs
-(`rfPairs`). -/
-def ntaB : Bool :=
-  let cs := (P.closuresOf (succPairs P.n (depPairs P ++ rfPairs P R))).toArray
-  P.rng.all fun w => !P.writes w || P.isInit w || !inClosure (cs.getD w none) w
+/-- `Exec.NoThinAir`: no event reaches itself by `Exec.Dep`, the program's pairs (`depPairs`) and the reads-from pairs
+(`rfPairs`), and by `Exec.Enables`, what waits for what (`Tabs.waitsS`). -/
+def ntaB (S : Prog.Tabs) : Bool :=
+  let cs := (P.closuresOf (succUnion S.waitsS (succPairs P.n (depPairs P ++ rfPairs P R)))).toArray
+  P.rng.all fun x => !inClosure (cs.getD x none) x
 
 end Real
 
@@ -923,19 +905,18 @@ def causeTabs (S : Prog.Tabs) (sw : Array (Array Bool)) (B O : List (Option (Lis
      pr x != pr y && (S.cross.getD x []).any fun f => look Rc x f && look Rc f y)
   let Pp : Array (Array Bool) := (P.rng.map fun x => row fun y => pp x y).toArray
   let C : Array (Array Bool) := (P.rng.map fun x =>
-    let a := ((O.getD x none).getD []).foldl (fun a z =>
-      if P.G.relaxedQuery z then a else orA a (Pp.getD z #[])) (Pp.getD x #[])
+    let a := ((O.getD x none).getD []).foldl (fun a z => orA a (Pp.getD z #[])) (Pp.getD x #[])
     if !P.isFresh x then a else row fun y => a.getD y false ||
-    (P.isSignal y && P.sameFp x y && ((match P.G.issueOf y with
+    (P.G.obj y && P.sameFp x y && match P.G.issueOf y with
       | some i => look Rc x i
-      | none => false) || P.rng.any fun a => (S.reps.getD a []).contains y && look Rc x a))).toArray
+      | none => false)).toArray
   (Rc, C)
 
 /-- Execution precedence from each event: the closure of what waits for what (`waitsFor`, from the program's table)
 and an object step's or blocking read's source (`objRf`). -/
 def times (S : Prog.Tabs) : List (Option (List Nat)) :=
-  P.closuresOf (succUnion S.waitsS (succPairs P.n ((Real.rfPairs P W.R).filter fun (a, b) =>
-    (P.G.obj b || P.G.blocks b) && !P.isInit a)))
+  P.closuresOf (succUnion S.waitsS (succPairs P.n ((Real.rfPairs P W.R).filter fun (_, b) =>
+    P.G.obj b || P.G.blocks b)))
 
 /-- `Exec.Obs` from each event, from its closures under `hop` (`H`) and `hist` (`A`, which contains `H`'s): each step
 of its history reached by hops or morally strong with it. -/
@@ -954,7 +935,7 @@ def swPairs (S : Prog.Tabs) (O : List (Option (List Nat))) : List (Nat × Nat) :
     (S.rels.getD w []).flatMap fun x => rs.flatMap fun r =>
       ((S.acqs.getD r []).filter fun (y, h) => (!h || heads W y) && P.ms x y && x != y).map (x, ·.1)
 
-/-- The facts, with execution precedence `T` (`times`, which `admitStep` computes and tests first) given. -/
+/-- The facts, with execution precedence `T` (`times`, which `admitStep` computes) given. -/
 def facts (S : Prog.Tabs) (T : List (Option (List Nat))) : Facts :=
   let rp := Real.rfPairs P W.R
   let O := obsSets P (P.closuresOf (succPairs P.n (rp.filter fun (a, b) => P.ms a b)))
@@ -977,13 +958,9 @@ def isNc (i : Nat) : Bool := match P.ev i with
   | .own _ _ _ (.acc ⟨_, .nc _⟩) => true
   | _ => false
 
-/-- `Exec.BaseAcyclic`: no event but an initial one base-reaches itself, read off base causality's closure `F.B`. -/
+/-- `Exec.BaseAcyclic`: no event base-reaches itself, read off base causality's closure `F.B`. -/
 def axOrder : Bool :=
-  P.rng.all fun x => P.isInit x || !inClosure (F.B.getD x none) x
-
-/-- `Exec.Time`. -/
-def axTime : Bool :=
-  P.rng.all fun x => !before F x x && (!P.reads x || P.isInit x || (rfOf P W x).all fun w => !before F x w)
+  P.rng.all fun x => !inClosure (F.B.getD x none) x
 
 /-- Each location's coherence positions (`Real.coIdx`), tabled once for a realization's judgment. -/
 def coPos : Array (Std.HashMap Nat Nat) :=
@@ -998,32 +975,33 @@ def coBeforeT (pos : Array (Std.HashMap Nat Nat)) (a b : Nat) : Bool := match (P
     ix a < ix b
   | none => false
 
-/-- `Exec.Atomicity`. -/
+/-- The read-modify-write part of `Exec.Atomicity` (S:7431–7436). -/
 def axAtomicity : Bool :=
   let pos := coPos P W
   P.rng.all fun r => !(P.reads r && P.writes r) || (srcs P W r).all fun (l, w) =>
     coBeforeT P W pos w r && (P.writesTo l).all fun w' =>
-      w' == w || w' == r || !(coBeforeT P W pos w w' && coBeforeT P W pos w' r) || !P.atomicWith w' r
+      !(coBeforeT P W pos w w' && coBeforeT P W pos w' r) || !P.atomicWith w' r
 
-/-- `Exec.SingleCopy`. -/
+/-- The single-copy part of `Exec.Atomicity` (S:7421–7427). -/
 def axSingleCopy : Bool :=
-  P.rng.all fun r => !P.reads r || P.isInit r || (srcs P W r).all fun (_, w) =>
-    !P.atomicWith r w || (srcs P W r).all fun (l', w') => !P.inFp w l' || !coBefore P W w' w
+  P.rng.all fun r => !P.reads r || (srcs P W r).all fun (_, w) =>
+    !P.atomicWith r w || (srcs P W r).all fun (_, w') => !coBefore P W w' w
 
 def com (a b : Nat) : Bool :=
-  (P.reads b && !P.isInit b && (rfOf P W b).contains a && P.writes a) ||
-  (P.writes a && P.writes b && coBefore P W a b) ||
-  (P.reads a && !P.isInit a && P.writes b && a != b && (srcs P W a).any fun (l, w) => P.inFp b l && coBefore P W w b)
+  rfB P W a b || (P.writes a && P.writes b && coBefore P W a b) ||
+  (P.reads a && P.writes b && a != b && (srcs P W a).any fun (l, w) => P.inFp b l && coBefore P W w b)
 
 /-- `Exec.CohCause`, with the sources' well-formedness (`WF.rf_wf`, `WF.rf_total`), which holds of an `ld.global.nc`
 read too; an open read's well-formedness is not asked (`leftOpen`). -/
 def axCohCause : Bool :=
-  (P.rng.all fun r => !P.reads r || P.isInit r || leftOpen W r ||
+  (P.rng.all fun r => !P.reads r || leftOpen W r ||
     (srcs P W r).length == (P.fp r).length && (srcs P W r).all fun (l, w) => P.writes w && P.inFp w l) &&
   P.rng.all fun a => isNc P a || P.rng.all fun b => isNc P b || !cause F b a || !com P W a b
 
 /-- `Exec.ScPerLoc`: no set of pairwise morally strong accesses to a location has a cycle of program order and
-communication within it. Only the sets no access extends are judged: the maximal sets of pairwise morally strong
+communication within it. It suffices to search one location at a time (`Exec.ScPerLoc`). Initial writes have no
+incoming edge. A weak unit access is morally strong with nothing, and no singleton can cycle (strict program order,
+strict coherence and no self-read by No Thin Air). Only the sets no access extends are judged: the maximal sets of pairwise morally strong
 accesses (`maxCliques` from `R = X = []` over `accesses`, which filters `List.range` and so has no duplicates), found
 once per program, each once over all locations (`Tabs.scSets`; `com` reads no location, so a set two locations give is
 judged alike). That this suffices is argued, not proved. A set's judgment reads only its members. The relation within a
@@ -1052,8 +1030,7 @@ def origin (y : Nat) : Nat := match P.G.issueOf y with
 def needOk : Bool := P.blockers.all fun b => leftOpen W b || answersOf W.G b
 
 def admitted (S : Prog.Tabs) : Bool :=
-  axCohCause P W F && axOrder P F && axTime P W F && axAtomicity P W && axScPerLoc P W S &&
-    axSingleCopy P W
+  axCohCause P W F && axOrder P F && axAtomicity P W && axScPerLoc P W S && axSingleCopy P W
 
 /-! ### Faults -/
 
@@ -1064,7 +1041,7 @@ def withinCta (c y : Nat) : Bool :=
 
 /-- `Exec.Remote`. -/
 def remote (y l : Nat) : Bool :=
-  P.mem y && !P.isInit y && P.inFp y l && (P.shared.contains l || P.tmem.contains l) && origin P y != P.owner l
+  P.mem y && P.inFp y l && (P.shared.contains l || P.tmem.contains l) && origin P y != P.owner l
 
 /-- `Exec.CancelIn`. -/
 def cancelIn (y l : Nat) : Bool := P.inFp y l && match P.iss y with | some (.tryCancel _) => true | _ => false
@@ -1076,14 +1053,13 @@ def lifetime : Bool :=
 /-- `Exec.ReadsLeftover`; also a read of what a data update wrote on leftover contents, which the checker holds as
 `.leftover` (`onLeftover`): an over-report, in a program whose update read leftover contents. -/
 def leftover (i : Nat) : Bool :=
-  P.reads i && !P.isInit i && !P.G.obj i && (srcs P W i).any fun (_, w) => wval W w == .leftover
+  P.reads i && !P.G.obj i && (srcs P W i).any fun (_, w) => wval W w == .leftover
 
 /-- `Exec.Race`. -/
 def race : Bool :=
-  P.rng.any fun a => P.rng.any fun b =>
-    a < b && P.mem a && P.mem b && !P.isInit a && !P.isInit b && P.overlap a b &&
-    (P.writes a || P.writes b) && !P.sameUnit a b && !P.atomicWith a b && !cause F a b &&
-    !cause F b a
+  P.rng.any fun a => P.writes a && !P.isInit a && P.rng.any fun b =>
+    P.mem b && !P.isInit b && P.overlap a b && !P.sameUnit a b && !P.atomicWith a b &&
+    !cause F a b && !cause F b a
 
 /-- `Exec.mbUpdate`. -/
 def mbUpdate (a : Nat) : Bool := match P.G.upd? a with
@@ -1095,7 +1071,7 @@ def window : Bool :=
   P.rng.any fun a => mbUpdate P a &&
     let v := rval W a
     v.phase ≥ 1 && !(P.rng.any fun w => (W.G.acc? w).any (fun x => x.2.query && x.2.answers) && P.sameFp w a &&
-      !P.isInit w && (rval W w).phase == v.phase && (reachB F w a || before F w a) &&
+      (rval W w).phase == v.phase && (reachB F w a || before F w a) &&
       !(P.rng.any fun s => rfB P W s w && P.rng.any fun f => P.writes f && !P.reads f && coBefore P W s f &&
         coBefore P W f a))
 
@@ -1158,7 +1134,7 @@ def meets (src : List (Nat × Nat)) (v : Nat) : Bool :=
 /-- Some read could mix bytes of two sources into a value neither gives. Ordinary enumeration (`rfOpts`) gives bytes
 with the same writers one source, and the retry (`tearCandidates`) tries only bounded contiguous splits. For each group
 of a read's bytes with the same writers, this test looks for two of their sources (a writer, or the initial write,
-`none`), one not single-copy atomic with the read (`Exec.SingleCopy`), that differ or are unknown at two of those
+`none`), one not single-copy atomic with the read (`Exec.Atomicity`), that differ or are unknown at two of those
 bytes; sources differing at one byte mix only into one of them. Argued: a write ordered with the read leaves it all its
 bytes or none; otherwise the two race. -/
 def tears : Bool :=
@@ -1177,11 +1153,11 @@ def tears : Bool :=
 
 /-- `Exec.Leak`, on the values read: an object's coherence-last state is held (`Val.owed`). -/
 def leak : Bool :=
-  P.rng.any fun w => P.writes w && (wval W w).owed && !(P.rng.any fun w' => coBefore P W w w')
+  P.rng.any fun w => (wval W w).owed && !(P.rng.any fun w' => coBefore P W w w')
 
 /-- `Exec.RetryCancel`. -/
 def retryCancel : Bool :=
-  P.rng.any fun w => P.writes w && !P.reads w && match P.G.issueOf w with
+  P.rng.any fun w => !P.reads w && match P.G.issueOf w with
     | some i₁ => match P.ev i₁ with
       | .own t₁ q₁ _ (.issue (.tryCancel r₁)) => P.answer r₁ == some none &&
         P.rng.any fun rd => P.isThread rd && rfB P W w rd &&
@@ -1271,8 +1247,8 @@ pattern there (`Exec.AcqPattern`, its acquiring event there too), or relay to on
 a read reads), reads only writes there or initial ones, and the `fence.sc`s are all there or none is. -/
 def closedBefore (ws : List Nat) : Bool :=
   let bef := fun e => ws.any (P.po e ·)
-  let heads := P.rng.filter fun r => bef r && (P.G.acc? r).any (·.2.readOp) && !P.G.relaxedQuery r && P.rng.any fun y =>
-    (r == y || P.po r y && P.G.strong r && (P.isFence y || P.sameFp y r)) && P.G.acq y && bef y
+  let heads := P.rng.filter fun r => bef r && decide (P.G.HeadsAcquire r) && P.rng.any fun y =>
+    (r == y || P.po r y && P.G.strong r && (!P.reads y || P.sameFp y r)) && P.G.acq y && bef y
   let scs := P.rng.filter P.isScFence
   (P.relays P.locs (heads.flatMap P.fp).eraseDups).all (fun l => (P.writersOf l).all bef) &&
     (scs.all bef || scs.all (!bef ·))
@@ -1392,8 +1368,8 @@ def wideProduct (sizes : List Nat) : Bool :=
   program already racy loses runs, and a span of many cells, each with two writers before it, keeps one source per
   cell, not their product.
 
-The per-byte `Exec.Time` and `Exec.CohCause` exclusions (`allowed`) distribute over the product. The index tables keep
-the writer groups' order and each group's footprint order. For a nonblocking read whose filtered product exceeds
+The per-byte `Exec.NoThinAir` and `Exec.CohCause` exclusions (`allowed`) distribute over the product. The index tables
+keep the writer groups' order and each group's footprint order. For a nonblocking read whose filtered product exceeds
 `sourceProductLimit`, `sample` tries up to `readSourceLimit` equal ranks across groups, using each shorter group's last
 source at higher ranks; the result records whether the product was sampled. The options read `co` only at `i`'s own
 locations (`allowed` too, where it is `keepsSource`), so a partial coherence order that orders those decides them
@@ -1487,19 +1463,16 @@ theorem tabled_eq (G : Exec NatIds Nat) (n : Nat) : tabled G n = G := by
       simp at h
   · rfl
 
-/-- One candidate's step of `admittedRuns`: No Thin Air first (so values are exact), then the exit conditions, Atomicity
-and Time, then paths: an order of evaluation, not of meaning. A closure always ends (`closureB_isSome`,
+/-- One candidate's step of `admittedRuns`: No Thin Air first (so values are exact), then the exit conditions and
+Atomicity, then paths: an order of evaluation, not of meaning. A closure always ends (`closureB_isSome`,
 `Tools/Exact.lean`), so none is tested for it. The same step judges a partial choice of `cutRuns`, its open reads
 `pend` (`Wit.pend`). -/
 def admitStep (S : Tabs) (acc : List (Wit × Facts)) (R : Real) (pend : Array Bool := #[]) : List (Wit × Facts) :=
-  if !Real.ntaB P R then acc else
+  if !Real.ntaB P R S then acc else
   let vs := Real.vals P R
   let W : Wit := { R, vs, G := tabled (Real.withVals P vs) P.n, pend }
   if !(Wit.needOk P W && Wit.axAtomicity P W) then acc else
-  let T := Wit.times P W S
-  let F0 : Facts := { B := [], O := [], T := T, sw := #[], Rc := #[], C := #[] }
-  if !Wit.axTime P W F0 then acc else
-  let F := Wit.facts P W S T
+  let F := Wit.facts P W S (Wit.times P W S)
   if Wit.admitted P W F S then acc ++ [(W, F)] else acc
 
 /-! ### What every realization holds
@@ -1524,7 +1497,7 @@ def fixedBefore (S : Tabs) : Array (Option (List Nat)) := (P.closuresOf S.waitsS
 /-- Read `e`'s sources `src` (byte by byte, a write or the location for its initial value) under coherence order `co`
 keep the fixed causality `K` and execution precedence `H` (`fixedCause`, `fixedBefore`): no source is after `e`, and,
 unless `e` is an `ld.global.nc` (`Wit.isNc`), none is caused by it or older at its location `l` than a write that
-causes it (`Wit.axCohCause`, `Wit.axTime`). The order is read at `l`, where `Real.coBefore` reads it at the first
+causes it (`Wit.axCohCause`, `Real.ntaB`). The order is read at `l`, where `Real.coBefore` reads it at the first
 location both writes write. In a coherence order the search takes these agree (`coConsistent`: two keys sharing two
 writers order them alike), so `e`'s sources read `co` only at `e`'s own locations. -/
 def keepsSource (K : Array (Array Bool)) (H : Array (Option (List Nat))) (co : Array (List Nat))
@@ -1548,7 +1521,7 @@ unchosen or whose value the choice does not fix. A value is fixed when evaluatin
 consults only chosen reads' sources (`fixedW`), so every completion gives it the same value.
 
 Every test of the judge only fails more as reads get sources, the Fence-SC order its pairs, and open reads a value
-(argued, not proved). No Thin Air, Time, Order and SC-per-location ask that no cycle or path exists in relations built
+(argued, not proved). No Thin Air, Order and SC-per-location ask that no cycle or path exists in relations built
 from the sources and the synchronization pairs, each of which only grows (a pair through a read needs that read to
 head, `Wit.heads`, which an open read does not). CohCause asks causality to agree with the coherence order, fixed before
 any source, and with each chosen read's own sources, as Atomicity and Single-Copy ask of them, so a source chosen keeps
@@ -2043,11 +2016,10 @@ def lastVal (Q : Prog) (W : Wit) (b : Nat) : Option Val :=
   let src := (P.fp b).filterMap fun l => ((W.R.co.getD l []).getLast?).map (l, ·)
   if src.isEmpty then none else some (Real.assembleOf Q src (Wit.wval W))
 
-/-- The stall holds in realization `W` of the program `Q` performing only `D`: each waiting event waits for an event
-not done, or fails its exit condition on the coherence-last value of what it reads (`lastVal`); on leftover contents,
-where some number fails it (`someAnswers`). A grant needs a common base on all its last values. -/
-def stuckIn (Q : Prog) (W : Wit) (D : List Bool) (waits : List (Nat × Nat)) : Bool :=
-  waits.all fun (_, b) => (P.rng.any fun a => P.waitsFor a b && !D.getD a true) ||
+/-- The stall holds in realization `W` of the done events `Q`: each waiting event fails its exit condition
+on the coherence-last value of what it reads (`lastVal`). On leftover contents, some number fails it (`someAnswers`). A grant needs a common base on all its last values. -/
+def stuckIn (Q : Prog) (W : Wit) (waits : List (Nat × Nat)) : Bool :=
+  waits.all fun (_, b) =>
     match P.G.grant? b with
     | some (_, k) =>
       ((P.waitGroup b).mapM (P.lastVal Q W)).any fun vs => !Val.commonRoom vs k
@@ -2066,7 +2038,7 @@ def hangs (performs : List Bool → Wit → Bool := fun _ _ => true) (sample := 
   for (D, waits) in ss do
     let Q := P.sub D
     let (limited, w) := Q.runsFold (·.2.isSome) (fun s (W, _) =>
-      if performs D W && P.stuckIn Q W D waits then (s.1, some W) else s)
+      if performs D W && P.stuckIn Q W waits then (s.1, some W) else s)
       (cut, none) sample (fun s => (true, s.2))
     if let some W := w then return (limited, some (some (D, waits, W)))
     cut := limited

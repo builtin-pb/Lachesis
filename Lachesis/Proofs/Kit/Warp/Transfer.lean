@@ -278,7 +278,6 @@ theorem shflSrc_idx_last {lane b n : Nat} (h1 : n % 32 = 31) (h2 : n / 256 % 32 
     rw [show (31 : Nat) = 2 ^ 5 - 1 by rfl, Nat.and_two_pow_sub_one_eq_mod]; omega
   simp only [shflSrc, h1, h2, Nat.sub_zero, Nat.and_zero, Nat.zero_or, e]
   simp [show b % 32 ≤ 31 by omega]
-  omega
 
 theorem elems_length {env : Env Reg L} {sp : Win} {k m n : Nat} {ls : List (List L)}
     (h : env.elems sp k m n = some ls) : ls.length = m := by

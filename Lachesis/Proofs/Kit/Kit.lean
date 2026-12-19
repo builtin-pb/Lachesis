@@ -305,8 +305,10 @@ theorem KLaunch.line_th {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs :
 
 /-- A 1-D launch the contract admits: its shape. -/
 theorem KLaunch.line_shape {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs : List Alloc}
-    (h : (line G B D args allocs).Admits d) : 0 < G ∧ G < 2 ^ 31 ∧ 0 < B ∧ B ≤ 1024 :=
-  ⟨h.1.1, h.1.2.1, h.2.1.1, h.2.1.2.1⟩
+    (h : (line G B D args allocs).Admits d) : 0 < G ∧ G < 2 ^ 31 ∧ 0 < B ∧ B ≤ 1024 := by
+  obtain ⟨⟨hg, -⟩, ⟨hb, -⟩, -, -, -, -, -, -, -, hc⟩ := h
+  obtain ⟨x, y, -⟩ := checkLaunchDirectives_tiles _ _ _ hc
+  exact ⟨by simpa [line, PTX.vol] using x, hg, by simpa [line, PTX.vol] using y, hb⟩
 
 /-- A thread of a one-CTA 1-D launch is in CTA 0. -/
 theorem KLaunch.line_cta {B D : Nat} {args : List Nat} {allocs : List Alloc} (c : Fin (line 1 B D args allocs).nctas) :

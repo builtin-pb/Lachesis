@@ -31,6 +31,11 @@ def kcode (t : String) : String := match decodeKernelText t with
   | .ok d => reprStr (d.body, d.V.vars.map fun v => (v.space, v.base, v.size))
   | .error e => e
 
+/-- A litmus program's code as the front end reads it, or its message. -/
+def lcode (t : String) : String := match readLitmus t with
+  | .ok r => reprStr (r.d.threads.map (·.env.code))
+  | .error e => e
+
 /-- Two kernel texts both read, to the same code. -/
 def same (a b : String) : Bool := verdict a == "read" && kcode a == kcode b
 
@@ -105,6 +110,7 @@ def base : String := r#".version 9.0
 .maxntid 128
 {
 	.reg .pred 	%p<8>;
+	.reg .b16 	%rs<4>;
 	.reg .b32 	%r<32>;
 	.reg .b64 	%rd<16>;
 	.reg .f32 	%f<8>;
@@ -299,7 +305,25 @@ def reduce (q : String) : String := withLine ("cp.reduce.async.bulk.global.share
 #guard same (withLine "st.weak.global.u32 \t[%rd1], %r2;") (withLine "st.global.u32 \t[%rd1], %r2;")
 #guard same (withLine "cp.async.bulk.weak.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [%rd1], 16, [bar];")
   (withLine "cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [tile], [%rd1], 16, [bar];")
+-- `.relaxed` with a scope (S:21117-21125), strong 16-byte accesses (S:21322-21323), is refused by name in each
+-- direction; nor is `.relaxed` read on a tensor copy, which PTX does not spell (S:22215-22250)
 #guard verdict (withLine "cp.async.bulk.relaxed.gpu.shared::cta.global.mbarrier::complete_tx::bytes.b128 [tile], [%rd1], 16, [bar];") == "refused"
+#guard verdict (withLine "cp.async.bulk.relaxed.sys.global.shared::cta.bulk_group.b128 [%rd1], [tile], 16;") == "refused"
+#guard verdict (withLine "cp.async.bulk.relaxed.cluster.shared::cluster.shared::cta.mbarrier::complete_tx::bytes.b128 [%r1], [tile], 16, [%r2];") == "refused"
+#guard verdict (withLine "cp.async.bulk.weak.gpu.shared::cta.global.mbarrier::complete_tx::bytes.b128 [tile], [%rd1], 16, [bar];") == "fail"
+#guard verdict (withLine "cp.async.bulk.tensor.1d.relaxed.gpu.shared::cta.global.mbarrier::complete_tx::bytes [tile], [%rd1, {%r1}], [bar];") == "fail"
+-- `.mbarrier::report::disabled` is the default report mechanism (S:20721), `.multicast::cluster::16b` the default mask
+-- width (S:21294-21295); `::32b` reads a 32-bit mask (S:21292-21294), the others are not read
+#guard same (withLine "cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.mbarrier::report::disabled [tile], [%rd1], 16, [bar];")
+  (withLine "cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [%rd1], 16, [bar];")
+#guard verdict (withLine "cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.mbarrier::report::validity::per_16bytes::8000 [tile], [%rd1], 16, [bar];") == "fail"
+#guard same (withLine "cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster::16b [tile], [%rd1], 16, [bar], %rs1;")
+  (withLine "cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [tile], [%rd1], 16, [bar], %rs1;")
+#guard verdict (withLine "cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster::32b [tile], [%rd1], 16, [bar], %r3;") == "read"
+#guard verdict (withLine "cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster::32b [tile], [%rd1], 16, [bar], %rs1;") != "read"
+#guard verdict (withLine "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster::32b.b64 [bar], %r3;") == "read"
+#guard same (withLine "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster::16b.b64 [bar], %rs1;")
+  (withLine "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [bar], %rs1;")
 
 -- `.acq_rel` is `fence`'s default semantics (S:27038-27039): `fence.sys` reads as `fence.acq_rel.sys`, not `fence.sc.sys`
 #guard same (withLine "fence.sys;") (withLine "fence.acq_rel.sys;")
@@ -405,24 +429,25 @@ def paramDup : String := ".version 9.0\n.target sm_100a\n.address_size 64\n.entr
 /-! ## The fifth check's findings -/
 
 -- 1. ptxas reads a register's numeric suffix as a number (`%r05` is `%r<8>`'s `%r5`: the SASS stores 2, `HFMA2 R5, -RZ,
--- RZ, 0, 1.19e-07 ; STG.E desc[UR4][R2.64], R5` with `ptxas -arch=sm_100a`, CUDA 13.3): not read
+-- RZ, 0, 1.19e-07 ; STG.E desc[UR4][R2.64], R5` with `ptxas -arch=sm_100a`, CUDA 13.3): read so (`Front.rangeKey`)
 def padded : String := ".version 9.0\n.target sm_100a\n.address_size 64\n.visible .entry k(.param .u64 p)\n{\n" ++
   "  .reg .b64 %rd1;\n  .reg .b32 %r05;\n  ld.param.u64 %rd1, [p];\n  mov.u32 %r05, 1;\n  {\n    .reg .b32 %r<8>;\n" ++
   "    mov.u32 %r5, 2;\n    st.global.u32 [%rd1], %r05;\n  }\n  ret;\n}\n"
-#guard verdict padded != "read"
-#guard verdict (padded.replace "%r05" "%r9") == "read"
+#guard verdict padded == "read" && kcode padded == kcode (padded.replace "%r05" "%r5")
+#guard kcode padded != kcode (padded.replace "    st.global.u32 [%rd1], %r05;\n  }\n" "  }\n  st.global.u32 [%rd1], %r05;\n")
 -- ... and a variable's name so spelt: where a range `u<3>` is in scope, ptxas reads `u01` as its `u1` though a variable
--- `u01` is declared (the SASS stores through `u1`)
+-- `u01` is declared (the SASS stores through `u1`): not read; a variable `v01` beside `u<3>` is the variable (ptxas
+-- stores 1 to it and loads it back)
 def paddedVar : String := ".version 9.0\n.target sm_100a\n.address_size 64\n.visible .entry k(.param .u64 p)\n{\n" ++
   "  .reg .b32 u<3>;\n  .shared .align 4 .u32 u01;\n  mov.u32 u1, 1024;\n  st.shared.u32 [u01], 1;\n  ret;\n}\n"
 #guard verdict paddedVar != "read"
-#guard verdict (paddedVar.replace "u01" "v01") != "read"
+#guard verdict (paddedVar.replace "u01" "v01") == "read"
 #guard verdict (paddedVar.replace "u01" "v1") == "read"
 -- ... and in a litmus file, `%r05` beside `%r5`, and the numerals are decimal digits (ptxas: unknown symbol `%r1_0`)
 def litHdr : String := "name probe\nexpect allowed\ngrid 1\nblock 64\ndecl .global .u32 x;\n"
 def r05 : String := litHdr ++ "thread 0 0\n  mov.u32 %r5, 1;\n  mov.u32 %r05, 2;\n  st.relaxed.gpu.global.u32 [x], %r5;\nfinal x = 1\n"
-#guard lverdict r05 != "read"
-#guard lverdict (r05.replace "%r05" "%r6") == "read"
+#guard lverdict r05 == "read" && lcode r05 == lcode (r05.replace "%r05" "%r5")
+#guard lcode r05 != lcode (r05.replace "%r05" "%r6")
 def r1_0 : String := litHdr ++ "thread 0 0\n  mov.u32 %r1_0, 1;\n  st.relaxed.gpu.global.u32 [x], %r1_0;\nfinal x = 1\n"
 #guard lverdict r1_0 != "read"
 
@@ -443,13 +468,22 @@ def digitRange : String := ".version 9.0\n.target sm_100a\n.address_size 64\n.vi
 #guard verdict (digitRange.replace "%r1<3>" "%q<3>") == "read"
 
 -- 2. ptxas reads a trailing numeral modulo 2^32: `%r4294967301` is `%r<8>`'s `%r5` (the SASS stores 2 through `R5` and 7
--- after the block, CUDA 13.3): not read
+-- after the block, CUDA 13.3): read so
 def wideSuffix : String := ".version 9.0\n.target sm_100a\n.address_size 64\n.visible .entry k(.param .u64 p)\n{\n" ++
   "  .reg .b64 %rd1;\n  ld.param.u64 %rd1, [p];\n  .reg .b32 %r4294967301;\n  mov.u32 %r4294967301, 7;\n  {\n" ++
   "    .reg .b32 %r<8>;\n    mov.u32 %r4294967301, 2;\n    st.global.u32 [%rd1+4], %r5;\n  }\n" ++
   "  st.global.u32 [%rd1], %r4294967301;\n  ret;\n}\n"
-#guard verdict wideSuffix != "read"
-#guard verdict (wideSuffix.replace "%r4294967301" "%r4294967295") == "read"
+#guard verdict wideSuffix == "read" && kcode wideSuffix == kcode (wideSuffix.replace "%r4294967301" "%r5")
+
+-- 3. Only a range declares the spellings its elements' numerals name (`Front.rangeKey`; ptxas 13.3, `-arch=sm_100a`):
+-- `v01` and `v1` are two registers of one block (the SASS stores 7 and `0x500000009`); `%r05` declared alone is no
+-- `%r5` ("Unknown symbol '%r5'"); `%r05` beside `%r<8>` is "Duplicate definition of variable '%r05'"
+def spellings : String := ".version 9.0\n.target sm_100a\n.address_size 64\n.visible .entry k(.param .u64 p)\n{\n" ++
+  "  .reg .b64 %rd1;\n  ld.param.u64 %rd1, [p];\n  .reg .b32 v1;\n  .reg .b64 v01;\n  mov.u32 v1, 7;\n" ++
+  "  mov.u64 v01, 0x500000009;\n  st.global.u32 [%rd1], v1;\n  st.global.u64 [%rd1+8], v01;\n  ret;\n}\n"
+#guard verdict spellings == "read" && kcode spellings == kcode (spellings.replace "v01" "w")
+#guard verdict (spellings.replace "  .reg .b32 v1;\n" "") == "fail"
+#guard verdict (spellings.replace "  .reg .b32 v1;\n" "  .reg .b32 v<2>;\n") == "fail"
 
 /-! ## One declaration per name in a block
 
@@ -741,16 +775,19 @@ theorem directive_refusals :
 
 /-! ## Witness: a header `local .reg` vector (a check item 7) -/
 
--- A header `local .reg .v2` is bound by `readLitmus`'s `regs` fold (`regNamesOf` ignores `Decl.vec`), so it is taken,
--- where the same vector register in a thread body is refused by `readBody` ("not covered: a vector register
--- S:4115-4118"): the header fold omits the body's check. (`%g`, not a default litmus register `%r`/`%rd`/`%p`/`%f`.)
-#guard (readLitmus "local .reg .v2 .u32 %g<2>;\nthread 0 0\n  ret;").isOk = true
+-- The same declaration used to bind scalar registers in a header while failing in a body. Neither may
+-- bind the name of a vector to one of its elements (S:4115–4118, S:5683–5697).
+#guard (readLitmus "local .reg .v2 .u32 %g<2>;\nthread 0 0\n  ret;") matches
+  .error "not covered: a vector register (S:4115-4118)"
 #guard (readLitmus "thread 0 0\n  .reg .v2 .u32 %g<2>;\n  ret;").isOk = false
+#guard (readLitmus "local .reg .v2 .u32 %g<2>;\nthread 0 0\n  mov.u32 %g0, 5;") matches
+  .error "not covered: a vector register (S:4115-4118)"
+#guard (readLitmus "local .reg .u32 %g<2>;\nthread 0 0\n  mov.u32 %g0, 5;").isOk = true
 
 /-! ## Witness: a litmus `cluster 0` (a check item 8) -/
 
 -- Flipped: a litmus zero cluster extent reaches `checkLaunchDirectives` (`LitmusFile.buildLaunch`: only the
--- shape `(1, 1, 1)` is `none`), which refuses it as it refuses a kernel's ("cluster extent cannot be 0"); before, a
+-- shape `(1, 1, 1)` is `none`), which refuses it since zero divides no axis of the grid. Before, a
 -- volume of at most 1 was read as no cluster, so `cluster 0` was taken. `cluster 1` is still one CTA a cluster.
 #guard (readLitmus "cluster 0\nthread 0 0\n  ret;").isOk = false
 #guard (readLitmus "grid 2 2 1\ncluster 2 0 1\nthread 0 0\n  ret;").isOk = false

@@ -78,9 +78,14 @@ theorem reduce (hr : row < 128) (hc : col < 128)
     have hcol : col < desc.n := hn.symm ▸ hc
     unfold AccAt OperandAt at hc₀
     rw [← hn] at hc₀ ⊢
-    exact Mma.cell (row:=row) (col:=col) (c:=u) (a:=fun k => a (16*j+k))
-      (b:=fun k => b (16*j+k)) hp hx hs (eq_of_heq hf) hmask hsc hrow hcol
-      (atUnit hA) (atUnit hB) (atUnit hd) ha hb hc₀ hout
+    have hwidth : MmaKind.f16.k = 16 := by decide
+    rw [← hwidth] at hf hout
+    refine Mma.cell (row:=row) (col:=col) (c:=u)
+      (a:=fun k => a (MmaKind.f16.k*j+k)) (b:=fun k => b (MmaKind.f16.k*j+k))
+      hp hx hs (eq_of_heq hf) hmask hsc hrow hcol
+      (atUnit hA) (atUnit hB) (atUnit hd) ?_ ?_ hc₀ hout
+    · simpa [MmaKind.k,MmaKind.bits] using ha
+    · simpa [MmaKind.k,MmaKind.bits] using hb
 
 #print axioms reduce
 end Lachesis.FA4.Out

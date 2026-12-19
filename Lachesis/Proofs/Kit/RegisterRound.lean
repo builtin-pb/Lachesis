@@ -31,7 +31,7 @@ theorem register_round {I : Ids} {E : Type} {G : Exec I E} (h : G.Admitted) {l :
   have hinit : ∀ a ∈ A, (∀ l' w, G.rf w l' a → G.IsInit w) → state ∅ (G.rv a) := by
     intro a hm hsrc
     obtain ⟨hrd, -, hfp, hai, -⟩ := hc.rmw a hm
-    obtain ⟨w, hrf⟩ := h.wf.rf_total a l hrd hai (hinword hm)
+    obtain ⟨w, hrf⟩ := h.wf.rf_total a l hrd (hinword hm)
     have hwl := (h.wf.rf_wf w l a hrf).2.2.1
     have hwi := hsrc l w hrf
     have hwv := hi w hwi hwl
@@ -44,7 +44,7 @@ theorem register_round {I : Ids} {E : Type} {G : Exec I E} (h : G.Admitted) {l :
       have hl' : l = l' := by simpa [Exec.In, Exec.fp, he] using hwl
       rw [hfp, hl']
       simp [Exec.fp, he]
-    have hrv := h.rv_eq hrd hai hall hsame (Or.inl ⟨by simp [hwv, Val.obj], by rw [hfp]; simp⟩)
+    have hrv := h.rv_eq hrd hall hsame (Or.inl ⟨by simp [hwv, Val.obj], by rw [hfp]; simp⟩)
     simp [state, hrv, hwv]
   have hstep : ∀ a ∈ A, state (before a) (G.rv a) →
       (∀ op ∈ G.acc? a, op.2.defined) ∧ state (insert a (before a)) (G.wv a) := by

@@ -1,0 +1,29 @@
+name Past a brx.idx index beyond its table, only the third target publishes to a load-buffering partner
+records PTX S:26391-26405, S:7506-7533. D-UB. No hardware run.
+status PTX
+note On x = 1 the index is 5, past the three-entry table: no step (S:26392-26393). Past it the thread may take any successor a step of the line has from some state (Prog.Past, D-UB), here C, reached with index 2, which publishes 1 to y; T1 copies y to x. Targets A and B, and falling through, publish nothing.
+note The model finds it undefined (Lean: Sweep.brx_undefined, by Cert.undefined_of_failure). evtchk finds it undefined, checked: past a failure the search gives the index each number up to the code's length (GT.continuePast).
+expect unseen
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  T: .branchtargets A, B, C;
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  @!%p0 bra END;
+  add.u32 %r2, %r0, 4;
+  brx.idx %r2, T;
+  A:
+  bra END;
+  B:
+  bra END;
+  C:
+  st.relaxed.gpu.global.u8 [y], 1;
+  END:
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+reads 0 1
+values 0 1

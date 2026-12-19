@@ -128,16 +128,16 @@ theorem wait_lanes (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
   obtain ⟨ew, hew⟩ := hcov he2 hk' hwait
   obtain ⟨w0, hw0A, hrf, hans⟩ := hC.source hadm hA (by decide) hew
   obtain ⟨hww, -, hlw, -⟩ := hadm.wf.rf_wf w0 _ ew hrf
-  have hni := Exec.not_init_own hew
-  -- The wait precedes `a2` in time (`Enables`), so it reads no write coherence-after `a2` (`arrive_before`, `Time`).
+  -- The wait precedes `a2` in time (`Enables`), so it reads no write coherence-after `a2` (`arrive_before`,
+  -- `Admitted.time`).
   have hwa2 : G.Writes a2 := by simp [Exec.Writes, Exec.acc?, he2, Op.writes]
   have hen : G.Before ew a2 := Relation.TransGen.single (.inl (.inl ⟨.inl (by
     simp [Exec.blocks, Exec.acc?, hew, Op.blocks]), Prog.po_own hro hew he2 (.inr ⟨rfl, hk'⟩),
     .inr ⟨.inl hwa2, .inr (.inl fun h => h.2 (by simp [Exec.Reads, Exec.acc?, he2, Op.reads]))⟩⟩))
   have hco : G.co w0 a2 := by
     refine (hadm.wf.co_total w0 a2 hww hwa2 ⟨_, hlw, hinA a2 ha2A⟩ ?_).resolve_right fun h => ?_
-    · rintro rfl; exact hadm.time.2 _ _ _ hrf hni hen
-    · exact hadm.time.2 _ _ _ hrf hni (Relation.TransGen.trans hen (arrive_before hadm hC hA a2 ha2A w0 hw0A h))
+    · rintro rfl; exact hadm.time.2 _ _ _ hrf hen
+    · exact hadm.time.2 _ _ _ hrf (Relation.TransGen.trans hen (arrive_before hadm hC hA a2 ha2A w0 hw0A h))
   have hw0S := hdown _ hw0A _ ha2S hco
   refine ⟨insert w0 (A.filter (G.co · w0)), Finset.insert_subset hw0S (fun b hb =>
     hdown _ (Finset.mem_filter.1 hb).1 _ hw0S (Finset.mem_filter.1 hb).2),

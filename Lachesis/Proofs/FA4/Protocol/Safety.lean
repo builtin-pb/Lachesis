@@ -21,7 +21,7 @@ theorem Trace.responds (ht : Trace d f) (hm : Matrix.Trace d f) (hb : ℓ.nthrea
     (he : ElectedPrior f G D) (hr : Ranked f G rank) (hp : G.RestrictsTo D H)
     (ha : H.Admitted) (hq : G.WaitsAt D q) (hmin : ∀ q', G.WaitsAt D q' → rank q ≤ rank q')
     (hl : ∃ l, G.In q l ∧ ¬OffWord l) : G.AnswersLast H q := by
-  obtain ⟨t,p,s,w,m,hl,hs,hwait⟩ := ht.pending hx.upTo hq.2.2.1 hl
+  obtain ⟨t,p,s,w,m,hl,hs,hwait⟩ := ht.pending hx.upTo hq.2.1 hl
   have least : Least d f G D rank q := ⟨ht,hx,hex,hh,hr,hq,hmin⟩
   have hc : Context d f H := ⟨hb,ht,.stall hx hh hp,ha⟩
   apply least.answers hp hc hm (hc.checked hm) he hl hs hwait

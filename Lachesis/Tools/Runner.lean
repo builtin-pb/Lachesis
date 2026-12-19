@@ -363,11 +363,11 @@ def launch (d : Decoded) (V : Vars) (fuel : Nat) (vs : List Nat) (absent free : 
   ({ envs, ctas := d.threads.map (·.cta), init := initOf, home := homeOf, shared := inSpace .shared,
      param := inSpace .param, locals := inSpace .local, tmem := fun i => nLs < i, clu := d.clusters.clu, mem := fun i => match locOf i with
        | some (.byte ..) | some (.heap ..) => true
-       | _ => false, unnumbered := (· == nLs), answer := d.answer, absent, free }, idx, ls)
+       | _ => false, unnumbered := (· == nLs), answer := Front.clcAnswer d.clusters, absent, free }, idx, ls)
 
 /-- The general search domain (`Instr.Choice`): the program's literals, its variables' initial words, the file's
-`values`, each final cell's value, and where it has an `activemask`, each set of a warp's launched lanes
-(S:28517–28524). `searchOf` adds a `try_cancel`'s successes. -/
+`values`, the values its `reads` and `final` lines name, and where it has an `activemask`, each set of a warp's launched
+lanes (S:28517–28524). `searchOf` adds a `try_cancel`'s successes. -/
 def domOf (T : Test) : List Nat :=
   let (d, V) := (T.R.d, T.R.V)
   let masks := if d.threads.any (fun th => th.env.code.any fun (_, i) => i matches .activemask _) then
@@ -375,7 +375,8 @@ def domOf (T : Test) : List Nat :=
       warps.flatMap fun w => ((d.threads.filter fun th => (th.cta, th.env.tid / 32) == w).map (·.env.tid % 32)).sublists.map
         fun ls => ls.foldl (fun a l => a + 2 ^ l) 0
     else []
-  (T.R.lits ++ V.vars.flatMap (·.init) ++ T.values ++ masks ++ T.finals.map (·.2)).eraseDups
+  (T.R.lits ++ (V.vars.flatMap (·.init)).map Fin.val ++ T.values ++ masks ++ T.reads.flatMap (·.2.filterMap id) ++
+    T.finals.map (·.2)).eraseDups
 
 /-- The clusters holding a thread that reaches a `try_cancel`. -/
 def claimers (d : Decoded) : List Nat :=

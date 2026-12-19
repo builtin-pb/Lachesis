@@ -50,8 +50,8 @@ private theorem pack_choices (lo hi : Option Nat) (out : Nat) (hb : out < 2^32)
     cases hi <;> simp only [Nat.one_mul,hbf,hhi,Option.getD_none,Option.getD_some,can,beq_self_eq_true]
 
 theorem pack_total (x y : Nat) : ∃ w, outCvt.gives [x,y] w := by
-  let lo := bf16.round .rn false false (f32.ex false (bits y 0 32))
-  let hi := bf16.round .rn false false (f32.ex false (bits x 0 32))
+  let lo := bf16.round .rn false false (f32.ex false y)
+  let hi := bf16.round .rn false false (f32.ex false x)
   let v := lo.getD bf16.canon
   let u := hi.getD bf16.canon
   let out := v + 2^16*u
@@ -68,7 +68,6 @@ theorem pack_total (x y : Nat) : ∃ w, outCvt.gives [x,y] w := by
   refine ⟨out,?_⟩
   have ho : outCvt.apply [x, y] = out := by
     simp [AluOp.apply,outCvt,CvtSrc.ex,CvtSrc.bits,cvtFtz,out,v,u,hbits,lo,hi]
-    rfl
   have hu' : outCvt.unspec [x,y] =
       (if [lo,hi].all Option.isSome then none else some fun n =>
         decide (n < 2^(bf16.bits * [lo,hi].length)) &&

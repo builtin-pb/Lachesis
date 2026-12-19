@@ -6,6 +6,7 @@ The front end reads PTX text straight into a program of the model: each thread's
 
 - A kernel, an `.entry` of a `.ptx` module, is decoded once with no launch (`decodeKernelText`), and `KLaunch.prog` gives the program of every thread of a launch. A theorem about every launch therefore quantifies over `KLaunch`. A litmus file lists its threads and launch in its header (`readLitmus`).
 - Each statement is read by the form its instruction name selects, the longest name in the table the opcode begins with (`lookupForm`). A form reads each qualifier by the name PTX's syntax block spells and each operand at the type the block gives, and cites that block.
+- A module's device functions (`.func`) are inlined at each direct `call` (`readBody`): its arguments and returns are registers, and each `.param` variable of the call is a frame of bytes that only `ld.param` and `st.param` reach (`Bind.frame`). Recursion and indirect calls are refused by name.
 - Shared variables are placed at the addresses and alignments ptxas gives them, other variables in slots of their own (D-LAY), and each thread receives its launch: its indices, special registers, barriers and warp meetings (`Env`).
 - A polling or retry loop is recognized over the decoded lines and becomes one instruction that waits (`Loop.lean`). This is the front end's one premise about code patterns. A loop the front end does not recognize is a loop like any other, so a program that polls in it is never judged safe.
 

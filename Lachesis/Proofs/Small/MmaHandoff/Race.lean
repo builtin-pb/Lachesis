@@ -395,16 +395,16 @@ theorem grant_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
   have hbase : X.BasePath g i :=
     .tail (.tail (.tail (.single (.inl (hx.access_order hg ha0 (.inl (by norm_num)))))
       (.inr (.inl ⟨hsync, not_mbarInitFence_acc ha0⟩)))
-      (.inl ⟨Prog.po_own hro hbw' hf (.inl (by omega)), by simp [Exec.startsTcgen05, hbw'],
+      (.inl ⟨Prog.po_own hro hbw' hf (.inl (by omega)),
         by simp [Exec.tcAfterFence, hf]⟩))
-      (.inl ⟨Prog.po_own hro hf hi (.inl (by omega)), by simp [Exec.startsTcgen05, hf],
-        by simp [Exec.tcgen05, hf, hi, AsyncOp.tcgen05]⟩)
+      (.inl ⟨Prog.po_own hro hf hi (.inl (by omega)),
+        by simp [Exec.tcgen05, hf, hi, AsyncOp.tcgen05, AsyncOp.committed]⟩)
   have htm : X.space ly = .tmem := by
     obtain ⟨c, ln, col, rfl⟩ := hly
     rw [hx.space]
     rfl
   exact .inl ⟨(fun he => by subst he; rw [hy] at hg; cases hg),
-    .inl ⟨⟨g, i, .refl, .single ⟨⟨_, _, hy, rfl⟩, by simp [Exec.issueOf, hy]⟩, .single hbase⟩,
+    .inl ⟨⟨g, i, .refl, .single ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩, .single hbase⟩,
       (proxy_own hg).trans (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm).symm, .inl (proxy_own hg)⟩⟩
 
 set_option maxHeartbeats 4000000 in
@@ -586,7 +586,7 @@ theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
   have hql : X.SameFp q i0 := fun l => by simp [Exec.In, Exec.fp, hq, hi0, Ev.fp]
   have hrd : X.Reads q := by simp [Exec.Reads, Exec.acc?, hq, Op.reads]
   have hsA : sg ∈ ({sg} : Finset E) := Finset.mem_singleton_self sg
-  have hsync : X.Sync sg q := LemSync.handoff_sync h (harr sg hsA).2.1
+  have hsync : X.Sync sg q := LemSync.handoff_sync (harr sg hsA).2.1
     (by simp [Exec.rel, Exec.acc?, hsg, Access.signal, Op.rel]) hq (by simp [Exec.acq, Exec.acc?, hq, Op.mapR, Op.acq])
     (LemSync.mb_obs_all (da := fun _ => 1) (dt := fun _ => 0) h hw hi0 (init_cause hA hx hd h hi0 h00') harr hs
       (fun S hS => ⟨by simpa [c1] using Finset.card_le_card hS, by simp [MbState.txOk], .inl (by simp)⟩)
@@ -594,10 +594,10 @@ theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
         rw [← Finset.card_eq_sum_ones] at h1; rw [Finset.card_singleton, h1]; decide)) hq hql sg hsA)
     (hs sg hsA q hrd hql (not_init_own hq))
   have hrep : X.CompletedBy x sg := commit_reports (c := .mma a (128, 8) []) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
-    ⟨_, _, hxw, rfl⟩ rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg
+    (Exec.obj_unit hxw) rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg
   have hns : ¬X.IsMbarInitFence sg := fun ⟨_, _, _, h'⟩ => by rw [hsg] at h'; cases h'
   have hbase : X.BasePath sg g := (Sync.base hsync hns).trans (CausalPo.base ⟨Prog.po_own hro hq hg (.inl (by omega)),
-      by simp [Exec.startsTcgen05, hq], .inl (by simp [Exec.tcgen05, hq, hg])⟩)
+      .inl (by simp [Exec.tcgen05, hq, hg])⟩)
   have htm : X.space lx = .tmem := by
     obtain ⟨c, ln, col, rfl⟩ := hcell
     rw [hx.space]

@@ -71,7 +71,7 @@ theorem base_fed (hl : l ∈ FA4.slot c) : G.FedAt l := by
     | load hc ht h =>
       obtain ⟨_,x,_,hx,hne,hc⟩ := H.publish hc ht h
       have hxl : G.In x l := by rw [Exec.In,hx.fp]; exact hl
-      exact .inr (.inr ⟨x,hx.wr rfl,hxl,H.admitted.wf.co_init _ _ hinit hw (hx.wr rfl)
+      exact .inr (.inr ⟨x,hx.wr rfl,hxl,H.admitted.wf.co_init _ _ hinit (hx.wr rfl)
         ⟨l,hw',hxl⟩ (by rintro rfl; exact hx.ni hinit),hne,hc⟩)
     | store _ h =>
       obtain ⟨_,_,he⟩ := h

@@ -274,8 +274,9 @@ theorem plain_src (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i : E} 
 
 /-- **No read reads a leftover value**: every source of a read no object's step writes a number (`plain_src`). -/
 theorem no_leftover (hd : decodeKernelText text = .ok d) (h : X.Admitted) : ¬∃ i, X.ReadsLeftover i := by
-  rintro ⟨i, hr, hi, hobj, w, l, hrf, hwv⟩
-  obtain ⟨n, hn⟩ := plain_src hA hx hd h hr hi hobj hrf
+  rintro ⟨i, hobj, w, l, hrf, hwv⟩
+  have hr := (h.wf.rf_wf _ _ _ hrf).2.1
+  obtain ⟨n, hn⟩ := plain_src hA hx hd h hr hr.not_init hobj hrf
   rw [hn] at hwv
   cases hwv
 

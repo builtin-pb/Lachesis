@@ -46,19 +46,16 @@ theorem returns_slice (hs : ∀ x l, src x l ↔ x = w ∧ l ∈ ls)
     (parts : ∀ (i : Nat) l, ls[i]? = some l → (∃ p : Nat, (G.fp w)[p]? = some l) ∧
       ∀ p : Nat, (G.fp w)[p]? = some l → (Val.num n).part 8 p = (Val.num y).part 8 i) :
     G.Returns src ls (.num y) ∧ ∀ x, G.Returns src ls (.num x) → x = y := by
-  have nonobj : ∀ e l, src e l → (G.wv e).obj = false := by
-    intro e l h
-    rw [(hs _ _).mp h |>.1,hw]; rfl
   constructor
-  · refine ⟨fun ⟨e,l,h,ho⟩ => (Bool.false_ne_true ((nonobj _ _ h).symm.trans ho)).elim,
-      fun _ => ⟨⟨y, rfl, by rw [width_sum h8]; exact hyb⟩, ?_⟩⟩
-    intro e l i j x h hi hj hx
+  · refine .inr ⟨⟨y, rfl, by rw [width_sum h8]; exact hyb⟩, fun e l h => ?_⟩
     obtain ⟨rfl,hl⟩ := (hs _ _).mp h
+    refine ⟨by rw [hw]; rfl, fun i j x hi hj hx => ?_⟩
     rw [h8 _ hl,hw,(parts i l hi).2 j hj] at hx
     rwa [h8 _ hl]
   · intro x h
     have e : 2 ^ (8 * ls.length) = 256 ^ ls.length := by rw [pow_mul]; rfl
-    obtain ⟨⟨_,hm,hxb⟩,-⟩ := h.2 nonobj
+    rcases h with ⟨ho,_⟩ | ⟨⟨_,hm,hxb⟩,slices⟩
+    · cases ho
     obtain rfl := Val.num.inj hm
     have hy : y < 256 ^ ls.length := e ▸ hyb
     rw [width_sum h8,e] at hxb
@@ -69,7 +66,7 @@ theorem returns_slice (hs : ∀ x l, src x l ↔ x = w ∧ l ∈ ls)
     have hm := List.mem_of_getElem? hl
     obtain ⟨⟨p,hp⟩,hpart⟩ := parts i _ hl
     have hs' := (hs w _).mpr ⟨rfl,hm⟩
-    have hb := (h.2 nonobj).2 w _ i p (y / 256 ^ i % 256) hs' hl hp
+    have hb := (slices w _ hs').2 i p (y / 256 ^ i % 256) hl hp
       (by rw [h8 _ hm,hw,hpart p hp,part_eight])
     rw [h8 _ hm,part_eight] at hb
     exact Option.some.inj hb

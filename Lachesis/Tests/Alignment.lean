@@ -117,7 +117,7 @@ private theorem issue (hp : z.pc = 6) (hr : Run e (StrongWords.afterMask e 1) mi
 zero to x, contradicting the nonzero bit in the failing load. -/
 theorem no_failure : ¬program.Undefined := by
   refine StrongWords.no_echo (X := X) (Y := Y) two ?_ (fun _ _ h => peer h)
-    (by native_decide) (by decide) (by native_decide) (by native_decide) (by native_decide)
+    (by native_decide) (by native_decide) (by native_decide) (by native_decide)
   intro xs s h hz
   obtain ⟨hp,hs,v,n,rfl,load,big⟩ := (path h).2 hz
   refine ⟨⟨v,n,rfl,load,big,?_⟩,fun _ hl => issue hp hs hz hl⟩

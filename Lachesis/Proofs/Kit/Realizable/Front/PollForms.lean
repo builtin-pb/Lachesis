@@ -80,7 +80,7 @@ scoped macro "checkForms" : tactic => `(tactic|
   | with_reducible apply branches
   | with_reducible exact failed
   | with_reducible apply skip; intro x
-  | with_reducible apply returns; (try split_ifs) <;> simp [Output,Raw]
+  | with_reducible apply returns; (try split_ifs) <;> simp [Output,Raw,predInto]
   | with_reducible exact refused
   | with_reducible exact abort
   | dsimp only
@@ -95,14 +95,19 @@ theorem mixed_safe (o e m) : Emits (mixed o e m) := by
   checkForms
   all_goals rintro _ (⟨_, _, _, rfl⟩ | rfl) <;> trivial
 
-theorem flt_safe (o s t) : Emits (fltBin o s t) := by
-  unfold fltBin
+theorem flt_safe (o t) : Emits (fltArith o t) := by
+  unfold fltArith
   checkForms
   all_goals first | exact alu_safe _ _ _ | exact mixed_safe _ _ _
 
 theorem compare_safe (st v d) : Emits (Front.compare st v d) := by
   unfold Front.compare
   checkForms
+  all_goals first
+    | rintro _ (⟨_, rfl | rfl⟩ | rfl) <;> trivial
+    | rintro _ (⟨_, rfl | rfl⟩ | rfl | rfl) <;> trivial
+    | rintro _ (⟨_, _, rfl | rfl⟩ | rfl) <;> trivial
+    | rintro _ (⟨_, _, rfl | rfl⟩ | rfl | rfl) <;> trivial
 
 theorem mov_safe : Emits mov := by
   unfold mov

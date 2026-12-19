@@ -82,9 +82,9 @@ theorem Tile.bytes_some (hm : Tile m) (ho : m.Ok) (ha : m.base % 16 = 0)
     have hd (q : Nat) (h : q % 16 = 0) (w : Int) : w * (q : Int) % 16 = 0 := by
       have h' : (q : Int) % 16 = 0 := by omega
       rw [Int.mul_emod, h', Int.mul_zero]; rfl
-    have hb := hd _ ht.1 y
-    have hc := hd _ ht.2.1 z
-    have hr := hd _ ht.2.2 r
+    have hb := hd _ ht.1.2 y
+    have hc := hd _ ht.2.1.2 z
+    have hr := hd _ ht.2.2.2 r
     rw [hst]
     omega
   unfold Tmap.bytes

@@ -181,19 +181,12 @@ private theorem mma_index {x : Mma} {k : Nat} (ho : x.ok k) {r i s j}
       tmemAt x.d (x.dAt s j k).1 (x.dAt s j k).2) : r = s ∧ i = j := by
   have hm := ho
   simp only [Mma.ok,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hm
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨_,shape⟩,low⟩,hi'⟩,div⟩,_⟩,_⟩,_⟩,_⟩ := hm
-  rcases shape with ⟨rfl,hk⟩ | ⟨⟨rfl,hk⟩,_⟩
-  · have bound (r : Nat) (hr : r < x.m / 1) : x.dRow r < 128 := by
-      simp only [Mma.dRow,beq_iff_eq]
-      split <;> omega
-    have e : tmemAt x.d (x.dRow r) i = tmemAt x.d (x.dRow s) j := he
-    obtain ⟨row,col⟩ := placed_cell (bound r rr) (by omega) (bound s rs) (by omega) e
-    simp only [Mma.dRow] at row
-    exact ⟨by split_ifs at row <;> omega,col⟩
-  have hn : 0 < x.n ∧ x.n % 2 = 0 := by
-    split_ifs at low div <;> omega
-  rcases hk with h|h
-  · simp only [Mma.dAt,h,beq_self_eq_true,Bool.and_self,ite_true] at he
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨_,shape⟩,_⟩,low⟩,hi'⟩,div⟩,_⟩,_⟩,_⟩ := hm
+  by_cases special : k = 2 ∧ x.m = 128
+  · obtain ⟨rfl,h⟩ := special
+    have hn : 0 < x.n ∧ x.n % 2 = 0 := by
+      split_ifs at low div <;> omega
+    simp only [Mma.dAt,h,beq_self_eq_true,Bool.and_self,ite_true] at he
     have aux (m : Nat) (hm : m < x.n) :
         m / (x.n / 2) < 2 ∧ m % (x.n / 2) < 512 := by
       have pos : 0 < x.n / 2 := by omega
@@ -205,9 +198,18 @@ private theorem mma_index {x : Mma} {k : Nat} (ho : x.ok k) {r i s j}
     refine ⟨by omega,?_⟩
     have id := Nat.mod_add_div i (x.n / 2)
     rwa [col,same,Nat.mod_add_div,eq_comm] at id
-  · simp only [Mma.dAt,Mma.dRow,h,Nat.reduceBEq,Bool.and_false,
-      Bool.false_eq_true,ite_false] at he
-    exact placed_cell (by omega) (by omega) (by omega) (by omega) he
+  have bound (r : Nat) (hr : r < x.m / k) : x.dRow r < 128 := by
+    have pos : 0 < k := Nat.pos_of_ne_zero (by rintro rfl; simp at hr)
+    have lt : r < 128 := by
+      rcases shape with ⟨h,_⟩ | h <;> rw [h,Nat.mul_div_cancel _ pos] at hr <;> omega
+    simp only [Mma.dRow,beq_iff_eq]
+    split
+    next h => rw [h] at hr; have := Nat.div_le_self 64 k; omega
+    exact lt
+  simp only [Mma.dAt,Bool.and_eq_true,beq_iff_eq,special,ite_false] at he
+  obtain ⟨row,col⟩ := placed_cell (bound r rr) (by omega) (bound s rs) (by omega) he
+  simp only [Mma.dRow] at row
+  exact ⟨by split_ifs at row <;> omega,col⟩
 
 private theorem after_side (side : SideAt c u b) {n l}
     (hl : (do b.tm (← (ℓ.env d c t).locate (.sp .tmem) 1 n)) = some l) :

@@ -40,9 +40,7 @@ theorem ordered (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) (hx : (�
       exact ⟨_, _, _, _, _, u, he, rfl, fun v => by cases v <;> simp [Upd.eval]⟩
   have hms : G.MorallyStrong a b := by
     have hcta' : G.ctaOf a = G.ctaOf b := by rw [hx.own_cta he, hx.own_cta hb]; exact congrArg Fin.val hcta
-    refine Exec.MorallyStrong.of_acc he hb (.inr ⟨rfl, rfl, ?_, ?_⟩)
-    all_goals simp [Exec.ScopeIncludes, Exec.scope, Exec.scope?, Exec.acc?, he, hb, Op.scope?, hcta']
-  have haw : G.Writes a := by simp [Exec.Writes, Exec.acc?, he, Op.writes]
+    exact Exec.MorallyStrong.of_cta he hb hcta' rfl rfl
   have hz' : G.AtomicWith z b := by
     obtain ⟨_, _, _, _, _, he'⟩ := hz
     exact Exec.AtomicWith.of_obj he' hb rfl rfl
@@ -52,9 +50,9 @@ theorem ordered (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) (hx : (�
     rcases hco with rfl | hco
     · exact .single hhop
     · exact .tail (hfp.chain ha a ((hA a).2 ⟨_, _, _, _, _, he⟩) z ((hA z).2 hz) hco) hhop
-  have hs : G.Sync a b := Exec.Sync.of_obs (.inr ⟨hobs, hms⟩) haw
+  have hs : G.Sync a b := Exec.Sync.of_obs (.inr ⟨hobs, hms⟩)
     (by simp [Exec.rel, Exec.acc?, he, Op.rel])
-    (Exec.heads_own hb rfl (ha.blocks_answers hb rfl) (by simp [Op.query]))
+    (Exec.heads_own hb rfl (by simp [Op.query]))
     (by simp [Exec.acq, Exec.acc?, hb, Op.acq]) hms hne
   exact .single (.inr (.inl ⟨hs, Exec.not_mbarInitFence_acc he⟩))
 

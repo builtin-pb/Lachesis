@@ -9,7 +9,8 @@ the program it means, the values it gives (`Runner.summary`: the faults found an
 the neighbours it still does not read.
 
 * **`call` to a CUDA runtime function** (D-RT, `Front.runtime`): `vprintf` no line, `__assertfail` a `trap`; their
-  `.extern .func` prototypes read and dropped; any other callee or `.func` refused by name.
+  `.extern .func` prototypes read and dropped; any other `.extern .func`, and a callee neither one nor the module's
+  (`Tests/FrontCall.lean`), refused by name.
 * **`brkpt`** (S:46281–46299): a `trap`.
 * **`%envreg<32>`** (S:47557–47585): any 32-bit value (`varying`).
 * **`redux.sync.{min,max}{.abs}{.NaN}.f32`** (S:28554–28555, S:28575–28584): the `.f32` pick over the lanes, `.abs` of
@@ -69,19 +70,16 @@ def assertBlock (call : String) : String :=
   kcode (pkern ("  setp.eq.u32 %p1, %r1, 0;\n" ++ assertBlock "  @%p1 trap;\n"))
 -- a guarded `vprintf` lowers to no line, its guard read by none: refused (`readStmt`)
 #guard verdict (pkern ("  setp.eq.u32 %p1, %r1, 0;\n" ++ printBlock "  @%p1 call.uni (retval0), vprintf, (param0, param1);\n")) == "refused"
--- any other callee, a direct one or an indirect call's register, refused by name; so is any other prototype or `.func`
+-- any other callee, a direct one or an indirect call's register, refused by name; so is any other prototype
 #guard verdict (pkern "  call.uni f, (%rd1);\n") == "refused"
 #guard verdict (pkern (printBlock "  call.uni (retval0), %rd1, (param0, param1), proto;\n")) == "refused"
 #guard verdict (head ++ ".extern .func  (.param .b64 r) malloc\n(\n  .param .b64 n\n)\n;\n" ++ entry "") == "refused"
-#guard verdict (head ++ ".visible .func vprintf()\n{\n  ret;\n}\n" ++ entry "") == "refused"
 #guard verdict (head ++ ".extern .func vprintf (.param .b64 a, .param .b64 b)\n" ++ entry "") == "fail"
--- a call's argument (`Bind.arg`) is written only by `st.param`, as no line: read back, its address taken, or a kernel
--- parameter written, refused by name; a guarded `st.param` (S:18340–18341) lowers to no line, refused
-#guard verdict (pkern "  {\n  .param .b32 retval0;\n  ld.param.b32 %r1, [retval0];\n  }\n") == "refused"
+-- a call's `.param` variable (`Bind.frame`): its address taken, or a kernel parameter written, refused by name; so is
+-- a guarded `st.param` (S:18340–18341)
 #guard verdict (pkern "  {\n  .param .b64 param0;\n  mov.u64 %rd2, param0;\n  }\n") == "refused"
 #guard verdict (pkern "  st.param.b64 [p], %rd1;\n") == "refused"
 #guard verdict (pkern "  {\n  .param .b64 param0;\n  setp.eq.u32 %p1, %r1, 0;\n  @%p1 st.param.b64 [param0], %rd1;\n  }\n") == "refused"
-#guard kcode (pkern "  {\n  .param .align 8 .b8 param0[16];\n  st.param::func.v2.b64 [param0+8], {%rd1, %rd2};\n  }\n") == kcode (kern "")
 -- a runtime callee with an operand after its argument list (an indirect call's table) is not read
 #guard verdict (pkern (printBlock "  call.uni (retval0), vprintf, (param0, param1), proto;\n")) == "fail"
 -- a register or another variable as the return or an argument (S:26466–26467) refused by name: a register's value
@@ -125,6 +123,9 @@ theorem assert_reached_bad : summary (assertLitmus 0) = some (["undefined"], tru
 #guard verdict (kern "  add.u32 %r1, %envreg1, 1;\n") == "fail"
 -- a declaration naming one is refused (`Decl.of`)
 #guard verdict (kern "  .reg .b32 %envreg3;\n") == "refused"
+-- S:4283–4298. Each expanded name counts. ptxas 12.9 and 13.3 read back the value written to %envreg0.
+#guard verdict (kern "  .reg .b32 %envreg<1>;\n  mov.u32 %envreg0, 5;\n  mov.u32 %r1, %envreg0;\n") == "refused"
+#guard verdict (kern "  .reg .b32 %other<1>;\n  mov.u32 %other0, 5;\n  mov.u32 %r1, %other0;\n") == "read"
 
 /-! ## `redux.sync` on `.f32`, and every reduction's lone offer -/
 
@@ -202,13 +203,15 @@ theorem redux_lone_values :
 /-! ## `.weak .entry` -/
 
 -- an entry's linkage names the same body (S:49866–49868, S:49894–49899): `.weak` decodes to `.visible`'s code, and so
--- does an entry with neither; `.weak .func` stays refused (S:48558), `.extern .entry` with a body is not read
+-- does an entry with neither; so a `.weak .func` is read as the module's function (`Tests/FrontCall.lean`), and
+-- `.extern .entry` with a body is not read
 #guard verdict ((kern "  st.shared.u64 [tile], %rd1;\n").replace ".visible .entry" ".weak .entry") == "read" &&
   kcode ((kern "  st.shared.u64 [tile], %rd1;\n").replace ".visible .entry" ".weak .entry") ==
     kcode (kern "  st.shared.u64 [tile], %rd1;\n") &&
   kcode ((kern "  st.shared.u64 [tile], %rd1;\n").replace ".visible .entry" ".entry") ==
     kcode (kern "  st.shared.u64 [tile], %rd1;\n")
-#guard verdict (head ++ ".weak .func f()\n{\n  ret;\n}\n" ++ entry "") == "refused"
+#guard kcode (head ++ ".weak .func f()\n{\n  ret;\n}\n" ++ entry "  call f;\n") ==
+  kcode (head ++ ".visible .func f()\n{\n  ret;\n}\n" ++ entry "  call f;\n")
 #guard verdict ((kern "").replace ".visible .entry" ".extern .entry") == "fail"
 
 /-! ## `isspacep` -/
@@ -289,11 +292,9 @@ theorem isspacep_blocks :
 
 -- `localGeneric - 1` is the address the fourth case names
 #guard localGeneric - 1 = 17592186044415
--- `.const`, whose window the front end does not place, so `.global`, and `.param{::entry}`, refused by name; a space
--- twice, or none, not read
+-- `.const`, whose window the front end does not place, and so `.global`, refused by name (`.param{::entry}` read:
+-- `Tests/FrontForms.lean`); a space twice, or none, not read
 #guard verdict (kern "  isspacep.global %p1, %rd1;\n") == "refused"
-#guard verdict (kern "  isspacep.param %p1, %rd1;\n") == "refused"
-#guard verdict (kern "  isspacep.param::entry %p1, %rd1;\n") == "refused"
 #guard verdict (kern "  isspacep.const %p1, %rd1;\n") == "refused"
 #guard verdict (kern "  isspacep.local.shared %p1, %rd1;\n") == "fail"
 #guard verdict (kern "  isspacep %p1, %rd1;\n") == "fail"

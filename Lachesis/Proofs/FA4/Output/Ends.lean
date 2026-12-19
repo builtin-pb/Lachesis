@@ -47,7 +47,7 @@ theorem terminal (hls : bytesAt ℓ a k = some ls) (hn : ¬G.IsInit w) (hw : G.W
   have before (l) (hl : l ∈ ls) (e) (he : G.Writes e) (hi : G.In e l) :
       w = e ∨ G.co e w := by
     by_cases h : G.IsInit e
-    · exact .inr (H.admitted.wf.co_init _ _ h he hw ⟨l,hi,hf l hl⟩ (by rintro rfl; exact hn h))
+    · exact .inr (H.admitted.wf.co_init _ _ h hw ⟨l,hi,hf l hl⟩ (by rintro rfl; exact hn h))
     obtain ⟨i,j,rfl⟩ := bytesAt.heap hls hl
     exact .inl (H.unique hn hw (hf _ hl) h he hi)
   constructor

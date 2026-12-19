@@ -81,8 +81,7 @@ theorem wait_info (ht : Trace d f) (hx : Prefix (ℓ.prog d) runs G) (h : G.Admi
       (by simp [Exec.Reads,Exec.acc?,hev,Op.reads]) (.inr ⟨rfl,by change 2 < 3; decide⟩) hget
     refine ⟨a,rfl,⟨hk,t,p,_,rfl,hl,rfl,⟨i,_,(List.getElem?_eq_some_iff.mp hr).1,hp,ha⟩⟩,?_,
       t,(t,i),3,[.bar t.1.val id'],.cta,v,?_⟩
-    · exact h.base_cause (hx.events.access_order ha hev (.inr ⟨rfl,by change 2 < 3; decide⟩)).base
-        (Exec.not_init_own ha) (Exec.proxy_own ha) (Exec.proxy_own hev)
+    · exact h.base_cause (hx.events.access_order ha hev (.inr ⟨rfl,by change 2 < 3; decide⟩)).base (Exec.proxy_own ha) (Exec.proxy_own hev)
     · simpa [Exec.rv,Exec.acc?,ha,Op.rv?] using hev
 
 end Lachesis.FA4.Protocol

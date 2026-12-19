@@ -334,7 +334,7 @@ theorem param_read (hL : ∀ th, Prog.Later (((launch G B D pin ppart pctr pout 
     refine Warp.param_reads hD.paired (by simpa [hd, Except.toOption] using names) (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
     rw [hx.space]
     exact hsp l (by simpa [Exec.In, Exec.fp, Ev.fp, hr] using (hadm.wf.rf_wf w l r hrf).2.2.2)
-  obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr (by omega) hinit hsrc
+  obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr hinit hsrc
   refine ⟨y, hy1, ?_⟩
   rw [hlen, show (256 : Nat) ^ 8 = 2 ^ 64 by norm_num, Nat.mod_eq_of_lt harg] at hy2; exact hy2
 

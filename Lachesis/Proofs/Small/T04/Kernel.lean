@@ -2131,9 +2131,7 @@ theorem param_read (hL : ∀ th, Prog.Later (((KLaunch.line G B D args allocs).p
       (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
     rw [hx.space]
     exact space_param hd hq b
-  obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr
-    (by simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl | rfl <;> simp [Var.locs]) (KLaunch.init_locs hfind) hsrc
+  obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr (KLaunch.init_locs hfind) hsrc
   refine ⟨y, hy1, ?_⟩
   rw [hy2]
   apply Nat.mod_eq_of_lt
@@ -2288,8 +2286,9 @@ theorem no_leftover (hb : Buffers G B args allocs) (i : E) : ¬X.ReadsLeftover i
   have hD := KDecoded.is_of decoded hd
   have hb' := hb
   obtain ⟨pin, pout, n, Ai, Ao, rfl, hAi, -, -, -, hbi, hti, hini, -, -, -, hGB⟩ := hb'
-  rintro ⟨hr, hi, hobj, w, l, hrf, hwv⟩
-  obtain ⟨hw, -, hwl, hil⟩ := hadm.wf.rf_wf w l i hrf
+  rintro ⟨hobj, w, l, hrf, hwv⟩
+  obtain ⟨hw, hr, hwl, hil⟩ := hadm.wf.rf_wf w l i hrf
+  have hi := hr.not_init
   rcases ev_rec hd hℓ hdyn hrun hx i with hii | ⟨th, j, k, x, r, h, hr', sg, hsg, hxs⟩
   · exact hi hii
   cases x with

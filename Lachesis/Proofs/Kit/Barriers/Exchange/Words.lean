@@ -103,18 +103,16 @@ variable {I : Ids} {E : Type} {G : Exec I E} {r w : E} {x y k off : Nat}
 
 include h
 
-theorem loaded_slice (hr : G.Reads r) (nr : ¬G.IsInit r)
+theorem loaded_slice (hr : G.Reads r)
     (hw : G.wv w = .num x)
     (source : ∀ l, G.In r l → G.rf w l r)
     (size : (G.fp r).length = k)
     (slice : ∀ i l, (G.fp r)[i]? = some l → (G.fp w)[off+i]? = some l ∧ (G.space l).bits = 8)
     (load : Loaded k (G.rv r) y) : y = x / 256^off % 256^k := by
-  have data : ∀ a l, G.rf a l r → (G.wv a).obj = false := by
-    intro a l ha
-    have eq := h.wf.rf_unique _ _ _ _ ha (source l (h.wf.rf_wf _ _ _ ha).2.2.2)
-    rw [eq,hw]
-    rfl
-  obtain ⟨⟨n,hn,_⟩,bytes⟩ := (h.wf.rv_wf r hr nr).2 data
+  rcases h.wf.rv_wf r hr with ⟨ho,a,l,ha,hv⟩ | ⟨⟨n,hn,_⟩,bytes⟩
+  · have eq := h.wf.rf_unique _ _ _ _ ha (source l (h.wf.rf_wf _ _ _ ha).2.2.2)
+    rw [hv,eq,hw] at ho
+    cases ho
   rw [hn] at load
   change y = n % 2^(8*k) at load
   rw [load,pow_mul]
@@ -123,8 +121,8 @@ theorem loaded_slice (hr : G.Reads r) (nr : ¬G.IsInit r)
   rw [← size] at hi
   have pos := List.getElem?_eq_getElem hi
   obtain ⟨atW,width⟩ := slice i _ pos
-  have piece := bytes w _ i (off+i) (x / 256^(off+i) % 256)
-    (source _ (List.getElem_mem hi)) pos atW (by rw [hw,width,part_eight])
+  have piece := (bytes w _ (source _ (List.getElem_mem hi))).2 i (off+i) (x / 256^(off+i) % 256)
+    pos atW (by rw [hw,width,part_eight])
   rw [width,hn,part_eight] at piece
   rw [Nat.div_div_eq_div_mul,← pow_add]
   exact Option.some.inj piece
@@ -139,13 +137,13 @@ theorem loaded_pair {a b : E} {lo hi : Nat}
       (G.fp r).length = k ∧ ∀ l, G.In r l → G.rf w l r)
     (low : Loaded k (G.rv a) lo) (high : Loaded k (G.rv b) hi) :
     cat (8*k) hi lo = x ∧ lo = bits x 0 (8*k) ∧ hi = bits x (8*k) (8*k) := by
-  obtain ⟨ha,na,sa,srca⟩ := elem a (by simp)
-  obtain ⟨hb,nb,sb,srcb⟩ := elem b (by simp)
-  have left := h.loaded_slice (off := 0) ha na hw srca sa (fun i l hit => by
+  obtain ⟨ha,-,sa,srca⟩ := elem a (by simp)
+  obtain ⟨hb,-,sb,srcb⟩ := elem b (by simp)
+  have left := h.loaded_slice (off := 0) ha hw srca sa (fun i l hit => by
     have atW : (G.fp w)[0+i]? = some l := by
       rw [fp,Nat.zero_add,List.getElem?_append_left (List.getElem?_eq_some_iff.mp hit).1,hit]
     exact ⟨atW,bytes l (List.mem_of_getElem? atW)⟩) low
-  have right := h.loaded_slice (off := k) hb nb hw srcb sb (fun i l hit => by
+  have right := h.loaded_slice (off := k) hb hw srcb sb (fun i l hit => by
     have atW : (G.fp w)[k+i]? = some l := by
       rw [fp,List.getElem?_append_right (by omega),sa,Nat.add_sub_cancel_left,hit]
     exact ⟨atW,bytes l (List.mem_of_getElem? atW)⟩) high

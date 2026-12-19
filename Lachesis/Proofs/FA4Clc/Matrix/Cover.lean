@@ -39,7 +39,7 @@ private theorem Acc.cover (h : Acc f G t i e b (output col) j)
   obtain ⟨a,hg',hp⟩ := first
   have hv := prior_reached (H.matrix.first a (output col) h.engine) h.point.reached hp
   obtain ⟨q,x,hy,ha,hw,hl⟩ := H.accumulator h.engine hv hrow hcol (hg'.trans hg) rfl
-  exact H.handoffs.earlier h hx ho hy ha hw hl hg' hp
+  exact H.handoffs.earlier h ho hy ha hw hl hg' hp
 
 private theorem Move.cover (h : Move f G t i e b j op row col)
     (hx : Touch f G t p i e) (hy : op.output = output col)
@@ -50,7 +50,7 @@ private theorem Move.cover (h : Move f G t i e b j op row col)
   obtain ⟨p',hr,hp,-⟩ := h.published H hu
   have hm := prior_reached (H.matrix.first b op.output hu) hr (hp 0 (by decide))
   obtain ⟨q,x,hx',ha,hw,hl⟩ := H.accumulator hu hm hrow hcol hg hy.symm
-  exact ⟨_,_,_,_,hx',hw,hl,(hv.acc ha hx'.body rfl le_rfl).base hx.body hx.issued⟩
+  exact ⟨_,_,_,_,hx',hw,hl,(hv.acc ha hx'.edge.1 rfl le_rfl).base hx.edge.1 hx.edge.2⟩
 
 private theorem Feed.pack_reached (h : Feed f G t i e b j col) (ht : Soft b u) :
     f.reached u (b.lane .pack (j/2)) := by
@@ -79,7 +79,7 @@ private theorem Feed.cover (h : Feed f G t i e b j col)
   have hc := h.cols
   obtain ⟨q,x,hx',ha,hw,hl⟩ :=
     hs.writer H (by omega : j/2 < 4) hp (by omega : u.2.val%128 = row) (col := col) (by omega) (by omega)
-  exact ⟨_,_,_,_,hx',hw,hl,(ha.before_feed H hx'.body h rfl le_rfl).base hx.body hx.issued⟩
+  exact ⟨_,_,_,_,hx',hw,hl,(ha.before_feed H hx'.edge.1 h rfl le_rfl).base hx.edge.1 hx.edge.2⟩
 
 theorem Execution.cover (hi : G.issueOf e = some i) (hl : G.In e (.cell w.home row col))
     (hr : G.Reads e) :
@@ -91,6 +91,6 @@ theorem Execution.cover (hi : G.issueOf e = some i) (hl : G.In e (.cell w.home r
     · exact ha.cover H h hrow
     · exact ha.cover H h hy hrow hcol hg
   obtain ⟨_,_,_,_,hw,hwr,hx,ne,hb⟩ := H.handoffs.covered h hl hr hc
-  exact ⟨_,_,hw.issued,hwr,hx,ne,hb⟩
+  exact ⟨_,_,hw.edge.2,hwr,hx,ne,hb⟩
 
 end Lachesis.FA4Clc.Proof.Matrix

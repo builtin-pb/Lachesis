@@ -63,8 +63,8 @@ private theorem decode_desc {off lead : Nat} (ho : off < 16384) (hl : lead < 163
   have hb₂ : bits v 46 3 = 1 := by unfold bits; omega
   have hb₃ : bits v 52 9 = 0 := by unfold bits; omega
   have hw : bits v 61 3 = 2 := by unfold bits; omega
-  have hx : bits v 0 15 = off := by unfold bits; omega
-  have hy : bits v 16 15 = lead := by unfold bits; omega
+  have hx : bits v 0 14 = off := by unfold bits; omega
+  have hy : bits v 16 14 = lead := by unfold bits; omega
   have hz : bits v 32 14 = 64 := by unfold bits; omega
   have hb : bits v 49 3 = 0 := by unfold bits; omega
   change Desc.of v = _
@@ -100,7 +100,7 @@ theorem kmajor_byte (c : Nat) (ha : base % 16 = 0) (hb : base+32768 ≤ 232448)
   have hx := Desc.offsets_byte ⟨16*off,16,1024,0,128⟩ .f16 false hr hk hq
   change _[32*r+2*k+q]? = _ at hx
   rw [hx]
-  simp only [Option.map_some,Desc.address,MmaKind.bytes, Bool.false_eq_true,
+  simp only [Option.map_some,Desc.address,MmaKind.bytes,MmaKind.bits, Bool.false_eq_true,
     show (128 : Nat) ≠ 0 by decide,↓reduceIte]
   let l := 1024+(base+16384*(j/4)) + 128*r + 2*(16*(j%4)+k)
   have he : 16*off+1024*(r/8)+128*(r%8)+2*k = l := by unfold off l; omega

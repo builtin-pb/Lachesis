@@ -100,13 +100,13 @@ private theorem tile_window {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Op
   have ⟨ok,_,_⟩ := (Option.guard_eq_some' u).mp hg
   let n (b : Axis) := (b.box + b.step - 1) / b.step
   let qs := m.axes.foldr (fun b qs => qs.flatMap fun q => (List.range (n b)).map (· :: q)) [[]]
-  have pos : 0 < a.stride ∧ 0 < a.box ∧ 0 < a.step := by
+  have pos : 0 < a.stride ∧ 0 < a.box := by
     simpa only [decide_eq_true_eq] using List.all_eq_true.mp ok.2.1 a (List.mem_of_head? ha)
   have hn : 0 < n a := by
     have hs := ok.2.2.2.2
     rw [ha] at hs
     simp only [Option.any_some,decide_eq_true_eq] at hs
-    simpa [n,hs.1] using pos.2.1
+    simpa [n,hs.1] using pos.2
   have same := elements (count := qs.length) (sh := sh) ok hn pos.1 (hm a ha)
   dsimp only at same
   have all := same (by

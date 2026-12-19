@@ -16,7 +16,9 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
 
 theorem Context.local_word (h : Context d f G) (ha : G.In a l) (hl : ¬OffWord l) :
     ¬G.Remote a l := by
-  rintro ⟨_,hi,_,hsp,hn⟩
+  intro remote
+  have hi := remote.not_init
+  obtain ⟨_,_,hsp,hn⟩ := remote
   obtain ⟨c,w,hm,ht⟩ := h.locate hi ha hl
   cases w with
   | bar id =>

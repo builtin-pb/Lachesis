@@ -142,7 +142,7 @@ theorem last_write (h : G.Admitted) (hw : ∀ w, G.Writes w → G.In w l → G.I
   have hwi0 : G.Writes w0 := by obtain ⟨l', v', h0⟩ := hw0; simp [Exec.Writes, Exec.acc?, h0]
   -- an initial value is coherence-before every other write of the location
   have hfirst : ∀ w x, G.IsInit w → G.Writes w → G.Writes x → G.In w l → G.In x l → w ≠ x → G.co w x :=
-    fun w x hi hw' hx hl hl' hne => h.wf.co_init w x hi hw' hx ⟨l, hl, hl'⟩ hne
+    fun w x hi hw' hx hl hl' hne => h.wf.co_init w x hi hx ⟨l, hl, hl'⟩ hne
   by_cases hne : A.Nonempty
   · obtain ⟨a, ha, hmax⟩ := A.exists_max_image (fun a => (A.filter (G.co · a)).card) hne
     obtain ⟨hwa, hla⟩ := hA a ha

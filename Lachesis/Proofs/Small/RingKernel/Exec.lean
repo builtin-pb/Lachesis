@@ -598,11 +598,8 @@ theorem at_empty {e : E} {l : Loc} {w : Nat} (hl : X.In e l) (hw : l ∈ mb "emp
 theorem strong_cta {a b : E} {t t' : Th B p n allocs} {r r' : Th B p n allocs × Nat} {k k' : Nat} {fp : List Loc}
     {x y : Op Empty .thread} (ha : X.ev a = .own t r k (.acc ⟨fp, x⟩)) (hb : X.ev b = .own t' r' k' (.acc ⟨fp, y⟩))
     (hxs : x.scope? = some .cta) (hys : y.scope? = some .cta) : X.MorallyStrong a b :=
-  MorallyStrong.of_acc ha hb (.inr ⟨by simp [hxs], by simp [hys], by
-    simp [Exec.ScopeIncludes, Exec.scope, Exec.scope?, ha, hxs, (hx.own_cta ha).trans (KLaunch.one_cta _),
-      (hx.own_cta hb).trans (KLaunch.one_cta _), Exec.acc?], by
-    simp [Exec.ScopeIncludes, Exec.scope, Exec.scope?, hb, hys, (hx.own_cta ha).trans (KLaunch.one_cta _),
-      (hx.own_cta hb).trans (KLaunch.one_cta _), Exec.acc?]⟩)
+  MorallyStrong.of_cta ha hb (by rw [hx.own_cta ha, hx.own_cta hb, KLaunch.one_cta, KLaunch.one_cta])
+    (by simp [hxs]) (by simp [hys])
 
 /-! ## The barrier -/
 
@@ -653,7 +650,7 @@ theorem bar_word :
   · obtain ⟨u, h⟩ := arr_R hd hB2 hB hrun hx ha
     obtain ⟨u', h'⟩ := arr_R hd hB2 hB hrun hx ha'
     exact (ev_shape hd hB2 hB hrun).acc_unique hx h h'
-  · rw [Finset.filter_true_of_mem fun t _ => cta_zero hd hB2 hB hrun hx t]; exact KLaunch.line_one_weight_sum
+  · simp only [cta_zero hd hB2 hB hrun hx, eq_self, Finset.filter_true]; exact KLaunch.line_one_weight_sum
 
 /-- **The barrier orders thread 0's accesses before it before every reader's after it**: the reader's wait saw every
 thread arrive (`BarWord.arrived`), thread 0 among them after its accesses (`BarWord.publish`). -/
@@ -884,7 +881,7 @@ theorem param_n (hadm : X.Admitted) {r : E} {t : Th B p n allocs}
     N = n % 2 ^ 32 := by
   have hsrc := plain_src hd hB2 hB hrun hx hadm (by unfold pl; split <;> omega) hr fun l hl => by
     simp only [p1, List.mem_map, List.mem_range] at hl; obtain ⟨j, -, rfl⟩ := hl; exact rfl
-  obtain ⟨y, rfl, hy2⟩ := load_of_inits hx hadm hr (by simp [p1]) (init_p1 hd) hsrc
+  obtain ⟨y, rfl, hy2⟩ := load_of_inits hx hadm hr (init_p1 hd) hsrc
   simp only [Loaded] at hN
   have h4 : p1.length = 4 := rfl
   rw [h4] at hy2
@@ -979,7 +976,7 @@ theorem param_p (hL : ∀ th, Prog.Later (((launch B p n allocs).prog d).env th)
       (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
     rw [hx.space]
     exact Warp.param_space (v := params[0]) (by rw [hD.params]; simp [params]) j
-  obtain ⟨y, rfl, hy2⟩ := load_of_inits hx.upTo hadm hr (by simp [p0]) (init_p0 hd) hsrc
+  obtain ⟨y, rfl, hy2⟩ := load_of_inits hx.upTo hadm hr (init_p0 hd) hsrc
   simp only [Loaded] at hq
   have h8 : p0.length = 8 := rfl
   rw [h8, show (256 : Nat) ^ 8 = 2 ^ (8 * 8) by norm_num, Nat.mod_eq_of_lt (show p < 2 ^ (8 * 8) by simpa using hp64)]
@@ -1060,7 +1057,7 @@ theorem load_val (hadm : X.Admitted) (hc : ((launch B p n allocs).prog d).Comple
     simp only
     rw [show (30 + 18 * m - 18) / 36 = m / 2 by omega, show 2 * (m / 2) + m % 2 = m by omega, ← par1]
     exact hq
-  have hcause : X.Cause st ld := hadm.base_cause hfill (not_init_own hst) (proxy_own hst) (proxy_own hld)
+  have hcause : X.Cause st ld := hadm.base_cause hfill (proxy_own hst) (proxy_own hld)
   have hne : st ≠ ld := by rintro rfl; rw [hst] at hld; simp at hld
   obtain ⟨-, hv⟩ := read_between hadm (by simp [Exec.Reads, Exec.acc?, hld, Op.reads]) (not_init_own hld)
     (not_nc_acc hld) (by simp [Exec.Writes, Exec.acc?, hst, Op.writes]) (not_init_own hst)
@@ -1078,7 +1075,7 @@ theorem load_val (hadm : X.Admitted) (hc : ((launch B p n allocs).prog d).Comple
           obtain ⟨q', vq', hq'⟩ := prod_wait_ev hd hB2 hB hrun hx.upTo ht0 (m := m + 2) he (by omega)
           refine .inr (hadm.base_cause (hR.free hadm ((hAE ae).2 ⟨t, ht, m, _, rfl, hae⟩) (k := ()) (q := q')
             ⟨t0, ht0, vq', ?_⟩ (hx.access_order hld hae (.inl (by omega)))
-            (hx.access_order hq' he (.inl (by omega)))) (not_init_own hld) (proxy_own hld) (proxy_own he))
+            (hx.access_order hq' he (.inl (by omega)))) (proxy_own hld) (proxy_own he))
           rw [useOf_own X hae]
           simp only
           rw [show 2 * ((26 + 18 * m - 18) / 36 + 1) + m % 2 = m + 2 by omega,
@@ -1260,8 +1257,7 @@ theorem fill_cause (hadm : X.Admitted) {st ld : E} {t0 t : Th B p n allocs} {w m
   obtain rfl := KLaunch.line_th_eq (ht0''.trans ht0.symm)
   obtain rfl : m'' = m' := by omega
   exact hadm.base_cause (hR.fill hadm ha1 (k := ⟨t, ht⟩) (q := q) (by rw [hua]; exact hqF)
-    (hx.access_order hst ha1e (.inl (by omega))) (hx.access_order hq hld (.inl (by omega))))
-    (not_init_own hst) (proxy_own hst) (proxy_own hld)
+    (hx.access_order hst ha1e (.inl (by omega))) (hx.access_order hq hld (.inl (by omega)))) (proxy_own hst) (proxy_own hld)
 
 /-- **A slot's store and load are ordered**, in an admitted execution of runs stopped anywhere: thread 0's store of
 round `m'` is caused before a reader's load of a round `m ≥ m'` of the slot (`fill_cause`), and after its load of a round
@@ -1295,8 +1291,7 @@ theorem slot_order (hadm : X.Admitted) {st ld : E} {t0 t : Th B p n allocs} {w m
     simp only at hu2
     obtain rfl : m'' = m := by omega
     exact hadm.base_cause (hR.free hadm ha2 (k := ()) (q := q') (by rw [hua]; exact hqE)
-      (hx.access_order hld ha2e (.inl (by omega))) (hx.access_order hq' hst (.inl (by omega))))
-      (not_init_own hld) (proxy_own hld) (proxy_own hst)
+      (hx.access_order hld ha2e (.inl (by omega))) (hx.access_order hq' hst (.inl (by omega)))) (proxy_own hld) (proxy_own hst)
   · -- an earlier or the same round's store: before thread 0's arrive of its round
     exact .inl (fill_cause hd hB2 hB hrun hx hadm ht0 hm' hst ht rfl hld hle)
 
@@ -1352,8 +1347,9 @@ theorem no_race (hadm : X.Admitted) (hℓ : (launch B p n allocs).Admits d) {a o
     · cases x with
       | acc a => obtain ⟨fp, a⟩ := a; exact ⟨t, i, k, j, fp, a, h, hsh⟩
       | _ => simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, h] at hm
-  rintro ⟨l, e1, e2, hne, hm1, hm2, hi1, hi2, hl1, hl2, hwr, -, hat, hc1, hc2⟩
-  obtain ⟨t1, i1, k1, j1, fp1, a1, h1, hs1⟩ := hacc e1 hm1 hi1
+  rintro ⟨l, e1, e2, hwr, hm2, hi1, hi2, hl1, hl2, hu, hat, hc1, hc2⟩
+  have hne := Exec.ne_of_conflict hi1 hu hat
+  obtain ⟨t1, i1, k1, j1, fp1, a1, h1, hs1⟩ := hacc e1 (.inr hwr) hi1
   obtain ⟨t2, i2, k2, j2, fp2, a2, h2, hs2⟩ := hacc e2 hm2 hi2
   have hl1' : l ∈ fp1 := by simpa [Exec.In, Exec.fp, h1, Ev.fp] using hl1
   have hl2' : l ∈ fp2 := by simpa [Exec.In, Exec.fp, h2, Ev.fp] using hl2
@@ -1372,7 +1368,7 @@ theorem no_race (hadm : X.Admitted) (hℓ : (launch B p n allocs).Admits d) {a o
   · -- both before their barriers: a write there is thread 0's `init`, the other a reader's parameter load
     rcases stage_pre hs1 hp1 with ⟨hf1, hw1⟩ | ⟨ht1, nm1, w1, c1', hnm1, rfl, rfl⟩ <;>
     rcases stage_pre hs2 hp2 with ⟨hf2, hw2⟩ | ⟨ht2, nm2, w2, c2', hnm2, rfl, rfl⟩
-    · rcases hwr with h | h <;> simp [Exec.Writes, Exec.acc?, h1, h2, hw1, hw2] at h
+    · simp [Exec.Writes, Exec.acc?, h1, hw1] at hwr
     · rcases hf1 with rfl | rfl <;> simp only [p0, p1, List.mem_map, List.mem_range] at hl1' <;>
         obtain ⟨j, -, rfl⟩ := hl1' <;> simp [mb] at hl2'
     · rcases hf2 with rfl | rfl <;> simp only [p0, p1, List.mem_map, List.mem_range] at hl2' <;>
@@ -1455,7 +1451,7 @@ theorem no_race (hadm : X.Admitted) (hℓ : (launch B p n allocs).Admits d) {a o
       · rcases slot_order hd hB2 hB hrun hx hadm ht2 hm2 h2 ht1 hm1 h1 with h | h
         · exact hc2 h
         · exact hc1 h
-      · rcases hwr with h | h <;> simp [Exec.Writes, Exec.acc?, h1, h2, Op.writes] at h
+      · simp [Exec.Writes, Exec.acc?, h1, Op.writes] at hwr
     · have h := hpl2 _ hl2'
       simp only [sl, List.mem_map] at hl1'
       obtain ⟨_, _, rfl⟩ := hl1'
@@ -1491,7 +1487,9 @@ theorem no_lifetime (hc : ∀ y l, ¬X.CancelIn y l) : ¬X.OutsideLifetime := by
   have hx' := hx
   obtain ⟨-, -, -, -, -, -, -, -, hhome, -⟩ := hx'
   rintro ⟨y, l, hr, -⟩
-  obtain ⟨hm, hi, hl, -, hor⟩ := hr.resolve_right (hc y l)
+  have remote := hr.resolve_right (hc y l)
+  have hi := remote.not_init
+  obtain ⟨hm, hl, -, hor⟩ := remote
   rcases (ev_shape hd hB2 hB hrun).ev_cases hx.upTo (th_units hd hB2 hB hrun) y with ⟨l', h⟩ | ⟨t, i, k, j, x, h, hsh⟩
   · exact hi ⟨_, _, h⟩
   cases x with
@@ -1536,8 +1534,9 @@ of round `m` is caused before it (`fill_cause`, through the arrive the reader's 
 `Admitted.no_read_init`); every other read is an object's operation. -/
 theorem no_leftover (hadm : X.Admitted) (i : E) : ¬X.ReadsLeftover i := by
   classical
-  rintro ⟨hr, hi, hobj, w, l, hrf, hwv⟩
-  obtain ⟨hw, -, hwl, hil⟩ := hadm.wf.rf_wf w l i hrf
+  rintro ⟨hobj, w, l, hrf, hwv⟩
+  obtain ⟨hw, hr, hwl, hil⟩ := hadm.wf.rf_wf w l i hrf
+  have hi := hr.not_init
   rcases (ev_shape hd hB2 hB hrun).ev_cases hx.upTo (th_units hd hB2 hB hrun) i with ⟨l', h⟩ | ⟨t, i', k, j, x, h, hsh⟩
   · exact hi ⟨_, _, h⟩
   rcases hsh with ⟨rfl, rfl, -, v, rfl⟩ | ⟨rfl, rfl, -, v, rfl⟩ | ⟨-, -, -, w', -, ⟨-, rfl⟩ | ⟨-, c, -, rfl⟩⟩ |
@@ -1607,12 +1606,12 @@ theorem word_rv (hadm : X.Admitted) {l : Loc}
     obtain ⟨rfl, rfl⟩ := arrival_at hd hB2 hB hrun hx.upTo h
     obtain ⟨rfl, rfl⟩ := arrival_at hd hB2 hB hrun hx.upTo h'
     exact (ev_shape hd hB2 hB hrun).acc_unique hx.upTo h h'
-  exact (word_counted hd hB2 hB hrun hx.upTo th).rv_arrived hadm hA hb hbi hbl
+  exact (word_counted hd hB2 hB hrun hx.upTo th).rv_arrived hadm hA hb hbl
 
 /-- The barrier's word's reads return a state its arrivals are defined on (`Exec.BarWord.rv_bar`). -/
 theorem bar_word_rv (hadm : X.Admitted) {b : E} (hb : X.Reads b) (hbi : ¬X.IsInit b) (hbl : X.In b R) :
     ∃ s, X.rv b = .bar s ∧ (s.arrived = 0 ∨ s.form = (0, none)) :=
-  (bar_word hd hB2 hB hrun hx.upTo).rv_bar hadm hb hbi hbl
+  (bar_word hd hB2 hB hrun hx.upTo).rv_bar hadm hb hbl
 
 /-- **An mbarrier's reads return its state** (`mb_read`), past the barrier: the slot's word is an `MbWord` of its
 `Ring` (`ring`, after thread 0's `init`s, `inits_ev`). -/
@@ -1634,7 +1633,8 @@ theorem mb_rv (hadm : X.Admitted) {q : E} {t : Th B p n allocs} {i k : Nat} {nm 
 allocator state (a barrier's arrival writes a count, `word_rv`; an `init` and an arrive an mbarrier's state,
 `mb_rv`). -/
 theorem no_leak (hadm : X.Admitted) : ¬X.Leak := by
-  rintro ⟨w, hw, hwv, -⟩
+  rintro ⟨w, hwv, -⟩
+  have hw := Exec.writes_of_owed hwv
   rcases (ev_shape hd hB2 hB hrun).ev_cases hx.upTo (th_units hd hB2 hB hrun) w with ⟨l, h⟩ | ⟨t, i, k, j, x, h, hsh⟩
   · simp only [Exec.wv, h, Exec.acc?, Op.mapR] at hwv
     exact Bool.false_ne_true ((KLaunch.init_owed _ _ _).symm.trans hwv)
@@ -1763,13 +1763,13 @@ theorem valid (hadm : X.Admitted) : ¬X.Invalid := by
       (∀ l ∈ fp, (∃ q, l.ByteAt q) ∧ ∀ nm v, (nm = "full" ∨ nm = "empty") → l ∉ mb nm v) →
       ∃ n, X.rv r = .num n := by
     intro r fp hr hi hfp hfp'
-    refine (((hadm.wf.rv_wf r hr hi).2 fun w l hrf => ?_).1).imp fun _ h => h.1
+    refine (hadm.wf.rv_wf r hr).number fun w l hrf => ?_
     obtain ⟨hw, -, hwl, hrl⟩ := hadm.wf.rf_wf w l r hrf
     have hl : l ∈ fp := by simpa [Exec.In, hfp] using hrl
     by_contra hob
     obtain ⟨nm, v, hnm, hmb⟩ := obj_byte hd hB2 hB hrun hx hw hwl (by simpa using hob) (hfp' l hl).1
     exact (hfp' l hl).2 nm v hnm hmb
-  rintro (⟨e, a, ha, hdef⟩ | ⟨w, w', hco, -, hobj, hpw⟩ | ⟨e, l, hst, hin, hloc⟩)
+  rintro (⟨e, a, ha, hdef⟩ | ⟨w, w', hco, -, hobj, hrw'⟩ | ⟨e, l, hst, hin, hloc⟩)
   · rcases (ev_shape hd hB2 hB hrun).ev_cases hx.upTo (th_units hd hB2 hB hrun) e with ⟨l, h⟩ | ⟨t, i, k, j, x, h, hsh⟩
     · simp [Exec.acc?, h] at ha
     have hpl : 7 ≤ pl t.2 ∧ pl t.2 ≤ 11 := by unfold pl; split <;> omega
@@ -1828,10 +1828,9 @@ theorem valid (hadm : X.Admitted) : ¬X.Invalid := by
           exact ⟨⟨_, rfl⟩, fun nm v hnm hm => by rcases hnm with rfl | rfl <;> simp [mb] at hm⟩
       simp [Exec.rv, h, Op.rv?, Exec.acc?] at hnn; subst hnn; simp [Op.defined, Val.obj] at hdef
   · -- a plain write after an object's state: thread 0's `init`, the producer's store, a reader's
-    obtain ⟨hw', hrw'⟩ := hpw
-    obtain ⟨hw, -, l, hwl, hwl'⟩ := hadm.wf.co_wf w w' hco
+    obtain ⟨hw, hw', l, hwl, hwl'⟩ := hadm.wf.co_wf w w' hco
     rcases (ev_shape hd hB2 hB hrun).ev_cases hx.upTo (th_units hd hB2 hB hrun) w' with ⟨l', h'⟩ | ⟨t, i, k, j, x, h', hsh⟩
-    · exact hadm.co_cycle hco (hadm.wf.co_init w' w ⟨_, _, h'⟩ hw' hw ⟨l, hwl', hwl⟩
+    · exact hadm.co_cycle hco (hadm.wf.co_init w' w ⟨_, _, h'⟩ hw ⟨l, hwl', hwl⟩
         (fun e => by subst e; exact hadm.wf.co_irrefl _ hco))
     rcases hsh with ⟨-, -, -, v, rfl⟩ | ⟨-, -, -, v, rfl⟩ | ⟨-, -, -, w'', -, ⟨-, rfl⟩ | ⟨-, c, -, rfl⟩⟩ |
       ⟨-, -, -, ins, rfl⟩ | ⟨-, -, -, u0, rfl⟩ | ⟨-, -, -, w0, rfl⟩ | ⟨-, -, -, u, rfl⟩ | ⟨-, -, -, q₁, w1, rfl⟩ |

@@ -143,7 +143,7 @@ theorem ElementVisit.initial_word (hp : Parameters d) (hm : a%512 = t.2.val)
     refine (hinit j l hj).resolve_right (KLaunch.Written.init hc.admits hwritten ?_ (hbytes j l hj))
     unfold elemAddr
     omega
-  obtain ⟨z,rfl,hz⟩ := load_of_inits hx.upTo ha he (by omega) hnum honly
+  obtain ⟨z,rfl,hz⟩ := load_of_inits hx.upTo ha he hnum honly
   rw [Loaded] at hload
   rw [Nat.mod_eq_of_lt hwidth] at hz
   simp only [hlen,show (256:Nat)^4 = 2^32 by rfl] at hz
@@ -177,14 +177,14 @@ theorem ElementVisit.final_word (hp : Parameters d) (hm : a%512 = t.2.val) {j : 
     · intro ⟨hl,hew,hin,hco⟩
       by_cases hi : X.IsInit e
       · exact False.elim (hco u hw (hmem l hl)
-          (ha.wf.co_init e u hi hew hw ⟨l,hin,hmem _ hl⟩ (fun h => Exec.not_init_own hu (h ▸ hi))))
+          (ha.wf.co_init e u hi hw ⟨l,hin,hmem _ hl⟩ (fun h => Exec.not_init_own hu (h ▸ hi))))
       · exact ⟨unique e l hl hew hin hi,hl⟩
     · rintro ⟨heq,hl⟩
       subst e
       refine ⟨hl,hw,hmem l hl,?_⟩
       intro e he hin hco
       by_cases hi : X.IsInit e
-      · have hc' := ha.wf.co_init e u hi he hw ⟨l,hin,hmem _ hl⟩
+      · have hc' := ha.wf.co_init e u hi hw ⟨l,hin,hmem _ hl⟩
           (fun h => Exec.not_init_own hu (h ▸ hi))
         exact ha.co_cycle hco hc'
       · exact ha.wf.co_irrefl u (unique e l hl he hin hi ▸ hco)

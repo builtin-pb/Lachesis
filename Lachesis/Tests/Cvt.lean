@@ -24,8 +24,11 @@ definitions directly where a value is open (a NaN) or a property spans a whole f
   subnormal source first (`rint_ftz`, S:20010–20013); `.sat` clamps (`rint_sat`, S:20106–20107); `.f64`, `.f16` and
   `.bf16` (`rint_types`); a NaN any NaN, never a number (`rint_nan`, S:11218–11219); stored exactly, by `Fmt.round` in
   every mode, for every `.f16` and `.bf16` word (`rint_exact`).
+* **`.relu`** (S:19626–19661, S:20109–20114): a negative result `+0`, `−0` and a negative rounding to it included, a
+  positive one kept (`relu_f16`), a NaN, which the conversion leaves any NaN, the canonical NaN (`relu_nan`); each element of a pair alone (`relu_pair`); after
+  `.satfinite`, so a NaN into `.e2m1x2` is the positive largest (`relu_e2m1`).
 * **Spellings** (`spellings`): `.satfinite` required to `.e2m1x2` (S:19862–19866), `.rn` or `.rz` only (S:19674),
-  `.relu` not read; `.ue8m0x2` in `.rz` or `.rp` (S:19675), with or without `.satfinite`, a `.b16` destination
+  `.relu` read there and from `.f16x2` to `.e4m3x2`, not by `.rm`, to `.f32`, from an integer or from `.f64` (S:19626–19661); `.ue8m0x2` in `.rz` or `.rp` (S:19675), with or without `.satfinite`, a `.b16` destination
   (S:19781), its `.bf16x2` source not read; an integer rounding modifier between one type of `.f16`, `.bf16`, `.f32`,
   `.f64` read, not between `.f16` and `.bf16` or from another size (S:19974–19976, S:20079), not with `.sat` on
   `.bf16` (S:20106–20107).
@@ -53,6 +56,9 @@ def pair16 (op a b : String) : String := s!"  {op} %rs1, 0f{a}, 0f{b};\n  cvt.u3
 
 /-- `cvt.op d, 0f<a>` into `%r9`. -/
 def un (op a : String) : String := s!"  {op} %r9, 0f{a};\n"
+
+/-- `cvt.op d, 0f<a>` into a 16-bit register, read out as a `.u32`. -/
+def un16 (op a : String) : String := s!"  {op} %rs1, 0f{a};\n  cvt.u32.u16 %r9, %rs1;\n"
 
 /-- A kernel running `body`: whether the front end reads it (`read`), refuses it by name (`refused`) or fails
 (`fail`). -/
@@ -230,7 +236,7 @@ value, its sign kept: an integral value needs no rounding in its source's format
 theorem rint_exact :
     [Float.f16, Float.bf16].all (fun f => (List.range (2 ^ 16)).all fun x =>
       [Float.Mode.rn, .rz, .rm, .rp].all fun m =>
-        let y := (f.ex false x).rint m
+        let y := Float.Arith.eval m .rint [f.ex false x]
         (f.model x).isNaN || (f.round m false false y).any fun r =>
           (f.ex false r).cmp y == some .eq && (f.ex false r).isNeg == y.isNeg) = true := by native_decide
 
@@ -241,7 +247,13 @@ theorem spellings :
     verdict "  cvt.rz.satfinite.e2m1x2.f32 %b1, %f1, %f2;\n" = "read" ∧
     verdict "  cvt.rn.e2m1x2.f32 %b1, %f1, %f2;\n" = "fail" ∧
     verdict "  cvt.rm.satfinite.e2m1x2.f32 %b1, %f1, %f2;\n" = "fail" ∧
-    verdict "  cvt.rn.satfinite.relu.e2m1x2.f32 %b1, %f1, %f2;\n" = "fail" ∧
+    verdict "  cvt.rn.satfinite.relu.e2m1x2.f32 %b1, %f1, %f2;\n" = "read" ∧
+    verdict "  cvt.rm.relu.f16.f32 %h1, %f1;\n" = "fail" ∧
+    verdict "  cvt.rn.relu.f32.f16 %f1, %h1;\n" = "fail" ∧
+    verdict "  cvt.rn.relu.f16.s32 %h1, %r1;\n" = "fail" ∧
+    verdict "  cvt.rn.f16.f64 %h1, %fd1;\n" = "read" ∧ verdict "  cvt.rn.relu.f16.f64 %h1, %fd1;\n" = "fail" ∧
+    verdict "  cvt.rn.satfinite.relu.e4m3x2.f16x2 %h1, %r1;\n" = "read" ∧
+    verdict "  cvt.rn.relu.f16.f32 %r1, %f1;\n" = "refused" ∧
     verdict "  cvt.rp.satfinite.ue8m0x2.f32 %h1, %f1, %f2;\n" = "read" ∧
     verdict "  cvt.rz.ue8m0x2.f32 %h1, %f1, %f2;\n" = "read" ∧
     verdict "  cvt.rn.satfinite.ue8m0x2.f32 %h1, %f1, %f2;\n" = "fail" ∧
@@ -258,6 +270,37 @@ theorem spellings :
     verdict "  cvt.rni.f16x2.f16x2 %r1, %r2;\n" = "fail" ∧
     verdict "  cvt.rzi.s32.f32 %r1, %f2;\n" = "read" := by native_decide
 
+/-! ## `.relu` -/
+
+/-- `.f16` from `.f32`: `−1` is `+0` (not `0xbc00`), `−0` is `+0` (not `0x8000`), `−1e-10`, which rounds to `−0`, is
+`+0`, and `2` stays `0x4000`. -/
+theorem relu_f16 :
+    Gives (un16 "cvt.rn.relu.f16.f32" "BF800000") 0 0xBC00 ∧ Gives (un16 "cvt.rn.relu.f16.f32" "80000000") 0 0x8000 ∧
+    Gives (un16 "cvt.rn.relu.f16.f32" "AEDBE6FF") 0 0x8000 ∧ Gives (un16 "cvt.rz.relu.f16.f32" "40000000") 0x4000 0 := by
+  native_decide
+
+/-- A NaN, of either sign, which the conversion leaves any NaN (`AluOp.unspec`), is the canonical `0x7fff` after the
+`max.NaN` with `+0` that `.relu` lowers to, not the NaN kept (`0xfe00`). -/
+theorem relu_nan :
+    (AluOp.flt (.pick true true 2) Float.f16 1 .rn false false).gives [0xFE00, 0] 0x7FFF = true ∧
+    (AluOp.flt (.pick true true 2) Float.f16 1 .rn false false).gives [0x7C01, 0] 0x7FFF = true ∧
+    (AluOp.flt (.pick true true 2) Float.f16 1 .rn false false).gives [0xFE00, 0] 0xFE00 = false := by native_decide
+
+/-- `.f16x2` from `−1` and `3`: the high half `+0`, the low `0x4200` (not `0xbc004200`); `.bf16x2` alike. -/
+theorem relu_pair :
+    Gives (un "cvt.rn.relu.f16x2.f32" "BF800000, 0f40400000") 0x4200 0xBC004200 ∧
+    Gives (un "cvt.rn.relu.bf16x2.f32" "BF800000, 0f40400000") 0x4040 0xBF804040 := by native_decide
+
+/-- `.e2m1x2` from `−1` and `1`: `0x02`, not `0xa2`; from a NaN and `1`: the NaN the positive largest `6` (`.satfinite`),
+which `.relu` keeps, `0x72`. -/
+theorem relu_e2m1 :
+    Gives (pair8 "cvt.rn.satfinite.relu.e2m1x2.f32" "BF800000" "3F800000") 0x02 0xA2 ∧
+    Gives (pair8 "cvt.rn.satfinite.relu.e2m1x2.f32" "7FC00000" "3F800000") 0x72 0x02 := by native_decide
+
+#print axioms relu_f16
+#print axioms relu_nan
+#print axioms relu_pair
+#print axioms relu_e2m1
 #print axioms e2m1_order
 #print axioms e2m1_ties
 #print axioms e2m1_rz

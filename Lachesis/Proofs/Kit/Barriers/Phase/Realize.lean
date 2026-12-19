@@ -138,7 +138,7 @@ theorem floor (ha : G.Admitted) (hx : x ∈ T) (hw : x.waits) (he : f.wait x b)
   obtain ⟨_,_,_,_,_,_,he₁⟩ := har
   obtain ⟨_,_,_,_,_,_,he₂⟩ := ordinary hx hw he rfl
   have hp := (CausalPo.ordinary hpo (by simp [tcgen05,he₁]) (by simp [tcgen05,he₂])).base
-  exact ⟨a,ha',.inr (.inl ⟨r,ho,by simp [relaxedQuery,hbr.acq],ha.base_ne hp hbr.ni,.inl
+  exact ⟨a,ha',.inr (.inl ⟨r,ho,ha.base_ne hp,.inl
     ⟨hp.reach,(proxy_own he₁).trans (proxy_own he₂).symm,.inl (proxy_own he₁)⟩⟩)⟩
 
 private theorem build {U : Type} (key : U → W)

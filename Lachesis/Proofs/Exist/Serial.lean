@@ -149,11 +149,11 @@ theorem read_obj (hl : l ∈ fp) (ho : (M l).2.obj) : Read d M fp (M l).2 := by
   rw [← he]
   exact Real.returns_obj hw (by rwa [he])
 
-theorem read_num (ne : fp ≠ []) (nd : fp.Nodup) {n : Nat}
+theorem read_num (nd : fp.Nodup) {n : Nat}
     (hb : n < 2 ^ (fp.map fun l => (d l).bits).sum)
     (whole : ∀ l ∈ fp, M l = (fp,.num n)) : Read d M fp (.num n) := by
   intro _ _ T C K E _ _ _ _ _ _ _ G src hsp given _
-  refine Real.returns_all (fun w l hw => ?_) nd ne (by rw [hsp]; exact hb)
+  refine Real.returns_all (fun w l hw => ?_) nd (by rw [hsp]; exact hb)
   obtain ⟨hl,he⟩ := given w l hw
   exact Prod.mk.inj (he.trans (whole l hl))
 
@@ -191,17 +191,13 @@ theorem pick_small (width : ∀ l ∈ fp, (d l).bits = k)
   refine ⟨y,ybound,?_,hy⟩
   intro _ h T C K E _ _ _ inst _ _ _ G src space given _
   obtain rfl : inst = instL := Subsingleton.elim _ _
-  have no (w l) (hs : src w l) : (G.wv w).obj = false := by
-    have he : G.wv w = (M l).2 := congrArg Prod.snd (given w l hs).2
-    rw [he]
-    exact Bool.eq_false_iff.mpr (fun ho => obj ⟨_,(given w l hs).1,ho⟩)
-  refine ⟨fun ⟨w,l,hs,ho⟩ => (by rw [no _ _ hs] at ho; cases ho),
-    fun _ => ⟨⟨y,rfl,by rw [space]; exact ybound⟩,?_⟩⟩
-  intro w l i j x hs hi hj hx
+  refine .inr ⟨⟨y,rfl,by rw [space]; exact ybound⟩,fun w l hs => ?_⟩
   have ⟨hl,he⟩ := given w l hs
   have hw : (G.space l).bits = k := by rw [space]; exact width _ hl
   have hf : G.fp w = (M l).1 := congrArg Prod.fst he
   have hv : G.wv w = (M l).2 := congrArg Prod.snd he
+  refine ⟨by rw [hv]; exact Bool.eq_false_iff.mpr (fun ho => obj ⟨l,hl,ho⟩),
+    fun i j x hi hj hx => ?_⟩
   rw [hf] at hj
   rw [hw,hv] at hx
   obtain ⟨hj,eq⟩ := List.getElem?_eq_some_iff.mp hj

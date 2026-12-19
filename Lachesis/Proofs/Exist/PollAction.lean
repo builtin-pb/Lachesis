@@ -250,7 +250,7 @@ theorem cas {sem : Strength (Rd × Wr)} {b x k n : Nat} {t : Cmp} {sg rep : Bool
       rw [width_sum (fun l hl => (bytes l hl).width), len]
       exact Nat.mod_lt _ (Nat.two_pow_pos _)
     have hr : Mem.Read P.space (M.put fp (.num q)) fp (.num q) :=
-      Mem.read_num ne nd hbnd (fun _ h => by rw [Mem.put,ite_eq_left h])
+      Mem.read_num nd hbnd (fun _ h => by rw [Mem.put,ite_eq_left h])
     refine ⟨read_ok rfl hv (by intro h; cases h),read_ok rfl hr (fun _ => ?_),trivial⟩
     change (cond.eval (.num q) == some true) = true
     apply beq_iff_eq.mpr

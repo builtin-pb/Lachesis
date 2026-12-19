@@ -226,7 +226,7 @@ theorem stopped (he : (ℓ.prog d).Executes runs G) (hang : G.HangAt D)
       ∃ b m k y, G.ev b = .own t (t,m) k y ∧ G.WaitsAt D b ∧ n = m+1 := by
     by_cases h : ∃ b, G.WaitsAt D b ∧ G.thOf b = some t
     · obtain ⟨b,hb,ht⟩ := h
-      obtain ⟨u,q,k,y,ev⟩ := hb.1
+      obtain ⟨u,q,k,y,ev⟩ := hb.thread
       simp [Exec.thOf,ev] at ht
       subst u
       obtain ⟨m,_,_,rfl,_⟩ := he.upTo.own_at ev
@@ -241,8 +241,8 @@ theorem stopped (he : (ℓ.prog d).Executes runs G) (hang : G.HangAt D)
     · exact done _ (by simp [Exec.thOf,ev])
     have ne : n ≠ m := by
       rintro rfl
-      exact passive line he atB wait.2.2.1
-    exact wait.2.2.2 _ (he.upTo.order ev atB (.inl (by omega)))
+      exact passive line he atB wait.2.1
+    exact wait.2.2 _ (he.upTo.order ev atB (.inl (by omega)))
   · intro t
     rcases which t with ⟨_,eq⟩ | ⟨_,_,_,_,ev,_,eq⟩
     · exact eq.le
@@ -251,7 +251,7 @@ theorem stopped (he : (ℓ.prog d).Executes runs G) (hang : G.HangAt D)
   intro t done
   rcases which t with ⟨_,eq⟩ | ⟨b,_,_,_,ev,wait,_⟩
   · exact eq
-  exact (wait.2.1 (done b (by simp [Exec.thOf,ev]))).elim
+  exact (wait.1 (done b (by simp [Exec.thOf,ev]))).elim
 
 end
 

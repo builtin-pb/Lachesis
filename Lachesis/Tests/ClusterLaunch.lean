@@ -1,4 +1,4 @@
-import Front.Prog
+import Proofs.Kit.Launch
 
 /-!
 # Cluster launches, decided
@@ -61,6 +61,10 @@ theorem admits_iff {grid : Nat × Nat × Nat} {cl : Option (Nat × Nat × Nat)} 
       (PTX.checkLaunchDirectives d.dirs { grid, block := (32, 1, 1), cluster := cl }).toOption =
         some d.cluster := by
   simp [KLaunch.Admits, launch, hp]
+  intro hc
+  have hg := pos_lt (checkLaunchDirectives_tiles _ _ _ hc).1
+  simp [pos] at hg
+  omega
 
 /-- Whether a kernel with no parameters decodes, and then whether `Admits` holds of the launch (`admitted_spec`). -/
 def admitted (text : String) (grid : Nat × Nat × Nat) (cl : Option (Nat × Nat × Nat)) : Option Bool :=

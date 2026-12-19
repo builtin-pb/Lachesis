@@ -19,10 +19,10 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
 def Published (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E)
     (u : Thread ℓ) (b : Block ℓ c) (isO : Bool) (i : E) : Prop :=
   ∃ p, f.reached u p ∧ (∀ k, k < 8 → b.mul isO k < p) ∧
-    ∀ {r a q x}, At f G u r 0 q → r < p → G.Issued x q a → a.committed → G.IsBodyAccess x → G.ReportedTo x i
+    ∀ {r a q x}, At f G u r 0 q → r < p → G.Issued x q a → a.committed → G.obj x = false → G.ReportedTo x i
 
 theorem Published.acc (h : Published f G u b isO i)
-    (ha : Acc f G u q x b' isO k) (he : G.IsBodyAccess x) (hg : b'.g = b.g) (hp : b'.phase ≤ b.phase) :
+    (ha : Acc f G u q x b' isO k) (he : G.obj x = false) (hg : b'.g = b.g) (hp : b'.phase ≤ b.phase) :
     G.ReportedTo x i := by
   obtain ⟨p,_,hc,hr⟩ := h
   obtain ⟨a,hi⟩ := ha.issue
@@ -38,7 +38,7 @@ theorem Published.acc (h : Published f G u b isO i)
     exact hc k ha.piece
 
 theorem Published.feed {col : Nat} (h : Published f G u b false i)
-    (ha : Feed f G u q x b' k col) (he : G.IsBodyAccess x) (hg : b'.g = b.g) (hp : b'.phase < b.phase) :
+    (ha : Feed f G u q x b' k col) (he : G.obj x = false) (hg : b'.g = b.g) (hp : b'.phase < b.phase) :
     G.ReportedTo x i := by
   obtain ⟨p,_,hc,hr⟩ := h
   exact hr ha.point (Point.trans (Block.pv_qk ha.piece hg hp) (hc 0 (by decide))) ha.issue rfl he

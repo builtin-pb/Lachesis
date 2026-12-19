@@ -72,28 +72,29 @@ instance (k : Nat) (v : Val) (n : Nat) : Decidable (Loaded k v n) := by
 
 This section states an MMA's descriptors and geometry; its arithmetic is in `Model/Numerics.lean` (D15, D37). -/
 
-/-- K, and the width in bits of A's and B's elements: each row of A and column of B an element of D takes is 256 bits
-(S:38714–38720, S:38744–38752, S:38886–38927, S:38934–38948). `.kind::mxf4nvf4`'s 4-bit elements are packed two to
-a byte, the first in the low half (the order changes no element of D: both operands pair alike and a group of 16 is
-summed exactly, `Numerics.dot`). -/
-def MmaKind.k : MmaKind → Nat | .f16 => 16 | .mxf4nvf4 => 64 | _ => 32
+/-- The width in bits of A's and B's elements on measured paths (`Numerics.paths`, D15). -/
 def MmaKind.bits : MmaKind → Nat | .f16 => 16 | .mxf4nvf4 => 4 | _ => 8
 
-/-- The unit in which a shared memory descriptor places a matrix (`Desc.address`): an element, or for 4-bit elements a
-byte of two. -/
-def MmaKind.bytes : MmaKind → Nat | .f16 => 2 | _ => 1
+/-- K counts the elements of each 256-bit row of A and column of B
+(S:38714–38720, S:38744–38752, S:38886–38927, S:38934–38948). -/
+def MmaKind.k (m : MmaKind) : Nat := 256 / m.bits
+
+/-- The bytes occupied by an element for `Desc.address` (S:39490–39644). The 4-bit elements of `.kind::mxf4nvf4`
+share a byte, the first in the low half. The order changes no element of D since both operands pair alike and
+`Numerics.dot` sums each group of 16 exactly (T1570). -/
+def MmaKind.bytes (m : MmaKind) : Nat := (m.bits + 7) / 8
 
 /-- The element type that an instruction descriptor's code names under the kind: under `kind::f16`, 0 is f16 and 1 is
-bf16, and under `kind::f8f6f4` and `kind::mxf8f6f4` 0 is E4M3 and 1 is E5M2 (Table 51, S:40017, S:40106–40110; Table
-52, S:40286–40296); under `kind::mxf4nvf4` 1 is E2M1 (Table 53, S:40460–40472). The 6- and 4-bit types under the
-other two name no format here: in shared memory they are packed, 16 to a 16-byte granule at K = 32 (S:42788–42815),
+bf16, under `kind::f8f6f4` 0 is E4M3 and 1 is E5M2, and under `kind::mxf8f6f4` only E4M3 is measured (Table 51,
+S:40017, S:40106–40110; Table 52, S:40286–40296); under `kind::mxf4nvf4` 1 is E2M1 (Table 53, S:40460–40472).
+The 6- and 4-bit types under the two f8 kinds name no format here: in shared memory they are packed, 16 to a 16-byte granule at K = 32 (S:42788–42815),
 as the B300 read them (T1576), where `Desc.address` places one element a byte. Which combinations have arithmetic is
 `Numerics.paths` (D15). -/
 def MmaKind.elt : MmaKind → Nat → Option Float.Fmt
   | .f16, 0 => some Float.f16
   | .f16, 1 => some Float.bf16
   | .f8f6f4, 0 | .mxf8f6f4, 0 => some Float.e4m3
-  | .f8f6f4, 1 | .mxf8f6f4, 1 => some Float.e5m2
+  | .f8f6f4, 1 => some Float.e5m2
   | .mxf4nvf4, 1 => some Float.e2m1
   | _, _ => none
 
@@ -102,11 +103,10 @@ def MmaKind.elt : MmaKind → Nat → Option Float.Fmt
 def MmaKind.block : MmaKind → Option Nat | .mxf8f6f4 => some 32 | .mxf4nvf4 => some 16 | _ => none
 
 /-- The scale factors' format that an instruction descriptor's code (bit 23, or bits 23–24 under `kind::mxf4nvf4`) names
-under a block-scaled kind (Tables 52 and 53, S:40345–40352, S:40521–40532; Table 69, S:43333–43380): UE8M0 is 1, and
-under `kind::mxf4nvf4` UE4M3 is 0. UE5M3 (2) names no format here, as no record measures it; the measured combinations
-are `Numerics.paths`. -/
+under a measured block-scaled kind (Tables 52 and 53, S:40345–40352, S:40521–40532; Table 69, S:43333–43380):
+UE8M0 is 1 under `kind::mxf8f6f4` and UE4M3 is 0 under `kind::mxf4nvf4` (T1570, `Numerics.paths`). -/
 def MmaKind.scale : MmaKind → Nat → Option Float.Scale
-  | .mxf8f6f4, 1 | .mxf4nvf4, 1 => some .ue8m0
+  | .mxf8f6f4, 1 => some .ue8m0
   | .mxf4nvf4, 0 => some .ue4m3
   | _, _ => none
 
@@ -135,7 +135,7 @@ Each descriptor of the production kernels studied has bits 52–60 clear and swi
 def Desc.of (x : Nat) : Option Desc := do
   guard (bits x 14 2 == 0 && bits x 30 2 == 0 && bits x 46 3 == 1 && bits x 52 9 == 0)
   let w ← match bits x 61 3 with | 0 => some 0 | 2 => some 128 | 4 => some 64 | 6 => some 32 | _ => none
-  pure ⟨16 * bits x 0 15, 16 * bits x 16 15, 16 * bits x 32 14, bits x 49 3, w⟩
+  pure ⟨16 * bits x 0 14, 16 * bits x 16 14, 16 * bits x 32 14, bits x 49 3, w⟩
 
 /-- The byte address of element `(r, k)` of `e`-byte elements in PTX's canonical layouts (S:39490–39644), then swizzled
 (Table 50): `L xor 16·((L/128 − base) mod (span/16))`. -/
@@ -214,7 +214,8 @@ def feeds (x : Mma) : List Nat :=
   (if x.aTmem then [x.a] else []) ++ match x.scales with | none => [] | some s => [s.a, s.b]
 
 /-- The forms read beyond those of the descriptors (`Desc.of`, `IDesc.of`). Outside them the MMA has no step, so the
-program is undefined there. On one CTA:
+program is undefined there. `k` is the number of CTAs given by `Env.sides`, one or two. Only an unscaled A in
+shared memory can use the smaller M or be MN-major. On one CTA:
 
 * An A in Tensor Memory only for `.kind::f16`, M = 128, K-major, at lane 0.
 * M of 64 or 128.
@@ -247,15 +248,15 @@ from lane 0. PTX: S:42385, S:42719–42830, S:42996–43008. Basis: `Env.mmaRead
 16-bit elements to a cell, which is Layout D's placement for 16-bit elements; no other placement is modeled. -/
 def ok (x : Mma) (k : Nat := 1) : Bool :=
   let step := 8 * k * (if x.kind.bits == 8 && x.transB then 2 else 1)
-  (!x.aTmem || x.kind == .f16 && x.m == 128 * k && !x.transA && tmemLane x.a == 0 && tmemCol x.a + 8 ≤ tmemCols) &&
-  (k == 1 && (x.m == 64 || x.m == 128) || k == 2 && (x.m == 128 || x.m == 256) && !x.transA) &&
+  let unscaledShared := !x.aTmem && x.scales.isNone
+  (!x.aTmem || x.kind == .f16 && tmemLane x.a == 0 && tmemCol x.a + 8 ≤ tmemCols) &&
+  (x.m == 64 * k && unscaledShared || x.m == 128 * k) && (!x.transA || k == 1 && unscaledShared) &&
   step ≤ x.n && x.n ≤ 256 && x.n % step == 0 &&
-  (if x.m == 64 then tmemLane x.d == 0 || tmemLane x.d == 16 else tmemLane x.d == 0) &&
+  (tmemLane x.d == 0 || x.m == 64 && tmemLane x.d == 16) &&
   tmemCol x.d + (if k == 2 && x.m == 128 then x.n / 2 else x.n) ≤ tmemCols &&
-  (x.masks.isEmpty || x.masks.length == 4 * k) &&
   (match x.kind.block, x.scales with
-    | none, none => true
-    | some b, some s => x.m == 128 * k && !x.transA && !x.transB && x.masks.isEmpty && tmemLane s.a == 0 &&
+    | none, none => x.masks.isEmpty || x.masks.length == 4 * k
+    | some b, some s => !x.transB && x.masks.isEmpty && tmemLane s.a == 0 &&
         tmemLane s.b == 0 && tmemCol s.a + 4 ≤ tmemCols && tmemCol s.b + (x.n + 31) / 32 ≤ tmemCols &&
         s.idA % (x.kind.k / b) == 0 && s.idB % (x.kind.k / b) == 0
     | _, _ => false)
@@ -408,15 +409,16 @@ S:44150–44152), so its offset is added modulo `2^32`. -/
 def Env.mmaOf (env : Env R L) (s : TState R) (k : MmaKind) (d : Src R) (o : Nat) (a : Src R) (aT : Option Nat)
     (b i : Src R) (ms : List (Src R)) (sc : Option ((Src R × Nat) × (Src R × Nat))) (en : Src R) : Option Mma := do
   let a ← s.val env a
-  let addr (p : Src R × Nat) := do pure (((← s.val env p.1) + p.2) % 2 ^ 32)
+  let addr (p : Src R × Nat) := do pure (tmemAt (← s.val env p.1) 0 p.2)
+  let i ← s.val env i
   let (q, scales) ← match sc with
-    | none => do pure ((← IDesc.of ((← s.val env i) % 2 ^ 32)), none)
+    | none => do pure ((← IDesc.of i), none)
     | some (sa, sb) => do
-      let (q, code, idA, idB) ← IDesc.scaled ((← s.val env i) % 2 ^ 32)
+      let (q, code, idA, idB) ← IDesc.scaled i
       pure (q, some ⟨← addr sa, ← addr sb, code, idA, idB⟩)
   pure
-    { kind := k, aTmem := aT.isSome, d := ((← s.val env d) + o) % 2 ^ 32,
-      a := match aT with | some o' => (a + o') % 2 ^ 32 | none => a,
+    { kind := k, aTmem := aT.isSome, d := ← addr (d, o),
+      a := match aT with | some o' => tmemAt a 0 o' | none => a,
       b := (← s.val env b), toIDesc := q, accumulate := (← s.val env en) != 0,
       masks := (← ms.mapM (s.val env)), scales }
 
@@ -427,10 +429,10 @@ def CpShape.rows : CpShape → Nat | .s32x128b => 32 | _ => 128
 def CpShape.cols : CpShape → Nat | .s128x256b => 8 | _ => 4
 
 /-- The lanes past the copy's address at which each of a `tcgen05.cp` shape's copies lands: one copy, or under
-`.warpx4` one at each warp's first lane, `32·w` (S:42300–42301, S:41649–41670), row `r` at lane `r` of each warp's
+`.warpx4` one at each warp's first lane, `32·w` (S:42281, S:42291–42292, S:41649–41670), row `r` at lane `r` of each warp's
 lanes. On the B300, row `r` of `.32x128b.warpx4` landed at lanes `r`, `r + 32`, `r + 64` and `r + 96` of each CTA a
 paired copy spans, from that CTA's own shared memory, whichever CTA issued (T1572). -/
-def CpShape.copies : CpShape → List Nat | .s32x128b => [0, 32, 64, 96] | _ => [0]
+def CpShape.copies (sh : CpShape) : List Nat := List.range' 0 (tmemLanes / sh.rows) sh.rows
 
 /-- A `tcgen05.cp` shape's words (`Instr.tcCp`, S:42254–42256): row `r` (a lane) by word `j` of the row (a column), row
 by row. The copy reads and writes them in this order. -/
@@ -451,10 +453,10 @@ operand plays a part): the value each read returns, a meeting's instance, and th
   | .ld .. | .ldNc .. => List (Val × Nat)
   | .atom .. | .arrive .. => Val × Nat
   | .mma .. => List (List Val × List Nat)
-  | .waitLoop .. | .cpArrive .. => Val × Val
+  | .waitLoop .. | .cpArrive .. | .redAsync .. => Val × Val
   | .cpBulk .. => List (Val × Val)
   | .tryCancel .. => Nat × List Val
-  | .cpReduce .. | .redAsync .. => Val × List Val
+  | .cpReduce .. => Val × List Val
   | .spin .. | .casSpin .. => Val × Val × Nat
   | .bar .. => Meet × Val × Val
   | .cluArrive _ | .cluWait | .setmaxnreg => Meet × Val
@@ -769,24 +771,22 @@ from the registers offered at the one lane and half whose `matrixCoord` is the e
 `B`'s two. `A`'s `m`-th is an 8×8 tile at rows `8·(m % 2) …` and columns `8·(m / 2) …`; `B`'s `m`-th is one at rows
 `8·m …`, transposed. A 32-bit element is two halves, the low one first. None where a lane that supplies an element
 offers nothing at the instance (the step faults, D-SH). An element is none, any word, where a nonfinite value enters it
-(D37). -/
+(D37). `Instr.step` supplies one `C` per result, either four words or two pairs of halves. -/
 def mmaSyncOuts (env : Env R L) (x : Numerics.Key)
     (f : (a b : { xs : List Nat // xs.length = x.k }) → Nat → Option Nat) (cs : List Nat) (i : Offers) :
     Option (List (Option Nat)) :=
   let half := fun (tr : Bool) (reg r c : Nat) => do
-    let [(q, h)] := (List.finRange 32 ×ˢ List.finRange 2).filter fun (q, h) => matrixCoord q tr 0 h == (r, 2 * c)
-      | none
+    let (q, h) ← (List.finRange 32 ×ˢ List.finRange 2).find? fun (q, h) => matrixCoord q tr 0 h == (r, 2 * c)
     pure (bits (← i q).arg (32 * reg + 16 * h.val) 16)
-  let line := fun (get : Nat → Option Nat) => (List.range x.k).mapM fun k =>
-    if x.a.bits = 32 then do pure (cat 16 (← get (2 * k + 1)) (← get (2 * k))) else get k
+  let line := fun (get : Nat → Option Nat) => Vector.ofFnM fun k : Fin x.k =>
+    if x.a.bits = 32 then do pure (cat 16 (← get (2 * k.val + 1)) (← get (2 * k.val))) else get k.val
   let w := x.c.bits
   let c := cs.flatMap fun y => (List.range (32 / w)).map fun j => bits y (w * j) w
-  ([(0, 0), (0, 1), (1, 0), (1, 1)] : List (Nat × Fin 2)).zipIdx.mapM fun ((m, h), j) => do
+  (([(0, 0), (0, 1), (1, 0), (1, 1)] : List (Nat × Fin 2)).zip c).mapM fun ((m, h), v) => do
     let (row, col) := matrixCoord env.lane false m h
     let a ← line fun k => half false (2 * (k / 8) + row / 8) (row % 8) (k % 8)
     let b ← line fun k => half true (4 + k / 8) (k % 8) (col / 2)
-    pure (f ⟨(List.range x.k).map (a.getD · 0), Numerics.operand_length⟩
-      ⟨(List.range x.k).map (b.getD · 0), Numerics.operand_length⟩ (c.getD j 0))
+    pure (f ⟨a.toList, Vector.length_toList⟩ ⟨b.toList, Vector.length_toList⟩ v)
 
 /-- A CTA barrier step, after its warp's rendezvous, at the barrier's word `l`. The lane arrives with its weight `w`,
 naming form `k` and contributing predicate `x` at a phase of `n` threads (`Upd.bar`, `weight`) and reading the
@@ -888,12 +888,11 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     let x ← s.val env a
     pure (⟨[], []⟩, (ds.zipIdx.foldl (fun t (d, i) => t.set d (bits x (i * w) w)) s).adv)
   | .createPolicy d fr, n => do
-    let x := Float.f32.ex false ((← s.val env fr) % 2 ^ 32)
+    let x := Float.f32.ex false (← s.val env fr)
     guard (x.cmp (.num false 0 1 0) = some .gt ∧ x.cmp (.num false 1 1 0) ≠ some .gt)
     pure (⟨[], []⟩, { s.set d (n % 2 ^ 64) with policies := s.policies.insert (n % 2 ^ 64) }.adv)
   | .policy p, () => do
-    let v := (← s.val env p) % 2 ^ 64
-    guard (v ∈ cachePolicies ∨ v ∈ s.policies)
+    guard ((← s.val env p) % 2 ^ 64 ∈ s.policies)
     pure (⟨[], []⟩, s.adv)
   | .clcQuery d h ok fld, () => do
     let x ← s.val env h
@@ -916,7 +915,7 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     let xs ← (List.range m).mapM fun i => AtomUpd.of o (ys.map (bits · (8 * k * i) (8 * k)))
     guard (us.length = m)
     pure (⟨[((ls.zip xs).zip us).map fun ((l, x), u) => .acc ⟨l, .rmw sem (.atom x k) none u⟩], []⟩, s.adv)
-  | .redAsync sem k o a b mb, (u, vs) => do
+  | .redAsync sem k o a b mb, (u, v) => do
     let n ← s.val env a
     let l ← env.bytes (if mb.isSome then .cluster else .sp .global) k k n
     let x ← AtomUpd.of o [(← s.val env b) % 2 ^ (8 * k)]
@@ -924,8 +923,7 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
       let q ← s.val env m
       guard (env.rank n = env.rank q ∧ (env.locate (.sp .shared) 1 n).isNone)
       env.mbar .cluster q
-    guard (vs.length = lm.toList.length)
-    let sig := (lm.toList.zip vs).map fun (l', v) => Access.signal l' (.mb 0 (-(k : Int))) v
+    let sig := lm.toList.map fun l' => Access.signal l' (.mb 0 (-(k : Int))) v
     pure (⟨[[.issue .red]], [⟨l, .rmw sem (.atom x k) none u⟩ :: sig]⟩, s.adv)
   | .mbInit a n, () => do
     let l ← env.mbar (.sp .shared) (← s.val env a)
@@ -1003,7 +1001,7 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     meetStep env s i x false mt [] (some (s.set d (voteOf md mt.1)))
   | i@(.redux o e d a _), mt => do meetStep env s i ((← s.val env a) % 2 ^ 32) false mt [] (some (s.set d (reduxOf o e mt.1)))
   | i@(.elect d p _), (mt, x) => do
-    guard (x < 32 ∧ env.lanes.testBit x)
+    guard (env.lanes.testBit x)
     let l := ((List.finRange 32).findSome? fun j => (mt.1 j).map (·.arg)).getD x
     guard (s.elected = none ∨ s.elected = some x)
     meetStep env s i x false mt [] (some { (s.set d l).set p (if l = env.lane.val then 1 else 0) with elected := some l })
@@ -1081,7 +1079,7 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
         if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩])
     pure (⟨[us.map fun _ => .issue (.mma x.d (x.m, x.n) x.feeds)], us⟩, s.adv)
   | .tcCp sh d o sd, vs => do
-    let a := ((← s.val env d) + o) % 2 ^ 32
+    let a := tmemAt (← s.val env d) 0 o
     let dc ← Desc.of (← s.val env sd)
     let ss ← env.sides
     let ds := ss.flatMap fun c => sh.copies.map (c, ·)
@@ -1136,13 +1134,13 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     tcStep env s i 0 mt (fun _ => some [[.acc ⟨[la], .rmw .weak .relinquish none v⟩]])
       (env.peerWait la blk .relinquished w)
   | i@(.tcLd sh ds t o h), (mt, cs) => do
-    let a := ((← s.val env t) + o) % 2 ^ 32
+    let a := tmemAt (← s.val env t) 0 o
     let ls ← env.tcCells sh ds.length a h
     guard (cs.length = ds.length ∧ ∀ c ∈ cs, Loaded 4 c.1 c.2)
     tcIssue env s i a mt .tcLd ((ls.zip cs).map fun (l, v, _) => ⟨[l], .read .weak (.feed .tmem) v⟩)
       ((ds.zip cs).foldl (fun t (d, _, n) => t.set d n) s)
   | i@(.tcSt sh t o h xs), mt => do
-    let a := ((← s.val env t) + o) % 2 ^ 32
+    let a := tmemAt (← s.val env t) 0 o
     let ls ← env.tcCells sh xs.length a h
     let xs ← xs.mapM (s.val env)
     tcIssue env s i a mt .tcSt ((ls.zip xs).map fun (l, x) => ⟨[l], .write .weak (x % 2 ^ 32)⟩) s
@@ -1152,8 +1150,8 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     let (rest, s') := match env.matrixCells tr ds.length mt.1 with
       | some ls =>
         ([(ls.zip cs).map fun (fp, v, _) => .acc ⟨fp, .read .weak .ret v⟩],
-         some (ds.zipIdx.foldl (fun t (d, m) =>
-           t.set d (cat 16 (cs.getD (2 * m + 1) (.num 0, 0)).2 (cs.getD (2 * m) (.num 0, 0)).2)) s))
+         some ((ds.zip (cs.toChunks 2)).foldl (fun t (d, vs) =>
+           t.set d (vs.foldr (fun c hi => cat 16 hi c.2) 0)) s))
       | none => ([], none)
     meetStep env s i (← s.val env a) false mt rest s' (env.matrixOk ds.length mt.1)
   | i@(.stmatrix tr a xs), mt => do
@@ -1173,7 +1171,8 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     guard (ds.length = w / 8 ∧ as_.length = 4 ∧ bs.length = 2 ∧ cs.length = w / 8 ∧ ws.length = 4 ∧ ∀ v ∈ ws, v < 2 ^ w)
     let es := mmaSyncOuts env x (f [] []) (← cs.mapM (s.val env)) mt.1
     guard (es.all fun es => (es.zip ws).all fun (e, v) => e.all (· == v))
-    let outs := if w = 32 then ws else [cat 16 (ws.getD 1 0) (ws.getD 0 0), cat 16 (ws.getD 3 0) (ws.getD 2 0)]
+    -- One or two results to a register on every measured path (S:34102–34310).
+    let outs := (ws.toChunks (32 / w)).map fun vs => vs.foldr (fun v hi => cat w hi v) 0
     meetStep env s i ((← (as_ ++ bs).mapM (s.val env)).foldr (fun x a => bits x 0 32 + 2 ^ 32 * a) 0) false mt []
       (es.map fun _ => (ds.zip outs).foldl (fun t (d, v) => t.set d v) s)
   | i@.setmaxnreg, (mt, u) => do
@@ -1241,15 +1240,13 @@ structure Prog (Th Cta Clu L R : Type) where
   (D75, `Front.clcAnswer`). `none` means no response of this launch; `some none`, the request failed; `some (some c)`,
   it cancelled cluster `c` (S:30342–30343). There is no default: a run past a request answered `none` is not scheduled
   (`Scheduled`), so every program states its launch's responses; a decoded program's are the front end's
-  (`Front.Decoded.answer`, `KLaunch.prog`). -/
+  (`Front.clcAnswer`, `KLaunch.prog`). -/
   answer : Nat → Option (Option Clu)
 
-variable {Th Cta Clu : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [Inhabited Cta]
-  [Inhabited Clu] [Inhabited L]
+variable {Th Cta Clu : Type} [Inhabited Cta]
 
 /-- The identities of a program's executions: a record is a thread's and its position in the thread's run. -/
-abbrev ids (Th Cta Clu L : Type) [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [Inhabited Cta]
-    [Inhabited Clu] [Inhabited L] : Ids :=
+abbrev ids (Th Cta Clu L : Type) [Inhabited Cta] : Ids :=
   { Th, Rec := Th × Nat, Cta, Clu, Loc := L }
 
 
@@ -1351,7 +1348,7 @@ program's threads in its warp, a warp's threads being numbered in sequence (S:16
 are the ones it lists. A pair consists of two different CTAs (S:41076–41095), each with its own allocator
 (S:38618–38619). A judgment of a program built by hand assumes this premise where it reads the widths or
 takes the two allocator updates together (`Exec.HangAt`). -/
-def Launch [Fintype Th] : Prop :=
+def Launch [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop :=
   ∀ t, (P.env t).ctaSize = 32 * ((Finset.univ.filter fun t' => P.cta t' = P.cta t).image fun t' => (P.env t').tid / 32).card ∧
     (P.env t).cluSize = (Finset.univ.filter fun t' => P.clu (P.cta t') = P.clu (P.cta t)).card ∧
     ((P.env t).pair.elim True fun p => (P.env t).alloc.elim True fun a => p.peer a ≠ some a) ∧
@@ -1377,7 +1374,8 @@ yet"). A thread waiting forever is where a run stops, whatever follows its wait 
 thread looping forever without waiting is not (`Exec.HangAt`, D-FAIR): `Hangs` states no livelock, which `Safe`'s
 bound excludes. -/
 def Hangs : Prop :=
-  ∃ runs, P.Runs runs ∧ ∃ (E : Type) (G : Exec (ids Th Cta Clu L) E) (D : E → Prop), P.Executes runs G ∧ G.HangAt D ∧
+  ∃ runs, (P.Met runs ∧ P.Scheduled runs) ∧ ∃ (E : Type) (G : Exec (ids Th Cta Clu L) E) (D : E → Prop),
+    P.Executes runs G ∧ G.HangAt D ∧
     ∀ t, ∃ s, Run (P.env t) (P.env t).start (runs t) s ∧ ((∀ e, G.thOf e = some t → D e) → Exited (P.env t) s ∨
       ∃ e t' q r, D e ∧ G.ev e = .own t' q 0 (.issue (.tryCancel r)) ∧ P.answer r = some (some (P.clu (P.cta t))))
 

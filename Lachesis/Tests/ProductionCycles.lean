@@ -209,14 +209,14 @@ private theorem data (ok : Plain rs) (hx : assertScatterProg.Executes rs G) (ha 
   have read := Prog.ev_own ev pos h
   have hr' : G.Reads r := by rw [Exec.Reads,Exec.acc?,read]; rfl
   have hi : ¬G.IsInit r := by simp [Exec.IsInit,read]
-  have vals := ((ha.wf.rv_wf r hr' hi).2 (by
+  obtain ⟨n,hn⟩ := (ha.wf.rv_wf r hr').number (by
     intro w l rf
     obtain ⟨_,_,hl,hl'⟩ := ha.wf.rf_wf w l r rf
     apply (hw w).1 l hl
     have hq : l = byte t := by simpa [Exec.In,Exec.fp,read,ld,Ev.fp] using hl'
-    exact .inl (hq.symm ▸ (show ∀ t, assertScatterProg.space (byte t) = .global by native_decide) t))).1
+    exact .inl (hq.symm ▸ (show ∀ t, assertScatterProg.space (byte t) = .global by native_decide) t))
   have eq : G.rv r = v := by rw [Exec.rv,Exec.acc?,read]; rfl
-  exact ⟨vals.choose,eq.symm.trans vals.choose_spec.1⟩
+  exact ⟨n,eq.symm.trans hn⟩
 
 private def suffix (t : T) (n : Nat) := walk (e t) (((e t).start.set (dst t) n).adv) 9
 
@@ -345,10 +345,10 @@ private theorem value (hr : assertScatterProg.Runs rs) (hx : assertScatterProg.E
   have hr' : G.Reads r := by rw [Exec.Reads,Exec.acc?,read]; rfl
   have hi : ¬G.IsInit r := by simp [Exec.IsInit,read]
   have fp : G.fp r = [byte t] := by rw [Exec.fp,read]; rfl
-  obtain ⟨w,rf⟩ := ha.wf.rf_total r (byte t) hr' hi (by simp [Exec.In,fp])
+  obtain ⟨w,rf⟩ := ha.wf.rf_total r (byte t) hr' (by simp [Exec.In,fp])
   obtain ⟨hw,_,hm,_⟩ := ha.wf.rf_wf w _ _ rf
   have he := source hr hx ha hw hm
-  have eq := ha.rv_eq hr' hi (w := w) (by simpa [Exec.In,fp] using rf)
+  have eq := ha.rv_eq hr' (w := w) (by simpa [Exec.In,fp] using rf)
     (by rw [Exec.fp,he,fp]) (.inr ⟨0,8,by rw [Exec.wv,he],by simp [fp,hx.space,(initByte t).1,Space.bits],by simp⟩)
   have hv : G.rv r = .num n := by rw [Exec.rv,Exec.acc?,read]; rfl
   rw [hv,Exec.wv,he] at eq

@@ -369,7 +369,7 @@ private theorem bounded {t : τ} {l : α} {B : Nat} {v : Val} {n : Nat}
   have hr : G.Reads r := by rw [Exec.Reads, Exec.acc?, read]; rfl
   have hi : ¬G.IsInit r := by simp [Exec.IsInit, read]
   have fp : G.fp r = [l] := by rw [Exec.fp, read]; rfl
-  obtain ⟨w, rf⟩ := ha.wf.rf_total r l hr hi (by simp [Exec.In, fp])
+  obtain ⟨w, rf⟩ := ha.wf.rf_total r l hr (by simp [Exec.In, fp])
   obtain ⟨write, _, mem, _⟩ := ha.wf.rf_wf w l r rf
   obtain ⟨k,val,small⟩ := sources w write mem
   have byte : (G.space l).bits = 8 := by rwa [space]
@@ -380,9 +380,10 @@ private theorem bounded {t : τ} {l : α} {B : Nat} {v : Val} {n : Nat}
     subst j
     obtain ⟨_,eq,_⟩ := sources u wu mu
     rw [eq]; rfl
-  obtain ⟨⟨m,eq,_⟩,slices⟩ := (ha.wf.rv_wf r hr hi).2 data
+  rcases ha.wf.rv_wf r hr with ⟨ho,a,x,ha,hv⟩ | ⟨⟨m,eq,_⟩,slices⟩
+  · rw [hv,data a x ha] at ho; cases ho
   obtain ⟨j,hj⟩ := List.mem_iff_getElem?.mp mem
-  have piece := slices w l 0 j (Lachesis.bits k (8*j) 8) rf (by simp [fp]) hj (by rw [val,byte]; rfl)
+  have piece := (slices w l rf).2 0 j (Lachesis.bits k (8*j) 8) (by simp [fp]) hj (by rw [val,byte]; rfl)
   rw [byte,eq] at piece
   have rv : G.rv r = v := by rw [Exec.rv, Exec.acc?, read]; rfl
   rw [rv] at eq

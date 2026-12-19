@@ -212,7 +212,7 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e =
   have hab : ¬G.Cause a b := fun hc => by
     have back : ∀ u y, G.BaseEdge u y → (∃ r k x, G.ev y = .own 1 r k x) → ∃ r k x, G.ev u = .own 1 r k x :=
       fun u y hb hy => by
-        rcases hb with hp | ⟨⟨hs | ⟨w', r, -, -, ⟨-, hacq, -⟩⟩, -⟩, -⟩ | ⟨i, j, a, b, kx, ky, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
+        rcases hb with hp | ⟨⟨hs | ⟨w', r, -, -, ⟨-, hacq, -⟩⟩, -⟩, -⟩ | ⟨i, j, a, b, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
         · exact po_into hy hp.1
         · obtain ⟨t, r, k, s, he⟩ := (h.sc_wf _ _ hs).2
           have := (thread1_ev hn hy).2.1; simp [Exec.acq, he, Exec.acc?] at this
@@ -227,10 +227,10 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e =
   have hs : ¬G.SameFp a b := fun hs => by
     have := (hs (.x 0)).1 (by simp [Exec.In, Exec.fp, Ev.fp, ea, x8, List.finRange])
     simp [Exec.In, Exec.fp, Ev.fp, eb, x45] at this
-  refine ⟨.x 4, a, b, ne_of_ev ea eb (by simp), .inr (by simp [Exec.Writes, Exec.acc?, ea, Op.writes]),
+  refine ⟨.x 4, a, b, by simp [Exec.Writes, Exec.acc?, ea, Op.writes],
     .inr (by simp [Exec.Writes, Exec.acc?, eb, Op.writes]), not_init_own ea, not_init_own eb,
     by simp [Exec.In, Exec.fp, Ev.fp, ea, x8, List.finRange], by simp [Exec.In, Exec.fp, Ev.fp, eb, x45],
-    .inl (by simp [Exec.Writes, Exec.acc?, ea, Op.writes]), ?_, ?_, hab, hba⟩
+    ?_, ?_, hab, hba⟩
   · rintro ⟨i, hi, -⟩; rw [unitOf_none hu] at hi; cases hi
   · rintro (hm | ⟨ho, -⟩)
     · exact hs (hm.2.2 (.inr (by simp [Exec.Writes, Exec.acc?, ea, Op.writes]))

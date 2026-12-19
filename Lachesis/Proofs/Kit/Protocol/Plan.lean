@@ -102,7 +102,7 @@ structure Modifies (G : Exec I E) (a : E) (u : Upd) : Prop where
   update : G.upd? a = some u
 
 theorem Update.modifies (h : Update G a u) (ho : u.obj) : Modifies G a u := by
-  obtain ⟨p, sc, b, v, ha, hb⟩ := h
+  obtain ⟨p, sc, b, v, ha, _⟩ := h
   have hn : ¬G.IsInit a := by
     rintro ⟨l, v', h⟩
     simp [acc?, h] at ha
@@ -126,10 +126,7 @@ theorem Update.modifies (h : Update G a u) (ho : u.obj) : Modifies G a u := by
     | _ => simp [rv, ha, Op.rv?]
   · simp only [ha, Option.mem_def, Option.some.injEq, rv, Op.rv?]
     rintro h x rfl
-    cases b with
-    | none => simpa [Op.defined] using h
-    | some b =>
-      cases b <;> first | simpa [Op.defined] using h | contradiction
+    exact h
   · simp [upd?, ha]
 
 structure Return (G : Exec I E) (q : E) (c : Cond) : Prop where
@@ -151,7 +148,7 @@ theorem Acquire.returns (h : Acquire G q c) (ha : G.Admitted) : Return G q c := 
   have hev : c.eval v = some true := by simpa [Op.answers] using ans
   have hacq : G.acq q := by simp [acq, hq, acc?, Op.acq]
   refine ⟨by simp [Reads, hacc, Op.reads], not_init_own hq, by simp [IsNc,hq], by simp [Writes,hq,acc?,Op.writes],
-    by simp [blocks, hacc, Op.blocks], hacq, ⟨_, Option.mem_def.mpr hacc, rfl, ans, by simp [relaxedQuery, hacq]⟩,
+    by simp [blocks, hacc, Op.blocks], hacq, ⟨_, Option.mem_def.mpr hacc, rfl, fun _ => rfl⟩,
     by simpa [rv, hacc, Op.rv?], ?_, ?_⟩
   · simp [hacc, Op.defined, hev]
   · rintro b rfl

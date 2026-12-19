@@ -79,25 +79,25 @@ theorem cause_closed (S : E → Prop) (hpo : ∀ a b, S a → G.po a b → S b) 
   have base : ∀ {x y}, S x → G.BasePath x y → S y := fun hx h => by
     induction h with
     | single h =>
-      rcases h with h | ⟨⟨hs | ⟨w, r, hw, -⟩, -⟩, -⟩ | ⟨i, j, a, b, kx, ky, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
+      rcases h with h | ⟨⟨hs | ⟨w, r, hw, -⟩, -⟩, -⟩ | ⟨i, j, a, b, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
       · exact hpo _ _ hx h.1
       · exact (nsc hx hs).elim
-      · have := hw.2.1; rw [hrel _ hx] at this; cases this
+      · have := hw.1; rw [hrel _ hx] at this; cases this
       · rw [unitOf_none hu] at hi; cases hi
       · rw [unitOf_none hu] at hi; cases hi
     | tail _ h ih =>
-      rcases h with h | ⟨⟨hs | ⟨w, r, hw, -⟩, -⟩, -⟩ | ⟨i, j, a, b, kx, ky, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
+      rcases h with h | ⟨⟨hs | ⟨w, r, hw, -⟩, -⟩, -⟩ | ⟨i, j, a, b, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
       · exact hpo _ _ ih h.1
       · exact (nsc ih hs).elim
-      · have := hw.2.1; rw [hrel _ ih] at this; cases this
+      · have := hw.1; rw [hrel _ ih] at this; cases this
       · rw [unitOf_none hu] at hi; cases hi
       · rw [unitOf_none hu] at hi; cases hi
   have reach : ∀ {x y}, S x → G.BaseCause x y → S y := fun hx h => by
     obtain ⟨s, i, hs, hi, hb⟩ := h
     have hs' : S s := by
-      rcases hs with _ | (⟨ha, -⟩ | ⟨hfr, -⟩)
+      rcases hs with _ | (ha | ⟨hfr, -⟩)
       · exact hx
-      · exact (not_access hu _ ha).elim
+      · exact (not_access hu _ ha.edge).elim
       · exact (hf _ hfr).elim
     have hi' : S i := by
       rcases hb with _ | hb
@@ -106,9 +106,9 @@ theorem cause_closed (S : E → Prop) (hpo : ∀ a b, S a → G.po a b → S b) 
     rcases hi with _ | ⟨-, hu'⟩
     · exact hi'
     · rw [unitOf_none hu] at hu'; cases hu'
-  rcases h with ⟨-, ⟨h, -⟩ | ⟨f, -, h1, h2⟩⟩ | ⟨z, ho, -⟩ | ⟨hfr, -⟩
+  simp only [Exec.Cause, Exec.ppBase_iff] at h
+  rcases h with ⟨-, h, -⟩ | ⟨z, ho, -⟩ | ⟨hfr, -⟩
   · exact .inl (reach hx h)
-  · exact .inl (reach (reach hx h1) h2)
   · exact .inr ⟨z, ho⟩
   · exact (hf _ hfr).elim
 
@@ -279,10 +279,10 @@ theorem race (hcov : ∀ n, (P.evAt (runsV v) n).isSome → ∃ e, name e = n) (
     · obtain ⟨r, l, hrf, -⟩ := obs_first ho
       have hw := (h.rf_wf b l r hrf).1
       simp [Exec.Writes, Exec.acc?, eb, Op.writes] at hw
-  refine ⟨.x 0, a, b, ne_of_ev ea eb (by simp), .inr (by simp [Exec.Writes, Exec.acc?, ea, Op.writes]),
+  refine ⟨.x 0, a, b, by simp [Exec.Writes, Exec.acc?, ea, Op.writes],
     .inl (by simp [Exec.Reads, Exec.acc?, eb, Op.reads]), not_init_own ea, not_init_own eb,
     by simp [Exec.In, Exec.fp, Ev.fp, ea, x8, List.finRange], by simp [Exec.In, Exec.fp, Ev.fp, eb, x4],
-    .inl (by simp [Exec.Writes, Exec.acc?, ea, Op.writes]), ?_, ?_, hab, hba⟩
+    ?_, ?_, hab, hba⟩
   · rintro ⟨i, hi, -⟩; rw [unitOf_none hu] at hi; cases hi
   · rintro (hm | ⟨ho, -⟩)
     · exact not_strong hn ea eb hm
@@ -420,21 +420,21 @@ theorem invalid_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runs
   have cause : ∀ y, (G.ev y = evSt ∨ G.ev y = evArr v) → G.Cause ini y := fun y hy => by
     rcases hy with hy | hy <;>
       exact h.base_cause (CausalPo.base ⟨Prog.po_own hro eini hy (.inl (by decide)),
-        by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, eini, hy]⟩) (not_init_own eini) (proxy_own eini) (proxy_own hy)
+        by simp [Exec.tcgen05, Exec.tcAfterFence, eini, hy]⟩) (proxy_own eini) (proxy_own hy)
   have co_st : G.co ini st := h.co_of_cause wini wst ⟨_, inIni _, st4⟩ (ne_of_ev eini est (by simp)) (cause st (.inl est))
   have co_arr : G.co ini arr := h.co_of_cause wini warr ⟨_, inIni (.bar 0), inArr _⟩ (ne_of_ev eini earr (by simp))
     (cause arr (.inr earr))
   rcases h.wf.co_total arr st warr wst ⟨_, inArr _, st4⟩ (ne_of_ev earr est (by simp)) with c | c
   · -- the arrive is immediately before the store, and holds the state it read from the `init`
-    refine .inr (.inl ⟨arr, st, c, fun x hx hxs => ?_, ?_, wst, nrst⟩)
+    refine .inr (.inl ⟨arr, st, c, fun x hx hxs => ?_, ?_, nrst⟩)
     · obtain ⟨hwx, -, l, hxl, -⟩ := h.wf.co_wf x st hxs
       rcases ev_cases hn x with ⟨l', he⟩ | ⟨hnx, -⟩ | ⟨hnx, -⟩ | ⟨hnx, -⟩ | he
-      · exact h.co_cycle hx (h.wf.co_init x arr ⟨_, _, he⟩ hwx warr ⟨l, hxl, inArr l⟩ (ne_of_ev he earr (by simp)))
+      · exact h.co_cycle hx (h.wf.co_init x arr ⟨_, _, he⟩ warr ⟨l, hxl, inArr l⟩ (ne_of_ev he earr (by simp)))
       · obtain rfl := hinj (hnx.trans hini.symm); exact h.co_cycle hx co_arr
       · obtain rfl := hinj (hnx.trans hst.symm); exact h.wf.co_irrefl _ hxs
       · obtain rfl := hinj (hnx.trans harr.symm); exact h.wf.co_irrefl _ hx
       · simp [Exec.Writes, Exec.acc?, he] at hwx
-    · obtain ⟨w0, hw0⟩ := h.wf.rf_total arr (.bar 0) rarr (not_init_own earr) (inArr _)
+    · obtain ⟨w0, hw0⟩ := h.wf.rf_total arr (.bar 0) rarr (inArr _)
       obtain ⟨hww0, -, hw0l, -⟩ := h.wf.rf_wf w0 _ arr hw0
       have hobj : (G.wv w0).obj = true := by
         rcases ev_cases hn w0 with ⟨l', he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨hnx, -⟩ | he
@@ -444,16 +444,16 @@ theorem invalid_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runs
         · simp [Exec.In, Exec.fp, Ev.fp, he, hi4] at hw0l
         · obtain rfl := hinj (hnx.trans harr.symm); exact (h.rf_self hw0 (not_init_own earr)).elim
         · simp [Exec.Writes, Exec.acc?, he] at hww0
-      obtain ⟨w', l', -, hw'o, hv⟩ := (h.wf.rv_wf arr rarr (not_init_own earr)).1 ⟨w0, _, hw0, hobj⟩
+      have ho := (h.wf.rv_wf arr rarr).obj_of hw0 hobj
       have hrv : G.rv arr = v := by simp [Exec.rv, earr, Op.rv?, Exec.acc?]
       have hwv : G.wv arr = ((Upd.mb 1 0 : Upd).eval v).getD v := by simp [Exec.wv, earr, Exec.acc?]
       rw [hwv]
-      exact arrive_obj (by rw [← hrv, hv]; exact hw'o)
+      exact arrive_obj (by rwa [← hrv])
   · -- the `init` is immediately before the store
-    refine .inr (.inl ⟨ini, st, co_st, fun x hx hxs => ?_, by simp [Exec.wv, eini, Val.obj, Exec.acc?], wst, nrst⟩)
+    refine .inr (.inl ⟨ini, st, co_st, fun x hx hxs => ?_, by simp [Exec.wv, eini, Val.obj, Exec.acc?], nrst⟩)
     obtain ⟨hwx, -, l, hxl, -⟩ := h.wf.co_wf x st hxs
     rcases ev_cases hn x with ⟨l', he⟩ | ⟨hnx, -⟩ | ⟨hnx, -⟩ | ⟨hnx, -⟩ | he
-    · exact h.co_cycle hx (h.wf.co_init x ini ⟨_, _, he⟩ hwx wini ⟨l, hxl, inIni l⟩ (ne_of_ev he eini (by simp)))
+    · exact h.co_cycle hx (h.wf.co_init x ini ⟨_, _, he⟩ wini ⟨l, hxl, inIni l⟩ (ne_of_ev he eini (by simp)))
     · obtain rfl := hinj (hnx.trans hini.symm); exact h.wf.co_irrefl _ hx
     · obtain rfl := hinj (hnx.trans hst.symm); exact h.wf.co_irrefl _ hxs
     · obtain rfl := hinj (hnx.trans harr.symm); exact h.co_cycle hxs c
@@ -591,25 +591,25 @@ theorem no_lost_byte_of (hinj : Function.Injective name) (h : G.Admitted) {a b :
   have ina : G.In a l := by simp [Exec.In, Exec.fp, Ev.fp, ea, mem_x8]
   have inb : G.In b l := by simp [Exec.In, Exec.fp, Ev.fp, eb, mem_x8]
   have sab : G.AtomicWith a b :=
-    (MorallyStrong.of_acc ea eb (.inr ⟨rfl, rfl, .of_subsingleton, .of_subsingleton⟩)).atomic
+    (MorallyStrong.of_cta ea eb (Subsingleton.elim _ _) rfl rfl).atomic
   have sba : G.AtomicWith b a :=
-    (MorallyStrong.of_acc eb ea (.inr ⟨rfl, rfl, .of_subsingleton, .of_subsingleton⟩)).atomic
+    (MorallyStrong.of_cta eb ea (Subsingleton.elim _ _) rfl rfl).atomic
   have hne : a ≠ b := ne_of_ev ea eb (by simp)
-  obtain ⟨w0, h0⟩ := h.wf.rf_total a l rda (not_init_own ea) ina
-  obtain ⟨w1, h1⟩ := h.wf.rf_total b l rdb (not_init_own eb) inb
-  have c0 := (h.atomicity _ _ _ h0 rda wra).1
-  have c1 := (h.atomicity _ _ _ h1 rdb wrb).1
+  obtain ⟨w0, h0⟩ := h.wf.rf_total a l rda ina
+  obtain ⟨w1, h1⟩ := h.wf.rf_total b l rdb inb
+  have c0 := (h.rmw_source h0 wra).1
+  have c1 := (h.rmw_source h1 wrb).1
   rcases writers w0 (h.wf.rf_wf _ _ _ h0).1 with i0 | rfl | rfl
   · rcases writers w1 (h.wf.rf_wf _ _ _ h1).1 with i1 | rfl | rfl
     · -- both read the initial write: the later in coherence lost the earlier's update
       rcases h.wf.co_total a b wra wrb ⟨l, ina, inb⟩ hne with c | c
-      · have c1a : G.co w1 a := h.wf.co_init w1 a i1 (h.wf.rf_wf _ _ _ h1).1 wra
+      · have c1a : G.co w1 a := h.wf.co_init w1 a i1 wra
           ⟨l, (h.wf.rf_wf _ _ _ h1).2.2.1, ina⟩ (by rintro rfl; exact not_init_own ea i1)
-        exact ((h.atomicity _ _ _ h1 rdb wrb).2 a wra ina (by rintro rfl; exact not_init_own ea i1) hne sab
+        exact ((h.rmw_source h1 wrb).2 a sab
           ⟨c1a, c⟩).elim
-      · have c0b : G.co w0 b := h.wf.co_init w0 b i0 (h.wf.rf_wf _ _ _ h0).1 wrb
+      · have c0b : G.co w0 b := h.wf.co_init w0 b i0 wrb
           ⟨l, (h.wf.rf_wf _ _ _ h0).2.2.1, inb⟩ (by rintro rfl; exact not_init_own eb i0)
-        exact ((h.atomicity _ _ _ h0 rda wra).2 b wrb inb (by rintro rfl; exact not_init_own eb i0) hne.symm sba
+        exact ((h.rmw_source h0 wra).2 b sba
           ⟨c0b, c⟩).elim
     · exact .inl h1
     · exact (h.wf.co_irrefl _ c1).elim
@@ -729,10 +729,10 @@ theorem race_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runsF f
       (fun x _ => hrel x) hu hf h.wf.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [ea] at he; simp at he
     · exact no_obs b z (.inr rfl) ho
-  refine ⟨.x 0, a, b, ne_of_ev ea eb (by simp), .inl (by simp [Exec.Reads, Exec.acc?, ea, Op.reads]),
+  refine ⟨.x 0, a, b, by simp [Exec.Writes, Exec.acc?, ea, Op.writes],
     .inl (by simp [Exec.Reads, Exec.acc?, eb, Op.reads]), not_init_own ea, not_init_own eb,
     by simp [Exec.In, Exec.fp, Ev.fp, ea, mem_x8], by simp [Exec.In, Exec.fp, Ev.fp, eb, x4],
-    .inl (by simp [Exec.Writes, Exec.acc?, ea, Op.writes]), ?_, ?_, hab, hba⟩
+    ?_, ?_, hab, hba⟩
   · rintro ⟨i, hi, -⟩; rw [unitOf_none hu] at hi; cases hi
   · rintro (hm | ⟨ho, -⟩)
     · exact (not_strong hn ea eb).1 hm
@@ -1011,8 +1011,8 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsT n0 u w n1 u' w' v0 v1 v2 v3) n).is
   have ina : G.In a (.x 0) := by simp only [Exec.In, Exec.fp, Ev.fp, ea]; decide
   have inb : G.In b (.x 0) := by simp only [Exec.In, Exec.fp, Ev.fp, eb]; decide
   have rdb : G.Reads b := by simp [Exec.Reads, Exec.acc?, eb, Op.reads]
-  refine ⟨.x 0, a, b, ne_of_ev ea eb (by simp), .inr (by simp [Exec.Writes, Exec.acc?, ea, Op.writes]), .inl rdb,
-    not_init_own ea, not_init_own eb, ina, inb, .inl (by simp [Exec.Writes, Exec.acc?, ea, Op.writes]), ?_, ?_, hab,
+  refine ⟨.x 0, a, b, by simp [Exec.Writes, Exec.acc?, ea, Op.writes], .inl rdb,
+    not_init_own ea, not_init_own eb, ina, inb, ?_, ?_, hab,
     hba⟩
   · rintro ⟨i, hi, -⟩; rw [unitOf_none hu] at hi; cases hi
   · rintro (hm | ⟨ho, -⟩)

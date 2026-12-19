@@ -32,14 +32,14 @@ theorem Rules.return_path (H : P.Rules G) (h : G.Admitted) (ha : P.arr w (m+1) p
 without reads. Neither can intervene after a query of the object. -/
 theorem Word.no_reset (hw : P.Word G w z) (H : P.Rules G) (h : G.Admitted)
     (ha : P.Arr w a) (hr : Reading G z q) :
-    ¬∃ s l f, G.rf s l q ∧ G.WriteOnly f ∧ G.co s f ∧ G.co f a := by
+    ¬∃ s l f, G.rf s l q ∧ ¬G.Reads f ∧ G.co s f ∧ G.co f a := by
   rintro ⟨s,l,f,hrf,hf,hsf,hfa⟩
-  obtain ⟨-,_,l',hfl,hal⟩ := h.wf.co_wf _ _ hfa
+  obtain ⟨hfw,_,l',hfl,hal⟩ := h.wf.co_wf _ _ hfa
   obtain ⟨hs,_,hov⟩ := h.wf.co_wf _ _ hsf
-  rcases hw.cover f hf.1 ⟨l',hfl,(hw.arr _ ha l').mp hal⟩ with ⟨hi,_⟩ | rfl | hf'
+  rcases hw.cover f hfw ⟨l',hfl,(hw.arr _ ha l').mp hal⟩ with ⟨hi,_⟩ | rfl | hf'
   · have hne : f ≠ s := by rintro rfl; exact h.wf.co_irrefl _ hsf
     obtain ⟨k,hk,hk'⟩ := hov
-    exact h.co_cycle hsf (h.wf.co_init _ _ hi hf.1 hs ⟨k,hk',hk⟩ hne)
+    exact h.co_cycle hsf (h.wf.co_init _ _ hi hs ⟨k,hk',hk⟩ hne)
   · obtain ⟨b,hb⟩ := hw.source H h hr
     have hq := (h.wf.rf_wf _ _ _ hrf).2.2.2
     have := h.wf.rf_unique _ _ _ _ hrf (hb.all l hq)
@@ -47,7 +47,7 @@ theorem Word.no_reset (hw : P.Word G w z) (H : P.Rules G) (h : G.Admitted)
     rcases hb.kind with rfl | ha'
     · exact h.wf.co_irrefl _ hsf
     exact h.co_cycle hsf (hw.init_co H h ha')
-  · exact hf.2 (H.reading hw hf').reads
+  · exact hf (H.reading hw hf').reads
 
 theorem Rules.no_window (H : P.Rules G) (h : G.Admitted)
     (cover : ∀ a, G.mbUpdate a → ∃ w, P.Arr w a) : ¬G.UnwaitedPhase := by
@@ -64,7 +64,7 @@ theorem Rules.no_window (H : P.Rules G) (h : G.Admitted)
     have hr := H.waiting h hw hq'
     have hfp : G.SameFp q a := fun l => (hr.fp l).trans (hw.arr a ha' l).symm
     rcases H.test hq with ⟨_,hc⟩ | ⟨hnamed,_⟩
-    · exact hn ⟨q,(hc.returns h).query _ rfl,hfp,hr.ni,heq.trans hp.symm,.inr hbef,hw.no_reset H h ha' hr⟩
+    · exact hn ⟨q,(hc.returns h).query _ rfl,hfp,heq.trans hp.symm,.inr hbef,hw.no_reset H h ha' hr⟩
     have hu := ((H.update ha).modifies (Mode.upd_obj ..)).update
     cases he : P.mode w <;> simp [he, Mode.named] at hnamed
     simp [mbUpdate,hu,he,Mode.upd] at hmb

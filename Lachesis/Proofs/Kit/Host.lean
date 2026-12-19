@@ -163,12 +163,8 @@ theorem KDecoded.global_alloc {ℓ : KLaunch} {d : KDecoded} {ps : List Var}
 /-- **An allocation's byte is its address's**: the allocation holding the address, at the address's offset. -/
 theorem KLaunch.allocLoc_heap {ℓ : KLaunch} {al n : Nat} {l : Loc} (h : ℓ.allocLoc al n = some l) :
     ∃ k A, ℓ.allocs[k]? = some A ∧ A.base ≤ n ∧ l = .heap k (n - A.base) := by
-  unfold KLaunch.allocLoc at h
-  split_ifs at h
-  obtain ⟨k, -, hk⟩ := List.exists_of_findSome?_eq_some h
-  rcases hA : ℓ.allocs[k]? with _ | A <;> simp only [hA, Option.bind_none, Option.bind_some, reduceCtorEq] at hk
-  split_ifs at hk with hb
-  exact ⟨k, A, hA, hb.1, (Option.some.inj hk).symm⟩
+  obtain ⟨k, A, ha, hb, -, e⟩ := allocLoc_byte h
+  exact ⟨k, A, ha, hb, e⟩
 
 /-- **One address per allocation byte.** -/
 theorem KLaunch.allocLoc_inj {ℓ : KLaunch} {al al' n n' : Nat} {l : Loc} (h : ℓ.allocLoc al n = some l)

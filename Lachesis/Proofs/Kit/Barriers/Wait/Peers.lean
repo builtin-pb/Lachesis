@@ -163,7 +163,7 @@ theorem probe (bit : Bool) (test : t = some bit) :
     rw [ownAt,hr,Option.bind_some]
     exact hs
   obtain ⟨a,ha⟩ := he.own_event h
-  have d := hb.2.2.2 a (he.upTo.order ha paused.hit (.inr ⟨rfl,lt⟩))
+  have d := hb.2.2 a (he.upTo.order ha paused.hit (.inr ⟨rfl,lt⟩))
   exact ⟨⟨a,d⟩,k,sc,u,hp.own_iff.mpr ha⟩
 
 include he hang hp inj hn hf R₀ I paused hb in
@@ -185,7 +185,7 @@ theorem pending :
       ∃ k e, x.covers k ∧ layout.send x k = some e ∧ Acquire G b (.past (H.rv e).phase) := by
     obtain rfl := Action.wait.inj (paused.act.symm.trans ht)
     obtain ⟨e,hp',hv⟩ := named_stall (use := f.marks) (th := th) (win := win)
-      he hp inj hn hf hb.2.2.2 hm paused.hit
+      he hp inj hn hf hb.2.2 hm paused.hit
     obtain ⟨k,hk,h⟩ := Chart.ticket R₀ I paused.mem paused.lane ht prev paused.mark hp'
     exact ⟨k,e,hk,h,paused.hit.acquired hv⟩
   have cut {m e} (src : Chart.Source H (th q.role i) m e) (lt : n < m) : False := by
@@ -194,7 +194,7 @@ theorem pending :
     have evb := paused.hit
     unfold Chart.present at evb
     have acq : G.acq b := by simp [Exec.acq,Exec.acc?,evb,ReadAt.access,Op.acq]
-    exact hb.2.1 (hang.2.1 b a a.property (.inl ⟨.inl hb.2.2.1,po,.inl acq⟩))
+    exact hb.1 (hang.2.1 b a a.property (.inl ⟨.inl hb.2.1,po,.inl acq⟩))
   refine ⟨paused.mem,⟨t,paused.act⟩,?_,?_,named,
     fun h => Chart.blocked R₀ I paused.mem paused.lane paused.mark cut (other h),
     advance⟩

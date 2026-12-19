@@ -158,13 +158,12 @@ theorem single (geo : Frame ℓ d)
     obtain rfl := Option.some.inj h
     exact ⟨⟨_,fun _ hx => hl _ (List.mem_of_mem_drop (List.mem_of_mem_take hx))⟩,fun _ => nd.drop.take⟩
   case redAsync _ _ _ _ _ mb _ _ =>
-    obtain ⟨_,_,ls,he,_,_,_,_,lm,hlm,_,_,rfl,_⟩ := h
+    obtain ⟨_,_,ls,he,_,_,_,_,lm,hlm,rfl,_⟩ := h
     apply issue
     intro b hb
     rcases List.mem_cons.mp hb with rfl | hb
     · exact unitFixed (geo.bytes valid he)
-    obtain ⟨⟨l',v⟩,hz,rfl⟩ := List.mem_map.mp hb
-    have hl' := (List.of_mem_zip hz).1
+    obtain ⟨l',hl',rfl⟩ := List.mem_map.mp hb
     rcases mb with _ | m
     · simp at hlm; subst hlm; simp at hl'
     · simp only [Option.mapM_some,Option.map_eq_map,Option.map_eq_some_iff] at hlm

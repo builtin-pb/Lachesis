@@ -43,7 +43,7 @@ private theorem enter (hc : t.1.val = c)
   have hlt : (⟨0,0,pc⟩ : Point) < q := .inl hp
   obtain ⟨h0,x,hx,hx',hb⟩ := H.start hu hc hl hi.reached (Point.trans hlt hq)
   obtain ⟨v,_,hv,hf⟩ := M.fence (.inl ⟨rfl,rfl⟩) (prior_reached hf hi.reached hq) hm
-  exact ⟨u,hu,h0,fun he => (hb he).trans (Exec.path_after (.inl hx') hf
+  exact ⟨u,hu,h0,fun he => (hb he).trans (Exec.path_after hf
     (hx.po H.events.upTo hv hlt) (hv.po H.events.upTo hi hq) ht)⟩
 
 private theorem matrix_start {o : Bool} (ht : Engine f c t)
@@ -96,7 +96,7 @@ theorem granted (he : Touch f G t p i e) (hl : G.In e (.cell c row col)) :
   obtain ⟨u,hu,hp,hx⟩ := hb
   refine ⟨u,hu,hp,?_⟩
   intro a b v ha
-  have hb : G.BaseCause a e := ⟨a,i,.refl,.single ⟨he.body,he.issued⟩,.single (hx ha)⟩
+  have hb : G.BaseCause a e := ⟨a,i,.refl,.single he.edge,.single (hx ha)⟩
   exact hb.on_cell (by simp [Exec.In,ha.fp,cell_rectangle,hr,hc]) hl ((M.handoffs c).space_cell ..) (ha.ne_touch he)
 
 end Context

@@ -134,7 +134,7 @@ theorem mag_spec (neg : Bool) (n d : ℕ) (hn : 0 < n) (hd : 0 < d) :
   have hf : f32.fracWidth = 23 := rfl
   obtain ⟨h1, h2⟩ := bracket n d n.log2 d.log2 _ rfl hd (Nat.log2_self_le hn.ne') Nat.lt_log2_self
     (Nat.log2_self_le hd.ne') Nat.lt_log2_self
-  unfold Fmt.mag
+  unfold Fmt.mag Mode.rint
   simp only [hb, hf, Bool.false_and, Bool.false_eq_true, ↓reduceIte, add_zero, Nat.cast_ofNat, zero_sub]
   generalize ((n.log2 : ℤ) - d.log2 - if n * 2 ^ d.log2 < d * 2 ^ n.log2 then 1 else 0) = e at h1 h2 ⊢
   generalize hL : max e (1 - 127) = L
@@ -142,14 +142,13 @@ theorem mag_spec (neg : Bool) (n d : ℕ) (hn : 0 < n) (hd : 0 < d) :
   refine ⟨L, hL1, h2.trans_le (zpow_le_zpow_right₀ (by norm_num) (by omega)), fun h => ?_, ?_⟩
   · rw [show L = e by omega]; exact h1
   generalize hk : -L + 23 = k
-  generalize hN : (if 0 ≤ k then n * 2 ^ k.toNat else n) = N
-  generalize hD : (if 0 ≤ k then d else d * 2 ^ (-k).toNat) = D
-  have hDpos : 0 < D := by rw [← hD]; split_ifs <;> positivity
+  generalize hN : n * 2 ^ k.toNat = N
+  generalize hD : d * 2 ^ (-k).toNat = D
+  have hDpos : 0 < D := by rw [← hD]; positivity
   have hND : (n : ℚ) / d * 2 ^ (23 - L) = (N : ℚ) / D := by
     rw [show (23 : ℤ) - L = k by omega, ← hN, ← hD]
-    split_ifs with h0
-    · push_cast; rw [← zpow_natCast, Int.toNat_of_nonneg h0]; ring
-    · push_cast; rw [← zpow_natCast, Int.toNat_of_nonneg (by omega), zpow_neg]; field_simp
+    push_cast
+    rw [mul_div_mul_comm, ← zpow_natCast, ← zpow_natCast, ← zpow_sub₀ two_ne_zero, Int.toNat_sub_toNat_neg]
   rw [up_eq N D hDpos, hND, rne_div N D hDpos _ (by simp only [show (2 : ℤ) ^ 23 = 8388608 by norm_num]; omega)]
   rw [Int.toNat_of_nonneg (add_nonneg (mul_nonneg (by omega) (by positivity)) (Nat.cast_nonneg _))]
   split_ifs <;> push_cast <;> ring

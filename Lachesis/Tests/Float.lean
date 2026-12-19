@@ -4,7 +4,7 @@ import Front.Prog
 /-!
 # Floating-point values decided on programs (`Tests/Float`)
 
-Each rule of `Model/Float.lean` and the decode's `Front.fltBin` on small one-thread programs, decided through the checker
+Each rule of `Model/Float.lean` and the decode's `Front.fltArith` on small one-thread programs, decided through the checker
 (`Runner.summary`: the program's faults and whether `final x = v` is admitted, or where a run meets an open value, the
 runner's mark, `Alu.mark`): the value PTX gives admitted, a plausible wrong reading's not. The expected bits come from
 an independent reference (exact rationals rounded by a search over the format's bit patterns, outside the repository),
@@ -40,7 +40,7 @@ checked against IEEE 754 by hand where noted.
   to `.f32` exact; `.f32` to `.f16` rounded with a tie to even (`cvt_f16`); `.ftz` flushes `.f32` subnormal inputs and
   results only, keeping `.f16` subnormals (`cvt_ftz`, T253); `.sat` clamps `.f16`, `.f32` and `.f64` to `[+0, 1]`, a NaN
   and `-0` to `+0` (`cvt_sat`).
-* **Unmarked** (`Front.fltBin`, D-UNF): an `add`, `sub` or `mul` without a rounding modifier is its `.rn` form, each
+* **Unmarked** (`Front.fltArith`, D-UNF): an `add`, `sub` or `mul` without a rounding modifier is its `.rn` form, each
   counted in the decode (`unmarked_rn`), computed alone: an unmarked `mul` into an unmarked `add` gives the unfused
   value, not `fma`'s, which ptxas at its default options gives (`unmarked_unfused`; T914); a file whose expectation
   names D-UNF keeps its mark on a loss, the runner unable to check that the departure explains it, and its verdict

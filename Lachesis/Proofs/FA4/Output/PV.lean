@@ -65,7 +65,10 @@ theorem Invariant.pv (h : Invariant b f G x s) (H : History d f G) (hv : TileSha
   · unfold m
     rw [b.at_mul true hj]
     change HEq (Mma.arith _ ℓ.arch) _
-    rw [H.book.input.contract.arch]; rfl
+    rw [H.book.input.contract.arch]
+    dsimp [Mma.arith, Part.op, Matrix.pv]
+    rw [show MmaKind.f16.k = 16 by decide]
+    rfl
   · intro A ha
     have ht : m.aTmem := by unfold m; rw [b.at_mul true hj]; rfl
     rw [ite_eq_left ht] at ha

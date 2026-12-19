@@ -33,15 +33,10 @@ namespace Counter
 variable {fp : List I.Loc} {j : I.Cta} {width : Nat} {count : E → Prop} {inv : MbState → Nat → Prop}
   {r a q : E} {s : MbState} {b : Bool}
 
-private theorem source (h : G.Admitted) (rd : G.Reads r) (ni : ¬G.IsInit r)
+private theorem source (h : G.Admitted) (rd : G.Reads r)
     (val : G.rv r = .mbar s) : ∃ a l, G.rf a l r ∧ G.wv a = .mbar s := by
-  obtain ⟨obj,num⟩ := h.wf.rv_wf r rd ni
-  by_cases someObj : ∃ a l, G.rf a l r ∧ (G.wv a).obj
-  · obtain ⟨a,l,rf,_,e⟩ := obj someObj
-    exact ⟨a,l,rf,e.symm.trans val⟩
-  obtain ⟨⟨_,v,_⟩,_⟩ := num fun w l hit =>
-    Bool.eq_false_iff.mpr (fun o => someObj ⟨w,l,hit,o⟩)
-  cases v.symm.trans val
+  rw [← val]
+  exact (h.wf.rv_wf r rd).object_source (by rw [val]; rfl)
 
 private theorem ordinary {x} (o : G.obj x) : G.proxy x = .generic := by
   cases e : G.ev x with
@@ -86,7 +81,7 @@ private theorem trace (rd : G.Reads r) (ni : ¬G.IsInit r) (val : G.rv r = .mbar
   induction r using before_induction h C.finite generalizing s with
   | step r ih =>
   intro rd ni val loc cta st ordinaryR wait
-  obtain ⟨a,l,rf,wv⟩ := source h rd ni val
+  obtain ⟨a,l,rf,wv⟩ := source h rd val
   obtain ⟨wr,_,al,rl⟩ := h.wf.rf_wf _ _ _ rf
   have mem : l ∈ fp := loc ▸ rl
   obtain ⟨af,hz | step⟩ := C.writes wr al mem wv
@@ -97,13 +92,13 @@ private theorem trace (rd : G.Reads r) (ni : ¬G.IsInit r) (val : G.rv r = .mbar
     exact (h.co_cycle ax xa).elim
   obtain ⟨atA,da,dt,p,update,rv,inc,advance⟩ := step
   have u := update.modifies (by rfl)
-  have earlier : G.Before a r := .single (.inr ⟨wait,rd,⟨l,rf⟩,u.ni⟩)
+  have earlier : G.Before a r := .single (.inr ⟨wait,l,rf⟩)
   have gen := ordinary u.obj
   have sa := strong update
   have ms := MorallyStrong.of_strong sa st (atA.trans cta.symm) (gen.trans ordinaryR.symm) (af.trans loc.symm)
   obtain ⟨b,z,S,t⟩ := ih a earlier u.ni u.reads u.ni rv af atA sa gen (.inl u.obj)
   obtain ⟨k,prev⟩ := t.rf
-  obtain ⟨ba,adj⟩ := h.atomicity b k a prev u.reads wr
+  obtain ⟨ba,adj⟩ := h.rmw_source prev wr
   have za : G.co z a := by
     rcases t.link with eq|zb
     · exact eq.symm ▸ ba
@@ -122,12 +117,11 @@ private theorem trace (rd : G.Reads r) (ni : ¬G.IsInit r) (val : G.rv r = .mbar
     by_cases eq : x = b
     · exact .inl eq
     have xk : G.In x k := by rw [In,xf,← af]; exact (h.wf.rf_wf _ _ _ prev).2.2.2
-    have ne : x ≠ a := by rintro rfl; exact h.wf.co_irrefl _ xa
     have same : G.SameFp x a := fun _ => by rw [In,In,xf,af]
     apply Or.inr
     apply (h.wf.co_total x b wx (h.wf.rf_wf _ _ _ prev).1
       ⟨k,xk,(h.wf.rf_wf _ _ _ prev).2.2.1⟩ eq).resolve_right
-    exact fun bx => adj x wx xk eq ne (.inr ⟨ox,u.obj,same⟩) ⟨bx,xa⟩
+    exact fun bx => adj x (.inr ⟨ox,u.obj,same⟩) ⟨bx,xa⟩
   have old (x) (hx : x ∈ S) : count x ∧ G.fp x = fp ∧ G.ctaOf x = j ∧ G.strong x ∧ G.obj x ∧
       G.Writes x ∧ G.rel x ∧ G.co z x ∧ (x = a ∨ G.co x a) ∧ ∃ y, G.wv x = .mbar y := by
     obtain ⟨paid,xf,xc,xs,xo,xw,xr,zx,xb,obs⟩ := t.seen x hx
@@ -178,7 +172,7 @@ private theorem monotone {w z z' : E} {S T} {p : MbState} {b' : Bool}
   have ms := MorallyStrong.of_strong (strong up) (wait_site wr).1 (cw.trans cr.symm)
     ((ordinary u.obj).trans (wait_site wr).2.symm) (early.last.trans fr.symm)
   have ret := wr.returns h
-  have sync := Sync.of_obs (.inl (.single ⟨⟨l,rf⟩,ms⟩)) hw u.rel ret.head ret.acq ms
+  have sync := Sync.of_obs (.inl (.single ⟨⟨l,rf⟩,ms⟩)) u.rel ret.head ret.acq ms
     (by rintro rfl; exact ret.readOnly hw)
   have chain := (sync.base (LemSync.not_mbarInitFence_of_writes hw)).trans path
   refine (late.mono _ _ early.value hw u.obj early.last nz ?_).1
@@ -188,8 +182,8 @@ private theorem monotone {w z z' : E} {S T} {p : MbState} {b' : Bool}
   have wy : G.In w y := by
     rw [In,early.last,←fq]
     exact (h.wf.rf_wf _ _ _ hy).2.2.2
-  exact .inr (h.co_of_cause_rf hy (wq.returns h).nc hw wy eq (h.base_ne chain u.ni)
-    (h.base_cause chain u.ni (ordinary u.obj) (wait_site wq).2))
+  exact .inr (h.co_of_cause_rf hy (wq.returns h).nc hw wy eq (h.base_ne chain)
+    (h.base_cause chain (ordinary u.obj) (wait_site wq).2))
 
 /-- The wait at ordinal m has acquired at least m phases of contributions.
 Its predecessor need only be present when m exceeds one. -/
@@ -275,7 +269,7 @@ theorem acquired {wait : Nat → E → Prop}
   obtain ⟨_,before,obs⟩ := t'.mono x y write wr obj fx zx le
   obtain ⟨fq,cta,w⟩ := positions hq
   have ok := w.returns h
-  exact ⟨before,Sync.of_obs (obs st cx) wr rel ok.head ok.acq
+  exact ⟨before,Sync.of_obs (obs st cx) rel ok.head ok.acq
     (.of_strong st (wait_site w).1 (cx.trans cta.symm)
       ((ordinary obj).trans (wait_site w).2.symm) (fx.trans fq.symm))
     (by rintro rfl; exact ok.readOnly wr)⟩

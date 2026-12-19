@@ -36,11 +36,11 @@ private theorem mag_one (s : Bool) (b : Nat) :
   have hk : q + (-23) - (q + 23) + 23 = -23 := by omega
   have hd : n * 2^23 / 2^23 = n := Nat.mul_div_cancel _ (by decide)
   have hm : n * 2^23 % 2^23 = 0 := Nat.mul_mod_left _ _
-  simp only [hz,↓reduceIte,Fmt.mag,show f32.fracWidth = 23 from rfl,
+  simp only [hz,↓reduceIte,Fmt.mag,Float.Mode.rint,show f32.fracWidth = 23 from rfl,
     show f32.exponentBias = 127 from rfl,show (1 : Nat).log2 = 0 from rfl,
     Nat.cast_ofNat,Nat.cast_zero,pow_zero,mul_one,one_mul,hl.not_gt,sub_zero,
     Bool.false_eq_true,Bool.false_and,show (1 : ℤ) - 127 = -126 from rfl,hlead,hk,
-    show ¬ (0 : ℤ) ≤ -23 by decide,show (-(-23 : ℤ)).toNat = 23 from rfl,hd,hm,
+    show (-23:ℤ).toNat = 0 from rfl,show (-(-23 : ℤ)).toNat = 23 from rfl,hd,hm,
     bne_self_eq_false,Bool.toNat_false,add_zero]
   unfold q n
   split <;> omega

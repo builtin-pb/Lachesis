@@ -40,7 +40,7 @@ theorem Context.floor (h : Context d f G) (hq : (All f G).wait (c,w) (j+2) q)
     have hpath := hr.path hl' rfl hq hl rfl h hp'
     have ho' := hr.ordinary hl' rfl h
     have hpr := (hq.ordinary hl rfl h).2.2
-    exact ⟨a,ha,.inr (.inl ⟨r,ho,by simp [Exec.relaxedQuery,hr.acq hl' rfl h],h.admitted.base_ne hpath ho'.2.1,.inl
+    exact ⟨a,ha,.inr (.inl ⟨r,ho,h.admitted.base_ne hpath,.inl
       ⟨hpath.reach,ho'.2.2.trans hpr.symm,.inl ho'.2.2⟩⟩)⟩
 
 theorem Context.all_rules (h : Context d f G) (hm : Matrix.Trace d f)

@@ -7,7 +7,7 @@ import Tests.Rows
 # Soundness items on the thread step and the checker
 
 Each item checked against its source and decided in Lean through the checker (`Check.lean`'s counterparts of
-`Model.lean`'s `Time`, `HangAt` and `NoThinAir`, which no proof links to them; we, December 7):
+`Model.lean`'s `HangAt` and `NoThinAir`, which no proof links to them; we, December 7):
 
 * **Exits at `bar.sync`** (S:26587–26588: "Barriers exclusively waiting on arrivals from exited threads are always
   released"; S:26700–26705: a barrier waits for the non-exited threads). An exit arrives nowhere (D-EX, `Step.lean`'s

@@ -27,11 +27,8 @@ namespace Exec
 variable {I : Ids} {E : Type} {G : Exec I E} {a b w r : E}
 
 /-- Between two ordinary events `CausalPo` is program order. -/
-theorem CausalPo.ordinary (h : G.po a b) (ha : G.tcgen05 a = false) (hb : G.tcgen05 b = false) : G.CausalPo a b := by
-  refine ⟨h, fun hs => ?_, .inl (ha.trans hb.symm)⟩
-  unfold Exec.startsTcgen05 at hs
-  unfold Exec.tcgen05 at ha
-  split at hs <;> simp_all
+theorem CausalPo.ordinary (h : G.po a b) (ha : G.tcgen05 a = false) (hb : G.tcgen05 b = false) : G.CausalPo a b :=
+  ⟨h, .inl (ha.trans hb.symm)⟩
 
 theorem CausalPo.base (h : G.CausalPo a b) : G.BasePath a b := .single (.inl h)
 
@@ -39,38 +36,63 @@ theorem Sync.base (h : G.Sync a b) (hf : ¬G.IsMbarInitFence a) : G.BasePath a b
 
 theorem BasePath.reach (h : G.BasePath a b) : G.BaseCause a b := ⟨a, b, .refl, .refl, .single h⟩
 
-/-- In an admitted execution, base causality from an event that is no initial value relates distinct events: a cycle
-would be one of `BaseAcyclic`'s. -/
-theorem Admitted.base_ne (h : G.Admitted) (hb : G.BasePath a b) (ha : ¬G.IsInit a) : a ≠ b := by
+/-- Base causality in an admitted execution relates distinct events (`BaseAcyclic`). -/
+theorem Admitted.base_ne (h : G.Admitted) (hb : G.BasePath a b) : a ≠ b := by
   rintro rfl
-  exact h.baseAcyclic a ha hb
+  exact h.baseAcyclic a hb
 
 /-- Base causality between generic events of an admitted execution is causality. -/
-theorem Admitted.base_cause (h : G.Admitted) (hb : G.BasePath a b) (ha : ¬G.IsInit a) (pa : G.proxy a = .generic)
+theorem Admitted.base_cause (h : G.Admitted) (hb : G.BasePath a b) (pa : G.proxy a = .generic)
     (pb : G.proxy b = .generic) : G.Cause a b :=
-  .inl ⟨h.base_ne hb ha, .inl ⟨hb.reach, pa.trans pb.symm, .inl pa⟩⟩
+  .inl ⟨h.base_ne hb, .inl ⟨hb.reach, pa.trans pb.symm, .inl pa⟩⟩
 
 /-! ### Two cuts, each its definition's earlier form (must-fix 1, its) -/
 
-/-- A crossing's middle event is neither an access nor an `mbarrier.init`: a proxy fence or a completion. -/
-theorem Cross.middle {f x y : E} (h : G.Cross f x y) : ¬G.IsBodyAccess f ∧ ¬G.IsMbarInit f := by
-  rcases h.2 with ⟨t, r, k, sp, hf, _⟩ | ⟨_, hrep⟩
-  · simp [Exec.IsBodyAccess, Exec.IsMbarInit, hf]
-  · rcases hrep.2 with ⟨_, ⟨j, s, hf, hu⟩⟩ | ⟨_, j, c, _, hr⟩
-    · simp_all [Exec.IsBodyAccess, Exec.IsMbarInit]
-    · unfold Exec.TrackedByArm at hr
-      split at hr <;> simp_all [Exec.IsBodyAccess, Exec.IsMbarInit]
+/-- An event of a unit is that unit's event. -/
+theorem unitOf_some {i : E} (h : G.issueOf a = some i) :
+    ∃ b, G.ev a = .unit i b := by
+  unfold issueOf at h
+  split at h
+  next i' b hb => exact ⟨b, by rw [hb, Option.some.inj h]⟩
+  next => cases h
 
-/-- A proxy fence's path reaches (`Fenced` gives `BaseCause`): its middle event is neither an access nor an
-`mbarrier.init`, so the two `BaseCause` paths through it join in base causality. -/
-theorem fenced_reaches {x y : E} (h : G.Fenced x y) : G.BaseCause x y := by
-  obtain ⟨f, hf, ⟨s, i, hs, hi, hsi⟩, ⟨u, j, hu, hj, huj⟩⟩ := h
+/-- The operation of a unit tells whether its event is a signal. -/
+theorem obj_unit {i : E} {b : Access I.Loc E .unit} (he : G.ev a = .unit i b) :
+    G.obj a = b.op.obj := by simp [obj, acc?, he]
+
+/-- A completion reports work performed by a unit. -/
+theorem CompletedBy.edge {x s : E} (h : G.CompletedBy x s) : ∃ i, G.IssueEdge i x := by
+  rcases h.2 with ⟨⟨i, hi, -⟩, -⟩ | ⟨i, _, ⟨hi, -⟩, -⟩ <;> exact ⟨i, h.1, hi⟩
+
+/-- A crossing's middle event is a proxy fence or a bulk completion. -/
+theorem Cross.middle {f x : E} (h : G.Cross f x) : (∀ i, ¬G.IssueEdge i f) ∧ ¬G.IsMbarInit f := by
+  rcases h with ⟨⟨t, r, k, sp, hf, _⟩, _⟩ | ⟨bulk, hrep⟩
+  · simp [Exec.IssueEdge, Exec.issueOf, Exec.IsMbarInit, hf]
+  · rcases hrep.2 with ⟨⟨j, -, hi⟩, obj⟩ | ⟨j, c, ⟨hx,hc⟩, hr⟩
+    · cases hf : G.ev f <;> simp [Exec.issueOf, hf] at hi
+      simp [Exec.IssueEdge, Exec.IsMbarInit, hf, obj]
+    · obtain ⟨i,hi,hb⟩ := bulk
+      obtain rfl := Option.some.inj (hi.symm.trans hx)
+      rw [hc] at hb
+      unfold Exec.TrackedByArm at hr
+      split at hr <;> try contradiction
+      all_goals rename_i hf; simp [Exec.IssueEdge, Exec.issueOf, Exec.IsMbarInit, hf]
+      rcases hr.2 with ⟨_,hm⟩ | ⟨_,rfl⟩
+      · cases c <;> simp [AsyncOp.bulk, AsyncOp.committed] at hb hm
+      · contradiction
+
+/-- Base causality composes at an explicit or implicit proxy fence (`Cross.middle`). A bulk completion
+itself carries the access to the fence. -/
+theorem Cross.through {f x y : E} (hf : G.Cross f x) (hy : G.BaseCause f y) : G.BaseCause x y := by
+  have hx : G.BaseCause x f := hf.elim And.right (fun ⟨_, h⟩ => ⟨f, f, .single (.inl h), .refl, .refl⟩)
+  obtain ⟨s, i, hs, hi, hsi⟩ := hx
+  obtain ⟨u, j, hu, hj, huj⟩ := hy
   obtain ⟨ha, hfresh⟩ := hf.middle
   cases hi with
-  | single hi => exact (ha hi.1).elim
+  | single hi => exact (ha _ hi).elim
   | refl =>
     cases hu with
-    | single hu => exact (hu.elim (fun h => ha h.1) (fun h => hfresh h.1)).elim
+    | single hu => exact (hu.elim (fun h => Exists.elim h.edge ha) (fun h => hfresh h.1)).elim
     | refl =>
       refine ⟨s, j, hs, hj, ?_⟩
       cases hsi with
@@ -79,7 +101,12 @@ theorem fenced_reaches {x y : E} (h : G.Fenced x y) : G.BaseCause x y := by
         | refl => exact .single hsi
         | single huj => exact .single (hsi.trans huj)
 
-/-- `ProxyPreserved` is its form before the cut, `BaseCause` asked of every branch (`fenced_reaches`). -/
+/-- A crossing between different proxies is on a base causality path. -/
+theorem fenced_reaches {x y : E} (h : G.Fenced x y) : G.BaseCause x y := by
+  obtain ⟨_, _, hf, hy⟩ := h
+  exact hf.through hy
+
+/-- `BaseCause` holds in every branch of `ProxyPreserved` (`fenced_reaches`). -/
 theorem ppBase_iff (x y : E) : G.ProxyPreserved x y ↔ x ≠ y ∧ G.BaseCause x y ∧
     ((G.proxy x = .generic ∧ G.proxy y = .generic) ∨ (G.proxy x = G.proxy y ∧ G.ctaOf x = G.ctaOf y) ∨ G.Fenced x y) := by
   constructor
@@ -122,9 +149,9 @@ theorem waitsFor_iff (a b : E) : G.Enables a b ↔
   simp only [Enables, h]
 
 /-- A releasing write observed by an acquiring read that heads a pattern synchronizes with it. -/
-theorem Sync.of_obs (hobs : G.Obs w r) (hwr : G.Writes w) (hrel : G.rel w = true)
+theorem Sync.of_obs (hobs : G.Obs w r) (hrel : G.rel w = true)
     (hhead : G.HeadsAcquire r) (hacq : G.acq r = true) (hs : G.MorallyStrong w r) (hne : w ≠ r) : G.Sync w r :=
-  ⟨.inr ⟨w, r, ⟨hwr, hrel, .inl rfl⟩, hobs, ⟨hhead, hacq, .inl rfl⟩⟩, hs, hne⟩
+  ⟨.inr ⟨w, r, ⟨hrel, .inl rfl⟩, hobs, ⟨hhead, hacq, .inl rfl⟩⟩, hs, hne⟩
 
 /-! ### A thread's events -/
 
@@ -138,6 +165,27 @@ theorem not_nc_acc {t r k fp x} (h : G.ev a = .own t r k (.acc ⟨fp, x⟩)) (hx
 
 theorem not_nc_writes (h : G.Writes a) : ¬G.IsNc a := by
   rintro ⟨_, _, _, _, _, h'⟩; simp [Exec.Writes, Exec.acc?, h', Op.mapR, Op.writes] at h
+
+theorem Reads.not_init (h : G.Reads a) : ¬G.IsInit a := by
+  rintro ⟨_, _, he⟩
+  simp [Reads, acc?, he] at h
+
+theorem Remote.not_init {l : I.Loc} (h : G.Remote a l) : ¬G.IsInit a := by
+  rintro ⟨l', v, he⟩
+  obtain rfl : l = l' := by simpa [In, fp, he] using h.2.1
+  exact h.2.2.2 (by simp [originCta, ctaOf, thOf, he])
+
+theorem writes_of_owed (h : (G.wv w).owed) : G.Writes w := by
+  unfold Writes
+  unfold wv at h
+  cases he : G.ev w <;> rw [he] at h
+  · exact trivial
+  all_goals
+    cases hx : G.acc? w with
+    | none => simp [hx, Val.owed] at h
+    | some x =>
+      obtain ⟨p, op⟩ := x
+      cases op <;> simp [hx, Op.writes, Val.owed] at h ⊢
 
 /-- Program order relates a thread's events, none an initial value. -/
 theorem po_not_init (h : G.po a b) : ¬G.IsInit a := by
@@ -159,26 +207,59 @@ theorem AtomicWith.of_obj {t t' : I.Th} {r r' : I.Rec} {k k' : Nat} {fp : List I
 theorem not_mbarInitFence_acc {t r k fp x} (h : G.ev a = .own t r k (.acc ⟨fp, x⟩)) : ¬G.IsMbarInitFence a := by
   rintro ⟨t', r', k', h'⟩; rw [h] at h'; cases h'
 
-/-- Where every CTA is one and every cluster one, every scope includes every thread. -/
-theorem ScopeIncludes.of_subsingleton [Subsingleton I.Cta] [Subsingleton I.Clu] {s : Scope} : G.ScopeIncludes s a b := by
-  cases s
-  · exact Subsingleton.elim _ _
-  · exact Subsingleton.elim _ _
-  · trivial
+theorem ScopeIncludes.strong (h : G.ScopeIncludes a b) : G.strong a := by
+  unfold ScopeIncludes at h
+  split at h <;> simp_all [Exec.strong]
+
+/-- Every strong operation's scope includes its own CTA (S:7101–7103). -/
+theorem ScopeIncludes.of_cta (h : G.ctaOf a = G.ctaOf b) (hs : G.strong a) : G.ScopeIncludes a b := by
+  unfold ScopeIncludes
+  split <;> simp_all [Exec.strong, cluOf]
 
 /-- Two accesses of one footprint, of one thread or both strong at scopes including each other, are morally strong
 (S:7099–7108). -/
 theorem MorallyStrong.of_acc {t t' : I.Th} {r r' : I.Rec} {k k' : Nat} {fp : List I.Loc} {x y : Op Empty .thread}
     (ha : G.ev a = .own t r k (.acc ⟨fp, x⟩)) (hb : G.ev b = .own t' r' k' (.acc ⟨fp, y⟩))
-    (hs : t = t' ∨ (x.scope?.isSome ∧ y.scope?.isSome ∧ G.ScopeIncludes (G.scope a) a b ∧ G.ScopeIncludes (G.scope b) b a)) :
+    (hs : t = t' ∨ G.ScopeIncludes a b ∧ G.ScopeIncludes b a) :
     G.MorallyStrong a b := by
   refine ⟨?_, by rw [proxy_own ha, proxy_own hb], fun _ _ l => by simp [Exec.In, Exec.fp, Ev.fp, ha, hb]⟩
-  rcases hs with rfl | ⟨hx, hy, hc⟩
+  rcases hs with rfl | h
   · exact .inl ⟨t, r, k, _, r', k', _, ha, hb⟩
-  · exact .inr ⟨by simp [Exec.strong, Exec.scope?, Exec.acc?, ha, hx], by simp [Exec.strong, Exec.scope?, Exec.acc?, hb, hy], hc⟩
+  · exact .inr h
+
+theorem MorallyStrong.of_cta {t t' : I.Th} {r r' : I.Rec} {k k' : Nat} {fp : List I.Loc} {x y : Op Empty .thread}
+    (ha : G.ev a = .own t r k (.acc ⟨fp, x⟩)) (hb : G.ev b = .own t' r' k' (.acc ⟨fp, y⟩))
+    (hc : G.ctaOf a = G.ctaOf b) (hx : x.scope?.isSome) (hy : y.scope?.isSome) : G.MorallyStrong a b :=
+  of_acc ha hb (.inr ⟨.of_cta hc (by simp [Exec.strong, Exec.scope?, Exec.acc?, ha, hx]),
+    .of_cta hc.symm (by simp [Exec.strong, Exec.scope?, Exec.acc?, hb, hy])⟩)
 
 /-- Morally strong events are atomic with each other. -/
 theorem MorallyStrong.atomic (h : G.MorallyStrong a b) : G.AtomicWith a b := .inl h
+
+/-- Moral strength is symmetric (S:7099–7108 states it of a pair). -/
+theorem MorallyStrong.symm (h : G.MorallyStrong a b) : G.MorallyStrong b a := by
+  obtain ⟨h1, h2, h3⟩ := h
+  refine ⟨?_, h2.symm, fun hb ha l => (h3 ha hb l).symm⟩
+  rcases h1 with ⟨t, r, k, x, r', k', y, ea, eb⟩ | ⟨ca, cb⟩
+  · exact .inl ⟨t, r', k', y, r, k, x, eb, ea⟩
+  · exact .inr ⟨cb, ca⟩
+
+theorem AtomicWith.symm (h : G.AtomicWith a b) : G.AtomicWith b a :=
+  h.elim (fun m => .inl m.symm) fun ⟨oa, ob, s⟩ => .inr ⟨ob, oa, fun l => (s l).symm⟩
+
+theorem ne_of_conflict (hi : ¬G.IsInit a) (hu : ¬G.SameUnit a b) (hat : ¬G.AtomicWith a b) : a ≠ b := by
+  rintro rfl
+  cases he : G.ev a with
+  | init => exact hi ⟨_, _, he⟩
+  | own => exact hat (.inl ⟨.inl ⟨_, _, _, _, _, _, _, he, he⟩, rfl, fun _ _ _ => Iff.rfl⟩)
+  | unit i _ => exact hu ⟨i, by rw [issueOf, he], by rw [issueOf, he]⟩
+
+theorem race_of {l : I.Loc} (ma : G.IsMemOp a) (mb : G.IsMemOp b) (ia : ¬G.IsInit a) (ib : ¬G.IsInit b)
+    (la : G.In a l) (lb : G.In b l) (hw : G.Writes a ∨ G.Writes b) (hu : ¬G.SameUnit a b)
+    (hat : ¬G.AtomicWith a b) (hab : ¬G.Cause a b) (hba : ¬G.Cause b a) : G.Race := by
+  rcases hw with hw | hw
+  · exact ⟨l, a, b, hw, mb, ia, ib, la, lb, hu, hat, hab, hba⟩
+  · exact ⟨l, b, a, hw, ma, ib, ia, lb, la, fun ⟨i, hb, ha⟩ => hu ⟨i, ha, hb⟩, fun h => hat h.symm, hba, hab⟩
 
 /-! ### Admitted executions -/
 
@@ -186,16 +267,29 @@ theorem Admitted.co_cycle (h : G.Admitted) (h₁ : G.co a b) (h₂ : G.co b a) :
   obtain ⟨-, -, l, ha, -⟩ := h.wf.co_wf a b h₁
   exact h.wf.co_irrefl a (h.wf.co_trans a b a h₁ h₂ ⟨l, ha, ha⟩)
 
+/-- A read-modify-write follows its source with no intervening write atomic with it (S:7431–7436). -/
+theorem Admitted.rmw_source (h : G.Admitted) {l : I.Loc} (hr : G.rf w l r) (hw : G.Writes r) :
+    G.co w r ∧ ∀ u, G.AtomicWith u r → ¬(G.co w u ∧ G.co u r) :=
+  ⟨(h.atomicity w l r hr).1 hw, fun u hu ⟨p,q⟩ => (h.atomicity w l r hr).2 u hu.symm (.inl q) p⟩
+
 /-- No write reads itself (No Thin Air). -/
-theorem Admitted.rf_self (h : G.Admitted) {l : I.Loc} (hrf : G.rf a l a) (ha : ¬G.IsInit a) : False :=
-  h.noThinAir a (h.wf.rf_wf a l a hrf).1 ha (.single (.inr (.inr ⟨l, hrf⟩)))
+theorem Admitted.rf_self (h : G.Admitted) {l : I.Loc} (hrf : G.rf a l a) (_ : ¬G.IsInit a) : False :=
+  h.noThinAir a (.single (.inl (.inr (.inr ⟨l, hrf⟩))))
+
+/-- Time (D-TIME, at `Before`): nothing precedes itself in time, and no read returns a write it precedes. Execution
+precedence's steps are No Thin Air's: `Enables`, and reads-from (`WaitRf`). -/
+theorem Admitted.time (h : G.Admitted) : (∀ x, ¬G.Before x x) ∧ ∀ w l r, G.rf w l r → ¬G.Before r w := by
+  have dep {x y} (hb : G.Before x y) : Relation.TransGen (fun a b => G.Dep a b ∨ G.Enables a b) x y :=
+    hb.lift id fun _ _ s => s.elim .inr fun w => .inl (.inr (.inr w.2))
+  exact ⟨fun x hb => h.noThinAir x (dep hb),
+    fun w l _ hrf hb => h.noThinAir w (.head (.inl (.inr (.inr ⟨l, hrf⟩))) (dep hb))⟩
 
 /-- Coherence (S:7406–7407): a write causally before an overlapping write precedes it in coherence (`CohCause`'s
 coherence arm, with `co_total`). -/
 theorem Admitted.co_of_cause (h : G.Admitted) (ha : G.Writes a) (hb : G.Writes b) (hov : G.Overlap a b) (hne : a ≠ b)
     (hc : G.Cause a b) : G.co a b :=
   (h.wf.co_total a b ha hb hov hne).resolve_right fun hba =>
-    h.cohCause b a (not_nc_writes hb) (not_nc_writes ha) (.inr (.inl ⟨hb, ha, hba⟩)) hc
+    h.cohCause b a (not_nc_writes hb) (not_nc_writes ha) (.inr (.inl hba)) hc
 
 /-- A read other than `ld.global.nc` returns no write causally after it (S:7574; `CohCause`'s reads-from arm). -/
 theorem Admitted.not_cause_rf (h : G.Admitted) {l : I.Loc} (hrf : G.rf w l r) (hn : ¬G.IsNc r) : ¬G.Cause r w :=
@@ -207,7 +301,7 @@ theorem Admitted.co_of_cause_rf (h : G.Admitted) {l : I.Loc} (hrf : G.rf w l r) 
     (hx : G.Writes x) (hxl : G.In x l) (hxw : x ≠ w) (hxr : x ≠ r) (hc : G.Cause x r) : G.co x w := by
   have hwf := h.wf.rf_wf w l r hrf
   refine (h.wf.co_total x w hx hwf.1 ⟨l, hxl, hwf.2.2.1⟩ hxw).resolve_right fun hwx => ?_
-  exact h.cohCause r x hn (not_nc_writes hx) (.inr (.inr ⟨w, l, hrf, hxl, hx, Ne.symm hxr, hwx⟩)) hc
+  exact h.cohCause r x hn (not_nc_writes hx) (.inr (.inr ⟨w, l, hrf, hxl, Ne.symm hxr, hwx⟩)) hc
 
 /-- A read other than `ld.global.nc` never reads a byte's initial value when a write of the byte is causally before it. -/
 theorem Admitted.no_read_init (h : G.Admitted) {l : I.Loc} (hrf : G.rf w l r) (hn : ¬G.IsNc r)
@@ -215,7 +309,7 @@ theorem Admitted.no_read_init (h : G.Admitted) {l : I.Loc} (hrf : G.rf w l r) (h
     False := by
   have hwf := h.wf.rf_wf w l r hrf
   have hne : x ≠ w := fun e => hxi (e ▸ hw)
-  exact h.co_cycle (h.co_of_cause_rf hrf hn hx hxl hne hxr hc) (h.wf.co_init w x hw hwf.1 hx ⟨l, hwf.2.2.1, hxl⟩ hne.symm)
+  exact h.co_cycle (h.co_of_cause_rf hrf hn hx hxl hne hxr hc) (h.wf.co_init w x hw hx ⟨l, hwf.2.2.1, hxl⟩ hne.symm)
 
 /-- A read other than `ld.global.nc` never reads a byte from a write that coherence puts before a write of the byte
 causally before the read. -/
@@ -230,79 +324,85 @@ theorem obj_eval_ne_num {u : Upd} (hu : u.obj = true) (v : Val) (m : Nat) : u.ev
     cases v <;> simp [Upd.eval, Upd.mbStep, BarState.arrive] at he <;>
     (try split_ifs at he) <;> simp_all
 
+/-- A returned object comes from one of the sources. -/
+theorem Returns.object_source {src : E → I.Loc → Prop} {fp : List I.Loc} {v : Val}
+    (h : G.Returns src fp v) (ho : v.obj) : ∃ w l, src w l ∧ G.wv w = v := by
+  rcases h with ⟨-,w,l,hw,he⟩ | ⟨⟨_,rfl,-⟩,-⟩
+  · exact ⟨w,l,hw,he.symm⟩
+  cases ho
+
+/-- An object source forces an object result. -/
+theorem Returns.obj_of {src : E → I.Loc → Prop} {fp : List I.Loc} {v : Val} {l : I.Loc}
+    (h : G.Returns src fp v) (hs : src w l) (ho : (G.wv w).obj) : v.obj := by
+  rcases h with ⟨h,-⟩ | ⟨-,parts⟩
+  · exact h
+  rw [(parts w l hs).1] at ho
+  cases ho
+
+/-- A read without any object source returns a number. -/
+theorem Returns.number {src : E → I.Loc → Prop} {fp : List I.Loc} {v : Val} (h : G.Returns src fp v)
+    (hs : ∀ w l, src w l → (G.wv w).obj = false) : ∃ n, v = .num n := by
+  rcases h with ⟨ho,w,l,hw,rfl⟩ | ⟨⟨n,hv,-⟩,-⟩
+  · rw [hs w l hw] at ho
+    cases ho
+  exact ⟨n,hv⟩
+
 /-- A read whose value is a number has that number below its footprint's total width (`Exec.Returns`'s number bound). -/
-theorem Admitted.rv_num_lt (h : G.Admitted) (hr : G.Reads r) (hi : ¬G.IsInit r) {m : Nat}
+theorem Admitted.rv_num_lt (h : G.Admitted) (hr : G.Reads r) {m : Nat}
     (hm : G.rv r = .num m) : m < 2 ^ ((G.fp r).map fun l => (G.space l).bits).sum := by
-  obtain ⟨hob, hnob⟩ := h.wf.rv_wf r hr hi
-  by_cases hs : ∃ w' l, G.rf w' l r ∧ (G.wv w').obj = true
-  · obtain ⟨w', l, hw', hobw, hv⟩ := hob hs
-    rw [hv.symm.trans hm] at hobw
-    simp [Val.obj] at hobw
-  · obtain ⟨⟨n, hn, hb⟩, -⟩ := hnob fun w' l hw' => Bool.eq_false_iff.2 fun ho => hs ⟨w', l, hw', ho⟩
-    rw [hm, Val.num.injEq] at hn
-    omega
+  rcases h.wf.rv_wf r hr with ⟨ho,-⟩ | ⟨⟨n, hn, hb⟩,-⟩
+  · rw [hm] at ho; cases ho
+  rw [hm, Val.num.injEq] at hn
+  exact hn.symm ▸ hb
 
 /-- A read returning an object's state with every byte from one write returns that write's value (`Returns`). -/
-theorem Admitted.rv_obj (h : G.Admitted) (hr : G.Reads r) (hi : ¬G.IsInit r) (hall : ∀ l, G.In r l → G.rf w l r)
+theorem Admitted.rv_obj (h : G.Admitted) (hr : G.Reads r) (hall : ∀ l, G.In r l → G.rf w l r)
     (ho : (G.rv r).obj = true) : G.rv r = G.wv w := by
-  obtain ⟨hobj, hdat⟩ := h.wf.rv_wf r hr hi
-  by_cases hs : ∃ w' l, G.rf w' l r ∧ (G.wv w').obj = true
-  · obtain ⟨w', l, hw', -, hv⟩ := hobj hs
-    rw [hv, h.wf.rf_unique w' w l r hw' (hall l (h.wf.rf_wf w' l r hw').2.2.2)]
-  · obtain ⟨⟨n, hn, -⟩, -⟩ := hdat fun w' l hw' => Bool.eq_false_iff.2 fun ho' => hs ⟨w', l, hw', ho'⟩
-    simp [hn, Val.obj] at ho
+  obtain ⟨w', l, hw', hv⟩ := (h.wf.rv_wf r hr).object_source ho
+  rw [← hv, h.wf.rf_unique w' w l r hw' (hall l (h.wf.rf_wf w' l r hw').2.2.2)]
 
 /-- **A one-location word.** Where every event touching `l` touches only `l`, a read of `l` returns its source's value,
 where that is an object's state (`Returns`). -/
 theorem Admitted.rv_one (h : G.Admitted) {l : I.Loc} (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
-    (hrf : G.rf w l r) (hi : ¬G.IsInit r) (ho : (G.wv w).obj = true) : G.rv r = G.wv w := by
+    (hrf : G.rf w l r) (ho : (G.wv w).obj = true) : G.rv r = G.wv w := by
   obtain ⟨-, hr, -, hrl⟩ := h.wf.rf_wf w l r hrf
-  obtain ⟨hobj, -⟩ := h.wf.rv_wf r hr hi
-  obtain ⟨w', l', hw', -, hv⟩ := hobj ⟨w, l, hrf, ho⟩
+  have ret := h.wf.rv_wf r hr
+  obtain ⟨w', l', hw', hv⟩ := ret.object_source (ret.obj_of hrf ho)
   obtain rfl : l' = l := hone r l' hrl (h.wf.rf_wf w' l' r hw').2.2.2
-  rw [hv, h.wf.rf_unique w' w l' r hw' hrf]
+  rw [← hv, h.wf.rf_unique w' w l' r hw' hrf]
 
 /-- A read that returns every byte of its footprint from one write of the same footprint returns its value
 (`Returns`: from an object's state, that state; else that write's value, which fits its bytes). `hfits` gives the
 write's value as an object's state (and the footprint nonempty, witnessing a source for that state) or as a number
 below its footprint's width at a uniform byte width `k` (`Exec.Returns`'s number bound). -/
-theorem Admitted.rv_eq (h : G.Admitted) (hr : G.Reads r) (hi : ¬G.IsInit r) (hall : ∀ l, G.In r l → G.rf w l r)
+theorem Admitted.rv_eq (h : G.Admitted) (hr : G.Reads r) (hall : ∀ l, G.In r l → G.rf w l r)
     (hfp : G.fp w = G.fp r)
     (hfits : ((G.wv w).obj = true ∧ G.fp r ≠ []) ∨
       ∃ m k, G.wv w = .num m ∧ (∀ l ∈ G.fp r, (G.space l).bits = k) ∧ m < 2 ^ (k * (G.fp r).length)) :
     G.rv r = G.wv w := by
-  obtain ⟨hobj, hdat⟩ := h.wf.rv_wf r hr hi
+  rcases h.wf.rv_wf r hr with ⟨-,w',l,hw',hv⟩ | ⟨⟨n, hrv, hrvb⟩, parts⟩
+  · rw [hv, h.wf.rf_unique w' w l r hw' (hall l (h.wf.rf_wf w' l r hw').2.2.2)]
   rcases hfits with ⟨hwobj, hne⟩ | ⟨m, k, hwm, hk, hwb⟩
-  · obtain ⟨l₀, hl₀⟩ := List.exists_mem_of_ne_nil _ hne
-    obtain ⟨w', l, hw', -, hv⟩ := hobj ⟨w, l₀, hall l₀ hl₀, hwobj⟩
-    rw [hv, h.wf.rf_unique w' w l r hw' (hall l (h.wf.rf_wf w' l r hw').2.2.2)]
-  · have hnonobj : ∀ w' l, G.rf w' l r → (G.wv w').obj = false := fun w' l hw' => by
-      obtain rfl := h.wf.rf_unique w' w l r hw' (hall l (h.wf.rf_wf w' l r hw').2.2.2)
-      rw [hwm]; rfl
-    obtain ⟨⟨n, hrv, hrvb⟩, hslice⟩ := hdat hnonobj
-    rw [hrv, hwm]; congr 1
+  · obtain ⟨l, hl⟩ := List.exists_mem_of_ne_nil _ hne
+    rw [(parts w l (hall l hl)).1] at hwobj
+    cases hwobj
+  · rw [hrv, hwm]; congr 1
     rw [width_sum hk] at hrvb
     refine num_eq_of_parts (k := k) hrvb hwb fun i hi => ?_
     have hl : (G.fp r)[i]? = some (G.fp r)[i] := List.getElem?_eq_getElem hi
     have hkl : (G.space (G.fp r)[i]).bits = k := hk _ (List.getElem_mem hi)
-    have := hslice w (G.fp r)[i] i i (bits m (k * i) k)
-      (hall _ (List.getElem_mem hi)) hl (by rw [hfp]; exact hl)
+    have := (parts w (G.fp r)[i] (hall _ (List.getElem_mem hi))).2 i i (bits m (k * i) k)
+      hl (by rw [hfp]; exact hl)
       (by rw [hwm, hkl, Val.part])
     rw [hrv, hkl, Val.part, Option.some.injEq] at this
     exact this
 
 /-- A read never returns leftover contents (`Returns`: an object's state, else a number). -/
-theorem Admitted.rv_ne_leftover (h : G.Admitted) (hr : G.Reads r) (hi : ¬G.IsInit r) : G.rv r ≠ .leftover := by
-  obtain ⟨hobj, hdat⟩ := h.wf.rv_wf r hr hi
-  by_cases ho : ∃ w' l, G.rf w' l r ∧ (G.wv w').obj = true
-  · obtain ⟨w', l, -, hwo, hv⟩ := hobj ho
-    intro hl
-    rw [hl] at hv
-    rw [← hv] at hwo
-    simp [Val.obj] at hwo
-  · obtain ⟨⟨n, hn, -⟩, -⟩ := hdat fun w' l hw' => Bool.eq_false_iff.2 fun ho' => ho ⟨w', l, hw', ho'⟩
-    rw [hn]
-    simp
+theorem Admitted.rv_ne_leftover (h : G.Admitted) (hr : G.Reads r) : G.rv r ≠ .leftover := by
+  intro he
+  rcases h.wf.rv_wf r hr with ⟨ho,-⟩ | ⟨⟨_, hn, -⟩,-⟩
+  · rw [he] at ho; cases ho
+  cases he.symm.trans hn
 
 /-- A thread's read-modify-write whose update writes no leftover contents writes none: it writes its update of what it
 read, or what it read, which is none (`rv_ne_leftover`). -/
@@ -311,7 +411,7 @@ theorem Admitted.wv_rmw (h : G.Admitted) {t : I.Th} {q : I.Rec} {k : Nat} {fp : 
     (hu : ∀ v', u.eval v' ≠ some .leftover) : G.wv a ≠ .leftover := by
   have hv : v ≠ .leftover := by
     simpa [Exec.rv, he, Op.rv?, Exec.acc?] using
-      h.rv_ne_leftover (r := a) (by simp [Exec.Reads, Exec.acc?, he, Op.reads]) (not_init_own he)
+      h.rv_ne_leftover (r := a) (by simp [Exec.Reads, Exec.acc?, he, Op.reads])
   simp only [Exec.wv, he, Exec.acc?, Op.rmw_mapR]
   cases hev : u.eval v with
   | none => simpa using hv
@@ -340,14 +440,12 @@ theorem acc_cases {e : E} {a : Σ p, Op E p} (h : a ∈ G.acc? e) :
     exact .inr ⟨i, b, rfl, (Option.some.inj h).symm⟩
   | _ => simp [Exec.acc?, hev] at h
 
-/-- A thread's access heads a pattern (`HeadsAcquire`) where it is a read operation answering true and, a query, acquires. -/
+/-- A thread's read operation heads an acquire pattern if it blocks whenever it is a query. -/
 theorem heads_own {e : E} {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {x : Op Empty .thread}
-    (he : G.ev e = .own t r k (.acc ⟨fp, x⟩)) (h1 : x.readOp = true) (h2 : x.answers = true)
-    (h3 : x.query = true → G.acq e = true) : G.HeadsAcquire e :=
-  ⟨⟨.thread, x.mapR Empty.elim⟩, by simp [Exec.acc?, he], by simpa using h1, by simpa using h2, by
-    rw [Exec.relaxedQuery]; cases hq : x.query
-    · simp [Exec.acc?, he, hq]
-    · simp [h3 hq]⟩
+    (he : G.ev e = .own t r k (.acc ⟨fp, x⟩)) (h1 : x.readOp = true)
+    (h2 : x.query = true → x.blocks = true) : G.HeadsAcquire e :=
+  ⟨⟨.thread, x.mapR Empty.elim⟩, by simp [Exec.acc?, he], by simpa using h1,
+    fun hq => by simpa using h2 (by simpa using hq)⟩
 
 /-- A thread's blocking access answers true on what it read (`WaitsSatisfied`). -/
 theorem Admitted.blocks_answers (h : G.Admitted) {e : E} {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc}
@@ -361,7 +459,7 @@ theorem Admitted.invalid_of_num (h : G.Admitted) {e : E} {t : I.Th} {r : I.Rec} 
     (he : G.ev e = .own t r k (.acc ⟨fp, a⟩)) (ha : a.reads = true) (hnum : ∀ n, (a.withVal (.num n)).defined = false)
     (hno : ∀ w l, G.rf w l e → (G.wv w).obj = false) : G.Invalid := by
   have hr : G.Reads e := by simp [Reads, acc?, he, ha]
-  obtain ⟨⟨n, hn, -⟩, -⟩ := (h.wf.rv_wf e hr (not_init_own he)).2 hno
+  obtain ⟨n, hn⟩ := (h.wf.rv_wf e hr).number hno
   refine Or.inl ⟨e, ⟨.thread, a.mapR Empty.elim⟩, by simp [acc?, he], ?_⟩
   simp only [Op.defined_mapR]
   cases a with
@@ -416,24 +514,22 @@ theorem mem_fp (hc : G.CountedFp fp A) {a : E} (ha : a ∈ A) {l : I.Loc} : G.In
 between (Atomicity), or from an initial value, when none precedes it. -/
 theorem src (h : G.Admitted) (hc : G.CountedFp fp A) {a w : E} {l : I.Loc} (ha : a ∈ A) (hrf : G.rf w l a) :
     (w ∈ A ∧ G.co w a ∧ ∀ b ∈ A, G.co b a → b = w ∨ G.co b w) ∨ (G.IsInit w ∧ ∀ b ∈ A, ¬G.co b a) := by
-  obtain ⟨hrd, hwa, -, -, -⟩ := hc.rmw a ha
+  obtain ⟨-, hwa, -, -, -⟩ := hc.rmw a ha
   obtain ⟨hww, -, hlw, hla⟩ := h.wf.rf_wf w l a hrf
   have hl : l ∈ fp := (hc.mem_fp ha).1 hla
-  obtain ⟨hco, hat⟩ := h.atomicity w l a hrf hrd hwa
+  obtain ⟨hco, hat⟩ := h.rmw_source hrf hwa
   have hinA : ∀ b ∈ A, G.In b l := fun b hb => (hc.mem_fp hb).2 hl
   rcases hc.writes w l hww hl hlw with hwi | hwA | hlate
   · refine .inr ⟨hwi, fun b hb hba => ?_⟩
     have hbw : b ≠ w := fun e => (hc.rmw b hb).2.2.2.1 (e ▸ hwi)
-    have hab : b ≠ a := by rintro rfl; exact h.wf.co_irrefl b hba
-    exact hat b (hc.rmw b hb).2.1 (hinA b hb) hbw hab (hc.atomic b hb a ha)
-      ⟨h.wf.co_init w b hwi hww (hc.rmw b hb).2.1 ⟨l, hlw, hinA b hb⟩ hbw.symm, hba⟩
+    exact hat b (hc.atomic b hb a ha)
+      ⟨h.wf.co_init w b hwi (hc.rmw b hb).2.1 ⟨l, hlw, hinA b hb⟩ hbw.symm, hba⟩
   · refine .inl ⟨hwA, hco, fun b hb hba => ?_⟩
     by_cases hbw : b = w
     · exact .inl hbw
-    · have hab : b ≠ a := by rintro rfl; exact h.wf.co_irrefl b hba
-      rcases h.wf.co_total b w (hc.rmw b hb).2.1 hww ⟨l, hinA b hb, hlw⟩ hbw with h1 | h1
+    · rcases h.wf.co_total b w (hc.rmw b hb).2.1 hww ⟨l, hinA b hb, hlw⟩ hbw with h1 | h1
       · exact .inr h1
-      · exact absurd ⟨h1, hba⟩ (hat b (hc.rmw b hb).2.1 (hinA b hb) hbw hab (hc.atomic b hb a ha))
+      · exact absurd ⟨h1, hba⟩ (hat b (hc.atomic b hb a ha))
   · exact (h.co_cycle (hlate a ha) hco).elim
 
 /-- **One source for the whole footprint**: each reads every byte from its immediate coherence predecessor `p` in `A`
@@ -445,10 +541,10 @@ theorem pred (h : G.Admitted) (hc : G.CountedFp fp A) {a : E} (ha : a ∈ A) :
   obtain ⟨hrd, hwa, -, hai, -⟩ := hc.rmw a ha
   obtain ⟨l0, hl0⟩ := List.exists_mem_of_ne_nil fp hc.ne
   have hla0 : G.In a l0 := (hc.mem_fp ha).2 hl0
-  obtain ⟨p, hrf0⟩ := h.wf.rf_total a l0 hrd hai hla0
+  obtain ⟨p, hrf0⟩ := h.wf.rf_total a l0 hrd hla0
   rcases src h hc ha hrf0 with ⟨hpA, hpa, hpim⟩ | ⟨hpi, hnone⟩
   · refine .inl ⟨p, hpA, hpa, fun l hl => ?_, ?_, fun hm => h.wf.co_irrefl p (Finset.mem_filter.1 hm).2⟩
-    · obtain ⟨w, hrf⟩ := h.wf.rf_total a l hrd hai hl
+    · obtain ⟨w, hrf⟩ := h.wf.rf_total a l hrd hl
       rcases src h hc ha hrf with ⟨hwA, hwa', hwim⟩ | ⟨-, hnone⟩
       · rcases hwim p hpA hpa with rfl | h1
         · exact hrf
@@ -487,7 +583,7 @@ theorem count (h : G.Admitted) (hc : G.CountedFp fp A) {P : Finset E → Val →
   rcases pred h hc ha with ⟨p, hpA, -, hall, hins, hpn⟩ | ⟨hinit, h0'⟩
   · have hcard : (A.filter (G.co · a)).card = (A.filter (G.co · p)).card + 1 := by
       rw [hins, Finset.card_insert_of_notMem hpn]
-    have hrv : G.rv a = G.wv p := h.rv_eq (hc.rmw a ha).1 (hc.rmw a ha).2.2.2.1 hall
+    have hrv : G.rv a = G.wv p := h.rv_eq (hc.rmw a ha).1 hall
       (by rw [(hc.rmw p hpA).2.2.1, (hc.rmw a ha).2.2.1])
       (by
         by_cases ho : (G.wv p).obj = true
@@ -536,7 +632,7 @@ theorem of_word (h : G.Admitted) {l : I.Loc} (hw : ∀ w, G.Writes w → G.In w 
                    exact absurd (hm ▸ hev) (obj_eval_ne_num hobj v m)
     have hrd : G.Reads a := by simp [Exec.Reads, Exec.acc?, he, Op.reads]
     have hrva : G.rv a = .num m := by simp [Exec.rv, he, Exec.acc?, Op.rv?, hvm]
-    have hlt := h.rv_num_lt hrd (not_init_own he) hrva
+    have hlt := h.rv_num_lt hrd hrva
     rwa [show G.fp a = [l] by simp [Exec.fp, he, Ev.fp]] at hlt
 
 /-- **An earlier one reaches a later one through the reads-from between them**, each step atomic (the chain of
@@ -594,11 +690,11 @@ theorem bar_state (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → 
       ∃ c, v = .bar ⟨[], ∑ b ∈ S, wt b, c, 0⟩ ∧ (c = (q, none) ∨ ∑ b ∈ S, wt b = 0))
     (fun a ha hinit' _ => by
       obtain ⟨hrd, -, -, hai, -⟩ := hc.rmw a ha
-      obtain ⟨w, hrf⟩ := h.wf.rf_total a l hrd hai ((hc.mem_fp ha).2 (List.mem_singleton_self l))
+      obtain ⟨w, hrf⟩ := h.wf.rf_total a l hrd ((hc.mem_fp ha).2 (List.mem_singleton_self l))
       have hwl : G.In w l := (h.wf.rf_wf w l a hrf).2.2.1
       have hwi := hinit' l w hrf
       refine ⟨(0, none), ?_, .inr (by simp)⟩
-      rw [h.rv_one hone hrf hai (by simp [hinit w hwi hwl, Val.obj]), hinit w hwi hwl]
+      rw [h.rv_one hone hrf (by simp [hinit w hwi hwl, Val.obj]), hinit w hwi hwl]
       simp)
     (fun a ha hP hlt => by
       have hn : a ∉ A.filter (G.co · a) := fun hm => h.wf.co_irrefl a (Finset.mem_filter.1 hm).2
@@ -649,10 +745,10 @@ theorem bar_obs (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l'
   have hans := h.blocks_answers hb (by simp [Op.blocks])
   have hrv0 : G.rv b = v := by simp [Exec.rv, hb, Op.rv?, Exec.acc?]
   simp only [Exec.acc?, hb, Option.map_some, Option.getD_some, Op.answers, beq_iff_eq, Op.mapR] at hans
-  obtain ⟨w, hrf⟩ := h.wf.rf_total b l hrd hbi hbl
+  obtain ⟨w, hrf⟩ := h.wf.rf_total b l hrd hbl
   obtain ⟨hww, -, hlw, -⟩ := h.wf.rf_wf w l b hrf
   rcases hw w hww hlw with hwi | hwA
-  · have hrv : G.rv b = G.wv w := h.rv_one hone hrf hbi (by simp [hinit w hwi hlw, Val.obj])
+  · have hrv : G.rv b = G.wv w := h.rv_one hone hrf (by simp [hinit w hwi hlw, Val.obj])
     rw [hrv0, hinit w hwi hlw] at hrv
     rw [hrv] at hans
     simp [Cond.eval, BarState.phase] at hans
@@ -669,7 +765,7 @@ theorem bar_obs (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l'
         rcases hc with rfl | hc0
         · simp [Upd.eval, BarState.arrive]; omega
         · rw [hc0] at hlt ⊢; simp [Upd.eval, BarState.arrive]; omega
-      have hrv : G.rv b = G.wv w := h.rv_one hone hrf hbi (by simp [hwv, Val.obj])
+      have hrv : G.rv b = G.wv w := h.rv_one hone hrf (by simp [hwv, Val.obj])
       rw [hrv0, hwv] at hrv
       rw [hrv] at hans
       simp [Cond.eval, BarState.phase] at hans
@@ -718,10 +814,10 @@ theorem bar_count (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → 
   have H := hc.count h (P := fun S v => v = .arrived S.card)
     (fun a ha hinit' => by
       obtain ⟨hrd, -, -, hai, -⟩ := hc.rmw a ha
-      obtain ⟨w, hrf⟩ := h.wf.rf_total a l hrd hai ((hc.mem_fp ha).2 (List.mem_singleton_self l))
+      obtain ⟨w, hrf⟩ := h.wf.rf_total a l hrd ((hc.mem_fp ha).2 (List.mem_singleton_self l))
       have hwl : G.In w l := (h.wf.rf_wf w l a hrf).2.2.1
       have hwi := hinit' l w hrf
-      rw [h.rv_one hone hrf hai (by simp [hinit w hwi hwl, Val.obj]), hinit w hwi hwl]
+      rw [h.rv_one hone hrf (by simp [hinit w hwi hwl, Val.obj]), hinit w hwi hwl]
       simp)
     (fun a ha hP => by
       have hn : a ∉ A.filter (G.co · a) := fun hm => h.wf.co_irrefl a (Finset.mem_filter.1 hm).2
@@ -758,36 +854,23 @@ theorem grant_member {e : E} {t : I.Th} {q : I.Rec}
   subst a
   exact ⟨k,he⟩
 
-/-- A returned object comes from one of the sources. -/
-theorem Returns.object_source {src : E → I.Loc → Prop} {fp : List I.Loc} {v : Val}
-    (h : G.Returns src fp v) (ho : v.obj) : ∃ w l, src w l ∧ G.wv w = v := by
-  by_cases hx : ∃ w l, src w l ∧ (G.wv w).obj
-  · obtain ⟨w,l,hw,_,he⟩ := h.1 hx
-    exact ⟨w,l,hw,he.symm⟩
-  obtain ⟨n,hn,_⟩ := (h.2 fun w l hw => Bool.eq_false_iff.mpr fun hc => hx ⟨w,l,hw,hc⟩).1
-  subst v
-  cases ho
-
 /-- On a single allocator word, every returned state is the same, so lack of a common range is
 exactly the failure of its local room test. -/
 theorem Blocked.one_word {D : E → Prop} {H : Exec I {e // D e}} (h : G.Blocked D H b)
     (ha : H.Admitted) (l : I.Loc)
     (single : ∀ e, (G.grant? e).isSome → G.fp e = [l]) :
-    (∃ a, G.Enables a b ∧ ¬D a) ∨
-      ∃ v, H.Returns (fun w m => G.In b m ∧ H.Writes w ∧ H.In w m ∧
+    ∃ v, H.Returns (fun w m => G.In b m ∧ H.Writes w ∧ H.In w m ∧
         ∀ z, H.Writes z → H.In z m → ¬H.co w z) (G.fp b) v ∧
         ((G.acc? b).map fun a => (a.2.withVal v).answers) = some false := by
-  rcases h with h|test
-  · exact .inl h
-  right
+  unfold Blocked at h
   cases hg : G.grant? b with
   | none =>
-    rw [hg] at test
-    exact test.2
+    rw [hg] at h
+    exact h.2
   | some key =>
     obtain ⟨⟨t,q⟩,k⟩ := key
-    rw [hg] at test
-    obtain ⟨xs,mem,vals,no⟩ := test
+    rw [hg] at h
+    obtain ⟨xs,mem,vals,no⟩ := h
     obtain ⟨⟨e,s⟩,hbs,he⟩ := List.mem_map.mp ((mem b).mpr (by rw [hg]; rfl))
     change e = b at he
     subst e
@@ -806,12 +889,13 @@ theorem Blocked.one_word {D : E → Prop} {H : Exec I {e // D e}} (h : G.Blocked
     obtain ⟨⟨a,v'⟩,hav,rfl⟩ := List.mem_map.mp hv
     obtain ⟨_,hkey⟩ := grant_member ((mem a).mp (List.mem_map.mpr ⟨_,hav,rfl⟩))
     have eq := single a (by rw [hkey]; rfl)
-    obtain ⟨w,n,⟨hn,hw,hwl,tw⟩,_,val⟩ := (vals _ hav).2.1
-      ⟨u,_,⟨by simp [Exec.In,eq],hu,hul,tu⟩,by rw [hs]; rfl⟩
+    have returned := (vals _ hav).2
+    have obj := returned.obj_of (w := u) (l := m) ⟨by simp [Exec.In,eq],hu,hul,tu⟩ (by rw [hs]; rfl)
+    obtain ⟨w,n,⟨hn,hw,hwl,tw⟩,val⟩ := returned.object_source obj
     obtain rfl : n = m := by simpa [Exec.In,eq] using hn
     by_cases h : w = u
     · subst w
-      change v' = H.wv u at val
+      change H.wv u = v' at val
       rw [hs] at val
       subst v'
       exact yes
@@ -824,7 +908,7 @@ one its thread waits at, which blocks. -/
 theorem HangAt.done {D : E → Prop} (hh : G.HangAt D) {e : E} (he : G.IsThread e)
     (hb : ∀ b, G.thOf b = G.thOf e → G.blocks b = false) : D e := by
   by_contra hd
-  obtain ⟨b, ⟨-, -, hbl, -⟩, hbe⟩ := hh.2.2.2.1 e he hd
+  obtain ⟨b, ⟨-, hbl, -⟩, hbe⟩ := hh.2.2.2.1 e he hd
   have hth : G.thOf b = G.thOf e := by
     rcases hbe with rfl | ⟨t, r, r', k, k', x, y, hb', he', -⟩
     · rfl
@@ -858,11 +942,8 @@ theorem unitOf_none (hu : ∀ e i b, G.ev e ≠ .unit i b) (e : E) : G.issueOf e
   · simp [Exec.issueOf, he]
   · exact (hu e i b he).elim
 
-theorem not_access (hu : ∀ e i b, G.ev e ≠ .unit i b) (e : E) : ¬G.IsBodyAccess e := by
-  rcases he : G.ev e with ⟨l, v⟩ | ⟨t, r, k, x⟩ | ⟨i, b⟩
-  · simp [Exec.IsBodyAccess, Exec.operand?, he, Exec.acc?]
-  · simp [Exec.IsBodyAccess, Exec.operand?, he, Exec.acc?]
-  · exact (hu e i b he).elim
+theorem not_access (hu : ∀ e i b, G.ev e ≠ .unit i b) (e : E) : ¬∃ i, G.IssueEdge i e := by
+  simp [Exec.IssueEdge, unitOf_none hu]
 
 /-- Events with different labels are distinct. -/
 theorem ne_of_ev {a b : E} {x y : Event I E} (ha : G.ev a = x) (hb : G.ev b = y) (h : x ≠ y) : a ≠ b := by
@@ -895,15 +976,14 @@ theorem cause_into (T : E → Prop) (hback : ∀ u v, G.BaseEdge u v → T v →
       rcases hb with _ | hb
       · exact hi'
       · exact base hb hi'
-    rcases hs with _ | (⟨ha, -⟩ | ⟨hfr, -⟩)
+    rcases hs with _ | (ha | ⟨hfr, -⟩)
     · exact hs'
-    · exact (not_access hu _ ha).elim
+    · exact (not_access hu _ ha.edge).elim
     · exact (hf _ hfr).elim
-  rcases h with ⟨-, ⟨h, -⟩ | ⟨f, -, h1, h2⟩⟩ | ⟨z, ho, -, -, ⟨h, -⟩ | ⟨f, -, h1, h2⟩⟩ | ⟨hfr, -⟩
+  simp only [Exec.Cause, Exec.ppBase_iff] at h
+  rcases h with ⟨-, h, -⟩ | ⟨z, ho, -, h, -⟩ | ⟨hfr, -⟩
   · exact .inl (reach h hy)
-  · exact .inl (reach h1 (reach h2 hy))
   · exact .inr ⟨z, ho, reach h hy⟩
-  · exact .inr ⟨z, ho, reach h1 (reach h2 hy)⟩
   · exact (hf _ hfr).elim
 
 /-- An acquiring access is strong. -/
@@ -1112,11 +1192,16 @@ theorem po_own (hro : G.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {a b : E} {t : 
   · exact .inl (by rw [hro]; exact ⟨rfl, h⟩)
   · exact .inr ⟨rfl, h⟩
 
+/-- Forget the condition on the final states of the threads. -/
+theorem Runs.of_post [DecidableEq R] {Q : Th → TState R → Prop} (h : P.Met runs ∧ P.Scheduled runs)
+    (hr : ∀ t, ∃ s, Run (P.env t) (P.env t).start (runs t) s ∧ Q t s) : P.Runs runs :=
+  ⟨fun t => let ⟨s, hs, _⟩ := hr t; ⟨s, hs⟩, h⟩
+
 /-- **A stall of complete scheduled runs cancelling nothing is the program's hang** (`Prog.Hangs`): each thread of
 such a run has exited. -/
 theorem Complete.hangs [DecidableEq R] (hc : P.Complete runs) (hm : P.Met runs) (hs : P.Scheduled runs)
     (hn : ∀ t i c, ¬P.Cancels runs t i c) (hx : P.Executes runs G) {D : E → Prop} (hh : G.HangAt D) : P.Hangs :=
-  ⟨runs, ⟨hc.valid, hm, hs⟩, E, G, D, hx, hh, fun t => let ⟨s, h1, h2⟩ := hc.run hn t; ⟨s, h1, fun _ => .inl h2⟩⟩
+  ⟨runs, ⟨hm, hs⟩, E, G, D, hx, hh, fun t => let ⟨s, h1, h2⟩ := hc.run hn t; ⟨s, h1, fun _ => .inl h2⟩⟩
 
 /-- **Each cluster is cancelled at most once** (S:30342–30344, `Scheduled`): records cancelling a cluster, of any
 threads, are no more than the clusters a response can name (`S`; a launch's, its CTAs, `Front.clcAnswer`). So in

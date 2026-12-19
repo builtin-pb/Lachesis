@@ -60,22 +60,21 @@ theorem Fmt.grid (f : Fmt) (s : Bool) {n d : Nat} (hn : 0 < n) (hd : 0 < d) (q :
           ((L+f.exponentBias-1)*2^f.fracWidth+(⌊x * 2^((f.fracWidth:ℤ)-L)⌋₊:ℤ)).toNat := by
   intro x
   obtain ⟨lo,hi⟩ := place_size (q := q) hn hd rfl
-  unfold Fmt.mag
+  unfold Fmt.mag Mode.rint
   simp only [Bool.false_eq_true,↓reduceIte]
   generalize (n.log2 : ℤ) - d.log2 - (if n * 2 ^ d.log2 < d * 2 ^ n.log2 then 1 else 0) + q = e at lo hi ⊢
   generalize hL : max e (1-(f.exponentBias:ℤ)) = L
   refine ⟨L,by omega,hi.trans_le (zpow_le_zpow_right₀ (by norm_num) (by omega)),
     fun h => (by rw [show L = e by omega]; exact lo),?_⟩
   generalize hk : q - L + f.fracWidth = k
-  generalize hN : (if 0 ≤ k then n * 2 ^ k.toNat else n) = N
-  generalize hD : (if 0 ≤ k then d else d * 2 ^ (-k).toNat) = D
-  have hDpos : 0 < D := by rw [←hD]; split <;> positivity
+  generalize hN : n * 2 ^ k.toNat = N
+  generalize hD : d * 2 ^ (-k).toNat = D
+  have hDpos : 0 < D := by rw [← hD]; positivity
   have hND : x * 2^((f.fracWidth:ℤ)-L) = (N:ℝ)/D := by
     rw [show x = (n:ℝ) / d * 2^q from rfl,mul_assoc,← zpow_add₀ two_ne_zero,
       show q + ((f.fracWidth:ℤ)-L) = k by omega,←hN,←hD]
-    split
-    · push_cast; rw [← zpow_natCast,Int.toNat_of_nonneg (by omega)]; ring
-    · push_cast; rw [← zpow_natCast,Int.toNat_of_nonneg (by omega),zpow_neg]; field_simp
+    push_cast
+    rw [mul_div_mul_comm, ← zpow_natCast, ← zpow_natCast, ← zpow_sub₀ two_ne_zero, Int.toNat_sub_toNat_neg]
   rw [hND,Nat.floor_div_natCast,Nat.floor_natCast]
   refine ⟨_,half_unit N D hDpos,rfl,?_⟩
   simp

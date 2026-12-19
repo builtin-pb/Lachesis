@@ -134,14 +134,14 @@ private theorem data (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G)
   have read := Prog.ev_own ev pos h
   have hr' : G.Reads r := by rw [Exec.Reads,Exec.acc?,read]; rfl
   have hi : ¬G.IsInit r := by simp [Exec.IsInit,read]
-  have vals := ((ha.wf.rv_wf r hr' hi).2 (by
+  obtain ⟨n,hn⟩ := (ha.wf.rv_wf r hr').number (by
     intro w l rf
     obtain ⟨_,_,hl,hl'⟩ := ha.wf.rf_wf w l r rf
     apply (hw w).1 l hl
     have hq : l = byte t := by simpa [Exec.In,Exec.fp,read,ld,Ev.fp] using hl'
-    exact .inl (hq.symm ▸ (show ∀ t, guardedProg.space (byte t) = .global by native_decide) t))).1
+    exact .inl (hq.symm ▸ (show ∀ t, guardedProg.space (byte t) = .global by native_decide) t))
   have eq : G.rv r = v := by rw [Exec.rv,Exec.acc?,read]; rfl
-  exact ⟨vals.choose,eq.symm.trans vals.choose_spec.1⟩
+  exact ⟨n,eq.symm.trans hn⟩
 
 
 private def suffix (t : T) (n : Nat) := walk (e t) (((e t).start.set (dst t) n).adv) 9
@@ -276,10 +276,10 @@ private theorem value (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G
   have hr' : G.Reads r := by rw [Exec.Reads,Exec.acc?,read]; rfl
   have hi : ¬G.IsInit r := by simp [Exec.IsInit,read]
   have fp : G.fp r = [byte t] := by rw [Exec.fp,read]; rfl
-  obtain ⟨w,rf⟩ := ha.wf.rf_total r (byte t) hr' hi (by simp [Exec.In,fp])
+  obtain ⟨w,rf⟩ := ha.wf.rf_total r (byte t) hr' (by simp [Exec.In,fp])
   obtain ⟨hw,_,hm,_⟩ := ha.wf.rf_wf w _ _ rf
   have he := source hr hx ha hw hm
-  have eq := ha.rv_eq hr' hi (w := w) (by simpa [Exec.In,fp] using rf)
+  have eq := ha.rv_eq hr' (w := w) (by simpa [Exec.In,fp] using rf)
     (by rw [Exec.fp,he,fp]) (.inr ⟨0,8,by rw [Exec.wv,he],by simp [fp,hx.space,(initByte t).1,Space.bits],by simp⟩)
   have hv : G.rv r = .num n := by rw [Exec.rv,Exec.acc?,read]; rfl
   rw [hv,Exec.wv,he] at eq
@@ -356,12 +356,11 @@ private theorem right (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G
     cases hs <;> simp [Exec.issueOf,Exec.IsNc,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.IsInit,he,ld,
       Op.mapR,Op.defined,Val.obj]
   apply Exec.not_faulty
-  · rintro ⟨l,a,b,ne,_,_,hi,hj,hl,hm,hw|hw,_⟩
-    · exact ne (unique hr hx ha hw hi hj hl hm)
-    · exact ne (unique hr hx ha hw hj hi hm hl).symm
-  · rintro r ⟨hd,hi,_,w,l,rf,hl⟩
-    obtain ⟨hw,_,hm,hn⟩ := ha.wf.rf_wf w _ _ rf
-    rcases accessed hr hx ha hi hn with ⟨t,rfl⟩ | ⟨_,_,he⟩
+  · rintro ⟨l,a,b,hw,_,hi,hj,hl,hm,hu,hat,_⟩
+    exact Exec.ne_of_conflict hi hu hat (unique hr hx ha hw hi hj hl hm)
+  · rintro r ⟨_,w,l,rf,hl⟩
+    obtain ⟨hw,hd,hm,hn⟩ := ha.wf.rf_wf w _ _ rf
+    rcases accessed hr hx ha hd.not_init hn with ⟨t,rfl⟩ | ⟨_,_,he⟩
     · rw [Exec.wv,source hr hx ha hw hm] at hl; contradiction
     · exact he hd
   · rintro ⟨u,h,_⟩; exact (shape u).2.2.1 h
@@ -372,7 +371,7 @@ private theorem right (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G
         intro hi
         by_cases he : z = w
         · exact ha.wf.co_irrefl _ (he ▸ h)
-        have hb := ha.wf.co_init _ _ hi hz hw ⟨l,hn,hm⟩ he
+        have hb := ha.wf.co_init _ _ hi hw ⟨l,hn,hm⟩ he
         exact ha.wf.co_irrefl w (ha.wf.co_trans _ _ _ h hb ⟨l,hm,hm⟩)
       have ht : guardedProg.space l = .global ∨ guardedProg.space l = .shared := by
         rcases accessed hr hx ha ni hn with ⟨t,rfl⟩ | h'
@@ -385,16 +384,18 @@ private theorem right (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G
       · rw [h.1] at sp; contradiction
   · rintro ⟨u,_,h,_⟩; exact (shape u).2.1 h
   · rintro ⟨_,w,_,_,_,h,_⟩; rw [(shape w).1] at h; contradiction
-  · rintro ⟨u,l,(⟨_,hi,hl,sp,ne⟩|⟨_,_,_,he,_⟩),_⟩
-    · rcases accessed hr hx ha hi hl with ⟨t,rfl⟩ | h
+  · rintro ⟨u,l,(rem|⟨_,_,_,he,_⟩),_⟩
+    · have sp := rem.2.2.1
+      rcases accessed hr hx ha rem.not_init rem.2.1 with ⟨t,rfl⟩ | h
       · simp [hx.space,(initByte t).1] at sp
-      · exact ne h.2.1
+      · exact rem.2.2.2 h.2.1
     · rw [(shape u).1] at he; contradiction
-  · rintro ⟨w,_,hw,_⟩; rw [(numbers hr hx w).2] at hw; contradiction
+  · rintro ⟨w,hw,_⟩; rw [(numbers hr hx w).2] at hw; contradiction
 
 theorem no_hang : ¬guardedProg.Hangs := by
-  rintro ⟨rs,hr,E,G,D,hx,⟨_,_,_,blocked,⟨u,hu,hnd⟩,_⟩,_⟩
-  obtain ⟨b,⟨_,_,hb,_⟩,_⟩ := blocked u hu hnd
+  rintro ⟨rs,hsched,E,G,D,hx,⟨_,_,_,blocked,⟨u,hu,hnd⟩,_⟩,hend⟩
+  have hr := Prog.Runs.of_post hsched hend
+  obtain ⟨b,⟨_,hb,_⟩,_⟩ := blocked u hu hnd
   rcases all_plain hr hx b with ⟨_,he⟩ | ⟨t,i,k,x,he,hp⟩
   · simp [Exec.blocks,Exec.acc?,he] at hb
   unfold plain at hp

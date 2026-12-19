@@ -612,15 +612,15 @@ theorem slot_last (hsb : ∀ th, StBar th.1 (runs th)) {y : E} {t : Th G B D arg
 /-- **An `ld.global.nc` read returns its bytes' launch contents**, where those are numbers: no store writes them
 (`nc_written`), so each byte is read from its initial value (`rv_of_inits`). -/
 theorem nc_value (hb : Buffers G B args allocs) {th : Th G B D args allocs} {i : Nat} {ls : List Loc} {v : Val}
-    (hi : (runs th)[i]? = some (nc ls v)) (hls : ls ≠ [])
+    (hi : (runs th)[i]? = some (nc ls v))
     (hbyte : ∀ l ∈ ls, ∃ z < 256, (KLaunch.line G B D args allocs).init d l = .num z) :
     ∃ z, v = .num z ∧
       z % 256 ^ ls.length = bytesNum (ls.map ((KLaunch.line G B D args allocs).init d)) % 256 ^ ls.length := by
   obtain ⟨y, hy⟩ := hx.own_event (t := th) (i := i) (k := 0) (j := 0) (x := .acc ⟨ls, .nc v⟩) (by simp [ownAt, hi, nc])
   have hvs : ∀ w ∈ ls.map ((KLaunch.line G B D args allocs).init d), ∃ z < 256, w = .num z := by
     simp only [List.mem_map]; rintro _ ⟨l, hl, rfl⟩; exact hbyte l hl
-  obtain ⟨z, hz, hmod⟩ := rv_of_inits hadm (by simp [Exec.Reads, Exec.acc?, hy, Op.reads]) (not_init_own hy)
-    (by simp [Exec.fp, hy, Ev.fp]) (List.length_pos_iff.2 hls) (bytesNum (ls.map ((KLaunch.line G B D args allocs).init d)))
+  obtain ⟨z, hz, hmod⟩ := rv_of_inits (r := y) hadm (by simp [Exec.Reads, Exec.acc?, hy, Op.reads])
+    (fp := ls) (by simp [Exec.fp, hy, Ev.fp]) (bytesNum (ls.map ((KLaunch.line G B D args allocs).init d)))
     (fun w l hrf => by
       by_contra hwi
       obtain ⟨hw, -, hwl, hyl⟩ := hadm.wf.rf_wf w l y hrf
@@ -690,7 +690,7 @@ theorem stored (hb : Buffers G B args allocs) {pin pout n : Nat} (ha : args = [p
     rw [hls]
     have h13 : (runs o)[(pre w0 w1 w2).length + 3]? = some (nc ls x') := by
       rw [hrs']; simp only [List.append_assoc]; rw [get_app]; rfl
-    obtain ⟨z, rfl, hz⟩ := nc_value hd hℓ hdyn hrun hx hadm hb h13 (by rintro rfl; simp at hl4) hbyte
+    obtain ⟨z, rfl, hz⟩ := nc_value hd hℓ hdyn hrun hx hadm hb h13 hbyte
     have hlt := bytesNum_lt (vs := ls.map ((KLaunch.line G B D [q0, pout, n'] allocs).init d)) (by
       simp only [List.mem_map]; rintro _ ⟨l, hl, rfl⟩; exact hbyte l hl)
     simp only [Loaded, hl4, List.length_map] at hx' hz hlt

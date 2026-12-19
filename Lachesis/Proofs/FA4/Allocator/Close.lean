@@ -56,7 +56,7 @@ include M
 private theorem matrix_end {o : Bool} {op : AsyncOp}
     (hu : Lead c u) (ha : f.reached u (drain ℓ c 1110))
     (ht : Engine f c t) (hj : j < 8) (hp : At f G t (b.mul o j) 0 i)
-    (hi : G.Issued e i op) (hc : op.committed = true) (he : G.IsBodyAccess e) :
+    (hi : G.Issued e i op) (hc : op.committed = true) (he : G.obj e = false) :
     Received f G e u (drain ℓ c 1107) := by
   obtain ⟨z,hz,hz'⟩ := M.of_cta u 256 (by decide)
   have hh : Correction c z := ⟨by rw [hz]; exact hu.1,by rw [hz']⟩
@@ -72,7 +72,7 @@ private theorem matrix_end {o : Bool} {op : AsyncOp}
   exact (hn.report M hi hc he hp hpc).forward M hb hlt
 
 private theorem transfer_end (hu : Lead c u) (ha : f.reached u (drain ℓ c 1110))
-    (h : Move f G t i e b j op row col) (he : G.IsBodyAccess e) :
+    (h : Move f G t i e b j op row col) (he : G.obj e = false) :
     Received f G e u (drain ℓ c 1107) := by
   by_cases ho : op.output = false
   · have ht := h.soft ho
@@ -111,9 +111,9 @@ theorem finished {z : Nat} {v : Val} (he : Touch f G t p i e) (hl : G.In e (.cel
   have hrecv : Received f G e u (drain ℓ c 1107) := by
     rcases h with ⟨_,h⟩ | ⟨_,_,h⟩ | ⟨_,_,_,h⟩
     · obtain ⟨_,hi⟩ := h.issue
-      exact H.matrix_end M hu hp.reached h.engine h.piece h.point hi rfl he.body
-    · exact H.matrix_end M hu hp.reached h.engine h.piece h.point h.issue rfl he.body
-    · exact H.transfer_end M hu hp.reached h he.body
+      exact H.matrix_end M hu hp.reached h.engine h.piece h.point hi rfl he.edge.1
+    · exact H.matrix_end M hu hp.reached h.engine h.piece h.point h.issue rfl he.edge.1
+    · exact H.transfer_end M hu hp.reached h he.edge.1
   obtain ⟨q,k,hq,hrep,hs⟩ := hrecv
   have hlt : drain ℓ c 1107 < drain ℓ c 1110 :=
     .inr ⟨rfl,.inr ⟨rfl,by change 1107 < 1110; decide⟩⟩

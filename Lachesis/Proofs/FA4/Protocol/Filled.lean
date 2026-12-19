@@ -43,7 +43,7 @@ theorem emitted_signal (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     (hr : (runs t)[i]? = some r) (hpos : f.pos t i = p)
     (hu : (r.unit[0]?).bind (·[idx]?) = some (.signal (mbFp t.1.val b) (.mb n tx) v))
     (ho : r.own[0]? = some [.issue op]) :
-    ∃ a e, At f H t p 0 e ∧ H.issueOf a = some e ∧ H.IsSignal a ∧ H.mbUpdate a := by
+    ∃ a e, At f H t p 0 e ∧ H.issueOf a = some e ∧ H.obj a ∧ H.mbUpdate a := by
   have hi : ownAt runs t i 0 0 = some (.issue op) := by rw [ownAt,hr]; simp [ho]
   obtain ⟨a,e,y,hev,he,name,hmap⟩ := hx.unit_event hr hu hi
   have ht : At f G t p 0 e := ⟨i,_,(List.getElem?_eq_some_iff.mp hr).1,hpos,he⟩
@@ -53,7 +53,7 @@ theorem emitted_signal (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
   cases op' <;> simp [Access.signal,Op.mapR] at hmap
   obtain ⟨rfl,rfl,rfl,rfl,rfl⟩ := hmap
   have ha := signal_sub (fp := mbFp t.1.val b) (u := .mb n tx) hp da de hev
-  exact ⟨⟨a,da⟩,⟨e,de⟩,ht.restrict hp de,by simp [Exec.issueOf,ha],⟨_,_,ha,rfl⟩,
+  exact ⟨⟨a,da⟩,⟨e,de⟩,ht.restrict hp de,by simp [Exec.issueOf,ha],Exec.obj_unit ha,
     .inl ⟨n,tx,by simp [Exec.upd?,Exec.acc?,ha,Access.signal]⟩⟩
 
 theorem Trace.send (ht : Trace d f) (he : f.reached t p) (hl : Label f t p s)

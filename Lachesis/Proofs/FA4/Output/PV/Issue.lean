@@ -43,10 +43,10 @@ theorem pv_step (H : History d f G) (ht : Engine f c t) (hj : j < 8)
   have hd : (256+128*b.g+0) % 2^32 = 256+128*b.g := Nat.mod_eq_of_lt (by have := b.hg; omega)
   have ha : (64+128*b.g+8*j) % 2^32 = 64+128*b.g+8*j :=
     Nat.mod_eq_of_lt (by have := b.hg; omega)
-  have hid : IDesc.of (136380432 % 2^32) = some (Matrix.shape true) := rfl
+  have hid : IDesc.of 136380432 = some (Matrix.shape true) := rfl
   have bit (u : Bool) : (u.toNat != 0) = u := by cases u <;> rfl
   rw [b.at_mul true hj,hx]
-  simp only [Env.mmaOf,TState.val,Option.bind_eq_bind,Option.bind_some,Option.pure_def,
+  simp only [Env.mmaOf,tmemAt_zero_row,TState.val,Option.bind_eq_bind,Option.bind_some,Option.pure_def,
     List.mapM_nil,Part.op,a,↓reduceIte,pv,hid,bit,ha,hd]
   rfl
 

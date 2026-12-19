@@ -22,6 +22,9 @@ variable {ts us : List Tok} {n : Nat}
 
 private theorem params {ps} (e : paramsOf ts = .ok (ps,us)) : ∀ p ∈ ps, Legal p := by
   unfold paramsOf at e
+  split at e
+  · obtain ⟨rfl,-⟩ := Prod.mk.inj (pure_ok.mp e)
+    simp
   obtain ⟨⟨_,r⟩,hr,e⟩ := bind_ok.mp e
   have hp := comma_list (P := Legal) (fun e => decl e) hr
   dsimp only at e
@@ -87,7 +90,9 @@ private theorem body {d is} (e : bodyOf.go n d ts = .ok (is,us)) : LegalBody is 
       · split at e
         · split at e
           · obtain ⟨_,_,e⟩ := bind_ok.mp e
-            exact step e (by simp)
+            split at e
+            · exact step e (by simp)
+            · cases e
           · exact step e (by simp)
         split at e
         · cases e
@@ -106,42 +111,34 @@ private theorem entry {it} (e : topsOf.entry ts = .ok (it,us)) : LegalTop it := 
   split at e
   swap
   · cases e
+  obtain ⟨⟨ps,r⟩,hp,e⟩ := bind_ok.mp e
+  obtain ⟨⟨ds,z⟩,hd,e⟩ := bind_ok.mp e
   dsimp only at e
   split at e
-  all_goals
-    obtain ⟨⟨ps,r⟩,hp,e⟩ := bind_ok.mp e
-    have hh : ∀ p ∈ ps, Legal p := by
-      first
-      | exact params hp
-      | obtain ⟨rfl,rfl⟩ := Prod.mk.inj (pure_ok.mp hp)
-        simp
-    obtain ⟨⟨ds,z⟩,hd,e⟩ := bind_ok.mp e
-    dsimp only at e
-    split at e
-    swap
-    · cases e
-    obtain ⟨⟨bs,y⟩,hb,e⟩ := bind_ok.mp e
-    obtain ⟨rfl,rfl⟩ := Prod.mk.inj (pure_ok.mp e)
-    exact ⟨hh,body hb⟩
+  swap
+  · cases e
+  obtain ⟨⟨bs,y⟩,hb,e⟩ := bind_ok.mp e
+  obtain ⟨rfl,rfl⟩ := Prod.mk.inj (pure_ok.mp e)
+  exact ⟨params hp,body hb⟩
 
 theorem tops {xs} (e : topsOf.go n ts = .ok xs) : ∀ x ∈ xs, LegalTop x := by
   induction n generalizing ts xs with
-  | zero => cases e
+  | zero => cases e; simp
   | succ n ih =>
     cases ts with
     | nil =>
       obtain rfl := pure_ok.mp e
       simp
     | cons t ts =>
-      have step {it r}
+      have step {it : List Top} {r}
           (he : (do
             let x ← pure (it,r)
-            pure (x.1 :: (← topsOf.go n x.2))) = .ok xs)
-          (hi : LegalTop it) : ∀ x ∈ xs, LegalTop x := by
+            pure (x.1 ++ (← topsOf.go n x.2))) = .ok xs)
+          (hi : ∀ x ∈ it, LegalTop x) : ∀ x ∈ xs, LegalTop x := by
         obtain ⟨xs',hx,he⟩ := bind_ok.mp
-          (show (topsOf.go n r >>= fun ys => pure (it :: ys)) = .ok xs from he)
+          (show (topsOf.go n r >>= fun ys => pure (it ++ ys)) = .ok xs from he)
         obtain rfl := pure_ok.mp he
-        exact List.forall_mem_cons.mpr ⟨hi,ih hx⟩
+        exact fun x h => (List.mem_append.mp h).elim (hi x) (ih hx x)
       rw [topsOf.go.eq_def] at e
       dsimp only at e
       split at e
@@ -153,12 +150,17 @@ theorem tops {xs} (e : topsOf.go n ts = .ok xs) : ∀ x ∈ xs, LegalTop x := by
         exact ih e
       split at e
       · obtain ⟨_,_,e⟩ := bind_ok.mp e
-        exact step e trivial
+        exact step e (by simp [LegalTop])
       iterate 3
         · obtain ⟨⟨it,r⟩,hi,e⟩ := bind_ok.mp e
-          exact step (it := it) e (entry hi)
+          exact step (it := [it]) e (by simpa using entry hi)
+      iterate 3
+        · obtain ⟨⟨f,r⟩,-,e⟩ := bind_ok.mp e
+          refine step (it := f.toList.map fun (nm, F) => .func nm F) e fun x hx => ?_
+          obtain ⟨_,_,rfl⟩ := List.mem_map.mp hx
+          trivial
       all_goals try cases e
       obtain ⟨⟨dc,r⟩,hd,e⟩ := bind_ok.mp e
-      exact step e (stmt_decl hd)
+      exact step (it := [.decl dc]) e (by simpa [LegalTop] using stmt_decl hd)
 
 end Lachesis.Realizable.Layout

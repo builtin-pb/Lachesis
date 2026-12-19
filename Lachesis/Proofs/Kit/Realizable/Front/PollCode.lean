@@ -143,35 +143,72 @@ private theorem stmt_ok {E st g o r} (h : Got (readStmt table E st) (g,o,r)) : O
     obtain ⟨⟨v,w⟩,hv,h⟩ := got_bind h
     split at h
     · exact (got_throw h).elim
+    · split at h
+      · exact (got_throw h).elim
+      · cases got_pure h
+        exact reader_ok hf (got_catch hv)
     · cases got_pure h
       exact reader_ok hf (got_catch hv)
   · obtain ⟨_,_,h⟩ := got_bind h
     obtain ⟨⟨v,w⟩,hv,h⟩ := got_bind h
     split at h
     · exact (got_throw h).elim
+    · split at h
+      · exact (got_throw h).elim
+      · cases got_pure h
+        exact reader_ok hf (got_catch hv)
     · cases got_pure h
       exact reader_ok hf (got_catch hv)
 
 set_option maxHeartbeats 800000 in
-theorem body_ok {E V F n vs body s s' l n' k v' fr b}
-    (h : (readBody E V F n vs body).run s = .ok ((b,l,n',k,v',fr),s')) : Good b.code := by
-  have hh : Got (readBody E V F n vs body) (b,l,n',k,v',fr) := ⟨s,s',h⟩
+theorem body_ok {fuel E V F n vs body nb C top s s' l n' k v' fr b}
+    (h : (readBody E V F n vs body nb C fuel top).run s = .ok ((b,l,n',k,v',fr),s')) : Good b.code := by
+  induction fuel using Nat.strong_induction_on generalizing E V F n vs body nb C top s s' l n' k v' fr b with
+  | _ fuel ih =>
+  have hh : Got (readBody E V F n vs body nb C fuel top) (b,l,n',k,v',fr) := ⟨s,s',h⟩
   unfold readBody at hh
   obtain ⟨u,hu,h⟩ := got_bind hh
-  have good : Good u.2.2.2.2.2.2.1 := by
-    refine for_ok (m := DM) (@Got) (@got_pure) (@got_bind) (fun u => Good u.2.2.2.2.2.2.1)
-      hu (by simp [Good]) ?_
+  have good : ∀ p ∈ u.2.2.2.2.2.2.1, Output p.1.2 := by
+    refine for_ok (m := DM) (@Got) (@got_pure) (@got_bind) (fun u => ∀ p ∈ u.2.2.2.2.2.2.1, Output p.1.2)
+      hu (by simp) ?_
     intro it a ha y hy
     cases it
     case stmt st =>
-      obtain ⟨⟨g,o,r⟩,hr,hy⟩ := got_bind hy
-      have ho := stmt_ok hr
-      obtain rfl := got_pure hy
-      change Good (_root_.Array.push _ (g,o))
-      intro x hx
-      rcases Array.mem_push.mp hx with hx | rfl
-      · exact ha x hx
-      · exact ho
+      dsimp only at hy
+      split at hy
+      · -- a call of the module's function, inlined: the callee's code is good by induction
+        repeat' first
+          | (obtain ⟨_,hthrow,_⟩ := got_bind hy; exact (got_throw hthrow).elim)
+          | split at hy
+          | obtain ⟨_,hrec,hy⟩ := got_bind hy
+        all_goals
+          obtain rfl := got_pure hy
+          obtain ⟨_,_,hr⟩ := ‹Got (readBody _ _ _ _ _ _ _ _ _ _) _›
+          have hb := ih _ (by omega) hr
+          intro p hp
+          rcases Array.mem_append.mp hp with hp | hp
+          · rcases Array.mem_append.mp hp with hp | hp
+            · rcases Array.mem_append.mp hp with hp | hp
+              · exact ha p hp
+              · rcases List.mem_append.mp (List.mem_toArray.mp hp) with hp | hp
+                · obtain ⟨_,_,rfl⟩ := List.mem_map.mp hp; trivial
+                · obtain rfl := List.mem_singleton.mp hp
+                  intro i hi; obtain ⟨_,_,rfl⟩ := List.mem_map.mp hi; trivial
+            · obtain ⟨q,hq,rfl⟩ := Array.mem_map.mp hp
+              dsimp only
+              split
+              · trivial
+              · exact hb q hq
+          · obtain rfl := Array.mem_singleton.mp hp
+            intro i hi; obtain ⟨_,_,rfl⟩ := List.mem_map.mp hi; trivial
+      · obtain ⟨⟨g,o,r⟩,hr,hy⟩ := got_bind hy
+        have ho := stmt_ok hr
+        obtain rfl := got_pure hy
+        change ∀ p ∈ _root_.Array.push _ ((g,o), _), Output p.1.2
+        intro x hx
+        rcases Array.mem_push.mp hx with hx | rfl
+        · exact ha x hx
+        · exact ho
     case decl d =>
       dsimp only at hy
       repeat' first
@@ -181,11 +218,9 @@ theorem body_ok {E V F n vs body s s' l n' k v' fr b}
     all_goals obtain rfl := got_pure hy; exact ha
   cases got_pure h
   intro x hx
-  simp only [List.mem_toArray,List.mem_map] at hx
-  obtain ⟨⟨⟨g,o⟩,q⟩,hm,rfl⟩ := hx
-  have hm := List.mem_of_getElem? (List.mem_zipIdx_iff_getElem?.mp hm)
-  have he := good _ (by simpa using hm)
-  cases o <;> first | exact True.intro | exact he
+  obtain ⟨⟨⟨g,o⟩,q⟩,hm,rfl⟩ := Array.mem_map.mp hx
+  have he := good _ hm
+  cases q <;> cases o <;> first | exact True.intro | exact he
 
 /-! ## Checked loops at a thread's program counter
 
@@ -211,7 +246,8 @@ private theorem ordinary {o : Out} {g : Guard Reg} (h : Output o) :
       | .ins is => is.map (Line.ins g)
       | .bra l => [Line.bra g l]
       | .brx i t => [Line.brx g i t]
-      | .query _ sc d a ph x h => [Line.ins g (.test sc d a ph x h)]), LineOk l := by
+      | .query _ sc d a ph x h => [Line.ins g (.test sc d a ph x h)]
+      | .ret => [Line.ins g .exit]), LineOk l := by
   cases o with
   | ins is =>
     intro l hl
@@ -232,22 +268,12 @@ private theorem lines_ok {code labels ls ps} (good : Good code)
     rintro q ⟨a,b,c⟩ ha y hy
     dsimp only at hy
     split at hy
+    swap
     · cases pure_ok.mp hy
       exact ha
+    rename_i g o hc
     obtain ⟨_ | ⟨is,k⟩,hl,hy⟩ := bind_ok.mp hy
-    · dsimp only at hy
-      generalize he : code[c]?.getD (none, .ins []) = v at hy
-      obtain ⟨g,o⟩ := v
-      have ho : Output o := by
-        cases hc : code[c]? with
-        | none =>
-          rw [hc] at he
-          cases he
-          simp [Output]
-        | some p =>
-          rw [hc] at he
-          cases he
-          exact good _ (Array.mem_of_getElem? hc)
+    · have ho : Output o := good _ (Array.mem_of_getElem? hc)
       cases pure_ok.mp hy
       exact extend ha (ordinary ho)
     · cases pure_ok.mp hy

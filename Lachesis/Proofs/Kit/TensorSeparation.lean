@@ -4,6 +4,18 @@ import Model.Syntax
 
 namespace Lachesis.Tmap
 
+theorem Ok.step_pos {m : Tmap} (ok : m.Ok) (a : Axis) (ha : a ∈ m.axes) : 0 < a.step := by
+  have ht := ok.2.2.1
+  have hs := ok.2.2.2.2
+  cases h : m.axes with
+  | nil => simp [h] at ha
+  | cons x xs =>
+    rw [h] at ha ht hs
+    rcases List.mem_cons.mp ha with rfl | ha
+    · simp only [List.head?_cons, Option.any_some, decide_eq_true_eq] at hs
+      exact hs.1.symm ▸ Nat.one_pos
+    exact (of_decide_eq_true (List.all_eq_true.mp ht a ha)).1
+
 private theorem samples_in_box {as : List Axis} {q : List Nat}
     (hs : ∀ a ∈ as, 0 < a.step)
     (hq : q ∈ as.foldr (fun a qs => qs.flatMap fun q =>
@@ -60,8 +72,7 @@ theorem byte_digits {m : Tmap} {cs : List Int} {sh : Nat}
   rw [← Option.some.inj hb] at hn
   simp only [List.mem_flatMap, List.mem_map, List.mem_range] at hn
   obtain ⟨⟨q, k⟩, hq, b, hb, hpair⟩ := hn
-  obtain ⟨hql, hqbox⟩ := samples_in_box (fun a ha => (of_decide_eq_true (List.all_eq_true.mp hm.2.1 a ha)).2.2)
-    (List.fst_mem_of_mem_zipIdx hq)
+  obtain ⟨hql, hqbox⟩ := samples_in_box hm.step_pos (List.fst_mem_of_mem_zipIdx hq)
   let xs := ((cs.zip m.axes).zip q).map fun ((c, a), j) => (c + (j * a.step : Nat), a)
   have hn' := congrArg Prod.fst hpair
   change ((if xs.all fun (x, a) => 0 ≤ x ∧ x < a.size then
@@ -202,7 +213,7 @@ private theorem address_digits_eq {m : Tmap} {a0 : Axis} {lhs rhs : Fin m.axes.l
     rw [List.eq_cons_of_mem_head? hhead, List.mem_cons] at hj
     rcases hj with hj | hj
     · rw [hj]
-    · have hmod : (axis j).stride % 16 = 0 := of_decide_eq_true (List.all_eq_true.mp hm.2.2.1 _ hj)
+    · have hmod : (axis j).stride % 16 = 0 := (of_decide_eq_true (List.all_eq_true.mp hm.2.2.1 _ hj)).2
       omega
   have hnest : ordered.Pairwise (fun i j => (axis j).size * (axis j).stride ≤ (axis i).stride) := by
     refine (hsym.and horder).imp_of_mem (fun {i j} hi _ h => ?_)

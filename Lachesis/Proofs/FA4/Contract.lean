@@ -1,4 +1,4 @@
-import Front.Prog
+import Proofs.Kit.Launch
 import Proofs.Kit.TensorSeparation
 
 /-!
@@ -229,15 +229,10 @@ S:49089–49091). -/
 theorem block_of_dirs {d : KDecoded} {ℓ : KLaunch}
     (hdirs : d.dirs = [.reqntid (512, 1, 1), .minnctapersm 1, .maxnreg 128]) (ha : ℓ.Admits d) :
     ℓ.block = (512, 1, 1) := by
-  obtain ⟨hg, hb, -, -, -, -, -, -, -, hc⟩ := ha
-  have hg' : PTX.vol ℓ.grid ≠ 0 := by
-    obtain ⟨hx, -, hy, -, hz, -⟩ := hg
-    simp [PTX.vol, hx.ne', hy.ne', hz.ne']
-  have hb' : PTX.vol ℓ.block ≠ 0 := by
-    obtain ⟨hx, -, hy, -, hz, -⟩ := hb
-    simp [PTX.vol, hx.ne', hy.ne', hz.ne']
+  obtain ⟨-, -, -, -, -, -, -, -, -, hc⟩ := ha
+  obtain ⟨hg, hb, -⟩ := checkLaunchDirectives_tiles _ _ _ hc
   by_contra h
-  simp [-PTX.vol, hdirs, PTX.checkEntryDirectives, PTX.checkLaunchDirectives, hg', hb', h, List.forIn_cons] at hc
+  simp [-PTX.vol, hdirs, PTX.checkEntryDirectives, PTX.checkLaunchDirectives, hg.ne', hb.ne', h, List.forIn_cons] at hc
   cases hc
 
 /-- **The block is no premise**: `Admits` fixes it at 512 threads (`block_of_dirs`, at FA4's directives). -/
@@ -371,16 +366,8 @@ theorem reaches_in_span {m : Tmap} {n : Nat} (h : Reaches m n) : m.base ≤ n �
 /-- `allocLoc` names only heap bytes (every `some` it builds is `.heap`). -/
 theorem allocLoc_heap {ℓ : KLaunch} {al n : Nat} {l : Loc} (h : ℓ.allocLoc al n = some l) :
     ∃ k b, l = .heap k b := by
-  unfold KLaunch.allocLoc at h
-  split at h
-  · rw [List.findSome?_eq_some_iff] at h
-    obtain ⟨_, _, _, _, hb, _⟩ := h
-    rw [Option.bind_eq_some_iff] at hb
-    obtain ⟨A, _, hA⟩ := hb
-    split at hA
-    · exact ⟨_, _, (Option.some.inj hA).symm⟩
-    · exact absurd hA (by simp)
-  · exact absurd h (by simp)
+  obtain ⟨k, _, _, _, _, e⟩ := allocLoc_byte h
+  exact ⟨k, _, e⟩
 
 /-- `Holds` with the code `d` gone: `allocLoc` names a heap byte, whose `KLaunch.init` ignores `d`. So `Holds` is
 decidable on the launch alone. -/

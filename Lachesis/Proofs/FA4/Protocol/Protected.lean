@@ -17,7 +17,7 @@ theorem Context.protected (h : Context d f G) (hm : Matrix.Trace d f) (hl : ¬Of
   defined _ {_} _ _ ha := h.defined hm ha hl
   overwrite hc _ ho hw _ _ hb := hl (h.no_overwrite hm hc ho hw hb)
   nonlocal _ {_} _ _ _ _ := h.nonlocal hl
-  lifetime _ {_} hr := (h.local_word hr.2.2.1 hl hr).elim
+  lifetime _ {_} hr := (h.local_word hr.2.1 hl hr).elim
   owed _ _ {_} hw _ ha _ := h.owed hm hw ha hl
 
 end Lachesis.FA4.Protocol

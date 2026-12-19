@@ -9,8 +9,8 @@ forms. The programs are the litmus files' (`litmus/fences/sb-membar-gl-cross-cta
 `litmus/memory/mp-release-gpu-flag-membar-cta-weak-read-races`), their fence, launch or placement changed for a twin.
 
 * **The spelling** (`membar_reads_as_fence`): each `membar` form the front end takes reads as the very code its fence
-  spelling reads as, so any other level, order or window fails it; `membar.proxy.alias` is refused by name with
-  `fence.proxy.alias`, and a level PTX does not list (`membar.gpu`, `membar.cluster`), a qualifier more (`membar.gl.sc`)
+  spelling reads as, so any other level, order or window fails it (`membar.proxy.alias` as `fence.proxy.alias`), and a
+  level PTX does not list (`membar.gpu`, `membar.cluster`), a qualifier more (`membar.gl.sc`)
   or a window PTX does not spell (`membar.proxy.async.shared`: `.proxykind` lists `.async.shared::{cta, cluster}`,
   S:27009) is not read (`membar_refusals`).
 * **`.sc`, not `.acq_rel`** (S:7261–7262, S:7270–7271): store buffering across two CTAs is forbidden, the program clean,
@@ -44,14 +44,11 @@ theorem membar_reads_as_fence :
     [("membar.cta", "fence.sc.cta"), ("membar.gl", "fence.sc.gpu"), ("membar.sys", "fence.sc.sys"),
      ("membar.proxy.async", "fence.proxy.async"), ("membar.proxy.async.global", "fence.proxy.async.global"),
      ("membar.proxy.async.shared::cta", "fence.proxy.async.shared::cta"),
-     ("membar.proxy.async.shared::cluster", "fence.proxy.async.shared::cluster")].all
+     ("membar.proxy.async.shared::cluster", "fence.proxy.async.shared::cluster"),
+     ("membar.proxy.alias", "fence.proxy.alias")].all
       (fun (m, f) => (code (lone m)).isSome && code (lone m) == code (lone f)) = true := by native_decide
 
 theorem membar_refusals :
-    ["membar.proxy.alias", "fence.proxy.alias"].all (fun f =>
-      match Front.readLitmus (lone f) with
-      | .error e => e.startsWith "refused: a proxy fence other than fence.proxy.async: .alias"
-      | .ok _ => false) = true ∧
     ["membar.gpu", "membar.cluster", "membar.gl.sc", "membar", "membar.proxy", "membar.proxy.async.shared"].all
       (fun f => (Front.readLitmus (lone f)).toOption.isNone) = true := by native_decide
 

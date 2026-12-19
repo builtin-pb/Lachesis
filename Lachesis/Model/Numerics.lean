@@ -1,4 +1,5 @@
 import Model.Float
+import Batteries.Data.List.Basic
 
 /-!
 # MMA arithmetic (`Numerics`)
@@ -80,7 +81,7 @@ def fused (F : Nat) (floor : Int) (ts : List Term) : Int × Int :=
   let q := ts.foldl (fun e t => if t.sig == 0 then e else max e t.exp) floor - F
   (ts.foldl (fun s t =>
     let sh := t.exp - t.frac - q
-    s + if 0 ≤ sh then t.sig * 2 ^ sh.toNat else t.sig.tdiv (2 ^ (-sh).toNat)) 0, q)
+    s + (t.sig * 2 ^ sh.toNat).tdiv (2 ^ (-sh).toNat)) 0, q)
 
 /-- The two MMA instructions: `mma.sync` (S:34104–34316) and `tcgen05.mma` (S:43942–44200). -/
 inductive Instr where
@@ -193,8 +194,7 @@ def Key.terms (x : Key) (p : Arch) (ps : List Term) (sa sb : List Nat) : Option 
     let ss ← (sa.zip sb).mapM fun (u, v) => do pure ((← f.decode u).mul (← f.decode v))
     match p.group with
     | none => ps.zipIdx.mapM fun (t, i) => do pure (t.mul (← ss[i / block]?), false)
-    | some g => (List.range (x.k / g)).mapM fun j => do
-      let qs := (ps.drop (j * g)).take g
+    | some g => (ps.toChunks g).zipIdx.mapM fun (qs, j) => do
       let σ ← ss[j * g / block]?
       let (s, q) := exact qs
       pure (⟨s * σ.sig, σ.exp, σ.frac + (-q).toNat⟩, qs.any (·.sig != 0) && σ.sig != 0)
@@ -202,14 +202,15 @@ def Key.terms (x : Key) (p : Arch) (ps : List Term) (sa sb : List Nat) : Option 
 /-- D's element under parameters `p`, from the codes of the row's and the column's scale factors `sa` and `sb` (unused
 without block scaling), A's row and B's column (K elements each, paired in order, S:34188–34189, S:44111–44114) and C's
 element's bits (+0 without accumulation, as R30's predicate-clear row shows). The chunks of terms (`Key.terms`) are
-summed in order, starting from C, each chunk's window anchored no lower than the raw exponent of a term in it that
+summed in order, starting from C. On every measured path (`paths`) a group divides K and fits the chunk.
+Each chunk's window is anchored no lower than the raw exponent of a term in it that
 anchors even at zero. Any value (`none`) when a nonfinite value enters, a NaN scale included (D37). -/
 def dot (x : Key) (p : Arch) (sa sb : List Nat) (a b : { xs : List Nat // xs.length = x.k }) (c : Nat) :
     Option Nat := do
   let ps ← (a.val.zip b.val).mapM fun (u, v) => do pure ((← x.a.decode u).mul (← x.b.decode v))
   let ts ← x.terms p ps sa sb
   let n := 8 * p.chunk / x.a.bits / p.group.getD 1
-  ((List.range ((x.k / p.group.getD 1 + n - 1) / n)).map fun i => (ts.drop (i * n)).take n).foldlM (fun c us =>
+  (ts.toChunks n).foldlM (fun c us =>
     addChunk x.d p.F (((us.filter (·.2)).map (·.1.exp)).foldl max (p.floor x.d)) c (us.map (·.1))) c
 
 /-- A measured path gives D's element with its architecture's parameters (`dot`); a path the records leave open has no

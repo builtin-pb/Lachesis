@@ -329,7 +329,7 @@ theorem taddr_val (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t0 : Th
     obtain rfl : t' = t0 := KLaunch.line_th_eq (by omega)
     exact absurd (hone hw'') hne
   have hall : ∀ l, X.In r l → X.rf g l r := fun l hl => by
-    obtain ⟨w, hrf⟩ := h.wf.rf_total r l hrd (not_init_own hr) hl
+    obtain ⟨w, hrf⟩ := h.wf.rf_total r l hrd hl
     obtain rfl := LemLast.reads_last h hrf (not_init_own hr) (not_nc_acc hr)
       (by simp [Exec.Writes, Exec.acc?, hg, Op.writes]) (show l ∈ X.fp g from hfp ▸ hl) (not_init_own hg)
       (fun he => by rw [he, hr] at hg; simp at hg) hc fun w' hw' hl' => hlast w' hw' ⟨l, hl', hl⟩
@@ -339,10 +339,9 @@ theorem taddr_val (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t0 : Th
     obtain ⟨_, _, rfl⟩ := hl
     rw [hx.space]; rfl
   have hlen : (X.fp r).length = 4 := by simp [Exec.fp, hr, Ev.fp, ta4]
-  obtain ⟨-, hdat⟩ := h.wf.rv_wf r hrd (not_init_own hr)
-  obtain ⟨⟨n, hn', hnb⟩, hsl⟩ := hdat fun w l hw => by
-    rw [h.wf.rf_unique w g l r hw (hall l (h.wf.rf_wf w l r hw).2.2.2)]
-    simp [Exec.wv, Exec.acc?, hg, Val.obj]
+  rcases h.wf.rv_wf r hrd with ⟨ho,w,l,hw,hv⟩ | ⟨⟨n,hn',hnb⟩,hsl⟩
+  · rw [hv, h.wf.rf_unique w g l r hw (hall l (h.wf.rf_wf w l r hw).2.2.2)] at ho
+    simp [Exec.wv, Exec.acc?, hg, Val.obj] at ho
   rw [show va = X.rv r by simp [Exec.rv, Exec.acc?, hr, Op.rv?], hn']
   refine congrArg Val.num ?_
   rw [width_sum hk, hlen] at hnb
@@ -350,7 +349,7 @@ theorem taddr_val (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t0 : Th
   have hi' : i < (X.fp r).length := by omega
   have hl : (X.fp r)[i]? = some (X.fp r)[i] := List.getElem?_eq_getElem hi'
   have h8 := hk _ (List.getElem_mem hi')
-  have := hsl g (X.fp r)[i] i i (bits (32 * b) (8 * i) 8) (hall _ (List.getElem_mem hi')) hl (by rw [hfp]; exact hl)
+  have := (hsl g (X.fp r)[i] (hall _ (List.getElem_mem hi'))).2 i i (bits (32 * b) (8 * i) 8) hl (by rw [hfp]; exact hl)
     (by simp [Exec.wv, Exec.acc?, hg, h8, Val.part])
   rwa [hn', h8, Val.part, Option.some.injEq] at this
 
@@ -392,10 +391,10 @@ theorem param_init (hd : decodeKernelText text = .ok d) {w : E} {nm : String} {j
 argument `a`'s byte (`hinit`), so the load returns `a` (`load_of_inits`). -/
 theorem param_num (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th fill out} {r : E} {i : Nat}
     {ps : List Loc} {v : Val} {a : Nat} (hr : X.ev r = .own t (t, i) 0 (.acc ⟨ps, .read .weak .ret v⟩))
-    (hps : ∀ l ∈ ps, ∃ nm jj, l = .byte nm none jj) (hpos : 0 < ps.length)
+    (hps : ∀ l ∈ ps, ∃ nm jj, l = .byte nm none jj)
     (hinit : ∀ j l, ps[j]? = some l → (launch fill out).init d l = .num (a / 256 ^ j % 256)) :
     ∃ y, v = .num y ∧ y % 256 ^ ps.length = a % 256 ^ ps.length :=
-  load_of_inits hx.upTo h hr hpos hinit fun w l hrf => by
+  load_of_inits hx.upTo h hr hinit fun w l hrf => by
     obtain ⟨hw, -, hwl, hrl⟩ := h.wf.rf_wf w l r hrf
     obtain ⟨nm, jj, rfl⟩ := hps l (by simpa [Exec.In, Exec.fp, hr, Ev.fp] using hrl)
     exact param_init hA hT hx hd hw hwl
@@ -406,7 +405,6 @@ theorem out_num (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th fi
     n = out.base % 2 ^ 64 := by
   obtain ⟨y, rfl, hy⟩ := param_num hA hT hx hd h hr (a := out.base)
     (fun l hl => by simp only [p8, List.mem_map] at hl; obtain ⟨jj, -, rfl⟩ := hl; exact ⟨_, jj, rfl⟩)
-    (by simp [p8])
     (KLaunch.init_locs (q := params[0]) (k := 8)
       (by rw [(KDecoded.is_of decoded hd).params]; simp [params, launch, KLaunch.line]))
   rw [show p8.length = 8 from rfl, show (256 : Nat) ^ 8 = 2 ^ 64 by norm_num] at hy
@@ -486,13 +484,13 @@ theorem tile_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
   rw [hbp32] at hbw'
   have hsync := hbw.sync h ⟨_, _, _, ha1⟩ ⟨_, _, _, hbw'⟩ hr1.le
   have hbase : X.BasePath f j :=
-    .tail (.tail (.tail (.single (.inl ⟨Prog.po_own hro hf ha1 (.inl (by omega)), by simp [Exec.startsTcgen05, hf],
+    .tail (.tail (.tail (.single (.inl ⟨Prog.po_own hro hf ha1 (.inl (by omega)),
         by simp [Exec.tcgen05, hf, ha1]⟩))
       (.inr (.inl ⟨hsync, not_mbarInitFence_acc ha1⟩)))
-      (.inl ⟨Prog.po_own hro hbw' hf32 (.inl (by norm_num)), by simp [Exec.startsTcgen05, hbw'],
+      (.inl ⟨Prog.po_own hro hbw' hf32 (.inl (by norm_num)),
         by simp [Exec.tcAfterFence, hf32]⟩))
-      (.inl ⟨Prog.po_own hro hf32 hj (.inl (by norm_num)), by simp [Exec.startsTcgen05, hf32],
-        by simp [Exec.tcgen05, hf32, hj, AsyncOp.tcgen05]⟩)
+      (.inl ⟨Prog.po_own hro hf32 hj (.inl (by norm_num)),
+        by simp [Exec.tcgen05, hf32, hj, AsyncOp.tcgen05, AsyncOp.committed]⟩)
   have hsh : ∀ jb, X.space (tileB jb) = .shared ∧ X.home (tileB jb) = 0 := fun jb => by
     obtain ⟨-, -, -, -, -, -, -, hsp, hhome, -⟩ := hx
     rw [hsp, hhome]; simp [KLaunch.prog, tileB, Loc.home, Vars.spaceOf]
@@ -500,7 +498,7 @@ theorem tile_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
     have hall : fp.all (X.space · != .tmem) = true := List.all_eq_true.2 fun l hl => by
       obtain ⟨jb, -, rfl⟩ := hfp l hl
       simp [(hsh jb).1]
-    simp [Exec.proxy, hy, Exec.asyncOp, hj, AsyncOp.asyncProxy, Op.obj, hall]
+    simp [Exec.proxy, hy, Exec.asyncOp, hj, AsyncOp.asyncProxy, AsyncOp.tcgen05, AsyncOp.committed, Op.obj, hall]
   have hcov : X.ProxyCovers f st := by
     refine ⟨t, _, _, .sp .shared, hf, fun l hl => ?_⟩
     simp only [Exec.In, Exec.fp, hst, Ev.fp, tile4, List.mem_map, List.mem_range] at hl
@@ -509,10 +507,10 @@ theorem tile_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
     refine ⟨fun _ => ?_, (hsh _).1, fun _ => by rw [(hsh _).2, hcf]⟩
     simp [Exec.cluOf, hcf, (hsh _).2]
   exact .inl ⟨(fun he => by subst he; rw [hy] at hst; cases hst),
-    .inr ⟨f, ⟨by rw [proxy_own hst, hpy]; simp, .inl hcov⟩,
+    .inr ⟨by rw [proxy_own hst, hpy]; simp, f, .inl ⟨hcov,
       ⟨st, f, .refl, .refl, .single (.single (.inl ⟨Prog.po_own hro hst hf (.inl (by norm_num)),
-        by simp [Exec.startsTcgen05, hst], by simp [Exec.tcgen05, hst, hf]⟩))⟩,
-      ⟨f, j, .refl, .single ⟨⟨_, _, hy, rfl⟩, by simp [Exec.issueOf, hy]⟩, .single hbase⟩⟩⟩
+        by simp [Exec.tcgen05, hst, hf]⟩))⟩⟩,
+      ⟨f, j, .refl, .single ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩, .single hbase⟩⟩⟩
 
 /-- **The multiply reads each byte of the block from its lane's store**: the byte `jb`'s only write is warp-0 lane
 `jb / 4`'s store (`tile_writer`), caused before the read (`tile_cause`), which so reads it (`Exec.rf_between`). -/
@@ -545,7 +543,6 @@ theorem fill_num (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th f
     (hr : X.ev r = .own t (t, 4) 0 (.acc ⟨q4, .read .weak .ret q⟩)) (hq : Loaded 4 q n) : n = fill % 2 ^ 32 := by
   obtain ⟨y, rfl, hy⟩ := param_num hA (fun _ => .refl) hx hd h hr (a := fill)
     (fun l hl => by simp only [q4, List.mem_map] at hl; obtain ⟨jj, -, rfl⟩ := hl; exact ⟨_, jj, rfl⟩)
-    (by simp [q4])
     (KLaunch.init_locs (q := params[1]) (k := 4)
       (by rw [(KDecoded.is_of decoded hd).params]; simp [params, launch, KLaunch.line]))
   rw [show q4.length = 4 from rfl, show (256 : Nat) ^ 4 = 2 ^ 32 by norm_num] at hy
@@ -590,7 +587,7 @@ theorem tile_val (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
   have hrd : X.Reads y := by simp [Exec.Reads, Exec.acc?, hy, Op.reads]
   have hyi : ¬X.IsInit y := fun ⟨_, _, h'⟩ => by rw [hy] at h'; cases h'
   have hrv : X.rv y = v := by simp [Exec.rv, Exec.acc?, hy, Op.rv?]
-  have hret := h.wf.rv_wf y hrd hyi
+  have hret := h.wf.rv_wf y hrd
   rw [hrv] at hret
   have hnobj : ∀ w l, X.rf w l y → (X.wv w).obj = false := fun w l hrf => by
     obtain ⟨-, -, -, hrl⟩ := h.wf.rf_wf w l y hrf
@@ -599,7 +596,8 @@ theorem tile_val (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
     obtain ⟨st, hrf', -, hwv⟩ := tile_src hA hx hd h h32 hj hy hfp hl
     rw [h.wf.rf_unique w st _ y hrf hrf', hwv]
     rfl
-  obtain ⟨⟨n, rfl, -⟩, hbytes⟩ := hret.2 hnobj
+  rcases hret with ⟨ho,a,m,ha,hv⟩ | ⟨⟨n,rfl,-⟩,hbytes⟩
+  · rw [hv, hnobj a m ha] at ho; cases ho
   refine ⟨n, rfl, fun i jb hi => ?_⟩
   have hl : tileB jb ∈ fp := List.mem_of_getElem? hi
   obtain ⟨st, hrf, hfst, hwv⟩ := tile_src hA hx hd h h32 hj hy hfp hl
@@ -609,7 +607,7 @@ theorem tile_val (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
     simp only [tile4, tileB, List.getElem?_map, List.getElem?_range (Nat.mod_lt jb (by norm_num : 4 > 0)),
       Option.map_some, Option.some.injEq, Loc.byte.injEq, true_and]
     omega
-  have := hbytes st (tileB jb) i (jb % 4) _ hrf (by simpa [Exec.fp, hy] using hi) hj4
+  have := (hbytes st (tileB jb) hrf).2 i (jb % 4) _ (by simpa [Exec.fp, hy] using hi) hj4
     (by rw [hbits, hwv, part_eight])
   rw [hbits, part_eight] at this
   rw [Option.some.inj this]
@@ -713,7 +711,7 @@ theorem out_last (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th f
     ∀ w, X.Writes w → X.Overlap w st → w ≠ st → X.co w st := by
   intro w hw ho hne
   by_cases hwi : X.IsInit w
-  · exact h.wf.co_init w st hwi hw (by simp [Exec.Writes, Exec.acc?, hst, Op.mapR, Op.writes]) ho hne
+  · exact h.wf.co_init w st hwi (by simp [Exec.Writes, Exec.acc?, hst, Op.mapR, Op.writes]) ho hne
   · exact absurd (out_unique hA hx hd h hls hst w hw hwi ho) hne
 
 /-- **A warp-0 lane's `tcgen05.ld` returns D's word at its cell, where its cell is D's `jj`th** (`hl`; `lane_cell`
@@ -737,7 +735,7 @@ theorem lane_val (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} 
   have hrd : X.Reads y := by simp [Exec.Reads, Exec.acc?, hy, Op.reads]
   have hyi : ¬X.IsInit y := fun ⟨_, _, h'⟩ => by rw [hy] at h'; cases h'
   have hrv : X.rv y = v := by simp [Exec.rv, Exec.acc?, hy, Op.rv?]
-  have hret := h.wf.rv_wf y hrd hyi
+  have hret := h.wf.rv_wf y hrd
   rw [hrv] at hret
   have hwv : X.wv x = .num (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0) := by simp [Exec.wv, Exec.acc?, hxw]
   have hnobj : ∀ w l', X.rf w l' y → (X.wv w).obj = false := fun w l' hrf' => by
@@ -746,9 +744,10 @@ theorem lane_val (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} 
     subst hl'
     rw [h.wf.rf_unique w x _ y hrf' hrf, hwv]
     rfl
-  obtain ⟨⟨n, rfl, -⟩, hbytes⟩ := hret.2 hnobj
+  rcases hret with ⟨ho,a,m,ha,hv⟩ | ⟨⟨n,rfl,-⟩,hbytes⟩
+  · rw [hv, hnobj a m ha] at ho; cases ho
   have htm : X.space l = .tmem := by obtain ⟨c, ln, col, rfl⟩ := hcell; rw [hx.space]; rfl
-  have := hbytes x l 0 jj wj hrf (by simp [Exec.fp, hy]) (by simpa [Exec.fp, hxw] using hl)
+  have := (hbytes x l hrf).2 0 jj wj (by simp [Exec.fp, hy]) (by simpa [Exec.fp, hxw] using hl)
     (by rw [htm, hwv]; exact congrArg some (bits_pack ws hws jj wj hwj))
   rw [htm] at this
   exact ⟨n, rfl, by simpa [Val.part, bits, Space.bits] using this⟩
@@ -898,9 +897,9 @@ theorem output {d : KDecoded} {fill : Nat} {out : Alloc} {runs : Th fill out →
   have hent : ((xOf a).outs fa [.num nA, .num nB])[8 * (t.2 : Nat)]? = some (fa [] [] (elts fill) (elts fill) 0) := by
     rw [show 8 * (t.2 : Nat) = (xOf a).n * t.2 + 0 by simp,
       Mma.outs_get rfl (xOf_masks a) rfl rfl rfl (by simp; omega) (by simp)
-        (by simpa only [show (xOf a).kind.k = 16 from rfl, show (xOf a).kind.bits = 16 from rfl, Nat.reduceMul]
+        (by simpa only [show (xOf a).kind = .f16 from rfl, MmaKind.k, MmaKind.bits, Nat.reduceDiv, Nat.reduceMul]
           using (row_elts hnA fun k j hk hj => (hlay t.2 k j hk hj).1 (by omega)).symm)
-        (by simpa only [show (xOf a).kind.k = 16 from rfl, show (xOf a).kind.bits = 16 from rfl, Nat.reduceMul]
+        (by simpa only [show (xOf a).kind = .f16 from rfl, MmaKind.k, MmaKind.bits, Nat.reduceDiv, Nat.reduceMul]
           using (row_elts (r := 0) hnB fun k j hk hj => (hlay 0 k j hk hj).2 (by norm_num)).symm)]
   have hdot : dot fill = some (fa [] [] (elts fill) (elts fill) 0) := by
     have harch : ((launch fill out).env d t32.1 32).arch = 103 := rfl

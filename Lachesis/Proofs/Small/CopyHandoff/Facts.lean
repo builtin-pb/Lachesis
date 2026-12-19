@@ -488,7 +488,7 @@ theorem bar_word :
   have hct : ∀ t : Th B src dst allocs, X.cta t = 0 := fun t => by
     obtain ⟨-, -, -, -, -, hcta, -⟩ := hx; rw [hcta]; exact KLaunch.one_cta t
   refine ⟨?_, ?_, ⟨1, fun _ _ _ => Nat.one_pos⟩, fun t a a' ha ha' _ => ?_, fun _ _ _ h => absurd h (lt_irrefl 0),
-    fun _ _ => weight_pos _, by rw [Finset.filter_true_of_mem fun t _ => hct t]; exact KLaunch.line_one_weight_sum⟩
+    fun _ _ => weight_pos _, by simp only [hct, eq_self, Finset.filter_true]; exact KLaunch.line_one_weight_sum⟩
   · rintro w ⟨l, v, he⟩ hl
     obtain rfl : Loc.bar 0 0 = l := by simpa [Exec.In, Exec.fp, he] using hl
     simp [Exec.wv, he, hx.initial_value he, KLaunch.prog, KLaunch.init, Loc.init, Exec.acc?]
@@ -598,7 +598,7 @@ theorem f8_cause (h : X.Admitted) {t0 : Th B src dst allocs} {i0 : E} (ht0 : (t0
   · obtain ⟨t1, -, -, -, -, -, -, ht1, -, -, hj, -, -, -, -⟩ := unit_of hA hx hb
     obtain rfl : t1 = t0 := KLaunch.line_th_eq (ht1.trans ht0.symm)
     exact Copy.init_signal hi0 hb rfl (fun l => by simp [Exec.In, Exec.fp, hi0, hb, Ev.fp, Access.signal])
-      (CausalPo.base ⟨Prog.po_own hro hi0 hj (.inl (by norm_num)), by simp [Exec.startsTcgen05, Exec.tcgen05, Exec.tcAfterFence, hi0, hj, AsyncOp.tcgen05]⟩)
+      (CausalPo.base ⟨Prog.po_own hro hi0 hj (.inl (by norm_num)), by simp [Exec.tcgen05, Exec.tcAfterFence, hi0, hj, AsyncOp.tcgen05, AsyncOp.committed]⟩)
   · exact bar_cause hA hx h hi0 hb (by norm_num) (by omega) (proxy_own hi0) (proxy_own hb)
   · exact bar_cause hA hx h hi0 hb (by norm_num) (by omega) (proxy_own hi0) (proxy_own hb)
 
@@ -822,14 +822,14 @@ theorem copy_cause (h : X.Admitted) {t : Th B src dst allocs} {q y : E} {w : Val
   have hnt : ∀ nm p b, X.space (.byte nm p b) ≠ .tmem := fun nm p b he => by
     have h8 : (X.space (.byte nm p b)).bits = 8 := by rw [hx.space]; simp [KLaunch.prog]
     rw [he] at h8; simp [Space.bits] at h8
-  have hpub := fun x (hux : X.issueOf x = some j) (hkx : X.IsBodyAccess x) (hwx : ∀ l ∈ X.fp x, X.space l ≠ .tmem) =>
+  have hpub := fun x (hux : X.issueOf x = some j) (hkx : X.obj x = false) (hwx : ∀ l ∈ X.fp x, X.space l ≠ .tmem) =>
     Exec.bulk_publishes h (w := x) ⟨j, hux, by simp [Exec.asyncOp, hj, AsyncOp.bulk]⟩ hwx
-      ⟨hkx, .inl ⟨⟨j, hux, by simp [Exec.issueOf, hsg]⟩, ⟨j, _, hsg, rfl⟩⟩⟩
+      ⟨hkx, .inl ⟨⟨j, hux, by simp [Exec.issueOf, hsg]⟩, (Exec.obj_unit hsg)⟩⟩
     (by simp [Exec.rel, hsg, Access.signal, Exec.acc?, Op.rel]) hobs hms hq (by simp [Exec.acq, hq, Op.acq, Exec.acc?]) (hx.access_order hq hy (.inl hi))
     (proxy_own hy)
-  exact ⟨hpub c huc (by simp [Exec.IsBodyAccess, hc, Exec.acc?, Op.obj]) (fun l hl => by
+  exact ⟨hpub c huc (Exec.obj_unit hc) (fun l hl => by
       simp only [Exec.fp, hc, s16, List.mem_map] at hl; obtain ⟨b, -, rfl⟩ := hl; exact hnt _ _ _),
-    hpub rd hur (by simp [Exec.IsBodyAccess, hrd, Exec.acc?, Op.obj]) (fun l hl => by
+    hpub rd hur (Exec.obj_unit hrd) (fun l hl => by
       simp only [Exec.fp, hrd] at hl
       rw [hx.space]
       rcases d.V.spaceOf_gridByte (hls0 l hl) with h | h <;> simp [KLaunch.prog, h])⟩
@@ -880,7 +880,7 @@ theorem param_num (h : X.Admitted) {t : Th B src dst allocs} {r : E} {i : Nat} {
     (hr : X.ev r = .own t (t, i) 0 (.acc ⟨ps, .read .weak .ret v⟩)) (hi : i < 5) (hlen : ps.length = 8)
     (hinit : ∀ j l, ps[j]? = some l → (launch B src dst allocs).init d l = .num (a / 256 ^ j % 256))
     (ha : a < 2 ^ 64) {q : Nat} (hq : Loaded 8 v q) : q = a := by
-  obtain ⟨y, rfl, hy2⟩ := load_of_inits hx.upTo h hr (by omega) hinit
+  obtain ⟨y, rfl, hy2⟩ := load_of_inits hx.upTo h hr hinit
     (param_read hA hx hB0 hi0 ham hj hrd hc hsg hu hls0 h hr hi)
   rw [hlen, show (256 : Nat) ^ 8 = 2 ^ 64 by norm_num, Nat.mod_eq_of_lt ha] at hy2
   rw [show q = y % 2 ^ 64 from hq]; exact hy2
@@ -959,14 +959,16 @@ theorem rd_byte (h : X.Admitted) (hℓ : (launch B src dst allocs).Admits d) {ai
     rw [List.mem_range] at hi16
     obtain ⟨x, hx256, hxi⟩ := hin i hi16
     exact ⟨i, x, rfl, hi16, hx256, by rw [hw, hx.initial_value hw]; exact congrArg _ hxi⟩
-  have hret := h.wf.rv_wf rd hrr hri
+  have hret := h.wf.rv_wf rd hrr
   have hnobj : ∀ w l, X.rf w l rd → (X.wv w).obj = false := fun w l hrf => by
     obtain ⟨i, x, -, -, -, hw⟩ := hval w l hrf
     simp [Exec.wv, hw, Val.obj, Exec.acc?]
-  refine ⟨(hret.2 hnobj).1.imp fun _ h => h.1, fun i hi x hxi hx256 => ?_⟩
+  rcases hret with ⟨ho,a,m,ha,hv⟩ | ⟨⟨n,hn,-⟩,parts⟩
+  · rw [hv,hnobj a m ha] at ho; cases ho
+  refine ⟨⟨n,hn⟩, fun i hi x hxi hx256 => ?_⟩
   have hl : (X.fp rd)[i]? = some (.heap ai (oi + i)) := by
     simp [Exec.fp, hrd, hin0, hi]
-  obtain ⟨w, hrf⟩ := h.wf.rf_total rd _ hrr hri (List.mem_of_getElem? hl)
+  obtain ⟨w, hrf⟩ := h.wf.rf_total rd _ hrr (List.mem_of_getElem? hl)
   obtain ⟨i', x', hl', -, -, hw⟩ := hval w _ hrf
   have hii : i' = i := by have := (Loc.heap.inj hl').2; omega
   subst i'
@@ -977,7 +979,7 @@ theorem rd_byte (h : X.Admitted) (hℓ : (launch B src dst allocs).Admits d) {ai
   subst x'
   have hsp : (X.space (.heap ai (oi + i))).bits = 8 := by
     rw [hx.space]; rfl
-  simpa [hsp] using (hret.2 hnobj).2 w _ i 0 x hrf hl (by simp [Exec.fp, hw])
+  simpa [hsp] using (parts w _ hrf).2 i 0 x hl (by simp [Exec.fp, hw])
     (by rw [hsp]; simp [Exec.wv, hw, part_eight, Nat.mod_eq_of_lt hx256, Exec.acc?])
 
 omit hd in
@@ -1011,20 +1013,22 @@ theorem ld_byte (h : X.Admitted) (hrdn : ∃ y, X.rv rd = .num y) {t : Th B src 
       exact (hl'' _ rfl).elim
     · have h' := KLaunch.bytes_plain _ _ _ _ _ _ _ hls _ (by simpa [Exec.In, Exec.fp, hst, Ev.fp] using hl')
       simp at h'
-  have hret := h.wf.rv_wf ld hrr hri
+  have hret := h.wf.rv_wf ld hrr
   obtain ⟨y, hy⟩ := hrdn
   have hnobj : ∀ w l, X.rf w l ld → (X.wv w).obj = false := fun w l hrf => by
     obtain rfl := hsrc w l hrf
     simp [Exec.wv, hc, hy, Val.obj, Exec.acc?]
-  refine ⟨(hret.2 hnobj).1.imp fun _ h => h.1, fun jj hjj => ?_⟩
+  rcases hret with ⟨ho,a,m,ha,hv⟩ | ⟨⟨n,hn,-⟩,parts⟩
+  · rw [hv,hnobj a m ha] at ho; cases ho
+  refine ⟨⟨n,hn⟩, fun jj hjj => ?_⟩
   have hl : (X.fp ld)[jj]? = some (.byte "slot" (some (0, none)) (4 * (t.2 % 4) + jj)) := by
     simp [Exec.fp, hld, Ev.fp, sw, hjj]
-  obtain ⟨w, hrf⟩ := h.wf.rf_total ld _ hrr hri (List.mem_of_getElem? hl)
+  obtain ⟨w, hrf⟩ := h.wf.rf_total ld _ hrr (List.mem_of_getElem? hl)
   rw [hsrc w _ hrf] at hrf
   rw [hy]
   have hsp : (X.space (.byte "slot" (some (0, none)) (4 * (t.2 % 4) + jj))).bits = 8 := by
     rw [hx.space]; simp [KLaunch.prog]
-  simpa [hsp, Val.part] using (hret.2 hnobj).2 c _ jj (4 * (t.2 % 4) + jj) _ hrf hl
+  simpa [hsp, Val.part] using (parts c _ hrf).2 jj (4 * (t.2 % 4) + jj) _ hl
     (by simp only [Exec.fp, hc, s16, List.getElem?_map]
         rw [List.getElem?_range (by omega : 4 * (t.2 % 4) + jj < 16)]; rfl)
     (by rw [hsp]; simp [Exec.wv, hc, hy, part_eight, Exec.acc?, bits, pow_mul])
@@ -1192,7 +1196,7 @@ theorem param_val (hL : ∀ th, Prog.Later (((launch B src dst allocs).prog d).e
       (by rw [hD.body]; decide) hL hx.upTo h ?_ hrf
     rw [hx.space]
     exact Warp.param_space (by rw [hD.params]; exact hp) j
-  obtain ⟨y, rfl, hy2⟩ := load_of_inits hx.upTo h hr (by simp) hinit hsrc
+  obtain ⟨y, rfl, hy2⟩ := load_of_inits hx.upTo h hr hinit hsrc
   have h8 : (256 : Nat) ^ ((List.range 8).map (Loc.byte p.name none)).length = 2 ^ 64 := by simp
   rw [h8, Nat.mod_eq_of_lt ha] at hy2
   simp only [Loaded] at hq

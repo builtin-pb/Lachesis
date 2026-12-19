@@ -1,0 +1,30 @@
+name tcgen05.alloc in a wait cycle: warp 0's alloc can be granted only by warp 1's free, which waits for warp 0's relaxed store after the alloc
+records none
+status PTX: an alloc blocks until the columns are free (S:41445-41451), and No Thin Air (S:7474-7477)
+note Warp 1 holds all 512 columns, publishes ready, spins (relaxed) on go and then frees them. Warp 0 waits for ready, allocates 32 columns, which blocks until warp 1 frees, and then stores go (relaxed) and frees its own. The alloc's grant would have to read the free that its own later store enables, a cycle of waits that No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) forbids: the program hangs.
+expect forbidden
+program bad
+block 64
+decl .global .u32 ready = 0;
+decl .global .u32 go = 0;
+local .shared .align 4 .b32 slot0;
+local .shared .align 4 .b32 slot1;
+thread 0 0
+  LREADY:
+  ld.acquire.cta.global.u32 %r1, [ready];
+  setp.ne.u32 %p2, %r1, 1;
+  @%p2 bra LREADY;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot0], 32;
+  st.relaxed.cta.global.u32 [go], 1;
+  ld.shared.u32 %r0, [slot0];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 32
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot1], 512;
+  st.release.cta.global.u32 [ready], 1;
+  LGO:
+  ld.relaxed.cta.global.u32 %r2, [go];
+  setp.ne.u32 %p3, %r2, 1;
+  @%p3 bra LGO;
+  ld.shared.u32 %r0, [slot1];
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+final go = 1

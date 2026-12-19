@@ -174,9 +174,9 @@ theorem lifetime_before_exit {y : E} {l : I.Loc} (hy : G.Remote y l)
 
 /-- **Tensor Memory held before its `dealloc` is a leak**: the allocator's coherence-last state, with a unit not
 free. -/
-theorem leak_before_dealloc {w : E} {t : TmemState} (hw : G.Writes w) (hv : G.wv w = .tmem t)
+theorem leak_before_dealloc {w : E} {t : TmemState} (hv : G.wv w = .tmem t)
     (ht : t.free ≠ BitVec.allOnes 16) (hlast : ∀ w', ¬G.co w w') : G.Leak :=
-  ⟨w, hw, by simpa [hv, Val.owed, allocUnits, tmemCols, unitCols] using ht, hlast⟩
+  ⟨w, by simpa [hv, Val.owed, allocUnits, tmemCols, unitCols] using ht, hlast⟩
 
 end Ends
 
@@ -845,10 +845,12 @@ theorem byte0 (ha : K.Admitted) {b W : E'} {t : Fin 2} {r : Fin 2 × Nat} {k : N
     (eb : K.ev b = .own t r k (.acc ⟨l :: fp, .read (.strong .acquire .cluster) (.wait test) w⟩)) (hW : K.rf W l b)
     (hfp : (K.fp W)[0]? = some l) {x : Nat} (hx : (K.wv W).part (K.space l).bits 0 = some x) : x = 1 := by
   have hb : K.Reads b := by simp [Exec.Reads, Exec.acc?, eb, Op.reads]
-  have hret := ha.wf.rv_wf b hb (Exec.not_init_own eb)
+  have hret := ha.wf.rv_wf b hb
   have hans := ha.blocks_answers eb (by simp [Op.blocks])
   have hrv : K.rv b = w := by simp [Exec.rv, Exec.acc?, eb, Op.rv?]
-  have := (hret.2 fun w _ _ => wv_obj hs w).2 W l 0 0 x hW (by simp [Exec.fp, eb, Ev.fp]) hfp hx
+  rcases hret with ⟨ho,u,_,_,hv⟩ | ⟨_,parts⟩
+  · rw [hv, wv_obj hs u] at ho; cases ho
+  have := (parts W l hW).2 0 0 x (by simp [Exec.fp, eb, Ev.fp]) hfp hx
   rw [hrv] at this
   cases w with
   | num n =>
@@ -866,16 +868,15 @@ theorem ms_of {a b : E'} {t t' : Fin 2} {r r' : Fin 2 × Nat} {k k' : Nat} {fp :
   refine ⟨?_, by simp [Exec.proxy, ea, eb], fun _ _ l => by simp [Exec.In, Exec.fp, ea, eb, Ev.fp]⟩
   rcases h with rfl | ⟨hx, hy⟩
   · exact .inl ⟨_, _, _, _, _, _, _, ea, eb⟩
-  · refine .inr ⟨by simp [Exec.strong, Exec.scope?, Exec.acc?, ea, hx], by simp [Exec.strong, Exec.scope?, Exec.acc?, eb, hy], ?_, ?_⟩ <;>
-      simp [Exec.ScopeIncludes, Exec.scope, Exec.scope?, Exec.acc?, ea, eb, hx, hy]
+  · refine .inr ⟨?_, ?_⟩ <;>
+      simp [Exec.ScopeIncludes, Exec.scope?, Exec.acc?, ea, eb, hx, hy]
 
 /-- **The hand-off**: the plain store reaches the remote store by base causality, through the release the polling
 load reads (its wait answers on 1, which no initial byte holds). -/
 theorem base_hand (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {a b y : E'}
     (ea : K.ev a = .own 0 (0, 0) 0 st0) (eb : K.ev b = .own 1 (1, 0) 1 (wt1 w1))
     (ey : K.ev y = .own 1 (1, 2) 0 sty) : K.BasePath a y := by
-  obtain ⟨W, hW⟩ := ha.wf.rf_total b (.g 0) (by simp [Exec.Reads, Exec.acc?, eb, wt1, Op.reads])
-    (Exec.not_init_own eb) (by simp [Exec.In, Exec.fp, eb, wt1, Ev.fp, g4])
+  obtain ⟨W, hW⟩ := ha.wf.rf_total b (.g 0) (by simp [Exec.Reads, Exec.acc?, eb, wt1, Op.reads]) (by simp [Exec.In, Exec.fp, eb, wt1, Ev.fp, g4])
   obtain ⟨hWw, -, hWl, -⟩ := ha.wf.rf_wf W _ b hW
   have eW : K.ev W = .own 0 (0, 1) 0 rel := by
     rcases hs W with ⟨l, h⟩ | h | h | h | h | h | h | h | h | h
@@ -893,10 +894,9 @@ theorem base_hand (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 <
     · simp [Exec.In, Exec.fp, h, sty, Ev.fp, s4] at hWl
     · simp [Exec.Writes, Exec.acc?, h] at hWw
   have hms : K.MorallyStrong W b := ms_of hs eW eb (.inr ⟨rfl, rfl⟩)
-  have hans := ha.blocks_answers eb rfl
-  have hsync : K.Sync W b := Sync.of_obs (.inr ⟨.single ⟨⟨_, hW⟩, .inl hms⟩, hms⟩) hWw
+  have hsync : K.Sync W b := Sync.of_obs (.inr ⟨.single ⟨⟨_, hW⟩, .inl hms⟩, hms⟩)
     (by simp [Exec.rel, Exec.acc?, eW, Peer.rel, Op.rel])
-    (heads_own eb rfl hans (fun _ => by simp [Exec.acq, Exec.acc?, eb, wt1, Op.acq]))
+    (heads_own eb rfl fun _ => rfl)
     (by simp [Exec.acq, Exec.acc?, eb, wt1, Op.acq]) hms (fun h => by rw [h, eb] at eW; cases eW)
   exact (CausalPo.base (CausalPo.ordinary (Prog.po_own hro ea eW (.inl (by decide))) (by simp [Exec.tcgen05, ea, st0])
     (by simp [Exec.tcgen05, eW, Peer.rel]))).trans ((Sync.base hsync (LemSync.not_mbarInitFence_of_writes hWw)).trans
@@ -906,7 +906,7 @@ theorem base_hand (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 <
 theorem cause_hand (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {a b y : E'}
     (ea : K.ev a = .own 0 (0, 0) 0 st0) (eb : K.ev b = .own 1 (1, 0) 1 (wt1 w1))
     (ey : K.ev y = .own 1 (1, 2) 0 sty) : K.Cause a y :=
-  ha.base_cause (base_hand hs ha hro ea eb ey) (Exec.not_init_own ea) (by simp [Exec.proxy, ea])
+  ha.base_cause (base_hand hs ha hro ea eb ey) (by simp [Exec.proxy, ea])
     (by simp [Exec.proxy, ey])
 
 theorem fp_disj {a b : E'} {l : Loc} {t t' : Fin 2} {r r' : Fin 2 × Nat} {k k' : Nat} {x y : Op Empty .thread}
@@ -965,7 +965,7 @@ theorem cause_st0 (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 <
     {x : Op Empty .thread} (ea : K.ev a = .own 0 (0, 0) 0 st0) (ei : K.ev i = .own 0 (0, 2) k (.acc ⟨s4, x⟩)) :
     K.Cause a i :=
   ha.base_cause (CausalPo.base (CausalPo.ordinary (Prog.po_own hro ea ei (.inl (by decide)))
-    (by simp [Exec.tcgen05, ea, st0]) (by simp [Exec.tcgen05, ei]))) (Exec.not_init_own ea)
+    (by simp [Exec.tcgen05, ea, st0]) (by simp [Exec.tcgen05, ei])))
     (by simp [Exec.proxy, ea]) (by simp [Exec.proxy, ei])
 
 /-- So none of them reads an initial byte of `s` (`Admitted.no_read_init`). -/
@@ -1016,8 +1016,8 @@ include hs ha hro
 
 /-- **No race** (`ordered_pair`). -/
 theorem no_race (hwt : ∀ y, K.ev y = .own 1 (1, 2) 0 sty → ∃ b, K.ev b = .own 1 (1, 0) 1 (wt1 w1)) : ¬K.Race := by
-  rintro ⟨l, a, b, -, ma, mb, ia, ib, hla, hlb, -, -, hat, hab, hba⟩
-  rcases ordered_pair hs ha hro hwt ma mb ia ib hla hlb with h | h | h
+  rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, -, hat, hab, hba⟩
+  rcases ordered_pair hs ha hro hwt (.inr hw) mb ia ib hla hlb with h | h | h
   · exact hat h
   · exact hab h
   · exact hba h
@@ -1026,8 +1026,9 @@ theorem no_race (hwt : ∀ y, K.ev y = .own 1 (1, 2) 0 sty → ∃ b, K.ev b = .
 read before (`Admitted.no_read_init`). -/
 theorem no_leftover (hst : ∀ i, (K.ev i = .own 0 (0, 2) 0 (ld0 u0) ∨ K.ev i = .own 0 (0, 2) 1 (wt0 w0)) →
     ∃ a, K.ev a = .own 0 (0, 0) 0 st0) (i : E') : ¬K.ReadsLeftover i := by
-  rintro ⟨hr, hi, -, w, l, hrf, hv⟩
-  obtain ⟨-, -, hwl, hil⟩ := ha.wf.rf_wf w l i hrf
+  rintro ⟨-, w, l, hrf, hv⟩
+  obtain ⟨-, hr, hwl, hil⟩ := ha.wf.rf_wf w l i hrf
+  have hi := hr.not_init
   rcases hs w with ⟨l', ew⟩ | ew | ew | ew | ew | ew | ew | ew | ew | ew
   all_goals try (simp [Exec.wv, Exec.acc?, ew, st0, Peer.rel, ld0, wt0, ld1, wt1, sty] at hv; done)
   have hll : l = l' := by simpa [Exec.In, Exec.fp, ew] using hwl
@@ -1050,8 +1051,8 @@ theorem no_leftover (hst : ∀ i, (K.ev i = .own 0 (0, 2) 0 (ld0 u0) ∨ K.ev i 
     · simp [Exec.Reads, Exec.acc?, ei] at hr
 
 /-- A read returns a number: no write here writes an object's state. -/
-theorem rv_num {e : E'} (hr : K.Reads e) (hi : ¬K.IsInit e) : ∃ n, K.rv e = .num n :=
-  ((ha.wf.rv_wf e hr hi).2 fun w _ _ => wv_obj hs w).1.imp fun _ h => h.1
+theorem rv_num {e : E'} (hr : K.Reads e) : ∃ n, K.rv e = .num n :=
+  (ha.wf.rv_wf e hr).number fun w _ _ => wv_obj hs w
 
 theorem not_invalid (hsp : K.space = P.space) : ¬K.Invalid := by
   rintro (⟨e, a, hae, hd⟩ | ⟨w, w', -, -, hob, -⟩ | ⟨e, l, -, hl, hsl⟩)
@@ -1059,7 +1060,6 @@ theorem not_invalid (hsp : K.space = P.space) : ¬K.Invalid := by
       simp [Exec.acc?, h, st0, Peer.rel, ld0, wt0, ld1, wt1, sty] at hae <;> subst hae <;> (try simp [Op.defined] at hd)
     all_goals
       obtain ⟨n, hn⟩ := rv_num hs ha hro (e := e) (by simp [Exec.Reads, Exec.acc?, h, ld0, wt0, ld1, wt1, Op.reads])
-        (Exec.not_init_own h)
       simp [Exec.rv, Exec.acc?, h, ld0, wt0, ld1, wt1, Op.rv?] at hn
       subst hn
       simp [Val.obj, Cond.eval, Peer.test] at hd
@@ -1142,13 +1142,14 @@ theorem last_val {E' : Type} {H : Exec I E'} (ha : H.Admitted) (hob : ∀ x, (H.
     by_cases hne : w' = c
     · subst hne; exact ha.wf.co_irrefl _ hco'
     · exact ha.wf.co_irrefl _ (ha.wf.co_trans _ _ _ hco' (hco w' hw' ⟨l, hl', hin⟩ hne) ⟨l, hin, hin⟩)
-  obtain ⟨⟨n, rfl, hnb⟩, hslice⟩ := hret.2 fun x l _ => hob x
+  rcases hret with ⟨ho,x,_,_,rfl⟩ | ⟨⟨n,rfl,hnb⟩,hslice⟩
+  · rw [hob x] at ho; cases ho
   rw [hm]; congr 1
   rw [width_sum hk] at hnb
   refine num_eq_of_parts (k := k) hnb hb fun i hi => ?_
   have hl : fp[i]? = some fp[i] := List.getElem?_eq_getElem hi
   have hkl : (H.space fp[i]).bits = k := hk _ (List.getElem_mem hi)
-  have := hslice c fp[i] i i (bits m (k * i) k) (src _ (List.getElem_mem hi)) hl (by rw [hfp]; exact hl)
+  have := (hslice c fp[i] (src _ (List.getElem_mem hi))).2 i i (bits m (k * i) k) hl (by rw [hfp]; exact hl)
     (by rw [hm, hkl, Val.part])
   rw [hkl, Val.part, Option.some.injEq] at this
   exact this
@@ -1177,10 +1178,12 @@ theorem bounded_ok {runs : Fin 2 → List (StepOut Loc)} (hr : ∀ t, ∃ s, Run
   · fin_cases t
     · exact h0.length_le.trans (by simp [recs0])
     · exact h1.length_le.trans (by simp [recs1])
-  rintro (h | ⟨y, l, hr, hwc⟩ | ⟨w, -, hv, -⟩)
+  rintro (h | ⟨y, l, hr, hwc⟩ | ⟨w, hv, -⟩)
   · exact hw h
-  · obtain ⟨hmy, hiy, hly, hsl, hor⟩ := hr.resolve_right fun ⟨_, _, _, hu, _⟩ => by
+  · have remote := hr.resolve_right fun ⟨_, _, _, hu, _⟩ => by
       rcases hs y with ⟨l', h⟩ | h | h | h | h | h | h | h | h | h <;> simp [Exec.issueOf, h] at hu
+    have hiy := remote.not_init
+    obtain ⟨hmy, hly, hsl, hor⟩ := remote
     have hl0 : (runs 0).length = 4 := by
       obtain ⟨s, g, hxs⟩ := hcomp.run (Prog.not_cancels fun _ => rfl) 0; obtain ⟨u, w, -, hr', -⟩ := thread0 g; rw [hr' hxs]; rfl
     -- The remote access is the remote store.
@@ -1200,8 +1203,7 @@ theorem bounded_ok {runs : Fin 2 → List (StepOut Loc)} (hr : ∀ t, ∃ s, Run
     obtain ⟨x0, ex0⟩ : ∃ e, G.ev e = .own 0 (0, 3) 0 .exit := exists_at hn hcov (own_of_len h0 (j := 0) (by omega) rfl)
     -- CTA 0's wait reads byte `s[0]` from the remote store.
     have hrf : G.rf y (.s 0) b0 := by
-      obtain ⟨W, hW⟩ := ha.wf.rf_total b0 (.s 0) (by simp [Exec.Reads, Exec.acc?, eb0, wt0, Op.reads])
-        (Exec.not_init_own eb0) (by simp [Exec.In, Exec.fp, eb0, wt0, Ev.fp, s4])
+      obtain ⟨W, hW⟩ := ha.wf.rf_total b0 (.s 0) (by simp [Exec.Reads, Exec.acc?, eb0, wt0, Op.reads]) (by simp [Exec.In, Exec.fp, eb0, wt0, Ev.fp, s4])
       obtain ⟨hWw, -, hWl, -⟩ := ha.wf.rf_wf W _ b0 hW
       rcases hs W with ⟨l', h⟩ | h | h | h | h | h | h | h | h | h
       · exact (not_init_src hs ha hro (j := 0) ea0 eb0 (by simp) hW ⟨_, _, h⟩).elim
@@ -1221,8 +1223,7 @@ theorem bounded_ok {runs : Fin 2 → List (StepOut Loc)} (hr : ∀ t, ∃ s, Run
     refine ⟨⟨a0, ⟨_, _, _, _, ea0⟩, by simp [Exec.ctaOf, Exec.thOf, ea0, hcta, P],
       .inl (BasePath.reach (base_hand hs ha hro ea0 eb1 ey))⟩, x0, ⟨_, _, _, ex0⟩,
       by simp [Exec.ctaOf, Exec.thOf, ex0, hcta, P], .inr ?_⟩
-    exact .tail (.single (.inr ⟨.inr (by simp [Exec.blocks, Exec.acc?, eb0, wt0, Op.blocks]),
-      by simp [Exec.Reads, Exec.acc?, eb0, wt0, Op.reads], ⟨_, hrf⟩, hiy⟩))
+    exact .tail (.single (.inr ⟨.inr (by simp [Exec.blocks, Exec.acc?, eb0, wt0, Op.blocks]), _, hrf⟩))
       (.inl (.inl ⟨.inl (by simp [Exec.blocks, Exec.acc?, eb0, wt0, Op.blocks]),
         Prog.po_own hro eb0 ex0 (.inl (by decide)), .inl (by simp [Exec.acq, Exec.acc?, eb0, wt0, Op.acq])⟩))
   · exact absurd (wv_obj hs w) (by cases h : G.wv w <;> simp_all [Val.owed, Val.obj])
@@ -1242,7 +1243,6 @@ theorem no_hang : ¬P.Hangs := by
   obtain ⟨u0, w0, h0, hex0, -⟩ := thread0 g0
   obtain ⟨u1, w1, h1, hex1, -⟩ := thread1 g1
   have hs := shape_of (ev_cases hn h0 h1)
-  have hu := no_unit_K hs
   obtain ⟨H, hp, ha, hl⟩ := hh.2.2.2.2.2.2
   have hsH := shape_sub hp hs
   have hroH : H.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := hp.2.1.trans hro
@@ -1250,7 +1250,7 @@ theorem no_hang : ¬P.Hangs := by
   have early : ∀ e, (G.ev e = .own 0 (0, 0) 0 st0 ∨ G.ev e = .own 0 (0, 1) 0 rel ∨
       G.ev e = .own 0 (0, 2) 0 (ld0 u0) ∨ G.ev e = .own 1 (1, 0) 0 (ld1 u1)) → D e := fun e he => by
     by_contra hd
-    obtain ⟨b, ⟨-, -, hbl, -⟩, hbe⟩ :=
+    obtain ⟨b, ⟨-, hbl, -⟩, hbe⟩ :=
       hh.2.2.2.1 e (by rcases he with h | h | h | h <;> exact ⟨_, _, _, _, h⟩) hd
     rcases blocking hs hbl with hb | hb <;> rcases hbe with rfl | hpo <;> rcases he with h | h | h | h
     all_goals first
@@ -1274,30 +1274,26 @@ theorem no_hang : ¬P.Hangs := by
     have blocked := hl b hb
     unfold Exec.Blocked at blocked
     rw [show G.grant? b = none by simp [Exec.grant?, eb, wt1]] at blocked
-    rcases blocked with ⟨a, hw, hna⟩ | ⟨-, v, hret, hans⟩
-    · rcases hw with ⟨-, hpo, -⟩ | h | ⟨⟨hac, -⟩, -⟩
-      · exact hna (hb.2.2.2 a hpo)
-      · rw [Decided.unitOf_none hu] at h; cases h
-      · exact Decided.not_access hu a hac
-    · let r' : {e // D e} := ⟨r, dr⟩
-      have er' : H.ev r' = .own 0 (0, 1) 0 rel := hp.own er
-      have wr' : H.Writes r' := by simp [Exec.Writes, Exec.acc?, er', Peer.rel, Op.writes]
-      have hv := last_val (m := 1) (k := 8) ha (fun x => wv_obj hsH x) wr' (by simp [Exec.fp, er', eb, Peer.rel, wt1, Ev.fp])
-        (LemLast.co_last ha wr' (Exec.not_init_own er') fun w' hw' hov hi hne => by
-          exfalso
-          obtain ⟨l, hl1, hl2⟩ := hov
-          rcases hsH w' with ⟨l', h⟩ | h | h | h | h | h | h | h | h | h
-          · exact hi ⟨_, _, h⟩
-          · exact fp_disj hsH h er' hl1 hl2
-          · exact hne (Subtype.ext (hinj ((name_rel hn h0 h1 (hp.own_iff.1 h)).trans (name_rel hn h0 h1 er).symm)))
-          all_goals first
-            | (simp [Exec.Writes, Exec.acc?, h, ld0, wt0, ld1, wt1, Op.writes] at hw'; done)
-            | exact fp_disj hsH h er' hl1 hl2)
-        (by simp [Exec.wv, Exec.acc?, er', Peer.rel]) (fun l _ => by rw [hp.2.2.2.2.1, hsp]; cases l <;> rfl)
-        (by simp [Exec.fp, er', Peer.rel, Ev.fp, g4]) hret
-      rw [show H.wv r' = .num 1 by simp [Exec.wv, Exec.acc?, er', Peer.rel]] at hv
-      subst hv
-      simp [Exec.acc?, eb, wt1, Op.withVal, Op.answers, Peer.test, Cond.eval, Cmp.on, Cmp.test] at hans
+    obtain ⟨-, v, hret, hans⟩ := blocked
+    let r' : {e // D e} := ⟨r, dr⟩
+    have er' : H.ev r' = .own 0 (0, 1) 0 rel := hp.own er
+    have wr' : H.Writes r' := by simp [Exec.Writes, Exec.acc?, er', Peer.rel, Op.writes]
+    have hv := last_val (m := 1) (k := 8) ha (fun x => wv_obj hsH x) wr' (by simp [Exec.fp, er', eb, Peer.rel, wt1, Ev.fp])
+      (LemLast.co_last ha wr' (Exec.not_init_own er') fun w' hw' hov hi hne => by
+        exfalso
+        obtain ⟨l, hl1, hl2⟩ := hov
+        rcases hsH w' with ⟨l', h⟩ | h | h | h | h | h | h | h | h | h
+        · exact hi ⟨_, _, h⟩
+        · exact fp_disj hsH h er' hl1 hl2
+        · exact hne (Subtype.ext (hinj ((name_rel hn h0 h1 (hp.own_iff.1 h)).trans (name_rel hn h0 h1 er).symm)))
+        all_goals first
+          | (simp [Exec.Writes, Exec.acc?, h, ld0, wt0, ld1, wt1, Op.writes] at hw'; done)
+          | exact fp_disj hsH h er' hl1 hl2)
+      (by simp [Exec.wv, Exec.acc?, er', Peer.rel]) (fun l _ => by rw [hp.2.2.2.2.1, hsp]; cases l <;> rfl)
+      (by simp [Exec.fp, er', Peer.rel, Ev.fp, g4]) hret
+    rw [show H.wv r' = .num 1 by simp [Exec.wv, Exec.acc?, er', Peer.rel]] at hv
+    subst hv
+    simp [Exec.acc?, eb, wt1, Op.withVal, Op.answers, Peer.test, Cond.eval, Cmp.on, Cmp.test] at hans
   -- So thread 1's events are all done, and it has exited.
   have hd1 : ∀ e, G.thOf e = some 1 → D e := fun e he => by
     by_contra hd
@@ -1306,7 +1302,7 @@ theorem no_hang : ¬P.Hangs := by
       · simp [Exec.thOf, h] at he
       all_goals exact ⟨_, _, _, _, h⟩
     obtain ⟨b, hwb, hbe⟩ := hh.2.2.2.1 e hth hd
-    rcases blocking hs hwb.2.2.1 with hb | hb
+    rcases blocking hs hwb.2.1 with hb | hb
     · have : G.thOf b = G.thOf e := by
         rcases hbe with rfl | ⟨t, r, r', k, k', x, y, hb', he', -⟩
         · rfl
@@ -1324,17 +1320,13 @@ theorem no_hang : ¬P.Hangs := by
   obtain ⟨e0, he0, hd0⟩ := hh.2.2.2.2.1
   obtain ⟨b, hb, -⟩ := hh.2.2.2.1 e0 he0 hd0
   have eb : G.ev b = .own 0 (0, 2) 1 (wt0 w0) := by
-    rcases blocking hs hb.2.2.1 with h | h
+    rcases blocking hs hb.2.1 with h | h
     · exact h
     · exact (nowait1 b hb h).elim
   have blocked := hl b hb
   unfold Exec.Blocked at blocked
   rw [show G.grant? b = none by simp [Exec.grant?, eb, wt0]] at blocked
-  rcases blocked with ⟨a, hw, hna⟩ | ⟨-, v, hret, hans⟩
-  · rcases hw with ⟨-, hpo, -⟩ | h | ⟨⟨hac, -⟩, -⟩
-    · exact hna (hb.2.2.2 a hpo)
-    · rw [Decided.unitOf_none hu] at h; cases h
-    · exact Decided.not_access hu a hac
+  obtain ⟨-, v, hret, hans⟩ := blocked
   -- In the execution of the events done, the remote store is `s`'s coherence-last write: the wait reads 1.
   let y' : {e // D e} := ⟨y, dy⟩
   let b1' : {e // D e} := ⟨b1, db1⟩
