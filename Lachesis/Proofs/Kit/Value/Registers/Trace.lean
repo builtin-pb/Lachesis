@@ -29,7 +29,7 @@ def advance (cut : Nat → Bool) (b : Table) (p : Line × Nat) : Table :=
     | .alu o d as => b.insert d (.alu o (as.map (read b i)))
     | .approx g ftz d as => b.insert d (.approx g ftz (as.map (read b i)))
     | .unpack w ds a => ds.zipIdx.foldl (fun t (d,j) => t.insert d (.part (read b i a) (j*w) w)) b
-    | .tcLd _ ds .. => ds.zipIdx.foldl (fun t (d,j) => t.insert d (.tensor i j)) b
+    | .tcLd _ false ds .. => ds.zipIdx.foldl (fun t (d,j) => t.insert d (.tensor i j)) b
     | _ => snapshots (i+1) b (writesOf z)
 
 def scan (cut : Nat → Bool) (code : List Line) : Table :=
@@ -73,14 +73,14 @@ private theorem Tracked.vector {cs : List (Val × Nat)} {ds : List Nat} {k : Nat
 private theorem Tracked.tensor {sh : TcShape} {ds : List Nat} {a : Src Nat} {o y : Nat}
     {mt : Meet} {cs : List (Val × Nat)} {s' : State}
     (h : Tracked x base b s) (hr : rs[base+i]? = some r)
-    (hv : Instr.step e s (.tcLd sh ds a o y) (mt,cs) = some (r,s')) (hf : s'.fault = false) :
+    (hv : Instr.step e s (.tcLd sh false ds a o y) (mt,cs) = some (r,s')) (hf : s'.fault = false) :
     Tracked x base (ds.zipIdx.foldl (fun t (d,j) => t.insert d (.tensor i j)) b) s' := by
-  obtain ⟨_,_,ls,hs,hl,hv',hi⟩ := tcLdStep_cases hv
-  have hlen : ls.length = cs.length := by
-    unfold Env.tcCells at hs
-    rw [(Front.mapM_getElem? hs).1,List.length_range,hl]
+  obtain ⟨_,_,ls,hs,hlen,hv',hi⟩ := tcLdStep_cases hv
+  have hl : cs.length = ds.length := by simpa using hlen.trans (Front.tcCells_length hs)
+  replace hlen := hlen.symm
   rcases tcIssue_cases hi with ⟨_,rfl,rfl⟩ | ⟨_,_,rfl⟩
-  · apply h.vector hl
+  · simp only [tcPack, List.zip_map_right, List.foldl_map]
+    apply h.vector hl
     intro j v hj
     have hcs := (List.getElem?_eq_some_iff.mp hj).1
     have hls : j < ls.length := by rwa [hlen]
@@ -134,9 +134,11 @@ private theorem Tracked.advance (h : Tracked x base b (x.st (base+i)))
     rw [← hs]
     have hm := h.reads (as := [a]) (ns := [n]) (by simp [hn])
     exact h.unpack (List.forall₂_cons.mp hm).1 ds w
-  case tcLd =>
+  case tcLd _ pk _ _ _ _ =>
     obtain ⟨mt,cs⟩ := ch
-    exact h.tensor hr hv hf
+    cases pk
+    · exact h.tensor hr hv hf
+    · exact fallback
 
 /-- `code` lists the decoded lines of the tape segment. It can contain
 branches and guarded writes. Flow already supplies the path. -/

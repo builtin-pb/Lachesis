@@ -964,9 +964,8 @@ theorem ordered_pair (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.
 theorem cause_st0 (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {a i : E'} {k : Nat}
     {x : Op Empty .thread} (ea : K.ev a = .own 0 (0, 0) 0 st0) (ei : K.ev i = .own 0 (0, 2) k (.acc ⟨s4, x⟩)) :
     K.Cause a i :=
-  ha.base_cause (CausalPo.base (CausalPo.ordinary (Prog.po_own hro ea ei (.inl (by decide)))
-    (by simp [Exec.tcgen05, ea, st0]) (by simp [Exec.tcgen05, ei])))
-    (by simp [Exec.proxy, ea]) (by simp [Exec.proxy, ei])
+  ha.po_acc_cause (Prog.po_own hro ea ei (.inl (by decide))) ea ei (by simp [Exec.proxy, ea])
+    (by simp [Exec.proxy, ei])
 
 /-- So none of them reads an initial byte of `s` (`Admitted.no_read_init`). -/
 theorem not_init_src (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {a i w : E'} {k : Nat}

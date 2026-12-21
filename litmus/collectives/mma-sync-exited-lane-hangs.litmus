@@ -2,7 +2,7 @@ name mma.sync.aligned with exited lanes is undefined
 records PTX S:34309-34310
 status PTX S:34309-34310 (undefined "if any thread in the warp has exited")
 note Lanes 1 to 31 exit before lane 0 reaches the mma. The model never counts an exited lane as arrived, so lane 0 hangs (D-EX): bad. No record runs mma.sync with an exited lane.
-expect bad
+expect bad [undefined]
 arch 80
 block 32
 decl .global .u32 out0;

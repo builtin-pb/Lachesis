@@ -2,7 +2,7 @@ name Cross-SM .cta-scoped tensormap::generic release and acquire (T5008 part 1):
 records T5008 (part 1); hardware/index/tensor-maps.md:19
 status CO · B H: 0 stale of 454,656 per build on B300 (ptxas 12.9-13.4) and H200 (dropping the acquire left every trial stale; .cta tensormap acquire emits the same CCTL.E.C.LDCU.IV.DEEP; UTMACCTL.IV as .gpu)
 note Placement kept: writer warp in CTA 0 exports map pointing to src0 (1s), signals ready, waits for CTA 1 to warm its tensormap cache, replaces map's global_address to src1 (2s) with fence.proxy.tensormap::generic.release.cta and st.release.gpu [flag], 1; reader lane in CTA 1 polls flag with ld.acquire.gpu, runs fence.proxy.tensormap::generic.acquire.cta [map], 128 and reloads. Bad: a .release proxy fence orders across threads only through a release sequence synchronizing with an acquire sequence holding an .acquire proxy fence (S:27104-27106), and a release pattern synchronizes with an acquire pattern only when its first operation and the acquire pattern's last are morally strong (S:7277-7280), which .cta fences in different CTAs are not (S:7099-7104), so .cta tensormap fences in different CTAs leave the generic map write and tensormap-proxy read unordered (a cross-proxy race).
-expect bad
+expect bad [race]
 grid 2
 block 32
 decl .global .align 128 .b8 map[128];

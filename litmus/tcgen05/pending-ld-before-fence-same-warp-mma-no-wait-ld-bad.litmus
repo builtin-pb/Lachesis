@@ -4,8 +4,8 @@ status HW0 uncal. (flood warps active; un-fenced calibration also 0 in same-warp
 note One warp allocates 32 Tensor Memory columns, primes column 0 to 0 with wait::st, issues tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0] WITHOUT tcgen05.wait::ld, executes tcgen05.fence::before_thread_sync, and issues an overwriting M = 128, N = 8, K = 16 kind::f16 tcgen05.mma (idesc 0x08020010, writing 16.0) committed to bar, then waits on bar, executes tcgen05.wait::ld, stores %r4 to out and deallocates.
 note Bad (PTX): tcgen05.ld -> tcgen05.mma is not in PTX's pipelined tcgen05 pair list (S:41163-41189), and PTX requires tcgen05.wait::ld to avoid anti-dependency hazards around tcgen05.ld (S:41400-41405), so the pending load's read and the MMA's D write conflict without causality order (S:7116-7119).
 note Simplification: one launched lane in warp 0 (lanes 1-31 and flood warps unlisted, so not launched), enable-input-d false so lanes 32-127 need no separate priming warps, N = 8 zero-stride 128-byte f16 1.0 tile, and one trial.
-expect bad
-program bad
+expect bad [race]
+program bad [race]
 block 1
 decl .global .u32 out;
 local .shared .align 1024 .b8 matrix[128];

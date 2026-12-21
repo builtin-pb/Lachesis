@@ -3,7 +3,7 @@ records none
 status PTX: No Thin Air (S:7474-7477), each store control-dependent on its thread's spin
 note T0 spins until y == 2, then stores x = 1; T1 adds 1 to x; T2 spins until x == 2, then stores y = 1; T3 adds 1 to y. x == 2 and y == 2 need each spin to read the add that read the other's later store: a cycle of reads-from and what the spins hold, which No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) forbids. The adds do not block, so execution precedence alone (`Before`, `WaitRf`) does not reach them, and the hops are relaxed, so causality does not close the cycle.
 expect forbidden
-program bad
+program bad [hang]
 grid 4
 decl .global .u32 x;
 decl .global .u32 y;

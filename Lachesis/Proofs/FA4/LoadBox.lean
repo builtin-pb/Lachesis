@@ -45,7 +45,7 @@ theorem load_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .o
   have hdst := locate_shared hd hc hshared c t (by omega : sh < 232448) (by decide) ha
   have hcopies : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) (1024+sh)
       (paramGeneric + (idx+1)*262144) (some m) (.tile cs) = some ps := by
-    simp [Env.copies, h₃, locate_global hd, hbase, hdst, hps, guard]
+    simp [Env.copies, h₃, locate_global hd, hbase, ht.2.2, hdst, hps, guard]
   obtain ⟨xs, hxs⟩ := Option.isSome_iff_exists.mp (mapM_isSome_of_map h₃)
   have hmb : (ℓ.env d c t).bytes (.sp .shared) 8 8 (1024+b) = some (mbFp c b) :=
     shared_bytes hd hc hshared c t (by omega) (by omega) (by decide) hb

@@ -3,7 +3,7 @@ records PTX S:27245, S:27282-27284
 status PTX
 note Thread 0 initializes its .local word a, converts a to a generic .local pointer with cvta.local.u64 and executes generic atom.add.u32 [%rd1].
 note Program bad (PTX): atom with generic addressing may be used only where the address points to .global or .shared space (S:27282-27284); a read-modify-write of .local memory is invalid (Exec.Invalid).
-expect bad
+expect bad [invalid]
 block 1
 decl .global .u32 y;
 local .local .align 4 .u32 a;

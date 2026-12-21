@@ -1,0 +1,13 @@
+name PTX's asynchronous operations: a cp.async's store is not ordered before a later load by the issuing thread, so the load may read the old value and races
+records PTX S:7225-7236, S:20850-20880
+status PTX
+note PTX: "the loads and stores performed as part of a cp.async are ordered with respect to each other, but not to those of any other cp.async instructions initiated by the same thread, nor any other instruction subsequently issued by the thread with the exception of cp.async.commit_group or cp.async.mbarrier.arrive." (S:7231-7235).
+note Smallest program realizing it: the thread first stores 0 to the destination (so the load reads a written byte), copies 4 bytes from a .global word holding 7 with cp.async.ca, and loads the destination with no wait.
+note Program bad (PTX): the copy's write and the later load conflict and nothing orders them: a data race (S:7116-7119).
+expect bad [race]
+decl .global .u32 src = 7;
+local .shared .align 4 .b32 dst;
+thread 0 0
+  st.shared.u32 [dst], 0;
+  cp.async.ca.shared.global [dst], [src], 4;
+  ld.shared.u32 %r1, [dst];

@@ -167,7 +167,7 @@ theorem f32_add_rm_floor (hg : (AluOp.flt .add f32 1 .rm false false).gives [x,y
     apply f32_scalar hg
     change f32.round .rm false false ((f32.ex false x).add .rm (f32.ex false y)) = _
     rw [he,Fmt.round,ite_eq_right hn.ne',hm',ite_eq_left (by change _ ≤ 2139095039; omega)]
-    simp [Fmt.sign]
+    simp [Fmt.sign,show f32.low = 0 from rfl]
   obtain ⟨hf,hv⟩ := f32_signed_place false (L := 23) (by decide) (by decide) hru (fun _ => hrl)
   have hb : f32.sign false + ((23+126:ℤ)*2^23 + ⌊a⌋₊).toNat = w := by
     rw [show f32.sign false = 0 from rfl]
@@ -194,7 +194,7 @@ theorem f32_sub_exact (hg : (AluOp.flt .sub f32 1 .rn false false).gives [x,y] w
     norm_num
   obtain ⟨hu,hn,ht⟩ := Fmt.rn_fits (.inr rfl) (he.trans_le (hb.trans hm₀)) hL hi lo hr
   have hw := f32_scalar hg (p := f32.sign s + ((L+f32.exponentBias-1)*2^f32.fracWidth+r).toNat)
-    (by rw [h,Fmt.round,hm,ite_eq_left ht])
+    (by rw [h,Fmt.round,hm,ite_eq_left ht] <;> simp [show f32.low = 0 from rfl])
   obtain ⟨hf,hres⟩ := Fmt.ex_place (.inr rfl) s hL hu hn ht
   rw [hw,hres]
   refine ⟨hf,?_⟩

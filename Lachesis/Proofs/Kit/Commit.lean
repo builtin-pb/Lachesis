@@ -96,7 +96,7 @@ after-fence-to-issue step of `BasePath` is program order with no execution-prece
 for nothing), so No Thin Air does not close this cycle. -/
 theorem exit_cause {x s i y : E} (hx : G.CarriedBy x s) (hb : G.BasePath s i) (hy : G.IssueEdge i y)
     (hne : x ≠ y) (hp : G.proxy x = G.proxy y) (hc : G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) : G.Cause x y :=
-  .inl ⟨hne, .inl ⟨⟨s, i, .single hx, .single hy, .single hb⟩, hp, hc⟩⟩
+  .inl ⟨hne, .inl ⟨⟨s, i, .single hx, .single (.inl hy), .single hb⟩, hp, hc⟩⟩
 
 theorem tcgen05_of_asyncOp {i : E} {c : AsyncOp} (h : G.asyncOp i = some c) : G.tcgen05 i = c.tcgen05 := by
   cases he : G.ev i with

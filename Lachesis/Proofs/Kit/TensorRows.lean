@@ -4,6 +4,11 @@ import Model.Syntax
 
 namespace Lachesis.Tmap
 
+/-- The pitch of a map whose axis 0 is `a`. -/
+theorem pitch_head {m : Tmap} {a : Axis} (ha : m.axes.head? = some a) :
+    m.pitch = max ((a.box + a.step - 1) / a.step * a.stride) m.span := by
+  simp [Tmap.pitch, ha]
+
 private theorem samples_eq_box {a : Axis} (h : a.step = 1) :
     (a.box + a.step - 1) / a.step = a.box := by
   simp [h]
@@ -20,7 +25,7 @@ private theorem coordinates_length (axes : List Axis) (hu : ∀ a ∈ axes, a.st
       samples_eq_box (hu a List.mem_cons_self), List.map_const', List.sum_replicate_nat,
       ht, List.map_cons, List.prod_cons, Nat.mul_comm]
 
-private theorem flatMap_range_mul (n w : Nat) :
+theorem flatMap_range_mul (n w : Nat) :
     ((List.range n).flatMap fun i => (List.range w).map (i * w + ·)) = List.range (n * w) := by
   induction n with
   | zero => simp
@@ -83,6 +88,9 @@ theorem packed_rows {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat
       have h := hok.1
       simp only [List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
       rcases h with h | h | h | h | h <;> simp [h.1, h.2]
+    have hpitch : m.pitch = 128 := by
+      rw [pitch_head hhead, hstep, hwidth]
+      exact Nat.max_eq_left hspan
     have hlinear (i b : Nat) : sh + i / a.box * 128 + i % a.box * a.stride + b =
         sh + (i * a.stride + b) := by
       have h := congrArg (fun n => sh + n * a.stride + b) (Nat.div_add_mod' i a.box)
@@ -95,7 +103,7 @@ theorem packed_rows {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat
     have hbytes : ps.map Prod.snd = ((qs.zipIdx.map Prod.snd).flatMap offsets).map shared := by
       rw [← Option.some.inj hp]
       simp only [List.map_flatMap, List.flatMap_map, List.map_map, Function.comp_def,
-        hstep, hwidth, max_eq_left hspan, hlinear, qs, offsets, shared, mask]
+        hstep, hwidth, hpitch, hlinear, qs, offsets, shared, mask]
     have hcount : qs.length * a.stride = 128 * (axes.map Axis.box).prod := by
       rw [coordinates_length _ hu, ha, List.map_cons, List.prod_cons,
         Nat.mul_right_comm, hwidth]

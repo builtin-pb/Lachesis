@@ -235,7 +235,33 @@ theorem router :
     fun _ hr _ _ he ha _ _ hw hi hl hb => confined hd hc hr he ha hw hi hl hb,realizable hd hc,
     fun _ done hr _ _ he ha => ⟨cleared hd hc done hr he ha,functional hd hc done hr he ha⟩⟩⟩
 
+/-- **The kernel's claim** (`KernelClaim`): the PTX decodes, the contract admits a launch (`sample`), and every launch it
+admits is safe and has a complete admitted execution. `claim_outputs` and `router` add what it writes and computes. -/
+theorem claim : KernelClaim text Contract := by
+  obtain ⟨d,hd,hs,all⟩ := router
+  exact ⟨d,hd,⟨_,hs⟩,fun ℓ hc => ⟨(all ℓ hc).1,(all ℓ hc).2.2.1⟩⟩
+
+/-- **The router's claim and what it writes and computes**: `claim`, and at every launch the contract admits, global
+writes only in the output arrays, and in every complete admitted execution a cleared histogram and each token's `Result`
+(`router`). -/
+theorem claim_outputs : KernelClaim text Contract ∧
+    ∀ ℓ d, decodeKernelText text = .ok d → Contract ℓ d →
+      (∀ runs, (ℓ.prog d).Runs runs → ∀ (E : Type) (G : Exec _ E), (ℓ.prog d).Executes runs G → G.Admitted →
+        ∀ e l, G.Writes e → ¬G.IsInit e → G.In e l → l.ByteAt none →
+          ∃ x, x.input = false ∧ ptr ℓ x ≠ 0 ∧ ∃ j < bytes ℓ x, ℓ.allocLoc 1 (ptr ℓ x + j) = some l) ∧
+      (∀ runs, (ℓ.prog d).Complete runs → (ℓ.prog d).Runs runs → ∀ (E : Type) (G : Exec _ E),
+        (ℓ.prog d).Executes runs G → G.Admitted →
+          (ptr ℓ .counts ≠ 0 → ∀ i < elements ℓ .counts, FinalValue ℓ G .counts 4 (4*i) 0) ∧
+          ∀ c : Fin ℓ.nctas, ∃ v s t gs ids w, Result ℓ runs G c v s t gs ids w) := by
+  refine ⟨claim,fun ℓ d hd hc => ?_⟩
+  obtain ⟨d',hd',-,all⟩ := router
+  injection hd.symm.trans hd' with h
+  subst h
+  exact ⟨(all ℓ hc).2.1,(all ℓ hc).2.2.2⟩
+
 #print axioms router
+#print axioms claim
+#print axioms claim_outputs
 #print axioms oversized_unsafe
 
 end Lachesis.Router

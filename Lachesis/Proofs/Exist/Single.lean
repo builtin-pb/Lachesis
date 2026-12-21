@@ -343,6 +343,14 @@ theorem active {choice : Choice i}
       refine ⟨(u,v),?_⟩
       simp only [Instr.step,ha,he,hb,hx,hlm,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
       exact ⟨⟨okRead hu rfl rfl,okRead hv rfl rfl,trivial⟩,rfl,rfl,by simp⟩
+  case stAsync k a xs mb =>
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some'] at h
+    obtain ⟨_,ha,_,hq,_,hg,ls,hls,ys,hys,lm,hlm,_⟩ := h
+    obtain ⟨v,hv⟩ := signalled (d := d) (M := M) (ls.zip ys) k lm (.mb 0 (-((k * xs.length : Nat) : Int))) rfl
+    have hg := (Option.guard_eq_some' ()).mpr hg
+    refine ⟨v,?_⟩
+    simp only [Instr.step,ha,hq,hg,hls,hys,hlm,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
+    exact ⟨issues (by simpa only [List.flatMap_cons,List.flatMap_nil,List.append_nil] using hv),rfl,rfl,by simp⟩
   case mma => exact product h
   case tcCp => exact tcCp h
   case tmapReplace w a f v =>

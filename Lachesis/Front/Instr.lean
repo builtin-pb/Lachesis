@@ -67,13 +67,13 @@ inductive LaneMaskCmp
   | le | ge
   deriving DecidableEq, Repr, Inhabited
 
-/-- The special registers a launch fixes, each 32 bits: "predefined, read-only" registers "initialized with" the
-thread's place and the launch's shape (S:46588–47410). Those the front end reads that a launch does not fix are in
-`Front.varying`. -/
+/-- The special registers a launch fixes: "predefined, read-only" registers "initialized with" the thread's place, the
+launch's shape (S:46588–47410), or the grid's "temporal grid identifier" (`%gridid`, S:46978–46986). Those the front
+end reads that a launch does not fix are in `Front.varying`. -/
 inductive SReg
   | tid (d : Dim3) | ntid (d : Dim3) | laneid | ctaid (d : Dim3) | nctaid (d : Dim3)
   | clusterid (d : Dim3) | nclusterid (d : Dim3) | clusterCtaid (d : Dim3) | clusterNctaid (d : Dim3) | clusterCtarank
-  | clusterNctarank | lanemask (c : LaneMaskCmp)
+  | clusterNctarank | lanemask (c : LaneMaskCmp) | gridid
   deriving DecidableEq, Repr
 
 /-! ## Spellings -/
@@ -88,6 +88,11 @@ def SReg.print : SReg → String
   | .clusterid d => s!"%clusterid.{d.print}" | .nclusterid d => s!"%nclusterid.{d.print}"
   | .clusterCtaid d => s!"%cluster_ctaid.{d.print}" | .clusterNctaid d => s!"%cluster_nctaid.{d.print}"
   | .clusterCtarank => "%cluster_ctarank" | .clusterNctarank => "%cluster_nctarank" | .lanemask .le => "%lanemask_le"
-  | .lanemask .ge => "%lanemask_ge"
+  | .lanemask .ge => "%lanemask_ge" | .gridid => "%gridid"
+
+/-- A special register's width, as its syntax block declares it: `%gridid` is `.u64` (S:46978), the others `.u32` or
+`.v4.u32` elements (S:46588–47410). -/
+def SReg.width : SReg → Nat
+  | .gridid => 64 | _ => 32
 
 end Lachesis.PTX

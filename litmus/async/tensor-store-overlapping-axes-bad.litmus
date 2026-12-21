@@ -2,7 +2,7 @@ name A 2D cp.async.bulk.tensor store through a map whose rows overlap (rows of 3
 records PTX S:4402-4404 (a stride is its dimension's extent and its padding)
 status PTX
 note Rows 0 and 1 share out+16..out+31, so the store would write those bytes twice; no map has two elements sharing a byte (Tmap.Ok), so the copy has no step.
-expect bad
+expect bad [undefined]
 decl .param .align 64 .b8 m[128];
 decl .global .align 128 .u32 out[16];
 decl .global .u32 a;

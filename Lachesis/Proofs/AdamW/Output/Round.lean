@@ -14,6 +14,8 @@ namespace Lachesis.Adam
 
 open Lachesis.Float
 
+set_option maxRecDepth 2048
+
 private theorem sig_top (s : Bool) {n : Nat} {q L : ℤ} {j : Nat}
     (h : (n:ℝ)*2^q < 2^(L+(j:ℤ)-23)) : Mode.rn.rint s n 1 (q-L+23) ≤ 2^j := by
   unfold Mode.rint
@@ -91,11 +93,11 @@ private theorem ftz_round (s : Bool) (n : Nat) (q : ℤ) {p : Nat}
     simpa only [Fmt.round,hn,↓reduceIte,he] using hp
   let w := f32.sign s + f32.mag .rn s true n 1 q
   have hw : f32.round .rn true false (.num s n 1 q) = some w := by
-    simp only [Fmt.round,hn,↓reduceIte,w]
+    simp only [Fmt.round,hn,↓reduceIte,w,show f32.low = 0 from rfl,pow_zero,mul_one,Option.map_id']
     rw [ite_eq_left (ht.trans (by decide : 2^23 ≤ f32.maxFin))]
   have hp' : p = f32.sign s + f32.mag .rn s false n 1 q := by
     simpa only [Fmt.round,hn,↓reduceIte,ite_eq_left (hb.trans (by decide : 2^23 ≤ f32.maxFin)),
-      Option.some.injEq] using hp.symm
+      show f32.low = 0 from rfl,pow_zero,mul_one,Option.map_id',Option.some.injEq] using hp.symm
   have tiny (a : Nat) (ha : a ≤ 2^23) :
       (f32.ex false (f32.sign s + a)).fin = true ∧ |real32 (f32.sign s + a)| ≤ 1/2^126 := by
     have hm : (f32.sign s + a) % 2^31 = a := by

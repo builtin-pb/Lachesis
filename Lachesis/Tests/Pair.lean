@@ -7,7 +7,8 @@ MMA's and a grant's footprints are thousands of bytes and cells) against a concr
 whole programs through the checker (`Defects.report`, the litmus text's mark and verdict). Each statement's doc names
 the wrong reading it separates. Ported from draft, with the
 judges' must-fixes: the hand-over word in the even CTA's shared memory, its accesses relaxed (no D-PA), the MMA's
-placements of the October B300 run (T1544), B one read per CTA's half. -/
+placements of the October B300 run (T1544), B one read per CTA's half. The odd CTA's lane performs the allocation with
+the even's, so the grant is carried to it alone (`Exec.Joins`). -/
 
 namespace Lachesis.Pair
 
@@ -433,10 +434,9 @@ def alloc : List String :=
 def free : List String := ["tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;"]
 
 /-- T051's program (mode A): both CTAs begun, allocate as a pair, free, exit: the even CTA may free and exit before
-the odd picks its base up from the even's hand-over byte (lifetime), and the odd's free races the even's grant of its
-columns. -/
+the odd picks its base up from the even's hand-over byte (lifetime). -/
 theorem t051_faulty : Defects.report false 400 64 (prog "T051 mode A" "bad" (bar ++ alloc ++ free)
-    (bar ++ alloc ++ free)) = some ("PASS", "bad [race, lifetime], outcome admitted, search stopped at the witness") := by
+    (bar ++ alloc ++ free)) = some ("PASS", "bad [lifetime], outcome admitted, search stopped at the witness") := by
   native_decide
 
 /-- T051's twin with a closing barrier between the allocation and the free: clean (`alloc_pair_clean`
@@ -451,15 +451,46 @@ theorem alloc_pair_unbegun : Defects.report false 400 64 (prog "unbegun" "allowe
     (alloc ++ bar ++ free)) = some ("PASS", "bad [lifetime], outcome admitted, search stopped at the witness") := by
   native_decide
 
-/-- The relaxed hand-over orders nothing (the landed reading; `alloc_relaxed_invalid`): the odd's free
-before the closing barrier races the even's grant of its columns. D-PA would make it clean (the maintainers' question). -/
-theorem alloc_relaxed_race : Defects.report false 400 64 (prog "relaxed" "allowed" (bar ++ alloc ++ free ++ bar)
-    (bar ++ alloc ++ free ++ bar)) = some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by
-  native_decide
+/-- The odd lane performs the allocation with the even's (S:41551–41553), so its free before the closing barrier
+follows the even's grant of its columns (`Exec.Joins`; program, `alloc_relaxed_invalid`). Wrong
+reading separated: the grant the even CTA's alone, the relaxed hand-over ordering nothing (a race). -/
+theorem alloc_free_joins : Defects.report false 400 64 (prog "relaxed" "allowed" (bar ++ alloc ++ free ++ bar)
+    (bar ++ alloc ++ free ++ bar)) =
+    some ("PASS", "no fault found, outcome admitted, search stopped at the witness") := by native_decide
+
+/-- program with one lane a CTA (T1700: 7,680,000 of 7,680,000 read the store back): the odd CTA stores to
+its own columns right after its allocation and after-fence (S:41264–41265), then frees after a closing barrier. Wrong
+reading separated: the grant the even CTA's alone (the store races it); atomic grants and frees, which order no data. -/
+theorem alloc_own_st_joins : Defects.report false 400 64 (prog "own store" "allowed"
+    (bar ++ [alloc[0]!, "tcgen05.fence::after_thread_sync;", alloc[1]!, "tcgen05.fence::before_thread_sync;"] ++ bar ++
+      ["tcgen05.fence::after_thread_sync;"] ++ free)
+    (bar ++ [alloc[0]!, "tcgen05.fence::after_thread_sync;", alloc[1]!, "mov.u32 %r6, 7;",
+      "tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r6};", "tcgen05.wait::st.sync.aligned;",
+      "tcgen05.fence::before_thread_sync;"] ++ bar ++ ["tcgen05.fence::after_thread_sync;"] ++ free)) =
+    some ("PASS", "no fault found, outcome admitted, search stopped at the witness") := by native_decide
+
+/-- Only the grant's own step carries it: the even CTA allocates 512 columns (base 0), then stores a relaxed cluster
+flag in the odd CTA; the odd CTA's second warp, which does not allocate, sees the flag and stores to the odd CTA's
+columns, which races the even's grant (released and acquired, the flag orders it: no fault in 300 s). Wrong reading
+separated: the grant carried to what observes any later write of its thread. -/
+theorem alloc_grant_step_only : Defects.report false 400 64 (String.join ([
+    "name grant step only\nexpect bad\ngrid 2\ncluster 2\nblock 64\nlocal .shared .align 4 .b32 a;\n",
+    "local .shared .align 4 .b32 flag;\nthread 0 0\n"] ++
+    (bar ++ ["tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 512;", "ld.shared.u32 %r0, [a];",
+      "mov.u32 %r2, flag;", "mapa.shared::cluster.u32 %r3, %r2, 1;",
+      "st.relaxed.cluster.shared::cluster.u32 [%r3], 1;"] ++ bar ++
+      ["tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 512;"]).map (fun l => s!"  {l}\n") ++ ["thread 1 0\n"] ++
+    (bar ++ ["tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 512;", "ld.shared.u32 %r0, [a];"] ++ bar ++
+      ["tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 512;"]).map (fun l => s!"  {l}\n") ++ ["thread 1 32\n"] ++
+    (["st.shared.u32 [flag], 0;"] ++ bar ++ ["SPIN:", "ld.relaxed.cluster.shared.u32 %r1, [flag];",
+      "setp.eq.u32 %p1, %r1, 0;", "@%p1 bra SPIN;", "tcgen05.fence::after_thread_sync;", "mov.u32 %r0, 2097152;",
+      "mov.u32 %r6, 7;", "tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r6};", "tcgen05.wait::st.sync.aligned;",
+      "tcgen05.fence::before_thread_sync;"] ++ bar).map (fun l => s!"  {l}\n"))) =
+    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
 
 /-- T1545's program (`alloc_store_dpa`, R5): the even CTA stores 1 into the odd CTA's `x`, then allocates;
-the odd allocates, then loads `x`. PTX orders nothing between them: the store and the load race. D-PA would certify it
-(T1545: never stale on the B300, delay-confounded). -/
+the odd allocates, then loads `x`. PTX orders nothing between them: the store and the load race, the grant carried
+alone (`Exec.Joins`). D-PA would certify it (T1545: never stale on the B300, delay-confounded). -/
 theorem alloc_store_race : Defects.report false 400 64 (prog "R5" "allowed"
     (bar ++ ["mov.u32 %r2, x;", "mapa.shared::cluster.u32 %r3, %r2, 1;", "st.shared::cluster.u32 [%r3], 1;"] ++ alloc ++
       bar ++ free)
@@ -520,6 +551,14 @@ theorem dealloc_flag_first_answered : Defects.report false 400 64 (prog "flag th
       "@!%p1 bra SPIN;"] ++ free ++ ["st.global.u32 [out], 1;"])
     ["decl .global .u32 f;", "decl .global .u32 out;"] "final out = 1\n") =
     some ("PASS", "no fault found, outcome admitted, search stopped at the witness") := by native_decide
+
+/-- PTX's Table 57 (S:41054-41071): CTA 0 waits at the cluster barrier before its paired free, CTA 1 frees before
+arriving, so a run may hang. The stall (CTA 0 at its second wait, CTA 1 at its free, nothing past either) is a later
+wait choice than sets of up to `2 ^ 14` free events of earlier choices; `Prog.stalls` tries the sets doing the fewest
+first. -/
+theorem table57_hangs : Defects.report false 400 64
+    (include_str "../../litmus/ptx-examples/tcgen05-table-57-dealloc-before-cluster-barrier-may-hang.litmus") =
+    some ("PASS", "bad [hang], outcome admitted, search stopped at the witness") := by native_decide
 
 /-! ## The odd CTA's half of a paired MMA's operands -/
 
@@ -605,97 +644,7 @@ theorem copy_b_half_clean : Defects.report false 400 64 bHalf =
 /-! ## A paired MMA's D handed to the odd CTA -/
 
 /-- `bHalf` with the even CTA's commit multicast to both CTAs' `done` (mask 3) and the odd CTA, after its copies,
-waiting its `done`, fencing and loading its D cell into `out`. -/
-def handoff : String := r#"name A paired MMA hand-off: the even CTA issues the paired MMA and commits to both CTAs' barriers (multicast 0b11); the odd CTA waits its barrier, fences and loads its D cell: it reads the MMA's D (0)
-expect allowed
-grid 2
-cluster 2
-block 1
-decl .param .align 64 .b8 amap[128];
-decl .param .align 64 .b8 bmap[128];
-decl .global .align 128 .b8 asrc[2048];
-decl .global .align 128 .b8 bsrc[256];
-decl .global .u32 out;
-local .reg .b16 %rs1;
-tensormap amap = asrc .u32 dims {64, 8} strides {256} box {64, 8} steps {1, 1} swizzle none
-tensormap bmap = bsrc .u32 dims {64} strides {} box {64} steps {1} swizzle none
-local .shared .align 1024 .b8 abuf[2048];
-local .shared .align 1024 .b8 bbuf[256];
-local .shared .align 8 .b64 full;
-local .shared .align 8 .b64 done;
-local .shared .align 4 .b32 a;
-thread 0 0
-  mbarrier.init.shared::cta.b64 [full], 1;
-  mbarrier.init.shared::cta.b64 [done], 1;
-  fence.mbarrier_init.release.cluster;
-  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 4608;
-  barrier.cluster.arrive.release;
-  barrier.cluster.wait.acquire;
-  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 32;
-  ld.shared.u32 %r0, [a];
-  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [abuf], [asrc], 2048, [full];
-  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [bbuf], [bsrc], 256, [full];
-  W:
-  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
-  @!%p1 bra W;
-  tcgen05.fence::after_thread_sync;
-  mov.u32 %r5, abuf;
-  shr.u32 %r5, %r5, 4;
-  cvt.u64.u32 %rd1, %r5;
-  or.b64 %rd1, %rd1, 0x401000080000;
-  mov.u32 %r6, bbuf;
-  shr.u32 %r6, %r6, 4;
-  cvt.u64.u32 %rd2, %r6;
-  or.b64 %rd2, %rd2, 0x401000080000;
-  mov.b32 %r1, 0x08040010;
-  setp.ne.u32 %p0, 0, 0;
-  tcgen05.mma.cta_group::2.kind::f16 [%r0], %rd1, %rd2, %r1, %p0;
-  mov.b16 %rs1, 3;
-  tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [done], %rs1;
-  D:
-  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [done], 0;
-  @!%p2 bra D;
-  tcgen05.fence::after_thread_sync;
-  barrier.cluster.arrive.release;
-  barrier.cluster.wait.acquire;
-  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
-thread 1 0
-  mbarrier.init.shared::cta.b64 [done], 1;
-  fence.mbarrier_init.release.cluster;
-  barrier.cluster.arrive.release;
-  barrier.cluster.wait.acquire;
-  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [a], 32;
-  ld.shared.u32 %r0, [a];
-  mov.u32 %r3, full;
-  mapa.shared::cluster.u32 %r4, %r3, 0;
-  mov.u64 %rd4, amap;
-  cvta.param.u64 %rd5, %rd4;
-  mov.u64 %rd6, bmap;
-  cvta.param.u64 %rd7, %rd6;
-  cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [abuf], [%rd5, {0, 0}], [%r4];
-  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2 [bbuf], [%rd7, {0}], [%r4];
-  OW:
-  mbarrier.try_wait.parity.shared::cta.b64 %p3, [done], 0;
-  @!%p3 bra OW;
-  tcgen05.fence::after_thread_sync;
-  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r9}, [%r0];
-  tcgen05.wait::ld.sync.aligned;
-  st.global.u32 [out], %r9;
-  barrier.cluster.arrive.release;
-  barrier.cluster.wait.acquire;
-  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
-final out = 0
-"#
-
-/-- **Witness:** the odd CTA's `tcgen05.ld` after its wait on the paired multicast commit races the even CTA's grant of
-the odd CTA's Tensor Memory columns (the paired `alloc`, `Side.tm`), which reaches the odd CTA only through the pair's
-hand-over byte, relaxed at cluster scope and ordering nothing else (`Instr.step`'s `.alloc`). It does not race the MMA's
-write of those cells, which the odd CTA's wait on the commit orders before the load, as T947 saw the B300 order it.
-Without the load the program is clean. -/
-theorem mma_handoff_racy : Defects.report false 400 64 handoff =
-    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
-
-/-- `handoff` without the odd CTA's wait. -/
+fencing and loading its D cell into `out` without waiting its `done`. -/
 def handoffUnwaited : String := r#"name A paired MMA hand-off: the even CTA issues the paired MMA and commits to both CTAs' barriers (multicast 0b11); the odd CTA waits its barrier, fences and loads its D cell: without its wait
 expect allowed
 grid 2
@@ -805,13 +754,15 @@ theorem mma_handoff_unwaited : Defects.report false 400 64 handoffUnwaited =
 #print axioms t051_faulty
 #print axioms t051_twin_clean
 #print axioms alloc_pair_unbegun
-#print axioms alloc_relaxed_race
+#print axioms alloc_free_joins
+#print axioms alloc_own_st_joins
+#print axioms alloc_grant_step_only
 #print axioms alloc_store_race
 #print axioms relinquish_twice_clean
 #print axioms dealloc_flag_hangs
 #print axioms dealloc_flag_first_answered
+#print axioms table57_hangs
 #print axioms copy_b_half_clean
-#print axioms mma_handoff_racy
 #print axioms mma_handoff_unwaited
 
 end Lachesis.Pair

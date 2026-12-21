@@ -104,7 +104,7 @@ theorem AtBlock.hand (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted)
     (send : (times g code u.2 (elected win u.2))[k]? = some ⟨b,.send,s⟩) (lt : s < m) :
     ∃ l p a q, (r.marks u)[k]? = some (l,p) ∧ name a = (r.entry u l).name u l ∧
       G.ev q = .own t (t,n) (r.read t n).stage (.acc ⟨(r.read t n).fp,(r.read t n).access⟩) ∧
-      G.Before a q ∧ G.Obs a q ∧ G.Sync a q := by
+      G.Before a q ∧ G.Obs a q ∧ G.Sync a q ∧ G.tcgen05 a = false ∧ G.tcgen05 q = false := by
   obtain ⟨q,hq,wait⟩ := B.waiting he here ret seen
   obtain ⟨x,hx,seat,word,phase,hk,hit⟩ := B.contributor inj there send
   have rules := B.projected.rules B.indexed.cert ha

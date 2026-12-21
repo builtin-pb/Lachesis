@@ -15,8 +15,8 @@ kernel stores lies within `Precision.half.error B κ A M` of exact attention ove
 LSE element within `logError B κ + 2⁻²² |LSE*|` of the exact log-sum-exp (`attnL`), both computed on the inputs'
 decoded `.f16` values and the decoded `.f32` scale (parameter 9). Finiteness and both estimates require a row
 budget `κ ≤ 2¹⁰`.
-Each final word must exist uniquely even on rows with no such κ. `realizable` adds that a complete run with an admitted execution exists, without which `output` could
-hold of an empty set. With `safe` (`Proofs/FA4/Statement.lean`) the three are the kernel's `claim` (the package's `README.md`).
+Each final word must exist uniquely even on rows with no such κ. `Realizable` adds that a complete run with an admitted execution exists, without which `output` could
+hold of an empty set. With `safe` (`Proofs/FA4/Statement.lean`) the three are `claim`; the first two at every launch are the kernel's claim (`FA4.claim`, `KernelClaim`).
 
 **The bound.** For B = ⌈n/128⌉ blocks of n keys (parameter 1), A the attention-weighted mean of |V| in
 the output column (`meanAbsV`) and M any upper bound on that column's |V|, the O error is at most
@@ -261,16 +261,11 @@ def output {d : KDecoded} (_hd : decodeKernelText text = .ok d) {ℓ : KLaunch} 
     ∀ runs, (ℓ.prog d).Runs runs → (ℓ.prog d).Complete runs → ∀ (E : Type) (X : Exec (ids (Thread ℓ) Nat Nat Loc) E),
       (ℓ.prog d).Executes runs X → X.Admitted → OBound ℓ d X ∧ LBound ℓ d X
 
-/-- Every launch satisfying the contract, where the kernel's tile copies read the maps the launch places
-(`Exist.PlacedMaps`), has complete runs of all its threads and an admitted execution of those runs. -/
-def realizable {d : KDecoded} (_hd : decodeKernelText text = .ok d) {ℓ : KLaunch} (_hc : Contract ℓ d) : Prop :=
-  Exist.PlacedMaps (ℓ.prog d) → Realizable (ℓ.prog d)
-
 /-- Safety and realizability apply to the entire contract. The output estimate also assumes `TileInputs` and the host's
 `seqQ ℓ < 2^31` documented at `Contract.rows`. K:5444–5461 compares signed remaining counts before each
 LSE store. The bound on the number of query blocks alone permits a negative count and a skipped row. -/
 def claim {d : KDecoded} (hd : decodeKernelText text = .ok d) {ℓ : KLaunch} (hc : Contract ℓ d) : Prop :=
-  (ℓ.prog d).Safe ∧ realizable hd hc ∧
+  (ℓ.prog d).Safe ∧ Realizable (ℓ.prog d) ∧
     ∀ hv : TileInputs ℓ d, seqQ ℓ < 2 ^ 31 → output hd hc hv
 
 end Lachesis.FA4.Out

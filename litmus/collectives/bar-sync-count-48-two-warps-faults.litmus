@@ -3,7 +3,7 @@ records T433 (row C48), T1521; hardware/index/collectives.md (T433)
 status HW+ · A H (illegal instruction on the A100 and the H200; R43) and B (a register 48, every build; T1521) · T433. PTX: "When specifying a thread count, the value must be a multiple of the warp size" (S:26694-26695)
 note All 64 threads execute one bar.sync site, as the record's kernel does. The count is set by mov instead of a kernel argument. Lane 0 of each warp then stores 1 to its own word, where the record counted with atomicAdd.
 note All launched lanes of each surviving warp reach its aligned barrier sites. Scalar issuers and observers keep their original lanes.
-expect bad
+expect bad [undefined]
 grid 1
 block 64
 thread 0 0

@@ -4,8 +4,8 @@ import Tests.Alu
 /-!
 # Tensor copies, decided
 
-Programs on each side of each rule of a tensor copy's bytes (`Tmap.bytes`, `Env.copies`; `cp.async.bulk.tensor`'s
-`.tile` mode, S:22215–22524) and of `prefetch.tensormap` (`Instr.prefetchMap`), decided through the checker as
+Programs on each side of each rule of a tensor copy's bytes (`Tmap.bytes`, `Tmap.rows`, `Env.copies`;
+`cp.async.bulk.tensor`'s `.tile`, `.tile::gather4` and `.im2col` modes, S:22215–22524) and of `prefetch.tensormap` (`Instr.prefetchMap`), decided through the checker as
 `Async.lean`'s are (`Runner.summary`). Each map is the launch's (a litmus `tensormap` line, `Env.tmap`); each program
 cites its record.
 
@@ -41,7 +41,21 @@ cites its record.
   in any order (`permuted_axes`, samples still in axis order: `permuted_not_sorted`), and a unit axis may sit at any
   stride (`unit_axis_any_stride`), as FlashAttention-4's one-CTA causal kernel and CUTLASS's Blackwell FMHA, among the
   kernels studied, do: nesting in axis order over every axis rejects it; over the axes of more than one element only
-  `permuted_axes` separates it.
+  `permuted_axes` separates it. A unit axis's stride may be 0 (`unit_axis_stride_0`), as CUTLASS gives a batch of one,
+  where a reading that asks every stride to be positive leaves the copy undefined; an axis of two elements at stride 0
+  has no copy (`stride_0_undefined`), where a reading that allows 0 on any axis makes its program clean; axis 0's
+  stride, the element's size, stays positive at one element (`axis0_stride_0_invalid`, below).
+* **Gather4** (S:4539–4567, S:22318–22324; T1683): `.tile::gather4` loads four one-row boxes as the tile rule's rows,
+  one pitch apart, swizzled at their absolute addresses, a row past the tensor zero-filled, a repeated row loaded
+  twice, credited whole (`gather4_rows`, against unpadded rows, rows in ascending `y` and a swizzle relative to the
+  destination); a box of two rows has no step.
+* **Im2col** (S:4572–4760, S:22406–22440; T1683): an `.im2col` load's column (`Tmap.column`) walks its base positions
+  `W` fastest, a coordinate past `S − 1 + upper` back at the lower corner and carrying its stride on, past `H` into the
+  next image, each pixel read at its base plus the offsets, outside the image a zero, its rows one pitch apart and
+  swizzled at their addresses, credited whole (`im2col_column`, against the offsets ignored, the corners read `H` first,
+  a wrap to the start, a column kept in its image and the upper corner one position further); a base outside the
+  bounding box has no step. An `.im2col_no_offs` store writes the same walk (`im2col_store`, a column that does not wrap
+  refuted), and one whose map's box leaves the image has no step (D-TF).
 * **What a map suits** (`Tmap.bytes`' guard): a box at an address not 16-byte aligned (S:4488–4489,
   `box_unaligned_undefined`) and a coordinate count other than the map's rank (`rank_mismatch_undefined`) have no
   step; a reading that drops one makes its program clean.
@@ -60,13 +74,15 @@ cites its record.
   `.global` at any alignment (`tensormap_acquire_any_alignment`), and a store cannot supply the map that places it
   (`self_map_thin_air`).
 * **Forms refused by name** (`tensor_copy_forms_refused`, `map_outside_global_refused`):
-  `.override::global_address` (S:22101–22165), `im2col::w` and `im2col_no_offs::w` (S:4758–4812), a declared map with
+  `.override::global_address` (S:22101–22165), `im2col::w` and `im2col_no_offs::w` (S:4758–4812), `.tile::scatter4`
+  (S:4539–4567), a declared map with
   OOB-NaN fill (S:4529–4533), and a declared map over a variable outside `.global` (S:4382–4383, S:22224–22274,
   S:22305–22306; T1434).
 * **`.L2::cache_hint`** (S:22481–22486; D-POL, T971): a tensor load or store runs as its unhinted twin with a policy of
   `cachePolicies`, and has no step with an all-ones one (`tensor_cache_hint`).
 * **Prefetch** (T973, T976): `prefetch.tensormap` of a map orders nothing and completes (`prefetch_map`); of an
-  address with no map it has no step (D-PF, `prefetch_no_map_undefined`), where a plain prefetch never does.
+  address with no map it has no step (D-PF, `prefetch_no_map_undefined`), where a plain prefetch never does: it reads
+  only its address, racing with no store and completing at an address naming no byte (`prefetch_plain`).
 * **Same-CTA mbarrier under `.cta_group::1`** (S:22388–22393, `Env.ctaWin`): a tile load's `mb` lies in the
   destination's CTA, multicast included (`peer_dst_own_mbar_undefined`, `peer_dst_rank1_peer_mbar_rank2_undefined`,
   `multicast_own_dst_peer_mbar_undefined`), while a peer destination on that peer's mbarrier (`peer_dst_peer_mbar_clean`),
@@ -174,6 +190,12 @@ def permutedSorted : String :=
 def unitAxis : String :=
   "name a unit axis at any stride: no two elements share an address\nstatus K:fa4-clc-causal (dims {128, 128, 1, 1} strides {256, 256, 32768}, hardware/tests/minitwins/twin-specs.json)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {4, 2, 1} strides {16, 16} box {4, 2, 1} steps {1, 1, 1} swizzle none\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.3d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+0], [%rd2, {0, 0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+16];\n  st.global.u32 [a], %r1;\nfinal a = 2\n"
 
+def unitAxis0 : String :=
+  "name a unit axis at stride 0: its index is 0 alone, so its stride moves no element\nstatus the host's API (cuTensorMapEncodeTiled: globalStrides multiples of 16, 0 among them); CUTLASS 4.7.1 make_cute_packed_stride (packed_stride.hpp:84-89: a batch of one at stride 0, vLLM's FP8 GEMM)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[16] = {1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {4, 2, 1} strides {16, 0} box {4, 2, 1} steps {1, 1, 1} swizzle none\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;\n  cp.async.bulk.tensor.3d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+0], [%rd2, {0, 0, 0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+16];\n  st.global.u32 [a], %r1;\nfinal a = 2\n"
+
+def stride0 : String :=
+  "name an axis of two elements at stride 0: one store writes a byte twice\nstatus PTX S:4402-4404 (a stride an axis's extent and padding: no two elements share a byte)\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 out[16];\ntensormap m = out .u32 dims {4, 2} strides {0} box {4, 2} steps {1, 1} swizzle none\nlocal .shared .align 128 .u32 s[8];\nthread 0 0\n  st.shared.v4.u32 [s], {1, 1, 1, 1};\n  st.shared.v4.u32 [s+16], {2, 2, 2, 2};\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  cp.async.bulk.tensor.2d.global.shared::cta.tile.bulk_group [%rd2, {0, 0}], [s];\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\n"
+
 def base4 : String :=
   "name a tensor whose declared alignment is 4: its first element is not 16-byte aligned\nstatus PTX S:4262-4270, S:4488-4489; the host's API (globalAddress 16-byte aligned)\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .u32 g[4] = {10, 20, 30, 40};\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 1024 .b8 tile[512];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile+0], [%rd2, {0}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n"
 
@@ -216,6 +238,125 @@ def ownCtaClusterMapaOwnRank : String :=
 def multicastOwnDstPeerMbar : String :=
   "name A .multicast::cluster cp.async.bulk.tensor load into [tile] whose mbarrier operand names a peer CTA's shared memory via mapa is undefined under .cta_group::1\nrecords PTX S:22388-22393, S:22464-22468\nstatus PTX\nexpect bad\ngrid 2\ncluster 2\ndecl .param .align 64 .b8 gmap[128];\ndecl .global .align 128 .u32 src[4] = {7, 7, 7, 7};\ntensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 8 .b64 bar;\nlocal .shared .align 128 .u32 tile[4];\nlocal .reg .b16 %rs<4>;\nthread 0 0\n  mov.u64 %rd4, gmap;\n  cvta.param.u64 %rd5, %rd4;\n  mov.u32 %r6, bar;\n  mapa.shared::cluster.u32 %r7, %r6, 1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  mov.u16 %rs0, 3;\n  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.multicast::cluster [tile], [%rd5, {0}], [%r7], %rs0;\nthread 1 0\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n"
 
+/-- `.tile::gather4` (S:4539–4567, S:22318–22324; T1683): rows `y` = 5, 2, 9 (past the tensor's 8) and 5 of a `.u32`
+tensor whose word `(x, y)` is `100y + x`, four words a row, into `tile + 128` under the 32-byte swizzle. Row `i` is at
+`128 + 32i` (`Tmap.pitch`: 16 bytes padded to the span), each byte swizzled at its absolute address (`l / 128` odd, so
+bytes `16`–`31` of each 32 swap with `0`–`15`): `500` at `tile + 144`, `201` at `tile + 180`, the past-the-end row's `0` at
+`tile + 208`, the repeated row's `503` at `tile + 252`, the word at `tile + 128` kept; the 64 bytes credited whole. -/
+def gather4 (box1 off v : Nat) : String :=
+  "name gather4 rows\nexpect allowed\ndecl .param .align 64 .b8 m[128];\n" ++
+  "decl .global .align 128 .u32 g[32] = {0, 1, 2, 3, 100, 101, 102, 103, 200, 201, 202, 203, 300, 301, 302, 303, 400, 401, 402, 403, 500, 501, 502, 503, 600, 601, 602, 603, 700, 701, 702, 703};\ndecl .global .u32 a;\n" ++
+  s!"tensormap m = g .u32 dims \{4, 8} strides \{16} box \{4, {box1}} steps \{1, 1} swizzle 32\n" ++
+  "local .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n" ++
+  "  st.shared.u32 [tile+128], 77;\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n" ++
+  "  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;\n" ++
+  "  cp.async.bulk.tensor.2d.shared::cta.global.tile::gather4.mbarrier::complete_tx::bytes [tile+128], [%rd2, {0, 5, 2, 9, 5}], [bar];\n" ++
+  "  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n" ++
+  s!"  ld.shared.u32 %r1, [tile+{off}];\n  st.global.u32 [a], %r1;\nfinal a = {v}\n"
+
+/-- The reading's words; and each wrong reading's word where it differs: rows unpadded (`tile + 180` the past-the-end
+row's `0`), rows in ascending `y` (`200` at `tile + 144`), the swizzle of the offset from `tile + 128` (`500` at
+`tile + 128`), `x` ignored (at `x = 4`, past each row's four words, `500` at `tile + 144` where the reading reads a
+zero); a box of two rows, which PTX's "must be one" (S:4567) leaves undefined. -/
+theorem gather4_rows :
+    summary (gather4 1 144 500) = some ([], true) ∧ summary (gather4 1 180 201) = some ([], true) ∧
+    summary (gather4 1 208 0) = some ([], true) ∧ summary (gather4 1 252 503) = some ([], true) ∧
+    summary (gather4 1 128 77) = some ([], true) ∧
+    summary (gather4 1 180 0) = some ([], false) ∧ summary (gather4 1 144 200) = some ([], false) ∧
+    summary (gather4 1 128 500) = some ([], false) ∧ (summary (gather4 2 144 500)).map (·.1) = some ["undefined"] ∧
+    summary ((gather4 1 144 0).replace "{0, 5" "{4, 5") = some ([], true) ∧
+    summary ((gather4 1 144 500).replace "{0, 5" "{4, 5") = some ([], false) := by
+  native_decide
+
+/-- A `.u32` image of 2 images, `H` = 2, `W` = 3 and 4 channels, word `(n, h, w, c)` = `1000n + 100h + 10w + c`, under
+an im2col map `m` with corners `lower`, `upper` (`W` first) and `pixels` pixels of 4 channels a column; the store's
+tensor `out` holds 88 in every word. -/
+def im2colMap (t lower upper : String) (pixels : Nat) (swz : String) : String :=
+  s!"decl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 {t}[48]" ++
+  (if t == "g" then " = {0, 1, 2, 3, 10, 11, 12, 13, 20, 21, 22, 23, 100, 101, 102, 103, 110, 111, 112, 113, 120, 121, 122, 123, 1000, 1001, 1002, 1003, 1010, 1011, 1012, 1013, 1020, 1021, 1022, 1023, 1100, 1101, 1102, 1103, 1110, 1111, 1112, 1113, 1120, 1121, 1122, 1123}" else " = {" ++ ", ".intercalate (List.replicate 48 "88") ++ "}") ++ ";\n" ++
+  s!"tensormap m = {t} .u32 dims \{4, 3, 2, 2} strides \{16, 48, 96} box \{4, 1, 1, 1} steps \{1, 1, 1, 1} im2col lower \{{lower}} upper \{{upper}} pixels {pixels} swizzle {swz}\n"
+
+/-- `.im2col` (S:4572–4760, S:22406–22440; T1683): a column of 6 pixels from base `(w, h, n) = (w, 0, 0)`, offsets
+`(oW, oH) = (0, 1)`, corners `W` −1 and 0, `H` 0 and −1, so `w` runs over −1 … 2 and `h` over 0 … 0: base positions
+`(1, 0, 0)`, `(2, 0, 0)`, then `w` past `3 − 1 + 0` back to −1 and `h` past `2 − 1 − 1` into image 1: `(−1, 0, 1)`,
+`(0, 0, 1)`, `(1, 0, 1)`, `(2, 0, 1)`, each read one row lower. Row `j` at `tile + 32j` (`Tmap.pitch`: 16 bytes padded
+to the 32-byte span), swizzled at its absolute address: `110` at `tile`, `120` at `tile + 32`, the `w = −1` pixel's `0`
+at `tile + 64`, `1100` at `tile + 96`, `1110` at `tile + 144` (`l / 128` odd), `1120` at `tile + 176`; the padding at
+`tile + 128` kept; the 96 bytes credited whole. -/
+def im2col (w off v : Nat) : String :=
+  "name im2col column\nexpect allowed\n" ++ im2colMap "g" "-1, 0" "0, -1" 6 "32" ++
+  "decl .global .u32 a;\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nlocal .reg .b16 %rs<4>;\nthread 0 0\n" ++
+  "  st.shared.u32 [tile+64], 77;\n  st.shared.u32 [tile+128], 77;\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n" ++
+  "  mov.u16 %rs1, 0;\n  mov.u16 %rs2, 1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 96;\n" ++
+  s!"  cp.async.bulk.tensor.4d.shared::cta.global.im2col.mbarrier::complete_tx::bytes [tile], [%rd2, \{0, {w}, 0, 0}], [bar], \{%rs1, %rs2};\n" ++
+  "  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n" ++
+  s!"  ld.shared.u32 %r1, [tile+{off}];\n  st.global.u32 [a], %r1;\nfinal a = {v}\n"
+
+/-- The reading's words; and each wrong reading's word where it differs: the offsets ignored (`10` at `tile`), the
+corners read `H` first (`w` over 0 … 1, the second pixel `(0, 1, 0)`'s row `h = 2`, a zero, at `tile + 32`), a wrap to
+the start coordinate (`1110` at `tile + 64`), a column kept in its image (`(0, 0, 0)`'s `100` at `tile + 96`), the
+upper corner one position further (`S + upper`: `(3, 0, 0)` then `(−1, 1, 0)`, a zero at `tile + 96`); a base outside
+the bounding box, which PTX's "must be within" (S:4659) leaves undefined. -/
+theorem im2col_column :
+    ([(0, 110), (32, 120), (64, 0), (96, 1100), (144, 1110), (176, 1120), (128, 77)].map fun (o, v) =>
+      summary (im2col 1 o v)) = List.replicate 7 (some ([], true)) ∧
+    ([(0, 10), (32, 0), (64, 1110), (96, 100), (96, 0)].map fun (o, v) =>
+      summary (im2col 1 o v)) = List.replicate 5 (some ([], false)) ∧
+    (summary (im2col 3 0 110)).map (·.1) = some ["undefined"] := by
+  native_decide
+
+/-- `im2col`'s column under the traversal stride `steps {1, 2, 1, 1}` (T1683: strides 2): `w` steps by 2, from
+`(1, 0, 0)` past `3 − 1` back to −1 and into image 1, `(−1, 0, 1)`, then `(1, 0, 1)`, so a zero at `tile + 32` and `1110`
+at `tile + 64`; a stride of 1 would put `120` at `tile + 32`. -/
+def im2colStrided (off v : Nat) : String :=
+  (im2col 1 off v).replace "steps {1, 1, 1, 1}" "steps {1, 2, 1, 1}"
+
+/-- The strided column's words, the stride ignored refuted; and the offsets' range at `.4d`, 8 bits (S:4665–4677): an
+`oH` of 255 reads past the image, a zero, and one of 256 has no step. -/
+theorem im2col_stride_offsets :
+    ([(0, 110), (32, 0), (64, 1110)].map fun (o, v) => summary (im2colStrided o v)) = List.replicate 3 (some ([], true)) ∧
+    summary (im2colStrided 32 120) = some ([], false) ∧
+    summary ((im2col 1 0 0).replace "mov.u16 %rs2, 1;" "mov.u16 %rs2, 255;") = some ([], true) ∧
+    (summary ((im2col 1 0 110).replace "mov.u16 %rs2, 1;" "mov.u16 %rs2, 256;")).map (·.1) = some ["undefined"] := by
+  native_decide
+
+/-- `.im2col_no_offs` (S:22273, S:22440; T1683): a store of a 2-pixel column from base `(2, 0, 0)` under corners
+`lower` and `upper` (`W` first): under 0 and 0, row 0 to pixel `(2, 0, 0)` (`out + 32`), row 1, past `w = 3 − 1`, to
+`(0, 1, 0)` (`out + 48`). -/
+def im2colStore (lower upper : String) (off v : Nat) : String :=
+  "name im2col_no_offs store\nexpect allowed\n" ++ im2colMap "out" lower upper 2 "none" ++
+  "local .shared .align 128 .u32 s[8];\nthread 0 0\n  st.shared.v4.u32 [s], {1, 2, 3, 4};\n  st.shared.v4.u32 [s+16], {5, 6, 7, 8};\n" ++
+  "  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n" ++
+  "  cp.async.bulk.tensor.4d.global.shared::cta.im2col_no_offs.bulk_group [%rd2, {0, 2, 0, 0}], [s];\n" ++
+  s!"  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\nfinal out+{off} = {v}\n"
+
+/-- The reading's words, a column that does not wrap into the next row (`out + 48` kept) refuted; a map whose box
+leaves the image, a lower corner of −1 or an upper one of 1, has no step (D-TF: the B300 faulted, T1683). -/
+theorem im2col_store :
+    summary (im2colStore "0, 0" "0, 0" 32 1) = some ([], true) ∧ summary (im2colStore "0, 0" "0, 0" 44 4) = some ([], true) ∧
+    summary (im2colStore "0, 0" "0, 0" 48 5) = some ([], true) ∧
+    summary (im2colStore "0, 0" "0, 0" 48 88) = some ([], false) ∧
+    (summary (im2colStore "-1, 0" "0, 0" 32 1)).map (·.1) = some ["undefined"] ∧
+    (summary (im2colStore "0, 0" "1, 0" 32 1)).map (·.1) = some ["undefined"] := by
+  native_decide
+
+/-- A tile load of the box at `(0, 1, 0, 0)`, the word `10`, through `im2colMap`'s map read as a tiled one (`tiled`) or
+with its column: a map has one mode (S:23141–23142, S:4468–4478), so through the im2col map the load has no step. -/
+def tileThrough (tiled : Bool) : String :=
+  let map := im2colMap "g" "-1, 0" "0, -1" 6 "none"
+  "name tile copy through a map\nexpect allowed\n" ++
+  (if tiled then map.replace " im2col lower {-1, 0} upper {0, -1} pixels 6" "" else map) ++
+  "decl .global .u32 a;\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n" ++
+  "  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n" ++
+  "  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n" ++
+  "  cp.async.bulk.tensor.4d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0, 1, 0, 0}], [bar];\n" ++
+  "  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n" ++
+  "  ld.shared.u32 %r1, [tile];\n  st.global.u32 [a], %r1;\nfinal a = 10\n"
+
+theorem tile_mode :
+    summary (tileThrough true) = some ([], true) ∧ (summary (tileThrough false)).map (·.1) = some ["undefined"] := by
+  native_decide
+
 theorem swizzle_absolute : summary swizzle = some ([], true) := by native_decide
 
 theorem swizzle_not_origin : summary swizzleOrigin = some ([], false) := by native_decide
@@ -247,6 +388,17 @@ theorem shared_16_undefined : summary shared16 = some (["undefined"], true) := b
 theorem prefetch_map : summary prefetch = some ([], true) := by native_decide
 
 theorem prefetch_no_map_undefined : summary prefetchNoMap = some (["undefined"], true) := by native_decide
+
+/-- Thread 32 prefetches `g`'s line, unordered with thread 0's store to `g`, then an address naming no byte
+(S:19050–19100): no race and no fault; a load in the first prefetch's place races. -/
+def prefetchPlain (op : String) : String :=
+  "name prefetch.global.L2 reads only its address\nexpect allowed\nblock 64\ndecl .global .u32 g;\ndecl .global .u32 a;\n" ++
+  "thread 0 0\n  mov.u32 %r1, 1;\n  st.global.u32 [g], %r1;\nthread 0 32\n  mov.u64 %rd1, g;\n  " ++ op ++
+  "\n  mov.u64 %rd2, 8;\n  prefetch.L2 [%rd2];\n  mov.u32 %r2, 7;\n  st.global.u32 [a], %r2;\nfinal a = 7\n"
+
+theorem prefetch_plain : summary (prefetchPlain "prefetch.global.L2 [%rd1];") = some ([], true) ∧
+    summary (prefetchPlain "ld.global.u32 %r3, [%rd1];") = some (["race"], true) := by
+  native_decide
 
 theorem swizzle_64_phase : summary swizzle64 = some ([], true) := by native_decide
 
@@ -281,6 +433,10 @@ theorem permuted_not_sorted : summary permutedSorted = some ([], false) := by na
 
 theorem unit_axis_any_stride : summary unitAxis = some ([], true) := by native_decide
 
+theorem unit_axis_stride_0 : summary unitAxis0 = some ([], true) := by native_decide
+
+theorem stride_0_undefined : summary stride0 = some (["undefined"], true) := by native_decide
+
 theorem base_align_4_undefined : summary base4 = some (["undefined"], true) := by native_decide
 
 theorem map_tail_declared : summary mapTail = some ([], true) := by native_decide
@@ -303,9 +459,9 @@ theorem multicast_own_dst_peer_mbar_undefined :
 /-- The forms `Tmap` does not express are refused by name, not as malformed text. -/
 theorem tensor_copy_forms_refused :
     ([overrideAddress, im2colW, im2colNoOffsW, nanFill, span96,
-      nanFill.replace ".1d.shared::cta.global.tile." ".2d.shared::cta.global.tile::gather4."].map fun t =>
+      nanFill.replace ".1d.shared::cta.global.tile." ".2d.shared::cta.global.tile::scatter4."].map fun t =>
       match verdictOf t with
-      | .error e => e.startsWith "refused: cp.async.bulk.tensor .override, im2col::w, gather4" ||
+      | .error e => e.startsWith "refused: cp.async.bulk.tensor .override, im2col::w or scatter4" ||
           e.startsWith "refused: a tensor map's fill or swizzle mode"
       | .ok _ => false) = List.replicate 6 true := by native_decide
 
@@ -509,6 +665,32 @@ theorem edit_stride_outer :
     summary (edited true 8 "  tensormap.replace.tile.global_stride.shared::cta.b1024.b64 [sm], 0, 32;\n"
       (cpFence ++ tmAcquire) "final a = 0x11111111\nfinal b = 0x55555555\n") = some ([], true) := by native_decide
 
+/-- **Axis 0's stride is the element's size** (`Tmap.Ok`; the host's API gives axis 0 no stride): the parameter map
+copied to `.global`, plain stores cut its axis 0 to one element (its size at byte 11, its stride at byte 15,
+`Front.mapBits`), and the tensormap proxy's fences publish it; a store through it is clean (`axis0_unit_store`), and
+with the stride also set to 0 it is undefined on the map it read (`invalid`, `axis0_stride_0_invalid`), where a reading
+that lets any one-element axis have stride 0 stores elements of no bytes and makes it clean. -/
+def axis0Store (edit : String) : String :=
+  "name a store through a map whose axis 0 is cut to one element\nstatus the host's API (cuTensorMapEncodeTiled: " ++
+  "globalStrides from dimension 1)\nexpect bad\ndecl .param .align 64 .b8 m[128];\n" ++
+  "decl .global .align 128 .u32 out[16] = {9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9};\n" ++
+  "decl .global .align 128 .b8 slot[128];\n" ++
+  "tensormap m = out .u32 dims {4, 2} strides {16} box {4, 2} steps {1, 1} swizzle none\n" ++
+  "local .shared .align 128 .u32 s[8];\nthread 0 0\n" ++
+  String.join ((List.range 8).map fun k =>
+    s!"  ld.param.v2.b64 \{%rd1, %rd2}, [m+{16 * k}];\n  st.global.v2.b64 [slot+{16 * k}], \{%rd1, %rd2};\n") ++
+  edit ++ "  mov.u64 %rd18, slot;\n" ++ tmRelease ++ tmAcquire ++
+  "  st.shared.v4.u32 [s], {1, 1, 1, 1};\n  st.shared.v4.u32 [s+16], {2, 2, 2, 2};\n  fence.proxy.async.shared::cta;\n" ++
+  "  cp.async.bulk.tensor.2d.global.shared::cta.tile.bulk_group [%rd18, {0, 0}], [s];\n" ++
+  "  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\n"
+
+theorem axis0_unit_store : summary (axis0Store "  st.global.u8 [slot+11], 1;\n") = some ([], true) := by
+  native_decide
+
+theorem axis0_stride_0_invalid :
+    summary (axis0Store "  st.global.u8 [slot+11], 1;\n  st.global.u8 [slot+15], 0;\n") = some (["invalid"], true) := by
+  native_decide
+
 theorem edit_past_rank_ignored :
     summary (edited true 8 (addrShared ++ "  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [sm], 4, 1;\n" ++
       "  tensormap.replace.tile.global_stride.shared::cta.b1024.b64 [sm], 3, 0x400;\n")
@@ -581,6 +763,11 @@ theorem self_map_checker :
 #print axioms shared_16_undefined
 #print axioms prefetch_map
 #print axioms prefetch_no_map_undefined
+#print axioms prefetch_plain
+#print axioms gather4_rows
+#print axioms im2col_column
+#print axioms im2col_store
+#print axioms im2col_stride_offsets
 #print axioms swizzle_64_phase
 #print axioms swizzle_64_not_unswizzled
 #print axioms box_unaligned_undefined
@@ -602,6 +789,8 @@ theorem self_map_checker :
 #print axioms permuted_axes
 #print axioms permuted_not_sorted
 #print axioms unit_axis_any_stride
+#print axioms unit_axis_stride_0
+#print axioms stride_0_undefined
 #print axioms base_align_4_undefined
 #print axioms peer_dst_own_mbar_undefined
 #print axioms peer_dst_peer_mbar_clean
@@ -622,6 +811,8 @@ theorem self_map_checker :
 #print axioms edit_dim_shrinks
 #print axioms edit_stride_outer
 #print axioms edit_past_rank_ignored
+#print axioms axis0_unit_store
+#print axioms axis0_stride_0_invalid
 #print axioms tensormap_forms_refused
 #print axioms cp_fenceproxy_releases_its_map_alone
 #print axioms cp_fenceproxy_unsynced_races
@@ -629,5 +820,6 @@ theorem self_map_checker :
 #print axioms tensormap_acquire_outside_undefined
 #print axioms self_map_thin_air
 #print axioms self_map_checker
+#print axioms tile_mode
 
 end Lachesis.TmapTests

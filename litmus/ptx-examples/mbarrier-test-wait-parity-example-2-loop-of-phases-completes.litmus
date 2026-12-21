@@ -1,0 +1,42 @@
+name mbarrier.test_wait's Example 2: N threads run a loop, one phase per iteration, each arriving and waiting with test_wait.parity on the iteration's parity (and i, 1); every iteration's phase completes and the loop ends after IterMax iterations
+records PTX S:30043-30064 (the example), S:29899-29905 (the .parity variants test the phase whose parity is given; even phases parity 0, odd 1), S:28893-28899 (reinitialization for the next phase; a True wait each phase before the next arrive)
+status PTX
+note PTX: "loopStart :                           // One phase per loop iteration" and "mbarrier.arrive.shared.b64  %r1, [shMem]; // N threads" (S:30052-30054).
+note Doubt: the example states the loop's structure, not an outcome; the file asks that the loop finishes for IterMax = 2 (two phases, parities 0 and 1).
+note Simplifications: N = 2, lane 0 of two warps (block 64); thread 0 initializes and bar.sync 0 orders the init before thread 1's arrive. PTX's i, parArg and p become %r5, %r6 and %p1; the "..." lines are dropped. Each thread stores 1 to its own word of out after the loop. Outcome: out[0] = 0 at the end.
+expect forbidden
+program clean
+note Program clean (PTX): each phase completes with both arrivals and each thread's True wait precedes its next arrive (S:28897-28899).
+block 64
+decl .global .u32 out[2];
+local .shared .align 8 .b64 shMem;
+thread 0 0
+  mov.b32 %r5, 0;
+  mbarrier.init.shared.b64 [shMem], 2;
+  bar.sync 0;
+  loopStart0:
+  mbarrier.arrive.shared.b64 %rd1, [shMem];
+  and.b32 %r6, %r5, 1;
+  waitLoop0:
+  mbarrier.test_wait.parity.shared.b64 %p0, [shMem], %r6;
+  @!%p0 nanosleep.u32 20;
+  @!%p0 bra waitLoop0;
+  add.u32 %r5, %r5, 1;
+  setp.lt.u32 %p1, %r5, 2;
+  @%p1 bra loopStart0;
+  st.global.u32 [out], 1;
+thread 0 32
+  mov.b32 %r5, 0;
+  bar.sync 0;
+  loopStart1:
+  mbarrier.arrive.shared.b64 %rd1, [shMem];
+  and.b32 %r6, %r5, 1;
+  waitLoop1:
+  mbarrier.test_wait.parity.shared.b64 %p0, [shMem], %r6;
+  @!%p0 nanosleep.u32 20;
+  @!%p0 bra waitLoop1;
+  add.u32 %r5, %r5, 1;
+  setp.lt.u32 %p1, %r5, 2;
+  @%p1 bra loopStart1;
+  st.global.u32 [out+4], 1;
+final out = 0

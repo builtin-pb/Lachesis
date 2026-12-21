@@ -1,0 +1,27 @@
+name PTX's canonical pattern 2 (non-pipelined instructions, same thread), example 1: tcgen05.st, tcgen05.wait::st, then the same thread's tcgen05.ld of the cell reads the store
+records PTX S:41287-41299 (pattern 2, example 1 and its verdict), S:41268-41270
+status PTX
+note PTX: "explicit waiting mechanisms are used to wait for the completion of the asynchronous tcgen05 operations" (S:41289-41290); "tcgen05.wait::st is used to wait for the completion of the prior asynchronous instruction tcgen05.st" (S:41298-41299).
+note Concretized: one thread (block 1) allocates all 512 columns (granted at column 0, so the address is the immediate 0) and runs tcgen05.fence::after_thread_sync before its first access, as the one-lane tcgen05 files do (PTX and the model order the allocation before the thread's later tcgen05 instructions without it, S:41118-41121, `Exec.tcgen05`; D-TW, retired December 20, did not). The store writes 5 to lane 0, column 0 (32x32b.x1); the load reads the cell back; added after the example: tcgen05.wait::ld, a store of the loaded value to out, the dealloc.
+note Outcome: out = 0, the cell's contents before the store (never written, standing as 0): the load missing the waited store.
+note The closing tcgen05.dealloc is scaffolding (Tensor Memory is freed before exit), not PTX's example, as is the tcgen05.fence::before_thread_sync right before it, which kept D-TW's reading of the free out of this example: D-TW, retired December 20, made the free ordinary, so the thread's tcgen05 instructions reached it only through that fence (D-ORD). The free is now a synchronous tcgen05 instruction, ordered after the thread's earlier tcgen05 instructions without it (`Exec.tcgen05`, S:41118-41121), as tcgen05-table-56-own-st-waited-then-cluster-barrier-dealloc-exit-clean tests.
+expect forbidden
+program clean
+note program clean (PTX): the store completes before the load (S:41298-41299); the load completes before its register is stored and before the dealloc (S:42140-42141, S:41464-41465); out has one writer.
+block 1
+decl .global .u32 out;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r2;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+final out = 0
+values 0 5

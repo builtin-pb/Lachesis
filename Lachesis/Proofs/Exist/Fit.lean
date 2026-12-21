@@ -28,11 +28,6 @@ section Statements
 variable [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [DecidableEq R]
   [Inhabited Cta] [Inhabited Clu] [Inhabited L] (P : Prog Th Cta Clu L R)
 
-/-- Complete runs of the threads with an admitted execution. -/
-def Realizable : Prop :=
-  ∃ runs, P.Complete runs ∧ P.Runs runs ∧
-    ∃ (E : Type) (G : Exec (ids Th Cta Clu L) E), P.Executes runs G ∧ G.Admitted
-
 /-- Complete runs with a step-by-step execution. Each read takes the
 last write to each of its locations in the order given by the rank. -/
 def Exist.SerialRealizable : Prop :=

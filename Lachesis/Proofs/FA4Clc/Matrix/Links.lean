@@ -31,25 +31,25 @@ include H
 
 theorem arrive (hx : Site w f t p (.arrive b n a)) (hy : Site w f u q (.wait b m))
     (hr : f.reached u q) (hlt : n < m) : Link f G t p u q := by
-  obtain ⟨-,x,y,h1,h2,-,ho,hs⟩ :=
+  obtain ⟨-,x,y,h1,h2,-,ho,hs,ha,hc⟩ :=
     H.flow.hand hy rfl hr (hx.home.trans hy.home.symm) hx rfl hlt
-  obtain ⟨ha,hb,hc⟩ := Exec.Obs.path H.admitted ho hs
+  have hb := Exec.Obs.path H.admitted ho hs
   exact ⟨x,y,0,1,h1,h2,hb,ha,hc⟩
 
 theorem bar {wait : Bool} (hx : Site w f t p (.bar id count wait n a))
     (hy : Site w f u q (.bar id count true m b))
     (hr : f.reached u r) (hp : q < r) (hle : n ≤ m) : Link f G t p u q := by
-  obtain ⟨-,x,y,h1,h2,-,ho,hs⟩ :=
+  obtain ⟨-,x,y,h1,h2,-,ho,hs,ha,hc⟩ :=
     H.flow.hand hy rfl (prior_reached (H.prior hy) hr hp) (hx.home.trans hy.home.symm)
       hx rfl (Nat.lt_succ_of_le hle)
-  obtain ⟨ha,hb,hc⟩ := Exec.Obs.path H.admitted ho hs
+  have hb := Exec.Obs.path H.admitted ho hs
   exact ⟨x,y,2,3,h1,h2,hb,ha,hc⟩
 
 theorem notify (hx : Site w f t p (.commit b n)) (hy : Site w f u q (.wait b m))
     (hr : f.reached u q) (hlt : n < m) : Notice f G t p u q := by
-  obtain ⟨-,x,y,⟨j,hj,hi,hsig,-⟩,hy',-,ho,hs⟩ :=
+  obtain ⟨-,x,y,⟨j,hj,hi,hsig,-⟩,hy',-,ho,hs,-,hc⟩ :=
     H.flow.hand hy rfl hr (hx.home.trans hy.home.symm) hx rfl hlt
-  obtain ⟨-,hb,hc⟩ := Exec.Obs.path H.admitted ho hs
+  have hb := Exec.Obs.path H.admitted ho hs
   exact ⟨j,x,y,hj,H.commit hx.home hx hj,hi,hsig,hy',hb,hc⟩
 
 theorem report {op : AsyncOp} (h : Notice f G t p u q)

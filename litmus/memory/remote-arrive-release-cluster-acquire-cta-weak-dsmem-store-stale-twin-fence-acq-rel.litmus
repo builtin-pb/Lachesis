@@ -7,7 +7,7 @@ note The owning CTA initializes the shared data word to 0 and publishes it with 
 note Twin of memory/remote-arrive-release-cluster-acquire-cta-weak-dsmem-store-stale.litmus with the kernels' prologue edit: each of its 1 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
 note Expectation bad as the original's, by PTX's text: the writer's weak remote store and the reader's weak load stay unordered, the .cta wait's scope not including the writer (S:7097-7108, S:7118-7120); the edit only adds order to the owner's prologue, which its default (release) cluster arrive already published. The full fence also orders the fencing thread's earlier accesses (st.shared.u32 [data], 0) before its later operations.
 note Put back T114b's closing cluster round after the round's accesses (20261103b/T114/test-b.cu:66, the same release/acquire round as its opening at :32, spelled as this file spells that opening); without it the owning CTA may exit before the peer's remote access completes, which PTX leaves to the program (S:1666–1669). The record's ack barrier (rank 1's init at test-b.cu:27, the reader's ack arrive after each load at :60, the writer's wait at :43), which paces later rounds, is not kept in this one round.
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 local .shared .b64 bar;

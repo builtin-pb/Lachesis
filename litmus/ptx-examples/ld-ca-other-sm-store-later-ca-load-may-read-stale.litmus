@@ -1,0 +1,22 @@
+name PTX's cache-operator scenario: a thread stores to a global word, a thread on another SM later loads it with ld.ca: the load may return the stale value rather than the store's
+records PTX S:16872-16879 (.ca: the scenario and its verdict), S:16925-16928 (st.wb: the same scenario for the default store), S:16856-16858
+status PTX
+note PTX of ld.ca: "If one thread stores to global memory via one L1 cache, and a second thread loads that address via a second L1 cache with ld.ca, the second thread may get stale L1 cache data, rather than the data stored by the first thread" (S:16874-16876); of the default st.wb: "the second thread may get a hit on stale L1 cache data" (S:16925-16928). Both are this program: the default store is st.wb (S:16922-16923) and the default load ld.ca (S:16872).
+note Concretized: the two threads are thread 0 of CTA 0 and of CTA 1 (grid 2), standing for two SMs (the launch cannot place them; PTX's verdict does not rest on placement, S:16856-16858). The writer stores 1 to x (initially 0) with the default store; "later" is made observable by a relaxed gpu-scope flag it sets after the store and the reader polls before its ld.global.ca; the flag orders nothing (no release or acquire), as PTX's scenario has no synchronization. The words sit on their own 128-byte lines.
+note Outcome: the reader's poll exits on 1 and its ld.global.ca reads 0.
+note program bad: the weak store and the weak ld.ca of x conflict and no causality order relates them, a data race (S:7116-7119); a cache operator changes no memory consistency behavior (S:16856-16858).
+expect allowed
+program bad [race]
+grid 2
+decl .global .align 128 .u32 x[32];
+decl .global .align 128 .u32 flag[32];
+thread 0 0
+  st.global.u32 [x], 1;
+  st.relaxed.gpu.global.u32 [flag], 1;
+thread 1 0
+  L:
+  ld.relaxed.gpu.global.u32 %r0, [flag];
+  setp.eq.u32 %p1, %r0, 0;
+  @%p1 bra L;
+  ld.global.ca.u32 %r1, [x];
+reads 1 1 0

@@ -68,13 +68,14 @@ theorem FreshBarrier.before (fresh : FreshBarrier d.body p q id) (unpaired : d.p
   obtain ⟨phase,y,record⟩ := immediate (id := id)
     (took line rfl ((tape t).fault_free small) ((tape t).step atN)) live
   obtain ⟨b,acq⟩ := he.own_of atN record
-  obtain ⟨a,m,k',z,rel,hit,obs,sync⟩ := delivers cta warp acq
+  obtain ⟨a,m,k',z,rel,hit,obs,sync,first⟩ := delivers cta warp acq
   have right := fresh.later (tape := tape) unpaired he rel (by rwa [←cta])
   have lm := he.upTo.own_lt rel
   obtain ⟨j,earlier,grant,ok⟩ := onRelease.before (Nat.zero_le _) right lm.le ((tape u).fault_free lm)
   refine ⟨j,earlier.trans lm,grant,ok,?_⟩
   intro w h y' atW normal
-  obtain ⟨first,bridge,last⟩ := Exec.Obs.path ha obs sync
+  have bridge := Exec.Obs.path ha obs sync
+  have last : G.tcgen05 b = false := by simp [Exec.tcgen05,acq]
   have out := Exec.path_plain (he.upTo.order atW rel (.inl earlier)) (.inl normal) first
   exact out.trans (bridge.trans (Exec.path_plain (he.upTo.order acq event (.inl lt')) (.inl last) plain))
 

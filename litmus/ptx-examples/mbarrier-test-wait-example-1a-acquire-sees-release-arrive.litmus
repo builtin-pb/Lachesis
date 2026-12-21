@@ -1,0 +1,30 @@
+name mbarrier.test_wait's Example 1a: N threads arrive (default .release) and loop on test_wait.phase_type::primary (default .acquire) with nanosleep; when the wait returns True, a store another participant made before its arrive is visible
+records PTX S:30012-30026 (the example), S:29956-29961 (an acquiring wait that returns True makes visible all accesses requested before a releasing mbarrier.arrive during the completed phase by participating threads of the CTA), S:29489-29491 and S:29944-29946 (default .release arrive, .acquire wait)
+status PTX
+note PTX: "All memory accesses (except async operations) requested prior, in program order, to mbarrier.arrive having release semantics during the completed phase by the participating threads of the CTA are performed and are visible to the executing thread" (S:29959-29961).
+note Doubts: the example itself only synchronizes threads ("computation not requiring mbarrier synchronization..."); the store before thread 1's arrive and thread 0's load after its wait are added to observe the ordering PTX states at S:29956-29961. .phase_type::primary is PTX 9.3's and may not be read by the front end.
+note Simplifications: N = 2, lane 0 of two warps (block 64); thread 0 initializes and bar.sync 0 orders the init before thread 1's arrive. The payload is the global word x. Outcome: thread 0's load returns 0.
+expect forbidden
+program clean
+note Program clean (PTX): the release arrive and the acquiring wait that observes the completed phase order the store before the load (S:29956-29961).
+block 64
+decl .global .u32 x;
+local .shared .align 8 .b64 shMem;
+thread 0 0
+  mbarrier.init.shared.b64 [shMem], 2;
+  bar.sync 0;
+  mbarrier.arrive.shared.b64 %rd1, [shMem];
+  waitLoop0:
+  mbarrier.test_wait.phase_type::primary.shared.b64 %p0, [shMem], %rd1;
+  @!%p0 nanosleep.u32 20;
+  @!%p0 bra waitLoop0;
+  ld.global.u32 %r0, [x];
+thread 0 32
+  bar.sync 0;
+  st.global.u32 [x], 1;
+  mbarrier.arrive.shared.b64 %rd1, [shMem];
+  waitLoop1:
+  mbarrier.test_wait.phase_type::primary.shared.b64 %p0, [shMem], %rd1;
+  @!%p0 nanosleep.u32 20;
+  @!%p0 bra waitLoop1;
+reads 0 0

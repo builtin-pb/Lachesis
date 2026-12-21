@@ -38,33 +38,34 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
-def fresh():
-    inputs, ptx = cases.inputs_bytes(), cases.ptx_text().encode()
+def fresh(family=cases):
+    """A family (this module's cases, or xorsign) has ALL, cases_for, inputs_bytes and ptx_text."""
+    inputs, ptx = family.inputs_bytes(), family.ptx_text().encode()
     return {"files": {"inputs.bin": digest(inputs), "kernel.ptx": digest(ptx)},
-            "cases": {i[0]: len(cases.cases_for(i)) for i in cases.ALL}}, inputs, ptx
+            "cases": {i[0]: len(family.cases_for(i)) for i in family.ALL}}, inputs, ptx
 
 
-def seal():
-    spec, inputs, _ = fresh()
-    spec2, inputs2, _ = fresh()
+def seal(family=cases, reference=REFERENCE):
+    spec, inputs, _ = fresh(family)
+    spec2, inputs2, _ = fresh(family)
     assert spec == spec2 and inputs == inputs2, "generation is not deterministic"
-    REFERENCE.write_text(json.dumps(spec, indent=2) + "\n")
-    print(REFERENCE.name, spec["files"])
+    reference.write_text(json.dumps(spec, indent=2) + "\n")
+    print(reference.name, spec["files"])
 
 
-def check_reference(inputs, ptx):
-    spec = json.loads(REFERENCE.read_text())
+def check_reference(inputs, ptx, reference=REFERENCE):
+    spec = json.loads(reference.read_text())
     got = {"inputs.bin": digest(inputs), "kernel.ptx": digest(ptx)}
     bad = [k for k in got if spec["files"][k] != got[k]]
     if bad:
-        sys.exit(f"reference.json mismatch for {', '.join(bad)}: regenerate or investigate the generator")
-    print("reference.json: inputs.bin and kernel.ptx hashes match")
+        sys.exit(f"{reference.name} mismatch for {', '.join(bad)}: regenerate or investigate the generator")
+    print(f"{reference.name}: inputs.bin and kernel.ptx hashes match")
 
 
-def prepare(out):
+def prepare(out, family=cases, reference=REFERENCE):
     out = Path(out)
-    _, inputs, ptx = fresh()
-    check_reference(inputs, ptx)
+    _, inputs, ptx = fresh(family)
+    check_reference(inputs, ptx, reference)
     (out / "inputs.bin").write_bytes(inputs)
     (out / "kernel.ptx").write_bytes(ptx)
 
@@ -147,11 +148,11 @@ def model_outputs(inputs, mode):
 
 # ---- classification --------------------------------------------------------------------
 
-def load(inputs, actual):
+def load(inputs, actual, instr=INSTR):
     words = struct.unpack(f"<{len(actual) // 4}I", actual)
     blocks, pos = [], 0
     for name, pairs in cases.parse_inputs(inputs):
-        blocks.append((INSTR[name], pairs, words[pos:pos + len(pairs)]))
+        blocks.append((instr[name], pairs, words[pos:pos + len(pairs)]))
         pos += len(pairs)
     if pos != len(words):
         sys.exit("output size does not match inputs")

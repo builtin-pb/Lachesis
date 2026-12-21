@@ -2,7 +2,7 @@ name atom.inc.u32 with operand 0x100000000: the operand is chopped to 32-bit 0 (
 records PTX S:2407-2412, S:27537-27543, S:7116-7119
 status PTX; ptxas 13.3 sm_100a exit=0 (ATOMG.E.INC.STRONG.GPU PT, R5, desc[UR4][R2.64], RZ: the operand is RZ = 0)
 note Operand b of atom.inc.u32 has type .u32; the 64-bit constant is converted to 32 bits at its use (S:2410-2412), as ptxas does (RZ). With b = 0, inc writes (old >= b) ? 0 : old + 1 = 0 over [x] = 0, so thread 0 reads 0 and its plain store races with thread 1's (S:7116-7119). Unchopped, inc would write 1 and the store would not run. Taken from the witness of the same name, whose T1016 (a tcgen05 dealloc record) is dropped as miscited.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 x;
 decl .global .u32 z;

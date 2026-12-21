@@ -5,7 +5,7 @@ note MonoMoE's Phase 2 to Phase 3 hand-off, cut down: lane 32 stands for the qua
 note Simplifications: one 128-byte stage serves as both operands A and B (the kernel's B, the weights, comes by TMA), with the descriptor aliasing every core matrix onto it, as proxies/wgmma-reads-other-warpgroup-cp-mbarrier-arrive-fills does; one wgmma (m64n8k32, f32 += e4m3 x e4m3, D = 32 x 1.0 = 32.0); the kernel's __syncthreads() (bar.sync 0, reached by every thread at one site) is written barrier.sync 0, as the writer and the warpgroup run separate bodies here; warps 0, 2 and 3 and the other quantizing warps are unlisted, so not launched (Tools/Runner.lean's format doc).
 note Architecture 90 (arch 90): wgmma exists only on sm_90a (MonoMoE's supported path is SM90a), so the program assembles with ptxas -arch=sm_90a and not for sm_103a, where wgmma is rejected.
 note Bad (PTX): lane 32's st.shared fills are generic-proxy writes; wgmma.mma_async reads its shared operands in the async proxy (S:36694-36699), and PTX asks an async proxy fence between them (S:38470-38471); the barrier orders the threads but no thread executes fence.proxy.async (wgmma.fence orders register accesses), so the fills and the wgmma's reads are not ordered across proxies: a data race (S:7116-7119). The outcome records the report's symptom: out = 0, the wgmma read the old zeros (fresh fills give 32.0, 0x42000000).
-expect bad
+expect bad [race]
 arch 90
 block 256
 decl .global .align 4 .u32 out[1] = {7};

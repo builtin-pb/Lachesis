@@ -112,6 +112,7 @@ theorem Fmt.nearest (hf : f = f16 ∨ f = f32) (s : Bool) {n d : Nat} {q : ℤ} 
   obtain ⟨hw,hv⟩ := Fmt.ex_place hf s hl hu hn hm
   refine ⟨_,?_,hw,?_,?_⟩
   · rw [Fmt.round,he,ite_eq_left hm]
+    simp [show f.low = 0 by rcases hf with rfl | rfl <;> rfl]
   · rw [hv,num_abs,num_value,mul_assoc,← mul_sub,abs_mul]
     rw [show |if s then (-1:ℝ) else 1| = 1 by cases s <;> simp,one_mul]
     exact unscale _ _ hl lo hr

@@ -3,7 +3,7 @@ records PTX S:18363-18365
 status PTX
 note Thread 0 converts a .local variable's address to generic with cvta.local.u64 and executes generic st.release.gpu.u32 through it.
 note Program bad (PTX S:18363-18365): .relaxed and .release qualifiers on st are permitted only on .global and .shared spaces (generic addressing included), never on .local.
-expect bad
+expect bad [invalid]
 block 1
 decl .global .u32 y;
 local .local .align 4 .u32 a;

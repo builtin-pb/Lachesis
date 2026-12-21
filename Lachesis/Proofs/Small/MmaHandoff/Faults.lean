@@ -11,7 +11,7 @@ write of Tensor Memory or its allocator is defined (`tmem_writes_defined`: `Exec
 - **What each reads** (`alloc_rv`, `dealloc_rv`): the allocation reads the launch's state (`TmemState.init`): no write
   but the free could give it another, and the free is caused after it (`Exec.CohCause`); the free reads the
   allocation's state: the launch's is coherence-before the allocation, which is atomic with the free
-  (`Exec.Atomicity`).
+  (`Exec.Admitted.rmw_source`).
 - **So each is defined** (`alloc_defined`): the allocation of one unit at `b` fits (`Val.fits`, the step's premise:
   `b < 16`) and the launch's state has room; the free is at the address lane 0 loaded, `32·b` (`taddr_val`), the
   unit the allocation took.
@@ -144,7 +144,7 @@ theorem alloc_rv (h : X.Admitted) {t0 : Th fill out} {g : E} {b : Nat} {v : Val}
 
 omit hA in
 /-- **What the free reads**: the allocation's state, the allocation having read the launch's: the launch's state is
-coherence-before the allocation, which is atomic with the free (`Exec.Atomicity`). -/
+coherence-before the allocation, which is atomic with the free (`Exec.Admitted.rmw_source`). -/
 theorem dealloc_rv (h : X.Admitted) {t0 : Th fill out} {g f : E} {b a : Nat} {v v' : Val}
     (hg : X.ev g = .own t0 (t0, 3) 2 (.acc ⟨[.alloc 0], .rmw .weak (.alloc b 1) (some (.wait (.room 1))) v⟩))
     (hf : X.ev f = .own t0 (t0, 28) 2 (.acc ⟨[.alloc 0], .rmw .weak (.dealloc a 1) none v'⟩))

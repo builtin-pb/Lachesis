@@ -278,7 +278,7 @@ mbarrier state, `full`'s init or the commit's arrive-on, never its initial bytes
 reads `full`'s fresh state (`arrive_rv`). -/
 theorem full_defined (hd : decodeKernelText text = .ok d) (h : X.Admitted) {e : E} (hr : X.Reads e) (hi : ¬X.IsInit e)
     {l : Loc} (hl : X.In e l) (h8 : l ∈ full8) : ∀ x ∈ X.acc? e, x.2.defined = true := by
-  rcases full_read_at hA hx hd hr hi hl h8 with ⟨t, k, a, ht, he⟩ | ⟨t32, i, x, v, h32, hi', hc⟩
+  rcases full_read_at hA hx hd hr hi hl h8 with ⟨t, k, a, ht, he, -⟩ | ⟨t32, i, x, v, h32, hi', hc⟩
   · obtain ⟨v, hy | hy⟩ := wait_shape hA hx ht he <;> rw [hy] at he <;>
       obtain ⟨s, hs⟩ := wait_mbar hA hx hd h ht he hr hi (not_nc_acc he) <;>
       simp only [Exec.rv, Exec.acc?, he, Op.mapR, Op.rv?, Option.bind_some, Option.getD_some] at hs <;>

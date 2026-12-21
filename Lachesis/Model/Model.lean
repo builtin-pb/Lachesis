@@ -20,8 +20,8 @@ another needs a proxy fence on it (`Cross`).
 **Memory is bytes.** PTX's unit of storage is the byte (S:6815), and a memory instruction acts on every byte of its
 location, the range from its address to its data type's size (S:6819–6830). So a location (`Ids.Loc`) is one byte,
 and an access's footprint (`Exec.fp`) is the bytes it covers, least significant first (D-LE). Reads-from is per byte
-(S:7389–7390). Single-copy atomicity (`Atomicity`, S:7419–7427) keeps a read atomic with a write from mixing that
-write's bytes with older ones. Coherence (`co`, S:7373–7377) orders overlapping writes; D-TOT makes it total on them.
+(S:7389–7390). Single-copy atomicity (S:7419–7427), which sequential consistency per location gives (`ScPerLoc`), keeps
+a read atomic with a write from mixing that write's bytes with older ones. Coherence (`co`, S:7373–7377) orders overlapping writes; D-TOT makes it total on them.
 Objects such as mbarriers are locations too, so reads-from and coherence order their steps.
 
 **Judgments.** An execution is `Admitted` when it is well formed, answers each blocking access and satisfies PTX's
@@ -82,7 +82,7 @@ warp collective's instance and a Tensor Memory cell are one location each. The f
 name variables' bytes, never one of these words. An object's state is not a number: its bytes carry no byte value, and
 a read of any of them returns the state (`Returns`). Only `Returns` and `Invalid` ask whether a written value is an
 object's state (`Val.obj`). A rendezvous, a barrier's or a warp collective's, is a word its participants' arrivals
-count and its returns wait on. Arrivals are read-modify-writes in coherence order (`Atomicity`), a return is a blocking
+count and its returns wait on. Arrivals are read-modify-writes in coherence order (`RmwAfterSource`, `ScPerLoc`), a return is a blocking
 read that answers true (`WaitsSatisfied`), and a hang is a wait whose condition fails on the last count (`HangAt`).
 There is no separate rendezvous relation.
 
@@ -91,8 +91,10 @@ register's cell, a `cp` or `mma` one access per operand over its cells. Each CTA
 location (`Env.alloc`) whose state is an object's (`TmemState`: each allocation's units and the bound on the next).
 `tcgen05.alloc` makes a blocking read-modify-write of each allocator in the operation. They wait together for room
 at one base and take units the thread step chooses among the common free size-aligned ranges (D-TA). `dealloc` and `relinquish_alloc_permit` are read-modify-writes too. The
-allocator's state is no data and its operations are weak, so they order no memory; in program order they are ordinary
-events (`tcgen05`, D-TW). A grant and a free are also accesses of the cells they cover (`Step.tcStep`, `Env.span`): a
+allocator's state is no data and its operations are weak, so they order no memory; in program order they are
+synchronous `tcgen05` events (`tcgen05`), an allocation's address store an ordinary one, and a paired grant is carried
+to the peer CTA's lane that performs it too (`Joins`). A
+grant and a free are also accesses of the cells they cover (`Step.tcStep`, `Env.span`): a
 cell no allocation holds is an object's state (`Val.unheld`), a grant leaves leftover contents, and a free leaves the
 cells unheld. So the general rules decide the allocator's consequences: a Tensor Memory access of an unheld cell is
 `Invalid`, a read of a fresh grant is `ReadsLeftover`, a grant or free that no order separates from a data access of
@@ -223,15 +225,22 @@ release among them, which synchronizes as "fences with .release or .acquire sema
 proxy fence (S:27092–27094); or a completion's signal, either a `complete_tx`, which releases at cluster scope
 (S:21326–21328), or an arrive-on (D-CR).
 
-Departure from PTX (looser): D-CR. The arrive-on a completion signals is a release at cluster scope (`scope?`). So an
-acquiring wait that reads it synchronizes with it, and through the completion (`CarriedBy`, only as a path's first
-step) it carries the work the unit tracks. It does not carry the issuer's earlier instructions (S:7240–7244): those
-reach the waiter only through a release pattern before the issue, a release fence followed by the signal, and never
-through a `cp.async.mbarrier.arrive`'s signal (`RelPattern`, S:7162–7165). PTX gives a `tcgen05.commit`'s arrive-on
-only its scope (S:45145–45148) and a `cp.async.mbarrier.arrive`'s neither (S:29751–29756), where an `mbarrier.arrive`
-releases by default (S:29488–29491). PTX: S:45145–45148, S:29751–29756. Basis: hardware, provisional: one B300, with
-ptxas 12.9 and 13.3. A reader that acquired the commit's barrier directly, through a release-acquire relay, or through
-a commit routed to a peer CTA's barrier, at cluster scope or with an `.acquire.cta` wait there, never read the tracked
+Departure from PTX (looser): D-CR. The arrive-on a completion signals, and `st.async`'s complete-tx, are releases at
+cluster scope (`scope?`). So an acquiring wait that reads one synchronizes with it, and through the completion
+(`CarriedBy`, only as a path's first step) it carries the work the unit tracks. It does not carry the issuer's earlier
+instructions (S:7240–7244): those reach the waiter only through a release pattern before the issue, a release fence
+followed by the signal, and never through a `cp.async.mbarrier.arrive`'s signal (`RelPattern`, S:7162–7165). PTX gives a
+`tcgen05.commit`'s arrive-on only its scope (S:45145–45148), a `cp.async.mbarrier.arrive`'s neither (S:29751–29756), and
+`st.async`'s complete-tx no semantics (S:18602–18607, S:18615), where an `mbarrier.arrive` releases by default
+(S:29488–29491) and the bulk copies' and `red.async`'s complete-tx release at `.cluster` scope (S:21326–21328,
+S:28156–28157). PTX: S:45145–45148, S:29751–29756, S:18602–18607. Basis: hardware, provisional: one B300, with ptxas
+12.9 and 13.3. A peer CTA's `st.async` stores, read after the receiver's `.cta` wait loop (default, `.acquire.cta`,
+`.relaxed.cta` then `fence.acquire.cta`; T1477) or its `.relaxed.cluster` or `.acquire.cluster` loop (T1680, 2- and
+16-CTA clusters), were never stale, while reads behind a signal sent before the stores were, under network contention at
+the landing's edge; the stores land before the complete-tx, so these zeros may reflect delay rather than order. The
+issuer's weak global store before its `st.async` was read stale after an `.acquire.cluster` wait (T1680, 10 of
+280,800,000 reads). A reader that acquired the commit's barrier directly, through a release-acquire relay, or through a
+commit routed to a peer CTA's barrier, at cluster scope or with an `.acquire.cta` wait there, never read the tracked
 MMA's write stale (T1463, T1479). The commit arrives at or after the MMA's completion, so these zeros may reflect delay
 rather than order. The records also show what the arrive-on does not carry: an empty routed commit did not publish its
 issuer's earlier stores (T1463), and with `tcgen05.fence::after_thread_sync` before the commit it neither published
@@ -274,6 +283,11 @@ def obj (e : E) : Bool := (G.acc? e).any (·.2.obj)
 
 /-- A blocking access (`Op.blocks`). -/
 def blocks (e : E) : Bool := (G.acc? e).any (·.2.blocks)
+
+/-- A read-modify-write's update. -/
+def upd? (e : E) : Option Upd := match G.acc? e with
+  | some ⟨_, .rmw _ u _ _⟩ => some u
+  | _ => none
 
 /-- The operand a unit's read feeds (`Op.operand?`). -/
 def operand? (e : E) : Option AsyncOperand := (G.acc? e).bind (·.2.operand?)
@@ -360,7 +374,7 @@ scope (S:41444–41455). For an mbarrier's word this is a departure.
 
 Departure from PTX (looser): D-C1. An mbarrier word's steps are atomic with each other whatever their scopes and
 places. So arrivals of mixed scopes, local or remote, on one mbarrier never race (`Race`). None is lost and
-no read of the word is torn (`Atomicity`). A wait reads the count they leave. With program order the steps are
+no read of the word is torn (`ScPerLoc`). A wait reads the count they leave. With program order the steps are
 sequentially consistent (`ScPerLoc`): a thread's step never reads a state older than one its earlier step read or
 wrote, so a thread whose wait saw a phase complete never answers a later query from before it. The steps form one
 history, which an acquiring wait observes back to each step morally strong with it (`Obs`: PTX's phase rule,
@@ -457,7 +471,7 @@ one (S:41557; `Env.pair`, `Front.kernelGroup`), so "same N" always holds. The pa
 * an MMA's C read (`AsyncOperand.acc`) before a later MMA's D write, and an MMA's D write before a later MMA's D write
   or C read, with the same accumulator address and shape (S:41177–41181);
 * a copy's write before a later MMA's A and metadata reads where the copy's address is one of theirs (S:41183,
-  "same N and address"; `AsyncOp.mma`; `.4x256b`, S:41185, is not decoded);
+  "same N and address"; `AsyncOp.mma`), or any for a `.4x256b` copy (S:41185, "same N");
 * `tcgen05.st` before `tcgen05.ld` or `st`, and `ld` before `st` (S:41191–41195), with no premise.
 
 An MMA's or copy's shared-memory reads (`AsyncOperand.src`) are in no pair (S:41411–41413). `pipes` has no shift
@@ -467,7 +481,7 @@ def pipes : AsyncOp × Option AsyncOperand → AsyncOp × Option AsyncOperand �
   | (.tcSt, none), (.tcLd, some .tmem) | (.tcSt, none), (.tcSt, none) | (.tcLd, some .tmem), (.tcSt, none) => true
   | (.mma d s _, some .acc), (.mma d' s' _, none) | (.mma d s _, none), (.mma d' s' _, some .acc)
   | (.mma d s _, none), (.mma d' s' _, none) => d == d' && s == s'
-  | (.tcCp d, none), (.mma _ _ as, some .tmem) => as.contains d
+  | (.tcCp d, none), (.mma _ _ as, some .tmem) => d.all as.contains
   | _, _ => false
 
 /-- PTX's pipelined pairs, within one thread (D-C4): the pair orders the two operations' accesses of their Tensor
@@ -567,7 +581,7 @@ def WriteOnly (b : E) : Prop := G.Writes b ∧ ¬G.Reads b
    S:23083–23093; D-RC).
 
 A rendezvous adds nothing here: its return is a blocking read of its word (`Step.syncEvs`), which returns after the
-arrivals it counts (`WaitRf`, `Atomicity`).
+arrivals it counts (`WaitRf`, `ScPerLoc`).
 
 Departure from PTX (choice, looser): D-QL. A quiet wait, a spin or retry loop's exit on its predicate when its query
 does not acquire, holds the lasting effects after it. What this forbids is an order machines have not refuted, but it
@@ -613,13 +627,19 @@ def Before : E → E → Prop := Relation.TransGen fun a b => G.Enables a b ∨ 
 /-! ## Causality (S:7325–7366) -/
 
 /-- An event of a `tcgen05` instruction (S:41108–41146): the issue of `tcgen05.mma`, `.cp`, `.ld`, `.st` or `.commit`,
-a `tcgen05` completion wait, or one of the two fences. Every other event is ordinary, a bulk copy's issue included. So
-are the allocator's read-modify-writes, though PTX counts the allocator's instructions as synchronous `tcgen05` ones
-(D-TW, at `tcStep`). -/
+a `tcgen05` completion wait, one of the two fences, or a read-modify-write of the allocator's instructions
+(`tcgen05.alloc`, `dealloc`, `relinquish_alloc_permit`, synchronous by PTX's table, S:41126–41146), of its allocator or of
+the cells it grants or frees. Every other event is ordinary, a bulk copy's issue included. So is an allocation's
+address store: the allocator's instructions "that access shared memory maintain same-address ordering with respect to
+non-tcgen05 instructions" (S:41123–41124), and that store "is treated as a weak memory operation" (S:41571–41572), to
+which "the standard memory consistency model synchronization mechanisms also apply" (S:41248–41250): in program order
+with the thread's ordinary instructions, a barrier among them. So are the warp's rendezvous (D-TL) and a paired
+operation's hand-over and wait (`Step`'s `.alloc`, `Env.peerWait`), readings of the instruction's blocking. -/
 def tcgen05 (e : E) : Bool := match G.ev e with
   | .own _ _ _ (.issue c) => c.tcgen05
   | .own _ _ _ (.asyncWait .tcLd) | .own _ _ _ (.asyncWait .tcSt) | .own _ _ _ (.fence .tcBefore) | .own _ _ _ (.fence .tcAfter) =>
     true
+  | .own _ _ _ (.acc ⟨_, .rmw _ u _ _⟩) => (u matches .alloc .. | .dealloc .. | .relinquish)
   | _ => false
 
 /-- `tcgen05.fence::before_thread_sync`. -/
@@ -651,19 +671,20 @@ is guaranteed", S:41376–41395). It passes nothing on to a later ordinary instr
 
 The before-fence "implicitly performed by tcgen05.commit" (S:41314–41315) is read as its arrive-on's, which the
 example puts in the place of "tcgen05.fence::before_thread_sync; mbarrier::arrive" (S:41318–41320). The arrive-on
-releases what the commit tracks (`CompletedBy`, D-CR), and the commit, like the thread's other synchronous `tcgen05`
-instructions, passes nothing on to its later ordinary instructions (`Tests/Passes.lean`, `ldRows`).
+releases what the commit tracks (`CompletedBy`, D-CR), and the commit's issue, like the thread's other `tcgen05`
+instructions but the before-fence, passes nothing on to its later ordinary instructions (`Tests/Passes.lean`, `ldRows`).
+The commit is "an asynchronous instruction" by its own text (S:45127–45133), though PTX's table of categories lists
+it among the synchronous ones (S:41126–41146); it is read as asynchronous (`syncTc`).
 
 Departure from PTX (choice, stricter): D-ORD. Program order crosses between a thread's `tcgen05` and ordinary
 instructions only through the fence for its direction. Inward, an ordinary instruction passes nothing on to a later
 asynchronous `tcgen05` operation except through the after-fence, where PTX orders a thread's generic writes, then
 `fence.proxy.async`, before its own MMA's or `tcgen05.cp`'s shared-memory read (S:41415–41421). Nor does it pass
-anything on to a later synchronous one (a commit, a completion wait, the before-fence), where base causality's program
+anything on to a later commit or synchronous one (a completion wait, the before-fence), where base causality's program
 order would (S:7331); otherwise an ordinary write, a commit, then an MMA would pass around the after-fence. Outward, a
 synchronous `tcgen05` instruction other than the before-fence, a completion wait above all, passes nothing on to a
-later ordinary instruction, where program order carries what a completion reports (S:7331, S:7237–7244). With D-TW
-this also leaves a thread's own completed `tcgen05.st` or `tcgen05.ld` unordered with its own `tcgen05.dealloc`
-without the before-fence, which PTX orders (S:41118–41121; at `Step.tcStep`). PTX: S:41415–41421, S:7331,
+later ordinary instruction, where program order carries what a completion reports (S:7331, S:7237–7244). A synchronous
+`tcgen05` instruction is ordered with both kinds at a path's ends only (`syncTc`). PTX: S:41415–41421, S:7331,
 S:41115–41116 (the asynchronous operations S:7228–7230 orders after their thread's prior instructions include no
 `tcgen05` one), S:41255–41265. Basis: simplicity; no hardware record calls for it. A rule on the two instructions'
 kinds cannot keep a thread's own fenced writes and leave out what an acquiring wait received from other threads, such
@@ -673,8 +694,9 @@ keeping a thread's own fenced writes while refusing it needs at least one more c
 inward one, one fence per direction. An MMA or `tcgen05.cp` thus needs the after-fence to be ordered after its thread's
 ordinary instructions: all 276 such sites in the kernels examined have it, though the upstream code lacks it at many of
 them. The outward half is stricter than every record: a completed `tcgen05.ld` handed back with no before-fence was
-never overtaken (0 of 4.8e10 trials, T1508). Its `bad` test reads PTX's pattern, whose example fences between the wait
-and the synchronization (S:41343–41361), though S:41261–41262 names only asynchronous operations before the fence and
+never overtaken (0 of 4.8e10 trials, T1508). Its `bad` test follows PTX's pattern, whose examples fence between the
+completed wait and the synchronization (S:41349–41353, S:41384–41389), the before-fence a "code motion fence for prior
+tcgen05 instructions" (S:45058–45060), though S:41261–41262 names only asynchronous operations before the fence and
 S:7331 gives the wait program order. Tests:
 `litmus/tcgen05/fence-wrong-direction-producer-after-sync-2lane-bad` (`bad`); `unseen`:
 `litmus/tcgen05/ld-wait-ld-release-acquire-cta-flag-no-before-fence-st`,
@@ -706,62 +728,80 @@ def BasePath : E → E → Prop := Relation.TransGen G.BaseEdge
 /-- An `mbarrier.init`. -/
 def IsMbarInit (x : E) : Prop := ∃ t r k fp c, G.ev x = .own t r k (.acc ⟨fp, .fresh c⟩)
 
-/-- `f` is a restricted release fence whose class holds `x` (S:27046–27054): for `fence.mbarrier_init`, an
-`mbarrier.init` "executed by the same thread"; for `.sync_restrict::shared::cta`, an operation "performed on objects in
-.shared::cta", each byte it accesses in the fence's CTA's shared memory. An object's step (an mbarrier operation, a
-completion's signal) is left out (stricter, D-RREL at `Releases`). -/
-def Restricts (f x : E) : Prop := ∃ t r k c, G.ev f = .own t r k (.fence (.restricted c)) ∧ match c with
-  | .mbarInit => G.IsMbarInit x ∧ G.po x f
-  | .sharedCta _ =>
-    G.IsMemOp x ∧ G.obj x = false ∧ ∀ l, G.In x l → G.space l = .shared ∧ G.home l = G.ctaOf f
-  | .sharedCluster _ => False
+/-- `x` lies in the class of operations whose order `f`'s synchronization carries (S:27046–27054): every operation where
+`f` is no restricted fence. A restricted fence's class: for `fence.mbarrier_init`, an `mbarrier.init` "executed by the
+same thread"; for `.sync_restrict::shared::cta`, an operation "performed on objects in .shared::cta", each byte it
+accesses in the fence's CTA's shared memory, an mbarrier's operations and a completion's signal on one among them, as
+the paragraph names "mbarrier objects in .shared::cta state space" (S:27048–27050); for
+`.sync_restrict::shared::cluster`, an operation "performed on objects in .shared::cluster", each byte in the shared
+memory of a CTA of the fence's cluster (D-RACQ, at `RestrictedSync`). Tests:
+`litmus/fences/restricted-release-own-mbarrier-arrive-peer-inval-clean`,
+`litmus/fences/restricted-acquire-peer-mbarrier-arrive-then-inval-clean` (an arrive in the class: clean),
+`litmus/fences/restricted-acquire-bulk-fill-wait-then-load-tile-clean` (a completion's signal in it: clean). -/
+def Restricts (f x : E) : Prop := match G.ev f with
+  | .own _ _ _ (.fence (.restricted .mbarInit)) => G.IsMbarInit x ∧ G.po x f
+  | .own _ _ _ (.fence (.restricted (.sharedCta _))) =>
+    G.IsMemOp x ∧ ∀ l, G.In x l → G.space l = .shared ∧ G.home l = G.ctaOf f
+  | .own _ _ _ (.fence (.restricted (.sharedCluster _))) =>
+    G.IsMemOp x ∧ ∀ l, G.In x l → G.space l = .shared ∧ G.clu (G.home l) = G.cluOf f
+  | _ => True
 
-/-- `f`, a restricted release fence, releases `x` (S:27046–27054): its class holds `x` (`Restricts`), and `x` reaches
-it, itself or through its completion, then base causality. A release orders what precedes it in causality, not only
+/-- `f` releases `x` (S:27046–27054): its class holds `x` (`Restricts`), and `x` reaches it, itself or through its
+completion, then base causality. A release orders what precedes it in causality, not only
 its thread's own operations (S:7143–7145), and of the restricted fences only `fence.mbarrier_init` names the same
 thread (only PTX 9.4's `::read` form is "non-cumulative", S:27064–27066); so a multicast `try_cancel`'s response, which
 the reader's wait observes complete, is released as the reader's own load of it is, and so is another warp's load that
 meets the releasing warp at a CTA barrier (T816 holds the restricted proxy release so on the B300).
 
-Departure from PTX (choice, stricter): D-RREL. A restricted release orders less than PTX gives it, in three corners. Its
-class leaves out an object's step (`Restricts`), so a thread's arrive on its CTA's mbarrier before the release still
-races a peer's `mbarrier.inval` after the hand-off. It reaches its class only through a completion and base causality,
-so a second restricted hand-off does not pass on what a first delivered, nor a store that a bi-directional proxy fence
-before it crossed. A uni-directional proxy release crosses proxies only in a pair with an acquire (`ProxyCovers`), so
-its own thread's later bulk read of a store before it, which PTX orders (S:27081–27083), stays unordered. Reading these
-as PTX does would need an object's step in the class (a bulk completion, a crossing's middle, then is one), a reach
-through `RestrictedSync` (the two defined together) or a second crossing arm. PTX: S:27046–27054, S:27081–27083,
-S:7143–7145. Basis: simplicity; PTX's CLC idiom (S:30460–30470) and the hand-offs T815, T816 and T992 hold are covered,
-and no kernel under `kernels/` has a `sync_restrict` fence. Tests:
-`litmus/fences/restricted-release-own-mbarrier-arrive-peer-inval-clean`,
+Departure from PTX (choice, stricter): D-RREL. A restricted release orders less than PTX gives it, in two corners. It
+reaches its class only through a completion and base causality, so a second restricted hand-off does not pass on what a
+first delivered, nor a store that a bi-directional proxy fence before it crossed. A uni-directional proxy release
+crosses proxies only in a pair with an acquire (`ProxyCovers`), so its own thread's later bulk read of a store before
+it, which PTX orders (S:27081–27083), stays unordered. Reading these as PTX does would need a reach through
+`RestrictedSync` (the two defined together) or a second crossing arm. PTX: S:27046–27054, S:27081–27083, S:7143–7145.
+Basis: simplicity; PTX's CLC idiom (S:30460–30470) and the hand-offs T815, T816 and T992 hold are covered, and no kernel
+under `kernels/` has a `sync_restrict` fence. Tests:
 `litmus/fences/two-restricted-releases-relay-shared-store-not-overwritten`,
 `litmus/proxies/fence-proxy-async-then-restricted-release-peer-bulk-read-not-stale`,
 `litmus/proxies/restricted-proxy-release-own-thread-bulk-read-not-stale`. -/
 def Releases (f x : E) : Prop :=
-  G.Restricts f x ∧ ∃ s, Relation.ReflGen G.CompletedBy x s ∧ G.BasePath s f
+  G.Restricts f x ∧ ∃ s, Relation.ReflGen G.CompletedBy x s ∧ Relation.ReflGen G.BasePath s f
 
-/-- A restricted release fence's synchronizing effect (S:27046–27054): what it releases (`Releases`) is carried to
-what it synchronizes with. Its effect "only applies to" its class, so this is only a path's first step (`CarriedBy`):
-what precedes the operation is not carried through it. On the B300 `fence.mbarrier_init`'s order holds as compiled;
-T1421's runs without the fence never failed either, so hardware's own order is untested. The CLC idiom's restricted
-proxy release compiles to `MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S` and held (T992).
+/-- A synchronization with a restricted fence at either end (S:27046–27054), no step of `BaseEdge`: what the release
+side `f` releases (`Releases`) and the acquire side `y`'s class holds (`Restricts`) is carried to `y`. A restricted
+fence's effect "only applies to" its class, so this is only a path's first step (`CarriedBy`): what precedes the
+operation is not carried through it. It takes the `Sync` pairs `BaseEdge` leaves out, and only those. On the
+B300 `fence.mbarrier_init`'s order holds as compiled; T1421's runs without the fence never failed either, so
+hardware's own order is untested. The CLC idiom's restricted proxy release compiles to `MEMBAR.ALL.CTA;
+FENCE.VIEW.ASYNC.S` and held (T992).
 
-Departure from PTX (choice, both): D-RACQ. A restricted acquire (`Restrict.sharedCluster`) acts only where a
-restricted release synchronizes with it, here and in a proxy pair (`ProxyCovers`): synchronization into it is no step
-of `BaseEdge`. PTX applies its effect to its thread's later operations on objects in `.shared::cluster`
-(S:27052–27054), which only a path's last step could state, as `IssueEdge` ends one; `BaseCause` has no such step,
-and reading it as a plain acquire would order every later operation, which the B300 refutes: it compiles the acquire
-to no instruction (T992), and a global reload after it read stale in 5,180,000 of 5,920,000 hand-offs (T836). Where a
-restricted release reaches it, the path goes on from it as from any event (looser): an operation of the release's
-class is ordered before each later operation of the acquiring thread, not only those on `.shared::cluster` objects;
-none of the others overlaps it, so only a further synchronization can tell, as a release after it does
-(`litmus/fences/restricted-acquire-relayed-by-global-release-shared-store-races`, `bad` by PTX, clean here). The
-stricter alternative ends the carried path at the acquiring thread's later `.shared::cluster` operations, one more end
-case of `BaseCause`. PTX: S:27052–27054. Basis: hardware, T836 and T992 (B300). Tests:
+Departure from PTX (choice, both): D-RACQ. A restricted acquire (`Restrict.sharedCluster`) acquires an operation on
+`.shared::cluster` objects (`Restricts`) that reaches the release side of a synchronization with it, a plain release, a
+completion's signal or a restricted release, here and in a proxy pair (`ProxyCovers`); from the acquire the path goes on
+as from any event. PTX says only that "the effect of the fence only applies to operations performed on objects in
+.shared::cluster state space" (S:27052–27054). The model reads that class, as the restricted release's, on the
+operations the synchronization carries, an mbarrier's operations and a completion's signal among them: acquired, the
+signal carries none of its unit's accesses outside the class, as the crossing at the completion orders a bulk copy's
+global reads only on their own path (`Fenced`). Stricter than a plain acquire, which would order every access the
+release carries: a global store before the release stays unordered with the acquiring thread's later accesses, as on the
+B300, where the acquire compiles to no instruction (T992) or a scoreboard-waiting `NOP` (T1670) and a global reload
+after it read the releaser's store stale in 5,180,000 of 5,920,000 hand-offs, an anchor read of its shared store never
+stale (T836). Stricter than PTX in D-RREL's reach as well: an operation reaches the release side only through a
+completion and base causality (`Releases`), so a second restricted acquire does not take what a first delivered
+(`litmus/fences/two-restricted-acquires-relay-shared-store-not-overwritten`, racy here). Looser than the other reading
+of the text, which orders only the acquiring thread's later operations on `.shared::cluster` objects, ending the carried
+path there (one more end case of `BaseCause`; carried on by PTX's transitive base causality, S:7325–7341, it orders
+T836's reload after its anchor read): a carried shared write is ordered before every later operation of the acquiring
+thread, so a release after the acquire carries it on to a plain acquire
+(`litmus/fences/restricted-acquire-relayed-by-global-release-shared-store-races`, `bad` by that reading, clean here).
+The production kernels' hand-off is ordered: a peer CTA's `st.async` completing on the CTA's mbarrier (`Instr.stAsync`,
+its signal a release by D-CR), a `.relaxed.cluster` wait loop, the restricted acquire, then loads of the stored words.
+PTX: S:27052–27054, S:7325–7341. Basis: hardware, T836, T992, T1670 and T1680 (B300). Tests:
 `litmus/fences/restricted-acquire-cluster-anchor-then-global-reload-stale`,
 `litmus/proxies/remote-restricted-proxy-release-relaxed-arrive-refill-held` (the CLC hand-back's pair with relaxed
-cluster-scope arrive and wait: clean). -/
-def RestrictedSync (x y : E) : Prop := ∃ f, G.Releases f x ∧ G.Sync f y
+cluster-scope arrive and wait: clean), `Tests/StAsync.lean`. -/
+def RestrictedSync (x y : E) : Prop :=
+  ∃ f, G.Releases f x ∧ G.Sync f y ∧ G.Restricts y x ∧ (G.IsRestrictedFence f ∨ G.IsRestrictedFence y)
 
 /-- One hop of `tcgen05`'s synchronization, from `c` to the after-fence `f`. The fences "compose with execution ordering
 instructions, like morally strong ld/st/atom instructions, mbarrier instruction, barrier instructions and so on, to
@@ -786,11 +826,51 @@ Tensor Memory accesses alone: their shared-memory accesses "are not subject to t
 def TcSync (x f : E) : Prop :=
   (∃ l, G.In x l ∧ G.space l = .tmem) ∧ ∃ c, G.CompletedBy x c ∧ Relation.TransGen G.TcHop c f
 
+/-- `s` follows, in the lane that performs the allocation of grant `x` with `x`'s thread, that lane's observation (`Hop`) of a
+later write of `x`'s own step.
+With `.cta_group::2` "ownership is held jointly by both peer CTAs" (S:41547) and "one warp from each of the peer CTAs
+must collectively perform the allocation" (S:41551–41553), the first "could block until the second warp in the Peer
+CTA also performs the operation" (S:41002–41007): the even CTA's lane grants both CTAs' cells, and the odd CTA's lane,
+which performs the allocation too, observes the base the grant's step hands over (`Step`'s `.alloc`), the one write of
+the step another thread observes (`c`). So the grant is ordered before the odd lane's later instructions as its own
+allocator step would be (`syncTc`, `CarriedBy`): before every later instruction (`s`); a paired free is each CTA's
+own. In `x`'s own thread program order already orders such an `s`. The grant is carried alone, as a path's first step: the
+allocator's instructions keep only same-address order with other instructions (S:41123–41124) and its store is weak
+(S:41571–41572), so what precedes the grant, and what follows its step, reaches the odd CTA only through
+synchronization (`Tests/Pair.lean`, `alloc_store_race`, `alloc_grant_step_only`). A one-CTA allocation's step has no
+write another thread observes: its warp-mates wait at weak words, so they are ordered after the grant only through
+synchronization (D-TL, at `Step.tcStep`). -/
+def Joins (x s : E) : Prop :=
+  (G.upd? x).any (· matches .alloc ..) ∧
+    ∃ c, G.po c s ∧ ∃ w, G.Hop w c ∧ ∃ t r k k' a b, G.ev x = .own t r k a ∧ G.ev w = .own t r k' b ∧ k < k'
+
+/-- An event of a synchronous `tcgen05` instruction (S:41118–41146): a `tcgen05` event that issues nothing, a step of
+the allocator's instructions, a completion wait or one of the two fences. The commit is not one: "an asynchronous
+instruction" by its own text (S:45127–45133), though PTX's table of categories lists it among the synchronous ones
+(S:41126–41146). Such an instruction is ordered with its thread's ordinary instructions too, at a path's ends only
+(`CarriedBy`, `EndEdge`), so that it carries nothing from one kind to the other, as only the fences do (`CausalPo`,
+D-ORD). Of its events only the allocator's steps access memory, so only they are ever such an end. For the free this
+order is PTX's: "it suffices to ensure that there are no concurrent Tensor Memory accesses from the Peer CTA", and warps
+"can immediately exit" after it (S:41030–41033), its example freeing after a cluster barrier with no `tcgen05` fence
+(Table 56). For the allocation it is a choice: PTX gives it same-address order with ordinary instructions
+(S:41123–41124) and its synchronization mechanisms (S:41248–41250). Without it, a warp allocating all the columns after
+another warp's free and its release-acquire flag is undefined (`litmus/tcgen05/alloc-two-warps-in-turn-clean`,
+`bad [invalid]`), and a grant reaches another warp only through the before-fence, which `c76-conv-clc` lacks after its
+allocation (K:c76-conv-clc:1225). -/
+def syncTc (e : E) : Bool := G.tcgen05 e && (G.asyncOp e).isNone
+
 /-- What carries `x` on, so that a causality path from `x` may continue past it: a completion of `x` (`CompletedBy`,
 S:7237–7244, S:21326–21328), for an operation of a restricted release fence's class, what such a fence it reaches
-synchronizes with (`RestrictedSync`, S:27046–27054), or for a Tensor Memory access, an after-fence `tcgen05`'s
-synchronization reaches (`TcSync`, S:41254–41265). -/
-def CarriedBy (x s : E) : Prop := G.CompletedBy x s ∨ G.RestrictedSync x s ∨ G.TcSync x s
+synchronizes with (`RestrictedSync`, S:27046–27054), for a Tensor Memory access, an after-fence `tcgen05`'s
+synchronization reaches (`TcSync`, S:41254–41265), for a paired allocation's grant, the peer CTA's lane that
+performs the allocation with it (`Joins`, S:41551–41553), or for a synchronous `tcgen05` instruction's event, every
+later event of its thread (`syncTc`). -/
+def CarriedBy (x s : E) : Prop :=
+  G.CompletedBy x s ∨ G.RestrictedSync x s ∨ G.TcSync x s ∨ G.Joins x s ∨ G.po x s ∧ G.syncTc x
+
+/-- A path's last step (`BaseCause`): from an issue to its unit's access (`IssueEdge`), or to a synchronous `tcgen05`
+instruction's event from every earlier event of its thread (`syncTc`). -/
+def EndEdge (i y : E) : Prop := G.IssueEdge i y ∨ G.po i y ∧ G.syncTc y
 
 /-- `x` reaches `y` in base causality order (S:7325–7341): a base path runs from `x`, or from what carries it on, to
 `y` or to the issue of the asynchronous operation `y` belongs to, which is "ordered after prior instructions in the
@@ -804,7 +884,7 @@ with the edge from issue to body (`IssueEdge`) last. Continuing through the body
 `litmus/tcgen05/commit-to-peer-after-fence-does-not-carry-issuer-store`, `…-load`). The relation is reflexive, each
 part being optional; `ProxyPreserved` requires distinct events. -/
 def BaseCause (x y : E) : Prop :=
-  ∃ s i, Relation.ReflGen G.CarriedBy x s ∧ Relation.ReflGen G.IssueEdge i y ∧ Relation.ReflGen G.BasePath s i
+  ∃ s i, Relation.ReflGen G.CarriedBy x s ∧ Relation.ReflGen G.EndEdge i y ∧ Relation.ReflGen G.BasePath s i
 
 /-- `f` is a proxy fence covering `x` (S:27078–27106): each byte `x` accesses lies in the state space the fence
 names, as the fence's thread sees it. "The memory ordering is limited only to operations performed on objects in the
@@ -877,14 +957,17 @@ def Cross (f x y : E) : Prop :=
         G.BaseCause q f
   else G.proxy x ≠ .tensormap ∧ (G.ProxyCovers f x ∧ G.BaseCause x f ∨ G.IsBulk x ∧ G.CompletedBy x f)
 
-/-- A crossing between proxies on a base causality path from `x` to `y`: a crossing (`Cross`) that `x` reaches and
-that reaches `y`, as a proxy fence's effect composes "with other forms of synchronization" (S:27094–27096). PTX's third
-proxy-preservation clause asks for "an alias proxy fence along the base causality path" between aliases
-(S:7353–7354), which never arise: no two addresses alias (D-LAY, at `Front/Decode.lean`'s `Vars.of`). PTX's clauses
-order no other pair of accesses in different proxies, so this is a reading of the proxy fences' own text, which orders
-memory accesses between proxies (S:27078–27106), of a bulk copy's implicit fence (S:20841–20843), and of a `.read`
-completion's for the reads it reports (D-RDF, at `Cross`). -/
-def Fenced (x y : E) : Prop := G.proxy x ≠ G.proxy y ∧ ∃ f, G.Cross f x y ∧ G.BaseCause f y
+/-- A crossing between proxies on a base causality path from `x` to `y`: `x` reaches `y`, and so does a crossing
+(`Cross`) that `x` reaches, as a proxy fence's effect composes "with other forms of synchronization" (S:27094–27096).
+`x`'s own path decides at a bulk copy's completion signal, which a restricted acquire carries on (`Restricts`) without
+the copy's accesses its class leaves out, such as its global reads
+(`litmus/fences/restricted-acquire-bulk-fill-wait-then-overwrite-source-races`: racy). PTX's third proxy-preservation
+clause asks for "an alias proxy fence along the base causality path" between aliases (S:7353–7354), which never arise:
+no two addresses alias (D-LAY, at `Front/Decode.lean`'s `Vars.of`). PTX's clauses order no other pair of accesses in
+different proxies, so this is a reading of the proxy fences' own text, which orders memory accesses between proxies
+(S:27078–27106), of a bulk copy's implicit fence (S:20841–20843), and of a `.read` completion's for the reads it reports
+(D-RDF, at `Cross`). -/
+def Fenced (x y : E) : Prop := G.proxy x ≠ G.proxy y ∧ G.BaseCause x y ∧ ∃ f, G.Cross f x y ∧ G.BaseCause f y
 
 /-- Proxy-preserved base causality order (S:7343–7354), an order, so `x ≠ y`. Two events in one proxy are ordered by
 `BaseCause` when the proxy is generic or both are performed in one CTA (`ctaOf`). A peer's bulk copy into this CTA's
@@ -1045,26 +1128,26 @@ cannot contradict causality order" (S:7412–7414): between two fences causality
 a fence on (`CarriedBy`) and no issue reaches one (`IssueEdge`), so `BaseCause` adds nothing there. -/
 def BaseAcyclic : Prop := ∀ x, ¬G.BasePath x x
 
-/-- Atomicity (S:7419–7436). A read `r` and a write `u` atomic with it (`AtomicWith`, D-C1) access the same bytes.
-If `r` reads any byte from `u` (single-copy, S:7421–7427), or follows `u` in coherence (a read-modify-write,
-S:7431–7436), no byte of `r` comes from a write before `u` in coherence.
+/-- A read-modify-write follows in coherence each write it reads.
 
-The first conjunct, that a read-modify-write follows the write it reads in coherence, is no part of PTX's axiom. For a
-pair atomic with each other, an object's steps included (D-C1), it follows from `ScPerLoc`. For any other pair, such
-as a weak write that a cross-CTA atomic reads, causality ordering the pair gives it in one order and forbids the other
-(`CohCause`), and otherwise the two race (`Race`); so it removes only executions in which they race. Open corner: PTX
-makes overlapping atomic operations whose scopes include each other atomic "irrespective of whether the two operations
-A1 and A2 overlap partially or completely" (S:7131–7137), but the model states it for complete overlap only. Two
-partially overlapping atomics may both read what preceded them (`litmus/memory/mixed-size-atomic-lost-update`,
-forbidden, admitted); the program is a mixed-size race (`Race`), so it is judged bad. -/
-def Atomicity : Prop :=
-  ∀ w l r, G.rf w l r → (G.Writes r → G.co w r) ∧
-    ∀ u, G.AtomicWith r u → (G.co u r ∨ ∃ k, G.rf u k r) → ¬G.co w u
+PTX's atomicity axioms (S:7419–7436) follow from `ScPerLoc`: a read `r` that reads a byte from a write `u` atomic with
+it (single-copy, S:7421–7427), or follows `u` in coherence (a read-modify-write, S:7431–7436), and reads another byte
+from a write before `u` in coherence, closes a cycle of communication between `r` and `u` (`Exec.Admitted.atomic`,
+`Proofs/Kit/Facts.lean`). This rule is no part of them. For a pair atomic with each other, an object's steps included
+(D-C1), it follows from `ScPerLoc` too. For any other pair, such as a weak write that a cross-CTA atomic reads,
+causality ordering the pair gives it in one order and forbids the other (`CohCause`), and otherwise the two race
+(`Race`); so it removes only executions in which they race. -/
+def RmwAfterSource : Prop := ∀ w l r, G.rf w l r → G.Writes r → G.co w r
 
 /-- Sequential consistency per location (S:7538–7542), between events atomic with each other (`AtomicWith`, D-C1):
 among such events, pairwise, program order and communication order form no cycle. A cycle needs communication, since
 program order is strict. Its memory operations all touch the byte of that communication (`AtomicWith` requires
-complete overlap). Any other event only connects two program-order edges, already ordered directly. -/
+complete overlap). Any other event only connects two program-order edges, already ordered directly. PTX's atomicity
+axioms follow (S:7419–7436, `Exec.Admitted.atomic`). Open corner: PTX makes overlapping atomic operations whose scopes
+include each other atomic "irrespective of whether the two operations A1 and A2 overlap partially or completely"
+(S:7131–7137), but the model states it for complete overlap only (`MorallyStrong`). Two partially overlapping atomics
+may both read what preceded them (`litmus/memory/mixed-size-atomic-lost-update`, forbidden, admitted); the program is
+a mixed-size race (`Race`), so it is judged bad. -/
 def ScPerLoc : Prop :=
   ∀ S : Set E, (∀ a b : S, G.AtomicWith a b) →
     ∀ x : S, ¬Relation.TransGen (fun a b : S => G.po a b ∨ G.Com a b) x x
@@ -1077,7 +1160,7 @@ structure Admitted : Prop where
   waitsSatisfied : G.WaitsSatisfied
   cohCause : G.CohCause
   baseAcyclic : G.BaseAcyclic
-  atomicity : G.Atomicity
+  rmwAfterSource : G.RmwAfterSource
   scPerLoc : G.ScPerLoc
 
 /-! ## Faults -/
@@ -1156,11 +1239,6 @@ execution, whatever the axioms say beyond it, as C++ judges races on consistent 
 exclude are not searched for races. PTX: S:7124–7129. Basis: simplicity, one judgment for every program. Tests:
 `litmus/memory/mp-u64-data-u16-racer-flag-relaxed` (T224's 16-bit writer and wider reader). -/
 def Race : Prop := ∃ l, G.RaceAt l
-
-/-- A read-modify-write's update. -/
-def upd? (e : E) : Option Upd := match G.acc? e with
-  | some ⟨_, .rmw _ u _ _⟩ => some u
-  | _ => none
 
 /-- An mbarrier update after which the phase may complete (D58).
 

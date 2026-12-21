@@ -2,7 +2,7 @@ name Exited warp lane before ldmatrix.x1 leaves remaining lanes waiting at syncE
 records PTX S:34857-34863
 status PTX S:34862-34863 ("The behavior of ldmatrix is undefined if all threads do not use the same qualifiers, or if any thread in the warp has exited"; D-EX)
 note Two-lane warp (block 2: lanes 0 and 1): lane 1 exits before ldmatrix.sync.aligned.m8n8.x1.shared.b16, while lane 0 arrives at syncEvs waiting for env.peers full = 2 arrivals that never complete, judging the program bad [hang] under D-EX.
-expect bad
+expect bad [undefined]
 block 2
 decl .global .u32 out0;
 local .shared .align 16 .b8 tile[128];

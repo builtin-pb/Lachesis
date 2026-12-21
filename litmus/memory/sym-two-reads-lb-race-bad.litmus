@@ -2,8 +2,8 @@ name Symmetric two-read conjunction load buffering skipped by single-read GS.kee
 records PTX S:7116-7119
 status PTX
 note Soundness witness for Tools/Search.lean single-read GS.keeps (#1242). Both threads guard on (%r0 & %r1) != 0, so flipping any single load from 0 to 1 preserves %r2 = 0 and GS.keeps skips every speculation, missing the D-NTA load-buffering race on z.
-expect bad
-program bad
+expect bad [race]
+program bad [race]
 grid 2
 decl .global .u32 a1;
 decl .global .u32 b1;

@@ -2,7 +2,7 @@ name The restricted proxy release paired with the restricted thread acquire fenc
 records PTX S:27046-27054, S:27104-27106
 status PTX
 note Twin of the pair with the proxy acquire (litmus/proxies/remote-restricted-proxy-release-relaxed-arrive-refill-held, clean); only the acquire's proxy bit differs.
-expect bad
+expect bad [race]
 block 2
 decl .global .align 16 .u32 dst[4];
 decl .global .u32 f;

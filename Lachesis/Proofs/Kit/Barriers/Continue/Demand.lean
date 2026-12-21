@@ -17,7 +17,7 @@ def sources : Instr Nat → Option (List (Src Nat))
   | .bar b k _ | .mbInit b k | .arrive _ _ _ b k _ | .tryCancel b k _ => some [b,k]
   | .commit a _ | .waitLoop _ _ _ a .. | .mapa _ a _ | .prefetchMap a
   | .ld _ (.sp .shared) _ _ a | .st _ (.sp .shared) _ a _
-  | .tcLd _ _ a .. | .tcSt _ a .. => some [a]
+  | .tcLd _ _ _ a .. | .tcSt _ _ a .. => some [a]
   | _ => none
 
 def lane (r n k : Nat) : Bool :=
@@ -36,8 +36,8 @@ def allow (x : Var) (maps : List Nat) (r : Nat) : Instr Nat → List Nat → Boo
   | .prefetchMap ..,[a] => maps.contains a
   | .ld _ (.sp .shared) k ds _,[a] => fits x a (k*ds.length)
   | .st _ (.sp .shared) k _ xs,[a] => fits x a (k*xs.length)
-  | .tcLd _ ds _ o _,[a] => lane r (a+o) ds.length
-  | .tcSt _ _ o _ xs,[a] => lane r (a+o) xs.length
+  | .tcLd _ false ds _ o _,[a] => lane r (a+o) ds.length
+  | .tcSt _ false _ o _ xs,[a] => lane r (a+o) xs.length
   | .shfl ..,_ | _,[] => true
   | _,_ => false
 

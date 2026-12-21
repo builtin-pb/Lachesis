@@ -287,8 +287,10 @@ bytes for each CTA of the cluster (`genericWindow`). These bases are above the d
 can lie higher (`KLaunch.Admits`). So `cvta` of a `.shared`, `.param` or `.local` address adds its window's base, and a program that
 reads a converted address's value, or asks `isspacep` of an address, rests on these bases. The model answers `isspacep`
 by these windows and their lengths: `.shared::cta` gives 1 for any address in the executing CTA's part, where PTX gives
-1 "only if the address is of a variable declared in the executing CTA" (S:19492–19493). PTX: S:5652–5661, S:3101–3104
-(each window has a base; PTX gives none), S:19492–19493. Basis: the B300's bases are multiples of `2^32`, `2^7` and
+1 "only if the address is of a variable declared in the executing CTA" (S:19492–19493); and no `.const` window is
+placed (`genericWindow`), so `.global` gives 1 for any address outside the cluster's shared window and the `.local` one,
+where one in the machine's `.const` window gives 0 (S:5655–5657). PTX: S:5652–5661, S:3101–3104 (each window has a
+base; PTX gives none), S:19492–19493. Basis: the B300's bases are multiples of `2^32`, `2^7` and
 `2^24` that move between contexts (T1145), and these bases are such multiples; the kernels convert their own addresses
 back (`cvta`). -/
 def sharedGeneric : Nat := 2 ^ 40
@@ -395,8 +397,9 @@ S:47055–47065, S:47098–47099); `%cluster_nctarank` is "the number of CTAs wi
 place in the grid maps to these. Under the front end's premise that clusters tile the grid (S:1690–1692,
 `PTX.checkLaunchDirectives`), the simplest reading takes `%clusterid` as the quotient by the shape (`Clusters.id`),
 `%nclusterid` as the grid's quotient by it, `%cluster_ctaid` as the remainder (`Clusters.place`), and `%cluster_ctarank`
-as the remainder's index, `x` fastest (`Clusters.rank`, T941). -/
-def sregOf (K : Clusters) (block : Nat × Nat × Nat) (c : Nat) (env : Env Reg Loc) : PTX.SReg → Nat :=
+as the remainder's index, `x` fastest (`Clusters.rank`, T941). `%gridid` is the launch's identifier `g`, one value for
+the whole grid, "the per-grid temporal grid identifier" (S:46982), any 64-bit value (S:46988–46989). -/
+def sregOf (K : Clusters) (block : Nat × Nat × Nat) (g c : Nat) (env : Env Reg Loc) : PTX.SReg → Nat :=
   let cta := pos K.grid c
   fun
     | .tid d => coord d (pos block env.tid)
@@ -412,13 +415,14 @@ def sregOf (K : Clusters) (block : Nat × Nat × Nat) (c : Nat) (env : Env Reg L
     | .clusterNctarank => PTX.vol K.shape
     | .lanemask .le => 2 ^ (env.lane.val + 1) - 1
     | .lanemask .ge => 2 ^ 32 - 2 ^ env.lane.val
+    | .gridid => g % 2 ^ 64
 
-/-- The launch a thread sees at its CTA and thread indices, in the launch's clusters `K`. The clusters tile the grid
+/-- The launch a thread sees at its CTA and thread indices, in the launch's clusters `K`, its grid identified by `g`. The clusters tile the grid
 (`PTX.checkLaunchDirectives` checks it), and the caller supplies the number of the CTA's warps, the cluster's threads
 and the mask of the warpgroup's participants (`Prog.Launch`, S:26693–26695, S:26702–26705, S:26910–26917,
 S:36520–36525). The CTA's rank fixes its shared window (T941), and its cluster's name its cluster barrier's rounds
 (`Clusters`). -/
-def threadEnv (K : Clusters) (block : Nat × Nat × Nat) (c t : Nat) (code : List (Guard Reg × Instr Reg)) (entry : Nat)
+def threadEnv (K : Clusters) (block : Nat × Nat × Nat) (g c t : Nat) (code : List (Guard Reg × Instr Reg)) (entry : Nat)
     (sregs : List PTX.SReg) (locate : Win → Nat → Nat → Option Loc) (arch : Nat) (maps : List (Nat × Tmap))
     (mapOf : Nat → Option Tmap) (paired : Bool) (warps cluSize wgLanes : Nat) : Env Reg Loc :=
   let env : Env Reg Loc :=
@@ -426,18 +430,19 @@ def threadEnv (K : Clusters) (block : Nat × Nat × Nat) (c t : Nat) (code : Lis
       ctaSize := 32 * warps, cluSize, wgLanes, bar := .bar c, round := .cround (K.clu c),
       meet := .meet c (t / 32), arch, alloc := some (.alloc c), tmap := fun n => maps.lookup n, mapOf,
       wg := some (.wg c (t / wgThreads)), pair := if paired then some (pairOf K c) else none }
-  { env with initial := fun r => sregs[r]?.map (sregOf K block c env) }
+  { env with initial := fun r => sregs[r]?.map (sregOf K block g c env) }
 
 /-- The special registers a launch fixes for each thread, which `sregOf` gives: "predefined, read-only" registers
 "initialized with" the thread's place and the launch's shape (S:46588–47410). They are `%tid`, `%ntid`, `%ctaid`,
 `%nctaid` (each `.x`, `.y`, `.z`), `%laneid`, `%clusterid`, `%nclusterid` (each `.x`, `.y`, `.z`), `%cluster_ctaid`,
-`%cluster_nctaid` (each `.x`, `.y`, `.z`), `%cluster_ctarank`, `%cluster_nctarank`, and `%lanemask_{le,ge}`. -/
+`%cluster_nctaid` (each `.x`, `.y`, `.z`), `%cluster_ctarank`, `%cluster_nctarank`, `%lanemask_{le,ge}` and
+`%gridid`. -/
 def launched : List PTX.SReg :=
   [.tid .x, .tid .y, .tid .z, .ntid .x, .ntid .y, .ntid .z, .ctaid .x, .ctaid .y, .ctaid .z,
    .nctaid .x, .nctaid .y, .nctaid .z, .clusterid .x, .clusterid .y, .clusterid .z,
    .nclusterid .x, .nclusterid .y, .nclusterid .z, .laneid, .clusterCtaid .x, .clusterCtaid .y, .clusterCtaid .z,
    .clusterNctaid .x, .clusterNctaid .y, .clusterNctaid .z, .clusterCtarank, .clusterNctarank, .lanemask .le,
-   .lanemask .ge]
+   .lanemask .ge, .gridid]
 
 /-! ## Reading a program -/
 
@@ -511,13 +516,18 @@ def Vars.byId (V : Vars) (names : Array String) (id : Nat) : Option Var :=
 /-- The bits a litmus launch reads as a map (`Env.mapOf`), a choice of its own, as it chooses addresses (D-BASE): from
 bit 0, the global address (64 bits), the rank, the swizzle's span and its atom (8 bits each), each axis's size and
 stride (32 and 64 bits), then, past the first 64 bytes, each axis's box and step (32 bits each), as the B300's maps
-hold the box's byte count there (T1069, T1120); a rank outside [1, 5] reads no map. Every edit of a map it reads
+hold the box's byte count there (T1069, T1120), and from bit 888 an im2col map's flag, its pixels per column (32 bits)
+and its lower corners from bit 921 and its upper ones from bit 969 (16 bits each, two's complement, `W` first); a rank
+outside [1, 5] reads no map. Every edit of a map it reads
 (`Tmap.set`) cuts its field to the field's width, so it reads the edit in `mapBits`'s bits. An outcome that reads a
 map's bytes is this launch's, as one that reads an address is: the B300 places the fields elsewhere (T1583). -/
 def mapOfBits (n : Nat) : Option Tmap := do
   let r := bits n 64 8
   guard (1 ≤ r ∧ r ≤ 5)
-  pure { base := bits n 0 64, span := bits n 72 8, atom := bits n 80 8, axes := (List.range r).map fun i =>
+  let corner := fun i => toInt 16 (bits n (921 + 16 * i) 16)
+  let im2col := if bits n 888 1 = 1 then
+    some ⟨([0, 1, 2].map corner).take (r - 2), ([3, 4, 5].map corner).take (r - 2), bits n 889 32⟩ else none
+  pure { base := bits n 0 64, span := bits n 72 8, atom := bits n 80 8, im2col, axes := (List.range r).map fun i =>
     { size := bits n (88 + 96 * i) 32, stride := bits n (120 + 96 * i) 64, box := bits n (568 + 64 * i) 32,
       step := bits n (600 + 64 * i) 32 } }
 
@@ -525,7 +535,10 @@ def mapOfBits (n : Nat) : Option Tmap := do
 def mapBits (m : Tmap) : Nat :=
   m.base % 2 ^ 64 + 2 ^ 64 * (m.axes.length % 2 ^ 8) + 2 ^ 72 * (m.span % 2 ^ 8) + 2 ^ 80 * (m.atom % 2 ^ 8) +
     (m.axes.zipIdx.map fun (a, i) => 2 ^ (88 + 96 * i) * (a.size % 2 ^ 32 + 2 ^ 32 * (a.stride % 2 ^ 64)) +
-      2 ^ (568 + 64 * i) * (a.box % 2 ^ 32 + 2 ^ 32 * (a.step % 2 ^ 32))).sum
+      2 ^ (568 + 64 * i) * (a.box % 2 ^ 32 + 2 ^ 32 * (a.step % 2 ^ 32))).sum +
+    (m.im2col.map fun c => 2 ^ 888 + 2 ^ 889 * (c.pixels % 2 ^ 32) +
+      ((c.lower.take 3).zipIdx.map fun (x, i) => 2 ^ (921 + 16 * i) * ofInt 16 x).sum +
+      ((c.upper.take 3).zipIdx.map fun (x, i) => 2 ^ (969 + 16 * i) * ofInt 16 x).sum).getD 0
 
 /-- A declared tensor map (`PTX.TmapDecl`) where the launch places it: at its `.param` variable's generic address
 (`paramGeneric`), over its `.global` variable, with axis 0's stride the element's size. Refused: a tensor outside
@@ -546,6 +559,7 @@ def tmapOf (V : Vars) (names : Array String) (d : PTX.TmapDecl) : Except String 
     throw s!"not covered: tensor map {p.name}"
   let e := d.ty.width / 8
   let axes := (((d.dims.zip (e :: d.strides)).zip d.box).zip d.steps).map fun (((n, s), x), q) => ⟨n, s, x, q⟩
-  pure (paramGeneric + p.base, { base := t.base, axes, span := d.span, atom := d.atom })
+  let im2col := d.im2col.map fun (lower, upper, pixels) => ⟨lower, upper, pixels⟩
+  pure (paramGeneric + p.base, { base := t.base, axes, span := d.span, atom := d.atom, im2col })
 
 end Lachesis.Front

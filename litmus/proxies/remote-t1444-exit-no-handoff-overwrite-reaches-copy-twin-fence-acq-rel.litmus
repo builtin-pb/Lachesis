@@ -6,7 +6,7 @@ note Placement kept: two-CTA clusters, thread 0 of each CTA, one CTA per SM. The
 note With the handoff dropped the peer takes no part after the cluster barrier (no GO arrive comes; go and back are kept from the family's shape, unused). The record's 192 KiB overwrite runs tail first; one 16-byte overwrite here. Outcome shown: dst holds the overwrite (2), as cal_exit observed (HW+, T1444 README:36); the expectation stays bad by PTX's race (the source modified before the bulk read completes).
 note Twin of proxies/remote-t1444-exit-no-handoff-overwrite-reaches-copy.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
 note Expectation bad as the original's, by PTX's text: the actor's generic overwrite of its stage still races the bulk store's read of it (source modified before the read completes), all after the cluster barrier the edit precedes. The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 decl .global .align 16 .u32 dst[4];

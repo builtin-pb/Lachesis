@@ -1,14 +1,15 @@
 import Proofs.FA4.Output.Elements
 import Proofs.FA4.Output.Maxima
+import Proofs.FA4.Output.Sample
 
 /-!
 # FlashAttention-4's forward kernel: safe, and within a stated error of exact attention
 
-**What is proved.** `host_attention` is the theorem to read. The front end decodes the kernel's PTX, and for every
-host launch in range (`Host.Range`) the decoded program has three properties:
+**What is proved.** `host_attention` is the theorem to read; `FA4.claim` states its first two properties for every
+launch the contract admits in the form every kernel's claim takes (`KernelClaim`). The front end decodes the kernel's
+PTX, and for every host launch in range (`Host.Range`) the decoded program has three properties:
 1. the program is safe (`Prog.Safe`): no admitted execution races, faults or hangs;
-2. where the kernel's tile copies read the maps the launch places (`Exist.PlacedMaps`), some complete run has an
-   admitted execution, so the third conclusion is not vacuous;
+2. some complete run has an admitted execution, so the third conclusion is not vacuous;
 3. on inputs meeting `Values`, every complete admitted execution leaves, at every query row, column, head and batch
    whose row budget κ (below) is at most 2¹⁰, a finite O element within the bound below of exact attention over the
    reals, and a finite LSE element within its bound of the exact log-sum-exp (`Within`).
@@ -97,9 +98,9 @@ within PTX's stated error, "ulp" read as representable steps (`Model/Approx.lean
 scale and with arbitrary contents in one allocation. `nonzero_inputs`: every geometry in range also has nonzero
 inputs meeting `Values` with κ = 18225/512 on every row, so the third conclusion covers every element.
 `Sample.host_overflow`: at a host launch in range with inputs meeting `Values` but κ > 2¹⁰, complete admitted
-executions exist (where the tile copies read the maps the launch places) and every one stores −∞ in the first row's
+executions exist and every one stores −∞ in the first row's
 LSE. `Sample.guard_witness`: with seqQ = 2³² − 1, which the signed query count in `Shape` excludes, a launch meeting
-`Contract` and `TileInputs` has a complete admitted run (likewise) that fails the output conclusion (the first row's
+`Contract` and `TileInputs` has a complete admitted run that fails the output conclusion (the first row's
 LSE stays 0 where the reference is ln 2). `Contract.missing_last`: at a partial last batch, which
 `Shape.wholeBatches` excludes, a valid (query block, head, batch) triple is never scheduled.
 -/
@@ -127,13 +128,13 @@ def Within (ℓ : KLaunch) (d : KDecoded) {E : Type} (X : Exec (ids (Thread ℓ)
       |(l.toRat : ℝ) - attnL f16 ℓ d n i h b| ≤ logError (keys ℓ) κ + |attnL f16 ℓ d n i h b| / 2^22
 
 /-- **The same for every launch the contract admits.** One decoding `d` of the text and, for every launch `ℓ` with
-`Contract ℓ d`, three conclusions: the program is safe; where the kernel's tile copies read the maps the launch places
-(`Exist.PlacedMaps`), some complete run has an admitted execution; and under `Shape` and `Values`, every complete
-admitted execution is `Within` the bound at every query row, head and batch of the launch. -/
+`Contract ℓ d`, three conclusions: the program is safe; some complete run has an admitted execution; and under `Shape`
+and `Values`, every complete admitted execution is `Within` the bound at every query row, head and batch of the
+launch. -/
 theorem attention :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ, Contract ℓ d →
       (ℓ.prog d).Safe ∧
-      (Exist.PlacedMaps (ℓ.prog d) → ∃ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X ∧ X.Admitted) ∧
+      (∃ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X ∧ X.Admitted) ∧
       (Shape ℓ d → Values f16 ℓ d → ∀ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X → X.Admitted →
         Within ℓ d X (seqQ ℓ) (heads ℓ) (batches ℓ)) := by
   have decoded (x : Except String KDecoded) (h : x.toOption.isSome) : ∃ d, x = .ok d := by
@@ -143,8 +144,8 @@ theorem attention :
   obtain ⟨d,hd⟩ := decoded _ decodes
   refine ⟨d,hd,fun ℓ hc => ?_⟩
   obtain ⟨safe,real,_⟩ := Proof.claim hd hc
-  refine ⟨safe,fun maps => ?_,?_⟩
-  · obtain ⟨r,hcpl,hr,E,X,hex,had⟩ := real maps
+  refine ⟨safe,?_,?_⟩
+  · obtain ⟨r,hcpl,hr,E,X,hex,had⟩ := real
     exact ⟨E,X,⟨r,hr,hcpl,hex⟩,had⟩
   intro hs hv E X hx had i hi e he h hh b hb
   dsimp only
@@ -161,8 +162,7 @@ theorem attention :
 for every host launch `x` with `x.Range`, three conclusions:
 1. safe (`Prog.Safe`): nothing undefined, no race or other wrong step in any admitted execution, every run bounded,
    nothing faulty at the end, and no hang (under D-FAIR);
-2. where the kernel's tile copies read the maps the launch places (`Exist.PlacedMaps`), some complete run has an
-   admitted execution, so the third conclusion is not vacuous;
+2. some complete run has an admitted execution, so the third conclusion is not vacuous;
 3. if the inputs meet `Values`, every complete admitted execution is `Within` the bound: each logical O and LSE
    element, at every query row i < sq, column e < 128, head h < nh and batch b < nb whose row budget κ is at most
    2¹⁰, is finite and within its error estimate.
@@ -173,7 +173,7 @@ theorem host_attention :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ x : Host, x.Range →
       let ℓ := launch x
       (ℓ.prog d).Safe ∧
-      (Exist.PlacedMaps (ℓ.prog d) → ∃ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X ∧ X.Admitted) ∧
+      (∃ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X ∧ X.Admitted) ∧
       (Values f16 ℓ d → ∀ (E : Type) (X : Exec _ E), CompleteExecution ℓ d X → X.Admitted →
         Within ℓ d X x.sq x.nh x.nb) := by
   obtain ⟨d,hd,all⟩ := attention
@@ -200,3 +200,30 @@ theorem column_bound {ℓ : KLaunch} {d : KDecoded} {i e h b : Nat} {o : ℝ}
 #print axioms host_attention
 
 end Lachesis.FA4.Out
+
+namespace Lachesis.FA4
+
+open Lachesis.Front
+
+/-- **FA4's claim** (`KernelClaim`): the PTX decodes, the contract admits a launch (`two`), and every launch it admits
+is safe and has a complete admitted execution. `claim_within`, `Out.attention` and `Out.host_attention` add the bound. -/
+theorem claim : KernelClaim text Contract := by
+  obtain ⟨d,hd,all⟩ := Out.attention
+  exact ⟨d,hd,⟨two,(contract_sat hd).1⟩,fun ℓ hc => ⟨(all ℓ hc).1,Out.Proof.realizable hd hc⟩⟩
+
+/-- **FA4's claim and its bound**: `claim`, and at every launch the contract admits, under `Shape` and `Values` every
+complete admitted execution is `Within` the bound (`Out.attention`). -/
+theorem claim_within : KernelClaim text Contract ∧
+    ∀ ℓ d, decodeKernelText text = .ok d → Contract ℓ d → Out.Shape ℓ d → Out.Values Float.f16 ℓ d →
+      ∀ (E : Type) (X : Exec _ E), Out.CompleteExecution ℓ d X → X.Admitted →
+        Out.Within ℓ d X (seqQ ℓ) (heads ℓ) (batches ℓ) := by
+  refine ⟨claim,fun ℓ d hd hc hs hv E X hx ha => ?_⟩
+  obtain ⟨d',hd',all⟩ := Out.attention
+  injection hd.symm.trans hd' with h
+  subst h
+  exact (all ℓ hc).2.2 hs hv E X hx ha
+
+#print axioms claim
+#print axioms claim_within
+
+end Lachesis.FA4

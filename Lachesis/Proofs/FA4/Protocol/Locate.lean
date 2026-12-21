@@ -94,6 +94,22 @@ theorem Touch.info (ha : Touch f G c w a) (h : Context d f G) :
     exact ⟨.own h.cut.events he rfl,by simp [Exec.obj,Exec.acc?,he,Op.obj,Cond.obj],
       Exec.not_init_own he,fun h => by simp [Exec.Writes,Exec.acc?,he,Op.writes] at h⟩
 
+/-- A touch of a word is ordinary: an update, a return or a test of it (`Update.plain`, `Return.plain`). -/
+theorem Touch.plain (ha : Touch f G c w a) (h : Context d f G) : G.tcgen05 a = false := by
+  cases ha with
+  | update hc hl hs ha =>
+    subst c
+    exact (ha.update h.trace h.cut.events hl hs).2.plain
+  | @wait t p s m hc hl hs ha =>
+    subst c
+    obtain ⟨_,hu⟩ := wait_info (keep := fun _ => True) (m := m) (w := w) (c := t.1)
+      (q := a) h.trace h.cut h.admitted ⟨trivial,t,p,s,rfl,hl,hs,ha⟩
+    rcases hu with ⟨_,hq⟩ | ⟨_,_,_,_,_,_,_,hq⟩ <;> exact (hq.returns h.admitted).plain
+  | test hc hl hw ha =>
+    subst c w
+    obtain ⟨_,_,he⟩ := test_event hl ha h
+    simp [Exec.tcgen05,he]
+
 theorem Touch.onWord (ha : Touch f G c w a) (h : Context d f G) : OnWord G c.val w a :=
   (ha.info (keep := fun _ => True) h).1
 

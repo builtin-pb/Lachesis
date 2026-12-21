@@ -1,0 +1,16 @@
+.version 8.8
+.target sm_103a
+.address_size 64
+
+.visible .entry k(.param .u64 po)
+{
+    .reg .b64 %r;
+    .reg .f32 %x, %y, %z;
+    ld.param.u64 %r, [po];
+    cvta.to.global.u64 %r, %r;
+    ld.global.f32 %x, [%r];
+    ld.global.f32 %y, [%r+4];
+    max.abs.f32 %z, %x, %y;
+    st.global.f32 [%r], %z;
+    ret;
+}

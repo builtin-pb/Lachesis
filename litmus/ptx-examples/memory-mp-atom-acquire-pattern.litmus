@@ -1,0 +1,20 @@
+name PTX's Message Passing with atom in place of red: atom.sys.add on the flag and fence.acquire.gpu form an acquire pattern, so R2 cannot read 0 while the flag ends at 2
+records PTX S:7664-7697, S:7184-7186
+status PTX
+note PTX: "Using the atom instruction instead of red forbids this outcome." (S:7696-7697): %r1 == 0 AND flag == 2. An atom with no .sem is .relaxed (S:27292-27294); "atom.relaxed [M]; fence.acquire" is an acquire pattern (S:7184-7186).
+note The atom is PTX's red with a destination register, `atom.sys.global.add.u32 %r0, [flag], 1`. PTX's figure keeps its spellings otherwise. PTX does not place T1 and T2; they are in different CTAs here.
+note Program bad (PTX): in a run where the atom precedes W2, nothing orders W1 and R2: a data race (S:7116-7119). The outcome below stays forbidden.
+expect forbidden
+program bad [race]
+grid 2
+decl .global .u32 x;
+decl .global .u32 flag;
+thread 0 0
+  st.u32 [x], 42;
+  st.release.gpu.u32 [flag], 1;
+thread 1 0
+  atom.sys.global.add.u32 %r0, [flag], 1;
+  fence.acquire.gpu;
+  ld.weak.u32 %r1, [x];
+reads 1 1 0
+final flag = 2

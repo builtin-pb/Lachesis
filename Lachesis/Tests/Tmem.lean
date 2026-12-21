@@ -298,7 +298,7 @@ def stepC (t : Nat) (i : Instr (Fin 3)) (c : Choice i) : Option (StepOut Nat × 
   (Instr.step (envT t i) {} i c).map fun (r, s) => (r, s.regs 0)
 
 /-- `tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r0}, [a]`. -/
-def ld1 (a : Nat) : Instr (Fin 3) := .tcLd .s32x32b [0] (.imm a) 0 0
+def ld1 (a : Nat) : Instr (Fin 3) := .tcLd .s32x32b false [0] (.imm a) 0 0
 
 /-- A lane's `tcgen05.ld` at `taddr` 0: its issue, then its warp's rendezvous offering the address, then, as the issue's
 unit work, a read of its own lane's cell (lane 0, column 0); the register holds the value read from the step on (an
@@ -309,7 +309,7 @@ theorem ld_cell : stepC 0 (ld1 0) (met (all 1 0), [(.num 5, 5)]) =
   decide
 
 /-- A lane's `tcgen05.st` of 7 at `taddr` 0: its issue, its meeting, and the write of its cell as unit work. -/
-theorem st_cell : (stepC 0 (.tcSt .s32x32b (.imm 0) 0 0 [.imm 7]) (met (all 1 0))).map (·.1) =
+theorem st_cell : (stepC 0 (.tcSt .s32x32b false (.imm 0) 0 0 [.imm 7]) (met (all 1 0))).map (·.1) =
     some ⟨[.issue .tcSt] :: rdv 0 (all 1 0), [[⟨[cellAt 0], .write .weak 7⟩]]⟩ := by decide
 
 /-- `tcgen05.wait::ld` and `wait::st` are their warp's rendezvous, then the completion wait of the kind they name
@@ -335,12 +335,41 @@ theorem ld_quarter : (stepC 33 (ld1 0x200000) (met (all 2 0x200000), [(.num 5, 5
 columns, its row and the row 8 below); `.x2`'s next four at columns 10 and 11. Wrong readings separated: `.32x32b`'s
 row per lane; registers along the row before the second row. -/
 theorem ld_16x256b :
-    (List.range 8).map (fun j => TcShape.s16x256b.off 5 j 0) =
+    (List.range 8).map (TcShape.s16x256b.off 5) =
       [(1, 2), (1, 3), (9, 2), (9, 3), (1, 10), (1, 11), (9, 10), (9, 11)] := by decide
 
 /-- `.16x32bx2` (Figure 190, S:39464–39483; S:41754–41757): lanes 0–15 read their own row from the base, lanes 16–31 the row 16 below theirs from
-the base plus the immediate half-split offset (in columns): lane 17's register 2 at lane 1, column 2 + 8. -/
-theorem ld_16x32bx2 : TcShape.s16x32bx2.off 1 2 8 = (1, 2) ∧ TcShape.s16x32bx2.off 17 2 8 = (1, 10) := by
+the base plus the immediate half-split offset (in columns, `Env.tcCells`): lane 1's register 2 at lane 1, column 2, and
+lane 17's at lane 1, column 2 + 8. -/
+theorem ld_16x32bx2 :
+    (envT 1 (.tcLd .s16x32bx2 false [0, 1, 2] (.imm 0) 0 8)).tcCells .s16x32bx2 false 3 0 8 =
+      some [cellAt (2 ^ 16), cellAt (2 ^ 16 + 1), cellAt (2 ^ 16 + 2)] ∧
+    (envT 17 (.tcLd .s16x32bx2 false [0, 1, 2] (.imm 0) 0 8)).tcCells .s16x32bx2 false 3 0 8 =
+      some [cellAt (2 ^ 16 + 8), cellAt (2 ^ 16 + 9), cellAt (2 ^ 16 + 10)] := by
+  decide
+
+/-- `.16x64b` and `.16x128b` (Figures 187, 188, S:39398–39443; `TcShape.off`), as the B300 placed them (T1661):
+`.16x64b`'s lane 5 at lane 9, column 0 (`l / 4 + 8·(l mod 2)`; not lane `l / 2`, 2, at column 1), its register 1 two
+columns on, and lane 6 at lane 1, column 1; `.16x128b`'s lane 5 at lane 1, column 1 for register 0, at lane 9 for
+register 1 (not lane 2, column 2·(l mod 2) + j), and four columns on for register 2. -/
+theorem ld_16x64b_16x128b :
+    (List.range 2).map (TcShape.s16x64b.off 5) = [(9, 0), (9, 2)] ∧ TcShape.s16x64b.off 6 0 = (1, 1) ∧
+    (List.range 3).map (TcShape.s16x128b.off 5) = [(1, 1), (9, 1), (1, 5)] := by decide
+
+/-- `.pack::16b` (S:41887–41889; `Env.tcCells`, `tcPack`, T1661): `.32x32b.x1` reads lane 0's columns 0 and 1 and packs
+their low halves, the first low: `0x11112222` and `0x33334444` give `0x44442222` (not the high halves, `0x33331111`,
+nor one cell). `.unpack::16b` (S:42077–42079, `tcUnpack`) writes `0x12345678` as `0x5678` in column 0 and `0x1234` in
+column 1, each zero above (not the halves kept in place). Under `.16x32bx2` the half-split offset is added after the
+doubling: lane 17's register 1 at columns 2 and 3 past offset 8, 10 and 11 (not 2·(1 + 8)). -/
+theorem ld_pack :
+    stepC 0 (.tcLd .s32x32b true [0] (.imm 0) 0 0)
+        (met (all 1 0), [(.num 0x11112222, 0x11112222), (.num 0x33334444, 0x33334444)]) =
+      some (⟨[.issue .tcLd] :: rdv 0 (all 1 0), [[⟨[cellAt 0], .read .weak (.feed .tmem) (.num 0x11112222)⟩,
+        ⟨[cellAt 1], .read .weak (.feed .tmem) (.num 0x33334444)⟩]]⟩, some 0x44442222) ∧
+    (stepC 0 (.tcSt .s32x32b true (.imm 0) 0 0 [.imm 0x12345678]) (met (all 1 0))).map (·.1) =
+      some ⟨[.issue .tcSt] :: rdv 0 (all 1 0), [[⟨[cellAt 0], .write .weak 0x5678⟩, ⟨[cellAt 1], .write .weak 0x1234⟩]]⟩ ∧
+    (envT 17 (.tcLd .s16x32bx2 true [0, 1] (.imm 0) 0 8)).tcCells .s16x32bx2 true 2 0 8 =
+      some [cellAt (2 ^ 16 + 8), cellAt (2 ^ 16 + 9), cellAt (2 ^ 16 + 10), cellAt (2 ^ 16 + 11)] := by
   decide
 
 /-- The lanes must name one `taddr` (S:41900, `ArgOk`): lane 1 offering another address faults lane 0's step. -/
@@ -620,6 +649,25 @@ theorem cp_shapes :
     cpUnits .s128x128b [.num 0] = some [(2048, 512, some (cellAt 0), some (cellAt (2 ^ 16)))] := by
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
 
+/-- `tcgen05.cp.cta_group::1.4x256b [0], descA`: one unit, 4 rows of eight words (128 bytes) to 32 cells, row 1 at lane
+32, warp 1's first (not lane 1). `.64x128b`: two units, each 64 rows of four words (1024 bytes) to 256 cells, the
+first's row 1 at lane 1; the second's row 0 at lane 64 under `.warpx2::02_13` (rows 0–31 in warps 0 and 2) and at lane
+32 under `.warpx2::01_23` (rows 0–31 in warps 0 and 1). As the B300 placed them (T1661; `CpShape.lane`). The
+`.4x256b` issue carries no address, which its pipelined pair does not compare (S:41185; `pipe_copy`), the others theirs.
+Rows 0, 31, 32 and 63 of each `.64x128b` copy: `.warpx2::01_23`'s second half at lanes 64–127 (not 32–63 again). -/
+theorem cp_shapes_more :
+    cpUnits .s4x256b [.num 0] = some [(128, 32, some (cellAt 0), some (cellAt (2 ^ 16 * 32)))] ∧
+    ([CpShape.s4x256b, .s128x128b].map fun sh => (Instr.step (envM (.tcCp sh (.imm 0) 0 (.imm descA))) {}
+      (.tcCp sh (.imm 0) 0 (.imm descA)) [.num 0]).map (·.1.own)) =
+      [some [[.issue (.tcCp none)]], some [[.issue (.tcCp (some 0))]]] ∧
+    [CpShape.s64x128b0213, .s64x128b0123].map (fun sh => [0, 1].map fun c => [0, 31, 32, 63].map (sh.lane c)) =
+      [[[0, 31, 32, 63], [64, 95, 96, 127]], [[0, 31, 64, 95], [32, 63, 96, 127]]] ∧
+    cpUnits .s64x128b0213 [.num 0, .num 0] = some [(1024, 256, some (cellAt 0), some (cellAt (2 ^ 16))),
+      (1024, 256, some (cellAt (2 ^ 16 * 64)), some (cellAt (2 ^ 16 * 65)))] ∧
+    cpUnits .s64x128b0123 [.num 0, .num 0] = some [(1024, 256, some (cellAt 0), some (cellAt (2 ^ 16))),
+      (1024, 256, some (cellAt (2 ^ 16 * 32)), some (cellAt (2 ^ 16 * 33)))] := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
 /-! ## PTX's pipelined pairs (`Exec.pipes`, `Exec.Pipe`) -/
 
 /-- Two `tcgen05` operations of one thread, the first issued as `a` (record 0) with access `x`, the second as `b`
@@ -668,19 +716,21 @@ they pair (`pipe_accumulator`). Wrong reading separated: pipelining by warp. -/
 theorem pipe_accumulator_other_lane : piped (m128 0) (m128 0) dWr dWr 1 = false := by decide
 
 /-- A copy's write before a later MMA's A read only with A at the copy's address (S:41183); a copy at column 1 meeting
-A at 0 in a cell (`copyToMmaOverlap`; T950 open) is no pair; an MMA's A read before a later copy's write,
-no premise (S:41173). Wrong reading separated: per-cell footprints as the premise. -/
-theorem pipe_copy : piped (.tcCp 0) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd = true ∧
-    piped (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd = false ∧
-    piped (m128 64 [0]) (.tcCp 1) aRd (⟨[0], .copy 0⟩) = true := by decide
+A at 0 in a cell (`copyToMmaOverlap`; T950 open) is no pair; a `.4x256b` copy pairs with any (S:41185,
+"same N"; its issue carries no address); an MMA's A read before a later copy's write, no premise (S:41173). Wrong
+readings separated: per-cell footprints as the premise; `.4x256b` under the address premise. -/
+theorem pipe_copy : piped (.tcCp (some 0)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd = true ∧
+    piped (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd = false ∧
+    piped (.tcCp none) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd = true ∧
+    piped (m128 64 [0]) (.tcCp (some 1)) aRd (⟨[0], .copy 0⟩) = true := by decide
 
 /-- A copy's write before a later block-scaled MMA's scale factor reads, PTX's "metadata" (S:34215–34216), where the
 copy's address is scale_A's or scale_B's (S:41183): DeepGEMM's copies to columns 256 and 260 before its MMA reading
 them there (T1570's copy route); a copy four columns past scale_B's address, FlashInfer's second scale_B copy, is no
 pair. Wrong reading separated: A's address alone as a copy's partner. -/
-theorem pipe_copy_scales : piped (.tcCp 256) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = true ∧
-    piped (.tcCp 260) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = true ∧
-    piped (.tcCp 264) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = false := by decide
+theorem pipe_copy_scales : piped (.tcCp (some 256)) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = true ∧
+    piped (.tcCp (some 260)) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = true ∧
+    piped (.tcCp (some 264)) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = false := by decide
 
 /-- `tcgen05.st` before `ld` or `st`, `ld` before `st`, no premise (S:41191–41195); within one thread (D-C4: another
 thread of the warp, here 16, is no pair, `first_head_pipe_requires_same_tmem_lane_issuer`). -/
@@ -690,13 +740,13 @@ theorem pipe_ld_st : piped .tcSt .tcLd (⟨[0], .write .weak 7⟩) (⟨[0], .rea
 
 /-- The model's relation itself on the shifted copy: no pipelined pair (S:41183), where per-cell rule gave one. -/
 theorem pipe_copy_shift_model :
-    ¬(pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.Pipe 3 5 := by
+    ¬(pipePair (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.Pipe 3 5 := by
   rintro ⟨i, j, a, b, ⟨hu, hi⟩, ⟨hu', hj⟩, -, hp⟩
-  have e2 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 2 = .own 0 0 0 (.issue (.tcCp 1)) := rfl
-  have e3 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 3 = .unit 2 ⟨[0], .copy 0⟩ := rfl
-  have e4 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 4 =
+  have e2 : (pipePair (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 2 = .own 0 0 0 (.issue (.tcCp (some 1))) := rfl
+  have e3 : (pipePair (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 3 = .unit 2 ⟨[0], .copy 0⟩ := rfl
+  have e4 : (pipePair (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 4 =
       .own 0 1 0 (.issue (m128 64 [0])) := rfl
-  have e5 : (pipePair (.tcCp 1) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 5 = .unit 4 aRd := rfl
+  have e5 : (pipePair (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 5 = .unit 4 aRd := rfl
   simp only [Exec.issueOf, e3, e5, Option.some.injEq] at hu hu'
   subst hu hu'
   simp only [Exec.asyncOp, e2, e4, Option.some.injEq] at hi hj
@@ -778,7 +828,7 @@ def tmemLd (k : String) : String :=
 /-- The decoded load's offset, or the decode's message. -/
 def tmemOff (k : String) : Except String (Option Nat) := do
   let d := (← Front.readLitmus (tmemLd k)).d
-  pure (d.threads.head?.bind fun th => th.env.code.findSome? fun | (_, .tcLd _ _ _ o _) => some o | _ => none)
+  pure (d.threads.head?.bind fun th => th.env.code.findSome? fun | (_, .tcLd _ _ _ _ o _) => some o | _ => none)
 
 /-- Within the range: the offset itself, up to `2^31 - 1`. -/
 theorem tmem_disp_in_range :
@@ -923,6 +973,8 @@ end Lachesis.Tmem
 #print axioms Lachesis.Tmem.ld_quarter
 #print axioms Lachesis.Tmem.ld_16x256b
 #print axioms Lachesis.Tmem.ld_16x32bx2
+#print axioms Lachesis.Tmem.ld_16x64b_16x128b
+#print axioms Lachesis.Tmem.ld_pack
 #print axioms Lachesis.Tmem.ld_taddr_differ
 #print axioms Lachesis.Tmem.ld_chunk
 #print axioms Lachesis.Tmem.desc_t1057
@@ -934,6 +986,7 @@ end Lachesis.Tmem
 #print axioms Lachesis.Tmem.mma_unmeasured
 #print axioms Lachesis.Tmem.cp_words
 #print axioms Lachesis.Tmem.cp_shapes
+#print axioms Lachesis.Tmem.cp_shapes_more
 #print axioms Lachesis.Tmem.pipe_a_then_d
 #print axioms Lachesis.Tmem.pipe_accumulator
 #print axioms Lachesis.Tmem.pipe_accumulator_other_lane

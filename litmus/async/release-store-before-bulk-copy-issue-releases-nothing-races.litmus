@@ -1,0 +1,26 @@
+name A thread stores y, then a release store to another word f, arrives relaxed with expect_tx and issues a bulk copy that completes on the mbarrier; another warp's relaxed wait for the phase and acquire fence order nothing before its load of y, which races the store
+records PTX S:7147-7165, S:7172-7186, S:7278-7280, S:7116-7119
+status PTX: a release operation heads a release pattern on its own location only; with an asynchronous operation's strong write, only a release or acquire-release memory fence before it does (S:7147-7165). The release store is to f, the arrival is relaxed, so nothing synchronizes with the waiter's acquire pattern, its wait and fence.acq_rel (S:7172-7186, S:7278-7280), and the store and the load of y race (S:7116-7119)
+note A release store is no fence. It separates an issue arm headed by any release operation.
+expect bad [race]
+cluster 1
+block 64
+decl .global .align 16 .b8 gsrc[16];
+decl .global .u32 y;
+decl .global .u32 f;
+local .shared .align 16 .b8 dst[16];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  bar.sync 0;
+  st.global.u32 [y], 1;
+  st.release.cta.global.u32 [f], 1;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [bar], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [gsrc], 16, [bar];
+thread 0 32
+  bar.sync 0;
+  LW:
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra LW;
+  fence.acq_rel.cta;
+  ld.global.u32 %r0, [y];

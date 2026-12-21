@@ -10,6 +10,8 @@ namespace Lachesis.Numerics
 
 open Lachesis.Float (Fmt f16 f32 Term)
 
+set_option maxRecDepth 2048
+
 theorem dot_zero : (f32.ex false 0).fin = true ∧
     |((f32.ex false 0).toRat : ℝ)| ≤ ((0 : Nat) : ℝ)*2^36 := by
   rw [show f32.ex false 0 = Float.Ex.num false 0 1 (-149) from rfl]

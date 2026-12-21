@@ -20,18 +20,21 @@ program, which stands for a module whose address size is 64, since a litmus file
 - `name NAME`, `records TEXT` (the hardware records, `T<n>`, and index lines), `status TEXT` (the evidence's status,
   with machines: `PTX` where the expectation comes from PTX's text, else the codes of `hardware/INDEX.md`, such as `HW+`
   and `HW0`), `note TEXT` (any number): kept, not read.
-- `expect allowed|forbidden|bad|unseen [departs ID…]`: the outcome's expectation, as the hardware records or PTX's text
-  give it. `allowed`: a machine showed the outcome. `forbidden`: PTX forbids it. `bad`: a machine broke the program,
-  or PTX clearly calls it racy, faulting or undefined. `unseen`: never observed, where PTX's text is open either way,
+- `expect allowed|forbidden|bad [KIND, …]|unseen [departs ID…]`: the outcome's expectation, as the hardware records or
+  PTX's text give it. `allowed`: a machine showed the outcome. `forbidden`: PTX forbids it. `bad`: a machine broke the
+  program, or PTX clearly calls it racy, faulting or undefined; the kinds in brackets, if any, are the faults the
+  verdict must show, each a name it prints (`faultKinds`), as in `expect bad [hang]`, taken from PTX's text, never from
+  a model's verdict. `unseen`: never observed, where PTX's text is open either way,
   or silent and the hardware test's positive control fired. The departures named after `departs` are those that give
   the expectation up, each a departure's ID (`D<n>` or `D-<NAME>`) with an entry in the build's `Lachesis/SURFACE.md`
   (`isDeparture`); otherwise `evtchk` marks the file `NOTCOV`. The runner cannot check that a departure explains a
   loss, so naming one changes no mark: a decided loss on the `expect` line keeps its `FAIL`, and its verdict says
   `departs D-UNF (may explain, not checked)` where the line names D-UNF and the program has an unfused operation
   (`markOf`). A departure named on a passing expectation is reported `stale`.
-- `program clean|bad` (optional): the program's verdict over all its runs. It is written only where PTX's text decides
-  it, with its reason and `S:` lines in a `note`, never from a model's verdict: `bad` when some run has a data race
-  (S:7116–7119) or another fault PTX names, `clean` when none does. `expect bad` already states `program bad`.
+- `program clean|bad [KIND, …]` (optional): the program's verdict over all its runs. It is written only where PTX's
+  text decides it, with its reason and `S:` lines in a `note`, never from a model's verdict: `bad` when some run has a
+  data race (S:7116–7119) or another fault PTX names, with its kinds as `expect bad` takes them, `clean` when none
+  does. `expect bad` already states `program bad`.
 - `grid X Y Z`, `block N`, `cluster X Y Z`, `arch N`: the launch (defaults 1, 1, 1; `grid N` and `cluster N` are
   `N 1 1`), its clusters blocks of CTAs tiling the grid (`Front.Clusters`), and the device's architecture (default 103,
   the B300's, `Env.b300`, D15). A cluster of one CTA means no cluster dimension (`LitmusFile.buildLaunch`).
@@ -69,35 +72,66 @@ open Front
 The lines the front end skips (`Front.readHeader`), read here: what the test expects (`expect`, `program`) and the
 outcome it asks about (`reads`, `final`, `values`). -/
 
-/-- An outcome's expectation (the `expect` line). -/
+/-- The fault kinds a verdict names (`verdictOfFound`): the checker's (`Check.Wit.faults`), a hang and an undefined
+program. -/
+def faultKinds : List String :=
+  ["race", "lifetime", "window", "invalid", "nc", "leftover", "leak", "try_cancel", "hang", "undefined"]
+
+#guard faultKinds.all fun k => ["hang", "undefined"].contains k ||
+  ((include_str "Check.lean").splitOn s!"then [\"{k}\"]").length > 1
+
+/-- A `bad` line's fault kinds as written after it: none, or `[KIND, …]`. -/
+def kindsText (ks : List String) : String := if ks.isEmpty then "" else s!" [{", ".intercalate ks}]"
+
+/-- An outcome's expectation (the `expect` line); `bad` with the fault kinds it names (`shows`), none where any fault
+will do. -/
 inductive LitmusExpect
-  | allowed | forbidden | bad | unseen
+  | allowed | forbidden | bad (kinds : List String) | unseen
   deriving DecidableEq, Repr, Inhabited
 
 def LitmusExpect.print : LitmusExpect → String
-  | .allowed => "allowed" | .forbidden => "forbidden" | .bad => "bad" | .unseen => "unseen"
+  | .allowed => "allowed" | .forbidden => "forbidden" | .bad ks => "bad" ++ kindsText ks | .unseen => "unseen"
 
-def LitmusExpect.all : List LitmusExpect := [.allowed, .forbidden, .bad, .unseen]
+def LitmusExpect.all : List LitmusExpect := [.allowed, .forbidden, .bad [], .unseen]
 
-/-- A whole-program verdict, optional. -/
+/-- A whole-program verdict, optional; `bad` with the fault kinds it names, as `LitmusExpect.bad`. -/
 inductive LitmusProgVerdict
-  | clean | bad
+  | clean | bad (kinds : List String)
   deriving DecidableEq, Repr, Inhabited
 
 def LitmusProgVerdict.print : LitmusProgVerdict → String
-  | .clean => "clean" | .bad => "bad"
+  | .clean => "clean" | .bad ks => "bad" ++ kindsText ks
 
-def LitmusProgVerdict.all : List LitmusProgVerdict := [.clean, .bad]
+def LitmusProgVerdict.all : List LitmusProgVerdict := [.clean, .bad []]
+
+/-- The fault kinds a `bad` expectation names, the program's (`expect bad`'s and `program bad`'s): what the verdict
+must show where the mark reads the program's verdict (`needsProg`). -/
+def kindsOf (e : LitmusExpect) (p : Option LitmusProgVerdict) : List String :=
+  ((match e with | .bad ks => ks | _ => []) ++ match p with | some (.bad ks) => ks | _ => []).eraseDups
 
 /-! `find? (·.print == w)` takes the first match: each list's spellings are distinct, and each list holds every value of
-its type. -/
+its type, `bad` naming no kinds; the kinds are read after the word (`readKinds`). -/
 
 #guard (LitmusExpect.all.map (·.print)).Nodup
 #guard (LitmusProgVerdict.all.map (·.print)).Nodup
 
-theorem expect_all (e : LitmusExpect) : e ∈ LitmusExpect.all := by cases e <;> decide
+theorem expect_all (e : LitmusExpect) : e ∈ LitmusExpect.all ∨ ∃ ks, e = .bad ks := by
+  cases e <;> simp [LitmusExpect.all]
 
-theorem verdict_all (v : LitmusProgVerdict) : v ∈ LitmusProgVerdict.all := by cases v <;> decide
+theorem verdict_all (v : LitmusProgVerdict) : v ∈ LitmusProgVerdict.all ∨ ∃ ks, v = .bad ks := by
+  cases v <;> simp [LitmusProgVerdict.all]
+
+/-- The fault kinds `[KIND, …]` opening the words `ws` after a `bad`, each one of `faultKinds` and none twice, and the
+words after them; none where `ws` does not open with `[`. -/
+def readKinds (ws : List String) : Except String (List String × List String) :=
+  if !(ws.head?.any (·.startsWith "[")) then pure ([], ws) else
+  match ws.findIdx? (·.endsWith "]") with
+  | none => throw s!"unclosed fault kinds `{" ".intercalate ws}`"
+  | some n =>
+    let text := " ".intercalate (ws.take (n + 1))
+    let ks := ((text.drop 1).dropEnd 1).toString.splitOn "," |>.map (·.trimAscii.toString)
+    if ks.all faultKinds.contains && ks.eraseDups.length == ks.length then pure (ks, ws.drop (n + 1))
+    else throw s!"bad fault kinds `{text}`: each one of {faultKinds}, none twice"
 
 /-- A litmus file's header lines, the unindented ones (`Front.lineOf`), each with its words. -/
 def headerLines (text : String) : List (String × List String) :=
@@ -109,14 +143,19 @@ def headerLines (text : String) : List (String × List String) :=
 `unseen` with none, and none): what marks a file the front end refuses (`judgeRefused`) and one it reads (`testOf`). -/
 def expectLines (text : String) : Except String (LitmusExpect × List String × Option LitmusProgVerdict) :=
   (headerLines text).foldlM (fun (e, ds, p) (line, ws) => match ws with
-    | "expect" :: w :: rest => match LitmusExpect.all.find? (·.print == w), rest with
-      | some x, [] => pure (x, [], p)
-      | some x, "departs" :: d :: ds => pure (x, d :: ds, p)
-      | none, _ => throw s!"bad expect {w}"
-      | some _, _ => throw s!"unknown litmus line `{line}`"
-    | ["program", w] => match LitmusProgVerdict.all.find? (·.print == w) with
-      | some x => pure (e, ds, some x)
-      | none => throw s!"bad program {w}"
+    | "expect" :: w :: rest => do
+      let some x := LitmusExpect.all.find? (·.print == w) | throw s!"bad expect {w}"
+      let (x, rest) ← if x == .bad [] then (fun (ks, r) => (.bad ks, r)) <$> readKinds rest else pure (x, rest)
+      match rest with
+      | [] => pure (x, [], p)
+      | "departs" :: d :: ds => pure (x, d :: ds, p)
+      | _ => throw s!"unknown litmus line `{line}`"
+    | "program" :: w :: rest => do
+      let some x := LitmusProgVerdict.all.find? (·.print == w) | throw s!"bad program {w}"
+      match x, ← readKinds rest with
+      | .bad _, (ks, []) => pure (e, ds, some (.bad ks))
+      | .clean, ([], []) => pure (e, ds, some .clean)
+      | _, _ => throw s!"unknown litmus line `{line}`"
     | "expect" :: _ | "program" :: _ => throw s!"unknown litmus line `{line}`"
     | _ => pure (e, ds, p)) (.unseen, [], none)
 
@@ -240,12 +279,16 @@ def Mark.both : Mark → Mark → Mark
   | .miss, _ | _, .miss => .miss
   | m, _ => m
 
+/-- Whether a verdict shows the fault kinds `ks` a `bad` line names: it is bad, each kind among its faults. -/
+def Verdict.shows (v : Verdict) (ks : List String) : Bool := v.bad && ks.all v.faults.contains
+
 /-- When each expectation passes. `allowed`: the outcome is admitted (faulting or not), the program is judged to hang,
 or the program is refused. `forbidden`: no admitted realization has the outcome; otherwise a completeness `MISS`, a
-refusal included. `bad`: the program is bad or refused. `unseen`: always. A `program` line is scored as well:
-`program bad` passes when the program is bad or refused and fails otherwise; `program clean` passes when it is clean
-and is a `MISS` when bad or refused. A test's mark is the worse of its parts, and an undecided verdict is a failure. A
-program the front end refuses is therefore `REFUSED`, or `REFUSED-MISS` under `forbidden` or `program clean`. -/
+refusal included. `bad`: the program is bad with every fault kind the line names (`Verdict.shows`), or refused.
+`unseen`: always. A `program` line is scored as well: `program bad` passes as `expect bad` does and fails otherwise;
+`program clean` passes when the program is clean and is a `MISS` when bad or refused. A test's mark is the worse of its
+parts, and an undecided verdict is a failure. A program the front end refuses is therefore `REFUSED`, or `REFUSED-MISS`
+under `forbidden` or `program clean`. -/
 def judgeRefused (e : LitmusExpect) (p : Option LitmusProgVerdict) : Mark :=
   if e == .forbidden || p == some .clean then .refusedMiss else .refusedPass
 
@@ -256,11 +299,11 @@ def judge (e : LitmusExpect) (p : Option LitmusProgVerdict) (v : Verdict) : Mark
   let outcome : Mark := match e with
     | .allowed => if v.admits || v.faults.contains "hang" then .pass else .fail
     | .forbidden => if v.admits then .miss else .pass
-    | .bad => if v.bad then .pass else .fail
+    | .bad ks => if v.shows ks then .pass else .fail
     | .unseen => .pass
   let program : Mark := match p with
     | none => .pass
-    | some .bad => if v.bad then .pass else .fail
+    | some (.bad ks) => if v.shows ks then .pass else .fail
     | some .clean => if v.bad then .miss else .pass
   outcome.both program
 
@@ -422,29 +465,33 @@ admits it), after any of these but an open stall search. -/
 def outcomeOpen (r : Found Reg) : Bool :=
   !(verdictOfFound r).admits && (r.gap.isSome || r.sourceSample || r.opened || r.untried || r.torn || r.polled || r.unrun || r.stopped)
 
-/-- The program's verdict is open unless bad (a fault, a hang or an undefined run found), after any early end
-(`outcomeOpen`), an open stall search included. -/
-def programOpen (r : Found Reg) : Bool := !(verdictOfFound r).bad && (r.why.isSome || r.stopped)
+/-- The program's verdict, as a `bad` line naming the fault kinds `ks` reads it (none for `program clean`), is open
+unless it shows them (`Verdict.shows`: a fault, a hang or an undefined run found, of each kind named), after any early
+end (`outcomeOpen`), an open stall search included. -/
+def programOpen (ks : List String) (r : Found Reg) : Bool :=
+  !(verdictOfFound r).shows ks && (r.why.isSome || r.stopped)
 
 /-- A test's mark needs the program's verdict: a `bad` expectation or a `program` line. -/
-def needsProg (e : LitmusExpect) (p : Option LitmusProgVerdict) : Bool := e == .bad || p.isSome
+def needsProg (e : LitmusExpect) (p : Option LitmusProgVerdict) : Bool := e matches .bad _ || p.isSome
 
 /-- Whether the stall searches can bear on a test's mark (`searchOf`'s `progress`). They can in three cases. The mark
-needs the program's verdict and nothing found has decided it (a fault, a hang or an undefined run; once one is found,
-a hang adds nothing the mark reads). The expectation is `allowed`, the outcome is not admitted and no hang was found:
-such an outcome still passes if the program may hang (`judge`), which the stall searches decide. No complete run was
-found (`Found.unrun`): a hang is then the reason a decided mark needs. -/
+needs the program's verdict and nothing found has decided it (a fault, a hang or an undefined run, of each kind the
+`bad` lines name, `kindsOf`; once that is found, a hang adds nothing the mark reads). The expectation is `allowed`,
+the outcome is not admitted and no hang was found: such an outcome still passes if the program may hang (`judge`),
+which the stall searches decide. No complete run was found (`Found.unrun`): a hang is then the reason a decided mark
+needs. -/
 def progOf (e : LitmusExpect) (p : Option LitmusProgVerdict) (r : Found Reg) : Bool :=
   let v := verdictOfFound r
-  needsProg e p && !v.bad || e == .allowed && !v.admits && !r.hangs || r.unrun
+  needsProg e p && !v.shows (kindsOf e p) || e == .allowed && !v.admits && !r.hangs || r.unrun
 
 /-- Whether what was found decides the test's mark (`markOf`), so that the search may stop. Where the mark reads
-whether the program is bad (a `bad` expectation or a `program` line), a fault, a hang or an undefined run must be found.
-And the outcome must be admitted, or under `allowed` a hang found (`judge`), except under `bad`, whose mark does not
-read the outcome; its line then reads "outcome not found" where the search stopped first (`outcomeOpen`). -/
+whether the program is bad (a `bad` expectation or a `program` line), a fault, a hang or an undefined run must be found,
+of each kind the `bad` lines name (`kindsOf`). And the outcome must be admitted, or under `allowed` a hang found
+(`judge`), except under `bad`, whose mark does not read the outcome; its line then reads "outcome not found" where the
+search stopped first (`outcomeOpen`). -/
 def needOf (e : LitmusExpect) (p : Option LitmusProgVerdict) (r : Found Reg) : Bool :=
   let v := verdictOfFound r
-  (e == .bad || v.admits || e == .allowed && r.hangs) && (!needsProg e p || v.bad)
+  (e matches .bad _ || v.admits || e == .allowed && r.hangs) && (!needsProg e p || v.shows (kindsOf e p))
 
 /-- The waits each lane of a paired allocator instruction tries, in order (`Search.peerWaits`). Waiting comes first
 where the search seeks a hang (the full search, or a mark that reads the program's verdict). Running on comes first
@@ -518,7 +565,8 @@ def summary (text : String) (progs : Nat := 64) : Option (List String × Bool) :
   | _ => none
 
 /-- A search's mark and verdict text. `allowed` and `forbidden` read `outcomeOpen`; `bad` and a `program` line read
-`programOpen`. `bad` asks for a witness, so a retained unchecked fault, hang or undefined run suffices. `unseen` asserts
+`programOpen`, each for the fault kinds it names. `bad` asks for a witness, so a retained unchecked fault, hang or
+undefined run suffices, one of each kind named. `unseen` asserts
 no outcome, so it reads only whether the search has a gap (`Found.gap`), not a stop at what it needs (`needOf`); with a
 `program` line, though, a checked fault, hang or undefined run (`badChecked`) lets that line decide despite a gap. An
 open part reads "no fault found" or "outcome not found". Under `allowed`, an admitted outcome or a hang decides
@@ -539,9 +587,9 @@ def markOf (T : Test) (r : Found Reg)
     | .allowed => outcomeOpen r && !r.hangs
     | .forbidden => outcomeOpen r
     | .unseen => r.gap.isSome && !(p.isSome && badChecked)
-    | .bad => false
-  let progOpen := programOpen r
-  let expectOpen := if e == .bad then progOpen else outOpen
+    | .bad _ => false
+  let progOpen := programOpen (match p with | some (.bad ks) => ks | _ => []) r
+  let expectOpen := match e with | .bad ks => programOpen ks r | _ => outOpen
   let expectation := judge e none { v with decided := !expectOpen }
   let departs := expectation == .fail && !expectOpen && T.departs.contains unfusedDeparture && T.R.warned.unfused > 0
   let program := if p.isNone then .pass else judge .unseen p { v with decided := !progOpen }

@@ -4,7 +4,7 @@ status PTX
 note One warp, lanes 0 and 1 running one body (lane 1 branches to W0). Lane 0 fills the shared operands, fences the proxy, allocates, and issues one tcgen05.mma (cta_group::1, kind::f16) into the allocation; lane 1 issues the tcgen05.commit to bar (count 1); both wait on bar, run the after-fence and tcgen05.ld D. Lane 1's commit tracks no operation of lane 0's, so bar's phase may complete before the MMA writes D: lane 0's load races with the MMA (S:45128-45134).
 note Judged bad [race] at ccab04622 (helper h5, progs/h5/u01, 3.7 s). Its twin (lane 0 commits) is not claimed: the checker did not decide it within 600 s.
 note Teardown: bar.warp.sync 0xffffffff after tcgen05.wait::ld orders lane 1's completed tcgen05.ld before lane 0's tcgen05.dealloc (S:26861-26863; D-TL).
-expect bad
+expect bad [race]
 block 32
 decl .global .u32 out;
 local .shared .align 1024 .b8 matrix[128];

@@ -1,0 +1,11 @@
+name A relaxed .gpu store and a relaxed .cta load of one word in two CTAs race: the load's scope misses the storing thread
+records PTX S:7099-7106, S:7117-7119
+status PTX: morally strong needs "each operation is strong and specifies a scope that includes the thread executing the other operation" (S:7102-7103); the load's .cta scope does not include thread 0 of the other CTA, so the two conflicting accesses, unordered by causality, are in a data race (S:7117-7119)
+note The store's .gpu scope includes the loading thread; only the load's scope misses. It separates a reading that checks the condition in one direction only. mp-release-cta-acquire-gpu-cross-cta has the scopes the other way round, which either direction catches.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+thread 0 0
+  st.relaxed.gpu.global.u32 [x], 1;
+thread 1 0
+  ld.relaxed.cta.global.u32 %r0, [x];

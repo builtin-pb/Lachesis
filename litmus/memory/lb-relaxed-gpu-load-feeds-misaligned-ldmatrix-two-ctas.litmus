@@ -2,7 +2,7 @@ name Load buffering across two CTAs makes the row address s + x of a one-lane ld
 records none (a check construction, no hardware run). PTX S:7506-7533 (load buffering), S:34919-34924 (natural alignment of ldmatrix rows).
 status PTX S:7506-7533, S:34919-34924
 note As in mlc-ai/tx-verify#9 arm 2, T0's independent store to y can supply T1's load, whose result T1 copies to x. Replace the shared store with ldmatrix and zero both rows before reading x. At x = 1 the meeting records the misaligned offer and fails its checks. D-UB keeps the meeting and the already issued store to y. The aligned twin uses s + 16*x.
-expect bad
+expect bad [undefined]
 grid 2
 decl .global .u8 x;
 decl .global .u8 y;

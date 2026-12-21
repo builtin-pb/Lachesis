@@ -2,7 +2,7 @@ name ld.acquire spin whose body mutates its outer target register exits on flag 
 records PTX S:6945-6958, S:7116-7119, S:26343-26353
 status PTX
 note Separating twin of spin-acquire-outer-reg-target-orders-forbidden.litmus for the plausible wrong reading "permit outer registers in a spin body without requiring them to be unmodified by the body". Because `xor.b32 %r9, %r9, 1` flips `%r9` from `1` to `0` on trip 1, polling initial `flag == 0` satisfies `%r1 == %r9` (`0 == 0`) immediately before thread 0 publishes `flag = 1`, racing `ld.global [data]` against `st.global [data], 1` (`bad [race]`), while bounding the `flag == 1` run to two trips (`1 -> 0 -> 1`, in place of `sub.u32 %r9, %r9, 1`'s `2^32` states).
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 data;
 decl .global .u32 flag;

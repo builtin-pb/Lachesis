@@ -3,7 +3,7 @@ records PTX S:7147-7151 (release pattern), S:7184-7186 (a strong read then an ac
 status PTX
 note Control twin of litmus/memory/mp-nc-flag-fence-acq-rel-stale.litmus, replacing ld.global.nc.u32 with ld.relaxed.gpu.global.u32. Whenever thread 1's relaxed .gpu load of f reads 1 from thread 0's st.release.gpu, the load and fence.acq_rel.gpu form an acquire pattern at .gpu scope that synchronizes with the release (S:7184-7186, S:7278-7280), ordering st [x], 1 before ld [x] in causality order and forbidding reads 1 1 0 (S:7576-7577).
 expect forbidden
-program bad
+program bad [race]
 note Program bad (PTX): in the run where ld.relaxed.gpu.global reads f's initial 0, nothing synchronizes (S:7278-7280), and thread 1's weak ld of x races with thread 0's weak st of x (S:7116-7119, as in litmus/memory/mp-release-acquire-gpu.litmus).
 grid 2
 decl .global .u32 x;

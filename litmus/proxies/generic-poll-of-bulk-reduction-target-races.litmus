@@ -2,7 +2,7 @@ name A generic relaxed polling loop on a global word that a bulk reduction (asyn
 records PTX S:7343-7354 (proxy-preserved base causality), S:7116-7119 (data race), S:21425-21460 (cp.reduce.async.bulk), S:20841-20843
 status PTX
 note Thread 0 stores 1s to its shared buffer, fences the proxy, and issues cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 of 16 bytes into out (out[0] becomes 1). Thread 1 (another warp) polls out[0] with ld.relaxed.gpu until it reads 1. The generic polling reads and the async-proxy update of out[0] are of different proxies and no completion or proxy fence orders them: a data race. Its twin, the reducer waiting for the bulk group and releasing a flag the reader acquires before loading out, is clean (evtchk at ccab04622).
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .u32 out[4];
 local .shared .align 16 .b8 buf[16];

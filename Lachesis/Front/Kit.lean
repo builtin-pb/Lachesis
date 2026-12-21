@@ -185,8 +185,8 @@ def Stmt.of (ts : List Tok) : Option Stmt := do
 
 /-! ## Special registers and scopes -/
 
-/-- The special registers a launch fixes (`Front.launched`), as PTX spells them, each a 32-bit register the launch
-initializes before the thread's first line (S:46520–46522). -/
+/-- The special registers a launch fixes (`Front.launched`), as PTX spells them, each a register of its width
+(`PTX.SReg.width`) the launch initializes before the thread's first line (S:46520–46522). -/
 def launchedNames : List String := launched.map PTX.SReg.print
 
 /-- The special registers `mov` reads as any value of their widths: those PTX lets change while the thread runs, the
@@ -289,6 +289,10 @@ def refuse {α : Type} (what : String) : R α := throw s!"refused: {what}"
 def refuseQ (p : String → Bool) (what : String) : R Unit := do
   if (← getThe Rest).quals.any p then refuse what
 
+/-- Not covered (`NOTCOV`): a form of the entry's instruction the reader does not take, `readStmt` naming the
+statement. -/
+def uncovered {α : Type} : R α := throw "not covered"
+
 /-- At most one qualifier of a set PTX's syntax spells (`.sem = { .relaxed, .acquire }`), each with its meaning. -/
 def one {α : Type} (xs : List (String × α)) : R (Option α) := do
   modifyThe Rest fun r => { r with asked := r.asked.push (xs.map (·.1)) }
@@ -306,9 +310,9 @@ def needs (qs : List String) : R Unit := qs.forM fun q => need q [(q, ())]
 /-- An optional qualifier. -/
 def flag (q : String) : R Bool := do pure (← one [(q, ())]).isSome
 
-/-- Qualifiers `qs`, at most one present, read and given no meaning. `_why` says why, citing PTX or a departure; an
-untrusted lint checks that every call cites an `S:` line or a `D<n>`. -/
-def ignore (qs : List String) (_why : String) : R Unit := do
+/-- Qualifiers `qs`, at most one present, read and given no meaning; the reader's doc, or a comment at the call, says
+why, citing PTX or a departure. -/
+def ignore (qs : List String) : R Unit := do
   let _ ← one (qs.map fun q => (q, ()))
 
 /-- The instruction type and its spelling, one of `xs`: the first type qualifier (`PTX.types`) not yet read, so that two
@@ -521,6 +525,33 @@ def memOf (w : Win) (o : Opd) : R (Src Reg) := do
 
 def mem (w : Win) : R (Src Reg) := do memOf w (← next)
 
+/-- The generic window of state space `s` as the executing CTA reads it (`genericWindow`): where the window begins in the
+space and in the generic space, its size, and the lines that compute the size; none for `.global`, which has no window:
+the generic addresses outside the windows are its own (S:5657–5658). `own` is the executing CTA's part of the cluster's
+shared window (`.shared::cta`, `Src.shared`; S:3285–3286); else `.shared`'s window is the cluster's: one CTA's part for
+each of its `%cluster_nctarank` CTAs (S:47253–47254), read at the step, since the launch, not the text, gives the cluster
+(`KLaunch.cluster`; `launchedUsedOf` gives the register its slot). -/
+def windowOf (s : Space) (own : Bool) : R (Option (Src Reg × Src Reg × Src Reg × List (Instr Reg))) := do
+  let some (b, z) := genericWindow 1 s | pure none
+  if own then return some (Src.shared 0, Src.shared b, .imm z, [])
+  if s != .shared then return some (.imm 0, .imm b, .imm z, [])
+  let some k := (← read).sreg PTX.SReg.clusterNctarank.print |
+    throw "a .shared::cluster window with no %cluster_nctarank slot (launchedUsedOf)"
+  let n ← freshReg
+  pure (some (.imm 0, .imm b, .reg n, [.alu (.mulLo 64) n [.reg (← regOf k), .imm z]]))
+
+/-- The lines of `cvta` and `cvta.to` (S:19528–19614) setting a destination to the 64-bit address `a` converted from a
+state space's window `win` (`windowOf`) to its generic window, `toS` the reverse: `a`'s offset in the one at the same
+offset in the other (S:5658–5661). An `a` outside the window, where PTX leaves the result undefined (S:19565–19577),
+gives the address `2^31` past the result window's start. With no window (`.global`), `a` itself. -/
+def cvtaInto (toS : Bool) (win : Option (Src Reg × Src Reg × Src Reg × List (Instr Reg))) (a : Src Reg) :
+    R (Reg → List (Instr Reg)) := do
+  let some (space, generic, size, sized) := win | pure fun d => [.alu .mov d [a]]
+  let (o, p) := if toS then (generic, space) else (space, generic)
+  let (off, inside, res) := (← freshReg, ← freshReg, ← freshReg)
+  pure fun d => sized ++ [.alu (.sub 64) off [a, o], .alu (.setp .lt 64 false) inside [.reg off, size],
+    .alu .selp res [.reg off, .imm (2 ^ 31), .reg inside], .alu (.add 64) d [.reg res, p]]
+
 /-- The bytes, from byte `k` on, of the call's frame variable (`Bind.frame`) an address `[x]` (from byte 0) or `[x+k]`
 names (S:5580–5594); none where it names none, or there is no operand. -/
 def frameAt? : Option Opd → R (Option (List Reg))
@@ -557,10 +588,15 @@ def vecOf (n : Nat) : Opd → R (List Opd)
   | .vec xs => if xs.length == n then pure xs else throw s!"a vector of {xs.length}, not {n}"
   | a => if n == 1 then pure [a] else throw "a vector expected"
 
-/-- A source that may be a launched special register (`Names.sreg`; `mov` and `cvt` read them, S:46520–46521). -/
+/-- A source that may be a launched special register (`Names.sreg`; `mov` and `cvt` read them, S:46520–46521), read
+at its own width (`PTX.SReg.width`; ptxas: "Arguments mismatch"). Not read: the legacy narrower reads of `%tid` and
+`%gridid` (S:46623–46625, S:46999–47000). -/
 def srcS (t : PTX.Ty) (o : Opd) : R (Src Reg) := do
   if let .word s := o then
-    if let some id := (← read).sreg s then return .reg (← regOf id)
+    if let some id := (← read).sreg s then
+      if let some r := launched.find? (·.print == s) then
+        if r.width != t.width then throw s!"{s} is read at {r.width} bits"
+      return .reg (← regOf id)
   srcOf t o
 
 /-- A membermask is a 32-bit integer (`shfl.sync` S:17328, `bar.warp.sync` S:26856, `vote.sync` S:28386, `redux.sync`
@@ -587,14 +623,15 @@ def label : R String := do
 
 /-- What a statement reads as: the lines the thread runs (an instruction with the lines it needs before and after it),
 a branch to a label or through a `.branchtargets` table (S:26343–26406), resolved where the program's labels are
-placed, an mbarrier query with its `.sem.scope` (S:29945–29951), whose meaning is its loop's (`Loop.lean`), or a
-return, which resumes the caller after its call (`readBody`) and in an entry exits the thread (S:26549, S:26558;
-`bodyLines`). -/
+placed, an mbarrier query with its `.sem.scope` (S:29945–29951), whose meaning is its loop's (`Loop.lean`), after the
+register lines `ls` computing its address, or a return, which resumes the caller after its call (`readBody`) and in an
+entry exits the thread (S:26549, S:26558; `bodyLines`). -/
 inductive Out
   | ins (is : List (Instr Reg))
   | bra (l : String)
   | brx (idx : Reg) (table : String)
-  | query (o : Rd) (sc : Scope) (d : Reg) (a : Src Reg) (ph : Phase) (par : Src Reg) (hint : Option (Src Reg))
+  | query (ls : List (Instr Reg)) (o : Rd) (sc : Scope) (d : Reg) (a : Src Reg) (ph : Phase) (par : Src Reg)
+      (hint : Option (Src Reg))
   | ret
   deriving Repr
 
@@ -624,7 +661,8 @@ S:22481–22486, `cp.reduce.async.bulk.tensor` S:22742–22747, `cp.async.bulk.p
 S:22915–22920, `atom` S:27522–27531, `red` S:27925–27934). The rest is
 read as the statement without the hint, after a line that checks the policy (`Instr.policy`, D-POL). -/
 def readStmt (table : List (String × Form)) (E : Names) (st : Stmt) : DM (Guard Reg × Out × Rest) := do
-  let some (f, qs) := lookupForm table st.op | throw s!"not in the table: {".".intercalate st.op}"
+  let op := ".".intercalate st.op
+  let some (f, qs) := lookupForm table st.op | throw s!"not in the table: {op}"
   let hinted := qs.contains "L2::cache_hint"
   let g : Guard Reg ← match st.guard with
     | some (p, pos) => do pure (some ((← ((regNamed (· == .pred) p).run E).run' { quals := [], opds := [] }).1, pos))
@@ -639,13 +677,13 @@ def readStmt (table : List (String × Form)) (E : Names) (st : Stmt) : DM (Guard
   let (o, r) ← tryCatch ((read.run { E with guarded := st.guard.isSome }).run
       { quals := qs.erase "L2::cache_hint",
         opds := if hinted then st.opds.dropLast else st.opds }) fun e =>
-    throw s!"{e}: `{".".intercalate st.op}`"
+    throw s!"{e}: `{op}`"
   match g, o with
   | some _, .ins [] =>
-    throw s!"refused: a predicated statement that lowers to no instruction (its guard reads its predicate, S:7742-7745): `{".".intercalate st.op}`"
+    throw s!"refused: a predicated statement that lowers to no instruction (its guard reads its predicate, S:7742-7745): `{op}`"
   | some (p, _), .ins is =>
     if is.dropLast.any fun | .alu _ d _ => d == p | _ => false then
-      throw s!"refused: a predicated statement writing its guard before another destination (the guard is read once, S:7741-7745): `{".".intercalate st.op}`"
+      throw s!"refused: a predicated statement writing its guard before another destination (the guard is read once, S:7741-7745): `{op}`"
     else pure (g, o, r)
   | _, _ => pure (g, o, r)
 

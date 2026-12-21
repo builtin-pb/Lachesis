@@ -3,7 +3,7 @@ records Contrast of tcgen05/paired-follower-ld-wait-ld-default-remote-arrive-unf
 status PTX racy · not run on hardware
 note Program, setup, teardown and simplifications as the contrasted test's, except the follower's arrive is mbarrier.arrive.release.cluster.shared::cluster and the leader's wait loop is mbarrier.try_wait.parity.acquire.cluster.shared::cta. Outcome: the follower's completed load reads the next MMA's 0x41800000.
 note Bad: the arrive and the wait are now morally strong (S:7099-7104), so their release and acquire patterns synchronize (S:7278-7280), but no tcgen05.fence::after_thread_sync orders the leader's MMA after its wait (S:41264-41265, S:45059-45062), and no tcgen05.fence::before_thread_sync orders the follower's load before its arrive (S:41261-41262). The load and the MMA's write of the same cell are conflicting Tensor Memory accesses that nothing orders (S:41249-41250, S:41024-41026), so they race (S:7116-7119).
-expect bad
+expect bad [race]
 note Checker (evtchk; Model, Front and Tools as origin/reset 9ce363dc2a): `bad [race]`, unchecked (a grant's or free's cells the search's program trims), 116 s, in the search's first execution. The model counts both missing fences: no program order carries into the MMA except through the after-fence, nor out of the load except through the before-fence (`CausalPo`, D-ORD). The race is the follower's load against the leader's MMA write, placed by the contrasted test's note.
 grid 2
 cluster 2

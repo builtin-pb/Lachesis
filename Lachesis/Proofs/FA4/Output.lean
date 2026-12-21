@@ -16,7 +16,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {t t' k k' u u' n j j' : Nat} {m : Tmap}
 theorem Tile.axes (hm : Tile m) : ∃ a b c e : Axis, m.axes = [a,b,c,e] ∧
     a.stride = 2 ∧ a.box = 64 ∧ a.step = 1 ∧ b.box = 128 ∧ b.step = 1 ∧
       c.box = 1 ∧ c.step = 1 ∧ e.box = 1 ∧ e.step = 1 := by
-  obtain ⟨hf, h⟩ := hm
+  obtain ⟨hf, h, -⟩ := hm
   obtain ⟨a, as, ea, ha, h⟩ := List.map_eq_cons_iff.mp h
   obtain ⟨b, bs, eb, hb, h⟩ := List.map_eq_cons_iff.mp h
   obtain ⟨c, cs, ec, hc, h⟩ := List.map_eq_cons_iff.mp h

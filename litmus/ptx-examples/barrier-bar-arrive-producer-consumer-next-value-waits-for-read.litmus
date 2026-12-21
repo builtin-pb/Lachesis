@@ -1,0 +1,24 @@
+name bar's producer/consumer example, the reversed roles: the producer's bar.sync 1,64 waits for the consumer's bar.arrive 1,64, so the next value it stores into the shared slot never reaches the consumer's earlier read
+records PTX S:26817-26837 (the example), S:26743-26746 (the roles reversed on a second barrier: the producer waits for the resource to be consumed), S:26712-26722 (a read has been performed when it can no longer be modified by another participant)
+status PTX
+note PTX: "Once the data returns from memory, the producer must wait until the consumer signals that it has read the value from the shared memory location" (S:26819-26822); "A memory read ... has been performed when the value read has been transmitted from memory and cannot be modified by another thread participating in the barrier" (S:26718-26719).
+note Simplifications: as barrier-bar-arrive-producer-consumer-reads-produced-value (block 64, lane 0 of each warp), and PTX's "..." after the producer's bar.sync 1,64 is realized as storing the value it loaded from global (2) into buf, the next produced value.
+note Outcome: the consumer's load returns 2, the next value.
+expect forbidden
+program clean
+note Program clean (PTX): the consumer's load is performed when barrier 1 completes (S:26712-26719) and the producer's second store follows its bar.sync 1,64; the first store is performed before the load by barrier 0.
+block 64
+decl .global .u32 nxt = 2;
+local .shared .align 4 .u32 buf;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.u32 [buf], %r1;
+  bar.arrive 0, 64;
+  ld.global.u32 %r1, [nxt];
+  bar.sync 1, 64;
+  st.shared.u32 [buf], %r1;
+thread 0 32
+  bar.sync 0, 64;
+  ld.shared.u32 %r1, [buf];
+  bar.arrive 1, 64;
+reads 1 2

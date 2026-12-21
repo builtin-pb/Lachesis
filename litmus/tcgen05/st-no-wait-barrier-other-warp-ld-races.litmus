@@ -3,7 +3,7 @@ records PTX S:41255-41265 (the tcgen05 fences around a barrier order what has co
 status PTX racy
 note Moved from Tests/Tmem.lean (st_other_warp's last conjunct): its search takes several minutes under the runs search, since a grant covers its cells (Env.span), past the 2 s a Lean test may take. The store, still pending at the barrier, races warp 4's load (which may read the grant's leftover contents) and warp 0's free (and may land on a freed cell, Invalid). Companion of st-barrier-other-warp-ld-reads-store. Wrong reading separated: a barrier ordering a pending store, under which the program is clean.
 note A 512-column grant starts at column 0, so the address is the immediate 0.
-expect bad
+expect bad [race, invalid]
 block 160
 decl .global .u32 out;
 local .shared .align 4 .b32 a;

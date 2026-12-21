@@ -961,6 +961,23 @@ theorem no_restricted : ∀ e, ¬(𝕏).IsRestrictedFence e := by
     rcases ev_cases hph hcan hx with ⟨-, -, -, -, ⟨s, v, h⟩ | ⟨s, n, h⟩ | ⟨v, h⟩⟩ | ⟨-, -, -, ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ |
       ⟨-, -, h⟩ | ⟨-, -, h⟩⟩ <;> cases h
 
+theorem no_grant : ∀ e s, ¬(𝕏).Joins e s := by
+  rintro ⟨n, hg⟩ s ⟨hu, -, -, -, -, t, r, k, -, a, -, he, -⟩
+  cases n with
+  | unit _ _ _ => exact absurd hg (Real.not_unit (units hph hcan))
+  | init l => cases he
+  | own t' i' k' j' =>
+    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hg
+    simp only [Exec.upd?, Exec.acc?, Real.ev_own hg hx] at hu
+    rcases ev_cases hph hcan hx with ⟨-, -, -, hd⟩ | ⟨-, -, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
+      ⟨-, -, rfl⟩⟩
+    · cases x with
+      | acc c =>
+        obtain ⟨fp, a⟩ := c
+        rcases hd.2 with ⟨s, v, rfl⟩ | ⟨s, n, rfl⟩ | ⟨v, rfl⟩ <;> simp at hu
+      | _ => first | simp at hu | simp [Ev.Data] at hd
+    all_goals simp at hu
+
 /-- An observation ranks after what it observes (`Gen.Latest`). -/
 theorem obs_rank {w r : Real.Node runs} (h : (𝕏).Obs w r) : rank runs w < rank runs r := by
   rcases h with h | ⟨h, -⟩
@@ -1124,7 +1141,8 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
     · exact hp
     all_goals simp [Ev.Data] at hdb
   intro h
-  rcases Racer.cause_into T hback hu (no_fresh hph hcan) (no_restricted hph hcan) (by simp only [T]; simp [hpb]) h with
+  rcases Racer.cause_into T hback hpo hu (no_fresh hph hcan) (no_restricted hph hcan) (no_grant hph hcan)
+      (by simp only [T]; simp [hpb]) h with
     hTa | ⟨z, hz, hTz⟩
   · simp only [T] at hTa
     rcases hTa with ⟨hc, h1⟩ | ⟨h0, -⟩

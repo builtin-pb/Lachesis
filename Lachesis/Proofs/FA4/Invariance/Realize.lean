@@ -86,12 +86,12 @@ end Witness
 /-- Every legal approximation function, one that returns an allowed
 result wherever PTX allows one (`Witness.possible` builds one), has a
 complete admitted execution of every contract launch of this decoded
-kernel using it throughout, where the kernel's tile copies read the maps the launch places (`Exist.PlacedMaps`). -/
+kernel using it throughout. -/
 theorem common_choices (hd : decodeKernelText text = .ok d) (hφ : Legal d φ)
-    (hc : Contract ℓ d) (maps : Exist.PlacedMaps (ℓ.prog d)) :
+    (hc : Contract ℓ d) :
     ∃ (E : Type) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E), RunsWith φ ℓ d G ∧ G.Admitted := by
   obtain ⟨a,pa,ok,hex⟩ :=
-    (Witness.invariant (ℓ := ℓ) hφ).complete (Proof.fit hd hc maps) (Witness.empty _) (safe hd hc)
+    (Witness.invariant (ℓ := ℓ) hφ).complete (Proof.fit hd hc) (Witness.empty _) (safe hd hc)
   obtain ⟨hr,E,G,he,ha⟩ := a.sound ok
   choose x hx using pa
   exact ⟨E,G,⟨a.rs,hr,he,fun t => ⟨x t,by rw [(hx t).1]; exact hex t,(hx t).2⟩⟩,ha⟩

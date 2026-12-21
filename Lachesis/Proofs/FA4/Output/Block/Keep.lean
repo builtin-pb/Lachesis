@@ -83,7 +83,7 @@ theorem kept_below_peak (hd : decodeKernelText text = .ok d) (hk : 128 < sk ∧ 
     let ℓ := launch 1 sk 0x3f800000 (fun _ => 0x3000)
     Contract ℓ d ∧ TileInputs ℓ d ∧ seqQ ℓ < 2^31 ∧ seqK ℓ = sk ∧
     (∀ j < seqK ℓ, scale ℓ*size f16 0 ℓ d 0 j 0 0 ≤ 2) ∧
-    (Exist.PlacedMaps (ℓ.prog d) → ∃ runs, (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Runs runs ∧
+    (∃ runs, (ℓ.prog d).Complete runs ∧ (ℓ.prog d).Runs runs ∧
       ∃ (E : Type) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (f : Profile ℓ runs)
           (t : Thread ℓ) (x : ThreadTape d runs t) (b : Block ℓ t.1) (s : Row),
         History d f G ∧ Invariant b f G x s ∧ work ℓ t.1 b.tile = 0 ∧ t.2.val = 0 ∧
@@ -97,10 +97,10 @@ theorem kept_below_peak (hd : decodeKernelText text = .ok d) (hk : 128 < sk ∧ 
     exact Float.f32_one
   have hn : seqK ℓ = sk := by norm_num [seqK,ℓ,launch,arg,List.getD]; omega
   have ht : 0 < tiles ℓ := by norm_num [tiles,ℓ,launch,arg,List.getD]
-  refine ⟨hc,hv,by norm_num [seqQ,ℓ,launch,arg,List.getD],hn,?_,fun maps => ?_⟩
+  refine ⟨hc,hv,by norm_num [seqQ,ℓ,launch,arg,List.getD],hn,?_,?_⟩
   · intro j _
     rw [hs,(inputs_at hd sk j).2]; split <;> norm_num
-  obtain ⟨runs,hcpl,hr,E,G,he,ha⟩ := Proof.realizable hd hc maps
+  obtain ⟨runs,hcpl,hr,E,G,he,ha⟩ := Proof.realizable hd hc
   obtain ⟨f,H,rows⟩ := invariants hd hc hv hr hcpl he ha
   obtain ⟨t,x,_,p,ht,hrw,hp,hpass,hg,s,inv⟩ := rows 0 ht 0 (by decide)
   let z : Fin (keys ℓ) := ⟨keys ℓ-1,by have := hv.counts.1; omega⟩

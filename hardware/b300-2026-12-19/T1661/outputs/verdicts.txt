@@ -1,0 +1,1134 @@
+13.3.73	MODE cp-128x128b column 40, descriptor start S = dynamic base + 0x13f0, LBO 128, SBO 256, no swizzle; 128 rows x 4 words
+13.3.73	INFO cells: 512 labelled (512 from the canonical window), 0 other, 65024 SENT; distinct source words 512 (512 of the canonical window's 512)
+13.3.73	PRED model: 0 of 65536 cells differ
+13.3.73	VERDICT cp-128x128b PASS
+13.3.73	MODE cp-128x256b column 40, descriptor start S = dynamic base + 0x13f0, LBO 128, SBO 256, no swizzle; 128 rows x 8 words
+13.3.73	INFO cells: 1024 labelled (1024 from the canonical window), 0 other, 64512 SENT; distinct source words 1024 (1024 of the canonical window's 1024)
+13.3.73	PRED model: 0 of 65536 cells differ
+13.3.73	VERDICT cp-128x256b PASS
+13.3.73	MODE cp-4x256b column 40, descriptor start S = dynamic base + 0x13f0, LBO 128, SBO 256, no swizzle; 4 rows x 8 words
+13.3.73	INFO cells: 32 labelled (32 from the canonical window), 0 other, 65504 SENT; distinct source words 32 (32 of the canonical window's 32)
+13.3.73	VERDICT cp-4x256b PASS
+13.3.73	MODE cp-64x128b-01_23 column 40, descriptor start S = dynamic base + 0x13f0, LBO 128, SBO 256, no swizzle; 64 rows x 4 words
+13.3.73	INFO cells: 512 labelled (512 from the canonical window), 0 other, 65024 SENT; distinct source words 256 (256 of the canonical window's 256)
+13.3.73	VERDICT cp-64x128b-01_23 PASS
+13.3.73	MODE cp-64x128b-02_13 column 40, descriptor start S = dynamic base + 0x13f0, LBO 128, SBO 256, no swizzle; 64 rows x 4 words
+13.3.73	INFO cells: 512 labelled (512 from the canonical window), 0 other, 65024 SENT; distinct source words 256 (256 of the canonical window's 256)
+13.3.73	VERDICT cp-64x128b-02_13 PASS
+13.3.73	MODE ld-16x128b-x1 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 496 of 512 register halves differ (separated)
+13.3.73	VERDICT ld-16x128b-x1 PASS
+13.3.73	MODE ld-16x128b-x1-pack registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 448 of 512 register halves differ (separated)
+13.3.73	VERDICT ld-16x128b-x1-pack PASS
+13.3.73	MODE ld-16x128b-x2 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 992 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-16x128b-x2 PASS
+13.3.73	MODE ld-16x128b-x2-pack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-16x128b-x2-pack PASS
+13.3.73	MODE ld-16x128b-x4 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 1984 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-16x128b-x4 PASS
+13.3.73	MODE ld-16x128b-x4-pack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-16x128b-x4-pack PASS
+13.3.73	MODE ld-16x128b-x64 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 31744 of 32768 register halves differ (separated)
+13.3.73	VERDICT ld-16x128b-x64 PASS
+13.3.73	MODE ld-16x128b-x64-pack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+13.3.73	VERDICT ld-16x128b-x64-pack PASS
+13.3.73	MODE ld-16x128b-x8 registers 16 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 4096 register halves differ
+13.3.73	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 3968 of 4096 register halves differ (separated)
+13.3.73	VERDICT ld-16x128b-x8 PASS
+13.3.73	MODE ld-16x128b-x8-pack registers 16 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 4096 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 4032 of 4096 register halves differ (separated)
+13.3.73	VERDICT ld-16x128b-x8-pack PASS
+13.3.73	MODE ld-16x256b-x1 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 512 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-16x256b-x1 PASS
+13.3.73	MODE ld-16x256b-x1-pack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-16x256b-x1-pack PASS
+13.3.73	MODE ld-16x256b-x2 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 1024 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-16x256b-x2 PASS
+13.3.73	MODE ld-16x256b-x2-pack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-16x256b-x2-pack PASS
+13.3.73	MODE ld-16x256b-x32 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 16384 of 32768 register halves differ (separated)
+13.3.73	VERDICT ld-16x256b-x32 PASS
+13.3.73	MODE ld-16x256b-x32-pack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+13.3.73	VERDICT ld-16x256b-x32-pack PASS
+13.3.73	MODE ld-16x256b-x4 registers 16 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 4096 register halves differ
+13.3.73	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 2048 of 4096 register halves differ (separated)
+13.3.73	VERDICT ld-16x256b-x4 PASS
+13.3.73	MODE ld-16x256b-x4-pack registers 16 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 4096 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 4032 of 4096 register halves differ (separated)
+13.3.73	VERDICT ld-16x256b-x4-pack PASS
+13.3.73	MODE ld-16x256b-x8 registers 32 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 8192 register halves differ
+13.3.73	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 4096 of 8192 register halves differ (separated)
+13.3.73	VERDICT ld-16x256b-x8 PASS
+13.3.73	MODE ld-16x256b-x8-pack registers 32 span 128 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 384, w3 lane +16 col 384 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 8192 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 8128 of 8192 register halves differ (separated)
+13.3.73	VERDICT ld-16x256b-x8-pack PASS
+13.3.73	MODE ld-16x32bx2-x128-pack-s256 registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 32640 of 32768 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x128-pack-s256 PASS
+13.3.73	MODE ld-16x32bx2-x128-s128 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT lane l/2, half l%2: 30720 of 32768 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x128-s128 PASS
+13.3.73	MODE ld-16x32bx2-x128-s256 registers 128 span 384 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 128, w3 lane +16 col 128 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT lane l/2, half l%2: 30720 of 32768 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x128-s256 PASS
+13.3.73	MODE ld-16x32bx2-x1-pack-s2 registers 1 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x1-pack-s2 PASS
+13.3.73	MODE ld-16x32bx2-x1-pack-s4 registers 1 span 6 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x1-pack-s4 PASS
+13.3.73	MODE ld-16x32bx2-x1-s1 registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT lane l/2, half l%2: 240 of 256 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x1-s1 PASS
+13.3.73	MODE ld-16x32bx2-x1-s2 registers 1 span 3 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT lane l/2, half l%2: 240 of 256 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x1-s2 PASS
+13.3.73	MODE ld-16x32bx2-x2-pack-s4 registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x2-pack-s4 PASS
+13.3.73	MODE ld-16x32bx2-x2-pack-s8 registers 2 span 12 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x2-pack-s8 PASS
+13.3.73	MODE ld-16x32bx2-x2-s2 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT lane l/2, half l%2: 480 of 512 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x2-s2 PASS
+13.3.73	MODE ld-16x32bx2-x2-s4 registers 2 span 6 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT lane l/2, half l%2: 480 of 512 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x2-s4 PASS
+13.3.73	MODE ld-16x32bx2-x4-pack-s16 registers 4 span 24 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 488, w3 lane +16 col 488 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x4-pack-s16 PASS
+13.3.73	MODE ld-16x32bx2-x4-pack-s8 registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x4-pack-s8 PASS
+13.3.73	MODE ld-16x32bx2-x4-s4 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT lane l/2, half l%2: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x4-s4 PASS
+13.3.73	MODE ld-16x32bx2-x4-s8 registers 4 span 12 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT lane l/2, half l%2: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x4-s8 PASS
+13.3.73	MODE ld-16x32bx2-x8-pack-s16 registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x8-pack-s16 PASS
+13.3.73	MODE ld-16x32bx2-x8-pack-s32 registers 8 span 48 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 464, w3 lane +16 col 464 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x8-pack-s32 PASS
+13.3.73	MODE ld-16x32bx2-x8-s16 registers 8 span 24 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 488, w3 lane +16 col 488 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT lane l/2, half l%2: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x8-s16 PASS
+13.3.73	MODE ld-16x32bx2-x8-s8 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT lane l/2, half l%2: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-16x32bx2-x8-s8 PASS
+13.3.73	MODE ld-16x64b-x128 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT lane l/2, column l%2 + 2j: 30720 of 32768 register halves differ (separated)
+13.3.73	VERDICT ld-16x64b-x128 PASS
+13.3.73	MODE ld-16x64b-x128-pack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+13.3.73	VERDICT ld-16x64b-x128-pack PASS
+13.3.73	MODE ld-16x64b-x1 registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT lane l/2, column l%2 + 2j: 240 of 256 register halves differ (separated)
+13.3.73	VERDICT ld-16x64b-x1 PASS
+13.3.73	MODE ld-16x64b-x1-pack registers 1 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 192 of 256 register halves differ (separated)
+13.3.73	VERDICT ld-16x64b-x1-pack PASS
+13.3.73	MODE ld-16x64b-x2 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT lane l/2, column l%2 + 2j: 480 of 512 register halves differ (separated)
+13.3.73	VERDICT ld-16x64b-x2 PASS
+13.3.73	MODE ld-16x64b-x2-pack registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 448 of 512 register halves differ (separated)
+13.3.73	VERDICT ld-16x64b-x2-pack PASS
+13.3.73	MODE ld-16x64b-x4 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT lane l/2, column l%2 + 2j: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-16x64b-x4 PASS
+13.3.73	MODE ld-16x64b-x4-pack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-16x64b-x4-pack PASS
+13.3.73	MODE ld-16x64b-x8 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT lane l/2, column l%2 + 2j: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-16x64b-x8 PASS
+13.3.73	MODE ld-16x64b-x8-pack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-16x64b-x8-pack PASS
+13.3.73	MODE ld-32x32b-x128 registers 128 span 128 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 384, w3 lane +0 col 384 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	VERDICT ld-32x32b-x128 PASS
+13.3.73	MODE ld-32x32b-x128-pack registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 256, w3 lane +0 col 256 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 32640 of 32768 register halves differ (separated)
+13.3.73	VERDICT ld-32x32b-x128-pack PASS
+13.3.73	MODE ld-32x32b-x1 registers 1 span 1 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	VERDICT ld-32x32b-x1 PASS
+13.3.73	MODE ld-32x32b-x1-pack registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+13.3.73	VERDICT ld-32x32b-x1-pack PASS
+13.3.73	MODE ld-32x32b-x2 registers 2 span 2 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	VERDICT ld-32x32b-x2 PASS
+13.3.73	MODE ld-32x32b-x2-pack registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+13.3.73	VERDICT ld-32x32b-x2-pack PASS
+13.3.73	MODE ld-32x32b-x4 registers 4 span 4 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	VERDICT ld-32x32b-x4 PASS
+13.3.73	MODE ld-32x32b-x4-pack registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+13.3.73	VERDICT ld-32x32b-x4-pack PASS
+13.3.73	MODE ld-32x32b-x8 registers 8 span 8 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	VERDICT ld-32x32b-x8 PASS
+13.3.73	MODE ld-32x32b-x8-pack registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 496, w3 lane +0 col 496 (lane relative to 32w)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT ld-32x32b-x8-pack PASS
+13.3.73	MODE st-16x128b-x1 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 496 of 512 register halves differ (separated)
+13.3.73	VERDICT st-16x128b-x1 PASS
+13.3.73	MODE st-16x128b-x1-unpack registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 512 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 448 of 512 register halves differ (separated)
+13.3.73	VERDICT st-16x128b-x1-unpack PASS
+13.3.73	MODE st-16x128b-x2 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 992 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-16x128b-x2 PASS
+13.3.73	MODE st-16x128b-x2-unpack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-16x128b-x2-unpack PASS
+13.3.73	MODE st-16x128b-x4 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 1984 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-16x128b-x4 PASS
+13.3.73	MODE st-16x128b-x4-unpack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-16x128b-x4-unpack PASS
+13.3.73	MODE st-16x128b-x64 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+13.3.73	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 31744 of 32768 register halves differ (separated)
+13.3.73	VERDICT st-16x128b-x64 PASS
+13.3.73	MODE st-16x128b-x64-unpack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+13.3.73	INFO cells 65536: 32768 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 32768 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+13.3.73	VERDICT st-16x128b-x64-unpack PASS
+13.3.73	MODE st-16x128b-x8 registers 16 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 16), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 4096 register halves differ
+13.3.73	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 3968 of 4096 register halves differ (separated)
+13.3.73	VERDICT st-16x128b-x8 PASS
+13.3.73	MODE st-16x128b-x8-unpack registers 16 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+13.3.73	INFO cells 65536: 61440 kept SENT, 0 halves foreign (another warp's or register index >= 16), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 4096 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 4096 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 4032 of 4096 register halves differ (separated)
+13.3.73	VERDICT st-16x128b-x8-unpack PASS
+13.3.73	MODE st-16x256b-x1 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 512 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-16x256b-x1 PASS
+13.3.73	MODE st-16x256b-x1-unpack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-16x256b-x1-unpack PASS
+13.3.73	MODE st-16x256b-x2 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 1024 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-16x256b-x2 PASS
+13.3.73	MODE st-16x256b-x2-unpack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-16x256b-x2-unpack PASS
+13.3.73	MODE st-16x256b-x32 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+13.3.73	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 16384 of 32768 register halves differ (separated)
+13.3.73	VERDICT st-16x256b-x32 PASS
+13.3.73	MODE st-16x256b-x32-unpack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+13.3.73	INFO cells 65536: 32768 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 32768 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+13.3.73	VERDICT st-16x256b-x32-unpack PASS
+13.3.73	MODE st-16x256b-x4 registers 16 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 16), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 4096 register halves differ
+13.3.73	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 2048 of 4096 register halves differ (separated)
+13.3.73	VERDICT st-16x256b-x4 PASS
+13.3.73	MODE st-16x256b-x4-unpack registers 16 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+13.3.73	INFO cells 65536: 61440 kept SENT, 0 halves foreign (another warp's or register index >= 16), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 4096 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 4096 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 4032 of 4096 register halves differ (separated)
+13.3.73	VERDICT st-16x256b-x4-unpack PASS
+13.3.73	MODE st-16x256b-x8 registers 32 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+13.3.73	INFO cells 65536: 61440 kept SENT, 0 halves foreign (another warp's or register index >= 32), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 8192 register halves differ
+13.3.73	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 4096 of 8192 register halves differ (separated)
+13.3.73	VERDICT st-16x256b-x8 PASS
+13.3.73	MODE st-16x256b-x8-unpack registers 32 span 128 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 384, w3 lane +16 col 384 (lane relative to 32w)
+13.3.73	INFO cells 65536: 57344 kept SENT, 0 halves foreign (another warp's or register index >= 32), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 8192 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 8192 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 8128 of 8192 register halves differ (separated)
+13.3.73	VERDICT st-16x256b-x8-unpack PASS
+13.3.73	MODE st-16x32bx2-x128-s128 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+13.3.73	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT lane l/2, half l%2: 30720 of 32768 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x128-s128 PASS
+13.3.73	MODE st-16x32bx2-x128-s256 registers 128 span 384 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 128, w3 lane +16 col 128 (lane relative to 32w)
+13.3.73	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT lane l/2, half l%2: 30720 of 32768 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x128-s256 PASS
+13.3.73	MODE st-16x32bx2-x128-unpack-s256 registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+13.3.73	INFO cells 65536: 32768 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 32768 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 32640 of 32768 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x128-unpack-s256 PASS
+13.3.73	MODE st-16x32bx2-x1-s1 registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65408 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT lane l/2, half l%2: 240 of 256 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x1-s1 PASS
+13.3.73	MODE st-16x32bx2-x1-s2 registers 1 span 3 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65408 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT lane l/2, half l%2: 240 of 256 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x1-s2 PASS
+13.3.73	MODE st-16x32bx2-x1-unpack-s2 registers 1 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 256 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x1-unpack-s2 PASS
+13.3.73	MODE st-16x32bx2-x1-unpack-s4 registers 1 span 6 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 256 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x1-unpack-s4 PASS
+13.3.73	MODE st-16x32bx2-x2-s2 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT lane l/2, half l%2: 480 of 512 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x2-s2 PASS
+13.3.73	MODE st-16x32bx2-x2-s4 registers 2 span 6 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT lane l/2, half l%2: 480 of 512 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x2-s4 PASS
+13.3.73	MODE st-16x32bx2-x2-unpack-s4 registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 512 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x2-unpack-s4 PASS
+13.3.73	MODE st-16x32bx2-x2-unpack-s8 registers 2 span 12 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 512 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x2-unpack-s8 PASS
+13.3.73	MODE st-16x32bx2-x4-s4 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT lane l/2, half l%2: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x4-s4 PASS
+13.3.73	MODE st-16x32bx2-x4-s8 registers 4 span 12 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT lane l/2, half l%2: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x4-s8 PASS
+13.3.73	MODE st-16x32bx2-x4-unpack-s16 registers 4 span 24 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 488, w3 lane +16 col 488 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x4-unpack-s16 PASS
+13.3.73	MODE st-16x32bx2-x4-unpack-s8 registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x4-unpack-s8 PASS
+13.3.73	MODE st-16x32bx2-x8-s16 registers 8 span 24 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 488, w3 lane +16 col 488 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT lane l/2, half l%2: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x8-s16 PASS
+13.3.73	MODE st-16x32bx2-x8-s8 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT lane l/2, half l%2: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x8-s8 PASS
+13.3.73	MODE st-16x32bx2-x8-unpack-s16 registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x8-unpack-s16 PASS
+13.3.73	MODE st-16x32bx2-x8-unpack-s32 registers 8 span 48 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 464, w3 lane +16 col 464 (lane relative to 32w)
+13.3.73	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-16x32bx2-x8-unpack-s32 PASS
+13.3.73	MODE st-16x64b-x128 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+13.3.73	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT lane l/2, column l%2 + 2j: 30720 of 32768 register halves differ (separated)
+13.3.73	VERDICT st-16x64b-x128 PASS
+13.3.73	MODE st-16x64b-x128-unpack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+13.3.73	INFO cells 65536: 32768 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 32768 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+13.3.73	VERDICT st-16x64b-x128-unpack PASS
+13.3.73	MODE st-16x64b-x1 registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65408 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT lane l/2, column l%2 + 2j: 240 of 256 register halves differ (separated)
+13.3.73	VERDICT st-16x64b-x1 PASS
+13.3.73	MODE st-16x64b-x1-unpack registers 1 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 256 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 192 of 256 register halves differ (separated)
+13.3.73	VERDICT st-16x64b-x1-unpack PASS
+13.3.73	MODE st-16x64b-x2 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT lane l/2, column l%2 + 2j: 480 of 512 register halves differ (separated)
+13.3.73	VERDICT st-16x64b-x2 PASS
+13.3.73	MODE st-16x64b-x2-unpack registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 512 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 448 of 512 register halves differ (separated)
+13.3.73	VERDICT st-16x64b-x2-unpack PASS
+13.3.73	MODE st-16x64b-x4 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT lane l/2, column l%2 + 2j: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-16x64b-x4 PASS
+13.3.73	MODE st-16x64b-x4-unpack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-16x64b-x4-unpack PASS
+13.3.73	MODE st-16x64b-x8 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT lane l/2, column l%2 + 2j: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-16x64b-x8 PASS
+13.3.73	MODE st-16x64b-x8-unpack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+13.3.73	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-16x64b-x8-unpack PASS
+13.3.73	MODE st-32x32b-x128 registers 128 span 128 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 384, w3 lane +0 col 384 (lane relative to 32w)
+13.3.73	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	VERDICT st-32x32b-x128 PASS
+13.3.73	MODE st-32x32b-x128-unpack registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 256, w3 lane +0 col 256 (lane relative to 32w)
+13.3.73	INFO cells 65536: 32768 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 32768 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 32768 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 32640 of 32768 register halves differ (separated)
+13.3.73	VERDICT st-32x32b-x128-unpack PASS
+13.3.73	MODE st-32x32b-x1 registers 1 span 1 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65408 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	VERDICT st-32x32b-x1 PASS
+13.3.73	MODE st-32x32b-x1-unpack registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 256 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 256 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+13.3.73	VERDICT st-32x32b-x1-unpack PASS
+13.3.73	MODE st-32x32b-x2 registers 2 span 2 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	VERDICT st-32x32b-x2 PASS
+13.3.73	MODE st-32x32b-x2-unpack registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 512 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 512 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+13.3.73	VERDICT st-32x32b-x2-unpack PASS
+13.3.73	MODE st-32x32b-x4 registers 4 span 4 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	VERDICT st-32x32b-x4 PASS
+13.3.73	MODE st-32x32b-x4-unpack registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 1024 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+13.3.73	VERDICT st-32x32b-x4-unpack PASS
+13.3.73	MODE st-32x32b-x8 registers 8 span 8 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+13.3.73	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	VERDICT st-32x32b-x8 PASS
+13.3.73	MODE st-32x32b-x8-unpack registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 496, w3 lane +0 col 496 (lane relative to 32w)
+13.3.73	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+13.3.73	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+13.3.73	PRED CUTLASS: 0 of 2048 register halves differ
+13.3.73	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+13.3.73	VERDICT st-32x32b-x8-unpack PASS
+12.9.86	MODE cp-128x128b column 40, descriptor start S = dynamic base + 0x13f0, LBO 128, SBO 256, no swizzle; 128 rows x 4 words
+12.9.86	INFO cells: 512 labelled (512 from the canonical window), 0 other, 65024 SENT; distinct source words 512 (512 of the canonical window's 512)
+12.9.86	PRED model: 0 of 65536 cells differ
+12.9.86	VERDICT cp-128x128b PASS
+12.9.86	MODE cp-128x256b column 40, descriptor start S = dynamic base + 0x13f0, LBO 128, SBO 256, no swizzle; 128 rows x 8 words
+12.9.86	INFO cells: 1024 labelled (1024 from the canonical window), 0 other, 64512 SENT; distinct source words 1024 (1024 of the canonical window's 1024)
+12.9.86	PRED model: 0 of 65536 cells differ
+12.9.86	VERDICT cp-128x256b PASS
+12.9.86	MODE cp-4x256b column 40, descriptor start S = dynamic base + 0x13f0, LBO 128, SBO 256, no swizzle; 4 rows x 8 words
+12.9.86	INFO cells: 32 labelled (32 from the canonical window), 0 other, 65504 SENT; distinct source words 32 (32 of the canonical window's 32)
+12.9.86	VERDICT cp-4x256b PASS
+12.9.86	MODE cp-64x128b-01_23 column 40, descriptor start S = dynamic base + 0x13f0, LBO 128, SBO 256, no swizzle; 64 rows x 4 words
+12.9.86	INFO cells: 512 labelled (512 from the canonical window), 0 other, 65024 SENT; distinct source words 256 (256 of the canonical window's 256)
+12.9.86	VERDICT cp-64x128b-01_23 PASS
+12.9.86	MODE cp-64x128b-02_13 column 40, descriptor start S = dynamic base + 0x13f0, LBO 128, SBO 256, no swizzle; 64 rows x 4 words
+12.9.86	INFO cells: 512 labelled (512 from the canonical window), 0 other, 65024 SENT; distinct source words 256 (256 of the canonical window's 256)
+12.9.86	VERDICT cp-64x128b-02_13 PASS
+12.9.86	MODE ld-16x128b-x1 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 496 of 512 register halves differ (separated)
+12.9.86	VERDICT ld-16x128b-x1 PASS
+12.9.86	MODE ld-16x128b-x1-pack registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 448 of 512 register halves differ (separated)
+12.9.86	VERDICT ld-16x128b-x1-pack PASS
+12.9.86	MODE ld-16x128b-x2 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 992 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-16x128b-x2 PASS
+12.9.86	MODE ld-16x128b-x2-pack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-16x128b-x2-pack PASS
+12.9.86	MODE ld-16x128b-x4 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 1984 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-16x128b-x4 PASS
+12.9.86	MODE ld-16x128b-x4-pack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-16x128b-x4-pack PASS
+12.9.86	MODE ld-16x128b-x64 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 31744 of 32768 register halves differ (separated)
+12.9.86	VERDICT ld-16x128b-x64 PASS
+12.9.86	MODE ld-16x128b-x64-pack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+12.9.86	VERDICT ld-16x128b-x64-pack PASS
+12.9.86	MODE ld-16x128b-x8 registers 16 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 4096 register halves differ
+12.9.86	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 3968 of 4096 register halves differ (separated)
+12.9.86	VERDICT ld-16x128b-x8 PASS
+12.9.86	MODE ld-16x128b-x8-pack registers 16 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 4096 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 4032 of 4096 register halves differ (separated)
+12.9.86	VERDICT ld-16x128b-x8-pack PASS
+12.9.86	MODE ld-16x256b-x1 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 512 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-16x256b-x1 PASS
+12.9.86	MODE ld-16x256b-x1-pack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-16x256b-x1-pack PASS
+12.9.86	MODE ld-16x256b-x2 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 1024 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-16x256b-x2 PASS
+12.9.86	MODE ld-16x256b-x2-pack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-16x256b-x2-pack PASS
+12.9.86	MODE ld-16x256b-x32 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 16384 of 32768 register halves differ (separated)
+12.9.86	VERDICT ld-16x256b-x32 PASS
+12.9.86	MODE ld-16x256b-x32-pack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+12.9.86	VERDICT ld-16x256b-x32-pack PASS
+12.9.86	MODE ld-16x256b-x4 registers 16 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 4096 register halves differ
+12.9.86	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 2048 of 4096 register halves differ (separated)
+12.9.86	VERDICT ld-16x256b-x4 PASS
+12.9.86	MODE ld-16x256b-x4-pack registers 16 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 4096 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 4032 of 4096 register halves differ (separated)
+12.9.86	VERDICT ld-16x256b-x4-pack PASS
+12.9.86	MODE ld-16x256b-x8 registers 32 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 8192 register halves differ
+12.9.86	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 4096 of 8192 register halves differ (separated)
+12.9.86	VERDICT ld-16x256b-x8 PASS
+12.9.86	MODE ld-16x256b-x8-pack registers 32 span 128 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 384, w3 lane +16 col 384 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 8192 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 8128 of 8192 register halves differ (separated)
+12.9.86	VERDICT ld-16x256b-x8-pack PASS
+12.9.86	MODE ld-16x32bx2-x128-pack-s256 registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 32640 of 32768 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x128-pack-s256 PASS
+12.9.86	MODE ld-16x32bx2-x128-s128 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT lane l/2, half l%2: 30720 of 32768 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x128-s128 PASS
+12.9.86	MODE ld-16x32bx2-x128-s256 registers 128 span 384 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 128, w3 lane +16 col 128 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT lane l/2, half l%2: 30720 of 32768 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x128-s256 PASS
+12.9.86	MODE ld-16x32bx2-x1-pack-s2 registers 1 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x1-pack-s2 PASS
+12.9.86	MODE ld-16x32bx2-x1-pack-s4 registers 1 span 6 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x1-pack-s4 PASS
+12.9.86	MODE ld-16x32bx2-x1-s1 registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT lane l/2, half l%2: 240 of 256 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x1-s1 PASS
+12.9.86	MODE ld-16x32bx2-x1-s2 registers 1 span 3 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT lane l/2, half l%2: 240 of 256 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x1-s2 PASS
+12.9.86	MODE ld-16x32bx2-x2-pack-s4 registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x2-pack-s4 PASS
+12.9.86	MODE ld-16x32bx2-x2-pack-s8 registers 2 span 12 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x2-pack-s8 PASS
+12.9.86	MODE ld-16x32bx2-x2-s2 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT lane l/2, half l%2: 480 of 512 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x2-s2 PASS
+12.9.86	MODE ld-16x32bx2-x2-s4 registers 2 span 6 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT lane l/2, half l%2: 480 of 512 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x2-s4 PASS
+12.9.86	MODE ld-16x32bx2-x4-pack-s16 registers 4 span 24 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 488, w3 lane +16 col 488 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x4-pack-s16 PASS
+12.9.86	MODE ld-16x32bx2-x4-pack-s8 registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x4-pack-s8 PASS
+12.9.86	MODE ld-16x32bx2-x4-s4 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT lane l/2, half l%2: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x4-s4 PASS
+12.9.86	MODE ld-16x32bx2-x4-s8 registers 4 span 12 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT lane l/2, half l%2: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x4-s8 PASS
+12.9.86	MODE ld-16x32bx2-x8-pack-s16 registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x8-pack-s16 PASS
+12.9.86	MODE ld-16x32bx2-x8-pack-s32 registers 8 span 48 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 464, w3 lane +16 col 464 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x8-pack-s32 PASS
+12.9.86	MODE ld-16x32bx2-x8-s16 registers 8 span 24 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 488, w3 lane +16 col 488 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT lane l/2, half l%2: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x8-s16 PASS
+12.9.86	MODE ld-16x32bx2-x8-s8 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT lane l/2, half l%2: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-16x32bx2-x8-s8 PASS
+12.9.86	MODE ld-16x64b-x128 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT lane l/2, column l%2 + 2j: 30720 of 32768 register halves differ (separated)
+12.9.86	VERDICT ld-16x64b-x128 PASS
+12.9.86	MODE ld-16x64b-x128-pack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+12.9.86	VERDICT ld-16x64b-x128-pack PASS
+12.9.86	MODE ld-16x64b-x1 registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT lane l/2, column l%2 + 2j: 240 of 256 register halves differ (separated)
+12.9.86	VERDICT ld-16x64b-x1 PASS
+12.9.86	MODE ld-16x64b-x1-pack registers 1 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 192 of 256 register halves differ (separated)
+12.9.86	VERDICT ld-16x64b-x1-pack PASS
+12.9.86	MODE ld-16x64b-x2 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT lane l/2, column l%2 + 2j: 480 of 512 register halves differ (separated)
+12.9.86	VERDICT ld-16x64b-x2 PASS
+12.9.86	MODE ld-16x64b-x2-pack registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 448 of 512 register halves differ (separated)
+12.9.86	VERDICT ld-16x64b-x2-pack PASS
+12.9.86	MODE ld-16x64b-x4 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT lane l/2, column l%2 + 2j: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-16x64b-x4 PASS
+12.9.86	MODE ld-16x64b-x4-pack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-16x64b-x4-pack PASS
+12.9.86	MODE ld-16x64b-x8 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT lane l/2, column l%2 + 2j: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-16x64b-x8 PASS
+12.9.86	MODE ld-16x64b-x8-pack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-16x64b-x8-pack PASS
+12.9.86	MODE ld-32x32b-x128 registers 128 span 128 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 384, w3 lane +0 col 384 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	VERDICT ld-32x32b-x128 PASS
+12.9.86	MODE ld-32x32b-x128-pack registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 256, w3 lane +0 col 256 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 32640 of 32768 register halves differ (separated)
+12.9.86	VERDICT ld-32x32b-x128-pack PASS
+12.9.86	MODE ld-32x32b-x1 registers 1 span 1 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	VERDICT ld-32x32b-x1 PASS
+12.9.86	MODE ld-32x32b-x1-pack registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+12.9.86	VERDICT ld-32x32b-x1-pack PASS
+12.9.86	MODE ld-32x32b-x2 registers 2 span 2 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	VERDICT ld-32x32b-x2 PASS
+12.9.86	MODE ld-32x32b-x2-pack registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+12.9.86	VERDICT ld-32x32b-x2-pack PASS
+12.9.86	MODE ld-32x32b-x4 registers 4 span 4 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	VERDICT ld-32x32b-x4 PASS
+12.9.86	MODE ld-32x32b-x4-pack registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+12.9.86	VERDICT ld-32x32b-x4-pack PASS
+12.9.86	MODE ld-32x32b-x8 registers 8 span 8 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	VERDICT ld-32x32b-x8 PASS
+12.9.86	MODE ld-32x32b-x8-pack registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 496, w3 lane +0 col 496 (lane relative to 32w)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT ld-32x32b-x8-pack PASS
+12.9.86	MODE st-16x128b-x1 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 496 of 512 register halves differ (separated)
+12.9.86	VERDICT st-16x128b-x1 PASS
+12.9.86	MODE st-16x128b-x1-unpack registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 512 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 448 of 512 register halves differ (separated)
+12.9.86	VERDICT st-16x128b-x1-unpack PASS
+12.9.86	MODE st-16x128b-x2 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 992 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-16x128b-x2 PASS
+12.9.86	MODE st-16x128b-x2-unpack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-16x128b-x2-unpack PASS
+12.9.86	MODE st-16x128b-x4 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 1984 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-16x128b-x4 PASS
+12.9.86	MODE st-16x128b-x4-unpack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-16x128b-x4-unpack PASS
+12.9.86	MODE st-16x128b-x64 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+12.9.86	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 31744 of 32768 register halves differ (separated)
+12.9.86	VERDICT st-16x128b-x64 PASS
+12.9.86	MODE st-16x128b-x64-unpack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+12.9.86	INFO cells 65536: 32768 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 32768 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+12.9.86	VERDICT st-16x128b-x64-unpack PASS
+12.9.86	MODE st-16x128b-x8 registers 16 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 16), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 4096 register halves differ
+12.9.86	ALT lane l/2, column 2(l%2) + j%2 + 4(j/2): 3968 of 4096 register halves differ (separated)
+12.9.86	VERDICT st-16x128b-x8 PASS
+12.9.86	MODE st-16x128b-x8-unpack registers 16 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+12.9.86	INFO cells 65536: 61440 kept SENT, 0 halves foreign (another warp's or register index >= 16), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 4096 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 4096 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 4032 of 4096 register halves differ (separated)
+12.9.86	VERDICT st-16x128b-x8-unpack PASS
+12.9.86	MODE st-16x256b-x1 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 512 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-16x256b-x1 PASS
+12.9.86	MODE st-16x256b-x1-unpack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-16x256b-x1-unpack PASS
+12.9.86	MODE st-16x256b-x2 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 1024 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-16x256b-x2 PASS
+12.9.86	MODE st-16x256b-x2-unpack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-16x256b-x2-unpack PASS
+12.9.86	MODE st-16x256b-x32 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+12.9.86	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 16384 of 32768 register halves differ (separated)
+12.9.86	VERDICT st-16x256b-x32 PASS
+12.9.86	MODE st-16x256b-x32-unpack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+12.9.86	INFO cells 65536: 32768 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 32768 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+12.9.86	VERDICT st-16x256b-x32-unpack PASS
+12.9.86	MODE st-16x256b-x4 registers 16 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 16), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 4096 register halves differ
+12.9.86	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 2048 of 4096 register halves differ (separated)
+12.9.86	VERDICT st-16x256b-x4 PASS
+12.9.86	MODE st-16x256b-x4-unpack registers 16 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+12.9.86	INFO cells 65536: 61440 kept SENT, 0 halves foreign (another warp's or register index >= 16), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 4096 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 4096 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 4032 of 4096 register halves differ (separated)
+12.9.86	VERDICT st-16x256b-x4-unpack PASS
+12.9.86	MODE st-16x256b-x8 registers 32 span 64 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 448, w3 lane +16 col 448 (lane relative to 32w)
+12.9.86	INFO cells 65536: 61440 kept SENT, 0 halves foreign (another warp's or register index >= 32), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 8192 register halves differ
+12.9.86	ALT lane l/4 + 8(j%2), column 2(l%4) + (j/2)%2 + 8(j/4): 4096 of 8192 register halves differ (separated)
+12.9.86	VERDICT st-16x256b-x8 PASS
+12.9.86	MODE st-16x256b-x8-unpack registers 32 span 128 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 384, w3 lane +16 col 384 (lane relative to 32w)
+12.9.86	INFO cells 65536: 57344 kept SENT, 0 halves foreign (another warp's or register index >= 32), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 8192 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 8192 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 8128 of 8192 register halves differ (separated)
+12.9.86	VERDICT st-16x256b-x8-unpack PASS
+12.9.86	MODE st-16x32bx2-x128-s128 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+12.9.86	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT lane l/2, half l%2: 30720 of 32768 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x128-s128 PASS
+12.9.86	MODE st-16x32bx2-x128-s256 registers 128 span 384 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 128, w3 lane +16 col 128 (lane relative to 32w)
+12.9.86	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT lane l/2, half l%2: 30720 of 32768 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x128-s256 PASS
+12.9.86	MODE st-16x32bx2-x128-unpack-s256 registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+12.9.86	INFO cells 65536: 32768 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 32768 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 32640 of 32768 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x128-unpack-s256 PASS
+12.9.86	MODE st-16x32bx2-x1-s1 registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65408 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT lane l/2, half l%2: 240 of 256 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x1-s1 PASS
+12.9.86	MODE st-16x32bx2-x1-s2 registers 1 span 3 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65408 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT lane l/2, half l%2: 240 of 256 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x1-s2 PASS
+12.9.86	MODE st-16x32bx2-x1-unpack-s2 registers 1 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 256 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x1-unpack-s2 PASS
+12.9.86	MODE st-16x32bx2-x1-unpack-s4 registers 1 span 6 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 256 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x1-unpack-s4 PASS
+12.9.86	MODE st-16x32bx2-x2-s2 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT lane l/2, half l%2: 480 of 512 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x2-s2 PASS
+12.9.86	MODE st-16x32bx2-x2-s4 registers 2 span 6 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT lane l/2, half l%2: 480 of 512 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x2-s4 PASS
+12.9.86	MODE st-16x32bx2-x2-unpack-s4 registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 512 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x2-unpack-s4 PASS
+12.9.86	MODE st-16x32bx2-x2-unpack-s8 registers 2 span 12 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 512 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x2-unpack-s8 PASS
+12.9.86	MODE st-16x32bx2-x4-s4 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT lane l/2, half l%2: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x4-s4 PASS
+12.9.86	MODE st-16x32bx2-x4-s8 registers 4 span 12 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT lane l/2, half l%2: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x4-s8 PASS
+12.9.86	MODE st-16x32bx2-x4-unpack-s16 registers 4 span 24 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 488, w3 lane +16 col 488 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x4-unpack-s16 PASS
+12.9.86	MODE st-16x32bx2-x4-unpack-s8 registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x4-unpack-s8 PASS
+12.9.86	MODE st-16x32bx2-x8-s16 registers 8 span 24 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 488, w3 lane +16 col 488 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT lane l/2, half l%2: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x8-s16 PASS
+12.9.86	MODE st-16x32bx2-x8-s8 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT lane l/2, half l%2: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x8-s8 PASS
+12.9.86	MODE st-16x32bx2-x8-unpack-s16 registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x8-unpack-s16 PASS
+12.9.86	MODE st-16x32bx2-x8-unpack-s32 registers 8 span 48 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 464, w3 lane +16 col 464 (lane relative to 32w)
+12.9.86	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-16x32bx2-x8-unpack-s32 PASS
+12.9.86	MODE st-16x64b-x128 registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 256, w3 lane +16 col 256 (lane relative to 32w)
+12.9.86	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT lane l/2, column l%2 + 2j: 30720 of 32768 register halves differ (separated)
+12.9.86	VERDICT st-16x64b-x128 PASS
+12.9.86	MODE st-16x64b-x128-unpack registers 128 span 512 columns; taddr w0 lane +0 col 0, w1 lane +16 col 0, w2 lane +0 col 0, w3 lane +16 col 0 (lane relative to 32w)
+12.9.86	INFO cells 65536: 32768 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 32768 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 32704 of 32768 register halves differ (separated)
+12.9.86	VERDICT st-16x64b-x128-unpack PASS
+12.9.86	MODE st-16x64b-x1 registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65408 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT lane l/2, column l%2 + 2j: 240 of 256 register halves differ (separated)
+12.9.86	VERDICT st-16x64b-x1 PASS
+12.9.86	MODE st-16x64b-x1-unpack registers 1 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 256 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 192 of 256 register halves differ (separated)
+12.9.86	VERDICT st-16x64b-x1-unpack PASS
+12.9.86	MODE st-16x64b-x2 registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT lane l/2, column l%2 + 2j: 480 of 512 register halves differ (separated)
+12.9.86	VERDICT st-16x64b-x2 PASS
+12.9.86	MODE st-16x64b-x2-unpack registers 2 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 512 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 448 of 512 register halves differ (separated)
+12.9.86	VERDICT st-16x64b-x2-unpack PASS
+12.9.86	MODE st-16x64b-x4 registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 504, w3 lane +16 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT lane l/2, column l%2 + 2j: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-16x64b-x4 PASS
+12.9.86	MODE st-16x64b-x4-unpack registers 4 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 960 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-16x64b-x4-unpack PASS
+12.9.86	MODE st-16x64b-x8 registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 496, w3 lane +16 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT lane l/2, column l%2 + 2j: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-16x64b-x8 PASS
+12.9.86	MODE st-16x64b-x8-unpack registers 8 span 32 columns; taddr w0 lane +0 col 40, w1 lane +16 col 40, w2 lane +0 col 480, w3 lane +16 col 480 (lane relative to 32w)
+12.9.86	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1984 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-16x64b-x8-unpack PASS
+12.9.86	MODE st-32x32b-x128 registers 128 span 128 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 384, w3 lane +0 col 384 (lane relative to 32w)
+12.9.86	INFO cells 65536: 49152 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	VERDICT st-32x32b-x128 PASS
+12.9.86	MODE st-32x32b-x128-unpack registers 128 span 256 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 256, w3 lane +0 col 256 (lane relative to 32w)
+12.9.86	INFO cells 65536: 32768 kept SENT, 0 halves foreign (another warp's or register index >= 128), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 32768 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 32768 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 32640 of 32768 register halves differ (separated)
+12.9.86	VERDICT st-32x32b-x128-unpack PASS
+12.9.86	MODE st-32x32b-x1 registers 1 span 1 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65408 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	VERDICT st-32x32b-x1 PASS
+12.9.86	MODE st-32x32b-x1-unpack registers 1 span 2 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 1), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 256 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 256 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 128 of 256 register halves differ (separated)
+12.9.86	VERDICT st-32x32b-x1-unpack PASS
+12.9.86	MODE st-32x32b-x2 registers 2 span 2 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65280 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	VERDICT st-32x32b-x2 PASS
+12.9.86	MODE st-32x32b-x2-unpack registers 2 span 4 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 2), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 512 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 512 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 384 of 512 register halves differ (separated)
+12.9.86	VERDICT st-32x32b-x2-unpack PASS
+12.9.86	MODE st-32x32b-x4 registers 4 span 4 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 65024 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	VERDICT st-32x32b-x4 PASS
+12.9.86	MODE st-32x32b-x4-unpack registers 4 span 8 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 4), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 1024 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 1024 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 896 of 1024 register halves differ (separated)
+12.9.86	VERDICT st-32x32b-x4-unpack PASS
+12.9.86	MODE st-32x32b-x8 registers 8 span 8 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 504, w3 lane +0 col 504 (lane relative to 32w)
+12.9.86	INFO cells 65536: 64512 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	VERDICT st-32x32b-x8 PASS
+12.9.86	MODE st-32x32b-x8-unpack registers 8 span 16 columns; taddr w0 lane +0 col 40, w1 lane +0 col 40, w2 lane +0 col 496, w3 lane +0 col 496 (lane relative to 32w)
+12.9.86	INFO cells 65536: 63488 kept SENT, 0 halves foreign (another warp's or register index >= 8), 0 halves neither a register's nor SENT's
+12.9.86	CENSUS unpack: high halves of cells whose low half a register half reached: 0 kept SENT's half, 2048 zero, 0 0xffff, 0 other (first cell 0x00000000)
+12.9.86	PRED CUTLASS: 0 of 2048 register halves differ
+12.9.86	ALT pack without widening: register half h at half h of column c: 1920 of 2048 register halves differ (separated)
+12.9.86	VERDICT st-32x32b-x8-unpack PASS

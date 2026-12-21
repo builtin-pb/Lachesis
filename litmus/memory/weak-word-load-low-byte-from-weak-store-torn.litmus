@@ -4,7 +4,7 @@ status PTX
 note Bytes are the unit of memory (S:6815, S:6829-6830), and a write precedes a read in communication order if the read returns any byte it wrote (S:7389-7390); only morally strong operations are performed with single-copy atomicity (S:7419-7427), and a weak store and a weak load are not morally strong. So the load may return the store's low byte 0x01 and x's initial zero in its other three bytes: 1.
 note The checker gives a read's bytes with the same writers one source together (rfOpts), so it never tries this read; having found the race, it prints the outcome not found with that reason (Found.torn), not forbidden.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the two threads' weak store and weak load of x overlap, unordered (S:7116-7119).
 grid 2
 decl .global .u32 x;

@@ -92,9 +92,8 @@ theorem Evidence.compare (x : a.Mark tape G c p e) (y : a.Mark tape G c q w) (me
   intro lt
   obtain ⟨n,lt',here,_⟩ := cut.before (Nat.zero_le _) (lt.trans_eq pc'.symm) right.le ((tape t).fault_free right)
   obtain rfl := cut.once pc here left (lt'.trans right)
-  have base := (he.access_order ev ev' (.inl lt')).base
-  exact ⟨ha.base_ne base,
-    ha.base_cause base (Exec.proxy_own ev) (Exec.proxy_own ev')⟩
+  have po := he.upTo.order ev ev' (.inl lt')
+  exact ⟨ha.po_ne po, ha.po_acc_cause po ev ev' (Exec.proxy_own ev) (Exec.proxy_own ev')⟩
 
 end
 

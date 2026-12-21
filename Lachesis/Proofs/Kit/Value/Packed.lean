@@ -41,7 +41,7 @@ theorem packed_lane {o : Arith} {m : Mode} {xs : List Nat} {k i w : Nat} {ftz sa
   · rw [ite_eq_left ha] at hg
     have hi' := List.all_eq_true.mp ha (out i) (List.mem_of_getElem? he)
     obtain ⟨n,hn⟩ := Option.isSome_iff_exists.mp hi'
-    let ws := es.map (·.getD f32.canon)
+    let ws := es.map (·.getD (f32.canon * 2 ^ f32.low))
     have hws : ∀ v ∈ ws, v < 2^32 := by
       intro v hv
       obtain ⟨e,he',rfl⟩ := List.mem_map.mp hv

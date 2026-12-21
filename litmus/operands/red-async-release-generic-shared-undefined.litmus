@@ -2,8 +2,8 @@ name A release red.async whose generic address falls in the shared window is und
 records PTX S:28190-28192 (without .ss, a generic address outside the .global window is undefined) (no record)
 status PTX
 note The release form reads its address in the global window (Instr.redAsync), where a shared variable's generic address names no byte, so the instruction has no step. Its twin with the generic address of a global variable (Lachesis/Tests/RedAsync.lean) is defined and clean.
-expect bad
-program bad
+expect bad [undefined]
+program bad [undefined]
 local .shared .align 4 .u32 w;
 thread 0 0
   cvta.shared.u64 %rd1, w;

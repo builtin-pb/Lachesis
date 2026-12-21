@@ -2,7 +2,7 @@ name Default cp.async.mbarrier.arrive alone (without .noinc or a thread mbarrier
 records PTX S:29758-29761 (when .noinc is not specified, pending count is incremented by 1 before the async arrive-on, resulting in zero net change)
 status PTX hangs
 note Refutes the wrong reading that treats default cp.async.mbarrier.arrive as decrementing pending count like .noinc.
-expect bad
+expect bad [hang]
 decl .global .align 4 .u32 src = 1;
 local .shared .align 8 .b64 bar;
 local .shared .align 4 .u32 dst;

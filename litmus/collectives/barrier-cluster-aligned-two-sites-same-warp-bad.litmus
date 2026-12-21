@@ -2,7 +2,7 @@ name Lanes 0 and 1 of one warp reach barrier.cluster.arrive.aligned at two disti
 records PTX S:26939-26942
 status PTX (S:26939-26942: .aligned requires all threads in the warp to execute the same barrier.cluster instruction; in conditionally executed code an aligned barrier.cluster whose condition the warp does not evaluate identically is undefined). No record ran barrier.cluster.aligned at two sites; collectives/aligned-bar-sync-lanes-at-two-sites.litmus is the bar.sync counterpart (T025 T047 T088 T089 T155 T178, hardware/index/collectives-aligned.md:5).
 note One-CTA cluster (cluster 1, block 2): each lane's body has its own barrier.cluster.arrive.aligned and barrier.cluster.wait.aligned, so the two lanes of the warp meet at different sites.
-expect bad
+expect bad [undefined]
 cluster 1
 block 2
 thread 0 0

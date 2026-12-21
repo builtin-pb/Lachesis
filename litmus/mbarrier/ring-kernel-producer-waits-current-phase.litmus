@@ -3,7 +3,7 @@ records `neg-deadlock` copy (`<work>/copies/neg-deadlock.ptx`, job-directory mat
 status PTX
 note The change: thread 0's not.b32 %r8, %r7 is mov.u32 %r8, %r7, so in round 0 it waits on empty[0] at parity 0, the current phase, which completes only when thread 1 arrives on empty[0] (count 1, S:28987-28994). Thread 1 arrives there only after its wait on full[0], which needs thread 0's arrive, after thread 0's wait: neither proceeds. The fault it must show: hang.
 note Everything else as in mbarrier/ring-kernel-two-rounds (the kernel, its simplifications and its launch).
-expect bad
+expect bad [hang]
 block 2
 decl .global .align 4 .u32 out[2];
 local .shared .align 8 .b8 full[16];

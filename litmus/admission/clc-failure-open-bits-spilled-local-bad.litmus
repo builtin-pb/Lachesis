@@ -3,7 +3,7 @@ records PTX S:30373-30376; open-fault list item 35 (origin/, notes/open-faults.m
 status PTX
 note Grid 1, cluster 1 has no pending cluster to cancel, so Front.clcAnswer admits failure responses with low word 3 (3 * 3 = 9 -> trap). Spilling %r1 through .local sp zeroes openAt on ld.local (GS.readsOpen, Tools/Search.lean), leaving Found.opened = false and judging clean where admission/clc-failure-open-bits-bad is UNDECIDED. The program is admission/clc-failure-open-bits-bad with the spill (st.local, ld.local) its one change; that file's repaired twin is admission/clc-query-cancel-is-canceled-clean.
 note `values 3` supplies the failure response whose low word is 3 (bit 64 clear, so admitted; 3 * 3 = 9 reaches the trap): a response bit pattern this test needs tried, since the search tries a response's open bits only over the program's values (Tools/Search.lean, Search.choices; the verdict's "an open value tried over the written values only"). Added as witness runs did (both files bad [undefined], undefined checked); a test completion, not an expectation change.
-expect bad
+expect bad [undefined]
 grid 1
 cluster 1
 local .shared .align 16 .b8 resp[16];

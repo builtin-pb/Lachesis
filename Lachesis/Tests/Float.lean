@@ -494,7 +494,7 @@ theorem unmarked_departs :
       m == "PASS" && v.endsWith ", departs D-UNF stale" := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
-/-- The count-32 barrier completes, so `expect bad` fails, annotated as a loss D-UNF may explain. With a fused residual,
+/-- The count-32 barrier completes, so `expect bad [hang]` fails, annotated as a loss D-UNF may explain. With a fused residual,
 the count is 64 and the only warp hangs. A separate `program` line keeps its own judgment, even when it reads the same
 search verdict as `expect bad`. -/
 theorem unmarked_bar_count :
@@ -503,10 +503,10 @@ theorem unmarked_bar_count :
       "  mov.b64 %rd3, 0x3f8000003f800000;\n  mul.f32x2 %rd4, %rd1, %rd2;\n  sub.f32x2 %rd5, %rd4, %rd3;"
       "  mov.b64 %rd3, 0xbf800000bf800000;\n  fma.rn.f32x2 %rd5, %rd1, %rd2, %rd3;"
     Alu.mark body = some ("FAIL", "clean, outcome admitted, departs D-UNF (may explain, not checked)") ∧
-    (Alu.mark (body.replace "expect bad departs D-UNF" "expect bad")).map (·.1) = some "FAIL" ∧
-    (Alu.mark (body.replace "expect bad departs D-UNF" "expect bad departs D-UNF\nprogram bad")).map (·.1) = some "FAIL" ∧
+    (Alu.mark (body.replace "expect bad [hang] departs D-UNF" "expect bad [hang]")).map (·.1) = some "FAIL" ∧
+    (Alu.mark (body.replace "expect bad [hang] departs D-UNF" "expect bad [hang] departs D-UNF\nprogram bad")).map (·.1) = some "FAIL" ∧
     (Alu.mark fused).any (fun (m, v) => m == "PASS" && v.startsWith "bad [hang]") ∧
-    (Alu.mark (fused.replace "expect bad departs D-UNF" "expect bad departs D-UNF\nprogram clean")).map (·.1) =
+    (Alu.mark (fused.replace "expect bad [hang] departs D-UNF" "expect bad [hang] departs D-UNF\nprogram clean")).map (·.1) =
       some "MISS" := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
@@ -522,10 +522,21 @@ theorem marked_packed_unfused :
 /-- Only the build's SURFACE entries are recognised. The last `expect` line supplies the mark and its labels. -/
 theorem departure_ids :
     isDeparture "D-UNF" ∧ isDeparture "D-WARP" ∧ !isDeparture "D-UN" ∧ !isDeparture "D-INVENTED" ∧
-    (expectLines "expect bad departs D-WARP D12\n").toOption = some (.bad, ["D-WARP", "D12"], none) ∧
+    (expectLines "expect bad departs D-WARP D12\n").toOption = some (.bad [], ["D-WARP", "D12"], none) ∧
     (expectLines "expect bad departs D-UNF\nexpect allowed\n").toOption = some (.allowed, [], none) ∧
     (expectLines "expect bad departs\n").toOption = none ∧ (expectLines "expect bad D-WARP\n").toOption = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- A `bad` line's fault kinds follow its word, before any departures, each a kind the verdict prints
+(`Runner.faultKinds`) and none twice; other expectations and `program clean` name none. -/
+theorem fault_kinds_read :
+    (expectLines "expect bad [race, hang] departs D-WARP\nprogram bad [race]\n").toOption =
+      some (.bad ["race", "hang"], ["D-WARP"], some (.bad ["race"])) ∧
+    (expectLines "expect bad [races]\n").toOption = none ∧ (expectLines "expect bad [race, race]\n").toOption = none ∧
+    (expectLines "expect bad []\n").toOption = none ∧ (expectLines "expect bad [race\n").toOption = none ∧
+    (expectLines "expect allowed [race]\n").toOption = none ∧
+    (expectLines "program clean [race]\n").toOption = none := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
 /-! ## Mixed precision -/
 

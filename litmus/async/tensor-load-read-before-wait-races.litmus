@@ -3,7 +3,7 @@ records PTX S:20642-20652 (the destination may be read only after the operation'
 status PTX (racy)
 note The bad side of async/tensor-copy-oob-zero-fill-and-store-clip-declared-map's load: thread 0 primes dst to 77s, fences them to the async proxy, loads a declared 1D u32 box-4 map over src at {0} into dst by cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes on bar, reads dst word 0 and only then waits on bar (the wait stays so every run finishes with the phase observed). A model that ordered the copy's write before its issuer's later instructions would call this clean.
 note Outcome: the load returns 10 (the copy's word), stored to out; the expectation is the program's (bad), not the outcome's.
-expect bad
+expect bad [race]
 decl .param .align 64 .b8 gmap[128];
 decl .global .align 128 .u32 src[4] = {10, 20, 30, 40};
 tensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none

@@ -1,0 +1,19 @@
+## g11: each outcome the B300 showed in a program compare19 covered, forbidden by ptx8's default reading or the 2019 axioms: program, instances, (reads, finals), whether queried, ptx8's race verdict; then the totals
+ptx8 forbids f11_0409 1853431 ((2,), (4, 5)) asked race
+ptx8 forbids f11_0409 45 ((2,), (2, 5)) asked race
+ptx8 forbids f11_0497 1272331 ((1, 0, 0, 0), (0, 1, 1)) asked race
+ptx8 forbids f11_0497 866182 ((2, 0, 1, 1), (0, 1, 2)) asked race
+ptx8 forbids f11_0497 140307 ((1, 0, 1, 1), (0, 1, 2)) asked race
+ptx8 forbids f11_0497 47371 ((2, 0, 0, 1), (0, 1, 2)) asked race
+ptx8 forbids f11_0609 1269829 ((1, 3), (3,)) asked race
+{'programs': 258, 'outcomes': 1357, 'ptx8 forbids': 7, 'ptx8 not decided': 95, '2019 forbids': 0}
+
+## g12: each outcome the B300 showed in a program compare19 covered, forbidden by ptx8's default reading or the 2019 axioms: program, instances, (reads, finals), whether queried, ptx8's race verdict; then the totals
+{'programs': 229, 'outcomes': 1225, 'ptx8 forbids': 0, 'ptx8 not decided': 75, '2019 forbids': 0}
+
+## g13: each outcome the B300 showed in a program compare19 covered, forbidden by ptx8's default reading or the 2019 axioms: program, instances, (reads, finals), whether queried, ptx8's race verdict; then the totals
+ptx8 forbids f13_0081 640233 ((0,), (1, 3)) asked race
+ptx8 forbids f13_0709 54238 ((2, 2), (1, 1)) asked race
+{'programs': 278, 'outcomes': 1511, 'ptx8 forbids': 2, 'ptx8 not decided': 105, '2019 forbids': 0}
+
+Each outcome ptx8 forbids above is admitted by ptx8 under raced_coherence=transitive alone (and by evtchk); the 2019 axioms admit them all.

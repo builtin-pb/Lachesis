@@ -4,7 +4,7 @@ status PTX
 note Wrong reading it separates: allow any warp to access any Tensor Memory lane via taddr.
 note Warp-wide tcgen05 .sync.aligned instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091; a check X1).
 note bar.warp.sync 0xffffffff after tcgen05.alloc and before tcgen05.dealloc orders lane 32's grant and free against lanes 33-63's Tensor Memory accesses (S:26861-26863; D-TL, D-ORD), leaving the out-of-quadrant lane 0 access as the only fault.
-expect bad
+expect bad [undefined]
 block 64
 decl .global .u32 out;
 local .shared .align 4 .b32 taddr;

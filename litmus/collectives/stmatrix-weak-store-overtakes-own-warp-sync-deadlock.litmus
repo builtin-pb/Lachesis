@@ -4,7 +4,7 @@ status PTX: stmatrix.sync.aligned waits until all threads in the warp execute th
 note Test of a warp instance's wait holding a later plain store. Warp 0 lanes 0 and 1 form a supplier-closed 2-lane warp on supplier lane 0 for non-.trans stmatrix.m8n8.x1: lane 1 spins on [go] == 0 before reaching stmatrix, while warp 1 thread 32 spins on [tileA] != 1 before writing [go] = 1 and [done] = 1. Program bad (PTX): warp 1's ld.relaxed.cta.shared of [tileA] and lane 0's weak stmatrix store (S:35197) have no synchronization between them (go is relaxed), so a run hangs at the warp rendezvous or races on tileA (S:7116-7119).
 note Because syncEvs (Model/Step.lean) emits the warp instance's wait as Op.read .weak (.wait (.reached 2)) (Op.reads = true, Op.acq = false) and stmatrix emits weak plain writes, Exec.Enables's relaxed-poll plain-store exemption (Model/Model.lean, stated for relaxed poll loops only) does not hold the stmatrix writes behind the warp instance's wait; tileA also starts as uninitialized shared memory (Val.leftover, D-LO), so the model judges the program bad [race, leftover] with outcome admitted (MISS on forbidden).
 expect forbidden
-program bad
+program bad [race, hang]
 block 64
 decl .global .u32 go = 0;
 decl .global .u32 done = 0;

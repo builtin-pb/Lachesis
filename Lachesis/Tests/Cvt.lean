@@ -36,7 +36,14 @@ definitions directly where a value is open (a NaN) or a property spans a whole f
 * **`.relu`** (S:19626–19661, S:20109–20114): a negative result `+0`, `−0` and a negative rounding to it included, a
   positive one kept (`relu_f16`), a NaN, which the conversion leaves any NaN, the canonical NaN (`relu_nan`); each element of a pair alone (`relu_pair`); after
   `.satfinite`, so a NaN into `.e2m1x2` is the positive largest (`relu_e2m1`).
-* **Spellings** (`spellings`): `.satfinite` required to `.e2m1x2` (S:19862–19866), `.rn` or `.rz` only (S:19674),
+* **`.tf32`, `cvt.pack`, `.scaled::n2::ue8m0`** (T1660): `.tf32`'s code in the high 19 bits, the low 13 zero, by `.rn`
+  or `.rz`, with `.satfinite` and `.relu` (`tf32_round`, S:19634–19635); `cvt.pack.sat` clamps both sources, `b` low
+  and `c` above (`pack_sat`, S:20437–20510); each element times two to its own byte of the scale less 127, rounded once,
+  with `.satfinite` and `.relu` (`scaled`, S:19716–19722).
+* **Spellings** (`spellings`): `.rna` to `.tf32` refused, `.tf32` from `.f32` by `.rn` or `.rz` only and not a source
+  (S:19634–19635); `cvt.pack` with `.sat` only (S:20445–20449); `.scaled::n2::ue8m0` with `.relu` and `.satfinite` to
+  `.bf16x2` read, with or without the scale, and to `.f16x2`, which PTX does not spell, not read; and `.satfinite` to `.bf16x2` from a pair of 8 bits (S:19640–19652);
+  `.satfinite` required to `.e2m1x2` (S:19862–19866), `.rn` or `.rz` only (S:19674),
   `.relu` read there and from `.f16x2` to `.e4m3x2`, not by `.rm`, to `.f32`, from an integer or from `.f64`
   (S:19626–19661); `.ue8m0x2` in `.rz` or `.rp` (S:19675), with or without `.satfinite`, a `.b16` destination (S:19781),
   its `.bf16x2` source not read, and from it to `.bf16x2` in `.rn` only, the destination's type first (S:19657);
@@ -336,6 +343,17 @@ theorem rint_exact :
 /-! ## Spellings -/
 
 theorem spellings :
+    verdict "  cvt.rna.tf32.f32 %r1, %f1;\n" = "refused" ∧
+    verdict "  cvt.rz.satfinite.relu.tf32.f32 %r1, %f1;\n" = "read" ∧
+    verdict "  cvt.rm.tf32.f32 %r1, %f1;\n" = "fail" ∧
+    verdict "  cvt.rn.f32.tf32 %f1, %r1;\n" = "refused" ∧
+    verdict "  cvt.pack.sat.s8.s32.b32 %r1, %r2, %r3, %r1;\n" = "read" ∧
+    verdict "  cvt.pack.s8.s32.b32 %r1, %r2, %r3, %r1;\n" = "fail" ∧
+    verdict "  cvt.rn.relu.satfinite.scaled::n2::ue8m0.bf16x2.e5m2x2 %r1, %h1, %h2;\n" = "read" ∧
+    verdict "  cvt.rn.satfinite.bf16x2.e4m3x2 %r1, %h1;\n" = "read" ∧
+    verdict "  cvt.rn.scaled::n2::ue8m0.f16x2.e4m3x2 %r1, %h1, %h2;\n" = "fail" ∧
+    verdict "  cvt.rn.scaled::n2::ue8m0.f16x2.e4m3x2 %r1, %h1;\n" = "fail" ∧
+    verdict "  cvt.rn.scaled::n2::ue8m0.bf16x2.e4m3x2 %r1, %h1;\n" = "read" ∧
     verdict "  cvt.rn.satfinite.e2m1x2.f32 %b1, %f1, %f2;\n" = "read" ∧
     verdict "  cvt.rz.satfinite.e2m1x2.f32 %b1, %f1, %f2;\n" = "read" ∧
     verdict "  cvt.rn.e2m1x2.f32 %b1, %f1, %f2;\n" = "fail" ∧
@@ -405,6 +423,54 @@ theorem relu_e2m1 :
     Gives (pair8 "cvt.rn.satfinite.relu.e2m1x2.f32" "BF800000" "3F800000") 0x02 0xA2 ∧
     Gives (pair8 "cvt.rn.satfinite.relu.e2m1x2.f32" "7FC00000" "3F800000") 0x72 0x02 := by native_decide
 
+/-! ## `.tf32`, `cvt.pack` and `.scaled::n2::ue8m0` (T1660) -/
+
+/-- `cvt.{rn,rz}.tf32.f32` puts the code in the high 19 bits, the low 13 zero (`Float.tf32`, `Fmt.round`): `1 + 2^-11`,
+a tie, is `1.0`, `0x3f800000` (not the code at bit 0, `0x1fc00`); `1 + 3·2^-11` is `1 + 2^-9` under `.rn`, ties to
+even, and `1 + 2^-10` under `.rz`; the tie past the largest value an infinity under `.rn` and the largest value,
+`0x7f7fe000`, under `.rz` and `.satfinite`; `−1` is `+0` under `.relu`. -/
+theorem tf32_round :
+    Gives (un "cvt.rn.tf32.f32" "3F801000") 0x3F800000 0x1FC00 ∧
+    Gives (un "cvt.rn.tf32.f32" "3F803000") 0x3F804000 0x3F802000 ∧
+    Gives (un "cvt.rz.tf32.f32" "3F803000") 0x3F802000 0x3F804000 ∧
+    Gives (un "cvt.rn.tf32.f32" "7F7FF000") 0x7F800000 0x7F7FE000 ∧
+    Gives (un "cvt.rz.tf32.f32" "7F7FF000") 0x7F7FE000 0x7F800000 ∧
+    Gives (un "cvt.rn.satfinite.tf32.f32" "7F7FF000") 0x7F7FE000 0x7F800000 ∧
+    Gives (un "cvt.rn.relu.tf32.f32" "BF800000") 0 0xBF800000 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- `cvt.pack.sat.{s8,u8}.s32.b32 d, a, b, c` and `cvt.pack.sat.u16.s32 d, a, b` with the registers `a`, `b`, `c`. -/
+def packP (op : String) (a b c : Nat) : String :=
+  s!"  mov.u32 %r1, {a};\n  mov.u32 %r2, {b};\n  mov.u32 %r3, {c};\n  {op} %r9, %r1, %r2, %r3;\n"
+
+/-- `cvt.pack.sat` (S:20437–20510): `a` and `b` each clamped to the type's range, `b` low, `a` above it, `c`'s low bits
+above both: `.s8` of `−300`, `200` and `0x1234` is `0x1234807f`, not the semantics block read literally, where the
+second assignment leaves `a` unclamped below (`0x1234d47f`), which the B300 refuted (T1660); `.u8` of `−5` and `300`
+is `0x123400ff` (not `0x1234fbff`); `.u16`, without `c`, of `−5` and `70000` is `0xffff`, `a` high (not `0xffff0000`). -/
+theorem pack_sat :
+    Gives (packP "cvt.pack.sat.s8.s32.b32" 0xFFFFFED4 200 0x1234) 0x1234807F 0x1234D47F ∧
+    Gives (packP "cvt.pack.sat.u8.s32.b32" 0xFFFFFFFB 300 0x1234) 0x123400FF 0x1234FBFF ∧
+    Gives "  mov.u32 %r1, 0xFFFFFFFB;\n  mov.u32 %r2, 70000;\n  cvt.pack.sat.u16.s32 %r9, %r1, %r2;\n" 0xFFFF 0xFFFF0000 := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
+/-- `cvt…scaled::n2::ue8m0.bf16x2.e4m3x2 d, a, s` with the 16-bit registers `a` and `s`. -/
+def scaledP (op : String) (a sc : Nat) : String :=
+  s!"  mov.b16 %rs1, {a};\n  mov.b16 %rs2, {sc};\n  {op} %r9, %rs1, %rs2;\n"
+
+/-- `.scaled::n2::ue8m0` (S:19640, S:19716–19722, S:19821–19831): each element times two to its own byte of `s` less
+127, the high element by the high byte: `1.0` and `1.0` by `0x81` and `0x80` are `4.0` high and `2.0` low
+(`0x40804000`, not the bytes exchanged, `0x40004080`); `448` by `2^127` overflows to the infinity, or under `.satfinite`
+the largest value (`0x7f7f`); `−1` is `+0` under `.relu` (not `0xbf80`); as the B300 gives (T1660). -/
+theorem scaled :
+    Gives (scaledP "cvt.rn.scaled::n2::ue8m0.bf16x2.e4m3x2" 0x3838 0x8180) 0x40804000 0x40004080 ∧
+    Gives (scaledP "cvt.rn.scaled::n2::ue8m0.bf16x2.e4m3x2" 0x7E38 0xFE7F) 0x7F803F80 0x7F7F3F80 ∧
+    Gives (scaledP "cvt.rn.satfinite.scaled::n2::ue8m0.bf16x2.e4m3x2" 0x7E38 0xFE7F) 0x7F7F3F80 0x7F803F80 ∧
+    Gives (scaledP "cvt.rn.relu.scaled::n2::ue8m0.bf16x2.e4m3x2" 0xB838 0x7F7F) 0x3F80 0xBF803F80 := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+#print axioms tf32_round
+#print axioms pack_sat
+#print axioms scaled
 #print axioms relu_f16
 #print axioms relu_nan
 #print axioms relu_pair

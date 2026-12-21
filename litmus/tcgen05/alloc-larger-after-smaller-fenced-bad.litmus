@@ -6,7 +6,7 @@ note One warp allocates 32 columns (A), then 64 (B), stores 7 to B, reads it bac
 note Expectation bad: the record describes the allocator, not a defined program; the model must judge it bad (or refuse it). Outcome: the read-back, stored to out, is 7.
 note PTX basis of bad: PTX 9.5's text, "Increasing the number of columns between two allocations results in undefined behavior" (S:53741-53749, replacing 9.4's "should not increase", S:41467-41470); this program allocates 32 then 64. The record's read-back (7) is the outcome line, which a bad expectation does not score.
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
-expect bad
+expect bad [invalid]
 block 32
 decl .global .u32 out;
 local .shared .align 4 .b32 sa;

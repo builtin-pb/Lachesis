@@ -3,7 +3,7 @@ records PTX's text; twin of async/copy-kernel
 status PTX
 note The change: thread 0's mbarrier.arrive.expect_tx line is deleted. flag (count 1) then gets no arrival, so its pending arrivals never reach zero (S:28987-28994); the copy's complete_tx changes only the tx-count. Phase 0 never completes and both threads' waits at parity 0 never succeed. The fault it must show: hang.
 note Everything else as in async/copy-kernel (the kernel, its simplifications and its launch).
-expect bad
+expect bad [hang]
 block 2
 decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
 decl .global .align 4 .u32 dst[2];

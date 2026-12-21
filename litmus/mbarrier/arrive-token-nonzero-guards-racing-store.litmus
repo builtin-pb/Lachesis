@@ -2,7 +2,7 @@ name An arrive token on a fresh count-1 barrier is nonzero on hardware (high wor
 records T1404 T1417; hardware/index/mbarrier.md:15; PTX S:29480-29483, S:7116-7119
 status HW+ · B (T1404: 6,144 of 6,144 trials; T1417: 3,072 of 3,072 in a rerun; mbarrier.md:15)
 note Kept as the witness of a finding against relchk: RelCheck.choices hardcodes the arrive token to 0, hiding the taken branch and certifying the racy program clean.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 x;
 local .shared .align 8 .b64 bar;

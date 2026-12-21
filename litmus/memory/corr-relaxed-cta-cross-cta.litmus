@@ -1,7 +1,7 @@
 name CoRR relaxed .cta across CTAs: the accesses are not morally strong
 records PTX S:7097-7108, S:7536-7566; Lachesis/Tests/MemoryLitmus.lean scoped_coRR
 status PTX: the writer's .cta store and the other CTA's reads race Expectation by the brief's first applicable rule: not observed, and PTX calls the program racy, so bad.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 x;
 thread 0 0

@@ -2,7 +2,7 @@ name The broken twin of c92's producer pattern: the copy, then the thread's mbar
 records K:c92-moe-grouped-gemm:1714
 status PTX S:7229-7240, S:29956-29969, S:7116-7119
 note The twin of cpasync-mbarrier-arrive-inc-then-arrive-count1-sees-copy without its cp.async.mbarrier.arrive. The count-1 phase completes at the thread's arrive; nothing the wait observes tracks the copy (only cp.async.commit_group with a wait, or cp.async.mbarrier.arrive, orders a cp.async's accesses with later instructions, S:7233-7240), so the copy's write to s and the load of s race: bad (S:7116-7119).
-expect bad
+expect bad [race]
 decl .global .u32 g = 5;
 local .shared .align 4 .u32 s;
 local .shared .align 8 .b64 bar;

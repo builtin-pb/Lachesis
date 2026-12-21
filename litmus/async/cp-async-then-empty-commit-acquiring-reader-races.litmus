@@ -5,7 +5,7 @@ note a check, aimed at a model whose tcgen05.commit and cp.async.mbarrier.arrive
 note The cp.async's write of dst is a weak generic write (S:20911-20912) ordered before no later instruction of thread 0 but cp.async.commit_group and cp.async.mbarrier.arrive (S:7234-7240), and completed only through those mechanisms (S:20895-20901); the commit's arrive-on follows only the thread's prior asynchronous tcgen05 operations, of which there are none (S:45128-45133). So nothing orders the copy's write before thread 1's load of dst, though thread 1 waits for the commit's arrival: the two conflict, are not morally strong (both weak) and are unordered in causality, a data race (S:7118-7119); thread 1's load may also read the destination before the copy completes, which is undefined (S:20644-20647).
 note The CTA barrier is spelled barrier.sync 0, 64: the CTA's 64 threads, the two warps with a body (S:26693-26706), as in the suite's other two-warp files; it orders the init before the other warp's use (S:26712-26716). Thread 0 waits for its copy with cp.async.wait_all before it exits, so no copy into the CTA's shared memory is pending at its exit. The commit names .shared::cluster as the suite's other commit files do.
 note Thread 0 zeroes dst before the CTA barrier, as a staged destination's previous contents are written, so the outcome's 0 is that store's value, which the barrier orders before thread 1's load (S:26712-26716), and not dst's unknown initial value (S:6873–6876); the copy's write of 1 still races with the load.
-expect bad
+expect bad [race]
 block 64
 decl .global .align 4 .u32 src = 1;
 local .shared .align 4 .u32 dst;

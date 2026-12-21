@@ -456,7 +456,7 @@ theorem forward {grid : Nat × Nat × Nat} {args : List Nat}
   have hin (i : Nat) (hi : i ∈ [5,6,7]) := view (i := i) (List.mem_append_left [8] hi)
   have ho := view (i := 8) (by simp)
   refine ⟨ha,rfl,rfl,le_refl _,?_,?_,?_,hx.rows_fit,?_,?_⟩
-  · exact fun i hi => ⟨x.view i,hm hi,rfl,rfl⟩
+  · exact fun i hi => ⟨x.view i,hm hi,rfl,rfl,rfl⟩
   · intro i hi m hm' n hn
     obtain rfl : m = x.view i := Option.some.inj ((Option.mem_def.mp hm').symm.trans (hin i hi))
     obtain ⟨p,row,lo,up⟩ := Host.row_of_reaches hn

@@ -21,13 +21,12 @@ theorem f32_round_between {a b x : ℚ} {c : Nat}
   have hround (q : ℚ) : f32.round .rn false false (ofRat q) =
       some ((if q < 0 then 2^31 else 0) + m q) := by
     unfold m ofRat
-    rw [Fmt.round]
+    simp only [Fmt.round, show f32.low = 0 from rfl, pow_zero, mul_one, Option.map_id']
     generalize (if q.num.natAbs = 0 then 0 else
       f32.mag .rn (decide (q < 0)) false q.num.natAbs q.den 0) = r
     rw [show f32.maxFin = 0x7f7fffff from rfl]
     rw [show (if q < 0 then 2^31 else 0 : Nat) = f32.sign (decide (q < 0)) by
       simp [Fmt.sign,show f32.signMaskNat = 2^31 from rfl]]
-    dsimp only
     split
     · rw [min_eq_left (by omega : r ≤ 0x7f800000)]
     · rw [min_eq_right (by omega : 0x7f800000 ≤ r)]

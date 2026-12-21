@@ -4,7 +4,7 @@ status HW0 cal., as compiled (mechanism not isolated) · B H (PTX's race reading
 note T1018: lane 0 of warp 0 queues a flood copy and the measured 16-byte bulk store of its shared stage (1s) to global in one bulk group (cp.async.bulk.global.shared::cta.bulk_group); warp 1, released by bar.sync 0, overwrites the stage with 2s. One flood copy for eight, 16 bytes for 16 KiB. Outcome: the stored copy holds the overwrite's 2.
 note The question: the issuer's warp exits right after the commit (no wait); exited threads do not join bar.sync 0, written barrier.sync 0.
 expect unseen
-program bad
+program bad [race]
 note Program bad (PTX): nothing orders the bulk store's source reads, which only the issuer's cp.async.bulk.wait_group.read observes complete (S:23074-23100), before warp 1's st.shared to the stage; modifying a copy's source before it completes is undefined (S:20644-20647), so every run races.
 block 64
 decl .global .align 16 .b8 pad[16];

@@ -2,7 +2,7 @@ name a check I15f (execution precedence beside causality: the opening): the same
 records PTX S:1666-1669 (the executing CTA must make sure the peer CTA's shared memory exists before communicating with it); CTDES2's P20b
 status PTX
 note Census I15 (phase 2). Pair: I15e with the first (relaxed) round removed from both threads; the closing default round stays, so the closing side of the lifetime holds and only the opening differs. A model reading lifetimes off causality alone faults I15e as well (the relaxed round publishes nothing); a model checking no opening certifies this program.
-expect bad
+expect bad [lifetime]
 grid 2
 cluster 2
 local .shared .u32 m;

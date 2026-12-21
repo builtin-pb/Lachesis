@@ -5,7 +5,7 @@ note Placement kept: T1469's direct rows: two-CTA clusters (cluster 2, grid 2), 
 note Outcome: dst word 0 holds the old 2, so the completed bulk store read the tile before the writer's store of 1.
 note The record's calibration: the stale copy was seen in every cell, every build.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the writer's generic store and the reader's async-proxy read of the same tile word conflict; the store follows the release arrive in program order, so nothing orders it before the acquiring wait or the bulk read, so they are not in proxy-preserved base causality order (S:7343-7354) nor in causality order: a data race (S:7116-7119; a cross-proxy access needs a proxy fence, S:20837-20839).
 grid 2
 cluster 2

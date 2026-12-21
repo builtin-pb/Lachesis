@@ -2,7 +2,7 @@ name Lane 1 traps while lane 0 waits at barrier.sync 1, 32: trap aborts executio
 records T1135; hardware/index/collectives-exit.md:8; DSS3508
 status HW0 cal. (thread, barrier) · B H A: warp 0 past the barrier in 0 of 37; the trap stops the CTA. PTX: trap aborts execution and interrupts the host (a fault), so the program is bad
 note The record's warp 0 runs bar.sync 0 and warp 1's lane 0 fails a device assert or traps; here lanes 0 and 1 of one warp with the non-aligned barrier.sync. Lane 0's store after the barrier is the record's progress probe; no outcome is asserted, since a held barrier is a lack of progress no finished run shows, and the verdict is the program's.
-expect bad
+expect bad [undefined]
 block 2
 decl .global .u32 y;
 thread 0 0

@@ -75,12 +75,12 @@ theorem source (hw : P.Word G w z) (H : P.Rules G) (h : G.Admitted)
     .inl (hw.strong a h' r hr.reads hr.fp hr.ni).symm
   refine ⟨s, .inr hsa, fun l' hl' => ?_⟩
   obtain ⟨b,hb⟩ := h.wf.rf_total r l' hr.reads hl'
-  have hnco := (h.atomicity b l' r hb).2 s (atom _ hsa) (.inr ⟨l,hs⟩)
+  have hnco := h.atomic hb (atom _ hsa) (.inr ⟨l,hs⟩)
   suffices b = s from this ▸ hb
   rcases kind b l' hb with rfl | hba
   · exact (hnco (hw.init_co H h hsa)).elim
   by_contra hne
-  exact (h.atomicity s l r hs).2 b (atom _ hba) (.inr ⟨l',hb⟩)
+  exact h.atomic hs (atom _ hba) (.inr ⟨l',hb⟩)
     ((h.wf.co_total b s (H.write hba) (H.write hsa) (hw.overlap hba hsa) hne).resolve_left hnco)
 
 end Word

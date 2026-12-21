@@ -9,7 +9,7 @@ PTX restricts a fence's effect to a class of operations: `.sync_restrict::shared
 … synchronizes with an acquire sequence that contains a .acquire proxy fence" (S:27104–27106). The model reads the
 release as carrying an operation of its class that reaches it to what it synchronizes with (`Exec.RestrictedSync`), the
 pair of proxy fences as crossing from the generic to the async proxy (`Exec.ProxyCovers`' second arm), and the
-acquire as acting only where a restricted release synchronizes with it (D-RACQ).
+acquire as acquiring its class's operations from any release that synchronizes with it (D-RACQ; `Tests/StAsync.lean`).
 
 Each theorem is the line `evtchk` prints for the file at its defaults (`Defects.report`: 400 steps a thread, 64
 programs, the search stopping where the mark is decided), as `TcSync.lean`'s are. The first three files share PTX's

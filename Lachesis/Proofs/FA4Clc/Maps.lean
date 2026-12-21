@@ -25,7 +25,7 @@ theorem credited {ℓ : KLaunch} {d : KDecoded} (addresses : descriptors d)
   cases credit
   obtain ⟨i,hi,rfl⟩ := List.mem_map.mp member
   obtain ⟨q,hq,eq⟩ := Option.map_eq_some_iff.mp (beq_iff_eq.mp (List.all_eq_true.mp addresses i hi))
-  obtain ⟨m,hm,stride,axes⟩ := maps i (by simpa using show i ∈ ([5,6,7] ++ [8]) from List.mem_append_left _ hi)
+  obtain ⟨m,hm,stride,axes,-⟩ := maps i (by simpa using show i ∈ ([5,6,7] ++ [8]) from List.mem_append_left _ hi)
   change FA4.mapAt ℓ d i = some m at hm
   rw [FA4.mapAt,hq,Option.bind_some,eq] at hm
   refine ⟨m,hm,fun x hx => ?_⟩

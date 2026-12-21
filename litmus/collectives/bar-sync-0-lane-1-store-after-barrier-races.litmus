@@ -3,7 +3,7 @@ records T1471 (hardware/b300-2026-12-07/T1471/README.md: rows bar_global_late an
 status PTX · T1471: HW+ B (the store moved after the barrier was read stale in the same run, global and shared, ptxas 13.3, 12.9 and the driver JIT)
 note As the twin, except that lane 1's store follows its bar.sync 0 in program order. The barrier orders what precedes it in one participant before what follows it in another (S:26712-26716, S:7273-7274); nothing orders lane 1's later store with lane 32's load after its own bar.sync. They conflict, are weak and unordered: a data race (S:7116-7119). Bad. The wrong reading this file separates: a barrier orders every participant's accesses to a word wherever they lie, or a store issued at the barrier's completion is always seen by a load issued then (the record's late rows read stale).
 note Simplifications as in the twin.
-expect bad
+expect bad [race]
 block 33
 decl .global .u32 data;
 thread 0 32

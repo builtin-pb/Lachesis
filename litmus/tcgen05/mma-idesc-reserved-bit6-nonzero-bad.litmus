@@ -2,7 +2,7 @@ name A tcgen05.mma whose instruction descriptor sets reserved bit 6 (0x04020050)
 records PTX S:40086-40092 (Table 51: bit 6 "Reserved - Must be 0")
 status PTX
 note Bad twin of mma-masked-lane0-accumulate-a-row-c-cell (allowed, decided in under a second), from which it differs only in the instruction descriptor: 0x04020050, bit 6 set, so `IDesc.of` gives none and the MMA has no step. Wrong reading separated: the reserved bit unchecked.
-expect bad
+expect bad [undefined]
 block 32
 decl .global .u32 out0;
 decl .global .u32 out1;

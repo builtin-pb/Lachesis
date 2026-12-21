@@ -1,0 +1,100 @@
+# Per round and class: programs (originals), files (originals and twins), instances, distinct outcomes, their evtchk marks
+# (PASS: admitted; FAIL-forbidden; FAIL-undecided: the search gave up), twins and twins that fired (showed an outcome
+# their original never did), and the originals' program verdicts (evtchk --full: clean, bad, open = no fault found or capped).
+
+## Round 1: gentc.py at 6b3fb444fa, seed 20261220, 500 programs; ptxas 13.3.73, 2,000 launches a file
+class	programs	files	instances	outcomes	PASS	FAIL-forbidden	FAIL-undecided	CAP	twins	fired	v-clean	v-bad	v-open
+alloc	60	312	295168000	446	446	0	0	0	252	0	0	27	33
+bulk	52	163	162304000	198	193	0	5	0	111	41	35	14	3
+mma	92	424	434176000	529	424	0	105	0	332	91	0	10	82
+mmawar	56	300	307200000	300	300	0	0	0	244	0	0	0	56
+opnd	96	326	333824000	442	326	0	116	0	230	58	0	23	73
+remote	71	205	157440000	340	340	0	0	0	134	62	15	56	0
+tst	73	374	382976000	374	374	0	0	0	301	0	0	0	73
+all	500	2104	2073088000	2629	2403	0	226	0	1604	252	50	130	320
+
+## Round 2: gentc.py at f55e3c7633, seed 20261221, 600 programs; ptxas 13.3.73, 10,000 launches a file
+class	programs	files	instances	outcomes	PASS	FAIL-forbidden	FAIL-undecided	CAP	twins	fired	v-clean	v-bad	v-open
+alloc	83	438	2108160000	640	640	0	0	0	355	2	0	47	36
+bulk	46	149	752640000	175	172	0	3	0	103	40	38	5	3
+mma	104	468	2396160000	573	468	0	105	0	364	86	0	9	95
+mmawar	73	390	1996800000	390	390	0	0	0	317	0	0	0	73
+opnd	85	287	1469440000	385	287	0	98	0	202	49	0	23	62
+remote	69	202	775680000	329	329	0	0	0	133	74	20	49	0
+tma	65	165	844800000	187	187	0	0	0	100	37	50	15	0
+tst	75	413	2114560000	413	413	0	0	0	338	0	0	0	75
+all	600	2512	12458240000	3092	2886	0	206	0	1912	288	108	148	344
+
+## Round 3: round 2's programs built by ptxas 12.9.86, 20,000 launches a file (outcome marks: the outcomes round 2 never showed)
+class	programs	files	instances	outcomes	PASS	FAIL-forbidden	FAIL-undecided	CAP	twins	fired	v-clean	v-bad	v-open
+alloc	83	438	4216320000	644	9	0	0	0	355	8	0	0	0
+bulk	46	149	1505280000	175	1	0	0	0	103	40	0	0	0
+mma	104	468	4792320000	573	0	0	0	0	364	86	0	0	0
+mmawar	73	390	3993600000	390	0	0	0	0	317	0	0	0	0
+opnd	85	287	2938880000	385	0	0	0	0	202	49	0	0	0
+remote	69	202	1551360000	319	0	0	0	0	133	64	0	0	0
+tma	65	165	1689600000	187	0	0	0	0	100	37	0	0	0
+tst	75	413	4229120000	413	0	0	0	0	338	0	0	0	0
+all	600	2512	24916480000	3086	10	0	0	0	1912	284	0	0	0
+
+## Round 4: round 1's programs built by ptxas 12.9.86, 20,000 launches a file (outcome marks: the outcomes round 1 never showed)
+class	programs	files	instances	outcomes	PASS	FAIL-forbidden	FAIL-undecided	CAP	twins	fired	v-clean	v-bad	v-open
+alloc	60	312	2951680000	462	16	0	0	0	252	15	0	0	0
+bulk	52	163	1623040000	198	2	0	0	0	111	45	0	0	0
+mma	92	424	4341760000	529	0	0	0	0	332	91	0	0	0
+mmawar	56	300	3072000000	300	0	0	0	0	244	0	0	0	0
+opnd	96	326	3338240000	442	0	0	0	0	230	58	0	0	0
+remote	71	205	1574400000	335	2	0	0	0	134	60	0	0	0
+tst	73	374	3829760000	374	0	0	0	0	301	0	0	0	0
+all	500	2104	20730880000	2640	20	0	0	0	1604	269	0	0	0
+
+## Round 5: gentc.py at f55e3c7633, seed 20261222, 600 programs; ptxas 13.3.73, 5,000 launches a file
+class	programs	files	instances	outcomes	PASS	FAIL-forbidden	FAIL-undecided	CAP	twins	fired	v-clean	v-bad	v-open
+alloc	70	348	842880000	533	533	0	0	0	278	0	0	39	31
+bulk	61	173	423680000	211	199	0	12	0	112	50	39	14	8
+mma	89	399	1021440000	508	399	0	109	0	310	82	0	8	81
+mmawar	64	359	919040000	359	359	0	0	0	295	0	0	0	64
+opnd	97	319	816640000	467	319	0	148	0	222	74	0	25	72
+remote	73	206	395520000	340	340	0	0	0	133	59	10	63	0
+tma	65	155	396800000	178	178	0	0	0	90	43	48	17	0
+tst	81	416	1064960000	416	416	0	0	0	335	0	0	0	81
+all	600	2375	5880960000	3012	2743	0	269	0	1775	308	97	166	337
+
+## Round 6: round 5's programs built by ptxas 12.9.86, 20,000 launches a file (outcome marks: the outcomes round 5 never showed)
+class	programs	files	instances	outcomes	PASS	FAIL-forbidden	FAIL-undecided	CAP	twins	fired	v-clean	v-bad	v-open
+alloc	70	348	3371520000	536	3	0	0	0	278	3	0	0	0
+bulk	61	173	1694720000	210	1	0	0	0	112	53	0	0	0
+mma	89	399	4085760000	508	0	0	0	0	310	82	0	0	0
+mmawar	64	359	3676160000	359	0	0	0	0	295	0	0	0	0
+opnd	97	319	3266560000	467	0	0	0	0	222	74	0	0	0
+remote	73	206	1582080000	331	0	0	0	0	133	50	0	0	0
+tma	65	155	1587200000	178	0	0	0	0	90	43	0	0	0
+tst	81	416	4259840000	416	0	0	0	0	335	0	0	0	0
+all	600	2375	23523840000	3005	4	0	0	0	1775	305	0	0	0
+
+## Round 7: gentc.py at d6f9bf669c, --classes stasync, seed 20261223, 300 programs; ptxas 13.3.73, 10,000 launches a file; evtchk at b7f09493dd (head)
+class	programs	files	instances	outcomes	PASS	FAIL-forbidden	FAIL-undecided	CAP	twins	fired	v-clean	v-bad	v-open
+stasync	300	941	3613440000	1673	1497	0	176	0	641	468	73	203	24
+all	300	941	3613440000	1673	1497	0	176	0	641	468	73	203	24
+
+## Round 8: round 7's programs built by ptxas 12.9.86, 20,000 launches a file (outcome marks: the outcomes round 7 never showed; evtchk at b7f09493dd)
+class	programs	files	instances	outcomes	PASS	FAIL-forbidden	FAIL-undecided	CAP	twins	fired	v-clean	v-bad	v-open
+stasync	300	941	7226880000	1340	4	0	0	0	641	260	0	0	0
+all	300	941	7226880000	1340	4	0	0	0	641	260	0	0	0
+
+## Round 9 (stress): the originals the model calls clean in rounds 1, 2, 5 and 7, and round 7's 24 it finds no fault in; ptxas 13.3.73, 100,000 launches a file (outcome marks: the outcomes rounds 1, 2, 5 and 7 never showed)
+class	programs	files	instances	outcomes	PASS	FAIL-forbidden	FAIL-undecided	CAP	twins	fired	v-clean	v-bad	v-open
+bulk	112	112	5606400000	112	0	0	0	0	0	0	0	0	0
+remote	45	45	1728000000	45	0	0	0	0	0	0	0	0	0
+stasync	97	97	3724800000	97	0	0	0	0	0	0	0	0	0
+tma	98	98	5017600000	98	0	0	0	0	0	0	0	0	0
+all	352	352	16076800000	352	0	0	0	0	0	0	0	0	0
+
+## Round 10 (stress): the Tensor Memory programs of rounds 1, 2 and 5 the model neither calls clean nor bad (987 originals, 42 of round 1's sampled twins); ptxas 13.3.73, 25,000 launches a file (outcome marks: the outcomes rounds 1, 2 and 5 never showed)
+class	programs	files	instances	outcomes	PASS	FAIL-forbidden	FAIL-undecided	CAP	twins	fired	v-clean	v-bad	v-open
+alloc	100	142	1817600000	211	7	0	0	0	42	3	0	0	0
+mma	258	258	3302400000	258	0	0	0	0	0	0	0	0	0
+mmawar	193	193	2470400000	193	0	0	0	0	0	0	0	0	0
+opnd	207	207	2649600000	207	0	0	0	0	0	0	0	0	0
+tst	229	229	2931200000	229	0	0	0	0	0	0	0	0	0
+all	987	1029	13171200000	1098	7	0	0	0	42	3	0	0	0

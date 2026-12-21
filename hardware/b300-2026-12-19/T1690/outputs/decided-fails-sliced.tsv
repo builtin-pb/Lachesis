@@ -1,0 +1,24 @@
+# one file per program with a decided FAIL (rounds 3 and 4), sliced at its row: file, toolchain, verdict, each slice not PASS with its statement
+s3p00072.0.0.litmus	13.3.73	clean, outcome forbidden	s3p00072.r0.st2: clean, outcome forbidden [ and.b32 %ww3, %ww2, %ww1; ]; 
+s3p00618.1.1.litmus	13.3.73	clean, outcome forbidden	s3p00618.r1.st3: clean, outcome forbidden [ shr.s64 %dd2, %dd1, %ww3; ]; 
+s3p00935.0.0.litmus	13.3.73	clean, outcome forbidden	s3p00935.r0.st6: clean, outcome forbidden [ shl.b64 %dd1, 0x8fa73ab1ea9737be, %ww4; ]; 
+s3p01779.2.2.litmus	13.3.73	clean, outcome forbidden	s3p01779.r2.st2: clean, outcome forbidden [ abs.bf16x2 %ww3, %ww2; ]; 
+s3p01845.0.0.litmus	13.3.73	clean, outcome forbidden	s3p01845.r0.st2: clean, outcome forbidden [ shl.b64 %dd2, %dd1, %ww3; ]; 
+s3p01556.3.3.litmus	13.3.73	clean, outcome forbidden	s3p01556.r3.st4: clean, outcome forbidden [ shr.s64 %dd3, %dd2, %ww2; ]; 
+s3p01959.2.2.litmus	13.3.73	clean, outcome forbidden	s3p01959.r2.st4: clean, outcome forbidden [ shl.b64 %dd2, %dd1, %ww5; ]; 
+s4p00096.2.2.litmus	13.3.73	clean, outcome forbidden	s4p00096.r2.st2: clean, outcome forbidden [ shr.b64 %dd3, %dd2, %ww2; ]; 
+s4p00061.1.1.litmus	13.3.73	clean, outcome forbidden	s4p00061.r1.st5: clean, outcome forbidden [ shr.u64 %dd2, %dd1, %ww5; ]; 
+s4p00006.3.3.litmus	13.3.73	clean, outcome forbidden	s4p00006.r3.st10: clean, outcome forbidden [ shr.s64 %dd4, %dd2, %ww9; ]; 
+s4p00706.5.5.litmus	13.3.73	clean, outcome forbidden	s4p00706.r5.st4: clean, outcome forbidden [ shr.b64 %dd5, %dd4, %ww4; ]; 
+s4p00941.0.0.litmus	13.3.73	clean, outcome forbidden	s4p00941.r0.st1: clean, outcome forbidden [ shl.b64 %dd2, %dd1, %ww2; ]; 
+s4p01025.0.0.litmus	13.3.73	clean, outcome forbidden	s4p01025.r0.st4: clean, outcome forbidden [ shr.u64 %dd3, %dd2, %ww3; ]; 
+s4p01497.0.0.litmus	13.3.73	clean, outcome forbidden	s4p01497.r0.st2: clean, outcome forbidden [ shl.b64 %dd3, %dd2, %ww2; ]; 
+s4p01932.3.3.litmus	13.3.73	clean, outcome forbidden	s4p01932.r3.st5: clean, outcome forbidden [ shl.b64 %dd5, %dd4, %ww8; ]; 
+s4p02666.6.6.litmus	13.3.73	clean, outcome forbidden	s4p02666.r6.st3: clean, outcome forbidden [ @%pp1 set.equ.f32.f64 %ww5, %dd1, %dd1; ]; 
+s4p02888.2.2.litmus	13.3.73	clean, outcome forbidden	s4p02888.r2.st2: clean, outcome forbidden [ shl.b64 %dd2, %dd1, %ww3; ]; 
+s4p02957.1.1.litmus	13.3.73	clean, outcome forbidden	s4p02957.r1.st1: clean, outcome forbidden [ shl.b64 %dd2, %dd1, %ww2; ]; 
+s4p02980.4.4.litmus	13.3.73	clean, outcome forbidden	s4p02980.r4.st1: clean, outcome forbidden [ shr.s64 %dd2, %dd1, %ww1; ]; 
+s4p00252.0.0.litmus	13.3.73	clean, outcome forbidden	s4p00252.r0.st3: clean, outcome forbidden [ shr.b64 %dd2, %dd1, %ww3; ]; 
+s4p00740.5.5.litmus	13.3.73	clean, outcome forbidden	s4p00740.r5.st6: clean, outcome forbidden [ abs.bf16x2 %ww6, %ww3; ]; 
+s4p02315.1.1.litmus	13.3.73	clean, outcome forbidden	s4p02315.r1.st4: clean, outcome forbidden [ shr.u64 %dd4, %dd3, %ww7; ]; 
+s4p02767.0.0.litmus	13.3.73	clean, outcome forbidden	s4p02767.r0.st1: clean, outcome forbidden [ shl.b64 %dd3, %dd1, %ww1; ]; 

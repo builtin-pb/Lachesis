@@ -1,0 +1,18 @@
+name PTX's release and acquire operations on M: st.release on the flag synchronizes with ld.acquire reading it, so the data store is seen
+records PTX S:7146-7151, S:7175-7178, S:7265-7276
+status PTX
+note PTX: a release pattern on M is "A release operation on M", "E.g.: st.release [M]" (S:7149-7151); an acquire pattern is "An acquire operation on M", "E.g.: ld.acquire [M]" (S:7176-7178); "A release pattern X synchronizes with an acquire pattern Y, if a write operation in X precedes a read operation in Y in observation order" (S:7273-7275), making the prior data store visible (S:7143-7145).
+note PTX's E.g. names no scope or state space; the flag M and the data are .global words, the scope .gpu, the threads in different CTAs. The data store and load are weak.
+note Program bad (PTX): in a run where the acquire reads 0, the weak data store and load race (S:7116-7119). The outcome below stays forbidden.
+expect forbidden
+program bad [race]
+grid 2
+decl .global .u32 data;
+decl .global .u32 flag;
+thread 0 0
+  st.global.u32 [data], 1;
+  st.release.gpu.global.u32 [flag], 1;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r0, [flag];
+  ld.global.u32 %r1, [data];
+reads 1 1 0

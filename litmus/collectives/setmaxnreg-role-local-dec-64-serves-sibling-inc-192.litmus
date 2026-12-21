@@ -6,7 +6,7 @@ note Program bad (PTX): the four warps of warpgroup 1 do not execute the same se
 note Simplifications of T167 (test.cu:52, 70-112): one lane per warp; random clock delays, tags and the mode 3 shortage control dropped; in the record each donor stays alive after its decrease until the increase is done (test.cu:44-50, linger), here the donors exit after their decrease.
 note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
 expect allowed
-program bad
+program bad [invalid, leak]
 block 256
 directive .maxnreg 128
 decl .global .u32 done[4];

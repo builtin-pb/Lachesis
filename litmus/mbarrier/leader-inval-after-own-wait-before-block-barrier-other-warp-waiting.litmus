@@ -2,7 +2,7 @@ name A leader invalidates the CTA's mbarrier right after its own wait for phase 
 records NVIDIA/TransformerEngine#3647; PTX S:29201-29209 (mbarrier.inval; any mbarrier operation but init on a location without a valid mbarrier object is undefined), S:29236-29241 (the ISA's examples put bar.sync before @t0 mbarrier.inval), S:7116-7119
 status PTX undefined: nothing orders warp 1's try_wait before thread 0's mbarrier.inval, so the wait may operate on an invalidated object (S:29208-29209); no machine run (the report saw no failure on hardware)
 note Kernel shape: every thread of the block waits for phase 0 of the CTA's mbarrier, which the leading thread armed with arrive.expect_tx and a bulk copy; the leading thread then executes mbarrier.inval and only after it the block's __syncthreads (bar.sync 0). The kernel's tensor-map load is a 16-byte linear bulk copy here, as in the report's reduced extract; one thread of warp 1 stands for the other waiters (lanes 1-31 of warp 0 and warps 1 and up are alike). Its twin, mbarrier/leader-inval-after-block-barrier-all-waits-done, differs only in the order of the inval and the bar.sync (the fix).
-expect bad
+expect bad [race, invalid]
 block 64
 decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
 local .shared .align 8 .b64 bar;

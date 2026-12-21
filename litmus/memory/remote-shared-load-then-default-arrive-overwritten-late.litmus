@@ -4,7 +4,7 @@ status HW+ · B: lane 0's load late in 2,335,032 of 194,185,152 words (1.2%) wit
 note The owner (rank 0) stores 0 to its word and initializes its barrier (fenced by fence.mbarrier_init.release.cluster) before a cluster barrier, standing for the record's per-iteration publication by a .release.cluster arrive. The record's 32 reader lanes load 32 rows each, lane 0 signalling, and the owner's 32 lanes overwrite; here one thread each, one word, one round. The wait is shaped exiting at its first true answer.
 note Put back T068b's closing cluster round after the round's accesses (20261104/T068b/test.cu:234–235, cluster_sync at :52, the same round as its opening at :107; the second round at :239 only follows the record's statistics); without it the owning CTA may exit before the peer's remote access completes, which PTX leaves to the program (S:1666–1669).
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the default arrive and wait are .release.cta and .acquire.cta (S:29489-29499, S:29944-29951); an arrive and a wait at .cta scope in different CTAs are not morally strong (S:7099-7104), so the release pattern does not synchronize with the acquire pattern (S:7278-7280), and nothing else orders the reader's weak remote load before the owner's weak overwrite: they conflict and race (S:7116-7119).
 grid 2
 cluster 2

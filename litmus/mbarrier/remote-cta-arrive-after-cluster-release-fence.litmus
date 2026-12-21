@@ -3,7 +3,7 @@ records PTX S:7099-7108 (moral strength: each scope includes the other's thread)
 status PTX. One phase, one arrival: the fence and the wait cover each other, but the relaxed .cta arrive (in rank 1) and the wait (in rank 0) do not, so no release pattern reaches the wait; the arrival is relaxed, so the phase rule for releasing arrivals gives nothing
 note program unchanged. Rank 0 initializes its count-one barrier; after a cluster barrier rank 1 stores data, executes fence.release.cluster and arrives relaxed at .cta on rank 0's barrier through mapa; rank 0 waits with an .acquire.cluster try_wait loop and loads data. Outcome: rank 0 reads 0. The race is the judgment (bad). The B300 never read stale (T1483: 0 of 14.8M trials per build), but by compiled order: a remote .cta arrive and a .cluster one are the same instruction, and the fence drains the store.
 note Decided by Exec.Obs: the arrive's hop to the wait is not morally strong (S:7252-7254), and through the barrier's history the wait observes only an arrival morally strong with it (the arrive's and the wait's scopes, S:29496-29497, S:29949-29950). Change C as first drafted (scope-free hops through the barrier's word, D-C1) certified the program.
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 decl .global .u32 data;

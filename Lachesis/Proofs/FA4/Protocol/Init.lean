@@ -83,10 +83,7 @@ theorem Context.initialize (h : Context d f G) (hm : Matrix.Trace d f)
     fun htc => hpath.trans (Exec.CausalPo.ordinary (At.po hq h.cut.events he hp) hq0 htc).base
   refine ⟨z,hz,?_⟩
   rcases hu with rfl | ⟨hi,hsg,htc⟩
-  · have he0 : G.tcgen05 a = false := by
-      obtain ⟨_,x,_,_,hx⟩ := he
-      have ho := (ha.info (keep := fun _ => True) h).2.1
-      cases x <;> simp [Exec.obj,Exec.acc?,hx,Exec.tcgen05] at ho ⊢
+  · have he0 : G.tcgen05 a = false := ha.plain h
     exact h.admitted.base_cause (ordinary he0) (Exec.proxy_own hev)
       (ha.onWord h).proxy
   · refine .inr (.inr ⟨⟨_,_,_,_,_,hev⟩,hsg,?_,⟨e,hi,?_⟩⟩)

@@ -3,7 +3,7 @@ records PTX's text; twin of mbarrier/ring-kernel-three-rounds; T1503 (this progr
 status PTX
 note The change: thread 1's three lines that arrive on empty[s] (mov.u32 %r12, empty; add.s32 %r14, %r12, %r11; mbarrier.arrive.shared.b64 %rd2, [%r14]) move before its four lines that load slot[s] and add it to the sum. A release orders only the accesses before it in program order (S:7147-7160), so thread 0's wait on empty[0] in round r = 2, which observes that arrive, does not order thread 1's later load of slot[0] in round r = 0 before thread 0's store of 2 to it: a data race (S:7116-7119). The fault it must show: race. At 2 rounds the move changes nothing, since no slot is filled twice.
 note Everything else as in mbarrier/ring-kernel-three-rounds (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race]
 block 2
 decl .global .align 4 .u32 out[2];
 local .shared .align 8 .b8 full[16];

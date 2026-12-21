@@ -3,7 +3,7 @@ records none
 status PTX: an alloc blocks until the columns are free (S:41445-41451), and No Thin Air (S:7474-7477)
 note Warp 1 holds all 512 columns, publishes ready, spins (relaxed) on go and then frees them. Warp 0 waits for ready, allocates 32 columns, which blocks until warp 1 frees, and then stores go (relaxed) and frees its own. The alloc's grant would have to read the free that its own later store enables, a cycle of waits that No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) forbids: the program hangs.
 expect forbidden
-program bad
+program bad [hang]
 block 64
 decl .global .u32 ready = 0;
 decl .global .u32 go = 0;

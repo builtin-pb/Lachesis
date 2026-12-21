@@ -3,7 +3,7 @@ records none
 status PTX: No Thin Air (S:7474-7477), each arrive held by its thread's wait (S:29886-29889)
 note The cycle runs through two relaxed object steps (a relaxed arrive read by a relaxed try_wait): neither is a release or acquire pattern, and each wait's observation orders only what follows it on its own barrier (S:7362-7366: observation, then proxy-preserved base causality, the same address), while each arrive is on the other barrier, so causality does not close it; No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) does. The program hangs on its prefix.
 expect forbidden
-program bad
+program bad [hang]
 block 64
 local .shared .align 8 .b64 ba;
 local .shared .align 8 .b64 bb;

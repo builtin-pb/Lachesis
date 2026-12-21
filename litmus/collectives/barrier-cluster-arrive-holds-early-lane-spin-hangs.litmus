@@ -3,7 +3,7 @@ records T047 (variant 4); hardware/index/collectives.md:7 (the fact for non-alig
 status HW0 cal. · B (T047 variant 4: lane 0's bounded poll of the flag lane 1 sets after its non-aligned barrier.cluster.arrive.relaxed, in a one-CTA cluster, saw it in 0 of 11.84M rounds, all timing out, while the no-barrier control variant 5 interleaved in all 11.84M). The record's poll gave up after 20,000 cycles; this file's spin does not, so it hangs.
 note barrier.cluster instructions cause the executing thread to wait for all non-exited threads of its warp (S:26913-26914): lane 1's arrive cannot return, so its flag store never happens, while lane 0 spins on that flag before arriving. Every run hangs, a barrier that can never complete (the suite's precedent: collectives/shfl-idx-mask-3-against-mask-7-same-live-lanes-hangs.litmus).
 note Reductions from T047 variant 4 (test.cu:115-140): three-warp CTAs and the iteration loop become two lanes of one warp (block 2); the flag, a volatile shared word stored then followed by a block fence in the record, is a global word with st.release.cta and ld.acquire.cta here, which the hang does not depend on.
-expect bad
+expect bad [hang]
 cluster 1
 block 2
 decl .global .u32 flag;

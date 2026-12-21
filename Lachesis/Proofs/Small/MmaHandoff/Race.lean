@@ -369,8 +369,8 @@ theorem run_wait {env : Env Reg Loc} {t k : Nat} {s : TState Reg} {rs : List (St
         (by rw [h15]; by_cases h0 : t = 0 <;> simp [posFrom, e, wt, fn, tldBad, o0, h0])⟩,
       pos_of (List.prefix_refl _) (by rw [h15]; by_cases h0 : t = 0 <;> simp [posFrom, e, wt, fn, tldBad, o0, h0])⟩
 
-/-- **The grant is caused before each lane's `tcgen05.ld` read**: lane 0's grant (record 3) precedes its arrival at the
-first `bar.sync 0`, with which the lane's wait there synchronizes (`BarWord.sync`); the wait precedes the lane's
+/-- **The grant is caused before each lane's `tcgen05.ld` read**: lane 0's grant (record 3), a synchronous `tcgen05`
+instruction, starts a path (`CarriedBy`) at its arrival at the first `bar.sync 0`, with which the lane's wait there synchronizes (`BarWord.sync`); the wait precedes the lane's
 after-fence (record `16 + o0 t`), which passes program order to the load's issue (`CausalPo`), whose read is the issue's
 access (`IssueEdge`); both generic (`proxy_tmem`). -/
 theorem grant_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {t0 : Th fill out} {b : Nat}
@@ -392,9 +392,8 @@ theorem grant_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
   obtain ⟨k1, s1, hs1⟩ := hA t
   obtain ⟨f, hf⟩ := hx.own_event (ownAt_of_mem (run_wait hs1 ht (by omega)).2)
   have hsync := hbw.sync h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
-  have hbase : X.BasePath g i :=
-    .tail (.tail (.tail (.single (.inl (hx.access_order hg ha0 (.inl (by norm_num)))))
-      (.inr (.inl ⟨hsync, not_restrictedFence_acc ha0, not_restrictedFence_acc hbw'⟩)))
+  have hbase : X.BasePath a0 i :=
+    .tail (.tail (.single (.inr (.inl ⟨hsync, not_restrictedFence_acc ha0, not_restrictedFence_acc hbw'⟩)))
       (.inl ⟨Prog.po_own hro hbw' hf (.inl (by omega)),
         by simp [Exec.tcAfterFence, hf]⟩))
       (.inl ⟨Prog.po_own hro hf hi (.inl (by omega)),
@@ -404,7 +403,9 @@ theorem grant_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
     rw [hx.space]
     rfl
   exact .inl ⟨(fun he => by subst he; rw [hy] at hg; cases hg),
-    .inl ⟨⟨g, i, .refl, .single ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩, .single hbase⟩,
+    .inl ⟨⟨a0, i, .single (.inr (.inr (.inr (.inr ⟨Prog.po_own hro hg ha0 (.inl (by norm_num)),
+        by simp [Exec.syncTc, Exec.tcgen05, Exec.asyncOp, hg]⟩)))),
+        .single (.inl ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩), .single hbase⟩,
       (proxy_own hg).trans (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm
         (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?])).symm, .inl (proxy_own hg)⟩⟩
 
@@ -564,8 +565,8 @@ theorem mma_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th f
 /-- **The multiply's write of D is caused before lane 0's free**: lane 0's run passed its wait on `full` and its
 after-fence (`run_wait`), so the commit arrived (`commit_of_wait`); the commit's arrive-on reports the write
 (`commit_reports`) and synchronizes with the wait (`LemSync.handoff_sync` over `full_ups`), which precedes the free
-(record 28, `CausalPo`), both ordinary (the after-fence between, record 17, passes nothing on to the free, an ordinary
-instruction, D-ORD and D-TW); both generic (`proxy_tmem`). -/
+(record 28), a synchronous `tcgen05` instruction at the path's end (`EndEdge`; the after-fence between, record 17,
+passes nothing on, D-ORD); both generic (`proxy_tmem`). -/
 theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32)
     {j x : E} {a : Nat} {ds : List Loc} {n : Nat} {lx : Loc}
     (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) []))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
@@ -597,8 +598,7 @@ theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
   have hrep : X.CompletedBy x sg := commit_reports (c := .mma a (128, 8) []) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
     (Exec.obj_unit hxw) rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg
   have hns : ¬X.IsRestrictedFence sg := fun ⟨_, _, _, _, h'⟩ => by rw [hsg] at h'; cases h'
-  have hbase : X.BasePath sg g := (Sync.base hsync hns (not_restrictedFence_acc hq)).trans (CausalPo.base ⟨Prog.po_own hro hq hg (.inl (by omega)),
-      .inl (by simp [Exec.tcgen05, hq, hg])⟩)
+  have hbase : X.BasePath sg q := Sync.base hsync hns (not_restrictedFence_acc hq)
   have htm : X.space lx = .tmem := by
     obtain ⟨c, ln, col, rfl⟩ := hcell
     rw [hx.space]
@@ -606,7 +606,8 @@ theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
   have px : X.proxy x = .generic := proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) htm
     (by simp [Exec.operand?, Exec.acc?, hxw, Op.operand?])
   exact .inl ⟨(fun he => by subst he; rw [hg] at hxw; cases hxw),
-    .inl ⟨⟨sg, g, .single (.inl hrep), .refl, .single hbase⟩, px.trans (proxy_own hg).symm, .inl px⟩⟩
+    .inl ⟨⟨sg, q, .single (.inl hrep), .single (.inr ⟨Prog.po_own hro hq hg (.inl (by omega)),
+      by simp [Exec.syncTc, Exec.tcgen05, Exec.asyncOp, hg]⟩), .single hbase⟩, px.trans (proxy_own hg).symm, .inl px⟩⟩
 
 set_option maxHeartbeats 4000000 in
 /-- **No race at a Tensor Memory cell**: of its writes and reads (`cell_writer`, `cell_reader`), the grant is caused

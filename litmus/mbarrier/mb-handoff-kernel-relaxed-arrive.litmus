@@ -4,7 +4,7 @@ status CO · B; PTX
 note The one change from mbarrier/mb-handoff-kernel: thread 0's mbarrier.arrive.release.cta.shared::cta.b64 on flag is mbarrier.arrive.relaxed.cta.shared::cta.b64 (`MbHandoff.textRelaxed`, T1502 `ptx/mb-relaxed-obs.ptx`), which "does not provide any memory ordering semantics" (S:29493-29494). Thread 1's acquiring try_wait observes phase 0's completion but forms no release-acquire synchronization (S:7147-7151, S:7278-7280), leaving thread 0's weak st.shared.u32 [slot], 1 and thread 1's weak ld.shared.u32 %value, [slot] unordered in causality order (a data race, S:7116-7119).
 note Everything else (declarations, instructions, and one-CTA 2-thread launch) matches mbarrier/mb-handoff-kernel.
 note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
-expect bad
+expect bad [race]
 block 2
 local .reg .pred %reader, %ready;
 local .reg .b64 %token;

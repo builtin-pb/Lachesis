@@ -3,7 +3,7 @@ records NVIDIA/cutlass#3937 (CuTeDSL clc_response's decode: the NVVM queries are
 status PTX undefined (S:30511-30512); no machine run (the report: latent, found in generated PTX)
 note The CuTeDSL CLC GEMM's decode as compiled (dense_gemm_persistent_dynamic.py, sm_100a, the report's second decode site): the scheduler thread arms the response barrier and issues try_cancel; after its acquiring wait it loads the 16-byte response with ld.shared.v2.b64, packs it with mov.b128, queries is_canceled, executes fence.proxy.async.shared::cta, branches to the canceled path when the request succeeded, and on the fall-through (failed) path queries get_first_ctaid::x and ::y, adding an offset to x as the compiled code does. Placement: grid 1, one cluster of one CTA, so no cluster is left to cancel and the request fails; one thread (the decode is per thread). Simplifications: the canceled path's tile processing is one store to out; on the failed path the coordinates are discarded, as the kernel's callers ignore them when is_valid is 0.
 note Bad (PTX): the request fails in every run, and the thread then executes get_first_ctaid, whose behavior after a failed request is undefined (S:30511-30512): not an unspecified value, which the same section grants only the .v4 form's 4th element (S:30505-30506). Twin: admission/clc-failed-response-unguarded-get-first-ctaid-discarded-twin-predicated-v4.
-expect bad
+expect bad [undefined]
 grid 1
 cluster 1
 decl .global .u32 out;

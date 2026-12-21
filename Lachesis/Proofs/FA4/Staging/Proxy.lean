@@ -54,9 +54,9 @@ theorem Write.before_drain (h : Write f G t i g r k e) (h' : Drain f G t' i' g u
   have h₁ := Exec.path_plain (h.point.po H.events.upTo hp hv)
     (.inl (by simp [Exec.tcgen05,hx])) (by simp [Exec.tcgen05,he])
   have hy := (h'.payload.place H h'.inside rfl h'.proxy_ne).2
-  exact .inl ⟨hne,.inr ⟨by rw [hy]; simp [Exec.proxy,hx],v,.of (by simp [Exec.proxy,hx]) h'.proxy_ne
-    (.inl ⟨(h.range.cover H.events he),⟨e,v,.refl,.refl,.single h₁⟩⟩),
-    ⟨v,j,.refl,.single ⟨h'.payload.data.1,h'.payload.issue.1⟩,.single h₀⟩⟩⟩
+  exact .inl ⟨hne,.inr (Exec.Cross.fenced (by rw [hy]; simp [Exec.proxy,hx]) (.of (by simp [Exec.proxy,hx]) h'.proxy_ne
+    (.inl ⟨(h.range.cover H.events he),⟨e,v,.refl,.refl,.single h₁⟩⟩))
+    (.single h₀) (.single (.inl ⟨h'.payload.data.1,h'.payload.issue.1⟩)))⟩
 
 theorem Drain.completion (h : Drain f G t i g u j e)
     (hr : f.reached t ((Op.wait g).point i 0)) :
@@ -97,7 +97,7 @@ theorem Drain.before_write (h : Drain f G t i g u j e) (h' : Write f G t' i' g r
   have h₁ := Exec.path_plain (ha.po H.events.upTo hp hw)
     (.inl (by simp [Exec.tcgen05,hwait])) (by simp [Exec.tcgen05,he])
   have hy := (h.payload.place H h.inside rfl h.proxy_ne).2
-  exact .inl ⟨hne,.inr ⟨by rw [hy]; simp [Exec.proxy,hx],v,.of h.proxy_ne (by simp [Exec.proxy,hx])
-    (.inl ⟨(h.inside.cover H.events he),⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩⟩),⟨v,x,.refl,.refl,.single h₀⟩⟩⟩
+  exact .inl ⟨hne,.inr (Exec.Cross.fenced (by rw [hy]; simp [Exec.proxy,hx]) (.of h.proxy_ne (by simp [Exec.proxy,hx])
+    (.inl ⟨(h.inside.cover H.events he),⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩⟩)) (.single h₀) .refl)⟩
 
 end Lachesis.FA4.Staging

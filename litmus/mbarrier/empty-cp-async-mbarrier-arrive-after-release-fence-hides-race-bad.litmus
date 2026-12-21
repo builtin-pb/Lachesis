@@ -2,7 +2,7 @@ name Release fence before empty cp.async.mbarrier.arrive.noinc does not publish 
 records PTX S:7116-7119, S:7237-7240, S:29751-29756; twin of mbarrier/mbarrier-arrive-release-publishes-store-clean.litmus; open-fault list item 27 (origin/, notes/open-faults.md)
 status PTX
 note PTX S:7237-7240 states that cp.async.mbarrier.arrive's arrive-on is ordered only with prior cp.async operations initiated by the same thread and not with any other instruction, and gives it no release semantics (SURFACE.md:17 Open questions 5).
-expect bad
+expect bad [race]
 block 64
 local .shared .align 4 .u32 x;
 local .shared .align 8 .b64 bar;

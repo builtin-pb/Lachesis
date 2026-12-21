@@ -90,9 +90,10 @@ theorem locate_D (ℓ : KLaunch) (d : KDecoded) (c t : Nat) {x : Mma}
 
 /-- A lane's consecutive words of the `.32x32b` shape, indexed by the lane within the warpgroup. -/
 theorem locate_lane (ℓ : KLaunch) (d : KDecoded) (c t h : Nat) (ha : a+n ≤ 512) :
-    (ℓ.env d c t).tcCells .s32x32b n (2^16 * (32 * (t / 32 % 4)) + a) h =
+    (ℓ.env d c t).tcCells .s32x32b false n (2^16 * (32 * (t / 32 % 4)) + a) h =
       some ((List.range n).map fun j => .cell c (t % 128) (a+j)) := by
-  unfold Env.tcCells
+  simp only [Env.tcCells, Bool.false_eq_true, ↓reduceIte, List.range_one, List.map_cons, List.map_nil, one_mul,
+    reduceCtorEq, false_and, ite_false, add_zero, ← List.map_eq_flatMap, List.mapM_map]
   apply mapM_some
   intro j hj
   have h1 : 32 * (t / 32 % 4) + t % 32 = t % 128 := by omega
@@ -102,6 +103,7 @@ theorem locate_lane (ℓ : KLaunch) (d : KDecoded) (c t h : Nat) (ha : a+n ≤ 5
   have hz := (tmemAt_parts hr hc).1
   have hp := locate_tmemAt ℓ d c t hr hc
   rw [h1] at hp
-  simp only [TcShape.off, Env.lane, show (ℓ.env d c t).tid = t from rfl, hz, h1, h2, ↓reduceIte, hp]
+  simp only [Function.comp_apply, TcShape.off, Env.lane, show (ℓ.env d c t).tid = t from rfl, hz, h1, h2, ↓reduceIte,
+    hp]
 
 end Lachesis.Front

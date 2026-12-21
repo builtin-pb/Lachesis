@@ -2,7 +2,7 @@ name A thread executes barrier.cluster.arrive twice while another thread of the 
 records PTX S:26916-26919
 status PTX (S:26918-26919: each thread must arrive at the cluster barrier only once before the barrier completes)
 note One-CTA cluster, two warps (block 64; lanes other than 0 and 32 are unlisted, so not launched): thread 0 0 executes two barrier.cluster.arrive before its barrier.cluster.wait; thread 0 32 arrives and waits once. In the runs where both of thread 0 0's arrivals precede thread 0 32's, the barrier has not completed between them, so thread 0 0 arrives twice in one phase (S:26919). With a lone thread (the proposal's block 1) each arrive completes the barrier by itself, so S:26919 is not broken.
-expect bad
+expect bad [undefined]
 cluster 1
 block 64
 thread 0 0

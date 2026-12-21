@@ -253,20 +253,10 @@ theorem baseAcyclic (ho : G.BaseAcyclic) : G'.BaseAcyclic := by
   obtain ⟨a, -, hc₀⟩ := cycle_img h.g_inj (img_of h.bEdge_iff) hc
   exact ho a hc₀
 
-theorem atomicity (ha : G.Atomicity) : G'.Atomicity := by
-  intro w' l' r' hr
+theorem rmwAfterSource (ha : G.RmwAfterSource) : G'.RmwAfterSource := by
+  intro w' l' r' hr hw
   obtain ⟨w, l, r, rfl, rfl, rfl, hr₀⟩ := (h.rf w' l' r').1 hr
-  obtain ⟨hco, hno⟩ := ha w l r hr₀
-  refine ⟨fun hw => (h.co_g w r).2 (hco ((h.writes_g r).1 hw)), fun x hat he hc => ?_⟩
-  obtain ⟨r₁, y, hr₁, rfl, hat₀⟩ := img_of h.atomicWith_iff (g r) x hat
-  cases h.g_inj hr₁
-  refine hno y hat₀ ?_ ((h.co_g w y).1 hc)
-  rcases he with h₂ | ⟨k, hf⟩
-  · exact .inl ((h.co_g y r).1 h₂)
-  obtain ⟨v, k, t, hy, _, hr, h₀⟩ := (h.rf _ _ _).1 hf
-  cases h.g_inj hy
-  cases h.g_inj hr
-  exact .inr ⟨_, h₀⟩
+  exact (h.co_g w r).2 (ha w l r hr₀ ((h.writes_g r).1 hw))
 
 theorem scPerLoc (hs : G.ScPerLoc) : G'.ScPerLoc := by
   intro S' hms x hc
@@ -284,7 +274,7 @@ theorem scPerLoc (hs : G.ScPerLoc) : G'.ScPerLoc := by
 
 theorem admitted (hA : G.Admitted) : G'.Admitted :=
   ⟨h.wf hA.wf, h.noThinAir hA.noThinAir, h.waitsSatisfied hA.waitsSatisfied, h.cohCause hA.cohCause, h.baseAcyclic hA.baseAcyclic,
-    h.atomicity hA.atomicity, h.scPerLoc hA.scPerLoc⟩
+    h.rmwAfterSource hA.rmwAfterSource, h.scPerLoc hA.scPerLoc⟩
 
 /-! ## Faults, one by one -/
 

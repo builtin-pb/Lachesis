@@ -3,7 +3,7 @@ records PTX's text; twin of mbarrier/ring-kernel-three-rounds; T1503 (this progr
 status PTX
 note The change: thread 1's mbarrier.arrive.shared.b64 on empty[s] (the default .release.cta, S:29489-29491, S:29497-29499) is mbarrier.arrive.relaxed.cta.shared.b64, which "does not provide any memory ordering semantics" (S:29493-29494). Thread 0's acquiring wait on empty[0] in round r = 2 observes its phase but synchronizes with no release, so thread 1's load of slot[0] in round r = 0 and thread 0's store of 2 to it are unrelated in causality order, a data race (S:7116-7119). The fault it must show: race. The producer-side twin is mbarrier/ring-kernel-relaxed-full-arrive.
 note Everything else as in mbarrier/ring-kernel-three-rounds (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race]
 block 2
 decl .global .align 4 .u32 out[2];
 local .shared .align 8 .b8 full[16];

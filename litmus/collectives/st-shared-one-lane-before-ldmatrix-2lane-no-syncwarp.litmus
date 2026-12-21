@@ -2,7 +2,7 @@ name Lane 1's st.shared before its warp's ldmatrix.sync.aligned.m8n8.x1.shared.b
 records R26 (row 0), T269 (mode 0); hardware/index/collectives-warp.md:8 (L1106, br3); PTX S:34854-34959
 status PTX S:34854-34855, S:34959, S:7115-7121 (2-lane evtchk-decidable twin of st-shared-one-lane-before-warp-ldmatrix-no-syncwarp, paired with st-shared-one-lane-bar-warp-sync-before-ldmatrix)
 note Cut to two lanes (block 2: lanes 0 and 1, closed on supplier lane 0 under non-.trans matrixCoord): lane 1 zeroes row 0 [tile+0..7], both lanes synchronize with bar.warp.sync 0xffffffff, then lane 1 writes 0x00030002 to [tile+0..7] and without bar.warp.sync both lanes execute ldmatrix.sync.aligned.m8n8.x1.shared.b16; lane 0 stores its fragment to out0. Bad: ldmatrix is a weak shared read (S:34959) whose .sync orders no memory across lanes (S:34854-34855), so lane 1's weak st.shared and lane 0's ldmatrix read conflict unordered (S:7115-7121), admitting the old 0.
-expect bad
+expect bad [race]
 block 2
 decl .global .u32 out0;
 local .shared .align 16 .b8 tile[128];

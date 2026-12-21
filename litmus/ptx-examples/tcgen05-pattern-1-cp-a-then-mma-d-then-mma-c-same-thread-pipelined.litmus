@@ -1,0 +1,53 @@
+name PTX's canonical pattern 1 (pipelined instructions, same thread): tcgen05.cp writes A, a tcgen05.mma reads that A and writes D, a second tcgen05.mma of the same shape reads that D as C: no explicit ordering is needed
+records PTX S:41273-41284 (pattern 1, its example and verdict), S:41163-41189 (the pipelined pairs: cp writes -> mma A reads, same N and address, S:41183; mma D writes -> mma C reads, same N, accumulator address and shape, S:41179), S:41268-41270
+status PTX
+note PTX: "no explicit ordering mechanism is needed and the ordering guarantee is provided by the pipelined instruction pairing" (S:41275-41276); "The two instructions will be executed in program order" (S:41284).
+note Concretized: one thread (block 1) allocates all 512 columns (granted at column 0) and runs tcgen05.fence::after_thread_sync before its first access, as the one-lane tcgen05 files do (PTX and the model order the allocation before the thread's later tcgen05 instructions without it, S:41118-41121, `Exec.tcgen05`; D-TW, retired December 20, did not). N = 1. A is 128 x 16 f16 in Tensor Memory at column 32, copied by tcgen05.cp.cta_group::1.128x256b from a 128-byte shared tile of f16 1.0 pairs through a zero-stride descriptor (every row reads the same bytes, as tcgen05/pipe-cp-pending-at-same-thread-mma-read-as-c does); B is the same tile through the same descriptor. Both MMAs are kind::f16, M = 128, N = 8, K = 16 (instruction descriptor 0x08020010) with D at column 0 and A at [column 32]; the first has enable-input-d false (it writes D = 16.0), the second true (it reads C and writes D = C + 16.0). PTX's example names no C for the first MMA and no operands for either; these are chosen. Observation added after the example: a commit, an acquiring wait loop, tcgen05.fence::after_thread_sync, tcgen05.ld of lane 0, column 0, wait::ld and a store to out.
+note Outcome: out = 16.0 (0x41800000), which needs the first MMA to read A before the copy (the copy's never-written columns, contents unknown, standing as 0) or the second to read C before the first MMA's D write; in program order out = 32.0 (0x42000000).
+note The closing tcgen05.dealloc is scaffolding (Tensor Memory is freed before exit), not PTX's example, as is the tcgen05.fence::before_thread_sync right before it, which kept D-TW's reading of the free out of this example: D-TW, retired December 20, made the free ordinary, so the thread's tcgen05 instructions reached it only through that fence (D-ORD). The free is now a synchronous tcgen05 instruction, ordered after the thread's earlier tcgen05 instructions without it (`Exec.tcgen05`, S:41118-41121), as tcgen05-table-56-own-st-waited-then-cluster-barrier-dealloc-exit-clean tests.
+expect forbidden
+program clean
+note program clean (PTX): the copy precedes both MMAs' A reads and the first MMA's D write the second's C read (S:41183, S:41179); the shared tile's stores precede the async-proxy reads through fence.proxy.async (S:41415-41421); the commit, the wait loop and the after-fence order the load after both MMAs (S:45128-45135, S:41264-41265); the load completes before the dealloc (S:41464-41465); out has one writer.
+block 1
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  mov.u32 %r5, 32;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  setp.eq.u32 %p1, 0, 0;
+  tcgen05.cp.cta_group::1.128x256b [%r5], %rd1;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], [%r5], %rd1, %r1, %p0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], [%r5], %rd1, %r1, %p1;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r4;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+final out = 0x41800000
+values 0 1006648320 1098907648 1107296256

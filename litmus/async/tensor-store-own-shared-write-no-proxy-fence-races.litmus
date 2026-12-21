@@ -3,7 +3,7 @@ records PTX S:7343-7354 (proxy-preserved base causality: the generic proxy, or t
 status PTX (racy); HW+ · B (stale reads unfenced, proxies-writes.md:5, :7)
 note The bad side of async/tma-tile-store-128b-swizzle-inverse-absolute-shared-declared-map without its swizzle: thread 0 writes stage = {1, 1, 1, 1} by st.shared.v4 and stores it through a declared 1D u32 box-4 map over dst (primed to 7s) by cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group, waited by cp.async.bulk.wait_group 0, with no fence.proxy.async.shared::cta between the write and the store. A model that let program order alone order a generic write before its thread's async-proxy read would call this clean.
 note Outcome: dst word 0 is 1 (the write seen); the expectation is the program's (bad), not the outcome's.
-expect bad
+expect bad [race]
 decl .param .align 64 .b8 gmap[128];
 decl .global .align 128 .u32 dst[4] = {7, 7, 7, 7};
 tensormap gmap = dst .u32 dims {4} strides {} box {4} steps {1} swizzle none

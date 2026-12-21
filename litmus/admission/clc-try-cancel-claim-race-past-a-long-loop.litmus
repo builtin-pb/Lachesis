@@ -2,7 +2,7 @@ name a claim's race is found though the search where every cluster runs stops at
 records PTX S:30336-30344 (a success cancels a cluster that has not started running), S:7116-7119 (two conflicting accesses not ordered by causality, not both morally strong: a data race)
 status PTX
 note Grid 3, cluster 1. CTA 0 claims once and, on a success, stores to x; CTA 2 stores to x; CTA 1 counts to 1000 before its store to y, past the checker's 400 steps a thread. Where CTA 1 runs, no cluster is free to claim and the search stops at its run bound; where CTA 1 is cancelled, CTA 0's store and CTA 2's race. The checker searches each set of never-started clusters (Runner.absentSets) though an earlier one stopped at a bound: a search that stopped at the first set's bound judged this program undecided.
-expect bad
+expect bad [race]
 grid 3
 cluster 1
 decl .global .u32 x;

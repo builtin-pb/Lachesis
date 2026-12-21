@@ -366,6 +366,15 @@ theorem ev_shape : EvShape (fun (t : Th B src dst allocs) i k j x =>
   shape t i k j x h := shape (hA t).choose_spec.choose_spec (ownAt_mem h)
   index h h' := (shape_acc_j h).trans (shape_acc_j h').symm
 
+omit hd in
+/-- **Every thread event is ordinary**: the kernel has no `tcgen05` instruction (`Shape`). -/
+theorem own_plain {e : E} {t : Th B src dst allocs} {r : Th B src dst allocs × Nat} {k : Nat} {x : Ev Loc}
+    (he : X.ev e = .own t r k x) : X.tcgen05 e = false := by
+  obtain ⟨i, j, -, hsh⟩ := (ev_shape hA).own hx.upTo he
+  simp only [Shape] at hsh
+  casesm* _ ∨ _, _ ∧ _, ∃ _, _
+  all_goals (subst x; simp [Exec.tcgen05, he, AsyncOp.tcgen05, AsyncOp.committed])
+
 /-- Thread 0. -/
 abbrev th0 (hB0 : 0 < B) : Th B src dst allocs := KLaunch.th B 0 [src, dst] allocs 0 hB0
 
@@ -538,8 +547,10 @@ theorem bar_cause (h : X.Admitted) {x y : E} {t t' : Th B src dst allocs} {i i' 
     (by obtain ⟨-, -, -, -, -, hcta, -⟩ := hx; rw [hcta]; exact KLaunch.one_cta t)
   obtain ⟨ia, ja, rfl, hsh⟩ := (ev_shape hA).own hx.upTo ha
   obtain ⟨rfl, rfl⟩ := round_at hsh
-  exact hbw.publish h ⟨_, _, _, ha⟩ ⟨_, _, _, hb⟩ (Nat.zero_le _) (hx.access_order hxe ha (.inl hi))
-    (hx.access_order hb hye (.inl hi')) px py
+  have plain {e t r k x} (he : X.ev e = .own t r k x) := own_plain hA hx he
+  exact hbw.publish h ⟨_, _, _, ha⟩ ⟨_, _, _, hb⟩ (Nat.zero_le _)
+    (hx.access_order hxe ha (.inl hi) ((plain hxe).trans (plain ha).symm))
+    (hx.access_order hb hye (.inl hi') ((plain hb).trans (plain hye).symm)) px py
 
 /-! ### The mbarrier -/
 
@@ -826,7 +837,8 @@ theorem copy_cause (h : X.Admitted) {t : Th B src dst allocs} {q y : E} {w : Val
       (hmx : ∀ a ok, X.operand? x ≠ some (.map a ok)) =>
     Exec.bulk_publishes h (w := x) ⟨j, hux, by simp [Exec.asyncOp, hj, AsyncOp.bulk]⟩ hwx hmx
       ⟨hkx, .inl ⟨⟨j, hux, by simp [Exec.issueOf, hsg]⟩, (Exec.obj_unit hsg)⟩⟩
-    (by simp [Exec.rel, hsg, Access.signal, Exec.acc?, Op.rel]) hobs hms hq (by simp [Exec.acq, hq, Op.acq, Exec.acc?]) (hx.access_order hq hy (.inl hi))
+    (by simp [Exec.rel, hsg, Access.signal, Exec.acc?, Op.rel]) hobs hms hq (by simp [Exec.acq, hq, Op.acq, Exec.acc?]) (hx.access_order hq hy (.inl hi)
+      ((own_plain hA hx hq).trans (own_plain hA hx hy).symm))
     (proxy_own hy)
   exact ⟨hpub c huc (Exec.obj_unit hc) (fun l hl => by
       simp only [Exec.fp, hc, s16, List.mem_map] at hl; obtain ⟨b, -, rfl⟩ := hl; exact hnt _ _ _)

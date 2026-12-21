@@ -2,7 +2,7 @@ name Two concurrent cp.async.mbarrier.arrive without .noinc on pending count 2^2
 records PTX S:28834-28838, S:29758-29764; twin of mbarrier/cp-async-mbarrier-arrive-inc-pending-in-range-clean.litmus; open-fault list item 26 (origin/, notes/open-faults.md)
 status PTX
 note PTX S:29758-29764 increments the pending count by 1 prior to the asynchronous arrive-on and states that a count past 2^20 - 1 (1048575, S:28832-28838) after the increment is undefined. From 2^20 - 1 one increment already reaches 2^20, so each thread's arrive is undefined; both increments before either arrive-on lands give 2^20 + 1.
-expect bad
+expect bad [invalid]
 block 64
 local .shared .align 8 .b64 mb;
 thread 0 0

@@ -183,7 +183,7 @@ private theorem monotone (hx : program.Executes runs G) (ha : G.Admitted)
   have po : G.po x y := by
     obtain ⟨_,_,_,_,ro,_⟩ := hx
     exact ⟨_,_,_,_,_,_,_,hx',hy',.inl (by rw [ro]; exact ⟨rfl,Nat.lt_succ_self _⟩)⟩
-  apply ha.scPerLoc S (fun a b => .inl (ms a b a.property b.property)) ⟨w,sw⟩
+  apply ha.scPerLoc {e | S e} (fun a b => .inl (ms a b a.property b.property)) ⟨w,sw⟩
   exact .tail (b := ⟨y,sy⟩) (.tail (b := ⟨x,sx⟩) (.single (.inr (.inl ⟨_,wx⟩))) (.inl po))
     (.inr (.inr (.inr ⟨_,_,vf,hw,fun (h : y = w) => ny (h.symm ▸ ww),co⟩)))
 

@@ -3,7 +3,7 @@ records `neg-init` copy (`<work>/copies/neg-init.ptx`, job-directory material on
 status PTX
 note The change: the bar.sync 0 line is deleted. Nothing then orders thread 0's mbarrier.init of full[0] before thread 1's try_wait on it: the init writes the object and the wait reads it, conflicting and unrelated in causality order, a data race (S:7116-7119); a wait performed on the object before its init is undefined (S:28747-28748). The fault it must show: race.
 note Everything else as in mbarrier/ring-kernel-two-rounds (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race, invalid]
 block 2
 decl .global .align 4 .u32 out[2];
 local .shared .align 8 .b8 full[16];

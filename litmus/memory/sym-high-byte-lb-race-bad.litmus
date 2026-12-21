@@ -2,8 +2,8 @@ name Symmetric high-byte load buffering missed by whole-word dom and GS.keeps
 records PTX S:7116-7119
 status PTX
 note Soundness witness for Tools/Runner.lean domOf and Tools/Search.lean GS.keeps (#1242). Runner.domOf collects [0, 1, 8], which lacks assembled word 256 (0x100) from byte store [%rd0+1] = 1; for every v in [0, 1, 8], v >>> 8 == 0 so GS.keeps skips both threads and misses the byte-rf load-buffering race on z.
-expect bad
-program bad
+expect bad [race]
+program bad [race]
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

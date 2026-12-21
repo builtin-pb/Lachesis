@@ -3,7 +3,7 @@ records PTX S:17859-17861
 status PTX
 note Thread 0 writes 5 to .local variable a, converts a's address to generic with cvta.local.u64, and executes generic ld.acquire.gpu.u32 through it.
 note Program bad (PTX S:17859-17861): .relaxed and .acquire qualifiers on ld are permitted only on .global and .shared spaces (generic addressing included), never on .local.
-expect bad
+expect bad [invalid]
 block 1
 decl .global .u32 y;
 local .local .align 4 .u32 a;

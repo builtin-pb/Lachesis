@@ -127,7 +127,7 @@ theorem output_sample (adamw : Bool) :
     ∃ d, decodeKernelText text = .ok d ∧ Contract ℓ d ∧
       (∀ (b : Fin ℓ.nctas) k, k < count ℓ b → Values ℓ (initialElement ℓ d b k) ∧
         initialElement ℓ d b k = ⟨⟨0x3f800000,0x3f800000,0x3f800000⟩,0x3f800000⟩) ∧
-      HasCompleteExecution ℓ d := by
+      Realizable (ℓ.prog d) := by
   obtain ⟨d,hd,hc⟩ := valueSample_contract adamw true
   exact ⟨d,hd,hc,fun b _ hk => ⟨valueSample_values adamw hc b hk,
     valueSample_words adamw (by decide) hc b hk⟩,realizable hd hc⟩
@@ -142,7 +142,7 @@ theorem output_zero_sample (adamw : Bool) :
     ∃ d, decodeKernelText text = .ok d ∧ Contract ℓ d ∧
       (∀ (b : Fin ℓ.nctas) k, k < count ℓ b → Values ℓ (initialElement ℓ d b k) ∧
         initialElement ℓ d b k = ⟨⟨0,0,0⟩,0⟩) ∧
-      HasCompleteExecution ℓ d := by
+      Realizable (ℓ.prog d) := by
   obtain ⟨d,hd,hc⟩ := valueSample_contract adamw false
   refine ⟨d,hd,hc,fun b _ hk => ?_,realizable hd hc⟩
   have h := valueSample_words adamw (by decide) hc b hk

@@ -4,7 +4,7 @@ status PTX (T671's instructions kept in dealloc-before-wait-loop-tmem-load-races
 note Adds bar.warp.sync 0xffffffff in warp 4 after tcgen05.alloc [slot2] (before tcgen05.fence::after_thread_sync and every lane's ld.shared [slot2]) and before the final tcgen05.dealloc (S:26861-26863; D-TL, D-ORD), so warp 4's own reallocation and poison store do not race its grant or final free.
 note Twin of tcgen05/dealloc-after-wait-loop-not-before-answer. After S has published the prime, warp 4 frees the allocation, reallocates all 512 columns and writes poison before waiting on B. Warp 0's tcgen05.ld may still access the old grant or race with the poison, since the old grant is freed without observing its wait::ld.
 note The two 64-lane CTA barriers include all lanes of warps 0 and 4. The after-fences following the S wait and the reallocation stay with their respective operations, as in T671 V2 (test.cu:68-77).
-expect bad
+expect bad [race]
 block 160
 decl .global .u32 out;
 local .shared .align 8 .b64 S;

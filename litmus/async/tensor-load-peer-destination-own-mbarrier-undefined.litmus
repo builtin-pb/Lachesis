@@ -2,7 +2,7 @@ name A cp.async.bulk.tensor load into a peer CTA's shared memory completing on t
 records PTX S:22385-22393 (with .cta_group::1 the mbarrier object must be in the shared memory of the same CTA as the destination), S:21092-21330 (the bulk copy's destination and mbarrier in .shared::cluster)
 status PTX (undefined); no record
 note Thread 0 of CTA 0 initializes its own bar, arms it for 16 bytes, and after a cluster barrier loads a declared 1D u32 box-4 map over src at {0} into CTA 1's tile (mapa'd) on its own bar, then waits on it. Under .cta_group::1 (the default, S:22389-22393), a .shared::cluster cp.async.bulk.tensor load's mbarrier must lie in the destination's CTA; Model/Step.lean's .cpBulk guard checks via Env.ctaWin that destination and mbarrier lie in the same CTA's shared window, leaving this program undefined (bad [undefined]).
-expect bad
+expect bad [undefined]
 grid 2
 cluster 2
 decl .param .align 64 .b8 gmap[128];

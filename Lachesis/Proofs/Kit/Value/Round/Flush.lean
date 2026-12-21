@@ -13,6 +13,8 @@ namespace Lachesis.Float
 
 open FloatLib.Floats.Formats.BinaryInterchange
 
+set_option maxRecDepth 2048
+
 variable {w b : Nat} {s : Bool}
 
 theorem f32_magnitude (hf : (f32.ex false w).fin = true) : w % 2^31 < 255*2^23 := by
@@ -122,7 +124,9 @@ theorem f32_flush (hf : (f32.ex false w).fin = true) :
             by_contra! e
             exact hl.not_ge ((Nat.le_log2 hne).mp e)
           rw [mag_ftz s _ (Nat.pos_of_ne_zero hne) (by omega),ite_eq_left (by omega)]
-      rw [Fmt.flush,ite_eq_left rfl,he,Fmt.round,hm,ite_eq_left (Nat.zero_le _),Option.getD_some,h]
+      rw [Fmt.flush,ite_eq_left rfl,he]
+      simp only [Fmt.round,show f32.low = 0 from rfl,pow_zero,mul_one,Option.map_id']
+      rw [hm,ite_eq_left (Nat.zero_le _),Option.getD_some,h]
       cases s <;> rfl
     · rw [he,num_abs]
       have hr : (b:ℝ) < 2^23 := by exact_mod_cast hl
@@ -149,8 +153,9 @@ theorem f32_flush (hf : (f32.ex false w).fin = true) :
       dsimp only [q,n]
       split <;> omega
     have hw' : f32.flush true w = w % 2^32 := by
-      rw [Fmt.flush,ite_eq_left rfl,he',Fmt.round,ite_eq_right hz,hm,
-        ite_eq_left (by change b ≤ 2139095039; omega), Option.getD_some,hw]
+      rw [Fmt.flush,ite_eq_left rfl,he']
+      simp only [Fmt.round,show f32.low = 0 from rfl,pow_zero,mul_one,Option.map_id']
+      rw [ite_eq_right hz,hm,ite_eq_left (by change b ≤ 2139095039; omega), Option.getD_some,hw]
     rw [h',hw',f32_ex_mod]
 
 theorem f32_flush_error (hf : (f32.ex false w).fin = true) :

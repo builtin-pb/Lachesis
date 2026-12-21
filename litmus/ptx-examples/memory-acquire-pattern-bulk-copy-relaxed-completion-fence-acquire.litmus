@@ -1,0 +1,39 @@
+name PTX's acquire pattern through a relaxed bulk copy: the copy's strong read of M observes the release, its completion is observed by a relaxed try_wait, and @p fence.acquire synchronizes, so the data store is seen
+records PTX S:7188-7194, S:7149-7151, S:7273-7275, S:21118-21131, S:21322-21323
+status PTX
+note PTX: "first observing completion of an asynchronous operation that performs a strong read on M and then this observation is followed by an acquire memory fence in program order", its E.g. `cp.async.bulk.mbarrier::complete_tx::bytes.relaxed.sys.b128 [dst], [M], size, [barrier];` `mbarrier.try_wait.relaxed p, [barrier];` `@p fence.acquire;` (S:7188-7194); "A release pattern X synchronizes with an acquire pattern Y, if a write operation in X precedes a read operation in Y in observation order" (S:7273-7275).
+note The copy is spelled as its syntax gives it (S:21118-21131): `cp.async.bulk.relaxed.sys.shared::cta.global.mbarrier::complete_tx::bytes.b128`, 16 bytes into .shared::cta, thread 1 arming its own mbarrier (count 1) for 16 bytes first. PTX's try_wait has no state operand: it is the parity form here, at .cta, one shot as PTX writes it, its predicate stored to `ok`. PTX's fence.acquire has no scope: .sys, the copy's. The release is st.release [M] (S:7151) at .sys, a .b128 store so it overlaps the copy's 16-byte strong read completely (S:7105-7106). The threads are in different CTAs.
+note Program bad (PTX): in a run where the copy reads the initial value, the weak data store and load race (S:7116-7119). The outcome (try_wait true, the copy read 1, data 0) stays forbidden.
+expect forbidden
+program bad [race]
+grid 2
+decl .global .align 16 .b8 m[16];
+decl .global .u32 data;
+decl .global .u32 ok;
+decl .global .u32 got;
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 dst[16];
+local .reg .b128 %q<2>;
+thread 0 0
+  st.global.u32 [data], 1;
+  mov.u64 %rd1, 1;
+  mov.u64 %rd2, 0;
+  mov.b128 %q0, {%rd1, %rd2};
+  st.release.sys.global.b128 [m], %q0;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.relaxed.sys.shared::cta.global.mbarrier::complete_tx::bytes.b128 [dst], [m], 16, [bar];
+  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p0, [bar], 0;
+  @%p0 fence.acquire.sys;
+  selp.u32 %r5, 1, 0, %p0;
+  ld.shared.u32 %r2, [dst];
+  ld.global.u32 %r1, [data];
+  st.global.u32 [ok], %r5;
+  st.global.u32 [got], %r2;
+  st.global.u32 [out], %r1;
+values 1
+final ok = 1
+final got = 1
+final out = 0

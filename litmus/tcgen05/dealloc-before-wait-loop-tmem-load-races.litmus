@@ -3,7 +3,7 @@ records T671; hardware/index/query-loops-tcgen05.md:15; PTX S:41343-41346, S:414
 status PTX (lifetime or race); HW+ B in T671's poison-before-wait calibration
 note Twin of tcgen05/dealloc-after-wait-loop-not-before-answer. After S has published the prime, warp 4 frees the allocation, reallocates all 512 columns and writes poison before waiting on B. Warp 0's tcgen05.ld may still access the old grant or race with the poison, since the old grant is freed without observing its wait::ld.
 note The two 64-lane CTA barriers include all lanes of warps 0 and 4. The after-fences following the S wait and the reallocation stay with their respective operations, as in T671 V2 (test.cu:68-77).
-expect bad
+expect bad [race]
 block 160
 decl .global .u32 out;
 local .shared .align 8 .b64 S;

@@ -1,0 +1,40 @@
+name Twin of relaxed-handoff-ld-fences-other-warp-st-not-read with the producer's tcgen05.wait::ld moved after its relaxed arrive: warp 0's tcgen05.ld is still pending at the before-fence and the hand-off, so warp 4's tcgen05.st after its relaxed wait loop and after-fence races with it
+records PTX S:41343-41346 (the producer threads "must explicitly wait for the instructions' completion before synchronizing with the consumer threads"), S:41254-41265 (the before-fence orders the asynchronous tcgen05 operations prior to it), S:42140-42141 (wait::ld), S:7116-7119 (conflicting accesses in no causality order and not morally strong race); twin of tcgen05/relaxed-handoff-ld-fences-other-warp-st-not-read.litmus; its release-and-acquire counterpart is tcgen05/ld-fences-arrive-before-wait-ld-mbarrier-handback-st-races.litmus
+status PTX
+note The arrive and the wait are relaxed, so only tcgen05's synchronization could order the load before the store, and it carries an operation from its completion (S:41343-41346); here the load completes only after the hand-off. Unlike the original, where warp 4 frees the columns after the hand-off (which here would race with the pending load too), both warps fence before barrier.sync 1, warp 0 after its wait::ld, and warp 0 frees the columns after it: the one race is the load with the store.
+expect bad [race]
+block 160
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::after_thread_sync;
+  barrier.sync 0;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 3;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  tcgen05.fence::before_thread_sync;
+  mbarrier.arrive.relaxed.cluster.shared::cta.b64 _, [bar];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r2;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 1;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+thread 0 128
+  barrier.sync 0;
+  mov.u32 %r0, 0;
+  LB:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LB;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r3, 7;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 1;
+final out = 7
+values 0 3 7

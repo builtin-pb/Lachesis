@@ -3,7 +3,7 @@ records PTX S:41448-41451 ("The tcgen05.alloc blocks if the requested amount of 
 status PTX hang (out = 1 impossible)
 note Warp 1 allocates all 512 columns, publishes ready = 1, and spins on go == 1 before freeing those 512 columns. Warp 0 (lanes 0 and 1) waits for ready == 1, calls tcgen05.alloc for 32 columns (which must block forever because all 512 columns are held by Warp 1), and only AFTER tcgen05.alloc writes go = 1 (plain weak st.global.u32) and out = 1. Under PTX S:41448-41451 and S:41560-41561, Warp 0 never passes tcgen05.alloc, so the program hangs and out = 1 is forbidden. Exposes Enables (Model/Model.lean:566) exempting later weak WriteOnly events after tcgen05.alloc's weak waiting RMW (lane 0) and weak post-grant waiting read (lane 1, Model/Step.lean:758-760).
 expect forbidden
-program bad
+program bad [hang]
 block 64
 decl .global .u32 ready = 0;
 decl .global .u32 go = 0;

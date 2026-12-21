@@ -4,7 +4,7 @@ status CO · B: 0 stale of 106,193,920,000 words on B300 (ptxas emits MEMBAR.ALL
 note Companion to memory/remote-arrive-release-cta-acquire-cta-own-shared-store-read-remotely-stale (T045b arm 0, .release.cta arrive) and memory/remote-arrive-release-cluster-acquire-cta-weak-dsmem-store-stale (T114, remote st.shared::cluster into the reader): here rank 1 writes its own shared word (st.shared.u32) and arrives remotely on rank 0's barrier with mbarrier.arrive.release.cluster.shared::cluster.b64, while rank 0 waits with the default .acquire.cta mbarrier.try_wait.parity.shared::cta.b64 (T237 test.cu:123; S:29944-29951) and loads rank 1's word remotely via mapa.shared::cluster.u32 and ld.shared::cluster.u32.
 note Rank 0 initializes its count-one barrier and publishes it with fence.mbarrier_init.release.cluster and a cluster barrier; rank 1 initializes its shared word to 0 before that cluster barrier so the reader never reads a never-written word (D82). Both CTAs close with a cluster barrier round, matching T237 test.cu:141, so rank 1's shared memory outlives rank 0's remote load (S:1666-1669). Simplifications of T237 test.cu:76-143: 32 lanes per CTA writing and reading 32 bank-conflicted words across repeated rounds with a return ack barrier become one thread per CTA, one word, and one round.
 note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 local .shared .b64 bar;

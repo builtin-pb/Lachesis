@@ -2,8 +2,8 @@ name A red.async whose destination and mbarrier lie in different CTAs of the clu
 records PTX S:28158-28167 (the destination and the mbarrier must belong to the same CTA; otherwise undefined) (no record)
 status PTX
 note The destination is rank 1's word, the mbarrier rank 0's (the issuer's own), so the instruction has no step (Instr.redAsync's guard).
-expect bad
-program bad
+expect bad [undefined]
+program bad [undefined]
 grid 2
 cluster 2
 local .shared .align 8 .b64 bar;

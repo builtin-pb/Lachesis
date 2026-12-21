@@ -35,7 +35,7 @@ theorem Posted.proxy_ne (P : L.Posted G name j n) : G.proxy P.w ≠ .tensormap :
 /-- A response write's completion forwards it to a reader of no map (`hy`). -/
 theorem Posted.forward (P : L.Posted G name j n) {y : E} (ne : P.w ≠ y) (hy : G.proxy y ≠ .tensormap)
     (same : G.proxy P.w = G.proxy y → G.proxy P.w = .generic ∨ G.ctaOf P.w = G.ctaOf y)
-    (via : G.BaseCause P.a y) : G.Cause P.w y := by
+    (via : G.Incoming P.a y) : G.Cause P.w y := by
   have signal : G.obj P.a := Exec.obj_unit P.signal
   have comp : G.CompletedBy P.w P.a :=
     ⟨P.edge.1,.inl ⟨⟨_,P.edge.2,by rw [Exec.issueOf,P.signal]⟩,signal⟩⟩
@@ -69,7 +69,7 @@ theorem Posted.earlier {r} (P : L.Posted G name j n) (Q : L.Posted G name j r)
     (by rw [Q.count]; exact lt)
   have path := P.release he adm onto hn H bound (hk.trans Q.lt) wait count Q.event hk
     (by rw [Exec.tcgen05,Q.event]; rfl)
-  refine P.forward ne Q.proxy_ne (fun _ => .inr ?_) ⟨_,_,.refl,.single Q.edge,.single path⟩
+  refine P.forward ne Q.proxy_ne (fun _ => .inr ?_) ⟨_,.single path,.single (.inl Q.edge)⟩
   obtain ⟨_,_,_,_,_,cta,_⟩ := he
   simp only [Exec.ctaOf,Exec.thOf,P.write,Q.write,P.event,Q.event,cta]
   rfl
@@ -78,7 +78,7 @@ include he adm onto hn H in
 theorem Posted.reuse {r} (Q : L.Posted G name j r) (lt : n < r) (bound : n < M)
     (l : Fin ℓ.nthreads) :
     ∃ i, i < (issued (j,l)).length ∧ L.act (j,l) i = .ack ∧ Turns.count (L.act (j,l)) i = n+1 ∧
-      ∃ a b, G.ev a = .own (j,l) ((j,l),i) 0 (.acc b) ∧ G.BasePath a Q.issue := by
+      ∃ a b, G.ev a = .own (j,l) ((j,l),i) 0 (.acc b) ∧ G.tcgen05 a = false ∧ G.BasePath a Q.issue := by
   obtain ⟨k,hk,wait,count,q,ret,nq,_⟩ := L.prior_empty (n := n+1) onto hn Q.lt Q.act
     (by rw [Q.count]; exact lt)
   obtain ⟨a,ack,_,sync⟩ := H.acks adm ret bound l n (Nat.lt_succ_self _)
@@ -89,7 +89,7 @@ theorem Posted.reuse {r} (Q : L.Posted G name j r) (lt : n < r) (bound : n < M)
   have atA := ev_own hn na (show ownAt issued (j,l) i 0 0 = some (.acc
       ⟨LocalWord.fp v j (.mb (m.empty-base)),.rmw (.strong (.relaxed,.release) .cta) (.mb 1 0) (some .ret) z⟩)
     by rw [ownAt,List.getElem?_eq_getElem hi,record]; rfl)
-  refine ⟨i,hi,act,eq,a,_,atA,?_⟩
+  refine ⟨i,hi,act,eq,a,_,atA,by rw [Exec.tcgen05,atA],?_⟩
   obtain ⟨_,hit⟩ := L.wait_record (hk.trans Q.lt) wait (n := n+1) count
   have atQ := ev_own hn nq hit
   have first : G.BasePath a q := .single (.inr (.inl ⟨sync,Exec.not_restrictedFence_acc atA,
@@ -142,14 +142,14 @@ include he adm onto hn H sub scan steps clear wait count len line in
 theorem Posted.later {r} (Q : L.Posted G name j r) (lt : n < r) (bound : n < M)
     {y b c} (ev : G.ev y = .own (j,l) ((j,l),k+1) 0
       (.acc ⟨span v j b 8,.read .weak .ret c⟩)) : G.Cause y Q.w := by
-  obtain ⟨i,hi,act,eq,a,_,atA,reach⟩ := Q.reuse he adm onto hn H lt bound l
+  obtain ⟨i,hi,act,eq,a,_,atA,plain,reach⟩ := Q.reuse he adm onto hn H lt bound l
   obtain ⟨p,low,high,hit⟩ := fence_before sub scan steps clear wait count len line hi act eq
   obtain ⟨f,atF⟩ := he.own_event (show ownAt issued (j,l) p 0 0 = some (.fence (.proxy (.sp .shared)))
     by rw [ownAt,hit]; rfl)
   have path := (Exec.CausalPo.ordinary (he.upTo.order ev atF (.inl low))
     (by rw [Exec.tcgen05,ev]) (by rw [Exec.tcgen05,atF])).base
   have tail := (Exec.CausalPo.ordinary (he.upTo.order atF atA (.inl high))
-    (by rw [Exec.tcgen05,atF]) (by rw [Exec.tcgen05,atA])).base
+    (by rw [Exec.tcgen05,atF]) plain).base
   have covers : G.ProxyCovers f y := by
     refine .inl ⟨_,_,_,_,atF,?_⟩
     intro byte mem
@@ -163,7 +163,7 @@ theorem Posted.later {r} (Q : L.Posted G name j r) (lt : n < r) (bound : n < M)
   exact Exec.Forwards.cross (T := fun e => e = Q.w)
     (by rintro _ rfl; exact .of (by simp [Exec.proxy,ev]) Q.proxy_ne (.inl ⟨covers,path.reach⟩))
     (fun _ _ => .inl (by rw [Exec.proxy,ev])) rfl ne
-    ⟨_,_,.refl,.single Q.edge,.single (tail.trans reach)⟩
+    ⟨_,.single (tail.trans reach),.single (.inl Q.edge)⟩
 
 end
 

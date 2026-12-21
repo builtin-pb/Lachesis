@@ -5,7 +5,7 @@ note X and Q are one-thread CTAs; the record's relay CTA O is launched but idle 
 note Q's prime and reload are plain `ld.global` here (a cache operator does not change memory consistency behavior, S:16856-16858).
 note Completeness order kept (approved: order completeness "reduced to only a few that are very very common and must be granted"): fence-based release: fence.acq_rel.gpu then red.relaxed.gpu, read by an acquire poll. Central kernels relying on it: K:c47-ampere-streamk:2027 (fence.acq_rel.gpu), K:c47-ampere-streamk:2032 (red.relaxed.gpu.global.add), K:c47-ampere-streamk:3364 (ld.acquire.gpu).
 expect forbidden
-program bad
+program bad [race]
 note Program bad (PTX): Q's prime of d, T1053's warming load before its poll (b4/T1053/test.cu:6, :68–69), and X's store of d conflict, are both weak, so not morally strong, and nothing orders the prime after the store: a data race (S:7116-7119). The forbidden outcome is the reload after the acquire, which X's release pattern orders after the store (S:7278-7280); the race is the prime's alone.
 grid 2
 decl .global .u32 d;

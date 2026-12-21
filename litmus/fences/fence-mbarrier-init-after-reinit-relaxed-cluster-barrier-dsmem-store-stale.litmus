@@ -6,7 +6,7 @@ note Simplifications: one lane per CTA (the record's every thread of both CTAs r
 note PTX: fence.mbarrier_init.release.cluster orders only the thread's prior mbarrier.init operations (S:27046-27050) and the relaxed cluster arrive releases nothing, so the store and the read are not related in causality order and are not morally strong (weak): a data race (S:7116-7119), program bad.
 note Put back T383's closing cluster round after the read (b4/T383/test.cu:79, ARRIVE_RELEASE and WAIT_ACQUIRE at :17–18, the same default round as its opening at :35, spelled as this file spells that opening); without it the owning CTA may exit before the peer's remote access completes, which PTX leaves to the program (S:1666–1669).
 expect allowed
-program bad
+program bad [race]
 grid 2
 cluster 2
 local .shared .align 4 .u32 data;

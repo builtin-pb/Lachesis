@@ -7,7 +7,7 @@ note Twin of memory/remote-shared-load-then-default-arrive-overwritten-late.litm
 note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (20261104/T068b test.cu CONF route 0 same-path .cta arrive, flood 0, signal after loads (summary line): CONF  (remote, 32-way conflict)    route 0 same-path .cta arrive    flood 0 after loads    head    -1  lane-0 late 482105832 of 757760000). The full fence also orders the fencing thread's earlier accesses (st.shared.u32 [buf], 0) before its later operations.
 note Put back T068b's closing cluster round after the round's accesses (20261104/T068b/test.cu:234–235, cluster_sync at :52, the same round as its opening at :107; the second round at :239 only follows the record's statistics); without it the owning CTA may exit before the peer's remote access completes, which PTX leaves to the program (S:1666–1669).
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the default arrive and wait are .release.cta and .acquire.cta (S:29489-29499, S:29944-29951); an arrive and a wait at .cta scope in different CTAs are not morally strong (S:7099-7104), so the release pattern does not synchronize with the acquire pattern (S:7278-7280), and nothing else orders the reader's weak remote load before the owner's weak overwrite: they conflict and race (S:7116-7119).
 grid 2
 cluster 2

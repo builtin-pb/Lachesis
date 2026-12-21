@@ -4,7 +4,7 @@ status PTX
 note Wrong reading it separates: either tcgen05.fence direction orders the thread's prior tcgen05 operations before its barrier (here after_thread_sync on the producer before bar.sync, with a valid after_thread_sync on the consumer).
 note The bar.warp.sync and the after-fence behind the allocation leave the fence's direction as the only defect: without them lane 0 reads the allocation's address before its warp has met, and the store runs unordered after the grant, so the program raced whatever the fence. The model takes the completion wait for the order the before-fence gives (D-ORD), so it finds no fault here.
 note Warp-wide tcgen05 .sync.aligned instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091; a check X1).
-expect bad
+expect bad [race]
 block 160
 decl .global .u32 out;
 local .shared .align 4 .b32 slot;

@@ -6,7 +6,7 @@ note Program bad (PTX): warpgroup 1's warps execute two distinct setmaxnreg.dec 
 note Simplifications of T345 and T518 (test.cu:21-40): two warps per warpgroup (threads 0, 32, 128, 160), globaltimer delays and rescue dec 24 dropped.
 note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
 expect allowed
-program bad
+program bad [invalid, leak]
 block 256
 directive .maxnreg 128
 decl .global .u32 early;

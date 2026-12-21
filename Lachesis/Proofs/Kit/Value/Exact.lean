@@ -85,7 +85,7 @@ theorem f32_round_ex (m : Mode) (hx : x < 2^32) (hf : (f32.ex false x).fin = tru
     dsimp only [v] at *
     simp only [Fmt.ex,Fmt.decode,hv,↓reduceIte,Bool.false_and,Bool.false_eq_true,
       show f32.fracWidth = 23 from rfl,show f32.exponentBias = 127 from rfl,
-      Nat.cast_ofNat,beq_iff_eq,Fmt.round]
+      Nat.cast_ofNat,beq_iff_eq,Fmt.round,show f32.low = 0 from rfl,pow_zero,mul_one,Option.map_id']
     have hsig (s : Bool) (e r : Nat) :
         (if s then -((if e = 0 then 0 else 2^23) + (r : ℤ))
           else (if e = 0 then 0 else 2^23) + (r : ℤ)).natAbs =

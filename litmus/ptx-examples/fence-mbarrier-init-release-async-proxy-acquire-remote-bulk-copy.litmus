@@ -1,0 +1,34 @@
+name fence's barrier-state examples paired: one CTA initializes its mbarrier, fence.mbarrier_init.release.cluster and barrier.cluster.arrive.relaxed; the peer's barrier.cluster.wait.acquire and fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster let its async-proxy bulk copy signal that remote mbarrier; the copied data is seen after the owner's wait
+records PTX S:27194-27201 (the examples: "Acquire remote barrier state via async proxy", "Release local barrier state via generic proxy"), S:27046-27055 (.op_restrict::mbarrier_init applies to the thread's prior mbarrier.init; .sync_restrict::shared::cluster requires .acquire, .cluster), S:20841-20843
+status PTX
+note PTX's lines: "barrier.cluster.wait.acquire; fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;" (S:27195-27196) and "mbarrier.init [bar]; fence.mbarrier_init.release.cluster; barrier.cluster.arrive.relaxed;" (S:27199-27201).
+note Doubts: PTX gives the halves as separate fragments; pairing them, with the peer's bulk copy as the async-proxy use of the remote barrier state, is this file's reading of the comments. PTX's mbarrier.init names no type or count ("mbarrier.init [bar]"); .shared::cta.b64 and count 1 are added.
+note Simplifications: cluster of 2 CTAs, one thread each. CTA 0 initializes bar, arms it with arrive.expect_tx for 16 bytes, fences, arrives relaxed and waits; CTA 1 arrives and waits .acquire, runs the async-proxy acquire fence, then copies 16 bytes from the global src into CTA 0's tile signalling CTA 0's bar (mapa rank 0). CTA 0 waits for phase 0 and loads its tile. Outcome: the load returns 0, a value the copy never wrote (src holds 1, 2, 3, 4).
+expect forbidden
+program clean
+note Program clean (PTX): the released init is acquired, for the async proxy, before the copy's complete-tx (S:27194-27201); the copy's writes are visible after the owner's wait (S:20841-20843).
+grid 2
+cluster 2
+decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bar], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  W:
+  mbarrier.try_wait.parity.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra W;
+  ld.shared.u32 %r0, [tile];
+thread 1 0
+  mov.u32 %r2, tile;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  mov.u32 %r4, bar;
+  mapa.shared::cluster.u32 %r5, %r4, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait.acquire;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r3], [src], 16, [%r5];
+reads 0 0

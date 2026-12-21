@@ -8,7 +8,7 @@ note Twin of memory/remote-arrive-release-cta-weak-dsmem-store-stale.litmus with
 note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (20261103b/T114 test-b.cu variant 4 (dsmem, release.cta / acquire.cta), reps 0 and 1: variant 4 rep 0 dsmem, release.cta / acquire.cta                               clusters 74: stale 164688 of 29600000 ;; variant 4 rep 1 dsmem, release.cta / acquire.cta                               clusters 74: stale 168419 of 29600000). The full fence also orders the fencing thread's earlier accesses (st.shared.u32 [data], 0) before its later operations.
 note Put back T114b's closing cluster round after the round's accesses (20261103b/T114/test-b.cu:66, the same release/acquire round as its opening at :32, spelled as this file spells that opening); without it the owning CTA may exit before the peer's remote access completes, which PTX leaves to the program (S:1666–1669). The record's ack barrier (rank 1's init at test-b.cu:27, the reader's ack arrive after each load at :60, the writer's wait at :43), which paces later rounds, is not kept in this one round.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): an arrive and a wait at .cta scope in different CTAs are not morally strong (S:7099-7104), so the release pattern does not synchronize with the acquire pattern (S:7278-7280), and nothing else orders rank 1's weak remote store before rank 0's weak load: they conflict and race (S:7116-7119).
 grid 2
 cluster 2

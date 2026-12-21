@@ -106,15 +106,15 @@ theorem published (B : Exec.Protocol.Prefix P runs G)
       let plan := (chart.layout c code G).plan a.mode T
       chart.Reads c code runs G ∧ chart.present G (th r i) n y ∧
       (∀ {k e}, plan.wait w k e → plan.Reached G w k e) ∧
-      ∀ {e}, plan.Arr w e → G.IsThread e ∧ G.obj e ∧ G.Reads e) :
+      ∀ {e}, plan.Arr w e → G.IsThread e ∧ G.obj e ∧ G.Reads e ∧ G.tcgen05 e = false) :
     ∃ z, f.Installed G c th b z ∧ G.wv z = (a.mode (.mb b)).state 0 ∅ ∧ G.BasePath z y := by
   obtain ⟨H,hy,pub,ordinary⟩ := acts
   obtain ⟨s,j,v,hs,hj,init,_,state⟩ := h.owner (win := win) H.winner owns
   obtain ⟨e,_,_,sent,arr,source,sync⟩ := Chart.receives H D front pub hr hi hs hj
     (h.meeting begins hr hi) (h.meeting begins hs hj) (Nat.lt_succ_self m) mark hy
   obtain ⟨xs,ys,eq,le⟩ := h.before _ (c.member hs hj _) _ _ init
-  obtain ⟨thread,obj,read⟩ := ordinary arr
-  obtain ⟨z,root,result,path⟩ := Starts.publish hf (starts _ _ hs hj) B sent eq le source thread obj read sync
+  obtain ⟨thread,obj,read,plain⟩ := ordinary arr
+  obtain ⟨z,root,result,path⟩ := Starts.publish hf (starts _ _ hs hj) B sent eq le source thread obj read plain sync
     (Exec.not_restrictedFence_acc hy)
   exact ⟨z,⟨s,j,hs,hj,root⟩,result.trans state.symm,path⟩
 

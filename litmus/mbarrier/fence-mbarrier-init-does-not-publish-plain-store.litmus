@@ -1,7 +1,7 @@
 name fence.mbarrier_init.release.cluster then a relaxed flag store does not publish an earlier plain store: the fence applies only to prior mbarrier.init (S:27046-27050), so the acquiring reader's load races
 records PTX S:27046-27050, S:7116-7119
 status PTX
-expect bad
+expect bad [race]
 block 64
 local .shared .align 8 .b64 bar;
 decl .global .u32 data;

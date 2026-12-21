@@ -4,8 +4,8 @@ status HW0 uncal. · B (0 older reads across runs, the detector firing nothing; 
 note One thread allocates 32 Tensor Memory columns, initializes two 128-byte shared tiles (0x11111111 and 0x22222222) and fences them to the async proxy, issues two tcgen05.cp.cta_group::1.128x256b instructions writing columns 0-7 at [%r0] before one tcgen05.commit, waits on bar, runs tcgen05.fence::after_thread_sync, loads column 0 and deallocates.
 note Bad (PTX): the pipelined tcgen05 pair list (S:41163-41189) contains no tcgen05.cp -> tcgen05.cp entry, so the two asynchronous copies conflict on the same Tensor Memory cells without causality order (S:7116-7119).
 note Simplification: one launched lane in warp 0 (lanes 1-31 unlisted, so not launched) and zero-stride 128-byte descriptors in place of 4 KiB tiles (S:39875-39968); one trial instead of the record's loop.
-expect bad
-program bad
+expect bad [race]
+program bad [race]
 block 1
 decl .global .u32 out;
 local .shared .align 1024 .b8 tile1[128];

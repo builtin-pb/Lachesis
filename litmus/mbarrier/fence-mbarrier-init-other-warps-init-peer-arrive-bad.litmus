@@ -1,0 +1,28 @@
+name Warp 0 of rank 0 initializes the mbarrier; after a bar.sync, warp 1 runs fence.mbarrier_init.release.cluster and a relaxed cluster barrier round; the fence covers only its own thread's inits, so rank 1's remote arrive after the round races the init
+records PTX S:27046-27049, S:7116-7119, S:29205-29208
+status PTX: the synchronizing effect of fence.mbarrier_init applies only to the prior mbarrier.init operations executed by the same thread (S:27046-27049); the init is warp 0's, the relaxed cluster round releases nothing else, so rank 1's arrive is not ordered after the init: the two race (S:7116-7119), and the arrive may meet a word that holds no valid mbarrier object (S:29205-29208)
+note The bar.sync orders the init before warp 1's fence, which still does not carry it. It separates a fence.mbarrier_init whose class takes any init that reaches it.
+expect bad [race, invalid]
+grid 2
+cluster 2
+block 64
+local .shared .align 8 .b64 mb;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mb], 1;
+  bar.sync 0;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p0, [mb], 0;
+  @!%p0 bra LW;
+thread 0 32
+  bar.sync 0;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r0, mb;
+  mapa.shared::cluster.u32 %r1, %r0, 0;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r1];

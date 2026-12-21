@@ -136,7 +136,7 @@ def Shape (env : Env Reg Loc) (t i k j : Nat) (y : Ev Loc) : Prop :=
 `tcgen05.ld` (record `17 + o0 t`), its meeting held or failed. -/
 def UnitRec (env : Env Reg Loc) (t n : Nat) (r : StepOut Loc) : Prop :=
   (t = 32 ∧ ((n = 15 ∧ ∃ a rd ds vs ws, MmaOk env a rd ds vs ws ∧ r = mmaR a rd ds vs ws) ∨ (n = 16 ∧ ∃ w, r = commit w))) ∨
-  (t < 32 ∧ n = 17 + o0 t ∧ ∃ a ls x m, env.tcCells .s32x32b 1 a 0 = some ls ∧ Loaded 4 x m ∧
+  (t < 32 ∧ n = 17 + o0 t ∧ ∃ a ls x m, env.tcCells .s32x32b false 1 a 0 = some ls ∧ Loaded 4 x m ∧
     ((∃ i u0 w0, r = tld env a i u0 w0 ls x m) ∨ ∃ i, r = tldBad env a i ls x m))
 
 /-- **Records `rs` numbered from `n` are of the thread's shape**: each event of its position's (`Shape`), each record
@@ -856,12 +856,11 @@ theorem mmaCells_cta {d : KDecoded} {fill : Nat} {out : Alloc} {c t : Nat} {x : 
   exact tmem_cta hn
 
 /-- A launch thread's `tcgen05.ld` cells are cells of its CTA's. -/
-theorem tcCells_cta {d : KDecoded} {fill : Nat} {out : Alloc} {c t : Nat} {sh : TcShape} {n a h : Nat}
-    {ls : List Loc} (hc : ((launch fill out).env d c t).tcCells sh n a h = some ls) :
+theorem tcCells_cta {d : KDecoded} {fill : Nat} {out : Alloc} {c t : Nat} {sh : TcShape} {pk : Bool} {n a h : Nat}
+    {ls : List Loc} (hc : ((launch fill out).env d c t).tcCells sh pk n a h = some ls) :
     ∀ l ∈ ls, ∃ ln col, l = .cell c ln col := by
   intro l hl
   obtain ⟨j, -, hj⟩ := mapM_mem hc l hl
-  simp only at hj
   split_ifs at hj
   exact tmem_cta hj
 
@@ -881,8 +880,8 @@ theorem mmaCells_cells {d : KDecoded} {fill : Nat} {out : Alloc} {c t : Nat} {x 
   fun l hl => let ⟨ln, col, e⟩ := mmaCells_cta h l hl; ⟨c, ln, col, e⟩
 
 /-- A launch thread's `tcgen05.ld` cells are cells (`tcCells_cta`). -/
-theorem tcCells_cells {d : KDecoded} {fill : Nat} {out : Alloc} {c t : Nat} {sh : TcShape} {n a h : Nat}
-    {ls : List Loc} (hc : ((launch fill out).env d c t).tcCells sh n a h = some ls) :
+theorem tcCells_cells {d : KDecoded} {fill : Nat} {out : Alloc} {c t : Nat} {sh : TcShape} {pk : Bool} {n a h : Nat}
+    {ls : List Loc} (hc : ((launch fill out).env d c t).tcCells sh pk n a h = some ls) :
     ∀ l ∈ ls, ∃ c' ln col, l = .cell c' ln col :=
   fun l hl => let ⟨ln, col, e⟩ := tcCells_cta hc l hl; ⟨c, ln, col, e⟩
 
@@ -1265,7 +1264,7 @@ theorem unit_shape {e i : E} {b : Access Loc E .unit} (he : X.ev e = .unit i b) 
             (ds ≠ [] ∧ b = ⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩))) ∨
         ((t.2 : Nat) = 32 ∧ n = 16 ∧ ∃ w, b = .signal full8 (.mb 1 0) w) ∨
         ((t.2 : Nat) < 32 ∧ n = 17 + o0 t.2 ∧ ∃ a ls x m,
-          ((launch fill out).env d t.1 t.2).tcCells .s32x32b 1 a 0 = some ls ∧ Loaded 4 x m ∧
+          ((launch fill out).env d t.1 t.2).tcCells .s32x32b false 1 a 0 = some ls ∧ Loaded 4 x m ∧
           ∃ l ∈ ls, b = ⟨[l], .read .weak (.feed .tmem) x⟩)) := by
   have hx' := hx
   obtain ⟨name, -, -, hn, -⟩ := hx'
@@ -1478,7 +1477,7 @@ theorem commit_issue {i : E} {t : Th fill out} {x : Ev Loc} (hi : X.ev i = .own 
 theorem full_read_at (hd : decodeKernelText text = .ok d) {b : E} (hb : X.Reads b) (hi : ¬X.IsInit b) {l : Loc}
     (hl : X.In b l) (h8 : l ∈ full8) :
     (∃ (t : Th fill out) (k : Nat) (a : Op Empty .thread), (t.2 : Nat) < 32 ∧
-      X.ev b = .own t (t, 15 + o0 t.2) k (.acc ⟨full8, a⟩)) ∨
+      X.ev b = .own t (t, 15 + o0 t.2) k (.acc ⟨full8, a⟩) ∧ X.tcgen05 b = false) ∨
     (∃ (t : Th fill out) (i : E) (x : Ev Loc) (v : Val), (t.2 : Nat) = 32 ∧ X.ev i = .own t (t, 16) 0 x ∧
       X.ev b = .unit i (.signal full8 (.mb 1 0) v)) := by
   simp only [full8, List.mem_map, List.mem_range] at h8
@@ -1495,7 +1494,7 @@ theorem full_read_at (hd : decodeKernelText text = .ok d) {b : E} (hb : X.Reads 
     all_goals first
       | (simp [Ev.fp, Op.mapR, Op.reads, ta4, tile4, tileB, q4, p8, KLaunch.env, Front.threadEnv] at hl hb; done)
       | (exact absurd (span_cells ‹_› _ (by simpa [Ev.fp] using hl)) (by simp))
-      | exact .inl ⟨t, _, _, ‹_›, rfl⟩
+      | exact .inl ⟨t, _, _, ‹_›, rfl, by simp [Exec.tcgen05, hev]⟩
   | unit i b' =>
     simp only [Exec.In, Exec.fp, Exec.Reads, Exec.acc?, hev] at hl hb
     have h0 : ∀ t : Th fill out, (t.1 : Nat) = 0 := fun t => KLaunch.line_cta t.1
@@ -1525,14 +1524,15 @@ theorem init_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E
   have hbp0 : bp 0 t0.2 = 13 := by simp [bp, o0, h00]
   have hl0 : X.In b (.byte "full" (some (0, none)) 0) :=
     (hbl _).2 (by simp [Exec.In, Exec.fp, hi0, Ev.fp, full8])
-  rcases full_read_at hA hx hd hb hbi hl0 (by simp [full8]) with ⟨t, k, a, ht, hb'⟩ | ⟨t32, ic, x, v, h32, hic, hb'⟩
+  rcases full_read_at hA hx hd hb hbi hl0 (by simp [full8]) with ⟨t, k, a, ht, hb', hbt⟩ | ⟨t32, ic, x, v, h32, hic, hb'⟩
   · obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA (fun _ => .refl) hx hd h t (m := 0) (by norm_num)
       (by have := hx.upTo.own_lt hb'; simp only [bp, ht, ↓reduceIte]; omega)
     obtain ⟨a0, ha0, hr0⟩ := arr_at hA (fun _ => .refl) hx hd h (m := 0) (by norm_num) ⟨_, _, _, hbw'⟩ t0 (.inr rfl)
     rw [hbp0] at ha0
     have hia0 : X.CausalPo i0 a0 := hx.access_order hi0 ha0 (.inl (by norm_num))
     exact hbw.publish h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le hia0
-      (hx.access_order hbw' hb' (.inl (by simp only [bp, ht, ↓reduceIte]; omega))) (proxy_own hi0) (proxy_own hb')
+      (hx.access_order hbw' hb' (.inl (by simp only [bp, ht, ↓reduceIte]; omega))
+        ((by simp [Exec.tcgen05, hbw'] : X.tcgen05 bw = false).trans hbt.symm)) (proxy_own hi0) (proxy_own hb')
   · have h17 := hx.upTo.own_lt hic
     obtain ⟨-, bw, w, -, -, hbw'⟩ := bar_at hA (fun _ => .refl) hx hd h t32 (m := 0) (by norm_num)
       (by rw [show bp 0 t32.2 = 3 by simp [bp, h32]]; omega)
@@ -1552,8 +1552,8 @@ theorem init_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E
           by simp [Exec.tcgen05, hf, hic, commit_issue hA hx hic h32, AsyncOp.tcgen05, AsyncOp.committed]⟩)
     exact Copy.init_signal hi0 hb' rfl (fun l => (hbl l).symm) hbase
 
-/-- **The grant is caused before the multiply's write of D**: lane 0's grant of the allocated cells (record 3) precedes
-its arrival at the first `bar.sync 0`, with which thread 32's wait there synchronizes (`BarWord.sync`); the wait
+/-- **The grant is caused before the multiply's write of D**: lane 0's grant of the allocated cells (record 3), a
+synchronous `tcgen05` instruction, starts a path (`CarriedBy`) at its arrival at the first `bar.sync 0`, with which thread 32's wait there synchronizes (`BarWord.sync`); the wait
 precedes thread 32's after-fence (record 8), which passes program order to the multiply's issue (record 15, `CausalPo`),
 whose write of D is the issue's access (`IssueEdge`); both generic (`proxy_tmem`). `rf_between`'s first side. -/
 theorem grant_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {t0 : Th fill out} {b : Nat}
@@ -1576,9 +1576,8 @@ theorem grant_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E
   obtain ⟨k32, s32, hs32⟩ := hA t32
   obtain ⟨f, hf⟩ := hx.own_event (ownAt_of_mem ((run_has hs32).1 h32 (by omega)))
   have hsync := hbw.sync h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
-  have hbase : X.BasePath g j :=
-    .tail (.tail (.tail (.single (.inl (hx.access_order hg ha0 (.inl (by norm_num)))))
-      (.inr (.inl ⟨hsync, not_restrictedFence_acc ha0, not_restrictedFence_acc hbw'⟩)))
+  have hbase : X.BasePath a0 j :=
+    .tail (.tail (.single (.inr (.inl ⟨hsync, not_restrictedFence_acc ha0, not_restrictedFence_acc hbw'⟩)))
       (.inl ⟨Prog.po_own hro hbw' hf (.inl (by norm_num)),
         by simp [Exec.tcAfterFence, hf]⟩))
       (.inl ⟨Prog.po_own hro hf hj (.inl (by norm_num)),
@@ -1588,15 +1587,17 @@ theorem grant_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E
     rw [hx.space]
     rfl
   exact .inl ⟨(fun he => by subst he; rw [hxw] at hg; cases hg),
-    .inl ⟨⟨g, j, .refl, .single ⟨Exec.obj_unit hxw, by simp [Exec.issueOf, hxw]⟩, .single hbase⟩,
+    .inl ⟨⟨a0, j, .single (.inr (.inr (.inr (.inr ⟨Prog.po_own hro hg ha0 (.inl (by norm_num)),
+        by simp [Exec.syncTc, Exec.tcgen05, Exec.asyncOp, hg]⟩)))),
+        .single (.inl ⟨Exec.obj_unit hxw, by simp [Exec.issueOf, hxw]⟩), .single hbase⟩,
       (proxy_own hg).trans (proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) htm
         (by simp [Exec.operand?, Exec.acc?, hxw, Op.operand?])).symm, .inl (proxy_own hg)⟩⟩
 
 /-- **A lane's read of a cell is caused before lane 0's free**: the read is reported by the lane's `tcgen05.wait::ld`
 (`ld_reports`), whose completion (record `18 + o0 t`) precedes its before-fence (record `24 + o0 t`) and its arrival
 at the second `bar.sync 0`; lane 0's wait there (for phase 1, `bar_at`) synchronizes with it (`BarWord.sync`) and
-precedes the free (record 28), both ordinary (the after-fence between, record 27, passes nothing on to the free, an
-ordinary instruction, D-ORD and D-TW); both generic (`proxy_tmem`). `rf_between`'s second side. -/
+precedes the free (record 28), a synchronous `tcgen05` instruction at the path's end (`EndEdge`; the after-fence
+between, record 27, passes nothing on, D-ORD); both generic (`proxy_tmem`). `rf_between`'s second side. -/
 theorem free_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th fill out} (ht : (t.2 : Nat) < 32)
     {i y : E} {v : Val} {ly : Loc} (hi : X.ev i = .own t (t, 17 + o0 t.2) 0 (.issue .tcLd))
     (hy : X.ev y = .unit i ⟨[ly], .read .weak (.feed .tmem) v⟩) (hly : ∃ c ln col, ly = .cell c ln col) {g : E}
@@ -1622,21 +1623,20 @@ theorem free_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
   have hsync := hbw.sync h ⟨_, _, _, ha2⟩ ⟨_, _, _, hbw0⟩ hr2.le
   have hrep : X.CompletedBy y sd := ld_reports ⟨by simp [Exec.issueOf, hy], by simp [Exec.asyncOp, hi]⟩
     (Exec.obj_unit hy) (Prog.po_own hro hi hsd (.inl (by omega))) hsd
-  have hbase : X.BasePath sd g :=
-    .tail (.tail (.tail
+  have hbase : X.BasePath sd bw :=
+    .tail (.tail
       (.single (.inl ⟨Prog.po_own hro hsd hbf' (.inl (by omega)),
         by simp [Exec.tcgen05, hsd, hbf']⟩))
       (.inl ⟨Prog.po_own hro hbf' ha2 (.inl (by omega)),
         .inr (.inl (by simp [Exec.tcBeforeFence, hbf']))⟩))
-      (.inr (.inl ⟨hsync, not_restrictedFence_acc ha2, not_restrictedFence_acc hbw0⟩)))
-      (.inl ⟨Prog.po_own hro hbw0 hg (.inl (by norm_num)),
-        .inl (by simp [Exec.tcgen05, hbw0, hg])⟩)
+      (.inr (.inl ⟨hsync, not_restrictedFence_acc ha2, not_restrictedFence_acc hbw0⟩))
   have htm : X.space ly = .tmem := by
     obtain ⟨c, ln, col, rfl⟩ := hly
     rw [hx.space]
     rfl
   exact .inl ⟨(fun he => by subst he; rw [hy] at hg; cases hg),
-    .inl ⟨⟨sd, g, .single (.inl hrep), .refl, .single hbase⟩,
+    .inl ⟨⟨sd, bw, .single (.inl hrep), .single (.inr ⟨Prog.po_own hro hbw0 hg (.inl (by norm_num)),
+        by simp [Exec.syncTc, Exec.tcgen05, Exec.asyncOp, hg]⟩), .single hbase⟩,
       (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm
         (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?])).trans (proxy_own hg).symm,
       .inl (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm

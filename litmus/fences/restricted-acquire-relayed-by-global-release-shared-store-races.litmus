@@ -2,7 +2,7 @@ name A store to shared memory released by fence.release.sync_restrict::shared::c
 records hardware/index/proxies-clc.md:6 (T992: the restricted acquire compiles to no instruction) (PTX S:27046-27054)
 status PTX: the restricted acquire's effect applies only to operations on .shared::cluster objects (S:27052-27054), so the acquiring warp's global release after it does not carry the store, which races with the third warp's read (S:7116-7119). No record of this program.
 note The model orders the store before every later operation of the acquiring thread (D-RACQ, at Exec.RestrictedSync), so the relay carries it and the program is clean; reading the acquire as ending the path at its thread's later .shared::cluster operations would race here.
-expect bad departs D-RACQ
+expect bad [race] departs D-RACQ
 block 96
 decl .global .u32 g;
 local .shared .align 8 .b64 bar;

@@ -29,10 +29,10 @@ structure Transfers (a : GrantSlot) (tape : ∀ t, Tape ((ℓ.prog d).env t) (ru
     ∃ u : Fin ℓ.nctas × Fin ℓ.nthreads, ∃ j,
       u.1.val = c ∧ u.2.val = 32*a.issuer ∧ ((tape u).st j).pc = a.grant ∧
       j < (runs u).length ∧ ((tape u).st (j+1)).fault = false ∧
-      ∀ {w x}, G.ev w = .own u (u,j) 3 (.acc x) → G.BasePath w i
+      ∀ {w x}, G.ev w = .own u (u,j) 3 (.acc x) → ∃ s, Relation.ReflGen G.CarriedBy w s ∧ G.BasePath s i
   finish : ∀ {e i c row col}, G.issueOf e = some i → G.In e (.cell c row col) →
     ∀ {u : Fin ℓ.nctas × Fin ℓ.nthreads} {j w x}, u.1.val = c → u.2.val = 32*a.issuer → ((tape u).st j).pc = a.free →
-      G.ev w = .own u (u,j) 2 (.acc x) → G.ReportedTo e w
+      G.ev w = .own u (u,j) 2 (.acc x) → G.BaseCause e w
   order : ∀ {e i w j c row col}, G.issueOf e = some i → G.issueOf w = some j →
     G.In e (.cell c row col) → G.In w (.cell c row col) → G.Writes e → e ≠ w →
       ¬G.SameUnit e w → G.Cause e w ∨ G.Cause w e

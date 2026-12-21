@@ -1,0 +1,625 @@
+12.9.86	cvt.pack.sat.s8.s32.b32	rows 3625	FAIL 0	alts literal:2031	
+12.9.86	cvt.pack.sat.u8.s32.b32	rows 3625	FAIL 0	alts literal:2656	
+12.9.86	cvt.pack.sat.s4.s32.b32	rows 3625	FAIL 0	alts literal:2493	
+12.9.86	cvt.pack.sat.u4.s32.b32	rows 3625	FAIL 0	alts literal:2513	
+12.9.86	cvt.pack.sat.s2.s32.b32	rows 3625	FAIL 0	alts literal:2340	
+12.9.86	cvt.pack.sat.u2.s32.b32	rows 3625	FAIL 0	alts literal:2306	
+12.9.86	cvt.pack.sat.s16.s32	rows 3625	FAIL 0	alts literal:1231	
+12.9.86	cvt.pack.sat.u16.s32	rows 3625	FAIL 0	alts literal:2758	
+12.9.86	set.eq.u32.bf16x2	rows 2068	FAIL 0	alts one:297	
+12.9.86	set.eq.s32.bf16x2	rows 2068	FAIL 0	alts one:297	
+12.9.86	set.eq.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.eq.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.ne.u32.bf16x2	rows 2068	FAIL 0	alts one:1704	
+12.9.86	set.ne.s32.bf16x2	rows 2068	FAIL 0	alts one:1704	
+12.9.86	set.ne.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.ne.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.lt.u32.bf16x2	rows 2068	FAIL 0	alts one:1114	
+12.9.86	set.lt.s32.bf16x2	rows 2068	FAIL 0	alts one:1114	
+12.9.86	set.lt.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.lt.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.le.u32.bf16x2	rows 2068	FAIL 0	alts one:1388	
+12.9.86	set.le.s32.bf16x2	rows 2068	FAIL 0	alts one:1388	
+12.9.86	set.le.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.le.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.gt.u32.bf16x2	rows 2068	FAIL 0	alts one:1233	
+12.9.86	set.gt.s32.bf16x2	rows 2068	FAIL 0	alts one:1233	
+12.9.86	set.gt.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.gt.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.ge.u32.bf16x2	rows 2068	FAIL 0	alts one:1478	
+12.9.86	set.ge.s32.bf16x2	rows 2068	FAIL 0	alts one:1478	
+12.9.86	set.ge.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.ge.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.equ.u32.bf16x2	rows 2068	FAIL 0	alts one:909	
+12.9.86	set.equ.s32.bf16x2	rows 2068	FAIL 0	alts one:909	
+12.9.86	set.equ.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.equ.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.neu.u32.bf16x2	rows 2068	FAIL 0	alts one:1876	
+12.9.86	set.neu.s32.bf16x2	rows 2068	FAIL 0	alts one:1876	
+12.9.86	set.neu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.neu.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.ltu.u32.bf16x2	rows 2068	FAIL 0	alts one:1522	
+12.9.86	set.ltu.s32.bf16x2	rows 2068	FAIL 0	alts one:1522	
+12.9.86	set.ltu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.ltu.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.leu.u32.bf16x2	rows 2068	FAIL 0	alts one:1766	
+12.9.86	set.leu.s32.bf16x2	rows 2068	FAIL 0	alts one:1766	
+12.9.86	set.leu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.leu.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.gtu.u32.bf16x2	rows 2068	FAIL 0	alts one:1639	
+12.9.86	set.gtu.s32.bf16x2	rows 2068	FAIL 0	alts one:1639	
+12.9.86	set.gtu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.gtu.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.geu.u32.bf16x2	rows 2068	FAIL 0	alts one:1854	
+12.9.86	set.geu.s32.bf16x2	rows 2068	FAIL 0	alts one:1854	
+12.9.86	set.geu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.geu.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.num.u32.bf16x2	rows 2068	FAIL 0	alts one:1926	
+12.9.86	set.num.s32.bf16x2	rows 2068	FAIL 0	alts one:1926	
+12.9.86	set.num.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.num.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.nan.u32.bf16x2	rows 2068	FAIL 0	alts one:642	
+12.9.86	set.nan.s32.bf16x2	rows 2068	FAIL 0	alts one:642	
+12.9.86	set.nan.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.nan.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.lt.and.s32.bf16x2	rows 2068	FAIL 0	alts one:559	
+12.9.86	set.equ.xor.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.gt.or.u32.bf16x2	rows 2068	FAIL 0	alts one:1659	
+12.9.86	setp.ltu.or.bf16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.eq.u32.f16x2	rows 2068	FAIL 0	alts one:296	
+12.9.86	set.eq.s32.f16x2	rows 2068	FAIL 0	alts one:296	
+12.9.86	set.eq.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.eq.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.eq.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:432	
+12.9.86	set.eq.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:432	
+12.9.86	set.eq.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.eq.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.ne.u32.f16x2	rows 2068	FAIL 0	alts one:1704	
+12.9.86	set.ne.s32.f16x2	rows 2068	FAIL 0	alts one:1704	
+12.9.86	set.ne.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.ne.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.ne.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1680	
+12.9.86	set.ne.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1680	
+12.9.86	set.ne.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.ne.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.lt.u32.f16x2	rows 2068	FAIL 0	alts one:1094	
+12.9.86	set.lt.s32.f16x2	rows 2068	FAIL 0	alts one:1094	
+12.9.86	set.lt.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.lt.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.lt.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1070	
+12.9.86	set.lt.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1070	
+12.9.86	set.lt.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.lt.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.le.u32.f16x2	rows 2068	FAIL 0	alts one:1367	
+12.9.86	set.le.s32.f16x2	rows 2068	FAIL 0	alts one:1367	
+12.9.86	set.le.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.le.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.le.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1453	
+12.9.86	set.le.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1453	
+12.9.86	set.le.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.le.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.gt.u32.f16x2	rows 2068	FAIL 0	alts one:1219	
+12.9.86	set.gt.s32.f16x2	rows 2068	FAIL 0	alts one:1219	
+12.9.86	set.gt.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.gt.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.gt.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1188	
+12.9.86	set.gt.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1188	
+12.9.86	set.gt.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.gt.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.ge.u32.f16x2	rows 2068	FAIL 0	alts one:1464	
+12.9.86	set.ge.s32.f16x2	rows 2068	FAIL 0	alts one:1464	
+12.9.86	set.ge.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.ge.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.ge.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1483	
+12.9.86	set.ge.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1483	
+12.9.86	set.ge.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.ge.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.equ.u32.f16x2	rows 2068	FAIL 0	alts one:925	
+12.9.86	set.equ.s32.f16x2	rows 2068	FAIL 0	alts one:925	
+12.9.86	set.equ.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.equ.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.equ.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1052	
+12.9.86	set.equ.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1052	
+12.9.86	set.equ.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.equ.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.neu.u32.f16x2	rows 2068	FAIL 0	alts one:1876	
+12.9.86	set.neu.s32.f16x2	rows 2068	FAIL 0	alts one:1876	
+12.9.86	set.neu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.neu.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.neu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1861	
+12.9.86	set.neu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1861	
+12.9.86	set.neu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.neu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.ltu.u32.f16x2	rows 2068	FAIL 0	alts one:1510	
+12.9.86	set.ltu.s32.f16x2	rows 2068	FAIL 0	alts one:1510	
+12.9.86	set.ltu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.ltu.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.ltu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1487	
+12.9.86	set.ltu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1487	
+12.9.86	set.ltu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.ltu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.leu.u32.f16x2	rows 2068	FAIL 0	alts one:1753	
+12.9.86	set.leu.s32.f16x2	rows 2068	FAIL 0	alts one:1753	
+12.9.86	set.leu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.leu.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.leu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1831	
+12.9.86	set.leu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1831	
+12.9.86	set.leu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.leu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.gtu.u32.f16x2	rows 2068	FAIL 0	alts one:1634	
+12.9.86	set.gtu.s32.f16x2	rows 2068	FAIL 0	alts one:1634	
+12.9.86	set.gtu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.gtu.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.gtu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1611	
+12.9.86	set.gtu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1611	
+12.9.86	set.gtu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.gtu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.geu.u32.f16x2	rows 2068	FAIL 0	alts one:1849	
+12.9.86	set.geu.s32.f16x2	rows 2068	FAIL 0	alts one:1849	
+12.9.86	set.geu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.geu.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.geu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1867	
+12.9.86	set.geu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1867	
+12.9.86	set.geu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.geu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.num.u32.f16x2	rows 2068	FAIL 0	alts one:1926	
+12.9.86	set.num.s32.f16x2	rows 2068	FAIL 0	alts one:1926	
+12.9.86	set.num.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.num.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.num.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1926	
+12.9.86	set.num.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1926	
+12.9.86	set.num.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.num.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.nan.u32.f16x2	rows 2068	FAIL 0	alts one:659	
+12.9.86	set.nan.s32.f16x2	rows 2068	FAIL 0	alts one:659	
+12.9.86	set.nan.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.nan.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.nan.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:659	
+12.9.86	set.nan.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:659	
+12.9.86	set.nan.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	setp.nan.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.lt.and.s32.f16x2	rows 2068	FAIL 0	alts one:544	
+12.9.86	set.equ.xor.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	set.gt.or.u32.f16x2	rows 2068	FAIL 0	alts one:1649	
+12.9.86	setp.ltu.or.f16x2	rows 2068	FAIL 0	alts one:0	
+12.9.86	cvt.rn.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:14	
+12.9.86	cvt.rn.satfinite.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:15	
+12.9.86	cvt.rn.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:14	
+12.9.86	cvt.rn.satfinite.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:15	
+12.9.86	cvt.rz.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:14	
+12.9.86	cvt.rz.satfinite.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:15	
+12.9.86	cvt.rz.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:14	
+12.9.86	cvt.rz.satfinite.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:15	
+12.9.86	cvt.rna.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:14	
+12.9.86	cvt.rna.satfinite.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:15	
+12.9.86	TOTAL rows 423228 FAIL 0
+13.3.73	cvt.pack.sat.s8.s32.b32	rows 3625	FAIL 0	alts literal:2031	
+13.3.73	cvt.pack.sat.u8.s32.b32	rows 3625	FAIL 0	alts literal:2656	
+13.3.73	cvt.pack.sat.s4.s32.b32	rows 3625	FAIL 0	alts literal:2493	
+13.3.73	cvt.pack.sat.u4.s32.b32	rows 3625	FAIL 0	alts literal:2513	
+13.3.73	cvt.pack.sat.s2.s32.b32	rows 3625	FAIL 0	alts literal:2340	
+13.3.73	cvt.pack.sat.u2.s32.b32	rows 3625	FAIL 0	alts literal:2306	
+13.3.73	cvt.pack.sat.s16.s32	rows 3625	FAIL 0	alts literal:1231	
+13.3.73	cvt.pack.sat.u16.s32	rows 3625	FAIL 0	alts literal:2758	
+13.3.73	set.eq.u32.bf16x2	rows 2068	FAIL 0	alts one:297	
+13.3.73	set.eq.s32.bf16x2	rows 2068	FAIL 0	alts one:297	
+13.3.73	set.eq.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.eq.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.ne.u32.bf16x2	rows 2068	FAIL 0	alts one:1704	
+13.3.73	set.ne.s32.bf16x2	rows 2068	FAIL 0	alts one:1704	
+13.3.73	set.ne.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.ne.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.lt.u32.bf16x2	rows 2068	FAIL 0	alts one:1114	
+13.3.73	set.lt.s32.bf16x2	rows 2068	FAIL 0	alts one:1114	
+13.3.73	set.lt.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.lt.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.le.u32.bf16x2	rows 2068	FAIL 0	alts one:1388	
+13.3.73	set.le.s32.bf16x2	rows 2068	FAIL 0	alts one:1388	
+13.3.73	set.le.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.le.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.gt.u32.bf16x2	rows 2068	FAIL 0	alts one:1233	
+13.3.73	set.gt.s32.bf16x2	rows 2068	FAIL 0	alts one:1233	
+13.3.73	set.gt.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.gt.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.ge.u32.bf16x2	rows 2068	FAIL 0	alts one:1478	
+13.3.73	set.ge.s32.bf16x2	rows 2068	FAIL 0	alts one:1478	
+13.3.73	set.ge.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.ge.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.equ.u32.bf16x2	rows 2068	FAIL 0	alts one:909	
+13.3.73	set.equ.s32.bf16x2	rows 2068	FAIL 0	alts one:909	
+13.3.73	set.equ.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.equ.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.neu.u32.bf16x2	rows 2068	FAIL 0	alts one:1876	
+13.3.73	set.neu.s32.bf16x2	rows 2068	FAIL 0	alts one:1876	
+13.3.73	set.neu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.neu.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.ltu.u32.bf16x2	rows 2068	FAIL 0	alts one:1522	
+13.3.73	set.ltu.s32.bf16x2	rows 2068	FAIL 0	alts one:1522	
+13.3.73	set.ltu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.ltu.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.leu.u32.bf16x2	rows 2068	FAIL 0	alts one:1766	
+13.3.73	set.leu.s32.bf16x2	rows 2068	FAIL 0	alts one:1766	
+13.3.73	set.leu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.leu.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.gtu.u32.bf16x2	rows 2068	FAIL 0	alts one:1639	
+13.3.73	set.gtu.s32.bf16x2	rows 2068	FAIL 0	alts one:1639	
+13.3.73	set.gtu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.gtu.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.geu.u32.bf16x2	rows 2068	FAIL 0	alts one:1854	
+13.3.73	set.geu.s32.bf16x2	rows 2068	FAIL 0	alts one:1854	
+13.3.73	set.geu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.geu.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.num.u32.bf16x2	rows 2068	FAIL 0	alts one:1926	
+13.3.73	set.num.s32.bf16x2	rows 2068	FAIL 0	alts one:1926	
+13.3.73	set.num.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.num.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.nan.u32.bf16x2	rows 2068	FAIL 0	alts one:642	
+13.3.73	set.nan.s32.bf16x2	rows 2068	FAIL 0	alts one:642	
+13.3.73	set.nan.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.nan.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.lt.and.s32.bf16x2	rows 2068	FAIL 0	alts one:559	
+13.3.73	set.equ.xor.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.gt.or.u32.bf16x2	rows 2068	FAIL 0	alts one:1659	
+13.3.73	setp.ltu.or.bf16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.eq.u32.f16x2	rows 2068	FAIL 0	alts one:296	
+13.3.73	set.eq.s32.f16x2	rows 2068	FAIL 0	alts one:296	
+13.3.73	set.eq.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.eq.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.eq.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:432	
+13.3.73	set.eq.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:432	
+13.3.73	set.eq.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.eq.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.ne.u32.f16x2	rows 2068	FAIL 0	alts one:1704	
+13.3.73	set.ne.s32.f16x2	rows 2068	FAIL 0	alts one:1704	
+13.3.73	set.ne.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.ne.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.ne.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1680	
+13.3.73	set.ne.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1680	
+13.3.73	set.ne.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.ne.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.lt.u32.f16x2	rows 2068	FAIL 0	alts one:1094	
+13.3.73	set.lt.s32.f16x2	rows 2068	FAIL 0	alts one:1094	
+13.3.73	set.lt.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.lt.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.lt.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1070	
+13.3.73	set.lt.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1070	
+13.3.73	set.lt.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.lt.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.le.u32.f16x2	rows 2068	FAIL 0	alts one:1367	
+13.3.73	set.le.s32.f16x2	rows 2068	FAIL 0	alts one:1367	
+13.3.73	set.le.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.le.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.le.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1453	
+13.3.73	set.le.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1453	
+13.3.73	set.le.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.le.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.gt.u32.f16x2	rows 2068	FAIL 0	alts one:1219	
+13.3.73	set.gt.s32.f16x2	rows 2068	FAIL 0	alts one:1219	
+13.3.73	set.gt.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.gt.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.gt.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1188	
+13.3.73	set.gt.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1188	
+13.3.73	set.gt.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.gt.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.ge.u32.f16x2	rows 2068	FAIL 0	alts one:1464	
+13.3.73	set.ge.s32.f16x2	rows 2068	FAIL 0	alts one:1464	
+13.3.73	set.ge.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.ge.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.ge.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1483	
+13.3.73	set.ge.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1483	
+13.3.73	set.ge.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.ge.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.equ.u32.f16x2	rows 2068	FAIL 0	alts one:925	
+13.3.73	set.equ.s32.f16x2	rows 2068	FAIL 0	alts one:925	
+13.3.73	set.equ.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.equ.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.equ.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1052	
+13.3.73	set.equ.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1052	
+13.3.73	set.equ.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.equ.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.neu.u32.f16x2	rows 2068	FAIL 0	alts one:1876	
+13.3.73	set.neu.s32.f16x2	rows 2068	FAIL 0	alts one:1876	
+13.3.73	set.neu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.neu.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.neu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1861	
+13.3.73	set.neu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1861	
+13.3.73	set.neu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.neu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.ltu.u32.f16x2	rows 2068	FAIL 0	alts one:1510	
+13.3.73	set.ltu.s32.f16x2	rows 2068	FAIL 0	alts one:1510	
+13.3.73	set.ltu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.ltu.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.ltu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1487	
+13.3.73	set.ltu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1487	
+13.3.73	set.ltu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.ltu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.leu.u32.f16x2	rows 2068	FAIL 0	alts one:1753	
+13.3.73	set.leu.s32.f16x2	rows 2068	FAIL 0	alts one:1753	
+13.3.73	set.leu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.leu.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.leu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1831	
+13.3.73	set.leu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1831	
+13.3.73	set.leu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.leu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.gtu.u32.f16x2	rows 2068	FAIL 0	alts one:1634	
+13.3.73	set.gtu.s32.f16x2	rows 2068	FAIL 0	alts one:1634	
+13.3.73	set.gtu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.gtu.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.gtu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1611	
+13.3.73	set.gtu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1611	
+13.3.73	set.gtu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.gtu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.geu.u32.f16x2	rows 2068	FAIL 0	alts one:1849	
+13.3.73	set.geu.s32.f16x2	rows 2068	FAIL 0	alts one:1849	
+13.3.73	set.geu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.geu.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.geu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1867	
+13.3.73	set.geu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1867	
+13.3.73	set.geu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.geu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.num.u32.f16x2	rows 2068	FAIL 0	alts one:1926	
+13.3.73	set.num.s32.f16x2	rows 2068	FAIL 0	alts one:1926	
+13.3.73	set.num.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.num.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.num.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1926	
+13.3.73	set.num.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1926	
+13.3.73	set.num.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.num.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.nan.u32.f16x2	rows 2068	FAIL 0	alts one:659	
+13.3.73	set.nan.s32.f16x2	rows 2068	FAIL 0	alts one:659	
+13.3.73	set.nan.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.nan.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.nan.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:659	
+13.3.73	set.nan.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:659	
+13.3.73	set.nan.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	setp.nan.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.lt.and.s32.f16x2	rows 2068	FAIL 0	alts one:544	
+13.3.73	set.equ.xor.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	set.gt.or.u32.f16x2	rows 2068	FAIL 0	alts one:1649	
+13.3.73	setp.ltu.or.f16x2	rows 2068	FAIL 0	alts one:0	
+13.3.73	cvt.rn.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:14	
+13.3.73	cvt.rn.satfinite.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:15	
+13.3.73	cvt.rn.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:14	
+13.3.73	cvt.rn.satfinite.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:15	
+13.3.73	cvt.rz.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:14	
+13.3.73	cvt.rz.satfinite.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:15	
+13.3.73	cvt.rz.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:14	
+13.3.73	cvt.rz.satfinite.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:15	
+13.3.73	cvt.rna.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:14	
+13.3.73	cvt.rna.satfinite.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:15	
+13.3.73	cvt.rn.scaled.bf16x2.e4m3x2	rows 69632	FAIL 0	alts swap:66212 infscale:7958	
+13.3.73	cvt.rn.relu.scaled.bf16x2.e4m3x2	rows 69632	FAIL 0	alts swap:51233 infscale:7958	
+13.3.73	cvt.rn.satfinite.scaled.bf16x2.e4m3x2	rows 69632	FAIL 0	alts swap:66212 infscale:7958	
+13.3.73	cvt.rn.relu.satfinite.scaled.bf16x2.e4m3x2	rows 69632	FAIL 0	alts swap:51233 infscale:7958	
+13.3.73	cvt.rn.bf16x2.e4m3x2	rows 65536	FAIL 0	alts 	
+13.3.73	cvt.rn.scaled.bf16x2.e5m2x2	rows 69632	FAIL 0	alts swap:66113 infscale:7818	
+13.3.73	cvt.rn.relu.scaled.bf16x2.e5m2x2	rows 69632	FAIL 0	alts swap:50501 infscale:7818	
+13.3.73	cvt.rn.satfinite.scaled.bf16x2.e5m2x2	rows 69632	FAIL 0	alts swap:66113 infscale:7818	
+13.3.73	cvt.rn.relu.satfinite.scaled.bf16x2.e5m2x2	rows 69632	FAIL 0	alts swap:50501 infscale:7818	
+13.3.73	cvt.rn.bf16x2.e5m2x2	rows 65536	FAIL 0	alts 	
+13.3.73	cvt.rn.scaled.bf16x2.e2m3x2	rows 69632	FAIL 0	alts swap:66178 infscale:8007	
+13.3.73	cvt.rn.relu.scaled.bf16x2.e2m3x2	rows 69632	FAIL 0	alts swap:50716 infscale:8007	
+13.3.73	cvt.rn.satfinite.scaled.bf16x2.e2m3x2	rows 69632	FAIL 0	alts swap:66178 infscale:8007	
+13.3.73	cvt.rn.relu.satfinite.scaled.bf16x2.e2m3x2	rows 69632	FAIL 0	alts swap:50716 infscale:8007	
+13.3.73	cvt.rn.bf16x2.e2m3x2	rows 65536	FAIL 0	alts 	
+13.3.73	cvt.rn.scaled.bf16x2.e3m2x2	rows 69632	FAIL 0	alts swap:66171 infscale:8044	
+13.3.73	cvt.rn.relu.scaled.bf16x2.e3m2x2	rows 69632	FAIL 0	alts swap:50722 infscale:8044	
+13.3.73	cvt.rn.satfinite.scaled.bf16x2.e3m2x2	rows 69632	FAIL 0	alts swap:66171 infscale:8044	
+13.3.73	cvt.rn.relu.satfinite.scaled.bf16x2.e3m2x2	rows 69632	FAIL 0	alts swap:50722 infscale:8044	
+13.3.73	cvt.rn.bf16x2.e3m2x2	rows 65536	FAIL 0	alts 	
+13.3.73	TOTAL rows 1799484 FAIL 0
+jit	cvt.pack.sat.s8.s32.b32	rows 3625	FAIL 0	alts literal:2031	
+jit	cvt.pack.sat.u8.s32.b32	rows 3625	FAIL 0	alts literal:2656	
+jit	cvt.pack.sat.s4.s32.b32	rows 3625	FAIL 0	alts literal:2493	
+jit	cvt.pack.sat.u4.s32.b32	rows 3625	FAIL 0	alts literal:2513	
+jit	cvt.pack.sat.s2.s32.b32	rows 3625	FAIL 0	alts literal:2340	
+jit	cvt.pack.sat.u2.s32.b32	rows 3625	FAIL 0	alts literal:2306	
+jit	cvt.pack.sat.s16.s32	rows 3625	FAIL 0	alts literal:1231	
+jit	cvt.pack.sat.u16.s32	rows 3625	FAIL 0	alts literal:2758	
+jit	set.eq.u32.bf16x2	rows 2068	FAIL 0	alts one:297	
+jit	set.eq.s32.bf16x2	rows 2068	FAIL 0	alts one:297	
+jit	set.eq.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.eq.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.ne.u32.bf16x2	rows 2068	FAIL 0	alts one:1704	
+jit	set.ne.s32.bf16x2	rows 2068	FAIL 0	alts one:1704	
+jit	set.ne.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.ne.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.lt.u32.bf16x2	rows 2068	FAIL 0	alts one:1114	
+jit	set.lt.s32.bf16x2	rows 2068	FAIL 0	alts one:1114	
+jit	set.lt.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.lt.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.le.u32.bf16x2	rows 2068	FAIL 0	alts one:1388	
+jit	set.le.s32.bf16x2	rows 2068	FAIL 0	alts one:1388	
+jit	set.le.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.le.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.gt.u32.bf16x2	rows 2068	FAIL 0	alts one:1233	
+jit	set.gt.s32.bf16x2	rows 2068	FAIL 0	alts one:1233	
+jit	set.gt.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.gt.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.ge.u32.bf16x2	rows 2068	FAIL 0	alts one:1478	
+jit	set.ge.s32.bf16x2	rows 2068	FAIL 0	alts one:1478	
+jit	set.ge.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.ge.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.equ.u32.bf16x2	rows 2068	FAIL 0	alts one:909	
+jit	set.equ.s32.bf16x2	rows 2068	FAIL 0	alts one:909	
+jit	set.equ.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.equ.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.neu.u32.bf16x2	rows 2068	FAIL 0	alts one:1876	
+jit	set.neu.s32.bf16x2	rows 2068	FAIL 0	alts one:1876	
+jit	set.neu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.neu.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.ltu.u32.bf16x2	rows 2068	FAIL 0	alts one:1522	
+jit	set.ltu.s32.bf16x2	rows 2068	FAIL 0	alts one:1522	
+jit	set.ltu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.ltu.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.leu.u32.bf16x2	rows 2068	FAIL 0	alts one:1766	
+jit	set.leu.s32.bf16x2	rows 2068	FAIL 0	alts one:1766	
+jit	set.leu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.leu.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.gtu.u32.bf16x2	rows 2068	FAIL 0	alts one:1639	
+jit	set.gtu.s32.bf16x2	rows 2068	FAIL 0	alts one:1639	
+jit	set.gtu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.gtu.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.geu.u32.bf16x2	rows 2068	FAIL 0	alts one:1854	
+jit	set.geu.s32.bf16x2	rows 2068	FAIL 0	alts one:1854	
+jit	set.geu.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.geu.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.num.u32.bf16x2	rows 2068	FAIL 0	alts one:1926	
+jit	set.num.s32.bf16x2	rows 2068	FAIL 0	alts one:1926	
+jit	set.num.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.num.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.nan.u32.bf16x2	rows 2068	FAIL 0	alts one:642	
+jit	set.nan.s32.bf16x2	rows 2068	FAIL 0	alts one:642	
+jit	set.nan.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.nan.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.lt.and.s32.bf16x2	rows 2068	FAIL 0	alts one:559	
+jit	set.equ.xor.bf16x2.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.gt.or.u32.bf16x2	rows 2068	FAIL 0	alts one:1659	
+jit	setp.ltu.or.bf16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.eq.u32.f16x2	rows 2068	FAIL 0	alts one:296	
+jit	set.eq.s32.f16x2	rows 2068	FAIL 0	alts one:296	
+jit	set.eq.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.eq.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.eq.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:432	
+jit	set.eq.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:432	
+jit	set.eq.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.eq.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.ne.u32.f16x2	rows 2068	FAIL 0	alts one:1704	
+jit	set.ne.s32.f16x2	rows 2068	FAIL 0	alts one:1704	
+jit	set.ne.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.ne.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.ne.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1680	
+jit	set.ne.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1680	
+jit	set.ne.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.ne.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.lt.u32.f16x2	rows 2068	FAIL 0	alts one:1094	
+jit	set.lt.s32.f16x2	rows 2068	FAIL 0	alts one:1094	
+jit	set.lt.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.lt.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.lt.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1070	
+jit	set.lt.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1070	
+jit	set.lt.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.lt.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.le.u32.f16x2	rows 2068	FAIL 0	alts one:1367	
+jit	set.le.s32.f16x2	rows 2068	FAIL 0	alts one:1367	
+jit	set.le.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.le.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.le.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1453	
+jit	set.le.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1453	
+jit	set.le.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.le.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.gt.u32.f16x2	rows 2068	FAIL 0	alts one:1219	
+jit	set.gt.s32.f16x2	rows 2068	FAIL 0	alts one:1219	
+jit	set.gt.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.gt.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.gt.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1188	
+jit	set.gt.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1188	
+jit	set.gt.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.gt.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.ge.u32.f16x2	rows 2068	FAIL 0	alts one:1464	
+jit	set.ge.s32.f16x2	rows 2068	FAIL 0	alts one:1464	
+jit	set.ge.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.ge.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.ge.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1483	
+jit	set.ge.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1483	
+jit	set.ge.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.ge.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.equ.u32.f16x2	rows 2068	FAIL 0	alts one:925	
+jit	set.equ.s32.f16x2	rows 2068	FAIL 0	alts one:925	
+jit	set.equ.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.equ.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.equ.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1052	
+jit	set.equ.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1052	
+jit	set.equ.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.equ.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.neu.u32.f16x2	rows 2068	FAIL 0	alts one:1876	
+jit	set.neu.s32.f16x2	rows 2068	FAIL 0	alts one:1876	
+jit	set.neu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.neu.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.neu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1861	
+jit	set.neu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1861	
+jit	set.neu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.neu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.ltu.u32.f16x2	rows 2068	FAIL 0	alts one:1510	
+jit	set.ltu.s32.f16x2	rows 2068	FAIL 0	alts one:1510	
+jit	set.ltu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.ltu.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.ltu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1487	
+jit	set.ltu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1487	
+jit	set.ltu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.ltu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.leu.u32.f16x2	rows 2068	FAIL 0	alts one:1753	
+jit	set.leu.s32.f16x2	rows 2068	FAIL 0	alts one:1753	
+jit	set.leu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.leu.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.leu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1831	
+jit	set.leu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1831	
+jit	set.leu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.leu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.gtu.u32.f16x2	rows 2068	FAIL 0	alts one:1634	
+jit	set.gtu.s32.f16x2	rows 2068	FAIL 0	alts one:1634	
+jit	set.gtu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.gtu.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.gtu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1611	
+jit	set.gtu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1611	
+jit	set.gtu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.gtu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.geu.u32.f16x2	rows 2068	FAIL 0	alts one:1849	
+jit	set.geu.s32.f16x2	rows 2068	FAIL 0	alts one:1849	
+jit	set.geu.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.geu.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.geu.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1867	
+jit	set.geu.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1867	
+jit	set.geu.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.geu.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.num.u32.f16x2	rows 2068	FAIL 0	alts one:1926	
+jit	set.num.s32.f16x2	rows 2068	FAIL 0	alts one:1926	
+jit	set.num.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.num.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.num.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:1926	
+jit	set.num.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:1926	
+jit	set.num.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.num.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.nan.u32.f16x2	rows 2068	FAIL 0	alts one:659	
+jit	set.nan.s32.f16x2	rows 2068	FAIL 0	alts one:659	
+jit	set.nan.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.nan.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.nan.ftz.u32.f16x2	rows 2068	FAIL 0	alts one:659	
+jit	set.nan.ftz.s32.f16x2	rows 2068	FAIL 0	alts one:659	
+jit	set.nan.ftz.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	setp.nan.ftz.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.lt.and.s32.f16x2	rows 2068	FAIL 0	alts one:544	
+jit	set.equ.xor.f16x2.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	set.gt.or.u32.f16x2	rows 2068	FAIL 0	alts one:1649	
+jit	setp.ltu.or.f16x2	rows 2068	FAIL 0	alts one:0	
+jit	cvt.rn.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:14	
+jit	cvt.rn.satfinite.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:15	
+jit	cvt.rn.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:14	
+jit	cvt.rn.satfinite.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:15	
+jit	cvt.rz.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:14	
+jit	cvt.rz.satfinite.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:15	
+jit	cvt.rz.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:14	
+jit	cvt.rz.satfinite.relu.tf32.f32	rows 3026	FAIL 0	alts ones:1556 payload:15	
+jit	cvt.rna.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:14	
+jit	cvt.rna.satfinite.tf32.f32	rows 3026	FAIL 0	alts ones:3009 payload:15	
+jit	cvt.rn.scaled.bf16x2.e4m3x2	rows 69632	FAIL 0	alts swap:66212 infscale:7958	
+jit	cvt.rn.relu.scaled.bf16x2.e4m3x2	rows 69632	FAIL 0	alts swap:51233 infscale:7958	
+jit	cvt.rn.satfinite.scaled.bf16x2.e4m3x2	rows 69632	FAIL 0	alts swap:66212 infscale:7958	
+jit	cvt.rn.relu.satfinite.scaled.bf16x2.e4m3x2	rows 69632	FAIL 0	alts swap:51233 infscale:7958	
+jit	cvt.rn.bf16x2.e4m3x2	rows 65536	FAIL 0	alts 	
+jit	cvt.rn.scaled.bf16x2.e5m2x2	rows 69632	FAIL 0	alts swap:66113 infscale:7818	
+jit	cvt.rn.relu.scaled.bf16x2.e5m2x2	rows 69632	FAIL 0	alts swap:50501 infscale:7818	
+jit	cvt.rn.satfinite.scaled.bf16x2.e5m2x2	rows 69632	FAIL 0	alts swap:66113 infscale:7818	
+jit	cvt.rn.relu.satfinite.scaled.bf16x2.e5m2x2	rows 69632	FAIL 0	alts swap:50501 infscale:7818	
+jit	cvt.rn.bf16x2.e5m2x2	rows 65536	FAIL 0	alts 	
+jit	cvt.rn.scaled.bf16x2.e2m3x2	rows 69632	FAIL 0	alts swap:66178 infscale:8007	
+jit	cvt.rn.relu.scaled.bf16x2.e2m3x2	rows 69632	FAIL 0	alts swap:50716 infscale:8007	
+jit	cvt.rn.satfinite.scaled.bf16x2.e2m3x2	rows 69632	FAIL 0	alts swap:66178 infscale:8007	
+jit	cvt.rn.relu.satfinite.scaled.bf16x2.e2m3x2	rows 69632	FAIL 0	alts swap:50716 infscale:8007	
+jit	cvt.rn.bf16x2.e2m3x2	rows 65536	FAIL 0	alts 	
+jit	cvt.rn.scaled.bf16x2.e3m2x2	rows 69632	FAIL 0	alts swap:66171 infscale:8044	
+jit	cvt.rn.relu.scaled.bf16x2.e3m2x2	rows 69632	FAIL 0	alts swap:50722 infscale:8044	
+jit	cvt.rn.satfinite.scaled.bf16x2.e3m2x2	rows 69632	FAIL 0	alts swap:66171 infscale:8044	
+jit	cvt.rn.relu.satfinite.scaled.bf16x2.e3m2x2	rows 69632	FAIL 0	alts swap:50722 infscale:8044	
+jit	cvt.rn.bf16x2.e3m2x2	rows 65536	FAIL 0	alts 	
+jit	TOTAL rows 1799484 FAIL 0

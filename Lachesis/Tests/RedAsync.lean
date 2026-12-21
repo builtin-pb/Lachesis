@@ -3,7 +3,7 @@ import Tools.Runner
 /-!
 # `red.async` decided on the thread step and the checker on events
 
-`red.async` (S:28044–28212; `Instr.redAsync`, `AsyncOp.red`) issues an asynchronous reduction: a unit's `Op.rmw` in no
+`red.async` (S:28044–28212; `Instr.redAsync`, `AsyncOp.elem`) issues an asynchronous reduction: a unit's `Op.rmw` in no
 program order (S:7229–7231), and in the mbarrier form a complete-tx of its bytes (`Access.signal`). Each rule is
 decided on a program on each side:
 

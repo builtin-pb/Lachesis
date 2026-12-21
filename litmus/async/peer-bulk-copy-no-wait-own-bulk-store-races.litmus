@@ -1,6 +1,6 @@
 name The same without the wait: a peer CTA's bulk copy into this CTA's tile and this CTA's own bulk store of the tile race
 note The tile is not zeroed first (its bytes leftover, so a read of them is a fault too), the bulk group not waited, no outcome. The copy's write lands in this CTA's shared memory and is performed there (Exec.ctaOf), so it and this CTA's bulk read are of one proxy and one thread block (ProxyPreserved, S:7350-7351); the copy's signal on this CTA's barrier is performed there too, so the .cta wait synchronizes with it.
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 decl .global .align 16 .u32 src[4] = {7, 7, 7, 7};

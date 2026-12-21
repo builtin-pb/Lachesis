@@ -4,7 +4,7 @@ status HW+ (hang) · B (T169 mode 3: no completion within 15 s, a WG1 increase s
 note Two warpgroups (block 256, .maxnreg 128), each warp cut to its lane 0. Warpgroup 0 (warps 0-3) runs one common setmaxnreg.dec.sync.aligned.u32 40, releasing 88 registers per thread (11,264 for its 128 threads); warpgroup 1 (warps 4-7) runs one common setmaxnreg.inc.sync.aligned.u32 224, needing 96 more per thread (12,288). The pool is per CTA and setmaxnreg.inc blocks until enough registers are available in it (S:46443-46449; registers.md:12, T768: credit does not cross CTAs), so the increase is never served. The machine hung, so the project's rules (Litmus tests: a machine broke the program) gives bad; D-SMR (SURFACE.md) drops the register count, so a clean verdict is a model finding.
 note Simplifications of T169 (test.cu:68-83, mode 3): one lane per warp; the record launched two CTAs per SM so that no spare registers were left (test.cu:101), here one CTA, the pool being per CTA (S:46443-46446); warp skew delays and counters dropped.
 note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
-expect bad
+expect bad [hang]
 block 256
 directive .maxnreg 128
 decl .global .u32 done[4];

@@ -47,7 +47,7 @@ theorem store_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .
         (.tile cs) = some cp := by
     have hsh := locate_shared hd hc (Or.inl rfl) c t (by omega : sh < 232448)
       (by decide : 1024 % 128 = 0) ha
-    simp [Env.copies, h₂, locate_global hd, hbase, hsh, ite_eq_left hcoords, hps, cp, guard]
+    simp [Env.copies, h₂, locate_global hd, hbase, ht.2.2, hsh, ite_eq_left hcoords, hps, cp, guard]
   have hpair : ∀ p ∈ cp, ∃ a n, p = (some a, n) ∧ (some n, a) ∈ ps := by
     intro p hp
     obtain ⟨⟨g, a⟩, hg, he⟩ := List.mem_filterMap.mp hp

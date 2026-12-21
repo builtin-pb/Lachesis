@@ -1,7 +1,7 @@
 name Twin of alloc-then-own-st-no-after-fence-races: tcgen05.fence::after_thread_sync between the allocation and the store orders the grant before the store's write
 records PTX S:41118-41121, S:41255-41265 (tcgen05.fence::after_thread_sync orders the thread's prior synchronization before its later tcgen05 operations); T1452 (hardware/index/tcgen05-alloc.md:27: P3, the fenced form)
 status PTX clean
-note Control of the D-TW witness alloc-then-own-st-no-after-fence-races: with the after-fence, program order carries the grant (ordinary) to the fence and the fence to the asynchronous store, so nothing races and the program is clean. The wait::st orders the store's write before the free.
+note Twin of alloc-then-own-st-no-after-fence-races: program order carries the grant, a synchronous tcgen05 event (`Exec.tcgen05`), to the after-fence and the asynchronous store with or without the fence (`CausalPo`, S:41118-41121), so nothing races and the program is clean. The wait::st orders the store's write before the free, a synchronous tcgen05 instruction too. Under D-TW, retired December 20, the twin's grant raced its store, and in both files the store raced the free, which the wait::st reached only through a before-fence (D-ORD).
 expect allowed
 program clean
 block 1

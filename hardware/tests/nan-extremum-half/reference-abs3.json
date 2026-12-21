@@ -1,0 +1,24 @@
+{
+  "files": {
+    "inputs.bin": "975af9517f057ff0bee5a98c1152670fa172796864e6c538416b682970085d9c",
+    "kernel.ptx": "d1e839586dc8048b13e151b10fcef2aa4946b4a7a1a07111fef5dd4970cf479d"
+  },
+  "cases": {
+    "min_nan_abs3_f32": 2313,
+    "min_ftz_nan_abs3_f32": 2313,
+    "max_nan_abs3_f32": 2313,
+    "max_ftz_nan_abs3_f32": 2313,
+    "min_abs3_f32": 2313,
+    "min_ftz_abs3_f32": 2313,
+    "max_abs3_f32": 2313,
+    "max_ftz_abs3_f32": 2313,
+    "min_nan3_f32": 2313,
+    "min_ftz_nan3_f32": 2313,
+    "max_nan3_f32": 2313,
+    "max_ftz_nan3_f32": 2313,
+    "min3_f32": 2313,
+    "min_ftz3_f32": 2313,
+    "max3_f32": 2313,
+    "max_ftz3_f32": 2313
+  }
+}

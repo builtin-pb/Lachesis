@@ -1,0 +1,34 @@
+name barrier.cluster's second example: CTA 0 loads from distributed shared memory, fence.cluster.acq_rel, barrier.cluster.arrive.relaxed.aligned; CTA 1 waits and then stores; the fence before the relaxed arrive keeps the load from reading the later store
+records PTX S:26963-26969 (the example: "use memory fence prior to arrive for relaxed barrier"), S:26929-26931 (.relaxed gives no ordering for prior accesses), S:27035-27037 (fence.acq_rel synchronizes in release and acquire patterns)
+status PTX
+note PTX: "// use memory fence prior to arrive for relaxed barrier" (S:26963) above "@cta0 ld.shared::cluster.u32 r0, [addr]; fence.cluster.acq_rel; barrier.cluster.arrive.relaxed.aligned; ... barrier.cluster.wait.aligned; @cta1 st.shared::cluster.u32 [addr], r1;" (S:26964-26969).
+note Simplifications: cluster of 2 CTAs, one thread each; PTX's @cta0 and @cta1 guards become the two threads' bodies (both run the fence, arrive and wait); addr is CTA 0's shared word x through mapa (rank 0); the elided "..." is dropped. A closing barrier.cluster round keeps CTA 0 alive until CTA 1's remote store completes (S:1666-1669).
+note Outcome: CTA 0's load returns 1, the value CTA 1 stores after its wait.
+note CTA 0's thread first stores 0 to x, so its load reads a written byte: the example's shared word holds some value before it; with none, the load would read leftover contents, which the model faults (D-LO), deciding nothing about the barrier.
+expect forbidden
+program clean
+note Program clean (PTX): the fence and the relaxed arrive form a release pattern observed by the acquiring wait (S:26929-26937, S:27035-27037), ordering the load before the store.
+grid 2
+cluster 2
+local .shared .align 4 .u32 x;
+thread 0 0
+  st.shared.u32 [x], 0;
+  mov.u32 %r2, x;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  ld.shared::cluster.u32 %r0, [%r3];
+  fence.cluster.acq_rel;
+  barrier.cluster.arrive.relaxed.aligned;
+  barrier.cluster.wait.aligned;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r2, x;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  mov.u32 %r1, 1;
+  fence.cluster.acq_rel;
+  barrier.cluster.arrive.relaxed.aligned;
+  barrier.cluster.wait.aligned;
+  st.shared::cluster.u32 [%r3], %r1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 1

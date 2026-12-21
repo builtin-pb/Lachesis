@@ -257,7 +257,7 @@ def main (args : List String) : IO UInt32 := do
       let r ← match secs with
         | none => pure (Id.run (runOf full T fuel maxProgs))
         | some s =>
-          -- the search on its own thread, what it found kept at each program (`tick`), which ends it past the time;
+          -- the search on its own thread, what it found kept at each `tick` (`Search.grow`), which ends it past the time;
           -- a judgment still running then is left, and what was kept is the verdict
           let why := fun (r : Found Reg) => s!"time limit: search stopped at {s} s after {r.programs} programs"
           let kept ← IO.mkRef ({} : Found Reg)

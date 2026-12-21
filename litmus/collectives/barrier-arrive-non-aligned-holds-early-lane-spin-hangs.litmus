@@ -3,7 +3,7 @@ records T047 (variant 6) T064 (V1); hardware/index/collectives.md:7; C-barriers-
 status PTX (S:26702-26703: a barrier instruction causes the executing thread to wait for all non-exited threads of its warp, so lane 0 cannot leave its arrive and set the flag before lane 1 arrives, and lane 1 spins until the flag is set: no run finishes). HW0 cal. · B: T047 variant 6 (lane 0 arrives then sets the flag, lane 1 polls before its arrive, count 64, three-warp CTAs, bounded poll) saw the flag in 0 of 11.84M rounds while the no-barrier control (variant 5) interleaved in every round; T064 V1 (count 32, one-warp CTAs, roles mirrored) 0 of 2,960 CTAs, its control V0 2,960 of 2,960
 note Two-thread form of T047 variant 6 with an unbounded spin in place of the record's bounded poll, and a global release/acquire flag in place of its volatile shared flag with __threadfence_block. Global flag starts 0 at launch so no priming barrier is needed.
 note Near-dup of barrier-cta-arrive-waits-for-own-warp (lane 1 reads the flag once and arrives anyway: forbidden outcome) and barrier-arrive-holds-early-lanes-until-whole-warp-arrives (T064 V1's read); here the spin makes the wait a hang.
-expect bad
+expect bad [hang]
 block 2
 decl .global .u32 flag;
 thread 0 0

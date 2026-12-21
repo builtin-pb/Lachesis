@@ -21,14 +21,14 @@ theorem store {k} (f : Holds x d ℓ)
 
 theorem tcRead {k o ds}
     (ha : s.val ((ℓ.prog d).env t) a = some n) (ok : lane (t.2.val/32) (n+o) (List.length ds)) :
-    Can ((ℓ.prog d).env t) s (.tcLd .s32x32b ds a o k) := by
+    Can ((ℓ.prog d).env t) s (.tcLd .s32x32b false ds a o k) := by
   simp only [lane,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at ok
   exact tc_load_some (c := t.1) (t := t.2) (ℓ := ℓ) (d := d) ha ok.1 ok.2 _
 
 theorem tcWrite {k o}
     (ha : s.val ((ℓ.prog d).env t) a = some n) (ok : lane (t.2.val/32) (n+o) xs.length)
     (inputs : (a::xs).mapM (s.val ((ℓ.prog d).env t)) = some ns) :
-    Can ((ℓ.prog d).env t) s (.tcSt .s32x32b a o k xs) := by
+    Can ((ℓ.prog d).env t) s (.tcSt .s32x32b false a o k xs) := by
   simp only [lane,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at ok
   obtain ⟨_,hv⟩ := tail inputs
   exact tc_store_some (c := t.1) (t := t.2) (ℓ := ℓ) (d := d) ha ok.1 ok.2 hv _

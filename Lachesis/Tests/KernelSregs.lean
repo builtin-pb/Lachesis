@@ -4,7 +4,7 @@ import Front.Prog
 # A kernel's special registers the launch fixes
 
 A kernel's launch initializes the fixed special registers the body reads (`Front.launched`, `Front.sregOf`).
-The launches of `text` and `text3d` name no cluster, so each CTA is its own cluster (`KLaunch.cluster`); `clusterKern` names clusters of two. Driver values such as `%envreg0` are outside this launch interface (S:47569–47573): any value (`envreg_any`).
+`%gridid` is the launch's (`KLaunch.gridid`). The launches of `text` and `text3d` name no cluster, so each CTA is its own cluster (`KLaunch.cluster`); `clusterKern` names clusters of two. Driver values such as `%envreg0` are outside this launch interface (S:47569–47573): any value (`envreg_any`).
 -/
 
 namespace Lachesis.Front.KernelSregs
@@ -87,7 +87,7 @@ theorem cluster_sregs_3d :
     let env : Env Reg Loc :=
       { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 32, cluSize := 24,
         bar := .bar 365, round := .cround 0, meet := .meet 365 0 }
-    let vals := sregOf ⟨(8, 6, 8), (2, 3, 4)⟩ (1, 1, 1) 365 env
+    let vals := sregOf ⟨(8, 6, 8), (2, 3, 4)⟩ (1, 1, 1) 0 365 env
     [.clusterCtaid .x, .clusterCtaid .y, .clusterCtaid .z, .clusterNctaid .x, .clusterNctaid .y,
       .clusterNctaid .z, .clusterCtarank].map vals = [1, 0, 3, 2, 3, 4, 19] := by decide
 
@@ -139,7 +139,7 @@ theorem clusterid_3d :
     let env : Env Reg Loc :=
       { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 32, cluSize := 24,
         bar := .bar 173, round := .cround 0, meet := .meet 173 0 }
-    let vals := sregOf ⟨(8, 6, 8), (2, 3, 4)⟩ (1, 1, 1) 173 env
+    let vals := sregOf ⟨(8, 6, 8), (2, 3, 4)⟩ (1, 1, 1) 0 173 env
     pos (8, 6, 8) 173 = (5, 3, 3) ∧
       [.clusterid .x, .clusterid .y, .clusterid .z, .clusterCtaid .x, .clusterCtaid .y, .clusterCtaid .z].map vals =
         [2, 1, 0, 1, 0, 3] := by decide
@@ -196,6 +196,47 @@ theorem brx_targets :
        ((ℓ.env d 0 0).code[6]?).map (fun (_, i) => i matches .alu ..))) =
     some (2, [[4, 6]], some true, some true) := by native_decide
 
+/-- A kernel storing `%gridid` (S:46978), read by `mov.u64` as the DeepGEMM kernels of the coverage corpus read it. -/
+def gridKern (ty : String) (reg : String) : String := "
+.version 8.7
+.target sm_100a
+.address_size 64
+.visible .entry kg(.param .u64 kg_param_0)
+{
+  .reg .b32 %r<2>;
+  .reg .b64 %rd<3>;
+  ld.param.u64 %rd1, [kg_param_0];
+  mov." ++ ty ++ " " ++ reg ++ ", %gridid;
+  st.global." ++ ty ++ " [%rd1], " ++ reg ++ ";
+  ret;
+}
+"
+
+/-- `%gridid` is one value for the whole grid, the launch's (`KLaunch.gridid`; "the per-grid temporal grid identifier",
+S:46982), kept at 64 bits: threads 0 and 37 of CTAs 0 and 2 of a 3-CTA launch at `2^40 + 3` all start with it. It
+fails a reading of `%gridid` as any value at each read (`Front.varying`: no initial value), as a per-CTA or per-thread
+value, or as a 32-bit register (3). -/
+theorem gridid_one_value :
+    let ℓg : KLaunch :=
+      { grid := (3, 1, 1), block := (64, 1, 1), dyn := 0, args := [0], allocs := [], gridid := 2 ^ 40 + 3 }
+    (decodeKernelText (gridKern "u64" "%rd2")).toOption.map (fun d =>
+      (d.sregs, [(0, 0), (0, 37), (2, 0), (2, 37)].map fun (c, t) => (ℓg.env d c t).start.regs 0)) =
+      some ([.gridid], [some (2 ^ 40 + 3), some (2 ^ 40 + 3), some (2 ^ 40 + 3), some (2 ^ 40 + 3)]) := by
+  native_decide
+
+/-- Another launch of the same kernel has its own identifier ("repeated launches", S:46984–46986). -/
+theorem gridid_per_launch :
+    let ℓg : KLaunch := { grid := (1, 1, 1), block := (32, 1, 1), dyn := 0, args := [0], allocs := [], gridid := 9 }
+    (decodeKernelText (gridKern "u64" "%rd2")).toOption.map (fun d => (ℓg.env d 0 0).start.regs 0) = some (some 9) := by
+  native_decide
+
+/-- `%gridid` read by a 32-bit `mov`, PTX's legacy read of its low bits (S:46999–47000), is not read; `%tid.x` read at 64
+bits is not either. -/
+theorem gridid_narrow_not_read :
+    (decodeKernelText (gridKern "u32" "%r1")).toOption.isNone ∧
+      (decodeKernelText ((gridKern "u64" "%rd2").replace "%gridid" "%tid.x")).toOption.isNone := by
+  native_decide
+
 #print axioms decodes
 #print axioms initial_37
 #print axioms initial_0
@@ -208,5 +249,8 @@ theorem brx_targets :
 #print axioms clusterid_3d
 #print axioms envreg_any
 #print axioms brx_targets
+#print axioms gridid_one_value
+#print axioms gridid_per_launch
+#print axioms gridid_narrow_not_read
 
 end Lachesis.Front.KernelSregs

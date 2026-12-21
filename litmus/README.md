@@ -13,6 +13,8 @@ Each file's `expect` line gives one of four expectations.
 
 `allowed` and `bad` check soundness; `forbidden` checks completeness. An optional `program clean` or `program bad` line gives the program's verdict over all its runs, where PTX's text decides it. An `expect` line may also name the departures from PTX that can cost it its expectation, as in `expect allowed departs D-UNF`; each must be listed in [SURFACE.md](../Lachesis/SURFACE.md), and naming one changes no mark.
 
+A `bad` line names the faults PTX gives, in the words the verdict prints (`faultKinds` in [Runner.lean](../Lachesis/Tools/Runner.lean)): `expect bad [hang]` passes only on a verdict showing a hang, `program bad [race, hang]` only on one showing both, and the search goes on until it has found them. They come from the PTX text the file cites, never from a model's verdict, so a file that fails on a different fault is a finding ([kind-findings.md](kind-findings.md)). A plain `bad` passes on any fault; it stays where PTX names no fault, as where a machine broke the program.
+
 ## Hardware records
 
 A test cites its evidence on two lines. `records` names the hardware records (`T<n>`) and the lines of the topic files in [hardware/index/](../hardware/index/) that summarize them. `status` gives what was seen and on which machines, in the marks [hardware/INDEX.md](../hardware/INDEX.md) defines: among them `HW+` (observed), `HW0` (not observed though the compiled code allowed it; `HW0 cal.` when a control that should fire did fire in the same run) and `CO` (the compiled code forbids it, saying nothing of the hardware). `status PTX` marks a test decided by PTX's text, cited by line. The index also names the machines and points to the records. A test keeps its record's instructions, qualifiers, scopes and placement, and states any simplification in a `note`.
@@ -32,6 +34,7 @@ One topic per folder:
 - [open-faults/](open-faults/): corner cases checked against the model, most beside a repaired twin.
 - [operands/](operands/): operand forms: immediates wider than their type, register widths, ill-formed operands and runtime calls.
 - [proxies/](proxies/): the generic and asynchronous proxies, and the proxy fences between them.
+- [ptx-examples/](ptx-examples/): PTX's own worked examples (its litmus figures, its patterns' examples and the code it calls correct, racy or undefined), each expecting the verdict PTX states, `allowed` where its text says the outcome can happen. Every other mark than `PASS` or `REFUSED` is a lead of `tools/taste_report.py` (PTX examples) on each run, until the file passes or a departure row of [SURFACE.md](../Lachesis/SURFACE.md) names it.
 - [queries/](queries/): mbarrier queries and polling loops, and what a query orders.
 - [tcgen05/](tcgen05/): Tensor Memory: allocation, `tcgen05.ld`, `st`, `cp` and `mma`, commits and the thread-sync fences.
 

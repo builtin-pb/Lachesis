@@ -3,7 +3,7 @@ records PTX S:42143-42148 (.sync: the thread waits until all threads in the warp
 status PTX
 note Even when every lane executes a tcgen05.wait::st.sync.aligned, diverging onto two distinct static instructions breaks .aligned, and under .sync no lane's wait is met by the same instruction in all 32 lanes. Found (X1).
 note bar.warp.sync 0xffffffff after tcgen05.alloc and before tcgen05.dealloc orders lane 0's grant and free against lanes 1-31's Tensor Memory store (S:26861-26863; D-TL, D-ORD), leaving the divergent wait::st sites as the only fault.
-expect bad
+expect bad [undefined]
 block 32
 decl .global .u32 out;
 local .shared .align 4 .b32 taddr;

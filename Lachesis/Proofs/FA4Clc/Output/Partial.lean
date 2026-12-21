@@ -112,7 +112,7 @@ the last query tile. Both the empty first row and the one-key second row
 keep their initial LSE bytes. Neither satisfies the output conclusion,
 despite a complete admitted run, valid tensors and in-budget data. -/
 theorem partial_grid (hd : decodeKernelText text = .ok d) :
-    ∃ ℓ, Contract ℓ d ∧ TileShape ℓ d ∧ Values bf16 ℓ d ∧ realizable ℓ d ∧
+    ∃ ℓ, Contract ℓ d ∧ TileShape ℓ d ∧ Values bf16 ℓ d ∧ Realizable (ℓ.prog d) ∧
       ℓ.grid = (1,1,1) ∧ blocks ℓ = 2 ∧ heads ℓ = 1 ∧ seqQ ℓ = 257 ∧ seqK ℓ = 256 ∧
       kept ℓ 0 = 0 ∧ kept ℓ 1 = 1 ∧ κ bf16 (1/2^126) ℓ d (kept ℓ 1) 1 0 0 ≤ 16.33 ∧
       ∀ (E : Type) (G : Exec _ E), CompleteExecution ℓ d G → G.Admitted →

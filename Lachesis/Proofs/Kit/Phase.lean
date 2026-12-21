@@ -1374,7 +1374,7 @@ theorem bulk_publishes (h : G.Admitted) {w s q y : E} {t : I.Th} {r : I.Rec} {k 
   have hne : w ≠ y := fun he => by rw [he, hg] at hpa; cases hpa
   have diff : G.proxy w ≠ G.proxy y := by rw [hpa, hg]; decide
   have hcross : G.Cross s w y := .of (by rw [hpa]; decide) (by rw [hg]; decide) (.inr ⟨hb, hr⟩)
-  exact .inl ⟨hne, .inr ⟨diff, s, hcross, hbase.reach⟩⟩
+  exact .inl ⟨hne, .inr (hcross.fenced diff (.single hbase) .refl)⟩
 
 end Exec
 

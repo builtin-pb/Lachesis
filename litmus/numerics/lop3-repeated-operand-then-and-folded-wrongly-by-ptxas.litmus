@@ -1,0 +1,13 @@
+name lop3.b32 with table 0x24 of (a, b, b) is 0, since both its table's bits need b != c, so and.b32 of b with it is 0; ptxas folds the two into one LOP3 computing b & ~a, here 0x81
+records T1690 (hardware/b300-2026-12-19/T1690: fuzz-alu program s3p01393 row 0, both ptxas, decided by slicing); PTX S:16374-16397 (lop3: immLut = F(0xF0, 0xCC, 0xAA)), S:16170-16180
+status ptxas · B (ptxas 13.3.73, 13.2, 13.1, 13.0 and 12.9.86 at -O3: LOP3.LUT Rd, Rb, RZ, Ra, 0x10, that is b & ~a, the table of a lop3 whose repeated operand were a and c; wrong on every row where b & ~a is not 0; -O0 and the driver JIT (620.70.10) right)
+note The fold happens when the lop3's result has no other use. Found by single-thread fuzzer; a compiler bug, so the outcome is forbidden (litmus/README.md).
+expect forbidden
+decl .global .u32 o0;
+thread 0 0
+  mov.u32 %r1, 0;
+  mov.u32 %r2, 0x81;
+  lop3.b32 %r3, %r1, %r2, %r2, 0x24;
+  and.b32 %r4, %r2, %r3;
+  st.global.u32 [o0], %r4;
+final o0 = 0x81

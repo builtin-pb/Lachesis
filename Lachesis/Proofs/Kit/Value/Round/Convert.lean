@@ -49,12 +49,13 @@ theorem half_bits {e : Ex} (h : f16.round .rn false false e = some w) :
     w < 2^16 := by
   have hi : ∀ s, f16.inf s = some (f16.sign s + 0x7c00) := by intro s; cases s <;> rfl
   have hs : ∀ s, f16.sign s ≤ 2^15 := by intro s; cases s <;> decide
+  have hl : f16.low = 0 := rfl
   cases e with
-  | nan c => cases c <;> simp [Fmt.round] at h; rw [← h]; decide
-  | inf s => simp [Fmt.round,hi] at h; have := hs s; omega
+  | nan c => cases c <;> simp [Fmt.round,hl] at h; rw [← h]; decide
+  | inf s => simp [Fmt.round,hi,hl] at h; have := hs s; omega
   | num s n d q =>
     have := hs s
-    simp only [Fmt.round,hi,show f16.maxFin = 31743 from rfl] at h
+    simp only [Fmt.round,hi,show f16.maxFin = 31743 from rfl,hl,pow_zero,mul_one,Option.map_id'] at h
     split_ifs at h <;> simp only [Option.some.injEq] at h <;> omega
 
 /-- A specified lane determines its exact bits even if the other lane is a NaN. -/

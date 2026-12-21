@@ -46,10 +46,10 @@ theorem Fill.single (h : Fill d f G t b u j e) (hy : At f G t (b.load u) 0 y) : 
 theorem Fill.sent (h : Fill d f G t b u j e) (hw : Site w f t' p (.wait b.full m))
     (hr : f.reached t' p) (hc : t.1 = t'.1) (hlt : b.phase < m) : Received f G e t' p := by
   have hx := (b.loader h.home h.loader h.winner h.box).1
-  obtain ⟨-,sg,r,⟨y,hy,hi,hs,-⟩,hy',-,ho,hs'⟩ :=
+  obtain ⟨-,sg,r,⟨y,hy,hi,hs,-⟩,hy',-,ho,hs',-,hf⟩ :=
     H.flow.hand hw rfl hr hc hx rfl hlt
   obtain rfl := h.single H hy
-  obtain ⟨-,hp,hf⟩ := Exec.Obs.path H.matrix.admitted ho hs'
+  have hp := Exec.Obs.path H.matrix.admitted ho hs'
   exact ⟨r,1,hy',⟨sg,⟨h.payload.data.1,.inl ⟨⟨j,h.payload.issue.1,hi⟩,hs⟩⟩,hp⟩,.inl hf⟩
 
 theorem Fill.enter (h : Fill d f G t b u j e) (hr : Received f G x t p) (hlt : p < b.load u) :
@@ -62,8 +62,8 @@ theorem Fill.enter (h : Fill d f G t b u j e) (hr : Received f G x t p) (hlt : p
 private theorem notify (home : t.1 = w.home) (same : t.1 = t'.1)
     (commit : Site w f t p (.commit a n)) (wait : Site w f t' q (.wait a m))
     (hr : f.reached t' q) (hlt : n < m) : Notice f G t p t' q := by
-  obtain ⟨-,x,y,⟨j,hj,hi,hsig,-⟩,hy,-,ho,hs⟩ := H.flow.hand wait rfl hr same commit rfl hlt
-  obtain ⟨-,hb,hc⟩ := Exec.Obs.path H.matrix.admitted ho hs
+  obtain ⟨-,x,y,⟨j,hj,hi,hsig,-⟩,hy,-,ho,hs,-,hc⟩ := H.flow.hand wait rfl hr same commit rfl hlt
+  have hb := Exec.Obs.path H.matrix.admitted ho hs
   refine ⟨j,x,y,hj,?_,hi,hsig,hy,hb,hc⟩
   refine Routing.commit (tape := tape) (a := a) (m := n) H.matrix.events.upTo ?_ hj
   intro i eq hit

@@ -1,0 +1,27 @@
+name PTX's typical mbarrier-based completion pattern: a bulk copy tracked by the current phase; once the phase completes every participating thread, not only the issuer, can access the result; the waiting thread's load never misses the copy
+records PTX S:20688-20691 (phase completion makes the tracked operations' results accessible to all participating threads), S:20699-20710 (the pattern), S:20841-20843 (completion is followed by an implicit generic-async proxy fence)
+status PTX
+note PTX: "all threads participating in that mbarrier object can access the result of the asynchronous operations" (S:20690-20691); "Once the mbarrier.test_wait or mbarrier.try_wait operation returns True, access the results" (S:20709-20710).
+note Simplifications: the pattern is prose; it is realized with cp.async.bulk global to shared::cta (the mbarrier is part of its syntax, S:20693-20697), 16 bytes, its issuer arming the phase with mbarrier.arrive.expect_tx (count 1) and a thread of another warp waiting with a try_wait.parity loop. bar.sync 0 orders the init before the other thread's wait. Outcome: thread 1's load returns 0 (src holds 1, 2, 3, 4; slot is never otherwise written).
+expect forbidden
+program clean
+note Program clean (PTX): the copy's writes are visible to the generic proxy once completion is observed (S:20841-20843) and each wait observes the phase the copy completes (S:20709-20710); bar.sync 0 orders the init before the second thread's wait.
+block 64
+decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 slot[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  bar.sync 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [slot], [src], 16, [bar];
+  W0:
+  mbarrier.try_wait.parity.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra W0;
+thread 0 32
+  bar.sync 0;
+  W1:
+  mbarrier.try_wait.parity.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra W1;
+  ld.shared.u32 %r0, [slot];
+reads 1 0

@@ -1,0 +1,29 @@
+name cp.async.wait_group's example: three committed groups, then wait_group 1 "waits for group 1 and group 2 to complete"; the issuer's load of group 2's destination after it reads the copied value
+records PTX S:21076-21086 (the example), S:21031-21034 (wait until only N or fewer of the most recent groups are pending and all prior groups are complete), S:20670-20671 (groups complete in commit order), S:21043-21048
+status PTX
+note PTX: "cp.async.wait_group 1;  // waits for group 1 and group 2 to complete" (S:21086); "All async-groups committed by an executing thread always complete in the order in which they were committed" (S:20670-20671).
+note Simplifications: shrd3 (8 bytes, .ca), shrd4 and shrd5 (16 bytes, .cg) are shared variables given 0s first; gbl3, gbl4 and gbl5 hold 3s, 4s and 5s. The load reads shrd4, group 2's, the group that wait_group 1 completes only because older groups finish first. Group 3's destination is not read before the trailing wait_group 0 (reading it earlier would read a pending copy's destination, S:20645-20647). Outcome: the load returns 0.
+expect forbidden
+program clean
+note Program clean (PTX): one thread; the earlier stores precede the copies, the load follows the completion of group 2 (S:21031-21034, S:21047-21048), and no access touches shrd5 before wait_group 0.
+decl .global .align 8 .u32 gbl3[2] = {3, 3};
+decl .global .align 16 .u32 gbl4[4] = {4, 4, 4, 4};
+decl .global .align 16 .u32 gbl5[4] = {5, 5, 5, 5};
+local .shared .align 8 .b8 shrd3[8];
+local .shared .align 16 .b8 shrd4[16];
+local .shared .align 16 .b8 shrd5[16];
+thread 0 0
+  mov.u32 %r0, 0;
+  st.shared.v2.u32 [shrd3], {%r0, %r0};
+  st.shared.v4.u32 [shrd4], {%r0, %r0, %r0, %r0};
+  st.shared.v4.u32 [shrd5], {%r0, %r0, %r0, %r0};
+  cp.async.ca.shared.global [shrd3], [gbl3], 8;
+  cp.async.commit_group;
+  cp.async.cg.shared.global [shrd4], [gbl4], 16;
+  cp.async.commit_group;
+  cp.async.cg.shared.global [shrd5], [gbl5], 16;
+  cp.async.commit_group;
+  cp.async.wait_group 1;
+  ld.shared.u32 %r1, [shrd4];
+  cp.async.wait_group 0;
+reads 0 0

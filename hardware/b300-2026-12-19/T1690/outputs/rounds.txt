@@ -1,0 +1,76 @@
+## round r2: 1000 programs, seed 2, 32 rows each
+GPU 13.3.73: forms_run=989 load_failed=11
+GPU 12.9.86: forms_run=989 load_failed=11
+files 31087
+  12.9.86: FAIL 401 PASS 3232 UNMARKED 27453
+  13.3.73: FAIL 401 PASS 3232 UNMARKED 27453
+twins (file mark, twin mark): FAIL/FAIL 95, FAIL/UNMARKED 3, PASS/FAIL 783, PASS/UNMARKED 3, UNMARKED/FAIL 6, UNMARKED/UNMARKED 6876
+non-twin files not PASS, by verdict:
+  334	UNDECIDED no fault found, outcome not found (program bound)
+  42	UNDECIDED no fault found, outcome not found (no approximate result found)
+  25	UNDECIDED no fault found, outcome not found (time limit 60 s)
+## round r3: 2000 programs, seed 3, 32 rows each
+GPU 13.3.73: forms_run=1978 load_failed=22
+GPU 12.9.86: forms_run=1978 load_failed=22
+files 15680
+  12.9.86: CRASH 122 FAIL 864 PASS 14694
+  13.3.73: CRASH 122 FAIL 864 PASS 14694
+twins (file mark, twin mark): CRASH/CRASH 5, FAIL/FAIL 60, PASS/FAIL 720, PASS/PASS 1
+non-twin files not PASS, by verdict:
+  509	UNDECIDED no fault found, outcome not found (program bound)
+  155	UNDECIDED no fault found, outcome not found (time limit)
+  122	CRASH INTERNAL PANIC: Nat.pow exponent is too big
+  90	UNDECIDED no fault found, outcome not found (no approximate result found)
+  61	UNDECIDED no fault found, outcome not found (an open value tried over the written values only)
+  27	clean, outcome forbidden
+  22	UNDECIDED no fault found, outcome not found (speculation bound)
+## round r4: 3000 programs, seed 4, 8 rows each
+GPU 13.3.73: forms_run=2961 load_failed=39
+GPU 12.9.86: forms_run=2961 load_failed=39
+files 23435
+  12.9.86: CRASH 300 FAIL 614 PASS 22521
+  13.3.73: CRASH 300 FAIL 614 PASS 22521
+twins (file mark, twin mark): CRASH/CRASH 15, FAIL/FAIL 20, PASS/CRASH 3, PASS/FAIL 1078, PASS/PASS 2
+non-twin files not PASS, by verdict:
+  300	CRASH INTERNAL PANIC: Nat.pow exponent is too big
+  199	UNDECIDED no fault found, outcome not found (no approximate result found)
+  149	UNDECIDED no fault found, outcome not found (program bound)
+  99	UNDECIDED no fault found, outcome not found (time limit)
+  86	UNDECIDED no fault found, outcome not found (an open value tried over the written values only)
+  56	clean, outcome forbidden
+  25	UNDECIDED no fault found, outcome not found (speculation bound)
+## round r5: 3000 programs, seed 5, 8 rows each
+GPU 13.3.73: forms_run=2962 load_failed=38
+GPU 12.9.86: forms_run=2962 load_failed=38
+GPU jit (the programs both ptxas assembled): forms_run=2962 load_failed=0
+files 23479
+  12.9.86: CRASH 304 FAIL 576 PASS 22587
+  13.3.73: CRASH 304 FAIL 576 PASS 22587
+  jit: CRASH 304 FAIL 564 PASS 22599
+twins (file mark, twin mark): CRASH/CRASH 54, FAIL/FAIL 126, PASS/CRASH 2, PASS/FAIL 4552, PASS/PASS 7
+non-twin files not PASS, by verdict:
+  304	CRASH INTERNAL PANIC: Nat.pow exponent is too big
+  184	UNDECIDED no fault found, outcome not found (no approximate result found)
+  143	UNDECIDED no fault found, outcome not found (time limit)
+  106	UNDECIDED no fault found, outcome not found (program bound)
+  86	UNDECIDED no fault found, outcome not found (an open value tried over the written values only)
+  49	clean, outcome forbidden
+  8	UNDECIDED no fault found, outcome not found (speculation bound)
+files not PASS whose value only some toolchains computed (program, toolchains): s5p00326 13.3.73,12.9.86 (4), s5p00776 13.3.73,12.9.86 (5), s5p02389 13.3.73,12.9.86 (3)
+## round r6: 2000 programs, seed 6, 8 rows each
+GPU 13.3.73: forms_run=1971 load_failed=29
+GPU 12.9.86: forms_run=1971 load_failed=29
+GPU jit (the programs both ptxas assembled): forms_run=1971 load_failed=0
+files 15647
+  12.9.86: CRASH 189 FAIL 460 PASS 14998
+  13.3.73: CRASH 189 FAIL 460 PASS 14998
+  jit: CRASH 189 FAIL 460 PASS 14998
+twins (file mark, twin mark): CRASH/CRASH 42, FAIL/FAIL 95, PASS/CRASH 2, PASS/FAIL 2988, PASS/PASS 1
+non-twin files not PASS, by verdict:
+  189	CRASH INTERNAL PANIC: Nat.pow exponent is too big
+  128	UNDECIDED no fault found, outcome not found (no approximate result found)
+  113	UNDECIDED no fault found, outcome not found (time limit)
+  96	UNDECIDED no fault found, outcome not found (program bound)
+  73	UNDECIDED no fault found, outcome not found (an open value tried over the written values only)
+  32	UNDECIDED no fault found, outcome not found (speculation bound)
+  18	clean, outcome forbidden

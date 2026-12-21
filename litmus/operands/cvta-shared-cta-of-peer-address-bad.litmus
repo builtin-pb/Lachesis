@@ -3,7 +3,7 @@ records PTX S:19571-19573
 status PTX
 note Thread 0 of rank 0 converts the cluster address of rank 1's word with cvta.shared::cta, which names only its own CTA's window, and reads through the result after a cluster barrier ordered rank 1's store.
 note Program bad (PTX S:19571-19573): for cvta with .shared "the address must belong to the space specified by ::cta or ::cluster sub-qualifier, otherwise the behavior is undefined". Twins: cvta-shared-cta-own-address-second-cta-clean, where each CTA converts its own address, and cvta-to-shared-cta-of-peer-generic-address-bad, the other direction.
-expect bad
+expect bad [undefined]
 grid 2
 cluster 2
 block 1

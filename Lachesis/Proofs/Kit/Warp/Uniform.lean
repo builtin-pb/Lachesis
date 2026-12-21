@@ -46,7 +46,7 @@ variable {R : Type}
 
 /-- The registers an instruction's step may change (`Instr.step`): its destinations. -/
 def writesOf : Instr R → List R
-  | .ld _ _ _ ds _ | .ldNc _ ds _ | .unpack _ ds _ | .tcLd _ ds .. | .ldmatrix _ ds _ | .mmaSync _ _ _ _ _ _ ds .. => ds
+  | .ld _ _ _ ds _ | .ldNc _ ds _ | .unpack _ ds _ | .tcLd _ _ ds .. | .ldmatrix _ ds _ | .mmaSync _ _ _ _ _ _ ds .. => ds
   | .alu _ d _ | .havoc _ d _ | .approx _ _ d _ | .clcQuery d .. | .atom _ _ _ _ d .. | .arrive _ _ d .. | .test _ d ..
   | .vote _ d .. | .redux _ _ d .. | .activemask d | .mapa d .. | .createPolicy d _ | .bar _ _ (.red _ d _ _) => [d]
   | .waitLoop _ _ d _ _ _ body _ _ _ => d :: body.map (·.2.1)
@@ -72,12 +72,12 @@ def choiceOf : Instr R → Option R
   | .brx idx _ => some idx
   | _ => none
 
-/-- A special register's bits that may differ across a warp's lanes (`Front.sregOf`): none for the launch's shape and
-the CTA's place; the low five for `%laneid` and, where the CTA's `x` extent is a multiple of 32 or its only one
+/-- A special register's bits that may differ across a warp's lanes (`Front.sregOf`): none for the launch's shape, its
+grid's identifier and the CTA's place; the low five for `%laneid` and, where the CTA's `x` extent is a multiple of 32 or its only one
 (`blk`, a premise of the launch), `%tid.x`, a warp being 32 consecutive threads (S:1656–1658); else any. -/
 def sregMask (blk : Bool) : PTX.SReg → Option Nat
   | .ntid _ | .ctaid _ | .nctaid _ | .clusterid _ | .nclusterid _ | .clusterCtaid _ | .clusterNctaid _ | .clusterCtarank
-  | .clusterNctarank => some 0
+  | .clusterNctarank | .gridid => some 0
   | .laneid => some 31
   | .tid .x => if blk then some 31 else none
   | .tid _ | .lanemask _ => none
@@ -177,7 +177,7 @@ def argU : Instr Reg → Bool
   | .bar b _ _ => C.srcU b
   | .shfl _ _ _ a .. => C.srcU a
   | .alloc _ n | .dealloc _ n => C.srcU n
-  | .tcLd _ _ t _ _ | .tcSt _ t _ _ _ => C.srcU t
+  | .tcLd _ _ _ t _ _ | .tcSt _ _ t _ _ _ => C.srcU t
   | .cpFenceProxy d a => C.srcU d && C.srcU a
   | .ldmatrix .. | .stmatrix .. => false
   | _ => true

@@ -1,0 +1,24 @@
+name A thread's bulk copy fills a shared tile from global memory and completes on its CTA's mbarrier; its relaxed cluster wait loop and fence.acquire.sync_restrict::shared::cluster.cluster, then st.global over the copy's source: the copy's read of global memory is no operation on a .shared::cluster object, so the restricted acquire does not order it before the overwrite
+records PTX S:27046-27054, S:7116-7119
+status PTX: with .sync_restrict::shared::cluster the acquire fence's effect applies only to operations on objects in .shared::cluster (S:27052-27054), so it does not order the copy's read of its global source before the later store; the read and the store race (S:7116-7119)
+note It separates a crossing at an acquired completion that orders the copy's accesses only on their own path (Exec.Fenced) from one that orders all of them.
+expect bad [race]
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 FULL;
+local .shared .align 16 .b8 TILE[16];
+thread 0 0
+  mov.u32 %r1, 7;
+  st.global.v4.u32 [src], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [FULL], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [FULL], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [TILE], [src], 16, [FULL];
+  LF:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p2, [FULL], 0;
+  @!%p2 bra LF;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  mov.u32 %r3, 2;
+  st.global.v4.u32 [src], {%r3, %r3, %r3, %r3};

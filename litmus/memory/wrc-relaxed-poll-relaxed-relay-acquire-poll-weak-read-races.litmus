@@ -3,7 +3,7 @@ records PTX S:7099-7108 (morally strong), S:7118-7119 (data race), S:7146-7164 (
 status PTX
 note a check, aimed at a model whose execution precedence (time) also keeps conflicting accesses from racing (variant 55, found by its neighbour search). The one-edit neighbour of memory/wrc-relaxed-poll-release-acquire-poll-weak-read.litmus: Y's st.release demoted to st.relaxed.
 note Y's relaxed store heads no release pattern (S:7146-7164), so it synchronizes with nothing (S:7278-7280), and nothing else orders Y's read of x before Z's load of x in base causality (S:7329-7341); so X's store does not precede Z's weak load in causality order (S:7360-7365). They conflict and are not morally strong (Z's load is weak, S:7099-7108): a data race in every finished run (S:7118-7119), though Z's load runs only after both polls have seen the stores: an order of execution, which PTX's race definition does not use.
-expect bad
+expect bad [race]
 grid 3
 decl .global .u32 x;
 decl .global .u32 y;

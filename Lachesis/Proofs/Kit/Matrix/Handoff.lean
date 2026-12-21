@@ -17,19 +17,15 @@ theorem Obs.reads (h : G.Admitted) (ho : G.Obs x y) : G.Reads y := by
     obtain ⟨⟨_,hr⟩,-⟩ := step
     exact (h.wf.rf_wf _ _ _ hr).2.1
 
-theorem IsMemOp.plain (h : G.IsMemOp x) :
-    G.tcgen05 x = false ∧ ¬G.IsRestrictedFence x := by
+theorem IsMemOp.unrestricted (h : G.IsMemOp x) : ¬G.IsRestrictedFence x := by
   cases he : G.ev x with
   | own t r k a =>
-    cases a <;> simp [IsMemOp,Reads,Writes,acc?,tcgen05,IsRestrictedFence,he] at h ⊢
-  | _ => simp [tcgen05,IsRestrictedFence,he]
+    cases a <;> simp [IsMemOp,Reads,Writes,acc?,IsRestrictedFence,he] at h ⊢
+  | _ => simp [IsRestrictedFence,he]
 
-theorem Obs.path (h : G.Admitted) (ho : G.Obs x y) (hs : G.Sync x y) :
-    G.tcgen05 x = false ∧ G.BasePath x y ∧ G.tcgen05 y = false := by
+theorem Obs.path (h : G.Admitted) (ho : G.Obs x y) (hs : G.Sync x y) : G.BasePath x y := by
   classical
-  obtain ⟨ha,hf⟩ := IsMemOp.plain (G := G) (x := x) (.inr (Obs.writes h ho))
-  obtain ⟨hb,hg⟩ := IsMemOp.plain (G := G) (x := y) (.inl (Obs.reads h ho))
-  exact ⟨ha,hs.base hf hg,hb⟩
+  exact hs.base (IsMemOp.unrestricted (.inr (Obs.writes h ho))) (IsMemOp.unrestricted (.inl (Obs.reads h ho)))
 
 /-- The F14 audit point. Only use the synchronous pair of the wait and the before-fence (S:41120–41121). -/
 theorem tc_wait_order {a b : E} {t : I.Th} {q : I.Rec} {k : Nat} {d : AsyncWait}
@@ -75,7 +71,21 @@ theorem ReportedTo.trans (hx : G.ReportedTo x u) (hp : G.BasePath u v) : G.Repor
 theorem ReportedTo.base (hx : G.ReportedTo x i) (hy : G.obj y = false) (hi : G.issueOf y = some i) :
     G.BaseCause x y := by
   obtain ⟨s,hs,h⟩ := hx
-  exact ⟨s,i,.single (.inl hs),.single ⟨hy,hi⟩,.single h⟩
+  exact ⟨s,i,.single (.inl hs),.single (.inl ⟨hy,hi⟩),.single h⟩
+
+/-- A report reaches a later synchronous `tcgen05` instruction of its thread at the path's end (`EndEdge`). -/
+theorem ReportedTo.sync (hx : G.ReportedTo x i) (hp : G.po i y) (hy : G.syncTc y) : G.BaseCause x y := by
+  obtain ⟨s,hs,h⟩ := hx
+  exact ⟨s,i,.single (.inl hs),.single (.inr ⟨hp,hy⟩),.single h⟩
+
+/-- A report reaches a later access of its thread: by program order where the access is ordinary (`path_plain`), at
+the path's end where it is an allocator step (`ReportedTo.sync`). -/
+theorem ReportedTo.po_acc (hx : G.ReportedTo x i) (hp : G.po i y) (hi : G.OrdinaryOrBefore i) {t r k a}
+    (hy : G.ev y = .own t r k (.acc a)) : G.BaseCause x y := by
+  cases ht : G.tcgen05 y
+  · obtain ⟨s,hs,h⟩ := hx.trans (path_plain hp hi ht)
+    exact ⟨s,y,.single (.inl hs),.refl,.single h⟩
+  · exact hx.sync hp ((syncTc_acc hy).trans ht)
 
 theorem Issued.wait_before {w : Bool} {t : I.Th} {r r' : I.Rec} {k k' : Nat}
     (hx : G.Issued x i (if w then .tcSt else .tcLd)) (hb : G.obj x = false)

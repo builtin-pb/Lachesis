@@ -2,7 +2,7 @@ name Two lanes meet at one vote.sync.ballot line, lane 1 after a wait that alway
 records none; PTX S:28382-28383, S:3062-3063, S:6873-6876
 status PTX
 note vote.sync waits until every non-exited thread of membermask has executed it (S:28382-28383), so lane 0 either waits at the vote forever or passes it with lane 1; after the vote both lanes spin at H on w, which no thread writes, so every read of w returns its initial value, 0 (a global variable with no initializer, S:3062-3063, S:6873-6876) and the loop never ends. The program never completes: it hangs (bad) whatever the meeting. A search whose first hang witness forms the meeting with lane 0 alone holds a run the model refuses (Prog.Met); the hang must stand on a run the check accepts, or fall.
-expect bad
+expect bad [hang]
 grid 3
 block 2
 decl .global .u32 x;

@@ -3,7 +3,7 @@ records T895; PTX S:26702-26716 S:26739-26750
 note This changes only the flag writer in warp-credit-cannot-straddle-reset. Lane 1 carries one arrival credit in the model when two lanes are listed. The warp's completion guarantee applies to that lane's continuation too.
 note Kept from probe The model at merge and at reset: MISS bad [hang], outcome admitted. Open corner (SURFACE.md, "A warp's arrival in two phases"): each lane's weight is its own update of the barrier's word (`weight`, `barEvs`), so a phase can end between two lanes of one warp, where T895 and S:26702-26703 count the warp's arrival as one; still MISS bad [hang], outcome admitted under one CTA barrier.
 expect forbidden
-program bad
+program bad [hang]
 block 33
 decl .global .u32 flag;
 decl .global .u32 y;

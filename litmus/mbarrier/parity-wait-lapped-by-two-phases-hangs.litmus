@@ -2,7 +2,7 @@ name A waiter for phase 0 by parity can be lapped: once phases 0 and 1 complete,
 records PTX S:29895-29905 (phaseParity denotes the current or the immediately preceding phase), S:28895-28899
 status PTX
 note M has count 1. Thread 1 (warp 1) arrives, waits phase 0 by parity 0 (true query), arrives again (phase 1 completes). Thread 0 (warp 0) waits by parity 0 with a try_wait loop. If thread 0 looks only after phase 1 completed, parity 0 denotes the current phase 2, which never completes: thread 0 hangs. Its twin, thread 1 arriving only once, is clean (evtchk at ccab04622).
-expect bad
+expect bad [hang]
 block 64
 local .shared .align 8 .b64 M;
 thread 0 0

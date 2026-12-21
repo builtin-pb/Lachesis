@@ -46,7 +46,7 @@ theorem starts_tid {d : KDecoded} {ℓ : KLaunch} {r : Nat}
   intro a b h
   simp only [List.mem_singleton,Prod.mk.injEq] at h
   obtain ⟨rfl,rfl⟩ := h
-  change d.sregs[_]?.map (sregOf (ℓ.clusters) ℓ.block t.1 ((ℓ.prog d).env t)) = _
+  change d.sregs[_]?.map (sregOf (ℓ.clusters) ℓ.block ℓ.gridid t.1 ((ℓ.prog d).env t)) = _
   rw [tid]
   change some (t.2.val % ℓ.block.1) = _
   have size : ℓ.nthreads = ℓ.block.1 := by simp [KLaunch.nthreads,one]

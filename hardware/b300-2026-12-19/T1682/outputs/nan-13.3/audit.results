@@ -1,0 +1,27 @@
+PASS      min.NaN.f16          k_min_nan_f16: HMNMX2.NAN R0, R2.H0_H0, R5.H0_H0, PT at 0x110
+PASS      max.NaN.f16          k_max_nan_f16: HMNMX2.NAN R0, R2.H0_H0, R5.H0_H0, !PT at 0x110
+PASS      min.NaN.bf16         k_min_nan_bf16: HMNMX2.BF16_V2.NAN R0, R2.H0_H0, R5.H0_H0, PT at 0x110
+PASS      max.NaN.bf16         k_max_nan_bf16: HMNMX2.BF16_V2.NAN R0, R2.H0_H0, R5.H0_H0, !PT at 0x110
+PASS      min.NaN.f16x2        k_min_nan_f16x2: HMNMX2.NAN R9, R2, R5, PT at 0x110
+PASS      max.NaN.f16x2        k_max_nan_f16x2: HMNMX2.NAN R9, R2, R5, !PT at 0x110
+PASS      min.NaN.bf16x2       k_min_nan_bf16x2: HMNMX2.BF16_V2.NAN R9, R2, R5, PT at 0x110
+PASS      max.NaN.bf16x2       k_max_nan_bf16x2: HMNMX2.BF16_V2.NAN R9, R2, R5, !PT at 0x110
+PASS      min.ftz.NaN.f16      k_min_ftz_nan_f16: HMNMX2.FTZ.NAN R0, R2.H0_H0, R5.H0_H0, PT at 0x110
+PASS      min.ftz.NaN.f16x2    k_min_ftz_nan_f16x2: HMNMX2.FTZ.NAN R9, R2, R5, PT at 0x110
+PASS      min.NaN.f32          k_ctl_min_nan_f32: FMNMX.NAN R9, R2, R5, PT at 0x110
+PASS      max.NaN.f32          k_ctl_max_nan_f32: FMNMX.NAN R9, R2, R5, !PT at 0x110
+PASS      min.f16              k_ctl_min_f16: HMNMX2 R0, R2.H0_H0, R5.H0_H0, PT at 0x110
+PASS      max.bf16x2           k_ctl_max_bf16x2: HMNMX2.BF16_V2 R9, R2, R5, !PT at 0x110
+COMPUTED (8 min/max instructions for 16 cases, 16 STG: HMNMX2.NAN R4, R0.reuse.H0_H0, +SNAN, +SNAN, PT) min.NaN.f16          k_fold_min_nan_f16
+COMPUTED (8 min/max instructions for 16 cases, 16 STG: HMNMX2.NAN R4, R0.reuse.H0_H0, +SNAN, +SNAN, !PT) max.NaN.f16          k_fold_max_nan_f16
+COMPUTED (8 min/max instructions for 16 cases, 16 STG: HMNMX2.BF16_V2.NAN R4, R0.reuse.H0_H0, +SNAN, +SNAN, PT) min.NaN.bf16         k_fold_min_nan_bf16
+COMPUTED (8 min/max instructions for 16 cases, 16 STG: HMNMX2.BF16_V2.NAN R4, R0.reuse.H0_H0, +SNAN, +SNAN, !PT) max.NaN.bf16         k_fold_max_nan_bf16
+COMPUTED (24 min/max instructions for 32 cases, 32 STG: HMNMX2.NAN R5, R5, 1, 1, PT) min.NaN.f16x2        k_fold_min_nan_f16x2
+COMPUTED (24 min/max instructions for 32 cases, 32 STG: HMNMX2.NAN R5, R5, 1, 1, !PT) max.NaN.f16x2        k_fold_max_nan_f16x2
+COMPUTED (32 min/max instructions for 32 cases, 32 STG: HMNMX2.BF16_V2.NAN R5, R5, 1, 1, PT) min.NaN.bf16x2       k_fold_min_nan_bf16x2
+COMPUTED (32 min/max instructions for 32 cases, 32 STG: HMNMX2.BF16_V2.NAN R5, R5, 1, 1, !PT) max.NaN.bf16x2       k_fold_max_nan_bf16x2
+COMPUTED (8 min/max instructions for 16 cases, 16 STG: HMNMX2.FTZ.NAN R4, R0.reuse.H0_H0, +SNAN, +SNAN, PT) min.ftz.NaN.f16      k_fold_min_ftz_nan_f16
+COMPUTED (24 min/max instructions for 32 cases, 32 STG: HMNMX2.FTZ.NAN R5, R5, 1, 1, PT) min.ftz.NaN.f16x2    k_fold_min_ftz_nan_f16x2
+FOLDED (0 min/max instructions for 16 cases, 16 STG) min.NaN.f32          k_fold_ctl_min_nan_f32
+FOLDED (0 min/max instructions for 16 cases, 16 STG) max.NaN.f32          k_fold_ctl_max_nan_f32
+AUDIT PASS

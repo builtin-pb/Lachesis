@@ -1,0 +1,22 @@
+name A st.release.gpu then a st.relaxed.gpu to the same flag head a release pattern that an ld.acquire.gpu spin reading the relaxed store synchronizes with: the weak accesses to x do not race and the reader cannot load x = 0
+records PTX S:7147-7155, S:7172-7186, S:7278-7280, S:7116-7119
+status PTX: "a release or acquire-release operation on M followed by a strong write on M in program order" is a release pattern on M (S:7153-7155, "E.g.: st.release [M]; st.relaxed [M];"); the spin's ld.acquire reading that strong write synchronizes with it (S:7278-7280), so thread 0's st.global to x is in causality order before thread 1's load: no data race (S:7116-7119), and the load cannot read 0
+note The reader waits for the relaxed store's value 2, not the release's 1. It separates a reading of the pattern's second form that drops the location test or the write after the release on the same location.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 f;
+decl .global .u32 out;
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.gpu.global.u32 [f], 1;
+  st.relaxed.gpu.global.u32 [f], 2;
+thread 1 0
+  L:
+  ld.acquire.gpu.global.u32 %r0, [f];
+  setp.ne.u32 %p0, %r0, 2;
+  @%p0 bra L;
+  ld.global.u32 %r1, [x];
+  st.global.u32 [out], %r1;
+final out = 0

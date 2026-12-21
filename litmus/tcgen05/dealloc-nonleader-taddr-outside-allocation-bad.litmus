@@ -2,7 +2,7 @@ name Non-leader lane passes taddr 32, inside the 512-column allocation at 0 but 
 records PTX S:41453-41455; twin of tcgen05/dealloc-uniform-taddr-clean.litmus; open-fault list item 24 (origin/, notes/open-faults.md)
 status PTX
 note PTX S:41454-41455 requires operand taddr to point to a previous Tensor Memory allocation. Lane 1 passes 32, a column inside the single 512-column allocation at 0 but not the address of any allocation, and the lanes' taddr differ; the model's lanes offer taddr with nCols at the instance (`Step.tcStep`), so the meeting faults. (The file name says "outside the allocation": the column is inside it, not at its start.) Two-lane warp reduction (T963).
-expect bad
+expect bad [undefined]
 block 2
 local .shared .align 4 .b32 slot;
 decl .global .u32 out;

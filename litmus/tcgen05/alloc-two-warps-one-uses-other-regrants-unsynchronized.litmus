@@ -1,0 +1,44 @@
+name Two warps of one CTA each allocate 32 columns with no synchronization between them: warp 0 stores to its columns, waits, reloads, fences and frees; warp 1 only allocates and frees (when it allocates after warp 0's free, it is granted the same columns): warp 0 reads its store back
+records T1700 (this file: 10,240,000 instances, 3,532,577 with both warps granted base 0; the fuzz round's tc20261220_0242, both warps storing: 1,024,000, 361,129 with base 0 twice)
+status HW+ · B
+note PTX: tcgen05.alloc "blocks if the requested amount of Tensor Memory is not available and unblocks as soon as the requested amount of Tensor Memory becomes available" (S:41444-41451); the deallocation frees a previous allocation (S:41452-41455); the allocator's instructions are synchronous tcgen05 instructions, ordered with the thread's own tcgen05 operations (S:41118-41121).
+note program clean (PTX): only warp 0 accesses Tensor Memory, its store and load follow its allocation (after-fence) and precede its free (wait::st, wait::ld, before-fence; S:41118-41121, S:41404-41405); warp 1 makes no Tensor Memory access, and the two warps' address slots sa and sb are distinct, so no two conflicting memory operations exist; o0, o1 and o2 have one writer each.
+note The model makes a grant and a free accesses of the cells they cover, and "a grant or free that no order separates from a data access of its cells is a Race" (Model/Model.lean's module text; Step.tcStep, Env.span); grants and frees of one footprint are atomic with each other but order nothing else. So warp 1's grant of the columns warp 0 freed races warp 0's store, though in time it follows the free that made the columns available: `evtchk` gives `bad [race]` (unchecked: a grant's cells the search's program trims). With warp 1 allocating only after a named barrier that follows warp 0's free, it finds no fault (to its search's program bound), as with the barrier the other way round in the fuzz program's reduction (`alloc-two-warps-in-turn-clean` synchronizes its warps so).
+expect allowed
+program clean
+block 64
+decl .global .align 4 .u32 o0;
+decl .global .align 4 .u32 o1;
+decl .global .align 4 .u32 o2;
+local .shared .align 4 .b32 sa;
+local .shared .align 4 .b32 sb;
+thread 0 0
+  mov.u32 %r31, %tid.x;
+  and.b32 %r31, %r31, 31;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [sa], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [sa];
+  mov.u64 %rd20, o0;
+  @%p15 st.global.u32 [%rd20], %r0;
+  mov.u32 %r6, 0xa0a00e0;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r6};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r7}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  mov.u64 %rd20, o1;
+  @%p15 st.global.u32 [%rd20], %r7;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 32
+  mov.u32 %r31, %tid.x;
+  and.b32 %r31, %r31, 31;
+  setp.eq.u32 %p15, %r31, 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [sb], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [sb];
+  mov.u64 %rd20, o2;
+  @%p15 st.global.u32 [%rd20], %r0;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+final o1 = 168427744

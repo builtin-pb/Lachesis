@@ -2,7 +2,7 @@ name T631, two lanes: the allocation's address, written before the allocating wa
 records T631; hardware/index/tcgen05-alloc.md:11
 status CO · B (0 of 8.88M trials, ptxas 12.9 and 13.0-13.3; its calibration about 100%: alloc-after-barrier-address-race-calibration)
 note Two-lane reduction of alloc-address-before-barrier-read-after (its 32-lane warps exceed the checker's search), from: lane 0 of warp 0 stores the sentinel 65535 to the slot, allocates 32 columns writing their address there, joins barrier.sync 0, 64, reads the slot and frees the columns; lane 0 of warp 1 joins the barrier and reads the slot.
-note D-TW's looser half (SURFACE.md, Open questions): the model orders the allocation's address store before the barrier with no tcgen05.fence::before_thread_sync and forbids the outcome; read by D-TW's marker (S:41118-41124: a synchronous tcgen05 instruction ordered only with tcgen05 instructions, the allocator's shared-memory accesses only by same-address order), PTX's text leaves the store unordered with the barrier, a race.
+note The allocation's address store is an ordinary weak store (`Exec.tcgen05`, S:41571-41572), in program order with the thread's ordinary instructions, so the barrier orders it before warp 1's read with no tcgen05.fence::before_thread_sync (S:41248-41250) and the model forbids the outcome, which the B300 never showed (T631). The other reading of S:41118-41124, the allocator's shared-memory accesses ordered with ordinary instructions only by same-address order, leaves the store unordered with the barrier, a race; D-TW, retired December 20, called the model's reading its looser half.
 note Outcome: warp 1 reads the sentinel 65535.
 expect forbidden
 block 64

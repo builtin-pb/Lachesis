@@ -95,10 +95,10 @@ theorem refl_rank {R : E → E → Prop} (hR : ∀ a b, R a b → rk a < rk b) {
   · exact .inr (hR _ _ hab)
 
 theorem restrictedHop {x y : E} (hi : G.RestrictedSync x y) : rk x < rk y := by
-  obtain ⟨f, ⟨-, s, hxs, hsf⟩, hs⟩ := hi
+  obtain ⟨f, ⟨-, s, hxs, hsf⟩, hs, -⟩ := hi
   have := h.sync hs
-  have h2 := h.base hsf
-  rcases refl_rank (fun _ _ e => h.rep _ _ e) hxs with rfl | h1 <;> omega
+  rcases refl_rank (fun _ _ e => h.rep _ _ e) hxs with rfl | h1 <;>
+    rcases refl_rank (fun _ _ e => h.base e) hsf with rfl | h2 <;> omega
 
 theorem tcHop {c f : E} (ht : G.TcHop c f) : rk c < rk f := by
   obtain ⟨-, w, r, ho, -, hp, hw⟩ := ht
@@ -111,35 +111,26 @@ theorem tcHop {c f : E} (ht : G.TcHop c f) : rk c < rk f := by
   omega
 
 theorem exit_ {x s : E} (he : G.CarriedBy x s) : rk x < rk s := by
-  rcases he with hr | hi | ⟨-, c, hc, ht⟩
+  rcases he with hr | hi | ⟨-, c, hc, ht⟩ | ⟨-, c, hcs, w, ⟨⟨l, hf⟩, -⟩, t, r, k, k', a, b, hx, hw, hk⟩ |
+    ⟨hp, -⟩
   · exact h.rep _ _ hr
   · exact h.restrictedHop hi
   · exact (h.rep _ _ hc).trans (trans_rank (fun _ _ e => h.tcHop e) ht)
+  · exact ((h.po _ _ ⟨t, r, r, k, k', a, b, hx, hw, .inr ⟨rfl, hk⟩⟩).trans (h.rf _ _ _ hf)).trans (h.po _ _ hcs)
+  · exact h.po _ _ hp
 
 /-- `BaseCause` goes up, strictly between distinct events. -/
 theorem reach {x y : E} (hr : G.BaseCause x y) : x = y ∨ rk x < rk y := by
   obtain ⟨s, i, hs, hi, hb⟩ := hr
   rcases refl_rank (fun _ _ e => h.exit_ e) hs with rfl | h1 <;>
     rcases refl_rank (fun _ _ e => h.base e) hb with rfl | h2 <;>
-    rcases refl_rank (fun a b (e : G.IssueEdge a b) => h.unit _ _ e.2) hi with rfl | h3 <;>
+    rcases refl_rank (fun a b (e : G.EndEdge a b) => e.elim (fun e => h.unit _ _ e.2) fun e => h.po _ _ e.1) hi
+      with rfl | h3 <;>
     first | exact .inl rfl | (right; omega)
 
-/-- `ProxyPreserved` goes up: its path, of one proxy or through a proxy fence, reaches. -/
+/-- `ProxyPreserved` goes up: its path, of one proxy or through a crossing (`Fenced`), reaches. -/
 theorem ppBase {x y : E} (hp : G.ProxyPreserved x y) : rk x < rk y := by
-  obtain ⟨hne, ⟨hr, -⟩ | ⟨-, f, hc, h2⟩⟩ := hp
-  · exact (h.reach hr).resolve_left hne
-  · have h1 : x = f ∨ rk x < rk f := by
-      unfold Exec.Cross at hc
-      split at hc
-      · obtain ⟨-, -, -, -, -, -, -, -, q, -, -, -, -, -, -, hxq, hqf⟩ := hc
-        rcases h.reach hxq with rfl | h1 <;> rcases h.reach hqf with rfl | h2
-        exacts [.inl rfl, .inr h2, .inr h1, .inr (h1.trans h2)]
-      · exact hc.2.elim (fun p => h.reach p.2) (fun p => .inr (h.rep _ _ p.2))
-    rcases h1 with rfl | h1 <;> rcases h.reach h2 with rfl | h2
-    · exact absurd rfl hne
-    · exact h2
-    · exact h1
-    · exact h1.trans h2
+  obtain ⟨hne, ⟨hr, -⟩ | ⟨-, hr, -⟩⟩ := hp <;> exact (h.reach hr).resolve_left hne
 
 theorem cause {x y : E} (hc : G.Cause x y) : rk x < rk y := by
   rcases hc with hp | ⟨z, ho, hp⟩ | ⟨-, -, -, i, hi, hr⟩
@@ -170,13 +161,11 @@ theorem com {a b : E} (hc : G.Com a b) : rk a < rk b := by
 
 /-- **A ranked execution is admitted.** -/
 theorem admitted : G.Admitted := by
-  have same {x y} (ha : G.AtomicWith x y) (hx : G.IsMemOp x) (hy : G.IsMemOp y) : G.SameFp x y :=
-    ha.elim (fun h => h.2.2 hx hy) (·.2.2)
   refine ⟨⟨h.rf_wf, h.rf_total, h.rf_unique, h.rv_wf, fun a b hab => ?_, fun a ha => ?_, fun a b c hab hbc hac => ?_,
     fun a b ha hb hov hne => ?_, fun a b hi hb hov hne => ?_, fun a b hab => ?_,
     fun a b ha hb _ hne => ?_⟩, fun x hcyc => ?_, h.waitsSatisfied,
     fun a b _ _ hcom hc => lt_asymm (h.com hcom) (h.cause hc), fun x hcyc => ?_,
-    fun w l r hrf => ⟨fun hwr => ?_, fun w' hat he hco => ?_⟩, fun S _ x hcyc => ?_⟩
+    fun w l r hrf hwr => ?_, fun S _ x hcyc => ?_⟩
   · obtain ⟨ha, hb, hov, -⟩ := (h.co _ _).1 hab; exact ⟨ha, hb, hov⟩
   · exact lt_irrefl _ ((h.co _ _).1 ha).2.2.2
   · obtain ⟨ha', -, -, h1⟩ := (h.co _ _).1 hab
@@ -196,12 +185,6 @@ theorem admitted : G.Admitted := by
   · exact lt_irrefl _ (h.base hcyc)
   · have hw := (h.rf_wf _ _ _ hrf)
     exact (h.co _ _).2 ⟨hw.1, hwr, ⟨l, hw.2.2.1, hw.2.2.2⟩, h.rf _ _ _ hrf⟩
-  · obtain ⟨-, hw', -, h1⟩ := (h.co _ _).1 hco
-    have hl' := (same hat (.inl (h.rf_wf _ _ _ hrf).2.1) (.inr hw') l).mp (h.rf_wf _ _ _ hrf).2.2.2
-    have hlt : rk w' < rk r := h.com (he.elim (fun c => .inr (.inl c)) .inl)
-    rcases h.last _ _ _ hrf w' hw' hl' hlt with rfl | lt
-    · exact lt_irrefl _ h1
-    · exact lt_asymm h1 lt
   · refine lt_irrefl _ (trans_rank (rk := fun v : S => rk v) ?_ hcyc)
     exact fun a b hab => hab.elim (h.po a b) h.com
 

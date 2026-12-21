@@ -2,7 +2,7 @@ name A cp.async still pending at the restricted proxy release is not released: t
 records PTX S:27046-27054, S:21031-21034
 status PTX
 note Twin of Tests/SyncRestrict.lean's completed_copy_clean without cp.async.wait_all: the release orders the copy's write only once a completion reports it.
-expect bad
+expect bad [race]
 block 2
 decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
 decl .global .align 16 .u32 dst[4];

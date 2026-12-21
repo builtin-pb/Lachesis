@@ -2,7 +2,7 @@ name A thread traps if a loaded word is nonzero, then arrives at barrier.sync 0,
 records PTX S:6873-6876 (a variable's initial value), S:26702-26710 (barrier.sync waits for the other warps' threads to arrive)
 status PTX
 note The twin of barrier-sync-after-trap-guard-false-clean, with x = 1: every run reaches the trap.
-expect bad
+expect bad [undefined]
 block 64
 decl .global .u32 x = 1;
 thread 0 0

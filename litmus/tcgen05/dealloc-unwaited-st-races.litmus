@@ -2,7 +2,7 @@ name One thread allocates all 512 columns, stores to column 0 and frees the colu
 records PTX S:41112-41116 (asynchronous tcgen05 operations "not inherently ordered with respect to other tcgen05 operations in the same thread"), S:41125-41150 (.st asynchronous, .dealloc synchronous), S:41452-41455; T776 (hardware/index/tcgen05-dealloc.md:11: wait::ld before a dealloc compiler-ordered; no record of an unwaited store)
 status PTX racy
 note The store's write is unit work of an asynchronous operation; the free (a read-modify-write of every cell it covers) follows the store's issue in program order, which passes nothing to the store's write. So the write and the free race. Wrong reading separated: a free ordered after the thread's earlier stores by program order (no `wait::st` needed), under which the program is clean. Twin: dealloc-after-wait-st-clean.
-expect bad
+expect bad [race]
 block 1
 local .shared .align 4 .b32 a;
 thread 0 0

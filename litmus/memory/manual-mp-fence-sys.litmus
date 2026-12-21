@@ -4,7 +4,7 @@ status PTX: IF %r0 == 1 THEN %r1 == 1. The manual's own instructions, spelled as
 note The threads are in different CTAs (the manual does not place them). Program bad (PTX): in a run where R1 reads 0 the weak data store and load race (S:7116-7119); the outcome below stays forbidden.
 note From probe
 expect forbidden
-program bad
+program bad [race]
 grid 2
 decl .global .u32 data;
 decl .global .u32 flag;

@@ -3,7 +3,7 @@ records PTX S:5611-5614, S:7506-7533. Variation on mlc-ai/tx-verify#9 arm 2 and 
 status PTX (variation unmeasured)
 note As lb-relaxed-gpu-branch-over-bad-store-then-publish, but the arm's shared store names the constant address s+1, so no state of any thread steps that line. Only an odd x enters the arm; T1 copies y to x. With x zero, T0 goes directly to the publication.
 note D-UB (Prog.Past) lets a thread past such a line fall through to the next: the publication after the join supplies the odd x, and the model judges the program undefined. A reading taking only successors some step of the line takes would stop the thread there and miss the fault.
-expect bad
+expect bad [undefined]
 grid 2
 decl .global .u8 x;
 decl .global .u8 y;

@@ -75,7 +75,7 @@ structure Flow (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E
   hand : ∀ {t t' : Thread ℓ} {p p' s s' w j m seat}, Label f t p s → s.returns = some (w,m) →
     f.reached t p → t'.1 = t.1 → Label f t' p' s' → s'.sends = some (w,j,seat) → j < m →
     f.reached t' p' ∧ ∃ a q, SendAt f G t' p' s' a ∧ WaitAt f G t p s q ∧
-      G.Before a q ∧ G.Obs a q ∧ G.Sync a q
+      G.Before a q ∧ G.Obs a q ∧ G.Sync a q ∧ G.tcgen05 a = false ∧ G.tcgen05 q = false
 
 end Protocol
 end Lachesis.FA4

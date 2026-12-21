@@ -3,7 +3,7 @@ records PTX S:38648-38652, S:41641-41644;; no hardware record (hardware/index/tc
 status PTX (S:38650-38652: "The Tensor Memory is dynamically allocated. The Tensor Memory must be allocated by a single warp in a CTA using the Tensor Memory Allocation and Management Instructions")
 note Witness of open soundness corner (its question.md 3; Model/Model.lean, module doc: "Open: no access is checked against the grants, so a Tensor Memory access outside every allocation is not undefined here"; witnesses Tmem.ld_chunk and a collaborator's unallocated_mma_admitted_and_not_faulty). probe, its program unchanged; a check gave it "clean, outcome admitted" (its final.md, section 4).
 note Was open, kept as a witness: evtchk gave FAIL, "clean, outcome admitted", c1af8e2c2 and at merge 1. Flips: every cell starts unheld (`Val.unheld`), so the store's write right after the initial unheld state in coherence is `Invalid`: `bad [invalid]`.
-expect bad
+expect bad [invalid]
 block 1
 thread 0 0
   mov.u32 %r0, 0;

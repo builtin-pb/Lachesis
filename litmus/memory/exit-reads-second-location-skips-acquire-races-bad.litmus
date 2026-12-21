@@ -2,7 +2,7 @@ name Loop whose exit test reads a second relaxed location exits before head ld.a
 records PTX S:6945-6958, S:7116-7119, S:26343-26353
 status PTX
 note Non-canonical loop polling two locations (`[flag1]` with `ld.acquire.gpu` and `[flag2]` with `ld.relaxed.gpu`): because thread 0 writes `st.relaxed.gpu [flag2], 1` BEFORE `st.global [data], 1; st.release.gpu [flag1], 1`, `or.b32 %r3, %r1, %r2` lets `L:` exit when `%r1 == 0` and `%r2 == 1`, bypassing `ld.acquire [flag1]` synchronization and racing `ld.global [data]` against `st.global [data], 1` (`bad`). Must not be folded as a single-location `ld.acquire [flag1]` retry loop.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 data;
 decl .global .u32 flag1;

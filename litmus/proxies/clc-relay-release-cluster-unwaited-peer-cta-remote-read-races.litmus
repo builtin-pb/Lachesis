@@ -4,7 +4,7 @@ status HW+ · B (ptxas 12.9, 13.3, JIT; run 5): the marker read in 3.10-20.58% o
 note T1541 probe2<X_NOWAIT>: as its question row, but the observer polls the issuer's ISSUED word (st.volatile after the request; ld.volatile loop) instead of waiting on the response. Outcome: the remote read returns the whole marker.
 note Simplified: one lane per warp; the cluster barrier rounds by single lanes, non-aligned (the record's .aligned forms by whole warps); rank 1's thread 64 clears its own flag (thread 0 in the record); the remote read's store-back, the reference read, the clocks and counters are dropped; every listed thread ends at the cluster barrier, so no CTA exits while a remote read or the response is pending.
 note Expectation bad: nothing orders the response's async-proxy write before the other CTA's generic remote read, PTX tracking its completion by the mbarrier alone (S:30359-30360): a data race (S:7116-7119), and the machine read the marker.
-expect bad
+expect bad [race]
 grid 4
 cluster 2
 block 96

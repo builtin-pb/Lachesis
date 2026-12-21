@@ -1,0 +1,37 @@
+name CUTLASS's epilogue probe: a one-shot default (.acquire.cta) try_wait selp'd to a token, two ld.shared of words another warp stored before its release arrive, then the branch on the token past a retry loop on the same barrier and parity: the token is true and a load between the probe and the branch reads the old value (T1596)
+records T1596 row q1_timed_skip_loads (hardware/b300-2026-12-18/T1596/README.md and sass.txt  at dd1b950a85; test hardware/tests/query-copy-hold/probe.ptx.in, QUERY 10, there; logs in T1594/outputs/); T1591 (the same probe-and-skip with nothing between); K:sgl-fp8-scaled-mm-m256plus:2322-2337, K:sgl-fp8-scaled-mm-m64-256:2226-2239; PTX S:29939-29947
+status HW+ · B only (T1596: after a true answer at least one of the 32 loaded words was stale in 345,875 of 3,303,848 true answers under the driver JIT, 402,831 of 2,467,221 under ptxas 13.3 and 108,123 of 1,288,147 under 12.9; as compiled, 13.3's and 12.9's eight LDS.128 issue after the TRYWAIT waiting on nothing, the branch the first instruction to wait on its scoreboard, as in the kernel's own SASS; the bulk copy behind the branch 0 stale in the same trials)
+note T1596 (probe.ptx.in, QUERY 10): the querier, thread 0, probes once with mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 inside { .reg .pred P1; ...; selp.b32 tok, 1, 0, P1; }, runs setp.ne on the token, issues eight ld.shared.v4 of the 128-byte slot the writer fills this trial, then @tokp bra past a bounded retry loop on the same barrier and parity, then a bulk copy of a global word; the writer, thread 32, stores the trial's tag into the slot with eight st.shared.v4, stores the global word, runs fence.proxy.async.global and makes the barrier's only arrival, mbarrier.arrive.release.cta, then waits for the copy to land. Outcome: the token is 1 (out = 1) and the first load reads the old word (0). PTX forbids it: a true .acquire try_wait heads an acquire pattern (S:29940-29942, the default .sem and scope S:29944-29951) that synchronizes with the release arrive (S:7278-7280); the machine showed it, counted under the maintainers' rule as one more 7062442-family run, and an outcome seen on any machine is admitted (hardware/INDEX.md, Rules), so the expectation is allowed. The model admits it through D-Q1: the probe is a query no recognized retry loop consumes. A reading that credits the probe as the first attempt of the retry loop it skips (A1) must keep this outcome, since these loads come before the branch; in the kernels the words are published by bar.sync 1, 128, not by the probed barrier (T1596, What it shows).
+note Simplifications of T1596: one trial, x's old value 0 and new 1 (the record's slot starts 0x33333333 and the tag is 0x44440000 | t); two ld.shared.u32 of two words for the eight ld.shared.v4 of 32 words, and two st.shared.u32 for the writer's eight st.shared.v4; the writer's global store, its fence.proxy.async.global and the bulk copy behind the branch dropped, the store of the token taking the copy's place after SKIP; the probe spelled bare as in the kernels (the record spells out PTX's defaults, .acquire.cta); the retry loop has the kernels' control flow (L: try_wait; @p bra DONE; bra L; DONE:) without the record's clock bound or the kernels' suspend-time hint, its exit label the branch's target; pacing and the six flood warps dropped; the barrier is initialized before a barrier.sync both threads join (the record: a cluster barrier).
+expect allowed
+block 64
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 8 .u32 x[2];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  st.shared.u32 [x], 0;
+  st.shared.u32 [x+4], 0;
+  barrier.sync 1, 64;
+  {
+    .reg .pred P1;
+    mbarrier.try_wait.parity.shared::cta.b64 P1, [bar], 0;
+    selp.b32 %r9, 1, 0, P1;
+  }
+  setp.ne.b32 %p1, %r9, 0;
+  ld.shared.u32 %r1, [x];
+  ld.shared.u32 %r2, [x+4];
+  @%p1 bra SKIP;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @%p2 bra SKIP;
+  bra LW;
+  SKIP:
+  st.global.u32 [out], %r9;
+thread 0 32
+  barrier.sync 1, 64;
+  st.shared.u32 [x], 1;
+  st.shared.u32 [x+4], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+reads 0 0 _
+final out = 1

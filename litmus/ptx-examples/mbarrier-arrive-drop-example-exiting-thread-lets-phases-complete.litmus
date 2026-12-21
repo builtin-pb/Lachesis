@@ -1,0 +1,28 @@
+name mbarrier.arrive_drop's first example: a thread drops itself from the mbarrier and exits while the others arrive and wait; the drop counts as its arrival in the current phase and lowers the expected count for every later phase, so the remaining thread completes phase 0 and, alone, phase 1
+records PTX S:29720-29727 (the example), S:29598-29608 (arrive_drop decrements the expected count for all subsequent phases and performs an arrive-on), S:29649-29650 (a thread that wants to exit or opt out can use arrive_drop)
+status PTX
+note PTX: "@p mbarrier.arrive_drop.shared.b64 _, [shMem]; @p exit; ... @!p mbarrier.arrive.shared.b64 %r1, [shMem]; @!p mbarrier.test_wait.shared.b64 q, [shMem], %r1;" (S:29721-29727); "A thread that wants to either exit or opt out of participating in the arrive-on operation can use mbarrier.arrive_drop to drop itself from the mbarrier" (S:29649-29650).
+note Simplifications: two threads in two warps (block 64), the mbarrier initialized with count 2 by thread 0 and ordered by bar.sync 0. Thread 1 is the @p thread (drop, exit); thread 0 the @!p thread. PTX's single test_wait becomes a retry loop, and a second round (arrive, test_wait loop) is added to show the lowered count in phase 1 (S:29607-29608); PTX's @p2 noComplete path is not taken. Thread 0 stores 1 to out after the second round. Outcome: out = 0 at the end.
+expect forbidden
+program clean
+note Program clean (PTX): the drop is an arrive-on (S:29604-29605), so phase 0 completes, and the expected count of 1 lets thread 0 complete phase 1 alone (S:29607-29608).
+block 64
+decl .global .u32 out;
+local .shared .align 8 .b64 shMem;
+thread 0 0
+  mbarrier.init.shared.b64 [shMem], 2;
+  bar.sync 0;
+  mbarrier.arrive.shared.b64 %rd1, [shMem];
+  W0:
+  mbarrier.test_wait.shared.b64 %p1, [shMem], %rd1;
+  @!%p1 bra W0;
+  mbarrier.arrive.shared.b64 %rd1, [shMem];
+  W1:
+  mbarrier.test_wait.shared.b64 %p1, [shMem], %rd1;
+  @!%p1 bra W1;
+  st.global.u32 [out], 1;
+thread 0 32
+  bar.sync 0;
+  mbarrier.arrive_drop.shared.b64 _, [shMem];
+  exit;
+final out = 0

@@ -1,0 +1,38 @@
+name fence's restricted-fence examples paired: a CTA stores to its own shared memory, fence.release.sync_restrict::shared::cta.cluster, then a relaxed remote mbarrier.arrive on a peer's mbarrier; the peer's relaxed try_wait loop and fence.acquire.sync_restrict::shared::cluster.cluster order its later shared::cluster load of that word after the store
+records PTX S:27203-27209 (the two examples: "Acquire local shared memory via generic proxy" and "Release local shared memory via generic proxy"), S:27046-27055 (.sync_restrict::shared::cta requires .release and applies to operations on .shared::cta objects; ::shared::cluster requires .acquire and applies to operations on .shared::cluster objects; both at .cluster scope)
+status PTX
+note PTX's lines: "mbarrier.try_wait.relaxed.cluster.shared::cta.b64 complete, [addr], parity; fence.acquire.sync_restrict::shared::cluster.cluster;" (S:27204-27205) and "fence.release.sync_restrict::shared::cta.cluster; mbarrier.arrive.relaxed.cluster.shared::cluster.b64 state, [bar];" (S:27208-27209).
+note Doubts: PTX gives the two halves as separate fragments; pairing them into one hand-off (release in the storing CTA, acquire in the waiting CTA) is this file's reading of their comments. PTX's arrive on a .shared::cluster address names a register destination, state, which S:29485-29487 forbids for a barrier outside the executing CTA; the sink _ is used.
+note Simplifications: cluster of 2 CTAs, one thread each. CTA 0 initializes its mbarrier bar (count 1), fences the init (fence.mbarrier_init.release.cluster) and both meet at a cluster barrier (setup the fragments assume). CTA 1 stores 1 to its shared word buf, fences, and arrives on CTA 0's bar (mapa rank 0). CTA 0 loops on the relaxed try_wait (parity 0), fences, and loads CTA 1's buf through mapa (rank 1). A closing cluster barrier keeps CTA 1 alive for the remote load (S:1666-1669). Outcome: the load returns 0, a value CTA 1 never stored (buf starts as leftover contents).
+expect forbidden
+program clean
+note Program clean (PTX): the restricted release fence and the arrive form a release pattern on the .shared::cta store; the wait that observes it with the restricted acquire fence forms the acquire pattern for the .shared::cluster load (S:27046-27055).
+grid 2
+cluster 2
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .u32 buf;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r2, buf;
+  mapa.shared::cluster.u32 %r3, %r2, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  W:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra W;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  ld.shared::cluster.u32 %r0, [%r3];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r2, bar;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.shared::cta.u32 [buf], 1;
+  fence.release.sync_restrict::shared::cta.cluster;
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r3];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+reads 0 0

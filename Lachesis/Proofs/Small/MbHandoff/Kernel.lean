@@ -667,6 +667,14 @@ theorem bar_word :
     · exact ⟨t, hct t, .inr ⟨q, _, _, _, h⟩⟩
   · simp only [hct, eq_self, Finset.filter_true]; exact KLaunch.line_one_weight_sum
 
+/-- **Every thread event is ordinary**: the kernel has no `tcgen05` instruction (`Shape`). -/
+theorem own_plain {e : E} {t : Th B allocs} {r : Th B allocs × Nat} {k : Nat} {x : Ev Loc}
+    (he : X.ev e = .own t r k x) : X.tcgen05 e = false := by
+  obtain ⟨i, j, -, hsh⟩ := (ev_shape hd hB hrun).own hx.upTo he
+  simp only [Shape] at hsh
+  casesm* _ ∨ _, _ ∧ _, ∃ _, _
+  all_goals (subst x; simp [Exec.tcgen05, he])
+
 /-- **`bar.sync` orders thread 0's `mbarrier.init` before every reader's attempt and wait**: thread 0 arrives at the
 barrier's word after its init; the reader waits there, before its loop, for a phase its arrival's (0) is at most; a
 thread's arrival is caused before every access after such a wait (`Exec.BarWord.publish`). -/
@@ -675,8 +683,10 @@ theorem init_cause (hadm : X.Admitted) {i0 a0 b : E} {t0 t : Th B allocs}
     {k : Nat} {y : Op Empty .thread} (hb : X.ev b = .own t (t, 5) k (.acc ⟨f8, y⟩)) : X.Cause i0 b := by
   obtain ⟨bw, q, w, hbw⟩ := bar_wait hd hB hrun hx hb (by norm_num)
   exact (bar_word hd hB hrun hx).publish hadm (arrives_of hd hB hrun hx ha0) ⟨_, _, _, hbw⟩ (Nat.zero_le _)
-    (hx.access_order hi0 (bar_arrival hd hB hrun hx ha0) (.inl (by norm_num)))
-    (hx.access_order hbw hb (.inl (by norm_num))) (proxy_own hi0) (proxy_own hb)
+    (hx.access_order hi0 (bar_arrival hd hB hrun hx ha0) (.inl (by norm_num))
+      ((own_plain hd hB hrun hx hi0).trans (own_plain hd hB hrun hx (bar_arrival hd hB hrun hx ha0)).symm))
+    (hx.access_order hbw hb (.inl (by norm_num)) ((own_plain hd hB hrun hx hbw).trans (own_plain hd hB hrun hx hb).symm))
+    (proxy_own hi0) (proxy_own hb)
 
 /-! ### The hand-off, in complete runs -/
 

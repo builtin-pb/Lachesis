@@ -36,7 +36,7 @@ theorem Context.flow_of (h : Context d f G) (hx : (ℓ.prog d).Executes runs G)
   have hw := (hr.good h.admitted _).wait (wait hl hs hq)
   obtain ⟨a,ha,ho⟩ := hw.reached j hj seat (Site.send_shape hl'.shape hs').2
   have hem := receive ha hc hl' hs'
-  exact ⟨hem.reached,a,q,hem,hq,ho⟩
+  exact ⟨hem.reached,a,q,hem,hq,ho.1,ho.2.1,ho.2.2,hr.arr_plain ha,hr.wait_plain h.admitted ⟨_,wait hl hs hq⟩⟩
 
 theorem Context.phases_of (h : Context d f G) (hr : (All f G).Rules G) : ¬G.UnwaitedPhase := by
   apply hr.no_window h.admitted

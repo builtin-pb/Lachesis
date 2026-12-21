@@ -1,0 +1,230 @@
+summary all sources loaded=228 class found=12 class missing=1 class n/a=215 forms=228
+no instruction of its class: 1: ctl.cvt.s32.s16
+cvt.pack.sat.s8.s32.b32	pack	LDG 3/3	n/a	I2IP.S8.S32.SAT
+cvt.pack.sat.u8.s32.b32	pack	LDG 3/3	n/a	I2IP.U8.S32.SAT
+cvt.pack.sat.s4.s32.b32	pack	LDG 3/3	n/a	I2IP.S4.S32.SAT
+cvt.pack.sat.u4.s32.b32	pack	LDG 3/3	n/a	I2IP.U4.S32.SAT
+cvt.pack.sat.s2.s32.b32	pack	LDG 3/3	n/a	I2IP.S2.S32.SAT
+cvt.pack.sat.u2.s32.b32	pack	LDG 3/3	n/a	I2IP.U2.S32.SAT
+cvt.pack.sat.s16.s32	pack	LDG 2/2	n/a	I2IP.S16.S32.SAT
+cvt.pack.sat.u16.s32	pack	LDG 2/2	n/a	I2IP.U16.S32.SAT
+set.eq.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.EQ.AND
+set.eq.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.EQ.AND
+set.eq.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.EQ.AND
+setp.eq.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.EQ.AND SEL SEL
+set.ne.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.NE.AND
+set.ne.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.NE.AND
+set.ne.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.NE.AND
+setp.ne.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.NE.AND SEL SEL
+set.lt.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.LT.AND
+set.lt.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.LT.AND
+set.lt.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.LT.AND
+setp.lt.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.LT.AND SEL SEL
+set.le.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.LE.AND
+set.le.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.LE.AND
+set.le.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.LE.AND
+setp.le.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.LE.AND SEL SEL
+set.gt.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.GT.AND
+set.gt.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.GT.AND
+set.gt.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.GT.AND
+setp.gt.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.GT.AND SEL SEL
+set.ge.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.GE.AND
+set.ge.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.GE.AND
+set.ge.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.GE.AND
+setp.ge.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.GE.AND SEL SEL
+set.equ.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.EQU.AND
+set.equ.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.EQU.AND
+set.equ.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.EQU.AND
+setp.equ.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.EQU.AND SEL SEL
+set.neu.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.NEU.AND
+set.neu.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.NEU.AND
+set.neu.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.NEU.AND
+setp.neu.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.NEU.AND SEL SEL
+set.ltu.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.LTU.AND
+set.ltu.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.LTU.AND
+set.ltu.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.LTU.AND
+setp.ltu.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.LTU.AND SEL SEL
+set.leu.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.LEU.AND
+set.leu.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.LEU.AND
+set.leu.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.LEU.AND
+setp.leu.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.LEU.AND SEL SEL
+set.gtu.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.GTU.AND
+set.gtu.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.GTU.AND
+set.gtu.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.GTU.AND
+setp.gtu.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.GTU.AND SEL SEL
+set.geu.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.GEU.AND
+set.geu.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.GEU.AND
+set.geu.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.GEU.AND
+setp.geu.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.GEU.AND SEL SEL
+set.num.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.NUM.AND
+set.num.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.NUM.AND
+set.num.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.NUM.AND
+setp.num.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.NUM.AND SEL SEL
+set.nan.u32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.NAN.AND
+set.nan.s32.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.NAN.AND
+set.nan.bf16x2.bf16x2	setx2	LDG 2/2	n/a	HSET2.BF16_V2.BF.NAN.AND
+setp.nan.bf16x2	setx2	LDG 2/2	n/a	HSETP2.BF16_V2.NAN.AND SEL SEL
+set.lt.and.s32.bf16x2	setx2	LDG 3/3	n/a	ISETP.NE.U32.AND HSET2.BF16_V2.LT.AND
+set.equ.xor.bf16x2.bf16x2	setx2	LDG 3/3	n/a	ISETP.NE.U32.AND HSET2.BF16_V2.BF.EQU.XOR
+set.gt.or.u32.bf16x2	setx2	LDG 3/3	n/a	ISETP.NE.U32.AND HSET2.BF16_V2.GT.OR
+setp.ltu.or.bf16x2	setx2	LDG 3/3	n/a	ISETP.NE.U32.AND HSETP2.BF16_V2.LTU.OR SEL SEL
+set.eq.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.EQ.AND
+set.eq.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.EQ.AND
+set.eq.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.EQ.AND
+setp.eq.f16x2	setx2	LDG 2/2	n/a	HSETP2.EQ.AND SEL SEL
+set.eq.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.EQ.FTZ.AND
+set.eq.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.EQ.FTZ.AND
+set.eq.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.EQ.FTZ.AND
+setp.eq.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.EQ.FTZ.AND SEL SEL
+set.ne.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.NE.AND
+set.ne.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.NE.AND
+set.ne.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.NE.AND
+setp.ne.f16x2	setx2	LDG 2/2	n/a	HSETP2.NE.AND SEL SEL
+set.ne.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.NE.FTZ.AND
+set.ne.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.NE.FTZ.AND
+set.ne.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.NE.FTZ.AND
+setp.ne.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.NE.FTZ.AND SEL SEL
+set.lt.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.LT.AND
+set.lt.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.LT.AND
+set.lt.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.LT.AND
+setp.lt.f16x2	setx2	LDG 2/2	n/a	HSETP2.LT.AND SEL SEL
+set.lt.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.LT.FTZ.AND
+set.lt.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.LT.FTZ.AND
+set.lt.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.LT.FTZ.AND
+setp.lt.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.LT.FTZ.AND SEL SEL
+set.le.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.LE.AND
+set.le.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.LE.AND
+set.le.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.LE.AND
+setp.le.f16x2	setx2	LDG 2/2	n/a	HSETP2.LE.AND SEL SEL
+set.le.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.LE.FTZ.AND
+set.le.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.LE.FTZ.AND
+set.le.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.LE.FTZ.AND
+setp.le.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.LE.FTZ.AND SEL SEL
+set.gt.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.GT.AND
+set.gt.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.GT.AND
+set.gt.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.GT.AND
+setp.gt.f16x2	setx2	LDG 2/2	n/a	HSETP2.GT.AND SEL SEL
+set.gt.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.GT.FTZ.AND
+set.gt.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.GT.FTZ.AND
+set.gt.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.GT.FTZ.AND
+setp.gt.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.GT.FTZ.AND SEL SEL
+set.ge.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.GE.AND
+set.ge.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.GE.AND
+set.ge.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.GE.AND
+setp.ge.f16x2	setx2	LDG 2/2	n/a	HSETP2.GE.AND SEL SEL
+set.ge.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.GE.FTZ.AND
+set.ge.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.GE.FTZ.AND
+set.ge.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.GE.FTZ.AND
+setp.ge.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.GE.FTZ.AND SEL SEL
+set.equ.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.EQU.AND
+set.equ.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.EQU.AND
+set.equ.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.EQU.AND
+setp.equ.f16x2	setx2	LDG 2/2	n/a	HSETP2.EQU.AND SEL SEL
+set.equ.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.EQU.FTZ.AND
+set.equ.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.EQU.FTZ.AND
+set.equ.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.EQU.FTZ.AND
+setp.equ.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.EQU.FTZ.AND SEL SEL
+set.neu.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.NEU.AND
+set.neu.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.NEU.AND
+set.neu.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.NEU.AND
+setp.neu.f16x2	setx2	LDG 2/2	n/a	HSETP2.NEU.AND SEL SEL
+set.neu.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.NEU.FTZ.AND
+set.neu.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.NEU.FTZ.AND
+set.neu.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.NEU.FTZ.AND
+setp.neu.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.NEU.FTZ.AND SEL SEL
+set.ltu.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.LTU.AND
+set.ltu.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.LTU.AND
+set.ltu.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.LTU.AND
+setp.ltu.f16x2	setx2	LDG 2/2	n/a	HSETP2.LTU.AND SEL SEL
+set.ltu.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.LTU.FTZ.AND
+set.ltu.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.LTU.FTZ.AND
+set.ltu.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.LTU.FTZ.AND
+setp.ltu.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.LTU.FTZ.AND SEL SEL
+set.leu.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.LEU.AND
+set.leu.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.LEU.AND
+set.leu.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.LEU.AND
+setp.leu.f16x2	setx2	LDG 2/2	n/a	HSETP2.LEU.AND SEL SEL
+set.leu.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.LEU.FTZ.AND
+set.leu.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.LEU.FTZ.AND
+set.leu.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.LEU.FTZ.AND
+setp.leu.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.LEU.FTZ.AND SEL SEL
+set.gtu.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.GTU.AND
+set.gtu.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.GTU.AND
+set.gtu.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.GTU.AND
+setp.gtu.f16x2	setx2	LDG 2/2	n/a	HSETP2.GTU.AND SEL SEL
+set.gtu.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.GTU.FTZ.AND
+set.gtu.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.GTU.FTZ.AND
+set.gtu.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.GTU.FTZ.AND
+setp.gtu.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.GTU.FTZ.AND SEL SEL
+set.geu.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.GEU.AND
+set.geu.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.GEU.AND
+set.geu.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.GEU.AND
+setp.geu.f16x2	setx2	LDG 2/2	n/a	HSETP2.GEU.AND SEL SEL
+set.geu.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.GEU.FTZ.AND
+set.geu.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.GEU.FTZ.AND
+set.geu.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.GEU.FTZ.AND
+setp.geu.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.GEU.FTZ.AND SEL SEL
+set.num.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.NUM.AND
+set.num.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.NUM.AND
+set.num.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.NUM.AND
+setp.num.f16x2	setx2	LDG 2/2	n/a	HSETP2.NUM.AND SEL SEL
+set.num.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.NUM.FTZ.AND
+set.num.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.NUM.FTZ.AND
+set.num.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.NUM.FTZ.AND
+setp.num.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.NUM.FTZ.AND SEL SEL
+set.nan.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.NAN.AND
+set.nan.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.NAN.AND
+set.nan.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.NAN.AND
+setp.nan.f16x2	setx2	LDG 2/2	n/a	HSETP2.NAN.AND SEL SEL
+set.nan.ftz.u32.f16x2	setx2	LDG 2/2	n/a	HSET2.NAN.FTZ.AND
+set.nan.ftz.s32.f16x2	setx2	LDG 2/2	n/a	HSET2.NAN.FTZ.AND
+set.nan.ftz.f16x2.f16x2	setx2	LDG 2/2	n/a	HSET2.BF.NAN.FTZ.AND
+setp.nan.ftz.f16x2	setx2	LDG 2/2	n/a	HSETP2.NAN.FTZ.AND SEL SEL
+set.lt.and.s32.f16x2	setx2	LDG 3/3	n/a	ISETP.NE.U32.AND HSET2.LT.AND
+set.equ.xor.f16x2.f16x2	setx2	LDG 3/3	n/a	ISETP.NE.U32.AND HSET2.BF.EQU.XOR
+set.gt.or.u32.f16x2	setx2	LDG 3/3	n/a	ISETP.NE.U32.AND HSET2.GT.OR
+setp.ltu.or.f16x2	setx2	LDG 3/3	n/a	ISETP.NE.U32.AND HSETP2.LTU.OR SEL SEL
+cvt.rn.tf32.f32	tf32	LDG 1/1	n/a	F2FP.TF32.F32.PACK_B
+cvt.rn.satfinite.tf32.f32	tf32	LDG 1/1	n/a	F2FP.SATFINITE.TF32.F32.PACK_B
+cvt.rn.relu.tf32.f32	tf32	LDG 1/1	n/a	F2FP.RELU.TF32.F32.PACK_B
+cvt.rn.satfinite.relu.tf32.f32	tf32	LDG 1/1	n/a	F2FP.SATFINITE.RELU.TF32.F32.PACK_B
+cvt.rz.tf32.f32	tf32	LDG 1/1	n/a	F2FP.TF32.F32.PACK_B.RZ
+cvt.rz.satfinite.tf32.f32	tf32	LDG 1/1	n/a	F2FP.SATFINITE.TF32.F32.PACK_B.RZ
+cvt.rz.relu.tf32.f32	tf32	LDG 1/1	n/a	F2FP.RELU.TF32.F32.PACK_B.RZ
+cvt.rz.satfinite.relu.tf32.f32	tf32	LDG 1/1	n/a	F2FP.SATFINITE.RELU.TF32.F32.PACK_B.RZ
+cvt.rna.tf32.f32	tf32	LDG 1/1	n/a	HFMA2 FSETP.GEU.AND IMAD.IADD.U32 LOP3.LUT
+cvt.rna.satfinite.tf32.f32	tf32	LDG 1/1	n/a	HFMA2 FSETP.GEU.AND IMAD.IADD.U32 LOP3.LUT FSETP.GEU.AND IADD3
+cvt.rn.scaled.bf16x2.e4m3x2	scaled	LDG 2/2	n/a	F2FP.BF16.E4M3.UNPACK_B
+cvt.rn.relu.scaled.bf16x2.e4m3x2	scaled	LDG 2/2	n/a	F2FP.RELU.BF16.E4M3.UNPACK_B
+cvt.rn.satfinite.scaled.bf16x2.e4m3x2	scaled	LDG 2/2	n/a	F2FP.SATFINITE.BF16.E4M3.UNPACK_B
+cvt.rn.relu.satfinite.scaled.bf16x2.e4m3x2	scaled	LDG 2/2	n/a	F2FP.SATFINITE.RELU.BF16.E4M3.UNPACK_B
+cvt.rn.bf16x2.e4m3x2	scaled	LDG 1/1	n/a	F2FP.BF16.E4M3.UNPACK_B
+cvt.rn.scaled.bf16x2.e5m2x2	scaled	LDG 2/2	n/a	F2FP.BF16.E5M2.UNPACK_B
+cvt.rn.relu.scaled.bf16x2.e5m2x2	scaled	LDG 2/2	n/a	F2FP.RELU.BF16.E5M2.UNPACK_B
+cvt.rn.satfinite.scaled.bf16x2.e5m2x2	scaled	LDG 2/2	n/a	F2FP.SATFINITE.BF16.E5M2.UNPACK_B
+cvt.rn.relu.satfinite.scaled.bf16x2.e5m2x2	scaled	LDG 2/2	n/a	F2FP.SATFINITE.RELU.BF16.E5M2.UNPACK_B
+cvt.rn.bf16x2.e5m2x2	scaled	LDG 1/1	n/a	F2FP.BF16.E5M2.UNPACK_B
+cvt.rn.scaled.bf16x2.e2m3x2	scaled	LDG 2/2	n/a	F2FP.BF16.E2M3.UNPACK_B
+cvt.rn.relu.scaled.bf16x2.e2m3x2	scaled	LDG 2/2	n/a	F2FP.RELU.BF16.E2M3.UNPACK_B
+cvt.rn.satfinite.scaled.bf16x2.e2m3x2	scaled	LDG 2/2	n/a	F2FP.SATFINITE.BF16.E2M3.UNPACK_B
+cvt.rn.relu.satfinite.scaled.bf16x2.e2m3x2	scaled	LDG 2/2	n/a	F2FP.SATFINITE.RELU.BF16.E2M3.UNPACK_B
+cvt.rn.bf16x2.e2m3x2	scaled	LDG 1/1	n/a	F2FP.BF16.E2M3.UNPACK_B
+cvt.rn.scaled.bf16x2.e3m2x2	scaled	LDG 2/2	n/a	F2FP.BF16.E3M2.UNPACK_B
+cvt.rn.relu.scaled.bf16x2.e3m2x2	scaled	LDG 2/2	n/a	F2FP.RELU.BF16.E3M2.UNPACK_B
+cvt.rn.satfinite.scaled.bf16x2.e3m2x2	scaled	LDG 2/2	n/a	F2FP.SATFINITE.BF16.E3M2.UNPACK_B
+cvt.rn.relu.satfinite.scaled.bf16x2.e3m2x2	scaled	LDG 2/2	n/a	F2FP.SATFINITE.RELU.BF16.E3M2.UNPACK_B
+cvt.rn.bf16x2.e3m2x2	scaled	LDG 1/1	n/a	F2FP.BF16.E3M2.UNPACK_B
+shr.s32	shr	LDG 2/2	class	SHF.R.S32.HI
+mul.hi.s64	mul.hi	LDG 2/2	class	ISETP.LT.AND IMAD.WIDE.U32 IMAD.WIDE.U32 IMAD.X IADD3 IMAD.MOV.U32 IMAD.WIDE.U32.X IADD3 IADD3.X SEL SEL IADD3 ISETP.LT.AND IMAD.WIDE.U32 SEL IMAD.X SEL
+bfe.s32	bfe	LDG 3/3	class	PRMT PRMT PRMT SHF.R.S32.HI SGXT
+min.s16	min	LDG 2/2	class	VIMNMX.S16
+setp.lt.s32	setp	LDG 2/2	class	ISETP.GE.AND SEL
+cvt.s32.s16	cvt	LDG 1/1	n/a	PRMT MOV
+add.rn.f32	float	LDG 2/2	class	FADD
+ctl.shr.s32	control	LDG 2/2	class	SHF.R.U32.HI
+ctl.mul.hi.s64	control	LDG 2/2	class	IMAD.WIDE.U32 IMAD.WIDE.U32 IADD3.X MOV IADD3 IMAD.WIDE.U32 IMAD.WIDE.U32.X
+ctl.bfe.s32	control	LDG 3/3	class	PRMT PRMT PRMT SHF.R.U32.HI SGXT.U32
+ctl.min.s16	control	LDG 2/2	class	VIMNMX.U16
+ctl.setp.lt.s32	control	LDG 2/2	class	ISETP.LT.U32.AND SEL
+ctl.cvt.s32.s16	control	LDG 1/1	MISSING	
+ctl.add.rn.f32	control	LDG 2/2	class	FADD.RZ

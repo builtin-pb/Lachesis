@@ -3,7 +3,7 @@ records T1053; hardware/index/atomicity.md:11; DSS3369
 status PTX: the .cta CAS from another CTA is not morally strong with X's .gpu red (S:7097-7108), and the reader's weak loads of d conflict with X's weak store unordered: data races (S:7118-7120); HW0 cal. · B H A (0 of 535,517 on B)
 note X, O and Q are one-thread CTAs. O's CAS loop and Q's poll are shaped exiting at their first reads (1 and 2). Q's prime and reload are `ld.global.ca` in T1053.
 note Q's prime and reload are plain `ld.global` here (a cache operator does not change memory consistency behavior, S:16856-16858).
-expect bad
+expect bad [race]
 grid 3
 decl .global .u32 d;
 decl .global .u32 c;

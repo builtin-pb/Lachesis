@@ -2,7 +2,7 @@ name Streamk epilogue hand-back bad neighbour: omitting the pre-barsync fence.pr
 records PTX S:7051-7053, S:27067-27104; T125, T164, T468, T520; hardware/index/proxies.md:5-8
 status PTX; HW+ B H (bad neighbour of proxies/epilogue-fenced-before-barsync-single-arrive-refill-clean)
 note Kernel-edits-drop proving pair (family 4, bad neighbour): identical to proxies/epilogue-fenced-before-barsync-single-arrive-refill-clean except the shipped fence.proxy.async.shared::cta before bar.sync 1, 2 is also removed, so no proxy fence stands between the generic ld.shared reads of [tile] and the async-proxy cp.async.bulk refill of [tile], producing a cross-proxy race.
-expect bad
+expect bad [race]
 block 96
 decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};
 decl .global .u32 out;

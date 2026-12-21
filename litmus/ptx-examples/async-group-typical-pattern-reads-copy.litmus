@@ -1,0 +1,17 @@
+name PTX's typical async-group pattern: initiate a copy, commit it, wait for the group, then access the result; the load after the wait reads the copied value, never the destination's earlier contents
+records PTX S:20674-20683 (the pattern), S:20668-20670 (a completed group's results can be read by the issuer), S:21031-21047 (wait_group 0 waits for all prior groups; cp.async writes are visible to the issuer after it)
+status PTX
+note PTX: "Once the async-group completes, access the results of all asynchronous operations in that async-group" (S:20682-20683); "the executing thread that initiated the asynchronous operations can read the result" (S:20669-20670).
+note Simplifications: PTX's pattern is prose; cp.async (one thread, 4 bytes) realizes it. The st.shared of 0 before the copy gives the destination a definite earlier value; it precedes the copy in program order. Outcome: the load reads that 0.
+expect forbidden
+program clean
+note Program clean (PTX): the earlier st.shared and the copy are in the issuer's program order and the load follows the completed group (S:20668-20670); no other thread runs.
+decl .global .align 4 .u32 src = 1;
+local .shared .align 4 .u32 dst;
+thread 0 0
+  st.shared.u32 [dst], 0;
+  cp.async.ca.shared.global [dst], [src], 4;
+  cp.async.commit_group;
+  cp.async.wait_group 0;
+  ld.shared.u32 %r0, [dst];
+reads 0 0

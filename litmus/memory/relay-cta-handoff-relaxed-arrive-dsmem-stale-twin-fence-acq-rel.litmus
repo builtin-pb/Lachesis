@@ -9,7 +9,7 @@ note Twin of memory/relay-cta-handoff-relaxed-arrive-dsmem-stale.litmus with the
 note Expectation allowed: T149's harness rerun with the same edit (T1466) showed the outcome in V6's probe, the row the original's status cites (59,215,694 unlanded words in 4,439,670 of 4,440,000 rounds; originally 59,053,739 in 4,439,631). The full fence also orders the fencing thread's earlier accesses (st.shared.u32 [data], 0) before its later operations.
 note Put back T149's closing cluster round, run by every thread after its last access (b4/T149/test.cu:250–251, cluster_sync at :55–57, the same release/acquire round as its opening at :118, spelled as this file spells that opening); without it the owning CTA may exit before the peer's remote access completes, which PTX leaves to the program (S:1666–1669). The OVR/DONE exchange stays dropped, as the note above says. Both polls are the record's test_wait.parity loops (test.cu:78–82, called at :131, :168, :209).
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the relay's arrive on rank 1's barrier is relaxed with no release fence before it, so no release pattern meets the reader's acquire.cluster wait (S:7278-7280), and nothing else orders the writer's weak remote store before the reader's weak load: they conflict and race (S:7116-7119).
 grid 2
 block 2

@@ -4,8 +4,6 @@ defaultTargets = ["Lachesis"]
 
 [leanOptions]
 pp.unicode.fun = true
-# Some rounding proofs need more than Lean 4.37's default recursion depth of 512.
-maxRecDepth = 4096
 
 [[require]]
 name = "mathlib"

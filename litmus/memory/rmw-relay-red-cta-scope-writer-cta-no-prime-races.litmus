@@ -2,7 +2,7 @@ name A .cta-scope red relay in the writer's CTA without Q's unsynchronized prime
 records PTX S:7099-7108, S:7116-7119, S:7247-7257, S:7278-7280; twin of memory/rmw-relay-red-cta-scope-writer-cta-stale (T1482 rows red_pw_wgdg_q, red_pw_wgdg_qf) without Q's unsynchronized prime
 status PTX: O's red.relaxed.cta in CTA 0 is morally strong with X's .gpu red in CTA 0 but not with Q's .gpu acquire in CTA 1 (S:7099-7108), so no observation reaches Q (S:7247-7257) and both c and d race (S:7116-7119), bad.
 note Repaired twin of memory/rmw-relay-red-cta-scope-writer-cta-stale (kept unchanged as it holds T1482's unsynchronized cache prime of d), leaving only the .cta relay scope fault.
-expect bad
+expect bad [race]
 grid 2
 block 64
 decl .global .u32 d;

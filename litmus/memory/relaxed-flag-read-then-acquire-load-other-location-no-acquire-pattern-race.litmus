@@ -2,7 +2,7 @@ name T0 stores data, fence.acq_rel.gpu, then st.relaxed.gpu the flag; T1 in anot
 records PTX S:7174-7194, S:7116-7119
 status PTX: every acquire pattern on M ends in an acquire operation on M or an acquire fence (S:7174-7194); ld.relaxed [flag]; ld.acquire [z] is none for the flag, so T0's release fence synchronizes with nothing and T0's weak store of data and T1's weak load race (S:7116-7119)
 note The twin with fence.acq_rel.gpu in place of the ld.acquire [z] is clean by S:7184-7186 (run, not added). The wrong reading it separates: an acquire read after a relaxed read of another location makes that read an acquire pattern.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 data;
 decl .global .u32 z;

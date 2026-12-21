@@ -441,7 +441,12 @@ theorem own_dom {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
   obtain ⟨i, j, rr, rfl, -, -, hsh⟩ := own_shape hn hph he
   rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
     ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
-  · cases x <;> simp [Ev.Data] at hd <;> simp [Exec.tcgen05, he]
+  · cases x <;> simp [Ev.Data] at hd
+    all_goals first
+      | (simp [Exec.tcgen05, he]; done)
+      | (rename_i a
+         obtain ⟨_, op⟩ := a
+         rcases hd.2 with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩ <;> simp [Exec.tcgen05, he])
   all_goals simp [Exec.tcgen05, he]
 
 /-- Two of a thread's events at increasing positions are `CausalPo`-ordered. -/

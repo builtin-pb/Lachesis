@@ -2,7 +2,7 @@ name Reader's thread restricted release fence.release.sync_restrict::shared::cta
 records T815 (arm 6); hardware/index/proxies-remote.md:10; L1838 DSS2824
 status HW0 cal., delay? · B H: 0 overtaken of 2.73G words on B300 (8.66-8.69% unfenced) and 0 on H200 (0.34-0.43% unfenced)
 note Placement kept: two-CTA cluster, rank 0 refills rank 1's tile behind PTX's restricted acquire proxy fence, rank 1 loads tile, runs the non-proxy thread fence.release.sync_restrict::shared::cta.cluster and arrives .relaxed.cluster on rank 0's empty. Bad: fence.release.sync_restrict::shared::cta.cluster is a thread release fence, not a proxy fence (S:26985, S:27046-27066), so PTX gives no generic-to-async proxy order and the generic read races with the async bulk refill.
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 decl .global .align 16 .u32 src0[4];

@@ -3,7 +3,7 @@ records PTX S:5611-5614, S:7506-7533. Variation on mlc-ai/tx-verify#9 arm 2.
 status PTX (branch variation unmeasured)
 note CO, ptxas 12.9, 13.0–13.3 for sm_80, sm_90a, sm_100a, sm_103a, .version 8.8. One thread per CTA in one .entry, branching on %ctaid.x. The first body alone gives the same order. STG to y precedes the first use of the load and the predicated STS. No hardware run of the variant.
 note Both arms lead to the same publication in the PTX control flow. With x zero, T0 goes directly to the publication. Only an odd x can enter the other arm, which reaches the failing instruction but has no successful step at it. T1 copies y to x as in the original. This checks independent issue past a failure when no ordinary path can step that very line.
-expect bad
+expect bad [undefined]
 grid 2
 decl .global .u8 x;
 decl .global .u8 y;

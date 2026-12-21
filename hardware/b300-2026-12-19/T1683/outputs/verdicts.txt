@@ -1,0 +1,276 @@
+## ptxas 13.3.73
+g4-u8: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+g4-u8: PRED g4-u8: 0 of 5160960 bytes differ from the reading over 140 rows (0 rows differ)
+g4-u8: CREDITS g4-u8: 140 of 140 rows exact
+g4-u8: ALT g4-u8 no-padding(pitch=rowBytes) refuted in 56 of 56 distinguishing rows (9856 bytes differ in all)
+g4-u8: ALT g4-u8 rows-in-ascending-y refuted in 60 of 60 distinguishing rows (8160 bytes differ in all)
+g4-u8: ALT g4-u8 swizzle-relative-to-dst refuted in 49 of 49 distinguishing rows (7464 bytes differ in all)
+g4-u8: VERDICT g4-u8 PASS
+g4-u8: exit 0
+g4-bf16: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+g4-bf16: PRED g4-bf16: 0 of 5160960 bytes differ from the reading over 140 rows (0 rows differ)
+g4-bf16: CREDITS g4-bf16: 140 of 140 rows exact
+g4-bf16: ALT g4-bf16 no-padding(pitch=rowBytes) refuted in 56 of 56 distinguishing rows (9856 bytes differ in all)
+g4-bf16: ALT g4-bf16 rows-in-ascending-y refuted in 60 of 60 distinguishing rows (8160 bytes differ in all)
+g4-bf16: ALT g4-bf16 swizzle-relative-to-dst refuted in 49 of 49 distinguishing rows (7464 bytes differ in all)
+g4-bf16: VERDICT g4-bf16 PASS
+g4-bf16: exit 0
+g4-u32: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+g4-u32: PRED g4-u32: 0 of 5160960 bytes differ from the reading over 140 rows (0 rows differ)
+g4-u32: CREDITS g4-u32: 140 of 140 rows exact
+g4-u32: ALT g4-u32 no-padding(pitch=rowBytes) refuted in 56 of 56 distinguishing rows (9856 bytes differ in all)
+g4-u32: ALT g4-u32 rows-in-ascending-y refuted in 60 of 60 distinguishing rows (8160 bytes differ in all)
+g4-u32: ALT g4-u32 swizzle-relative-to-dst refuted in 49 of 49 distinguishing rows (7464 bytes differ in all)
+g4-u32: VERDICT g4-u32 PASS
+g4-u32: exit 0
+i2c-4d: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+i2c-4d: PRED i2c-4d: 0 of 626688 bytes differ from the reading over 17 rows (0 rows differ)
+i2c-4d: CREDITS i2c-4d: 17 of 17 rows exact
+i2c-4d: ALT i2c-4d box-bounds-accessed-pixel refuted in 12 of 12 distinguishing rows (53900 bytes differ in all)
+i2c-4d: ALT i2c-4d corner-arrays-in-DHW-order refuted in 4 of 4 distinguishing rows (20488 bytes differ in all)
+i2c-4d: ALT i2c-4d dense-rows(pitch=cpp*2) refuted in 3 of 3 distinguishing rows (7508 bytes differ in all)
+i2c-4d: ALT i2c-4d no-crossing-into-next-image refuted in 10 of 10 distinguishing rows (28367 bytes differ in all)
+i2c-4d: ALT i2c-4d offset-times-traversal-stride refuted in 5 of 5 distinguishing rows (14451 bytes differ in all)
+i2c-4d: ALT i2c-4d swizzle-relative-to-dst refuted in 2 of 2 distinguishing rows (5248 bytes differ in all)
+i2c-4d: ALT i2c-4d upper-corner-inclusive(last=S+hi) refuted in 13 of 13 distinguishing rows (54683 bytes differ in all)
+i2c-4d: ALT i2c-4d wrap-keeps-stride-phase refuted in 1 of 1 distinguishing rows (3200 bytes differ in all)
+i2c-4d: ALT i2c-4d wrap-to-start-coordinate refuted in 8 of 8 distinguishing rows (39260 bytes differ in all)
+i2c-4d: VERDICT i2c-4d PASS
+i2c-4d: exit 0
+i2c-5d: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+i2c-5d: PRED i2c-5d: 0 of 184320 bytes differ from the reading over 5 rows (0 rows differ)
+i2c-5d: CREDITS i2c-5d: 5 of 5 rows exact
+i2c-5d: ALT i2c-5d box-bounds-accessed-pixel refuted in 2 of 2 distinguishing rows (4816 bytes differ in all)
+i2c-5d: ALT i2c-5d corner-arrays-in-DHW-order refuted in 1 of 1 distinguishing rows (4050 bytes differ in all)
+i2c-5d: ALT i2c-5d dense-rows(pitch=cpp*2) refuted in 3 of 3 distinguishing rows (15534 bytes differ in all)
+i2c-5d: ALT i2c-5d no-crossing-into-next-image refuted in 2 of 2 distinguishing rows (4204 bytes differ in all)
+i2c-5d: ALT i2c-5d offset-times-traversal-stride refuted in 2 of 2 distinguishing rows (1632 bytes differ in all)
+i2c-5d: ALT i2c-5d swizzle-relative-to-dst NOT separated (no row distinguishes it)
+i2c-5d: ALT i2c-5d upper-corner-inclusive(last=S+hi) refuted in 5 of 5 distinguishing rows (9504 bytes differ in all)
+i2c-5d: ALT i2c-5d wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+i2c-5d: ALT i2c-5d wrap-to-start-coordinate refuted in 3 of 3 distinguishing rows (4463 bytes differ in all)
+i2c-5d: VERDICT i2c-5d PASS
+i2c-5d: exit 0
+st-4d: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d: PRED st-4d: 0 of 97280 bytes differ from the reading over 4 rows (0 rows differ)
+st-4d: ALT st-4d box-bounds-accessed-pixel NOT separated (no row distinguishes it)
+st-4d: ALT st-4d corner-arrays-in-DHW-order NOT separated (no row distinguishes it)
+st-4d: ALT st-4d dense-rows(pitch=cpp*2) refuted in 2 of 2 distinguishing rows (5568 bytes differ in all)
+st-4d: ALT st-4d no-crossing-into-next-image refuted in 4 of 4 distinguishing rows (14089 bytes differ in all)
+st-4d: ALT st-4d offset-times-traversal-stride NOT separated (no row distinguishes it)
+st-4d: ALT st-4d swizzle-relative-to-dst NOT separated (no row distinguishes it)
+st-4d: ALT st-4d upper-corner-inclusive(last=S+hi) refuted in 3 of 3 distinguishing rows (14302 bytes differ in all)
+st-4d: ALT st-4d wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+st-4d: ALT st-4d wrap-to-start-coordinate refuted in 3 of 3 distinguishing rows (16634 bytes differ in all)
+st-4d: VERDICT st-4d PASS
+st-4d: exit 0
+st-5d: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-5d: PRED st-5d: 0 of 64768 bytes differ from the reading over 2 rows (0 rows differ)
+st-5d: ALT st-5d box-bounds-accessed-pixel NOT separated (no row distinguishes it)
+st-5d: ALT st-5d corner-arrays-in-DHW-order NOT separated (no row distinguishes it)
+st-5d: ALT st-5d dense-rows(pitch=cpp*2) NOT separated (no row distinguishes it)
+st-5d: ALT st-5d no-crossing-into-next-image NOT separated (no row distinguishes it)
+st-5d: ALT st-5d offset-times-traversal-stride NOT separated (no row distinguishes it)
+st-5d: ALT st-5d swizzle-relative-to-dst NOT separated (no row distinguishes it)
+st-5d: ALT st-5d upper-corner-inclusive(last=S+hi) refuted in 1 of 1 distinguishing rows (3774 bytes differ in all)
+st-5d: ALT st-5d wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+st-5d: ALT st-5d wrap-to-start-coordinate refuted in 1 of 1 distinguishing rows (5302 bytes differ in all)
+st-5d: VERDICT st-5d PASS
+st-5d: exit 0
+st-4d-zero-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-zero-ctl: PRED st-4d-zero-ctl: 0 of 24320 bytes differ from the reading over 1 rows (0 rows differ)
+st-4d-zero-ctl: ALT st-4d-zero-ctl box-bounds-accessed-pixel NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl corner-arrays-in-DHW-order NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl dense-rows(pitch=cpp*2) refuted in 1 of 1 distinguishing rows (320 bytes differ in all)
+st-4d-zero-ctl: ALT st-4d-zero-ctl no-crossing-into-next-image NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl offset-times-traversal-stride NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl swizzle-relative-to-dst NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl upper-corner-inclusive(last=S+hi) NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl wrap-to-start-coordinate NOT separated (no row distinguishes it)
+st-4d-zero-ctl: VERDICT st-4d-zero-ctl PASS
+st-4d-zero-ctl: exit 0
+st-4d-hi-2-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-hi-2-ctl: PRED st-4d-hi-2-ctl: 0 of 24320 bytes differ from the reading over 1 rows (0 rows differ)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl box-bounds-accessed-pixel NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl corner-arrays-in-DHW-order NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl dense-rows(pitch=cpp*2) refuted in 1 of 1 distinguishing rows (320 bytes differ in all)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl no-crossing-into-next-image NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl offset-times-traversal-stride NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl swizzle-relative-to-dst NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl upper-corner-inclusive(last=S+hi) refuted in 1 of 1 distinguishing rows (128 bytes differ in all)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl wrap-to-start-coordinate NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: VERDICT st-4d-hi-2-ctl PASS
+st-4d-hi-2-ctl: exit 0
+st-4d-lo1-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-lo1-ctl: PRED st-4d-lo1-ctl: 0 of 24320 bytes differ from the reading over 1 rows (0 rows differ)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl box-bounds-accessed-pixel NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl corner-arrays-in-DHW-order NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl dense-rows(pitch=cpp*2) refuted in 1 of 1 distinguishing rows (320 bytes differ in all)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl no-crossing-into-next-image NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl offset-times-traversal-stride NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl swizzle-relative-to-dst NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl upper-corner-inclusive(last=S+hi) NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl wrap-to-start-coordinate NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: VERDICT st-4d-lo1-ctl PASS
+st-4d-lo1-ctl: exit 0
+st-4d-neg-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-neg-ctl: CUDA error an illegal instruction was encountered at hardware/tests/tma-modes/test.cu:165 (q)
+st-4d-neg-ctl: VERDICT st-4d-neg-ctl FAIL cuda-error
+st-4d-neg-ctl: exit 3
+st-4d-neg: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-neg: CUDA error an illegal instruction was encountered at hardware/tests/tma-modes/test.cu:165 (q)
+st-4d-neg: VERDICT st-4d-neg FAIL cuda-error
+st-4d-neg: exit 3
+st-4d-upper-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-upper-ctl: CUDA error an illegal instruction was encountered at hardware/tests/tma-modes/test.cu:165 (q)
+st-4d-upper-ctl: VERDICT st-4d-upper-ctl FAIL cuda-error
+st-4d-upper-ctl: exit 3
+st-4d-upper: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-upper: CUDA error an illegal instruction was encountered at hardware/tests/tma-modes/test.cu:165 (q)
+st-4d-upper: VERDICT st-4d-upper FAIL cuda-error
+st-4d-upper: exit 3
+st-4d-loH-1-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-loH-1-ctl: CUDA error an illegal instruction was encountered at hardware/tests/tma-modes/test.cu:165 (q)
+st-4d-loH-1-ctl: VERDICT st-4d-loH-1-ctl FAIL cuda-error
+st-4d-loH-1-ctl: exit 3
+## ptxas 12.9.86
+g4-u8: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+g4-u8: PRED g4-u8: 0 of 5160960 bytes differ from the reading over 140 rows (0 rows differ)
+g4-u8: CREDITS g4-u8: 140 of 140 rows exact
+g4-u8: ALT g4-u8 no-padding(pitch=rowBytes) refuted in 56 of 56 distinguishing rows (9856 bytes differ in all)
+g4-u8: ALT g4-u8 rows-in-ascending-y refuted in 60 of 60 distinguishing rows (8160 bytes differ in all)
+g4-u8: ALT g4-u8 swizzle-relative-to-dst refuted in 49 of 49 distinguishing rows (7464 bytes differ in all)
+g4-u8: VERDICT g4-u8 PASS
+g4-u8: exit 0
+g4-bf16: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+g4-bf16: PRED g4-bf16: 0 of 5160960 bytes differ from the reading over 140 rows (0 rows differ)
+g4-bf16: CREDITS g4-bf16: 140 of 140 rows exact
+g4-bf16: ALT g4-bf16 no-padding(pitch=rowBytes) refuted in 56 of 56 distinguishing rows (9856 bytes differ in all)
+g4-bf16: ALT g4-bf16 rows-in-ascending-y refuted in 60 of 60 distinguishing rows (8160 bytes differ in all)
+g4-bf16: ALT g4-bf16 swizzle-relative-to-dst refuted in 49 of 49 distinguishing rows (7464 bytes differ in all)
+g4-bf16: VERDICT g4-bf16 PASS
+g4-bf16: exit 0
+g4-u32: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+g4-u32: PRED g4-u32: 0 of 5160960 bytes differ from the reading over 140 rows (0 rows differ)
+g4-u32: CREDITS g4-u32: 140 of 140 rows exact
+g4-u32: ALT g4-u32 no-padding(pitch=rowBytes) refuted in 56 of 56 distinguishing rows (9856 bytes differ in all)
+g4-u32: ALT g4-u32 rows-in-ascending-y refuted in 60 of 60 distinguishing rows (8160 bytes differ in all)
+g4-u32: ALT g4-u32 swizzle-relative-to-dst refuted in 49 of 49 distinguishing rows (7464 bytes differ in all)
+g4-u32: VERDICT g4-u32 PASS
+g4-u32: exit 0
+i2c-4d: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+i2c-4d: PRED i2c-4d: 0 of 626688 bytes differ from the reading over 17 rows (0 rows differ)
+i2c-4d: CREDITS i2c-4d: 17 of 17 rows exact
+i2c-4d: ALT i2c-4d box-bounds-accessed-pixel refuted in 12 of 12 distinguishing rows (53900 bytes differ in all)
+i2c-4d: ALT i2c-4d corner-arrays-in-DHW-order refuted in 4 of 4 distinguishing rows (20488 bytes differ in all)
+i2c-4d: ALT i2c-4d dense-rows(pitch=cpp*2) refuted in 3 of 3 distinguishing rows (7508 bytes differ in all)
+i2c-4d: ALT i2c-4d no-crossing-into-next-image refuted in 10 of 10 distinguishing rows (28367 bytes differ in all)
+i2c-4d: ALT i2c-4d offset-times-traversal-stride refuted in 5 of 5 distinguishing rows (14451 bytes differ in all)
+i2c-4d: ALT i2c-4d swizzle-relative-to-dst refuted in 2 of 2 distinguishing rows (5248 bytes differ in all)
+i2c-4d: ALT i2c-4d upper-corner-inclusive(last=S+hi) refuted in 13 of 13 distinguishing rows (54683 bytes differ in all)
+i2c-4d: ALT i2c-4d wrap-keeps-stride-phase refuted in 1 of 1 distinguishing rows (3200 bytes differ in all)
+i2c-4d: ALT i2c-4d wrap-to-start-coordinate refuted in 8 of 8 distinguishing rows (39260 bytes differ in all)
+i2c-4d: VERDICT i2c-4d PASS
+i2c-4d: exit 0
+i2c-5d: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+i2c-5d: PRED i2c-5d: 0 of 184320 bytes differ from the reading over 5 rows (0 rows differ)
+i2c-5d: CREDITS i2c-5d: 5 of 5 rows exact
+i2c-5d: ALT i2c-5d box-bounds-accessed-pixel refuted in 2 of 2 distinguishing rows (4816 bytes differ in all)
+i2c-5d: ALT i2c-5d corner-arrays-in-DHW-order refuted in 1 of 1 distinguishing rows (4050 bytes differ in all)
+i2c-5d: ALT i2c-5d dense-rows(pitch=cpp*2) refuted in 3 of 3 distinguishing rows (15534 bytes differ in all)
+i2c-5d: ALT i2c-5d no-crossing-into-next-image refuted in 2 of 2 distinguishing rows (4204 bytes differ in all)
+i2c-5d: ALT i2c-5d offset-times-traversal-stride refuted in 2 of 2 distinguishing rows (1632 bytes differ in all)
+i2c-5d: ALT i2c-5d swizzle-relative-to-dst NOT separated (no row distinguishes it)
+i2c-5d: ALT i2c-5d upper-corner-inclusive(last=S+hi) refuted in 5 of 5 distinguishing rows (9504 bytes differ in all)
+i2c-5d: ALT i2c-5d wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+i2c-5d: ALT i2c-5d wrap-to-start-coordinate refuted in 3 of 3 distinguishing rows (4463 bytes differ in all)
+i2c-5d: VERDICT i2c-5d PASS
+i2c-5d: exit 0
+st-4d: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d: PRED st-4d: 0 of 97280 bytes differ from the reading over 4 rows (0 rows differ)
+st-4d: ALT st-4d box-bounds-accessed-pixel NOT separated (no row distinguishes it)
+st-4d: ALT st-4d corner-arrays-in-DHW-order NOT separated (no row distinguishes it)
+st-4d: ALT st-4d dense-rows(pitch=cpp*2) refuted in 2 of 2 distinguishing rows (5568 bytes differ in all)
+st-4d: ALT st-4d no-crossing-into-next-image refuted in 4 of 4 distinguishing rows (14089 bytes differ in all)
+st-4d: ALT st-4d offset-times-traversal-stride NOT separated (no row distinguishes it)
+st-4d: ALT st-4d swizzle-relative-to-dst NOT separated (no row distinguishes it)
+st-4d: ALT st-4d upper-corner-inclusive(last=S+hi) refuted in 3 of 3 distinguishing rows (14302 bytes differ in all)
+st-4d: ALT st-4d wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+st-4d: ALT st-4d wrap-to-start-coordinate refuted in 3 of 3 distinguishing rows (16634 bytes differ in all)
+st-4d: VERDICT st-4d PASS
+st-4d: exit 0
+st-5d: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-5d: PRED st-5d: 0 of 64768 bytes differ from the reading over 2 rows (0 rows differ)
+st-5d: ALT st-5d box-bounds-accessed-pixel NOT separated (no row distinguishes it)
+st-5d: ALT st-5d corner-arrays-in-DHW-order NOT separated (no row distinguishes it)
+st-5d: ALT st-5d dense-rows(pitch=cpp*2) NOT separated (no row distinguishes it)
+st-5d: ALT st-5d no-crossing-into-next-image NOT separated (no row distinguishes it)
+st-5d: ALT st-5d offset-times-traversal-stride NOT separated (no row distinguishes it)
+st-5d: ALT st-5d swizzle-relative-to-dst NOT separated (no row distinguishes it)
+st-5d: ALT st-5d upper-corner-inclusive(last=S+hi) refuted in 1 of 1 distinguishing rows (3774 bytes differ in all)
+st-5d: ALT st-5d wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+st-5d: ALT st-5d wrap-to-start-coordinate refuted in 1 of 1 distinguishing rows (5302 bytes differ in all)
+st-5d: VERDICT st-5d PASS
+st-5d: exit 0
+st-4d-zero-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-zero-ctl: PRED st-4d-zero-ctl: 0 of 24320 bytes differ from the reading over 1 rows (0 rows differ)
+st-4d-zero-ctl: ALT st-4d-zero-ctl box-bounds-accessed-pixel NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl corner-arrays-in-DHW-order NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl dense-rows(pitch=cpp*2) refuted in 1 of 1 distinguishing rows (320 bytes differ in all)
+st-4d-zero-ctl: ALT st-4d-zero-ctl no-crossing-into-next-image NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl offset-times-traversal-stride NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl swizzle-relative-to-dst NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl upper-corner-inclusive(last=S+hi) NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+st-4d-zero-ctl: ALT st-4d-zero-ctl wrap-to-start-coordinate NOT separated (no row distinguishes it)
+st-4d-zero-ctl: VERDICT st-4d-zero-ctl PASS
+st-4d-zero-ctl: exit 0
+st-4d-hi-2-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-hi-2-ctl: PRED st-4d-hi-2-ctl: 0 of 24320 bytes differ from the reading over 1 rows (0 rows differ)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl box-bounds-accessed-pixel NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl corner-arrays-in-DHW-order NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl dense-rows(pitch=cpp*2) refuted in 1 of 1 distinguishing rows (320 bytes differ in all)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl no-crossing-into-next-image NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl offset-times-traversal-stride NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl swizzle-relative-to-dst NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl upper-corner-inclusive(last=S+hi) refuted in 1 of 1 distinguishing rows (128 bytes differ in all)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: ALT st-4d-hi-2-ctl wrap-to-start-coordinate NOT separated (no row distinguishes it)
+st-4d-hi-2-ctl: VERDICT st-4d-hi-2-ctl PASS
+st-4d-hi-2-ctl: exit 0
+st-4d-lo1-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-lo1-ctl: PRED st-4d-lo1-ctl: 0 of 24320 bytes differ from the reading over 1 rows (0 rows differ)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl box-bounds-accessed-pixel NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl corner-arrays-in-DHW-order NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl dense-rows(pitch=cpp*2) refuted in 1 of 1 distinguishing rows (320 bytes differ in all)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl no-crossing-into-next-image NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl offset-times-traversal-stride NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl swizzle-relative-to-dst NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl upper-corner-inclusive(last=S+hi) NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl wrap-keeps-stride-phase NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: ALT st-4d-lo1-ctl wrap-to-start-coordinate NOT separated (no row distinguishes it)
+st-4d-lo1-ctl: VERDICT st-4d-lo1-ctl PASS
+st-4d-lo1-ctl: exit 0
+st-4d-neg-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-neg-ctl: CUDA error an illegal instruction was encountered at hardware/tests/tma-modes/test.cu:165 (q)
+st-4d-neg-ctl: VERDICT st-4d-neg-ctl FAIL cuda-error
+st-4d-neg-ctl: exit 3
+st-4d-neg: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-neg: CUDA error an illegal instruction was encountered at hardware/tests/tma-modes/test.cu:165 (q)
+st-4d-neg: VERDICT st-4d-neg FAIL cuda-error
+st-4d-neg: exit 3
+st-4d-upper-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-upper-ctl: CUDA error an illegal instruction was encountered at hardware/tests/tma-modes/test.cu:165 (q)
+st-4d-upper-ctl: VERDICT st-4d-upper-ctl FAIL cuda-error
+st-4d-upper-ctl: exit 3
+st-4d-upper: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-upper: CUDA error an illegal instruction was encountered at hardware/tests/tma-modes/test.cu:165 (q)
+st-4d-upper: VERDICT st-4d-upper FAIL cuda-error
+st-4d-upper: exit 3
+st-4d-loH-1-ctl: device NVIDIA B300 SXM6 AC cc 10.3 driver 13050
+st-4d-loH-1-ctl: CUDA error an illegal instruction was encountered at hardware/tests/tma-modes/test.cu:165 (q)
+st-4d-loH-1-ctl: VERDICT st-4d-loH-1-ctl FAIL cuda-error
+st-4d-loH-1-ctl: exit 3

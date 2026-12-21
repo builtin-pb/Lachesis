@@ -4,7 +4,7 @@ status HW+ B A; PTX S:26706-26707 (bar.arrive does not wait), S:7273-7274 (only 
 note Census I3. The record's shared word, its setup barrier and its closing barrier are dropped: a global word starts at zero (S:4179-4181). Pair: I3a. The program races (PTX): bad or the outcome admitted.
 note The record's bar.arrive and bar.sync (the .aligned forms, run by whole warps) are spelled barrier.arrive and barrier.sync here: each warp has one listed lane, its others unlisted, so not launched, and the .aligned forms made the program bad(synchronization) (a check runs/explain-I3a.out); the non-aligned forms keep the round's count, 64.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): barrier.arrive synchronizes with barrier.sync, not the reverse (S:7273-7274), and does not wait (S:26706-26707), so in every run thread 0's load of x after its arrive and thread 32's store before its sync conflict unordered: a data race (S:7116-7119).
 block 64
 decl .global .u32 x;

@@ -3,7 +3,7 @@ records T1474 (hardware/b300-2026-12-09/T1474/README.md: the warp rows are compi
 status PTX (S:7116-7119: without the head bar.warp.sync the elected lane's next store and the other lane's load are unordered conflicting accesses; T1474's warp rows are compiler-ordered, so no row exhibits this race)
 note The loop form's race at n = 2, written out: nothing orders lane 1's first load before lane 0's store of 2 (the second elect.sync orders no memory). A data race (S:7116-7119). Bad. The outcome shown: the first load returns 2.
 note Simplifications as in the loop form.
-expect bad
+expect bad [race]
 block 2
 local .shared .align 4 .u32 d;
 thread 0 1

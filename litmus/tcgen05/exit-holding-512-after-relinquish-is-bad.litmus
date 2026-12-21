@@ -5,7 +5,7 @@ note One uniform warp (lane 0 here) allocates 512 columns, relinquishes the allo
 note Expectation bad. Outcome: the base read (0).
 note PTX basis of bad: the dealloc-before-exit rule (S:41464-41465); relinquish_alloc_permit only gives up the right to allocate (S:41509-41512), it frees nothing.
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091).
-expect bad
+expect bad [leak]
 block 32
 local .shared .align 4 .b32 taddr;
 thread 0 0

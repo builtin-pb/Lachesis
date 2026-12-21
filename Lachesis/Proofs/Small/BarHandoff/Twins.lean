@@ -1577,7 +1577,7 @@ include hd
 theorem to_bar (th : T2D) : ∃ s, Run (L2D.env d th.1 th.2) (L2D.env d th.1 th.2).start (recs th) s := by
   have hD := KDecoded.is_of BarHandoff.decoded hd
   have hk := KLaunch.kenv L2D d th.1 th.2
-  let vals := sregOf (L2D.clusters) L2D.block th.1 (L2D.env d th.1 th.2)
+  let vals := sregOf (L2D.clusters) L2D.block L2D.gridid th.1 (L2D.env d th.1 th.2)
   have hv : vals (.tid .x) = th.2 % 32 := rfl
   have hs : (L2D.env d th.1 th.2).bytes (.sp .shared) 4 4 ((L2D.env d th.1 th.2).window + 1024) = some s4 := by
     rw [cta th]; exact bytes_s decoded_s hd L2D th.2

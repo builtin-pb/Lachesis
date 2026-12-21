@@ -2,7 +2,7 @@ name Lanes 0 and 1 execute bar.warp.sync 0x2 (lane 0 outside its own membermask)
 records PTX S:26859; F-collectives-2 (hardware/ledger/decided.md:6)
 status PTX (S:26859: the behavior of bar.warp.sync is undefined if the executing thread is not in the membermask; hardware/ledger/decided.md:6 F-collectives-2: bar.warp.sync outside its mask is Bad). No hardware record ran bar.warp.sync outside its mask (T433 ran shuffles only)
 note Sibling of collectives/shfl-idx-executing-lane-outside-mask for bar.warp.sync: lane 0 executes bar.warp.sync with mask 0x2, which omits bit 0.
-expect bad
+expect bad [undefined]
 block 2
 decl .global .u32 y;
 thread 0 0

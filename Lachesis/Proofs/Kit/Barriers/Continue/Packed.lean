@@ -8,7 +8,7 @@ open Front Exec.Protocol
 def Layout.Packed (layout : Layout) (m : Tmap) :=
   m.axes.length = layout.dimensions ∧
   (∀ a ∈ m.axes.head?, a.box * a.stride = 128) ∧ (∀ a ∈ m.axes, a.step = 1) ∧
-  128 * (m.axes.tail.map Axis.box).prod = layout.bytes
+  128 * (m.axes.tail.map Axis.box).prod = layout.bytes ∧ m.im2col = none
 
 def Layout.Supplied (layout : Layout) (ℓ : KLaunch) :=
   ∀ addr ∈ layout.descriptors, ∃ m, ℓ.maps.lookup addr = some m ∧ layout.Packed m ∧
@@ -52,7 +52,7 @@ theorem bytes (valid : m.Ok) (base : (ℓ.allocLoc 16 m.base).isSome)
   have hb : m.base%16 = 0 := by
     by_contra h
     simp [KLaunch.allocLoc,h] at base
-  obtain ⟨len,width,unit,extent⟩ := packed
+  obtain ⟨len,width,unit,extent,-⟩ := packed
   have align := aligned (tail := tail) (axes := m.axes.tail) (List.all_eq_true.mpr fun a ha =>
     decide_eq_true (of_decide_eq_true (List.all_eq_true.mp valid.2.2.1 a ha)).2)
   obtain ⟨a,as,ha⟩ : ∃ a as, m.axes = a::as := by

@@ -1,0 +1,212 @@
+DEVICE NVIDIA B300 SXM6 AC cc 10.3
+PREDICTOR_SELFCHECK OK
+BASELINE kind=f16 sel=0 all-0b0100 off=0
+PLACEMENT kind=f16 sel=0 columns_read={256} rows_x_chunks_with_one_source=1024/1024 none=0 several=0 nibbles_inert=7168 nibbles_irregular=0 formula_match=1024/1024 MATCH
+MAP kind=f16 sel=0 row=0 c0:(lane 0,col 256,nib 0) c1:(lane 0,col 256,nib 1) c2:(lane 0,col 256,nib 2) c3:(lane 0,col 256,nib 3) c4:(lane 8,col 256,nib 0) c5:(lane 8,col 256,nib 1) c6:(lane 8,col 256,nib 2) c7:(lane 8,col 256,nib 3)
+MAP kind=f16 sel=0 row=7 c0:(lane 7,col 256,nib 0) c1:(lane 7,col 256,nib 1) c2:(lane 7,col 256,nib 2) c3:(lane 7,col 256,nib 3) c4:(lane 15,col 256,nib 0) c5:(lane 15,col 256,nib 1) c6:(lane 15,col 256,nib 2) c7:(lane 15,col 256,nib 3)
+MAP kind=f16 sel=0 row=8 c0:(lane 0,col 256,nib 4) c1:(lane 0,col 256,nib 5) c2:(lane 0,col 256,nib 6) c3:(lane 0,col 256,nib 7) c4:(lane 8,col 256,nib 4) c5:(lane 8,col 256,nib 5) c6:(lane 8,col 256,nib 6) c7:(lane 8,col 256,nib 7)
+MAP kind=f16 sel=0 row=16 c0:(lane 16,col 256,nib 0) c1:(lane 16,col 256,nib 1) c2:(lane 16,col 256,nib 2) c3:(lane 16,col 256,nib 3) c4:(lane 24,col 256,nib 0) c5:(lane 24,col 256,nib 1) c6:(lane 24,col 256,nib 2) c7:(lane 24,col 256,nib 3)
+BASELINE kind=f16 sel=1 all-0b0100 off=0
+PLACEMENT kind=f16 sel=1 columns_read={257} rows_x_chunks_with_one_source=1024/1024 none=0 several=0 nibbles_inert=7168 nibbles_irregular=0 formula_match=1024/1024 MATCH
+MAP kind=f16 sel=1 row=0 c0:(lane 0,col 257,nib 0) c1:(lane 0,col 257,nib 1) c2:(lane 0,col 257,nib 2) c3:(lane 0,col 257,nib 3) c4:(lane 8,col 257,nib 0) c5:(lane 8,col 257,nib 1) c6:(lane 8,col 257,nib 2) c7:(lane 8,col 257,nib 3)
+MAP kind=f16 sel=1 row=7 c0:(lane 7,col 257,nib 0) c1:(lane 7,col 257,nib 1) c2:(lane 7,col 257,nib 2) c3:(lane 7,col 257,nib 3) c4:(lane 15,col 257,nib 0) c5:(lane 15,col 257,nib 1) c6:(lane 15,col 257,nib 2) c7:(lane 15,col 257,nib 3)
+MAP kind=f16 sel=1 row=8 c0:(lane 0,col 257,nib 4) c1:(lane 0,col 257,nib 5) c2:(lane 0,col 257,nib 6) c3:(lane 0,col 257,nib 7) c4:(lane 8,col 257,nib 4) c5:(lane 8,col 257,nib 5) c6:(lane 8,col 257,nib 6) c7:(lane 8,col 257,nib 7)
+MAP kind=f16 sel=1 row=16 c0:(lane 16,col 257,nib 0) c1:(lane 16,col 257,nib 1) c2:(lane 16,col 257,nib 2) c3:(lane 16,col 257,nib 3) c4:(lane 24,col 257,nib 0) c5:(lane 24,col 257,nib 1) c6:(lane 24,col 257,nib 2) c7:(lane 24,col 257,nib 3)
+ORDER kind=f16 value=0x4 reading=(0,1) chunks=147 match=147 observed: (0,1)x147 MATCH
+ORDER kind=f16 value=0x8 reading=(0,2) chunks=147 match=147 observed: (0,2)x147 MATCH
+ORDER kind=f16 value=0xC reading=(0,3) chunks=146 match=146 observed: (0,3)x146 MATCH
+ORDER kind=f16 value=0x9 reading=(1,2) chunks=146 match=146 observed: (1,2)x146 MATCH
+ORDER kind=f16 value=0xD reading=(1,3) chunks=146 match=146 observed: (1,3)x146 MATCH
+ORDER kind=f16 value=0x6 reading=(2,1) chunks=146 match=146 observed: (2,1)x146 MATCH
+ORDER kind=f16 value=0xE reading=(2,3) chunks=146 match=146 observed: (2,3)x146 MATCH
+VERDICT place-f16 PASS (launches 16387)
+exit place-f16 0
+DEVICE NVIDIA B300 SXM6 AC cc 10.3
+PREDICTOR_SELFCHECK OK
+BASELINE kind=tf32 sel=0 all-0b0100 off=0
+PLACEMENT kind=tf32 sel=0 columns_read={256} rows_x_chunks_with_one_source=1024/1024 none=0 several=0 nibbles_inert=7168 nibbles_irregular=0 formula_match=1024/1024 MATCH
+MAP kind=tf32 sel=0 row=0 c0:(lane 0,col 256,nib 0) c1:(lane 0,col 256,nib 1) c2:(lane 0,col 256,nib 2) c3:(lane 0,col 256,nib 3) c4:(lane 8,col 256,nib 0) c5:(lane 8,col 256,nib 1) c6:(lane 8,col 256,nib 2) c7:(lane 8,col 256,nib 3)
+MAP kind=tf32 sel=0 row=7 c0:(lane 7,col 256,nib 0) c1:(lane 7,col 256,nib 1) c2:(lane 7,col 256,nib 2) c3:(lane 7,col 256,nib 3) c4:(lane 15,col 256,nib 0) c5:(lane 15,col 256,nib 1) c6:(lane 15,col 256,nib 2) c7:(lane 15,col 256,nib 3)
+MAP kind=tf32 sel=0 row=8 c0:(lane 0,col 256,nib 4) c1:(lane 0,col 256,nib 5) c2:(lane 0,col 256,nib 6) c3:(lane 0,col 256,nib 7) c4:(lane 8,col 256,nib 4) c5:(lane 8,col 256,nib 5) c6:(lane 8,col 256,nib 6) c7:(lane 8,col 256,nib 7)
+MAP kind=tf32 sel=0 row=16 c0:(lane 16,col 256,nib 0) c1:(lane 16,col 256,nib 1) c2:(lane 16,col 256,nib 2) c3:(lane 16,col 256,nib 3) c4:(lane 24,col 256,nib 0) c5:(lane 24,col 256,nib 1) c6:(lane 24,col 256,nib 2) c7:(lane 24,col 256,nib 3)
+BASELINE kind=tf32 sel=1 all-0b0100 off=0
+PLACEMENT kind=tf32 sel=1 columns_read={257} rows_x_chunks_with_one_source=1024/1024 none=0 several=0 nibbles_inert=7168 nibbles_irregular=0 formula_match=1024/1024 MATCH
+MAP kind=tf32 sel=1 row=0 c0:(lane 0,col 257,nib 0) c1:(lane 0,col 257,nib 1) c2:(lane 0,col 257,nib 2) c3:(lane 0,col 257,nib 3) c4:(lane 8,col 257,nib 0) c5:(lane 8,col 257,nib 1) c6:(lane 8,col 257,nib 2) c7:(lane 8,col 257,nib 3)
+MAP kind=tf32 sel=1 row=7 c0:(lane 7,col 257,nib 0) c1:(lane 7,col 257,nib 1) c2:(lane 7,col 257,nib 2) c3:(lane 7,col 257,nib 3) c4:(lane 15,col 257,nib 0) c5:(lane 15,col 257,nib 1) c6:(lane 15,col 257,nib 2) c7:(lane 15,col 257,nib 3)
+MAP kind=tf32 sel=1 row=8 c0:(lane 0,col 257,nib 4) c1:(lane 0,col 257,nib 5) c2:(lane 0,col 257,nib 6) c3:(lane 0,col 257,nib 7) c4:(lane 8,col 257,nib 4) c5:(lane 8,col 257,nib 5) c6:(lane 8,col 257,nib 6) c7:(lane 8,col 257,nib 7)
+MAP kind=tf32 sel=1 row=16 c0:(lane 16,col 257,nib 0) c1:(lane 16,col 257,nib 1) c2:(lane 16,col 257,nib 2) c3:(lane 16,col 257,nib 3) c4:(lane 24,col 257,nib 0) c5:(lane 24,col 257,nib 1) c6:(lane 24,col 257,nib 2) c7:(lane 24,col 257,nib 3)
+ORDER kind=tf32 value=0x4 reading=(0,-1) chunks=512 match=512 observed: (0,-1)x512 MATCH
+ORDER kind=tf32 value=0xE reading=(1,-1) chunks=512 match=512 observed: (1,-1)x512 MATCH
+VERDICT place-tf32 PASS (launches 16387)
+exit place-tf32 0
+DEVICE NVIDIA B300 SXM6 AC cc 10.3
+PREDICTOR_SELFCHECK OK
+BASELINE kind=e4m3 sel=0 all-0b0100 off=0
+PLACEMENT kind=e4m3 sel=0 columns_read={256,257} rows_x_chunks_with_one_source=2048/2048 none=0 several=0 nibbles_inert=6144 nibbles_irregular=0 formula_match=2048/2048 MATCH
+MAP kind=e4m3 sel=0 row=0 c0:(lane 0,col 256,nib 0) c1:(lane 0,col 256,nib 1) c2:(lane 0,col 256,nib 2) c3:(lane 0,col 256,nib 3) c4:(lane 0,col 256,nib 4) c5:(lane 0,col 256,nib 5) c6:(lane 0,col 256,nib 6) c7:(lane 0,col 256,nib 7) c8:(lane 0,col 257,nib 0) c9:(lane 0,col 257,nib 1) c10:(lane 0,col 257,nib 2) c11:(lane 0,col 257,nib 3) c12:(lane 0,col 257,nib 4) c13:(lane 0,col 257,nib 5) c14:(lane 0,col 257,nib 6) c15:(lane 0,col 257,nib 7)
+MAP kind=e4m3 sel=0 row=7 c0:(lane 7,col 256,nib 0) c1:(lane 7,col 256,nib 1) c2:(lane 7,col 256,nib 2) c3:(lane 7,col 256,nib 3) c4:(lane 7,col 256,nib 4) c5:(lane 7,col 256,nib 5) c6:(lane 7,col 256,nib 6) c7:(lane 7,col 256,nib 7) c8:(lane 7,col 257,nib 0) c9:(lane 7,col 257,nib 1) c10:(lane 7,col 257,nib 2) c11:(lane 7,col 257,nib 3) c12:(lane 7,col 257,nib 4) c13:(lane 7,col 257,nib 5) c14:(lane 7,col 257,nib 6) c15:(lane 7,col 257,nib 7)
+MAP kind=e4m3 sel=0 row=8 c0:(lane 8,col 256,nib 0) c1:(lane 8,col 256,nib 1) c2:(lane 8,col 256,nib 2) c3:(lane 8,col 256,nib 3) c4:(lane 8,col 256,nib 4) c5:(lane 8,col 256,nib 5) c6:(lane 8,col 256,nib 6) c7:(lane 8,col 256,nib 7) c8:(lane 8,col 257,nib 0) c9:(lane 8,col 257,nib 1) c10:(lane 8,col 257,nib 2) c11:(lane 8,col 257,nib 3) c12:(lane 8,col 257,nib 4) c13:(lane 8,col 257,nib 5) c14:(lane 8,col 257,nib 6) c15:(lane 8,col 257,nib 7)
+MAP kind=e4m3 sel=0 row=16 c0:(lane 16,col 256,nib 0) c1:(lane 16,col 256,nib 1) c2:(lane 16,col 256,nib 2) c3:(lane 16,col 256,nib 3) c4:(lane 16,col 256,nib 4) c5:(lane 16,col 256,nib 5) c6:(lane 16,col 256,nib 6) c7:(lane 16,col 256,nib 7) c8:(lane 16,col 257,nib 0) c9:(lane 16,col 257,nib 1) c10:(lane 16,col 257,nib 2) c11:(lane 16,col 257,nib 3) c12:(lane 16,col 257,nib 4) c13:(lane 16,col 257,nib 5) c14:(lane 16,col 257,nib 6) c15:(lane 16,col 257,nib 7)
+ORDER kind=e4m3 value=0x4 reading=(0,1) chunks=293 match=293 observed: (0,1)x293 MATCH
+ORDER kind=e4m3 value=0x8 reading=(0,2) chunks=294 match=294 observed: (0,2)x294 MATCH
+ORDER kind=e4m3 value=0xC reading=(0,3) chunks=293 match=293 observed: (0,3)x293 MATCH
+ORDER kind=e4m3 value=0x9 reading=(1,2) chunks=292 match=292 observed: (1,2)x292 MATCH
+ORDER kind=e4m3 value=0xD reading=(1,3) chunks=292 match=292 observed: (1,3)x292 MATCH
+ORDER kind=e4m3 value=0x6 reading=(2,1) chunks=292 match=292 observed: (2,1)x292 MATCH
+ORDER kind=e4m3 value=0xE reading=(2,3) chunks=292 match=292 observed: (2,3)x292 MATCH
+  SCALE_DIFFER lane=0 col=272 byte=0 observed_cells=64 predicted_cells=64 observed_first=0,0=160.000000
+  SCALE_DIFFER lane=0 col=272 byte=1 observed_cells=0 predicted_cells=64 observed_first=-
+  SCALE_DIFFER lane=0 col=280 byte=0 observed_cells=32 predicted_cells=32 observed_first=0,0=160.000000
+  SCALE_DIFFER lane=0 col=280 byte=1 observed_cells=0 predicted_cells=32 observed_first=-
+  SCALE_DIFFER lane=0 col=281 byte=0 observed_cells=32 predicted_cells=32 observed_first=0,32=160.000000
+  SCALE_DIFFER lane=0 col=281 byte=1 observed_cells=0 predicted_cells=32 observed_first=-
+  SCALE_DIFFER lane=1 col=272 byte=0 observed_cells=64 predicted_cells=64 observed_first=1,0=160.000000
+  SCALE_DIFFER lane=1 col=272 byte=1 observed_cells=0 predicted_cells=64 observed_first=-
+SCALEMAP kind=e4m3 baseline_off=0 bytes=8192 as_predicted=7424 changing=384 values: block0(96)=0 block1(144)=0 both(160)=384 other=0 DIFFER
+VERDICT place-e4m3 FAIL (launches 16387)
+exit place-e4m3 1
+DEVICE NVIDIA B300 SXM6 AC cc 10.3
+PREDICTOR_SELFCHECK OK
+MAPSRC dtype=f16 sel0=measured sel1=measured
+ARITH_TOTAL dtype=f16 cells=524288 sentinel=0 mm_mmasim-steps=218493 mm_one-window=0 mm_kept-only=0 mm_sim-F24=263887 mm_sim-F26=265489 mm_one-F24=233045 mm_one-F26=158937 mm_exact=220879
+VERDICT arith-f16 PASS (one-window mismatches 0 of 524288 cells; every alternative but kept-only fails: yes)
+exit arith-f16 0
+DEVICE NVIDIA B300 SXM6 AC cc 10.3
+PREDICTOR_SELFCHECK OK
+MAPSRC dtype=bf16 sel0=measured sel1=measured
+ARITH_TOTAL dtype=bf16 cells=524288 sentinel=0 mm_mmasim-steps=190035 mm_one-window=0 mm_kept-only=0 mm_sim-F24=221901 mm_sim-F26=229834 mm_one-F24=188058 mm_one-F26=129225 mm_exact=192941
+VERDICT arith-bf16 PASS (one-window mismatches 0 of 524288 cells; every alternative but kept-only fails: yes)
+exit arith-bf16 0
+DEVICE NVIDIA B300 SXM6 AC cc 10.3
+PREDICTOR_SELFCHECK OK
+MAPSRC dtype=tf32 sel0=measured sel1=measured
+ARITH_TOTAL dtype=tf32 cells=524288 sentinel=0 mm_mmasim-steps=182970 mm_one-window=0 mm_kept-only=0 mm_sim-F24=203084 mm_sim-F26=225426 mm_one-F24=167266 mm_one-F26=114267 mm_exact=182044 mm_sim-lowbits=440999 mm_one-lowbits=389740
+VERDICT arith-tf32 PASS (one-window mismatches 0 of 524288 cells; every alternative but kept-only fails: yes)
+exit arith-tf32 0
+DEVICE NVIDIA B300 SXM6 AC cc 10.3
+PREDICTOR_SELFCHECK OK
+MAPSRC dtype=e4m3 sel0=measured sel1=formula
+ARITH_TOTAL dtype=e4m3 cells=393216 sentinel=0 mm_mmasim-steps=375714 mm_one-window=372420 mm_kept-only=372420 mm_sim-F24=376381 mm_sim-F26=377394 mm_one-F24=375760 mm_one-F26=375514 mm_exact=379634
+VERDICT arith-e4m3 FAIL (one-window mismatches 372420 of 393216 cells; every alternative but kept-only fails: yes)
+exit arith-e4m3 1
+# per campaign (summed over trials): dtype layout selector campaign cells mismatches by candidate
+dtype=bf16 a=noswz sel=0 camp=cancel cells=16384 mm_mmasim-steps=14459 mm_one-window=0 mm_kept-only=0 mm_sim-F24=15082 mm_sim-F26=15490 mm_one-F24=13777 mm_one-F26=13951 mm_exact=16378
+dtype=bf16 a=noswz sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=5687 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7094 mm_sim-F26=8353 mm_one-F24=6568 mm_one-F26=3867 mm_exact=6313
+dtype=bf16 a=noswz sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=5285 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6134 mm_sim-F26=6240 mm_one-F24=4687 mm_one-F26=2565 mm_exact=3688
+dtype=bf16 a=noswz sel=0 camp=rand cells=16384 mm_mmasim-steps=4841 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5756 mm_sim-F26=5607 mm_one-F24=4211 mm_one-F26=2158 mm_exact=3249
+dtype=bf16 a=noswz sel=0 camp=spread cells=16384 mm_mmasim-steps=6107 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6513 mm_sim-F26=6721 mm_one-F24=5474 mm_one-F26=3410 mm_exact=5029
+dtype=bf16 a=noswz sel=0 camp=subnormal cells=16384 mm_mmasim-steps=4268 mm_one-window=0 mm_kept-only=0 mm_sim-F24=4743 mm_sim-F26=4943 mm_one-F24=2948 mm_one-F26=1382 mm_exact=2269
+dtype=bf16 a=noswz sel=0 camp=wide cells=16384 mm_mmasim-steps=883 mm_one-window=0 mm_kept-only=0 mm_sim-F24=1722 mm_sim-F26=1350 mm_one-F24=1240 mm_one-F26=714 mm_exact=4277
+dtype=bf16 a=noswz sel=0 camp=window cells=16384 mm_mmasim-steps=6108 mm_one-window=0 mm_kept-only=0 mm_sim-F24=8474 mm_sim-F26=8623 mm_one-F24=8015 mm_one-F26=4441 mm_exact=7040
+dtype=bf16 a=noswz sel=1 camp=cancel cells=16384 mm_mmasim-steps=14369 mm_one-window=0 mm_kept-only=0 mm_sim-F24=15015 mm_sim-F26=15504 mm_one-F24=13881 mm_one-F26=13922 mm_exact=16381
+dtype=bf16 a=noswz sel=1 camp=C-dominant cells=16384 mm_mmasim-steps=5526 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6944 mm_sim-F26=8232 mm_one-F24=6454 mm_one-F26=3743 mm_exact=6283
+dtype=bf16 a=noswz sel=1 camp=rand-acc cells=16384 mm_mmasim-steps=5148 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5942 mm_sim-F26=6118 mm_one-F24=4715 mm_one-F26=2479 mm_exact=3693
+dtype=bf16 a=noswz sel=1 camp=rand cells=16384 mm_mmasim-steps=4907 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5905 mm_sim-F26=5786 mm_one-F24=4238 mm_one-F26=2242 mm_exact=3267
+dtype=bf16 a=noswz sel=1 camp=spread cells=16384 mm_mmasim-steps=6024 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6448 mm_sim-F26=6686 mm_one-F24=5376 mm_one-F26=3366 mm_exact=5005
+dtype=bf16 a=noswz sel=1 camp=subnormal cells=16384 mm_mmasim-steps=4199 mm_one-window=0 mm_kept-only=0 mm_sim-F24=4715 mm_sim-F26=4837 mm_one-F24=2907 mm_one-F26=1439 mm_exact=2318
+dtype=bf16 a=noswz sel=1 camp=wide cells=16384 mm_mmasim-steps=898 mm_one-window=0 mm_kept-only=0 mm_sim-F24=1754 mm_sim-F26=1340 mm_one-F24=1245 mm_one-F26=764 mm_exact=4477
+dtype=bf16 a=noswz sel=1 camp=window cells=16384 mm_mmasim-steps=6221 mm_one-window=0 mm_kept-only=0 mm_sim-F24=8481 mm_sim-F26=8718 mm_one-F24=8034 mm_one-F26=4370 mm_exact=6878
+dtype=bf16 a=sw128-k0 sel=0 camp=cancel cells=16384 mm_mmasim-steps=14350 mm_one-window=0 mm_kept-only=0 mm_sim-F24=14987 mm_sim-F26=15488 mm_one-F24=13909 mm_one-F26=13886 mm_exact=16376
+dtype=bf16 a=sw128-k0 sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=5739 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7207 mm_sim-F26=8493 mm_one-F24=6650 mm_one-F26=3795 mm_exact=6355
+dtype=bf16 a=sw128-k0 sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=5351 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6152 mm_sim-F26=6337 mm_one-F24=4749 mm_one-F26=2496 mm_exact=3790
+dtype=bf16 a=sw128-k0 sel=0 camp=rand cells=16384 mm_mmasim-steps=4827 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5798 mm_sim-F26=5715 mm_one-F24=4255 mm_one-F26=2090 mm_exact=3144
+dtype=bf16 a=sw128-k0 sel=0 camp=spread cells=16384 mm_mmasim-steps=5973 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6527 mm_sim-F26=6653 mm_one-F24=5419 mm_one-F26=3401 mm_exact=5002
+dtype=bf16 a=sw128-k0 sel=0 camp=subnormal cells=16384 mm_mmasim-steps=4180 mm_one-window=0 mm_kept-only=0 mm_sim-F24=4710 mm_sim-F26=4876 mm_one-F24=3014 mm_one-F26=1434 mm_exact=2309
+dtype=bf16 a=sw128-k0 sel=0 camp=wide cells=16384 mm_mmasim-steps=893 mm_one-window=0 mm_kept-only=0 mm_sim-F24=1808 mm_sim-F26=1452 mm_one-F24=1322 mm_one-F26=724 mm_exact=4353
+dtype=bf16 a=sw128-k0 sel=0 camp=window cells=16384 mm_mmasim-steps=6182 mm_one-window=0 mm_kept-only=0 mm_sim-F24=8488 mm_sim-F26=8722 mm_one-F24=8095 mm_one-F26=4382 mm_exact=6931
+dtype=bf16 a=sw128-k1 sel=0 camp=cancel cells=16384 mm_mmasim-steps=14367 mm_one-window=0 mm_kept-only=0 mm_sim-F24=15084 mm_sim-F26=15489 mm_one-F24=13817 mm_one-F26=13946 mm_exact=16381
+dtype=bf16 a=sw128-k1 sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=5718 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6896 mm_sim-F26=8307 mm_one-F24=6429 mm_one-F26=3709 mm_exact=6311
+dtype=bf16 a=sw128-k1 sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=5294 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6223 mm_sim-F26=6355 mm_one-F24=4756 mm_one-F26=2537 mm_exact=3774
+dtype=bf16 a=sw128-k1 sel=0 camp=rand cells=16384 mm_mmasim-steps=4936 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5807 mm_sim-F26=5739 mm_one-F24=4199 mm_one-F26=2159 mm_exact=3241
+dtype=bf16 a=sw128-k1 sel=0 camp=spread cells=16384 mm_mmasim-steps=6079 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6553 mm_sim-F26=6741 mm_one-F24=5388 mm_one-F26=3405 mm_exact=5034
+dtype=bf16 a=sw128-k1 sel=0 camp=subnormal cells=16384 mm_mmasim-steps=4236 mm_one-window=0 mm_kept-only=0 mm_sim-F24=4723 mm_sim-F26=4883 mm_one-F24=2958 mm_one-F26=1381 mm_exact=2233
+dtype=bf16 a=sw128-k1 sel=0 camp=wide cells=16384 mm_mmasim-steps=911 mm_one-window=0 mm_kept-only=0 mm_sim-F24=1783 mm_sim-F26=1435 mm_one-F24=1290 mm_one-F26=765 mm_exact=4328
+dtype=bf16 a=sw128-k1 sel=0 camp=window cells=16384 mm_mmasim-steps=6069 mm_one-window=0 mm_kept-only=0 mm_sim-F24=8433 mm_sim-F26=8601 mm_one-F24=8038 mm_one-F26=4302 mm_exact=6834
+dtype=e4m3 a=noswz sel=0 camp=cancel cells=16384 mm_mmasim-steps=16229 mm_one-window=15853 mm_kept-only=15853 mm_sim-F24=16316 mm_sim-F26=16294 mm_one-F24=16291 mm_one-F26=16271 mm_exact=16382
+dtype=e4m3 a=noswz sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=13572 mm_one-window=13426 mm_kept-only=13426 mm_sim-F24=13583 mm_sim-F26=13825 mm_one-F24=13566 mm_one-F26=13716 mm_exact=14530
+dtype=e4m3 a=noswz sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=15999 mm_one-window=15858 mm_kept-only=15858 mm_sim-F24=16017 mm_sim-F26=16027 mm_one-F24=15969 mm_one-F26=15908 mm_exact=15935
+dtype=e4m3 a=noswz sel=0 camp=rand cells=16384 mm_mmasim-steps=15919 mm_one-window=15840 mm_kept-only=15840 mm_sim-F24=15948 mm_sim-F26=15936 mm_one-F24=15915 mm_one-F26=15869 mm_exact=15879
+dtype=e4m3 a=noswz sel=0 camp=spread cells=16384 mm_mmasim-steps=16376 mm_one-window=16376 mm_kept-only=16376 mm_sim-F24=16375 mm_sim-F26=16376 mm_one-F24=16375 mm_one-F26=16376 mm_exact=16377
+dtype=e4m3 a=noswz sel=0 camp=subnormal cells=16384 mm_mmasim-steps=15892 mm_one-window=15844 mm_kept-only=15844 mm_sim-F24=15911 mm_sim-F26=15907 mm_one-F24=15887 mm_one-F26=15864 mm_exact=16018
+dtype=e4m3 a=noswz sel=0 camp=wide cells=16384 mm_mmasim-steps=16018 mm_one-window=15876 mm_kept-only=15876 mm_sim-F24=16041 mm_sim-F26=16072 mm_one-F24=16020 mm_one-F26=15967 mm_exact=16025
+dtype=e4m3 a=noswz sel=0 camp=window cells=16384 mm_mmasim-steps=15278 mm_one-window=15130 mm_kept-only=15130 mm_sim-F24=15280 mm_sim-F26=15374 mm_one-F24=15257 mm_one-F26=15266 mm_exact=15467
+dtype=e4m3 a=sw128-k0 sel=0 camp=cancel cells=16384 mm_mmasim-steps=16214 mm_one-window=15880 mm_kept-only=15880 mm_sim-F24=16313 mm_sim-F26=16299 mm_one-F24=16291 mm_one-F26=16256 mm_exact=16378
+dtype=e4m3 a=sw128-k0 sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=13314 mm_one-window=13199 mm_kept-only=13199 mm_sim-F24=13362 mm_sim-F26=13601 mm_one-F24=13352 mm_one-F26=13487 mm_exact=14354
+dtype=e4m3 a=sw128-k0 sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=16037 mm_one-window=15877 mm_kept-only=15877 mm_sim-F24=16054 mm_sim-F26=16055 mm_one-F24=15996 mm_one-F26=15931 mm_exact=15957
+dtype=e4m3 a=sw128-k0 sel=0 camp=rand cells=16384 mm_mmasim-steps=15946 mm_one-window=15855 mm_kept-only=15855 mm_sim-F24=15963 mm_sim-F26=15953 mm_one-F24=15930 mm_one-F26=15884 mm_exact=15886
+dtype=e4m3 a=sw128-k0 sel=0 camp=spread cells=16384 mm_mmasim-steps=16373 mm_one-window=16373 mm_kept-only=16373 mm_sim-F24=16373 mm_sim-F26=16373 mm_one-F24=16373 mm_one-F26=16373 mm_exact=16375
+dtype=e4m3 a=sw128-k0 sel=0 camp=subnormal cells=16384 mm_mmasim-steps=15917 mm_one-window=15866 mm_kept-only=15866 mm_sim-F24=15932 mm_sim-F26=15931 mm_one-F24=15911 mm_one-F26=15895 mm_exact=16018
+dtype=e4m3 a=sw128-k0 sel=0 camp=wide cells=16384 mm_mmasim-steps=15975 mm_one-window=15807 mm_kept-only=15807 mm_sim-F24=15986 mm_sim-F26=16022 mm_one-F24=15976 mm_one-F26=15907 mm_exact=15951
+dtype=e4m3 a=sw128-k0 sel=0 camp=window cells=16384 mm_mmasim-steps=15325 mm_one-window=15181 mm_kept-only=15181 mm_sim-F24=15360 mm_sim-F26=15443 mm_one-F24=15342 mm_one-F26=15312 mm_exact=15518
+dtype=e4m3 a=sw128-k1 sel=0 camp=cancel cells=16384 mm_mmasim-steps=16230 mm_one-window=15860 mm_kept-only=15860 mm_sim-F24=16312 mm_sim-F26=16319 mm_one-F24=16305 mm_one-F26=16269 mm_exact=16381
+dtype=e4m3 a=sw128-k1 sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=13625 mm_one-window=13483 mm_kept-only=13483 mm_sim-F24=13641 mm_sim-F26=13865 mm_one-F24=13608 mm_one-F26=13741 mm_exact=14490
+dtype=e4m3 a=sw128-k1 sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=16029 mm_one-window=15862 mm_kept-only=15862 mm_sim-F24=16056 mm_sim-F26=16051 mm_one-F24=15984 mm_one-F26=15916 mm_exact=15955
+dtype=e4m3 a=sw128-k1 sel=0 camp=rand cells=16384 mm_mmasim-steps=15974 mm_one-window=15891 mm_kept-only=15891 mm_sim-F24=15996 mm_sim-F26=15985 mm_one-F24=15960 mm_one-F26=15916 mm_exact=15924
+dtype=e4m3 a=sw128-k1 sel=0 camp=spread cells=16384 mm_mmasim-steps=16372 mm_one-window=16372 mm_kept-only=16372 mm_sim-F24=16372 mm_sim-F26=16372 mm_one-F24=16372 mm_one-F26=16372 mm_exact=16374
+dtype=e4m3 a=sw128-k1 sel=0 camp=subnormal cells=16384 mm_mmasim-steps=15894 mm_one-window=15821 mm_kept-only=15821 mm_sim-F24=15905 mm_sim-F26=15911 mm_one-F24=15873 mm_one-F26=15853 mm_exact=15988
+dtype=e4m3 a=sw128-k1 sel=0 camp=wide cells=16384 mm_mmasim-steps=15938 mm_one-window=15768 mm_kept-only=15768 mm_sim-F24=15979 mm_sim-F26=15990 mm_one-F24=15931 mm_one-F26=15871 mm_exact=15934
+dtype=e4m3 a=sw128-k1 sel=0 camp=window cells=16384 mm_mmasim-steps=15268 mm_one-window=15122 mm_kept-only=15122 mm_sim-F24=15306 mm_sim-F26=15413 mm_one-F24=15276 mm_one-F26=15294 mm_exact=15538
+dtype=f16 a=noswz sel=0 camp=cancel cells=16384 mm_mmasim-steps=14399 mm_one-window=0 mm_kept-only=0 mm_sim-F24=15062 mm_sim-F26=15479 mm_one-F24=13892 mm_one-F26=14030 mm_exact=16377
+dtype=f16 a=noswz sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=5698 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7037 mm_sim-F26=8257 mm_one-F24=6476 mm_one-F26=3748 mm_exact=6368
+dtype=f16 a=noswz sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=5764 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7326 mm_sim-F26=6927 mm_one-F24=6172 mm_one-F26=3656 mm_exact=5188
+dtype=f16 a=noswz sel=0 camp=rand cells=16384 mm_mmasim-steps=5577 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7121 mm_sim-F26=6628 mm_one-F24=5761 mm_one-F26=3303 mm_exact=4812
+dtype=f16 a=noswz sel=0 camp=spread cells=16384 mm_mmasim-steps=5980 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6735 mm_sim-F26=6703 mm_one-F24=5686 mm_one-F26=3403 mm_exact=5019
+dtype=f16 a=noswz sel=0 camp=subnormal cells=16384 mm_mmasim-steps=5602 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7544 mm_sim-F26=7309 mm_one-F24=6884 mm_one-F26=4230 mm_exact=5706
+dtype=f16 a=noswz sel=0 camp=wide cells=16384 mm_mmasim-steps=5258 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6386 mm_sim-F26=6393 mm_one-F24=5342 mm_one-F26=2945 mm_exact=4741
+dtype=f16 a=noswz sel=0 camp=window cells=16384 mm_mmasim-steps=6161 mm_one-window=0 mm_kept-only=0 mm_sim-F24=8427 mm_sim-F26=8577 mm_one-F24=8043 mm_one-F26=4469 mm_exact=7163
+dtype=f16 a=noswz sel=1 camp=cancel cells=16384 mm_mmasim-steps=14440 mm_one-window=0 mm_kept-only=0 mm_sim-F24=14970 mm_sim-F26=15503 mm_one-F24=13825 mm_one-F26=14021 mm_exact=16378
+dtype=f16 a=noswz sel=1 camp=C-dominant cells=16384 mm_mmasim-steps=5599 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6951 mm_sim-F26=8283 mm_one-F24=6496 mm_one-F26=3815 mm_exact=6355
+dtype=f16 a=noswz sel=1 camp=rand-acc cells=16384 mm_mmasim-steps=5693 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7297 mm_sim-F26=6773 mm_one-F24=6154 mm_one-F26=3538 mm_exact=5084
+dtype=f16 a=noswz sel=1 camp=rand cells=16384 mm_mmasim-steps=5702 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7216 mm_sim-F26=6664 mm_one-F24=5755 mm_one-F26=3323 mm_exact=4836
+dtype=f16 a=noswz sel=1 camp=spread cells=16384 mm_mmasim-steps=6041 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6894 mm_sim-F26=6653 mm_one-F24=5654 mm_one-F26=3419 mm_exact=5036
+dtype=f16 a=noswz sel=1 camp=subnormal cells=16384 mm_mmasim-steps=5585 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7673 mm_sim-F26=7269 mm_one-F24=7051 mm_one-F26=4342 mm_exact=5799
+dtype=f16 a=noswz sel=1 camp=wide cells=16384 mm_mmasim-steps=5263 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6607 mm_sim-F26=6416 mm_one-F24=5378 mm_one-F26=2941 mm_exact=4622
+dtype=f16 a=noswz sel=1 camp=window cells=16384 mm_mmasim-steps=6116 mm_one-window=0 mm_kept-only=0 mm_sim-F24=8428 mm_sim-F26=8652 mm_one-F24=8087 mm_one-F26=4393 mm_exact=7108
+dtype=f16 a=sw128-k0 sel=0 camp=cancel cells=16384 mm_mmasim-steps=14367 mm_one-window=0 mm_kept-only=0 mm_sim-F24=15061 mm_sim-F26=15536 mm_one-F24=13875 mm_one-F26=13964 mm_exact=16379
+dtype=f16 a=sw128-k0 sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=5736 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7078 mm_sim-F26=8426 mm_one-F24=6545 mm_one-F26=3729 mm_exact=6298
+dtype=f16 a=sw128-k0 sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=5760 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7308 mm_sim-F26=6912 mm_one-F24=6065 mm_one-F26=3564 mm_exact=5092
+dtype=f16 a=sw128-k0 sel=0 camp=rand cells=16384 mm_mmasim-steps=5543 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7109 mm_sim-F26=6448 mm_one-F24=5783 mm_one-F26=3312 mm_exact=4798
+dtype=f16 a=sw128-k0 sel=0 camp=spread cells=16384 mm_mmasim-steps=6158 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6889 mm_sim-F26=6892 mm_one-F24=5583 mm_one-F26=3499 mm_exact=5164
+dtype=f16 a=sw128-k0 sel=0 camp=subnormal cells=16384 mm_mmasim-steps=5539 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7581 mm_sim-F26=7213 mm_one-F24=6988 mm_one-F26=4229 mm_exact=5656
+dtype=f16 a=sw128-k0 sel=0 camp=wide cells=16384 mm_mmasim-steps=5365 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6556 mm_sim-F26=6429 mm_one-F24=5156 mm_one-F26=2896 mm_exact=4616
+dtype=f16 a=sw128-k0 sel=0 camp=window cells=16384 mm_mmasim-steps=6184 mm_one-window=0 mm_kept-only=0 mm_sim-F24=8469 mm_sim-F26=8645 mm_one-F24=8121 mm_one-F26=4590 mm_exact=7267
+dtype=f16 a=sw128-k1 sel=0 camp=cancel cells=16384 mm_mmasim-steps=14371 mm_one-window=0 mm_kept-only=0 mm_sim-F24=15009 mm_sim-F26=15535 mm_one-F24=13900 mm_one-F26=14000 mm_exact=16375
+dtype=f16 a=sw128-k1 sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=5788 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7106 mm_sim-F26=8335 mm_one-F24=6558 mm_one-F26=3677 mm_exact=6187
+dtype=f16 a=sw128-k1 sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=5910 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7371 mm_sim-F26=6941 mm_one-F24=6225 mm_one-F26=3590 mm_exact=5139
+dtype=f16 a=sw128-k1 sel=0 camp=rand cells=16384 mm_mmasim-steps=5697 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7218 mm_sim-F26=6655 mm_one-F24=5784 mm_one-F26=3324 mm_exact=4881
+dtype=f16 a=sw128-k1 sel=0 camp=spread cells=16384 mm_mmasim-steps=6066 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6863 mm_sim-F26=6611 mm_one-F24=5639 mm_one-F26=3400 mm_exact=4971
+dtype=f16 a=sw128-k1 sel=0 camp=subnormal cells=16384 mm_mmasim-steps=5649 mm_one-window=0 mm_kept-only=0 mm_sim-F24=7678 mm_sim-F26=7362 mm_one-F24=7024 mm_one-F26=4339 mm_exact=5766
+dtype=f16 a=sw128-k1 sel=0 camp=wide cells=16384 mm_mmasim-steps=5345 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6332 mm_sim-F26=6410 mm_one-F24=5114 mm_one-F26=2839 mm_exact=4523
+dtype=f16 a=sw128-k1 sel=0 camp=window cells=16384 mm_mmasim-steps=6137 mm_one-window=0 mm_kept-only=0 mm_sim-F24=8585 mm_sim-F26=8653 mm_one-F24=8029 mm_one-F26=4409 mm_exact=7175
+dtype=tf32 a=noswz sel=0 camp=cancel cells=16384 mm_mmasim-steps=13767 mm_one-window=0 mm_kept-only=0 mm_sim-F24=14527 mm_sim-F26=15146 mm_one-F24=12761 mm_one-F26=12780 mm_exact=16378 mm_sim-lowbits=14943 mm_one-lowbits=10256
+dtype=tf32 a=noswz sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=4863 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5318 mm_sim-F26=7622 mm_one-F24=4710 mm_one-F26=2726 mm_exact=4831 mm_sim-lowbits=4911 mm_one-lowbits=163
+dtype=tf32 a=noswz sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=5292 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6097 mm_sim-F26=6362 mm_one-F24=4707 mm_one-F26=2459 mm_exact=3829 mm_sim-lowbits=16382 mm_one-lowbits=16383
+dtype=tf32 a=noswz sel=0 camp=rand cells=16384 mm_mmasim-steps=4845 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5566 mm_sim-F26=5728 mm_one-F24=3979 mm_one-F26=2123 mm_exact=3260 mm_sim-lowbits=16384 mm_one-lowbits=16384
+dtype=tf32 a=noswz sel=0 camp=spread cells=16384 mm_mmasim-steps=5254 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5525 mm_sim-F26=6048 mm_one-F24=4296 mm_one-F26=2574 mm_exact=4081 mm_sim-lowbits=16384 mm_one-lowbits=16384
+dtype=tf32 a=noswz sel=0 camp=subnormal cells=16384 mm_mmasim-steps=4862 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5430 mm_sim-F26=5831 mm_one-F24=3932 mm_one-F26=2144 mm_exact=3181 mm_sim-lowbits=16384 mm_one-lowbits=16383
+dtype=tf32 a=noswz sel=0 camp=wide cells=16384 mm_mmasim-steps=776 mm_one-window=0 mm_kept-only=0 mm_sim-F24=1529 mm_sim-F26=1248 mm_one-F24=1119 mm_one-F26=647 mm_exact=4795 mm_sim-lowbits=16313 mm_one-lowbits=16304
+dtype=tf32 a=noswz sel=0 camp=window cells=16384 mm_mmasim-steps=6149 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6689 mm_sim-F26=8492 mm_one-F24=6045 mm_one-F26=3158 mm_exact=5458 mm_sim-lowbits=8688 mm_one-lowbits=5232
+dtype=tf32 a=noswz sel=1 camp=cancel cells=16384 mm_mmasim-steps=13646 mm_one-window=0 mm_kept-only=0 mm_sim-F24=14491 mm_sim-F26=15148 mm_one-F24=12768 mm_one-F26=12852 mm_exact=16377 mm_sim-lowbits=14929 mm_one-lowbits=10555
+dtype=tf32 a=noswz sel=1 camp=C-dominant cells=16384 mm_mmasim-steps=4810 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5398 mm_sim-F26=7566 mm_one-F24=4838 mm_one-F26=2613 mm_exact=4739 mm_sim-lowbits=4857 mm_one-lowbits=159
+dtype=tf32 a=noswz sel=1 camp=rand-acc cells=16384 mm_mmasim-steps=5314 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5988 mm_sim-F26=6334 mm_one-F24=4690 mm_one-F26=2441 mm_exact=3775 mm_sim-lowbits=16381 mm_one-lowbits=16382
+dtype=tf32 a=noswz sel=1 camp=rand cells=16384 mm_mmasim-steps=4837 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5611 mm_sim-F26=5693 mm_one-F24=3906 mm_one-F26=2077 mm_exact=3281 mm_sim-lowbits=16384 mm_one-lowbits=16384
+dtype=tf32 a=noswz sel=1 camp=spread cells=16384 mm_mmasim-steps=5230 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5524 mm_sim-F26=5968 mm_one-F24=4454 mm_one-F26=2521 mm_exact=4022 mm_sim-lowbits=16383 mm_one-lowbits=16383
+dtype=tf32 a=noswz sel=1 camp=subnormal cells=16384 mm_mmasim-steps=4839 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5530 mm_sim-F26=5781 mm_one-F24=4162 mm_one-F26=2187 mm_exact=3194 mm_sim-lowbits=16384 mm_one-lowbits=16384
+dtype=tf32 a=noswz sel=1 camp=wide cells=16384 mm_mmasim-steps=755 mm_one-window=0 mm_kept-only=0 mm_sim-F24=1505 mm_sim-F26=1206 mm_one-F24=1085 mm_one-F26=655 mm_exact=4558 mm_sim-lowbits=16328 mm_one-lowbits=16323
+dtype=tf32 a=noswz sel=1 camp=window cells=16384 mm_mmasim-steps=6142 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6868 mm_sim-F26=8453 mm_one-F24=6153 mm_one-F26=3102 mm_exact=5433 mm_sim-lowbits=8792 mm_one-lowbits=5437
+dtype=tf32 a=sw128-k0 sel=0 camp=cancel cells=16384 mm_mmasim-steps=13680 mm_one-window=0 mm_kept-only=0 mm_sim-F24=14407 mm_sim-F26=15179 mm_one-F24=12623 mm_one-F26=12942 mm_exact=16380 mm_sim-lowbits=14877 mm_one-lowbits=10227
+dtype=tf32 a=sw128-k0 sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=4773 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5301 mm_sim-F26=7532 mm_one-F24=4732 mm_one-F26=2669 mm_exact=4797 mm_sim-lowbits=4819 mm_one-lowbits=168
+dtype=tf32 a=sw128-k0 sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=5443 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6016 mm_sim-F26=6666 mm_one-F24=4700 mm_one-F26=2552 mm_exact=3923 mm_sim-lowbits=16381 mm_one-lowbits=16382
+dtype=tf32 a=sw128-k0 sel=0 camp=rand cells=16384 mm_mmasim-steps=4884 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5625 mm_sim-F26=5716 mm_one-F24=4011 mm_one-F26=2107 mm_exact=3287 mm_sim-lowbits=16384 mm_one-lowbits=16384
+dtype=tf32 a=sw128-k0 sel=0 camp=spread cells=16384 mm_mmasim-steps=5231 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5503 mm_sim-F26=6036 mm_one-F24=4527 mm_one-F26=2653 mm_exact=4177 mm_sim-lowbits=16383 mm_one-lowbits=16383
+dtype=tf32 a=sw128-k0 sel=0 camp=subnormal cells=16384 mm_mmasim-steps=4949 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5580 mm_sim-F26=5834 mm_one-F24=4038 mm_one-F26=1957 mm_exact=3009 mm_sim-lowbits=16384 mm_one-lowbits=16384
+dtype=tf32 a=sw128-k0 sel=0 camp=wide cells=16384 mm_mmasim-steps=804 mm_one-window=0 mm_kept-only=0 mm_sim-F24=1517 mm_sim-F26=1236 mm_one-F24=1130 mm_one-F26=624 mm_exact=4607 mm_sim-lowbits=16343 mm_one-lowbits=16337
+dtype=tf32 a=sw128-k0 sel=0 camp=window cells=16384 mm_mmasim-steps=6081 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6704 mm_sim-F26=8357 mm_one-F24=6059 mm_one-F26=3034 mm_exact=5202 mm_sim-lowbits=8596 mm_one-lowbits=5225
+dtype=tf32 a=sw128-k1 sel=0 camp=cancel cells=16384 mm_mmasim-steps=13688 mm_one-window=0 mm_kept-only=0 mm_sim-F24=14392 mm_sim-F26=15141 mm_one-F24=12745 mm_one-F26=12907 mm_exact=16379 mm_sim-lowbits=14647 mm_one-lowbits=9494
+dtype=tf32 a=sw128-k1 sel=0 camp=C-dominant cells=16384 mm_mmasim-steps=4907 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5438 mm_sim-F26=7668 mm_one-F24=4757 mm_one-F26=2748 mm_exact=4892 mm_sim-lowbits=4960 mm_one-lowbits=199
+dtype=tf32 a=sw128-k1 sel=0 camp=rand-acc cells=16384 mm_mmasim-steps=5406 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6015 mm_sim-F26=6509 mm_one-F24=4734 mm_one-F26=2559 mm_exact=3918 mm_sim-lowbits=16383 mm_one-lowbits=16383
+dtype=tf32 a=sw128-k1 sel=0 camp=rand cells=16384 mm_mmasim-steps=4732 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5395 mm_sim-F26=5569 mm_one-F24=3835 mm_one-F26=2049 mm_exact=3237 mm_sim-lowbits=16384 mm_one-lowbits=16384
+dtype=tf32 a=sw128-k1 sel=0 camp=spread cells=16384 mm_mmasim-steps=5225 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5655 mm_sim-F26=5931 mm_one-F24=4487 mm_one-F26=2593 mm_exact=3978 mm_sim-lowbits=16384 mm_one-lowbits=16384
+dtype=tf32 a=sw128-k1 sel=0 camp=subnormal cells=16384 mm_mmasim-steps=4889 mm_one-window=0 mm_kept-only=0 mm_sim-F24=5592 mm_sim-F26=5786 mm_one-F24=4176 mm_one-F26=2020 mm_exact=3057 mm_sim-lowbits=16384 mm_one-lowbits=16384
+dtype=tf32 a=sw128-k1 sel=0 camp=wide cells=16384 mm_mmasim-steps=838 mm_one-window=0 mm_kept-only=0 mm_sim-F24=1563 mm_sim-F26=1260 mm_one-F24=1103 mm_one-F26=666 mm_exact=4625 mm_sim-lowbits=16339 mm_one-lowbits=16340
+dtype=tf32 a=sw128-k1 sel=0 camp=window cells=16384 mm_mmasim-steps=6059 mm_one-window=0 mm_kept-only=0 mm_sim-F24=6785 mm_sim-F26=8380 mm_one-F24=6004 mm_one-F26=3128 mm_exact=5384 mm_sim-lowbits=8524 mm_one-lowbits=5186

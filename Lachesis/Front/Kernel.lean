@@ -114,6 +114,9 @@ structure KLaunch where
   /-- The maps the launch reads in maps' bits in memory (`Env.mapOf`: an opaque object, S:5520–5526). -/
   mapOf : Nat → Option Tmap := fun _ => none
   arch : Nat := Env.b300
+  /-- The grid's `%gridid`, "the temporal grid launch number for this context" (S:46985–46986), which PTX does not
+  otherwise fix: a claim about the kernel holds at every value, as at every argument. -/
+  gridid : Nat := 0
   /-- The shape of the launch's clusters, its CTAs in `x`, `y` and `z`: the host's where it gives one; else the
   `.reqnctapercluster` directive's (S:49985–49986); else one CTA, an implicit launch's "default dimension 1x1x1"
   (S:1681–1685). A kernel with no `.reqnctapercluster` is so launched at any shape its directives and pairing allow
@@ -165,7 +168,7 @@ fastest (`Front.pos`). A warp is consecutive threads (S:1657–1659), and the la
 launch's program meets `Prog.Launch` (`KLaunch.prog_launch` in `Proofs/Kit/Launch.lean`). -/
 def env (d : KDecoded) (c t : Nat) : Env Reg Loc :=
   let wgLanes := (((List.range wgThreads).filter fun k => t / wgThreads * wgThreads + k < ℓ.nthreads).map (2 ^ ·)).sum
-  threadEnv ℓ.clusters ℓ.block c t d.body 0 d.sregs (ℓ.locate d c t) ℓ.arch ℓ.maps ℓ.mapOf d.paired
+  threadEnv ℓ.clusters ℓ.block ℓ.gridid c t d.body 0 d.sregs (ℓ.locate d c t) ℓ.arch ℓ.maps ℓ.mapOf d.paired
     ((ℓ.nthreads + 31) / 32) (PTX.vol ℓ.cluster * ℓ.nthreads) wgLanes
 
 /-- A location's initial value (`Loc.init`). A parameter's byte is its argument's, a declared global's its

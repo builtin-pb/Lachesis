@@ -1,0 +1,15 @@
+name set.equ.f32.f64 under a false guard leaves its destination as it was (0x3fc00000), and ptxas converts that old value as a signed integer, through its absolute value, to .f32 (IABS then I2FP.F32.S32 after the select), giving 0x4e7f0000
+records T1690 (hardware/b300-2026-12-19/T1690: fuzz-alu program s4p02666, row 6, both ptxas; minimized as forms set_guard and set_guard_f32, with set_guard_u32, add_guard and cvt_guard as controls); PTX S:7742-7745 (a guard controls conditional execution), S:15587-15590 (set: 1.0f or 0x00000000 for a floating-point destination)
+status ptxas · B (ptxas 13.3.73 and 12.9.86 at -O3 and -O0, and the driver JIT (620.70.10): SEL between the integer comparison result and the old value, then IABS and I2FP.F32.S32 on the selected value; wrong on every row with a false guard: 0x7 gives 0x40e00000, 0x80000000 gives 0xcf000000, 0xdeadbeef gives 0x4e054904)
+note The same happens to set.equ.f32.f32; set.equ.u32.f64, a guarded add.rn.f32 and a guarded cvt.rn.f32.f64 keep the old value. Found by single-thread fuzzer; a compiler bug, so the outcome is forbidden (litmus/README.md).
+expect forbidden
+decl .global .u32 o0;
+thread 0 0
+  mov.u32 %r1, 0x3fc00000;
+  mov.u32 %r5, 0;
+  setp.ne.u32 %p1, %r5, 0;
+  mov.f64 %rd1, 0d3ff0000000000000;
+  mov.b32 %r2, %r1;
+  @%p1 set.equ.f32.f64 %r2, %rd1, %rd1;
+  st.global.u32 [o0], %r2;
+final o0 = 0x4e7f0000

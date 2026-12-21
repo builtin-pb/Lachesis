@@ -4,7 +4,7 @@ status PTX (S:7188)
 note a check, for the clause S:7188. Both bulk copies are .relaxed.gpu .b128, so the writer's store of M and the reader's copy of M are strong, morally strong (async proxy both, the same 16 bytes) and the copy observes the store (S:7247-7257). The wait loop is .acquire (its default), not PTX's example's one relaxed try_wait, which no retry loop consumes and so heads no pattern (D-Q1). Its near miss is memory/pattern-observed-bulk-read-no-fence-acquire-races.
 note Simplifications: one copy each way, 16 bytes; the writer waits for its bulk group before exiting (its source stays valid).
 expect forbidden
-program bad
+program bad [race]
 note Program bad (PTX): in the run where the reader's copy reads M's initial 0, nothing synchronizes, and thread 1's weak data load races with thread 0's weak data store (S:7116-7119). In a run where the copy reads 1, the pattern orders them, so reading 1 from the copy and 0 from data is forbidden.
 grid 2
 decl .global .u32 data;

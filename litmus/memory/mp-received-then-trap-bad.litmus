@@ -2,7 +2,7 @@ name Message passing, then the reader, past the message, traps
 records PTX S:46393-46405 (trap aborts the kernel), S:7569-7578 (causality)
 status PTX
 note Thread 0 goes on only where its acquiring load reads x = 1; its load of z then returns 1 (Causality) and it traps, so every run that receives the message aborts. A search that grows thread 0 first leaves it at the trap with z = 0 read, a value no execution gives there, and calls the program clean if it asks the admitted run, where z = 1, to end in the same registers.
-expect bad
+expect bad [undefined]
 grid 2
 decl .global .u32 x;
 decl .global .u32 z;

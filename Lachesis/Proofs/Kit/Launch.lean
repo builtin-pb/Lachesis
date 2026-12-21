@@ -189,7 +189,7 @@ structure KEnv (env : Env Reg Loc) (d : KDecoded) (vals : PTX.SReg → Nat) : Pr
 
 /-- **Every thread of every launch** is an abstract environment with these facts. -/
 theorem KLaunch.kenv (ℓ : KLaunch) (d : KDecoded) (c t : Nat) :
-    KEnv (ℓ.env d c t) d (sregOf (ℓ.clusters) ℓ.block c (ℓ.env d c t)) where
+    KEnv (ℓ.env d c t) d (sregOf (ℓ.clusters) ℓ.block ℓ.gridid c (ℓ.env d c t)) where
   code := rfl
   initial _ := rfl
   entry := rfl

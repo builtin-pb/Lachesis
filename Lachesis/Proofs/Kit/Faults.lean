@@ -109,7 +109,7 @@ theorem tx_step_eq (hok : ∀ S ⊆ A, S.sum da ≤ c.1 ∧ MbState.txOk (S.sum 
 
 /-- **Two updates after an init, in coherence order**: where the writes overlapping an object's init `i0` are initial
 values, `i0` and two updates `a` and `b` of its footprint, each caused after `i0` and atomic with the other, `a`
-coherence-before `b`, then `a` read `i0` (`Causality`: a source coherence-after `i0`), `b` read `a` (`Atomicity`: no
+coherence-before `b`, then `a` read `i0` (`Causality`: a source coherence-after `i0`), `b` read `a` (`Admitted.atomic`: no
 atomic write between), and `b` is the coherence-last write of each byte, the only one. -/
 theorem two_updates (h : G.Admitted) {a b : E} (hw : ∀ w, G.Writes w → G.Overlap w i0 → G.IsInit w ∨ w = i0 ∨ w = a ∨ w = b)
     (hiw : G.Writes i0) (hir : ¬G.Reads i0) (hii : ¬G.IsInit i0) {l0 : I.Loc} (hl0 : l0 ∈ G.fp i0)

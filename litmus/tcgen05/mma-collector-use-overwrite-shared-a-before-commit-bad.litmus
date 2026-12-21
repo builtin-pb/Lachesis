@@ -2,7 +2,7 @@ name Overwriting shared A while a tcgen05.mma with .collector::a::use has not co
 records PTX S:42458-42462 (reuse is opportunistic: the TensorCore may reload a matrix even when it has permission to reuse it, so the source memory of an A or B matrix must not be modified while the MMA using it has not completed, regardless of collector qualifier permissions)
 status PTX
 note Found (#4). A model may refuse tcgen05.mma's .collector qualifier by name (Simplest first); one that admits it must judge this program bad.
-expect bad
+expect bad [race]
 block 32
 decl .global .u32 out;
 local .shared .align 128 .b8 mat_a[128];

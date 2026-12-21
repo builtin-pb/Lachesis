@@ -7,7 +7,7 @@ note Twin of fences/relay-release-cta-flag-then-bulk-copy-peer-reads-stale.litmu
 note Expectation unseen: the original is allowed on H200's record only (its B300 row V3 was 0); T066's harness rerun on the B300 with the same edit (T1466) also read 0 in V3 while V1 fired, so the twin's outcome was never seen on a machine that ran it. The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
 note Put back T066's zeroing of flag before the opening round (20261103b/T066/test.cu:56, before cluster_sync at :61): without it warp 0's one-shot acquire could take the 1 it is shaped to read from flag's unknown initial value (S:6873–6876) instead of warp 1's release. CTA 1's zeroing of dst (:55), which nothing here reads, is not kept.
 expect unseen
-program bad
+program bad [race]
 note Program bad (PTX): the copy's complete-tx is ordered only with the copy's own memory operations and not with prior instructions of the issuing thread (S:7240-7244), so CTA 1's acquiring wait receives nothing warp 0 acquired from warp 1's flag; warp 1's weak store of d and CTA 1's relaxed load are not morally strong (S:7099-7104), conflict and race (S:7116-7119).
 grid 2
 block 64

@@ -41,7 +41,7 @@ theorem Prepared.start {p : Program} (ok : Prepared d g p) (one : ℓ.block = (5
   refine ⟨rfl,holds_bank ?_⟩
   intro z mem
   simp only [entry,List.mem_cons,List.not_mem_nil,or_false] at mem
-  change ∃ n, d.sregs[z.1]?.map (sregOf (ℓ.clusters) ℓ.block t.1 ((ℓ.prog d).env t)) = some n ∧ _
+  change ∃ n, d.sregs[z.1]?.map (sregOf (ℓ.clusters) ℓ.block ℓ.gridid t.1 ((ℓ.prog d).env t)) = some n ∧ _
   rw [ok.sregs]
   rcases mem with rfl|rfl|rfl|rfl
   · refine ⟨t.2.val,?_,fits_term .. |>.mpr rfl⟩

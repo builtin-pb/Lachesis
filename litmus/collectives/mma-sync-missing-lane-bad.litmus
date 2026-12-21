@@ -2,7 +2,7 @@ name Warp with one missing lane (31 of 32 lanes launched) executing mma.sync.ali
 records PTX S:33293-33297, S:34301-34306
 status PTX S:33293-33297 (the matrices are distributed across the threads of a warp)
 note A block of 31 threads, lane 31 absent. Lanes 28 to 30 need its elements of A, and every lane with laneid mod 4 = 3 its elements of B: each faults after the meeting, as at a shfl from an absent lane (D-SH).
-expect bad
+expect bad [undefined]
 arch 80
 block 31
 decl .global .u32 out0;

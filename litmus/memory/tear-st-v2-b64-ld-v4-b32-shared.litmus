@@ -2,7 +2,7 @@ name Mixed widths, equal footprint, shared: a strong st.v2.b64 read by another t
 records T1155; hardware/index/atomicity.md:7; L2195 DSS3562
 status HW0 cal. · B A H (the split control tore in 7.4-11.8%). The load's elements partly overlap the store's, so they are not morally strong (S:7097-7108): a mixed-size data race (S:7118-7129), bad
 note The record's threads are in different warps (kshared: warp 0 writes, warp 1 reads); here lane 0 of warp 0 and lane 0 of warp 1. The word is 16 bytes little-endian. As the record's kernel zeroes its shared array before a __syncthreads, warp 0 zeroes the 16 bytes before a barrier.sync 0 both warps reach, so the load never reads unwritten bytes and the only fault left is the mixed-size race.
-expect bad
+expect bad [race]
 block 64
 local .shared .align 16 .u64 x[2];
 thread 0 0

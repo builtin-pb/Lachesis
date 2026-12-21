@@ -1,0 +1,13 @@
+name shr.u64 whose count register an add.rn.f32 just wrote (1.0, bits 0x3f800000): PTX clamps the count to 64, giving 0, and ptxas converts the register to an integer first (F2I.U64.TRUNC), shifting by 1
+records T1690 (hardware/b300-2026-12-19/T1690: fuzz-alu programs s4p00006, s4p00061, s4p00096; minimized as forms shr_u64_add_f32, shr_u64_ex2, shr_s64_sat, shl_b64_ex2, shr_u64_rsqrt); PTX S:16737-16760 (shr: "Shift amounts greater than the register width N are clamped to N"), S:5533-5539 ("There is no automatic conversion between types"; a bit-size operand is cast)
+status ptxas · B (ptxas 13.3.73 and 12.9.86 at -O3 and -O0, and the driver JIT (620.70.10): F2I.U64.TRUNC on the count before SHF.R.U64; on every row the shift is by the float's integer part: 1.0 shifts by 1, 2.0 by 2, 0.707 by 0)
+note The conversion appears for shr.u64, shr.s64 and shl.b64 whose count is the destination of an instruction with an .f32 result (86 fuzz-alu programs of rounds 3 to 6, with 52 spellings of 22 instructions, among them ld.global.f32, add.rn, add.rz.ftz.sat, fma.rm, abs, neg.ftz, min.ftz, max.NaN, sqrt.rm, rsqrt.approx.ftz, lg2.approx.ftz, ex2.approx.ftz, div.approx.ftz, cvt.rn.sat.f32.f64, cvt.rm.ftz.f32.s16 and set.ne.f32.f64); a count loaded from memory or moved as an immediate, one passed through mov.b32, and.b32 or add.u32 first, and the 32-bit shr.u32 are all clamped as PTX says. Found by single-thread fuzzer; a compiler bug, so the outcome is forbidden (litmus/README.md). Simplification: the record loads 0.5 and 28 from global memory per row; here they are moved in.
+expect forbidden
+decl .global .u64 o0;
+thread 0 0
+  mov.u32 %r1, 0x3f000000;
+  add.rn.f32 %r2, %r1, %r1;
+  mov.u64 %rd1, 28;
+  shr.u64 %rd2, %rd1, %r2;
+  st.global.u64 [o0], %rd2;
+final o0:8 = 14

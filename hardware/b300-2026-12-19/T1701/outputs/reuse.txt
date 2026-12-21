@@ -1,0 +1,127 @@
+# gentc.py's stasync reuse programs (T1700 round 7, seed 20261223; ptxas 13.3.73 but round 8) and their twins: programs, instances,
+# and instances whose load of the reused word returned the peer's later st.async (fistat.py)
+
+## Round 7: 10,000 launches a file
+kind	loader	wait	fence	programs	instances	load read the later st.async
+acquire	issuer	.acquire.cluster	no racq	21	80640000	0
+acquire	issuer	.acquire.cluster	racq	2	7680000	0
+acquire	issuer	.acquire.cta	no racq	3	11520000	0
+acquire	issuer	.acquire.cta	racq	1	3840000	0
+acquire	other	.acquire.cluster	no racq	21	80640000	0
+acquire	other	.acquire.cluster	racq	6	23040000	0
+acquire	other	.acquire.cta	no racq	11	42240000	0
+acquire	other	.acquire.cta	racq	3	11520000	0
+bar	other	(default)	no racq	9	34560000	3908385
+bar	other	(default)	racq	1	3840000	433695
+bar	other	.acquire.cluster	no racq	21	80640000	9091757
+bar	other	.acquire.cluster	racq	6	23040000	2592188
+bar	other	.acquire.cta	no racq	11	42240000	4775082
+bar	other	.acquire.cta	racq	3	11520000	1300427
+bar	other	.relaxed.cluster	no racq	5	19200000	2285433
+bar	other	.relaxed.cluster	racq	36	138240000	15615801
+orig	issuer	(default)	no racq	3	11520000	0
+orig	issuer	(default)	racq	2	7680000	0
+orig	issuer	.acquire.cluster	no racq	21	80640000	0
+orig	issuer	.acquire.cluster	racq	2	7680000	0
+orig	issuer	.acquire.cta	no racq	3	11520000	0
+orig	issuer	.acquire.cta	racq	1	3840000	0
+orig	issuer	.relaxed.cluster	no racq	8	30720000	0
+orig	issuer	.relaxed.cluster	racq	15	57600000	0
+orig	other	(default)	no racq	9	34560000	0
+orig	other	(default)	racq	1	3840000	0
+orig	other	.acquire.cluster	no racq	21	80640000	0
+orig	other	.acquire.cluster	racq	6	23040000	0
+orig	other	.acquire.cta	no racq	11	42240000	0
+orig	other	.acquire.cta	racq	3	11520000	0
+orig	other	.relaxed.cluster	no racq	5	19200000	0
+orig	other	.relaxed.cluster	racq	36	138240000	0
+racq	issuer	(default)	no racq	2	7680000	0
+racq	issuer	.acquire.cluster	no racq	2	7680000	0
+racq	issuer	.acquire.cta	no racq	1	3840000	0
+racq	issuer	.relaxed.cluster	no racq	15	57600000	0
+racq	other	(default)	no racq	1	3840000	0
+racq	other	.acquire.cluster	no racq	6	23040000	0
+racq	other	.acquire.cta	no racq	3	11520000	0
+racq	other	.relaxed.cluster	no racq	36	138240000	0
+wait	issuer	(default)	no racq	3	11520000	2448513
+wait	issuer	(default)	racq	2	7680000	1578665
+wait	issuer	.relaxed.cluster	no racq	8	30720000	6521218
+wait	issuer	.relaxed.cluster	racq	15	57600000	11836015
+wait	other	(default)	no racq	9	34560000	7490086
+wait	other	(default)	racq	1	3840000	807528
+wait	other	.relaxed.cluster	no racq	5	19200000	4161836
+wait	other	.relaxed.cluster	racq	36	138240000	29110262
+
+## Round 8: round 7's programs by ptxas 12.9.86, 20,000 launches a file
+kind	loader	wait	fence	programs	instances	load read the later st.async
+acquire	issuer	.acquire.cluster	no racq	21	161280000	0
+acquire	issuer	.acquire.cluster	racq	2	15360000	0
+acquire	issuer	.acquire.cta	no racq	3	23040000	0
+acquire	issuer	.acquire.cta	racq	1	7680000	0
+acquire	other	.acquire.cluster	no racq	21	161280000	0
+acquire	other	.acquire.cluster	racq	6	46080000	0
+acquire	other	.acquire.cta	no racq	11	84480000	0
+acquire	other	.acquire.cta	racq	3	23040000	0
+bar	other	(default)	no racq	9	69120000	7847855
+bar	other	(default)	racq	1	7680000	869690
+bar	other	.acquire.cluster	no racq	21	161280000	18250789
+bar	other	.acquire.cluster	racq	6	46080000	5204013
+bar	other	.acquire.cta	no racq	11	84480000	9592005
+bar	other	.acquire.cta	racq	3	23040000	2611608
+bar	other	.relaxed.cluster	no racq	5	38400000	4365964
+bar	other	.relaxed.cluster	racq	36	276480000	31342124
+orig	issuer	(default)	no racq	3	23040000	0
+orig	issuer	(default)	racq	2	15360000	0
+orig	issuer	.acquire.cluster	no racq	21	161280000	0
+orig	issuer	.acquire.cluster	racq	2	15360000	0
+orig	issuer	.acquire.cta	no racq	3	23040000	0
+orig	issuer	.acquire.cta	racq	1	7680000	0
+orig	issuer	.relaxed.cluster	no racq	8	61440000	0
+orig	issuer	.relaxed.cluster	racq	15	115200000	0
+orig	other	(default)	no racq	9	69120000	0
+orig	other	(default)	racq	1	7680000	0
+orig	other	.acquire.cluster	no racq	21	161280000	0
+orig	other	.acquire.cluster	racq	6	46080000	0
+orig	other	.acquire.cta	no racq	11	84480000	0
+orig	other	.acquire.cta	racq	3	23040000	0
+orig	other	.relaxed.cluster	no racq	5	38400000	0
+orig	other	.relaxed.cluster	racq	36	276480000	0
+racq	issuer	(default)	no racq	2	15360000	0
+racq	issuer	.acquire.cluster	no racq	2	15360000	0
+racq	issuer	.acquire.cta	no racq	1	7680000	0
+racq	issuer	.relaxed.cluster	no racq	15	115200000	0
+racq	other	(default)	no racq	1	7680000	0
+racq	other	.acquire.cluster	no racq	6	46080000	0
+racq	other	.acquire.cta	no racq	3	23040000	0
+racq	other	.relaxed.cluster	no racq	36	276480000	0
+wait	issuer	(default)	no racq	3	23040000	4905862
+wait	issuer	(default)	racq	2	15360000	3160376
+wait	issuer	.relaxed.cluster	no racq	8	61440000	13069561
+wait	issuer	.relaxed.cluster	racq	15	115200000	23699179
+wait	other	(default)	no racq	9	69120000	15033236
+wait	other	(default)	racq	1	7680000	1620129
+wait	other	.relaxed.cluster	no racq	5	38400000	8356245
+wait	other	.relaxed.cluster	racq	36	276480000	58345630
+
+## The reuse run: round 7's 147 reuse originals again, 30,000 launches a file
+kind	loader	wait	fence	programs	instances	load read the later st.async
+orig	issuer	(default)	no racq	3	34560000	0
+orig	issuer	(default)	racq	2	23040000	0
+orig	issuer	.acquire.cluster	no racq	21	241920000	0
+orig	issuer	.acquire.cluster	racq	2	23040000	0
+orig	issuer	.acquire.cta	no racq	3	34560000	0
+orig	issuer	.acquire.cta	racq	1	11520000	0
+orig	issuer	.relaxed.cluster	no racq	8	92160000	0
+orig	issuer	.relaxed.cluster	racq	15	172800000	0
+orig	other	(default)	no racq	9	103680000	0
+orig	other	(default)	racq	1	11520000	0
+orig	other	.acquire.cluster	no racq	21	241920000	0
+orig	other	.acquire.cluster	racq	6	69120000	0
+orig	other	.acquire.cta	no racq	11	126720000	0
+orig	other	.acquire.cta	racq	3	34560000	0
+orig	other	.relaxed.cluster	no racq	5	57600000	0
+orig	other	.relaxed.cluster	racq	36	414720000	0
+
+## FlashInfer's exchange unrolled (fiexchange.py; fi3t0 without the bar.sync after iteration 0's loads), 50,000 launches
+fi3	instances 19200000	an iteration-0 load read the peer's iteration-2 value in 0 (CTA 0 warp 0, CTA 0 warp 1, CTA 1 warp 0, CTA 1 warp 1: 0, 0, 0, 0); any other value in 0
+fi3t0	instances 19200000	an iteration-0 load read the peer's iteration-2 value in 2243664 (CTA 0 warp 0, CTA 0 warp 1, CTA 1 warp 0, CTA 1 warp 1: 0, 1123594, 0, 1120070); any other value in 0

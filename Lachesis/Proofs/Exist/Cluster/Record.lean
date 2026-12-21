@@ -43,15 +43,15 @@ private theorem matrix (geo : Frame ℓ d) (valid : c < ℓ.nctas) {tr n i ls} {
   obtain ⟨⟨l,_⟩,hz,rfl⟩ := List.mem_map.mp hx
   exact .inl (fixed ((geo.matrixCells valid hl).2 l (List.of_mem_zip hz).1))
 
-private theorem words {sh n a h ls} {α : Type} {ys : List α}
-    {f : Loc × α → Op Nat .unit} (hl : (ℓ.env d c t).tcCells sh n a h = some ls) :
+private theorem words {sh pk n a h ls} {α : Type} {ys : List α}
+    {f : Loc × α → Op Nat .unit} (hl : (ℓ.env d c t).tcCells sh pk n a h = some ls) :
     Single.Work ((ls.zip ys).map (fun p => ⟨[p.1],f p⟩)) := by
   intro b hb
   obtain ⟨⟨l,_⟩,hz,rfl⟩ := List.mem_map.mp hb
   refine ⟨⟨.sp .tmem,?_⟩,fun _ => List.nodup_singleton _⟩
   intro x hx
   obtain rfl := List.mem_singleton.mp hx
-  exact (tcCells hl).2 _ (List.of_mem_zip hz).1
+  exact tcCells hl _ (List.of_mem_zip hz).1
 
 set_option maxHeartbeats 1600000 in
 private theorem dependent (geo : Frame ℓ d) (valid : c < ℓ.nctas)

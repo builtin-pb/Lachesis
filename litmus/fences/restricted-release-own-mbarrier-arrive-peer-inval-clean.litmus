@@ -1,7 +1,7 @@
 name A thread arrives on its CTA's own mbarrier, then fence.release.sync_restrict::shared::cta and a relaxed flag; a peer that acquires the flag invalidates the mbarrier: the arrive is an operation on a .shared::cta object, so the restricted release orders it before the invalidation
 records PTX S:27046-27054, S:29452-29454
 status PTX
-note The model leaves an object's step out of a restricted release's class (D-RREL, at Exec.Releases), so the arrive races the invalidation and the program line is a MISS (the outcome holds, so the expect line names no departure); with fence.release.cluster the program is clean.
+note The restricted release's class holds the arrive, an mbarrier operation (Exec.Restricts), so the program is clean, as with fence.release.cluster.
 expect allowed
 program clean
 block 2

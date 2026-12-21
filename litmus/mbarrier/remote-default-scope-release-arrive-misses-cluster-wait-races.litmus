@@ -1,0 +1,26 @@
+name Rank 1 stores x, then arrives on rank 0's count-1 mbarrier through mapa with no .sem and no .scope; rank 0 waits for the phase with an acquire.cluster try_wait loop, then loads x: the store and the load race
+records PTX S:29494-29499, S:7099-7108, S:7116-7119
+status PTX: an arrive with no .scope is .cta (S:29498-29499), which does not include rank 0's thread (S:7101-7103), so the release arrival and the wait are not morally strong and do not synchronize, and the store and the load race (S:7116-7119)
+note The arrival is release by default; only its default scope misses the waiter. It separates a decode of the default scope as .cluster.
+expect bad [race]
+grid 2
+cluster 2
+decl .global .u32 ready;
+decl .global .u32 x;
+local .shared .align 8 .b64 mb;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mb], 1;
+  st.release.cluster.global.u32 [ready], 1;
+  L0:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p0, [mb], 0;
+  @!%p0 bra L0;
+  ld.global.u32 %r0, [x];
+thread 1 0
+  L1:
+  ld.acquire.cluster.global.u32 %r8, [ready];
+  setp.ne.u32 %p8, %r8, 1;
+  @%p8 bra L1;
+  st.global.u32 [x], 1;
+  mov.u32 %r0, mb;
+  mapa.shared::cluster.u32 %r1, %r0, 0;
+  mbarrier.arrive.shared::cluster.b64 _, [%r1];

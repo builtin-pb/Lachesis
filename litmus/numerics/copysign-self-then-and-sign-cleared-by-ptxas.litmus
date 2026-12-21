@@ -1,0 +1,12 @@
+name copysign.f32 of a register with itself, then and.b32 of the result with that register: PTX gives the register (here 0x80000000), and ptxas 13.3 and 12.9 compile the and to a LOP3 that clears bit 31, giving 0
+records T1690 (hardware/b300-2026-12-19/T1690: fuzz-alu program s3p00072, rows 0, 4 and 6, both ptxas; minimized as form cs_and_only, sass/cs_and_only-13.3.73.sass and -12.9.86.sass); PTX S:11577-11603 (copysign: "Copy sign bit of a into value of b"), S:16170-16180
+status ptxas · B (ptxas 13.3.73 and 12.9.86, -O3, sm_103a: the and is LOP3.LUT R, Ra, 0x80000000, RZ, 0xb0, that is Ra & 0x7fffffff, wrong on every row with bit 31 set, 4 of 8; the driver JIT (driver 13050) computes PTX's value on all 8)
+note The same fold gives a wrong sign for xor.b32 (copysign(x, x) ^ x is 0x80000000 for a negative x, where PTX gives 0), for copysign.f64 then and.b64, and for the quotient of div.s32 by x (-1 for a negative x, where PTX gives 1; round 5's s5p00326, s5p00776 and s5p02389); or.b32 is right, and so is copysign of two different registers followed by and with either (64 rows each). Found by single-thread fuzzer; a compiler bug, so the outcome is forbidden (litmus/README.md).
+expect forbidden
+decl .global .u32 o0;
+thread 0 0
+  mov.u32 %r1, 0x80000000;
+  copysign.f32 %r2, %r1, %r1;
+  and.b32 %r3, %r2, %r1;
+  st.global.u32 [o0], %r3;
+final o0 = 0x0

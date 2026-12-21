@@ -2,7 +2,7 @@ name Two threads each arrive once on a count-1 barrier with no wait between: the
 records T090, T148; hardware/index/mbarrier.md:7; ledger decided.md (Runs continue: violating the per-phase rule alone never faulted, F-mbarrier-9)
 status HW+ · B H (the launch did not fault through the per-phase rule alone)
 note PTX: S:28897–28899 (a true wait in each phase before an arrive-on in the next), so the program is bad. The record's racing arrivals are reduced to two threads' default arrives after one shared barrier.sync 0 site (one warp, D-WARP).
-expect bad
+expect bad [window]
 block 2
 local .shared .b64 bar;
 thread 0 0

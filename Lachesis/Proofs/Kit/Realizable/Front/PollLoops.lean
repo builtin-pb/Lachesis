@@ -102,24 +102,26 @@ theorem loop_ok {code : Array Stm} {lbl labelled s is k} (good : Good code)
     split at hx <;> try split at hx
     all_goals cases hx
     exact hoisted (by assumption) i hi
-  have source {i d xs} (hp : poll = some (i,d,xs)) :
+  have source {qs i d xs} (hp : poll = some (qs,i,d,xs)) : (∀ x ∈ qs, Checked x) ∧
       Raw i ∧ (match (generalizing := false) i with | .atom _ _ _ op .. => op = .cas | _ => True) := by
     unfold poll at hp
     split at hp
-    · cases hp; exact ⟨trivial,trivial⟩
+    · split at hp
+      · cases hp; exact ⟨hoisted (by assumption),trivial,trivial⟩
+      · cases hp
     · rename_i he
       cases hp
-      exact ⟨read he _ (.head _),trivial⟩
+      exact ⟨by simp,read he _ (.head _),trivial⟩
     · rename_i he
       cases hp
-      exact ⟨read he _ (.head _),rfl⟩
+      exact ⟨by simp,read he _ (.head _),rfl⟩
     · cases hp
   split at h
   swap
   · cases h
-  rename_i p rep nb pi d reads he
+  rename_i p rep nb qs pi d reads he
   have hp := source (Prod.mk.inj he).2
-  extract_lets +onlyGivenNames pr rw iter ws at h
+  extract_lets +onlyGivenNames pr rwl rw iter ws at h
   split at h
   have h := skip_if h (fun e => by cases e)
   extract_lets +onlyGivenNames isWait at h
@@ -128,9 +130,17 @@ theorem loop_ok {code : Array Stm} {lbl labelled s is k} (good : Good code)
   swap
   · cases h
   extract_lets -underBinder +onlyGivenNames hs n test at h
+  have lines : ∀ x ∈ hs, Checked x := by
+    intro x hx
+    simp only [hs,List.mem_append] at hx
+    rcases hx with (hx | hx) | hx
+    · exact hoist _ x hx
+    · exact hp.1 x hx
+    · exact hoist _ x hx
+  replace hp := hp.2
   split at h
   · obtain ⟨⟨_,_,_⟩,_,h⟩ := bind_ok.mp h
-    exact good_tail h (hoist _) hp.1
+    exact good_tail h lines hp.1
   · obtain ⟨hp,he⟩ := hp
     have hp := cas_raw hp he
     obtain ⟨⟨t,sg,x⟩,_,h⟩ := bind_ok.mp h
@@ -139,7 +149,7 @@ theorem loop_ok {code : Array Stm} {lbl labelled s is k} (good : Good code)
     split at h
     · cases h
     rename_i stable
-    refine good_tail h (hoist _) ⟨hp.1,hp.2,?_⟩
+    refine good_tail h lines ⟨hp.1,hp.2,?_⟩
     unfold same at stable
     apply stable_pair
     unfold exits at stable
@@ -151,7 +161,7 @@ theorem loop_ok {code : Array Stm} {lbl labelled s is k} (good : Good code)
     · exact .inl ⟨_,_,rfl,rfl,by simpa using alt⟩
     · exact .inr (by simpa using alt)
   · have h := skip_if h (fun e => by cases e)
-    exact good_tail h (hoist _) trivial
+    exact good_tail h lines trivial
   · cases h
 
 end Lachesis.Realizable.Reader

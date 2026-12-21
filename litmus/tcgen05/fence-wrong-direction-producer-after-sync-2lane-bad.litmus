@@ -2,7 +2,7 @@ name Producer uses tcgen05.fence::after_thread_sync in place of before_thread_sy
 records PTX S:41261-41265, S:41345-41361, S:45047-45060; 2-lane reduction of tcgen05/fence-wrong-direction-after-used-before-sync-on-producer-bad.litmus; twin of tcgen05/fence-before-sync-producer-after-sync-2lane-clean.litmus; open-fault list item 34 (origin/, notes/open-faults.md)
 status PTX
 note PTX S:41261-41265 and S:45048-45054 state that after_thread_sync orders subsequent (not prior) asynchronous tcgen05 operations, so omitting before_thread_sync on the producer leaves tcgen05.st unordered with consumer warp 4's tcgen05.ld. Two-lane reduction (T963) with 512-column grant so evtchk decides within 45 s.
-expect bad
+expect bad [race]
 block 160
 decl .global .u32 out;
 local .shared .align 4 .b32 slot;

@@ -2,7 +2,7 @@ name Lane 31's st.shared of all eight rows reached its warp's later ldmatrix.syn
 records R26 (row 0), T269 (mode 0); hardware/index/collectives-warp.md:8 (L1106, br3)
 status CO (cal. by R26) · B A H: R26 row 0 (lane 31's eight st.shared.v4, then the warp's ldmatrix) 0 misses of 15.2 billion lane checks per B300 build and 11.1 billion on the A100, the H200 0 of 6.76e9 per row (R44), while row 1 (lane 31's unwaited cp.async to the same rows) was missed in 99.998% (B) and 88% (A); ptxas keeps the LDSM after the stores (a WARPSYNC.ALL between)
 note Placement kept: one warp; lane 31 overwrites the tile's eight 16-byte rows (first zeros, then, after a bar.warp.sync of the whole warp, the new value 0x00030002 in every word), and without an explicit bar.warp.sync all 32 lanes execute ldmatrix.sync.aligned.m8n8.x1.shared.b16 with lanes 0-7 supplying row r at tile + 16 r; lane 0 stores its fragment (row 0, elements 0 and 1) to out0. The record's per-iteration cycling values and flood warps are cut to one round; R26 zeroes the tile one word per lane before __syncwarp (test.cu:34-35) and predicates lane 31's stores, spelled st.shared.v4.b32 (here .u32, the same bytes), in straight-line code (test.cu:47-52), where here lane 31 zeroes it and the other lanes branch around lane 31's stores. Bad: ldmatrix is a weak shared read (S:34959) whose .sync waits only for warp arrival before reading (S:34854-34855); without bar.warp.sync (S:26860-26862), lane 31's weak st.shared.v4 writes and lanes 0-7's ldmatrix reads conflict unordered (S:7115-7121). Outcome: lane 0's fragment is the old 0.
-expect bad
+expect bad [race]
 block 32
 decl .global .u32 out0;
 local .shared .align 16 .b8 tile[128];

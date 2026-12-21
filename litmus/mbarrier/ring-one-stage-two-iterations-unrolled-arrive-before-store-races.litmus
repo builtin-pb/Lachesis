@@ -3,7 +3,7 @@ records T1473 (hardware/b300-2026-12-09/T1473/README.md: calibration rows st_lat
 status HW+ · B (T1473 st_late_d0 and st_late_d2000: with the FULL arrive before the store, the consumer read the stage's previous use in 32,260,920-38,667,759 and 38,797,028-38,797,174 of 38,797,312 iterations per toolchain, ptxas 13.3, ptxas 12.9 and the driver JIT; two stages, the litmus file one)
 note The loop form's race at n = 2, written out for the second iteration: the consumer's parity-1 wait observes an arrive that precedes the store of 2, so the store and the second load are unordered, a data race (S:7116-7119). Bad. The outcome shown: the second load returns 1.
 note Simplifications as in the loop form.
-expect bad
+expect bad [race]
 block 64
 local .shared .align 8 .b64 full;
 local .shared .align 8 .b64 empty;

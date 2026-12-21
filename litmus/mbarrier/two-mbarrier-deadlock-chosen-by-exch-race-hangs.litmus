@@ -3,7 +3,7 @@ records PTX S:29886-29891 (try_wait returns false until the phase completes, so 
 status PTX
 note Thread 0 initializes M1 and M2 (count 1 each); after bar.sync both threads atom.exch w (thread 0 writes 1, thread 1 writes 2). Thread 0 waits on M1, then arrives on M2. Thread 1, if it read 1 (thread 0 exchanged first), arrives on M1 and then waits on M2; if it read 0 (it won), it waits on M2 first, then arrives on M1. When thread 1 wins, thread 0 waits on M1 and thread 1 on M2, neither arrives: the program may hang.
 note Twin (one change: thread 1's branch to WON replaced by a setp, so it always arrives on M1 first) is judged clean. Judged bad [hang] at ccab04622 (helper h6, progs/h6/h11): the hang needs the exchange's losing order, a value the search reaches.
-expect bad
+expect bad [hang]
 block 64
 decl .global .u32 w;
 local .shared .align 8 .b64 M1;

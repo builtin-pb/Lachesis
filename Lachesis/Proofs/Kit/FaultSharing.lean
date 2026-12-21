@@ -37,8 +37,7 @@ private theorem backward {w r : E} {l : L} {t : Th} {i i' k k' : Nat}
     {a b : Access L Empty .thread} (ha : G.Admitted) (po : G.po r w) (rf : G.rf w l r)
     (hw : G.ev w = .own t (t,i) k (.acc a)) (hr : G.ev r = .own t (t,i') k' (.acc b)) :
     (∃ v, b.op = .nc v) ∧ ¬(∀ x, x ∈ a.fp ↔ x ∈ b.fp) := by
-  have base := (Exec.CausalPo.ordinary po (by rw [Exec.tcgen05,hr]) (by rw [Exec.tcgen05,hw])).base
-  have cause := ha.base_cause base (by rw [Exec.proxy,hr]) (by rw [Exec.proxy,hw])
+  have cause := ha.po_acc_cause po hr hw (by rw [Exec.proxy,hr]) (by rw [Exec.proxy,hw])
   have nc : G.IsNc r := Classical.byContradiction fun no => ha.not_cause_rf rf no cause
   obtain ⟨_,_,_,fp,v,hv⟩ := nc
   rw [hr] at hv
@@ -56,7 +55,7 @@ private theorem backward {w r : E} {l : L} {t : Th} {i i' k k' : Nat}
         fun _ _ x => (same x).symm⟩
     · exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hr⟩,by rw [Exec.proxy,Exec.proxy,hw,hr],fun _ _ => same⟩
     exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hw⟩,rfl,fun _ _ _ => Iff.rfl⟩
-  exact ha.scPerLoc S (fun a b => .inl (strong a b a.property b.property)) ⟨r,.inl rfl⟩
+  exact ha.scPerLoc {e | S e} (fun a b => .inl (strong a b a.property b.property)) ⟨r,.inl rfl⟩
     (.tail (b := ⟨w,.inr rfl⟩) (.single (.inl po)) (.inr (.inl ⟨l,rf⟩)))
 
 /-- A new failure without unit effects needs a meeting across the cut or a byte

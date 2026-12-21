@@ -4,7 +4,7 @@ status HW+ (fault) · B H (T1069 row R5 faulted at UTMALDG.5D on the host-encode
 note Verbatim geometry and coordinate of T1069 test.cu:220 row R5 on its host-encoded map: a 5D .u32 map over gsrc[384] (1,536 bytes, 128-byte aligned) with dims {8, 4, 3, 2, 2}, byte strides {32, 128, 384, 768}, box {4, 2, 2, 2, 2} (256 bytes) and unit steps, loaded by cp.async.bulk.tensor.5d.shared::cluster.global.mbarrier::complete_tx::bytes at {6, 3, 2, 1, 1}. Along dimension 0, coordinate 6 advances the box origin by 6 * 4 = 24 bytes (total offset 24 + 3*32 + 2*128 + 384 + 768 = 1,528 bytes, congruent to 8 mod 16), violating PTX S:4488-4489 ("In .tile mode: the address of the box must be aligned to 16 bytes").
 note Simplifications of T1069 test.cu: only the faulting host-encoded .param map load is kept (T1069 faulted at this load before reaching its device-built map load), one thread runs, and try_wait.parity replaces the clock64-bounded test_wait.parity loop.
 note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
-expect bad
+expect bad [undefined]
 decl .param .align 64 .b8 hmap[128];
 decl .global .align 128 .u32 gsrc[384];
 tensormap hmap = gsrc .u32 dims {8, 4, 3, 2, 2} strides {32, 128, 384, 768} box {4, 2, 2, 2, 2} steps {1, 1, 1, 1, 1} swizzle none

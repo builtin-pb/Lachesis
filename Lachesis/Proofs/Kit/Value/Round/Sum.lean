@@ -13,6 +13,8 @@ namespace Lachesis.Float
 
 local notation "v[" x "]" => (Ex.toRat (Fmt.ex f32 false x) : ℝ)
 
+set_option maxRecDepth 2048
+
 structure SumEstimate (d n : Nat) (x : ℝ) (w : Nat) : Prop where
   positive : 0 ≤ x
   bound : x ≤ n*2^64

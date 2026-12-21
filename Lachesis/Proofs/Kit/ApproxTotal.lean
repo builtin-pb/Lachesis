@@ -23,7 +23,7 @@ theorem Fmt.round_fin {f : Fmt} (hf : f = f16 ∨ f = f32) {e : Ex} (he : e.fin 
 
 private theorem roundRat_notNaN (a : ℚ) {c : Nat} (hc : f32.round .rn false false (ofRat a) = some c) :
     (f32.model c).isNaN = false := by
-  simp only [ofRat, Fmt.round] at hc
+  simp only [ofRat, Fmt.round, show f32.low = 0 from rfl, pow_zero, mul_one, Option.map_id'] at hc
   generalize decide (a < 0) = neg at hc
   generalize (if a.num.natAbs = 0 then 0 else f32.mag .rn neg false a.num.natAbs a.den 0) = b at hc
   split at hc

@@ -84,7 +84,7 @@ private theorem overflow_end {ℓ : KLaunch} (hd : decodeKernelText text = .ok d
 theorem range_end (hd : decodeKernelText text = .ok d) :
     let ℓ := overflowing
     ∃ hc : Contract ℓ d, ∃ hv : TileInputs ℓ d, seqQ ℓ < 2^31 ∧
-      realizable hd hc ∧ output hd hc hv ∧
+      Realizable (ℓ.prog d) ∧ output hd hc hv ∧
       (¬∃ κ : ℝ, κ ≤ 2^10 ∧ ∀ j < seqK ℓ, scale ℓ * size f16 0 ℓ d 0 j 0 0 ≤ κ) ∧
       (f32.ex false 0xff800000).fin = false ∧
       ∀ runs, (ℓ.prog d).Runs runs → (ℓ.prog d).Complete runs →
@@ -159,7 +159,7 @@ theorem host_overflow (hd : decodeKernelText text = .ok d) :
     ∃ x : Host, x.Range ∧
       let ℓ := FA4.launch x
       Shape ℓ d ∧ Values f16 ℓ d ∧ 2^10 < κ f16 0 ℓ d (seqK ℓ) 0 0 0 ∧
-      (Exist.PlacedMaps (ℓ.prog d) → ∃ (E : Type) (G : Exec _ E), CompleteExecution ℓ d G ∧ G.Admitted) ∧
+      (∃ (E : Type) (G : Exec _ E), CompleteExecution ℓ d G ∧ G.Admitted) ∧
       ∀ (E : Type) (G : Exec _ E), CompleteExecution ℓ d G → G.Admitted →
         LSE ℓ G 0 0 0 = .inf true := by
   let ℓ := FA4.launch exampleHost
@@ -185,13 +185,13 @@ theorem host_overflow (hd : decodeKernelText text = .ok d) :
       change b < 1 at hb
       rw [input,show j = 0 by omega,show h = 0 by omega,show b = 0 by omega,(hin e he).2.2,hV]
       norm_num
-  refine ⟨exampleHost,in_range,hs,hv,?_,fun maps => ?_,?_⟩
+  refine ⟨exampleHost,in_range,hs,hv,?_,?_,?_⟩
   · apply lt_of_not_ge
     intro h
     have a := hin 0 (by decide)
     exact range_outside (ℓ := ℓ) (by decide) a.1 a.2.1
       ⟨_,h,(maxOver_spec hs.keys.1 (fun j => scale ℓ * size f16 0 ℓ d 0 j 0 0)).2 0 hs.keys.1⟩
-  · obtain ⟨rs,complete,runs,E,G,he,ha⟩ := Proof.realizable hd hc maps
+  · obtain ⟨rs,complete,runs,E,G,he,ha⟩ := Proof.realizable hd hc
     exact ⟨E,G,⟨rs,runs,complete,he⟩,ha⟩
   intro E G hx had
   obtain ⟨ls,hls,hend⟩ := overflow_end hd hc ⟨hv,hs.toTileShape⟩ hs.signed (by decide) (by decide)

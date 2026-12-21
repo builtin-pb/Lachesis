@@ -100,11 +100,16 @@ def namedOf (texts : Array String) (ds : List PTX.VarDecl) (others : List String
   let words := bodyWords items
   pure (texts.toList.findIdxs words.contains)
 
-/-- Whether a statement reads the cluster's shared window (`spaceWindow`), whose size is the cluster's CTA count's
-(S:47253–47254): `cvta` (S:19528–19614) or `isspacep` (S:19469–19477) at `.shared::cluster`. -/
+/-- Whether a statement reads the cluster's shared window (`windowOf`), whose size is the cluster's CTA count's
+(S:47253–47254): `cvta` (S:19528–19614) or `isspacep` (S:19469–19477) at `.shared::cluster`, `isspacep.global`, the
+generic space outside it and the `.local` window, and, with no state space, `mapa` (`Front.mapa`) and the mbarrier
+forms whose generic address is in it (`mbMem`): `expect_tx`, `complete_tx` and `tcgen05.commit`. -/
 def Stmt.clusterWindow (s : Stmt) : Bool :=
+  let generic := !s.op.any (·.startsWith "shared")
   match s.op with
-  | "cvta" :: q | "isspacep" :: q => q.contains "shared::cluster"
+  | "cvta" :: q => q.contains "shared::cluster"
+  | "isspacep" :: q => q.contains "shared::cluster" || q.contains "global"
+  | "mapa" :: _ | "mbarrier" :: "expect_tx" :: _ | "mbarrier" :: "complete_tx" :: _ | "tcgen05" :: "commit" :: _ => generic
   | _ => false
 
 /-- The fixed special registers the statements read, each once in order of use (PTX spellings, S:2314–2393): those they
@@ -451,6 +456,15 @@ def decodeKernelText (text : String) (name : Option String := none) : Except Str
   pure { body, sregs := used, V, ext := ext.head?.map fun i => names.getD i.varId "", dirs, peers, paired,
          warned := st.warned }
 
+/-- **The claim about a kernel**, one form for every kernel: its text decodes, its contract admits a launch, and every
+launch its contract admits is safe (`Prog.Safe`) and has a complete run (`Realizable`). A contract states only what the
+host establishes about the launch (its sizes, grid, parameter words, buffers and initial memory), never a property of
+the program's runs or code (`Tests/ContractLint.lean` checks the kernels'). What a kernel computes is stated beside its
+claim. -/
+def KernelClaim (text : String) (Contract : KLaunch → KDecoded → Prop) : Prop :=
+  ∃ d, decodeKernelText text = .ok d ∧ (∃ ℓ, Contract ℓ d) ∧
+    ∀ ℓ, Contract ℓ d → (ℓ.prog d).Safe ∧ Realizable (ℓ.prog d)
+
 /-! ## A litmus file -/
 
 /-- The words of a litmus file's header line. -/
@@ -553,6 +567,24 @@ def readHeader (src : String) : Except String LRead := do
         let (strides, r) ← group "strides" r
         let (box, r) ← group "box" r
         let (steps, r) ← group "steps" r
+        let int : List Tok → Except String (Int × List Tok) := fun
+          | .word w :: ts => do pure (← (parseIntLit? w).elim (throw bad) pure, ts)
+          | _ => throw bad
+        let ints : String → List Tok → Except String (List Int × List Tok) := fun kw ts => match ts with
+          | .word k :: .punct '{' :: r => if k != kw then throw bad else do
+              let (ns, r) ← commas int r
+              match r with
+              | .punct '}' :: r' => pure (ns, r')
+              | _ => throw bad
+          | _ => throw bad
+        let (im2col, r) ← match r with
+          | .word "im2col" :: r => do
+            let (lo, r) ← ints "lower" r
+            let (hi, r) ← ints "upper" r
+            let .word "pixels" :: .word n :: r := r | throw bad
+            let some n := n.toNat? | throw bad
+            pure (some (lo, hi, n), r)
+          | r => pure (none, r)
         if (r.reverse matches .word "nan" :: .word "fill" :: _) || (r matches .word "swizzle" :: .word "96" :: _) then
           throw s!"refused: a tensor map's fill or swizzle mode: tensormap {rest}"
         let some (span, atom) := (match r with
@@ -562,7 +594,7 @@ def readHeader (src : String) : Except String LRead := do
               let a ← a.toNat?; if a == 16 then none else pure (← n.toNat?, a)
           | _ => none) | throw bad
         let (some vid, some tid) := (names.idxOf? v, names.idxOf? t) | throw bad
-        pure { varId := vid, tensor := tid, ty, dims, strides, box, steps, span, atom }
+        pure { varId := vid, tensor := tid, ty, dims, strides, box, steps, im2col, span, atom }
     | _ => throw s!"unknown litmus line `{line}`"
   if let some th := cur then let (t, b) ← close th; threads := threads.push t; bodies := bodies.push b
   let headerDecls := decls.toList
@@ -597,7 +629,8 @@ group of `wgThreads` threads. The launch's cluster is one `checkCluster` admits,
 for a module whose address size is 64: a litmus file has no module directives, so `decodeKernelText`'s check
 (S:48416–48426) does not apply, and the front end's generic windows are 64-bit (`cvta`, `sharedGeneric`). Likewise it
 stands for a target `checkTarget` accepts, above sm_75 (`arch a` is the target `sm_a`, `readHeader`). Its `arch` line
-names the device, which fixes only an MMA's arithmetic (`Env.arch`, D15). -/
+names the device, which fixes only an MMA's arithmetic (`Env.arch`, D15). Its grid's `%gridid` is 0, one launch's
+(`KLaunch.gridid`). -/
 def readLitmus (text : String) : Except String LitmusRead := do
   let ⟨L, lregs, bodies⟩ ← readHeader text
   let (cfg, cdims) ← L.buildLaunch
@@ -646,7 +679,7 @@ def readLitmus (text : String) : Except String LitmusRead := do
     let warps := (here.map (·.2 / 32)).eraseDups.length
     let cluSize := (places.filter fun th => K.clu th.1 == K.clu cta).length
     let wgLanes := ((here.filter (·.2 / wgThreads == tid / wgThreads)).map fun th => 2 ^ (th.2 % wgThreads)).sum
-    let env := threadEnv K cfg.block cta tid code e used (V.locateIn K cta tid)
+    let env := threadEnv K cfg.block 0 cta tid code e used (V.locateIn K cta tid)
       arch maps mapOfBits paired warps cluSize wgLanes
     { cta, env : Thr }
   let bytes := V.vars.flatMap fun v => match v.space with

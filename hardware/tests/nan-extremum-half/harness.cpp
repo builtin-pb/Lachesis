@@ -1,5 +1,5 @@
 // Host for the NaN-extremum half-format probe.
-//   GPU build:  harness inputs.bin kernel.cubin actual.bin
+//   GPU build:  harness inputs.bin kernel.cubin actual.bin  (two operands per case, or three for NANX0003 inputs)
 //   CPU build (-DNAN_CPU_ONLY): harness inputs.bin [outputs.bin]  (parses and checks sizes only)
 #include <cstdint>
 #include <cstdio>
@@ -19,7 +19,7 @@ namespace {
 
 struct Block {
     std::string name;
-    std::vector<std::uint32_t> a, b;
+    std::vector<std::vector<std::uint32_t>> ops;  // one array per operand: two (NANX0001) or three (NANX0003)
 };
 
 std::vector<std::uint8_t> slurp(const char* path) {
@@ -34,18 +34,21 @@ std::uint32_t word(const std::vector<std::uint8_t>& d, std::size_t at) {
 }
 
 std::vector<Block> parse(const std::vector<std::uint8_t>& d) {
-    if (d.size() < 12 || std::memcmp(d.data(), "NANX0001", 8) != 0) throw std::runtime_error("bad magic");
-    std::size_t pos = 12;
+    if (d.size() < 12 || std::memcmp(d.data(), "NANX000", 7) != 0 || (d[7] != '1' && d[7] != '3'))
+        throw std::runtime_error("bad magic");
+    std::size_t arity = d[7] == '1' ? 2 : 3, pos = 12;
     std::vector<Block> blocks(word(d, 8));
     for (auto& blk : blocks) {
         if (pos + 36 > d.size()) throw std::runtime_error("truncated input file");
         blk.name.assign(reinterpret_cast<const char*>(&d[pos]), strnlen(reinterpret_cast<const char*>(&d[pos]), 32));
         std::uint32_t n = word(d, pos + 32);
         pos += 36;
-        for (std::uint32_t i = 0; i < n; ++i, pos += 8) {
-            blk.a.push_back(word(d, pos));
-            blk.b.push_back(word(d, pos + 4));
-        }
+        blk.ops.resize(arity);
+        for (std::uint32_t i = 0; i < n; ++i)
+            for (auto& op : blk.ops) {
+                op.push_back(word(d, pos));
+                pos += 4;
+            }
     }
     if (pos != d.size()) throw std::runtime_error("trailing bytes in input file");
     return blocks;
@@ -64,20 +67,21 @@ std::vector<Block> parse(const std::vector<std::uint8_t>& d) {
 std::vector<std::uint32_t> launch(CUmodule mod, const Block& blk) {
     CUfunction fn;
     CHECK(cuModuleGetFunction(&fn, mod, ("k_" + blk.name).c_str()));
-    std::uint32_t n = static_cast<std::uint32_t>(blk.a.size());
-    CUdeviceptr da, db, dout;
-    CHECK(cuMemAlloc(&da, 4ull * n));
-    CHECK(cuMemAlloc(&db, 4ull * n));
-    CHECK(cuMemAlloc(&dout, 4ull * n));
-    CHECK(cuMemcpyHtoD(da, blk.a.data(), 4ull * n));
-    CHECK(cuMemcpyHtoD(db, blk.b.data(), 4ull * n));
-    CHECK(cuMemsetD32(dout, 0xdeadbeefu, n));
-    void* args[] = {&da, &db, &dout, &n};
-    CHECK(cuLaunchKernel(fn, (n + 127) / 128, 1, 1, 128, 1, 1, 0, nullptr, args, nullptr));
+    std::uint32_t n = static_cast<std::uint32_t>(blk.ops[0].size());
+    std::vector<CUdeviceptr> dev(blk.ops.size() + 1);  // the operands, then the output
+    std::vector<void*> args;
+    for (std::size_t k = 0; k < dev.size(); ++k) {
+        CHECK(cuMemAlloc(&dev[k], 4ull * n));
+        if (k < blk.ops.size()) CHECK(cuMemcpyHtoD(dev[k], blk.ops[k].data(), 4ull * n));
+        args.push_back(&dev[k]);
+    }
+    CHECK(cuMemsetD32(dev.back(), 0xdeadbeefu, n));
+    args.push_back(&n);
+    CHECK(cuLaunchKernel(fn, (n + 127) / 128, 1, 1, 128, 1, 1, 0, nullptr, args.data(), nullptr));
     CHECK(cuCtxSynchronize());
     std::vector<std::uint32_t> out(n);
-    CHECK(cuMemcpyDtoH(out.data(), dout, 4ull * n));
-    cuMemFree(da); cuMemFree(db); cuMemFree(dout);
+    CHECK(cuMemcpyDtoH(out.data(), dev.back(), 4ull * n));
+    for (auto p : dev) cuMemFree(p);
     return out;
 }
 #endif
@@ -91,8 +95,8 @@ int main(int argc, char** argv) {
         auto blocks = parse(slurp(argv[1]));
         std::size_t total = 0;
         for (auto& b : blocks) {
-            std::printf("%-20s cases=%zu\n", b.name.c_str(), b.a.size());
-            total += b.a.size();
+            std::printf("%-20s cases=%zu\n", b.name.c_str(), b.ops[0].size());
+            total += b.ops[0].size();
         }
         std::printf("total cases=%zu\n", total);
         if (argc == 3) {

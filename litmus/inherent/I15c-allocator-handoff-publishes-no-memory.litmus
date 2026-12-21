@@ -3,7 +3,7 @@ records ledger tc9 (Tensor Memory management or a paired allocation's return ord
 status PTX: racy (no synchronization between the warps); the grant's precedence HW+ B (T053)
 note Census I15. Pair: I15d hands over Tensor Memory instead of a global word (the same two allocations). Warps 0 and 4 share Tensor Memory lanes 0-31. Warp 0 signals warp 4 by barrier.arrive 1, 64 after its grant and before its store, and warp 4 allocates only after barrier.sync 1, 64, so warp 0 is the first holder while the barrier orders nothing from the store to the load; only the allocator joins them (without the signal, a run where warp 4 allocates and loads first races whatever the allocator orders). Kernel: K:c70-blackwell-gemm:1336 and :1750 (allocation and teardown), K:fa4-1cta:682 and :1479.
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
-expect bad
+expect bad [race]
 block 160
 decl .global .u32 x;
 local .shared .align 4 .b32 slot0;

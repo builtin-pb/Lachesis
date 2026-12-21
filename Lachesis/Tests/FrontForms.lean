@@ -354,7 +354,7 @@ theorem ncluster_sregs :
     let env : Env Reg Loc :=
       { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 32, cluSize := 24,
         bar := .bar 365, round := .cround 0, meet := .meet 365 0 }
-    let vals := sregOf ⟨(8, 9, 8), (2, 3, 4)⟩ (1, 1, 1) 365 env
+    let vals := sregOf ⟨(8, 9, 8), (2, 3, 4)⟩ (1, 1, 1) 0 365 env
     [.nclusterid .x, .nclusterid .y, .nclusterid .z, .clusterNctarank].map vals = [4, 3, 2, 24] := by decide
 
 /-- An entry `k` whose declarations have the heads `regs`, `pad` and `tile`, reading the shared variables' addresses. -/
@@ -430,13 +430,13 @@ theorem ignore_src :
 #guard Runner.summary (ignoreSrc "1" "g" 1 5 0x105) == some ([], true)
 #guard Runner.summary (ignoreSrc "!%p1" "g" 0 0) == some ([], true)
 
--- `isspacep.param{::entry}` (S:19478–19480): the `.param` window's test (D-BASE), not `.local`'s; `.const` and so
--- `.global` still refused (the front end places no `.const` window).
+-- `isspacep.param{::entry}` (S:19478–19480): the `.param` window's test (D-BASE), not `.local`'s; `.const` still refused
+-- (the front end places no `.const` window), `.global` read (`Tests/FrontMore.lean`, `isspacep_global`).
 #guard verdict (kern "  isspacep.param %p1, %rd1;\n") == "read"
 #guard kcode (kern "  isspacep.param %p1, %rd1;\n") == kcode (kern "  isspacep.param::entry %p1, %rd1;\n")
 #guard kcode (kern "  isspacep.param %p1, %rd1;\n") != kcode (kern "  isspacep.local %p1, %rd1;\n")
 #guard verdict (kern "  isspacep.const %p1, %rd1;\n") == "refused"
-#guard verdict (kern "  isspacep.global %p1, %rd1;\n") == "refused"
+#guard verdict (kern "  isspacep.global %p1, %rd1;\n") == "read"
 
 -- The bidirectional `fence.proxy.alias` (`membar.proxy.alias` reads alike, `Tests/Membar.lean`) orders accesses through virtual aliases only
 -- (S:27098–27099), which never arise (D-LAY): no line. Guarded, a statement of no line is refused; with `.release` or

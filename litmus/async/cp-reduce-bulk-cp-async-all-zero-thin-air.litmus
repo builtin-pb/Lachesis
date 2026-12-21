@@ -4,7 +4,7 @@ status PTX: racy and undefined (S:7116-7119, S:7124-7128, S:20644-20647); not ru
 note Both x[0..3] and s[0..3] start at 0 before fence.proxy.async.shared::cta, and no thread load or register dependency exists. cp.reduce.async.bulk adds s into x in the async proxy while cp.async copies x into s in the generic proxy without waiting for completion between them: the accesses conflict across proxies unordered in causality and overlap 4-byte element updates with a 16-byte copy (program bad, S:7116-7119, S:7124-7128, S:20644-20647); no machine record runs this program (expect unseen).
 note Under D-NTA (Model/Model.lean, Exec.Dep and Exec.NoThinAir), Exec.Dep follows unit copies, an MMA's result and reads-from, omitting a dependency from Instr.cpReduce's unit Op.read .weak (.feed .src) to its element Op.rmw updates (Model/Step.lean), so the model judges the program bad [race] with outcome admitted (final x = 1).
 expect unseen
-program bad
+program bad [race]
 block 1
 decl .global .align 16 .u32 x[4] = {0, 0, 0, 0};
 local .shared .align 16 .u32 s[4];

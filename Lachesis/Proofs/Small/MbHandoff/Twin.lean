@@ -10,12 +10,12 @@ The twin is bad by a race (S:7116–7119) between that store and load, in an adm
 
 **Here**: the twin's text decodes to `MbHandoff.body .relaxed`, line 7's arrive `.relaxed` (`decodedRelaxed`, one
 `native_decide`), its variables where `MbHandoff`'s are (`decodedRelaxed_s`). Causality out of an event stays in a set
-that base causality leaves only into itself, with no unit's event and no `mbarrier.init` in it, unless the event is
-observed (`cause_out`, `not_cause_out`, the forward counterpart of `Racer.cause_into`). **The race** (`relaxed_race`):
-in `Theorem.lean`'s execution (`Real.X` at its rank `ρ`, admitted, `exec_admitted`) of runs whose arrive is `.relaxed`
-(`recs .relaxed`), thread 0's store of `slot` and thread 1's load of it race: nothing from the store on in thread 0
-releases (the arrive is `.relaxed`; `bedge_tail`) and only a reader's load, weak and in another thread, reads the weak
-store; nothing from the load on releases and nothing reads from a load.
+that base causality leaves only into itself, with no unit's event and no `mbarrier.init` in it and no restricted fence
+and no `tcgen05` event in the execution (`plain`), unless the event is observed (`cause_out`, `not_cause_out`, the
+forward counterpart of `Racer.cause_into`). **The race** (`relaxed_race`): in `Theorem.lean`'s execution (`Real.X` at its rank `ρ`, admitted,
+`exec_admitted`) of runs whose arrive is `.relaxed` (`recs .relaxed`), thread 0's store of `slot` and thread 1's load of
+it race: nothing from the store on in thread 0 releases (the arrive is `.relaxed`; `bedge_tail`) and only a reader's
+load, weak and in another thread, reads the weak store; nothing from the load on releases and nothing reads from a load.
 
 **The twin is bad** (`relaxed_bad`, in `BarHandoffTwins.nobar_bad`'s form), for every launch of more than one thread
 the contract admits: such runs are complete runs of the twin's code (`runs_exist` at `.relaxed`: `MbHandoff`'s `body`,
@@ -73,35 +73,42 @@ section Generic
 variable {I : Ids} {E : Type} {G : Exec I E}
 
 /-- **Causality out of an event stays in a set** `T` holding it, that every step of base causality out of `T` ends in,
-with no unit's event and no `mbarrier.init` in `T`, unless the event is observed (`Obs`): the forward counterpart of
-`Racer.cause_into`. -/
+with no unit's event and no `mbarrier.init` in `T` and no restricted fence and no `tcgen05` event (a grant, `Joins`, or
+a path's end, `CarriedBy`, `EndEdge`) in the execution, unless the event is observed (`Obs`): the forward counterpart
+of `Racer.cause_into`. -/
 theorem cause_out (T : E → Prop) (hfwd : ∀ u v, G.BaseEdge u v → T u → T v) (hu : ∀ e i b, G.ev e ≠ .unit i b)
-    (hf : ∀ e, T e → ¬G.IsMbarInit e) (hrf : ∀ e, T e → ¬G.IsRestrictedFence e) {x y : E} (hx : T x)
-    (h : G.Cause x y) : T y ∨ ∃ z, G.Obs x z := by
+    (hf : ∀ e, T e → ¬G.IsMbarInit e) (hr : ∀ e, ¬G.IsRestrictedFence e) (hj : ∀ e, G.tcgen05 e = false)
+    {x y : E} (hx : T x) (h : G.Cause x y) : T y ∨ ∃ z, G.Obs x z := by
   have base : ∀ {x y}, G.BasePath x y → T x → T y := fun h => by
     induction h with
     | single h => exact hfwd _ _ h
     | tail _ h ih => exact fun hc => hfwd _ _ h (ih hc)
-  have reach : ∀ {x y}, G.BaseCause x y → T x → T y := fun h hx => by
+  have reach : ∀ {x y}, G.BaseCause x y → T x → T y := fun {x _} h hx => by
     obtain ⟨s, i, hs, hi, hb⟩ := h
     have hs' : T s := by
-      rcases hs with _ | (ha | ⟨f, ⟨⟨t, r, k, c, he, -⟩, s', hxs, hsf⟩, -⟩ | ⟨-, c, ha, -⟩)
+      rcases hs with _ | (ha | ha | ⟨-, c, ha, -⟩ | ha | ⟨-, ha⟩)
       · exact hx
       · exact (Decided.not_access hu _ ha.edge).elim
-      · have hs'' : T s' := by
-          rcases hxs with _ | hxs
-          · exact hx
-          · exact (Decided.not_access hu _ hxs.edge).elim
-        have hf' : T f := base hsf hs''
-        exact (hrf f hf' ⟨t, r, k, c, he⟩).elim
+      · exact (Exec.RestrictedSync.not_of (fun f h => (hr f h).elim) ha).elim
       · exact (Decided.not_access hu _ ha.edge).elim
+      · obtain ⟨hg, -, -, -, -, t, r, k, -, a, -, he, -⟩ := ha
+        have ht := hj x
+        cases a with
+        | acc z =>
+          obtain ⟨_, op⟩ := z
+          cases op <;> simp [Exec.upd?, Exec.acc?, Op.mapR, he] at hg
+          rename_i u _ _
+          cases u <;> simp [Exec.tcgen05, he] at hg ht
+        | _ => simp [Exec.upd?, Exec.acc?, he] at hg
+      · simp [Exec.syncTc, hj] at ha
     have hi' : T i := by
       rcases hb with _ | hb
       · exact hs'
       · exact base hb hs'
-    rcases hi with _ | ⟨-, hu'⟩
+    rcases hi with _ | ⟨-, hu'⟩ | ⟨-, hy⟩
     · exact hi'
     · rw [Decided.unitOf_none hu] at hu'; cases hu'
+    · simp [Exec.syncTc, hj] at hy
   simp only [Exec.Cause, Exec.ppBase_iff] at h
   rcases h with ⟨-, h, -⟩ | ⟨z, ho, -⟩ | ⟨hfr, -⟩
   · exact .inl (reach h hx)
@@ -111,10 +118,10 @@ theorem cause_out (T : E → Prop) (hfwd : ∀ u v, G.BaseEdge u v → T u → T
 /-- **An event that is no object's step, nothing observes and whose base-causal successors stay in `T` is causally
 before nothing outside `T`** (`cause_out`; an observation from it begins with a hop, `Decided.obs_first_ms`). -/
 theorem not_cause_out (T : E → Prop) (hfwd : ∀ u v, G.BaseEdge u v → T u → T v) (hu : ∀ e i b, G.ev e ≠ .unit i b)
-    (hf : ∀ e, T e → ¬G.IsMbarInit e) (hrf : ∀ e, T e → ¬G.IsRestrictedFence e) {x y : E} (hx : T x)
-    (hxo : G.obj x = false) (hobs : ∀ z, ¬G.Hop x z) (hy : ¬T y) : ¬G.Cause x y := by
+    (hf : ∀ e, T e → ¬G.IsMbarInit e) (hr : ∀ e, ¬G.IsRestrictedFence e) (hj : ∀ e, G.tcgen05 e = false)
+    {x y : E} (hx : T x) (hxo : G.obj x = false) (hobs : ∀ z, ¬G.Hop x z) (hy : ¬T y) : ¬G.Cause x y := by
   intro h
-  rcases cause_out T hfwd hu hf hrf hx h with h' | ⟨z, ho⟩
+  rcases cause_out T hfwd hu hf hr hj hx h with h' | ⟨z, ho⟩
   · exact hy h'
   · obtain ⟨r, l, hrf, hm⟩ := Decided.obs_first_ms ho hxo
     exact hobs r ⟨⟨l, hrf⟩, hm⟩
@@ -159,6 +166,16 @@ theorem ev_pos {e : Real.Node runs} {t : Th B allocs} {r : Th B allocs × Nat} {
   · rw [Real.ev_own h hx] at he
     obtain ⟨rfl, rfl, rfl, rfl⟩ := Event.own.inj he
     exact ⟨i, j, rfl, hm⟩
+
+/-- **The execution has no `tcgen05` event**: the twin's records have none (`pos_recs`). -/
+theorem plain (e : Real.Node runs) : (𝕏).tcgen05 e = false := by
+  cases he : (𝕏).ev e with
+  | own t r k x =>
+    obtain ⟨i, j, -, hm⟩ := ev_pos hr he
+    have h := pos_recs hm
+    casesm* _ ∨ _, _ ∧ _
+    all_goals (subst x; simp [Exec.tcgen05, he])
+  | _ => simp [Exec.tcgen05, he]
 
 /-- **Base causality out of a thread's events from record `n` on stays there**, where none of them releases: program
 order stays in the thread, a `Sync` starts at a release, and no unit pipelines. -/
@@ -205,6 +222,9 @@ theorem relaxed_race (hB : 1 < B) (hsem : sem = .relaxed) : (𝕏).Admitted ∧ 
   have heb := Real.ev_own (P := (launch B allocs).prog d) (ρ := ρ runs) hgb hb
   have hne : t0 ≠ t1 := fun h => by rw [h] at ht0; omega
   have hu : ∀ e i b, (𝕏).ev e ≠ .unit i b := Real.no_unit (fun t r hm => recs_units r (hr t ▸ hm))
+  have hrf : ∀ e, ¬(𝕏).IsRestrictedFence e := fun e ⟨_, _, _, _, he⟩ => by
+    obtain ⟨_, _, -, hm⟩ := ev_pos hr he
+    simpa using pos_recs hm
   refine ⟨exec_admitted hr, .byte "slot" (some (0, none)) 0, ⟨.own t0 5 0 0, hga⟩, ⟨.own t1 6 0 0, hgb⟩,
     by simp [Exec.Writes, Exec.acc?, hea, Op.writes],
     .inl (by simp [Exec.Reads, Exec.acc?, heb, Op.reads]), not_init_own hea, not_init_own heb,
@@ -219,17 +239,13 @@ theorem relaxed_race (hB : 1 < B) (hsem : sem = .relaxed) : (𝕏).Admitted ∧ 
     refine not_cause_out (fun e => ∃ i k x, (𝕏).ev e = .own t0 (t0, i) k x ∧ 5 ≤ i)
       (bedge_tail hr fun i k j x hm hi fp a hx => ?_) hu
       (fun e ⟨i, k, x, he, hi⟩ ⟨t, r, k', fp, c, hf⟩ => ?_)
-      (fun e ⟨i, k, x, he, hi⟩ ⟨t, r, k', c, hf⟩ => ?_) ⟨5, 0, _, hea, le_refl _⟩ (by simp [Exec.obj, hea, Op.obj, Exec.acc?]) (fun z ⟨⟨l, hrf⟩, hms⟩ => ?_)
+      hrf (plain hr) ⟨5, 0, _, hea, le_refl _⟩ (by simp [Exec.obj, hea, Op.obj, Exec.acc?])
+      (fun z ⟨⟨l, hrf⟩, hms⟩ => ?_)
       fun ⟨i, k, x, he, hi⟩ => ?_
     · rcases tail0 hm ht0 hi with rfl | rfl | rfl
       · cases hx; rfl
       · cases hx; rfl
       · cases hx
-    · rw [he] at hf
-      obtain ⟨-, -, -, rfl⟩ := Event.own.inj hf
-      obtain ⟨i', j, hr', hm⟩ := ev_pos hr he
-      obtain ⟨-, rfl⟩ := Prod.mk.inj hr'
-      rcases tail0 hm ht0 hi with h | h | h <;> cases h
     · rw [he] at hf
       obtain ⟨-, -, -, rfl⟩ := Event.own.inj hf
       obtain ⟨i', j, hr', hm⟩ := ev_pos hr he
@@ -260,16 +276,12 @@ theorem relaxed_race (hB : 1 < B) (hsem : sem = .relaxed) : (𝕏).Admitted ∧ 
     refine not_cause_out (fun e => ∃ i k x, (𝕏).ev e = .own t1 (t1, i) k x ∧ 6 ≤ i)
       (bedge_tail hr fun i k j x hm hi fp a hx => ?_) hu
       (fun e ⟨i, k, x, he, hi⟩ ⟨t, r, k', fp, c, hf⟩ => ?_)
-      (fun e ⟨i, k, x, he, hi⟩ ⟨t, r, k', c, hf⟩ => ?_) ⟨6, 0, _, heb, le_refl _⟩ (by simp [Exec.obj, heb, Op.obj, Exec.acc?]) (fun z ⟨⟨l, hrf⟩, _⟩ => ?_)
+      hrf (plain hr) ⟨6, 0, _, heb, le_refl _⟩ (by simp [Exec.obj, heb, Op.obj, Exec.acc?])
+      (fun z ⟨⟨l, hrf⟩, _⟩ => ?_)
       fun ⟨i, k, x, he, hi⟩ => ?_
     · rcases tail1 hm (by omega) hi with rfl | rfl
       · cases hx; rfl
       · cases hx
-    · rw [he] at hf
-      obtain ⟨-, -, -, rfl⟩ := Event.own.inj hf
-      obtain ⟨i', j, hr', hm⟩ := ev_pos hr he
-      obtain ⟨-, rfl⟩ := Prod.mk.inj hr'
-      rcases tail1 hm (by omega) hi with h | h <;> cases h
     · rw [he] at hf
       obtain ⟨-, -, -, rfl⟩ := Event.own.inj hf
       obtain ⟨i', j, hr', hm⟩ := ev_pos hr he

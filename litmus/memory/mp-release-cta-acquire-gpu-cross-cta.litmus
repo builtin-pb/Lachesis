@@ -1,7 +1,7 @@
 name MP release.cta / acquire.gpu across CTAs: the .cta release does not reach the reader
 records PTX S:7097-7108 (morally strong needs each scope to include the other thread); Lachesis/Tests/MemoryLitmus.lean scoped_mp
 status PTX: no synchronization, the data read races Expectation by the brief's first applicable rule: not observed, and PTX calls the program racy, so bad.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

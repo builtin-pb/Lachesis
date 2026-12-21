@@ -1,0 +1,58 @@
+name PTX's canonical pattern 4 (non-pipelined instructions, different threads), example 2: thread 0's tcgen05.mma and tcgen05.commit to an mbarrier; thread 1's relaxed.cluster try_wait loop on it, after-fence and tcgen05.ld of D: the load reads the MMA's result
+records PTX S:41363-41374 (pattern 4, example 2), S:41343-41346 (the pattern's verdict), S:41255-41265, S:45128-45135
+status PTX
+note PTX: "the producer threads that issue the asynchronous tcgen05 instructions must explicitly wait for the instructions' completion before synchronizing with the consumer threads" (S:41345-41346), the commit's mbarrier tracking that completion (S:45128-45134); "An asynchronous tcgen05 operation subsequent to a tcgen05.fence::after_thread_sync is ordered after all the prior tcgen05 and the execution ordering operations" (S:41264-41265).
+note Concretized: Two warps, one launched lane each (block 160; thread 0 0 in warp 0 and thread 0 128 in warp 4, the other lanes unlisted, so not launched, as the one-lane tcgen05 files do); warp 4 reaches the same Tensor Memory lanes 0-31 as warp 0 (S:41648-41672). Warp 0 allocates all 512 columns (granted at column 0, so the address is the immediate 0) and runs tcgen05.fence::after_thread_sync before its first access (PTX and the model order the allocation before the thread's later tcgen05 instructions without it, S:41118-41121, `Exec.tcgen05`; D-TW, retired December 20, did not); a setup barrier (barrier.sync 0) orders the mbarrier initializations, the operand stores (fenced by fence.proxy.async) and the grant before warp 4's use. The MMA is kind::f16, M = 128, N = 8, K = 16 (instruction descriptor 0x08020010), D at column 0, enable-input-d false, A and B one 128-byte shared tile of f16 1.0 through a zero-stride descriptor, so it writes 16.0 (0x41800000) to lane 0, column 0. PTX's "mbarrier.arrive.relaxed.cluster" and "mbarrier.try_wait.relaxed.cluster // loop until success" are written mbarrier.arrive.relaxed.cluster.shared::cta.b64 and mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 on phase 0 in a loop, on count-1 mbarriers; PTX's commit, which omits the mandatory .cta_group, is tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64. Thread 0 of the example is warp 0's lane, which runs tcgen05.fence::after_thread_sync after the setup barrier before its MMA (as the setup's hand-off); thread 1 is warp 4's. Added after the example: warp 4 waits wait::ld, stores the loaded value to out and hands back with tcgen05.fence::before_thread_sync and barrier.sync 1; warp 0 meets it, runs the after-fence and deallocates.
+note Outcome: out = 0, D's contents before the MMA (never written, standing as 0): the load missing the MMA's write.
+note The closing tcgen05.dealloc is scaffolding (Tensor Memory is freed before exit), not PTX's example, as is the tcgen05.fence::before_thread_sync right before it, which kept D-TW's reading of the free out of this example: D-TW, retired December 20, made the free ordinary, so the thread's tcgen05 instructions reached it only through that fence (D-ORD). The free is now a synchronous tcgen05 instruction, ordered after the thread's earlier tcgen05 instructions without it (`Exec.tcgen05`, S:41118-41121), as tcgen05-table-56-own-st-waited-then-cluster-barrier-dealloc-exit-clean tests.
+expect forbidden
+program clean
+note program clean (PTX): the setup barrier orders the stores, the grant and the inits before their uses (S:41255-41265, S:41415-41421); the MMA's write precedes the load through the commit, the relaxed wait loop and the after-fence (S:41363-41374, S:45128-45135, S:41264-41265); the load completes before the hand-back and the dealloc (S:42140-42141, S:41255-41265, S:41464-41465); out has one writer.
+block 160
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 mbar;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [mbar];
+  barrier.sync 1;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+thread 0 128
+  barrier.sync 0;
+  mov.u32 %r0, 0;
+  LM:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LM;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r4;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 1;
+final out = 0
+values 0 1006648320 1098907648

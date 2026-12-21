@@ -48,7 +48,7 @@ theorem Touch.not_map (he : Touch f G t p i e) : ∀ b ok, G.operand? e ≠ some
 private def Begins (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (c : Nat) (i : E) : Prop :=
   ∃ u : Thread ℓ, Lead c u ∧ f.reached u ⟨0,0,556⟩ ∧
     ∀ {a b v}, Here f G u ⟨0,0,556⟩ 3 a ⟨rectangle c 0 128 512,.rmw .weak (.alloc b 16) none v⟩ →
-      G.BasePath a i
+      ∃ s, Relation.ReflGen G.CarriedBy a s ∧ G.BasePath s i
 
 namespace Context
 
@@ -63,8 +63,9 @@ private theorem enter (hc : t.1.val = c)
   have hlt : (⟨0,0,pc⟩ : Point) < q := .inl hp
   obtain ⟨h0,x,hx,hx',hb⟩ := H.start hu hc hl hi.reached (Point.trans hlt hq)
   obtain ⟨v,_,hv,hf⟩ := M.fence (.inl ⟨rfl,rfl⟩) (prior_reached hf hi.reached hq) hm
-  exact ⟨u,hu,h0,fun he => (hb he).trans (Exec.path_after hf
-    (hx.po H.events.upTo hv hlt) (hv.po H.events.upTo hi hq) ht)⟩
+  refine ⟨u,hu,h0,fun he => ?_⟩
+  obtain ⟨s,hs,hp⟩ := hb he
+  exact ⟨s,hs,hp.trans (Exec.path_after hf (hx.po H.events.upTo hv hlt) (hv.po H.events.upTo hi hq) ht)⟩
 
 private theorem matrix_start {o : Bool} (ht : Engine f c t)
     (hi : At f G t (b.mul o j) 0 i) (hti : G.tcgen05 i = true) : Begins f G c i := by
@@ -116,7 +117,8 @@ theorem granted (he : Touch f G t p i e) (hl : G.In e (.cell c row col)) :
   obtain ⟨u,hu,hp,hx⟩ := hb
   refine ⟨u,hu,hp,?_⟩
   intro a b v ha
-  have hb : G.BaseCause a e := ⟨a,i,.refl,.single he.edge,.single (hx ha)⟩
+  obtain ⟨s,hs,hp⟩ := hx ha
+  have hb : G.BaseCause a e := ⟨s,i,hs,.single (.inl he.edge),.single hp⟩
   exact hb.on_cell (by simp [Exec.In,ha.fp,cell_rectangle,hr,hc]) hl ((M.handoffs c).space_cell ..) (ha.ne_touch he)
     ha.not_map (Touch.not_map he)
 

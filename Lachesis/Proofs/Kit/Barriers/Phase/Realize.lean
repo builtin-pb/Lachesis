@@ -373,11 +373,13 @@ theorem phase (rules : (f.plan mode T).Rules G) (ha : G.Admitted) (hx : x ∈ T)
 theorem delivered (cert : Stamp.Checked mode T) (rules : (f.plan mode T).Rules G) (ha : G.Admitted)
     (hx : x ∈ T) (hk : x.covers k) (he : x.word = w) (lt : x.phase < n)
     (wait : (f.plan mode T).wait w n q) :
-    ∃ a, f.send x k = some a ∧ G.Before a q ∧ G.Obs a q ∧ G.Sync a q := by
+    ∃ a, f.send x k = some a ∧ G.Before a q ∧ G.Obs a q ∧ G.Sync a q ∧ G.tcgen05 a = false ∧
+      G.tcgen05 q = false := by
   subst w
-  obtain ⟨a,⟨y,hy,hw,hm,hy',hit⟩,done⟩ :=
-    ((rules.good ha _).wait wait).reached _ lt k (cert.bounds hx hk)
+  obtain ⟨a,arr,done⟩ := ((rules.good ha _).wait wait).reached _ lt k (cert.bounds hx hk)
+  have plain := rules.arr_plain arr
+  obtain ⟨y,hy,hw,hm,hy',hit⟩ := arr
   obtain rfl := cert.owner hy hx hy' hk hw hm
-  exact ⟨_,hit,done⟩
+  exact ⟨_,hit,done.1,done.2.1,done.2.2,plain,rules.wait_plain ha ⟨_,wait⟩⟩
 
 end Lachesis.Exec.Protocol.Layout

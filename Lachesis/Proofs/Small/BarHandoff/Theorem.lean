@@ -6,14 +6,14 @@ import Proofs.Kit.Warp.Sites
 /-!
 # A hand-off between two warps through `bar.sync`
 
-**What is proved** (`claim`). Take any launch of one CTA with a 1-D block of 33 to 1,024 threads that the contract
-admits, whose pointer argument names a 4-byte-aligned word inside an allocation. The kernel is safe (`Prog.Safe`): no
-run with an admitted execution, stopped anywhere, leaves a thread where no step is valid; every thread's run is
-bounded (by 29 steps, `ends`); no admitted execution of runs stopped anywhere goes wrong, and none of complete runs
-faults (a race included); and the program does not hang, under fair scheduling (D-FAIR). In every admitted execution
-of complete runs, the word's last write in coherence order is a store of 1, the value thread 0 put in shared memory
-before the barrier, and it is the word's only write besides its initial value. Complete runs with an admitted
-execution exist.
+**What is proved** (`claim` in `Claim.lean`, `handoff`). Take any launch of one CTA with a 1-D block that the
+contract admits, whose pointer argument names a 4-byte-aligned word inside an allocation. The kernel is safe
+(`Prog.Safe`): no run with an admitted execution, stopped anywhere, leaves a thread where no step is valid; every
+thread's run is bounded (by 29 steps, `ends`); no admitted execution of runs stopped anywhere goes wrong, and none of
+complete runs faults (a race included); and the program does not hang, under fair scheduling (D-FAIR). Complete runs
+with an admitted execution exist. With 33 to 1,024 threads, in every admitted execution of complete runs, the word's
+last write in coherence order is a store of 1, the value thread 0 put in shared memory before the barrier, and it is
+the word's only write besides its initial value.
 
 **The kernel** (`text`, as `nvcc` writes it).
 Thread 0 stores 1 to a shared word `s`. Every thread meets at `bar.sync 0`. Thread 32, the first thread of warp 1,
@@ -25,7 +25,8 @@ no dynamic shared memory and no stated cluster shape; the argument `p` fits its 
 `2^64`, disjoint from each other and from the kernel's variables.
 
 **The premises.** The pointer `p` is `A'.base + off` for an allocation `A'`, with `off + 4 ≤ A'.size` and `p % 4 = 0`.
-`claim` and `output` take `32 < B`. `safe` holds for every `B` the contract admits, from three parts:
+`handoff` and `output` take `32 < B`. `claim` and `safe` hold for every `B` the contract admits, `safe` from three
+parts:
 * `defined`: nothing is stuck (`¬Prog.Undefined`);
 * `no_fault`: no admitted execution of runs stopped anywhere is faulty (`Exec.Faulty`), since thread 0's store causes
   thread 32's load of `s` (`publish`); this needs no pointer premise;
@@ -733,28 +734,22 @@ theorem safe : ((launch B p allocs).prog d).Safe :=
       fun _ => no_fault hd hℓ hrun hx hadm⟩⟩,
     (ends hd hℓ).2⟩
 
-/-- **The hand-off through `bar.sync` is safe and delivers thread 0's value, for every launch of one CTA with a 1-D
-block of 33 to 1,024 threads that the contract admits** and whose pointer `p` names a 4-byte-aligned word inside an
-allocation `A'`. The kernel is safe (`Prog.Safe`, `safe`). In every admitted execution of complete runs, one store `st`
-writes 1 to the word; every other write overlapping it precedes it in coherence order, and it is the only write of the
-word's bytes besides their initial values (`output`). Complete runs whose meetings read their instances (`Prog.Met`)
-and an admitted execution of them exist (`Realizable.of_safe`). -/
-theorem claim (hB32 : 32 < B) : ((launch B p allocs).prog d).Safe ∧
-    (∀ runs, ((launch B p allocs).prog d).Complete runs → ∀ (E : Type) (X : Exec (ids (Th B p allocs) Nat Nat Loc) E),
+/-- **The hand-off through `bar.sync` delivers thread 0's value, for every launch of one CTA with a 1-D block of 33 to
+1,024 threads that the contract admits** and whose pointer `p` names a 4-byte-aligned word inside an allocation `A'`: in
+every admitted execution of complete runs, one store `st` writes 1 to the word; every other write overlapping it
+precedes it in coherence order, and it is the only write of the word's bytes besides their initial values (`output`).
+The kernel's claim is `claim` (`Claim.lean`). -/
+theorem handoff (hB32 : 32 < B) :
+    ∀ runs, ((launch B p allocs).prog d).Complete runs → ∀ (E : Type) (X : Exec (ids (Th B p allocs) Nat Nat Loc) E),
       ((launch B p allocs).prog d).Executes runs X → X.Admitted →
       ∃ st, X.Writes st ∧ ¬X.IsInit st ∧ X.fp st = word a off ∧ X.wv st = .num 1 ∧
         (∀ w, X.Writes w → X.Overlap w st → w ≠ st → X.co w st) ∧
-        ∀ w, X.Writes w → ¬X.IsInit w → X.Overlap w st → w = st) ∧
-    ∃ runs, ((launch B p allocs).prog d).Complete runs ∧ ((launch B p allocs).prog d).Met runs ∧
-      ∃ (E : Type) (X : Exec (ids (Th B p allocs) Nat Nat Loc) E),
-        ((launch B p allocs).prog d).Executes runs X ∧ X.Admitted :=
-  have hs := safe hd hℓ hA hp ho hal
-  ⟨hs, fun _ hc _ _ hx hadm => output hd hℓ hA hp ho hal hB32 hc hx hadm,
-    let ⟨rs,h,hr,hx⟩ := Realizable.of_safe hd hs decoded rfl; ⟨rs,h,hr.2.1,hx⟩⟩
+        ∀ w, X.Writes w → ¬X.IsInit w → X.Overlap w st → w = st :=
+  fun _ hc _ _ hx hadm => output hd hℓ hA hp ho hal hB32 hc hx hadm
 
 end Thm
 
-#print axioms claim
+#print axioms handoff
 
 end Launch
 

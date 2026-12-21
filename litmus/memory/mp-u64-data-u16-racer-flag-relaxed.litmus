@@ -2,7 +2,7 @@ name MP under a mixed-size race (relaxed data accesses, release flag, acquire lo
 records T224; hardware/index/atomicity.md:8; L1053
 status HW0 cal. · B A (0 of 1.6-1.8e8 checks per row; part B). The racer's u16 store partly overlaps W1's u64 store, so they are not morally strong (S:7097-7108): a mixed-size data race (S:7118-7129), so the program is bad
 note W1 stores the data word (all bytes 1), then the flag; W2 races a u16 store (0x8181) on data bytes 4..5; the reader loads the flag and, when nonzero (T224 test.cu:149 `if (k == 0) continue;`), data bytes 0..3 (u32; the record also reads byte 6). Three one-thread CTAs (placement 0). The reader's flag read is the record's single read, not a poll.
-expect bad
+expect bad [race]
 grid 3
 local .reg .b16 %rs<4>;
 decl .global .align 8 .u64 x;

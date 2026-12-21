@@ -2,7 +2,7 @@ name NOINC: cp.async.cg and cp.async.mbarrier.arrive.noinc alone; another warp's
 records T857 (NOINC) R157; hardware/index/proxies-cpasync.md:6; L1826 F-proxies-1
 status HW0 cal. · B H: 0 stale of 22.7G words on B300 (ptxas 12.9 and 13.0-13.3) and 8.1G on H200 (st.shared handover calibration 99.5-99.8% stale)
 note Placement kept: writer lane (warp 0) fills a 16-byte stage primed to 2s by cp.async.cg from src (1s) and signals full (initialized to count 1) with cp.async.mbarrier.arrive.noinc alone; issuer lane (warp 1) waits and bulk-stores the stage to dst (initialized to 7s) with no proxy fence. Simplification: T857's writer is the whole warp 0, each lane making two 16-byte copies and arriving .noinc on a count-32 barrier (test.cu:6, 9, 47, 73-77); here one lane, one copy, the barrier initialized to count 1. Bad: cp.async writes in the generic proxy (S:20910-20911) and cp.async.bulk reads in the async proxy (S:20834-20839) with no proxy fence between them, a race.
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
 decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};

@@ -1,0 +1,16 @@
+name PTX's Litmus Test 1: two morally strong atom.sys.inc on x never lose an update (FINAL STATE: x == 2)
+records PTX S:7439-7453
+status PTX
+note PTX: "FINAL STATE: x == 2", "Atomicity is guaranteed when the operations are morally strong." (S:7450-7453). So x == 1 is forbidden.
+note PTX omits the inc's limit operand and the state space: the limit 2 lets both increments count from 0 (S:27237-27242), `.global` names the global variable. PTX does not place T1 and T2; they are in different CTAs here, the case its scope .sys must cover.
+note Program clean (PTX): the two atomics are morally strong (S:7097-7108), so they do not race (S:7116-7119).
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+thread 0 0
+  atom.sys.global.inc.u32 %r0, [x], 2;
+thread 1 0
+  atom.sys.global.inc.u32 %r0, [x], 2;
+values 1 2
+final x = 1

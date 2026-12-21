@@ -249,7 +249,7 @@ def Instr.srcs : Instr R → List (Src R)
   | .ld _ _ _ _ a | .ldNc _ _ a | .ldmatrix _ _ a | .mbInval a | .cpArrive _ a | .prefetchMap a | .policy a
   | .createPolicy _ a => [a]
   | .commit a cm => a :: cm.toList
-  | .tcLd _ _ a .. => [a]
+  | .tcLd _ _ _ a .. => [a]
   | .spin _ _ _ _ a _ _ n _ _ => [a, n]
   | .mma _ d _ a _ b i ms sc en => d :: a :: b :: i :: en :: ms ++ match sc with | some ((sa, _), (sb, _)) => [sa, sb] | none => []
   | .tcCp _ d _ sd => [d, sd]
@@ -259,15 +259,18 @@ def Instr.srcs : Instr R → List (Src R)
   | .alloc a x | .dealloc a x => [a, x]
   | .cpAsync a x _ n => [a, x, n]
   | .arrive _ _ _ a n tx => [a, n, tx]
-  | .st _ _ _ a xs | .tcSt _ a _ _ xs | .stmatrix _ a xs => a :: xs
+  | .st _ _ _ a xs | .tcSt _ _ a _ _ xs | .stmatrix _ a xs => a :: xs
   | .mmaSync _ _ _ _ _ _ _ as_ bs cs => as_ ++ bs ++ cs
   | .alu _ _ srcs | .havoc _ _ srcs | .approx _ _ _ srcs => srcs
   | .unpack _ _ a | .clcQuery _ a .. => [a]
   | .atom _ _ _ _ _ a srcs | .red _ _ _ _ _ a srcs => a :: srcs
   | .redAsync _ _ _ a b mb => a :: b :: mb.toList
+  | .stAsync _ a xs mb => a :: mb :: xs
   | .casSpin _ _ _ _ a srcs _ _ n _ _ => a :: srcs ++ [n]
   | .cpBulk _ _ a b (.bytes k) mb cm _ => a :: b :: k :: mb.toList ++ cm.toList
   | .cpBulk _ _ a b (.tile cs) mb cm _ => a :: b :: cs ++ mb.toList ++ cm.toList
+  | .cpBulk _ _ a b (.gather x ys) mb cm _ => a :: b :: x :: ys ++ mb.toList ++ cm.toList
+  | .cpBulk _ _ a b (.im2col cs os) mb cm _ => a :: b :: cs ++ os ++ mb.toList ++ cm.toList
   | .tmapReplace _ a _ v => [a, v]
   | .cpFenceProxy a b => [a, b]
   | .tmapAcquire a => [a]
@@ -381,7 +384,7 @@ theorem Instr.step_none_of_unread (env : Env R L) (s : TState R) (i : Instr R) (
   all_goals (try have hm := mapM_none_of_mem ‹_ ∈ _› hn)
   all_goals (try have hm' := mapM_none_of_mem (f := fun c => (s.val env c).map (toInt 32)) ‹_ ∈ _› (by simp [hn]))
   all_goals (simp only [Instr.step])
-  all_goals (try simp [-Nat.reducePow, loadStep, meetStep, tcStep, tcIssue, Instr.mask, TState.barId, Env.copies,
+  all_goals (try simp [-Nat.reducePow, loadStep, meetStep, tcStep, tcIssue, Instr.mask, TState.barId,
     Env.mmaOf, bind_none_right, bind_none_right', *])
   done
 
@@ -464,16 +467,18 @@ def tailLive (env : Env R L) (s : TState R) (ds : List R) : R → Bool :=
   let lines := if ok then reach else env.code
   fun d => lines.any fun (g, inst) => (Guard.srcs g ++ inst.srcs).any (·.reg? == some d)
 
-/-- A `tcgen05.ld`'s proposals for its register reads (`choices`): each register's values (`readChoices`), combined
-by `cycle`, not in every combination. A register nothing reads later (`tailLive`) takes one value. The flag says
-whether that leaves a combination of the realization's values untried (`Found.opened`): two or more live registers on
-values it leaves open (leftover contents, each tried with every program value). With no value given, as when the step
-is first proposed for its items (`GS.attempt`), the registers are combined the same way, unflagged. -/
-def tcLdChoices (live : R → Bool) (ds : List R) (ask' : Nat → Option Val) (dom : List Nat) :
+/-- A `tcgen05.ld`'s proposals for its cell reads (`choices`), `p` for each register of `ds` (`Env.tcCells`): each
+read's values (`readChoices`), combined by `cycle`, not in every combination. A read for a register nothing reads later
+(`tailLive`) takes one value. The flag says whether that leaves a combination of the realization's values untried
+(`Found.opened`): two or more live reads on values it leaves open (leftover contents, each tried with every program
+value). With no value given, as when the step is first proposed for its items (`GS.attempt`), the reads are combined
+the same way, unflagged. -/
+def tcLdChoices (live : R → Bool) (ds : List R) (p : Nat) (ask' : Nat → Option Val) (dom : List Nat) :
     List (List (Val × Nat)) × Bool :=
-  let cs := ds.zipIdx.map fun (d, j) => let c := readChoices 4 (ask' (4 + j)) dom; if live d then c else c.take 1
+  let js := (List.range (ds.length * p)).map fun j => (j, ds[j / p]?.any live)
+  let cs := js.map fun (j, lv) => let c := readChoices 4 (ask' (4 + j)) dom; if lv then c else c.take 1
   (cycle (.num 0, 0) cs,
-   (ds.zipIdx.filter fun (d, j) => live d && (ask' (4 + j)).isSome && (readChoices 4 (ask' (4 + j)) dom).length > 1).length > 1)
+   (js.filter fun (j, lv) => lv && (ask' (4 + j)).isSome && (readChoices 4 (ask' (4 + j)) dom).length > 1).length > 1)
 
 /-- An `ldmatrix`'s proposals for its register reads (`choices`). Each 32-bit destination register `m` has two 2-byte
 reads, items `3 + 2·m` and `3 + 2·m + 1`. A live register tries every pair of their candidates (from `dom16`) where a
@@ -564,6 +569,8 @@ def choices (env : Env R L) (s : TState R) (syncs : BarId → Nat) (supplied : N
   | .red _ _ _ m .. => ([(List.range m).map ask], false)
   -- the issue, then its unit's reduction and, with an mbarrier, its signal
   | .redAsync .. => ([(ask 1, ask 2)], false)
+  -- the issue, then its unit's stores, then its signal
+  | .stAsync _ _ xs _ => ([ask (xs.length + 1)], false)
   | .test .. | .mbInval _ | .mbTx .. => ([ask 0], false)
   | .cpAsync .. => ([ask 1], false)
   -- the issues, one per unit, then each unit's signal (`Env.dests`) or its read and copy (`Env.sides`)
@@ -612,12 +619,12 @@ def choices (env : Env R L) (s : TState R) (syncs : BarId → Nat) (supplied : N
   | .cpBulk dw sw dst src sz mb cm _ =>
     let n := (env.dests .generic (cm.map (s.num env))).length
     let a := s.num env (if sw = .sp .global then src else dst)
-    let vm := if sz matches .tile _ && (env.tmap a).isNone then some (ask n) else none
+    let vm := if !(sz matches .bytes _) && (env.tmap a).isNone then some (ask n) else none
     let p := if vm.isSome then 1 else 0
-    -- only a tile load writes zeros (`Env.copies`), so a byte copy's pairs need not be built
+    -- only a map's load writes zeros (`Env.copies`), so a byte copy's pairs need not be built
     let ps := match sz with
       | .bytes _ => some []
-      | .tile _ => env.copies s dw sw (s.num env dst) (s.num env src)
+      | _ => env.copies s dw sw (s.num env dst) (s.num env src)
           (env.tmap a <|> vm.bind fun | .num k => env.mapOf k | _ => none) sz
     let b := p + (ps.elim 0 fun ps => (if mb.isSome then 3 else 2) + if ps.any (·.1.isNone) then 1 else 0)
     ([(vm, (List.range n).map fun u => (ask (n + b * u + p), ask (n + b * u + p + 2)))], false)
@@ -683,8 +690,8 @@ def choices (env : Env R L) (s : TState R) (syncs : BarId → Nat) (supplied : N
   -- the performing lane's allocator value read and free (what its cells hold), then the lane's wait for the peer's
   -- (`peerWaits`)
   | .dealloc .. => ((peerWaits env waits).map fun blk => (mt 0, ask 3, ask 4, ask (if env.leads then 5 else 3), blk), false)
-  -- the issue, the rendezvous, then a read per register (`tcLdChoices`)
-  | .tcLd _ ds .. => let (cs, o) := tcLdChoices (tailLive env s ds) ds ask' dom; (cs.map (mt 1, ·), o)
+  -- the issue, the rendezvous, then a read per cell (`tcLdChoices`)
+  | .tcLd _ pk ds .. => let (cs, o) := tcLdChoices (tailLive env s ds) ds (if pk then 2 else 1) ask' dom; (cs.map (mt 1, ·), o)
   | .tcSt .. => ([mt 1], false)
   -- the rendezvous, then two 2-byte reads per register (`ldMatrixChoices`)
   | .ldmatrix _ ds _ => let (cs, o) := ldMatrixChoices env s ds ask' dom; (cs.map (mt 0, ·), o)
@@ -2006,6 +2013,7 @@ def writeWidths (code : List (Guard R × Instr R)) : List (Win × Nat) :=
     | .st _ w k _ vs => some (w, k * vs.length)
     | .atom _ w k .. | .red _ w k .. | .casSpin _ w k .. => some (w, k)
     | .redAsync _ k _ _ _ mb => some (if mb.isSome then .cluster else .sp .global, k)
+    | .stAsync k _ xs _ => some (.cluster, k * xs.length)
     | _ => none).eraseDups
 
 /-- The widths among `ws` (`writeWidths`) at which a write may reach location `l` of launch `La`, over-approximated by
@@ -2131,7 +2139,7 @@ def GS.numReads (g : GS R) : List (Nat × Nat × Nat × List Nat × Nat) :=
       | _ => none
 
 /-- Candidate realizations, at most `limit`, that split a small read (two to eight bytes) contiguously between two
-covering writes: the first bytes from one, the rest from the other (`Exec.rf`). `Exec.Atomicity` rules out a split
+covering writes: the first bytes from one, the rest from the other (`Exec.rf`). `Exec.ScPerLoc` rules out a split
 between two writes both atomic with the read. Each candidate is judged and replayed normally. -/
 private def Check.Prog.tearCandidates (P : Check.Prog) (W : Wit) (limit : Nat) : List Real := Id.run do
   let mut rs := []
@@ -2194,8 +2202,8 @@ the caller's premise `prem`, ends the search with a gap.
 **Stopping early.** The search returns, `stopped`, as soon as what it found meets `need`. Every field of `Found` but
 `gap` and `stall` only grows along the search (`admits`, `undefined` and `hangs` become true, `faults` gain names,
 `execs` and `programs` count up), so what a stopped search found the full search finds too (argued, not proved); a
-part `need` does not ask for is unsearched. Before each program it judges and each stall search, it asks the caller's
-`tick` (`evtchk --time`), which may end it with a reason: a gap, or, at the stall searches left after a gap, an open
+part `need` does not ask for is unsearched. Before each program it judges, within a program's realizations after 1, 3,
+7, … of them, and before each stall search, it asks the caller's `tick` (`evtchk --time`), which may end it with a reason: a gap, or, at the stall searches left after a gap, an open
 stall search. By default `tick` does nothing and, in `Id`, the search runs to its end, which the decided programs
 rest on. -/
 def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
@@ -2210,8 +2218,10 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
   let warps : Array (List Nat) := ((List.range n).map fun t => (List.range n).filter (warpOf · == warpOf t)).toArray
   let mut res : Found R := {}
   let mut todo : List (GS R) := [GS.init La]
-  -- each judged program's admitted realizations, in the order the programs were grown, judged once no growth is pending
-  let mut later : List (Found R → List (GS R) → Found R ⊕ (Found R × List (GS R))) := []
+  -- each judged program's admitted realizations, in the order the programs were grown, judged once no growth is pending:
+  -- how many are judged, the torn-read budget left and the regrowths so far, and the judgment going on from there
+  let mut later : List ((Nat × Nat × List (GS R)) ×
+    (Nat → Nat → Found R → List (GS R) → Found R ⊕ (Found R × List (GS R) × Option (Nat × Nat)))) := []
   let mut pops := 0
   let mut seen : List (Bool × List (Bool × List Nat × List (StepOut Nat))) := []
   let mut seenPast := 0
@@ -2228,11 +2238,12 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
       if todo.isEmpty then
         match later with
         | [] => break
-        | f :: rest =>
+        | ((done, budget, held), f) :: rest =>
           later := rest
-          match f res todo with
+          match f done budget res held with
           | .inl r => return { r with programs := seen.length }
-          | .inr (r, t) => res := r; todo := t
+          | .inr (r, t, none) => res := r; todo := t
+          | .inr (r, t, some (done', budget')) => res := r; later := ((done', budget', t), f) :: later
           continue
       let g₀ := todo.head!
       todo := todo.tail
@@ -2340,13 +2351,20 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
                 res := found res W F paths
                 firsts := firsts ++ [(W.R.rf, W.R.co, W.R.sc)]
                 if need res then return { res with stopped := true, programs := seen.length }
-      -- the realizations as the fold reaches them (`Prog.Sampled`, in `Id`), once no growth is pending
-      let rest : Found R → List (GS R) → Found R ⊕ (Found R × List (GS R)) := fun res todo => Id.run do
+      -- the realizations as the fold reaches them (`Prog.Sampled`, in `Id`), once no growth is pending: past the `done`
+      -- judged, as many again and one more, then the rest left for later, so that `tick` comes between them; the
+      -- regrowths are held until the last (an order only)
+      let rest : Nat → Nat → Found R → List (GS R) → Found R ⊕ (Found R × List (GS R) × Option (Nat × Nat)) :=
+       fun done budget res todo => Id.run do
        let mut res := res
        let mut todo := todo
-       let mut budget := if mix && sched then 32 else 0
-       let tabs := if budget > 0 then some P.tabs else none
+       let mut budget := budget
+       let tabs := if mix && sched then some P.tabs else none
+       let mut i := 0
        for candidate in Check.Prog.Sampled.mk P do
+        i := i + 1
+        if i ≤ done then continue
+        if i > 2 * done + 1 then return .inr (res, todo, some (i - 1, budget))
         let some (W, F) := candidate
           | res := { res with sourceSample := true }
             continue
@@ -2380,8 +2398,8 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
               todo := todo ++ gs'
           if res.gap.isSome then break
         if res.gap.isSome then break
-       return .inr (res, todo)
-      later := later ++ [rest]
+       return .inr (res, todo, none)
+      later := later ++ [((0, if mix && sched then 32 else 0, []), rest)]
     if res.gap.isSome then break
     let some (g, P, abs) := grown[k]? | break
     let sched := La.scheduled (g.th.toList.map (·.recs.toList)) !(g.past || g.th.any (·.stuck))

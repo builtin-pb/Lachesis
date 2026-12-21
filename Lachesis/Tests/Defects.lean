@@ -223,6 +223,15 @@ theorem bound_keeps_stall :
       report true 400 1 deferredStall = some ("PASS", "bad [hang], outcome not found (program bound)") := by
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
 
+/-- A `bad` line naming fault kinds passes only on a verdict showing each (`Runner.Verdict.shows`), and the search
+goes on until it has them (`Runner.needOf`): the deferred stall hangs and races nowhere, so `bad [race]` fails where
+`bad [hang]` passes; the mutual spin with plain stores races and hangs, and `bad [race, hang]` finds both. -/
+theorem kinds_named :
+    (report false 400 64 (deferredStall.replace "expect bad" "expect bad [hang]")).map (·.1) = some "PASS" ∧
+      (report false 400 64 (deferredStall.replace "expect bad" "expect bad [race]")).map (·.1) = some "FAIL" ∧
+      (report false 400 64 (spinPlain.replace "expect unseen" "expect bad [race, hang]")).map (·.1) = some "PASS" := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
 theorem bound_counts_programs :
     report false 400 9 meetChoices =
         some ("PASS", "no fault found, outcome admitted, search stopped at the witness") ∧
@@ -492,7 +501,7 @@ theorem mma_open_word :
       (choices (envOne mma64) {} (fun _ => 0) (fun _ => some (.num 0)) (fun _ => none) [0, 1] mma64).2 = false := by
   native_decide
 
-def tcLd2 : Instr (Fin 3) := .tcLd .s32x32b [0, 1] (.imm 0) 0 0
+def tcLd2 : Instr (Fin 3) := .tcLd .s32x32b false [0, 1] (.imm 0) 0 0
 
 /-- `tcLd2` followed by a store of both registers it loads. -/
 def envUse : Env (Fin 3) Nat :=
@@ -513,8 +522,8 @@ theorem tcld_dead_pair :
 
 /-- a collaborator's `tcld-x2-cycle-leftover-diff.litmus`: two leftover cells loaded, their difference
 stored; the cells a 512-column grant's (at column 0, its only base), so leftover contents, freed after `wait::ld`. The
-wait passes nothing on to the deallocation, an ordinary instruction (D-TW), without the before-fence (`CausalPo`, D-ORD),
-so the load's read races the free too. -/
+wait passes the load on to the deallocation, a synchronous `tcgen05` instruction (`Exec.tcgen05`, S:41118–41121), so
+the load's read does not race the free. -/
 def tcldLeftoverPair : String :=
   "name tcld x2 leftover\nexpect forbidden\nblock 1\ndecl .global .u32 out;\nlocal .shared .align 4 .b32 a;\n" ++
     "thread 0 0\n  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [a], 512;\n" ++
@@ -528,7 +537,7 @@ def ldLeftoverPair : String :=
     "thread 0 0\n  ld.shared.v2.u32 {%r1, %r2}, [sh];\n  sub.u32 %r3, %r2, %r1;\n  st.global.u32 [out], %r3;\nfinal out = 1\n"
 
 theorem tcld_leftover_pair : report false 400 64 tcldLeftoverPair =
-    some ("FAIL", "UNDECIDED bad [race, leftover], outcome not found (an open value tried over the written values only)") := by
+    some ("FAIL", "UNDECIDED bad [leftover], outcome not found (an open value tried over the written values only)") := by
   native_decide
 
 theorem ld_leftover_pair : report false 400 64 ldLeftoverPair =
@@ -693,8 +702,8 @@ read meets leftover contents (`Wit.freeW`, the check before, which admitted 99: 
 theorem copy_keeps_given_slice :
     [AsyncOp.cpAsync, .bulkGroup].all (fun i => copyFaults (copyTorn i) == ["leftover"] && copyAdmits (copyTorn i) 7 &&
       !copyAdmits (copyTorn i) 99) ∧
-    copyFaults (copyTorn (.tcCp 2) true) = ["leftover"] ∧ copyAdmits (copyTorn (.tcCp 2) true) 7 ∧
-      !copyAdmits (copyTorn (.tcCp 2) true) 99 := by native_decide
+    copyFaults (copyTorn (.tcCp (some 2)) true) = ["leftover"] ∧ copyAdmits (copyTorn (.tcCp (some 2)) true) 7 ∧
+      !copyAdmits (copyTorn (.tcCp (some 2)) true) 99 := by native_decide
 
 #print axioms copy_keeps_given_slice
 

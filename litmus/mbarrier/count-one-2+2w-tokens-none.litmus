@@ -3,7 +3,7 @@ records T556 (test-b.cu), T471; hardware/index/mbarrier-arrives.md:6; ledger mb2
 status HW+ · B H (B: 53 of 503M; H: 11.3%)
 note PTX: relaxed arrives on different barriers are unordered. The token is opaque in PTX (S:29480–29483); bit 63 of each token's high word is the phase parity before the update, so phase 0 shows as high word 0x7ffff800 (one pending). The record's cluster rounds use relaxed cluster barriers; here release/acquire ones. Each token is stored and its high word checked.
 note Each count-1 barrier takes two arrive-ons (the peer's remote one and the local one) with no true wait between them, so the later lands in phase 1 unobserved: PTX's per-phase rule (S:28897–28899) makes the program undefined, and the record's cycle is read from an undefined program (expectation bad, by the per-phase rule; the hardware outcome is noted, not expected). The expectation was `allowed` (the record shows the outcome) until after the first run, when this rule was read.
-expect bad
+expect bad [window]
 grid 2
 cluster 2
 decl .global .align 8 .u64 out0;

@@ -3,7 +3,7 @@ records PTX S:41464-41465, S:38658-38659
 status PTX: "All of the Tensor Memory that was allocated using tcgen05.alloc instruction in a kernel, must be explicitly deallocated using tcgen05.dealloc before the kernel exits" (S:41464-41465)
 note The one-lane reduction of inherent/I13b-alloc-exit-without-dealloc-bad, whose 32 lanes make the search long. The wrong readings it separates: Tensor Memory still held at the end is no fault; it is one only when every column is held (32 of 512 columns are held here).
 note The lane stores out = 1 after reading the allocated address, as I13b does; the verdict that matters is the runner's clean or bad.
-expect bad
+expect bad [leak]
 block 1
 decl .global .u32 out;
 local .shared .align 4 .b32 taddr;

@@ -3,7 +3,7 @@ records Contrast of tcgen05/paired-follower-ld-wait-ld-default-remote-arrive-unf
 status PTX racy · not run on hardware
 note Program, setup, teardown and simplifications as the contrasted test's, except the follower runs tcgen05.fence::before_thread_sync before its default arrive and the leader runs tcgen05.fence::after_thread_sync after its default wait loop. Outcome: the follower's completed load reads the next MMA's 0x41800000.
 note Bad: each fence orders its thread's tcgen05 access against its own execution ordering instruction (S:41261-41265), but the follower's .cta arrive and the leader's .cta wait are not morally strong (S:7099-7104), so they do not synchronize (S:7278-7280) and the fences compose with nothing across the two CTAs (S:45056-45057). The load and the MMA's write of the same cell are conflicting Tensor Memory accesses that nothing orders (S:41249-41250, S:41024-41026), so they race (S:7116-7119).
-expect bad
+expect bad [race]
 note Checker (evtchk; Model, Front and Tools as origin/reset 9ce363dc2a): `bad [race]`, unchecked (a grant's or free's cells the search's program trims), 74 s, in the search's first execution. The model's reason is the scope: `Sync` needs `MorallyStrong`, whose `ScopeIncludes` for `.cta` compares the two events' CTAs (a thread's own event at its thread's CTA), so the follower's arrive and the leader's wait, in different CTAs, do not synchronize. The race is the follower's load against the leader's MMA write, placed by the contrasted test's note.
 grid 2
 cluster 2

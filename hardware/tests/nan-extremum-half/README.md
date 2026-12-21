@@ -7,15 +7,17 @@ CUDA_VISIBLE_DEVICES=<allocated-B300> OUT=/path/to/new-output hardware/tests/nan
 OUT=/path/to/new-cpu-output hardware/tests/nan-extremum-half/run.sh --cpu-dry-run
 ```
 
-`CUDA_ROOT` defaults to `/usr/local/cuda-13.3`; `ptxas -O3 -arch=sm_103a` assembles `kernel.ptx`. `BUILD_TIMEOUT` and `RUN_TIMEOUT` default to 180 and 120 seconds. The GPU run builds a driver-API host, assembles, dumps SASS with `cuobjdump -sass`, runs `audit.py`, launches one kernel per instruction over its case array (128 threads per block), and classifies with `report.py classify`. The exit status is nonzero if the SASS audit or any control fails. The CPU dry run needs Python 3, a C++17 compiler and GNU `timeout`, but no CUDA; on a macOS host whose default SDK fails to link, set `SDKROOT` to a working one.
+`FAMILY=xorsign` runs the `.xorsign.abs` family instead, `FAMILY=abs3` the three-source `.abs` family (below). `CUDA_ROOT` defaults to `/usr/local/cuda-13.3`; `ptxas -O3 -arch=sm_103a` assembles `kernel.ptx`. `BUILD_TIMEOUT` and `RUN_TIMEOUT` default to 180 and 120 seconds. The GPU run builds a driver-API host, assembles, dumps SASS with `cuobjdump -sass`, runs `audit.py`, launches one kernel per instruction over its case array (128 threads per block), and classifies with `report.py classify`. The exit status is nonzero if the SASS audit or any control fails. The CPU dry run needs Python 3, a C++17 compiler and GNU `timeout`, but no CUDA; on a macOS host whose default SDK fails to link, set `SDKROOT` to a working one.
 
 ## Files
 
 - `cases.py` is the instruction table, the deterministic case generator (`cases.py inputs FILE`) and the PTX generator (`cases.py ptx FILE`). `reference.json` pins the sha256 of the generated `inputs.bin` and `kernel.ptx` and the case counts; `report.py seal` rewrites it.
 - `kernel.ptx` (generated, `.version 8.8`, `.target sm_103a`) holds one kernel `k_<name>` per instruction. Operands are loaded from global memory with `ld.global` (16 bits for scalar halves, 32 for packed and f32), so ptxas cannot fold them. The result is stored as one 32-bit word: a scalar half zero-extended, a packed result raw. Half operands are `.b16` registers, packed ones `.b32`.
-- `harness.cpp` reads `inputs.bin`, launches each kernel, writes the raw result words to `actual.bin`. With `-DNAN_CPU_ONLY` it only parses the inputs and checks an output file's size.
+- `harness.cpp` reads `inputs.bin` (two operand words per case, or three under the magic `NANX0003`), launches each kernel with one array per operand, writes the raw result words to `actual.bin`. With `-DNAN_CPU_ONLY` it only parses the inputs and checks an output file's size.
 - `audit.py` checks the SASS: per kernel exactly one `HMNMX2`/`HMNMX`/`FMNMX`, with the NAN modifier iff `.NaN`, FTZ iff `.ftz`, BF16 iff bf16, selector `PT` (min) or `!PT` (max), register operands only, at least two `LDG` before it and an `STG` after. A kernel with another shape is `UNDECIDED`: read `kernel.sass` and decide by hand. The SASS spelling above is an expectation from the sm_80+ SASS conventions, not yet seen on sm_103a.
 - `report.py` classifies.
+- `xorsign.py` is the `.xorsign.abs` family: its instruction table, cases, kernels (cases.py's), SASS audit and fit, pinned by `reference-xorsign.json` (below).
+- `abs3.py` is the three-source `.abs` family, the same way, pinned by `reference-abs3.json` (below).
 
 ## Cases
 
@@ -45,6 +47,16 @@ Each format has its NaNs: both signs, and six payloads (quiet and signaling; sma
 
 `--cpu-dry-run` regenerates the inputs and kernels, compares their hashes with `reference.json`, builds the host in CPU mode and parses the inputs, then feeds `report.py` seven synthetic outputs from a model: `H1`, `H2` (`0x7e00`/`0x7fc0`), `H3` (the first NaN operand with the quiet bit set), `H3lane` (`0x7fff`, but `0x7e00` when the other lane holds a NaN; scalar stays H1), `badctl` (f32 returns `0x7fc00000`) and `badplain` (plain forms return a NaN) and `folddiff` (run-time `0x7fff` but folded `0x7e00`/`0x7fc0`/`0x7fc00000`, so every folded instruction must read `agree NO`); in the other modes the folded kernels agree with the run time. Each must be classified as named, the last two as control failures. It tests the classifier only; it says nothing about hardware.
 
-## Recorded run
+## The `.xorsign.abs` family
 
-[T1459](../../b300-2026-11-29/T1459/README.md): the B300 under ptxas 13.3.73, November 29.
+`min` and `max` `.xorsign.abs`, with and without `.NaN`, at `.f32`, `.f16`, `.bf16`, `.f16x2`, `.bf16x2` and with `.ftz` at `.f32`, `.f16`, `.f16x2` (32 instructions). Cases are the scalar and packed cases above over the finite values and their negations, so every pair of signs occurs: 676 per scalar instruction, 4,056 per packed. `xorsign.py audit` requires `audit.py`'s shape and an `XORSIGN` modifier on the min/max, and prints the instructions between the loads and the store otherwise. `xorsign.py classify` fits every lane to four rules stated in its `expect` (A, PTX's text: under `.NaN` the canonical NaN unflipped; B: flipped; C: the packed `max` block's `!isNaN(fA[i])` guard, S:14373; D: without `.NaN` the other operand as it is) and prints per instruction a `FIT` line with each rule's misses, its NaN-lane words and each rule's first miss, then per rule how many forms it fits in every lane. The dry run feeds it each rule's synthetic output.
+
+## The three-source `.abs` family
+
+`min` and `max` `.f32 d, a, b, c`, with and without `.ftz` and `.NaN`, with `.abs` (S:12399, S:12531) and, as controls, without (16 instructions, 2,313 cases each, three words per case). Cases: every triple of nine finite words (1.0, -2.5, -0.5, +0, -0, +inf, -inf, the largest subnormal and the negative subnormal of least magnitude); each of the twelve f32 NaNs in each position beside every pair of 1.0, -2.5, -0, -inf; each ordered pair of NaNs in each two positions beside -2.5 and beside -0; 144 NaN triples, every pair of NaNs in every two positions. `abs3.py audit` requires per kernel one `FMNMX3` between the loads and the store, `FTZ` iff `.ftz`, `NAN` iff `.NaN`, `|R|` sources iff `.abs`, selector `PT` (min) or `!PT` (max), and prints the instructions between the loads and the store. `abs3.py classify` fits every row to four rules stated in its `expect` (A, PTX's text: the pick of the three absolute values folded from the left; B: the absolute value of the plain three-way result; C: `.abs` of `a` and `b` only; D: `.abs` ignored; without `.abs` all four are the model's left fold) and prints per instruction a `FIT` line with each rule's misses, the NaN result words and how each relates to the row's NaN sources, and each rule's first miss. The dry run feeds it each rule's synthetic output.
+
+## Recorded runs
+
+- [T1459](../../b300-2026-11-29/T1459/README.md): the B300 under ptxas 13.3.73, November 29.
+- [T1682](../../b300-2026-12-19/T1682/README.md): both families under ptxas 13.3.73 and 12.9.86, December 19.
+- [T1684](../../b300-2026-12-19/T1684/README.md): the `abs3` family under ptxas 13.3.73 and 12.9.86, December 19.

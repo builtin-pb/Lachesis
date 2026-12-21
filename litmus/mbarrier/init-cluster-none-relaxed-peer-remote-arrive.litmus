@@ -2,7 +2,7 @@ name After init and a cluster barrier (none-relaxed), a cluster peer's remote ar
 records T1421 (row c_u_none_relaxed_rarrive, its PTX in hardware/b300-2026-11-03/T1421/sass/), T1419; hardware/index/mbarrier-lifetime.md:10; ledger mb5, br4
 status CO · B only (driver JIT 13.4)
 note No fence before a relaxed cluster arrive: PTX publishes no earlier init (ledger mb5, refuted PTX), so the peer's remote arrive may meet the uninitialized word and the program is bad. The record's cluster barriers are .aligned in one warp per CTA; here one thread per CTA with the non-aligned forms. Sentinel fills and floods dropped.
-expect bad
+expect bad [race, invalid]
 grid 2
 cluster 2
 decl .global .u32 out;

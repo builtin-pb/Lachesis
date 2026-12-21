@@ -1,0 +1,39 @@
+name Warp 4 loads the column warp 0 stored, waits, fences (before) and hands the columns back by a relaxed flag store; warp 0 spins on the flag with a relaxed load, fences and frees: warp 4 reads the store
+records T1700 (this file: 10,240,000 instances, all reading the store; the fuzz rounds' allocator hand-off twins without the hand-back's release, acquire or their fences: 21, 40 and 40 programs in rounds 1 to 3, 2.15e7, 2.05e8 and 4.10e8 instances, none showing an outcome beyond its original's but a grant base)
+status HW+ · B
+note PTX: "tcgen05.fence::before_thread_sync and tcgen05.fence::after_thread_sync composes with execution ordering instructions, like morally strong ld/st/atom instructions, mbarrier instruction, barrier instructions and so on, to establish an ordering between the tcgen05 operations across threads" (S:41255-41258); an asynchronous tcgen05 operation before the before-fence is ordered before the later execution ordering operations (S:41261-41262); the free is a synchronous tcgen05 instruction (S:41126-41146), ordered with the thread's tcgen05 instructions (S:41118-41121), the after-fence among them.
+note program clean (PTX): warp 4's load completes at its wait::ld (S:41404-41405) and precedes the before-fence and the flag store; the flag store and load are morally strong (relaxed, .cta, one CTA), so with the fences they order the load before warp 0's after-fence and its free; the column's store precedes the load (wait::st, before-fence, barrier, after-fence); o0 has one writer.
+note The free is a synchronous tcgen05 instruction (`Exec.tcgen05`), which the after-fence orders in program order (`CausalPo`, S:41118-41121), so tcgen05's synchronization carries warp 4's completed load to it (`Exec.TcSync`, S:41254-41265); `evtchk` finds no fault in 120 s (undecided, 64 programs). Under D-TW, retired December 20, the free was ordinary, which a synchronous tcgen05 instruction reaches only through the before-fence (D-ORD), so the relaxed hand-back left it racing warp 4's load, `bad [race]` (unchecked: a free's cells the search's program trims), and with the flag stored release and loaded acquire, with warp 4's load removed or with a tcgen05.st in the free's place no fault was found (24 runs). A grant handed over the same way (warp 0 allocating all 512 columns, so warp 4 needs no address slot) is `bad [race]` under D-TW (T1700) and now (unchecked): `TcSync` carries only an asynchronous operation's Tensor Memory access, and a relaxed flag synchronizes nothing; with release and acquire no fault is found.
+expect allowed
+program clean
+block 160
+decl .global .align 4 .u32 o0;
+local .shared .align 4 .b32 ta;
+local .shared .align 4 .u32 fx;
+thread 0 0
+  st.shared.u32 [fx], 0;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [ta], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [ta];
+  mov.u32 %r2, 0x3030003;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r2};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0, 64;
+  L1:
+  ld.relaxed.cta.shared::cta.u32 %r4, [fx];
+  setp.ne.u32 %p2, %r4, 1;
+  @%p2 bra L1;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 128
+  bar.sync 0, 64;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [ta];
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r7}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [o0], %r7;
+  tcgen05.fence::before_thread_sync;
+  mov.u32 %r3, 1;
+  st.relaxed.cta.shared::cta.u32 [fx], %r3;
+final o0 = 50528259

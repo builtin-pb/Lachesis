@@ -2,7 +2,7 @@ name Manual SB with fence.acq_rel.sys in place of fence.sc: both reads may retur
 records PTX manual Litmus Test Store Buffering, its fence.acq_rel variant (S:7655-7662)
 status PTX: an execution where both reads return the initial 0 is possible The weak stores and loads of x and y race (S:7118-7120). Expectation by the brief's first applicable rule: not observed, and PTX calls the program racy, so bad.
 note The threads are in different CTAs (the manual does not place them).
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

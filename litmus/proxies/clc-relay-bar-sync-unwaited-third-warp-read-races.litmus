@@ -4,7 +4,7 @@ status HW+ · B (ptxas 12.9, 13.3, JIT; run 5): the marker read in 99.98-99.99% 
 note T1541 probe<C_BAR>: as its question row, but the observer polls the issuer's ISSUED word (st.volatile after the request; ld.volatile loop) instead of waiting on the response. Outcome: the third reads the whole marker.
 note Simplified: one lane per warp (the record's whole warps wait, poll and meet); barrier.sync 0, 96 for __syncthreads; the issuer waits for its response before ending, as every thread does in the record; the third warp's later wait, proxy fence and reference read, the clocks and counters are dropped.
 note Expectation bad: nothing orders the response's async-proxy write before the third warp's generic read, PTX tracking its completion by the mbarrier alone (S:30359-30360): a data race (S:7116-7119), and the machine read the marker.
-expect bad
+expect bad [race]
 grid 2
 cluster 1
 block 96

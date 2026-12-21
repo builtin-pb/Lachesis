@@ -7,7 +7,7 @@ note Twin of memory/remote-arrive-after-own-shared-load-unconsumed-overwritten-e
 note Expectation allowed: the record's harness rerun with the same edit (T1466) showed the outcome (20261103b/T120 test.cu variant 0 (unconsumed loads, default .release.cta arrive): variant 0: lane_rounds 230400000 reads 14745600000 early 6822250900 stale 0 other 0 timeouts 0 same_sm_clusters 0). The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
 note Put back T120's closing cluster round after the round's accesses (20261103b/T120/test.cu:137–138, the same round as its opening at :80); without it the owning CTA may exit before the peer's remote access completes, which PTX leaves to the program (S:1666–1669).
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): an arrive and a wait at .cta scope in different CTAs are not morally strong (S:7099-7104), so the release pattern does not synchronize with the acquire pattern (S:7278-7280), and nothing else orders the reader's weak load before the writer's weak overwrite: they conflict and race (S:7116-7119).
 grid 2
 cluster 2

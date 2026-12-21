@@ -2,7 +2,7 @@ name a 4-byte ld.shared of the upper half of an initialized mbarrier object: onl
 records PTX S:28747-28750
 status PTX
 note Kept as the witness of a finding against the new event type's validity rule (a check step-2 check): a read of part of an object's state returned no constraint and was defined; Invalid caught it (relchk-ref: bad [invalid]). Fixed in Exec.Returns: a byte of an object's state returns the state.
-expect bad
+expect bad [invalid]
 local .shared .align 8 .b64 bar;
 thread 0 0
   mbarrier.init.shared::cta.b64 [bar], 1;

@@ -515,7 +515,7 @@ Departure from PTX (choice, both): D-CAS. A failing `atom.cas` writes the value 
 `*a = cas(r, s, t) = (r == s) ? t : r` on every `cas` (S:27535–27543), but Table 20 counts "atomic operations if they
 result in a write" (S:6910–6913), and a failed `cas` "leaves the value at location a unchanged" (S:27279–27280).
 Looser: the failed `cas` heads release patterns, relays observation order (`Exec.Obs`) and takes part in
-read-modify-write atomicity (`Exec.Atomicity`). Stricter: it conflicts as a write with a weak access of its bytes. PTX:
+read-modify-write atomicity (`Exec.ScPerLoc`). Stricter: it conflicts as a write with a weak access of its bytes. PTX:
 S:6910–6913, S:27279–27280. Basis: the simpler reading, with no condition on the value read, of text that points both
 ways. No machine separates the two readings (T1049). ptxas emits a compare-and-swap's release fence before it, whatever
 its outcome (for a failing `atom.acq_rel.gpu.cas`, `MEMBAR.ALL.GPU` before `ATOMG.E.CAS`, T272), so no run shows the
@@ -616,8 +616,9 @@ def mapR {R' : Type} (f : R → R') : Op R' p := match a with
 end Op
 
 /-- A completion's signal on the mbarrier at `fp` (S:7226–7244), through the generic proxy (S:21285, S:21586, S:45135):
-the update `u` of the object, having read `v`, as a release at cluster scope. PTX states the release for `complete_tx`
-(S:21326–21328); for an arrive-on it is D-CR's (`Exec.rel`). -/
+the update `u` of the object, having read `v`, as a release at cluster scope. PTX states the release for the bulk
+copies' and `red.async`'s `complete_tx` (S:21326–21328, S:28156–28157); for an arrive-on and `st.async`'s complete-tx
+it is D-CR's (`Exec.rel`). -/
 def Access.signal {L R : Type} (fp : List L) (u : Upd) (v : Val) : Access L R .unit :=
   ⟨fp, .rmw (.strong (.relaxed, .release) .cluster) u none v⟩
 

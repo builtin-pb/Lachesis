@@ -1,0 +1,20 @@
+name PTX's Message Passing with a red instruction: red.sys.add on the flag and fence.acquire.gpu form no acquire pattern, so R2 may read 0 while the flag ends at 2
+records PTX S:7664-7697
+status PTX
+note PTX: "%r1 == 0 AND flag == 2", "It is possible to observe the outcome where R2 reads the value 0 from x and flag has the final value of 2." (S:7686-7695).
+note PTX's figure keeps its spellings: `st.u32` and `ld.weak.u32` use generic addresses of the `.global` variables. PTX does not place T1 and T2; they are in different CTAs here. The red is an atomic, so it takes the first place of thread 1's `reads` (`_`).
+note Program bad (PTX): "the release pattern in T1 does not synchronize with any acquire pattern in T2" (S:7694-7695), so W1 and R2 conflict unordered in every run: a data race (S:7116-7119).
+expect allowed
+program bad [race]
+grid 2
+decl .global .u32 x;
+decl .global .u32 flag;
+thread 0 0
+  st.u32 [x], 42;
+  st.release.gpu.u32 [flag], 1;
+thread 1 0
+  red.sys.global.add.u32 [flag], 1;
+  fence.acquire.gpu;
+  ld.weak.u32 %r1, [x];
+reads 1 _ 0
+final flag = 2

@@ -1,0 +1,21 @@
+name PTX's Store Buffering with fence.sc.sys: the two reads cannot both return the initial 0 (%r0 == 1 OR %r1 == 1)
+records PTX S:7628-7653
+status PTX
+note PTX: "%r0 == 1 OR %r1 == 1"; "either F1 precedes F2 in Fence-SC order, or vice versa", then R2 must read from W1, or R1 from W2 (S:7647-7653).
+note PTX does not place T1 and T2; they are in different CTAs here.
+note Program bad (PTX): the weak accesses to the variable whose fence comes later in Fence-SC order are unordered: the store and the other thread's load race (S:7116-7119). The outcome below stays forbidden.
+expect forbidden
+program bad [race]
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.sc.sys;
+  ld.global.u32 %r0, [y];
+thread 1 0
+  st.global.u32 [y], 1;
+  fence.sc.sys;
+  ld.global.u32 %r1, [x];
+reads 0 0
+reads 1 0

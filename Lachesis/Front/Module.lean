@@ -71,11 +71,12 @@ structure LitmusThread where
   deriving BEq, Repr
 
 /-- A litmus file's tensor map line,
-`tensormap VAR = TENSOR .type dims {..} strides {..} box {..} steps {..} swizzle none|32|64|128 [atom 32|64]`
-(`Tools/Runner.lean`). The launch places the map at the `.param` variable `varId` (`Env.tmap`), whose first 128 bytes
-are its bits (`mapBits`), over the `.global` variable `tensor`. It holds the element type, the sizes, the strides from
-axis 1 in bytes, the box and traversal strides (`Axis`), the swizzle's span (16 for none) and its atom (16 where the
-line gives none). -/
+`tensormap VAR = TENSOR .type dims {..} strides {..} box {..} steps {..} [im2col lower {..} upper {..} pixels N]
+swizzle none|32|64|128 [atom 32|64]` (`Tools/Runner.lean`). The launch places the map at the `.param` variable `varId`
+(`Env.tmap`), whose first 128 bytes are its bits (`mapBits`), over the `.global` variable `tensor`. It holds the element
+type, the sizes, the strides from axis 1 in bytes, the box and traversal strides (`Axis`), an im2col map's lower and
+upper corners and pixels per column (`Im2col`), the swizzle's span (16 for none) and its atom (16 where the line gives
+none). -/
 structure TmapDecl where
   varId : Nat
   tensor : Nat
@@ -84,6 +85,7 @@ structure TmapDecl where
   strides : List Nat
   box : List Nat
   steps : List Nat
+  im2col : Option (List Int × List Int × Nat) := none
   span : Nat
   atom : Nat
   deriving DecidableEq, Repr

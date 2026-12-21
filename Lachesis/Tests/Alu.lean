@@ -37,14 +37,19 @@ the runner's mark and verdict). The programs separate the rule from plausible wr
   `bfind`'s all ones), `clz_b64`. A type the operation's table does not give is ill formed,
   not read (`bit_types`: `clz.b16`, `popc.u32`, `bfind.b32`, which `ptxas` rejects, against `clz.b32`,
   `bfind.u32`).
-* **`shf`, `prmt`** (S:16606–16631, S:17407–17440): `shf_l_wrap` (the high word's bits enter; the amount mod 32),
-  `shf_l_clamp` (at most 32), `shf_r_wrap`, `shf_r_clamp` (at most 32, not past it); `prmt_generic` (bytes picked low
-  to high, a sign replicated); `prmt_modes` (each mode the generic form under its table's row for `c`'s two low bits).
+* **`shf`, `bmsk`, `prmt`** (S:16606–16631, S:10660–10731, S:17407–17440): `shf_l_wrap` (the high word's bits enter;
+  the amount mod 32), `shf_l_bit31` (`b`'s bit 31 kept), `shf_l_clamp` (at most 32), `shf_r_wrap`, `shf_r_clamp` (at
+  most 32, not past it); `bmsk_wrap` (position and width mod 32, the mask cut at bit 31), `bmsk_clamp` (a position past
+  31 gives 0, a width of 32 or more every bit from the position), both read as `bfi` and shifts, PTX's results for every
+  operand (`shf_lowered`, `bmsk_lowered`); `prmt_generic` (bytes picked low to high, a sign replicated); `prmt_modes`
+  (each mode the generic form under its table's row for `c`'s two low bits).
 * **`lop3`** (S:16359–16603): `lop3_table` (the table applied to `0xF0, 0xCC, 0xAA` gives itself: `0xF0` selects `a`,
   not `c`).
 * **Pack and unpack** (S:17082–17166): `pack_unpack` (`a.x` the low half; swapped halves not admitted), four elements
   `pack_quarters`, and over `Valid`, `unpack_b16` (16-bit elements).
 * **`selp` on `.f32`** copies bits (S:15785–15807): `selp_f32`.
+* **`set` and `setp` on `.bf16x2` and `.f16x2`** compare each half alone, the low half first, a true `.u32` half
+  `0xffff` (S:15895–16133, T1660): `set_x2`.
 * **An approximate floating-point result is bounded** (`Instr.approx`): `approx_exact` and `approx_near`
   (`ex2.approx.f32` of 1.0: 2.0 and values within PTX's 2 ulp admitted, a far value not), `tanh_near`
   (`tanh.approx.f32` of 1.0: a value inside 2^-11 relative admitted), `approx_unwritten` (its sources are read: a
@@ -406,6 +411,13 @@ theorem shf_l_wrap : summary (shfL "wrap" 36 0x00000123) = some ([], true) ∧
     summary (shfL "wrap" 32 0x00000012) = some ([], true) ∧ summary (shfL "wrap" 32 0x34000000) = some ([], false) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
+/-- `.l.wrap` by 0 gives `b` whole, its bit 31 included (`0x80000012`, not `0x00000012`). -/
+def shfB31 (v : Nat) : String :=
+  prog s!"  mov.u32 %r1, 0x34000000;\n  mov.u32 %r2, 0x80000012;\n  shf.l.wrap.b32 %r9, %r1, %r2, 0;\n" v
+
+theorem shf_l_bit31 : summary (shfB31 0x80000012) = some ([], true) ∧ summary (shfB31 0x00000012) = some ([], false) := by
+  constructor <;> native_decide
+
 theorem shf_l_clamp : summary (shfL "clamp" 36 0x34000000) = some ([], true) ∧
     summary (shfL "clamp" 36 0x00000123) = some ([], false) ∧ summary (shfL "clamp" 32 0x34000000) = some ([], true) := by
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
@@ -420,6 +432,142 @@ theorem shf_r_wrap : summary (shfR "wrap" 8 0x56780000) = some ([], true) ∧
 theorem shf_r_clamp : summary (shfR "clamp" 40 0x56) = some ([], true) ∧ summary (shfR "clamp" 40 0) = some ([], false) ∧
     summary (shfR "clamp" 40 0x56780000) = some ([], false) := by
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
+/-- `bmsk` gives the mask of `b` bits from bit `a` (S:10660–10731). `.wrap` of `(1, 2)` is `0x6`, PTX's example (S:10729),
+not `0x3` from bit 0; of `(4, 30)` every bit from 4 (`0xfffffff0`), the end past bit 31 cut there, not wrapped round to
+bits 0 and 1 (`0xfffffff3`); of `(36, 2)` the position mod 32 (`0x30`); of `(3, 32)` 0, the width mod 32. `.clamp` of
+`(36, 2)` is 0, no position past 31, not `0x30`; of `(3, 32)` every bit from 3 (`0xfffffff8`), not 0; of `(3, 0)` 0,
+not every bit from 3. -/
+def bmskOf (mode : String) (a b v : Nat) : String :=
+  prog s!"  mov.u32 %r1, {a};\n  mov.u32 %r2, {b};\n  bmsk.{mode}.b32 %r9, %r1, %r2;\n" v
+
+theorem bmsk_wrap :
+    summary (bmskOf "wrap" 1 2 0x6) = some ([], true) ∧ summary (bmskOf "wrap" 1 2 0x3) = some ([], false) ∧
+    summary (bmskOf "wrap" 4 30 0xFFFFFFF0) = some ([], true) ∧
+    summary (bmskOf "wrap" 4 30 0xFFFFFFF3) = some ([], false) ∧
+    summary (bmskOf "wrap" 36 2 0x30) = some ([], true) ∧ summary (bmskOf "wrap" 36 2 0) = some ([], false) ∧
+    summary (bmskOf "wrap" 3 32 0) = some ([], true) ∧ summary (bmskOf "wrap" 3 32 0xFFFFFFF8) = some ([], false) := by
+  native_decide
+
+theorem bmsk_clamp :
+    summary (bmskOf "clamp" 36 2 0) = some ([], true) ∧ summary (bmskOf "clamp" 36 2 0x30) = some ([], false) ∧
+    summary (bmskOf "clamp" 3 32 0xFFFFFFF8) = some ([], true) ∧ summary (bmskOf "clamp" 3 32 0) = some ([], false) ∧
+    summary (bmskOf "clamp" 3 0 0) = some ([], true) ∧ summary (bmskOf "clamp" 3 0 0xFFFFFFF8) = some ([], false) ∧
+    summary (bmskOf "clamp" 1 2 0x6) = some ([], true) := by
+  native_decide
+
+/-! `shf` and `bmsk` are no operation of the model's: the front end reads them as `bfi`, a shift and `bfe` (`Front.shf`)
+and as `bfi` (`Front.bmsk`), after the amounts `Front.amount` computes. Their results are PTX's for every operand
+(`shf_lowered`, `bmsk_lowered`, against the text's semantics, S:16627–16632, S:10686–10711). -/
+
+theorem ofBits_succ (w : Nat) (f : Nat → Bool) : ofBits (w + 1) f = ofBits w f + if f w then 2 ^ w else 0 := by
+  simp only [ofBits, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+  split <;> simp
+
+theorem ofBits_lt (w : Nat) (f : Nat → Bool) : ofBits w f < 2 ^ w := by
+  induction w with
+  | zero => simp [ofBits]
+  | succ w ih => rw [ofBits_succ, Nat.pow_succ]; split <;> omega
+
+theorem testBit_ofBits (w : Nat) (f : Nat → Bool) (i : Nat) : (ofBits w f).testBit i = (decide (i < w) && f i) := by
+  induction w with
+  | zero => simp [ofBits]
+  | succ w ih =>
+    have hlt := ofBits_lt w f
+    rw [ofBits_succ]
+    rcases Nat.lt_trichotomy i w with h | rfl | h
+    · have h' : i < w + 1 := by omega
+      split
+      · rw [Nat.add_comm, Nat.testBit_two_pow_add_gt h, ih]; simp [h, h']
+      · rw [Nat.add_zero, ih]; simp [h, h']
+    · split <;> rename_i hf
+      · rw [Nat.add_comm, Nat.testBit_two_pow_add_eq, Nat.testBit_lt_two_pow hlt]; simp [hf]
+      · rw [Nat.add_zero, Nat.testBit_lt_two_pow hlt]; simp [hf]
+    · have hp : 2 ^ (w + 1) ≤ 2 ^ i := Nat.pow_le_pow_right (by omega) h
+      have hw : ofBits w f + (if f w then 2 ^ w else 0) < 2 ^ i := by
+        rw [Nat.pow_succ] at hp; split <;> omega
+      rw [Nat.testBit_lt_two_pow hw]; simp [show ¬i < w + 1 by omega]
+
+/-- The amount `Front.amount` computes for `shf` and `bmsk`. -/
+def amountOf (cl : Bool) (c : Nat) : Nat :=
+  AluOp.apply (if cl then .min 32 false else .and 32) [c, if cl then 32 else 31]
+
+theorem amountOf_eq (cl : Bool) (c : Nat) : amountOf cl c = if cl then min (c % 2 ^ 32) 32 else c % 32 := by
+  cases cl
+  · simp only [amountOf, AluOp.apply, Bool.false_eq_true, ite_false]
+    rw [show (31 : Nat) = 2 ^ 5 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]; omega
+  · simp only [amountOf, AluOp.apply, Cmp.on, Cmp.test, Bool.false_eq_true, ite_true, ite_false]
+    split <;> simp_all <;> omega
+
+theorem amountOf_le (cl : Bool) (c : Nat) : amountOf cl c ≤ 32 := by
+  rw [amountOf_eq]; split <;> omega
+
+/-- `bfi` builds the 64 bits `b:a`. -/
+theorem bfi_cat (a b : Nat) : AluOp.apply (.bfi 64) [b, a, 32, 32] = cat 32 b a := by
+  apply Nat.eq_of_testBit_eq; intro i
+  simp only [AluOp.apply, testBit_ofBits, cat, Nat.reduceMod, Nat.reduceAdd]
+  rw [Nat.add_comm (a % 2 ^ 32), Nat.testBit_two_pow_mul_add _ (Nat.mod_lt _ (Nat.two_pow_pos _))]
+  have hm : ∀ x j, (x % 4294967296).testBit j = (decide (j < 32) && x.testBit j) := fun x j => Nat.testBit_mod_two_pow x 32 j
+  by_cases h1 : i < 32
+  · simp [hm, h1, show i < 64 by omega, show ¬32 ≤ i by omega]
+  · by_cases h2 : i < 64
+    · simp [hm, h1, h2, show 32 ≤ i by omega, show i - 32 < 32 by omega]
+    · simp [hm, h1, h2, show ¬i - 32 < 32 by omega]
+
+/-- `bfe.u64` of 32 bits from `p ≤ 32`. -/
+theorem bfe_32 (y p : Nat) (hp : p ≤ 32) : AluOp.apply (.bfe 64 false) [y, p, 32] = y / 2 ^ p % 2 ^ 32 := by
+  apply Nat.eq_of_testBit_eq; intro i
+  simp only [AluOp.apply, testBit_ofBits, Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow,
+    Nat.mod_eq_of_lt (show p < 256 by omega), Bool.false_and]
+  by_cases h : i < 32
+  · simp [h, show i < 64 by omega, show p + i < 64 by omega, Nat.add_comm]
+  · simp [h]
+
+/-- `shf` (S:16617–16624): the 64 bits `b:a` shifted by `n`, the low 32 bits of a right shift, the high 32 of a left one. -/
+theorem shf_lowered (r cl : Bool) (a b c : Nat) :
+    AluOp.apply (.bfe 64 false) [AluOp.apply (if r then .shr 64 false else .shl 64)
+      [AluOp.apply (.bfi 64) [b, a, 32, 32], amountOf cl c], if r then 0 else 32, 32] =
+    (if r then cat 32 b a / 2 ^ amountOf cl c else cat 32 b a * 2 ^ amountOf cl c / 2 ^ 32) % 2 ^ 32 := by
+  have hn := amountOf_le cl c
+  have hx : cat 32 b a < 2 ^ 64 := by
+    unfold cat; have := Nat.mod_lt a (Nat.two_pow_pos 32); have := Nat.mod_lt b (Nat.two_pow_pos 32); omega
+  have hm : Nat.min (amountOf cl c % 2 ^ 32) 64 = amountOf cl c := by
+    show min _ _ = _; rw [Nat.mod_eq_of_lt (by omega : amountOf cl c < 2 ^ 32)]; omega
+  rw [bfi_cat]
+  cases r
+  · simp only [Bool.false_eq_true, ite_false]
+    rw [bfe_32 _ _ (le_refl _)]
+    simp only [AluOp.apply, hm, Nat.shiftLeft_eq]
+    rw [show (2 : Nat) ^ 64 = 2 ^ 32 * 2 ^ 32 from rfl, Nat.mod_mul_right_div_self, Nat.mod_mod]
+  · simp only [ite_true]
+    rw [bfe_32 _ _ (Nat.zero_le _)]
+    simp only [AluOp.apply, hm, Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt hx, Bool.false_eq_true, ite_false,
+      pow_zero, Nat.div_one]
+
+/-- `bmsk` (S:10686–10711): the bits from `a1 = a mod 32` up to `a1 + b mod 32`, none past bit 31; with `.clamp`, none
+for `a ≥ 32` and every bit from `a1` for `b ≥ 32`. -/
+theorem bmsk_lowered (cl : Bool) (a b : Nat) :
+    AluOp.apply (.bfi 32) [2 ^ 32 - 1, 0, amountOf cl a, amountOf cl b] =
+      ofBits 32 fun i => (if cl ∧ 32 ≤ a % 2 ^ 32 then 32 else a % 32) ≤ i ∧
+        i < if 32 ≤ a % 32 + b % 32 ∨ cl ∧ 32 ≤ b % 2 ^ 32 then 32 else a % 32 + b % 32 := by
+  have hT : ∀ j < 32, (2 ^ 32 - 1 : Nat).testBit j = true := fun j hj => by
+    rw [Nat.testBit_two_pow_sub_one]; simpa using hj
+  generalize (2 ^ 32 - 1 : Nat) = T at *
+  have ea := amountOf_eq cl a
+  have eb := amountOf_eq cl b
+  have hp := amountOf_le cl a
+  have hq := amountOf_le cl b
+  generalize amountOf cl a = p at *
+  generalize amountOf cl b = q at *
+  apply Nat.eq_of_testBit_eq; intro i
+  simp only [AluOp.apply, testBit_ofBits, Nat.zero_testBit, Nat.mod_eq_of_lt (show p < 256 by omega),
+    Nat.mod_eq_of_lt (show q < 256 by omega)]
+  by_cases hi : i < 32
+  · rw [hT (i - p) (by omega)]
+    simp only [hi, decide_true, Bool.true_and]
+    cases cl <;> simp only [Bool.false_eq_true, ite_false, ite_true, false_and, or_false, true_and] at * <;>
+      split_ifs <;> simp <;> omega
+  · simp [hi]
 
 /-- `prmt`'s generic form picks four of `b:a`'s bytes (S:17407–17440): selector `0x7531` gives bytes 1, 3, 5, 7 low
 to high (`a = 0x44332211`, `b = 0x88776655`: `0x88664422`, not the reverse reading's `0x22446688`), and selector
@@ -525,6 +673,42 @@ theorem setp_alias :
     summary (setpC "  setp.eq.u32 %p3, %r1, 3;\n  setp.lt.and.s32 %p3|%p4, %r2, %r1, %p3;\n" 2) = some ([], true) ∧
     summary (setpC "  setp.eq.u32 %p3, %r1, 3;\n  setp.lt.and.s32 %p3|%p4, %r2, %r1, %p3;\n" 0) = some ([], false) := by
   constructor <;> native_decide
+
+/-- `set` and `setp` on a packed type compare each half alone, the low halves first (S:15895–16133): `%r1` holds
+`1.0` high and `2.0` low and `%r2` `2.0` high and `1.0` low. `set.lt.u32.bf16x2` gives `0xffff` high and 0 low
+(`0xffff0000`, the semantics block's `0xffff` per half, S:15975–15977, as on the B300, T1660; not the prose's
+`0xffffffff` for a true `.u32`, S:15943); `set.lt.bf16x2.bf16x2` `1.0` high (`0x3f800000`, not all ones);
+`setp.lt.bf16x2 %p3|%p4` `p` false from the low halves and `q` true from the high (`%r9 = p + 2q` is 2, not 1,
+S:16080–16092); `.f16x2` alike (`%r6`, `%r7`). With both halves less (`1.0` against `2.0` in each), `p` and `q` are
+both true (3, not the scalar `q = !p`'s 1); `.and` with `!c`, `c` true, makes both false (0, not 3 with `c` taken
+unnegated). -/
+def setX2 (line : String) (v : Nat) : String :=
+  prog (s!"  mov.u32 %r1, 0x3F804000;\n  mov.u32 %r2, 0x40003F80;\n  mov.u32 %r6, 0x3C004000;\n" ++
+    s!"  mov.u32 %r7, 0x40003C00;\n{line}") v
+
+/-- `%r3` `1.0` in both halves, `%r8` `2.0` in both. -/
+def both : String := "  mov.u32 %r3, 0x3F803F80;\n  mov.u32 %r8, 0x40004000;\n"
+
+/-- `setp…x2 %p3|%p4, a, b`, then `%r9 = p + 2q`. -/
+def setpX2 (line : String) : String :=
+  line ++ "  selp.u32 %r4, 1, 0, %p3;\n  selp.u32 %r5, 2, 0, %p4;\n  add.u32 %r9, %r4, %r5;\n"
+
+theorem set_x2 :
+    summary (setX2 "  set.lt.u32.bf16x2 %r9, %r1, %r2;\n" 0xFFFF0000) = some ([], true) ∧
+    summary (setX2 "  set.lt.u32.bf16x2 %r9, %r1, %r2;\n" 0xFFFFFFFF) = some ([], false) ∧
+    summary (setX2 "  set.lt.bf16x2.bf16x2 %r9, %r1, %r2;\n" 0x3F800000) = some ([], true) ∧
+    summary (setX2 "  set.lt.bf16x2.bf16x2 %r9, %r1, %r2;\n" 0xFFFF0000) = some ([], false) ∧
+    summary (setX2 "  set.lt.f16x2.f16x2 %r9, %r6, %r7;\n" 0x3C000000) = some ([], true) ∧
+    summary (setX2 (setpX2 "  setp.lt.bf16x2 %p3|%p4, %r1, %r2;\n") 2) = some ([], true) ∧
+    summary (setX2 (setpX2 "  setp.lt.bf16x2 %p3|%p4, %r1, %r2;\n") 1) = some ([], false) ∧
+    summary (setX2 (setpX2 "  setp.lt.f16x2 %p3|%p4, %r6, %r7;\n") 2) = some ([], true) ∧
+    summary (setX2 (setpX2 (both ++ "  setp.lt.bf16x2 %p3|%p4, %r3, %r8;\n")) 3) = some ([], true) ∧
+    summary (setX2 (setpX2 (both ++ "  setp.lt.bf16x2 %p3|%p4, %r3, %r8;\n")) 1) = some ([], false) ∧
+    summary (setX2 (setpX2 (both ++ "  setp.ne.u32 %p1, %r1, 0;\n  setp.lt.and.bf16x2 %p3|%p4, %r3, %r8, !%p1;\n")) 0) =
+      some ([], true) ∧
+    summary (setX2 (setpX2 (both ++ "  setp.ne.u32 %p1, %r1, 0;\n  setp.lt.and.bf16x2 %p3|%p4, %r3, %r8, !%p1;\n")) 3) =
+      some ([], false) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
 /-- The guard is read once (S:7741–7745): `@%p1 setp.gt.s32 %p1|%p2, 3, 5` writes `%p1` false and `%p2` true, 2, not
 `%p2` left false by a guard re-read after `p`'s write. -/
@@ -809,14 +993,20 @@ theorem havoc_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.h
 #print axioms clz_b64
 #print axioms bit_types
 #print axioms shf_l_wrap
+#print axioms shf_l_bit31
 #print axioms shf_l_clamp
 #print axioms shf_r_clamp
 #print axioms shf_r_wrap
+#print axioms bmsk_wrap
+#print axioms bmsk_clamp
+#print axioms shf_lowered
+#print axioms bmsk_lowered
 #print axioms prmt_generic
 #print axioms prmt_modes
 #print axioms mad_hi
 #print axioms lop3_pred
 #print axioms setp_neg
+#print axioms set_x2
 #print axioms setp_q
 #print axioms setp_alias
 #print axioms setp_nan

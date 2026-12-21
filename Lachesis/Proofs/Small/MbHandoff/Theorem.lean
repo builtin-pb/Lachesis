@@ -4,13 +4,14 @@ import Proofs.Kit.Realizable
 /-!
 # A hand-off through an mbarrier
 
-**What is proved** (`claim`). Take any launch of one CTA with a 1-D block of 1 to 1,024 threads that the contract
-admits. The kernel is safe (`Prog.Safe`): no run with an admitted execution, stopped anywhere, leaves a thread where no
-step is valid; every thread's run is bounded (by 25 steps, the wait loop counting as one, `ends`); no admitted
-execution of runs stopped anywhere goes wrong, and none of complete runs faults (a race included); and the program does
-not hang, under fair scheduling (D-FAIR). In every admitted execution of complete runs, every reader, a thread whose
-`%tid.x` is not 0, loads 1 from `slot`, the value thread 0 stored. Complete runs with an admitted execution exist, so
-these facts do not hold vacuously.
+**What is proved** (`claim`, `delivers`). Take any launch of one CTA with a 1-D block of 1 to 1,024 threads that the
+contract admits (`Contract`). The kernel is safe (`Prog.Safe`): no run with an admitted execution, stopped anywhere,
+leaves a thread where no step is valid; every thread's run is bounded (by 25 steps, the wait loop counting as one,
+`ends`); no admitted execution of runs stopped anywhere goes wrong, and none of complete runs faults (a race included);
+and the program does not hang, under fair scheduling (D-FAIR). In every admitted execution of complete runs, every
+reader, a thread whose `%tid.x` is not 0, loads 1 from `slot`, the value thread 0 stored (`delivers`). Complete runs
+with an admitted execution exist, so these facts do not hold vacuously, and the contract admits a launch (`claim`, in
+the form every kernel's claim takes, `KernelClaim`).
 
 **The kernel** (`text`, in `Kernel.lean`). Thread 0 initializes a shared mbarrier `flag` with count 1. Every thread
 meets at `bar.sync 0`, which orders the initialization before every wait. Thread 0 then stores 1 to a shared word
@@ -31,7 +32,8 @@ broken copy whose arrive is `.relaxed` (`Twin.lean`) races in an admitted execut
 
 **The proof** has three files. `Kernel.lean` gives the decode, the annotation, `defined`, `no_fault` and `output`;
 `Ends.lean` gives `ends` and `safe`; `claim`, here, takes its complete runs from safety
-(`Realizable.of_safe`). This file also builds one such witness explicitly, which `Twin.lean` reuses:
+(`Realizable.of_safe`), and `delivers` its output from `output`. This file also builds one such witness explicitly,
+which `Twin.lean` reuses:
 * **the runs** (`recs`, `runs_exist`): every thread runs to its exit. At the barrier each reads its warp's instance
   (`KLaunch.lineIns`), so `Prog.Met` holds, and the barrier's words their earlier arrivals (`Finish.barRead`). Thread
   0's arrive reads `flag`'s fresh state; each reader's wait reads the arrive's state (`ph1`), and its load thread 0's 1;
@@ -626,28 +628,42 @@ theorem exec_admitted : (𝕏).Admitted :=
 
 end Exec
 
+/-- A one-CTA 1-D launch of the hand-off that the front end admits. -/
+def Contract (ℓ : KLaunch) (d : KDecoded) : Prop :=
+  ∃ B allocs, ℓ = launch B allocs ∧ ℓ.Admits d
+
 section Real
 
 variable {d : KDecoded} (hd : decodeKernelText text = .ok d) {B : Nat} {allocs : List Alloc}
 include hd
 
-/-- **The mbarrier hand-off is safe and delivers thread 0's value, for every launch of one CTA with a 1-D block of 1
-to 1,024 threads that the contract admits.** The kernel is safe (`Prog.Safe`, `safe`). In every admitted execution of
-complete runs, every thread `t` whose `%tid.x` is not 0 has a load of `slot` (its record 6) that returns 1, thread 0's
-store (`output`). Complete runs whose meetings read their instances (`Prog.Met`) and an admitted execution of them
-exist (`Realizable.of_safe`). -/
-theorem claim (hℓ : (launch B allocs).Admits d) : ((launch B allocs).prog d).Safe ∧
-    (∀ runs, ((launch B allocs).prog d).Complete runs → ∀ (E : Type) (X : Exec (ids (Th B allocs) Nat Nat Loc) E),
+/-- **Every reader loads thread 0's 1**, for every launch the contract admits: in every admitted execution of complete
+runs, every thread `t` whose `%tid.x` is not 0 has a load of `slot` (its record 6) that returns 1, thread 0's store
+(`output`). -/
+theorem delivers (hℓ : (launch B allocs).Admits d) :
+    ∀ runs, ((launch B allocs).prog d).Complete runs → ∀ (E : Type) (X : Exec (ids (Th B allocs) Nat Nat Loc) E),
       ((launch B allocs).prog d).Executes runs X → X.Admitted → ∀ t : Th B allocs, (t.2 : Nat) ≠ 0 →
-      ∃ ld, X.ev ld = .own t (t, 6) 0 (.acc ⟨s4, .read .weak .ret (.num 1)⟩)) ∧
-    ∃ runs, ((launch B allocs).prog d).Complete runs ∧ ((launch B allocs).prog d).Met runs ∧
-      ∃ (E : Type) (X : Exec (ids (Th B allocs) Nat Nat Loc) E),
-        ((launch B allocs).prog d).Executes runs X ∧ X.Admitted :=
-  have hs := safe hd hℓ
-  ⟨hs, fun _ hc _ _ hx hadm t ht => output hd hℓ hc hx hadm t ht,
-    let ⟨rs,h,hr,hx⟩ := Realizable.of_safe hd hs decoded rfl; ⟨rs,h,hr.2.1,hx⟩⟩
+      ∃ ld, X.ev ld = .own t (t, 6) 0 (.acc ⟨s4, .read .weak .ret (.num 1)⟩) :=
+  fun _ hc _ _ hx hadm t ht => output hd hℓ hc hx hadm t ht
 
 end Real
+
+/-- **The kernel's claim** (`KernelClaim`): the PTX decodes, the contract admits a launch (one CTA of 32 threads, no
+allocation), and every launch it admits is safe (`safe`) and has a complete admitted execution
+(`Realizable.of_safe`). -/
+theorem claim : KernelClaim text Contract := by
+  cases hd : decodeKernelText text with
+  | error => have h := decoded_ext; rw [hd] at h; cases h
+  | ok d =>
+    have hD := KDecoded.is_of decoded hd
+    have hdirs := KDecoded.dirs_of (by native_decide : (decodeKernelText text).toOption.map (·.dirs) = some []) hd
+    refine ⟨d, hd, ⟨_, 32, [], rfl, ?_⟩, fun _ ⟨_, _, h, hℓ⟩ => ?_⟩
+    · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, KLaunch.single rfl hD.peers ?_⟩ <;>
+        simp [KLaunch.line, hD.params, hdirs]
+      rfl
+    · subst h
+      have hs := safe hd hℓ
+      exact ⟨hs, Realizable.of_safe hd hs decoded rfl⟩
 
 #print axioms claim
 

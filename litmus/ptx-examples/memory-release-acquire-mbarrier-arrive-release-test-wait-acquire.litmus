@@ -1,0 +1,28 @@
+name PTX's release operation mbarrier.arrive.release [M] and acquire operation mbarrier.test_wait.acquire [M]: a test_wait that observes the arrive's phase completion synchronizes with it, so the data store is seen
+records PTX S:7149-7151, S:7175-7178, S:7273-7275
+status PTX
+note PTX: a release pattern is "A release operation on M", "E.g.: ... mbarrier.arrive.release [M];" (S:7149-7151); an acquire pattern is "An acquire operation on M", "E.g.: ... mbarrier.test_wait.acquire [M];" (S:7176-7178); "A release pattern X synchronizes with an acquire pattern Y, if a write operation in X precedes a read operation in Y in observation order" (S:7273-7275).
+note PTX's E.g.s name no scope or form: the mbarrier is a .shared::cta object of count 1 that thread 0 initializes before a barrier.sync both threads meet (so the init precedes thread 32's use); .cta scope (both threads are in one CTA); the test_wait is the parity form, one shot as PTX writes it, its predicate stored to `ok`. The data is a .global word.
+note Program bad (PTX): in a run where the test_wait returns false, the weak data store and load race (S:7116-7119). The outcome (test_wait true, data 0) stays forbidden.
+expect forbidden
+program bad [race]
+block 64
+decl .global .u32 data;
+decl .global .u32 ok;
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0;
+  st.global.u32 [data], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+thread 0 32
+  barrier.sync 0;
+  mbarrier.test_wait.parity.acquire.cta.shared::cta.b64 %p0, [bar], 0;
+  selp.u32 %r5, 1, 0, %p0;
+  ld.global.u32 %r1, [data];
+  st.global.u32 [ok], %r5;
+  st.global.u32 [out], %r1;
+values 1
+final ok = 1
+final out = 0

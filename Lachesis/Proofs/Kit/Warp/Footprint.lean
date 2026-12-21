@@ -77,13 +77,12 @@ theorem placed_elems {w : Win} {k m n : Nat} {ls : List (List L)} (h : env.elems
   obtain ⟨_, -, h⟩ := mapM_mem h l hl
   exact .loc h hw
 
-theorem placed_tcCells {sh : TcShape} {n a h : Nat} {ls : List L} (hc : env.tcCells sh n a h = some ls) {wr : Bool} :
+theorem placed_tcCells {sh : TcShape} {pk : Bool} {n a h : Nat} {ls : List L} (hc : env.tcCells sh pk n a h = some ls)
+    {wr : Bool} :
     ∀ l ∈ ls, Placed env i wr l := by
   intro l hl
   unfold Env.tcCells at hc
   obtain ⟨_, -, hj⟩ := mapM_mem hc l hl
-  split at hj
-  dsimp only at hj
   split at hj
   · exact .loc hj (by simp)
   · cases hj
@@ -410,6 +409,18 @@ theorem instr_fp (hp : env.pair = none) {c : Choice i} (h : Instr.step env s i c
         simp only [Option.bind_eq_some_iff] at hb'
         obtain ⟨_, -, _, -, hm⟩ := hb'
         exact placed_bytes hm (by simp) l hl
+  case stAsync =>
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
+    obtain ⟨_, -, _, -, _, -, ls, hls, _, -, lm, hlm, h⟩ := h
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, -⟩ := h
+    refine Fp.plain (fun u hu b hb l hl => ?_) (by simp [Beside])
+    simp only [List.mem_singleton] at hu; subst hu
+    rcases List.mem_append.1 hb with hb | hb
+    · obtain ⟨⟨fp, _⟩, hz, rfl⟩ := List.mem_map.1 hb
+      exact placed_elems hls (by simp) fp (List.of_mem_zip hz).1 l hl
+    · simp only [List.mem_singleton] at hb; subst hb
+      exact placed_bytes hlm (by simp) l hl
   case mma =>
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
       Prod.mk.injEq] at h
@@ -450,7 +461,8 @@ theorem instr_fp (hp : env.pair = none) {c : Choice i} (h : Instr.step env s i c
       exact placed_bytes hr (by simp) l hlr
     · obtain ⟨l', hl', he⟩ := mapM_mem hcs _ hl
       cases he
-      exact placed_span hsp _ hl'
+      obtain ⟨_, -, hj⟩ := mapM_mem hsp _ hl'
+      exact .loc hj (by simp)
 
   case alloc a n =>
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h

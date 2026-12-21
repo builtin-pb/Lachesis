@@ -4,7 +4,7 @@ status PTX (the read-only stage); the program races (PTX S:7116-7119), so bad or
 note Census I9. Values are f32 bits: the source holds 1.0 (0x3f800000), the overwrite 2.0 (0x40000000). I9a and I9b differ only in .read on the wait (the outcome: the thread's own later load of the destination reads 0); I9c is the stage the kernels use (.read, then reuse of the source). A bulk reduction stands for the bulk store (a tensor store needs a host-encoded map). Kernel: K:c70-blackwell-gemm:3154-3157 (commit_group; wait_group.read 1 before the staging buffer is rewritten), K:fa4-1cta:269.
 note No record shows a bulk reduction's pending write read stale after wait_group.read 0; allowed rests on PTX's race (program bad).
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): wait_group.read 0 waits only for the reduction's source reads (S:23095-23100), so in every run the thread's ld of g conflicts unordered with the reduction's pending async write to g, reading the destination before completion (S:20644-20647, S:7116-7119).
 block 1
 decl .global .align 16 .b8 g[16];

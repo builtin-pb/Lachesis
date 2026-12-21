@@ -1,0 +1,25 @@
+name fence's alias-proxy examples paired: the producer's st.weak, fence.proxy.alias.release.sys and st.relaxed.sys of a flag; the consumer, once its ld.relaxed.sys of the flag reads the count, runs fence.proxy.alias.acquire.sys and reads the data; it never misses the producer's store
+records PTX S:27214-27221 (the examples: "Release in producer via alias proxy", "Acquire in consumer via alias proxy"), S:27098-27099 (.alias: accesses through virtually aliased addresses of one location), S:27104-27106 (a .release proxy fence's release sequence synchronizes with an acquire sequence containing an .acquire proxy fence)
+status PTX
+note PTX's lines: "st.weak.u32 [addr], value; fence.proxy.alias.release.sys; st.relaxed.sys [bar], 1;" (S:27215-27217) and "// when (ld.relaxed.sys [bar] == count): fence.proxy.alias.acquire.sys;" (S:27220-27221).
+note Doubts: the litmus format has no way to map two virtual addresses to one location, so the consumer reads the data through the producer's address (the alias proxy's point, S:27098-27099, is not exercised); .alias with .release/.acquire is PTX 9.4's (S:27140-27141) and may not be read by the front end. PTX's st.relaxed.sys names no type; .u32 is added. The consumer's "when (... == count)" pseudo-code is a poll loop on the flag with count 1, and its data read is added.
+note Simplifications: two CTAs (grid 2), one thread each; addr and bar are global words; value is 1. Outcome: the consumer's poll reads 1 and its data load reads 0.
+expect forbidden
+program clean
+note Program clean (PTX): the release proxy fence and the relaxed store, observed by the relaxed load and the acquire proxy fence, order the weak store before the weak load (S:27104-27106).
+grid 2
+decl .global .u32 addr;
+decl .global .u32 bar;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.weak.u32 [addr], %r1;
+  fence.proxy.alias.release.sys;
+  st.relaxed.sys.u32 [bar], 1;
+thread 1 0
+  P:
+  ld.relaxed.sys.u32 %r0, [bar];
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra P;
+  fence.proxy.alias.acquire.sys;
+  ld.weak.u32 %r2, [addr];
+reads 1 1 0

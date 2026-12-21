@@ -10,7 +10,7 @@ set -u; MODE=$1; OUT=$2; D=$(cd "$(dirname "$0")" && pwd); mkdir -p $OUT; cd $OU
 TOOLS=${TOOLS:-"13.3 12.9 13.0 13.1 13.2 jit"}   # override with the TOOLS environment variable
 ARCH=${ARCH:-103a}
 if [ $MODE = build ]; then
-  for p in test st-red; do for t in $TOOLS; do (
+  for p in ${PROGS:-test st-red}; do for t in $TOOLS; do (   # PROGS=st-racq for T1680
     if [ $t = jit ]; then nv=/usr/local/cuda-13.3/bin/nvcc; gc="-gencode arch=compute_$ARCH,code=compute_$ARCH"; else nv=/usr/local/cuda-$t/bin/nvcc; gc="-gencode arch=compute_$ARCH,code=sm_$ARCH"; fi
     { echo "== $p $t: $nv -O3 $gc"; $nv --version | tail -2; $nv -O3 $gc -o $p-$t $D/$p.cu 2>&1 || echo "build $p $t failed"; } > build-$p-$t.txt
     [ $t != jit ] && /usr/local/cuda-13.3/bin/cuobjdump -sass $p-$t > $p-$t.sass 2>&1

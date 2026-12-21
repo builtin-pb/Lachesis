@@ -125,7 +125,7 @@ theorem KLaunch.field_arg {ℓ : KLaunch} {d : KDecoded} (ha : ℓ.Admits d) {i 
 
 /-- A thread's special registers (`sregOf`, the model's). -/
 def KLaunch.sreg (ℓ : KLaunch) (d : KDecoded) (t : Fin ℓ.nctas × Fin ℓ.nthreads) : PTX.SReg → Nat :=
-  sregOf (ℓ.clusters) ℓ.block t.1 (ℓ.env d t.1 t.2)
+  sregOf (ℓ.clusters) ℓ.block ℓ.gridid t.1 (ℓ.env d t.1 t.2)
 
 /-- A decode that declares only parameters outside `.shared` declares no variable in another space. -/
 theorem KDecoded.locate_none {d : KDecoded} {ps : List Var} (hv : d.V.vars.filter (·.space != .shared) = ps)

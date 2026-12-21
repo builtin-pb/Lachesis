@@ -239,6 +239,19 @@ theorem mapM_getElem? {α β : Type} {f : α → Option β} :
         · simpa using hfx
         · simpa using hget i
 
+/-- A `tcgen05.ld` or `tcgen05.st` of `n` registers reaches `n` cells, two for each register with `.pack::16b` or
+`.unpack::16b` (`Env.tcCells`). -/
+theorem tcCells_length {R L : Type} {env : Env R L} {sh : TcShape} {pk : Bool} {n a h : Nat} {ls : List L}
+    (hc : env.tcCells sh pk n a h = some ls) : ls.length = n * if pk then 2 else 1 := by
+  unfold Env.tcCells at hc
+  simp [(mapM_getElem? hc).1, List.length_flatMap]
+
+/-- Unpacked, a `tcgen05.st` writes each source value's low 32 bits (`tcUnpack`). -/
+theorem flatMap_tcUnpack_false (ws : List Nat) : ws.flatMap (tcUnpack false) = ws.map (· % 2^32) := by
+  induction ws with
+  | nil => rfl
+  | cons w ws ih => simp [tcUnpack, ih]
+
 /-- **A global access's byte is an allocation's**, in a launch of a kernel the kit pins (`KDecoded.Is`): of a `k`-byte
 access at `n`, the byte `j < k` its address `n + j` names, in the allocation holding it (`KLaunch.allocLoc`); its decode
 declares no global (`KDecoded.Is.locateIn_global`; a `.param` variable is no global's, D-PWIN). -/
@@ -300,7 +313,7 @@ theorem KLaunch.line_th {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs :
   have h2 : th.2.val < B := by have := th.2.isLt; simpa [KLaunch.nthreads, line] using this
   let ℓ := line G B D args allocs
   let env := ℓ.env d th.1 th.2
-  let vals := sregOf (ℓ.clusters) ℓ.block th.1 env
+  let vals := sregOf (ℓ.clusters) ℓ.block ℓ.gridid th.1 env
   have hc : vals (.ctaid .x) = th.1 := Nat.mod_eq_of_lt h1
   have ht : vals (.tid .x) = th.2 := Nat.mod_eq_of_lt h2
   simpa [hc, ht] using h env vals (KLaunch.kenv ℓ d th.1 th.2) (by rw [hc]; omega) (by rw [ht]; omega)

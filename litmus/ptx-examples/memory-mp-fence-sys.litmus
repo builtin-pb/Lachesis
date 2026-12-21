@@ -1,0 +1,20 @@
+name PTX's Message Passing: data store, fence.sys, relaxed.sys flag store; a reader that sees the flag through a relaxed.sys load and fence.sys reads the data
+records PTX S:7579-7610
+status PTX
+note PTX: "IF %r0 == 1 THEN %r1 == 1", "In the absence of any other writes in this example, R2 must read from W1." (S:7596-7610). A fence with no .sem is fence.acq_rel (S:27038-27039).
+note PTX does not place T1 and T2; they are in different CTAs here.
+note Program bad (PTX): in a run where R1 reads 0, the weak store and load of data are unordered: a data race (S:7116-7119). The outcome below stays forbidden.
+expect forbidden
+program bad [race]
+grid 2
+decl .global .u32 data;
+decl .global .u32 flag;
+thread 0 0
+  st.global.u32 [data], 1;
+  fence.sys;
+  st.global.relaxed.sys.u32 [flag], 1;
+thread 1 0
+  ld.global.relaxed.sys.u32 %r0, [flag];
+  fence.sys;
+  ld.global.u32 %r1, [data];
+reads 1 1 0

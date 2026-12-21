@@ -203,14 +203,14 @@ theorem step_cpTile {dw : Win} {dst src mb : Src R} {cs : List (Src R)}
   rw [TState.num_of_val hnd, TState.num_of_val hns, TState.num_of_val hnm]
   exact ⟨m0, ps, ls, ld, lf, lm, v, w, hm0, hps, hls, hld, hlf, hlm, by simp [tileRec, hxs, hb, hd, hps], rfl⟩
 
-/-- **A tile load steps** where the map at the source address is one whose first element names a byte, the
+/-- **A tile load steps** where the map at the source address is a tiled one whose first element names a byte, the
 destination address is 128-byte aligned, the box at the coordinates has the bytes `ps` (`Tmap.bytes`), every source
 and destination byte and the mbarrier's 8 bytes are named, and the destination and the mbarrier lie in one CTA
 (`Env.rank`): its unit reads what the choice `v` says and its complete-tx reads `w`. -/
 theorem step_cpTile_some {dw : Win} {dst src mb : Src R} {cs : List (Src R)} {m : Tmap}
     {ps : List (Option Nat × Nat)} {ls ld lf lm : List L} (v w : Val)
     (hm : env.tmap (s.num env src) = some m) (hb : (env.locate (.sp .global) 16 m.base).isSome)
-    (hd : (env.locate dw 128 (s.num env dst)).isSome)
+    (hi : m.im2col = none) (hd : (env.locate dw 128 (s.num env dst)).isSome)
     (hps : m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env dst) = some ps)
     (hls : (ps.filterMap (·.1)).mapM (env.locate (.sp .global) 1) = some ls)
     (hld : (ps.filter (·.1.isSome)).mapM (fun p => env.locate dw 1 p.2) = some ld)
@@ -227,7 +227,7 @@ theorem step_cpTile_some {dw : Win} {dst src mb : Src R} {cs : List (Src R)} {m 
       env.rank (s.num env mb) := by
     rw [hrk]; cases env.rank (s.num env mb) <;> rfl
   simp [Instr.step, Env.copies, Env.dests, Option.or_none, List.partition_eq_filter_filter, filterMap_filter_isSome,
-    not_comp_isSome, hcs0, hcs, hm, hb, hd, hps, hls, hld, hlf, hlm, hrk', tileRec, TState.val_of_isSome (hr dst (by simp)),
+    not_comp_isSome, hcs0, hcs, hm, hb, hi, hd, hps, hls, hld, hlf, hlm, hrk', tileRec, TState.val_of_isSome (hr dst (by simp)),
     TState.val_of_isSome (hr src (by simp)), TState.val_of_isSome (hr mb (by simp))]
 
 /-- **A tile load steps**, pointwise (`step_cpTile_some` with the bytes' lists found): where every source byte of the
@@ -236,7 +236,7 @@ map's pairs and every destination byte is named, and the mbarrier's 8 bytes are,
 theorem step_cpTile_exists {dw : Win} {dst src mb : Src R} {cs : List (Src R)} {m : Tmap}
     {ps : List (Option Nat × Nat)} (v w : Val)
     (hm : env.tmap (s.num env src) = some m) (hb : (env.locate (.sp .global) 16 m.base).isSome)
-    (hd : (env.locate dw 128 (s.num env dst)).isSome)
+    (hi : m.im2col = none) (hd : (env.locate dw 128 (s.num env dst)).isSome)
     (hps : m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env dst) = some ps)
     (hg : ∀ p ∈ ps, ∀ g, p.1 = some g → (env.locate (.sp .global) 1 g).isSome)
     (hsh : ∀ p ∈ ps, (env.locate dw 1 p.2).isSome) (hlm : (env.bytes dw 8 8 (s.num env mb)).isSome)
@@ -250,7 +250,7 @@ theorem step_cpTile_exists {dw : Win} {dst src mb : Src R} {cs : List (Src R)} {
   obtain ⟨lf, hlf⟩ := Option.isSome_iff_exists.1 (Front.mapM_isSome (l := ps.filter (·.1.isNone))
     (f := fun p => env.locate dw 1 p.2) fun p hp => hsh p (List.mem_filter.1 hp).1)
   obtain ⟨lm, hlm⟩ := Option.isSome_iff_exists.1 hlm
-  exact ⟨ls, ld, lf, lm, step_cpTile_some v w hm hb hd hps hls hld hlf hlm hrk hr⟩
+  exact ⟨ls, ld, lf, lm, step_cpTile_some v w hm hb hi hd hps hls hld hlf hlm hrk hr⟩
 
 /-- A store's pairs (`Env.copies`), its box's elements in bounds, each global byte with its shared one as source: all
 have a source, -/
@@ -310,12 +310,13 @@ theorem step_cpTileStore {dst src : Src R} {cs : List (Src R)}
   rw [TState.num_of_val hnd, TState.num_of_val hns]
   exact ⟨m0, ps, ls, ld, v, hm0, hps, hls, hld, by simpa [storeRec, hxs, hb, hs.1, hps] using hs.2, rfl⟩
 
-/-- **A tile store steps** where the map at the destination address is one whose first element names a byte, the
+/-- **A tile store steps** where the map at the destination address is a tiled one whose first element names a byte, the
 source address is 128-byte aligned, the coordinates are non-negative, the box at them has the bytes `ps`
 (`Tmap.bytes`), and the shared and global bytes of its elements in bounds are named. -/
 theorem step_cpTileStore_some {dst src : Src R} {cs : List (Src R)} {m : Tmap} {ps : List (Option Nat × Nat)}
     {ls ld : List L} (v w : Val) (hm : env.tmap (s.num env dst) = some m)
-    (hb : (env.locate (.sp .global) 16 m.base).isSome) (hs : (env.locate (.sp .shared) 128 (s.num env src)).isSome)
+    (hb : (env.locate (.sp .global) 16 m.base).isSome) (hi : m.im2col = none)
+    (hs : (env.locate (.sp .shared) 128 (s.num env src)).isSome)
     (hc : ∀ x ∈ cs, 0 ≤ toInt 32 (s.num env x))
     (hps : m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env src) = some ps)
     (hls : (ps.filterMap fun p => p.1.map fun _ => p.2).mapM (env.locate (.sp .shared) 1) = some ls)
@@ -329,7 +330,7 @@ theorem step_cpTileStore_some {dst src : Src R} {cs : List (Src R)} {m : Tmap} {
     Front.mapM_some fun x hx => by rw [TState.val_of_isSome (hr x (by simp [hx]))]; rfl
   have hc' : (∀ x ∈ cs, 0 ≤ toInt 32 (s.num env x)) = True := eq_true hc
   simp [Instr.step, Env.copies, Env.dests, Option.or_none, List.partition_eq_filter_filter, not_comp_isSome,
-    storePairs_some, storePairs_none, storePairs_src, storePairs_dst, hcs0, hcs, hm, hb, hs, hc', hps, hls, hld, storeRec,
+    storePairs_some, storePairs_none, storePairs_src, storePairs_dst, hcs0, hcs, hm, hb, hi, hs, hc', hps, hls, hld, storeRec,
     TState.val_of_isSome (hr dst (by simp)), TState.val_of_isSome (hr src (by simp))]
 
 end Step
@@ -608,7 +609,7 @@ theorem read_before {x j b y : E} {t : I.Th} {r : I.Rec} {k : Nat} {ls : List I.
   have hne : G.proxy x ≠ G.proxy y := by rw [hpx, hy]; decide
   have hc : G.Cross b x y :=
     .of (by rw [hpx]; decide) (by rw [hy]; decide) (.inr ⟨⟨j, hi.1, by rw [hi.2]; rfl⟩, hcb⟩)
-  exact .inl ⟨fun e => hne (e ▸ rfl), .inr ⟨hne, b, hc, hby.reach⟩⟩
+  exact .inl ⟨fun e => hne (e ▸ rfl), .inr (hc.fenced hne (.single hby) .refl)⟩
 
 /-- **A copy's access before a `tcgen05` operation's read of shared memory** (S:41415–41416, S:20688–20691,
 S:41264–41265): a body access `w` of a copy's unit outside the Tensor Memory and not its read of a map (a bulk copy's

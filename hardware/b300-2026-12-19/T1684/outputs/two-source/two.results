@@ -1,0 +1,8 @@
+== ptxas 13.3
+ptxas two.ptx, line 13; error   : Modifier '.abs' requires modifier '.xorsign'
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255
+== ptxas 12.9
+ptxas two.ptx, line 13; error   : Modifier '.abs' requires modifier '.xorsign'
+ptxas fatal   : Ptx assembly aborted due to errors
+exit 255

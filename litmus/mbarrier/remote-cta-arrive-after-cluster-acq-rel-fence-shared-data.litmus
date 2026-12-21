@@ -2,7 +2,7 @@ name A cluster-scope acq_rel fence before a remote relaxed .cta arrive: the owne
 records T1483 (rows fa_cta_s_f0, fa_cta_s_f1; hardware/INDEX.md)
 status PTX: the fence and the wait cover each other, but the relaxed .cta arrive (rank 1) and the wait (rank 0) are not morally strong (S:7099-7108), so no release pattern reaches the wait (S:7247-7257, S:7278-7280); the arrive is relaxed, so the phase rule gives nothing (S:29956-29965); the store and the load race (S:7116-7119). HW0 cal. (row f1 in both placements, row f0 with the arriver on the owner's TPC), CO · B (0 stale of 14.8M trials per build, five ptxas builds and the JIT; the unfenced calibration fn_cta_s_f1 up to 14,798,854 of 14.8M offline and 14,800,000 under the JIT; the fence lowers to MEMBAR.ALL.CTA; MEMBAR.ALL.GPU; ERRBAR; CGAERRBAR; CCTL.IVALL before the arrive; T1483 has no .cluster control for the acq_rel fence, but the .cta arrive is SYNCS.ARRIVE.TRANS64.RED.A1T0, the .cluster arrive's instruction in the release-fence rows)
 note T1483's shape, one trial: rank 0 (the record's C) initializes its count-one barrier and zeroes its data word; after a cluster barrier rank 1 (A) stores 1 to rank 0's data through mapa (st.shared::cluster), executes fence.acq_rel.cluster and arrives relaxed at .cta on rank 0's barrier; rank 0 waits with an .acquire.cluster try_wait loop and loads data. Outcome: rank 0 reads 0. Simplified: no SIG_A rendezvous (one trial) and no flood.
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 local .shared .align 8 .b64 bar;

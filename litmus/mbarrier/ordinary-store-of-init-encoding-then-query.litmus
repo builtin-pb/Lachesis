@@ -3,7 +3,7 @@ records T1422; hardware/index/mbarrier-lifetime.md:12
 status HW+ (undefined programs) · B only (driver JIT 13.4)
 note PTX: an mbarrier operation on a location holding no valid mbarrier object is undefined (S:29208–29209), so the program is bad. One warp, sharing one barrier.sync 0 site (D-WARP).
 note A PTX object-identity witness: the record's raw result depended on which half of a 16-byte-aligned pair was probed; this single linker-placed word selects neither, and the record's observed answers are not reproduced.
-expect bad
+expect bad [invalid]
 block 2
 local .shared .align 8 .b64 bar;
 thread 0 0

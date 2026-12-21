@@ -41,7 +41,8 @@ initial bytes:
   is the inputs', each taken from the launch.
 
 * **Safe** (`safe`, `Prog.Safe`), where the output's pointer also names a word (`Words`): `defined`, the bound
-  (`LastArriver.ends`), `no_fault` and `not_hangs`; `Theorem.lean`'s `claim` adds `output` and realizability (`Realizable.of_safe`).
+  (`LastArriver.ends`), `no_fault` and `not_hangs`; `Theorem.lean`'s `claim` adds realizability
+  (`Realizable.of_safe`), and `sums` states `output`.
 
 Neither `no_fault` nor `output` asks anything of the output's pointer. `defined` (`Defined.lean`: the program
 is not undefined), and so the claim's realizability, takes
@@ -479,7 +480,7 @@ theorem writes_ctr {w : E} {l : Loc} (hw : X.Writes w) (hi : ¬X.IsInit w) (hl :
 
 /-- **Each atom reads a number**: a read none of whose sources writes an object's state returns one (`rv_num`); the
 counter's bytes start as numbers or leftover contents (`KLaunch.init_byte_obj`), and an earlier atom, coherence-before it
-(`Atomicity`), wrote its update of a number (by strong induction on the atoms coherence-before). -/
+(`RmwAfterSource`), wrote its update of a number (by strong induction on the atoms coherence-before). -/
 theorem atom_num {A : Finset E} (hA : ∀ a, a ∈ A ↔ ∃ t x, X.ev a = .own t (t, 14) 0 x ∧ X.Writes a) :
     ∀ a ∈ A, ∃ n, X.rv a = .num n := by
   classical
@@ -734,7 +735,8 @@ base-before its `fence.acq_rel.gpu`, the release side of its atom, is caused bef
 `fence.acquire.gpu`, the acquire side of its own atom (`CountedFp.publish`), or by program order where the last arriver
 is CTA `j`'s. -/
 theorem partial_cause {ld : E} {tc : Th G B D pin ppart pctr pout allocs} {i : Nat} {fl : List Loc} {ac : Op Empty .thread}
-    (hld : X.ev ld = .own tc (tc, i) 0 (.acc ⟨fl, ac⟩)) (hi : 15 < i) (hlast : Last (runs tc) G) {j : Nat} (hj : j < G) :
+    (hld : X.ev ld = .own tc (tc, i) 0 (.acc ⟨fl, ac⟩)) (plain : X.tcgen05 ld = false) (hi : 15 < i)
+    (hlast : Last (runs tc) G) {j : Nat} (hj : j < G) :
     ∃ st tj ls m, (tj.1 : Nat) = j ∧ (tj.2 : Nat) = 0 ∧
       X.ev st = .own tj (tj, 12) 0 (.acc ⟨ls, .write .weak (m % 2 ^ (8 * 4))⟩) ∧
       ((launch G B D pin ppart pctr pout allocs).env d tj.1 tj.2).bytes (.sp .global) 4 4 (addr ppart j) = some ls ∧
@@ -801,8 +803,7 @@ theorem partial_cause {ld : E} {tc : Th G B D pin ppart pctr pout allocs} {i : N
     (by simp [Exec.IsRestrictedFence, hfj]) (by simp [Exec.IsRestrictedFence, hy])
     (.inr (.single (.inl (CausalPo.ordinary (Prog.po_own hro hst hfj (.inl (by norm_num))) (by simp [Exec.tcgen05, hst])
       (by simp [Exec.tcgen05, hfj])))))
-    (.inr (.single (.inl (CausalPo.ordinary (Prog.po_own hro hy hld (.inl hi)) (by simp [Exec.tcgen05, hy])
-      (by simp [Exec.tcgen05, hld])))))
+    (.inr (.single (.inl (CausalPo.ordinary (Prog.po_own hro hy hld (.inl hi)) (by simp [Exec.tcgen05, hy]) plain))))
     (proxy_own hst) (proxy_own hld)
 
 /-- The last arriver's atom: its thread's at record 14, every other atom coherence-before it (`last_all`). -/
@@ -925,7 +926,7 @@ theorem no_race : ¬X.Race := by
       · obtain ⟨q, hq, q', hq', he⟩ := byte_meet hbw hbo
         have e1 : (t.1 : Nat) = j' := by omega
         obtain ⟨st, tj, _, _, htj, htj0, hst, -, hcs⟩ :=
-          partial_cause hd hG hB hrun hx hadm hℓ hdis h1 hL hz hoe hi' hlast' hj'
+          partial_cause hd hG hB hrun hx hadm hℓ hdis h1 hL hz hoe (by simp [Exec.tcgen05, hoe]) hi' hlast' hj'
         obtain rfl : tj = t := Prod.ext (Fin.ext (htj.trans e1.symm)) (Fin.ext (htj0.trans ht0.symm))
         obtain rfl := (glob_shape hd hG hB hrun).acc_unique hx.upTo hst hwe
         exact .inr (.inl hcs)
@@ -1023,7 +1024,7 @@ theorem load_reads {ld : E} {t : Th G B D pin ppart pctr pout allocs} {i : Nat} 
   simp only [Apart, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
     List.Pairwise.nil, and_true] at hdis'
   obtain ⟨st, tj, ls', m, htj, htj0, hst, hb', hcs⟩ :=
-    partial_cause hd hG hB hrun hx hadm hℓ hdis h1 hL hz hld hi hlast hj
+    partial_cause hd hG hB hrun hx hadm hℓ hdis h1 hL hz hld (by simp [Exec.tcgen05, hld]) hi hlast hj
   rw [bytes_global hD _ tj.1 tj.2 t.1 t.2, hb] at hb'
   obtain rfl := Option.some.inj hb'
   have hrd : X.Reads ld := by simp [Exec.Reads, Exec.acc?, hld, Op.reads]
@@ -1085,7 +1086,7 @@ theorem no_leftover (hin : Filled (launch G B D pin ppart pctr pout allocs) d pi
   · exact hin (4 * c + q) (by omega) l (by rw [← Nat.add_assoc]; exact hql) hinit
   · simp [Exec.Reads, Exec.acc?, he, Op.reads] at hr
   · rw [hz q hq l hql] at hinit; cases hinit
-  · obtain ⟨st, tj, ls', m, -, -, hst, hb', hcs⟩ := partial_cause hd hG hB hrun hx hadm hℓ hdis h1 hL hz he hi' hlast hj
+  · obtain ⟨st, tj, ls', m, -, -, hst, hb', hcs⟩ := partial_cause hd hG hB hrun hx hadm hℓ hdis h1 hL hz he (by simp [Exec.tcgen05, he]) hi' hlast hj
     rw [bytes_global hD _ tj.1 tj.2 t.1 t.2, hb] at hb'
     obtain rfl := Option.some.inj hb'
     exact hadm.no_read_init hrf (not_nc_acc he) hwi (x := st) (by simp [Exec.Writes, Exec.acc?, hst, Op.writes])

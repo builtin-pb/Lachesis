@@ -3,7 +3,7 @@ records PTX S:7343-7354 (proxy-preserved base causality: the generic proxy, or t
 status PTX (no record runs this exact row: T1446 a_main keeps the peer's fence, a_bare also drops the release and acquire)
 note a check, aimed at a model that keeps an async-proxy order across CTAs (the mutation probe's "same proxy, any CTA" variant passed the suite unchanged). The twin with the peer's fence.proxy.async.global is proxies/bulk-completion-peer-global-proxy-fence.litmus (forbidden).
 note The writer's bulk store writes x through the async proxy in CTA 0; its completion and the release/acquire flag bring it to the peer's generic proxy, but the peer's bulk read of x is an async-proxy access in CTA 1 with no proxy fence after its acquire: neither operation is generic, and they are in different thread blocks, so the store does not precede the read in proxy-preserved base causality order (S:7343-7354) and they are not in causality order; they are not morally strong (S:7097-7108), so they race in every run where the read follows the flag (S:7116-7119). The outcome (the peer's tile reads the old 0 after flag = 1) is the race's.
-expect bad
+expect bad [race]
 grid 2
 decl .global .align 16 .u32 x[4];
 decl .global .u32 flag;

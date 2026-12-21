@@ -2,7 +2,7 @@ name Proofs/Small/MbHandoff/Kernel.lean's kernel as a block of (32, 2, 1) runs i
 records none (the text of Proofs/Small/MbHandoff/Kernel.lean; probe mb2d)
 status PTX S:7116-7119 (a data race), S:46588-46610 (%tid in a three-dimensional block)
 note The litmus launch is one-dimensional, so the block (32, 2, 1) is written as a block of 64 whose threads take %tid.x mod 32 (the and.b32 after the mov), the one change to what the kernel's text does. Its other simplifications: only threads 0, 1 and 32 run (a launch's threads are the listed ones; threads 0 and 32 are the two %tid.x = 0 threads whose inits and stores race, thread 1 a reader, and the other 61 add only readers); the registers are renamed (%id, %reader, %ready, %token, %value to %r1, %p1, %p2, %rd1, %r2); and the code starts at the label START, which threads 1 and 32 branch to. MbHandoff's statements take a one-dimensional block (KLaunch.line 1 B); this test shows that premise matters. The checker's verdict is a witness search, not a proof.
-expect bad
+expect bad [race, invalid]
 block 64
 local .shared .align 8 .b64 flag;
 local .shared .align 4 .u32 slot;

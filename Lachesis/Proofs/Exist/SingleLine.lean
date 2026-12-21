@@ -98,6 +98,30 @@ theorem grouped {xs ys : List (Access L Nat .unit)} {j : Nat}
 
 variable [DecidableEq L]
 
+/-- Plain writes followed by an mbarrier signal (`st.async`'s unit) scan in
+order, the signal reading where the writes leave memory. -/
+theorem signalled (ws : List (List L × Nat)) (k : Nat) (lm : List L) (u : Upd) (hu : u.obj = true) :
+    ∃ v, Scan d M (unitSteps (ws.map (fun (l, y) => (⟨l, .write .weak (y % 2 ^ (8 * k))⟩ : Access L Nat .unit)) ++
+      [.signal lm u v])) := by
+  generalize hW : ws.map (fun (l, y) => (⟨l, .write .weak (y % 2 ^ (8 * k))⟩ : Access L Nat .unit)) = W
+  have hw : ∀ b ∈ W, Real.tier b = 2 := by subst hW; simp [Real.tier]
+  have hs : ∀ v, ∀ b ∈ [(Access.signal lm u v : Access L Nat .unit)], Real.tier b = 3 := by
+    simp [Access.signal, Real.tier, hu]
+  have he : ∀ src : Nat → Val, W.map (effect src) = W.map (effect fun _ => .num 0) := fun _ => by
+    subst hW; simp only [List.map_map]; congr 1
+  have hws : ∀ N : Mem L, Scan d N (W.map (effect fun _ => .num 0)) := by
+    subst hW; clear he hw
+    induction ws with
+    | nil => exact fun _ => trivial
+    | cons _ _ ih => exact fun _ => ⟨okWrite rfl rfl, ih _⟩
+  obtain ⟨v, hv⟩ := Mem.read_exists d ((W.map (effect fun _ => .num 0)).foldl Effect.advance M) lm
+  refine ⟨v, ?_⟩
+  have hst : unitSteps (W ++ [Access.signal lm u v]) =
+      (W ++ [Access.signal lm u v]).map (effect (unitRead (W ++ [Access.signal lm u v]))) := by
+    simp [unitSteps, byTier, List.range_succ, List.filter_append, blockTier hw, blockTier (hs v)]
+  rw [hst, List.map_append, scan_append, he]
+  exact ⟨hws M, okRead hv rfl rfl, trivial⟩
+
 /-- Sequence the destinations, choosing fresh inputs for each, including
 its signal after its writes. The response carried on each issue may
 change, so we allow a new body function. -/

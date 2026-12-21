@@ -5,7 +5,7 @@ note Coverage map: the allowed side of proxies/ring-reader-proxy-fence-arrive-re
 note Outcome: the load returns 1 (the refill).
 note Lone lanes: no instruction here is .aligned or warp-wide, so each warp keeps only its lane 0; barrier.sync 0 (no count) stands for the kernels' bar.sync 0 after the inits, the other lanes unlisted and not launched (Prog.Launch; in PTX, non-participating once exited, S:26702-26704, S:26588).
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): warp 1's generic load of the tile and the refill's async-proxy write conflict; with no proxy fence between them they are not synchronized (S:7051-7053) nor in proxy-preserved base causality order (S:7343-7354), and accesses through different proxies are not morally strong (S:7097-7108): a data race (S:7116-7119).
 block 64
 decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};

@@ -1,0 +1,57 @@
+SASS of alloc_lb_dpa.cu as run (cuobjdump -sass; wr = scoreboard the instruction sets, wait = scoreboards it waits on, decoded from the control bits).
+
+ptxas 13.3, backlog 0:
+  3130  LDG.E.STRONG.GPU R21, desc[UR8][R18.64]                        wr=5 wait=[] X's load
+  0 instructions from the first load to the alloc wait on scoreboard 5
+  32c0  UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4               wr=0 wait=[] the even's alloc
+  36b0  LEA.HI R30, R18, R21, RZ, 0x1                                  wr=- wait=[1, 5] first wait on the loads (after the alloc)
+  3d80  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R25+URZ+0x8], R20          wr=0 wait=[] the odd's last pickup wait before its store
+  40b0  STG.E.STRONG.GPU desc[UR8][R18.64], R31                        wr=- wait=[] the odd's store of X
+
+ptxas 13.3, backlog 32:
+  30f0  LDG.E.STRONG.GPU R60, desc[UR8][R16.64]                        wr=5 wait=[] first of 32 backlog loads
+  ...
+  3330  LDG.E.STRONG.GPU R61, desc[UR8][R14.64]                        wr=5 wait=[] X's load
+  0 instructions from the first load to the alloc wait on scoreboard 5
+  34a0  UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4               wr=0 wait=[] the even's alloc
+  3830  LOP3.LUT R58, R58, R59, R60, 0x96, !PT                         wr=- wait=[5] first wait on the loads (after the alloc)
+  4080  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R33+URZ+0x8], R16          wr=0 wait=[] the odd's last pickup wait before its store
+  4340  STG.E.STRONG.GPU desc[UR8][R14.64], R27                        wr=- wait=[] the odd's store of X
+
+ptxas 13.3, backlog 64:
+  30f0  LDG.E.STRONG.GPU R85, desc[UR8][R16.64]                        wr=5 wait=[] first of 64 backlog loads
+  ...
+  3530  LDG.E.STRONG.GPU R53, desc[UR8][R14.64]                        wr=5 wait=[] X's load
+  0 instructions from the first load to the alloc wait on scoreboard 5
+  36a0  UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4               wr=0 wait=[] the even's alloc
+  3a20  LOP3.LUT R85, R87, R88, R85, 0x96, !PT                         wr=- wait=[5] first wait on the loads (after the alloc)
+  4380  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R33+URZ+0x8], R16          wr=0 wait=[] the odd's last pickup wait before its store
+  4640  STG.E.STRONG.GPU desc[UR8][R14.64], R17                        wr=- wait=[] the odd's store of X
+
+ptxas 12.9, backlog 0:
+  2df0  LDG.E.STRONG.GPU R29, desc[UR8][R18.64]                        wr=5 wait=[] X's load
+  0 instructions from the first load to the alloc wait on scoreboard 5
+  2f60  UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4               wr=0 wait=[] the even's alloc
+  3530  LEA.HI R29, R18, R29, RZ, 0x1                                  wr=- wait=[1, 5] first wait on the loads (after the alloc)
+  3d20  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R31+URZ], R20              wr=0 wait=[] the odd's last pickup wait before its store
+  40d0  STG.E.STRONG.GPU desc[UR8][R18.64], R29                        wr=- wait=[] the odd's store of X
+
+ptxas 12.9, backlog 32:
+  2ef0  LDG.E.STRONG.GPU R66, desc[UR8][R28.64]                        wr=5 wait=[] first of 32 backlog loads
+  ...
+  3650  LDG.E.STRONG.GPU R31, desc[UR8][R24.64]                        wr=5 wait=[] X's load
+  0 instructions from the first load to the alloc wait on scoreboard 5
+  37c0  UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4               wr=0 wait=[] the even's alloc
+  3d00  LOP3.LUT R64, R64, R65, R66, 0x96, !PT                         wr=- wait=[5] first wait on the loads (after the alloc)
+  4660  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R19+URZ], R12              wr=0 wait=[] the odd's last pickup wait before its store
+  49a0  STG.E.STRONG.GPU desc[UR8][R24.64], R11                        wr=- wait=[] the odd's store of X
+
+ptxas 12.9, backlog 64:
+  2ed0  LDG.E.STRONG.GPU R91, desc[UR8][R16.64]                        wr=5 wait=[] first of 64 backlog loads
+  ...
+  3e40  LDG.E.STRONG.GPU R18, desc[UR8][R14.64]                        wr=5 wait=[] X's load
+  0 instructions from the first load to the alloc wait on scoreboard 5
+  3fb0  UTCATOMSWS.2CTA.FIND_AND_SET.ALIGN UP0, UR4, UR4               wr=0 wait=[] the even's alloc
+  44e0  LOP3.LUT R91, R93, R92, R91, 0x96, !PT                         wr=- wait=[5] first wait on the loads (after the alloc)
+  4f50  SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R25+URZ], R16              wr=0 wait=[] the odd's last pickup wait before its store
+  5290  STG.E.STRONG.GPU desc[UR8][R14.64], R17                        wr=- wait=[] the odd's store of X

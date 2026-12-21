@@ -1,0 +1,22 @@
+name bar's first example: each thread writes its result to shared memory, bar.cta.sync 1 waits for all threads of the CTA, then each reads the other threads' results; a read after the barrier never misses the other warp's store
+records PTX S:26789-26793 (the example), S:26702-26722 (barrier semantics: when the barrier completes, prior memory accesses of each participant are performed relative to all participants; a write is performed when the previous value can no longer be read)
+status PTX
+note PTX: "st.shared [r0],r1;  // write my result to shared memory", "bar.cta.sync  1;    // arrive, wait for others to arrive", "ld.shared r2,[r3];  // use shared results from other threads" (S:26791-26793).
+note Simplifications: two participants, lane 0 of warp 0 and lane 0 of warp 1 (block 64; the other lanes are not launched and act as exited, Tools/Runner.lean); each stores its result (1 and 2) to its own word of res and loads the other's. PTX's r0, r1, r2, r3 become %r registers and the addresses res and res+4.
+note Outcome: thread 1's load returns 0, a value thread 0 never stored (res starts as leftover shared contents, S:2915); PTX requires 1, the store performed before the barrier completed (S:26712-26722).
+expect forbidden
+program clean
+note Program clean (PTX): every store precedes the barrier and every load follows it (S:26712-26722).
+block 64
+local .shared .align 4 .u32 res[2];
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.u32 [res], %r1;
+  bar.cta.sync 1;
+  ld.shared.u32 %r2, [res+4];
+thread 0 32
+  mov.u32 %r1, 2;
+  st.shared.u32 [res+4], %r1;
+  bar.cta.sync 1;
+  ld.shared.u32 %r2, [res];
+reads 1 0

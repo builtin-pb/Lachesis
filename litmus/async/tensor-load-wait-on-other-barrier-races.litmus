@@ -3,7 +3,7 @@ records PTX S:20642-20652 (the destination may be read only after the operation'
 status PTX (racy)
 note Thread 0 primes dst to 77s, fences them to the async proxy, initializes full and other (count 1 each), arms full with expect_tx 16 and loads a declared 1D u32 box-4 map over src at {0} into dst on full; it then arrives on other, waits on other's phase 0 and reads dst word 0, and only then waits on full (so every run finishes with the copy's phase observed). A model that let any completed phase order every earlier copy, or matched a wait to a barrier by its thread alone, would call this clean.
 note Outcome: the load returns 10 (the copy's word), stored to out; the expectation is the program's (bad), not the outcome's.
-expect bad
+expect bad [race]
 decl .param .align 64 .b8 gmap[128];
 decl .global .align 128 .u32 src[4] = {10, 20, 30, 40};
 tensormap gmap = src .u32 dims {4} strides {} box {4} steps {1} swizzle none

@@ -81,7 +81,7 @@ private theorem transfer_end (home : u.1 = w.home) (lead : u.2.val = 384)
 
 theorem finish (iss : G.issueOf e = some i) (hl : G.In e (.cell w.home row col))
     {u : Thread ℓ} {n a x} (home : u.1.val = w.home.val) (lead : u.2.val = 384)
-    (pc : ((tape u).st n).pc = 1356) (ev : G.ev a = .own u (u,n) 2 (.acc x)) : G.ReportedTo e a := by
+    (pc : ((tape u).st n).pc = 1356) (ev : G.ev a = .own u (u,n) 2 (.acc x)) : G.BaseCause e a := by
   have lt := H.events.upTo.own_lt ev
   have hu := Fin.ext home
   have ha : At f G u (w.drain 1356) 2 a := ⟨n,_,lt,H.matrix.free hu lead lt pc,ev⟩
@@ -93,7 +93,6 @@ theorem finish (iss : G.issueOf e = some i) (hl : G.In e (.cell w.home row col))
     · exact H.matrix_end hu lead ha.reached h.engine h.piece h.point h.issue rfl touch.edge.1
     · exact H.transfer_end hu lead ha.reached h touch.edge.1
   obtain ⟨_,_,hq,hrep,hs⟩ := hr
-  exact hrep.trans (Exec.path_plain (hq.po H.events.upTo ha (exit_free w)) hs
-    (by simp [Exec.tcgen05,ev]))
+  exact hrep.po_acc (hq.po H.events.upTo ha (exit_free w)) hs ev
 
 end Lachesis.FA4Clc.Proof.Matrix.Execution

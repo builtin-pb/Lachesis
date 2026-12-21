@@ -68,7 +68,7 @@ theorem ready_zero (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
   apply holds_bank
   intro z hz
   have hreg (r : Nat) : (((ℓ.prog d).env t).start.regs r) =
-      d.sregs[r]?.map (Front.sregOf (ℓ.clusters) ℓ.block t.1 ((ℓ.prog d).env t)) := by
+      d.sregs[r]?.map (Front.sregOf (ℓ.clusters) ℓ.block ℓ.gridid t.1 ((ℓ.prog d).env t)) := by
     rfl
   simp only [init,List.mem_cons,List.not_mem_nil,or_false] at hz
   rcases hz with rfl | rfl | rfl

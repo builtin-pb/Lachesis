@@ -5,7 +5,7 @@ note T1480's global_xcta wide_first relaxed: stale in 1,249,606,092 of 1,636,761
 note Program bad (PTX): a relaxed flag forms no release or acquire pattern (S:7147-7197), so in every run the payload store and load conflict unordered, a mixed-size data race (S:7116-7119, S:7125).
 note Two CTAs on two SMs, payload and flag on their own 128-byte lines, the record's accesses and scopes. Left out: the reader's load of the old payload before the threads meet, which puts the old line in its L1, and the relaxed counter they meet on, which leaves that load racing with the store; the writer's random delay; the helper warps; the poll's bound of 65,536 reads. That first load is not needed for the outcome: with an acquire load of the flag, whose CCTL.IVALL drops the reader's copy, 4,835,568 of 1,636,761,600 were still stale.
 expect allowed
-program bad
+program bad [race]
 grid 2
 decl .global .align 128 .u64 x;
 decl .global .align 128 .u32 flag;

@@ -4,7 +4,7 @@ status PTX (unrun)
 note PTX S:41456-41462: with .cta_group::2, "tcgen05.dealloc may block to collectively performs the deallocation with the other peer CTA's warp"; S:41000-41007: "the first warp to perform the operation could block until the second warp in the Peer CTA also performs the operation". If CTA 0 blocks in its free before releasing f, CTA 1 keeps polling f and never reaches its free: a hang PTX allows.
 note The pair allocates 32 columns (the even CTA's warp performs the allocation for both, S:41549-41557), and a cluster barrier after the allocation orders the grant of each CTA's columns before its free, as PTX asks ("issuing warp and peer CTA warp must synchronize Tensor Memory accesses before attempting to collectively deallocate", S:41456-41459). One lane a CTA.
 note Twin: paired-dealloc-flag-first-no-deadlock (the flag released before the free).
-expect bad
+expect bad [hang]
 grid 2
 cluster 2
 block 1

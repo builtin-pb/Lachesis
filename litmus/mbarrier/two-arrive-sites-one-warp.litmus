@@ -2,7 +2,7 @@ name Two arrive sites reached by two threads of one warp (the record's two lane 
 records T1022; hardware/index/mbarrier.md:8; ledger decided.md (Faults, never Safe: a warp's lanes combined into one update)
 status ptxas, HW+ · B A H
 note Simplification: each record half is 16 lanes on a count-16 barrier; here one thread per arm on a count-1 barrier, sharing one body's two barrier.sync 0 sites (D-WARP). The record's arms make two arrives with no wait between, so phase 1's arrive follows no true wait on phase 0 (S:28897–28899): PTX calls the program undefined, though every machine completed both phases. The readout keeps the record's lane-0 test_wait of parity 0 and parity 1 (default qualifiers) and its answer when both phases completed, (parity 0, parity 1) = (false, true) in all 592 CTAs (T1022 out-test-c2.txt): parity 0 then names the incomplete current phase 2 and parity 1 the completed phase 1 (S:29902-29914). Answers are stored 1 true, 2 false (the words start 0).
-expect bad
+expect bad [window]
 block 2
 decl .global .u32 out0;
 decl .global .u32 out1;

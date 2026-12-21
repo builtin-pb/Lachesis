@@ -23,7 +23,7 @@ def Raw : Instr Reg → Prop
   | _ => True
 
 def Output : Out → Prop
-  | .ins xs => ∀ i ∈ xs, Raw i
+  | .ins xs | .query xs .. => ∀ i ∈ xs, Raw i
   | _ => True
 
 def Gets {α : Type} (f : R α) (x : α) : Prop :=
@@ -65,6 +65,8 @@ theorem abort {s : String} : Emits (throw s) := fun _ h => (gets_throw h).elim
 
 theorem refused {s : String} : Emits (refuse s) := abort
 
+theorem notCovered : Emits uncovered := abort
+
 theorem guarded {p : Prop} [Decidable p] {u : R Unit} {k : Unit → Form} (h : Emits (k ())) :
     Emits (if p then u >>= k else k ()) := by
   split
@@ -79,12 +81,10 @@ theorem failed {k : α → Form} {e : String} : Emits ((throw e : R α) >>= k) :
   obtain ⟨_,h,_⟩ := gets_bind ho
   exact (gets_throw h).elim
 
-/-- A space window's sizing code (`spaceWindow`: the `.shared::cluster` window's CTA count times one CTA's part) is an `.alu`. -/
-theorem spaceWindow_raw {s : Space} {a b c : Src Reg} {sized : List (Instr Reg)}
-    (h : Gets spaceWindow (s, some (a, b, c, sized))) : ∀ i ∈ sized, Raw i := by
-  unfold spaceWindow at h
-  obtain ⟨⟨s',own⟩,-,h⟩ := gets_bind h
-  split at h
+/-- A window's sizing code (`windowOf`: the `.shared::cluster` window's CTA count times one CTA's part) is an `.alu`. -/
+theorem windowOf_raw {s : Space} {own : Bool} {a b c : Src Reg} {sized : List (Instr Reg)}
+    (h : Gets (windowOf s own) (some (a, b, c, sized))) : ∀ i ∈ sized, Raw i := by
+  unfold windowOf at h
   split at h
   · split at h
     · obtain ⟨⟩ := gets_pure h; simp
@@ -98,6 +98,27 @@ theorem spaceWindow_raw {s : Space} {a b c : Src Reg} {sized : List (Instr Reg)}
         · exact (gets_throw h).elim
   · obtain ⟨⟩ := gets_pure h
 
+/-- A space window's sizing code (`spaceWindow`) is its window's (`windowOf_raw`). -/
+theorem spaceWindow_raw {s : Space} {a b c : Src Reg} {sized : List (Instr Reg)}
+    (h : Gets spaceWindow (s, some (a, b, c, sized))) : ∀ i ∈ sized, Raw i := by
+  unfold spaceWindow at h
+  obtain ⟨⟨s',own⟩,-,h⟩ := gets_bind h
+  split at h
+  obtain ⟨_,hw,h⟩ := gets_bind h
+  obtain ⟨⟩ := gets_pure h
+  exact windowOf_raw hw
+
+/-- A form reading a window (`windowOf`) emits only `Raw` instructions if it does for each window whose sizing code does. -/
+theorem windowOf_bind {s : Space} {own : Bool} {k : Option (Src Reg × Src Reg × Src Reg × List (Instr Reg)) → Form}
+    (unplaced : Emits (k none))
+    (placed : ∀ a b c sized, (∀ i ∈ sized, Raw i) → Emits (k (some (a, b, c, sized)))) :
+    Emits (windowOf s own >>= k) := by
+  intro o ho
+  obtain ⟨w,hw,ho⟩ := gets_bind ho
+  rcases w with _ | ⟨a,b,c,sized⟩
+  · exact unplaced o ho
+  · exact placed a b c sized (windowOf_raw hw) o ho
+
 /-- A form reading a space window (`spaceWindow`) emits only `Raw` instructions if it does for each window whose sizing code does. -/
 theorem spaceWindow_bind {k : Space × Option (Src Reg × Src Reg × Src Reg × List (Instr Reg)) → Form}
     (unplaced : ∀ s, Emits (k (s, none)))
@@ -109,16 +130,79 @@ theorem spaceWindow_bind {k : Space × Option (Src Reg × Src Reg × Src Reg × 
   · exact unplaced s o ho
   · exact placed s a b c sized (spaceWindow_raw hw) o ho
 
+/-- A conversion's lines (`cvtaInto`) are its window's sizing lines and `.alu`s, whatever their destination. -/
+theorem cvtaInto_raw {toS : Bool} {win : Option (Src Reg × Src Reg × Src Reg × List (Instr Reg))} {a : Src Reg}
+    {f : Reg → List (Instr Reg)} (hw : ∀ i ∈ (win.map (·.2.2.2)).getD [], Raw i)
+    (h : Gets (cvtaInto toS win a) f) : ∀ d, ∀ i ∈ f d, Raw i := by
+  unfold cvtaInto at h
+  rcases win with _ | ⟨_,_,_,sized⟩
+  · obtain ⟨⟩ := gets_pure h; simp [Raw]
+  · obtain ⟨_,-,h⟩ := gets_bind h
+    obtain ⟨_,-,h⟩ := gets_bind h
+    obtain ⟨_,-,h⟩ := gets_bind h
+    obtain ⟨⟩ := gets_pure h
+    intro d i hi
+    rcases List.mem_append.mp hi with hi | hi
+    · exact hw i hi
+    · simp only [List.mem_cons,List.not_mem_nil,or_false] at hi
+      rcases hi with rfl | rfl | rfl | rfl <;> trivial
+
+/-- A form converting an address (`cvtaInto`) emits only `Raw` instructions if it does for each conversion's lines. -/
+theorem cvtaInto_bind {toS : Bool} {win : Option (Src Reg × Src Reg × Src Reg × List (Instr Reg))} {a : Src Reg}
+    {k : (Reg → List (Instr Reg)) → Form} (hw : ∀ i ∈ (win.map (·.2.2.2)).getD [], Raw i)
+    (h : ∀ f, (∀ d, ∀ i ∈ f d, Raw i) → Emits (k f)) : Emits (cvtaInto toS win a >>= k) := by
+  intro o ho
+  obtain ⟨f,hf,ho⟩ := gets_bind ho
+  exact h f (cvtaInto_raw hw hf) o ho
+
+/-- Returning a conversion's lines (`cvtaInto_bind`). -/
+theorem returns_lines {f : Reg → List (Instr Reg)} {d : Reg} (h : ∀ d, ∀ i ∈ f d, Raw i) :
+    Emits (pure (.ins (f d))) :=
+  returns (h d)
+
+/-- An mbarrier address's lines (`mbMem`) are a generic address's conversion (`cvtaInto`) or none. -/
+theorem mbMem_raw {xs : List (String × Win)} {g w : Win} {ls : List (Instr Reg)} {a : Src Reg}
+    (h : Gets (mbMem xs g) (w, ls, a)) : ∀ i ∈ ls, Raw i := by
+  unfold mbMem at h
+  obtain ⟨_,-,h⟩ := gets_bind h
+  obtain ⟨_,-,h⟩ := gets_bind h
+  split at h
+  · obtain ⟨_,-,h⟩ := gets_bind h
+    obtain ⟨⟩ := gets_pure h
+    simp
+  · obtain ⟨_,-,h⟩ := gets_bind h
+    obtain ⟨_,-,h⟩ := gets_bind h
+    obtain ⟨win,hw,h⟩ := gets_bind h
+    obtain ⟨_,hi,h⟩ := gets_bind h
+    obtain ⟨⟩ := gets_pure h
+    refine cvtaInto_raw ?_ hi _
+    rcases win with _ | ⟨_,_,_,_⟩
+    · simp
+    · exact windowOf_raw hw
+
+/-- A form reading an mbarrier address (`mbMem`) emits only `Raw` instructions if it does for each address's lines. -/
+theorem mbMem_bind {xs : List (String × Win)} {g : Win} {k : Win × List (Instr Reg) × Src Reg → Form}
+    (h : ∀ w ls a, (∀ i ∈ ls, Raw i) → Emits (k (w, ls, a))) : Emits (mbMem xs g >>= k) := by
+  intro o ho
+  obtain ⟨⟨w,ls,a⟩,hm,ho⟩ := gets_bind ho
+  exact h w ls a (mbMem_raw hm) o ho
+
 scoped macro "checkForms" : tactic => `(tactic|
   repeat' first
   | with_reducible apply guarded
   | with_reducible apply branches
   | with_reducible exact failed
   | with_reducible apply spaceWindow_bind <;> intros
+  | with_reducible apply windowOf_bind <;> intros
+  | with_reducible apply mbMem_bind; intros
+  | with_reducible apply cvtaInto_bind; simp_all; intros
+  | with_reducible apply returns; simp only [Output]; assumption
+  | with_reducible apply returns_lines; assumption
   | with_reducible apply skip; intro x
   | with_reducible apply returns_after; assumption; simp [Output,Raw,predInto]
-  | with_reducible apply returns; (try split_ifs) <;> simp [Output,Raw,predInto]
+  | with_reducible apply returns; (try split_ifs) <;> simp [Output,Raw,predInto,amount]
   | with_reducible exact refused
+  | with_reducible exact notCovered
   | with_reducible exact abort
   | dsimp only
   | split)
@@ -158,8 +242,20 @@ theorem cvtRs_safe : Emits cvtRs := by
   unfold cvtRs
   checkForms
 
+theorem cvtPack_safe : Emits cvtPack := by
+  unfold cvtPack
+  checkForms
+
+theorem compareX2_safe (f v d) : Emits (compareX2 f v d) := by
+  unfold compareX2
+  checkForms
+
 theorem redAsync_safe : Emits redAsync := by
   unfold redAsync
+  checkForms
+
+theorem stAsync_safe : Emits stAsync := by
+  unfold stAsync
   checkForms
 
 theorem tcMma_safe : Emits tcMma := by

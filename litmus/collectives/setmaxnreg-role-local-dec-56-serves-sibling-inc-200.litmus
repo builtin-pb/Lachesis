@@ -6,7 +6,7 @@ note Program bad (PTX): warpgroup 1's four warps execute distinct setmaxnreg ins
 note Simplifications of T171 (test.cu:76-102): one lane per warp, tags and timed rescue path dropped.
 note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
 expect allowed
-program bad
+program bad [invalid, leak]
 block 256
 directive .maxnreg 128
 decl .global .u32 done[4];

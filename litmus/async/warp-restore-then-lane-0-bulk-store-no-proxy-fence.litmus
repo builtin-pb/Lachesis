@@ -2,7 +2,7 @@ name After an incoming bulk copy completes, two lanes of one warp overwrite thei
 records NVIDIA/TensorRT-LLM#19951; T1133 (row B2: the same stores, bar.warp.sync and lane-0 bulk copy without the fences, stale in nearly every word on the B300 and the H200), hardware/index/collectives-relays.md:11, litmus/collectives/bar-warp-sync-then-lane-0-bulk-copy-unfenced-store-stale; PTX S:20836-20838 (accessing one location across proxies needs a cross-proxy fence), S:7051-7053, S:7116-7119
 status PTX racy; HW+ B H (T1133 B2, the same pattern on 32 lanes)
 note Kernel shape (the receive path's restore then bulk store): lane 0 arms the CTA's mbarrier and loads the 16-byte tile from global by bulk copy (the incoming entry, whose word 1 holds a block's flag, 1); every lane waits for it, then each restoring lane stores its payload word (7) with an ordinary st.shared, the warp meets at __syncwarp (bar.warp.sync), and lane 0 alone issues cp.async.bulk.global.shared::cta of the tile, commits and waits for the read. Two lanes stand for the restoring lanes (halfLaneId < 15). Outcome: dst word 1 keeps the flag (1), the stale value the report predicts. Twin: async/warp-restore-then-lane-0-bulk-store-each-lane-proxy-fence, which adds each lane's fence.proxy.async.shared::cta before the bar.warp.sync (the fix).
-expect bad
+expect bad [race]
 block 32
 decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
 decl .global .align 16 .u32 dst[4];

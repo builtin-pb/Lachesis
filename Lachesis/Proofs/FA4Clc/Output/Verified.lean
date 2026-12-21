@@ -67,7 +67,7 @@ theorem lane_number {t : Thread ℓ} {n : Nat} (block : ℓ.block = (512,1,1))
   induction n with
   | zero =>
     rw [(tape t).start]
-    change d.sregs[0]?.map (sregOf (ℓ.clusters) ℓ.block t.1 ((ℓ.prog d).env t)) = _
+    change d.sregs[0]?.map (sregOf (ℓ.clusters) ℓ.block ℓ.gridid t.1 ((ℓ.prog d).env t)) = _
     rw [beq_iff_eq.mp start]
     change some (t.2.val % ℓ.block.1) = _
     have size : ℓ.nthreads = ℓ.block.1 := by

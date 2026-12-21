@@ -3,7 +3,7 @@ records PTX S:42083-42094. Two participating lanes, no hardware run.
 status PTX
 note The first failing meeting sees two distinct addresses at one pc. No tmem allocation is needed to inspect the failed meeting's record.
 note The failed meeting still records the store unit of the lane whose step reached it (Step meetStep); the failed instruction contributes events.
-expect bad
+expect bad [undefined]
 block 2
 thread 0 0
   SEND:

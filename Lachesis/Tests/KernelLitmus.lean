@@ -69,7 +69,7 @@ theorem ring_producer_phase : report false 400 64 ringProducerPhase =
     some ("PASS", "bad [hang], outcome not found, search stopped at the witness") := by native_decide
 
 theorem ring_no_barrier : report false 400 64 ringNoBarrier =
-    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
+    some ("PASS", "bad [race, invalid], outcome admitted, search stopped at the witness") := by native_decide
 
 theorem ring_relaxed_arrive : report false 400 64 ringRelaxedArrive =
     some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
@@ -106,7 +106,7 @@ theorem copy_expect_tx : report false 400 64 copyExpectTx =
     some ("PASS", "bad [hang], outcome not found, search stopped at the witness") := by native_decide
 
 theorem copy_no_barrier : report false 400 64 copyNoBarrier =
-    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
+    some ("PASS", "bad [race, invalid], outcome admitted, search stopped at the witness") := by native_decide
 
 theorem copy_parity : report false 400 64 copyParity =
     some ("PASS", "bad [race, leftover], outcome admitted, search stopped at the witness") := by native_decide

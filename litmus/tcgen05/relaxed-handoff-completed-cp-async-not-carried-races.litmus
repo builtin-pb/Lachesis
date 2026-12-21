@@ -2,7 +2,7 @@ name The tcgen05 fences carry only Tensor Memory accesses: a cp.async to shared 
 records PTX S:41254-41265, S:41415-41417
 status PTX
 note Twin of tcgen05/relaxed-handoff-ordinary-store-not-carried-races with an asynchronous copy's completed write instead of an ordinary store: tcgen05's synchronization starts at a Tensor Memory access's completion (Exec.TcSync), so dropping its Tensor Memory condition would order this pair.
-expect bad
+expect bad [race]
 block 2
 decl .global .u32 flag;
 decl .global .u32 src = 1;

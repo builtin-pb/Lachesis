@@ -47,7 +47,7 @@ def kern (body : String) : String :=
 
 -- The former ReadProbes statements now fail for the corresponding reason.
 #guard kcode (kern "  .reg .b16 %h11;\n  cvt.tf32.f16 %r1, %h11;\n") ==
-  "refused: cvt at a bit-size type, .pred, .f32x2 or .tf32 (S:19623-19680): `cvt.tf32.f16`"
+  "cvt to .tf32 is from .f32 by .rn or .rz (S:19634-19635): `cvt.tf32.f16`"
 #guard kcode (kern ("  .reg .b64 %rd11;\n" ++
   "  cp.async.bulk.tensor.2d.global.shared::cta.bulk_group.cta_group::1 [%rd1, {%r1, %r2}], [%rd11];\n")) ==
   "refused: ill-formed: .cta_group without an mbarrier (S:22387): `cp.async.bulk.tensor.2d.global.shared::cta.bulk_group.cta_group::1`"
@@ -251,14 +251,17 @@ def kernQ (body : String) : String := kern ("  .reg .b32 %q<256>;\n" ++ body)
 #guard verdict (kern s!"  tcgen05.st.sync.aligned.16x256b.x32.b32 [%r1], {vecOf "%r2" 128};\n") == "read"
 #guard verdict (kern s!"  tcgen05.st.sync.aligned.16x256b.x64.b32 [%r1], {vecOf "%r2" 256};\n") != "read"
 #guard verdict (kern s!"  tcgen05.st.sync.aligned.16x256b.x32.b32 [%r1], {vecOf "%r2" 127};\n") != "read"
--- Table 59 (S:41764–41826): `.16x128b.x64` is 128 registers, `.x128` NA
-#guard verdict (kernQ s!"  tcgen05.ld.sync.aligned.16x128b.x64.b32 {qsOf 128}, [%r1];\n") == "refused"
+-- Table 59 (S:41764–41826): `.16x128b.x64` is 128 registers, `.x128` NA; `.16x64b.x128` is 128
+#guard verdict (kernQ s!"  tcgen05.ld.sync.aligned.16x128b.x64.b32 {qsOf 128}, [%r1];\n") == "read"
 #guard verdict (kernQ s!"  tcgen05.ld.sync.aligned.16x128b.x128.b32 {qsOf 256}, [%r1];\n") != "read"
+#guard verdict (kernQ s!"  tcgen05.ld.sync.aligned.16x64b.x128.b32 {qsOf 128}, [%r1];\n") == "read"
 -- `.unpack::16b` keeps the table's size: PTX's example (S:42120) names two registers for `.16x128b.x1` (ptxas 13.3 takes
--- it), one is ill-formed; the front end refuses `.16x128b` and `.unpack::16b` by name
-#guard verdict (kern "  tcgen05.st.sync.aligned.16x128b.x1.unpack::16b.b32 [%r1], {%r2, %r3};\n") == "refused"
+-- it), one is ill-formed; `.pack::16b` belongs to `ld` and `.unpack::16b` to `st` (S:41686–41689)
+#guard verdict (kern "  tcgen05.st.sync.aligned.16x128b.x1.unpack::16b.b32 [%r1], {%r2, %r3};\n") == "read"
 #guard verdict (kern "  tcgen05.st.sync.aligned.16x128b.x1.unpack::16b.b32 [%r1], {%r2};\n") != "read"
-#guard verdict (kern "  tcgen05.ld.sync.aligned.32x32b.x2.pack::16b.b32 {%r2, %r3}, [%r1];\n") == "refused"
+#guard verdict (kern "  tcgen05.ld.sync.aligned.32x32b.x2.pack::16b.b32 {%r2, %r3}, [%r1];\n") == "read"
+#guard verdict (kern "  tcgen05.ld.sync.aligned.32x32b.x2.unpack::16b.b32 {%r2, %r3}, [%r1];\n") != "read"
+#guard verdict (kern "  tcgen05.st.sync.aligned.32x32b.x2.pack::16b.b32 [%r1], {%r2, %r3};\n") != "read"
 -- `tcgen05.ld.red` (S:41712–41725, S:41840–41844) and `tcgen05.commit`'s `.sync_restrict::shared::read::mma::a`: refused
 -- by name; its multicast mask's width `::32b` (S:45150–45156): read
 #guard verdict (kern "  tcgen05.ld.red.sync.aligned.32x32b.x2.max.u32 {%r2, %r3}, %r4, [%r1];\n") == "refused"
@@ -266,9 +269,12 @@ def kernQ (body : String) : String := kern ("  .reg .b32 %q<256>;\n" ++ body)
 #guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster::32b.b64 [bar], %r2;\n") == "read"
 #guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];\n") == "read"
 #guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [%r1+8];\n") == "read"
--- generic addressing of a barrier, which PTX permits (S:45158–45160, S:29145): refused by its name
-#guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [bar];\n") == "refused"
-#guard verdict (kern "  mbarrier.init.b64 [bar], 1;\n") == "refused"
+-- generic addressing of a barrier, which PTX permits (S:45158–45160, S:29145): read (`mbMem`); a `.shared` variable
+-- named in a generic address fails, as in any access (an access of `bar` in another state space)
+#guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [%rd1];\n") == "read"
+#guard verdict (kern "  mbarrier.init.b64 [%rd1], 1;\n") == "read"
+#guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [bar];\n") == "fail"
+#guard verdict (kern "  mbarrier.init.b64 [bar], 1;\n") == "fail"
 #guard verdict (kern "  mbarrier.init.shared::cta.b64 [bar], 1;\n") == "read"
 
 -- Forms ptxas 13.3 rejects, refused as PTX's text gives them: `cvta`'s and `mapa`'s sizes `.u32`, `.u64`
@@ -366,12 +372,13 @@ def kernQ (body : String) : String := kern ("  .reg .b32 %q<256>;\n" ++ body)
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  cvt.rzi.ftz.s32.f64 %r1, %fd1;\n") != "read"
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  .reg .b16 %rs<4>;\n  cvt.rn.ftz.f16.f64 %rs1, %fd1;\n") != "read"
 #guard verdict (kern "  .reg .b16 %rs<4>;\n  cvt.ftz.u32.u16 %r1, %rs1;\n") != "read"
--- S:19635,19674. Even exact 1.0 must survive conversion for the high-bit reader of an MMA (S:3458–3464).
--- The prior lowering returned 0x1fc00. The .ftz spelling, which ptxas 13.3 rejects, was read too.
-#guard verdict (kern "  cvt.rn.tf32.f32 %r1, 0f3f800000;\n") == "refused"
+-- S:19635,19674. Even exact 1.0 must survive conversion for the high-bit reader of an MMA (S:3458–3464): read since
+-- `Fmt.round` places the code above the 13 low bits (T1660; `Tests/Cvt.lean`'s `tf32_round`), where a former lowering
+-- returned 0x1fc00. The .ftz spelling, which ptxas 13.3 rejects, is not read.
+#guard verdict (kern "  cvt.rn.tf32.f32 %r1, 0f3f800000;\n") == "read"
 #guard verdict (kern "  cvt.f32.tf32 %r1, %r2;\n") == "refused"
 #guard verdict (kern "  cvt.f32.f32 %r1, %r2;\n") == "read"
-#guard verdict (kern "  .reg .f32 %f<4>;\n  cvt.rn.ftz.tf32.f32 %r1, %f1;\n") == "refused"
+#guard verdict (kern "  .reg .f32 %f<4>;\n  cvt.rn.ftz.tf32.f32 %r1, %f1;\n") != "read"
 #guard verdict (kern "  .reg .f32 %f<4>;\n  cvt.rn.ftz.f16x2.f32 %r1, %f1, %f2;\n") != "read"
 #guard verdict (kern "  .reg .f32 %f<4>;\n  .reg .b16 %rs<4>;\n  cvt.rn.satfinite.ftz.f16.f32 %rs1, %f1;\n") != "read"
 #guard verdict (kern "  .reg .f32 %f<4>;\n  .reg .b16 %rs<4>;\n  cvt.rn.sat.f16.f32 %rs1, %f1;\n") == "read"

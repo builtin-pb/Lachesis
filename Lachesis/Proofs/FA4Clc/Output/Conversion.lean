@@ -14,6 +14,8 @@ namespace Lachesis.FA4Clc
 open Lachesis.Float (bf16 f32)
 open FA4.Out (Converted Precision val)
 
+set_option maxRecDepth 2048
+
 theorem bfloat_converted : Converted bf16 .bfloat := by
   intro hi lo z i hc hi' x w hf hb
   obtain ⟨u,hu,hfin,he⟩ := SealKV.bfloat_round hf (hb.trans (by norm_num))

@@ -2,7 +2,7 @@ name Cross-CTA .cta-scoped tensormap::generic release and acquire fences never r
 records T5008 (part 1, Q1A); hardware/index/tensor-maps.md:19
 status ptxas (CO) · B H (0 stale of 454,656 trials per build across ptxas 12.9-13.4; no-acquire calibration 454,656 of 454,656 stale; ptxas lowers .cta to the .gpu CCTL.E.C.LDCU.IV.DEEP; UTMACCTL.IV sequence)
 note Two non-clustered CTAs: CTA 0 primes gmap to srcA (1s) and signals warm = 1 so CTA 1 warms its tensormap cache; CTA 1 signals ready = 1; CTA 0 updates gmap's global_address in place to srcB (2s), executes .cta-scoped fence.proxy.tensormap::generic.release.cta, and signals go = 1 with st.release.gpu; CTA 1 acquires go = 1, executes .cta-scoped fence.proxy.tensormap::generic.acquire.cta [%rd5], 128, and loads into buf1. PTX requires morally strong scope covering both CTAs (.gpu or .sys, since a launch without cluster dimensions is an implicit 1x1x1 cluster, S:1681-1684: morally strong, S:7099-7104; a release proxy fence synchronizes through a release sequence, S:27104-27106), so the generic map write and tensormap-proxy read conflict unordered across proxies in PTX, a race (S:7115-7121). Simplification: a 1D u32 box of 4 (elemtype 2) built in global memory stands for T5008's 2D 16x8 f16 map, which T5008 builds in shared memory and publishes by tensormap.cp_fenceproxy (test.cu:70-90, :198-203), rewriting only its global_address in global memory per trial (test.cu:214-224). Outcome: CTA 1 reads srcA's stale 1.
-expect bad
+expect bad [race]
 grid 2
 decl .global .align 128 .b8 gmap[128];
 decl .global .align 128 .u32 srcA[4] = {1, 1, 1, 1};

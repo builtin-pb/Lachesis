@@ -4,7 +4,7 @@ status PTX: no order (the race stays); HW0 B as compiled
 note Census I19. Pair: I11a (the same with the after-fence). Kernel: K:c76-conv-clc:2334-2343 (a tcgen05.ld after its wait with no after-fence, as the kernel was written).
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
 expect unseen
-program bad
+program bad [race]
 note Program bad (PTX): without tcgen05.fence::after_thread_sync after the wait loop, the asynchronous tcgen05.ld is not ordered after the wait (S:41114-41115, S:41264-41265, S:41310-41312), so in every run it races with the MMA's D write to the cell (S:7116-7119).
 block 64
 decl .global .u32 out;

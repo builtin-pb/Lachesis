@@ -2,7 +2,7 @@ name An 8-byte cp.async.ca to a 4-byte-misaligned shared offset dst+4 violates n
 records PTX S:20891-20892, S:5611-5614 (memory accesses require natural alignment to access size; misaligned access is undefined)
 status PTX undefined
 note Refutes checking only 4-byte word alignment instead of cp-size alignment on 8-byte and 16-byte cp.async copies.
-expect bad
+expect bad [undefined]
 decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
 local .shared .align 16 .u32 dst[4];
 thread 0 0

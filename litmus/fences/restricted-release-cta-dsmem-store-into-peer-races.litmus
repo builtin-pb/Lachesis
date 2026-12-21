@@ -1,0 +1,23 @@
+name Rank 0 stores into rank 1's shared word through mapa, then runs fence.release.sync_restrict::shared::cta.cluster and a relaxed cluster barrier arrive; the release does not order the store, which races rank 1's load after the barrier
+records PTX S:27046-27050, S:3279-3288, S:7116-7119, S:1666-1669; fences/restricted-release-cta-in-domain-store-global-stale with a store into the peer for the global store
+status PTX: with .sync_restrict::shared::cta the release applies only to operations on .shared::cta objects (S:27046-27050), the releasing CTA's own window (S:3279-3288); rank 0's store into rank 1 is not one, so the release does not order it: the store and rank 1's load race (S:7116-7119), and nothing keeps rank 1 from exiting before the store completes (S:1666-1669)
+note It separates a restricted class that takes any CTA's shared memory.
+expect bad [race]
+grid 2
+cluster 2
+local .shared .align 4 .u32 ys;
+thread 0 0
+  mov.u32 %r0, ys;
+  mapa.shared::cluster.u32 %r1, %r0, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.shared::cluster.u32 [%r1], 1;
+  fence.release.sync_restrict::shared::cta.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  ld.shared.u32 %r0, [ys];

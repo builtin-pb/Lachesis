@@ -1,0 +1,16 @@
+name set.leu.s32.bf16 under a false guard leaves its destination as it was (0x79e2f26b), and ptxas sign-extends that old value's low half (PRMT 0x9910 after the select), giving 0xfffff26b
+records T1690 (hardware/b300-2026-12-19/T1690: fuzz-alu programs s3p01814 row 0, s4p02039 row 2 and s4p00380 row 4, both ptxas, decided by slicing); PTX S:7742-7745 (a guard controls conditional execution), S:15943, S:15984 (set: 0xffffffff for a .u32 or .s32 destination)
+status ptxas · B (ptxas 13.3.73, 13.2, 13.1, 13.0 and 12.9.86 at -O3 and -O0, and the driver JIT (620.70.10): SEL between the comparison's -1 and the old value, then PRMT R, R, 0x9910, the sign extension of its low 16 bits, on the selected value; wrong on every row with a false guard)
+note The same happens to set.equ.s32.f16 and set.num.u32.bf16; a guarded set.equ.u32.f64 keeps the old value (set-f32-guard-false-old-value-converted-by-ptxas is the .f32 destination's defect). Found by single-thread fuzzer; a compiler bug, so the outcome is forbidden (litmus/README.md).
+expect forbidden
+decl .global .u32 o0;
+local .reg .b16 %rs<4>;
+thread 0 0
+  mov.u32 %r1, 0x79e2f26b;
+  mov.u32 %r5, 0;
+  setp.ne.u32 %p1, %r5, 0;
+  mov.b16 %rs1, 0x3f80;
+  mov.b32 %r2, %r1;
+  @%p1 set.leu.s32.bf16 %r2, %rs1, %rs1;
+  st.global.u32 [o0], %r2;
+final o0 = 0xfffff26b

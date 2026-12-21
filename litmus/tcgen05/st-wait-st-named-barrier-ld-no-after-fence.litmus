@@ -7,7 +7,7 @@ note T046 V0 (test.cu:7, 64-90): named barriers with no tcgen05 fence, the produ
 note The record's __syncthreads (bar.sync 0, every thread of the CTA) is spelled barrier.sync 0 with a count of 32 per warp that has a body here: an unlisted place runs no thread, and the count keeps the record's participating warps (written when the model judged an exit at an open round a fault, D53, since removed; a barrier with no count now waits for the launch's listed threads (`Env.ctaSize`, `weight`), so the count is kept, not needed).
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
 expect unseen
-program bad
+program bad [race]
 note Program bad (PTX): with no tcgen05.fence::before_thread_sync after the writer's tcgen05.st and no tcgen05.fence::after_thread_sync before the reader's tcgen05.ld, nothing orders the asynchronous store and load across named barrier 1 (S:41113-41116: asynchronous tcgen05 operations are not inherently ordered; S:41255-41265: the fences compose with execution ordering instructions to order tcgen05 operations across threads; S:41311-41312: as tcgen05.ld is asynchronous, tcgen05.fence::after_thread_sync is needed; S:41343-41361: the different-thread pattern names both), so the writer's second tcgen05.st and the reader's tcgen05.ld of the same columns are not in causality order and race (S:7116-7119). a check: aimed at a model that orders tcgen05 operations by plain program order; the fenced twin is tcgen05/st-wait-st-fences-named-barrier-ld-reads-newer.litmus.
 block 160
 decl .global .u32 out;

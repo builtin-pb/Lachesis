@@ -2,7 +2,7 @@ name a try_cancel claim processing the tile before the claimed one races with a 
 records PTX S:30336-30344; S:7116-7119 (a data race)
 status PTX
 note Grid 3, cluster 1: the broken copy of clc-try-cancel-claim-one-of-three-each-tile-once: CTA 0 processes the tile before the one it claimed. When CTA 1 started and CTA 0 claims CTA 2, CTA 0 rewrites tile 1, which CTA 1 writes: a race.
-expect bad
+expect bad [race]
 grid 3
 cluster 1
 decl .global .align 4 .b8 out[16];

@@ -3,7 +3,7 @@ records PTX S:7099-7108 (morally strong: each scope includes the other's thread)
 status PTX
 note Census I2. Pair: I2b differs only in the releaser's scope (.cta). Kernel: K:cutlass-sm100-streamk:6049-6057 (fence.acq_rel.gpu; red.relaxed.gpu) with K:cutlass-sm100-streamk:5875 (ld.acquire.gpu); cross-CTA .cta remote arrives at K:c70-blackwell-gemm:1995.
 expect forbidden
-program bad
+program bad [race]
 note Program bad (PTX): in the run where the ld.acquire.gpu of flag reads its initial 0, no release pattern synchronizes with it (S:7278-7280), and thread 1's weak ld of data conflicts unordered with thread 0's weak st of data: a data race (S:7116-7119).
 grid 2
 decl .global .u32 data;

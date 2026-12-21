@@ -11,6 +11,8 @@ without enumerating exponents or significands.
 
 namespace Lachesis.Float
 
+set_option maxRecDepth 2048
+
 variable {w : Nat}
 
 /-- Rounding a finite word to itself makes the finite encoding bound
@@ -23,7 +25,8 @@ theorem f32_finite_word (hw : w < 2^32) (hf : (f32.ex false w).fin = true) :
   have h := f32_round_ex .rn hw hf
   rw [Fmt.ex,ht,Fmt.round] at h
   generalize (f32.model w).signBit = s at h
-  simp only [Bool.false_and,Bool.false_eq_true,↓reduceIte] at h
+  simp only [Bool.false_and,Bool.false_eq_true,↓reduceIte,show f32.low = 0 from rfl,pow_zero,mul_one,
+    Option.map_id'] at h
   generalize (if t.sig.natAbs = 0 then 0 else f32.mag .rn s false t.sig.natAbs 1 (t.exp - t.frac)) = b at h
   split at h
   next hb =>

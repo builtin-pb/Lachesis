@@ -3,7 +3,7 @@ records T1543 (x_g_gf; its question row q_g_gf: collectives/bar-warp-sync-full-m
 status HW0 · B (ptxas 12.9, 13.0-13.3, JIT): 0 stale of 352,358,400 other-lane reads per build, the same as the release (the flag one STG.E.STRONG.SM after the meet, the release's behind a MEMBAR.ALL.CTA): a bad expectation the B300 cannot witness
 note T1543 (test.cu, row x_g_gf): in each CTA warp 0's lanes 1-31 sleep, issue 64 backlog stores and their weak st.global payload in their own branch and meet lane 0 at bar.warp.sync 0xffffffff at another line; lane 0 then stores the trial's tag to a global flag; warp 1 (another sub-partition) polls it with ld.acquire.cta.global and each lane j loads writer j's payload with a weak ld.global. Simplified: the two meeting lines collapsed to one, which D-WARP requires (as collectives/bar-warp-sync-full-mask-then-lane-0-release-flag-payload-stale); lane 1 alone stores its payload and one consumer lane reads it; the sleep, backlog, gap, trials and tags dropped. Outcome: the consumer sees the flag and reads the payload's old 0.
 note Expectation bad: bar.warp.sync orders memory only among its participants (S:26861-26863) and a relaxed flag synchronizes with nothing, so lane 1's store and the consumer's read are unordered: a data race (S:7116-7119). A model reading the meet as a fence would call this clean.
-expect bad
+expect bad [race]
 block 64
 decl .global .u32 d;
 decl .global .align 128 .u32 f;

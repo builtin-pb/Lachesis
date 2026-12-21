@@ -3,7 +3,7 @@ records T433; hardware/index/collectives-warp.md:6
 status HW+ · B A H: completed (row D: lane 0 received lane 1's value). PTX: the behavior of shfl.sync is undefined if the executing thread is not in the membermask (S:17351)
 note T433 row D (test.cu:53-66): lanes 0 and 1 run one shfl.sync.idx site, both sourcing lane 1; lanes 2-31, which return first in the record, are not launched (block 2).
 note Only PTX's program verdict is scored: the record's completion (lane 0 received lane 1's value, row D) is not scored, a bad expectation scoring the program alone.
-expect bad
+expect bad [undefined]
 block 2
 decl .global .u32 y;
 thread 0 0

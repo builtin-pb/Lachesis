@@ -6,7 +6,7 @@ note PTX: relaxed arrives on different barriers are unordered. The token is opaq
 note Each count-1 barrier takes two arrive-ons (the peer's remote one and the local one) with no true wait between them, so the later lands in phase 1 unobserved: PTX's per-phase rule (S:28897–28899) makes the program undefined, and the record's cycle is read from an undefined program (expectation bad, by the per-phase rule; the hardware outcome is noted, not expected). The expectation was `allowed` (the record shows the outcome) until after the first run, when this rule was read.
 note Twin of mbarrier/count-one-2+2w-tokens-none.litmus with the kernels' prologue edit: each of its 2 fence.mbarrier_init.release.cluster becomes fence.acq_rel.cluster (edit, as first --edit lowered it), nothing else changed. PTX: fence.acq_rel orders every access of its thread in acquire and release patterns (S:27030-27039), fence.mbarrier_init only the thread's prior mbarrier.init operations (S:27046-27049), so the edit only adds order.
 note Expectation bad as the original's, by PTX's text: each count-1 barrier still takes two arrive-ons with no true wait between them, the first completing phase 0 and the later landing in phase 1 unobserved (the per-phase rule, S:28897-28899), the original's reason; the edit changes only the prologue before the release cluster barrier. The fencing thread's only memory operations before the fence are its mbarrier.init operations, which both fences order.
-expect bad
+expect bad [window]
 grid 2
 cluster 2
 decl .global .align 8 .u64 out0;

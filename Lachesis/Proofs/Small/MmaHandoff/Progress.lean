@@ -355,7 +355,7 @@ theorem prog3 (ℓ : KLaunch) {fill b : Nat} {ds : List Loc} {ws : List Nat} (hb
 set_option maxHeartbeats 1000000 in
 /-- Line 19, `tcgen05.ld` at the grant's address: its cell's word of D. -/
 theorem prog18 (ℓ : KLaunch) {fill b : Nat} {ds : List Loc} {ws : List Nat} (hb : b < 16)
-    (htc : vals (.tid .x) < 32 → (env.tcCells .s32x32b 1 (32 * b) 0).isSome) {s : TState Reg} {rs : List (StepOut Loc)}
+    (htc : vals (.tid .x) < 32 → (env.tcCells .s32x32b false 1 (32 * b) 0).isSome) {s : TState Reg} {rs : List (StepOut Loc)}
     (hpc : s.pc = 18) (hA : ann env (vals (.tid .x)) 18 s rs) (hq : ∀ r ∈ rs, Steps ℓ d b r) (hf : s.fault = false) :
     ∃ r s', Valid env s r s' ∧ Picks ℓ d fill b ds ws env (vals (.tid .x)) r := by
   have hcode := hk.code_is hD
@@ -366,10 +366,8 @@ theorem prog18 (ℓ : KLaunch) {fill b : Nat} {ds : List Loc} {ws : List Nat} (h
   subst ha
   have hn : (32 * b + 0) % 2 ^ 32 = 32 * b := by rw [Nat.add_zero]; exact Nat.mod_eq_of_lt (by omega)
   obtain ⟨ls, hls⟩ := Option.isSome_iff_exists.1 (htc h32)
-  obtain ⟨l, rfl⟩ : ∃ l, ls = [l] := by
-    have h1 := (mapM_getElem? (by unfold Env.tcCells at hls; exact hls)).1
-    simpa [List.length_eq_one_iff] using h1
-  have hc : env.code[s.pc]? = some (none, .tcLd .s32x32b [9] (.reg 7) 0 0) := by simp [hcode, hpc, body]
+  obtain ⟨l, rfl⟩ : ∃ l, ls = [l] := by simpa [List.length_eq_one_iff] using tcCells_length hls
+  have hc : env.code[s.pc]? = some (none, .tcLd .s32x32b false [9] (.reg 7) 0 0) := by simp [hcode, hpc, body]
   have hok : (MeetOk s (insOf 18 (32 * b) ℓ.nthreads (vals (.tid .x) / 32)) &&
       ArgOk ((32 * b + 0) % 2 ^ 32) (insOf 18 (32 * b) ℓ.nthreads (vals (.tid .x) / 32))) = true := by
     rw [hn]; simp [MeetOk, ArgOk, hpc, insOf_all, insOf_args]
@@ -492,7 +490,7 @@ columns are cells and reach the `tcgen05.ld`'s, where the multiply at `32·b` ch
 D's words, and where the output words are bytes. -/
 theorem progress (ht : vals (.tid .x) < 64) (ℓ : KLaunch) {fill b : Nat} {ds : List Loc} {ws : List Nat} (hb : b < 16)
     (hspan : vals (.tid .x) = 0 → (env.span (32 * b) 128 32).isSome)
-    (htc : vals (.tid .x) < 32 → (env.tcCells .s32x32b 1 (32 * b) 0).isSome)
+    (htc : vals (.tid .x) < 32 → (env.tcCells .s32x32b false 1 (32 * b) 0).isSome)
     (hmma : vals (.tid .x) = 32 → ∃ rd, MmaOk env (32 * b) rd ds (opsV fill rd) ws)
     (hout : vals (.tid .x) < 32 → ∀ np, Loaded 8 (ℓ.inits d p8) np →
       (env.bytes (.sp .global) 4 4 ((np + vals (.tid .x) * 4) % 2 ^ 64)).isSome)
@@ -584,15 +582,16 @@ theorem span_some {c t b : Nat} (hb : b < 16) : (((launch fill out).env d c t).s
 
 /-- **A warp-0 lane's `tcgen05.ld` at the grant's address reaches its cell.** -/
 theorem tc_some {t b : Nat} (ht : t < 32) (hb : b < 16) :
-    (((launch fill out).env d 0 t).tcCells .s32x32b 1 (32 * b) 0).isSome := by
+    (((launch fill out).env d 0 t).tcCells .s32x32b false 1 (32 * b) 0).isSome := by
   unfold Env.tcCells
   apply mapM_isSome
   intro j hj
-  simp only [List.mem_range, Nat.lt_one_iff] at hj
+  simp only [Bool.false_eq_true, ↓reduceIte, List.range_one, List.flatMap_cons, List.flatMap_nil, List.map_cons,
+    List.map_nil, List.append_nil, List.mem_singleton] at hj
   subst hj
   have htid : ((launch fill out).env d 0 t).tid = t := rfl
   obtain ⟨h1, h2⟩ := tmemAt_unit (n := 0) hb (by omega : t < 128) (by norm_num)
-  simp only [TcShape.off, Env.lane, htid, Nat.mod_eq_of_lt ht, tmemLane]
+  simp only [TcShape.off, Env.lane, htid, Nat.mod_eq_of_lt ht, tmemLane, ite_self, mul_zero, add_zero]
   rw [h1, show t / 32 = 0 by omega, show t % wgThreads / 32 = 0 by simp only [wgThreads]; omega]
   simp only [↓reduceIte]
   rw [tmem_loc (by omega) (by omega)]; rfl
@@ -725,7 +724,7 @@ theorem th_progress (th : Th fill out) {b : Nat} (hb : b < 16) {s : TState Reg} 
       env.bytes (.sp .shared) 4 4 1160 = some ta4 → env.bytes (.sp .shared) 8 8 1152 = some full8 →
       env.bytes .cluster 8 8 1152 = some full8 →
       (t < 32 → env.bytes (.sp .shared) 4 4 (1024 + 4 * t) = some (tile4 t)) → env.alloc = some (.alloc 0) →
-      t < 64 → (t = 0 → (env.span (32 * b) 128 32).isSome) → (t < 32 → (env.tcCells .s32x32b 1 (32 * b) 0).isSome) →
+      t < 64 → (t = 0 → (env.span (32 * b) 128 32).isSome) → (t < 32 → (env.tcCells .s32x32b false 1 (32 * b) 0).isSome) →
       (t = 32 → ∃ rd, MmaOk env (32 * b) rd (dCells b) (opsV fill rd) (wsOf d fill out b)) →
       (t < 32 → ∀ np, Loaded 8 ((launch fill out).inits d p8) np →
         (env.bytes (.sp .global) 4 4 ((np + t * 4) % 2 ^ 64)).isSome) →

@@ -4,7 +4,7 @@ status HW+ · B: early in 6,799,777,148 of 14,745,600,000 reads (T120 variant 0)
 note The reader (rank 1) stores 0 to its word and the writer (rank 0) initializes its barrier, fenced by fence.mbarrier_init.release.cluster, before a cluster barrier (release/acquire, as the record's), so the word holds the round's tag before the read. The record's 32 reader lanes each issue 64 bank-conflicted loads of 16 rows and lane 0 arrives, warp 1 hammering the reader's shared memory, and the writer's 32 lanes overwrite every row and arrive back (.release.cluster) before the next round; here one thread each, one word, one round. The wait loop is shaped exiting at its first true answer.
 note Put back T120's closing cluster round after the round's accesses (20261103b/T120/test.cu:137–138, the same round as its opening at :80); without it the owning CTA may exit before the peer's remote access completes, which PTX leaves to the program (S:1666–1669).
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): an arrive and a wait at .cta scope in different CTAs are not morally strong (S:7099-7104), so the release pattern does not synchronize with the acquire pattern (S:7278-7280), and nothing else orders the reader's weak load before the writer's weak overwrite: they conflict and race (S:7116-7119).
 grid 2
 cluster 2

@@ -1,0 +1,13 @@
+8a64ac38809b791e41e84ea0de5c76987d4775fa4fa74ea6ec8ab4c6a88205f0  ../../tests/alloc-lb-dpa/alloc_lb_dpa.cu
+df8ccbf97ba143d220505ec22ae4503442fa4f82f5760c9692bacb691a2252ed  ../../tests/alloc-lb-dpa/drive.sh
+0bfafffdf3620a1742640890f702c512f463d470fc620bf875e9f3d0de5b9825  outputs/flood-12.9.txt
+4b3afdc87ebfaa61c2a7b3291963cc4d5c9b83b8fa8cb865a6a36cbb105ff782  outputs/flood-13.3.txt
+81b5453d0018dbb041037fea28597ce4dffda9ca20468962af4543a5d24d0146  outputs/matched64-12.9.txt
+56fda5ceb5f1b5a5dd9290e33abe2b21309276d0ee3be2df9f356f5bd24e95da  outputs/matched64-13.3.txt
+96ae6b62a170c2ef33ad234dcbf9d84e22df4f2e46f2ebbb1b2cecb9595a7a98  outputs/pages-12.9.txt
+0de301feb993f74f5a619f97f1fca2d694c0996e3252c343303abfb49ac7b955  outputs/pages-13.3.txt
+4930118df78186ad6ed172fab6e843a8cdc242d0d07f4db97a74f2a555c3692a  outputs/sweep-12.9.txt
+aa11649cceb4c0fb40b43a9f4675bfe2db57504f7183bb76c59f919b0b71a967  outputs/sweep-13.3.txt
+ed01d08082f1ef683e1a81bb2c7e1a1915f6b6274b7af8b87f4dcadbf0fc7876  sass-excerpts.txt
+d588e42561c39dec793410cc390791aacc56f955b7abc270110198cb6ab9a71b  lb-13.3.bin (nvcc -O3 -gencode arch=compute_103a,code=sm_103a, CUDA 13.3; kept with the job's raw outputs)
+361f5f619fa1cb207bf387230e048fd359e201ad3bc1ca34d085af001cb204dd  lb-12.9.bin (the same, CUDA 12.9)

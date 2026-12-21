@@ -2,7 +2,7 @@ name An init racing another thread's arrive on the same word (no synchronization
 records T1422, T1423 (race rows); hardware/index/mbarrier-lifetime.md:12
 status HW+ (undefined programs) · B only (driver JIT 13.4)
 note PTX: an mbarrier operation other than init on an uninitialized object is undefined (S:28747–28748), so the program is bad. The record's earlier arrive is on a word a previous init made live; here the arrive simply races the only init.
-expect bad
+expect bad [race, invalid]
 block 2
 local .shared .align 8 .b64 bar;
 thread 0 0

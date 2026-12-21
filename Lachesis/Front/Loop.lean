@@ -10,7 +10,8 @@ order, each label standing before a statement; a block leaves no trace (S:26278�
 * a label `L`, then register statements (`pre`): unguarded, each read as register computations only (`regLine`:
   `Instr.alu`, `unpack`, `mapa`). A value the model leaves open (`havoc`) is not one: it need not compute alike in
   each iteration;
-* the poll, unguarded: a query (`Out.query`), one `Instr.ld` into one register, or one `Instr.atom` `.cas`. A signed
+* the poll, unguarded: a query (`Out.query`) after its register lines, one `Instr.ld` into one register, or one
+  `Instr.atom` `.cas`. A signed
   load into a wider register fails `loopAt`'s exit check. The comparison reads the wider register, so it cannot
   compare at the poll's width (`ld`, `setp`, S:17946–17949, S:15697–15784). A CAS always has the compare and
   replacement operands (`atom`, S:27240–27299);
@@ -22,8 +23,9 @@ iteration or nowhere in it, and the iteration writes the branch's predicate. So 
 operands every iteration computes alike. A wait's post lines cannot overwrite its query's operands; the step checks the
 exit in the thread state (`Instr.waitLoop`, S:29882–29891).
 The step takes the loop as one instruction (`Instr.waitLoop`, `spin`, `casSpin`), after the lines that compute alike
-and run once before it: `pre`, and `early`, a polled read's post lines that read nothing the poll writes and write
-nothing it reads or writes. A query no loop claims is a one-shot `Instr.test`, relaxed (D-Q1).
+and run once before it: `pre`, a query's own lines, and `early`, a polled read's post lines that read nothing the poll
+writes and write nothing it reads or writes. A query no loop claims is its lines and a one-shot `Instr.test`, relaxed
+(D-Q1).
 -/
 
 namespace Lachesis.Front
@@ -62,17 +64,20 @@ def loopAt (code : Array Stm) (lbl : String → Option Nat) (labelled : Nat → 
         | some (none, .bra t') => if lbl t' == some s && lbl t == some (pb + 2) then some (p, !pos, 2) else none
         | _ => none
     | _ => none
-  -- The poll, the register it writes and its operands. Any extension after a load is to a wider register,
-  -- so the exit cannot pass the width test below (`ld` and `setp`).
-  let poll : Option (Instr Reg × Reg × List (Src Reg)) := match at? pp with
-    | some (none, .query o sc d a ph x h) => some (.waitLoop o sc d a ph x [] d false h, d, a :: x :: h.toList)
-    | some (none, .ins (i@(.ld _ _ _ [d] a) :: _)) => some (i, d, [a])
-    | some (none, .ins [i@(.atom _ _ _ .cas d a xs)]) => some (i, d, a :: xs)
+  -- The poll's own register lines, the poll, the register it writes and its operands. Any extension after a load is
+  -- to a wider register, so the exit cannot pass the width test below (`ld` and `setp`).
+  let poll : Option (List (Instr Reg) × Instr Reg × Reg × List (Src Reg)) := match at? pp with
+    | some (none, .query qs o sc d a ph x h) =>
+      if qs.all (regLine · |>.isSome) then some (qs, .waitLoop o sc d a ph x [] d false h, d, a :: x :: h.toList)
+      else none
+    | some (none, .ins (i@(.ld _ _ _ [d] a) :: _)) => some ([], i, d, [a])
+    | some (none, .ins [i@(.atom _ _ _ .cas d a xs)]) => some ([], i, d, a :: xs)
     | _ => none
-  let (some (p, rep, nb), some (pi, d, reads)) := (back, poll) | return none
+  let (some (p, rep, nb), some (qs, pi, d, reads)) := (back, poll) | return none
   let pr := reads.filterMap Src.reg?
-  let rw := fun qs => ((ls qs).filterMap regLine).map fun (xs, ds) => (xs.filterMap Src.reg?, ds)
-  let iter := rw pre ++ (pr, [d]) :: rw post
+  let rwl := fun is => (is.filterMap regLine).map fun (xs, ds) => (xs.filterMap Src.reg?, ds)
+  let rw := fun ss => rwl (ls ss)
+  let iter := rwl (ls pre ++ qs) ++ (pr, [d]) :: rw post
   let ws := iter.flatMap (·.2)
   let (ok, w) := iter.foldl (fun (ok, w) (rs, xs) => (ok && rs.all (fun r => w.contains r || !ws.contains r), xs ++ w))
     (true, [])
@@ -81,7 +86,7 @@ def loopAt (code : Array Stm) (lbl : String → Option Nat) (labelled : Nat → 
   let (early, exit) := post.span fun q => !isWait && (rw [q]).all fun (rs, ds) =>
     rs.all (· != d) && ds.all fun r => r != d && !pr.contains r
   let some body := (ls exit).mapM (fun | .alu o r xs => some (o, r, xs) | _ => none) | return none
-  let hs := ls (pre ++ early)
+  let hs := ls pre ++ qs ++ ls early
   let n := pre.length + 1 + post.length + nb
   -- a polled read's exit: one `setp` of the value read `d` against `x`, on the read's `8 * k` bits
   let test (k : Nat) : Except String (Cmp × Bool × Src Reg) := do
@@ -136,7 +141,7 @@ def bodyLines (code : Array Stm) (labels : List (String × Nat)) : Except String
         | .ins is => is.map (Line.ins g)
         | .bra l => [Line.bra g l]
         | .brx i t => [Line.brx g i t]
-        | .query _ sc d a ph x h => [Line.ins g (.test sc d a ph x h)]
+        | .query qs _ sc d a ph x h => (qs ++ [Instr.test sc d a ph x h]).map (Line.ins g)
         | .ret => [Line.ins g .exit]).toArray
       pc := pc + 1
   pure (out.toList, pos)

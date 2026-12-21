@@ -1,0 +1,82 @@
+name FlashInfer's persistent softmax buffer reuse, one round trip: CTA 0's warp 1 loads its word, meets warp 0 at bar.sync, warp 0 st.asyncs to CTA 1 completing on CTA 1's barrier; CTA 1 waits with the kernels' .relaxed.cluster loop and the restricted acquire, then st.asyncs into CTA 0's loaded word: the earlier load reads the reply
+records T1701 (this program: tc20261223_0000 of T1700's round 7, 3,840,000 instances, 11,520,000 more in the reuse run and 7,680,000 built by ptxas 12.9.86 in round 8; T1701's 147 reuse programs and FlashInfer's exchange unrolled over three iterations, 3.41 × 10⁹ instances in all, none reading the reply); hardware/b300-2026-12-19/T1701/README.md
+status HW0 cal. · B
+note Record: no reuse program's load ever returned the peer's reply (T1701); the twins without the bar.sync read it in 40,002,768 of 353,280,000 instances, those without the peer's wait in 63,954,123 of 303,360,000.
+note FlashInfer's kernels (coverage corpus 374948af83f90497.ptx and 67fccf09f5af0293.ptx) reuse cluster_table[parity] two iterations later: every thread loads its slot after the wait; after the next bar.sync 0, warp 0 st.asyncs to the peer, whose st.async into this slot two iterations on is ordered after the load only through that completion. This file keeps one round trip, the shortest such chain.
+note PTX gives st.async's complete-tx no semantics (S:18602-18607). The model reads it as a release at cluster scope that carries none of its issuer's earlier work (D-CR, S:7240-7244), so the load and the reply race (bad [race]). PTX is silent; the B300 never showed the outcome, its calibrations firing in the same processes; the kernels' reuse rests on that, not on PTX's text or the model.
+expect unseen
+grid 2
+cluster 2
+directive .explicitcluster
+block 64
+decl .global .align 4 .u32 o0;
+decl .global .align 4 .u32 o1;
+local .shared .align 4 .u32 sw;
+local .shared .align 4 .u32 rw;
+local .shared .align 8 .b64 sb;
+local .shared .align 8 .b64 rb;
+thread 0 0
+  mov.u32 %r31, %tid.x;
+  and.b32 %r31, %r31, 31;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [sb], 1;
+  mov.u32 %r10, 0x5050023;
+  @%p15 st.shared.u32 [sw], %r10;
+  @%p15 mbarrier.arrive.expect_tx.shared::cta.b64 _, [sb], 4;
+  @%p15 fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  bar.sync 3, 64;
+  mov.u32 %r5, rb;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, rw;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  mov.u32 %r11, 0x909008c;
+  @%p15 st.async.shared::cluster.mbarrier::complete_tx::bytes.b32 [%r8], %r11, [%r6];
+  W2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p14, [sb], 0;
+  @!%p14 bra W2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  mov.u32 %r31, %tid.x;
+  and.b32 %r31, %r31, 31;
+  setp.eq.u32 %p15, %r31, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.shared.u32 %r9, [sw];
+  mov.u64 %rd20, o0;
+  @%p15 st.global.u32 [%rd20], %r9;
+  bar.sync 3, 64;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mov.u32 %r31, %tid.x;
+  and.b32 %r31, %r31, 31;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [rb], 1;
+  mov.u32 %r10, 0x0;
+  @%p15 st.shared.u32 [rw], %r10;
+  @%p15 mbarrier.arrive.expect_tx.shared::cta.b64 _, [rb], 4;
+  @%p15 fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  W1:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [rb], 0;
+  @!%p1 bra W1;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  ld.shared.u32 %r16, [rw];
+  mov.u64 %rd20, o1;
+  @%p15 st.global.u32 [%rd20], %r16;
+  mov.u32 %r5, sb;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  mov.u32 %r7, sw;
+  mapa.shared::cluster.u32 %r8, %r7, 0;
+  mov.u32 %r12, 0x6060034;
+  @%p15 st.async.shared::cluster.mbarrier::complete_tx::bytes.b32 [%r8], %r12, [%r6];
+  W3:
+  mbarrier.try_wait.parity.shared::cta.b64 %p14, [rb], 0;
+  @!%p14 bra W3;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final o0 = 101056564

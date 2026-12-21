@@ -1,0 +1,25 @@
+name A thread stores x and arrives on a count-1 mbarrier with no .sem; another thread, which initialized the barrier and published it with a release flag, waits for the phase with a try_wait loop with no .sem, then loads x: the load reads 1, and the program is clean
+records PTX S:29488-29491, S:29943-29946, S:29956-29961, S:7116-7119
+status PTX: mbarrier.arrive with no .sem is .release (S:29488-29491) and try_wait with no .sem is .acquire (S:29943-29946); the acquiring wait that observes the phase complete sees the store requested before the releasing arrival (S:29956-29961), so the load reads 1 and the store and the load are ordered (S:7116-7119)
+note It separates a default arrive or wait decoded .relaxed (either leaves the store and the load unordered).
+expect forbidden
+program clean
+block 2
+decl .global .u32 x;
+decl .global .u32 f;
+local .shared .align 8 .b64 mb;
+thread 0 0
+  LF:
+  ld.acquire.cta.global.u32 %r1, [f];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LF;
+  st.global.u32 [x], 1;
+  mbarrier.arrive.shared::cta.b64 _, [mb];
+thread 0 1
+  mbarrier.init.shared::cta.b64 [mb], 1;
+  st.release.cta.global.u32 [f], 1;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p0, [mb], 0;
+  @!%p0 bra LW;
+  ld.global.u32 %r0, [x];
+reads 1 _ 0

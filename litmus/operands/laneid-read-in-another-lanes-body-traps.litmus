@@ -1,7 +1,7 @@
 name A special register read in a body two lanes run is each lane's own: lane 1 traps
 records PTX S:42137-42148, S:46722-46725, S:46403-46405
 status PTX
-expect bad
+expect bad [undefined]
 block 2
 thread 0 0
   Common:

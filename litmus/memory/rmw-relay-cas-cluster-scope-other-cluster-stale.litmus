@@ -2,7 +2,7 @@ name A .cluster-scope CAS relay from another cluster (outside PTX's chain at bot
 records T1482 (rows clu_po_wgdg_q, clu_po_wgdg_qf; hardware/INDEX.md)
 status PTX: O's atom.relaxed.cluster.cas runs in another cluster, so its scope includes neither X nor Q and it is morally strong with neither (S:7099-7108); no observation reaches Q (S:7247-7257) and the CAS races with X's red and Q's acquire on c (S:7116-7119). HW0 on the reader side, CO · B (0 stale in every build and the JIT; the writer-side calibrations fired too rarely to calibrate: 8 stale of 1.39G in 3 of 764 rows; X's fence lowers to MEMBAR.ALL.GPU; ERRBAR; CGAERRBAR; CCTL.IVALL before its red; O's CAS is ATOMG.E.CAS.STRONG.GPU, the .gpu instruction)
 note X is CTA 0 and Q CTA 1 of the first cluster, O CTA 2 (the next cluster's first CTA). Simplified: in T1482 clusters have 3 CTAs, X rank 0 and Q rank 2, and O is rank 1 of the next cluster, relaying the previous cluster's words. Q's loads of d are plain ld.global (`.ca` in T1482). One trial, no flood.
-expect bad
+expect bad [race]
 grid 4
 cluster 2
 decl .global .u32 d;

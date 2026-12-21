@@ -2,7 +2,7 @@ name Lane 0's shfl.sync.idx.b32 with mask 0x1 sourcing lane 1 (outside the mask,
 records T433; hardware/index/collectives-warp.md:6; PTX S:17343-17344, S:7116-7119
 status PTX (results undefined, S:17343-17344); T433: such shuffles complete, their values differ between machines and are not to be relied on
 note Taken from the witness shfl-unmasked-source-computed-race, which the checker certified clean: 42 is no literal of the program (21 + 21), so a search trying the program's literals for the undefined result never took the branch. Lane 1 computes 42 in a register and stores 2 to x; lane 0 stores 1 to x when its shuffled word equals 42.
-expect bad
+expect bad [race]
 block 2
 decl .global .u32 x;
 thread 0 0

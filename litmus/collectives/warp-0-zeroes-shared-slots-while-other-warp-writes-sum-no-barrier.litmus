@@ -2,7 +2,7 @@ name Warp 0's lanes zero their shared slots while lane 0 of warp 1 writes its pa
 records NVIDIA/TensorRT-LLM#19955 (bug 1; A100: group_rms_norm_base wrong in 397,748 of 397,774 calls, Compute Sanitizer racecheck reports the race, a __syncthreads after the initialisation removed both); PTX S:7116-7119 (data race), S:26702-26706 (bar.sync)
 status PTX racy; HW+ A100 (the report: the zeroing scheduled after the other warps' writes; not run on Hopper or Blackwell)
 note Kernel shape: in the base kernel warp 0's lane l initialises slot l of the per-warp sum array (lines 104-109) and lane 0 of warp k writes its partial sum to slot k (line 179) before the block's first __syncthreads (line 191), after which warp 0 reduces the slots. Here warp 0's lane 1 (thread 0 1) zeroes slot 1 and warp 1's lane 0 (thread 0 32) stores its sum (2.0f, 0x40000000) there; after bar.sync 0 lane 1 reads slot 1 to out. Outcome: out = 0, the lost contribution. The words are .b32 (the kernel's floats). The report's second bug (a one-warp launch never runs warp 1's branch) is logic, not synchronization, and is not kept. Twin: collectives/warp-0-zeroes-shared-slots-block-barrier-then-other-warp-writes-sum, which adds bar.sync 0 after the zeroing (the fix).
-expect bad
+expect bad [race]
 block 64
 decl .global .u32 out;
 local .shared .align 4 .b32 sums[2];

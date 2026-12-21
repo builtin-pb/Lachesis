@@ -5,7 +5,7 @@ note T1577's global_xcta_nodep release_strong, the calibration of the no-branch 
 note Program bad (PTX): the weak store of x and the strong load are not morally strong (S:7099-7108) and no pattern orders them: a data race (S:7116-7119).
 note T1577's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
 expect allowed
-program bad
+program bad [race]
 grid 2
 decl .global .align 128 .u64 x;
 decl .global .align 128 .u32 flag;

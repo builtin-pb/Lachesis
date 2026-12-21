@@ -2,7 +2,7 @@ name One thread arrives on a count-1 mbarrier three times with one test_wait.par
 records PTX S:28897-28899 S:29910-29914
 status PTX: each primary phase needs a test_wait or try_wait returning True for waitComplete before an arrive-on in the subsequent primary phase (S:28897-28899); the parity-0 query observed phase 0's completion only, and phase 1 completes with no query, so the third arrive-on, in phase 2, breaks the rule
 note Twin of window-one-shot-relaxed-test-wait-each-phase-clean without its phase-1 query. The wrong reading it separates: a query that returned True for any phase satisfies the rule for every phase.
-expect bad
+expect bad [window]
 grid 1
 block 32
 decl .shared .align 8 .b64 bar;

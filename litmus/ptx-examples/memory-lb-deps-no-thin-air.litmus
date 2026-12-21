@@ -1,0 +1,22 @@
+name PTX's LB+deps: each thread copies one variable into the other; no value but 0 can appear (FINAL STATE: x == 0 AND y == 0)
+records PTX S:7479-7504
+status PTX
+note PTX: "If each variable is initially zero, the final result shall also be zero", "Only the values x == 0 and y == 0 are allowed to satisfy this cycle" (S:7495-7500). So both loads reading 1, and x == y == 1, are forbidden; 1 is offered to the search by `values`.
+note PTX does not place T1 and T2; they are in different CTAs here.
+note Program bad (PTX): every access is weak and nothing orders the threads, so T1's load of x and T2's store to x conflict unordered: a uniform-size data race (S:7116-7119), whose outcome the axioms still constrain (S:7124-7127).
+expect forbidden
+program bad [race]
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.global.u32 %r0, [x];
+  st.global.u32 [y], %r0;
+thread 1 0
+  ld.global.u32 %r1, [y];
+  st.global.u32 [x], %r1;
+values 1
+reads 0 1
+reads 1 1
+final x = 1
+final y = 1

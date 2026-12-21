@@ -2,8 +2,8 @@ name A thread's release red.async, then its own weak store to the word, race: th
 records PTX S:28100-28104 (asynchronous reduction), S:7226-7231 (not part of the program order), S:7099-7106 (morally strong: related in program order, or both strong), S:7116-7119 (data race) (no record)
 status PTX
 note The weak store and the strong reduction overlap, one writes, they are not morally strong (the reduction is in no program order, and the store is weak), and causality orders neither before the other: the reduction precedes none of its thread's later instructions. The outcome x = 6, the reduction landing after the store, is a run the asynchronous reading admits. The synchronous twin (red.release, Lachesis/Tests/RedAsync.lean) is clean and leaves x = 5.
-expect bad
-program bad
+expect bad [race]
+program bad [race]
 decl .global .u32 x;
 thread 0 0
   red.async.release.gpu.global.add.u32 [x], 1;

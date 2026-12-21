@@ -69,10 +69,11 @@ theorem obs_first_ms {x z : E} (h : G.Obs x z) (hx : G.obj x = false) : ∃ r l,
 
 /-- **Causality from a closed set.** Base causality never leaves a set of events closed under program order none of
 which releases, where no event is a unit's (no pipelined pair, no completion, no issue edge) and none is an
-`mbarrier.init` (no restricted release's hop, no D-INIT signal), and the Fence-SC order relates only `fence.sc`s
-(`WF.sc_wf`), which release; causality from it stays in it, or begins with an observation. -/
+`mbarrier.init` (no restricted release's hop, no D-INIT signal) or a grant (`Joins`), and the Fence-SC order
+relates only `fence.sc`s (`WF.sc_wf`), which release; causality from it stays in it, or begins with an observation. -/
 theorem cause_closed (S : E → Prop) (hpo : ∀ a b, S a → G.po a b → S b) (hrel : ∀ x, S x → G.rel x = false)
-    (hu : ∀ e i b, G.ev e ≠ .unit i b) (hf : ∀ e, ¬G.IsMbarInit e) (hsc : ∀ a b, G.sc a b → G.ScFence a ∧ G.ScFence b)
+    (hu : ∀ e i b, G.ev e ≠ .unit i b) (hf : ∀ e, ¬G.IsMbarInit e) (hj : ∀ e s, ¬G.Joins e s)
+    (hsc : ∀ a b, G.sc a b → G.ScFence a ∧ G.ScFence b)
     {x y : E} (hx : S x) (h : G.Cause x y) : S y ∨ ∃ z, G.Obs x z := by
   have nsc : ∀ {x y}, S x → ¬G.sc x y := fun hx h => by
     obtain ⟨t, r, k, s, he⟩ := (hsc _ _ h).1; have := hrel _ hx; simp [Exec.rel, he, Exec.acc?] at this
@@ -95,25 +96,30 @@ theorem cause_closed (S : E → Prop) (hpo : ∀ a b, S a → G.po a b → S b) 
   have reach : ∀ {x y}, S x → G.BaseCause x y → S y := fun hx h => by
     obtain ⟨s, i, hs, hi, hb⟩ := h
     have hs' : S s := by
-      rcases hs with _ | (ha | ⟨f, ⟨-, s', hxs, hsf⟩, hsy⟩ | ⟨-, c, ha, -⟩)
+      rcases hs with _ | (ha | ⟨f, ⟨-, s', hxs, hsf⟩, hsy⟩ | ⟨-, c, ha, -⟩ | ha | ⟨hp, -⟩)
       · exact hx
       · exact (not_access hu _ ha.edge).elim
       · have hs'' : S s' := by
           rcases hxs with _ | hxs
           · exact hx
           · exact (not_access hu _ hxs.edge).elim
-        have hf' : S f := base hs'' hsf
+        have hf' : S f := by
+          rcases hsf with _ | hsf
+          exacts [hs'', base hs'' hsf]
         rcases hsy.1 with hp | ⟨w, r, hw, -⟩
         · exact (nsc hf' hp).elim
         · have := hw.1; rw [hrel _ hf'] at this; cases this
       · exact (not_access hu _ ha.edge).elim
+      · exact (hj _ _ ha).elim
+      · exact hpo _ _ hx hp
     have hi' : S i := by
       rcases hb with _ | hb
       · exact hs'
       · exact base hs' hb
-    rcases hi with _ | ⟨-, hu'⟩
+    rcases hi with _ | ⟨-, hu'⟩ | ⟨hp, -⟩
     · exact hi'
     · rw [unitOf_none hu] at hu'; cases hu'
+    · exact hpo _ _ hi' hp
   simp only [Exec.Cause, Exec.ppBase_iff] at h
   rcases h with ⟨-, h, -⟩ | ⟨z, ho, -⟩ | ⟨hfr, -⟩
   · exact .inl (reach hx h)
@@ -250,9 +256,10 @@ theorem ev_cases (e : E) : (∃ l, G.ev e = .init l (.num 0)) ∨ G.ev e = evSt 
     fin_cases t <;> rcases i with _ | _ | _ | i <;> rcases k with _ | _ | k <;> rcases j with _ | j <;>
       simp [runsV, recs0, recs1] at hy <;> subst hy <;> simp [he]
 
-theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧ (∀ e, G.rel e = false) := by
-  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e => ?_⟩ <;>
-    rcases ev_cases hn e with ⟨l, he⟩ | he | he | he | he <;> simp_all [Exec.rel, Op.rel, Exec.acc?]
+theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧ (∀ e, G.rel e = false) ∧
+    ∀ e s, ¬G.Joins e s := by
+  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e => ?_, fun e s ⟨hg, _⟩ => ?_⟩ <;>
+    rcases ev_cases hn e with ⟨l, he⟩ | he | he | he | he <;> simp_all [Exec.rel, Op.rel, Exec.acc?, Exec.upd?]
 
 /-- The store and any event that is the load are not of one footprint (byte 4), so not morally strong (S:7108). -/
 theorem not_strong {a b : E} (ha : G.ev a = evSt) (hb : G.ev b = evLd v) : ¬G.MorallyStrong a b := fun hm => by
@@ -263,14 +270,14 @@ theorem not_strong {a b : E} (ha : G.ev a = evSt) (hb : G.ev b = evLd v) : ¬G.M
 
 /-- **The race**: in every well-formed execution of the runs, the store and the load race at byte `x 0`. -/
 theorem race (hcov : ∀ n, (P.evAt (runsV v) n).isSome → ∃ e, name e = n) (h : G.WF) : G.Race := by
-  obtain ⟨hu, hf, hrel⟩ := facts hn
+  obtain ⟨hu, hf, hrel, hj⟩ := facts hn
   obtain ⟨a, ha⟩ := hcov (.own 0 1 0 0) rfl
   obtain ⟨b, hb⟩ := hcov (.own 1 0 0 0) rfl
   have ea : G.ev a = evSt := Prog.ev_own hn ha rfl
   have eb : G.ev b = evLd v := Prog.ev_own hn hb rfl
   have hab : ¬G.Cause a b := fun hc => by
     rcases cause_closed (fun e => ∃ r k x, G.ev e = .own 0 r k x) (fun _ _ ha h => po_thread ha h)
-      (fun x _ => hrel x) hu hf h.sc_wf ⟨_, _, _, ea⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
+      (fun x _ => hrel x) hu hf hj h.sc_wf ⟨_, _, _, ea⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [eb] at he; simp at he
     · obtain ⟨r, l, hrf, hm⟩ := obs_first_ms ho (by simp [Exec.obj, ea, Op.obj, Exec.acc?])
       have hr := (h.rf_wf a l r hrf).2.1
@@ -282,7 +289,7 @@ theorem race (hcov : ∀ n, (P.evAt (runsV v) n).isSome → ∃ e, name e = n) (
       · simp [Exec.Reads, Exec.acc?, he] at hr
   have hba : ¬G.Cause b a := fun hc => by
     rcases cause_closed (fun e => ∃ r k x, G.ev e = .own 1 r k x) (fun _ _ ha h => po_thread ha h)
-      (fun x _ => hrel x) hu hf h.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
+      (fun x _ => hrel x) hu hf hj h.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [ea] at he; simp at he
     · obtain ⟨r, l, hrf, -⟩ := obs_first ho
       have hw := (h.rf_wf b l r hrf).1
@@ -709,6 +716,8 @@ theorem race_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runsF f
     rcases ev_cases hn e with ⟨l, he⟩ | ⟨-, he⟩ | he | ⟨-, he⟩ | he <;> rw [he] at he' <;> cases he'
   have hrel : ∀ e, G.rel e = false := fun e => by
     rcases ev_cases hn e with ⟨l, he⟩ | ⟨-, he⟩ | he | ⟨-, he⟩ | he <;> simp [Exec.rel, he, Op.rel, Exec.acc?]
+  have hj : ∀ e s, ¬G.Joins e s := fun e s ⟨hg, _⟩ => by
+    rcases ev_cases hn e with ⟨l, he⟩ | ⟨-, he⟩ | he | ⟨-, he⟩ | he <;> simp [Exec.upd?, he, Exec.acc?] at hg
   /- An observation from either atomic: its only other reader is not morally strong with it, and an atomic reading
   itself would read its own write (No Thin Air). -/
   have no_obs : ∀ x z, (x = a ∨ x = b) → ¬G.Obs x z := fun x z hx ho => by
@@ -729,12 +738,12 @@ theorem race_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runsF f
     · simp [Exec.Reads, Exec.acc?, he] at hr
   have hab : ¬G.Cause a b := fun hc => by
     rcases cause_closed (fun e => ∃ r k x, G.ev e = .own 0 r k x) (fun _ _ ha h => po_thread ha h)
-      (fun x _ => hrel x) hu hf h.wf.sc_wf ⟨_, _, _, ea⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
+      (fun x _ => hrel x) hu hf hj h.wf.sc_wf ⟨_, _, _, ea⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [eb] at he; simp at he
     · exact no_obs a z (.inl rfl) ho
   have hba : ¬G.Cause b a := fun hc => by
     rcases cause_closed (fun e => ∃ r k x, G.ev e = .own 1 r k x) (fun _ _ ha h => po_thread ha h)
-      (fun x _ => hrel x) hu hf h.wf.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
+      (fun x _ => hrel x) hu hf hj h.wf.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [ea] at he; simp at he
     · exact no_obs b z (.inr rfl) ho
   refine ⟨.x 0, a, b, by simp [Exec.Writes, Exec.acc?, ea, Op.writes],
@@ -966,16 +975,17 @@ theorem from_rel (t : Fin 2) (x : E) (hx : From G t (if t = 0 then 5 else 3) x) 
   obtain ⟨r, j, x', hx, hk⟩ := hx
   by_ev x <;> simp [Exec.rel, he, Op.rel, Exec.acc?] <;> rw [he] at hx <;> cases hx <;> simp at hk
 
-theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) := by
-  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_⟩
+theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧ ∀ e s, ¬G.Joins e s := by
+  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e s ⟨hg, _⟩ => ?_⟩
   · by_ev e <;> rw [he] at he' <;> cases he'
   · by_ev e <;> rw [he] at he' <;> cases he'
+  · by_ev e <;> simp [Exec.upd?, Exec.acc?, he] at hg
 
 /-- **The race**: in every well-formed execution of the runs, the store's first element (bytes 0–7) and the load's
 first element (bytes 0–3) race at byte `x 0`. -/
 theorem race_of (hcov : ∀ n, (P.evAt (runsT n0 u w n1 u' w' v0 v1 v2 v3) n).isSome → ∃ e, name e = n)
     (hro : G.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) (h : G.WF) : G.Race := by
-  obtain ⟨hu, hf⟩ := facts hn
+  obtain ⟨hu, hf, hj⟩ := facts hn
   obtain ⟨a, ha⟩ := hcov (.own 0 5 0 0) rfl
   obtain ⟨b, hb⟩ := hcov (.own 1 3 0 0) rfl
   have ea : G.ev a = .own 0 (0, 5) 0 (.acc ⟨(xs 0 8), .write (.strong .relaxed .cta) 1⟩) := Prog.ev_own hn ha rfl
@@ -1001,7 +1011,7 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsT n0 u w n1 u' w' v0 v1 v2 v3) n).is
     · exact absurd ((hx 0).1 (by decide)) (by decide)
     · exact absurd ((hx 0).1 (by decide)) (by decide)
   have hab : ¬G.Cause a b := fun hc => by
-    rcases cause_closed (From G 0 5) (from_po hro 0 5) (fun x hx => from_rel hn 0 x hx) hu hf h.sc_wf
+    rcases cause_closed (From G 0 5) (from_po hro 0 5) (fun x hx => from_rel hn 0 x hx) hu hf hj h.sc_wf
       ⟨_, _, _, ea, le_refl _⟩ hc
       with ⟨r, j, x, he, -⟩ | ⟨z, ho⟩
     · rw [eb] at he; simp at he
@@ -1009,7 +1019,7 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsT n0 u w n1 u' w' v0 v1 v2 v3) n).is
       obtain ⟨-, hrd, hin, hinr⟩ := h.rf_wf _ _ _ hrf
       exact not_strong r l hrd hinr hin hm
   have hba : ¬G.Cause b a := fun hc => by
-    rcases cause_closed (From G 1 3) (from_po hro 1 3) (fun x hx => from_rel hn 1 x hx) hu hf h.sc_wf
+    rcases cause_closed (From G 1 3) (from_po hro 1 3) (fun x hx => from_rel hn 1 x hx) hu hf hj h.sc_wf
       ⟨_, _, _, eb, le_refl _⟩ hc
       with ⟨r, j, x, he, -⟩ | ⟨z, ho⟩
     · rw [ea] at he; simp at he

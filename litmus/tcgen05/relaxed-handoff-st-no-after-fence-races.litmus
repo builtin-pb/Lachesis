@@ -1,9 +1,9 @@
 name relaxed tcgen05 hand-off without the after-fence after the wait loop: the tcgen05.st races the other warp's tcgen05.ld
 records PTX S:41254-41265, S:41343-41395; twin of tcgen05/relaxed-handoff-st-fences-other-warp-ld-reads-store
 status PTX
-note Warp 0 and warp 4 reach the same Tensor Memory lanes 0-31 (S:41648-41672); one thread of each runs (block 160), as the one-lane tcgen05 files do (Tools/Runner.lean). The allocation of all 512 columns can only be at address 0, so both use 0. barrier.sync 0 orders the mbarrier.init and the grant before thread 128 (D-TW: the allocator is ordinary), and barrier.sync 1 the load before the free.
+note Warp 0 and warp 4 reach the same Tensor Memory lanes 0-31 (S:41648-41672); one thread of each runs (block 160), as the one-lane tcgen05 files do (Tools/Runner.lean). The allocation of all 512 columns can only be at address 0, so both use 0. barrier.sync 0 orders the mbarrier.init and the grant before thread 128, and barrier.sync 1 the load before the free: the allocator's steps, synchronous tcgen05 events, are ordered with their thread's ordinary instructions at a causality path's ends (`Exec.syncTc`, `CarriedBy`, `EndEdge`).
 note The only difference from the twin: no tcgen05.fence::after_thread_sync between the wait loop and the load. Nothing orders the load after the wait (S:41264-41265), and a relaxed wait acquires nothing: a race.
-expect bad
+expect bad [race]
 block 160
 decl .global .u32 out;
 local .shared .align 8 .b64 bar;

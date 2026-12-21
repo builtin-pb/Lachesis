@@ -2,7 +2,7 @@ name Non-leader lane holding the valid allocation base cannot free when the perf
 records PTX S:41453-41455 ("taddr must point to a previous Tensor Memory allocation"), S:41560-41569
 status PTX undefined
 note Separates a wrong reading where any lane of the warp holding a valid taddr suffices to perform tcgen05.dealloc. PTX (S:41453-41455) requires every lane's taddr to point to the allocation's base (0, not 32); the model's lanes offer taddr with nCols at the instance (Step.tcStep), so their two addresses fault the meeting, and the performing lane's (Env.leads = lane 0) is checked against the allocator.
-expect bad
+expect bad [undefined]
 block 2
 local .shared .align 4 .b32 taddr;
 thread 0 0

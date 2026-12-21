@@ -211,25 +211,26 @@ theorem round_ord (a : ℚ) (w : ℕ) (h : f32.round .rn false false (ofRat a) =
   have hsm : f32.signMaskNat = 2147483648 := rfl
   have hi0 : f32.inf false = some 0x7f800000 := rfl
   have hi1 : f32.inf true = some 0xff800000 := rfl
+  have hlow : f32.low = 0 := rfl
   unfold Fmt.round ofRat at h
   by_cases hneg : a < 0
   · simp only [hneg, decide_true, ite_true] at h ⊢
     generalize (if a.num.natAbs = 0 then 0 else f32.mag .rn true false a.num.natAbs a.den 0) = b at h ⊢
     by_cases hb : b ≤ 2139095039
-    · have h' : w = 2147483648 + b := by simp [hmax, hb, Fmt.sign, hsm] at h; omega
+    · have h' : w = 2147483648 + b := by simp [hmax, hb, Fmt.sign, hsm, hlow] at h; omega
       subst h'
       simp only [Fmt.ord, hsm]; omega
-    · have h' : w = 4286578688 := by simp [hmax, hb, hi1] at h; omega
+    · have h' : w = 4286578688 := by simp [hmax, hb, hi1, hlow] at h; omega
       subst h'
       have hmin : min b 2139095040 = 2139095040 := by omega
       rw [hmin]; decide +kernel
   · simp only [hneg, decide_false, ite_false] at h ⊢
     generalize (if a.num.natAbs = 0 then 0 else f32.mag .rn false false a.num.natAbs a.den 0) = b at h ⊢
     by_cases hb : b ≤ 2139095039
-    · have h' : w = b := by simp [hmax, hb, Fmt.sign] at h; omega
+    · have h' : w = b := by simp [hmax, hb, Fmt.sign, hlow] at h; omega
       subst h'
       simp only [Fmt.ord, hsm]; omega
-    · have h' : w = 2139095040 := by simp [hmax, hb, hi0] at h; omega
+    · have h' : w = 2139095040 := by simp [hmax, hb, hi0, hlow] at h; omega
       subst h'
       simp only [Fmt.ord, hsm]; omega
 

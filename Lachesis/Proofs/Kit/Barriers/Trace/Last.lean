@@ -190,7 +190,7 @@ theorem peerPost (R : f.Reads c code runs G) (I : c.Indexed f.winner code mode T
     (wait : (n,.wait w none) ∈ f.marks r i)
     (actual : f.present G (f.thread r i) n b) :
     ∃ m u a, (m,.post w u) ∈ f.marks r j ∧ f.post (f.thread r j) m = some a ∧
-      G.Obs a b ∧ G.Sync a b := by
+      G.Obs a b ∧ G.Sync a b ∧ G.tcgen05 a = false := by
   obtain ⟨p,hp⟩ := List.mem_iff_getElem?.mp wait
   obtain ⟨q,hq,rfl,rfl,act,rfl⟩ := I.from_wait hr hi ((R.lane hr hi).get hp)
   obtain ⟨x,prev,phase⟩ := I.cert.named hq act
@@ -198,7 +198,7 @@ theorem peerPost (R : f.Reads c code runs G) (I : c.Indexed f.winner code mode T
   have hf := I.fits _ prev.member
   obtain ⟨k,⟨seat,found⟩,_⟩ := c.locate _ hf (R.winner _ (Crew.fits.role_lt _ _ hf))
     prev.nonempty (prev.role.symm ▸ hj) hl
-  obtain ⟨a,sent,_,seen,sync⟩ := Layout.delivered I.cert rules ha prev.member seat prev.word
+  obtain ⟨a,sent,_,seen,sync,plain,-⟩ := Layout.delivered I.cert rules ha prev.member seat prev.word
     (show x.phase < q.phase by omega) ⟨q,hq,rfl,rfl,⟨none,act⟩,i,n,_,hi,hp,actual⟩
   simp only [layout,found,Option.bind_eq_bind,Option.bind_some,Option.bind_eq_some_iff] at sent
   obtain ⟨⟨m,pulse⟩,mark,post⟩ := sent
@@ -207,7 +207,7 @@ theorem peerPost (R : f.Reads c code runs G) (I : c.Indexed f.winner code mode T
   obtain rfl := Option.some.inj (((Chart.seen R I prev.member (prev.role.symm ▸ hj)).get mark).symm.trans test)
   rw [prev.role,prev.word] at mark
   rw [prev.role] at post
-  exact ⟨_,_,_,List.mem_of_getElem? mark,post,seen,sync⟩
+  exact ⟨_,_,_,List.mem_of_getElem? mark,post,seen,sync,plain⟩
 
 end
 

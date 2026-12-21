@@ -1,0 +1,46 @@
+name A peer CTA's weak st.global, then its restricted release and st.async into this CTA's word completing on this CTA's barrier: after an .acquire.cluster wait loop, this CTA's load of the global word reads its old value
+records T1680 (hardware/tests/peer-engine-cta-wait/st-racq.cu, rows W=acl P=sg); hardware/b300-2026-12-19/T1680/README.md
+status HW+ · B
+note Record: rows W=acl P=sg read the sender's global word stale in 10 of 280,800,000 iterations (2 at 2-CTA clusters, the JIT; 8 at 16-CTA clusters, ptxas 13.3), every buffer fresh.
+note Rank 0 stores 1 to the global word with a weak st.global, executes fence.release.sync_restrict::shared::cta.cluster, then stores 1 into rank 1's word with st.async.shared::cluster.mbarrier::complete_tx::bytes.b32, completing on rank 1's barrier; rank 1 waits with the braced mbarrier.try_wait.parity.acquire.cluster loop and loads the global word. Outcome: the load returns the global word's old 0.
+note Simplifications: one word for the record's 1, 32 and 1,024; one trial for the record's loop (the old value comes from the global word's initial value here, the previous iteration's store in the record); the record's ld.global.ca of the word before the wait (pulling it into L1) and the flood warps are dropped.
+note PTX: the restricted release orders only operations on .shared::cta objects (S:27046-27051), and a completion's complete-tx does not carry its issuer's earlier instructions (S:7240-7244, stated for the bulk copies; st.async's complete-tx has no stated semantics, S:18602-18607), so nothing orders the global store before the load: allowed.
+expect allowed
+grid 2
+cluster 2
+decl .global .u32 g;
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 w;
+thread 0 0
+  mov.u32 %r5, bar;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, w;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r9, 1;
+  st.global.u32 [g], %r9;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.async.shared::cluster.mbarrier::complete_tx::bytes.b32 [%r8], %r9, [%r6];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 4;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  {
+    .reg .pred P1;
+    WAIT:
+    mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [bar], 0, 10000000;
+    @P1 bra.uni DONE;
+    bra.uni WAIT;
+    DONE:
+  }
+  ld.global.u32 %r1, [g];
+  st.global.u32 [out], %r1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final out = 0

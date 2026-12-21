@@ -2,7 +2,7 @@ name A polling loop whose comparand is set before the load and again after it co
 records PTX: release and acquire patterns (S:7147-7149, S:7174-7176), synchronizes (S:7278-7280), data race (S:7116-7119); the twin of spin-fixed-line-after-load-acquire-reads-data
 status PTX
 note The exit compares the flag with 0, the value set after the load, so the loop exits on the initial flag and nothing synchronizes: thread 1's load of x races with thread 0's store. A decode that ran the two lines out of order would wait for 1 and call the program clean.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 x;
 decl .global .u32 flag;

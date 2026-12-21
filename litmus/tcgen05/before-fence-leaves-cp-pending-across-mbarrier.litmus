@@ -7,7 +7,7 @@ note Lifetime of Tensor Memory (ledger ln1; PTX S:41464-41465): the copier commi
 note The record's __syncthreads (bar.sync 0, every thread of the CTA) is spelled barrier.sync 0 with a count of 32 per warp that has a body here: an unlisted place runs no thread, and the count keeps the record's participating warps (written when the model judged an exit at an open round a fault, D53, since removed; a barrier with no count now waits for the launch's listed threads (`Env.ctaSize`, `weight`), so the count is kept, not needed).
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the copier synchronizes with the consumer (before-fence, release arrive on m) without waiting for its tcgen05.cp's completion, which S:41344-41346 requires, so in every run the copy's Tensor Memory write and the consumer's tcgen05.ld of lane 32's columns are unordered: a data race (S:7116-7119).
 note The copy's descriptor names the 128-byte tile with zero strides, so every row of the 128x256b copy reads the same 128 bytes where the record's 4 KiB tile has 128 distinct rows; every source word is the same pair, so the copied values, and the outcome, do not depend on that layout (the descriptor: S:39871-39935).
 block 64

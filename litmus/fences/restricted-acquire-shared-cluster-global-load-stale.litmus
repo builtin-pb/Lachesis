@@ -1,0 +1,18 @@
+name Rank 0 stores a global word, then a release.cluster flag; rank 1 reads the flag relaxed, then runs fence.acquire.sync_restrict::shared::cluster.cluster and loads the global word: the restricted acquire does not order the global load, which may read 0
+records PTX S:27046-27054, S:7172-7186, S:7116-7119
+status PTX: with .sync_restrict::shared::cluster the acquire fence's effect applies only to operations on objects in .shared::cluster (S:27052-27054), so it does not order the global load after the flag; the store and the load race (S:7116-7119), and a load that sees the flag may still read 0
+note It separates a restricted acquire fence that orders as a plain one.
+expect allowed
+program bad [race]
+grid 2
+cluster 2
+decl .global .u32 x;
+decl .global .u32 f;
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.cluster.global.u32 [f], 1;
+thread 1 0
+  ld.relaxed.cluster.global.u32 %r0, [f];
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  ld.global.u32 %r1, [x];
+reads 1 1 0

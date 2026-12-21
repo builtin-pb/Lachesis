@@ -1,0 +1,547 @@
+.version 8.8
+.target sm_103a
+.address_size 64
+
+.visible .entry k_min_nan_abs3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    min.NaN.abs.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_min_ftz_nan_abs3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    min.ftz.NaN.abs.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_max_nan_abs3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    max.NaN.abs.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_max_ftz_nan_abs3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    max.ftz.NaN.abs.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_min_abs3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    min.abs.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_min_ftz_abs3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    min.ftz.abs.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_max_abs3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    max.abs.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_max_ftz_abs3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    max.ftz.abs.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_min_nan3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    min.NaN.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_min_ftz_nan3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    min.ftz.NaN.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_max_nan3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    max.NaN.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_max_ftz_nan3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    max.ftz.NaN.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_min3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    min.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_min_ftz3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    min.ftz.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_max3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    max.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}
+
+.visible .entry k_max_ftz3_f32(.param .u64 pa, .param .u64 pb, .param .u64 pc, .param .u64 po, .param .u32 pn)
+{
+    .reg .pred %p;
+    .reg .b32 %n, %t, %c, %d;
+    .reg .b64 %a, %b, %e, %r, %off;
+    .reg .f32 %x, %y, %w, %z;
+    ld.param.u64 %a, [pa];
+    ld.param.u64 %b, [pb];
+    ld.param.u64 %e, [pc];
+    ld.param.u64 %r, [po];
+    ld.param.u32 %n, [pn];
+    cvta.to.global.u64 %a, %a;
+    cvta.to.global.u64 %b, %b;
+    cvta.to.global.u64 %e, %e;
+    cvta.to.global.u64 %r, %r;
+    mov.u32 %t, %tid.x;
+    mov.u32 %c, %ctaid.x;
+    mov.u32 %d, %ntid.x;
+    mad.lo.u32 %t, %c, %d, %t;
+    setp.ge.u32 %p, %t, %n;
+    @%p ret;
+    mul.wide.u32 %off, %t, 4;
+    add.u64 %a, %a, %off;
+    add.u64 %b, %b, %off;
+    add.u64 %e, %e, %off;
+    add.u64 %r, %r, %off;
+    ld.global.f32 %x, [%a];
+    ld.global.f32 %y, [%b];
+    ld.global.f32 %w, [%e];
+    max.ftz.f32 %z, %x, %y, %w;
+    st.global.f32 [%r], %z;
+    ret;
+}

@@ -2,7 +2,7 @@ name Reader lane's fence.proxy.async.shared::cta before a default (.release.cta)
 records T142c T424 T465c T465d; hardware/index/proxies-remote.md:5,14; ledger px2
 status HW0 cal., not delay (B300: T142c 0 of 14.8M vs 29-39 bare and 31 behind 32 squarings; H200: T465c/d 0 vs 1.43% bare, T424 0 vs 41,449 of 2,162,688 bare) · B H
 note Fenced counterpart of proxies/remote-default-arrive-unfenced-refill-overtakes. Placement kept: two-CTA cluster, rank 0 refills rank 1's tile, rank 1 loads tile, runs fence.proxy.async.shared::cta and arrives default (.release.cta) on rank 0's empty. Bad: a .release.cta remote arrive does not synchronize with another CTA (S:7099-7104), and a proxy fence orders across threads only by composing with synchronization (S:27088-27096), so rank 1's generic ld.shared and rank 0's async refill race under PTX.
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 decl .global .align 16 .u32 src0[4];

@@ -1,0 +1,38 @@
+name PTX's Table 56: the warp of each CTA of a CTA pair arrives at and waits on the cluster barrier, deallocates the pair's Tensor Memory and exits at once: no further synchronization is needed
+records PTX S:41028-41052 (Table 56 and the lines stating its verdict), S:40991-41007 (Table 55, .dealloc with .cta_group::2), S:41456-41462
+status PTX
+note PTX: "Before attempting to deallocate Tensor Memory, it suffices to ensure that there are no concurrent Tensor Memory accesses from the Peer CTA" (S:41030-41031); "Warps can immediately exit after deallocating Tensor Memory; no extra synchronization required" (S:41033).
+note Concretized: PTX's tcgen05.dealloc.2cta.sync.aligned is written tcgen05.dealloc.cta_group::2.sync.aligned.b32 with its syntax's taddr and nCols operands (S:41437). A dealloc needs a prior allocation (S:41454-41455), so each CTA's warp first allocates 32 columns with tcgen05.alloc.cta_group::2, after a cluster barrier that makes sure the peer CTA is launched (S:41554-41555), and reads the address from its own slot, as tcgen05/paired-dealloc-flag-first-no-deadlock does; the second cluster barrier and everything after it are Table 56's. One lane per CTA (block 1; the other lanes are unlisted, so not launched). Between its dealloc and its exit each warp stores 1 to its own word of out, standing for the run's end (the outcome); nothing reads out.
+note program clean: by S:41030-41033 no run hangs, faults or races; out = {1, 1} is every run's end.
+expect allowed
+program clean
+grid 2
+cluster 2
+block 1
+directive .explicitcluster
+decl .global .u32 out[2];
+local .shared .align 4 .b32 slot;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [slot], 32;
+  ld.shared.u32 %r0, [slot];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+  mov.u32 %r1, 1;
+  st.global.u32 [out], %r1;
+  exit;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [slot], 32;
+  ld.shared.u32 %r0, [slot];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+  mov.u32 %r1, 1;
+  st.global.u32 [out+4], %r1;
+  exit;
+final out = 1
+final out+4 = 1

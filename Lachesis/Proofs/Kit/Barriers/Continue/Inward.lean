@@ -141,7 +141,7 @@ theorem load (host : ℓ.Admits d) (maps : layout.Supplied ℓ)
     exact shmem.1.1.2
   obtain ⟨ps,hps,perm⟩ := bytes valid baseOk shape dim row pos
   have copy : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) sh addr (some m) (.tile cs) = some ps := by
-    simp [Env.copies,coords,hg,hd,hps,guard]
+    simp [Env.copies,coords,hg,shape.2.2.2.2,hd,hps,guard]
   obtain ⟨can,steps⟩ := issue dstVal srcVal signal lookup copy
     (fun a ha n eq => global (covered _ _ _ hps a ha n eq)) enough shmem mbOk perm
   exact ⟨can,fun r u step => ⟨member,m,found,_,ps,hps,steps r u step⟩⟩

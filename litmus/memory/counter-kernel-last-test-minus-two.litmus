@@ -3,7 +3,7 @@ records PTX's text; twin of memory/counter-kernel; T1504 (this program 0 wrong o
 status PTX
 note The change: add.s32 %r5, %r4, -1 is add.s32 %r5, %r4, -2 (`minus2`), so the thread whose atom returned 0, the first arriver, sums partial. Nothing orders the other thread's store to partial, made after it or released only to a later atom, before that load: a data race (S:7116-7119). The fault it must show: race.
 note Everything else as in memory/counter-kernel (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race]
 grid 2
 decl .global .align 4 .u32 inp[2] = {1, 2};
 decl .global .align 4 .u32 partial[2];

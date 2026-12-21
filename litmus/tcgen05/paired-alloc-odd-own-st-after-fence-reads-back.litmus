@@ -1,0 +1,52 @@
+name The odd CTA of a pair stores to its own Tensor Memory at its paired grant right after its own tcgen05.alloc.cta_group::2 and tcgen05.fence::after_thread_sync, waits, reloads, and stores the value out; then both CTAs fence, meet at the cluster barrier and free the pair: the odd CTA reads its store back
+records T1700 (this file: 7,680,000 instances; the fuzz round's paired programs tc20261220_0055 and _0058, both CTAs storing: 768,000 each)
+status HW+ · B
+note PTX: with .cta_group::2 one warp of each peer CTA performs tcgen05.alloc, the pair's columns allocated in both CTAs (S:41549-41557); tcgen05.alloc blocks until the columns are available and writes their address (S:41444-41451); the allocator's instructions are synchronous tcgen05 instructions (S:41126-41146), ordered with the thread's own tcgen05 operations (S:41118-41121), and the thread runs tcgen05.fence::after_thread_sync before its first access besides.
+note program clean (PTX): the odd CTA's store and load follow its own completed allocation in program order (S:41118-41121), the load follows the store's wait (S:41404-41405); both CTAs' accesses precede the cluster barrier (before-fence, barrier.cluster.arrive release, wait acquire, after-fence) and the paired free after it (S:41030-41033, S:41456-41462); o0 has one writer.
+note The model reads the paired grant as the even CTA's lane granting both CTAs' cells and handing the odd CTA its base through the pair's hand-over byte, relaxed at cluster scope (Model/Step.lean's allocation text, `Pair.hand`, after T1545; SURFACE row S:41549-41557), and carries the grant to the odd CTA's lane that performs the allocation with it (`Exec.Joins`, S:41551-41553; landed December 20 with the maintainers' "Land"), so the odd CTA's own store after its after-fence follows the even CTA's grant of its cells. `evtchk` at b3d24d5349 (merge of reset ccf83589cc) gives UNDECIDED: no fault found in 64 of 64 programs (program bound, 176 s), the outcome admitted, unchecked (a grant's cells the search's program trims); `Tests/Pair.lean`'s `alloc_own_st_joins` finds no fault in this shape. Before `Joins` the store raced the even CTA's grant and could precede it (`bad [race]`); the paired programs in `litmus/tcgen05/` put a cluster barrier between the allocation and the first access, so none met this.
+expect allowed
+program clean
+grid 2
+cluster 2
+directive .explicitcluster
+block 32
+decl .global .align 4 .u32 o0;
+local .shared .align 4 .b32 sa;
+thread 0 0
+  mov.u32 %r31, %tid.x;
+  and.b32 %r31, %r31, 31;
+  setp.eq.u32 %p15, %r31, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sa], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [sa];
+  tcgen05.fence::before_thread_sync;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+  tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+thread 1 0
+  mov.u32 %r31, %tid.x;
+  and.b32 %r31, %r31, 31;
+  setp.eq.u32 %p15, %r31, 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sa], 32;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [sa];
+  mov.u32 %r6, 0xd0d00fd;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r6};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r7}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  mov.u64 %rd20, o0;
+  @%p15 st.global.u32 [%rd20], %r7;
+  tcgen05.fence::before_thread_sync;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+  tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+final o0 = 218956029

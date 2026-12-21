@@ -2,7 +2,7 @@ name 2-lane ldmatrix.x1.trans with absent supplier lanes 2..3 faults as undefine
 records PTX S:34854-34863, S:34886-34956
 status PTX S:34862-34863, S:34887 (absent supplier lane faults after syncEvs via Env.matrixCells none -> s' = none, as D-SH does)
 note In block 2 (lanes 0 and 1 only), lane 1 zeroes [tile+0..7], synchronizes with bar.warp.sync 0xffffffff, and both lanes execute ldmatrix.sync.aligned.m8n8.x1.trans.shared.b16 {%r4}, [%r3] with lane 0 storing %r4 to out0. Under .trans, lane 1 (g = 0, c = 2, 3) maps via matrixCoord to supplier lanes q = 2 and q = 3, which are absent from the launch; Env.matrixCells returns none and meetStep faults lane 1 (Prog.Undefined), judging the program bad [undefined].
-expect bad
+expect bad [undefined]
 block 2
 decl .global .u32 out0;
 local .shared .align 16 .b8 tile[128];

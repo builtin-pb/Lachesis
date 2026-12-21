@@ -2,7 +2,7 @@ name Supplier lane 10 offering misaligned tileB+2 on stmatrix.x2 is undefined
 records PTX S:34897-34924, S:35154-35175
 status PTX S:35154-35175 (supplier threads 8..15 provide matrix 1 row addresses, which must be 16-byte aligned)
 note Four listed lanes {0, 2, 8, 10} in block 32 (closed under l -> {l/4, 8 + l/4} for non-.trans .x2): lanes 0 and 2 supply 16-byte-aligned tileA + 16*lane, lane 8 supplies tileB + 0, and supplier lane 10 (8 <= 10 < 16) supplies misaligned tileB + 2 (2-byte aligned, not 16-byte aligned) to stmatrix.sync.aligned.m8n8.x2.shared.b16. Bad [undefined], separating 8*n <= q from 8 <= q in Env.matrixOk.
-expect bad
+expect bad [undefined]
 block 32
 decl .global .u32 out0;
 local .shared .align 16 .b8 tileA[128];

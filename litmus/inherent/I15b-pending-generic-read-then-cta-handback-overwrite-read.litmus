@@ -4,7 +4,7 @@ status HW+ B H; PTX: racy
 note Census I15. Pair: the reader's access (a bulk read whose completion its thread observed in I15a, a pending generic load in I15b); the handback (a default .release.cta remote arrive, the peer's default .acquire.cta wait loop, then st.shared::cluster) is the same. PTX's causality orders neither (the scopes exclude each other's CTA); the machines order the completed read only. Kernel: the .cta-scoped remote handbacks K:c70-blackwell-gemm:1995 and :3174-3175 (mapa, mbarrier.arrive.shared::cluster), and K:c70-blackwell-gemm:5277-5286 (wait::ld, before-fence, mapa and a default remote arrive to the TMEM-empty barrier), and across CTAs K:m1-cluster-multicast:299-300.
 note Reductions from T691 test-b arm C (ld.shared, then mbarrier.arrive.release.cta.shared::cluster in one asm block): one thread per CTA reads one word, where the record's 32 lanes read 32-way bank-conflicted words while seven flood warps keep the loads pending; the default arrive is the record's .release.cta; I15a's f32 payload (1.0 overwritten by 2.0) replaces the record's trial counters, and its per-trial rounds are one opening and one closing cluster round.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the remote arrive (default .release.cta) and rank 0's wait loop (default .acquire.cta) have scopes excluding each other's CTA, so they are not morally strong and do not synchronize (S:7097-7108, S:7278-7280); in every run rank 1's ld.shared of s and rank 0's later st.shared::cluster to s conflict unordered: a data race (S:7116-7119).
 grid 2
 cluster 2

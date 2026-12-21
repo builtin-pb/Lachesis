@@ -1,0 +1,22 @@
+name A thread stores a shared stage and releases a flag, and only then runs the restricted proxy release; its peer acquires the flag, runs the restricted proxy acquire and bulk-copies the stage out: the proxy release synchronizes with nothing, so the pair crosses nothing and the store races the copy's read
+records PTX S:27046-27054, S:27078-27096, S:27104-27106
+status PTX: a .release proxy fence orders across proxies only by forming a release sequence that synchronizes with an acquire sequence containing the .acquire proxy fence (S:27104-27106); no write follows this one, and the flag's release orders the store in the generic proxy only (S:27078-27096), so the generic store and the async-proxy read of the stage race
+note It separates a proxy pair whose release need not synchronize with its acquire.
+expect bad [race]
+block 2
+decl .global .align 16 .u32 dst[4];
+decl .global .u32 f;
+local .shared .align 16 .u32 stage[4];
+thread 0 0
+  st.shared.v4.u32 [stage], {1, 1, 1, 1};
+  st.release.cta.global.u32 [f], 1;
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+thread 0 1
+  L:
+  ld.acquire.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;

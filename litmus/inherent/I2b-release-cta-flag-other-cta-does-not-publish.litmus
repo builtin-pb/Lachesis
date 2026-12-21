@@ -2,7 +2,7 @@ name a check I2b (scope inclusion): a .cta release flag observed by a .gpu acqui
 records PTX S:7099-7108, S:7116-7119 (a data race: not morally strong, not causally ordered); ledger RS-a-8 (publication by the releaser's scope alone: refuted), qy5 (st.release.cta for an observer in another CTA: refuted HW B H, T391d)
 status PTX (racy); HW+ B H for the .cta release to another CTA (qy5)
 note Census I2. Pair: I2a. The load of data runs only when flag reads 1, so the .release.gpu twin is clean while this .release.cta store races across CTAs (S:7099-7108, S:7116-7119).
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 data;
 decl .global .u32 flag;

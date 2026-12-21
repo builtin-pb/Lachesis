@@ -86,12 +86,11 @@ theorem units_bound {x k} (h : nUnits x = some k) : 0 < k ∧ 32 * k ≤ 512 := 
   · cases h
 
 variable {ls : List Loc} {n : Nat} in
-theorem tcCells {sh a h} (e : (ℓ.env d c t).tcCells sh n a h = some ls) :
-    ls.length = n ∧ ∀ l ∈ ls, Data (.sp .tmem) l := by
+theorem tcCells {sh pk a h} (e : (ℓ.env d c t).tcCells sh pk n a h = some ls) :
+    ∀ l ∈ ls, Data (.sp .tmem) l := by
   unfold Env.tcCells at e
-  refine ⟨(mapM_getElem? e).1.trans List.length_range,fun l hl => ?_⟩
+  intro l hl
   obtain ⟨i,_,hi⟩ := mapM_mem e l hl
-  dsimp only at hi
   split at hi
   · exact locate hi
   · cases hi
@@ -147,6 +146,26 @@ theorem Frame.span (geo : Frame ℓ d) (valid : c < ℓ.nctas) {m n a}
     intro r hr i hi s hs j hj he
     simp only [List.mem_range] at hr hi hs hj
     exact placed_cell (by omega) (by omega) (by omega) (by omega) (not_not.mp he)
+  have e := mapped (p := id) (P := CellAt c) h (by simpa using nd)
+    (fun _ _ _ _ _ ha hb => geo.injective valid ha hb) (fun _ _ _ hl => at_cell hl)
+  exact ⟨e.1,e.2.2⟩
+
+/-- A copy of a `tcgen05.cp` reaches distinct cells of its CTA (`CpShape.lane`). -/
+theorem Frame.cpCells (geo : Frame ℓ d) (valid : c < ℓ.nctas) {sh : CpShape} {q a}
+    (hq : q ∈ sh.copies)
+    (h : (sh.words.map fun (r, j) => tmemAt a (sh.lane q r) j).mapM ((ℓ.env d c t).locate (.sp .tmem) 1) = some ls) :
+    ls.Nodup ∧ ∀ l ∈ ls, CellAt c l := by
+  simp only [CpShape.copies, List.mem_range] at hq
+  have nd : (sh.words.map fun (r, j) => tmemAt a (sh.lane q r) j).Nodup := by
+    simp only [CpShape.words, List.map_flatMap, List.map_map]
+    apply grid List.nodup_range List.nodup_range
+    intro r hr i hi s hs j hj he
+    simp only [List.mem_range] at hr hi hs hj
+    have hl : sh.lane q r < 128 ∧ sh.lane q s < 128 ∧ i < 512 ∧ j < 512 := by
+      cases sh <;> simp only [CpShape.rows, CpShape.cols, CpShape.lane] at hq hr hi hs hj ⊢ <;> omega
+    obtain ⟨e, rfl⟩ := placed_cell hl.1 hl.2.2.1 hl.2.1 hl.2.2.2 (not_not.mp he)
+    refine ⟨?_, rfl⟩
+    cases sh <;> simp only [CpShape.rows, CpShape.lane] at hq hr hs e <;> omega
   have e := mapped (p := id) (P := CellAt c) h (by simpa using nd)
     (fun _ _ _ _ _ ha hb => geo.injective valid ha hb) (fun _ _ _ hl => at_cell hl)
   exact ⟨e.1,e.2.2⟩

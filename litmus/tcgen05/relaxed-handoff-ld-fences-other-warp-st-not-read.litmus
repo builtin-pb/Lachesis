@@ -1,0 +1,41 @@
+name PTX's canonical pattern 4 (non-pipelined instructions, different threads), example 1 without its MMA: warp 0's tcgen05.ld, completed by wait::ld, then the before-fence and a relaxed.cluster arrive; warp 4's relaxed.cluster wait loop, after-fence and tcgen05.st overwriting the cell never reach the load
+records PTX S:41343-41361 (pattern 4, example 1: tcgen05.ld, wait::ld, before-fence, relaxed arrive; relaxed wait loop, after-fence, the next tcgen05 operation), S:41254-41265 (the fences compose with morally strong mbarrier operations to order tcgen05 operations across threads), S:42140-42141 (wait::ld)
+status PTX
+note PTX's consumer is a tcgen05.mma writing the loaded cells; here a tcgen05.st overwrites the cell. The arrive and the wait are relaxed, so no release pattern orders the load: only tcgen05's own synchronization does (S:41254-41265).
+note Concretized: two warps, one launched lane each (block 160; thread 0 0 in warp 0, thread 0 128 in warp 4, which reaches the same Tensor Memory lanes 0-31, S:41648-41672). Warp 0 initializes a count-1 mbarrier and allocates all 512 columns (granted at column 0, so the address is the immediate 0), with tcgen05.fence::after_thread_sync before its first access (PTX and the model order the allocation before the thread's later tcgen05 instructions without it, S:41118-41121, `Exec.tcgen05`; D-TW, retired December 20, did not); barrier.sync 0 orders the initialization and the grant before warp 4's use. Before the example, warp 0 stores 3 to lane 0, column 0 and loads it back after wait::st (PTX's pattern 2, example 1), so its load reads a written value. PTX's "mbarrier.arrive.relaxed.cluster" and "mbarrier.try_wait.relaxed.cluster // loop until success" are written mbarrier.arrive.relaxed.cluster.shared::cta.b64 and mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 on phase 0 in a loop. Warp 4 stores 7 to the cell. Added after the example: warp 0 stores its loaded value to out; warp 4 completes its store (wait::st), fences and frees the columns.
+note Outcome: out = 7, warp 0's load reading warp 4's later store.
+expect forbidden
+program clean
+note program clean (PTX): the grant and the initialization precede their uses through barrier.sync 0 and the after-fences; warp 0's store completes before its load (S:42137-42138); the load completes (wait::ld) before the before-fence and the arrive, which the wait loop observes before the after-fence and warp 4's store (S:41343-41361, S:41254-41265); the same hand-off carries warp 0's accesses to warp 4's dealloc, and warp 4's store completes before its before-fence and the dealloc (S:41118-41121, S:41464-41465); out has one writer.
+block 160
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::after_thread_sync;
+  barrier.sync 0;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 3;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  mbarrier.arrive.relaxed.cluster.shared::cta.b64 _, [bar];
+  st.global.u32 [out], %r2;
+thread 0 128
+  barrier.sync 0;
+  mov.u32 %r0, 0;
+  LB:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LB;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r3, 7;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+final out = 7
+values 0 3 7

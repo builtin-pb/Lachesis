@@ -1,0 +1,25 @@
+name bar's second example: a fixed number of cooperating threads (CNT1 = 8*12 = 96) write their results, bar.cta.sync 1, CNT1 waits for them, then each reads the others' results; a read after the barrier never misses another warp's store
+records PTX S:26795-26801 (the example), S:26691-26700 (operand b, the participating thread count, a multiple of the warp size), S:26712-26722
+status PTX
+note PTX: "#define CNT1 (8*12) // Number of cooperating threads", "bar.cta.sync  1, CNT1; // arrive, wait for others to arrive", "ld.shared r2,[r3];     // use shared results from other threads" (S:26797-26801).
+note Simplifications: the 96 cooperating threads are three warps (block 96); lane 0 of each runs (the other lanes are not launched and act as exited, Tools/Runner.lean). Each stores its result (1, 2, 3) to its own word of res; warp 0's lane loads warp 2's word. CNT1 is written as its value 96.
+note Outcome: thread 0's load returns 0, a value warp 2 never stored (res starts as leftover shared contents); PTX requires 3.
+expect forbidden
+program clean
+note Program clean (PTX): every store precedes the barrier and the load follows it (S:26712-26722).
+block 96
+local .shared .align 4 .u32 res[3];
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.u32 [res], %r1;
+  bar.cta.sync 1, 96;
+  ld.shared.u32 %r2, [res+8];
+thread 0 32
+  mov.u32 %r1, 2;
+  st.shared.u32 [res+4], %r1;
+  bar.cta.sync 1, 96;
+thread 0 64
+  mov.u32 %r1, 3;
+  st.shared.u32 [res+8], %r1;
+  bar.cta.sync 1, 96;
+reads 0 0

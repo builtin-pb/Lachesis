@@ -50,7 +50,7 @@ def argOf (env : Env Reg L) (s : TState Reg) : Instr Reg → Option Nat
     pure (Nat.pair n t)
   | .relinquish => some 0
   | .shfl _ _ _ a .. => (s.val env a).map (· % 2 ^ 32)
-  | .tcLd _ _ t o _ | .tcSt _ t o _ _ => (s.val env t).map fun v => (v + o) % 2 ^ 32
+  | .tcLd _ _ _ t o _ | .tcSt _ _ t o _ _ => (s.val env t).map fun v => (v + o) % 2 ^ 32
   | .cpFenceProxy d a => do pure (cat 64 (← s.val env d) (← s.val env a))
   | _ => none
 

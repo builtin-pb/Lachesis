@@ -4,7 +4,7 @@ status HW0 B H (an order from hardware); PTX: racy (no morally strong pair)
 note Census I15. Pair: the reader's access (a bulk read whose completion its thread observed in I15a, a pending generic load in I15b); the handback (a default .release.cta remote arrive, the peer's default .acquire.cta wait loop, then st.shared::cluster) is the same. PTX's causality orders neither (the scopes exclude each other's CTA); the machines order the completed read only. Kernel: the .cta-scoped remote handbacks K:c70-blackwell-gemm:1995 and :3174-3175 (mapa, mbarrier.arrive.shared::cluster), and K:c70-blackwell-gemm:5277-5286 (wait::ld, before-fence, mapa and a default remote arrive to the TMEM-empty barrier), and across CTAs K:m1-cluster-multicast:299-300.
 note Substitutions: the records' completed reads are bulk stores and DSMEM copies (T403, T507, T5015) and their writers' overwrites their own; here the completed read is a bulk reduction's (add.f32, completed by wait_group.read 0) and the overwrite a generic st.shared::cluster, a combination no record ran; unseen holds until one does.
 expect unseen
-program bad
+program bad [race]
 note Program bad (PTX): the remote arrive (default .release.cta) and rank 0's wait loop (default .acquire.cta) have scopes excluding each other's CTA, so they are not morally strong and do not synchronize (S:7097-7108, S:7278-7280); in every run rank 1's bulk reduction read of s (async proxy) and rank 0's later st.shared::cluster to s conflict unordered: a data race (S:7116-7119).
 grid 2
 cluster 2

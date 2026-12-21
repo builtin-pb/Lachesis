@@ -4,7 +4,7 @@ status HW0 cal. (never stale) · B H
 note One lane: cp.async.cg of a 16-byte row (the record's 64 per 1 KiB row cut to one), commit_group and wait_group 0, then cp.async.bulk of the stage to global.
 note The stage is primed with 2s made async-visible first (st.shared, fence.proxy.async.shared::cta), and dst starts at the canary 7, so dst word 0 = 2 needs a completed bulk store that read the stage's old bytes.
 note Bad: cp.async is a weak write in the generic proxy (S:20910-20911) and the bulk store reads the stage in the async proxy (S:20834-20835) with no proxy fence between them (S:20837-20839), a race. Outcome shown: dst word 0 = 2, the stale read the race permits (never observed).
-expect bad
+expect bad [race]
 block 1
 decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
 decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};

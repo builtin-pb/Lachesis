@@ -3,13 +3,14 @@
 two to four), with its inputs; for each form a single-entry PTX module for the GPU, its input rows, and, per input row
 and machine result, a single-thread litmus file for the model.
 
-    gen.py forms OUT [--seed S] [--rand N] [--chains K] [--family all|kernel|every|bits|hwforms]
+    gen.py forms OUT [--seed S] [--rand N] [--chains K] [--family all|kernel|every|bits|hwforms|hwforms2]
         writes OUT/forms.json, OUT/ptx/<id>.ptx (one entry `probe`) and OUT/in/<id>.bin (rows of 8-byte slots,
         little-endian, one slot per source), and OUT/manifest.tsv (id, rows, input slots, output slots). `--family
         kernel`: the central kernels' register computations with an immediate operand instead (`kernel_forms`);
         `every`: both; `bits`: `popc`, `clz`, `shf`, `prmt` (`bit_forms`); `hwforms`: integer `abs`, `dp4a`,
         `dp2a`, the 6-bit float conversions, `ue8m0x2` to `bf16x2`, stochastic rounding `cvt.rs` and four float
-        spellings (`hwforms_forms`). Every family carries the controls.
+        spellings (`hwforms_forms`); `hwforms2`: `cvt.pack.sat`, `set`/`setp` on `.bf16x2` and `.f16x2`, `cvt` to
+        `.tf32` and the scaled `cvt` to `.bf16x2` (`hwforms2_forms`). Every family carries the controls.
     gen.py litmus OUT RESULTS... LITDIR
         RESULTS: directories of <id>.out files (rows of 8-byte output slots, as the harness writes). Writes one litmus
         file per distinct (form, row, result) into LITDIR, its twin `<name>.x.litmus` with every result's bit 0 flipped
@@ -653,6 +654,125 @@ def hwforms_forms(rng):
     return F
 
 
+
+def hwforms2_forms(rng):
+    """TRIHWFORMS2's forms: `cvt.pack.sat` to every narrow integer type from `.s32` around each type's range;
+    `set` and `setp` comparing `.bf16x2` and `.f16x2` at every comparison and destination type, both halves crossed
+    over each format's edges; `cvt` to `.tf32` from `.f32` in every mode and modifier on values whose 13 dropped bits
+    sit at, below and above the tie; and `cvt.rn.scaled::n2::ue8m0.bf16x2` from the 8-, 6- and 4-bit pairs with
+    `.relu` and `.satfinite`, every source code crossed with edge scale codes, and unscaled."""
+    F = []
+    r = rng.r
+    # cvt.pack.sat: a and b around every type's range, c random
+    E = set()
+    for v in (0, 1, 2, 3, 7, 8, 15, 16, 126, 127, 128, 129, 254, 255, 256, 32766, 32767, 32768, 65535, 65536,
+              0x7fffffff, 0x7ffffffe):
+        E |= {v & 0xffffffff, (-v) & 0xffffffff, (-v - 1) & 0xffffffff}
+    E = sorted(E)
+    cs = [0, 0xffffffff, 0x12345678, 0x80000001]
+    prow = [[a, b, cs[(i * 7 + j) % 4] if (i + j) % 3 else r.getrandbits(32)] for i, a in enumerate(E)
+            for j, b in enumerate(E)]
+    prow += [[rng.val(32), rng.val(32), r.getrandbits(32)] for _ in range(1024)]
+    for t in ('s8', 'u8', 's4', 'u4', 's2', 'u2'):
+        f = Form(f"cvt.pack.sat.{t}.s32.b32", 'pack', [f"cvt.pack.sat.{t}.s32.b32 %r5, %r1, %r2, %r3;"],
+                 [('%r1', 'val', 32), ('%r2', 'val', 32), ('%r3', 'val', 32)], [('%r5', 'r')])
+        f.rows = prow
+        F.append(f)
+    for t in ('s16', 'u16'):
+        f = Form(f"cvt.pack.sat.{t}.s32", 'pack', [f"cvt.pack.sat.{t}.s32 %r5, %r1, %r2;"],
+                 [('%r1', 'val', 32), ('%r2', 'val', 32)], [('%r5', 'r')])
+        f.rows = [x[:2] for x in prow]
+        F.append(f)
+    # set and setp on packed halves: the edge cross product in the low halves and, shifted, in the high ones
+    cmps = ['eq', 'ne', 'lt', 'le', 'gt', 'ge', 'equ', 'neu', 'ltu', 'leu', 'gtu', 'geu', 'num', 'nan']
+    for fmt in ('bf16', 'f16'):
+        es = fedges(fmt)
+        pairs = [(x, y) for x in es for y in es]
+        n = len(pairs)
+        rows = [[pairs[i][0] | pairs[(i * 5 + 3) % n][0] << 16, pairs[i][1] | pairs[(i * 5 + 3) % n][1] << 16]
+                for i in range(n)]
+        rows += [[a, a] for a, _ in rows[:200]] + [[a, a ^ 0x80008000] for a, _ in rows[:200]]
+        rows += [[rng.fcls(fmt + 'x2'), rng.fcls(fmt + 'x2')] for _ in range(512)]
+        x2 = fmt + 'x2'
+        ftzs = ['', '.ftz'] if fmt == 'f16' else ['']
+        for c in cmps:
+            for fz in ftzs:
+                for dt in ('u32', 's32', x2):
+                    f = Form(f"set.{c}{fz}.{dt}.{x2}", 'setx2', [f"set.{c}{fz}.{dt}.{x2} %r5, %r1, %r2;"],
+                             [('%r1', 'val', 32), ('%r2', 'val', 32)], [('%r5', 'r')])
+                    f.rows = rows
+                    F.append(f)
+                f = Form(f"setp.{c}{fz}.{x2}", 'setx2', [f"setp.{c}{fz}.{x2} %p5|%p6, %r1, %r2;"],
+                         [('%r1', 'val', 32), ('%r2', 'val', 32)], [('%p5', 'p'), ('%p6', 'p')])
+                f.rows = rows
+                F.append(f)
+        prows = [x + [i % 2] for i, x in enumerate(rows)]
+        for line in (f"set.lt.and.s32.{x2} %r5, %r1, %r2, %p1;", f"set.equ.xor.{x2}.{x2} %r5, %r1, %r2, !%p1;",
+                     f"set.gt.or.u32.{x2} %r5, %r1, %r2, %p1;"):
+            f = Form(line.split()[0], 'setx2', [line], [('%r1', 'val', 32), ('%r2', 'val', 32), ('%p1', 'pred', 1)],
+                     [('%r5', 'r')])
+            f.rows = prows
+            F.append(f)
+        f = Form(f"setp.ltu.or.{x2}", 'setx2', [f"setp.ltu.or.{x2} %p5|%p6, %r1, %r2, !%p1;"],
+                 [('%r1', 'val', 32), ('%r2', 'val', 32), ('%p1', 'pred', 1)], [('%p5', 'p'), ('%p6', 'p')])
+        f.rows = prows
+        F.append(f)
+    # cvt to tf32: the 13 dropped bits at, below and above the tie, kept bit even and odd, every binade's edge
+    lows = [0, 1, 0xfff, 0x1000, 0x1001, 0x1fff, 0x0800, 0x17ff]
+    xs = set(fedges('f32'))
+    for ex in list(range(0, 4)) + list(range(110, 140)) + list(range(250, 255)):
+        for _ in range(3):
+            top = r.getrandbits(10)
+            for lo in lows:
+                for sg in (0, 1):
+                    xs.add(sg << 31 | ex << 23 | top << 13 | lo)
+    for top in (0, 1, 0x3fe, 0x3ff):
+        for lo in lows:
+            xs |= {254 << 23 | top << 13 | lo, 1 << 31 | 254 << 23 | top << 13 | lo, top << 13 | lo}
+    xs |= {0x7f800000 | v for v in (1, 0xfff, 0x1000, 0x1fff, 0x2000, 0x400000, 0x7fffff)}
+    xs |= {0xff800000 | v for v in (1, 0x1000, 0x400000)}
+    xs |= {r.getrandbits(32) for _ in range(1024)}
+    trows = [[x] for x in sorted(xs)]
+    for md in ('rn', 'rz'):
+        for q in ('', '.satfinite', '.relu', '.satfinite.relu'):
+            f = Form(f"cvt.{md}{q}.tf32.f32", 'tf32', [f"cvt.{md}{q}.tf32.f32 %r5, %r1;"], [('%r1', 'f32', 32)],
+                     [('%r5', 'r')])
+            f.rows = trows
+            F.append(f)
+    for q in ('', '.satfinite'):
+        f = Form(f"cvt.rna{q}.tf32.f32", 'tf32', [f"cvt.rna{q}.tf32.f32 %r5, %r1;"], [('%r1', 'f32', 32)],
+                 [('%r5', 'r')])
+        f.rows = trows
+        F.append(f)
+    # scaled up-conversion to bf16x2: every source code, each half's scale an edge code or random
+    sc = [0, 1, 2, 0x3f, 0x70, 0x7e, 0x7f, 0x80, 0x81, 0x8f, 0xc0, 0xf0, 0xfd, 0xfe, 0xff]
+    # (`.e2m1x2` takes a `.b8` source, S:19646, which the harness's registers do not hold)
+    for src, w in (('e4m3x2', 16), ('e5m2x2', 16), ('e2m3x2', 16), ('e3m2x2', 16)):
+        codes = range(1 << w)
+        rows = []
+        for i, a in enumerate(codes):
+            for k in range(1):
+                lo = sc[(i * 7 + 3 * k) % len(sc)] if (i + k) % 4 else r.getrandbits(8)
+                hi = sc[(i * 11 + 5 * k + 1) % len(sc)] if (i + k) % 5 else r.getrandbits(8)
+                rows.append([a, lo | hi << 8])
+        for s in range(256):
+            for _ in range(8):
+                rows.append([r.getrandbits(w), s | r.choice(sc + [r.getrandbits(8)]) << 8])
+                rows.append([r.getrandbits(w), s << 8 | r.choice(sc + [r.getrandbits(8)])])
+        for q in ('', '.relu', '.satfinite', '.relu.satfinite'):
+            line = f"cvt.rn{q}.scaled::n2::ue8m0.bf16x2.{src} %r5, %rs1, %rs2;"
+            f = Form(f"cvt.rn{q}.scaled.bf16x2.{src}", 'scaled', [line], [('%rs1', 'val', 16), ('%rs2', 'val', 16)],
+                     [('%r5', 'r')])
+            f.rows = rows
+            f.version = '9.2'
+            F.append(f)
+        f = Form(f"cvt.rn.bf16x2.{src}", 'scaled', [f"cvt.rn.bf16x2.{src} %r5, %rs1;"], [('%rs1', 'val', 16)],
+                 [('%r5', 'r')])
+        f.rows = [[a] for a in codes]
+        f.version = '9.2'
+        F.append(f)
+    return F
+
 COMPUTE = ('add', 'sub', 'mul', 'mad', 'div', 'rem', 'min', 'max', 'neg', 'abs', 'and', 'or', 'xor', 'not', 'shl', 'shr',
            'bfe', 'bfi', 'brev', 'bfind', 'lop3', 'setp', 'selp', 'set', 'cvt', 'mov', 'fma', 'rcp')
 IMM = re.compile(r'^-?(0[xX][0-9a-fA-F]+|0[fFdD][0-9a-fA-F]+|\d+)$')
@@ -908,6 +1028,8 @@ def all_forms(seed, chains, family='all'):
         F = bit_forms() + [by[orig] for orig, _ in CONTROLS[:7]]
     elif family == 'hwforms':
         F = hwforms_forms(Rng(seed * 7919 + 5)) + [by[orig] for orig, _ in CONTROLS[:7]]
+    elif family == 'hwforms2':
+        F = hwforms2_forms(Rng(seed * 7919 + 7)) + [by[orig] for orig, _ in CONTROLS[:7]]
     ids = {f.id for f in F}
     for orig, line in CONTROLS:
         if orig not in ids:

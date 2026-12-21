@@ -56,10 +56,11 @@ theorem AluOp.lanes_flt_one (o : Float.Arith) (f : Float.Fmt) (m : Float.Mode) (
        f.round m ftz false (if sat then x.sat else x)]) := by
   simp [AluOp.lanes, List.range_one]
 
-/-- PTX gives a one-element floating-point computation its `AluOp.apply` value (where `f.canon` is an `f.bits`-bit NaN
-of `f`): the rounded value, or `f.canon` where PTX leaves the NaN open. -/
+/-- PTX gives a one-element floating-point computation its `AluOp.apply` value (where `f.canon * 2 ^ f.low`, the
+canonical NaN above the format's low bits, is an `f.bits`-bit NaN of `f`): the rounded value, or that NaN where PTX
+leaves the NaN open. -/
 theorem AluOp.gives_flt_apply (o : Float.Arith) {f : Float.Fmt} (m : Float.Mode) (ftz sat : Bool) (xs : List Nat)
-    (hc : f.canon < 2 ^ f.bits ∧ (f.model f.canon).isNaN = true) :
+    (hc : f.canon * 2 ^ f.low < 2 ^ f.bits ∧ (f.model (f.canon * 2 ^ f.low)).isNaN = true) :
     (AluOp.flt o f 1 m ftz sat).gives xs ((AluOp.flt o f 1 m ftz sat).apply xs) = true := by
   have hl := AluOp.lanes_flt_one o f m ftz sat xs
   generalize (let x := o.eval m (xs.map (f.ex ftz))
@@ -110,16 +111,17 @@ theorem Float.f32_round_lt {m : Float.Mode} {ftz sf : Bool} {x : Float.Ex} {r : 
   have hs : ∀ neg, Float.f32.sign neg ≤ 2 ^ 31 := by intro neg; cases neg <;> decide
   have hm : Float.f32.maxFin = 0x7F7FFFFF := by decide
   have hi : ∀ neg, Float.f32.inf neg = some (Float.f32.sign neg + 0x7F800000) := by intro neg; cases neg <;> decide
+  have hl : Float.f32.low = 0 := rfl
   cases x with
   | nan c =>
-    cases c <;> simp [Float.Fmt.round, show Float.f32.supportsNaN = true by decide] at h; rw [← h]; decide
+    cases c <;> simp [Float.Fmt.round, show Float.f32.supportsNaN = true by decide, hl] at h; rw [← h]; decide
   | inf neg =>
     have := hs neg
-    simp only [Float.Fmt.round, hi, hm] at h
+    simp only [Float.Fmt.round, hi, hm, hl, pow_zero, mul_one, Option.map_id'] at h
     split at h <;> (simp only [Option.some.injEq] at h; omega)
   | num neg n d q =>
     have := hs neg
-    simp only [Float.Fmt.round, hi, hm] at h
+    simp only [Float.Fmt.round, hi, hm, hl, pow_zero, mul_one, Option.map_id'] at h
     split_ifs at h <;> (simp only [Option.some.injEq] at h; omega)
 
 /-- Every value PTX gives a one-element `.f32` computation has 32 bits. -/
@@ -367,16 +369,16 @@ theorem mmaStep_cases {s s' : TState R} {k : MmaKind} {d a b i en : Src R} {o : 
 /-- A Tensor Memory address with only the column offset. -/
 theorem tmemAt_zero_row (a o : Nat) : tmemAt a 0 o = (a + o) % 2 ^ 32 := rfl
 
-/-- **A `tcgen05.ld`'s step, read**: the cells at its address, the values it takes (one 4-byte number each), and its
-issue and rendezvous (`tcIssue`) with the unit reading them. -/
-theorem tcLdStep_cases {s s' : TState R} {sh : TcShape} {ds : List R} {t : Src R} {o : Nat}
+/-- **A `tcgen05.ld`'s step, read**: the cells at its address, the values it takes (one 4-byte number for each cell),
+and its issue and rendezvous (`tcIssue`) with the unit reading them. -/
+theorem tcLdStep_cases {s s' : TState R} {sh : TcShape} {pk : Bool} {ds : List R} {t : Src R} {o : Nat}
     {h : Nat} {mt : Meet} {cs : List (Val × Nat)} {r : StepOut L}
-    (hv : Instr.step env s (.tcLd sh ds t o h) (mt, cs) = some (r, s')) :
-    ∃ a, s.val env t = some a ∧ ∃ ls, env.tcCells sh ds.length ((a + o) % 2 ^ 32) h = some ls ∧
-      cs.length = ds.length ∧ (∀ c ∈ cs, Loaded 4 c.1 c.2) ∧
-      tcIssue env s (.tcLd sh ds t o h) ((a + o) % 2 ^ 32) mt .tcLd
-        ((ls.zip cs).map fun (l, v, _) => ⟨[l], .read .weak (.feed .tmem) v⟩) ((ds.zip cs).foldl (fun t (d, _, n) => t.set d n) s) =
-        some (r, s') := by
+    (hv : Instr.step env s (.tcLd sh pk ds t o h) (mt, cs) = some (r, s')) :
+    ∃ a, s.val env t = some a ∧ ∃ ls, env.tcCells sh pk ds.length ((a + o) % 2 ^ 32) h = some ls ∧
+      cs.length = ls.length ∧ (∀ c ∈ cs, Loaded 4 c.1 c.2) ∧
+      tcIssue env s (.tcLd sh pk ds t o h) ((a + o) % 2 ^ 32) mt .tcLd
+        ((ls.zip cs).map fun (l, v, _) => ⟨[l], .read .weak (.feed .tmem) v⟩)
+        ((ds.zip (tcPack pk (cs.map (·.2)))).foldl (fun t (d, n) => t.set d n) s) = some (r, s') := by
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at hv
   obtain ⟨a, ha, ls, hls, x, hg, hv⟩ := hv
   simp only [guard] at hg
@@ -421,14 +423,14 @@ theorem tcStep_some {s : TState R} {i : Instr R} {x : Nat} {mt : Meet} {rest : U
     simp only [Option.bind_eq_bind, Option.bind_some, List.nil_append]
     exact meetStep_some hm hfull hok
 
-/-- **A `tcgen05.ld`'s step, given**: its address register `a`, its cells, a 4-byte number for each register, the
+/-- **A `tcgen05.ld`'s step, given**: its address register `a`, its cells, a 4-byte number for each cell, the
 meeting's checks holding at its address. -/
-theorem tcLdStep_some {s : TState R} {sh : TcShape} {ds : List R} {t : Src R} {o h a : Nat} {mt : Meet}
+theorem tcLdStep_some {s : TState R} {sh : TcShape} {pk : Bool} {ds : List R} {t : Src R} {o h a : Nat} {mt : Meet}
     {cs : List (Val × Nat)} {ls : List L} (ht : s.val env t = some a)
-    (hls : env.tcCells sh ds.length ((a + o) % 2 ^ 32) h = some ls)
-    (hcs : cs.length = ds.length) (hL : ∀ c ∈ cs, Loaded 4 c.1 c.2)
+    (hls : env.tcCells sh pk ds.length ((a + o) % 2 ^ 32) h = some ls)
+    (hcs : cs.length = ls.length) (hL : ∀ c ∈ cs, Loaded 4 c.1 c.2)
     (hok : (MeetOk s mt.1 && ArgOk ((a + o) % 2 ^ 32) mt.1) = true) :
-    ∃ s', Instr.step env s (.tcLd sh ds t o h) (mt, cs) =
+    ∃ s', Instr.step env s (.tcLd sh pk ds t o h) (mt, cs) =
       some (⟨[.issue .tcLd] :: syncEvs env s ((a + o) % 2 ^ 32) false mt,
         [(ls.zip cs).map fun (l, v, _) => ⟨[l], .read .weak (.feed .tmem) v⟩]⟩, s') := by
   simp only [Instr.step, Option.bind_eq_bind, ht, tmemAt_zero_row, hls, Option.bind_some, guard]

@@ -6,7 +6,7 @@ note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes 
 note The copy's descriptor names the 128-byte tile with zero strides, so every row of the 128x256b copy reads the same 128 bytes where the record's 4 KiB tile has 128 distinct rows; every source word is the same pair, so the copied values, and the outcome, do not depend on that layout (the descriptor: S:39871-39935).
 note The loading warp is warp 1, whose lanes of Tensor Memory are 32 to 63 (PTX S:41652-41676), so it loads from address + (32 << 16): row 32, which the copy fills with the same words as row 0.
 note Teardown: bar.warp.sync 0xffffffff before tcgen05.dealloc orders every lane's tcgen05.ld (completed by wait::ld) before the performing lane's free (S:26861-26863; D-TL), leaving the missing proxy fence as the sole fault (#1253).
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .u32 src[32] = {0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00, 0x3C003C00};
 decl .global .align 16 .u32 out;

@@ -23,8 +23,9 @@ leaves back in `cands`' order (`rankLt`). Proved here:
 **Open: argued, not proved.**
 - `P.admittedRuns = admittedRunsFold P` (`AdmittedRunsExact`, whose doc gives the argument).
 - `Prog.stalls` tests the fourteen-event bound over every choice before any choice builds its sets, then flat-maps
-  the choices' sets. So it gives `none` when some choice with a waiting thread leaves more than fourteen free events,
-  and otherwise every choice's sets in the order of the choices. It also gives `none` past 2^16 choices.
+  the choices' sets and sorts them stably by the free events they do. So it gives `none` when some choice with a
+  waiting thread leaves more than fourteen free events, and otherwise every choice's sets, fewer free events first. It
+  also gives `none` past 2^16 choices.
 - `Wit.axScPerLoc` judges exactly the sets of accesses pairwise atomic with each other that no access extends,
   enumerated by Bron–Kerbosch (`maxCliques`, whose doc gives the argument).
 - A search stopped at what its mark needs (`Search.grow`'s `need`) reports only what the full search also finds, since
@@ -482,8 +483,8 @@ def admittedRunsFold (P : Prog) : List (Wit × Facts) :=
 - A leaf's array of sources is its candidate's (`List.toArray` of a section).
 - The coherence orders and sources the search drops give no admitted candidate. What every realization holds
   (`Prog.fixedCause`, `Prog.fixedBefore`) is contained in each realization's causality and execution precedence: each
-  term of `Wit.causeTabs` only grows with the synchronization table, base causality and observation, and `Wit.times`
-  closes `Tabs.waits` with more. So an order putting a writer after one that causes it fails `axCohCause` (the keys'
+  term of `Wit.causeTabs` only grows with the synchronization table, base causality, observation and the joins, and
+  `Wit.times` closes `Tabs.waits` with more. So an order putting a writer after one that causes it fails `axCohCause` (the keys'
   orders form one coherence order, `coConsistent`), and a source caused by its read, after it, or older than a write
   causing the read fails `axCohCause` or `Real.ntaB`. Hand-built rows decide these cases (`Tests/Defects.lean`'s
   `rows_exact`). -/

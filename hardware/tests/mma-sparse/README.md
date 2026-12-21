@@ -1,0 +1,29 @@
+# mma-sparse: where `tcgen05.mma.sp` reads its metadata, how it reads the packed A, and what it computes
+
+Recorded in [T1681](../../b300-2026-12-19/T1681/README.md).
+
+**Question.** PTX gives the sparse A's granularity and meaningful index values in words (S:43705–43865: `kind::tf32` 1:2 with `0b1110`, `0b0100`; `kind::f16`, `kind::mxf8f6f4` 2:4 with seven values of two 2-bit indices) but the metadata's Tensor Memory layout and the sparsity selector (idesc bits 0–1, Table 51, S:40011–40055) only in Figures 283–292 (S:43869–43925), and nothing on which packed element fills which kept position or on the arithmetic; MMA-Sim has no sparse function. `test.cu` asks, on the B300 (`sm_103a`), one CTA, M 128, N 64, F32 D:
+
+- `KIND 0`: `tcgen05.mma.sp.cta_group::1.kind::f16`, f16 or bf16, dense K 32, A packed 128 × 16;
+- `KIND 1`: `tcgen05.mma.sp.cta_group::1.kind::tf32`, dense K 16, A packed 128 × 8;
+- `KIND 2`: `tcgen05.mma.sp.cta_group::1.kind::mxf8f6f4.block_scale`, E4M3 with UE8M0 scales (PTX's default scale vector, SF IDs 0), dense K 64, A packed 128 × 32.
+
+Each kind is also run paired (`G` 2, the `-pair` modes): `tcgen05.mma.sp.cta_group::2.kind::…`, M 256, a cluster of two CTAs, rank r holding A rows 128r … 128r + 127, B columns 32r … 32r + 31 and its rows' D, metadata and scales in its own Tensor Memory, rank 0's thread 0 issuing and committing to both CTAs' barriers (as `mma-blockscale`'s paired rows).
+
+Each kind reads 32 bytes of packed A a row and 64 bytes of B a column (K-major; A without swizzle, LBO 128, SBO 256, or 128-byte swizzled at K offset 0 or 32 bytes, SBO 1024; B without swizzle, LBO 128, SBO 512). D is Tensor Memory columns 0–63, the metadata region columns 256–263 (`[sp-meta-tmem]` = 256), the scale region (`KIND 2`) columns 272–287 (SFA 272, SFB 280), all written by `tcgen05.st` before the MMA.
+
+**Modes** (one process each, `timeout 120`, a 115 s watchdog, every MMA wait bounded at 200 ms):
+
+- `place-f16`, `place-tf32`, `place-e4m3` (and each `-pair`). B is the identity, so D's first K columns are the decompressed A row, and packed element j is distinct (j + 1; E4M3 `0x38 + j`). Every metadata nibble of the region is `0b0100`; each nibble (lane, column, nibble) in turn is set to `0b1110`, and the (row, chunk) whose elements move is recorded (`place-*-raw.txt`), for selectors 0 and 1 (`KIND 2`: 0, which PTX assumes). `PLACEMENT … MATCH` means every (row, chunk) has exactly one source, no nibble changes anything else, and the sources are the reading: row m's chunk c at lane (m mod 8) + 8⌊c/4⌋ + 16⌊m/16⌋, bits 4(c mod 4) + 16(⌊m/8⌋ mod 2), column `meta + selector` (`KIND 0`, `1`; CUTLASS's `tmem_e_frg`), or lane m, column `meta + ⌊c/8⌋`, nibble c mod 8 (`KIND 2`); paired, row 128r + m reads CTA r's Tensor Memory at the one-CTA place of m. Lanes are numbered over both CTAs (lane l is CTA ⌊l/128⌋'s lane l mod 128). The map found is written to `map_k<kind>_s<selector>.txt`. Then every (row, chunk) gets a meaningful value, cycling, and `ORDER … MATCH` means packed element 2c lands at 4c + (v & 3) and 2c + 1 at 4c + (v >> 2) (tf32: element c at 2c + (v & 3)/2). `place-e4m3` also sweeps the scale region: A 1.0, B 1.0 in dense block 0 and 4.0 in block 1, so D = 80; each byte doubled alone; `SCALEMAP … MATCH` means exactly the bytes of the reading change D, each to 160 (one scale pair over the whole dense K 64): row r at lane r, column `sfa + ⌊r/32⌋`, byte `SFA_ID`; column j at lane 32p + j mod 32, column `sfb + ⌊j/32⌋`, byte `SFB_ID`, for rows 32p … 32p + 31. Selectors 2 and 3 are not run: at M 128 `kind::f16` selector 2 failed the launch (illegal instruction).
+- `arith-f16`, `arith-bf16`, `arith-tf32`, `arith-e4m3` (and each `-pair`). Random operands, meaningful metadata placed by the maps the place mode wrote in the same directory (else the reading), every unread nibble and scale byte random; eight campaigns (`rand`, `rand-acc`, `window`, `cancel`, `spread`, `C-dominant`, `subnormal`, `wide`), two launches each, under three A layouts (selector 1 without swizzle too, `KIND 0` and `1`), each D cell compared with C++ ports of MMA-Sim's `t_fdpa` / `st_fdpa` (microsoft/MMA-Sim 44b3ac0, `arithmetic/fdpa.py`; F 25, e_zero −133, RZ-FP32) on the decompressed A. The reading, `one-window`: one `t_fdpa` over the instruction's whole dense K and C. Alternatives that must each fail somewhere: `mmasim-steps` (MMA-Sim's `MMA_T_FDPA` / `MMA_ST_FDPA` as written, steps of `L_max = 32 // itemsize`), F24 and F26 windows of either, `exact`, `sim-lowbits` and `one-lowbits` (tf32 operands' low 13 bits kept), `twoscale` (E4M3: dense block q of 32 under byte ID + q). `kept-only` (the kept products alone, so dropped zeros never anchor) is reported, not required to fail: it differs from `one-window` only when every term is below 2^−133.
+
+`VERDICT place-<kind> PASS` means every `PLACEMENT`, `ORDER` (and `SCALEMAP`) line matched; `VERDICT arith-<dtype> PASS` means `one-window` matched every cell, no D kept its sentinel, and every required alternative failed somewhere.
+
+**SASS.** The sparse MMA is the dense instruction's form (`UTCHMMA` for f16/tf32, `UTCQMMA` for mxf8f6f4.block_scale, `.2CTA` paired): sparsity is the run-time idesc's bit 2, and the metadata address is the register paired below the idesc (`tmem[URx], idesc[URx+1]`). `run.sh` builds with ptxas 13.3 and 12.9 and refuses to run a build in which a probe kernel lacks exactly one such MMA.
+
+```sh
+CUDA_VISIBLE_DEVICES=<one GPU taken through the agent-bus board> ./run.sh <new output directory on scratch> [mode ...]
+# all modes: place-f16 place-tf32 place-e4m3 arith-f16 arith-bf16 arith-tf32 arith-e4m3, each also with -pair
+```
+
+For example, as the record ran it: `timeout 1500 bus run --gpus <g> --hours 0.4 --kind benchmark-timing --note "…" -- 'cd hardware/tests/mma-sparse && CUDA_VISIBLE_DEVICES=<g> ./run.sh <scratch>/runN'`.

@@ -2,8 +2,8 @@ name Message passing through a release red.async to a volatile poll, the FlashIn
 records PTX S:7167-7170 (the release pattern), S:7172-7202 (acquire patterns: ld.volatile is .relaxed.sys, S:6983-6985, no acquire), S:7265-7280 (synchronization needs an acquire pattern), S:7116-7119 (data race) (no record)
 status PTX
 note As red-async-release-mp, with the reader's poll the kernels' ld.volatile.global (fi-mnnvl-rmsnorm-lamport.ptx:557, fi-mnnvl-allreduce-rmsnorm-oneshot.ptx:4719): a relaxed read heads no acquire pattern, so the reduction synchronizes with nothing and nothing orders the weak store before the weak load.
-expect bad
-program bad
+expect bad [race]
+program bad [race]
 grid 2
 decl .global .u32 d;
 decl .global .u32 f;

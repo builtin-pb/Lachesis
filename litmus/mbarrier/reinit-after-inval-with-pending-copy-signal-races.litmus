@@ -2,7 +2,7 @@ name mbarrier.inval then mbarrier.init again while an earlier bulk copy's comple
 records PTX S:29199-29206 (mbarrier.inval), S:28747-28748 (an mbarrier operation on an uninitialized object is undefined), S:21281-21285 (the copy performs complete-tx on mbar), S:7116-7119
 status PTX
 note Warp 0 arms M for 16 bytes, issues bulk copy A (16 bytes into dst) on M, invalidates M and initializes it again with count 1 and expect_tx 16 without waiting for copy A, joins bar.sync 0, waits phase 0 of the new incarnation and loads dst2; warp 1, after bar.sync 0, stores dst2, fences .release.cta and signals mbarrier.complete_tx 16 on M. Copy A's pending complete-tx races mbarrier.inval and may land between the invalidation and the new init (undefined, S:28747-28748) or credit the new incarnation, completing its phase before warp 1 stores dst2: warp 0's load of dst2 then races warp 1's store. Using warp 1's thread complete_tx for the second incarnation avoids an unrelated race between mbarrier.inval and a second bulk copy's async complete_tx signal (S:7240-7244; Upd.inval is outside Upd.obj and MbarInitSignal). Its twin, waiting for copy A's phase (parity 0) before mbarrier.inval, is clean.
-expect bad
+expect bad [race, invalid]
 block 64
 decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
 local .shared .align 8 .b64 M;

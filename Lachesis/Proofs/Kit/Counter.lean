@@ -7,7 +7,7 @@ import Mathlib.Data.Finset.Card
 Many threads add to one word with read-modify-writes, and each acts on the number it read: the last to arrive reads
 what all the others wrote (in FlashInfer's radix top-k and PyTorch's reduce kernel, among the kernels studied). The model
 states no counter: the word is bytes, its writes are ordered by coherence, and a read-modify-write reads each byte from
-the write immediately coherence-before it among those atomic with it (`Exec.Atomicity`). These lemmas read the counter
+the write immediately coherence-before it among those atomic with it (`Exec.Admitted.rmw_source`). These lemmas read the counter
 off those axioms, for any program, footprint, scope and update.
 
 **A counted footprint** (`CountedFp fp A`, `Facts.lean`): every write of a byte of `fp` is an initial value, one of

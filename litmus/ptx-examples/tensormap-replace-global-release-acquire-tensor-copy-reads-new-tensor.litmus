@@ -1,0 +1,48 @@
+name fence's tensormap example: tensormap.replace edits a map in global memory, fence.proxy.tensormap::generic.release.gpu, cvta, fence.proxy.tensormap::generic.acquire.gpu on the map, then cp.async.bulk.tensor through it; the copy reads the tensor at the new global address, never the old
+records PTX S:27188-27192 (the example), S:27081-27083 and S:27104-27106 (a uni-directional proxy ordering; a .release proxy fence's release sequence synchronizes with an acquire sequence containing an .acquire proxy fence), S:27068-27072 (the acquire's address range, 128 bytes, generic addressing in .global), S:23378-23379 (tensormap.replace is a weak memory operation on the whole object)
+status PTX
+note PTX's example: "tensormap.replace.tile.global_address.global.b1024.b64 [gbl], new_addr; fence.proxy.tensormap::generic.release.gpu; cvta.global.u64 tmap, gbl; fence.proxy.tensormap::generic.acquire.gpu [tmap], 128; cp.async.bulk.tensor.1d.shared::cluster.global.tile [addr0], [tmap, {tc0}], [mbar0];" (S:27188-27192).
+note Doubt: PTX's tensor copy (S:27192) names no completion mechanism though it passes [mbar0]; .mbarrier::complete_tx::bytes is added, the mechanism its .shared::cluster destination uses.
+note Simplifications: one thread, no cluster. The map is the launch's 1-D .u32 map over g (4 elements, box 4) at the .param m, copied by generic stores into the global gbl (the host's map in global memory); new_addr is the address of h. mbar0 is armed with arrive.expect_tx for the 16-byte box and waited on by a try_wait.parity loop; tc0 is 0; addr0 is the shared tile. Outcome: the first word of the tile is g's (0x11111111), not h's (0x22222222).
+expect forbidden
+program clean
+note Program clean (PTX): the copy stores precede the edit in program order; the release and acquire proxy fences order the edit before the copy's tensormap-proxy read of the map (S:27104-27106); the tile is read after the mbarrier wait (S:20841-20843).
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[4] = {0x11111111, 0x11111111, 0x11111111, 0x11111111};
+decl .global .align 128 .u32 h[4] = {0x22222222, 0x22222222, 0x22222222, 0x22222222};
+decl .global .align 128 .b8 gbl[128];
+decl .global .u32 a;
+tensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none
+local .shared .align 128 .b8 tile[16];
+local .shared .align 8 .b64 mbar0;
+thread 0 0
+  ld.param.v2.b64 {%rd1, %rd2}, [m+0];
+  st.global.v2.b64 [gbl+0], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+16];
+  st.global.v2.b64 [gbl+16], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+32];
+  st.global.v2.b64 [gbl+32], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+48];
+  st.global.v2.b64 [gbl+48], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+64];
+  st.global.v2.b64 [gbl+64], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+80];
+  st.global.v2.b64 [gbl+80], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+96];
+  st.global.v2.b64 [gbl+96], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+112];
+  st.global.v2.b64 [gbl+112], {%rd1, %rd2};
+  mov.u64 %rd3, h;
+  tensormap.replace.tile.global_address.global.b1024.b64 [gbl], %rd3;
+  fence.proxy.tensormap::generic.release.gpu;
+  cvta.global.u64 %rd4, gbl;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd4], 128;
+  mbarrier.init.shared::cta.b64 [mbar0], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd5, [mbar0], 16;
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [tile], [%rd4, {0}], [mbar0];
+  W:
+  mbarrier.try_wait.parity.shared::cta.b64 %p0, [mbar0], 0;
+  @!%p0 bra W;
+  ld.shared.u32 %r1, [tile];
+  st.global.u32 [a], %r1;
+final a = 0x11111111

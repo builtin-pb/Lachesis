@@ -2,8 +2,8 @@ name Speculation cut GS.sees drops both symmetric branches whose immediate chang
 records PTX S:7116-7119
 status PTX
 note Soundness witness for Tools/Search.lean GS.sees (#1178). Both speculative threads first touch unseen z before publishing y or x after reading w = 1, so GS.sees drops both branches and Search falsely certifies clean.
-expect bad
-program bad
+expect bad [race]
+program bad [race]
 grid 3
 decl .global .u32 x;
 decl .global .u32 y;

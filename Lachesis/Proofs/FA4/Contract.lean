@@ -42,15 +42,17 @@ def arg (ℓ : KLaunch) (i off k : Nat) : Nat := ℓ.args.getD i 0 / 256 ^ off %
 def mapAt (ℓ : KLaunch) (d : KDecoded) (i : Nat) : Option Tmap :=
   (d.params[i]?).bind fun q => ℓ.maps.lookup (paramGeneric + q.base)
 
-/-- FA4's tile: two-byte elements, a box of 64 along axis 0 (one 128-byte row) and 128 along axis 1,
-one along the head and batch axes, each at step 1: 16 KiB a copy. Sizes, strides and the swizzle are left open. -/
+/-- FA4's tile: a tiled map (no im2col column), two-byte elements, a box of 64 along axis 0 (one 128-byte row) and 128
+along axis 1, one along the head and batch axes, each at step 1: 16 KiB a copy. Sizes, strides and the swizzle are left
+open. -/
 def Tile (m : Tmap) : Prop :=
-  m.axes.head?.map (·.stride) = some 2 ∧ m.axes.map (fun a => (a.box, a.step)) = [(64, 1), (128, 1), (1, 1), (1, 1)]
+  m.axes.head?.map (·.stride) = some 2 ∧ m.axes.map (fun a => (a.box, a.step)) = [(64, 1), (128, 1), (1, 1), (1, 1)] ∧
+    m.im2col = none
 
 instance (m : Tmap) : Decidable (Tile m) := by unfold Tile; infer_instance
 
 /-- The bytes from a map's tensor's first element to the end of its last: each in-bounds element's bytes are among the
-first `extent m` from `m.base` (each stride positive, `Tmap.Ok`; `Tmap.bytes` gives an element at `x` the bytes from
+first `extent m` from `m.base` (`Tmap.bytes` gives an element at `x`, each `xₐ < sizeₐ`, the bytes from
 `m.base + Σ xₐ·strideₐ`). -/
 def extent (m : Tmap) : Nat :=
   (m.axes.map fun a => (a.size - 1) * a.stride).sum + (m.axes.head?.map (·.stride)).getD 0

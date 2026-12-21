@@ -1,0 +1,333 @@
+# Twins per class and removed component: how many showed an outcome their original never did, and in how many instances
+
+## Round 1
+alloc   acq-fence  twins    2 fired    0  new-outcome instances 0/2048000
+alloc   acquire    twins   21 fired    0  new-outcome instances 0/21504000
+alloc   after      twins   95 fired    0  new-outcome instances 0/87552000
+alloc   before     twins  111 fired    0  new-outcome instances 0/103936000
+alloc   rel-fence  twins    4 fired    0  new-outcome instances 0/4096000
+alloc   release    twins   19 fired    0  new-outcome instances 0/19456000
+bulk    acq-fence  twins    1 fired    0  new-outcome instances 0/1024000
+bulk    acquire    twins   15 fired    0  new-outcome instances 0/15360000
+bulk    proxy      twins   22 fired   13  new-outcome instances 9043/22528000
+bulk    rel-fence  twins    4 fired    0  new-outcome instances 0/4096000
+bulk    release    twins   17 fired    0  new-outcome instances 0/17408000
+bulk    wait       twins   30 fired   28  new-outcome instances 23881067/28416000
+bulk    wait_group twins   22 fired    0  new-outcome instances 0/22528000
+mma     acq-fence  twins   14 fired    0  new-outcome instances 0/14336000
+mma     after      twins   92 fired    0  new-outcome instances 0/94208000
+mma     commit     twins   92 fired    0  new-outcome instances 0/94208000
+mma     release    twins   21 fired    0  new-outcome instances 0/21504000
+mma     wait       twins  113 fired   91  new-outcome instances 64463524/115712000
+mmawar  acq-fence  twins   12 fired    0  new-outcome instances 0/12288000
+mmawar  acquire    twins   27 fired    0  new-outcome instances 0/27648000
+mmawar  after      twins   56 fired    0  new-outcome instances 0/57344000
+mmawar  before     twins   56 fired    0  new-outcome instances 0/57344000
+mmawar  rel-fence  twins    8 fired    0  new-outcome instances 0/8192000
+mmawar  release    twins   29 fired    0  new-outcome instances 0/29696000
+mmawar  wait::ld   twins   56 fired    0  new-outcome instances 0/57344000
+opnd    acq-fence  twins    7 fired    0  new-outcome instances 0/7168000
+opnd    acquire    twins   19 fired    0  new-outcome instances 0/19456000
+opnd    after      twins   68 fired    0  new-outcome instances 0/69632000
+opnd    proxy      twins   55 fired    0  new-outcome instances 0/56320000
+opnd    rel-fence  twins    7 fired    0  new-outcome instances 0/7168000
+opnd    release    twins   16 fired    0  new-outcome instances 0/16384000
+opnd    wait       twins   58 fired   58  new-outcome instances 31237353/59392000
+remote  acq-fence  twins    6 fired    3  new-outcome instances 1786544/4608000
+remote  acquire    twins   44 fired   20  new-outcome instances 8196101/33792000
+remote  rel-fence  twins   13 fired   10  new-outcome instances 1175659/9984000
+remote  release    twins   44 fired   12  new-outcome instances 1750041/33792000
+remote  wait       twins   27 fired   17  new-outcome instances 4520335/20736000
+tst     acq-fence  twins    8 fired    0  new-outcome instances 0/8192000
+tst     acquire    twins   34 fired    0  new-outcome instances 0/34816000
+tst     after      twins   73 fired    0  new-outcome instances 0/74752000
+tst     before     twins   73 fired    0  new-outcome instances 0/74752000
+tst     rel-fence  twins    9 fired    0  new-outcome instances 0/9216000
+tst     release    twins   31 fired    0  new-outcome instances 0/31744000
+tst     wait::ld   twins   24 fired    0  new-outcome instances 0/24576000
+tst     wait::st   twins   49 fired    0  new-outcome instances 0/50176000
+by class: {'alloc': '0/252', 'bulk': '41/111', 'mma': '91/332', 'mmawar': '0/244', 'opnd': '58/230', 'remote': '62/134', 'tst': '0/301'}
+
+## Round 2
+alloc   acq-fence  twins    8 fired    0  new-outcome instances 0/40960000
+alloc   acquire    twins   34 fired    1  new-outcome instances 1/174080000
+alloc   after      twins  115 fired    0  new-outcome instances 0/535040000
+alloc   before     twins  157 fired    1  new-outcome instances 1/750080000
+alloc   rel-fence  twins    4 fired    0  new-outcome instances 0/20480000
+alloc   release    twins   37 fired    0  new-outcome instances 0/189440000
+bulk    acq-fence  twins    2 fired    0  new-outcome instances 0/10240000
+bulk    acquire    twins   17 fired    0  new-outcome instances 0/87040000
+bulk    proxy      twins   19 fired   13  new-outcome instances 111249/97280000
+bulk    release    twins   19 fired    0  new-outcome instances 0/97280000
+bulk    wait       twins   27 fired   27  new-outcome instances 122001756/133120000
+bulk    wait_group twins   19 fired    0  new-outcome instances 0/97280000
+mma     acq-fence  twins   12 fired    0  new-outcome instances 0/61440000
+mma     after      twins  104 fired    0  new-outcome instances 0/532480000
+mma     commit     twins  104 fired    0  new-outcome instances 0/532480000
+mma     release    twins   20 fired    0  new-outcome instances 0/102400000
+mma     wait       twins  124 fired   86  new-outcome instances 303775863/634880000
+mmawar  acq-fence  twins   10 fired    0  new-outcome instances 0/51200000
+mmawar  acquire    twins   40 fired    0  new-outcome instances 0/204800000
+mmawar  after      twins   73 fired    0  new-outcome instances 0/373760000
+mmawar  before     twins   73 fired    0  new-outcome instances 0/373760000
+mmawar  rel-fence  twins    9 fired    0  new-outcome instances 0/46080000
+mmawar  release    twins   39 fired    0  new-outcome instances 0/199680000
+mmawar  wait::ld   twins   73 fired    0  new-outcome instances 0/373760000
+opnd    acq-fence  twins    6 fired    0  new-outcome instances 0/30720000
+opnd    acquire    twins   16 fired    0  new-outcome instances 0/81920000
+opnd    after      twins   59 fired    0  new-outcome instances 0/302080000
+opnd    proxy      twins   53 fired    0  new-outcome instances 0/271360000
+opnd    rel-fence  twins    4 fired    0  new-outcome instances 0/20480000
+opnd    release    twins   15 fired    0  new-outcome instances 0/76800000
+opnd    wait       twins   49 fired   49  new-outcome instances 124925177/250880000
+remote  acq-fence  twins   10 fired    7  new-outcome instances 16796258/38400000
+remote  acquire    twins   47 fired   23  new-outcome instances 55507753/180480000
+remote  rel-fence  twins    7 fired    2  new-outcome instances 41288/26880000
+remote  release    twins   47 fired   25  new-outcome instances 34748193/180480000
+remote  wait       twins   22 fired   17  new-outcome instances 17922929/84480000
+tma     acq-fence  twins    8 fired    0  new-outcome instances 0/40960000
+tma     acquire    twins    9 fired    0  new-outcome instances 0/46080000
+tma     proxy      twins   28 fired    0  new-outcome instances 0/143360000
+tma     rel-fence  twins    3 fired    0  new-outcome instances 0/15360000
+tma     release    twins   15 fired    0  new-outcome instances 0/76800000
+tma     wait       twins   37 fired   37  new-outcome instances 169918184/189440000
+tst     acq-fence  twins    4 fired    0  new-outcome instances 0/20480000
+tst     acquire    twins   52 fired    0  new-outcome instances 0/266240000
+tst     after      twins   75 fired    0  new-outcome instances 0/384000000
+tst     before     twins   75 fired    0  new-outcome instances 0/384000000
+tst     rel-fence  twins    7 fired    0  new-outcome instances 0/35840000
+tst     release    twins   50 fired    0  new-outcome instances 0/256000000
+tst     wait::ld   twins   35 fired    0  new-outcome instances 0/179200000
+tst     wait::st   twins   40 fired    0  new-outcome instances 0/204800000
+by class: {'alloc': '2/355', 'bulk': '40/103', 'mma': '86/364', 'mmawar': '0/317', 'opnd': '49/202', 'remote': '74/133', 'tma': '37/100', 'tst': '0/338'}
+
+## Round 3
+alloc   acq-fence  twins    8 fired    0  new-outcome instances 0/81920000
+alloc   acquire    twins   34 fired    1  new-outcome instances 1/348160000
+alloc   after      twins  115 fired    2  new-outcome instances 3/1070080000
+alloc   before     twins  157 fired    3  new-outcome instances 3/1500160000
+alloc   rel-fence  twins    4 fired    0  new-outcome instances 0/40960000
+alloc   release    twins   37 fired    2  new-outcome instances 2/378880000
+bulk    acq-fence  twins    2 fired    0  new-outcome instances 0/20480000
+bulk    acquire    twins   17 fired    0  new-outcome instances 0/174080000
+bulk    proxy      twins   19 fired   13  new-outcome instances 369793/194560000
+bulk    release    twins   19 fired    0  new-outcome instances 0/194560000
+bulk    wait       twins   27 fired   27  new-outcome instances 244119135/266240000
+bulk    wait_group twins   19 fired    0  new-outcome instances 0/194560000
+mma     acq-fence  twins   12 fired    0  new-outcome instances 0/122880000
+mma     after      twins  104 fired    0  new-outcome instances 0/1064960000
+mma     commit     twins  104 fired    0  new-outcome instances 0/1064960000
+mma     release    twins   20 fired    0  new-outcome instances 0/204800000
+mma     wait       twins  124 fired   86  new-outcome instances 622143092/1269760000
+mmawar  acq-fence  twins   10 fired    0  new-outcome instances 0/102400000
+mmawar  acquire    twins   40 fired    0  new-outcome instances 0/409600000
+mmawar  after      twins   73 fired    0  new-outcome instances 0/747520000
+mmawar  before     twins   73 fired    0  new-outcome instances 0/747520000
+mmawar  rel-fence  twins    9 fired    0  new-outcome instances 0/92160000
+mmawar  release    twins   39 fired    0  new-outcome instances 0/399360000
+mmawar  wait::ld   twins   73 fired    0  new-outcome instances 0/747520000
+opnd    acq-fence  twins    6 fired    0  new-outcome instances 0/61440000
+opnd    acquire    twins   16 fired    0  new-outcome instances 0/163840000
+opnd    after      twins   59 fired    0  new-outcome instances 0/604160000
+opnd    proxy      twins   53 fired    0  new-outcome instances 0/542720000
+opnd    rel-fence  twins    4 fired    0  new-outcome instances 0/40960000
+opnd    release    twins   15 fired    0  new-outcome instances 0/153600000
+opnd    wait       twins   49 fired   49  new-outcome instances 264721999/501760000
+remote  acq-fence  twins   10 fired    6  new-outcome instances 27814375/76800000
+remote  acquire    twins   47 fired   14  new-outcome instances 59268400/360960000
+remote  rel-fence  twins    7 fired    2  new-outcome instances 98427/53760000
+remote  release    twins   47 fired   25  new-outcome instances 70034856/360960000
+remote  wait       twins   22 fired   17  new-outcome instances 36231439/168960000
+tma     acq-fence  twins    8 fired    0  new-outcome instances 0/81920000
+tma     acquire    twins    9 fired    0  new-outcome instances 0/92160000
+tma     proxy      twins   28 fired    0  new-outcome instances 0/286720000
+tma     rel-fence  twins    3 fired    0  new-outcome instances 0/30720000
+tma     release    twins   15 fired    0  new-outcome instances 0/153600000
+tma     wait       twins   37 fired   37  new-outcome instances 340109241/378880000
+tst     acq-fence  twins    4 fired    0  new-outcome instances 0/40960000
+tst     acquire    twins   52 fired    0  new-outcome instances 0/532480000
+tst     after      twins   75 fired    0  new-outcome instances 0/768000000
+tst     before     twins   75 fired    0  new-outcome instances 0/768000000
+tst     rel-fence  twins    7 fired    0  new-outcome instances 0/71680000
+tst     release    twins   50 fired    0  new-outcome instances 0/512000000
+tst     wait::ld   twins   35 fired    0  new-outcome instances 0/358400000
+tst     wait::st   twins   40 fired    0  new-outcome instances 0/409600000
+by class: {'alloc': '8/355', 'bulk': '40/103', 'mma': '86/364', 'mmawar': '0/317', 'opnd': '49/202', 'remote': '64/133', 'tma': '37/100', 'tst': '0/338'}
+
+## Round 4
+alloc   acq-fence  twins    2 fired    0  new-outcome instances 0/20480000
+alloc   acquire    twins   21 fired    0  new-outcome instances 0/215040000
+alloc   after      twins   95 fired    6  new-outcome instances 6/875520000
+alloc   before     twins  111 fired    7  new-outcome instances 8/1039360000
+alloc   rel-fence  twins    4 fired    1  new-outcome instances 1/40960000
+alloc   release    twins   19 fired    1  new-outcome instances 1/194560000
+bulk    acq-fence  twins    1 fired    0  new-outcome instances 0/10240000
+bulk    acquire    twins   15 fired    0  new-outcome instances 0/153600000
+bulk    proxy      twins   22 fired   15  new-outcome instances 1074748/225280000
+bulk    rel-fence  twins    4 fired    0  new-outcome instances 0/40960000
+bulk    release    twins   17 fired    0  new-outcome instances 0/174080000
+bulk    wait       twins   30 fired   30  new-outcome instances 251405422/284160000
+bulk    wait_group twins   22 fired    0  new-outcome instances 0/225280000
+mma     acq-fence  twins   14 fired    0  new-outcome instances 0/143360000
+mma     after      twins   92 fired    0  new-outcome instances 0/942080000
+mma     commit     twins   92 fired    0  new-outcome instances 0/942080000
+mma     release    twins   21 fired    0  new-outcome instances 0/215040000
+mma     wait       twins  113 fired   91  new-outcome instances 659142363/1157120000
+mmawar  acq-fence  twins   12 fired    0  new-outcome instances 0/122880000
+mmawar  acquire    twins   27 fired    0  new-outcome instances 0/276480000
+mmawar  after      twins   56 fired    0  new-outcome instances 0/573440000
+mmawar  before     twins   56 fired    0  new-outcome instances 0/573440000
+mmawar  rel-fence  twins    8 fired    0  new-outcome instances 0/81920000
+mmawar  release    twins   29 fired    0  new-outcome instances 0/296960000
+mmawar  wait::ld   twins   56 fired    0  new-outcome instances 0/573440000
+opnd    acq-fence  twins    7 fired    0  new-outcome instances 0/71680000
+opnd    acquire    twins   19 fired    0  new-outcome instances 0/194560000
+opnd    after      twins   68 fired    0  new-outcome instances 0/696320000
+opnd    proxy      twins   55 fired    0  new-outcome instances 0/563200000
+opnd    rel-fence  twins    7 fired    0  new-outcome instances 0/71680000
+opnd    release    twins   16 fired    0  new-outcome instances 0/163840000
+opnd    wait       twins   58 fired   58  new-outcome instances 327059767/593920000
+remote  acq-fence  twins    6 fired    1  new-outcome instances 5815254/46080000
+remote  acquire    twins   44 fired   16  new-outcome instances 60766649/337920000
+remote  rel-fence  twins   13 fired   11  new-outcome instances 17592284/99840000
+remote  release    twins   44 fired   14  new-outcome instances 17650918/337920000
+remote  wait       twins   27 fired   18  new-outcome instances 51226163/207360000
+tst     acq-fence  twins    8 fired    0  new-outcome instances 0/81920000
+tst     acquire    twins   34 fired    0  new-outcome instances 0/348160000
+tst     after      twins   73 fired    0  new-outcome instances 0/747520000
+tst     before     twins   73 fired    0  new-outcome instances 0/747520000
+tst     rel-fence  twins    9 fired    0  new-outcome instances 0/92160000
+tst     release    twins   31 fired    0  new-outcome instances 0/317440000
+tst     wait::ld   twins   24 fired    0  new-outcome instances 0/245760000
+tst     wait::st   twins   49 fired    0  new-outcome instances 0/501760000
+by class: {'alloc': '15/252', 'bulk': '45/111', 'mma': '91/332', 'mmawar': '0/244', 'opnd': '58/230', 'remote': '60/134', 'tst': '0/301'}
+
+## Round 5
+alloc   acq-fence  twins    6 fired    0  new-outcome instances 0/15360000
+alloc   acquire    twins   25 fired    0  new-outcome instances 0/64000000
+alloc   after      twins   86 fired    0  new-outcome instances 0/200960000
+alloc   before     twins  130 fired    0  new-outcome instances 0/313600000
+alloc   rel-fence  twins    7 fired    0  new-outcome instances 0/17920000
+alloc   release    twins   24 fired    0  new-outcome instances 0/61440000
+bulk    acq-fence  twins    1 fired    0  new-outcome instances 0/2560000
+bulk    acquire    twins   15 fired    0  new-outcome instances 0/38400000
+bulk    proxy      twins   18 fired    9  new-outcome instances 104790/46080000
+bulk    rel-fence  twins    1 fired    0  new-outcome instances 0/2560000
+bulk    release    twins   16 fired    0  new-outcome instances 0/40960000
+bulk    wait       twins   43 fired   41  new-outcome instances 86547166/100480000
+bulk    wait_group twins   18 fired    0  new-outcome instances 0/46080000
+mma     acq-fence  twins    7 fired    0  new-outcome instances 0/17920000
+mma     after      twins   89 fired    0  new-outcome instances 0/227840000
+mma     commit     twins   89 fired    0  new-outcome instances 0/227840000
+mma     release    twins   18 fired    0  new-outcome instances 0/46080000
+mma     wait       twins  107 fired   82  new-outcome instances 147659201/273920000
+mmawar  acq-fence  twins   10 fired    0  new-outcome instances 0/25600000
+mmawar  acquire    twins   42 fired    0  new-outcome instances 0/107520000
+mmawar  after      twins   64 fired    0  new-outcome instances 0/163840000
+mmawar  before     twins   64 fired    0  new-outcome instances 0/163840000
+mmawar  rel-fence  twins   17 fired    0  new-outcome instances 0/43520000
+mmawar  release    twins   34 fired    0  new-outcome instances 0/87040000
+mmawar  wait::ld   twins   64 fired    0  new-outcome instances 0/163840000
+opnd    acq-fence  twins    3 fired    0  new-outcome instances 0/7680000
+opnd    acquire    twins   16 fired    0  new-outcome instances 0/40960000
+opnd    after      twins   69 fired    0  new-outcome instances 0/176640000
+opnd    proxy      twins   43 fired    0  new-outcome instances 0/110080000
+opnd    rel-fence  twins    4 fired    0  new-outcome instances 0/10240000
+opnd    release    twins   13 fired    0  new-outcome instances 0/33280000
+opnd    wait       twins   74 fired   74  new-outcome instances 112004404/189440000
+remote  acq-fence  twins    8 fired    5  new-outcome instances 7270003/15360000
+remote  acquire    twins   51 fired   17  new-outcome instances 19307502/97920000
+remote  rel-fence  twins    5 fired    3  new-outcome instances 2888648/9600000
+remote  release    twins   47 fired   19  new-outcome instances 13037352/90240000
+remote  wait       twins   22 fired   15  new-outcome instances 10113077/42240000
+tma     acq-fence  twins    3 fired    0  new-outcome instances 0/7680000
+tma     acquire    twins    8 fired    0  new-outcome instances 0/20480000
+tma     proxy      twins   22 fired    0  new-outcome instances 0/56320000
+tma     rel-fence  twins    4 fired    0  new-outcome instances 0/10240000
+tma     release    twins   10 fired    0  new-outcome instances 0/25600000
+tma     wait       twins   43 fired   43  new-outcome instances 99855252/110080000
+tst     acquire    twins   48 fired    0  new-outcome instances 0/122880000
+tst     after      twins   81 fired    0  new-outcome instances 0/207360000
+tst     before     twins   81 fired    0  new-outcome instances 0/207360000
+tst     rel-fence  twins    6 fired    0  new-outcome instances 0/15360000
+tst     release    twins   38 fired    0  new-outcome instances 0/97280000
+tst     wait::ld   twins   31 fired    0  new-outcome instances 0/79360000
+tst     wait::st   twins   50 fired    0  new-outcome instances 0/128000000
+by class: {'alloc': '0/278', 'bulk': '50/112', 'mma': '82/310', 'mmawar': '0/295', 'opnd': '74/222', 'remote': '59/133', 'tma': '43/90', 'tst': '0/335'}
+
+## Round 6
+alloc   acq-fence  twins    6 fired    0  new-outcome instances 0/61440000
+alloc   acquire    twins   25 fired    1  new-outcome instances 1/256000000
+alloc   after      twins   86 fired    0  new-outcome instances 0/803840000
+alloc   before     twins  130 fired    2  new-outcome instances 3/1254400000
+alloc   rel-fence  twins    7 fired    0  new-outcome instances 0/71680000
+alloc   release    twins   24 fired    0  new-outcome instances 0/245760000
+bulk    acq-fence  twins    1 fired    0  new-outcome instances 0/10240000
+bulk    acquire    twins   15 fired    0  new-outcome instances 0/153600000
+bulk    proxy      twins   18 fired   10  new-outcome instances 114763/184320000
+bulk    rel-fence  twins    1 fired    0  new-outcome instances 0/10240000
+bulk    release    twins   16 fired    0  new-outcome instances 0/163840000
+bulk    wait       twins   43 fired   43  new-outcome instances 359074341/401920000
+bulk    wait_group twins   18 fired    0  new-outcome instances 0/184320000
+mma     acq-fence  twins    7 fired    0  new-outcome instances 0/71680000
+mma     after      twins   89 fired    0  new-outcome instances 0/911360000
+mma     commit     twins   89 fired    0  new-outcome instances 0/911360000
+mma     release    twins   18 fired    0  new-outcome instances 0/184320000
+mma     wait       twins  107 fired   82  new-outcome instances 605991892/1095680000
+mmawar  acq-fence  twins   10 fired    0  new-outcome instances 0/102400000
+mmawar  acquire    twins   42 fired    0  new-outcome instances 0/430080000
+mmawar  after      twins   64 fired    0  new-outcome instances 0/655360000
+mmawar  before     twins   64 fired    0  new-outcome instances 0/655360000
+mmawar  rel-fence  twins   17 fired    0  new-outcome instances 0/174080000
+mmawar  release    twins   34 fired    0  new-outcome instances 0/348160000
+mmawar  wait::ld   twins   64 fired    0  new-outcome instances 0/655360000
+opnd    acq-fence  twins    3 fired    0  new-outcome instances 0/30720000
+opnd    acquire    twins   16 fired    0  new-outcome instances 0/163840000
+opnd    after      twins   69 fired    0  new-outcome instances 0/706560000
+opnd    proxy      twins   43 fired    0  new-outcome instances 0/440320000
+opnd    rel-fence  twins    4 fired    0  new-outcome instances 0/40960000
+opnd    release    twins   13 fired    0  new-outcome instances 0/133120000
+opnd    wait       twins   74 fired   74  new-outcome instances 464219446/757760000
+remote  acq-fence  twins    8 fired    4  new-outcome instances 22823850/61440000
+remote  acquire    twins   51 fired    9  new-outcome instances 31358522/391680000
+remote  rel-fence  twins    5 fired    3  new-outcome instances 11624878/38400000
+remote  release    twins   47 fired   19  new-outcome instances 52481885/360960000
+remote  wait       twins   22 fired   15  new-outcome instances 40602032/168960000
+tma     acq-fence  twins    3 fired    0  new-outcome instances 0/30720000
+tma     acquire    twins    8 fired    0  new-outcome instances 0/81920000
+tma     proxy      twins   22 fired    0  new-outcome instances 0/225280000
+tma     rel-fence  twins    4 fired    0  new-outcome instances 0/40960000
+tma     release    twins   10 fired    0  new-outcome instances 0/102400000
+tma     wait       twins   43 fired   43  new-outcome instances 399415886/440320000
+tst     acquire    twins   48 fired    0  new-outcome instances 0/491520000
+tst     after      twins   81 fired    0  new-outcome instances 0/829440000
+tst     before     twins   81 fired    0  new-outcome instances 0/829440000
+tst     rel-fence  twins    6 fired    0  new-outcome instances 0/61440000
+tst     release    twins   38 fired    0  new-outcome instances 0/389120000
+tst     wait::ld   twins   31 fired    0  new-outcome instances 0/317440000
+tst     wait::st   twins   50 fired    0  new-outcome instances 0/512000000
+by class: {'alloc': '3/278', 'bulk': '53/112', 'mma': '82/310', 'mmawar': '0/295', 'opnd': '74/222', 'remote': '50/133', 'tma': '43/90', 'tst': '0/335'}
+
+## Round 7
+stasync acquire    twins  135 fired  104  new-outcome instances 324171019/518400000
+stasync bar        twins   92 fired   92  new-outcome instances 40002768/353280000
+stasync racq       twins  149 fired  113  new-outcome instances 352564690/572160000
+stasync rrel       twins  100 fired    0  new-outcome instances 0/384000000
+stasync wait       twins  165 fired  159  new-outcome instances 462070876/633600000
+by class: {'stasync': '468/641'}
+
+## Round 8
+stasync acquire    twins  135 fired    0  new-outcome instances 0/1036800000
+stasync bar        twins   92 fired   92  new-outcome instances 80084048/706560000
+stasync racq       twins  149 fired    1  new-outcome instances 18/1144320000
+stasync rrel       twins  100 fired    2  new-outcome instances 5/768000000
+stasync wait       twins  165 fired  165  new-outcome instances 1021307882/1267200000
+by class: {'stasync': '260/641'}
+
+# Allocator twins that fired (allocfire.py): their new outcomes against the original's, equal but in grant bases (column multiples of 32; a third CTA resident on the SM) or other
+round 1: 0 allocator twins fired, 0 new outcomes, 0 base only, 0 other
+round 2: 2 allocator twins fired, 2 new outcomes, 2 base only, 0 other
+round 3: 8 allocator twins fired, 8 new outcomes, 8 base only, 0 other
+round 4: 15 allocator twins fired, 15 new outcomes, 15 base only, 0 other
+round 5: 0 allocator twins fired, 0 new outcomes, 0 base only, 0 other
+round 6: 3 allocator twins fired, 3 new outcomes, 3 base only, 0 other

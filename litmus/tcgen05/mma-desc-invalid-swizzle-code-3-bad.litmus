@@ -2,7 +2,7 @@ name A tcgen05.mma whose A descriptor names swizzling code 3 (bits 61-63), which
 records PTX S:39954-39965 (Table 49: "Note: Values 3, 5 and 7 are invalid")
 status PTX
 note Bad twin of mma-masked-lane0-accumulate-a-row-c-cell (allowed, decided in under a second), from which it differs only in A's descriptor: its bits 61-63 are 3 (0x6000400000000000), so `Desc.of` gives none and the MMA has no step. Wrong readings separated: an invalid code read as no swizzling or as some swizzle; the descriptor not decoded.
-expect bad
+expect bad [undefined]
 block 32
 decl .global .u32 out0;
 decl .global .u32 out1;

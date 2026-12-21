@@ -2,7 +2,7 @@ name One thread initializes an mbarrier in a 16-byte shared block, writes the bl
 records PTX S:28747-28750
 status PTX: "Performing any non-mbarrier or mbarrier.init operations on an initialized mbarrier object results in undefined behavior" (S:28749-28750); the bulk copy's read of the block is such an operation on the object at bar
 note The other 8 bytes are written and the generic writes are fenced to the async proxy, so that no other fault (a read of leftover contents, a cross-proxy race) decides the program. The wrong reading it separates: only a thread's plain read of an initialized mbarrier is undefined, not an asynchronous copy's.
-expect bad
+expect bad [invalid]
 grid 1
 decl .global .align 16 .b8 out[16];
 local .shared .align 16 .b64 bar[2];

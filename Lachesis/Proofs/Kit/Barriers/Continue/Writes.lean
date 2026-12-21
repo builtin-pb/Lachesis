@@ -47,16 +47,14 @@ private theorem defined_load {mode sp k ds a} (hit : d ∈ ds)
   exact vector hit ((Option.guard_eq_some' _).mp guard).1
 
 private theorem defined_cell [DecidableEq L] {sh ds a o h} (hit : d ∈ ds)
-    (ht : Took e s (.tcLd sh ds a o h) r s') (live : s'.fault = false) : (s'.regs d).isSome := by
+    (ht : Took e s (.tcLd sh false ds a o h) r s') (live : s'.fault = false) : (s'.regs d).isSome := by
   obtain ⟨_,step⟩ := ht
-  simp only [Instr.step,tcIssue,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-    Option.some.injEq] at step
-  obtain ⟨_,_,_,_,_,guard,⟨_,_⟩,meet,h⟩ := step
-  cases h
-  obtain ⟨_,_,he,regs⟩ := meetStep_unfaulted meet live
-  cases he
-  rw [regs]
-  exact vector hit ((Option.guard_eq_some' _).mp guard).1
+  obtain ⟨_,_,_,hc,hl,_,step⟩ := tcLdStep_cases step
+  rcases tcIssue_cases step with ⟨_,_,rfl⟩ | ⟨_,_,rfl⟩
+  · refine fold (f := Prod.fst) (g := Prod.snd) (.inr ?_)
+    rw [List.map_fst_zip (by simp [tcPack, hl, Front.tcCells_length hc])]
+    exact hit
+  · cases live
 
 set_option maxHeartbeats 650000 in
 theorem written [DecidableEq L] {u} (hu : uses i = some u) (ht : Took e s i r s') (ok : s'.fault = false)

@@ -3,7 +3,7 @@ records PTX S:41563-41569 (tcgen05.alloc .aligned: all threads in the warp must 
 status PTX
 note Wrong reading it separates: treat exited lanes as satisfying .sync.aligned as non-aligned bar.sync does. Found (X1).
 note Simplification: in block 32 only thread 0 0 and thread 0 31 are listed (unlisted lanes 1-30 run no thread, Tools/Runner.lean's format doc), cutting the 32-thread search to 2 threads while keeping lane 31's placement in warp 0. Lane 31 exits at entry, listed with its exit; the model judges the warp's tcgen05.alloc a hang (D-EX, bad [hang]), where PTX's behavior is undefined. Because only lane 0 runs the allocation body (needing no partial-mask shfl.sync, which D-WARP refuses), tcgen05.dealloc's taddr is uniform (clean without thread 0 31) and the exited lane is the only fault.
-expect bad
+expect bad [undefined]
 block 32
 decl .global .u32 out;
 local .shared .align 4 .b32 taddr;

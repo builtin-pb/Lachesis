@@ -2,7 +2,7 @@ name One thread arrives on a count-1 mbarrier, completing phase 0, then a one-sh
 records PTX S:28897-28899 S:29910-29914
 status PTX: "For each primary phase of the mbarrier object, at least one test_wait or try_wait operation must be performed which returns True for waitComplete before an arrive-on operation in the subsequent primary phase" (S:28897-28899); a query of the current incomplete phase returns False (S:29910-29912), so phase 0 has no True query before the second arrive-on, in phase 1, which breaks the rule
 note Twin of window-one-shot-relaxed-test-wait-each-phase-clean: its phase-0 query (parity 0 after the first arrive, True) becomes a query of parity 1, False, and the program stops at the second arrive. The wrong reading it separates: a query satisfies the rule whatever it returns.
-expect bad
+expect bad [window]
 grid 1
 block 32
 decl .shared .align 8 .b64 bar;

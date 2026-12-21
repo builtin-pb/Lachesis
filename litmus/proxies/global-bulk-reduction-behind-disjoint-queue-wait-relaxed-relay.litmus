@@ -2,7 +2,7 @@ name Bulk reduction behind a disjoint queue completed by wait_group 0 then a rel
 records T1085; hardware/index/proxies-global.md:13
 status HW0 cal. · B H: 0 late of 5.06M on B300 (ptxas 12.9-13.3; unwaited calibration 99.3-99.998% late) and 0 of 1.67M on H200 behind 128 or 512 KiB of reductions to other addresses on the same bulk_group queue
 note Placement kept: two-CTA cluster. Global target x starts at 5s and disjoint head starts at 0s; rank 0 queues cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 on head and on x (adding 1s), completes by cp.async.bulk.wait_group 0, and arrives .relaxed.cluster on rank 1's go; rank 1 waits .relaxed.cluster on go and overwrites x with 7s via weak st.global.v4.u32. Bad: the relaxed mbarrier relay gives no causality order and neither CTA runs fence.proxy.async.global, so rank 0's async-proxy bulk reduction and rank 1's weak generic store race (S:7118-7120, S:7343-7354). Outcome: x ends at 8 (the reduction's +1 landing after rank 1's 7).
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 decl .global .align 16 .u32 head[4];

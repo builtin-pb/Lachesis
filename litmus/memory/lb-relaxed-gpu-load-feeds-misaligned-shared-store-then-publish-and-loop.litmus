@@ -3,7 +3,7 @@ records PTX S:5611-5614, S:7506-7533. Variant of lb-relaxed-gpu-load-feeds-misal
 status PTX
 note On x = 1 the first store is misaligned. D-UB can stop after publishing y and before L. The peer copies y into x.
 note Past the failure T0 loops forever with memory unchanged; it may stop after publishing (Prog.Later).
-expect bad
+expect bad [undefined]
 grid 2
 decl .global .u8 x;
 decl .global .u8 y;

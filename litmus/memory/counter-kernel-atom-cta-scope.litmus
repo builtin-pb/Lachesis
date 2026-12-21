@@ -3,7 +3,7 @@ records PTX's text; twin of memory/counter-kernel; T1504 (this program 0 wrong o
 status PTX
 note The change: atom.relaxed.gpu is atom.relaxed.cta. The two atoms, in two CTAs, are not morally strong (each scope must include the other thread, S:7099-7104), so they conflict without atomicity (both may read 0, and no thread is the last) and are unrelated in causality order, a data race (S:7116-7119). The fault it must show: race.
 note Everything else as in memory/counter-kernel (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race]
 grid 2
 decl .global .align 4 .u32 inp[2] = {1, 2};
 decl .global .align 4 .u32 partial[2];

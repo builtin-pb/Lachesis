@@ -3,7 +3,7 @@ records T1472 (hardware/b300-2026-12-09/T1472/README.md: calibration rows bar_no
 status HW+ · B (T1472 bar_nohead_r: without the head barrier the reader, delayed 1,000 cycles, loaded the next iteration's value in 155,170,002-155,170,074 of 155,189,248 iterations per toolchain, ptxas 13.3, ptxas 12.9 and the driver JIT; undelayed, bar_nohead, in none)
 note As the twin, without the loop-head barrier. Iteration 0's load by lane 32 follows its publishing bar.sync; lane 17's store of 2 follows the same round's bar.sync in lane 17 and precedes the next round. Nothing orders lane 32's load of iteration 0 before lane 17's store of iteration 1: they conflict, are weak and unordered, a data race (S:7116-7119). Bad. The outcome shown: iteration 0's load returns iteration 1's value. The wrong reading this file separates: a barrier orders a participant's accesses after it before another participant's accesses after it (the reuse of one word across iterations needs a second barrier, the kernel's loop-head bar.sync 0 at K:d06-triton-ln-bwd-lock:324).
 note Simplifications as in the twin. Like the twin, the front end decodes it (each pass meets a new round, TState.meets) and the search stops at its run bound: at merge and at reset, FAIL, "UNDECIDED no fault found, outcome not found (run bound)".
-expect bad
+expect bad [race]
 block 33
 decl .global .u32 n[1] = {2};
 local .shared .align 4 .u32 d;

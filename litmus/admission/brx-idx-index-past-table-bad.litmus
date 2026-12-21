@@ -2,7 +2,7 @@ name brx.idx with index 2 into a two-entry .branchtargets table: undefined
 records PTX S:26371-26406, S:48777-48784
 status PTX
 note The index register holds 2, the table T has two labels; "Behaviour is undefined if the value of index is greater than or equal to the length of tlist" (S:26392-26393; semantics: pc = undefined, S:26403-26405). A twin with index 1 reaches L1 and is clean.
-expect bad
+expect bad [undefined]
 decl .global .u32 out;
 thread 0 0
   T: .branchtargets L0, L1;

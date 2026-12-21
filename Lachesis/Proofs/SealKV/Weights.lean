@@ -43,7 +43,7 @@ private theorem nearest_below32 (s : Bool) {n : Nat} {q : ℤ}
     norm_num
   obtain ⟨hu, hn, hb⟩ := Fmt.rn_fits (.inr rfl) hcap hl hi lo hk
   obtain ⟨hf, hv⟩ := Fmt.ex_place (.inr rfl) s hl hu hn hb
-  refine ⟨_, by rw [Fmt.round, hplace, ite_eq_left hb], hf, ?_⟩
+  refine ⟨_, by rw [Fmt.round, hplace, ite_eq_left hb] <;> simp [show f32.low = 0 from rfl], hf, ?_⟩
   change |(k : ℝ) - a*2^((23 : ℤ)-L)| ≤ 1/2 at hk
   have he := mul_le_mul_of_nonneg_right hk (by positivity : 0 ≤ (2 : ℝ)^(L-23))
   rw [← abs_of_nonneg (by positivity : 0 ≤ (2 : ℝ)^(L-23)), ← abs_mul, sub_mul, mul_assoc,

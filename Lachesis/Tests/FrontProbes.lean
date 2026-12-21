@@ -188,8 +188,10 @@ def withLine (line : String) : String := base.replace "\tret;\n" ("\t" ++ line +
 #guard verdict (withLine "tcgen05.alloc.cta_group::1.sync.aligned.b32 [tile], 32;") == "refused"
 -- p02, legal (S:41435): .exclusive refused by name
 #guard verdict (withLine "tcgen05.alloc.exclusive.cta_group::1.sync.aligned.shared::cta.b32 [tile], 32;") == "refused"
--- p03, legal (generic address, S:29874): refused, no generic mbarrier address is read
-#guard verdict (withLine "mbarrier.try_wait.parity.b64 %p4, [bar], %r10;") == "refused"
+-- p03, legal (generic address, S:29874): not read, as a `.shared` variable named in a generic address (`memOf`,
+-- `holds`), whose state space the instruction's does not match (S:5625-5627); a register's generic address is read
+-- (`mbMem`, `Tests/FrontMore.lean`)
+#guard verdict (withLine "mbarrier.try_wait.parity.b64 %p4, [bar], %r10;") == "fail"
 -- p04, illegal: try_wait .ss is .shared{::cta} (S:29874)
 #guard verdict (withLine "mbarrier.try_wait.parity.shared::cluster.b64 %p4, [bar], %r10;") != "read"
 -- p05, legal: 8 lanes with cta_group::2 (S:44181-44190): read in a kernel as in a litmus program (the pair's 256
@@ -261,8 +263,9 @@ def spinsAcross : String :=
 
 -- the tensor reduction refused by name (S:22656)
 #guard verdict (withLine "cp.reduce.async.bulk.tensor.1d.global.shared::cta.add.tile.bulk_group [%rd1, {%r1}], [tile];") == "refused"
--- generic addressing on an mbarrier refused (S:29379, S:29457, S:29932), not read as `.shared::cta`
-#guard verdict (withLine "mbarrier.complete_tx.b64 [bar], 32;") == "refused"
+-- generic addressing on an mbarrier (S:29379, S:29457, S:29932) not read as `.shared::cta`: a `.shared` variable named
+-- in a generic address is not read (`memOf`, `holds`; S:5625-5627), a register's generic address is converted (`mbMem`)
+#guard verdict (withLine "mbarrier.complete_tx.b64 [bar], 32;") == "fail"
 -- `.multicast::cluster::32b` not read (S:29365)
 #guard verdict (withLine "mbarrier.complete_tx.relaxed.cta.shared::cluster.multicast::cluster::32b.b64 [bar], 32, %r1;") != "read"
 -- `st.bulk` refused
@@ -283,15 +286,19 @@ def reduce (q : String) : String := withLine ("cp.reduce.async.bulk.global.share
 #guard verdict (reduce "max.f32") != "read"
 #guard verdict (reduce "add.u16") != "read"
 
--- `tcgen05.cp`'s shapes with the multicast each requires (S:42240-42244, S:42289-42291): `.32x128b` read with its
--- `.warpx4` and not without it, nor `.warpx4` on another shape; `.64x128b` and `.4x256b` refused by name
+-- `tcgen05.cp`'s shapes with the multicast each requires (S:42240-42244, S:42277-42280): `.64x128b` read with either
+-- `.warpx2` and `.32x128b` with its `.warpx4`, neither without, and no multicast on another shape
 #guard verdict (withLine "tcgen05.cp.cta_group::1.128x256b [%r1], %rd1;") == "read"
 #guard verdict (withLine "tcgen05.cp.cta_group::1.128x128b [%r1], %rd1;") == "read"
-#guard verdict (withLine "tcgen05.cp.cta_group::1.64x128b.warpx2::02_13 [%r1], %rd1;") == "refused"
-#guard verdict (withLine "tcgen05.cp.cta_group::1.4x256b [%r1], %rd1;") == "refused"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.64x128b.warpx2::02_13 [%r1], %rd1;") == "read"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.64x128b.warpx2::01_23 [%r1], %rd1;") == "read"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.4x256b [%r1], %rd1;") == "read"
 #guard verdict (withLine "tcgen05.cp.cta_group::1.32x128b.warpx4 [%r1], %rd1;") == "read"
 #guard verdict (withLine "tcgen05.cp.cta_group::1.32x128b [%r1], %rd1;") == "refused"
 #guard verdict (withLine "tcgen05.cp.cta_group::1.128x256b.warpx4 [%r1], %rd1;") == "refused"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.4x256b.warpx2::01_23 [%r1], %rd1;") == "refused"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.32x128b.warpx2::02_13 [%r1], %rd1;") == "refused"
+#guard verdict (withLine "tcgen05.cp.cta_group::1.64x128b.warpx4 [%r1], %rd1;") == "refused"
 #guard verdict (withLine "tcgen05.cp.cta_group::1.64x128b.b16 [%r1], %rd1;") != "read"
 #guard verdict (withLine "tcgen05.cp.cta_group::1.64x128b [%r1], %rd1;") != "read"
 #guard verdict (withLine "tcgen05.cp.cta_group::1.128x256b.b8x16.b6x16_p32 [%r1], %rd1;") == "refused"
@@ -369,11 +376,12 @@ def shadow : String := r#".version 9.0
 #guard verdict (reduce "min.noftz.f16") != "read"
 #guard verdict (reduce "max.noftz.bf16") != "read"
 
--- 4. `tcgen05.commit`'s barrier is `.shared::cluster` or generic (S:45115); generic is refused as on an mbarrier
+-- 4. `tcgen05.commit`'s barrier is `.shared::cluster` or generic (S:45115); generic as on an mbarrier (`mbMem`), so a
+-- `.shared` variable named in a generic address is not read (`memOf`, `holds`)
 #guard verdict (withLine "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];") == "read"
 #guard verdict (withLine "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cta.b64 [bar];") != "read"
 #guard verdict (withLine "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared.b64 [bar];") != "read"
-#guard verdict (withLine "tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [bar];") == "refused"
+#guard verdict (withLine "tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [bar];") == "fail"
 
 -- 5. `.weak` stands alone in a semantics slot: `ld.global.nc`, the tensor copy and `wait_group` have none
 -- (S:18086-18091, S:22215ff), and `.weak` excludes the other semantics (S:17855-17856)

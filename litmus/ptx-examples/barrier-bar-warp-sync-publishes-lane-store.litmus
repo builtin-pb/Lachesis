@@ -1,0 +1,26 @@
+name bar.warp.sync's example: each lane writes its result to shared memory, bar.warp.sync 0xffffffff, then reads results written by other lanes; the read after the barrier never misses the other lane's store
+records PTX S:26880-26884 (the example), S:26861-26863 (bar.warp.sync guarantees memory ordering among participating threads: store, bar.warp.sync, then safely read values stored by other threads in the warp)
+status PTX
+note PTX: "threads within warp that wish to communicate via memory can store to memory, execute bar.warp.sync, and then safely read values stored by other threads in warp" (S:26861-26863); the example's comments: "write my result to shared memory", "arrive, wait for others to arrive", "read results written by other threads" (S:26882-26884).
+note Simplifications: two lanes of warp 0 (lanes 0 and 1) run PTX's one code; the other 30 lanes of the full mask are not launched and act as exited (Tools/Runner.lean; hardware/index/collectives-warp.md:7). PTX's r0 is the lane's word res + 4·tid, r1 its result tid + 1, r3 the other lane's word res + 4·(tid xor 1).
+note Outcome: lane 1 reads 0, a value lane 0 never stored (res starts as leftover shared contents).
+expect forbidden
+program clean
+note Program clean (PTX): each store precedes the barrier and each load follows it (S:26861-26863).
+block 2
+local .shared .align 4 .u32 res[2];
+thread 0 0
+  LANE:
+  mov.u32 %r4, %tid.x;
+  mov.u32 %r5, res;
+  shl.b32 %r6, %r4, 2;
+  add.u32 %r0, %r5, %r6;
+  add.u32 %r1, %r4, 1;
+  xor.b32 %r6, %r6, 4;
+  add.u32 %r3, %r5, %r6;
+  st.shared.u32 [%r0], %r1;
+  bar.warp.sync 0xffffffff;
+  ld.shared.u32 %r2, [%r3];
+thread 0 1
+  bra LANE;
+reads 1 0

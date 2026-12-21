@@ -1,7 +1,7 @@
 name mbarrier.init.shared::cta.b64 applied to a mapa-mapped peer CTA address
 records PTX S:29135-29147 ("If the address specified by addr does not fall within the address window of .shared::cta state space then the behavior is undefined.")
 status PTX: mbarrier.init is restricted to the executing CTA's .shared::cta window; initializing peer CTA 1's mbarrier is undefined.
-expect bad
+expect bad [undefined]
 grid 2
 cluster 2
 directive .explicitcluster

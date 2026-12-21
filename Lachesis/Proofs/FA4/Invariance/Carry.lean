@@ -55,7 +55,8 @@ theorem one {x y : Nat} (h : (single .mul).gives [x,0x3f800000] y)
   rw [Nat.mod_eq_of_lt hw] at hs
   simp only [List.map_cons,List.map_nil,Float.Arith.eval,he,
     show f32.ex false 0x3f800000 = .num false (2^23) 1 (-23) from rfl,
-    Ex.mul,mul_one,show (s != false) = s by cases s <;> rfl,Fmt.round,mag_one,ite_eq_left hb,← hs]
+    Ex.mul,mul_one,show (s != false) = s by cases s <;> rfl,Fmt.round,mag_one,ite_eq_left hb,← hs,
+    show f32.low = 0 from rfl,pow_zero,Option.map_id']
 
 theorem mul {x y x' y' u v : Nat}
     (h : (single .mul).gives [x,y] u) (h' : (single .mul).gives [x',y'] v)

@@ -5,7 +5,7 @@ note a check, claim 1. Thread 0 stores the data and arrives with release on a co
 note Program bad (PTX): nothing in causality order (S:7327-7366) orders thread 0's weak data store before thread 1's weak data load; they conflict and are not morally strong (S:7097-7108, S:7116-7119). Heads let the relaxed arrive head an acquire pattern: the arrive must read thread 0's arrive (thread 2's true wait reads it, and execution precedence puts thread 1's arrive after that wait), so thread 0's release synchronizes with thread 1's fence and the model certifies the program clean.
 note Reading: PTX's text points both ways here: S:7151 makes mbarrier.arrive.release [M] a release operation on M, S:7176 makes a query an acquire operation though Table 20 (S:6905-6908) omits it, and S:7186 lets atom.relaxed [M]; fence.acquire head a pattern, which an arrive returning its state resembles. The expectation takes the stricter reading (a read operation is ld or atom, S:6905-6908; a relaxed arrive "does not provide any memory ordering semantics", S:29493-29494), chosen for soundness, not settled by the text; its sink twin rests on S:7199-7202 as well.
 note EVT: the head of an acquire pattern is a read operation (Op.readOp: a load, or an atom returning what it read; S:6905-6908), so no arrive heads one. The three lanes share one body, its barrier.sync one line, branching on %tid.x after it (D-WARP: a warp meets at one line; decided in Lean as Pat.arrive_token_races).
-expect bad
+expect bad [race]
 block 3
 decl .global .u32 data;
 decl .global .u32 flag;

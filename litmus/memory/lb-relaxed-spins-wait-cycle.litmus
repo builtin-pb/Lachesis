@@ -3,7 +3,7 @@ records none
 status PTX: No Thin Air (S:7474-7477), each store control-dependent on its thread's spin
 note Each spin's exit is the only way to the store after it, so both completing needs each spin to read the other's later store: a cycle of reads-from and what the spins hold, which No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) forbids. No other axiom closes it: the two hops are relaxed, so no synchronization joins them (`CohCause`, `BaseAcyclic`). The program hangs on its prefix (both spins pending).
 expect forbidden
-program bad
+program bad [hang]
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

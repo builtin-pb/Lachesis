@@ -2,7 +2,7 @@ name A shared slot reused across two rows of a reduction with one barrier per ro
 records pytorch/FBGEMM#6420 (A100: X[4, 3584] wrong in 10,819 of 788,842 calls; a standalone copy wrong in 9,755 of 255,296 runs, none of 254,378 with a barrier closing each row; Compute Sanitizer racecheck reports the write-after-read hazard); PTX S:7116-7119 (data race), S:26702-26706
 status PTX racy; HW+ A100, A40 (the report)
 note Kernel shape (gemv_bf16's cross-warp reduction, the row loop unrolled for m = 2): lane 0 of warp w writes its partial sum for row col to slot w (line 141), __syncthreads (line 142), lane w of warp 0 reads slot w (line 145); the loop goes on to row col + 1 with no barrier after the read. Here warp 1's lane 0 (thread 0 32) writes 10 then 20 to slot 1, and warp 0's lane 1 (thread 0 1) reads slot 1 after each bar.sync 0 into out0 and out1. Outcome: out0 = 20, row 1's sum used for row 0. Twin: collectives/shared-slot-reused-across-rows-barrier-closes-each-row, which adds bar.sync 0 after each row's read (the fix).
-expect bad
+expect bad [race]
 block 64
 decl .global .u32 out0;
 decl .global .u32 out1;

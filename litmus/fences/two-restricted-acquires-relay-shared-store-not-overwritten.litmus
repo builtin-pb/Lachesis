@@ -1,0 +1,28 @@
+name A shared store released by st.release.global to a second thread's relaxed spin and fence.acquire.sync_restrict::shared::cluster, which releases it again by st.release.global to a third thread's relaxed spin, restricted acquire and overwrite: the store precedes the relay's release in causality and is an operation on .shared::cluster objects, so the second acquire orders it before the overwrite
+records PTX S:27046-27054, S:7143-7145
+status PTX
+note The model's restricted acquire takes its class from what reaches the release side through a completion and base causality (D-RACQ, at Exec.RestrictedSync, the reach of Exec.Releases as in D-RREL), so the second acquire does not take what the first delivered and the two stores race; with either acquire ordinary the program is clean and the outcome forbidden.
+expect forbidden departs D-RACQ
+program clean
+block 3
+decl .global .u32 f;
+decl .global .u32 g;
+local .shared .u32 x;
+thread 0 0
+  st.shared.u32 [x], 1;
+  st.release.cta.global.u32 [f], 1;
+thread 0 1
+  L:
+  ld.relaxed.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  st.release.cta.global.u32 [g], 1;
+thread 0 2
+  M:
+  ld.relaxed.cta.global.u32 %r1, [g];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra M;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  st.shared.u32 [x], 2;
+final x = 1

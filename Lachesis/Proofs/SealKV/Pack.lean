@@ -11,15 +11,16 @@ theorem roundBF_lt {e : Ex} {w : Nat}
   have hs (s : Bool) : bf16.sign s ≤ 32768 := by cases s <;> decide
   have hm : bf16.maxFin = 32639 := by decide
   have hi (s : Bool) : bf16.inf s = some (bf16.sign s + 32640) := by cases s <;> decide
+  have hl : bf16.low = 0 := rfl
   cases e with
-  | nan c => cases c <;> simp [Fmt.round] at h; rw [← h]; decide
+  | nan c => cases c <;> simp [Fmt.round,hl] at h; rw [← h]; decide
   | inf s =>
     have := hs s
-    simp only [Fmt.round,hi,Bool.false_eq_true,ite_false,Option.some.injEq] at h
+    simp only [Fmt.round,hi,Bool.false_eq_true,ite_false,hl,pow_zero,mul_one,Option.map_id',Option.some.injEq] at h
     omega
   | num s n d q =>
     have := hs s
-    simp only [Fmt.round,hi,hm] at h
+    simp only [Fmt.round,hi,hm,hl,pow_zero,mul_one,Option.map_id'] at h
     split_ifs at h <;> simp only [Option.some.injEq] at h <;> omega
 
 private theorem fill_lt (e : Ex) :
@@ -67,7 +68,7 @@ theorem pack_total (x y : Nat) : ∃ w, outCvt.gives [x,y] w := by
   have hbits : bf16.bits = 16 := rfl
   refine ⟨out,?_⟩
   have ho : outCvt.apply [x, y] = out := by
-    simp [AluOp.apply,outCvt,CvtSrc.ex,CvtSrc.bits,cvtFtz,out,v,u,hbits,lo,hi]
+    simp [AluOp.apply,outCvt,CvtSrc.ex,CvtSrc.bits,cvtFtz,out,v,u,hbits,lo,hi,show bf16.low = 0 from rfl]
   have hu' : outCvt.unspec [x,y] =
       (if [lo,hi].all Option.isSome then none else some fun n =>
         decide (n < 2^(bf16.bits * [lo,hi].length)) &&

@@ -1,0 +1,27 @@
+name Rank 0 stores 16 bytes into rank 1's shared memory through mapa, runs fence.proxy.async.shared::cta and a cluster barrier; rank 1's bulk store of those bytes after the barrier races the stores: the fence covers only rank 0's own window
+records PTX S:27078-27081, S:27100-27102, S:3279-3288, S:7343-7354, S:7116-7119
+status PTX: a proxy fence with a state space orders only operations on objects in that space (S:27100-27102); rank 0's .shared::cta window is its own CTA's shared memory (S:3279-3288), so its fence does not order its generic stores into rank 1 before rank 1's async-proxy read, the barrier orders them only in the generic proxy (S:7343-7354), and the two race (S:7116-7119)
+note It separates a state-space proxy fence that covers a peer CTA's shared memory.
+expect bad [race]
+grid 2
+cluster 2
+decl .global .align 16 .b8 g[16];
+local .shared .align 16 .u32 s[4];
+thread 0 0
+  mov.u32 %r0, s;
+  mapa.shared::cluster.u32 %r1, %r0, 1;
+  mov.u32 %r2, 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.shared::cluster.v4.u32 [%r1], {%r2, %r2, %r2, %r2};
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  cp.async.bulk.global.shared::cta.bulk_group [g], [s], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;

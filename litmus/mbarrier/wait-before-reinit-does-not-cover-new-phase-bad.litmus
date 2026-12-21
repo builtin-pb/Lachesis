@@ -1,0 +1,17 @@
+name One thread completes and waits on phase 0 of a count-1 mbarrier, invalidates and initializes it again, then arrives twice: the wait before the new init observed the old object's phase, so the new object's phase 0 is not waited on before the arrive of its phase 1
+records PTX S:28897-28899, S:28875-28876; mbarrier/arrive-twice-unobserved-phase with an earlier incarnation's wait
+status PTX: each phase must be waited on before an arrive-on in the next phase (S:28897-28899); mbarrier.inval then mbarrier.init repurpose its memory for another mbarrier object (S:28875-28876) whose phase 0 no wait observes
+note It separates a phase window that a wait on an earlier incarnation of the word can close.
+expect bad [window]
+block 1
+local .shared .align 8 .b64 A;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [A], 1;
+  mbarrier.arrive.shared::cta.b64 _, [A];
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p0, [A], 0;
+  @!%p0 bra LB;
+  mbarrier.inval.shared::cta.b64 [A];
+  mbarrier.init.shared::cta.b64 [A], 1;
+  mbarrier.arrive.shared::cta.b64 _, [A];
+  mbarrier.arrive.shared::cta.b64 _, [A];

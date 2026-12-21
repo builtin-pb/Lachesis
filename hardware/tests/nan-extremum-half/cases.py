@@ -65,9 +65,10 @@ def is_nan(fmt, w):
     return w & exp == exp and w & frac != 0
 
 
-def scalar_cases(fmt):
-    """(label, a, b): a NaN beside each finite in both positions, every NaN pair, every finite pair."""
-    n, f = nans(fmt), FINITE[fmt]
+def scalar_cases(fmt, finite=None):
+    """(label, a, b): a NaN beside each finite (`FINITE[fmt]` unless given) in both positions, every NaN pair,
+    every finite pair."""
+    n, f = nans(fmt), finite or FINITE[fmt]
     out = [(f"nan-a/{x:x}/fin-b/{y:x}", x, y) for x in n for y in f]
     out += [(f"fin-a/{y:x}/nan-b/{x:x}", y, x) for x in n for y in f]
     out += [(f"nan-a/{x:x}/nan-b/{y:x}", x, y) for x in n for y in n]
@@ -82,9 +83,9 @@ def other_lanes(fmt):
             ("oth-nan", n[0 + 3], n[6 + 0])]  # quiet positive min payload; signaling negative min
 
 
-def packed_cases(fmt):
+def packed_cases(fmt, finite=None):
     out = []
-    for label, a, b in scalar_cases(fmt):
+    for label, a, b in scalar_cases(fmt, finite):
         for olabel, oa, ob in other_lanes(fmt):
             out.append((f"lane0/{label}/{olabel}", a | oa << 16, b | ob << 16))
             out.append((f"lane1/{label}/{olabel}", oa | a << 16, ob | b << 16))
@@ -116,10 +117,12 @@ def cases_for(instr):
     return packed_cases(fmt) if packed else scalar_cases(fmt)
 
 
-def inputs_bytes():
-    out = bytearray(MAGIC + struct.pack("<I", len(ALL)))
-    for instr in ALL:
-        cs = cases_for(instr)
+def inputs_bytes(table=None, gen=None):
+    """The input file of the instructions `table` (ALL unless given), their cases from `gen` (cases_for unless given)."""
+    table, gen = table or ALL, gen or cases_for
+    out = bytearray(MAGIC + struct.pack("<I", len(table)))
+    for instr in table:
+        cs = gen(instr)
         out += instr[0].encode().ljust(32, b"\0") + struct.pack("<I", len(cs))
         for _, a, b in cs:
             out += struct.pack("<II", a, b)
@@ -220,8 +223,11 @@ def fold_kernel(instr):
 """
 
 
+PTX_HEADER = ".version 8.8\n.target sm_103a\n.address_size 64\n"
+
+
 def ptx_text():
-    return ".version 8.8\n.target sm_103a\n.address_size 64\n" + "".join((fold_kernel if i[0].startswith("fold_") else kernel)(i) for i in ALL)
+    return PTX_HEADER + "".join((fold_kernel if i[0].startswith("fold_") else kernel)(i) for i in ALL)
 
 
 if __name__ == "__main__":

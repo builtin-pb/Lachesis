@@ -2,7 +2,7 @@ name cp.async.wait_group 0 without cp.async.commit_group does not wait for an un
 records PTX S:20981-20984 (commit_group batches uncommitted cp.async into a group), S:21031-21034 (wait_group waits only on prior committed cp.async-groups), S:7116-7119
 status PTX racy
 note Refutes the wrong reading that cp.async.wait_group 0 drains uncommitted cp.async copies like cp.async.wait_all.
-expect bad
+expect bad [race]
 decl .global .align 4 .u32 src = 1;
 local .shared .align 4 .u32 dst;
 thread 0 0

@@ -5,7 +5,7 @@ note a check, claim 4, the fresh check's separating program: cluster-proxy-fence
 note Program bad (PTX, the reading above): x (generic write) and y (async-proxy read) overlap, are not morally strong (different proxies, S:7097-7108), and no proxy fence after x on the path covers x: CTA 2's fence orders operations on its own state spaces, and CTA 0's stage is in none of them (S:27101-27103, S:3279-3288). The model of time (its CoversCross, Model.lean:830-834 at e6b0dfc8a) let a fence with no state space (`.generic`) cover every byte, so it found x before y and certified the program clean (hand-built program c4 2 1 .generic, run/lean/Witness.lean: "clean, outcome admitted" at e6b0dfc8a).
 note The relchk layer of that time decoded no cp.async (NOTCOV); that model's reading was by inspection of Fenced, CoversCross and ProxyPreserved.
 note EVT: `Exec.ProxyCovers` (Model.lean) gives a fence a shared byte only in the byte's home cluster (S:3279-3288, S:27100-27102). The front end decodes this program and evtchk judges it bad [race]; the hand-built program Rows.pfenceRelay 2 .generic is judged bad [race] too, its same-cluster control pfenceRelay 1 .generic clean (Pat.cluster_window_decided).
-expect bad
+expect bad [race]
 grid 4
 cluster 2
 decl .global .u32 f1;

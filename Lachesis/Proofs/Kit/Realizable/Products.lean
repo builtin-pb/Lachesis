@@ -44,7 +44,8 @@ private theorem fmt_lt {f : Float.Fmt} (hf : f = Float.f16 ∨ f = Float.f32 ∨
 theorem round_lt {f : Float.Fmt} (hf : f = Float.f16 ∨ f = Float.f32 ∨ f = Float.f64) {m : Float.Mode} {ftz sf : Bool} {e : Float.Ex}
     {v : Nat} (h : f.round m ftz sf e = some v) : v < 2 ^ f.bits := by
   obtain ⟨hs, hi, hc⟩ := fmt_lt hf
-  cases e <;> simp only [Float.Fmt.round] at h <;> split_ifs at h
+  have hl : f.low = 0 := by rcases hf with rfl | rfl | rfl <;> rfl
+  cases e <;> simp only [Float.Fmt.round, hl, pow_zero, mul_one, Option.map_id'] at h <;> split_ifs at h
   all_goals (try (simp only [Option.some.injEq] at h; subst h))
   all_goals first
     | exact hc

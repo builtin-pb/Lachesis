@@ -20,12 +20,13 @@ private theorem bf16_round_lt {x : Float.Ex} {r : Nat}
   have hs : ∀ s, Float.bf16.sign s ≤ 2^15 := by intro s; cases s <;> decide
   have hi : ∀ s, Float.bf16.inf s = some (Float.bf16.sign s + 0x7f80) := by
     intro s; cases s <;> rfl
+  have hl : Float.bf16.low = 0 := rfl
   cases x with
-  | nan c => cases c <;> simp [Float.Fmt.round] at h; rw [← h]; decide
-  | inf s => simp [Float.Fmt.round,hi] at h; have := hs s; omega
+  | nan c => cases c <;> simp [Float.Fmt.round,hl] at h; rw [← h]; decide
+  | inf s => simp [Float.Fmt.round,hi,hl] at h; have := hs s; omega
   | num s n d q =>
     have := hs s
-    simp only [Float.Fmt.round,hi,show Float.bf16.maxFin = 0x7f7f from rfl] at h
+    simp only [Float.Fmt.round,hi,show Float.bf16.maxFin = 0x7f7f from rfl,hl,pow_zero,mul_one,Option.map_id'] at h
     split_ifs at h <;> simp only [Option.some.injEq] at h <;> omega
 
 /-- Even when the result is an unspecified NaN, the conversion writes

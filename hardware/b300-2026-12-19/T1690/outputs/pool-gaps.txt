@@ -1,0 +1,513 @@
+## ptxas accepts, front end NOTCOV: 816 variants
+3	add.sat.s32
+3	bmsk.clamp.b32
+3	bmsk.wrap.b32
+2	cnot.b16
+2	cnot.b32
+2	cnot.b64
+2	cvt.sat.s16.s32
+2	cvt.sat.s16.s64
+2	cvt.sat.s16.u16
+2	cvt.sat.s16.u32
+2	cvt.sat.s16.u64
+2	cvt.sat.s32.s64
+2	cvt.sat.s32.u32
+2	cvt.sat.s32.u64
+2	cvt.sat.s64.u64
+2	cvt.sat.s8.s16
+2	cvt.sat.s8.s32
+2	cvt.sat.s8.s64
+2	cvt.sat.s8.u16
+2	cvt.sat.s8.u32
+2	cvt.sat.s8.u64
+2	cvt.sat.s8.u8
+2	cvt.sat.u16.s16
+2	cvt.sat.u16.s32
+2	cvt.sat.u16.s64
+2	cvt.sat.u16.s8
+2	cvt.sat.u16.u32
+2	cvt.sat.u16.u64
+2	cvt.sat.u32.s16
+2	cvt.sat.u32.s32
+2	cvt.sat.u32.s64
+2	cvt.sat.u32.s8
+2	cvt.sat.u32.u64
+2	cvt.sat.u64.s16
+2	cvt.sat.u64.s32
+2	cvt.sat.u64.s64
+2	cvt.sat.u64.s8
+2	cvt.sat.u8.s16
+2	cvt.sat.u8.s32
+2	cvt.sat.u8.s64
+2	cvt.sat.u8.s8
+2	cvt.sat.u8.u16
+2	cvt.sat.u8.u32
+2	cvt.sat.u8.u64
+1	ex2.approx.f16x2
+1	ex2.approx.ftz.bf16x2
+1	fma.RND.ftz.relu.f16
+1	fma.RND.ftz.relu.f16x2
+1	fma.RND.relu.bf16
+1	fma.RND.relu.bf16x2
+1	fma.RND.relu.f16
+1	fma.RND.relu.f16x2
+4	fns.b32
+16	mad.RND.f32
+16	mad.RND.ftz.f32
+16	mad.RND.ftz.sat.f32
+16	mad.RND.sat.f32
+4	mad24.hi.s32
+4	mad24.hi.sat.s32
+4	mad24.hi.u32
+4	mad24.lo.s32
+4	mad24.lo.u32
+1	max.relu.s16x2
+1	max.s16x2
+1	max.u16x2
+1	min.relu.s16x2
+1	min.s16x2
+1	min.u16x2
+3	mul24.hi.s32
+3	mul24.hi.u32
+3	mul24.lo.s32
+3	mul24.lo.u32
+4	sad.s16
+4	sad.s32
+4	sad.s64
+4	sad.u16
+4	sad.u32
+4	sad.u64
+3	set.eq.f32.b16
+3	set.eq.f32.b32
+3	set.eq.f32.b64
+3	set.eq.f32.s16
+3	set.eq.f32.s32
+3	set.eq.f32.s64
+3	set.eq.f32.u16
+3	set.eq.f32.u32
+3	set.eq.f32.u64
+3	set.eq.s32.b16
+3	set.eq.s32.b32
+3	set.eq.s32.b64
+3	set.eq.s32.s16
+3	set.eq.s32.s32
+3	set.eq.s32.s64
+3	set.eq.s32.u16
+3	set.eq.s32.u32
+3	set.eq.s32.u64
+3	set.eq.u32.b16
+3	set.eq.u32.b32
+3	set.eq.u32.b64
+3	set.eq.u32.s16
+3	set.eq.u32.s32
+3	set.eq.u32.s64
+3	set.eq.u32.u16
+3	set.eq.u32.u32
+3	set.eq.u32.u64
+3	set.ge.f32.s16
+3	set.ge.f32.s32
+3	set.ge.f32.s64
+3	set.ge.f32.u16
+3	set.ge.f32.u32
+3	set.ge.f32.u64
+3	set.ge.s32.s16
+3	set.ge.s32.s32
+3	set.ge.s32.s64
+3	set.ge.s32.u16
+3	set.ge.s32.u32
+3	set.ge.s32.u64
+3	set.ge.u32.s16
+3	set.ge.u32.s32
+3	set.ge.u32.s64
+3	set.ge.u32.u16
+3	set.ge.u32.u32
+3	set.ge.u32.u64
+3	set.gt.f32.s16
+3	set.gt.f32.s32
+3	set.gt.f32.s64
+3	set.gt.f32.u16
+3	set.gt.f32.u32
+3	set.gt.f32.u64
+3	set.gt.s32.s16
+3	set.gt.s32.s32
+3	set.gt.s32.s64
+3	set.gt.s32.u16
+3	set.gt.s32.u32
+3	set.gt.s32.u64
+3	set.gt.u32.s16
+3	set.gt.u32.s32
+3	set.gt.u32.s64
+3	set.gt.u32.u16
+3	set.gt.u32.u32
+3	set.gt.u32.u64
+3	set.hi.f32.u16
+3	set.hi.f32.u32
+3	set.hi.f32.u64
+3	set.hi.s32.u16
+3	set.hi.s32.u32
+3	set.hi.s32.u64
+3	set.hi.u32.u16
+3	set.hi.u32.u32
+3	set.hi.u32.u64
+3	set.hs.f32.u16
+3	set.hs.f32.u32
+3	set.hs.f32.u64
+3	set.hs.s32.u16
+3	set.hs.s32.u32
+3	set.hs.s32.u64
+3	set.hs.u32.u16
+3	set.hs.u32.u32
+3	set.hs.u32.u64
+3	set.le.f32.s16
+3	set.le.f32.s32
+3	set.le.f32.s64
+3	set.le.f32.u16
+3	set.le.f32.u32
+3	set.le.f32.u64
+3	set.le.s32.s16
+3	set.le.s32.s32
+3	set.le.s32.s64
+3	set.le.s32.u16
+3	set.le.s32.u32
+3	set.le.s32.u64
+3	set.le.u32.s16
+3	set.le.u32.s32
+3	set.le.u32.s64
+3	set.le.u32.u16
+3	set.le.u32.u32
+3	set.le.u32.u64
+3	set.lo.f32.u16
+3	set.lo.f32.u32
+3	set.lo.f32.u64
+3	set.lo.s32.u16
+3	set.lo.s32.u32
+3	set.lo.s32.u64
+3	set.lo.u32.u16
+3	set.lo.u32.u32
+3	set.lo.u32.u64
+3	set.ls.f32.u16
+3	set.ls.f32.u32
+3	set.ls.f32.u64
+3	set.ls.s32.u16
+3	set.ls.s32.u32
+3	set.ls.s32.u64
+3	set.ls.u32.u16
+3	set.ls.u32.u32
+3	set.ls.u32.u64
+3	set.lt.f32.s16
+3	set.lt.f32.s32
+3	set.lt.f32.s64
+3	set.lt.f32.u16
+3	set.lt.f32.u32
+3	set.lt.f32.u64
+3	set.lt.s32.s16
+3	set.lt.s32.s32
+3	set.lt.s32.s64
+3	set.lt.s32.u16
+3	set.lt.s32.u32
+3	set.lt.s32.u64
+3	set.lt.u32.s16
+3	set.lt.u32.s32
+3	set.lt.u32.s64
+3	set.lt.u32.u16
+3	set.lt.u32.u32
+3	set.lt.u32.u64
+3	set.ne.f32.b16
+3	set.ne.f32.b32
+3	set.ne.f32.b64
+3	set.ne.f32.s16
+3	set.ne.f32.s32
+3	set.ne.f32.s64
+3	set.ne.f32.u16
+3	set.ne.f32.u32
+3	set.ne.f32.u64
+3	set.ne.s32.b16
+3	set.ne.s32.b32
+3	set.ne.s32.b64
+3	set.ne.s32.s16
+3	set.ne.s32.s32
+3	set.ne.s32.s64
+3	set.ne.s32.u16
+3	set.ne.s32.u32
+3	set.ne.s32.u64
+3	set.ne.u32.b16
+3	set.ne.u32.b32
+3	set.ne.u32.b64
+3	set.ne.u32.s16
+3	set.ne.u32.s32
+3	set.ne.u32.s64
+3	set.ne.u32.u16
+3	set.ne.u32.u32
+3	set.ne.u32.u64
+2	slct.f32.f32
+2	slct.f32.s32
+2	slct.f64.f32
+2	slct.f64.s32
+2	slct.ftz.f32.f32
+2	slct.ftz.f64.f32
+4	slct.ftz.s32.f32
+4	slct.ftz.s64.f32
+4	slct.ftz.u32.f32
+4	slct.ftz.u64.f32
+4	slct.s32.f32
+4	slct.s32.s32
+4	slct.s64.f32
+4	slct.s64.s32
+4	slct.u32.f32
+4	slct.u32.s32
+4	slct.u64.f32
+4	slct.u64.s32
+3	sub.sat.s32
+3	szext.clamp.s32
+3	szext.clamp.u32
+3	szext.wrap.s32
+3	szext.wrap.u32
+4	testp.finite.f32
+2	testp.finite.f64
+2	testp.infinite.f32
+2	testp.infinite.f64
+2	testp.normal.f32
+2	testp.normal.f64
+2	testp.notanumber.f32
+2	testp.notanumber.f64
+2	testp.number.f32
+2	testp.number.f64
+2	testp.subnormal.f32
+2	testp.subnormal.f64
+## ptxas accepts, front end REFUSED: 28 variants
+2	cvt.RND.satfinite.tf32.f32
+2	cvt.RND.tf32.f32
+1	max.NaN.xorsign.abs.bf16
+1	max.NaN.xorsign.abs.bf16x2
+1	max.NaN.xorsign.abs.f16
+1	max.NaN.xorsign.abs.f16x2
+3	max.NaN.xorsign.abs.f32
+1	max.ftz.NaN.xorsign.abs.f16
+1	max.ftz.NaN.xorsign.abs.f16x2
+3	max.ftz.NaN.xorsign.abs.f32
+1	min.NaN.xorsign.abs.bf16
+1	min.NaN.xorsign.abs.bf16x2
+1	min.NaN.xorsign.abs.f16
+1	min.NaN.xorsign.abs.f16x2
+3	min.NaN.xorsign.abs.f32
+1	min.ftz.NaN.xorsign.abs.f16
+1	min.ftz.NaN.xorsign.abs.f16x2
+3	min.ftz.NaN.xorsign.abs.f32
+## front end decodes, ptxas rejects: 217 variants
+set.eq.f32.f16 %ww1, %hh1, %hh2;
+set.eq.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.ne.f32.f16 %ww1, %hh1, %hh2;
+set.ne.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.lt.f32.f16 %ww1, %hh1, %hh2;
+set.lt.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.le.f32.f16 %ww1, %hh1, %hh2;
+set.le.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.gt.f32.f16 %ww1, %hh1, %hh2;
+set.gt.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.ge.f32.f16 %ww1, %hh1, %hh2;
+set.ge.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.equ.f32.f16 %ww1, %hh1, %hh2;
+set.equ.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.neu.f32.f16 %ww1, %hh1, %hh2;
+set.neu.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.ltu.f32.f16 %ww1, %hh1, %hh2;
+set.ltu.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.leu.f32.f16 %ww1, %hh1, %hh2;
+set.leu.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.gtu.f32.f16 %ww1, %hh1, %hh2;
+set.gtu.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.geu.f32.f16 %ww1, %hh1, %hh2;
+set.geu.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.num.f32.f16 %ww1, %hh1, %hh2;
+set.num.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.nan.f32.f16 %ww1, %hh1, %hh2;
+set.nan.ftz.f32.f16 %ww1, %hh1, %hh2;
+set.eq.f32.bf16 %ww1, %hh1, %hh2;
+set.ne.f32.bf16 %ww1, %hh1, %hh2;
+set.lt.f32.bf16 %ww1, %hh1, %hh2;
+set.le.f32.bf16 %ww1, %hh1, %hh2;
+set.gt.f32.bf16 %ww1, %hh1, %hh2;
+set.ge.f32.bf16 %ww1, %hh1, %hh2;
+set.equ.f32.bf16 %ww1, %hh1, %hh2;
+set.neu.f32.bf16 %ww1, %hh1, %hh2;
+set.ltu.f32.bf16 %ww1, %hh1, %hh2;
+set.leu.f32.bf16 %ww1, %hh1, %hh2;
+set.gtu.f32.bf16 %ww1, %hh1, %hh2;
+set.geu.f32.bf16 %ww1, %hh1, %hh2;
+set.num.f32.bf16 %ww1, %hh1, %hh2;
+set.nan.f32.bf16 %ww1, %hh1, %hh2;
+setp.eq.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.eq.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.eq.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.eq.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.ne.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.ne.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.ne.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.ne.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.lt.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.lt.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.lt.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.lt.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.le.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.le.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.le.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.le.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.gt.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.gt.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.gt.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.gt.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.ge.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.ge.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.ge.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.ge.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.equ.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.equ.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.equ.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.equ.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.neu.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.neu.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.neu.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.neu.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.ltu.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.ltu.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.ltu.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.ltu.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.leu.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.leu.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.leu.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.leu.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.gtu.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.gtu.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.gtu.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.gtu.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.geu.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.geu.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.geu.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.geu.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.num.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.num.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.num.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.num.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.nan.f16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.nan.f16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.nan.f16x2.f16x2 %ww1, 0f3FC00000, %ww2;
+set.nan.f16x2.f16x2 %ww1, %ww2, 0f3FC00000;
+setp.eq.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.eq.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.eq.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.eq.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.ne.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.ne.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.ne.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.ne.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.lt.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.lt.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.lt.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.lt.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.le.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.le.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.le.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.le.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.gt.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.gt.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.gt.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.gt.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.ge.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.ge.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.ge.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.ge.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.equ.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.equ.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.equ.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.equ.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.neu.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.neu.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.neu.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.neu.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.ltu.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.ltu.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.ltu.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.ltu.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.leu.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.leu.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.leu.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.leu.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.gtu.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.gtu.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.gtu.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.gtu.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.geu.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.geu.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.geu.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.geu.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.num.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.num.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.num.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.num.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+setp.nan.bf16x2 %pp1|%pp2, 0f3FC00000, %ww1;
+setp.nan.bf16x2 %pp1|%pp2, %ww1, 0f3FC00000;
+set.nan.bf16x2.bf16x2 %ww1, 0f3FC00000, %ww2;
+set.nan.bf16x2.bf16x2 %ww1, %ww2, 0f3FC00000;
+cvt.rni.u8.bf16 %hh1, %hh2;
+cvt.rni.sat.u8.bf16 %hh1, %hh2;
+cvt.rzi.u8.bf16 %hh1, %hh2;
+cvt.rzi.sat.u8.bf16 %hh1, %hh2;
+cvt.rmi.u8.bf16 %hh1, %hh2;
+cvt.rmi.sat.u8.bf16 %hh1, %hh2;
+cvt.rpi.u8.bf16 %hh1, %hh2;
+cvt.rpi.sat.u8.bf16 %hh1, %hh2;
+cvt.rni.u8.bf16 %ww1, %hh1;
+cvt.rni.s8.bf16 %hh1, %hh2;
+cvt.rni.sat.s8.bf16 %hh1, %hh2;
+cvt.rzi.s8.bf16 %hh1, %hh2;
+cvt.rzi.sat.s8.bf16 %hh1, %hh2;
+cvt.rmi.s8.bf16 %hh1, %hh2;
+cvt.rmi.sat.s8.bf16 %hh1, %hh2;
+cvt.rpi.s8.bf16 %hh1, %hh2;
+cvt.rpi.sat.s8.bf16 %hh1, %hh2;
+cvt.rni.s8.bf16 %ww1, %hh1;
+cvt.rni.sat.u16.bf16 %hh1, %hh2;
+cvt.rzi.sat.u16.bf16 %hh1, %hh2;
+cvt.rmi.sat.u16.bf16 %hh1, %hh2;
+cvt.rpi.sat.u16.bf16 %hh1, %hh2;
+cvt.rni.u16.bf16 %ww1, %hh1;
+cvt.rni.sat.s16.bf16 %hh1, %hh2;
+cvt.rzi.sat.s16.bf16 %hh1, %hh2;
+cvt.rmi.sat.s16.bf16 %hh1, %hh2;
+cvt.rpi.sat.s16.bf16 %hh1, %hh2;
+cvt.rni.s16.bf16 %ww1, %hh1;
+cvt.rni.sat.u32.bf16 %ww1, %hh1;
+cvt.rzi.sat.u32.bf16 %ww1, %hh1;
+cvt.rmi.sat.u32.bf16 %ww1, %hh1;
+cvt.rpi.sat.u32.bf16 %ww1, %hh1;
+cvt.rni.sat.s32.bf16 %ww1, %hh1;
+cvt.rzi.sat.s32.bf16 %ww1, %hh1;
+cvt.rmi.sat.s32.bf16 %ww1, %hh1;
+cvt.rpi.sat.s32.bf16 %ww1, %hh1;
+cvt.rni.sat.u64.bf16 %dd1, %hh1;
+cvt.rzi.sat.u64.bf16 %dd1, %hh1;
+cvt.rmi.sat.u64.bf16 %dd1, %hh1;
+cvt.rpi.sat.u64.bf16 %dd1, %hh1;
+cvt.rni.sat.s64.bf16 %dd1, %hh1;
+cvt.rzi.sat.s64.bf16 %dd1, %hh1;
+cvt.rmi.sat.s64.bf16 %dd1, %hh1;
+cvt.rpi.sat.s64.bf16 %dd1, %hh1;
+cvt.rn.sat.f16.bf16 %hh1, %hh2;
+cvt.rz.sat.f16.bf16 %hh1, %hh2;
+cvt.rm.sat.f16.bf16 %hh1, %hh2;
+cvt.rp.sat.f16.bf16 %hh1, %hh2;
+cvt.rn.bf16.u8 %hh1, %hh2;
+cvt.rz.bf16.u8 %hh1, %hh2;
+cvt.rm.bf16.u8 %hh1, %hh2;
+cvt.rp.bf16.u8 %hh1, %hh2;
+cvt.rn.bf16.u8 %hh1, %ww1;
+cvt.rn.bf16.s8 %hh1, %hh2;
+cvt.rz.bf16.s8 %hh1, %hh2;
+cvt.rm.bf16.s8 %hh1, %hh2;
+cvt.rp.bf16.s8 %hh1, %hh2;
+cvt.rn.bf16.s8 %hh1, %ww1;
+cvt.rn.bf16.u16 %hh1, %ww1;
+cvt.rn.bf16.s16 %hh1, %ww1;
+cvt.sat.f32.bf16 %ww1, %hh1;
+cvt.ftz.sat.f32.bf16 %ww1, %hh1;
+cvt.sat.f64.bf16 %dd1, %hh1;

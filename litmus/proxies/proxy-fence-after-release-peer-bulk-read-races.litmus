@@ -1,0 +1,22 @@
+name A shared store, a release of the flag, then fence.proxy.async.shared::cta; the peer acquires the flag and bulk-copies the shared data out: the proxy fence follows the store but is not on the base causality path from it to the copy, so the copy's read races the store
+records PTX S:7343-7351, S:27078-27096, S:7116-7119
+status PTX: a proxy fence's cross-proxy effect composes with other synchronization (S:27094-27096), along the base causality path from the write to the read (S:7343-7351); the fence after the release lies on no path to the peer's copy, so the copy's async read and the generic store race (S:7116-7119)
+note It separates a crossing that the store reaches and that reaches the copy (Exec.Fenced) from one that the store reaches only; with the proxy fence before the release the program is clean.
+expect bad [race]
+block 2
+decl .global .align 16 .u32 dst[4];
+decl .global .u32 f;
+local .shared .align 16 .b8 stage[16];
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.v4.u32 [stage], {%r1, %r1, %r1, %r1};
+  st.release.cta.global.u32 [f], 1;
+  fence.proxy.async.shared::cta;
+thread 0 1
+  L:
+  ld.acquire.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;

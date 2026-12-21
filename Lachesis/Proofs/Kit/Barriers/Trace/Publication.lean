@@ -24,7 +24,8 @@ def Delivers (ℓ : KLaunch) (G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) 
   ∀ {t u : Fin ℓ.nctas × Fin ℓ.nthreads} {e n k b sc p y},
     t.1 = u.1 → t.2.val/32 = u.2.val/32 →
     G.ev e = .own t (t,n) k (.acc ⟨[.bar t.1 b],.read sc (.wait (.past p)) y⟩) →
-    ∃ a m i x, G.ev a = .own u (u,m) i (.acc x) ∧ .bar t.1 b ∈ x.fp ∧ G.Obs a e ∧ G.Sync a e
+    ∃ a m i x, G.ev a = .own u (u,m) i (.acc x) ∧ .bar t.1 b ∈ x.fp ∧ G.Obs a e ∧ G.Sync a e ∧
+      G.tcgen05 a = false
 
 theorem Blocks.delivers (h : Blocks s d ℓ v finish)
     (hr : (ℓ.prog d).Runs runs) (B : Exec.Protocol.Prefix (ℓ.prog d) runs G) (ha : G.Admitted)
@@ -69,7 +70,7 @@ theorem Blocks.delivers (h : Blocks s d ℓ v finish)
   subst opt
   have wait : (n,.wait (.bar b.val) none) ∈ f.marks t := Report.mem.mpr ⟨lt,List.mem_filter.mpr ⟨hw,rfl⟩⟩
   have actual : z.present G t n e := by rw [stage,fp,op] at ev; exact ev
-  obtain ⟨m,x,y',mark,sent,obs,sync⟩ := Chart.peerPost (reads j) (idx j)
+  obtain ⟨m,x,y',mark,sent,obs,sync,plain⟩ := Chart.peerPost (reads j) (idx j)
     ((proj j).rules (idx j).cert ha) ha role hi hu wait actual
   obtain ⟨⟨_,_,_,_,event,_⟩,⟨a',k',o,atA,orig⟩,bytes⟩ :=
     Report.signal hf inj hn (t := u) (w := .bar b.val) mark sent
@@ -80,7 +81,7 @@ theorem Blocks.delivers (h : Blocks s d ℓ v finish)
   obtain ⟨_,_,_,_,atY⟩ := (B.named hr h.unpaired ni (.inl read) hit).2.2.2.1
   obtain rfl := orig.resolve_right (by simp [Exec.issueOf,atY])
   cases o with
-  | acc x => exact ⟨_,_,_,x,atA,by simpa [Exec.In,Exec.fp,atA,Ev.fp] using hit,obs,sync⟩
+  | acc x => exact ⟨_,_,_,x,atA,by simpa [Exec.In,Exec.fp,atA,Ev.fp] using hit,obs,sync,plain⟩
   | _ => simp [Exec.acc?,atA] at event
 
 end Lachesis.Flow.Barriers

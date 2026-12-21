@@ -3,7 +3,7 @@ records mlc-ai/tx-verify#9 (arm 2: cudaErrorMisalignedAddress in 50 of 50 runs o
 status HW+ B (the report's arm 2 faulted in every run; its arm 3, where T1 stores 0, never did; SASS issues the store to y before the load's first use)
 note D-UB keeps the later independent store when checking whether the misaligned access can fail. The failure itself contributes no memory event.
 note T0 (CTA 0) loads x relaxed at gpu scope, stores 0 to its own CTA's shared array at s + x (misaligned exactly when x is odd), then stores 1 to y; T1 (CTA 1) copies y to x. T0 reads 1 only through T1's copy of T0's own later store (load buffering, which PTX permits without dependencies, S:7506-7533, and the machine performs). No access races: x and y are accessed relaxed at gpu scope across CTAs, and the shared store is T0's own CTA's. The only fault is the misaligned st.shared.u32. Twin: memory/lb-relaxed-gpu-load-feeds-aligned-shared-store-two-ctas, the store at s + 4*x (the report's arm 1, aligned).
-expect bad
+expect bad [undefined]
 grid 2
 decl .global .u8 x;
 decl .global .u8 y;

@@ -1,0 +1,124 @@
+OK      _Z3shkI24st_16x32bx2_x128_pk_s256EvjjPjS1_: STTM.16dp32bit_t0_t15.x128.EXPAND16BIT STTM.16dp32bit_t16_t31.x128.EXPAND16BIT
+OK      _Z3shkI21st_16x32bx2_x8_pk_s32EvjjPjS1_: STTM.16dp32bit_t0_t15.x8.EXPAND16BIT STTM.16dp32bit_t16_t31.x8.EXPAND16BIT
+OK      _Z3shkI21st_16x32bx2_x8_pk_s16EvjjPjS1_: STTM.16dp32bit_t0_t15.x8.EXPAND16BIT STTM.16dp32bit_t16_t31.x8.EXPAND16BIT
+OK      _Z3shkI21st_16x32bx2_x4_pk_s16EvjjPjS1_: STTM.16dp32bit_t0_t15.x4.EXPAND16BIT STTM.16dp32bit_t16_t31.x4.EXPAND16BIT
+OK      _Z3shkI20st_16x32bx2_x4_pk_s8EvjjPjS1_: STTM.16dp32bit_t0_t15.x4.EXPAND16BIT STTM.16dp32bit_t16_t31.x4.EXPAND16BIT
+OK      _Z3shkI20st_16x32bx2_x2_pk_s8EvjjPjS1_: STTM.16dp32bit_t0_t15.x2.EXPAND16BIT STTM.16dp32bit_t16_t31.x2.EXPAND16BIT
+OK      _Z3shkI20st_16x32bx2_x2_pk_s4EvjjPjS1_: STTM.16dp32bit_t0_t15.x2.EXPAND16BIT STTM.16dp32bit_t16_t31.x2.EXPAND16BIT
+OK      _Z3shkI20st_16x32bx2_x1_pk_s4EvjjPjS1_: STTM.16dp32bit_t0_t15.EXPAND16BIT STTM.16dp32bit_t16_t31.EXPAND16BIT
+OK      _Z3shkI20st_16x32bx2_x1_pk_s2EvjjPjS1_: STTM.16dp32bit_t0_t15.EXPAND16BIT STTM.16dp32bit_t16_t31.EXPAND16BIT
+OK      _Z3shkI24st_16x32bx2_x128_np_s256EvjjPjS1_: STTM.16dp32bit_t0_t15.x128 STTM.16dp32bit_t16_t31.x128
+OK      _Z3shkI24st_16x32bx2_x128_np_s128EvjjPjS1_: STTM.16dp32bit_t0_t15.x128 STTM.16dp32bit_t16_t31.x128
+OK      _Z3shkI21st_16x32bx2_x8_np_s16EvjjPjS1_: STTM.16dp32bit_t0_t15.x8 STTM.16dp32bit_t16_t31.x8
+OK      _Z3shkI20st_16x32bx2_x8_np_s8EvjjPjS1_: STTM.16dp32bit_t0_t15.x8 STTM.16dp32bit_t16_t31.x8
+OK      _Z3shkI20st_16x32bx2_x4_np_s8EvjjPjS1_: STTM.16dp32bit_t0_t15.x4 STTM.16dp32bit_t16_t31.x4
+OK      _Z3shkI20st_16x32bx2_x4_np_s4EvjjPjS1_: STTM.16dp32bit_t0_t15.x4 STTM.16dp32bit_t16_t31.x4
+OK      _Z3shkI20st_16x32bx2_x2_np_s4EvjjPjS1_: STTM.16dp32bit_t0_t15.x2 STTM.16dp32bit_t16_t31.x2
+OK      _Z3shkI20st_16x32bx2_x2_np_s2EvjjPjS1_: STTM.16dp32bit_t0_t15.x2 STTM.16dp32bit_t16_t31.x2
+OK      _Z3shkI20st_16x32bx2_x1_np_s2EvjjPjS1_: STTM.16dp32bit_t0_t15 STTM.16dp32bit_t16_t31
+OK      _Z3shkI20st_16x32bx2_x1_np_s1EvjjPjS1_: STTM.16dp32bit_t0_t15 STTM.16dp32bit_t16_t31
+OK      _Z3shkI20st_16x256b_x32_pk_s0EvjjPjS1_: STTM.16dp256bit.x32.EXPAND16BIT
+OK      _Z3shkI19st_16x256b_x8_pk_s0EvjjPjS1_: STTM.16dp256bit.x8.EXPAND16BIT
+OK      _Z3shkI19st_16x256b_x4_pk_s0EvjjPjS1_: STTM.16dp256bit.x4.EXPAND16BIT
+OK      _Z3shkI19st_16x256b_x2_pk_s0EvjjPjS1_: STTM.16dp256bit.x2.EXPAND16BIT
+OK      _Z3shkI19st_16x256b_x1_pk_s0EvjjPjS1_: STTM.16dp256bit.EXPAND16BIT
+OK      _Z3shkI20st_16x256b_x32_np_s0EvjjPjS1_: STTM.16dp256bit.x32
+OK      _Z3shkI19st_16x256b_x8_np_s0EvjjPjS1_: STTM.16dp256bit.x8
+OK      _Z3shkI19st_16x256b_x4_np_s0EvjjPjS1_: STTM.16dp256bit.x4
+OK      _Z3shkI19st_16x256b_x2_np_s0EvjjPjS1_: STTM.16dp256bit.x2
+OK      _Z3shkI19st_16x256b_x1_np_s0EvjjPjS1_: STTM.16dp256bit
+OK      _Z3shkI20st_16x128b_x64_pk_s0EvjjPjS1_: STTM.16dp128bit.x64.EXPAND16BIT
+OK      _Z3shkI19st_16x128b_x8_pk_s0EvjjPjS1_: STTM.16dp128bit.x8.EXPAND16BIT
+OK      _Z3shkI19st_16x128b_x4_pk_s0EvjjPjS1_: STTM.16dp128bit.x4.EXPAND16BIT
+OK      _Z3shkI19st_16x128b_x2_pk_s0EvjjPjS1_: STTM.16dp128bit.x2.EXPAND16BIT
+OK      _Z3shkI19st_16x128b_x1_pk_s0EvjjPjS1_: STTM.16dp128bit.EXPAND16BIT
+OK      _Z3shkI20st_16x128b_x64_np_s0EvjjPjS1_: STTM.16dp128bit.x64
+OK      _Z3shkI19st_16x128b_x8_np_s0EvjjPjS1_: STTM.16dp128bit.x8
+OK      _Z3shkI19st_16x128b_x4_np_s0EvjjPjS1_: STTM.16dp128bit.x4
+OK      _Z3shkI19st_16x128b_x2_np_s0EvjjPjS1_: STTM.16dp128bit.x2
+OK      _Z3shkI19st_16x128b_x1_np_s0EvjjPjS1_: STTM.16dp128bit
+OK      _Z3shkI20st_16x64b_x128_pk_s0EvjjPjS1_: STTM.16dp64bit.x128.EXPAND16BIT
+OK      _Z3shkI18st_16x64b_x8_pk_s0EvjjPjS1_: STTM.16dp64bit.x8.EXPAND16BIT
+OK      _Z3shkI18st_16x64b_x4_pk_s0EvjjPjS1_: STTM.16dp64bit.x4.EXPAND16BIT
+OK      _Z3shkI18st_16x64b_x2_pk_s0EvjjPjS1_: STTM.16dp64bit.x2.EXPAND16BIT
+OK      _Z3shkI18st_16x64b_x1_pk_s0EvjjPjS1_: STTM.16dp64bit.EXPAND16BIT
+OK      _Z3shkI20st_16x64b_x128_np_s0EvjjPjS1_: STTM.16dp64bit.x128
+OK      _Z3shkI18st_16x64b_x8_np_s0EvjjPjS1_: STTM.16dp64bit.x8
+OK      _Z3shkI18st_16x64b_x4_np_s0EvjjPjS1_: STTM.16dp64bit.x4
+OK      _Z3shkI18st_16x64b_x2_np_s0EvjjPjS1_: STTM.16dp64bit.x2
+OK      _Z3shkI18st_16x64b_x1_np_s0EvjjPjS1_: STTM.16dp64bit
+OK      _Z3shkI20st_32x32b_x128_pk_s0EvjjPjS1_: STTM.x128.EXPAND16BIT
+OK      _Z3shkI18st_32x32b_x8_pk_s0EvjjPjS1_: STTM.x8.EXPAND16BIT
+OK      _Z3shkI18st_32x32b_x4_pk_s0EvjjPjS1_: STTM.x4.EXPAND16BIT
+OK      _Z3shkI18st_32x32b_x2_pk_s0EvjjPjS1_: STTM.x2.EXPAND16BIT
+OK      _Z3shkI18st_32x32b_x1_pk_s0EvjjPjS1_: STTM.EXPAND16BIT
+OK      _Z3shkI20st_32x32b_x128_np_s0EvjjPjS1_: STTM.x128
+OK      _Z3shkI18st_32x32b_x8_np_s0EvjjPjS1_: STTM.x8
+OK      _Z3shkI18st_32x32b_x4_np_s0EvjjPjS1_: STTM.x4
+OK      _Z3shkI18st_32x32b_x2_np_s0EvjjPjS1_: STTM.x2
+OK      _Z3shkI18st_32x32b_x1_np_s0EvjjPjS1_: STTM
+OK      _Z3shkI24ld_16x32bx2_x128_pk_s256EvjjPjS1_: LDTM.16dp32bit_t0_t15.x128.PACK16BIT LDTM.16dp32bit_t16_t31.x128.PACK16BIT
+OK      _Z3shkI21ld_16x32bx2_x8_pk_s32EvjjPjS1_: LDTM.16dp32bit_t0_t15.x8.PACK16BIT LDTM.16dp32bit_t16_t31.x8.PACK16BIT
+OK      _Z3shkI21ld_16x32bx2_x8_pk_s16EvjjPjS1_: LDTM.16dp32bit_t0_t15.x8.PACK16BIT LDTM.16dp32bit_t16_t31.x8.PACK16BIT
+OK      _Z3shkI21ld_16x32bx2_x4_pk_s16EvjjPjS1_: LDTM.16dp32bit_t0_t15.x4.PACK16BIT LDTM.16dp32bit_t16_t31.x4.PACK16BIT
+OK      _Z3shkI20ld_16x32bx2_x4_pk_s8EvjjPjS1_: LDTM.16dp32bit_t0_t15.x4.PACK16BIT LDTM.16dp32bit_t16_t31.x4.PACK16BIT
+OK      _Z3shkI20ld_16x32bx2_x2_pk_s8EvjjPjS1_: LDTM.16dp32bit_t0_t15.x2.PACK16BIT LDTM.16dp32bit_t16_t31.x2.PACK16BIT
+OK      _Z3shkI20ld_16x32bx2_x2_pk_s4EvjjPjS1_: LDTM.16dp32bit_t0_t15.x2.PACK16BIT LDTM.16dp32bit_t16_t31.x2.PACK16BIT
+OK      _Z3shkI20ld_16x32bx2_x1_pk_s4EvjjPjS1_: LDTM.16dp32bit_t0_t15.PACK16BIT LDTM.16dp32bit_t16_t31.PACK16BIT
+OK      _Z3shkI20ld_16x32bx2_x1_pk_s2EvjjPjS1_: LDTM.16dp32bit_t0_t15.PACK16BIT LDTM.16dp32bit_t16_t31.PACK16BIT
+OK      _Z3shkI24ld_16x32bx2_x128_np_s256EvjjPjS1_: LDTM.16dp32bit_t0_t15.x128 LDTM.16dp32bit_t16_t31.x128
+OK      _Z3shkI24ld_16x32bx2_x128_np_s128EvjjPjS1_: LDTM.16dp32bit_t0_t15.x128 LDTM.16dp32bit_t16_t31.x128
+OK      _Z3shkI21ld_16x32bx2_x8_np_s16EvjjPjS1_: LDTM.16dp32bit_t0_t15.x8 LDTM.16dp32bit_t16_t31.x8
+OK      _Z3shkI20ld_16x32bx2_x8_np_s8EvjjPjS1_: LDTM.16dp32bit_t0_t15.x8 LDTM.16dp32bit_t16_t31.x8
+OK      _Z3shkI20ld_16x32bx2_x4_np_s8EvjjPjS1_: LDTM.16dp32bit_t0_t15.x4 LDTM.16dp32bit_t16_t31.x4
+OK      _Z3shkI20ld_16x32bx2_x4_np_s4EvjjPjS1_: LDTM.16dp32bit_t0_t15.x4 LDTM.16dp32bit_t16_t31.x4
+OK      _Z3shkI20ld_16x32bx2_x2_np_s4EvjjPjS1_: LDTM.16dp32bit_t0_t15.x2 LDTM.16dp32bit_t16_t31.x2
+OK      _Z3shkI20ld_16x32bx2_x2_np_s2EvjjPjS1_: LDTM.16dp32bit_t0_t15.x2 LDTM.16dp32bit_t16_t31.x2
+OK      _Z3shkI20ld_16x32bx2_x1_np_s2EvjjPjS1_: LDTM.16dp32bit_t0_t15 LDTM.16dp32bit_t16_t31
+OK      _Z3shkI20ld_16x32bx2_x1_np_s1EvjjPjS1_: LDTM.16dp32bit_t0_t15 LDTM.16dp32bit_t16_t31
+OK      _Z3shkI20ld_16x256b_x32_pk_s0EvjjPjS1_: LDTM.16dp256bit.x32.PACK16BIT
+OK      _Z3shkI19ld_16x256b_x8_pk_s0EvjjPjS1_: LDTM.16dp256bit.x8.PACK16BIT
+OK      _Z3shkI19ld_16x256b_x4_pk_s0EvjjPjS1_: LDTM.16dp256bit.x4.PACK16BIT
+OK      _Z3shkI19ld_16x256b_x2_pk_s0EvjjPjS1_: LDTM.16dp256bit.x2.PACK16BIT
+OK      _Z3shkI19ld_16x256b_x1_pk_s0EvjjPjS1_: LDTM.16dp256bit.PACK16BIT
+OK      _Z3shkI20ld_16x256b_x32_np_s0EvjjPjS1_: LDTM.16dp256bit.x32
+OK      _Z3shkI19ld_16x256b_x8_np_s0EvjjPjS1_: LDTM.16dp256bit.x8
+OK      _Z3shkI19ld_16x256b_x4_np_s0EvjjPjS1_: LDTM.16dp256bit.x4
+OK      _Z3shkI19ld_16x256b_x2_np_s0EvjjPjS1_: LDTM.16dp256bit.x2
+OK      _Z3shkI19ld_16x256b_x1_np_s0EvjjPjS1_: LDTM.16dp256bit
+OK      _Z3shkI20ld_16x128b_x64_pk_s0EvjjPjS1_: LDTM.16dp128bit.x64.PACK16BIT
+OK      _Z3shkI19ld_16x128b_x8_pk_s0EvjjPjS1_: LDTM.16dp128bit.x8.PACK16BIT
+OK      _Z3shkI19ld_16x128b_x4_pk_s0EvjjPjS1_: LDTM.16dp128bit.x4.PACK16BIT
+OK      _Z3shkI19ld_16x128b_x2_pk_s0EvjjPjS1_: LDTM.16dp128bit.x2.PACK16BIT
+OK      _Z3shkI19ld_16x128b_x1_pk_s0EvjjPjS1_: LDTM.16dp128bit.PACK16BIT
+OK      _Z3shkI20ld_16x128b_x64_np_s0EvjjPjS1_: LDTM.16dp128bit.x64
+OK      _Z3shkI19ld_16x128b_x8_np_s0EvjjPjS1_: LDTM.16dp128bit.x8
+OK      _Z3shkI19ld_16x128b_x4_np_s0EvjjPjS1_: LDTM.16dp128bit.x4
+OK      _Z3shkI19ld_16x128b_x2_np_s0EvjjPjS1_: LDTM.16dp128bit.x2
+OK      _Z3shkI19ld_16x128b_x1_np_s0EvjjPjS1_: LDTM.16dp128bit
+OK      _Z3shkI20ld_16x64b_x128_pk_s0EvjjPjS1_: LDTM.16dp64bit.x128.PACK16BIT
+OK      _Z3shkI18ld_16x64b_x8_pk_s0EvjjPjS1_: LDTM.16dp64bit.x8.PACK16BIT
+OK      _Z3shkI18ld_16x64b_x4_pk_s0EvjjPjS1_: LDTM.16dp64bit.x4.PACK16BIT
+OK      _Z3shkI18ld_16x64b_x2_pk_s0EvjjPjS1_: LDTM.16dp64bit.x2.PACK16BIT
+OK      _Z3shkI18ld_16x64b_x1_pk_s0EvjjPjS1_: LDTM.16dp64bit.PACK16BIT
+OK      _Z3shkI20ld_16x64b_x128_np_s0EvjjPjS1_: LDTM.16dp64bit.x128
+OK      _Z3shkI18ld_16x64b_x8_np_s0EvjjPjS1_: LDTM.16dp64bit.x8
+OK      _Z3shkI18ld_16x64b_x4_np_s0EvjjPjS1_: LDTM.16dp64bit.x4
+OK      _Z3shkI18ld_16x64b_x2_np_s0EvjjPjS1_: LDTM.16dp64bit.x2
+OK      _Z3shkI18ld_16x64b_x1_np_s0EvjjPjS1_: LDTM.16dp64bit
+OK      _Z3shkI20ld_32x32b_x128_pk_s0EvjjPjS1_: LDTM.x128.PACK16BIT
+OK      _Z3shkI18ld_32x32b_x8_pk_s0EvjjPjS1_: LDTM.x8.PACK16BIT
+OK      _Z3shkI18ld_32x32b_x4_pk_s0EvjjPjS1_: LDTM.x4.PACK16BIT
+OK      _Z3shkI18ld_32x32b_x2_pk_s0EvjjPjS1_: LDTM.x2.PACK16BIT
+OK      _Z3shkI18ld_32x32b_x1_pk_s0EvjjPjS1_: LDTM.PACK16BIT
+OK      _Z3shkI20ld_32x32b_x128_np_s0EvjjPjS1_: LDTM.x128
+OK      _Z3shkI18ld_32x32b_x8_np_s0EvjjPjS1_: LDTM.x8
+OK      _Z3shkI18ld_32x32b_x4_np_s0EvjjPjS1_: LDTM.x4
+OK      _Z3shkI18ld_32x32b_x2_np_s0EvjjPjS1_: LDTM.x2
+OK      _Z3shkI18ld_32x32b_x1_np_s0EvjjPjS1_: LDTM
+OK      _Z3cpkILi4EEvjPjS0_: UTCCP.T.S
+OK      _Z3cpkILi3EEvjPjS0_: UTCCP.T.S.128dp128bit
+OK      _Z3cpkILi2EEvjPjS0_: UTCCP.T.S.2x64dp128bit_lw01_lw23
+OK      _Z3cpkILi1EEvjPjS0_: UTCCP.T.S.2x64dp128bit_lw02_lw13
+OK      _Z3cpkILi0EEvjPjS0_: UTCCP.T.S.4dp256bit
+kernels 123, holding their instruction 123, not 0

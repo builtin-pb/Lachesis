@@ -2,7 +2,7 @@ name One lane's shared tensormap.replace just before a warp's sync.aligned tenso
 records T927, T931, T5008 (part 2); hardware/index/tensor-maps.md:18
 status CO · B H (0 stale of 165.6M in T927, 734.1M in T931, 909,312 per build in T5008; unwaited cp.async ~98% stale and cross-warp replace calibration fired; ptxas reconverges before copy LDS)
 note Warp 0 zero-seeds smap (lane 0 alone, where the records' builders zero one word per lane: T927 test.cu:41, T931 test.cu:42, T5008 test.cu:72) and initializes it for srcA (1s) behind bar.warp.sync 0xffffffff; lane 0 alone updates smap's global_address in shared memory to srcB (2s) by tensormap.replace.tile.global_address.shared::cta.b1024.b64 with NO bar.warp.sync before the whole warp executes tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned into gmap; lane 0 acquires gmap and loads into dst by cp.async.bulk.tensor.1d. PTX orders a lane's shared write before other lanes' reads through bar.warp.sync (S:26860-26862), while cp_fenceproxy's .sync only waits for the warp's threads (S:30282-30284), so lane 0's shared replace and the other lanes' cp_fenceproxy reads of the old map race in PTX (S:7115-7121); ptxas reconverges the warp before the copy's LDS, so the stale read is unseen as compiled. Simplification: a 1D u32 box of 4 (elemtype 2) stands for the records' 2D f16 map with 128-byte swizzle (elemtype 6, swizzle_mode 3; T927 test.cu:60-73). Outcome: dst[0] reads srcA's stale 1.
-expect bad
+expect bad [race]
 block 32
 decl .global .align 128 .b8 gmap[128];
 decl .global .align 128 .u32 srcA[4] = {1, 1, 1, 1};

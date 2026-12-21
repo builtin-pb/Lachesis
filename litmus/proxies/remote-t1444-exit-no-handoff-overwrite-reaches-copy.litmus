@@ -3,7 +3,7 @@ records T1444 (cal_exit); hardware/index/proxies-remote.md:12
 status HW+ · B
 note Placement kept: two-CTA clusters, thread 0 of each CTA, one CTA per SM. The actor (rank 0) performs both accesses to its own 16-byte stage (the record's 192 KiB cut to 16 bytes); the peer (rank 1) waits on GO, optionally fences, and arrives on BACK.
 note With the handoff dropped the peer takes no part after the cluster barrier (no GO arrive comes; go and back are kept from the family's shape, unused). The record's 192 KiB overwrite runs tail first; one 16-byte overwrite here. Outcome shown: dst holds the overwrite (2), as cal_exit observed (HW+, T1444 README:36); the expectation stays bad by PTX's race (the source modified before the bulk read completes).
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 decl .global .align 16 .u32 dst[4];

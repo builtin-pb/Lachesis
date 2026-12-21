@@ -14,14 +14,20 @@ watchdog=$(command -v timeout || command -v gtimeout) || die "GNU timeout requir
 build=("$watchdog" -k 5 "${BUILD_TIMEOUT:-180}")
 measure=("$watchdog" -k 5 "${RUN_TIMEOUT:-120}")
 python=("${PYTHON:-python3}" -B)
+case ${FAMILY:-nan} in
+    nan) report=("$here/report.py") audit=("$here/audit.py") ;;
+    xorsign) report=("$here/xorsign.py") audit=("$here/xorsign.py" audit) ;;
+    abs3) report=("$here/abs3.py") audit=("$here/abs3.py" audit) ;;
+    *) die "FAMILY is nan, xorsign or abs3" ;;
+esac
 host=("${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra -Werror "$here/harness.cpp")
 
-"${build[@]}" "${python[@]}" "$here/report.py" prepare "$OUT"
+"${build[@]}" "${python[@]}" "${report[@]}" prepare "$OUT"
 
 if [[ $# == 1 ]]; then
     "${build[@]}" "${host[@]}" -DNAN_CPU_ONLY -o "$OUT/harness"
     "${measure[@]}" "$OUT/harness" "$OUT/inputs.bin"
-    "${measure[@]}" "${python[@]}" "$here/report.py" dry-check "$OUT" | tee "$OUT/cpu.results"
+    "${measure[@]}" "${python[@]}" "${report[@]}" dry-check "$OUT" | tee "$OUT/cpu.results"
     exit
 fi
 
@@ -36,7 +42,7 @@ cuda=${CUDA_ROOT:-/usr/local/cuda-13.3}
 "${build[@]}" "$cuda/bin/cuobjdump" -sass "$OUT/kernel.cubin" > "$OUT/kernel.sass"
 
 status=0
-"${build[@]}" "${python[@]}" "$here/audit.py" "$OUT/kernel.sass" | tee "$OUT/audit.results" || status=1
+"${build[@]}" "${python[@]}" "${audit[@]}" "$OUT/kernel.sass" | tee "$OUT/audit.results" || status=1
 "${measure[@]}" "$OUT/harness" "$OUT/inputs.bin" "$OUT/kernel.cubin" "$OUT/actual.bin" | tee "$OUT/launch.log"
-"${measure[@]}" "${python[@]}" "$here/report.py" classify "$OUT/inputs.bin" "$OUT/actual.bin" | tee "$OUT/report.results" || status=1
+"${measure[@]}" "${python[@]}" "${report[@]}" classify "$OUT/inputs.bin" "$OUT/actual.bin" | tee "$OUT/report.results" || status=1
 exit "$status"

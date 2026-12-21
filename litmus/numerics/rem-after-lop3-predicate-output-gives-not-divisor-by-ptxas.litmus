@@ -1,0 +1,14 @@
+name lop3.and.b32 with a predicate output whose input predicate is false, then rem.s32 of 0x7fffffff by the lop3's non-zero result 33416: PTX gives 4407, and ptxas tests the divisor for zero with the lop3's predicate ((d != 0) and q, false here) and returns ~d, 0xffff7d77
+records T1690 (hardware/b300-2026-12-19/T1690: fuzz-alu program s4p00874 row 5, both ptxas, decided by slicing); PTX S:9941-9950 (rem: d = a % b), S:16374-16380 (lop3: p = (d != 0) BoolOp q)
+status ptxas · B (ptxas 13.3.73, 13.2, 13.1, 13.0 and 12.9.86 at -O3, and the driver JIT (620.70.10): the remainder's zero-divisor fix-up @!P LOP3.LUT R, RZ, Rd, RZ, 0x33 is guarded by the lop3's LOP3.LUT.PAND predicate; wrong on every row with q false and d non-zero; -O0 right)
+note rem.u32 is affected too, div.s32 is not. Found by single-thread fuzzer; a compiler bug, so the outcome is forbidden (litmus/README.md).
+expect forbidden
+decl .global .u32 o0;
+thread 0 0
+  mov.u32 %r1, 33416;
+  mov.u32 %r5, 0;
+  setp.ne.u32 %p1, %r5, 0;
+  lop3.and.b32 %r4|%p2, %r1, %r1, %r1, 0xf0, %p1;
+  rem.s32 %r3, 0x7fffffff, %r4;
+  st.global.u32 [o0], %r3;
+final o0 = 0xffff7d77

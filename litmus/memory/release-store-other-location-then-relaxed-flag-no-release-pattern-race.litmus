@@ -2,7 +2,7 @@ name T0 stores data, st.release.gpu to z, then st.relaxed.gpu the flag; T1 in an
 records PTX S:7147-7169, S:7116-7119
 status PTX: every release pattern on M begins with a release operation on M or a release fence (S:7147-7169); st.release [z]; st.relaxed [flag] is none for the flag, so T1's acquire fence synchronizes with nothing and T0's weak store of data and T1's weak load race (S:7116-7119)
 note The twin with fence.acq_rel.gpu in place of the st.release [z] is clean by S:7157-7158 (run, not added). The wrong reading it separates: a release write also releases later writes to other locations, as a fence does.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 data;
 decl .global .u32 z;

@@ -2,7 +2,7 @@ name One thread allocates 64 columns, then frees 32 columns at column 32 and 32 
 records PTX S:41452-41455 ("The operand taddr must point to a previous Tensor Memory allocation"); T725 (hardware/index/tcgen05-dealloc.md:10: compiled code traps a free of columns its CTA never allocated; this one's columns it holds, so it passes that check; CO)
 status PTX undefined
 note Column 32 is the second unit of the 64-column allocation, not an allocation's address, so the first free is undefined, and so `Invalid` here (D-TD: a free names one allocation whole). Wrong reading separated: the freed units read off the held units (the rule before a check, D-TA's partial-free clause), under which both frees are defined, every unit freed, and the program clean. The search also tries the grant at column 64 (an address the program names), where both frees miss it.
-expect bad
+expect bad [invalid]
 block 1
 local .shared .align 4 .b32 a;
 thread 0 0

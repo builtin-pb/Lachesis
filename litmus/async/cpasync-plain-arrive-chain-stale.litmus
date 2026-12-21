@@ -6,7 +6,7 @@ note ROW 2 CALIB: P's arrive-on replaced by a plain arrive covering no cp.async 
 note The record's copies are 16-byte cp.async.ca (T991 test.cu:85), COPIES of them per epoch; here one 4-byte copy of the observed word.
 note Put back from T991 (b4/T991/test.cu): thread 0's zeroing of GO before the first barrier (:73, :76), without which C's poll could take GO's unknown initial value (S:6873–6876), and P's cp.async.wait_all after its arrive (:89), which lands the copy for P alone and orders nothing for C.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the cp.async's write is ordered with no later instruction of P but cp.async.commit_group and cp.async.mbarrier.arrive (S:7234-7237), so P's plain arrive does not carry it to C; the copy's weak write (S:20911-20912) and C's weak load of tile conflict and race (S:7116-7119).
 block 96
 decl .global .align 16 .b8 src[16];

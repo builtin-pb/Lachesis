@@ -1,0 +1,27 @@
+name PTX's release pattern fence.release; cp.async.bulk.global.shared.relaxed.sys.b128 [M]: an acquire reading the bulk copy's strong write synchronizes with the pattern, so the earlier data store is seen
+records PTX S:7162-7165, S:7175-7178, S:7273-7275, S:21195-21206, S:21322-21323
+status PTX
+note PTX: "a release or acquire-release memory fence followed in program order by an asynchronous operation that performs a strong write on M", "E.g.: fence.release; cp.async.bulk.global.shared.relaxed.sys.b128 [M];" (S:7162-7165); with .relaxed "the data copy accesses memory with naturally-aligned strong memory operations with element-wise atomic size specified by .type" (S:21322-21323).
+note The copy is spelled as its syntax gives it (S:21195-21206): `cp.async.bulk.relaxed.sys.global.shared::cta.bulk_group.b128`, 16 bytes from a .shared::cta source thread 0 fills with a generic store and orders for the async proxy with fence.proxy.async.shared::cta (S:20832-20846). The acquire is ld.acquire [M] (S:7178), a .b128 load at .sys so it overlaps the copy's 16-byte strong write completely (S:7105-7106); its answer is the 16 bytes, little-endian. The threads are in different CTAs.
+note Program bad (PTX): in a run where the acquire reads the initial value, the weak data store and load race (S:7116-7119). The outcome below stays forbidden.
+expect forbidden
+program bad [race]
+grid 2
+decl .global .align 16 .b8 flag[16];
+decl .global .u32 data;
+local .shared .align 16 .b8 src[16];
+local .reg .b128 %q<2>;
+thread 0 0
+  st.global.u32 [data], 1;
+  mov.u32 %r1, 1;
+  mov.u32 %r2, 0;
+  st.shared.v4.u32 [src], {%r1, %r2, %r2, %r2};
+  fence.proxy.async.shared::cta;
+  fence.release.sys;
+  cp.async.bulk.relaxed.sys.global.shared::cta.bulk_group.b128 [flag], [src], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+thread 1 0
+  ld.acquire.sys.global.b128 %q0, [flag];
+  ld.global.u32 %r1, [data];
+reads 1 1 0

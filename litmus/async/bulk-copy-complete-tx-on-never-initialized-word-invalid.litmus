@@ -2,7 +2,7 @@ name One thread bulk-copies 16 bytes into its own tile with complete_tx on a sha
 records PTX S:28747-28748, S:21281-21284, S:29208-29209
 status PTX: "Performing any mbarrier operation except mbarrier.init on an uninitialized mbarrier object results in undefined behavior" (S:28747-28748); the copy performs its complete_tx on the mbarrier object its operand names (S:21281-21284)
 note No thread writes or waits on the word, so no race and no thread's own mbarrier operation decides the program. The wrong reading it separates: only a thread's mbarrier operation, not one an asynchronous copy performs, is undefined on a word that holds no mbarrier.
-expect bad
+expect bad [invalid]
 decl .global .align 16 .u32 src[4] = {7, 7, 7, 7};
 local .shared .align 8 .b64 bar;
 local .shared .align 16 .b8 tile[16];

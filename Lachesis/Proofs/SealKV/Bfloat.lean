@@ -132,7 +132,7 @@ theorem bfloat_round {x : Nat} (hx : (f32.ex false x).fin = true)
       exact div_le_div_of_nonneg_right (lo hL) (by positivity)
   refine ⟨bf16.sign s+b,?_ ,hfin,?_⟩
   · change bf16.round .rn false false (.num s n 1 q) = _
-    rw [Fmt.round,hgrid',ite_eq_left hb']
+    rw [Fmt.round,hgrid',ite_eq_left hb'] <;> simp [show bf16.low = 0 from rfl]
   · change |((bf16.ex false (bf16.sign s+b)).toRat : ℝ) - ((Ex.num s n 1 q).toRat : ℝ)| ≤ _
     rw [hval,num_abs,Nat.cast_one,div_one,num_value,Nat.cast_one,div_one]
     change |(if s then -1 else 1)*(r:ℝ)*2^(L-7)-(if s then -1 else 1)*a| ≤ _

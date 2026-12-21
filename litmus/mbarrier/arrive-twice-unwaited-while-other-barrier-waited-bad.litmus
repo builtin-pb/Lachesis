@@ -1,0 +1,17 @@
+name One thread completes phase 0 of mbarrier B and waits for it, then arrives twice on count-1 mbarrier A with no wait between: A's second arrive lands in phase 1, which no wait on A observed, whatever B's wait saw
+records PTX S:28897-28899; mbarrier/arrive-twice-unobserved-phase with a second barrier
+status PTX: the per-phase rule asks each phase of an mbarrier to be waited on before the next arrive on that object (S:28897-28899); A's phase 0 is not, and a wait on B, a different object, says nothing of A
+note It separates a phase window that a query on any word can satisfy.
+expect bad [window]
+block 1
+local .shared .align 8 .b64 A;
+local .shared .align 8 .b64 B;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [A], 1;
+  mbarrier.init.shared::cta.b64 [B], 1;
+  mbarrier.arrive.shared::cta.b64 _, [B];
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p0, [B], 0;
+  @!%p0 bra LB;
+  mbarrier.arrive.shared::cta.b64 _, [A];
+  mbarrier.arrive.shared::cta.b64 _, [A];

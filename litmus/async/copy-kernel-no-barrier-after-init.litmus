@@ -3,7 +3,7 @@ records PTX's text; twin of async/copy-kernel; T1505 (this program alone on a B3
 status PTX
 note The change: the bar.sync 0 line is deleted. Nothing then orders thread 0's mbarrier.init of flag before thread 1's try_wait on it: the init writes the object and the wait reads it, conflicting and unrelated in causality order, a data race (S:7116-7119); a wait performed on the object before its init is undefined (S:28747-28748). The fault it must show: race.
 note Everything else as in async/copy-kernel (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race, invalid]
 block 2
 decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
 decl .global .align 4 .u32 dst[2];

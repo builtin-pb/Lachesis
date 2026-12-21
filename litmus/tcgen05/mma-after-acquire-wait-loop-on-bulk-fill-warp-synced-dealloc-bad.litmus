@@ -10,7 +10,7 @@ note Expectation bad, changed from forbidden on a ruling (December 6: "Requiring
 note The completeness order job a check kept here is the fenced one: the central kernel it named issues the after-fence before its MMAs (K:fa4-1cta:832-833), so the twin carries it.
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Lane 0 of each warp keeps its scalar work. All 64 lanes reach the setup bar.sync 0, as in the record.
 note The M = 128 result covers all 32 lanes accessed by the warp's .32x32b load (PTX S:41649-41670). The compact operands still alias the same 128 shared bytes per tile, and the outcome observes the same D row.
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .b8 src[128];
 decl .global .u32 out;

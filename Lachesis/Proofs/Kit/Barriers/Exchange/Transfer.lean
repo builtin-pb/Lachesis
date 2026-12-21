@@ -7,32 +7,23 @@ import Proofs.Kit.Round
 # What a release can publish
 
 Follow *actual* arrivals, even when the publishing instruction is
-optional or its effect is asynchronous. Completion can occur only at
-the source end. Similarly, an issue edge can occur only at the target
-end. Relaying a payload requires an ordinary path between them.
+optional or its effect is asynchronous. A payload starts at its point
+(below), which may be a completion, and an issue edge can occur only at
+the target end. Relaying a payload requires an ordinary path between them.
 -/
 
 namespace Lachesis.Exec
 
 variable {I : Ids} {E W A : Type} {G : Exec I E} {x a b y : E}
 
-/-- A publication can start at an ordinary access or its completion. -/
-def Outgoing (G : Exec I E) (x a : E) : Prop :=
-  ∃ s, Relation.ReflGen G.CarriedBy x s ∧ Relation.ReflGen G.BasePath s a
-
-/-- A target can be ordinary or an effect of the issue reached. -/
+/-- A target can be ordinary or a path's last step from what it reaches (`EndEdge`), an effect of the issue reached
+among them. -/
 def Incoming (G : Exec I E) (b y : E) : Prop :=
-  ∃ i, Relation.ReflGen G.BasePath b i ∧ Relation.ReflGen G.IssueEdge i y
+  ∃ i, Relation.ReflGen G.BasePath b i ∧ Relation.ReflGen G.EndEdge i y
 
-theorem Outgoing.extend (h : G.Outgoing x a) (step : G.BasePath a b) : G.Outgoing x b := by
-  obtain ⟨s,hx,hs⟩ := h
-  refine ⟨s,hx,.single ?_⟩
-  cases hs with
-  | refl => exact step
-  | single e => exact e.trans step
-
-theorem Outgoing.enter (h : G.Outgoing x b) (e : G.Incoming b y) : G.BaseCause x y := by
-  obtain ⟨s,hx,hs⟩ := h
+/-- An access carried to `s`, then on an ordinary path to `b`, reaches what `b` enters. -/
+theorem Incoming.reach {s : E} (hx : Relation.ReflGen G.CarriedBy x s) (hs : Relation.ReflGen G.BasePath s b)
+    (e : G.Incoming b y) : G.BaseCause x y := by
   obtain ⟨i,hi,hy⟩ := e
   refine ⟨s,i,hx,hy,?_⟩
   cases hs with
@@ -46,10 +37,11 @@ namespace Protocol.Plan
 
 variable {P : Plan W E} {w u : W} {m n r k : Nat} {payload : E → Prop}
 
-/-- For every realization of the indicated seat there is an access
-meeting the specification. The seat need not have happened yet. -/
+/-- For every realization of the indicated seat there is a point
+meeting the specification on an ordinary path to it. The seat need not
+have happened yet. -/
 def Publishes (P : Plan W E) (G : Exec I E) (w : W) (m : Nat) (payload : E → Prop) : Prop :=
-  ∃ k, k < (P.mode w).slots ∧ ∀ a, P.arr w m k a → ∃ x, payload x ∧ G.Outgoing x a
+  ∃ k, k < (P.mode w).slots ∧ ∀ a, P.arr w m k a → ∃ x, payload x ∧ Relation.ReflGen G.BasePath x a
 
 def Enters (P : Plan W E) (G : Exec I E) (w : W) (n : Nat) (y : E) : Prop :=
   ∃ b, P.wait w n b ∧ G.Incoming b y
@@ -58,11 +50,14 @@ variable (R : P.Rules G) (h : G.Admitted)
 include R h
 
 theorem Publishes.receive (p : P.Publishes G w m payload) (q : P.wait w n b) (lt : m < n) :
-    ∃ x, payload x ∧ G.Outgoing x b := by
+    ∃ x, payload x ∧ G.BasePath x b := by
   obtain ⟨k,bound,exit⟩ := p
   obtain ⟨a,ha,_,ho,hs⟩ := ((R.good h b).wait q).reached m lt k bound
   obtain ⟨e,he,out⟩ := exit a ha
-  exact ⟨e,he,out.extend (ho.path h hs).2.1⟩
+  refine ⟨e,he,?_⟩
+  cases out with
+  | refl => exact ho.path h hs
+  | single o => exact o.trans (ho.path h hs)
 
 theorem Publishes.relay (p : P.Publishes G w m payload) (lt : m < n)
     (hk : k < (P.mode u).slots)
@@ -72,18 +67,21 @@ theorem Publishes.relay (p : P.Publishes G w m payload) (lt : m < n)
   intro a ha
   obtain ⟨b,hb,step⟩ := link a ha
   obtain ⟨x,hx,out⟩ := p.receive R h hb lt
-  exact ⟨x,hx,out.extend step⟩
+  exact ⟨x,hx,.single (out.trans step)⟩
 
 theorem Publishes.deliver (p : P.Publishes G w m payload) (target : P.Enters G w n y) (lt : m < n) :
-    ∃ x, payload x ∧ G.BaseCause x y := by
-  obtain ⟨b,hb,enter⟩ := target
+    ∃ x, payload x ∧ G.Incoming x y := by
+  obtain ⟨b,hb,i,hi,hy⟩ := target
   obtain ⟨x,hx,out⟩ := p.receive R h hb lt
-  exact ⟨x,hx,out.enter enter⟩
+  refine ⟨x,hx,i,.single ?_,hy⟩
+  cases hi with
+  | refl => exact out
+  | single e => exact out.trans e
 
 theorem Publishes.order (p : P.Publishes G w m (· = x)) (target : P.Enters G w n y) (lt : m < n) :
     G.BaseCause x y := by
   obtain ⟨_,rfl,ordered⟩ := p.deliver R h target lt
-  exact ordered
+  exact Incoming.reach .refl .refl ordered
 
 end Protocol.Plan
 
@@ -95,7 +93,7 @@ variable {f : Layout W A E} {mode : W → Mode} {T : List (Stamp W A)}
 /-- Use a seat from the checker's inverse. Only the local operation
 at that position has to be identified by the client. -/
 theorem publish (C : Stamp.Checked mode T) (hp : p ∈ T) (hk : p.covers k)
-    (source : ∀ a, f.send p k = some a → ∃ x, payload x ∧ G.Outgoing x a) :
+    (source : ∀ a, f.send p k = some a → ∃ x, payload x ∧ Relation.ReflGen G.BasePath x a) :
     (f.plan mode T).Publishes G p.word p.phase payload := by
   refine ⟨k,C.bounds hp hk,?_⟩
   rintro a ⟨z,hz,hw,hm,hk',ha⟩
@@ -122,14 +120,14 @@ namespace Lachesis.Exec
 
 variable {I : Ids} {E W : Type} {G : Exec I E} {x s y : E} {T : E → Prop}
 
-/-- What reaching any intended recipient from the chosen event proves. -/
+/-- What reaching any intended recipient from the chosen event on an ordinary path (`Incoming`) proves. -/
 def Forwards (G : Exec I E) (T : E → Prop) (x s : E) : Prop :=
-  ∀ {y}, T y → x ≠ y → G.BaseCause s y → G.Cause x y
+  ∀ {y}, T y → x ≠ y → G.Incoming s y → G.Cause x y
 
 theorem Forwards.direct (same : ∀ {y}, T y →
     G.proxy x = G.proxy y ∧ (G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y)) :
     G.Forwards T x x :=
-  fun hy ne hc => .inl ⟨ne,.inl ⟨hc,same hy⟩⟩
+  fun hy ne hc => .inl ⟨ne,.inl ⟨Incoming.reach .refl .refl hc,same hy⟩⟩
 
 theorem Forwards.cross (crossing : ∀ {y}, T y → G.Cross s x y)
     (same : ∀ {y}, T y → G.proxy x = G.proxy y → G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) :
@@ -137,8 +135,10 @@ theorem Forwards.cross (crossing : ∀ {y}, T y → G.Cross s x y)
   intro y hy ne after
   refine .inl ⟨ne,?_⟩
   by_cases eq : G.proxy x = G.proxy y
-  · exact .inl ⟨(crossing hy).through after,eq,same hy eq⟩
-  exact .inr ⟨eq,s,crossing hy,after⟩
+  · obtain ⟨u,hx,hu⟩ := (crossing hy).start
+    exact .inl ⟨Incoming.reach hx hu after,eq,same hy eq⟩
+  obtain ⟨i,hi,he⟩ := after
+  exact .inr ((crossing hy).fenced eq hi he)
 
 namespace Protocol.Plan
 
@@ -300,8 +300,7 @@ variable {P : Plan W E} {G : Exec I E} {full empty : W} {k : Nat} {l : I.Loc}
 include R h in
 theorem enter (wait : P.wait w n q) (po : G.po q y) (plain : G.tcgen05 y = false) :
     G.BasePath q y := by
-  obtain ⟨_,held⟩ := R.returns h ⟨_,wait⟩
-  exact path_plain po (.inl (IsMemOp.plain (.inl held.reads)).1) plain
+  exact path_plain po (.inl (R.wait_plain h ⟨_,wait⟩)) plain
 
 include F R
 
@@ -320,7 +319,7 @@ omit F in
 private theorem earlier {i : E} (plain : G.tcgen05 i = false) (edge : G.IssueEdge i x)
     (prior : ∃ q, P.wait w n q ∧ G.po q i) : P.Enters G w n x := by
   obtain ⟨q,hw,po⟩ := prior
-  exact ⟨q,hw,i,.single (enter R h hw po plain),.single edge⟩
+  exact ⟨q,hw,i,.single (enter R h hw po plain),.single (.inl edge)⟩
 
 theorem exchange (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e) (nomap : ∀ {e}, T e → G.proxy e ≠ .tensormap) :
     P.Exchange G full empty l T age := by
@@ -328,24 +327,23 @@ theorem exchange (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e) (nomap : 
   · intro e tx hit wr
     obtain ⟨i,edge,_,ord,_,prior⟩ := F.produce tx hit wr
     exact ⟨⟨k,F.slot,fun a arr =>
-      ⟨a,F.forward R nomap tx hit wr arr,a,.refl,.refl⟩⟩,fun pos => earlier R h ord edge (prior pos).2⟩
+      ⟨a,F.forward R nomap tx hit wr arr,.refl⟩⟩,fun pos => earlier R h ord edge (prior pos).2⟩
   · intro e ty hit rd
     obtain ⟨⟨q,wait,po⟩,j,hj,ret⟩ := F.consume ty hit rd
-    have normal := (IsMemOp.plain (G := G) (x := e) (.inl rd)).1
+    have normal := tcgen05_read rd (plain ty rd)
     refine ⟨⟨q,wait,e,.single (enter R h wait po normal),.refl⟩,
       ⟨j,hj,?_⟩,⟨k,F.slot,?_⟩⟩
     · intro a arr
       obtain ⟨f,covers,load,back⟩ := ret a arr
       have pf : G.tcgen05 f = false := by
         rcases covers with ⟨_,_,_,_,ev,_⟩ | ⟨-,⟨_,_,_,ev⟩,-⟩ <;> simp [tcgen05,ev]
-      have pa := ((R.update arr).modifies (Mode.upd_obj ..)).writes
       exact ⟨f,Forwards.cross (fun tx => .of (nomap ty) (nomap tx) (.inl ⟨covers,(path_plain load (.inl normal) pf).reach⟩))
         (fun tx _ => .inr (F.localCTA ty tx)),
-        f,.refl,.single (path_plain back (.inl pf) (IsMemOp.plain (.inr pa)).1)⟩
+        .single (path_plain back (.inl pf) (R.arr_plain arr))⟩
     intro a arr
     obtain ⟨x,tx,xl,wr,eq⟩ := F.source arr
     have ne : x ≠ e := fun he => plain ty rd (he ▸ wr)
-    exact ⟨a,⟨x,tx,wr,xl,ne,F.forward R nomap tx xl wr (eq.symm ▸ arr)⟩,a,.refl,.refl⟩
+    exact ⟨a,⟨x,tx,wr,xl,ne,F.forward R nomap tx xl wr (eq.symm ▸ arr)⟩,.refl⟩
   · intro e tx xl wr
     by_cases pos : 0 < age e
     · obtain ⟨_,edge,_,ord,_,prior⟩ := F.produce tx xl wr

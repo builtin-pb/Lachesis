@@ -4,7 +4,7 @@ status HW+ · B H A (405,400-464,876 of 606,208 sampled words on B, 67-77%; 496,
 note T1033 mode 3 (the barrier control for async/exit-issuer-pending-cpasync-write-before-sibling-overwrite): after all threads zero dst and pass __syncthreads (test-c.cu:40-41), warp 0 lane 0 issues cp.async.cg (1s) into tile, cp.async.commit_group and cp.async.mbarrier.arrive.noinc on bar (initialized to 1 at entry, test-c.cu:34, 45-53), and warp 0 stays live and joins bar.sync 0 without waiting for its copies (test-c.cu:58), waiting cp.async.wait_all after (test-c.cu:60); warp 1 passes bar.sync 0 (test-c.cu:65), overwrites dst with 2 (test-c.cu:67), waits on bar and loads dst (test-c.cu:71, 76). Simplifications: block 64 drops warps 2-3 (which join bar.sync 0 and spin on done, test-c.cu:83), one lane per warp is listed (thread 0 0 and thread 0 32; lanes 1-31 and 33-63 unlisted), one 16-byte copy stands for 320, warp 0's spin on done before cp.async.wait_all is omitted, st.volatile.shared and ld.volatile.shared of tile are plain, and __syncthreads is barrier.sync 1, 64. Outcome: warp 1 reads the late copy's 1 over its own 2.
 note PTX gives cp.async completion only through cp.async.wait_group, cp.async.wait_all or an mbarrier tracking the copy (S:20895-20901), not bar.sync 0, so the pending weak cp.async write (S:20910-20912) races with warp 1's weak st.shared [tile] (S:7116-7119): bad [race], outcome admitted (whereas placing cp.async.wait_all before bar.sync 0, mode 1's wait, makes the program clean and forbids reading 1).
 expect allowed
-program bad
+program bad [race]
 block 64
 decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
 local .shared .align 8 .b64 bar;

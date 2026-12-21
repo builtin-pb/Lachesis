@@ -3,7 +3,7 @@ records T047 v1 (hardware/index/collectives-aligned.md:5), PTX ISA 9.4 S:26702-2
 status PTX (T047 v1 shows one warp's lanes at two sites hang; this program unrun)
 note Separates `Family.bar b false` from wrong reading `Instr.key` ignoring `b` when `wait = false` (`Model/Syntax.lean:989` at 15563e7d9; `Tests/Facts.lean:482-494` `valid_barSync` only constrains `wait = true`, and no committed test in `Tests/` or `litmus/` splits one warp across two barrier IDs on `.arrive`).
 note Lanes 0 and 1 of warp 0 execute `barrier.arrive %r1, 32` with `%r1 = 0` and `%r1 = 1`; neither barrier reaches warp 0's 2-lane meeting (`bad [hang]`, S:26702-26703), whereas ignoring `b` on `wait = false` lets them meet and complete `clean`.
-expect bad
+expect bad [hang]
 block 2
 
 decl .global .u32 out = 0;

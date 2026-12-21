@@ -3,7 +3,7 @@ records PTX S:3066-3077, S:5624-5633; hardware/index/accesses.md:16
 status PTX
 note Thread 0 takes the address of a 16-byte .local depot and stores 4 bytes at offset +16 (one word past the depot).
 note Program bad (PTX): offset +16 lies outside the declared 16-byte .local object (S:3066-3077; D-LAY places no .local byte past the depot's size, so the step is undefined).
-expect bad
+expect bad [undefined]
 block 1
 decl .global .u32 y;
 local .local .align 8 .b8 __local_depot0[16];

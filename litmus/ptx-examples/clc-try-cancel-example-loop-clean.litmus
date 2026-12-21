@@ -1,0 +1,130 @@
+name clusterlaunchcontrol.try_cancel's example: a cluster loop where rank 0 requests multicast cancellation of a not-yet-started cluster, every CTA waits on its local mbarrier (.acquire), reads the response with ld.shared.b128, exits on failure, and hands the response slot back with restricted proxy fences around a relaxed cluster barrier; PTX presents the loop as correct
+records PTX S:30409-30472 (the example), S:30336-30365 (try_cancel: asynchronous response, mbarrier completion at .cluster scope, multicast writes by the async proxy to each CTA's addr), S:30378-30379 (no try_cancel after an observed failure), S:30493-30512 (query_cancel)
+status PTX
+note PTX's comments: ".acquire prevents weak handle read ("ld.shared handle, [addr]") from overtaking this mbarrier.try_wait" (S:30443); "Release current iteration generic-proxy weak read of handle ... before next iteration async-proxy write to handle" (S:30460-30461); "Acquire prior iteration generic-proxy weak read of handle ... before current iteration async-proxy write to handle" (S:30468-30469).
+note Doubts: PTX spells setp.u32.eq (S:30422, S:30426, S:30435), against setp's .CmpOp.type order; setp.eq.u32 is used. PTX writes the arrive's and the wait's qualifiers scope first (mbarrier.arrive.expect_tx.cluster.relaxed, mbarrier.try_wait.cluster.acquire, S:30431, S:30444); they are kept as PTX spells them, though the syntax lists .sem before .scope (S:29489-29502, S:29944-29954). The example omits the mbarrier's initialization ("Weaker synchronization may suffice depending on initialization sequence", S:30415); mbarrier.init (count 1, one arrival per phase from the CTA's one thread) and fence.mbarrier_init.release.cluster are added before the first cluster barrier.
+note Simplifications: PTX's assumption, a 1D cluster with one thread per CTA (S:30409): clusters of 2 CTAs, grid 4 (two clusters), each CTA's thread running the loop with its own labels. xctaid, state, handle and p become %r9, %rd1, %rq0 and %p2; the processing comment (S:30439) has no instructions. No outcome is asked: expect allowed with program clean states PTX's verdict on the whole program.
+expect allowed
+program clean
+note Program clean (PTX): the example's own comments give each order it needs: the acquiring wait before the response read, and the restricted proxy release and acquire across the relaxed cluster barrier before the next request overwrites the slot (S:30443, S:30460-30470); after an observed failure every CTA returns, so no request follows it (S:30378-30379).
+grid 4
+cluster 2
+local .reg .b128 %rq<2>;
+local .shared .align 16 .b8 addr[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.b32 %r9, %ctaid.x;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  processCluster_c0:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @!%p0 bra processCurrentCluster_c0;
+  mbarrier.arrive.expect_tx.cluster.relaxed.shared::cta.b64 %rd1, [mbar], 16;
+  mov.u32 %r0, %cluster_ctaid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 clusterlaunchcontrol.try_cancel.async.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [addr], [mbar];
+  processCurrentCluster_c0:
+  waitLoop_c0:
+  mbarrier.try_wait.cluster.acquire.shared::cta.b64 %p1, [mbar], %rd1;
+  @!%p1 bra waitLoop_c0;
+  ld.shared.b128 %rq0, [addr];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  @!%p2 ret;
+  @%p2 clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {%r9, _, _, _}, %rq0;
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  bra processCluster_c0;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.b32 %r9, %ctaid.x;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  processCluster_c1:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @!%p0 bra processCurrentCluster_c1;
+  mbarrier.arrive.expect_tx.cluster.relaxed.shared::cta.b64 %rd1, [mbar], 16;
+  mov.u32 %r0, %cluster_ctaid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 clusterlaunchcontrol.try_cancel.async.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [addr], [mbar];
+  processCurrentCluster_c1:
+  waitLoop_c1:
+  mbarrier.try_wait.cluster.acquire.shared::cta.b64 %p1, [mbar], %rd1;
+  @!%p1 bra waitLoop_c1;
+  ld.shared.b128 %rq0, [addr];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  @!%p2 ret;
+  @%p2 clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {%r9, _, _, _}, %rq0;
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  bra processCluster_c1;
+thread 2 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.b32 %r9, %ctaid.x;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  processCluster_c2:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @!%p0 bra processCurrentCluster_c2;
+  mbarrier.arrive.expect_tx.cluster.relaxed.shared::cta.b64 %rd1, [mbar], 16;
+  mov.u32 %r0, %cluster_ctaid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 clusterlaunchcontrol.try_cancel.async.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [addr], [mbar];
+  processCurrentCluster_c2:
+  waitLoop_c2:
+  mbarrier.try_wait.cluster.acquire.shared::cta.b64 %p1, [mbar], %rd1;
+  @!%p1 bra waitLoop_c2;
+  ld.shared.b128 %rq0, [addr];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  @!%p2 ret;
+  @%p2 clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {%r9, _, _, _}, %rq0;
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  bra processCluster_c2;
+thread 3 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.b32 %r9, %ctaid.x;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  processCluster_c3:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @!%p0 bra processCurrentCluster_c3;
+  mbarrier.arrive.expect_tx.cluster.relaxed.shared::cta.b64 %rd1, [mbar], 16;
+  mov.u32 %r0, %cluster_ctaid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 clusterlaunchcontrol.try_cancel.async.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [addr], [mbar];
+  processCurrentCluster_c3:
+  waitLoop_c3:
+  mbarrier.try_wait.cluster.acquire.shared::cta.b64 %p1, [mbar], %rd1;
+  @!%p1 bra waitLoop_c3;
+  ld.shared.b128 %rq0, [addr];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  @!%p2 ret;
+  @%p2 clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {%r9, _, _, _}, %rq0;
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  barrier.cluster.arrive.relaxed;
+  barrier.cluster.wait;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  bra processCluster_c3;

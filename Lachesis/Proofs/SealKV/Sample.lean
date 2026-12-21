@@ -217,6 +217,13 @@ theorem sample_bound :
   rw [max_eq_left (by norm_num : (1 : ℝ)/2^80 ≤ 1)]
   norm_num [γ]
 
+/-- **The kernel's claim** (`KernelClaim`): the PTX decodes, the contract admits a launch (the sample), and every launch
+it admits at some host shape is safe and has a complete admitted execution. `narrow_merge` adds `NumericClaim`. -/
+theorem claim : KernelClaim text fun ℓ d => ∃ sh, Contract ℓ d sh := by
+  obtain ⟨d,hd,h⟩ := merge
+  exact ⟨d,hd,⟨sample,sampleShape,sample_contract hd⟩,fun ℓ ⟨sh,hc⟩ => h ℓ sh hc⟩
+
+#print axioms claim
 #print axioms sample_contract
 #print axioms sampleWords
 #print axioms sample_numeric_inputs

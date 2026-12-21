@@ -2,7 +2,7 @@ name fence.proxy.async.global does not cover shared memory, so st.shared followe
 records PTX S:27099-27102 (proxy ordering is limited to objects in the state space specified), S:20837-20839, S:7116-7119
 status PTX racy
 note All 16 bytes the bulk copy reads are first written (0) and published to the async proxy by fence.proxy.async.shared::cta (S:20837–20839, S:27099–27102), as a staged tile is written whole before it is copied; only the later store of 1 to the first word, which the .global fence does not cover, races with the copy's read, and the copy reads no never-written byte (S:6873–6876). The outcome's 0 is that prime.
-expect bad
+expect bad [race]
 decl .global .align 16 .u32 dst[4];
 local .shared .align 16 .u32 stage[4];
 thread 0 0

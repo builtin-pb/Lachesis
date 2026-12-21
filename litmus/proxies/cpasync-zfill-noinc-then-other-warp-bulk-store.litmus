@@ -2,7 +2,7 @@ name T859 NOINC (an even, zero-filling trial): zero-fill cp.async.cg (src-size 0
 records T859 (NOINC arm, ARM 2, test.cu:6-10, 69-73; its even trials zero-fill) R157; hardware/index/proxies-cpasync.md:6; L1828 F-proxies-1
 status HW0 cal. · B H: 0 stale of 22.7G words on B300 (ptxas 12.9 and 13.0-13.3) and 8.1G on H200 (st.shared handover calibration 99.5-99.8% stale)
 note Placement kept: writer lane (warp 0) zero-fills a 16-byte stage primed to 2s by cp.async.cg with src-size 0 and signals full by cp.async.mbarrier.arrive.noinc; issuer lane (warp 1) waits and bulk-stores the stage to dst (7s) with no proxy fence. Simplification: the record's writer is a whole warp, each lane arriving .noinc; here one lane, the barrier initialized to count 1. The record's ZFONLY arm (ARM 3) signals differently (incrementing cp.async.mbarrier.arrive and mbarrier.arrive.release.cta on a count-32 barrier) and is not this program. Bad: cp.async writes in the generic proxy (S:20910-20911) and cp.async.bulk reads in the async proxy (S:20834-20839) with no proxy fence between them, a race.
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
 decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};

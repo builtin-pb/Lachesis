@@ -72,8 +72,8 @@ def port : Instr Nat → Option Port
   | .alloc a n => some { tag := .alloc, inputs := [a,n] }
   | .dealloc a n => some { tag := .dealloc, inputs := [a,n] }
   | .relinquish => some { tag := .relinquish }
-  | .tcLd .s32x32b ds a 0 0 => some ⟨.tcLd ds.length, [a], [], ds⟩
-  | .tcSt .s32x32b a 0 0 xs => some ⟨.tcSt xs.length, [a], xs, []⟩
+  | .tcLd .s32x32b false ds a 0 0 => some ⟨.tcLd ds.length, [a], [], ds⟩
+  | .tcSt .s32x32b false a 0 0 xs => some ⟨.tcSt xs.length, [a], xs, []⟩
   | .tcWait w => some { tag := .tcWait w }
   | .mma .f16 d o a aT b i [] none en => some { tag := .mma o aT, inputs := [d,a,b,i,en] }
   | .setmaxnreg => some { tag := .setmaxnreg }

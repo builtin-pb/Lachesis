@@ -1,0 +1,57 @@
+name CUTLASS's producer loop head over two trials, one barrier each: an entry probe and a back-edge probe, each a one-shot default (.acquire.cta) try_wait selp'd into one token, which the loop head's branch reads past a retry loop on the same barrier and parity; after the branch, a load of the word another warp stored before that barrier's release arrive: the back-edge probe answers true and the load reads the old value (T1594)
+records T1594 rows q1_timed_loop_token and its calibration q1_timed_loop_unconsumed; T1593 (the kernels' head branch waits on both probes, compile only); K:sgl-fp8-scaled-mm-m256plus:866, :877-881, :915, :955; PTX S:29939-29951, S:7278-7280
+status CO, HW0 cal. · B only (T1594 q1_timed_loop_token, back-edge probe: 0 stale of 2,421,267 true answers under the driver JIT, 2,424,832 under ptxas 13.3 and 2,422,870 under 12.9; entry probe 0 of 2,424,827, 2,424,832 and 2,423,005; the head's branch waits on both probes' scoreboards in the 13.3 and 12.9 SASS, so what follows it issues after the answer; the unconsumed twin, same probes with the copy before any read of the token, stale 282,461 (JIT) and 1,311,553 (12.9) at the back edge and 55,726 and 1,306,972 at entry, so HW0 cal. under the JIT and 12.9; under 13.3 the twin fired 195 times at entry and never at the back edge: HW0 uncal. there)
+note T1594 (probe.ptx.in, QUERY 8): warp 0 runs CUTLASS's producer loop over segments of two trials, trial t on its own count-one barrier ebar[t] at parity 0: an entry probe of ebar[t] before the head, then per trial the head (setp.ne on the token, @tokp bra past a bounded retry loop on ebar[t] and parity 0), the guarded copy (cp.async.bulk of the trial's global word under elect.sync, completing on ybar[t]) and the record; then, unless the segment or the run is over, the back-edge probe of the next trial's barrier and bra to the head. Each probe is mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 in { .reg .pred P1; ...; selp.b32 tok, 1, 0, P1; }, both writing one token. The writer, thread 32, per trial stores the word, runs fence.proxy.async.global and makes ebar[t]'s only arrival, mbarrier.arrive.release.cta, then waits for the copy to land. Outcome: the back-edge probe of bar[1] answers true (tok[1] = 1) and the load after the head's branch in trial 1 reads x[1]'s old value (0); trial 0's load is left open.
+note Expectation: forbidden. PTX forbids the stale load on both paths: a true default try_wait heads an acquire pattern (S:29940-29942, the default .sem and scope S:29944-29951), and on a false answer the retry loop's true answer does, either synchronizing with the .release.cta arrive (S:7278-7280); the machine never showed it (CO, HW0 cal. under the JIT and 12.9). Under D-Q1 at reset 28fd930198 the token comes from one-shot probes no recognized retry loop consumes and the model admits the stale load (MISS); with D-Q1's reading A1 (not landed) the head's branch reads both probes' answers and skips an acquiring retry loop, so a true answer acquires there and the load is ordered.
+note Simplifications of T1594: two trials (one segment), the querier lane 0 alone (the record: all 32 lanes of warp 0, the copy under elect.sync); the guarded bulk copy, its ybar[t] and the writer's wait for it to land replaced by a plain ld.global of the word, so the writer's fence.proxy.async.global, needed only by the async read, is dropped; the word's old value 0 and new 1 (the record's 16-byte store of 0x22222222); the record's per-trial address arithmetic kept in kind (barrier mad.lo by 8, word by 4); the probes spelled bare as in the kernels (the record spells out PTX's defaults, .acquire.cta); the retry loop has the kernels' control flow (L: try_wait; @p bra DONE; bra L; DONE:) without the record's clock bound or the kernels' suspend-time hint, its exit label the head branch's target; the token's per-trial record is a store to tok[t]; pacing, the writer's delay and the six flood warps dropped; the barriers are initialized before a barrier.sync both threads join (the record: a cluster barrier).
+expect forbidden
+block 64
+decl .global .u32 x[2];
+decl .global .u32 tok[2];
+local .shared .align 8 .b64 bar[2];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.init.shared::cta.b64 [bar+8], 1;
+  barrier.sync 1, 64;
+  mov.u32 %r5, bar;
+  mov.u64 %rd5, x;
+  mov.u64 %rd6, tok;
+  mov.u32 %r2, 0;
+  mov.u32 %r1, %r5;
+  {
+    .reg .pred P1;
+    mbarrier.try_wait.parity.shared::cta.b64 P1, [%r1], 0;
+    selp.b32 %r9, 1, 0, P1;
+  }
+  HEAD:
+  mul.wide.u32 %rd1, %r2, 4;
+  add.u64 %rd2, %rd5, %rd1;
+  add.u64 %rd3, %rd6, %rd1;
+  setp.ne.b32 %p1, %r9, 0;
+  @%p1 bra SKIP;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [%r1], 0;
+  @%p2 bra SKIP;
+  bra LW;
+  SKIP:
+  ld.global.u32 %r3, [%rd2];
+  st.global.u32 [%rd3], %r9;
+  add.u32 %r2, %r2, 1;
+  setp.ge.u32 %p3, %r2, 2;
+  @%p3 bra DONE;
+  mad.lo.u32 %r1, %r2, 8, %r5;
+  {
+    .reg .pred P1;
+    mbarrier.try_wait.parity.shared::cta.b64 P1, [%r1], 0;
+    selp.b32 %r9, 1, 0, P1;
+  }
+  bra HEAD;
+  DONE:
+thread 0 32
+  barrier.sync 1, 64;
+  st.global.u32 [x], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+  st.global.u32 [x+4], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar+8];
+reads 0 _ 0
+final tok+4 = 1

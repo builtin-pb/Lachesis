@@ -130,6 +130,10 @@ theorem Update.modifies (h : Update G a u) (ho : u.obj) : Modifies G a u := by
     exact h
   · simp [upd?, ha]
 
+/-- An arrival is ordinary: it updates its barrier, not an allocator. -/
+theorem Update.plain {d : Mode} {p : Nat} (h : Update G a (d.upd p)) : G.tcgen05 a = false :=
+  tcgen05_upd (by cases d <;> cases p <;> rfl) (h.modifies (Mode.upd_obj ..)).update
+
 structure Return (G : Exec I E) (q : E) (c : Cond) : Prop where
   reads : G.Reads q
   ni : ¬G.IsInit q
@@ -155,6 +159,9 @@ theorem Acquire.returns (h : Acquire G q c) (ha : G.Admitted) : Return G q c := 
   · rintro b rfl
     exact ⟨_, Option.mem_def.mpr hacc, rfl, ans⟩
 
+/-- A return is ordinary: it only reads. -/
+theorem Return.plain (h : Return G q c) : G.tcgen05 q = false := tcgen05_read h.reads h.readOnly
+
 namespace Plan
 variable {P : Plan W E} {w : W} {m p : Nat}
 
@@ -167,6 +174,11 @@ theorem Rules.returns (H : P.Rules G) (ha : G.Admitted) (h : P.Wait w q) :
     ∃ c, Return G q c := by
   obtain ⟨m,h⟩ := h
   rcases H.test h with ⟨_,h⟩ | ⟨_,_,_,_,_,_,_,h⟩ <;> exact ⟨_, h.returns ha⟩
+
+theorem Rules.arr_plain (H : P.Rules G) (h : P.arr w m p a) : G.tcgen05 a = false := (H.update h).plain
+
+theorem Rules.wait_plain (H : P.Rules G) (ha : G.Admitted) (h : P.Wait w q) : G.tcgen05 q = false :=
+  (H.returns ha h).choose_spec.plain
 
 end Plan
 

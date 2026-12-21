@@ -1,0 +1,13 @@
+name A volatile store and a volatile load of one word in two CTAs do not race: volatile operations are relaxed at system scope
+records PTX S:6983-6985, S:7099-7106, S:7116-7119
+status PTX: a volatile operation is equivalent to a relaxed memory operation with system scope (S:6983-6985), so the two are strong with scopes that include each other's threads, morally strong (S:7102-7103), and not a data race (S:7116-7119)
+note It separates a decode of .volatile as a weak access.
+expect allowed
+program clean
+grid 2
+decl .global .u32 x;
+thread 0 0
+  st.volatile.global.u32 [x], 1;
+thread 1 0
+  ld.volatile.global.u32 %r0, [x];
+reads 1 1

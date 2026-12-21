@@ -47,10 +47,6 @@ theorem safe {d : KDecoded} (hd : decodeKernelText text = .ok d) {ℓ : KLaunch}
 
 #print axioms safe
 
-/-- Complete thread runs with an admitted execution of the launch. -/
-def HasCompleteExecution (ℓ : KLaunch) (d : KDecoded) : Prop :=
-  Realizable (ℓ.prog d)
-
 /-- No CTA barrier counts or tensor maps remain to check. -/
 private theorem fit {d : KDecoded} (hd : decodeKernelText text = .ok d)
     {ℓ : KLaunch} (hc : Contract ℓ d) : Exist.Fit (ℓ.prog d) := by
@@ -71,7 +67,7 @@ theorem serial_of_contract {d : KDecoded} (hd : decodeKernelText text = .ok d)
 
 /-- Every launch the contract admits has a complete execution. -/
 theorem realizable {d : KDecoded} (hd : decodeKernelText text = .ok d) {ℓ : KLaunch} (hc : Contract ℓ d) :
-    HasCompleteExecution ℓ d :=
+    Realizable (ℓ.prog d) :=
   Exist.realizable_of_safe (fit hd hc) (safe hd hc)
 
 #print axioms serial_of_contract
@@ -97,17 +93,24 @@ theorem l2_contract_sat : ∃ d, decodeKernelText text = .ok d ∧ Contract (sam
 
 /-- The L2 sample has complete runs with an admitted execution. -/
 theorem l2_realizable :
-    ∃ d, decodeKernelText text = .ok d ∧ (sample false).arg 10 = 0 ∧ HasCompleteExecution (sample false) d := by
+    ∃ d, decodeKernelText text = .ok d ∧ (sample false).arg 10 = 0 ∧ Realizable ((sample false).prog d) := by
   obtain ⟨d,hd,hc⟩ := l2_contract_sat
   exact ⟨d,hd,rfl,realizable hd hc⟩
 
 /-- The AdamW sample has complete runs with an admitted execution. -/
 theorem adamw_realizable :
-    ∃ d, decodeKernelText text = .ok d ∧ sample.arg 10 = 1 ∧ HasCompleteExecution sample d := by
+    ∃ d, decodeKernelText text = .ok d ∧ sample.arg 10 = 1 ∧ Realizable (sample.prog d) := by
   obtain ⟨d,hd,hc⟩ := contract_sat
   exact ⟨d,hd,rfl,realizable hd hc⟩
 
+/-- **The kernel's claim** (`KernelClaim`): the PTX decodes, the contract admits a launch (`sample`), and every launch it
+admits is safe and has a complete admitted execution. -/
+theorem claim : KernelClaim text Contract := by
+  obtain ⟨d,hd,hs⟩ := contract_sat
+  exact ⟨d,hd,⟨_,hs⟩,fun _ hc => ⟨safe hd hc,realizable hd hc⟩⟩
+
 #print axioms realizable
+#print axioms claim
 #print axioms contract_sat
 #print axioms l2_contract_sat
 #print axioms l2_realizable

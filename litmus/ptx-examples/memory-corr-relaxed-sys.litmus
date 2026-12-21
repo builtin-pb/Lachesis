@@ -1,0 +1,16 @@
+name PTX's CoRR: after a relaxed.sys read of x returns 1, a later relaxed.sys read of x cannot return the initial 0
+records PTX S:7544-7566
+status PTX
+note PTX: "IF %r0 == 1 THEN %r1 == 1", "Hence R2 cannot read the initial value of x in such an execution." (S:7556-7566).
+note PTX does not place T1 and T2; they are in different CTAs here. Qualifiers in the instruction syntax's order (S:17783-17802), as PTX's figure spells them.
+note Program clean (PTX): every access is .relaxed.sys, so each conflicting pair is morally strong (S:7097-7108) and none races (S:7116-7119).
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+thread 0 0
+  st.global.relaxed.sys.u32 [x], 1;
+thread 1 0
+  ld.global.relaxed.sys.u32 %r0, [x];
+  ld.global.relaxed.sys.u32 %r1, [x];
+reads 1 1 0

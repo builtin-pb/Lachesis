@@ -2,6 +2,8 @@ import Proofs.Kit.Realizable.Front.LayoutDecode
 import Proofs.Kit.Realizable.Front.Layout
 import Proofs.Kit.Realizable.Front.Geometry
 import Proofs.Kit.TensorSeparation
+import Proofs.Kit.TensorRows
+import Proofs.Kit.Kit
 
 /-!
 # Each tile destination occurs once
@@ -158,6 +160,7 @@ theorem tile {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat × Nat
     apply grid hi List.nodup_range
     intro x hx b hb y hy c hc' he
     have hs := swizzle ok (not_not.mp he)
+    rw [Tmap.pitch_head ha] at hs
     have ⟨h1,h2⟩ := shared hn (List.mem_range.mp hb) (List.mem_range.mp hc') hs
     have ex := List.mem_zipIdx_iff_getElem?.mp hx
     have ey := List.mem_zipIdx_iff_getElem?.mp hy
@@ -194,10 +197,262 @@ theorem tile {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat × Nat
       (ex.trans ((congrArg some hfst).trans ey.symm))
     exact ⟨Prod.ext hfst hsnd,hbc⟩
 
+private theorem one_sample (n : Axis → Nat) (as : List Axis) (h1 : ∀ b ∈ as, n b = 1) :
+    as.foldr (fun a qs => qs.flatMap fun q => (List.range (n a)).map (· :: q)) [[]] =
+      [List.replicate as.length 0] := by
+  induction as with
+  | nil => rfl
+  | cons a as ih =>
+    rw [List.foldr_cons, ih fun b hb => h1 b (List.mem_cons_of_mem _ hb), h1 a List.mem_cons_self]
+    simp [List.replicate_succ]
+
+/-- The shared addresses of a box of one element on each axis past 0: one row of samples. -/
+private theorem row {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat × Nat)}
+    (h1 : ∀ b ∈ m.axes.tail, b.box = 1) (h : m.bytes cs sh = some ps) :
+    ∃ a, m.axes.head? = some a ∧ m.Ok ∧ ps.map Prod.snd =
+      (List.range ((a.box + a.step - 1) / a.step)).flatMap fun i => (List.range a.stride).map fun b =>
+        let z := sh + i / ((a.box + a.step - 1) / a.step) * m.pitch + i % ((a.box + a.step - 1) / a.step) * a.stride + b
+        z ^^^ z / 128 % (m.span / m.atom) * m.atom := by
+  simp only [Tmap.bytes,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
+  obtain ⟨a,ha,u,hg,rfl⟩ := h
+  have ⟨ok,_,_⟩ := (Option.guard_eq_some' u).mp hg
+  refine ⟨a,ha,ok,?_⟩
+  obtain ⟨rest,hr⟩ : ∃ rest, m.axes = a :: rest := by
+    cases hx : m.axes with
+    | nil => simp [hx] at ha
+    | cons b rest => simp only [hx, List.head?_cons, Option.some.injEq] at ha; exact ⟨rest, by rw [ha]⟩
+  have hone : ∀ b ∈ rest, (b.box + b.step - 1) / b.step = 1 := by
+    intro b hb
+    have hbox := h1 b (by rw [hr]; exact hb)
+    have hstep := ok.step_pos b (by rw [hr]; exact List.mem_cons_of_mem _ hb)
+    rw [hbox, Nat.add_sub_cancel_left, Nat.div_self hstep]
+  let qs := m.axes.foldr (fun b qs => qs.flatMap fun q =>
+    (List.range ((b.box + b.step - 1) / b.step)).map (· :: q)) [[]]
+  have hidx : qs.zipIdx.map Prod.snd = List.range ((a.box + a.step - 1) / a.step) := by
+    have hq : qs = (List.range ((a.box + a.step - 1) / a.step)).map (· :: List.replicate rest.length 0) := by
+      simp only [qs, hr, List.foldr_cons, one_sample (fun b => (b.box + b.step - 1) / b.step) rest hone]
+      simp
+    rw [List.zipIdx_map_snd, ← List.range_eq_range', hq, List.length_map, List.length_range]
+  rw [← hidx]
+  simp only [List.map_flatMap, List.flatMap_map, List.map_map, Function.comp_def, qs]
+
+/-- The shared addresses of rows of one-row boxes (`Tmap.rows`): a tile's of as many rows. -/
+theorem rows_shared {m : Tmap} {ps : List (List Int)} {sh : Nat} {out : List (Option Nat × Nat)}
+    (h : m.rows ps sh = some out) :
+    out = [] ∨ ∃ a, m.axes.head? = some a ∧ m.Ok ∧ out.map Prod.snd =
+      (List.range (ps.length * ((a.box + a.step - 1) / a.step))).flatMap fun i => (List.range a.stride).map fun b =>
+        let n := (a.box + a.step - 1) / a.step
+        let z := sh + i / n * max (n * a.stride) m.span + i % n * a.stride + b
+        z ^^^ z / 128 % (m.span / m.atom) * m.atom := by
+  simp only [Tmap.rows,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.map_eq_some_iff] at h
+  obtain ⟨u,hg,xs,hx,rfl⟩ := h
+  have h1 : ∀ b ∈ m.axes.tail, b.box = 1 := by
+    simpa using (Option.guard_eq_some' u).mp hg
+  have ⟨hlen,hget⟩ := mapM_getElem? hx
+  cases ps with
+  | nil => left; simp at hlen; simp [hlen]
+  | cons p ps' =>
+  right
+  have h0 := hget 0
+  simp only [List.zipIdx_cons, List.getElem?_cons_zero, Option.bind_some, Nat.zero_mul, Nat.add_zero] at h0
+  obtain ⟨y0,hy0⟩ : ∃ y, xs[0]? = some y := ⟨_, (List.getElem?_eq_getElem (by simp [hlen])).trans rfl⟩
+  obtain ⟨a,ha,ok,-⟩ := row h1 (h0.trans hy0)
+  refine ⟨a,ha,ok,?_⟩
+  generalize hps : p :: ps' = ps at hlen hget
+  let n := (a.box + a.step - 1) / a.step
+  have hn : 0 < n := by
+    have hs := ok.2.2.2.2
+    rw [ha] at hs
+    simp only [Option.any_some,decide_eq_true_eq] at hs
+    have hp := of_decide_eq_true (List.all_eq_true.mp ok.2.1 a (List.mem_of_head? ha))
+    simpa [n,hs.1] using hp.2
+  let sw := fun z => z ^^^ z / 128 % (m.span / m.atom) * m.atom
+  have hrows : xs.map (List.map Prod.snd) = (List.range ps.length).map fun j =>
+      (List.range n).flatMap fun i => (List.range a.stride).map fun b =>
+        sw (sh + j * m.pitch + i / n * m.pitch + i % n * a.stride + b) := by
+    apply List.ext_getElem?
+    intro j
+    have hj := hget j
+    rw [List.getElem?_map, List.getElem?_map]
+    by_cases hjl : j < ps.length
+    · rw [List.getElem?_range hjl]
+      rw [List.getElem?_zipIdx, List.getElem?_eq_getElem hjl] at hj
+      simp only [Option.map_some, Option.bind_some, Nat.zero_add] at hj
+      obtain ⟨y,hy⟩ : ∃ y, xs[j]? = some y := ⟨_, List.getElem?_eq_getElem (by simp [hlen]; omega)⟩
+      rw [hy] at hj ⊢
+      obtain ⟨a',ha',-,he⟩ := row h1 hj
+      obtain rfl : a' = a := Option.some.inj (ha'.symm.trans ha)
+      simp only [Option.map_some, he, Nat.add_assoc, sw, n]
+    · rw [List.getElem?_eq_none (by simp [hlen]; omega), List.getElem?_eq_none (by simpa using hjl)]
+      rfl
+  rw [List.map_flatten, hrows, ← List.flatMap_def, ← Tmap.flatMap_range_mul, List.flatMap_assoc, Tmap.pitch_head ha]
+  refine List.flatMap_congr fun j _ => ?_
+  rw [List.flatMap_map]
+  refine List.flatMap_congr fun i hi => ?_
+  have hi := List.mem_range.mp hi
+  refine List.map_congr_left fun b _ => ?_
+  have e1 : (j * n + i) / n = j := by
+    rw [Nat.mul_comm, Nat.mul_add_div hn, Nat.div_eq_of_lt hi, Nat.add_zero]
+  have e2 : (j * n + i) % n = i := by
+    rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hi]
+  simp only [e1, e2, Nat.div_eq_of_lt hi, Nat.mod_eq_of_lt hi, Nat.zero_mul, Nat.add_zero, sw, n]
+
+/-- Rows of one-row boxes (`Tmap.rows`) have distinct shared addresses. -/
+theorem rows {m : Tmap} {ps : List (List Int)} {sh : Nat} {out : List (Option Nat × Nat)}
+    (h : m.rows ps sh = some out) : (out.map Prod.snd).Nodup := by
+  rcases rows_shared h with rfl | ⟨a,ha,ok,he⟩
+  · simp
+  rw [he]
+  have hn : 0 < (a.box + a.step - 1) / a.step := by
+    have hs := ok.2.2.2.2
+    rw [ha] at hs
+    simp only [Option.any_some,decide_eq_true_eq] at hs
+    have hp := of_decide_eq_true (List.all_eq_true.mp ok.2.1 a (List.mem_of_head? ha))
+    simpa [hs.1] using hp.2
+  apply grid List.nodup_range List.nodup_range
+  intro x _ b hb y _ c hc he
+  exact shared hn (List.mem_range.mp hb) (List.mem_range.mp hc) (swizzle ok (not_not.mp he))
+
+private theorem bytes_ok {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat × Nat)}
+    (h : m.bytes cs sh = some ps) : m.Ok ∧ cs.length = m.axes.length := by
+  simp only [Tmap.bytes,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
+  obtain ⟨_,_,u,hg,_⟩ := h
+  have ⟨ok,hc,_⟩ := (Option.guard_eq_some' u).mp hg
+  exact ⟨ok,hc⟩
+
+/-- Rows of one-row boxes (`Tmap.rows`) at distinct coordinates, all at one axis-0 coordinate, have distinct global
+addresses: a byte two boxes share would make them overlap on every axis (`Tmap.boxes_overlap`). -/
+theorem rows_global {m : Tmap} {ps : List (List Int)} {sh : Nat} {out : List (Option Nat × Nat)}
+    (hm : ∀ a, m.axes.head? = some a → a.stride ≤ 16) (hp : m.Ok → ps.Nodup)
+    (h0 : ∀ p ∈ ps, ∀ q ∈ ps, p.head? = q.head?) (h : m.rows ps sh = some out) : (out.filterMap Prod.fst).Nodup := by
+  simp only [Tmap.rows,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.map_eq_some_iff] at h
+  obtain ⟨u,hg,xs,hx,rfl⟩ := h
+  have h1 : ∀ b ∈ m.axes.tail, b.box = 1 := by simpa using (Option.guard_eq_some' u).mp hg
+  have ⟨hlen,hget⟩ := mapM_getElem? hx
+  rw [List.length_zipIdx] at hlen
+  have box (j) (hj : j < xs.length) : m.bytes ps[j] (sh + j * m.pitch) = some xs[j] := by
+    have := hget j
+    rw [List.getElem?_zipIdx, List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem hj] at this
+    simpa using this
+  rw [List.filterMap_flatten, List.nodup_flatten]
+  refine ⟨?_, ?_⟩
+  · intro l hl
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hl
+    obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hy
+    exact (tile hm (box j hj)).2
+  rw [List.pairwise_map, List.pairwise_iff_getElem]
+  intro j k hj hk hjk g hg hg'
+  obtain ⟨⟨o,u⟩,hu,ho⟩ := List.mem_filterMap.mp hg
+  obtain ⟨⟨o',u'⟩,hu',ho'⟩ := List.mem_filterMap.mp hg'
+  dsimp only at ho ho'
+  subst ho ho'
+  have ⟨ok,lj⟩ := bytes_ok (box j hj)
+  have lk := (bytes_ok (box k hk)).2
+  have same : ps[j] = ps[k] := by
+    apply List.ext_getElem?
+    intro i
+    cases i with
+    | zero =>
+      rw [← List.head?_eq_getElem?, ← List.head?_eq_getElem?]
+      exact h0 _ (List.getElem_mem _) _ (List.getElem_mem _)
+    | succ i =>
+      cases ha : m.axes[i+1]? with
+      | none =>
+        rw [List.getElem?_eq_none (by simp at ha; omega), List.getElem?_eq_none (by simp at ha; omega)]
+      | some a =>
+        have hi : i + 1 < m.axes.length := (List.getElem?_eq_some_iff.mp ha).1
+        rw [List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem (by omega)]
+        have hb : a.box = 1 := h1 a (by
+          rw [List.mem_iff_getElem?]
+          exact ⟨i, by rw [List.getElem?_tail]; exact ha⟩)
+        have := Tmap.boxes_overlap (fun a ha => hm a ha) (box j hj) (box k hk) hu hu' ha
+          (List.getElem?_eq_getElem (by omega)) (List.getElem?_eq_getElem (by omega))
+        rw [hb] at this
+        exact congrArg some (by omega)
+  exact absurd ((hp ok).getElem_inj_iff.mp same) (by omega)
+
+/-- `q` after `p` in an im2col column's order (`Im2col.next`): compared from the last coordinate, the spatial
+ones `sp` first. -/
+private def After : List (Axis × Int × Int) → List Int → List Int → Prop
+  | _ :: sp, x :: p, y :: q => After sp p q ∨ (p = q ∧ x < y)
+  | [], n :: _, n' :: _ => n < n'
+  | _, _, _ => False
+
+private theorem After.irrefl {sp : List (Axis × Int × Int)} {p : List Int} : ¬After sp p p := by
+  induction sp generalizing p with
+  | nil => cases p <;> simp [After]
+  | cons a sp ih => cases p <;> simp [After, ih]
+
+private theorem After.trans {sp : List (Axis × Int × Int)} {p q r : List Int}
+    (h : After sp p q) (h' : After sp q r) : After sp p r := by
+  induction sp generalizing p q r with
+  | nil =>
+    cases p <;> cases q <;> cases r <;> simp only [After] at h h' ⊢
+    omega
+  | cons a sp ih =>
+    cases p <;> cases q <;> cases r <;> simp only [After] at h h' ⊢
+    rcases h with h | ⟨rfl, h⟩ <;> rcases h' with h' | ⟨rfl, h'⟩
+    · exact .inl (ih h h')
+    · exact .inl h
+    · exact .inl h'
+    · exact .inr ⟨rfl, by omega⟩
+
+private theorem After.next : ∀ {sp : List (Axis × Int × Int)} {p : List Int}, (∀ a ∈ sp, 0 < a.1.step) →
+    sp.length < p.length → (Im2col.next sp p).length = p.length ∧ After sp p (Im2col.next sp p)
+  | [], [], _, hp => absurd hp (by simp)
+  | [], n :: p, _, _ => ⟨rfl, by simp [Im2col.next, After]⟩
+  | _ :: _, [], _, hp => absurd hp (by simp)
+  | (a, lo, hi) :: sp, x :: p, hs, hp => by
+    have hstep : 0 < a.step := hs _ List.mem_cons_self
+    have ⟨hl, ha⟩ := After.next (sp := sp) (p := p) (fun b hb => hs b (List.mem_cons_of_mem _ hb))
+      (by simp at hp; omega)
+    simp only [Im2col.next]
+    split
+    · refine ⟨rfl, ?_⟩
+      simp only [After]
+      exact .inr ⟨trivial, by omega⟩
+    · refine ⟨by simp [hl], ?_⟩
+      simp only [After]
+      exact .inl ha
+
+private theorem After.iterate {sp : List (Axis × Int × Int)} (hs : ∀ a ∈ sp, 0 < a.1.step) :
+    ∀ (k : Nat) {p : List Int}, sp.length < p.length → (List.iterate (Im2col.next sp) p k).Pairwise (After sp)
+  | 0, _, _ => List.Pairwise.nil
+  | k + 1, p, hp => by
+    have later (j : Nat) : ∀ {q}, sp.length < q.length → After sp p q →
+        ∀ r ∈ List.iterate (Im2col.next sp) q j, After sp p r := by
+      induction j with
+      | zero => intro q _ _ r hr; simp [List.iterate] at hr
+      | succ j ih =>
+        intro q hq hpq r hr
+        rcases List.mem_cons.mp hr with rfl | hr
+        · exact hpq
+        · have ⟨hl, hn⟩ := After.next hs hq
+          exact ih (by rw [hl]; exact hq) (hpq.trans hn) r hr
+    have ⟨hl, hn⟩ := After.next hs hp
+    exact List.Pairwise.cons (later k (by rw [hl]; exact hp) hn) (After.iterate hs k (by rw [hl]; exact hp))
+
+/-- An im2col column without offsets, a store's, has distinct pixels: each base position is after the last. -/
+private theorem column_nodup {m : Tmap} {i : Im2col} {cs : List Int} (ok : m.Ok)
+    (hc : cs.length = m.axes.length) (hr : 1 < cs.length) : (m.column i cs []).Nodup := by
+  have hsp : ∀ a ∈ i.spatial m, 0 < a.1.step := fun a ha =>
+    ok.step_pos _ (List.mem_of_mem_tail (List.drop_one ▸ List.mem_of_mem_dropLast (List.of_mem_zip ha).1))
+  have hlen : (i.spatial m).length < cs.tail.length := by
+    simp only [Im2col.spatial, List.length_zip, List.length_dropLast, List.length_drop, List.length_tail]
+    omega
+  have nd : (List.iterate (Im2col.next (i.spatial m)) cs.tail i.pixels).Nodup :=
+    (After.iterate hsp _ hlen).imp fun {a b} (h : After _ a b) (e : a = b) => After.irrefl (e ▸ h)
+  unfold Tmap.column
+  refine nd.map ?_
+  intro p q e
+  simpa using congrArg List.tail e
+
 /-- Destination uniqueness before placement or multicast, through a map the launch places. -/
 theorem copies {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {s : TState Reg} {dw sw : Win}
     {dst src a : Nat} {sz : Span Reg} {ps : List (Option Nat × Nat)} (hm : Elements ℓ)
     (h : (ℓ.env d c t).copies s dw sw dst src ((ℓ.env d c t).tmap a) sz = some ps) : (ps.map Prod.snd).Nodup := by
+  have eq : (fun p : Option Nat × Nat => (p.1.map (some p.2, ·)).map Prod.snd) = Prod.fst := by
+    funext p; cases p.1 <;> rfl
   cases sz with
   | bytes k =>
     simp only [Env.copies,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
@@ -210,14 +465,33 @@ theorem copies {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {s : TState Reg} {dw s
     change ℓ.maps.lookup _ = some m at hmap
     have hw := hm _ (lookup_mem hmap)
     split at h
-    · obtain ⟨_,_,h⟩ := (Option.bind_eq_some_iff.mp h)
+    · obtain ⟨_,_,h⟩ := Option.bind_eq_some_iff.mp h
       exact (tile hw h).1
     · simp only [Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
       obtain ⟨_,_,xs,hx,rfl⟩ := h
-      rw [List.map_filterMap]
-      have eq : (fun p : Option Nat × Nat => (p.1.map (some p.2, ·)).map Prod.snd) = Prod.fst := by
-        funext p; cases p.1 <;> rfl
-      rw [eq]
+      rw [List.map_filterMap,eq]
       exact (tile hw hx).2
+  | gather x ys =>
+    simp only [Env.copies,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
+    obtain ⟨_,_,_,_,_,_,_,_,h⟩ := h
+    exact rows h
+  | im2col cs os =>
+    simp only [Env.copies,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
+    obtain ⟨cs,_,os,_,m,hmap,i,_,u,hg,h⟩ := h
+    change ℓ.maps.lookup _ = some m at hmap
+    have ⟨_,hi,hc,_⟩ := (Option.guard_eq_some' u).mp hg
+    have h3 : 3 ≤ m.axes.length := by simp only [Im2col.Ok] at hi; exact hi.1
+    split at h
+    · obtain ⟨_,_,h⟩ := Option.bind_eq_some_iff.mp h
+      exact rows h
+    · simp only [Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
+      obtain ⟨u,hg,xs,hx,rfl⟩ := h
+      obtain ⟨_,rfl,_⟩ := (Option.guard_eq_some' u).mp hg
+      rw [List.map_filterMap,eq]
+      refine rows_global (hm _ (lookup_mem hmap)) (fun ok => column_nodup ok hc (by omega)) ?_ hx
+      intro p hp q hq
+      obtain ⟨_,_,rfl⟩ := List.mem_map.mp hp
+      obtain ⟨_,_,rfl⟩ := List.mem_map.mp hq
+      rfl
 
 end Lachesis.Realizable.Layout

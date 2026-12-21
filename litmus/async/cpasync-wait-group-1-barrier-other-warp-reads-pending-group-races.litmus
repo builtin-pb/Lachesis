@@ -5,7 +5,7 @@ note Coverage map: the bad side of async/cpasync-wait-group-1-barrier-other-warp
 note Outcome: the load returns 0; the expectation is the program's (bad), not the outcome's.
 note Lone lanes: no instruction here is .aligned or warp-wide (cp.async, its group instructions, ld/st and the non-aligned barrier.sync), so each warp keeps only its lane 0; barrier.sync 0 (no count) stands for the kernels' bar.sync 0 after the group wait, the other lanes unlisted and not launched (Prog.Launch; in PTX, non-participating once exited, S:26702-26704, S:26588).
 note Copies as in the twin: one 4-byte cp.async.ca per group (K:fa3-fwd-combine:348).
-expect bad
+expect bad [race]
 block 64
 decl .global .u32 srca[1] = {1};
 decl .global .u32 srcb[1] = {2};

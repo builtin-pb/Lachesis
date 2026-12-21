@@ -2,7 +2,7 @@ name Loop with mbarrier.arrive side effect in body arrives multiple times across
 records PTX S:28897-28899, S:29457-29463
 status PTX
 note Non-canonical loop with synchronization side effect (`mbarrier.arrive`) in body: count-2 mbarrier `[bar]` receives one arrive from thread 0 and one arrive per poll trip from thread 32. When thread 32 polls `flag == 0` once before `flag == 1`, thread 32 arrives twice (3 arrives total on count-2 `[bar]` without any wait separating phase 0 from phase 1, violating S:28897-28899, `bad`). A wrong fold that executes the body once on exit sees only 2 arrives and falsely certifies the program `clean`.
-expect bad
+expect bad [window]
 block 64
 decl .global .u32 ready;
 decl .global .u32 flag;

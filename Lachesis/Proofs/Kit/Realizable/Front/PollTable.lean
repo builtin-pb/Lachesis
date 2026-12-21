@@ -216,6 +216,7 @@ theorem red_safe : Emits red := by
 theorem store_safe : Emits st := by
   unfold st
   repeat' first
+    | with_reducible exact stAsync_safe
     | with_reducible exact frame_safe _ _
     | with_reducible apply guarded
     | with_reducible apply skip; intro x
@@ -253,6 +254,7 @@ private theorem copies : Emits cpBulk ∧ Emits cpTensor := by
     | with_reducible apply returns; simp [Output,Raw]
     | dsimp only
     | split
+    | with_reducible apply guarded
 
 /-! ## The instruction table supplies no other source of a loop
 
@@ -279,10 +281,19 @@ private theorem runtime_raw {f : String} {is : List (Instr Reg)} (h : runtime.lo
     · cases h; simp [Raw]
     · cases h
 
+/-- A generic `mapa`'s lines: its two conversions (`cvtaInto`) around the `mapa`. -/
+private theorem mapa_safe : Emits mapa := by
+  unfold mapa
+  checkForms
+  all_goals
+    intro i hi
+    rcases hi with hi | rfl | hi
+    all_goals first | trivial | exact (by solve_by_elim : Raw i)
+
 set_option maxHeartbeats 6000000 in
 theorem table_ok : ∀ p ∈ table, Emits p.2 := by
   simp only [table,List.map_cons,List.map_nil,List.cons_append,List.nil_append,List.forall_mem_cons,
-    load_safe,atom_safe,red_safe,store_safe,copies.1,copies.2,refused,mov_safe,query_safe,true_and]
+    load_safe,atom_safe,red_safe,store_safe,copies.1,copies.2,refused,mov_safe,query_safe,mapa_safe,true_and]
   repeat' apply And.intro
   all_goals try with_reducible exact List.forall_mem_nil _
   all_goals try with_reducible apply checked_tc
@@ -296,6 +307,7 @@ theorem table_ok : ∀ p ∈ table, Emits p.2 := by
     checkForms
   all_goals first
     | exact alu_safe _ _ _ | exact flt_safe _ _ | exact compare_safe _ _ _
-    | exact cvtUe8m0_safe | exact cvtRs_safe | exact runtime_raw (by assumption)
+    | exact cvtUe8m0_safe | exact cvtRs_safe | exact cvtPack_safe | exact compareX2_safe _ _ _
+    | exact runtime_raw (by assumption)
 
 end Lachesis.Realizable.Reader

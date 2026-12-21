@@ -1,0 +1,41 @@
+# ptxas 13.3.73's SASS around CTA 1's try_wait and its load of the st.async's word, through its own st.async (sassex.py)
+
+## tc20261223_0010 (reuse: CTA 0's issuer loads its word, CTA 0 st.async to CTA 1; CTA 1 waits.relaxed.cluster, st.asyncs into the loaded word)
+/*0fe0*/ IMAD.WIDE.U32 R2, R0, 0x80, R2 ;
+/*0ff0*/ LEA R8, R7, R4, 0x18 ;
+/*1000*/ LEA R6, R7, R6, 0x18 ;
+/*1010*/ LDS R5, [R8+0x4] ;
+/*1020*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R6+URZ], R9 ;
+/*1030*/ @!P0 STG.E desc[UR10][R2.64], R5 ;
+/*1040*/ @!P1 BRA 0x21c0 ;
+/*1050*/ BSSY.RECONVERGENT B0, 0x10f0 ;
+/*1060*/ @P0 BRA 0x10d0 ;
+/*1070*/ VIADD R4, R4, 0x8 ;
+/*1080*/ PRMT R2, RZ, 0x654, R8 ;
+/*1090*/ IMAD.MOV.U32 R0, RZ, RZ, 0x60600a5 ;
+/*10a0*/ LEA R3, R7, R4, 0x18 ;
+/*10b0*/ PRMT R3, RZ, 0x654, R3 ;
+/*10c0*/ STAS [R2.64], R0 ;
+...
+
+## tc20261223_0000 (reuse: CTA 0's warp 1 loads its word, CTA 0 st.async to CTA 1; CTA 1 waits.relaxed.cluster, st.asyncs into the loaded word)
+/*1200*/ SHF.L.U32 R9, RZ, 0x1f, RZ ;
+/*1210*/ VIADD R2, R4, 0x10 ;
+/*1220*/ LEA R6, R7, R2, 0x18 ;
+/*1230*/ LEA R8, R7, R4, 0x18 ;
+/*1240*/ SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [R6+URZ], R9 ;
+/*1250*/ @!P1 BRA 0x25e0 ;
+/*1260*/ NOP ;
+/*1270*/ LDS R5, [R8+0x4] ;
+/*1280*/ LDC.64 R2, c[0x4][0x8] ;
+/*1290*/ BSSY.RECONVERGENT B0, 0x1350 ;
+/*12a0*/ IMAD.WIDE.U32 R2, R0, 0x80, R2 ;
+/*12b0*/ @!P0 STG.E desc[UR10][R2.64], R5 ;
+/*12c0*/ @P0 BRA 0x1330 ;
+/*12d0*/ VIADD R4, R4, 0x8 ;
+/*12e0*/ PRMT R2, RZ, 0x654, R8 ;
+/*12f0*/ IMAD.MOV.U32 R0, RZ, RZ, 0x6060034 ;
+/*1300*/ LEA R3, R7, R4, 0x18 ;
+/*1310*/ PRMT R3, RZ, 0x654, R3 ;
+/*1320*/ STAS [R2.64], R0 ;
+...

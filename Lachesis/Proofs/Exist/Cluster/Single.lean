@@ -194,6 +194,15 @@ theorem single (geo : Frame ℓ d)
       simp only [Option.bind_eq_some_iff] at hb'
       obtain ⟨_,_,_,_,hm⟩ := hb'
       exact unitFixed (geo.bytes valid hm)
+  case stAsync =>
+    obtain ⟨_,_,_,_,_,_,_,he,_,_,_,hm,rfl,_⟩ := h
+    apply issue
+    intro b hb
+    rcases List.mem_append.mp hb with hb | hb
+    · obtain ⟨⟨l,_⟩,hz,rfl⟩ := List.mem_map.mp hb
+      exact unitFixed ((geo.elems valid he).2 l (List.of_mem_zip hz).1)
+    · obtain rfl := List.mem_singleton.mp hb
+      exact unitFixed (geo.bytes valid hm)
   case cpAsync =>
     obtain ⟨_,_,_,_,_,_,ld,hd,_,_,hrd⟩ := h
     obtain ⟨nd,_,hl⟩ := geo.bytes valid hd

@@ -2,7 +2,7 @@ name Lane 0's tcgen05.alloc waits for columns another warp never frees; its warp
 records PTX S:41445-41451 (alloc "blocks if the requested amount of Tensor Memory is not available"), S:41549-41561 (one warp performs it; .sync: each thread waits until all threads in the warp execute it), S:46393-46420 (trap)
 status PTX
 note second hole: warp 1 takes all 512 columns and keeps them, then releases flagB; warp 0 (lanes 0 and 1) waits for flagB and allocates 32 columns, which lane 0 can never get. Before a check the model's `tcStep` let lane 1 run on after the warp's meeting, so lane 1 set flag and warp 2 reached trap: no run was judged (UNDECIDED, no complete run). Now the performing lane arrives once more at the instance's word after its allocation and every lane of the warp waits for that arrival (`Step.tcStep`), so lane 1 waits with lane 0 and warp 2 waits for flag: a hang. Wrong reading separated: the mates running on past the performer's allocation.
-expect bad
+expect bad [hang]
 block 96
 decl .global .u32 flagB;
 decl .global .u32 flag;

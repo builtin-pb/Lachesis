@@ -128,29 +128,27 @@ private theorem issue {env : Env R L} {i : Instr R} {x : Nat} {z : TState R}
 variable [Fintype Th] [DecidableEq Cta] [DecidableEq Clu]
 
 omit [DecidableEq L] in
-private theorem tcCells (geo : Fit P) {sh a h n ls}
-    (e : (P.env t).tcCells sh n a h = some ls) :
-    ls.length = n ∧ ∀ l ∈ ls, Cell P l := by
+private theorem tcCells (geo : Fit P) {sh pk a h n ls}
+    (e : (P.env t).tcCells sh pk n a h = some ls) : ∀ l ∈ ls, Cell P l := by
   unfold Env.tcCells at e
-  refine ⟨(mapM_getElem? e).1.trans List.length_range,fun l hl => ?_⟩
+  intro l hl
   obtain ⟨i,_,hi⟩ := mapM_mem e l hl
-  dsimp only at hi
   split at hi
   · exact (geo.locate _ _ _ _ hi).2 rfl
   · cases hi
 
-theorem loadCells (geo : Fit P) {sh ds addr o h a ls}
-    (line : Live (P.env t) s (.tcLd sh ds addr o h))
+theorem loadCells (geo : Fit P) {sh pk ds addr o h a ls}
+    (line : Live (P.env t) s (.tcLd sh pk ds addr o h))
     (ha : s.val (P.env t) addr = some a)
-    (he : (P.env t).tcCells sh ds.length ((a + o) % 2 ^ 32) h = some ls) :
-    Prepared P (P.env t) s (.tcLd sh ds addr o h) ((a + o) % 2 ^ 32) ins M := by
-  obtain ⟨hl,hw⟩ := tcCells geo he
+    (he : (P.env t).tcCells sh pk ds.length ((a + o) % 2 ^ 32) h = some ls) :
+    Prepared P (P.env t) s (.tcLd sh pk ds addr o h) ((a + o) % 2 ^ 32) ins M := by
+  have hw := tcCells geo he
   obtain ⟨cs,hcs,hreg,hread⟩ := elements (d := P.space) (M := M) (xs := ls) 4 (fun l => [l])
-  have hg := (Option.guard_eq_some' (p := cs.length = ds.length ∧ ∀ p ∈ cs, Loaded 4 p.1 p.2)
-    ()).mpr ⟨hcs.trans hl,hreg⟩
+  have hg := (Option.guard_eq_some' (p := cs.length = ls.length ∧ ∀ p ∈ cs, Loaded 4 p.1 p.2)
+    ()).mpr ⟨hcs,hreg⟩
   let u : List (Access L Nat .unit) := (ls.zip cs).map fun p =>
     ⟨[p.1],.read .weak (.feed .tmem) p.2.1⟩
-  have time := Single.registerClocks Prod.fst (fun p => p.2.2) (ds.zip cs) s
+  have time := Single.registerClocks Prod.fst Prod.snd (ds.zip (tcPack pk (cs.map (·.2)))) s
   refine issue (tag := .tcLd) (u := u) line rfl rfl rfl time (by simp) ?_ ?_ ?_ ?_
   · intro a w
     refine ⟨((ins,a,w),cs),?_⟩
@@ -172,15 +170,15 @@ theorem loadCells (geo : Fit P) {sh ds addr o h a ls}
     obtain rfl := List.mem_singleton.mp hl
     exact hw _ (List.of_mem_zip hp).1
 
-theorem storeCells (geo : Fit P) {sh addr o h xs a ls ws}
-    (line : Live (P.env t) s (.tcSt sh addr o h xs))
+theorem storeCells (geo : Fit P) {sh pk addr o h xs a ls ws}
+    (line : Live (P.env t) s (.tcSt sh pk addr o h xs))
     (ha : s.val (P.env t) addr = some a)
-    (he : (P.env t).tcCells sh xs.length ((a + o) % 2 ^ 32) h = some ls)
+    (he : (P.env t).tcCells sh pk xs.length ((a + o) % 2 ^ 32) h = some ls)
     (hx : xs.mapM (s.val (P.env t)) = some ws) :
-    Prepared P (P.env t) s (.tcSt sh addr o h xs) ((a + o) % 2 ^ 32) ins M := by
-  have hw := (tcCells geo he).2
-  let u : List (Access L Nat .unit) := (ls.zip ws).map fun p =>
-    ⟨[p.1],.write .weak (p.2 % 2 ^ 32)⟩
+    Prepared P (P.env t) s (.tcSt sh pk addr o h xs) ((a + o) % 2 ^ 32) ins M := by
+  have hw := tcCells geo he
+  let u : List (Access L Nat .unit) := (ls.zip (ws.flatMap (tcUnpack pk))).map fun p =>
+    ⟨[p.1],.write .weak p.2⟩
   refine issue (tag := .tcSt) (u := u) (z := s) line rfl rfl rfl ⟨rfl,rfl⟩ (by simp) ?_ ?_ ?_ ?_
   · intro a w
     refine ⟨(ins,a,w),?_⟩

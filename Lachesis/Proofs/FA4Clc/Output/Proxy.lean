@@ -36,8 +36,9 @@ theorem Write.before_drain (h : Write w f G t i g r k z e) (h' : Drain w f G t' 
   obtain ⟨_,_,hx⟩ := h.ev
   have h₁ := Exec.path_plain (h.point.po H.run.events.upTo hp (tail_lt (vector_bounds h.half h.vector z).2))
     (.inl (by simp [Exec.tcgen05,hx])) (by simp [Exec.tcgen05,he,proxy])
-  exact .inl ⟨hne,.inr ⟨by rw [h'.async H]; simp [Exec.proxy,hx],v,Exec.Cross.of (by simp [Exec.proxy,hx]) (by rw [h'.async H]; simp)
-    (.inl ⟨(h.range.cover H.run.events he),⟨e,v,.refl,.refl,.single h₁⟩⟩),⟨v,j,.refl,.single ⟨h'.payload.data.1,h'.payload.issue.1⟩,.single h₀⟩⟩⟩
+  exact .inl ⟨hne,.inr (Exec.Cross.fenced (by rw [h'.async H]; simp [Exec.proxy,hx]) (Exec.Cross.of (by simp [Exec.proxy,hx])
+    (by rw [h'.async H]; simp) (.inl ⟨(h.range.cover H.run.events he),⟨e,v,.refl,.refl,.single h₁⟩⟩))
+    (.single h₀) (.single (.inl ⟨h'.payload.data.1,h'.payload.issue.1⟩)))⟩
 
 theorem Drain.completion (h : Drain w f G t i g u j e)
     (hr : f.reached t (tail w i (262+4*g))) :
@@ -72,7 +73,8 @@ theorem Drain.before_write (h : Drain w f G t i g u j e) (h' : Write w f G t' i'
     (by simp [Exec.tcgen05,he,proxy]) (by simp [Exec.tcgen05,hx])
   have h₁ := Exec.path_plain (ha.po H.run.events.upTo hp (tail_lt (by omega)))
     (.inl (by simp [Exec.tcgen05,hwait])) (by simp [Exec.tcgen05,he,proxy])
-  exact .inl ⟨hne,.inr ⟨by rw [h.async H]; simp [Exec.proxy,hx],v,Exec.Cross.of (by rw [h.async H]; simp) (by simp [Exec.proxy,hx])
-    (.inl ⟨(h.inside.cover H.run.events he),⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩⟩),⟨v,x,.refl,.refl,.single h₀⟩⟩⟩
+  exact .inl ⟨hne,.inr (Exec.Cross.fenced (by rw [h.async H]; simp [Exec.proxy,hx]) (Exec.Cross.of (by rw [h.async H]; simp)
+    (by simp [Exec.proxy,hx]) (.inl ⟨(h.inside.cover H.run.events he),⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩⟩))
+    (.single h₀) .refl)⟩
 
 end Lachesis.FA4Clc.Proof.Output

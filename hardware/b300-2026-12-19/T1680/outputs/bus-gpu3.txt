@@ -1,0 +1,13 @@
+bus: backfill: preemptible by any authorized request and by any standing booking's start
+bus: entry <member>-20261219-182355-tristasync1-t1680-st-async-res run bcaf6e65a59d6a7e0a23766534678d7b
+rc 0
+--- run log
+CUDA_DEVICE_ORDER=PCI_BUS_ID
+AGENT_BUS_ID=<member>-20261219-182355-tristasync1-t1680-st-async-res
+CUDA_VISIBLE_DEVICES=3
+jitsass exit 0
+driver 13050
+cubin 443684 bytes
+Sat Dec 19 06:23:58 PM EST 2026
+Sat Dec 19 06:27:55 PM EST 2026
+Sat Dec 19 06:32:04 PM EST 2026

@@ -127,13 +127,13 @@ theorem Writes.vector {sem : Strength Rd} {sp : Space}
   obtain ⟨_,_,_,_,_,hg,_,rfl⟩ := h
   exact ⟨((Option.guard_eq_some' _).mp hg).1,rfl⟩
 
-theorem Writes.tc {mt : Meet} (h : Instr.step e s (.tcLd .s32x32b ds a 0 0) (mt,cs) = some (r,s'))
+theorem Writes.tc {mt : Meet} (h : Instr.step e s (.tcLd .s32x32b false ds a 0 0) (mt,cs) = some (r,s'))
     (hf : s'.fault = false) : Results ρ s s' ds (List.replicate ds.length none) := by
-  obtain ⟨_,_,_,_,hl,_,h⟩ := tcLdStep_cases h
+  obtain ⟨_,_,_,hc,hl,_,h⟩ := tcLdStep_cases h
   replace h := tcIssue_cases h
-  apply Results.any hl
+  apply Results.any (by simpa using hl.trans (Front.tcCells_length hc))
   rcases h with ⟨_,_,rfl⟩ | ⟨_,_,rfl⟩
-  · rfl
+  · simp only [tcPack, List.zip_map_right, List.foldl_map]; rfl
   · contradiction
 
 theorem Writes.vote {mt : Meet} {d : Nat} {m : Src Nat}

@@ -1,0 +1,309 @@
+name wgmma's async-proxy rule: the warpgroup's generic st.shared of an operand tile, fence.proxy.async and a barrier, then wgmma.fence and wgmma.mma_async: the MMA reads the stored tile, not the tile's earlier contents
+records PTX S:36695-36701 (wgmma.mma_async in the async proxy; a cross-proxy fence is needed), S:38470-38471 (an async proxy fence orders prior writes to shared matrices before a wgmma.mma_async's reads), S:36497-36503 (the fences of the wgmma sequence)
+status PTX
+note PTX: "The wgmma.mma_async operations are performed in the asynchronous proxy" (S:36697); "Accessing the same memory location across multiple proxies needs a cross-proxy fence. For the async proxy, fence.proxy.async should be used to synchronize memory between generic proxy and the async proxy" (S:36699-36701); "An async proxy fence must be used to establish an ordering between prior writes to shared memory matrices and subsequent reads of the same matrices in a wgmma.mma_async instruction" (S:38470-38471). PTX states a rule here, not a code example; this is its smallest program.
+note Concretized: One warpgroup (block 128; threads 0-127 share one body, so every wgmma instruction is reached by all four warps at one site, S:38458-38461, S:38477-38480); arch 90, as wgmma is sm_90a only (S:38488) and is rejected for the B300's sm_103a, as in proxies/wgmma-reads-other-warpgroup-st-shared-fills-after-bar-sync-fenced. The shared operand tiles are 128 bytes, stored by thread 0 and fenced by fence.proxy.async.shared::cta before barrier.sync 0, read through descriptors aliasing every core matrix onto the tile (no leading or stride offsets), as that file does; every element is 1, so each product sum is K. Thread 0 first stores zeros to the tile, fences them and a first barrier.sync 0 publishes them (so the earlier contents are written and async-visible, not leftover), then stores u8 1 (0x01010101), fences with fence.proxy.async.shared::cta, and a second barrier.sync 0 orders that before the warpgroup's MMA. The MMA is m64n8k32.s32.u8.u8 with the tile as A and B, scaleD false: D = 32 when it reads the stored tile. s32d0-3 are %r0-%r3, set before wgmma.fence. Thread 0 stores s32d0 to out after wait_group 0. Same crossing from another warpgroup: proxies/wgmma-reads-other-warpgroup-st-shared-fills-after-bar-sync-fenced.
+note Outcome: out = 0, the MMA reading the tile's earlier zeros.
+expect forbidden
+program clean
+note program clean (PTX): each store precedes the MMA's async-proxy reads through fence.proxy.async and a barrier (S:36699-36701, S:38470-38471); the fence orders the register writes before the MMA (S:38453-38461); the accumulator is read after wait_group 0 (S:38572-38574); out has one writer.
+arch 90
+block 128
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+thread 0 0
+  WG:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mov.u32 %r9, 0;
+  @%p15 st.shared.v4.u32 [matrix], {%r9, %r9, %r9, %r9};
+  @%p15 st.shared.v4.u32 [matrix+16], {%r9, %r9, %r9, %r9};
+  @%p15 st.shared.v4.u32 [matrix+32], {%r9, %r9, %r9, %r9};
+  @%p15 st.shared.v4.u32 [matrix+48], {%r9, %r9, %r9, %r9};
+  @%p15 st.shared.v4.u32 [matrix+64], {%r9, %r9, %r9, %r9};
+  @%p15 st.shared.v4.u32 [matrix+80], {%r9, %r9, %r9, %r9};
+  @%p15 st.shared.v4.u32 [matrix+96], {%r9, %r9, %r9, %r9};
+  @%p15 st.shared.v4.u32 [matrix+112], {%r9, %r9, %r9, %r9};
+  @%p15 fence.proxy.async.shared::cta;
+  barrier.sync 0;
+  @%p15 mov.u32 %r10, 0x01010101;
+  @%p15 st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  @%p15 fence.proxy.async.shared::cta;
+  barrier.sync 0;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  and.b32 %r30, %r30, 0x3fff;
+  cvt.u64.u32 %rd1, %r30;
+  setp.ne.u32 %p0, 0, 0;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 0;
+  mov.u32 %r2, 0;
+  mov.u32 %r3, 0;
+  wgmma.fence.sync.aligned;
+  wgmma.mma_async.sync.aligned.m64n8k32.s32.u8.u8 {%r0, %r1, %r2, %r3}, %rd1, %rd1, %p0;
+  wgmma.commit_group.sync.aligned;
+  wgmma.wait_group.sync.aligned 0;
+  @%p15 st.global.u32 [out], %r0;
+thread 0 1
+  bra WG;
+thread 0 2
+  bra WG;
+thread 0 3
+  bra WG;
+thread 0 4
+  bra WG;
+thread 0 5
+  bra WG;
+thread 0 6
+  bra WG;
+thread 0 7
+  bra WG;
+thread 0 8
+  bra WG;
+thread 0 9
+  bra WG;
+thread 0 10
+  bra WG;
+thread 0 11
+  bra WG;
+thread 0 12
+  bra WG;
+thread 0 13
+  bra WG;
+thread 0 14
+  bra WG;
+thread 0 15
+  bra WG;
+thread 0 16
+  bra WG;
+thread 0 17
+  bra WG;
+thread 0 18
+  bra WG;
+thread 0 19
+  bra WG;
+thread 0 20
+  bra WG;
+thread 0 21
+  bra WG;
+thread 0 22
+  bra WG;
+thread 0 23
+  bra WG;
+thread 0 24
+  bra WG;
+thread 0 25
+  bra WG;
+thread 0 26
+  bra WG;
+thread 0 27
+  bra WG;
+thread 0 28
+  bra WG;
+thread 0 29
+  bra WG;
+thread 0 30
+  bra WG;
+thread 0 31
+  bra WG;
+thread 0 32
+  bra WG;
+thread 0 33
+  bra WG;
+thread 0 34
+  bra WG;
+thread 0 35
+  bra WG;
+thread 0 36
+  bra WG;
+thread 0 37
+  bra WG;
+thread 0 38
+  bra WG;
+thread 0 39
+  bra WG;
+thread 0 40
+  bra WG;
+thread 0 41
+  bra WG;
+thread 0 42
+  bra WG;
+thread 0 43
+  bra WG;
+thread 0 44
+  bra WG;
+thread 0 45
+  bra WG;
+thread 0 46
+  bra WG;
+thread 0 47
+  bra WG;
+thread 0 48
+  bra WG;
+thread 0 49
+  bra WG;
+thread 0 50
+  bra WG;
+thread 0 51
+  bra WG;
+thread 0 52
+  bra WG;
+thread 0 53
+  bra WG;
+thread 0 54
+  bra WG;
+thread 0 55
+  bra WG;
+thread 0 56
+  bra WG;
+thread 0 57
+  bra WG;
+thread 0 58
+  bra WG;
+thread 0 59
+  bra WG;
+thread 0 60
+  bra WG;
+thread 0 61
+  bra WG;
+thread 0 62
+  bra WG;
+thread 0 63
+  bra WG;
+thread 0 64
+  bra WG;
+thread 0 65
+  bra WG;
+thread 0 66
+  bra WG;
+thread 0 67
+  bra WG;
+thread 0 68
+  bra WG;
+thread 0 69
+  bra WG;
+thread 0 70
+  bra WG;
+thread 0 71
+  bra WG;
+thread 0 72
+  bra WG;
+thread 0 73
+  bra WG;
+thread 0 74
+  bra WG;
+thread 0 75
+  bra WG;
+thread 0 76
+  bra WG;
+thread 0 77
+  bra WG;
+thread 0 78
+  bra WG;
+thread 0 79
+  bra WG;
+thread 0 80
+  bra WG;
+thread 0 81
+  bra WG;
+thread 0 82
+  bra WG;
+thread 0 83
+  bra WG;
+thread 0 84
+  bra WG;
+thread 0 85
+  bra WG;
+thread 0 86
+  bra WG;
+thread 0 87
+  bra WG;
+thread 0 88
+  bra WG;
+thread 0 89
+  bra WG;
+thread 0 90
+  bra WG;
+thread 0 91
+  bra WG;
+thread 0 92
+  bra WG;
+thread 0 93
+  bra WG;
+thread 0 94
+  bra WG;
+thread 0 95
+  bra WG;
+thread 0 96
+  bra WG;
+thread 0 97
+  bra WG;
+thread 0 98
+  bra WG;
+thread 0 99
+  bra WG;
+thread 0 100
+  bra WG;
+thread 0 101
+  bra WG;
+thread 0 102
+  bra WG;
+thread 0 103
+  bra WG;
+thread 0 104
+  bra WG;
+thread 0 105
+  bra WG;
+thread 0 106
+  bra WG;
+thread 0 107
+  bra WG;
+thread 0 108
+  bra WG;
+thread 0 109
+  bra WG;
+thread 0 110
+  bra WG;
+thread 0 111
+  bra WG;
+thread 0 112
+  bra WG;
+thread 0 113
+  bra WG;
+thread 0 114
+  bra WG;
+thread 0 115
+  bra WG;
+thread 0 116
+  bra WG;
+thread 0 117
+  bra WG;
+thread 0 118
+  bra WG;
+thread 0 119
+  bra WG;
+thread 0 120
+  bra WG;
+thread 0 121
+  bra WG;
+thread 0 122
+  bra WG;
+thread 0 123
+  bra WG;
+thread 0 124
+  bra WG;
+thread 0 125
+  bra WG;
+thread 0 126
+  bra WG;
+thread 0 127
+  bra WG;
+final out = 0
+values 0 32 16843009

@@ -17,11 +17,18 @@ the neighbours it still does not read.
   absolute values, the canonical NaN of an all-NaN reduction, a lone lane's included, or, under `.NaN`, of one meeting a
   NaN; every reduction folds its offers from the operation's identity (`reduxOf`).
 * **`.weak .entry`** (S:49894–49899): the entry, as `.visible .entry` is; linkage decides only a link of several modules.
-* **`isspacep`** (S:19469–19493): `.local`, `.shared{::cta}`, `.shared::cluster` the windows `genericWindow` gives, in a
-  cluster of `x`, `y` and `z` too (`isspacep_blocks`);
+* **`isspacep`** (S:19469–19493): `.local`, `.shared{::cta}`, `.shared::cluster` the windows `genericWindow` gives,
+  `.global` the generic space outside the shared and `.local` ones (`isspacep_global`), in a cluster of `x`, `y` and `z`
+  too (`isspacep_blocks`);
   `.global`, `.param`, `.const` and a `.u32` address refused by name.
+* **A generic mbarrier address** (S:29144–29146 and each form's like sentence; `Front.mbMem`): converted by
+  `cvta.to`'s lines (`cvtaInto`) to the window PTX names, `.shared::cta` (`mbarrier_generic`, also in a `try_wait`
+  loop), the cluster's for `expect_tx`, `complete_tx` and `tcgen05.commit`; an address outside it, a peer CTA's
+  included (`mbarrier_generic_peer`), undefined. **Generic `mapa.u64`** (S:20543–20549): `cvta.to.shared::cluster`,
+  `mapa`, `cvta.shared::cluster` (`mapa_generic`); `.u32` refused by name.
 * **`min`/`max` `.xorsign.abs`** (S:12544–12551, S:14305–14353): the pick of absolute values, its sign the sources'
-  sign bits' xor; with `.NaN` refused by name.
+  sign bits' xor; under `.NaN` a NaN element the canonical NaN, unflipped (T1682).
+* **`min`/`max` `.abs` of three sources** (S:12399, S:12531, S:12456–12466): the pick of the three absolute values (T1684).
 * **Decimal floating-point literals** (S:2433–2442): read where the type holds the value exactly; refused where it would
   round.
 * **`cvt.{rni,rzi,rmi,rpi}` between floating-point types of one size** (S:19974–19994): read, rounding to an integral
@@ -290,11 +297,27 @@ theorem isspacep_blocks :
       (blockP "shared::cluster" (clusterAddr (4 * PTX.ctaSharedWindow)) 0, ([], true))] :
       List (String × List String × Bool)).all (fun (t, v) => summary t == some v) = true := by native_decide
 
+/-- **`isspacep.global`** (S:5655–5659, S:19487–19490): outside the cluster's shared window and the `.local` one (no
+`.const` window is placed, D-BASE), the `.param` window included. In a cluster of two, CTA 1 asks of a global address, a
+`.param` window address, the end of the `.local` window, the cluster's window's first word past its end (yes), and its
+own `tile`, rank 0's `tile` and a `.local` address (no). Wrong readings separated: `.global` outside `.shared::cta`
+only (rank 0's `tile` yes); `.global` less the `.param` window (`paramGeneric + 8` no); every address (its own `tile`
+yes). -/
+theorem isspacep_global :
+    ([(clusterP "global" globalAddr 1, ([], true)),
+      (clusterP "global" s!"  mov.u64 %rd2, {paramGeneric + 8};\n" 1, ([], true)),
+      (clusterP "global" (localAddr slotSpace) 1, ([], true)),
+      (clusterP "global" (clusterAddr (2 * PTX.ctaSharedWindow)) 1, ([], true)),
+      (clusterP "global" sharedAddr 0, ([], true)), (clusterP "global" sharedAddr 1, ([], false)),
+      (clusterP "global" rank0 0, ([], true)), (clusterP "global" rank0 1, ([], false)),
+      (clusterP "global" (localAddr 8) 0, ([], true))] :
+      List (String × List String × Bool)).all (fun (t, v) => summary t == some v) = true := by native_decide
+
 -- `localGeneric - 1` is the address the fourth case names
 #guard localGeneric - 1 = 17592186044415
--- `.const`, whose window the front end does not place, and so `.global`, refused by name (`.param{::entry}` read:
+-- `.const`, whose window the front end does not place, refused by name (`.param{::entry}` read:
 -- `Tests/FrontForms.lean`); a space twice, or none, not read
-#guard verdict (kern "  isspacep.global %p1, %rd1;\n") == "refused"
+#guard verdict (kern "  isspacep.global %p1, %rd1;\n") == "read"
 #guard verdict (kern "  isspacep.const %p1, %rd1;\n") == "refused"
 #guard verdict (kern "  isspacep.local.shared %p1, %rd1;\n") == "fail"
 #guard verdict (kern "  isspacep %p1, %rd1;\n") == "fail"
@@ -306,6 +329,94 @@ theorem isspacep_blocks :
 -- a literal or a variable as the address, not covered
 #guard verdict (kern "  isspacep.local %p1, 17592186044416;\n") == "fail"
 #guard verdict (kern "  isspacep.shared %p1, tile;\n") == "fail"
+
+/-! ## Generic mbarrier addresses and generic `mapa` -/
+
+/-- `bar`'s generic address in `%rd2` (`cvta.shared`). -/
+def barAddr : String := "  mov.u64 %rd1, bar;\n  cvta.shared.u64 %rd2, %rd1;\n"
+
+/-- One CTA of 64 threads, 0 and 32 launched (the round of `bar.sync`), its `bar` named by the generic address `addr`'s
+lines compute into `%rd2`: thread 0 initializes it, meets thread 32 at the CTA barrier, stores 7 to `x` and arrives on
+it; thread 32 waits for the phase in a `try_wait` loop, loads `x` and stores it to `out`; the outcome `out = v`. The
+program of `litmus/mbarrier/wait-loop-address-converted-before-query-acquires.litmus`, its addresses generic. -/
+def mbGeneric (addr : String) (v : Nat) : String :=
+  "name generic mbarrier\nexpect allowed\nblock 64\ndecl .global .u32 out;\nlocal .shared .u32 x;\n" ++
+  "local .shared .align 8 .b64 bar;\nthread 0 0\n" ++ addr ++ "  mbarrier.init.b64 [%rd2], 1;\n  SYNC0:\n  bar.sync 0;\n" ++
+  "  mov.u32 %r31, %tid.x;\n  setp.ge.u32 %p15, %r31, 32;\n  @%p15 bra AFTER1;\n  mov.u32 %r1, 7;\n" ++
+  "  st.shared.u32 [x], %r1;\n  mbarrier.arrive.release.cta.b64 %rd5, [%rd2];\nthread 0 32\n  bra SYNC0;\n  AFTER1:\n" ++
+  addr ++ "  L_WAIT:\n  mbarrier.try_wait.parity.acquire.cta.b64 %p1, [%rd2], 0;\n  @!%p1 bra L_WAIT;\n" ++
+  s!"  ld.shared.u32 %r2, [x];\n  st.global.u32 [out], %r2;\nfinal out = {v}\n"
+
+/-- **A generic mbarrier address** (S:29144–29146, S:29456–29458, S:29931–29933): `init`, `arrive` and a `try_wait`
+loop through `bar`'s `cvta.shared` address complete, and the loop acquires (`out = 7` admitted, `0` not); `bar`'s
+`.shared` offset (`mov`, no `cvta`, S:5625–5627) and a global's address lie outside the `.shared::cta` window:
+undefined. Wrong readings separated: the generic address taken as a `.shared::cta` one (the first undefined, the third
+clean); the loop's address lines read as a statement of their own, so the query is a one-shot relaxed test (D-Q1) and
+`out = 0` admitted. -/
+theorem mbarrier_generic :
+    summary (mbGeneric barAddr 7) = some ([], true) ∧ summary (mbGeneric barAddr 0) = some ([], false) ∧
+    summary (mbGeneric "  mov.u64 %rd2, bar;\n" 7) = some (["undefined"], true) ∧
+    summary (mbGeneric globalAddr 7) = some (["undefined"], true) := by native_decide
+
+/-- In a cluster of two, each CTA's thread 0 initializes its `bar` and the two meet at a cluster barrier; CTA 1's then
+arrives on the generic address `addr`'s lines compute into `%rd2`, meets CTA 0 again and stores 1 to `out`. -/
+def mbPeer (addr : String) : String :=
+  "name generic mbarrier peer\nexpect allowed\ngrid 2\ncluster 2\ndecl .global .u32 out;\n" ++
+  "local .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n" ++
+  "  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\nthread 1 0\n" ++
+  "  mbarrier.init.shared::cta.b64 [bar], 1;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n" ++ addr ++
+  "  mbarrier.arrive.release.cta.b64 %rd5, [%rd2];\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n" ++
+  "  mov.u32 %r1, 1;\n  st.global.u32 [out], %r1;\nfinal out = 1\n"
+
+/-- Rank 0's `bar`, generic (`mapa`, then `cvta.shared::cluster`). -/
+def peerBar : String := "  mov.u64 %rd1, bar;\n  mapa.shared::cluster.u64 %rd3, %rd1, 0;\n  cvta.shared::cluster.u64 %rd2, %rd3;\n"
+
+/-- A generic `arrive` names the executing CTA's `.shared::cta` window (S:29456–29458): CTA 1's own `bar` completes, rank
+0's, in the cluster's window, is undefined. Wrong reading separated: the generic address in the cluster's window, as
+for `expect_tx` (S:29291–29293), which would reach rank 0's `bar`. And `expect_tx` and `complete_tx` (S:29291–29293,
+S:29378–29380) through the same address reach it, where the `.shared::cta` window would leave them undefined. -/
+theorem mbarrier_generic_peer :
+    summary (mbPeer barAddr) = some ([], true) ∧ summary (mbPeer peerBar) = some (["undefined"], true) ∧
+    (["mbarrier.expect_tx.relaxed.cluster.b64 [%rd2], 16;", "mbarrier.complete_tx.relaxed.cluster.b64 [%rd2], 16;"].map
+      fun i => summary ((mbPeer peerBar).replace "mbarrier.arrive.release.cta.b64 %rd5, [%rd2];" i)) =
+      [some ([], true), some ([], true)] := by
+  native_decide
+
+-- each form that takes a generic mbarrier address reads it; `expect_tx` and `complete_tx` (S:29291–29293,
+-- S:29378–29380) and `tcgen05.commit` (S:45157–45159) in the cluster's window, the others in the `.shared::cta` one
+#guard ["mbarrier.init.b64 [%rd1], 1;", "mbarrier.inval.b64 [%rd1];", "mbarrier.expect_tx.b64 [%rd1], 16;",
+  "mbarrier.complete_tx.b64 [%rd1], 16;", "mbarrier.arrive.b64 %rd2, [%rd1];",
+  "mbarrier.arrive.expect_tx.b64 %rd2, [%rd1], 16;", "mbarrier.test_wait.parity.b64 %p1, [%rd1], %r1;",
+  "mbarrier.try_wait.b64 %p1, [%rd1], %rd2;", "cp.async.mbarrier.arrive.noinc.b64 [%rd1];",
+  "tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [%rd1];"].all fun l => verdict (kern s!"  {l}\n") == "read"
+#guard (kins (kern "  mbarrier.expect_tx.b64 [%rd1+8], 16;\n")).any (· matches .mbTx _ _ .cluster _ _)
+#guard (kins (kern "  mbarrier.arrive.b64 %rd2, [%rd1+8];\n")).any (· matches .arrive _ (.sp .shared) _ _ _ _)
+-- a generic `try_wait` loop is one wait, its address lines before it
+#guard (kins (kern "  L:\n  mbarrier.try_wait.parity.b64 %p1, [%rd1], 0;\n  @!%p1 bra L;\n")).any (· matches .waitLoop ..)
+
+/-- In a cluster of two, CTA 1 stores 0 to its `tile` and the CTAs meet at a cluster barrier; CTA 0 stores 5 through
+`mapa.u64` of the generic address `addr`'s lines compute into `%rd2` and rank `r`; they meet again and CTA 1 loads its
+`tile` into `out`; the outcome `out = v`. -/
+def mapaGeneric (addr : String) (r v : Nat) : String :=
+  "name generic mapa\nexpect allowed\ngrid 2\ncluster 2\ndecl .global .u32 out;\nlocal .shared .u32 tile;\n" ++
+  "thread 0 0\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n" ++ addr ++ s!"  mapa.u64 %rd3, %rd2, {r};\n" ++
+  "  mov.u32 %r1, 5;\n  st.u32 [%rd3], %r1;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\nthread 1 0\n" ++
+  "  mov.u32 %r1, 0;\n  st.shared.u32 [tile], %r1;\n  barrier.cluster.arrive;\n  barrier.cluster.wait;\n" ++
+  "  barrier.cluster.arrive;\n  barrier.cluster.wait;\n  ld.shared.u32 %r2, [tile];\n" ++
+  s!"  st.global.u32 [out], %r2;\nfinal out = {v}\n"
+
+/-- **Generic `mapa`** (S:20543–20549): of CTA 0's `tile` (`cvta.shared`) and rank 1, the generic address of rank 1's
+`tile`, so the store lands there (`out = 5` admitted, `0` not); of rank 0, its own; of a global address, undefined.
+Wrong readings separated: `d` the executing CTA's address (`a` itself: `out = 0`, and the global store clean); `d` the
+`.shared::cluster` address, not generic (the generic store would not reach rank 1's `tile`). -/
+theorem mapa_generic :
+    summary (mapaGeneric sharedAddr 1 5) = some ([], true) ∧ summary (mapaGeneric sharedAddr 1 0) = some ([], false) ∧
+    summary (mapaGeneric sharedAddr 0 0) = some ([], true) ∧
+    summary (mapaGeneric globalAddr 1 5) = some (["undefined"], true) := by native_decide
+
+-- a generic `.u32`, whose address would not hold a generic one (S:48416–48426), refused by name
+#guard verdict (kern "  mapa.u64 %rd2, %rd1, 1;\n") == "read"
+#guard verdict (kern "  mapa.u32 %r2, %r1, 1;\n") == "refused"
 
 /-! ## `min`/`max` `.xorsign.abs` -/
 
@@ -336,9 +447,47 @@ theorem xorsign_values :
 -- two NaNs pick any NaN (`AluOp.unspec`), a set the sign flip maps to itself: a NaN word and its flipped twin both admitted
 #guard ((AluOp.flt (.pick true false 2) Float.f32 1 .rn false false).unspec [0x7FC00000, 0xFFC00001]).any fun ok =>
   ok 0x7FC00000 && ok 0xFFC00000 && ok 0x7F800001 && ok 0xFF800001 && !ok 0x40400000
--- `.xorsign` needs `.abs` (S:12548); with `.NaN` refused by name; not on `.f64`, nor of three sources
+/-- Under `.NaN` (S:12538, S:12551; T1682) a number is as without it: `max.NaN.xorsign.abs.f32(-5, 3)` is -5, not +5,
+and `.bf16x2`'s halves `(2, -3)` and `(-1, 1)` give -3 and -1. A NaN source's `abs` is open, so the NaN cases are decided
+on the computation the reading ends with, the flipped pick picked with itself under `.NaN`: the canonical NaN flipped
+(`0xffffffff`, the reading T1682 refuted) becomes `0x7fffffff`, `0xffff` at `.f16` `0x7fff`, a NaN half `0x7fff` beside
+a kept -3 (`0xc040`), and a number, -0 included, is kept. -/
+theorem xorsign_nan :
+    summary (xs "max.NaN.xorsign.abs.f32" 0xC0A00000 0x40400000 0xC0A00000) = some ([], true) ∧
+    summary (xs "max.NaN.xorsign.abs.f32" 0xC0A00000 0x40400000 0x40A00000) = some ([], false) ∧
+    summary (xs "max.NaN.xorsign.abs.bf16x2" 0xBF804000 0x3F80C040 0xBF80C040) = some ([], true) ∧
+    AluOp.apply (.flt (.pick true true 2) Float.f32 1 .rn false false) [0xFFFFFFFF, 0xFFFFFFFF] = 0x7FFFFFFF ∧
+    AluOp.apply (.flt (.pick false true 2) Float.f16 1 .rn true false) [0xFFFF, 0xFFFF] = 0x7FFF ∧
+    AluOp.apply (.flt (.pick true true 2) Float.bf16 2 .rn false false) [0xFFFFC040, 0xFFFFC040] = 0x7FFFC040 ∧
+    AluOp.apply (.flt (.pick true true 2) Float.f32 1 .rn false false) [0x80000000, 0x80000000] = 0x80000000 := by
+  native_decide
+
+/-- Thread 0 computes `op` of three 32-bit patterns into `out`; the outcome `out = v`. -/
+def xs3 (op : String) (a b c v : Nat) : String :=
+  s!"name abs3\nexpect allowed\nblock 1\ndecl .global .u32 out;\nthread 0 0\n  mov.b32 %r1, {a};\n  mov.b32 %r2, {b};\n" ++
+  s!"  mov.b32 %r4, {c};\n  {op} %r3, %r1, %r2, %r4;\n  st.global.u32 [out], %r3;\nfinal out = {v}\n"
+
+/-- `.abs` of three `.f32` sources (S:12399, S:12531, S:12456–12466, S:12588–12598; T1684): `max.abs(-5, 3, -7)` is 7,
+`min.abs` of them 3. Wrong readings separated: no `.abs` (3 and -7), the absolute value of the plain pick (`|max|` 3,
+`|min|` 7), `.abs` of `a` and `b` only (`max(5, 3, -7)` 5). A NaN source's `abs` is open, so the NaN cases are decided
+on the pick the reading ends with: of a NaN, 3 and 4, 4, and under `.NaN` the canonical NaN. Two sources with `.abs`
+alone, which PTX's syntax does not give, fail. -/
+theorem abs_three :
+    ([((xs3 "max.abs.f32" 0xC0A00000 0x40400000 0xC0E00000 0x40E00000), ([], true)),
+     ((xs3 "max.abs.f32" 0xC0A00000 0x40400000 0xC0E00000 0x40400000), ([], false)),
+     ((xs3 "max.abs.f32" 0xC0A00000 0x40400000 0xC0E00000 0x40A00000), ([], false)),
+     ((xs3 "min.abs.f32" 0xC0A00000 0x40400000 0xC0E00000 0x40400000), ([], true)),
+     ((xs3 "min.abs.f32" 0xC0A00000 0x40400000 0xC0E00000 0x40E00000), ([], false)),
+     ((xs3 "min.abs.f32" 0xC0A00000 0x40400000 0xC0E00000 0xC0E00000), ([], false))] :
+      List (String × List String × Bool)).all (fun (t, v) => summary t == some v) = true ∧
+    AluOp.apply (.flt (.pick true false 3) Float.f32 1 .rn false false) [0x7FC00000, 0x40400000, 0x40800000] = 0x40800000 ∧
+    AluOp.apply (.flt (.pick true true 3) Float.f32 1 .rn false false) [0x7FC00000, 0x40400000, 0x40800000] = 0x7FFFFFFF := by
+  native_decide
+
+#guard verdict (kern "  max.abs.f32 %f3, %f1, %f2;\n") == "fail"
+
+-- `.xorsign` needs `.abs` (S:12548); not on `.f64`, nor of three sources
 #guard verdict (kern "  max.xorsign.f32 %f1, %f2, %f3;\n") == "fail"
-#guard verdict (kern "  max.NaN.xorsign.abs.f32 %f1, %f2, %f3;\n") == "refused"
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  max.xorsign.abs.f64 %fd1, %fd2, %fd3;\n") == "fail"
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  max.xorsign.f64 %fd1, %fd2, %fd3;\n") == "fail"
 #guard verdict (kern "  max.xorsign.abs.f32 %f1, %f2, %f3, %f0;\n") == "fail"
@@ -385,4 +534,10 @@ end Lachesis.PTX.MoreProbes
 #print axioms Lachesis.PTX.MoreProbes.isspacep_values
 #print axioms Lachesis.PTX.MoreProbes.isspacep_cluster
 #print axioms Lachesis.PTX.MoreProbes.isspacep_blocks
+#print axioms Lachesis.PTX.MoreProbes.isspacep_global
+#print axioms Lachesis.PTX.MoreProbes.mbarrier_generic
+#print axioms Lachesis.PTX.MoreProbes.mbarrier_generic_peer
+#print axioms Lachesis.PTX.MoreProbes.mapa_generic
 #print axioms Lachesis.PTX.MoreProbes.xorsign_values
+#print axioms Lachesis.PTX.MoreProbes.xorsign_nan
+#print axioms Lachesis.PTX.MoreProbes.abs_three

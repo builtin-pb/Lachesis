@@ -1,0 +1,20 @@
+# stasync mp programs and twins of rounds 7 and 8 by the destination's wait, the restricted acquire, and whether ptxas put the
+# word's LDS before the first try_wait (after the cluster barrier's wait): files, instances, instances reading the old value (hoist.py)
+
+## Round 7: ptxas 13.3.73, 10,000 launches a file
+wait	fence	SASS	files	instances	old value read
+acquire	-	LDS after the wait	128	491520000	0
+acquire	racq	LDS after the wait	31	119040000	0
+none	-	LDS before the wait	22	84480000	66318741
+none	racq	LDS before the wait	64	245760000	190384183
+relaxed	-	LDS before the wait	120	460800000	361765703
+relaxed	racq	LDS after the wait	124	476160000	0
+
+## Round 8: the same programs by ptxas 12.9.86, 20,000 launches a file
+wait	fence	SASS	files	instances	old value read
+acquire	-	LDS after the wait	128	983040000	0
+acquire	racq	LDS after the wait	31	238080000	0
+none	-	LDS before the wait	22	168960000	132758894
+none	racq	LDS before the wait	64	491520000	380862034
+relaxed	-	LDS after the wait	120	921600000	0
+relaxed	racq	LDS after the wait	124	952320000	0

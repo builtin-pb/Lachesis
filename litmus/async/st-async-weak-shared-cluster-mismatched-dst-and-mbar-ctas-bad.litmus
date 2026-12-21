@@ -1,7 +1,7 @@
 name st.async.weak.shared::cluster.mbarrier::complete_tx::bytes with destination in rank 1 and mbarrier in rank 0 (different CTAs)
 records PTX S:18621-18626 ("The shared memory addresses of destination operand a and the mbarrier object mbar belong to the same CTA within the same cluster as the executing thread ... Otherwise, the behavior is undefined.")
 status PTX: undefined because destination operand a (rank 1) and mbarrier operand mbar (rank 0) belong to different CTAs.
-expect bad
+expect bad [undefined]
 grid 2
 cluster 2
 directive .explicitcluster

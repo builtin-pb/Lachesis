@@ -1,0 +1,18 @@
+name One thread stores 16 bytes to shared memory, runs fence.proxy.async with no state space, then bulk-stores them to global and waits: the bulk store reads the stores, and the program is clean
+records PTX S:27078-27081, S:27100-27102, S:7343-7354
+status PTX: fence.proxy.async orders the generic stores before the later async-proxy read of the bulk store (S:27078-27081), on all state spaces when none is named (S:27100-27102), so the bulk store reads 1 and the two do not race; the wait completes it before the load (S:7343-7354)
+note It separates a proxy fence with no state space that covers nothing.
+expect forbidden
+program clean
+grid 1
+decl .global .align 16 .u32 g[4];
+local .shared .align 16 .u32 s[4];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};
+  fence.proxy.async;
+  cp.async.bulk.global.shared::cta.bulk_group [g], [s], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  ld.global.u32 %r1, [g];
+reads 0 0

@@ -2,7 +2,7 @@ name Partial-warp launch of tcgen05.st.32x32b at base lane 16 straddles lanes 16
 records PTX S:39398 ("A warp executing tcgen05{.ld,.st}.32x32b will access 32 lanes of the Tensor Memory"), S:41652-41675 (Warp 0 accesses only lanes 0-31), S:41982-41983 ("taddr ... must be the base address of the collective store operation. Otherwise, the behavior is undefined")
 status PTX undefined
 note Warp 0 (launched with lanes 0 and 1, block 2) allocates 32 columns and issues tcgen05.st.sync.aligned.32x32b.x1.b32 at taddr = base + (16 << 16) (lane 16). Because .32x32b accesses 32 lanes (16..47), lanes 32..47 fall in quadrant 1 outside Warp 0's quadrant 0 (0..31). Env.tcCells (Model/Step.lean:461-465) checks b / 2^16 / 32 = env.tid / 32 % 4 only for each launched thread's env.lane (lanes 16 and 17), missing lanes 32..47 when lanes 16..31 are unlaunched.
-expect bad
+expect bad [undefined]
 block 2
 local .shared .align 4 .b32 taddr;
 thread 0 0

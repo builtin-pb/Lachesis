@@ -1,0 +1,36 @@
+name mbarrier.inval's second example: an mbarrier used, bar.cta.sync, mbarrier.inval, bar.cta.sync, the word reused by a plain st.shared ("shmem can be reused here for unrelated use"), bar.cta.sync, then re-initialized as an mbarrier ("shmem can be re-initialized"), used and invalidated again; the whole program is correct
+records PTX S:29243-29259 (the example), S:29201-29209 (mbarrier.inval; an mbarrier object must be invalidated before its location is used for any other purpose), S:28875-28876
+status PTX
+note PTX's comments: "// shmem can be reused here for unrelated use :" (S:29250) and "// shmem can be re-initialized as mbarrier object :" (S:29254).
+note Doubt: PTX's example leaves the first init (S:29245) and the reuse store (S:29252) unpredicated; run by more than one thread they would be a second init of a valid object (S:29153-29155) and a write-write race, so here thread 0 (PTX's t0) runs them and thread 1 runs the barriers and its own mbarrier operations.
+note Simplifications: block 64, lane 0 of each warp (thread 0 is t0). PTX's count 12 for the first init is 2 here, the two participants; the "other mbarrier operations" after it are one default arrive per thread and thread 0's try_wait.parity loop, ordered after the init by one added bar.cta.sync (as in mbarrier.init's example, S:29179); after the re-init (count 24, PTX's) there are none. PTX's "..." stored value is 5.
+expect allowed
+program clean
+note Program clean (PTX): each bar.cta.sync orders the invalidation before the reuse store and the store before the re-init (S:29206, S:29250-29256); no two accesses conflict unordered.
+block 64
+local .shared .align 8 .b64 shmem;
+thread 0 0
+  bar.cta.sync 0;
+  mbarrier.init.shared.b64 [shmem], 2;
+  bar.cta.sync 0;
+  mbarrier.arrive.shared.b64 %rd1, [shmem];
+  W:
+  mbarrier.try_wait.parity.shared.b64 %p0, [shmem], 0;
+  @!%p0 bra W;
+  bar.cta.sync 0;
+  mbarrier.inval.shared.b64 [shmem];
+  bar.cta.sync 0;
+  mov.u64 %rd2, 5;
+  st.shared.b64 [shmem], %rd2;
+  bar.cta.sync 0;
+  mbarrier.init.shared.b64 [shmem], 24;
+  bar.cta.sync 0;
+  mbarrier.inval.shared::cta.b64 [shmem];
+thread 0 32
+  bar.cta.sync 0;
+  bar.cta.sync 0;
+  mbarrier.arrive.shared.b64 %rd1, [shmem];
+  bar.cta.sync 0;
+  bar.cta.sync 0;
+  bar.cta.sync 0;
+  bar.cta.sync 0;

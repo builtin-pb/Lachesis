@@ -158,11 +158,18 @@ theorem Description.Evidence.fenced (ready : s.Evidence d g) (unpaired : d.paire
   obtain ⟨k,mk,kn,_,he,via⟩ := Between.sound (x := x) ok first bar last target lt len
   have fence : ownAt runs t k 0 0 = some (.fence .tcAfter) := by
     rw [ownAt,actual_after x (kn.trans len) he via]; rfl
-  have no : ¬G.Writes i := by
+  have seen : (G.obj i ∧ G.Reads i) ∨ ((∃ u, G.issueOf u = some i) ∧ ¬G.Writes i) := by
     cases o : G.ev i with
-    | own _ _ _ ev => cases ev <;> simp [Exec.Writes,Exec.acc?,Exec.tcgen05,o] at tc ⊢
+    | own _ _ _ ev =>
+      cases ev with
+      | acc z =>
+        obtain ⟨_, op⟩ := z
+        cases op <;> simp [Exec.tcgen05,o] at tc
+        rename_i u _ _
+        cases u <;> simp [Exec.obj,Exec.Reads,Exec.acc?,Op.mapR,Op.obj,Op.reads,Upd.obj,o] at tc ⊢
+      | _ => exact .inr ⟨⟨a,issue⟩,by simp [Exec.Writes,Exec.acc?,o]⟩
     | _ => simp [Exec.tcgen05,o] at tc
-  obtain ⟨f,hf⟩ := B.prior hi (.inr ⟨⟨a,issue⟩,no⟩) (.inl kn) fence
+  obtain ⟨f,hf⟩ := B.prior hi seen (.inl kn) fence
   exact Exec.path_after hf (B.events.order hy hf (.inl mk)) (B.events.order hf hi (.inl kn)) tc
 
 end Lachesis.Flow.Barriers

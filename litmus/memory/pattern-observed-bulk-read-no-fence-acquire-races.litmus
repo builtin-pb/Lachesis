@@ -2,7 +2,7 @@ name A relaxed bulk copy reads M and the issuer observes its completion with an 
 records PTX S:7186-7194 (the observation must be followed by an acquire fence), S:7162-7165, S:21321-21323, S:29940-29961 (the acquiring wait synchronizes with the copy's complete_tx, which orders only the copy's own accesses, S:7240-7244), S:7116-7119 (data race)
 status PTX (S:7188)
 note a check, the near miss of memory/pattern-observed-bulk-read-then-fence-acquire-carries, without the fence.acquire. The wrong reading it separates: the acquiring observation of a strong asynchronous read is itself an acquire pattern on M.
-expect bad
+expect bad [race]
 note Program bad (PTX): the wait's acquire pattern is on the mbarrier, whose complete_tx orders the copy's own accesses only (S:7240-7244); nothing synchronizes with thread 0's release, so the weak data accesses race (S:7116-7119).
 grid 2
 decl .global .u32 data;

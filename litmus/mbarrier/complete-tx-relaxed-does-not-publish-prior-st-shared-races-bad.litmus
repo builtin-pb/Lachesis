@@ -2,7 +2,7 @@ name Standalone mbarrier.complete_tx has only .relaxed semantics and does not pu
 records PTX S:29357-29365 (mbarrier.complete_tx permits only .sem = .relaxed), S:29389-29390 (.relaxed provides no memory ordering or visibility guarantees), S:7116-7119
 status PTX racy
 note Refutes lowering standalone mbarrier.complete_tx to the same .release.cluster operation as a bulk copy's implicit complete-tx.
-expect bad
+expect bad [race]
 block 64
 local .shared .align 8 .b64 bar;
 local .shared .align 4 .u32 x;

@@ -2,7 +2,7 @@ name One thread allocates 256 columns twice, then 32 more with nothing freed: th
 records PTX S:41447-41451 (tcgen05.alloc blocks until the requested amount is available)
 status PTX
 note Moved from Tests/Tmem.lean (alloc_blocks_hangs): its search under the runs search takes about 9 s since a grant covers its cells (Env.span), past the 2 s a Lean test may take. The program hangs (and the first two grants are never freed).
-expect bad
+expect bad [hang]
 block 1
 local .shared .align 4 .b32 a;
 local .shared .align 4 .b32 b;

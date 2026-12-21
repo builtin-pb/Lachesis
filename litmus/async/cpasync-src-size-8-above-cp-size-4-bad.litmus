@@ -2,7 +2,7 @@ name cp.async.ca with runtime src-size 8 exceeding cp-size 4 has undefined behav
 records PTX S:20884 (specifying src-size larger than cp-size results in undefined behavior)
 status PTX undefined
 note Refutes a clamp reading min(src-size, cp-size) that fails to fault when src-size > cp-size.
-expect bad
+expect bad [undefined]
 decl .global .align 8 .u32 src[2] = {11, 22};
 local .shared .align 8 .u32 dst[2];
 thread 0 0

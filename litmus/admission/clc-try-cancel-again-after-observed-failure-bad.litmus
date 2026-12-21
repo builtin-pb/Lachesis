@@ -2,7 +2,7 @@ name a request issued after its CTA observed a failure, its success then process
 records PTX S:30378-30379 (a try_cancel after the executing CTA observed a failure is undefined)
 status PTX
 note Grid 2, cluster 1. CTA 0 claims; if the claim fails it claims again (undefined in PTX) and on a success writes the named cluster's tile. CTA 1 writes its own tile. PTX makes the second request undefined: program bad. No central kernel does it: each leaves its claim loop on a failure.
-expect bad
+expect bad [try_cancel]
 grid 2
 cluster 1
 decl .global .u32 tile1;

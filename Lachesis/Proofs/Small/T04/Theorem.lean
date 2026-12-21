@@ -4,7 +4,7 @@ import Proofs.Kit.Realizable
 /-!
 # A CTA-wide tree reduction through `bar.sync` rounds: safe, with each CTA's result
 
-**What is proved** (`claim`). Take any one-dimensional launch of `G` CTAs of `B` threads that the contract admits,
+**What is proved** (`claim` in `Claim.lean`, `stores_tree`). Take any one-dimensional launch of `G` CTAs of `B` threads that the contract admits,
 with at least `4·B` bytes of dynamic shared memory and the buffers `Buffers` states: the input's `n` elements are
 host-written 4-byte words inside an allocation, the output's `G` elements 4-byte words inside one, the two ranges
 apart, and `G·B ≤ 2³¹`. The kernel is safe (`Prog.Safe`: no admitted execution races, faults or hangs, under fair
@@ -70,31 +70,24 @@ variable {d : KDecoded} (hd : decodeKernelText text = .ok d) {G B D : Nat} {args
   (hℓ : (KLaunch.line G B D args allocs).Admits d) (hdyn : 4 * B ≤ D)
 include hd hℓ hdyn
 
-/-- **The tree reduction is safe, and thread 0 stores its CTA's tree**, for the launches `Buffers` states with at least
-`4·B` bytes of dynamic shared memory. Three conclusions: the program is safe (`Prog.Safe`); in every admitted execution
-of complete runs, thread 0 of each CTA stores the CTA's tree to its output element wherever the tree is a number (no
-`add.rn.f32` of it gives a NaN whose bits PTX leaves open; `output`, which leaves unstated that the store is the
-element's last write, and what the tree sums); and complete runs with an admitted execution exist
-(`Realizable.of_safe`). -/
-theorem claim (hb : Buffers G B args allocs) : ((KLaunch.line G B D args allocs).prog d).Safe ∧
-    (∀ pin pout n, args = [pin, pout, n] → ∀ runs, ((KLaunch.line G B D args allocs).prog d).Complete runs →
+/-- **Thread 0 stores its CTA's tree**, for the launches `Buffers` states with at least `4·B` bytes of dynamic shared
+memory: in every admitted execution of complete runs, thread 0 of each CTA stores the CTA's tree to its output element
+wherever the tree is a number (no `add.rn.f32` of it gives a NaN whose bits PTX leaves open; `output`, which leaves
+unstated that the store is the element's last write, and what the tree sums). The kernel's claim is `claim`
+(`Claim.lean`). -/
+theorem stores_tree (hb : Buffers G B args allocs) :
+    ∀ pin pout n, args = [pin, pout, n] → ∀ runs, ((KLaunch.line G B D args allocs).prog d).Complete runs →
       ∀ (E : Type) (X : Exec (ids (Th G B D args allocs) Nat Nat Loc) E),
         ((KLaunch.line G B D args allocs).prog d).Executes runs X → X.Admitted →
         ∀ th : Th G B D args allocs, (th.2 : Nat) = 0 → ∀ r,
           tree B (first (KLaunch.line G B D args allocs) d B pin n th.1) (Nat.log2 B) 0 = some r →
           ∃ st i ls, X.ev st = .own th (th, i) 0 (.acc ⟨ls, .write .weak r⟩) ∧
-            ((KLaunch.line G B D args allocs).env d th.1 th.2).bytes (.sp .global) 4 4 (pout + 4 * th.1) = some ls) ∧
-    ∃ runs, ((KLaunch.line G B D args allocs).prog d).Complete runs ∧
-      ((KLaunch.line G B D args allocs).prog d).Met runs ∧
-      ∃ (E : Type) (X : Exec (ids (Th G B D args allocs) Nat Nat Loc) E),
-        ((KLaunch.line G B D args allocs).prog d).Executes runs X ∧ X.Admitted :=
-  have hs := safe hd hℓ hdyn hb
-  ⟨hs, fun _ _ _ ha _ hc _ _ hx hadm th h0 _ hr => output hd hℓ hdyn hb ha hc hx hadm th h0 hr,
-    let ⟨rs,h,hr,hx⟩ := Realizable.of_safe hd hs decoded rfl; ⟨rs,h,hr.2.1,hx⟩⟩
+            ((KLaunch.line G B D args allocs).env d th.1 th.2).bytes (.sp .global) 4 4 (pout + 4 * th.1) = some ls :=
+  fun _ _ _ ha _ hc _ _ hx hadm th h0 _ hr => output hd hℓ hdyn hb ha hc hx hadm th h0 hr
 
 end Fact
 
-#print axioms claim
+#print axioms stores_tree
 
 end T04
 

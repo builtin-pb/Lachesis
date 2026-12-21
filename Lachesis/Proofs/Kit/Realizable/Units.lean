@@ -126,6 +126,19 @@ theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
     cases_type* And Exists
     split_ifs at * <;> (try simp [Option.bind_eq_some_iff] at *) <;>
       (try cases_type* And Exists) <;> (try subst_vars) <;> simp_all
+  case stAsync =>
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+      Option.some.injEq,Prod.mk.injEq] at h
+    cases_type* And Exists
+    subst_vars
+    simp at hb
+    subst bs
+    refine ⟨by simp [Access.signal], by simp, ?_⟩
+    intro fp a u o v hw
+    simp [Access.signal] at hw
+    cases_type* And
+    subst_vars
+    exact located (by assumption)
   case redAsync _ _ _ _ _ mb =>
     obtain ⟨_,_⟩ := c
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
@@ -202,10 +215,11 @@ theorem mmaReads_no_map {x : Mma} {ss : List (Side L)} {h : Nat} {rs} (hr : env.
        simp)
 
 set_option maxHeartbeats 2500000 in
-/-- A unit reads a map in memory only at a tensor copy (`Instr.cpBulk` of a `.tile` span): no other line's step names a
-map operand. -/
+/-- A unit reads a map in memory only at a tensor copy (`Instr.cpBulk` of a span other than `.bytes`) whose map operand
+names no map the launch places (`Env.tmap`): no other line's step names a map operand. -/
 theorem unit_no_map (h : Valid env s r t)
-    (hc : ∀ g dw sw dst src cs mb cm gg, env.code[s.pc]? ≠ some (g, .cpBulk dw sw dst src (.tile cs) mb cm gg))
+    (hc : ∀ g dw sw dst src sz mb cm gg, env.code[s.pc]? = some (g, .cpBulk dw sw dst src sz mb cm gg) →
+      sz matches .bytes _ ∨ ∀ n, s.val env (if sw = .sp .global then src else dst) = some n → (env.tmap n).isSome)
     {bs} (hb : bs ∈ r.unit) : ∀ x ∈ bs, ∀ b ok, x.op.operand? ≠ some (.map b ok) := by
   unfold Valid at h
   split at h
@@ -218,29 +232,33 @@ theorem unit_no_map (h : Valid env s r t)
   · cases hb
   cases i
   case cpBulk dw sw dst src sz mb cm g =>
-    cases sz with
-    | tile cs => exact (hc _ _ _ _ _ _ _ _ _ line).elim
-    | bytes k =>
-      obtain ⟨vm,_⟩ := c
-      simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-        Option.some.injEq,Prod.mk.injEq] at h
-      obtain ⟨_,_,_,_,mb,_,_,_,_,_,_,_,lm,hlm,_,hg,h⟩ := h
-      simp at hlm
-      subst hlm
-      cases vm <;> simp at hg
-      cases_type* And Exists
-      subst_vars
-      obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) bs hb
-      simp only [Option.bind_eq_some_iff,Option.some.injEq,Option.bind_none,Option.bind_some,Option.map_some,
-        Option.map_none, Option.toList_none,Option.toList_some,List.nil_append,List.length_nil] at hh
-      cases_type* And Exists
-      subst_vars
-      intro x hx b ok
-      split_ifs at hx <;> simp [Access.signal] at hx <;> (try rcases hx with rfl | rfl | hx) <;>
-        (try cases_type* Or And Exists) <;> (try subst_vars) <;> simp [Op.operand?, Access.signal] at *
-      all_goals
-        cases mb <;> cases g <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at * <;>
-          cases_type* And Exists <;> subst_vars <;> simp [Access.signal]
+    obtain ⟨vm,_⟩ := c
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+      Option.some.injEq,Prod.mk.injEq] at h
+    obtain ⟨dv,hd,sv,hs,mb,_,_,_,_,_,_,_,lm,hlm,_,hg,h⟩ := h
+    have hn : lm = none := by
+      rcases hc _ _ _ _ _ _ _ _ _ line with hb' | hp
+      · cases sz <;> simp at hb' hlm
+        exact hlm.symm
+      · have ht := hp (if sw = .sp .global then sv else dv) (by split <;> assumption)
+        rw [← Option.not_isSome, ht] at hlm
+        simp at hlm
+        exact hlm.symm
+    subst hn
+    cases vm <;> simp at hg
+    cases_type* And Exists
+    subst_vars
+    obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) bs hb
+    simp only [Option.bind_eq_some_iff,Option.some.injEq,Option.bind_none,Option.bind_some,Option.map_some,
+      Option.map_none, Option.toList_none,Option.toList_some,List.nil_append,List.length_nil] at hh
+    cases_type* And Exists
+    subst_vars
+    intro x hx b ok
+    split_ifs at hx <;> simp [Access.signal] at hx <;> (try rcases hx with rfl | rfl | hx) <;>
+      (try cases_type* Or And Exists) <;> (try subst_vars) <;> simp [Op.operand?, Access.signal] at *
+    all_goals
+      cases mb <;> cases g <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at * <;>
+        cases_type* And Exists <;> subst_vars <;> simp [Access.signal]
   case bar f =>
     obtain ⟨_,_⟩ := c
     cases f <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
@@ -310,6 +328,19 @@ theorem unit_no_map (h : Valid env s r t)
     simp at hb
     subst bs
     simp [Access.signal, Op.operand?]
+  case stAsync =>
+    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
+      Option.some.injEq,Prod.mk.injEq] at h
+    cases_type* And Exists
+    subst_vars
+    simp at hb
+    subst bs
+    intro x hx b ok
+    rcases List.mem_append.mp hx with hx | hx
+    · obtain ⟨⟨_, _⟩, -, rfl⟩ := List.mem_map.mp hx
+      simp [Op.operand?]
+    · obtain rfl := List.mem_singleton.mp hx
+      simp [Access.signal, Op.operand?]
   all_goals
     simp [Instr.step, loadStep, meetStep, meetEv, tcIssue, Instr.mask, full, Option.bind_eq_some_iff] at h
     (try split_ifs at h) <;> (try simp at h) <;> (try cases_type* And Exists) <;> (try subst_vars)

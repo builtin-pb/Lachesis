@@ -1,6 +1,6 @@
 name barrier.cluster.wait executed without a preceding barrier.cluster.arrive
 records PTX S:26910-26919 ("When all non-exited threads in the cluster have executed barrier.cluster.arrive, the barrier completes ... After using barrier.cluster.wait to detect completion ...")
 status PTX: deadlock: the wait is for all non-exited threads of the cluster to perform barrier.cluster.arrive, and the waiter never arrives (S:26910-26911)
-expect bad
+expect bad [hang]
 thread 0 0
   barrier.cluster.wait;

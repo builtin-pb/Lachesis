@@ -466,23 +466,27 @@ theorem restrictedAs_g (c : Restrict) (e : E) :
 theorem restricts_g (f₀ x : E) : G'.Restricts (g f₀) (g x) ↔ G.Restricts f₀ x := by
   have hm : (G'.IsMbarInit (g x) ∧ G'.po (g x) (g f₀)) ↔ G.IsMbarInit x ∧ G.po x f₀ :=
     and_congr (h.isFresh_g x) (h.po_g x f₀)
-  have hs : (G'.IsMemOp (g x) ∧ G'.obj (g x) = false ∧
+  have hs : (G'.IsMemOp (g x) ∧
       ∀ l, G'.In (g x) l → G'.space l = .shared ∧ G'.home l = G'.ctaOf (g f₀)) ↔
-      G.IsMemOp x ∧ G.obj x = false ∧ ∀ l, G.In x l → G.space l = .shared ∧ G.home l = G.ctaOf f₀ :=
-    and_congr (h.mem_g x) (and_congr (by rw [h.obj_g])
-      ((h.forall_in_g x _).trans (by simp only [h.space, h.home, h.ctaOf_g])))
+      G.IsMemOp x ∧ ∀ l, G.In x l → G.space l = .shared ∧ G.home l = G.ctaOf f₀ :=
+    and_congr (h.mem_g x)
+      ((h.forall_in_g x _).trans (by simp only [h.space, h.home, h.ctaOf_g]))
+  have hc : (G'.IsMemOp (g x) ∧
+      ∀ l, G'.In (g x) l → G'.space l = .shared ∧ G'.clu (G'.home l) = G'.cluOf (g f₀)) ↔
+      G.IsMemOp x ∧ ∀ l, G.In x l → G.space l = .shared ∧ G.clu (G.home l) = G.cluOf f₀ :=
+    and_congr (h.mem_g x)
+      ((h.forall_in_g x _).trans (by simp only [h.space, h.home, h.cluOf_g, h.clu]))
   unfold Exec.Restricts
-  constructor
-  · rintro ⟨t, r, k, c, he, hc⟩
-    obtain ⟨t, r, k, he⟩ := (h.restrictedAs_g c f₀).1 ⟨t, r, k, he⟩
-    refine ⟨t, r, k, c, he, ?_⟩
-    cases c
-    exacts [hm.1 hc, hs.1 hc, hc]
-  · rintro ⟨t, r, k, c, he, hc⟩
-    obtain ⟨t, r, k, he⟩ := (h.restrictedAs_g c f₀).2 ⟨t, r, k, he⟩
-    refine ⟨t, r, k, c, he, ?_⟩
-    cases c
-    exacts [hm.2 hc, hs.2 hc, hc]
+  rw [h.ev]
+  cases G.ev f₀ with
+  | own t r k e =>
+    cases e with
+    | fence fn =>
+      cases fn with
+      | restricted c => cases c <;> first | exact hm | exact hs | exact hc
+      | _ => exact Iff.rfl
+    | _ => exact Iff.rfl
+  | _ => exact Iff.rfl
 
 theorem po_iff : G'.po = Img g G.po := eq_img (fun _ _ => h.g_of_po) h.po_g
 theorem sameThread_iff : G'.SameThread = Img g G.SameThread := by
@@ -646,6 +650,18 @@ theorem issueEdge_iff : G'.IssueEdge = Img g G.IssueEdge := by
     obtain ⟨a, -, rfl⟩ := Option.map_eq_some_iff.1 hu
     exact ⟨⟨a, rfl⟩, b, rfl⟩
   · simp only [Exec.IssueEdge, h.obj_g, h.unitOf_g, Option.map_eq_some_iff, h.g_inj.eq_iff, exists_eq_right]
+theorem syncTc_g (e : E) : G'.syncTc (g e) = G.syncTc e := by
+  simp only [Exec.syncTc, Exec.asyncOp, h.tcgen05_g, h.ev]; ev_cases G.ev e
+private theorem syncAfter_iff : (fun x s => G'.po x s ∧ G'.syncTc x) = Img g fun a b => G.po a b ∧ G.syncTc a :=
+  eq_img (fun _ _ hp => h.g_of_po hp.1) fun a b => by simp only [h.po_g, h.syncTc_g]
+private theorem syncBefore_iff : (fun i y => G'.po i y ∧ G'.syncTc y) = Img g fun a b => G.po a b ∧ G.syncTc b :=
+  eq_img (fun _ _ hp => h.g_of_po hp.1) fun a b => by simp only [h.po_g, h.syncTc_g]
+theorem endEdge_iff : G'.EndEdge = Img g G.EndEdge := by
+  funext i y
+  apply propext
+  unfold Exec.EndEdge
+  rw [h.issueEdge_iff, show (G'.po i y ∧ G'.syncTc y) = _ from congrFun (congrFun h.syncBefore_iff i) y]
+  exact img_union i y
 theorem bEdge_iff : G'.BaseEdge = Img g G.BaseEdge := by
   refine eq_img (fun x y hb => ?_) fun a b => ?_
   · rcases hb with hb | ⟨hb, -⟩ | hb | ⟨hb, -⟩
@@ -668,30 +684,33 @@ private theorem reflImg_g {R : E → E → Prop} {R' : E' → E' → Prop} (hR :
 theorem releases_g (f₀ x : E) : G'.Releases (g f₀) (g x) ↔ G.Releases f₀ x := by
   unfold Exec.Releases
   refine and_congr (h.restricts_g ..) ⟨fun ⟨s', hxs, hsf⟩ => ?_, fun ⟨s₀, hxs, hsf⟩ =>
-    ⟨g s₀, (h.reflImg_g h.rep_iff _ _).2 hxs, by rw [h.base_iff, img_g h.g_inj]; exact hsf⟩⟩
+    ⟨g s₀, (h.reflImg_g h.rep_iff _ _).2 hxs, (h.reflImg_g h.base_iff _ _).2 hsf⟩⟩
   obtain ⟨s₀, rfl⟩ : ∃ s₀, s' = g s₀ := by
     rcases hxs with _ | hxs
     · exact ⟨x, rfl⟩
     · rw [h.rep_iff] at hxs; exact (img_ends hxs).2
-  rw [h.base_iff, img_g h.g_inj] at hsf
-  exact ⟨s₀, (h.reflImg_g h.rep_iff _ _).1 hxs, hsf⟩
+  exact ⟨s₀, (h.reflImg_g h.rep_iff _ _).1 hxs, (h.reflImg_g h.base_iff _ _).1 hsf⟩
 theorem restrictedHop_iff : G'.RestrictedSync = Img g G.RestrictedSync := by
   refine eq_img (fun x y hi => ?_) fun a b => ?_
-  · obtain ⟨f, ⟨-, s, hxs, hsf⟩, hs⟩ := hi
+  · obtain ⟨f, ⟨-, s, hxs, hsf⟩, hs, -⟩ := hi
     rw [h.sync_iff] at hs
     refine ⟨?_, (img_ends hs).2⟩
     rcases hxs with _ | hxs
-    · rw [h.base_iff] at hsf; exact (img_ends hsf).1
+    · rcases hsf with _ | hsf
+      · exact (img_ends hs).1
+      · rw [h.base_iff] at hsf; exact (img_ends hsf).1
     · rw [h.rep_iff] at hxs; exact (img_ends hxs).1
   · simp only [Exec.RestrictedSync]
     constructor
-    · rintro ⟨f', hf, hs⟩
+    · rintro ⟨f', hf, hs, hr, hq⟩
       rw [h.sync_iff] at hs
       obtain ⟨⟨f₀, rfl⟩, -⟩ := img_ends hs
       rw [img_g h.g_inj] at hs
-      exact ⟨f₀, (h.releases_g ..).1 hf, hs⟩
-    · rintro ⟨f₀, hf, hs⟩
-      exact ⟨g f₀, (h.releases_g ..).2 hf, by rw [h.sync_iff, img_g h.g_inj]; exact hs⟩
+      exact ⟨f₀, (h.releases_g ..).1 hf, hs, (h.restricts_g ..).1 hr,
+        hq.imp (h.isRestrictedFence_g _).1 (h.isRestrictedFence_g _).1⟩
+    · rintro ⟨f₀, hf, hs, hr, hq⟩
+      exact ⟨g f₀, (h.releases_g ..).2 hf, by rw [h.sync_iff, img_g h.g_inj]; exact hs, (h.restricts_g ..).2 hr,
+        hq.imp (h.isRestrictedFence_g _).2 (h.isRestrictedFence_g _).2⟩
 theorem tcHop_iff : G'.TcHop = Img g G.TcHop := by
   refine eq_img (fun c f ht => ?_) fun a b => ?_
   · obtain ⟨-, w, r, ho, -, hp, hw⟩ := ht
@@ -734,14 +753,24 @@ theorem tcSync_iff : G'.TcSync = Img g G.TcSync := by
     · obtain ⟨l, rfl, hl0⟩ := (h.in_g_iff a l').1 hl
       exact ⟨l, hl0, by rwa [h.space] at hs⟩
     · rwa [h.space]
+theorem joins_iff : G'.Joins = Img g G.Joins := by
+  refine eq_img (fun x s hj => ?_) fun a b => ?_
+  · obtain ⟨-, c, hc, w, -, _, _, _, _, _, _, hx, -⟩ := hj
+    exact ⟨h.g_of fun l v he => by simp [he] at hx, (h.g_of_po hc).2⟩
+  · simp only [Exec.Joins, h.upd_g, h.po_iff, h.hop_iff, ex_img_left h.g_inj, h.ev]
+    refine and_congr_right fun _ => exists_congr fun c => and_congr_right fun _ =>
+      exists_congr fun w => and_congr_right fun _ => ?_
+    cases G.ev a <;> cases G.ev w <;> simp [Event.mapL]
 theorem exit_iff : G'.CarriedBy = Img g G.CarriedBy := by
   funext x s
   apply propext
   unfold Exec.CarriedBy
-  rw [h.rep_iff, h.restrictedHop_iff, h.tcSync_iff, img_union x s]
+  rw [h.rep_iff, h.restrictedHop_iff, h.tcSync_iff, h.joins_iff,
+    show (G'.po x s ∧ G'.syncTc x) = _ from congrFun (congrFun h.syncAfter_iff x) s, img_union x s,
+    img_union x s, img_union x s]
   exact img_union x s
 theorem reach_iff (x y : E') : G'.BaseCause x y ↔ x = y ∨ Img g G.BaseCause x y := by
-  simp only [Exec.BaseCause, h.exit_iff, h.issueEdge_iff, h.base_iff, reflGen_img]
+  simp only [Exec.BaseCause, h.exit_iff, h.endEdge_iff, h.base_iff, reflGen_img]
   constructor
   · rintro ⟨s, i, hxs, hiy, hsi⟩
     rcases hxs with rfl | ⟨a, s0, rfl, rfl, hxs⟩
@@ -841,7 +870,7 @@ private theorem cross_ends {f x y : E'} (hc : G'.Cross f x y) : (∃ e, f = g e)
 
 theorem fenced_iff : G'.Fenced = Img g G.Fenced := by
   refine eq_img (fun x y hf => ?_) fun a b => ?_
-  · obtain ⟨_, f, hc, hy⟩ := hf
+  · obtain ⟨_, -, f, hc, hy⟩ := hf
     obtain ⟨hf, hx⟩ := h.cross_ends hc
     rw [h.reach_iff] at hy
     refine ⟨hx, ?_⟩
@@ -849,11 +878,11 @@ theorem fenced_iff : G'.Fenced = Img g G.Fenced := by
     exacts [hf, (img_ends hy).2]
   · simp only [Exec.Fenced, h.proxy_g]
     constructor
-    · rintro ⟨hne, f', hc, hy⟩
+    · rintro ⟨hne, hxy, f', hc, hy⟩
       obtain ⟨⟨f₀, rfl⟩, -⟩ := h.cross_ends hc
-      exact ⟨hne, f₀, (h.cross_g ..).1 hc, (h.reach_g ..).1 hy⟩
-    · rintro ⟨hne, f₀, hc, hy⟩
-      exact ⟨hne, g f₀, (h.cross_g ..).2 hc, (h.reach_g ..).2 hy⟩
+      exact ⟨hne, (h.reach_g ..).1 hxy, f₀, (h.cross_g ..).1 hc, (h.reach_g ..).1 hy⟩
+    · rintro ⟨hne, hxy, f₀, hc, hy⟩
+      exact ⟨hne, (h.reach_g ..).2 hxy, g f₀, (h.cross_g ..).2 hc, (h.reach_g ..).2 hy⟩
 
 theorem pPBase_iff : G'.ProxyPreserved = Img g G.ProxyPreserved := by
   refine eq_img (fun x y hp => ?_) fun a b => ?_

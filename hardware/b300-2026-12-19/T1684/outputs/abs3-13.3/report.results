@@ -1,0 +1,65 @@
+FIT min.NaN.abs.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 534; C misses 405; D misses 665; fits A
+    NaN results {0x7fffffff x1584}; {one NaN: canonical x576, three NaN: canonical x144, two NaN: canonical x864}
+    first B miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, B 0x40200000
+    first C miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, C 0xc0200000
+    first D miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, D 0xc0200000
+FIT min.ftz.NaN.abs.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 480; C misses 405; D misses 665; fits A
+    NaN results {0x7fffffff x1584}; {one NaN: canonical x576, three NaN: canonical x144, two NaN: canonical x864}
+    first B miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, B 0x40200000
+    first C miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, C 0xc0200000
+    first D miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, D 0xc0200000
+FIT max.NaN.abs.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 372; C misses 105; D misses 377; fits A
+    NaN results {0x7fffffff x1584}; {one NaN: canonical x576, three NaN: canonical x144, two NaN: canonical x864}
+    first B miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, B 0x3f800000
+    first C miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, C 0x3f800000
+    first D miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, D 0x3f800000
+FIT max.ftz.NaN.abs.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 354; C misses 101; D misses 365; fits A
+    NaN results {0x7fffffff x1584}; {one NaN: canonical x576, three NaN: canonical x144, two NaN: canonical x864}
+    first B miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, B 0x3f800000
+    first C miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, C 0x3f800000
+    first D miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, D 0x3f800000
+FIT min.abs.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 894; C misses 981; D misses 2069; fits A
+    NaN results {0x7fffffff x144}; {three NaN: canonical x144}
+    first B miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, B 0x40200000
+    first C miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, C 0xc0200000
+    first D miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, D 0xc0200000
+FIT min.ftz.abs.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 840; C misses 981; D misses 2069; fits A
+    NaN results {0x7fffffff x144}; {three NaN: canonical x144}
+    first B miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, B 0x40200000
+    first C miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, C 0xc0200000
+    first D miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x3f800000, D 0xc0200000
+FIT max.abs.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 732; C misses 513; D misses 1709; fits A
+    NaN results {0x7fffffff x144}; {three NaN: canonical x144}
+    first B miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, B 0x3f800000
+    first C miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, C 0x3f800000
+    first D miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, D 0x3f800000
+FIT max.ftz.abs.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 714; C misses 509; D misses 1697; fits A
+    NaN results {0x7fffffff x144}; {three NaN: canonical x144}
+    first B miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, B 0x3f800000
+    first C miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, C 0x3f800000
+    first D miss: a 0x3f800000 b 0x3f800000 c 0xc0200000 gave 0x40200000, D 0x3f800000
+FIT min.NaN.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 0; C misses 0; D misses 0; fits ABCD
+    NaN results {0x7fffffff x1584}; {one NaN: canonical x576, three NaN: canonical x144, two NaN: canonical x864}
+FIT min.ftz.NaN.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 0; C misses 0; D misses 0; fits ABCD
+    NaN results {0x7fffffff x1584}; {one NaN: canonical x576, three NaN: canonical x144, two NaN: canonical x864}
+FIT max.NaN.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 0; C misses 0; D misses 0; fits ABCD
+    NaN results {0x7fffffff x1584}; {one NaN: canonical x576, three NaN: canonical x144, two NaN: canonical x864}
+FIT max.ftz.NaN.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 0; C misses 0; D misses 0; fits ABCD
+    NaN results {0x7fffffff x1584}; {one NaN: canonical x576, three NaN: canonical x144, two NaN: canonical x864}
+FIT min.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 0; C misses 0; D misses 0; fits ABCD
+    NaN results {0x7fffffff x144}; {three NaN: canonical x144}
+FIT min.ftz.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 0; C misses 0; D misses 0; fits ABCD
+    NaN results {0x7fffffff x144}; {three NaN: canonical x144}
+FIT max.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 0; C misses 0; D misses 0; fits ABCD
+    NaN results {0x7fffffff x144}; {three NaN: canonical x144}
+FIT max.ftz.f32: rows 2313 (finite 729, one NaN 576, two NaN 864, three NaN 144); A misses 0; B misses 0; C misses 0; D misses 0; fits ABCD
+    NaN results {0x7fffffff x144}; {three NaN: canonical x144}
+SUMMARY .abs: rule A fits every row of 8 of 8 forms
+SUMMARY .abs: rule B fits every row of 0 of 8 forms
+SUMMARY .abs: rule C fits every row of 0 of 8 forms
+SUMMARY .abs: rule D fits every row of 0 of 8 forms
+SUMMARY without .abs: rule A fits every row of 8 of 8 forms
+SUMMARY without .abs: rule B fits every row of 8 of 8 forms
+SUMMARY without .abs: rule C fits every row of 8 of 8 forms
+SUMMARY without .abs: rule D fits every row of 8 of 8 forms
+CONTROLS PASS

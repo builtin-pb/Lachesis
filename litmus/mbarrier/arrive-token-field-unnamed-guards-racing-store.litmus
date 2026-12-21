@@ -2,7 +2,7 @@ name An arrive token's bits 43-62 on a fresh count-1 barrier are 0xfffff on the 
 records T1404 T1417; hardware/index/mbarrier.md:15; PTX S:29482-29483, S:7116-7119
 status HW+ · B (high word 0x7ffff800: T1404, 6,144 of 6,144 trials; T1417, 3,072 of 3,072 in a rerun)
 note Companion to mbarrier/arrive-token-pending-field-guards-racing-store, with the field's value computed rather than named. From scrutiny 2 (probe tok-shr43-add-bad): Tools/Search.lean's choices proposes the B300's two's-complement pending field (2^20 - pending) * 2^43 (T1404, T1417) on mbarrier.arrive, so the checker finds the race (bad [race]).
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 x;
 local .shared .align 8 .b64 bar;

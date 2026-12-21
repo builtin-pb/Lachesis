@@ -4,7 +4,7 @@ status PTX (S:26587-26588: barriers exclusively waiting on arrivals from exited 
 note Grid 2, cluster 2: rank 1 writes g = 1 weakly and exits without arriving at barrier.cluster; rank 0 arrives and waits at barrier.cluster, unblocks once rank 1 exits, and can still read g = 0.
 note Program bad (PTX): rank 1's weak store and rank 0's weak load of g conflict and nothing relates them in causality order (S:7116-7119), as in collectives/exited-thread-store-not-ordered-by-bar-sync.litmus (bar.sync, one CTA).
 expect allowed
-program bad
+program bad [race]
 grid 2
 cluster 2
 decl .global .u32 g;

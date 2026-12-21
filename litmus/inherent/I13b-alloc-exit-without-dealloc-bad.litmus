@@ -3,7 +3,7 @@ records PTX S:41464-41465, S:38658-38659; D175
 status PTX
 note Census I13. Pair: I13a less its tcgen05.dealloc, nothing else. The outcome (out = 1) is the run's end; the verdict that matters is the runner's clean or bad. Kernel: K:c70-blackwell-gemm:1336 (alloc) and :1750 (after-fence, dealloc), K:fa4-1cta:682-684 and :1476-1479.
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
-expect bad
+expect bad [leak]
 block 32
 decl .global .u32 out;
 local .shared .align 4 .b32 taddr;

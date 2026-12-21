@@ -1,0 +1,338 @@
+=== ptxas 13.3: Build cuda_13.3.r13.3/compiler.38244171_0; d588e42561c39dec ===
+0, NVIDIA B300 SXM6 AC, 14742 MiB, 83 %, 620.70.10
+1, NVIDIA B300 SXM6 AC, 201300 MiB, 100 %, 620.70.10
+2, NVIDIA B300 SXM6 AC, 158384 MiB, 79 %, 620.70.10
+3, NVIDIA B300 SXM6 AC, 193986 MiB, 100 %, 620.70.10
+4, NVIDIA B300 SXM6 AC, 46447 MiB, 0 %, 620.70.10
+5, NVIDIA B300 SXM6 AC, 250166 MiB, 81 %, 620.70.10
+6, NVIDIA B300 SXM6 AC, 181731 MiB, 0 %, 620.70.10
+7, NVIDIA B300 SXM6 AC, 98019 MiB, 0 %, 620.70.10
+--- REAL flood 0 backlog 0 pages 0 rep 1 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 0 (REAL paired alloc) spin 0 flood 0 backlog 0 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 758 min 754 max 841 | even use dclk mean 892 min 596 max 2004
+hist256 store: 0 0 99992 8 0 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 44506 9262 41843 3293 1055 41 0 0 0 0 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 0 spin 0 flood 0 backlog 0 pages 0 no-read1
+rc=0
+--- REAL flood 0 backlog 0 pages 0 rep 2 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 0 (REAL paired alloc) spin 0 flood 0 backlog 0 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 758 min 730 max 841 | even use dclk mean 890 min 599 max 2024
+hist256 store: 0 0 99993 7 0 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 44517 9252 42241 2895 1042 53 0 0 0 0 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 0 spin 0 flood 0 backlog 0 pages 0 no-read1
+rc=0
+--- CAL spin 0 flood 0 backlog 0 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 0 flood 0 backlog 0 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 263 min 263 max 385 | even use dclk mean 891 min 600 max 2005
+hist256 store: 0 100000 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 44612 9712 41484 3101 1047 44 0 0 0 0 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 0 flood 0 backlog 0 pages 0 no-read1
+rc=0
+--- CAL spin 256 flood 0 backlog 0 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 256 flood 0 backlog 0 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 553 min 553 max 675 | even use dclk mean 895 min 599 max 2028
+hist256 store: 0 0 100000 0 0 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 43940 9137 42551 3295 1018 59 0 0 0 0 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 256 flood 0 backlog 0 pages 0 no-read1
+rc=0
+--- CAL spin 512 flood 0 backlog 0 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 512 flood 0 backlog 0 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 785 min 785 max 907 | even use dclk mean 894 min 602 max 2002
+hist256 store: 0 0 0 100000 0 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 44082 9224 42318 3299 1035 42 0 0 0 0 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 512 flood 0 backlog 0 pages 0 no-read1
+rc=0
+--- CAL spin 768 flood 0 backlog 0 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 768 flood 0 backlog 0 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1075 min 1075 max 1197 | even use dclk mean 892 min 604 max 1999
+hist256 store: 0 0 0 0 100000 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 44746 9151 41620 3293 1137 53 0 0 0 0 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 768 flood 0 backlog 0 pages 0 no-read1
+rc=0
+--- CAL spin 1024 flood 0 backlog 0 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 1024 flood 0 backlog 0 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1307 min 1307 max 1429 | even use dclk mean 892 min 601 max 1995
+hist256 store: 0 0 0 0 0 100000 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 44656 9331 41585 3400 990 38 0 0 0 0 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 1024 flood 0 backlog 0 pages 0 no-read1
+rc=0
+--- CAL spin 1536 flood 0 backlog 0 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 1536 flood 0 backlog 0 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1829 min 1829 max 1951 | even use dclk mean 891 min 597 max 2030
+hist256 store: 0 0 0 0 0 0 0 100000 0 0 0 0 0 0 0 0
+hist256 use:   0 0 44568 9337 41958 3093 993 51 0 0 0 0 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 1536 flood 0 backlog 0 pages 0 no-read1
+rc=0
+--- CAL spin 2048 flood 0 backlog 0 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 2048 flood 0 backlog 0 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 2351 min 2351 max 2473 | even use dclk mean 891 min 603 max 1979
+hist256 store: 0 0 0 0 0 0 0 0 0 100000 0 0 0 0 0 0
+hist256 use:   0 0 44477 9546 41809 3065 1062 41 0 0 0 0 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 2048 flood 0 backlog 0 pages 0 no-read1
+rc=0
+--- CAL spin 3072 flood 0 backlog 0 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 3072 flood 0 backlog 0 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 3337 min 3337 max 3459 | even use dclk mean 892 min 601 max 2025
+hist256 store: 0 0 0 0 0 0 0 0 0 0 0 0 0 100000 0 0
+hist256 use:   0 0 44444 9355 42020 3082 1054 45 0 0 0 0 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 3072 flood 0 backlog 0 pages 0 no-read1
+rc=0
+--- REAL flood 0 backlog 16 pages 0 rep 1 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 0 (REAL paired alloc) spin 0 flood 0 backlog 16 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1092 min 930 max 4727600 | even use dclk mean 2495 min 1760 max 4728255
+hist256 store: 0 0 0 99330 617 3 19 12 6 5 0 1 0 0 0 7
+hist256 use:   0 0 0 0 0 0 4160 33243 42586 19449 492 47 1 0 0 22
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 0 spin 0 flood 0 backlog 16 pages 0 no-read1
+rc=0
+--- REAL flood 0 backlog 16 pages 0 rep 2 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 0 (REAL paired alloc) spin 0 flood 0 backlog 16 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 935 min 908 max 1023 | even use dclk mean 2108 min 1757 max 2971
+hist256 store: 0 0 0 100000 0 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 4901 34258 40742 19664 414 21 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 0 spin 0 flood 0 backlog 16 pages 0 no-read1
+rc=0
+--- CAL spin 0 flood 0 backlog 16 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 0 flood 0 backlog 16 pages 0: trials 100000  read1 100000 (100.0000%)  read0 0  other 0 | odd store dclk mean 223 min 223 max 345 | even use dclk mean 2035 min 1756 max 2949
+hist256 store: 99999 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 7370 47230 32944 11951 487 18 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 7370 47230 32944 11951 487 18 0 0 0 0
+VERDICT mode 1 spin 0 flood 0 backlog 16 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 256 flood 0 backlog 16 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 256 flood 0 backlog 16 pages 0: trials 100000  read1 99999 (99.9990%)  read0 1  other 0 | odd store dclk mean 513 min 513 max 635 | even use dclk mean 2036 min 1756 max 2981
+hist256 store: 0 0 100000 0 0 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 7261 47271 33023 11877 548 20 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 7261 47271 33022 11877 548 20 0 0 0 0
+VERDICT mode 1 spin 256 flood 0 backlog 16 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 512 flood 0 backlog 16 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 512 flood 0 backlog 16 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 745 min 745 max 2971 | even use dclk mean 2065 min 1760 max 2398634
+hist256 store: 0 0 99994 1 0 2 0 0 2 0 0 1 0 0 0 0
+hist256 use:   0 0 0 0 0 0 6045 50820 27465 15155 468 45 0 0 0 2
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 512 flood 0 backlog 16 pages 0 no-read1
+rc=0
+--- CAL spin 768 flood 0 backlog 16 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 768 flood 0 backlog 16 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1035 min 1035 max 1157 | even use dclk mean 2018 min 1759 max 2955
+hist256 store: 0 0 0 0 100000 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 7105 50934 29816 11733 394 18 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 768 flood 0 backlog 16 pages 0 no-read1
+rc=0
+--- CAL spin 1024 flood 0 backlog 16 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 1024 flood 0 backlog 16 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1267 min 1267 max 1389 | even use dclk mean 2018 min 1757 max 2976
+hist256 store: 0 0 0 0 99999 1 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 7130 50823 29746 11902 382 17 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 1024 flood 0 backlog 16 pages 0 no-read1
+rc=0
+--- CAL spin 1536 flood 0 backlog 16 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 1536 flood 0 backlog 16 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1789 min 1789 max 1911 | even use dclk mean 2017 min 1755 max 2966
+hist256 store: 0 0 0 0 0 0 99999 1 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 7607 50432 30238 11297 411 15 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 1536 flood 0 backlog 16 pages 0 no-read1
+rc=0
+--- CAL spin 2048 flood 0 backlog 16 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 2048 flood 0 backlog 16 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 2311 min 2311 max 2433 | even use dclk mean 2008 min 1759 max 2967
+hist256 store: 0 0 0 0 0 0 0 0 0 100000 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 8221 51677 29059 10497 535 11 0 0 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 2048 flood 0 backlog 16 pages 0 no-read1
+rc=0
+--- CAL spin 3072 flood 0 backlog 16 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 3072 flood 0 backlog 16 pages 0: trials 100000  read1 2 (0.0020%)  read0 99998  other 0 | odd store dclk mean 3952 min 3297 max 4781803 | even use dclk mean 2500 min 1758 max 4780470
+hist256 store: 0 0 0 0 0 0 0 0 0 0 0 0 99871 1 4 124
+hist256 use:   0 0 0 0 0 0 5864 56230 27826 9439 552 55 0 0 0 34
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2
+VERDICT mode 1 spin 3072 flood 0 backlog 16 pages 0 READ1-SEEN
+rc=0
+--- REAL flood 0 backlog 32 pages 0 rep 1 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 0 (REAL paired alloc) spin 0 flood 0 backlog 32 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1448 min 1426 max 1872 | even use dclk mean 2588 min 2315 max 3489
+hist256 store: 0 0 0 0 0 99987 8 5 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 0 0 0 53336 17505 28103 872 184 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 0 spin 0 flood 0 backlog 32 pages 0 no-read1
+rc=0
+--- REAL flood 0 backlog 32 pages 0 rep 2 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 0 (REAL paired alloc) spin 0 flood 0 backlog 32 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1448 min 1426 max 1844 | even use dclk mean 2589 min 2314 max 3471
+hist256 store: 0 0 0 0 0 99987 12 1 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 0 0 0 53322 16921 28727 842 188 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 0 spin 0 flood 0 backlog 32 pages 0 no-read1
+rc=0
+--- CAL spin 0 flood 0 backlog 32 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 0 flood 0 backlog 32 pages 0: trials 100000  read1 99929 (99.9290%)  read0 71  other 0 | odd store dclk mean 223 min 222 max 2807 | even use dclk mean 3195 min 2314 max 7241240
+hist256 store: 99928 1 0 0 25 21 2 17 2 3 1 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 0 0 0 50299 21807 26945 737 167 0 45
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 50271 21797 26917 737 163 0 44
+VERDICT mode 1 spin 0 flood 0 backlog 32 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 256 flood 0 backlog 32 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 256 flood 0 backlog 32 pages 0: trials 100000  read1 99921 (99.9210%)  read0 79  other 0 | odd store dclk mean 597 min 512 max 4702968 | even use dclk mean 3169 min 2316 max 4795917
+hist256 store: 0 0 99921 0 1 5 42 0 20 1 3 0 0 0 0 7
+hist256 use:   0 0 0 0 0 0 0 0 0 51035 21054 27015 672 176 1 47
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 51008 21043 26985 672 173 0 40
+VERDICT mode 1 spin 256 flood 0 backlog 32 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 512 flood 0 backlog 32 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 512 flood 0 backlog 32 pages 0: trials 100000  read1 99956 (99.9560%)  read0 44  other 0 | odd store dclk mean 797 min 744 max 1060484 | even use dclk mean 2737 min 2313 max 1854556
+hist256 store: 0 0 99954 1 0 0 10 13 2 7 0 4 0 0 0 9
+hist256 use:   0 0 0 0 0 0 0 0 0 54197 18891 26298 487 104 0 23
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 54179 18884 26289 487 102 0 15
+VERDICT mode 1 spin 512 flood 0 backlog 32 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 768 flood 0 backlog 32 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 768 flood 0 backlog 32 pages 0: trials 100000  read1 99911 (99.9110%)  read0 89  other 0 | odd store dclk mean 1171 min 1034 max 1976656 | even use dclk mean 3156 min 2310 max 4715690
+hist256 store: 0 0 0 0 99910 0 1 10 36 0 21 4 2 1 0 15
+hist256 use:   0 0 0 0 0 0 0 0 0 50165 21868 27013 737 169 1 47
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 50133 21856 26988 734 165 1 34
+VERDICT mode 1 spin 768 flood 0 backlog 32 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 1024 flood 0 backlog 32 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 1024 flood 0 backlog 32 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1266 min 1266 max 1391 | even use dclk mean 2594 min 2316 max 3484
+hist256 store: 0 0 0 0 99999 1 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 0 0 0 50721 20273 28627 326 53 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 1024 flood 0 backlog 32 pages 0 no-read1
+rc=0
+--- CAL spin 1536 flood 0 backlog 32 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 1536 flood 0 backlog 32 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 1788 min 1788 max 1913 | even use dclk mean 2595 min 2311 max 3527
+hist256 store: 0 0 0 0 0 0 99999 1 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 0 0 0 50728 20083 28799 333 57 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 1536 flood 0 backlog 32 pages 0 no-read1
+rc=0
+--- CAL spin 2048 flood 0 backlog 32 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 2048 flood 0 backlog 32 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 2310 min 2310 max 2435 | even use dclk mean 2594 min 2309 max 3507
+hist256 store: 0 0 0 0 0 0 0 0 0 100000 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 0 0 0 50787 20151 28645 348 69 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 2048 flood 0 backlog 32 pages 0 no-read1
+rc=0
+--- CAL spin 3072 flood 0 backlog 32 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 3072 flood 0 backlog 32 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 3296 min 3296 max 3421 | even use dclk mean 2593 min 2315 max 3478
+hist256 store: 0 0 0 0 0 0 0 0 0 0 0 0 99999 1 0 0
+hist256 use:   0 0 0 0 0 0 0 0 0 51529 18868 28903 586 114 0 0
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 1 spin 3072 flood 0 backlog 32 pages 0 no-read1
+rc=0
+--- REAL flood 0 backlog 64 pages 0 rep 1 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 0 (REAL paired alloc) spin 0 flood 0 backlog 64 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 2539 min 2467 max 3616 | even use dclk mean 3854 min 3456 max 784813
+hist256 store: 0 0 0 0 0 0 0 0 0 76477 18551 4592 218 161 1 0
+hist256 use:   0 0 0 0 0 0 0 0 0 0 0 0 0 28947 8276 62777
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 0 spin 0 flood 0 backlog 64 pages 0 no-read1
+rc=0
+--- REAL flood 0 backlog 64 pages 0 rep 2 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 0 (REAL paired alloc) spin 0 flood 0 backlog 64 pages 0: trials 100000  read1 0 (0.0000%)  read0 100000  other 0 | odd store dclk mean 2539 min 2457 max 3653 | even use dclk mean 3845 min 3467 max 4952
+hist256 store: 0 0 0 0 0 0 0 0 0 76604 18348 4701 196 147 4 0
+hist256 use:   0 0 0 0 0 0 0 0 0 0 0 0 0 29253 8243 62504
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+VERDICT mode 0 spin 0 flood 0 backlog 64 pages 0 no-read1
+rc=0
+--- CAL spin 0 flood 0 backlog 64 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 0 flood 0 backlog 64 pages 0: trials 100000  read1 99987 (99.9870%)  read0 13  other 0 | odd store dclk mean 234 min 222 max 1140195 | even use dclk mean 4483 min 3455 max 4794910
+hist256 store: 99925 1 0 0 31 16 7 0 12 4 3 0 0 0 0 1
+hist256 use:   0 0 0 0 0 0 0 0 0 0 0 0 0 28438 11742 59820
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 28438 11737 59812
+VERDICT mode 1 spin 0 flood 0 backlog 64 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 256 flood 0 backlog 64 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 256 flood 0 backlog 64 pages 0: trials 100000  read1 99996 (99.9960%)  read0 4  other 0 | odd store dclk mean 520 min 512 max 835693 | even use dclk mean 3843 min 3457 max 2441516
+hist256 store: 0 0 99994 0 0 1 1 0 0 3 0 0 0 0 0 1
+hist256 use:   0 0 0 0 0 0 0 0 0 0 0 0 0 35272 8708 56020
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 35272 8708 56016
+VERDICT mode 1 spin 256 flood 0 backlog 64 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 512 flood 0 backlog 64 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 512 flood 0 backlog 64 pages 0: trials 100000  read1 100000 (100.0000%)  read0 0  other 0 | odd store dclk mean 744 min 744 max 869 | even use dclk mean 3811 min 3454 max 4963
+hist256 store: 0 0 99999 1 0 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 0 0 0 0 0 0 0 35344 8519 56137
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 35344 8519 56137
+VERDICT mode 1 spin 512 flood 0 backlog 64 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 768 flood 0 backlog 64 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 768 flood 0 backlog 64 pages 0: trials 100000  read1 100000 (100.0000%)  read0 0  other 0 | odd store dclk mean 1034 min 1034 max 1159 | even use dclk mean 3811 min 3459 max 4926
+hist256 store: 0 0 0 0 100000 0 0 0 0 0 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 0 0 0 0 0 0 0 35330 8573 56097
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 35330 8573 56097
+VERDICT mode 1 spin 768 flood 0 backlog 64 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 1024 flood 0 backlog 64 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 1024 flood 0 backlog 64 pages 0: trials 100000  read1 99990 (99.9900%)  read0 10  other 0 | odd store dclk mean 1286 min 1266 max 653028 | even use dclk mean 3861 min 3454 max 2827308
+hist256 store: 0 0 0 0 99986 1 0 0 3 2 0 0 3 1 1 3
+hist256 use:   0 0 0 0 0 0 0 0 0 0 0 0 0 34891 8727 56382
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 34889 8727 56374
+VERDICT mode 1 spin 1024 flood 0 backlog 64 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 1536 flood 0 backlog 64 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 1536 flood 0 backlog 64 pages 0: trials 100000  read1 99934 (99.9340%)  read0 66  other 0 | odd store dclk mean 1962 min 1788 max 3805796 | even use dclk mean 4250 min 3456 max 4671129
+hist256 store: 0 0 0 0 0 0 99922 1 0 0 21 17 3 1 9 26
+hist256 use:   0 0 0 0 0 0 0 0 0 0 0 0 0 30154 10644 59202
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 30146 10641 59147
+VERDICT mode 1 spin 1536 flood 0 backlog 64 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 2048 flood 0 backlog 64 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 2048 flood 0 backlog 64 pages 0: trials 100000  read1 399 (0.3990%)  read0 99601  other 0 | odd store dclk mean 2310 min 2310 max 2435 | even use dclk mean 3831 min 3456 max 4947
+hist256 store: 0 0 0 0 0 0 0 0 0 100000 0 0 0 0 0 0
+hist256 use:   0 0 0 0 0 0 0 0 0 0 0 0 0 30669 9946 59385
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 399
+VERDICT mode 1 spin 2048 flood 0 backlog 64 pages 0 READ1-SEEN
+rc=0
+--- CAL spin 3072 flood 0 backlog 64 pages 0 ---
+device NVIDIA B300 SXM6 AC cc 10.3 even SM 142 odd SM 143
+mode 1 (CAL no alloc) spin 3072 flood 0 backlog 64 pages 0: trials 100000  read1 22 (0.0220%)  read0 99978  other 0 | odd store dclk mean 3886 min 3296 max 4799621 | even use dclk mean 4553 min 3455 max 4799902
+hist256 store: 0 0 0 0 0 0 0 0 0 0 0 0 99879 1 0 120
+hist256 use:   0 0 0 0 0 0 0 0 0 0 0 0 0 25364 12207 62429
+hist256 use|read1: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 22
+VERDICT mode 1 spin 3072 flood 0 backlog 64 pages 0 READ1-SEEN
+rc=0
+0, 17106 MiB, 80 %
+1, 203663 MiB, 90 %
+2, 159571 MiB, 26 %
+3, 196392 MiB, 100 %
+4, 48834 MiB, 0 %
+5, 252541 MiB, 100 %
+6, 184145 MiB, 100 %
+7, 99261 MiB, 3 %
+=== done 13.3 ===

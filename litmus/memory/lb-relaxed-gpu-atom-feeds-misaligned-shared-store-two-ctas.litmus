@@ -3,7 +3,7 @@ records PTX S:5611-5614, S:7429-7436, S:7506-7533. T157 (hardware/index/dependen
 status PTX (combination unmeasured)
 note CO, ptxas 12.9, 13.0–13.3 for sm_80, sm_90a, sm_100a, sm_103a, .version 8.8. One thread per CTA in one .entry, branching on %ctaid.x. The first body alone gives the same order. ATOMG with a live old value. STG to y precedes both the first use of the old value and STS. No hardware run of the combination.
 note The first thread's atom.add of zero has a live return. Its RMW can follow the copy to x in coherence order while y receives 1 early. The only failure is T0's access to s at offset 1. Both reads are atom.add of zero, as in T157. T1 copies y to x as in arm 2, in place of the independent 1, using u32 throughout.
-expect bad
+expect bad [undefined]
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

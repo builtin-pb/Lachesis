@@ -47,7 +47,7 @@ include ht hb hf
 
 theorem Records.load {ds : List Reg} {vs : List (Val × Nat)}
     (hn : ds.length = laneN p.pc) (hw : laneStore p.pc = false)
-    (hs : Instr.step (ℓ.env d t.1 t.2) s (.tcLd .s32x32b ds b 0 h) (mt,vs) = some (r,s')) :
+    (hs : Instr.step (ℓ.env d t.1 t.2) s (.tcLd .s32x32b false ds b 0 h) (mt,vs) = some (r,s')) :
     Records ℓ t w p r := by
   obtain ⟨hv,-,hr,-⟩ := tc_load_step hb ht.2.mod_addr (ht.2.size hn) hs hf
   subst r
@@ -65,7 +65,7 @@ theorem Records.load {ds : List Reg} {vs : List (Val × Nat)}
 theorem Records.store {xs : List (Src Reg)} {ws : List Nat}
     (he : xs.mapM (s.val (ℓ.env d t.1 t.2)) = some ws)
     (hn : xs.length = laneN p.pc) (hw : laneStore p.pc = true)
-    (hs : Instr.step (ℓ.env d t.1 t.2) s (.tcSt .s32x32b b 0 h xs) mt = some (r,s')) :
+    (hs : Instr.step (ℓ.env d t.1 t.2) s (.tcSt .s32x32b false b 0 h xs) mt = some (r,s')) :
     Records ℓ t w p r := by
   obtain ⟨hr,-⟩ := tc_store_step hb ht.2.mod_addr (ht.2.size hn) he hs hf
   have hv := (mapM_getElem? he).1

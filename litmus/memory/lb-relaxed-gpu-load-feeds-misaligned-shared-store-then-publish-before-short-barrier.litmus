@@ -3,7 +3,7 @@ records PTX S:5611-5614, S:7506-7533, S:26693-26717. No hardware run.
 status PTX
 note Only one warp in CTA 0. On x=1 stop the issued suffix after writing y, before the barrier.
 note The barrier counts 64 threads in a CTA of one warp, so its wait never returns; T0 may stop after publishing (Prog.Later).
-expect bad
+expect bad [undefined]
 grid 2
 decl .global .u8 x;
 decl .global .u8 y;

@@ -15,11 +15,6 @@ namespace Lachesis.FA4Clc
 
 open Lachesis.Front
 
-/-- Where the kernel's tile copies read the maps the launch places (`Exist.PlacedMaps`), a complete family of runs
-with one admitted execution. A thread of a cancelled cluster is complete without taking any steps. -/
-def realizable (ℓ : KLaunch) (d : KDecoded) : Prop :=
-  Exist.PlacedMaps (ℓ.prog d) → Realizable (ℓ.prog d)
-
 /-- Every admitted prefix is bounded and free of races, reads of leftover
 contents and other wrong steps. Each live thread has a valid next step,
 no run hangs under D-FAIR, and no complete run faults. This includes
@@ -30,14 +25,15 @@ theorem safe {d : KDecoded} (hd : decodeKernelText text = .ok d) {ℓ : KLaunch}
     ⟨Proof.bound ℓ d,fun _ hr _ _ he ha => Proof.prefixes hd hc hr he ha⟩,
     (Proof.responds hd hc).no_hang⟩
 
-/-- There is a complete admitted execution at every launch in the contract. -/
+/-- There is a complete admitted execution at every launch in the contract. A thread of a cancelled cluster is
+complete without taking any steps. -/
 theorem complete {d : KDecoded} (hd : decodeKernelText text = .ok d)
-    {ℓ : KLaunch} (hc : Contract ℓ d) : realizable ℓ d := by
+    {ℓ : KLaunch} (hc : Contract ℓ d) : Realizable (ℓ.prog d) := by
   have hi : (decodeKernelText text).toOption.map (fun d => d.body.all fun p => match p.2 with
       | .bar _ x f => (x matches .imm _) && (f matches .sync | .arrive) | _ => true) = some true := by native_decide
-  exact fun maps => Exist.realizable_of_safe (Exist.fit_of_decoded hd hc.cluster (single_of hd).1
+  exact Exist.realizable_of_safe (Exist.fit_of_decoded hd hc.cluster (single_of hd).1
     (Exist.counts_of_immediate (FA4.of_decode hi hd)) (Exist.syncs_of_immediate (FA4.of_decode hi hd))
-    (hc.toForward.elements (FA4.of_decode params_of hd) (by decide)) maps) (safe hd hc)
+    (hc.toForward.elements (FA4.of_decode params_of hd) (by decide)) (hc.toForward.placed hd)) (safe hd hc)
 
 #print axioms safe
 #print axioms complete

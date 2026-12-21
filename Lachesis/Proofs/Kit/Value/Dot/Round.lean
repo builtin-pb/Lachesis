@@ -10,6 +10,8 @@ namespace Lachesis.Numerics
 
 open Lachesis.Float (Fmt Ex f16 f32)
 
+set_option maxRecDepth 2048
+
 private theorem mag_rz (neg : Bool) {n : Nat} {q : ℤ} (hn : 0 < n)
     (hsize : (n : ℝ) * 2 ^ q < 2 ^ 127) :
     ∃ (L : ℤ) (r : Nat), -126 ≤ L ∧ L ≤ 127 ∧ r < 2^24 ∧ (-126 < L → 2^23 ≤ r) ∧

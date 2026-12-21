@@ -1,0 +1,16 @@
+name st.async.weak.shared::cluster.mbarrier::complete_tx::bytes into the thread's own CTA, in a cluster of one CTA
+records PTX S:18624-18626 ("The number of CTAs within the cluster is strictly greater than one; %cluster_nctarank > 1 is true. Otherwise, the behavior is undefined.")
+status PTX: undefined because the cluster holds one CTA.
+expect bad [undefined]
+grid 1
+cluster 1
+local .shared .align 8 .b64 M;
+local .shared .u32 s;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [M], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [M], 4;
+  mov.u32 %r0, s;
+  mapa.shared::cluster.u32 %r1, %r0, 0;
+  mov.u32 %r2, M;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  st.async.weak.shared::cluster.mbarrier::complete_tx::bytes.u32 [%r1], 7, [%r3];

@@ -2,7 +2,7 @@ name cvta.to.shared::cta of a global address, stored through as .shared::cluster
 records PTX S:19565-19569
 status PTX
 note The other direction of cvta-global-to-shared-displaced-past-window-bad: the generic address is not in the shared window, so the result is undefined (S:19565-19569).
-expect bad
+expect bad [undefined]
 grid 2
 cluster 2
 decl .global .u32 g;

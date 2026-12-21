@@ -1,0 +1,43 @@
+name A one-shot default (.acquire.cta) probe answers true for parity 0; a barrier then orders the peer's arrive completing phase 1 before the querier's branch on the token, which skips its retry loop on parity 0; the peer later stores y and completes phase 2: the querier's load of y races with that store
+records PTX S:29940-29961, S:7116-7119, S:7278-7280
+status PTX
+note check round (checker 1's wrap-peer): D-Q1's reading A1 ran the probe's retry loop on copies of its answer, barrier and parity just before the consuming branch. After barrier 2 the word is in phase 2, so that second read of the barrier waited for phase 2 and acquired the peer's last release, which the probe never observed, and the model judged the program clean. PTX: the probe synchronizes with the peer's first release arrive only (S:29940-29947, S:7278-7280, the phase it observes, S:29956-29961); barrier 2 orders the peer's phase-1 arrive, not its later store of y, before the querier's load, so the two race (S:7116-7119). A branch now consumes a probe only where nothing between them orders the thread after another thread's event (`Front/Loop.lean`, `markLine`, `bodyLines`); `barrier.sync` does, so the probe here is consumed by no branch.
+expect bad [race]
+block 64
+decl .global .u32 out;
+decl .global .u32 y;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0, 64;
+  barrier.sync 1, 64;
+  {
+    .reg .pred P1;
+    mbarrier.try_wait.parity.shared::cta.b64 P1, [bar], 0;
+    selp.b32 %r9, 1, 0, P1;
+  }
+  barrier.sync 2, 64;
+  setp.ne.b32 %p1, %r9, 0;
+  @%p1 bra SKIP;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;
+  @%p2 bra SKIP;
+  bra LW;
+  SKIP:
+  ld.global.u32 %r1, [y];
+  st.global.u32 [out], %r9;
+thread 0 32
+  barrier.sync 0, 64;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+  barrier.sync 1, 64;
+  LA:
+  mbarrier.try_wait.parity.shared::cta.b64 %p3, [bar], 0;
+  @!%p3 bra LA;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+  barrier.sync 2, 64;
+  LB:
+  mbarrier.try_wait.parity.shared::cta.b64 %p4, [bar], 1;
+  @!%p4 bra LB;
+  st.global.u32 [y], 1;
+  mbarrier.arrive.release.cta.shared::cta.b64 _, [bar];
+final out = 1

@@ -1,0 +1,16 @@
+name A bulk store not yet committed when its thread runs cp.async.bulk.wait_group.read 0, then an overwrite of its source: the wait waits for no group holding the store, so the overwrite races the copy's read of the source
+records PTX S:23078-23081, S:20663-20666
+status PTX: wait_group.read waits only for bulk async-groups (S:23078-23081), and commit_group puts into a group only the operations initiated before it (S:20663-20666); the store is committed after the wait, so the wait does not order its source read before the st.shared, and the two race
+note It separates a group wait counting one commit fewer than the groups it may leave pending.
+expect bad [race]
+block 1
+decl .global .align 16 .u32 dst[4];
+local .shared .align 16 .u32 stage[4];
+thread 0 0
+  st.shared.v4.u32 [stage], {1, 1, 1, 1};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.wait_group.read 0;
+  st.shared.u32 [stage], 2;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;

@@ -2,7 +2,7 @@ name A .gpu release fence then a relaxed .cta flag store, read by another CTA's 
 records PTX S:7099-7108, S:7116-7119, S:7157-7160, S:7184-7186, S:7247-7257, S:7278-7280; twin of memory/relaxed-cta-flag-between-gpu-fences-stale-data (T1482 rows ends_p3_wgdg_q, ends_p3_wgdg_qf) without Q's unsynchronized prime
 status PTX: X's st.relaxed.cta [c], 2 and Q's ld.relaxed.gpu [c] in different CTAs are not morally strong (S:7099-7108), so the fences do not synchronize (S:7247-7257, S:7278-7280) and both c and d race (S:7116-7119), bad.
 note Repaired twin of memory/relaxed-cta-flag-between-gpu-fences-stale-data (kept unchanged as it holds T1482's unsynchronized cache prime of d, as memory/rmw-relay-red-carries-release omits T1053's), leaving only the .cta flag scope fault.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 d;
 decl .global .u32 c;

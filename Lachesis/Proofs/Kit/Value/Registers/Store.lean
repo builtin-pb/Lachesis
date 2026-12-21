@@ -14,7 +14,7 @@ variable {L : Type} {e : Env Nat L} {rs : List (StepOut L)} {x : Tape e rs}
 
 def stores (code : List Line) (t : Array Table) (i k : Nat) (arg : Origin) : Bool :=
   match code[i]?, t[i]? with
-  | some (none,.tcSt _ _ _ _ xs), some b => xs[k]?.any (fun s => read b i s == arg)
+  | some (none,.tcSt _ false _ _ _ xs), some b => xs[k]?.any (fun s => read b i s == arg)
   | _, _ => false
 
 theorem Segment.tc_store (h : Segment x base code)
@@ -31,7 +31,8 @@ theorem Segment.tc_store (h : Segment x base code)
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at hs
     obtain ⟨_,_,locs,_,vs,he,hi⟩ := hs
     have hu : r.unit = [locs.zip vs |>.map fun (l,v) => ⟨[l],.write .weak (v%2^32)⟩] := by
-      rcases tcIssue_cases hi with ⟨-,rfl,-⟩ | ⟨-,rfl,-⟩ <;> rfl
+      rcases tcIssue_cases hi with ⟨-,rfl,-⟩ | ⟨-,rfl,-⟩ <;>
+        (rw [Front.flatMap_tcUnpack_false, List.zip_map_right, List.map_map]; rfl)
     simp only [hu,List.getElem?_cons_zero,Option.bind_some,List.getElem?_map] at hw
     obtain ⟨⟨_,v⟩,hv,eq⟩ := Option.map_eq_some_iff.mp hw
     cases eq

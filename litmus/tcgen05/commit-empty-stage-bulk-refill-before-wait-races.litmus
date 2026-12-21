@@ -3,7 +3,7 @@ records PTX: S:45128-45135 (tcgen05.commit signals the mbarrier on the completio
 status PTX
 note As the twin, except that warp 1's lane 32 arms the refill barrier and refills B before it waits on empty, and waits on the refill barrier before its wait on empty. Nothing orders the MMA's asynchronous read of B against the refill's write of the same bytes: the commit's signal is observed only after the refill is issued, and an acquire affects only operations after it (S:7196-7197). The two accesses conflict and are unordered, and the refill is weak (a cp.async.bulk without .sem is .weak, S:21318-21320; PTX gives the MMA's shared reads no strength either): a data race (S:7116-7119). Bad.
 note Simplifications and the warp layout as in the twin.
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .u32 gsrc[32] = {0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000};
 decl .global .u32 out;

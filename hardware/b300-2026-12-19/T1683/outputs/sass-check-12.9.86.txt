@@ -1,0 +1,6 @@
+OK      _Z5kcopyILi4EEv14CUtensorMap_st6ParamsPjPy: UTMASTG.5D.IM2COL
+OK      _Z5kcopyILi3EEv14CUtensorMap_st6ParamsPjPy: UTMASTG.4D.IM2COL
+OK      _Z5kcopyILi2EEv14CUtensorMap_st6ParamsPjPy: UTMALDG.5D.IM2COL
+OK      _Z5kcopyILi1EEv14CUtensorMap_st6ParamsPjPy: UTMALDG.4D.IM2COL
+OK      _Z5kcopyILi0EEv14CUtensorMap_st6ParamsPjPy: UTMALDG.2D.GATHER4
+kernels holding their copy 5, not 0

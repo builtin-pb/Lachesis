@@ -3,7 +3,7 @@ records PTX's text; twin of async/copy-kernel; T1505 (this program 0 wrong of 10
 status PTX
 note The change: mbarrier.try_wait.parity.shared::cta.b64 (the default .acquire.cta, S:29944-29946, S:29949-29951) is mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64, which "does not provide any memory ordering semantics" (S:29946-29947). Observing the copy's completion with no acquire memory fence after it forms no acquire pattern (S:7188-7194), so the loads of slot are unrelated in causality order to the copy's writes, a data race (S:7116-7119). The fault it must show: race.
 note Everything else as in async/copy-kernel (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race]
 block 2
 decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
 decl .global .align 4 .u32 dst[2];

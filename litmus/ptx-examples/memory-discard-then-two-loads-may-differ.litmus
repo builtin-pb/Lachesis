@@ -1,0 +1,15 @@
+name discard's example: after discard.global.L2 of a 128-byte range, two ld.weak of the same word by the same thread may return different values, since discard writes unstable indeterminate values
+records PTX S:19328-19333 (the example), S:19303-19305 ("Semantically, this behaves like a weak write of an unstable indeterminate value: reads of memory locations with unstable indeterminate values may return different bit patterns each time until the memory is overwritten")
+status PTX
+note PTX: "ld.weak.u32 r0, [ptr]; ld.weak.u32 r1, [ptr]; // The values in r0 and r1 may differ!" (S:19331-19333).
+note Simplifications: one thread; ptr is the global x, 128 bytes aligned to 128, holding 0s; PTX's r0 and r1 become %r0 and %r1. The values line offers 5 and 7 so the outcome can name two different values. Outcome: the loads return 5 and 7.
+expect allowed
+program clean
+note Program clean (PTX): one thread; discard and the loads are in its program order.
+decl .global .align 128 .u32 x[32];
+thread 0 0
+  discard.global.L2 [x], 128;
+  ld.weak.u32 %r0, [x];
+  ld.weak.u32 %r1, [x];
+values 5 7
+reads 0 5 7

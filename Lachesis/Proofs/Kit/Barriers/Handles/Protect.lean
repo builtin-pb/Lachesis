@@ -45,7 +45,7 @@ private theorem Evidence.enter (iss : G.issueOf e = some i) (hit : G.In e (.cell
   have visit : a.Visit tape c a.grant :=
     ⟨u,j,_,home,lead,pc,List.getElem?_eq_getElem lt,.inl live⟩
   obtain ⟨w,y,h⟩ := A.opened he ha size visit
-  have edge : G.BasePath w i := by
+  obtain ⟨s,start,edge⟩ : ∃ s, Relation.ReflGen G.CarriedBy w s ∧ G.BasePath s i := by
     obtain ⟨t,n,home',lead',pc',ev,_⟩ := h
     have eq : t = u := Prod.ext (Fin.ext (home'.trans home.symm)) (Fin.ext (lead'.trans lead.symm))
     subst t
@@ -54,7 +54,7 @@ private theorem Evidence.enter (iss : G.issueOf e = some i) (hit : G.In e (.cell
     rw [same] at ev
     exact path ev
   have mem : G.In w (.cell c row col) := by simp [Exec.In,h.fp,cell_rectangle,hr,hc]
-  have base : G.BaseCause w e := ⟨w,i,.refl,.single ⟨body,iss⟩,.single edge⟩
+  have base : G.BaseCause w e := ⟨s,i,start,.single (.inl ⟨body,iss⟩),.single edge⟩
   exact ⟨w,y,h,mem,h.own iss,base.on_cell mem hit (by rw [he.space]; rfl) (h.own iss) h.not_map nm⟩
 
 variable {id : BarId} (fresh : FreshBarrier d.body a.barrier a.grant id) (delivery : Delivers ℓ G)
@@ -78,9 +78,7 @@ theorem Evidence.last
   · exact (A.boundaries he ha g h).2
   · exact (ne (A.same_boundary he f h (by simp [sites]))).elim
   obtain ⟨u,j,home,lead,pc,ev,_⟩ := h
-  obtain ⟨s,done,path⟩ := M.finish iss hit (u := u) (j := j) home lead pc ev
-  have base : G.BaseCause w e := ⟨s,e,.single (.inl done),.refl,.single path⟩
-  exact base.on_cell hit mem (by rw [he.space]; rfl) ne
+  exact (M.finish iss hit (u := u) (j := j) home lead pc ev).on_cell hit mem (by rw [he.space]; rfl) ne
     (Cells.unit A.unpaired supports windows tape he iss hit).2.2.2.2.2.2
     (by simp [Exec.operand?,Exec.acc?,ev,Op.mapR,Op.operand?])
 

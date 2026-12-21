@@ -5,7 +5,7 @@ note Census I11. Pair: I11a. The MMA thread hands over with tcgen05.fence::befor
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
 note No record reads an MMA's D cell stale after this handoff: allowed rests on T800 and T811 (pending tcgen05.cp writes read stale) and T831 (pending MMA operand reads), the same before-fence and barrier handoff with other pending tcgen05 operations.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the MMA thread hands over through the before-fence and barrier.sync 1 without observing the MMA's completion, which S:41344-41346 requires of a producer, so in every run the MMA's D write and the epilogue's tcgen05.ld of the cell are unordered: a data race (S:7116-7119).
 block 64
 decl .global .u32 out;

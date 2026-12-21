@@ -8,7 +8,7 @@ note The M = 128 result covers all 32 lanes accessed by the warp's .32x32b load 
 note Prologue (suite convention): the record's fence.mbarrier_init.release.cluster and __syncthreads (T831 test.cu:67-73) after mbarrier.init is barrier.sync 0, 64 here, ordering the init before every other thread's use in the CTA (S:26712-26716, S:28869).
 note The record's __syncthreads (bar.sync 0, every thread of the CTA) is spelled barrier.sync 0 with a count of 32 per warp that has a body here: an unlisted place runs no thread, and the count keeps the record's participating warps (written when the model judged an exit at an open round a fault, D53, since removed; a barrier with no count now waits for the launch's listed threads (`Env.ctaSize`, `weight`), so the count is kept, not needed).
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): warp 0 hands over through barrier.arrive without waiting for its MMA's completion (S:41344-41346), and warp 1's generic stores to matrix meet the MMA's async-proxy operand reads with neither causality nor a proxy fence (S:41415-41420), so in every run they race (S:7116-7119).
 note Operand geometry: the record's A (4 KiB) and B (8 KiB) are separate tiles with 128-byte and 256-byte strides (T831 test.cu:26-28, 59-60), and warp 1 overwrites A only (test.cu:43); here A and B are one 128-byte tile with zero strides, so the overwrite reaches both operands and the all-new D is 64.0 (2.0 x 2.0 x 16).
 block 64

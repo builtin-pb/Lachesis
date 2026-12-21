@@ -52,12 +52,13 @@ theorem founded (h : Blocks s d ℓ v finish)
   intro marks chart code layout plan begins H D acc loc kept touch
   obtain ⟨_,early⟩ := setup.first
   have front := a.starts_ok early (tr j).path
-  have post {e} (arr : (plan j).Arr (.bar entry.val) e) : G.IsThread e ∧ G.obj e ∧ G.Reads e := by
+  have post {e} (arr : (plan j).Arr (.bar entry.val) e) : G.IsThread e ∧ G.obj e ∧ G.Reads e ∧ G.tcgen05 e = false := by
     obtain ⟨_,modifies⟩ := acc.modifies D.cert arr
     have hit : G.In e (.bar j entry) := by
       rw [Exec.In,loc.atWord (j := j) (.inl arr)]
       simp [LocalWord.fp,entry.isLt]
-    exact ⟨(B.named hr h.unpaired modifies.ni (.inl modifies.reads) hit).2.2.2.1,modifies.obj,modifies.reads⟩
+    exact ⟨(B.named hr h.unpaired modifies.ni (.inl modifies.reads) hit).2.2.2.1,modifies.obj,modifies.reads,
+      acc.plain D.cert arr⟩
   have publish : ∀ {k e}, (plan j).wait (.bar entry.val) k e → (plan j).Reached G (.bar entry.val) k e :=
     loc.early (tr := tr) (f := layout) B hr h.unpaired ha acc kind early
   have owns := setup.covers b listed
@@ -75,13 +76,14 @@ theorem founded (h : Blocks s d ℓ v finish)
   obtain ⟨z,born,_,path⟩ := Report.published hf setup.toPrepared starts B begins front owns hro hi D seen
     ⟨H,present,publish,post⟩
   obtain ⟨init,home,here⟩ := h.installed placed B born
-  have atY : G.In y (.bar j entry) := by
+  have wait : (plan j).Wait (.bar entry.val) y := by
     obtain ⟨q,hq,rfl,hword,hw,pos,phase⟩ := D.meeting front hro hi meet m (Nat.lt_succ_self _)
-    have wait : (plan j).Wait (.bar entry.val) y :=
-      ⟨_,q,hq,hword,phase,⟨none,hw⟩,i,_,_,hi,by rw [pos]; exact seen,present⟩
+    exact ⟨_,q,hq,hword,phase,⟨none,hw⟩,i,_,_,hi,by rw [pos]; exact seen,present⟩
+  have atY : G.In y (.bar j entry) := by
     rw [Exec.In,loc.atWord (j := j) (.inr wait)]
     simp [LocalWord.fp,entry.isLt]
-  exact ⟨z,⟨init,l,by rw [Exec.In,home]; exact inWord,inWord⟩,reaches ha fence init (home.trans fp.symm) obj path atY po readY mem next,strong,proxy,
+  exact ⟨z,⟨init,l,by rw [Exec.In,home]; exact inWord,inWord⟩,reaches ha fence init (home.trans fp.symm) obj path atY po readY
+    (acc.returns D.cert ha wait).choose_spec.plain mem next,strong,proxy,
     cta.trans here.symm⟩
 
 /-!

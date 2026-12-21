@@ -112,7 +112,7 @@ def body : List (Guard Reg × Instr Reg) :=
    (some (2, true), .bra 30),
    (none, .waitLoop .acquire .cta 8 (.shared 1152) .parity (.imm 0) [] 8 false none),
    (none, .fence .tcAfter),
-   (none, .tcLd .s32x32b [9] (.reg 7) 0 0),
+   (none, .tcLd .s32x32b false [9] (.reg 7) 0 0),
    (none, .tcWait false),
    (none, .ld .weak (.sp .param) 8 [10] (.imm 262144)),
    (none, .alu .mov 11 [.reg 10]),
@@ -273,7 +273,7 @@ def B15 (env : Env Reg Loc) (t a : Nat) (rs : List (StepOut Loc)) : Prop :=
 
 /-- Warp 0's records through its `tcgen05.ld` (line 19), `m` the number loaded. -/
 def L19 (env : Env Reg Loc) (t a m : Nat) (rs : List (StepOut Loc)) : Prop :=
-  ∃ rs0 v w i u0 w0 ls x, B15 env t a rs0 ∧ env.tcCells .s32x32b 1 (a % 2 ^ 32) 0 = some ls ∧ Loaded 4 x m ∧
+  ∃ rs0 v w i u0 w0 ls x, B15 env t a rs0 ∧ env.tcCells .s32x32b false 1 (a % 2 ^ 32) 0 = some ls ∧ Loaded 4 x m ∧
     rs = rs0 ++ [e, wt v w, fn .tcAfter, tld env (a % 2 ^ 32) i u0 w0 ls x m]
 
 /-- Warp 0's records before its second `bar.sync 0` (line 27): the completion wait, the store of the word loaded. -/
@@ -370,7 +370,7 @@ def ann (env : Env Reg Loc) (t : Nat) : Nat → TState Reg → List (StepOut Loc
       ∃ a rs0 v w, s.regs 7 = some a ∧ B15 env t a rs0 ∧
         ((s.fault = false ∧ rs = rs0 ++ [e, wt v w, fn .tcAfter]) ∨
          (s.fault = true ∧ ∃ i ls x m, (i.all (·.site == 18) && ArgOk (a % 2 ^ 32) i) = false ∧
-            env.tcCells .s32x32b 1 (a % 2 ^ 32) 0 = some ls ∧ Loaded 4 x m ∧
+            env.tcCells .s32x32b false 1 (a % 2 ^ 32) 0 = some ls ∧ Loaded 4 x m ∧
             rs = rs0 ++ [e, wt v w, fn .tcAfter, tldBad env (a % 2 ^ 32) i ls x m]))
   | 19, s, rs => t < 32 ∧ s.meets = 3 ∧ s.regs 1 = some t ∧
       ∃ a m, s.regs 7 = some a ∧ s.regs 9 = some m ∧
@@ -645,14 +645,14 @@ theorem step18 : Step env (vals (.tid .x)) 18 := by
   have hf := Valid.fault hv
   simp only [ann, hf, Bool.false_eq_true, false_and, or_false, true_and] at hA
   obtain ⟨h32, hm, hr1, a, rs0, v, w, h7, hB, rfl⟩ := hA
-  obtain ⟨⟨mt, cs⟩, hv⟩ := valid_line (i := .tcLd .s32x32b [9] (.reg 7) 0 0) (by simp [hcode, hpc, body]) hv
+  obtain ⟨⟨mt, cs⟩, hv⟩ := valid_line (i := .tcLd .s32x32b false [9] (.reg 7) 0 0) (by simp [hcode, hpc, body]) hv
   obtain ⟨a', ha', ls, hls, hcs1, hcs2, hv⟩ := tcLdStep_cases hv
   have ha : a = a' := by simpa [TState.val, h7] using ha'
   subst a'
-  simp only [List.length_singleton] at hcs1
+  simp only [tcCells_length hls, List.length_singleton, Bool.false_eq_true, ↓reduceIte, mul_one] at hcs1
   obtain ⟨⟨x, mm⟩, rfl⟩ := List.length_eq_one_iff.1 hcs1
   have hx : Loaded 4 x mm := hcs2 _ (List.mem_singleton_self _)
-  simp only [Nat.add_zero] at hls hv
+  simp only [Nat.add_zero, tcPack, List.map_cons, List.map_nil] at hls hv
   rcases tcIssue_cases hv with ⟨hok, rfl, rfl⟩ | ⟨hok, rfl, rfl⟩
   · refine ⟨⟨by simp [TState.adv, TState.set, hpc], ?_⟩, by simp [μ, TState.adv, TState.set, hpc, hf]⟩
     simp only [ann, TState.adv, TState.set, hpc, hm, List.zip_cons_cons, List.zip_nil_left, List.foldl_cons,

@@ -5,7 +5,7 @@ note T1577's release_relaxed, the acquire half's control: stale in 344,078,234 (
 note Program bad (PTX): a relaxed read with no acquire fence after it is no acquire pattern (S:7172-7197), so the weak store and load of x conflict unordered: a data race (S:7116-7119).
 note T1577's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
 expect allowed
-program bad
+program bad [race]
 grid 2
 decl .global .align 128 .u64 x;
 decl .global .align 128 .u32 flag;

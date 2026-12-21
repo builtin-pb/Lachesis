@@ -3,7 +3,7 @@ records PTX's text; twin of async/copy-kernel; T1505 (this program alone on a B3
 status PTX
 note The change: the wait's parity operand 0 is 1. Before phase 0 completes, parity 1 names the immediately preceding phase, complete (S:29895-29914; D-FP, T1411), so a thread may pass its wait before the copy completes and load slot unordered with the copy's writes, a data race (S:7116-7119), reading leftover contents (S:4177-4179); after phase 0 completes, parity 1 names the current phase, which nothing completes, and the wait never passes. The fault it must show: race.
 note Everything else as in async/copy-kernel (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race]
 block 2
 decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
 decl .global .align 4 .u32 dst[2];

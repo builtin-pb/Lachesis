@@ -5,7 +5,7 @@ note T1643's same_start relaxedsys_acqfencesys, the MoE shape's writer-half cont
 note Program bad (PTX): a relaxed flag store with no release fence before it heads no release pattern (S:7147-7160), so the weak store and load of x conflict unordered: a data race (S:7116-7119).
 note T1643's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
 expect allowed
-program bad
+program bad [race]
 grid 2
 decl .global .align 128 .u64 x;
 decl .global .align 128 .u32 flag;

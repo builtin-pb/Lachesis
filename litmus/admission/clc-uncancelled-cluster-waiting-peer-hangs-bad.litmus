@@ -2,7 +2,7 @@ name a CTA of a cluster nobody cancelled waits forever on its own mbarrier
 records PTX S:30336-30339, S:29910-29914, S:28992
 status PTX
 note Grid 4, cluster 2. Cluster 0 (CTAs 0 and 1) asks to cancel a cluster and stores whether it did. In cluster 1, CTA 2 exits at once and CTA 3 waits on its own mbarrier, where nobody arrives. Cancelled, cluster 1 never runs and every thread that runs ends; but the request may fail, cluster 1 having started, and then CTA 3 waits forever: the program may hang. Told apart: a hang that excuses a cluster no request cancelled, or one of whose CTAs has exited; a request that must succeed while a cluster is pending; a multicast request's two issues counted as two cancellations.
-expect bad
+expect bad [hang]
 grid 4
 cluster 2
 decl .global .u32 out;

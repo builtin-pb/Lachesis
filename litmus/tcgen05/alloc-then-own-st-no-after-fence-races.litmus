@@ -1,7 +1,7 @@
-name One thread allocates all 512 columns and stores to column 0 with no tcgen05.fence::after_thread_sync between: PTX orders the pair, the model (D-TW) races the grant with the store
+name One thread allocates all 512 columns and stores to column 0 with no tcgen05.fence::after_thread_sync between: PTX and the model order the pair; D-TW, retired December 20, raced the grant with the store
 records PTX S:41118-41121 (synchronous tcgen05 instructions inherently ordered with the thread's other tcgen05 operations), S:41125-41150 (.alloc synchronous); T1452 (hardware/index/tcgen05-alloc.md:27: lane 5's tcgen05.mma into a fresh grant with no fence or barrier, no fault, every word of D right)
 status PTX clean
-note Witness of D-TW's stricter half (Model/Step.lean, `tcStep`): the allocation is ordinary, so its grant passes nothing to a later asynchronous tcgen05 operation (`Dom.passes`: no ord to async), and the store's write and the grant race. A completeness cost, kept while D-TW stands; it flips if the allocator's events become synchronous. Twin: alloc-then-own-st-after-fence-clean.
+note Was the witness of D-TW's stricter half, retired December 20 (the file's name keeps its verdict): D-TW made the allocation ordinary, so its grant passed nothing to a later asynchronous tcgen05 operation (D-ORD) and raced the store's write. The allocation is now a synchronous tcgen05 instruction (`Exec.tcgen05`, S:41126-41146), ordered before the thread's later tcgen05 instructions in program order (`CausalPo`, S:41118-41121), so the grant reaches the store with no fence. Twin: alloc-then-own-st-after-fence-clean.
 note A 512-column grant starts at column 0, so the address is the immediate 0.
 expect allowed
 program clean

@@ -1,0 +1,445 @@
+round	program	class	reading	why racy by PTX's text	verdict	shape
+1	tc20261220_0001	remote	racy by construction	remote: no release side; wait at .cta scope; a relaxed arrive without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait.acquire.cta
+1	tc20261220_0005	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cta
+1	tc20261220_0008	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait (default)
+1	tc20261220_0002	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait.acquire.cta
+1	tc20261220_0033	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; a relaxed wait without a fence	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.relaxed.cluster
+1	tc20261220_0035	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+1	tc20261220_0042	bulk	racy by construction	s: no acquire side; a relaxed wait without a fence	bad [race]	bulk: s: mbarrier arrive.release.cta / wait.relaxed.cta; store: 16 bytes from shared to global, signal mbar, warp 1 reads word 0
+1	tc20261220_0043	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.acquire.cluster
+1	tc20261220_0046	bulk	racy by construction	s: no acquire side; a relaxed wait without a fence	bad [race]	bulk: s: mbarrier arrive (default) / wait.relaxed.cta; store: 64 bytes from shared to global, signal mbar, warp 1 reads word 0
+1	tc20261220_0048	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cta
+1	tc20261220_0055	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0058	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+1	tc20261220_0057	bulk	racy by construction	s: no acquire side; a relaxed wait without a fence	bad [race]	bulk: s: mbarrier arrive (default) / wait.relaxed.cta; store: 64 bytes from shared to global, signal mbar, warp 1 reads word 15
+1	tc20261220_0063	remote	racy by construction	remote: no acquire side; a relaxed wait without a fence	bad [race]	remote: remote war: data global, arrive.release.cluster, wait.relaxed.cluster
+1	tc20261220_0059	alloc	paired grant		bad [race]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0060	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive.release.cta, reader wait (default)
+1	tc20261220_0079	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait (default)
+1	tc20261220_0070	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+1	tc20261220_0085	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.relaxed.cluster
+1	tc20261220_0086	remote	racy by construction	remote: no acquire side; a relaxed wait without a fence	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait.relaxed.cluster
+1	tc20261220_0090	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cluster
+1	tc20261220_0083	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+1	tc20261220_0097	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cta, wait.acquire.cta
+1	tc20261220_0084	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.acquire.cta; A by generic stores, signal mbar
+1	tc20261220_0108	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait (default)
+1	tc20261220_0117	remote	racy by construction	remote: no acquire side; a relaxed wait without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait.relaxed.cluster
+1	tc20261220_0109	alloc	hand-back between fences	h: no release side; clean by S:41255-41258 (the hand-back relaxed between the tcgen05 fences)	bad [race, invalid]	alloc: g: mbarrier arrive.release.cta / wait.acquire.cta; h: mbarrier arrive.relaxed.cta / wait.acquire.cta; handoff: warp 0 allocates 128, hands to warp 4 (mbar), back (mbar), frees (relinquish early)
+1	tc20261220_0116	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+1	tc20261220_0128	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 16 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 0
+1	tc20261220_0125	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+1	tc20261220_0126	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive.release.cta, reader wait.relaxed.cta
+1	tc20261220_0127	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive.release.cta, reader wait.relaxed.cta
+1	tc20261220_0142	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+1	tc20261220_0132	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.acquire.cta; A by generic stores, signal mbar
+1	tc20261220_0144	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.acquire.cluster
+1	tc20261220_0134	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive (default), reader wait (default)
+1	tc20261220_0145	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0153	bulk	racy by construction	s: no release side; s: no acquire side; a relaxed wait without a fence; a relaxed arrive without a fence	bad [race]	bulk: s: mbarrier arrive.relaxed.cta / wait.relaxed.cta; store: 16 bytes from shared to global, signal mbar, warp 1 reads word 0
+1	tc20261220_0154	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0147	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+1	tc20261220_0152	mma	racy by construction	a relaxed arrive without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 0); relay: wait.acquire.cta, arrive.relaxed.cta, reader wait.acquire.cta
+1	tc20261220_0156	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 128 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0160	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cta
+1	tc20261220_0166	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.relaxed.cluster, wait.acquire.cta
+1	tc20261220_0159	mma	racy by construction	a relaxed arrive without a fence; the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive.relaxed.cta, reader wait (default)
+1	tc20261220_0170	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cta
+1	tc20261220_0167	alloc	racy by construction	g: no acquire side; a relaxed wait without a fence	bad [race, leftover, invalid]	alloc: g: mbarrier arrive.release.cta / wait.relaxed.cta; h: mbarrier arrive.relaxed.cta / wait.acquire.cta; handoff: warp 0 allocates 32, hands to warp 4 (mbar), back (mbar), frees (relinquish early)
+1	tc20261220_0180	bulk	racy by construction	s: no acquire side; a relaxed wait without a fence	bad [race]	bulk: s: mbarrier arrive.release.cta / wait.relaxed.cta; store: 16 bytes from shared to global, signal mbar, warp 1 reads word 3
+1	tc20261220_0178	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+1	tc20261220_0190	remote	racy by construction	remote: no release side; remote: no acquire side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive (default), wait (default)
+1	tc20261220_0194	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+1	tc20261220_0195	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+1	tc20261220_0214	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive (default), wait.acquire.cluster
+1	tc20261220_0215	remote	racy by construction	remote: no release side; wait at .cta scope; a relaxed arrive without a fence	bad [race]	remote: remote war: data global, arrive.relaxed.cluster, wait.acquire.cta
+1	tc20261220_0204	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+1	tc20261220_0230	alloc	racy by construction	g: no release side; a relaxed arrive without a fence	bad [race, leftover, invalid]	alloc: g: mbarrier arrive.relaxed.cta / wait.acquire.cta; h: shared flag release/acquire; handoff: warp 0 allocates 32, hands to warp 4 (mbar), back (flag), frees (relinquish last)
+1	tc20261220_0231	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.relaxed.cluster, wait (default)
+1	tc20261220_0232	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait (default)
+1	tc20261220_0244	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0242	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+1	tc20261220_0245	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote war: data global, arrive.relaxed.cluster, wait (default)
+1	tc20261220_0241	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: peer_load: CTA 1 copies 16 bytes into CTA 0's shared memory on CTA 0's barrier; CTA 0 waits.relaxed.cluster, reads word 0
+1	tc20261220_0250	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive (default), wait.acquire.cluster
+1	tc20261220_0258	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cta, wait.acquire.cta
+1	tc20261220_0257	alloc	hand-back between fences	h: no release side; clean by S:41255-41258 (the hand-back relaxed between the tcgen05 fences)	bad [race, invalid]	alloc: g: shared flag release/acquire; h: mbarrier arrive.relaxed.cta / wait.relaxed.cta; handoff: warp 0 allocates 32, hands to warp 4 (flag), back (mbar), frees (relinquish last)
+1	tc20261220_0264	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0259	alloc	hand-back between fences	h: no acquire side; clean by S:41255-41258 (the hand-back relaxed between the tcgen05 fences)	bad [race, invalid]	alloc: g: bar.arrive/bar.sync 3; h: mbarrier arrive.release.cta / wait.relaxed.cta; handoff: warp 0 allocates 64, hands to warp 4 (bar), back (mbar), frees (relinquish early)
+1	tc20261220_0266	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 16 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 0
+1	tc20261220_0272	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote war: data global, arrive (default), wait.acquire.cluster
+1	tc20261220_0281	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cluster, wait.acquire.cta
+1	tc20261220_0276	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+1	tc20261220_0287	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait.acquire.cta
+1	tc20261220_0292	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cluster
+1	tc20261220_0293	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.relaxed.cluster, wait.acquire.cta
+1	tc20261220_0296	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cluster, wait (default)
+1	tc20261220_0295	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x2, reader relay (issuer warp 1, reader warp 0); relay: wait.relaxed.cta, arrive (default), reader wait.relaxed.cta
+1	tc20261220_0297	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.acquire.cta; A by generic stores, signal mbar
+1	tc20261220_0303	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait.acquire.cta
+1	tc20261220_0304	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.relaxed.cluster, wait.acquire.cta
+1	tc20261220_0302	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 128 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0300	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+1	tc20261220_0309	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 128 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0320	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote war: data dsmem, arrive.relaxed.cluster, wait.acquire.cluster
+1	tc20261220_0331	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; a relaxed wait without a fence	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.relaxed.cluster
+1	tc20261220_0341	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote war: data dsmem, arrive.relaxed.cluster, wait.acquire.cluster
+1	tc20261220_0344	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.relaxed.cluster, wait (default)
+1	tc20261220_0346	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait (default)
+1	tc20261220_0348	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 16 bytes into shared, reader warp 1 waits.relaxed.cta, reads word 0
+1	tc20261220_0353	remote	racy by construction	remote: no release side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive (default), wait.acquire.cta
+1	tc20261220_0340	opnd	racy by construction	a: no acquire side; a relaxed wait without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive (default) / wait.relaxed.cta; A by generic stores, signal mbar
+1	tc20261220_0352	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 0); relay: wait.relaxed.cta, arrive (default), reader wait.acquire.cta
+1	tc20261220_0368	remote	racy by construction	remote: no release side; remote: no acquire side; remote arrive at .cta scope; a relaxed wait without a fence	bad [race]	remote: remote war: data dsmem, arrive (default), wait.relaxed.cluster
+1	tc20261220_0370	remote	racy by construction	remote: no release side; remote: no acquire side; wait at .cta scope; a relaxed arrive without a fence	bad [race]	remote: remote war: data dsmem, arrive.relaxed.cluster, wait (default)
+1	tc20261220_0361	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+1	tc20261220_0375	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote war: data global, arrive.relaxed.cluster, wait.acquire.cta
+1	tc20261220_0376	remote	racy by construction	remote: no acquire side; a relaxed wait without a fence	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait.relaxed.cluster
+1	tc20261220_0380	remote	racy by construction	remote: no release side; wait at .cta scope; a relaxed arrive without a fence	bad [race]	remote: remote mp: data global, arrive.relaxed.cluster, wait.acquire.cta
+1	tc20261220_0385	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait (default)
+1	tc20261220_0373	alloc	paired grant		bad [race]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0388	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cluster
+1	tc20261220_0389	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cluster, wait.acquire.cta
+1	tc20261220_0387	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0399	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cluster
+1	tc20261220_0396	alloc	racy by construction	g: no acquire side; a relaxed wait without a fence	bad [race, leftover, invalid]	alloc: g: mbarrier arrive.release.cta / wait.relaxed.cta; h: mbarrier arrive.release.cta / wait.acquire.cta; handoff: warp 0 allocates 64, hands to warp 4 (mbar), back (mbar), frees (relinquish early)
+1	tc20261220_0405	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+1	tc20261220_0397	mma	racy by construction	a relaxed arrive without a fence; the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive.relaxed.cta, reader wait.relaxed.cta
+1	tc20261220_0412	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0413	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cluster
+1	tc20261220_0409	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+1	tc20261220_0410	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+1	tc20261220_0431	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 16 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 0
+1	tc20261220_0421	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+1	tc20261220_0433	bulk	racy by construction	s: no acquire side; a relaxed wait without a fence	bad [race]	bulk: s: mbarrier arrive (default) / wait.relaxed.cta; store: 16 bytes from shared to global, signal mbar, warp 1 reads word 3
+1	tc20261220_0423	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+1	tc20261220_0424	mma	racy by construction	a relaxed arrive without a fence	bad [race]	mma: mma x2, reader relay (issuer warp 1, reader warp 0); relay: wait.acquire.cta, arrive.relaxed.cta, reader wait.relaxed.cta
+1	tc20261220_0441	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0429	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+1	tc20261220_0444	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote war: data global, arrive (default), wait.acquire.cluster
+1	tc20261220_0432	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+1	tc20261220_0445	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+1	tc20261220_0443	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.acquire.cta; A by generic stores, signal mbar
+1	tc20261220_0442	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+1	tc20261220_0452	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cta
+1	tc20261220_0454	remote	racy by construction	remote: no release side; remote: no acquire side; remote arrive at .cta scope; a relaxed wait without a fence	bad [race]	remote: remote mp: data global, arrive (default), wait.relaxed.cluster
+1	tc20261220_0450	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+1	tc20261220_0469	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cluster
+1	tc20261220_0472	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; a relaxed wait without a fence	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.relaxed.cluster
+1	tc20261220_0460	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 128 bytes into shared, reader warp 1 waits.relaxed.cta, reads word 31
+1	tc20261220_0477	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 16 bytes into shared, reader warp 1 waits.relaxed.cta, reads word 3
+1	tc20261220_0470	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: peer_load: CTA 1 copies 64 bytes into CTA 0's shared memory on CTA 0's barrier; CTA 0 waits.relaxed.cluster, reads word 15
+2	tc20261221_0005	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote mp: data global, arrive.relaxed.cluster, wait.acquire.cluster
+2	tc20261221_0007	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cluster, wait.acquire.cta
+2	tc20261221_0004	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 128 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+2	tc20261221_0002	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+2	tc20261221_0015	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cluster
+2	tc20261221_0011	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0013	tma	racy by construction	r: no release side; a relaxed arrive without a fence	bad [race]	tma: r: mbarrier arrive.relaxed.cta / wait (default); war: warp 1 reads word 4, hands back; warp 0 copies rows 1..2 over it
+2	tc20261221_0010	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+2	tc20261221_0026	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cta
+2	tc20261221_0023	mma	racy by construction	a relaxed arrive without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 0); relay: wait.acquire.cta, arrive.relaxed.cta, reader wait.acquire.cta
+2	tc20261221_0041	opnd	racy by construction	a: no acquire side; a relaxed wait without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive (default) / wait.relaxed.cta; A by generic stores, signal mbar
+2	tc20261221_0044	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 128 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0045	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+2	tc20261221_0057	remote	racy by construction	remote: no release side; remote: no acquire side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive (default), wait (default)
+2	tc20261221_0052	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+2	tc20261221_0060	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait.acquire.cta
+2	tc20261221_0055	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+2	tc20261221_0063	remote	racy by construction	remote: no acquire side; a relaxed wait without a fence	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait.relaxed.cluster
+2	tc20261221_0066	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+2	tc20261221_0067	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+2	tc20261221_0074	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+2	tc20261221_0079	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+2	tc20261221_0088	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote war: data global, arrive (default), wait.acquire.cluster
+2	tc20261221_0090	remote	racy by construction	remote: no release side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data global, arrive (default), wait.acquire.cta
+2	tc20261221_0095	tma	racy by construction	r: no acquire side; a relaxed wait without a fence	bad [race]	tma: r: mbarrier arrive.release.cta / wait.relaxed.cta; war: warp 0 reads word 3, hands back; warp 1 copies rows 0..1 over it
+2	tc20261221_0092	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+2	tc20261221_0099	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0098	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+2	tc20261221_0105	remote	racy by construction	remote: no release side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive (default), wait.acquire.cta
+2	tc20261221_0100	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive.release.cta, reader wait.relaxed.cta
+2	tc20261221_0111	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait.acquire.cta
+2	tc20261221_0106	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+2	tc20261221_0114	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0118	alloc	paired grant		bad [race]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0122	alloc	paired grant		bad [race]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0134	remote	racy by construction	remote: no release side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive (default), wait.acquire.cta
+2	tc20261221_0130	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0136	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..1 by warp 0, warp 1 waits.relaxed.cta, reads word 5
+2	tc20261221_0142	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cta, wait (default)
+2	tc20261221_0140	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0147	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+2	tc20261221_0153	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait.acquire.cta
+2	tc20261221_0157	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive (default), wait.acquire.cluster
+2	tc20261221_0159	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait (default)
+2	tc20261221_0160	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait.acquire.cta
+2	tc20261221_0166	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cluster, wait (default)
+2	tc20261221_0167	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.relaxed.cluster, wait (default)
+2	tc20261221_0180	tma	racy by construction	r: no acquire side; a relaxed wait without a fence	bad [race]	tma: r: mbarrier arrive (default) / wait.relaxed.cta; war: warp 1 reads word 12, hands back; warp 0 copies rows 0..3 over it
+2	tc20261221_0184	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+2	tc20261221_0198	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive (default), wait.acquire.cluster
+2	tc20261221_0194	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive (default), reader wait.relaxed.cta
+2	tc20261221_0205	alloc	hand-back between fences	h: no release side; clean by S:41255-41258 (the hand-back relaxed between the tcgen05 fences)	bad [race, invalid]	alloc: g: shared flag release/acquire; h: mbarrier arrive.relaxed.cta / wait (default); handoff: warp 0 allocates 128, hands to warp 4 (flag), back (mbar), frees (relinquish last)
+2	tc20261221_0225	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 16 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 0
+2	tc20261221_0227	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait.acquire.cta
+2	tc20261221_0239	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+2	tc20261221_0240	alloc	racy by construction	g: no acquire side; h: no release side; a relaxed wait without a fence	bad [race, invalid, leftover]	alloc: g: mbarrier arrive.relaxed.cta / wait.relaxed.cta; h: mbarrier arrive.relaxed.cta / wait.acquire.cta; handoff: warp 0 allocates 64, hands to warp 4 (mbar), back (mbar), frees (relinquish last)
+2	tc20261221_0248	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+2	tc20261221_0256	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait.acquire.cluster
+2	tc20261221_0254	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0252	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+2	tc20261221_0262	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive (default), wait.relaxed.cluster
+2	tc20261221_0259	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+2	tc20261221_0263	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+2	tc20261221_0274	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait.acquire.cluster
+2	tc20261221_0266	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+2	tc20261221_0278	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; a relaxed wait without a fence	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.relaxed.cluster
+2	tc20261221_0269	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 64 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 15
+2	tc20261221_0272	alloc	racy by construction	g: no release side; h: no release side; a relaxed arrive without a fence	bad [race, invalid, leftover]	alloc: g: mbarrier arrive.relaxed.cta / wait.relaxed.cta; h: mbarrier arrive.relaxed.cta / wait (default); handoff: warp 0 allocates 32, hands to warp 4 (mbar), back (mbar), frees (relinquish last)
+2	tc20261221_0281	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.relaxed.cluster
+2	tc20261221_0276	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 0); relay: wait.relaxed.cta, arrive (default), reader wait (default)
+2	tc20261221_0286	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.acquire.cta; A by generic stores, signal mbar
+2	tc20261221_0290	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.acquire.cta; A by generic stores, signal mbar
+2	tc20261221_0301	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+2	tc20261221_0302	opnd	racy by construction	a: no acquire side; a relaxed wait without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.relaxed.cta; A by generic stores, signal mbar
+2	tc20261221_0318	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+2	tc20261221_0328	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait.acquire.cta
+2	tc20261221_0322	alloc	hand-back between fences	h: no acquire side; clean by S:41255-41258 (the hand-back relaxed between the tcgen05 fences)	bad [race, invalid]	alloc: g: mbarrier arrive.release.cta / wait.acquire.cta; h: mbarrier arrive (default) / wait.relaxed.cta; handoff: warp 0 allocates 128, hands to warp 4 (mbar), back (mbar), frees (relinquish last)
+2	tc20261221_0323	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+2	tc20261221_0340	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait.acquire.cta
+2	tc20261221_0341	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.acquire.cta
+2	tc20261221_0338	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.acquire.cta; A by generic stores, signal mbar
+2	tc20261221_0348	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; a relaxed wait without a fence	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.relaxed.cluster
+2	tc20261221_0349	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.acquire.cluster
+2	tc20261221_0355	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 2..2 by warp 0, warp 0 waits.relaxed.cta, reads word 1
+2	tc20261221_0346	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..3 by warp 0, warp 1 waits.relaxed.cta, reads word 11
+2	tc20261221_0353	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+2	tc20261221_0354	mma	racy by construction	a relaxed arrive without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 0); relay: wait.acquire.cta, arrive.relaxed.cta, reader wait.relaxed.cta
+2	tc20261221_0361	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0362	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0368	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait (default)
+2	tc20261221_0360	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+2	tc20261221_0369	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 2..3 by warp 1, warp 1 waits.relaxed.cta, reads word 0
+2	tc20261221_0380	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cta
+2	tc20261221_0381	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cluster
+2	tc20261221_0386	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; a relaxed wait without a fence	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.relaxed.cluster
+2	tc20261221_0374	tma	racy by construction	r: no acquire side; a relaxed wait without a fence	bad [race]	tma: r: mbarrier arrive.release.cta / wait.relaxed.cta; war: warp 0 reads word 11, hands back; warp 1 copies rows 0..3 over it
+2	tc20261221_0387	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 128 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+2	tc20261221_0388	opnd	racy by construction	a: no release side; a: no acquire side; a relaxed wait without a fence; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.relaxed.cta; A by generic stores, signal mbar
+2	tc20261221_0402	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.relaxed.cluster, wait.acquire.cta
+2	tc20261221_0398	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+2	tc20261221_0409	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cluster
+2	tc20261221_0401	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 128 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 31
+2	tc20261221_0410	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+2	tc20261221_0418	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+2	tc20261221_0422	alloc	two grants		bad [race]	alloc: two grants: warp 0 256, warp 4 256 columns, each stores, reloads, frees its own
+2	tc20261221_0431	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cta
+2	tc20261221_0433	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+2	tc20261221_0441	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+2	tc20261221_0445	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+2	tc20261221_0447	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+2	tc20261221_0448	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 64 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 15
+2	tc20261221_0452	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+2	tc20261221_0457	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+2	tc20261221_0470	remote	racy by construction	remote: no release side; wait at .cta scope; a relaxed arrive without a fence	bad [race]	remote: remote war: data dsmem, arrive.relaxed.cluster, wait.acquire.cta
+2	tc20261221_0469	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cta, wait.relaxed.cluster
+2	tc20261221_0464	mma	racy by construction	a relaxed arrive without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 0); relay: wait.acquire.cta, arrive.relaxed.cta, reader wait.relaxed.cta
+2	tc20261221_0461	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..3 by warp 0, warp 1 waits.relaxed.cta, reads word 14
+2	tc20261221_0478	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.relaxed.cluster
+2	tc20261221_0476	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 128 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+2	tc20261221_0486	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait.acquire.cta
+2	tc20261221_0475	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 128 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 0
+2	tc20261221_0490	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+2	tc20261221_0499	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive.release.cta, reader wait.acquire.cta
+2	tc20261221_0509	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cluster
+2	tc20261221_0513	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote war: data global, arrive.relaxed.cluster, wait.acquire.cluster
+2	tc20261221_0506	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+2	tc20261221_0520	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+2	tc20261221_0528	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote war: data dsmem, arrive (default), wait.acquire.cluster
+2	tc20261221_0519	alloc	racy by construction	g: no acquire side; a relaxed wait without a fence	bad [race, leftover, invalid]	alloc: g: mbarrier arrive.relaxed.cta / wait.relaxed.cta; h: bar.arrive/bar.sync 3; handoff: warp 0 allocates 32, hands to warp 4 (mbar), back (bar), frees (relinquish last)
+2	tc20261221_0521	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x2, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive (default), reader wait.acquire.cta
+2	tc20261221_0525	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait (default); A by generic stores, signal mbar
+2	tc20261221_0533	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+2	tc20261221_0534	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.acquire.cta; A by generic stores, signal mbar
+2	tc20261221_0543	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+2	tc20261221_0544	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 2..2 by warp 0, warp 1 waits.relaxed.cta, reads word 3
+2	tc20261221_0551	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cta, wait (default)
+2	tc20261221_0552	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait.acquire.cluster
+2	tc20261221_0548	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+2	tc20261221_0547	mma	racy by construction	a relaxed arrive without a fence; the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive.relaxed.cta, reader wait.acquire.cta
+2	tc20261221_0549	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..3 by warp 0, warp 0 waits.relaxed.cta, reads word 15
+2	tc20261221_0559	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cta, wait.acquire.cluster
+2	tc20261221_0561	tma	racy by construction	r: no release side; a relaxed arrive without a fence	bad [race]	tma: r: mbarrier arrive.relaxed.cta / wait.acquire.cta; war: warp 0 reads word 0, hands back; warp 1 copies rows 0..0 over it
+2	tc20261221_0583	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+2	tc20261221_0588	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..1 by warp 0, warp 1 waits.relaxed.cta, reads word 1
+2	tc20261221_0592	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 3..3 by warp 0, warp 0 waits.relaxed.cta, reads word 0
+2	tc20261221_0587	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+2	tc20261221_0597	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait (default)
+2	tc20261221_0585	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..3 by warp 1, warp 1 waits.relaxed.cta, reads word 6
+5	tc20261222_0005	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait (default)
+5	tc20261222_0009	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote war: data global, arrive.relaxed.cluster, wait.acquire.cluster
+5	tc20261222_0003	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..1 by warp 1, warp 1 waits.relaxed.cta, reads word 2
+5	tc20261222_0016	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cluster
+5	tc20261222_0017	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait.acquire.cluster
+5	tc20261222_0002	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+5	tc20261222_0001	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+5	tc20261222_0004	mma	racy by construction	a relaxed arrive without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 0); relay: wait (default), arrive.relaxed.cta, reader wait (default)
+5	tc20261222_0024	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait.acquire.cluster
+5	tc20261222_0030	remote	racy by construction	remote: no release side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive (default), wait.acquire.cta
+5	tc20261222_0033	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0034	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 2..2 by warp 0, warp 0 waits.relaxed.cta, reads word 1
+5	tc20261222_0015	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..3 by warp 1, warp 0 waits.relaxed.cta, reads word 14
+5	tc20261222_0019	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+5	tc20261222_0026	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+5	tc20261222_0031	bulk	racy by construction	s: no acquire side; a relaxed wait without a fence	bad [race]	bulk: s: mbarrier arrive.release.cta / wait.relaxed.cta; store: 128 bytes from shared to global, signal mbar, warp 1 reads word 0
+5	tc20261222_0047	alloc	two grants		bad [race]	alloc: two grants: warp 0 256, warp 4 256 columns, each stores, reloads, frees its own
+5	tc20261222_0051	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..1 by warp 0, warp 1 waits.relaxed.cta, reads word 0
+5	tc20261222_0054	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0056	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..0 by warp 0, warp 0 waits.relaxed.cta, reads word 0
+5	tc20261222_0063	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait (default)
+5	tc20261222_0050	alloc	hand-back between fences	h: no release side; clean by S:41255-41258 (the hand-back relaxed between the tcgen05 fences)	bad [race, invalid]	alloc: g: mbarrier arrive (default) / wait (default); h: mbarrier arrive.relaxed.cta / wait.acquire.cta; handoff: warp 0 allocates 256, hands to warp 4 (mbar), back (mbar), frees (relinquish early)
+5	tc20261222_0055	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+5	tc20261222_0059	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+5	tc20261222_0077	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.relaxed.cluster
+5	tc20261222_0064	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+5	tc20261222_0066	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+5	tc20261222_0080	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait.acquire.cta
+5	tc20261222_0075	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0085	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait (default)
+5	tc20261222_0069	mma	racy by construction	a relaxed arrive without a fence	bad [race]	mma: mma x2, reader relay (issuer warp 1, reader warp 0); relay: wait.acquire.cta, arrive.relaxed.cta, reader wait (default)
+5	tc20261222_0073	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+5	tc20261222_0091	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cluster
+5	tc20261222_0079	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+5	tc20261222_0081	mma	racy by construction	a relaxed arrive without a fence	bad [race]	mma: mma x2, reader relay (issuer warp 1, reader warp 4); relay: wait.acquire.cta, arrive.relaxed.cta, reader wait (default)
+5	tc20261222_0095	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0096	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..1 by warp 1, warp 0 waits.relaxed.cta, reads word 7
+5	tc20261222_0086	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: peer_load: CTA 1 copies 64 bytes into CTA 0's shared memory on CTA 0's barrier; CTA 0 waits.relaxed.cluster, reads word 0
+5	tc20261222_0111	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait.acquire.cta
+5	tc20261222_0101	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive (default), reader wait.acquire.cta
+5	tc20261222_0118	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait (default)
+5	tc20261222_0115	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 2..3 by warp 1, warp 1 waits.relaxed.cta, reads word 6
+5	tc20261222_0122	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive (default), wait.acquire.cluster
+5	tc20261222_0116	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+5	tc20261222_0134	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote war: data global, arrive.relaxed.cluster, wait.acquire.cta
+5	tc20261222_0121	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+5	tc20261222_0129	alloc	two grants		bad [race]	alloc: two grants: warp 0 256, warp 4 256 columns, each stores, reloads, frees its own
+5	tc20261222_0147	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.relaxed.cluster, wait.acquire.cta
+5	tc20261222_0141	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+5	tc20261222_0161	remote	racy by construction	remote: no release side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive (default), wait.acquire.cta
+5	tc20261222_0163	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0158	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..3 by warp 0, warp 0 waits.relaxed.cta, reads word 9
+5	tc20261222_0152	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 4); relay: wait.relaxed.cta, arrive.release.cta, reader wait.acquire.cta
+5	tc20261222_0171	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.acquire.cluster
+5	tc20261222_0155	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+5	tc20261222_0176	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait.acquire.cta
+5	tc20261222_0182	remote	racy by construction	remote: no release side; remote: no acquire side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive (default), wait (default)
+5	tc20261222_0170	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+5	tc20261222_0174	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+5	tc20261222_0185	tma	racy by construction	r: no acquire side; a relaxed wait without a fence	bad [race]	tma: r: mbarrier arrive.release.cta / wait.relaxed.cta; war: warp 1 reads word 0, hands back; warp 0 copies rows 0..3 over it
+5	tc20261222_0195	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait (default)
+5	tc20261222_0202	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0186	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+5	tc20261222_0207	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0214	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0223	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cluster
+5	tc20261222_0217	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..1 by warp 1, warp 1 waits.relaxed.cta, reads word 1
+5	tc20261222_0208	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait (default); A by generic stores, signal mbar
+5	tc20261222_0232	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.relaxed.cluster
+5	tc20261222_0240	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive (default), wait.acquire.cluster
+5	tc20261222_0242	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote mp: data global, arrive.relaxed.cluster, wait.acquire.cluster
+5	tc20261222_0246	bulk	racy by construction	s: no acquire side; a relaxed wait without a fence	bad [race]	bulk: s: mbarrier arrive (default) / wait.relaxed.cta; store: 16 bytes from shared to global, signal mbar, warp 1 reads word 3
+5	tc20261222_0251	remote	racy by construction	remote: no release side; wait at .cta scope; a relaxed arrive without a fence	bad [race]	remote: remote war: data global, arrive.relaxed.cluster, wait.acquire.cta
+5	tc20261222_0249	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 64 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 0
+5	tc20261222_0245	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+5	tc20261222_0266	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cluster
+5	tc20261222_0272	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.relaxed.cluster
+5	tc20261222_0256	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+5	tc20261222_0264	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+5	tc20261222_0277	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0290	remote	racy by construction	remote: no release side; remote: no acquire side; wait at .cta scope; a relaxed arrive without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait (default)
+5	tc20261222_0292	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote war: data global, arrive.relaxed.cluster, wait.acquire.cluster
+5	tc20261222_0281	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+5	tc20261222_0297	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+5	tc20261222_0296	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 64 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 0
+5	tc20261222_0305	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait.acquire.cta
+5	tc20261222_0317	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote war: data dsmem, arrive.relaxed.cluster, wait.acquire.cluster
+5	tc20261222_0308	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+5	tc20261222_0309	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 0); relay: wait.relaxed.cta, arrive.release.cta, reader wait.acquire.cta
+5	tc20261222_0313	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+5	tc20261222_0314	mma	racy by construction	the relay's relaxed wait without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 0); relay: wait.relaxed.cta, arrive (default), reader wait.relaxed.cta
+5	tc20261222_0329	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cluster, wait.acquire.cta
+5	tc20261222_0319	opnd	racy by construction	a: no release side; a: no acquire side; a relaxed wait without a fence; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.relaxed.cta; A by generic stores, signal mbar
+5	tc20261222_0335	remote	racy by construction	remote: no release side; remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive (default), wait.acquire.cta
+5	tc20261222_0336	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait.acquire.cta
+5	tc20261222_0344	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cta, wait.acquire.cluster
+5	tc20261222_0346	remote	racy by construction	remote: no release side; remote: no acquire side; remote arrive at .cta scope; a relaxed wait without a fence	bad [race]	remote: remote mp: data dsmem, arrive (default), wait.relaxed.cluster
+5	tc20261222_0322	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 128 bytes into shared, reader warp 1 waits.relaxed.cta, reads word 0
+5	tc20261222_0337	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+5	tc20261222_0342	tma	racy by construction	r: no acquire side; a relaxed wait without a fence	bad [race]	tma: r: mbarrier arrive.relaxed.cta / wait.relaxed.cta; war: warp 0 reads word 6, hands back; warp 1 copies rows 0..3 over it
+5	tc20261222_0343	mma	racy by construction	a relaxed arrive without a fence	bad [race]	mma: mma x1, reader relay (issuer warp 1, reader warp 0); relay: wait.acquire.cta, arrive.relaxed.cta, reader wait (default)
+5	tc20261222_0355	remote	racy by construction	remote: no release side; remote arrive at .cta scope	bad [race]	remote: remote war: data global, arrive (default), wait.acquire.cluster
+5	tc20261222_0353	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+5	tc20261222_0347	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+5	tc20261222_0349	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+5	tc20261222_0367	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0372	bulk	racy by construction	s: no release side; a relaxed arrive without a fence	bad [race]	bulk: s: mbarrier arrive.relaxed.cta / wait.acquire.cta; store: 16 bytes from shared to global, signal mbar, warp 1 reads word 0
+5	tc20261222_0374	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0359	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+5	tc20261222_0381	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.relaxed.cluster
+5	tc20261222_0385	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cluster, wait.acquire.cta
+5	tc20261222_0387	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cluster, wait.acquire.cta
+5	tc20261222_0371	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd bulk; A by a bulk copy, issuer wait.relaxed.cta
+5	tc20261222_0396	remote	racy by construction	remote: no release side; remote: no acquire side; a relaxed wait without a fence; a relaxed arrive without a fence	bad [race]	remote: remote war: data dsmem, arrive.relaxed.cluster, wait.relaxed.cluster
+5	tc20261222_0390	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+5	tc20261222_0413	remote	racy by construction	remote: no acquire side; remote arrive at .cta scope; a relaxed wait without a fence	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.relaxed.cluster
+5	tc20261222_0399	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+5	tc20261222_0401	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+5	tc20261222_0421	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0405	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+5	tc20261222_0408	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+5	tc20261222_0426	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 16 bytes into shared, reader warp 1 waits.relaxed.cta, reads word 0
+5	tc20261222_0430	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cluster, wait (default)
+5	tc20261222_0432	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish early)
+5	tc20261222_0441	tma	racy by construction	r: no acquire side; a relaxed wait without a fence	bad [race]	tma: r: mbarrier arrive.release.cta / wait.relaxed.cta; war: warp 0 reads word 4, hands back; warp 1 copies rows 1..2 over it
+5	tc20261222_0446	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote mp: data global, arrive.relaxed.cluster, wait.relaxed.cluster
+5	tc20261222_0428	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..3 by warp 1, warp 0 waits.relaxed.cta, reads word 15
+5	tc20261222_0439	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_bulk; A refilled after the commit (war_bulk), wait.relaxed.cta
+5	tc20261222_0440	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 128 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 31
+5	tc20261222_0455	remote	racy by construction	wait at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cluster, wait.acquire.cta
+5	tc20261222_0427	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 128 bytes into shared, reader warp 1 waits.relaxed.cta, reads word 31
+5	tc20261222_0460	remote	racy by construction	remote: no release side; a relaxed arrive without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait.relaxed.cluster
+5	tc20261222_0462	remote	racy by construction	remote: no release side; remote: no acquire side; wait at .cta scope; a relaxed arrive without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait (default)
+5	tc20261222_0447	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+5	tc20261222_0470	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 16 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 0
+5	tc20261222_0457	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+5	tc20261222_0468	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 128 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0464	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 256 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0483	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0484	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0471	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd war_generic; A refilled after the commit (war_generic), wait.relaxed.cta
+5	tc20261222_0491	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 16 bytes into shared, reader warp 1 waits.relaxed.cta, reads word 3
+5	tc20261222_0482	alloc	two grants		bad [race]	alloc: two grants: warp 0 32, warp 4 32 columns, each stores, reloads, frees its own
+5	tc20261222_0500	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote war: data dsmem, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0488	opnd	racy by construction	a relaxed wait without a fence	bad [race]	opnd: opnd tma; A by a tensor copy, issuer wait.relaxed.cta
+5	tc20261222_0512	remote	racy by construction	remote: no acquire side; wait at .cta scope	bad [race]	remote: remote war: data global, arrive.release.cluster, wait (default)
+5	tc20261222_0502	alloc	two grants		bad [race]	alloc: two grants: warp 0 64, warp 4 64 columns, each stores, reloads, frees its own
+5	tc20261222_0522	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 0..1 by warp 0, warp 1 waits.relaxed.cta, reads word 3
+5	tc20261222_0505	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: peer_load: CTA 1 copies 128 bytes into CTA 0's shared memory on CTA 0's barrier; CTA 0 waits.relaxed.cluster, reads word 0
+5	tc20261222_0533	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cluster
+5	tc20261222_0541	tma	racy by construction	r: no release side; a relaxed arrive without a fence	bad [race]	tma: r: mbarrier arrive.relaxed.cta / wait.relaxed.cta; war: warp 1 reads word 3, hands back; warp 0 copies rows 1..1 over it
+5	tc20261222_0528	alloc	two grants		bad [race]	alloc: two grants: warp 0 256, warp 4 256 columns, each stores, reloads, frees its own
+5	tc20261222_0529	opnd	racy by construction	a: no release side; a relaxed arrive without a fence	bad [race]	opnd: opnd generic; a: mbarrier arrive.relaxed.cta / wait.acquire.cta; A by generic stores, signal mbar
+5	tc20261222_0546	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0551	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0555	remote	racy by construction	remote arrive at .cta scope; wait at .cta scope	bad [race]	remote: remote mp: data global, arrive.release.cta, wait.acquire.cta
+5	tc20261222_0559	bulk	racy by construction	a relaxed wait without a fence	bad [race]	bulk: load: 64 bytes into shared, reader warp 0 waits.relaxed.cta, reads word 15
+5	tc20261222_0578	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0572	tma	racy by construction	r: no acquire side; a relaxed wait without a fence	bad [race]	tma: r: mbarrier arrive.relaxed.cta / wait.relaxed.cta; war: warp 1 reads word 7, hands back; warp 0 copies rows 0..3 over it
+5	tc20261222_0584	remote	racy by construction	remote arrive at .cta scope	bad [race]	remote: remote mp: data dsmem, arrive.release.cta, wait.acquire.cluster
+5	tc20261222_0571	alloc	two grants		bad [race]	alloc: two grants: warp 0 128, warp 4 128 columns, each stores, reloads, frees its own
+5	tc20261222_0583	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 32 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0588	tma	racy by construction	a relaxed wait without a fence	bad [race]	tma: load: rows 2..2 by warp 0, warp 0 waits.relaxed.cta, reads word 3
+5	tc20261222_0592	alloc	paired grant		bad [race, invalid, leftover]	alloc: pair: cta_group::2 grant of 64 columns, each CTA stores and reloads, cluster barrier, free (relinquish last)
+5	tc20261222_0598	remote	racy by construction	remote: no release side; remote: no acquire side; wait at .cta scope; a relaxed arrive without a fence	bad [race]	remote: remote mp: data dsmem, arrive.relaxed.cluster, wait (default)
+5	tc20261222_0589	alloc	racy by construction	g: no acquire side; a relaxed wait without a fence	bad [race, leftover, invalid]	alloc: g: mbarrier arrive.relaxed.cta / wait.relaxed.cta; h: mbarrier arrive.release.cta / wait.acquire.cta; handoff: warp 0 allocates 256, hands to warp 4 (mbar), back (mbar), frees (relinquish early)

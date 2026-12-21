@@ -808,8 +808,10 @@ def isRestricted (f : Nat) : Bool := match P.ev f with
 def restricts (f x : Nat) : Bool := match P.ev f with
   | .own _ _ _ (.fence (.restricted .mbarInit)) => P.isFresh x && P.po x f
   | .own _ _ _ (.fence (.restricted (.sharedCta _))) =>
-    (P.reads x || P.writes x) && !P.G.obj x && (P.fp x).all fun l => P.space l == .shared && P.owner l == P.cta f
-  | _ => false
+    P.mem x && (P.fp x).all fun l => P.space l == .shared && P.owner l == P.cta f
+  | .own _ _ _ (.fence (.restricted (.sharedCluster _))) =>
+    P.mem x && (P.fp x).all fun l => P.space l == .shared && P.G.clu (P.owner l) == P.G.cluOf f
+  | _ => true
 
 /-- `f` is the restricted fence `c`. -/
 def isRestrictedAs (c : Restrict) (f : Nat) : Bool := match P.ev f with
@@ -836,7 +838,7 @@ structure Tabs where
   acqs : Array (List (Nat × Bool)) := #[]
   /-- Each event's proxy fences and completions a crossing from it may pass (`Wit.causeTabs`). -/
   cross : Array (List Nat) := #[]
-  /-- Each event's restricted release fences whose class holds it (`Exec.Restricts`; `restrictedHop`, the proxy pairs). -/
+  /-- Each event's restricted fences whose class holds it (`Exec.Restricts`; `restrictedHop`, the proxy pairs). -/
   rfences : Array (List Nat) := #[]
   /-- The maximal sets of a location's accesses pairwise atomic with each other, each once (`Wit.axScPerLoc`). -/
   scSets : List (List Nat) := []
@@ -876,7 +878,7 @@ def tabs : Tabs :=
         fun y => (y, r != y && P.reads y)).toArray,
     cross := (P.rng.map fun x => if P.proxy x == .tensormap then [] else (fences ++ reps.getD x []).filter fun f =>
       P.proxyCovers f x || P.isBulk x && (reps.getD x []).contains f).toArray,
-    rfences := (P.rng.map fun x => P.rng.filter (P.restricts · x)).toArray,
+    rfences := (P.rng.map fun x => P.rng.filter fun f => P.isRestricted f && P.restricts f x).toArray,
     scSets := ((List.range P.locs).flatMap fun l =>
       maxCliques (fun a b => P.atomicWith a b && P.atomicWith b a) [] (P.accesses l) []).eraseDups }
 
@@ -898,14 +900,17 @@ namespace Wit
 
 variable (P : Prog) (W : Wit)
 
-/-- `Exec.Releases`, for a fence `f` whose class holds `x` (`Tabs.rfences`): `x` or a completion of it reaches `f` by
-base causality (`Br`). -/
+/-- `Exec.Releases`, for an `f` whose class holds `x` (`Prog.restricts`): `x` or a completion of it is `f` or reaches it
+by base causality (`Br`). -/
 def releases (S : Prog.Tabs) (Br : Array (Array Bool)) (f x : Nat) : Bool :=
-  (x :: S.reps.getD x []).any fun s => look Br s f
+  (x :: S.reps.getD x []).any fun s => s == f || look Br s f
 
-/-- `Exec.RestrictedSync`: a restricted release fence that releases `x` (`releases`) synchronizing with `y`. -/
+/-- `Exec.RestrictedSync`: an `f` that releases `x` (`releases`) synchronizing with a `y` whose class holds `x`, one of
+the two a restricted fence. Called
+only where a restricted fence's class holds `x` (`Tabs.rfences`): elsewhere the hop is a base path already. -/
 def restrictedHop (S : Prog.Tabs) (sw Br : Array (Array Bool)) (x y : Nat) : Bool :=
-  (S.rfences.getD x []).any fun f => look sw f y && releases S Br f x
+  P.restricts y x && P.rng.any fun f =>
+    look sw f y && (P.isRestricted f || P.isRestricted y) && P.restricts f x && releases S Br f x
 
 /-- `Exec.TcHop`'s after-fences from `c`, read off base causality's closures `B` and observation `O`: `c` itself, or a
 write after a before-fence `c` reaches, observed by a wait `wt` (a blocking read, not left open: `heads`) before the
@@ -916,15 +921,25 @@ def tcHops (wt : Nat → Bool) (B O : Array (Option (List Nat))) (c : Nat) : Lis
   let rs := (ws.flatMap fun w => (O.getD w none).getD []).filter wt
   P.rng.filter fun f => P.G.tcAfterFence f && rs.any fun r => P.po r f
 
+/-- `Exec.Joins`: the events that perform grant `x`'s paired allocation with its thread, each observing (`ms`, `rfOf`) a
+later write of `x`'s own step. -/
+def joins (x : Nat) : List Nat :=
+  if (P.G.upd? x).any (· matches .alloc ..) then
+    let cs := P.rng.filter fun c => (rfOf P W c).any fun w =>
+      P.ms w c && P.sameTh x w && P.recOf x == P.recOf w && P.stage x < P.stage w
+    P.rng.filter fun s => cs.any (P.po · s)
+  else []
+
 /-- The causality tables (`Exec.BaseCause`, `Cross`, `Fenced`, `ProxyPreserved`, `MbarInitSignal`, `Cause`) from the
-synchronization table `sw`, the base-causality closures `B` and observation `O`. `Rc` runs from `x` or an exit of it
-(`Fr`, `ReflGen CarriedBy` then `ReflGen BasePath`; a Tensor Memory access's exits include the after-fences `TcSync`
-reaches, the closure of `tcHops` from its completions) to `y` or its issue (`ReflGen IssueEdge`). A crossing's `f` is a
+synchronization table `sw`, the base-causality closures `B`, observation `O` and each grant's joins `jn` (`joins`).
+`Rc` runs from `x` or an exit of it (`Fr`, `ReflGen CarriedBy` then `ReflGen BasePath`; a Tensor Memory access's exits
+include the after-fences `TcSync` reaches, the closure of `tcHops` from its completions, and a grant's its joins) to
+`y` or its issue (`ReflGen IssueEdge`). A crossing's `f` is a
 proxy fence (`proxyCovers` holds of no other event), the acquire of a uni-directional pair whose release covers a
 generic `x` (`Exec.ProxyCovers`' second arm) or a completion of `x`, or into the tensormap proxy a tensormap acquire
 (`tmapCross`). -/
-def causeTabs (S : Prog.Tabs) (sw : Array (Array Bool)) (wt : Nat → Bool) (B O : List (Option (List Nat))) :
-    Array (Array Bool) × Array (Array Bool) :=
+def causeTabs (S : Prog.Tabs) (sw : Array (Array Bool)) (wt : Nat → Bool) (B O : List (Option (List Nat)))
+    (jn : Nat → List Nat) : Array (Array Bool) × Array (Array Bool) :=
   let n := P.n
   let mk : List Nat → Array Bool := fun l => l.foldl (fun a y => a.set! y true) (Array.replicate n false)
   let row : (Nat → Bool) → Array Bool := fun f => (Array.range n).map f
@@ -936,13 +951,26 @@ def causeTabs (S : Prog.Tabs) (sw : Array (Array Bool)) (wt : Nat → Bool) (B O
   let comps := P.rng.flatMap fun x => if tmem x then S.reps.getD x [] else []
   let T : Array (List Nat) := (P.rng.map fun c =>
     if P.G.tcAfterFence c || comps.contains c then tcHops P wt B O c else []).toArray
+  -- The synchronous `tcgen05` events (`Exec.syncTc`), grouped by step (`po` reads only the thread, record and stage),
+  -- each group with its representative and what that step's later events reach.
+  let step : Nat → Nat → Bool := fun z y => P.sameTh z y && P.recOf z == P.recOf y && P.stage z == P.stage y
+  let al := P.rng.filter P.G.syncTc
+  let reps := al.foldl (fun r y => if r.any (step · y) then r else y :: r) []
+  let grp : List (Nat × List Nat × Array Bool) := reps.map fun z => (z, al.filter (step z ·),
+    (P.rng.filter (P.po z ·)).foldl (fun a s => orA (a.set! s true) (Br.getD s #[])) (Array.replicate n false))
   let Fr : Array (Array Bool) := (P.rng.map fun x =>
-    let hops := if (S.rfences.getD x []).isEmpty then [] else P.rng.filter (restrictedHop S sw Br x)
+    let hops := if (S.rfences.getD x []).isEmpty then [] else P.rng.filter (restrictedHop P S sw Br x)
     let tcs := if tmem x then (S.reps.getD x []).flatMap fun c => (closureT n T c).getD [] else []
-    (x :: S.reps.getD x [] ++ hops ++ tcs).foldl
-      (fun a s => orA (a.set! s true) (Br.getD s #[])) (Array.replicate n false)).toArray
+    let a := (x :: S.reps.getD x [] ++ hops ++ tcs ++ jn x).foldl
+      (fun a s => orA (a.set! s true) (Br.getD s #[])) (Array.replicate n false)
+    if P.G.syncTc x then match grp.find? (step ·.1 x) with
+      | some (_, _, b) => orA a b
+      | none => a
+    else a).toArray
   let Rc : Array (Array Bool) := (P.rng.map fun x => let a := Fr.getD x #[]
-    P.rng.foldl (fun r i => if a.getD i false then (S.issS.getD i []).foldl (·.set! · true) r else r) a).toArray
+    let r := P.rng.foldl (fun r i => if a.getD i false then (S.issS.getD i []).foldl (·.set! · true) r else r) a
+    grp.foldl (fun r (z, ys, _) => if P.rng.any (fun i => a.getD i false && P.po i z) then ys.foldl (·.set! · true) r
+      else r) r).toArray
   let px : Array (Proxy × Nat) := (P.rng.map fun x => (P.proxy x, P.cta x)).toArray
   let pr : Nat → Proxy := fun x => match px[x]? with
     | some p => p.1
@@ -956,7 +984,7 @@ def causeTabs (S : Prog.Tabs) (sw : Array (Array Bool)) (wt : Nat → Bool) (B O
       P.rng.filter fun f => P.isRestrictedAs (.sharedCluster true) f && vs.any fun v => look sw v f).toArray
   let pp : Nat → Nat → Bool := fun x y => x != y &&
     ((look Rc x y && pr x == pr y && (pr x == .generic || ct x == ct y)) ||
-     pr x != pr y && if pr y == .tensormap then pr x == .generic && P.tmapCross (look Rc) x y
+     pr x != pr y && look Rc x y && if pr y == .tensormap then pr x == .generic && P.tmapCross (look Rc) x y
        else (S.cross.getD x [] ++ pairs.getD x []).any fun f => look Rc x f && look Rc f y)
   let Pp : Array (Array Bool) := (P.rng.map fun x => row fun y => pp x y).toArray
   let C : Array (Array Bool) := (P.rng.map fun x =>
@@ -999,7 +1027,7 @@ def facts (S : Prog.Tabs) (T : List (Option (List Nat))) : Facts :=
   let sw := table P ps
   let Bs := succUnion S.statS (succPairs P.n (ps.filter fun (u, v) => !P.isRestricted u && !P.isRestricted v))
   let B := P.closuresOf Bs
-  let (Rc, C) := causeTabs P S sw (fun r => P.G.blocks r && !leftOpen W r) B O
+  let (Rc, C) := causeTabs P S sw (fun r => P.G.blocks r && !leftOpen W r) B O (joins P W)
   { B, O, T, sw, Rc, C, Bs }
 
 variable (F : Facts)
@@ -1030,14 +1058,15 @@ def coBeforeT (pos : Array (Std.HashMap Nat Nat)) (a b : Nat) : Bool := match (P
     ix a < ix b
   | none => false
 
-/-- The read-modify-write part of `Exec.Atomicity` (S:7431–7436). -/
+/-- `Exec.RmwAfterSource`, and no write atomic with a read-modify-write between its source and it, which `Exec.ScPerLoc`
+gives (S:7431–7436, `Exec.Admitted.atomic`). -/
 def axAtomicity : Bool :=
   let pos := coPos P W
   P.rng.all fun r => !(P.reads r && P.writes r) || (srcs P W r).all fun (l, w) =>
     coBeforeT P W pos w r && (P.writesTo l).all fun w' =>
       !(coBeforeT P W pos w w' && coBeforeT P W pos w' r) || !P.atomicWith w' r
 
-/-- The single-copy part of `Exec.Atomicity` (S:7421–7427). -/
+/-- Single-copy atomicity, which `Exec.ScPerLoc` gives (S:7421–7427, `Exec.Admitted.atomic`). -/
 def axSingleCopy : Bool :=
   P.rng.all fun r => !P.reads r || (srcs P W r).all fun (_, w) =>
     !P.atomicWith r w || (srcs P W r).all fun (_, w') => !coBefore P W w' w
@@ -1189,7 +1218,7 @@ def meets (src : List (Nat × Nat)) (v : Nat) : Bool :=
 /-- Some read could mix bytes of two sources into a value neither gives. Ordinary enumeration (`rfOpts`) gives bytes
 with the same writers one source, and the retry (`tearCandidates`) tries only bounded contiguous splits. For each group
 of a read's bytes with the same writers, this test looks for two of their sources (a writer, or the initial write,
-`none`), one not single-copy atomic with the read (`Exec.Atomicity`), that differ or are unknown at two of those
+`none`), one not single-copy atomic with the read (`Exec.ScPerLoc`), that differ or are unknown at two of those
 bytes; sources differing at one byte mix only into one of them. Argued: a write ordered with the read leaves it all its
 bytes or none; otherwise the two race. -/
 def tears : Bool :=
@@ -1539,11 +1568,11 @@ admitted candidate: the search drops those before judging (`coOpts`, `cutRuns`),
 it dropped. -/
 
 /-- Causality in every realization: `causeTabs` on the program's own base causality (the closures of `Tabs.stat`) with
-no synchronization and no observation. Each term of the causality table only grows with the synchronization table, base
-causality and observation, and a realization's base causality closes `Facts.Bs`, which holds wherever `Tabs.stat` holds,
-so this table is contained in every realization's (`Facts.C`). -/
+no synchronization, no observation and no joins. Each term of the causality table only grows with the synchronization
+table, base causality, observation and the joins, and a realization's base causality closes `Facts.Bs`, which holds
+wherever `Tabs.stat` holds, so this table is contained in every realization's (`Facts.C`). -/
 def fixedCause (S : Tabs) : Array (Array Bool) :=
-  (Wit.causeTabs P S #[] (fun _ => false) (P.closuresOf S.statS) []).2
+  (Wit.causeTabs P S #[] (fun _ => false) (P.closuresOf S.statS) [] fun _ => []).2
 
 /-- Execution precedence in every realization: the closures of what waits for what alone, contained in each
 realization's (`Wit.times` closes it with each object step's source). -/
@@ -2039,9 +2068,11 @@ def together (D : List Bool) : Bool :=
 events; a waiting thread's later events not held by the wait (`waitsFor`'s closure) may be done before it returns, or
 not. `none` when the threads make more than `2 ^ 16` choices (a warp's 32 lanes with a few waits each would fill
 memory) or one choice leaves more than fourteen such events; the verdict is then undecided, never a result. Both limits
-are tested before any choice builds its sets. Waiting choices come first, so the stall every thread waits in (a
-rendezvous a participant never reaches) is tried before the choices in which some waiting read returned. This is the
-order of a search, not of meaning: `hangs` asks whether any stall holds. -/
+are tested before any choice builds its sets. The stalls with the fewest later events done come first, waiting choices
+first among them, so the stall every thread waits in with nothing past its wait (a rendezvous a participant never
+reaches) is tried before those in which a waiting read returned or later events ran; taken choice by choice, one
+choice's up to `2 ^ 14` sets would all come before the next choice's first. This is the order of a search, not of
+meaning: `hangs` asks whether any stall holds. -/
 def stalls : Option (List (List Bool × List (Nat × Nat))) :=
   let S := P.tabs
   let hs := (P.closuresOf S.waitsS).toArray
@@ -2056,11 +2087,11 @@ def stalls : Option (List (List Bool × List (Nat × Nat))) :=
   if 2 ^ 16 < (opts.map List.length).prod then none else
   let chs := List.sections opts
   if chs.any (fun ch => let waits := waitsOf ch; !waits.isEmpty && (freeOf waits).length > 14) then none else
-  some (chs.flatMap fun ch =>
+  some (((chs.flatMap fun ch =>
     let waits := waitsOf ch
     if waits.isEmpty then [] else
-    ((freeOf waits).sublists.map (P.atWaits waits)).filterMap fun D =>
-      if P.together D && P.closed S D then some (D, waits) else none)
+    (freeOf waits).sublists.filterMap fun es => let D := P.atWaits waits es
+      if P.together D && P.closed S D then some (es.length, D, waits) else none).mergeSort (·.1 ≤ ·.1)).map (·.2))
 
 /-- Event `b` answers true on value `v` (`Op.answers` with `v` read). -/
 def answersOn (b : Nat) (v : Val) : Bool := ((P.G.acc? b).map fun a => (a.2.withVal v).answers).getD true

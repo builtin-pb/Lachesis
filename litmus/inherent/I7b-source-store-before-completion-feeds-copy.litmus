@@ -4,7 +4,7 @@ status HW+ B H
 note Census I7. Pair: the source store sits after the wait loop (I7a) or between the issue and the wait loop (I7b); otherwise identical. One thread; the record's storing thread is another warp after a barrier, here the issuer itself (simplification). Outcome: the copy delivered the store's 1. Kernel: K:fa4-1cta:269-272 and K:c70-blackwell-gemm:3157 (a buffer an async operation reads is reused only after its completion is observed).
 note Reductions from T650 test-b: there warp 1 stores NEW behind 128 KiB of bulk copies queued ahead of the 16-byte copy, which fed it in every B300 trial; here the issuer stores with no queue, a geometry whose unqueued calibration fired on the H200 only (R65), never on the B300.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the store to the source slot sits between the copy's issue and the wait that observes its completion, so in a run where the copy has not completed it modifies the source of an initiated asynchronous copy, undefined behavior (S:20644-20647); it also conflicts with the copy's async read with no proxy fence or causality order (S:7343-7354, S:7116-7119).
 block 1
 decl .global .align 16 .b8 slot[16];

@@ -2,7 +2,7 @@ name CTA 0 reduces a 16-byte block of 1.0s onto x by cp.reduce.async.bulk, CTA 1
 records T903 T904; hardware/index/atomicity.md:10
 status HW0 cal. · B H (A generic rows only): 0 lost or added in 20 of 20 trials per row at 592-way (the mixed row: even CTAs bulk, odd CTAs red on the same elements); a plain read-modify-write lost about 99%. PTX: mixed bulk and generic reductions race, being of different proxies (S:7099-7108, as atomicity.md:10 says), so the program is bad
 note The record's 592 CTAs each issue 64 bulk reductions; here two CTAs, one each. The source block is written by generic stores, then fence.proxy.async.shared::cta (the record's issuer does the same). 0x3F800000 is 1.0, 0x40000000 is 2.0.
-expect bad
+expect bad [race]
 grid 2
 decl .global .align 16 .f32 x[4];
 local .shared .align 16 .f32 s[4];

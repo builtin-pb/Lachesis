@@ -3,7 +3,7 @@ records PTX S:20834-20844, S:27085-27102 (fence state space), S:7343-7354 (proxy
 status PTX; HW+ on related routes (T430 B H, T1096 B)
 note The only change from bulk-completion-peer-global-proxy-fence.litmus is the peer fence's qualifier. The completion crosses into generic and the flag orders the generic handoff. The shared-only fence cannot cross back for the global source x, so the global async write and peer async read of x conflict without proxy-preserved order.
 note T430 shows the shared-only fence leaves global data stale on a different route. T1096 shows that a CTA-qualified window also excludes a peer's shared memory. T1446 a_main used the covering global fence; this one-qualifier substitution and its race expectation come from PTX.
-expect bad
+expect bad [race]
 grid 2
 decl .global .align 16 .u32 x[4];
 decl .global .u32 flag;

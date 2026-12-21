@@ -2,7 +2,7 @@ name A failed guarded atomic add followed by independent publication and exit
 records PTX S:5611-5614, S:7506-7533. Variant of lb-relaxed-gpu-load-feeds-misaligned-shared-store-two-ctas. No hardware run.
 status PTX
 note On x = 1 the atomic add is misaligned. D-UB can stop after publishing y and before exit. The peer copies y into x.
-expect bad
+expect bad [undefined]
 grid 2
 decl .global .u8 x;
 decl .global .u8 y;

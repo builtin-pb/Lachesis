@@ -4,7 +4,7 @@ status PTX
 note Thread 0 (CTA 0) stores 1 to p0, executes membar.gl and increments the counter by atom.global.inc.u32 with bound 2 (%nctaid.x); thread 1 (CTA 1) increments the counter and, when its inc returned 1, loads p0, with no fence between. The kernel corpus carries this as the negative variant of both last-arriver kernels.
 note Thread 0's membar.gl has no fence.sc to be ordered with in Fence-SC order, so it synchronizes with nothing that way (S:7270-7271); read as a release fence heading a release pattern with its inc (S:7157-7158), it would still need an acquire pattern in thread 1, and thread 1's relaxed inc is followed by no acquire operation or fence (S:7174-7186), so even reading thread 0's inc it orders nothing after it. The store and the load of p0 conflict, are weak, and are unordered in causality order: a data race (S:7116-7119). Bad.
 note Simplifications as in the twin: one u32 word, the constant 1, thread 1's own partial and the CTA-wide broadcast of the last flag dropped.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 p0;
 decl .global .u32 count;

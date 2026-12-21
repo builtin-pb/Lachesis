@@ -1,0 +1,24 @@
+name bar's bar.red.and example: setp p then bar.cta.red.and.pred r3,1,p gives r3 = AND(p) over all threads of the CTA; a thread whose own p is true still gets false when another warp's p is false
+records PTX S:26803-26805 (the example), S:26724-26732 (barrier.red combines the c predicate of all threads in the CTA; .and is all-threads-True; the result is written to every waiting thread)
+status PTX
+note PTX: "bar.cta.red.and.pred r3,1,p; // r3=AND(p) forall threads in CTA" (S:26805); ".and and .or indicate if all the threads had a True predicate" (S:26730-26732).
+note Simplifications: two participants, lane 0 of warp 0 (r1 == r2, p true) and lane 0 of warp 1 (r1 != r2, p false), block 64, the other lanes not launched (Tools/Runner.lean). PTX's p and r3 become %p0 and %p1; thread 0 stores selp(1, 0, %p1) to the global out.
+note Outcome: out = 1, thread 0 receiving true.
+expect forbidden
+program clean
+note Program clean (PTX): both threads reach the same barrier with the same operation; no memory location is shared but out, written by thread 0 alone.
+block 64
+decl .global .u32 out;
+thread 0 0
+  mov.u32 %r1, 5;
+  mov.u32 %r2, 5;
+  setp.eq.u32 %p0, %r1, %r2;
+  bar.cta.red.and.pred %p1, 1, %p0;
+  selp.u32 %r3, 1, 0, %p1;
+  st.global.u32 [out], %r3;
+thread 0 32
+  mov.u32 %r1, 5;
+  mov.u32 %r2, 6;
+  setp.eq.u32 %p0, %r1, %r2;
+  bar.cta.red.and.pred %p1, 1, %p0;
+final out = 1

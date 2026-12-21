@@ -1,0 +1,38 @@
+# Round 7's originals (gentc.py's stasync class) by shape, the destination's wait, the restricted acquire, and prefix (mp) or loader (reuse), with their verdicts (evtchk --full --time 60 at b7f09493dd; sacls.py)
+6 mp	(default)	-	none	clean
+6 mp	(default)	-	sg	bad [race]
+4 mp	(default)	-	srr	bad [race]
+2 mp	(default)	racq	srr	clean
+11 mp	.acquire.cluster	-	none	clean
+8 mp	.acquire.cluster	-	sg	bad [race]
+15 mp	.acquire.cluster	-	srr	clean
+7 mp	.acquire.cluster	racq	none	clean
+3 mp	.acquire.cluster	racq	sg	bad [race]
+3 mp	.acquire.cluster	racq	srr	clean
+4 mp	.acquire.cta	-	none	clean
+6 mp	.acquire.cta	-	sg	bad [race]
+4 mp	.acquire.cta	-	srr	bad [race]
+4 mp	.acquire.cta	racq	none	clean
+2 mp	.acquire.cta	racq	srr	clean
+2 mp	.relaxed.cluster	-	none	bad [race]
+1 mp	.relaxed.cluster	-	sg	bad [race]
+3 mp	.relaxed.cluster	-	srr	bad [race]
+19 mp	.relaxed.cluster	racq	none	clean
+19 mp	.relaxed.cluster	racq	sg	bad [race]
+24 mp	.relaxed.cluster	racq	srr	no fault found
+3 reuse	(default)	-	issuer loads	bad [race]
+9 reuse	(default)	-	warp 1 loads	bad [race]
+2 reuse	(default)	racq	issuer loads	bad [race]
+1 reuse	(default)	racq	warp 1 loads	bad [race]
+21 reuse	.acquire.cluster	-	issuer loads	bad [race]
+21 reuse	.acquire.cluster	-	warp 1 loads	bad [race]
+2 reuse	.acquire.cluster	racq	issuer loads	bad [race]
+6 reuse	.acquire.cluster	racq	warp 1 loads	bad [race]
+3 reuse	.acquire.cta	-	issuer loads	bad [race]
+11 reuse	.acquire.cta	-	warp 1 loads	bad [race]
+1 reuse	.acquire.cta	racq	issuer loads	bad [race]
+3 reuse	.acquire.cta	racq	warp 1 loads	bad [race]
+8 reuse	.relaxed.cluster	-	issuer loads	bad [race]
+5 reuse	.relaxed.cluster	-	warp 1 loads	bad [race]
+15 reuse	.relaxed.cluster	racq	issuer loads	bad [race]
+36 reuse	.relaxed.cluster	racq	warp 1 loads	bad [race]

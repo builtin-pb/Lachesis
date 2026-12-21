@@ -4,7 +4,7 @@ status PTX racy
 note Two representative lanes, lane 0 of warps 0 and 1, as in the twin, but warp 1 deallocates before it polls a. Warp 0's weak address store and warp 1's relaxed poll of a conflict and are not ordered: a data race.
 note Outcome: out is 0, the address of a 512-column grant, read by the poll.
 note Warp 1 releases flag after its tcgen05.dealloc so warp 0's grant is ordered after warp 1's free (D-AB) and the weak address store against the relaxed poll is the only fault.
-expect bad
+expect bad [race]
 block 64
 decl .global .u32 flag;
 decl .global .u32 out[1] = {2};

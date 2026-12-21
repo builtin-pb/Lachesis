@@ -3,6 +3,7 @@ import Proofs.Kit.Step
 import Proofs.Kit.FaultReach
 import Proofs.Kit.Walk
 import Proofs.Kit.Param
+import Proofs.Kit.Protocol.Prefix
 
 /-!
 # Holding a publication behind a weak poll
@@ -371,7 +372,7 @@ theorem no_hang : ¬program.Hangs := by
     have eg : G.ev w.val = .own t0 (t0,2) 0 (st Y 1) := by rw [←hp.1 w,ew]; rfl
     apply atR.1
     apply closed _ _ w.property
-    exact .inl ⟨.inl atR.2.1,(hx.access_order er eg (.inl (by decide))).1,
+    exact .inl ⟨.inl atR.2.1,(hx.upTo.order er eg (.inl (by decide))),
       .inr ⟨.inl (by rw [Exec.Writes,Exec.acc?,eg]; rfl),
         .inr (.inr (by rw [Exec.strong,Exec.scope?,Exec.acc?,eg]; rfl))⟩⟩
   have noY : m = 0 := by
@@ -410,7 +411,7 @@ theorem no_hang : ¬program.Hangs := by
       rw [←eq,List.getElem?_append_left (by omega)]
     simp [ownAt,first 0 (by decide),first 1 (by decide)]; exact ⟨rfl,rfl⟩
   obtain ⟨u,eu⟩ := hx.own_event inputs.1
-  have du := atR.2.2 u (hx.access_order eu er (.inl (by decide))).1
+  have du := atR.2.2 u (hx.upTo.order eu er (.inl (by decide)))
   have noX : n = 0 := by
     refine from_zero ha (done du eu) (by rw [upto.space]; native_decide) ?_ lx
     intro w wr mem
@@ -421,7 +422,7 @@ theorem no_hang : ¬program.Hangs := by
     · exact (outside.2.2 mem).elim
     · rw [Exec.fp,Exec.wv,Exec.acc?,he,noY]; exact ⟨rfl,rfl⟩
   obtain ⟨p,ep⟩ := hx.own_event inputs.2
-  have dp := atR.2.2 p (hx.access_order ep er (.inr ⟨rfl,by decide⟩)).1
+  have dp := atR.2.2 p (hx.upTo.order ep er (.inr ⟨rfl,by decide⟩))
   have bad := blocked r atR
   have nf : G.grant? r = none := by rw [Exec.grant?,er]; rfl
   have fp : G.fp r = Z := by rw [Exec.fp,er]; rfl

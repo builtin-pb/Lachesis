@@ -83,7 +83,7 @@ theorem sqrt_zero (h : Holds .sqrt true [x] w) (hf : (f32.ex false x).fin = true
     exact Nat.cast_eq_zero.mp ((mul_eq_zero.mp hh).resolve_right (by positivity))
   subst n
   have hw : w = f32.sign s := by
-    simpa [Holds,he,Fn.special,Ex.pos,Ex.sqrt,Fmt.round] using h.2
+    simpa [Holds,he,Fn.special,Ex.pos,Ex.sqrt,Fmt.round,show f32.low = 0 from rfl] using h.2
   have hs : f32.ex false (f32.sign s) = .num s 0 1 (-149) := by cases s <;> decide +kernel
   rw [hw,real32,hs]
   simp [Ex.fin,Ex.toRat]

@@ -6,7 +6,7 @@ note Twin of tcgen05/alloc-handoff-completed-st-before-next-grant-store with war
 note Outcome: out is 5, the pending store landing after B's. The program is bad over all its runs; the outcome was never observed (T1470).
 note Placement kept: one CTA, warp 0 (A) and warp 4 (B), both in lane quarter 0, every tcgen05 instruction by the whole warp, 512-column grants (T1470's f0). Simplified: the record sequences B's alloc after a relaxed shared flag A raises after its free (FREED), since the literal shape, B blocked in alloc while A frees, traps in ptxas 13.3's allocation-record bookkeeping (T1470); the relaxed flag adds no PTX order, so this file keeps I15d's literal shape. The trials, floods, backlog accesses and B's second readback are dropped.
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
-expect bad
+expect bad [race]
 block 160
 decl .global .u32 out;
 local .shared .align 4 .b32 slot0;

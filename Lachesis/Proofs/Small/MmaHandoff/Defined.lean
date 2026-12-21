@@ -229,11 +229,12 @@ theorem tail_line (th : Th fill out) {z z' : TState Reg} {r : StepOut Loc}
     simp [KLaunch.env, Front.threadEnv, Fixed, ta4]
   rcases hl with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> interval_cases k
   · -- line 19, `tcgen05.ld`
-    obtain ⟨⟨mt, cs⟩, hv⟩ := valid_line (i := .tcLd .s32x32b [9] (.reg 7) 0 0) (by rw [hcode, hpc]; rfl) hv
+    obtain ⟨⟨mt, cs⟩, hv⟩ := valid_line (i := .tcLd .s32x32b false [9] (.reg 7) 0 0) (by rw [hcode, hpc]; rfl) hv
     obtain ⟨a', -, ls, hls, hcs1, -, hv⟩ := tcLdStep_cases hv
     have hcl := tcCells_cells hls
-    simp only [List.length_singleton] at hcs1
+    simp only [tcCells_length hls, List.length_singleton, Bool.false_eq_true, ↓reduceIte, mul_one] at hcs1
     obtain ⟨⟨x, mm⟩, rfl⟩ := List.length_eq_one_iff.1 hcs1
+    simp only [tcPack, List.map_cons, List.map_nil] at hv
     have hu : ∀ us ∈ [(ls.zip [(x, mm)]).map fun (l, v, _) =>
         (⟨[l], .read .weak (.feed .tmem) v⟩ : Access Loc Nat .unit)], ∀ b ∈ us, ∀ l ∈ b.fp,
         l ≠ ((launch fill out).env d th.1 th.2).bar 0 ∧ (b.op.writes = true → ¬Fixed l) := by

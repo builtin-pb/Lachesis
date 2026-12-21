@@ -3,7 +3,7 @@ records T375; hardware/index/proxies-global.md:14; ledger RS-B17 (a cross-proxy 
 status HW+ B H (5-24% under a store flood)
 note Census I10. Pair: the fence only. The converse crossing, an async write read generically after its observed completion, needs no fence (I8a). The store flood is dropped. Kernel: K:c70-blackwell-gemm:3125-3136 (st.shared, fence.proxy.async.shared::cta, bar.sync, TMA store), K:c92-moe-grouped-gemm:2279.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): in every run the generic st.global to x and the bulk copy's async-proxy read of x conflict, are not morally strong (different proxies, S:7097-7108) and, with no proxy fence, are not in proxy-preserved causality order (S:7343-7354, S:20837-20839): a data race (S:7116-7119).
 block 1
 decl .global .align 16 .u32 x[4];

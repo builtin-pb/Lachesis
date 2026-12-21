@@ -65,7 +65,7 @@ theorem mapOfBits_set {n : Nat} {m : Tmap} {f : MapField} {v : Nat} (h : mapOfBi
       (by_cases hi : i + 1 < bits n 64 8 <;>
         [obtain ⟨y, hy, e⟩ := hB (120 + 96 * (i + 1)) 64 (by omega); obtain ⟨y, hy, e⟩ := hB 1024 0 (by omega)])] <;>
     refine ⟨y, hy, ?_⟩ <;>
-    simp (disch := omega) [mapOfBits, e, hr, guard, Tmap.set] <;>
+    simp (disch := omega) [mapOfBits, e, hr, guard, Tmap.set, ite_eq_right] <;>
     first
     | intro j h1; simp (disch := omega) [e]
     | refine List.ext_getElem (by simp) fun j h1 _ => ?_

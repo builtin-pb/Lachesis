@@ -206,9 +206,10 @@ private theorem address_digits_eq {m : Tmap} {a0 : Axis} {lhs rhs : Fin m.axes.l
       (List.pairwise_mergeSort (le := fun i j => decide ((axis j).stride ≤ (axis i).stride))
         (by intro i j k; simp only [decide_eq_true_eq]; omega)
         (by intro i j; simp only [Bool.or_eq_true, decide_eq_true_eq]; omega) active)
-  have hwidth (j : Fin m.axes.length) : a0.stride ≤ (axis j).stride := by
+  have hwidth (j : Fin m.axes.length) (hj' : j ∈ ordered) : a0.stride ≤ (axis j).stride := by
     have hj : axis j ∈ m.axes := List.getElem_mem _
-    have hpos : 0 < (axis j).stride := (of_decide_eq_true (List.all_eq_true.mp hm.2.1 _ hj)).1
+    have hpos : 0 < (axis j).stride :=
+      (of_decide_eq_true (List.all_eq_true.mp hm.2.1 _ hj)).1 ((hactive j).mp hj')
     have hhead : a0 ∈ m.axes.head? := by simp [ha0]
     rw [List.eq_cons_of_mem_head? hhead, List.mem_cons] at hj
     rcases hj with hj | hj
@@ -219,7 +220,7 @@ private theorem address_digits_eq {m : Tmap} {a0 : Axis} {lhs rhs : Fin m.axes.l
     refine (hsym.and horder).imp_of_mem (fun {i j} hi _ h => ?_)
     rcases h with ⟨h | h, horder⟩
     · have hpos : 0 < a0.stride := by omega
-      have hlt := Nat.mul_lt_mul_of_pos_right ((hactive i).mp hi) (Nat.lt_of_lt_of_le hpos (hwidth i))
+      have hlt := Nat.mul_lt_mul_of_pos_right ((hactive i).mp hi) (Nat.lt_of_lt_of_le hpos (hwidth i hi))
       simp only [Nat.one_mul] at hlt
       omega
     · exact h
@@ -231,8 +232,8 @@ private theorem address_digits_eq {m : Tmap} {a0 : Axis} {lhs rhs : Fin m.axes.l
       (ordered.map fun i => rhs i * (axis i).stride).sum + c := by
     rw [hsum lhs hl, hsum rhs hr]
     exact heq
-  obtain ⟨hd, hbyte⟩ := digits_eq (fun j _ => hb.trans_le (hwidth j))
-    (fun j _ => hc.trans_le (hwidth j)) (fun j _ => hl j) (fun j _ => hr j) hnest hordered
+  obtain ⟨hd, hbyte⟩ := digits_eq (fun j hj => hb.trans_le (hwidth j hj))
+    (fun j hj => hc.trans_le (hwidth j hj)) (fun j _ => hl j) (fun j _ => hr j) hnest hordered
   refine ⟨funext fun j => ?_, hbyte⟩
   by_cases hj : j ∈ ordered
   · exact hd j hj

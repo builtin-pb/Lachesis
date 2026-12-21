@@ -2,7 +2,7 @@ name cp.async.mbarrier.arrive.noinc tracks only prior cp.async copies of the thr
 records PTX S:29751-29754 (arrive-on is triggered upon completion of all prior cp.async operations initiated by the executing thread), S:7236-7239, S:7116-7119
 status PTX racy
 note Refutes attaching a thread's later cp.async to an already-issued cp.async.mbarrier.arrive.
-expect bad
+expect bad [race]
 block 64
 decl .global .align 4 .u32 src = 1;
 local .shared .align 8 .b64 bar;

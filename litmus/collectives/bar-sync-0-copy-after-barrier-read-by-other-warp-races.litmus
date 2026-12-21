@@ -3,7 +3,7 @@ records flashinfer-ai/flashinfer#6222 and sgl-project/sglang#43030 (one defect i
 status PTX racy · the reports: Compute Sanitizer racecheck (A100) reports the read-after-write hazard in every configuration and, under its schedule, wrong expert ids in 11 of 18 launches; no wrong output seen at native speed (4.1 million launches)
 note The kernel's tail: the existing __syncthreads() (bar.sync 0) publishes scan_buf; thread tid < num_experts stores prefix[tid] = scan_buf[tid]; then every thread loads prefix[mid] in a binary search. Lane 0 stands for the writer of prefix[mid], lane 32 (warp 1) for a searching thread in another warp (the reports launch 1024-thread blocks, so writer and searcher are mostly in different warps). Lane 0's store follows its bar.sync in program order, as lane 32's load does; nothing orders them. They conflict, are weak and unordered: a data race (S:7116-7119). Bad. The outcome shown: the search reads the old 0, not the copied 5.
 note Simplifications: one word each for scan_buf and prefix, one searching load for the binary search; lane 32 stores scan_buf (the scan's result, written by other threads in the kernel) and an old 0 into prefix before the barrier, so the only fault left is the race the reports name (the kernel's prefix is never written before the copy, which D-LO would fault separately, the reports' "holds no defined value"); warp 0's lanes 1-31 and the second block are unlisted, so not launched (Tools/Runner.lean's format doc), as collectives/bar-sync-0-lane-1-store-seen-by-other-warp does. Every listed thread runs one body, so all meet at the same bar.sync 0 (S:26734-26737), as __syncthreads() compiles.
-expect bad
+expect bad [race]
 block 33
 local .shared .align 4 .u32 scan_buf;
 local .shared .align 4 .u32 prefix;

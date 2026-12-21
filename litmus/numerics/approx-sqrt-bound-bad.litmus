@@ -3,7 +3,7 @@ records PTX S:12878-12880, S:46405
 status PTX
 note The word 0x40000001 is 2 + 2^-22, at relative error 2^-23, so the allowed error can reach the trap that aborts execution.
 expect unseen
-program bad
+program bad [undefined]
 thread 0 0
   mov.b32 %f1, 0x40800000;
   sqrt.approx.f32 %f2, %f1;

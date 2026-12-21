@@ -2,7 +2,7 @@ name Bulk cp.async.bulk.commit_group and cp.async.bulk.wait_group 0 do not commi
 records PTX S:23033-23041 (cp.async.bulk.commit_group batches only bulk_group operations), S:20981-20984, S:7116-7119
 status PTX racy
 note Refutes merging non-bulk cp.async into bulk async-groups.
-expect bad
+expect bad [race]
 decl .global .align 4 .u32 src = 1;
 local .shared .align 4 .u32 stage;
 thread 0 0

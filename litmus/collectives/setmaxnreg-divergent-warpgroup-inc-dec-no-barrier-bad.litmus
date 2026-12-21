@@ -3,7 +3,7 @@ records PTX S:46444-46519, S:7116-7119; Instr.setmaxnreg (Model/Syntax.lean: a m
 status PTX racy (S:7116-7119) and undefined (S:46453-46457); no machine run (neighbour of collectives/setmaxnreg-divergent-warpgroup-inc-dec-barrier-bad)
 note Identical to collectives/setmaxnreg-divergent-warpgroup-inc-dec-barrier-bad except bar.sync 0 is omitted. Because setmaxnreg.{inc,dec}.sync.aligned neither waits across warps nor orders shared memory (Instr.setmaxnreg), warp 0's store to [x] and warp 1's load from [x] race; the two lines in one warpgroup are undefined too (bad [race, invalid, leak]): a program PTX clearly calls undefined is bad, harm shown or not (approved).
 note The kernel's register count at entry is given by directive .maxnreg 128, as in the kernels that use setmaxnreg; without it ptxas ignores every setmaxnreg ("(C7508) ... 'setmaxnreg' ignored; unable to determine register count at entry"), and PTX says it may then have no effect (S:46466-46467).
-expect bad
+expect bad [race, invalid, leak]
 block 64
 directive .maxnreg 128
 decl .global .u32 out;

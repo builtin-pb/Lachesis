@@ -1,0 +1,29 @@
+name PTX's asynchronous operations: a bulk copy's complete-tx does not carry the issuing thread's earlier store, so a waiter released only by it may read the stale data
+records PTX S:7225-7245
+status PTX
+note PTX: "The implicit mbarrier complete-tx operation that is part of all variants of cp.async.bulk and cp.reduce.async.bulk instructions is ordered only with respect to the memory operations performed by the same asynchronous instruction, and in particular it does not transitively establish ordering with respect to prior instructions from the issuing thread." (S:7240-7244).
+note Smallest program realizing it: thread 0 initializes an mbarrier of count 1 and, after a barrier.sync thread 32 meets, arms it with its release arrive.expect_tx first, then stores data and issues a 16-byte bulk copy whose complete-tx completes the phase. Thread 32's acquiring wait loop is ordered after the arrive (before the store) and the complete-tx only. The copy's source is a .global array of zeros.
+note Program bad (PTX): nothing orders thread 0's data store before thread 32's load: a data race (S:7116-7119); the stale value is allowed.
+expect allowed
+program bad [race]
+block 64
+decl .global .u32 data;
+decl .global .u32 out;
+decl .global .align 16 .b8 src[16];
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 dst[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [bar], 16;
+  st.global.u32 [data], 1;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dst], [src], 16, [bar];
+thread 0 32
+  barrier.sync 0;
+  L:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra L;
+  ld.global.u32 %r1, [data];
+  st.global.u32 [out], %r1;
+values 1
+final out = 0

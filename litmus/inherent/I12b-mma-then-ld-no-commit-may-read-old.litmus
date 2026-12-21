@@ -6,7 +6,7 @@ note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes 
 note The initial full-warp sentinel store is complete and crosses a fenced CTA barrier before lane 0 issues the MMA into those columns.
 note Ledger tc7's HW B names no record of an MMA's D write before the same warp's tcgen05.ld; allowed rests on PTX's race (program bad) and on tc7's copy-write rows until one does.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): an MMA's D write and the warp's later tcgen05.ld are no pipelined pair (S:41163-41197) and asynchronous tcgen05 operations are not otherwise ordered (S:41114-41115); with no commit or wait between them, in every run the load races with the MMA's write to lane 0, column 0 (S:7116-7119).
 block 32
 decl .global .u32 out;

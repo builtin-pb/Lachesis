@@ -35,8 +35,8 @@ include H
 private theorem Context.arrive {b n m a : Nat} (same : t.1 = t'.1)
     (hx : Routing.Site w f t p (.arrive b n a)) (hy : Routing.Site w f t' q (.wait b m))
     (hr : f.reached t' q) (hlt : n < m) : Link f G t p t' q := by
-  obtain ⟨-,x,y,h1,h2,-,ho,hs⟩ := H.flow.hand hy rfl hr same hx rfl hlt
-  obtain ⟨ha,hb,hc⟩ := Exec.Obs.path H.run.admitted ho hs
+  obtain ⟨-,x,y,h1,h2,-,ho,hs,ha,hc⟩ := H.flow.hand hy rfl hr same hx rfl hlt
+  have hb := Exec.Obs.path H.run.admitted ho hs
   exact ⟨x,y,0,1,h1,h2,hb,ha,hc⟩
 
 theorem Drain.publish (h : Drain w f G t i g u j e)

@@ -3,7 +3,7 @@ records PTX S:19571-19573
 status PTX
 note The operand is 2^64 - 2^40 + 2^32: added to a generic shared window at 2^40 without a check, it wraps modulo 2^64 to 2^32, where the model places the first global.
 note Program bad (PTX S:19571-19573): for cvta with .shared "the address must belong to the space specified by ::cta or ::cluster sub-qualifier, otherwise the behavior is undefined".
-expect bad
+expect bad [undefined]
 block 1
 decl .global .u32 g = 99;
 decl .global .u32 y;

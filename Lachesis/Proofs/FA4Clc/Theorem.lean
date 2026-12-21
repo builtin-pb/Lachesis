@@ -59,7 +59,7 @@ unconverted f32 weights. On rows over budget, the two final words still exist un
 
 **What is trusted.** Lean's kernel, the model and front end (`Lachesis/trusted.txt`), Lean's compiler for
 the finite checks by `native_decide`, and the statement's own definitions, which are the specification to
-read: `text`, `Contract` and `realizable` (`Contract.lean`, `Statement.lean`); the output specification
+read: `text` and `Contract` (`Contract.lean`); the output specification
 (`Output/Statement.lean`), which reads FA4's `input`, `Values`, `κ`, `maxV`, `attnO`, `meanAbsV`, `attnL`,
 `Precision.bfloat` with `Precision.error`, `logError`, `Swizzled` and `CompleteExecution` in `.bf16` over the kept
 keys (`../FA4/Output/Statement.lean`); `Mapped` (`../FA4/Shape.lean`); `keyBlocks` (`../FA4/Schedule.lean`);
@@ -74,20 +74,18 @@ namespace Lachesis.FA4Clc
 open Front
 open Lachesis.Float (bf16)
 
-/-- The PTX decodes. For every launch its contract admits, no execution races, reads uninitialized
-memory, takes an undefined step, faults or hangs, and, where the kernel's tile copies read the maps the launch places
-(`Exist.PlacedMaps`), some complete run has an admitted execution. -/
-theorem causal :
-    ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ, Contract ℓ d →
-      (ℓ.prog d).Safe ∧ realizable ℓ d := by
+/-- **The kernel's claim** (`KernelClaim`): the PTX decodes and the contract admits a launch (`one`). For every launch
+it admits, no execution races, reads uninitialized memory, takes an undefined step, faults or hangs, and some complete
+run has an admitted execution. -/
+theorem causal : KernelClaim text Contract := by
   cases hd : decodeKernelText text with
   | error => have h := decodes; rw [hd] at h; cases h
-  | ok d => exact ⟨d,rfl,fun _ hc => ⟨safe hd hc,complete hd hc⟩⟩
+  | ok d => exact ⟨d,hd,⟨one,(contract_sat hd).1⟩,fun _ hc => ⟨safe hd hc,complete hd hc⟩⟩
 
 /-- All three grids admit a complete execution and satisfy the same safety guarantee. -/
 theorem examples :
-    ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ ∈ [one, two, three], (ℓ.prog d).Safe ∧ realizable ℓ d := by
-  obtain ⟨d,hd,all⟩ := causal
+    ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ ∈ [one, two, three], (ℓ.prog d).Safe ∧ Realizable (ℓ.prog d) := by
+  obtain ⟨d,hd,-,all⟩ := causal
   obtain ⟨a,b,c⟩ := contract_sat hd
   refine ⟨d,hd,fun ℓ mem => all ℓ ?_⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -111,10 +109,10 @@ column of the retained prefix, A is the weighted mean of |V| and M is the
 maximum of |V| floored at 2⁻¹⁰⁴. -/
 theorem causal_attention :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ, Contract ℓ d →
-      (ℓ.prog d).Safe ∧ realizable ℓ d ∧
+      (ℓ.prog d).Safe ∧ Realizable (ℓ.prog d) ∧
       (Shape ℓ d → FA4.Out.Values bf16 ℓ d → ∀ (E : Type) (X : Exec _ E),
         FA4.Out.CompleteExecution ℓ d X → X.Admitted → Within ℓ d X) := by
-  obtain ⟨d,hd,all⟩ := causal
+  obtain ⟨d,hd,-,all⟩ := causal
   refine ⟨d,hd,fun ℓ hc => ⟨(all ℓ hc).1,(all ℓ hc).2,?_⟩⟩
   exact Proof.output hd hc
 
@@ -127,7 +125,7 @@ theorem host_attention :
       n ≤ x.sk → x.sq + 128 ≤ n + 2^31 → x.nh ≤ 65535 → x.nb ≤ 65535 →
       0 < w → w*x.qBlocks < 2^32 →
       let ℓ := grouped x w n
-      (ℓ.prog d).Safe ∧ realizable ℓ d ∧
+      (ℓ.prog d).Safe ∧ Realizable (ℓ.prog d) ∧
       (FA4.Out.Values bf16 ℓ d → ∀ (E : Type) (X : Exec _ E),
         FA4.Out.CompleteExecution ℓ d X → X.Admitted → Within ℓ d X) := by
   obtain ⟨d,hd,all⟩ := causal_attention

@@ -4,8 +4,8 @@ status HW0 uncal. (the divergent relay put every MMA 96+ cycles after the last c
 note Two lanes of warp 0 (threads 0 and 1, sharing one code body for aligned warp sites): the warp allocates 32 Tensor Memory columns; lane 0 first primes all 128 lanes x 8 columns to 0 via an awaited tcgen05.cp + commit + try_wait + after-fence, then issues an unawaited tcgen05.cp.cta_group::1.128x256b copying f32 2.0 (0x40000000) into columns 0-7; after bar.warp.sync 0xffffffff (with no tcgen05.fence and no commit wait), lane 1 issues an accumulating M = 128, N = 8, K = 16 kind::f16 tcgen05.mma (idesc 0x08020010) reading columns 0-7 as C and writing D, and commits to bar1; both lanes wait on their commits, fence, load column 0 and deallocate.
 note Bad (PTX): PTX's pipelined tcgen05 pair list includes tcgen05.cp -> tcgen05.mma only for A and metadata reads (S:41183-41185), not C accumulator reads, and neither tcgen05.fence nor a commit wait orders lane 0's copy before lane 1's MMA (S:41255-41265), so the copy's write and the MMA's C read and D write conflict without causality order (S:7116-7119).
 note Simplification: two launched lanes in warp 0 (lanes 2-31 unlisted, so not launched; bar.warp.sync mask 0xffffffff synchronizes the launched lanes), N = 8 zero-stride 128-byte tiles, and one trial.
-expect bad
-program bad
+expect bad [race]
+program bad [race]
 block 2
 decl .global .u32 out;
 local .shared .align 1024 .b8 matrix[128];

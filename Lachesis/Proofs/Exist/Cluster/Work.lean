@@ -124,7 +124,7 @@ theorem tcCp {sh dd o sd vs}
   intro bs hb
   obtain ⟨⟨⟨b,_⟩,_⟩,hz,he⟩ := mapM_mem hu bs hb
   obtain ⟨_,hb',hq⟩ := List.mem_flatMap.mp (List.of_mem_zip hz).1
-  obtain ⟨_,_,⟨⟩⟩ := List.mem_map.mp hq
+  obtain ⟨_,hq,⟨⟩⟩ := List.mem_map.mp hq
   obtain ⟨_,side⟩ := sides _ hb'
   simp only [Option.bind_eq_some_iff,Option.some.injEq] at he
   obtain ⟨_,hs,_,hd,_,hm,rfl⟩ := he
@@ -137,7 +137,7 @@ theorem tcCp {sh dd o sd vs}
     obtain ⟨⟨w,n⟩,hs,he⟩ := Option.bind_eq_some_iff.mp he
     simpa [Layout.Data,side.shared _ w n hs] using (geo.bytes valid he).2.2 _ hy
   · obtain rfl := List.mem_singleton.mp he
-    obtain ⟨nd,data⟩ := side.unique hm (geo.span valid hd (by cases sh <;> decide) (by cases sh <;> decide))
+    obtain ⟨nd,data⟩ := side.unique hm (geo.cpCells valid hq hd)
     exact ⟨⟨_,fun l hl => (data l hl).data⟩,fun _ => nd⟩
 
 end Lachesis.Exist.Cluster

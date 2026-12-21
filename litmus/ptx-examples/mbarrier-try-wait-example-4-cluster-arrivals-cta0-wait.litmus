@@ -1,0 +1,37 @@
+name mbarrier.try_wait's Example 4: one CTA-0 thread initializes an mbarrier for all cluster threads, a cluster barrier follows, every cluster thread arrives .release.cluster on CTA 0's instance through mapa, and CTA 0's threads wait with try_wait.parity.acquire.cluster; a peer CTA's store before its remote arrive is visible after the wait
+records PTX S:30087-30108 (the example: "Synchronizing the CTA0 threads with cluster threads"), S:28713-28716 (one-way synchronization across CTAs: remote threads only arrive), S:29489-29500 and S:29940-29952 (.release.cluster arrive, .acquire.cluster wait)
+status PTX
+note PTX's comments: "// One thread from CTA0 executing the below initialization operation", "// Entire cluster executing the below arrive operation", "// Only CTA0 threads executing the below wait operation" (S:30094-30105).
+note Doubt: the example states the synchronization, not a payload; the store to the global x before CTA 1's arrive and CTA 0's load after its wait are added to observe the release-acquire ordering of the arrive and wait qualifiers (the memory model's patterns, S:29940-29942).
+note Simplifications: cluster of 2 CTAs, one thread each, so N = 2; p0 is %cluster_ctarank == 0; the "..." line is dropped. Outcome: CTA 0's load returns 0.
+expect forbidden
+program clean
+note Program clean (PTX): the cluster barrier (default .release/.acquire) orders the init before CTA 1's arrive (S:26921-26924); the .release.cluster arrive observed by the .acquire.cluster wait orders the store before the load.
+grid 2
+cluster 2
+decl .global .u32 x;
+local .shared .align 8 .b64 shMem;
+thread 0 0
+  cvta.shared.u64 %rd2, shMem;
+  mapa.u64 %rd3, %rd2, 0;
+  mov.u32 %r1, %cluster_ctarank;
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 mbarrier.init.shared::cta.b64 [shMem], 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mbarrier.arrive.release.cluster.b64 _, [%rd3];
+  waitLoop0:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p0, [shMem], 0;
+  @!%p0 bra waitLoop0;
+  ld.global.u32 %r0, [x];
+thread 1 0
+  cvta.shared.u64 %rd2, shMem;
+  mapa.u64 %rd3, %rd2, 0;
+  mov.u32 %r1, %cluster_ctarank;
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 mbarrier.init.shared::cta.b64 [shMem], 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  st.global.u32 [x], 1;
+  mbarrier.arrive.release.cluster.b64 _, [%rd3];
+reads 0 0

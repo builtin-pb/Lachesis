@@ -5,7 +5,7 @@ note Block 64 (warp 0 producer using cp.async + cp.async.mbarrier.arrive.noinc, 
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of warp 1 (PTX S:41560-41569, S:41891-41901, S:42083-42091).
 note Expectation bad (PTX): the cp.async fill is a weak generic-proxy write (S:20910-20911) and tcgen05.mma reads shared memory through the async proxy, which needs a fence.proxy.async to be ordered after generic writes (S:41414-41421); with no proxy fence on the consumer the two conflicting accesses are unordered, a data race (S:7115-7121); the bad run is the stale read.
 note The loading warp is warp 1, whose lanes of Tensor Memory are 32 to 63 (PTX S:41652-41676), so it loads from address + (32 << 16): row 32, which reads the same operand bytes as row 0, every core matrix aliasing one block.
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .u32 gsrc[4] = {0x00000038, 0, 0, 0};
 decl .global .u32 out;

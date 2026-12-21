@@ -3,7 +3,7 @@ records PTX S:3283-3288 (::cta: "the address belongs to the shared memory window
 status PTX
 note Rank 1's thread computes rank 0's address of w with mapa.shared::cluster and stores 2 there with st.shared::cta, whose address must lie in its own CTA's window; rank 0 reads w after a second cluster barrier. The store is undefined (the model: no step, bad [undefined]).
 note Twin (one change: st.shared::cluster) is judged clean. The same probe on ld.shared::cta, atom.shared::cta, cp.async's destination, ldmatrix, stmatrix, and a bulk store's or bulk reduction's .shared::cta source is judged bad [undefined] each, its own-address twin clean, at ccab04622 (progs/peer).
-expect bad
+expect bad [undefined]
 grid 2
 cluster 2
 block 32

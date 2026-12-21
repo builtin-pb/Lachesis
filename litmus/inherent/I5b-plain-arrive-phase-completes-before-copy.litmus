@@ -2,7 +2,7 @@ name a check I5b (arrival count and tx-count): a plain arrive (no expect_tx) the
 records PTX S:28987-28994 (tx-count zero: the arrive alone completes the phase), S:28949-28965 (the copy's complete-tx then lands on phase 1), S:7116-7119 (the load and the copy's write conflict, unordered); cf. mbarrier/bulk-copy-early-then-arrive-expect.litmus
 status PTX (racy)
 note Census I5. Pair: I5a's arrive carries expect_tx 16, I5b's does not; otherwise identical. The tile's first word holds a sentinel 5 (generic store, then fence.proxy.async.shared::cta); the copy writes src's zeros. Outcome: the load after the wait reads the sentinel 5. Kernel: K:c70-blackwell-gemm:739 (arrive.expect_tx 32768) and :780 (tensor copy completing on that barrier), consumer at :1466.
-expect bad
+expect bad [race]
 block 1
 decl .global .align 16 .b8 src[16];
 local .shared .align 8 .b64 bar;

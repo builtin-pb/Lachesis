@@ -5,7 +5,7 @@ note The reader primes x (`ld.global.ca`), then hands the writer a ready word (s
 note The record's `ld.global.ca` loads are plain `ld.global` here (a cache operator does not change memory consistency behavior, S:16856-16858).
 note Put back from T461b (b4/T461/test-b.cu): each CTA's zeroing of the word it polls (:38, which zeroes both words in each CTA; the other word of each CTA is never accessed), the release/acquire cluster round after it and before any remote access (:39–40), and the closing round after the round's accesses (:75–76); without them each poll may read its word's unknown initial value (S:6873–6876) and the reader's CTA may exit before the writer's remote flag store completes (S:1666–1669).
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the flag's st.release.cta and ld.acquire.cta are in different CTAs, so not morally strong (S:7099-7104), and do not synchronize (S:7278-7280); nothing else orders the writer's weak store of x before the reader's weak reload: they conflict and race (S:7116-7119).
 grid 2
 cluster 2

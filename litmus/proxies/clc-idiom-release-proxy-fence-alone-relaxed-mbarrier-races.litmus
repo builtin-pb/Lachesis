@@ -2,7 +2,7 @@ name PTX's CLC hand-back on mbarriers without the scheduler's restricted proxy a
 records T992 (with the acquire); hardware/index/proxies-clc.md:6 (PTX S:27104-27106)
 status PTX: a .release proxy fence synchronizes with an acquire sequence that contains a .acquire proxy fence (S:27104-27106); with no acquire proxy fence, no crossing orders the generic load before the async write, so the two race (S:7116-7119). No record of this arm.
 note Placement kept from litmus/proxies/clc-c70-bare-release-cta-remote-arrive-overtaken (T797's two-CTA clusters, grid 6: three clusters; rank 0's scheduler lane issues multicast try_cancel twice; rank 1's reader lane reads its copy of the first response and hands back by a remote arrive on rank 0's empty barrier; the record's closing cluster round kept). Outcome: the reader's truth reads return 2 and 4 and its measured load returns 4, the next response.
-expect bad
+expect bad [race]
 grid 6
 cluster 2
 local .shared .align 16 .b8 resp[16];

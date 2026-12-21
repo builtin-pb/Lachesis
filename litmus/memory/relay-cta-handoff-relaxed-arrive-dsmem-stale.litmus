@@ -6,7 +6,7 @@ note One probe round of T149 V6 (test.cu:120-168, 194-223): the reader's per-rou
 note The owning CTA initializes the shared data word to 0 and publishes it with a default (release) cluster arrive, as the records' harnesses initialize their words; a read of a never-written word would be a read of nothing (D82).
 note Put back T149's closing cluster round, run by every thread after its last access (b4/T149/test.cu:250–251, cluster_sync at :55–57, the same release/acquire round as its opening at :118, spelled as this file spells that opening); without it the owning CTA may exit before the peer's remote access completes, which PTX leaves to the program (S:1666–1669). The OVR/DONE exchange stays dropped, as the note above says. Both polls are the record's test_wait.parity loops (test.cu:78–82, called at :131, :168, :209).
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the relay's arrive on rank 1's barrier is relaxed with no release fence before it, so no release pattern meets the reader's acquire.cluster wait (S:7278-7280), and nothing else orders the writer's weak remote store before the reader's weak load: they conflict and race (S:7116-7119).
 grid 2
 block 2

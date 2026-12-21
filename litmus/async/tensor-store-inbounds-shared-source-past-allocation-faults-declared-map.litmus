@@ -4,7 +4,7 @@ status HW+ (fault) · B (faulted CUDA_ERROR_ILLEGAL_ADDRESS with Xid 43 and comp
 note Twin of async/tensor-store-inbounds-shared-source-past-allocation-faults with the map the launch gives, as T1439's driver-encoded maps are, and contrasting partner of async/tensor-store-oob-rows-nominal-shared-span-past-allocation-declared-map (T1440): sbuf is 128 bytes (offsets 0..127), gmap is a 2D u32 .param map over dst with dims {4, 1}, strides {16}, and box {4, 2}, and thread 0 issues cp.async.bulk.tensor.2d.global.shared::cta.bulk_group from [sbuf+128] to {0, 0}. Even the in-bounds row's shared source [sbuf+128..143] lies past sbuf's 128-byte allocation, so Env.copies locates no shared bytes there and the program is undefined.
 note Simplifications: T1439's 4,096-byte shared allocation, 32-u32 row width and 64 KiB / 233,472-byte / 16 MiB shared markers are scaled to a 128-byte .shared buffer sbuf and 4-u32 rows at [sbuf+128].
 note Source branch, commit 716c1d2753281229a665956556d9919ad755bf33.
-expect bad
+expect bad [undefined]
 decl .param .align 64 .b8 gmap[128];
 decl .global .align 128 .u32 dst[8];
 tensormap gmap = dst .u32 dims {4, 1} strides {16} box {4, 2} steps {1, 1} swizzle none

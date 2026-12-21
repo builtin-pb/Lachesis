@@ -4,7 +4,7 @@ status PTX: uniform-size data race (S:7116-7119); not run
 note Two warps perform racing weak 8-byte stores W1 = 0x0000000100000001 and W2 = 0x0000000200000002 to [x] before bar.sync 0, 64, after which warp 0 loads the low and high 32-bit words [x] and [x+4]. Program bad (PTX): the two weak stores conflict unordered before the barrier (S:7116-7119); no machine record tests this outcome (expect unseen, as in memory/b128-racing-stores-halves-from-two-writers-races).
 note Under PTX S:7375-7377 and S:7419-7427 racing weak writes are unrelated in coherence and lack single-copy atomicity; under D-TOT (Model/Model.lean, WF.co_total over whole-footprint Access writes), one 8-byte store follows the other in co and Exec.Causality forces both post-barrier u32 loads to read the coherence-later store, judging the program bad [race] with outcome forbidden (reads 0 2 1).
 expect unseen
-program bad
+program bad [race]
 block 64
 decl .global .u64 x = 0;
 thread 0 0

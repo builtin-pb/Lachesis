@@ -39,10 +39,10 @@ include H T in
 theorem Fill.sent (h : Fill d f G t b u j e) (hw : Label f t' p (.wait b.full m))
     (hr : f.reached t' p) (hc : t.1 = t'.1) (hlt : b.phase < m) : Received f G e t' p := by
   have hx := (b.loader h.tile h.loader h.winner h.box).1
-  obtain ⟨-,sg,r,⟨y,hy,hi,hs,-⟩,hy',-,ho,hs'⟩ :=
+  obtain ⟨-,sg,r,⟨y,hy,hi,hs,-⟩,hy',-,ho,hs',-,hf⟩ :=
     H.flow.hand hw rfl hr hc hx rfl hlt
   obtain rfl := h.single H T hy
-  obtain ⟨-,hp,hf⟩ := Exec.Obs.path H.admitted ho hs'
+  have hp := Exec.Obs.path H.admitted ho hs'
   exact ⟨r,1,hy',⟨sg,⟨h.payload.data.1,.inl ⟨⟨j,h.payload.issue.1,hi⟩,hs⟩⟩,hp⟩,.inl hf⟩
 
 include H in

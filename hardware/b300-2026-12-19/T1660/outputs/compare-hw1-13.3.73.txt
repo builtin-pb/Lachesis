@@ -1,0 +1,233 @@
+toolchain 13.3.73
+controls ctl.shr.s32:FAIL=138,differ=138,fired ctl.mul.hi.s64:FAIL=246,differ=246,fired ctl.bfe.s32:FAIL=148,differ=148,fired ctl.min.s16:FAIL=222,differ=222,fired ctl.setp.lt.s32:FAIL=207,differ=207,fired ctl.cvt.s32.s16:FAIL=123,differ=123,fired ctl.add.rn.f32:FAIL=111,differ=111,fired
+totals FAIL=1195 OPEN=612 PASS=126111 REFUSED=1154
+cvt.pack.sat.s8.s32.b32	pack	581	PASS=581
+cvt.pack.sat.u8.s32.b32	pack	581	PASS=581
+cvt.pack.sat.s4.s32.b32	pack	581	PASS=581
+cvt.pack.sat.u4.s32.b32	pack	581	PASS=581
+cvt.pack.sat.s2.s32.b32	pack	581	PASS=581
+cvt.pack.sat.u2.s32.b32	pack	581	PASS=581
+cvt.pack.sat.s16.s32	pack	581	PASS=581
+cvt.pack.sat.u16.s32	pack	581	PASS=581
+set.eq.u32.bf16x2	setx2	567	PASS=567
+set.eq.s32.bf16x2	setx2	567	PASS=567
+set.eq.bf16x2.bf16x2	setx2	567	PASS=567
+setp.eq.bf16x2	setx2	567	PASS=567
+set.ne.u32.bf16x2	setx2	567	PASS=567
+set.ne.s32.bf16x2	setx2	567	PASS=567
+set.ne.bf16x2.bf16x2	setx2	567	PASS=567
+setp.ne.bf16x2	setx2	567	PASS=567
+set.lt.u32.bf16x2	setx2	567	PASS=567
+set.lt.s32.bf16x2	setx2	567	PASS=567
+set.lt.bf16x2.bf16x2	setx2	567	PASS=567
+setp.lt.bf16x2	setx2	567	PASS=567
+set.le.u32.bf16x2	setx2	567	PASS=567
+set.le.s32.bf16x2	setx2	567	PASS=567
+set.le.bf16x2.bf16x2	setx2	567	PASS=567
+setp.le.bf16x2	setx2	567	PASS=567
+set.gt.u32.bf16x2	setx2	567	PASS=567
+set.gt.s32.bf16x2	setx2	567	PASS=567
+set.gt.bf16x2.bf16x2	setx2	567	PASS=567
+setp.gt.bf16x2	setx2	567	PASS=567
+set.ge.u32.bf16x2	setx2	567	PASS=567
+set.ge.s32.bf16x2	setx2	567	PASS=567
+set.ge.bf16x2.bf16x2	setx2	567	PASS=567
+setp.ge.bf16x2	setx2	567	PASS=567
+set.equ.u32.bf16x2	setx2	567	PASS=567
+set.equ.s32.bf16x2	setx2	567	PASS=567
+set.equ.bf16x2.bf16x2	setx2	567	PASS=567
+setp.equ.bf16x2	setx2	567	PASS=567
+set.neu.u32.bf16x2	setx2	567	PASS=567
+set.neu.s32.bf16x2	setx2	567	PASS=567
+set.neu.bf16x2.bf16x2	setx2	567	PASS=567
+setp.neu.bf16x2	setx2	567	PASS=567
+set.ltu.u32.bf16x2	setx2	567	PASS=567
+set.ltu.s32.bf16x2	setx2	567	PASS=567
+set.ltu.bf16x2.bf16x2	setx2	567	PASS=567
+setp.ltu.bf16x2	setx2	567	PASS=567
+set.leu.u32.bf16x2	setx2	567	PASS=567
+set.leu.s32.bf16x2	setx2	567	PASS=567
+set.leu.bf16x2.bf16x2	setx2	567	PASS=567
+setp.leu.bf16x2	setx2	567	PASS=567
+set.gtu.u32.bf16x2	setx2	567	PASS=567
+set.gtu.s32.bf16x2	setx2	567	PASS=567
+set.gtu.bf16x2.bf16x2	setx2	567	PASS=567
+setp.gtu.bf16x2	setx2	567	PASS=567
+set.geu.u32.bf16x2	setx2	567	PASS=567
+set.geu.s32.bf16x2	setx2	567	PASS=567
+set.geu.bf16x2.bf16x2	setx2	567	PASS=567
+setp.geu.bf16x2	setx2	567	PASS=567
+set.num.u32.bf16x2	setx2	567	PASS=567
+set.num.s32.bf16x2	setx2	567	PASS=567
+set.num.bf16x2.bf16x2	setx2	567	PASS=567
+setp.num.bf16x2	setx2	567	PASS=567
+set.nan.u32.bf16x2	setx2	567	PASS=567
+set.nan.s32.bf16x2	setx2	567	PASS=567
+set.nan.bf16x2.bf16x2	setx2	567	PASS=567
+setp.nan.bf16x2	setx2	567	PASS=567
+set.lt.and.s32.bf16x2	setx2	567	PASS=567
+set.equ.xor.bf16x2.bf16x2	setx2	567	PASS=567
+set.gt.or.u32.bf16x2	setx2	567	PASS=567
+setp.ltu.or.bf16x2	setx2	567	PASS=567
+set.eq.u32.f16x2	setx2	567	PASS=567
+set.eq.s32.f16x2	setx2	567	PASS=567
+set.eq.f16x2.f16x2	setx2	567	PASS=567
+setp.eq.f16x2	setx2	567	PASS=567
+set.eq.ftz.u32.f16x2	setx2	567	PASS=567
+set.eq.ftz.s32.f16x2	setx2	567	PASS=567
+set.eq.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.eq.ftz.f16x2	setx2	567	PASS=567
+set.ne.u32.f16x2	setx2	567	PASS=567
+set.ne.s32.f16x2	setx2	567	PASS=567
+set.ne.f16x2.f16x2	setx2	567	PASS=567
+setp.ne.f16x2	setx2	567	PASS=567
+set.ne.ftz.u32.f16x2	setx2	567	PASS=567
+set.ne.ftz.s32.f16x2	setx2	567	PASS=567
+set.ne.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.ne.ftz.f16x2	setx2	567	PASS=567
+set.lt.u32.f16x2	setx2	567	PASS=567
+set.lt.s32.f16x2	setx2	567	PASS=567
+set.lt.f16x2.f16x2	setx2	567	PASS=567
+setp.lt.f16x2	setx2	567	PASS=567
+set.lt.ftz.u32.f16x2	setx2	567	PASS=567
+set.lt.ftz.s32.f16x2	setx2	567	PASS=567
+set.lt.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.lt.ftz.f16x2	setx2	567	PASS=567
+set.le.u32.f16x2	setx2	567	PASS=567
+set.le.s32.f16x2	setx2	567	PASS=567
+set.le.f16x2.f16x2	setx2	567	PASS=567
+setp.le.f16x2	setx2	567	PASS=567
+set.le.ftz.u32.f16x2	setx2	567	PASS=567
+set.le.ftz.s32.f16x2	setx2	567	PASS=567
+set.le.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.le.ftz.f16x2	setx2	567	PASS=567
+set.gt.u32.f16x2	setx2	567	PASS=567
+set.gt.s32.f16x2	setx2	567	PASS=567
+set.gt.f16x2.f16x2	setx2	567	PASS=567
+setp.gt.f16x2	setx2	567	PASS=567
+set.gt.ftz.u32.f16x2	setx2	567	PASS=567
+set.gt.ftz.s32.f16x2	setx2	567	PASS=567
+set.gt.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.gt.ftz.f16x2	setx2	567	PASS=567
+set.ge.u32.f16x2	setx2	567	PASS=567
+set.ge.s32.f16x2	setx2	567	PASS=567
+set.ge.f16x2.f16x2	setx2	567	PASS=567
+setp.ge.f16x2	setx2	567	PASS=567
+set.ge.ftz.u32.f16x2	setx2	567	PASS=567
+set.ge.ftz.s32.f16x2	setx2	567	PASS=567
+set.ge.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.ge.ftz.f16x2	setx2	567	PASS=567
+set.equ.u32.f16x2	setx2	567	PASS=567
+set.equ.s32.f16x2	setx2	567	PASS=567
+set.equ.f16x2.f16x2	setx2	567	PASS=567
+setp.equ.f16x2	setx2	567	PASS=567
+set.equ.ftz.u32.f16x2	setx2	567	PASS=567
+set.equ.ftz.s32.f16x2	setx2	567	PASS=567
+set.equ.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.equ.ftz.f16x2	setx2	567	PASS=567
+set.neu.u32.f16x2	setx2	567	PASS=567
+set.neu.s32.f16x2	setx2	567	PASS=567
+set.neu.f16x2.f16x2	setx2	567	PASS=567
+setp.neu.f16x2	setx2	567	PASS=567
+set.neu.ftz.u32.f16x2	setx2	567	PASS=567
+set.neu.ftz.s32.f16x2	setx2	567	PASS=567
+set.neu.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.neu.ftz.f16x2	setx2	567	PASS=567
+set.ltu.u32.f16x2	setx2	567	PASS=567
+set.ltu.s32.f16x2	setx2	567	PASS=567
+set.ltu.f16x2.f16x2	setx2	567	PASS=567
+setp.ltu.f16x2	setx2	567	PASS=567
+set.ltu.ftz.u32.f16x2	setx2	567	PASS=567
+set.ltu.ftz.s32.f16x2	setx2	567	PASS=567
+set.ltu.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.ltu.ftz.f16x2	setx2	567	PASS=567
+set.leu.u32.f16x2	setx2	567	PASS=567
+set.leu.s32.f16x2	setx2	567	PASS=567
+set.leu.f16x2.f16x2	setx2	567	PASS=567
+setp.leu.f16x2	setx2	567	PASS=567
+set.leu.ftz.u32.f16x2	setx2	567	PASS=567
+set.leu.ftz.s32.f16x2	setx2	567	PASS=567
+set.leu.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.leu.ftz.f16x2	setx2	567	PASS=567
+set.gtu.u32.f16x2	setx2	567	PASS=567
+set.gtu.s32.f16x2	setx2	567	PASS=567
+set.gtu.f16x2.f16x2	setx2	567	PASS=567
+setp.gtu.f16x2	setx2	567	PASS=567
+set.gtu.ftz.u32.f16x2	setx2	567	PASS=567
+set.gtu.ftz.s32.f16x2	setx2	567	PASS=567
+set.gtu.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.gtu.ftz.f16x2	setx2	567	PASS=567
+set.geu.u32.f16x2	setx2	567	PASS=567
+set.geu.s32.f16x2	setx2	567	PASS=567
+set.geu.f16x2.f16x2	setx2	567	PASS=567
+setp.geu.f16x2	setx2	567	PASS=567
+set.geu.ftz.u32.f16x2	setx2	567	PASS=567
+set.geu.ftz.s32.f16x2	setx2	567	PASS=567
+set.geu.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.geu.ftz.f16x2	setx2	567	PASS=567
+set.num.u32.f16x2	setx2	567	PASS=567
+set.num.s32.f16x2	setx2	567	PASS=567
+set.num.f16x2.f16x2	setx2	567	PASS=567
+setp.num.f16x2	setx2	567	PASS=567
+set.num.ftz.u32.f16x2	setx2	567	PASS=567
+set.num.ftz.s32.f16x2	setx2	567	PASS=567
+set.num.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.num.ftz.f16x2	setx2	567	PASS=567
+set.nan.u32.f16x2	setx2	567	PASS=567
+set.nan.s32.f16x2	setx2	567	PASS=567
+set.nan.f16x2.f16x2	setx2	567	PASS=567
+setp.nan.f16x2	setx2	567	PASS=567
+set.nan.ftz.u32.f16x2	setx2	567	PASS=567
+set.nan.ftz.s32.f16x2	setx2	567	PASS=567
+set.nan.ftz.f16x2.f16x2	setx2	567	PASS=567
+setp.nan.ftz.f16x2	setx2	567	PASS=567
+set.lt.and.s32.f16x2	setx2	567	PASS=567
+set.equ.xor.f16x2.f16x2	setx2	567	PASS=567
+set.gt.or.u32.f16x2	setx2	567	PASS=567
+setp.ltu.or.f16x2	setx2	567	PASS=567
+cvt.rn.tf32.f32	tf32	577	OPEN=1 PASS=576
+cvt.rn.satfinite.tf32.f32	tf32	577	OPEN=1 PASS=576
+cvt.rn.relu.tf32.f32	tf32	577	PASS=577
+cvt.rn.satfinite.relu.tf32.f32	tf32	577	PASS=577
+cvt.rz.tf32.f32	tf32	577	OPEN=1 PASS=576
+cvt.rz.satfinite.tf32.f32	tf32	577	OPEN=1 PASS=576
+cvt.rz.relu.tf32.f32	tf32	577	PASS=577
+cvt.rz.satfinite.relu.tf32.f32	tf32	577	PASS=577
+cvt.rna.tf32.f32	tf32	577	REFUSED=577
+cvt.rna.satfinite.tf32.f32	tf32	577	REFUSED=577
+cvt.rn.scaled.bf16x2.e4m3x2	scaled	599	OPEN=32 PASS=567
+cvt.rn.relu.scaled.bf16x2.e4m3x2	scaled	599	PASS=599
+cvt.rn.satfinite.scaled.bf16x2.e4m3x2	scaled	599	OPEN=32 PASS=567
+cvt.rn.relu.satfinite.scaled.bf16x2.e4m3x2	scaled	599	PASS=599
+cvt.rn.bf16x2.e4m3x2	scaled	598	OPEN=3 PASS=595
+cvt.rn.scaled.bf16x2.e5m2x2	scaled	599	OPEN=43 PASS=556
+cvt.rn.relu.scaled.bf16x2.e5m2x2	scaled	599	PASS=599
+cvt.rn.satfinite.scaled.bf16x2.e5m2x2	scaled	599	OPEN=43 PASS=556
+cvt.rn.relu.satfinite.scaled.bf16x2.e5m2x2	scaled	599	PASS=599
+cvt.rn.bf16x2.e5m2x2	scaled	598	OPEN=13 PASS=585
+cvt.rn.scaled.bf16x2.e2m3x2	scaled	599	OPEN=32 PASS=567
+cvt.rn.relu.scaled.bf16x2.e2m3x2	scaled	599	PASS=599
+cvt.rn.satfinite.scaled.bf16x2.e2m3x2	scaled	599	OPEN=32 PASS=567
+cvt.rn.relu.satfinite.scaled.bf16x2.e2m3x2	scaled	599	PASS=599
+cvt.rn.bf16x2.e2m3x2	scaled	598	PASS=598
+cvt.rn.scaled.bf16x2.e3m2x2	scaled	599	OPEN=31 PASS=568
+cvt.rn.relu.scaled.bf16x2.e3m2x2	scaled	599	PASS=599
+cvt.rn.satfinite.scaled.bf16x2.e3m2x2	scaled	599	OPEN=31 PASS=568
+cvt.rn.relu.satfinite.scaled.bf16x2.e3m2x2	scaled	599	PASS=599
+cvt.rn.bf16x2.e3m2x2	scaled	598	PASS=598
+shr.s32	shr	527	PASS=527
+mul.hi.s64	mul.hi	543	PASS=543
+bfe.s32	bfe	555	PASS=555
+min.s16	min	503	PASS=503
+setp.lt.s32	setp	532	PASS=532
+cvt.s32.s16	cvt	242	PASS=242
+add.rn.f32	float	541	OPEN=158 PASS=383
+ctl.shr.s32	control	527	FAIL=138 PASS=389
+ctl.mul.hi.s64	control	543	FAIL=246 PASS=297
+ctl.bfe.s32	control	555	FAIL=148 PASS=407
+ctl.min.s16	control	503	FAIL=222 PASS=281
+ctl.setp.lt.s32	control	532	FAIL=207 PASS=325
+ctl.cvt.s32.s16	control	242	FAIL=123 PASS=119
+ctl.add.rn.f32	control	541	FAIL=111 OPEN=158 PASS=272
+FAIL rows (not controls): 0
+verdict agree

@@ -3,7 +3,7 @@ records `neg-phase` copy (`<work>/copies/neg-phase.ptx`, job-directory material 
 status PTX
 note The change: thread 1's parity and.b32 %r9, %r7, 1 is xor.b32 %r9, %r7, 1, so in rounds 0 and 1 it waits on full[s] at parity 1. On a fresh mbarrier parity 1 names the immediately preceding phase, complete (S:29895-29914; D-FP, T1411), so the wait passes before thread 0 arrives, and nothing orders thread 0's store to slot[s] before thread 1's load of it: they conflict, are weak and unrelated in causality order, a data race (S:7116-7119). The load may also read the slot's leftover contents (S:4177-4179). The fault it must show: race.
 note Everything else as in mbarrier/ring-kernel-two-rounds (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race]
 block 2
 decl .global .align 4 .u32 out[2];
 local .shared .align 8 .b8 full[16];

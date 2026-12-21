@@ -13,6 +13,8 @@ namespace Lachesis.Adam
 
 open Lachesis.Float Flow
 
+set_option maxRecDepth 2048
+
 structure Estimate (R : Type := ℝ) where
   value : R
   radius : R

@@ -2,7 +2,7 @@ name An mbarrier.arrive's returned state (implementation specific) compared with
 records PTX S:29480-29484 (the state's contents are implementation specific), S:7116-7119; D-TK (Model/Step.lean Phase.state: bit 63 the parity, the other bits the step's choice)
 status PTX
 note Thread 0 initializes M (count 2), arrives and keeps the returned state, and if its low 32 bits equal 7 stores z = 1; thread 1 (warp 1) stores z = 2. The state's other bits are unspecified (S:29482-29483; the model admits any), so the stores may race. Here 7 is computed (5 + 2), not written in the program, so the file gives it (`values 7`): the model calls the program bad [race]. Without that line the search, which tries the state's open bits only as a program value shifted by a byte or a program value (`Tools/Search.lean`, `choices`, the `.arrive` arm), says clean and does not mark the verdict open (`Found.opened`).
-expect bad
+expect bad [race]
 values 7
 block 64
 decl .global .u32 z;

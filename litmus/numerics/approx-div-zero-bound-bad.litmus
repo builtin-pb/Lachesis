@@ -3,7 +3,7 @@ records PTX S:12210-12213, S:46405
 status PTX
 note For |b| in [2^-126, 2^126] the maximum ulp error is 2 (S:12210-12213); here b = 2. The exact quotient is 0, and ulps count through zero with +0 and -0 one position (Model/Approx.lean Fmt.ord), so the word 0x80000002 (-2^-148) is two ulps below 0, inside the bound: the allowed error can reach the trap that aborts execution.
 expect unseen
-program bad
+program bad [undefined]
 thread 0 0
   mov.b32 %f1, 0x00000000;
   mov.b32 %f2, 0x40000000;

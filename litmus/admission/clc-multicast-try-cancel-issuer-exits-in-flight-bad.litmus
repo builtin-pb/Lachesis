@@ -2,7 +2,7 @@ name Multicast try_cancel issuer CTA exits while its own multicast response and 
 records PTX S:30367-30368; twin of admission/clc-multicast-try-cancel-issuer-waits-before-exit-clean.litmus; open-fault list item 22 (origin/, notes/open-faults.md)
 status PTX
 note PTX S:30367-30368 makes .multicast::cluster::all undefined if any CTA in the cluster is exited. Here CTA 0 issues the multicast request after the cluster barrier and exits immediately without waiting for its own copy of the multicast write/signal.
-expect bad
+expect bad [lifetime]
 grid 2
 cluster 2
 block 1

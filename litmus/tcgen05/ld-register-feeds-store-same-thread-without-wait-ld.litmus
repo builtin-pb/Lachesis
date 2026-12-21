@@ -1,0 +1,27 @@
+name PTX's canonical pattern 5 (register dependencies, same thread) without MMA: a tcgen05.ld into %r1, then a store of %r1 with no tcgen05.wait::ld between: the store writes the loaded value
+records PTX S:41398-41410 (pattern 5: "For tcgen05.ld, an intra-thread ordering through true register dependency will be respected regardless of the presence or absence of other forms of synchronization"; the example "tcgen05.ld %r1, ...; tcgen05.mma ..., %r1, ...;")
+status PTX
+note PTX's dependent instruction is a tcgen05.mma reading %r1; here st.global of %r1 depends on it. The pattern's further words, that the dependency orders no memory accesses and that wait::ld must be used against such hazards (S:41401-41405), are not tested: the store writes global memory, which the load does not touch.
+note Concretized: one thread (block 1) allocates all 512 columns (granted at column 0, so the address is the immediate 0) and runs tcgen05.fence::after_thread_sync before its first access (PTX and the model order the allocation before the thread's later tcgen05 instructions without it, S:41118-41121, `Exec.tcgen05`; D-TW, retired December 20, did not). Before the example, %r1 holds 9 and lane 0, column 0 holds 5 (tcgen05.st, completed by wait::st). Added after the example: wait::ld, the before-fence and the dealloc.
+note Outcome: out = 9, the store writing %r1's value from before the load.
+expect forbidden
+program clean
+note program clean (PTX): the cell's store completes before the load (S:42137-42138); the load completes before the before-fence and the dealloc (S:41118-41121, S:41464-41465); out has one writer.
+block 1
+decl .global .u32 out;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  mov.u32 %r5, 5;
+  mov.u32 %r1, 9;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r5};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r1}, [%r0];
+  st.global.u32 [out], %r1;
+  tcgen05.wait::ld.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+final out = 9
+values 0 5 9

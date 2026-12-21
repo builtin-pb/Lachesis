@@ -4,7 +4,7 @@ status HW+ · H only (B 0: 0 stale of 1,776,000 per flood row) · T066. PTX: the
 note The record's cluster rounds are barrier.cluster.arrive.release.aligned and wait.acquire.aligned after __syncwarp; here one thread per warp runs the non-aligned forms. The record's flood stores (warp 1, 0 to 128 per lane, before d) and its iteration loop are dropped; the record's opening round (after init) and its iteration's starting round (after the reader's arrive.expect_tx 16) are one cluster round here, after the arrive.expect_tx, and its closing round is kept; all 16 bytes of src are written before the round (the record writes src[w] = w); src's generic writes are published to the async proxy by fence.proxy.async.shared::cta before the round. The flag spin is shaped exiting at its first read (1), the wait loop at its first true answer.
 note Put back T066's zeroing of flag before the opening round (20261103b/T066/test.cu:56, before cluster_sync at :61): without it warp 0's one-shot acquire could take the 1 it is shaped to read from flag's unknown initial value (S:6873–6876) instead of warp 1's release. CTA 1's zeroing of dst (:55), which nothing here reads, is not kept.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): the copy's complete-tx is ordered only with the copy's own memory operations and not with prior instructions of the issuing thread (S:7240-7244), so CTA 1's acquiring wait receives nothing warp 0 acquired from warp 1's flag; warp 1's weak store of d and CTA 1's relaxed load are not morally strong (S:7099-7104), conflict and race (S:7116-7119).
 grid 2
 block 64

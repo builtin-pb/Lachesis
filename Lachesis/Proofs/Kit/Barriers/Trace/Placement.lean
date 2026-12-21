@@ -206,9 +206,8 @@ def Fenced (G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E) (e
 theorem reaches {c : Nat} {entry : BarId} (ha : G.Admitted) (ht : Fenced G entry)
     (hz : G.IsMbarInit z) (same : G.fp z = G.fp a)
     (obj : G.obj a) (path : G.BasePath z y) (atY : G.In y (.bar c entry))
-    (po : G.po y i) (read : G.Reads y) (use : G.mbUpdate a ∨ ∃ x ∈ G.acc? a, x.2.query)
+    (po : G.po y i) (read : G.Reads y) (plain : G.tcgen05 y = false) (use : G.mbUpdate a ∨ ∃ x ∈ G.acc? a, x.2.query)
     (next : a = i ∨ G.issueOf a = some i) : G.Cause z a := by
-  have plain := (Exec.IsMemOp.plain (G := G) (x := y) (.inl read)).1
   have ordinary (hi : G.tcgen05 i = false) :=
     path.trans (Exec.CausalPo.ordinary po plain hi).base
   rcases next with rfl | issue
@@ -218,7 +217,16 @@ theorem reaches {c : Nat} {entry : BarId} (ha : G.Admitted) (ht : Fenced G entry
       | own => exact ⟨_,_,_,_,h⟩
       | _ => simp [Exec.po,h] at po
     have normal : G.tcgen05 a = false := by
-      cases o <;> simp [Exec.obj,Exec.acc?,he',Exec.tcgen05] at obj ⊢
+      rcases use with ⟨⟨_,_,hu⟩ | hu⟩ | ⟨x,hx,hq⟩
+      · exact Exec.tcgen05_upd rfl hu
+      · exact Exec.tcgen05_upd rfl hu
+      cases o with
+      | acc o =>
+        obtain ⟨_, op⟩ := o
+        simp only [Exec.acc?, he', Option.mem_def, Option.some.injEq] at hx
+        subst hx
+        cases op <;> simp_all [Exec.tcgen05, Op.query, Op.mapR]
+      | _ => simp [Exec.acc?, he'] at hx
     exact ha.base_cause (ordinary normal) (Exec.proxy_own he) (Exec.proxy_own he')
   refine .inr (.inr ⟨hz,obj,fun l => by rw [Exec.In,Exec.In,same],⟨i,issue,?_⟩⟩)
   cases ht' : G.tcgen05 i
@@ -254,11 +262,22 @@ theorem Layout.Accounts.modifies {e : E} (arr : (f.plan mode T).Arr w e) :
   exact ⟨_,(acc.update hx hk (cert.update hx hk) hs).modifies (Mode.upd_obj ..)⟩
 
 include acc cert in
+theorem Layout.Accounts.plain {e : E} (arr : (f.plan mode T).Arr w e) : G.tcgen05 e = false := by
+  obtain ⟨_,_,x,hx,_,_,hk,hs⟩ := arr
+  exact (acc.update hx hk (cert.update hx hk) hs).plain
+
+include acc cert in
+theorem Layout.Accounts.returns {e : E} (adm : G.Admitted) (wait : (f.plan mode T).Wait w e) :
+    ∃ c, Return G e c := by
+  obtain ⟨_,x,hx,_,_,hw,he⟩ := wait
+  rcases acc.test cert hx hw he with ⟨_,h⟩ | ⟨_,_,_,_,_,_,_,h⟩ <;> exact ⟨_,h.returns adm⟩
+
+include acc cert in
 theorem Layout.Accounts.read {e : E} (adm : G.Admitted)
     (use : (f.plan mode T).Arr w e ∨ (f.plan mode T).Wait w e) : G.Reads e := by
-  rcases use with arr | ⟨_,x,hx,_,_,hw,he⟩
+  rcases use with arr | wait
   · exact (acc.modifies cert arr).choose_spec.reads
-  rcases acc.test cert hx hw he with ⟨_,h⟩ | ⟨_,_,_,_,_,_,_,h⟩ <;> exact (h.returns adm).reads
+  exact (acc.returns cert adm wait).choose_spec.reads
 
 variable {p : J → Plan W E} {keep : W → Bool} {bytes : J → W → List I.Loc} {j : J}
 

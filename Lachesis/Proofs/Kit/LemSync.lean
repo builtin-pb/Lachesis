@@ -152,12 +152,12 @@ theorem mb_src (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 → G
       by_contra hne
       rcases hsrc w' l' hrf' with e | hw'A
       · subst w'
-        exact (h.atomicity i0 l' b hrf').2 w (hat w hwA) (.inr ⟨l,hrf⟩)
+        exact h.atomic hrf' (hat w hwA) (.inr ⟨l,hrf⟩)
           (h.co_of_cause hi0w hww ⟨l, (hbl l).1 hl, hwlI⟩ hne (hci w hwr hwl hwi))
       · have hw'l : G.In w' l := ((harr w' hw'A).2.2.2 l).2 ((hbl l).1 hl)
         rcases h.wf.co_total w w' hww (harr w' hw'A).2.1 ⟨l, hwlI, hw'l⟩ (Ne.symm hne) with hco | hco
-        · exact (h.atomicity w l b hrf).2 w' (hat w' hw'A) (.inr ⟨l',hrf'⟩) hco
-        · exact (h.atomicity w' l' b hrf').2 w (hat w hwA) (.inr ⟨l,hrf⟩) hco
+        · exact h.atomic hrf (hat w' hw'A) (.inr ⟨l',hrf'⟩) hco
+        · exact h.atomic hrf' (hat w hwA) (.inr ⟨l,hrf⟩) hco
 
 /-- **No update passes zero from above** (`Upd.mbStep`, D-TXP): where the updates `insert w S` sum to at least zero or
 each is at most zero, `S` leaves the tx-count at most zero or `w` keeps it at least zero. -/

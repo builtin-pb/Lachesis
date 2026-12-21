@@ -1,0 +1,221 @@
+cvt.pack.sat.s8.s32.b32	cvt.pack.sat.s8.s32.b32 %r5, %r1, %r2, %r3;	IMAD R7, R7, UR4, R0 ; I2IP.S8.S32.SAT R9, R0, R9, R6
+cvt.pack.sat.u8.s32.b32	cvt.pack.sat.u8.s32.b32 %r5, %r1, %r2, %r3;	IMAD R7, R7, UR4, R0 ; I2IP.U8.S32.SAT R9, R0, R9, R6
+cvt.pack.sat.s4.s32.b32	cvt.pack.sat.s4.s32.b32 %r5, %r1, %r2, %r3;	IMAD R7, R7, UR4, R0 ; I2IP.S4.S32.SAT R9, R0, R9, R6.24
+cvt.pack.sat.u4.s32.b32	cvt.pack.sat.u4.s32.b32 %r5, %r1, %r2, %r3;	IMAD R7, R7, UR4, R0 ; I2IP.U4.S32.SAT R9, R0, R9, R6.24
+cvt.pack.sat.s2.s32.b32	cvt.pack.sat.s2.s32.b32 %r5, %r1, %r2, %r3;	IMAD R7, R7, UR4, R0 ; I2IP.S2.S32.SAT R9, R0, R9, R6.28
+cvt.pack.sat.u2.s32.b32	cvt.pack.sat.u2.s32.b32 %r5, %r1, %r2, %r3;	IMAD R7, R7, UR4, R0 ; I2IP.U2.S32.SAT R9, R0, R9, R6.28
+cvt.pack.sat.s16.s32	cvt.pack.sat.s16.s32 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; I2IP.S16.S32.SAT R9, R0, R9, RZ
+cvt.pack.sat.u16.s32	cvt.pack.sat.u16.s32 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; I2IP.U16.S32.SAT R9, R0, R9, RZ
+set.eq.u32.bf16x2	set.eq.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.EQ.AND R9, R0, R9, PT
+set.eq.s32.bf16x2	set.eq.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.EQ.AND R9, R0, R9, PT
+set.eq.bf16x2.bf16x2	set.eq.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.EQ.AND R9, R0, R9, PT
+setp.eq.bf16x2	setp.eq.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.EQ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.ne.u32.bf16x2	set.ne.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.NE.AND R9, R0, R9, PT
+set.ne.s32.bf16x2	set.ne.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.NE.AND R9, R0, R9, PT
+set.ne.bf16x2.bf16x2	set.ne.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.NE.AND R9, R0, R9, PT
+setp.ne.bf16x2	setp.ne.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.NE.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.lt.u32.bf16x2	set.lt.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.LT.AND R9, R0, R9, PT
+set.lt.s32.bf16x2	set.lt.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.LT.AND R9, R0, R9, PT
+set.lt.bf16x2.bf16x2	set.lt.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.LT.AND R9, R0, R9, PT
+setp.lt.bf16x2	setp.lt.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.LT.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.le.u32.bf16x2	set.le.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.LE.AND R9, R0, R9, PT
+set.le.s32.bf16x2	set.le.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.LE.AND R9, R0, R9, PT
+set.le.bf16x2.bf16x2	set.le.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.LE.AND R9, R0, R9, PT
+setp.le.bf16x2	setp.le.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.LE.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.gt.u32.bf16x2	set.gt.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.GT.AND R9, R0, R9, PT
+set.gt.s32.bf16x2	set.gt.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.GT.AND R9, R0, R9, PT
+set.gt.bf16x2.bf16x2	set.gt.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.GT.AND R9, R0, R9, PT
+setp.gt.bf16x2	setp.gt.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.GT.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.ge.u32.bf16x2	set.ge.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.GE.AND R9, R0, R9, PT
+set.ge.s32.bf16x2	set.ge.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.GE.AND R9, R0, R9, PT
+set.ge.bf16x2.bf16x2	set.ge.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.GE.AND R9, R0, R9, PT
+setp.ge.bf16x2	setp.ge.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.GE.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.equ.u32.bf16x2	set.equ.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.EQU.AND R9, R0, R9, PT
+set.equ.s32.bf16x2	set.equ.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.EQU.AND R9, R0, R9, PT
+set.equ.bf16x2.bf16x2	set.equ.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.EQU.AND R9, R0, R9, PT
+setp.equ.bf16x2	setp.equ.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.EQU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.neu.u32.bf16x2	set.neu.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.NEU.AND R9, R0, R9, PT
+set.neu.s32.bf16x2	set.neu.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.NEU.AND R9, R0, R9, PT
+set.neu.bf16x2.bf16x2	set.neu.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.NEU.AND R9, R0, R9, PT
+setp.neu.bf16x2	setp.neu.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.NEU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.ltu.u32.bf16x2	set.ltu.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.LTU.AND R9, R0, R9, PT
+set.ltu.s32.bf16x2	set.ltu.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.LTU.AND R9, R0, R9, PT
+set.ltu.bf16x2.bf16x2	set.ltu.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.LTU.AND R9, R0, R9, PT
+setp.ltu.bf16x2	setp.ltu.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.LTU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.leu.u32.bf16x2	set.leu.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.LEU.AND R9, R0, R9, PT
+set.leu.s32.bf16x2	set.leu.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.LEU.AND R9, R0, R9, PT
+set.leu.bf16x2.bf16x2	set.leu.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.LEU.AND R9, R0, R9, PT
+setp.leu.bf16x2	setp.leu.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.LEU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.gtu.u32.bf16x2	set.gtu.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.GTU.AND R9, R0, R9, PT
+set.gtu.s32.bf16x2	set.gtu.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.GTU.AND R9, R0, R9, PT
+set.gtu.bf16x2.bf16x2	set.gtu.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.GTU.AND R9, R0, R9, PT
+setp.gtu.bf16x2	setp.gtu.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.GTU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.geu.u32.bf16x2	set.geu.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.GEU.AND R9, R0, R9, PT
+set.geu.s32.bf16x2	set.geu.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.GEU.AND R9, R0, R9, PT
+set.geu.bf16x2.bf16x2	set.geu.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.GEU.AND R9, R0, R9, PT
+setp.geu.bf16x2	setp.geu.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.GEU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.num.u32.bf16x2	set.num.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.NUM.AND R9, R0, R9, PT
+set.num.s32.bf16x2	set.num.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.NUM.AND R9, R0, R9, PT
+set.num.bf16x2.bf16x2	set.num.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.NUM.AND R9, R0, R9, PT
+setp.num.bf16x2	setp.num.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.NUM.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.nan.u32.bf16x2	set.nan.u32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.NAN.AND R9, R0, R9, PT
+set.nan.s32.bf16x2	set.nan.s32.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.NAN.AND R9, R0, R9, PT
+set.nan.bf16x2.bf16x2	set.nan.bf16x2.bf16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF16_V2.BF.NAN.AND R9, R0, R9, PT
+setp.nan.bf16x2	setp.nan.bf16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.BF16_V2.NAN.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.lt.and.s32.bf16x2	set.lt.and.s32.bf16x2 %r5, %r1, %r2, %p1;	IMAD R7, R7, UR4, R0 ; ISETP.NE.U32.AND P0, PT, R6, RZ, PT ; HSET2.BF16_V2.LT.AND R9, R0, R9, P0
+set.equ.xor.bf16x2.bf16x2	set.equ.xor.bf16x2.bf16x2 %r5, %r1, %r2, !%p1;	IMAD R7, R7, UR4, R0 ; ISETP.NE.U32.AND P0, PT, R6, RZ, PT ; HSET2.BF16_V2.BF.EQU.XOR R9, R0, R9, !P0
+set.gt.or.u32.bf16x2	set.gt.or.u32.bf16x2 %r5, %r1, %r2, %p1;	IMAD R7, R7, UR4, R0 ; ISETP.NE.U32.AND P0, PT, R6, RZ, PT ; HSET2.BF16_V2.GT.OR R9, R0, R9, P0
+setp.ltu.or.bf16x2	setp.ltu.or.bf16x2 %p5|%p6, %r1, %r2, !%p1;	IMAD R7, R7, UR4, R0 ; ISETP.NE.U32.AND P0, PT, R6, RZ, PT ; HSETP2.BF16_V2.LTU.OR P0, P1, R0, R9, !P0 ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.eq.u32.f16x2	set.eq.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.EQ.AND R9, R0, R9, PT
+set.eq.s32.f16x2	set.eq.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.EQ.AND R9, R0, R9, PT
+set.eq.f16x2.f16x2	set.eq.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.EQ.AND R9, R0, R9, PT
+setp.eq.f16x2	setp.eq.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.EQ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.eq.ftz.u32.f16x2	set.eq.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.EQ.FTZ.AND R9, R0, R9, PT
+set.eq.ftz.s32.f16x2	set.eq.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.EQ.FTZ.AND R9, R0, R9, PT
+set.eq.ftz.f16x2.f16x2	set.eq.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.EQ.FTZ.AND R9, R0, R9, PT
+setp.eq.ftz.f16x2	setp.eq.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.EQ.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.ne.u32.f16x2	set.ne.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NE.AND R9, R0, R9, PT
+set.ne.s32.f16x2	set.ne.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NE.AND R9, R0, R9, PT
+set.ne.f16x2.f16x2	set.ne.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.NE.AND R9, R0, R9, PT
+setp.ne.f16x2	setp.ne.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.NE.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.ne.ftz.u32.f16x2	set.ne.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NE.FTZ.AND R9, R0, R9, PT
+set.ne.ftz.s32.f16x2	set.ne.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NE.FTZ.AND R9, R0, R9, PT
+set.ne.ftz.f16x2.f16x2	set.ne.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.NE.FTZ.AND R9, R0, R9, PT
+setp.ne.ftz.f16x2	setp.ne.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.NE.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.lt.u32.f16x2	set.lt.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LT.AND R9, R0, R9, PT
+set.lt.s32.f16x2	set.lt.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LT.AND R9, R0, R9, PT
+set.lt.f16x2.f16x2	set.lt.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.LT.AND R9, R0, R9, PT
+setp.lt.f16x2	setp.lt.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.LT.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.lt.ftz.u32.f16x2	set.lt.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LT.FTZ.AND R9, R0, R9, PT
+set.lt.ftz.s32.f16x2	set.lt.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LT.FTZ.AND R9, R0, R9, PT
+set.lt.ftz.f16x2.f16x2	set.lt.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.LT.FTZ.AND R9, R0, R9, PT
+setp.lt.ftz.f16x2	setp.lt.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.LT.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.le.u32.f16x2	set.le.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LE.AND R9, R0, R9, PT
+set.le.s32.f16x2	set.le.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LE.AND R9, R0, R9, PT
+set.le.f16x2.f16x2	set.le.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.LE.AND R9, R0, R9, PT
+setp.le.f16x2	setp.le.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.LE.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.le.ftz.u32.f16x2	set.le.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LE.FTZ.AND R9, R0, R9, PT
+set.le.ftz.s32.f16x2	set.le.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LE.FTZ.AND R9, R0, R9, PT
+set.le.ftz.f16x2.f16x2	set.le.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.LE.FTZ.AND R9, R0, R9, PT
+setp.le.ftz.f16x2	setp.le.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.LE.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.gt.u32.f16x2	set.gt.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GT.AND R9, R0, R9, PT
+set.gt.s32.f16x2	set.gt.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GT.AND R9, R0, R9, PT
+set.gt.f16x2.f16x2	set.gt.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.GT.AND R9, R0, R9, PT
+setp.gt.f16x2	setp.gt.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.GT.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.gt.ftz.u32.f16x2	set.gt.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GT.FTZ.AND R9, R0, R9, PT
+set.gt.ftz.s32.f16x2	set.gt.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GT.FTZ.AND R9, R0, R9, PT
+set.gt.ftz.f16x2.f16x2	set.gt.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.GT.FTZ.AND R9, R0, R9, PT
+setp.gt.ftz.f16x2	setp.gt.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.GT.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.ge.u32.f16x2	set.ge.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GE.AND R9, R0, R9, PT
+set.ge.s32.f16x2	set.ge.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GE.AND R9, R0, R9, PT
+set.ge.f16x2.f16x2	set.ge.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.GE.AND R9, R0, R9, PT
+setp.ge.f16x2	setp.ge.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.GE.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.ge.ftz.u32.f16x2	set.ge.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GE.FTZ.AND R9, R0, R9, PT
+set.ge.ftz.s32.f16x2	set.ge.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GE.FTZ.AND R9, R0, R9, PT
+set.ge.ftz.f16x2.f16x2	set.ge.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.GE.FTZ.AND R9, R0, R9, PT
+setp.ge.ftz.f16x2	setp.ge.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.GE.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.equ.u32.f16x2	set.equ.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.EQU.AND R9, R0, R9, PT
+set.equ.s32.f16x2	set.equ.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.EQU.AND R9, R0, R9, PT
+set.equ.f16x2.f16x2	set.equ.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.EQU.AND R9, R0, R9, PT
+setp.equ.f16x2	setp.equ.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.EQU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.equ.ftz.u32.f16x2	set.equ.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.EQU.FTZ.AND R9, R0, R9, PT
+set.equ.ftz.s32.f16x2	set.equ.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.EQU.FTZ.AND R9, R0, R9, PT
+set.equ.ftz.f16x2.f16x2	set.equ.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.EQU.FTZ.AND R9, R0, R9, PT
+setp.equ.ftz.f16x2	setp.equ.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.EQU.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.neu.u32.f16x2	set.neu.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NEU.AND R9, R0, R9, PT
+set.neu.s32.f16x2	set.neu.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NEU.AND R9, R0, R9, PT
+set.neu.f16x2.f16x2	set.neu.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.NEU.AND R9, R0, R9, PT
+setp.neu.f16x2	setp.neu.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.NEU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.neu.ftz.u32.f16x2	set.neu.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NEU.FTZ.AND R9, R0, R9, PT
+set.neu.ftz.s32.f16x2	set.neu.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NEU.FTZ.AND R9, R0, R9, PT
+set.neu.ftz.f16x2.f16x2	set.neu.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.NEU.FTZ.AND R9, R0, R9, PT
+setp.neu.ftz.f16x2	setp.neu.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.NEU.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.ltu.u32.f16x2	set.ltu.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LTU.AND R9, R0, R9, PT
+set.ltu.s32.f16x2	set.ltu.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LTU.AND R9, R0, R9, PT
+set.ltu.f16x2.f16x2	set.ltu.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.LTU.AND R9, R0, R9, PT
+setp.ltu.f16x2	setp.ltu.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.LTU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.ltu.ftz.u32.f16x2	set.ltu.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LTU.FTZ.AND R9, R0, R9, PT
+set.ltu.ftz.s32.f16x2	set.ltu.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LTU.FTZ.AND R9, R0, R9, PT
+set.ltu.ftz.f16x2.f16x2	set.ltu.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.LTU.FTZ.AND R9, R0, R9, PT
+setp.ltu.ftz.f16x2	setp.ltu.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.LTU.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.leu.u32.f16x2	set.leu.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LEU.AND R9, R0, R9, PT
+set.leu.s32.f16x2	set.leu.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LEU.AND R9, R0, R9, PT
+set.leu.f16x2.f16x2	set.leu.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.LEU.AND R9, R0, R9, PT
+setp.leu.f16x2	setp.leu.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.LEU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.leu.ftz.u32.f16x2	set.leu.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LEU.FTZ.AND R9, R0, R9, PT
+set.leu.ftz.s32.f16x2	set.leu.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.LEU.FTZ.AND R9, R0, R9, PT
+set.leu.ftz.f16x2.f16x2	set.leu.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.LEU.FTZ.AND R9, R0, R9, PT
+setp.leu.ftz.f16x2	setp.leu.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.LEU.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.gtu.u32.f16x2	set.gtu.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GTU.AND R9, R0, R9, PT
+set.gtu.s32.f16x2	set.gtu.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GTU.AND R9, R0, R9, PT
+set.gtu.f16x2.f16x2	set.gtu.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.GTU.AND R9, R0, R9, PT
+setp.gtu.f16x2	setp.gtu.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.GTU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.gtu.ftz.u32.f16x2	set.gtu.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GTU.FTZ.AND R9, R0, R9, PT
+set.gtu.ftz.s32.f16x2	set.gtu.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GTU.FTZ.AND R9, R0, R9, PT
+set.gtu.ftz.f16x2.f16x2	set.gtu.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.GTU.FTZ.AND R9, R0, R9, PT
+setp.gtu.ftz.f16x2	setp.gtu.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.GTU.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.geu.u32.f16x2	set.geu.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GEU.AND R9, R0, R9, PT
+set.geu.s32.f16x2	set.geu.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GEU.AND R9, R0, R9, PT
+set.geu.f16x2.f16x2	set.geu.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.GEU.AND R9, R0, R9, PT
+setp.geu.f16x2	setp.geu.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.GEU.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.geu.ftz.u32.f16x2	set.geu.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GEU.FTZ.AND R9, R0, R9, PT
+set.geu.ftz.s32.f16x2	set.geu.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.GEU.FTZ.AND R9, R0, R9, PT
+set.geu.ftz.f16x2.f16x2	set.geu.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.GEU.FTZ.AND R9, R0, R9, PT
+setp.geu.ftz.f16x2	setp.geu.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.GEU.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.num.u32.f16x2	set.num.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NUM.AND R9, R0, R9, PT
+set.num.s32.f16x2	set.num.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NUM.AND R9, R0, R9, PT
+set.num.f16x2.f16x2	set.num.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.NUM.AND R9, R0, R9, PT
+setp.num.f16x2	setp.num.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.NUM.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.num.ftz.u32.f16x2	set.num.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NUM.FTZ.AND R9, R0, R9, PT
+set.num.ftz.s32.f16x2	set.num.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NUM.FTZ.AND R9, R0, R9, PT
+set.num.ftz.f16x2.f16x2	set.num.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.NUM.FTZ.AND R9, R0, R9, PT
+setp.num.ftz.f16x2	setp.num.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.NUM.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.nan.u32.f16x2	set.nan.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NAN.AND R9, R0, R9, PT
+set.nan.s32.f16x2	set.nan.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NAN.AND R9, R0, R9, PT
+set.nan.f16x2.f16x2	set.nan.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.NAN.AND R9, R0, R9, PT
+setp.nan.f16x2	setp.nan.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.NAN.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.nan.ftz.u32.f16x2	set.nan.ftz.u32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NAN.FTZ.AND R9, R0, R9, PT
+set.nan.ftz.s32.f16x2	set.nan.ftz.s32.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.NAN.FTZ.AND R9, R0, R9, PT
+set.nan.ftz.f16x2.f16x2	set.nan.ftz.f16x2.f16x2 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSET2.BF.NAN.FTZ.AND R9, R0, R9, PT
+setp.nan.ftz.f16x2	setp.nan.ftz.f16x2 %p5|%p6, %r1, %r2;	IMAD R7, R7, UR4, R0 ; HSETP2.NAN.FTZ.AND P0, P1, R0, R9, PT ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+set.lt.and.s32.f16x2	set.lt.and.s32.f16x2 %r5, %r1, %r2, %p1;	IMAD R7, R7, UR4, R0 ; ISETP.NE.U32.AND P0, PT, R6, RZ, PT ; HSET2.LT.AND R9, R0, R9, P0
+set.equ.xor.f16x2.f16x2	set.equ.xor.f16x2.f16x2 %r5, %r1, %r2, !%p1;	IMAD R7, R7, UR4, R0 ; ISETP.NE.U32.AND P0, PT, R6, RZ, PT ; HSET2.BF.EQU.XOR R9, R0, R9, !P0
+set.gt.or.u32.f16x2	set.gt.or.u32.f16x2 %r5, %r1, %r2, %p1;	IMAD R7, R7, UR4, R0 ; ISETP.NE.U32.AND P0, PT, R6, RZ, PT ; HSET2.GT.OR R9, R0, R9, P0
+setp.ltu.or.f16x2	setp.ltu.or.f16x2 %p5|%p6, %r1, %r2, !%p1;	IMAD R7, R7, UR4, R0 ; ISETP.NE.U32.AND P0, PT, R6, RZ, PT ; HSETP2.LTU.OR P0, P1, R0, R9, !P0 ; SEL R7, RZ, 0x1, !P0 ; SEL R9, RZ, 0x1, !P1
+cvt.rn.tf32.f32	cvt.rn.tf32.f32 %r5, %r1;	IMAD R7, R7, UR4, R0 ; F2FP.TF32.F32.PACK_B R9, R9
+cvt.rn.satfinite.tf32.f32	cvt.rn.satfinite.tf32.f32 %r5, %r1;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.TF32.F32.PACK_B R9, R9
+cvt.rn.relu.tf32.f32	cvt.rn.relu.tf32.f32 %r5, %r1;	IMAD R7, R7, UR4, R0 ; F2FP.RELU.TF32.F32.PACK_B R9, R9
+cvt.rn.satfinite.relu.tf32.f32	cvt.rn.satfinite.relu.tf32.f32 %r5, %r1;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.RELU.TF32.F32.PACK_B R9, R9
+cvt.rz.tf32.f32	cvt.rz.tf32.f32 %r5, %r1;	IMAD R7, R7, UR4, R0 ; F2FP.TF32.F32.PACK_B.RZ R9, R9
+cvt.rz.satfinite.tf32.f32	cvt.rz.satfinite.tf32.f32 %r5, %r1;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.TF32.F32.PACK_B.RZ R9, R9
+cvt.rz.relu.tf32.f32	cvt.rz.relu.tf32.f32 %r5, %r1;	IMAD R7, R7, UR4, R0 ; F2FP.RELU.TF32.F32.PACK_B.RZ R9, R9
+cvt.rz.satfinite.relu.tf32.f32	cvt.rz.satfinite.relu.tf32.f32 %r5, %r1;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.RELU.TF32.F32.PACK_B.RZ R9, R9
+cvt.rna.tf32.f32	cvt.rna.tf32.f32 %r5, %r1;	IMAD R7, R7, UR4, R0 ; HFMA2 R9, -RZ, RZ, 0, 0.00048828125 ; FSETP.GEU.AND P0, PT, |R0|, +INF , PT ; @!P0 IMAD.IADD.U32 R0, R0, 0x1, R9 ; LOP3.LUT R7, R0, 0xffffe000, RZ, 0xc0, !PT
+cvt.rna.satfinite.tf32.f32	cvt.rna.satfinite.tf32.f32 %r5, %r1;	IMAD R7, R7, UR4, R0 ; HFMA2 R9, -RZ, RZ, 0, 0.00048828125 ; FSETP.GEU.AND P0, PT, |R0|, +INF , PT ; @!P0 IMAD.IADD.U32 R0, R0, 0x1, R9 ; LOP3.LUT R9, R0, 0xffffe000, RZ, 0xc0, !PT ; FSETP.GEU.AND P0, PT, |R9|, +INF , PT
+cvt.rn.scaled.bf16x2.e4m3x2	cvt.rn.scaled::n2::ue8m0.bf16x2.e4m3x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.BF16.E4M3.UNPACK_B R9, R0, R9.H0
+cvt.rn.relu.scaled.bf16x2.e4m3x2	cvt.rn.relu.scaled::n2::ue8m0.bf16x2.e4m3x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.RELU.BF16.E4M3.UNPACK_B R9, R0, R9.H0
+cvt.rn.satfinite.scaled.bf16x2.e4m3x2	cvt.rn.satfinite.scaled::n2::ue8m0.bf16x2.e4m3x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.BF16.E4M3.UNPACK_B R9, R0, R9.H0
+cvt.rn.relu.satfinite.scaled.bf16x2.e4m3x2	cvt.rn.relu.satfinite.scaled::n2::ue8m0.bf16x2.e4m3x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.RELU.BF16.E4M3.UNPACK_B R9, R0, R9.H0
+cvt.rn.bf16x2.e4m3x2	cvt.rn.bf16x2.e4m3x2 %r5, %rs1;	IMAD R7, R7, UR4, R0 ; F2FP.BF16.E4M3.UNPACK_B R7, R2, 4.5736980577097704378e-41.H0
+cvt.rn.scaled.bf16x2.e5m2x2	cvt.rn.scaled::n2::ue8m0.bf16x2.e5m2x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.BF16.E5M2.UNPACK_B R9, R0, R9.H0
+cvt.rn.relu.scaled.bf16x2.e5m2x2	cvt.rn.relu.scaled::n2::ue8m0.bf16x2.e5m2x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.RELU.BF16.E5M2.UNPACK_B R9, R0, R9.H0
+cvt.rn.satfinite.scaled.bf16x2.e5m2x2	cvt.rn.satfinite.scaled::n2::ue8m0.bf16x2.e5m2x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.BF16.E5M2.UNPACK_B R9, R0, R9.H0
+cvt.rn.relu.satfinite.scaled.bf16x2.e5m2x2	cvt.rn.relu.satfinite.scaled::n2::ue8m0.bf16x2.e5m2x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.RELU.BF16.E5M2.UNPACK_B R9, R0, R9.H0
+cvt.rn.bf16x2.e5m2x2	cvt.rn.bf16x2.e5m2x2 %r5, %rs1;	IMAD R7, R7, UR4, R0 ; F2FP.BF16.E5M2.UNPACK_B R7, R2, 4.5736980577097704378e-41.H0
+cvt.rn.scaled.bf16x2.e2m3x2	cvt.rn.scaled::n2::ue8m0.bf16x2.e2m3x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.BF16.E2M3.UNPACK_B R9, R0, R9.H0
+cvt.rn.relu.scaled.bf16x2.e2m3x2	cvt.rn.relu.scaled::n2::ue8m0.bf16x2.e2m3x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.RELU.BF16.E2M3.UNPACK_B R9, R0, R9.H0
+cvt.rn.satfinite.scaled.bf16x2.e2m3x2	cvt.rn.satfinite.scaled::n2::ue8m0.bf16x2.e2m3x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.BF16.E2M3.UNPACK_B R9, R0, R9.H0
+cvt.rn.relu.satfinite.scaled.bf16x2.e2m3x2	cvt.rn.relu.satfinite.scaled::n2::ue8m0.bf16x2.e2m3x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.RELU.BF16.E2M3.UNPACK_B R9, R0, R9.H0
+cvt.rn.bf16x2.e2m3x2	cvt.rn.bf16x2.e2m3x2 %r5, %rs1;	IMAD R7, R7, UR4, R0 ; F2FP.BF16.E2M3.UNPACK_B R7, R2, 4.5736980577097704378e-41.H0
+cvt.rn.scaled.bf16x2.e3m2x2	cvt.rn.scaled::n2::ue8m0.bf16x2.e3m2x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.BF16.E3M2.UNPACK_B R9, R0, R9.H0
+cvt.rn.relu.scaled.bf16x2.e3m2x2	cvt.rn.relu.scaled::n2::ue8m0.bf16x2.e3m2x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.RELU.BF16.E3M2.UNPACK_B R9, R0, R9.H0
+cvt.rn.satfinite.scaled.bf16x2.e3m2x2	cvt.rn.satfinite.scaled::n2::ue8m0.bf16x2.e3m2x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.BF16.E3M2.UNPACK_B R9, R0, R9.H0
+cvt.rn.relu.satfinite.scaled.bf16x2.e3m2x2	cvt.rn.relu.satfinite.scaled::n2::ue8m0.bf16x2.e3m2x2 %r5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; F2FP.SATFINITE.RELU.BF16.E3M2.UNPACK_B R9, R0, R9.H0
+cvt.rn.bf16x2.e3m2x2	cvt.rn.bf16x2.e3m2x2 %r5, %rs1;	IMAD R7, R7, UR4, R0 ; F2FP.BF16.E3M2.UNPACK_B R7, R2, 4.5736980577097704378e-41.H0
+shr.s32	shr.s32 %r5, %r1, %r4;	IMAD R7, R7, UR4, R0 ; SHF.R.S32.HI R9, RZ, R9, R0
+mul.hi.s64	mul.hi.s64 %rd5, %rd1, %rd2;	IMAD R17, R17, UR4, R0 ; ISETP.LT.AND P1, PT, R7, RZ, PT ; IMAD.X R13, RZ, RZ, RZ, P0 ; SEL R11, R11, R8, P1 ; SEL R5, R5, R9, P1 ; ISETP.LT.AND P1, PT, R3, RZ, PT ; SEL R4, R4, R11, P1 ; IMAD.X R6, R5, 0x1, ~R7, P0 ; SEL R5, R6, R5, P1
+bfe.s32	bfe.s32 %r5, %r1, %r2, %r3;	IMAD R7, R7, UR4, R0 ; PRMT R6, R9, 0x7604, R6 ; PRMT R9, RZ, 0x4, R6.reuse ; PRMT R6, RZ, 0x5, R6 ; SHF.R.S32.HI R9, RZ, R9, R0 ; SGXT R7, R9, R6
+min.s16	min.s16 %rs5, %rs1, %rs2;	IMAD R7, R7, UR4, R0 ; VIMNMX.S16 x2 R0, PT, PT, R0, R6, PT
+setp.lt.s32	setp.lt.s32 %p5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; SEL R7, RZ, 0x1, P0
+cvt.s32.s16	cvt.s32.s16 %r5, %rs1;	IMAD R7, R7, UR4, R0 ; PRMT R0, R2, 0x9910, RZ
+add.rn.f32	add.rn.f32 %r5, %r1, %r2;	IMAD R7, R7, UR4, R0 ; FADD R9, R0, R9

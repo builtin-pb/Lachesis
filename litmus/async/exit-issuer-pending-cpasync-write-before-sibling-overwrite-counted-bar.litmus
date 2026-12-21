@@ -2,7 +2,7 @@ name Repaired counted-barrier twin of async/exit-issuer-pending-cpasync-write-be
 records PTX S:20895-20901, S:20911-20912, S:7116-7119; T1033 (test-c.cu); hardware/index/async-service.md:8
 status PTX (racy); repaired twin of async/exit-issuer-pending-cpasync-write-before-sibling-overwrite avoiding D-EX's uncounted-barrier hang
 note async/exit-issuer-pending-cpasync-write-before-sibling-overwrite keeps T1033's uncounted bar.sync 0 after warp 0 exits, which under D-EX stops at bad [hang] even when the copy race is removed. Here warp 1 runs bar.sync 0, 32 (counting only warp 1's 32 threads), so warp 0 still exits with its weak cp.async.cg pending and the model reaches the data race between cp.async.cg and warp 1's st.shared.u32 [tile], 2 (S:20911-20912, S:7116-7119); moving LW before st.shared.u32 [tile], 2 makes the program clean.
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
 local .shared .align 8 .b64 bar;

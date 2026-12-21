@@ -5,7 +5,7 @@ note Source: tcgen05/mma-after-acquire-wait-loop-on-bulk-fill-after-fence-reads-
 note Twin of trisyn4-mma-after-bulk-fill-wait-after-fence-operand-clean without the after-fence (as the source's twin mma-after-acquire-wait-loop-on-bulk-fill-reads-fresh-operand, T177). PTX basis of the clean twin: the consumer's generic stores precede its fence.proxy.async and the bar.sync, so the copy's writes follow them; the copy's complete_tx is a release at cluster scope on FULL (S:21326-21328); the default try_wait returning true is an acquire pattern (S:29940-29942); the MMA after tcgen05.fence::after_thread_sync is ordered after that execution-ordering wait (S:41255-41265), so its operand reads follow the copy's writes; the commit's wait and the after-fence order the tcgen05.ld after the MMA (S:45128-45135, S:41264-41265); the dealloc follows wait::ld.
 note Central kernels relying on it: K:fa4-1cta:376 (cp.async.bulk.tensor ... complete_tx), K:fa4-1cta:832-833 (tcgen05.fence::after_thread_sync, tcgen05.mma).
 expect allowed
-program bad
+program bad [race]
 block 64
 decl .global .align 16 .b8 src[128];
 decl .global .u32 out;

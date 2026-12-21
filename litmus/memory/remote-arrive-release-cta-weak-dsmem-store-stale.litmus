@@ -5,7 +5,7 @@ note Rank 0 initializes its count-one barrier and publishes it with fence.mbarri
 note The owning CTA initializes the shared data word to 0 and publishes it with a default (release) cluster arrive, as the records' harnesses initialize their words; a read of a never-written word would be a read of nothing (D82).
 note Put back T114b's closing cluster round after the round's accesses (20261103b/T114/test-b.cu:66, the same release/acquire round as its opening at :32, spelled as this file spells that opening); without it the owning CTA may exit before the peer's remote access completes, which PTX leaves to the program (S:1666–1669). The record's ack barrier (rank 1's init at test-b.cu:27, the reader's ack arrive after each load at :60, the writer's wait at :43), which paces later rounds, is not kept in this one round.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): an arrive and a wait at .cta scope in different CTAs are not morally strong (S:7099-7104), so the release pattern does not synchronize with the acquire pattern (S:7278-7280), and nothing else orders rank 1's weak remote store before rank 0's weak load: they conflict and race (S:7116-7119).
 grid 2
 cluster 2

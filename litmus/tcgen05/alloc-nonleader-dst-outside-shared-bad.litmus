@@ -2,7 +2,7 @@ name Non-leader warp lane passes an address outside .shared::cta to tcgen05.allo
 records PTX S:41515-41516 ("If the address specified by dst does not fall within the address window of .shared::cta state space then the behavior is undefined"), S:41560-41569 (all threads of the warp execute the same tcgen05.alloc), S:5605-5614 (4-byte alignment)
 status PTX undefined
 note Lane 1's destination `%r0 = 1` lies outside the `.shared::cta` window (and is misaligned); lane 0's is the slot `a`. Every lane executes the same `tcgen05.alloc` (S:41560-41569) and each lane's operand is its own: an address outside the window is undefined (S:41515-41516) whichever lane leads the allocation, so swapping lanes 0 and 1 must not change the verdict (Only PTX's distinctions). Twin: litmus/tcgen05/alloc-two-lanes-one-line-clean.litmus.
-expect bad
+expect bad [undefined]
 block 2
 local .shared .align 4 .b32 a;
 thread 0 0

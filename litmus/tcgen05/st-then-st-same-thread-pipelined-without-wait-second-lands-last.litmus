@@ -1,0 +1,28 @@
+name PTX's canonical pattern 1 (pipelined instructions, same thread) for two tcgen05.st of one cell with no tcgen05.wait::st between, a pipelined pair: the second store lands last, so the load after wait::st reads it
+records PTX S:41273-41284 (pattern 1: "no explicit ordering mechanism is needed and the ordering guarantee is provided by the pipelined instruction pairing"; "The two instructions will be executed in program order"), S:41165-41168 and S:41193 (tcgen05.st -> tcgen05.st is a pipelined pair: the two access their Tensor Memory operands in the order issued), S:42137-42138 (wait::st)
+status PTX
+note PTX's example pipelines tcgen05.cp and two tcgen05.mma; tcgen05.st followed by tcgen05.st is another pair of PTX's list (S:41193). Twin of tcgen05/st-then-ld-same-thread-pipelined-without-wait-reads-store.litmus for the pair st -> st.
+note Concretized: one thread (block 1) allocates all 512 columns (granted at column 0, so the address is the immediate 0) and runs tcgen05.fence::after_thread_sync before its first access (PTX and the model order the allocation before the thread's later tcgen05 instructions without it, S:41118-41121, `Exec.tcgen05`; D-TW, retired December 20, did not). The stores write 5, then 6, to lane 0, column 0 (32x32b.x1). Added after the example: tcgen05.wait::st, a load of the cell, tcgen05.wait::ld, a store of the loaded value to out, the before-fence and the dealloc.
+note Outcome: out = 5, the first store landing after the second.
+expect forbidden
+program clean
+note program clean (PTX): the pipelined pair orders the second store's write after the first's (S:41165-41168, S:41193); both complete (wait::st) before the load (S:42137-42138), which completes (wait::ld) before the before-fence and the dealloc (S:41118-41121, S:41464-41465); out has one writer.
+block 1
+decl .global .u32 out;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 512;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r0, 0;
+  mov.u32 %r1, 5;
+  mov.u32 %r3, 6;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r3};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r2;
+  tcgen05.fence::before_thread_sync;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+final out = 5
+values 0 5 6

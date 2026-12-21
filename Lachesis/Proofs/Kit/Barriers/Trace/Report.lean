@@ -284,7 +284,7 @@ theorem named (B : Exec.Protocol.Prefix P runs G) (ha : G.Admitted)
     hf inj hn hm (fun ht lt hit => B.earlier he
       (by simp [Exec.obj,Exec.acc?,he,ReadAt.access,Op.obj,Cond.obj]; rw [show read.test = _ from ht])
       (by simp [Exec.Reads,Exec.acc?,he,ReadAt.access,Op.reads]) (.inr ⟨rfl,lt⟩) hit)
-  exact ⟨a,hp,ha.base_cause (B.events.access_order ha' he (.inr ⟨rfl,lt⟩)).base (Exec.proxy_own ha') (Exec.proxy_own he),hv⟩
+  exact ⟨a,hp,ha.po_acc_cause (B.events.order ha' he (.inr ⟨rfl,lt⟩)) ha' he (Exec.proxy_own ha') (Exec.proxy_own he),hv⟩
 
 theorem reads (B : Exec.Protocol.Prefix P runs G) (ha : G.Admitted)
     (winner : ∀ r, r < c.roles → win r < c.size r)

@@ -287,7 +287,7 @@ def writes : Instr R → Option (List R)
   | .groupCommit _ | .asyncWait _ | .red .. | .mbInval _ | .mbTx .. | .cpArrive .. | .tryCancel ..
   | .prefetchMap _ | .mma .. | .tcCp .. | .commit .. | .cluArrive _ | .cluWait | .tcWait _ | .setmaxnreg | .alloc ..
   | .dealloc .. | .relinquish | .cpAsync .. | .policy _ => some []
-  | .tcLd _ ds _ _ _ | .mmaSync _ _ _ _ _ _ ds _ _ _ | .ldmatrix _ ds _ => some ds
+  | .tcLd _ _ ds _ _ _ | .mmaSync _ _ _ _ _ _ ds _ _ _ | .ldmatrix _ ds _ => some ds
   | .tcSt .. => some []
   | .elect d p _ | .spin _ _ _ d _ _ _ _ p _ | .casSpin _ _ _ d _ _ _ _ _ p _ | .shfl _ d p _ _ _ _ => some [d, p]
   | .waitLoop _ _ d _ _ _ body _ _ _ => some (d :: body.map fun l => l.2.1)

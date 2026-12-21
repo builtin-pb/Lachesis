@@ -1,0 +1,740 @@
+{
+ "counts": {
+  "2019 = checker": 253,
+  "2019 = ptx8": 245,
+  "2019 alloy = transitive atomicity": 270,
+  "all three agree": 232,
+  "checker program bad": 165,
+  "checker program clean": 113,
+  "clean: 2019 = checker": 112,
+  "clean: 2019 admits an outcome the checker forbids": 0,
+  "clean: the checker admits an outcome 2019 forbids": 1,
+  "decided": 270,
+  "outcomes 2019": 1730,
+  "outcomes checker": 1723,
+  "outcomes ptx8": 1753,
+  "outcomes queried": 50748,
+  "partial": 8,
+  "programs": 278,
+  "ptx8 = checker": 234,
+  "ptx8 partial: 2019 = checker": 6,
+  "ptx8 partial: 2019 vs checker decided": 8,
+  "ptx8 race False": 114,
+  "ptx8 race True": 164,
+  "verdict: ptx8 race, checker bad [race]": 164,
+  "verdict: ptx8 race-free, checker bad [race]": 1,
+  "verdict: ptx8 race-free, checker bad, by cause: ptx8 partial": 1,
+  "verdict: ptx8 race-free, checker clean [-]": 113
+ },
+ "differences": {
+  "2019 admits, checker forbids [checker bad]": {
+   "programs": 8,
+   "smallest": [
+    {
+     "name": "851398a133592f32",
+     "size": 3,
+     "outcomes": [
+      [
+       [
+        1
+       ],
+       [
+        1
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "0042181f5c9458e4",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        0,
+        0,
+        2
+       ],
+       [
+        1,
+        2
+       ]
+      ],
+      [
+       [
+        0,
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ]
+      ],
+      [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      [
+       [
+        1,
+        1,
+        0
+       ],
+       [
+        1,
+        1
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "2d9d45583df7841c",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      [
+       [
+        1,
+        0,
+        1
+       ],
+       [
+        1,
+        1
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "2019 admits, checker forbids [checker bad] (ptx8 partial)": {
+   "programs": 2,
+   "smallest": [
+    {
+     "name": "683a278fb3daea69",
+     "size": 7,
+     "outcomes": [
+      [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        1
+       ],
+       [
+        0,
+        1,
+        1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        4
+       ],
+       [
+        0,
+        3,
+        1
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        4
+       ],
+       [
+        0,
+        4,
+        1
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "ee4a2475a2b8a1a1",
+     "size": 7,
+     "outcomes": [
+      [
+       [
+        2,
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        2
+       ]
+      ],
+      [
+       [
+        2,
+        0,
+        0,
+        0
+       ],
+       [
+        2,
+        2
+       ]
+      ],
+      [
+       [
+        2,
+        0,
+        0,
+        1
+       ],
+       [
+        1,
+        2
+       ]
+      ],
+      [
+       [
+        2,
+        0,
+        0,
+        1
+       ],
+       [
+        2,
+        2
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "2019 admits, ptx8 forbids [checker bad]": {
+   "programs": 2,
+   "smallest": [
+    {
+     "name": "06baa3cf511f9816",
+     "size": 6,
+     "outcomes": [
+      [
+       [
+        1,
+        1
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      [
+       [
+        2,
+        2
+       ],
+       [
+        1,
+        1
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "2a4176c4b84424ed",
+     "size": 6,
+     "outcomes": [
+      [
+       [
+        0
+       ],
+       [
+        1,
+        3
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "checker admits, 2019 forbids [checker bad]": {
+   "programs": 8,
+   "smallest": [
+    {
+     "name": "a8126296547f5a53",
+     "size": 4,
+     "outcomes": [
+      [
+       [
+        3,
+        2,
+        3
+       ],
+       [
+        3
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "1c7dec0e21df44d2",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "436f6c438d1d3c6e",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        0,
+        0
+       ],
+       [
+        2,
+        0
+       ]
+      ],
+      [
+       [
+        2,
+        0
+       ],
+       [
+        3,
+        0
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "checker admits, 2019 forbids [checker clean]": {
+   "programs": 1,
+   "smallest": [
+    {
+     "name": "8729c765b0a25e24",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        3,
+        1
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "checker admits, ptx8 forbids [checker bad]": {
+   "programs": 9,
+   "smallest": [
+    {
+     "name": "a8126296547f5a53",
+     "size": 4,
+     "outcomes": [
+      [
+       [
+        3,
+        2,
+        3
+       ],
+       [
+        3
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "1c7dec0e21df44d2",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      [
+       [
+        0,
+        0,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "436f6c438d1d3c6e",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        0,
+        0
+       ],
+       [
+        2,
+        0
+       ]
+      ],
+      [
+       [
+        2,
+        0
+       ],
+       [
+        3,
+        0
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "ptx8 admits, 2019 forbids [checker bad]": {
+   "programs": 11,
+   "smallest": [
+    {
+     "name": "0042181f5c9458e4",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        1,
+        0,
+        3
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      [
+       [
+        1,
+        0,
+        3
+       ],
+       [
+        1,
+        3
+       ]
+      ],
+      [
+       [
+        1,
+        1,
+        3
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      [
+       [
+        1,
+        1,
+        3
+       ],
+       [
+        1,
+        3
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "12e14b147d4ff9c4",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        1,
+        1,
+        0
+       ],
+       [
+        1,
+        1
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "ea9223886e49dfe3",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        1
+       ],
+       [
+        1,
+        2
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "ptx8 admits, 2019 forbids [checker clean]": {
+   "programs": 12,
+   "smallest": [
+    {
+     "name": "70157d02316d529a",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        1
+       ],
+       [
+        1,
+        3
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "8729c765b0a25e24",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        0,
+        0,
+        0
+       ],
+       [
+        3,
+        1
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "bb4622f1037dcf3e",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        1,
+        1
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "ptx8 admits, checker forbids [checker bad]": {
+   "programs": 16,
+   "smallest": [
+    {
+     "name": "851398a133592f32",
+     "size": 3,
+     "outcomes": [
+      [
+       [
+        1
+       ],
+       [
+        1
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "0042181f5c9458e4",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        0,
+        0,
+        2
+       ],
+       [
+        1,
+        2
+       ]
+      ],
+      [
+       [
+        0,
+        1,
+        2
+       ],
+       [
+        1,
+        2
+       ]
+      ],
+      [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      [
+       [
+        1,
+        0,
+        3
+       ],
+       [
+        1,
+        1
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "12e14b147d4ff9c4",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        1,
+        1,
+        0
+       ],
+       [
+        1,
+        1
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  "ptx8 admits, checker forbids [checker clean]": {
+   "programs": 11,
+   "smallest": [
+    {
+     "name": "70157d02316d529a",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        1
+       ],
+       [
+        1,
+        3
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "bb4622f1037dcf3e",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        1,
+        1
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "c8a968b4fd113c1e",
+     "size": 5,
+     "outcomes": [
+      [
+       [
+        1,
+        1,
+        0
+       ],
+       [
+        1,
+        2
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

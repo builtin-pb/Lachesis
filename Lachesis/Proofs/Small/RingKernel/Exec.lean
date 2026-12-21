@@ -652,6 +652,14 @@ theorem bar_word :
     exact (ev_shape hd hB2 hB hrun).acc_unique hx h h'
   · simp only [cta_zero hd hB2 hB hrun hx, eq_self, Finset.filter_true]; exact KLaunch.line_one_weight_sum
 
+/-- **Every thread event is ordinary**: the kernel has no `tcgen05` instruction (`Shape`). -/
+theorem own_plain {e : E} {t : Th B p n allocs} {r : Th B p n allocs × Nat} {k : Nat} {x : Ev Loc}
+    (he : X.ev e = .own t r k x) : X.tcgen05 e = false := by
+  obtain ⟨i, j, -, hsh⟩ := (ev_shape hd hB2 hB hrun).own hx he
+  simp only [Shape] at hsh
+  casesm* _ ∨ _, _ ∧ _, ∃ _, _
+  all_goals (subst x; simp [Exec.tcgen05, he])
+
 /-- **The barrier orders thread 0's accesses before it before every reader's after it**: the reader's wait saw every
 thread arrive (`BarWord.arrived`), thread 0 among them after its accesses (`BarWord.publish`). -/
 theorem bar_cause (hadm : X.Admitted) {a b : E} {t0 t : Th B p n allocs} {i k i' k' : Nat} {fp fp' : List Loc}
@@ -667,8 +675,10 @@ theorem bar_cause (hadm : X.Admitted) {a b : E} {t0 t : Th B p n allocs} {i k i'
   have hW := bar_word hd hB2 hB hrun hx
   obtain ⟨a0, ha0, -⟩ := hW.arrived hadm ⟨_, _, _, hbw⟩ t0 (cta_zero hd hB2 hB hrun hx t0)
   obtain ⟨u', ha0e⟩ := arr_R hd hB2 hB hrun hx ha0
-  exact hW.publish hadm ha0 ⟨_, _, _, hbw⟩ (Nat.zero_le _) (hx.access_order ha ha0e (.inl hi))
-    (hx.access_order hbw hb (.inl hi')) (proxy_own ha) (proxy_own hb)
+  have plain {e : E} {t : Th B p n allocs} {r k x} (he : X.ev e = .own t r k x) := own_plain hd hB2 hB hrun hx he
+  exact hW.publish hadm ha0 ⟨_, _, _, hbw⟩ (Nat.zero_le _)
+    (hx.access_order ha ha0e (.inl hi) ((plain ha).trans (plain ha0e).symm))
+    (hx.access_order hbw hb (.inl hi') ((plain hbw).trans (plain hb).symm)) (proxy_own ha) (proxy_own hb)
 
 /-- **A load before the barrier of a byte of no shared variable reads its initial value**: every other write of such a
 byte is a reader's store after its barrier (`touch_plain`), which the load is caused before (`bar_cause`). -/

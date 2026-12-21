@@ -1,9 +1,9 @@
 name the tcgen05 fences carry only tcgen05 operations: an ordinary st.shared before the before-fence and relaxed arrive races the other warp's ld.shared after the wait loop and after-fence
 records PTX S:41254-41265, S:41343-41395; twin of tcgen05/relaxed-handoff-st-fences-other-warp-ld-reads-store
 status PTX
-note Warp 0 and warp 4 reach the same Tensor Memory lanes 0-31 (S:41648-41672); one thread of each runs (block 160), as the one-lane tcgen05 files do (Tools/Runner.lean). The allocation of all 512 columns can only be at address 0, so both use 0. barrier.sync 0 orders the mbarrier.init and the grant before thread 128 (D-TW: the allocator is ordinary), and barrier.sync 1 the load before the free.
+note Warp 0 and warp 4 reach the same Tensor Memory lanes 0-31 (S:41648-41672); one thread of each runs (block 160), as the one-lane tcgen05 files do (Tools/Runner.lean). The allocation of all 512 columns can only be at address 0, so both use 0. barrier.sync 0 orders the mbarrier.init and the grant before thread 128, and barrier.sync 1 the load before the free: the allocator's steps, synchronous tcgen05 events, are ordered with their thread's ordinary instructions at a causality path's ends (`Exec.syncTc`, `CarriedBy`, `EndEdge`).
 note The twin with an ordinary st.shared to d after wait::st and an ld.shared of d before the tcgen05.ld. The fences order tcgen05 operations (S:41261-41265), the arrive is relaxed and the wait acquires nothing, so the ordinary pair races (a reading of the fences as release and acquire fences would order it); the tcgen05 pair stays ordered.
-expect bad
+expect bad [race]
 block 160
 decl .global .u32 out;
 local .shared .align 8 .b64 bar;

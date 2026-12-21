@@ -1,0 +1,16 @@
+name PTX's Litmus Test 2: atom.cta.inc and atom.gpu.inc in different CTAs are not morally strong and may lose an update (FINAL STATE: x == 1 OR x == 2)
+records PTX S:7455-7469
+status PTX
+note PTX: "FINAL STATE: x == 1 OR x == 2", "Atomicity is not guaranteed if the operations are not morally strong." (S:7466-7469). So x == 1 is allowed.
+note PTX omits the inc's limit operand and the state space: the limit 2 lets both increments count from 0 (S:27237-27242).
+note Program bad (PTX): the .cta atomic's scope does not include T2 in another CTA, so the two are not morally strong (S:7097-7108); they conflict and nothing orders them: a data race (S:7116-7119).
+expect allowed
+program bad [race]
+grid 2
+decl .global .u32 x;
+thread 0 0
+  atom.cta.global.inc.u32 %r0, [x], 2;
+thread 1 0
+  atom.gpu.global.inc.u32 %r0, [x], 2;
+values 1 2
+final x = 1

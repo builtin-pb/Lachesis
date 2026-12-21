@@ -2,7 +2,7 @@ name Paired cta_group::2 Tensor Memory A-operand stores completed by wait::st an
 records Contrast of tcgen05/paired-st-wait-st-relaxed-cluster-remote-arrive-fenced-m256-mma-tmem-a-not-stale (only the before-fences differ); PTX S:41254-41262 (the before-fence orders a prior asynchronous tcgen05 operation before the execution ordering operations after it; with none, a relaxed arrive orders no tcgen05 operation across threads)
 status PTX bad
 note Program as the contrasted test's without its two tcgen05.fence::before_thread_sync. Wrong reading separated: a relaxed morally strong arrive and wait joining Tensor Memory accesses with no before-fence, under which the program is clean.
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 block 1

@@ -1,0 +1,26 @@
+name Two-CTA cluster: rank 1 stores its shared s and a relaxed started flag, then waits for done; rank 0 polls started with relaxed loads, then loads rank 1's s: no order puts the remote load after rank 1's start, so the program is bad
+records PTX S:1666-1669, S:7174-7194
+status PTX: the executing CTA has to make sure that the peer CTA's shared memory exists before communicating with it (S:1666-1669); a relaxed poll heads no acquire pattern (S:7174-7194), so nothing orders the remote load after rank 1's start
+note Load twin of admission/remote-store-before-peer-cta-started-bad with a relaxed start poll before the access: the model holds the writes after a quiet wait loop (D-QL), not its later reads. The accesses to s are .relaxed.cluster, so they do not race.
+expect bad [lifetime]
+grid 2
+cluster 2
+decl .global .u32 started;
+decl .global .u32 done;
+local .shared .u32 s;
+thread 0 0
+  W0:
+  ld.relaxed.cluster.global.u32 %r3, [started];
+  setp.eq.u32 %p1, %r3, 0;
+  @%p1 bra W0;
+  mov.u32 %r1, s;
+  mapa.shared::cluster.u32 %r2, %r1, 1;
+  ld.relaxed.cluster.shared::cluster.u32 %r4, [%r2];
+  st.release.cluster.global.u32 [done], 1;
+thread 1 0
+  st.relaxed.cluster.shared.u32 [s], 5;
+  st.relaxed.cluster.global.u32 [started], 1;
+  W1:
+  ld.acquire.cluster.global.u32 %r3, [done];
+  setp.eq.u32 %p1, %r3, 0;
+  @%p1 bra W1;

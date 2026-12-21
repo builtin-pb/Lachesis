@@ -3,7 +3,7 @@ records PTX S:7099-7108 (morally strong: each strong, with a scope including the
 status PTX
 note Rank 0's thread initializes w, then after a cluster barrier both rank 0's thread and rank 1's thread (through mapa) atom.shared::cluster.add.relaxed.cta the word. Rank 1's .cta scope does not include rank 0's thread (nor rank 0's include rank 1's), so the two conflicting atomics are not morally strong, and nothing orders them: a data race. The scope is read at the threads' places, not at the word's home CTA.
 note Twin (one change: both .relaxed.cluster) is judged clean, as is expected; so is each mixed pair judged bad (one .cta, the other .cluster, either way). Judged bad [race] at ccab04622 (progs/me2).
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 block 32

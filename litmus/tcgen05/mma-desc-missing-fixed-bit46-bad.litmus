@@ -2,7 +2,7 @@ name A tcgen05.mma whose A descriptor has bits 46-48 zero, not the fixed 0b001, 
 records PTX S:39920-39924 (Table 49: bits 46-48 "Fixed constant value of 0b001"); T1059, which asked for other values there, was refused as undefined and never ran (hardware/index/tcgen05-descriptors.md:19)
 status PTX
 note Bad twin of mma-masked-lane0-accumulate-a-row-c-cell (allowed, decided in under a second), from which it differs only in A's descriptor: it lacks bit 46 (no `or` of 0x400000000000), so bits 46-48 are 0 and `Desc.of` gives none. Wrong reading separated: the fixed bits unchecked.
-expect bad
+expect bad [undefined]
 block 32
 decl .global .u32 out0;
 decl .global .u32 out1;

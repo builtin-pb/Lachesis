@@ -2,7 +2,7 @@ name Manual atomicity 2: atom.cta.inc and atom.gpu.inc in different CTAs may los
 records PTX manual Litmus Test 2 (S:7455-7469)
 status PTX: not morally strong, FINAL x == 1 OR x == 2 (the two RMWs race) Expectation by the brief's first applicable rule: not observed, and PTX calls the program racy, so bad.
 note The manual omits the inc limit and the state space; 2 permits both increments from zero (S:27237-27242).
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 x;
 thread 0 0

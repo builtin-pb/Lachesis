@@ -1,5 +1,6 @@
 name cvt-rp-ftz-f16-f32-subnormal-flushes
-status PTX; CO for a compiler bug: ptxas 12.9 and 13.3 compile cvt.rp.ftz.f16.f32 to F2F.F16.F32.RP without .FTZ (sm_103a), which rounds +2^-149 up to 2^-24 (0x0001). Not run on a machine. T002 and T253 have the same lost modifier in other cvts, where it changes no value.
+records T1690 (hardware/b300-2026-12-19/T1690: fuzz-alu programs s5p00476 and s5p02471, cvt.rp.ftz.sat.f16.f32 of a positive subnormal, decided by slicing); PTX S:20085-20090
+status ptxas · B (ptxas 13.3.73 and 12.9.86 at -O3 and -O0, sm_103a, and the driver JIT (620.70.10): F2F.F16.F32.RP without .FTZ gives 0x0001 for 2^-149 and 2^-141, and cvt.rm.ftz.f16.f32 gives 0x8001 for negative subnormals; T002 and T253 have the same lost modifier in other cvts, where it changes no value)
 note PTX 9.4 S:20085-20090: .ftz flushes a single-precision subnormal input to a zero of its sign, and the flushed zero converts to +0.0 in any mode, so 0x0001 is forbidden.
 expect forbidden
 block 1

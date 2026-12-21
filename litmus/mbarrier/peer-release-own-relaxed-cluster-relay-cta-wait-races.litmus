@@ -2,7 +2,7 @@ name A peer CTA's .release.cluster arrive, then a relaxed .cluster arrive of the
 records PTX S:7099-7108, S:7116-7119, S:7249-7257, S:7278-7280, S:29956-29961
 status PTX
 note a check. Rank 1 stores x, arrives .release.cluster on rank 0's count-two barrier, then releases a flag; rank 0 lane 0 acquires the flag, then arrives relaxed.cluster (the phase's last arrival); rank 0 lane 32 waits .acquire.cta, then loads x. Observation order holds through the relay (both hops morally strong), but the release pattern's first operation and the acquire pattern's last are not morally strong (the wait's .cta scope misses rank 1).
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 block 33

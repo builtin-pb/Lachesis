@@ -3,7 +3,7 @@ records none
 status PTX: an issue precedes its operation (S:7226-7228), and No Thin Air (S:7474-7477)
 note Thread 0 arrives on bar expecting 16 bytes, spins (acquire) until flag == 1, then issues a bulk copy that completes the transaction on bar. Thread 32 waits (acquire) for bar's phase 0, then releases flag. flag == 1 needs the wait to read the copy's complete-tx, which is issued only after the spin reads the release that follows the wait. Every step is causality but one, the issue before its own signal, which causality does not carry (S:7242-7244): so neither `BaseAcyclic` nor `CohCause` closes the cycle, and No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) does.
 expect forbidden
-program bad
+program bad [hang]
 block 64
 decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
 decl .global .u32 flag;

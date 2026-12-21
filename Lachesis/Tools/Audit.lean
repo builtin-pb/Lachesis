@@ -162,13 +162,22 @@ def Tab.dec {R : α → α → Prop} (t : Tab R) : DecidableRel R := fun a b => 
 def TabT (r : α → α → Prop) : Type :=
   {t : Array (List α) // ∀ a b, b ∈ t.getD (FinEnum.equiv a) [] ↔ Relation.TransGen r a b}
 
-/-- `Relation.TransGen r` tabled: each element's closure saturated once. -/
+/-- `Relation.TransGen r` tabled: `r` decided once at each pair (`tab`), then each element's closure saturated once
+over the table, so a step is decided `N²` times, not at each saturation's visit. -/
 def tabTransGen (r : α → α → Prop) [DecidableRel r] : TabT r :=
+  let _ : DecidableRel r := (tab r).dec
   ⟨Array.ofFn fun i : Fin (FinEnum.card α) => reach r (FinEnum.equiv.symm i), fun a b => by
     simp [Array.getD, Fin.is_lt, mem_reach]⟩
 
 def TabT.dec {r : α → α → Prop} (t : TabT r) : DecidableRel (Relation.TransGen r) := fun a b =>
   decidable_of_iff _ (t.2 a b)
+
+/-- That `r` has no cycle, its closure tabled once (`tabTransGen`), where deciding each `x` apart would saturate from
+each and decide `r` at each visit. -/
+instance (priority := high) decAcyclic (r : α → α → Prop) [DecidableRel r] :
+    Decidable (∀ x, ¬Relation.TransGen r x x) :=
+  let t := tabTransGen r
+  decidable_of_iff (∀ x, x ∉ t.1.getD (FinEnum.equiv x) []) (forall_congr' fun x => not_congr (t.2 x x))
 
 end Finite
 
@@ -283,6 +292,7 @@ variable [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G
 
 instance (a b : E) : Decidable (G.po a b) := by
   unfold Exec.po; cases G.ev a <;> cases G.ev b <;> simp <;> infer_instance
+instance (i a : E) : Decidable (G.EndEdge i a) := by unfold Exec.EndEdge; infer_instance
 instance (f x : E) : Decidable (G.Restricts f x) := by
   unfold Exec.Restricts; cases G.ev f with
   | own t r k y => cases y with
@@ -292,6 +302,9 @@ instance (f x : E) : Decidable (G.Restricts f x) := by
     | _ => simp <;> infer_instance
   | _ => simp <;> infer_instance
 instance (w r : E) : Decidable (G.Hop w r) := by unfold Exec.Hop; infer_instance
+instance (x w : E) : Decidable (∃ t r k k' a b, G.ev x = .own t r k a ∧ G.ev w = .own t r k' b ∧ k < k') := by
+  cases G.ev x <;> cases G.ev w <;> simp <;> infer_instance
+instance (x s : E) : Decidable (G.Joins x s) := by unfold Exec.Joins; infer_instance
 /-- The relation of `Obs`'s second closure: reads-from between steps atomic with each other. -/
 def RfAt (a b : E) : Prop := (∃ l, G.rf a l b) ∧ G.AtomicWith a b
 instance (a b : E) : Decidable (RfAt G a b) := by unfold RfAt; infer_instance
@@ -363,7 +376,7 @@ instance decExit [DecidableRel G.RestrictedSync] [DecidableRel G.TcSync] : Decid
 def ExitBase (x i : E) : Prop := ∃ s, Relation.ReflGen G.CarriedBy x s ∧ Relation.ReflGen G.BasePath s i
 instance decExitBase [DecidableRel G.CarriedBy] [DecidableRel G.BasePath] : DecidableRel (ExitBase G) := fun x i => by
   unfold ExitBase; infer_instance
-theorem reach_iff (x y : E) : G.BaseCause x y ↔ ∃ i, ExitBase G x i ∧ Relation.ReflGen G.IssueEdge i y := by
+theorem reach_iff (x y : E) : G.BaseCause x y ↔ ∃ i, ExitBase G x i ∧ Relation.ReflGen G.EndEdge i y := by
   unfold Exec.BaseCause ExitBase
   exact ⟨fun ⟨s, i, h1, h2, h3⟩ => ⟨i, ⟨s, h1, h3⟩, h2⟩, fun ⟨i, ⟨s, h1, h3⟩, h2⟩ => ⟨s, i, h1, h2, h3⟩⟩
 /-- `BaseCause`, one existential at a time through `ExitBase` (`N³` with it tabled, not `N⁴`). -/
@@ -628,7 +641,7 @@ theorem cohCause_iff : G.CohCause ↔ ∀ a b, G.Cause b a → ¬G.IsNc a → ¬
 instance [DecidableRel G.Cause] : Decidable G.CohCause := by
   rw [cohCause_iff]; infer_instance
 instance [DecidableRel G.BasePath] : Decidable G.BaseAcyclic := by unfold Exec.BaseAcyclic; infer_instance
-instance decAtomicity [DecidableRel G.AtomicWith] : Decidable G.Atomicity := by unfold Exec.Atomicity; infer_instance
+instance decRmwAfterSource : Decidable G.RmwAfterSource := by unfold Exec.RmwAfterSource; infer_instance
 
 /-- A sufficient check for `ScPerLoc`. On a cycle from one of its sets, each edge joins a pair `AtomicWith`. -/
 def AtomicRel (a b : E) : Prop := G.AtomicWith a b ∧ (G.po a b ∨ G.Com a b)
@@ -664,9 +677,9 @@ instance : Decidable G.ScPerLoc :=
 
 theorem admitted_iff : G.Admitted ↔ concl (@Exec.Admitted.wf I E G) ∧ concl (@Exec.Admitted.noThinAir I E G) ∧
     concl (@Exec.Admitted.waitsSatisfied I E G) ∧ concl (@Exec.Admitted.cohCause I E G) ∧
-    concl (@Exec.Admitted.baseAcyclic I E G) ∧ concl (@Exec.Admitted.atomicity I E G) ∧
+    concl (@Exec.Admitted.baseAcyclic I E G) ∧ concl (@Exec.Admitted.rmwAfterSource I E G) ∧
     concl (@Exec.Admitted.scPerLoc I E G) :=
-  ⟨fun h => ⟨h.wf, h.noThinAir, h.waitsSatisfied, h.cohCause, h.baseAcyclic, h.atomicity, h.scPerLoc⟩,
+  ⟨fun h => ⟨h.wf, h.noThinAir, h.waitsSatisfied, h.cohCause, h.baseAcyclic, h.rmwAfterSource, h.scPerLoc⟩,
    fun ⟨a, b, c, d, f, i, j⟩ => ⟨a, b, c, d, f, i, j⟩⟩
 
 instance [DecidableRel G.Cause] [DecidableRel G.BasePath] [DecidableRel G.Enables] : Decidable G.Admitted :=
@@ -872,6 +885,7 @@ def withTables {α : Type} {E : Type} [FinEnum E] [FinEnum I.Loc] (G : Exec I E)
   let _ := (tab G.TcHop).dec
   let _ := (tabTransGen G.TcHop).dec
   let _ := (tab G.TcSync).dec
+  let _ := (tab G.Joins).dec
   let _ := (tab G.CarriedBy).dec
   let _ := (tab (ExitBase G)).dec
   let _ := (tab G.BaseCause).dec
@@ -904,7 +918,7 @@ def judge {E : Type} [FinEnum E] [FinEnum I.Loc]
    ("WaitsSatisfied", some (decide G.WaitsSatisfied)),
    ("CohCause", some (decide G.CohCause)),
    ("BaseAcyclic", some (decide G.BaseAcyclic)),
-   ("Atomicity", some (decide G.Atomicity)),
+   ("RmwAfterSource", some (decide G.RmwAfterSource)),
    ("ScPerLoc", if decide (cliqueBound (atomicBoth G) (eligible G) ≤ cap) then some (decide G.ScPerLoc) else none)],
     faults := [("Race", some (decide G.Race)),
    ("OutsideLifetime", some (decide G.OutsideLifetime)),
@@ -1111,8 +1125,8 @@ def auditCand (P : Check.Prog) (hn : 0 < P.n) (S : Check.Prog.Tabs) (runs : List
      ("WF.rf_wf ∧ WF.rf_total ∧ CohCause", andO [m "WF.rf_wf", m "WF.rf_total", m "CohCause"],
        Wit.axCohCause P W F),
      ("BaseAcyclic", m "BaseAcyclic", Wit.axOrder P F),
-     ("Atomicity", m "Atomicity", Wit.axAtomicity P W && Wit.axSingleCopy P W),
-     ("ScPerLoc", m "ScPerLoc", Wit.axScPerLoc P W S)]
+     ("RmwAfterSource ∧ ScPerLoc", andO [m "RmwAfterSource", m "ScPerLoc"],
+       Wit.axAtomicity P W && Wit.axSingleCopy P W && Wit.axScPerLoc P W S)]
   let faults := if !(adm == some true && chkAdm) then [] else
     [("Race", m "Race", Wit.race P F), ("OutsideLifetime", m "OutsideLifetime", Wit.lifetime P F),
      ("ReadsLeftover", m "ReadsLeftover", P.rng.any (Wit.leftover P W)), ("UnwaitedPhase", m "UnwaitedPhase", Wit.window P W F),

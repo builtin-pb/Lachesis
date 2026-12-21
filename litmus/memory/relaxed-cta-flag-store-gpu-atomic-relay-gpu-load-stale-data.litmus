@@ -4,7 +4,7 @@ status PTX. No record.
 note fresh reader (rmw-relay-cta-write). The flag store (CTA 0, .cta) and the atomic (CTA 0, .gpu) are morally strong, as are the atomic and the load (.gpu both), so the store precedes the load in observation order; the store and the load are not morally strong, so they race on flag, and the program is bad (program line).
 note Exec.Obs keeps PTX's rule here: on ordinary memory each hop is morally strong and the observed write and read need not be (its second way reaches only an object's word), so the fences synchronize and the outcome is forbidden. draft departure D-ENDS (the observed write and read morally strong, for every chain) withheld this synchronization and admitted the outcome (a MISS there); a check dropped it. The program is bad either way.
 expect forbidden
-program bad
+program bad [race]
 grid 2
 block 2
 decl .global .u32 data;

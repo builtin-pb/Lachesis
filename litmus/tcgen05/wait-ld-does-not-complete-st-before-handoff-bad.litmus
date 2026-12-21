@@ -4,7 +4,7 @@ status PTX
 note Wrong reading it separates: conflate wait::ld and wait::st into a generic wait that drains both loads and stores.
 note Warp-wide tcgen05 .sync.aligned instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091; a check X1).
 note The hand-back is fenced as PTX's pattern fences it (S:41354-41361): the reader's tcgen05.fence::before_thread_sync before bar.sync 1, the producer's tcgen05.fence::after_thread_sync after it, before its tcgen05.wait::st and tcgen05.dealloc, and bar.warp.sync 0xffffffff after tcgen05.alloc orders lane 0's grant before every lane's after-fence (S:26861-26863; D-TL, D-ORD), so the unwaited tcgen05.st is the only fault.
-expect bad
+expect bad [race]
 block 160
 decl .global .u32 out;
 local .shared .align 4 .b32 slot;

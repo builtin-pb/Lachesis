@@ -1,7 +1,7 @@
 name MP writing 0 (the initial value): the acquirer reading 0 may read the data store or the initial word
 records PTX S:7272-7280; Lachesis/Tests/MemoryLitmus.lean mixed_witness_mp_outcomes (zeroValuedMP)
 status PTX: reading the initial flag synchronizes with nothing Expectation by the brief's first applicable rule: not observed, and PTX calls the program racy, so bad.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

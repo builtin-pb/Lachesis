@@ -1,0 +1,11 @@
+name An ld.global.nc of a word no thread writes is clean and reads the word's initial value
+records PTX S:6801-6803, S:18104-18107
+status PTX: ld.global.nc may read through the non-coherent read-only cache (S:18104-18107), outside the memory consistency model (S:6801-6803); a word no thread writes holds its initial value wherever it is cached, so the load reads 7, and no write of the kernel meets it (`Exec.NcWritten`, D-NC)
+note The initial value is the launch's, not a write of the kernel. It separates a reading of the nc fault that counts the initial write.
+expect allowed
+program clean
+grid 1
+decl .global .u32 x = 7;
+thread 0 0
+  ld.global.nc.u32 %r0, [x];
+reads 0 7

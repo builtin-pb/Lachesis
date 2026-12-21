@@ -175,11 +175,13 @@ set_option hygiene false in
 macro "by_ev" e:ident : tactic => `(tactic| (
   rcases ev_cases hn $e:ident with ⟨l, he⟩ | he | he | he | he | he | he | he | he))
 
-theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧ (∀ e, ¬G.IsRestrictedFence e) := by
-  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e ⟨t, r, k, c, he'⟩ => ?_⟩
+theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧ (∀ e, ¬G.IsRestrictedFence e) ∧
+    ∀ e s, ¬G.Joins e s := by
+  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e ⟨t, r, k, c, he'⟩ => ?_, fun e s ⟨hu, _⟩ => ?_⟩
   · by_ev e <;> rw [he] at he' <;> cases he'
   · by_ev e <;> rw [he] at he' <;> cases he'
   · by_ev e <;> rw [he] at he' <;> cases he'
+  · by_ev e <;> simp [Exec.upd?, Exec.acc?, he] at hu
 
 /-- Thread 1's events: the racer and its exit, neither releasing, acquiring or reading. -/
 theorem thread1_ev {e : E} (h1 : ∃ r k x, G.ev e = .own 1 r k x) :
@@ -195,7 +197,7 @@ theorem no_read45 (r : E) (l : Loc) (hr : G.Reads r) (hl : G.In r l) (h2 : l ∈
 
 /-- **The race**: in every well-formed execution of the runs, the `u64` store and the racer race at byte `x 4`. -/
 theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e = n) (h : G.WF) : G.Race := by
-  obtain ⟨hu, hf, hrf⟩ := facts hn
+  obtain ⟨hu, hf, hrf, hj⟩ := facts hn
   obtain ⟨a, ha⟩ := hcov (.own 0 1 0 0) rfl
   obtain ⟨b, hb⟩ := hcov (.own 1 1 0 0) rfl
   have ea : G.ev a = .own 0 (0, 1) 0 (.acc ⟨x8, .write (.strong .relaxed .gpu) 0x0101010101010101⟩) :=
@@ -203,7 +205,7 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e =
   have eb : G.ev b = .own 1 (1, 1) 0 (.acc ⟨x45, .write (.strong .relaxed .gpu) 0x8181⟩) := Prog.ev_own hn hb rfl
   have hba : ¬G.Cause b a := fun hc => by
     rcases cause_closed (fun e => ∃ r k x, G.ev e = .own 1 r k x) (fun _ _ ha h => po_thread ha h)
-      (fun x hx => (thread1_ev hn hx).1) hu hf h.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
+      (fun x hx => (thread1_ev hn hx).1) hu hf hj h.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [ea] at he; simp at he
     · obtain ⟨r, l, hrf, -⟩ := obs_first ho
       obtain ⟨-, hrd, hin, hinr⟩ := h.rf_wf _ _ _ hrf
@@ -220,7 +222,7 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e =
         · rw [(thread1_ev hn hy).2.1] at hacq; cases hacq
         · rw [unitOf_none hu] at hi; cases hi
         · rw [unitOf_none hu] at hi; cases hi
-    rcases cause_into (fun e => ∃ r k x, G.ev e = .own 1 r k x) back hu hf hrf ⟨_, _, _, eb⟩ hc with
+    rcases cause_into (fun e => ∃ r k x, G.ev e = .own 1 r k x) back (fun _ _ hp hy => po_into hy hp) hu hf hrf hj ⟨_, _, _, eb⟩ hc with
       ⟨r, k, x, he⟩ | ⟨z, ho, hz⟩
     · rw [ea] at he; simp at he
     · obtain ⟨w', l, hrf⟩ := obs_last ho

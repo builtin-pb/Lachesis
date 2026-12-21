@@ -80,7 +80,7 @@ theorem xOf_dRow (a r : Nat) : (xOf a).dRow r = r := by simp [Mma.dRow, xOf, IDe
 `a`'s column (`TcShape.off`, its warp's lane quarter, 0), which the multiply with D at `a` writes as its row `t`'s first
 cell (`Env.mmaCells`: 128 rows of 8 cells, no mask), whichever thread of the CTA names it. -/
 theorem lane_cell {d : KDecoded} {fill : Nat} {out : Alloc} {c t t' a : Nat} (ht : t < 32) {ls ds : List Loc}
-    (hls : ((launch fill out).env d c t).tcCells .s32x32b 1 (a % 2 ^ 32) 0 = some ls)
+    (hls : ((launch fill out).env d c t).tcCells .s32x32b false 1 (a % 2 ^ 32) 0 = some ls)
     (hds : ((launch fill out).env d c t').mmaCells (xOf a) = some ds) : ∃ l, ls = [l] ∧ ds[8 * t]? = some l := by
   have hloc : ∀ n, ((launch fill out).env d c t').locate (.sp .tmem) 1 n =
       ((launch fill out).env d c t).locate (.sp .tmem) 1 n := fun n => by
@@ -92,8 +92,9 @@ theorem lane_cell {d : KDecoded} {fill : Nat} {out : Alloc} {c t t' a : Nat} (ht
   subst hl
   have h0 := hget1 0
   simp only [List.range_one, List.getElem?_cons_zero, Option.bind_some, Env.lane, KLaunch.env, Front.threadEnv,
-    Nat.mod_eq_of_lt ht, TcShape.off] at h0
-  split_ifs at h0 with hq
+    Nat.mod_eq_of_lt ht, TcShape.off, Bool.false_eq_true, ↓reduceIte, List.map_cons, List.map_nil, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil, one_mul, reduceCtorEq, false_and, add_zero] at h0
+  obtain ⟨-, h0⟩ := Option.ite_none_right_eq_some.mp h0
   refine ⟨l, rfl, ?_⟩
   rw [Env.mmaCells_of_masks (xOf_masks a)] at hds
   simp only [xOf_m, xOf_n, Option.map_eq_some_iff, Mma.dAt, Nat.reduceBEq, Bool.false_and,
@@ -128,7 +129,7 @@ cells `ls` at the address loaded), its output pointer's load, and its output sto
 the pointer loaded plus `4·t`. -/
 theorem run_ld {env : Env Reg Loc} {t k : Nat} {s : TState Reg} {rs : List (StepOut Loc)} (hA : ann env t k s rs) (ht : t < 32)
     (hl : 24 + o0 t ≤ rs.length) :
-    ∃ va a w ii u0 w0 ls x m vp np ls', Loaded 4 va a ∧ env.tcCells .s32x32b 1 (a % 2 ^ 32) 0 = some ls ∧
+    ∃ va a w ii u0 w0 ls x m vp np ls', Loaded 4 va a ∧ env.tcCells .s32x32b false 1 (a % 2 ^ 32) 0 = some ls ∧
       Loaded 4 x m ∧ Loaded 8 vp np ∧ env.bytes (.sp .global) 4 4 ((np + t * 4) % 2 ^ 64) = some ls' ∧
       (bp 0 t + 1, 0, 0, Ev.acc ⟨ta4, .read .weak .ret va⟩) ∈ positions rs ∧
       (15 + o0 t, 1, 0, Ev.acc ⟨full8, .read (.strong .acquire .cta) (.wait (.parity false)) w⟩) ∈ positions rs ∧
@@ -518,11 +519,13 @@ theorem tile_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
     have hcf : X.ctaOf f = 0 := by simp [Exec.ctaOf, Exec.thOf, hf, hct]
     refine ⟨fun _ => ?_, (hsh _).1, fun _ => by rw [(hsh _).2, hcf]⟩
     simp [Exec.cluOf, hcf, (hsh _).2]
+  have hsf : X.BasePath st f :=
+    .single (.inl ⟨Prog.po_own hro hst hf (.inl (by norm_num)), by simp [Exec.tcgen05, hst, hf]⟩)
+  have hjy : X.EndEdge j y := .inl ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩
   exact .inl ⟨(fun he => by subst he; rw [hy] at hst; cases hst),
-    .inr ⟨by rw [proxy_own hst, hpy]; simp, f, .of (by simp [proxy_own hst]) (by simp [hpy]) (.inl ⟨hcov,
-      ⟨st, f, .refl, .refl, .single (.single (.inl ⟨Prog.po_own hro hst hf (.inl (by norm_num)),
-        by simp [Exec.tcgen05, hst, hf]⟩))⟩⟩),
-      ⟨f, j, .refl, .single ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩, .single hbase⟩⟩⟩
+    .inr (Exec.Cross.fenced (by rw [proxy_own hst, hpy]; simp)
+      (.of (by simp [proxy_own hst]) (by simp [hpy]) (.inl ⟨hcov, ⟨st, f, .refl, .refl, .single hsf⟩⟩))
+      (.single hbase) (.single hjy))⟩
 
 /-- **The multiply reads each byte of the block from its lane's store**: the byte `jb`'s only write is warp-0 lane
 `jb / 4`'s store (`tile_writer`), caused before the read (`tile_cause`), which so reads it (`Exec.rf_between`). -/
@@ -938,7 +941,7 @@ theorem output {d : KDecoded} {fill : Nat} {out : Alloc} {runs : Th fill out →
 /-- **What the hand-off is proved to do, joined**: every run of every thread has at most 91 records (`bounded`; it
 says nothing of termination); in every admitted execution of complete runs of the launch, each warp-0 lane's output
 store is the last write of the 4 bytes at `out + 4·t`, their only one but the initial values, and writes `dot fill`
-where that is a number (`output`). `MmaHandoff.claim` joins it with `Prog.Safe` and realizability (`Realizable.of_safe`). -/
+where that is a number (`output`). `MmaHandoff.stores` states it wherever the contract admits the launch. -/
 theorem parts {d : KDecoded} (hd : decodeKernelText text = .ok d) {fill : Nat} {out : Alloc} :
     (∀ (th : Th fill out) {rs : List (StepOut Loc)} {s : TState Reg},
       Run ((launch fill out).env d th.1 th.2) ((launch fill out).env d th.1 th.2).start rs s → rs.length ≤ 89) ∧

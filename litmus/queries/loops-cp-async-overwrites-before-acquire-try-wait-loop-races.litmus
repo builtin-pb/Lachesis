@@ -2,7 +2,7 @@ name A non-bulk cp.async refill issued before the acquiring wait loop can overwr
 records T778; hardware/index/query-loops.md:14; PTX S:7116-7119, S:20911-20912, S:29940-29942
 status PTX (race); HW+ B H A in T778's copy-before-loop calibration
 note Twin of queries/loops-acquire-try-wait-loop-then-cp-async-overwrites-before-consumer-read. The copy and its completion wait now precede the retry loop. The consumer reads before its release arrive, so that release cannot order the read before the producer's earlier generic-proxy refill.
-expect bad
+expect bad [race]
 block 64
 decl .global .align 4 .u32 src;
 local .shared .align 4 .u32 stage;

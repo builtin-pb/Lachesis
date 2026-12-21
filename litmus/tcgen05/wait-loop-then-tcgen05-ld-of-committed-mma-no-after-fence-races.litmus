@@ -2,7 +2,7 @@ name One lane allocates all 512 columns, issues an MMA (after the after-fence) a
 records PTX S:41113-41116, S:41264-41265, S:41301-41312; hardware/ledger/orders-async.md:48 (tc3)
 status PTX: asynchronous tcgen05 operations are not inherently ordered (S:41113-41116); an asynchronous tcgen05 operation is ordered after prior execution-ordering operations only when it follows a tcgen05.fence::after_thread_sync (S:41264-41265). PTX's own example puts the fence between this wait and this load (S:41301-41312). Ledger tc3 (an observed commit, then ordinary synchronization, before another warp's tcgen05.ld with no fence; here the same thread's): "refuted (not PTX's, the maintainers)": PTX names the after-fence, so the MMA's write and the load race, though the order held on B (T563, T565, another warp's load: hardware/index/query-loops-tcgen05.md:10)
 note The model's rule is departure D-ORD (SURFACE.md): base causality's program order alone (S:7329-7331) would order the load after the wait. The shape of tcgen05/alloc-lane5-mma-to-fresh-grant in one lane, with the after-fence moved from between the wait loop and the load to before the MMA and to after the load's wait, so that only the load lacks one. The wrong reading it is for: an ordinary instruction orders a later asynchronous tcgen05 operation without the fence.
-expect bad
+expect bad [race]
 block 1
 local .shared .align 1024 .b8 matrix[128];
 local .shared .align 8 .b64 bar;

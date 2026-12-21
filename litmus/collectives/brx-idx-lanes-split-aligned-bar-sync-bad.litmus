@@ -2,7 +2,7 @@ name brx.idx sends lane 0 and lane 1 of one warp to two different bar.sync 0 sit
 records PTX S:26371-26406, S:26734-26737, S:26755-26757
 status PTX
 note Block 2 (lanes 0 and 1 of warp 0). The index is %laneid, so lane 0 goes to L0 and lane 1 to L1, each executing bar.sync 0 (barrier.sync.aligned, S:26755) at its own line. "an aligned barrier{.cta} instruction should only be used if it is known that all threads in CTA evaluate the condition identically, otherwise behavior is undefined" (S:26734-26737). Its twin with index 0 for both lanes is clean.
-expect bad
+expect bad [undefined]
 block 2
 decl .global .u32 out;
 thread 0 0

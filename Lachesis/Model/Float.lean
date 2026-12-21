@@ -169,14 +169,19 @@ infinity of its sign (`Fmt.inf`), or the largest finite value where the mode rou
 there (S:20115–20124). A zero keeps its sign. A canonical NaN gives `Fmt.canon`; an unspecified one gives `none`,
 meaning any NaN of `f` (`AluOp.lanes`), but under `.satfinite` into a format without a NaN (`.e2m1`, `.e2m3`, `.e3m2`)
 the positive largest finite value: "NaN results are converted to positive MAX_NORM" (S:20120–20121). An overflow in a
-format without an infinity also gives `none`; only `.satfinite` conversions reach such a format (S:19862–19866). -/
-def Fmt.round (f : Fmt) (m : Mode) (ftz sf : Bool) : Ex → Option Nat
+format without an infinity also gives `none`; only `.satfinite` conversions reach such a format (S:19862–19866). The
+code lies above the `low` bits its reader ignores (`Fmt.model`), which are zero (an unspecified NaN, `none`, may have
+any): on the B300, `cvt.rn.tf32.f32` and
+`cvt.rz.tf32.f32` cleared the 13 low bits of every result, the canonical NaN `0x7fffe000` included (T1660). -/
+def Fmt.round (f : Fmt) (m : Mode) (ftz sf : Bool) (x : Ex) : Option Nat :=
+  (match x with
   | .nan c => if c then some f.canon else if sf && !f.supportsNaN then some f.maxFin else none
   | .inf neg => if sf then some (f.sign neg + f.maxFin) else f.inf neg
   | .num neg n d q =>
     let b := if n = 0 then 0 else f.mag m neg ftz n d q
     if b ≤ f.maxFin then some (f.sign neg + b)
-    else if sf || m == .rz || m == (if neg then .rp else .rm) then some (f.sign neg + f.maxFin) else f.inf neg
+    else if sf || m == Mode.rz || m == (if neg then Mode.rp else Mode.rm) then some (f.sign neg + f.maxFin) else f.inf neg).map
+    (· * 2 ^ f.low)
 
 namespace Ex
 

@@ -3,7 +3,7 @@ records PTX's text; twin of memory/counter-kernel; T1504 (this program 0 wrong o
 status PTX
 note The change: fence.acq_rel.gpu is fence.acq_rel.cta. The release pattern it forms with the atom is at CTA scope, which does not include the other CTA's thread, so it is not morally strong with that thread's acquire pattern (S:7099-7104), and a release pattern synchronizes only with an acquire pattern whose last operation is morally strong with its first (S:7278-7280): it synchronizes with nothing there; the first arriver's store to partial and the last arriver's load of it are unrelated in causality order, a data race (S:7116-7119). The fault it must show: race.
 note Everything else as in memory/counter-kernel (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race]
 grid 2
 decl .global .align 4 .u32 inp[2] = {1, 2};
 decl .global .align 4 .u32 partial[2];

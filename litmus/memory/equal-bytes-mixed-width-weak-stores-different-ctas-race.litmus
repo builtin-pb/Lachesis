@@ -3,7 +3,7 @@ records T1306 (<hw-outputs>/b4/T1306/test-b.cu header, MODE 2 EQ generic; relaxe
 status HW+ (outcome) · B: MODE 2 bad 0 and lost 0 of 45,465,600 words (DECISIVE: overlaps in 22,200 of 22,200 boxes, four SMs each, in every run), its DIFF twin MODE 3 mixed in 22,196-22,200 of 22,200 boxes per run and the MODE 6 control passing; builds 12.9 and 13.0-13.4 kept. PTX: a data race (S:7114-7119), mixed-size (S:7122-7129)
 note Each writer is thread 0 of a one-thread CTA (the record: every lane of warp w of each of four CTAs, at its own SM, rewriting an 8 KiB box for a window; widths 16, 4, 1, 8 bytes by warp). Here one 16-byte word holding bytes 0..15 (pattern byte i = i): CTA 0 stores all 16 with st.global.v4.u32, CTA 1 bytes 4..7 with st.global.u32, CTA 2 byte 9 with st.global.u8, CTA 3 bytes 8..15 with st.global.v2.u32.
 note Outcome: the final word holds the pattern (the record's bad 0, lost 0). The verdict that matters is bad: the stores conflict, are weak and unordered (S:7114-7119), with partial overlaps (S:7122-7129); hardware/ledger/decided.md:7's C5 exempts only warp twins (one site, one warp encounter, same footprint and bytes).
-expect bad
+expect bad [race]
 grid 4
 decl .global .align 16 .u32 x[4];
 thread 0 0

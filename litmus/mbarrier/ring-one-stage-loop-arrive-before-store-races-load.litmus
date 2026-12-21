@@ -4,7 +4,7 @@ status HW+ · B (T1473 st_late_d0 and st_late_d2000: with the FULL arrive before
 note As the twin, with each iteration's store after the producer's FULL arrive. The consumer's wait observes the arrive, which follows nothing the store does: the store and the consumer's load of the same iteration conflict, are weak and unordered, a data race (S:7116-7119). Bad. The outcome shown: the second load returns 1, the slot's previous use. The wrong reading this file separates: a phase's completion orders the producer's whole iteration, accesses after its arrive included.
 note Simplifications as in the twin.
 note Put back T1473's zeroing of the stage's observed word before the CTA barrier (hardware/tests/mbar-pipe/probe.ptx.in:60–61, before bar.sync 0 at :70; README Program, Barriers): with every store after its arrive, the consumer's first load could otherwise take the slot's unknown initial value (S:6873–6876).
-expect bad
+expect bad [race]
 block 64
 decl .global .u32 n[1] = {2};
 local .shared .align 8 .b64 full;

@@ -1,0 +1,56 @@
+name tensormap.cp_fenceproxy's example: a map in global memory is bulk-copied into shared memory, edited there by tensormap.replace, copied back with tensormap.cp_fenceproxy (release.gpu), acquired with fence.proxy.tensormap::generic.acquire.gpu and consumed by cp.async.bulk.tensor; the copy reads the tensor at the new address
+records PTX S:30302-30318 (the example: "manipulate a tensor-map object and then consume it in cp.async.bulk.tensor"), S:53802-53803 (9.5's fix of S:30308: the bulk copy reads [gbl] into [sMem]), S:30266-30273 (cp_fenceproxy copies, then establishes a release pattern to the tensormap proxy on dst), S:27104-27106
+status PTX
+note PTX's example: the bulk copy of the map into sMem and its try_wait loop, then "tensormap.replace.tile.global_address.shared.b1024.b64 [sMem], new_addr; tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [gbl], [sMem], 128; fence.proxy.tensormap::generic.acquire.gpu [gbl], 128; cp.async.bulk.tensor.1d.shared::cluster.global.tile [addr0], [gbl, {tc0}], [mbar0];" (S:30308-30318).
+note Doubts: PTX's loop label is spelled "try_wait_loop" and branched to as "try_wait loop" (S:30310-30312), read as one label; the tensor copy names no completion mechanism (S:30318), .mbarrier::complete_tx::bytes added; the bulk copy's source follows 9.5's fix (S:53803), as 9.4 reads [gMem].
+note Simplifications: one thread (the warp's other lanes not launched; cp_fenceproxy is .sync.aligned), no cluster. The launch's 1-D .u32 map over g at the .param m is copied by generic stores into the global gbl and fenced to the async proxy (fence.proxy.async.global), standing for the host's map in global memory. mbar is armed with arrive.expect_tx for 128 bytes and state is its result; new_addr is h's address; mbar0 is armed for the 16-byte box; tc0 is 0; addr0 is the shared tile. Outcome: the tile's first word is g's (0x11111111), not h's (0x22222222).
+expect forbidden
+program clean
+note Program clean (PTX): the bulk copy's completion is observed before the edit (S:20841-20843); cp_fenceproxy's release and the acquire proxy fence order the copied-back map before the tensor copy's tensormap-proxy read (S:30272-30273, S:27104-27106).
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[4] = {0x11111111, 0x11111111, 0x11111111, 0x11111111};
+decl .global .align 128 .u32 h[4] = {0x22222222, 0x22222222, 0x22222222, 0x22222222};
+decl .global .align 128 .b8 gbl[128];
+decl .global .u32 a;
+tensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none
+local .shared .align 128 .b8 sMem[128];
+local .shared .align 128 .b8 tile[16];
+local .shared .align 8 .b64 mbar;
+local .shared .align 8 .b64 mbar0;
+thread 0 0
+  ld.param.v2.b64 {%rd1, %rd2}, [m+0];
+  st.global.v2.b64 [gbl+0], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+16];
+  st.global.v2.b64 [gbl+16], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+32];
+  st.global.v2.b64 [gbl+32], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+48];
+  st.global.v2.b64 [gbl+48], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+64];
+  st.global.v2.b64 [gbl+64], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+80];
+  st.global.v2.b64 [gbl+80], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+96];
+  st.global.v2.b64 [gbl+96], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+112];
+  st.global.v2.b64 [gbl+112], {%rd1, %rd2};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.init.shared::cta.b64 [mbar0], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd6, [mbar], 128;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [sMem], [gbl], 128, [mbar];
+  try_wait_loop:
+  mbarrier.try_wait.shared.b64 %p0, [mbar], %rd6;
+  @!%p0 bra try_wait_loop;
+  mov.u64 %rd3, h;
+  tensormap.replace.tile.global_address.shared.b1024.b64 [sMem], %rd3;
+  tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [gbl], [sMem], 128;
+  fence.proxy.tensormap::generic.acquire.gpu [gbl], 128;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd7, [mbar0], 16;
+  cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [tile], [gbl, {0}], [mbar0];
+  W:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [mbar0], 0;
+  @!%p1 bra W;
+  ld.shared.u32 %r1, [tile];
+  st.global.u32 [a], %r1;
+final a = 0x11111111

@@ -157,12 +157,12 @@ loaded `va` from `taddr`, and the load unit reads the `.32x32b` cells at that ad
 theorem run_tld {env : Env Reg Loc} {t k : Nat} {s : TState Reg} {rs : List (StepOut Loc)} (hA : ann env t k s rs)
     (ht : t < 32) (hl : 18 + o0 t ≤ rs.length) :
     ∃ va a ls x m, Loaded 4 va a ∧ (bp 0 t + 1, 0, 0, Ev.acc ⟨ta4, .read .weak .ret va⟩) ∈ positions rs ∧
-      env.tcCells .s32x32b 1 (a % 2 ^ 32) 0 = some ls ∧ ∃ r, rs[17 + o0 t]? = some r ∧ r.unit = [tldU ls x m] := by
+      env.tcCells .s32x32b false 1 (a % 2 ^ 32) 0 = some ls ∧ ∃ r, rs[17 + o0 t]? = some r ∧ r.unit = [tldU ls x m] := by
   have key : ∀ {a : Nat} {rs0 : List (StepOut Loc)} {r : StepOut Loc} {v w : Val}, B15 env t a rs0 →
       rs0 ++ [e, wt v w, fn .tcAfter, r] <+: rs →
       ((∃ i u0 w0 ls x m, r = tld env (a % 2 ^ 32) i u0 w0 ls x m) ∨ ∃ i ls x m, r = tldBad env (a % 2 ^ 32) i ls x m) →
       ∃ va a ls x m, Loaded 4 va a ∧ (bp 0 t + 1, 0, 0, Ev.acc ⟨ta4, .read .weak .ret va⟩) ∈ positions rs ∧
-        env.tcCells .s32x32b 1 (a % 2 ^ 32) 0 = some ls ∧ ∃ r, rs[17 + o0 t]? = some r ∧ r.unit = [tldU ls x m] := by
+        env.tcCells .s32x32b false 1 (a % 2 ^ 32) 0 = some ls ∧ ∃ r, rs[17 + o0 t]? = some r ∧ r.unit = [tldU ls x m] := by
     rintro a _ r v w ⟨rs1, i, u0, w0, u, w', va, hF, hva, rfl⟩ hp hr
     have h := hF.shaped.2
     simp only [ht, ↓reduceIte] at h

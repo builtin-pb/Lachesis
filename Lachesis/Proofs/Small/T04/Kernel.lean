@@ -773,7 +773,7 @@ omit hd in
 /-- A thread's `%tid.x`, `%ctaid.x` and `%ntid.x` in a 1-D launch. -/
 theorem sregs (d : KDecoded) (th : Th G B D args allocs) :
     let ℓ := KLaunch.line G B D args allocs
-    let vals := sregOf (ℓ.clusters) ℓ.block th.1 (ℓ.env d th.1 th.2)
+    let vals := sregOf (ℓ.clusters) ℓ.block ℓ.gridid th.1 (ℓ.env d th.1 th.2)
     vals (.tid .x) = th.2 ∧ vals (.ctaid .x) = th.1 ∧ vals (.ntid .x) = B := by
   obtain ⟨h1, h2⟩ := th_lt th
   simp [sregOf, pos, coord, KLaunch.line, KLaunch.env, Front.threadEnv, Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2]

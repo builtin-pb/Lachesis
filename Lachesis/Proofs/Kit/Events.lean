@@ -228,12 +228,15 @@ theorem Prog.Executes.unit_event (hx : P.Executes runs G) {t : Th} {n u j : Nat}
   obtain ⟨i, b, hev, hi, hbb⟩ := Prog.unit_ev hn he hr hb
   exact ⟨e, i, b, hev, Prog.ev_own hn hi hix, name, hbb⟩
 
-/-- **Program order** between two of a thread's accesses, as `CausalPo`: an earlier record, or an earlier stage of one. -/
+/-- **Program order** between two of a thread's accesses of one kind, both ordinary or both allocator steps (`Exec.tcgen05`),
+as `CausalPo`: an earlier record, or an earlier stage of one. Of different kinds they meet at a path's end
+(`Exec.BaseCause.of_po_acc`). -/
 theorem Prog.Executes.access_order (hx : P.Executes runs G) {a b : E} {t : Th} {i i' k k' : Nat} {fp fp' : List L}
     {x y : Op Empty .thread} (ha : G.ev a = .own t (t, i) k (.acc ⟨fp, x⟩)) (hb : G.ev b = .own t (t, i') k' (.acc ⟨fp', y⟩))
-    (h : i < i' ∨ (i = i' ∧ k < k')) : G.CausalPo a b := by
+    (h : i < i' ∨ (i = i' ∧ k < k'))
+    (hk : G.tcgen05 a = G.tcgen05 b := by simp [Exec.tcgen05, *]) : G.CausalPo a b := by
   obtain ⟨-, -, -, -, hro, -⟩ := hx
-  exact ⟨Prog.po_own hro ha hb h, by simp [Exec.tcgen05, Exec.tcAfterFence, ha, hb]⟩
+  exact ⟨Prog.po_own hro ha hb h, .inl hk⟩
 
 /-- **A thread event's CTA** is its thread's. -/
 theorem Prog.Executes.own_cta (hx : P.Executes runs G) {e : E} {t : Th} {r : Th × Nat} {k : Nat} {x : Ev L}
@@ -337,12 +340,13 @@ theorem own_event (hu : ∀ (t : Th) (i : Nat) (r : StepOut L), (runs t)[i]? = s
   obtain ⟨e', he'⟩ := hcov e t i k j hnm i' k' j' fp a hpos hm hb ha
   exact ⟨e', Prog.ev_own hn he' hm⟩
 
-/-- Program order between two of a thread's accesses (`Prog.Executes.access_order`). -/
+/-- Program order between two of a thread's accesses of one kind (`Prog.Executes.access_order`). -/
 theorem access_order {a b : E} {t : Th} {i i' k k' : Nat} {fp fp' : List L} {x y : Op Empty .thread}
     (ha : G.ev a = .own t (t, i) k (.acc ⟨fp, x⟩)) (hb : G.ev b = .own t (t, i') k' (.acc ⟨fp', y⟩))
-    (h : i < i' ∨ (i = i' ∧ k < k')) : G.CausalPo a b := by
+    (h : i < i' ∨ (i = i' ∧ k < k'))
+    (hk : G.tcgen05 a = G.tcgen05 b := by simp [Exec.tcgen05, *]) : G.CausalPo a b := by
   obtain ⟨-, -, -, -, hro, -⟩ := hx
-  exact ⟨Prog.po_own hro ha hb h, by simp [Exec.tcgen05, Exec.tcAfterFence, ha, hb]⟩
+  exact ⟨Prog.po_own hro ha hb h, .inl hk⟩
 
 /-- A thread event's CTA is its thread's (`Prog.Executes.own_cta`). -/
 theorem own_cta {e : E} {t : Th} {r : Th × Nat} {k : Nat} {x : Ev L} (he : G.ev e = .own t r k x) :

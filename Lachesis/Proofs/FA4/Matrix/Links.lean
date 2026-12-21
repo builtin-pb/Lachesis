@@ -55,16 +55,16 @@ include H
 
 theorem Execution.arrive (hx : Label f t p (.arrive b n a)) (hy : Label f u q (.wait b m))
     (hr : f.reached u q) (hc : t.1 = u.1) (hlt : n < m) : Link f G t p u q := by
-  obtain ⟨-,x,y,h1,h2,-,ho,hs⟩ :=
+  obtain ⟨-,x,y,h1,h2,-,ho,hs,ha,hc⟩ :=
     H.flow.hand hy rfl hr hc hx rfl hlt
-  obtain ⟨ha,hb,hc⟩ := Exec.Obs.path H.admitted ho hs
+  have hb := Exec.Obs.path H.admitted ho hs
   exact ⟨x,y,0,1,h1,h2,hb,ha,hc⟩
 
 theorem Execution.bar (hx : Label f t p (.bar id 64 false n a)) (hy : Label f u q (.bar id 64 true m b))
     (hr : f.reached u r) (hp : q < r) (hc : t.1 = u.1) (hle : n ≤ m) : Link f G t p u q := by
-  obtain ⟨-,x,y,h1,h2,-,ho,hs⟩ :=
+  obtain ⟨-,x,y,h1,h2,-,ho,hs,ha,hc⟩ :=
     H.flow.hand hy rfl (prior_reached (H.labels.prior hy.role) hr hp) hc hx rfl (Nat.lt_succ_of_le hle)
-  obtain ⟨ha,hb,hc⟩ := Exec.Obs.path H.admitted ho hs
+  have hb := Exec.Obs.path H.admitted ho hs
   exact ⟨x,y,2,3,h1,h2,hb,ha,hc⟩
 
 theorem Execution.warp (hr : f.reached u p) (hp : marker p.pc = some .sync)
@@ -74,9 +74,9 @@ theorem Execution.warp (hr : f.reached u p) (hp : marker p.pc = some .sync)
 
 theorem Execution.notify (hx : Label f t p (.commit b n)) (hy : Label f u q (.wait b m))
     (hr : f.reached u q) (hc : t.1 = u.1) (hlt : n < m) : Notice f G t p u q := by
-  obtain ⟨-,x,y,⟨j,hj,hi,hsig,-⟩,hy',-,ho,hs⟩ :=
+  obtain ⟨-,x,y,⟨j,hj,hi,hsig,-⟩,hy',-,ho,hs,-,hc⟩ :=
     H.flow.hand hy rfl hr hc hx rfl hlt
-  obtain ⟨-,hb,hc⟩ := Exec.Obs.path H.admitted ho hs
+  have hb := Exec.Obs.path H.admitted ho hs
   exact ⟨j,x,y,hj,H.commit hx hj,hi,hsig,hy',hb,hc⟩
 
 theorem Notice.report {op : AsyncOp} (h : Notice f G t p u q)

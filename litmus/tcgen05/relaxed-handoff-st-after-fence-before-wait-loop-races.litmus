@@ -1,0 +1,36 @@
+name relaxed tcgen05 hand-off with warp 4's after-fence before its relaxed wait loop instead of after it: the tcgen05.st races the other warp's tcgen05.ld
+records PTX S:41264-41265 (an asynchronous tcgen05 operation subsequent to the after-fence is ordered after "all the prior tcgen05 and the execution ordering operations", those before the fence), S:41363-41374 (example 2: wait loop, then after-fence, then tcgen05.ld), S:7116-7119 (conflicting accesses in no causality order and not morally strong race); twin of tcgen05/relaxed-handoff-st-fences-other-warp-ld-reads-store; tcgen05/relaxed-handoff-st-no-after-fence-races removes the fence
+status PTX
+note Warp 0 and warp 4 reach the same Tensor Memory lanes 0-31 (S:41648-41672); one thread of each runs (block 160), as the one-lane tcgen05 files do (Tools/Runner.lean). The allocation of all 512 columns can only be at address 0, so both use 0. barrier.sync 0 orders the mbarrier.init and the grant before thread 128, and barrier.sync 1 the load before the free: the allocator's steps, synchronous tcgen05 events, are ordered with their thread's ordinary instructions at a causality path's ends (`Exec.syncTc`, `CarriedBy`, `EndEdge`).
+note The only difference from the twin: warp 4's tcgen05.fence::after_thread_sync precedes its wait loop. The fence orders the load after what precedes it, barrier.sync 0 and so the grant, but not after the wait that follows it and observes the arrive (S:41264-41265): a race. Unlike the fence's removal, the grant stays ordered before the load, so the one race is the store with the load.
+expect bad [race]
+block 160
+decl .global .u32 out;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 512;
+  barrier.sync 0;
+  mov.u32 %r0, 0;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r1, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.fence::before_thread_sync;
+  mbarrier.arrive.relaxed.cluster.shared::cta.b64 _, [bar];
+  barrier.sync 1;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+thread 0 128
+  barrier.sync 0;
+  mov.u32 %r0, 0;
+  tcgen05.fence::after_thread_sync;
+  L:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra L;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r2}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r2;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 1;
+final out = 5

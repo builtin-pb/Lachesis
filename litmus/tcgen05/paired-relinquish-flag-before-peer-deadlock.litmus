@@ -2,7 +2,7 @@ name Paired relinquish before flag release to the peer CTA can deadlock
 records PTX S:40995-41007, S:41456-41462; unrun (dep-census under BUILD NOTHING)
 status PTX (unrun)
 note PTX S:41000-41007 allows the first warp to block until its peer performs the operation. If CTA 0 blocks in relinquish before releasing f, CTA 1 keeps polling f and never reaches its relinquish.
-expect bad
+expect bad [hang]
 grid 2
 cluster 2
 directive .explicitcluster

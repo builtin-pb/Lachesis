@@ -151,7 +151,6 @@ def ld : Form := do
     evictionPriority w (n * t.width == 256)
     if s matches .weak then  -- only a weak load names one (S:17779-17800; ptxas rejects .acquire with .cg)
       ignore (if nc then ["ca", "cg", "cs"] else ["ca", "cg", "cs", "lu", "cv"])
-        "a cache operator, a performance hint that does not change the memory consistency behavior (S:16856-16858)"
     if nc && (semS.isSome || w != .sp .global) then throw "ld.nc is ld.global.nc without .sem"
     let xs ← vecOf n (← next)
     if xs.any (· matches .sink) then
@@ -163,23 +162,43 @@ def ld : Form := do
     let ww ← wideOf n t w
     pure (.ins ((if nc then Instr.ldNc (t.width / 8) ds a else .ld s ww (t.width / 8) ds a) :: ext))
 
+/-- `st.async{.weak}.shared::cluster.mbarrier::complete_tx::bytes{.vec}.type [a], b, [mb]` (S:18546–18555;
+`Instr.stAsync`): `st`'s types of 32 bits or more, a vector of 128 bits at most (S:18549–18553, S:18653–18658), from
+sources of one width as `st`'s, a weak `.b128` one access of 16 bytes (D-B128, at `ld`). Refused by name: the
+`.release` form (S:18556–18563, S:18638–18651), which no kernel examined uses, and the weak form without
+`.shared::cluster`, whose two generic addresses (S:18632–18634) are not read, as `redAsync`'s are not. -/
+def stAsync : Form := do
+  if (← oneOf ["release", "mmio"]).isSome then refuse "st.async's .release form (S:18556-18563, S:18638-18651)"
+  let _ ← one [("weak", ())]
+  if !(← flag "shared::cluster") then
+    refuse "st.async with generic addresses (S:18632-18634)"
+  needs ["mbarrier::complete_tx::bytes"]
+  let n ← arity
+  let t ← ty memTys
+  if t.width < 32 || 128 < n * t.width then throw "st.async's types (S:18549-18553, S:18653-18658)"
+  let a ← mem .cluster
+  let xs ← vecOf n (← next)
+  let rw ← regWidth t xs
+  let mb ← mem .cluster
+  pure (.ins [.stAsync (t.width / 8) a (← xs.mapM (srcOf (t.at rw))) mb])
+
 /-- `st{.sem.scope}{.ss}{.cop}{.vec}.type [a], b` (S:18303–18325): one access of the type's size per element, from
 sources of one width (registers or literals: D-LIT, `vecOf`). The `.sem`, space, vector and type are read as `ld`'s
 (`access`), and an eviction priority is a hint (`evictionPriority`). An `st.param{::func}` writes a call's frame variable
-(`frameAccess`). Refused by name: `st.param` to any other variable, a kernel parameter included (read-only,
-S:2921–2928). A weak `.b128` is one access of 16 bytes (D-B128, at `ld`). -/
+(`frameAccess`), and `st.async` is its own form (`stAsync`). Refused by name: `st.param` to any other variable, a
+kernel parameter included (read-only, S:2921–2928). A weak `.b128` is one access of 16 bytes (D-B128, at `ld`). -/
 def st : Form := do
   match ← frameAt? (← getThe Rest).opds[0]? with
   | some bs => frameAccess false bs
   | none =>
-    refuseQ (· == "async") "st.async (S:18538)"
+    if ← flag "async" then return ← stAsync
     refuseQ (· == "bulk") "st.bulk (S:18753-18800)"
     if (← oneOf ["param", "param::func"]).isSome then
       refuse "st.param{::func} to a variable other than a call's .param variable (S:18339-18341, S:2921-2928)"
     let (_, s, w, n, t) ← access Wr.relaxed ("release", .release) spaceWins
     evictionPriority w (n * t.width == 256)
     if s matches .weak then
-      ignore ["wb", "cg", "cs", "wt"] "a cache operator (S:16856-16858)"
+      ignore ["wb", "cg", "cs", "wt"]  -- a cache operator, a performance hint (S:16856-16858)
     let aO ← next
     let xs ← vecOf n (← next)
     let rw ← regWidth t xs
@@ -300,8 +319,8 @@ def atom : Form := do
 /-- The restricted fences' forms (S:26983–26998, S:27052–27060), thread fences or, with `proxy`, uni-directional proxy
 fences: `.sync_restrict::shared::cta` with `.release`, and `.sync_restrict::shared::cluster` with `.acquire`, each at
 `.cluster`; `none` for neither. `.sync_restrict::shared::cluster::read`, a non-cumulative release (S:27062–27068), is
-refused by name (`SURFACE.md`, Refusals by name). A restricted acquire acts only where a restricted release synchronizes with it (D-RACQ, at
-`Model.lean`'s `RestrictedSync`). -/
+refused by name (`SURFACE.md`, Refusals by name). A restricted acquire acquires the operations on `.shared::cluster`
+objects that its synchronization carries (D-RACQ, at `Model.lean`'s `RestrictedSync`). -/
 def restrictedFence (proxy : Bool) : R (Option Restrict) := do
   refuseQ (· == "sync_restrict::shared::cluster::read")
     "fence.proxy.async::generic.release.sync_restrict::shared::cluster::read (S:26998, S:27062-27068)"
@@ -368,8 +387,8 @@ omitted count read as 0 (`Env.barCount`), the reduction's operation as `BarForm.
 immediate id or count that no step takes is refused, as ptxas rejects it (S:26691–26696). `.aligned` is dropped: every
 warp meeting is at one line (D-WARP). -/
 def barrier (named : Bool) : Form := do
-  ignore ["cta"] "barrier.cta is barrier, the CTA its only scope (S:26668-26677)"
-  if !named then ignore ["aligned"] "every warp meeting is at one line (D-WARP; S:26734, S:26763)"
+  ignore ["cta"]  -- `barrier.cta` is `barrier`, the CTA its only scope (S:26668-26677)
+  if !named then ignore ["aligned"]
   let red ← if ← flag "red" then do
       let (o, tn, t) ← need "reduction" [("popc", (AluOp.add 32, "u32", PTX.Ty.u 32)), ("and", (.and 1, "pred", .pred)),
         ("or", (.or 1, "pred", .pred))]
@@ -393,27 +412,36 @@ def barrier (named : Bool) : Form := do
 def barWarp : Form := do pure (.ins [.barWarp (← maskOpd (← next))])
 
 /-- `barrier.cluster.arrive{.sem}{.aligned}` (`.release` where none is given) and
-`barrier.cluster.wait{.acquire}{.aligned}` (S:26896–26942). -/
+`barrier.cluster.wait{.acquire}{.aligned}` (S:26896–26942). `.aligned` is dropped: every warp meeting is at one line
+(D-WARP; S:26939–26942); `.acquire` is the wait's one semantics, assumed when absent (S:26936–26937). -/
 def cluArrive : Form := do
-  ignore ["aligned"] "every warp meeting is at one line (D-WARP; S:26939-26942)"
+  ignore ["aligned"]
   pure (.ins [.cluArrive ((← one [("release", Wr.release), ("relaxed", .relaxed)]).getD .release)])
 
 def cluWait : Form := do
-  ignore ["aligned"] "every warp meeting is at one line (D-WARP; S:26939-26942)"
-  ignore ["acquire"] "the wait's one semantics, assumed when absent (S:26936-26937)"
+  ignore ["aligned"]
+  ignore ["acquire"]
   pure (.ins [.cluWait])
 
 /-! ## Mbarriers -/
 
 /-- The windows an mbarrier is named in: `.shared{::cta}` (S:29115), and with `.shared::cluster` (`anyShared`,
-S:29446). A generic address is refused by name (`mbSpace`): these entries read no generic form. -/
+S:29446). -/
 def ctaShared : List (String × Win) := [("shared", .sp .shared), ("shared::cta", .sp .shared)]
 def anyShared : List (String × Win) := ctaShared ++ [("shared::cluster", .cluster)]
 
-def mbSpace (xs : List (String × Win)) : R Win := do
-  let some w ← one xs | refuse "a generic mbarrier address (S:29145; no form reads one)"
+/-- An mbarrier's `.b64` address `[a]`: its window, the lines computing it and the address. In the window its
+qualifier names among `xs`; with none, a generic address (S:29144–29146), converted to an address of the window `g`
+PTX's text for the form names, `.shared::cta` (`.sp .shared`) or the cluster's (`.cluster`), by `cvta.to`'s lines
+(`cvtaInto`). Where `a` lies outside that window the address names nothing, so the access has no step: "the behavior is
+undefined" (S:29144–29146). -/
+def mbMem (xs : List (String × Win)) (g : Win) : R (Win × List (Instr Reg) × Src Reg) := do
+  let w? ← one xs
   needs ["b64"]
-  pure w
+  if let some w := w? then return (w, [], ← mem w)
+  let a ← mem .generic
+  let r ← freshReg
+  pure (g, (← cvtaInto true (← windowOf .shared (g != .cluster)) a) r, .reg r)
 
 /-- An mbarrier count: an immediate in its range (`mbCount`), read as written, one outside it being refused, as PTX
 bounds it (S:29127–29130, S:29474–29475; ptxas 13.3 rejects it in `init` and a 0 in `arrive`, but takes an `arrive`'s
@@ -425,15 +453,14 @@ def countOf (o : Opd) : R (Src Reg) := do
   | none => srcOf (.b 32) o
 
 /-- `mbarrier.init{.shared{::cta}}.b64 [a], count` (S:29111–29130) and `mbarrier.inval{.shared{::cta}}.b64 [a]`
-(S:29193–29197). -/
+(S:29193–29197), a generic address in the `.shared::cta` window (`mbMem`; S:29144–29146, S:29210–29212). -/
 def mbInit : Form := do
-  let w ← mbSpace ctaShared
-  let a ← mem w
-  pure (.ins [.mbInit a (← countOf (← next))])
+  let (_, ls, a) ← mbMem ctaShared (.sp .shared)
+  pure (.ins (ls ++ [.mbInit a (← countOf (← next))]))
 
 def mbInval : Form := do
-  let w ← mbSpace ctaShared
-  pure (.ins [.mbInval (← mem w)])
+  let (_, ls, a) ← mbMem ctaShared (.sp .shared)
+  pure (.ins (ls ++ [.mbInval a]))
 
 /-- An mbarrier operation's `.sem.scope`, given together or not at all (S:29954, S:29876): a `.sem` spelled in `sems`,
 and the scope `.cta` or `.cluster`. -/
@@ -444,46 +471,46 @@ def mbOrder {α : Type} (sems : List (String × α)) : R (Option (α × Scope)) 
   | _, _ => throw ".sem and .scope are given together (S:29954, S:29876)"
 
 /-- `mbarrier.expect_tx{.relaxed.scope}{.space}.b64 [a], tx` and `mbarrier.complete_tx…` (S:29268–29365):
-`.relaxed.cta` where none is given, `.relaxed` being the one `.sem` (S:29274, S:29357). The multicast forms are not
-read. -/
+`.relaxed.cta` where none is given, `.relaxed` being the one `.sem` (S:29274, S:29357), a generic address in the
+cluster's window, which holds the `.shared::cta` one (`mbMem`; S:29291–29293, S:29378–29380). The multicast forms are
+not read. -/
 def mbTx (expect : Bool) : Form := do
   let sc := ((← mbOrder [("relaxed", ())]).map (·.2)).getD .cta
-  let w ← mbSpace anyShared
-  let a ← mem w
+  let (w, ls, a) ← mbMem anyShared .cluster
   let tx ← src (.b 32)
-  pure (.ins [.mbTx expect sc w a tx])
+  pure (.ins (ls ++ [.mbTx expect sc w a tx]))
 
 /-- `mbarrier.arrive{.expect_tx}{.sem.scope}{.space}.b64 state, [a]{, n}` (S:29435–29452): `.release.cta` where none
 is given, and a count of 1 where none is given and with `.expect_tx`, whose operand is the transaction count. On
-`.shared::cluster` the state is the sink (S:29441, S:29443). `.noComplete` and the multicast forms are not read. -/
+`.shared::cluster` the state is the sink (S:29441, S:29443). A generic address is in the `.shared::cta` window (`mbMem`;
+S:29456–29458). `.noComplete` and the multicast forms are not read. -/
 def mbArrive : Form := do
   let expTx ← flag "expect_tx"
   let (o, sc) := (← mbOrder [("release", Wr.release), ("relaxed", .relaxed)]).getD (.release, .cta)
-  let w ← mbSpace anyShared
   let dO ← next
+  let (w, ls, a) ← mbMem anyShared (.sp .shared)
   if w == .cluster && !(dO matches .sink) then refuse "ill-formed: an arrive on .shared::cluster returns no state (S:29441, S:29443)"
   let d ← dstOf (.bits 64) dO
-  let a ← mem w
   let (n, tx) ← match expTx, ← next? with
     | true, some t => do pure (Src.imm 1, ← srcOf (.b 32) t)
     | false, none => pure (.imm 1, .imm 0)
     | false, some o => do pure (← countOf o, .imm 0)
     | true, none => throw "mbarrier.arrive.expect_tx without its transaction count"
-  pure (.ins [.arrive (.strong (.relaxed, o) sc) w d a n tx])
+  pure (.ins (ls ++ [.arrive (.strong (.relaxed, o) sc) w d a n tx]))
 
 /-- `mbarrier.{test,try}_wait{.parity}{.sem.scope}{.shared{::cta}}.b64 p, [a], phase{, hint}` (S:29846–29880): a
 query of the phase, by its parity (`.parity`, 32 bits) or by a state (64 bits), `.acquire.cta` where none is given
-(S:29945–29951). A `try_wait`'s time hint is an operand it reads. Its meaning is its loop's (`Loop.lean`). -/
+(S:29945–29951), a generic address in the `.shared::cta` window (`mbMem`; S:29931–29933). A `try_wait`'s time hint is
+an operand it reads. Its meaning is its loop's (`Loop.lean`). -/
 def mbWait (isTry : Bool) : Form := do
   let par ← flag "parity"
   let (o, sc) := (← mbOrder [("acquire", Rd.acquire), ("relaxed", .relaxed)]).getD (.acquire, .cta)
-  let w ← mbSpace ctaShared
   let .word p ← next | throw "waitComplete is a predicate register"
   let (d, _) ← regNamed (· == .pred) p
-  let a ← mem w
+  let (_, ls, a) ← mbMem ctaShared (.sp .shared)
   let (ph, x) ← if par then do pure (Phase.parity, ← src (.b 32)) else do pure (Phase.token, ← src (.b 64))
   let hint ← if isTry then (← next?).mapM (srcOf (.b 32)) else pure none
-  pure (.query o sc d a ph x hint)
+  pure (.query ls o sc d a ph x hint)
 
 /-! ## Memory and collectives -/
 
@@ -500,8 +527,8 @@ window with or without `.global`; and the `.relaxed.cluster{.shared::cluster}{.m
 `[a], b, [mb]` (S:28052–28089, S:28152–28178), its completion mechanism the default where none is given
 (S:28177–28179). Each operation is the one `atom` and `red` read under its name (`atomInts`), on the types the form's
 syntax gives it (`redAsyncOps`). Refused by name: `.mmio` (S:28117, S:28186), whose operations the model does not cover
-(S:6961–6978), and the mbarrier form without `.shared::cluster`, whose generic addresses (S:28173–28175) only a byte's
-window could check, as `mbSpace` refuses a generic mbarrier address. -/
+(S:6961–6978), and the mbarrier form without `.shared::cluster`, whose two generic addresses (S:28173–28175) are not
+read. -/
 def redAsync : Form := do
   refuseQ (· == "mmio") "red.async.mmio (S:28117, S:28186; .mmio operations are not covered, S:6961-6978)"
   let rel ← flag "release"
@@ -512,7 +539,7 @@ def redAsync : Form := do
       needs ["relaxed", "cluster"]
       let _ ← one [("mbarrier::complete_tx::bytes", ())]
       if !(← flag "shared::cluster") then
-        refuse "red.async's mbarrier form with generic addresses (S:28173-28175; as a generic mbarrier, S:29145)"
+        refuse "red.async's mbarrier form with generic addresses (S:28173-28175)"
       pure (.strong (.relaxed, .relaxed) .cluster)
   let (ts, f) ← need "operation" ((redAsyncOps !rel).filterMap fun (o, ts) =>
     ((atomInts.flatMap (·.2)).lookup o).map (o, ts, ·))
@@ -573,7 +600,7 @@ number passes (−∞ for `.max`, +∞ for `.min`). The canonical NaN PTX gives 
 meeting a NaN (S:28580–28584), is `reduxOf`'s, whose fold takes every offer through `AluOp.apply`. -/
 def redux : Form := do
   needs ["sync"]
-  let opS ← need "operation" ([("add", "add"), ("min", "min"), ("max", "max"), ("and", "and"), ("or", "or"), ("xor", "xor")])
+  let opS ← need "operation" (["add", "min", "max", "and", "or", "xor"].map fun s => (s, s))
   let (ts, t) ← tyNamed ["u32", "s32", "b32", "f32"]
   if let .f f _ := t then
     let hi ← match opS with
@@ -608,7 +635,7 @@ def createPolicy : Form := do
   needs ["fractional"]
   let _ ← need "primary priority" [("L2::evict_last", ()), ("L2::evict_normal", ()), ("L2::evict_first", ()),
     ("L2::evict_unchanged", ())]
-  ignore ["L2::evict_first", "L2::evict_unchanged"] "the secondary priority, a performance hint only (S:19359-19362, S:17929-17930)"
+  ignore ["L2::evict_first", "L2::evict_unchanged"]  -- the secondary priority, a hint (S:19359-19362, S:17929-17930)
   needs ["b64"]
   let d ← dst (.b 64)
   let fraction ← match ← next? with
@@ -619,11 +646,21 @@ def createPolicy : Form := do
 /-- `activemask.b32 d` (S:28512–28524). -/
 def activemask : Form := do needs ["b32"]; pure (.ins [.activemask (← dst (.b 32))])
 
-/-- `mapa.shared::cluster.{u32,u64} d, a, b` (S:20536–20553): `Instr.mapa`. Generic `mapa` is not covered. -/
+/-- `mapa{.shared::cluster}.{u32,u64} d, a, b` (S:20520–20553): `Instr.mapa`. Without `.shared::cluster`, `a` and `d`
+are "generic addresses pointing to shared memory", `d` the one "in CTA b corresponding to" `a` (S:20543–20549): `a`'s
+`.shared::cluster` address (`cvta.to.shared::cluster`'s lines, `cvtaInto`), mapped, and back to its generic address
+(`cvta.shared::cluster`'s). An `a` outside the cluster's shared window converts to an address `mapa` maps to none
+(`mapaOf`), so the statement has no step. Refused by name: a generic `.u32`, as a generic address has the module's
+address size, 64 (S:48416–48426). -/
 def mapa : Form := do
-  needs ["shared::cluster"]
+  let cl ← flag "shared::cluster"
   let t ← ty ["u32", "u64"]
   let d ← dst t
   let a ← src t
-  pure (.ins [.mapa d a (← src (.u 32))])
+  let b ← src (.u 32)
+  if cl then return .ins [.mapa d a b]
+  if t.width != 64 then refuse "a generic mapa.u32 (the module's address size is 64, S:48416-48426)"
+  let (s, m) := (← freshReg, ← freshReg)
+  pure (.ins ((← cvtaInto true (← windowOf .shared false) a) s ++ .mapa m (.reg s) b ::
+    (← cvtaInto false (← windowOf .shared false) (.reg m)) d))
 end Lachesis.Front

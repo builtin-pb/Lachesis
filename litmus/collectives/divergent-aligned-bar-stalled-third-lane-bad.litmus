@@ -3,7 +3,7 @@ records T025 T088; PTX S:26734-26737
 status PTX
 note CTA 1 stores sel = 1. In CTA 0 (block 3), lane 0 reaches CLEAN (barrier.sync.aligned 0); lane 1 loads sel and, when sel = 1, stores go = 1 and joins CLEAN, or, when sel = 0, branches to BAR1 (barrier.sync.aligned 1) leaving go = 0; lane 2 spins on go != 0 before CLEAN.
 note When lane 1 reads sel = 0, lanes 0 and 1 reach two .aligned barriers on a condition the CTA does not share, undefined (S:26734-26737), while lane 2 spins for good. The undefined run is a prefix in which lane 2 has made no step (Prog.Undefined), so a search that skips the prefixes of a warp meeting some lane never reaches calls the program clean.
-expect bad
+expect bad [undefined]
 grid 2
 block 3
 decl .global .u32 sel;

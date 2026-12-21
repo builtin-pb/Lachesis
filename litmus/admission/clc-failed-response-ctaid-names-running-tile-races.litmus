@@ -2,7 +2,7 @@ name get_first_ctaid of a failed response, used unguarded as a tile index withou
 records PTX S:30511-30512 (get_first_ctaid of a failed response undefined), S:30336-30344 (try_cancel)
 status PTX
 note Grid 6, cluster 1. CTA 0 claims and, without testing is_canceled, uses the tile get_first_ctaid::x names to index out (writing 42), while CTA 5 writes its own tile (7). Because try_cancel may fail, CTA 0 reaches get_first_ctaid::x on a failed response (success bit clear), where PTX leaves get_first_ctaid undefined (S:30511-30512) and Instr.clcQuery has no step (bad [undefined]). `values 5` is retained from the test's construction (where an ordinary bit-extract reading of get_first_ctaid needed x = 5 to race with CTA 5); under S:30511-30512 the program is undefined at the query on any failed response before reaching the store.
-expect bad
+expect bad [undefined]
 grid 6
 cluster 1
 decl .global .align 4 .b8 out[256];

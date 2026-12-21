@@ -1,0 +1,98 @@
+reference.json: inputs.bin and kernel.ptx hashes match
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+PASS      min.NaN.f16          k_min_nan_f16: HMNMX2.NAN R0, R2.H0_H0, R5.H0_H0, PT at 0x110
+PASS      max.NaN.f16          k_max_nan_f16: HMNMX2.NAN R0, R2.H0_H0, R5.H0_H0, !PT at 0x110
+PASS      min.NaN.bf16         k_min_nan_bf16: HMNMX2.BF16_V2.NAN R0, R2.H0_H0, R5.H0_H0, PT at 0x110
+PASS      max.NaN.bf16         k_max_nan_bf16: HMNMX2.BF16_V2.NAN R0, R2.H0_H0, R5.H0_H0, !PT at 0x110
+PASS      min.NaN.f16x2        k_min_nan_f16x2: HMNMX2.NAN R9, R2, R5, PT at 0x110
+PASS      max.NaN.f16x2        k_max_nan_f16x2: HMNMX2.NAN R9, R2, R5, !PT at 0x110
+PASS      min.NaN.bf16x2       k_min_nan_bf16x2: HMNMX2.BF16_V2.NAN R9, R2, R5, PT at 0x110
+PASS      max.NaN.bf16x2       k_max_nan_bf16x2: HMNMX2.BF16_V2.NAN R9, R2, R5, !PT at 0x110
+PASS      min.ftz.NaN.f16      k_min_ftz_nan_f16: HMNMX2.FTZ.NAN R0, R2.H0_H0, R5.H0_H0, PT at 0x110
+PASS      min.ftz.NaN.f16x2    k_min_ftz_nan_f16x2: HMNMX2.FTZ.NAN R9, R2, R5, PT at 0x110
+PASS      min.NaN.f32          k_ctl_min_nan_f32: FMNMX.NAN R9, R2, R5, PT at 0x110
+PASS      max.NaN.f32          k_ctl_max_nan_f32: FMNMX.NAN R9, R2, R5, !PT at 0x110
+PASS      min.f16              k_ctl_min_f16: HMNMX2 R0, R2.H0_H0, R5.H0_H0, PT at 0x110
+PASS      max.bf16x2           k_ctl_max_bf16x2: HMNMX2.BF16_V2 R9, R2, R5, !PT at 0x110
+COMPUTED (8 min/max instructions for 16 cases, 16 STG: HMNMX2.NAN R4, R0.reuse.H0_H0, +SNAN, +SNAN, PT) min.NaN.f16          k_fold_min_nan_f16
+COMPUTED (8 min/max instructions for 16 cases, 16 STG: HMNMX2.NAN R4, R0.reuse.H0_H0, +SNAN, +SNAN, !PT) max.NaN.f16          k_fold_max_nan_f16
+COMPUTED (8 min/max instructions for 16 cases, 16 STG: HMNMX2.BF16_V2.NAN R4, R0.reuse.H0_H0, +SNAN, +SNAN, PT) min.NaN.bf16         k_fold_min_nan_bf16
+COMPUTED (8 min/max instructions for 16 cases, 16 STG: HMNMX2.BF16_V2.NAN R4, R0.reuse.H0_H0, +SNAN, +SNAN, !PT) max.NaN.bf16         k_fold_max_nan_bf16
+COMPUTED (24 min/max instructions for 32 cases, 32 STG: HMNMX2.NAN R5, R5, 1, 1, PT) min.NaN.f16x2        k_fold_min_nan_f16x2
+COMPUTED (24 min/max instructions for 32 cases, 32 STG: HMNMX2.NAN R5, R5, 1, 1, !PT) max.NaN.f16x2        k_fold_max_nan_f16x2
+COMPUTED (32 min/max instructions for 32 cases, 32 STG: HMNMX2.BF16_V2.NAN R5, R5, 1, 1, PT) min.NaN.bf16x2       k_fold_min_nan_bf16x2
+COMPUTED (32 min/max instructions for 32 cases, 32 STG: HMNMX2.BF16_V2.NAN R5, R5, 1, 1, !PT) max.NaN.bf16x2       k_fold_max_nan_bf16x2
+COMPUTED (8 min/max instructions for 16 cases, 16 STG: HMNMX2.FTZ.NAN R4, R0.reuse.H0_H0, +SNAN, +SNAN, PT) min.ftz.NaN.f16      k_fold_min_ftz_nan_f16
+COMPUTED (24 min/max instructions for 32 cases, 32 STG: HMNMX2.FTZ.NAN R5, R5, 1, 1, PT) min.ftz.NaN.f16x2    k_fold_min_ftz_nan_f16x2
+FOLDED (0 min/max instructions for 16 cases, 16 STG) min.NaN.f32          k_fold_ctl_min_nan_f32
+FOLDED (0 min/max instructions for 16 cases, 16 STG) max.NaN.f32          k_fold_ctl_max_nan_f32
+AUDIT PASS
+nan-extremum-half on NVIDIA B300 SXM6 AC (cc 10.3)
+launched min_nan_f16          cases=441
+launched max_nan_f16          cases=441
+launched min_nan_bf16         cases=441
+launched max_nan_bf16         cases=441
+launched min_nan_f16x2        cases=2646
+launched max_nan_f16x2        cases=2646
+launched min_nan_bf16x2       cases=2646
+launched max_nan_bf16x2       cases=2646
+launched min_ftz_nan_f16      cases=441
+launched min_ftz_nan_f16x2    cases=2646
+launched ctl_min_nan_f32      cases=441
+launched ctl_max_nan_f32      cases=441
+launched ctl_min_f16          cases=441
+launched ctl_max_bf16x2       cases=2646
+launched fold_min_nan_f16     cases=16
+launched fold_max_nan_f16     cases=16
+launched fold_min_nan_bf16    cases=16
+launched fold_max_nan_bf16    cases=16
+launched fold_min_nan_f16x2   cases=32
+launched fold_max_nan_f16x2   cases=32
+launched fold_min_nan_bf16x2  cases=32
+launched fold_max_nan_bf16x2  cases=32
+launched fold_min_ftz_nan_f16 cases=16
+launched fold_min_ftz_nan_f16x2 cases=32
+launched fold_ctl_min_nan_f32 cases=16
+launched fold_ctl_max_nan_f32 cases=16
+DONE
+VERDICT min_nan_f16: H1 fixed 0x7fff
+VERDICT max_nan_f16: H1 fixed 0x7fff
+VERDICT min_nan_bf16: H1 fixed 0x7fff
+VERDICT max_nan_bf16: H1 fixed 0x7fff
+VERDICT min_nan_f16x2: H1 fixed 0x7fff
+VERDICT max_nan_f16x2: H1 fixed 0x7fff
+VERDICT min_nan_bf16x2: H1 fixed 0x7fff
+VERDICT max_nan_bf16x2: H1 fixed 0x7fff
+VERDICT min_ftz_nan_f16: H1 fixed 0x7fff
+VERDICT min_ftz_nan_f16x2: H1 fixed 0x7fff
+CONTROL ctl_min_nan_f32: NaN results ['0x7fffffff'] (expected ['0x7fffffff'])
+CONTROL ctl_max_nan_f32: NaN results ['0x7fffffff'] (expected ['0x7fffffff'])
+CONTROL ctl_min_f16: one-NaN lanes 216, not the other operand 0; two-NaN results {0x7fff x144}
+CONTROL ctl_max_bf16x2: one-NaN lanes 1296, not the other operand 0; two-NaN results {0x7fff x1746}
+AGREE min_nan_f16 vs min_nan_f16x2: yes (0 of 360 scalar NaN cases differ from some packed lane)
+AGREE max_nan_f16 vs max_nan_f16x2: yes (0 of 360 scalar NaN cases differ from some packed lane)
+AGREE min_nan_bf16 vs min_nan_bf16x2: yes (0 of 360 scalar NaN cases differ from some packed lane)
+AGREE max_nan_bf16 vs max_nan_bf16x2: yes (0 of 360 scalar NaN cases differ from some packed lane)
+AGREE min_ftz_nan_f16 vs min_ftz_nan_f16x2: yes (0 of 360 scalar NaN cases differ from some packed lane)
+FOLDED min_nan_f16: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED max_nan_f16: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED min_nan_bf16: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED max_nan_bf16: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED min_nan_f16x2: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 32 NaN lanes differ from the run-time result)
+FOLDED max_nan_f16x2: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 32 NaN lanes differ from the run-time result)
+FOLDED min_nan_bf16x2: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 32 NaN lanes differ from the run-time result)
+FOLDED max_nan_bf16x2: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 32 NaN lanes differ from the run-time result)
+FOLDED min_ftz_nan_f16: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED min_ftz_nan_f16x2: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 32 NaN lanes differ from the run-time result)
+FOLDED ctl_min_nan_f32: 0x7fffffff; run-time f32 run-time control (0x7fffffff expected); agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED ctl_max_nan_f32: 0x7fffffff; run-time f32 run-time control (0x7fffffff expected); agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLD SUMMARY f16: folded results agree with the run-time ones in 6 of 6 instructions
+FOLD SUMMARY bf16: folded results agree with the run-time ones in 4 of 4 instructions
+FOLD SUMMARY f32: folded results agree with the run-time ones in 2 of 2 instructions
+SUMMARY f16: every NaN-modifier instruction gives H1, 0x7fff
+SUMMARY bf16: every NaN-modifier instruction gives H1, 0x7fff
+CONTROLS PASS

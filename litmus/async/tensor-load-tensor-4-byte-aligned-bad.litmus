@@ -2,7 +2,7 @@ name A 1D cp.async.bulk.tensor load over a .global tensor whose declared alignme
 records PTX S:4262-4270 (a variable's declared or default alignment), S:5605-5614; the host's API (globalAddress 16-byte aligned)
 status PTX; the host's API
 note `.global .u32 g[4]` has the default alignment 4: PTX does not guarantee its first element 16-byte aligned, whatever address a layout gives it (Env.copies locates it at 16), so the copy has no step.
-expect bad
+expect bad [undefined]
 decl .param .align 64 .b8 m[128];
 decl .global .u32 g[4] = {10, 20, 30, 40};
 decl .global .u32 a;

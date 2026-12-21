@@ -6,7 +6,7 @@ note Program bad (PTX): warpgroup 0's warps execute four distinct setmaxnreg ins
 note Simplifications of T169 (test.cu:68-83): one lane per warp; the record's two CTAs per SM (test.cu:101) cut to one; warp skew delays and tags dropped; mode 3's over-request hang is collectives/setmaxnreg-common-dec-40-overrequest-inc-224-hangs-bad.
 note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a.
 expect allowed
-program bad
+program bad [invalid, leak]
 block 256
 directive .maxnreg 128
 decl .global .u32 done[4];

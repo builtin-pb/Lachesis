@@ -2,7 +2,7 @@ name cvta.shared::cta of a global address, stored through 1024 bytes on, reaches
 records PTX S:19571-19573
 status PTX
 note A global address is outside the executing CTA's shared space, so the conversion is undefined (S:19571-19573). Its result must name nothing at any small displacement either: a conversion that cut the operand to the end of its own CTA's window would reach the next CTA's first variable, s of rank 1, here.
-expect bad
+expect bad [undefined]
 grid 2
 cluster 2
 decl .global .u32 g;

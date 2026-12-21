@@ -1,0 +1,22 @@
+name cp.async.wait_all's example: two cp.async, then wait_all "waits for all prior cp.async to complete"; the issuer's loads after it read both copied values
+records PTX S:21071-21074 (the example), S:21036-21039 (wait_all is commit_group then wait_group 0), S:21043-21048 (cp.async writes are visible to the executing thread after wait_all)
+status PTX
+note PTX: "cp.async.wait_all;  // waits for all prior cp.async to complete" (S:21074); "Writes performed by cp.async operations are made visible to the executing thread only after: The completion of cp.async.wait_all" (S:21043-21045).
+note Simplifications: PTX's shrd1 (4 bytes, .ca) and shrd2 (16 bytes, .cg) are shared variables given 0s by st.shared first, gbl1 and gbl2 globals holding 1s and 2s; the loads after wait_all read the first word of each. Outcome: the second load returns 0 while the first returns 1 (either stale value is forbidden; this file asks about the 16-byte copy).
+expect forbidden
+program clean
+note Program clean (PTX): one thread; the earlier stores precede the copies in its program order and the loads follow wait_all (S:21043-21045).
+decl .global .align 4 .u32 gbl1 = 1;
+decl .global .align 16 .u32 gbl2[4] = {2, 2, 2, 2};
+local .shared .align 4 .u32 shrd1;
+local .shared .align 16 .b8 shrd2[16];
+thread 0 0
+  st.shared.u32 [shrd1], 0;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [shrd2], {%r0, %r0, %r0, %r0};
+  cp.async.ca.shared.global [shrd1], [gbl1], 4;
+  cp.async.cg.shared.global [shrd2], [gbl2], 16;
+  cp.async.wait_all;
+  ld.shared.u32 %r1, [shrd1];
+  ld.shared.u32 %r2, [shrd2];
+reads 0 1 0

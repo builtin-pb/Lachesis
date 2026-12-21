@@ -100,7 +100,7 @@ theorem tensor (ha : ℓ.Admits d) (H : Contract ℓ d) (heap : Tiles.HeapOnly d
       (256*query ℓ z+128*k) (head ℓ z) (batch ℓ z) (base k u)
   obtain ⟨ps,box⟩ := Option.isSome_iff_exists.mp total
   have nonneg : ∀ i ∈ tile ℓ z k u, 0 ≤ i := by simp [tile,FA4.outputCoords,add_nonneg]
-  obtain ⟨next,steps⟩ := Tiles.store (c := t.1) (t := t.2) heap mem fit space lookup nonneg box
+  obtain ⟨next,steps⟩ := Tiles.store (c := t.1) (t := t.2) heap mem fit space lookup valid.2.2 nonneg box
     (valid.footprint box align)
     (fun a _ hit => (H.output m hm).1 a ⟨_,_,_,_,box,hit,rfl⟩) hs hd cs_ok
   exact ⟨next,fun r s taken => .tensor k u hk hu active site ⟨m,hm,ps,box,steps r s taken⟩⟩

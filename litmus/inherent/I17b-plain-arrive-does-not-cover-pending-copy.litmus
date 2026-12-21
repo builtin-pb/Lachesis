@@ -4,7 +4,7 @@ status HW+ B A H; PTX racy
 note Census I17. Pair: the signal after the cp.async only (an arrive-on that tracks the thread's earlier cp.async, or a plain release arrive that tracks nothing pending). Two warps of one CTA (the record has a third, idle). The destination word holds 0 before the copy; the copy brings 1. Kernel: K:c92-moe-grouped-gemm:1723 (a 12-stage cp.async ring), kernels/cp-async-mbarrier-ring.ptx.
 note Reductions from T991's CALIB row: its plain arrive mbarrier.arrive.shared.b64 (default .release and .cta, S:29489-29499) is spelled here with the qualifiers explicit; one 4-byte cp.async.ca where the record issues several 16-byte ones; one epoch.
 expect allowed
-program bad
+program bad [race]
 note Program bad (PTX): a plain release arrive orders none of the thread's pending cp.async operations (S:7233-7237; S:29959-29961 excepts async operations), so in every run thread 32's ld.shared of tile conflicts unordered with the cp.async's write to it, reading the destination before the copy is known complete (S:20644-20647, S:7116-7119).
 block 64
 decl .global .align 16 .b8 src[16];

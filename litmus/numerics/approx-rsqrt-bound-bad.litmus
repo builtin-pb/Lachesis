@@ -3,7 +3,7 @@ records PTX S:13026-13027, S:46405
 status PTX
 note The word 0x3efffffe is 0.5 - 2^-24, at relative error 2^-23 within the 2^-22.9 bound, so the allowed error can reach the trap that aborts execution.
 expect unseen
-program bad
+program bad [undefined]
 thread 0 0
   mov.b32 %f1, 0x40800000;
   rsqrt.approx.f32 %f2, %f1;

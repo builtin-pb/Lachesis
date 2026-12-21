@@ -2,7 +2,7 @@ name Lane 1 traps before a shared barrier.sync 1, 32 site where lane 0 waits: tr
 records T1135; hardware/index/collectives-exit.md:8; DSS3508
 status PTX (trap aborts execution and interrupts the host, S:46397-46405). Shared-site twin of collectives/trap-holds-barrier (whose trapping thread holds T1135's trap-only body without a barrier arrival, so removing trap there hits D-EX's hang or D-WARP's MeetOk).
 note Lanes 0 and 1 share one body: lane 1 executes @%p1 trap before barrier.sync 1, 32, so the program is bad [undefined] for trap alone, and removing @%p1 trap leaves both lanes meeting at barrier.sync 1, 32 cleanly.
-expect bad
+expect bad [undefined]
 block 2
 decl .global .u32 y;
 thread 0 0

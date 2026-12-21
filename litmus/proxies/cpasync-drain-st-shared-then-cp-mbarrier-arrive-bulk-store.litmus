@@ -6,7 +6,7 @@ note The stage is primed with 2s made async-visible before the start barrier (st
 note Prologue (suite convention): the record's fence.mbarrier_init.release.cluster and __syncthreads after mbarrier.init is barrier.sync 0, 64 here, ordering the init before every other thread's use in the CTA (S:26712-26716, S:28869).
 note The count 64 names the CTA's threads, one lane of each warp arriving (unlisted lanes are not launched, Prog.Launch; in PTX a warp's exited threads are not waited for, S:26693-26706); written under the removed D53 (unlisted places are not launched, Prog.Launch); a barrier with no count now waits for the launch's listed threads (`Env.ctaSize`, `weight`), so the count is kept, not needed.
 note Bad: the stage's generic stores and the async-proxy bulk read of them have no proxy fence between them (S:20834-20839), a race. Outcome shown: dst word 0 = 2, the stale read the race permits (the record's DRAINARR read fresh in every trial).
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
 decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};

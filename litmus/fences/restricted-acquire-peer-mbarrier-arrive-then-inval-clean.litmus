@@ -1,0 +1,23 @@
+name A thread arrives on its CTA's mbarrier and releases a global flag; a peer's relaxed spin and fence.acquire.sync_restrict::shared::cluster, then its mbarrier.inval: the arrive is an operation on a .shared::cluster object, so the restricted acquire orders it before the invalidation
+records PTX S:27046-27054, S:29452-29454
+status PTX
+note The restricted acquire's class holds the arrive, an mbarrier operation (Exec.Restricts), so the program is clean, as with an acquiring spin.
+expect allowed
+program clean
+block 64
+decl .global .u32 f;
+local .shared .align 8 .b64 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [x], 1;
+  barrier.sync 0;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [x];
+  st.release.cta.global.u32 [f], 1;
+thread 0 32
+  barrier.sync 0;
+  L:
+  ld.relaxed.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  mbarrier.inval.shared::cta.b64 [x];
+final f = 1

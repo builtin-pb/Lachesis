@@ -1,0 +1,9 @@
+== st-racq 12.9: /usr/local/cuda-12.9/bin/nvcc -O3 -gencode arch=compute_103a,code=sm_103a
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+== st-racq 13.3: /usr/local/cuda-13.3/bin/nvcc -O3 -gencode arch=compute_103a,code=sm_103a
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+== st-racq jit: /usr/local/cuda-13.3/bin/nvcc -O3 -gencode arch=compute_103a,code=compute_103a
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0

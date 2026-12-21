@@ -2,7 +2,7 @@ name Release fence before an empty incrementing cp.async.mbarrier.arrive does no
 records PTX S:7116-7119, S:7237-7240, S:29751-29769; twin of mbarrier/empty-cp-async-mbarrier-arrive-after-release-fence-hides-race-bad.litmus (the .noinc spelling) and of mbarrier/mbarrier-arrive-release-publishes-store-clean.litmus; empty-cp-async-mbarrier-arrive-inc
 status PTX
 note S:7237-7240 orders the arrive-on of every cp.async.mbarrier.arrive with the thread's prior cp.async operations alone, not with any other instruction; without .noinc the instruction first increments the pending count (S:29758-29764), which changes nothing of that order. The model reads this spelling as a transaction whose complete-tx stands for the arrive-on (D-CPTX), so warp 1's relaxed arrive completes the phase. Thread 0's fence.acq_rel.cta and the signal are no release pattern, so thread 0's store to x and thread 64's load race.
-expect bad
+expect bad [race]
 block 96
 local .shared .align 4 .u32 x;
 local .shared .align 8 .b64 bar;

@@ -3,7 +3,7 @@ records T472 T476; hardware/index/release-acquire.md:14; D372
 status HW0 · B H: 0 stale behind fence.acquire.cluster (CCTL.IVALL). PTX: the complete-tx is ordered only with the copy's own accesses and does not order the issuer's earlier instructions (S:7240-7244) The receiver's weak loads of x race with the writer's weak store, which the copy's completion does not order (S:7118-7120, S:7240-7244). Expectation by the brief's first applicable rule: not observed, and PTX calls the program racy, so bad.
 note The record's receiver primes its L1 with x; here its first load reads the old 0 (the stale value), then the barrier is initialized and published by fence.mbarrier_init.release.cluster and a default barrier.cluster round before the copy. The receiver arrives with expect_tx 16. The wait is shaped exiting at its first true answer.
 note Simplifications of T472 (test.cu:59-123): the record's prime-dependent READY handshake (the receiver's mbarrier.arrive.release.cluster on the writer's barrier, which the writer waits on before its store) is the default barrier.cluster round here, which orders the prime before the writer's store alike; the record's closing cluster_sync is dropped (the receiver's wait already outlives the copy). The record's st.relaxed.gpu store is kept; its ld.global.ca prime and reload are plain ld.global here (a cache operator does not change memory consistency behavior, S:16856-16858), weak loads either way. One trial; the record's tid 0 of 128-thread CTAs is the one thread of each CTA here.
-expect bad
+expect bad [race]
 grid 2
 cluster 2
 decl .global .align 16 .u32 x[4];

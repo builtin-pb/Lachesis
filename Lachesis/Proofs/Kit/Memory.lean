@@ -23,15 +23,14 @@ theorem cause_of_po {Th Cta Clu L : Type} [DecidableEq Th] [DecidableEq Cta] [De
     (hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {a b : E} {t : Th} {i i' k k' : Nat} {fp fp' : List L} {x y : Op Empty .thread}
     (ha : X.ev a = .own t (t, i) k (.acc ⟨fp, x⟩)) (hb : X.ev b = .own t (t, i') k' (.acc ⟨fp', y⟩))
     (h : i < i' ∨ (i = i' ∧ k < k')) : X.Cause a b := by
-  have hd : ∀ {e : E} {t r k fp x}, X.ev e = .own t r k (.acc ⟨fp, x⟩) → X.tcgen05 e = false ∧ X.proxy e = .generic :=
-    fun he => by simp [Exec.tcgen05, Exec.proxy, Exec.operand?, he, Exec.acc?]
+  have hd : ∀ {e : E} {t r k fp x}, X.ev e = .own t r k (.acc ⟨fp, x⟩) → X.proxy e = .generic :=
+    fun he => by simp [Exec.proxy, Exec.operand?, he, Exec.acc?]
   have hne : a ≠ b := by
     rintro rfl
     rw [ha] at hb
     cases hb
     rcases h with h | ⟨-, h⟩ <;> exact absurd h (lt_irrefl _)
-  have hb' : X.BasePath a b := .single (.inl (Exec.CausalPo.ordinary (Prog.po_own hro ha hb h) (hd ha).1 (hd hb).1))
-  exact .inl ⟨hne, .inl ⟨⟨a, b, .refl, .refl, .single hb'⟩, (hd ha).2.trans (hd hb).2.symm, .inl (hd ha).2⟩⟩
+  exact (Exec.BaseCause.of_po_acc (Prog.po_own hro ha hb h) ha hb).cause hne (hd ha) (hd hb)
 
 /-- **No hang where nothing blocks**: a hang leaves some thread at an event it waits at, which blocks. -/
 theorem not_hang (hb : ∀ e, G.blocks e = false) {D : E → Prop} : ¬G.HangAt D := by

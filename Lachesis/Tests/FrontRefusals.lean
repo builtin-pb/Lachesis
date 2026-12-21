@@ -102,9 +102,11 @@ def v (a b : String) : String := k.replace a b
 #guard (msg (v "set.lt.u32.f32 %r6, %r2, %r3;" "set.u32.f32 %p1, %r2, %r3;")).startsWith "no comparison"
 #guard (msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lo.f32 %p1, %rd1, %rd2;")).startsWith
   "refused: %rd1: a register of another kind"
--- The type is read first, by `setp` and `set`: a `.BoolOp` form of a type the front end does not read is not covered.
-#guard !refused (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.f16x2 %p1|%p3, %r2, %r3, %p2;") &&
-  msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.f16x2 %p1|%p3, %r2, %r3, %p2;") != ""
+-- The type is read first, by `setp` and `set`: a `.BoolOp` form of a packed type is read (`Front.compareX2`), and of
+-- a type the front end does not read is not covered.
+#guard msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.f16x2 %p1|%p3, %r2, %r3, %p2;") == ""
+#guard !refused (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.f16x4 %p1|%p3, %r2, %r3, %p2;") &&
+  msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.f16x4 %p1|%p3, %r2, %r3, %p2;") != ""
 -- `ldmatrix` and `stmatrix` by generic address and of another shape (S:34737-34758, S:35089-35101).
 #guard refused (v "m8n8.x1.shared.b16 {%r7}, [s]" "m8n8.x1.b16 {%r7}, [%rd2]")
 #guard refused (v "m8n8.x1.shared.b16 {%r7}, [s]" "m16n16.x1.trans.shared.b8 {%r7, %r8}, [s]")

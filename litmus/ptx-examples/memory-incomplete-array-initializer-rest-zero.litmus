@@ -1,0 +1,14 @@
+name Initializers' example: an incomplete initializer .global .s32 x[3][2] = { {1,2}, {3} } is equivalent to { {1,2}, {3,0}, {0,0} }; a load of x[1][1] returns 0
+records PTX S:4169-4177 (the example), S:4165-4167 (remaining locations take the type's default value), S:4179-4181 (global variables without an initializer are zero)
+status PTX
+note PTX: ".global .s32 x[3][2] = { {1,2}, {3} };" "is equivalent to" ".global .s32 x[3][2] = { {1,2}, {3,0}, {0,0} };" (S:4172-4177).
+note Doubt: the front end may not read a two-dimensional array declaration. The values line offers 7 so the outcome can name a value no initializer gives.
+note Simplifications: one thread loads x[1][1], byte offset 12. Outcome: the load returns 7.
+expect forbidden
+program clean
+note Program clean (PTX): one thread, one load.
+decl .global .s32 x[3][2] = { {1,2}, {3} };
+thread 0 0
+  ld.global.s32 %r0, [x+12];
+values 7
+reads 0 7

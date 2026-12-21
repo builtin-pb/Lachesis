@@ -1,0 +1,17 @@
+name Message passing with fence.acquire where the release belongs: the writer's acquire fence before its relaxed flag store does not release, so the reader's acquire load of the flag orders nothing and the data store and load race
+records PTX S:7147-7160, S:7278-7280, S:7116-7119, S:27006
+status PTX: a release pattern is a release operation, or a release or acq_rel fence followed by a strong write (S:7147-7160); fence.acquire is neither, so the flag store heads no release pattern, nothing synchronizes with the reader's acquire (S:7278-7280), and the weak data store and load race (S:7116-7119): a load that sees the flag may still read 0
+note It separates an acquire fence that also releases.
+expect allowed
+program bad [race]
+grid 2
+decl .global .u32 x;
+decl .global .u32 f;
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.acquire.gpu;
+  st.relaxed.gpu.global.u32 [f], 1;
+thread 1 0
+  ld.acquire.gpu.global.u32 %r0, [f];
+  ld.global.u32 %r1, [x];
+reads 1 1 0

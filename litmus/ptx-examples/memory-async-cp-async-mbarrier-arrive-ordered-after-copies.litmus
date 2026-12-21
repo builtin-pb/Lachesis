@@ -1,0 +1,23 @@
+name PTX's asynchronous operations: cp.async.mbarrier.arrive's arrive-on is ordered after the thread's earlier cp.async, so a wait on its phase reads the copy
+records PTX S:7225-7240, S:29737-29790
+status PTX
+note PTX: "The asynchronous mbarrier arrive-on operation performed by a cp.async.mbarrier.arrive instruction is ordered with respect to the memory operations performed by all prior cp.async operations initiated by the same thread" (S:7235-7238).
+note Smallest program realizing it: one thread stores 0 to the destination (so no load reads an unwritten byte), copies 4 bytes from a .global word holding 7 with cp.async.ca, signals an mbarrier of count 1 with cp.async.mbarrier.arrive.noinc, waits on its phase with a try_wait loop and loads the destination.
+note Program clean (PTX): the copy precedes the arrive-on, whose phase completion the wait observes, which precedes the load; the copy's write is visible to the load.
+expect forbidden
+program clean
+decl .global .u32 src = 7;
+decl .global .u32 out;
+local .shared .align 4 .b32 dst;
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.shared.u32 [dst], 0;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  cp.async.ca.shared.global [dst], [src], 4;
+  cp.async.mbarrier.arrive.noinc.shared::cta.b64 [bar];
+  L:
+  mbarrier.try_wait.parity.shared::cta.b64 %p0, [bar], 0;
+  @!%p0 bra L;
+  ld.shared.u32 %r1, [dst];
+  st.global.u32 [out], %r1;
+final out = 0

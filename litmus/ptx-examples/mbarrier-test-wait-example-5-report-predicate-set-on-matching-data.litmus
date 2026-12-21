@@ -1,0 +1,27 @@
+name mbarrier.test_wait's Example 5: an asynchronous copy with a report mechanism tracked by a .layout::v1 mbarrier; test_wait.phase_type::primary returns the report predicate with completion, and a copy whose source matches the inspected pattern sets it, sending the thread to noSuccess
+records PTX S:30110-30134 (the example), S:28965-28976 (the payload report; reportPredicate zero means reportValue zero and the conditional phase advanced), S:20713-20726 and S:20730-20793 (report mechanisms: .mbarrier::report::validity::per_16bytes::80000000 samples an FP32 element of each 16-byte chunk and, on a match with -0 (0x80000000), issues a report-on that makes the report predicate non-zero; a .layout::v1 mbarrier is required), S:29921-29923
+status PTX
+note PTX: "@reportPred bra noSuccess; // asynchronous operation completed successfully" ... "noSuccess: // Handle unsuccessful asynchronous operation" (S:30126-30133); "If the pattern matches, issues a report-on operation on the mbarrier to update the payload report to a non-zero value. In particular, the report predicate is modified to non-zero value" (S:20780-20788).
+note Doubts: the example's "computation that issues asynchronous operation specifying report mechanism" (S:30118) is concretized as cp.async.bulk global to shared::cta of 16 bytes with .mbarrier::report::validity::per_16bytes::80000000 (the FP32 row of Table 33; S:21401 spells the FP16 row); every source element is 0x80000000, so whichever element is sampled matches. The optional reportValue operand is omitted (it must be .b8, S:29930). .layout::v1, the report qualifier and .phase_type::primary are PTX 9.3-9.4's and may not be read by the front end.
+note Simplifications: one thread, N = 1, arming the phase with arrive.expect_tx (state is its result); the success path stores 1 and the noSuccess path stores 2 to the global out. Outcome: out = 1 (the predicate false).
+expect forbidden
+program clean
+note Program clean (PTX): one thread; the copy's completion is observed by the wait before either store.
+decl .global .align 16 .u32 src[4] = {0x80000000, 0x80000000, 0x80000000, 0x80000000};
+decl .global .u32 out;
+local .shared .align 8 .b64 shMem;
+local .shared .align 16 .b8 slot[16];
+thread 0 0
+  mbarrier.init.layout::v1.shared::cta.b64 [shMem], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd1, [shMem], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.mbarrier::report::validity::per_16bytes::80000000 [slot], [src], 16, [shMem];
+  waitLoop:
+  mbarrier.test_wait.phase_type::primary.shared::cta.b64 %p0|%p1, [shMem], %rd1;
+  @!%p0 nanosleep.u32 20;
+  @!%p0 bra waitLoop;
+  @%p1 bra noSuccess;
+  st.global.u32 [out], 1;
+  exit;
+  noSuccess:
+  st.global.u32 [out], 2;
+final out = 1

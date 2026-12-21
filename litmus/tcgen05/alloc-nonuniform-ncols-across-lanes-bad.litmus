@@ -3,7 +3,7 @@ records PTX S:41568-41569 (behavior is undefined if all threads in the warp do n
 status PTX
 note Wrong reading it separates: read nCols from elected lane 0 alone without checking warp uniformity. Found (X1).
 note Warp-wide tcgen05 .sync.aligned instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091; a check X1).
-expect bad
+expect bad [undefined]
 block 32
 decl .global .u32 out;
 local .shared .align 4 .b32 taddr;

@@ -1,0 +1,29 @@
+name cp.async.mbarrier.arrive's first example (repeated as mbarrier.test_wait's third): two cp.async, cp.async.mbarrier.arrive without .noinc, mbarrier.arrive and a test_wait loop; once the wait returns True the copies are visible to the thread
+records PTX S:29791-29805 (the example), S:30066-30085 (the same code as test_wait's Example 3, "Asynchronous copy completion waiting"), S:29751-29764 (the arrive-on is triggered when all prior cp.async complete; without .noinc the pending count is first incremented), S:29963-29965 (cp.async before cp.async.mbarrier.arrive are visible to a thread whose acquiring wait returns True), S:21043-21053
+status PTX
+note PTX's comments: "// Absence of .noinc accounts for arrive-on from completion of prior cp.async operations. // So mbarrier.init must only account for arrive-on from mbarrier.arrive." (S:29797-29798); "All cp.async operations requested prior, in program order, to cp.async.mbarrier.arrive during the completed phase by the participating threads of the CTA are performed and made visible to the executing thread" (S:29963-29965).
+note Simplifications: threadCount is 1 (one thread); shard1 (4 bytes, .ca) and shard2 (16 bytes, .cg) are shared variables given 0s first, gbl1 and gbl2 globals of 1s and 2s; the "...." lines are dropped; after the loop the thread loads shard2's first word (the read PTX's pattern leaves implicit). Outcome: the load returns 0 (stored to `out`).
+expect forbidden
+program clean
+note Program clean (PTX): one thread; the priming stores precede the copies, and the load follows a default (.acquire) test_wait returning True (S:29963-29965).
+decl .global .align 4 .u32 gbl1 = 1;
+decl .global .align 16 .u32 gbl2[4] = {2, 2, 2, 2};
+decl .global .u32 out;
+local .shared .align 8 .b64 shMem;
+local .shared .align 4 .u32 shard1;
+local .shared .align 16 .b8 shard2[16];
+thread 0 0
+  st.shared.u32 [shard1], 0;
+  mov.u32 %r0, 0;
+  st.shared.v4.u32 [shard2], {%r0, %r0, %r0, %r0};
+  mbarrier.init.shared.b64 [shMem], 1;
+  cp.async.ca.shared.global [shard1], [gbl1], 4;
+  cp.async.cg.shared.global [shard2], [gbl2], 16;
+  cp.async.mbarrier.arrive.shared.b64 [shMem];
+  mbarrier.arrive.shared.b64 %rd1, [shMem];
+  waitLoop:
+  mbarrier.test_wait.shared.b64 %p0, [shMem], %rd1;
+  @!%p0 bra waitLoop;
+  ld.shared.u32 %r1, [shard2];
+  st.global.u32 [out], %r1;
+final out = 0

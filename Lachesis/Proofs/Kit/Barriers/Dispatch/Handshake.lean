@@ -92,7 +92,9 @@ private theorem previous_wait (ret : L.wait name j f (n+2) q) :
   obtain ⟨r,wr,atR,_⟩ := L.wait_event onto hn (hk.trans hi) prev eq
   obtain ⟨_,hr⟩ := L.wait_record (hk.trans hi) prev eq
   obtain ⟨_,hq⟩ := L.wait_record hi act level
-  exact ⟨r,wr,(he.access_order (ev_own hn atR hr) (ev_own hn atQ hq) (.inl hk)).base⟩
+  have er := ev_own hn atR hr
+  have eq' := ev_own hn atQ hq
+  exact ⟨r,wr,(he.access_order er eq' (.inl hk)).base⟩
 
 include adm in
 private theorem before_action {a k op} (ret : L.wait name t.1 f n q)

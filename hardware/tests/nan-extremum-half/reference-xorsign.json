@@ -1,0 +1,40 @@
+{
+  "files": {
+    "inputs.bin": "dbaeb39ec205c950d09e99682ab425b78403e85137236494a2c5ce8c0aef16de",
+    "kernel.ptx": "3585f7cc63f23a1a25d534e9e1af3e1794a0d505009f7a7f32a5d48f53c27863"
+  },
+  "cases": {
+    "min_nan_xs_f32": 676,
+    "min_ftz_nan_xs_f32": 676,
+    "min_nan_xs_f16": 676,
+    "min_ftz_nan_xs_f16": 676,
+    "min_nan_xs_bf16": 676,
+    "min_nan_xs_f16x2": 4056,
+    "min_ftz_nan_xs_f16x2": 4056,
+    "min_nan_xs_bf16x2": 4056,
+    "max_nan_xs_f32": 676,
+    "max_ftz_nan_xs_f32": 676,
+    "max_nan_xs_f16": 676,
+    "max_ftz_nan_xs_f16": 676,
+    "max_nan_xs_bf16": 676,
+    "max_nan_xs_f16x2": 4056,
+    "max_ftz_nan_xs_f16x2": 4056,
+    "max_nan_xs_bf16x2": 4056,
+    "min_xs_f32": 676,
+    "min_ftz_xs_f32": 676,
+    "min_xs_f16": 676,
+    "min_ftz_xs_f16": 676,
+    "min_xs_bf16": 676,
+    "min_xs_f16x2": 4056,
+    "min_ftz_xs_f16x2": 4056,
+    "min_xs_bf16x2": 4056,
+    "max_xs_f32": 676,
+    "max_ftz_xs_f32": 676,
+    "max_xs_f16": 676,
+    "max_ftz_xs_f16": 676,
+    "max_xs_bf16": 676,
+    "max_xs_f16x2": 4056,
+    "max_ftz_xs_f16x2": 4056,
+    "max_xs_bf16x2": 4056
+  }
+}

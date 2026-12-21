@@ -3,7 +3,7 @@ records PTX: release patterns (S:7147-7160: a relaxed RMW with no release fence 
 status PTX
 note Thread 0 (CTA 0) writes x, then adds to the counter with atom.add.relaxed.gpu; thread 1 (CTA 1) adds with atom.add.release.gpu, polls the counter with ld.acquire.gpu until 2, then reads x. Thread 0 has no release pattern (S:7147-7160), so no synchronization orders its store of x before thread 1's load, and the two conflict without being ordered: a data race (S:7116-7119). The wrong reading this file separates: a relaxed RMW read by an acquire, or by an RMW chain ending in one, publishes the writes before it.
 note Simplifications as in the twin: one thread per CTA, every CTA adds 1 and the poll waits for 2, the loop shaped to exit at its first read.
-expect bad
+expect bad [race]
 grid 2
 decl .global .u32 x;
 decl .global .u32 c;

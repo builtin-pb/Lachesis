@@ -3,7 +3,7 @@ records none
 status PTX: Causality (S:7325-7341), each hop a release arrive read by an acquire wait
 note Twin of `mbarrier-relaxed-wait-cycle`. Each hop is a release arrive read by an acquire wait, so base causality closes the cycle (`BaseAcyclic`) without what the waits hold.
 expect forbidden
-program bad
+program bad [hang]
 block 64
 local .shared .align 8 .b64 ba;
 local .shared .align 8 .b64 bb;

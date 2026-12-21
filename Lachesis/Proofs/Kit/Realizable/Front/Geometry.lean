@@ -23,8 +23,8 @@ def large (p : AxisPair) : Bool := 1 < p.1.size
 
 /-- Sort only for the proof. After removing any leading unit axes, the
 lower digits of either address must fit below the first stride. -/
-theorem digits {b c w : Nat} (hb : b < w) (hc : c < w)
-    (ls : List AxisPair) (inside : ∀ p ∈ ls, w ≤ p.1.stride ∧ p.2.1 < p.1.size ∧ p.2.2 < p.1.size)
+theorem digits {b c w : Nat} (hb : b < w) (hc : c < w) (ls : List AxisPair)
+    (inside : ∀ p ∈ ls, (1 < p.1.size → w ≤ p.1.stride) ∧ p.2.1 < p.1.size ∧ p.2.2 < p.1.size)
     (hr : (ls.filter large).Pairwise nested)
     (order : ls.Pairwise fun x y => y.1.stride ≤ x.1.stride) :
     (∀ n, w ≤ n → (∀ p ∈ ls, 1 < p.1.size → p.1.size * p.1.stride ≤ n) →
@@ -34,13 +34,14 @@ theorem digits {b c w : Nat} (hb : b < w) (hc : c < w)
   | nil => simp [offset]; omega
   | cons a xs ih =>
     have ⟨hw,hx,hy⟩ := inside a (by simp)
-    have ht : ∀ p ∈ xs, w ≤ p.1.stride ∧ p.2.1 < p.1.size ∧ p.2.2 < p.1.size :=
+    have ht : ∀ p ∈ xs, (1 < p.1.size → w ≤ p.1.stride) ∧ p.2.1 < p.1.size ∧ p.2.2 < p.1.size :=
       fun p hp => inside p (by simp [hp])
     have ⟨ho,htail⟩ := List.pairwise_cons.mp order
     have E (f) : offset (a::xs) f = f a.2 * a.1.stride + offset xs f := rfl
     rw [E,E]
     by_cases h : 1 < a.1.size
-    · have ⟨rel,rest⟩ := List.pairwise_cons.mp (by
+    · have hw := hw h
+      have ⟨rel,rest⟩ := List.pairwise_cons.mp (by
         simpa only [List.filter_cons,show large a = true from decide_eq_true h, ite_true] using hr :
         (a :: xs.filter large).Pairwise nested)
       have ⟨upper,inj⟩ := ih ht rest htail
@@ -88,10 +89,11 @@ theorem separate {m : Tmap} (ok : m.Ok) {a : Axis} (first : m.axes.head? = some 
     (inside : ∀ p ∈ ls, p.2.1 < p.1.size ∧ p.2.2 < p.1.size)
     (eq : offset ls Prod.fst + b = offset ls Prod.snd + c) :
     b = c ∧ ∀ p ∈ ls, p.2.1 = p.2.2 := by
-  have sizes : ∀ x ∈ m.axes, a.stride ≤ x.stride := by
-    intro x hx
+  have sizes : ∀ x ∈ m.axes, 1 < x.size → a.stride ≤ x.stride := by
+    intro x hx hs
     have hp := (List.all_eq_true.mp ok.2.1 x hx)
     simp only [decide_eq_true_eq] at hp
+    have := hp.1 hs
     have hh := ok.2.2.1
     cases h : m.axes with
     | nil => rw [h] at hx; contradiction

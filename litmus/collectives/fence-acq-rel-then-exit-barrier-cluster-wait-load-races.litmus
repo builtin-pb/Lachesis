@@ -3,7 +3,7 @@ records PTX S:26586-26588, S:26910-26911, S:26921-26924, S:7157-7160, S:7276, S:
 status PTX (S:26586-26588: exit ends the thread; S:26910-26911: barrier.cluster.wait waits for the non-exited threads of the cluster to arrive; S:26921-26924: it makes visible only accesses prior to a thread's barrier.cluster.arrive, which warp 0 never executes; S:7157-7160: a fence forms a release pattern only with a strong write after it in program order; S:7116-7119: a data race)
 note Variant of collectives/fence-release-as-last-instruction-bar-sync-load-races.litmus through the cluster barrier's round (job a check, when the exit arrived at the cluster round it had not reached as at a CTA barrier's; an exit performs no access; it arrives nowhere, so the round's wait never counts it, D-EX: bad [hang]). One CTA, a cluster of one. No hardware record; the expectation is PTX's text.
 note PTX lets the exit release the barrier and the accesses then race; the model stops earlier, at the barrier (D-EX, stricter).
-expect bad
+expect bad [race]
 cluster 1
 block 64
 decl .global .u32 data;

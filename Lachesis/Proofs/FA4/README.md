@@ -1,6 +1,6 @@
 # FlashAttention-4
 
-Start with [`host_attention` and `attention`](Theorem.lean) for the launches, the error bounds and the assumptions on values. [`claim`](Output/Proof.lean) combines [safety](Statement.lean), a complete admitted execution and the output proof.
+Start with [`host_attention` and `attention`](Theorem.lean) for the launches, the error bounds and the assumptions on values; [`FA4.claim`](Theorem.lean) is the kernel's claim (`KernelClaim`). [`claim`](Output/Proof.lean) combines [safety](Statement.lean), a complete admitted execution and the output proof.
 
 ## Safety under D-UB
 

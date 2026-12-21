@@ -3,7 +3,7 @@ records PTX: S:7116-7119 (data race); S:49983-49986 and S:50021-50025 (.reqnctap
 status PTX
 note As the twin (the production shape of the 7 kernels' remote-arrive handback in a 1x1x1 cluster, K:c92-moe-grouped-gemm:1165-1176), but warp 1's lane arrives on empty through mapa of its own %cluster_ctarank before it loads the slot. The producer's wait observes that arrive and its write of 5 follows, but the load comes after the arrive in program order, so nothing orders it with the write of 5 (a release orders only what precedes it, S:7170-7171): the two conflict unordered, a data race (S:7116-7119). The wrong reading this file separates: an arrive releases the consumer's later accesses too, or a handback orders the whole consumer thread.
 note Simplifications as in the twin.
-expect bad
+expect bad [race]
 block 64
 directive .explicitcluster
 directive .reqnctapercluster 1, 1, 1

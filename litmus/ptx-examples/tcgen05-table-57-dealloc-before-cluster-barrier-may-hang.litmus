@@ -1,0 +1,37 @@
+name PTX's Table 57: CTA 0's warp waits on the cluster barrier before its paired dealloc while CTA 1's warp deallocates before arriving: the run may hang
+records PTX S:41054-41071 (Table 57 and the lines stating its verdict), S:41000-41007, S:41456-41462
+status PTX
+note PTX: "the program exhibits non-deterministic behavior due to incorrect synchronization because .dealloc may or may not block" (S:41054-41055), the table's title: "Example of non-determinstic hang due to incorrect synchronization" (S:41057). CTA 1's paired dealloc may block until the peer's warp also deallocates (S:41000-41007, S:41461-41462), which CTA 0's does only after CTA 1 arrives at the cluster barrier.
+note Concretized as in the Table 56 draft (tcgen05-table-56-dealloc-after-cluster-barrier-then-exit-clean.litmus): the dealloc is written tcgen05.dealloc.cta_group::2.sync.aligned.b32 with its operands; each warp first allocates 32 columns with tcgen05.alloc.cta_group::2 after a cluster barrier and reads its slot; one lane per CTA; each warp stores 1 to its own word of out before its exit, standing for the run's end. Only CTA 1's order differs from Table 56.
+note expect bad: a run that hangs is the program's fault PTX names (S:41054-41057), as in tcgen05/paired-dealloc-flag-before-peer-deadlock.
+expect bad [hang]
+grid 2
+cluster 2
+block 1
+directive .explicitcluster
+decl .global .u32 out[2];
+local .shared .align 4 .b32 slot;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [slot], 32;
+  ld.shared.u32 %r0, [slot];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+  mov.u32 %r1, 1;
+  st.global.u32 [out], %r1;
+  exit;
+thread 1 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [slot], 32;
+  ld.shared.u32 %r0, [slot];
+  tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r0, 32;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r1, 1;
+  st.global.u32 [out+4], %r1;
+  exit;
+final out = 1
+final out+4 = 1

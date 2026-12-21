@@ -3,7 +3,7 @@ records PTX's text; twin of mbarrier/ring-kernel-two-rounds
 status PTX
 note The change: thread 0's mbarrier.init.shared.b64 [full], 1 is [full], 2. A phase completes when its pending arrivals reach zero (S:28987-28994); full[0] gets one arrival a phase, thread 0's, so its phase 0 never completes and thread 1's wait at parity 0 never succeeds; thread 0 finishes its two rounds (its waits on empty pass a fresh mbarrier's parity 1, S:29895-29914) and exits. The fault it must show: hang.
 note Everything else as in mbarrier/ring-kernel-two-rounds (the kernel, its simplifications and its launch).
-expect bad
+expect bad [hang]
 block 2
 decl .global .align 4 .u32 out[2];
 local .shared .align 8 .b8 full[16];

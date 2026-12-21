@@ -62,7 +62,7 @@ def address (warp : Nat) (a : FA4.Matrix.Lane) :=
 
 def access : Watch where
   sources
-    | .tcLd _ _ a .. | .tcSt _ a .. => some [a]
+    | .tcLd _ _ _ a .. | .tcSt _ _ a .. => some [a]
     | _ => none
   allow warp pc _ vs := (lookup (warp/4) pc).all fun a => vs == [address warp a]
 

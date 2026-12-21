@@ -1,0 +1,37 @@
+VERDICT min_nan_f16: H1 fixed 0x7fff
+VERDICT max_nan_f16: H1 fixed 0x7fff
+VERDICT min_nan_bf16: H1 fixed 0x7fff
+VERDICT max_nan_bf16: H1 fixed 0x7fff
+VERDICT min_nan_f16x2: H1 fixed 0x7fff
+VERDICT max_nan_f16x2: H1 fixed 0x7fff
+VERDICT min_nan_bf16x2: H1 fixed 0x7fff
+VERDICT max_nan_bf16x2: H1 fixed 0x7fff
+VERDICT min_ftz_nan_f16: H1 fixed 0x7fff
+VERDICT min_ftz_nan_f16x2: H1 fixed 0x7fff
+CONTROL ctl_min_nan_f32: NaN results ['0x7fffffff'] (expected ['0x7fffffff'])
+CONTROL ctl_max_nan_f32: NaN results ['0x7fffffff'] (expected ['0x7fffffff'])
+CONTROL ctl_min_f16: one-NaN lanes 216, not the other operand 0; two-NaN results {0x7fff x144}
+CONTROL ctl_max_bf16x2: one-NaN lanes 1296, not the other operand 0; two-NaN results {0x7fff x1746}
+AGREE min_nan_f16 vs min_nan_f16x2: yes (0 of 360 scalar NaN cases differ from some packed lane)
+AGREE max_nan_f16 vs max_nan_f16x2: yes (0 of 360 scalar NaN cases differ from some packed lane)
+AGREE min_nan_bf16 vs min_nan_bf16x2: yes (0 of 360 scalar NaN cases differ from some packed lane)
+AGREE max_nan_bf16 vs max_nan_bf16x2: yes (0 of 360 scalar NaN cases differ from some packed lane)
+AGREE min_ftz_nan_f16 vs min_ftz_nan_f16x2: yes (0 of 360 scalar NaN cases differ from some packed lane)
+FOLDED min_nan_f16: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED max_nan_f16: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED min_nan_bf16: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED max_nan_bf16: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED min_nan_f16x2: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 32 NaN lanes differ from the run-time result)
+FOLDED max_nan_f16x2: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 32 NaN lanes differ from the run-time result)
+FOLDED min_nan_bf16x2: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 32 NaN lanes differ from the run-time result)
+FOLDED max_nan_bf16x2: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 32 NaN lanes differ from the run-time result)
+FOLDED min_ftz_nan_f16: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED min_ftz_nan_f16x2: H1 fixed 0x7fff; run-time H1 fixed 0x7fff; agree yes (0 of 32 NaN lanes differ from the run-time result)
+FOLDED ctl_min_nan_f32: 0x7fffffff; run-time f32 run-time control (0x7fffffff expected); agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLDED ctl_max_nan_f32: 0x7fffffff; run-time f32 run-time control (0x7fffffff expected); agree yes (0 of 16 NaN lanes differ from the run-time result)
+FOLD SUMMARY f16: folded results agree with the run-time ones in 6 of 6 instructions
+FOLD SUMMARY bf16: folded results agree with the run-time ones in 4 of 4 instructions
+FOLD SUMMARY f32: folded results agree with the run-time ones in 2 of 2 instructions
+SUMMARY f16: every NaN-modifier instruction gives H1, 0x7fff
+SUMMARY bf16: every NaN-modifier instruction gives H1, 0x7fff
+CONTROLS PASS

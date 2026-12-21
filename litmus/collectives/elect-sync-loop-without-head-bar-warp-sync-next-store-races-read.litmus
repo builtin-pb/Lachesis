@@ -3,7 +3,7 @@ records T1474 (hardware/b300-2026-12-09/T1474/README.md: the warp rows are compi
 status PTX (S:7116-7119: without the head bar.warp.sync the elected lane's next store and the other lane's load are unordered conflicting accesses; T1474's warp rows are compiler-ordered, so no row exhibits this race)
 note As the twin, without the head bar.warp.sync: nothing orders lane 1's load of iteration 0 before lane 0's store of iteration 1 (elect.sync waits for the mask's threads, S:28691-28692, but PTX gives it no memory ordering). They conflict, are weak and unordered: a data race (S:7116-7119). Bad. The outcome shown: iteration 0's load returns iteration 1's value. The wrong reading this file separates: elect.sync, as a convergence point, orders memory like bar.warp.sync.
 note Simplifications as in the twin; the front end decodes it (each pass meets a new instance, TState.meets) and the search stops at its program bound: at merge and at reset, FAIL, "UNDECIDED no fault found, outcome not found (program bound)".
-expect bad
+expect bad [race]
 block 2
 decl .global .u32 n[1] = {2};
 local .shared .align 4 .u32 d;

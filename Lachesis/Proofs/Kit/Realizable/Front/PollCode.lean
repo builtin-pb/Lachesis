@@ -246,13 +246,20 @@ private theorem ordinary {o : Out} {g : Guard Reg} (h : Output o) :
       | .ins is => is.map (Line.ins g)
       | .bra l => [Line.bra g l]
       | .brx i t => [Line.brx g i t]
-      | .query _ sc d a ph x h => [Line.ins g (.test sc d a ph x h)]
+      | .query qs _ sc d a ph x h => (qs ++ [Instr.test sc d a ph x h]).map (Line.ins g)
       | .ret => [Line.ins g .exit]), LineOk l := by
   cases o with
   | ins is =>
     intro l hl
     obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hl
     exact (h i hi).checked
+  | query qs =>
+    intro l hl
+    obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hl
+    rcases List.mem_append.mp hi with hi | hi
+    · exact (h i hi).checked
+    · obtain rfl := List.mem_singleton.mp hi
+      simp [LineOk,Checked,Raw]
   | _ => simp [LineOk,Checked,Raw]
 
 private theorem lines_ok {code labels ls ps} (good : Good code)

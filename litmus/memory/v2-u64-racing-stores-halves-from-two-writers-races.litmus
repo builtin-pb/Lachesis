@@ -3,7 +3,7 @@ records hardware/index/atomicity.md:5 (T1122: aligned strong `v2.u64` global acc
 status PTX S:6859-6861 (a vector's elements are separate accesses), S:7116-7119 (race); hardware untested for this pair
 note The vector twin of b128-racing-stores-halves-from-two-writers-races, which D-B128 reads as one 16-byte access: each element is its own write, so the halves may take different winners. From
 expect unseen
-program bad
+program bad [race]
 note Program bad (PTX): the two weak stores to x overlap, from different threads, unordered (S:7116-7119).
 block 2
 decl .global .align 16 .u64 x[2];

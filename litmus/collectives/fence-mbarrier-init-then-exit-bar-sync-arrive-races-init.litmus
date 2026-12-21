@@ -3,7 +3,7 @@ records PTX S:27046-27050, S:7157-7160, S:26586-26588, S:26702-26706, S:28747-28
 status PTX (S:27046-27050: fence.mbarrier_init orders only the thread's prior mbarrier.init operations, through a release pattern; S:7157-7160: that needs a strong write after the fence, and none follows; S:26586-26588 and S:26702-26706: bar.sync completes on the exit; S:28747-28748: an mbarrier operation on an object that is not initialized is undefined; S:7116-7119: the init and the arrive race)
 note Variant of collectives/fence-release-as-last-instruction-bar-sync-load-races.litmus through fence.mbarrier_init (job a check, exitInit_certified, through Exec.MbarInitSync). No hardware record; the expectation is PTX's text.
 note PTX lets the exit release the barrier and the accesses then race; the model stops earlier, at the barrier (D-EX, stricter).
-expect bad
+expect bad [race, invalid]
 block 64
 local .shared .b64 bar;
 thread 0 0

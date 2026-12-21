@@ -2,7 +2,7 @@ name Lane 0 executes non-aligned barrier.sync 1, 32 while lane 1 of the same war
 records T047 (variant 2); hardware/index/collectives-aligned.md:5; PTX S:26702-26703
 status PTX (S:26702-26703: a barrier instruction causes the executing thread to wait for all non-exited threads of its warp; lane 1 never reaches barrier 1 nor lane 0 barrier 2, so neither returns). HW+ (fault) · B: T047 variant 2 (warp 0's lanes 0-15 barrier.sync 1, 64, its delayed lanes 16-31 barrier.sync 2, 64, warps 1 and 2 syncing on each, three-warp CTAs) failed with an illegal instruction, as did variant 1 with barrier.arrive; the whole-warp control (variant 0) completed with 0 data errors
 note Block 2 (two lanes of warp 0) at count 32 with no other warps, in place of the record's half warps at count 64 with a partner warp on each barrier; the record's shared data exchange is dropped. Either way the program is bad: PTX's text gives a hang, the machine a fault.
-expect bad
+expect bad [hang]
 block 2
 thread 0 0
   barrier.sync 1, 32;

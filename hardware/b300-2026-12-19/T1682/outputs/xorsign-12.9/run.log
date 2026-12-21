@@ -1,0 +1,192 @@
+reference-xorsign.json: inputs.bin and kernel.ptx hashes match
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:18:05_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+PASS      min.NaN.xorsign.abs.f32          k_min_nan_xs_f32: FMNMX.NAN.XORSIGN R9, |R2|, |R5|, PT at 0x110
+PASS      min.ftz.NaN.xorsign.abs.f32      k_min_ftz_nan_xs_f32: FMNMX.FTZ.NAN.XORSIGN R9, |R2|, |R5|, PT at 0x110
+PASS      min.NaN.xorsign.abs.f16          k_min_nan_xs_f16: HMNMX2.NAN.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, PT at 0x110
+PASS      min.ftz.NaN.xorsign.abs.f16      k_min_ftz_nan_xs_f16: HMNMX2.FTZ.NAN.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, PT at 0x110
+PASS      min.NaN.xorsign.abs.bf16         k_min_nan_xs_bf16: HMNMX2.BF16_V2.NAN.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, PT at 0x110
+PASS      min.NaN.xorsign.abs.f16x2        k_min_nan_xs_f16x2: HMNMX2.NAN.XORSIGN R9, |R2|, |R5|, PT at 0x110
+PASS      min.ftz.NaN.xorsign.abs.f16x2    k_min_ftz_nan_xs_f16x2: HMNMX2.FTZ.NAN.XORSIGN R9, |R2|, |R5|, PT at 0x110
+PASS      min.NaN.xorsign.abs.bf16x2       k_min_nan_xs_bf16x2: HMNMX2.BF16_V2.NAN.XORSIGN R9, |R2|, |R5|, PT at 0x110
+PASS      max.NaN.xorsign.abs.f32          k_max_nan_xs_f32: FMNMX.NAN.XORSIGN R9, |R2|, |R5|, !PT at 0x110
+PASS      max.ftz.NaN.xorsign.abs.f32      k_max_ftz_nan_xs_f32: FMNMX.FTZ.NAN.XORSIGN R9, |R2|, |R5|, !PT at 0x110
+PASS      max.NaN.xorsign.abs.f16          k_max_nan_xs_f16: HMNMX2.NAN.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, !PT at 0x110
+PASS      max.ftz.NaN.xorsign.abs.f16      k_max_ftz_nan_xs_f16: HMNMX2.FTZ.NAN.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, !PT at 0x110
+PASS      max.NaN.xorsign.abs.bf16         k_max_nan_xs_bf16: HMNMX2.BF16_V2.NAN.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, !PT at 0x110
+PASS      max.NaN.xorsign.abs.f16x2        k_max_nan_xs_f16x2: HMNMX2.NAN.XORSIGN R9, |R2|, |R5|, !PT at 0x110
+PASS      max.ftz.NaN.xorsign.abs.f16x2    k_max_ftz_nan_xs_f16x2: HMNMX2.FTZ.NAN.XORSIGN R9, |R2|, |R5|, !PT at 0x110
+PASS      max.NaN.xorsign.abs.bf16x2       k_max_nan_xs_bf16x2: HMNMX2.BF16_V2.NAN.XORSIGN R9, |R2|, |R5|, !PT at 0x110
+PASS      min.xorsign.abs.f32              k_min_xs_f32: FMNMX.XORSIGN R9, |R2|, |R5|, PT at 0x110
+PASS      min.ftz.xorsign.abs.f32          k_min_ftz_xs_f32: FMNMX.FTZ.XORSIGN R9, |R2|, |R5|, PT at 0x110
+PASS      min.xorsign.abs.f16              k_min_xs_f16: HMNMX2.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, PT at 0x110
+PASS      min.ftz.xorsign.abs.f16          k_min_ftz_xs_f16: HMNMX2.FTZ.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, PT at 0x110
+PASS      min.xorsign.abs.bf16             k_min_xs_bf16: HMNMX2.BF16_V2.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, PT at 0x110
+PASS      min.xorsign.abs.f16x2            k_min_xs_f16x2: HMNMX2.XORSIGN R9, |R2|, |R5|, PT at 0x110
+PASS      min.ftz.xorsign.abs.f16x2        k_min_ftz_xs_f16x2: HMNMX2.FTZ.XORSIGN R9, |R2|, |R5|, PT at 0x110
+PASS      min.xorsign.abs.bf16x2           k_min_xs_bf16x2: HMNMX2.BF16_V2.XORSIGN R9, |R2|, |R5|, PT at 0x110
+PASS      max.xorsign.abs.f32              k_max_xs_f32: FMNMX.XORSIGN R9, |R2|, |R5|, !PT at 0x110
+PASS      max.ftz.xorsign.abs.f32          k_max_ftz_xs_f32: FMNMX.FTZ.XORSIGN R9, |R2|, |R5|, !PT at 0x110
+PASS      max.xorsign.abs.f16              k_max_xs_f16: HMNMX2.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, !PT at 0x110
+PASS      max.ftz.xorsign.abs.f16          k_max_ftz_xs_f16: HMNMX2.FTZ.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, !PT at 0x110
+PASS      max.xorsign.abs.bf16             k_max_xs_bf16: HMNMX2.BF16_V2.XORSIGN R0, |R2|.H0_H0, |R5|.H0_H0, !PT at 0x110
+PASS      max.xorsign.abs.f16x2            k_max_xs_f16x2: HMNMX2.XORSIGN R9, |R2|, |R5|, !PT at 0x110
+PASS      max.ftz.xorsign.abs.f16x2        k_max_ftz_xs_f16x2: HMNMX2.FTZ.XORSIGN R9, |R2|, |R5|, !PT at 0x110
+PASS      max.xorsign.abs.bf16x2           k_max_xs_bf16x2: HMNMX2.BF16_V2.XORSIGN R9, |R2|, |R5|, !PT at 0x110
+AUDIT PASS
+nan-extremum-half on NVIDIA B300 SXM6 AC (cc 10.3)
+launched min_nan_xs_f32       cases=676
+launched min_ftz_nan_xs_f32   cases=676
+launched min_nan_xs_f16       cases=676
+launched min_ftz_nan_xs_f16   cases=676
+launched min_nan_xs_bf16      cases=676
+launched min_nan_xs_f16x2     cases=4056
+launched min_ftz_nan_xs_f16x2 cases=4056
+launched min_nan_xs_bf16x2    cases=4056
+launched max_nan_xs_f32       cases=676
+launched max_ftz_nan_xs_f32   cases=676
+launched max_nan_xs_f16       cases=676
+launched max_ftz_nan_xs_f16   cases=676
+launched max_nan_xs_bf16      cases=676
+launched max_nan_xs_f16x2     cases=4056
+launched max_ftz_nan_xs_f16x2 cases=4056
+launched max_nan_xs_bf16x2    cases=4056
+launched min_xs_f32           cases=676
+launched min_ftz_xs_f32       cases=676
+launched min_xs_f16           cases=676
+launched min_ftz_xs_f16       cases=676
+launched min_xs_bf16          cases=676
+launched min_xs_f16x2         cases=4056
+launched min_ftz_xs_f16x2     cases=4056
+launched min_xs_bf16x2        cases=4056
+launched max_xs_f32           cases=676
+launched max_ftz_xs_f32       cases=676
+launched max_xs_f16           cases=676
+launched max_ftz_xs_f16       cases=676
+launched max_xs_bf16          cases=676
+launched max_xs_f16x2         cases=4056
+launched max_ftz_xs_f16x2     cases=4056
+launched max_xs_bf16x2        cases=4056
+DONE
+FIT min.NaN.xorsign.abs.f32: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 240; C misses 84; fits A
+    NaN-lane words {0x7fffffff x480}
+    first B miss: a 0x7f800001 b 0xbf800000 gave 0x7fffffff, B 0xffffffff
+    first C miss: a 0xbf800000 b 0x7f800001 gave 0x7fffffff, C 0xffffffff
+FIT min.ftz.NaN.xorsign.abs.f32: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 240; C misses 84; fits A
+    NaN-lane words {0x7fffffff x480}
+    first B miss: a 0x7f800001 b 0xbf800000 gave 0x7fffffff, B 0xffffffff
+    first C miss: a 0xbf800000 b 0x7f800001 gave 0x7fffffff, C 0xffffffff
+FIT min.NaN.xorsign.abs.f16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 240; C misses 84; fits A
+    NaN-lane words {0x7fff x480}
+    first B miss: a 0x7c01 b 0xbc00 gave 0x7fff, B 0xffff
+    first C miss: a 0xbc00 b 0x7c01 gave 0x7fff, C 0xffff
+FIT min.ftz.NaN.xorsign.abs.f16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 240; C misses 84; fits A
+    NaN-lane words {0x7fff x480}
+    first B miss: a 0x7c01 b 0xbc00 gave 0x7fff, B 0xffff
+    first C miss: a 0xbc00 b 0x7c01 gave 0x7fff, C 0xffff
+FIT min.NaN.xorsign.abs.bf16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 240; C misses 84; fits A
+    NaN-lane words {0x7fff x480}
+    first B miss: a 0x7f81 b 0xbf80 gave 0x7fff, B 0xffff
+    first C miss: a 0xbf80 b 0x7f81 gave 0x7fff, C 0xffff
+FIT min.NaN.xorsign.abs.f16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 2792; C misses 504; fits A
+    NaN-lane words {0x7fff x4232}
+    first B miss: a 0x7e00 b 0xfc01 gave 0x7fff, B 0xffff
+    first C miss: a 0xbc00 b 0x7c01 gave 0x7fff, C 0xffff
+FIT min.ftz.NaN.xorsign.abs.f16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 2792; C misses 504; fits A
+    NaN-lane words {0x7fff x4232}
+    first B miss: a 0x7e00 b 0xfc01 gave 0x7fff, B 0xffff
+    first C miss: a 0xbc00 b 0x7c01 gave 0x7fff, C 0xffff
+FIT min.NaN.xorsign.abs.bf16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 2792; C misses 504; fits A
+    NaN-lane words {0x7fff x4232}
+    first B miss: a 0x7fc0 b 0xff81 gave 0x7fff, B 0xffff
+    first C miss: a 0xbf80 b 0x7f81 gave 0x7fff, C 0xffff
+FIT max.NaN.xorsign.abs.f32: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 240; C misses 84; fits A
+    NaN-lane words {0x7fffffff x480}
+    first B miss: a 0x7f800001 b 0xbf800000 gave 0x7fffffff, B 0xffffffff
+    first C miss: a 0xbf800000 b 0x7f800001 gave 0x7fffffff, C 0xffffffff
+FIT max.ftz.NaN.xorsign.abs.f32: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 240; C misses 84; fits A
+    NaN-lane words {0x7fffffff x480}
+    first B miss: a 0x7f800001 b 0xbf800000 gave 0x7fffffff, B 0xffffffff
+    first C miss: a 0xbf800000 b 0x7f800001 gave 0x7fffffff, C 0xffffffff
+FIT max.NaN.xorsign.abs.f16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 240; C misses 84; fits A
+    NaN-lane words {0x7fff x480}
+    first B miss: a 0x7c01 b 0xbc00 gave 0x7fff, B 0xffff
+    first C miss: a 0xbc00 b 0x7c01 gave 0x7fff, C 0xffff
+FIT max.ftz.NaN.xorsign.abs.f16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 240; C misses 84; fits A
+    NaN-lane words {0x7fff x480}
+    first B miss: a 0x7c01 b 0xbc00 gave 0x7fff, B 0xffff
+    first C miss: a 0xbc00 b 0x7c01 gave 0x7fff, C 0xffff
+FIT max.NaN.xorsign.abs.bf16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 240; C misses 84; fits A
+    NaN-lane words {0x7fff x480}
+    first B miss: a 0x7f81 b 0xbf80 gave 0x7fff, B 0xffff
+    first C miss: a 0xbf80 b 0x7f81 gave 0x7fff, C 0xffff
+FIT max.NaN.xorsign.abs.f16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 2792; C misses 504; fits A
+    NaN-lane words {0x7fff x4232}
+    first B miss: a 0x7e00 b 0xfc01 gave 0x7fff, B 0xffff
+    first C miss: a 0xbc00 b 0x7c01 gave 0x7fff, C 0xffff
+FIT max.ftz.NaN.xorsign.abs.f16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 2792; C misses 504; fits A
+    NaN-lane words {0x7fff x4232}
+    first B miss: a 0x7e00 b 0xfc01 gave 0x7fff, B 0xffff
+    first C miss: a 0xbc00 b 0x7c01 gave 0x7fff, C 0xffff
+FIT max.NaN.xorsign.abs.bf16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 2792; C misses 504; fits A
+    NaN-lane words {0x7fff x4232}
+    first B miss: a 0x7fc0 b 0xff81 gave 0x7fff, B 0xffff
+    first C miss: a 0xbf80 b 0x7f81 gave 0x7fff, C 0xffff
+FIT min.xorsign.abs.f32: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 0; C misses 84; fits AB
+    NaN-lane words {0x00000000 x24, 0x00000001 x24, 0x007fffff x24, 0x3f800000 x24, 0x40200000 x24, 0x7f7fffff x24, 0x7f800000 x24, 0x7fffffff x144, 0x80000000 x24, 0x80000001 x24, 0x807fffff x24, 0xbf800000 x24, 0xc0200000 x24, 0xff7fffff x24, 0xff800000 x24}
+    first C miss: a 0x7f800001 b 0xbf800000 gave 0xbf800000, C 0x3f800000
+FIT min.ftz.xorsign.abs.f32: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 0; C misses 84; fits AB
+    NaN-lane words {0x00000000 x72, 0x3f800000 x24, 0x40200000 x24, 0x7f7fffff x24, 0x7f800000 x24, 0x7fffffff x144, 0x80000000 x72, 0xbf800000 x24, 0xc0200000 x24, 0xff7fffff x24, 0xff800000 x24}
+    first C miss: a 0x7f800001 b 0xbf800000 gave 0xbf800000, C 0x3f800000
+FIT min.xorsign.abs.f16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 0; C misses 84; fits AB
+    NaN-lane words {0x0000 x24, 0x0001 x24, 0x03ff x24, 0x3c00 x24, 0x4100 x24, 0x7bff x24, 0x7c00 x24, 0x7fff x144, 0x8000 x24, 0x8001 x24, 0x83ff x24, 0xbc00 x24, 0xc100 x24, 0xfbff x24, 0xfc00 x24}
+    first C miss: a 0x7c01 b 0xbc00 gave 0xbc00, C 0x3c00
+FIT min.ftz.xorsign.abs.f16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 0; C misses 84; fits AB
+    NaN-lane words {0x0000 x72, 0x3c00 x24, 0x4100 x24, 0x7bff x24, 0x7c00 x24, 0x7fff x144, 0x8000 x72, 0xbc00 x24, 0xc100 x24, 0xfbff x24, 0xfc00 x24}
+    first C miss: a 0x7c01 b 0xbc00 gave 0xbc00, C 0x3c00
+FIT min.xorsign.abs.bf16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 0; C misses 84; fits AB
+    NaN-lane words {0x0000 x24, 0x0001 x24, 0x007f x24, 0x3f80 x24, 0x4020 x24, 0x7f7f x24, 0x7f80 x24, 0x7fff x144, 0x8000 x24, 0x8001 x24, 0x807f x24, 0xbf80 x24, 0xc020 x24, 0xff7f x24, 0xff80 x24}
+    first C miss: a 0x7f81 b 0xbf80 gave 0xbf80, C 0x3f80
+FIT min.xorsign.abs.f16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 0; C misses 504; fits AB
+    NaN-lane words {0x0000 x144, 0x0001 x144, 0x03ff x144, 0x3c00 x144, 0x4100 x144, 0x7bff x144, 0x7c00 x144, 0x7fff x2216, 0x8000 x144, 0x8001 x144, 0x83ff x144, 0xbc00 x144, 0xc100 x144, 0xfbff x144, 0xfc00 x144}
+    first C miss: a 0x7c01 b 0xbc00 gave 0xbc00, C 0x3c00
+FIT min.ftz.xorsign.abs.f16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 0; C misses 504; fits AB
+    NaN-lane words {0x0000 x432, 0x3c00 x144, 0x4100 x144, 0x7bff x144, 0x7c00 x144, 0x7fff x2216, 0x8000 x432, 0xbc00 x144, 0xc100 x144, 0xfbff x144, 0xfc00 x144}
+    first C miss: a 0x7c01 b 0xbc00 gave 0xbc00, C 0x3c00
+FIT min.xorsign.abs.bf16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 0; C misses 504; fits AB
+    NaN-lane words {0x0000 x144, 0x0001 x144, 0x007f x144, 0x3f80 x144, 0x4020 x144, 0x7f7f x144, 0x7f80 x144, 0x7fff x2216, 0x8000 x144, 0x8001 x144, 0x807f x144, 0xbf80 x144, 0xc020 x144, 0xff7f x144, 0xff80 x144}
+    first C miss: a 0x7f81 b 0xbf80 gave 0xbf80, C 0x3f80
+FIT max.xorsign.abs.f32: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 0; C misses 84; fits AB
+    NaN-lane words {0x00000000 x24, 0x00000001 x24, 0x007fffff x24, 0x3f800000 x24, 0x40200000 x24, 0x7f7fffff x24, 0x7f800000 x24, 0x7fffffff x144, 0x80000000 x24, 0x80000001 x24, 0x807fffff x24, 0xbf800000 x24, 0xc0200000 x24, 0xff7fffff x24, 0xff800000 x24}
+    first C miss: a 0x7f800001 b 0xbf800000 gave 0xbf800000, C 0x3f800000
+FIT max.ftz.xorsign.abs.f32: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 0; C misses 84; fits AB
+    NaN-lane words {0x00000000 x72, 0x3f800000 x24, 0x40200000 x24, 0x7f7fffff x24, 0x7f800000 x24, 0x7fffffff x144, 0x80000000 x72, 0xbf800000 x24, 0xc0200000 x24, 0xff7fffff x24, 0xff800000 x24}
+    first C miss: a 0x7f800001 b 0xbf800000 gave 0xbf800000, C 0x3f800000
+FIT max.xorsign.abs.f16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 0; C misses 84; fits AB
+    NaN-lane words {0x0000 x24, 0x0001 x24, 0x03ff x24, 0x3c00 x24, 0x4100 x24, 0x7bff x24, 0x7c00 x24, 0x7fff x144, 0x8000 x24, 0x8001 x24, 0x83ff x24, 0xbc00 x24, 0xc100 x24, 0xfbff x24, 0xfc00 x24}
+    first C miss: a 0x7c01 b 0xbc00 gave 0xbc00, C 0x3c00
+FIT max.ftz.xorsign.abs.f16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 0; C misses 84; fits AB
+    NaN-lane words {0x0000 x72, 0x3c00 x24, 0x4100 x24, 0x7bff x24, 0x7c00 x24, 0x7fff x144, 0x8000 x72, 0xbc00 x24, 0xc100 x24, 0xfbff x24, 0xfc00 x24}
+    first C miss: a 0x7c01 b 0xbc00 gave 0xbc00, C 0x3c00
+FIT max.xorsign.abs.bf16: lanes 676 (finite 196, one NaN 336, two NaN 144); A misses 0; B misses 0; C misses 84; fits AB
+    NaN-lane words {0x0000 x24, 0x0001 x24, 0x007f x24, 0x3f80 x24, 0x4020 x24, 0x7f7f x24, 0x7f80 x24, 0x7fff x144, 0x8000 x24, 0x8001 x24, 0x807f x24, 0xbf80 x24, 0xc020 x24, 0xff7f x24, 0xff80 x24}
+    first C miss: a 0x7f81 b 0xbf80 gave 0xbf80, C 0x3f80
+FIT max.xorsign.abs.f16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 0; C misses 504; fits AB
+    NaN-lane words {0x0000 x144, 0x0001 x144, 0x03ff x144, 0x3c00 x144, 0x4100 x144, 0x7bff x144, 0x7c00 x144, 0x7fff x2216, 0x8000 x144, 0x8001 x144, 0x83ff x144, 0xbc00 x144, 0xc100 x144, 0xfbff x144, 0xfc00 x144}
+    first C miss: a 0x7c01 b 0xbc00 gave 0xbc00, C 0x3c00
+FIT max.ftz.xorsign.abs.f16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 0; C misses 504; fits AB
+    NaN-lane words {0x0000 x432, 0x3c00 x144, 0x4100 x144, 0x7bff x144, 0x7c00 x144, 0x7fff x2216, 0x8000 x432, 0xbc00 x144, 0xc100 x144, 0xfbff x144, 0xfc00 x144}
+    first C miss: a 0x7c01 b 0xbc00 gave 0xbc00, C 0x3c00
+FIT max.xorsign.abs.bf16x2: lanes 8112 (finite 3880, one NaN 2016, two NaN 2216); A misses 0; B misses 0; C misses 504; fits AB
+    NaN-lane words {0x0000 x144, 0x0001 x144, 0x007f x144, 0x3f80 x144, 0x4020 x144, 0x7f7f x144, 0x7f80 x144, 0x7fff x2216, 0x8000 x144, 0x8001 x144, 0x807f x144, 0xbf80 x144, 0xc020 x144, 0xff7f x144, 0xff80 x144}
+    first C miss: a 0x7f81 b 0xbf80 gave 0xbf80, C 0x3f80
+SUMMARY .NaN: rule A fits every lane of 16 of 16 forms
+SUMMARY .NaN: rule B fits every lane of 0 of 16 forms
+SUMMARY .NaN: rule C fits every lane of 0 of 16 forms
+SUMMARY without .NaN: rule A fits every lane of 16 of 16 forms
+SUMMARY without .NaN: rule B fits every lane of 16 of 16 forms
+SUMMARY without .NaN: rule C fits every lane of 0 of 16 forms
+CONTROLS PASS

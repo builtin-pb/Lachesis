@@ -93,9 +93,9 @@ private theorem issue {x : Nat} {mt : Meet} {op : AsyncOp} {u : List (Access Loc
     cases List.mem_singleton.mp mem
     exact ⟨data a ha,kind⟩
 
-private theorem load {sh ds a o h}
-    (ht : Took ((ℓ.prog d).env t) s (.tcLd sh ds a o h) r s') :
-    Record (.tcLd sh ds a o h) r c row col := by
+private theorem load {sh pk ds a o h}
+    (ht : Took ((ℓ.prog d).env t) s (.tcLd sh pk ds a o h) r s') :
+    Record (.tcLd sh pk ds a o h) r c row col := by
   obtain ⟨_,ht⟩ := ht
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at ht
   obtain ⟨_,_,_,_,_,_,ht⟩ := ht
@@ -104,9 +104,9 @@ private theorem load {sh ds a o h}
   obtain ⟨⟨_,_,_⟩,_,rfl⟩ := List.mem_map.mp ha
   exact .inl ⟨_,_,_,rfl,fun _ _ => nofun⟩
 
-private theorem store {sh a o h xs}
-    (ht : Took ((ℓ.prog d).env t) s (.tcSt sh a o h xs) r s') :
-    Record (.tcSt sh a o h xs) r c row col := by
+private theorem store {sh pk a o h xs}
+    (ht : Took ((ℓ.prog d).env t) s (.tcSt sh pk a o h xs) r s') :
+    Record (.tcSt sh pk a o h xs) r c row col := by
   obtain ⟨_,ht⟩ := ht
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at ht
   obtain ⟨_,_,_,_,_,_,ht⟩ := ht

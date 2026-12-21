@@ -2,7 +2,7 @@ name CTA 0 reduces a 16-byte block of 1s onto x by cp.reduce.async.bulk .add.u32
 records T903 T904; hardware/index/atomicity.md:10
 status HW0 cal. · B H (A generic rows only): 0 lost or added in 20 of 20 trials per row at 592-way (the mixed row: even CTAs bulk, odd CTAs red on the same elements). PTX: mixed bulk and generic reductions race, being of different proxies (S:7099-7108, as atomicity.md:10 says), so the program is bad
 note The integer twin of bulk-reduce-add-f32-mixed-red-lost-update. T903's mixed-u32 row is this pair. Scopes and footprints match (S:27720-27727, S:21600-21604), so only the proxy differs (S:21609). The wrong reading it separates: two accesses are morally strong whatever their proxies.
-expect bad
+expect bad [race]
 grid 2
 decl .global .align 16 .u32 x[4];
 local .shared .align 16 .u32 s[4];

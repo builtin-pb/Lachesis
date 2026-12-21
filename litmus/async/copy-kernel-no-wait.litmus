@@ -3,7 +3,7 @@ records PTX's text; twin of async/copy-kernel; T1505 (this program alone on a B3
 status PTX
 note The change: the try_wait.parity retry loop (its try_wait line and the @!%p2 bra back) is deleted, its label kept. No thread then observes the copy's completion, so nothing orders the copy's writes to slot before the loads, made through another proxy: conflicting and unrelated in causality order, a data race (S:7116-7119, S:20841-20845: the completion mechanism "must be used to wait for the completion"). The fault it must show: race.
 note Everything else as in async/copy-kernel (the kernel, its simplifications and its launch).
-expect bad
+expect bad [race]
 block 2
 decl .global .align 16 .u32 src[4] = {1, 2, 3, 4};
 decl .global .align 4 .u32 dst[2];

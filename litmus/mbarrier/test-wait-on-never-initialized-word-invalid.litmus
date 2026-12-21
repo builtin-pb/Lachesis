@@ -2,7 +2,7 @@ name A test_wait.parity on a shared word no mbarrier.init wrote (leftover conten
 records PTX S:28747-28748, S:29208-29209
 status PTX
 note The word's bytes hold leftover contents (S:4177-4179), which a read returns as some number (Exec.Returns), never an object's state, so the query is undefined on what it reads (Exec.Invalid; Facts.Admitted.invalid_of_num, parity_num). Decides the chk-sound6 study's forged-mbarrier lead (an access to never-initialized bytes returning a forged state) on a program.
-expect bad
+expect bad [invalid]
 local .shared .align 8 .b64 bar;
 thread 0 0
   mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;

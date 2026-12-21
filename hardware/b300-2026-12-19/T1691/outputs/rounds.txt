@@ -1,0 +1,67 @@
+## r11: g11 (seed 11), ptxas 13.3
+generated 800; pre-filter: {'bad [race]': 285, 'clean': 362, 'undecided': 152, 'bad [hang]': 1}; runnable 647; run OK 647; not OK []
+launches 6470000; instances 2550400000; distinct outcomes 8020
+outcome marks (8020 decided here): {'PASS': 8020}
+placements run: {'cta': 221, 'cluster': 161, 'grid': 265}; kinds: {'cycle': 380, 'random': 267}
+calibration: cycle outcomes the model admits 199, shown 16 (by placement shown/admitted: cluster 1/43, cta 2/45, grid 13/111); forbidden 181, shown 0
+
+## r11b: g11 (seed 11), ptxas 12.9
+generated 800; pre-filter: {'bad [race]': 285, 'clean': 362, 'undecided': 152, 'bad [hang]': 1}; runnable 647; run OK 647; not OK []
+launches 6470000; instances 2550400000; distinct outcomes 8070
+outcome marks (411 decided here): {'PASS': 411}
+placements run: {'cta': 221, 'cluster': 161, 'grid': 265}; kinds: {'cycle': 380, 'random': 267}
+calibration: cycle outcomes the model admits 199, shown 16 (by placement shown/admitted: cluster 1/43, cta 2/45, grid 13/111); forbidden 181, shown 0
+
+## r12: g12 (seed 12), ptxas 13.3
+generated 800; pre-filter: {'clean': 348, 'bad [race]': 275, 'undecided': 177}; runnable 623; run OK 623; not OK []
+launches 6230000; instances 2485760000; distinct outcomes 5547
+outcome marks (5547 decided here): {'PASS': 5547}
+placements run: {'grid': 231, 'cluster': 165, 'cta': 227}; kinds: {'random': 245, 'cycle': 378}
+calibration: cycle outcomes the model admits 199, shown 18 (by placement shown/admitted: cluster 1/45, cta 1/50, grid 16/104); forbidden 179, shown 0
+
+## r12b: g12 (seed 12), ptxas 12.9
+generated 800; pre-filter: {'clean': 348, 'bad [race]': 275, 'undecided': 177}; runnable 623; run OK 623; not OK []
+launches 6230000; instances 2485760000; distinct outcomes 5639
+outcome marks (223 decided here): {'PASS': 223}
+placements run: {'grid': 231, 'cluster': 165, 'cta': 227}; kinds: {'random': 245, 'cycle': 378}
+calibration: cycle outcomes the model admits 199, shown 18 (by placement shown/admitted: cluster 1/45, cta 1/50, grid 16/104); forbidden 179, shown 0
+
+## r13: g13 (seed 13), ptxas 13.3
+generated 800; pre-filter: {'bad [race]': 310, 'clean': 341, 'undecided': 149}; runnable 651; run OK 651; not OK []
+launches 6510000; instances 2558080000; distinct outcomes 6618
+outcome marks (6618 decided here): {'PASS': 6618}
+placements run: {'cta': 228, 'cluster': 148, 'grid': 275}; kinds: {'cycle': 392, 'random': 259}
+calibration: cycle outcomes the model admits 212, shown 19 (by placement shown/admitted: cluster 2/38, cta 2/54, grid 15/120); forbidden 180, shown 0
+
+## r13b: g13 (seed 13), ptxas 12.9
+generated 800; pre-filter: {'bad [race]': 310, 'clean': 341, 'undecided': 149}; runnable 651; run OK 651; not OK []
+launches 6510000; instances 2558080000; distinct outcomes 6772
+outcome marks (313 decided here): {'PASS': 313}
+placements run: {'cta': 228, 'cluster': 148, 'grid': 275}; kinds: {'cycle': 392, 'random': 259}
+calibration: cycle outcomes the model admits 212, shown 20 (by placement shown/admitted: cluster 2/38, cta 2/54, grid 16/120); forbidden 180, shown 0
+
+## r11u: g11 (seed 11), the programs its pre-filter left undecided, ptxas 13.3
+run OK 152 of 152; not OK []
+launches 1520000; instances 615680000; distinct outcomes 3311
+placements run: {'cta': 28, 'cluster': 122, 'grid': 2}; kinds: {'random': 55, 'cycle': 97}
+sample asked of the model (per program its 3 rarest outcomes and its most common): 511 outcomes of 152 programs; marks {'PASS': 501, 'FAIL': 10}; not PASS by verdict {'UNDECIDED no fault found, outcome not found': 4, 'UNDECIDED bad [race], outcome not found': 6}
+
+## r12u: g12 (seed 12), the programs its pre-filter left undecided, ptxas 13.3
+run OK 177 of 177; not OK []
+launches 1770000; instances 719360000; distinct outcomes 3790
+placements run: {'cluster': 141, 'cta': 34, 'grid': 2}; kinds: {'random': 59, 'cycle': 118}
+sample asked of the model (per program its 3 rarest outcomes and its most common): 617 outcomes of 177 programs; marks {'PASS': 604, 'FAIL': 13}; not PASS by verdict {'UNDECIDED bad [race], outcome not found': 11, 'UNDECIDED no fault found, outcome not found': 2}
+
+## r13u: g13 (seed 13), the programs its pre-filter left undecided, ptxas 13.3
+run OK 149 of 149; not OK []
+launches 1490000; instances 606080000; distinct outcomes 6031
+placements run: {'cta': 31, 'cluster': 115, 'grid': 3}; kinds: {'random': 57, 'cycle': 92}
+sample asked of the model (per program its 3 rarest outcomes and its most common): 509 outcomes of 149 programs; marks {'PASS': 492, 'FAIL': 17}; not PASS by verdict {'UNDECIDED bad [race], outcome not found': 15, 'UNDECIDED no fault found, outcome not found': 2}
+
+## the sample's undecided outcomes at 600 s: 40; marks {'PASS': 39, 'FAIL': 1}; not PASS ['f13_0181-o606']; at 1800 s: {'PASS': 1} {}
+## every other outcome of the undecided programs seen at most 10 times (2809 of the 3060 so seen): 1640 asked at 60 s; marks {'PASS': 1012, 'FAIL': 628}; not PASS by verdict {'UNDECIDED no fault found, outcome not found': 73, 'UNDECIDED bad [race], outcome not found': 555}; in 17 programs
+## f13_0181 rerun alone: launches 200000, instances 76800000, distinct outcomes 977; o606's outcome (reads 0 2 0 0 2 7 12 2 0, y = 4) seen 9 times
+## the rare tier's race-free undecided outcomes at 600 s: 18; marks {'PASS': 18}; not PASS {}
+## the rest of the rare tier's race-free undecided outcomes at 300 s: 55; marks {'PASS': 19, 'FAIL': 36}; not PASS {'UNDECIDED no fault found, outcome not found': 36}
+## those still undecided at 300 s, at 600 s: 36; marks {'PASS': 36}; not PASS {}
+## the rare tier in all: 1640 asked; marks {'PASS': 1085, 'FAIL': 555}; not PASS by verdict {'UNDECIDED bad [race], outcome not found': 555}; race-free not PASS by program {}; programs with any not PASS 12

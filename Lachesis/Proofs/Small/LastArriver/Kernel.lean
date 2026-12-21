@@ -12,8 +12,9 @@ Proved: the decode (`decoded`, one `native_decide`); the annotation (`annot`: ev
 parameter's load returns in a launch where every CTA stores (`param_read`: no thread writes a parameter);
 **`not_hangs`** (nothing blocks), **`no_fault`**, **`output`** and **`input_read`**, in `Exec.lean`, from
 the counter as a `CountedFp` of an execution (`Proofs/Kit/Counter.lean`), and from them **`safe`** (`Prog.Safe`);
-and the headline **`claim`**, in `Theorem.lean`: `safe`, the output of every admitted execution of complete
-runs (`Output`), and that one exists (`Realizable.of_safe`). Broken copies are
+and the headline **`claim`**, in `Theorem.lean`, the kernel's claim (`KernelClaim`): `safe` and that an admitted
+execution of complete runs exists (`Realizable.of_safe`), with **`sums`** beside it, the output of every such execution
+(`Output`). Broken copies are
 litmus programs (`litmus/memory/counter-kernel-*`, `Tests/KernelLitmus.lean`), decided, not proved for every launch.
 
 The kernel (`text`, the counter of FlashInfer's multi-CTA radix top-k kernel, spelled as there): thread 0 of each CTA loads
@@ -614,7 +615,7 @@ theorem line_th9 {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs : List A
   have h2 : th.2.val < B := by have := th.2.isLt; simpa [KLaunch.nthreads, KLaunch.line] using this
   let ℓ := KLaunch.line G B D args allocs
   let env := ℓ.env d th.1 th.2
-  let vals := sregOf (ℓ.clusters) ℓ.block th.1 env
+  let vals := sregOf (ℓ.clusters) ℓ.block ℓ.gridid th.1 env
   have hc : vals (.ctaid .x) = th.1 := Nat.mod_eq_of_lt h1
   have ht : vals (.tid .x) = th.2 := Nat.mod_eq_of_lt h2
   simpa [hc, ht] using h env vals (KLaunch.kenv ℓ d th.1 th.2) (by rw [hc]; omega) (by rw [ht]; omega) rfl

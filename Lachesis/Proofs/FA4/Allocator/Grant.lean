@@ -32,9 +32,9 @@ theorem Here.ni (h : Here f G t p k a x) : ¬G.IsInit a := by
   obtain ⟨_,_,he⟩ := h
   exact Exec.not_init_own he
 
-theorem Here.plain (h : Here f G t p k a x) : G.tcgen05 a = false ∧ G.proxy a = .generic := by
+theorem Here.proxy (h : Here f G t p k a x) : G.proxy a = .generic := by
   obtain ⟨_,_,he⟩ := h
-  exact ⟨by simp [Exec.tcgen05,he],Exec.proxy_own he⟩
+  exact Exec.proxy_own he
 
 theorem Here.rd (h : Here f G t p k a x) (hr : x.op.reads) : G.Reads a := by
   obtain ⟨_,_,he⟩ := h
@@ -47,8 +47,9 @@ theorem Here.wr (h : Here f G t p k a x) (hw : x.op.writes) : G.Writes a := by
 theorem Here.before (h : Here f G t p k a x) (H : Context d f G) (h' : Here f G t p' k' a' x')
     (hp : p < p') : a ≠ a' ∧ G.Cause a a' := by
   have ho := (h.position H.events.upTo).po H.events.upTo (h'.position H.events.upTo) hp
-  have hb := (Exec.CausalPo.ordinary ho h.plain.1 h'.plain.1).base
-  exact ⟨H.admitted.base_ne hb,H.admitted.base_cause hb h.plain.2 h'.plain.2⟩
+  obtain ⟨_,_,he⟩ := h
+  obtain ⟨_,_,he'⟩ := h'
+  exact ⟨H.admitted.po_ne ho,H.admitted.po_acc_cause ho he he' (Exec.proxy_own he) (Exec.proxy_own he')⟩
 
 namespace Context
 

@@ -1,0 +1,24 @@
+name A thread arrives on its CTA's mbarrier, invalidates it and releases a global flag; a peer's relaxed spin and fence.acquire.sync_restrict::shared::cluster, then its store to the word: the invalidation, which the acquire takes, observes the arrive, so both precede the store
+records PTX S:27046-27054, S:7356-7366, S:29206
+status PTX
+note The arrive and the invalidation are both in the restricted acquire's class (Exec.Restricts), so the acquire orders both before the store; with the invalidation after the acquire instead, the acquire orders the arrive before it (restricted-acquire-peer-mbarrier-arrive-then-inval-clean).
+expect allowed
+program clean
+block 64
+decl .global .u32 f;
+local .shared .align 8 .b64 x;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [x], 1;
+  barrier.sync 0;
+  mbarrier.arrive.relaxed.cta.shared::cta.b64 _, [x];
+  mbarrier.inval.shared::cta.b64 [x];
+  st.release.cta.global.u32 [f], 1;
+thread 0 32
+  barrier.sync 0;
+  L:
+  ld.relaxed.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  st.shared.u64 [x], 9;
+final f = 1

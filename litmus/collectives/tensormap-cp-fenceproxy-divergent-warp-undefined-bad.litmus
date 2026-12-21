@@ -2,7 +2,7 @@ name tensormap.cp_fenceproxy.sync.aligned under a condition the warp's lanes eva
 records PTX S:30283-30290 (".aligned ... all threads in the warp must execute the same tensormap.cp_fenceproxy instruction. In conditionally executed code, an aligned tensormap.cp_fenceproxy instruction should only be used if it is known that all threads in the warp evaluate the condition identically, otherwise behavior is undefined.")
 status PTX undefined behavior
 note All 32 lanes run one body: lane 0's guard is true and the other 31 lanes' false, so the warp evaluates the condition differently. Every lane is listed so that no lane returns at entry, which would leave the instruction unexecuted by an exited lane and decide the expectation another way.
-expect bad
+expect bad [undefined]
 block 32
 decl .global .align 128 .b8 gmap[128];
 local .shared .align 128 .u32 desc[32];

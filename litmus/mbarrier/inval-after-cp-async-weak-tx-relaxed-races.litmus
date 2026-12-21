@@ -2,7 +2,7 @@ name Warp 1's cp.async.mbarrier.arrive increments the barrier word weakly and ar
 records PTX S:7116-7119 S:29197-29209 S:29493-29494 S:29758-29760
 status PTX
 note Separates the wrong reading "an invalidation is still atomic within its CTA": without .noinc, thread 0 32's cp.async.mbarrier.arrive increments the barrier's pending count (S:29758-29760; modeled under D-CPTX as the thread's weak Upd.mb 0 1) alongside mbarrier.arrive.relaxed.cta, which orders nothing (S:29493-29494), so thread 0 0's acquire.cta wait does not order that weak increment before mbarrier.inval; mbarrier.inval ends the object (S:29197-29209) and is no step of its history (Upd.obj), so D-C1 does not cover it and the weak increment and mbarrier.inval race (S:7116-7119, bad [race]).
-expect bad
+expect bad [race]
 block 64
 decl .global .u32 g = 5;
 local .shared .align 4 .u32 s;

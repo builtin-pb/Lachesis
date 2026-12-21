@@ -2,7 +2,7 @@ name A .cta-scope CAS relay from another CTA without Q's unsynchronized prime: o
 records PTX S:7099-7108, S:7116-7119, S:7247-7257, S:7278-7280; twin of memory/rmw-relay-cas-cta-scope-stale (T1053; hardware/index/atomicity.md:11) without Q's unsynchronized prime (matching memory/rmw-relay-red-carries-release)
 status PTX: O's atom.relaxed.cta.cas in CTA 1 is not morally strong with X's .gpu red in CTA 0 or Q's .gpu acquire in CTA 2 (S:7099-7108), so c and d race (S:7116-7119), bad.
 note Repaired twin of memory/rmw-relay-cas-cta-scope-stale (kept unchanged as it holds T1053's unsynchronized cache prime of d, omitted in memory/rmw-relay-red-carries-release), leaving only the .cta relay scope fault.
-expect bad
+expect bad [race]
 grid 3
 decl .global .u32 d;
 decl .global .u32 c;

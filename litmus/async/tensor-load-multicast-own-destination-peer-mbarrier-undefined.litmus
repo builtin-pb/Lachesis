@@ -2,7 +2,7 @@ name A .multicast::cluster cp.async.bulk.tensor load into [tile] whose mbarrier 
 records PTX S:22388-22393 (under .cta_group::1 mbar must be in the shared memory of the same CTA as dstMem), S:22464-22468 (multicast signal routing)
 status PTX
 note Separates the rule as stated from one excepting .multicast::cluster: S:22388-22393 names no exception. CTA 0 issues a .multicast::cluster 1D tile load with its own [tile] as destination and CTA 1's bar (mapa) as mbarrier, mask 3: the step refuses it (Instr.step, Env.ctaWin). A rule excepting multicast would complete on both CTAs, since the copy's destinations are found from the address's offset alone (Env.dests).
-expect bad
+expect bad [undefined]
 grid 2
 cluster 2
 decl .param .align 64 .b8 gmap[128];

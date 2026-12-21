@@ -1,0 +1,17 @@
+PASS      min.NaN.abs.f32          k_min_nan_abs3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.NAN R11, |R2|, |R5|, |R6|, PT ; STG
+PASS      min.ftz.NaN.abs.f32      k_min_ftz_nan_abs3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.FTZ.NAN R11, |R2|, |R5|, |R6|, PT ; STG
+PASS      max.NaN.abs.f32          k_max_nan_abs3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.NAN R11, |R2|, |R5|, |R6|, !PT ; STG
+PASS      max.ftz.NaN.abs.f32      k_max_ftz_nan_abs3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.FTZ.NAN R11, |R2|, |R5|, |R6|, !PT ; STG
+PASS      min.abs.f32              k_min_abs3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3 R11, |R2|, |R5|, |R6|, PT ; STG
+PASS      min.ftz.abs.f32          k_min_ftz_abs3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.FTZ R11, |R2|, |R5|, |R6|, PT ; STG
+PASS      max.abs.f32              k_max_abs3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3 R11, |R2|, |R5|, |R6|, !PT ; STG
+PASS      max.ftz.abs.f32          k_max_ftz_abs3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.FTZ R11, |R2|, |R5|, |R6|, !PT ; STG
+PASS      min.NaN.f32              k_min_nan3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.NAN R11, R2, R5, R6, PT ; STG
+PASS      min.ftz.NaN.f32          k_min_ftz_nan3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.FTZ.NAN R11, R2, R5, R6, PT ; STG
+PASS      max.NaN.f32              k_max_nan3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.NAN R11, R2, R5, R6, !PT ; STG
+PASS      max.ftz.NaN.f32          k_max_ftz_nan3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.FTZ.NAN R11, R2, R5, R6, !PT ; STG
+PASS      min.f32                  k_min3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3 R11, R2, R5, R6, PT ; STG
+PASS      min.ftz.f32              k_min_ftz3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.FTZ R11, R2, R5, R6, PT ; STG
+PASS      max.f32                  k_max3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3 R11, R2, R5, R6, !PT ; STG
+PASS      max.ftz.f32              k_max_ftz3_f32: 3 LDG; IMAD.WIDE.U32 R8, R11, 0x4, R8; FMNMX3.FTZ R11, R2, R5, R6, !PT ; STG
+AUDIT PASS

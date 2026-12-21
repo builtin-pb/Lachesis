@@ -2,7 +2,7 @@ name Warp stmatrix.sync.aligned.m8n8.x1.trans.shared::cta.b16 followed without b
 records T881; hardware/index/costs-sites.md:8; PTX S:35111-35197
 status PTX S:35111-35112, S:35197, S:7115-7121 (stmatrix is a weak memory operation whose .sync waits only for warp arrival)
 note One warp; lane 31 zeroes [tile+2] (stmatrix writes all 128 bytes of tile), then after bar.warp.sync all 32 lanes execute stmatrix.sync.aligned.m8n8.x1.trans.shared::cta.b16 with lanes 0-7 supplying tile + 16 r and lane 4 writing 0x00070005 (under .trans, row 0 col 1 = 5 at [tile+2] and row 1 col 1 = 7 at [tile+18]); without bar.warp.sync, lane 31 reads [tile+2] with ld.shared.u16 and stores it to out0. Bad: stmatrix is a weak shared write (S:35197) whose .sync orders no memory across lanes (S:35111-35112), so lane 4's write to [tile+2] and lane 31's ld.shared.u16 conflict unordered (S:7115-7121). Outcome: lane 31 reads the old 0.
-expect bad
+expect bad [race]
 block 32
 decl .global .u32 out0;
 local .shared .align 16 .b8 tile[128];

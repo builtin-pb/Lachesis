@@ -2,7 +2,7 @@ name Reader's restricted proxy release fence.proxy.async::generic.release.sync_r
 records T547; hardware/index/proxies.md:11
 status HW0 cal. · B H: 0 of 148,000 tiles saw next-tile data under ptxas 13.3 and 12.9 (bare handback 99.8%; lowers to MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S), H200 the same
 note Placement kept: producer lane (warp 0) and consumer lane (warp 1) of one CTA. Bad: a uni-directional proxy fence orders across threads only as a release sequence synchronizing with an acquire sequence that contains an .acquire proxy fence (S:27102-27104), while only bi-directional proxy fences compose with other synchronization (S:27092-27096); warp 0 runs no acquire proxy fence after the barrier.sync, so warp 1's generic ld.shared and warp 0's async-proxy cp.async.bulk of the same tile are not ordered and race (S:7118-7120, S:20834-20839).
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};
 local .shared .align 8 .b64 full;

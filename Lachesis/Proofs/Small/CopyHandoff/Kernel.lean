@@ -23,7 +23,8 @@ generic-async proxy fence (S:20841–20843, `Exec.Cross`'s bulk arm).
 **Proved:** `defined`, `output`, `bounded` (`Facts.lean`), `no_fault` (`Fault.lean`), `no_hang` and
 `safe` (`Ends.lean`), and realizability (`Realizable.of_safe`, from `safe`): for every launch `no_fault`
 covers, complete runs meeting their instances have an admitted execution, so `output` does not hold of nothing. The
-headline is `claim` (`Theorem.lean`): `safe`, `output` and realizability.
+headline is `claim` (`Theorem.lean`, the kernel's claim, `KernelClaim`): `safe` and realizability at every launch the
+contract admits; `copies` beside it states `output`.
 
 **On a machine:** the text ran as written on one B300, every checked word the input's (T1505).
 

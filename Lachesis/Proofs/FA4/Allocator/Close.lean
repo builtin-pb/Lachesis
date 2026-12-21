@@ -45,10 +45,10 @@ private theorem leave (hu : Lead c u) (ha : f.reached u (drain ℓ c 1110))
   have hy := free_label f hu
   have hp : drain ℓ c 1107 < drain ℓ c 1110 :=
     .inr ⟨rfl,.inr ⟨rfl,by change 1107 < 1110; decide⟩⟩
-  obtain ⟨_,a,q,hx,hq,_,ho,hs⟩ := H.flow.hand (w := .bar 2) (m := 2) hy rfl
+  obtain ⟨_,a,q,hx,hq,_,ho,hs,hplain,hend⟩ := H.flow.hand (w := .bar 2) (m := 2) hy rfl
     (prior_reached (H.labels.prior hy.role) ha hp) (Fin.ext (hc.trans hu.1.symm)) hl
     (j := 1) (seat := t.2.val) rfl (by decide)
-  obtain ⟨hplain,hpath,hend⟩ := Exec.Obs.path H.admitted ho hs
+  have hpath := Exec.Obs.path H.admitted ho hs
   exact ⟨a,q,2,3,hx,hq,hpath,hplain,hend⟩
 
 include M
@@ -114,11 +114,12 @@ theorem finished {z : Nat} {v : Val} (he : Touch f G t p i e) (hl : G.In e (.cel
       exact H.matrix_end M hu hp.reached h.engine h.piece h.point hi rfl he.edge.1
     · exact H.matrix_end M hu hp.reached h.engine h.piece h.point h.issue rfl he.edge.1
     · exact H.transfer_end M hu hp.reached h he.edge.1
-  obtain ⟨q,k,hq,hrep,hs⟩ := hrecv
+  obtain ⟨q,k,hq,hrep,-⟩ := hrecv
   have hlt : drain ℓ c 1107 < drain ℓ c 1110 :=
     .inr ⟨rfl,.inr ⟨rfl,by change 1107 < 1110; decide⟩⟩
-  obtain ⟨s,hcomp,hpath⟩ := hrep.trans (Exec.path_plain (hq.po H.events.upTo hp hlt) hs ha.plain.1)
-  have hb : G.BaseCause e a := ⟨s,a,.single (.inl hcomp),.refl,.single hpath⟩
+  have hb : G.BaseCause e a := hrep.sync (hq.po H.events.upTo hp hlt) (by
+    obtain ⟨_,_,h⟩ := ha
+    simp [Exec.syncTc,Exec.tcgen05,Exec.asyncOp,h])
   exact hb.on_cell hl (by simp [Exec.In,ha.fp,cell_rectangle,hr,hc]) ((M.handoffs c).space_cell ..) (ha.ne_touch he).symm
     (Touch.not_map he) ha.not_map
 

@@ -1,0 +1,23 @@
+name bar's producer/consumer example: the producer stores a value to shared memory and signals with bar.arrive 0,64; the consumer's bar.sync 0,64 waits for it and its load reads the produced value
+records PTX S:26817-26837 (the example), S:26739-26746 (producers execute barrier.arrive and consumers barrier.sync on the same barrier), S:26712-26722 (barrier.arrive also guarantees the arriving thread's prior accesses are performed when the barrier completes)
+status PTX
+note PTX: "The producer deposits a value in shared memory, signals that it is complete but does not wait using bar.arrive ... a consumer thread waits until the data is stored by the producer, reads it" (S:26817-26824); "barrier{.cta}.sync or barrier{.cta}.red or barrier{.cta}.arrive instruction guarantees that when the barrier completes, prior memory accesses requested by this thread are performed relative to all threads participating" (S:26712-26714).
+note Simplifications: one producer (lane 0 of warp 0) and one consumer (lane 0 of warp 1), block 64 so each barrier's count of 64 is the two warps; the other lanes are not launched (Tools/Runner.lean). PTX's [r0] is the shared word buf, the produced value 1; [r2] is the global word nxt (holding 2); the elided "..." lines are dropped.
+note Outcome: the consumer's load returns 0, a value the producer never stored (buf starts as leftover shared contents).
+expect forbidden
+program clean
+note Program clean (PTX): the producer's store is performed when barrier 0 completes, before the consumer's load (S:26712-26722); the consumer's load is performed before barrier 1 completes and the producer writes nothing after it.
+block 64
+decl .global .u32 nxt = 2;
+local .shared .align 4 .u32 buf;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.u32 [buf], %r1;
+  bar.arrive 0, 64;
+  ld.global.u32 %r1, [nxt];
+  bar.sync 1, 64;
+thread 0 32
+  bar.sync 0, 64;
+  ld.shared.u32 %r1, [buf];
+  bar.arrive 1, 64;
+reads 1 0

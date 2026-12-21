@@ -14,6 +14,8 @@ local notation "v[" x "]" => (Ex.toRat (Fmt.ex f32 false x) : ℝ)
 
 variable {x w : Nat}
 
+set_option maxRecDepth 2048
+
 private theorem nonspecial {g : Fn} {e : Err} (h : Holds g true [x] w)
     (hs : g.special [f32.ex true x] = none) (hb : g.bound [f32.ex true x] = some e) :
     ∃ r, f32.flush true r = w ∧ e.Holds f32 (g.real [((f32.ex true x).toRat : ℝ)]) r := by

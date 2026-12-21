@@ -4,7 +4,7 @@ status PTX (racy)
 note Coverage map: the bad side of async/fill-other-warp-default-wait-loop-reads-fill, which differs only in the consumer's load, moved before its wait loop (the wait stays so every run finishes with the phase observed). A model that let the barrier before the copy's issue order its write before the consumer's read would call this clean.
 note Outcome: the load returns 3; the expectation is the program's (bad), not the outcome's.
 note Lone lanes: no instruction here is .aligned or warp-wide (mbarrier, cp.async.bulk, ld/st and the non-aligned barrier.sync), so each warp keeps only its lane 0; barrier.sync 0 (no count) stands for the kernels' bar.sync 0 after the init (K:gluon-blocked-matmul:68, :75, :97), the other lanes unlisted and not launched (Prog.Launch; in PTX, non-participating once exited, S:26702-26704, S:26588).
-expect bad
+expect bad [race]
 block 64
 decl .global .align 16 .u32 src[4] = {7, 7, 7, 7};
 local .shared .align 8 .b64 full;

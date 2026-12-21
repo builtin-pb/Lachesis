@@ -7,39 +7,44 @@ namespace Lachesis.AluOp
 open Lachesis.Float (Fmt f16 f32)
 
 /-- Test only what packing the rounded results needs. The canonical NaN
-and the largest finite number and infinity of each sign must fit a lane. -/
+and the largest finite number and infinity of each sign, placed above the
+format's low bits (`Fmt.round`), must fit a lane. -/
 def bounded (f : Fmt) :=
-  f.canon < 2 ^ f.bits && (f.model f.canon).isNaN &&
+  f.canon * 2 ^ f.low < 2 ^ f.bits && (f.model (f.canon * 2 ^ f.low)).isNaN &&
     [false,true].all fun neg =>
-      f.sign neg + f.maxFin < 2 ^ f.bits && (f.inf neg).all fun n => n < 2 ^ f.bits
+      (f.sign neg + f.maxFin) * 2 ^ f.low < 2 ^ f.bits && (f.inf neg).all fun n => n * 2 ^ f.low < 2 ^ f.bits
 
 private theorem works {f : Fmt} (h : bounded f) :
-    f.canon < 2 ^ f.bits ∧ (f.model f.canon).isNaN = true := by
+    f.canon * 2 ^ f.low < 2 ^ f.bits ∧ (f.model (f.canon * 2 ^ f.low)).isNaN = true := by
   simpa only [Bool.and_eq_true,decide_eq_true_eq] using (Bool.and_eq_true_iff.mp h).1
 
 private theorem round_fits {f : Fmt} (hf : bounded f)
     {m : Float.Mode} {ftz sf : Bool} {x : Float.Ex} {r : Nat}
     (h : f.round m ftz sf x = some r) : r < 2 ^ f.bits := by
-  have sign (neg : Bool) : f.sign neg + f.maxFin < 2 ^ f.bits ∧
-      (f.inf neg = some r → r < 2 ^ f.bits) := by
+  have sign (neg : Bool) : (f.sign neg + f.maxFin) * 2 ^ f.low < 2 ^ f.bits ∧
+      ∀ n, f.inf neg = some n → n * 2 ^ f.low < 2 ^ f.bits := by
     have both := List.all_eq_true.mp (Bool.and_eq_true_iff.mp hf).2 neg (by cases neg <;> simp)
     obtain ⟨small,inf⟩ := Bool.and_eq_true_iff.mp both
-    exact ⟨of_decide_eq_true small,fun hit => by simpa [hit] using inf⟩
+    exact ⟨of_decide_eq_true small,fun n hit => by simpa [hit] using inf⟩
+  unfold Fmt.round at h
+  rw [Option.map_eq_some_iff] at h
+  obtain ⟨a, h, rfl⟩ := h
   cases x with
   | nan c =>
-    cases c <;> simp [Fmt.round] at h
+    cases c <;> simp at h
     · obtain ⟨-, rfl⟩ := h
       simpa [Fmt.sign] using (sign false).1
     exact h ▸ (works hf).1
   | inf neg =>
-    simp only [Fmt.round] at h
+    simp only at h
     split at h
     · cases h; exact (sign neg).1
-    exact (sign neg).2 h
+    exact (sign neg).2 _ h
   | num neg n d q =>
     have small := (sign neg).1
-    simp only [Fmt.round] at h
-    split_ifs at h <;> first | exact (sign neg).2 h | (cases h; omega)
+    simp only at h
+    split_ifs at h
+    all_goals first | exact (sign neg).2 _ h | (cases h; exact lt_of_le_of_lt (Nat.mul_le_mul_right _ (by omega)) small)
 
 /-- Restrict the result formats and exclude 16-bit negation, which has
 no result on −32768 (D-NEG). -/
@@ -86,7 +91,7 @@ private theorem pack_lanes (w fill : Nat) (es : List (Option Nat))
         exact he _ _ hj
 
 private theorem total {test : Fmt → Bool} (o : AluOp) (hf : o.supports test)
-    (canon_valid : ∀ {f}, test f → f.canon < 2 ^ f.bits ∧ (f.model f.canon).isNaN = true)
+    (canon_valid : ∀ {f}, test f → f.canon * 2 ^ f.low < 2 ^ f.bits ∧ (f.model (f.canon * 2 ^ f.low)).isNaN = true)
     (rounded : ∀ {f}, test f → ∀ {m : Float.Mode} {ftz sf : Bool} {x : Float.Ex} {r : Nat},
       f.round m ftz sf x = some r → r < 2 ^ f.bits)
     (xs : List Nat) : ∃ n, o.gives xs n := by
