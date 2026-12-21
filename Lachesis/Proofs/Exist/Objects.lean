@@ -30,7 +30,7 @@ private theorem Prefix.word (p : Prefix P) (ok : Realizable.Answers p.full)
   have adm := Gen.admitted (G := byRank p.full p.rank) p.executes (p.serial ok)
   generalize hN : p.rank w = n
   induction n using Nat.strong_induction_on generalizing w with
-  | h n ih =>
+  | ind n ih =>
     obtain ⟨name,hg⟩ := w
     cases name with
     | init l =>

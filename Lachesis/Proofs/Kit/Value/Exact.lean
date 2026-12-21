@@ -71,6 +71,7 @@ theorem f32_round_ex (m : Mode) (hx : x < 2^32) (hf : (f32.ex false x).fin = tru
   have he : v.expField < 2^8 := v.expField_lt_pow2
   obtain ⟨t,ht⟩ := Fmt.decode_fin hf
   rw [Fmt.decode] at ht
+  dsimp only at ht
   split at ht
   · contradiction
   next hv =>

@@ -62,7 +62,7 @@ def bf16 : Fmt := { toFloatFormat := .bfloat16 }
 def tf32 : Fmt := { toFloatFormat := .tf32, low := 13 }
 def f32 : Fmt := { toFloatFormat := .binary32 }
 def f64 : Fmt := { toFloatFormat := .binary64 }
-def e4m3 : Fmt := { toFloatFormat := .e4m3fn }
+def e4m3 : Fmt := { toFloatFormat := .e4m3 }
 def e5m2 : Fmt := { toFloatFormat := .e5m2 }
 def e2m1 : Fmt := { toFloatFormat := .e2m1 }
 -- each in a byte, its two high bits padding (S:3473–3480)
@@ -89,7 +89,7 @@ infinity. -/
 def Fmt.decode (f : Fmt) (x : Nat) : Option Term :=
   let v := f.model x
   let sig : Int := (if v.expField == 0 then 0 else 2 ^ f.fracWidth) + v.fracField
-  if v.isNaN || v.isInf then none
+  if v.isNaN || v.isInfinite then none
   else some ⟨if v.signBit then -sig else sig, ((max v.expField 1 : Nat) : Int) - f.exponentBias, f.fracWidth⟩
 
 /-- The sign bit of the bits `neg` names (S:3433–3464), and the largest finite magnitude's bits. -/

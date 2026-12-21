@@ -290,8 +290,11 @@ local macro "placed_fp" : tactic => `(tactic| first
   | (constructor <;> exact placed_bytes ‹_› (by simp [Op.writes, writesParam]))
   | exact placed_elems ‹_› (by simp [Op.writes, writesParam]) _ (List.of_mem_zip ‹_›).1
   | exact placed_elems ‹_› (by simp [Op.writes, writesParam]) _ (List.of_mem_zip (List.of_mem_zip ‹_›).1).1
+  | exact placed_elems ‹_› (by simp [Op.writes, writesParam]) _ (List.of_mem_zip ‹_›).1 _ ‹_›
+  | exact placed_elems ‹_› (by simp [Op.writes, writesParam]) _ (List.of_mem_zip (List.of_mem_zip ‹_›).1).1 _ ‹_›
   | exact placed_tcCells ‹_› _ (List.of_mem_zip ‹_›).1
   | exact placed_matrixCells ‹_› _ (List.of_mem_zip ‹_›).1
+  | exact placed_matrixCells ‹_› _ (List.of_mem_zip ‹_›).1 _ ‹_›
   | exact placed_span ‹_› _ ‹_›)
 
 set_option maxHeartbeats 1000000 in

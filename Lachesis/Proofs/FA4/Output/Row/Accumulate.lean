@@ -32,7 +32,7 @@ theorem Acc.zero (δ : Precision) (hz : 0 ≤ z) (hm : 0 ≤ M) :
   have hδ := δ.nonneg
   constructor <;> try simp only [mul_zero,zero_mul,sub_self,abs_zero,zero_add,add_zero,min_self]
   all_goals
-    first | exact le_rfl | exact ⟨le_rfl,le_rfl⟩ | positivity
+    first | positivity | exact ⟨le_rfl,le_rfl⟩
 
 private theorem sum_step (h : Acc δ z M W N U l o) (hz : 0 ≤ z) (hu : z+1 ≤ 8192)
     (ha : 0 ≤ a) (ha' : a ≤ 1) (hw : 0 ≤ w)

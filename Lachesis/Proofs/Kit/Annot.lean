@@ -87,7 +87,7 @@ theorem RunBound.exists_along {N : List (StepOut L) → Prop} {B : Nat}
     exact key B start [] (by simp) rfl h0
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro s rs hμ g hc
     have ha := (h g (hN _ _ hc)).2
     by_cases hx : Exited env s

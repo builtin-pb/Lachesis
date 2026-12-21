@@ -78,7 +78,7 @@ theorem gap (ha : a.tile = b.tile) (hg : a.g = b.g) (hz : a.z ≤ b.z)
     (hw : scoreBits d a (t.2.val%128) k 8 = some w) :
     scale ℓ * val f32 w - scale ℓ * val f32 s.m ≤ 8.0001 := by
   induction he : b.z using Nat.strong_induction_on generalizing b s with
-  | h z ih =>
+  | ind z ih =>
     obtain ⟨-,move,hl,-⟩ := h.centered H hv hp ht hi hu hκ
     rcases hz.lt_or_eq with hz|hz
     · have hn : b.z ≠ 0 := by omega

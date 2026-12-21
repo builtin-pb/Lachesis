@@ -692,6 +692,7 @@ theorem progress (ht : vals (.tid .x) < 2 ^ 32) (hB2 : 2 ≤ vals (.ntid .x)) (h
     all_goals first
       | omega
       | exact ⟨vw.1, vw.2, fun _ => ⟨fun _ _ _ _ h1 h2 => ⟨h1.symm, h2.symm⟩, fun _ _ _ _ h1 h2 => ⟨h1.symm, h2.symm⟩⟩⟩
+      | exact ⟨vw.1, vw.2, fun _ => ⟨fun _ _ => ⟨rfl, rfl⟩, fun _ _ => ⟨rfl, rfl⟩⟩⟩
       | done
 
 end Thread

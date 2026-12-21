@@ -73,7 +73,7 @@ private theorem which {u} (single : d.paired = false) (hn : (d.V.vars.map (·.na
       obtain ⟨_,_,_,_,_,_,rfl,_⟩ := h
       left
       simp [Load]
-      intros; subst_vars; exact ⟨_,rfl⟩
+      all_goals intros; subst_vars; exact ⟨_,rfl⟩
     · cases ‹Space› <;> first | exact .inr (away single hn hp ht (fun _ => rfl)) | simp [writesParam] at ok
   case' h_4 fld => cases fld
   all_goals first

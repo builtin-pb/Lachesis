@@ -59,7 +59,7 @@ theorem Fmt.ex_fields {x : Nat} {s : Bool} {e r : Nat} (hf : f = f16 ∨ f = f32
     f.ex false x = .num s ((if e = 0 then 0 else 2^f.fracWidth) + r) 1
       ((max e 1 : Nat) - (f.exponentBias : ℤ) - f.fracWidth) := by
   obtain ⟨hs,he',hr'⟩ := fields hf (by omega : e < 2^f.expWidth) hr hx
-  have hfinite : ((f.model x).isNaN || (f.model x).isInf) = false := by
+  have hfinite : ((f.model x).isNaN || (f.model x).isInfinite) = false := by
     let v := f.model x
     rcases hf with rfl|rfl <;>
       change ((v.expField == 2^_ - 1 && v.fracField != 0) ||

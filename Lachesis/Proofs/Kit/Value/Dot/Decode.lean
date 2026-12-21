@@ -22,6 +22,7 @@ theorem Fmt.signed_decode (h : f.decode x = some t) :
   simp only [Fmt.ex,h,Bool.false_and,Bool.false_eq_true,↓reduceIte,Ex.toRat]
   have hs : (if (f.model x).signBit then (-1 : ℤ) else 1) * t.sig.natAbs = t.sig := by
     rw [Fmt.decode] at h
+    dsimp only at h
     split at h
     · contradiction
     obtain rfl := Option.some.inj h
@@ -49,6 +50,7 @@ theorem Fmt.decode_place (h : f.decode x = some t) :
   have h' : t.frac = f.fracWidth ∧ 1 - (f.exponentBias : ℤ) ≤ t.exp ∧
       (1 - (f.exponentBias : ℤ) < t.exp → 2 ^ t.frac ≤ t.sig.natAbs) := by
     rw [Fmt.decode] at h
+    dsimp only at h
     split at h
     · contradiction
     obtain rfl := Option.some.inj h
@@ -75,6 +77,7 @@ theorem f16_abs (h : f16.decode x = some t) :
   have hf : v.fracField < 2^10 := v.fracField_lt_pow2
   have he : v.expField < 2^5 := v.expField_lt_pow2
   rw [Fmt.decode] at h
+  dsimp only at h
   split at h
   · contradiction
   next hv =>

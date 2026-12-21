@@ -171,7 +171,10 @@ theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
     (try split_ifs at h) <;> (try simp at h) <;> (try cases_type* And Exists) <;> (try subst_vars)
   all_goals simp at hb
   all_goals subst bs; simp [Access.signal]
-  all_goals rintro _ _ _ _ _ rfl _ _ _ _; exact located (by assumption)
+  all_goals first
+    | (rintro _ _ _ _ _ rfl _ _ _ _; exact located (by assumption))
+    | exact located (by assumption)
+    | exact located (by assumption) _ (by assumption)
 
 theorem sourced (h : Valid env s r t) : r.Sourced :=
   fun _ hb _ _ _ hj => (unit_facts h hb).1 _ _ (List.mem_of_getElem? hj)
