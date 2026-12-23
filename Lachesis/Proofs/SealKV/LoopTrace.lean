@@ -58,9 +58,10 @@ private theorem start_words {s : State} {b : Bank} {ρ : Valuation}
     (hb : Holds ρ b s) (h : realizes b (bindTo []) (fun _ => true) setupRegs' = true) :
     AtWords e s ⟨maskedWord,0,0⟩ := by
   have hh := hb.realizes (ρ' := ρ) (fun _ _ => rfl) h
-  obtain ⟨m,hm,hem⟩ := hh (d := 50) (v := some (.lit maskedWord)) (by native_decide)
-  obtain ⟨l,hl,hel⟩ := hh (d := 51) (v := some (.lit 0)) (by native_decide)
-  have hr : (bank setupRegs')[accumReg e]? = some (some (.lit 0)) := by fin_cases e <;> native_decide
+  obtain ⟨m,hm,hem⟩ := hh (d := 50) (v := some (.lit maskedWord)) (by rw [getElem?_bank]; decide +kernel)
+  obtain ⟨l,hl,hel⟩ := hh (d := 51) (v := some (.lit 0)) (by rw [getElem?_bank]; decide +kernel)
+  have hr : (bank setupRegs')[accumReg e]? = some (some (.lit 0)) := by
+    rw [getElem?_bank]; fin_cases e <;> decide +kernel
   obtain ⟨a,ha,hea⟩ := hh hr
   rw [← fits_term.mp hem] at hm
   rw [← fits_term.mp hel] at hl

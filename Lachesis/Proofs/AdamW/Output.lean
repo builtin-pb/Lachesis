@@ -104,7 +104,8 @@ variable {ℓ : KLaunch} {d : KDecoded} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
 
 private theorem argument_banks :
     (List.range 2).all (fun mode => [4,5,6,7,8,9,11].all fun j =>
-      decide ((bank (live mode))[argumentReg mode j]? = some (fpArg j))) = true := by native_decide
+      decide ((bank (live mode))[argumentReg mode j]? = some (fpArg j))) = true := by
+  simp only [getElem?_bank]; decide +kernel
 
 private theorem argument_bank {mode : Nat} (hm : mode < 2) (q : Operand) (hq : 4 ≤ q.index) :
     (bank (live mode))[argumentReg mode q.index]? = some (fpArg q.index) := by

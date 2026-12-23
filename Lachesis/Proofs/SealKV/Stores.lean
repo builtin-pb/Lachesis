@@ -117,9 +117,9 @@ private theorem initialTerms (hd : Decoded d) (hc : Contract ℓ d sh) (t : Thre
     e.initial 0 = some t.1.val ∧ e.initial 1 = some 256 ∧ e.initial 2 = some t.2.val := by
   dsimp only
   have H := val_start hd hc t
-  have h0 := H (d := 0) (v := some ctaT) (by native_decide)
-  have h1 := H (d := 1) (v := some (.lit 256)) (by native_decide)
-  have h2 := H (d := 2) (v := some tidT) (by native_decide)
+  have h0 := H (d := 0) (v := some ctaT) (by rw [getElem?_bank]; decide +kernel)
+  have h1 := H (d := 1) (v := some (.lit 256)) (by rw [getElem?_bank]; decide +kernel)
+  have h2 := H (d := 2) (v := some tidT) (by rw [getElem?_bank]; decide +kernel)
   obtain ⟨n0,hn0,hv0⟩ := h0
   obtain ⟨n1,hn1,hv1⟩ := h1
   obtain ⟨n2,hn2,hv2⟩ := h2

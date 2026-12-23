@@ -196,8 +196,8 @@ private theorem runHead (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread �
     (hb : Holds (vals t) (bank divHeadRegs) s) : Walk ℓ d t (40*sh.warps+65) s := by
   have hline : (env ℓ d t).code[s.pc]? = some (none,.alu (.div 32 true) 24 [.reg 23,.reg 9]) := by
     rw [hp]; exact hd.divHead
-  have ha := exact_reg hb (id := 23) (term := remT) (by native_decide)
-  have hg := exact_reg hb (id := 9) (term := arg 6) (by native_decide)
+  have ha := exact_reg hb (id := 23) (term := remT) (by rw [getElem?_bank]; decide +kernel)
+  have hg := exact_reg hb (id := 9) (term := arg 6) (by rw [getElem?_bank]; decide +kernel)
   have hrem := (Nat.mod_le (row t) (heads ℓ * group ℓ)).trans_lt (hr.trans (rows_lt hc))
   have hgrp := (group_le hc).trans_lt (rows_lt hc)
   rw [show 40*sh.warps+65 = 1+(40*sh.warps+64) by omega]
@@ -211,8 +211,8 @@ private theorem runBatch (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread �
     (hb : Holds (vals t) (bank divBatchRegs) s) : Walk ℓ d t (40*sh.warps+68) s := by
   have hline : (env ℓ d t).code[s.pc]? = some (none,.alu (.div 32 true) 21 [.reg 17,.reg 20]) := by
     rw [hp]; exact hd.divBatch
-  have ha := exact_reg hb (id := 17) (term := rowT) (by native_decide)
-  have hg := exact_reg hb (id := 20) (term := scaledHeads) (by native_decide)
+  have ha := exact_reg hb (id := 17) (term := rowT) (by rw [getElem?_bank]; decide +kernel)
+  have hg := exact_reg hb (id := 20) (term := scaledHeads) (by rw [getElem?_bank]; decide +kernel)
   rw [groups_eval hc] at hg
   rw [show 40*sh.warps+68 = 1+(2+(40*sh.warps+65)) by omega]
   apply divide hline hf ha hg (hr.trans (rows_lt hc)) ((groups_le hc).trans_lt (rows_lt hc))
@@ -268,8 +268,8 @@ theorem split_entry (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ} {
   obtain ⟨hpc',hb'⟩ := arrival_same (j' := 0) hcut hb
   have hline : (env ℓ d t).code[(x.st (0+ps.length)).pc]? =
       some (none,.alu (.div 32 true) 21 [.reg 17,.reg 20]) := by rw [hpc']; exact hd.divBatch
-  have ha := exact_reg hb' (id := 17) (term := rowT) (by native_decide)
-  have hg := exact_reg hb' (id := 20) (term := scaledHeads) (by native_decide)
+  have ha := exact_reg hb' (id := 17) (term := rowT) (by rw [getElem?_bank]; decide +kernel)
+  have hg := exact_reg hb' (id := 20) (term := scaledHeads) (by rw [getElem?_bank]; decide +kernel)
   rw [groups_eval hc] at hg
   obtain ⟨hi',hstate⟩ := divide_trace x hline hi hexit ha hg (hs.1.trans (rows_lt hc))
     ((groups_le hc).trans_lt (rows_lt hc)) (Nat.mul_pos (heads_pos hc) (group_pos hc))
@@ -285,8 +285,8 @@ theorem split_entry (hd : Decoded d) (hc : Contract ℓ d sh) {t : Thread ℓ} {
   obtain ⟨hpc₂,hbank₂⟩ := arrival_same (j' := 0) hc₂ hb₂
   have hline₂ : (env ℓ d t).code[(x.st (0+ps.length+1+ps'.length)).pc]? =
       some (none,.alu (.div 32 true) 24 [.reg 23,.reg 9]) := by rw [hpc₂]; exact hd.divHead
-  have ha₂ := exact_reg hbank₂ (id := 23) (term := remT) (by native_decide)
-  have hg₂ := exact_reg hbank₂ (id := 9) (term := arg 6) (by native_decide)
+  have ha₂ := exact_reg hbank₂ (id := 23) (term := remT) (by rw [getElem?_bank]; decide +kernel)
+  have hg₂ := exact_reg hbank₂ (id := 9) (term := arg 6) (by rw [getElem?_bank]; decide +kernel)
   have hrem := (Nat.mod_le (row t) (heads ℓ * group ℓ)).trans_lt (hs.1.trans (rows_lt hc))
   obtain ⟨hi₃,hstate₂⟩ := divide_trace x hline₂ hi₂ hexit ha₂ hg₂ hrem
     ((group_le hc).trans_lt (rows_lt hc)) (group_pos hc)
