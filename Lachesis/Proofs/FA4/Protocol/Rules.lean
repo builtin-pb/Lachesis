@@ -40,8 +40,8 @@ theorem Context.floor (h : Context d f G) (hq : (All f G).wait (c,w) (j+2) q)
     have hpath := hr.path hl' rfl hq hl rfl h hp'
     have ho' := hr.ordinary hl' rfl h
     have hpr := (hq.ordinary hl rfl h).2.2
-    exact ⟨a,ha,.inr (.inl ⟨r,ho,h.admitted.base_ne hpath,.inl
-      ⟨hpath.reach,ho'.2.2.trans hpr.symm,.inl ho'.2.2⟩⟩)⟩
+    exact ⟨a,ha,.inr (.inl ⟨r,ho,hpath.reach.one_proxy (h.admitted.base_ne hpath)
+      (ho'.2.2.trans hpr.symm) (.inl ho'.2.2)⟩)⟩
 
 theorem Context.all_rules (h : Context d f G) (hm : Matrix.Trace d f)
     (reuses : ∀ {t : Thread ℓ} {p s w m j}, Label f t p s → s.sends = some (w,m+1,j) →

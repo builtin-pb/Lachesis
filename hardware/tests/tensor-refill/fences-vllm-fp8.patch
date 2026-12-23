@@ -1,0 +1,91 @@
+--- a/include/cutlass/pipeline/sm100_pipeline.hpp
++++ b/include/cutlass/pipeline/sm100_pipeline.hpp
+@@ -619,7 +619,11 @@
+       if constexpr (is_2sm_mma) {
+         // Return a slot to the CTAs that load it for this pair: this one and every follower. A leader that also counted
+         // another pair's returns could take that pair's next one for its own pair's last.
++#if DPLACE_RELAY
++        block_id_mask_ = uint16_t(1u << cute::block_rank_in_cluster());  // the leader's loader passes it on
++#else
+         block_id_mask_ &= uint16_t(0xAAAA | (1u << cute::block_rank_in_cluster()));
++#endif
+       }
+     }
+   }
+@@ -705,7 +709,7 @@
+   void producer_acquire(PipelineState state, ProducerToken barrier_token = {BarrierStatus::WaitAgain}) {
+     if constexpr (is_2sm_mma) {
+       // The consumers release the slot's last copies with it, some of them at cluster scope.
+-      empty_barrier_ptr_[state.index()].wait_acquire_cluster(state.phase());
++      return_wait(state);
+       if (params_.is_leader) {
+         full_barrier_ptr_[state.index()].arrive_and_expect_tx(params_.transaction_bytes);
+       }
+@@ -725,10 +729,57 @@
+     impl_.producer_commit(state, bytes);
+   }
+ 
++  // Waits for the stage's return. With DPLACE_RELAY a pair's leader, told by its own MMA thread's commit, orders the MMAs'
++  // reads of its shared memory before what follows by a proxy fence in the CTA that issued them, and passes the return
++  // to the followers, which load that memory and fence their copies in their own CTA.
++  CUTLASS_DEVICE
++  void return_wait(PipelineState state) {
++    empty_barrier_ptr_[state.index()].wait_acquire_cluster(state.phase());
++#if DPLACE_RELAY
++    if (loads_for_own_pair()) {
++      if (state.count() >= Stages) {  // a fresh word's wait returned nothing
++        asm volatile ("fence.proxy.async.shared::cta;" ::: "memory");
++#if DPLACE_RELAY == 1
++        cutlass::arch::fence_release_cta_smem();
++#elif DPLACE_RELAY == 3
++        asm volatile ("fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;" ::: "memory");
++#endif
++        bool const elected = cute::elect_one_sync();
++        for (uint32_t cta = 1; cta < uint32_t(size(ClusterShape{})); cta += 2) {
++          uint32_t word;
++          asm volatile ("mapa.shared::cluster.u32 %0, %1, %2;" : "=r"(word)
++              : "r"(cute::cast_smem_ptr_to_uint(&empty_barrier_ptr_[state.index()])), "r"(cta));
++          if (elected) {
++#if DPLACE_RELAY != 2
++            asm volatile ("mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%0], 1;" :: "r"(word) : "memory");
++#else
++            asm volatile ("mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%0], 1;" :: "r"(word) : "memory");
++#endif
++          }
++        }
++      }
++    } else {
++#if DPLACE_RELAY == 3  // the acquire half of the leader's restricted proxy release; compiles to no instruction
++      asm volatile ("fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;" ::: "memory");
++#else
++      asm volatile ("fence.proxy.async.shared::cluster;" ::: "memory");
++#endif
++    }
++#elif DPLACE_ONE
++    if (!loads_for_own_pair()) { asm volatile ("fence.proxy.async.shared::cluster;" ::: "memory"); }
++#endif
++  }
++
+   // Prevents early exit of producer blocks in Cluster.
+   // This should be called once before kernel exits.
+   CUTLASS_DEVICE
+   void producer_tail(PipelineState state) {
++#if DPLACE_RELAY
++    if constexpr (is_2sm_mma) {
++      for (int count = 0; count < Stages; ++count) { return_wait(state); ++state; }
++      return;
++    }
++#endif
+     impl_.producer_tail(state);
+   }
+ 
+@@ -775,7 +826,9 @@
+         // Return the stage's copies with the MMAs' reads of them: all of them to this CTA's producer, and those into this
+         // CTA's shared memory to the other CTAs'.
+         cutlass::arch::fence_release_cta();
++#if !DPLACE_RELAY
+         cutlass::arch::fence_release_cta_smem();
++#endif
+         cutlass::arch::umma_arrive_multicast_2x1SM(smem_ptr, block_id_mask_);
+       }
+     }

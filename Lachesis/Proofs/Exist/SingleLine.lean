@@ -198,15 +198,14 @@ theorem load [DecidableEq R] {env : Env R L} {s z : TState R} {sp k ds a cs ev r
       rw [hx] at he
       cases he
 
-theorem reduction (k : Nat) (sem : Strength (Rd × Wr))
-    {xs : List (List L × AtomUpd)} :
-    ∃ us : List Val, us.length = xs.length ∧
-      Serial d M ⟨[(xs.zip us).map fun ((l,x),u) => .acc ⟨l,.rmw sem (.atom x k) none u⟩],[]⟩ := by
-  induction xs generalizing M with
+theorem reduction (k : Nat) (sem : Strength (Rd × Wr)) (o : AtomOp) (f : Nat → List Nat) {ls : List (List L)} (j : Nat) :
+    ∃ us : List Val, us.length = ls.length ∧
+      Serial d M ⟨[((ls.zip us).zipIdx j).map fun ((l,u),i) => .acc ⟨l,.rmw sem (.atom o (f i) k) none u⟩],[]⟩ := by
+  induction ls generalizing M j with
   | nil => exact ⟨[],rfl,trivial⟩
-  | cons p xs ih =>
-    obtain ⟨v,hv⟩ := Mem.read_exists d M p.1
-    obtain ⟨us,hlen,hs⟩ := ih (M := M.put p.1 (((Upd.atom p.2 k).eval v).getD v))
+  | cons p ls ih =>
+    obtain ⟨v,hv⟩ := Mem.read_exists d M p
+    obtain ⟨us,hlen,hs⟩ := ih (M := M.put p (((Upd.atom o (f j) k).eval v).getD v)) (j+1)
     exact ⟨v::us,by simp [hlen],okRead hv rfl rfl,hs⟩
 
 end Lachesis.Exist.Single

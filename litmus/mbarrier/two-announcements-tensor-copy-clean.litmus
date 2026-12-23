@@ -1,0 +1,26 @@
+name A 32-byte tensor copy lands on another arrival's count of 16 before its own announcement, whose arrival is pending: the phase ends with every byte there
+status PTX S:28813-28846, S:28996-29002, S:22014-22018
+note two-announcements-later-copy-lands-first-clean's counts in one thread, the larger copy a tensor copy, as Mega MoE's and CUTLASS's loads are. No record: T1770 ran bulk copies.
+expect allowed
+program clean
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+decl .global .align 16 .u32 src[4] = {1, 1, 1, 1};
+decl .global .u32 out;
+tensormap m = g .u32 dims {8} strides {} box {8} steps {1} swizzle none
+local .shared .align 128 .u32 dst[12];
+local .shared .align 8 .b64 full;
+thread 0 0
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  mbarrier.init.shared::cta.b64 [full], 2;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 16;
+  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [dst], [%rd2, {0}], [full];
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dst+32], [src], 16, [full];
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 32;
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [dst+28];
+  st.global.u32 [out], %r1;
+final out = 1

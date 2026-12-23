@@ -56,7 +56,7 @@ def arrival (args : List (Src Nat)) : Uses :=
     return [.post (.mb a) (.mb (k % 2^32) (tx % 2^32))]
 
 /-- Instruction coverage and the operand query. Registers written are
-taken from the existing step theorem's writesOf. -/
+taken from the existing step theorem's Instr.dsts. -/
 def uses : Instr Nat → Option Uses
   | .alu _ _ xs => some { inputs := xs }
   | .approx .. | .stmatrix .. | .clcQuery .. => some {}
@@ -122,12 +122,12 @@ def transfer (control : Nat → Bool) (n : Nat) (sites : Array Site) (pc : Nat) 
       let target := (sites[t]?.map Site.next).getD n
       if u.report.isNone && t > pc && (g.isNone || target == fall) then some target else none
     | _ => none
-  let active := bypass.isNone && (u.jump || u.report.isSome || (Warp.writesOf i).any out.contains)
+  let active := bypass.isNone && (u.jump || u.report.isSome || (Instr.dsts i).any out.contains)
   let directed := g.isSome && (i matches .bra ..) && control pc
   let before := if !active || directed then out else
     let kept := match g with
       | some (d,_) => out.insert d
-      | none => (Warp.writesOf i).foldl (·.erase ·) out
+      | none => (Instr.dsts i).foldl (·.erase ·) out
     u.inputs.foldl need kept
   ⟨before, active, if active then pc else bypass.getD fall, directed⟩
 
@@ -168,7 +168,7 @@ def Program.localCheck (p : Program) (pc : Nat) : Bool :=
     match uses i, p.sites[s.next]? with
     | some u,some goal =>
       u.report.isNone && !(i matches .exit) && goal.active &&
-      (Warp.writesOf i).all (fun d => !goal.live.contains d) &&
+      (Instr.dsts i).all (fun d => !goal.live.contains d) &&
       (Warp.succs pc g i).all (fun r => pc < r && (p.sites[r]?.any (·.next == s.next)))
     | _,_ => false
   | _,_ => false

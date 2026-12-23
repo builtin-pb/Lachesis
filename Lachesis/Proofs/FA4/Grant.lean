@@ -22,7 +22,7 @@ def grantStages (env : Env Reg Loc) (s : State) (c b : Nat) (v u w w' : Val) : L
 
 def Grant (env : Env Reg Loc) (s : State) (c : Nat) (r : StepOut Loc) : Prop :=
   ∃ mt v b u w w', (env.leads → Val.fits v b 16) ∧
-    r = ⟨syncEvs env s 512 false mt ++ grantStages env s c b v u w w', []⟩
+    r = ⟨syncEvs env s (Nat.pair 512 (1024+280)) false mt ++ grantStages env s c b v u w w', []⟩
 
 def GiveUp (env : Env Reg Loc) (s : State) (c : Nat) (r : StepOut Loc) : Prop :=
   ∃ mt v, r = ⟨syncEvs env s 0 false mt ++

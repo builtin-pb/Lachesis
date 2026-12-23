@@ -498,7 +498,7 @@ theorem count_src {Th' Cta Clu L R' : Type} [DecidableEq Th'] [Fintype Th'] [Dec
 
 /-- A read of an object's state every source of which holds `v`, and which has a source, returns `v`
 (`Real.returns_obj`). -/
-theorem returns_obj {I : Ids} {E : Type} {G : Exec I E} {src : E → I.Loc → Prop} {fp : List I.Loc} {v : Val}
+theorem returns_obj {I : Ids} [I.One] {E : Type} {G : Exec I E} {src : E → I.Loc → Prop} {fp : List I.Loc} {v : Val}
     (hv : ∀ w l, src w l → G.wv w = v) (hobj : v.obj = true) {l₀ : I.Loc} (h₀ : ∃ w, src w l₀) : G.Returns src fp v := by
   obtain ⟨w₀, hw₀⟩ := h₀
   rw [← hv w₀ l₀ hw₀] at hobj ⊢; exact Real.returns_obj hw₀ hobj
@@ -949,8 +949,12 @@ theorem no_fresh : ∀ e, ¬(𝕏).IsMbarInit e := by
     rcases ev_cases hph hcan hx with ⟨-, -, -, -, ⟨s, v, h⟩ | ⟨s, n, h⟩ | ⟨v, h⟩⟩ | ⟨-, -, -, ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ |
       ⟨-, -, h⟩ | ⟨-, -, h⟩⟩ <;> cases h
 
-theorem no_restricted : ∀ e, ¬(𝕏).IsRestrictedFence e := by
-  rintro ⟨n, hg⟩ ⟨t, r, k, c, he⟩
+theorem no_after : ∀ e, (𝕏).tcAfterFence e = false := by
+  rintro ⟨n, hg⟩
+  by_contra ha
+  obtain ⟨t, r, k, he⟩ : ∃ t r k, (𝕏).ev ⟨n, hg⟩ = .own t r k (.fence .tcAfter) := by
+    unfold Exec.tcAfterFence at ha
+    split at ha <;> simp_all
   cases n with
   | unit _ _ _ => exact absurd hg (Real.not_unit (units hph hcan))
   | init l => cases he
@@ -1029,9 +1033,8 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
         · exact .inl ⟨hc, by omega⟩
         · exact (Nat.lt_or_ge _ _).imp (fun h3 => ⟨congrArg Prod.fst h0, h3⟩) fun h3 => ⟨h0, by omega, by omega⟩
   have hu := Real.no_unit (P := ℓ.prog d) (runs := runs) (ρ := rank runs) (units hph hcan)
-  have hback : ∀ u v, (𝕏).BaseEdge u v → T v → T u := by
-    rintro u v (hp | ⟨⟨hs | ⟨w, r, hrel, hobs, hacq⟩, -⟩, -⟩ | ⟨i, j, a', b', ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩) hT
-    · exact hpo u v hp.1 hT
+  have hback : ∀ u v, (𝕏).Sync u v → T v → T u := by
+    rintro u v ⟨hs | ⟨w, r, hrel, hobs, hacq⟩, -⟩ hT
     · exact hs.elim
     · -- `v` acquires: a round's wait, of an earlier round; `w` writes its word: an arrival ranked before it
       obtain ⟨n, hv⟩ := v
@@ -1064,7 +1067,7 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
           rcases hrv with rfl | ⟨-, -, h | ⟨-, hfp⟩⟩
           · exact hvin
           · exact (h (by rw [Exec.Reads, Exec.acc?, hev]; rfl)).elim
-          · exact (hfp _).1 hvin
+          · exact (hfp.1 _).1 hvin
         obtain ⟨hwrite, hin⟩ := Real.obs_in hobs hrin
         rcases write_R hph hcan hwrite hin with ⟨⟨l, v', hi⟩, -⟩ | ⟨t', i', h', rfl, hc', hr', -⟩
         · exfalso
@@ -1085,8 +1088,6 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
           · exact hTw
           · exact hpo _ _ hpo' hTw
           · rw [Decided.unitOf_none hu] at hi; cases hi
-    · rw [Decided.unitOf_none hu] at hi; cases hi
-    · rw [Decided.unitOf_none hu] at hi; cases hi
   -- an observation from `a` stays in `ta`'s data, ranked after `a`
   have hda' : ∀ l ∈ (𝕏).fp ⟨.own ta ia ka ja, hga⟩, ∃ p, l.ByteAt p := by
     simpa [Exec.fp, ha] using hda.bytes
@@ -1141,7 +1142,7 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
     · exact hp
     all_goals simp [Ev.Data] at hdb
   intro h
-  rcases Racer.cause_into T hback hpo hu (no_fresh hph hcan) (no_restricted hph hcan) (no_grant hph hcan)
+  rcases Racer.cause_into T hback hpo hu (no_fresh hph hcan) (no_after hph hcan) (no_grant hph hcan)
       (by simp only [T]; simp [hpb]) h with
     hTa | ⟨z, hz, hTz⟩
   · simp only [T] at hTa
@@ -1153,12 +1154,14 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
   · exact hobs z hz hTz
 
 /-- **Two accesses by different threads, of one round or of two CTAs, race**, where every access of bytes is weak: data
-accesses of one byte, one of them a write (S:7116–7119), neither causing the other (`unordered`). -/
+accesses of one byte, one of them a write (S:7116–7119), neither causing the other (`unordered`), not two writes of the
+same number (`SameWrite`). -/
 theorem race (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) → (𝕏).strong e = false)
     {a b : Real.Node runs} {ta tb : Th ℓ} {ia ib ka kb : Nat} {xa xb : Ev Loc}
     (ha : (𝕏).ev a = .own ta (ta, ia) ka xa) (hb : (𝕏).ev b = .own tb (tb, ib) kb xb) (hda : xa.Data ta.1)
     (hdb : xb.Data tb.1) (hne : ta ≠ tb) (hm : ta.1 ≠ tb.1 ∨ rnd (runs ta) ia = rnd (runs tb) ib) {l : Loc} (hla : (𝕏).In a l)
-    (hlb : (𝕏).In b l) (hma : (𝕏).IsMemOp a) (hmb : (𝕏).IsMemOp b) (hw : (𝕏).Writes a ∨ (𝕏).Writes b) : (𝕏).Race := by
+    (hlb : (𝕏).In b l) (hma : (𝕏).IsMemOp a) (hmb : (𝕏).IsMemOp b) (hw : (𝕏).Writes a ∨ (𝕏).Writes b)
+    (hs : ¬(𝕏).SameWrite a b) : (𝕏).Race := by
   have hu := Real.no_unit (P := ℓ.prog d) (runs := runs) (ρ := rank runs) (units hph hcan)
   have hwa := hweak a (by simpa [Exec.fp, ha] using hda.bytes)
   have hoa : (𝕏).obj a = false := by
@@ -1168,7 +1171,7 @@ theorem race (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) → (�
   refine Lachesis.Exec.race_of hma hmb (not_init_own ha) (not_init_own hb) hla hlb hw
     (fun ⟨i, hi, _⟩ => by rw [Decided.unitOf_none hu] at hi; cases hi) ?_
     (unordered hph hcan hweak ha hb hda hdb hne (hm.imp id Eq.ge))
-    (unordered hph hcan hweak hb ha hdb hda hne.symm (hm.imp Ne.symm Eq.le))
+    (unordered hph hcan hweak hb ha hdb hda hne.symm (hm.imp Ne.symm Eq.le)) hs
   rintro (⟨⟨t, r, k, x, r', k', y, h1, h2⟩ | ⟨hs, -⟩, -⟩ | ⟨ho, -⟩)
   · rw [ha] at h1; rw [hb] at h2; cases h1; exact hne (Event.own.inj h2).1.symm
   · have := hs.strong; simp [hwa] at this
@@ -1196,13 +1199,13 @@ theorem returns_last {ℓ : KLaunch} {d : KDecoded} {runs : Th ℓ → List (Ste
   Real.returns_last (fun _ => rfl) (rank_pos (d := d)) hw₀ hi₀ hfp hnd hv hb hlt
     fun w l h1 h2 h3 h4 h5 => .inr (hafter w l h1 h2 h3 h4 h5)
 
-/-! In any execution of runs stopped anywhere, through `Phased.lean`'s rounds (one line per round for every warp). -/
+/-! In any execution of runs stopped anywhere, through `Phased.lean`'s rounds (one line per round for every thread). -/
 
 section Any
 
-variable {ℓ : KLaunch} {d : KDecoded} {site : Nat → Nat} {runs : Th ℓ → List (StepOut Loc)} {E : Type}
+variable {ℓ : KLaunch} {d : KDecoded} {site : Th ℓ → Nat → Nat} {runs : Th ℓ → List (StepOut Loc)} {E : Type}
   {X : Exec (ids (Th ℓ) Nat Nat Loc) E} (hx : (ℓ.prog d).Executes runs X)
-  (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th))
+  (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th))
 include hx hph
 
 /-- Two accesses of a thread at one record and stage are one event (`Phased.mem_pos`). -/

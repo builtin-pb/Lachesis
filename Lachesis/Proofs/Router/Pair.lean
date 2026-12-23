@@ -4,7 +4,7 @@ import Proofs.Router.Ranking
 import Proofs.Router.Finish
 
 /-!
-# Two expert maxima per group, PCs 127–174
+# Two expert maxima per group, PCs 128–175
 
 The same two pairs of warp instances supply every lane in the group.
 Whichever lane is elected adds their scores and publishes the sum.
@@ -27,11 +27,11 @@ def GroupSum (u : Nat → Offers) (v : Nat) : Prop :=
     ((pairSteps u).map fun r => Key.unscore (reduxOf (.max 32 false) 0 r.1)) v
 
 private def electionRegs (y : Challenge ℓ d) (flag : Nat) : Regs :=
-  (109,reduxOf (.max 32 false) 0 (y.u 1))::(122,reduxOf (.max 32 false) 0 (y.u 3))::
-    (126,full)::(127,0)::routeRegs y flag
+  (110,reduxOf (.max 32 false) 0 (y.u 1))::(123,reduxOf (.max 32 false) 0 (y.u 3))::
+    (127,full)::(129,0)::routeRegs y flag
 
-private theorem firstTwo (h : Point y 127 1 5 12 ((95,s)::routeRegs y flag)) :
-    PairSent y s ∧ Point y 156 5 5 12 (electionRegs y flag) := by
+private theorem firstTwo (h : Point y 128 1 5 12 ((96,s)::routeRegs y flag)) :
+    PairSent y s ∧ Point y 157 5 5 12 (electionRegs y flag) := by
   router_alu h 10
   have hlo : Key.index y.t.2.val < 2^32 := Nat.mod_lt _ (Nat.two_pow_pos _)
   obtain ⟨o₁,_,h⟩ := h.reduce rfl rfl rfl rfl (by decide) rfl rfl
@@ -62,15 +62,15 @@ def GroupWritten (y : Challenge ℓ d) : Prop :=
   leader y.u < 32 ∧ (leader y.u = y.t.2.val % 32 →
     ∃ v, GroupSum y.u v ∧ Stored y.rs y.rs.length (sharedWord y.t.1 (512+y.t.2.val/32)) v)
 
-private theorem elected (h : Point y 156 5 5 12 (electionRegs y flag)) :
-    GroupWritten y ∧ Point y 172 6 6 12 (routeRegs y flag) := by
+private theorem elected (h : Point y 157 5 5 12 (electionRegs y flag)) :
+    GroupWritten y ∧ Point y 173 6 6 12 (routeRegs y flag) := by
   have ht := y.threads
   obtain ⟨hl,h⟩ := h.elect rfl (by decide)
   have h := h.predicatedOne rfl (by decide)
   by_cases hs : leader y.u = y.t.2.val%32
   · rw [ite_eq_left hs,ite_eq_right (by decide : ¬(1:Nat)=0)] at h
     router_alu h 2
-    have h := h.branch (q := 161) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
+    have h := h.branch (q := 162) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
     router_alu h 6
     obtain ⟨v,hv,h⟩ := h.alu rfl rfl rfl (AluOp.gives_total _ (by decide) _) (by decide) (by decide)
     router_alu h 3
@@ -82,13 +82,13 @@ private theorem elected (h : Point y 156 5 5 12 (electionRegs y flag)) :
     exact ⟨⟨hl,fun _ => ⟨v,hv,hw⟩⟩,h.keep ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩⟩
   · rw [ite_eq_right hs,ite_eq_left rfl] at h
     router_alu h 2
-    have h := h.branch (q := 172) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
+    have h := h.branch (q := 173) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
     have h := h.skip (k' := 6) (by decide) (by unfold Needed; omega)
     exact ⟨⟨hl,fun he => (hs he).elim⟩,h.keep ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩⟩
 
-theorem pair_results (h : Point y 127 1 5 12 ((95,s)::routeRegs y flag)) :
+theorem pair_results (h : Point y 128 1 5 12 ((96,s)::routeRegs y flag)) :
     PairSent y s ∧ GroupWritten y ∧
-    (if y.t.2.val/32 = 0 then Point y 175 7 6 12 (routeRegs y flag) else y.Finished) := by
+    (if y.t.2.val/32 = 0 then Point y 176 7 6 12 (routeRegs y flag) else y.Finished) := by
   obtain ⟨hs,h⟩ := firstTwo h
   obtain ⟨hw,h⟩ := elected h
   have h := h.bar hw.1
@@ -104,11 +104,11 @@ theorem pair_results (h : Point y 127 1 5 12 ((95,s)::routeRegs y flag)) :
   split
   next he =>
     rw [ite_eq_left he] at h
-    have h := h.branch (q := 175) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
+    have h := h.branch (q := 176) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
     exact h.keep ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩
   next he =>
     rw [ite_eq_right he] at h
-    have h := h.branch (q := 687) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
+    have h := h.branch (q := 688) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
     exact finish (flag := flag) (h.keep ⟨rfl,trivial⟩) (by simp [rounds,he]) (by decide)
 
 #print axioms pair_results

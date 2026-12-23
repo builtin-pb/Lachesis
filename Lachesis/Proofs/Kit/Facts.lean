@@ -1,4 +1,5 @@
 import Proofs.Kit.StepFacts
+import Proofs.Kit.Path
 import Tools.ExtendRel
 import Mathlib.Data.Finset.Card
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -24,23 +25,11 @@ set_option linter.unusedSectionVars false
 
 namespace Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E} {a b w r : E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {a b w r : E}
 
-/-- Between two ordinary events `CausalPo` is program order. -/
-theorem CausalPo.ordinary (h : G.po a b) (ha : G.tcgen05 a = false) (hb : G.tcgen05 b = false) : G.CausalPo a b :=
-  ⟨h, .inl (ha.trans hb.symm)⟩
-
-theorem CausalPo.base (h : G.CausalPo a b) : G.BasePath a b := .single (.inl h)
-
-theorem Sync.base (h : G.Sync a b) (hf : ¬G.IsRestrictedFence a) (hg : ¬G.IsRestrictedFence b) : G.BasePath a b :=
-  .single (.inr (.inl ⟨h, hf, hg⟩))
-
-theorem BasePath.reach (h : G.BasePath a b) : G.BaseCause a b := ⟨a, b, .refl, .refl, .single h⟩
-
-/-- A thread's access issues nothing, so it is a synchronous `tcgen05` event exactly when it is a `tcgen05` one: an
-allocator step (`Exec.tcgen05`). -/
-theorem syncTc_acc {e : E} {t r k x} (he : G.ev e = .own t r k (.acc x)) : G.syncTc e = G.tcgen05 e := by
-  simp [Exec.syncTc, Exec.asyncOp, he]
+/-- A thread's access is an allocator's step exactly when it is a `tcgen05` event (`Exec.tcgen05`). -/
+theorem allocator_acc {e : E} {t r k x} (he : G.ev e = .own t r k (.acc x)) : G.allocator e = G.tcgen05 e := by
+  simp [Exec.allocator, Exec.acc?, he]
 
 /-- An access is a `tcgen05` event only as an allocator step (`Exec.tcgen05`): one with another update is ordinary. -/
 theorem tcgen05_upd {e : E} {u : Upd} (hk : (u matches .alloc .. | .dealloc .. | .relinquish) = false)
@@ -66,28 +55,33 @@ theorem tcgen05_read {e : E} (hr : G.Reads e) (hw : ¬G.Writes e) : G.tcgen05 e 
     | _ => simp [Exec.Reads, Exec.acc?, he] at hr
   | _ => simp [Exec.tcgen05, he]
 
-/-- Two of a thread's accesses in program order: by program order where both are ordinary or both allocator steps,
-else at a path's end, the allocator step being a synchronous `tcgen05` event (`CarriedBy`, `EndEdge`). -/
+/-- Two of a thread's accesses in program order, an allocator's step at either end. -/
 theorem BaseCause.of_po_acc (h : G.po a b) {t r k x t' r' k' y} (ha : G.ev a = .own t r k (.acc x))
     (hb : G.ev b = .own t' r' k' (.acc y)) : G.BaseCause a b := by
-  cases hta : G.tcgen05 a <;> cases htb : G.tcgen05 b
-  · exact (CausalPo.base ⟨h, .inl (hta.trans htb.symm)⟩).reach
-  · exact ⟨a, a, .refl, .single (.inr ⟨h, (syncTc_acc hb).trans htb⟩), .refl⟩
-  · exact ⟨b, b, .single (.inr (.inr (.inr (.inr ⟨h, (syncTc_acc ha).trans hta⟩)))), .refl, .refl⟩
-  · exact (CausalPo.base ⟨h, .inl (hta.trans htb.symm)⟩).reach
+  cases hta : G.allocator a with
+  | true => exact .of_allocator h hta
+  | false =>
+    refine (CausalPo.base ⟨h, hta, ?_⟩).reach
+    rw [allocator_acc hb, (allocator_acc ha).symm.trans hta]
+    cases G.tcgen05 b <;> simp
 
-/-- A path from a thread's access through a later ordinary event: by program order where the access is ordinary, else
-starting at it, a synchronous `tcgen05` event (`CarriedBy`). -/
+/-- From a thread's access through a later ordinary event. -/
 theorem BasePath.po_acc {c : E} (h : G.BasePath b c) (hp : G.po a b) {t r k x} (ha : G.ev a = .own t r k (.acc x))
-    (hb : G.tcgen05 b = false) : ∃ s, Relation.ReflGen G.CarriedBy a s ∧ G.BasePath s c := by
-  cases hta : G.tcgen05 a
-  · exact ⟨a, .refl, (CausalPo.base ⟨hp, .inl (hta.trans hb.symm)⟩).trans h⟩
-  · exact ⟨b, .single (.inr (.inr (.inr (.inr ⟨hp, (syncTc_acc ha).trans hta⟩)))), h⟩
+    (hb : G.tcgen05 b = false) : G.BaseCause a c := by
+  cases hta : G.allocator a with
+  | true => exact (BaseCause.of_allocator hp hta).path h
+  | false => exact BasePath.reach ((CausalPo.ordinary hp ((allocator_acc ha).symm.trans hta) hb).base.trans h)
+
+/-- Within one proxy, generic or in one CTA, base causality is proxy-preserved. -/
+theorem BaseCause.one_proxy (hb : G.BaseCause a b) (hne : a ≠ b) (hp : G.proxy a = G.proxy b)
+    (hc : G.proxy a = .generic ∨ G.ctaOf a = G.ctaOf b) : G.ProxyPreserved a b :=
+  ⟨hne, hc.symm.imp (⟨hb, hp, ·, by simp⟩) fun ha =>
+    ⟨b, hb, .inl ha, .inl ⟨hp.symm.trans ha, .inl ⟨by simp, .refl⟩⟩⟩⟩
 
 /-- Base causality between distinct generic events is causality. -/
 theorem BaseCause.cause (hb : G.BaseCause a b) (hne : a ≠ b) (pa : G.proxy a = .generic)
     (pb : G.proxy b = .generic) : G.Cause a b :=
-  .inl ⟨hne, .inl ⟨hb, pa.trans pb.symm, .inl pa⟩⟩
+  .inl (hb.one_proxy hne (pa.trans pb.symm) (.inl pa))
 
 /-- Base causality in an admitted execution relates distinct events (`BaseAcyclic`). -/
 theorem Admitted.base_ne (h : G.Admitted) (hb : G.BasePath a b) : a ≠ b := by
@@ -99,9 +93,36 @@ theorem Admitted.base_cause (h : G.Admitted) (hb : G.BasePath a b) (pa : G.proxy
     (pb : G.proxy b = .generic) : G.Cause a b :=
   hb.reach.cause (h.base_ne hb) pa pb
 
-/-- Program order relates distinct events in an admitted execution (`BaseAcyclic`). -/
+/-- An allocator's step is a thread's update of the allocator. -/
+theorem allocator_ev (h : G.allocator a) : ∃ t r k fp st u b v, G.ev a = .own t r k (.acc ⟨fp, .rmw st u b v⟩) ∧ u.obj := by
+  simp only [allocator, Bool.and_eq_true] at h
+  obtain ⟨ht, ha⟩ := h
+  cases he : G.ev a with
+  | own t r k e =>
+    cases e with
+    | acc e =>
+      obtain ⟨fp, op⟩ := e
+      cases op with
+      | rmw st u b v => cases u <;> simp_all [tcgen05, Upd.obj]
+      | _ => simp [tcgen05, he] at ht
+    | _ => simp [acc?, he] at ha
+  | _ => simp [tcgen05, he] at ht
+
+/-- Program order relates distinct events in an admitted execution (`BaseAcyclic`; an allocator's step, `ScPerLoc`). -/
 theorem Admitted.po_ne (h : G.Admitted) (hp : G.po a b) : a ≠ b := by
-  rintro rfl; exact h.base_ne (CausalPo.base ⟨hp, .inl rfl⟩) rfl
+  rintro rfl
+  cases ha : G.allocator a with
+  | false => exact h.base_ne (CausalPo.base ⟨hp, ha, .inl rfl⟩) rfl
+  | true =>
+    obtain ⟨_, _, _, _, _, _, _, _, he, hu⟩ := allocator_ev ha
+    have ho : G.obj a := by simp [obj, acc?, he, Op.mapR, Op.obj, hu]
+    refine h.scPerLoc {a} ?_ ⟨a, rfl⟩ (.single (.inl hp))
+    rintro ⟨_, rfl⟩ ⟨_, rfl⟩
+    exact .inr ⟨ho, ho, fun _ => .rfl⟩
+
+/-- Program order between generic events, as causality counts it, is causality. -/
+theorem Admitted.causalPo_cause (h : G.Admitted) (hp : G.CausalPo a b) (pa : G.proxy a = .generic)
+    (pb : G.proxy b = .generic) : G.Cause a b := h.base_cause hp.base pa pb
 
 /-- Two of a thread's generic accesses in program order are in causality order (`BaseCause.of_po_acc`). -/
 theorem Admitted.po_acc_cause (h : G.Admitted) (hp : G.po a b) {t r k x t' r' k' y}
@@ -127,74 +148,35 @@ theorem obj_unit {i : E} {b : Access I.Loc E .unit} (he : G.ev a = .unit i b) :
 theorem CompletedBy.edge {x s : E} (h : G.CompletedBy x s) : ∃ i, G.IssueEdge i x := by
   rcases h.2 with ⟨⟨i, hi, -⟩, -⟩ | ⟨i, _, ⟨hi, -⟩, -⟩ <;> exact ⟨i, h.1, hi⟩
 
-/-- No restricted hop starts at an event no restricted fence's class holds: one end of its synchronization is a
-restricted fence, whose class holds the event. -/
-theorem RestrictedSync.not_of {m u : E} (hm : ∀ f, G.IsRestrictedFence f → ¬G.Restricts f m) :
-    ¬G.RestrictedSync m u :=
-  fun ⟨f, ⟨hf, _⟩, _, hu, hr⟩ => hr.elim (hm f · hf) (hm u · hu)
+/-- **One crossing on the path** orders `x` before `y` across proxies: `x` reaches `f` and surfaces there (`Surfaces`),
+`y` is generic or `f` is its proxy fence, and a path every operation takes goes on from `f` to `y`. -/
+theorem ProxyPreserved.cross {x f y : E} (hne : x ≠ y) (hf : G.BaseCause x f) (hx : G.Surfaces x f)
+    (hy : G.proxy y = .generic ∨ G.ProxyFence f f y) (path : G.BasePath f y) : G.ProxyPreserved x y :=
+  ⟨hne, .inr ⟨f, hf, hx, hy.imp (⟨·, .inl ⟨by simp, path.along x⟩⟩) fun hy =>
+    ⟨f, f, hy, .inl ⟨by simp, .refl⟩, .refl, path.along x⟩⟩⟩
 
-/-- Base causality composes at an event that is no unit's, no `mbarrier.init`, no memory operation, no grant (`Joins`)
-and no synchronous `tcgen05` instruction's (`syncTc`, a path's end), such as a tensormap release (`Cross.start`). -/
-theorem BaseCause.through {a m b : E}
-    (hm : (∀ i, ¬G.IssueEdge i m) ∧ ¬G.IsMbarInit m ∧ ¬G.IsMemOp m ∧ (∀ u, ¬G.Joins m u) ∧ G.syncTc m = false)
-    (hx : G.BaseCause a m)
-    (hy : G.BaseCause m b) : G.BaseCause a b := by
-  obtain ⟨s, i, hs, hi, hsi⟩ := hx
-  obtain ⟨u, j, hu, hj, huj⟩ := hy
-  obtain ⟨ha, hfresh, hmem, hg, hsy⟩ := hm
-  cases hi with
-  | single hi => exact hi.elim (fun hi => (ha _ hi).elim) fun ⟨_, h⟩ => by rw [hsy] at h; cases h
-  | refl =>
-    cases hu with
-    | single hu =>
-      rcases hu with h | h | ⟨-, c, h, -⟩ | h | ⟨-, h⟩
-      · exact (Exists.elim h.edge ha).elim
-      · exact (RestrictedSync.not_of (fun f ⟨_, _, _, c, hf⟩ hr => by
-          unfold Exec.Restricts at hr; rw [hf] at hr; cases c
-          exacts [hfresh hr.1, hmem hr.1, hmem hr.1]) h).elim
-      · exact (Exists.elim h.edge ha).elim
-      · exact (hg _ h).elim
-      · rw [hsy] at h; cases h
-    | refl =>
-      refine ⟨s, j, hs, hj, ?_⟩
-      cases hsi with
-      | refl => exact huj
-      | single hsi => cases huj with
-        | refl => exact .single hsi
-        | single huj => exact .single (hsi.trans huj)
+/-- An asynchronous access of one CTA's shared memory is performed in that CTA (`ctaOf`). -/
+theorem ctaOf_shared {a : E} {c : I.Cta} (ha : G.proxy a = .async)
+    (h : ∀ l, G.In a l → G.space l = .shared ∧ G.home l = c) (hne : G.fp a ≠ []) : G.ctaOf a = c := by
+  obtain ⟨i, b, he, hi⟩ : ∃ i b, G.ev a = .unit i b ∧ (G.asyncOp i).any AsyncOp.asyncProxy := by
+    cases he : G.ev a with
+    | unit i b => exact ⟨i, b, rfl, by simp only [Exec.proxy, he] at ha; split_ifs at ha with h h <;> simp_all⟩
+    | _ => simp [Exec.proxy, he] at ha
+  obtain ⟨t, r, k, x, hi⟩ : ∃ t r k x, G.ev i = .own t r k x := by
+    cases hv : G.ev i <;> simp_all [Exec.asyncOp]
+  simp only [Exec.ctaOf, Exec.thOf, he, hi]
+  have hfp : G.fp a = b.fp := by simp [Exec.fp, he]
+  obtain ⟨l, L, hl⟩ := List.exists_cons_of_ne_nil (hfp ▸ hne)
+  have := h l (by simp [Exec.In, hfp, hl])
+  simp [hl, this.1, this.2]
 
-/-- `x` reaches the crossing `f`, carried, then by an ordinary path: a bulk completion carries its copy's access
-(`CompletedBy`), and no path ends at a proxy fence or a tensormap acquire (`EndEdge`). -/
-theorem Cross.start {f x y : E} (h : G.Cross f x y) :
-    ∃ s, Relation.ReflGen G.CarriedBy x s ∧ Relation.ReflGen G.BasePath s f := by
-  have last : ∀ {a t r k φ}, G.ev f = .own t r k (.fence φ) → G.tcgen05 f = false → G.BaseCause a f →
-      ∃ s, Relation.ReflGen G.CarriedBy a s ∧ Relation.ReflGen G.BasePath s f := by
-    intro a t r k φ hf ht ⟨s, i, hs, hi, hp⟩
-    cases hi with
-    | refl => exact ⟨s, hs, hp⟩
-    | single e => rcases e with ⟨-, e⟩ | ⟨-, e⟩ <;> simp [Exec.issueOf, Exec.syncTc, ht, hf] at e
-  unfold Exec.Cross at h
-  split at h
-  · obtain ⟨-, t, r, k, a, ok, hf, -, q, _, _, _, _, hq, -, hxq, hqf⟩ := h
-    exact last hf (by simp [Exec.tcgen05, hf]) (BaseCause.through (by simp [Exec.IssueEdge, Exec.issueOf,
-      Exec.IsMbarInit, Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, Exec.Joins, Exec.upd?, Exec.syncTc,
-      Exec.tcgen05, Exec.asyncOp, hq]) hxq hqf)
-  rcases h.2 with ⟨⟨t, r, k, sp, hf, _⟩ | ⟨-, ⟨t, r, k, hf⟩, -⟩, hx⟩ | ⟨-, hc⟩
-  · exact last hf (by simp [Exec.tcgen05, hf]) hx
-  · exact last hf (by simp [Exec.tcgen05, hf]) hx
-  · exact ⟨f, .single (.inl hc), .refl⟩
-
-/-- A crossing that reaches `y` on an ordinary path orders `x` before `y` across proxies (`Fenced`): `x` reaches it
-(`Cross.start`). -/
-theorem Cross.fenced {f x y i : E} (hp : G.proxy x ≠ G.proxy y) (hc : G.Cross f x y)
-    (hf : Relation.ReflGen G.BasePath f i) (hi : Relation.ReflGen G.EndEdge i y) : G.Fenced x y := by
-  obtain ⟨s, hs, hsf⟩ := hc.start
-  refine ⟨hp, ⟨s, i, hs, hi, ?_⟩, f, hc, f, i, .refl, hi, hf⟩
-  cases hsf with
-  | refl => exact hf
-  | single e => cases hf with
-    | refl => exact .single e
-    | single e' => exact .single (e.trans e')
+/-- `fence.proxy.async.shared::cta` is a proxy fence of every asynchronous access of its own CTA's shared memory. -/
+theorem ProxyFence.shared {f a : E} {t r k} (hf : G.ev f = .own t r k (.fence (.proxy (.sp .shared))))
+    (ha : G.proxy a = .async) (hc : G.ctaOf a = G.ctaOf f)
+    (h : ∀ l, G.In a l → G.space l = .shared ∧ G.home l = G.ctaOf f) : G.ProxyFence f f a := by
+  refine ⟨by simp [hc], ?_⟩
+  rw [hf]
+  exact ⟨rfl, ha, fun l hl => ⟨(h l hl).1, fun _ => (h l hl).2⟩⟩
 
 /-- Only a map read is in the tensormap proxy. -/
 theorem proxy_ne_tensormap {x : E} (h : ∀ a ok, G.operand? x ≠ some (.map a ok)) : G.proxy x ≠ .tensormap := by
@@ -219,27 +201,6 @@ theorem Writes.proxy_ne {x : E} (h : G.Writes x) : G.proxy x ≠ .tensormap := b
     · simpa [hacc] using h
   cases op <;> simp_all [Op.operand?, Op.writes]
 
-/-- A crossing between two proxies neither of which is the tensormap's: a covering fence after `x`, or `x`'s
-completion. -/
-theorem Cross.of {f x y : E} (hx : G.proxy x ≠ .tensormap) (hy : G.proxy y ≠ .tensormap)
-    (h : G.ProxyCovers f x ∧ G.BaseCause x f ∨ G.IsBulk x ∧ G.CompletedBy x f) : G.Cross f x y := by
-  unfold Exec.Cross
-  rw [ite_eq_right hy]
-  exact ⟨hx, h⟩
-
-/-- `BaseCause` holds in every branch of `ProxyPreserved`, `Fenced`'s included. -/
-theorem ppBase_iff (x y : E) : G.ProxyPreserved x y ↔ x ≠ y ∧ G.BaseCause x y ∧
-    ((G.proxy x = .generic ∧ G.proxy y = .generic) ∨ (G.proxy x = G.proxy y ∧ G.ctaOf x = G.ctaOf y) ∨ G.Fenced x y) := by
-  constructor
-  · rintro ⟨hn, ⟨hr, hp, hg | hc⟩ | hf⟩
-    · exact ⟨hn, hr, .inl ⟨hg, hp.symm.trans hg⟩⟩
-    · exact ⟨hn, hr, .inr (.inl ⟨hp, hc⟩)⟩
-    · exact ⟨hn, hf.2.1, .inr (.inr hf)⟩
-  · rintro ⟨hn, hr, ⟨hx, hy⟩ | ⟨hp, hc⟩ | hf⟩
-    · exact ⟨hn, .inl ⟨hr, hx.trans hy.symm, .inl hx⟩⟩
-    · exact ⟨hn, .inl ⟨hr, hp, .inr hc⟩⟩
-    · exact ⟨hn, .inr hf⟩
-
 /-- Every object step reads. -/
 theorem obj_reads {b : E} (h : G.obj b) : G.Reads b := by
   unfold Exec.obj at h
@@ -250,24 +211,6 @@ theorem obj_reads {b : E} (h : G.obj b) : G.Reads b := by
     obtain ⟨p, a⟩ := a
     simp only [Option.any_some] at h ⊢
     cases a <;> simp_all [Op.obj, Op.reads]
-
-/-- `Enables` is its form before the cut, with `obj b` in the first arm's last disjunction (`obj_reads`: an object
-step is no plain write). -/
-theorem waitsFor_iff (a b : E) : G.Enables a b ↔
-    (G.IsWait a ∧ G.po a b ∧ (G.acq a ∨ (G.Effect b ∧ (¬G.Reads a ∨ G.obj b ∨ ¬G.WriteOnly b ∨ G.strong b)))) ∨
-    G.issueOf b = some a ∨ (G.CompletedBy a b ∧ ¬(G.Reads a ∧ G.Writes a)) := by
-  have h : (¬G.Reads a ∨ G.obj b ∨ ¬G.WriteOnly b ∨ G.strong b) ↔ (¬G.Reads a ∨ ¬G.WriteOnly b ∨ G.strong b) := by
-    constructor
-    · rintro (hr | ho | hp | hs)
-      · exact .inl hr
-      · exact .inr (.inl fun hp => hp.2 (obj_reads ho))
-      · exact .inr (.inl hp)
-      · exact .inr (.inr hs)
-    · rintro (hr | hp | hs)
-      · exact .inl hr
-      · exact .inr (.inr (.inl hp))
-      · exact .inr (.inr (.inr hs))
-  simp only [Enables, h]
 
 /-- A releasing write observed by an acquiring read that heads a pattern synchronizes with it. -/
 theorem Sync.of_obs (hobs : G.Obs w r) (hrel : G.rel w = true)
@@ -335,7 +278,7 @@ theorem ScopeIncludes.strong (h : G.ScopeIncludes a b) : G.strong a := by
 /-- Every strong operation's scope includes its own CTA (S:7101–7103). -/
 theorem ScopeIncludes.of_cta (h : G.ctaOf a = G.ctaOf b) (hs : G.strong a) : G.ScopeIncludes a b := by
   unfold ScopeIncludes
-  split <;> simp_all [Exec.strong, cluOf]
+  split <;> simp_all [Exec.strong, cluOf, deviceOf, launchAt]
 
 /-- Two accesses of one footprint, of one thread or both strong at scopes including each other, are morally strong
 (S:7099–7108). -/
@@ -343,7 +286,8 @@ theorem MorallyStrong.of_acc {t t' : I.Th} {r r' : I.Rec} {k k' : Nat} {fp : Lis
     (ha : G.ev a = .own t r k (.acc ⟨fp, x⟩)) (hb : G.ev b = .own t' r' k' (.acc ⟨fp, y⟩))
     (hs : t = t' ∨ G.ScopeIncludes a b ∧ G.ScopeIncludes b a) :
     G.MorallyStrong a b := by
-  refine ⟨?_, by rw [proxy_own ha, proxy_own hb], fun _ _ l => by simp [Exec.In, Exec.fp, Ev.fp, ha, hb]⟩
+  refine ⟨?_, by rw [proxy_own ha, proxy_own hb], fun _ _ =>
+    ⟨fun l => by simp [Exec.In, Exec.fp, Ev.fp, ha, hb], by simp⟩⟩
   rcases hs with rfl | h
   · exact .inl ⟨t, r, k, _, r', k', _, ha, hb⟩
   · exact .inr h
@@ -360,7 +304,7 @@ theorem MorallyStrong.atomic (h : G.MorallyStrong a b) : G.AtomicWith a b := .in
 /-- Moral strength is symmetric (S:7099–7108 states it of a pair). -/
 theorem MorallyStrong.symm (h : G.MorallyStrong a b) : G.MorallyStrong b a := by
   obtain ⟨h1, h2, h3⟩ := h
-  refine ⟨?_, h2.symm, fun hb ha l => (h3 ha hb l).symm⟩
+  refine ⟨?_, h2.symm, fun hb ha => ⟨fun l => ((h3 ha hb).1 l).symm, (h3 ha hb).2.symm⟩⟩
   rcases h1 with ⟨t, r, k, x, r', k', y, ea, eb⟩ | ⟨ca, cb⟩
   · exact .inl ⟨t, r', k', y, r, k, x, eb, ea⟩
   · exact .inr ⟨cb, ca⟩
@@ -371,7 +315,7 @@ theorem AtomicWith.symm (h : G.AtomicWith a b) : G.AtomicWith b a :=
 /-- An event atomic with another is atomic with itself. -/
 theorem AtomicWith.self (h : G.AtomicWith a b) : G.AtomicWith a a := by
   rcases h with ⟨hs, -, -⟩ | ⟨oa, -, -⟩
-  · refine .inl ⟨?_, rfl, fun _ _ _ => Iff.rfl⟩
+  · refine .inl ⟨?_, rfl, fun _ _ => ⟨fun _ => Iff.rfl, rfl⟩⟩
     rcases hs with ⟨t, r, k, x, -, -, -, ea, -⟩ | ⟨ca, -⟩
     · exact .inl ⟨t, r, k, x, r, k, x, ea, ea⟩
     · exact .inr ⟨.of_cta rfl ca.strong, .of_cta rfl ca.strong⟩
@@ -381,15 +325,24 @@ theorem ne_of_conflict (hi : ¬G.IsInit a) (hu : ¬G.SameUnit a b) (hat : ¬G.At
   rintro rfl
   cases he : G.ev a with
   | init => exact hi ⟨_, _, he⟩
-  | own => exact hat (.inl ⟨.inl ⟨_, _, _, _, _, _, _, he, he⟩, rfl, fun _ _ _ => Iff.rfl⟩)
+  | own => exact hat (.inl ⟨.inl ⟨_, _, _, _, _, _, _, he, he⟩, rfl, fun _ _ => ⟨fun _ => Iff.rfl, rfl⟩⟩)
   | unit i _ => exact hu ⟨i, by rw [issueOf, he], by rw [issueOf, he]⟩
+
+theorem SameWrite.symm (h : G.SameWrite a b) : G.SameWrite b a := by
+  obtain ⟨ha, hb, hfp, hv, hn⟩ := h
+  exact ⟨hb, ha, hfp.symm, hv.symm, hv ▸ hn⟩
+
+/-- A pair one of which reads writes no number together (`SameWrite`). -/
+theorem not_sameWrite_of_reads (h : G.Reads a ∨ G.Reads b) : ¬G.SameWrite a b :=
+  fun ⟨ha, hb, _⟩ => h.elim ha.2 hb.2
 
 theorem race_of {l : I.Loc} (ma : G.IsMemOp a) (mb : G.IsMemOp b) (ia : ¬G.IsInit a) (ib : ¬G.IsInit b)
     (la : G.In a l) (lb : G.In b l) (hw : G.Writes a ∨ G.Writes b) (hu : ¬G.SameUnit a b)
-    (hat : ¬G.AtomicWith a b) (hab : ¬G.Cause a b) (hba : ¬G.Cause b a) : G.Race := by
+    (hat : ¬G.AtomicWith a b) (hab : ¬G.Cause a b) (hba : ¬G.Cause b a) (hs : ¬G.SameWrite a b) : G.Race := by
   rcases hw with hw | hw
-  · exact ⟨l, a, b, hw, mb, ia, ib, la, lb, hu, hat, hab, hba⟩
-  · exact ⟨l, b, a, hw, ma, ib, ia, lb, la, fun ⟨i, hb, ha⟩ => hu ⟨i, ha, hb⟩, fun h => hat h.symm, hba, hab⟩
+  · exact ⟨l, a, b, hw, mb, ia, ib, la, lb, hu, hat, hab, hba, hs⟩
+  · exact ⟨l, b, a, hw, ma, ib, ia, lb, la, fun ⟨i, hb, ha⟩ => hu ⟨i, ha, hb⟩, fun h => hat h.symm, hba, hab,
+      fun h => hs h.symm⟩
 
 /-! ### Admitted executions -/
 
@@ -415,7 +368,7 @@ theorem Admitted.atomic (h : G.Admitted) {l : I.Loc} (hr : G.rf w l r) {u : E} (
   have hin : G.In u l := by
     have hrl := (h.wf.rf_wf w l r hr).2.2.2
     rcases hu with ⟨-, -, hf⟩ | ⟨-, -, hf⟩
-    · exact (hf (.inl (h.wf.rf_wf w l r hr).2.1) (.inr (h.wf.co_wf w u hc).2.1) l).1 hrl
+    · exact ((hf (.inl (h.wf.rf_wf w l r hr).2.1) (.inr (h.wf.co_wf w u hc).2.1)).1 l).1 hrl
     · exact (hf l).1 hrl
   exact h.scPerLoc _ hS ⟨r, .inl rfl⟩
     (.tail (b := ⟨u, .inr rfl⟩) (.single (.inr (.inr (.inr ⟨w, l, hr, hin, hne, hc⟩)))) (.inr hur))
@@ -427,15 +380,11 @@ theorem Admitted.rmw_source (h : G.Admitted) {l : I.Loc} (hr : G.rf w l r) (hw :
 
 /-- No write reads itself (No Thin Air). -/
 theorem Admitted.rf_self (h : G.Admitted) {l : I.Loc} (hrf : G.rf a l a) (_ : ¬G.IsInit a) : False :=
-  h.noThinAir a (.single (.inl (.inr (.inr (.inr ⟨l, hrf⟩)))))
+  h.noThinAir a (.single (.inr (.inr ⟨l, hrf⟩)))
 
-/-- Time (D-TIME, at `Before`): nothing precedes itself in time, and no read returns a write it precedes. Execution
-precedence's steps are No Thin Air's: `Enables`, and reads-from (`WaitRf`). -/
-theorem Admitted.time (h : G.Admitted) : (∀ x, ¬G.Before x x) ∧ ∀ w l r, G.rf w l r → ¬G.Before r w := by
-  have dep {x y} (hb : G.Before x y) : Relation.TransGen (fun a b => G.Dep a b ∨ G.Enables a b) x y :=
-    hb.lift id fun _ _ s => s.elim .inr fun w => .inl (.inr (.inr (.inr w.2)))
-  exact ⟨fun x hb => h.noThinAir x (dep hb),
-    fun w l _ hrf hb => h.noThinAir w (.head (.inl (.inr (.inr (.inr ⟨l, hrf⟩)))) (dep hb))⟩
+/-- Time (D-TIME, at `Before`): nothing precedes itself, and no read returns a write it precedes (`NoThinAir`). -/
+theorem Admitted.time (h : G.Admitted) : (∀ x, ¬G.Before x x) ∧ ∀ w l r, G.rf w l r → ¬G.Before r w :=
+  ⟨h.noThinAir, fun w l _ hrf hb => h.noThinAir w (.head (.inr (.inr ⟨l, hrf⟩)) hb)⟩
 
 /-- Coherence (S:7406–7407): a write causally before an overlapping write precedes it in coherence (`CohCause`'s
 coherence arm, with `co_total`). -/
@@ -1056,20 +1005,35 @@ theorem Blocked.one_word {D : E → Prop} {H : Exec I {e // D e}} (h : G.Blocked
     · exact (tw u hu hul h).elim
     · exact (tu w hw hwl h).elim
 
+/-- **At a hang, what precedes a done event of its thread is done**, where program order is transitive. -/
+theorem HangAt.before {D : E → Prop} (hh : G.HangAt D) (tr : ∀ a b e, G.po a b → G.po b e → G.po a e) (a e : E)
+    (hd : D e) (hp : G.po a e) : D a := by
+  by_contra hn
+  obtain ⟨t, r, r', k, k', x, y, ha, he, -⟩ := id hp
+  obtain ⟨b, hb, hba⟩ := hh.held a ⟨t, r, k, x, ha⟩ hn
+  have hte : G.IsThread e := ⟨t, r', k', y, he⟩
+  exact (hh.2.1.2 e hte).2 (.inl ⟨hh.2.1.1.1 e hte hd, b, hb, .inr (hba.elim (· ▸ hp) (tr _ _ _ · hp))⟩) hd
+
 /-- **At a hang, a thread none of whose events blocks has done them all** (`HangAt`): an event not done lies at or after
 one its thread waits at, which blocks. -/
 theorem HangAt.done {D : E → Prop} (hh : G.HangAt D) {e : E} (he : G.IsThread e)
     (hb : ∀ b, G.thOf b = G.thOf e → G.blocks b = false) : D e := by
   by_contra hd
-  obtain ⟨b, ⟨-, hbl, -⟩, hbe⟩ := hh.2.2.2.1 e he hd
+  obtain ⟨b, ⟨-, hbl, -⟩, hbe⟩ := hh.held e he hd
   have hth : G.thOf b = G.thOf e := by
     rcases hbe with rfl | ⟨t, r, r', k, k', x, y, hb', he', -⟩
     · rfl
     · simp [Exec.thOf, hb', he']
   simp [hb b hth] at hbl
 
-#print axioms ppBase_iff
-#print axioms waitsFor_iff
+/-- **At a hang, a done unit's issue is done**: the execution of the events done names it. -/
+theorem HangAt.issuer {D : E → Prop} (hh : G.HangAt D) {u i : E} (hu : G.issueOf u = some i) (hd : D u) : D i := by
+  obtain ⟨-, -, -, -, -, H, hp, -⟩ := hh
+  have h := hp.1 ⟨u, hd⟩
+  cases hv : H.ev ⟨u, hd⟩ <;> simp [issueOf, ← h, hv, Event.mapE] at hu
+  exact hu ▸ Subtype.property _
+
+#print axioms ProxyPreserved.cross
 #print axioms AtomicWith.of_obj
 #print axioms CountedFp.src
 #print axioms CountedFp.pred
@@ -1079,13 +1043,15 @@ theorem HangAt.done {D : E → Prop} (hh : G.HangAt D) {e : E} (he : G.IsThread 
 #print axioms bar_phase
 #print axioms bar_obs
 #print axioms not_faulty
+#print axioms HangAt.before
 #print axioms HangAt.done
+#print axioms HangAt.issuer
 
 end Exec
 
 namespace Decided
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 /-- In an execution without unit events, no event has an issuer. -/
 theorem unitOf_none (hu : ∀ e i b, G.ev e ≠ .unit i b) (e : E) : G.issueOf e = none := by
@@ -1107,42 +1073,44 @@ namespace Racer
 
 open Decided
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
-/-- Suppose each base edge and each program-order pair into a set starts in that set and the
-execution has no unit events, barrier initializations, restricted fences or grants (`Joins`). A causal
+/-- Without units and after-fences, a step of base causality is program order or synchronization. -/
+theorem carries_cases (hu : ∀ e i b, G.ev e ≠ .unit i b) (ha : ∀ e, G.tcAfterFence e = false) {x u v : E} (h : G.Carries x u v) : G.po u v ∨ G.Sync u v := by
+  rcases h with h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨_, _, _, _, ⟨h, -⟩, -⟩ | ⟨h, -⟩ | h
+  · exact .inl h.1
+  · exact .inr h
+  · exact absurd h.2.1 (by simp [ha])
+  · simp [unitOf_none hu] at h
+  · simp [unitOf_none hu] at h
+  · exact (Exec.no_grid _ _ h).elim
+
+/-- Without units and grants (`Joins`), what an event alone precedes follows it in program order. -/
+theorem aloneBefore_po (hu : ∀ e i b, G.ev e ≠ .unit i b) (hj : ∀ e s, ¬G.Joins e s) {x s : E} (h : G.AloneBefore x s) :
+    G.po x s := by
+  rcases h with h | h | ⟨-, h⟩
+  exacts [(not_access hu _ h.edge).elim, (hj _ _ h).elim, h]
+
+/-- Suppose each synchronization and each program-order pair into a set starts in that set and the
+execution has no unit events, barrier initializations, after-fences or grants (`Joins`). A causal
 path into the set starts there or observes a write from outside. -/
-theorem cause_into (T : E → Prop) (hback : ∀ u v, G.BaseEdge u v → T v → T u) (hpo : ∀ u v, G.po u v → T v → T u)
+theorem cause_into (T : E → Prop) (hback : ∀ u v, G.Sync u v → T v → T u) (hpo : ∀ u v, G.po u v → T v → T u)
     (hu : ∀ e i b, G.ev e ≠ .unit i b)
-    (hf : ∀ e, ¬G.IsMbarInit e) (hr : ∀ e, ¬G.IsRestrictedFence e) (hj : ∀ e s, ¬G.Joins e s) {x y : E} (hy : T y)
+    (hf : ∀ e, ¬G.IsMbarInit e) (ha : ∀ e, G.tcAfterFence e = false) (hj : ∀ e s, ¬G.Joins e s) {x y : E} (hy : T y)
     (h : G.Cause x y) :
     T x ∨ ∃ z, G.Obs x z ∧ T z := by
-  have base : ∀ {x y}, G.BasePath x y → T y → T x := fun h => by
-    induction h with
-    | single h => exact hback _ _ h
-    | tail _ h ih => exact fun hc => ih (hback _ _ h hc)
-  have reach : ∀ {x y}, G.BaseCause x y → T y → T x := fun h hy => by
-    obtain ⟨s, i, hs, hi, hb⟩ := h
-    have hi' : T i := by
-      rcases hi with _ | ⟨-, hu'⟩ | ⟨hp, -⟩
-      · exact hy
-      · rw [unitOf_none hu] at hu'; cases hu'
-      · exact hpo _ _ hp hy
-    have hs' : T s := by
-      rcases hb with _ | hb
-      · exact hi'
-      · exact base hb hi'
-    rcases hs with _ | (ha | ha | ⟨-, c, ha, -⟩ | ha | ⟨hp, -⟩)
-    · exact hs'
-    · exact (not_access hu _ ha.edge).elim
-    · exact (Exec.RestrictedSync.not_of (fun f h => (hr f h).elim) ha).elim
-    · exact (not_access hu _ ha.edge).elim
-    · exact (hj _ _ ha).elim
-    · exact hpo _ _ hp hs'
-  simp only [Exec.Cause, Exec.ppBase_iff] at h
-  rcases h with ⟨-, h, -⟩ | ⟨z, ho, -, h, -⟩ | ⟨hfr, -⟩
-  · exact .inl (reach h hy)
-  · exact .inr ⟨z, ho, reach h hy⟩
+  have reach : ∀ {x y}, G.BaseCause x y → T y → T x := fun {x y} h hy => by
+    obtain ⟨s, hs, h⟩ := h
+    have : T s := by
+      induction h with
+      | refl => exact hy
+      | tail _ e ih => exact ih ((carries_cases hu ha e).elim (hpo _ _ · hy) (hback _ _ · hy))
+    rcases hs with _ | hs
+    exacts [this, hpo _ _ (aloneBefore_po hu hj hs) this]
+  simp only [Exec.Cause] at h
+  rcases h with h | ⟨z, ho, h⟩ | ⟨hfr, -⟩
+  · exact .inl (reach h.reach hy)
+  · exact .inr ⟨z, ho, reach h.reach hy⟩
   · exact (hf _ hfr).elim
 
 /-- An acquiring access is strong. -/
@@ -1358,7 +1326,7 @@ theorem Runs.of_post [DecidableEq R] {Q : Th → TState R → Prop} (h : P.Met r
 such a run has exited. -/
 theorem Complete.hangs [DecidableEq R] (hc : P.Complete runs) (hm : P.Met runs) (hs : P.Scheduled runs)
     (hn : ∀ t i c, ¬P.Cancels runs t i c) (hx : P.Executes runs G) {D : E → Prop} (hh : G.HangAt D) : P.Hangs :=
-  ⟨runs, ⟨hm, hs⟩, E, G, D, hx, hh, fun t => let ⟨s, h1, h2⟩ := hc.run hn t; ⟨s, h1, fun _ => .inl h2⟩⟩
+  ⟨runs, ⟨hm, hs⟩, E, G, D, _, hx, hh, fun t => let ⟨s, h1, h2⟩ := hc.run hn t; ⟨s, h1, fun _ => .inl h2⟩⟩
 
 /-- **Each cluster is cancelled at most once** (S:30342–30344, `Scheduled`): records cancelling a cluster, of any
 threads, are no more than the clusters a response can name (`S`; a launch's, its CTAs, `Front.clcAnswer`). So in
@@ -1377,7 +1345,7 @@ theorem Scheduled.cancels_card (hs : P.Scheduled runs) {S : Finset Clu}
     exact hS r _ ha
   · intro p hp q hq hpq
     have hq' : P.Cancels runs q.1 q.2 (f p) := by rw [hpq]; exact hf q hq
-    obtain ⟨h1, h2⟩ := (hs.2 p.1 p.2 (f p) (hf p hp)).1 q.1 q.2 hq'
+    obtain ⟨h1, h2⟩ := (hs.2.2 p.1 p.2 (f p) (hf p hp)).1 q.1 q.2 hq'
     exact Prod.ext h1.symm h2.symm
 
 end Prog

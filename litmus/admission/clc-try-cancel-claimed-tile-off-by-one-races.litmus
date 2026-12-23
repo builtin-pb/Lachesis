@@ -1,7 +1,8 @@
 name a try_cancel claim processing the tile before the claimed one races with a started cluster
 records PTX S:30336-30344; S:7116-7119 (a data race)
 status PTX
-note Grid 3, cluster 1: the broken copy of clc-try-cancel-claim-one-of-three-each-tile-once: CTA 0 processes the tile before the one it claimed. When CTA 1 started and CTA 0 claims CTA 2, CTA 0 rewrites tile 1, which CTA 1 writes: a race.
+note Grid 3, cluster 1: the broken copy of clc-try-cancel-claim-one-of-three-each-tile-once: CTA 0 processes the tile before the one it claimed. When CTA 1 started and CTA 0 claims CTA 2, CTA 0 rewrites tile 1 with 102 (its claimed-tile store writes t + 101), which CTA 1 writes with 2: a race.
+note The values differ since two stores of one number do not race (D-SAME, S:7124-7129); the program storing t + 1 from both is admission/clc-try-cancel-claimed-tile-off-by-one-same-value-clean.
 expect bad [race]
 grid 3
 cluster 1
@@ -29,7 +30,7 @@ thread 0 0
   sub.u32 %r0, %r0, 1;
   mul.wide.u32 %rd2, %r0, 4;
   add.u64 %rd3, %rd1, %rd2;
-  add.u32 %r1, %r0, 1;
+  add.u32 %r1, %r0, 101;
   st.global.u32 [%rd3], %r1;
   END:
 thread 1 0

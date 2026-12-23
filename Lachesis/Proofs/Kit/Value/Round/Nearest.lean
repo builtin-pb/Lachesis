@@ -27,7 +27,7 @@ theorem Fmt.grid_rn (f : Fmt) (s : Bool) (n : Nat) {d : Nat} (hd : 0 < d) (q : �
   obtain ⟨L,hl,hi,lo,r,hr,he,-⟩ := f.grid s (Nat.pos_of_ne_zero hn) hd q
   exact ⟨L,hl,hi,lo,r,hr,by rw [ite_eq_right hn,he]⟩
 
-theorem Fmt.rn_fits (hf : f = f16 ∨ f = f32)
+theorem Fmt.rn_fits (hf : f = f16 ∨ f = bf16 ∨ f = f32)
     (hb : x ≤ (2*2^f.fracWidth-1) * 2^((f.exponentBias:ℤ)-f.fracWidth))
     (hl : 1-(f.exponentBias : ℤ) ≤ L) (hi : x < 2^(L+1))
     (lo : 1-(f.exponentBias : ℤ) < L → (2:ℝ)^L ≤ x)
@@ -36,7 +36,7 @@ theorem Fmt.rn_fits (hf : f = f16 ∨ f = f32)
       ((L+f.exponentBias-1)*2^f.fracWidth+r).toNat ≤ f.maxFin := by
   have hs := abs_le.mp hr
   have hplace : L ≤ f.exponentBias := by
-    have hpos : 0 < f.exponentBias := by rcases hf with rfl|rfl <;> decide
+    have hpos : 0 < f.exponentBias := by rcases hf with rfl|rfl|rfl <;> decide
     by_contra! h
     have h₁ : (2:ℝ)^((f.exponentBias:ℤ)+1) ≤ x :=
       (zpow_le_zpow_right₀ (by norm_num) h).trans (lo (by omega))
@@ -65,9 +65,12 @@ theorem Fmt.rn_fits (hf : f = f16 ∨ f = f32)
       have h := mul_le_mul_of_nonneg_right hb (by positivity : (0:ℝ) ≤ 2^((f.fracWidth:ℤ)-f.exponentBias))
       rw [mul_assoc,← zpow_add₀ two_ne_zero,sub_add_sub_cancel,sub_self,zpow_zero,mul_one] at h
       exact_mod_cast (by linarith : (r:ℝ) < 2*2^f.fracWidth)
-    rcases hf with rfl|rfl
+    rcases hf with rfl|rfl|rfl
     · simp only [show f16.exponentBias = 15 from rfl,show f16.fracWidth = 10 from rfl,
         show f16.maxFin = 31743 from rfl] at *
+      omega
+    · simp only [show bf16.exponentBias = 127 from rfl,show bf16.fracWidth = 7 from rfl,
+        show bf16.maxFin = 32639 from rfl] at *
       omega
     · simp only [show f32.exponentBias = 127 from rfl,show f32.fracWidth = 23 from rfl,
         show f32.maxFin = 2139095039 from rfl] at *
@@ -99,7 +102,7 @@ theorem num_abs (s : Bool) (n d : Nat) (q : ℤ) :
   rw [num_value,abs_mul,abs_of_nonneg (by positivity : (0:ℝ) ≤ (n:ℝ)/d * 2^q)]
   cases s <;> simp
 
-theorem Fmt.nearest (hf : f = f16 ∨ f = f32) (s : Bool) {n d : Nat} {q : ℤ} (hd : 0 < d)
+theorem Fmt.nearest (hf : f = f16 ∨ f = bf16 ∨ f = f32) (s : Bool) {n d : Nat} {q : ℤ} (hd : 0 < d)
     (hb : |((Ex.num s n d q).toRat : ℝ)| ≤ (2*2^f.fracWidth-1) * 2^((f.exponentBias:ℤ)-f.fracWidth)) :
     let y := ((Ex.num s n d q).toRat : ℝ)
     ∃ w, f.round .rn false false (.num s n d q) = some w ∧ (f.ex false w).fin = true ∧
@@ -112,7 +115,7 @@ theorem Fmt.nearest (hf : f = f16 ∨ f = f32) (s : Bool) {n d : Nat} {q : ℤ} 
   obtain ⟨hw,hv⟩ := Fmt.ex_place hf s hl hu hn hm
   refine ⟨_,?_,hw,?_,?_⟩
   · rw [Fmt.round,he,ite_eq_left hm]
-    simp [show f.low = 0 by rcases hf with rfl | rfl <;> rfl]
+    simp [show f.low = 0 by rcases hf with rfl|rfl|rfl <;> rfl]
   · rw [hv,num_abs,num_value,mul_assoc,← mul_sub,abs_mul]
     rw [show |if s then (-1:ℝ) else 1| = 1 by cases s <;> simp,one_mul]
     exact unscale _ _ hl lo hr
@@ -138,7 +141,7 @@ theorem f32_nearest (s : Bool) {n d : Nat} {q : ℤ} (hd : 0 < d)
     ∃ w, f32.round .rn false false (.num s n d q) = some w ∧ (f32.ex false w).fin = true ∧
       |((f32.ex false w).toRat : ℝ) - y| ≤ max (|y| / 2^24) (1/2^150) ∧
       (0 ≤ y → 0 ≤ ((f32.ex false w).toRat : ℝ)) := by
-  have h := Fmt.nearest (f := f32) (.inr rfl) s hd (n := n) (q := q) (hb.trans (by
+  have h := Fmt.nearest (f := f32) (.inr (.inr rfl)) s hd (n := n) (q := q) (hb.trans (by
     change (2:ℝ)^127 ≤ (2*2^23-1) * 2^(104:ℤ)
     norm_num))
   rw [show (2:ℝ)^(-(f32.exponentBias:ℤ)-f32.fracWidth) = 1/2^150 by
@@ -156,6 +159,19 @@ theorem f16_nearest (s : Bool) {n d : Nat} {q : ℤ} (hd : 0 < d)
     norm_num))
   rw [show (2:ℝ)^(-(f16.exponentBias:ℤ)-f16.fracWidth) = 1/2^25 by
     change (2:ℝ)^(-25:ℤ) = _; norm_num] at h
+  exact h
+
+theorem bf16_nearest (s : Bool) {n d : Nat} {q : ℤ} (hd : 0 < d)
+    (hb : |((Ex.num s n d q).toRat : ℝ)| ≤ 2^127) :
+    let y := ((Ex.num s n d q).toRat : ℝ)
+    ∃ w, bf16.round .rn false false (.num s n d q) = some w ∧ (bf16.ex false w).fin = true ∧
+      |((bf16.ex false w).toRat : ℝ) - y| ≤ max (|y| / 2^8) (1/2^134) ∧
+      (0 ≤ y → 0 ≤ ((bf16.ex false w).toRat : ℝ)) := by
+  have h := Fmt.nearest (f := bf16) (.inr (.inl rfl)) s hd (n := n) (q := q) (hb.trans (by
+    change (2:ℝ)^127 ≤ (2*2^7-1) * 2^(120:ℤ)
+    norm_num))
+  rw [show (2:ℝ)^(-(bf16.exponentBias:ℤ)-bf16.fracWidth) = 1/2^134 by
+    change (2:ℝ)^(-134:ℤ) = _; norm_num] at h
   exact h
 
 #print axioms f32_nearest

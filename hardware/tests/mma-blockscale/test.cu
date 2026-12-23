@@ -1,6 +1,8 @@
 // mma-blockscale: where a block-scaled tcgen05.mma reads its scale factors in Tensor Memory, and what it computes.
 // B300 (sm_103a). Four block-scaled forms, the production kernels':
-//   KIND 0: .kind::mxf8f6f4.block_scale (scale_vec::1X), E4M3 x E4M3, UE8M0 scales, K = 32 (DeepGEMM, paired M 256 N 128)
+//   KIND 0: .kind::mxf8f6f4.block_scale (scale_vec::1X), E4M3 x E4M3, UE8M0 scales, K = 32 (DeepGEMM, paired M 256 N 128);
+//           also with E2M1 for A, B or both, 16 elements packed in 8 bytes and 8 bytes of padding (S:42788-42815): A
+//           E2M1 and B E4M3 is DeepGEMM's Mega MoE (paired M 256, N up to 192, SF IDs 0,0 to 3,3)
 //   KIND 1: .kind::mxf4nvf4.block_scale.block16 (scale_vec::4X), E2M1 x E2M1, UE4M3 scales, K = 64 (FlashInfer NVFP4,
 //           paired M 256 N 256, spelled with .collector::a::discard, PTX's default, S:44262); also with UE8M0 scales
 //   KIND 2: .kind::mxf4.block_scale.block32 (scale_vec::2X), E2M1 x E2M1, UE8M0 scales, K = 64 (DeepGEMM's FP4 kernels:
@@ -268,14 +270,20 @@ struct Elem { const uint8_t* a; const uint8_t* b; uint8_t sa[4]; uint8_t sb[4]; 
 
 static Term cterm(uint32_t c) { Dec d = f32d(c); return Term{d.neg, d.sig, d.e, 23}; }
 
+enum { TY_E4M3 = 0, TY_E2M1 = 5 };                                     // mxf8f6f4's element types (Table 52, bits 7-12)
+
 // mxf8f6f4 (K 32, one scale pair): MMA-Sim's st_fdpa (F 25, e_zero -133) and alternatives.
 enum { F8_SIM, F8_F24, F8_F26, F8_TWOSTAGE, F8_EXACT, F8_NALT };
 static const char* f8_names[F8_NALT] = {"sim", "F24", "F26", "twostage", "exact"};
-static uint32_t f8_pred(const Elem& x, int v) {
+static Dec f8dec(int ty, uint8_t b) {   // three fraction bits either way
+  if (ty == TY_E4M3) return e4m3(b);
+  Dec d = e2m1(b); d.sig <<= 2; return d;
+}
+static uint32_t f8_pred(const Elem& x, int v, int af = TY_E4M3, int bf = TY_E4M3) {
   const int es = (int)x.sa[0] - 127 + (int)x.sb[0] - 127;
   std::vector<Term> ts;
   for (int k = 0; k < 32; ++k) {
-    Dec a = e4m3(x.a[k]), b = e4m3(x.b[k]);
+    Dec a = f8dec(af, x.a[k]), b = f8dec(bf, x.b[k]);
     ts.push_back(Term{a.neg != b.neg, (uint64_t)a.sig * b.sig, a.e + b.e + es, 6});
   }
   if (v == F8_TWOSTAGE) {   // the products' own window, scaled, then a second window with C
@@ -354,7 +362,9 @@ struct Cfg {
   const char* name;
   int kind, G, M, N, sfa, sfb, ida, idb, coll, st;
   const char* one;
+  int af, bf;   // mxf8f6f4's A and B types by Table 52's codes, 0 (E4M3) where not given
 };
+
 static const Cfg CFGS[] = {
   {"f8-1cta",      0, 1, 128, 128, 256, 268, 0, 0, 0, ST_UE8M0, nullptr},
   {"f8-1cta-id12", 0, 1, 128, 128, 256, 268, 1, 2, 0, ST_UE8M0, nullptr},
@@ -376,11 +386,25 @@ static const Cfg CFGS[] = {
   {"nvf4-b32-1cta",      3, 1, 128, 128, 264, 256, 0, 0, 0, ST_UE8M0, nullptr},
   {"nvf4-b32-1cta-id20", 3, 1, 128, 128, 264, 256, 2, 0, 0, ST_UE8M0, nullptr},
   {"nvf4-b16-ue8-1cta",  1, 1, 128, 128, 256, 264, 0, 0, 0, ST_UE8M0, nullptr},
+  // kind::mxf8f6f4 with E2M1 operands. DeepGEMM's Mega MoE: A E2M1, B E4M3, paired, idesc 0x10B00280 at N 192, SFA 8
+  // columns above SFB, SF IDs k, k for the four K steps of 32
+  {"fp4a-1cta",      0, 1, 128, 192, 264, 256, 0, 0, 0, ST_UE8M0, nullptr, TY_E2M1, TY_E4M3},
+  {"fp4a-1cta-id11", 0, 1, 128, 192, 264, 256, 1, 1, 0, ST_UE8M0, nullptr, TY_E2M1, TY_E4M3},
+  {"fp4a-1cta-id22", 0, 1, 128, 192, 264, 256, 2, 2, 0, ST_UE8M0, nullptr, TY_E2M1, TY_E4M3},
+  {"fp4a-1cta-id33", 0, 1, 128, 192, 264, 256, 3, 3, 0, ST_UE8M0, nullptr, TY_E2M1, TY_E4M3},
+  {"fp4a-pair",      0, 2, 256, 192, 264, 256, 0, 0, 0, ST_UE8M0, "fp4a-1cta", TY_E2M1, TY_E4M3},
+  {"fp4a-pair-id11", 0, 2, 256, 192, 264, 256, 1, 1, 0, ST_UE8M0, "fp4a-1cta-id11", TY_E2M1, TY_E4M3},
+  {"fp4a-pair-id22", 0, 2, 256, 192, 264, 256, 2, 2, 0, ST_UE8M0, "fp4a-1cta-id22", TY_E2M1, TY_E4M3},
+  {"fp4a-pair-id33", 0, 2, 256, 192, 264, 256, 3, 3, 0, ST_UE8M0, "fp4a-1cta-id33", TY_E2M1, TY_E4M3},
+  {"fp4b-1cta",      0, 1, 128, 192, 264, 256, 0, 0, 0, ST_UE8M0, nullptr, TY_E4M3, TY_E2M1},
+  {"fp4b-pair",      0, 2, 256, 192, 264, 256, 0, 0, 0, ST_UE8M0, "fp4b-1cta", TY_E4M3, TY_E2M1},
+  {"fp4ab-1cta",     0, 1, 128, 192, 264, 256, 0, 0, 0, ST_UE8M0, nullptr, TY_E2M1, TY_E2M1},
+  {"fp4ab-pair",     0, 2, 256, 192, 264, 256, 0, 0, 0, ST_UE8M0, "fp4ab-1cta", TY_E2M1, TY_E2M1},
 };
 
 static uint32_t idesc_of(const Cfg& c) {
   uint32_t d = ((uint32_t)c.idb << 4) | ((uint32_t)(c.N >> 3) << 17) | ((uint32_t)(c.M >> 7) << 27) | ((uint32_t)c.ida << 29);
-  if (c.kind == 0) d |= 1u << 23;                 // Table 52: E4M3 A and B (0), UE8M0 scales (bit 23)
+  if (c.kind == 0) d |= (1u << 23) | ((uint32_t)c.af << 7) | ((uint32_t)c.bf << 10);   // Table 52: the types, UE8M0 scales (bit 23)
   else d |= (1u << 7) | (1u << 10) | ((uint32_t)c.st << 23);   // Table 53: E2M1 A and B (1); bits 23-24 UE4M3 0, UE8M0 1
   return d;
 }
@@ -448,6 +472,14 @@ static void set_elem(uint8_t* row, int kind, int k, uint8_t v) {
   else if (k & 1) row[k / 2] = (row[k / 2] & 0x0F) | (uint8_t)(v << 4);
   else row[k / 2] = (row[k / 2] & 0xF0) | (v & 15);
 }
+// An mxf8f6f4 operand: E4M3 a byte an element; E2M1 packed 16 to a 16-byte granule, low half first, its last 8 bytes
+// padding (S:42788-42815, as T1576 found under kind::f8f6f4).
+static void set_f8(uint8_t* row, int ty, int k, uint8_t v) {
+  if (ty == TY_E4M3) row[k] = v; else set_elem(row + 16 * (k / 16), 1, k % 16, v);
+}
+static void set_op(uint8_t* row, const Cfg& c, int ty, int k, uint8_t v) {
+  if (c.kind == 0) set_f8(row, ty, k, v); else set_elem(row, c.kind, k, v);
+}
 static int K_of(const Cfg& c) { return c.kind == 0 ? 32 : 64; }
 static int NQ_of(const Cfg& c) { return c.kind == 0 ? 1 : c.kind == 1 ? 4 : 2; }   // scales per row: 1X, 4X, 2X
 static int BS_of(const Cfg& c) { return K_of(c) / NQ_of(c); }                     // elements per scale
@@ -467,7 +499,7 @@ static std::vector<int> cands(const Cfg& c) {
   return v;
 }
 static const char* const* names_of(const Cfg& c) { return c.kind == 0 ? f8_names : f4_names; }
-static uint32_t pred(const Cfg& c, const Elem& e, int v) { return c.kind == 0 ? f8_pred(e, v) : f4_pred(e, v, BS_of(c), c.st); }
+static uint32_t pred(const Cfg& c, const Elem& e, int v) { return c.kind == 0 ? f8_pred(e, v, c.af, c.bf) : f4_pred(e, v, BS_of(c), c.st); }
 
 static uint8_t* SFB8() { return (uint8_t*)hSFW.data(); }
 static void fill_sf(uint8_t v) { memset(hSFW.data(), v, hSFW.size() * 4); }
@@ -484,12 +516,13 @@ struct Found {                    // per perturbed byte
   Src s; std::vector<Hit> hits; int odd = 0;
 };
 
+static uint8_t one_f8(int ty) { return ty == TY_E4M3 ? 0x38 : 0x2; }   // 1.0
 static void baseline_ops(const Cfg& c) {
   memset(hA.data(), 0, hA.size()); memset(hB.data(), 0, hB.size());
   const int K = K_of(c);
   static const uint8_t f4v[4] = {0x1, 0x2, 0x4, 0x6};  // E2M1 0.5, 1, 2, 4
-  for (int i = 0; i < c.M; ++i) for (int k = 0; k < K; ++k) set_elem(&hA[arow(i)], c.kind, k, c.kind == 0 ? 0x38 : f4v[k / 16]);
-  for (int j = 0; j < c.N; ++j) for (int k = 0; k < K; ++k) set_elem(&hB[bcol(c, j)], c.kind, k, c.kind == 0 ? 0x38 : f4v[k / 16]);
+  for (int i = 0; i < c.M; ++i) for (int k = 0; k < K; ++k) set_op(&hA[arow(i)], c, c.af, k, c.kind == 0 ? one_f8(c.af) : f4v[k / 16]);
+  for (int j = 0; j < c.N; ++j) for (int k = 0; k < K; ++k) set_op(&hB[bcol(c, j)], c, c.bf, k, c.kind == 0 ? one_f8(c.bf) : f4v[k / 16]);
   for (auto& w : hDpre) w = SENT;
   fill_sf(neutral(c));
 }
@@ -637,8 +670,10 @@ static void gen(const Cfg& c, int camp, Prob& P) {
   P.acc = 1;
   if (c.kind == 0) {
     auto sc = [&](int lo, int hi) { for (auto& s : P.SA) s = (uint8_t)ri(lo, hi); for (auto& s : P.SB) s = (uint8_t)ri(lo, hi); };
-    for (auto& x : P.A) x = rand_e4m3();
-    for (auto& x : P.B) x = rand_e4m3();
+    auto code = [](int ty) { return ty == TY_E4M3 ? rand_e4m3() : (uint8_t)(nx() & 15); };
+    const uint8_t sa = c.af == TY_E4M3 ? 0x80 : 8, sb = c.bf == TY_E4M3 ? 0x80 : 8;   // sign bits
+    for (auto& x : P.A) x = code(c.af);
+    for (auto& x : P.B) x = code(c.bf);
     switch (camp) {
       case 0: sc(117, 137); P.acc = 0; break;
       case 1: sc(117, 137); for (auto& x : P.C) x = rand_f32(-20, 20); break;
@@ -646,15 +681,15 @@ static void gen(const Cfg& c, int camp, Prob& P) {
       case 3: sc(124, 130); for (auto& x : P.C) x = rand_f32(12, 24); break;
       case 4: sc(120, 134);
         for (int i = 0; i < P.M; ++i) for (int k = 1; k < 32; k += 2) if (k < 28) P.A[i * 32 + k] = P.A[i * 32 + k - 1];
-        for (int j = 0; j < P.N; ++j) for (int k = 1; k < 32; k += 2) if (k < 28) P.B[j * 32 + k] = P.B[j * 32 + k - 1] ^ 0x80;
-        for (int i = 0; i < P.M; ++i) for (int k = 28; k < 32; ++k) P.A[i * 32 + k] = (uint8_t)((nx() & 0x80) | ri(0, 0x20));
+        for (int j = 0; j < P.N; ++j) for (int k = 1; k < 32; k += 2) if (k < 28) P.B[j * 32 + k] = P.B[j * 32 + k - 1] ^ sb;
+        for (int i = 0; i < P.M; ++i) for (int k = 28; k < 32; ++k) P.A[i * 32 + k] = (uint8_t)((nx() & sa) | ri(0, c.af == TY_E4M3 ? 0x20 : 1));
         for (auto& x : P.C) x = (nx() & 1) ? 0u : rand_f32(-30, 0);
         break;
       case 5: sc(200, 254); for (auto& x : P.C) x = rand_f32(100, 127); break;
       case 6: sc(0, 40); for (auto& x : P.C) x = (nx() % 3 == 0) ? 0u : rand_f32(-150, -120); break;
       case 7: sc(107, 147);
-        for (auto& x : P.A) if (nx() & 1) x = (uint8_t)((nx() & 0x80) | (nx() & 7));
-        for (auto& x : P.B) if (nx() & 1) x = (uint8_t)((nx() & 0x80) | (nx() & 7));
+        for (auto& x : P.A) if (nx() & 1) x = (uint8_t)((nx() & sa) | (nx() & (c.af == TY_E4M3 ? 7 : 1)));
+        for (auto& x : P.B) if (nx() & 1) x = (uint8_t)((nx() & sb) | (nx() & (c.bf == TY_E4M3 ? 7 : 1)));
         for (auto& x : P.C) x = (nx() & 1) ? 0u : rand_f32(-14, -6);
         break;
       case 8: {
@@ -746,8 +781,11 @@ static void gen(const Cfg& c, int camp, Prob& P) {
 // table, the reading's layout, for tcgen05.cp.32x128b.warpx4). Unassigned bytes get random valid codes.
 static void materialize(const Cfg& c, const Prob& P, int r0, const Map& m, bool sfcp) {
   memset(hA.data(), 0, hA.size()); memset(hB.data(), 0, hB.size());
-  for (int i = 0; i < c.M; ++i) for (int k = 0; k < P.K; ++k) set_elem(&hA[arow(i)], c.kind, k, P.A[(r0 + i) * P.K + k]);
-  for (int j = 0; j < c.N; ++j) for (int k = 0; k < P.K; ++k) set_elem(&hB[bcol(c, j)], c.kind, k, P.B[j * P.K + k]);
+  // An E2M1 mxf8f6f4 operand's padding holds random bits, which must change nothing.
+  if (c.kind == 0 && c.af == TY_E2M1) for (auto& b : hA) b = (uint8_t)nx();
+  if (c.kind == 0 && c.bf == TY_E2M1) for (auto& b : hB) b = (uint8_t)nx();
+  for (int i = 0; i < c.M; ++i) for (int k = 0; k < P.K; ++k) set_op(&hA[arow(i)], c, c.af, k, P.A[(r0 + i) * P.K + k]);
+  for (int j = 0; j < c.N; ++j) for (int k = 0; k < P.K; ++k) set_op(&hB[bcol(c, j)], c, c.bf, k, P.B[j * P.K + k]);
   for (auto& w : hDpre) w = SENT;
   if (P.acc) for (int i = 0; i < c.M; ++i) for (int j = 0; j < c.N; ++j) hDpre[dcell(i, j)] = P.C[(r0 + i) * P.N + j];
   uint8_t* s = SFB8();
@@ -830,15 +868,15 @@ static std::vector<Edge> edges_e8(int bs) {
 static std::vector<Edge> edges_of(const Cfg& c) {
   const int kind = c.kind;
   if (kind != 0 && c.st == ST_UE8M0) return edges_e8(BS_of(c));
-  std::vector<std::pair<int, uint8_t>> ones, g0;
-  for (int k = 0; k < 32; ++k) ones.push_back({k, 0x38});   // E4M3 1.0
+  std::vector<std::pair<int, uint8_t>> ones, onesb, g0;
+  for (int k = 0; k < 32; ++k) { ones.push_back({k, one_f8(c.af)}); onesb.push_back({k, one_f8(c.bf)}); }   // 1.0
   for (int k = 0; k < 16; ++k) g0.push_back({k, 0x2});      // E2M1 1.0, first group
   if (kind == 0) return {
-    {"scales-add", ones, ones, {130}, {117}, 0},                  // 32 * 2^3 * 2^-10 = 0.25
-    {"window-F24", ones, ones, {125}, {124}, 0x49800000},         // 2^20 + 32 * 2^-5: F24 drops the products
-    {"window-F26", ones, ones, {125}, {123}, 0x49800000},         // 2^20 + 32 * 2^-6: F25 drops them, F26 keeps them
+    {"scales-add", ones, onesb, {130}, {117}, 0},                  // 32 * 2^3 * 2^-10 = 0.25
+    {"window-F24", ones, onesb, {125}, {124}, 0x49800000},         // 2^20 + 32 * 2^-5: F24 drops the products
+    {"window-F26", ones, onesb, {125}, {123}, 0x49800000},         // 2^20 + 32 * 2^-6: F25 drops them, F26 keeps them
     {"subnormal", {{0, 0x01}}, {{0, 0x01}}, {187}, {187}, 0},     // 2^-9 * 2^-9 * 2^60 * 2^60 = 2^102
-    {"nan-scale", ones, ones, {0xFF}, {127}, 0},                  // UE8M0 NaN
+    {"nan-scale", ones, onesb, {0xFF}, {127}, 0},                  // UE8M0 NaN
   };
   return {
     // group 0: 36 - 36 under scales 448 * 448 (exponent 16); group 1: 0.75 under 2^-9 * 2^-9: the cancelled group
@@ -965,6 +1003,13 @@ int main(int argc, char** argv) {
     for (int q = 0; q < 4; ++q) { f.sa[q] = 0x7F; f.sb[q] = 0x7F; } f.sa[0] = 0x81;
     ok = ok && f4_pred(f, F4_SIM, 32, ST_UE8M0) == fb(160.f) && f4_pred(f, F4_G32, 32, ST_UE8M0) == fb(160.f) &&
          f4_pred(f, F4_PERPROD, 32, ST_UE8M0) == fb(160.f) && f4_pred(f, F4_SIM, 16, ST_UE8M0) == fb(112.f);   // block16: 16 * 4 + 48
+    // E2M1 A by E4M3 B: 32 * (-1.5 * 3) = -144; and the smallest subnormals, 0.5 * 2^-9 at raw exponent 0 - 6 under scales
+    // 2^20: beside C = 1.5 * 2^-10 (bits below 14 - 25) the product 2^10 keeps C whole down to 2^-11
+    uint8_t a4[32], b8[32]; memset(a4, 0xB, 32); memset(b8, 0x44, 32);
+    Elem g; g.a = a4; g.b = b8; g.sa[0] = g.sb[0] = 127; g.c = 0;
+    ok = ok && f8_pred(g, F8_SIM, TY_E2M1, TY_E4M3) == fb(-144.f);
+    memset(a4, 0, 32); memset(b8, 0, 32); a4[0] = 1; b8[0] = 1; g.sa[0] = 147; g.c = fb(ldexpf(1.5f, -10));
+    ok = ok && f8_pred(g, F8_SIM, TY_E2M1, TY_E4M3) == fb(ldexpf(1.f, 10) + ldexpf(1.5f, -10));
     printf("PREDICTOR_SELFCHECK %s\n", ok ? "OK" : "FAIL");
     if (!ok) return 2;
   }

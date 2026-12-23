@@ -57,7 +57,7 @@ theorem Least.done (h : Least d f G D rank q) (ha : At f G t p k a) (hlt : rank 
   by_contra hn
   have hh := ha
   obtain ⟨_,_,_,_,hev⟩ := hh
-  obtain ⟨e,hw,he'⟩ := h.hang.2.2.2.1 a ⟨_,_,_,_,hev⟩ hn
+  obtain ⟨e,hw,he'⟩ := h.hang.held a ⟨_,_,_,_,hev⟩ hn
   rcases he' with rfl|hpo
   · exact hlt.not_ge (h.least _ hw)
   obtain ⟨u,p',k',he⟩ := At.of_thread f h.executes.upTo hw.thread
@@ -83,7 +83,7 @@ theorem Least.delta (h : Least d f G D rank q) (t : Thread ℓ) :
   obtain ⟨u,p,k,ha⟩ := At.of_thread f h.executes.upTo ht'
   have htu := Option.some.inj (ht.symm.trans ha.thread)
   subst u
-  obtain ⟨b,hw,hb⟩ := h.hang.2.2.2.1 e ht' hn
+  obtain ⟨b,hw,hb⟩ := h.hang.held e ht' hn
   rcases hb with rfl | hp
   · exact .inr ⟨_,_,_,ha,hw⟩
   obtain ⟨_,_,_,hb⟩ := At.of_thread f h.executes.upTo hw.thread

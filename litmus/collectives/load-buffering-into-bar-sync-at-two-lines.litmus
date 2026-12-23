@@ -1,0 +1,33 @@
+name The value a lane loads sends it to another bar.sync than its mate, whose later store would supply that value through another CTA
+records PTX S:26712-26716, S:26734-26737, S:7474-7477, S:7506-7533. D-UB. a check.
+status CO, ptxas 12.9, 13.0 and 13.3 for sm_80, sm_90a, sm_100a and sm_103a: the store stays after both barriers, which stay two; lanes at two aligned barriers hang or fault (hardware/index/collectives-aligned.md). No run of this program.
+note Lane 1 loads x and meets lane 0 at the first barrier when it reads 0, at the second when it reads 1. Lane 0 stores 1 to y after the barrier, and another CTA copies y to x. To read 1, lane 1 needs a store made after a barrier that waits for lane 1's arrival, which comes after its branch on the loaded value.
+note The model's D-UB stops a thread at a CTA barrier that fails. The same store after a failed ldmatrix, which orders no memory, still counts: memory/lb-relaxed-gpu-load-feeds-misaligned-ldmatrix-two-ctas.
+expect forbidden
+program clean
+grid 2
+block 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  bra M;
+  S:
+  ld.relaxed.gpu.global.u8 %r1, [x];
+  setp.eq.u32 %p0, %r1, 1;
+  @%p0 bra L;
+  M:
+  bar.sync 0;
+  mov.u32 %r2, %tid.x;
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 st.relaxed.gpu.global.u8 [y], 1;
+  exit;
+  L:
+  bar.sync 0;
+  exit;
+thread 0 1
+  bra S;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+reads 1 1
+values 0 1

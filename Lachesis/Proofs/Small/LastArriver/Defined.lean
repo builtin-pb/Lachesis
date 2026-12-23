@@ -131,7 +131,7 @@ theorem prog_a (f : List Loc → Val) (v : Val) {s : TState Reg} {rs : List (Ste
   obtain ⟨k, hpc⟩ : ∃ k, s.pc = k := ⟨_, rfl⟩
   rw [hpc] at hA hle h13 h15 h17 hhi
   interval_cases k
-  all_goals kprog hcode hpc (Picks f v) [KAnn, ann, Par, Regs, Arr, Exited, body, sregs, mid, pre, AtomUpd.of, Picks,
+  all_goals kprog hcode hpc (Picks f v) [KAnn, ann, Par, Regs, Arr, Exited, body, sregs, mid, pre, AtomOp.arity, AluOp.arity, Picks,
     atm]
 
 set_option maxHeartbeats 4000000 in
@@ -182,7 +182,7 @@ theorem prog_b (f : List Loc → Val) (v : Val) {s : TState Reg} {rs : List (Ste
     simp only [TState.num, TState.val, h18, h23, Option.getD_some] at hn
     simp [step, hf, Guard.eval, Instr.step, TState.val, AluOp.arity,
       Float.Arith.arity, hn, h18, h23]
-  all_goals kprog hcode hpc (Picks f v) [KAnn, ann, Par, Regs, Arr, Exited, body, sregs, mid, pre, AtomUpd.of, Picks,
+  all_goals kprog hcode hpc (Picks f v) [KAnn, ann, Par, Regs, Arr, Exited, body, sregs, mid, pre, AtomOp.arity, AluOp.arity, Picks,
     atm]
 
 /-- **Progress**: at every annotated state not exited a step is valid, its loads reading what `f` picks and its atom
@@ -331,7 +331,7 @@ theorem param_read (hL : ∀ th, Prog.Later (((launch G B D pin ppart pctr pout 
     (harg : arg < 2 ^ 64) : ∃ y, q = .num y ∧ y % 2 ^ 64 = arg := by
   have hD := KDecoded.is_of decoded hd
   have hsrc : ∀ w l, X.rf w l r → X.IsInit w := fun w l hrf => by
-    refine Warp.param_reads hD.paired (by simpa [hd, Except.toOption] using names) (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
+    refine Warp.param_reads (by simpa [hd, Except.toOption] using names) (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
     rw [hx.space]
     exact hsp l (by simpa [Exec.In, Exec.fp, Ev.fp, hr] using (hadm.wf.rf_wf w l r hrf).2.2.2)
   obtain ⟨y, hy1, hy2⟩ := load_of_inits hx.upTo hadm hr hinit hsrc

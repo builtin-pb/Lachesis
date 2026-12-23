@@ -45,7 +45,7 @@ private def witness :=
 theorem moved_unsafe : ¬moved.Safe := by
   have h : witness.base moved = true := by native_decide
   obtain ⟨ran,hr,hx⟩ := Witness.base_of h
-  have ha := (witness.ext moved).admitted (admitted_of _ (by native_decide))
+  have ha := (witness.ext h).admitted (admitted_of _ (by native_decide))
   obtain ⟨s,he,path⟩ := run_runs ran left
   have stop : (runIn (witness.tab moved) left).any
       (fun (rs,u) => !rs.isEmpty && !u.fault && u.pc == 4) = true := by native_decide

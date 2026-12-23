@@ -1,0 +1,24 @@
+diff --git a/include/cutlass/gemm/kernel/sm100_tile_scheduler.hpp b/include/cutlass/gemm/kernel/sm100_tile_scheduler.hpp
+--- a/include/cutlass/gemm/kernel/sm100_tile_scheduler.hpp
++++ b/include/cutlass/gemm/kernel/sm100_tile_scheduler.hpp
+@@ -420,6 +420,9 @@
+         "ld.shared.b128 clc_result, [%4];\n\t"
+         "clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 p1, clc_result;\n\t"
+         "selp.u32 %3, 1, 0, p1;\n\t"
++        "@!p1 mov.b32 %0, 0;\n\t"
++        "@!p1 mov.b32 %1, 0;\n\t"
++        "@!p1 mov.b32 %2, 0;\n\t"
+         "@p1 clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {%0, %1, %2, _}, clc_result;\n\t"
+         "}\n"
+         : "=r"(work_tile_info.M_idx), "=r"(work_tile_info.N_idx), "=r"(work_tile_info.L_idx), "=r"(valid)
+@@ -442,7 +445,9 @@
+     // Wait for clcID buffer to become empty with a flipped phase
+     clc_pipeline.producer_acquire(clc_pipe_producer_state);
+ 
+-    if (cute::elect_one_sync()) {
++    // The same lane publishes the CTA's earlier requests before each new one.
++    if (threadIdx.x % 32 == 0) {
++      asm volatile("fence.release.cta;" ::: "memory");
+       issue_clc_query(clc_pipe_producer_state, mbarrier_addr, clc_response_ptr_);
+     }
+ 

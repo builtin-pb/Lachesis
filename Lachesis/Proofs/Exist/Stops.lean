@@ -43,21 +43,6 @@ theorem po_done {a b : Node p.rs} (ha : p.full.po a b) (hb : p.done stop b) : p.
   simp only [done,h,h'] at hb ⊢
   omega
 
-theorem before {a b : Node p.rs} (ha : p.full.Enables a b) (hb : p.done stop b) : p.done stop a := by
-  rcases ha with ⟨_,h,_⟩ | h | ⟨⟨_,⟨⟨i,h,h'⟩,_⟩ | ⟨j,c,⟨hj,_⟩,hr⟩⟩,_⟩
-  · exact p.po_done stop h hb
-  · exact (p.unit_done stop h).mp hb
-  · exact (p.unit_done stop h).mpr ((p.unit_done stop h').mp hb)
-  · apply (p.unit_done stop hj).mpr
-    unfold TrackedByArm at hr
-    split at hr <;> try contradiction
-    · exact p.po_done stop (hr.2.po rfl) hb
-    · exact p.po_done stop (hr.2.1.po rfl) hb
-    all_goals try exact p.po_done stop hr.1 hb
-    rename_i i op he
-    have hi : p.full.issueOf b = some i := by simp [Exec.issueOf,he]
-    exact p.po_done stop hr.1 ((p.unit_done stop hi).mp hb)
-
 theorem performs : p.full.RestrictsTo (p.done stop) (p.part stop) := by
   apply Real.performs
   intro e i b hd he
@@ -91,9 +76,9 @@ theorem hang (ok : Answers (p.part stop)) (together : p.Together stop)
     (stopped : ∃ e, p.full.IsThread e ∧ ¬p.done stop e)
     (blocked : ∀ b, p.full.WaitsAt (p.done stop) b → p.fails stop b) :
     p.full.HangAt (p.done stop) := by
-  refine ⟨?_,fun _ _ hd hw => p.before stop hw hd,fun _ _ hd hu => (p.unit_done stop hu).mpr hd,
-    later,stopped,together,byRank (p.part stop) (p.rank ∘ Subtype.val),
-    p.performs stop,p.admit_part stop ok,blocked⟩
+  refine ⟨?_,all_held (fun _ _ hd h => p.po_done stop h hd) later,
+    fun _ _ hd hu => (p.unit_done stop hu).mpr hd,stopped,together,byRank (p.part stop) (p.rank ∘ Subtype.val),
+    p.performs stop,p.admit_part stop ok,fun b hb _ => blocked b hb⟩
   intro e he
   obtain ⟨l,he⟩ := Real.On.isInit he
   change e = _ at he

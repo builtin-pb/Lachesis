@@ -27,7 +27,7 @@ private theorem store_pairs {src dst : List Loc} {v : Val}
         ((ℓ.env d t.1 t.2).locate (.sp .shared) 1) = some src ∧
       (ps.filterMap Prod.fst).mapM (ℓ.allocLoc 1) = some dst ∧
       ∃ guard a b cs, d.body[(f.pos t n).pc]? = some (guard,
-        .cpBulk (.sp .global) (.sp .shared) a b (.tile cs) none none false) := by
+        .cpBulk (.sp .global) (.sp .shared) a b (.tile [cs]) none none false) := by
   obtain ⟨s,l,pc,c,base,x,x',hs,hi,_,hm,hpos,hpc,hf,hseen,hvld,_⟩ :=
     (H.book.check Cut.Labels.matrix).step he
   have hsite := hpos.symm.trans hp
@@ -80,7 +80,7 @@ theorem store (t : Thread ℓ) (hi : i < passes ℓ t.1) (hg : g < 2) (hu : u < 
         ((ℓ.env d s.1 s.2).locate (.sp .shared) 1) = some src ∧
       (ps.filterMap Prod.fst).mapM (ℓ.allocLoc 1) = some dst ∧
       ∃ guard a b cs, d.body[(f.pos s n).pc]? = some (guard,
-        .cpBulk (.sp .global) (.sp .shared) a b (.tile cs) none none false) := by
+        .cpBulk (.sp .global) (.sp .shared) a b (.tile [cs]) none none false) := by
   obtain ⟨x,hx,hx'⟩ := H.matrix.of_cta t (13*32) (by decide)
   obtain ⟨s,⟨hc,hs,hw⟩,-⟩ := f.unique x
   have hc := hc.trans hx

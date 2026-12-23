@@ -60,7 +60,7 @@ theorem Part.located (hg : a.half < 2) (hj : a.j < 8)
     · simp [dest,rectangle,Mma.cells_of_masks hw,Mma.dRow,hm,hn,List.map_flatMap,Function.comp_def]
     · rintro ⟨r,n⟩ hp
       simpa [Mma.dRow,hm] using (Mma.mem_cells.1 hp).1
-  refine ⟨hok, ?_, hdst, mmaReads_at ?_ (by unfold op; split <;> rfl) ?_ ?_ hdst (dest_ne c _)⟩
+  refine ⟨hok, ?_, hdst, mmaReads_at ?_ (by unfold op; split <;> rfl) (by unfold op; split <;> rfl) ?_ ?_ hdst (dest_ne c _)⟩
   · change ((a.op B i z).arith ℓ.arch).isSome
     rwa [hc.arch]
   · change (ℓ.clusters).rank c * PTX.ctaSharedWindow = 0

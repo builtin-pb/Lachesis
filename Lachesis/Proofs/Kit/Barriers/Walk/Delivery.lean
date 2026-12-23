@@ -63,7 +63,7 @@ variable {E : Type} {ℓ : KLaunch} {d : KDecoded} {stride : Nat}
 
 /-- Parameter values come from the issued records. Only the load itself
 needs to be in the ordinary part of the lane's tape. -/
-theorem parameter_prefix (unpaired : d.paired = false) (ha : ℓ.Admits d) (slots : Warp.slots stride d)
+theorem parameter_prefix (ha : ℓ.Admits d) (slots : Warp.slots stride d)
     (names : (d.V.vars.map (·.name)).Nodup) (clean : d.body.all (fun gi => !Warp.writesParam gi.2))
     (sub : runs t <+: issued t)
     (hl : ∀ u, Prog.Later ((ℓ.prog d).env u) ((ℓ.prog d).env u).start (issued u))
@@ -79,7 +79,7 @@ theorem parameter_prefix (unpaired : d.paired = false) (ha : ℓ.Admits d) (slot
   have same : (issued t)[n]? = (runs t)[n]? := by
     obtain ⟨_,eq⟩ := sub
     rw [←eq,List.getElem?_append_left lt]
-  have params := Warp.param_step unpaired ha names clean hl hx adm (same.trans recd) valid
+  have params := Warp.param_step ha names clean hl hx adm (same.trans recd) valid
     (fun _ _ _ _ _ _ j _ _ _ ev => done j _ ev)
   obtain ⟨cs,step⟩ := took line onGuard ((tape t).fault_free lt) valid
   obtain ⟨len,hg⟩ := Warp.slot_load slots ha names params line step
@@ -91,7 +91,7 @@ theorem parameter_prefix (unpaired : d.paired = false) (ha : ℓ.Admits d) (slot
   have he := hg i _ (List.getElem?_eq_getElem (by simpa using hi' : i < cs.length))
   simpa [List.get_eq_getElem] using he.symm
 
-theorem parameter_at (unpaired : d.paired = false) (ha : ℓ.Admits d) (slots : Warp.slots stride d)
+theorem parameter_at (ha : ℓ.Admits d) (slots : Warp.slots stride d)
     (names : (d.V.vars.map (·.name)).Nodup) (clean : d.body.all (fun gi => !Warp.writesParam gi.2))
     (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).ExecutesUpTo runs G) (adm : G.Admitted)
     (loads : LoadedPrefix G tape limit) (le : limit t ≤ (runs t).length) (lt : n < limit t)
@@ -100,7 +100,7 @@ theorem parameter_at (unpaired : d.paired = false) (ha : ℓ.Admits d) (slots : 
     (v : Valuation) :
     Results (valuation ℓ stride v) ((tape t).st n) ((tape t).st (n+1)) ds
       ((List.range ds.length).map fun j => some (parameter addr j k)) :=
-  parameter_prefix (tape := tape) (t := t) unpaired ha slots names clean (List.prefix_refl _)
+  parameter_prefix (tape := tape) (t := t) ha slots names clean (List.prefix_refl _)
     hr.later hx adm (lt.trans_le le) (loads lt line) line onGuard v
 
 end
@@ -143,7 +143,7 @@ theorem answers (h : Blocks s d ℓ name last)
   refine ⟨returnAt atJ (live.earlier lt).2 line site active onGuard,?_,?_⟩
   · rintro x ds k rfl
     rw [args,value]
-    exact parameter_at h.unpaired ha slots names clean hr hx adm loads le lt' line onGuard ctx
+    exact parameter_at ha slots names clean hr hx adm loads le lt' line onGuard ctx
   rintro l hi src x y rfl found
   obtain rfl := pairs line
   have pair := R.vector (t := t) hist loads le lt' line

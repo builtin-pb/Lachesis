@@ -330,8 +330,8 @@ theorem cause_st1_ld {s1 ld : E} (hs1 : name s1 = .own 0 3 0 0) (hld : name ld =
     · exact (hm (.inl hrd)).elim
   refine LemSync.mb_handoff (A := {arr}) h ?_ eini ?_ ?_ ?_ (by simp) ?_ ew
     (fun l => by simp [Exec.In, Exec.fp, Ev.fp, ew, eini]) (by simp [Exec.acq, ew, Op.acq, Exec.acc?])
-    (Finset.mem_singleton_self arr) ⟨Prog.po_own hro es1 earr (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, es1, earr]⟩
-    ⟨Prog.po_own hro ew eld (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, ew, eld]⟩ (proxy_own es1)
+    (Finset.mem_singleton_self arr) (.of (Prog.po_own hro es1 earr (.inl (by decide))) (by simp [Exec.tcgen05, Exec.tcAfterFence, es1, earr]))
+    (.of (Prog.po_own hro ew eld (.inl (by decide))) (by simp [Exec.tcgen05, Exec.tcAfterFence, ew, eld])) (proxy_own es1)
     (proxy_own eld)
   · rintro w' hw' ⟨l, hl, hli⟩
     have hl8 : l ∈ bar8 := by simpa [Exec.In, Exec.fp, Ev.fp, eini] using hli
@@ -344,8 +344,8 @@ theorem cause_st1_ld {s1 ld : E} (hs1 : name s1 = .own 0 3 0 0) (hld : name ld =
     · simp [bar8] at hl8
   · intro b hrd hf hbi
     rcases hacc b hrd hf hbi with h3 | h3 | h3 <;> have eb := Prog.ev_own hn h3 rfl <;> first
-      | exact h.base_cause (CausalPo.base ⟨Prog.po_own hro eini eb (.inl (by decide)),
-          by simp [Exec.tcgen05, Exec.tcAfterFence, eini, eb]⟩) (proxy_own eini) (proxy_own eb)
+      | exact h.base_cause (CausalPo.base (.of (Prog.po_own hro eini eb (.inl (by decide)))
+          (by simp [Exec.tcgen05, Exec.tcAfterFence, eini, eb]))) (proxy_own eini) (proxy_own eb)
       | exact barrier_cause hn hinj hcov hro h eini (by decide) eb (by decide) (by simp [Exec.tcgen05, eini])
           (by simp [Exec.tcgen05, eb])
   · intro a ha
@@ -359,7 +359,7 @@ theorem cause_st1_ld {s1 ld : E} (hs1 : name s1 = .own 0 3 0 0) (hld : name ld =
     rw [Finset.mem_singleton.1 ha]; simp [Exec.rel, earr, Op.rel, Exec.acc?]
 
 theorem race_free : ¬G.Race := by
-  rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, hu, hat, hab, hba⟩
+  rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, hu, hat, hab, hba, -⟩
   have hne := Exec.ne_of_conflict ia hu hat
   rcases touch hn ia hla with ⟨hl, ha⟩ | ⟨hl, ha⟩ | ⟨hfa, ha⟩ | ⟨hfa, ha⟩ | ⟨hma, -⟩
   · rcases touch hn ib hlb with ⟨-, hb⟩ | ⟨hl', -⟩ | ⟨hfb, -⟩ | ⟨hfb, -⟩ | ⟨hmb, -⟩
@@ -433,8 +433,8 @@ theorem load_value (hsp : G.space = P.space) : v = .num 0x0101010101010101 := by
       rcases writer_of hn hw' hl' with hi | ⟨-, h3 | h3⟩ | ⟨hb, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩
       · exact (hwi hi).elim
       · obtain rfl := hinj (h3.trans hs0.symm)
-        exact .inl (h.base_cause (CausalPo.base ⟨Prog.po_own hro es0 es1
-          (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, es0, es1]⟩) (proxy_own es0) (proxy_own es1))
+        exact .inl (h.base_cause (CausalPo.base (.of (Prog.po_own hro es0 es1
+          (.inl (by decide))) (by simp [Exec.tcgen05, Exec.tcAfterFence, es0, es1]))) (proxy_own es0) (proxy_own es1))
       · exact (hw1 (hinj (h3.trans hs1.symm))).elim
       · exact (data_bar hl8 hb).elim
       · simp [data8] at hl8

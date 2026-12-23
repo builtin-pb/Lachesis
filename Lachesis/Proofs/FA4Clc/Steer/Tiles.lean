@@ -22,7 +22,9 @@ theorem supplied {ℓ : KLaunch} {d : KDecoded}
   have map : FA4.mapAt ℓ d i = some m := hm
   refine ⟨m,by simpa [FA4.mapAt,hp] using map,?_,?_⟩
   · obtain ⟨a,b,c,e,he,h1,h2,h3,h4,h5,h6,h7,h8,h9⟩ := tile.axes
-    simp [Tiles.Layout.Packed,boxes,he,h1,h2,h3,h4,h5,h6,h7,h8,h9,tile.2.2]
+    have pack := fun ok : m.Ok => ok.pack_one (a := a) (by rw [he]; rfl)
+      (ok.unpadded (a := a) (by rw [he]; rfl) (by simp [h1,h2])) (by simp [h1])
+    simpa [Tiles.Layout.Packed,boxes,he,h1,h2,h3,h4,h5,h6,h7,h8,h9,tile.2.2] using pack
   intro cs sh ps hps q hq n eq
   have ok := inputs i hi m hm n ⟨cs,sh,ps,q,hps,hq,eq⟩
   cases s : ℓ.allocLoc 1 n

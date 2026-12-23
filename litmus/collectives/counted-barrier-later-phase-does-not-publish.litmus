@@ -2,7 +2,7 @@ name A store before one phase of barrier 1, relayed by a relaxed flag, against a
 records T1468, T1484 (rows rq_*); hardware/index/collectives.md
 status HW0 cal. for the nearest shape (barrier-arrive-round-a-relayed-flag-to-round-b-load: two warps a phase, a third raising the flag); these lines themselves not run
 note One listed lane per warp. Each warp fills a 64-count phase with a nonblocking arrival and a synchronizing one (duplicate warp credits, T895). The relaxed flag delays the second phase and publishes nothing.
-note PTX: an arrival "synchronizes with a bar{.cta}.sync or bar{.cta}.red operation executed on the same barrier" (S:7273-7274), naming no phase, where S:26709-26716 performs a thread's prior accesses for the threads of the barrier it completes and then reinitializes it. Read per phase, x is raced; read as written, it is published. No GPU run shows the stale value, so the model takes the simpler reading (D-BAR, approved) and calls the program clean; this test expected `bad` until then.
+note PTX: an arrival "synchronizes with a bar{.cta}.sync or bar{.cta}.red operation executed on the same barrier" (S:7273-7274), naming no phase, where S:26709-26716 performs a thread's prior accesses for the threads of the barrier it completes and then reinitializes it. Read per phase, x is raced; read as written, it is published. No GPU run shows the stale value, so the model takes the simpler reading (D-OBJ, approved) and calls the program clean; this test expected `bad` until then.
 expect unseen
 block 33
 decl .global .u32 x;

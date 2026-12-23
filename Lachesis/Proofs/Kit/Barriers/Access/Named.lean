@@ -1,5 +1,6 @@
 import Proofs.Kit.Barriers.Access.Physical
 import Proofs.Kit.Barriers.Trace.Footprints
+import Proofs.Kit.Loops
 
 /-!
 # A CTA's named words need no data-layout assumptions
@@ -54,17 +55,13 @@ private theorem redirect {e : Env Reg Loc} {s : TState Reg} {i : Instr Reg} {z :
       ∃ addr n wait, i = .bar addr n wait := by
   cases i <;> try (left; rfl)
   case bar => exact .inr ⟨_,_,_,rfl⟩
-  left
-  have eq (body : LoopBody Reg) (s : TState Reg) :
-      runBody {e with bar := fun _ => e.meet 0} s body = runBody e s body := by
-    induction body generalizing s with
-    | nil => rfl
-    | cons a tail ih =>
-      rcases a with ⟨o,d,src⟩
-      simp only [runBody,ih]
-      rfl
-  simp only [Instr.step,iter,eq]
-  rfl
+  all_goals
+    left
+    have val : TState.val (R := Reg) {e with bar := fun _ => e.meet 0} = TState.val e := by
+      funext s x; cases x <;> rfl
+    have bytes : Env.bytes (R := Reg) {e with bar := fun _ => e.meet 0} = Env.bytes e := rfl
+    simp only [Instr.step,iter,val,Cond.loop_congr val,bytes]
+    try rfl
 
 /-- Invert the own and unit records even when the meeting failed.
 This proof doesn't need alignment, full warps, or the thread's path. -/
@@ -83,9 +80,11 @@ theorem named_record (unpaired : d.paired = false) {s s' : TState Reg} {r : Step
   next g i hc =>
     rcases post_of_step hv with ⟨_,z,h⟩ | ⟨_,rfl,_⟩
     · rcases redirect (e := e) (s := s) (z := z) with eq | ⟨addr,n,wait,rfl⟩
-      · have hf := instr_fp (env := {e with bar := fun _ => e.meet 0}) (env_pair unpaired t) (eq.trans h)
+      · have hf := instr_fp (env := {e with bar := fun _ => e.meet 0}) (eq.trans h)
         have miss : ∀ wr, ¬Placed {e with bar := fun _ => e.meet 0} i wr (.bar c b) := by
-          rintro wr (⟨_,_,_,hit,_⟩|⟨_,he⟩|⟨_,he⟩|he|he)
+          rintro wr (⟨_,_,_,hit,_⟩|⟨_,he⟩|⟨_,he⟩|he|he|⟨_,peer,_⟩)
+          rotate_right
+          · cases peer.symm.trans (env_pair unpaired t)
           · cases located (ℓ := ℓ) (d := d) (t := t) hit
           · simp [e,env_meet] at he
           · simp [e,env_round] at he

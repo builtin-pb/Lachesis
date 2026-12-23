@@ -1,0 +1,21 @@
+name Empty committed bulk groups count: .read 1 after a group of bulk stores and one empty bulk group reports the stores' source reads, and a proxy fence then orders an overwrite after them
+records T912; hardware/index/async-transfers.md:14; PTX S:23033-23043, S:23078-23081, S:23095-23100, S:27078-27106; hardware/ledger/orders-async.md ac7
+status PTX (the committed-ordinal rule)
+note bulk-wait-group-read-1-after-empty-group-covers-store-reads (T912's program) with fence.proxy.async.shared::cta after the wait, where PTX needs it (S:20837-20843); not run in this spelling. The empty group puts the stores' group outside the newest one, so .read 1 reports its reads: were the empty group not counted, the read and the overwrite would race. Outcome: the stored copy holds the overwrite's 2.
+expect forbidden
+program clean
+decl .global .align 16 .b8 out[16];
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 1;
+  fence.proxy.async.shared::cta;
+  mov.u32 %r0, 2;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  cp.async.bulk.wait_group 0;
+final out = 2

@@ -209,7 +209,7 @@ open Lachesis.Front
 is safe and has a complete admitted execution. `claim_within`, `Out.attention` and `Out.host_attention` add the bound. -/
 theorem claim : KernelClaim text Contract := by
   obtain ⟨d,hd,all⟩ := Out.attention
-  exact ⟨d,hd,⟨two,(contract_sat hd).1⟩,fun ℓ hc => ⟨(all ℓ hc).1,Out.Proof.realizable hd hc⟩⟩
+  exact ⟨d,hd,KDecoded.unfused_of (by native_decide) hd,⟨two,(contract_sat hd).1⟩,fun ℓ hc => ⟨(all ℓ hc).1,Out.Proof.realizable hd hc⟩⟩
 
 /-- **FA4's claim and its bound**: `claim`, and at every launch the contract admits, under `Shape` and `Values` every
 complete admitted execution is `Within` the bound (`Out.attention`). -/

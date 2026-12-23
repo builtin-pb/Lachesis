@@ -1,0 +1,11 @@
+--- a/cub/warp/specializations/warp_reduce_shfl.cuh
++++ b/cub/warp/specializations/warp_reduce_shfl.cuh
+@@ -208,7 +208,7 @@
+       "  .reg .f32 r0;"
+       "  .reg .pred p;"
+       "  shfl.sync.down.b32 r0|p, %1, %2, %3, %5;"
+-      "  @p add.f32 r0, r0, %4;"
++      "  @p add.rn.f32 r0, r0, %4;"
+       "  mov.f32 %0, r0;"
+       "}"
+       : "=f"(output)

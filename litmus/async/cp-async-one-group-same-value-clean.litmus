@@ -1,0 +1,13 @@
+name Two cp.async of one group copy one word holding 1 to one destination: undefined by PTX, no race under D-SAME
+records PTX S:20981-20991, S:7116-7119
+status PTX undefined (S:20989-20991); D-SAME excuses it
+note PTX orders no two cp.async of one cp.async-group and calls two of them copying to one location undefined behavior, whatever they copy (S:20989-20991). These two write one number, 1, over the same four bytes, so D-SAME excuses the pair: no race, and the program is clean. Its twin async/cp-async-one-group-two-values-races, whose copies write 1 and 2, still races.
+expect unseen
+program clean
+decl .global .align 4 .u32 src0 = 1;
+local .shared .align 4 .u32 dst;
+thread 0 0
+  cp.async.ca.shared::cta.global [dst], [src0], 4;
+  cp.async.ca.shared::cta.global [dst], [src0], 4;
+  cp.async.commit_group;
+  cp.async.wait_group 0;

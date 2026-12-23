@@ -39,14 +39,14 @@ set_option maxHeartbeats 5000000 in
 def instruction : Nat → Flow.Line := routerInstructions%
 
 theorem code_eq {d : KDecoded} (hd : decodeKernelText text = .ok d) :
-    d.body = (List.range 691).map instruction := by
+    d.body = (List.range 692).map instruction := by
   have h : (decodeKernelText text).toOption.map (·.body) =
-      some ((List.range 691).map instruction) := by native_decide
+      some ((List.range 692).map instruction) := by native_decide
   rw [hd] at h
   exact Option.some.inj h
 
 theorem Challenge.fetch {ℓ : KLaunch} {d : KDecoded} (y : Challenge ℓ d) {pc : Nat} {l : Flow.Line}
-    (hp : pc < 691) (hl : instruction pc = l) : y.env.code[pc]? = some l := by
+    (hp : pc < 692) (hl : instruction pc = l) : y.env.code[pc]? = some l := by
   change d.body[pc]? = _
   rw [code_eq y.hd,List.getElem?_map,List.getElem?_range hp,Option.map_some,hl]
 

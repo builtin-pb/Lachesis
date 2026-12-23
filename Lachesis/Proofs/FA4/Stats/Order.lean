@@ -29,8 +29,7 @@ theorem Hit.plain (h : D.Hit f G t b wr e) :
 
 private theorem Hit.cause (h : D.Hit f G t b wr e) (h' : D.Hit f G t' b' wr' x)
     (hne : e ≠ x) (hp : G.BasePath e x) : G.Cause e x :=
-  .inl ⟨hne,.inl ⟨⟨e,x,.refl,.refl,.single hp⟩,
-    h.plain.2.trans h'.plain.2.symm,.inl h.plain.2⟩⟩
+  hp.reach.cause hne h.plain.2 h'.plain.2
 
 /-- What the barrier proofs for the two kernels supply. The last two
 conditions cover publication by a producer and return by a consumer.

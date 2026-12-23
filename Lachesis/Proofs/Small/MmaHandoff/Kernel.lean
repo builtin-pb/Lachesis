@@ -199,7 +199,7 @@ def grant (env : Env Reg Loc) (b : Nat) (v u : Val) (cs : List Loc) (w : Val) : 
 
 def alloc (env : Env Reg Loc) (t : Nat) (i : Offers) (u0 w0 : Val) (b : Nat) (v u : Val) (cs : List Loc) (w w' : Val) :
     StepOut Loc :=
-  ⟨sync env 0 3 32 i u0 w0 ++ ((if t = 0 then grant env b v u cs w else []) ++
+  ⟨sync env 0 3 (Nat.pair 32 1160) i u0 w0 ++ ((if t = 0 then grant env b v u cs w else []) ++
     [[.acc ⟨[env.meet 0], .read .weak (.wait (.reached (env.peers + 1))) w'⟩]]), []⟩
 
 /-- The free: warp 0's rendezvous (its meeting 5), offering `nCols` 32 with the address `a` (`Step.tcStep`); lane 0 also
@@ -237,7 +237,7 @@ def tld (env : Env Reg Loc) (a : Nat) (i : Offers) (u0 w0 : Val) (ls : List Loc)
 def tldBad (env : Env Reg Loc) (a : Nat) (i : Offers) (ls : List Loc) (x : Val) (m : Nat) : StepOut Loc :=
   ⟨[[.issue .tcLd], [.meet (env.meet 2) { site := 18, arg := a } i]], [tldU ls x m]⟩
 
-def twt (env : Env Reg Loc) (i : Offers) (u0 w0 : Val) : StepOut Loc := ⟨sync env 3 19 0 i u0 w0 ++ [[.asyncWait .tcLd]], []⟩
+def twt (env : Env Reg Loc) (i : Offers) (u0 w0 : Val) : StepOut Loc := ⟨sync env 3 19 0 i u0 w0 ++ [[.asyncWait (.tc false)]], []⟩
 
 /-- The commit: its issue, its unit's arrive-on of `full`, having read `w`. -/
 def commit (w : Val) : StepOut Loc := ⟨[[.issue .commit]], [[.signal full8 (.mb 1 0) w]]⟩
@@ -302,7 +302,7 @@ theorem ws_lt {env : Env Reg Loc} {a : Nat} {rd : List (List Loc × AsyncOperand
 /-- The MMA's record: its issue; its unit's reads, one per operand, and its one write of D's cells, the words packed
 32 bits a cell. -/
 def mmaR (a : Nat) (rd : List (List Loc × AsyncOperand)) (ds : List Loc) (vs : List Val) (ws : List Nat) : StepOut Loc :=
-  ⟨[[.issue (.mma (a % 2 ^ 32) (128, 8) [])]],
+  ⟨[[.issue (.mma (a % 2 ^ 32) (128, 8))]],
     [(rd.zip vs).map (fun ((fp, op), v) => ⟨fp, .read .weak (.feed op) v⟩) ++
       if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩
 
@@ -331,7 +331,7 @@ def ann (env : Env Reg Loc) (t : Nat) : Nat → TState Reg → List (StepOut Loc
   | 2, s, rs => s.fault = false ∧ s.meets = 0 ∧ rs = [e, e] ∧ s.regs 1 = some t ∧ s.regs 2 = some (gt t)
   | 3, s, rs => t < 32 ∧ s.meets = 0 ∧ s.regs 1 = some t ∧ s.regs 2 = some (gt t) ∧
       ((s.fault = false ∧ rs = [e, e, e]) ∨
-       (s.fault = true ∧ ∃ i, (i.all (·.site == 3) && ArgOk 32 i) = false ∧ rs = [e, e, e, met1 env 0 3 32 i]))
+       (s.fault = true ∧ ∃ i, (i.all (·.site == 3) && ArgOk (Nat.pair 32 1160) i) = false ∧ rs = [e, e, e, met1 env 0 3 (Nat.pair 32 1160) i]))
   | 4, s, rs => s.fault = false ∧ t < 32 ∧ s.meets = 1 ∧ s.regs 1 = some t ∧ s.regs 2 = some (gt t) ∧ A4 env t rs
   | 5, s, rs => s.fault = false ∧ t < 32 ∧ s.meets = 1 ∧ s.regs 1 = some t ∧ s.regs 2 = some (gt t) ∧
       ∃ rs0 q n, A4 env t rs0 ∧ Loaded 4 q n ∧ s.regs 3 = some n ∧ rs = rs0 ++ [ld q4 q]
@@ -537,7 +537,7 @@ theorem step39 : Step env (vals (.tid .x)) 39 := by
   refine ⟨⟨by simp [TState.adv, hpc], ?_⟩, by simp [μ, TState.adv, hpc, hf0]⟩
   simp only [ann, TState.adv, hpc, hf0, hm, h32, true_and]
   exact ⟨a, rs0, rd, ds, vs, ws, h32 ▸ hB, ⟨hok, f, hf, hrd, hds, hl1, hl2, hws⟩,
-    by simp only [mmaR, xOf_d, xOf_m, xOf_n, show (xOf a).feeds = [] from rfl, List.append_assoc, List.cons_append,
+    by simp only [mmaR, xOf_d, xOf_m, xOf_n, List.append_assoc, List.cons_append,
       List.nil_append]⟩
 
 set_option maxHeartbeats 1000000 in

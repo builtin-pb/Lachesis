@@ -1,0 +1,190 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+
+== 13.3.73/g_geom.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=15
+total rank=0 launches=3549 trials=268929024 refills=268666398 cells=4406133129216 wrong=0
+total rank=1 launches=3549 trials=268929024 refills=268666398 cells=4406133129216 wrong=0
+same_sm=0 ns_per_trial=3745.2
+row_exit=0
+
+== 13.3.73/g_stale.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=723 trials=54786048 refills=54732546 cells=897614610432 wrong=673210957824
+total rank=1 launches=723 trials=54786048 refills=54732546 cells=897614610432 wrong=673210957824
+same_sm=0 ns_per_trial=5007.1
+log rank=0 both_operands: half0 8988336 of 27393024, half1 8988336 of 27393024; phases 1-2: toward_prev=36809376 toward_next=0; f_next histogram <0, 0-1 by tenths, =1, >1: 36809376 0 0 0 0 0 0 0 0 0 0 17976672 0
+log rank=1 both_operands: half0 8988336 of 27393024, half1 8988336 of 27393024; phases 1-2: toward_prev=36809376 toward_next=0; f_next histogram <0, 0-1 by tenths, =1, >1: 36809376 0 0 0 0 0 0 0 0 0 0 17976672 0
+log phase=1 rank=1 half=1 expected=10240 value=2048 chunks=9416352
+log phase=1 rank=1 half=0 expected=7680 value=1024 chunks=9416352
+log phase=1 rank=0 half=1 expected=6144 value=1024 chunks=9416352
+log phase=1 rank=0 half=0 expected=4608 value=512 chunks=9416352
+log phase=3 rank=1 half=1 expected=129536 value=2048 chunks=8988336
+log phase=3 rank=1 half=0 expected=105984 value=1024 chunks=8988336
+row_exit=0
+
+== 13.3.73/q_kernel.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=75
+total rank=0 launches=21641 trials=1639868416 refills=1638266982 cells=26867604127744 wrong=0
+total rank=1 launches=21641 trials=1639868416 refills=1638266982 cells=26867604127744 wrong=0
+same_sm=0 ns_per_trial=2985.1
+row_exit=0
+
+== 13.3.73/q_weak.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=75
+total rank=0 launches=21742 trials=1647521792 refills=1645912884 cells=26992997040128 wrong=0
+total rank=1 launches=21742 trials=1647521792 refills=1645912884 cells=26992997040128 wrong=0
+same_sm=0 ns_per_trial=2964.6
+row_exit=0
+
+== 13.3.73/q_kernel_128.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=128 seconds=20
+total rank=0 launches=2967 trials=224827392 refills=224607834 cells=3683571990528 wrong=0
+total rank=1 launches=2967 trials=224827392 refills=224607834 cells=3683571990528 wrong=0
+same_sm=0 ns_per_trial=6231.8
+row_exit=0
+
+== 13.3.73/q_weak_128.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=128 seconds=20
+total rank=0 launches=2942 trials=222932992 refills=222715284 cells=3652534140928 wrong=0
+total rank=1 launches=2942 trials=222932992 refills=222715284 cells=3652534140928 wrong=0
+same_sm=0 ns_per_trial=6208.2
+row_exit=0
+
+== 13.3.73/c_issue.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=12
+total rank=0 launches=649 trials=49178624 refills=49130598 cells=805742575616 wrong=804955717632
+total rank=1 launches=649 trials=49178624 refills=49130598 cells=805742575616 wrong=804955717632
+same_sm=0 ns_per_trial=4673.7
+log rank=0 both_operands: half0 6146514 of 24589312, half1 211184 of 24589312; phases 1-2: toward_prev=0 toward_next=24589312; f_next histogram <0, 0-1 by tenths, =1, >1: 0 0 7 139542 45513417 3525658 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 6190302 of 24589312, half1 1129898 of 24589312; phases 1-2: toward_prev=0 toward_next=24589312; f_next histogram <0, 0-1 by tenths, =1, >1: 0 0 1428 195351 45667202 3314643 0 0 0 0 0 0 0
+log phase=2 rank=0 half=0 expected=17920 value=36160 chunks=2236335
+log phase=2 rank=0 half=1 expected=21504 value=43920 chunks=2125989
+log phase=0 rank=0 half=0 expected=512 value=1952 chunks=1974341
+log phase=0 rank=1 half=0 expected=1024 value=3360 chunks=1842304
+log phase=2 rank=1 half=1 expected=33792 value=67856 chunks=1815877
+log phase=3 rank=0 half=0 expected=69120 value=43520 chunks=1806452
+row_exit=0
+
+== 13.3.73/c_issue_nofence.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=12
+total rank=0 launches=643 trials=48723968 refills=48676386 cells=798293491712 wrong=797513908224
+total rank=1 launches=643 trials=48723968 refills=48676386 cells=798293491712 wrong=797513908224
+same_sm=0 ns_per_trial=4657.1
+log rank=0 both_operands: half0 6089297 of 24361984, half1 208669 of 24361984; phases 1-2: toward_prev=0 toward_next=24361984; f_next histogram <0, 0-1 by tenths, =1, >1: 0 0 9 134232 45143588 3446139 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 6134460 of 24361984, half1 1123577 of 24361984; phases 1-2: toward_prev=0 toward_next=24361984; f_next histogram <0, 0-1 by tenths, =1, >1: 0 0 1021 189465 45243710 3289772 0 0 0 0 0 0 0
+log phase=2 rank=0 half=0 expected=17920 value=36160 chunks=2203999
+log phase=2 rank=0 half=1 expected=21504 value=43920 chunks=2095621
+log phase=0 rank=0 half=0 expected=512 value=1952 chunks=1960748
+log phase=0 rank=1 half=0 expected=1024 value=3360 chunks=1841567
+log phase=2 rank=1 half=1 expected=33792 value=67856 chunks=1805461
+log phase=3 rank=0 half=0 expected=69120 value=43520 chunks=1790084
+row_exit=0
+
+== 13.3.73/c_late16.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=479 trials=36296704 refills=36261258 cells=594685198336 wrong=594104451072
+total rank=1 launches=479 trials=36296704 refills=36261258 cells=594685198336 wrong=594104338295
+same_sm=0 ns_per_trial=4665.3
+log rank=0 both_operands: half0 30233 of 18148352, half1 0 of 18148352; phases 1-2: toward_prev=0 toward_next=18148352; f_next histogram <0, 0-1 by tenths, =1, >1: 0 1543 1813333 34481828 0 0 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 0 of 18148352, half1 0 of 18148352; phases 1-2: toward_prev=0 toward_next=18148352; f_next histogram <0, 0-1 by tenths, =1, >1: 0 13888 3514465 32768351 0 0 0 0 0 0 0 0 0
+log phase=2 rank=0 half=1 expected=21504 value=36048 chunks=1607621
+log phase=2 rank=0 half=0 expected=17920 value=29760 chunks=1594055
+log phase=0 rank=0 half=0 expected=512 value=1440 chunks=1448647
+log phase=3 rank=0 half=0 expected=69120 value=52096 chunks=1410221
+log phase=2 rank=1 half=1 expected=33792 value=55888 chunks=1289218
+log phase=0 rank=1 half=0 expected=1024 value=2528 chunks=1273659
+row_exit=0
+
+== 13.3.73/c_late12.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=467 trials=35387392 refills=35352834 cells=579787030528 wrong=579218442320
+total rank=1 launches=467 trials=35387392 refills=35352834 cells=579787030528 wrong=579208839885
+same_sm=0 ns_per_trial=4663.8
+log rank=0 both_operands: half0 0 of 17693696, half1 0 of 17693696; phases 1-2: toward_prev=0 toward_next=17693696; f_next histogram <0, 0-1 by tenths, =1, >1: 0 16557918 18829474 0 0 0 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 0 of 17693696, half1 0 of 17693696; phases 1-2: toward_prev=0 toward_next=17693696; f_next histogram <0, 0-1 by tenths, =1, >1: 0 18518304 16869088 0 0 0 0 0 0 0 0 0 0
+log phase=2 rank=0 half=1 expected=21504 value=28176 chunks=1558729
+log phase=2 rank=0 half=0 expected=17920 value=23360 chunks=1530937
+log phase=0 rank=0 half=0 expected=512 value=928 chunks=1411483
+log phase=3 rank=0 half=0 expected=69120 value=60672 chunks=1350625
+log phase=2 rank=1 half=1 expected=33792 value=43920 chunks=1262838
+log phase=0 rank=1 half=0 expected=1024 value=1696 chunks=1248368
+row_exit=0
+
+== 13.3.73/c_late10.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=466 trials=35311616 refills=35277132 cells=578545516544 wrong=558138792340
+total rank=1 launches=466 trials=35311616 refills=35277132 cells=578545516544 wrong=555168562304
+same_sm=0 ns_per_trial=4656.0
+log rank=0 both_operands: half0 0 of 17681947, half1 0 of 17629669; phases 1-2: toward_prev=0 toward_next=17627047; f_next histogram <0, 0-1 by tenths, =1, >1: 0 35311612 4 0 0 0 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 0 of 17705870, half1 0 of 17605746; phases 1-2: toward_prev=0 toward_next=17641865; f_next histogram <0, 0-1 by tenths, =1, >1: 0 35311616 0 0 0 0 0 0 0 0 0 0 0
+log phase=2 rank=0 half=1 expected=21504 value=24240 chunks=1534593
+log phase=2 rank=0 half=0 expected=17920 value=20160 chunks=1480329
+log phase=0 rank=0 half=0 expected=512 value=672 chunks=1368489
+log phase=3 rank=0 half=0 expected=69120 value=64960 chunks=1291023
+log phase=2 rank=1 half=1 expected=33792 value=37936 chunks=1224521
+log phase=0 rank=1 half=0 expected=1024 value=1280 chunks=1222512
+row_exit=0
+
+== 13.3.73/c_late8.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=657 trials=49784832 refills=49736214 cells=815674687488 wrong=109390192128
+total rank=1 launches=657 trials=49784832 refills=49736214 cells=815674687488 wrong=86569884288
+same_sm=0 ns_per_trial=4115.0
+log rank=0 both_operands: half0 0 of 24908624, half1 0 of 24876208; phases 1-2: toward_prev=0 toward_next=22415984; f_next histogram <0, 0-1 by tenths, =1, >1: 0 49784832 0 0 0 0 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 0 of 24901302, half1 0 of 24883438; phases 1-2: toward_prev=0 toward_next=21421868; f_next histogram <0, 0-1 by tenths, =1, >1: 0 49784740 0 0 0 0 0 0 0 0 0 0 0
+log phase=0 rank=0 half=0 expected=512 value=544 chunks=8483457
+log phase=0 rank=0 half=1 expected=1024 value=1088 chunks=8474053
+log phase=3 rank=1 half=0 expected=105984 value=102960 chunks=7721774
+log phase=3 rank=1 half=1 expected=129536 value=125840 chunks=7718406
+log phase=2 rank=0 half=0 expected=17920 value=18560 chunks=6684192
+log phase=2 rank=0 half=1 expected=21504 value=22272 chunks=6672290
+row_exit=0
+
+== 13.3.73/c_late7.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=1958 trials=148369408 refills=148224516 cells=2430884380672 wrong=43004672
+total rank=1 launches=1958 trials=148369408 refills=148224516 cells=2430884380672 wrong=0
+same_sm=0 ns_per_trial=3054.7
+log rank=0 both_operands: half0 0 of 463596, half1 0 of 463596; phases 1-2: toward_prev=0 toward_next=1272; f_next histogram <0, 0-1 by tenths, =1, >1: 0 927192 0 0 0 0 0 0 0 0 0 0 0
+log phase=0 rank=0 half=1 expected=1024 value=1056 chunks=248420
+log phase=0 rank=0 half=0 expected=512 value=528 chunks=248420
+log phase=0 rank=0 half=1 expected=1024 value=1088 chunks=214540
+log phase=0 rank=0 half=0 expected=512 value=544 chunks=214540
+log phase=2 rank=0 half=1 expected=21504 value=21888 chunks=570
+log phase=2 rank=0 half=0 expected=17920 value=18240 chunks=570
+row_exit=0
+
+== 13.3.73/c_late6.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=2160 trials=163676160 refills=163516320 cells=2681670205440 wrong=0
+total rank=1 launches=2160 trials=163676160 refills=163516320 cells=2681670205440 wrong=0
+same_sm=0 ns_per_trial=3016.8
+row_exit=0
+
+== 13.3.73/c_late4.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=25
+total rank=0 launches=6795 trials=514897920 refills=514395090 cells=8436087521280 wrong=0
+total rank=1 launches=6795 trials=514897920 refills=514395090 cells=8436087521280 wrong=0
+same_sm=0 ns_per_trial=3018.3
+row_exit=0
+
+== 13.3.73/c_late2.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=25
+total rank=0 launches=6863 trials=520050688 refills=519542826 cells=8520510472192 wrong=0
+total rank=1 launches=6863 trials=520050688 refills=519542826 cells=8520510472192 wrong=0
+same_sm=0 ns_per_trial=3021.6
+row_exit=0
+
+== 13.3.73/c_late1.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=25
+total rank=0 launches=6946 trials=526340096 refills=525826092 cells=8623556132864 wrong=0
+total rank=1 launches=6946 trials=526340096 refills=525826092 cells=8623556132864 wrong=0
+same_sm=0 ns_per_trial=3026.1
+row_exit=0
+
+== 13.3.73/q_kernel_pf.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=10
+total rank=0 launches=2691 trials=203913216 refills=203714082 cells=3340914130944 wrong=0
+total rank=1 launches=2691 trials=203913216 refills=203714082 cells=3340914130944 wrong=0
+same_sm=0 ns_per_trial=3042.2
+row_exit=0

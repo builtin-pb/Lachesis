@@ -1,0 +1,25 @@
+name Device 0 polls a flag set by the second launch of device 1's stream
+records PTX S:7284-7300, S:7313-7316
+status PTX
+note Device 1 runs its stream whatever device 0 does. A launch after the polling one starts only once it ends.
+expect forbidden
+program clean
+grid 4
+decl .global .u32 f;
+decl .global .u32 g;
+launch 0
+thread 0 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+launch 1
+thread 1 0
+  st.release.sys.global.u32 [g], 1;
+launch 1 after 1
+thread 2 0
+  st.release.sys.global.u32 [f], 1;
+launch 0 after 0
+thread 3 0
+  ld.acquire.sys.global.u32 %r1, [f];
+reads 0 0

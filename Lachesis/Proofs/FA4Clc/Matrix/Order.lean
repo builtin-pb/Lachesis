@@ -49,7 +49,7 @@ theorem Execution.handoffs : (timeline w f G).Handoffs w.home d f G where
     rw [ho] at pub
     exact (pub.acc a he hg hp).base hx m.issue.1
   release {t u i q e x b b' j k o op row col} m a he hx ho hg hp := by
-    obtain ⟨_,iss⟩ := a.issue
+    have iss := a.issue
     cases o
     · exact (m.before_qk H he ho a hg hp).base hx iss.1
     exact (m.before_pv H he ho a hg hp).base hx iss.1

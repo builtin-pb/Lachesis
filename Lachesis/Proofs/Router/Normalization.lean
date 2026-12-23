@@ -3,7 +3,7 @@ import Proofs.Router.Outputs
 import Proofs.Kit.ApproxTotal
 
 /-!
-# Warp zero's normalization, PCs 614–629
+# Warp zero's normalization, PCs 615–630
 
 Each lane adds its partner's value at distances 16, 8, 4, 2 and 1.
 The sums remain lane-specific because PTX can leave NaN payloads open.
@@ -43,18 +43,18 @@ theorem bf16_lt {a w : Nat}
   | some r => simp at h; rw [h]; exact bf16_round_lt hr
 
 private theorem division {b : Regs} {a c : Nat}
-    (h : Point y 628 36 14 91 b) (ha : b.lookup 493 = some a) (hc : b.lookup 494 = some c) :
-    ∃ r, Float.Holds (.div false) true [a,c] r ∧ Point y 629 36 14 91 ((495,r)::b) := by
+    (h : Point y 629 36 14 91 b) (ha : b.lookup 494 = some a) (hc : b.lookup 495 = some c) :
+    ∃ r, Float.Holds (.div false) true [a,c] r ∧ Point y 630 36 14 91 ((496,r)::b) := by
   obtain ⟨s,hs,hr⟩ := h
-  have hl : y.env.code[628]? = some (none,.approx (.div false) true 495 [.reg 493,.reg 494]) :=
+  have hl : y.env.code[629]? = some (none,.approx (.div false) true 496 [.reg 494,.reg 495]) :=
     y.fetch (by decide) rfl
   rw [← hs.place] at hl
   obtain ⟨n,hn⟩ := Float.holds_total (.div false) true [a,c]
-  have can : Can y.env s (.approx (.div false) true 495 [.reg 493,.reg 494]) := by
-    refine ⟨⟨([a,c],n),hn⟩,⟨[],[]⟩,(s.set 495 n).adv,?_⟩
+  have can : Can y.env s (.approx (.div false) true 496 [.reg 494,.reg 495]) := by
+    refine ⟨⟨([a,c],n),hn⟩,⟨[],[]⟩,(s.set 496 n).adv,?_⟩
     simp [Instr.step,TState.val,hr ha,hr hc,guard,Float.Fn.arity,Float.stepApprox]
-  obtain ⟨z,hz,r,hg,hb⟩ := hs.silent (p := 629) (ε := 91)
-    (P := fun z => ∃ r, Float.Holds (.div false) true [a,c] r ∧ Knows z ((495,r)::b))
+  obtain ⟨z,hz,r,hg,hb⟩ := hs.silent (p := 630) (ε := 91)
+    (P := fun z => ∃ r, Float.Holds (.div false) true [a,c] r ∧ Knows z ((496,r)::b))
     (by decide) (by decide) (can.valid hl rfl hs.clear) (by
       intro r z hstep
       obtain ⟨ch,he⟩ := took hl rfl hs.clear hstep
@@ -101,7 +101,7 @@ private theorem exchange {pc m a x p t distance : Nat} {b : Regs}
       (none,.alu (.flt .add Float.f32 1 .rn true false) t [.reg a,.reg x]))
     (free : (a == x) = false ∧ (a == p) = false ∧ (x == p) = false)
     (hv : b.lookup a = some v)
-    (site : pc = meetingPc m) (hm : 31 ≤ m ∧ m < 36) (hp : pc < 690) :
+    (site : pc = meetingPc m) (hm : 31 ≤ m ∧ m < 36) (hp : pc < 691) :
     let pair := shflSrc .bfly y.env.lane distance 31
     ∃ n r, Exchange y.u y.env.lane m distance v n ∧
       Point y (pc+2) (m+1) 14 91 ((t,n)::(p,if pair.2 then 1 else 0)::(x,r)::b) := by
@@ -119,12 +119,12 @@ private theorem exchange {pc m a x p t distance : Nat} {b : Regs}
   exact reply
 
 /-- All 32 lanes normalize, even those that will skip the routed stores.
-The output predicate at PC 614 is retained for those stores. -/
+The output predicate at PC 615 is retained for those stores. -/
 theorem normalize
-    (h : Point y 614 31 14 91 ((471,v)::(397,id)::(250,8)::routeRegs y flag))
+    (h : Point y 615 31 14 91 ((472,v)::(398,id)::(251,8)::routeRegs y flag))
     (hw : y.t.2.val/32 = 0) :
     ∃ weight, Normalization ℓ y.u y.env.lane v weight ∧ weight < 2^16 ∧
-      Point y 630 36 14 91 (outputRegs y flag id weight) := by
+      Point y 631 36 14 91 (outputRegs y flag id weight) := by
   router_alu h 1
   have h := h.pin (show AluOp.apply (.setp .ge 32 true) [y.t.2.val%32,8] =
       (if 8 ≤ y.t.2.val%32 then 1 else 0) by

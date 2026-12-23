@@ -1,0 +1,11 @@
+name A weak store of 1 and another CTA's atom.exch of 1 on one word race: the exchange reads what it replaces
+records PTX S:7116-7119, S:7124-7129
+status PTX
+note The two conflict, neither causality-ordered nor morally strong (the store is weak), a data race (S:7116-7119), though both write 1. D-SAME excuses only two writes that only write; a read-modify-write reads too. Twin of memory/same-value-stores-two-ctas-clean: it separates a reading of D-SAME that excuses any two writes of one number.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+thread 0 0
+  st.global.u32 [x], 1;
+thread 1 0
+  atom.global.exch.b32 %r1, [x], 1;

@@ -45,7 +45,7 @@ program; `Proofs/Small/CopyHandoff/Facts.lean` is the first user.
   complete-tx, what `bulk_publishes` asks of it; the init is caused before the complete-tx where it precedes the copy's
   issue (D-INIT, so no `fence.mbarrier_init`); moral strength between the complete-tx and a wait, which `bulk_publishes`
   asks to cause the copy's write before what follows the wait in program order, the completion being the proxy fence
-  (`Cross`'s bulk arm, S:20841–20843), so no `fence.proxy.async`. To a `tcgen05.mma`'s (or `tcgen05.cp`'s) read of the
+  (`Exec.Surfaces`, S:20841–20843), so no `fence.proxy.async`. To a `tcgen05.mma`'s (or `tcgen05.cp`'s) read of the
   copied bytes through its shared-memory descriptors (`Copy.mma_after`), both asynchronous (S:41415–41416): no
   crossing, but proxy preservation's same-block clause (`ProxyPreserved`, S:7350–7351), each performed in the CTA
   whose shared memory holds its bytes (`Exec.ctaOf`, S:20688–20691), along the complete-tx, the wait and the
@@ -62,10 +62,9 @@ cluster or multicast copy's), which `AtomicWith` still relates, need a version t
 (`.multicast::cluster`, a CTA mask): one unit per destination (`Env.dests`), so a record of several units and their
 events; with `.cta_group::2` its signal goes to the pair's member of the mbarrier's parity (`route`). A bulk-group copy
 (`cp.async.bulk.global.shared::cta`, or a tile store, `AsyncOp.bulkGroup`): no mbarrier, so none of the count; its
-completion is the group wait (`cp.async.bulk.wait_group`). Its source read before what follows a `.read` wait that
-completes its group (`Copy.read_before`, an overwrite of the source among them) rests on D-RDF (`Exec.Cross`, open and
-provisional); its writes' publication from a full `wait_group` is a lemma of its own, not yet written, not
-`bulk_publishes`.
+completion is the group wait (`cp.async.bulk.wait_group`). Its source read precedes a generic overwrite of the source
+through a `fence.proxy.async` after a `.read` wait that completes its group, as FA4 proves (`Drain.before_write`); its
+writes' publication from a full `wait_group` is a lemma of its own, not yet written, not `bulk_publishes`.
 -/
 
 namespace Lachesis
@@ -173,15 +172,34 @@ theorem filterMap_filter_isSome {α β : Type} (ps : List (Option α × β)) :
 theorem not_comp_isSome {α β : Type} : (not ∘ fun x : Option α × β => x.1.isSome) = fun x => x.1.isNone := by
   funext x; rcases x with ⟨_ | a, b⟩ <;> rfl
 
+/-- One box in turn is the box. -/
+@[simp] theorem Tmap.rows_one (m : Tmap) (cs : List Int) (sh : Nat) : m.rows [cs] sh = m.bytes cs sh := by
+  cases h : m.bytes cs sh <;> simp [Tmap.rows, h]
+
+/-- One box's copy: its bytes (`Tmap.bytes`), with a store's out-of-bounds ones dropped. -/
+theorem Env.copies_tile {env : Env R L} {s : TState R} {dw sw : Win} {dst src : Nat} {m : Option Tmap} {cs : List (Src R)} :
+    env.copies s dw sw dst src m (.tile [cs]) = (do
+      let cs ← cs.mapM fun c => (s.val env c).map (toInt 32)
+      let m ← m
+      guard ((env.locate (.sp .global) m.align m.base).isSome ∧ m.im2col = none)
+      if sw = .sp .global then
+        guard (env.locate dw 128 dst).isSome
+        m.bytes cs dst
+      else
+        guard ((env.locate sw 128 src).isSome ∧ m.pad = 0 ∧ m.endsWhole (cs.headD 0) ∧ ∀ c ∈ cs, 0 ≤ c)
+        pure ((← m.bytes cs src).filterMap fun (g, a) => g.map (some a, ·))) := by
+  simp only [Env.copies, List.mapM_cons, List.mapM_nil]
+  cases h : cs.mapM (fun c => (s.val env c).map (toInt 32)) <;> simp
+
 /-- **A tile load's step**, from `.global` on an mbarrier, with no CTA mask or `.cta_group::2` (`Instr.cpBulk` of a
 `Span.tile`) through a map the launch places (`ht`): its record is its issue alone and one unit, the read of the source
 bytes of the map's bytes `ps` (`Tmap.bytes`, the map at the source address, the box at the coordinates' 32-bit values, the shared side at the
 destination address), their copy to their destination bytes, the complete-tx of `ps`'s length, every byte of the box,
 and the zeros' write to the destination bytes of the pairs with no source (`tileRec`). -/
 theorem step_cpTile {dw : Win} {dst src mb : Src R} {cs : List (Src R)}
-    {c : Choice (Instr.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false)}
+    {c : Choice (Instr.cpBulk dw (.sp .global) dst src (.tile [cs]) (some mb) none false)}
     (ht : (env.tmap (s.num env src)).isSome)
-    (h : Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false) c = some (r, s')) :
+    (h : Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile [cs]) (some mb) none false) c = some (r, s')) :
     ∃ m ps ls ld lf lm v w, env.tmap (s.num env src) = some m ∧
       m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env dst) = some ps ∧
       (ps.filterMap (·.1)).mapM (env.locate (.sp .global) 1) = some ls ∧
@@ -209,7 +227,7 @@ and destination byte and the mbarrier's 8 bytes are named, and the destination a
 (`Env.rank`): its unit reads what the choice `v` says and its complete-tx reads `w`. -/
 theorem step_cpTile_some {dw : Win} {dst src mb : Src R} {cs : List (Src R)} {m : Tmap}
     {ps : List (Option Nat × Nat)} {ls ld lf lm : List L} (v w : Val)
-    (hm : env.tmap (s.num env src) = some m) (hb : (env.locate (.sp .global) 16 m.base).isSome)
+    (hm : env.tmap (s.num env src) = some m) (hb : (env.locate (.sp .global) m.align m.base).isSome)
     (hi : m.im2col = none) (hd : (env.locate dw 128 (s.num env dst)).isSome)
     (hps : m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env dst) = some ps)
     (hls : (ps.filterMap (·.1)).mapM (env.locate (.sp .global) 1) = some ls)
@@ -217,7 +235,7 @@ theorem step_cpTile_some {dw : Win} {dst src mb : Src R} {cs : List (Src R)} {m 
     (hlf : (ps.filter (·.1.isNone)).mapM (fun p => env.locate dw 1 p.2) = some lf)
     (hlm : env.bytes dw 8 8 (s.num env mb) = some lm) (hrk : env.rank (s.num env dst) = env.rank (s.num env mb))
     (hr : ∀ x ∈ dst :: src :: mb :: cs, (s.val env x).isSome) :
-    Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false) (none, [(v, w)]) =
+    Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile [cs]) (some mb) none false) (none, [(v, w)]) =
       some (tileRec ls ld lm lf ps.length v w, s.adv) := by
   have hcs0 : cs.mapM (s.val env) = some (cs.map (s.num env)) :=
     Front.mapM_some fun x hx => TState.val_of_isSome (hr x (by simp [hx]))
@@ -235,13 +253,13 @@ map's pairs and every destination byte is named, and the mbarrier's 8 bytes are,
 `lf`, `lm` is the step's. -/
 theorem step_cpTile_exists {dw : Win} {dst src mb : Src R} {cs : List (Src R)} {m : Tmap}
     {ps : List (Option Nat × Nat)} (v w : Val)
-    (hm : env.tmap (s.num env src) = some m) (hb : (env.locate (.sp .global) 16 m.base).isSome)
+    (hm : env.tmap (s.num env src) = some m) (hb : (env.locate (.sp .global) m.align m.base).isSome)
     (hi : m.im2col = none) (hd : (env.locate dw 128 (s.num env dst)).isSome)
     (hps : m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env dst) = some ps)
     (hg : ∀ p ∈ ps, ∀ g, p.1 = some g → (env.locate (.sp .global) 1 g).isSome)
     (hsh : ∀ p ∈ ps, (env.locate dw 1 p.2).isSome) (hlm : (env.bytes dw 8 8 (s.num env mb)).isSome)
     (hrk : env.rank (s.num env dst) = env.rank (s.num env mb)) (hr : ∀ x ∈ dst :: src :: mb :: cs, (s.val env x).isSome) :
-    ∃ ls ld lf lm, Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false) (none, [(v, w)]) =
+    ∃ ls ld lf lm, Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile [cs]) (some mb) none false) (none, [(v, w)]) =
       some (tileRec ls ld lm lf ps.length v w, s.adv) := by
   obtain ⟨ls, hls⟩ := Option.isSome_iff_exists.1 (Front.mapM_isSome (l := ps.filterMap (·.1)) fun g h => by
     obtain ⟨p, hp, hpg⟩ := List.mem_filterMap.1 h; exact hg p hp g hpg)
@@ -287,9 +305,9 @@ with no mbarrier) through a map the launch places (`ht`): its record is its issu
 shared bytes of the box's elements in bounds (`Tmap.bytes`, the map at the destination address, the shared side at the source address) and their copy to
 their global bytes (`storeRec`). -/
 theorem step_cpTileStore {dst src : Src R} {cs : List (Src R)}
-    {c : Choice (Instr.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false)}
+    {c : Choice (Instr.cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false)}
     (ht : (env.tmap (s.num env dst)).isSome)
-    (h : Instr.step env s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) c = some (r, s')) :
+    (h : Instr.step env s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false) c = some (r, s')) :
     ∃ m ps ls ld v, env.tmap (s.num env dst) = some m ∧
       m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env src) = some ps ∧
       (ps.filterMap fun p => p.1.map fun _ => p.2).mapM (env.locate (.sp .shared) 1) = some ls ∧
@@ -311,27 +329,30 @@ theorem step_cpTileStore {dst src : Src R} {cs : List (Src R)}
   exact ⟨m0, ps, ls, ld, v, hm0, hps, hls, hld, by simpa [storeRec, hxs, hb, hs.1, hps] using hs.2, rfl⟩
 
 /-- **A tile store steps** where the map at the destination address is a tiled one whose first element names a byte, the
-source address is 128-byte aligned, the coordinates are non-negative, the box at them has the bytes `ps`
-(`Tmap.bytes`), and the shared and global bytes of its elements in bounds are named. -/
+source address is 128-byte aligned, the map has no padding, the coordinates are non-negative, the box at them ends its rows on 16 bytes
+(`Tmap.endsWhole`) and has the bytes `ps` (`Tmap.bytes`), and the shared and global bytes of its elements in bounds are
+named. -/
 theorem step_cpTileStore_some {dst src : Src R} {cs : List (Src R)} {m : Tmap} {ps : List (Option Nat × Nat)}
     {ls ld : List L} (v w : Val) (hm : env.tmap (s.num env dst) = some m)
-    (hb : (env.locate (.sp .global) 16 m.base).isSome) (hi : m.im2col = none)
+    (hb : (env.locate (.sp .global) m.align m.base).isSome) (hi : m.im2col = none)
     (hs : (env.locate (.sp .shared) 128 (s.num env src)).isSome)
-    (hc : ∀ x ∈ cs, 0 ≤ toInt 32 (s.num env x))
+    (hp : m.pad = 0) (hc : ∀ x ∈ cs, 0 ≤ toInt 32 (s.num env x))
+    (he : m.endsWhole ((cs.map fun x => toInt 32 (s.num env x)).headD 0))
     (hps : m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env src) = some ps)
     (hls : (ps.filterMap fun p => p.1.map fun _ => p.2).mapM (env.locate (.sp .shared) 1) = some ls)
     (hld : (ps.filterMap (·.1)).mapM (env.locate (.sp .global) 1) = some ld)
     (hr : ∀ x ∈ dst :: src :: cs, (s.val env x).isSome) :
-    Instr.step env s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) (none, [(v, w)]) =
+    Instr.step env s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false) (none, [(v, w)]) =
       some (storeRec ls ld v, s.adv) := by
   have hcs0 : cs.mapM (s.val env) = some (cs.map (s.num env)) :=
     Front.mapM_some fun x hx => TState.val_of_isSome (hr x (by simp [hx]))
   have hcs : cs.mapM (fun c => (s.val env c).map (toInt 32)) = some (cs.map fun x => toInt 32 (s.num env x)) :=
     Front.mapM_some fun x hx => by rw [TState.val_of_isSome (hr x (by simp [hx]))]; rfl
   have hc' : (∀ x ∈ cs, 0 ≤ toInt 32 (s.num env x)) = True := eq_true hc
+  rw [List.headD_eq_head?_getD, List.head?_map] at he
   simp [Instr.step, Env.copies, Env.dests, Option.or_none, List.partition_eq_filter_filter, not_comp_isSome,
-    storePairs_some, storePairs_none, storePairs_src, storePairs_dst, hcs0, hcs, hm, hb, hi, hs, hc', hps, hls, hld, storeRec,
-    TState.val_of_isSome (hr dst (by simp)), TState.val_of_isSome (hr src (by simp))]
+    storePairs_some, storePairs_none, storePairs_src, storePairs_dst, hcs0, hcs, hm, hb, hi, hs, hp, hc', he, hps, hls, hld,
+    storeRec, TState.val_of_isSome (hr dst (by simp)), TState.val_of_isSome (hr src (by simp))]
 
 end Step
 
@@ -469,7 +490,7 @@ namespace Copy
 
 open Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E} [DecidableEq E] {A : Finset E} {i0 : E} {t0 : I.Th} {r0 : I.Rec}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} [DecidableEq E] {A : Finset E} {i0 : E} {t0 : I.Th} {r0 : I.Rec}
   {k0 : Nat} {fp0 : List I.Loc} {c : MbCount} {da : E → Nat} {dt : E → Int}
 
 /-- A subset of a pair sums its members' terms (for `hok` and `hlast` over two updates). -/
@@ -581,7 +602,7 @@ theorem tx_rounds {A : Finset E} {rd da : E → Nat} {dt : E → Int} {e : Nat �
 their scopes: a complete-tx, at cluster scope, with a CTA-scope arrive or wait on its mbarrier. -/
 theorem _root_.Lachesis.Exec.MorallyStrong.of_strong {a b : E} (hsa : G.strong a = true) (hsb : G.strong b = true)
     (hc : G.ctaOf a = G.ctaOf b) (hp : G.proxy a = G.proxy b) (hf : G.fp a = G.fp b) : G.MorallyStrong a b := by
-  exact ⟨.inr ⟨.of_cta hc hsa, .of_cta hc.symm hsb⟩, hp, fun _ _ l => by simp [Exec.In, hf]⟩
+  exact ⟨.inr ⟨.of_cta hc hsa, .of_cta hc.symm hsb⟩, hp, fun _ _ => ⟨fun l => by simp [Exec.In, hf], by simp⟩⟩
 
 /-- **A copy's accesses are bulk and completed by its signal** (`Exec.IsBulk`, `Exec.CompletedBy`): a body access of a
 unit of an issue that completes as a bulk copy (`AsyncOp.bulk`), with the unit's signal, as `Exec.bulk_publishes` asks
@@ -591,25 +612,6 @@ theorem unit_completes {j e sg : E} {t : I.Th} {r : I.Rec} {k : Nat} {c : AsyncO
     (hsg : G.ev sg = .unit j b) (hb : b.op.obj = true) : G.IsBulk e ∧ G.CompletedBy e sg :=
   ⟨⟨j, by simp [Exec.issueOf, he], by simp [Exec.asyncOp, hj, hc]⟩, (Exec.obj_unit he).trans ha,
     .inl ⟨⟨j, by simp [Exec.issueOf, he], by simp [Exec.issueOf, hsg]⟩, (Exec.obj_unit hsg).trans hb⟩⟩
-
-/-- **A tile store's read before what follows its `.read` wait** (D-RDF, at `Exec.Cross`; S:23095–23100,
-S:20841–20843): a bulk-group copy's read `x` of its source (a tile store's, `store_events`), outside the Tensor Memory,
-reported by a `cp.async.bulk.wait_group.read n` `b` after its issue that completes its group (`CommitsBetween`), is
-caused before each generic access `y` that `b` reaches by base causality (an overwrite of the source, in the thread or
-past a barrier): the wait is the crossing (`Cross`'s bulk arm, the read's completion), so no `fence.proxy.async`. -/
-theorem read_before {x j b y : E} {t : I.Th} {r : I.Rec} {k : Nat} {ls : List I.Loc} {v : Val}
-    (hj : G.ev j = .own t r k (.issue .bulkGroup)) (hx : G.ev x = .unit j ⟨ls, .read .weak (.feed .src) v⟩)
-    (hxt : ∀ l ∈ ls, G.space l ≠ .tmem) {tb : I.Th} {rb : I.Rec} {kb n : Nat}
-    (hb : G.ev b = .own tb rb kb (.asyncWait (.groupRead n))) (hg : G.CommitsBetween true j b (n + 1))
-    (hy : G.proxy y = .generic) (hby : G.BasePath b y) : G.Cause x y := by
-  have hi : G.Issued x j .bulkGroup := ⟨by simp [Exec.issueOf, hx], by simp [Exec.asyncOp, hj]⟩
-  have hpx : G.proxy x = .async := proxy_async hx rfl hi.2 rfl hxt
-  have hcb : G.CompletedBy x b := ⟨Exec.obj_unit hx, .inr ⟨j, .bulkGroup, hi,
-    by simp [Exec.TrackedByArm, hb, hg, Exec.operand?, Exec.acc?, hx, Op.operand?]⟩⟩
-  have hne : G.proxy x ≠ G.proxy y := by rw [hpx, hy]; decide
-  have hc : G.Cross b x y :=
-    .of (by rw [hpx]; decide) (by rw [hy]; decide) (.inr ⟨⟨j, hi.1, by rw [hi.2]; rfl⟩, hcb⟩)
-  exact .inl ⟨fun e => hne (e ▸ rfl), .inr (hc.fenced hne (.single hby) .refl)⟩
 
 /-- **A copy's access before a `tcgen05` operation's read of shared memory** (S:41415–41416, S:20688–20691,
 S:41264–41265): a body access `w` of a copy's unit outside the Tensor Memory and not its read of a map (a bulk copy's
@@ -645,7 +647,7 @@ theorem mma_after {w sg q f i y j : E} {tj : I.Th} {rj : I.Rec} {kj : Nat} {c c'
   exact rep_after_fence (unit_completes hj hc hw ha hsg (by simp [Access.signal, Op.obj, Upd.obj])).2
     (LemSync.handoff_sync (by simp [Exec.Writes, Exec.acc?, hsg, Access.signal, Op.writes])
       (by simp [Exec.rel, Exec.acc?, hsg, Access.signal, Op.rel]) hq hacq hobs hs) (not_restrictedFence_acc hq)
-    hqf hf hfi ((tcgen05_of_asyncOp hi).trans hc') ⟨(Exec.obj_unit hy).trans ha', by simp [Exec.issueOf, hy]⟩
+    (by simp [allocator, tcgen05, hq]) hqf hf hfi ((tcgen05_of_asyncOp hi).trans hc') ⟨(Exec.obj_unit hy).trans ha', by simp [Exec.issueOf, hy]⟩
     hne (hpw.trans hpy.symm)
     (.inr hcta)
 
@@ -653,9 +655,9 @@ theorem mma_after {w sg q f i y j : E} {tj : I.Th} {rj : I.Rec} {kj : Nat} {c c'
 a copy's complete-tx is not read before the object is made, with no `fence.mbarrier_init`. -/
 theorem init_signal {sg j : E} {fs : List I.Loc} {st : Strength (Rd × Wr)} {u : Upd} {v : Val}
     (hi0 : G.ev i0 = .own t0 r0 k0 (.acc ⟨fp0, .fresh c⟩)) (hsg : G.ev sg = .unit j ⟨fs, .rmw st u none v⟩)
-    (hu : u.obj = true) (hfp : G.SameFp i0 sg) (hb : G.BasePath i0 j) : G.Cause i0 sg :=
-  .inr (.inr ⟨⟨t0, r0, k0, fp0, c, hi0⟩, (Exec.obj_unit hsg).trans hu, hfp,
-    j, by simp [Exec.issueOf, hsg], i0, j, .refl, .refl, .single hb⟩)
+    (hu : u.obj = true) (hb : G.BasePath i0 j) : G.Cause i0 sg :=
+  .inr (.inr ⟨⟨t0, r0, k0, fp0, c, hi0⟩, (Exec.obj_unit hsg).trans hu,
+    j, by simp [Exec.issueOf, hsg], hb.reach⟩)
 
 end Copy
 
@@ -673,6 +675,5 @@ end Lachesis
 #print axioms Lachesis.Copy.tx_rounds
 #print axioms Lachesis.Copy.unit_completes
 #print axioms Lachesis.Copy.mma_after
-#print axioms Lachesis.Copy.read_before
 #print axioms Lachesis.step_cpTileStore
 #print axioms Lachesis.step_cpTileStore_some

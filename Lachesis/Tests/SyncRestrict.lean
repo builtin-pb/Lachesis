@@ -7,8 +7,8 @@ PTX restricts a fence's effect to a class of operations: `.sync_restrict::shared
 `.shared::cta` objects, `.sync_restrict::shared::cluster` an acquire for those on `.shared::cluster` objects
 (S:27046–27054), and `fence.proxy.async::generic`'s release and acquire forms are such fences whose "release sequence
 … synchronizes with an acquire sequence that contains a .acquire proxy fence" (S:27104–27106). The model reads the
-release as carrying an operation of its class that reaches it to what it synchronizes with (`Exec.RestrictedSync`), the
-pair of proxy fences as crossing from the generic to the async proxy (`Exec.ProxyCovers`' second arm), and the
+release as carrying an operation of its class that reaches it to what it synchronizes with (`Exec.Carries`), the
+pair of proxy fences as crossing from the generic to the async proxy (`Exec.ProxyFence`), and the
 acquire as acquiring its class's operations from any release that synchronizes with it (D-RACQ; `Tests/StAsync.lean`).
 
 Each theorem is the line `evtchk` prints for the file at its defaults (`Defects.report`: 400 steps a thread, 64
@@ -24,6 +24,12 @@ CLC hand-back with a bulk refill in a two-CTA cluster (T815's shape): rank 1 rea
   instead of the proxy release (`thread_release_races`: a restricted release crossing proxies), and the proxy release
   alone before an ordinary `barrier.sync` hand-back (`ring_reader_races`: a lone uni-directional proxy fence composing
   with any synchronization).
+* **A chain asks at every link** (`Exec.Carries`): a store passes two restricted releases (`two_releases_clean`) or two
+  restricted acquires (`two_acquires_clean`), and a restricted release after the proxy fence that crossed it
+  (`fence_then_release_clean`); a store outside the second release's class does not, in another CTA's memory
+  (`other_cta_races`) or in global memory past the proxy fence (`fence_then_release_global_races`). A ring of
+  restricted fences around an operation of their class is admitted, as no step of it carries every operation
+  (`Exec.BaseAcyclic`: `ring_admitted`), and so are two racing stores that only it guards (`ring_guards_race`).
 * **The acquire alone** (`acquire_alone_stale`): after `fence.acquire.sync_restrict::shared::cluster.cluster` a global
   reload reads stale and races (T836), which a reading of it as a plain acquire would order.
 -/
@@ -44,7 +50,7 @@ def acquireAlone : String :=
   include_str "../../litmus/fences/restricted-acquire-cluster-anchor-then-global-reload-stale.litmus"
 
 /-- A non-bulk `cp.async`'s write, completed by `cp.async.wait_all`, then the pair, then a bulk copy reading the
-staged bytes: the release releases the completed write (`Exec.Releases`, through its completion). -/
+staged bytes: the release releases the completed write (`Exec.BaseCause`, through its completion). -/
 def completedCopy : String :=
   "name cp-async-completed-then-restricted-pair\n" ++
   "expect forbidden\n" ++
@@ -89,5 +95,34 @@ theorem acquire_alone_stale : report false 400 64 acquireAlone =
 
 theorem completed_copy_clean : report false 400 64 completedCopy =
     some ("PASS", "clean, outcome forbidden") := by native_decide
+
+theorem two_releases_clean : report false 400 64
+    (include_str "../../litmus/fences/two-restricted-releases-relay-shared-store-not-overwritten.litmus") =
+    some ("PASS", "clean, outcome forbidden") := by native_decide
+
+theorem two_acquires_clean : report false 400 64
+    (include_str "../../litmus/fences/two-restricted-acquires-relay-shared-store-not-overwritten.litmus") =
+    some ("PASS", "clean, outcome forbidden") := by native_decide
+
+theorem other_cta_races : report false 400 64
+    (include_str "../../litmus/fences/restricted-release-relay-of-other-cta-store-races.litmus") =
+    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
+
+theorem fence_then_release_clean : report false 400 64
+    (include_str "../../litmus/proxies/fence-proxy-async-then-restricted-release-peer-bulk-read-not-stale.litmus") =
+    some ("PASS", "clean, outcome forbidden") := by native_decide
+
+theorem fence_then_release_global_races : report false 400 64
+    (include_str "../../litmus/proxies/fence-proxy-async-then-restricted-release-global-store-peer-bulk-read-races.litmus") =
+    some ("PASS", "bad [race], outcome not found, search stopped at the witness (a racy read's bytes from two writes not tried)") := by
+  native_decide
+
+theorem ring_admitted : report false 400 64
+    (include_str "../../litmus/fences/restricted-fences-ring-around-shared-load.litmus") =
+    some ("PASS", "no fault found, outcome admitted, search stopped at the witness") := by native_decide
+
+theorem ring_guards_race : report false 400 64
+    (include_str "../../litmus/fences/restricted-fences-ring-guards-racing-stores.litmus") =
+    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
 
 end Lachesis.Tests.SyncRestrict

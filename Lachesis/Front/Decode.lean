@@ -1,5 +1,5 @@
 import Model.Event
-import Front.Layout
+import Front.Module
 
 /-!
 # The decoded program: threads, addresses and the launch
@@ -24,7 +24,7 @@ cluster barrier's rounds (`TState.clu`) itself, at run time.
   CTA's, and a `.local` one's the executing thread's. A variable operand is its address (`varAt`), and a register
   address `[r+k]` is the sum at the register's width, `k` a signed 32-bit displacement (S:5588–5595; `Src.disp`,
   `memOf`). A shared address is not truncated to 32 bits (S:5616–5618, S:5626–5627).
-* **Generic addresses** (`Vars.locateIn`, D-BASE). The cluster's shared window and the `.local` window name their bytes,
+* **Generic addresses** (`Vars.locateIn`, D-LAY). The cluster's shared window and the `.local` window name their bytes,
   the executing thread's in `.local` (S:2840–2842, S:3066–3069, S:5653–5661; T966, T982); the `.param` window names no
   parameter byte (D-PWIN). Any other generic address is global (S:5655–5657).
 * **A `try_cancel` response's fields** (`clcAnswer`).
@@ -72,7 +72,7 @@ def pos (e : Nat × Nat × Nat) (i : Nat) : Nat × Nat × Nat :=
   p.1 + e.1 * (p.2.1 + e.2.1 * p.2.2)
 
 /-- **A launch's clusters**: blocks of `shape` CTAs in `x`, `y` and `z` tiling a grid of `grid` CTAs ("each grid of
-clusters has a 1D, 2D, or 3D shape", S:1690–1698; `PTX.checkLaunchDirectives` checks the tiling). A CTA is numbered by
+clusters has a 1D, 2D, or 3D shape", S:1690–1698; `PTX.Launchable` asks the tiling). A CTA is numbered by
 its place in the grid, `x` fastest (`pos`). Its cluster is the block holding it: the block's coordinates are the
 quotients of the CTA's own by the shape (`id`, `%clusterid`), and the CTA's coordinates in the block are the remainders
 (`place`, `%cluster_ctaid`, S:47137–47146). Its rank is the index of those coordinates, `x` fastest (`rank`,
@@ -150,23 +150,6 @@ def Loc.init (byte : String → Nat → Val) (heap : Nat → Nat → Val) : Loc 
   | .wg .. => .wg 0 0
   | .hand _ => .num 0
 
-/-- A decoded thread: its CTA and its launch, which holds its index in its CTA (`Env.tid`). -/
-structure Thr where
-  cta : Nat
-  env : Env Reg Loc
-
-/-- A decoded program. -/
-structure Decoded where
-  /-- The threads, in file order. -/
-  threads : List Thr
-  /-- Every byte of the program's variables, with its initial value: `some n` for a global's or parameter's byte, its
-  initializer's or else 0, a tensor map's 128 bytes the litmus launch's encoding of it (`mapBits`); `none`, leftover
-  contents, for a shared or `.local` byte (S:2915, S:4177–4179). -/
-  bytes : List (Loc × Option Nat)
-  /-- The launch's clusters (`LitmusFile.buildLaunch`: the `grid` and `cluster` lines or `.reqnctapercluster`,
-  S:49952). -/
-  clusters : Clusters
-
 /-! ## Variables and addresses -/
 
 /-- A declared variable of the `.global`, `.shared`, `.param` or `.local` state space. -/
@@ -182,17 +165,12 @@ structure Var where
   init : List (Fin 256) := []
   deriving Repr, Inhabited
 
-/-- Given the initializer bytes packed by `PTX.buildLayout`, supply 0 where omitted (S:4179–4181). -/
+/-- Its byte `b`'s initial value, 0 where its initializer gives none (S:4179–4181). -/
 def Var.initByte (v : Var) (b : Nat) : Fin 256 := v.init.getD b 0
 
 /-- The program's variables. -/
 structure Vars where
   vars : List Var
-
-/-- A variable's slot (`Front.Layout`'s `buildLayout`) as variable `name` at address `base`: its size, alignment and
-initializer's bytes. -/
-def varOfSlot (name : String) (s : PTX.VarSlot) (base : Nat) : Var :=
-  { name, space := s.space, base, size := s.byteSize, align := s.align, init := s.initBytes }
 
 /-- Where the CTA's `.shared` variables begin in its window: after the 1 KiB the B300 and H200 reserve (T1010, T1011).
 PTX places no variable; it fixes only alignment (S:4262–4270). Part of the premise D-LAY (`Vars.of`). -/
@@ -209,47 +187,87 @@ def slotSize : Nat := 2 ^ 18
 (`Vars.of`). -/
 def slotSpace : Nat := 2 ^ 24
 
-/-- Each variable at its address. The `.shared` variables an instruction names lie as the machines lay them out: from
-`sharedBase`, in the order and at the alignments ptxas gives them (`Front.Layout`'s `buildLayout`), the same in every
-CTA's window. So an access running past a shared variable names the next one's bytes, as on the machines, or nothing
-where it runs into the padding before it (`Vars.locate`). A variable's presence or order can push the layout past the
-bytes covered (below), and the program is then not covered. With slots of `2^18` bytes (`slotSize`), the `j`th parameter
-lies at `2^18·(j + 1)` in `.param`, and the `j`th `.local` variable after the parameters, at `2^18·(|params| + j + 1)`
-in `.local`: the two are disjoint, and below the next CTA's shared window (an address used in another space is
-undefined, S:5624–5627). The `k`th global lies at `2^32 + 2^18·k`, apart from every other; PTX does not say which
-global, parameter or `.local` variable lies next. Not covered: a global, parameter or `.local` variable of `2^18` bytes
-or more, whose slot would leave no gap after it, or aligned beyond them; parameters and `.local` variables past `2^24`;
-shared bytes past `2^18`, which a matrix descriptor's start address does not reach (`(x & 0x3FFFF) >> 4`, S:39967), and
-which exceed a CTA's shared memory (228 KiB on B300); and a shared variable aligned beyond `sharedBase`. The variables'
-names, which the `final` lines and the checker's locations use, are distinct (`apart`).
+/-- The state spaces a variable is declared in; a `.const` one is laid out nowhere (`decodeKernelText`). -/
+def declSpaces : List (String × Space) := [("global", .global), ("shared", .shared), ("local", .local), ("param", .param)]
 
-Departure from PTX (premise, both): D-LAY. Each variable sits at a base PTX does not fix: an address is aligned beyond
-its declared alignment; a global's, parameter's or `.local` variable's address is never 0; no two addresses alias one
-location (S:6841–6843); an access between variables names nothing and has no step (`Prog.Undefined`), where PTX lets any
-thread read and write any address of its shared memory (S:3278–3280); an access past a shared variable names the next
-one's bytes; and an address carried `2^18` or more past a global, parameter or `.local` variable may name the next one
-of its space. A test of an address's alignment or nullness is therefore decided, as is a tile's swizzle phase
-(`Tmap.bytes`), and an alias never arises. PTX: S:3278–3280, S:4262–4266, S:5624–5627, S:5654–5662, S:6841–6843. Basis:
-the machines' layouts (96 B300 trials; T1010, T1011), and CUDA's allocators, which never return 0 and map each
-allocation once. -/
-def Vars.of (names : Array String) (layout : PTX.MemLayout) : Except String Vars := do
-  let slots := layout.slots.toList
-  let name := fun (s : PTX.VarSlot) => names.getD s.varId ""
-  let globals := slots.filter (·.space == .global)
-  let params := slots.filter (·.space == .param)
-  let locals := slots.filter (·.space == .local)
-  if let some s := (globals ++ params ++ locals).find? fun s => s.byteSize ≥ slotSize || s.align > slotSize then
-    throw s!"not covered: a global, parameter or .local variable of 2^18 bytes or more, or aligned beyond them: {name s}"
-  if (params.length + locals.length + 1) * slotSize > slotSpace then
-    throw "not covered: parameters and .local variables past 2^24"
-  if let some s := slots.find? fun s => s.space == .shared && s.align > sharedBase then
-    throw s!"not covered: a shared variable aligned beyond {sharedBase} bytes: {name s}"
-  if sharedBase + layout.sharedBytesPerCta > slotSize then throw "not covered: shared bytes past 2^18"
-  pure ⟨slots.map fun s => varOfSlot (name s) s (match s.space with
-    | .shared => sharedBase + s.offset
-    | .param => slotSize * (params.findIdx (name · == name s) + 1)
-    | .local => slotSize * (params.length + locals.findIdx (name · == name s) + 1)
-    | _ => 2 ^ 32 + slotSize * globals.findIdx (name · == name s))⟩
+/-- The variable a declaration `d` gives name `i`, placed after `vs`, those before it: a `.shared` one, whose first lies at
+`sharedBase`, at the next multiple of its alignment and of its type's natural alignment, a declared alignment below the
+natural one being raised (S:4262–4270), and the `.extern` array at a multiple of 16 at least (at 0x410 after 12 bytes for
+`.align 1` to `.align 16`, at 0x420 for `.align 32`); any other in the next slot of `2^18` bytes (`slotSize`), globals from
+`2^32`, parameters and `.local` variables together from `2^18`, so apart from each other and below the next CTA's shared
+window (an address used in another space is undefined, S:5624–5627).
+
+An array of an omitted extent has its initializer's length (S:4147–4149), none without one. Refused: an initializer
+outside `.global` (S:4160), one longer than the variable (S:4160–4167; the rest take the default), and a flat list for a
+multi-dimensional or vector array, whose list PTX nests (S:4161–4164). Open: a braced list for a scalar is laid out,
+though ptxas 13.3 rejects it. Not covered: a variable whose slot would leave no gap after it, or aligned beyond its slot
+or `sharedBase`; parameters and `.local` variables past `2^24`; shared bytes past `2^18`, which a matrix descriptor's
+start address does not reach (`(x & 0x3FFFF) >> 4`, S:39967) and which exceed a CTA's shared memory (228 KiB on B300). -/
+def Vars.place (vs : List Var) (d : Decl) (i : Item) : Except String Var := do
+  let some space := declSpaces.lookup d.space | throw s!"refused: a .{d.space} variable"
+  if d.ty matches .pred | .f _ 2 then throw s!"refused: {i.name}, a .pred or packed variable (S:4101)"
+  if vs.any (·.name == i.id) then throw s!"{i.id}: two variables of one name in the layout"
+  let w := d.ty.width / 8
+  let align := d.align.getD (w * d.vec)
+  let unit := (align.lcm (w * d.vec)).lcm (if d.linkage == some "extern" then 16 else 1)
+  if unit.nextPowerOfTwo != unit then throw s!"alignment {align} is not a power of two (S:4262)"
+  if i.init.isSome && (space != .global || i.dims.length > 1 || i.dims.length == 1 && d.vec != 1) then
+    throw s!"{i.name}: an initializer outside .global (S:4160), or a flat one of a multi-dimensional or vector array (S:4162–4163)"
+  let init := i.init.getD []
+  let n := if i.dims == [none] then init.length else (i.dims.map (·.getD 0)).prod
+  if init.length > n * d.vec then throw s!"{init.length} initializer values for {n * d.vec} elements (S:4160–4167)"
+  let size := n * (w * d.vec)
+  let last := fun (p : Space → Bool) => (vs.filter (p ·.space)).getLast?
+  let base := match space with
+    | .shared => ((last (· == .shared)).elim sharedBase (fun v => v.base + v.size) + unit - 1) / unit * unit
+    | .global => (last (· == .global)).elim (2 ^ 32) (·.base + slotSize)
+    | _ => (last fun s => s == .param || s == .local).elim slotSize (·.base + slotSize)
+  let past := match space with
+    | .shared => base + size > slotSize || align > sharedBase
+    | .global => size ≥ slotSize || align > slotSize
+    | _ => size ≥ slotSize || align > slotSize || base + slotSize > slotSpace
+  if past then
+    throw s!"not covered: {i.name}, too large, too strongly aligned or past its space's bytes (D-LAY)"
+  -- little-endian (S:2578–2589, D-LE)
+  pure { name := i.id, space, base, size, align, init := init.flatMap fun v => (List.range w).map fun b =>
+    ⟨bits (ofInt (8 * w) v) (8 * b) 8, Nat.mod_lt _ (by decide)⟩ }
+
+/-- Each declared variable at its address (`Vars.place`), a `.shared` one only where an instruction names it (`named`; another is not
+checked), in the
+order ptxas 12.9 and 13.3 use (compared over a thousand programs with `cuobjdump -sass`; no hardware record): the `.weak`
+and `.visible` variables, then the others in the order of `ds` (the readers give the entry's declarations before the
+module's), then the `.extern .shared` array, wherever it is declared (T1011). So an access running past a shared variable
+names the next one's bytes, as on the machines, or nothing where it runs into the padding before it (`Vars.locate`).
+ptxas places an unnamed variable after all of these (with `a`, `u` and `b` declared and `u` unnamed, `b` sits at 0x404),
+and the model lays it out nowhere: an access running past the last named variable is undefined, where the machine may
+reach the unnamed variable's bytes (a stricter reading). A variable's presence or order can push the layout past the
+bytes covered, and the program is then not covered.
+
+Not covered: a named `.extern .shared` declaration other than one array with an omitted extent, whose bytes the launch
+gives (`KDecoded.vars`). T1011 records where the machines place one such window, not how two share it: CUDA aliases them
+at one base, which naming bytes by variable would split into two locations. And ptxas 13.3 keeps a sized one in
+declaration order, "ignoring extern qualifier", where the window goes last (as compiled;
+`litmus/admission/sized-extern-shared-array-not-covered`).
+
+Departure from PTX (premise, both): D-LAY. Each variable, and each generic window (`sharedGeneric`), sits at a base PTX
+does not fix: an address is aligned beyond its declared alignment; a global's, parameter's or `.local` variable's
+address is never 0; no two addresses alias one location (S:6841–6843) but where the host says so (`HostProgram.mapped`:
+a litmus file's `alias` line, `Launched.memory`); an access between variables names nothing and has no step
+(`Prog.Undefined`), where PTX lets any thread read and write any address of its shared memory (S:3278–3280); an access
+past a shared variable names the next one's bytes; and an address carried `2^18` or more past a global, parameter or
+`.local` variable may name the next one of its space. A test of an address's alignment or nullness is therefore decided,
+as is a tile's swizzle phase (`Tmap.bytes`), and in one launch an alias never arises. PTX: S:3101–3104, S:3278–3280,
+S:4262–4266, S:5624–5627, S:5652–5662, S:6841–6843, S:19492–19493. Basis: the machines' layouts (96 B300 trials; T1010,
+T1011), and CUDA's allocators, which never return 0 and map each allocation once. -/
+def Vars.of (ds : List Decl) (named : List String) : Except String Vars := do
+  let items := fun (p : Option String → Bool) => (ds.filter (p ·.linkage)).flatMap fun d =>
+    (d.items.filter fun i => d.space != "shared" || named.contains i.id).map (d, ·)
+  let ext := items (· == some "extern")
+  if ext.length > 1 || ext.any (·.2.dims != [none]) then
+    throw "not covered: .extern .shared declarations other than one unsized array (T1011)"
+  let vs ← (items (fun l => l.isSome && l != some "extern") ++ items (·.isNone) ++ ext).foldlM
+    (fun vs (d, i) => do pure (vs ++ [← Vars.place vs d i])) []
+  pure ⟨vs⟩
 
 /-- A location's state space (`Prog.space`): `.local` for a `.local` byte; `.shared` for a shared byte and for a pair's
 hand-over word (the even CTA's); `.param` for a byte of a `.param` variable; `.global` for any other byte; `.tmem` for a
@@ -279,33 +297,32 @@ def Vars.locate (V : Vars) (cta tid : Nat) (sp : Space) (al n : Nat) : Option Lo
 /-- The generic address of the cluster's shared window. Generic addressing maps a window of the `.shared` space, and PTX
 gives it no address (S:5652–5661).
 
-Departure from PTX (choice, looser): D-BASE. Each generic window lies at one base for every program and context: the
-cluster's shared window at `2^40` (`sharedGeneric`), the kernel `.param` window at `2^42` (`paramGeneric`) and the
-thread-relative `.local` window at `2^44` (`localGeneric`). Each is as long as its space, the shared window `PTX.ctaSharedWindow`
-bytes for each CTA of the cluster (`genericWindow`). These bases are above the declared globals for up to
-`(2^40 - 2^32) / slotSize` global slots (`Vars.of`). The reader does not bound their number, and launch allocations
-can lie higher (`KLaunch.Admits`). So `cvta` of a `.shared`, `.param` or `.local` address adds its window's base, and a program that
-reads a converted address's value, or asks `isspacep` of an address, rests on these bases. The model answers `isspacep`
-by these windows and their lengths: `.shared::cta` gives 1 for any address in the executing CTA's part, where PTX gives
-1 "only if the address is of a variable declared in the executing CTA" (S:19492–19493); and no `.const` window is
-placed (`genericWindow`), so `.global` gives 1 for any address outside the cluster's shared window and the `.local` one,
-where one in the machine's `.const` window gives 0 (S:5655–5657). PTX: S:5652–5661, S:3101–3104 (each window has a
-base; PTX gives none), S:19492–19493. Basis: the B300's bases are multiples of `2^32`, `2^7` and
-`2^24` that move between contexts (T1145), and these bases are such multiples; the kernels convert their own addresses
-back (`cvta`). -/
+Each generic window lies at one base for every program and context: the cluster's shared window at `2^40`
+(`sharedGeneric`), the kernel `.param` window at `2^42` (`paramGeneric`) and the thread-relative `.local` window at
+`2^44` (`localGeneric`). Each is as long as its space, the shared window `PTX.ctaSharedWindow` bytes for each CTA of the
+cluster (`genericWindow`). These bases are above the declared globals for up to `(2^40 - 2^32) / slotSize` global slots
+(`Vars.of`). The reader does not bound their number, and launch allocations can lie higher (`KLaunch.Admits`). So `cvta`
+of a `.shared`, `.param` or `.local` address adds its window's base, and a program that reads a converted address's
+value, or asks `isspacep` of an address, rests on these bases. The model answers `isspacep` by these windows and their
+lengths: `.shared::cta` gives 1 for any address in the executing CTA's part, where PTX gives 1 "only if the address is
+of a variable declared in the executing CTA" (S:19492–19493); and no `.const` window is placed (`genericWindow`), so
+`.global` gives 1 for any address outside the cluster's shared window and the `.local` one, where one in the machine's
+`.const` window gives 0 (S:5655–5657). This is D-LAY's premise for the windows (at `Vars.of`; S:5652–5661, S:3101–3104:
+each window has a base, and PTX gives none). The B300's bases are multiples of `2^32`, `2^7` and `2^24` that move
+between contexts (T1145), and these bases are such multiples; the kernels convert their own addresses back (`cvta`). -/
 def sharedGeneric : Nat := 2 ^ 40
 
 /-- The generic address of the kernel `.param` window, which PTX does not give (S:5652–5661). `cvta.param` puts a
 parameter's address there (`cvta`), and the launch its tensor maps (`tmapOf`); an address there names no parameter byte (D-PWIN,
-`Vars.locateIn`). One base for every program and context (D-BASE, at `sharedGeneric`). -/
+`Vars.locateIn`). One base for every program and context (D-LAY, at `sharedGeneric`). -/
 def paramGeneric : Nat := 2 ^ 42
 
 /-- The generic address of the thread-relative `.local` window. Generic addressing maps a window of `.local` memory, and
-PTX gives it no address (S:2840–2842, S:5653–5661). One base for every program and context (D-BASE, at `sharedGeneric`). -/
+PTX gives it no address (S:2840–2842, S:5653–5661). One base for every program and context (D-LAY, at `sharedGeneric`). -/
 def localGeneric : Nat := 2 ^ 44
 
 /-- The generic window of state space `s` for `n` CTAs: its base and its size. "Each window is defined by a window base
-and a window size that is equal to the size of the corresponding state space" (S:5652–5661; D-BASE, at `sharedGeneric`):
+and a window size that is equal to the size of the corresponding state space" (S:5652–5661; D-LAY, at `sharedGeneric`):
 `PTX.ctaSharedWindow` bytes for each CTA for the shared window, and `slotSpace` for the `.param` and `.local` windows.
 The front end places no other window, `.const`'s included (S:5654–5656); a generic address outside them is a global one
 (S:5657–5658). -/
@@ -332,7 +349,7 @@ match the state space of the address operand, otherwise the behavior is undefine
 "truncated if the register width exceeds the state space address width for the target architecture" (S:5616–5618). For a
 number no shared address can be, the model takes the mismatch rule, the stricter one.
 
-Departure from PTX (choice, stricter): D-PWIN. A `.global` or generic address in the `.param` window names no parameter
+Departure from PTX (stricter): D-PWIN. A `.global` or generic address in the `.param` window names no parameter
 byte. PTX says that "the kernel parameter space window is always contained within the global space window", and that a generic
 address there "maps to an address in the underlying state space by subtracting the window base" (S:3102–3104,
 S:5658–5661). Here a parameter is read by `ld.param` alone, and its window's address (`cvta.param`, `paramGeneric`)
@@ -395,7 +412,7 @@ of clusters, below `%nclusterid` in each dimension, "the number of clusters in e
 S:47055–47065, S:47098–47099); `%cluster_nctarank` is "the number of CTAs within a cluster across all dimensions"
 (S:47253–47254); and each CTA has a unique identifier within its cluster (S:47137–47146). PTX does not say how a CTA's
 place in the grid maps to these. Under the front end's premise that clusters tile the grid (S:1690–1692,
-`PTX.checkLaunchDirectives`), the simplest reading takes `%clusterid` as the quotient by the shape (`Clusters.id`),
+`PTX.Launchable`), the simplest reading takes `%clusterid` as the quotient by the shape (`Clusters.id`),
 `%nclusterid` as the grid's quotient by it, `%cluster_ctaid` as the remainder (`Clusters.place`), and `%cluster_ctarank`
 as the remainder's index, `x` fastest (`Clusters.rank`, T941). `%gridid` is the launch's identifier `g`, one value for
 the whole grid, "the per-grid temporal grid identifier" (S:46982), any 64-bit value (S:46988–46989). -/
@@ -413,12 +430,12 @@ def sregOf (K : Clusters) (block : Nat × Nat × Nat) (g c : Nat) (env : Env Reg
     | .clusterNctaid d => coord d K.shape
     | .clusterCtarank => K.rank c
     | .clusterNctarank => PTX.vol K.shape
-    | .lanemask .le => 2 ^ (env.lane.val + 1) - 1
-    | .lanemask .ge => 2 ^ 32 - 2 ^ env.lane.val
+    | .lanemaskLe => 2 ^ (env.lane.val + 1) - 1
+    | .lanemaskGe => 2 ^ 32 - 2 ^ env.lane.val
     | .gridid => g % 2 ^ 64
 
 /-- The launch a thread sees at its CTA and thread indices, in the launch's clusters `K`, its grid identified by `g`. The clusters tile the grid
-(`PTX.checkLaunchDirectives` checks it), and the caller supplies the number of the CTA's warps, the cluster's threads
+(`PTX.Launchable` asks it), and the caller supplies the number of the CTA's warps, the cluster's threads
 and the mask of the warpgroup's participants (`Prog.Launch`, S:26693–26695, S:26702–26705, S:26910–26917,
 S:36520–36525). The CTA's rank fixes its shared window (T941), and its cluster's name its cluster barrier's rounds
 (`Clusters`). -/
@@ -431,18 +448,6 @@ def threadEnv (K : Clusters) (block : Nat × Nat × Nat) (g c t : Nat) (code : L
       meet := .meet c (t / 32), arch, alloc := some (.alloc c), tmap := fun n => maps.lookup n, mapOf,
       wg := some (.wg c (t / wgThreads)), pair := if paired then some (pairOf K c) else none }
   { env with initial := fun r => sregs[r]?.map (sregOf K block g c env) }
-
-/-- The special registers a launch fixes for each thread, which `sregOf` gives: "predefined, read-only" registers
-"initialized with" the thread's place and the launch's shape (S:46588–47410). They are `%tid`, `%ntid`, `%ctaid`,
-`%nctaid` (each `.x`, `.y`, `.z`), `%laneid`, `%clusterid`, `%nclusterid` (each `.x`, `.y`, `.z`), `%cluster_ctaid`,
-`%cluster_nctaid` (each `.x`, `.y`, `.z`), `%cluster_ctarank`, `%cluster_nctarank`, `%lanemask_{le,ge}` and
-`%gridid`. -/
-def launched : List PTX.SReg :=
-  [.tid .x, .tid .y, .tid .z, .ntid .x, .ntid .y, .ntid .z, .ctaid .x, .ctaid .y, .ctaid .z,
-   .nctaid .x, .nctaid .y, .nctaid .z, .clusterid .x, .clusterid .y, .clusterid .z,
-   .nclusterid .x, .nclusterid .y, .nclusterid .z, .laneid, .clusterCtaid .x, .clusterCtaid .y, .clusterCtaid .z,
-   .clusterNctaid .x, .clusterNctaid .y, .clusterNctaid .z, .clusterCtarank, .clusterNctarank, .lanemask .le,
-   .lanemask .ge, .gridid]
 
 /-! ## Reading a program -/
 
@@ -505,61 +510,5 @@ def clcAnswer (K : Clusters) (r : Nat) : Option (Option Nat) :=
   let c := linearIndex K.grid (x, y, z)
   if 2 ^ 128 ≤ r then none else if !r.testBit clcSuccess then some none
   else if x < K.grid.1 ∧ y < K.grid.2.1 ∧ z < K.grid.2.2 ∧ K.clu c = c then some (some c) else none
-
-/-! ## Decoding a program -/
-
-/-- The variable a name's id names in `names` (a file's variables, in order): the one of its name, which is unique,
-since the names are made distinct (`apart`). -/
-def Vars.byId (V : Vars) (names : Array String) (id : Nat) : Option Var :=
-  names[id]?.bind fun n => V.vars.find? (·.name == n)
-
-/-- The bits a litmus launch reads as a map (`Env.mapOf`), a choice of its own, as it chooses addresses (D-BASE): from
-bit 0, the global address (64 bits), the rank, the swizzle's span and its atom (8 bits each), each axis's size and
-stride (32 and 64 bits), then, past the first 64 bytes, each axis's box and step (32 bits each), as the B300's maps
-hold the box's byte count there (T1069, T1120), and from bit 888 an im2col map's flag, its pixels per column (32 bits)
-and its lower corners from bit 921 and its upper ones from bit 969 (16 bits each, two's complement, `W` first); a rank
-outside [1, 5] reads no map. Every edit of a map it reads
-(`Tmap.set`) cuts its field to the field's width, so it reads the edit in `mapBits`'s bits. An outcome that reads a
-map's bytes is this launch's, as one that reads an address is: the B300 places the fields elsewhere (T1583). -/
-def mapOfBits (n : Nat) : Option Tmap := do
-  let r := bits n 64 8
-  guard (1 ≤ r ∧ r ≤ 5)
-  let corner := fun i => toInt 16 (bits n (921 + 16 * i) 16)
-  let im2col := if bits n 888 1 = 1 then
-    some ⟨([0, 1, 2].map corner).take (r - 2), ([3, 4, 5].map corner).take (r - 2), bits n 889 32⟩ else none
-  pure { base := bits n 0 64, span := bits n 72 8, atom := bits n 80 8, im2col, axes := (List.range r).map fun i =>
-    { size := bits n (88 + 96 * i) 32, stride := bits n (120 + 96 * i) 64, box := bits n (568 + 64 * i) 32,
-      step := bits n (600 + 64 * i) 32 } }
-
-/-- The bits in which `mapOfBits` reads a map whose fields fit their widths: the litmus launch's encoding (D-BASE). -/
-def mapBits (m : Tmap) : Nat :=
-  m.base % 2 ^ 64 + 2 ^ 64 * (m.axes.length % 2 ^ 8) + 2 ^ 72 * (m.span % 2 ^ 8) + 2 ^ 80 * (m.atom % 2 ^ 8) +
-    (m.axes.zipIdx.map fun (a, i) => 2 ^ (88 + 96 * i) * (a.size % 2 ^ 32 + 2 ^ 32 * (a.stride % 2 ^ 64)) +
-      2 ^ (568 + 64 * i) * (a.box % 2 ^ 32 + 2 ^ 32 * (a.step % 2 ^ 32))).sum +
-    (m.im2col.map fun c => 2 ^ 888 + 2 ^ 889 * (c.pixels % 2 ^ 32) +
-      ((c.lower.take 3).zipIdx.map fun (x, i) => 2 ^ (921 + 16 * i) * ofInt 16 x).sum +
-      ((c.upper.take 3).zipIdx.map fun (x, i) => 2 ^ (969 + 16 * i) * ofInt 16 x).sum).getD 0
-
-/-- A declared tensor map (`PTX.TmapDecl`) where the launch places it: at its `.param` variable's generic address
-(`paramGeneric`), over its `.global` variable, with axis 0's stride the element's size. Refused: a tensor outside
-`.global` (S:4382–4383, S:22224–22274, S:22305–22306; T1434). Not covered: a `.param` variable smaller than the map's
-128 bytes (S:5522–5524); an element type the copy does not move raw (S:4390–4396: `.tf32` is rounded, the sub-byte types
-padded); and anything but one size, box and step per axis and a stride per axis past 0. A map that fails `Tmap.Ok` has
-no copy (`Tmap.bytes`), nor does one of more than five axes, since a copy gives at most five coordinates (S:4388,
-S:22305–22308). -/
-def tmapOf (V : Vars) (names : Array String) (d : PTX.TmapDecl) : Except String (Nat × Tmap) := do
-  let raw : List PTX.Ty := [.b 32, .b 64, .u 8, .u 16, .u 32, .s 32, .u 64, .s 64, .f Float.f16 1, .f Float.bf16 1,
-    .f Float.f32 1, .f Float.f64 1]
-  let n := d.dims.length
-  let some t := (V.byId names d.tensor).filter (·.space == .global) |
-    throw "refused: a tensor map over a variable outside .global (S:4382–4383, S:22224–22274, S:22305–22306; T1434)"
-  let some p := V.byId names d.varId | throw "not covered: a tensor map's variables"
-  if p.space != .param || p.size < 128 || !raw.contains d.ty || d.box.length != n ||
-    d.steps.length != n || d.strides.length + 1 != n then
-    throw s!"not covered: tensor map {p.name}"
-  let e := d.ty.width / 8
-  let axes := (((d.dims.zip (e :: d.strides)).zip d.box).zip d.steps).map fun (((n, s), x), q) => ⟨n, s, x, q⟩
-  let im2col := d.im2col.map fun (lower, upper, pixels) => ⟨lower, upper, pixels⟩
-  pure (paramGeneric + p.base, { base := t.base, axes, span := d.span, atom := d.atom, im2col })
 
 end Lachesis.Front

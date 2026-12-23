@@ -37,19 +37,15 @@ BF16's own rounding is 0.391%·M.
 
 **The kernel.** `kernels/sealkv-reduce.ptx` is `sealkv_reduce_kernel` from SealKV
 (`Dao-AILab/sealkv-kv-quant-inference` commit c8b0bc8, `sealkv/csrc/k4v4_decode.cu:1360–1407, 1584–1586`), compiled by
-NVCC 13.3.73 with `-O3` for `sm_103a` and default floating-point options. The file is this entry's PTX from the
-compiler's output, without the DWARF debug sections and with one debug file path made repository-relative. One warp
-per row merges the split decoder's stored f32 partial outputs and base-two LSEs into a BF16 output row. The claim
-covers this narrow `sm_103a` entry only. The upstream launcher picks it when `SEALKV_REDUCE_WIDE=0` or when
-`num_sms() * NWARP / (B * Hkv) < 12` in integer arithmetic; the three wide variants (`<8>`, `<4>`, `<2>`),
-`sm_100a` builds and fast-math builds are outside the claim.
+NVCC 13.3.73 with `-O3 -fmad=false` for `sm_103a`. The file is this entry's PTX from the compiler's output, without the
+DWARF debug sections and with one debug file path made repository-relative. One warp per row merges the split decoder's
+stored f32 partial outputs and base-two LSEs into a BF16 output row. The claim covers this narrow `sm_103a` entry only.
+The upstream launcher picks it when `SEALKV_REDUCE_WIDE=0` or when `num_sms() * NWARP / (B * Hkv) < 12` in integer
+arithmetic; the three wide variants (`<8>`, `<4>`, `<2>`), `sm_100a` builds and fast-math builds are outside the claim.
 
-**Unmarked float arithmetic.** The front end reads a float `add`, `sub` or `mul` without a rounding modifier as its own
-`.rn` operation (D-UNF), where PTX lets the compiler contract unmarked `mul`/`add` and `mul`/`sub` pairs into fused
-multiply-adds (S:11663–11667, S:11777–11781, S:11893–11897). Here the reading is PTX's own, by how the code uses each
-result: each of the 34 unmarked results has one use, the 20 loop `mul.f32` results feed `fma.rn.f32`, the four
-epilogue products feed `cvt.rn.bf16x2.f32` and the ten `sub.f32` results feed `ex2.approx.f32`, so there is no
-unmarked multiply-add or multiply-subtract pair to contract. The proof takes `ex2.approx.f32` within PTX's 2 ulp
+**Float arithmetic.** `-fmad=false` marks every float `add`, `sub` and `mul` `.rn` and leaves no fusing to the compiler, so
+the source spells the merge loop's five accumulations `fmaf` (the edit E-fmaf, `kernels/index.json`); ptxas 13.3's
+code is that of the unedited source built without the flag. The proof takes `ex2.approx.f32` within PTX's 2 ulp
 (S:13457–13458) and `rcp.rn.f32` as correctly rounded.
 
 **The launch** (`Contract`, with `sh` giving the batch count B, the split decoder's warp count W and the cache slot

@@ -93,6 +93,23 @@ theorem f16_abs (h : f16.decode x = some t) :
       2 ^ (5 : ℤ) from zpow_le_zpow_right₀ (by norm_num) (by omega)) (by positivity) (by positivity)).trans ?_
     norm_num
 
+/-- A finite single is a 24-bit number of units of a place no lower than the least subnormal's. -/
+theorem f32_units (h : f32.decode x = some t) :
+    t.sig.natAbs < 2^24 ∧ (-149 : ℤ) ≤ t.exp - t.frac := by
+  let v := f32.model x
+  have hf : v.fracField < 2^23 := v.fracField_lt_pow2
+  rw [Fmt.decode] at h
+  dsimp only at h
+  split at h
+  · contradiction
+  obtain rfl := Option.some.inj h
+  constructor
+  · change (if v.signBit then -((if v.expField == 0 then 0 else 2^23) + (v.fracField : ℤ))
+        else (if v.expField == 0 then 0 else 2^23) + (v.fracField : ℤ)).natAbs < 2^24
+    split_ifs <;> omega
+  · change (-149:ℤ) ≤ (max v.expField 1 : Nat) - (127 : ℤ) - 23
+    omega
+
 /-- Place `L` and significand `r`, in units of the place's ulp, decode at their exact magnitude. The bottom place covers both subnormals and the smallest normal binade. -/
 theorem f32_abs_place (neg : Bool) {L : ℤ} {r : Nat}
     (hl : -126 ≤ L) (hu : L ≤ 127) (hr : r < 2^24) (hn : -126 < L → 2^23 ≤ r) :

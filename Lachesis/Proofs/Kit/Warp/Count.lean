@@ -22,17 +22,14 @@ theorem covered (hx : (ℓ.prog d).Executes runs G) : Covered runs G :=
   fun _ _ hw => hx.own_event hw
 
 theorem covered_restrict (hx : (ℓ.prog d).Executes runs G) {D : E → Prop}
-    (hD : ∀ a e, D e → G.Enables a e → D a)
+    (hD : ∀ a e, D e → G.po a e → D a)
     {H : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) {e // D e}} (hp : G.RestrictsTo D H) :
     Covered runs H := by
   classical
   intro a t i k l s u k' j' sem n v ha hlt hw
   obtain ⟨e, he⟩ := hx.own_event hw
   have he' := hp.own_iff.1 ha
-  have hen : G.Enables e a.1 := .inl ⟨.inl (by simp [Exec.blocks, Exec.acc?, he, Op.blocks]),
-    (hx.access_order he he' (.inr ⟨rfl, hlt⟩)).1, .inr ⟨.inl (by simp [Exec.Writes, Exec.acc?, he', Op.writes]),
-      .inr (.inl fun h => h.2 (by simp [Exec.Reads, Exec.acc?, he', Op.reads]))⟩⟩
-  exact ⟨⟨e, hD e a.1 a.2 hen⟩, hp.own he⟩
+  exact ⟨⟨e, hD e a.1 a.2 (hx.access_order he he' (.inr ⟨rfl, hlt⟩)).1⟩, hp.own he⟩
 
 /-- An arrival in the same stage as its lane's meeting. -/
 def Joined (runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc))
@@ -54,7 +51,7 @@ open Classical in
 (`syncEvs`); a `tcgen05.alloc`'s leading lane arrives again at the same word (`Instr.step`'s `alloc` arm, `tcStep`), but
 only after its own rendezvous wait has counted the warp's first arrivals. Full warps (`hw`): in a warp of `p < 32`
 lanes, `p + 1 ≤ 32` arrivals come from `p` threads. -/
-theorem wait_lanes (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
+theorem wait_lanes (hw : ℓ.nthreads % 32 = 0)
     (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     (hx : (ℓ.prog d).ExecutesUpTo runs G) (hcov : Covered runs G)
     (hadm : G.Admitted) {c w m : Nat} {A : Finset E} (hA : ∀ a, a ∈ A ↔ G.Arrival (.meet c w m) a) {w' : E}
@@ -62,7 +59,7 @@ theorem wait_lanes (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
     n ≤ (Finset.univ.filter fun th : Fin ℓ.nctas × Fin ℓ.nthreads => ∃ a,
       Joined runs G (.meet c w m) th a ∧ (a = w' ∨ G.co a w')).card := by
   classical
-  have hC := meet_counted hpd hL hx c w m
+  have hC := meet_counted hL hx c w m
   obtain ⟨name, hinj, -, hn', hro, -⟩ := id hx
   have hinA : ∀ b ∈ A, G.In b (.meet c w m) := fun b hb => by
     obtain ⟨t, r, k, s, u, he⟩ := (hA b).1 hb
@@ -103,7 +100,7 @@ theorem wait_lanes (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
       obtain ⟨i0', j', h0', hna', hown'⟩ := Prog.own_name hn' he'
       simp only [Prod.mk.injEq, true_and] at h0 h0'
       subst h0 h0'
-      obtain ⟨rfl, rfl, rfl⟩ := arrive_once hpd hL hown hm hown' hm'
+      obtain ⟨rfl, rfl, rfl⟩ := arrive_once hL hown hm hown' hm'
       exact hinj (hna.trans hna'.symm)
   -- Every arrival early: those up to `w'` are of as many threads.
   by_cases hall : ∀ a ∈ S, Early a
@@ -123,7 +120,7 @@ theorem wait_lanes (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
     exact Finset.mem_filter.2 ⟨hxA, hadm.wf.co_trans x b a2 hxb hba ⟨_, hinA x hxA, hinA a2 ha2A⟩⟩
   obtain ⟨th, r, k, s, u, he2⟩ := (hA a2).1 ha2A
   obtain ⟨i, j, rfl, -, hown⟩ := Prog.own_name hn' he2
-  obtain ⟨k', hk', j', sem, v, hwait⟩ := (arrive_stage hpd hL hown).resolve_left fun h => ha2e ⟨th, i, k, s, u, he2, h⟩
+  obtain ⟨k', hk', j', sem, v, hwait⟩ := (arrive_stage hL hown).resolve_left fun h => ha2e ⟨th, i, k, s, u, he2, h⟩
   rw [peers hw] at hwait
   obtain ⟨ew, hew⟩ := hcov he2 hk' hwait
   obtain ⟨w0, hw0A, hrf, hans⟩ := hC.source hadm hA (by decide) hew

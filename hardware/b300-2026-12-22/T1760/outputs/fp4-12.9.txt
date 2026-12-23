@@ -1,0 +1,372 @@
+DEVICE NVIDIA B300 SXM6 AC cc 10.3
+PREDICTOR_SELFCHECK OK
+SWEEP_BASE cfg=fp4a-1cta idesc=0x08b00280 cells=24576 off_expected=0 (D 32)
+SWEEP cfg=fp4a-1cta perturbed=16384 inert=15488 feeding=896 odd=0 (140.0 s)
+PLACEMENT cfg=fp4a-1cta predicted_bytes=896 agree=896 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4a-1cta complete=yes
+SWEEP_BASE cfg=fp4a-1cta-id11 idesc=0x28b00290 cells=24576 off_expected=0 (D 32)
+SWEEP cfg=fp4a-1cta-id11 perturbed=16384 inert=15488 feeding=896 odd=0 (3.9 s)
+PLACEMENT cfg=fp4a-1cta-id11 predicted_bytes=896 agree=896 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4a-1cta-id11 complete=yes
+SWEEP_BASE cfg=fp4a-1cta-id22 idesc=0x48b002a0 cells=24576 off_expected=0 (D 32)
+SWEEP cfg=fp4a-1cta-id22 perturbed=16384 inert=15488 feeding=896 odd=0 (3.9 s)
+PLACEMENT cfg=fp4a-1cta-id22 predicted_bytes=896 agree=896 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4a-1cta-id22 complete=yes
+SWEEP_BASE cfg=fp4a-1cta-id33 idesc=0x68b002b0 cells=24576 off_expected=0 (D 32)
+SWEEP cfg=fp4a-1cta-id33 perturbed=16384 inert=15488 feeding=896 odd=0 (3.8 s)
+PLACEMENT cfg=fp4a-1cta-id33 predicted_bytes=896 agree=896 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4a-1cta-id33 complete=yes
+SWEEP_BASE cfg=fp4a-pair idesc=0x10b00280 cells=49152 off_expected=0 (D 32)
+SWEEP cfg=fp4a-pair perturbed=32768 inert=30976 feeding=1792 odd=0 (128.0 s)
+PLACEMENT cfg=fp4a-pair predicted_bytes=1792 agree=1792 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4a-pair complete=yes
+SWEEP_BASE cfg=fp4a-pair-id11 idesc=0x30b00290 cells=49152 off_expected=0 (D 32)
+SWEEP cfg=fp4a-pair-id11 perturbed=32768 inert=30976 feeding=1792 odd=0 (14.2 s)
+PLACEMENT cfg=fp4a-pair-id11 predicted_bytes=1792 agree=1792 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4a-pair-id11 complete=yes
+SWEEP_BASE cfg=fp4a-pair-id22 idesc=0x50b002a0 cells=49152 off_expected=0 (D 32)
+SWEEP cfg=fp4a-pair-id22 perturbed=32768 inert=30976 feeding=1792 odd=0 (14.6 s)
+PLACEMENT cfg=fp4a-pair-id22 predicted_bytes=1792 agree=1792 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4a-pair-id22 complete=yes
+SWEEP_BASE cfg=fp4a-pair-id33 idesc=0x70b002b0 cells=49152 off_expected=0 (D 32)
+SWEEP cfg=fp4a-pair-id33 perturbed=32768 inert=30976 feeding=1792 odd=0 (13.0 s)
+PLACEMENT cfg=fp4a-pair-id33 predicted_bytes=1792 agree=1792 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4a-pair-id33 complete=yes
+SWEEP_BASE cfg=fp4b-1cta idesc=0x08b01400 cells=24576 off_expected=0 (D 32)
+SWEEP cfg=fp4b-1cta perturbed=16384 inert=15488 feeding=896 odd=0 (3.8 s)
+PLACEMENT cfg=fp4b-1cta predicted_bytes=896 agree=896 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4b-1cta complete=yes
+SWEEP_BASE cfg=fp4b-pair idesc=0x10b01400 cells=49152 off_expected=0 (D 32)
+SWEEP cfg=fp4b-pair perturbed=32768 inert=30976 feeding=1792 odd=0 (11.5 s)
+PLACEMENT cfg=fp4b-pair predicted_bytes=1792 agree=1792 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4b-pair complete=yes
+SWEEP_BASE cfg=fp4ab-1cta idesc=0x08b01680 cells=24576 off_expected=0 (D 32)
+SWEEP cfg=fp4ab-1cta perturbed=16384 inert=15488 feeding=896 odd=0 (3.1 s)
+PLACEMENT cfg=fp4ab-1cta predicted_bytes=896 agree=896 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4ab-1cta complete=yes
+SWEEP_BASE cfg=fp4ab-pair idesc=0x10b01680 cells=49152 off_expected=0 (D 32)
+SWEEP cfg=fp4ab-pair perturbed=32768 inert=30976 feeding=1792 odd=0 (9.7 s)
+PLACEMENT cfg=fp4ab-pair predicted_bytes=1792 agree=1792 disagree=0 predicted_but_inert=0 odd=0 -> MATCH
+MAP cfg=fp4ab-pair complete=yes
+ARITH fp4a-1cta trial=0 camp=rand acc=0 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4a-1cta trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3621 mm_F26=1995 mm_twostage=2688 mm_exact=4831 | sep_F24=3621 sep_F26=1995 sep_twostage=2688 sep_exact=4831
+ARITH fp4a-1cta/cp trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3621 mm_F26=1995 mm_twostage=2688 mm_exact=4831 | sep_F24=3621 sep_F26=1995 sep_twostage=2688 sep_exact=4831
+ARITH fp4a-1cta trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=793 mm_F26=451 mm_twostage=605 mm_exact=4705 | sep_F24=793 sep_F26=451 sep_twostage=605 sep_exact=4705
+ARITH fp4a-1cta/cp trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=793 mm_F26=451 mm_twostage=605 mm_exact=4705 | sep_F24=793 sep_F26=451 sep_twostage=605 sep_exact=4705
+ARITH fp4a-1cta trial=3 camp=window acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=6381 mm_F26=2960 mm_twostage=4265 mm_exact=4231 | sep_F24=6381 sep_F26=2960 sep_twostage=4265 sep_exact=4231
+ARITH fp4a-1cta trial=4 camp=cancel acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3436 mm_F26=3306 mm_twostage=7189 mm_exact=8885 | sep_F24=3436 sep_F26=3306 sep_twostage=7189 sep_exact=8885
+ARITH fp4a-1cta trial=5 camp=overflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4a-1cta trial=6 camp=underflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=6297 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=6297
+ARITH fp4a-1cta trial=7 camp=subnormal acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1535 mm_F26=911 mm_twostage=1060 mm_exact=3290 | sep_F24=1535 sep_F26=911 sep_twostage=1060 sep_exact=3290
+ARITH fp4a-1cta trial=8 camp=scale-vs-C acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=5562 mm_F26=2831 mm_twostage=3962 mm_exact=4762 | sep_F24=5562 sep_F26=2831 sep_twostage=3962 sep_exact=4762
+ARITH fp4a-1cta trial=9 camp=rand acc=0 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4a-1cta trial=10 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3592 mm_F26=2073 mm_twostage=2647 mm_exact=4804 | sep_F24=3592 sep_F26=2073 sep_twostage=2647 sep_exact=4804
+ARITH fp4a-1cta/cp trial=10 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3592 mm_F26=2073 mm_twostage=2647 mm_exact=4804 | sep_F24=3592 sep_F26=2073 sep_twostage=2647 sep_exact=4804
+ARITH fp4a-1cta trial=11 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=812 mm_F26=445 mm_twostage=576 mm_exact=4544 | sep_F24=812 sep_F26=445 sep_twostage=576 sep_exact=4544
+ARITH fp4a-1cta/cp trial=11 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=812 mm_F26=445 mm_twostage=576 mm_exact=4544 | sep_F24=812 sep_F26=445 sep_twostage=576 sep_exact=4544
+ARITH fp4a-1cta trial=12 camp=window acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=6348 mm_F26=2851 mm_twostage=4135 mm_exact=4080 | sep_F24=6348 sep_F26=2851 sep_twostage=4135 sep_exact=4080
+ARITH fp4a-1cta trial=13 camp=cancel acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3432 mm_F26=3261 mm_twostage=7384 mm_exact=8975 | sep_F24=3432 sep_F26=3261 sep_twostage=7384 sep_exact=8975
+ARITH fp4a-1cta trial=14 camp=overflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4a-1cta trial=15 camp=underflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=5886 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=5886
+ARITH fp4a-1cta trial=16 camp=subnormal acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1512 mm_F26=878 mm_twostage=1075 mm_exact=3244 | sep_F24=1512 sep_F26=878 sep_twostage=1075 sep_exact=3244
+ARITH fp4a-1cta trial=17 camp=scale-vs-C acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=5507 mm_F26=2835 mm_twostage=3942 mm_exact=4827 | sep_F24=5507 sep_F26=2835 sep_twostage=3942 sep_exact=4827
+ARITH_TOTAL cfg=fp4a-1cta cells=442368 nan=0 sentinel=0 mm_sim=0 mm_F24=42531 mm_F26=24797 mm_twostage=39528 mm_exact=73361 | sep_F24=42531 sep_F26=24797 sep_twostage=39528 sep_exact=73361
+CP_ROUTE_TOTAL cfg=fp4a-1cta cells=98304 nan=0 mm_sim=0
+VERDICT arith cfg=fp4a-1cta PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4a-1cta-id11 trial=0 camp=rand acc=0 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4a-1cta-id11 trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3637 mm_F26=2130 mm_twostage=2769 mm_exact=4809 | sep_F24=3637 sep_F26=2130 sep_twostage=2769 sep_exact=4809
+ARITH fp4a-1cta-id11/cp trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3637 mm_F26=2130 mm_twostage=2769 mm_exact=4809 | sep_F24=3637 sep_F26=2130 sep_twostage=2769 sep_exact=4809
+ARITH fp4a-1cta-id11 trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=756 mm_F26=412 mm_twostage=566 mm_exact=4579 | sep_F24=756 sep_F26=412 sep_twostage=566 sep_exact=4579
+ARITH fp4a-1cta-id11/cp trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=756 mm_F26=412 mm_twostage=566 mm_exact=4579 | sep_F24=756 sep_F26=412 sep_twostage=566 sep_exact=4579
+ARITH fp4a-1cta-id11 trial=3 camp=window acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=6380 mm_F26=2869 mm_twostage=4160 mm_exact=4181 | sep_F24=6380 sep_F26=2869 sep_twostage=4160 sep_exact=4181
+ARITH fp4a-1cta-id11 trial=4 camp=cancel acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3485 mm_F26=3417 mm_twostage=7632 mm_exact=9224 | sep_F24=3485 sep_F26=3417 sep_twostage=7632 sep_exact=9224
+ARITH fp4a-1cta-id11 trial=5 camp=overflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4a-1cta-id11 trial=6 camp=underflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=5949 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=5949
+ARITH fp4a-1cta-id11 trial=7 camp=subnormal acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1529 mm_F26=894 mm_twostage=1026 mm_exact=3304 | sep_F24=1529 sep_F26=894 sep_twostage=1026 sep_exact=3304
+ARITH fp4a-1cta-id11 trial=8 camp=scale-vs-C acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=5392 mm_F26=2807 mm_twostage=3891 mm_exact=4732 | sep_F24=5392 sep_F26=2807 sep_twostage=3891 sep_exact=4732
+ARITH_TOTAL cfg=fp4a-1cta-id11 cells=221184 nan=0 sentinel=0 mm_sim=0 mm_F24=21179 mm_F26=12529 mm_twostage=20044 mm_exact=36778 | sep_F24=21179 sep_F26=12529 sep_twostage=20044 sep_exact=36778
+CP_ROUTE_TOTAL cfg=fp4a-1cta-id11 cells=49152 nan=0 mm_sim=0
+VERDICT arith cfg=fp4a-1cta-id11 PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4a-1cta-id22 trial=0 camp=rand acc=0 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4a-1cta-id22 trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3672 mm_F26=2010 mm_twostage=2666 mm_exact=4887 | sep_F24=3672 sep_F26=2010 sep_twostage=2666 sep_exact=4887
+ARITH fp4a-1cta-id22/cp trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3672 mm_F26=2010 mm_twostage=2666 mm_exact=4887 | sep_F24=3672 sep_F26=2010 sep_twostage=2666 sep_exact=4887
+ARITH fp4a-1cta-id22 trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=805 mm_F26=444 mm_twostage=592 mm_exact=4488 | sep_F24=805 sep_F26=444 sep_twostage=592 sep_exact=4488
+ARITH fp4a-1cta-id22/cp trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=805 mm_F26=444 mm_twostage=592 mm_exact=4488 | sep_F24=805 sep_F26=444 sep_twostage=592 sep_exact=4488
+ARITH fp4a-1cta-id22 trial=3 camp=window acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=6185 mm_F26=2834 mm_twostage=4056 mm_exact=4025 | sep_F24=6185 sep_F26=2834 sep_twostage=4056 sep_exact=4025
+ARITH fp4a-1cta-id22 trial=4 camp=cancel acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3218 mm_F26=3222 mm_twostage=7657 mm_exact=9324 | sep_F24=3218 sep_F26=3222 sep_twostage=7657 sep_exact=9324
+ARITH fp4a-1cta-id22 trial=5 camp=overflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=1 mm_exact=1 | sep_F24=0 sep_F26=0 sep_twostage=1 sep_exact=1
+ARITH fp4a-1cta-id22 trial=6 camp=underflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=5726 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=5726
+ARITH fp4a-1cta-id22 trial=7 camp=subnormal acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1505 mm_F26=852 mm_twostage=1065 mm_exact=3311 | sep_F24=1505 sep_F26=852 sep_twostage=1065 sep_exact=3311
+ARITH fp4a-1cta-id22 trial=8 camp=scale-vs-C acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=5477 mm_F26=2797 mm_twostage=3825 mm_exact=4755 | sep_F24=5477 sep_F26=2797 sep_twostage=3825 sep_exact=4755
+ARITH_TOTAL cfg=fp4a-1cta-id22 cells=221184 nan=0 sentinel=0 mm_sim=0 mm_F24=20862 mm_F26=12159 mm_twostage=19862 mm_exact=36517 | sep_F24=20862 sep_F26=12159 sep_twostage=19862 sep_exact=36517
+CP_ROUTE_TOTAL cfg=fp4a-1cta-id22 cells=49152 nan=0 mm_sim=0
+VERDICT arith cfg=fp4a-1cta-id22 PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4a-1cta-id33 trial=0 camp=rand acc=0 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4a-1cta-id33 trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3669 mm_F26=2033 mm_twostage=2768 mm_exact=4928 | sep_F24=3669 sep_F26=2033 sep_twostage=2768 sep_exact=4928
+ARITH fp4a-1cta-id33/cp trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3669 mm_F26=2033 mm_twostage=2768 mm_exact=4928 | sep_F24=3669 sep_F26=2033 sep_twostage=2768 sep_exact=4928
+ARITH fp4a-1cta-id33 trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=796 mm_F26=468 mm_twostage=611 mm_exact=4624 | sep_F24=796 sep_F26=468 sep_twostage=611 sep_exact=4624
+ARITH fp4a-1cta-id33/cp trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=796 mm_F26=468 mm_twostage=611 mm_exact=4624 | sep_F24=796 sep_F26=468 sep_twostage=611 sep_exact=4624
+ARITH fp4a-1cta-id33 trial=3 camp=window acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=6313 mm_F26=2835 mm_twostage=4040 mm_exact=4015 | sep_F24=6313 sep_F26=2835 sep_twostage=4040 sep_exact=4015
+ARITH fp4a-1cta-id33 trial=4 camp=cancel acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3393 mm_F26=3284 mm_twostage=7203 mm_exact=8820 | sep_F24=3393 sep_F26=3284 sep_twostage=7203 sep_exact=8820
+ARITH fp4a-1cta-id33 trial=5 camp=overflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4a-1cta-id33 trial=6 camp=underflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=6285 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=6285
+ARITH fp4a-1cta-id33 trial=7 camp=subnormal acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1432 mm_F26=880 mm_twostage=1040 mm_exact=3481 | sep_F24=1432 sep_F26=880 sep_twostage=1040 sep_exact=3481
+ARITH fp4a-1cta-id33 trial=8 camp=scale-vs-C acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=5421 mm_F26=2797 mm_twostage=3923 mm_exact=4805 | sep_F24=5421 sep_F26=2797 sep_twostage=3923 sep_exact=4805
+ARITH_TOTAL cfg=fp4a-1cta-id33 cells=221184 nan=0 sentinel=0 mm_sim=0 mm_F24=21024 mm_F26=12297 mm_twostage=19585 mm_exact=36958 | sep_F24=21024 sep_F26=12297 sep_twostage=19585 sep_exact=36958
+CP_ROUTE_TOTAL cfg=fp4a-1cta-id33 cells=49152 nan=0 mm_sim=0
+VERDICT arith cfg=fp4a-1cta-id33 PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4a-pair trial=0 camp=rand acc=0 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4a-pair trial=0 camp=rand cells=49152 differ=0
+ARITH fp4a-pair trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7598 mm_F26=4247 mm_twostage=5523 mm_exact=9492 | sep_F24=7598 sep_F26=4247 sep_twostage=5523 sep_exact=9492
+ARITH fp4a-pair/cp trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7598 mm_F26=4247 mm_twostage=5523 mm_exact=9492 | sep_F24=7598 sep_F26=4247 sep_twostage=5523 sep_exact=9492
+PAIR_VS_1CTA fp4a-pair trial=1 camp=rand-acc cells=49152 differ=0
+ARITH fp4a-pair trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1545 mm_F26=845 mm_twostage=1171 mm_exact=9068 | sep_F24=1545 sep_F26=845 sep_twostage=1171 sep_exact=9068
+ARITH fp4a-pair/cp trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1545 mm_F26=845 mm_twostage=1171 mm_exact=9068 | sep_F24=1545 sep_F26=845 sep_twostage=1171 sep_exact=9068
+PAIR_VS_1CTA fp4a-pair trial=2 camp=wide cells=49152 differ=0
+ARITH fp4a-pair trial=3 camp=window acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=12929 mm_F26=5954 mm_twostage=8423 mm_exact=8514 | sep_F24=12929 sep_F26=5954 sep_twostage=8423 sep_exact=8514
+PAIR_VS_1CTA fp4a-pair trial=3 camp=window cells=49152 differ=0
+ARITH fp4a-pair trial=4 camp=cancel acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=6664 mm_F26=6600 mm_twostage=15120 mm_exact=18464 | sep_F24=6664 sep_F26=6600 sep_twostage=15120 sep_exact=18464
+PAIR_VS_1CTA fp4a-pair trial=4 camp=cancel cells=49152 differ=0
+ARITH fp4a-pair trial=5 camp=overflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4a-pair trial=5 camp=overflow cells=49152 differ=0
+ARITH fp4a-pair trial=6 camp=underflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=12608 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=12608
+PAIR_VS_1CTA fp4a-pair trial=6 camp=underflow cells=49152 differ=0
+ARITH fp4a-pair trial=7 camp=subnormal acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=2723 mm_F26=1679 mm_twostage=1938 mm_exact=7160 | sep_F24=2723 sep_F26=1679 sep_twostage=1938 sep_exact=7160
+PAIR_VS_1CTA fp4a-pair trial=7 camp=subnormal cells=49152 differ=0
+ARITH fp4a-pair trial=8 camp=scale-vs-C acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=11180 mm_F26=5590 mm_twostage=7917 mm_exact=9598 | sep_F24=11180 sep_F26=5590 sep_twostage=7917 sep_exact=9598
+PAIR_VS_1CTA fp4a-pair trial=8 camp=scale-vs-C cells=49152 differ=0
+ARITH fp4a-pair trial=9 camp=rand acc=0 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4a-pair trial=9 camp=rand cells=49152 differ=0
+ARITH fp4a-pair trial=10 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7075 mm_F26=3833 mm_twostage=5130 mm_exact=9681 | sep_F24=7075 sep_F26=3833 sep_twostage=5130 sep_exact=9681
+ARITH fp4a-pair/cp trial=10 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7075 mm_F26=3833 mm_twostage=5130 mm_exact=9681 | sep_F24=7075 sep_F26=3833 sep_twostage=5130 sep_exact=9681
+PAIR_VS_1CTA fp4a-pair trial=10 camp=rand-acc cells=49152 differ=0
+ARITH fp4a-pair trial=11 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1580 mm_F26=898 mm_twostage=1201 mm_exact=9278 | sep_F24=1580 sep_F26=898 sep_twostage=1201 sep_exact=9278
+ARITH fp4a-pair/cp trial=11 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1580 mm_F26=898 mm_twostage=1201 mm_exact=9278 | sep_F24=1580 sep_F26=898 sep_twostage=1201 sep_exact=9278
+PAIR_VS_1CTA fp4a-pair trial=11 camp=wide cells=49152 differ=0
+ARITH fp4a-pair trial=12 camp=window acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=12597 mm_F26=5698 mm_twostage=8210 mm_exact=8209 | sep_F24=12597 sep_F26=5698 sep_twostage=8210 sep_exact=8209
+PAIR_VS_1CTA fp4a-pair trial=12 camp=window cells=49152 differ=0
+ARITH fp4a-pair trial=13 camp=cancel acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=6839 mm_F26=6741 mm_twostage=15061 mm_exact=18277 | sep_F24=6839 sep_F26=6741 sep_twostage=15061 sep_exact=18277
+PAIR_VS_1CTA fp4a-pair trial=13 camp=cancel cells=49152 differ=0
+ARITH fp4a-pair trial=14 camp=overflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4a-pair trial=14 camp=overflow cells=49152 differ=0
+ARITH fp4a-pair trial=15 camp=underflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=11575 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=11575
+PAIR_VS_1CTA fp4a-pair trial=15 camp=underflow cells=49152 differ=0
+ARITH fp4a-pair trial=16 camp=subnormal acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=2975 mm_F26=1750 mm_twostage=2047 mm_exact=6732 | sep_F24=2975 sep_F26=1750 sep_twostage=2047 sep_exact=6732
+PAIR_VS_1CTA fp4a-pair trial=16 camp=subnormal cells=49152 differ=0
+ARITH fp4a-pair trial=17 camp=scale-vs-C acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=10989 mm_F26=5723 mm_twostage=7792 mm_exact=9653 | sep_F24=10989 sep_F26=5723 sep_twostage=7792 sep_exact=9653
+PAIR_VS_1CTA fp4a-pair trial=17 camp=scale-vs-C cells=49152 differ=0
+ARITH_TOTAL cfg=fp4a-pair cells=884736 nan=0 sentinel=0 mm_sim=0 mm_F24=84694 mm_F26=49558 mm_twostage=79533 mm_exact=148309 | sep_F24=84694 sep_F26=49558 sep_twostage=79533 sep_exact=148309
+CP_ROUTE_TOTAL cfg=fp4a-pair cells=196608 nan=0 mm_sim=0
+PAIR_VS_1CTA_TOTAL cfg=fp4a-pair cells=884736 differ=0
+VERDICT arith cfg=fp4a-pair PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4a-pair-id11 trial=0 camp=rand acc=0 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4a-pair-id11 trial=0 camp=rand cells=49152 differ=0
+ARITH fp4a-pair-id11 trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7380 mm_F26=4120 mm_twostage=5357 mm_exact=9498 | sep_F24=7380 sep_F26=4120 sep_twostage=5357 sep_exact=9498
+ARITH fp4a-pair-id11/cp trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7380 mm_F26=4120 mm_twostage=5357 mm_exact=9498 | sep_F24=7380 sep_F26=4120 sep_twostage=5357 sep_exact=9498
+PAIR_VS_1CTA fp4a-pair-id11 trial=1 camp=rand-acc cells=49152 differ=0
+ARITH fp4a-pair-id11 trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1519 mm_F26=857 mm_twostage=1184 mm_exact=9140 | sep_F24=1519 sep_F26=857 sep_twostage=1184 sep_exact=9140
+ARITH fp4a-pair-id11/cp trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1519 mm_F26=857 mm_twostage=1184 mm_exact=9140 | sep_F24=1519 sep_F26=857 sep_twostage=1184 sep_exact=9140
+PAIR_VS_1CTA fp4a-pair-id11 trial=2 camp=wide cells=49152 differ=0
+ARITH fp4a-pair-id11 trial=3 camp=window acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=12604 mm_F26=5719 mm_twostage=8076 mm_exact=8162 | sep_F24=12604 sep_F26=5719 sep_twostage=8076 sep_exact=8162
+PAIR_VS_1CTA fp4a-pair-id11 trial=3 camp=window cells=49152 differ=0
+ARITH fp4a-pair-id11 trial=4 camp=cancel acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=6944 mm_F26=6852 mm_twostage=15203 mm_exact=18395 | sep_F24=6944 sep_F26=6852 sep_twostage=15203 sep_exact=18395
+PAIR_VS_1CTA fp4a-pair-id11 trial=4 camp=cancel cells=49152 differ=0
+ARITH fp4a-pair-id11 trial=5 camp=overflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4a-pair-id11 trial=5 camp=overflow cells=49152 differ=0
+ARITH fp4a-pair-id11 trial=6 camp=underflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=12204 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=12204
+PAIR_VS_1CTA fp4a-pair-id11 trial=6 camp=underflow cells=49152 differ=0
+ARITH fp4a-pair-id11 trial=7 camp=subnormal acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=3078 mm_F26=1775 mm_twostage=2071 mm_exact=6390 | sep_F24=3078 sep_F26=1775 sep_twostage=2071 sep_exact=6390
+PAIR_VS_1CTA fp4a-pair-id11 trial=7 camp=subnormal cells=49152 differ=0
+ARITH fp4a-pair-id11 trial=8 camp=scale-vs-C acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=10911 mm_F26=5751 mm_twostage=7875 mm_exact=9570 | sep_F24=10911 sep_F26=5751 sep_twostage=7875 sep_exact=9570
+PAIR_VS_1CTA fp4a-pair-id11 trial=8 camp=scale-vs-C cells=49152 differ=0
+ARITH_TOTAL cfg=fp4a-pair-id11 cells=442368 nan=0 sentinel=0 mm_sim=0 mm_F24=42436 mm_F26=25074 mm_twostage=39766 mm_exact=73359 | sep_F24=42436 sep_F26=25074 sep_twostage=39766 sep_exact=73359
+CP_ROUTE_TOTAL cfg=fp4a-pair-id11 cells=98304 nan=0 mm_sim=0
+PAIR_VS_1CTA_TOTAL cfg=fp4a-pair-id11 cells=442368 differ=0
+VERDICT arith cfg=fp4a-pair-id11 PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4a-pair-id22 trial=0 camp=rand acc=0 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4a-pair-id22 trial=0 camp=rand cells=49152 differ=0
+ARITH fp4a-pair-id22 trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7285 mm_F26=4095 mm_twostage=5332 mm_exact=9836 | sep_F24=7285 sep_F26=4095 sep_twostage=5332 sep_exact=9836
+ARITH fp4a-pair-id22/cp trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7285 mm_F26=4095 mm_twostage=5332 mm_exact=9836 | sep_F24=7285 sep_F26=4095 sep_twostage=5332 sep_exact=9836
+PAIR_VS_1CTA fp4a-pair-id22 trial=1 camp=rand-acc cells=49152 differ=0
+ARITH fp4a-pair-id22 trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1608 mm_F26=839 mm_twostage=1174 mm_exact=9316 | sep_F24=1608 sep_F26=839 sep_twostage=1174 sep_exact=9316
+ARITH fp4a-pair-id22/cp trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1608 mm_F26=839 mm_twostage=1174 mm_exact=9316 | sep_F24=1608 sep_F26=839 sep_twostage=1174 sep_exact=9316
+PAIR_VS_1CTA fp4a-pair-id22 trial=2 camp=wide cells=49152 differ=0
+ARITH fp4a-pair-id22 trial=3 camp=window acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=12871 mm_F26=5817 mm_twostage=8319 mm_exact=8335 | sep_F24=12871 sep_F26=5817 sep_twostage=8319 sep_exact=8335
+PAIR_VS_1CTA fp4a-pair-id22 trial=3 camp=window cells=49152 differ=0
+ARITH fp4a-pair-id22 trial=4 camp=cancel acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7083 mm_F26=6817 mm_twostage=15192 mm_exact=18298 | sep_F24=7083 sep_F26=6817 sep_twostage=15192 sep_exact=18298
+PAIR_VS_1CTA fp4a-pair-id22 trial=4 camp=cancel cells=49152 differ=0
+ARITH fp4a-pair-id22 trial=5 camp=overflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4a-pair-id22 trial=5 camp=overflow cells=49152 differ=0
+ARITH fp4a-pair-id22 trial=6 camp=underflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=11559 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=11559
+PAIR_VS_1CTA fp4a-pair-id22 trial=6 camp=underflow cells=49152 differ=0
+ARITH fp4a-pair-id22 trial=7 camp=subnormal acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=2889 mm_F26=1750 mm_twostage=2030 mm_exact=6799 | sep_F24=2889 sep_F26=1750 sep_twostage=2030 sep_exact=6799
+PAIR_VS_1CTA fp4a-pair-id22 trial=7 camp=subnormal cells=49152 differ=0
+ARITH fp4a-pair-id22 trial=8 camp=scale-vs-C acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=11072 mm_F26=5732 mm_twostage=7808 mm_exact=9681 | sep_F24=11072 sep_F26=5732 sep_twostage=7808 sep_exact=9681
+PAIR_VS_1CTA fp4a-pair-id22 trial=8 camp=scale-vs-C cells=49152 differ=0
+ARITH_TOTAL cfg=fp4a-pair-id22 cells=442368 nan=0 sentinel=0 mm_sim=0 mm_F24=42808 mm_F26=25050 mm_twostage=39855 mm_exact=73824 | sep_F24=42808 sep_F26=25050 sep_twostage=39855 sep_exact=73824
+CP_ROUTE_TOTAL cfg=fp4a-pair-id22 cells=98304 nan=0 mm_sim=0
+PAIR_VS_1CTA_TOTAL cfg=fp4a-pair-id22 cells=442368 differ=0
+VERDICT arith cfg=fp4a-pair-id22 PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4a-pair-id33 trial=0 camp=rand acc=0 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4a-pair-id33 trial=0 camp=rand cells=49152 differ=0
+ARITH fp4a-pair-id33 trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7055 mm_F26=3894 mm_twostage=5270 mm_exact=9717 | sep_F24=7055 sep_F26=3894 sep_twostage=5270 sep_exact=9717
+ARITH fp4a-pair-id33/cp trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7055 mm_F26=3894 mm_twostage=5270 mm_exact=9717 | sep_F24=7055 sep_F26=3894 sep_twostage=5270 sep_exact=9717
+PAIR_VS_1CTA fp4a-pair-id33 trial=1 camp=rand-acc cells=49152 differ=0
+ARITH fp4a-pair-id33 trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1637 mm_F26=905 mm_twostage=1197 mm_exact=9285 | sep_F24=1637 sep_F26=905 sep_twostage=1197 sep_exact=9285
+ARITH fp4a-pair-id33/cp trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1637 mm_F26=905 mm_twostage=1197 mm_exact=9285 | sep_F24=1637 sep_F26=905 sep_twostage=1197 sep_exact=9285
+PAIR_VS_1CTA fp4a-pair-id33 trial=2 camp=wide cells=49152 differ=0
+ARITH fp4a-pair-id33 trial=3 camp=window acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=13082 mm_F26=5734 mm_twostage=8438 mm_exact=8376 | sep_F24=13082 sep_F26=5734 sep_twostage=8438 sep_exact=8376
+PAIR_VS_1CTA fp4a-pair-id33 trial=3 camp=window cells=49152 differ=0
+ARITH fp4a-pair-id33 trial=4 camp=cancel acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=6974 mm_F26=6612 mm_twostage=15144 mm_exact=18136 | sep_F24=6974 sep_F26=6612 sep_twostage=15144 sep_exact=18136
+PAIR_VS_1CTA fp4a-pair-id33 trial=4 camp=cancel cells=49152 differ=0
+ARITH fp4a-pair-id33 trial=5 camp=overflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4a-pair-id33 trial=5 camp=overflow cells=49152 differ=0
+ARITH fp4a-pair-id33 trial=6 camp=underflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=12667 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=12667
+PAIR_VS_1CTA fp4a-pair-id33 trial=6 camp=underflow cells=49152 differ=0
+ARITH fp4a-pair-id33 trial=7 camp=subnormal acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=2988 mm_F26=1760 mm_twostage=2053 mm_exact=6681 | sep_F24=2988 sep_F26=1760 sep_twostage=2053 sep_exact=6681
+PAIR_VS_1CTA fp4a-pair-id33 trial=7 camp=subnormal cells=49152 differ=0
+ARITH fp4a-pair-id33 trial=8 camp=scale-vs-C acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=11065 mm_F26=5652 mm_twostage=7815 mm_exact=9406 | sep_F24=11065 sep_F26=5652 sep_twostage=7815 sep_exact=9406
+PAIR_VS_1CTA fp4a-pair-id33 trial=8 camp=scale-vs-C cells=49152 differ=0
+ARITH_TOTAL cfg=fp4a-pair-id33 cells=442368 nan=0 sentinel=0 mm_sim=0 mm_F24=42801 mm_F26=24557 mm_twostage=39917 mm_exact=74268 | sep_F24=42801 sep_F26=24557 sep_twostage=39917 sep_exact=74268
+CP_ROUTE_TOTAL cfg=fp4a-pair-id33 cells=98304 nan=0 mm_sim=0
+PAIR_VS_1CTA_TOTAL cfg=fp4a-pair-id33 cells=442368 differ=0
+VERDICT arith cfg=fp4a-pair-id33 PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4b-1cta trial=0 camp=rand acc=0 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4b-1cta trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3475 mm_F26=1963 mm_twostage=2541 mm_exact=4890 | sep_F24=3475 sep_F26=1963 sep_twostage=2541 sep_exact=4890
+ARITH fp4b-1cta/cp trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3475 mm_F26=1963 mm_twostage=2541 mm_exact=4890 | sep_F24=3475 sep_F26=1963 sep_twostage=2541 sep_exact=4890
+ARITH fp4b-1cta trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=820 mm_F26=467 mm_twostage=609 mm_exact=4580 | sep_F24=820 sep_F26=467 sep_twostage=609 sep_exact=4580
+ARITH fp4b-1cta/cp trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=820 mm_F26=467 mm_twostage=609 mm_exact=4580 | sep_F24=820 sep_F26=467 sep_twostage=609 sep_exact=4580
+ARITH fp4b-1cta trial=3 camp=window acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=6679 mm_F26=3097 mm_twostage=4407 mm_exact=4417 | sep_F24=6679 sep_F26=3097 sep_twostage=4407 sep_exact=4417
+ARITH fp4b-1cta trial=4 camp=cancel acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3568 mm_F26=3795 mm_twostage=10114 mm_exact=10870 | sep_F24=3568 sep_F26=3795 sep_twostage=10114 sep_exact=10870
+ARITH fp4b-1cta trial=5 camp=overflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4b-1cta trial=6 camp=underflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=6126 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=6126
+ARITH fp4b-1cta trial=7 camp=subnormal acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1379 mm_F26=861 mm_twostage=995 mm_exact=3540 | sep_F24=1379 sep_F26=861 sep_twostage=995 sep_exact=3540
+ARITH fp4b-1cta trial=8 camp=scale-vs-C acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=5457 mm_F26=2813 mm_twostage=3896 mm_exact=4714 | sep_F24=5457 sep_F26=2813 sep_twostage=3896 sep_exact=4714
+ARITH fp4b-1cta trial=9 camp=rand acc=0 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4b-1cta trial=10 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3536 mm_F26=2059 mm_twostage=2701 mm_exact=5003 | sep_F24=3536 sep_F26=2059 sep_twostage=2701 sep_exact=5003
+ARITH fp4b-1cta/cp trial=10 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3536 mm_F26=2059 mm_twostage=2701 mm_exact=5003 | sep_F24=3536 sep_F26=2059 sep_twostage=2701 sep_exact=5003
+ARITH fp4b-1cta trial=11 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=756 mm_F26=453 mm_twostage=576 mm_exact=4586 | sep_F24=756 sep_F26=453 sep_twostage=576 sep_exact=4586
+ARITH fp4b-1cta/cp trial=11 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=756 mm_F26=453 mm_twostage=576 mm_exact=4586 | sep_F24=756 sep_F26=453 sep_twostage=576 sep_exact=4586
+ARITH fp4b-1cta trial=12 camp=window acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=6294 mm_F26=2814 mm_twostage=4045 mm_exact=4020 | sep_F24=6294 sep_F26=2814 sep_twostage=4045 sep_exact=4020
+ARITH fp4b-1cta trial=13 camp=cancel acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=3565 mm_F26=3679 mm_twostage=10096 mm_exact=10823 | sep_F24=3565 sep_F26=3679 sep_twostage=10096 sep_exact=10823
+ARITH fp4b-1cta trial=14 camp=overflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4b-1cta trial=15 camp=underflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=5720 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=5720
+ARITH fp4b-1cta trial=16 camp=subnormal acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1493 mm_F26=887 mm_twostage=1095 mm_exact=3306 | sep_F24=1493 sep_F26=887 sep_twostage=1095 sep_exact=3306
+ARITH fp4b-1cta trial=17 camp=scale-vs-C acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=5558 mm_F26=2814 mm_twostage=3877 mm_exact=4792 | sep_F24=5558 sep_F26=2814 sep_twostage=3877 sep_exact=4792
+ARITH_TOTAL cfg=fp4b-1cta cells=442368 nan=0 sentinel=0 mm_sim=0 mm_F24=42580 mm_F26=25702 mm_twostage=44952 mm_exact=77387 | sep_F24=42580 sep_F26=25702 sep_twostage=44952 sep_exact=77387
+CP_ROUTE_TOTAL cfg=fp4b-1cta cells=98304 nan=0 mm_sim=0
+VERDICT arith cfg=fp4b-1cta PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4b-pair trial=0 camp=rand acc=0 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4b-pair trial=0 camp=rand cells=49152 differ=0
+ARITH fp4b-pair trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7255 mm_F26=3952 mm_twostage=5316 mm_exact=9744 | sep_F24=7255 sep_F26=3952 sep_twostage=5316 sep_exact=9744
+ARITH fp4b-pair/cp trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7255 mm_F26=3952 mm_twostage=5316 mm_exact=9744 | sep_F24=7255 sep_F26=3952 sep_twostage=5316 sep_exact=9744
+PAIR_VS_1CTA fp4b-pair trial=1 camp=rand-acc cells=49152 differ=0
+ARITH fp4b-pair trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1548 mm_F26=879 mm_twostage=1143 mm_exact=8968 | sep_F24=1548 sep_F26=879 sep_twostage=1143 sep_exact=8968
+ARITH fp4b-pair/cp trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1548 mm_F26=879 mm_twostage=1143 mm_exact=8968 | sep_F24=1548 sep_F26=879 sep_twostage=1143 sep_exact=8968
+PAIR_VS_1CTA fp4b-pair trial=2 camp=wide cells=49152 differ=0
+ARITH fp4b-pair trial=3 camp=window acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=12888 mm_F26=6037 mm_twostage=8650 mm_exact=8593 | sep_F24=12888 sep_F26=6037 sep_twostage=8650 sep_exact=8593
+PAIR_VS_1CTA fp4b-pair trial=3 camp=window cells=49152 differ=0
+ARITH fp4b-pair trial=4 camp=cancel acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7150 mm_F26=7454 mm_twostage=20455 mm_exact=21858 | sep_F24=7150 sep_F26=7454 sep_twostage=20455 sep_exact=21858
+PAIR_VS_1CTA fp4b-pair trial=4 camp=cancel cells=49152 differ=0
+ARITH fp4b-pair trial=5 camp=overflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4b-pair trial=5 camp=overflow cells=49152 differ=0
+ARITH fp4b-pair trial=6 camp=underflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=11621 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=11621
+PAIR_VS_1CTA fp4b-pair trial=6 camp=underflow cells=49152 differ=0
+ARITH fp4b-pair trial=7 camp=subnormal acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=3140 mm_F26=1736 mm_twostage=2093 mm_exact=6287 | sep_F24=3140 sep_F26=1736 sep_twostage=2093 sep_exact=6287
+PAIR_VS_1CTA fp4b-pair trial=7 camp=subnormal cells=49152 differ=0
+ARITH fp4b-pair trial=8 camp=scale-vs-C acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=10965 mm_F26=5752 mm_twostage=8107 mm_exact=9708 | sep_F24=10965 sep_F26=5752 sep_twostage=8107 sep_exact=9708
+PAIR_VS_1CTA fp4b-pair trial=8 camp=scale-vs-C cells=49152 differ=0
+ARITH fp4b-pair trial=9 camp=rand acc=0 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4b-pair trial=9 camp=rand cells=49152 differ=0
+ARITH fp4b-pair trial=10 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7200 mm_F26=4071 mm_twostage=5391 mm_exact=9678 | sep_F24=7200 sep_F26=4071 sep_twostage=5391 sep_exact=9678
+ARITH fp4b-pair/cp trial=10 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=7200 mm_F26=4071 mm_twostage=5391 mm_exact=9678 | sep_F24=7200 sep_F26=4071 sep_twostage=5391 sep_exact=9678
+PAIR_VS_1CTA fp4b-pair trial=10 camp=rand-acc cells=49152 differ=0
+ARITH fp4b-pair trial=11 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1562 mm_F26=880 mm_twostage=1175 mm_exact=9161 | sep_F24=1562 sep_F26=880 sep_twostage=1175 sep_exact=9161
+ARITH fp4b-pair/cp trial=11 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=1562 mm_F26=880 mm_twostage=1175 mm_exact=9161 | sep_F24=1562 sep_F26=880 sep_twostage=1175 sep_exact=9161
+PAIR_VS_1CTA fp4b-pair trial=11 camp=wide cells=49152 differ=0
+ARITH fp4b-pair trial=12 camp=window acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=12748 mm_F26=5924 mm_twostage=8457 mm_exact=8457 | sep_F24=12748 sep_F26=5924 sep_twostage=8457 sep_exact=8457
+PAIR_VS_1CTA fp4b-pair trial=12 camp=window cells=49152 differ=0
+ARITH fp4b-pair trial=13 camp=cancel acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=6845 mm_F26=7193 mm_twostage=20039 mm_exact=21714 | sep_F24=6845 sep_F26=7193 sep_twostage=20039 sep_exact=21714
+PAIR_VS_1CTA fp4b-pair trial=13 camp=cancel cells=49152 differ=0
+ARITH fp4b-pair trial=14 camp=overflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4b-pair trial=14 camp=overflow cells=49152 differ=0
+ARITH fp4b-pair trial=15 camp=underflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=12176 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=12176
+PAIR_VS_1CTA fp4b-pair trial=15 camp=underflow cells=49152 differ=0
+ARITH fp4b-pair trial=16 camp=subnormal acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=3074 mm_F26=1746 mm_twostage=2062 mm_exact=6627 | sep_F24=3074 sep_F26=1746 sep_twostage=2062 sep_exact=6627
+PAIR_VS_1CTA fp4b-pair trial=16 camp=subnormal cells=49152 differ=0
+ARITH fp4b-pair trial=17 camp=scale-vs-C acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=11058 mm_F26=5685 mm_twostage=7850 mm_exact=9566 | sep_F24=11058 sep_F26=5685 sep_twostage=7850 sep_exact=9566
+PAIR_VS_1CTA fp4b-pair trial=17 camp=scale-vs-C cells=49152 differ=0
+ARITH_TOTAL cfg=fp4b-pair cells=884736 nan=0 sentinel=0 mm_sim=0 mm_F24=85433 mm_F26=51309 mm_twostage=90738 mm_exact=154158 | sep_F24=85433 sep_F26=51309 sep_twostage=90738 sep_exact=154158
+CP_ROUTE_TOTAL cfg=fp4b-pair cells=196608 nan=0 mm_sim=0
+PAIR_VS_1CTA_TOTAL cfg=fp4b-pair cells=884736 differ=0
+VERDICT arith cfg=fp4b-pair PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4ab-1cta trial=0 camp=rand acc=0 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4ab-1cta trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=2321 mm_F26=1310 mm_twostage=1865 mm_exact=3026 | sep_F24=2321 sep_F26=1310 sep_twostage=1865 sep_exact=3026
+ARITH fp4ab-1cta/cp trial=1 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=2321 mm_F26=1310 mm_twostage=1865 mm_exact=3026 | sep_F24=2321 sep_F26=1310 sep_twostage=1865 sep_exact=3026
+ARITH fp4ab-1cta trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=496 mm_F26=297 mm_twostage=399 mm_exact=4434 | sep_F24=496 sep_F26=297 sep_twostage=399 sep_exact=4434
+ARITH fp4ab-1cta/cp trial=2 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=496 mm_F26=297 mm_twostage=399 mm_exact=4434 | sep_F24=496 sep_F26=297 sep_twostage=399 sep_exact=4434
+ARITH fp4ab-1cta trial=3 camp=window acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1984 mm_F26=766 mm_twostage=868 mm_exact=915 | sep_F24=1984 sep_F26=766 sep_twostage=868 sep_exact=915
+ARITH fp4ab-1cta trial=4 camp=cancel acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=4007 mm_F26=3841 mm_twostage=6713 mm_exact=8146 | sep_F24=4007 sep_F26=3841 sep_twostage=6713 sep_exact=8146
+ARITH fp4ab-1cta trial=5 camp=overflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=59 mm_exact=29 | sep_F24=0 sep_F26=0 sep_twostage=59 sep_exact=29
+ARITH fp4ab-1cta trial=6 camp=underflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=5178 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=5178
+ARITH fp4ab-1cta trial=7 camp=subnormal acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1215 mm_F26=786 mm_twostage=935 mm_exact=2814 | sep_F24=1215 sep_F26=786 sep_twostage=935 sep_exact=2814
+ARITH fp4ab-1cta trial=8 camp=scale-vs-C acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=2379 mm_F26=1308 mm_twostage=1565 mm_exact=3430 | sep_F24=2379 sep_F26=1308 sep_twostage=1565 sep_exact=3430
+ARITH fp4ab-1cta trial=9 camp=rand acc=0 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+ARITH fp4ab-1cta trial=10 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=2393 mm_F26=1395 mm_twostage=1878 mm_exact=3119 | sep_F24=2393 sep_F26=1395 sep_twostage=1878 sep_exact=3119
+ARITH fp4ab-1cta/cp trial=10 camp=rand-acc acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=2393 mm_F26=1395 mm_twostage=1878 mm_exact=3119 | sep_F24=2393 sep_F26=1395 sep_twostage=1878 sep_exact=3119
+ARITH fp4ab-1cta trial=11 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=487 mm_F26=315 mm_twostage=429 mm_exact=4294 | sep_F24=487 sep_F26=315 sep_twostage=429 sep_exact=4294
+ARITH fp4ab-1cta/cp trial=11 camp=wide acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=487 mm_F26=315 mm_twostage=429 mm_exact=4294 | sep_F24=487 sep_F26=315 sep_twostage=429 sep_exact=4294
+ARITH fp4ab-1cta trial=12 camp=window acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1877 mm_F26=675 mm_twostage=767 mm_exact=813 | sep_F24=1877 sep_F26=675 sep_twostage=767 sep_exact=813
+ARITH fp4ab-1cta trial=13 camp=cancel acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=4048 mm_F26=3788 mm_twostage=6999 mm_exact=8254 | sep_F24=4048 sep_F26=3788 sep_twostage=6999 sep_exact=8254
+ARITH fp4ab-1cta trial=14 camp=overflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=50 mm_exact=29 | sep_F24=0 sep_F26=0 sep_twostage=50 sep_exact=29
+ARITH fp4ab-1cta trial=15 camp=underflow acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=5122 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=5122
+ARITH fp4ab-1cta trial=16 camp=subnormal acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=1252 mm_F26=727 mm_twostage=904 mm_exact=2382 | sep_F24=1252 sep_F26=727 sep_twostage=904 sep_exact=2382
+ARITH fp4ab-1cta trial=17 camp=scale-vs-C acc=1 cells=24576 nan=0 sentinel=0 mm_sim=0 mm_F24=2399 mm_F26=1322 mm_twostage=1512 mm_exact=3406 | sep_F24=2399 sep_F26=1322 sep_twostage=1512 sep_exact=3406
+ARITH_TOTAL cfg=fp4ab-1cta cells=442368 nan=0 sentinel=0 mm_sim=0 mm_F24=24858 mm_F26=16530 mm_twostage=24943 mm_exact=55391 | sep_F24=24858 sep_F26=16530 sep_twostage=24943 sep_exact=55391
+CP_ROUTE_TOTAL cfg=fp4ab-1cta cells=98304 nan=0 mm_sim=0
+VERDICT arith cfg=fp4ab-1cta PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+ARITH fp4ab-pair trial=0 camp=rand acc=0 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4ab-pair trial=0 camp=rand cells=49152 differ=0
+ARITH fp4ab-pair trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=4569 mm_F26=2674 mm_twostage=3673 mm_exact=6250 | sep_F24=4569 sep_F26=2674 sep_twostage=3673 sep_exact=6250
+ARITH fp4ab-pair/cp trial=1 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=4569 mm_F26=2674 mm_twostage=3673 mm_exact=6250 | sep_F24=4569 sep_F26=2674 sep_twostage=3673 sep_exact=6250
+PAIR_VS_1CTA fp4ab-pair trial=1 camp=rand-acc cells=49152 differ=0
+ARITH fp4ab-pair trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=985 mm_F26=568 mm_twostage=798 mm_exact=8672 | sep_F24=985 sep_F26=568 sep_twostage=798 sep_exact=8672
+ARITH fp4ab-pair/cp trial=2 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=985 mm_F26=568 mm_twostage=798 mm_exact=8672 | sep_F24=985 sep_F26=568 sep_twostage=798 sep_exact=8672
+PAIR_VS_1CTA fp4ab-pair trial=2 camp=wide cells=49152 differ=0
+ARITH fp4ab-pair trial=3 camp=window acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=3750 mm_F26=1403 mm_twostage=1616 mm_exact=1698 | sep_F24=3750 sep_F26=1403 sep_twostage=1616 sep_exact=1698
+PAIR_VS_1CTA fp4ab-pair trial=3 camp=window cells=49152 differ=0
+ARITH fp4ab-pair trial=4 camp=cancel acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=8070 mm_F26=7663 mm_twostage=13732 mm_exact=16563 | sep_F24=8070 sep_F26=7663 sep_twostage=13732 sep_exact=16563
+PAIR_VS_1CTA fp4ab-pair trial=4 camp=cancel cells=49152 differ=0
+ARITH fp4ab-pair trial=5 camp=overflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=86 mm_exact=41 | sep_F24=0 sep_F26=0 sep_twostage=86 sep_exact=41
+PAIR_VS_1CTA fp4ab-pair trial=5 camp=overflow cells=49152 differ=0
+ARITH fp4ab-pair trial=6 camp=underflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=10385 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=10385
+PAIR_VS_1CTA fp4ab-pair trial=6 camp=underflow cells=49152 differ=0
+ARITH fp4ab-pair trial=7 camp=subnormal acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=2378 mm_F26=1535 mm_twostage=1862 mm_exact=5341 | sep_F24=2378 sep_F26=1535 sep_twostage=1862 sep_exact=5341
+PAIR_VS_1CTA fp4ab-pair trial=7 camp=subnormal cells=49152 differ=0
+ARITH fp4ab-pair trial=8 camp=scale-vs-C acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=4810 mm_F26=2728 mm_twostage=3122 mm_exact=6905 | sep_F24=4810 sep_F26=2728 sep_twostage=3122 sep_exact=6905
+PAIR_VS_1CTA fp4ab-pair trial=8 camp=scale-vs-C cells=49152 differ=0
+ARITH fp4ab-pair trial=9 camp=rand acc=0 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=0 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=0
+PAIR_VS_1CTA fp4ab-pair trial=9 camp=rand cells=49152 differ=0
+ARITH fp4ab-pair trial=10 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=4592 mm_F26=2668 mm_twostage=3596 mm_exact=5904 | sep_F24=4592 sep_F26=2668 sep_twostage=3596 sep_exact=5904
+ARITH fp4ab-pair/cp trial=10 camp=rand-acc acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=4592 mm_F26=2668 mm_twostage=3596 mm_exact=5904 | sep_F24=4592 sep_F26=2668 sep_twostage=3596 sep_exact=5904
+PAIR_VS_1CTA fp4ab-pair trial=10 camp=rand-acc cells=49152 differ=0
+ARITH fp4ab-pair trial=11 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=930 mm_F26=575 mm_twostage=778 mm_exact=8543 | sep_F24=930 sep_F26=575 sep_twostage=778 sep_exact=8543
+ARITH fp4ab-pair/cp trial=11 camp=wide acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=930 mm_F26=575 mm_twostage=778 mm_exact=8543 | sep_F24=930 sep_F26=575 sep_twostage=778 sep_exact=8543
+PAIR_VS_1CTA fp4ab-pair trial=11 camp=wide cells=49152 differ=0
+ARITH fp4ab-pair trial=12 camp=window acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=3801 mm_F26=1489 mm_twostage=1707 mm_exact=1777 | sep_F24=3801 sep_F26=1489 sep_twostage=1707 sep_exact=1777
+PAIR_VS_1CTA fp4ab-pair trial=12 camp=window cells=49152 differ=0
+ARITH fp4ab-pair trial=13 camp=cancel acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=8488 mm_F26=7886 mm_twostage=13862 mm_exact=16372 | sep_F24=8488 sep_F26=7886 sep_twostage=13862 sep_exact=16372
+PAIR_VS_1CTA fp4ab-pair trial=13 camp=cancel cells=49152 differ=0
+ARITH fp4ab-pair trial=14 camp=overflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=120 mm_exact=50 | sep_F24=0 sep_F26=0 sep_twostage=120 sep_exact=50
+PAIR_VS_1CTA fp4ab-pair trial=14 camp=overflow cells=49152 differ=0
+ARITH fp4ab-pair trial=15 camp=underflow acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=0 mm_F26=0 mm_twostage=0 mm_exact=10550 | sep_F24=0 sep_F26=0 sep_twostage=0 sep_exact=10550
+PAIR_VS_1CTA fp4ab-pair trial=15 camp=underflow cells=49152 differ=0
+ARITH fp4ab-pair trial=16 camp=subnormal acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=2366 mm_F26=1495 mm_twostage=1826 mm_exact=5148 | sep_F24=2366 sep_F26=1495 sep_twostage=1826 sep_exact=5148
+PAIR_VS_1CTA fp4ab-pair trial=16 camp=subnormal cells=49152 differ=0
+ARITH fp4ab-pair trial=17 camp=scale-vs-C acc=1 cells=49152 nan=0 sentinel=0 mm_sim=0 mm_F24=4744 mm_F26=2701 mm_twostage=3106 mm_exact=6841 | sep_F24=4744 sep_F26=2701 sep_twostage=3106 sep_exact=6841
+PAIR_VS_1CTA fp4ab-pair trial=17 camp=scale-vs-C cells=49152 differ=0
+ARITH_TOTAL cfg=fp4ab-pair cells=884736 nan=0 sentinel=0 mm_sim=0 mm_F24=49483 mm_F26=33385 mm_twostage=49884 mm_exact=111040 | sep_F24=49483 sep_F26=33385 sep_twostage=49884 sep_exact=111040
+CP_ROUTE_TOTAL cfg=fp4ab-pair cells=196608 nan=0 mm_sim=0
+PAIR_VS_1CTA_TOTAL cfg=fp4ab-pair cells=884736 differ=0
+VERDICT arith cfg=fp4ab-pair PASS (sim mismatches 0; every alternative fails: yes; cp route mismatches 0; pair vs one CTA 0)
+exit 0

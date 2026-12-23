@@ -1,7 +1,7 @@
 import Proofs.Router.Scores
 
 /-!
-# Four expert candidates per lane, PCs 236–287
+# Four expert candidates per lane, PCs 237–288
 
 Each selected group contributes the expert at this lane's offset. The
 PTX checks each group before reading shared memory. For a padding group
@@ -19,7 +19,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {y : Challenge ℓ d}
 /-- Registers after selecting the four groups. Only the first index
 has already been complemented back to the ordinary group number. -/
 def gatheredRegs (y : Challenge ℓ d) (flag a b c e : Nat) : Regs :=
-  (166,a)::(180,65535-b)::(194,65535-c)::(204,65535-e)::routeRegs y flag
+  (167,a)::(181,65535-b)::(195,65535-c)::(205,65535-e)::routeRegs y flag
 
 def expertId (y : Challenge ℓ d) (g : Nat) : Nat := 32*g + y.t.2.val%32
 
@@ -50,7 +50,7 @@ private theorem readScore {pc x : Nat} {b : Regs} {a : Src Reg}
     (h : Point y pc 15 6 12 b) (hg : g < 8)
     (hc : instruction pc = (none,.ld .weak (.sp .shared) 4 [x] a))
     (ha : operand y b a = some (ofInt 32 ((AluOp.apply (.add 32)
-      [2048,AluOp.apply (.shl 32) [expertId y g,2]] : Nat) + (0 : Int)))) (hp : pc < 691) :
+      [2048,AluOp.apply (.shl 32) [expertId y g,2]] : Nat) + (0 : Int)))) (hp : pc < 692) :
     ∃ v, CandidateScore y g v ∧ Point y (pc+1) 15 6 12 ((x,v)::b) := by
   have hn : 256 + expertId y g < 520 := by unfold expertId; omega
   have had := shared_address hn
@@ -64,8 +64,8 @@ private theorem readScore {pc x : Nat} {b : Regs} {a : Src Reg}
 
 /-- Candidate IDs and score words consumed by the compare-and-swap network. -/
 def candidateRegs (y : Challenge ℓ d) (flag g0 g1 g2 g3 a b c e : Nat) : Regs :=
-  (207,expertId y g0)::(212,a)::(218,expertId y g1)::(223,b)::
-  (229,expertId y g2)::(234,c)::(240,expertId y g3)::(245,e)::routeRegs y flag
+  (208,expertId y g0)::(213,a)::(219,expertId y g1)::(224,b)::
+  (230,expertId y g2)::(235,c)::(241,expertId y g3)::(246,e)::routeRegs y flag
 
 /-- Prove the four copies of the same compare, branch and conditional load. -/
 local macro "read_candidate " h:ident y:ident g:ident hg:ident loadPc:num stopPc:num : tactic =>
@@ -87,34 +87,34 @@ local macro "read_candidate " h:ident y:ident g:ident hg:ident loadPc:num stopPc
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 3000000 in
-theorem gather (h : Point y 236 15 6 12 (gatheredRegs y flag g0 g1 g2 g3))
+theorem gather (h : Point y 237 15 6 12 (gatheredRegs y flag g0 g1 g2 g3))
     (h0 : g0 ≤ 8) (h1 : g1 ≤ 8) (h2 : g2 ≤ 8) (h3 : g3 ≤ 8) :
     ∃ a b c e, CandidateScore y g0 a ∧ CandidateScore y g1 b ∧
       CandidateScore y g2 c ∧ CandidateScore y g3 e ∧
-      Point y 288 15 6 12 (candidateRegs y flag g0 g1 g2 g3 a b c e) := by
+      Point y 289 15 6 12 (candidateRegs y flag g0 g1 g2 g3 a b c e) := by
   have h := h.arg2 rfl rfl (by decide) (by decide) 192 rfl (by decide) (by decide)
   rw [y.hc.perGroup,show 192+4 = 196 from rfl,y.hc.shortlist] at h
-  let base := (205,32)::(206,4)::gatheredRegs y flag g0 g1 g2 g3
+  let base := (206,32)::(207,4)::gatheredRegs y flag g0 g1 g2 g3
   obtain ⟨a,ha,h⟩ : ∃ a, CandidateScore y g0 a ∧
-      Point y 249 15 6 12 ((207,expertId y g0)::(212,a)::base) := by
-    read_candidate h y g0 h0 245 249
+      Point y 250 15 6 12 ((208,expertId y g0)::(213,a)::base) := by
+    read_candidate h y g0 h0 246 250
   router_alu h 1
   have h := h.pin (recover h1)
-  let first := (207,expertId y g0)::(212,a)::base
+  let first := (208,expertId y g0)::(213,a)::base
   obtain ⟨b,hb,h⟩ : ∃ b, CandidateScore y g1 b ∧
-      Point y 262 15 6 12 ((218,expertId y g1)::(223,b)::first) := by
-    read_candidate h y g1 h1 258 262
+      Point y 263 15 6 12 ((219,expertId y g1)::(224,b)::first) := by
+    read_candidate h y g1 h1 259 263
   router_alu h 1
   have h := h.pin (recover h2)
-  let second := (218,expertId y g1)::(223,b)::first
+  let second := (219,expertId y g1)::(224,b)::first
   obtain ⟨c,hc,h⟩ : ∃ c, CandidateScore y g2 c ∧
-      Point y 275 15 6 12 ((229,expertId y g2)::(234,c)::second) := by
-    read_candidate h y g2 h2 271 275
+      Point y 276 15 6 12 ((230,expertId y g2)::(235,c)::second) := by
+    read_candidate h y g2 h2 272 276
   router_alu h 1
   have h := h.pin (recover h3)
   obtain ⟨e,he,h⟩ : ∃ e, CandidateScore y g3 e ∧
-      Point y 288 15 6 12 (candidateRegs y flag g0 g1 g2 g3 a b c e) := by
-    read_candidate h y g3 h3 284 288
+      Point y 289 15 6 12 (candidateRegs y flag g0 g1 g2 g3 a b c e) := by
+    read_candidate h y g3 h3 285 289
   exact ⟨a,b,c,e,ha,hb,hc,he,h⟩
 
 #print axioms gather

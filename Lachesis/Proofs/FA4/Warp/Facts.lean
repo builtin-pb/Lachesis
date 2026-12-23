@@ -33,12 +33,12 @@ theorem warp_block (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d) : 
 theorem warp_inputs (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).Executes runs G) (ha : G.Admitted) : Inputs ℓ d runs := by
   obtain ⟨hn, hw, _⟩ := warp_facts hd
-  exact param_steps (single_of hd).2 hc.admits hn hw (fun _ => ⟨[],List.append_nil _⟩) hr.later hx ha
+  exact param_steps hc.admits hn hw (fun _ => ⟨[],List.append_nil _⟩) hr.later hx ha
 
 theorem warp_inputs_hang (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D) : Inputs ℓ d runs := by
   obtain ⟨hn, hw, he, _⟩ := warp_facts hd
-  exact param_steps_hang (single_of hd).2 hc.admits hn hw he hr hx hh
+  exact param_steps_hang hc.admits hn hw he hr hx hh
 
 theorem param_footprint (hd : decodeKernelText text = .ok d)
     {pc : Nat} {sem : Strength Rd} {ds : List Reg}

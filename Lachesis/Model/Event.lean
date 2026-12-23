@@ -38,20 +38,43 @@ inductive Proxy | generic | async | tensormap
 
 /-! ## Identities -/
 
-/-- The identities an execution names, as types: threads, records (a thread's executed instructions), CTAs, clusters
-and locations. A location is a byte of memory, or the word of a CTA barrier, of a cluster barrier's round or of a warp
-instance. The model compares identities only for equality. `Prog.Launch` decides CTA and cluster
-equality to count participants. The checker numbers the identities (`Check.NatIds`). -/
+/-- **What the host program fixes about its launches**, PTX's kernel grids (S:7032–7040), beside each launch's own
+layout: the launch each cluster belongs to, by number; the device each launch runs on; and each launch's prerequisite
+launches (S:1712–1713), those that complete before it starts (S:7284–7300). Launches are numbered in the order the host
+makes them, so a prerequisite is an earlier one. Not covered: a launch that may start before its prerequisites complete,
+once they run `griddepcontrol.launch_dependents` (S:28635–28639). By default there is one launch, on one device, with no
+prerequisite.
+
+The host also maps memory, and may map one memory at several addresses, "aliases" (S:6841–6843): a peer's buffer at the
+address the peer gave it and at this rank's own. So a location a thread names is a byte at one of its addresses, and
+`mapped` gives the byte itself and the number of the address; `none` by default, each byte at one address. Only global
+memory has several. -/
+structure HostProgram (Clu L : Type) where
+  launch : Clu → Nat := fun _ => 0
+  device : Nat → Nat := fun _ => 0
+  prereqs : Nat → List Nat := fun _ => []
+  mapped : Option (L → L × Nat) := none
+
+/-- The number of the address through which an access of footprint `fp` names its bytes, its first byte's, as an access
+names consecutive addresses, within one mapping; `none` where each byte has one address. -/
+def HostProgram.address {Clu L : Type} (h : HostProgram Clu L) (fp : List L) : Option Nat :=
+  h.mapped.bind fun f => fp.head?.map (f · |>.2)
+
+/-- The identities an execution names, as types: threads, records (a thread's executed instructions), CTAs, clusters and
+locations; and the launches they belong to (`HostProgram`), by default one. A location is a byte of memory, or the word
+of a CTA barrier, of a cluster barrier's round or of a warp instance. The model compares identities only for equality.
+`Prog.Launch` decides CTA and cluster equality to count participants. The checker numbers the identities
+(`Check.NatIds`). -/
 structure Ids where
   Th : Type
   Rec : Type
   Cta : Type
   Clu : Type
   Loc : Type
+  host : HostProgram Clu Loc := {}
   [inhCta : Inhabited Cta]
 
 attribute [instance] Ids.inhCta
-
 
 /-! ## Values -/
 
@@ -141,13 +164,6 @@ structure TmemState where
 /-- At launch: no allocation, and every unit allowed (`allocUnits`, S:41467–41468). -/
 def TmemState.init : TmemState := ⟨List.replicate allocUnits 0, allocUnits⟩
 
-/-- Units `b … b + k − 1` of a CTA's `allocUnits` (S:41467–41468). -/
-def tmemUnits (b k : Nat) : BitVec allocUnits := BitVec.ofNat allocUnits ((2 ^ k - 1) * 2 ^ b)
-
-/-- The units of the `allocUnits` (S:41467–41468) that no allocation holds. -/
-def TmemState.free (t : TmemState) : BitVec allocUnits :=
-  ~~~t.sizes.zipIdx.foldl (fun h (k, b) => h ||| tmemUnits b k) 0#allocUnits
-
 /-- Units `b … b + k − 1` lie within the `allocUnits` and are free, and `b` is a multiple of `k`.
 
 Departure from PTX (choice, looser): D-TA. A grant is size-aligned: an allocation of `k` units starts at a multiple of
@@ -159,7 +175,8 @@ only the grants an unaligned allocator could make are not admitted. PTX: S:41445
 `N`-column request exactly when some `N`-aligned range was free, never at a misaligned hole (T737, T739, T759, T677,
 T717, T735). -/
 def TmemState.fits (t : TmemState) (b k : Nat) : Bool :=
-  b % k == 0 && b + k ≤ allocUnits && (t.free &&& tmemUnits b k) == tmemUnits b k
+  b % k == 0 && b + k ≤ allocUnits &&
+    t.sizes.zipIdx.all (fun (size, base) => min (b + k) (base + size) ≤ max b base)
 
 /-- The allocator holds an allocation of `k` units at address `c`, its first column at lane 0 (S:38627–38641), so that
 its first unit is `c / unitCols` (S:41467–41468). This is what a deallocation of `k` units at `c` frees ("taddr must
@@ -202,7 +219,7 @@ using tcgen05.dealloc before the kernel exits" (S:41464–41465). The other is a
 of its threads never joined: "If a setmaxnreg instruction is not executed by all warps in the warpgroup, then the
 behavior is undefined" (S:46456–46457). -/
 def Val.owed : Val → Bool
-  | .tmem t => t.free != BitVec.allOnes allocUnits
+  | .tmem t => t.sizes.any (· != 0)
   | .wg _ a => a != 0
   | _ => false
 
@@ -246,23 +263,14 @@ def Val.part : Val → Nat → Nat → Option Nat | .num n, w, i => some (bits n
 /-- An `mbarrier.init` count: in [1, 2^20 − 1] (S:29127–29130). -/
 abbrev MbCount := {n : Nat // 0 < n ∧ n < 2 ^ 20}
 
-/-- `atom`'s and `red`'s operation with its operands (S:27533–27543): a register computation on the old value and `b`
-(`add`, `and`, `or`, `xor`, `min`, `max`), `exch`, `cas` (the one with two operands), `inc` or `dec`. -/
-inductive AtomUpd
-  | alu (o : AluOp) (b : Nat)
-  | exch (b : Nat)
-  | cas (b c : Nat)
-  | inc (b : Nat)
-  | dec (b : Nat)
-  deriving DecidableEq, Repr
-
-/-- The value written over old value `x` (S:27537–27543). -/
-def AtomUpd.apply : AtomUpd → Nat → Nat
-  | .alu o b, x => o.apply [x, b]
-  | .exch b, _ => b
-  | .cas b c, x => if x = b then c else x
-  | .inc b, x => if x ≥ b then 0 else x + 1
-  | .dec b, x => if x = 0 ∨ x > b then b else x - 1
+/-- The value written over old value `x`, on operands `xs` as many as the operation has (`AtomOp.arity`, S:27537–27543). -/
+def AtomOp.apply : AtomOp → Nat → List Nat → Nat
+  | .alu o, x, ys => o.apply (x :: ys)
+  | .exch, _, [b] => b
+  | .cas, x, [b, c] => if x = b then c else x
+  | .inc, x, [b] => if x ≥ b then 0 else x + 1
+  | .dec, x, [b] => if x = 0 ∨ x > b then b else x - 1
+  | _, x, _ => x
 
 /-! ## Codes -/
 
@@ -274,9 +282,9 @@ def AtomUpd.apply : AtomUpd → Nat → Nat
   participants the launch gives, every one of which must arrive (S:26702–26706, S:26909–26917, S:17324–17326); an exit
   arrives nowhere (D-EX at `Step.syncEvs`).
 * `past p`: the CTA barrier's phase `p` is complete (S:26702–26716).
-* `cmp c w sg n back`: a recognized polling loop exits, its branch back not taken. The loop's `setp.c` compares the
-  value read with `n` on `w` bits, signed when `sg` (S:15697–15784), and its result differs from `back`, the result on
-  which the branch is taken (S:26343–26353).
+* `exits body p back`: a recognized polling loop exits, its branch back not taken: run on the value read, in register 0,
+  `body`, closed at the loop's start (`closeBody`), leaves in `p` a truth value other than `back`, the one on which the
+  branch is taken (S:26343–26353).
 * `room k`: there is room for an allocation of `k` units (`tcgen05.alloc` "blocks if the requested amount of Tensor
   Memory is not available", S:41445–41451).
 * `relinquished`: the CTA has relinquished its right to allocate, so its allocator's bound is 0 (S:41509–41512;
@@ -287,31 +295,45 @@ inductive Cond
   | parity (odd : Bool)
   | reached (k : Nat)
   | past (p : Nat)
-  | cmp (c : Cmp) (w : Nat) (sg : Bool) (n : Nat) (back : Bool)
+  | exits (body : LoopBody Nat) (p : Nat) (back : Bool)
   | room (k : Nat)
   | relinquished
   | freed (c k : Nat)
   deriving DecidableEq, Repr
 
 /-- A condition on an object's state. -/
-def Cond.obj (c : Cond) : Bool := !(c matches .cmp ..)
+def Cond.obj (c : Cond) : Bool := !(c matches .exits ..)
+
+/-- One comparison of the value read with `n`, on `w` bits, signed when `sg` (`setp`, S:15697–15784). -/
+def Cond.cmp (c : Cmp) (w : Nat) (sg : Bool) (n : Nat) (back : Bool) : Cond :=
+  .exits [(.setp c w sg, 1, [.reg 0, .imm n])] 1 back
+
+/-- The exit of a loop started at `s`: its poll puts a value in `d`, its body runs on it, and its branch back, `@p bra`
+(`pos`) or `@!p bra`, is not taken. -/
+def Cond.loop {R L : Type} [DecidableEq R] (env : Env R L) (s : TState R) (d : R) (body : LoopBody R) (p : R)
+    (pos : Bool) : Option Cond := do
+  pure (.exits (← closeBody env s [d] body) ((d :: body.map (·.2.1)).idxOf p) pos)
 
 /-- The condition's one interpretation on a value. None where the condition is undefined on it (S:28747–28750): an
-mbarrier query of a location holding no initialized mbarrier, or a data test of an object's state. The allocator counts
-as relinquished where its bound is 0, which only a relinquish leaves (S:41509–41512); this rests on a premise of the
-thread step, that an allocation's `k` is positive (`nUnits`). A read of leftover contents returns a number
-(`Exec.Returns`), so a loop's exit is tested on a number.
+mbarrier query of a location holding no initialized mbarrier, a data test of an object's state, or a loop whose body is
+undefined on the value (`runBody`). The allocator counts as relinquished where its bound is 0, which only a relinquish
+leaves (S:41509–41512); this rests on a premise of the thread step, that an allocation's `k` is positive (`nUnits`). A
+read of leftover contents returns a number (`Exec.Returns`), so a loop's exit is tested on a number.
 
 Departure from PTX (choice, looser): D-FP. A parity test answers on any initialized object by the parity of its phase.
 So on a fresh object (phase 0, no phase complete), parity 1 answers true. PTX's parity names "either the current phase
 or the immediately preceding phase", and the waits are "valid only for" those two (S:29900–29914); a fresh object has no
-preceding phase. PTX: S:29895–29914. Basis: the machines answer this way (T1411, T772). Tests:
-`litmus/mbarrier/fresh-parity-zero-debt` (allowed). -/
+preceding phase. And a wait on a state, an arrive's token, answers by the parity its bit 63 holds (`Phase.state`), a
+state from another object or from no arrive included, where PTX has the state name the phase it was returned in
+(S:29895–29898; within PTX's window the parity names the phase exactly). PTX: S:29895–29914. Basis: the machines answer
+this way: parity (T1411, T772), and states, which name no phase, on the B300 and the H200 (T1404, T1417;
+`hardware/ledger/decided.md`, F-mbarrier-10). Tests: `litmus/mbarrier/fresh-parity-zero-debt` (allowed). -/
 def Cond.eval : Cond → Val → Option Bool
   | .parity odd, .mbar s => some (s.phase % 2 != (if odd then 1 else 0))
   | .reached k, .arrived n => some (decide (k ≤ n))
   | .past p, .bar s => some (decide (p < s.phase))
-  | .cmp c w sg n back, .num x => some (c.on w sg x n != back)
+  | .exits body p back, .num x =>
+    ((runBody closedVal (TState.set {} 0 x) body).bind (·.regs p)).map fun v => (v != 0) != back
   | .room k, .tmem t => some (Val.commonRoom [.tmem t] k)
   | .relinquished, .tmem t => some (decide (t.cap = 0))
   | .freed c k, .tmem t => some (!t.holds c k)
@@ -320,10 +342,10 @@ def Cond.eval : Cond → Val → Option Bool
 /-- An update that a read-modify-write makes, by a thread or a unit.
 
 Data updates:
-* `atom u k`: `atom`'s and `red`'s update of the `k`-byte value (S:27533–27543), and a bulk reduction's update of one
-  element (S:21477–21478).
-* `cas b c k stay`: a compare-and-swap loop's first attempt, `cas b c` on the `k`-byte value, or, where the loop leaves
-  on the value read (`stay`), a write-back of that value. The loop's last attempt is `atom`'s `cas`.
+* `atom o xs k`: `atom`'s and `red`'s update of the `k`-byte value by `o` with operands `xs` (S:27533–27543), and a bulk
+  reduction's update of one element (S:21477–21478).
+* `cas xs k stay`: a compare-and-swap loop's first attempt, `cas` with operands `xs` on the `k`-byte value, or, where
+  the loop leaves on the value read (`stay`), a write-back of that value. The loop's last attempt is `atom`'s `cas`.
 
 Object updates:
 * `mb arr tx`: an mbarrier step (`mbStep`) of `arr` arrivals and transaction delta `tx`. `mbarrier.arrive`, with or
@@ -345,8 +367,8 @@ Object updates:
 * `wg x b m`: a thread's `setmaxnreg` at line `x`, as bit `b` of its warpgroup's threads `m` that the launch holds
   (`Instr.setmaxnreg`). -/
 inductive Upd
-  | atom (u : AtomUpd) (k : Nat)
-  | cas (b c k : Nat) (stay : Cond)
+  | atom (o : AtomOp) (xs : List Nat) (k : Nat)
+  | cas (xs : List Nat) (k : Nat) (stay : Cond)
   | mb (arr : Nat) (tx : Int)
   | mbInc
   | inval
@@ -368,35 +390,37 @@ def obj (u : Upd) : Bool := !(u matches .atom .. | .cas .. | .inval)
 pending and both the delta and the resulting tx-count are in range (S:28813–28846); on hardware, an arrive past zero
 while transactions were awaited faulted the launch (T348).
 
-Departure from PTX (choice, stricter): D180. The transaction delta of `mbarrier.expect_tx`, `mbarrier.complete_tx`,
-`mbarrier.arrive.expect_tx` or a bulk copy's `mbarrier::complete_tx::bytes` completion must itself lie in ±(2^20 − 1)
-(`MbState.txOk dTx`), as must the resulting tx-count. PTX's Table 43 bounds only the tx-count, and the count operand is
-an unsigned 32-bit integer. PTX: S:28840–28844, S:29289, S:29372, S:29467, S:21281–21283. Basis: on the B300 and the
-H200, a launch failed when it contained an `expect_tx` of 2·(2^20 − 1) − 1 from a tx-count of −(2^20 − 1), or a
-`complete_tx` of 2·(2^20 − 1) − 1 from +(2^20 − 1) (T1144). The stricter bound changes no verdict on the production
-kernels studied. None uses `mbarrier.complete_tx`. Of the nine that pass a register transaction operand, eight load a
-constant of at most 32,768. The ninth, PyTorch's TMA scatter-add kernel, runs one `arrive.expect_tx` and one bulk copy
-per phase from tx-count 0, where the bound on the resulting count already rejects an operand of 2^20 or more. The proved
-asynchronous-copy kernel changes the tx-count by 16.
-
-Departure from PTX (choice, stricter): D-TXP. A delta that takes a positive tx-count below zero is undefined. PTX
-performs a bulk copy's complete-tx as one operation on the bytes copied (S:21281–21283) and lets the tx-count run
-negative (S:28813–28846). PTX: S:21281–21283, S:28996–29002. Basis: the B300 applies a copy's complete-tx in pieces as
-its bytes land. So a phase with no arrival pending completes mid-copy, where the tx-count passes zero, and the rest of
-the copy lands in the next phase: with a 256-byte copy under an `arrive.expect_tx` of 128, phase 0 completed before the
-copy ended in 4,397 to 4,608 of 9,472 trials per configuration (T1318). The pieces and the single update agree unless
-the count passes zero from above. In each production kernel studied, a phase carries one `expect_tx` of the bytes its
-copies deliver and no `mbarrier.complete_tx`. The count is then at most zero until that expect, and within `[0, E]`
-after it, so a copy drives it below zero only from zero or less, never from above, in whatever order the expect and the
-copies' completions come. Tests: `litmus/open-faults/t1318-piecewise-complete-tx-midcopy-phase0-allowed`. -/
+Departure from PTX (stricter): D-TXP. A transaction delta is undefined where the machines do not apply it as PTX's one
+addition: outside ±(2^20 − 1) (`MbState.txOk dTx`), or taking a positive tx-count below zero and leaving no arrival
+pending. First, PTX's Table 43 bounds only the tx-count, and the count operand is an unsigned 32-bit integer
+(S:28840–28844, S:29289, S:29372, S:29467); on the B300 and the H200, a launch failed when it contained an `expect_tx`
+of 2·(2^20 − 1) − 1 from a tx-count of −(2^20 − 1), or a `complete_tx` of as much from +(2^20 − 1) (T1144). The
+production kernels' largest is 77,824. Second, PTX performs a bulk copy's complete-tx as one operation on the bytes
+copied (S:21281–21283) and lets the tx-count run negative (S:28813–28846). PTX: S:21281–21283, S:28840–28844,
+S:28996–29002, S:29289, S:29372, S:29467. Basis: the B300 applies a copy's complete-tx in pieces as its bytes land. So a
+phase with no arrival pending completes mid-copy, where the tx-count passes zero, and the rest of the copy lands in the
+next phase: with a 256-byte copy under an `arrive.expect_tx` of 128, phase 0 completed before the copy ended in 4,397 to
+4,608 of 9,472 trials per configuration (T1318). A pending arrival holds the phase open whatever the count passes: of 27
+million phases whose count passed zero from above, none ended early with an arrival pending, and 31 % did without it
+(T1770). Within the counts' ranges, a complete-tx is defined exactly where its pieces leave what the whole leaves
+(`Tests/Mbar.lean`, `defined_iff_pieces_agree`), and where a phase can end mid-copy, the whole updates in the order that
+lands the copy last are bad (`copies_last_bad`). In each production kernel that completes transactions, a phase carries
+one `expect_tx`, of the bytes its copies deliver, and no `mbarrier.complete_tx`. The count is then at most zero until
+that expect, and within `[0, E]` after it, so no copy takes it below zero from above. FlashInfer's Mega MoE has two
+warps announce their own bytes in one phase, each by its arrival. The later one's copies may land before its
+announcement and take the count, for a tile of 240 rows, from 16,384 to −512 while its arrival is pending. Tests:
+`litmus/open-faults/t1318-piecewise-complete-tx-midcopy-phase0-allowed`,
+`litmus/mbarrier/two-announcements-later-copy-lands-first-clean`, `copy-past-count-plain-arrival-first-bad`. -/
 def mbStep (dArr : Nat) (dTx : Int) : Val → Option Val
-  | .mbar s => if dArr ≤ s.pending ∧ MbState.txOk dTx ∧ MbState.txOk (s.tx + dTx) ∧ (s.tx ≤ 0 ∨ 0 ≤ s.tx + dTx) then
+  | .mbar s => if dArr ≤ s.pending ∧ MbState.txOk dTx ∧ MbState.txOk (s.tx + dTx) ∧
+      (s.tx ≤ 0 ∨ 0 ≤ s.tx + dTx ∨ dArr < s.pending) then
       some (.mbar (s.step dArr dTx)) else none
   | _ => none
 
 /-- The update's one interpretation on the value read. None where the update is undefined on it (S:28747–28750).
 
-* A read of leftover contents returns a number (`Exec.Returns`), so a data update is defined on whatever it reads.
+* A read of leftover contents returns a number (`Exec.Returns`), so a data update is defined on whatever it reads, but
+  for a compare-and-swap loop's on a number its test is undefined on.
 * The pending count's increment counts as one transaction (D-CPTX, `Instr.cpArrive`). It is defined only where the
   count it reads plus 1 stays within 2^20 − 1 (S:28834–28838, S:29761–29764: "should not exceed the limit … Otherwise,
   the behavior is undefined").
@@ -428,19 +452,14 @@ free of columns its CTA never allocated (T725). In every production kernel studi
 allocation with its `tcgen05.alloc`'s `nCols` (64, 256 or 512 columns, in Triton, CUTLASS and FlashAttention 4 kernels),
 and the proved hand-off kernel frees its own 32 columns the same way (`Proofs/Small/MmaHandoff/Kernel.lean`).
 
-Departure from PTX (choice, stricter): D-AB. The allocator's blocking orders no memory. A grant and a free are weak
-accesses of their cells, so a warp granted columns that another warp freed must synchronize with that free; otherwise
-the two race, or the grant meets the old contents. PTX has an allocation wait until its columns are "available for
-allocation" and asks nothing more. PTX: S:41445–41455. Basis: one rule then gives a cell's contents, its use after a
-free, and a leak. In every production kernel studied, each CTA allocates once. On a B300 (ptxas 13.3), such a hand-off
-between warps trapped in the allocation check that ptxas inserts (T1470), while two warps allocating in turn ran clean
-(T053). Tests: `litmus/tcgen05/alloc-256-after-other-warp-free-of-512`, `alloc-512-after-other-warp-free-of-512-clean`.
+The allocator's blocking orders no memory between one warp's free and another's grant (D-TL, at `Step.tcStep`). Tests:
+`litmus/tcgen05/alloc-256-after-other-warp-free-of-512`, `alloc-512-after-other-warp-free-of-512-clean`.
 -/
 def eval : Upd → Val → Option Val
-  | .atom u k, .num x => some (.num (u.apply (x % 2 ^ (8 * k)) % 2 ^ (8 * k)))
-  | .cas b c k stay, .num x =>
+  | .atom o xs k, .num x => some (.num (o.apply (x % 2 ^ (8 * k)) xs % 2 ^ (8 * k)))
+  | .cas xs k stay, .num x =>
     let x' := x % 2 ^ (8 * k)
-    some (.num (if stay.eval (.num x') = some true then x' else AtomUpd.apply (.cas b c) x'))
+    (stay.eval (.num x')).map fun leaves => .num (if leaves then x' else AtomOp.apply .cas x' xs)
   | .mb a tx, v => mbStep a tx v
   | .mbInc, .mbar s => if s.pending + 1 < 2 ^ 20 then mbStep 0 1 (.mbar s) else none
   | .inval, .mbar _ => some .leftover
@@ -465,8 +484,8 @@ inductive Perf | thread | unit
   deriving DecidableEq, Repr
 
 /-- Where the value a read returns goes, by performer: to the thread's registers (`ret`); to a one-shot query's answer
-(`test`, S:29940–29947); to the condition the thread waits for (`wait`: a recognized loop, a barrier wait, an
-allocation); or to its unit's operand `o` (`feed`; PTX keys pipelines by operand, S:41167–41194). -/
+or a loop's first attempt (`test`, S:29940–29947); to the condition the thread waits for (`wait`: a recognized loop, a
+barrier wait, an allocation); or to its unit's operand `o` (`feed`; PTX keys pipelines by operand, S:41167–41194). -/
 inductive Use : Perf → Type
   | ret : Use .thread
   | test (c : Cond) : Use .thread

@@ -11,7 +11,7 @@ coherence prefix just before an update with the prefix through its source.
 
 namespace Lachesis.Exec.Protocol.Plan
 
-variable {I : Ids} {E W : Type} {G : Exec I E} {P : Plan W E}
+variable {I : Ids} [I.One] {E W : Type} {G : Exec I E} {P : Plan W E}
   {w : W} {a b q r s z : E}
 
 structure Reading (G : Exec I E) (z r : E) : Prop where
@@ -101,7 +101,7 @@ theorem value (hs : P.Source G w z r s) (hw : P.Word G w z) (h : G.Admitted)
 theorem before (hs : P.Source G w z r s) (hw : P.Word G w z)
     (hr : Reading G z r) (hsa : P.Arr w s) : G.Before s r ∧ G.Hop s r := by
   obtain ⟨l,_,hl⟩ := hs.byte hw hr
-  exact ⟨.single (.inr ⟨hr.object,l,hl⟩),
+  exact ⟨.single (.inr (.inr ⟨l,hl⟩)),
     ⟨l,hl⟩,hw.strong _ hsa _ hr.reads hr.fp hr.ni⟩
 
 theorem of_cause (hs : P.Source G w z r s) (H : P.Rules G) (hw : P.Word G w z)

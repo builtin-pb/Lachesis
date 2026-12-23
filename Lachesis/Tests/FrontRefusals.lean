@@ -13,9 +13,8 @@ A floating-point type in a wider register, which PTX allows for a bit-size regis
 used with any appropriately-sized instruction type", S:8653-8679), is refused by name and not called ill-formed. A
 register narrower than its type is ill-formed (S:8053-8067; ptxas: "Arguments mismatch"); a 16-bit address register and a
 `.v8` of a 16-bit type, which ptxas 13.3 takes, are refused by name and not called ill-formed. A membermask literal is
-converted to 32 bits, as any literal is. A retry loop polling a signed
-load into a wider register is refused by name (its sign-extension is a line after the poll, so the recognized loop's exit
-would compare the value before it); one polling a load of its register's width is read as one `Instr.spin`. A
+converted to 32 bits, as any literal is. A loop polling a
+load is read as one `Instr.spin`. A
 `.branchtargets` range of labels (`L<2>`) is read as the labels it names. A register declared under the name of a special register
 the front end reads is refused by name (`Front.Decl.of`): ptxas reads it as the special register until it is written.
 A guarded statement that lowers to no instruction (`griddepcontrol.wait`) is refused by name (`Front.readStmt`); unguarded,
@@ -102,7 +101,7 @@ def v (a b : String) : String := k.replace a b
 #guard (msg (v "set.lt.u32.f32 %r6, %r2, %r3;" "set.u32.f32 %p1, %r2, %r3;")).startsWith "no comparison"
 #guard (msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lo.f32 %p1, %rd1, %rd2;")).startsWith
   "refused: %rd1: a register of another kind"
--- The type is read first, by `setp` and `set`: a `.BoolOp` form of a packed type is read (`Front.compareX2`), and of
+-- The type is read first, by `setp` and `set`: a `.BoolOp` form of a packed type is read (`Front.compare`), and of
 -- a type the front end does not read is not covered.
 #guard msg (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.f16x2 %p1|%p3, %r2, %r3, %p2;") == ""
 #guard !refused (v "setp.lt.s32 %p1, %r2, %r3;" "setp.lt.and.f16x4 %p1|%p3, %r2, %r3, %p2;") &&
@@ -111,7 +110,8 @@ def v (a b : String) : String := k.replace a b
 #guard refused (v "m8n8.x1.shared.b16 {%r7}, [s]" "m8n8.x1.b16 {%r7}, [%rd2]")
 #guard refused (v "m8n8.x1.shared.b16 {%r7}, [s]" "m16n16.x1.trans.shared.b8 {%r7, %r8}, [s]")
 #guard refused (v "m8n8.x1.shared.b16 [s], {%r7}" "m8n8.x1.b16 [%rd2], {%r7}")
-#guard refused (v "m8n8.x1.shared.b16 [s], {%r7}" "m16n8.x1.trans.shared.b8 [s], {%r7}")
+#guard refused (v "m8n8.x1.shared.b16 [s], {%r7}" "m16n8.x1.trans.b8 [%rd2], {%r7}")
+#guard msg (v "m8n8.x1.shared.b16 [s], {%r7}" "m16n8.x1.trans.shared.b8 [s], {%r7}") == ""
 /-- `k`'s `mma.sync` line. -/
 def mma : String := "mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r8, %r9, %r10, %r11}, {%r2, %r3, %r4, %r5}, {%r6, %r7}, {%r8, %r9, %r10, %r11};"
 -- `mma.sp` (S:36069-36482); `mma.sync` of another shape (`.b1`, S:34112-34184) and `.f64` off `.m8n8k4` (S:34159-34163).
@@ -144,8 +144,6 @@ def mma : String := "mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r8, %r9
   | .ok a, .ok b => reprStr a.body == reprStr b.body | _, _ => false)
 #guard (msg (v "mov.u32 %r14, 0;" "shfl.sync.idx.b32 %r14, %r1, 0, 31, 0x1FFFFFFFE;")).startsWith
   "refused: a partial membermask"
--- A polled signed load into a wider register: its extension a line after the poll, which the loop would not run.
-#guard refused (v "ld.relaxed.gpu.global.s32 %r13" "ld.relaxed.gpu.global.s8 %r13")
 -- A range of labels in `.branchtargets` (S:48786-48787) names `L0` and `L1`: the same code as the list; a range
 -- whose prefix ends in a digit is not read, as a register range's.
 #guard (match decodeKernelText k, decodeKernelText (v "TB: .branchtargets L0, L1;" "TB: .branchtargets L<2>;") with

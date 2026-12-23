@@ -1,0 +1,24 @@
+name A wait on the upper half of a 64-bit word where the store sets the lower half alone never returns
+records PTX S:26343-26353
+status PTX S:26343-26353 (the upper half stays 0)
+note The twin of poll-upper-half-clean: a front end that compared the whole word, or left on any change, would call it clean.
+expect bad [hang]
+grid 2
+decl .global .u64 word;
+decl .global .u32 x;
+decl .global .u32 out;
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.gpu.global.u64 [word], 5;
+thread 1 0
+  L:
+  ld.acquire.gpu.global.b64 %rd2, [word];
+  and.b64 %rd3, %rd2, -4294967296;
+  setp.ne.b64 %p1, %rd3, 4294967296;
+  cvt.u32.u64 %r1, %rd2;
+  @%p1 bra L;
+  setp.ne.u32 %p2, %r1, 5;
+  @%p2 trap;
+  ld.global.u32 %r2, [x];
+  st.global.u32 [out], %r2;
+final out = 0

@@ -1,0 +1,19 @@
+name A thread takes a flag with a compare-and-swap loop, then clears it with a weak store
+records PTX S:7219-7223, S:7569-7574
+status PTX
+note As poll-then-own-weak-store-to-polled-word-clean, the poll a relaxed read-modify-write. It reads the word the store writes, so it holds the store; a hold for loads alone would leave a hang.
+expect unseen
+program clean
+grid 2
+decl .global .u32 f;
+thread 0 0
+  fence.release.gpu;
+  st.relaxed.gpu.global.u32 [f], 1;
+thread 1 0
+  P:
+  atom.relaxed.gpu.global.cas.b32 %r0, [f], 1, 2;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra P;
+  fence.acquire.gpu;
+  st.global.u32 [f], 0;
+final f = 0

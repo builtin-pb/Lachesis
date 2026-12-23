@@ -97,14 +97,14 @@ theorem single (geo : Frame ℓ d)
     obtain ⟨⟨l,_⟩,hz,rfl⟩ := List.mem_map.mp hx
     exact fixed ((geo.elems valid he).2 l (List.of_mem_zip hz).1)
   case atom =>
-    obtain ⟨_,_,_,he,_,_,_,_,_,_,rfl,_⟩ := h
+    obtain ⟨_,_,_,he,_,_,_,_,rfl,_⟩ := h
     exact one (fixed (geo.bytes valid he))
   case red =>
-    obtain ⟨_,_,_,he,_,_,_,_,_,_,rfl,_⟩ := h
+    obtain ⟨_,_,_,he,_,_,_,_,rfl,_⟩ := h
     apply onlyOwn
     intro x hx
     obtain ⟨⟨⟨l,_⟩,_⟩,hz,rfl⟩ := List.mem_map.mp hx
-    exact fixed ((geo.elems valid he).2 l (List.of_mem_zip (List.of_mem_zip hz).1).1)
+    exact fixed ((geo.elems valid he).2 l (List.of_mem_zip (List.fst_mem_of_mem_zipIdx hz)).1)
   case mbInit | mbInval | arrive | mbTx | test | tmapReplace =>
     obtain ⟨_,_,_,he,_⟩ := h
     cases_type* And Exists
@@ -169,15 +169,13 @@ theorem single (geo : Frame ℓ d)
     · obtain rfl := List.mem_singleton.mp hb
       exact unitFixed (geo.bytes valid hs)
   case cpReduce =>
-    obtain ⟨_,_,_,_,_,_,ld,hw,_,_,_,hs,_,he,rfl,_⟩ := h
+    obtain ⟨_,_,_,_,_,_,ld,hw,_,_,_,hs,rfl,_⟩ := h
     apply issue
     intro b hb
     rcases List.mem_cons.mp hb with rfl | hb
     · exact ⟨⟨_,(geo.bytes valid hs).2.2⟩, fun h => by cases h⟩
-    obtain ⟨_,_,ha⟩ := mapM_mem he b hb
+    obtain ⟨_,_,rfl⟩ := List.mem_map.mp hb
     obtain ⟨nd,_,hl⟩ := geo.bytes valid hw
-    obtain ⟨_,_,h⟩ := Option.bind_eq_some_iff.mp ha
-    obtain rfl := Option.some.inj h
     exact ⟨⟨_,fun _ hx => hl _ (List.mem_of_mem_drop (List.mem_of_mem_take hx))⟩,fun _ => nd.drop.take⟩
   case redAsync _ _ _ _ _ mb _ _ =>
     obtain ⟨_,_,ls,he,_,_,_,_,lm,hlm,rfl,_⟩ := h

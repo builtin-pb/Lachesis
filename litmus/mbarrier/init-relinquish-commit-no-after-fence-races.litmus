@@ -1,0 +1,14 @@
+name One thread's mbarrier.init, a barrier, then a tcgen05.relinquish_alloc_permit and an empty tcgen05.commit on that barrier with no tcgen05.fence::after_thread_sync: the init and the commit's arrive-on race
+records PTX S:41264-41265, S:45127-45134, S:7237-7244
+status PTX
+note Bad (PTX): the commit's arrive-on "is ordered only with respect to the memory operations performed by the same asynchronous instruction" (S:7240-7244), so nothing orders it after the init of its object. The model orders the two where the init reaches the commit's issue (D-INIT), which here only the relinquish could carry: it separates an allocator's step passing on what it follows.
+expect bad [race]
+block 1
+local .shared .align 8 .b64 b;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [b], 1;
+  tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [b];
+  L:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [b], 0;
+  @!%p0 bra L;

@@ -1,0 +1,14 @@
+name Two CTAs store 1 to one word with nothing ordering them: two writes of one number over one footprint, no race
+records PTX S:7116-7119, S:7124-7129, S:7373-7377
+status D-SAME; PTX calls the two stores a data race (S:7116-7119)
+note D-SAME's smallest program. PTX calls any two conflicting operations neither causality-ordered nor morally strong a data race (S:7116-7119), but these two stores make a uniform-size race, which PTX's axioms still describe (S:7124-7129): whichever of them a read takes, it reads 1. So they do not race (D-SAME; approved). The word ends 1, the initial value being first in coherence (S:7373-7377).
+note Its twins, each still a race: memory/same-value-store-vs-exch-races (an exchange reads), memory/same-value-stores-then-load-races (a load), memory/same-value-mixed-size-races (partial overlap) and mbarrier/same-count-init-two-threads-races (an object's state, no number).
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+thread 0 0
+  st.global.u32 [x], 1;
+thread 1 0
+  st.global.u32 [x], 1;
+final x = 0

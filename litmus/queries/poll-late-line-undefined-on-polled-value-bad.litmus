@@ -1,0 +1,20 @@
+name A line after a poll's test that has no value on a polled value that repeats the loop makes the program undefined, though it has one on the value the loop leaves with
+records PTX S:10406, S:26343-26353; T1781
+status PTX S:26343-26353 (every iteration runs the line), S:10406 (fns from base 32 is undefined)
+note Run once before the loop, the line reads the 1 that %r1 held, and run once after it, the 1 the loop leaves with: either misses the iteration that reads 32, and the program looks clean.
+expect bad [undefined]
+block 2
+decl .global .u32 flag;
+decl .global .u32 out;
+thread 0 0
+  st.relaxed.cta.global.u32 [flag], 32;
+  st.relaxed.cta.global.u32 [flag], 1;
+thread 0 1
+  mov.u32 %r1, 1;
+  L:
+  ld.relaxed.cta.global.u32 %r1, [flag];
+  setp.ne.u32 %p0, %r1, 1;
+  fns.b32 %r2, 2, %r1, 1;
+  @%p0 bra L;
+  st.global.u32 [out], %r2;
+final out = 1

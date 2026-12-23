@@ -1,0 +1,23 @@
+name A store of a register never written on one path, before a trap on that path
+records none. PTX S:4179-4181, S:7506-7533, S:46393-46405. D82 and D-UB. No hardware run.
+status PTX
+note If T0 loads 1, it stores %r3, never written, and traps. ptxas 12.9 and 13.3 (sm_100a) store the other path's 1 on both paths, before the load's first use, so T1 can copy that 1 to x and T0 can reach the trap.
+note The model finds it clean: the store fails (D82) and a failed line emits no access (SURFACE, Effects of a failed access). With %r3 first copied by a mov, the copy may hold 1 and the program is undefined.
+expect unseen
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  @%p0 bra JOIN;
+  mov.u32 %r3, 1;
+  JOIN:
+  st.relaxed.gpu.global.u8 [y], %r3;
+  @%p0 trap;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r2, [y];
+  st.relaxed.gpu.global.u8 [x], %r2;
+  exit;
+values 0 1

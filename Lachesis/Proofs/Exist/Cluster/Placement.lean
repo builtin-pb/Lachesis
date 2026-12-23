@@ -59,23 +59,6 @@ private theorem dynamic {d : KDecoded} (h : Placed d.V) (n : Nat) : Placed (d.va
     rw [he]
     exact h.aligned _ hq _ hk (ha' ▸ ha)
 
-private theorem shared_start {V : Vars} {text : String} (source : Layout.Source text V) :
-    ∀ v ∈ V.vars, v.space = .shared → sharedBase ≤ v.base := by
-  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,h⟩ := source
-  dsimp only [Vars.of] at h
-  split at h
-  · cases h
-  have h := Layout.skip_if h (fun z => by cases z)
-  split at h
-  · cases h
-  have h := Layout.skip_if h (fun z => by cases z)
-  obtain rfl := Layout.pure_ok.mp h
-  intro v hv hs
-  obtain ⟨q,_,rfl⟩ := List.mem_map.mp hv
-  dsimp only [varOfSlot] at hs ⊢
-  rw [hs]
-  exact Nat.le_add_right _ _
-
 theorem frame {text : String} (hd : decodeKernelText text = .ok d) (tiles : (ℓ.clusters).Tiles)
     (pairs : d.peers = true → Even (PTX.vol ℓ.cluster)) (hm : Elements ℓ) : Frame ℓ d := by
   have source := (Layout.decoded hd).1
@@ -83,7 +66,7 @@ theorem frame {text : String} (hd : decodeKernelText text = .ok d) (tiles : (ℓ
   intro v hv hs
   obtain ⟨q,hq,_,space,base,_⟩ := original hv
   rw [base]
-  exact shared_start source _ hq (space.symm.trans hs)
+  exact ((Layout.fine source.choose_spec.choose_spec).shared _ hq (space.symm.trans hs)).1
 
 /-- A cluster address names no byte in the reserved beginning of any CTA's window. -/
 theorem Frame.lower (geo : Frame ℓ d) (h : (ℓ.env d c t).locate .cluster 1 n = some l) :
@@ -351,8 +334,8 @@ theorem Frame.inside (valid' : c' < ℓ.nctas) (hs : (ℓ.env d c t).bytes (.sp 
 theorem Frame.polls {text : String} (hd : decodeKernelText text = .ok d)
     (fr : Frame ℓ d) :
     PollLayout (ℓ.prog d) := by
-  intro t g sem w k x a xs cmp sg y p pos line m fp h u n ls hl l hll hit z hz
-  have ok := Reader.decoded_body hd (g,.casSpin sem w k x a xs cmp sg y p pos) line
-  exact fr.inside u.1.isLt t.1.isLt (t := u.2) (n := n) hl h ok.2.1 l hll hit z hz
+  intro t g sem w k x a xs body p pos line m fp h u n ls hl l hll hit z hz
+  have ok := Reader.decoded_body hd (g,.casSpin sem w k x a xs body p pos) line
+  exact fr.inside u.1.isLt t.1.isLt (t := u.2) (n := n) hl h ok.2 l hll hit z hz
 
 end Lachesis.Exist.Cluster

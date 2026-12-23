@@ -11,7 +11,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {y : Challenge ℓ d}
   {pc m k δ ε x v p q : Nat} {b : Regs}
 
 theorem branch (h : Point y pc m k δ b) (hc : instruction pc = (some (x,true),.bra p))
-    (hv : b.lookup x = some v) (hp : pc < 691) (hb : pc + δ ≤ 800)
+    (hv : b.lookup x = some v) (hp : pc < 692) (hb : pc + δ ≤ 800)
     (dest : (if v = 0 then pc+1 else p) = q) (le : pc + δ + 1 ≤ q + ε) :
     Point y q m k ε b := by
   obtain ⟨s,hs,hr⟩ := h
@@ -33,7 +33,7 @@ theorem branch (h : Point y pc m k δ b) (hc : instruction pc = (some (x,true),.
       exact ⟨rfl,dest,hs.clear,hr⟩
 
 theorem jump (h : Point y pc m k δ b) (hc : instruction pc = (none,.bra p))
-    (hp : pc < 691) (hb : pc + δ ≤ 800) (le : pc < p) : Point y p m k δ b := by
+    (hp : pc < 692) (hb : pc + δ ≤ 800) (le : pc < p) : Point y p m k δ b := by
   obtain ⟨s,hs,hr⟩ := h
   have hl := y.fetch hp hc
   rw [← hs.place] at hl
@@ -42,11 +42,11 @@ theorem jump (h : Point y pc m k δ b) (hc : instruction pc = (none,.bra p))
     cases c; cases hc
     exact ⟨rfl,rfl,hs.clear,hr⟩
 
-theorem predicatedOne (h : Point y 157 m k δ b) (hv : b.lookup 130 = some v)
-    (hb : 157 + δ ≤ 800) :
-    Point y 158 m k δ (if v = 0 then b else (127,1)::b) := by
+theorem predicatedOne (h : Point y 158 m k δ b) (hv : b.lookup 131 = some v)
+    (hb : 158 + δ ≤ 800) :
+    Point y 159 m k δ (if v = 0 then b else (129,1)::b) := by
   obtain ⟨s,hs,hr⟩ := h
-  have hl : y.env.code[157]? = some (some (130,true),.alu .mov 127 [.imm 1]) :=
+  have hl : y.env.code[158]? = some (some (131,true),.alu .mov 129 [.imm 1]) :=
     y.fetch (by decide) rfl
   rw [← hs.place] at hl
   split
@@ -57,7 +57,7 @@ theorem predicatedOne (h : Point y 157 m k δ b) (hv : b.lookup 130 = some v)
       obtain ⟨rfl,rfl⟩ := after _ _ h
       exact ⟨rfl,congrArg Nat.succ hs.place,hs.clear,hr⟩
   rename_i h0
-  have hg : Guard.eval y.env s (some (130,true)) = some true := by
+  have hg : Guard.eval y.env s (some (131,true)) = some true := by
     simp [Guard.eval,TState.val,hr hv,h0]
   exact hs.silent hb (by omega) (Can.valid hl hg hs.clear ⟨1,_,_,rfl⟩) fun {r z} h => by
     obtain ⟨n,hn⟩ := took hl hg hs.clear h
@@ -92,12 +92,12 @@ theorem tanh (h : Point y 113 m k δ b) {a : Nat} (hv : b.lookup 80 = some a)
       · contradiction)
   exact ⟨n,hn,z,hz,hb⟩
 
-theorem exit (h : Point y 689 m k δ b) (hm : m = rounds y.t.2.val)
-    (hb : 691 + δ ≤ 800) : y.Finished := by
+theorem exit (h : Point y 690 m k δ b) (hm : m = rounds y.t.2.val)
+    (hb : 692 + δ ≤ 800) : y.Finished := by
   obtain ⟨s,hs,_⟩ := h
-  have hl : y.env.code[689]? = some (none,.exit) := y.fetch (by decide) rfl
+  have hl : y.env.code[690]? = some (none,.exit) := y.fetch (by decide) rfl
   rw [← hs.place] at hl
-  have len : y.env.code.length = 691 := y.decoded.2.2.2.2.2.1
+  have len : y.env.code.length = 692 := y.decoded.2.2.2.2.2.1
   obtain ⟨i,r,he,hi,ha,ht,_,hr,hv⟩ := hs.step (by omega)
     (Can.valid hl rfl hs.clear ⟨(),_,_,rfl⟩)
   obtain ⟨rfl,hz⟩ := valid_exit hl hv

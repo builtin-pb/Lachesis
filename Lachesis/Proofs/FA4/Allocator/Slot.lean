@@ -35,7 +35,7 @@ theorem start (ht : Lead c u) (hc : t.1.val = c)
     (hl : Label f t ⟨0,0,pc⟩ (.bar 2 416 true 0 t.2.val))
     (hp : f.reached t p) (hlt : (⟨0,0,pc⟩ : Point) < p) :
     f.reached u ⟨0,0,556⟩ ∧ ∃ q, At f G t ⟨0,0,pc⟩ 3 q ∧ G.tcgen05 q = false ∧
-      ∀ {k a x}, Here f G u ⟨0,0,556⟩ k a x → ∃ s, Relation.ReflGen G.CarriedBy a s ∧ G.BasePath s q := by
+      ∀ {k a x}, Here f G u ⟨0,0,556⟩ k a x → G.BaseCause a q := by
   obtain ⟨hr,a,q,ha,hq,_,ho,hs,hplain,hend⟩ := H.flow.hand (w := .bar 2) (m := 1)
     hl rfl (prior_reached (H.labels.prior hl.role) hp hlt)
     (Fin.ext (ht.1.trans hc.symm)) (grant_label f ht.warp) (j := 0) (seat := u.2.val) rfl (by decide)
@@ -58,10 +58,9 @@ theorem publish (hc : t.1.val = c) (ht : t.2.val/32 = 12)
   have hq := ha.position H.events.upTo
   obtain ⟨hr,q,hq',hs,hpath⟩ := H.start hu hc (grant_label f ht) hq.reached (by decide)
   obtain ⟨_,_,w,_,_,_,hw⟩ := H.grant hu hr
-  obtain ⟨s,hws,hsq⟩ := hpath hw
   have hra : G.tcgen05 a = false := by obtain ⟨_,_,he⟩ := ha; simp [Exec.tcgen05,he]
   have hb : G.BaseCause w a :=
-    ⟨s,a,hws,.refl,.single (hsq.trans (Exec.path_plain (hq'.po H.events.upTo hq (by decide)) (.inl hs) hra))⟩
+    (hpath hw).path (Exec.path_plain (hq'.po H.events.upTo hq (by decide)) (.inl hs) hra)
   have hne : w ≠ a := by
     rintro rfl
     obtain ⟨_,_,h1⟩ := hw

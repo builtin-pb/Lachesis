@@ -101,7 +101,7 @@ variable {A E : Type} [LT A] {d : KDecoded} {ℓ : KLaunch}
   {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i k m : Nat} {x : Ev Loc} {b : E}
   {pos : Fin ℓ.nctas × Fin ℓ.nthreads → Nat → A}
 
-theorem meeting (unpaired : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (tri : ∀ x y : A, x < y ∨ x = y ∨ y < x)
+theorem meeting (hw : ℓ.nthreads % 32 = 0) (tri : ∀ x y : A, x < y ∨ x = y ∨ y < x)
     (mono : ∀ t i j, j < (runs t).length → i < j → pos t i < pos t j)
     (hr : (ℓ.prog d).Runs runs) (he : (ℓ.prog d).Executes runs G) (hang : G.HangAt D)
     (unfenced : ∀ g a b, (g, Instr.cpFenceProxy a b) ∉ d.body)
@@ -127,7 +127,7 @@ theorem meeting (unpaired : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (tri 
       n = 33 ∧ Extra G D (.meet t.1 (t.2.val/32) m)) :
     G.AnswersLast H b := by
   have block := hb.2.1
-  rcases (meet_counted unpaired hr.later he.upTo _ _ m).acc b hit (Exec.not_init_own ev) with
+  rcases (meet_counted hr.later he.upTo _ _ m).acc b hit (Exec.not_init_own ev) with
     ⟨_,_,_,_,_,event⟩ | ⟨_,_,_,_,_,event⟩ | ⟨u,r,l,sem,n,v,event⟩
   · simp [Exec.blocks,Exec.acc?,event,Op.blocks] at block
   · simp [Exec.blocks,Exec.acc?,event] at block
@@ -135,7 +135,7 @@ theorem meeting (unpaired : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (tri 
   obtain ⟨_,j,rec,eq,hri,hstage⟩ := he.upTo.own_at event
   cases eq
   have hv := tape.step hri
-  obtain ⟨pre,y,ord,mt,post,shape,⟨_,_,same⟩,_⟩ := meet_word unpaired hv hstage (List.mem_singleton_self _)
+  obtain ⟨pre,y,ord,mt,post,shape,⟨_,_,same⟩,_⟩ := meet_word hv hstage (List.mem_singleton_self _)
   have hmrec : MeetR rec (.meet t.1 (t.2.val/32) m) ⟨(tape.st i).pc,y⟩ mt.1 :=
     ⟨pre.length,0,by simp [shape,syncEvs,meetEv,env_meet,same]⟩
   have atMeet : Visit (runs t) i (.meet t.1 (t.2.val/32) m) := ⟨rec,hri,_,_,hmrec⟩
@@ -143,7 +143,7 @@ theorem meeting (unpaired : d.paired = false) (hw : ℓ.nthreads % 32 = 0) (tri 
   have hall (u : Fin ℓ.nctas × Fin ℓ.nthreads) (hu : u.1 = t.1) (hw' : u.2.val/32 = t.2.val/32) :=
     early.arrived hr he hang unfenced mono tri (t := u) ⟨hu,hw'⟩ positive (ex u hu hw')
       (common atMeet u hu hw').1 (common atMeet u hu hw').2
-  apply Warp.answer unpaired hw hr he hang hp ha event (fun u hu hw' => (hall u hu hw').2)
+  apply Warp.answer hw hr he hang hp ha event (fun u hu hw' => (hall u hu hw').2)
   by_cases hn : n = 32
   · exact .inl hn
   rcases count with eq | ⟨g,z,hcode,late⟩

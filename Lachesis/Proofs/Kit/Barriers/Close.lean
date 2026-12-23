@@ -13,16 +13,16 @@ be fixed before inspecting the done events.
 
 namespace Lachesis.Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E} {D : E → Prop}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {D : E → Prop}
 
 def Resolves (G : Exec I E) (D : E → Prop) :=
   ∀ H : Exec I {e // D e}, G.RestrictsTo D H → H.Admitted →
     ∃ b, G.WaitsAt D b ∧ G.AnswersLast H b
 
 theorem Resolves.excludes (h : G.Resolves D) : ¬G.HangAt D := by
-  rintro ⟨_,_,_,_,_,_,H,hp,ha,stuck⟩
+  rintro ⟨_,_,_,_,_,H,hp,ha,stuck⟩
   obtain ⟨b,hb,answer⟩ := h H hp ha
-  exact answer.not_blocked (stuck b hb)
+  exact answer.not_blocked (stuck b hb trivial)
 
 end Lachesis.Exec
 
@@ -39,7 +39,7 @@ namespace Lachesis
 /-- A serial dispatcher can change the issuing lane. The index belongs to
 the request record, so multicast destinations do not need a tie breaker.
 Visibility is required at the actual response read. -/
-theorem Exec.no_retry_of_serial {I : Ids} {E : Type} {G : Exec I E} (index : I.Th → I.Rec → Nat)
+theorem Exec.no_retry_of_serial {I : Ids} [I.One] {E : Type} {G : Exec I E} (index : I.Th → I.Rec → Nat)
     (serial : ∀ {a t q k r b u p j v},
       G.ev a = .own t q k (.issue (.tryCancel r)) →
       G.ev b = .own u p j (.issue (.tryCancel v)) → G.clu (G.cta t) = G.clu (G.cta u) →
@@ -84,7 +84,7 @@ omit [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [Decid
 theorem Scheduled.live (hs : P.Scheduled runs) {c : Clu} (h : P.Started runs c)
     {t i} : ¬P.Cancels runs t i c := by
   obtain ⟨u, hu, hn⟩ := h
-  exact fun hc => hn ((hs.2 _ _ _ hc).2 u hu)
+  exact fun hc => hn ((hs.2.2 _ _ _ hc).2 u hu)
 
 omit [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L]
   [Inhabited Cta] [Inhabited Clu] [Inhabited L] in
@@ -123,7 +123,8 @@ def Responds (P : Prog Th Cta Clu L R) : Prop :=
 /-- Cancellation is ruled out only in the peer cluster that has started.
 No assumption is made that the full execution of a stall is admitted. -/
 theorem Responds.no_hang (waits : P.Responds) : ¬P.Hangs := by
-  rintro ⟨runs, hsched, E, G, D, he, hh, hend⟩
+  rintro ⟨runs, hsched, E, G, D, _, he, hh, hend⟩
+  replace hh := hh.whole
   have hr := Prog.Runs.of_post hsched hend
   apply Exec.Resolves.excludes _ hh
   apply waits runs hr he D hh

@@ -12,13 +12,13 @@ that lane's preceding high-word offer in the same warp.
 namespace Lachesis.Router
 
 def meetingPc (m : Nat) : Nat :=
-  [6,137,140,149,152,156,172,
-   191,194,205,208,218,221,231,234,
-   357,360,375,378,393,396,411,414,
-   357,360,375,378,393,396,411,414,
-   615,617,619,621,623].getD m 0
+  [6,138,141,150,153,157,173,
+   192,195,206,209,219,222,232,235,
+   358,361,376,379,394,397,412,415,
+   358,361,376,379,394,397,412,415,
+   616,618,620,622,624].getD m 0
 
-/-- The common choice made by the election at PC 156 in a full instance. -/
+/-- The common choice made by the election at PC 157 in a full instance. -/
 def leader (u : Nat → Offers) : Nat :=
   ((List.finRange 32).findSome? fun q => (u 5 q).map (·.arg)).getD 0
 

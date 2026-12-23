@@ -1,0 +1,20 @@
+name Reading the padding a .b4x16_p64 tile load puts after 8 bytes, which nobody wrote, reads uninitialized memory
+records PTX S:4419-4426
+status PTX S:4426 ("The padded region that gets added is un-initialized")
+note Twins: tensor-load-b4x16-p64-places-containers reads the elements, tensor-load-b4x16-p64-padding-keeps-canary writes the padding first. A load that zero-fills the padding would make this clean.
+expect bad [leftover]
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[64] = {100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163};
+tensormap m = g .b4x16_p64 dims {256, 2} strides {128} box {128, 1} steps {1, 1} swizzle none
+local .shared .align 1024 .b8 tile[128];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 64;
+  cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {128, 1}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile+8];

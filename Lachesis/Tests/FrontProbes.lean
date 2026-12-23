@@ -1,4 +1,4 @@
-import Front.Prog
+import Front.Litmus
 import Tools.Cert
 
 /-!
@@ -335,7 +335,7 @@ def reduce (q : String) : String := withLine ("cp.reduce.async.bulk.global.share
 -- `.acq_rel` is `fence`'s default semantics (S:27038-27039): `fence.sys` reads as `fence.acq_rel.sys`, not `fence.sc.sys`
 #guard same (withLine "fence.sys;") (withLine "fence.acq_rel.sys;")
 #guard kcode (withLine "fence.sys;") != kcode (withLine "fence.sc.sys;")
--- the qualifiers by kind, in either order (D-QO): PTX's own `fence.cluster.acq_rel;` (S:26965); a scope is required
+-- the qualifiers by kind, in either order (`Front.take?`): PTX's own `fence.cluster.acq_rel;` (S:26965); a scope is required
 #guard same (withLine "fence.cluster.acq_rel;") (withLine "fence.acq_rel.cluster;")
 #guard same (withLine "fence.cluster;") (withLine "fence.acq_rel.cluster;")
 #guard verdict (withLine "fence.sc;") != "read"
@@ -691,8 +691,8 @@ def targeted (tgt : String) : String := s!".version 9.0\n.target {tgt}\n.address
 
 #guard launchedNames.Nodup
 
-theorem launched_all (s : PTX.SReg) : s ∈ launched := by
-  rcases s with d | d | _ | d | d | d | d | d | d | _ | _ | c <;> (try rcases d with _ | _ | _) <;> (try rcases c with _ | _) <;>
+theorem launched_all (s : PTX.SReg) : s ∈ PTX.launched.map (·.2) := by
+  rcases s with d | d | _ | d | d | d | d | d | d | _ | _ | _ | _ | _ <;> (try rcases d with _ | _ | _) <;>
     decide
 
 /-! ## Entry directives in the launch -/
@@ -721,33 +721,25 @@ theorem probe_launch {d : KDecoded} (hd : decodeKernelText base = .ok d) :
     all_goals simp [probeLaunch]
   · rintro ⟨-, -, -, -, -, -, -, -, -, h⟩
     rw [hdirs, hcl] at h
-    exact (by decide : (PTX.checkLaunchDirectives [.maxntid (128, 1, 1)]
-      { grid := (probeLaunch 129).grid, block := (probeLaunch 129).block, cluster := some (1, 1, 1) }).toOption ≠
-        some (1, 1, 1)) h.1
+    exact absurd h (by decide)
 
--- Limits compare volume, requirements compare dimensions, and the mutually exclusive pairs cannot coincide.
+-- Limits compare volume, requirements compare dimensions.
 open PTX in
 theorem directive_shapes :
-    (checkLaunchDirectives [.maxntid (1, 2, 1)] { block := (2, 1, 1) }).isOk = true ∧
-    (checkLaunchDirectives [.reqntid (1, 2, 1)] { block := (1, 2, 1) }).isOk = true ∧
-    (checkLaunchDirectives [.reqntid (1, 2, 1)] { block := (2, 1, 1) }).isOk = false ∧
-    (checkLaunchDirectives [.reqntid (2, 1, 1), .maxntid (2, 1, 1)] { block := (2, 1, 1) }).isOk = false ∧
-    (checkLaunchDirectives [.maxntid (2, 1, 1), .reqntid (2, 1, 1)] { block := (2, 1, 1) }).isOk = false ∧
-    (checkLaunchDirectives [.maxclusterrank 2, .reqnctapercluster (2, 1, 1)] { grid := (2, 1, 1) }).isOk = false ∧
-    (checkLaunchDirectives [.reqnctapercluster (2, 1, 1), .maxclusterrank 2] { grid := (2, 1, 1) }).isOk = false := by
+    Launchable [.maxntid (1, 2, 1)] false (1, 1, 1) (2, 1, 1) (1, 1, 1) ∧
+    Launchable [.reqntid (1, 2, 1)] false (1, 1, 1) (1, 2, 1) (1, 1, 1) ∧
+    ¬ Launchable [.reqntid (1, 2, 1)] false (1, 1, 1) (2, 1, 1) (1, 1, 1) := by
   decide
 
 open PTX in
-/-- A directive stated twice with different values is refused, whichever order and whether or not either value admits
-the launch (`checkEntryDirectives`, `EntryDir.clashes`, a check must-fix 1): `.maxntid 1` then `2` and both
-`.maxclusterrank` orders, including `2` then `3`, which each admit a cluster of 2 but together meet no launch. -/
-theorem directive_maxima :
-    let cfg : LaunchConfig := { grid := (2, 1, 1), block := (2, 1, 1), cluster := some (2, 1, 1) }
-    (checkLaunchDirectives [.maxntid (1, 1, 1), .maxntid (2, 1, 1)] cfg).isOk = false ∧
-    (checkLaunchDirectives [.maxntid (2, 1, 1), .maxntid (1, 1, 1)] cfg).isOk = false ∧
-    (checkLaunchDirectives [.maxclusterrank 1, .maxclusterrank 2] cfg).isOk = false ∧
-    (checkLaunchDirectives [.maxclusterrank 2, .maxclusterrank 1] cfg).isOk = false ∧
-    (checkLaunchDirectives [.maxclusterrank 2, .maxclusterrank 3] cfg).isOk = false := by
+/-- Mutually exclusive directives, and one stated twice with different values, are refused in either order (`conflict`),
+whether or not a launch meets both: `.maxntid 1` then `2`, and `.maxclusterrank 2` then `3`. -/
+theorem directive_conflicts :
+    [[EntryDir.reqntid (2, 1, 1), .maxntid (2, 1, 1)], [.maxntid (2, 1, 1), .reqntid (2, 1, 1)],
+      [.maxclusterrank 2, .reqnctapercluster (2, 1, 1)], [.reqnctapercluster (2, 1, 1), .maxclusterrank 2],
+      [.maxntid (1, 1, 1), .maxntid (2, 1, 1)], [.maxntid (2, 1, 1), .maxntid (1, 1, 1)],
+      [.maxclusterrank 1, .maxclusterrank 2], [.maxclusterrank 2, .maxclusterrank 1],
+      [.maxclusterrank 2, .maxclusterrank 3]].all (fun ds => !(conflict ds).isOk) = true := by
   decide
 
 private def withDirective (s : String) : String := base.replace ".maxntid 128" s
@@ -769,16 +761,18 @@ theorem directive_refusals :
     let refusal := fun s => match decodeKernelText (withDirective s) with
       | .error e => e
       | .ok _ => ""
-    refusal ".maxntid 128\n.reqntid 128" = "refused: .maxntid with .reqntid (S:49095)" ∧
-    refusal ".reqntid 128\n.maxntid 128" = "refused: .maxntid with .reqntid (S:49095)" ∧
-    refusal ".maxclusterrank 2\n.reqnctapercluster 2" =
-      "refused: .maxclusterrank with .reqnctapercluster (S:50062)" ∧
-    refusal ".maxntid 128,0,1" = "refused: .maxntid with a zero extent (S:49047–49053, S:46653–46659)" := by
+    let conflicting := fun x => s!"refused: two different entry directives on {x} (S:49095, S:50062; stated twice, " ++
+      "S:49030–50075, ptxas keeps the last)"
+    refusal ".maxntid 128\n.reqntid 128" = conflicting "a CTA's threads" ∧
+    refusal ".reqntid 128\n.maxntid 128" = conflicting "a CTA's threads" ∧
+    refusal ".maxclusterrank 2\n.reqnctapercluster 2" = conflicting "a cluster's CTAs" ∧
+    refusal ".maxntid 128,0,1" =
+      "refused: a kernel whose directives and pairing admit no launch (`PTX.Launchable`)" := by
   native_decide
 
 #print axioms probe_launch
 #print axioms directive_shapes
-#print axioms directive_maxima
+#print axioms directive_conflicts
 #print axioms directives_parse
 #print axioms directive_refusals
 
@@ -795,7 +789,7 @@ theorem directive_refusals :
 
 /-! ## Witness: a litmus `cluster 0` (a check item 8) -/
 
--- Flipped: a litmus zero cluster extent reaches `checkLaunchDirectives` (`LitmusFile.buildLaunch`: only the
+-- Flipped: a litmus zero cluster extent reaches `Launchable` (`readLitmus`: only the
 -- shape `(1, 1, 1)` is `none`), which refuses it since zero divides no axis of the grid. Before, a
 -- volume of at most 1 was read as no cluster, so `cluster 0` was taken. `cluster 1` is still one CTA a cluster.
 #guard (readLitmus "cluster 0\nthread 0 0\n  ret;").isOk = false

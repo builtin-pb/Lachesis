@@ -1,0 +1,11 @@
+--- a/flashinfer/gemm/kernels/dense_blockscaled_gemm_sm100.py
++++ b/flashinfer/gemm/kernels/dense_blockscaled_gemm_sm100.py
+@@ -1087,6 +1087,8 @@
+                         ab_producer_state.phase,
+                         "acquire",
+                     )
++                    if not is_leader_cta:
++                        _ptx("fence.proxy.async.shared::cluster;")
+                     if is_leader_cta:
+                         with cute.arch.elect_one():
+                             cute.arch.mbarrier_arrive_and_expect_tx(

@@ -120,7 +120,7 @@ theorem sources (hd : decodeKernelText text = .ok d) (hg : g < 2)
     rw [code,List.getElem?_take_of_lt (by omega : off g+1 < store d g + 1),
       List.getElem?_drop,← Nat.add_assoc,start]
     exact hl'
-  simp only [Origin.result,hs,hm,Option.map_some,Option.getD_some,Warp.writesOf,List.headD_cons,and_self]
+  simp only [Origin.result,hs,hm,Option.map_some,Option.getD_some,Instr.dsts,List.headD_cons,and_self]
 
 theorem stored (hd : decodeKernelText text = .ok d) (hg : g < 2)
     (hl : d.body[Normalize.start g]? = some (none,.ld .weak (.sp .shared) 4 [d₁] a₁))

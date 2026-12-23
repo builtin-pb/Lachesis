@@ -1,0 +1,69 @@
+name fns.b32 gives the position of the n-th set bit from the base, its own bit counted, up for a positive offset and down for a negative one, the base itself for offset 0, and 0xffffffff where there is none
+records T1781 (hardware/index/numerics-integers.md); PTX S:10387-10446
+status HW+ B (T1781: the block's result in all 174,080 cases, every base, offsets -40 to 40, near +-2^31 and at +-2^16, 64 masks, ptxas 12.9 to 13.3 and the driver's JIT); PTX S:10408-10446 (the semantics block, and its four examples, the first four cases here)
+note The thread traps on any other result, so a reading that starts after the base, reads the offset as unsigned, counts from bit 0, returns the bit rather than its position, or gives 32 or 0 where there is none, makes the program undefined.
+expect forbidden
+program clean
+decl .global .u32 out;
+thread 0 0
+  mov.u32 %r1, 0;
+  mov.u32 %r2, 0xaaaaaaaa;
+  mov.s32 %r3, 1;
+  fns.b32 %r4, %r2, 3, %r3;
+  setp.ne.u32 %p0, %r4, 0x3;
+  @%p0 bra WRONG;
+  mov.u32 %r2, 0xaaaaaaaa;
+  mov.s32 %r3, -1;
+  fns.b32 %r4, %r2, 3, %r3;
+  setp.ne.u32 %p0, %r4, 0x3;
+  @%p0 bra WRONG;
+  mov.u32 %r2, 0xaaaaaaaa;
+  mov.s32 %r3, 1;
+  fns.b32 %r4, %r2, 2, %r3;
+  setp.ne.u32 %p0, %r4, 0x3;
+  @%p0 bra WRONG;
+  mov.u32 %r2, 0xaaaaaaaa;
+  mov.s32 %r3, -1;
+  fns.b32 %r4, %r2, 2, %r3;
+  setp.ne.u32 %p0, %r4, 0x1;
+  @%p0 bra WRONG;
+  mov.u32 %r2, 0xaaaaaaaa;
+  mov.s32 %r3, 16;
+  fns.b32 %r4, %r2, 0, %r3;
+  setp.ne.u32 %p0, %r4, 0x1f;
+  @%p0 bra WRONG;
+  mov.u32 %r2, 0xaaaaaaaa;
+  mov.s32 %r3, -16;
+  fns.b32 %r4, %r2, 31, %r3;
+  setp.ne.u32 %p0, %r4, 0x1;
+  @%p0 bra WRONG;
+  mov.u32 %r2, 0xaaaaaaaa;
+  mov.s32 %r3, 0;
+  fns.b32 %r4, %r2, 5, %r3;
+  setp.ne.u32 %p0, %r4, 0x5;
+  @%p0 bra WRONG;
+  mov.u32 %r2, 0xaaaaaaaa;
+  mov.s32 %r3, 0;
+  fns.b32 %r4, %r2, 4, %r3;
+  setp.ne.u32 %p0, %r4, 0xffffffff;
+  @%p0 bra WRONG;
+  mov.u32 %r2, 0xaaaaaaaa;
+  mov.s32 %r3, 17;
+  fns.b32 %r4, %r2, 0, %r3;
+  setp.ne.u32 %p0, %r4, 0xffffffff;
+  @%p0 bra WRONG;
+  mov.u32 %r2, 0xaaaaaaaa;
+  mov.s32 %r3, -1;
+  fns.b32 %r4, %r2, 0, %r3;
+  setp.ne.u32 %p0, %r4, 0xffffffff;
+  @%p0 bra WRONG;
+  mov.u32 %r2, 0x1;
+  mov.s32 %r3, -1;
+  fns.b32 %r4, %r2, 0, %r3;
+  setp.ne.u32 %p0, %r4, 0x0;
+  @%p0 bra WRONG;
+  st.global.u32 [out], 1;
+  exit;
+  WRONG:
+  trap;
+final out = 0

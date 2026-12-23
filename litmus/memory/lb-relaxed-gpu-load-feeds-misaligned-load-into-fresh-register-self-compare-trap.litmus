@@ -1,0 +1,27 @@
+name A failed load into a register never written before, compared with itself before a trap
+records none. PTX S:5611-5614, S:7506-7533, S:46393-46405. D-UB. No hardware run.
+status PTX
+note If the low bit of x is 1, T0's load of s + 1 fails. Every number equals itself, so the trap is executed and T0 stores nothing. T1 copies y to x. ptxas 12.9 and 13.3 (sm_100a) make the trap unconditional and delete the store.
+note Past the failed load %r4 holds some number (Prog.Past, D-UB), though nothing wrote it before. A model that lets it stay unset fails at the comparison and at the trap's guard, and finds the store and the failure it supplies. Decided in Lean: Tests/FailedLoad.lean.
+expect unseen
+program clean
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+decl .global .align 4 .b8 s[8];
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  and.b32 %r0, %r0, 1;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra DONE;
+  ld.global.u32 %r4, [s+1];
+  setp.eq.u32 %p1, %r4, %r4;
+  @%p1 trap;
+  st.relaxed.gpu.global.u8 [y], 1;
+  DONE:
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+  exit;
+values 0 1

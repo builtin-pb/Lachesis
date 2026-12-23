@@ -24,7 +24,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
 
 private def scalarOrFill : Instr Nat → Bool
   | .ld .weak (.sp .param) .. | .ld .weak (.sp .shared) .. | .st .weak (.sp .shared) ..
-  | .alloc .. | .dealloc .. | .cpBulk (.sp .shared) (.sp .global) _ _ (.tile _) (some _) none false => true
+  | .alloc .. | .dealloc .. | .cpBulk (.sp .shared) (.sp .global) _ _ (.tile [_]) (some _) none false => true
   | _ => false
 
 private theorem covered : (decodeKernelText text).toOption.map (fun d => d.body.all fun (_,i) =>
@@ -67,7 +67,7 @@ include hc checked hr he inj hn A
 private theorem AtStep.inward {dst src mb : Src Nat} {cs : List (Src Nat)}
     (h : AtStep G name e t n r) (atN : (runs t)[n]? = some r) (hl : Payload ℓ d l) (hit : G.In e l)
     (line : d.body[((tape t).st n).pc]? =
-      some (mask,.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false))
+      some (mask,.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false))
     (on_ : mask.eval ((ℓ.prog d).env t) ((tape t).st n) = some true) :
     Use G name f tape win v e l := by
   have fills := (H.stats t.1).input

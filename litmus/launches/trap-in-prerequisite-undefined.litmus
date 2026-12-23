@@ -1,0 +1,14 @@
+name A launch traps: the program is undefined, whatever the next would do
+records PTX S:46393-46405
+status PTX
+expect bad [undefined]
+grid 2
+decl .global .u32 x;
+decl .global .u32 flag;
+launch 0
+thread 0 0
+  trap;
+launch 0 after 0
+thread 1 0
+  ld.global.u32 %r1, [x];
+reads 1 0

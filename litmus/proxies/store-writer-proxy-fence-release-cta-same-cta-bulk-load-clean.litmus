@@ -1,0 +1,29 @@
+name A thread stores, runs fence.proxy.async.global and releases at CTA scope; another thread of its CTA acquires and bulk-loads with no proxy fence of its own: the tile holds the store
+records PTX S:27092-27096, S:7343-7354; NVIDIA's formal model of proxies (Lustig, Cooksey and Giroux, Mixed-Proxy Extensions for the NVIDIA PTX Memory Consistency Model, ISCA 2022, 5.4 and its artifact's proxy_fence_ops); R35 (hardware/index/proxies-global.md: the writer's fence before a CTA barrier, 0 stale of 8.88M beyond delay, unfenced 99.99%)
+status PTX; HW+ (R35, its hand-off a CTA barrier) · B
+note The row st | fence.proxy.surface | | suld of the artifact's MP_cta.test (assert). The twin of store-writer-proxy-fence-release-gpu-peer-bulk-load-races within one CTA: it separates the CTA of the crossing access from its thread.
+expect forbidden
+program clean
+note Program clean (PTX): the fence follows the store in its thread and precedes the bulk load through the release and the acquire, in the CTA both accesses belong to.
+block 2
+decl .global .align 16 .u32 x[4];
+decl .global .u32 flag;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.proxy.async.global;
+  st.release.cta.global.u32 [flag], 1;
+thread 0 1
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  LP:
+  ld.acquire.cta.global.u32 %r1, [flag];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LP;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [x], 16, [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  ld.shared.u32 %r2, [tile];
+reads 1 1 0

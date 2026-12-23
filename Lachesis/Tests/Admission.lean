@@ -6,9 +6,9 @@ import Tools.Runner
 Decided programs for two refusals of `litmus/admission/`, each with its other side:
 * **`.explicitcluster` with no cluster dimension** (S:50025–50027: the kernel "must be launched with cluster dimension
   explicitly specified (either at launch time or via .reqnctapercluster), otherwise program will fail"):
-  `checkLaunchDirectives` refuses it once every directive is read, so `.reqnctapercluster` before or after it gives the
+  `readLitmus` refuses it once every directive is read, so `.reqnctapercluster` before or after it gives the
   same launch, as does a `cluster` line (`explicitcluster_needs_cluster`).
-* **A named `.extern .shared` array with an extent** (`buildLayout`): ptxas 13.3 keeps it in declaration order (CO,
+* **A named `.extern .shared` array with an extent** (`Vars.of`): ptxas 13.3 keeps it in declaration order (CO,
   `litmus/admission/sized-extern-shared-array-not-covered`), where the layout's one unsized window goes after the static
   arrays, so it is not covered; the same array without `.extern` lies first, and an unsized `.extern` one last
   (`sized_extern_not_covered`).

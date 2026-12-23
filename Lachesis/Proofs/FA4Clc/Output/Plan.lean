@@ -77,7 +77,7 @@ def path (body : List Flow.Line) (g r : Nat) :=
 
 def code (d : KDecoded) :=
   d.sregs[0]? == some (.tid .x) &&
-  d.body.all (fun line => !(Warp.writesOf line.2).contains 0) &&
+  d.body.all (fun line => !(Instr.dsts line.2).contains 0) &&
   marks.all (fun (pc,e) => (d.body[pc]?.bind marker) == some e) &&
   vectors.all (fun (pc,g,r) =>
     vectors.lookup pc == some (g,r) &&

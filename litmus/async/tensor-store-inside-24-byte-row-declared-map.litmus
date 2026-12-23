@@ -1,0 +1,22 @@
+name Tensor stores inside a 24-byte row and wholly past it write the box's words in bounds and no other
+records T1720 (the store1 and store2 rows of tensors 433 and 434 bytes wide: boxes inside the row at bytes 0, 16 and 128, and wholly past it at 448); hardware/index/tensor-maps.md:28
+status HW+ · B (0 bytes differ over the whole buffer, ptxas 12.9 and 13.3)
+note The tensor is six words of out. The box at word 0 lies in it, the box at word 8 past its edge and past the 16 bytes that edge falls in. Neither crosses the edge, so D-TE does not refuse them.
+expect allowed
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 out[12] = {88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88};
+tensormap m = out .u32 dims {6} strides {} box {4} steps {1} swizzle none
+local .shared .align 128 .u32 s[4];
+thread 0 0
+  st.shared.v4.u32 [s], {1, 2, 3, 4};
+  fence.proxy.async.shared::cta;
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {0}], [s];
+  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {8}], [s];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final out:4 = 1
+final out+12:4 = 4
+final out+16:4 = 88
+final out+32:4 = 88

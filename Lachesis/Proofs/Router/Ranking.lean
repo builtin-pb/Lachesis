@@ -21,7 +21,7 @@ open Lachesis.Float
 
 variable {x y : Nat}
 
-/-- Inverse permutation of the score bits at PCs 161–166. -/
+/-- Inverse permutation of the score bits at PCs 162–167. -/
 def unscore (s : Nat) : Nat :=
   AluOp.apply (.xor 32) [AluOp.apply .selp [4294967295,2147483648,
     AluOp.apply (.setp .gt 32 true) [s,4294967295]],s]
@@ -92,22 +92,22 @@ variable {s t : Nat → Nat} {g : Nat} {gs : List Nat} {rs : List (Offers × Off
 def FiniteScores (n : Nat) (s : Nat → Nat) : Prop :=
   ∀ i < n, s i < 2^32 ∧ (f32.ex false (s i)).fin = true
 
-/-- First two maxima, PCs 127–152. -/
+/-- First two maxima, PCs 128–153. -/
 def PairRounds (s : Nat → Nat) (g : Nat) (rs : List (Offers × Offers)) : Prop :=
   rs.length = 2 ∧ Rounds (fun q => reset (index (32*g+q.val)))
     (fun q => [encode (s (32*g+q.val)) (32*g+q.val)]) rs
 
-/-- Four group maxima, PCs 182–235. -/
+/-- Four group maxima, PCs 183–236. -/
 def GroupRounds (t : Nat → Nat) (rs : List (Offers × Offers)) : Prop :=
   rs.length = 4 ∧ Rounds (fun q => reset (AluOp.apply (.xor 32) [q.val,65535]))
     (fun q => [pack (score (if q.val < 8 then t q.val else 4286578688))
       (AluOp.apply (.xor 32) [q.val,65535])]) rs
 
-/-- One expert key for each of the four selected groups, PCs 237–324. -/
+/-- One expert key for each of the four selected groups, PCs 238–325. -/
 def candidate (s : Nat → Nat) (g : Nat) (q : Fin 32) : Nat :=
   encode (if g < 8 then s (32*g+q.val) else 4286578688) (32*g+q.val)
 
-/-- Eight expert maxima, PCs 325–426. -/
+/-- Eight expert maxima, PCs 326–427. -/
 def ExpertRounds (s : Nat → Nat) (gs : List Nat) (rs : List (Offers × Offers)) : Prop :=
   rs.length = 8 ∧ ∃ a b c d, gs = [a,b,c,d] ∧
     Rounds (fun q => reset (index (32*d+q.val)))

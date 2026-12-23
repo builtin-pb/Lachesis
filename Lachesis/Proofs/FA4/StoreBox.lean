@@ -19,7 +19,7 @@ theorem store_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .
     (h₀ : s.val (ℓ.env d c t) src = some (1024+sh))
     (h₁ : s.val (ℓ.env d c t) dst = some (paramGeneric + 2359296))
     (h₂ : cs.mapM (fun a => (s.val (ℓ.env d c t) a).map (toInt 32)) = some (oCoords ℓ i k u)) :
-    let op : Instr Reg := .cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false
+    let op : Instr Reg := .cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false
     (∃ vs r s', Instr.step (ℓ.env d c t) s op vs = some (r,s')) ∧
     (∀ vs r s', Instr.step (ℓ.env d c t) s op vs = some (r,s') →
       s' = s.adv ∧ StoreBox ℓ d c sh i k u r) := by
@@ -36,6 +36,7 @@ theorem store_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .
     · simp at hbase
   have hcoords : ∀ z ∈ oCoords ℓ i k u, 0 ≤ z := by
     simp [oCoords, outputCoords, add_nonneg]
+  have ends : m.endsWhole ((oCoords ℓ i k u).head?.getD 0) := ht.endsWhole hok (hc.columns m hm) u
   obtain ⟨ps, hps⟩ := Option.isSome_iff_exists.mp
     (show (m.bytes (oCoords ℓ i k u) (1024 + sh)).isSome by
       simpa [oCoords, outputCoords] using ht.bytes_some hok hal (u : Int) (256 * query ℓ i + 128 * k)
@@ -44,10 +45,10 @@ theorem store_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .
   let cp := ps.filterMap fun (g, a) => g.map (some a, ·)
   have hcopies :
       (ℓ.env d c t).copies s (.sp .global) (.sp .shared) (paramGeneric + 2359296) (1024 + sh) (some m)
-        (.tile cs) = some cp := by
+        (.tile [cs]) = some cp := by
     have hsh := locate_shared hd hc (Or.inl rfl) c t (by omega : sh < 232448)
       (by decide : 1024 % 128 = 0) ha
-    simp [Env.copies, h₂, locate_global hd, hbase, ht.2.2, hsh, ite_eq_left hcoords, hps, cp, guard]
+    simp [Env.copies, h₂, locate_global hd, hbase, Tmap.align, ht.2.2, hsh, ht.unpadded hok, ends, ite_eq_left hcoords, Tmap.rows, hps, cp, guard]
   have hpair : ∀ p ∈ cp, ∃ a n, p = (some a, n) ∧ (some n, a) ∈ ps := by
     intro p hp
     obtain ⟨⟨g, a⟩, hg, he⟩ := List.mem_filterMap.mp hp
@@ -85,7 +86,7 @@ theorem store_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .
       exact (hc.output m hm).1 n ⟨_, _, _, _, hps, hn, rfl⟩)
   obtain ⟨xs, hxs⟩ := Option.isSome_iff_exists.mp (mapM_isSome_of_map h₂)
   have hstep (v w : Val) :
-      Instr.step (ℓ.env d c t) s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false)
+      Instr.step (ℓ.env d c t) s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false)
         (none, [(v, w)]) = some (⟨[[.issue .bulkGroup]], [[⟨ls, .read .weak (.feed .src) v⟩, ⟨ld, .copy 0⟩]]⟩, s.adv) := by
     simp [-List.partition_eq_filter_filter, Instr.step, Env.dests, h₀, h₁, hxs, hmap, hcopies, hpartition, hls, hld,
       guard]

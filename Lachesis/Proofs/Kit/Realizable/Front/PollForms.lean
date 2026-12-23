@@ -246,10 +246,6 @@ theorem cvtPack_safe : Emits cvtPack := by
   unfold cvtPack
   checkForms
 
-theorem compareX2_safe (f v d) : Emits (compareX2 f v d) := by
-  unfold compareX2
-  checkForms
-
 theorem redAsync_safe : Emits redAsync := by
   unfold redAsync
   checkForms

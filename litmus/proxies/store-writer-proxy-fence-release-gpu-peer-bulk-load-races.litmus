@@ -1,0 +1,28 @@
+name A CTA stores, runs fence.proxy.async.global and releases at GPU scope; a peer CTA acquires and bulk-loads with no proxy fence of its own: the bulk load races the store
+records PTX S:27092-27096 (a proxy fence takes effect within a single thread and composes with synchronization), S:7343-7354, S:7116-7119; NVIDIA's formal model of proxies (Lustig, Cooksey and Giroux, Mixed-Proxy Extensions for the NVIDIA PTX Memory Consistency Model, ISCA 2022, 5.4 and its artifact's proxy_fence_ops); T1437, T1469 (hardware/index/proxies-global.md:6, proxies-writes.md:12: no stale read even with no proxy fence, as the release's lowering drains the stores)
+status PTX, open on the fence's place; the paper settles it for surfaces, textures and constants, and async is by analogy: "The proxy fence must also be inserted in the same CTA where the non-generic access is taking place"
+note The row st | fence.proxy.surface | | suld of the artifact's MP_gpu.test (permit), the bulk load in the surface load's place. Its twins: global-store-gpu-flag-peer-proxy-fence-bulk-copy (the fence in the loading CTA: ordered) and store-writer-proxy-fence-release-cta-same-cta-bulk-load-clean (one CTA: ordered wherever the fence is).
+note It separates a proxy fence that counts anywhere on the path from one that counts only in the CTA of the access it crosses for.
+expect bad [race]
+grid 2
+decl .global .align 16 .u32 x[4];
+decl .global .u32 flag;
+local .shared .align 8 .b64 bar;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.proxy.async.global;
+  st.release.gpu.global.u32 [flag], 1;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  LP:
+  ld.acquire.gpu.global.u32 %r1, [flag];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LP;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [x], 16, [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  ld.shared.u32 %r2, [tile];
+reads 1 1 0

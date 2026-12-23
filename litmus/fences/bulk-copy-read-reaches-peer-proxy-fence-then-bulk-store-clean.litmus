@@ -1,0 +1,51 @@
+name A bulk copy reads global memory and completes on its mbarrier; its CTA passes the completion to a peer CTA by two flags, one behind an ordinary acquire and one behind a restricted acquire; the peer acquires both, runs fence.proxy.async.global and bulk-stores over the source: the fence is on the copy's read's own way, and the program is clean
+records PTX S:20841-20843, S:27078-27096, S:7343-7354; Lustig, Cooksey and Giroux, ISCA 2022 (two non-generic accesses in different CTAs, each crossing)
+status PTX, the crossings' composition by analogy with the paper
+note Twin of restricted-acquire-carries-signal-not-read-to-proxy-fence-races, the fence there between the two flags.
+expect unseen
+program clean
+block 96
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+decl .global .u32 g1;
+decl .global .u32 g2;
+local .shared .align 8 .b64 FULL;
+local .shared .align 16 .b8 TILE[16];
+thread 0 0
+  mov.u32 %r1, 7;
+  st.global.v4.u32 [src], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [FULL], 1;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [FULL], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [TILE], [src], 16, [FULL];
+thread 0 32
+  barrier.sync 0;
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [FULL], 0;
+  @!%p2 bra LF;
+  st.release.cluster.global.u32 [g1], 1;
+thread 0 64
+  barrier.sync 0;
+  LG:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p2, [FULL], 0;
+  @!%p2 bra LG;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  st.release.cluster.global.u32 [g2], 1;
+thread 1 0
+  mov.u32 %r3, 2;
+  st.shared.v4.u32 [TILE], {%r3, %r3, %r3, %r3};
+  fence.proxy.async.shared::cta;
+  L2:
+  ld.acquire.cluster.global.u32 %r4, [g2];
+  setp.eq.u32 %p1, %r4, 0;
+  @%p1 bra L2;
+  L1:
+  ld.acquire.cluster.global.u32 %r5, [g1];
+  setp.eq.u32 %p1, %r5, 0;
+  @%p1 bra L1;
+  fence.proxy.async.global;
+  cp.async.bulk.global.shared::cta.bulk_group [src], [TILE], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;

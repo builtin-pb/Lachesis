@@ -28,7 +28,7 @@ theorem Fill.occurs (h : Fill d f G t b u j e) :
 private theorem async_cause (hx : G.ctaOf e = t.1.val ∧ G.proxy e = .async)
     (hy : G.ctaOf x = t'.1.val ∧ G.proxy x = .async)
     (hc : t.1 = t'.1) (hne : e ≠ x) (hp : G.BaseCause e x) : G.Cause e x :=
-  .inl ⟨hne,.inl ⟨hp,hx.2.trans hy.2.symm,.inr (hx.1.trans ((congrArg Fin.val hc).trans hy.1.symm))⟩⟩
+  .inl (hp.one_proxy hne (hx.2.trans hy.2.symm) (.inr (hx.1.trans ((congrArg Fin.val hc).trans hy.1.symm))))
 
 include H T in
 theorem Fill.single (h : Fill d f G t b u j e) (hy : At f G t (b.load u) 0 y) : j = y := by

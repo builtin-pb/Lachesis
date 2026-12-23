@@ -32,16 +32,14 @@ theorem CutReads.stall (he : P.Executes runs G) (hang : G.HangAt D)
     (ends : ∀ t, limit t = (runs t).length ∨
       ∃ b m k y, G.ev b = .own t (t,m) k y ∧ G.WaitsAt D b ∧ limit t = m+1) :
     CutReads H limit := by
-  intro e t n k fp s u y ev obj
+  intro e t n k fp s u y ev _
   have raw := hp.own_iff.mp ev
   rcases ends t with eq | ⟨b,m,i,y,atB,hb,eq⟩
   · rw [eq]; exact he.upTo.own_lt raw
   rw [eq]
   apply Nat.lt_succ_of_le
   refine le_of_not_gt fun late => hb.1 ?_
-  refine he.upTo.done_before hang ⟨_,_,_,_,atB⟩ (he.upTo.order atB raw (.inl late)) e.property
-    (.inr (.inl ?_)) (fun h => h.2 (by simp [Exec.Reads,Exec.acc?,raw,Op.mapR,Op.reads]))
-  cases u <;> simp [Exec.obj,Exec.acc?,raw,ev,Op.mapR,Op.obj] at obj ⊢ <;> assumption
+  exact he.before hang _ _ e.property (he.upTo.order atB raw (.inl late))
 
 end Lachesis.Flow.Barriers
 
@@ -64,13 +62,13 @@ variable {Th Cta Clu L U E : Type} [DecidableEq Th] [DecidableEq Cta] [Decidable
 
 /-- Only accesses to the barrier object, or the launch's own initial
 byte, can overlap this reserved storage. -/
-def Reserved {I : Ids} (G : Exec I E) (bytes : List I.Loc) : Prop :=
+def Reserved {I : Ids} [I.One] (G : Exec I E) (bytes : List I.Loc) : Prop :=
   ∀ {e l}, G.In e l → l ∈ bytes → G.Reads e ∨ G.Writes e →
     G.IsInit e ∨ G.IsMbarInit e ∨ G.mbUpdate e ∨ ∃ x ∈ G.acc? e, x.2.query
 
 namespace Report
 
-theorem query_own {I : Ids} {G : Exec I E} (query : ∃ x ∈ G.acc? e, x.2.query) :
+theorem query_own {I : Ids} [I.One] {G : Exec I E} (query : ∃ x ∈ G.acc? e, x.2.query) :
     ∃ t r k fp s b v, G.ev e = .own t r k (.acc ⟨fp,.read s (.test (.parity b)) v⟩) ∨
       G.ev e = .own t r k (.acc ⟨fp,.read s (.wait (.parity b)) v⟩) := by
   cases he : G.ev e with
@@ -92,7 +90,7 @@ theorem query_own {I : Ids} {G : Exec I E} (query : ∃ x ∈ G.acc? e, x.2.quer
     | _ => simp [Exec.acc?,he] at query
   | init => simp [Exec.acc?,he] at query
 
-theorem query_read {I : Ids} {G : Exec I E} (query : ∃ x ∈ G.acc? e, x.2.query) : ¬G.Writes e := by
+theorem query_read {I : Ids} [I.One] {G : Exec I E} (query : ∃ x ∈ G.acc? e, x.2.query) : ¬G.Writes e := by
   obtain ⟨_,_,_,_,_,_,_,he|he⟩ := query_own query
   all_goals simp [Exec.Writes,Exec.acc?,he,Op.mapR,Op.writes]
 
@@ -204,7 +202,7 @@ def Fenced (G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E) (e
     G.tcgen05 i → G.BasePath y i
 
 theorem reaches {c : Nat} {entry : BarId} (ha : G.Admitted) (ht : Fenced G entry)
-    (hz : G.IsMbarInit z) (same : G.fp z = G.fp a)
+    (hz : G.IsMbarInit z)
     (obj : G.obj a) (path : G.BasePath z y) (atY : G.In y (.bar c entry))
     (po : G.po y i) (read : G.Reads y) (plain : G.tcgen05 y = false) (use : G.mbUpdate a ∨ ∃ x ∈ G.acc? a, x.2.query)
     (next : a = i ∨ G.issueOf a = some i) : G.Cause z a := by
@@ -228,7 +226,7 @@ theorem reaches {c : Nat} {entry : BarId} (ha : G.Admitted) (ht : Fenced G entry
         cases op <;> simp_all [Exec.tcgen05, Op.query, Op.mapR]
       | _ => simp [Exec.acc?, he'] at hx
     exact ha.base_cause (ordinary normal) (Exec.proxy_own he) (Exec.proxy_own he')
-  refine .inr (.inr ⟨hz,obj,fun l => by rw [Exec.In,Exec.In,same],⟨i,issue,?_⟩⟩)
+  refine .inr (.inr ⟨hz,obj,⟨i,issue,?_⟩⟩)
   cases ht' : G.tcgen05 i
   · exact Exec.BasePath.reach (ordinary ht')
   have mb : G.mbUpdate a := use.resolve_right fun query => by
@@ -250,7 +248,7 @@ namespace Lachesis.Exec.Protocol
 
 open Flow.Barriers
 
-variable {I : Ids} {E J W A : Type} {G : Exec I E} {f : Layout W A E} {w : W}
+variable {I : Ids} [I.One] {E J W A : Type} {G : Exec I E} {f : Layout W A E} {w : W}
   {mode : W → Mode} {T : List (Stamp W A)}
   (acc : f.Accounts mode T G) (cert : Stamp.Checked mode T)
 

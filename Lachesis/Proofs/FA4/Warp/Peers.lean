@@ -26,7 +26,7 @@ theorem peer_done (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     (hpos : f.pos u j = p) {a : E} {y} (ha : G.ev a = .own u (u,j) l y)
     (hle : l ≤ k) (hn : ¬G.blocks a) : D a := by
   by_contra hna
-  obtain ⟨q,hq,rfl | hpo⟩ := hh.2.2.2.1 a ⟨_,_,_,_,ha⟩ hna
+  obtain ⟨q,hq,rfl | hpo⟩ := hh.held a ⟨_,_,_,_,ha⟩ hna
   · exact hn hq.2.1
   obtain ⟨z,r,k',x,he⟩ := hq.thread
   obtain ⟨i',_,_,rfl,_,_⟩ := hx.upTo.own_at he

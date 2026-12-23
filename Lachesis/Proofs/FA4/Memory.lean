@@ -59,7 +59,7 @@ private theorem Book.protected (h : Book (inspectAll table) d f)
   have use := hu hi hl
   cases l with
   | bar => exact P.protected M.matrix (fun h => h)
-  | meet c w m => exact Warp.protect_meet (single_of hd).2 h.input.run M.events M.admitted c w m
+  | meet c w m => exact Warp.protect_meet h.input.run M.events M.admitted c w m
   | alloc c => exact A.protect_word hn c
   | wg c g =>
     have hs : Meetings.Scope f G := fun hi hl => h.uses M.events hi hl

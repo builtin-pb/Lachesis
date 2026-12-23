@@ -46,17 +46,26 @@ theorem Actual.before :
   rw [Nat.sub_add_cancel pos]
   exact ⟨z,m,o,rfl,atZ,ret,H.part.events.order atZ ev (.inl (by omega))⟩
 
-theorem Actual.after {f : E} {m} (atF : G.ev f = .own t (t,m) 0 (.fence (.proxy (.sp .shared)))) :
-    G.ProxyCovers f y := by
-  refine .inl ⟨_,_,_,_,atF,?_⟩
-  intro l hl
-  obtain ⟨_,_,rfl,sub⟩ := H.vector ev line
-  have mem := sub (show l ∈ _ from by simpa [Exec.In,Exec.fp,Ev.fp,ev] using hl)
-  obtain ⟨sp,home⟩ := H.byte mem
-  have same := H.part.events.own_cta atF
-  exact ⟨fun _ => congrArg G.clu (home.trans same.symm),sp,fun _ => home.trans same.symm⟩
-
 end
+
+/-- A response is in the asynchronous proxy: its bytes are shared. -/
+theorem Actual.async {u : Channel ℓ d runs G} (H : u.Actual) {j : Fin ℓ.nctas} {m : Nat} {i : E} (A : u.Issue j m i) :
+    G.proxy A.w = .async :=
+  Exec.proxy_async A.write rfl (by rw [Exec.asyncOp,A.event]) rfl fun _ hl => by rw [(H.byte hl).1]; decide
+
+/-- A lane's `fence.proxy.async.shared::cta` is a proxy fence of every response in its CTA's slot. -/
+theorem Actual.fence {u : Channel ℓ d runs G} (H : u.Actual) {t : Fin ℓ.nctas × Fin ℓ.nthreads} {f x : E} {m}
+    (atF : G.ev f = .own t (t,m) 0 (.fence (.proxy (.sp .shared)))) (hx : User G u.tape t.1 x) :
+    G.proxy x = .generic ∨ G.ProxyFence f f x := by
+  have uses := hx
+  cases hx with
+  | vector _ ev _ => exact .inl (by rw [Exec.proxy,ev])
+  | response _ _ _ wo =>
+    obtain ⟨i,A,eq⟩ := H.writer uses wo.1
+    have same := H.part.events.own_cta atF
+    refine .inr (.shared atF (eq ▸ H.async A) ((H.data uses).1.trans same.symm) fun l hl => ?_)
+    rw [← eq,Exec.In,Exec.fp,A.write] at hl
+    rw [same]; exact H.byte hl
 
 /-! ## A release is a thread arrival after a covering proxy fence -/
 
@@ -106,7 +115,9 @@ theorem Actual.consume (ev : G.ev y = .own t (t,n) k op)
     (line : d.body[((u.tape t).st n).pc]? = some (none,.ld .weak (.sp .shared) 8 [a,b] src)) :
     (∃ q, (u.plan t.1).wait u.ready (u.age y+1) q ∧ G.po q y) ∧
     ∃ j, j < ((u.plan t.1).mode u.empty).slots ∧
-      ∀ z, (u.plan t.1).arr u.empty (u.age y) j z → ∃ f, G.ProxyCovers f y ∧ G.po y f ∧ G.po f z := by
+      ∀ z, (u.plan t.1).arr u.empty (u.age y) j z → ∃ f, G.tcgen05 f = false ∧
+        G.Surfaces y f ∧ (∀ {x}, User G u.tape t.1 x → G.proxy x = .generic ∨ G.ProxyFence f f x) ∧
+        G.po y f ∧ G.po f z := by
   obtain ⟨q,m,o,eq,atQ,wait,po⟩ := H.before ev line
   obtain ⟨_,j,hj,release⟩ := Chart.receipt (u.reads t.1) (u.indexed t.1) u.cycle u.returns wait atQ
   refine ⟨⟨q,wait,po⟩,j,hj,?_⟩
@@ -120,7 +131,7 @@ theorem Actual.consume (ev : G.ev y = .own t (t,n) k op)
   have fence : ownAt runs t l 0 0 = some (.fence (.proxy (.sp .shared))) := by rw [ownAt,recAt]; rfl
   have op := ((H.rules t.1).update arr).modifies (Mode.upd_obj ..)
   obtain ⟨f,atF⟩ := H.part.earlier atZ op.obj op.reads (.inl small) fence
-  exact ⟨f,H.after ev line atF,H.part.events.order ev atF (.inl le),H.part.events.order atF atZ (.inl small)⟩
+  exact ⟨f,by rw [Exec.tcgen05,atF],.inl (by rw [Exec.proxy,ev]),H.fence atF,H.part.events.order ev atF (.inl le),H.part.events.order atF atZ (.inl small)⟩
 
 end
 
@@ -157,7 +168,7 @@ theorem Actual.bulk (hl : l ∈ u.bytes j) :
     · rw [← eq]
       exact ⟨Exec.obj_unit A.write,by rw [Exec.issueOf,A.write]⟩
     · rw [← eq]
-      exact ⟨i,by rw [Exec.issueOf,A.write],by rw [Exec.asyncOp,A.event]; rfl⟩
+      exact ⟨H.async A,i,by rw [Exec.issueOf,A.write],by rw [Exec.asyncOp,A.event]; rfl⟩
     · rw [Exec.tcgen05,A.event]; rfl
     rw [(H.rules j).unique h A.send]
     exact A.signal

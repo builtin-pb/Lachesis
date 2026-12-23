@@ -1,10 +1,13 @@
 import Proofs.Kit.Flow.Terms
+import Std.Data.TreeMap.Lemmas
 
 /-! # Initialized registers and symbolic evaluation of operands -/
 
 namespace Lachesis.Flow
 
-abbrev Bank := Std.HashMap Nat Value
+/-- A tree also supports execution by kernel reduction. Hash buckets
+use the host word size, which the kernel leaves unspecified. -/
+abbrev Bank := Std.TreeMap Nat Value
 
 def Holds (ρ : Valuation) (b : Bank) (s : TState Nat) : Prop :=
   ∀ ⦃d v⦄, b[d]? = some v → ∃ n, s.regs d = some n ∧ Fits ρ v n
@@ -40,7 +43,7 @@ theorem Holds.adv (h : Holds ρ b s) : Holds ρ b s.adv := h
 theorem Holds.set (h : Holds ρ b s) (hf : Fits ρ v n) (d : Nat) :
     Holds ρ (b.insert d v) (s.set d n) := by
   intro d' v' hd
-  simp only [Std.HashMap.getElem?_insert, beq_iff_eq] at hd
+  simp only [Std.TreeMap.getElem?_insert, Std.compare_eq_iff_eq] at hd
   by_cases he : d = d'
   · subst d'
     simp only [ite_true, Option.some.injEq] at hd

@@ -60,8 +60,8 @@ theorem silent_extensions (h : P.Runs rs) (hx : P.Executes rs G) {t : Th}
     exact h.2.1
   · rw [Scheduled]
     simp only [Cancels,own]
-    refine ⟨h.2.2.1,fun a i c hc => ⟨(h.2.2.2 _ _ _ hc).1,fun u hu => ?_⟩⟩
-    have skip := (h.2.2.2 _ _ _ hc).2 u hu
+    refine ⟨h.2.2.1,fun _ _ _ _ => trivial,fun a i c hc => ⟨(h.2.2.2.2 _ _ _ hc).1,fun u hu => ?_⟩⟩
+    have skip := (h.2.2.2.2 _ _ _ hc).2 u hu
     have diff : u ≠ t := by rintro rfl; exact nc a i (hu.symm ▸ hc)
     simpa [ys,diff] using skip
 
@@ -77,7 +77,7 @@ theorem unsafe_of_stutter (h : P.Runs rs) (hx : P.Executes rs G) (ha : G.Admitte
     induction k with
     | zero => rfl
     | succ k ih => rw [List.replicate_succ]; exact ⟨u,loop,ih⟩
-  have nc (a i) (hc : P.Cancels rs a i (P.clu (P.cta t))) := ne ((h.2.2.2 a i _ hc).2 t rfl)
+  have nc (a i) (hc : P.Cancels rs a i (P.clu (P.cta t))) := ne ((h.2.2.2.2 a i _ hc).2 t rfl)
   obtain ⟨more,exec⟩ := silent_extensions h hx nc hr
     (xs := List.replicate (m+(n+1)) ⟨[],[]⟩) (z := u)
     (by rw [List.replicate_add]; exact reach.append (repeat_step _))

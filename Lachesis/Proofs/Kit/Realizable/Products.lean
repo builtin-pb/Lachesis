@@ -14,16 +14,16 @@ open Front
 
 /-- Each register uses two cells. Both are two-byte accesses to shared
 memory, so any fact about those accesses holds for every cell. -/
-theorem matrixCells_info {R L : Type} {env : Env R L} {tr n i fps} {P : List L → Prop}
-    (e : env.matrixCells tr n i = some fps)
-    (cell : ∀ a fp, env.bytes (.sp .shared) 2 2 a = some fp → P fp) :
-    fps.length = 2 * n ∧ ∀ fp ∈ fps, P fp := by
+theorem matrixCells_info {R L : Type} {env : Env R L} {k tr n i fps} {P : List L → Prop}
+    (e : env.matrixCells k tr n i = some fps)
+    (cell : ∀ a fp, env.bytes (.sp .shared) k k a = some fp → P fp) :
+    fps.length = 4 / k * n ∧ ∀ fp ∈ fps, P fp := by
   unfold Env.matrixCells at e
-  suffices fps.length = 2 * (List.range n).length ∧ ∀ fp ∈ fps, P fp by
+  suffices fps.length = 4 / k * (List.range n).length ∧ ∀ fp ∈ fps, P fp by
     rwa [List.length_range] at this
   refine flatMapM_info e ?_
   intro m _ zs hz
-  refine ⟨(mapM_getElem? hz).1.trans List.length_finRange, fun fp hfp => ?_⟩
+  refine ⟨(mapM_getElem? hz).1.trans List.length_range, fun fp hfp => ?_⟩
   obtain ⟨_, _, hj⟩ := mapM_mem hz _ hfp
   dsimp only at hj
   split at hj

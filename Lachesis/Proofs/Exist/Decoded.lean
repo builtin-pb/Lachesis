@@ -122,8 +122,8 @@ private theorem polls {text : String} (hd : decodeKernelText text = .ok d)
   case waitLoop => exact bytes _ _ (by decide)
   case spin => exact ⟨bytes _ _ ok.1,ok.2⟩
   case casSpin =>
-    obtain ⟨hw,hk,stable⟩ := ok
-    exact ⟨bytes _ _ hw,by omega,stable ((ℓ.prog d).env t)⟩
+    obtain ⟨hw,hk⟩ := ok
+    exact ⟨bytes _ _ hw,by omega⟩
 
 end Decoded
 

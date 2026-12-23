@@ -88,7 +88,7 @@ def Picks (ℓ : KLaunch) (d : KDecoded) (fill b : Nat) (ds : List Loc) (ws : Li
   (∀ m c x i, r ≠ met1 env m c x i) ∧ (∀ a i ls x m, r ≠ tldBad env a i ls x m) ∧
   (∀ m c i u0 w0 u w, r = barRec env m c i u0 w0 u w → r = barRec env m c (insOf c 0 ℓ.nthreads (t / 32))
     (.arrived (t % 32)) (.arrived env.peers) (.bar (Finish.pre ℓ d 0 (rndAt c) t)) (.bar ⟨List.replicate (rndAt c + 1) 0, 0, (0, none), 0⟩)) ∧
-  (∀ i u0 w0 b' v u cs w w', r = alloc env t i u0 w0 b' v u cs w w' → r = alloc env t (insOf 3 32 ℓ.nthreads (t / 32))
+  (∀ i u0 w0 b' v u cs w w', r = alloc env t i u0 w0 b' v u cs w w' → r = alloc env t (insOf 3 (Nat.pair 32 1160) ℓ.nthreads (t / 32))
     (.arrived (t % 32)) (.arrived env.peers) b aInit .unheld cs (.arrived env.peers) (.arrived (env.peers + 1))) ∧
   (∀ a i u0 w0 ls x m, r = tld env a i u0 w0 ls x m → r = tld env a (insOf 18 a ℓ.nthreads (t / 32))
     (.arrived (t % 32)) (.arrived env.peers) ls (.num ((ls.head?.map (cellW ds ws)).getD 0)) m) ∧
@@ -124,7 +124,7 @@ theorem fault_last {env : Env Reg Loc} {t : Nat} {s : TState Reg} {rs : List (St
     rcases hsp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [ann] at hA
     · obtain ⟨-, -, -, -, ⟨hf', -⟩ | ⟨-, i, hc, rfl⟩⟩ := hA
       · simp [hf] at hf'
-      · exact ⟨[e, e, e], 0, 3, 32, i, by simpa [ArgOk] using hc, .inl rfl⟩
+      · exact ⟨[e, e, e], 0, 3, Nat.pair 32 1160, i, by simpa [ArgOk] using hc, .inl rfl⟩
     · obtain ⟨-, -, -, ⟨hf', -⟩ | ⟨-, rs0, i, -, hc, rfl⟩⟩ := hA
       · simp [hf] at hf'
       · exact ⟨rs0, _, 13, 0, i, hc, .inl rfl⟩
@@ -236,7 +236,7 @@ theorem picks_bar (m c : Nat) : Picks ℓ d fill b ds ws env t (barRec env m c (
       show ∀ a : Nat, (0 = Nat.pair 32 a) ↔ False from fun a => iff_false_intro (by have := Nat.left_le_pair 32 a; omega)]
 
 /-- The allocation's record at the choices `Picks` names keeps it. -/
-theorem picks_alloc (cs : List Loc) : Picks ℓ d fill b ds ws env t (alloc env t (insOf 3 32 ℓ.nthreads (t / 32))
+theorem picks_alloc (cs : List Loc) : Picks ℓ d fill b ds ws env t (alloc env t (insOf 3 (Nat.pair 32 1160) ℓ.nthreads (t / 32))
     (.arrived (t % 32)) (.arrived env.peers) b aInit .unheld cs (.arrived env.peers) (.arrived (env.peers + 1))) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intros <;> by_cases ht0 : t = 0 <;>
     simp_all [ReadsBy, barRec, met1, tldBad, alloc, grant, sync, tld, twt, dealloc, wt, commit]
@@ -271,8 +271,8 @@ theorem picks_commit : Picks ℓ d fill b ds ws env t (commit mInit) := by
 
 /-- The multiply's record, its operands read as the block holds them and D's words `ws` written at D's cells, keeps
 `Picks`. -/
-theorem picks_mma (x : Nat) (mn : Nat × Nat) (o : List Nat) (rd : List (List Loc × AsyncOperand)) :
-    Picks ℓ d fill b ds ws env t ⟨[[.issue (.mma x mn o)]], [(rd.zip (opsV fill rd)).map (fun ((fp, op), v) => ⟨fp, .read .weak (.feed op) v⟩) ++
+theorem picks_mma (x : Nat) (mn : Nat × Nat) (rd : List (List Loc × AsyncOperand)) :
+    Picks ℓ d fill b ds ws env t ⟨[[.issue (.mma x mn)]], [(rd.zip (opsV fill rd)).map (fun ((fp, op), v) => ⟨fp, .read .weak (.feed op) v⟩) ++
       if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩ := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun u hu fp v hx => ?_, fun u hu fp n hx => ?_, ?_⟩
   on_goal 10 =>
@@ -329,8 +329,8 @@ theorem prog3 (ℓ : KLaunch) {fill b : Nat} {ds : List Loc} {ws : List Nat} (hb
   simp only [ann] at hA
   obtain ⟨h32, hm, -, -, -⟩ := hA
   have hc : env.code[s.pc]? = some (none, .alloc (.shared 1160) (.imm 32)) := by simp [hcode, hpc, body]
-  have hok : (MeetOk s (insOf 3 32 ℓ.nthreads (vals (.tid .x) / 32)) &&
-      ArgOk 32 (insOf 3 32 ℓ.nthreads (vals (.tid .x) / 32))) = true := by
+  have hok : (MeetOk s (insOf 3 (Nat.pair 32 1160) ℓ.nthreads (vals (.tid .x) / 32)) &&
+      ArgOk (Nat.pair 32 1160) (insOf 3 (Nat.pair 32 1160) ℓ.nthreads (vals (.tid .x) / 32))) = true := by
     simp [MeetOk, ArgOk, hpc, insOf_all, insOf_args]
   have hfit : aInit.fits b 1 = true := by
     simp only [aInit, Val.fits]; interval_cases b <;> decide
@@ -339,7 +339,7 @@ theorem prog3 (ℓ : KLaunch) {fill b : Nat} {ds : List Loc} {ws : List Nat} (hb
     · obtain ⟨cs, h⟩ := Option.isSome_iff_exists.1 (hspan ht0); exact ⟨cs, fun _ => h⟩
     · exact ⟨[], fun h => absurd h ht0⟩
   refine ⟨_, { s with meets := s.meets + 1 }.adv, valid_of hc hf
-    (c := ((insOf 3 32 ℓ.nthreads (vals (.tid .x) / 32), .arrived (vals (.tid .x) % 32), .arrived env.peers), aInit, b, .unheld,
+    (c := ((insOf 3 (Nat.pair 32 1160) ℓ.nthreads (vals (.tid .x) / 32), .arrived (vals (.tid .x) % 32), .arrived env.peers), aInit, b, .unheld,
       .arrived env.peers, .arrived (env.peers + 1), .num 0, false)) ?_, picks_alloc cs⟩
   simp only [Instr.step, nUnits, halloc, TState.val, hw, hta, (hk.pair hD.paired), Env.sides, Side.own, Option.getD_some, Nat.zero_add,
     Option.bind_eq_bind, Option.bind_some, List.mem_cons, List.not_mem_nil, or_false, true_or, ite_true,
@@ -468,7 +468,7 @@ theorem prog39 (ℓ : KLaunch) {fill b : Nat} {ds : List Loc} {ws : List Nat} (h
   have hc : env.code[s.pc]? = some (none, .mma .f16 (.reg 7) 0 (.reg 15) none (.reg 15) (.reg 16) [] none (.reg 17)) := by
     simp [hcode, hpc, body]
   exact ⟨_, _, valid_of hc hf
-    (mmaStep_some (hk.pair hD.paired) (mmaOf_eq h7 h15 h16 h17) hok hf' hrd hds h1 h2 h3), picks_mma _ _ _ rd⟩
+    (mmaStep_some (hk.pair hD.paired) (mmaOf_eq h7 h15 h16 h17) hok hf' hrd hds h1 h2 h3), picks_mma _ _ rd⟩
 
 set_option maxHeartbeats 1000000 in
 /-- Line 41, the commit: `full` initialized. -/
@@ -539,7 +539,7 @@ end Thread
 /-- Warp `w`'s offers at its meetings in order, the grant taking unit `b`: warp 0's allocation, first barrier,
 `tcgen05.ld` at the unit's address, `tcgen05.wait::ld`, second barrier and free; warp 1's two barriers. -/
 def offers (b w : Nat) : List Offer :=
-  if w = 0 then [⟨3, 32⟩, ⟨13, 0⟩, ⟨18, 32 * b⟩, ⟨19, 0⟩, ⟨26, 0⟩, ⟨28, Nat.pair 32 (32 * b)⟩] else [⟨13, 0⟩, ⟨41, 0⟩]
+  if w = 0 then [⟨3, Nat.pair 32 1160⟩, ⟨13, 0⟩, ⟨18, 32 * b⟩, ⟨19, 0⟩, ⟨26, 0⟩, ⟨28, Nat.pair 32 (32 * b)⟩] else [⟨13, 0⟩, ⟨41, 0⟩]
 
 /-! ## The launch: every unit the grant can give -/
 
@@ -658,7 +658,7 @@ theorem reads_some {t a : Nat} : (((launch fill out).env d 0 t).mmaReads (xOf a)
   obtain ⟨as, has⟩ := Option.isSome_iff_exists.1 (hsh (xOf a).m)
   obtain ⟨bs, hbs⟩ := Option.isSome_iff_exists.1 (hsh (xOf a).n)
   rw [Option.isSome_iff_exists]
-  simp only [Env.mmaReads, xOf_aTmem, show (xOf a).accumulate = false from rfl, show (xOf a).scales = none from rfl,
+  simp only [Env.mmaReads, MmaKind.filled (show (xOf a).kind.block = none from rfl), xOf_aTmem, show (xOf a).accumulate = false from rfl, show (xOf a).scales = none from rfl,
     show (xOf a).kind.k * (xOf a).kind.bits / 8 / (xOf a).kind.bytes = (xOf a).kind.k by simp [xOf, MmaKind.k, MmaKind.bits, MmaKind.bytes], List.append_nil, show (xOf a).a = desc from rfl,
     show (xOf a).b = desc from rfl, htA, htB, desc_of, Option.bind_some, Bool.false_eq_true, ↓reduceIte,
     Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, Option.map_eq_some_iff,

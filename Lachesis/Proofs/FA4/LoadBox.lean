@@ -22,7 +22,7 @@ theorem load_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .o
     (h₂ : s.val (ℓ.env d c t) mb = some (1024+b))
     {x y z w : Int}
     (h₃ : cs.mapM (fun a => (s.val (ℓ.env d c t) a).map (toInt 32)) = some [64*x,y,z,w]) :
-    let i : Instr Reg := .cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false
+    let i : Instr Reg := .cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false
     (∃ vs r s', Instr.step (ℓ.env d c t) s i vs = some (r,s')) ∧
     (∀ vs r s', Instr.step (ℓ.env d c t) s i vs = some (r,s') →
       s' = s.adv ∧ LoadBox ℓ d c idx sh b r) := by
@@ -44,8 +44,8 @@ theorem load_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .o
   have hshared : (.sp .shared : Win) = .sp .shared ∨ (.sp .shared : Win) = .cluster := Or.inl rfl
   have hdst := locate_shared hd hc hshared c t (by omega : sh < 232448) (by decide) ha
   have hcopies : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) (1024+sh)
-      (paramGeneric + (idx+1)*262144) (some m) (.tile cs) = some ps := by
-    simp [Env.copies, h₃, locate_global hd, hbase, ht.2.2, hdst, hps, guard]
+      (paramGeneric + (idx+1)*262144) (some m) (.tile [cs]) = some ps := by
+    simp [Env.copies, h₃, locate_global hd, hbase, Tmap.align, ht.unpadded hok, ht.2.2, hdst, Tmap.rows, hps, guard]
   obtain ⟨xs, hxs⟩ := Option.isSome_iff_exists.mp (mapM_isSome_of_map h₃)
   have hmb : (ℓ.env d c t).bytes (.sp .shared) 8 8 (1024+b) = some (mbFp c b) :=
     shared_bytes hd hc hshared c t (by omega) (by omega) (by decide) hb
@@ -102,7 +102,7 @@ theorem load_box {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .o
       .signal (mbFp c b) (.mb 0 (-16384)) q] ++
         (if (fl.map loc).isEmpty then [] else [⟨fl.map loc,.write .weak 0⟩])]⟩
   have hstep (vm : Option Val) (vs : List (Val × Val)) :
-      Instr.step (ℓ.env d c t) s (.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false)
+      Instr.step (ℓ.env d c t) s (.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false)
         (vm, vs) =
         match vm, vs with
         | none, [(v,q)] => some (record v q, s.adv)

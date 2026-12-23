@@ -17,7 +17,7 @@ def reads (i : Instr Nat) :=
   | .alu _ _ xs | .approx _ _ _ xs => xs
   | .unpack _ _ a | .mapa _ a (.imm 0) | .clcQuery _ a .. => [a]
   | .bra _ => []
-  | .stmatrix _ a xs => a :: xs
+  | .stmatrix _ _ a xs => a :: xs
   | .tryCancel a m true => [a,m]
   | .arrive _ .cluster _ a n k => [a,n,k]
   | _ => ((port i).map fun (p : Port) => p.inputs ++ p.data).getD []
@@ -38,7 +38,7 @@ def line (sites : Array Site) (n pc : Nat) (x : Line) :=
   let before := live sites pc
   g.all (fun (b : Nat × Bool) => before.contains b.1) && (reads i).all (has before) &&
     (Warp.succs pc g i).all fun q => q ≤ n &&
-      (live sites q).toList.all (fun d => before.contains d || (g.isNone && (Warp.writesOf i).contains d))
+      (live sites q).toList.all (fun d => before.contains d || (g.isNone && (Instr.dsts i).contains d))
 
 def check (d : Front.KDecoded) (sites : Array Site) :=
   (live sites 0).toList.all (fun r => r < d.sregs.length) &&

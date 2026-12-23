@@ -42,7 +42,7 @@ def Tensor.input : Tensor → Bool
   | _ => false
 
 /-- Element size in bytes. A packed word has the BF16 weight first, then
-the 16-bit expert index (the two stores at PCs 640–641 and 653–654). -/
+the 16-bit expert index (the two stores at PCs 641–642 and 654–655). -/
 def width : Tensor → Nat
   | .bias => if biasType ℓ = 1052672 then 2 else 4
   | .weights | .replay => 2

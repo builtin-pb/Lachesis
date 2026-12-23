@@ -1,0 +1,28 @@
+name A launch's try_cancel answers with the cluster of the next launch
+records PTX S:30336-30344
+status PTX
+note The response names a cluster "from the same grid".
+expect forbidden
+grid 2
+decl .global .u32 tile1;
+decl .global .u32 cta1;
+local .reg .b128 %rq<2>;
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+launch 0
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128 [resp], [mbar];
+  LW0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra LW0;
+  ld.shared.b128 %rq0, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  mov.u32 %r2, 9;
+  @%p2 clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 %r2, %rq0;
+  st.global.u32 [cta1], %r2;
+launch 0 after 0
+thread 1 0
+  st.global.u32 [tile1], 7;
+final cta1 = 1

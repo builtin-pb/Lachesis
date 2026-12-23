@@ -1,0 +1,11 @@
+name Two CTAs store 0 to a word and to its low half: a mixed-size race, though both write the number 0 and the same bytes
+records PTX S:7099-7108, S:7116-7119, S:7124-7129
+status PTX
+note The two overlap only partially, so they are not morally strong (S:7108), and they conflict, neither causality-ordered, a mixed-size data race (S:7116-7119, S:7124-7129). D-SAME excuses only writes of one footprint. Twin of memory/same-value-stores-two-ctas-clean: it separates a reading of D-SAME that excuses overlapping writes of one number; memory/equal-bytes-mixed-width-weak-stores-different-ctas-race writes numbers of different widths, which differ.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+thread 0 0
+  st.global.u32 [x], 0;
+thread 1 0
+  st.global.u16 [x], 0;

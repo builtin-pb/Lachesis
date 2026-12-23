@@ -51,12 +51,12 @@ theorem ordered (row col : Nat) (o : Bool) (g : Nat) :
   · rintro z j x ⟨_,_,_,_,-,-,-,a,-⟩
     exact (F.product a).2.1
   · rintro z j y k w x ⟨b,t,p,i,rfl,rfl,tw,a,-⟩ ⟨b',u,p',q,rfl,hg,tx,a',-⟩ hw h
-    obtain ⟨eng,-,pa,⟨_,hi⟩,arg⟩ := F.product a
-    obtain ⟨eng',-,pa',⟨_,hq⟩,arg'⟩ := F.product a'
+    obtain ⟨eng,-,pa,hi,arg⟩ := F.product a
+    obtain ⟨eng',-,pa',hq,arg'⟩ := F.product a'
     obtain rfl := eng.eq eng'
     have lt : D.mul b o j < D.mul b' o k :=
       F.mul_lt (h.imp_right fun h => ⟨F.inject hg.symm h.1,h.2⟩)
-    refine Exec.Pipe.toBase ⟨i,q,_,_,hi,hq,pa.po F.events.upTo pa' lt,?_⟩
+    refine Exec.Pipe.toBase ⟨i,q,_,_,hi,hq,pa.po F.events.upTo pa' lt,?_,nofun⟩
     rcases hw with hw | hw
     · rcases arg' with ho | ho <;> simp [Exec.pipes,F.toHandoffs.writes_none tw hw,ho,hg]
     · rcases arg with ho | ho <;> simp [Exec.pipes,F.toHandoffs.writes_none tx hw,ho,hg]
@@ -68,9 +68,7 @@ theorem ordered (row col : Nat) (o : Bool) (g : Nat) :
     obtain rfl := F.inject hg hp
     obtain rfl := (F.product a).1.eq (F.product a').1
     obtain rfl := (F.same tw tx (F.product a).2.2.1 (F.product a').2.2.1 (F.oneProduct a) l l').1
-    obtain ⟨_,hi⟩ := (F.product a).2.2.2.1
-    obtain ⟨_,_,he⟩ := F.write tx hx
-    exact .inr (.inl ⟨hr,i,_,_,_,_,_,_,hi,he⟩)
+    exact .inl ⟨⟨i,(F.edge tw).2,(F.edge tx).2⟩,fun hw => F.read tw hr (F.toHandoffs.writes_none tw hw),hx⟩
   · rintro z j y w x ⟨b,t,p,i,rfl,rfl,tw,a,-⟩ ⟨b',u,p',q,k,op,rfl,hg,ho,tx,m,-⟩ hp
     exact F.publish a m (F.edge tw).1 (F.edge tx).1 ho hg.symm hp
   · rintro z y k w x ⟨b,t,p,i,j,op,rfl,rfl,ho,tw,m,-⟩ ⟨b',u,p',q,rfl,hg,tx,a,-⟩ hp
@@ -83,7 +81,7 @@ theorem ordered (row col : Nat) (o : Bool) (g : Nat) :
     subst u
     have hw' := (F.writer m' tx).mpr hw
     have lt := F.lane_lt m m' (ho.trans ho'.symm) hg.symm hw' hp (fun h => hs ((F.writer m tw).mp h))
-    refine Exec.Pipe.toBase ⟨_,_,_,_,it,iu,pt.po F.events.upTo pu lt,?_⟩
+    refine Exec.Pipe.toBase ⟨_,_,_,_,it,iu,pt.po F.events.upTo pu lt,?_,by cases op <;> nofun⟩
     rw [ot,ou',LaneOp.issue,LaneOp.issue,hw']
     cases op.write <;> rfl
   · rintro z w x ⟨b,t,p,i,j,op,rfl,rfl,ho,tw,m,l⟩ ⟨b',u,p',q,k,op',hp,hg,ho',tx,m',l'⟩ hw hx
@@ -108,10 +106,10 @@ theorem ordered (row col : Nat) (o : Bool) (g : Nat) :
     exact F.supply m a (F.edge tw).1 (F.edge tr).1 hg.symm hp.ge
   · rintro z y k r x ⟨b,t,p,i,j,rfl,rfl,rfl,tr,a⟩ ⟨b',u,p',q,rfl,hg,tx,a',-⟩ hx hp
     obtain ⟨en,hj,pt,it,ot,-⟩ := F.pack a
-    obtain ⟨en',-,pu,⟨_,iu⟩,-⟩ := F.product a'
+    obtain ⟨en',-,pu,iu,-⟩ := F.product a'
     obtain rfl := en.eq en'
     have po := pt.po F.events.upTo pu (F.pv_qk hj hg.symm hp)
-    exact Exec.Pipe.toBase ⟨_,_,_,_,it,iu,po,by rw [ot,F.toHandoffs.writes_none tx hx]; rfl⟩
+    exact Exec.Pipe.toBase ⟨_,_,_,_,it,iu,po,by rw [ot,F.toHandoffs.writes_none tx hx]; rfl,nofun⟩
   · rintro z y r x ⟨b,t,p,i,j,rfl,rfl,rfl,tr,a⟩ ⟨b',u,p',q,k,op,rfl,hg,ho,tx,m,-⟩ hp
     exact F.reuse a m (F.edge tr).1 (F.edge tx).1 ho hg.symm hp
 

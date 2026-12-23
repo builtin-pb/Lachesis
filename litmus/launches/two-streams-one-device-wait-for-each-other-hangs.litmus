@@ -1,0 +1,23 @@
+name Two launches on one device, with no order between them, wait for each other: the second may not start until the first ends
+records PTX S:1762-1766
+status PTX
+note PTX distributes a launch's CTAs "to multiprocessors with available execution capacity" and promises no two launches on one device to run at once.
+expect bad [hang]
+grid 2
+decl .global .u32 f0;
+decl .global .u32 f1;
+launch 0
+thread 0 0
+  st.release.gpu.global.u32 [f0], 1;
+  LP:
+  ld.acquire.gpu.global.u32 %r0, [f1];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+launch 0
+thread 1 0
+  st.release.gpu.global.u32 [f1], 1;
+  LQ:
+  ld.acquire.gpu.global.u32 %r0, [f0];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LQ;
+reads 0 0

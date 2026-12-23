@@ -116,7 +116,7 @@ theorem before {b x} (member : group t)
     · exact .inl (eq ▸ mono _ i n (he.upTo.own_lt ev) lt)
     exact .inr ⟨eq,lt.trans_le le⟩
   by_contra nd
-  obtain ⟨q,hq,rfl | lt⟩ := hang.2.2.2.1 a (by obtain ⟨_,_,_,_,_,_,_,h,_⟩ := po; exact ⟨_,_,_,_,h⟩) nd
+  obtain ⟨q,hq,rfl | lt⟩ := hang.held a (by obtain ⟨_,_,_,_,_,_,_,h,_⟩ := po; exact ⟨_,_,_,_,h⟩) nd
   · exact earlier hq po
   exact earlier hq (he.upTo.po_trans lt po)
 
@@ -124,7 +124,7 @@ include mono in
 theorem done {a x} (member : group t)
     (ev : G.ev a = .own t (t,n) j x) (eq : pos t n = p) (le : j ≤ k) (free : ¬G.blocks a) : D a := by
   by_contra nd
-  obtain ⟨q,hq,rfl | lt⟩ := hang.2.2.2.1 a ⟨_,_,_,_,ev⟩ nd
+  obtain ⟨q,hq,rfl | lt⟩ := hang.held a ⟨_,_,_,_,ev⟩ nd
   · exact free hq.2.1
   exact hq.1 (before he hang early mono member ev eq le q lt)
 

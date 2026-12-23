@@ -1,0 +1,96 @@
+diff --git a/include/flashinfer/sampling.cuh b/include/flashinfer/sampling.cuh
+--- a/include/flashinfer/sampling.cuh
++++ b/include/flashinfer/sampling.cuh
+@@ -126,6 +126,15 @@
+   }
+ };
+ 
++struct PairSum {
++  __device__ __forceinline__ float2 operator()(const float2& a, const float2& b) const {
++    return make_float2(a.x + b.x, a.y + b.y);
++  }
++  __device__ __forceinline__ int2 operator()(const int2& a, const int2& b) const {
++    return make_int2(a.x + b.x, a.y + b.y);
++  }
++};
++
+ struct BoolDiffOp {
+   __device__ __forceinline__ bool operator()(const bool& lhs, const bool& rhs) const {
+     return lhs != rhs;
+@@ -153,6 +162,10 @@
+     typename BlockReduce<int, BLOCK_THREADS, REDUCE_ALGORITHM>::TempStorage reduce_int;
+     typename BlockReduce<ValueCount<float>, BLOCK_THREADS, REDUCE_ALGORITHM>::TempStorage
+         reduce_value_count;
++    struct {
++      typename BlockReduce<float2, BLOCK_THREADS, REDUCE_ALGORITHM>::TempStorage values;
++      typename BlockReduce<int2, BLOCK_THREADS, REDUCE_ALGORITHM>::TempStorage counts;
++    } reduce_pairs;
+     typename BlockAdjacentDifference<bool, BLOCK_THREADS>::TempStorage adj_diff;
+   } block_prim;
+   struct {
+@@ -162,6 +175,7 @@
+     union {
+       float value;
+       ValueCount<float> pair;
++      ValueCount<float> pairs[2];
+     } block_aggregate;
+   };
+ };
+@@ -1237,7 +1251,7 @@
+ 
+   curandStatePhilox4_32_10_t state;
+   curand_init(philox_seed, bx, philox_offset, &state);
+-  const uint32_t row_idx = indices == nullptr ? bx : indices[bx];
++  const size_t row_idx = indices == nullptr ? bx : indices[bx];
+   const uint32_t k = top_k_arr == nullptr ? top_k_val : top_k_arr[row_idx];
+   const float p = top_p_arr == nullptr ? top_p_val : top_p_arr[row_idx];
+ 
+@@ -1291,7 +1305,7 @@
+       }
+     }
+     // IEEE-754 arithmetic (no FTZ) for pivot computation.  See #769 / #774.
+-    float pivot_0 = probs[row_idx * d + sampled_id];
++    float pivot_0 = probs[row_idx * d + static_cast<uint32_t>(sampled_id)];
+     float pivot_1 = ieee_mul(ieee_add(pivot_0, high), 0.5f);
+ 
+     ValueCount<float> aggregate_gt_pivot_0{0, 0}, aggregate_gt_pivot_1{0, 0};
+@@ -1317,23 +1331,25 @@
+         threadlocal_aggregate_gt_pivot_1 += probs_gt_pivot_1[j];
+       }
+     }
+-    aggregate_gt_pivot_0 +=
+-        BlockReduce<ValueCount<float>, BLOCK_THREADS>(temp_storage.block_prim.reduce_value_count)
+-            .Sum(threadlocal_aggregate_gt_pivot_0);
++    // Reduce the two weights together, then the two counts: a struct of a float and an int moves
++    // through a 64-bit word of which one half is never written.
++    const float2 value_gt_pivot =
++        BlockReduce<float2, BLOCK_THREADS>(temp_storage.block_prim.reduce_pairs.values)
++            .Reduce(make_float2(threadlocal_aggregate_gt_pivot_0.value,
++                                threadlocal_aggregate_gt_pivot_1.value),
++                    PairSum());
++    const int2 count_gt_pivot =
++        BlockReduce<int2, BLOCK_THREADS>(temp_storage.block_prim.reduce_pairs.counts)
++            .Reduce(make_int2(threadlocal_aggregate_gt_pivot_0.count,
++                              threadlocal_aggregate_gt_pivot_1.count),
++                    PairSum());
+     if (tx == 0) {
+-      temp_storage.block_aggregate.pair = aggregate_gt_pivot_0;
++      temp_storage.block_aggregate.pairs[0] = {value_gt_pivot.x, count_gt_pivot.x};
++      temp_storage.block_aggregate.pairs[1] = {value_gt_pivot.y, count_gt_pivot.y};
+     }
+     __syncthreads();
+-    aggregate_gt_pivot_0 = temp_storage.block_aggregate.pair;
+-
+-    aggregate_gt_pivot_1 +=
+-        BlockReduce<ValueCount<float>, BLOCK_THREADS>(temp_storage.block_prim.reduce_value_count)
+-            .Sum(threadlocal_aggregate_gt_pivot_1);
+-    if (tx == 0) {
+-      temp_storage.block_aggregate.pair = aggregate_gt_pivot_1;
+-    }
+-    __syncthreads();
+-    aggregate_gt_pivot_1 = temp_storage.block_aggregate.pair;
++    aggregate_gt_pivot_0 = temp_storage.block_aggregate.pairs[0];
++    aggregate_gt_pivot_1 = temp_storage.block_aggregate.pairs[1];
+     if (aggregate_gt_pivot_0.count < k && aggregate_gt_pivot_0.value < p) {
+       // case 1: pivot_0 accepted
+       break;

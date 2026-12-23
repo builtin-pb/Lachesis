@@ -17,9 +17,9 @@ open Front
 variable {Th Cta Clu L R : Type} [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq R] {P : Prog Th Cta Clu L R}
   {t : Th} {s z : TState R} {r : StepOut L}
 
-theorem Fit.matrixCells (geo : Fit P) {n tr i fps}
-    (e : (P.env t).matrixCells tr n i = some fps) :
-    fps.length = 2 * n ∧ ∀ fp ∈ fps, ∀ l ∈ fp, P.space l ≠ .res := by
+theorem Fit.matrixCells (geo : Fit P) {k n tr i fps}
+    (e : (P.env t).matrixCells k tr n i = some fps) :
+    fps.length = 4 / k * n ∧ ∀ fp ∈ fps, ∀ l ∈ fp, P.space l ≠ .res := by
   apply Realizable.matrixCells_info e
   exact fun _ _ h _ hl => ((geo.bytes h).2 _ hl).1
 
@@ -57,11 +57,11 @@ theorem ordinary (fit : Fit P) (hi : independent i)
     obtain ⟨_,hz,rfl⟩ := List.mem_map.mp hx
     exact element fit he (List.of_mem_zip hz).1
   case red =>
-    obtain ⟨_,_,_,he,_,_,_,_,_,_,rfl,_⟩ := h
+    obtain ⟨_,_,_,he,_,_,_,_,rfl,_⟩ := h
     intro x hx
     simp only [List.flatten_cons,List.flatten_nil,List.append_nil] at hx
     obtain ⟨_,hz,rfl⟩ := List.mem_map.mp hx
-    exact element fit he (List.of_mem_zip (List.of_mem_zip hz).1).1
+    exact element fit he (List.of_mem_zip (List.fst_mem_of_mem_zipIdx hz)).1
   case atom | mbInit | mbInval | arrive | mbTx | test | tmapReplace =>
     obtain ⟨_,_,_,he,_⟩ := h
     cases_type* And Exists
@@ -206,9 +206,9 @@ private theorem hand (fit : Fit P) {p} (hp : (P.env t).pair = some p) (hf : x.fp
   obtain rfl : l = p.hand := List.mem_singleton.mp (hf ▸ hl)
   simp [(fit.pairs t p hp).1]
 
-private theorem matrix (fit : Fit P) {tr n m ls} {α : Type} {ys : List α}
+private theorem matrix (fit : Fit P) {k tr n m ls} {α : Type} {ys : List α}
     {f : List L × α → Op Empty .thread}
-    (hl : (P.env t).matrixCells tr n m = some ls) :
+    (hl : (P.env t).matrixCells k tr n m = some ls) :
     ∀ x ∈ (ls.zip ys).map (fun p => Ev.acc ⟨p.1,f p⟩), Placed P slot x := by
   intro x hx
   obtain ⟨_,hz,rfl⟩ := List.mem_map.mp hx

@@ -1,0 +1,441 @@
+== ptxas 13.3.73 q_kernel
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of EMPTY
+  ok   a query of EMPTY reaches a copy only over its true answer's branch edge
+  ok   the wait's CCTL.IVALL lies on every path to the copy
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   every path commit -> MMA passes a FULL query
+  ok   no remote arrive after a commit before a wait
+  static MMAs 32, commits 1; the loader's loop, from its query to its second copy:
+  4b70 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x10000], R2
+  4b80 @P0 CCTL.IVALL
+  4b90 USHF.L.U32 UR11, UR7, 0x7, URZ
+  4ba0 USHF.L.U32 UR27, UR7, 0x6, URZ
+  4bb0 @!P0 BRA 0x5310
+  4bc0 BRA.U !UP0, 0x4c00
+  4bd0 ELECT P0, URZ, PT
+  4be0 @P0 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  4bf0 @P0 SYNCS.ARRIVE.TRANS64 RZ, [UR5+0x10008], R2
+  4c00 UIADD3 UR20, UP1, UPT, UR18, 0x40, URZ
+  4c10 UIADD3 UR22, UP2, UPT, UR18, 0xc0, URZ
+  4c20 UIADD3.X UR21, UPT, UPT, URZ, UR19, URZ, UP1, !UPT
+  4c30 UPRMT UR7, URZ, 0x5410, UR14
+  4c40 UIADD3 UR24, UPT, UPT, UR8, 0x4000, URZ
+  4c50 UIADD3.X UR23, UPT, UPT, URZ, UR19, URZ, UP2, !UPT
+  4c60 UMOV UR10, URZ
+  4c70 UMOV UR25, UR9
+  4c80 UMOV UR26, UR10
+  4c90 UTMALDG.2D.MULTICAST.2CTA [UR8], [UR20], UR7, desc[UR12]
+  4ca0 UTMALDG.2D.MULTICAST.2CTA [UR24], [UR22], UR7, desc[UR12]
+  4cb0 BRA.U !UP3, 0x4b00
+== ptxas 13.3.73 q_weak
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of EMPTY
+  ok   a query of EMPTY reaches a copy only over its true answer's branch edge
+  ok   no CCTL.IVALL or MEMBAR between the wait and the copy
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   no MEMBAR between the FULL wait and the MMAs
+  ok   every path commit -> MMA passes a FULL query
+  ok   no remote arrive after a commit before a wait
+  static MMAs 32, commits 1; the loader's loop, from its query to its second copy:
+  4b40 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x10000], R2
+  4b50 USHF.L.U32 UR11, UR7, 0x7, URZ
+  4b60 USHF.L.U32 UR27, UR7, 0x6, URZ
+  4b70 @!P0 BRA 0x52d0
+  4b80 BRA.U !UP0, 0x4bc0
+  4b90 ELECT P0, URZ, PT
+  4ba0 @P0 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  4bb0 @P0 SYNCS.ARRIVE.TRANS64 RZ, [UR5+0x10008], R2
+  4bc0 UIADD3 UR20, UP1, UPT, UR18, 0x40, URZ
+  4bd0 UIADD3 UR22, UP2, UPT, UR18, 0xc0, URZ
+  4be0 UIADD3.X UR21, UPT, UPT, URZ, UR19, URZ, UP1, !UPT
+  4bf0 UPRMT UR7, URZ, 0x5410, UR14
+  4c00 UIADD3 UR24, UPT, UPT, UR8, 0x4000, URZ
+  4c10 UIADD3.X UR23, UPT, UPT, URZ, UR19, URZ, UP2, !UPT
+  4c20 UMOV UR10, URZ
+  4c30 UMOV UR25, UR9
+  4c40 UMOV UR26, UR10
+  4c50 UTMALDG.2D.MULTICAST.2CTA [UR8], [UR20], UR7, desc[UR12]
+  4c60 UTMALDG.2D.MULTICAST.2CTA [UR24], [UR22], UR7, desc[UR12]
+  4c70 BRA.U !UP3, 0x4ad0
+== ptxas 13.3.73 c_issue
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of GO
+  ok   a query of GO reaches a copy only over its true answer's branch edge
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   every path commit -> MMA passes a FULL query
+  ok   GO is arrived on after the commit with no wait between
+  static MMAs 32, commits 1; the loader's loop, from its query to its second copy:
+  4c20 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x10010], R2
+  4c30 USHF.L.U32 UR11, UR7, 0x7, URZ
+  4c40 USHF.L.U32 UR27, UR7, 0x6, URZ
+  4c50 @!P0 BRA 0x53b0
+  4c60 BRA.U !UP0, 0x4ca0
+  4c70 ELECT P0, URZ, PT
+  4c80 @P0 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  4c90 @P0 SYNCS.ARRIVE.TRANS64 RZ, [UR5+0x10008], R2
+  4ca0 UIADD3 UR20, UP1, UPT, UR18, 0x40, URZ
+  4cb0 UIADD3 UR22, UP2, UPT, UR18, 0xc0, URZ
+  4cc0 UIADD3.X UR21, UPT, UPT, URZ, UR19, URZ, UP1, !UPT
+  4cd0 UPRMT UR7, URZ, 0x5410, UR14
+  4ce0 UIADD3 UR24, UPT, UPT, UR8, 0x4000, URZ
+  4cf0 UIADD3.X UR23, UPT, UPT, URZ, UR19, URZ, UP2, !UPT
+  4d00 UMOV UR10, URZ
+  4d10 UMOV UR25, UR9
+  4d20 UMOV UR26, UR10
+  4d30 UTMALDG.2D.MULTICAST.2CTA [UR8], [UR20], UR7, desc[UR12]
+  4d40 UTMALDG.2D.MULTICAST.2CTA [UR24], [UR22], UR7, desc[UR12]
+  4d50 BRA.U !UP3, 0x4bb0
+== ptxas 13.3.73 c_late1
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of GO
+  ok   a query of GO reaches a copy only over its true answer's branch edge
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   two commits, MMAs between the first (GO) and the second (EMPTY)
+  ok   no remote arrive after a commit before a wait
+  static MMAs 32, commits 2; the loader's loop, from its query to its second copy:
+  4c90 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR7+0x10010], R2
+  4ca0 USHF.L.U32 UR15, UR5, 0x7, URZ
+  4cb0 USHF.L.U32 UR23, UR5, 0x6, URZ
+  4cc0 @!P0 BRA 0x5420
+  4cd0 BRA.U !UP0, 0x4d10
+  4ce0 ELECT P0, URZ, PT
+  4cf0 @P0 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  4d00 @P0 SYNCS.ARRIVE.TRANS64 RZ, [UR7+0x10008], R2
+  4d10 UIADD3 UR10, UP1, UPT, UR18, 0x40, URZ
+  4d20 UIADD3 UR24, UP2, UPT, UR18, 0xc0, URZ
+  4d30 UIADD3.X UR11, UPT, UPT, URZ, UR19, URZ, UP1, !UPT
+  4d40 UPRMT UR5, URZ, 0x5410, UR6
+  4d50 UIADD3 UR20, UPT, UPT, UR12, 0x4000, URZ
+  4d60 UIADD3.X UR25, UPT, UPT, URZ, UR19, URZ, UP2, !UPT
+  4d70 UMOV UR14, URZ
+  4d80 UMOV UR21, UR13
+  4d90 UMOV UR22, UR14
+  4da0 UTMALDG.2D.MULTICAST.2CTA [UR12], [UR10], UR5, desc[UR16]
+  4db0 UTMALDG.2D.MULTICAST.2CTA [UR20], [UR24], UR5, desc[UR16]
+  4dc0 BRA.U !UP3, 0x4c20
+== ptxas 13.3.73 c_queue16_late1
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of GO
+  ok   a query of GO reaches a copy only over its true answer's branch edge
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   two commits, MMAs between the first (GO) and the second (EMPTY)
+  ok   16 static UTCCP, after an MMA and before an MMA of the same trial
+  ok   no remote arrive after a commit before a wait
+  static MMAs 38, commits 2; the loader's loop, from its query to its second copy:
+  51b0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x10010], R2
+  51c0 USHF.L.U32 UR15, UR6, 0x7, URZ
+  51d0 USHF.L.U32 UR23, UR6, 0x6, URZ
+  51e0 @!P0 BRA 0x5940
+  51f0 BRA.U !UP0, 0x5230
+  5200 ELECT P0, URZ, PT
+  5210 @P0 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  5220 @P0 SYNCS.ARRIVE.TRANS64 RZ, [UR5+0x10008], R2
+  5230 UIADD3 UR18, UP1, UPT, UR16, 0x40, URZ
+  5240 UIADD3 UR24, UP2, UPT, UR16, 0xc0, URZ
+  5250 UIADD3.X UR19, UPT, UPT, URZ, UR17, URZ, UP1, !UPT
+  5260 UPRMT UR6, URZ, 0x5410, UR9
+  5270 UIADD3 UR20, UPT, UPT, UR12, 0x4000, URZ
+  5280 UIADD3.X UR25, UPT, UPT, URZ, UR17, URZ, UP2, !UPT
+  5290 UMOV UR14, URZ
+  52a0 UMOV UR21, UR13
+  52b0 UMOV UR22, UR14
+  52c0 UTMALDG.2D.MULTICAST.2CTA [UR12], [UR18], UR6, desc[UR10]
+  52d0 UTMALDG.2D.MULTICAST.2CTA [UR20], [UR24], UR6, desc[UR10]
+  52e0 BRA.U !UP3, 0x5140
+== ptxas 13.3.73 q_queue16_kernel
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of EMPTY
+  ok   a query of EMPTY reaches a copy only over its true answer's branch edge
+  ok   the wait's CCTL.IVALL lies on every path to the copy
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   every path commit -> MMA passes a FULL query
+  ok   16 static UTCCP, after an MMA and before an MMA of the same trial
+  ok   no remote arrive after a commit before a wait
+  static MMAs 38, commits 1; the loader's loop, from its query to its second copy:
+  5140 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x10000], R2
+  5150 @P0 CCTL.IVALL
+  5160 USHF.L.U32 UR15, UR6, 0x7, URZ
+  5170 USHF.L.U32 UR23, UR6, 0x6, URZ
+  5180 @!P0 BRA 0x58e0
+  5190 BRA.U !UP0, 0x51d0
+  51a0 ELECT P0, URZ, PT
+  51b0 @P0 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  51c0 @P0 SYNCS.ARRIVE.TRANS64 RZ, [UR5+0x10008], R2
+  51d0 UIADD3 UR18, UP1, UPT, UR16, 0x40, URZ
+  51e0 UIADD3 UR24, UP2, UPT, UR16, 0xc0, URZ
+  51f0 UIADD3.X UR19, UPT, UPT, URZ, UR17, URZ, UP1, !UPT
+  5200 UPRMT UR6, URZ, 0x5410, UR9
+  5210 UIADD3 UR20, UPT, UPT, UR12, 0x4000, URZ
+  5220 UIADD3.X UR25, UPT, UPT, URZ, UR17, URZ, UP2, !UPT
+  5230 UMOV UR14, URZ
+  5240 UMOV UR21, UR13
+  5250 UMOV UR22, UR14
+  5260 UTMALDG.2D.MULTICAST.2CTA [UR12], [UR18], UR6, desc[UR10]
+  5270 UTMALDG.2D.MULTICAST.2CTA [UR20], [UR24], UR6, desc[UR10]
+  5280 BRA.U !UP3, 0x50d0
+== ptxas 13.3.73 q_relay_pair
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of EMPTY
+  ok   a query of EMPTY reaches a copy only over its true answer's branch edge
+  ok   the wait's CCTL.IVALL lies on every path to the copy
+  ok   every path wait -> copy passes FENCE.VIEW.ASYNC.S (RELAY: not checked, read the listing)
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   every path commit -> MMA passes a FULL query
+  ok   no remote arrive after a commit before a wait
+  static MMAs 32, commits 1; the loader's loop, from its query to its second copy:
+  4cf0 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5+0x10010], R2
+  4d00 @P0 CCTL.IVALL
+  4d10 @!P0 BRA 0x5510
+  4d20 NOP
+  4d30 BRA.U !UP0, 0x4d70
+  4d40 ELECT P0, URZ, PT
+  4d50 @P0 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  4d60 @P0 SYNCS.ARRIVE.TRANS64 RZ, [UR5+0x10008], R2
+  4d70 UIADD3 UR14, UP1, UPT, UR26, 0x40, URZ
+  4d80 UIADD3 UR16, UP2, UPT, UR26, 0xc0, URZ
+  4d90 UIADD3.X UR15, UPT, UPT, URZ, UR27, URZ, UP1, !UPT
+  4da0 UPRMT UR7, URZ, 0x5410, UR29
+  4db0 UIADD3 UR20, UPT, UPT, UR8, 0x4000, URZ
+  4dc0 UIADD3.X UR17, UPT, UPT, URZ, UR27, URZ, UP2, !UPT
+  4dd0 UMOV UR10, URZ
+  4de0 UMOV UR21, UR9
+  4df0 UMOV UR22, UR10
+  4e00 UTMALDG.2D.MULTICAST.2CTA [UR8], [UR14], UR7, desc[UR12]
+  4e10 UIADD3 UR4, UPT, UPT, UR4, 0x1, URZ
+  4e20 UISETP.GE.U32.AND UP1, UPT, UR4, UR30, UPT
+  4e30 UTMALDG.2D.MULTICAST.2CTA [UR20], [UR16], UR7, desc[UR12]
+  4e40 BRA.U !UP1, 0x4b50
+== ptxas 12.9.86 q_kernel
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of EMPTY
+  ok   a query of EMPTY reaches a copy only over its true answer's branch edge
+  ok   the wait's CCTL.IVALL lies on every path to the copy
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   every path commit -> MMA passes a FULL query
+  ok   no remote arrive after a commit before a wait
+  static MMAs 32, commits 1; the loader's loop, from its query to its second copy:
+  5060 SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [UR4+0x10000], R2
+  5070 @P1 CCTL.IVALL
+  5080 UISETP.GE.U32.AND UP2, UPT, UR5, UR19, UPT
+  5090 @!P1 BRA 0x5850
+  50a0 @!P0 BRA 0x50e0
+  50b0 ELECT P1, URZ, PT
+  50c0 @P1 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  50d0 @P1 SYNCS.ARRIVE.TRANS64 RZ, [UR4+0x10008], R2
+  50e0 UIADD3 UR22, UP0, UPT, UR20, 0x40, URZ
+  50f0 UIADD3 UR28, UP1, UPT, UR20, 0xc0, URZ
+  5100 UIADD3.X UR23, UPT, UPT, URZ, UR21, URZ, UP0, !UPT
+  5110 UPRMT UR10, URZ, 0x5410, UR7
+  5120 UIADD3 UR24, UPT, UPT, UR12, 0x4000, URZ
+  5130 UIADD3.X UR29, UPT, UPT, URZ, UR21, URZ, UP1, !UPT
+  5140 UPRMT UR11, URZ, 0x5410, UR7
+  5150 UMOV UR14, URZ
+  5160 UMOV UR26, URZ
+  5170 UMOV UR25, UR13
+  5180 UTMALDG.2D.MULTICAST.2CTA [UR12], [UR22], UR10, desc[UR16]
+  5190 UTMALDG.2D.MULTICAST.2CTA [UR24], [UR28], UR11, desc[UR16]
+  51a0 BRA.U !UP2, 0x4fe0
+== ptxas 12.9.86 q_weak
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of EMPTY
+  ok   a query of EMPTY reaches a copy only over its true answer's branch edge
+  ok   no CCTL.IVALL or MEMBAR between the wait and the copy
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   no MEMBAR between the FULL wait and the MMAs
+  ok   every path commit -> MMA passes a FULL query
+  ok   no remote arrive after a commit before a wait
+  static MMAs 32, commits 1; the loader's loop, from its query to its second copy:
+  5030 SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [UR4+0x10000], R2
+  5040 UISETP.GE.U32.AND UP2, UPT, UR5, UR19, UPT
+  5050 @!P1 BRA 0x5810
+  5060 @!P0 BRA 0x50a0
+  5070 ELECT P1, URZ, PT
+  5080 @P1 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  5090 @P1 SYNCS.ARRIVE.TRANS64 RZ, [UR4+0x10008], R2
+  50a0 UIADD3 UR22, UP0, UPT, UR20, 0x40, URZ
+  50b0 UIADD3 UR28, UP1, UPT, UR20, 0xc0, URZ
+  50c0 UIADD3.X UR23, UPT, UPT, URZ, UR21, URZ, UP0, !UPT
+  50d0 UPRMT UR10, URZ, 0x5410, UR7
+  50e0 UIADD3 UR24, UPT, UPT, UR12, 0x4000, URZ
+  50f0 UIADD3.X UR29, UPT, UPT, URZ, UR21, URZ, UP1, !UPT
+  5100 UPRMT UR11, URZ, 0x5410, UR7
+  5110 UMOV UR14, URZ
+  5120 UMOV UR26, URZ
+  5130 UMOV UR25, UR13
+  5140 UTMALDG.2D.MULTICAST.2CTA [UR12], [UR22], UR10, desc[UR16]
+  5150 UTMALDG.2D.MULTICAST.2CTA [UR24], [UR28], UR11, desc[UR16]
+  5160 BRA.U !UP2, 0x4fb0
+== ptxas 12.9.86 c_issue
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of GO
+  ok   a query of GO reaches a copy only over its true answer's branch edge
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   every path commit -> MMA passes a FULL query
+  ok   GO is arrived on after the commit with no wait between
+  static MMAs 32, commits 1; the loader's loop, from its query to its second copy:
+  50c0 SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [UR4+0x10010], R2
+  50d0 UISETP.GE.U32.AND UP2, UPT, UR5, UR19, UPT
+  50e0 @!P1 BRA 0x58a0
+  50f0 @!P0 BRA 0x5130
+  5100 ELECT P1, URZ, PT
+  5110 @P1 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  5120 @P1 SYNCS.ARRIVE.TRANS64 RZ, [UR4+0x10008], R2
+  5130 UIADD3 UR22, UP0, UPT, UR20, 0x40, URZ
+  5140 UIADD3 UR28, UP1, UPT, UR20, 0xc0, URZ
+  5150 UIADD3.X UR23, UPT, UPT, URZ, UR21, URZ, UP0, !UPT
+  5160 UPRMT UR8, URZ, 0x5410, UR7
+  5170 UIADD3 UR24, UPT, UPT, UR12, 0x4000, URZ
+  5180 UIADD3.X UR29, UPT, UPT, URZ, UR21, URZ, UP1, !UPT
+  5190 UPRMT UR9, URZ, 0x5410, UR7
+  51a0 UMOV UR14, URZ
+  51b0 UMOV UR26, URZ
+  51c0 UMOV UR25, UR13
+  51d0 UTMALDG.2D.MULTICAST.2CTA [UR12], [UR22], UR8, desc[UR16]
+  51e0 UTMALDG.2D.MULTICAST.2CTA [UR24], [UR28], UR9, desc[UR16]
+  51f0 BRA.U !UP2, 0x5040
+== ptxas 12.9.86 c_late1
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of GO
+  ok   a query of GO reaches a copy only over its true answer's branch edge
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   two commits, MMAs between the first (GO) and the second (EMPTY)
+  ok   no remote arrive after a commit before a wait
+  static MMAs 32, commits 2; the loader's loop, from its query to its second copy:
+  5220 SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [UR76+0x10010], R2
+  5230 UISETP.GE.U32.AND UP2, UPT, UR4, UR28, UPT
+  5240 @!P1 BRA 0x5a00
+  5250 @!P0 BRA 0x5290
+  5260 ELECT P1, URZ, PT
+  5270 @P1 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  5280 @P1 SYNCS.ARRIVE.TRANS64 RZ, [UR76+0x10008], R2
+  5290 UIADD3 UR20, UP0, UPT, UR18, 0x40, URZ
+  52a0 UIADD3 UR22, UP1, UPT, UR18, 0xc0, URZ
+  52b0 UIADD3.X UR21, UPT, UPT, URZ, UR19, URZ, UP0, !UPT
+  52c0 UPRMT UR6, URZ, 0x5410, UR16
+  52d0 UIADD3 UR24, UPT, UPT, UR12, 0x4000, URZ
+  52e0 UIADD3.X UR23, UPT, UPT, URZ, UR19, URZ, UP1, !UPT
+  52f0 UPRMT UR7, URZ, 0x5410, UR16
+  5300 UMOV UR14, URZ
+  5310 UMOV UR26, URZ
+  5320 UMOV UR25, UR13
+  5330 UTMALDG.2D.MULTICAST.2CTA [UR12], [UR20], UR6, desc[UR10]
+  5340 UTMALDG.2D.MULTICAST.2CTA [UR24], [UR22], UR7, desc[UR10]
+  5350 BRA.U !UP2, 0x51a0
+== ptxas 12.9.86 c_queue16_late1
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of GO
+  ok   a query of GO reaches a copy only over its true answer's branch edge
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   two commits, MMAs between the first (GO) and the second (EMPTY)
+  ok   16 static UTCCP, after an MMA and before an MMA of the same trial
+  ok   no remote arrive after a commit before a wait
+  static MMAs 38, commits 2; the loader's loop, from its query to its second copy:
+  5910 SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [UR5+0x10010], R2
+  5920 UISETP.GE.U32.AND UP2, UPT, UR4, UR19, UPT
+  5930 @!P1 BRA 0x60f0
+  5940 @!P0 BRA 0x5980
+  5950 ELECT P1, URZ, PT
+  5960 @P1 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  5970 @P1 SYNCS.ARRIVE.TRANS64 RZ, [UR5+0x10008], R2
+  5980 UIADD3 UR22, UP0, UPT, UR20, 0x40, URZ
+  5990 UIADD3 UR28, UP1, UPT, UR20, 0xc0, URZ
+  59a0 UIADD3.X UR23, UPT, UPT, URZ, UR21, URZ, UP0, !UPT
+  59b0 UPRMT UR6, URZ, 0x5410, UR9
+  59c0 UIADD3 UR24, UPT, UPT, UR12, 0x4000, URZ
+  59d0 UIADD3.X UR29, UPT, UPT, URZ, UR21, URZ, UP1, !UPT
+  59e0 UPRMT UR7, URZ, 0x5410, UR9
+  59f0 UMOV UR14, URZ
+  5a00 UMOV UR26, URZ
+  5a10 UMOV UR25, UR13
+  5a20 UTMALDG.2D.MULTICAST.2CTA [UR12], [UR22], UR6, desc[UR16]
+  5a30 UTMALDG.2D.MULTICAST.2CTA [UR24], [UR28], UR7, desc[UR16]
+  5a40 BRA.U !UP2, 0x5890
+== ptxas 12.9.86 q_queue16_kernel
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of EMPTY
+  ok   a query of EMPTY reaches a copy only over its true answer's branch edge
+  ok   the wait's CCTL.IVALL lies on every path to the copy
+  ok   no FENCE.VIEW.ASYNC.S between the wait and the copy
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   every path commit -> MMA passes a FULL query
+  ok   16 static UTCCP, after an MMA and before an MMA of the same trial
+  ok   no remote arrive after a commit before a wait
+  static MMAs 38, commits 1; the loader's loop, from its query to its second copy:
+  5910 SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [UR5+0x10000], R2
+  5920 @P1 CCTL.IVALL
+  5930 UISETP.GE.U32.AND UP2, UPT, UR4, UR19, UPT
+  5940 @!P1 BRA 0x6100
+  5950 @!P0 BRA 0x5990
+  5960 ELECT P1, URZ, PT
+  5970 @P1 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  5980 @P1 SYNCS.ARRIVE.TRANS64 RZ, [UR5+0x10008], R2
+  5990 UIADD3 UR22, UP0, UPT, UR20, 0x40, URZ
+  59a0 UIADD3 UR28, UP1, UPT, UR20, 0xc0, URZ
+  59b0 UIADD3.X UR23, UPT, UPT, URZ, UR21, URZ, UP0, !UPT
+  59c0 UPRMT UR10, URZ, 0x5410, UR6
+  59d0 UIADD3 UR24, UPT, UPT, UR12, 0x4000, URZ
+  59e0 UIADD3.X UR29, UPT, UPT, URZ, UR21, URZ, UP1, !UPT
+  59f0 UPRMT UR11, URZ, 0x5410, UR6
+  5a00 UMOV UR14, URZ
+  5a10 UMOV UR26, URZ
+  5a20 UMOV UR25, UR13
+  5a30 UTMALDG.2D.MULTICAST.2CTA [UR12], [UR22], UR10, desc[UR16]
+  5a40 UTMALDG.2D.MULTICAST.2CTA [UR24], [UR28], UR11, desc[UR16]
+  5a50 BRA.U !UP2, 0x5890
+== ptxas 12.9.86 q_relay_pair
+sass_check=PASS
+  ok   both copies are unguarded UTMALDG.2D.MULTICAST.2CTA
+  ok   every path publishing barrier or last copy -> first copy passes a query of EMPTY
+  ok   a query of EMPTY reaches a copy only over its true answer's branch edge
+  ok   the wait's CCTL.IVALL lies on every path to the copy
+  ok   every path wait -> copy passes FENCE.VIEW.ASYNC.S (RELAY: not checked, read the listing)
+  ok   every path FULL query -> MMA passes a MEMBAR
+  ok   every path commit -> MMA passes a FULL query
+  ok   no remote arrive after a commit before a wait
+  static MMAs 32, commits 1; the loader's loop, from its query to its second copy:
+  51a0 SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [UR4+0x10010], R2
+  51b0 @P1 CCTL.IVALL
+  51c0 @!P1 BRA 0x5a40
+  51d0 NOP
+  51e0 @!P0 BRA 0x5220
+  51f0 ELECT P1, URZ, PT
+  5200 @P1 IMAD.MOV.U32 R2, RZ, RZ, 0xc000
+  5210 @P1 SYNCS.ARRIVE.TRANS64 RZ, [UR4+0x10008], R2
+  5220 UIADD3 UR10, UP0, UPT, UR28, 0x40, URZ
+  5230 UIADD3 UR22, UP1, UPT, UR28, 0xc0, URZ
+  5240 UIADD3.X UR11, UPT, UPT, URZ, UR29, URZ, UP0, !UPT
+  5250 UPRMT UR7, URZ, 0x5410, UR27
+  5260 UIADD3 UR16, UPT, UPT, UR12, 0x4000, URZ
+  5270 UIADD3.X UR23, UPT, UPT, URZ, UR29, URZ, UP1, !UPT
+  5280 UPRMT UR25, URZ, 0x5410, UR27
+  5290 UMOV UR14, URZ
+  52a0 UMOV UR18, URZ
+  52b0 UMOV UR17, UR13
+  52c0 UTMALDG.2D.MULTICAST.2CTA [UR12], [UR10], UR7, desc[UR20]
+  52d0 UIADD3 UR5, UPT, UPT, UR5, 0x1, URZ
+  52e0 UISETP.GE.U32.AND UP0, UPT, UR5, UR30, UPT
+  52f0 UTMALDG.2D.MULTICAST.2CTA [UR16], [UR22], UR25, desc[UR20]
+  5300 BRA.U !UP0, 0x5000

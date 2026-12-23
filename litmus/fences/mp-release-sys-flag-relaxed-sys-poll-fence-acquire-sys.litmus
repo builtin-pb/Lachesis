@@ -2,7 +2,7 @@ name MP across SMs through fence.acquire.sys: st x; st.global.release.sys.b32 fl
 records T1643 (hardware/b300-2026-12-18/T1643/README.md); hardware/index/release-acquire.md:28; PTX S:7147-7151, S:7184-7186, S:7278-7280, S:7576-7577
 status HW0 cal. · B
 note T1643's same_start releasesys_acqfencesys: 0 stale of 545,587,200 per toolchain (ptxas 13.3, 12.9, the driver JIT), the unfenced twin (mp-release-sys-flag-relaxed-sys-poll) stale in 326-332M of them in the same runs. fence.acquire.sys compiles to a bare CCTL.IVALL waiting on every scoreboard (no MEMBAR): it drops the reader's old L1 copy of x.
-note A strong read then an acquire fence is an acquire pattern (S:7184-7186); the model reads .sys as .gpu (Front.sysScope), so this is mp-release-gpu-relaxed-poll-fence-acquire-gpu with the corpus's spellings (TensorRT-LLM's MoE all-to-all polls).
+note A strong read then an acquire fence is an acquire pattern (S:7184-7186); with one launch .sys orders as .gpu does, so this is mp-release-gpu-relaxed-poll-fence-acquire-gpu with the corpus's spellings (TensorRT-LLM's MoE all-to-all polls).
 note T1643's program, simplified as its README's Litmus section says (no prime, meeting, delay, helpers or poll bound).
 expect forbidden
 program clean

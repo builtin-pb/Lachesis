@@ -1,3 +1,4 @@
+import Front.Litmus
 import Proofs.Kit.Launch
 
 /-!
@@ -38,7 +39,7 @@ decides two of them on FlashAttention-4's two-CTA kernel.
   decode, its least launch checked (`decodeKernelText`), so no claim about its launches is vacuous for them: paired under `.maxclusterrank 1`, which
   excludes every even cluster, or unpaired under `.maxclusterrank 0`, or with a `.reqntid` of no thread.
 * **Both routes read the same clusters** (`routes_agree`). A kernel's directive, a launch and a litmus launch are held
-  to one rule (`Front.checkCluster`): 1 to 32 CTAs, an even number where a statement pairs CTAs.
+  to one rule (`PTX.Launchable`): 1 to 32 CTAs, an even number where a statement pairs CTAs.
 * **Two `.reqnctapercluster`** (`two_extents`): two of different extents are refused in either order, as no launch
   equals both (S:49989–49991); two of one extent are read, and admitted at it.
 -/
@@ -56,32 +57,28 @@ def msg (t : String) : String := match decodeKernelText t with
   | .error m => m
   | .ok _ => ""
 
+/-- The message for a kernel whose least launch PTX does not allow. -/
+def noLaunch : String := "refused: a kernel whose directives and pairing admit no launch (`PTX.Launchable`)"
+
 /-- A launch of `grid` CTAs of 32 threads in clusters `cl`, no arguments, allocations or tensor maps. -/
 def launch (grid cl : Nat × Nat × Nat) : KLaunch :=
   { grid, block := (32, 1, 1), dyn := 0, args := [], allocs := [], cluster := cl }
 
-/-- What `Admits` asks of such a launch of a kernel with no parameters: the grid's ranges, the directives at its
-cluster, and the cluster's CTAs (`checkCluster`). -/
+/-- What `Admits` asks of such a launch of a kernel with no parameters: the grid's ranges and what PTX asks of a launch
+at its cluster (`PTX.Launchable`). -/
 theorem admits_iff {grid cl : Nat × Nat × Nat} {d : KDecoded} (hp : d.params = []) :
     (launch grid cl).Admits d ↔
-      (0 < grid.1 ∧ grid.1 < 2 ^ 31 ∧ 0 < grid.2.1 ∧ grid.2.1 ≤ 65535 ∧ 0 < grid.2.2 ∧ grid.2.2 ≤ 65535) ∧
-      (PTX.checkLaunchDirectives d.dirs { grid, block := (32, 1, 1), cluster := some cl }).toOption = some cl ∧
-      (checkCluster d.peers cl).isOk := by
+      (grid.1 < 2 ^ 31 ∧ grid.2.1 ≤ 65535 ∧ grid.2.2 ≤ 65535) ∧
+      PTX.Launchable d.dirs d.peers grid (32, 1, 1) cl := by
   simp [KLaunch.Admits, launch, hp]
-  intro hc
-  have hg := pos_lt (checkLaunchDirectives_tiles _ _ _ hc).1
-  simp [pos] at hg
-  omega
 
 /-- Whether a kernel with no parameters decodes, and then whether `Admits` holds of the launch (`admitted_spec`). -/
 def admitted (text : String) (grid cl : Nat × Nat × Nat) : Option Bool :=
   match decodeKernelText text with
   | .ok d =>
     if d.params = [] then
-      some (decide ((0 < grid.1 ∧ grid.1 < 2 ^ 31 ∧ 0 < grid.2.1 ∧ grid.2.1 ≤ 65535 ∧ 0 < grid.2.2 ∧
-        grid.2.2 ≤ 65535) ∧
-        (PTX.checkLaunchDirectives d.dirs { grid, block := (32, 1, 1), cluster := some cl }).toOption = some cl ∧
-        (checkCluster d.peers cl).isOk))
+      some (decide ((grid.1 < 2 ^ 31 ∧ grid.2.1 ≤ 65535 ∧ grid.2.2 ≤ 65535) ∧
+        PTX.Launchable d.dirs d.peers grid (32, 1, 1) cl))
     else none
   | .error _ => none
 
@@ -100,22 +97,18 @@ theorem admitted_spec {text : String} {grid cl : Nat × Nat × Nat} {b : Bool}
 
 /-! ## The rank domain -/
 
-/-- The message for a cluster the front end does not cover. -/
-def notCovered : String :=
-  "not covered: a cluster of no CTA or of more than 32 (a rank is a bit of a CTA mask, 32 bits at most, S:45152-45154; Env.rank)"
-
 /-- A cluster of 32 CTAs, its last rank's `mapa`. -/
 def ranks32 : String := kern "sm_100a" ".reqnctapercluster 32" "  .reg .u32 %r;
   .shared .align 16 .b8 x[16];
   mapa.shared::cluster.u32 %r, x, 31;"
 
-/-- `oversizedText`, a cluster of 257 whose rank 256's address does not fit 32 bits, is not covered,
-nor are 33 CTAs, 4×4×4 or none; 32 CTAs are read, rank 31's address found as rank 31, below `2^32`, and
+/-- `oversizedText`, a cluster of 257 whose rank 256's address does not fit 32 bits, is refused,
+as are 33 CTAs, 4×4×4 or none; 32 CTAs are read, rank 31's address found as rank 31, below `2^32`, and
 admitted on a launch of one cluster of 32; a 2×2 cluster is read. A kernel with no directive is admitted on a launch of
 32 CTAs a cluster and not of 33 or 64 (wrong reading separated: the bound held on directives alone). -/
 theorem rank_domain :
     ([".reqnctapercluster 257", ".reqnctapercluster 33", ".reqnctapercluster 4,4,4", ".reqnctapercluster 0",
-      ".reqnctapercluster 2,0,1"].map fun dirs => msg (kern "sm_100a" dirs "")) = List.replicate 5 notCovered ∧
+      ".reqnctapercluster 2,0,1"].map fun dirs => msg (kern "sm_100a" dirs "")) = List.replicate 5 noLaunch ∧
     msg (kern "sm_100a" ".reqnctapercluster 2,2,1" "") = "" ∧
     (decodeKernelText ranks32).toOption.map (fun d =>
       let env := (launch (32, 1, 1) (32, 1, 1)).env d 0 0
@@ -265,7 +258,7 @@ theorem pairs :
       (decodeKernelText s).toOption.map fun d => (d.peers, d.paired)) =
       [none, none, some (true, true), some (true, true)] ∧
     msg (relinquish "sm_100a" ".reqnctapercluster 3") =
-      "refused: .cta_group::2 in a cluster of an odd number of CTAs, whose last rank has no peer (S:41076-41077)" ∧
+      noLaunch ∧
     [admitted (relinquish "sm_100a" "") (30, 1, 1) (3, 1, 1), admitted (relinquish "sm_100a" "") (30, 1, 1) (5, 1, 1),
       admitted (relinquish "sm_100a" "") (30, 1, 1) (2, 1, 1), admitted (relinquish "sm_100a" "") (30, 1, 1) (6, 1, 1)] =
       [some false, some false, some true, some true] ∧
@@ -295,9 +288,6 @@ theorem mixed_groups :
       [some false, some true] := by
   native_decide
 
-/-- The message for a kernel whose least launch fails with `e`. -/
-def noLaunch (e : String) : String := "refused: a kernel whose directives admit no launch, its least failing: " ++ e
-
 /-- **A kernel whose directives and pairing admit no launch is refused** (Scrutiny): paired under `.maxclusterrank 1`, which
 excludes every even cluster, by the bound its least cluster, of two CTAs, exceeds; unpaired under `.maxclusterrank 0`,
 by one CTA's; with `.reqntid 0`, by its block of no thread. Before, each was read and no launch of it admitted. Paired
@@ -306,8 +296,7 @@ cluster taken as one CTA where it pairs them, which refuses this kernel). -/
 theorem no_launch :
     [relinquish "sm_100a" ".maxclusterrank 1", kern "sm_100a" ".maxclusterrank 0" "",
       kern "sm_100a" ".reqntid 0" ""].map msg =
-      [noLaunch "cluster rank 2 exceeds .maxclusterrank 1 (S:50058–50060)",
-       noLaunch "cluster rank 1 exceeds .maxclusterrank 0 (S:50058–50060)", noLaunch "launch block has 0 threads"] ∧
+      List.replicate 3 noLaunch ∧
     [admitted (relinquish "sm_100a" ".maxclusterrank 2") (2, 1, 1) (2, 1, 1),
       admitted (relinquish "sm_100a" ".maxclusterrank 2") (2, 1, 1) (1, 1, 1)] = [some true, some false] := by
   native_decide
@@ -324,23 +313,22 @@ def lmsg (t : String) : String := match readLitmus t with
 def oneCluster (shape body : String) : String :=
   "grid " ++ shape ++ "\ncluster " ++ shape ++ "\nthread 0 0\n" ++ body ++ "  ret;"
 
-/-- The message for a paired cluster of an odd number of CTAs. -/
-def oddPaired : String :=
-  "refused: .cta_group::2 in a cluster of an odd number of CTAs, whose last rank has no peer (S:41076-41077)"
+/-- The message for a litmus launch PTX does not allow. -/
+def badLaunch : String := "refused: a launch PTX or the entry's directives do not allow (`PTX.Launchable`)"
 
 /-- `relinquish`'s statement, paired. -/
 def paired : String := "  tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;\n"
 
-/-- **A kernel's directive, a launch and a litmus launch are held to one rule** (`checkCluster`; for a launch,
-`rank_domain` and `pairs`): clusters of 33 or 64 CTAs, or of 4×4×4, are not covered, the kernel's by its
+/-- **A kernel's directive, a launch and a litmus launch are held to one rule** (`PTX.Launchable`; for a launch,
+`rank_domain` and `pairs`): clusters of 33 or 64 CTAs, or of 4×4×4, are refused, the kernel's by its
 `.reqnctapercluster` and the litmus launch's by its `cluster` line; a paired cluster of 3 is refused on both; of 3 unpaired, or of 4 paired, or of 32, both read. Before, the litmus route read a cluster of
 64 and a paired one of 3 (`e-cluster64`, `f-odd-paired`, each then judged bad, undefined). Wrong readings
 separated: an odd cluster refused unpaired too (3 unpaired); the size bound on one route alone (33, 64). -/
 theorem routes_agree :
     ([(".reqnctapercluster 33", "33 1 1"), (".reqnctapercluster 64", "64 1 1"), (".reqnctapercluster 4,4,4", "4 4 4")].map
       fun (k, l) => (msg (kern "sm_100a" k ""), lmsg (oneCluster l ""))) =
-      List.replicate 3 (notCovered, notCovered) ∧
-    (msg (relinquish "sm_100a" ".reqnctapercluster 3"), lmsg (oneCluster "3 1 1" paired)) = (oddPaired, oddPaired) ∧
+      List.replicate 3 (noLaunch, badLaunch) ∧
+    (msg (relinquish "sm_100a" ".reqnctapercluster 3"), lmsg (oneCluster "3 1 1" paired)) = (noLaunch, badLaunch) ∧
     ([(kern "sm_100a" ".reqnctapercluster 3" "", oneCluster "3 1 1" ""),
       (relinquish "sm_100a" ".reqnctapercluster 4", oneCluster "4 1 1" paired),
       (kern "sm_100a" ".reqnctapercluster 32" "", oneCluster "32 1 1" "")].map fun (k, l) => (msg k, lmsg l)) =
@@ -349,28 +337,32 @@ theorem routes_agree :
 
 /-! ## Two `.reqnctapercluster` -/
 
+/-- The message for two different directives on `x`. -/
+def conflicting (x : String) : String :=
+  s!"refused: two different entry directives on {x} (S:49095, S:50062; stated twice, S:49030–50075, ptxas keeps the last)"
+
 /-- A paired relinquish under two `.reqnctapercluster` directives (`twoDirs`). -/
 def twoDirs (dirs : String) : String := relinquish "sm_100a" dirs
 
 /-- **Two extents, refused in either order** (`order_matters`, kept as its witness; question 2, a check must-fix 1): two `.reqnctapercluster` of different extents are refused by the one rule for a
-repeated entry directive (`checkEntryDirectives`, `EntryDir.clashes`), as no launch meets both (ptxas 13.3 keeps the
+repeated entry directive (`PTX.conflict`), as no launch meets both (ptxas 13.3 keeps the
 last; PTX is silent, S:49030–50075), though ptxas accepts both orders; before, `2` then `3` decoded at clusters of 2 and
 `3` then `2` was refused as an odd paired cluster; no launch of either was admitted. Two of one extent are read, and a
 launch at it admitted. -/
 theorem two_extents :
     msg (twoDirs ".reqnctapercluster 2 .reqnctapercluster 3") =
-      "refused: .reqnctapercluster stated twice with different values, ptxas keeps the last (S:49030–50075)" ∧
+      conflicting "a cluster's CTAs" ∧
     msg (twoDirs ".reqnctapercluster 3 .reqnctapercluster 2") =
-      "refused: .reqnctapercluster stated twice with different values, ptxas keeps the last (S:49030–50075)" ∧
+      conflicting "a cluster's CTAs" ∧
     admitted (twoDirs ".reqnctapercluster 2 .reqnctapercluster 2") (2, 1, 1) (2, 1, 1) = some true := by
   native_decide
 
-/-- **A repeated entry directive, refused by name** (a check must-fix 1): one rule (`EntryDir.clashes`) refuses any
+/-- **A repeated entry directive, refused by name** (a check must-fix 1): one rule (`PTX.conflict`) refuses any
 entry directive stated twice with different values. A `.reqntid` of 128 then 256 is refused (ptxas 13.3 keeps the last,
 0x100; two differing `.reqntid` would each demand `block == e`, admitting no launch); an equal repeat still reads. -/
 theorem reqntid_repeat :
     msg (kern "sm_100a" ".reqntid 128 .reqntid 256" "") =
-      "refused: .reqntid stated twice with different values, ptxas keeps the last (S:49030–50075)" ∧
+      conflicting "a CTA's threads" ∧
     msg (kern "sm_100a" ".reqntid 128 .reqntid 128" "") = "" := by
   native_decide
 

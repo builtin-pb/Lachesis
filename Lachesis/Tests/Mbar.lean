@@ -40,20 +40,23 @@ bounded search).
   (`remote_cta_one_shot_no_older_phase`). A reading by moral strength alone fails the first; one that moves the remote
   arrive's scope to the home CTA fails the second; one current phase that every later query reads fails the third; one
   that orders only a blocking or acquiring observation fails the fourth.
-* **Phase-token waits** (S:29480–29484, S:29895–29904; D-TK, `Step.lean`'s `Phase.state`): an arrive returns a
+* **Phase-token waits** (S:29480–29484, S:29895–29904; D-FP, `Step.lean`'s `Phase.state`): an arrive returns a
   state whose bit 63 is the captured phase's parity, and a `try_wait`/`test_wait` on a state tests the phase of that
   parity. A `test_wait` on the token of an arrive in phase 1, after that arrive completed it, answers true
   (`token_own`: the outcome `out = 0` not found), and the litmus file `mbarrier/token-query-own-token` (T1404's
   pattern, allowed) admits its outcome (`token_query`). A reading that tests parity 0 for every token, or the token's
   low bit (the step's free choice of the other bits), admits `token_own`'s outcome.
-* **Transactions below zero** (D-TXP, `Upd.mbStep`): a bulk copy's complete-tx is one update of the bytes copied
-  (`.mb 0 (-bytes)`, S:21281–21283), and the tx-count may run negative (S:28813–28846), so a delta taking a positive
-  count below zero is undefined. A copy's complete-tx of 256 before its `expect_tx` of 256 takes the count below zero
-  from zero and completes cleanly (`copy_before_expect_clean`, the order of several CUTLASS kernels studied); an
-  `expect_tx` of 128 then a 256-byte copy's complete-tx takes the count below zero from above and is invalid
-  (`expect_then_overcopy_bad`, T1318's shape). A reading that forbids the count ever going negative fails the first; one
-  applying the copy piecewise, so that a phase completes mid-copy, fails the second (that is what the B300 does, T1318:
-  the model judges it bad instead).
+* **Transactions below zero** (D-TXP, `Upd.mbStep`): a bulk copy's complete-tx is one update of the bytes copied (`.mb 0
+  (-bytes)`, S:21281–21283), and the tx-count may run negative (S:28813–28846), so a delta taking a positive count below
+  zero with no arrival pending is undefined, as the copy's pieces would end the phase there (`defined_iff_pieces_agree`,
+  `copies_last_bad`). A copy's complete-tx of 256, the last arrival, then the `expect_tx` of 256 take the count below
+  zero from zero and complete the phase cleanly (`copy_before_expect_clean`); an `arrive.expect_tx` of 128, the last
+  arrival, then a 256-byte complete-tx takes the count below zero from above and is invalid (`expect_then_overcopy_bad`,
+  T1318's shape), and with an `expect_tx` in its place the arrival is pending and the program is clean
+  (`expect_then_overcopy_pending_clean`, T1770). A reading that forbids the count ever going negative, or negative with
+  no arrival pending, fails the first; one applying the copy piecewise, so that a phase completes mid-copy, fails the
+  second (that is what the B300 does, T1318: the model judges it bad instead); one that asks nothing of the arrivals
+  fails the third.
 -/
 
 namespace Lachesis.Mbar
@@ -94,7 +97,7 @@ def reinitQueried : String :=
   "name after inval and re-init, a true query of the new object's phase 0 before the arrive in its phase 1 counts (the re-init lies before the query's source)\nstatus PTX S:28895-28897, S:29201-29209\nexpect allowed\nprogram clean\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.inval.shared::cta.b64 [bar];\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.shared::cta.b64 _, [bar];\n  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  mbarrier.arrive.shared::cta.b64 _, [bar];\n"
 
 def tokenOwn : String :=
-  "name a test_wait on the token of an arrive in phase 1 reads the phase complete after that arrive completes it (the token's bit 63 names parity 1)\nstatus PTX S:29480-29484, S:29895-29898; D-TK\nexpect forbidden\nprogram clean\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.shared::cta.b64 %rd1, [bar];\n  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  mbarrier.arrive.shared::cta.b64 %rd2, [bar];\n  mbarrier.test_wait.shared::cta.b64 %p2, [bar], %rd2;\n  selp.u32 %r1, 1, 0, %p2;\n  st.global.u32 [out], %r1;\nfinal out = 0\n"
+  "name a test_wait on the token of an arrive in phase 1 reads the phase complete after that arrive completes it (the token's bit 63 names parity 1)\nstatus PTX S:29480-29484, S:29895-29898; D-FP\nexpect forbidden\nprogram clean\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.shared::cta.b64 %rd1, [bar];\n  mbarrier.test_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  mbarrier.arrive.shared::cta.b64 %rd2, [bar];\n  mbarrier.test_wait.shared::cta.b64 %p2, [bar], %rd2;\n  selp.u32 %r1, 1, 0, %p2;\n  st.global.u32 [out], %r1;\nfinal out = 0\n"
 
 def tokenQuery : String :=
   "name A thread's own arrive token from phase 0 of a count-1 barrier, queried at once after that arrive completed phase 0, answers true\nrecords T166, T222, T233, T260; hardware/index/mbarrier.md:10; ledger decided.md (mbarrier objects: tokens answer by bit-63 parity, RS-a-12)\nstatus HW+ · B H (A computes it)\nnote The front end refuses a wait on a state token (D113), so this test is refused; kept for the record. Ages and cross-barrier tokens (no object tag) are not written, so this file does not separate the record's bit-63 parity decoding from a token that keeps its object and exact phase: both answer true here.\nexpect allowed\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.shared::cta.b64 %rd1, [bar];\n  mbarrier.test_wait.shared::cta.b64 %p1, [bar], %rd1;\n  selp.u32 %r1, 1, 0, %p1;\n  st.global.u32 [out], %r1;\nfinal out = 1\n"
@@ -106,19 +109,22 @@ def tokenWordUnnamedRace : String :=
   "name arrive token high word unnamed guard racing store\nrecords T1404 T1417; PTX S:29482-29483, S:7116-7119\nstatus HW+\nexpect bad\ngrid 2\ndecl .global .u32 x;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.shared::cta.b64 %rd1, [bar];\n  setp.gt.u64 %p1, %rd1, 0x7000000000000000;\n  @%p1 st.global.u32 [x], 1;\nthread 1 0\n  ld.global.u32 %r1, [x];\n"
 
 def txDeltaAboveRangeInRangeResult : String :=
-  "name expect_tx operand 2*(2^20 - 1) - 1 from debt -(2^20 - 1) is invalid (T1144 row Q8, D180)\nrecords T1144; PTX S:28840-28844, S:29289\nstatus HW+ · B H\nexpect bad\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 1048575;\n  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 2097149;\n"
+  "name expect_tx operand 2*(2^20 - 1) - 1 from debt -(2^20 - 1) is invalid (T1144 row Q8, D-TXP)\nrecords T1144; PTX S:28840-28844, S:29289\nstatus HW+ · B H\nexpect bad\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 1048575;\n  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 2097149;\n"
 
 def txCompleteAboveRangeInRangeResult : String :=
-  "name complete_tx operand 2*(2^20 - 1) - 1 from +(2^20 - 1) is invalid (T1144 row Q9, D180)\nrecords T1144; PTX S:28840-28844, S:29372\nstatus HW+ · B H\nexpect bad\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 1048575;\n  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 2097149;\n"
+  "name complete_tx operand 2*(2^20 - 1) - 1 from +(2^20 - 1) is invalid (T1144 row Q9, D-TXP)\nrecords T1144; PTX S:28840-28844, S:29372\nstatus HW+ · B H\nexpect bad\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 1048575;\n  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 2097149;\n"
 
 def txDeltaMaxInRangeClean : String :=
   "name complete_tx 2^20 - 1 balanced by expect_tx 2^20 - 1 completes cleanly\nrecords T1144; PTX S:28840-28844, S:29289\nstatus PTX\nexpect allowed\nprogram clean\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 1048575;\n  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 1048575;\n  mbarrier.arrive.shared::cta.b64 _, [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p0, [bar], 0;\n  @!%p0 bra LW;\n  st.global.u32 [out], 1;\nfinal out = 1\n"
 
 def copyBeforeExpectClean : String :=
-  "name a copy's complete-tx of 256 before its expect_tx of 256 takes the count below zero from zero, which D-TXP allows (the c70/c92/cutlass order): clean\nstatus PTX S:21281-21283, S:28813-28846, S:28996-29002; D-TXP\nexpect allowed\nprogram clean\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 256;\n  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 256;\n  mbarrier.arrive.shared::cta.b64 _, [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p0, [bar], 0;\n  @!%p0 bra LW;\n  st.global.u32 [out], 1;\nfinal out = 1\n"
+  "name a copy's complete-tx of 256 before its expect_tx of 256 takes the count below zero from zero, which D-TXP allows, and the last arrival finds it there: clean\nstatus PTX S:21281-21283, S:28813-28846, S:28996-29002; D-TXP\nexpect allowed\nprogram clean\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 256;\n  mbarrier.arrive.shared::cta.b64 _, [bar];\n  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 256;\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p0, [bar], 0;\n  @!%p0 bra LW;\n  st.global.u32 [out], 1;\nfinal out = 1\n"
 
 def expectThenOvercopyBad : String :=
-  "name T1318's shape: expect_tx 128 then a 256-byte copy's complete-tx takes the positive count below zero from above, undefined under D-TXP (the B300 instead completes phase 0 mid-copy, T1318): bad\nrecords T1318; PTX S:21281-21283, S:28996-29002; D-TXP\nstatus D-TXP (the model judges it invalid; the litmus file t1318-piecewise-complete-tx-midcopy-phase0-allowed stays allowed on the B300)\nexpect bad\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 128;\n  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 256;\n"
+  "name T1318's shape: arrive.expect_tx 128, the last arrival, then a 256-byte copy's complete-tx takes the positive count below zero from above, undefined under D-TXP (the B300 instead completes phase 0 mid-copy, T1318): bad\nrecords T1318; PTX S:21281-21283, S:28996-29002; D-TXP\nstatus D-TXP (the model judges it invalid; the litmus file t1318-piecewise-complete-tx-midcopy-phase0-allowed stays allowed on the B300)\nexpect bad\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 _, [bar], 128;\n  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 256;\n"
+
+def expectThenOvercopyPendingClean : String :=
+  "name expect_tx 128 then a 256-byte copy's complete-tx takes the positive count below zero from above with the one arrival pending, which holds the phase open: clean\nrecords T1770; PTX S:28813-28846, S:28996-29002; D-TXP\nstatus HW0 cal.; PTX\nexpect allowed\nprogram clean\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 128;\n  mbarrier.complete_tx.relaxed.cta.shared::cta.b64 [bar], 256;\n"
 
 def invalRemoteCtaArriveRaces : String :=
   "name mbarrier.inval after remote .relaxed.cta arrive and .acquire.cta wait races (D-C1 excludes .inval)\nrecords PTX S:7116-7119 S:29197-29209 S:29496-29499\nstatus PTX\nexpect bad\ngrid 2\ncluster 2\ndecl .global .u32 ready;\nlocal .shared .align 8 .b64 mb;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [mb], 1;\n  st.release.cluster.global.u32 [ready], 1;\n  L0:\n  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [mb], 0;\n  @!%p0 bra L0;\n  mbarrier.inval.shared::cta.b64 [mb];\nthread 1 0\n  L1:\n  ld.acquire.cluster.global.u32 %r8, [ready];\n  setp.ne.u32 %p8, %r8, 1;\n  @%p8 bra L1;\n  mov.u32 %r0, mb;\n  mapa.shared::cluster.u32 %r1, %r0, 0;\n  mbarrier.arrive.relaxed.cta.shared::cluster.b64 _, [%r1];\n"
@@ -199,6 +205,9 @@ theorem copy_before_expect_clean : summary copyBeforeExpectClean = some ([], tru
 
 theorem expect_then_overcopy_bad : summary expectThenOvercopyBad = some (["invalid"], true) := by native_decide
 
+theorem expect_then_overcopy_pending_clean :
+    summary expectThenOvercopyPendingClean = some ([], true) := by native_decide
+
 theorem inval_remote_cta_arrive_races : summary invalRemoteCtaArriveRaces = some (["race"], true) := by native_decide
 
 theorem inval_remote_cluster_arrive_clean : summary invalRemoteClusterArriveClean = some ([], true) := by native_decide
@@ -267,5 +276,112 @@ theorem remote_cta_one_shot_no_older_phase : summary remoteCtaOneShotNextParity 
 #print axioms remote_cta_publishes_nothing
 #print axioms remote_cta_other_warp_lags
 #print axioms remote_cta_one_shot_no_older_phase
+
+/-! ## What D-TXP asks (T1318, T1770) -/
+
+private theorem mbStep_iff {a : Nat} {t : Int} {s : MbState} {v : Val} : Upd.mbStep a t (.mbar s) = some v ↔
+    (a ≤ s.pending ∧ t.natAbs < 2 ^ 20 ∧ (s.tx + t).natAbs < 2 ^ 20 ∧ (s.tx ≤ 0 ∨ 0 ≤ s.tx + t ∨ a < s.pending)) ∧
+      .mbar (s.step a t) = v := by
+  simp [Upd.mbStep, MbState.txOk]
+
+/-- **D-TXP asks exactly that a copy may land in pieces.** Within the counts' ranges, a complete-tx of `b` bytes is
+defined on a state just where any two pieces of it, stepped one after the other (`MbState.step`), leave the state the
+whole leaves. The rule without its last disjunct fails this: a state with an arrival pending. -/
+theorem defined_iff_pieces_agree {s : MbState} {b : Nat} (hb : MbState.txOk (-b)) (hsb : MbState.txOk (s.tx - b)) :
+    (Upd.mbStep 0 (-b) (.mbar s)).isSome ↔ ∀ b₁ b₂ : Nat, 0 < b₁ → 0 < b₂ → b₁ + b₂ = b →
+      (s.step 0 (-b₁)).step 0 (-b₂) = s.step 0 (-b) := by
+  simp only [MbState.txOk, decide_eq_true_eq] at hb hsb
+  constructor
+  · rintro h b₁ b₂ h₁ h₂ rfl
+    obtain ⟨v, hv⟩ := Option.isSome_iff_exists.1 h
+    obtain ⟨⟨-, -, -, hd⟩, -⟩ := mbStep_iff.1 hv
+    have e : s.step 0 (-b₁) = ⟨s.count, s.phase, s.pending, s.tx + -b₁⟩ := by
+      simp only [MbState.step, Bool.and_eq_true, beq_iff_eq, Nat.sub_zero]
+      exact ite_eq_right (by omega)
+    rw [e]
+    simp only [MbState.step, show s.tx + -(b₁ : Int) + -b₂ = s.tx + -((b₁ + b₂ : Nat) : Int) by omega]
+  · intro h
+    by_contra hn
+    have hu : ¬(s.tx ≤ 0 ∨ 0 ≤ s.tx + -(b : Int) ∨ 0 < s.pending) := fun hd =>
+      hn (Option.isSome_iff_exists.2 ⟨_, mbStep_iff.2 ⟨by omega, rfl⟩⟩)
+    have h := congrArg MbState.phase (h s.tx.toNat (b - s.tx.toNat) (by omega) (by omega) (by omega))
+    have e : s.step 0 (-(s.tx.toNat : Int)) = ⟨s.count, s.phase + 1, s.count, 0⟩ := by
+      simp only [MbState.step, Bool.and_eq_true, beq_iff_eq, Nat.sub_zero]
+      exact ite_eq_left (by omega)
+    have e' : s.step 0 (-(b : Int)) = ⟨s.count, s.phase, s.pending, s.tx + -b⟩ := by
+      simp only [MbState.step, Bool.and_eq_true, beq_iff_eq, Nat.sub_zero]
+      exact ite_eq_right (by omega)
+    rw [e, e'] at h
+    simp only [MbState.step] at h
+    split at h <;> dsimp only at h <;> omega
+
+/-- Every update of `L`, applied in turn from `s`, is defined and reads phase `p`. -/
+private def Within (p : Nat) (s : MbState) (L : List (Nat × Int)) : Prop :=
+  ∀ l u r, L = l ++ u :: r → ∃ t, l.foldlM (fun v u => Upd.mbStep u.1 u.2 v) (.mbar s) = some (.mbar t) ∧
+    t.phase = p ∧ (Upd.mbStep u.1 u.2 (.mbar t)).isSome
+
+private theorem Within.cons {p : Nat} {s : MbState} {u : Nat × Int} {L : List (Nat × Int)} (h : Within p s (u :: L)) :
+    s.phase = p ∧ u.1 ≤ s.pending ∧ (s.tx ≤ 0 ∨ 0 ≤ s.tx + u.2 ∨ u.1 < s.pending) ∧ Within p (s.step u.1 u.2) L := by
+  obtain ⟨t, ht, hp, hd⟩ := h [] u L rfl
+  obtain rfl : s = t := by simpa using ht
+  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.1 hd
+  obtain ⟨hc, rfl⟩ := mbStep_iff.1 hv
+  refine ⟨hp, hc.1, hc.2.2.2, fun l v r e => ?_⟩
+  obtain ⟨t, ht, h'⟩ := h (u :: l) v r (by rw [e]; rfl)
+  exact ⟨t, by rwa [List.foldlM_cons, hv] at ht, h'⟩
+
+/-- **Where a phase can end mid-copy, an order of whole updates is bad.** `U` are a phase's updates when it ends early,
+as (arrivals, transactions): every arrival has come, and the count left is of the bytes that landed so far, more than
+none and fewer than the pending copies `B` bring. Then with the copies last, each landing whole, not every update is
+defined on a state of the phase: one is undefined (D-TXP), or one reads the next phase, which nothing saw begin
+(`Exec.UnwaitedPhase`). -/
+theorem copies_last_bad {c : Nat} {U : List (Nat × Int)} {B : List Nat} (ha : (U.map (·.1)).sum = c)
+    (h0 : 0 < (U.map (·.2)).sum) (hB : (U.map (·.2)).sum < B.sum) :
+    ¬∀ l u r, U ++ B.map (fun b : Nat => (0, -(b : Int))) = l ++ u :: r →
+      ∃ s, l.foldlM (fun v u => Upd.mbStep u.1 u.2 v) (.mbar (.fresh c)) = some (.mbar s) ∧ s.phase = 0 ∧
+        (Upd.mbStep u.1 u.2 (.mbar s)).isSome := by
+  suffices H : ∀ s : MbState, (U.map (·.1)).sum = s.pending → 0 < s.tx + (U.map (·.2)).sum →
+      s.tx + (U.map (·.2)).sum < B.sum → ¬Within 0 s (U ++ B.map fun b : Nat => (0, -(b : Int))) from
+    H (.fresh c) ha (by simpa [MbState.fresh] using h0) (by simpa [MbState.fresh] using hB)
+  clear ha h0 hB
+  induction U with
+  | nil =>
+    induction B with
+    | nil => intro s _ h0 hB; simp at h0 hB; omega
+    | cons b B ih =>
+      intro s ha h0 hB h
+      obtain ⟨hp, -, hx, h⟩ := h.cons
+      simp only [List.map_nil, List.sum_nil, List.sum_cons, add_zero] at ha h0 hB hx
+      by_cases hz : s.tx = b
+      · cases B with
+        | nil => simp at hB; omega
+        | cons b' B =>
+          have := h.cons.1
+          simp [MbState.step, ← ha, hz, hp] at this
+      · have e : s.step 0 (-b) = ⟨s.count, s.phase, s.pending, s.tx - b⟩ := by
+          simp only [MbState.step, Nat.sub_zero, Bool.and_eq_true, beq_iff_eq]
+          rw [ite_eq_right (by omega)]; rfl
+        rw [e] at h
+        refine ih _ ?_ ?_ ?_ h <;> simp only [List.map_nil, List.sum_nil, add_zero] <;> omega
+  | cons u U ih =>
+    intro s ha h0 hB h
+    obtain ⟨hp, hu, -, h⟩ := h.cons
+    simp only [List.map_cons, List.sum_cons] at ha h0 hB
+    by_cases hz : s.pending - u.1 = 0 ∧ s.tx + u.2 = 0
+    · have e : (s.step u.1 u.2).phase = 1 := by simp [MbState.step, hz, hp]
+      cases hL : U ++ B.map fun b : Nat => (0, -(b : Int)) with
+      | nil =>
+        simp only [List.append_eq_nil_iff, List.map_eq_nil_iff] at hL
+        simp [hL] at h0 hB; omega
+      | cons v L =>
+        have h : Within 0 (s.step u.1 u.2) (U ++ _) := h
+        rw [hL] at h
+        have := h.cons.1
+        omega
+    · have e : s.step u.1 u.2 = ⟨s.count, s.phase, s.pending - u.1, s.tx + u.2⟩ := by
+        simp only [MbState.step, Bool.and_eq_true, beq_iff_eq]
+        rw [ite_eq_right hz]
+      rw [e] at h
+      exact ih _ (by dsimp only; omega) (by dsimp only; omega) (by dsimp only; omega) h
 
 end Lachesis.Mbar

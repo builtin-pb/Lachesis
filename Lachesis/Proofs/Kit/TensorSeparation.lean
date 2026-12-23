@@ -4,6 +4,11 @@ import Model.Syntax
 
 namespace Lachesis.Tmap
 
+/-- What the tensor's address or a stride is a multiple of (`Tmap.align`) is a multiple of 16. -/
+theorem sixteen {m : Tmap} {n : Nat} (h : n % m.align = 0) : n % 16 = 0 := by
+  unfold align at h
+  split at h <;> omega
+
 theorem Ok.step_pos {m : Tmap} (ok : m.Ok) (a : Axis) (ha : a ∈ m.axes) : 0 < a.step := by
   have ht := ok.2.2.1
   have hs := ok.2.2.2.2
@@ -15,6 +20,41 @@ theorem Ok.step_pos {m : Tmap} (ok : m.Ok) (a : Axis) (ha : a ∈ m.axes) : 0 < 
     · simp only [List.head?_cons, Option.any_some, decide_eq_true_eq] at hs
       exact hs.1.symm ▸ Nat.one_pos
     exact (of_decide_eq_true (List.all_eq_true.mp ht a ha)).1
+
+/-- Axis 0's elements are padded only where 8 of 8 bytes make the box's row. -/
+theorem Ok.padding {m : Tmap} {a : Axis} (ok : m.Ok) (ha : m.axes.head? = some a) :
+    m.pad = 0 ∨ m.pad = 8 ∧ a.stride = 8 ∧ a.box = 8 := by
+  have hs := ok.2.2.2.2
+  simp only [ha, Option.any_some, decide_eq_true_eq] at hs
+  tauto
+
+/-- A map whose box's row is not of 64 bytes has no padding. -/
+theorem Ok.unpadded {m : Tmap} {a : Axis} (ok : m.Ok) (ha : m.axes.head? = some a) (row : a.box * a.stride ≠ 64) :
+    m.pad = 0 :=
+  (ok.padding ha).resolve_right fun ⟨_, hs, hb⟩ => row (by rw [hs, hb])
+
+/-- A map without padding whose axis 0's stride is even counts its elements one by one. -/
+theorem Ok.pack_one {m : Tmap} {a : Axis} (ok : m.Ok) (ha : m.axes.head? = some a) (pad : m.pad = 0)
+    (even : 2 ∣ a.stride) : m.pack = 1 := by
+  have hs := ok.2.2.2.2
+  simp only [ha, Option.any_some, decide_eq_true_eq] at hs
+  obtain ⟨h8, hg⟩ : m.pack ∣ 8 ∧ m.pack.gcd a.stride = 1 := by
+    rcases hs.2.2.2.2 with h | h
+    · exact h.2
+    · omega
+  have odd : ¬2 ∣ m.pack := fun h => by
+    have := Nat.dvd_gcd h even
+    rw [hg] at this
+    omega
+  exact (by decide : ∀ p < 9, p ∣ 8 → ¬2 ∣ p → p = 1) _ (Nat.lt_succ_of_le (Nat.le_of_dvd (by decide) h8)) h8 odd
+
+/-- A tile's map is well formed and its coordinates one an axis. -/
+theorem bytes_ok {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat × Nat)}
+    (h : m.bytes cs sh = some ps) : m.Ok ∧ cs.length = m.axes.length := by
+  simp only [Tmap.bytes,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
+  obtain ⟨_,_,-,-,u,hg,_⟩ := h
+  have ⟨ok,hc,_⟩ := (Option.guard_eq_some' u).mp hg
+  exact ⟨ok,by simpa using hc⟩
 
 private theorem samples_in_box {as : List Axis} {q : List Nat}
     (hs : ∀ a ∈ as, 0 < a.step)
@@ -44,14 +84,14 @@ private theorem samples_in_box {as : List Axis} {q : List Nat}
       exact h i (by simpa using hi)
 
 /-- Each actual global byte of a copy comes from an in-bounds element of its
-box. The address is the sum of the coordinate offsets and a byte within that
+box, in axis 0's packs. The address is the sum of the coordinate offsets and a byte within that
 element. Padding between elements contributes no byte. -/
 theorem byte_digits {m : Tmap} {cs : List Int} {sh : Nat}
     {ps : List (Option Nat × Nat)} {a0 : Axis} {n u : Nat}
     (ha0 : m.axes.head? = some a0) (hb : m.bytes cs sh = some ps) (hn : (some n, u) ∈ ps) :
     m.Ok ∧ ∃ (digits : Fin m.axes.length → Nat) (b : Nat), b < a0.stride ∧
       (∀ i, digits i < (m.axes.get i).size) ∧
-      (∀ (i : Fin m.axes.length) {x : Int}, cs[i.val]? = some x →
+      (∀ (i : Fin m.axes.length) {x : Int}, (cs.modifyHead (· / (m.pack : Int)))[i.val]? = some x →
         x ≤ (digits i : Int) ∧ (digits i : Int) < x + ((m.axes.get i).box : Int)) ∧
       n = m.base + ((List.finRange m.axes.length).map fun i => digits i * (m.axes.get i).stride).sum + b := by
   unfold Tmap.bytes at hb
@@ -62,7 +102,11 @@ theorem byte_digits {m : Tmap} {cs : List Int} {sh : Nat}
   subst a
   change Option.bind (guard _) _ = some ps at hb
   rw [Option.bind_eq_some_iff] at hb
+  obtain ⟨_, -, hb⟩ := hb
+  change Option.bind (guard _) _ = some ps at hb
+  rw [Option.bind_eq_some_iff] at hb
   obtain ⟨_, hg, hb⟩ := hb
+  generalize cs.modifyHead (· / (m.pack : Int)) = cs at hg hb ⊢
   have ⟨hm, hcs⟩ : m.Ok ∧ cs.length = m.axes.length := by
     unfold guard at hg
     split at hg
@@ -214,7 +258,7 @@ private theorem address_digits_eq {m : Tmap} {a0 : Axis} {lhs rhs : Fin m.axes.l
     rw [List.eq_cons_of_mem_head? hhead, List.mem_cons] at hj
     rcases hj with hj | hj
     · rw [hj]
-    · have hmod : (axis j).stride % 16 = 0 := (of_decide_eq_true (List.all_eq_true.mp hm.2.2.1 _ hj)).2
+    · have hmod := sixteen (of_decide_eq_true (List.all_eq_true.mp hm.2.2.1 _ hj)).2
       omega
   have hnest : ordered.Pairwise (fun i j => (axis j).size * (axis j).stride ≤ (axis i).stride) := by
     refine (hsym.and horder).imp_of_mem (fun {i j} hi _ h => ?_)
@@ -242,12 +286,13 @@ private theorem address_digits_eq {m : Tmap} {a0 : Axis} {lhs rhs : Fin m.axes.l
     have := hr j
     omega
 
-/-- A shared global byte forces the two sampling boxes to overlap on every axis. The element width fits the map's stride alignment. -/
+/-- A shared global byte forces the two sampling boxes to overlap on every axis, axis 0 in packs. The element width fits the map's stride alignment. -/
 theorem boxes_overlap {m : Tmap} {cs ds : List Int} {s t : Nat} {ps qs : List (Option Nat × Nat)}
     (hw : ∀ a ∈ m.axes.head?, a.stride ≤ 16)
     (hp : m.bytes cs s = some ps) (hq : m.bytes ds t = some qs)
     {n u v : Nat} (hn : (some n, u) ∈ ps) (hn' : (some n, v) ∈ qs)
-    {i : Nat} {a : Axis} {x y : Int} (ha : m.axes[i]? = some a) (hx : cs[i]? = some x) (hy : ds[i]? = some y) :
+    {i : Nat} {a : Axis} {x y : Int} (ha : m.axes[i]? = some a)
+    (hx : (cs.modifyHead (· / (m.pack : Int)))[i]? = some x) (hy : (ds.modifyHead (· / (m.pack : Int)))[i]? = some y) :
     x < y + (a.box : Int) ∧ y < x + (a.box : Int) := by
   cases ha0 : m.axes.head? with
   | none => simp [Tmap.bytes, ha0] at hp

@@ -35,28 +35,28 @@ theorem chain_congr {k j c : Nat} {a a' b b' : Nat → Nat}
       (congrArg₂ f (Subtype.ext (chunk ha)) (Subtype.ext (chunk hb)))
 
 /-- No D37 freedom along a single-precision accumulation starting from
-zero on 16-bit inputs in range. The number of pieces is arbitrary within the
+zero on a dense path's inputs in range. The number of pieces is arbitrary within the
 range given by the accumulator's exponent. -/
-theorem chain_finite {f : Fmt} {a b : Nat → Nat} {j : Nat}
-    (hf : f.bits = 16 ∧ f.fracWidth ≤ 12) (hj : j ≤ 2^90)
-    (ha : ∀ i < 16*j, Operand f (a i))
-    (hb : ∀ i < 16*j, Operand f (b i)) :
-    ∃ n, chain (dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ blackwell [] []) a b 0 j = some n ∧
-      (f32.ex false n).fin = true ∧ |((f32.ex false n).toRat : ℝ)| ≤ (j : ℝ)*2^36 := by
+theorem chain_finite {f : Fmt} {k : Nat} {a b : Nat → Nat} {j : Nat}
+    (hf : Dense f k) (hj : j ≤ 2^86)
+    (ha : ∀ i < k*j, Operand f (a i))
+    (hb : ∀ i < k*j, Operand f (b i)) :
+    ∃ n, chain (dot ⟨.tc,f,f,f32,k,Env.b300,none,false⟩ blackwell [] []) a b 0 j = some n ∧
+      (f32.ex false n).fin = true ∧ |((f32.ex false n).toRat : ℝ)| ≤ (j : ℝ)*(k*2^32) := by
   induction j with
-  | zero => exact ⟨0,rfl,dot_zero⟩
+  | zero => exact ⟨0,rfl,dot_zero.1,by rw [dot_zero.2]; simp⟩
   | succ j ih =>
-    obtain ⟨n,hn,hn'⟩ := ih (by omega) (fun i hi => ha i (by omega)) (fun i hi => hb i (by omega))
+    obtain ⟨n,hn,hn'⟩ := ih (by omega) (fun i hi => ha i (hi.trans (Nat.mul_lt_mul_of_pos_left j.lt_succ_self hf.pos))) (fun i hi => hb i (hi.trans (Nat.mul_lt_mul_of_pos_left j.lt_succ_self hf.pos)))
     rw [chain,hn,Option.bind_some]
     apply dot_finite hf _ _ hj hn'
     · intro w hw
       obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hw
-      have : i < 16 := List.mem_range.mp hi
-      exact ha (16*j+i) (by omega)
+      have : i < k := List.mem_range.mp hi
+      exact ha (k*j+i) (by rw [Nat.mul_succ]; omega)
     · intro w hw
       obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hw
-      have : i < 16 := List.mem_range.mp hi
-      exact hb (16*j+i) (by omega)
+      have : i < k := List.mem_range.mp hi
+      exact hb (k*j+i) (by rw [Nat.mul_succ]; omega)
 
 #print axioms chain_congr
 #print axioms chain_finite

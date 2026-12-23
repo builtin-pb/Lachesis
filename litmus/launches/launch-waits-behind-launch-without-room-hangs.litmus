@@ -1,0 +1,23 @@
+name Device 0 runs a launch that polls a flag; the flag's writer, on device 1, starts after another launch of device 0
+records PTX S:1762-1766, S:7284-7300, S:7313-7316
+status PTX
+note The launch between may not fit beside the polling one, so the writer may never start.
+expect bad [hang]
+grid 3
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 f;
+decl .global .u32 g;
+launch 0
+thread 0 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+launch 0
+thread 1 0
+  st.global.u32 [x], 1;
+launch 1 after 1
+thread 2 0
+  st.release.sys.global.u32 [f], 1;

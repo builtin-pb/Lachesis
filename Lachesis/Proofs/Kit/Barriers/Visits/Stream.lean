@@ -196,7 +196,7 @@ theorem prefix_evidence {issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (St
     (le : ∀ t, stop t ≤ (runs t).length)
     (base : ∀ t u, (input t).base = (input u).base)
     (src : ∀ t u, (input t).source = (input u).source)
-    (check : maskCheck d C) (single : d.paired = false) (ha : ℓ.Admits d)
+    (check : maskCheck d C) (ha : ℓ.Admits d)
     (names : (d.V.vars.map (·.name)).Nodup) (clean : d.body.all (fun gi => !Warp.writesParam gi.2))
     (sub : ∀ t, runs t <+: issued t)
     (hl : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (issued t))
@@ -204,7 +204,7 @@ theorem prefix_evidence {issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (St
     Warp.Evidence C replyLoad tape stop (observations tape input w) := by
   refine evidence le base src check ?_ (vector_agree read le)
   intro t i r lt atI
-  exact Warp.param_steps single ha names clean sub hl he adm atI ((tape t).step atI)
+  exact Warp.param_steps ha names clean sub hl he adm atI ((tape t).step atI)
     ((tape t).prior (lt.le.trans (le t)))
 
 theorem Responses.common (R : Responses G tape input (.mb w) index)
@@ -212,7 +212,7 @@ theorem Responses.common (R : Responses G tape input (.mb w) index)
     (le : ∀ t, stop t ≤ (runs t).length)
     (base : ∀ t u, (input t).base = (input u).base)
     (src : ∀ t u, (input t).source = (input u).source)
-    (check : maskCheck d C) (single : d.paired = false) (block : Warp.Blk ℓ) (ha : ℓ.Admits d)
+    (check : maskCheck d C) (block : Warp.Blk ℓ) (ha : ℓ.Admits d)
     (names : (d.V.vars.map (·.name)).Nodup) (clean : d.body.all (fun gi => !Warp.writesParam gi.2))
     (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).ExecutesUpTo runs G) (adm : G.Admitted) :
     Warp.Common C tape stop := by
@@ -221,7 +221,7 @@ theorem Responses.common (R : Responses G tape input (.mb w) index)
   refine (evidence le base src check ?_
     (vector_agree (pay := fun j => (v j).payload) read le)).common hr.2.1 block
   intro t i r lt atI
-  exact Warp.param_step single ha names clean hr.later hx adm atI ((tape t).step atI)
+  exact Warp.param_step ha names clean hr.later hx adm atI ((tape t).step atI)
     (fun _ _ _ _ _ atL j _ _ _ ev => loads lt atL j _ ev)
 
 end Lachesis.Flow.Barriers.Mailbox

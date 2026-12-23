@@ -206,10 +206,12 @@ private theorem implicit_only (unpaired : d.paired = false)
         Instr.step ((ℓ.prog d).env t) s i c) : Confined ℓ r := by
   obtain ⟨c,take⟩ := take
   have footprint := Warp.instr_fp (env := fixed ((ℓ.prog d).env t))
-    (Warp.env_pair unpaired t) ((same c).trans take)
+    ((same c).trans take)
   have place {l : Loc} {wr : Bool} (h : Warp.Placed (fixed ((ℓ.prog d).env t)) i wr l) :
       control ℓ l ∨ groupStorage l := by
-    rcases h with ⟨_,_,_,eq,_⟩|⟨b,rfl⟩|⟨_,rfl⟩|eq|eq
+    rcases h with ⟨_,_,_,eq,_⟩|⟨b,rfl⟩|⟨_,rfl⟩|eq|eq|⟨_,hit,_⟩
+    rotate_right
+    · cases hit.symm.trans (Warp.env_pair unpaired t)
     · cases eq
     · refine .inl ⟨t.1,.inr ⟨.bar b.val,?_,by intro b h; cases h⟩⟩
       change Loc.bar t.1 b ∈ LocalWord.fp "__dynamic_shmem__0" t.1 (.bar b.val)

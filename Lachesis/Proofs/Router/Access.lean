@@ -30,7 +30,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {y : Challenge ℓ d}
 memory record. The model relates that number to the read by `Loaded`. -/
 theorem loadWith (h : Point y pc m k δ b)
     (hc : instruction pc = (none,.ld .weak sp n [x] a)) (ha : operand y b a = some addr)
-    (hp : pc < 691) (hb : pc + δ ≤ 800) (he : y.env.bytes sp n n addr = some fp)
+    (hp : pc < 692) (hb : pc + δ ≤ 800) (he : y.env.bytes sp n n addr = some fp)
     {P : Nat → Prop}
     (reply : ∀ {i w v}, y.active i m → Trace y.t y.u y.rs i k →
       (7 ≤ m → Passed y.t y.rs i) → (y.tape.st i).pc = pc →
@@ -58,7 +58,7 @@ theorem loadWith (h : Point y pc m k δ b)
 
 theorem load (h : Point y pc m k δ b)
     (hc : instruction pc = (none,.ld .weak sp n [x] a)) (ha : operand y b a = some addr)
-    (hp : pc < 691) (hb : pc + δ ≤ 800) (he : y.env.bytes sp n n addr = some fp)
+    (hp : pc < 692) (hb : pc + δ ≤ 800) (he : y.env.bytes sp n n addr = some fp)
     (hi : ∀ i, (7 ≤ m → Passed y.t y.rs i) → Input y.t y.rs i fp) :
     ∃ v, Point y (pc+1) m k δ ((x,v)::b) := by
   obtain ⟨v,_,hz⟩ := h.loadWith hc ha hp hb he (P := fun _ => True)
@@ -67,7 +67,7 @@ theorem load (h : Point y pc m k δ b)
 
 theorem storeWith (h : Point y pc m k δ b)
     (hc : instruction pc = (none,.st .weak sp n a [a'])) (ha : operand y b a = some addr)
-    (hv : operand y b a' = some v) (hp : pc < 691) (hb : pc + δ ≤ 800)
+    (hv : operand y b a' = some v) (hp : pc < 692) (hb : pc + δ ≤ 800)
     (he : y.env.bytes sp n n addr = some fp) (hs : Store y.t y.u k fp (v % 2^(8*n))) :
     Stored y.rs y.rs.length fp (v % 2^(8*n)) ∧ Point y (pc+1) m (k+1) δ b := by
   obtain ⟨s,ht,hr⟩ := h

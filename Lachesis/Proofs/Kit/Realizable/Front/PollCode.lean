@@ -161,15 +161,15 @@ private theorem stmt_ok {E st g o r} (h : Got (readStmt table E st) (g,o,r)) : O
       exact reader_ok hf (got_catch hv)
 
 set_option maxHeartbeats 800000 in
-theorem body_ok {fuel E V F n vs body nb C top s s' l n' k v' fr b}
-    (h : (readBody E V F n vs body nb C fuel top).run s = .ok ((b,l,n',k,v',fr),s')) : Good b.code := by
-  induction fuel using Nat.strong_induction_on generalizing E V F n vs body nb C top s s' l n' k v' fr b with
+theorem body_ok {fuel E V F n body nb C top s s' l n' k fr b}
+    (h : (readBody E V F n body nb C fuel top).run s = .ok ((b,l,n',k,fr),s')) : Good b.code := by
+  induction fuel using Nat.strong_induction_on generalizing E V F n body nb C top s s' l n' k fr b with
   | _ fuel ih =>
-  have hh : Got (readBody E V F n vs body nb C fuel top) (b,l,n',k,v',fr) := ⟨s,s',h⟩
+  have hh : Got (readBody E V F n body nb C fuel top) (b,l,n',k,fr) := ⟨s,s',h⟩
   unfold readBody at hh
   obtain ⟨u,hu,h⟩ := got_bind hh
-  have good : ∀ p ∈ u.2.2.2.2.2.2.1, Output p.1.2 := by
-    refine for_ok (m := DM) (@Got) (@got_pure) (@got_bind) (fun u => ∀ p ∈ u.2.2.2.2.2.2.1, Output p.1.2)
+  have good : ∀ p ∈ u.2.2.2.2.2.1, Output p.1.2 := by
+    refine for_ok (m := DM) (@Got) (@got_pure) (@got_bind) (fun u => ∀ p ∈ u.2.2.2.2.2.1, Output p.1.2)
       hu (by simp) ?_
     intro it a ha y hy
     cases it
@@ -183,7 +183,7 @@ theorem body_ok {fuel E V F n vs body nb C top s s' l n' k v' fr b}
           | obtain ⟨_,hrec,hy⟩ := got_bind hy
         all_goals
           obtain rfl := got_pure hy
-          obtain ⟨_,_,hr⟩ := ‹Got (readBody _ _ _ _ _ _ _ _ _ _) _›
+          obtain ⟨_,_,hr⟩ := ‹Got (readBody _ _ _ _ _ _ _ _ _) _›
           have hb := ih _ (by omega) hr
           intro p hp
           rcases Array.mem_append.mp hp with hp | hp
@@ -279,11 +279,13 @@ private theorem lines_ok {code labels ls ps} (good : Good code)
     · cases pure_ok.mp hy
       exact ha
     rename_i g o hc
-    obtain ⟨_ | ⟨is,k⟩,hl,hy⟩ := bind_ok.mp hy
+    split at hy
+    swap
     · have ho : Output o := good _ (Array.mem_of_getElem? hc)
       cases pure_ok.mp hy
       exact extend ha (ordinary ho)
-    · cases pure_ok.mp hy
+    · rename_i is k hl
+      cases pure_ok.mp hy
       refine extend ha ?_
       intro l hm
       obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hm

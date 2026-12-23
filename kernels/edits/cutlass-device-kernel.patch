@@ -1,0 +1,12 @@
+diff --git a/include/cutlass/device_kernel.h b/include/cutlass/device_kernel.h
+--- a/include/cutlass/device_kernel.h
++++ b/include/cutlass/device_kernel.h
+@@ -118,7 +118,7 @@
+ void device_kernel(CUTLASS_GRID_CONSTANT typename Operator::Params const params)
+ {
+   // Dynamic shared memory base pointer
+-  extern __shared__ char smem[];
++  alignas(1024) extern __shared__ char smem[];
+   Operator op;
+   op(params, smem);
+   cutlass::arch::synclog_print();

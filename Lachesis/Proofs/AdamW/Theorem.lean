@@ -107,7 +107,7 @@ theorem adamw_realizable :
 admits is safe and has a complete admitted execution. -/
 theorem claim : KernelClaim text Contract := by
   obtain ⟨d,hd,hs⟩ := contract_sat
-  exact ⟨d,hd,⟨_,hs⟩,fun _ hc => ⟨safe hd hc,realizable hd hc⟩⟩
+  exact ⟨d,hd,KDecoded.unfused_of (by native_decide) hd,⟨_,hs⟩,fun _ hc => ⟨safe hd hc,realizable hd hc⟩⟩
 
 #print axioms realizable
 #print axioms claim

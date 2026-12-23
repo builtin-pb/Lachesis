@@ -104,8 +104,8 @@ variable (M : Common C tape (fun t => (runs t).length)) (hr : (ℓ.prog d).Runs 
 include M hr ok other free
 
 variable {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
-  (unpaired : d.paired = false) (whole : ℓ.nthreads % 32 = 0) (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted)
-include unpaired whole he ha
+  (whole : ℓ.nthreads % 32 = 0) (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted)
+include whole he ha
 
 theorem advance {s s' : TState Reg} {r : StepOut Loc}
     (atI : (runs t)[i]? = some r) (step : Valid ((ℓ.prog d).env t) s r s') : s'.fault = false := by
@@ -116,7 +116,7 @@ theorem advance {s s' : TState Reg} {r : StepOut Loc}
   rcases miss with ⟨g,a,n,u,i',k',j',o',ins',line,other,ne⟩ | ⟨_,_,_,_,q,actual,no,_⟩
   · exact ne (free t i k j u i' k' j' _ _ _ _ _ g a n own other line)
   obtain ⟨e,ev⟩ := he.own_event actual
-  have := instance_full unpaired whole hr.later hr.2.1 he.upTo (covered he) ha own ev q
+  have := instance_full whole hr.later hr.2.1 he.upTo (covered he) ha own ev q
   simp [no] at this
 
 theorem noFault {s : TState Reg}
@@ -129,7 +129,7 @@ theorem noFault {s : TState Reg}
       obtain ⟨y,hv,h⟩ := h
       obtain ⟨n,hn⟩ := List.mem_iff_getElem?.mp (sub r (by simp))
       exact ih h (fun r hr => sub r (List.mem_cons_of_mem _ hr))
-        (M.advance hr ok other free unpaired whole he ha hn hv)
+        (M.advance hr ok other free whole he ha hn hv)
   exact go run (fun _ h => h) rfl
 
 end

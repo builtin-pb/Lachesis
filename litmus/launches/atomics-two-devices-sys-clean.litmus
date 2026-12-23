@@ -1,0 +1,14 @@
+name Two devices add to one word with atom.sys: neither update is lost
+records PTX S:7431-7436, S:7036-7040
+status PTX
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  atom.relaxed.sys.global.add.u32 %r0, [x], 1;
+launch 1
+thread 1 0
+  atom.relaxed.sys.global.add.u32 %r0, [x], 1;
+final x = 1

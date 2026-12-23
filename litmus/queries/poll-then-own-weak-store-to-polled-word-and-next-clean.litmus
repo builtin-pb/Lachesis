@@ -1,0 +1,20 @@
+name A thread polls a word until it is set, then clears it and the next word with one weak 8-byte store
+records PTX S:7219-7223, S:7569-7574
+status PTX
+note As poll-then-own-weak-store-to-polled-word-clean, the store reaching past the polled word. The order is stated of overlapping operations, so the wait holds this store too; a hold that asked for the store to lie within what the poll reads would leave a hang.
+expect unseen
+program clean
+grid 2
+decl .global .align 8 .u32 f[2];
+thread 0 0
+  fence.release.gpu;
+  st.relaxed.gpu.global.u32 [f], 1;
+thread 1 0
+  P:
+  ld.relaxed.gpu.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra P;
+  fence.acquire.gpu;
+  mov.u64 %rd1, 0;
+  st.global.u64 [f], %rd1;
+final f = 0

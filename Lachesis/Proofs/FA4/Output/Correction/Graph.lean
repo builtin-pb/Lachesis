@@ -107,7 +107,7 @@ theorem store (hc : check d s)
     rw [Layout.code,List.getElem?_take_of_lt (by unfold Layout.width; omega : 0 < _),
       List.getElem?_drop,Nat.add_zero]
     exact hl
-  simpa only [Origin.result,hs,Option.map_some,Option.getD_some,writesOf,List.headD_cons] using h
+  simpa only [Origin.result,hs,Option.map_some,Option.getD_some,Instr.dsts,List.headD_cons] using h
 
 def layout (g : Nat) : Layout :=
   ⟨Stats.Request.pc false ⟨false,128*g,false⟩,2,fun op j => Lane.pc ⟨op,g,j⟩ 0⟩

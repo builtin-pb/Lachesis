@@ -45,7 +45,7 @@ private theorem Evidence.enter (iss : G.issueOf e = some i) (hit : G.In e (.cell
   have visit : a.Visit tape c a.grant :=
     ⟨u,j,_,home,lead,pc,List.getElem?_eq_getElem lt,.inl live⟩
   obtain ⟨w,y,h⟩ := A.opened he ha size visit
-  obtain ⟨s,start,edge⟩ : ∃ s, Relation.ReflGen G.CarriedBy w s ∧ G.BasePath s i := by
+  have edge : G.BaseCause w i := by
     obtain ⟨t,n,home',lead',pc',ev,_⟩ := h
     have eq : t = u := Prod.ext (Fin.ext (home'.trans home.symm)) (Fin.ext (lead'.trans lead.symm))
     subst t
@@ -54,7 +54,7 @@ private theorem Evidence.enter (iss : G.issueOf e = some i) (hit : G.In e (.cell
     rw [same] at ev
     exact path ev
   have mem : G.In w (.cell c row col) := by simp [Exec.In,h.fp,cell_rectangle,hr,hc]
-  have base : G.BaseCause w e := ⟨s,i,start,.single (.inl ⟨body,iss⟩),.single edge⟩
+  have base : G.BaseCause w e := edge.path (Exec.IssueEdge.base ⟨body,iss⟩)
   exact ⟨w,y,h,mem,h.own iss,base.on_cell mem hit (by rw [he.space]; rfl) (h.own iss) h.not_map nm⟩
 
 variable {id : BarId} (fresh : FreshBarrier d.body a.barrier a.grant id) (delivery : Delivers ℓ G)

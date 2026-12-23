@@ -23,10 +23,8 @@ variable {Th Cta Clu L R E : Type} [DecidableEq Th] [DecidableEq Cta] [Decidable
 theorem Needed.prior (hr : P.Runs runs) (he : P.Executes runs G) (hang : G.HangAt D)
     (hp : G.RestrictsTo D H) (hn : ∀ e, P.evAt runs (name e) = some ((H.ev e).mapE name))
     (h : Needed H name t n) (hb : G.ev b = .own t (t,m) k x) (lt : m < n) : D b := by
-  have done {i : {e // D e}} {j o} (hi : H.ev i = .own t (t,n) j o)
-      (eff : G.Effect i.val) (nw : ¬G.WriteOnly i.val) : D b :=
-    he.upTo.done_before hang ⟨_,_,_,_,hb⟩ (he.upTo.order hb (hp.own_iff.mp hi) (.inl lt))
-      i.property eff nw
+  have done {i : {e // D e}} {j o} (hi : H.ev i = .own t (t,n) j o) : D b :=
+    he.before hang _ _ i.property (he.upTo.order hb (hp.own_iff.mp hi) (.inl lt))
   obtain ⟨a,u,j,l,hu,_,rec⟩ := h
   cases ha : H.ev a with
   | init => simp [Exec.upd?,Exec.acc?,ha] at hu
@@ -34,27 +32,16 @@ theorem Needed.prior (hr : P.Runs runs) (he : P.Executes runs G) (hang : G.HangA
     obtain ⟨n',l',rfl,hn',_⟩ := Prog.own_name hn ha
     rw [hn'] at rec
     rcases rec with h | h <;> cases h
-    have hrw : H.Reads a ∧ H.Writes a := by
-      cases y with
-      | acc ac =>
-        obtain ⟨_,op⟩ := ac
-        cases op <;> simp [Exec.upd?,Exec.Reads,Exec.Writes,Exec.acc?,ha,Op.mapR,Op.reads,Op.writes] at hu ⊢
-      | _ => simp [Exec.upd?,Exec.acc?,ha] at hu
-    exact done ha (.inl ((hp.agree a).2.2.1.mp hrw.2)) fun ho => ho.2 ((hp.agree a).2.1.mp hrw.1)
+    exact done ha
   | unit i ac =>
     obtain ⟨t',n',j',l',_,_,hn',_,_,hi,_⟩ := Prog.unit_name hn ha
     rw [hn'] at rec
     rcases rec with h | h <;> cases h
-    have iss : G.issueOf a.val = some i.val := by rw [Exec.issueOf,← hp.1 a,ha]; rfl
-    obtain ⟨c,hc⟩ := he.issuer hr.1 _ _ iss
     have hi' := hn i
     rw [hi] at hi'
     obtain ⟨o,ho,_⟩ := Option.map_eq_some_iff.mp hi'
     have hio := Prog.ev_own hn hi ho
-    rw [Exec.asyncOp,hp.own_iff.mp hio] at hc
-    cases o <;> try contradiction
-    exact done hio (.inr (.inr (.inl ⟨_,iss⟩)))
-      (by simp [Exec.WriteOnly,Exec.Writes,Exec.acc?,hp.own_iff.mp hio])
+    exact done hio
 
 end Lachesis.Flow.Barriers
 

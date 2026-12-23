@@ -5,7 +5,7 @@ import Mathlib.Data.List.Pairwise
 /-!
 # Routing by repeated warp maximum
 
-Each lane has either one key or the four keys sorted by PCs 325–334.
+Each lane has either one key or the four keys sorted by PCs 326–335.
 The next pair of reductions sees the head keys. A winning lane shifts
 out its head, appending the reset key. When the real scores outrank the
 reset score, this removes exactly the greatest remaining key.

@@ -63,7 +63,7 @@ set_option linter.unusedSectionVars false
 
 namespace Exec
 
-variable {I : Ids} {E : Type} {X : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {X : Exec I E}
 
 /-! ## The barrier's word -/
 
@@ -129,7 +129,7 @@ theorem arr_not_wait {w p : Nat} {t t' : I.Th} {a : E} (ha : X.Arrives l q n w t
   obtain ⟨r, k, u, he⟩ := ha; obtain ⟨r', k', v, he'⟩ := hb; rw [he] at he'; simp at he'
 
 /-- One location: every event at the word accesses it alone. -/
-theorem fp_one (hw : X.BarWord l c q n wt ι) : ∀ e l', X.In e l → X.In e l' → l' = l := by
+theorem fp (hw : X.BarWord l c q n wt ι) : ∀ e l', X.In e l → X.In e l' → l' = l := by
   intro e l' h1 h2
   by_cases hi : X.IsInit e
   · obtain ⟨l0, v, he⟩ := hi
@@ -226,7 +226,7 @@ theorem wait_src (h : X.Admitted) (hw : X.BarWord l c q n wt ι) {p : Nat} {t : 
   obtain ⟨w, hrf⟩ := h.wf.rf_total b l hrd hbl
   refine ⟨w, hrf, fun s hs => ?_⟩
   have hans := h.blocks_answers hbe (by simp [Op.blocks])
-  have hrv : X.rv b = X.wv w := h.rv_one hw.fp_one hrf (by simp [hs, Val.obj])
+  have hrv : X.rv b = X.wv w := h.rv_one hw.fp hrf (by simp [hs, Val.obj])
   have hrv0 : X.rv b = v := by simp [Exec.rv, hbe, Op.rv?, Exec.acc?]
   simp only [Exec.acc?, hbe, Option.map_some, Option.getD_some, Op.answers, beq_iff_eq, Op.mapR] at hans
   rw [← hrv0, hrv, hs] at hans
@@ -343,7 +343,7 @@ theorem inv (h : X.Admitted) (hw : X.BarWord l c q n wt ι) : ∀ t a, X.Arrives
   rcases hw.writes hww hlw with hwi | ⟨tw, hwa⟩
   · -- `a` reads the initial value: no arrival is coherence-before it
     have hrv : X.rv a = .bar ⟨[], 0, (0, none), 0⟩ := by
-      rw [h.rv_one hw.fp_one hrf (by simp [hw.init w hwi hlw, Val.obj]), hw.init w hwi hlw]
+      rw [h.rv_one hw.fp hrf (by simp [hw.init w hwi hlw, Val.obj]), hw.init w hwi hlw]
     have hnone : ∀ t' b, X.Arrives l q n (wt t') t' b → ¬X.co b a := by
       intro t' b hb hco
       obtain ⟨-, hbw, hbl, hbi⟩ := arr_ev hb
@@ -363,7 +363,7 @@ theorem inv (h : X.Admitted) (hw : X.BarWord l c q n wt ι) : ∀ t a, X.Arrives
     obtain ⟨sw, hsw, hphw, hsumw, hcw, hviw, hloww⟩ := IH tw w hwa hcowa
     have hout := hw.out h hwa ⟨sw, hsw, hphw, hsumw, hcw, hviw, hloww⟩
     have hrvw : ∀ s, X.wv w = .bar s → X.rv a = .bar s := fun s hs => by
-      rw [h.rv_one hw.fp_one hrf (by simp [hs, Val.obj]), hs]
+      rw [h.rv_one hw.fp hrf (by simp [hs, Val.obj]), hs]
     have hvi : ∀ t' b, X.Arrives l q n (wt t') t' b → X.co b a → (X.wv b).phase ≤ (X.wv w).phase := by
       intro t' b hb hco
       rcases hbtw t' b hb hco with rfl | h1
@@ -447,7 +447,7 @@ theorem rv_bar (h : X.Admitted) (hw : X.BarWord l c q n wt ι) {b : E} (hb : X.R
   obtain ⟨w, hrf⟩ := h.wf.rf_total b l hb hl
   obtain ⟨hww, -, hlw, -⟩ := h.wf.rf_wf w l b hrf
   obtain ⟨s, hs, hc⟩ := hw.wv_bar h hww hlw
-  exact ⟨s, by rw [h.rv_one hw.fp_one hrf (by simp [hs, Val.obj]), hs], hc⟩
+  exact ⟨s, by rw [h.rv_one hw.fp hrf (by simp [hs, Val.obj]), hs], hc⟩
 
 /-- **The phase a thread's `m`-th barrier joins** is `m`. -/
 theorem phase (h : X.Admitted) (hw : X.BarWord l c q n wt ι) {t : I.Th} {a : E} (ha : X.Arrives l q n (wt t) t a) :
@@ -618,7 +618,7 @@ theorem no_race (h : X.Admitted) (hR : X.Rounds W Q N wt ι ρ)
     (hrule : ∀ a b t t' r r' k k' y y', X.ev a = .own t r k y → X.ev b = .own t' r' k' y' → t ≠ t' → X.IsMemOp a →
       X.IsMemOp b → X.Overlap a b → (X.Writes a ∨ X.Writes b) → X.OffWords W a → X.OffWords W b →
       X.AtomicWith a b ∨ (X.cta t = X.cta t' ∧ ρ a ≠ ρ b)) : ¬X.Race := by
-  rintro ⟨l, a, b, hwr, mb, ia, ib, la, lb, hu, hat, hab, hba⟩
+  rintro ⟨l, a, b, hwr, mb, ia, ib, la, lb, hu, hat, hab, hba, -⟩
   have hne := Exec.ne_of_conflict ia hu hat
   have ma : X.IsMemOp a := .inr hwr
   by_cases hoa : X.OffWords W a
@@ -637,11 +637,11 @@ theorem no_race (h : X.Admitted) (hR : X.Rounds W Q N wt ι ρ)
           · exact hba (hR.cause h hb ha mb ma hob hoa hc.symm hlt)
     · simp only [OffWords, not_forall, not_not] at hob
       obtain ⟨c, hbw⟩ := hob
-      obtain rfl := (hR.word c).fp_one b l hbw lb
+      obtain rfl := (hR.word c).fp b l hbw lb
       exact hat ((hR.word c).atomic la hbw ia ib)
   · simp only [OffWords, not_forall, not_not] at hoa
     obtain ⟨c, haw⟩ := hoa
-    obtain rfl := (hR.word c).fp_one a l haw la
+    obtain rfl := (hR.word c).fp a l haw la
     exact hat ((hR.word c).atomic haw lb ia ib)
 
 end Rounds
@@ -890,18 +890,26 @@ theorem Counted.last {l : I.Loc} (hC : X.Counted l) (hp : X.RestrictsTo D H) (hH
     congr 1
     omega
 
+/-- A counted wait answers once enough of the arrivals are done.
+Other arrivals in the execution can still be pending. -/
+theorem Counted.enough {l : I.Loc} (hC : X.Counted l) (hp : X.RestrictsTo D H) (hH : H.Admitted) {w0 : E}
+    (hw0 : X.IsInit w0) (hl0 : X.In w0 l) (hD0 : D w0) {A : Finset E} (hA : ∀ a, a ∈ A ↔ X.Arrival l a ∧ D a)
+    {b : E} {t : I.Th} {r : I.Rec} {k n : Nat} {s : Strength Rd} {v : Val}
+    (hbe : X.ev b = .own t r k (.acc ⟨[l], .read s (.wait (.reached n)) v⟩)) (hle : n ≤ A.card) : X.AnswersLast H b := by
+  obtain ⟨⟨wl, hwl1, hwl2, hwl3⟩, hval⟩ := hC.last hp hH hw0 hl0 hD0 hA
+  refine ⟨.arrived A.card, rfl, ⟨wl, l, by simp [Exec.In, Exec.fp, hbe, Ev.fp], hwl1, hwl2, hwl3⟩,
+    fun w' l' hbl' hw'1 hw'2 hw'3 => ?_, by simp [Exec.grant?, Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval, hle]⟩
+  obtain rfl : l' = l := by simpa [Exec.In, Exec.fp, hbe, Ev.fp] using hbl'
+  exact hval w' hw'1 hw'2 hw'3
+
 /-- **A wait at a counted word whose arrivals are all done answers** on its last write in the execution `H` of the done
 events: that write counts every arrival (`Counted.last`), at least the count the wait waits for. -/
 theorem Counted.answer {l : I.Loc} (hC : X.Counted l) (hp : X.RestrictsTo D H) (hH : H.Admitted) {w0 : E}
     (hw0 : X.IsInit w0) (hl0 : X.In w0 l) (hD0 : D w0) {A : Finset E} (hA : ∀ a, a ∈ A ↔ X.Arrival l a)
     (hall : ∀ a ∈ A, D a) {b : E} {t : I.Th} {r : I.Rec} {k n : Nat} {s : Strength Rd} {v : Val}
     (hbe : X.ev b = .own t r k (.acc ⟨[l], .read s (.wait (.reached n)) v⟩)) (hle : n ≤ A.card) : X.AnswersLast H b := by
-  obtain ⟨⟨wl, hwl1, hwl2, hwl3⟩, hval⟩ := hC.last hp hH hw0 hl0 hD0 (A := A)
-    fun a => ⟨fun h => ⟨(hA a).1 h, hall a h⟩, fun h => (hA a).2 h.1⟩
-  refine ⟨.arrived A.card, rfl, ⟨wl, l, by simp [Exec.In, Exec.fp, hbe, Ev.fp], hwl1, hwl2, hwl3⟩,
-    fun w' l' hbl' hw'1 hw'2 hw'3 => ?_, by simp [Exec.grant?, Exec.acc?, hbe, Op.withVal, Op.answers, Cond.eval, hle]⟩
-  obtain rfl : l' = l := by simpa [Exec.In, Exec.fp, hbe, Ev.fp] using hbl'
-  exact hval w' hw'1 hw'2 hw'3
+  exact hC.enough hp hH hw0 hl0 hD0 (A := A)
+    (fun a => ⟨fun h => ⟨(hA a).1 h, hall a h⟩, fun h => (hA a).2 h.1⟩) hbe hle
 
 /-- **A wait at a barrier word for its arrival's phase answers** at a stall (`Exec.HangAt`) where each thread of the
 CTA has a done arrival of that phase's index, on the word's last write in the stall's execution `H`: the word's done
@@ -914,7 +922,9 @@ theorem BarWord.answer [Fintype I.Th] (hh : X.HangAt D) (hpo : ∀ a b e, X.po a
     (hb : X.WaitsAt D b) (ha : X.Arrives l q n (wt t) t a) (hbw : X.WaitsOn l (X.rv a).phase t b) (hab : X.po a b)
     (hall : ∀ t', X.cta t' = c → ∃ a', X.Arrives l q n (wt t') t' a' ∧ ι a' = ι a ∧ D a') : X.AnswersLast H b := by
   classical
-  obtain ⟨hDi, hDc, -, hDt, -⟩ := hh
+  have hDi := hh.1
+  have hDc := hh.before hpo
+  have hDt := hh.held
   obtain ⟨r, k, v0, hbe⟩ := hbw
   have hbl : X.In b l := by simp [Exec.In, Exec.fp, hbe, Ev.fp]
   obtain ⟨t0, ht0, -⟩ := hw.acc b hbl (not_init_own hbe)
@@ -924,8 +934,7 @@ theorem BarWord.answer [Fintype I.Th] (hh : X.HangAt D) (hpo : ∀ a b e, X.po a
     obtain ⟨b', hb', hb'x⟩ := hDt x ⟨_, _, _, _, hxe⟩ hx
     have hb'a : X.po b' a := hb'x.elim (fun e => e ▸ hxa) fun h => hpo _ _ _ h hxa
     obtain ⟨ta, ra, ka, ya, -, hae, hobj, hsc⟩ := hw.ev_cases hal hai
-    exact hb'.1 (hDc b' a hDa (.inl ⟨.inl hb'.2.1, hb'a, .inr ⟨.inr (.inl (by simp [Exec.obj, hae, hobj, Exec.acc?])),
-      .inr (.inr (by simp [Exec.strong, Exec.scope?, hae, hsc, Exec.acc?]))⟩⟩))
+    exact hb'.1 (hDc b' a hDa hb'a)
   have hph : (X.rv a).phase = ι a := by
     rw [← hp.rv ⟨a, hb.2.2 a hab⟩]; exact hH'.phase hH (hp.arrives.2 ha)
   rw [hph] at hbe
@@ -998,7 +1007,7 @@ theorem AnswersLast.not_blocked {D : E → Prop} {H : Exec I {e // D e}} {b : E}
 /-- **No stall at `D` where a least-ranked waiting event answers**: where at the events done `D` (`Exec.HangAt`) and in
 every execution `H` of them a waiting event of least rank `rk` answers on its word's last write (`AnswersLast`), no run
 stops for good at `D`, admitted or not: that event is an access, which waits only for its thread's earlier events, all
-done (`Exec.Enables`: a unit's or a report's arms are a unit's events or a completion's). The kernel's part is the waiting event of least rank: its word's
+done (`Exec.WaitsAt`). The kernel's part is the waiting event of least rank: its word's
 arrivals are done (a counted word's, `no_hang_at`; a ring's, `Ring.no_hang_full`), which it shows of the stall's own
 `D` (`Prog.Hangs`: each thread whose events are all done has exited). -/
 theorem no_hang_least (rk : E → Nat) {D : E → Prop}
@@ -1006,12 +1015,14 @@ theorem no_hang_least (rk : E → Nat) {D : E → Prop}
       ∀ b, X.WaitsAt D b → (∀ b', X.WaitsAt D b' → rk b ≤ rk b') → X.AnswersLast H b) :
     ¬X.HangAt D := by
   classical
-  rintro ⟨-, -, -, hDt, ⟨e0, he0, hne0⟩, -, H, hperf, hHadm, hwait⟩
+  intro hh
+  have hDt := hh.held
+  obtain ⟨-, -, -, ⟨e0, he0, hne0⟩, -, H, hperf, hHadm, hwait⟩ := hh
   obtain ⟨b0, hb0, -⟩ := hDt e0 he0 hne0
   have hex : ∃ m b, X.WaitsAt D b ∧ rk b = m := ⟨_, b0, hb0, rfl⟩
   obtain ⟨b, hb, hm⟩ := Nat.find_spec hex
   have hmin : ∀ b', X.WaitsAt D b' → rk b ≤ rk b' := fun b' hb' => hm ▸ Nat.find_min' hex ⟨b', hb', rfl⟩
-  exact (hans H hperf hHadm b hb hmin).not_blocked (hwait b hb)
+  exact (hans H hperf hHadm b hb hmin).not_blocked (hwait b hb trivial)
 
 /-- **No stall where a least-ranked wait is ranked on what it waits for**: in an execution with a transitive program
 order, at events done `D` where every waiting event of least rank waits at a counted word for no more than the
@@ -1034,7 +1045,8 @@ theorem no_hang_at [Fintype I.Th] (rk : E → Nat)
     ¬X.HangAt D := by
   classical
   intro hh
-  obtain ⟨hDi, hDc, -, hDt, -⟩ := id hh
+  have hDi := hh.1
+  have hDt := hh.held
   refine no_hang_least rk (fun H hperf hHadm b hb hmin => ?_) hh
   -- an arrival before which its thread blocks only at a lower rank is done
   have hdone : ∀ a, X.IsThread a → ¬X.blocks a → (∀ b', X.blocks b' → X.po b' a → rk b' < rk b) → D a := by

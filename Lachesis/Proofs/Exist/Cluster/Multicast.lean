@@ -61,14 +61,14 @@ private theorem neighboring {n w span sh : Nat} (hn : 0 < n)
   rw [Nat.succ_mul] at up
   omega
 
-private theorem elements {n w sh count : Nat} {m : Tmap} (ok : m.Ok)
-    (hn : 0 < n) (bound : w ≤ 16) :
+private theorem elements {n k w sh count : Nat} {m : Tmap} (ok : m.Ok)
+    (hn : 0 < n) (hk : k ≤ w) (bound : w ≤ 16) :
     let addr := fun i b => sh + i / n * max (n*w) m.span + i % n * w + b
     let sw := fun z => z ^^^ z / 128 % (m.span / m.atom) * m.atom
-    (∀ i < count, ∀ b < w, sharedBase ≤ sw (addr i b) % PTX.ctaSharedWindow) →
-      ∀ i < count, ∀ b < w,
+    (∀ i < count, ∀ b < k, sharedBase ≤ sw (addr i b) % PTX.ctaSharedWindow) →
+      ∀ i < count, ∀ b < k,
         sw (addr i b) / PTX.ctaSharedWindow = sw (addr 0 0) / PTX.ctaSharedWindow := by
-  rcases Nat.eq_zero_or_pos w with rfl | hw
+  rcases Nat.eq_zero_or_pos k with rfl | hw
   · intro _ _ _ _ _ _ hb
     exact absurd hb (Nat.not_lt_zero _)
   intro addr sw valid
@@ -99,7 +99,7 @@ private theorem tile_window {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Op
     (h : m.bytes cs sh = some ps) (low : ∀ p ∈ ps, sharedBase ≤ p.2 % PTX.ctaSharedWindow) :
     ∃ q, ∀ p ∈ ps, p.2 / PTX.ctaSharedWindow = q := by
   simp only [Tmap.bytes,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
-  obtain ⟨a,ha,u,hg,rfl⟩ := h
+  obtain ⟨a,ha,-,-,u,hg,rfl⟩ := h
   simp only [Tmap.pitch_head ha] at low ⊢
   have ⟨ok,_,_⟩ := (Option.guard_eq_some' u).mp hg
   let n (b : Axis) := (b.box + b.step - 1) / b.step
@@ -110,7 +110,8 @@ private theorem tile_window {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Op
     rw [ha] at hs
     simp only [Option.any_some,decide_eq_true_eq] at hs
     simpa [n,hs.1] using pos
-  have same := elements (count := qs.length) (sh := sh) ok hn (hm a ha)
+  have same := elements (count := qs.length) (sh := sh) ok hn
+    (Nat.le_add_right a.stride m.pad) (by have := hm a ha; have := ok.padding ha; omega)
   dsimp only at same
   have all := same (by
     intro i hi b hb
@@ -126,10 +127,10 @@ private theorem tile_window {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Op
     b (List.mem_range.mp hb)
 
 private theorem rows_window {m : Tmap} {ps : List (List Int)} {sh : Nat} {out : List (Option Nat × Nat)}
-    (hm : ∀ a, m.axes.head? = some a → a.stride ≤ 16)
+    (hm : ∀ a, m.axes.head? = some a → a.stride ≤ 16) (h1 : ∀ b ∈ m.axes.tail, b.box = 1)
     (h : m.rows ps sh = some out) (low : ∀ p ∈ out, sharedBase ≤ p.2 % PTX.ctaSharedWindow) :
     ∃ q, ∀ p ∈ out, p.2 / PTX.ctaSharedWindow = q := by
-  rcases rows_shared h with rfl | ⟨a,ha,ok,he⟩
+  rcases rows_shared h1 h with rfl | ⟨a,ha,ok,he⟩
   · exact ⟨0, by simp⟩
   have pos : 0 < a.box := (of_decide_eq_true (List.all_eq_true.mp ok.2.1 a (List.mem_of_head? ha))).2
   have hn : 0 < (a.box + a.step - 1) / a.step := by
@@ -140,7 +141,8 @@ private theorem rows_window {m : Tmap} {ps : List (List Int)} {sh : Nat} {out : 
   have mem (p) (hp : p ∈ out) : p.2 ∈ out.map Prod.snd := List.mem_map_of_mem hp
   have back (z) (hz : z ∈ out.map Prod.snd) := List.mem_map.mp hz
   rw [he] at mem back
-  have same := elements (count := ps.length * ((a.box + a.step - 1) / a.step)) (sh := sh) ok hn (hm a ha)
+  have same := elements (count := ps.length * ((a.box + a.step - 1) / a.step)) (sh := sh) ok hn
+    (Nat.le_add_right a.stride m.pad) (by have := hm a ha; have := ok.padding ha; omega)
   dsimp only at same
   have all := same (by
     intro i hi b hb
@@ -173,21 +175,22 @@ private theorem window (geo : Frame ℓ d)
     intro p hp
     obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hp
     exact walk (f := fun i => dst+i) ok (by intros; omega) i (List.mem_range.mp hi)
-  | tile cs =>
+  | tile bs =>
     simp only [Env.copies,ite_true,Option.bind_eq_bind,Option.bind_eq_some_iff] at hc
-    obtain ⟨cs,_,m,hmap,_,_,_,_,h⟩ := hc
+    obtain ⟨bs',_,m,hmap,u,hg,_,_,h⟩ := hc
     change ℓ.maps.lookup a = some m at hmap
-    exact tile_window (geo.elements _ (lookup_mem hmap)) h low
-  | gather x ys =>
-    simp only [Env.copies,Option.bind_eq_bind,Option.bind_eq_some_iff] at hc
-    obtain ⟨_,_,_,_,m,hmap,_,_,h⟩ := hc
-    change ℓ.maps.lookup a = some m at hmap
-    exact rows_window (geo.elements _ (lookup_mem hmap)) h low
+    rcases ((Option.guard_eq_some' u).mp hg).2.2 with l | ⟨_,l⟩
+    · obtain ⟨cs,rfl⟩ := List.length_eq_one_iff.mp l
+      have one : m.rows [cs] dst = m.bytes cs dst := by cases hb : m.bytes cs dst <;> simp [Tmap.rows,hb]
+      rw [one] at h
+      exact tile_window (geo.elements _ (lookup_mem hmap)) h low
+    exact rows_window (geo.elements _ (lookup_mem hmap)) (by simpa using l) h low
   | im2col cs os =>
     simp only [Env.copies,ite_true,Option.bind_eq_bind,Option.bind_eq_some_iff] at hc
-    obtain ⟨_,_,_,_,m,hmap,_,_,_,_,_,_,h⟩ := hc
+    obtain ⟨_,_,_,_,m,hmap,_,_,v,hg,_,_,h⟩ := hc
     change ℓ.maps.lookup a = some m at hmap
-    exact rows_window (geo.elements _ (lookup_mem hmap)) h low
+    have hi := ((Option.guard_eq_some' v).mp hg).2.1
+    exact rows_window (geo.elements _ (lookup_mem hmap)) (by simp only [Im2col.Ok] at hi; simpa using hi.2.2.2.2.2) h low
 
 private theorem mapped_at {α β : Type} {xs : List α} {ys : List β} {f : α → Option β}
     (ok : xs.mapM f = some ys) {x} (hx : x ∈ xs) : ∃ y, f x = some y := by

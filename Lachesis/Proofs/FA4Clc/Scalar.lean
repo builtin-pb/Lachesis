@@ -97,8 +97,8 @@ private theorem cell {x m width : Nat} {cs : List Loc}
     exact ⟨_,_,_,rfl⟩
   contradiction
 
-private theorem grant {i j x : Nat} {y : Access Loc Empty .thread}
-    (stages : GrantStages ((ℓ.prog d).env t) s t.1 r x
+private theorem grant {i j x m : Nat} {y : Access Loc Empty .thread}
+    (stages : GrantStages ((ℓ.prog d).env t) s t.1 r x m
       (GrantSlot.span "__dynamic_shmem__0" t.1 280))
     (slot : (r.own[i]?).bind (·[j]?) = some (.acc y)) (mem : l ∈ y.fp) :
     groupStorage l ∨ ∃ c row col, l = .cell c row col := by

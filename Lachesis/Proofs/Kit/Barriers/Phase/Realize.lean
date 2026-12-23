@@ -12,7 +12,7 @@ from the projection on one role, including a change of elected lane.
 
 namespace Lachesis.Exec.Protocol
 
-variable {I : Ids} {W A E : Type} {G : Exec I E} {mode : W → Mode}
+variable {I : Ids} [I.One] {W A E : Type} {G : Exec I E} {mode : W → Mode}
   {T : List (Stamp W A)} {x y q : Stamp W A} {a b : E}
 
 /-- Actual events at the positions designated by the role projections.
@@ -138,8 +138,8 @@ theorem floor (ha : G.Admitted) (hx : x ∈ T) (hw : x.waits) (he : f.wait x b)
   obtain ⟨_,_,_,_,_,_,he₁⟩ := har
   obtain ⟨_,_,_,_,_,_,he₂⟩ := ordinary hx hw he rfl
   have hp := (CausalPo.ordinary hpo (by simp [tcgen05,he₁]) (by simp [tcgen05,he₂])).base
-  exact ⟨a,ha',.inr (.inl ⟨r,ho,ha.base_ne hp,.inl
-    ⟨hp.reach,(proxy_own he₁).trans (proxy_own he₂).symm,.inl (proxy_own he₁)⟩⟩)⟩
+  exact ⟨a,ha',.inr (.inl ⟨r,ho,hp.reach.one_proxy (ha.base_ne hp)
+    ((proxy_own he₁).trans (proxy_own he₂).symm) (.inl (proxy_own he₁))⟩)⟩
 
 private theorem build {U : Type} (key : U → W)
     (home : ∀ i, (f.plan mode T).Active (key i) → ∃ z, (f.plan mode T).Word G (key i) z)
@@ -251,7 +251,7 @@ instance, including writes by all other instances.
 
 namespace Lachesis.Exec.Protocol
 
-variable {I : Ids} {E W J : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E W J : Type} {G : Exec I E}
 
 def Plan.family (p : J → Plan W E) : Plan (J × W) E where
   mode w := (p w.1).mode w.2
@@ -315,7 +315,7 @@ A least wait per role and a least packet among these waits suffice.
 
 namespace Lachesis.Exec.Protocol.Layout
 
-variable {I : Ids} {W A E : Type} {G : Exec I E} {D : E → Prop}
+variable {I : Ids} [I.One] {W A E : Type} {G : Exec I E} {D : E → Prop}
   {H : Exec I {e // D e}} {f : Layout W A {e // D e}}
   {mode : W → Mode} {T : List (Stamp W A)} {q : Stamp W A}
   {b : E}
@@ -361,7 +361,7 @@ end Lachesis.Exec.Protocol.Layout
 
 namespace Lachesis.Exec.Protocol.Layout
 
-variable {I : Ids} {W R E : Type} {G : Exec I E} {mode : W → Mode}
+variable {I : Ids} [I.One] {W R E : Type} {G : Exec I E} {mode : W → Mode}
   {T : List (Stamp W R)} {x : Stamp W R} {k n : Nat} {a q : E} {w : W}
   {f : Layout W R E}
 

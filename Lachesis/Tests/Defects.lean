@@ -16,18 +16,23 @@ Each item checked against its source and decided in Lean through the checker (`C
   PTX releases, and the H200 does, T1051), `nonexited_holds` (a hang); the rest of the rule on both sides in
   `Ends.lean`.
 * **The time order from a barrier arrival to its wait**: the wait reads the barrier's word its arrivals write
-  (`Model.lean`'s `WaitRf`), so the three-thread deadlock (t0: `bar.sync 0; st x`; t1: spins on y, then `bar.sync 0`;
+  (`Model.lean`'s `Dep`), so the three-thread deadlock (t0: `bar.sync 0; st x`; t1: spins on y, then `bar.sync 0`;
   t2 in another CTA: spins on x, then stores y; S:26712–26716) hangs and never completes, with the store after the
   barrier plain or relaxed: `deadlock_plain`, `deadlock_relaxed`.
 * **The mutual relaxed spin** (each thread spins with relaxed loads until the other's later store): with relaxed
   stores a hang that never completes (`spin_relaxed`); with plain stores both may complete, racing (`spin_plain`):
-  a relaxed spin holds only strong later writes (`Enables`), as ptxas issues a plain store before such a loop's exit
-  (T1201, `hardware/ledger/orders.md` qy10).
+  of the later writes to other memory a relaxed spin holds only the strong ones (`Enables`), as ptxas issues a plain
+  store before such a loop's exit (T1201, `hardware/ledger/orders.md` qy10).
+* **A relaxed spin and its thread's later plain store to the word it reads** (S:7569–7574): the spin holds it, as it
+  overlaps what the spin reads, so three threads cannot relay the store back to the spin it follows
+  (`spin_own_relay`, No Thin Air, S:7472–7477; unheld, the relay is admitted, racing). Nor does the store keep the spin
+  from ending: nothing past a wait is done where a thread stops for good (`Exec.HangAt`), so clearing one byte of the
+  word once it is set does not hang (`spin_clears_byte`).
 * **What a non-acquiring wait loop orders** (T1201): a relaxed `try_wait` loop does not order a later plain store (the
   other thread reads it before its arrival completes the phase: `relaxed_wait_plain`); an acquiring loop does
   (`acquire_wait_plain`, the outcome not found). A later relaxed store is not ordered either through the arrival's
   release alone (`relaxed_wait_relaxed`: no acquire pattern meets it).
-* **A polling loop's test** (`Cond.cmp`; S:15697–15784, S:26343–26353): the predicate after the loop is the test's
+* **A polling loop's test** (`Cond.exits`; S:15697–15784, S:26343–26353): the predicate after the loop is the test's
   result on the value that left. With `@p bra` the loop leaves when `setp.eq … 0` is false, so `selp` reads `p` as 0
   (`spin_pred_pos`: out = 1 forbidden); with `@!p bra`, when `setp.ne … 0` is true, read as 1 (`spin_pred_neg`: out =
   2 forbidden). A signed test (`setp.lt.s32 … 0`) keeps looping on 0xFFFFFFFF, -1, so the loop leaves only on the
@@ -41,11 +46,11 @@ Each item checked against its source and decided in Lean through the checker (`C
   reading them is a fault (`Exec.ReadsLeftover`), and a read of them returns some number (`Exec.Returns`). `atom.exch`
   writes its operand on every number (S:27538), so a spin after the barrier reads it and the outcome is admitted
   (`exch_leftover`, the litmus file `admission/atom-exch-shared-then-bar-sync-spin-sees-written-value`). A spin whose
-  test compares the value read with itself (`%r1 == %r1`, `admission/spin-shared-leftover-tautology-exits`) is refused:
-  a polling loop's test is one `setp` of the value read against another operand (`Cond.cmp`, `tautology_refused`).
+  test compares the value read with itself (`%r1 == %r1`, `admission/spin-shared-leftover-tautology-exits`) never
+  repeats and has no step (`tautology_undefined`).
   The checker holds such a read as `.leftover` (`Check.onLeftover`): its `exch` writes its operand (`Check.wvOf`), and a
   spin's exit holds, or fails in its stall test, where some number meets, or fails, its test (`Check.someAnswers`): a
-  spin whose exit `r >= 0` (unsigned) holds of every number leaves and does not hang (`spin_leftover_every`,
+  spin whose exit `r >= 0` (unsigned) holds of every number never repeats and has no step (`spin_leftover_every`,
   `admission/spin-leftover-exit-holds-of-every-value`; before: `bad [leftover, hang]`), one whose exit `r < 0` holds of
   none hangs and never stores (`spin_leftover_none`, `admission/spin-leftover-exit-holds-of-no-value`; before: its exit
   held and the outcome was admitted). A reading where a read of leftover contents returns `.leftover`, on which no data
@@ -55,9 +60,10 @@ Each item checked against its source and decided in Lean through the checker (`C
   the search ended, its absence only a search that searched everything (`Runner.outcomeOpen`, `programOpen`), so an
   open part reads "no fault found" or "outcome not found", never "clean" or "forbidden", and is undecided where the
   mark reads it. Decided as `evtchk` runs a file (`Runner.runOf`, `Runner.reportOf`), with its bounds and `--full`:
-  `--full` runs the stall searches, so it finds the hang an outcome-only file's default run does not look for where a
-  run completes (`full_search_hang`'s `someHang`); with no complete run found (`Found.unrun`) neither `clean` nor
-  `forbidden` is decided, and the default run looks for a hang, the reason it takes (`fullHang`; `freeStores`, whose
+  a `forbidden` outcome is searched through the stall searches too, whose regrowths may be alone in reaching it
+  (`regrown_outcome_found`), so the default run finds the hang beside a complete run (`full_search_hang`'s `someHang`);
+  with no complete run found (`Found.unrun`) neither `clean` nor
+  `forbidden` is decided, and the default run looks for a hang, the reason it takes (`fullHang`; `manyWaits`, whose
   stall search is undecided: outcome not found;, finding 9: `clean, outcome forbidden, execs 0` where the program hangs); a program bound ends the search of programs,
   not the stall searches of those judged
   (`bound_keeps_stall`; the default run finds the hang in the first program's regrowth, before a second is grown, so
@@ -82,7 +88,7 @@ rests on the choices proposed (`choices`, `Search.lean`): a state where none giv
 valid, which holds where every step fails whatever its choice (an address reaching nothing, a never-written register),
 the stuck states the layer has; `forbids` and a missing fault mean none found by a bounded search.
 
-Each verdict but `exch_leftover`'s, `tautology_refused`'s, the four loop tests' and `checked_witness_settles_unseen`'s (new), `exit_holds`'s (D-EX), and `full_search_hang`'s and `stall_undecided_open`'s (no complete run found) is the one a check gave (no change of meaning, our choice 7, December 9).
+Each verdict but `exch_leftover`'s, `tautology_undefined`'s, the four loop tests', `spin_clears_byte`'s, `spin_own_relay`'s and `checked_witness_settles_unseen`'s (new), `exit_holds`'s (D-EX), and `full_search_hang`'s and `stall_undecided_open`'s (no complete run found) is the one a check gave (no change of meaning, our choice 7, December 9).
 -/
 
 namespace Lachesis.Defects
@@ -106,6 +112,22 @@ def spinRelaxed : String :=
 
 def spinPlain : String :=
   "name mutual relaxed spin, plain stores: each thread spins with relaxed loads until the other's later store\nstatus question\nexpect unseen\ngrid 2\ndecl .global .u32 x;\ndecl .global .u32 y;\nthread 0 0\n  L0:\n  ld.relaxed.gpu.global.u32 %r0, [y];\n  setp.ne.u32 %p0, %r0, 1;\n  @%p0 bra L0;\n  st.global.u32 [x], 1;\nthread 1 0\n  L1:\n  ld.relaxed.gpu.global.u32 %r1, [x];\n  setp.ne.u32 %p1, %r1, 1;\n  @%p1 bra L1;\n  st.global.u32 [y], 1;\nfinal x = 1\nfinal y = 1\n"
+
+/-- `litmus/queries/poll-then-own-weak-store-to-part-of-polled-word-clean`. -/
+def spinClearsByte : String :=
+  "name a spin until a word is set, then a plain store clearing its second byte\nexpect unseen\ngrid 2\n" ++
+    "decl .global .u32 f;\nthread 0 0\n  fence.release.gpu;\n  st.relaxed.gpu.global.u32 [f], 256;\nthread 1 0\n  P:\n" ++
+    "  ld.relaxed.gpu.global.u32 %r0, [f];\n  setp.eq.u32 %p0, %r0, 0;\n  @%p0 bra P;\n  fence.acquire.gpu;\n" ++
+    "  mov.u32 %r1, 0;\n  st.global.u8 [f+1], %r1;\nfinal f = 0\n"
+
+/-- Thread 1 spins on `f = 2` and then stores `f = 1`, plain; thread 0 passes 1 on to `g`, and thread 2 `g` to `f = 2`. -/
+def spinOwnRelay : String :=
+  "name a spin ended only by a relay of its thread's later plain store to the word\nexpect unseen\ngrid 3\n" ++
+    "decl .global .u32 f;\ndecl .global .u32 g;\nthread 0 0\n  L:\n  ld.relaxed.gpu.global.u32 %r0, [f];\n" ++
+    "  setp.ne.u32 %p0, %r0, 1;\n  @%p0 bra L;\n  st.relaxed.gpu.global.u32 [g], 1;\nthread 1 0\n  P:\n" ++
+    "  ld.relaxed.gpu.global.u32 %r0, [f];\n  setp.ne.u32 %p0, %r0, 2;\n  @%p0 bra P;\n  st.global.u32 [f], 1;\n" ++
+    "thread 2 0\n  Q:\n  ld.relaxed.gpu.global.u32 %r0, [g];\n  setp.ne.u32 %p0, %r0, 1;\n  @%p0 bra Q;\n" ++
+    "  st.relaxed.gpu.global.u32 [f], 2;\nfinal g = 1\n"
 
 def relaxedWaitPlain : String :=
   "name a relaxed try_wait loop, then a plain store that the other thread's load reads before its arrival completes the phase\nstatus question (T1201: ptxas issues a plain store before a relaxed loop's exit)\nexpect unseen\nblock 64\nlocal .shared .b64 bar;\ndecl .global .u32 x;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  bar.sync 0;\n  LW:\n  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  st.global.u32 [x], 1;\nthread 0 32\n  bar.sync 0;\n  ld.relaxed.gpu.global.u32 %r1, [x];\n  mbarrier.arrive.release.cta.shared::cta.b64 %rd1, [bar];\nreads 1 1\n"
@@ -175,6 +197,17 @@ def someHang : String :=
     "thread 0 32\n  ld.relaxed.gpu.global.u32 %r1, [y];\n  setp.eq.u32 %p1, %r1, 0;\n" ++
     "  @%p1 st.relaxed.gpu.global.u32 [flag], 1;\nthread 0 64\n  st.relaxed.gpu.global.u32 [y], 1;\nfinal flag = 2\n"
 
+/-- Thread 0 sets a flag only where it reads both of thread 1's, and thread 1 then polls it: a run where it read both
+completes, every other hangs, and the search reaches the first only by regrowing a stall of another
+(`Found.unwalked`). -/
+def onlyRegrown : String :=
+  "name the one run that completes is found from a stall\nexpect forbidden\ngrid 2\ndecl .global .u32 a;\n" ++
+    "decl .global .u32 b;\ndecl .global .u32 f;\nthread 0 0\n  ld.acquire.gpu.global.u32 %r0, [a];\n" ++
+    "  setp.eq.u32 %p0, %r0, 0;\n  @%p0 bra E;\n  ld.acquire.gpu.global.u32 %r1, [b];\n  setp.eq.u32 %p0, %r1, 0;\n" ++
+    "  @%p0 bra E;\n  st.release.gpu.global.u32 [f], 1;\n  E:\n  ret;\nthread 1 0\n  st.release.gpu.global.u32 [a], 1;\n" ++
+    "  st.release.gpu.global.u32 [b], 1;\n  L:\n  ld.acquire.gpu.global.u32 %r2, [f];\n  setp.eq.u32 %p1, %r2, 0;\n" ++
+    "  @%p1 bra L;\n"
+
 /--: thread 0 polls a flag that stays 0; thread 1's read gives it two runs,
 so two programs. -/
 def deferredStall : String :=
@@ -203,19 +236,27 @@ def threeSteps : String :=
   "name three steps\nexpect allowed\ndecl .global .u32 x;\nthread 0 0\n  st.global.u32 [x], 1;\n  st.global.u32 [x], 2;\n" ++
     "  st.global.u32 [x], 3;\nfinal x = 3\n"
 
-/-- A relaxed poll of a flag that stays 0, then fifteen plain stores it does not hold (`Enables`): a stall leaving more
-than fourteen events free, which the stall search does not decide (`Prog.stalls`). -/
-def freeStores : String :=
-  "name fifteen free stores\nexpect bad\ndecl .global .u32 flag;\ndecl .global .u32 x[15];\nthread 0 0\n  POLL:\n" ++
-    "  ld.relaxed.gpu.global.u32 %r0, [flag];\n  setp.eq.u32 %p0, %r0, 0;\n  @%p0 bra POLL;\n" ++
-    String.join ((List.range 15).map fun i => s!"  st.global.u32 [x+{4 * i}], 1;\n")
+/-- Seventeen threads each polling a flag that stays 0: more than `2 ^ 16` choices of who waits where, which the stall
+search does not decide (`Prog.stalls`). -/
+def manyWaits : String :=
+  "name seventeen polls\nexpect bad\ngrid 17\ndecl .global .u32 flag;\n" ++
+    String.join ((List.range 17).map fun i => s!"thread {i} 0\n  P{i}:\n  ld.relaxed.gpu.global.u32 %r0, [flag];\n" ++
+      s!"  setp.eq.u32 %p0, %r0, 0;\n  @%p0 bra P{i};\n")
 
 theorem full_search_hang :
     report true 400 64 someHang = some ("PASS", "bad [hang], outcome forbidden") ∧
-      report false 400 64 someHang = some ("PASS", "no fault found, outcome forbidden (stall search not run)") ∧
+      report false 400 64 someHang = some ("PASS", "bad [hang], outcome forbidden") ∧
       report true 400 64 fullHang = some ("PASS", "bad [hang], outcome forbidden") ∧
       report false 400 64 fullHang = some ("PASS", "bad [hang], outcome forbidden") := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- The default run finds under `forbidden` what the full search does; under `unseen`, whose mark reads no outcome, it
+leaves the stall searches out and says the outcome is not found, never forbidden. -/
+theorem regrown_outcome_found :
+    report false 400 64 onlyRegrown = some ("MISS", "bad [hang], outcome admitted, search stopped at the witness") ∧
+      report false 400 64 (onlyRegrown.replace "expect forbidden" "expect unseen\nprogram clean") =
+        some ("MISS", "bad [hang], outcome not found") := by
+  constructor <;> native_decide
 
 theorem bound_keeps_stall :
     report false 400 1 deferredStall = some ("PASS", "bad [hang], outcome not found, search stopped at the witness") ∧
@@ -240,7 +281,7 @@ theorem bound_counts_programs :
 
 theorem program_bound_open :
     report false 400 1 twoPrograms = some ("FAIL", "UNDECIDED no fault found, outcome not found (program bound)") ∧
-      report false 400 2 twoPrograms = some ("PASS", "no fault found, outcome forbidden (stall search not run)") := by
+      report false 400 2 twoPrograms = some ("PASS", "clean, outcome forbidden") := by
   constructor <;> native_decide
 
 theorem run_bound_open :
@@ -250,7 +291,7 @@ theorem run_bound_open :
   constructor <;> native_decide
 
 theorem stall_undecided_open :
-    report false 400 64 freeStores =
+    report false 400 64 manyWaits =
       some ("FAIL", "UNDECIDED no fault found, outcome not found (stall search undecided)") := by
   native_decide
 
@@ -296,6 +337,10 @@ theorem spin_relaxed : summary spinRelaxed = some (["hang"], false) := by native
 
 theorem spin_plain : summary spinPlain = some (["race", "hang"], true) := by native_decide
 
+theorem spin_clears_byte : summary spinClearsByte = some ([], true) := by native_decide
+
+theorem spin_own_relay : summary spinOwnRelay = some (["hang"], false) := by native_decide
+
 theorem relaxed_wait_plain : summary relaxedWaitPlain = some (["race"], true) := by native_decide
 
 theorem relaxed_wait_relaxed : summary relaxedWaitRelaxed = some ([], true) := by native_decide
@@ -308,7 +353,18 @@ theorem fault_infeasible : summary faultInfeasible = some ([], false) := by nati
 
 theorem exch_leftover : summary exchLeftover = some (["leftover"], true) := by native_decide
 
-theorem spin_leftover_every : summary spinLeftoverEvery = some (["leftover"], true) := by native_decide
+theorem spin_leftover_every : summary spinLeftoverEvery = some (["undefined"], true) := by native_decide
+
+/-- Load buffering through two loops that never repeat (`r >= 0`, unsigned): each thread stores after its loop, which
+waits for nothing, so both may read 1, as T016 saw behind a dependency on nothing. Read as waits, the loops forbid it. -/
+def neverRepeats : String :=
+  "name load buffering through loops that never repeat\nstatus PTX S:7527-7531\nexpect unseen\ngrid 2\n" ++
+  "decl .global .u32 x;\ndecl .global .u32 y;\n" ++ String.join ([("0","x","y"),("1","y","x")].map fun (c, l, s) =>
+    s!"thread {c} 0\n  L{c}:\n  ld.relaxed.gpu.global.u32 %r1, [{l}];\n  setp.ge.u32 %p1, %r1, 0;\n  @!%p1 bra L{c};\n" ++
+    s!"  st.relaxed.gpu.global.u32 [{s}], 1;\n  st.global.u32 [{l}+4], %r1;\n") |>.replace "u32 x;" "u32 x[2];" |>.replace "u32 y;" "u32 y[2];"
+    |>.append "final x+4 = 1\nfinal y+4 = 1\n"
+
+theorem never_repeats : summary neverRepeats = some (["undefined"], true) := by native_decide
 
 theorem spin_leftover_none : summary spinLeftoverNone = some (["hang"], false) := by native_decide
 
@@ -320,10 +376,7 @@ theorem spin_pred_signed : summary spinPredSigned = some ([], false) := by nativ
 
 theorem spin_signed : summary spinSigned = some (["hang"], true) := by native_decide
 
-theorem tautology_refused :
-    (match verdictOf tautologyExits with
-      | .error e => e.startsWith "refused: a polling loop whose exit is other than one setp"
-      | .ok _ => false) = true := by native_decide
+theorem tautology_undefined : summary tautologyExits = some (["undefined"], true) := by native_decide
 
 /-- The checker's coherence orders are the model's (`Check.Prog.coConsistent`, `WF.co_trans` with `co_irrefl`): three
 writers whose keys overlap pairwise (three MMAs' masked rows over cells {0, 1}, {1, 2}, {0, 2}) ordered in a cycle are
@@ -345,6 +398,8 @@ theorem co_consistent : Check.Prog.coConsistent [[1, 2], [2, 3], [3, 1]] = false
 #print axioms deadlock_relaxed
 #print axioms spin_relaxed
 #print axioms spin_plain
+#print axioms spin_clears_byte
+#print axioms spin_own_relay
 #print axioms relaxed_wait_plain
 #print axioms relaxed_wait_relaxed
 #print axioms acquire_wait_plain
@@ -353,7 +408,8 @@ theorem co_consistent : Check.Prog.coConsistent [[1, 2], [2, 3], [3, 1]] = false
 #print axioms exch_leftover
 #print axioms spin_leftover_every
 #print axioms spin_leftover_none
-#print axioms tautology_refused
+#print axioms tautology_undefined
+#print axioms never_repeats
 #print axioms full_search_hang
 #print axioms bound_keeps_stall
 #print axioms bound_counts_programs
@@ -377,7 +433,7 @@ def realsOf (rs : List (Check.Wit × Check.Facts)) : List (List (List Nat) × Li
   rs.map fun (W, _) => (W.R.rf.toList, W.R.co.toList, W.R.sc)
 
 def allRows : List Rows.Row :=
-  Rows.obsRows ++ Rows.groupRows ++ Rows.triwarp1Rows ++ Rows.clusterRows ++ Rows.bulkFenceRows ++ Rows.orderRows
+  Rows.obsRows ++ Rows.groupRows ++ Rows.triwarp1Rows ++ Rows.fencePlaceRows ++ Rows.bulkFenceRows ++ Rows.orderRows
 
 /-- Row `r`'s admitted realizations are its specification's. -/
 def rowExact (r : Rows.Row) : Bool :=
@@ -702,8 +758,8 @@ read meets leftover contents (`Wit.freeW`, the check before, which admitted 99: 
 theorem copy_keeps_given_slice :
     [AsyncOp.cpAsync, .bulkGroup].all (fun i => copyFaults (copyTorn i) == ["leftover"] && copyAdmits (copyTorn i) 7 &&
       !copyAdmits (copyTorn i) 99) ∧
-    copyFaults (copyTorn (.tcCp (some 2)) true) = ["leftover"] ∧ copyAdmits (copyTorn (.tcCp (some 2)) true) 7 ∧
-      !copyAdmits (copyTorn (.tcCp (some 2)) true) 99 := by native_decide
+    copyFaults (copyTorn (.tcCp true) true) = ["leftover"] ∧ copyAdmits (copyTorn (.tcCp true) true) 7 ∧
+      !copyAdmits (copyTorn (.tcCp true) true) 99 := by native_decide
 
 #print axioms copy_keeps_given_slice
 
@@ -835,7 +891,7 @@ theorem clc_open_bits_exact :
     clcLaunch.openBits 0 = 2 ^ 128 - 1 - 2 ^ 64 ∧ clcLaunch.openBits (2 ^ 127 + 5) = 2 ^ 128 - 1 - 2 ^ 64 ∧
     clcSuccess (2, 2, 2) 6 = 2 ^ 64 + 2 ^ 32 + 2 ^ 48 ∧
     clcLaunch.openBits (clcSuccess (2, 2, 2) 6) = 2 ^ 128 - 2 ^ 65 ∧
-    clcLaunch.responds (clcSuccess (2, 2, 2) 6) ∧ !clcLaunch.responds (2 ^ 64 + 1) := by
+    clcLaunch.responds 0 (clcSuccess (2, 2, 2) 6) ∧ !clcLaunch.responds 0 (2 ^ 64 + 1) := by
   native_decide
 
 #print axioms clc_open_bits_exact

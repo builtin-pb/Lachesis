@@ -5,7 +5,7 @@ import Proofs.Kit.Facts
 namespace Lachesis.Exec
 
 /-- Each participating thread joins at the same line at most once. Every update is defined and when participation is complete the last update closes the round. -/
-theorem register_round {I : Ids} {E : Type} {G : Exec I E} (h : G.Admitted) {l : I.Loc} {A : Finset E}
+theorem register_round {I : Ids} [I.One] {E : Type} {G : Exec I E} (h : G.Admitted) {l : I.Loc} {A : Finset E}
     {site mask : Nat} {bit : E → Nat}
     (hi : ∀ w, G.IsInit w → G.In w l → G.wv w = .wg 0 0)
     (hw : ∀ w, G.Writes w → G.In w l → G.IsInit w ∨ w ∈ A)

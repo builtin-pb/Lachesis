@@ -10,7 +10,7 @@ holds if an extra expect or completion was issued after a failure.
 
 namespace Lachesis.Exec.Protocol.Counter
 
-variable {I : Ids} {E : Type} {G : Exec I E} {fp : List I.Loc} {j : I.Cta}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {fp : List I.Loc} {j : I.Cta}
   {a : E} {s : MbState} {k : Nat} {dt : Int} {count : E → Prop}
 
 private theorem updated (w : G.wv a = .mbar s) (u : Update G a (.mb k dt)) :

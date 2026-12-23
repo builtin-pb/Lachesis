@@ -1,0 +1,82 @@
+map w 200000000000/400000000000/420000000 200100000000/400100000000/460000000 200200000000/400200000000/4a0000000 200300000000/400300000000/4e0000000
+map r 200000000000/400000000000/420000000 200100000000/400100000000/460000000 200200000000/400200000000/4a0000000 200300000000/400300000000/4e0000000
+latency lat - home=ww maps=AA/AA prime=1 lever=0 spin=0 launches=50 cold=310.872 again=48.7969 other_sm=308.358
+latency lat - home=rw maps=AA/AA prime=1 lever=0 spin=0 launches=50 cold=306.454 again=48.7969 other_sm=307.318
+group 0.0207859 s
+
+step t_0 - home=ww maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=2 slowest=2
+step t_1 - home=ww maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=3226.28 slowest=4262
+step t_2 - home=ww maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=3225.39 slowest=4812
+step t_3 - home=ww maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=2 slowest=2
+step t_4 - home=ww maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=6460.8 slowest=8555
+step t_5 - home=ww maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=3230.13 slowest=4687
+step t_6 - home=ww maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=6417.38 slowest=7623
+step t_7 - home=ww maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=3310.01 slowest=4185
+step t_8 - home=ww maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=265 slowest=265
+step t_0 - home=ww maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=2 slowest=2
+step t_1 - home=ww maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=3553.5 slowest=4876
+step t_2 - home=ww maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=3573.54 slowest=5446
+step t_3 - home=ww maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=2 slowest=2
+step t_4 - home=ww maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=6818.16 slowest=8003
+step t_5 - home=ww maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=3554.61 slowest=4672
+step t_6 - home=ww maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=6731.74 slowest=9914
+step t_7 - home=ww maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=3642.05 slowest=4630
+step t_8 - home=ww maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=1246.2 slowest=1312
+step t_0 - home=ww maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=2 slowest=2
+step t_1 - home=ww maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=8475.39 slowest=11249
+step t_2 - home=ww maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=8446.4 slowest=13150
+step t_3 - home=ww maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=2 slowest=2
+step t_4 - home=ww maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=17550.1 slowest=21601
+step t_5 - home=ww maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=8291.38 slowest=13124
+step t_6 - home=ww maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=17470.2 slowest=24078
+step t_7 - home=ww maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=8499.75 slowest=10728
+step t_8 - home=ww maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=265.109 slowest=266
+step t_0 - home=ww maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=2 slowest=2
+step t_1 - home=ww maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=8779.69 slowest=13467
+step t_2 - home=ww maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=8697.35 slowest=13513
+step t_3 - home=ww maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=2 slowest=2
+step t_4 - home=ww maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=17424.3 slowest=23542
+step t_5 - home=ww maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=8740.8 slowest=12846
+step t_6 - home=ww maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=17342.2 slowest=19856
+step t_7 - home=ww maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=8766.55 slowest=11209
+step t_8 - home=ww maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=1281.59 slowest=1390
+group 0.496953 s
+
+step t_0 - home=rw maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=2 slowest=2
+step t_1 - home=rw maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=3230.38 slowest=4139
+step t_2 - home=rw maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=3232.31 slowest=4852
+step t_3 - home=rw maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=2 slowest=2
+step t_4 - home=rw maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=6465.45 slowest=10345
+step t_5 - home=rw maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=3232.29 slowest=4963
+step t_6 - home=rw maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=6423.17 slowest=8698
+step t_7 - home=rw maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=3300.29 slowest=4341
+step t_8 - home=rw maps=AA/AA prime=1 lever=0 spin=0 launches=20 steps=40960 cycles=265 slowest=265
+step t_0 - home=rw maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=2 slowest=2
+step t_1 - home=rw maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=3571.89 slowest=8255
+step t_2 - home=rw maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=3557.47 slowest=6839
+step t_3 - home=rw maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=2 slowest=2
+step t_4 - home=rw maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=6825.43 slowest=8197
+step t_5 - home=rw maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=3561.5 slowest=4469
+step t_6 - home=rw maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=6737.39 slowest=7430
+step t_7 - home=rw maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=3645.74 slowest=4278
+step t_8 - home=rw maps=AA/AA prime=1 lever=0 spin=8 launches=20 steps=40960 cycles=1252.26 slowest=1312
+step t_0 - home=rw maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=2 slowest=2
+step t_1 - home=rw maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=8467.43 slowest=10856
+step t_2 - home=rw maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=8559.54 slowest=13236
+step t_3 - home=rw maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=2 slowest=2
+step t_4 - home=rw maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=17515.4 slowest=19099
+step t_5 - home=rw maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=8460.93 slowest=11363
+step t_6 - home=rw maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=17452.6 slowest=20463
+step t_7 - home=rw maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=8616.62 slowest=10549
+step t_8 - home=rw maps=AA/AA prime=1 lever=127 spin=0 launches=20 steps=5242880 cycles=265.109 slowest=266
+step t_0 - home=rw maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=2 slowest=2
+step t_1 - home=rw maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=8773.62 slowest=14229
+step t_2 - home=rw maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=8670.62 slowest=12240
+step t_3 - home=rw maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=2 slowest=2
+step t_4 - home=rw maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=17437.1 slowest=23805
+step t_5 - home=rw maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=8728.76 slowest=11994
+step t_6 - home=rw maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=17346.8 slowest=22419
+step t_7 - home=rw maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=8729.45 slowest=11942
+step t_8 - home=rw maps=AA/AA prime=1 lever=127 spin=8 launches=20 steps=5242880 cycles=1280.91 slowest=1385
+group 0.488081 s
+

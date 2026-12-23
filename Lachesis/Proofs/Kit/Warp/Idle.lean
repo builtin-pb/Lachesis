@@ -5,13 +5,13 @@ the missing event initially found is an asynchronous unit's work. -/
 
 namespace Lachesis.Exec.HangAt
 
-variable {I : Ids} {E : Type} {G : Exec I E} {D : E → Prop}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {D : E → Prop}
 
 theorem done_if_no_wait (hh : G.HangAt D) {t : I.Th}
     (h : ∀ b, G.WaitsAt D b → G.thOf b = some t → False) : ∀ e, G.thOf e = some t → D e := by
   have own {e r k x} (he : G.ev e = .own t r k x) : D e := by
     by_contra hn
-    obtain ⟨b,hb,rfl | hp⟩ := hh.2.2.2.1 e ⟨_,_,_,_,he⟩ hn
+    obtain ⟨b,hb,rfl | hp⟩ := hh.held e ⟨_,_,_,_,he⟩ hn
     · exact h _ hb (by simp [thOf,he])
     obtain ⟨_,_,_,_,_,_,_,he',he'',_⟩ := hp
     rw [he] at he''

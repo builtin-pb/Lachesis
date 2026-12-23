@@ -73,7 +73,7 @@ theorem claim : KernelClaim text Contract := by
   | ok d =>
     have hD := KDecoded.is_of decoded hd
     have hdirs := KDecoded.dirs_of (by native_decide : (decodeKernelText text).toOption.map (·.dirs) = some []) hd
-    refine ⟨d, hd, ⟨_, 2, 32, 0, 4096, 4104, 4112, 4116, [⟨4096, 24, fun _ => some 0⟩], rfl, ?_,
+    refine ⟨d, hd, KDecoded.unfused_of (by native_decide) hd, ⟨_, 2, 32, 0, 4096, 4104, 4112, 4116, [⟨4096, 24, fun _ => some 0⟩], rfl, ?_,
       ⟨0, 0, _, rfl, rfl, by decide, rfl⟩, ⟨0, 8, _, rfl, rfl, by decide, rfl⟩, ⟨0, 16, _, rfl, rfl, by decide, rfl⟩,
       ⟨0, 20, _, rfl, rfl, by decide, rfl⟩, by unfold Apart; decide, fun _ _ _ h => ?_,
       fun _ _ _ h => KLaunch.init_ne_leftover d (by simp [KLaunch.line]) h⟩,
@@ -83,7 +83,7 @@ theorem claim : KernelClaim text Contract := by
       · rintro p n (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> norm_num
       · rintro (_ | k) (_ | k') <;> simp
       · intros; omega
-      · rfl
+      · decide
     · obtain ⟨k, A, hA, -, -, rfl⟩ := allocLoc_byte h
       rcases k with _ | k <;> simp [KLaunch.line] at hA
       subst hA; rfl

@@ -39,11 +39,14 @@ theorem calc_step {o : AluOp} {d : R} {xs : List (Src R)}
   obtain ⟨rfl, -, rfl⟩ := valid_alu hc h hd
   exact ⟨qs, rfl, g⟩
 
-/-- Only lines with one possible result. A guard which disables an instruction is handled
+/-- Only lines with one possible result, or with no step on any (a load that reaches nothing). A guard which disables an instruction is handled
 by the ordinary step. -/
 private def select (e : Env R L) (s : TState R) : Guard R → (i : Instr R) → Option (Choice i)
   | none, .alu o _ xs =>
     if (o.unspec (xs.map (s.num e))).isNone then some (o.apply (xs.map (s.num e))) else none
+  | g, .ld m w k ds a =>
+    let c := ds.map fun _ => (.num 0, 0)
+    if (step e s g (.ld m w k ds a) c).isNone then some c else none
   | _, i => (Cert.onlyChoice i).map (·.default)
 
 private theorem selected {g : Guard R} {i : Instr R} {c : Choice i}
@@ -67,6 +70,25 @@ private theorem selected {g : Guard R} {i : Instr R} {c : Choice i}
       simp [AluOp.gives, hu] at hs
       have heq : v = c := by rw [← Option.some.inj hp]; exact hs.1.2
       exact heq ▸ hv
+    next => contradiction
+  next m w k ds a =>
+    dsimp only at hp
+    split at hp
+    next no =>
+      unfold Valid at hv
+      rw [hc] at hv
+      obtain ⟨c',h⟩ := hv
+      cases hp
+      simp only [step,Option.isNone_iff_eq_none] at no h
+      cases hf : s.fault with
+      | true => simp [hf] at h
+      | false =>
+      cases hg : g.eval e s with
+      | none => simp [hg] at h
+      | some b =>
+        cases b <;> simp [hf,hg,Instr.step,loadStep,Option.bind_eq_some_iff,Loaded] at no h
+        obtain ⟨_,ha,_,he,_⟩ := h
+        exact (no _ ha _ he).elim
     next => contradiction
   next =>
     obtain ⟨u,_,rfl⟩ := Option.map_eq_some_iff.mp hp
@@ -281,18 +303,20 @@ theorem later_trap (hz : Prog.NoStep e z) (h : Prog.Later e z rs)
   · contradiction
   rfl
 
-/-- Nothing follows a trap the thread executes (`Prog.Past`; the trap aborts, S:46393–46405). -/
-theorem later_executed_trap (hz : Prog.NoStep e z) (h : Prog.Later e z rs)
-    {g : Guard R} (trap : e.code[z.pc]? = some (g,.trap)) (hg : g.eval e z = some true) : rs = [] := by
+/-- Nothing follows a failed instruction that holds what is after it (`Prog.Past`). -/
+theorem later_holds (hz : Prog.NoStep e z) (h : Prog.Later e z rs)
+    {g : Guard R} {i} (hc : e.code[z.pc]? = some (g,i)) (hi : i.holds) (hg : g.eval e z = some true) : rs = [] := by
   obtain ⟨_,h⟩ := h
   rcases rs with _|⟨r,rs⟩
   · rfl
   obtain ⟨u,hv,-⟩ := h
-  exact ((hv.resolve_left (hz.2 r u)).2.2.2.2.2 g trap hg).elim
+  obtain ⟨-,-,_,_,site,holds,-⟩ := (hv.resolve_left (hz.2 r u)).2.2
+  cases hc.symm.trans site
+  exact (holds hi hg).elim
 
 #print axioms later_exit
 #print axioms later_trap
-#print axioms later_executed_trap
+#print axioms later_holds
 
 /-- The deterministic walk also determines the state at the end of a prefix. -/
 theorem walk_unique {u : TState R} {qs : List (StepOut L)} {n : Nat} {atPC : Option Nat}
@@ -462,7 +486,7 @@ theorem Witness.ordinary_of {w : Witness Th L R} {t : Th} (h : w.ordinary P t = 
   obtain ⟨ran,hr,hx⟩ := Witness.base_of hb
   obtain ⟨s,he,run⟩ := run_runs ran t
   rw [he] at hs
-  exact ⟨_,hr,⟨t,s,run,stuck_of hs⟩,_,_,hx,(w.ext P).admitted (admitted_of _ ha)⟩
+  exact ⟨_,hr,⟨t,s,run,stuck_of hs⟩,_,_,hx,(w.ext hb).admitted (admitted_of _ ha)⟩
 
 #print axioms Witness.ordinary_of
 

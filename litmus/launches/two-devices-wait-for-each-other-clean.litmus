@@ -1,0 +1,24 @@
+name Launches on two devices each publish a flag and wait for the other's: both end
+records PTX S:7036-7040; D-FAIR
+status PTX
+note The handshake of a multi-GPU all-reduce. D-FAIR takes launches on two devices with no order between them to run at once.
+expect unseen
+program clean
+grid 2
+decl .global .u32 f0;
+decl .global .u32 f1;
+launch 0
+thread 0 0
+  st.release.sys.global.u32 [f0], 1;
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f1];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+launch 1
+thread 1 0
+  st.release.sys.global.u32 [f1], 1;
+  LQ:
+  ld.acquire.sys.global.u32 %r0, [f0];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LQ;
+reads 0 0

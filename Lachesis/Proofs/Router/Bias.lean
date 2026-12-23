@@ -47,7 +47,7 @@ def HostRead (y : Challenge ℓ d) (x : Tensor) (off n v : Nat) : Prop :=
 theorem Point.hostLoad {pc m k δ n x off : Nat} {b : Regs} {a : Src Reg}
     {src : Tensor} {fp : List Loc} (h : Point y pc m k δ b)
     (hc : instruction pc = (none,.ld .weak (.sp .global) n [x] a))
-    (ha : operand y b a = some (ptr ℓ src + off)) (hp : pc < 691) (hb : pc + δ ≤ 800)
+    (ha : operand y b a = some (ptr ℓ src + off)) (hp : pc < 692) (hb : pc + δ ≤ 800)
     (he : y.env.bytes (.sp .global) n n (ptr ℓ src + off) = some fp)
     (hi : src.input = true) (hn : 0 < n) (hf : InBuffer ℓ src off n fp) :
     ∃ v, HostRead y src off n v ∧ Point y (pc+1) m k δ ((x,v)::b) :=

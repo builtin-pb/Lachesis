@@ -1,4 +1,4 @@
-import Front.Prog
+import Front.Litmus
 
 /-!
 # The front end's one scope rule, decided

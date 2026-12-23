@@ -1,9 +1,11 @@
 name A releasing arrival on a barrier's first incarnation reaches the acquiring wait on the word initialized again: the waiter's relaxed wait loop and that wait are one acquire pattern on the word, so its later load reads the releaser's store
-records PTX S:7116-7119, S:7180-7182 (a strong read on M followed by an acquire operation on M), S:7362-7366 (causality's observation arm), S:29120-29121 (mbarrier.init initializes the object), S:29956-29961 (the completed phase of the object the wait reads)
+records T622; PTX S:7116-7119, S:7569-7574, S:7180-7182 (a strong read on M followed by an acquire operation on M), S:7362-7366 (causality's observation arm), S:29120-29121 (mbarrier.init initializes the object), S:29956-29961 (the completed phase of the object the wait reads)
 status PTX
 note a check (what becomes of a word initialized again). Lane 0 stores x and arrives .release.cta on the count-one barrier (phase 0 of the first incarnation completes). Lane 32 waits relaxed for that phase, invalidates the barrier, initializes it again (count one), arrives relaxed and waits .acquire.cta on the new phase 0, then loads x. The first arrival is coherence-before the new incarnation's steps, but mbarrier.init reads nothing, so no chain of the word's reads joins them; PTX's phase rule names the completed phase of the object the wait reads.
-note a check: LW, a strong read of F, and LV, an acquire operation on F, are one acquire pattern (S:7180-7182) with which lane 0's release, which LW observes, synchronizes, so the load reads 1; LW's observation orders the arrival before the inval (S:7362-7366). A hang is still found, which the second init brings. The one-shot twin (Tests/Pat.lean's reinitOneShot) keeps the history's witness.
-expect bad
+note a check: LW, a strong read of F, and LV, an acquire operation on F, are one acquire pattern (S:7180-7182) with which lane 0's release, which LW observes, synchronizes, so the load reads 1; LW's observation orders the arrival before the inval (S:7362-7366). The one-shot twin (Tests/Pat.lean's reinitOneShot) keeps the history's witness.
+note Expected bad until December 22, for a hang alone: the model let the second init, a weak plain write, be done with LW still waiting. LW reads the word it writes, so the init follows it (S:7569-7574, Exec.Enables), as compiled and run (T622: an inval and re-init after a relaxed loop on the barrier never took effect before its answer). No hang and no race is left.
+expect forbidden
+program clean
 block 33
 decl .global .u32 x = 0;
 local .shared .align 8 .b64 F;

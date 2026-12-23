@@ -173,17 +173,17 @@ def groupRows : List Row := [
 /-! ## The window a proxy fence names (`Rows.lean`'s `triwarp1Rows`) -/
 
 /-- After a first cluster round (so rank 1 has started, S:1666–1669), rank 0 stores 1 into rank 1's tile (through
-`mapa`, `.shared::cluster`), runs `fence.proxy.async` naming window `w`, and arrives at a second round (release);
-rank 1 arrives and waits (acquire), then bulk-copies its tile into `slot` (the asynchronous proxy reads it).
-Locations: tile 0 (rank 1's, holding 2), `slot` 1, the rounds 2 and 3. Events: thread 0's 4–8, thread 1's rounds
-9–12, the copy's issue (13), its unit's read of the tile (14) and copy into `slot` (15), the commit (16), the wait
-(17), then the exits (18, 19). -/
+`mapa`, `.shared::cluster`), runs `fence.proxy.async` naming window `w`, then writes 3 there by its own bulk copy (the
+asynchronous proxy; simplification: a constant, waited for by `wait_group 0`) and arrives at a second round (release);
+rank 1 arrives and waits (acquire), then loads its tile. Locations: tile 0 (rank 1's, holding 2), the rounds 1 and 2.
+Events: thread 0's 3–6, the copy's issue (7) and write (8), the commit (9), the wait (10), the arrival (11), thread 1's
+rounds 12–15, its load (16), then the exits. -/
 def pfencePeer (w : Win) : Layout :=
-  { locs := 4, ctas := #[0, 1], clu := fun c => c - c % 2, home := #[1, 0, 0, 0], shared := [0], answer := fun _ => none,
-    evs := (inits [.num 2, .num 0, .arrived 0, .arrived 0] ++
-      barArr 0 0 2 ++ barWait 0 1 2 2 ++ st 0 2 0 1 ++ pfence 0 3 w ++ barArr 0 4 3 ++
-      barArr 1 0 2 ++ barWait 1 1 2 2 ++ barArr 1 2 3 ++ barWait 1 3 3 2 ++
-      issue 1 4 .bulkGroup ++ [uR 13 0, uCopy 13 1 14] ++ commitG 1 5 ++ waitG 1 6 ++ exit 0 5 ++ exit 1 7).toArray }
+  { locs := 3, ctas := #[0, 1], clu := fun c => c - c % 2, home := #[1, 0, 0], shared := [0], answer := fun _ => none,
+    evs := (inits [.num 2, .arrived 0, .arrived 0] ++
+      barArr 0 0 1 ++ barWait 0 1 1 2 ++ st 0 2 0 1 ++ pfence 0 3 w ++ issue 0 4 .bulkGroup ++ [uW 7 0 3] ++
+      commitG 0 5 ++ waitG 0 6 ++ barArr 0 7 2 ++
+      barArr 1 0 1 ++ barWait 1 1 1 2 ++ barArr 1 2 2 ++ barWait 1 3 2 2 ++ ld 1 4 0 ++ exit 0 8 ++ exit 1 5).toArray }
 
 /-- A thread's own store into its CTA's tile, `fence.proxy.async` naming window `w`, then its own bulk copy of the
 tile into `slot`. Locations: tile 0 (holding 0), `slot` 1. Events: the store (2), the fence (3), the copy's issue (4),
@@ -193,20 +193,20 @@ def pfenceOwn (w : Win) : Layout :=
     evs := (inits [.num 0, .num 0] ++ st 0 0 0 2 ++ pfence 0 1 w ++ issue 0 2 .bulkGroup ++ [uR 4 0, uCopy 4 1 5] ++
       commitG 0 3 ++ waitG 0 4).toArray }
 
-/-- A proxy fence orders the accesses of the locations in the window it names (`Exec.ProxyCovers`, S:27100–27102):
+/-- A proxy fence orders the accesses of the locations in the window it names (`Exec.ProxyFence`, S:27100–27102):
 `.shared::cta` its own CTA's shared memory only (S:3283–3288), `.shared::cluster` its cluster's shared memory, none all
 of memory its thread reaches, `.global` global memory. Each wrong reading fails a row: `::cta` as all shared memory (the peer row turns
 clean), `::cta` as nothing (the own row turns racy), `.global` covering shared memory. -/
 def triwarp1Rows : List Row := [
-  -- rank 0's fence.proxy.async.shared::cta does not cover rank 1's tile: the copy's read races rank 0's store, the
-  -- stale 2 admitted
-  ⟨pfencePeer (.sp .shared), [.rd 14 2], .bad "race" true⟩,
-  -- the same with .shared::cluster: ordered, clean, the stale 2 forbidden
-  ⟨pfencePeer .cluster, [.rd 14 2], .clean false⟩,
-  -- the same with no state space: ordered, clean, the stale 2 forbidden
-  ⟨pfencePeer .generic, [.rd 14 2], .clean false⟩,
-  -- the same with .global: racy, the stale 2 admitted
-  ⟨pfencePeer (.sp .global), [.rd 14 2], .bad "race" true⟩,
+  -- rank 0's fence.proxy.async.shared::cta does not cover rank 1's tile: its copy's write races its own store, the
+  -- overwritten 1 admitted
+  ⟨pfencePeer (.sp .shared), [.rd 16 1], .bad "race" true⟩,
+  -- the same with .shared::cluster: ordered, clean, the overwritten 1 forbidden
+  ⟨pfencePeer .cluster, [.rd 16 1], .clean false⟩,
+  -- the same with no state space: ordered, clean, the overwritten 1 forbidden
+  ⟨pfencePeer .generic, [.rd 16 1], .clean false⟩,
+  -- the same with .global: racy, the overwritten 1 admitted
+  ⟨pfencePeer (.sp .global), [.rd 16 1], .bad "race" true⟩,
   -- a thread's own store, fence.proxy.async.shared::cta, its own bulk copy: covered, clean, the stale 0 forbidden
   ⟨pfenceOwn (.sp .shared), [.rd 5 0], .clean false⟩]
 
@@ -230,20 +230,39 @@ def pfenceRelay (c : Nat) (w : Win) : Layout :=
       st 0 0 0 1 ++ stRel 0 1 2 1 ++ poll 0 2 3 ++ issue 0 3 .bulkGroup ++ [uR 7 0, uCopy 7 1 8] ++ commitG 0 4 ++
       waitG 0 5 ++ poll 1 0 2 ++ pfence 1 1 w ++ stRel 1 2 3 1).toArray }
 
-/-- A fence's windows hold only its own cluster's shared memory (S:3279–3288, S:27100–27102): a fence naming
-`.shared::cluster`, or no state space, run in another cluster covers none of CTA 0's stage, so its generic store races
-the bulk store's read; the same fence in CTA 0's cluster covers it. Wrong readings each fail a row: `.shared::cluster`
-as every CTA's shared memory, or no state space as every byte whoever runs the fence (the other-cluster rows turn
-clean); a window as the fence's CTA's only (the same-cluster rows turn racy); a fence's bytes as its cluster's CTAs'
-whatever their space (the last row, the stage in global memory, turns racy). -/
-def clusterRows : List Row := [
+/-- A tile copy's map (location 0, at address 0), written by thread 0 (CTA 0), which runs the tensormap release and
+releases `f1`; thread 1 (CTA `c`) acquires `f1`, runs the tensormap acquire of the map and releases `f2`; thread 2
+(CTA 1) acquires `f2` and copies through the map into `slot` (simplification: a constant). Locations: the map 0, `slot`
+1, `f1` 2, `f2` 3. Events: thread 0's store (4), release fence (5), release (6), thread 1's poll (7), acquire fence
+(8), release (9), thread 2's poll (10), the copy's issue (11), its read of the map (12) and write (13), the commit
+(14), the wait (15). -/
+def mapFence (c : Nat) : Layout :=
+  { locs := 4, ctas := #[0, c, 1], home := #[0, 0, 0, 0], answer := fun _ => none,
+    evs := (inits [.num 0, .num 0, .num 0, .num 0] ++
+      st 0 0 0 1 ++ one 0 1 (.fence (.tmapRelease none)) ++ stRel 0 2 2 1 ++
+      poll 1 0 2 ++ one 1 1 (.fence (.tmapAcquire 0)) ++ stRel 1 2 3 1 ++
+      poll 2 0 3 ++ issue 2 1 .bulkGroup ++ [.unit 11 ⟨[0], .read .weak (.feed (.map 0 true)) (.num 0)⟩, uW 11 1 5] ++
+      commitG 2 2 ++ waitG 2 3).toArray }
+
+/-- A proxy fence orders an access outside the generic proxy only in the CTA that performs or issued it
+(`Exec.ProxyFence`), a tile copy's read of its map included (the last two rows): run by
+another thread of CTA 0 it orders CTA 0's store before CTA 0's bulk store; run in a peer CTA or in another cluster,
+though on the path and naming the bytes, it does not, and the two race, the stage in shared or in global memory. Wrong
+readings each fail a row: any fence on the path (the rows of CTAs 1 and 2 turn clean); the fence's own thread's copies
+only (the rows of CTA 0 turn racy); a fence's CTA asked of shared memory alone (the eighth and the last turn clean). -/
+def fencePlaceRows : List Row := [
+  ⟨pfenceRelay 0 (.sp .shared), [], .clean true⟩,
+  ⟨pfenceRelay 0 .generic, [], .clean true⟩,
+  ⟨pfenceRelay 1 .cluster, [], .bad "race" true⟩,
+  ⟨pfenceRelay 1 .generic, [], .bad "race" true⟩,
   ⟨pfenceRelay 2 .cluster, [], .bad "race" true⟩,
   ⟨pfenceRelay 2 .generic, [], .bad "race" true⟩,
-  ⟨pfenceRelay 1 .cluster, [], .clean true⟩,
-  ⟨pfenceRelay 1 .generic, [], .clean true⟩,
-  ⟨{ pfenceRelay 2 .generic with shared := [] }, [], .clean true⟩]
+  ⟨{ pfenceRelay 0 .generic with shared := [] }, [], .clean true⟩,
+  ⟨{ pfenceRelay 1 .generic with shared := [] }, [], .bad "race" true⟩,
+  ⟨mapFence 1, [], .clean true⟩,
+  ⟨mapFence 0, [], .bad "race" true⟩]
 
-/-! ## A bulk copy's completion, its implicit proxy fence (`Exec.Cross`)
+/-! ## A bulk copy's completion, its implicit proxy fence (`Exec.Surfaces`)
 
 fresh check's probe as rows. Thread 0 (CTA 0)
 bulk-stores 1 into `out` (a bulk-group store; simplification: the copied value is a constant, so its shared source is
@@ -265,7 +284,7 @@ def otherCopy : Layout :=
     evs := (inits [.num 0, .num 0, .num 0, .num 0] ++ st 0 0 2 1 ++ issue 0 1 .bulkGroup ++ [uW 5 3 1] ++
       commitG 0 2 ++ waitG 0 3 ++ issue 0 4 .bulkGroup ++ [uR 9 2, uCopy 9 0 10]).toArray }
 
-/-- A bulk copy's completion fences that copy's own accesses only, once observed (`Exec.Cross`). Each wrong reading
+/-- A bulk copy's completion fences that copy's own accesses only, once observed (`Exec.Surfaces`). Each wrong reading
 fails a row: no fence reaching a later operation through its issue (the first row turns racy); a fence at the commit,
 unobserved (the second turns clean); a fence at the completion for every access (the third turns clean). -/
 def bulkFenceRows : List Row := [
@@ -284,9 +303,9 @@ loads `f` with `.acquire`, then bulk-copies `src` into `dst0`, completing on `ba
 are `.relaxed.cluster` and the waits `.acquire.cluster`, as the copy into the other CTA completes there: at
 `.cta` the other CTA's `complete_tx` is not morally strong with the arrive or the wait (S:7097–7108), so no
 wait observes a completion and the load reading 1 is admitted (no order lost to soundness, one PTX's text may give
-missed). Thread 2's load reading 1 closes a cycle through both copies' issues and completions (`IssueEdge`, `CarriedBy`), but
-not a cycle of base-causality steps (`Exec.BasePath`): with `BaseAcyclic` on base causality alone these are no steps of the order.
-No causality path closes it either (`Exec.BaseCause` takes the issue edge only last, a completion only first) and no wait
+missed). Thread 2's load reading 1 closes a cycle through both copies' issues and completions, but not one of the steps that
+carry an operation (`Exec.BaseAcyclic`), a completion being none.
+No operation precedes itself either (`Exec.BaseCause`: a completion precedes for its own copy alone, S:7240–7244) and no wait
 puts it in time (the load does not block, so it holds nothing for `NoThinAir`), so the model admits it.
 A first cluster round shows each CTA started (S:1666–1669). Locations: `src` 0 (holding 7), `dst0` 1 (CTA 0's), `dst1`
 2 (CTA 1's), `bar0` 3 (CTA 0's), `bar1` 4 (CTA 1's), `f` 5, the round 6. Events: the round 7–12; thread 0's arrive
@@ -303,7 +322,7 @@ def relay2 : Layout :=
       one 2 2 (.acc ⟨[5], .read (.strong .acquire .gpu) .ret (.num 0)⟩) ++ issue 2 3 .bulkMb ++
       [uR 25 0, uCopy 25 1 26, uCtx 25 3 1] ++ exit 0 5 ++ exit 1 5 ++ exit 2 4).toArray }
 
-/-- With `BaseAcyclic` on base causality alone, thread 2's load reading 1 is admitted (clean): its cycle through both copies'
+/-- Thread 2's load reading 1 is admitted (clean): its cycle through both copies'
 issues and completions is no base-causality cycle, and no wait puts it in time. Reading 0 is admitted too. -/
 def orderRows : List Row := [⟨relay2, [.rd 24 1], .clean true⟩, ⟨relay2, [.rd 24 0], .clean true⟩]
 

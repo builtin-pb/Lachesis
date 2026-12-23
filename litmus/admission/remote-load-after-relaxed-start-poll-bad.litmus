@@ -1,7 +1,7 @@
 name Two-CTA cluster: rank 1 stores its shared s and a relaxed started flag, then waits for done; rank 0 polls started with relaxed loads, then loads rank 1's s: no order puts the remote load after rank 1's start, so the program is bad
 records PTX S:1666-1669, S:7174-7194
 status PTX: the executing CTA has to make sure that the peer CTA's shared memory exists before communicating with it (S:1666-1669); a relaxed poll heads no acquire pattern (S:7174-7194), so nothing orders the remote load after rank 1's start
-note Load twin of admission/remote-store-before-peer-cta-started-bad with a relaxed start poll before the access: the model holds the writes after a quiet wait loop (D-QL), not its later reads. The accesses to s are .relaxed.cluster, so they do not race.
+note Load twin of admission/remote-store-before-peer-cta-started-bad with a relaxed start poll before the access: the model holds the writes after a quiet wait loop (D-TIME), not its later reads. The accesses to s are .relaxed.cluster, so they do not race. The faulty execution is the one whose load finds the bytes never written: a load that returns rank 1's 5 comes after that store, so within the lifetime (Exec.Dep).
 expect bad [lifetime]
 grid 2
 cluster 2

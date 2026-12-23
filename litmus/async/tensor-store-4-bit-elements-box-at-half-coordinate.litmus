@@ -1,0 +1,20 @@
+name A tensor store through a map of 4-bit elements writes the bytes at half its coordinate and no other
+records T1720 (store1-u4 rows: the 8-bit map's stores at half the coordinate); PTX S:4410-4417, S:4497-4500; hardware/index/tensor-maps.md
+status HW+ · B (0 of 216 1D buffers differ, ptxas 12.9 and 13.3)
+note out's 32-byte tensor, 64 elements, is followed by 16 bytes of its own; the box, 32 elements, starts at element 32, byte 16.
+expect allowed
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 out[12] = {88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88};
+tensormap m = out .b4x16 dims {64} strides {} box {32} steps {1} swizzle none
+local .shared .align 128 .u32 s[4];
+thread 0 0
+  st.shared.v4.u32 [s], {1, 2, 3, 4};
+  fence.proxy.async.shared::cta;
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {32}], [s];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final out = 88
+final out+16:4 = 1
+final out+32:4 = 88

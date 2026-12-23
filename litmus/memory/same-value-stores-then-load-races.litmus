@@ -1,0 +1,12 @@
+name Two CTAs store 1 to one word and the second then loads it: the load races with the first CTA's store
+records PTX S:7116-7119, S:7124-7129
+status PTX
+note D-SAME excuses the two stores, two writes of one number, not a read: the second CTA's load conflicts with the first CTA's store, neither causality-ordered nor morally strong, a data race (S:7116-7119), though either store it reads gives it 1. Twin of memory/same-value-stores-two-ctas-clean: it separates a reading of D-SAME that excuses every access to the two stores' bytes.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+thread 0 0
+  st.global.u32 [x], 1;
+thread 1 0
+  st.global.u32 [x], 1;
+  ld.global.u32 %r1, [x];

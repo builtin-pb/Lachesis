@@ -1,7 +1,7 @@
 name An arrive token's high word on a fresh count-1 barrier read through shr.u64 32 and stored as a .u32 word: 0x7ffff800 (2^20 minus the one pending arrival in bits 43-62, phase parity 0 in bit 63)
 records T1404, T1417; hardware/index/mbarrier.md:15
 status HW+; ptxas · B only (T1404: 6,144 of 6,144 trials; T1417: 3,072 of 3,072 in a rerun)
-note Companion to mbarrier/token-high-word-one-pending, which stores the whole token and checks its high word at out+4: here the program itself shifts the high word down (shr.u64 32) and stores it as a .u32 word. The token is opaque in PTX (S:29482-29483); the model gives its bits other than bit 63 an open value (D-TK). Taken from the witness token-high-word-shr-missed-by-domof, which the checker judged outcome forbidden while the model admits it.
+note Companion to mbarrier/token-high-word-one-pending, which stores the whole token and checks its high word at out+4: here the program itself shifts the high word down (shr.u64 32) and stores it as a .u32 word. The token is opaque in PTX (S:29482-29483); the model gives its bits other than bit 63 an open value (D-FP). Taken from the witness token-high-word-shr-missed-by-domof, which the checker judged outcome forbidden while the model admits it.
 expect allowed
 decl .global .u32 out = 0;
 local .shared .align 8 .b64 bar;

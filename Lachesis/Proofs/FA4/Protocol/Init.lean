@@ -19,7 +19,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {t : Thread ℓ} {p : Point} {k b m : Nat} {a q z e : E} {c : Fin ℓ.nctas}
 
 theorem Context.commit_path (h : Context d f G) (hm : Matrix.Trace d f)
-    (hq : At f G t entryPt 3 q)
+    (hq : At f G t entryPt 3 q) (hqa : G.allocator q = false)
     (he : At f G t p 0 e) (ha : G.issueOf a = some e) (hl : Label f t p (.commit b m)) :
     G.BasePath q e := by
   obtain ⟨hw,ho,hi,hpc⟩ := placement hl
@@ -44,7 +44,7 @@ theorem Context.commit_path (h : Context d f G) (hm : Matrix.Trace d f)
   obtain ⟨y,hy⟩ := h.cut.prior hev (.inr ⟨⟨a,ha⟩,hn⟩) (.inl hj) hm'
   have hya : At f G t p' 0 y := ⟨j,_,lt_trans hj hi',hp',hy⟩
   exact Exec.path_after hy (hq.po h.cut.events hya (.inl ho))
-    (h.cut.events.order hy hev (.inl hj)) (by simp [Exec.tcgen05,hiss,AsyncOp.tcgen05,AsyncOp.committed])
+    (h.cut.events.order hy hev (.inl hj)) (by simp [Exec.tcgen05,hiss,AsyncOp.tcgen05,AsyncOp.committed]) hqa
 
 theorem Touch.origin (ha : Touch f G c (.mb b) a) (h : Context d f G) :
     ∃ t : Thread ℓ, ∃ p k e, t.1 = c ∧ entryPt < p ∧ At f G t p k e ∧
@@ -86,11 +86,10 @@ theorem Context.initialize (h : Context d f G) (hm : Matrix.Trace d f)
   · have he0 : G.tcgen05 a = false := ha.plain h
     exact h.admitted.base_cause (ordinary he0) (Exec.proxy_own hev)
       (ha.onWord h).proxy
-  · refine .inr (.inr ⟨⟨_,_,_,_,_,hev⟩,hsg,?_,⟨e,hi,?_⟩⟩)
-    · intro l; simp [Exec.In,hz.fp h,(ha.onWord h).fp]
-    · rcases htc with htc | ⟨rfl,m,hl⟩
-      · exact (ordinary htc).reach
-      exact Exec.BasePath.reach (hpath.trans (h.commit_path hm hq he hi hl))
+  · refine .inr (.inr ⟨⟨_,_,_,_,_,hev⟩,hsg,⟨e,hi,?_⟩⟩)
+    rcases htc with htc | ⟨rfl,m,hl⟩
+    · exact (ordinary htc).reach
+    exact Exec.BasePath.reach (hpath.trans (h.commit_path hm hq (Exec.not_allocator hq0) he hi hl))
 
 theorem Context.mb_word (h : Context d f G) (hm : Matrix.Trace d f)
     (ha : Touch f G c (.mb b) a) : ∃ z, (plan f G (fun _ => True)).Word G (c,.mb b) z ∧ Fresh f G c b z := by

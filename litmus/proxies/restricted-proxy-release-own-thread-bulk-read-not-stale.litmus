@@ -1,7 +1,7 @@
 name A thread's shared store, fence.proxy.async::generic.release.sync_restrict::shared::cta, then its own bulk copy of the data out: the uni-directional proxy fence orders the prior generic access before the subsequent async-proxy access
 records PTX S:27046-27054, S:27081-27083
 status PTX
-note The model lets a uni-directional proxy fence cross proxies only in a pair with an acquire (D-RREL, at Exec.Releases; Exec.ProxyCovers), so the copy races the store; with a bi-directional fence.proxy.async the program is clean.
+note The model lets a uni-directional proxy fence cross proxies only in a pair with an acquire (D-RREL, at Exec.ProxyFence), so the copy races the store; with a bi-directional fence.proxy.async the program is clean.
 expect forbidden departs D-RREL
 program clean
 block 1

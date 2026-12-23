@@ -8,7 +8,7 @@ namespace Lachesis.Exec.Counted
 
 section
 
-variable {I : Ids} {E : Type} {G : Exec I E} {l : I.Loc} {a b : E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {l : I.Loc} {a b : E}
 
 theorem reads (hC : G.Counted l) (hm : G.IsMemOp a) (hi : ¬G.IsInit a) (hin : G.In a l) :
     G.Reads a ∧ G.obj a := by

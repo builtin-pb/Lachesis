@@ -32,16 +32,16 @@ theorem Aligned.held (A : Aligned G D C tape stop) (hw : ℓ.nthreads % 32 = 0)
     {z : Instr Nat} (line : d.body[((tape u).st j).pc]? = some (none,z)) (mask : z.mask.isSome)
     (lt : j < k) (need : Needed H name u k) (bound : k < (runs u).length) : False := by
   classical
-  obtain ⟨l,s,v,read⟩ := rendezvous_wait (tape u) A.unpaired hw (lt_of_le_of_lt lt bound) line mask
+  obtain ⟨l,s,v,read⟩ := rendezvous_wait (tape u) hw (lt_of_le_of_lt lt bound) line mask
   obtain ⟨q,hit⟩ := A.full.own_event read
   have done := need.prior A.runs_ok A.full A.hang hp hn hit lt
   have B := Exec.Protocol.Prefix.stall A.full A.hang hp
   obtain ⟨_,_,_,a,⟨n,k',sm,v',arrive,p,o,y,atN⟩,_⟩ :=
-    joined A.unpaired hw A.runs_ok.later B.events (covered_restrict A.full A.hang.2.1 hp) adm (hp.own (x := ⟨q,done⟩) hit)
+    joined hw A.runs_ok.later B.events (covered_restrict A.full (A.full.before A.hang) hp) adm (hp.own (x := ⟨q,done⟩) hit)
       (u := t) (congrArg Fin.val cta.symm) warp.symm
   have le := count_after (tape t) (A.full.upTo.own_lt ev) single (visit atN) count
-  exact hb.1 (A.hang.2.1 b a a.property
-    (.inl ⟨.inl hb.2.1,A.full.upTo.order ev (hp.own_iff.mp arrive) (.inl le),.inl acq⟩))
+  exact hb.1 (A.full.before A.hang b a a.property
+    (A.full.upTo.order ev (hp.own_iff.mp arrive) (.inl le)))
 
 end
 
@@ -160,7 +160,7 @@ theorem Aligned.rendezvous (A : Aligned G D C tape stop)
     (hit : G.In b (.meet t.1 (t.2.val/32) m))
     (early : Earliest G D (positions C tape) (InWarp (ℓ := ℓ) t.1 (t.2.val/32)) (positions C tape t i) k) :
     G.AnswersLast H b := by
-  refine meeting A.unpaired hw lt_trichotomy (ordered C tape) A.runs_ok A.full A.hang unfenced hp adm hb ev hit early
+  refine meeting hw lt_trichotomy (ordered C tape) A.runs_ok A.full A.hang unfenced hp adm hb ev hit early
     (tape t) (fun _ cta _ => A.endAt ev cta)
     (fun meet _ cta warp => A.peer checked hb ev early meet cta warp) ?_
   intro p r sm n v g z atI stage line late hn visit _

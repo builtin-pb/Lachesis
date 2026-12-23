@@ -209,7 +209,7 @@ theorem trace_safe (hd : decodeKernelText text = .ok d) (hc : Launch ℓ d)
         exact protect_byte hd hc hr he ha ht hn hb
     · simp [Exec.In,h] at hl
       subst l
-      exact Warp.protect_meet (barrier_unpaired hb) hr he ha c w m
+      exact Warp.protect_meet hr he ha c w m
     · simp [Exec.In,h] at hl
       subst l
       exact protect_bar hb hc.block hr he ha c

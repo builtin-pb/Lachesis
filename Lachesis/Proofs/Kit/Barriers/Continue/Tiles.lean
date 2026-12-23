@@ -24,11 +24,11 @@ def fits (x : Var) (sh bytes : Nat) :=
     sh+bytes ≤ PTX.ctaSharedWindow
 
 def sources : Instr Nat → Option (List (Src Nat))
-  | .cpBulk (.sp .shared) (.sp .global) dst src (.tile (x::_)) (some mb) none false => some [dst,src,mb,x]
+  | .cpBulk (.sp .shared) (.sp .global) dst src (.tile [x::_]) (some mb) none false => some [dst,src,mb,x]
   | _ => none
 
 def allow (x : Var) (layout : Layout) : Instr Nat → List Nat → Bool
-  | .cpBulk _ _ _ _ (.tile cs) ..,[sh,desc,mb,p] =>
+  | .cpBulk _ _ _ _ (.tile [cs]) ..,[sh,desc,mb,p] =>
     cs.length == layout.dimensions && layout.descriptors.contains desc &&
       fits x sh layout.bytes && Footprints.fits x mb 8 && toInt 32 p % 16 == 0
   | .shfl ..,_ | _,[] => true

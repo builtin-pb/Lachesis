@@ -37,7 +37,7 @@ end Lachesis
 
 namespace Lachesis.Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
   {src : E → I.Loc → Prop} {ls : List I.Loc} {w : E} {n y k : Nat}
 
 theorem returns_slice (hs : ∀ x l, src x l ↔ x = w ∧ l ∈ ls)

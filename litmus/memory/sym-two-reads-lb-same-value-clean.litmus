@@ -1,0 +1,30 @@
+name Symmetric two-read load buffering whose two threads store one number to z does not race
+records PTX S:7116-7119, S:7124-7129
+status D-SAME; PTX calls the two stores a data race (S:7116-7119)
+note The equal-value copy of memory/sym-two-reads-lb-race-bad: threads 0 and 1 both store 1 to z, unordered, in the D-NTA load-buffering runs.
+note No run races: PTX calls any two conflicting operations neither causality-ordered nor morally strong a data race (S:7116-7119), but two stores of one number over one footprint make a uniform-size race, which PTX's axioms still describe (S:7124-7129): whichever of the two a read takes, it reads the same bytes. So they do not race (D-SAME; approved). Before D-SAME this program expected bad [race]; its racing twin, whose stores differ, is memory/sym-two-reads-lb-race-bad.
+expect unseen
+program clean
+grid 2
+decl .global .u32 a1;
+decl .global .u32 b1;
+decl .global .u32 a2;
+decl .global .u32 b2;
+decl .global .u32 z;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [a1];
+  ld.relaxed.gpu.global.u32 %r1, [b1];
+  and.b32 %r2, %r0, %r1;
+  setp.ne.u32 %p0, %r2, 0;
+  @%p0 st.relaxed.gpu.global.u32 [a2], 1;
+  @%p0 st.relaxed.gpu.global.u32 [b2], 1;
+  @%p0 st.global.u32 [z], 1;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r0, [a2];
+  ld.relaxed.gpu.global.u32 %r1, [b2];
+  and.b32 %r2, %r0, %r1;
+  setp.ne.u32 %p0, %r2, 0;
+  @%p0 st.relaxed.gpu.global.u32 [a1], 1;
+  @%p0 st.relaxed.gpu.global.u32 [b1], 1;
+  @%p0 st.global.u32 [z], 1;
+values 0 1

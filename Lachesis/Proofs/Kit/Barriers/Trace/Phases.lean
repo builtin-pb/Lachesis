@@ -184,7 +184,7 @@ theorem Chart.Source.origin {t n e} (B : Exec.Protocol.Prefix (ℓ.prog d) runs 
   subst i
   simp only [Exec.originCta,he]; exact B.events.own_cta ev
 
-private theorem updated {I : Ids} {H : Exec I E} {x : E} (up : H.mbUpdate x) :
+private theorem updated {I : Ids} [I.One] {H : Exec I E} {x : E} (up : H.mbUpdate x) :
     H.Reads x ∧ H.Writes x := by
   obtain ⟨u,hu⟩ : ∃ u, H.upd? x = some u := by
     rcases up with ⟨_,_,h⟩|h <;> exact ⟨_,h⟩

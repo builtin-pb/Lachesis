@@ -39,12 +39,38 @@ private theorem tileRec_footprints {L : Type} {ls ld lm lf ls' ld' lm' lf' : Lis
     ls = ls' ∧ ld = ld' ∧ lf = lf' := by
   cases lf <;> cases lf' <;> simp [tileRec] at h ⊢ <;> tauto
 
+/-- A selected source or a zero in a tensor load, including a load whose shared destination
+was redirected to a peer. Each in-bounds byte has the same index on both sides. -/
+theorem load_byte {L : Type} {ps : List (Option Nat × Nat)} {src dst : Nat → Option L}
+    {ls ld lf : List L}
+    (hls : (ps.filterMap (·.1)).mapM src = some ls)
+    (hld : (ps.filter (·.1.isSome)).mapM (fun p => dst p.2) = some ld)
+    (hlf : (ps.filter (·.1.isNone)).mapM (fun p => dst p.2) = some lf) :
+    ∀ {g a l}, (g,a) ∈ ps → dst a = some l →
+      match g with
+      | some x => ∃ i : Nat, ld[i]? = some l ∧ ∃ u, ls[i]? = some u ∧ src x = some u
+      | none => l ∈ lf := by
+  rintro (_|x) a l hp hl
+  · obtain ⟨i,hi⟩ := List.mem_iff_getElem?.mp (List.mem_filter.mpr ⟨hp,rfl⟩ :
+      (none,a) ∈ ps.filter (·.1.isNone))
+    exact List.mem_iff_getElem?.mpr ⟨i,by rw [← (mapM_getElem? hlf).2,hi]; exact hl⟩
+  · obtain ⟨i,hi⟩ := List.mem_iff_getElem?.mp (List.mem_filter.mpr ⟨hp,rfl⟩ :
+      (some x,a) ∈ ps.filter (·.1.isSome))
+    have hg : (ps.filterMap (·.1))[i]? = some x := by
+      have he := congrArg (·[i]?) (List.map_filterMap_some_eq_filter_map_isSome (l := ps) (f := Prod.fst))
+      simp only [List.filter_map,List.getElem?_map,Function.comp_def,hi,Option.map_some] at he
+      simpa using he
+    refine ⟨i,by rw [← (mapM_getElem? hld).2,hi]; exact hl,?_⟩
+    have hi' : i < ls.length := by rw [(mapM_getElem? hls).1]; exact (List.getElem?_eq_some_iff.mp hg).1
+    refine ⟨_,List.getElem?_eq_getElem hi',?_⟩
+    simpa [hg,List.getElem?_eq_getElem hi'] using (mapM_getElem? hls).2 i
+
 /-- Read the source and destination indices of any sample from the actual record. No alignment or tensor size assumptions beyond a successful step. -/
 theorem step_cpTile_byte {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TState R}
     {dw : Win} {dst src mb : Src R} {cs : List (Src R)}
-    {c : Choice (Instr.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false)}
+    {c : Choice (Instr.cpBulk dw (.sp .global) dst src (.tile [cs]) (some mb) none false)}
     {ls ld lm lf : List L} {k : Nat} {v w : Val}
-    (h : Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile cs) (some mb) none false) c =
+    (h : Instr.step env s (.cpBulk dw (.sp .global) dst src (.tile [cs]) (some mb) none false) c =
       some (tileRec ls ld lm lf k v w, s')) :
     ∃ m ps, env.tmap (s.num env src) = some m ∧
       m.bytes (cs.map fun x => toInt 32 (s.num env x)) (s.num env dst) = some ps ∧
@@ -65,20 +91,6 @@ theorem step_cpTile_byte {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TS
         simp [Instr.step, Env.dests, Option.bind_eq_some_iff, tileRec, hns, hm] at h
   obtain ⟨m,ps,_,_,_,_,_,_,hm,hb,hls,hld,hlf,_,he,_⟩ := step_cpTile ht h
   obtain ⟨rfl,rfl,rfl⟩ := tileRec_footprints he
-  refine ⟨m,ps,hm,hb,?_⟩
-  rintro (_|x) a l hp hl
-  · obtain ⟨i,hi⟩ := List.mem_iff_getElem?.mp (List.mem_filter.mpr ⟨hp,rfl⟩ :
-      (none,a) ∈ ps.filter (·.1.isNone))
-    exact List.mem_iff_getElem?.mpr ⟨i,by rw [← (mapM_getElem? hlf).2,hi]; exact hl⟩
-  · obtain ⟨i,hi⟩ := List.mem_iff_getElem?.mp (List.mem_filter.mpr ⟨hp,rfl⟩ :
-      (some x,a) ∈ ps.filter (·.1.isSome))
-    have hg : (ps.filterMap (·.1))[i]? = some x := by
-      have he := congrArg (·[i]?) (List.map_filterMap_some_eq_filter_map_isSome (l := ps) (f := Prod.fst))
-      simp only [List.filter_map,List.getElem?_map,Function.comp_def,hi,Option.map_some] at he
-      simpa using he
-    refine ⟨i,by rw [← (mapM_getElem? hld).2,hi]; exact hl,?_⟩
-    have hi' : i < ls.length := by rw [(mapM_getElem? hls).1]; exact (List.getElem?_eq_some_iff.mp hg).1
-    refine ⟨_,List.getElem?_eq_getElem hi',?_⟩
-    simpa [hg,List.getElem?_eq_getElem hi'] using (mapM_getElem? hls).2 i
+  exact ⟨m,ps,hm,hb,load_byte hls hld hlf⟩
 
 end Lachesis

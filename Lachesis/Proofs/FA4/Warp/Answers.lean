@@ -56,7 +56,7 @@ private theorem leader_done (hd : decodeKernelText text = .ok d) (hc : Contract 
     {a v} (ha : G.ev a = .own u (u,j) 5
       (.acc ⟨[.meet t.1 (t.2.val/32) m],.rmw .weak .rendezvousArrive none v⟩)) : D a := by
   by_contra hn
-  obtain ⟨q,hq,rfl | hpo⟩ := hh.2.2.2.1 a ⟨_,_,_,_,ha⟩ hn
+  obtain ⟨q,hq,rfl | hpo⟩ := hh.held a ⟨_,_,_,_,ha⟩ hn
   · have := hq.2.1
     simp [Exec.blocks,Exec.acc?,ha,Op.blocks] at this
   obtain ⟨u',r,l,x,he⟩ := hq.thread
@@ -101,7 +101,7 @@ theorem answers (h : ProgressPoints d f)
     {c w : Nat} (hin : G.In b (.meet c w m)) : G.AnswersLast H b := by
   obtain ⟨_,_,_,_,hthread⟩ := hb.thread
   have hblk := hb.2.1
-  rcases (meet_counted (single_of hd).2 hr.later hx.upTo c w m).acc b hin (Exec.not_init_own hthread) with
+  rcases (meet_counted hr.later hx.upTo c w m).acc b hin (Exec.not_init_own hthread) with
     ⟨_,_,_,_,_,he⟩ | ⟨_,_,_,_,_,he⟩ | ⟨t,r,k,sem,n,v,he⟩
   · simp [Exec.blocks,Exec.acc?,he,Op.blocks] at hblk
   · simp [Exec.blocks,Exec.acc?,he] at hblk
@@ -109,7 +109,7 @@ theorem answers (h : ProgressPoints d f)
   obtain ⟨x,hx',_⟩ := h.tapes t
   have hv := x.step hri
   obtain ⟨pre,y,ord,mt,post,hshape,⟨rfl,rfl,hmt⟩,_⟩ :=
-    meet_word (single_of hd).2 hv hstage (List.mem_singleton_self _)
+    meet_word hv hstage (List.mem_singleton_self _)
   have hmrec : MeetR rec (.meet t.1 (t.2.val/32) m) ⟨(x.st i).pc,y⟩ mt.1 :=
     ⟨pre.length,0,by simp [hshape,syncEvs,meetEv,env_meet,hmt]⟩
   have hvisit : Visit (runs t) i (.meet t.1 (t.2.val/32) m) := ⟨rec,hri,_,_,hmrec⟩
@@ -118,7 +118,7 @@ theorem answers (h : ProgressPoints d f)
   have hat : At f G t (f.pos t i) k b := ⟨i,_,hi,rfl,he⟩
   have hall := fun {u : Thread ℓ} hu hw' =>
     h.peer_arrives hd hc hr hP hx hh ex hk hat hpos hm hvisit (u := u) hu hw'
-  apply Warp.answer (single_of hd).2 (full_warps hd hc) hr hx hh hp ha he (fun u hu hw' => (hall (u := u) hu hw').2)
+  apply Warp.answer (full_warps hd hc) hr hx hh hp ha he (fun u hu hw' => (hall (u := u) hu hw').2)
   by_cases hn : n = 32
   · exact .inl hn
   rcases hcount with hcount | ⟨g,z,hz,hlater⟩
@@ -135,7 +135,7 @@ theorem answers (h : ProgressPoints d f)
   have hru := List.getElem?_eq_getElem hj'
   obtain ⟨_,hu556,s',_,mt',v',z',v1,v2,v3,_,heq⟩ := hgr hru (by rw [hpos',hpc])
   have hvisu : Visit (runs u) j' (.meet t.1 (t.2.val/32) s'.meets) :=
-    ⟨_,hru,⟨s'.pc,512⟩,mt'.1,0,0,by rw [heq,← hu,← huw]; rfl⟩
+    ⟨_,hru,⟨s'.pc,Nat.pair 512 (1024+280)⟩,mt'.1,0,0,by rw [heq,← hu,← huw]; rfl⟩
   have hsm := (h.meetings hd hc hr hP).word hd hc hr hP hvisit hvisu
     ((h.mark hd hi).mpr ⟨_,hvisit⟩) hpos'.symm
   have hlead := performs (t := u) (d := d) (full_warps hd hc) rfl

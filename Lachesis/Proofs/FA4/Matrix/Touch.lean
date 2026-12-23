@@ -16,7 +16,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
   {E : Type} {G : Exec (ids (Thread ℓ) Nat Nat Loc) E}
   {t : Thread ℓ} {p : Point} {e i : E} {n u j : Nat} {r : StepOut Loc}
 
-def mmaIssue (x : Mma) : AsyncOp := .mma x.d (x.m,x.n) x.feeds
+def mmaIssue (x : Mma) : AsyncOp := .mma x.d (x.m,x.n)
 
 def productAccess (c : Nat) (x : Mma) (a : Access Loc E .unit) : Prop :=
   (∃ fp op v, (fp,op) ∈ reads c x ∧ a = ⟨fp,.read .weak (.feed op) v⟩) ∨

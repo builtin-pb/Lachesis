@@ -1,0 +1,21 @@
+name The value a thread loads leaves the count of its barrier.sync never written, and its later store would supply that value through another CTA
+records none. PTX S:26714-26716 (later accesses wait for .sync and .red), S:26705-26708 (.arrive waits for no other warp), S:7506-7533. D82, D-UB. a check.
+status CO, ptxas 12.9, 13.0 and 13.3, sm_80 to sm_103a, for .sync: the count is selected by the load, so the load returns before the barrier and the barrier precedes the store. No hardware run.
+note The barrier fails on its own operand, before any meeting, and nothing is issued past it. Twin with .arrive: load-buffering-into-barrier-arrive-unset-count.
+expect forbidden
+program clean
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r1, [x];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 mov.u32 %r6, 32;
+  barrier.sync 1, %r6;
+  st.relaxed.gpu.global.u8 [y], 1;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+reads 0 1
+values 0 1

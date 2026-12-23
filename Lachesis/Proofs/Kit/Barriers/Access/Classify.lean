@@ -89,10 +89,10 @@ theorem alloc {a n} (ht : Took e s (.alloc a n) r s') : NoPost r := by
   split at hrs
   · cases hrs
     simp only [List.forall_mem_append,List.forall_mem_cons,List.forall_mem_map]
-    simp [separate,phaseTest,other,contribution]
+    simp [separate,phaseTest,other,contribution,Cond.cmp]
   · simp only [Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at hrs
     obtain ⟨_,_,_,_,_,_,rfl⟩ := hrs
-    split <;> simp only [List.forall_mem_append,List.forall_mem_cons,List.forall_mem_map] <;> simp [separate,phaseTest,other,contribution]
+    split <;> simp only [List.forall_mem_append,List.forall_mem_cons,List.forall_mem_map] <;> simp [separate,phaseTest,other,contribution,Cond.cmp]
 
 end NoPost
 
@@ -174,7 +174,7 @@ theorem cases_report {u : Uses} (hu : uses i = some u) (h : u.report ≠ none)
     (parity : ∀ d a q hint, goal (.waitLoop .acquire .cta d a .parity q [] d false hint))
     (sync : ∀ b n w, goal (.bar b n w))
     (commit : ∀ a, goal (.commit a none))
-    (load : ∀ d a cs mb, goal (.cpBulk (.sp .shared) (.sp .global) d a (.tile cs) (some mb) none false)) :
+    (load : ∀ d a cs mb, goal (.cpBulk (.sp .shared) (.sp .global) d a (.tile [cs]) (some mb) none false)) :
     goal i := by
   unfold uses at hu
   split at hu <;> try (cases hu; contradiction)

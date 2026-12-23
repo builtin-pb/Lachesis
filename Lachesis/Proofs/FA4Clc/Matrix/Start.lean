@@ -44,12 +44,12 @@ theorem Execution.start (H : Execution w f tape G)
     ∃ u : Thread ℓ, ∃ j,
       u.1.val = w.home.val ∧ u.2.val = 384 ∧ ((tape u).st j).pc = 730 ∧
       j < (runs u).length ∧ ((tape u).st (j+1)).fault = false ∧
-      ∀ {a x}, G.ev a = .own u (u,j) 3 (.acc x) → ∃ s, Relation.ReflGen G.CarriedBy a s ∧ G.BasePath s i := by
+      ∀ {a x}, G.ev a = .own u (u,j) 3 (.acc x) → G.BaseCause a i := by
   obtain ⟨t,_,_,-,-,b,-,cell⟩ := H.cell iss hl
   have entry : ∃ pc p q, Site w f t ⟨0,0,pc⟩ (.bar 2 416 true 0 t.2.val) ∧
       At f G t p 0 i ∧ G.tcgen05 i = true ∧ Mark w f t q .after ∧ 0 < q.outer ∧ q < p := by
     rcases cell with ⟨j,h⟩|⟨-,j,h⟩|⟨j,op,-,h⟩
-    · obtain ⟨_,hi⟩ := h.issue
+    · have hi := h.issue
       exact ⟨_,_,_,.engineIn (Fin.ext h.engine.cta) h.engine.warp,h.point,
         Exec.tcgen05_of_asyncOp hi.2,.start b h.engine.warp,Nat.succ_pos _,b.start_mul _ j⟩
     · exact ⟨_,_,_,.engineIn (Fin.ext h.engine.cta) h.engine.warp,h.point,
@@ -69,7 +69,7 @@ theorem Execution.start (H : Execution w f tape G)
   obtain ⟨v,y,j,k,hv,hy,hb,hv',hy'⟩ := link
   obtain ⟨z,_,hz,hf⟩ := H.fence site.home (.inl ⟨rfl,rfl⟩) mark
     (prior_reached (H.before site.home mark) hi.reached lt)
-  exact Exec.BasePath.po_acc (hb.trans (Exec.path_after hf (hy.po H.events.upTo hz hlt) (hz.po H.events.upTo hi lt) tc))
+  exact Exec.BasePath.po_acc (hb.trans (Exec.path_after hf (hy.po H.events.upTo hz hlt) (hz.po H.events.upTo hi lt) tc (Exec.not_allocator hy')))
     (here.po H.events.upTo hv (by decide)) ha hv'
 
 end Lachesis.FA4Clc.Proof.Matrix

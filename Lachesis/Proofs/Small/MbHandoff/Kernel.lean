@@ -685,7 +685,8 @@ theorem init_cause (hadm : X.Admitted) {i0 a0 b : E} {t0 t : Th B allocs}
   exact (bar_word hd hB hrun hx).publish hadm (arrives_of hd hB hrun hx ha0) ⟨_, _, _, hbw⟩ (Nat.zero_le _)
     (hx.access_order hi0 (bar_arrival hd hB hrun hx ha0) (.inl (by norm_num))
       ((own_plain hd hB hrun hx hi0).trans (own_plain hd hB hrun hx (bar_arrival hd hB hrun hx ha0)).symm))
-    (hx.access_order hbw hb (.inl (by norm_num)) ((own_plain hd hB hrun hx hbw).trans (own_plain hd hB hrun hx hb).symm))
+    (hx.access_order hbw hb (.inl (by norm_num)) ((own_plain hd hB hrun hx hbw).trans (own_plain hd hB hrun hx hb).symm)
+      (hn := Exec.not_allocator (own_plain hd hB hrun hx hbw)))
     (proxy_own hi0) (proxy_own hb)
 
 /-! ### The hand-off, in complete runs -/
@@ -998,7 +999,7 @@ theorem no_race (hadm : X.Admitted) : ¬X.Race := by
   obtain ⟨-, -, -, -, hro, -⟩ := hx'
   have hdis : ∀ {l : Loc}, l ∈ f8 → l ∉ s4 := by
     intro l hl; simp only [f8, List.mem_map] at hl; obtain ⟨j, -, rfl⟩ := hl; simp [s4]
-  rintro ⟨l, e1, e2, hwr, hm2, hi1, hi2, hl1, hl2, hu, hat, hc1, hc2⟩
+  rintro ⟨l, e1, e2, hwr, hm2, hi1, hi2, hl1, hl2, hu, hat, hc1, hc2, -⟩
   have hne := Exec.ne_of_conflict hi1 hu hat
   by_cases hw : l = R ∨ ∃ t : Th B allocs, l = W t
   · have hobj : ∀ e, X.IsMemOp e → X.In e l → ¬X.IsInit e →

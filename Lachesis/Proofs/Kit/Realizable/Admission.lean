@@ -32,12 +32,12 @@ end Step
 
 /-- The two input obligations shared by full and restricted admission.
 They concern values, so setting sc has no effect on them. -/
-structure Answers {I : Ids} {E : Type} (G : Exec I E) : Prop where
+structure Answers {I : Ids} [I.One] {E : Type} (G : Exec I E) : Prop where
   waits : G.WaitsSatisfied
   reads : ∀ r, G.Reads r → ¬G.IsInit r → G.Returns (fun w l => G.rf w l r) (G.fp r) (G.rv r)
 
 /-- Instantiate the SC order allowed by Ranked. -/
-def byRank {I : Ids} {E : Type} (G : Exec I E) (ρ : E → Nat) : Exec I E :=
+def byRank {I : Ids} [I.One] {E : Type} (G : Exec I E) (ρ : E → Nat) : Exec I E :=
   { G with sc := fun a b => G.ScFence a ∧ G.ScFence b ∧ ρ a < ρ b }
 
 theorem run_valid {R L : Type} [DecidableEq R] {env : Env R L}
@@ -56,29 +56,5 @@ theorem closed {R L : Type} [DecidableEq R] {env : Env R L} :
   intro s t rs h r hr
   obtain ⟨_,_,hv⟩ := run_valid h hr
   exact ⟨hv.issueAlone,sourced hv⟩
-
-/-! ## An MMA's unit does not signal
-
-Only the MMA arm emits its issue. Its operands and any result precede
-the tier reserved for signals, including when every row is masked. -/
-
-section Mma
-
-variable {R L : Type} [DecidableEq R] {env : Env R L}
-  {d : Nat} {shape : Nat × Nat} {addr : List Nat}
-
-theorem mma_tier {T : Type} {rs : T → List (StepOut L)} {s t : TState R}
-    {x : T} {i u j : Nat} {a : Access L Nat .unit}
-    (h : Run env s (rs x) t) (asyncOp : ownAt rs x i 0 u = some (.issue (.mma d shape addr)))
-    (acc : unitAt rs x i u j = some a) : tier a ≤ 2 := by
-  simp only [unitAt,Option.bind_eq_some_iff] at acc
-  obtain ⟨r,hr,bs,hu,ha⟩ := acc
-  simp only [ownAt,hr,Option.bind_some,Option.bind_eq_some_iff] at asyncOp
-  obtain ⟨st,hst,hi⟩ := asyncOp
-  obtain ⟨y,z,hv⟩ := run_valid h (List.mem_of_getElem? hr)
-  exact (unit_facts hv (List.mem_of_getElem? hu)).2.1 d shape addr
-    (by rw [hst]; exact List.mem_of_getElem? hi) a (List.mem_of_getElem? ha)
-
-end Mma
 
 end Lachesis.Realizable

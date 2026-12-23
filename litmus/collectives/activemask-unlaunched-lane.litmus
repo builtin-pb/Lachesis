@@ -2,7 +2,7 @@ name Activemask excludes unlaunched lanes
 records PTX S:28517-28524
 status PTX
 note A one-thread CTA has only lane 0. Lane 1 is inactive and cannot contribute a 1.
-note Kept from probe The model at merged head: MISS: faults not searched, outcome admitted. Open corner (SURFACE.md, S:28517-28524): activemask's value is any mask holding the lane's own bit (Model/Step.lean), so a lane that does not exist, or has exited, may contribute 1.
+note Kept from probe The previous width-only check admitted the outcome. The launch has no lane 1, so its bit is outside Env.lanes.
 expect forbidden
 decl .global .u32 out = 0;
 thread 0 0

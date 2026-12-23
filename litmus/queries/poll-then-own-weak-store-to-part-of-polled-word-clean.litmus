@@ -1,0 +1,20 @@
+name A thread polls a word until it is set, then clears only the byte that was set, with a weak store
+records PTX S:7219-7223, S:7569-7574
+status PTX
+note As poll-then-own-weak-store-to-polled-word-clean, the store covering the polled word's second byte alone. PTX states the order for overlapping operations, so the wait holds this store too; a hold that asked for the poll's whole footprint, or its first byte, would leave a hang.
+expect unseen
+program clean
+grid 2
+decl .global .u32 f;
+thread 0 0
+  fence.release.gpu;
+  st.relaxed.gpu.global.u32 [f], 256;
+thread 1 0
+  P:
+  ld.relaxed.gpu.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra P;
+  fence.acquire.gpu;
+  mov.u32 %r1, 0;
+  st.global.u8 [f+1], %r1;
+final f = 0

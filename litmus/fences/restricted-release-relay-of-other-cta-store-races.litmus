@@ -1,0 +1,30 @@
+name CTA 0's shared store reaches CTA 1 through a release and a restricted acquire, and CTA 1's own fence.release.sync_restrict::shared::cta hands on: the store lies in CTA 0's shared memory, outside the second release's class, so CTA 0's other warp's overwrite races it
+records PTX S:27046-27054
+status PTX
+note Bad (PTX): the effect of fence.release.sync_restrict::shared::cta "only applies to operations performed on objects in .shared::cta state space" (S:27050-27052), its own CTA's, so the hand-off through CTA 1 does not order CTA 0's store before the overwrite (S:7116-7119). It separates asking each link of a chain which operation it carries from asking only the first.
+expect bad [race]
+grid 2
+cluster 2
+block 160
+decl .global .u32 f;
+decl .global .u32 g;
+local .shared .u32 x;
+thread 0 0
+  st.shared.u32 [x], 1;
+  fence.release.cluster;
+  st.relaxed.cluster.global.u32 [f], 1;
+thread 0 32
+  M:
+  ld.relaxed.cluster.global.u32 %r9, [g];
+  setp.eq.u32 %p1, %r9, 0;
+  @%p1 bra M;
+  fence.acquire.cluster;
+  st.shared.u32 [x], 2;
+thread 1 0
+  N:
+  ld.relaxed.cluster.global.u32 %r9, [f];
+  setp.eq.u32 %p1, %r9, 0;
+  @%p1 bra N;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cluster.global.u32 [g], 1;

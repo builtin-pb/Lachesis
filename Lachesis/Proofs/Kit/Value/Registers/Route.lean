@@ -19,7 +19,7 @@ def routes (code : List Line) (inside stop : Nat → Bool) (reg : Nat → List N
   code.zipIdx.all fun (l,p) => !inside p || (succs p l.1 l.2).all fun q =>
     (inside q || stop q) &&
     ((reg q).all fun dst => (reg p).any fun src =>
-      (src == dst && !(writesOf l.2).contains dst) || l == (none,.alu .mov dst [.reg src]))
+      (src == dst && !(Instr.dsts l.2).contains dst) || l == (none,.alu .mov dst [.reg src]))
 
 private theorem moves (h : i+1 < rs.length)
     (hl : e.code[(x.st i).pc]? = some (none,.alu .mov b [.reg a]))

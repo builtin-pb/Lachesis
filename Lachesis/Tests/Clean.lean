@@ -248,8 +248,8 @@ theorem invalid_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runs
   have eld : G.ev ld = .own 0 (0, 1) 0 (.acc ⟨b8, .read (.strong .relaxed .gpu) .ret v⟩) := Prog.ev_own hn hld rfl
   have rld : G.Reads ld := by simp [Exec.Reads, Exec.acc?, eld, Op.reads]
   have cause : G.Cause ini ld :=
-    h.base_cause (CausalPo.base ⟨Prog.po_own hro eini eld (.inl (by decide)),
-      by simp [Exec.tcgen05, Exec.tcAfterFence, eini, eld]⟩) (proxy_own eini) (proxy_own eld)
+    h.base_cause (CausalPo.base (.of (Prog.po_own hro eini eld (.inl (by decide)))
+      (by simp [Exec.tcgen05, Exec.tcAfterFence, eini, eld]))) (proxy_own eini) (proxy_own eld)
   obtain ⟨w, hrf⟩ := h.wf.rf_total ld (.bar 0) rld (by simp [Exec.In, Exec.fp, Ev.fp, eld, b8])
   obtain rfl := LemLast.reads_last (x := ini) h hrf (not_init_own eld) (not_nc_acc eld)
     (by simp [Exec.Writes, Exec.acc?, eini, Op.writes]) (by simp [Exec.In, Exec.fp, Ev.fp, eini, b8])
@@ -285,16 +285,14 @@ operation's old value is the `.b32` location's contents, its `k` bytes (S:27534�
 theorem Trunc.cas_swaps {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TState R} {sem : Strength (Rd × Wr)}
     {sp : Win} {d : R} {a b c : Src R} {r : StepOut L} {ch : Choice (Instr.atom sem sp 4 .cas d a [b, c])}
     (h : (Instr.atom sem sp 4 .cas d a [b, c]).step env s ch = some (r, s')) (hb : s.num env b = 0) :
-    ∃ fp x v, r = ⟨[[.acc ⟨fp, .rmw sem (.atom x 4) (some .ret) v⟩]], []⟩ ∧
-      (Upd.atom x 4 : Upd).eval (.num (2 ^ 32)) = some (.num (s.num env c % 2 ^ 32)) := by
+    ∃ fp xs v, r = ⟨[[.acc ⟨fp, .rmw sem (.atom .cas xs 4) (some .ret) v⟩]], []⟩ ∧
+      (Upd.atom .cas xs 4 : Upd).eval (.num (2 ^ 32)) = some (.num (s.num env c % 2 ^ 32)) := by
   obtain ⟨u, n⟩ := ch
   simp [Instr.step, Option.bind_eq_some_iff] at h
-  obtain ⟨_, -, l, -, w, hw, y, hy, x, hx, -, rfl, -⟩ := h
+  obtain ⟨_, -, l, -, w, hw, y, hy, -, rfl, -⟩ := h
   rw [TState.num_of_val hw] at hb
   subst hb
-  simp [AtomUpd.of] at hx
-  subst hx
-  exact ⟨l, _, u, rfl, by simp [Upd.eval, AtomUpd.apply, TState.num_of_val hy]⟩
+  exact ⟨l, _, u, rfl, by simp [Upd.eval, AtomOp.apply, TState.num_of_val hy]⟩
 
 
 end Lachesis.Clean

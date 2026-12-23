@@ -677,8 +677,8 @@ theorem bar_cause (hadm : X.Admitted) {a b : E} {t0 t : Th B p n allocs} {i k i'
   obtain ⟨u', ha0e⟩ := arr_R hd hB2 hB hrun hx ha0
   have plain {e : E} {t : Th B p n allocs} {r k x} (he : X.ev e = .own t r k x) := own_plain hd hB2 hB hrun hx he
   exact hW.publish hadm ha0 ⟨_, _, _, hbw⟩ (Nat.zero_le _)
-    (hx.access_order ha ha0e (.inl hi) ((plain ha).trans (plain ha0e).symm))
-    (hx.access_order hbw hb (.inl hi') ((plain hbw).trans (plain hb).symm)) (proxy_own ha) (proxy_own hb)
+    (hx.access_order ha ha0e (.inl hi) ((plain ha).trans (plain ha0e).symm) (hn := Exec.not_allocator (plain ha)))
+    (hx.access_order hbw hb (.inl hi') ((plain hbw).trans (plain hb).symm) (hn := Exec.not_allocator (plain hbw))) (proxy_own ha) (proxy_own hb)
 
 /-- **A load before the barrier of a byte of no shared variable reads its initial value**: every other write of such a
 byte is a reader's store after its barrier (`touch_plain`), which the load is caused before (`bar_cause`). -/
@@ -982,7 +982,7 @@ theorem param_p (hL : ∀ th, Prog.Later (((launch B p n allocs).prog d).env th)
   have hsrc : ∀ w l, X.rf w l r → X.IsInit w := fun w l hrf => by
     obtain ⟨j, -, rfl⟩ := List.mem_map.1
       (show l ∈ p0 by simpa [Exec.In, Exec.fp, Ev.fp, hr] using (hadm.wf.rf_wf w l r hrf).2.2.2)
-    refine Warp.param_reads hD.paired (by have h := names; rw [hd] at h; exact of_decide_eq_true (Option.some.inj h))
+    refine Warp.param_reads (by have h := names; rw [hd] at h; exact of_decide_eq_true (Option.some.inj h))
       (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
     rw [hx.space]
     exact Warp.param_space (v := params[0]) (by rw [hD.params]; simp [params]) j
@@ -1357,7 +1357,7 @@ theorem no_race (hadm : X.Admitted) (hℓ : (launch B p n allocs).Admits d) {a o
     · cases x with
       | acc a => obtain ⟨fp, a⟩ := a; exact ⟨t, i, k, j, fp, a, h, hsh⟩
       | _ => simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, h] at hm
-  rintro ⟨l, e1, e2, hwr, hm2, hi1, hi2, hl1, hl2, hu, hat, hc1, hc2⟩
+  rintro ⟨l, e1, e2, hwr, hm2, hi1, hi2, hl1, hl2, hu, hat, hc1, hc2, -⟩
   have hne := Exec.ne_of_conflict hi1 hu hat
   obtain ⟨t1, i1, k1, j1, fp1, a1, h1, hs1⟩ := hacc e1 (.inr hwr) hi1
   obtain ⟨t2, i2, k2, j2, fp2, a2, h2, hs2⟩ := hacc e2 hm2 hi2

@@ -53,7 +53,7 @@ theorem Seats.extend {d : Mode} {S : Finset Nat} {p : Nat}
 
 namespace Plan
 
-variable {I : Ids} {E W : Type} {G : Exec I E} {P : Plan W E}
+variable {I : Ids} [I.One] {E W : Type} {G : Exec I E} {P : Plan W E}
   {w : W} {a b q r s z : E} {m p j : Nat} {S : Finset Nat}
 
 structure History (P : Plan W E) (G : Exec I E) (w : W) (s : E) (m : Nat) (S : Finset Nat) : Prop where

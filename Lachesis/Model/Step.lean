@@ -5,7 +5,7 @@ import Model.Approx
 /-!
 # The thread step
 
-This module defines one thread's step at one instruction, and what is judged of a program built from such steps.
+This module defines one thread's step at one instruction.
 
 `step env s g i c` executes the line `(g, i)` at the thread's pc in state `s`, on choice `c`, and gives the record it
 emits and the state it leaves, or none. `Instr.step` has one arm per instruction (`Syntax.lean`'s `Instr`). A record
@@ -19,26 +19,11 @@ Warp-synchronous instructions are rendezvous: each lane meets the other lanes of
 the instance's word, and waits until the word counts every participant the launch gives (`syncEvs`, `meetStep`).
 Completion is the memory model's own, so the model has no separate rendezvous relation. An exited thread never
 arrives, so a rendezvous that needs it hangs (D-EX).
-
-A program (`Prog`) gives each thread's environment and the launch's layout. `Prog.Executes` relates an execution to
-the records its threads emit. The judgments are whether the program is undefined (`Prog.Undefined`), whether it hangs
-(`Prog.Hangs`), and whether it is safe (`Prog.Safe`). Only `Undefined` counts effects issued past a failure,
-none past a `trap` the thread executes (`Prog.Past`).
 -/
 
 namespace Lachesis
 
 set_option linter.unusedSectionVars false
-
-/-- An atomic operation with its operands; none unless their number is the operation's: two for `cas`, one for the
-others (S:27533–27543). -/
-def AtomUpd.of : AtomOp → List Nat → Option AtomUpd
-  | .alu o, [b] => some (.alu o b)
-  | .exch, [b] => some (.exch b)
-  | .cas, [b, c] => some (.cas b c)
-  | .inc, [b] => some (.inc b)
-  | .dec, [b] => some (.dec b)
-  | _, _ => none
 
 /-- An `mbarrier.init` count in its range (S:29127–29130). -/
 def mbCount (n : Nat) : Option MbCount := if h : 0 < n ∧ n < 2 ^ 20 then some ⟨n, h⟩ else none
@@ -46,14 +31,8 @@ def mbCount (n : Nat) : Option MbCount := if h : 0 < n ∧ n < 2 ^ 20 then some 
 /-- The state that an `mbarrier.arrive` returns on reading `v`. Bit 63 is the parity of the phase it captured, the phase
 before its arrive-on (S:29480–29484); the other bits are `n`, the step's choice.
 
-Departure from PTX (choice, looser): D-TK. The state's bit 63 is the captured phase's parity, and a wait on a state
-tests the phase of that parity (`Phase.odd`). PTX leaves the state's contents to the implementation, and has the state
-name the phase it was returned in, the current or the immediately preceding one. PTX: S:29482–29483 ("Contents of the
-state operand are implementation specific"), S:29895–29898. Basis: a choice that matches the machines: on the B300 and
-the H200, states answer by the parity in bit 63 and name no phase (`hardware/ledger/decided.md`, F-mbarrier-10; on the
-B300, T1404 and T1417). Within PTX's window (S:29910–29914), the parity names the phase exactly. Open: a state from
-another object, or from no arrive, is undefined in PTX; here it answers by its bit 63, as on the machines. Tests:
-`litmus/mbarrier/token-high-word-one-pending`. -/
+A wait on a state tests the phase of that parity (`Phase.odd`), as a parity wait does (D-FP, at `Cond.eval`). PTX leaves
+the contents to the implementation (S:29482–29483). Tests: `litmus/mbarrier/token-high-word-one-pending`. -/
 def Phase.state (v : Val) (n : Nat) : Nat := n % 2 ^ 63 + 2 ^ 63 * (v.phase % 2)
 
 /-! ## Values a step takes -/
@@ -72,7 +51,8 @@ instance (k : Nat) (v : Val) (n : Nat) : Decidable (Loaded k v n) := by
 
 This section states an MMA's descriptors and geometry; its arithmetic is in `Model/Numerics.lean` (D15, D37). -/
 
-/-- The width in bits of A's and B's elements on the paths read (`Numerics.paths`, D15). -/
+/-- The width in bits of the kind's widest element on the paths read (`Numerics.paths`, D15), the one that sets K
+(`MmaKind.k`); `MmaKind.width` is each operand's. -/
 def MmaKind.bits : MmaKind → Nat | .f16 => 16 | .tf32 => 32 | .mxf4 | .mxf4nvf4 => 4 | _ => 8
 
 /-- K counts the elements of each 256-bit row of A and column of B
@@ -86,20 +66,25 @@ def MmaKind.bytes (m : MmaKind) : Nat := (m.bits + 7) / 8
 
 /-- The element type that an instruction descriptor's code names under the kind: under `kind::f16`, 0 is f16 and 1 is
 bf16, under `kind::tf32` 2 is tf32, under `kind::f8f6f4` 0 is E4M3 and 1 is E5M2, under `kind::i8` 0 is `.u8` and 1 is
-`.s8`, and under `kind::mxf8f6f4` only E4M3 is measured (Table 51, S:40017, S:40106–40122; Table 52, S:40286–40296); under `kind::mxf4` and `kind::mxf4nvf4` 1 is
-E2M1 (Table 53, S:40460–40472). The 6- and 4-bit types under the two f8 kinds name no format here: in shared memory
-they are packed, 16 to a 16-byte granule at K = 32 (S:42788–42815), as the B300 read them (T1576), where
-`Desc.address` places one element a byte. Which combinations have arithmetic is `Numerics.paths` (D15). -/
+`.s8`, under `kind::mxf8f6f4` 0 is E4M3 and 5 is E2M1 (Table 51, S:40017, S:40106–40122; Table 52, S:40286–40312), and
+under `kind::mxf4` and `kind::mxf4nvf4` 1 is E2M1 (Table 53, S:40460–40472). The other types of the two f8 kinds name no
+format here, unmeasured but for `kind::f8f6f4`'s 6- and 4-bit ones, read packed (T1576). Which combinations have
+arithmetic is `Numerics.paths` (D15). -/
 def MmaKind.elt : MmaKind → Nat → Option Numerics.Elt
   | .f16, 0 => some Float.f16
   | .f16, 1 => some Float.bf16
   | .tf32, 2 => some Float.tf32
   | .f8f6f4, 0 | .mxf8f6f4, 0 => some Float.e4m3
   | .f8f6f4, 1 => some Float.e5m2
+  | .mxf8f6f4, 5 => some Float.e2m1
   | .mxf4, 1 | .mxf4nvf4, 1 => some Float.e2m1
   | .i8, 0 => some (.int false 8)
   | .i8, 1 => some (.int true 8)
   | _, _ => none
+
+/-- The width in bits of the elements a type code names under the kind, `MmaKind.bits` or the narrower E2M1's under
+`kind::mxf8f6f4`. -/
+def MmaKind.width (m : MmaKind) (code : Nat) : Nat := ((m.elt code).map (·.bits)).getD m.bits
 
 /-- How many consecutive elements of A's row and of B's column share one scale factor under a block-scaled kind (Table
 68, S:43229–43332; `.block32` and `.block16`, S:44198–44220); none for the others. -/
@@ -130,12 +115,15 @@ S:39954–39963). None outside PTX's fixed bits: bit 15 zero (S:39889–39893), 
 `0b001` (S:39920–39924), bits 54–60 zero (S:39948–39952, its "0xb00000000" read as seven zero bits), and no swizzling
 code 3, 5 or 7 (S:39965).
 
-Departure from PTX (stricter): D229. Three valid descriptor forms are not read, so a descriptor in one of them gives
-none and its instruction has no step: an absolute leading address (bit 52, S:39932–39938), `lut::b`'s offset (bit 53,
-S:39940–39946), and 128-byte swizzling with 32-byte atoms (code 1, S:39960). PTX: S:39932–39946, S:39960. Basis:
-`Desc.address` places only the relative offset and the other four swizzling modes. The absolute mode is `sm_103a`'s
-(S:40008), and `lut::b` belongs to `.decompress::lut::b` (S:39972, S:44079–44095), which the front end does not decode.
-Each descriptor of the production kernels studied has bits 52–60 clear and swizzling code 0, 2 or 4. -/
+Departure from PTX (stricter): D229. A `tcgen05` instruction has no step in a valid form the model does not read, so its
+program is undefined there. Such are three forms of this descriptor, a `tcgen05.mma`'s or a `tcgen05.cp`'s: an absolute
+leading address (bit 52), `lut::b`'s offset (bit 53), and 128-byte swizzling with 32-byte atoms (code 1). So are an
+instruction descriptor that is sparse, negates, selects K = 64 or sets the maximum shift (`IDesc.of`, `IDesc.scaled`),
+and an A in Tensor Memory but in one layout (`Mma.ok`). PTX: S:39932–39946, S:39960, S:40052–40056, S:40124–40144,
+S:40191–40225, S:42385, S:42719–42830, S:42996–43008. Basis: simplicity; no production kernel studied uses one but
+FlashInfer's NVFP4 GEMM, on a launch whose flags negate (`IDesc.of`). `Desc.address` places only the relative offset and
+the other four swizzling modes. The absolute mode is `sm_103a`'s (S:40008), and `lut::b` belongs to `.decompress::lut::b`
+(S:39972, S:44079–44095), which the front end does not decode. -/
 def Desc.of (x : Nat) : Option Desc := do
   guard (bits x 14 2 == 0 && bits x 30 2 == 0 && bits x 46 3 == 1 && bits x 52 9 == 0)
   let w ← match bits x 61 3 with | 0 => some 0 | 2 => some 128 | 4 => some 64 | 6 => some 32 | _ => none
@@ -169,14 +157,14 @@ PTX fixes at "0 (NA)" for the floating-point kinds (S:40062–40067): a key that
 6 and 23 (S:40086–40092, S:40174–40180) and, at K = 8, 16 or 32, the K-dimension bit 29 (S:40191–40208). The sparsity
 selector (bits 0–1) applies only when sparse (S:40039–40046).
 
-Departure from PTX (stricter): D182. An instruction descriptor that is sparse (bit 2), negates A or B (bits 13, 14),
-selects `.kind::f8f6f4`'s K = 64 (bit 29, S:38917–38927, S:40210–40211) or sets the maximum shift that `.ws` reads
-(bits 30–31) gives none, so its `tcgen05.mma` has no step; so does a block-scaled one that is sparse or negates
-(`IDesc.scaled`). PTX: S:40052–40056, S:40124–40144, S:40191–40225, S:40252–40318, S:40425–40496. Basis:
-`Numerics.dot` has no negation, and the records measure no K = 64 path. `.sp` and `.ws` are
-refused by name. No production kernel studied sets these bits in `idesc` but FlashInfer's NVFP4 GEMM, which sets bits 13
-and 14 from two flags of its first parameter (`fi-mm-fp4-cutedsl.ptx:48–53`, `:689–691`); a launch with them clear has
-steps. -/
+An instruction descriptor that is sparse (bit 2), negates A or B (bits 13, 14), selects `.kind::f8f6f4`'s K = 64 (bit
+29, S:38917–38927, S:40210–40211) or sets the maximum shift that `.ws` reads (bits 30–31) gives none, so its
+`tcgen05.mma` has no step (D229, at `Desc.of`); so does a block-scaled one that is sparse or negates (`IDesc.scaled`; S:40052–40056,
+S:40124–40144, S:40191–40225, S:40252–40318, S:40425–40496). `Numerics.dot` has no negation, and the records measure no
+K = 64 path. `.sp` and `.ws` are refused by name (`Front.tc`). No production kernel studied sets these bits in `idesc`
+but FlashInfer's NVFP4 GEMM, which sets bits 13 and 14 from two flags of its first parameter
+(`fi-mm-fp4-cutedsl.ptx:48–53`, `:679–681`); a launch with them clear has steps, and its proof's contract asks both clear
+(`Proofs/Snapshot/Fp4Gemm/Contract.lean`). -/
 def IDesc.of (x : Nat) : Option IDesc := do
   guard (bits x 2 1 == 0 && bits x 6 1 == 0 && bits x 13 2 == 0 && bits x 23 1 == 0 && bits x 29 3 == 0)
   pure ⟨bits x 4 2, bits x 7 3, bits x 10 3, bits x 15 1 == 1, bits x 16 1 == 1, 8 * bits x 17 6, 16 * bits x 24 5,
@@ -189,8 +177,8 @@ names, is `.f32` (Table 48, S:38984–38992). A's and B's types come from bits 7
 version, so a set one names no type, `MmaKind.elt`), the transposes from bits 15 and 16, N from bits 17–22 (`N >> 3`)
 and M from bits 27–28 (`M >> 7`). None unless bits 0–1, 3, 6, 25, 26 and 31 are zero: reserved, or given a meaning
 only from `sm_107f` (A's 128-lane scale layout, bit 26; the K dimension, bits 3 and 31; S:40591–40599). Under
-`.kind::mxf8f6f4` bit 24 is reserved too, and a set one gives a type code naming no format (`MmaKind.scale`). D182 (at
-`IDesc.of`) also covers these tables' sparsity (bit 2) and negations (bits 13 and 14). -/
+`.kind::mxf8f6f4` bit 24 is reserved too, and a set one gives a type code naming no format (`MmaKind.scale`). A sparse one
+(bit 2) or one that negates (bits 13 and 14) has none either (`IDesc.of`). -/
 def IDesc.scaled (x : Nat) : Option (IDesc × Nat × Nat × Nat) := do
   guard (bits x 0 4 == 0 && bits x 6 1 == 0 && bits x 13 2 == 0 && bits x 25 2 == 0 && bits x 31 1 == 0)
   pure (⟨1, bits x 7 3, bits x 10 3, bits x 15 1 == 1, bits x 16 1 == 1, 8 * bits x 17 6, 128 * bits x 27 2, false⟩,
@@ -216,11 +204,6 @@ structure Mma extends IDesc where
 
 namespace Mma
 
-/-- The Tensor Memory addresses of the MMA's A and metadata reads, which a copy to one of them precedes (S:41183;
-`pipes`): A's when A is in Tensor Memory, and a block-scaled MMA's scale_A and scale_B. -/
-def feeds (x : Mma) : List Nat :=
-  (if x.aTmem then [x.a] else []) ++ match x.scales with | none => [] | some s => [s.a, s.b]
-
 /-- The forms read beyond those of the descriptors (`Desc.of`, `IDesc.of`). Outside them the MMA has no step, so the
 program is undefined there. `k` is the number of CTAs given by `Env.sides`, one or two. Only an unscaled A in
 shared memory can use the smaller M or be MN-major. On one CTA:
@@ -230,7 +213,7 @@ shared memory can use the smaller M or be MN-major. On one CTA:
 * N up to 256 in steps of 8, or of 16 for an MN-major 8-bit B or a `.kind::i8` N above 32 (Table 48, S:38700–39092;
   Table 63, S:42596–42609).
 * A `.kind::tf32` A and B K-major: PTX transposes them "only with 128B swizzling mode with 32B swizzle-atomicity"
-  (Table 62, S:42588–42590), a descriptor `Desc.of` does not read (D229).
+  (Table 62, S:42588–42590), a descriptor `Desc.of` does not read.
 * D at lane 0, or for M = 64 at lane 16, with its N columns there (`dRow`).
 * No mask, or one word per 32 lanes of each CTA it spans (S:44181–44189; `on`).
 * Scale factors for a block-scaled kind, none for another (`MmaKind.block`, `Instr.mma`). A block-scaled MMA has M of
@@ -255,10 +238,10 @@ placed `.kind::f8f6f4`'s so too, its elements one byte where `.kind::f16`'s are 
 function in every cell (T1571), and the block-scaled kinds' at M = 256 (T1570). An MN-major A is not read until a
 hardware run settles it, nor a paired block-scaled MMA of M = 128.
 
-Departure from PTX (stricter): D135. An A in Tensor Memory is read only for `.kind::f16` and `.kind::tf32` at M = 128
-per CTA, K-major, from lane 0. PTX: S:42385, S:42719–42830, S:42996–43008. Basis: `Env.mmaReads` places A's row `r` at
-lane `r`, 32 bits a cell, which is Layout D's placement; no other placement is modeled. The B300 read a `.kind::tf32` A
-so, and at M = 64 at D's lanes (Layout F, T1620). -/
+An A in Tensor Memory is read only for `.kind::f16` and `.kind::tf32` at M = 128 per CTA, K-major, from lane 0 (D229;
+S:42385, S:42719–42830, S:42996–43008): `Env.mmaReads` places A's row `r` at lane `r`, 32 bits a cell, which is Layout
+D's placement; no other placement is modeled. The B300 read a `.kind::tf32` A so, and at M = 64 at D's lanes (Layout F,
+T1620). -/
 def ok (x : Mma) (k : Nat := 1) : Bool :=
   let step := 8 * k * (if x.kind.bits == 8 && x.transB || x.kind == .i8 && (k == 2 || 32 < x.n) then 2 else 1)
   let unscaledShared := !x.aTmem && x.scales.isNone
@@ -317,20 +300,21 @@ def arith (x : Mma) (arch : Nat) :
   let b ← x.kind.elt x.btype
   let d ← (if x.dtype = 1 then some Float.f32 else if x.dtype = 2 then some Numerics.s32 else none : Option Numerics.Elt)
   let scale ← x.scales.mapM fun s => do pure (← x.kind.scale s.code, ← x.kind.block)
-  ({ instr := .tc, a, b, c := d, d, k := x.kind.k, arch, scale, sat := x.sat } : Numerics.Key).check.toOption
+  ({ instr := .tc, a, b, d, k := x.kind.k, arch, scale, sat := x.sat } : Numerics.Key).check.toOption
 
 /-- The elements of D that the `h`-th CTA's unit writes, in the order of `cells`, from the values of `Env.mmaReads`'
 reads: A, then the `k` CTAs' B reads in order, then C when accumulating, then a block-scaled MMA's scale_A and scale_B.
-Each value is packed little-endian, `MmaKind.bits` an element and 32 bits a cell. Each element of D is `f` (`arith`'s) of
-the row's and the column's scale factors, A's row, B's column and C's element (+0 without accumulation). Column `n` of B is column
-`n mod (N/k)` of CTA `n / (N/k)`'s read (`Mma.ok` makes N a positive multiple of k; S:42387, T1544). Row `r`'s scale
-factors are its scale_A cell's bytes from the instruction descriptor's `idA` on, one per block of K (Table 68,
-S:43229–43332), and column `n`'s those of its scale_B cell in the row's sub-partition `r / 32` from `idB` on (T1570).
-An element is none (any 32-bit word) where a nonfinite value enters (D37) or a value used is no number (an object's
+Each value is packed little-endian, `MmaKind.width` bits an element and 32 a cell. Each element of D is `f` (`arith`'s)
+of the row's and the column's scale factors, A's row, B's column and C's element (+0 without accumulation). Column `n` of
+B is column `n mod (N/k)` of CTA `n / (N/k)`'s read (`Mma.ok` makes N a positive multiple of k; S:42387, T1544). Row
+`r`'s scale factors are its scale_A cell's bytes from the instruction descriptor's `idA` on, one per block of K (Table
+68, S:43229–43332), and column `n`'s those of its scale_B cell in the row's sub-partition `r / 32` from `idB` on
+(T1570). An element is none (any 32-bit word) where a nonfinite value enters (D37) or a value used is no number (an object's
 state or the checker's leftover contents). -/
 def outs (x : Mma) (f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat)
     (vs : List Val) (k : Nat := 1) (h : Nat := 0) : List (Option Nat) :=
-  let w := x.kind.bits
+  let u := x.kind.width x.atype
+  let w := x.kind.width x.btype
   let ks := List.range x.kind.k
   let cols := x.n / k
   let sf (j i : Nat) (id : Scales → Nat) : List Nat := match x.scales, vs[1 + k + x.accumulate.toNat + j]? with
@@ -338,10 +322,10 @@ def outs (x : Mma) (f : List Nat → List Nat → (a b : { xs : List Nat // xs.l
         (List.range (x.kind.k / x.kind.block.getD 1)).map fun q => bits c (8 * (id s + q)) 8).getD []
     | _, _ => []
   (x.cells k h).zipIdx.map fun ((r, n), i) => do
-    let a ← (← vs[0]?).part (x.kind.k * w) r
+    let a ← (← vs[0]?).part (x.kind.k * u) r
     let b ← (← vs[1 + n / cols]?).part (x.kind.k * w) (n % cols)
     let c ← if x.accumulate then (← vs[1 + k]?).part 32 i else some 0
-    f (sf 0 r (·.idA)) (sf 1 (r / 32 * x.n + n) (·.idB)) ⟨ks.map fun k => bits a (w * k) w, Numerics.operand_length⟩
+    f (sf 0 r (·.idA)) (sf 1 (r / 32 * x.n + n) (·.idB)) ⟨ks.map fun k => bits a (u * k) u, Numerics.operand_length⟩
       ⟨ks.map fun k => bits b (w * k) w, Numerics.operand_length⟩ c
 
 end Mma
@@ -382,9 +366,11 @@ def Env.mmaCells (env : Env R L) (x : Mma) (tm : L → Option L := some) (k : Na
 
 /-- An MMA's reads by the unit of the `h`-th CTA it spans (`Env.sides`), in order, each with its footprint and operand.
 
-* A: that CTA's `M/k` rows, each K elements of `MmaKind.bits` (256 bits). In Tensor Memory, 8 32-bit cells a row
-  (`Env.span`, S:38618–38641, `.tmem`); otherwise the row's bytes, through its descriptor (S:39864–39968), in that
-  CTA's shared memory (`.src`).
+* A: that CTA's `M/k` rows, each K elements in 256 bits. In Tensor Memory, 8 32-bit cells a row (`Env.span`,
+  S:38618–38641, `.tmem`); otherwise the row's bytes, through its descriptor (S:39864–39968), in that CTA's shared
+  memory (`.src`). Elements narrower than `MmaKind.bits` lie packed from the start of each 16 bytes, and the rest is
+  padding (S:42783–42807), which the unit does not read: E2M1 under `kind::mxf8f6f4` in the first 8, as the B300 read
+  them, random padding changing no cell (T1760).
 * B: its N columns in consecutive groups of `N/k` (`Mma.outs`), one read per CTA in the CTAs' order, at B's descriptor
   (`.src`), so each read's bytes lie in one CTA (`Exec.ctaOf`). B lies "in the current CTA's shared memory and
   optionally in peer CTA" (S:42387), split as T1544 measured.
@@ -401,12 +387,13 @@ def Env.mmaReads (env : Env R L) (x : Mma) (ss : List (Side L) := [.own]) (h : N
     Option (List (List L × AsyncOperand)) := do
   let e := x.kind.bytes
   let c ← ss[h]?
-  let sh (c : Side L) (d : Nat) (tr : Bool) (m : Nat) := (Desc.of d).bind fun dc => ((List.range m).flatMap fun r =>
-    (List.range (x.kind.k * x.kind.bits / 8 / e)).flatMap fun k => (List.range e).map fun j =>
+  let sh (c : Side L) (d : Nat) (tr : Bool) (m code : Nat) := (Desc.of d).bind fun dc => ((List.range m).flatMap fun r =>
+    ((List.range (x.kind.k * x.kind.bits / 8 / e)).filter fun k =>
+        k * e % 16 * x.kind.bits < 16 * x.kind.width code).flatMap fun k => (List.range e).map fun j =>
       env.window + dc.address tr e r k + j).mapM fun a => do let (w, a) ← c.sh a; env.locate w 1 a
   let as ← if x.aTmem then (do (← env.span x.a (x.m / ss.length) (x.kind.k * x.kind.bits / 32)).mapM c.tm).map (·, .tmem)
-    else (sh c x.a x.transA (x.m / ss.length)).map (·, .src)
-  let bs ← ss.mapM fun c => (sh c x.b x.transB (x.n / ss.length)).map (·, .src)
+    else (sh c x.a x.transA (x.m / ss.length) x.atype).map (·, .src)
+  let bs ← ss.mapM fun c => (sh c x.b x.transB (x.n / ss.length) x.btype).map (·, .src)
   let cs ← if x.accumulate then (env.mmaCells x c.tm ss.length h).map fun ds => if ds.isEmpty then [] else [(ds, .acc)]
     else pure []
   let tm (ts : List Nat) := do (← ts.mapM (env.locate (.sp .tmem) 1)).mapM c.tm
@@ -475,8 +462,8 @@ read. -/
 abbrev Meet := Offers × Val × Val
 
 /-- The values a step of instruction `i` takes from outside the thread, by the instruction's constructor alone (no
-operand plays a part): the value each read returns, a meeting's instance, and the register values no read fixes
-(`Loaded`). -/
+operand plays a part): the value each read returns, a meeting's instance, the register values no read fixes (`Loaded`),
+and a number on which a loop repeats. -/
 @[reducible] def Choice {R : Type} : Instr R → Type
   | .st .. | .unpack .. | .clcQuery .. | .bra _ | .brx .. | .fence _ | .mbInit .. | .mapa .. | .groupCommit _ | .asyncWait _
     | .prefetchMap _ | .tmapAcquire _ | .policy _ | .exit | .trap => Unit
@@ -489,7 +476,7 @@ operand plays a part): the value each read returns, a meeting's instance, and th
   | .cpBulk .. => Option Val × List (Val × Val)
   | .tryCancel .. => Nat × List Val
   | .cpReduce .. => Val × List Val
-  | .spin .. | .casSpin .. => Val × Val × Nat
+  | .spin .. | .casSpin .. => Val × Val × Nat × Nat
   | .bar .. => Meet × Val × Val
   | .cpFenceProxy .. => Meet × Val × Nat
   | .cluArrive _ | .cluWait | .setmaxnreg => Meet × Val
@@ -497,7 +484,7 @@ operand plays a part): the value each read returns, a meeting's instance, and th
   | .relinquish => Meet × Val × Val × Bool
   | .barWarp _ | .shfl .. | .vote .. | .redux .. | .tcSt .. | .tcWait _ | .stmatrix .. => Meet
   | .elect .. => Meet × Nat
-  | .activemask _ | .havoc .. | .alu .. | .createPolicy .. => Nat
+  | .activemask _ | .alu .. | .createPolicy .. => Nat
   | .approx g ftz _ _ => Float.ApproxChoice g ftz
   | .alloc .. => Meet × Val × Nat × Val × Val × Val × Val × Bool
   | .tcLd .. | .ldmatrix .. => Meet × List (Val × Nat)
@@ -512,63 +499,9 @@ instance (env : Env R L) (m : Tmap) : Decidable (env.Reads m) := by unfold Env.R
 
 /-! ## The step
 
-**Records.** An instruction with no access (`alu`, `havoc`, `unpack`, `clcQuery`, `bra`, `brx`, `createPolicy`, `policy`)
-emits the empty record.
-Work that lands at several CTAs is one unit per destination, each with its own issue (`Env.dests`).
-
-**Choices.** A step's choice holds the value each read reads; the register values no read fixes (a load's where the
-word read is an object's state, `Loaded`; the state an `mbarrier.arrive` returns; `activemask`'s mask; a `havoc`'s
-result; the policy `createpolicy` creates, its 64 bits; a register computation's value, any of its width where PTX leaves it open, `AluOp.gives`); the value
-`tcgen05.mma` writes; a meeting's instance; and `elect.sync`'s leader. A location is never a choice (`Env.locate`,
-`Env.bytes`). Reading a register never written faults (D82, `TState.val`): no choice gives a step. Nor does any choice
-give a step to a meeting whose membermask is not full (`meetStep`), and a meeting whose checks fail (`MeetOk`, `ArgOk`,
-`Env.matrixOk`) leaves its thread no step after it. A program whose admitted execution reaches any of these is
-undefined (`Prog.Undefined`).
-
-**Strength.** An access carries the strength of its instruction (`Strength`, decoded once by the front end); a fence
-carries its order (`FOrd`).
-
-**Codes.** An atomic update is `Upd.atom` with its typed operands (`AtomUpd.of`; no step on a wrong arity), each cut to
-the instruction type's `k` bytes, as in a compare-and-swap loop. A constant is converted at its use (S:2410–2412); a
-wider register is ill-formed there (ptxas 13.3 reports "Arguments mismatch"). A recognized polling loop's exit is its
-test (`Cond.cmp`) on the read's `8 * k` bits.
-
-**Footprints.** A vector load is one read per element, all at one stage (`Env.elems`). A copy's unit (`cp.async`,
-`cp.async.bulk{.tensor}`) reads its source bytes and copies them to its destination bytes, one footprint each
-(`Env.bytes`; a bulk copy's pairs, `Env.copies`). A `cp.async` whose `src-size` `m` is below `k` reads and copies `m`
-bytes and writes zeros to the other `k − m` (S:20880–20884), as a tile load writes zeros to its elements out of bounds
-(S:4522–4524).
-
-**Asynchronous copies and completions.** A copy's record is its issues alone, one per destination (`Env.dests`: a
-multicast's CTAs; `AsyncOp.cpAsync`, `bulkMb`, `bulkGroup`). Each unit's work is the read, the copy and, on an
-mbarrier, the complete-tx signal. `try_cancel`'s unit writes the response and signals (`AsyncOp.tryCancel`; the
-response is on the issue). `cp.async.mbarrier.arrive`'s unit is its signal (`AsyncOp.cpArrive`): an arrive-on, or
-without `.noinc` a complete-tx of 1, the record's second stage then being the thread's weak transaction (`Upd.mbInc`;
-no `.sem`, S:6943–6947; D-CPTX at `Instr.cpArrive`). A commit, a completion wait and `cp.async.wait_all` (a commit, then
-a wait for group 0) emit `Ev.commitGroup` and `Ev.asyncWait`, which `Exec.TrackedByArm` reads. `mbarrier.expect_tx` and
-`mbarrier.complete_tx` are the thread's relaxed read-modify-writes of the object (`Instr.mbTx`: `Upd.mb 0 tx` and
-`Upd.mb 0 (-tx)`). `red.async`'s unit is its reduction and, with an mbarrier, the complete-tx of its bytes, and
-`st.async`'s its weak stores and the complete-tx of theirs (`AsyncOp.elem`).
-
-**Rendezvous.** A warp-synchronous instruction (`shfl`, `vote`, `elect`, `redux`, `bar.warp.sync`, `mma.sync`,
-`ldmatrix`, `stmatrix`, the CTA and cluster barriers, and `tcgen05`'s `.sync.aligned` instructions) is a rendezvous
-(`syncEvs`, `meetStep`). The lane meets (`meetEv`) at its warp's instance of the lane's next meeting (`Env.meet`),
-carrying its offer; the lanes must be at one line (`MeetOk`) with the full membermask (`Instr.mask`; D-WARP). It then
-arrives at the instance's word and waits until the word counts every participant the launch gives (`Env.peers`). A
-cluster barrier then arrives at its round's word and waits until that counts the cluster's threads (`Env.cluSize`). A
-CTA barrier arrives at the barrier's one word, whose state counts the phase's arrivals, and waits until the phase it
-joined completes (`barEvs`); the `.arrive` forms do not wait there, and `barrier.cluster.wait` waits without arriving.
-A rendezvous's choice holds the instance it meets, that is each lane's offer, which the program's executions read off
-the warp-mates' records (`Prog.Met`), and what its arrivals and waits read. Each step computes its answer and its
-checks from the instance (`MeetOk`, `ArgOk`, `Env.matrixOk`). Completion is the memory model's own
-(`Exec.WaitsSatisfied`, `Exec.ScPerLoc`, `Exec.HangAt`), so the model has no rendezvous relation. An instance is
-numbered by the lane's own count of its meetings (`TState.meets`), and a cluster barrier's round by the thread's own
-arrives and waits (`TState.clu`), so a collective or barrier in a loop meets at a fresh instance or round each time it
-runs. A CTA barrier's phase is its word's, which counts every participant's arrivals (S:26702–26710).
-
-**The exit** ends the thread and performs no access (S:6910–6917). It meets no instance and arrives at no barrier, yet
-a rendezvous still waits for it, since it counts every participant the launch gives; so a rendezvous that needs an
-exited thread hangs (D-EX, `syncEvs`). -/
+`Syntax.lean`'s `Instr` states each instruction and cites its text; an arm of `Instr.step` is its record and its next
+state. An atomic update's operands are cut to the instruction type's `k` bytes: a constant is converted at its use
+(S:2410–2412), and a wider register is ill-formed there (ptxas 13.3 reports "Arguments mismatch"). -/
 
 /-- A lane's meeting at its warp's instance of its next meeting (`Env.meet`), offering its line and `x` and reading
 instance `i`. -/
@@ -583,7 +516,7 @@ warp, S:26702–26703, S:26913–26914). The arrival releases and the wait acqui
 alone among these instructions orders memory (S:26861–26863). Otherwise both are weak: a warp collective orders no
 memory, and a barrier orders by its own steps (`barEvs`, and the cluster barrier's arrive and wait). The word's
 arrivals and wait are object accesses, so they are atomic with each other whatever their strength (`Exec.AtomicWith`),
-and the wait returns after the arrivals it counts (`Exec.WaitRf`).
+and the wait returns after the arrivals it counts (`Exec.Dep`).
 
 Departure from PTX (looser): D-BW. `bar.warp.sync`'s arrival and wait are a release and an acquire at CTA scope, so its
 order composes with what follows: a lane's later release carries the other lanes' earlier accesses to a thread outside
@@ -604,7 +537,7 @@ its relaxed twin allowed) and `litmus/collectives/bar-warp-sync-full-mask-then-l
 `litmus/collectives/bar-warp-sync-cross-site-then-lane-0-release-flag-payload-stale` (unseen, its relaxed twin allowed),
 names the mask 3, a partial membermask, and is refused.
 
-Departure from PTX (choice, stricter): D-EX. An exit arrives nowhere. A rendezvous waits for every participant the
+Departure from PTX (stricter): D-EX. An exit arrives nowhere. A rendezvous waits for every participant the
 launch gives, exited or not, so one that needs an exited thread never completes: it hangs, at a warp collective or at
 a CTA or cluster barrier, counted or not. PTX instead says that "Barriers exclusively waiting on arrivals from exited
 threads are always released" (S:26586–26588), and its barriers and collectives wait for "non-exited threads"
@@ -641,8 +574,9 @@ def nUnits (n : Nat) : Option Nat := if n ∈ [32, 64, 128, 256, 512] then some 
 
 /-- A step of an allocator instruction (`tcgen05.alloc`, `dealloc` or `relinquish_alloc_permit`, all `.sync.aligned`,
 S:41560–41566). The lane meets at its warp's instance, offering `x` (`meetStep`). The meeting is checked by `MeetOk`
-(one line), by `ArgOk` (one `nCols`; a deallocation's lanes offer the pair `Nat.pair nCols taddr`, so they also agree
-on one `taddr`), and by the instruction's own operands (an allocation's destination, S:41515–41516). The warp performs
+(one line), by `ArgOk` (the lanes offer the instruction's operands, `Nat.pair nCols a` for an allocation's `dst` or a
+deallocation's `taddr`, and must agree: D-DT), and by the instruction's own operands (an allocation's destination,
+S:41515–41516). The warp performs
 the one operation: "one warp from the CTA must perform the allocation and de-allocation" (S:41549–41551). Its lowest
 launched lane (`Env.leads`) performs it on the CTA's allocator (`Env.alloc`) and on the cells, at the stages `rest`,
 while the other lanes only meet; where `rest` is none, the operation has no step. (`rest` is a function, so the other
@@ -686,35 +620,35 @@ collectively perform the deallocation with the other peer CTA's warp", S:41456�
 performs the operation only after a release this CTA makes later may hang
 (`litmus/tcgen05/paired-relinquish-flag-before-peer-deadlock`, `paired-dealloc-flag-before-peer-deadlock`).
 
-Departure from PTX (choice, stricter): D-DT. A deallocation's lanes name one allocation. Each lane offers its `taddr`
-with `nCols`, so lanes giving two addresses fault as lanes giving two `nCols` do (S:41568–41569), and the performing
-lane's check (`Upd.eval`) covers every lane's address. PTX asks of each lane's `taddr` that it "must point to a previous
-Tensor Memory allocation" (S:41454–41455) and states no rule on its uniformity; the warp performs one deallocation
-(S:41549–41551). PTX: S:41452–41455, S:41568–41569. Basis: simplicity: one comparison of offers, rather than each lane's
-address checked against the allocator. At each of the 11 `tcgen05.dealloc` sites in the production kernels studied,
-every lane loads `taddr` from one shared word at a warp-uniform address. No record runs lanes with two addresses.
-Tests: `litmus/tcgen05/dealloc-lanes-two-taddr` (unseen).
+Departure from PTX (choice, stricter): D-DT. The lanes of an allocator instruction name the same operands: lanes giving
+two `dst`s, or two `taddr`s, fault as lanes giving two `nCols` do (S:41568–41569). So the performing lane's write of the
+address and its check of `taddr` (`Upd.eval`) are every lane's. The warp performs one operation (S:41549–41551), which
+writes the address "at the location specified by address operand dst" (S:41445–41448) and frees what `taddr` "must
+point to" (S:41454–41455); PTX states no rule for lanes that differ. PTX: S:41445–41455, S:41568–41569. Basis:
+simplicity: one comparison of offers, where otherwise the model would choose whose `dst` is written. At every
+`tcgen05.alloc` and `tcgen05.dealloc` of the production kernels the operand is one address in every lane. No record runs
+lanes with two. Tests: `litmus/tcgen05/alloc-lanes-two-dst`, `litmus/tcgen05/dealloc-lanes-two-taddr` (unseen).
 
-Departure from PTX (choice, looser): D-DA. An allocation writes its address at the performing lane's `dst` alone,
-though every lane's `dst` must still lie in `.shared::cta`. PTX writes it "at the location specified by address operand
-dst" without saying whose. PTX: S:41445–41448. Basis: one warp performs one allocation. At each of the 10
-`tcgen05.alloc` sites in the production kernels studied, `dst` is a shared variable's address plus a constant offset,
-or a lane-0 broadcast.
-
-Departure from PTX (choice, stricter): D-TL. A warp's rendezvous orders no memory, except `bar.warp.sync`'s: its
-instance word's accesses are weak (`syncEvs`), and a CTA or cluster barrier orders by its own steps. So another lane's
-Tensor Memory access comes after the performing lane's grant or before its free, and another lane's read of the
-address after the performing lane's store, only through synchronization (`bar.warp.sync`, a barrier or an mbarrier),
-not through the instruction's `.sync` alone. That `.sync` "causes the executing thread to wait until all threads in the
-warp execute the same instruction" (S:41560–41561). PTX: S:41560–41561. Basis: simplicity: no meeting orders memory.
-In the kernels studied and the production kernels, the allocating warp's other lanes read the address only after
-`bar.warp.sync` or a barrier, and the freeing warp's other lanes reach its free through barriers or mbarrier waits.
+Departure from PTX (choice, stricter): D-TL. No waiting of these instructions orders memory. First, a warp's rendezvous
+orders none, except `bar.warp.sync`'s: its instance word's accesses are weak (`syncEvs`), and a CTA or cluster barrier
+orders by its own steps. So another lane's Tensor Memory access comes after the performing lane's grant or before its
+free, and another lane's read of the address after the performing lane's store, only through synchronization
+(`bar.warp.sync`, a barrier or an mbarrier), not through the instruction's `.sync` alone. That `.sync` "causes the
+executing thread to wait until all threads in the warp execute the same instruction" (S:41560–41561). Second, an
+allocation that blocks until columns are "available for allocation" is not ordered after the free that made them so: a
+grant and a free are weak accesses of their cells, so a warp granted columns that another warp freed must synchronize
+with that free; otherwise the two race, or the grant meets the old contents. PTX: S:41560–41561, S:41445–41455. Basis:
+simplicity: one rule gives a cell's contents, its use after a free, and a leak. On a B300 (ptxas 13.3), such an
+unsynchronized hand-off between warps trapped in the allocation check that ptxas inserts (T1470), while two warps
+allocating in turn ran clean (T053); in every production kernel each CTA allocates once. In the kernels studied and the
+production kernels, the allocating warp's other lanes read the address only after `bar.warp.sync` or a barrier, and the
+freeing warp's other lanes reach its free through barriers or mbarrier waits.
 
 The allocator's read-modify-writes are synchronous `tcgen05` events and its address store an ordinary weak store
 (`Exec.tcgen05`, S:41118–41124, S:41571–41572). So a thread's own `tcgen05.ld` or `tcgen05.st`, reported by its wait,
 reaches its `tcgen05.dealloc` with no fence (`litmus/tcgen05/dealloc-after-wait-st-clean`), and its grant reaches its
 later Tensor Memory accesses with none (`litmus/tcgen05/alloc-then-own-st-no-after-fence-races`, `allowed`). Its steps
-are ordered with the thread's instructions of both kinds at a path's ends (`Exec.syncTc`), so another thread meets
+are ordered with the thread's instructions of both kinds and pass nothing on (`Exec.allocator`), so another thread meets
 the grant, and reaches the free, through a synchronization alone. A barrier after the allocation orders the address
 store before a peer's read
 of the slot (`litmus/tcgen05/alloc-address-before-barrier-read-after-two-lanes`, the outcome forbidden), as on the B300
@@ -727,9 +661,9 @@ def tcStep (env : Env R L) (s : TState R) (i : Instr R) (x : Nat) (mt : Meet) (r
 /-- A paired allocator instruction's wait, which a lane may take as a choice (`blk`): "the first warp to perform the
 operation could block until the second warp in the Peer CTA also performs the operation" (S:40995–41007). It is a weak
 read of the peer CTA's allocator (`Pair.peer` of its own, `la`), returning `w` once `c` holds of it; unpaired, there is
-none. As a weak blocking read, it lies in time after the write it reads (`Exec.WaitRf`) but adds no causality edge.
+none. As a weak blocking read, it lies in time after the write it reads (`Exec.Dep`) but adds no causality edge.
 
-Departure from PTX (choice, both): D-PB. The wait ends on the peer allocator's state, not on a pairing of the two CTAs'
+Departure from PTX (both): D-PB. The wait ends on the peer allocator's state, not on a pairing of the two CTAs'
 operations. PTX pairs each operation of one warp with one of the peer CTA's warp, the first blocking until the second
 "also performs the operation" (S:40995–41007; `dealloc` "may block to collectively perform the deallocation with the
 other peer CTA's warp", S:41456–41462). Looser, an open corner: a CTA's second `relinquish_alloc_permit` finds the
@@ -741,9 +675,9 @@ one and hang, where PTX, pairing each CTA's n-th paired free with the peer's n-t
 one allocation, it blocks too); and a later allocation of the same columns at the peer holds the wait again. PTX:
 S:40995–41007, S:41456–41462. Basis: each half changes only whether a program hangs. The looser half needs a CTA to
 relinquish twice; the stricter half needs a CTA to free two paired allocations, or to allocate its pair's columns again
-while one of its warps still waits in their free. No proved kernel is paired. In each paired production kernel studied
-and in FlashAttention 4's two-CTA causal kernel with cluster launch control, every CTA
-allocates once, relinquishes at most once and frees once, outside every loop. -/
+while one of its warps still waits in their free. In each paired production kernel, the two proved matrix
+multiplications as edited among them, and in FlashAttention 4's two-CTA causal kernel with cluster launch control, every
+CTA allocates once, relinquishes at most once and frees once, outside every loop. -/
 def Env.peerWait (env : Env R L) (la : L) (blk : Bool) (c : Cond) (w : Val) : List (List (Ev L)) :=
   if blk then (env.pair.bind (·.peer la)).toList.map fun p => [.acc ⟨[p], .read .weak (.wait c) w⟩] else []
 
@@ -797,14 +731,14 @@ def Env.matrixOk (env : Env R L) (n : Nat) (i : Offers) : Bool :=
   (List.finRange 32).all fun q => decide (8 * n ≤ q.val) || (i q).all fun o =>
     (env.bytes (.sp .shared) 16 16 o.arg).isSome
 
-/-- The 2-byte shared cells that a lane's `ldmatrix` or `stmatrix` of `n` `.m8n8.b16` matrices reaches from the
-instance's row addresses (`matrixCoord`, S:34886–34935, S:35130–35185); none where a supplier lane it accesses is absent
+/-- The shared cells that a lane's `ldmatrix` or `stmatrix` of `n` matrices of `k`-byte elements reaches from the
+instance's row addresses (`matrixCoord`, S:34886–34935, S:35130–35192), `4 / k` elements a register; none where a supplier lane it accesses is absent
 from `i`. -/
-def Env.matrixCells (env : Env R L) (trans : Bool) (n : Nat) (i : Offers) : Option (List (List L)) :=
+def Env.matrixCells (env : Env R L) (k : Nat) (trans : Bool) (n : Nat) (i : Offers) : Option (List (List L)) :=
   (List.range n).flatMapM fun m =>
-    (List.finRange 2).mapM fun h =>
-      let (q, off) := matrixCoord env.lane trans m h
-      if hq : q < 32 then (i ⟨q, hq⟩).bind fun o => env.bytes (.sp .shared) 2 2 (o.arg + off) else none
+    (List.range (4 / k)).mapM fun h =>
+      let (q, off) := matrixCoord env.lane k trans m h
+      if hq : q < 32 then (i ⟨q, hq⟩).bind fun o => env.bytes (.sp .shared) k k (o.arg + off) else none
 
 /-- A lane's D elements for an `mma.sync` of M rows (16, or 8 for the `.m8n8` shapes) on path `x`, each the measured `f`
 (`Numerics.Key.check`) of its row of `A`, its column of `B` and its element of `C`, from the lane's own registers `cs`
@@ -826,10 +760,10 @@ def mmaSyncOuts (env : Env R L) (m : Nat) (x : Numerics.Key)
   let line := fun (get : Nat → Option Nat) => do
     let hs ← (List.range (x.k * x.a.bits / 16)).mapM get
     pure fun k => bits (hs.foldr (fun h a => h + 2 ^ 16 * a) 0) (x.a.bits * k) x.a.bits
-  let w := x.c.bits
+  let w := x.d.bits
   let c := cs.flatMap fun y => (List.range (max 32 w / w)).map fun j => bits y (w * j) w
-  (([(0, 0), (0, 1), (1, 0), (1, 1)] : List (Nat × Fin 2)).take (m / 4)).zipIdx.mapM fun ((t, h), j) => do
-    let (row, col) := matrixCoord env.lane false t h
+  (([(0, 0), (0, 1), (1, 0), (1, 1)] : List (Nat × Nat)).take (m / 4)).zipIdx.mapM fun ((t, h), j) => do
+    let (row, col) := matrixCoord env.lane 2 false t h
     let a ← line fun k => half (m / 8 * (k / (4 * n)) + row / 8) (row % 8) (k % (4 * n))
     let b ← line fun k => half (m * x.k * x.a.bits / (512 * n) + k / (4 * n)) (col / 2) (k % (4 * n))
     pure (f ⟨(List.range x.k).map a, Numerics.operand_length⟩ ⟨(List.range x.k).map b, Numerics.operand_length⟩
@@ -846,16 +780,8 @@ history (`Exec.Obs`): "prior memory accesses requested by this thread are perfor
 participating in the barrier". And the wait holds back the thread's later events: "no new memory access is requested
 by this thread before the barrier completes" (S:26712–26716, `Exec.Enables`).
 
-Departure from PTX (choice, looser): D-BAR. The word's history runs across the barrier's phases, so an arrival
-synchronizes with every wait that reads the word after it, a later phase's included. PTX performs a thread's prior
-accesses for "all threads participating in the barrier" when the phase it joined completes, and the barrier is then
-"reinitialized" (S:26709–26716). PTX: S:26709–26716. Basis: simplicity: one synchronization rule for every object's
-word (the mbarrier's, D-OBJ, and the cluster barrier's). S:7273–7274 names "the same barrier" and no phase. On the
-B300, a store before round A's `barrier.arrive` was never read stale after round B's `barrier.sync` (0 of 19.4 million
-trials per configuration, T1468), though the record cannot tell the arrive's order from the relay's; no record tests a
-load before the earlier phase, or a fault. Open: `litmus/collectives/counted-barrier-later-phase-does-not-publish`
-(unseen; judged clean), and in `Tests/Ends.lean`, `war_phase_publishes` (a load before the earlier phase, a store
-after the later) and `lifetime_phase_hidden` (a peer-lifetime fault hidden, S:1666–1669, T734). Tests:
+The word's history runs across the barrier's phases, so an arrival synchronizes with every wait that reads the word
+after it, a later phase's included (D-OBJ, at `Exec.Obs`). Tests:
 `litmus/collectives/barrier-arrive-round-a-relayed-flag-to-round-b-load` (unseen). -/
 def barEvs (l : L) (k : Nat × Option AluOp) (x n w : Nat) (wait : Bool) (u v : Val) : List (List (Ev L)) :=
   [[.acc ⟨[l], .rmw (.strong (.relaxed, .release) .cta) (.bar k x n w) none u⟩]] ++
@@ -869,49 +795,11 @@ def loadStep (env : Env R L) (s : TState R) (sp : Win) (k : Nat) (ds : List R) (
   guard (cs.length = ds.length ∧ ∀ c ∈ cs, Loaded k c.1 c.2)
   pure (⟨[(ls.zip cs).map fun (l, v, _) => ev l v], []⟩, ((ds.zip cs).foldl (fun t (d, _, n) => t.set d n) s).adv)
 
-/-- Instruction `i`'s step from `s` on choice `c`: the record it emits and the state it leaves. An access reaches the
-bytes that `Env.bytes` gives for its address operand's value (`Env.elems` for a load's or store's elements, `Env.mbar`
-for an mbarrier object). There is no step where:
-
-* an address reaches nothing, a misaligned one for example (the program is undefined there, `Prog.Undefined`);
-* an arity is wrong, a register computation's value is not one PTX gives (`AluOp.gives`), or a register value is not
-  the number read (`Loaded`);
-* a recognized loop's premise fails, or the instruction is `trap`, which aborts the kernel;
-* a meeting's membermask is not full (`meetStep`, D-WARP), or, as a fault after the meeting, its checks fail
-  (`MeetOk`, `ArgOk`, `Env.matrixOk`) or a `shfl`'s source lane offers nothing (D-SH, `Instr.shfl`);
-* a CTA barrier's name is not one of the 16 (`TState.barId`) or its count is not one PTX gives (`Env.barCount`), or
-  the cluster barrier's arrive and wait do not alternate (D-CW, `Instr.cluArrive`);
-* `get_first_ctaid`'s response has its success bit clear (S:30511–30512);
-* `mapa`'s address is not in the cluster's shared window (S:20546–20547), or its rank is outside the cluster
-  (S:20551–20553);
-* `activemask`'s choice is not a 32-bit mask with the lane's own bit (S:28512–28524);
-* an mbarrier count is outside [1, 2^20 − 1] (S:29127–29130, S:29474–29475);
-* a bulk copy's or reduction's size is not a multiple of 16 (S:21219–21220, S:21485–21486); a bulk copy from
-  `.shared::cta` to `.shared::cluster` names the executing CTA's shared memory as its destination (S:21241–21242); or a
-  tile load's mbarrier lies outside its destination's CTA, or with `.cta_group::2` outside its pair (`route`,
-  S:22387–22393);
-* a paired `mma`, `tcgen05.cp` or `alloc` has no peer (`Env.sides`, `Pair.peer`; a paired `dealloc` or
-  `relinquish_alloc_permit` is its own CTA's, D-PB);
-* `havoc`'s value is wider than its destination;
-* `createpolicy`'s fraction is outside (0.0, 1.0] (S:19425–19426), or a hinted access's policy is neither one of
-  `cachePolicies` nor one the thread created (D-POL, `Instr.policy`);
-* an allocator instruction's `nCols` is no power of 2 in [32, 512] (`nUnits`); its launch has no allocator (or, for a
-  `setmaxnreg`, no warpgroup word, `Env.wg`); an allocation's base does not fit what it read (`Val.fits`); or the cells
-  an allocation grants, or a deallocation's address frees, are no locations (`Env.span`);
-* an MMA is outside the forms read (`Mma.ok`), is on a path the records leave open (`Mma.arith`), reads or writes no
-  location, or writes values `Mma.outs` does not give; an MMA's or a `tcgen05.cp`'s descriptor is outside the forms
-  read (`IDesc.of`, `Desc.of`); or a `tcgen05.cp`'s word or cell is no location;
-* a `tcgen05.ld`'s or `st`'s cell is outside the Tensor Memory, or in a lane its warp may not access (`Env.tcCells`:
-  "A lane of the Tensor Memory can be accessed by a single warp in the warpgroup", S:41651–41675; the program is
-  undefined there), or a `tcgen05.ld`'s values are not one per register;
-* an `ldmatrix` or `stmatrix` register list has a count other than 1, 2 or 4 (S:34864, S:35121), or `ldmatrix`'s
-  loaded `.b16` pairs are not two per register (S:34886–34893, S:35130–35137);
-* an `mma.sync`'s register lists or the values chosen have another count or width than its shape and types give
-  (S:33078–33460), the values are not `mmaSyncOuts`', or its path is unmeasured (D15);
-* an operand reads an absent register (D82, `TState.val`).
-
-A deallocation at an address of the Tensor Memory that holds no allocation does step; its update is undefined
-(`Upd.eval`, `Invalid`). -/
+/-- Instruction `i`'s step from `s` on choice `c`: the record it emits and the state it leaves. There is none where an
+operand's register has no value (D82, `TState.val`), an address reaches nothing, or another guard of the arm fails: no
+choice then gives a step, and the program is undefined there (`Prog.Undefined`). A meeting whose checks fail does step,
+and leaves its thread no step after it (`meetStep`). So does a deallocation at an address of the Tensor Memory that holds
+no allocation, whose update is undefined (`Upd.eval`, `Invalid`). -/
 def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → Option (StepOut L × TState R)
   | .ld sem sp k ds a, cs => loadStep env s sp k ds a cs fun l v => .acc ⟨l, .read sem .ret v⟩
   | .ldNc k ds a, cs => loadStep env s (.sp .global) k ds a cs fun l v => .acc ⟨l, .nc v⟩
@@ -921,10 +809,6 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     pure (⟨[(ls.zip xs).map fun (l, x) => .acc ⟨l, .write sem (x % 2 ^ (8 * k))⟩], []⟩, s.adv)
   | .alu o d srcs, n => do
     guard (srcs.length = o.arity ∧ o.gives (← srcs.mapM (s.val env)) n)
-    pure (⟨[], []⟩, (s.set d n).adv)
-  | .havoc w d srcs, n => do
-    let _ ← srcs.mapM (s.val env)
-    guard (n < 2 ^ w)
     pure (⟨[], []⟩, (s.set d n).adv)
   | .approx g _ d srcs, c => do
     let vals ← srcs.mapM (s.val env)
@@ -953,25 +837,25 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
   | .fence f, () => pure (⟨[[.fence f]], []⟩, s.adv)
   | .atom sem sp k o d a srcs, (u, n) => do
     let l ← env.bytes sp k k (← s.val env a)
-    let x ← AtomUpd.of o ((← srcs.mapM (s.val env)).map (· % 2 ^ (8 * k)))
-    guard (Loaded k u n)
-    pure (⟨[[.acc ⟨l, .rmw sem (.atom x k) (some .ret) u⟩]], []⟩, (s.set d n).adv)
+    let xs := (← srcs.mapM (s.val env)).map (· % 2 ^ (8 * k))
+    guard (xs.length = o.arity ∧ Loaded k u n)
+    pure (⟨[[.acc ⟨l, .rmw sem (.atom o xs k) (some .ret) u⟩]], []⟩, (s.set d n).adv)
   | .red sem sp k m o a srcs, us => do
     let ls ← env.elems sp k m (← s.val env a)
     let ys ← srcs.mapM (s.val env)
-    let xs ← (List.range m).mapM fun i => AtomUpd.of o (ys.map (bits · (8 * k * i) (8 * k)))
-    guard (us.length = m)
-    pure (⟨[((ls.zip xs).zip us).map fun ((l, x), u) => .acc ⟨l, .rmw sem (.atom x k) none u⟩], []⟩, s.adv)
+    guard (ys.length = o.arity ∧ us.length = m)
+    pure (⟨[(ls.zip us).zipIdx.map fun ((l, u), i) => .acc ⟨l, .rmw sem (.atom o (ys.map (bits · (8 * k * i) (8 * k))) k) none u⟩], []⟩, s.adv)
   | .redAsync sem k o a b mb, (u, v) => do
     let n ← s.val env a
     let l ← env.bytes (if mb.isSome then .cluster else .sp .global) k k n
-    let x ← AtomUpd.of o [(← s.val env b) % 2 ^ (8 * k)]
+    let y ← s.val env b
+    guard (o.arity = 1)
     let lm ← mb.mapM fun m => do
       let q ← s.val env m
       guard (env.rank n = env.rank q ∧ (env.locate (.sp .shared) 1 n).isNone)
       env.mbar .cluster q
     let sig := lm.toList.map fun l' => Access.signal l' (.mb 0 (-(k : Int))) v
-    pure (⟨[[.issue .elem]], [⟨l, .rmw sem (.atom x k) none u⟩ :: sig]⟩, s.adv)
+    pure (⟨[[.issue .elem]], [⟨l, .rmw sem (.atom o [y % 2 ^ (8 * k)] k) none u⟩ :: sig]⟩, s.adv)
   | .stAsync k a xs mb, v => do
     let n ← s.val env a
     let q ← s.val env mb
@@ -1009,23 +893,19 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     let c := Cond.parity (ph.odd (← s.val env q))
     pure (⟨[[.acc ⟨l, .read (.strong .relaxed sc) (.test c) v⟩], [.acc ⟨l, .read (.strong o sc) (.wait c) w⟩]], []⟩,
       s1.adv)
-  | .spin sem sp k d a t sg n p pos, (u, w, x) => do
+  | .spin sem sp k d a body p pos, (u, w, x, r) => do
     let l ← env.bytes sp k k (← s.val env a)
-    let n ← s.val env n
-    guard (Loaded k w x)
-    pure (⟨[[.acc ⟨l, .read sem .ret u⟩],
-            [.acc ⟨l, .read sem (.wait (.cmp t (8 * k) sg n pos)) w⟩]], []⟩,
-      ((s.set d x).set p (AluOp.apply (.setp t (8 * k) sg) [x, n])).adv)
-  | .casSpin sem sp k d a srcs t sg n p pos, (u, w, x) => do
+    let e ← Cond.loop env s d body p pos
+    guard (Loaded k w x ∧ r < 2 ^ (8 * k) ∧ e.eval (.num r) = some false)
+    pure (⟨[[.acc ⟨l, .read sem (.test e) u⟩], [.acc ⟨l, .read sem (.wait e) w⟩]], []⟩, (← iter env s d body x).adv)
+  | .casSpin sem sp k d a srcs body p pos, (u, w, x, r) => do
     let l ← env.bytes sp k k (← s.val env a)
     let ops := (← srcs.mapM (s.val env)).map (· % 2 ^ (8 * k))
-    let (b, c) ← (match ops with | [b, c] => some (b, c) | _ => none)
-    let n ← s.val env n
-    guard (Loaded k w x)
-    let e := Cond.cmp t (8 * k) sg n pos
-    pure (⟨[[.acc ⟨l, .rmw sem (.cas b c k e) (some .ret) u⟩],
-            [.acc ⟨l, .rmw sem (.atom (.cas b c) k) (some (.wait e)) w⟩]], []⟩,
-      ((s.set d x).set p (AluOp.apply (.setp t (8 * k) sg) [x, n])).adv)
+    let e ← Cond.loop env s d body p pos
+    guard (ops.length = 2 ∧ (Loaded k w x ∧ r < 2 ^ (8 * k) ∧ e.eval (.num r) = some false) ∧
+      (ops.head? = ops.getLast? ∨ ops.head?.any fun b => e.eval (.num b) == some true))
+    pure (⟨[[.acc ⟨l, .rmw sem (.cas ops k e) (some .ret) u⟩],
+            [.acc ⟨l, .rmw sem (.atom .cas ops k) (some (.wait e)) w⟩]], []⟩, (← iter env s d body x).adv)
   | i@(.bar b n f), (mt, u, v) => do
     let id ← s.barId env b
     let k := (← s.val env n) % 2 ^ 32
@@ -1061,7 +941,7 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     guard (s.elected = none ∨ s.elected = some x)
     meetStep env s i x false mt [] (some { (s.set d l).set p (if l = env.lane.val then 1 else 0) with elected := some l })
   | .activemask d, n => do
-    guard (n.testBit env.lane && decide (n < 2 ^ 32))
+    guard (n.testBit env.lane && (n &&& env.lanes) == n)
     pure (⟨[], []⟩, (s.set d n).adv)
   | .mapa d a b, () => do
     let v ← env.mapa (← s.val env a) (← s.val env b)
@@ -1070,7 +950,7 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     let dst ← s.val env dst
     let src ← s.val env src
     let mb ← mb.mapM (s.val env)
-    let _ ← (match sz with | .bytes k => [k] | .tile cs => cs | .gather x ys => x :: ys | .im2col cs os => cs ++ os).mapM (s.val env)
+    let _ ← (match sz with | .bytes k => [k] | .tile bs => bs.flatten | .im2col cs os => cs ++ os).mapM (s.val env)
     guard (sw = .sp .shared ∧ dw = .cluster → (env.locate (.sp .shared) 1 dst).isNone)
     guard (!(sz matches .bytes _) → ∀ m ∈ mb, (do pure (route g (← env.rank dst) (← env.rank m))) = env.rank m)
     let a := if sw = .sp .global then src else dst
@@ -1107,12 +987,11 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     pure (⟨[us.map fun _ => .issue (.tryCancel r)], us⟩, s.adv)
   | .cpReduce dst src k o n, (v, us) => do
     let k := (← s.val env k) % 2 ^ 32
-    guard (k % 16 = 0 ∧ 0 < n ∧ us.length = k / n)
+    guard (k % 16 = 0 ∧ 0 < n ∧ us.length = k / n ∧ o.arity = 1)
     let ld ← env.bytes (.sp .global) 16 k (← s.val env dst)
     let ls ← env.bytes (.sp .shared) 16 k (← s.val env src)
-    let es ← us.zipIdx.mapM fun (u, j) => do
-      let a ← AtomUpd.of o [(v.part (8 * n) j).getD 0]
-      pure ⟨(ld.drop (n * j)).take n, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom a n) none u⟩
+    let es := us.zipIdx.map fun (u, j) =>
+      ⟨(ld.drop (n * j)).take n, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom o [(v.part (8 * n) j).getD 0] n) none u⟩
     pure (⟨[[.issue .bulkGroup]], [⟨ls, .read .weak (.feed .src) v⟩ :: es]⟩, s.adv)
   | .cpAsync dst src k n, v => do
     let m := (← s.val env n) % 2 ^ 32
@@ -1141,19 +1020,19 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
       guard (vs.length = rs.length ∧ ws.length = es.length ∧ ∀ p ∈ es.zip ws, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2))
       pure ((rs.zip vs).map (fun ((fp, op), v) => (⟨fp, .read .weak (.feed op) v⟩ : Access L Nat .unit)) ++
         if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩])
-    pure (⟨[us.map fun _ => .issue (.mma x.d (x.m, x.n) x.feeds)], us⟩, s.adv)
+    pure (⟨[us.map fun _ => .issue (.mma x.d (x.m, x.n))], us⟩, s.adv)
   | .tcCp sh d o sd, vs => do
     let a := tmemAt (← s.val env d) 0 o
     let dc ← Desc.of (← s.val env sd)
     let ss ← env.sides
     let ds := ss.flatMap fun c => sh.copies.map (c, ·)
-    guard (vs.length = ds.length)
+    guard (vs.length = ds.length ∧ tmemCol a % 4 = 0)
     let us ← (ds.zip vs).mapM fun ((c, q), v) => do
       let ls ← (sh.words.mapM fun (r, j) => do
         let (w, a) ← c.sh (env.window + dc.address false 4 r j); env.bytes w 4 4 a).map List.flatten
       let cs ← (← (sh.words.map fun (r, j) => tmemAt a (sh.lane q r) j).mapM (env.locate (.sp .tmem) 1)).mapM c.tm
       pure [(⟨ls, .read .weak (.feed .src) v⟩ : Access L Nat .unit), ⟨cs, .copy 0⟩]
-    pure (⟨[us.map fun _ => .issue (.tcCp (if sh = .s4x256b then none else some a))], us⟩, s.adv)
+    pure (⟨[us.map fun _ => .issue (.tcCp (sh != .s4x256b))], us⟩, s.adv)
   | .commit mb cm, ws => do
     let mb ← s.val env mb
     let ds := env.dests .cluster (← cm.mapM (s.val env))
@@ -1166,13 +1045,14 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     let k ← nUnits n
     let la ← env.alloc
     let l := env.meet s.meets
-    let ld ← env.bytes (.sp .shared) 4 4 (← s.val env a)
+    let x ← s.val env a
+    let ld ← env.bytes (.sp .shared) 4 4 x
     let ss ← env.sides
     let hand (c : Cmp) (x : Nat) : List (List (Ev L)) := env.pair.toList.map fun p =>
       [.acc ⟨[p.hand], .read (.strong .relaxed .cluster) (.wait (.cmp c 8 false 0 false)) (.num x)⟩]
     let put (x : Nat) : List (List (Ev L)) := env.pair.toList.map fun p => [.acc ⟨[p.hand], .write (.strong .relaxed .cluster) x⟩]
     let mine : List (Ev L) := [.acc ⟨ld, .write .weak (unitCols * b)⟩]
-    tcStep env s i n mt (fun _ => do
+    tcStep env s i (Nat.pair n x) mt (fun _ => do
       if (env.pair.isSome && (env.rank env.window).any (· % 2 == 1)) then
         pure (hand .ne (b + 1) ++ [mine] ++ put 0 ++ [[.acc ⟨[l], .rmw .weak .rendezvousArrive none w⟩]])
       else
@@ -1208,20 +1088,20 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     let ls ← env.tcCells sh pk xs.length a h
     let xs ← xs.mapM (s.val env)
     tcIssue env s i a mt .tcSt ((ls.zip (xs.flatMap (tcUnpack pk))).map fun (l, x) => ⟨[l], .write .weak x⟩) s
-  | i@(.tcWait b), mt => meetStep env s i 0 false mt [[.asyncWait (if b then .tcSt else .tcLd)]] (some s)
+  | i@(.tcWait b), mt => meetStep env s i 0 false mt [[.asyncWait (.tc b)]] (some s)
   | i@(.ldmatrix tr ds a), (mt, cs) => do
     guard (ds.length ∈ [1, 2, 4] ∧ cs.length = 2 * ds.length ∧ ∀ c ∈ cs, Loaded 2 c.1 c.2)
-    let (rest, s') := match env.matrixCells tr ds.length mt.1 with
+    let (rest, s') := match env.matrixCells 2 tr ds.length mt.1 with
       | some ls =>
         ([(ls.zip cs).map fun (fp, v, _) => .acc ⟨fp, .read .weak .ret v⟩],
          some ((ds.zip (cs.toChunks 2)).foldl (fun t (d, vs) =>
            t.set d (vs.foldr (fun c hi => cat 16 hi c.2) 0)) s))
       | none => ([], none)
     meetStep env s i (← s.val env a) false mt rest s' (env.matrixOk ds.length mt.1)
-  | i@(.stmatrix tr a xs), mt => do
+  | i@(.stmatrix k tr a xs), mt => do
     guard (xs.length ∈ [1, 2, 4])
-    let ws := (← xs.mapM (s.val env)).flatMap fun w => [bits w 0 16, bits w 16 16]
-    let (rest, s') := match env.matrixCells tr xs.length mt.1 with
+    let ws := (← xs.mapM (s.val env)).flatMap fun w => (List.range (4 / k)).map fun h => bits w (8 * k * h) (8 * k)
+    let (rest, s') := match env.matrixCells k tr xs.length mt.1 with
       | some ls => ([(ls.zip ws).map fun (fp, v) => .acc ⟨fp, .write .weak v⟩], some s)
       | none => ([], none)
     meetStep env s i (← s.val env a) false mt rest s' (env.matrixOk xs.length mt.1)
@@ -1232,10 +1112,9 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
   | .tmapReplace w a f v, (x, y) => do
     let l ← env.bytes w 128 128 (← s.val env a)
     let v ← s.val env v
-    let old : Option Tmap := match x with | .num n => env.mapOf n | _ => none
-    guard (y < 2 ^ (8 * l.length) ∧
-      ∀ m ∈ old, env.mapOf y = some (m.set f v) ∨ ¬env.Reads (m.set f v))
-    pure (⟨[[.acc ⟨l, .rmw .weak (.atom (.exch y) 128) none x⟩]], []⟩, s.adv)
+    let new : Option Tmap := match x with | .num n => (env.mapOf n).bind (·.set f v) | _ => none
+    guard (y < 2 ^ (8 * l.length) ∧ ∀ m ∈ new, env.mapOf y = some m ∨ ¬env.Reads m)
+    pure (⟨[[.acc ⟨l, .rmw .weak (.atom .exch [y] 128) none x⟩]], []⟩, s.adv)
   | i@(.cpFenceProxy dst src), (mt, v, n) => do
     let d ← s.val env dst
     let a ← s.val env src
@@ -1284,213 +1163,5 @@ def Valid (env : Env R L) (s : TState R) (r : StepOut L) (s' : TState R) : Prop 
   match env.code[s.pc]? with
   | some (g, i) => ∃ c : Choice i, step env s g i c = some (r, s')
   | none => False
-
-/-- Clear the fault for later effects (`Prog.Past`, D-UB). The bit records a meeting that `meetStep`
-emitted without advancing the count. Count it so the next offer has its own instance (`Prog.Met`). -/
-def TState.clearFault (s : TState R) : TState R := { s with meets := s.meets + s.fault.toNat, fault := false }
-
-/-! ## Executions of a program
-
-An execution of records has their events, each once (`Prog.Executes`). The records are the threads' runs,
-with any effects issued past a failure included when judging whether the failure can be reached (`Prog.Undefined`).
-
-Three things are judged of a program: whether an admitted execution reaches a state where no step is valid
-(`Prog.Undefined`); whether runs stopped anywhere stall (`Prog.Hangs`); and whether it is safe (`Prog.Safe`): not
-undefined, every run bounded, nothing going wrong in runs stopped anywhere (`Exec.Wrong`), no complete run faulty
-(`Exec.Faulty`), and no hang. -/
-
-/-- Consecutive steps in sequential instruction order (S:7219–7222), emitting the given records. -/
-def RunBy (next : TState R → StepOut L → TState R → Prop) : TState R → List (StepOut L) → TState R → Prop
-  | s, [], s' => s' = s
-  | s, r :: rs, s'' => ∃ s', next s r s' ∧ RunBy next s' rs s''
-
-/-- A run of the thread relation in program order (S:7219–7222), from its first state to its last. -/
-def Run (env : Env R L) := RunBy (Valid env)
-
-/-- An event of a program's execution, named by its position: a location's initial value (each byte's, S:6873–6876);
-event `j` of stage `k` of record `i` of thread `t`; or event `j` of unit `u` of record `i` of thread `t`. -/
-inductive Name (Th L : Type)
-  | init (l : L)
-  | own (t : Th) (i k j : Nat)
-  | unit (t : Th) (i u j : Nat)
-  deriving DecidableEq
-
-/-- A program: each thread's environment and CTA, each CTA's cluster, each location's initial value, the layout (each
-location's space and home CTA), and what a `try_cancel`'s response says. -/
-structure Prog (Th Cta Clu L R : Type) where
-  env : Th → Env R L
-  cta : Th → Cta
-  clu : Cta → Clu
-  init : L → Val
-  space : L → Space
-  home : L → Cta
-  /-- What a `try_cancel`'s response says: PTX's "16-byte opaque value" (S:30373–30376) as the front end lays it out
-  (D75, `Front.clcAnswer`). `none` means no response of this launch; `some none`, the request failed; `some (some c)`,
-  it cancelled cluster `c` (S:30342–30343). There is no default: a run past a request answered `none` is not scheduled
-  (`Scheduled`), so every program states its launch's responses; a decoded program's are the front end's
-  (`Front.clcAnswer`, `KLaunch.prog`). -/
-  answer : Nat → Option (Option Clu)
-
-variable {Th Cta Clu : Type} [Inhabited Cta]
-
-/-- The identities of a program's executions: a record is a thread's and its position in the thread's run. -/
-abbrev ids (Th Cta Clu L : Type) [Inhabited Cta] : Ids :=
-  { Th, Rec := Th × Nat, Cta, Clu, Loc := L }
-
-
-/-- Event `j` of stage `k` of record `i` of thread `t`, if the runs have it. -/
-def ownAt (runs : Th → List (StepOut L)) (t : Th) (i k j : Nat) : Option (Ev L) :=
-  ((runs t)[i]?).bind fun r => (r.own[k]?).bind (·[j]?)
-
-namespace Prog
-
-variable (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L))
-
-/-- The event at a position of the runs, naming events by position; none past the runs. Unit `u`'s issuer is its
-record's `u`th event of stage 0, since a step's record with unit work begins with one issue per unit
-(`Proofs/Kit/StepFacts.lean`'s `Prog.Executes.issuer`). A copy's source is its unit's event at the position it names. -/
-def evAt : Name Th L → Option (Event (ids Th Cta Clu L) (Name Th L))
-  | .init l => some (.init l (P.init l))
-  | .own t i k j => (ownAt runs t i k j).map (.own t (t, i) k)
-  | .unit t i u j => ((runs t)[i]?).bind fun r => ((r.unit[u]?).bind (·[j]?)).map fun b =>
-    .unit (.own t i 0 u) ⟨b.fp, b.op.mapR (.unit t i u)⟩
-
-/-- An execution of the given records has their events, each once (`name`), the records in each thread's
-order and the program's layout. Its reads-from and coherence are its own (S:7210–7222). -/
-def Executes {E : Type} (G : Exec (ids Th Cta Clu L) E) : Prop :=
-  ∃ name : E → Name Th L, Function.Injective name ∧ (∀ n, (P.evAt runs n).isSome → ∃ e, name e = n) ∧
-    (∀ e, P.evAt runs (name e) = some ((G.ev e).mapE name)) ∧ (G.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) ∧
-    G.cta = P.cta ∧ G.clu = P.clu ∧ G.space = P.space ∧ G.home = P.home ∧ G.answer = P.answer
-
-/-- Record `i` of thread `t` cancelled the launch of cluster `c` (S:30336–30344): one of its issues is a `try_cancel`'s
-whose response says so (`AsyncOp.tryCancel`, `answer`). -/
-def Cancels (t : Th) (i : Nat) (c : Clu) : Prop :=
-  ∃ r j, ownAt runs t i 0 j = some (.issue (.tryCancel r)) ∧ P.answer r = some (some c)
-
-/-- **The scheduler**, read off the runs. Each response is one the launch can give (`answer`). A cancelled cluster "has
-not started running yet" (S:30336–30337), so its threads have no record. And "no other successful response from other
-clusterlaunchcontrol.try_cancel operations from the same grid will contain that id" (S:30342–30344), so no other record
-cancels it. Which cluster a request cancels, and whether it fails, PTX leaves open, and so does this definition. -/
-def Scheduled : Prop :=
-  (∀ t i j r, ownAt runs t i 0 j = some (.issue (.tryCancel r)) → (P.answer r).isSome) ∧
-  ∀ t i c, P.Cancels runs t i c →
-    (∀ t' i', P.Cancels runs t' i' c → t' = t ∧ i' = i) ∧ ∀ t', P.clu (P.cta t') = c → runs t' = []
-
-/-- **The grid ran** (S:1707–1710: a kernel "is executed as a batch of threads organized as a grid of clusters"):
-each thread's run is a run of its thread relation from the initial state that has exited, unless a request cancelled
-its cluster's launch (S:30336–30337), the one way a cluster of the grid does not run. -/
-def Complete : Prop :=
-  ∀ t, ∃ s, Run (P.env t) (P.env t).start (runs t) s ∧ (Exited (P.env t) s ∨ ∃ t' i, P.Cancels runs t' i (P.clu (P.cta t)))
-
-/-- **The warp instances**, read off the runs: every meeting reads the instance its location names. Lane `q` offers `o`
-there exactly when a thread of lane `q` has a meeting there offering `o`. In a prefix of the runs, a lane not there yet
-offers nothing, but a wait that returned has counted every participant's arrival (`Step.syncEvs`). -/
-def Met : Prop :=
-  ∀ t i k j l x ins, ownAt runs t i k j = some (.meet l x ins) → ∀ (q : Fin 32) o, ins q = some o ↔
-    ∃ t' i' k' j' y, ownAt runs t' i' k' j' = some (.meet l o y) ∧ (P.env t').lane = q
-
-/-- **Runs of the threads** from their initial states, stopped anywhere. The meetings read the instances
-of these runs (`Met`) and no thread of a cancelled cluster runs (`Scheduled`, S:30336–30337). `Hangs` and the bounds and
-faults in `Safe` use these runs. `Undefined` checks `Met` and `Scheduled` on all issued records. -/
-def Runs : Prop := (∀ t, ∃ s, Run (P.env t) (P.env t).start (runs t) s) ∧ P.Met runs ∧ P.Scheduled runs
-
-/-- No valid step before exit, for example at a misaligned access (S:5611–5614) or an unset register (D82). -/
-def NoStep (env : Env R L) (s : TState R) : Prop :=
-  ¬Exited env s ∧ ∀ r y, ¬Valid env s r y
-
-/-- A run leaves a thread where no step is valid, as at a `trap` (S:46393–46405). -/
-def Stuck : Prop :=
-  ∃ t s, Run (P.env t) (P.env t).start (runs t) s ∧ NoStep (P.env t) s
-
-/-- **Effects past an undefined instruction**, solely for determining whether execution can reach it.
-Nothing follows a `trap` the thread executes, its guard holding: PTX aborts execution there (S:46393–46405). A trap
-whose guard register was never written is a failure like any other (D82). Past any other failure, count any recorded
-meeting when clearing its fault (`TState.clearFault`), fall through or take a successor of the same line, and let a
-register a valid step of the line can change hold any value. All other state is preserved.
-
-Departure from PTX (choice, both): D-UB. When judging whether a thread reaches a failure, include
-effects issued past it, though none past a trap it executes. Crossing a state with no valid step (`NoStep`)
-adds no event; a meeting recorded before its checks fail keeps its record, and another line of the same PTX
-instruction its own. This can count dependent effects (D-NTA), such as a store guarded by a value a cycle of failures
-supplies. A fault requiring the failed line's own access can still be missed. PTX: S:5611–5614, S:7474–7477,
-S:7506–7533, S:46393–46405. Basis: the B300 issued the independent store before the load's first use and
-faulted in all 50 runs of mlc-ai/tx-verify#9 arm 2
-(`litmus/memory/lb-relaxed-gpu-load-feeds-misaligned-shared-store-two-ctas`); a thread that failed an assert never ran
-its next instruction on the B300, H200 or A100 (T1135, `hardware/index/collectives-exit.md`). -/
-def Past (env : Env R L) (s u : TState R) : Prop :=
-  let possible (p : TState R → TState R → Prop) := ∃ a : TState R, ∃ r b, a.pc = s.pc ∧ Valid env a r b ∧ p a b
-  u = { s.clearFault with pc := u.pc, regs := u.regs } ∧
-    (u.pc = s.adv.pc ∨ possible fun _ b => u.pc = b.pc) ∧
-    (∀ d, u.regs d = s.regs d ∨ possible fun a b => a.regs d ≠ b.regs d) ∧
-    ∀ g, env.code[s.pc]? = some (g, .trap) → g.eval env s ≠ some true
-
-/-- Later effects (D-UB, S:7506–7533) stop anywhere. A no-step adds no event. A meeting that reached it remains. -/
-def Later (env : Env R L) (s : TState R) (rs : List (StepOut L)) : Prop :=
-  ∃ z, RunBy (fun a r b => Valid env a r b ∨ NoStep env a ∧ r = ⟨[], []⟩ ∧ Past env a b) s rs z
-
-/-- **The launch's participants**, the front end's premise (`Env.ctaSize`, `Env.cluSize`, `Env.wgLanes`). Each thread's
-`ctaSize` is 32 for each warp of its CTA that holds a program thread; its `cluSize` is the number of program threads in
-its cluster; and its `wgLanes` holds the program threads of its warpgroup by index modulo `wgThreads`. Its warpgroup is
-its CTA's `⌊tid / wgThreads⌋`th, `tid` being its index in its CTA (`Env.tid`). So its `lanes` are the lanes of the
-program's threads in its warp, a warp's threads being numbered in sequence (S:1656–1658). A litmus program's threads
-are the ones it lists. A pair consists of two different CTAs (S:41076–41095), each with its own allocator
-(S:38618–38619). A judgment of a program built by hand assumes this premise where it reads the widths or
-takes the two allocator updates together (`Exec.HangAt`). -/
-def Launch [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop :=
-  ∀ t, (P.env t).ctaSize = 32 * ((Finset.univ.filter fun t' => P.cta t' = P.cta t).image fun t' => (P.env t').tid / 32).card ∧
-    (P.env t).cluSize = (Finset.univ.filter fun t' => P.clu (P.cta t') = P.clu (P.cta t)).card ∧
-    ((P.env t).pair.elim True fun p => (P.env t).alloc.elim True fun a => p.peer a ≠ some a) ∧
-    ∀ k : Fin wgThreads, (P.env t).wgLanes.testBit k.val ↔
-      ∃ t', P.cta t' = P.cta t ∧ (P.env t').tid / wgThreads = (P.env t).tid / wgThreads ∧ (P.env t').tid % wgThreads = k.val
-
-/-- **The program is undefined** when an admitted execution reaches a thread with no valid step.
-Each thread runs up to its first failure or stops earlier. Only at a failure may it have issued
-later effects (`Later`, D-UB, S:7506–7533). Meetings, scheduling and memory see all issued records. -/
-def Undefined : Prop :=
-  ∃ runs, P.Stuck runs ∧ ∃ issued,
-    (∀ t, ∃ s tail, Run (P.env t) (P.env t).start (runs t) s ∧ issued t = runs t ++ tail ∧
-      (tail = [] ∨ NoStep (P.env t) s ∧ Later (P.env t) s tail)) ∧
-    P.Met issued ∧ P.Scheduled issued ∧
-      ∃ (E : Type) (G : Exec (ids Th Cta Clu L) E), P.Executes issued G ∧ G.Admitted
-
-/-- **The program hangs**: runs of its threads (`Runs`) have an execution that stops for good at the done events `D`
-(`Exec.HangAt`, which admits the done events; the execution itself need not be admitted), and every thread whose events
-are all done has exited or had its cluster cancelled by a done request. So a thread that merely stopped early, or never
-started, is not where a run stops for good; nor is a thread of a cluster that a request not yet made would cancel,
-since a cluster not cancelled starts (D-FAIR; S:30336–30337 cancels only "a cluster that has not started running
-yet"). A thread waiting forever is where a run stops, whatever follows its wait (a `trap`, or a step never valid). A
-thread looping forever without waiting is not (`Exec.HangAt`, D-FAIR): `Hangs` states no livelock, which `Safe`'s
-bound excludes. -/
-def Hangs : Prop :=
-  ∃ runs, (P.Met runs ∧ P.Scheduled runs) ∧ ∃ (E : Type) (G : Exec (ids Th Cta Clu L) E) (D : E → Prop),
-    P.Executes runs G ∧ G.HangAt D ∧
-    ∀ t, ∃ s, Run (P.env t) (P.env t).start (runs t) s ∧ ((∀ e, G.thOf e = some t → D e) → Exited (P.env t) s ∨
-      ∃ e t' q r, D e ∧ G.ev e = .own t' q 0 (.issue (.tryCancel r)) ∧ P.answer r = some (some (P.clu (P.cta t))))
-
-/-- **A safe program**, under D-FAIR (`Exec.HangAt`). Nothing is undefined (`Undefined`). Some `n` bounds every admitted
-execution of runs of the threads (`Runs`): each thread has made at most `n` steps, nothing has gone wrong
-(`Exec.Wrong`), and, where the runs are complete, nothing is faulty (`Exec.Faulty`). The faults judged only on complete
-runs are a remote access outside its CTA's lifetime and an object held at the end, since a run stopped early would show
-them even where its later steps would avoid them. And the program does not hang (`Hangs`). Everything else reads runs
-stopped anywhere, so a fault or hang that no complete run reaches is seen, such as one past a wait that never answers,
-at a line no run passes. The bound makes a fair run end or wait. A loop that never waits and never ends, including a
-loop polling another thread that the front end does not recognize as a wait (`Front/Loop.lean`), has admitted runs of
-every length (a prefix of a run is one), so its program is never safe, though `Hangs` states no livelock. That a
-complete run exists (`Realizable`), what it outputs, and that the program's widths are its threads' (`Launch`, which
-every kernel launch meets: `Proofs/Kit/Launch.lean`) are stated beside this definition, not in it. -/
-def Safe : Prop :=
-  ¬P.Undefined ∧
-    (∃ n, ∀ runs, P.Runs runs →
-      ∀ (E : Type) (G : Exec (ids Th Cta Clu L) E), P.Executes runs G → G.Admitted →
-        (∀ t, (runs t).length ≤ n) ∧ ¬G.Wrong ∧ (P.Complete runs → ¬G.Faulty)) ∧
-    ¬P.Hangs
-
-end Prog
-
-/-- **A complete run exists**: complete runs of the threads (`Prog.Complete`, `Prog.Runs`) with an admitted execution.
-Beside `Prog.Safe`, which every execution meets, it keeps a claim about executions from holding of none. -/
-def Realizable (P : Prog Th Cta Clu L R) : Prop :=
-  ∃ runs, P.Complete runs ∧ P.Runs runs ∧
-    ∃ (E : Type) (G : Exec (ids Th Cta Clu L) E), P.Executes runs G ∧ G.Admitted
 
 end Lachesis

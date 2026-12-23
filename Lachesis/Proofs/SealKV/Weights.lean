@@ -5,7 +5,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 /-!
 # Weight errors in the narrow merge
 
-The kernel uses unmarked f32 subtraction and `ex2.approx.f32` with
+The kernel uses f32 subtraction and `ex2.approx.f32` with
 gradual underflow. The bound uses PTX's two-step allowance on the
 exponential of the rounded difference.
 -/
@@ -41,8 +41,8 @@ private theorem nearest_below32 (s : Bool) {n : Nat} {q : ℤ}
     refine ha.le.trans ?_
     change (2 : ℝ)^(5 : ℤ) ≤ (2*2^23-1) * 2^(104 : ℤ)
     norm_num
-  obtain ⟨hu, hn, hb⟩ := Fmt.rn_fits (.inr rfl) hcap hl hi lo hk
-  obtain ⟨hf, hv⟩ := Fmt.ex_place (.inr rfl) s hl hu hn hb
+  obtain ⟨hu, hn, hb⟩ := Fmt.rn_fits (.inr (.inr rfl)) hcap hl hi lo hk
+  obtain ⟨hf, hv⟩ := Fmt.ex_place (.inr (.inr rfl)) s hl hu hn hb
   refine ⟨_, by rw [Fmt.round, hplace, ite_eq_left hb] <;> simp [show f32.low = 0 from rfl], hf, ?_⟩
   change |(k : ℝ) - a*2^((23 : ℤ)-L)| ≤ 1/2 at hk
   have he := mul_le_mul_of_nonneg_right hk (by positivity : 0 ≤ (2 : ℝ)^(L-23))

@@ -2,11 +2,12 @@ import Tools.Runner
 import Proofs.Kit.Real
 import Proofs.Kit.Witness
 import Proofs.Kit.Round
+import Proofs.Kit.Loops
 
 /-!
 # A safe program (`Prog.Safe`), decided on small programs
 
-`Prog.Safe` (`Model/Step.lean`): nothing undefined (`Prog.Undefined`); some `n` such that every admitted execution of
+`Prog.Safe` (`Model/Prog.lean`): nothing undefined (`Prog.Undefined`); some `n` such that every admitted execution of
 runs stopped anywhere has each thread's run at most `n` steps long, nothing gone wrong (`Exec.Wrong`), and, its runs
 complete, nothing faulty (`Exec.Faulty`); and nothing hangs (`¬P.Hangs`, over runs stopped anywhere): no runs have an
 execution stalled at a set `D` of the events done (`Exec.HangAt D`) in which each thread whose events are all in `D` has
@@ -164,7 +165,7 @@ theorem loop_unbounded : ¬loopProg.Safe := fun ⟨_, ⟨n, h⟩, _⟩ => by
 
 section Ends
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 /-- **A remote access before its home CTA's exit is outside the lifetime**: with no exit of the home CTA in the
 execution, `InLifetime` has no exit to precede. -/
@@ -172,11 +173,11 @@ theorem lifetime_before_exit {y : E} {l : I.Loc} (hy : G.Remote y l)
     (hno : ∀ e, G.IsExit e → G.ctaOf e ≠ G.home l) : G.OutsideLifetime :=
   ⟨y, l, .inl hy, fun ⟨_, e, he, hc, _⟩ => hno e he hc⟩
 
-/-- **Tensor Memory held before its `dealloc` is a leak**: the allocator's coherence-last state, with a unit not
-free. -/
+/-- **Tensor Memory held before its `dealloc` is a leak**: the allocator's coherence-last state, an allocation
+held. -/
 theorem leak_before_dealloc {w : E} {t : TmemState} (hv : G.wv w = .tmem t)
-    (ht : t.free ≠ BitVec.allOnes 16) (hlast : ∀ w', ¬G.co w w') : G.Leak :=
-  ⟨w, by simpa [hv, Val.owed, allocUnits, tmemCols, unitCols] using ht, hlast⟩
+    (ht : ∃ k ∈ t.sizes, k ≠ 0) (hlast : ∀ w', ¬G.co w w') : G.Leak :=
+  ⟨w, by simpa [hv, Val.owed] using ht, hlast⟩
 
 end Ends
 
@@ -498,9 +499,10 @@ def w : Cert.Witness (Fin 3) Loc Unit where
 different warps, are unordered by causality (`Exec.Race`, decided over the audit's tables, `Audit.withTables`). -/
 theorem race : ∃ runs, P.Runs runs ∧ ∃ (E : Type) (G : Exec (ids (Fin 3) Unit Unit Loc) E), P.Executes runs G ∧
     G.Admitted ∧ G.Race := by
-  obtain ⟨-, hr, hx⟩ := Cert.Witness.base_of (P := P) (w := w) (by native_decide)
-  exact ⟨_, hr, _, _, hx, (w.ext P).admitted (Cert.admitted_of _ (by native_decide)),
-    (w.ext P).race (Cert.race_of _ (by native_decide))⟩
+  have hb : w.base P = true := by native_decide
+  obtain ⟨-, hr, hx⟩ := Cert.Witness.base_of hb
+  exact ⟨_, hr, _, _, hx, (w.ext hb).admitted (Cert.admitted_of _ (by native_decide)),
+    (w.ext hb).race (Cert.race_of _ (by native_decide))⟩
 
 end A1
 
@@ -549,12 +551,12 @@ L0: ld.acquire.cluster.shared::cta.u32 %r0, [s]; setp.ne.u32 %p0, %r0, 1; @%p0 b
 end. -/
 def code0 : List (Instr Reg) :=
   [.st .weak (.sp .shared) 4 (.shared 0) [.imm 0], .st (.strong .release .cluster) (.sp .global) 4 (.imm 0) [.imm 1],
-   .spin (.strong .acquire .cluster) (.sp .shared) 4 0 (.shared 0) .ne false (.imm 1) 1 true, .exit]
+   .spin (.strong .acquire .cluster) (.sp .shared) 4 0 (.shared 0) [(.setp .ne 32 false, 1, [.reg 0, .imm 1])] 1 true, .exit]
 
 /-- Rank 1: `L1: ld.acquire.cluster.global.u32 %r1, [started]; setp.ne.u32 %p1, %r1, 1; @%p1 bra L1;`
 `mapa.shared::cluster.u32 %r3, s, 0; st.relaxed.cluster.shared::cluster.u32 [%r3], 1;`, the end. -/
 def code1 : List (Instr Reg) :=
-  [.spin (.strong .acquire .cluster) (.sp .global) 4 0 (.imm 0) .ne false (.imm 1) 1 true, .mapa 2 (.shared 0) (.imm 0),
+  [.spin (.strong .acquire .cluster) (.sp .global) 4 0 (.imm 0) [(.setp .ne 32 false, 1, [.reg 0, .imm 1])] 1 true, .mapa 2 (.shared 0) (.imm 0),
    .st (.strong .relaxed .cluster) .cluster 4 (.reg 2) [.imm 1], .exit]
 
 /-- One thread in each CTA of a cluster of two (`grid 2`, `cluster 2`): each warp holds lane 0 (`lanes`), each CTA one
@@ -587,9 +589,9 @@ theorem launch : P.Launch := by
 
 def st0 : Ev Loc := .acc ⟨s4, .write .weak 0⟩
 def rel : Ev Loc := .acc ⟨g4, .write (.strong .release .cluster) 1⟩
-def ld0 (u : Val) : Ev Loc := .acc ⟨s4, .read (.strong .acquire .cluster) .ret u⟩
+def ld0 (u : Val) : Ev Loc := .acc ⟨s4, .read (.strong .acquire .cluster) (.test test) u⟩
 def wt0 (w : Val) : Ev Loc := .acc ⟨s4, .read (.strong .acquire .cluster) (.wait test) w⟩
-def ld1 (u : Val) : Ev Loc := .acc ⟨g4, .read (.strong .acquire .cluster) .ret u⟩
+def ld1 (u : Val) : Ev Loc := .acc ⟨g4, .read (.strong .acquire .cluster) (.test test) u⟩
 def wt1 (w : Val) : Ev Loc := .acc ⟨g4, .read (.strong .acquire .cluster) (.wait test) w⟩
 def sty : Ev Loc := .acc ⟨s4, .write (.strong .relaxed .cluster) 1⟩
 
@@ -610,20 +612,19 @@ theorem bytes_g (t : Fin 2) : (env t).bytes (.sp .global) 4 4 0 = some g4 := by 
 
 /-- A spin's step from `s`: the first load and the wait at `l`, the polled value `x` and the predicate set. -/
 theorem valid_spin {t : Fin 2} {s s' : TState Reg} {r : StepOut Loc} {sp : Win} {a : Src Reg} {l : List Loc}
-    (hc : (env t).code[s.pc]? = some (none, .spin (.strong .acquire .cluster) sp 4 0 a .ne false (.imm 1) 1 true))
+    (hc : (env t).code[s.pc]? = some (none, .spin (.strong .acquire .cluster) sp 4 0 a [(.setp .ne 32 false, 1, [.reg 0, .imm 1])] 1 true))
     (hl : (env t).bytes sp 4 4 (s.num (env t) a) = some l) (h : Valid (env t) s r s') :
-    ∃ u w x, r = ⟨[[.acc ⟨l, .read (.strong .acquire .cluster) .ret u⟩],
+    ∃ u w x, r = ⟨[[.acc ⟨l, .read (.strong .acquire .cluster) (.test test) u⟩],
       [.acc ⟨l, .read (.strong .acquire .cluster) (.wait test) w⟩]], []⟩ ∧
       s' = ((s.set 0 x).set 1 (AluOp.apply (.setp .ne 32 false) [x, 1])).adv := by
-  obtain ⟨⟨u, w, x⟩, h⟩ := valid_line hc h
+  obtain ⟨⟨u, w, x, m⟩, h⟩ := valid_line hc h
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
   obtain ⟨v, hv, l', hl', h⟩ := h
   rw [← TState.num_of_val hv] at hl'
   obtain rfl := Decided.bytes_of hl' hl
-  by_cases hL : Loaded 4 w x
-  · simp [hL, guard, TState.num, TState.val] at h
-    exact ⟨u, w, x, h.1.symm, h.2.symm⟩
-  · simp [hL, guard] at h
+  have imm : (Src.imm 1 : Src Reg).reg? ≠ some 0 := by decide
+  simp [Cond.loop_cmp, iter_cmp, imm, TState.val, Option.bind_eq_some_iff] at h
+  exact ⟨u, w, x, h.2.1.symm, h.2.2.symm⟩
 
 /-- **Rank 0's runs, stopped anywhere**: a prefix of a complete one, complete where it ended, and a step from where it
 stopped unless it ended. -/
@@ -649,7 +650,7 @@ theorem thread0 {rs : List (StepOut Loc)} {s : TState Reg} (g : Run (env 0) (env
   · obtain rfl : s = _ := g2
     exact ⟨.num 0, .num 0, ⟨(recs0 (.num 0) (.num 0)).drop 2, rfl⟩,
       fun hx => absurd hx (by simp [Exited, env, code0, Env.start, TState.adv]),
-      fun _ => ⟨_, _, valid_of_step (g := none) (i := code0[2]) (.num 1, .num 1, 1) rfl rfl⟩⟩
+      fun _ => ⟨_, _, valid_of_step (g := none) (i := code0[2]) (.num 1, .num 1, 1, 0) rfl rfl⟩⟩
   obtain ⟨s3, h3, g3⟩ := g2
   obtain ⟨u, w, x, rfl, rfl⟩ := valid_spin (by rfl) (bytes_sh _) h3
   rcases rs with _ | ⟨r4, rs⟩
@@ -677,7 +678,7 @@ theorem thread1 {rs : List (StepOut Loc)} {s : TState Reg} (g : Run (env 1) (env
   rcases rs with _ | ⟨r1, rs⟩
   · obtain rfl : s = _ := g
     exact ⟨.num 0, .num 0, List.nil_prefix, fun hx => absurd hx (by simp [Exited, env, code1, Env.start]),
-      fun _ => ⟨_, _, valid_of_step (g := none) (i := code1[0]) (.num 1, .num 1, 1) rfl rfl⟩⟩
+      fun _ => ⟨_, _, valid_of_step (g := none) (i := code1[0]) (.num 1, .num 1, 1, 0) rfl rfl⟩⟩
   obtain ⟨s1, h1, g1⟩ := g
   obtain ⟨u, w, x, rfl, rfl⟩ := valid_spin (by rfl) (bytes_g 1) h1
   rcases rs with _ | ⟨r2, rs⟩
@@ -855,7 +856,7 @@ theorem byte0 (ha : K.Admitted) {b W : E'} {t : Fin 2} {r : Fin 2 × Nat} {k : N
   cases w with
   | num n =>
     simp [Val.part] at this
-    simp [Op.answers, Cond.eval, Peer.test, Cmp.on, Cmp.test] at hans
+    simp [Op.answers, Peer.test, Cond.eval_cmp, Cmp.on, Cmp.test] at hans
     have hb : (K.space l).bits = 8 ∨ (K.space l).bits = 32 := by cases K.space l <;> simp [Space.bits]
     rcases hb with hb | hb <;> rw [hb] at this <;> simp [bits] at this <;> omega
   | _ => simp [Val.part] at this
@@ -865,7 +866,7 @@ cluster is the program's one). -/
 theorem ms_of {a b : E'} {t t' : Fin 2} {r r' : Fin 2 × Nat} {k k' : Nat} {fp : List Loc}
     {x y : Op Empty .thread} (ea : K.ev a = .own t r k (.acc ⟨fp, x⟩)) (eb : K.ev b = .own t' r' k' (.acc ⟨fp, y⟩))
     (h : t = t' ∨ (x.scope? = some .cluster ∧ y.scope? = some .cluster)) : K.MorallyStrong a b := by
-  refine ⟨?_, by simp [Exec.proxy, ea, eb], fun _ _ l => by simp [Exec.In, Exec.fp, ea, eb, Ev.fp]⟩
+  refine ⟨?_, by simp [Exec.proxy, ea, eb], fun _ _ => ⟨fun l => by simp [Exec.In, Exec.fp, ea, eb, Ev.fp], by simp⟩⟩
   rcases h with rfl | ⟨hx, hy⟩
   · exact .inl ⟨_, _, _, _, _, _, _, ea, eb⟩
   · refine .inr ⟨?_, ?_⟩ <;>
@@ -1015,7 +1016,7 @@ include hs ha hro
 
 /-- **No race** (`ordered_pair`). -/
 theorem no_race (hwt : ∀ y, K.ev y = .own 1 (1, 2) 0 sty → ∃ b, K.ev b = .own 1 (1, 0) 1 (wt1 w1)) : ¬K.Race := by
-  rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, -, hat, hab, hba⟩
+  rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, -, hat, hab, hba, -⟩
   rcases ordered_pair hs ha hro hwt (.inr hw) mb ia ib hla hlb with h | h | h
   · exact hat h
   · exact hab h
@@ -1061,7 +1062,7 @@ theorem not_invalid (hsp : K.space = P.space) : ¬K.Invalid := by
       obtain ⟨n, hn⟩ := rv_num hs ha hro (e := e) (by simp [Exec.Reads, Exec.acc?, h, ld0, wt0, ld1, wt1, Op.reads])
       simp [Exec.rv, Exec.acc?, h, ld0, wt0, ld1, wt1, Op.rv?] at hn
       subst hn
-      simp [Val.obj, Cond.eval, Peer.test] at hd
+      simp [Val.obj, Peer.test, Cond.eval_cmp] at hd
   · simp [wv_obj hs w] at hob
   · rw [hsp] at hsl; cases l <;> simp [P, Peer.space] at hsl
 
@@ -1222,7 +1223,7 @@ theorem bounded_ok {runs : Fin 2 → List (StepOut Loc)} (hr : ∀ t, ∃ s, Run
     refine ⟨⟨a0, ⟨_, _, _, _, ea0⟩, by simp [Exec.ctaOf, Exec.thOf, ea0, hcta, P],
       .inl (BasePath.reach (base_hand hs ha hro ea0 eb1 ey))⟩, x0, ⟨_, _, _, ex0⟩,
       by simp [Exec.ctaOf, Exec.thOf, ex0, hcta, P], .inr ?_⟩
-    exact .tail (.single (.inr ⟨.inr (by simp [Exec.blocks, Exec.acc?, eb0, wt0, Op.blocks]), _, hrf⟩))
+    exact .tail (.single (.inr (.inr ⟨_, hrf⟩)))
       (.inl (.inl ⟨.inl (by simp [Exec.blocks, Exec.acc?, eb0, wt0, Op.blocks]),
         Prog.po_own hro eb0 ex0 (.inl (by decide)), .inl (by simp [Exec.acq, Exec.acc?, eb0, wt0, Op.acq])⟩))
   · exact absurd (wv_obj hs w) (by cases h : G.wv w <;> simp_all [Val.owed, Val.obj])
@@ -1234,7 +1235,8 @@ thread 1's events are all done and it has exited, its remote store done; then th
 and the remote store is `s`'s coherence-last write (the plain store reaches it, `cause_hand`): it answers on 1. -/
 theorem no_hang : ¬P.Hangs := by
   classical
-  rintro ⟨runs, -, E, G, D, ⟨name, hinj, hcov, hn, hro, -, -, hsp, -⟩, hh, hth⟩
+  rintro ⟨runs, -, E, G, D, _, ⟨name, hinj, hcov, hn, hro, -, -, hsp, -⟩, hh, hth⟩
+  replace hh := hh.whole
   obtain ⟨s0, g0, hx0⟩ := hth 0
   obtain ⟨s1, g1, hx1⟩ := hth 1
   replace hx0 := fun h => Prog.exited_of_answer (P := P) (fun _ => rfl) (hx0 h)
@@ -1242,7 +1244,7 @@ theorem no_hang : ¬P.Hangs := by
   obtain ⟨u0, w0, h0, hex0, -⟩ := thread0 g0
   obtain ⟨u1, w1, h1, hex1, -⟩ := thread1 g1
   have hs := shape_of (ev_cases hn h0 h1)
-  obtain ⟨H, hp, ha, hl⟩ := hh.2.2.2.2.2.2
+  obtain ⟨H, hp, ha, hl⟩ := hh.2.2.2.2.2
   have hsH := shape_sub hp hs
   have hroH : H.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := hp.2.1.trans hro
   -- The events no blocking event precedes are done.
@@ -1250,7 +1252,7 @@ theorem no_hang : ¬P.Hangs := by
       G.ev e = .own 0 (0, 2) 0 (ld0 u0) ∨ G.ev e = .own 1 (1, 0) 0 (ld1 u1)) → D e := fun e he => by
     by_contra hd
     obtain ⟨b, ⟨-, hbl, -⟩, hbe⟩ :=
-      hh.2.2.2.1 e (by rcases he with h | h | h | h <;> exact ⟨_, _, _, _, h⟩) hd
+      hh.held e (by rcases he with h | h | h | h <;> exact ⟨_, _, _, _, h⟩) hd
     rcases blocking hs hbl with hb | hb <;> rcases hbe with rfl | hpo <;> rcases he with h | h | h | h
     all_goals first
       | (rw [hb] at h; simp [st0, Peer.rel, ld0, ld1, wt0, wt1] at h)
@@ -1270,7 +1272,7 @@ theorem no_hang : ¬P.Hangs := by
   have dr := early r (.inr (.inl er))
   -- Thread 1's wait is no waiting point.
   have nowait1 : ∀ b, G.WaitsAt D b → G.ev b = .own 1 (1, 0) 1 (wt1 w1) → False := fun b hb eb => by
-    have blocked := hl b hb
+    have blocked := hl b hb trivial
     unfold Exec.Blocked at blocked
     rw [show G.grant? b = none by simp [Exec.grant?, eb, wt1]] at blocked
     obtain ⟨-, v, hret, hans⟩ := blocked
@@ -1292,7 +1294,7 @@ theorem no_hang : ¬P.Hangs := by
       (by simp [Exec.fp, er', Peer.rel, Ev.fp, g4]) hret
     rw [show H.wv r' = .num 1 by simp [Exec.wv, Exec.acc?, er', Peer.rel]] at hv
     subst hv
-    simp [Exec.acc?, eb, wt1, Op.withVal, Op.answers, Peer.test, Cond.eval, Cmp.on, Cmp.test] at hans
+    simp [Exec.acc?, eb, wt1, Op.withVal, Op.answers, Peer.test, Cond.eval_cmp, Cmp.on, Cmp.test] at hans
   -- So thread 1's events are all done, and it has exited.
   have hd1 : ∀ e, G.thOf e = some 1 → D e := fun e he => by
     by_contra hd
@@ -1300,7 +1302,7 @@ theorem no_hang : ¬P.Hangs := by
       rcases hs e with ⟨l, h⟩ | h | h | h | h | h | h | h | h | h
       · simp [Exec.thOf, h] at he
       all_goals exact ⟨_, _, _, _, h⟩
-    obtain ⟨b, hwb, hbe⟩ := hh.2.2.2.1 e hth hd
+    obtain ⟨b, hwb, hbe⟩ := hh.held e hth hd
     rcases blocking hs hwb.2.1 with hb | hb
     · have : G.thOf b = G.thOf e := by
         rcases hbe with rfl | ⟨t, r, r', k, k', x, y, hb', he', -⟩
@@ -1316,13 +1318,13 @@ theorem no_hang : ¬P.Hangs := by
   have dy := hd1 y (by simp [Exec.thOf, ey])
   have db1 := hd1 b1 (by simp [Exec.thOf, eb1])
   -- Where a thread waits is thread 0's wait.
-  obtain ⟨e0, he0, hd0⟩ := hh.2.2.2.2.1
-  obtain ⟨b, hb, -⟩ := hh.2.2.2.1 e0 he0 hd0
+  obtain ⟨e0, he0, hd0⟩ := hh.2.2.2.1
+  obtain ⟨b, hb, -⟩ := hh.held e0 he0 hd0
   have eb : G.ev b = .own 0 (0, 2) 1 (wt0 w0) := by
     rcases blocking hs hb.2.1 with h | h
     · exact h
     · exact (nowait1 b hb h).elim
-  have blocked := hl b hb
+  have blocked := hl b hb trivial
   unfold Exec.Blocked at blocked
   rw [show G.grant? b = none by simp [Exec.grant?, eb, wt0]] at blocked
   obtain ⟨-, v, hret, hans⟩ := blocked
@@ -1347,7 +1349,7 @@ theorem no_hang : ¬P.Hangs := by
     (by simp [Exec.fp, ey', sty, Ev.fp, s4]) hret
   rw [show H.wv y' = .num 1 by simp [Exec.wv, Exec.acc?, ey', sty]] at hv
   subst hv
-  simp [Exec.acc?, eb, wt0, Op.withVal, Op.answers, Peer.test, Cond.eval, Cmp.on, Cmp.test] at hans
+  simp [Exec.acc?, eb, wt0, Op.withVal, Op.answers, Peer.test, Cond.eval_cmp, Cmp.on, Cmp.test] at hans
 
 
 end Peer

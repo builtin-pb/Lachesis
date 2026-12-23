@@ -1,4 +1,4 @@
-import Model.Model
+import Proofs.Kit.One
 
 /-!
 # Last writes at one Tensor Memory cell
@@ -13,7 +13,7 @@ of each kernel supplies the order between these operations.
 
 namespace Lachesis.FA4.Out
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 /-- Each predicate refers to an access at the fixed cell. The two
 indices on a product are the phase and the piece within that phase. -/

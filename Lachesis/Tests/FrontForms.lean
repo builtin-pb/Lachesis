@@ -1,4 +1,4 @@
-import Front.Prog
+import Front.Litmus
 import Tools.Runner
 
 /-!
@@ -12,7 +12,7 @@ and the ill-formed or unsupported neighbours it still does not read.
 * **Debugging directives** (S:49396, S:49463–49484, S:49544, S:49559, S:49591–49592): valid module-scope
   `.file`, DWARF sections and `.loc` (both forms) leave the code unchanged. A nested `.file` or malformed DWARF line fails.
 * **`sin`, `cos`** (S:13149, S:13242) and **`tanh`**'s half-precision forms (S:14423–14425): any value of the type's
-  width (`Instr.havoc`); `tanh.approx.f32` (S:13498) a result within PTX's 2^-11 relative error (`Instr.approx .tanh`,
+  width (`AluOp.any`); `tanh.approx.f32` (S:13498) a result within PTX's 2^-11 relative error (`Instr.approx .tanh`,
   `Model/Approx.lean`; decided in `Tests/Approx.lean`).
 * **`abs`, `neg` on `.f16x2`, `.bf16x2`** (S:14055–14066, S:14122–14133): each half; **`min`, `max` `.relu.s32`**
   (S:10074, S:10127, S:10166, S:10219): the signed result, a negative one 0.
@@ -164,10 +164,10 @@ def debugged (body : String) : String :=
 
 /-! ## `sin`, `cos` and `tanh`'s half-precision forms: any value of the width; `tanh.approx.f32` bounded -/
 
-/-- Whether `body` decodes to the parameter load, one `havoc` of `w` bits reading one register, and the exits. -/
+/-- Whether `body` decodes to the parameter load, one `AluOp.any` of `w` bits reading one register, and the exits. -/
 def havocs (body : String) (w : Nat) : Bool :=
   match kins (kern body) with
-  | [_, .havoc w' _ [.reg _], .exit, .exit] => w' == w
+  | [_, .alu (.any w' 1) _ [.reg _], .exit, .exit] => w' == w
   | _ => false
 
 #guard havocs "  sin.approx.f32 %f1, %f2;\n" 32 && havocs "  sin.approx.ftz.f32 %f1, %f2;\n" 32
@@ -430,7 +430,7 @@ theorem ignore_src :
 #guard Runner.summary (ignoreSrc "1" "g" 1 5 0x105) == some ([], true)
 #guard Runner.summary (ignoreSrc "!%p1" "g" 0 0) == some ([], true)
 
--- `isspacep.param{::entry}` (S:19478–19480): the `.param` window's test (D-BASE), not `.local`'s; `.const` still refused
+-- `isspacep.param{::entry}` (S:19478–19480): the `.param` window's test (D-LAY), not `.local`'s; `.const` still refused
 -- (the front end places no `.const` window), `.global` read (`Tests/FrontMore.lean`, `isspacep_global`).
 #guard verdict (kern "  isspacep.param %p1, %rd1;\n") == "read"
 #guard kcode (kern "  isspacep.param %p1, %rd1;\n") == kcode (kern "  isspacep.param::entry %p1, %rd1;\n")

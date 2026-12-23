@@ -171,7 +171,7 @@ admitted execution exists. -/
 theorem merge :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ sh, Contract ℓ d sh →
       (ℓ.prog d).Safe ∧ Realizable (ℓ.prog d) := by
-  have decoded (r : Except String KDecoded) (h : r.toOption.any (fun d => d.warned.unfused == 34) = true) :
+  have decoded (r : Except String KDecoded) (h : r.toOption.map (·.warned.unfused) = some 0) :
       ∃ d, r = .ok d := by
     cases r with
     | error => cases h

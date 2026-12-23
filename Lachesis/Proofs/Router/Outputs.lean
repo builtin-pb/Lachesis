@@ -2,7 +2,7 @@ import Proofs.Router.Finish
 import Proofs.Router.Bias
 
 /-!
-# Optional output stores, PCs 630–686
+# Optional output stores, PCs 631–687
 
 The packed and weight arrays include the appended shared experts, and
 the replay array has just the eight selected experts. The index and
@@ -19,8 +19,8 @@ variable {ℓ : KLaunch} {d : KDecoded} {y : Challenge ℓ d} {t : Fin ℓ.nctas
 
 /-- Register values needed at the start of the output epilogue. -/
 def outputRegs (y : Challenge ℓ d) (flag id weight : Nat) : Regs :=
-  [(5,262144),(8,y.t.2.val%32),(19,y.t.1.val),(20,256),(76,flag),(250,8),
-   (397,id),(475,if 8 ≤ y.t.2.val%32 then 1 else 0),(496,weight)]
+  [(5,262144),(8,y.t.2.val%32),(19,y.t.1.val),(20,256),(76,flag),(251,8),
+   (398,id),(476,if 8 ≤ y.t.2.val%32 then 1 else 0),(497,weight)]
 
 /-- Output columns written by a lane. Shared experts follow the eight
 routed experts, with expert ID starting at 256 and BF16 weight one.
@@ -49,7 +49,7 @@ private theorem column_bound (hc : Launch ℓ d) {s n : Nat} (h : Column t s n) 
     t.1.val*(8+fused ℓ)+n < ℓ.grid.1*(8+fused ℓ) :=
   in_row hc t (by cases h <;> omega)
 
-/-- The row indices computed by PCs 631 and 632, before testing the
+/-- The row indices computed by PCs 632 and 633, before testing the
 predicates. Only selected lanes have to fit the output index width. -/
 private def row (y : Challenge ℓ d) (s : Nat) : Nat :=
   let r := AluOp.apply (.madLo 32) [8+fused ℓ,y.t.1.val,y.t.2.val%32]
@@ -101,7 +101,7 @@ private theorem output_half {v : Nat} {a z : Src Reg}
     (hc : instruction pc = (none,.st .weak (.sp .global) 2 a [z]))
     (ha : operand y b a = some (ofInt 64 (↑(AluOp.apply (.add 64)
       [ptr ℓ x, AluOp.apply (.mulWide 32 false) [index,width ℓ x]]) + ↑(2*sub : Nat))))
-    (hv : operand y b z = some v) (hle : pc < 691) :
+    (hv : operand y b z = some v) (hle : pc < 692) :
     OutputStore y x 2 (width ℓ x*index + 2*sub) v ∧ Point y (pc+1) 36 (k+1) 91 b := by
   rw [half_address y.hc ho hp] at ha
   obtain ⟨hal,hlen,hw,_⟩ := ho.half y.hc hp
@@ -113,7 +113,7 @@ private theorem output_half {v : Nat} {a z : Src Reg}
 private theorem optional {q u x v n : Nat} {c : Regs} {a : Tensor} {P : Prop}
     (h : Point y pc 36 k 91 b)
     (hc : instruction pc = (some (x,true),.bra q)) (hv : b.lookup x = some v)
-    (hp : pc < q) (hq : q < 691) (hk : 14 ≤ k) (hu : k ≤ u)
+    (hp : pc < q) (hq : q < 692) (hk : 14 ≤ k) (hu : k ≤ u)
     (guard : v = 0 ↔ y.t.2.val < n ∧ ptr ℓ a ≠ 0)
     (keep : c.foldr (fun z P => b.lookup z.1 = some z.2 ∧ P) True)
     (write : y.t.2.val < n → ptr ℓ a ≠ 0 → Point y (pc+1) 36 k 91 b → P ∧ Point y q 36 u 91 c) :
@@ -139,14 +139,14 @@ private theorem active {n q : Nat} (ℓ : KLaunch) (x : Tensor) (hw : q/32 = 0) 
   split_ifs <;> constructor <;> intro h <;> first | contradiction | rfl | omega
 
 private def packedRegs (y : Challenge ℓ d) (flag id weight : Nat) : Regs :=
-  (500,ptr ℓ .packed)::(499,row y 1)::(498,row y 0)::outputRegs y flag id weight
+  (501,ptr ℓ .packed)::(500,row y 1)::(499,row y 0)::outputRegs y flag id weight
 
-private theorem routed_pair (h : Point y 630 36 14 91 (outputRegs y flag id weight))
+private theorem routed_pair (h : Point y 631 36 14 91 (outputRegs y flag id weight))
     (hw : y.t.2.val / 32 = 0) :
     (y.t.2.val < 8 → ptr ℓ .packed ≠ 0 →
       OutputStore y .packed 2 (4*(y.t.1.val*(8+fused ℓ)+y.t.2.val)) weight ∧
       OutputStore y .packed 2 (4*(y.t.1.val*(8+fused ℓ)+y.t.2.val)+2) id) ∧
-    Point y 642 36 16 91 (packedRegs y flag id weight) := by
+    Point y 643 36 16 91 (packedRegs y flag id weight) := by
   have h := h.arg rfl rfl (by decide) (by decide) 136 rfl (by decide) rfl rfl (by decide)
   have h := h.pin y.hc.total
   router_alu h 2
@@ -180,7 +180,7 @@ private theorem convert_one {z : Nat} {a : Src Reg}
     (h : Point y pc 36 k 91 b)
     (hc : instruction pc =
       (none,.alu (.fcvt (.flt Float.f32) Float.bf16 1 1 .rn false false false) z [a]))
-    (ha : operand y b a = some 1065353216) (hp : pc < 691) :
+    (ha : operand y b a = some 1065353216) (hp : pc < 692) :
     Point y (pc+1) 36 k 91 ((z,16256)::b) := by
   obtain ⟨v,hg,h⟩ := h.alu hc (ns := [1065353216]) (by simp [ha]) rfl
     (bf16_gives _ _) hp (by omega)
@@ -190,15 +190,15 @@ private theorem convert_one {z : Nat} {a : Src Reg}
   exact h.pin he
 
 private def weightRegs (y : Challenge ℓ d) (flag id weight : Nat) : Regs :=
-  [(5,262144),(8,y.t.2.val%32),(19,y.t.1.val),(76,flag),(250,8),(397,id),(496,weight),
-   (498,row y 0),(499,row y 1),(507,fused ℓ)]
+  [(5,262144),(8,y.t.2.val%32),(19,y.t.1.val),(76,flag),(251,8),(398,id),(497,weight),
+   (499,row y 0),(500,row y 1),(508,fused ℓ)]
 
-private theorem appended_pair (h : Point y 642 36 16 91 (packedRegs y flag id weight))
+private theorem appended_pair (h : Point y 643 36 16 91 (packedRegs y flag id weight))
     (hw : y.t.2.val / 32 = 0) :
     (y.t.2.val < fused ℓ → ptr ℓ .packed ≠ 0 →
       OutputStore y .packed 2 (4*(y.t.1.val*(8+fused ℓ)+(8+y.t.2.val))) 16256 ∧
       OutputStore y .packed 2 (4*(y.t.1.val*(8+fused ℓ)+(8+y.t.2.val))+2) (256+y.t.2.val)) ∧
-    Point y 655 36 18 91 (weightRegs y flag id weight) := by
+    Point y 656 36 18 91 (weightRegs y flag id weight) := by
   router_alu h 1
   have h := h.arg rfl rfl (by decide) (by decide) 124 rfl (by decide) rfl rfl (by decide)
   router_alu h 2
@@ -231,13 +231,13 @@ private theorem active_weight (hw : y.t.2.val / 32 = 0) :
   split_ifs <;> constructor <;> intro h <;> first | contradiction | rfl | omega
 
 private def remainingRegs (y : Challenge ℓ d) (flag id : Nat) : Regs :=
-  [(5,262144),(8,y.t.2.val%32),(19,y.t.1.val),(76,flag),(250,8),(397,id)]
+  [(5,262144),(8,y.t.2.val%32),(19,y.t.1.val),(76,flag),(251,8),(398,id)]
 
-private theorem routed_weight (h : Point y 655 36 18 91 (weightRegs y flag id weight))
+private theorem routed_weight (h : Point y 656 36 18 91 (weightRegs y flag id weight))
     (hw : y.t.2.val / 32 = 0) :
     (y.t.2.val < 8 → ptr ℓ .weights ≠ 0 →
       OutputStore y .weights 2 (2*(y.t.1.val*(8+fused ℓ)+y.t.2.val)) weight) ∧
-    Point y 667 36 19 91 ((517,ptr ℓ .weights)::(507,fused ℓ)::(499,row y 1)::
+    Point y 668 36 19 91 ((518,ptr ℓ .weights)::(508,fused ℓ)::(500,row y 1)::
       remainingRegs y flag id) := by
   router_alu h 1
   have h := h.arg rfl rfl (by decide) (by decide) 72 rfl (by decide) rfl rfl (by decide)
@@ -258,11 +258,11 @@ private theorem routed_weight (h : Point y 655 36 18 91 (weightRegs y flag id we
   exact ⟨hwgt,h.keep ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩⟩
 
 private theorem appended_weight
-    (h : Point y 667 36 19 91 ((517,ptr ℓ .weights)::(507,fused ℓ)::(499,row y 1)::
+    (h : Point y 668 36 19 91 ((518,ptr ℓ .weights)::(508,fused ℓ)::(500,row y 1)::
       remainingRegs y flag id)) (hw : y.t.2.val / 32 = 0) :
     (y.t.2.val < fused ℓ → ptr ℓ .weights ≠ 0 →
       OutputStore y .weights 2 (2*(y.t.1.val*(8+fused ℓ)+(8+y.t.2.val))) 16256) ∧
-    Point y 677 36 20 91 (remainingRegs y flag id) := by
+    Point y 678 36 20 91 (remainingRegs y flag id) := by
   router_alu h 3
   refine optional h rfl rfl (by decide) (by decide) (by decide) (by decide)
     (active_appended (x := .weights) hw) ?_ ?_
@@ -286,10 +286,10 @@ private theorem active_replay (hw : y.t.2.val / 32 = 0) :
   rw [outside (by decide),ptr_null]
   split_ifs <;> constructor <;> intro h <;> first | contradiction | rfl | omega
 
-private theorem replay_index (h : Point y 677 36 20 91 (remainingRegs y flag id))
+private theorem replay_index (h : Point y 678 36 20 91 (remainingRegs y flag id))
     (hw : y.t.2.val / 32 = 0) :
     (y.t.2.val < 8 → ptr ℓ .replay ≠ 0 → OutputStore y .replay 2 (2*(8*y.t.1.val+y.t.2.val)) id) ∧
-    Point y 687 36 21 91 [(76,flag)] := by
+    Point y 688 36 21 91 [(76,flag)] := by
   router_alu h 2
   have h := h.arg rfl rfl (by decide) (by decide) 144 rfl (by decide) rfl rfl (by decide)
   router_alu h 2
@@ -311,7 +311,7 @@ private theorem replay_index (h : Point y 677 36 20 91 (remainingRegs y flag id)
 
 /-- Once warp zero has completed its reductions, every combination of
 optional output pointers leads to the common exit. -/
-theorem outputs_written (h : Point y 630 36 14 91 (outputRegs y flag id weight))
+theorem outputs_written (h : Point y 631 36 14 91 (outputRegs y flag id weight))
     (hw : y.t.2.val / 32 = 0) : y.Finished ∧ OutputsWritten y id weight := by
   obtain ⟨hp,h⟩ := routed_pair h hw
   obtain ⟨hap,h⟩ := appended_pair h hw

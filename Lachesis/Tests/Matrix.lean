@@ -1,5 +1,5 @@
 import Tools.Runner
-import Front.Prog
+import Front.Litmus
 
 /-!
 # EVT: `ldmatrix`, `stmatrix`, and `mma.sync`, decided on steps and programs
@@ -10,14 +10,15 @@ Each rule of `ldmatrix`, `stmatrix`, and `mma.sync` (`Front/Memory.lean`, `Front
 `Runner.runOf`, `native_decide`) — separating each plausible wrong reading:
 
 * **Qualifier checking and named refusals** (S:34729–34865, S:35081–35198): `.m8n8.x{1,2,4}{.trans}.shared{::cta}.b16`
-  decodes in canonical and `nvcc` qualifier orders (D-QO); generic or `.shared::cluster` addressing is refused as
+  and `stmatrix`'s `.m16n8.x{1,2,4}.trans….b8` decode in canonical and `nvcc` qualifier orders; generic or `.shared::cluster` addressing is refused as
   "by generic address", every other shape (`ldmatrix` `.m16n16.trans.b8`, `.m8n16.b8x16.{b6x16_p32,b4x16_p64}`,
-  `.m16n16.trans.b8x16.{b6x16_p32,b4x16_p64}`, `.m8n16.s8.s4`, `stmatrix` `.m16n8.trans.b8`, and their ill-formed
-  variants) as "of another shape", a destination named twice by name; a missing `.sync`, `.aligned` or `.b16`, or a
-  register vector of the wrong size, is not read (`matrix_parse_and_refusals`).
-* **The `.m8n8.b16` coordinate map, packing, and `%laneid` at a shared label** (`matrixCoord`, `cat 16`, `Step.bits`,
+  `.m16n16.trans.b8x16.{b6x16_p32,b4x16_p64}`, `.m8n16.s8.s4`, and their ill-formed
+  variants) as "of another shape", a destination named twice by name; a missing `.sync`, `.aligned` or `.b16`,
+  the other shape's type, `.m16n8` without its `.trans`, or a register vector of the wrong size, is not read (`matrix_parse_and_refusals`).
+* **The coordinate map, packing, and `%laneid` at a shared label** (`matrixCoord`, `cat 16`, `Step.bits`,
   S:34886–34956, S:35130–35195): `matrixCoord` is a bijection on `(Fin 4 × Fin 8 × Fin 8)` in both `.trans = false` and
-  `.trans = true` (`coord_bijection`, covering `.x4` across all 32 lanes); direct `Instr.step` checks cover `.x4`
+  `.trans = true` (`coord_bijection`, covering `.x4` across all 32 lanes), and `.m16n8.trans.b8`'s one onto its 512 bytes
+  (`coord_bijection_m16n8`); direct `Instr.step` checks cover `.x4`
   footprints and packing, `.trans` footprints on `ldmatrix` and `stmatrix`, `cat 16` truncation when `Loaded 2` reads an
   object state, faulting (`s.fault = true`) when a supplier lane is absent from the launch (`Env.matrixCells` `none`),
   and `.x2` second-matrix register order and alignment (`step_x4_trans_and_scrutiny`); whole-program checks cover
@@ -102,7 +103,7 @@ def witnessSummary (text : String) : Option (List String × Bool) :=
 /-! ## 1. Qualifier checking and named refusals -/
 
 /-- Supported `.m8n8.x{1,2,4}{.trans}.shared{::cta}.b16` forms decode (both PTX syntax order and `nvcc`'s `.x4.trans.m8n8`
-order, D-QO); every other shape and address is refused by name, a destination named twice too; a missing qualifier or a
+order); every other shape and address is refused by name, a destination named twice too; a missing qualifier or a
 register vector of the wrong size is not read, rather than collapsing into `.m8n8.x1.b16`. -/
 theorem matrix_parse_and_refusals :
     decodes (oneThread "  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r4}, [%r3];\n") = true ∧
@@ -130,8 +131,10 @@ theorem matrix_parse_and_refusals :
       (oneThread "  ldmatrix.sync.aligned.m16n16.x2.trans.shared.b8x16.b4x16_p64 {%r4, %r5, %r6, %r7}, [%r3];\n") = true ∧
     refusedWith "of another shape"
       (oneThread "  ldmatrix.sync.aligned.m8n16.x4.shared.s8.s4 {%r4, %r5, %r6, %r7}, [%r3];\n") = true ∧
-    refusedWith "of another shape"
-      (oneThread "  stmatrix.sync.aligned.m16n8.x1.trans.shared.b8 [%r3], {%r4};\n") = true ∧
+    decodes (oneThread "  stmatrix.sync.aligned.m16n8.x1.trans.shared.b8 [%r3], {%r4};\n") = true ∧
+    decodes (oneThread "  stmatrix.sync.aligned.m16n8.x2.trans.shared::cta.b8 [%r3], {%r4, %r5};\n") = true ∧
+    malformed (oneThread "  stmatrix.sync.aligned.m16n8.x1.trans.shared.b16 [%r3], {%r4};\n") = true ∧
+    malformed (oneThread "  stmatrix.sync.aligned.m8n8.x1.trans.shared.b8 [%r3], {%r4};\n") = true ∧
     malformed (oneThread "  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r4, %r5}, [%r3];\n") = true ∧
     malformed (oneThread "  stmatrix.sync.aligned.m8n8.x2.shared.b16 [%r3], {%r4};\n") = true ∧
     refusedWith "named twice"
@@ -146,7 +149,7 @@ theorem matrix_parse_and_refusals :
       (oneThread "  ldmatrix.sync.aligned.m16n16.x4.trans.shared.b8 {%r4, %r5, %r6, %r7}, [%r3];\n") = true ∧
     refusedWith "of another shape"
       (oneThread "  ldmatrix.sync.aligned.m8n16.x1.trans.shared.s8.s4 {%r4}, [%r3];\n") = true ∧
-    refusedWith "of another shape" (oneThread "  stmatrix.sync.aligned.m16n8.x1.shared.b8 [%r3], {%r4};\n") = true ∧
+    malformed (oneThread "  stmatrix.sync.aligned.m16n8.x1.shared.b8 [%r3], {%r4};\n") = true ∧
     refusedWith "by generic address"
       (oneThread "  ldmatrix.sync.aligned.m8n8.x1.shared::cluster.b16 {%r4}, [%r3];\n") = true := by
   repeat (first | refine ⟨?_, ?_⟩ | native_decide)
@@ -158,11 +161,17 @@ visits 256 distinct `(supplierLane, byteOffset)` pairs within `supplierLane < 32
 non-transposed and `.trans` modes (Figures 107 and 110, S:34886–34956, S:35130–35195). -/
 theorem coord_bijection :
     (let pts (tr : Bool) := (List.finRange 32).flatMap fun l =>
-      (List.range 4).flatMap fun m => (List.finRange 2).map fun h => matrixCoord l tr m h
+      (List.range 4).flatMap fun m => (List.range 2).map fun h => matrixCoord l 2 tr m h
      (pts false).eraseDups.length == 256 &&
      (pts true).eraseDups.length == 256 &&
      (pts false).all (fun (q, o) => q < 32 && o < 16 && o % 2 == 0) &&
      (pts true).all (fun (q, o) => q < 32 && o < 16 && o % 2 == 0)) = true := by native_decide
+
+/-- The same of `.m16n8.trans.b8`: 512 bytes, each written once (Figure 111, S:35187–35195). -/
+theorem coord_bijection_m16n8 :
+    (let pts := (List.finRange 32).flatMap fun l =>
+      (List.range 4).flatMap fun m => (List.range 4).map fun h => matrixCoord l 1 true m h
+     pts.eraseDups.length == 512 && pts.all (fun (q, o) => q < 32 && o < 16)) = true := by native_decide
 
 /-- Step environment with 512 bytes of `.shared::cta` memory `[0, 512)` for direct `Instr.step` checks. -/
 def envM (t : Nat) (i : Instr (Fin 4)) : Env (Fin 4) Nat :=
@@ -192,7 +201,8 @@ def mtOf (i : Offers) : Meet := (i, .arrived 0, .arrived 32)
    the 2 rendezvous stages (`r.own.length = 2`, zero memory accesses) with `s.fault = true` (`D-SH`);
 5. `.x2` `stmatrix` on lane 0 writes `%r0` halves to `[0, 1]` and `[2, 3]` and `%r1` halves to `[256, 257]` and
    `[258, 259]`, faults when supplier lane 9 (`8 ≤ 9 < 16`) offers misaligned `258`, and ignores unused lane 16 (`16 ≥ 8·2`)
-   offering `258`. -/
+   offering `258`;
+6. `.m16n8.trans.b8` `stmatrix` on lane 5 writes its elements 0 and 1 to byte 1 of rows 2 and 3, and 2 and 3 to byte 9. -/
 theorem step_x4_trans_and_scrutiny :
     ((Instr.step (envM 5 (.ldmatrix false [0, 1, 2, 3] (.imm 80))) {}
       (.ldmatrix false [0, 1, 2, 3] (.imm 80))
@@ -201,18 +211,23 @@ theorem step_x4_trans_and_scrutiny :
       fun (r, s) => (r.own.length, s.fault, [0, 1, 2, 3].map s.regs)) =
       some (3, false, [some (1 + 65536 * 2), some (3 + 65536 * 4),
                        some (5 + 65536 * 6), some (7 + 65536 * 8)]) ∧
-    (Instr.step (envM 0 (.stmatrix false (.imm 0) [.imm 1, .imm 2, .imm 3])) {}
-      (.stmatrix false (.imm 0) [.imm 1, .imm 2, .imm 3]) (mtOf rows32)).isNone = true ∧
+    (Instr.step (envM 0 (.stmatrix 2 false (.imm 0) [.imm 1, .imm 2, .imm 3])) {}
+      (.stmatrix 2 false (.imm 0) [.imm 1, .imm 2, .imm 3]) (mtOf rows32)).isNone = true ∧
     ((Instr.step (envM 5 (.ldmatrix true [0] (.imm 80))) {}
       (.ldmatrix true [0] (.imm 80))
       (mtOf rows32, [(.num 0x0021, 0x0021), (.num 0x0031, 0x0031)])).map
       fun (r, s) => (r.own.getD 2 [], s.fault, s.regs 0)) =
       some ([.acc ⟨[34, 35], .read .weak .ret (.num 0x0021)⟩,
              .acc ⟨[50, 51], .read .weak .ret (.num 0x0031)⟩], false, some 0x00310021) ∧
-    ((Instr.step (envM 5 (.stmatrix true (.imm 80) [.imm 0x00bb00aa])) {}
-      (.stmatrix true (.imm 80) [.imm 0x00bb00aa]) (mtOf rows32)).map
+    ((Instr.step (envM 5 (.stmatrix 2 true (.imm 80) [.imm 0x00bb00aa])) {}
+      (.stmatrix 2 true (.imm 80) [.imm 0x00bb00aa]) (mtOf rows32)).map
       fun (r, s) => (r.own.getD 2 [], s.fault)) =
       some ([.acc ⟨[34, 35], .write .weak 0x00aa⟩, .acc ⟨[50, 51], .write .weak 0x00bb⟩], false) ∧
+    ((Instr.step (envM 5 (.stmatrix 1 true (.imm 80) [.imm 0xddccbbaa])) {}
+      (.stmatrix 1 true (.imm 80) [.imm 0xddccbbaa]) (mtOf rows32)).map
+      fun (r, s) => (r.own.getD 2 [], s.fault)) =
+      some ([.acc ⟨[33], .write .weak 0xaa⟩, .acc ⟨[49], .write .weak 0xbb⟩,
+             .acc ⟨[41], .write .weak 0xcc⟩, .acc ⟨[57], .write .weak 0xdd⟩], false) ∧
     (let mbs := Val.mbar (MbState.fresh 1)
      ((Instr.step (envM 0 (.ldmatrix false [0] (.imm 0))) {}
       (.ldmatrix false [0] (.imm 0))
@@ -223,26 +238,26 @@ theorem step_x4_trans_and_scrutiny :
       (mtOf inst2, [(.num 0xbeef, 0xbeef), (.num 0xdead, 0xdead)])).map
       fun (r, s) => (r.own.length, s.fault, s.regs 0)) =
       some (2, true, none) ∧
-    ((Instr.step (envM 1 (.stmatrix true (.imm 16) [.imm 0x00070005])) {}
-      (.stmatrix true (.imm 16) [.imm 0x00070005]) (mtOf inst2)).map
+    ((Instr.step (envM 1 (.stmatrix 2 true (.imm 16) [.imm 0x00070005])) {}
+      (.stmatrix 2 true (.imm 16) [.imm 0x00070005]) (mtOf inst2)).map
       fun (r, s) => (r.own.length, s.fault)) =
       some (2, true) ∧
     (let rows16 : Offers := fun q => if q.val < 8 then some ⟨0, 16 * q.val⟩ else some ⟨0, 256 + 16 * (q.val - 8)⟩
-     ((Instr.step (envM 0 (.stmatrix false (.imm 0) [.imm 0x000b000a, .imm 0x000d000c])) {}
-      (.stmatrix false (.imm 0) [.imm 0x000b000a, .imm 0x000d000c]) (mtOf rows16)).map
+     ((Instr.step (envM 0 (.stmatrix 2 false (.imm 0) [.imm 0x000b000a, .imm 0x000d000c])) {}
+      (.stmatrix 2 false (.imm 0) [.imm 0x000b000a, .imm 0x000d000c]) (mtOf rows16)).map
       fun (r, s) => (r.own.getD 2 [], s.fault))) =
       some ([.acc ⟨[0, 1], .write .weak 0x000a⟩, .acc ⟨[2, 3], .write .weak 0x000b⟩,
              .acc ⟨[256, 257], .write .weak 0x000c⟩, .acc ⟨[258, 259], .write .weak 0x000d⟩], false) ∧
     (let bad9 : Offers := fun q =>
        if q.val = 9 then some ⟨0, 258⟩
        else if q.val < 8 then some ⟨0, 16 * q.val⟩ else some ⟨0, 256 + 16 * (q.val - 8)⟩
-     ((Instr.step (envM 0 (.stmatrix false (.imm 0) [.imm 0, .imm 0])) {}
-      (.stmatrix false (.imm 0) [.imm 0, .imm 0]) (mtOf bad9)).map fun (_, s) => s.fault)) = some true ∧
+     ((Instr.step (envM 0 (.stmatrix 2 false (.imm 0) [.imm 0, .imm 0])) {}
+      (.stmatrix 2 false (.imm 0) [.imm 0, .imm 0]) (mtOf bad9)).map fun (_, s) => s.fault)) = some true ∧
     (let ok16 : Offers := fun q =>
        if q.val = 16 then some ⟨0, 258⟩
        else if q.val < 8 then some ⟨0, 16 * q.val⟩ else some ⟨0, 256 + 16 * (q.val - 8)⟩
-     ((Instr.step (envM 0 (.stmatrix false (.imm 0) [.imm 0, .imm 0])) {}
-      (.stmatrix false (.imm 0) [.imm 0, .imm 0]) (mtOf ok16)).map fun (_, s) => s.fault)) = some false := by
+     ((Instr.step (envM 0 (.stmatrix 2 false (.imm 0) [.imm 0, .imm 0])) {}
+      (.stmatrix 2 false (.imm 0) [.imm 0, .imm 0]) (mtOf ok16)).map fun (_, s) => s.fault)) = some false := by
   repeat (first | refine ⟨?_, ?_⟩ | decide)
 
 /-! ## 3. Whole-program `.m8n8.b16` coordinate map, `.x2` non-contiguous matrices, and `%laneid` at a shared label -/
@@ -544,7 +559,7 @@ def mmaOne (archLine body : String) : String :=
   "  mov.u32 %r0, 0;\n  mov.u32 %r1, 0;\n  mov.u32 %r2, 0;\n  mov.u32 %r3, 0;\n  mov.u64 %rd0, 0;\n" ++
   s!"{body}  st.global.u32 [out0], %r0;\nfinal out0 = 0\n"
 
-/-- Measured `mma.sync` paths decode across `arch ∈ {80, 90, 103}` (including `D-QO` reordered qualifiers), the B300's
+/-- Measured `mma.sync` paths decode across `arch ∈ {80, 90, 103}` (including reordered qualifiers), the B300's
 m16n8k8 16-bit and FP8 ones on `arch 103` and the integer ones on each (T1622); a path unmeasured on the launch
 architecture (`arch 100`, m16n8k8 `.f16` on `arch 80`, FP8 on `arch 90`, integers on `arch 86`), `arch 75` (the target
 `sm_75`, as every arch of 75 or below, `Front.checkTarget`) and unmeasured legal PTX forms (including
@@ -562,11 +577,11 @@ theorem mma_parse_and_refusals :
     refusedWith "mma.sync path unmeasured on arch 80"
       (mmaOne "arch 80\n" "  mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
     decodes (mmaOne "" "  mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0}, {%r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
-    refusedWith "mma.sync .f64 off .m8n8k4"
+    refusedWith "mma.sync of a shape and types no path computes"
       (mmaOne "" "  mma.sync.aligned.m16n8k8.row.col.f64.f64.f64.f64 {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0};\n") = true ∧
-    refusedWith "mma.sync .f64 off .m8n8k4"
+    refusedWith "mma.sync of a shape and types no path computes"
       (mmaOne "" "  mma.sync.aligned.m16n8k8.row.col.f64.f64.f64.f64.rn {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0};\n") = true ∧
-    refusedWith "mma.sync .f64 off .m8n8k4"
+    refusedWith "mma.sync .f64 rounding other than .rn"
       (mmaOne "" "  mma.sync.aligned.m16n8k8.row.col.f64.f64.f64.f64.rz {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0}, {%rd0, %rd0}, {%rd0, %rd0, %rd0, %rd0};\n") = true ∧
     decodes (mmaOne "" "  mma.sync.aligned.m16n8k32.row.col.f32.e4m3.e5m2.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3};\n") = true ∧
     refusedWith "mma.sync path unmeasured on arch 90"
@@ -593,7 +608,7 @@ theorem mma_parse_and_refusals :
   repeat (first | refine ⟨?_, ?_⟩ | native_decide)
 
 /-- Kept witness: `.col.row` at `.m16n8k16`, which PTX's syntax does not give (only `.row.col`, S:34113–34125) and ptxas
-rejects ("Illegal alayout '.col'"), is read as `.row.col` (D-QO: `.row` and `.col` are A's and B's only layouts at this
+rejects ("Illegal alayout '.col'"), is read as `.row.col` (`.row` and `.col` are A's and B's only layouts at this
 shape). No text ptxas accepts is read differently. -/
 theorem mma_col_row_read : decodes (mmaOne "" "  mma.sync.aligned.m16n8k16.col.row.f32.f16.f16.f32 {%r0, %r1, %r2, %r3}, {%r0, %r0, %r0, %r0}, {%r0, %r0}, {%r0, %r1, %r2, %r3};\n") = true := by
   native_decide

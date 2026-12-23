@@ -1,0 +1,29 @@
+name A lane whose loaded value leaves its redux operand never written stores, after a barrier, the value that another CTA copies back to that load
+records none of this program. PTX S:7506-7533 (load buffering), S:26714-26716, S:28559-28561. D82, D-UB, D-WARP. hardware/index/fences.md (T122: barrier.sync 1,32 keeps no earlier load before a later store for another SM). Found by check.
+status CO, ptxas 12.9, 13.0 and 13.3, sm_80 to sm_103a, for the bar.sync 0 form: the redux is moved below the barrier and the store, so nothing before the store uses the load. No hardware run.
+note Lane 0 loads x and sets the operand only when x is 0. Reading 1 it runs redux.sync on a register never written, meets its mate at a barrier and stores 1 to y, which another CTA copies to x. On the machine the redux returns some number and the barrier completes.
+note The model gives that redux no step and no meeting (D82), so lane 0 offers the barrier at its mate's redux and the barrier fails; past a failed barrier nothing counts, and the program is judged clean. Open corner (SURFACE.md, D-UB).
+expect unseen
+grid 2
+block 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r1, [x];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 mov.u32 %r6, 5;
+  S:
+  redux.sync.add.u32 %r7, %r6, 0xffffffff;
+  barrier.sync 1, 32;
+  mov.u32 %r5, %tid.x;
+  setp.eq.u32 %p1, %r5, 0;
+  @%p1 st.relaxed.gpu.global.u8 [y], 1;
+  exit;
+thread 0 1
+  mov.u32 %r6, 5;
+  bra S;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+reads 0 1
+values 0 1

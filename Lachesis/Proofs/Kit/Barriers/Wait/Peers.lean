@@ -191,10 +191,7 @@ theorem pending :
   have cut {m e} (src : Chart.Source H (th q.role i) m e) (lt : n < m) : False := by
     obtain ⟨a,k,o,ev,_⟩ := src
     have po := he.upTo.order paused.hit (hp.own_iff.mp ev) (.inl lt)
-    have evb := paused.hit
-    unfold Chart.present at evb
-    have acq : G.acq b := by simp [Exec.acq,Exec.acc?,evb,ReadAt.access,Op.acq]
-    exact hb.1 (hang.2.1 b a a.property (.inl ⟨.inl hb.2.1,po,.inl acq⟩))
+    exact hb.1 (he.before hang b a a.property po)
   refine ⟨paused.mem,⟨t,paused.act⟩,?_,?_,named,
     fun h => Chart.blocked R₀ I paused.mem paused.lane paused.mark cut (other h),
     advance⟩

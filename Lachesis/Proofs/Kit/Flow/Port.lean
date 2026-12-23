@@ -64,9 +64,9 @@ def port : Instr Nat → Option Port
   | .bar b n .arrive => some { tag := .bar false, inputs := [b,n] }
   | .groupCommit k => some { tag := .groupCommit k }
   | .asyncWait a => some { tag := .asyncWait a }
-  | .cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false =>
+  | .cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false =>
     some { tag := .loadBox, inputs := dst :: src :: mb :: cs }
-  | .cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false =>
+  | .cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false =>
     some { tag := .storeBox, inputs := dst :: src :: cs }
   | .commit a none => some { tag := .commit, inputs := [a] }
   | .alloc a n => some { tag := .alloc, inputs := [a,n] }

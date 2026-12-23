@@ -39,7 +39,7 @@ theorem Point.reduce (h : Point y pc m k δ bs)
     (site : pc = meetingPc m ∧ pc+3 = meetingPc (m+1))
     (kind : m%2 = 1 ∧ (m < 4 ∨ 7 ≤ m))
     (lim : m+1 < rounds y.t.2.val)
-    (len : pc+3 < 691 ∧ pc+3+δ ≤ 800)
+    (len : pc+3 < 692 ∧ pc+3+δ ≤ 800)
     (group : groupLow (m+1) → Key.Group y.env.lane z)
     (expert : expertLow (m+1) → Key.Good 287 z) :
     let u := reduxOf (.max 32 false) 0 (y.u m)

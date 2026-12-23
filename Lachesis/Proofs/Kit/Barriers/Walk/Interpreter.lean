@@ -168,7 +168,7 @@ private theorem query {d src ok fld} (ht : Took e s (.clcQuery d src ok fld) r u
 
 theorem queryBank_holds {reduce d src ok fld}
     (hs : Sound ρ reduce) (h : Holds ρ b s) (ht : Took e s (.clcQuery d src ok fld) r u)
-    (hn : ∀ j ∉ Warp.writesOf (.clcQuery d src ok fld), u.regs j = s.regs j) :
+    (hn : ∀ j ∉ Instr.dsts (.clcQuery d src ok fld), u.regs j = s.regs j) :
     Holds ρ (queryBank reduce e.window b d src ok fld) u := by
   obtain ⟨n,hit,eq⟩ := query ht
   obtain ⟨lo,w,hh⟩ : ∃ lo w, fld.getD (ok,1) = (lo,w) := ⟨_,_,rfl⟩
@@ -179,16 +179,16 @@ theorem queryBank_holds {reduce d src ok fld}
     obtain rfl := Option.some.inj (hit.symm.trans hm)
     exact (h.set (part_fits hs hv _ _) d).change eq
   intro j v hj
-  rw [Std.HashMap.getElem?_erase] at hj
+  simp only [Std.TreeMap.getElem?_erase, Std.compare_eq_iff_eq] at hj
   by_cases ne : d = j
   · simp [ne] at hj
-  rw [hn j (by simp [Warp.writesOf,Ne.symm ne])]
+  rw [hn j (by simp [Instr.dsts,Ne.symm ne])]
   exact h (by simpa [ne] using hj)
 
 theorem assign_holds (hw : inp.window = e.window) (h : Holds ρ b s)
     (good : Rules.Correct ρ a.rules) (ht : Took e s i r u)
     (reply : Data a ρ e inp turns s i u)
-    (hn : ∀ d ∉ Warp.writesOf i, u.regs d = s.regs d) :
+    (hn : ∀ d ∉ Instr.dsts i, u.regs d = s.regs d) :
     Holds ρ (assign a inp b s.pc turns i) u := by
   have other := revise_holds hw h ht reply.answer hn
   dsimp only [assign]

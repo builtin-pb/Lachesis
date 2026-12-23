@@ -19,19 +19,10 @@ variable {L : Type} {e : Env Nat L} {ρ : Valuation} {b : Bank} {s s' : State}
   {ℓ : KLaunch} {d : KDecoded} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
 
 theorem past_regs [DecidableEq L] (line : e.code[s.pc]? = some (g,i)) (past : Past e s s') :
-    ∀ k ∉ Warp.writesOf i, s'.regs k = s.regs k := by
-  intro k hk
-  rcases past.2.2.1 k with eq | ⟨a,r,z,pc,hv,ne⟩
-  · exact eq
-  apply False.elim
-  apply ne
-  cases hf : z.fault with
-  | true => rw [Warp.fault_state hv hf]
-  | false =>
-    obtain ⟨_,_,_,site,F⟩ := Warp.stepFacts hv
-    rw [pc,line] at site
-    cases site
-    exact (F.regs hf k hk).symm
+    ∀ k ∉ Instr.dsts i, s'.regs k = s.regs k := by
+  obtain ⟨-,-,_,_,site,-,kept⟩ := past
+  cases line.symm.trans site
+  exact fun k hk => by simpa [hk] using kept k
 
 private theorem silent_plain {w p q : Nat} {b' : Bank}
     (hs : silent id w p b i = some (q,b')) : i.mask = none := by
@@ -39,7 +30,7 @@ private theorem silent_plain {w p q : Nat} {b' : Bank}
 
 private theorem resume_core (mapped : ∀ n, n < PTX.ctaSharedWindow → e.mapa n 0 = some n)
     (hw : inp.window = e.window) (h : Holds ρ b s)
-    (pres : ∀ k ∉ Warp.writesOf i, s'.regs k = s.regs k)
+    (pres : ∀ k ∉ Instr.dsts i, s'.regs k = s.regs k)
     (taken : i.mask = none → Can e s i → ∃ r, Took e s i r s') :
     Holds ρ (resumeBank inp b s.pc i) s' := by
   unfold resumeBank

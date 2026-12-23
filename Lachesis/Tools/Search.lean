@@ -1,5 +1,5 @@
-import Model.Step
-import Front.Decode
+import Model.Prog
+import Front.Litmus
 import Tools.Check
 import Tools.ApproxCheck
 
@@ -74,6 +74,9 @@ structure Launch (R : Type) where
   unnumbered : Nat → Bool := fun _ => false
   /-- What a `try_cancel`'s response says (`Prog.answer`). -/
   answer : Nat → Option (Option Nat) := fun _ => none
+  /-- What the host fixes of the launches, and whether the file says it (`Decoded.host`). -/
+  host : HostProgram Nat Nat := {}
+  several : Bool := false
   /-- The clusters that never start in this search (`Runner.searchOf`). Their threads' code is empty, and a complete
   program cancels each of them (`Prog.Complete`). -/
   absent : List Nat := []
@@ -85,29 +88,43 @@ structure Launch (R : Type) where
   default, as in the full search, waits first and then runs on. -/
   waits : List Bool := [true, false]
 
+/-- A location at address `v` of its byte `l` where the host maps the byte at several (`HostProgram.mapped`) is numbered
+`v * aliasBase + l`, past every other number. -/
+def aliasBase : Nat := 2 ^ 60
+
+/-- The byte a location names. -/
+def Launch.byte (La : Launch R) (l : Nat) : Nat := if La.host.mapped.isNone then l else l % aliasBase
+
+/-- The bytes a footprint names, and the locations it names them by. -/
+def Launch.names' (La : Launch R) (fp : List Nat) : List Nat :=
+  if La.host.mapped.isNone then fp else fp ++ fp.map (· % aliasBase)
+
 /-- A step as the search takes it: its line's instruction and the choice its step took, what the check re-runs
 (`Tools/Cert.lean`). -/
 abbrev Pick (R : Type) : Type := (i : Instr R) × Choice i
 
 /-- A crossing of a failed line (`Prog.Past`): the state past it is the failed state's, its fault cleared, at line
-`pc`, with the registers `regs` set to their values. It cites steps of the line from states at its pc (`via`): `pc` is
-the next line or a cited step's successor, and a cited step changes each register it sets (`Cert.pastAt`). -/
+`pc`, with the registers `regs`, which the line writes, set. Where `pc` is not the next line, it is the successor of a
+step of the line (`via`) from a state at its pc. Where a register the line writes is left with no number, the line has a
+step (`fill`) once some registers never written hold numbers (`Cert.pastAt`). -/
 structure Cross (R : Type) where
   pc : Nat
   regs : List (R × Option Nat) := []
-  via : List (TState R × Pick R) := []
+  via : Option (TState R × Pick R) := none
+  fill : Option (List (R × Nat) × Pick R) := none
 
 /-- A choice in a continuation, either an ordinary step or a crossing of a failure. -/
 abbrev LaterPick (R : Type) := Pick R ⊕ Cross R
 
 /-- What a run the search found claims, as the check takes it (`Tools/Cert.lean`): the outcome, which the check reads
 off the run it re-runs from the file's `reads` and `final` lines; a fault, by its name (`Wit.faults`); thread `t` left
-where no step is valid; or a hang at the events `done`, each waiting event's condition tried on the values `vals`. -/
+where no step is valid; or a hang at the events `done`, each waiting event's condition tried on the values `vals`,
+the clusters of the threads `out` not held. -/
 inductive Found.Claim
   | outcome
   | fault (name : String)
   | stuck (t : Nat)
-  | hang (done : List (Name Nat Nat)) (vals : List (Name Nat Nat × Val))
+  | hang (done : List (Name Nat Nat)) (vals : List (Name Nat Nat × Val)) (out : List Nat)
 
 /-- The part of a verdict a claim is for (`Runner.verdictOfFound`'s): the outcome, a fault by its name, a hang, an
 undefined program. -/
@@ -154,19 +171,23 @@ structure Found (R : Type) where
   gap : Option String := none
   /-- Why some program's stall search is open: it was undecided (`Prog.hangs`); it was not run because it no longer
   bears on the caller (`grow`'s `progress`, for a mark that needs no program verdict or already has one); or it needs a
-  paired lane's wait the search does not try (`peerWaits`, `Launch.waits`). Only whether a run hangs is open, not the
-  outcome: the search goes on, the outcome is tested before the hang search, and a wait changes no outcome. -/
+  paired lane's wait the search does not try (`peerWaits`, `Launch.waits`). Only whether a run hangs is open: what a
+  stall search not run leaves open of the outcome is `unwalked`. -/
   stall : Option String := none
+  /-- Some program's stall searches were not run, so what their realizations regrow (a wait whose condition read another
+  value) was not tried. An outcome only those programs reach is not found: it stays open unless admitted. -/
+  unwalked : Bool := false
   /-- A run the search explored computes a value the model leaves open, and the search tried only some of its values
   (the written ones; for an approximate result, nearby and written words) or not every combination of them. A witness
   it finds decides; its absence does not. The open values are an approximate result's candidate set
-  (`ApproxCheck.approxChoices`) and these values open over more than one bit (`choices`): `Instr.havoc` (D-FL); a zero
-  divisor's quotient or remainder, or a rounded floating-point result with a NaN element (`AluOp.unspec`, D-NAN); an
+  (`ApproxCheck.approxChoices`) and these values open over more than one bit (`choices`): `AluOp.any` (D-FL); a zero
+  divisor's quotient or remainder, or a rounded floating-point result with a NaN element (`AluOp.unspec`, D-FL); an
   MMA's word on a nonfinite or non-numeric input; an `ldmatrix`'s or `tcgen05.ld`'s registers on leftover contents,
   where not every combination is tried; an `mbarrier.arrive`'s returned state where the code reads its destination; a
   `createpolicy` result where a line other than a hint's policy check reads it (D-POL); a `try_cancel` response's open
-  bits where they reach an instruction's decision (`GS.openMasks`); and a read's value out of thin air (D-NTA), where
-  a value no write gives, speculated, comes back to the read from another thread (`grow`). -/
+  bits where they reach an instruction's decision (`GS.openMasks`) or a race's (`Check.Prog.sameOpen`); and a read's
+  value out of thin air (D-NTA), where a value no write gives, speculated, comes back to the read from another thread
+  (`grow`). -/
   opened : Bool := false
   /-- Past a failure, a register a later line reads took only some values, or a line's successors are not all known
   (`Prog.Past`, `GT.continuePast`), in a program whose effects past it some record reads (`GS.supplies`). This bears
@@ -223,7 +244,7 @@ each judgment either found, the counts added, and the first gap and open stall s
 def Found.join (a b : Found R) : Found R :=
   { admits := a.admits || b.admits, faults := (a.faults ++ b.faults).eraseDups, hangs := a.hangs || b.hangs,
     undefined := a.undefined || b.undefined, execs := a.execs + b.execs, programs := a.programs + b.programs,
-    gap := a.gap <|> b.gap, stall := a.stall <|> b.stall, opened := a.opened || b.opened,
+    gap := a.gap <|> b.gap, stall := a.stall <|> b.stall, unwalked := a.unwalked || b.unwalked, opened := a.opened || b.opened,
     pastOpen := a.pastOpen || b.pastOpen, untried := a.untried || b.untried, torn := a.torn || b.torn,
     sourceSample := a.sourceSample || b.sourceSample, polled := a.polled || b.polled, stopped := a.stopped || b.stopped, judged := a.judged ++ b.judged,
     runs := a.runs ++ b.runs }
@@ -238,10 +259,11 @@ def Guard.srcs : Guard R → List (Src R)
   | none => []
   | some (p, _) => [.reg p]
 
-/-- The inputs to the body's computations and its exit predicate. A line supplies its destination to later reads. -/
-private def waitSrcs (p : R) : LoopBody R → List (Src R)
-  | [] => [.reg p]
-  | (_, d, xs) :: body => xs ++ (waitSrcs p body).filter (fun a => a.reg? != some d)
+/-- The operands a loop's body reads from before it, and those of `last`, read after it. A line supplies its
+destination to later reads. -/
+private def bodySrcs (last : List (Src R)) : LoopBody R → List (Src R)
+  | [] => last
+  | (_, d, xs) :: body => xs ++ (bodySrcs last body).filter (fun a => a.reg? != some d)
 
 /-- The operands an instruction reads from its entry state, for loop detection, liveness and unwritten-register
 faults (D82, `Instr.step_none_of_unread`). -/
@@ -250,26 +272,25 @@ def Instr.srcs : Instr R → List (Src R)
   | .createPolicy _ a => [a]
   | .commit a cm => a :: cm.toList
   | .tcLd _ _ _ a .. => [a]
-  | .spin _ _ _ _ a _ _ n _ _ => [a, n]
+  | .spin _ _ _ d a body _ _ => a :: (bodySrcs [] body).filter (fun a => a.reg? != some d)
   | .mma _ d _ a _ b i ms sc en => d :: a :: b :: i :: en :: ms ++ match sc with | some ((sa, _), (sb, _)) => [sa, sb] | none => []
   | .tcCp _ d _ sd => [d, sd]
   | .test _ _ a _ x t => a :: x :: t.toList
-  | .waitLoop _ _ d a _ x body p _ t => a :: x :: (t.toList ++ (waitSrcs p body).filter (fun a => a.reg? != some d))
+  | .waitLoop _ _ d a _ x body p _ t => a :: x :: (t.toList ++ (bodySrcs [.reg p] body).filter (fun a => a.reg? != some d))
   | .mbTx _ _ _ a x | .mbInit a x
   | .alloc a x | .dealloc a x => [a, x]
   | .cpAsync a x _ n => [a, x, n]
   | .arrive _ _ _ a n tx => [a, n, tx]
-  | .st _ _ _ a xs | .tcSt _ _ a _ _ xs | .stmatrix _ a xs => a :: xs
+  | .st _ _ _ a xs | .tcSt _ _ a _ _ xs | .stmatrix _ _ a xs => a :: xs
   | .mmaSync _ _ _ _ _ _ _ as_ bs cs => as_ ++ bs ++ cs
-  | .alu _ _ srcs | .havoc _ _ srcs | .approx _ _ _ srcs => srcs
+  | .alu _ _ srcs | .approx _ _ _ srcs => srcs
   | .unpack _ _ a | .clcQuery _ a .. => [a]
   | .atom _ _ _ _ _ a srcs | .red _ _ _ _ _ a srcs => a :: srcs
   | .redAsync _ _ _ a b mb => a :: b :: mb.toList
   | .stAsync _ a xs mb => a :: mb :: xs
-  | .casSpin _ _ _ _ a srcs _ _ n _ _ => a :: srcs ++ [n]
+  | .casSpin _ _ _ d a srcs body _ _ => a :: srcs ++ (bodySrcs [] body).filter (fun a => a.reg? != some d)
   | .cpBulk _ _ a b (.bytes k) mb cm _ => a :: b :: k :: mb.toList ++ cm.toList
-  | .cpBulk _ _ a b (.tile cs) mb cm _ => a :: b :: cs ++ mb.toList ++ cm.toList
-  | .cpBulk _ _ a b (.gather x ys) mb cm _ => a :: b :: x :: ys ++ mb.toList ++ cm.toList
+  | .cpBulk _ _ a b (.tile bs) mb cm _ => a :: b :: bs.flatten ++ mb.toList ++ cm.toList
   | .cpBulk _ _ a b (.im2col cs os) mb cm _ => a :: b :: cs ++ os ++ mb.toList ++ cm.toList
   | .tmapReplace _ a _ v => [a, v]
   | .cpFenceProxy a b => [a, b]
@@ -313,28 +334,25 @@ private theorem val_set_of_other (env : Env R L) (s : TState R) (d : R) (n : Nat
     (a : Src R) (h : a.reg? ≠ some d) : (s.set d n).val env a = s.val env a := by
   cases a <;> simp_all [Src.reg?, TState.val, TState.set]
 
-private theorem runBody_cannot_exit (env : Env R L) (p : R) (pos : Bool) (body : LoopBody R)
-    (s : TState R) {a : Src R} (ha : a ∈ waitSrcs p body) (hn : s.val env a = none) :
-    (runBody env s body).any (Exits env p pos) = false := by
+private theorem runBody_unread (env : Env R L) {last : List (Src R)} {body : LoopBody R} {s s1 : TState R} {a : Src R}
+    (ha : a ∈ bodySrcs last body) (hn : s.val env a = none) (h : runBody (TState.val env) s body = some s1) :
+    a ∈ last ∧ s1.val env a = none := by
   induction body generalizing s with
-  | nil =>
-    simp only [waitSrcs, List.mem_singleton] at ha
-    subst a
-    simp [runBody, Exits, Guard.eval, hn]
+  | nil => simp only [runBody, Option.some.injEq] at h; exact h ▸ ⟨ha, hn⟩
   | cons line body ih =>
     obtain ⟨op, d, xs⟩ := line
-    rw [waitSrcs, List.mem_append] at ha
-    rcases ha with ha | ha
-    · simp [runBody, mapM_none_of_mem ha hn]
+    simp only [runBody, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨vals, hx, _, _, h⟩ := h
+    rcases List.mem_append.mp ha with ha | ha
+    · rw [mapM_none_of_mem ha hn] at hx; cases hx
     · obtain ⟨ha, hd⟩ := List.mem_filter.mp ha
-      have hd' : a.reg? ≠ some d := by simpa [bne_iff_ne] using hd
-      simp only [runBody]
-      cases hx : xs.mapM (s.val env) with
-      | none => rfl
-      | some vals =>
-        by_cases h : xs.length = op.arity ∧ op.unspec vals = none
-        · simpa [h, guard] using ih (s.set d (op.apply vals)) ha (by rwa [val_set_of_other env s d _ a hd'])
-        · simp [h, guard]
+      exact ih ha (by rwa [val_set_of_other env s d _ a (by simpa [bne_iff_ne] using hd)]) h
+
+private theorem iter_unread (env : Env R L) {last : List (Src R)} {body : LoopBody R} {s s1 : TState R} {a : Src R}
+    {d : R} {x : Nat} (ha : a ∈ (bodySrcs last body).filter fun a => a.reg? != some d) (hn : s.val env a = none)
+    (h : iter env s d body x = some s1) : a ∈ last ∧ s1.val env a = none := by
+  obtain ⟨ha, hd⟩ := List.mem_filter.mp ha
+  exact runBody_unread env ha (by rwa [val_set_of_other env s d _ a (by simpa [bne_iff_ne] using hd)]) h
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
@@ -353,16 +371,28 @@ theorem Instr.step_none_of_unread (env : Env R L) (s : TState R) (i : Instr R) (
     · simp [Instr.step, hn]
     · have hh : hint = some a := by simpa only [Option.mem_toList] using ha
       simp [Instr.step, hh, Option.mapM, hn]
-    · obtain ⟨ha, hd⟩ := List.mem_filter.mp ha
-      have hd' : a.reg? ≠ some d := by simpa [bne_iff_ne] using hd
-      have he := runBody_cannot_exit env p pos body (s.set d 1) ha
-        (by rwa [val_set_of_other env s d 1 a hd'])
-      change (iter env s d body 1).any (Exits env p pos) = false at he
-      cases hs : iter env s d body 1 with
+    · cases hs : iter env s d body 1 with
       | none => simp [Instr.step, hs]
       | some s1 =>
-        have hs1 : Exits env p pos s1 = false := by simpa [hs] using he
+        obtain ⟨hp, hn⟩ := iter_unread env ha hn hs
+        have hs1 : Exits env p pos s1 = false := by simp [Exits, Guard.eval, List.mem_singleton.mp hp ▸ hn]
         simp [Instr.step, hs, hs1]
+  case spin sem sp k d addr body p pos =>
+    rcases c with ⟨u, w, x, r⟩
+    rcases List.mem_cons.mp ha with rfl | ha
+    · simp [Instr.step, hn]
+    · cases hs : iter env s d body x with
+      | none => simp [Instr.step, hs, bind_none_right']
+      | some s1 => simpa using (iter_unread env ha hn hs).1
+  case casSpin sem sp k d addr srcs body p pos =>
+    rcases c with ⟨u, w, x, r⟩
+    simp only [Instr.srcs, List.cons_append, List.mem_cons, List.mem_append] at ha
+    rcases ha with rfl | ha | ha
+    · simp [Instr.step, hn]
+    · simp [Instr.step, mapM_none_of_mem ha hn, bind_none_right']
+    · cases hs : iter env s d body x with
+      | none => simp [Instr.step, hs, bind_none_right']
+      | some s1 => simpa using (iter_unread env ha hn hs).1
   case tmapReplace w a' f v =>
     simp only [Instr.srcs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
     rcases ha with rfl | rfl <;> simp [Instr.step, hn, bind_none_right]
@@ -421,7 +451,7 @@ run that needs two slots' values in another combination is not tried. -/
 def cycle {α : Type} (d : α) (cs : List (List α)) : List (List α) :=
   (List.range (max 1 ((cs.map List.length).max?.getD 0))).map fun k => cs.map fun c => c.getD (k % c.length) d
 
-/-- The values tried for a register value the model leaves open over `w` bits (`Instr.havoc`, an MMA's open word): 0,
+/-- The values tried for a register value the model leaves open over `w` bits (an MMA's open word): 0,
 1 and the program's values that fit, not every value (`Found.opened`). -/
 def written (dom : List Nat) (w : Nat) : List Nat := (0 :: 1 :: dom).eraseDups.filter fun n => decide (n < 2 ^ w)
 
@@ -537,7 +567,7 @@ other events are those of the step that does not wait (`dealloc_nowait_step` in 
 blocking read of the peer's allocator, an object in the `.res` space: it never races (`Exec.AtomicWith`), never reads
 leftover contents, is never remote (`Exec.Remote`), and answers when it returns (`Exec.WaitsSatisfied`). Every admission
 axiom and fault (`Exec.NoThinAir`, `Exec.BaseOrBefore`, `Exec.RaceAt`) uses the orders it adds (`Exec.Enables`,
-`Exec.WaitRf`, causality through it) only negated. So an admitted execution of a waiting run, the wait taken out, is one
+`Exec.Dep`, causality through it) only negated. So an admitted execution of a waiting run, the wait taken out, is one
 of the run that runs on, with its outcome and its faults, and a caller not seeking a hang need try no wait. -/
 def peerWaits (env : Env R L) (waits : List Bool) : List Bool := if env.pair.isSome then waits else [false]
 
@@ -558,10 +588,11 @@ def choices (env : Env R L) (s : TState R) (syncs : BarId → Nat) (supplied : N
   -- than a hint's policy check reads the destination (a created policy passes every such check)
   | .createPolicy d _ => ((cachePolicies ++ dom).eraseDups.filter (· < 2 ^ 64),
       (codeRegs (env.code.filter fun (_, j) => !(j matches .policy _))).contains d)
-  -- `AluOp.apply`'s value, then 0, 1 and the program's values the model admits (`AluOp.gives`)
+  -- `AluOp.apply`'s value, then 0, 1 and the program's values the model admits (`AluOp.gives`); a 1-bit open value is
+  -- tried in full
   | .alu o _ srcs =>
     let xs := srcs.map (s.num env)
-    ((o.apply xs :: 0 :: 1 :: dom).eraseDups.filter (o.gives xs), (o.unspec xs).isSome)
+    ((o.apply xs :: 0 :: 1 :: dom).eraseDups.filter (o.gives xs), (o.unspec xs).isSome && !(o matches .any 1 _))
   | .ld _ _ k ds _ | .ldNc k ds _ => ((List.range ds.length).foldr (fun j acc =>
       let vs := if k == 8 && supplied j == some .leftover then dom ++ leftoverWords else dom
       (readChoices k (ask' j) vs).flatMap fun c => acc.map (c :: ·)) [[]], false)
@@ -591,7 +622,12 @@ def choices (env : Env R L) (s : TState R) (syncs : BarId → Nat) (supplied : N
   | .mma k d o a aT b ix ms sc en =>
     ((env.mmaOf s k d o a aT b ix ms sc en).map (mmaChoices env · ask' dom)).getD ([], false)
   | .waitLoop .. => ([(ask 0, ask 1)], false)
-  | .spin _ _ k .. | .casSpin _ _ k .. => ((readChoices k (ask' 1) dom).map fun (w, n) => (ask 0, w, n), false)
+  | .spin _ _ k d _ body p pos | .casSpin _ _ k d _ _ body p pos =>
+    let e := Cond.loop env s d body p pos
+    let r := ((e.elim [] Cond.probes) ++ dom).find? fun r => r < 2 ^ (8 * k) && e.any (·.eval (.num r) == some false)
+    -- with no number found, whether the loop can repeat is open, but for one comparison (`Cond.probes`)
+    ((readChoices k (ask' 1) dom).flatMap fun (w, n) => r.toList.map fun r => (ask 0, w, n, r),
+      r.isNone && e.isSome && body.length > 1)
   -- a rendezvous: the meeting, its arrival and its wait at the instance's word (`mt`), then the instruction's own
   -- reads. An arrival at a CTA barrier with no value given (a first proposal, or an event not done) reads the least
   -- phase the run allows: one past each of the thread's earlier syncs at that barrier (`syncs`, `GT.syncs`), each of
@@ -605,8 +641,7 @@ def choices (env : Env R L) (s : TState R) (syncs : BarId → Nat) (supplied : N
   -- each lane as the offered leader, the step keeping those its mask and the launch hold; at an instance, the lane's
   -- own offer there (`Prog.Met`)
   | .elect .. => ((((mt 0).1 env.lane).elim (List.range 32) fun o => [o.arg]).map fun k => (mt 0, k), false)
-  | .activemask _ => ((2 ^ env.lane.val :: dom).filter fun n => n.testBit env.lane && decide (n < 2 ^ 32), false)
-  | .havoc w .. => (written dom w, decide (1 < w))
+  | .activemask _ => (2 ^ env.lane.val :: dom, false)
   -- a corner or bound result with a `Holds` proof (Tools/ApproxCheck.lean); a defined input with no proposal stays open
   | .approx g ftz _ srcs =>
     match srcs.mapM (s.val env) with
@@ -629,12 +664,12 @@ def choices (env : Env R L) (s : TState R) (syncs : BarId → Nat) (supplied : N
     let b := p + (ps.elim 0 fun ps => (if mb.isSome then 3 else 2) + if ps.any (·.1.isNone) then 1 else 0)
     ([(vm, (List.range n).map fun u => (ask (n + b * u + p), ask (n + b * u + p + 2)))], false)
   -- the read the map's edit reads, then the value it writes: the litmus launch's bits (`Front.mapBits`) of the edit of
-  -- the map it reads, or, where the launch reads none, 0 and the program's values (`dom`), flagged
+  -- the map it reads, or, where the launch reads none or the edit gives none, 0 and the program's values (`dom`), flagged
   | .tmapReplace _ _ f v =>
     let x := ask 0
     match x with
-    | .num k => match env.mapOf k with
-      | some m => ([(x, Front.mapBits (m.set f (s.num env v)))], false)
+    | .num k => match (env.mapOf k).bind (·.set f (s.num env v)) with
+      | some m => ([(x, Front.mapBits m)], false)
       | none => ((0 :: dom).eraseDups.map (x, ·), true)
     | _ => ([(x, 0)], false)
   -- every lane's read of the source, the leading lane's copy of it (the value it writes) and release, then the
@@ -778,23 +813,26 @@ def stuckAt (env : Env R L) (s : TState R) : Bool :=
       (onlyChoice i).any fun u => (step env s g i u.default).isNone
   | none => false
 
-/-- The line at `s` is a `trap` the thread executes, its guard holding. -/
-def trapAt (env : Env R L) (s : TState R) : Bool :=
+/-- The thread executes an instruction that holds everything after it (`Instr.holds`). -/
+def holdsAt (env : Env R L) (s : TState R) : Bool :=
   match env.code[s.pc]? with
-  | some (g, .trap) => g.eval env s == some true
-  | _ => false
+  | some (g, i) => i.holds && g.eval env s == some true
+  | none => false
 
-/-- The steps a crossing cites from states at `s.pc`, each with the state it steps from and the state it reaches. -/
-def cited (env : Env R L) (s : TState R) (c : Cross R) : List (TState R × TState R) :=
-  c.via.filterMap fun x => if x.1.pc = s.pc then (stepAt env x.1 x.2).map fun y => (x.1, y.2) else none
+/-- `s` with the numbers `ns` in registers never written (`Prog.Wanting`). -/
+def filled (s : TState R) (ns : List (R × Nat)) : TState R :=
+  { s with regs := fun d => (s.regs d).or ((ns.find? (·.1 == d)).map (·.2)) }
 
-/-- Nothing past a trap the thread executes. Elsewhere the crossing's state where its steps show it possible
-(`Prog.Past`): its pc the next line or a cited step's successor, each register it sets one a cited step changes. -/
-def pastAt (env : Env R L) (s : TState R) (c : Cross R) : Option (TState R) :=
-  if !trapAt env s && (c.pc == s.pc + 1 || (cited env s c).any (·.2.pc == c.pc)) &&
-      c.regs.all (fun x => (cited env s c).any fun y => y.1.regs x.1 != y.2.regs x.1) then
-    some { s.clearFault with pc := c.pc, regs := fun d => ((c.regs.find? (·.1 == d)).map (·.2)).getD (s.regs d) }
-  else none
+/-- Nothing past an instruction that holds what follows it. Elsewhere the crossing's state (`Prog.Past`) where its pc is
+the next line or its step's successor, and it sets only registers the line writes, leaving each a number unless the line
+steps once registers never written are filled. -/
+def pastAt (env : Env R L) (s : TState R) (c : Cross R) : Option (TState R) := do
+  let (_, i) ← env.code[s.pc]?
+  let u := { s.clearFault with pc := c.pc, regs := fun d => ((c.regs.find? (·.1 == d)).map (·.2)).getD (s.regs d) }
+  guard (!holdsAt env s && c.regs.all (i.dsts.contains ·.1) &&
+    (i.dsts.all (fun d => (u.regs d).isSome) || c.fill.any fun (ns, p) => (stepAt env (filled s ns) p).isSome) &&
+    (c.pc == s.pc + 1 || c.via.any fun x => x.1.pc == s.pc && (stepAt env x.1 x.2).any (·.2.pc == c.pc)))
+  pure u
 
 end Cert
 
@@ -837,11 +875,14 @@ def Launch.space (La : Launch R) (l : Nat) : Space :=
 /-- A location's slice width (`Space.bits`): a Tensor Memory cell's, else a byte's, as every other space's. -/
 def Launch.bits (La : Launch R) (l : Nat) : Nat := (La.space l).bits
 
-/-- Whether the search's launch gives response `r` (`Prog.Scheduled`'s first conjunct): a failure, or a success that
-names a free cluster (`Launch.free`). -/
-def Launch.responds (La : Launch R) (r : Nat) : Bool := match La.answer r with
+/-- Thread `t`'s launch (`Exec.launchOf`). -/
+def Launch.launchTh (La : Launch R) (t : Nat) : Nat := La.host.launch (La.clu (La.ctas.getD t 0))
+
+/-- Whether thread `t`'s launch gives response `r` (`Prog.Scheduled`'s first two conjuncts): a failure, or a success
+that names a free cluster of that launch (`Launch.free`). -/
+def Launch.responds (La : Launch R) (t r : Nat) : Bool := match La.answer r with
   | some none => true
-  | some (some c) => La.free.contains c
+  | some (some c) => La.free.contains c && La.host.launch c == La.launchTh t
   | none => false
 
 /-- Each record's cancellation in runs `runs` (thread, record, cluster): its issues' responses that cancel a cluster
@@ -911,7 +952,7 @@ span's heads lie in the even CTA. So each kept cell a span covers is in its trim
 def Launch.kept (La : Launch R) (runs : List (List (StepOut Nat))) (finals : List (List Nat × Nat)) : List Nat :=
   let peers := fun (ls : List Nat) => ls ++ ls.filterMap fun l => La.envs.findSome? fun e => e.pair.bind (·.peer l)
   let touched := peers ((runs.flatMap (·.flatMap fun r => r.items.flatMap (Sum.elim
-    (fun (_, e) => if (La.spanUnits e).isSome then [] else e.fp) (·.2.fp)))) ++ finals.flatMap (·.1))
+    (fun (_, e) => if (La.spanUnits e).isSome then [] else La.names' e.fp) fun (_, a) => La.names' a.fp))) ++ finals.flatMap (·.1))
   let ts : Std.HashSet Nat := touched.foldl (·.insert ·) {}
   (touched ++ peers (runs.flatMap (·.flatMap fun r => r.own.flatten.flatMap fun e =>
     La.heads e ++ (if (La.spanUnits e).isSome then (e.fp.find? (!ts.contains ·)).toList else [])))).mergeSort.eraseReps
@@ -943,8 +984,8 @@ def Launch.prog (La : Launch R) (runs : List (List (StepOut Nat))) (finals : Lis
       let r := rs.getD i ⟨[], []⟩
       let n := (r.own.map List.length).sum
       r.items.map fun
-        | .inl (k, e) => .own t i k (e.mapL ix)
-        | .inr (u, b) => .unit (abs t i u) (match b.mapL ix with
+        | .inl (k, e) => .own t i k ((e.mapL La.byte).mapL ix)
+        | .inr (u, b) => .unit (abs t i u) (match (b.mapL La.byte).mapL ix with
           | ⟨fp, .copy s⟩ => ⟨fp, .copy (abs t i (n + ((r.unit.take u).map List.length).sum + s))⟩
           | b' => b')
   (({ evs := (keep.zipIdx.map (fun (l, k) => (Event.init k (La.init l) : Event NatIds Nat)) ++ evs).toArray,
@@ -955,7 +996,9 @@ def Launch.prog (La : Launch R) (runs : List (List (StepOut Nat))) (finals : Lis
       locals := (keep.zipIdx.filter fun (l, _) => La.space l == .local).map (·.2),
       res := (keep.zipIdx.filter fun (l, _) => La.space l == .res).map (·.2),
       tmem := (keep.zipIdx.filter fun (l, _) => La.space l == .tmem).map (·.2),
-      answer := La.answer } : Layout).prog, abs, ix)
+      answer := La.answer, host := La.host,
+      vias := if La.host.mapped.isNone then #[] else (List.replicate nKeep none ++ runs.flatMap fun (rs : List (StepOut Nat)) => rs.flatMap fun (r : StepOut Nat) =>
+        r.items.map fun it => La.host.address (Sum.elim (fun (e : Nat × Ev Nat) => e.2.fp) (fun (a : Nat × Access Nat Nat .unit) => a.2.fp) it)).toArray } : Layout).prog, abs, ix)
 
 /-- Each event of the numbered program of runs `runs` with `locs` locations (`Launch.prog`'s order) by its position
 (`Name`): a location's initial value by the location, a thread's event by thread, record, stage or unit, and index. -/
@@ -990,7 +1033,8 @@ def outcome (mem : Nat → Bool) (runs : List (List (StepOut Nat))) (abs : Nat �
     let answers : List (List (Nat × Nat × Nat)) := (runs.getD t []).zipIdx.filterMap fun (r, i) =>
       let its := r.items.zipIdx
       let spins := its.filterMap fun (x, j) => match x with
-        | .inl (_, .acc ⟨fp, .read _ (.wait (.cmp ..)) _⟩) | .inl (_, .acc ⟨fp, .rmw _ _ (some (.wait (.cmp ..))) _⟩) =>
+        | .inl (_, .acc ⟨fp, .read _ (.wait (.exits ..)) _⟩)
+        | .inl (_, .acc ⟨fp, .rmw _ _ (some (.wait (.exits ..))) _⟩) =>
           if fp.any mem then some (abs t i j, 0, 8 * fp.length) else none
         | _ => none
       let lds := its.filterMap fun (x, j) => match x with
@@ -1032,7 +1076,7 @@ state, so it never guesses a value read or a meeting's instance and never forms 
   execution of its runs (`GS.runsOn`). A later stuck thread's prefix can show it too. Where `Cert.stuckAt`
   decides the failure, another growth crosses it (`GT.continuePast`). Multiple threads can cross failures,
   including on speculated paths. The search takes `Prog.Past`'s successors the line's steps it saw or made show, with
-  each register they change that a later line reads kept, erased or set to each value tried. Such a growth can witness
+  each register the line writes that a later line reads kept, set to each value tried or left with none. Such a growth can witness
   undefinedness only.
   Its realization must replay every failure. Past a failure a thread may stop anywhere (`Prog.Later`), so where no
   thread moves without forcing a read or forming a meeting missing lanes, or a loop comes back with memory unchanged,
@@ -1087,7 +1131,11 @@ abbrev Item := (Nat × Ev Nat) ⊕ (Nat × (Access Nat Nat .unit))
 
 instance : Inhabited Item := ⟨.inr (0, ⟨[], .write .weak 0⟩)⟩
 
-def Item.fp : Item → List Nat := Sum.elim (·.2.fp) (·.2.fp)
+/-- The bytes the item accesses, whichever of their addresses it names them at (`aliasBase`; one access, one mapping).
+-/
+def Item.fp (it : Item) : List Nat :=
+  let fp := Sum.elim (fun (e : Nat × Ev Nat) => e.2.fp) (fun (a : Nat × Access Nat Nat .unit) => a.2.fp) it
+  if fp.head?.any (aliasBase ≤ ·) then fp.map (· % aliasBase) else fp
 
 /-- The item reads; `choices` takes its value at the item's position (`ask'`). -/
 def Item.reads : Item → Bool
@@ -1111,6 +1159,9 @@ def Item.updates : Item → Bool
 def Item.wait? : Item → Option (Op Empty .thread)
   | .inl (_, .acc ⟨_, a⟩) => if a.blocks then some a else none
   | _ => none
+
+/-- An item that starts its launch (`Exec.IsStart`). -/
+def Item.starts : Item → Bool := (· matches .inl (_, .asyncWait .start))
 
 /-- A grant in an unfinished record, before the program has named its events (`Exec.grant?`). -/
 def Item.grantUnits? (it : Item) : Option Nat := match Item.wait? it with
@@ -1284,6 +1335,11 @@ def GS.exited (g : GS R) (t : Nat) : Bool := match La.envs[t]?, g.th[t]? with
   | some env, some gt => (env.code[gt.s.pc]?).isNone
   | _, _ => true
 
+/-- Thread `t`'s launch has a prerequisite with a thread not yet exited, so it does not start yet
+(`Exec.GridsEnded`; an absent cluster's threads count as exited, and a complete program cancels it). -/
+def GS.gridHeld (g : GS R) (t : Nat) : Bool :=
+  (List.range La.envs.length).any fun t' => (La.host.prereqs (La.launchTh t)).contains (La.launchTh t') && !g.exited La t'
+
 /-- A hang found at the events done `D` of program `P` of runs `runs`, with waiting events `waits` and realization `W`
 of the events done (`Prog.sub`), handed to the check with each thread's steps (`Found.Claim.hang`). Each waiting event
 is tried on the value its coherence-last writes give (`Prog.lastVal`), or, on leftover contents, on the numbers
@@ -1295,10 +1351,10 @@ def Found.hangRun (La : Launch R) (runs : List (List (StepOut Nat))) (finals : L
   let ev := P.rng.filter (D.getD · true)
   let Q := P.sub D
   let nameOf := fun e => nm.getD e (.init 0)
-  ([.hang (ev.map nameOf) ((waits.flatMap fun (_, b) => P.waitGroup b).flatMap fun b => match P.lastVal Q W b, P.G.acc? b with
+  ([.hang (ev.map nameOf) (((waits.filter (P.G.blocks ·.2)).flatMap fun (_, b) => P.waitGroup b).flatMap fun b => match P.lastVal Q W b, P.G.acc? b with
       | some .leftover, some a => (Check.probes a.2).map fun v => (nameOf b, .num v)
       | some v, _ => [(nameOf b, v)]
-      | none, _ => [])],
+      | none, _ => []) ((waits.filter (·.2 == P.n)).map (·.1))],
     Found.Run.of La runs finals Q ev W steps)
 
 
@@ -1323,17 +1379,17 @@ private def lastSilent (env : Env R Nat) (s : TState R) : Bool :=
       !r.supplies && env.code[u.pc]?.isNone
 
 /-- Extend a failing thread by an empty record, as far as `Prog.Past` lets it: to the next line or a successor a step of
-the line takes, each register a step of the line changes that a line from there may read kept, erased or set to each
-value tried. The steps are those the thread and the run being replayed took at the line, a failed meeting's included
-(it keeps the pc, so the line is taken again, once per run), and those from the failed state with its fault cleared, its
-other registers erased and the line's operands given each value of `dom`, each value a register of the failed state
+the line takes, each register the line writes that a line from there may read kept, set to each value tried or, where a
+register never written stops the line, left with none. The steps are those the thread and the run being replayed took at the line, a failed meeting's included
+(it keeps the pc, so the line is taken again, once per run), and those from the failed state with its fault cleared and
+the line's operands given each value of `dom`, each value a register of the failed state
 holds (an address the thread computed), each index of the line's branch table or their own values less 0 to 15 (an
 address aligned below a misaligned one). A register takes 0, 1 and `dom`'s values, the registers together (`cycle`), not every value nor every
 combination, so the flag returned says values are left open (`Found.pastOpen`), as it does where no step of the line is
 known, where no step shows a branch target and where it does not take the line again. -/
 private def GT.continuePast (gt : GT R) (env : Env R Nat) (prev : Option (GT R)) (dom : List Nat) :
     List (GT R) × Bool := Id.run do
-  if !Cert.stuckAt env gt.s || Cert.trapAt env gt.s then return ([], false)
+  if !Cert.stuckAt env gt.s || Cert.holdsAt env gt.s then return ([], false)
   let some (g, i) := env.code[gt.s.pc]? | return ([], false)
   -- the steps a run took at the line, each proposed again on its record's values and instance
   let taken := fun (p : GT R) => (p.sts.toList.zipIdx.filter (·.1.pc == gt.s.pc)).flatMap fun (s, q) =>
@@ -1342,22 +1398,24 @@ private def GT.continuePast (gt : GT R) (env : Env R Nat) (prev : Option (GT R))
       | _ => none
     (propose env s (p.syncs env q) (fun j => ((p.rvs[q]?).bind (·[j]?)).join) (fun _ => ins) dom).1.map
       fun (pick, _, b) => (s, pick, b)
-  -- the steps from the failed state on given operands, every other register erased so that a step shows each it
-  -- writes, each value it reads or chooses 0 (its shape, not its values, is what a crossing needs)
+  -- the steps from the failed state on given operands, each value they read or choose 0 (only where they go matters)
   let rs := (Guard.srcs g ++ i.srcs).filterMap Src.reg?
   let targets := match i with | .bra t => [t] | .brx _ ts => ts | _ => []
-  let given : List (R → Option Nat) := if rs.isEmpty then [fun _ => none] else
-    ((dom ++ (codeRegs env.code).filterMap gt.s.regs ++ List.range targets.length).eraseDups.map fun v d =>
-        if rs.contains d then some v else none) ++
-      (List.range 16).map fun k d => if rs.contains d then (gt.s.regs d).map (· - k) else none
+  let tried := (dom ++ (codeRegs env.code).filterMap gt.s.regs ++ List.range targets.length).eraseDups
+  let given : List (R → Option Nat) := if rs.isEmpty then [gt.s.regs] else
+    (tried.map fun v d => if rs.contains d then some v else gt.s.regs d) ++
+      (List.range 16).map fun k d => (gt.s.regs d).map fun n => if rs.contains d then n - k else n
   let made := given.flatMap fun regs =>
     let a := { gt.s with fault := false, regs }
     (propose env a (gt.syncs env gt.recs.size) (fun _ => none) (fun _ => none) [0]).1.map
       fun (pick, _, b) => (a, pick, b)
   let steps := taken gt ++ (prev.map taken).getD [] ++ made
-  let changed := (steps.flatMap fun (a, _, b) => (codeRegs env.code).filter fun d => a.regs d != b.regs d).eraseDups
-  let cite := fun (ok : TState R → TState R → Bool) =>
-    ((steps.find? fun (a, _, b) => ok a b).map fun (a, p, _) => (a, p)).toList
+  -- a step of the line with one of the values tried in every operand never written
+  let unset := rs.filter fun d => (gt.s.regs d).isNone
+  let fill := if unset.isEmpty then none else tried.findSome? fun v =>
+    let ns := unset.map (·, v)
+    (propose env (Cert.filled gt.s ns) (gt.syncs env gt.recs.size) (fun _ => none) (fun _ => none) [0]).1.head?.map
+      fun (pick, _) => (ns, pick)
   let mut out := []
   let mut opened := false
   -- a line taken again past its failure (a failed meeting's) is taken again once a run, or two lanes failing again at
@@ -1366,20 +1424,20 @@ private def GT.continuePast (gt : GT R) (env : Env R Nat) (prev : Option (GT R))
   let pcs := ((gt.s.pc + 1) :: steps.map fun (_, _, b) => b.pc).eraseDups
   for pc in pcs.filter (· != gt.s.pc || !again) do
     let live := readsFrom env.code pc
-    let ds := changed.filter live.contains
-    for vs in cycle none (ds.map fun d => gt.s.regs d :: none :: (0 :: 1 :: dom).eraseDups.map some) do
-      let regs := (ds.zip vs).filter fun (d, v) => v != gt.s.regs d
-      let via := (if pc == gt.s.pc + 1 then [] else cite fun _ b => b.pc == pc) ++
-        regs.flatMap fun (d, _) => cite fun a b => a.regs d != b.regs d
-      let c : Cross R := { pc, regs, via }
+    let ds := i.dsts.eraseDups.filter fun d => live.contains d || (gt.s.regs d).isNone
+    let via := if pc == gt.s.pc + 1 then none else (steps.find? (·.2.2.pc == pc)).map fun (a, p, _) => (a, p)
+    for vs in cycle none (ds.map fun d => if live.contains d then
+        (gt.s.regs d :: none :: (0 :: 1 :: dom).map some).eraseDups.filter fun v => v.isSome || fill.isSome
+        else [some 0]) do
+      let c : Cross R := { pc, regs := ds.zip vs, via, fill }
       let some u := Cert.pastAt env gt.s c | continue
       if lastSilent env u then continue
       if out.any (fun h : GT R => TState.same (codeRegs env.code) u h.s) then continue
-      opened := opened || !ds.isEmpty
+      opened := opened || ds.any live.contains
       out := out ++ [{ s := u, recs := gt.recs.push ⟨[], []⟩, rfs := gt.rfs.push #[], rvs := gt.rvs.push #[],
                        sts := gt.sts.push gt.s, seen := gt.s :: gt.seen, seenAt := gt.seenAt, seenVer := gt.seenVer,
                        past := (gt.recs.size, c) :: gt.past, track := gt.track }]
-  -- with no step of the line known, its successors and the registers it writes are unknown
+  -- with no step of the line known, its successors are unknown
   return (out, opened || steps.isEmpty || targets.any (!pcs.contains ·) || again && pcs.contains gt.s.pc)
 
 /-- A growth with a failure already crossed can witness only `Prog.Undefined`. -/
@@ -1467,6 +1525,9 @@ def GS.attempt (rp : Option (Replay R)) (g : GS R) (t : Nat) (force : Bool) : At
           its := r.items.toArray
         dirty := false
       let it := its[j]!
+      if Item.starts it && !force && g.gridHeld La t then
+        let since := if gt.blocked.isSome then gt.since else h.ver
+        return .waits { h with th := h.th.set! t { gt with vals, srcs, held := j, blocked := some h.ver, since, its } }
       if Item.reads it && (vals[j]!).isNone then
         let v := (hint j).getD (h.look La (Item.fp it) (it matches .inr _))
         if (hint j).isSome then known := false else srcs := srcs.set! j (h.srcsOf (Item.fp it))
@@ -1534,7 +1595,7 @@ def GS.attempt (rp : Option (Replay R)) (g : GS R) (t : Nat) (force : Bool) : At
   let cs := if cs.any (fun (r, _) => (response r).isSome) then
       let taken := (La.cancels (g.th.toList.map (·.recs.toList))).map (·.2.2)
       let cs := cs.filter fun (r, _) => (response r).all fun x =>
-        La.responds x && (La.answer x).join.all (!taken.contains ·)
+        La.responds t x && (La.answer x).join.all (!taken.contains ·)
       -- A bound can still stop the search before the failure alternatives.
       let (success, fail) := cs.partition fun (r, _) => ((response r).bind fun x => (La.answer x).join).isSome
       success ++ fail
@@ -1630,7 +1691,8 @@ def GS.next (rp : Option (Replay R)) (fuel : Nat) (warps : Array (List Nat)) (g 
   let g := if pol then { g with polled := true } else g
   for t in [0:n] do
     let gt := g.th[t]!
-    if !live t gt || gt.blocked == some g.ver || spins t gt then continue
+    let ready := (gt.its[gt.held]?).any Item.starts && !g.gridHeld La t
+    if !live t gt || gt.blocked == some g.ver && !ready || spins t gt then continue
     if gt.recs.size ≥ fuel then return some (.gap "run bound")
     match g.attempt La dom rp t false with
     | .waits g' => return some ((g'.ready La (warps.getD t []) t).elim (.waits g') fun m => .steps (g'.fire La (warps.getD t []) m))
@@ -1752,15 +1814,14 @@ def GS.endsAt (g : GS R) (t : Nat) (s : TState R) : Bool := match La.envs[t]?, g
 
 /-- Update `u` with the values it writes erased: a data update's operands (`Upd`). -/
 def Upd.hide : Upd → Upd
-  | .atom u k => .atom (match u with
-    | .alu o _ => .alu o 0 | .exch _ => .exch 0 | .cas _ _ => .cas 0 0 | .inc _ => .inc 0 | .dec _ => .dec 0) k
-  | .cas _ _ k stay => .cas 0 0 k stay
+  | .atom o xs k => .atom o (xs.map fun _ => 0) k
+  | .cas xs k stay => .cas (xs.map fun _ => 0) k stay
   | u => u
 
 /-- Access `a` with the values it writes erased where no read looks (`seen` false at every location it writes): a
 store's value, a data update's operands (`Upd.hide`). -/
 def Access.hide {Q : Type} {p : Perf} (seen : Nat → Bool) (a : Access Nat Q p) : Access Nat Q p :=
-  if a.fp.any seen then a else match a.op with
+  if a.fp.any fun l => seen (l % aliasBase) then a else match a.op with
   | .write s _ => ⟨a.fp, .write s 0⟩
   | .rmw s u b v => ⟨a.fp, .rmw s u.hide b v⟩
   | _ => a
@@ -1950,8 +2011,8 @@ def GS.atGrant (g : GS R) (La : Launch R) (dom : List Nat) (finals : List (List 
   let (P, abs, ix) := La.prog runs finals
   guard (!P.refused && prem P)
   let waits := g.parked.map fun t => (t, abs t g.th[t]!.recs.size g.th[t]!.held)
-  let D := P.atWaits waits []
-  guard (P.together D && P.closed P.tabs D && La.cancelsDone P D)
+  let D := P.atWaits waits
+  guard (P.together D && La.cancelsDone P D)
   let keep := P.rng.filter (D.getD · true)
   let Q := P.sub D
   let real ← h.real Q (fun t i j => keep.idxOf (abs t i j)) ix
@@ -1965,6 +2026,14 @@ the grown program `g` (numbered `abs`, as `P` numbers it): each done read takes 
 def GS.replay (g : GS R) (P : Check.Prog) (abs : Nat → Nat → Nat → Nat) (D : List Bool) (W : Wit) : Replay R :=
   { threads := g.th, val := fun t i j =>
       if (((g.th[t]?).bind fun gt => gt.recs[i]?).map StepOut.size).getD 0 > j then W.doneVal P D (abs t i j) else none }
+
+/-- What a thread can tell of a value it read. A rendezvous' wait answers on its word's count and shows the thread
+nothing of it (`Step.syncEvs`), and a CTA barrier's state shows its phase and the results of the phases ended
+(`Step.barEvs`, `Val.result`), not the arrivals so far. -/
+def told : Val → Val
+  | .arrived _ => .arrived 0
+  | .bar s => .bar { s with arrived := 0, form := (0, none), acc := 0 }
+  | v => v
 
 /-- Point each read an outcome condition names at a single constant program write (one that reads and copies
 nothing) that supplies the requested value (`Exec.Returns`). A read that writes or blocks, or already takes that
@@ -2026,10 +2095,11 @@ def Launch.widthsAt (La : Launch R) (ws : List (Win × Nat)) (l : Nat) : List Na
 /-- Whether `g'`, grown from `g` by a speculated value its writes cannot give the read (`GS.offers`), differs from `g`
 in an event or in a value written where a read of either looks. It compares each thread's records after erasing the
 values read and the values written where no read looks (`StepOut.hide`). Where `g'` does not differ, it has `g`'s
-events, so the same races, and the values it writes differently reach no read. It has no execution until a write
-gives the read its value, and a thread's own reads tested together are speculated together (`GS.alters`). A value
-written where a read looks is kept, though the read took memory's older value in the regrowth (a lower thread reads
-first): a realization of `g'` gives it. -/
+events, and its writes where a read looks write `g`'s values, so none gives the read its speculated value: `g'` has no
+execution, and dropping it loses nothing, though its races may not be `g`'s, two of its writes where no read looks
+differing where `g`'s agree (`Check.Wit.sameWrite`, D-SAME). A thread's own reads tested together are speculated
+together (`GS.alters`). A value written where a read looks is kept, though the read took memory's older value in the
+regrowth (a lower thread reads first): a realization of `g'` gives it. -/
 def GS.differs (g g' : GS R) : Bool :=
   let rd := readers [g, g']
   let view := fun (h : GS R) => h.th.toList.map fun gt => gt.recs.toList.map (StepOut.hide rd)
@@ -2130,6 +2200,13 @@ def Check.Prog.untried (P : Check.Prog) (W : Wit) (F : Facts) (ws : Array Nat) (
       | .num n => (n ^^^ o.val) &&& m == n ^^^ o.val
       | _ => true)
 
+/-- Whether realization `W` has no race only because `Wit.sameWrite` excuses two writes one of which carries a
+`try_cancel` response's open bits (`ws`, `GS.openMasks`): a choice of them the search did not try may make the two
+values differ, and the writes race (D-SAME). The race's decision is then one the open bits reach (`Found.opened`). -/
+def Check.Prog.sameOpen (P : Check.Prog) (W : Wit) (F : Facts) (ws : Array Nat) : Bool :=
+  ws.any (· != 0) && !Wit.race P W F &&
+    Wit.raceUnless P F fun a b => Wit.sameWrite P W a b && ws.getD a 0 == 0 && ws.getD b 0 == 0
+
 /-- The reads of a grown execution that took a number: thread, record, item, footprint and the number. -/
 def GS.numReads (g : GS R) : List (Nat × Nat × Nat × List Nat × Nat) :=
   g.th.toList.zipIdx.flatMap fun (gt, t) => gt.recs.toList.zipIdx.flatMap fun (r, i) =>
@@ -2179,8 +2256,7 @@ the cut already reached (`GS.atGrant`). This cut does not count as an additional
    thread stuck or cut short (`GS.performs`: `Exec.RestrictsTo`, `Prog.Hangs`), so a program a speculated value
    reaches is searched too. Each realization of a stall's program that takes a thread off its run's path is regrown,
    which reaches orders of the writes no admitted realization of a whole program takes (a wait whose condition read
-   another value). Open: where `progress` fails, these regrowths are not run either, and an outcome only they reach
-   is not found.
+   another value). Where `progress` fails, these regrowths are not run either (`Found.unwalked`).
 4. Then the program is speculated. Each read that took a number is regrown taking each other value one more write of
    a program value gives it (`placed`). Several reads of one thread are speculated together where one alone changes
    only the thread's states (`GS.alters`), pruned where no line the thread may reach reads a register they changed
@@ -2327,9 +2403,10 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
         let claims := (if adm && res.room "outcome" > 0 then [Found.Claim.outcome] else []) ++
           (fs.filter (res.room · > 0)).map .fault ++
           (if stuck && res.room "undefined" > 0 then ((g.th.toList.findIdx? fun gt => gt.stuck || !gt.past.isEmpty).map .stuck).toList else [])
-        { res with execs := res.execs + 1, faults := (res.faults ++ fs).eraseDups, opened := res.opened || ws.isNone,
+        { res with execs := res.execs + 1, faults := (res.faults ++ fs).eraseDups,
+                   opened := res.opened || ws.isNone || ws.any (P.sameOpen W F),
                    untried := res.untried || ws.any fun ws => P.untried W F ws (conds.getD []),
-                   undefined := res.undefined || stuck, torn := res.torn || Wit.race P F && Wit.tears P W,
+                   undefined := res.undefined || stuck, torn := res.torn || Wit.race P W F && Wit.tears P W,
                    admits := res.admits || adm,
                    runs := res.runs ++ if claims.isEmpty then [] else
                      let before := paths.map fun (ps, _) => (ps.takeWhile Sum.isLeft).filterMap Sum.getLeft?
@@ -2368,7 +2445,7 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
         let some (W, F) := candidate
           | res := { res with sourceSample := true }
             continue
-        let extra := if budget > 0 && Wit.race P F then P.tearCandidates W budget else []
+        let extra := if budget > 0 && Wit.race P W F then P.tearCandidates W budget else []
         budget := budget - extra.length
         for candidate in none :: extra.map some do
           let admitted := match candidate, tabs with
@@ -2410,7 +2487,9 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
     -- the search stops before the other regrowths
     if g.past then pure () else if progress res then
       match P.stalls with
-      | none => if sched && !g.ended then res := { res with stall := res.stall <|> some "stall search undecided" }
+      | none =>
+        res := { res with unwalked := true }
+        if sched && !g.ended then res := { res with stall := res.stall <|> some "stall search undecided" }
       | some ss =>
         for (D, waits) in ss do
           if let some why ← tick { res with programs := seen.length } then
@@ -2419,16 +2498,23 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
           let step : Found R × List (GS R) := Id.run do
             let mut res := res
             let mut todo := todo
+            -- the values read, as far as the threads can tell (`told`), of the realizations replayed so far: another
+            -- with the same ones regrows the same programs, as one whose arrivals at a barrier come in another order
+            let mut replayed : List (List Val) := []
             for candidate in Check.Prog.Sampled.mk Q do
               let some (W, _) := candidate
                 | res := { res with sourceSample := true }
                   continue
+              let vals := W.vs.toList.map told
+              if replayed.contains vals then continue
               if let some steps := g.performs La dom P abs D W then
                 if sched && !g.ended && La.cancelsDone P D && P.stuckIn Q W waits then
                   res := { res with hangs := true, runs := res.runs ++
                     (g.hangRuns La P abs finals D waits W steps (res.room "hang")) }
                   if need res then return ({ res with stopped := true }, todo)
+                  if res.room "hang" == 0 then replayed := vals :: replayed
                 continue
+              replayed := vals :: replayed
               let (gs, gap', o', p') := growAll La dom (some (g.replay P abs D W)) warps fuel maxProgs
               res := { res with opened := res.opened || o', pastOpen := res.pastOpen || p' }
               if let some w := gap' then
@@ -2441,7 +2527,9 @@ def grow {m : Type → Type} [Monad m] (La : Launch R) (dom : List Nat)
           if res.stopped then return { res with programs := seen.length }
           if res.gap.isSome then break
       if res.gap.isSome then break
-    else if sched && !g.ended && !res.hangs then res := { res with stall := res.stall <|> some "stall search not run" }
+    else
+      if !res.admits && !res.unwalked && P.stalls.all (!·.isEmpty) then res := { res with unwalked := true }
+      if sched && !g.ended && !res.hangs then res := { res with stall := res.stall <|> some "stall search not run" }
     walked := k + 1
     -- speculate it: each read that took a number, at each other value one more write of a program value can give it
     -- (`placed`). Where that changes only the thread's states (`GS.alters`), each later read of the thread is also

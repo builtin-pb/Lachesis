@@ -1,4 +1,5 @@
 import Proofs.Exist.TailTimeline
+import Proofs.Kit.Loops
 
 /-!
 # The leader's allocation
@@ -94,7 +95,7 @@ private theorem hand_read [Fintype Th] [DecidableEq Cta] [DecidableEq Clu]
   | zero => exact ⟨.inl hr,.inr ⟨_,hr,rfl⟩⟩
   | succ n =>
     refine ⟨.inr ⟨_,hr,?_⟩,.inl ⟨n,hr,?_⟩⟩ <;>
-      simp only [Cond.eval,Cmp.on,Cmp.test,Nat.mod_eq_of_lt small, Bool.false_eq_true,ite_false] <;> simp <;> omega
+      simp only [Cond.eval_cmp,Cmp.on,Cmp.test,Nat.mod_eq_of_lt small, Bool.false_eq_true,ite_false] <;> simp <;> omega
 
 private theorem in_range {s : TmemState} (h : s.fits b k) : b+k ≤ allocUnits := by
   simp only [TmemState.fits,Bool.and_eq_true,decide_eq_true_eq] at h

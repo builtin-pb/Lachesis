@@ -1,4 +1,5 @@
-import Model.Step
+import Model.Prog
+import Proofs.Kit.One
 import Tools.Search
 
 /-!
@@ -8,7 +9,7 @@ import Tools.Search
 step emits, proved here: a record with unit work begins with its issues, one per unit, alone at stage 0
 (`Rec.IssueAlone`, a copy's, a commit's, an MMA's record is its issues alone, a `tcgen05.ld`'s or `st`'s the issue and
 then its meeting;
-`Instr.step_issueAlone`, by a split over the instruction; then `step_issueAlone`, `Valid.issueAlone`,
+`Instr.step_emits` classifies the issuing instruction and gives `Instr.step_issueAlone`, then `step_issueAlone`, `Valid.issueAlone`,
 `Run.issueAlone`), so in an execution of runs of the thread relation every unit event's issuer is an issue
 (`Prog.Executes.issuer`).
 -/
@@ -172,17 +173,30 @@ theorem cpFenceProxy_unit {env : Env R L} {s : TState R} {dst src : Src R} {c : 
   obtain ⟨_, -, _, -, ⟨_, _⟩, -, h⟩ := h
   split at h <;> simp [Option.bind_eq_some_iff] at h <;> (try cases_type* Exists And) <;> subst_vars <;> rfl
 
-set_option maxHeartbeats 1000000 in
-/-- **Every record an instruction's step emits is `StepOut.IssueAlone`**, arm by arm. -/
-theorem Instr.step_issueAlone {env : Env R L} {s : TState R} {i : Instr R} {c : Choice i} {r : StepOut L}
-    {s' : TState R} (h : Instr.step env s i c = some (r, s')) : r.IssueAlone := by
+/-- Which asynchronous work this instruction can issue. The shape of
+the operation fixes the relevant class even if descriptor values are
+unknown. -/
+def Instr.emits : Instr R → AsyncOp → Bool
+  | .redAsync .., .elem | .stAsync .., .elem
+  | .cpBulk _ _ _ _ _ (some _) .., .bulkMb
+  | .cpBulk _ _ _ _ _ none .., .bulkGroup | .cpReduce .., .bulkGroup
+  | .tryCancel .., .tryCancel _ | .cpAsync .., .cpAsync | .cpArrive .., .cpArrive
+  | .mma .., .mma .. | .tcCp .., .tcCp _ | .commit .., .commit
+  | .tcLd .., .tcLd | .tcSt .., .tcSt => true
+  | _, _ => false
+
+set_option maxHeartbeats 1500000 in
+/-- The issue stage and its originating instruction, arm by arm. -/
+theorem Instr.step_emits {env : Env R L} {s : TState R} {i : Instr R} {c : Choice i} {r : StepOut L}
+    {s' : TState R} (h : Instr.step env s i c = some (r, s')) :
+    r.unit ≠ [] → ∃ op rest, r.own = r.unit.map (fun _ => .issue op) :: rest ∧ i.emits op := by
   cases i
   -- Read with `simp only`: the other arms' route on this arm's guard hits the kernel's recursion limit.
   case activemask =>
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
       Prod.mk.injEq] at h
     obtain ⟨_, -, rfl, -⟩ := h
-    simp [StepOut.IssueAlone]
+    simp [Instr.emits]
   case trap => simp [Instr.step] at h
   case mmaSync =>
     obtain ⟨_, _⟩ := c
@@ -211,22 +225,29 @@ theorem Instr.step_issueAlone {env : Env R L} {s : TState R} {i : Instr R} {c : 
   case cpAsync =>
     simp [Instr.step, Option.bind_eq_some_iff] at h
     cases_type* And Exists
-    (try split_ifs at *) <;> (try simp [Option.bind_eq_some_iff] at *) <;> (try cases_type* And Exists) <;>
-      (try subst_vars) <;> simp [StepOut.IssueAlone]
+    split_ifs at * <;> simp [Option.bind_eq_some_iff] at * <;> cases_type* And Exists <;>
+      subst_vars <;> simp [Instr.emits]
   case cpBulk _ _ _ _ _ mb _ _ =>
-    cases mb <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> (try cases_type* And Exists) <;>
-      (try subst_vars) <;> simp [StepOut.IssueAlone]
+    cases mb <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> cases_type* And Exists <;>
+      subst_vars <;> simp [Instr.emits]
   case cpFenceProxy => exact fun hu => absurd (cpFenceProxy_unit h) hu
   case cpArrive inc _ =>
-    cases inc <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> (try cases_type* And Exists) <;>
-      (try subst_vars) <;> simp [StepOut.IssueAlone]
+    cases inc <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> cases_type* And Exists <;>
+      subst_vars <;> simp [Instr.emits]
   case clcQuery _ _ _ fld =>
-    cases fld <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> (try split_ifs at *) <;>
-      (try simp at *) <;> (try cases_type* And Exists) <;> (try subst_vars) <;> simp [StepOut.IssueAlone]
+    cases fld <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;>
+      simp at * <;> cases_type* And Exists <;> subst_vars <;> simp [Instr.emits]
   all_goals
-    simp [Instr.step, loadStep, meetStep, meetEv, barEvs, tcIssue, Instr.mask, full, Option.bind_eq_some_iff] at h
-    (try split_ifs at h) <;> (try simp at h) <;> (try cases_type* And Exists) <;> (try subst_vars)
-  all_goals simp [StepOut.IssueAlone]
+    simp [Instr.step, loadStep, meetStep, meetEv, tcIssue, Instr.mask, full, Option.bind_eq_some_iff] at h
+    (try split_ifs at h) <;> (try simp at h) <;> cases_type* And Exists <;> subst_vars
+  all_goals simp [Instr.emits]
+
+/-- **Every record an instruction's step emits is `StepOut.IssueAlone`**. -/
+theorem Instr.step_issueAlone {env : Env R L} {s : TState R} {i : Instr R} {c : Choice i} {r : StepOut L}
+    {s' : TState R} (h : Instr.step env s i c = some (r, s')) : r.IssueAlone := by
+  intro ne
+  obtain ⟨op,rest,own,_⟩ := Instr.step_emits h ne
+  exact ⟨op,rest,own⟩
 
 /-- Every record the step of a line emits is `StepOut.IssueAlone`. -/
 theorem step_issueAlone {env : Env R L} {s : TState R} {g : Guard R} {i : Instr R} {c : Choice i} {r : StepOut L}
@@ -480,7 +501,7 @@ theorem Complete.run (hc : P.Complete runs) (hn : ∀ t i c, ¬P.Cancels runs t 
 theorem scheduled_of (hn : ∀ t, (P.env t).NoCancel) (hR : ∀ t, ∃ s, Run (P.env t) (P.env t).start (runs t) s) :
     P.Scheduled runs :=
   have hno := noCancel_of hn hR
-  ⟨fun t i j r he => absurd he (hno t i j r), fun t i _ ⟨r, j, he, _⟩ => absurd he (hno t i j r)⟩
+  ⟨fun t i j r he => absurd he (hno t i j r), fun _ _ _ _ => rfl, fun t i _ ⟨r, j, he, _⟩ => absurd he (hno t i j r)⟩
 
 /-- **Runs completing every thread are complete.** -/
 theorem complete_of (h : ∀ t, ∃ s, Run (P.env t) (P.env t).start (runs t) s ∧ Exited (P.env t) s) : P.Complete runs :=

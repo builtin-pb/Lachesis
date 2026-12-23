@@ -43,7 +43,7 @@ theorem valid_of_step {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TStat
 
 section Generic
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 /-- **A read of a write's bytes in another order returns them in its own order** (`Exec.Returns`): bytes 02 01 read
 last first are 0x0201, not the write's 0x0102. A swizzled MMA row reads a copy's bytes so (`Env.mmaReads`). A rule
@@ -300,10 +300,11 @@ has an admitted execution (`w`'s, checked), in which the load returns a number (
 theorem bad : ∃ runs, P.Complete runs ∧ P.Met runs ∧
     ∃ (E : Type) (G : Exec (ids (Fin 1) (Fin 1) Unit Loc) E), P.Executes runs G ∧ G.Admitted ∧
       ∃ i, G.ReadsLeftover i ∧ G.rv i = .num 0 := by
-  obtain ⟨hran, hr, hx⟩ := Cert.Witness.base_of (P := P) (w := w) (by native_decide)
+  have hb : w.base P = true := by native_decide
+  obtain ⟨hran, hr, hx⟩ := Cert.Witness.base_of hb
   obtain ⟨i, hl, hv⟩ : ∃ i, (w.G P).ReadsLeftover i ∧ (w.G P).rv i = .num 0 := by native_decide
   exact ⟨_, Cert.complete_of hran (by native_decide), hr.2.1, _, w.X P, hx,
-    (w.ext P).admitted (Cert.admitted_of _ (by native_decide)), _, (w.ext P).leftover hl, ((w.ext P).rv_g i).trans hv⟩
+    (w.ext hb).admitted (Cert.admitted_of _ (by native_decide)), _, (w.ext hb).leftover hl, ((w.ext hb).rv_g i).trans hv⟩
 
 /-- **The one-byte load of leftover shared memory is not safe**: `w`'s execution is admitted and wrong
 (`Cert.not_safe`). -/
@@ -373,7 +374,7 @@ def locate (_ : Win) (al n : Nat) : Option Loc := if h : n % al = 0 ∧ n < 4 th
 abbrev Reg := Fin 2
 
 def env (_ : Fin 1) : Env Reg Loc :=
-  { code := [(none, .spin (.strong .relaxed .cta) (.sp .shared) 4 0 (.imm 0) .ne false (.imm 5) 1 true), (none, .exit)], tid := 0,
+  { code := [(none, .spin (.strong .relaxed .cta) (.sp .shared) 4 0 (.imm 0) [(.setp .ne 32 false, 1, [.reg 0, .imm 5])] 1 true), (none, .exit)], tid := 0,
     locate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1, bar := fun _ => default,
     meet := fun _ => default }
 
@@ -386,7 +387,7 @@ def s4 : List Loc := [.s 0, .s 1, .s 2, .s 3]
 
 /-- The run: the spin's first load reads 0, its wait 5, both from `s`'s initial bytes, then the exit. -/
 def w : Cert.Witness (Fin 1) Loc Reg where
-  steps _ := [⟨.spin (.strong .relaxed .cta) (.sp .shared) 4 0 (.imm 0) .ne false (.imm 5) 1 true, (.num 0, .num 5, 5)⟩,
+  steps _ := [⟨.spin (.strong .relaxed .cta) (.sp .shared) 4 0 (.imm 0) [(.setp .ne 32 false, 1, [.reg 0, .imm 5])] 1 true, (.num 0, .num 5, 5, 0)⟩,
     ⟨.exit, ()⟩]
   rf := s4.flatMap fun l => [(.init l, l, .own 0 0 0 0), (.init l, l, .own 0 0 1 0)]
   co := []
@@ -429,7 +430,7 @@ def locate (_ : Win) (al n : Nat) : Option Loc := if h : n % al = 0 ∧ n < 4 th
 abbrev Reg := Fin 2
 
 def env (_ : Fin 1) : Env Reg Loc :=
-  { code := [(none, .spin (.strong .relaxed .gpu) (.sp .global) 4 0 (.imm 0) .ne false (.imm 5) 1 true), (none, .trap), (none, .exit)],
+  { code := [(none, .spin (.strong .relaxed .gpu) (.sp .global) 4 0 (.imm 0) [(.setp .ne 32 false, 1, [.reg 0, .imm 5])] 1 true), (none, .trap), (none, .exit)],
     tid := 0,
     locate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1, bar := fun _ => default,
     meet := fun _ => default }
@@ -444,7 +445,7 @@ def s4 : List Loc := [.s 0, .s 1, .s 2, .s 3]
 /-- The run, stopped at the trap: the spin's first load and its wait read 0 from `s`'s initial bytes (a run's values
 are free; only an admitted execution's are not). -/
 def w : Cert.Witness (Fin 1) Loc Reg where
-  steps _ := [⟨.spin (.strong .relaxed .gpu) (.sp .global) 4 0 (.imm 0) .ne false (.imm 5) 1 true, (.num 0, .num 0, 0)⟩]
+  steps _ := [⟨.spin (.strong .relaxed .gpu) (.sp .global) 4 0 (.imm 0) [(.setp .ne 32 false, 1, [.reg 0, .imm 5])] 1 true, (.num 0, .num 0, 0, 0)⟩]
   rf := s4.flatMap fun l => [(.init l, l, .own 0 0 0 0), (.init l, l, .own 0 0 1 0)]
   co := []
   sc := []
@@ -467,10 +468,10 @@ theorem not_complete (rs : Fin 1 → List (StepOut Loc)) : ¬P.Complete rs := by
     have hpc : s'.pc = 1 := by
       obtain ⟨⟨u, w, x⟩, h⟩ := valid_line (env := env 0) (s := (env 0).start) (by rfl) hv
       simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-      obtain ⟨_, -, l, -, h⟩ := h
-      by_cases hL : Loaded 4 w x
-      · simp [hL, TState.val] at h; rw [← h.2]; rfl
-      · simp [hL] at h
+      obtain ⟨_, -, l, -, c, -, _, -, s1, h1, h⟩ := h
+      cases h
+      simp [iter, runBody, TState.val, TState.set, TState.adv, Option.bind_eq_some_iff] at h1 ⊢
+      obtain ⟨-, rfl⟩ := h1; rfl
     rcases rest with _ | ⟨r', rest'⟩
     · subst hr'; simp [Exited, P, env, hpc] at hx
     · obtain ⟨s'', hv', -⟩ := hr'

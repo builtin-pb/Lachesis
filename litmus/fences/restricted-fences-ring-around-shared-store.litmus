@@ -1,0 +1,22 @@
+name Two threads each load the other's relaxed flag, then a restricted acquire and a restricted release and their own flag, a shared store between thread 0's two fences: both loads read 1, so the store's own way comes back to it
+records hardware/index/fences.md (T1750, CO); PTX S:7325-7341 (base causality is "a transitive order"), S:27046-27054
+status PTX
+note Each fence orders the store, an operation on an object in its class, so by both hand-offs it would precede itself. PTX's axioms do not say that base causality is irreflexive, so the model asks that only of the steps that carry every operation (Exec.BaseAcyclic) and admits the outcome; NVIDIA's published model forbids it of memory operations. Hence unseen. The B300 never showed it (T1750, in two CTAs of a cluster, 0 of 117,964,800), but by compiled order: the restricted acquire waits for the flag load, whatever stands between the fences.
+expect unseen
+block 2
+decl .global .u32 f;
+decl .global .u32 g;
+local .shared .u32 x;
+thread 0 0
+  ld.relaxed.cta.global.u32 %r0, [g];
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  st.shared.u32 [x], 1;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [f], 1;
+thread 0 1
+  ld.relaxed.cta.global.u32 %r1, [f];
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [g], 1;
+reads 0 1
+reads 1 1

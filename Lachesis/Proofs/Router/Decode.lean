@@ -4,10 +4,9 @@ import Proofs.Kit.Warp.Uniform
 /-!
 # FlashInfer's DeepSeek-V3 router, as emitted by nvcc 13.3
 
-The single-entry cut in `kernels/index.json` keeps the module's globals.
-No instruction was edited. The two `bra.uni` are unconditional (no guarded one is
-warned of, so neither rests on D-UNI). The front end counts eight adds and two
-multiplies read as unfused `.rn` (D-UNF).
+The recipe in `kernels/index.json` marks the float arithmetic (`-fmad=false`), and
+its single-entry cut keeps the module's globals. No instruction was edited. The two
+`bra.uni` are unconditional, so each is exactly `bra`.
 `tanh.approx.f32` gives a result within PTX's 2⁻¹¹ relative error of tanh.
 -/
 
@@ -41,7 +40,7 @@ instance (d : KDecoded) : Decidable (Layout d) := by unfold Layout; infer_instan
 def Decoded (d : KDecoded) : Prop :=
   d.peers = false ∧ d.paired = false ∧ d.dirs = [] ∧
   d.sregs = [.tid .x, .ctaid .x, .ntid .x, .nctaid .x] ∧ Layout d ∧
-  d.body.length = 691 ∧ (d.warned.unfused = 10 ∧ d.warned.guardedUni = 0) ∧
+  d.body.length = 692 ∧ (d.warned.unfused = 0 ∧ d.warned.guardedUni = 0) ∧
   d.body[113]? = some (none, .approx .tanh false 89 [.reg 80]) ∧
   (d.body.all fun p => !Warp.writesParam p.2) ∧
   (d.body.all fun p => match p.2 with | .bar _ x f => (x matches .imm _) && (f matches .sync | .arrive) | _ => true) ∧

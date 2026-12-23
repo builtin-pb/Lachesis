@@ -31,7 +31,7 @@ open Lachesis Lachesis.Exec
 
 set_option linter.unusedSectionVars false
 
-variable {I : Ids} {E : Type} {G : Exec I E} {a b r w x : E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {a b r w x : E}
 
 /-! ## Given an order
 
@@ -87,30 +87,33 @@ theorem co_last (h : G.Admitted) (hx : G.Writes x) (hxi : ¬G.IsInit x)
 
 /-! ## Race-free -/
 
-/-- With no race, two plain conflicting accesses of a byte are ordered by causality. -/
+/-- With no race, two plain conflicting accesses of a byte that are not two writes of one number (`SameWrite`) are
+ordered by causality. -/
 theorem ordered (hrace : ¬G.Race) (ma : G.IsMemOp a) (mb : G.IsMemOp b) (ia : ¬G.IsInit a) (ib : ¬G.IsInit b)
     {l : I.Loc} (hla : G.In a l) (hlb : G.In b l) (hw : G.Writes a ∨ G.Writes b) (hu : ¬G.SameUnit a b)
-    (hat : ¬G.AtomicWith a b) :
+    (hat : ¬G.AtomicWith a b) (hs : ¬G.SameWrite a b) :
     G.Cause a b ∨ G.Cause b a := by
   by_contra hc
-  exact hrace (Exec.race_of ma mb ia ib hla hlb hw hu hat (fun e => hc (.inl e)) (fun e => hc (.inr e)))
+  exact hrace (Exec.race_of ma mb ia ib hla hlb hw hu hat (fun e => hc (.inl e)) (fun e => hc (.inr e)) hs)
 
 /-- With no race, a plain read's non-initial source is causally before it. -/
 theorem source_cause (h : G.Admitted) (hrace : ¬G.Race) {l : I.Loc} (hrf : G.rf w l r) (hr : ¬G.IsInit r)
     (hn : ¬G.IsNc r) (hwi : ¬G.IsInit w) (hu : ¬G.SameUnit w r) (hat : ¬G.AtomicWith w r) : G.Cause w r := by
   have hwf := h.wf.rf_wf w l r hrf
-  rcases ordered hrace (.inr hwf.1) (.inl hwf.2.1) hwi hr hwf.2.2.1 hwf.2.2.2 (.inl hwf.1) hu hat with hc | hc
+  rcases ordered hrace (.inr hwf.1) (.inl hwf.2.1) hwi hr hwf.2.2.1 hwf.2.2.2 (.inl hwf.1) hu hat
+      (Exec.not_sameWrite_of_reads (.inr hwf.2.1)) with hc | hc
   · exact hc
   · exact (h.not_cause_rf hrf hn hc).elim
 
 /-- **The last write, race-free.** With no race, a read's non-initial source of byte `l` is causally after every other
-non-initial write of `l` causally before the read that is plain with it. -/
+non-initial write of `l` causally before the read that is plain with it and is not a write of its number. -/
 theorem source_last (h : G.Admitted) (hrace : ¬G.Race) {l : I.Loc} (hrf : G.rf w l r) (hr : ¬G.IsInit r)
     (hn : ¬G.IsNc r) (hwi : ¬G.IsInit w) {w' : E} (hw' : G.Writes w') (hl' : G.In w' l) (hi' : ¬G.IsInit w')
-    (hne : w' ≠ w) (hne' : w' ≠ r) (hc : G.Cause w' r) (hu : ¬G.SameUnit w' w) (hat : ¬G.AtomicWith w' w) : G.Cause w' w := by
+    (hne : w' ≠ w) (hne' : w' ≠ r) (hc : G.Cause w' r) (hu : ¬G.SameUnit w' w) (hat : ¬G.AtomicWith w' w)
+    (hs : ¬G.SameWrite w' w) : G.Cause w' w := by
   have hwf := h.wf.rf_wf w l r hrf
   have hco := h.co_of_cause_rf hrf hn hw' hl' hne hne' hc
-  rcases ordered hrace (.inr hw') (.inr hwf.1) hi' hwi hl' hwf.2.2.1 (.inl hw') hu hat with hc' | hc'
+  rcases ordered hrace (.inr hw') (.inr hwf.1) hi' hwi hl' hwf.2.2.1 (.inl hw') hu hat hs with hc' | hc'
   · exact hc'
   · exact (h.co_cycle hco (h.co_of_cause hwf.1 hw' ⟨l, hwf.2.2.1, hl'⟩ hne.symm hc')).elim
 
@@ -120,16 +123,17 @@ theorem init_source_after (h : G.Admitted) (hrace : ¬G.Race) {l : I.Loc} (hrf :
     (hn : ¬G.IsNc r) (hwi : G.IsInit w) {w' : E} (hw' : G.Writes w') (hl' : G.In w' l) (hi' : ¬G.IsInit w')
     (hne' : w' ≠ r) (hu : ¬G.SameUnit w' r) (hat : ¬G.AtomicWith w' r) : G.Cause r w' := by
   have hwf := h.wf.rf_wf w l r hrf
-  rcases ordered hrace (.inr hw') (.inl hwf.2.1) hi' hr hl' hwf.2.2.2 (.inl hw') hu hat with hc | hc
+  rcases ordered hrace (.inr hw') (.inl hwf.2.1) hi' hr hl' hwf.2.2.2 (.inl hw') hu hat
+      (Exec.not_sameWrite_of_reads (.inr hwf.2.1)) with hc | hc
   · exact (h.no_read_init hrf hn hwi hw' hl' hi' hne' hc).elim
   · exact hc
 
 /-- **The final write, race-free.** With no race, a coherence-last non-initial write of byte `l` is causally after
-every other non-initial write of `l` plain with it. -/
+every other non-initial write of `l` plain with it that is not a write of its number. -/
 theorem final_cause (h : G.Admitted) (hrace : ¬G.Race) (hx : G.Writes x) (hxi : ¬G.IsInit x) (hmax : ∀ w', ¬G.co x w')
     {l : I.Loc} (hxl : G.In x l) {w' : E} (hw' : G.Writes w') (hl' : G.In w' l) (hi' : ¬G.IsInit w') (hne : w' ≠ x)
-    (hu : ¬G.SameUnit w' x) (hat : ¬G.AtomicWith w' x) : G.Cause w' x := by
-  rcases ordered hrace (.inr hw') (.inr hx) hi' hxi hl' hxl (.inl hw') hu hat with hc | hc
+    (hu : ¬G.SameUnit w' x) (hat : ¬G.AtomicWith w' x) (hs : ¬G.SameWrite w' x) : G.Cause w' x := by
+  rcases ordered hrace (.inr hw') (.inr hx) hi' hxi hl' hxl (.inl hw') hu hat hs with hc | hc
   · exact hc
   · exact (hmax w' (h.co_of_cause hx hw' ⟨l, hxl, hl'⟩ hne.symm hc)).elim
 

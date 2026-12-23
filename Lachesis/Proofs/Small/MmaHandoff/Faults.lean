@@ -284,7 +284,7 @@ theorem grant_rv (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
       exact h.not_cause_rf hrf hgnc (cause_of_po hro hg he (.inl (by norm_num)))
     · obtain ⟨ii, jj, hr, -, hsh⟩ := own_shape hA hx hi
       obtain rfl : (15 : Nat) = ii := (Prod.mk.inj hr).2
-      obtain ⟨a'', rfl⟩ : ∃ a'', x = .issue (.mma a'' (128, 8) []) := by
+      obtain ⟨a'', rfl⟩ : ∃ a'', x = .issue (.mma a'' (128, 8)) := by
         simp only [Shape, Shape1, o32, h32, ↓reduceIte] at hsh
         rcases hsh with ⟨h1, -⟩ | ⟨-, h⟩
         · omega

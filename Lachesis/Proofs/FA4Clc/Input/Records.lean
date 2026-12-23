@@ -40,7 +40,7 @@ private theorem as_box (heap : Tiles.HeapOnly d)
 
 private theorem ranked :
     (decodeKernelText text).toOption.map (fun d => d.body.all fun (_,i) =>
-      !(i matches .cpBulk (.sp .shared) (.sp .global) _ _ (.tile []) (some _) none false)) =
+      !(i matches .cpBulk (.sp .shared) (.sp .global) _ _ (.tile [[]]) (some _) none false)) =
         some true := by native_decide
 
 variable (H : Execution w f tape G)
@@ -52,7 +52,7 @@ include H hd hc checked hr
 theorem Execution.record {mask : Guard Nat} {dst src mb : Src Nat} {cs : List (Src Nat)}
     (home : t.1 = w.home) (atN : (runs t)[n]? = some r)
     (line : d.body[((tape t).st n).pc]? =
-      some (mask,.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false))
+      some (mask,.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false))
     (on : mask.eval ((ℓ.prog d).env t) ((tape t).st n) = some true) :
     ∃ b : Batch w, ∃ u, u < 2 ∧ t.2.val/32 = 14 ∧ f.wins t ∧ f.pos t n = b.load u ∧
       ∃ idx ∈ [5,6,7], ∃ off, LoadBox ℓ d t.1 idx (b.base+16384*u) off r := by

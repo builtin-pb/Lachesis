@@ -378,7 +378,7 @@ end Phased
 
 section Launch
 
-variable {ℓ : KLaunch} {d : KDecoded} {site : Nat → Nat}
+variable {ℓ : KLaunch} {d : KDecoded} {site : Fin ℓ.nctas × Fin ℓ.nthreads → Nat → Nat}
   {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)} {E : Type}
   {X : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
 
@@ -397,7 +397,7 @@ theorem launch_bar (c t m s : Nat) (ins : Offers) (u0 w0 u w : Val) :
 
 /-- **What an event is**: an initial value, or a thread's event (phased records start no unit). -/
 theorem ev_cases (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) (e : E) :
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) (e : E) :
     (∃ l, X.ev e = .init l (ℓ.init d l)) ∨ ∃ t r k x, X.ev e = .own t r k x := by
   obtain ⟨name, -, -, hn, -⟩ := hx
   rcases Prog.name_cases hn (fun t i r hr => (hph t).unit (fun m ins u0 w0 u w => launch_bar _ _ _ _ _ _ _ _ _) hr) e
@@ -408,20 +408,20 @@ theorem ev_cases (hx : (ℓ.prog d).Executes runs X)
 /-- **A thread's event, by its position** (`PhasedUpTo.at_pos` at the launch's words). -/
 theorem own_shape {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((X.ev e).mapE name))
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
     {r : (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat} {k : Nat} {x : Ev Loc} (he : X.ev e = .own t r k x) :
     ∃ i j rr, r = (t, i) ∧ name e = .own t i k j ∧ (runs t)[i]? = some rr ∧
     ((rr.isBar = false ∧ k = 0 ∧ j = 0 ∧ x.Data t.1) ∨
-    (∃ ins u0 w0 u w, rr = barRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site (rnd (runs t) i)) ins u0 w0 u w ∧
+    (∃ ins u0 w0 u w, rr = barRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site t (rnd (runs t) i)) ins u0 w0 u w ∧
       ((k = 0 ∧ j = 0 ∧ x = .meet (.meet t.1 (t.2 / 32) (rnd (runs t) i))
-          { site := site (rnd (runs t) i), arg := 0 } ins) ∨
+          { site := site t (rnd (runs t) i), arg := 0 } ins) ∨
        (k = 0 ∧ j = 1 ∧ x = .acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) i)], .rmw .weak .rendezvousArrive none u0⟩) ∨
        (k = 1 ∧ j = 0 ∧ x = .acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) i)], .read .weak (.wait (.reached ((ℓ.env d t.1 t.2).peers))) w0⟩) ∨
        (k = 2 ∧ j = 0 ∧ x = .acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) ∨
        (k = 3 ∧ j = 0 ∧ x = .acc ⟨[.bar t.1 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩))) ∨
-    (∃ ins, rr = badRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site (rnd (runs t) i)) ins ∧ k = 0 ∧ j = 0 ∧
+    (∃ ins, rr = badRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site t (rnd (runs t) i)) ins ∧ k = 0 ∧ j = 0 ∧
       x = .meet (.meet t.1 (t.2 / 32) (rnd (runs t) i))
-        { site := site (rnd (runs t) i), arg := 0 } ins)) := by
+        { site := site t (rnd (runs t) i), arg := 0 } ins)) := by
   rcases Prog.name_cases hn (fun t i r hr => (hph t).unit (fun m ins u0 w0 u w => launch_bar _ _ _ _ _ _ _ _ _) hr) e
     with ⟨l, -, h⟩ | ⟨t', i, k', j, x', hnm, hx, h⟩
   · rw [he] at h; cases h
@@ -435,7 +435,7 @@ theorem own_shape {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
 /-- Every thread event is ordinary (of no `tcgen05` instruction). -/
 theorem own_dom {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((X.ev e).mapE name))
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
     {r : (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat} {k : Nat} {x : Ev Loc} (he : X.ev e = .own t r k x) :
     X.tcgen05 e = false := by
   obtain ⟨i, j, rr, rfl, -, -, hsh⟩ := own_shape hn hph he
@@ -451,7 +451,7 @@ theorem own_dom {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
 
 /-- Two of a thread's events at increasing positions are `CausalPo`-ordered. -/
 theorem own_potc (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {a b : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {a b : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
     {i i' k k' : Nat} {x y : Ev Loc} (ha : X.ev a = .own t (t, i) k x) (hb : X.ev b = .own t (t, i') k' y)
     (h : i < i' ∨ (i = i' ∧ k < k')) : X.CausalPo a b := by
   have hx' := hx
@@ -461,7 +461,7 @@ theorem own_potc (hx : (ℓ.prog d).Executes runs X)
 /-- A thread's arrival adding one: its barrier record's arrival at its warp's instance. -/
 theorem arrive_pos {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((X.ev e).mapE name))
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
     {r : (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat} {k : Nat} {l : Loc} {s : Strength (Rd × Wr)} {u : Val}
     (he : X.ev e = .own t r k (.acc ⟨[l], .rmw s .rendezvousArrive none u⟩)) :
     ∃ i j rr, r = (t, i) ∧ name e = .own t i k j ∧ (runs t)[i]? = some rr ∧ rr.isBar = true ∧
@@ -480,7 +480,7 @@ theorem arrive_pos {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
 
 /-- **A thread arrives once at a warp instance's word**: its barrier records' rounds differ (`bar_unique`). -/
 theorem arrive_unique (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {t : Fin ℓ.nctas × Fin ℓ.nthreads} {a a' : E}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {t : Fin ℓ.nctas × Fin ℓ.nthreads} {a a' : E}
     {l : Loc} {r r' : (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat} {k k' : Nat} {s s' : Strength (Rd × Wr)} {u u' : Val}
     (ha : X.ev a = .own t r k (.acc ⟨[l], .rmw s .rendezvousArrive none u⟩))
     (ha' : X.ev a' = .own t r' k' (.acc ⟨[l], .rmw s' .rendezvousArrive none u'⟩)) : a = a' := by
@@ -496,7 +496,7 @@ theorem arrive_unique (hx : (ℓ.prog d).Executes runs X)
 /-- A thread's arrival at its CTA's barrier word: its barrier record's third stage. -/
 theorem bar_pos {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((X.ev e).mapE name))
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
     {r : (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat} {k : Nat} {l : Loc} {s : Strength (Rd × Wr)} {q n w : Nat} {u : Val}
     (he : X.ev e = .own t r k (.acc ⟨[l], .rmw s (.bar (q, none) 0 n w) none u⟩)) :
     ∃ i rr, r = (t, i) ∧ name e = .own t i 2 0 ∧ (runs t)[i]? = some rr ∧ rr.isBar = true ∧ k = 2 ∧ l = .bar t.1 0 := by
@@ -529,7 +529,7 @@ open Phased in
 for each of its warps, a thread's weight `weight`; an arrival's index and an access's round are its record's
 (`round`). -/
 theorem rounds (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) :
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) :
     X.Rounds (fun c => .bar c 0) (fun _ => 0) (fun _ => 32 * ((ℓ.nthreads + 31) / 32)) (fun t => weight (ℓ.env d t.1 t.2))
       (round runs X) (round runs X) := by
   classical
@@ -636,9 +636,9 @@ namespace Phased
 
 /-- A thread's blocking event: its barrier record's wait at its warp's instance, or at its CTA's barrier word. -/
 theorem wait_pos (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {b : E} (hb : X.blocks b) :
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {b : E} (hb : X.blocks b) :
     ∃ t i ins u0 w0 u w,
-      (runs t)[i]? = some (barRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site (rnd (runs t) i)) ins u0 w0 u w) ∧
+      (runs t)[i]? = some (barRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site t (rnd (runs t) i)) ins u0 w0 u w) ∧
       (X.ev b = .own t (t, i) 1 (.acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) i)], .read .weak (.wait (.reached ((ℓ.env d t.1 t.2).peers))) w0⟩) ∨
         X.ev b = .own t (t, i) 3 (.acc ⟨[.bar t.1 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩)) := by
   have hx' := hx
@@ -658,11 +658,11 @@ theorem wait_pos (hx : (ℓ.prog d).Executes runs X)
 /-- **A thread of phased runs, stopped anywhere, arrives** at its warp's instance and at its CTA's barrier word, for
 each of its barriers, the latter with that barrier's index. -/
 theorem arrives_all (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) (t : Fin ℓ.nctas × Fin ℓ.nthreads) {m : Nat}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) (t : Fin ℓ.nctas × Fin ℓ.nthreads) {m : Nat}
     (hm : m < ((runs t).filter StepOut.isBar).length) :
     (∃ a r k u, X.ev a = .own t r k (.acc ⟨[.meet t.1 (t.2 / 32) m], .rmw .weak .rendezvousArrive none u⟩)) ∧
     ∃ a r k u, X.ev a = .own t r k (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) ∧ round runs X a = m := by
-  have hb := fun m ins u0 w0 u w => launch_bar (ℓ := ℓ) (d := d) t.1 t.2 m (site m) ins u0 w0 u w
+  have hb := fun m ins u0 w0 u w => launch_bar (ℓ := ℓ) (d := d) t.1 t.2 m (site t m) ins u0 w0 u w
   rw [← rnd_length] at hm
   obtain ⟨j, -, rr, hrr, hbar, rfl⟩ := bar_of_lt hm
   rcases (hph t).recs hb hrr with hd | ⟨ins, u0, w0, u, w, rfl⟩ | ⟨ins, rfl⟩
@@ -692,7 +692,7 @@ theorem peers_eq (c t : Nat) : (ℓ.env d c t).peers = min 32 (ℓ.nthreads - t 
 
 /-- Every location has its initial value. -/
 theorem init_exists (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) (l : Loc) :
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) (l : Loc) :
     ∃ w, X.ev w = .init l (ℓ.init d l) := by
   obtain ⟨name, -, hcov, hn, -⟩ := hx
   obtain ⟨e, he⟩ := hcov (.init l) (by simp [Prog.evAt])
@@ -726,7 +726,7 @@ theorem arrivals_ge {E' Th : Type} [Fintype Th] (P : Th → E' → Prop) (huniq 
 /-- A thread's access is named by its position: index 1 for a barrier record's first-stage arrival, else 0. -/
 theorem mem_pos {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((X.ev e).mapE name))
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
     {r : (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat} {k : Nat} {x : Ev Loc} (he : X.ev e = .own t r k x) (hm : X.IsMemOp e) :
     ∃ i rr, r = (t, i) ∧ (runs t)[i]? = some rr ∧ name e = .own t i k (if rr.isBar = true ∧ k = 0 then 1 else 0) := by
   obtain ⟨i, j, rr, rfl, hnm, hrr, hsh⟩ := own_shape hn hph he
@@ -742,7 +742,7 @@ theorem mem_pos {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
 /-- A thread's access off the barrier words: a data access, or its warp instance's arrival or wait. -/
 theorem mem_off {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     (hn : ∀ e, (ℓ.prog d).evAt runs (name e) = some ((X.ev e).mapE name))
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {e : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
     {r : (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat} {k : Nat} {x : Ev Loc} (he : X.ev e = .own t r k x) (hm : X.IsMemOp e)
     (hct : ∀ t : Fin ℓ.nctas × Fin ℓ.nthreads, X.cta t = t.1) (ho : X.OffWords (fun c => .bar c 0) e) :
     ∃ i, r = (t, i) ∧ ((k = 0 ∧ x.Data t.1) ∨
@@ -765,7 +765,7 @@ open Phased in
 /-- **No race** in an admitted execution of phased runs where two threads' data accesses of one byte, one a write,
 are atomic with each other or of one CTA and two rounds (`Rounds.no_race`). -/
 theorem no_race (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th))
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th))
     (hrule : ∀ a b t t' i i' x y, X.ev a = .own t (t, i) 0 x → X.ev b = .own t' (t', i') 0 y → t ≠ t' →
       x.Data t.1 → y.Data t'.1 → X.Overlap a b → (X.Writes a ∨ X.Writes b) →
       X.AtomicWith a b ∨ ((t.1 : Nat) = t'.1 ∧ rnd (runs t) i ≠ rnd (runs t') i')) : ¬X.Race := by
@@ -782,7 +782,7 @@ theorem no_race (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
     obtain ⟨i', rr', rfl, hrr', hnm'⟩ := mem_pos hn hph hb hmb
     have hc : ∀ {a b : E} {i i' k k' x y}, X.ev a = .own t (t, i) k x → X.ev b = .own t (t, i') k' y →
         (i < i' ∨ (i = i' ∧ k < k')) → X.Cause a b := fun ha hb hlt =>
-      h.base_cause (own_potc hx hph ha hb hlt).base (proxy_own ha) (proxy_own hb)
+      h.causalPo_cause (own_potc hx hph ha hb hlt) (proxy_own ha) (proxy_own hb)
     rcases Nat.lt_trichotomy i i' with hl | rfl | hl
     · exact .inl (hc ha hb (.inl hl))
     · rcases Nat.lt_trichotomy k k' with hk | rfl | hk
@@ -822,7 +822,7 @@ namespace Phased
 /-- **What touches a warp instance's word**: its initial value, a warp's meeting, or an object access of it alone,
 whose writes are arrivals. -/
 theorem word_ev (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {l : Loc}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {l : Loc}
     (hl : ∃ c w m, l = .meet c w m) {e : E} (he : X.In e l) :
     (∃ v, X.ev e = .init l v) ∨ (∃ t r k o ins, X.ev e = .own t r k (.meet l o ins)) ∨
       ∃ t r k a, X.ev e = .own t r k (.acc ⟨[l], a⟩) ∧ a.obj = true ∧
@@ -850,7 +850,7 @@ theorem word_ev (hx : (ℓ.prog d).Executes runs X)
 /-- **A warp instance's word is counted** (`Exec.Counted`): its initial value counts no arrival, and every other event
 at it is a lane's meeting, arrival or wait there. -/
 theorem counted (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {l : Loc}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {l : Loc}
     (hl : ∃ c w m, l = .meet c w m) : X.Counted l := by
   have hx' := hx
   obtain ⟨name, -, -, hn, -⟩ := hx'
@@ -878,7 +878,7 @@ theorem counted (hx : (ℓ.prog d).Executes runs X)
 
 /-- A word's reads return an arrival count (`Exec.Counted.rv_arrived`). -/
 theorem word_rv (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {l : Loc}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {l : Loc}
     (hl : ∃ c w m, l = .meet c w m) {b : E} (hb : X.Reads b) (hbi : ¬X.IsInit b) (hbl : X.In b l) :
     ∃ k, X.rv b = .arrived k := by
   classical
@@ -888,7 +888,7 @@ theorem word_rv (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
 
 /-- A write of a byte writes a number or leftover contents, never an object's state. -/
 theorem byte_wv (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {w : E} {l : Loc} {p : Option (Nat × Option Nat)}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {w : E} {l : Loc} {p : Option (Nat × Option Nat)}
     (hb : l.ByteAt p) (hw : X.Writes w) (hl : X.In w l) : (X.wv w).obj = false := by
   have hx' := hx
   obtain ⟨name, -, -, hn, -⟩ := hx'
@@ -912,7 +912,7 @@ theorem byte_wv (hx : (ℓ.prog d).Executes runs X)
 
 /-- A thread's write of a byte writes a number: a data event's store. -/
 theorem byte_num (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {w : E} {nm : String} {sh : Option (Nat × Option Nat)}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {w : E} {nm : String} {sh : Option (Nat × Option Nat)}
     {b : Nat} (hw : X.Writes w) (hi : ¬X.IsInit w) (hl : X.In w (.byte nm sh b)) : ∃ n, X.wv w = .num n := by
   have hx' := hx
   obtain ⟨name, -, -, hn, -⟩ := hx'
@@ -934,7 +934,7 @@ theorem byte_num (hx : (ℓ.prog d).Executes runs X)
 
 /-- A read of bytes returns a number (`Exec.Returns`: its sources write no object's state, `byte_wv`). -/
 theorem read_num (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {r : E} (hr : X.Reads r)
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {r : E} (hr : X.Reads r)
     (hb : ∀ l ∈ X.fp r, ∃ p, l.ByteAt p) : ∃ n, X.rv r = .num n := by
   refine (h.wf.rv_wf r hr).number fun w l hrf => ?_
   obtain ⟨hw, -, hwl, hrl⟩ := h.wf.rf_wf w l r hrf
@@ -948,7 +948,7 @@ open Phased in
 thread's shared bytes are its CTA's), no phase window (no mbarrier), no invalid access (`Exec.Invalid`: a byte holds
 a number, a word a count; no `.local` byte, `Ev.Data`), no Tensor Memory held. -/
 theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) :
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) :
     ¬X.OutsideLifetime ∧ ¬X.UnwaitedPhase ∧ ¬X.Invalid ∧ ¬X.Leak := by
   have hx' := hx
   obtain ⟨name, -, -, hn, -, -, -, hsp, hhome, -⟩ := hx'
@@ -1088,7 +1088,7 @@ def rank (runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc))
 a record of round `m` is of an earlier barrier record, of rank below `2m`, or the record's instance wait, of rank `2m`,
 before stage 2. -/
 theorem rank_lt (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {a b' : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {a b' : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
     {i k : Nat} {y : Ev Loc} (ha : X.ev a = .own t (t, i) k y) (hk : k ≤ 2) (hb' : X.blocks b') (hpo : X.po b' a) :
     rank runs X b' < 2 * rnd (runs t) i ∨ (rank runs X b' = 2 * rnd (runs t) i ∧ k = 2) := by
   have hx' := hx
@@ -1119,7 +1119,7 @@ instance, each of whose lanes arrives in the runs, or at its CTA's barrier word 
 each of whose threads arrives in the runs with that index; a wait of round `m` ranks `2m` at the instance, `2m + 1` at
 the barrier word (`rank`). -/
 theorem no_hang_at (hx : (ℓ.prog d).Executes runs X)
-    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) {D : E → Prop}
+    (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {D : E → Prop}
     (hall : ∀ b, X.WaitsAt D b → (∀ b', X.WaitsAt D b' → rank runs X b ≤ rank runs X b') →
       ∀ t, rank runs X b / 2 < ((runs t).filter StepOut.isBar).length) : ¬X.HangAt D := by
   classical
@@ -1204,13 +1204,14 @@ barriers, so below `M`; each thread whose events are all done has exited, making
 no lower rank, so at that round or a later one. -/
 theorem not_hangs {M : Nat} (hn : ∀ th, ((ℓ.prog d).env th).NoCancel)
     (hph : ∀ th rs s, Run ((ℓ.prog d).env th) ((ℓ.prog d).env th).start rs s →
-      PhasedUpTo (ℓ.env d th.1 th.2) th.1 site rs ∧ (rs.filter StepOut.isBar).length ≤ M ∧
-        (Exited ((ℓ.prog d).env th) s → Phased (ℓ.env d th.1 th.2) th.1 site M rs)) :
+      PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) rs ∧ (rs.filter StepOut.isBar).length ≤ M ∧
+        (Exited ((ℓ.prog d).env th) s → Phased (ℓ.env d th.1 th.2) th.1 (site th) M rs)) :
     ¬(ℓ.prog d).Hangs := by
   classical
-  rintro ⟨runs, -, E, X, D, hx, hh, hth⟩
+  rintro ⟨runs, -, E, X, D, _, hx, hh, hth⟩
+  replace hh := hh.whole
   choose s hs hex using hth
-  have hph' : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th) := fun th => (hph th _ _ (hs th)).1
+  have hph' : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th) := fun th => (hph th _ _ (hs th)).1
   -- a waiting event's round is below its thread's barriers
   have hlt : ∀ b t, X.blocks b → X.thOf b = some t → rank runs X b / 2 < ((runs t).filter StepOut.isBar).length := by
     intro b t hb hbt
@@ -1219,7 +1220,7 @@ theorem not_hangs {M : Nat} (hn : ∀ th, ((ℓ.prog d).env th).NoCancel)
     rw [rnd_length] at h
     rcases hbe with he | he <;> simp only [Exec.thOf, he, Option.some.injEq] at hbt <;> subst hbt <;>
       simp [rank, he] <;> omega
-  have hDt := hh.2.2.2.1
+  have hDt := hh.held
   refine no_hang_at hx hph' (fun b hb hmin t' => ?_) hh
   obtain ⟨t, r, k, y, hbe⟩ := hb.thread
   have hbt : X.thOf b = some t := by simp [Exec.thOf, hbe]
@@ -1247,7 +1248,7 @@ open Phased in
 /-- **A barrier's meeting reads its line's offers** under `Prog.Met` (`Prog.Met.all`): every meeting at instance
 `m`'s word, in phased runs stopped anywhere, offers line `site m` and barrier 0. The records met (`rs`) may extend the
 runs past failed lines, where every meeting at the word is within the runs (`hin`, `Prog.Stuck.prefix_meetings`). -/
-theorem sites {rs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)} (hmet : (ℓ.prog d).Met rs)
+theorem sites {site : Nat → Nat} {rs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)} (hmet : (ℓ.prog d).Met rs)
     (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 site (runs th)) (hpre : ∀ t, runs t <+: rs t)
     {th : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j : Nat} {l : Loc} {o : Offer} {ins : Offers}
     (hm : ownAt runs th i k j = some (.meet l o ins))

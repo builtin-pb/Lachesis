@@ -1,0 +1,21 @@
+name A tensor store across an edge at 24 bytes writes on to the next multiple of 16, over a word the tensor does not hold
+records T1720 (the edge rows that end at 408 and 424 bytes, 8 past a multiple of 16: elements of 1, 2, 4 and 8 bytes, unswizzled and 128-byte swizzled; the 1D store rows that end at 433 and 434); PTX S:4520-4527, S:4488-4489; hardware/index/tensor-maps.md:28
+status HW+ · B (every row that crosses such an edge, ptxas 12.9 and 13.3)
+note out holds a tensor of six words and two words of the program's own, all 88. The store's box is words 4 to 7. PTX says a copy "can detect and handle" the crossing and gives words 6 and 7 no element; the B300 wrote the box's last two words there. A model that drops them calls the two words kept. Here the store has no step (D-TE).
+note Simplification: a 24-byte 1D tensor and a 16-byte box for the record's 2D rows of 424 bytes and 64-byte boxes.
+expect allowed
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 out[8] = {88, 88, 88, 88, 88, 88, 88, 88};
+tensormap m = out .u32 dims {6} strides {} box {4} steps {1} swizzle none
+local .shared .align 128 .u32 s[4];
+thread 0 0
+  st.shared.v4.u32 [s], {1, 2, 3, 4};
+  fence.proxy.async.shared::cta;
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {4}], [s];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final out+16:4 = 1
+final out+24:4 = 3
+final out+28:4 = 4

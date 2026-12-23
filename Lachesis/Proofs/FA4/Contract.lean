@@ -20,9 +20,9 @@ realizability for the whole contract and the output bounds under further premise
 `FlashAttentionForwardSm100`, persistent static scheduler) guarantees, one field each, each citing the kernel lines
 that need it and what goes wrong without it. The block is no premise: `.reqntid 512, 1, 1` (K:fa4-1cta:27) and `Admits`
 fix it (`block_of`). Open: every grid size along `x`, every dynamic shared size from the kernel's footprint up, every
-sequence length (Q's and K's), head count, batch, head dimension and stride, every tensor size in the maps, the
-swizzle, the softmax scale (parameter 9) and the seven parameters the kernel never reads (2, 3, 10, 11, 13, 15, 17:
-`params_read`).
+sequence length (Q's and K's), head count, batch, head dimension (O's a multiple of 8) and stride, every tensor size in
+the maps, the swizzle, the softmax scale (parameter 9) and the seven parameters the kernel never reads (2, 3, 10, 11,
+13, 15, 17: `params_read`).
 -/
 
 namespace Lachesis.FA4
@@ -154,6 +154,11 @@ structure Forward (ℓ : KLaunch) (d : KDecoded) (blocks heads batches : Nat) : 
   no cross-tensor alias check, and admitting it is left to the output claim. -/
   output : ∀ o ∈ mapAt ℓ d 8, (∀ n, Reaches o n → (ℓ.allocLoc 1 n).isSome) ∧
     ∀ i ∈ [5, 6, 7], ∀ m ∈ mapAt ℓ d i, ∀ n, Reaches o n → ¬ Reaches m n
+  /-- O's rows end on 16 bytes: its columns, the values' head dimension, are a multiple of 8. A store across another end
+  has no step (`Tmap.endsWhole`, D-TE), **undefined** (K:fa4-1cta:251–267): the B300 writes on past the row. The host
+  refuses any other head dimension of two-byte values (`_validate_head_dims`, FlashAttention b038b4974f26's
+  `flash_attn/cute/interface.py:148`, its `alignment` `16 // v.element_size()`, :814). -/
+  columns : ∀ o ∈ mapAt ℓ d 8, ∀ a ∈ o.axes.head?, a.size % 8 = 0
   /-- A query block's first row, `256 ·` the block (`shl.b32 … 8`, K:fa4-1cta:237, :347, :5439), fits a signed word for
   every block below `blocks`. Past it the O store's row coordinate is negative, a copy with no step, **undefined**
   (K:fa4-1cta:251), and LSE's index negative, before its tensor (K:fa4-1cta:5445–5451). The host's blocks are
@@ -232,12 +237,8 @@ theorem of_decode {src : String} {α : Type} {f : KDecoded → α} {a : α} {d :
 S:49089–49091). -/
 theorem block_of_dirs {d : KDecoded} {ℓ : KLaunch}
     (hdirs : d.dirs = [.reqntid (512, 1, 1), .minnctapersm 1, .maxnreg 128]) (ha : ℓ.Admits d) :
-    ℓ.block = (512, 1, 1) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hc, -⟩ := ha
-  obtain ⟨hg, hb, -⟩ := checkLaunchDirectives_tiles _ _ _ hc
-  by_contra h
-  simp [-PTX.vol, hdirs, PTX.checkEntryDirectives, PTX.checkLaunchDirectives, hg.ne', hb.ne', h, List.forIn_cons] at hc
-  cases hc
+    ℓ.block = (512, 1, 1) :=
+  ha.launchable.2.2.2.2.2 (.reqntid (512, 1, 1)) (by simp [hdirs])
 
 /-- **The block is no premise**: `Admits` fixes it at 512 threads (`block_of_dirs`, at FA4's directives). -/
 theorem block_of {d : KDecoded} {ℓ : KLaunch} (hd : decodeKernelText text = .ok d) (ha : ℓ.Admits d) :

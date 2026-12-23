@@ -1,0 +1,12 @@
+name One thread stores a word at one address and loads it at another, both .sys: the old value
+records T1740, PTX S:7049-7061, S:7353-7354, S:7612-7626
+status HW+ (B300, on its own memory and a peer's, under traffic from other warps; never at one address)
+note So two .sys accesses at two addresses are not as if through one proxy when one thread makes both.
+expect allowed
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+thread 0 0
+  st.relaxed.sys.global.u32 [x], 1;
+  ld.relaxed.sys.global.u32 %r0, [y];
+reads 0 0

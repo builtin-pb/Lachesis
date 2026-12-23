@@ -1,0 +1,92 @@
+--- a/flashinfer/gemm/kernels/dense_blockscaled_gemm_sm100.py
++++ b/flashinfer/gemm/kernels/dense_blockscaled_gemm_sm100.py
+@@ -1082,11 +1082,29 @@
+                 #
+                 for k_block in cutlass.range(0, k_block_cnt, 1, unroll=1):
+                     # Wait for AB buffer empty, and with it for the stage's last loads
+-                    _wait_cluster(
+-                        storage.ab_empty_mbar_ptr.data_ptr() + ab_producer_state.index,
+-                        ab_producer_state.phase,
+-                        "acquire",
+-                    )
++                    # The stage's return, relayed: the leader CTA's loader hears its MMA warp's commit, orders the MMAs' reads
++                    # by a proxy fence in the CTA that issued them, and passes every return, the first pass's empty ones
++                    # too, to the follower's loader, whose phase therefore runs one behind.
++                    if is_leader_cta:
++                        _wait_cluster(
++                            storage.ab_empty_mbar_ptr.data_ptr() + ab_producer_state.index,
++                            ab_producer_state.phase,
++                            "acquire",
++                        )
++                        _ptx("fence.proxy.async.shared::cta;")
++                        with cute.arch.elect_one():
++                            _ptx(
++                                "{\n.reg .b32 a;\nmapa.shared::cluster.u32 a, $0, 1;\n"
++                                "mbarrier.arrive.release.cluster.shared::cluster.b64 _, [a], 1;\n}",
++                                cutlass.Int32((storage.ab_empty_mbar_ptr.data_ptr() + ab_producer_state.index).toint()),
++                            )
++                    else:
++                        _wait_cluster(
++                            storage.ab_empty_mbar_ptr.data_ptr() + ab_producer_state.index,
++                            ab_producer_state.phase ^ 1,
++                            "acquire",
++                        )
++                        _ptx("fence.proxy.async.shared::cluster;")
+                     if is_leader_cta:
+                         with cute.arch.elect_one():
+                             cute.arch.mbarrier_arrive_and_expect_tx(
+@@ -1167,7 +1185,31 @@
+             #
+             # Wait A/B buffer empty
+             #
+-            ab_pipeline.producer_tail(ab_producer_state)
++            for _ in cutlass.range_constexpr(self.num_ab_stage):
++                # The stage's return, relayed: the leader CTA's loader hears its MMA warp's commit, orders the MMAs' reads
++                # by a proxy fence in the CTA that issued them, and passes every return, the first pass's empty ones
++                # too, to the follower's loader, whose phase therefore runs one behind.
++                if is_leader_cta:
++                    _wait_cluster(
++                        storage.ab_empty_mbar_ptr.data_ptr() + ab_producer_state.index,
++                        ab_producer_state.phase,
++                        "acquire",
++                    )
++                    _ptx("fence.proxy.async.shared::cta;")
++                    with cute.arch.elect_one():
++                        _ptx(
++                            "{\n.reg .b32 a;\nmapa.shared::cluster.u32 a, $0, 1;\n"
++                            "mbarrier.arrive.release.cluster.shared::cluster.b64 _, [a], 1;\n}",
++                            cutlass.Int32((storage.ab_empty_mbar_ptr.data_ptr() + ab_producer_state.index).toint()),
++                        )
++                else:
++                    _wait_cluster(
++                        storage.ab_empty_mbar_ptr.data_ptr() + ab_producer_state.index,
++                        ab_producer_state.phase ^ 1,
++                        "acquire",
++                    )
++                    _ptx("fence.proxy.async.shared::cluster;")
++                ab_producer_state.advance()
+ 
+         #
+         # Specialized MMA warp
+@@ -1349,7 +1391,6 @@
+                         # commit: all of them to this CTA's, those into this CTA's shared memory to the follower's.
+                         ab_pipeline.consumer_wait(ab_consumer_state)
+                         _ptx("fence.release.cta;")
+-                        _ptx("fence.release.sync_restrict::shared::cta.cluster;")
+                         _tcgen05_after_wait()
+ 
+                         #  Copy SFA/SFB from smem to tmem
+@@ -1406,7 +1447,12 @@
+                             tiled_mma.set(tcgen05.Field.ACCUMULATE, True)
+ 
+                         # Async arrive AB buffer empty
+-                        ab_pipeline.consumer_release(ab_consumer_state)
++                        # (to this CTA's loader alone, which passes it on)
++                        with cute.arch.elect_one():
++                            _ptx(
++                                "tcgen05.commit.cta_group::2.mbarrier::arrive::one.b64 [$0];",
++                                cutlass.Int32((storage.ab_empty_mbar_ptr.data_ptr() + ab_consumer_state.index).toint()),
++                            )
+ 
+                     ab_consumer_state.advance()
+ 

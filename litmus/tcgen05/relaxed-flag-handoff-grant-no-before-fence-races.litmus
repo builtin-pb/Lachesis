@@ -1,0 +1,26 @@
+name Twin of relaxed-flag-handoff-grant-fences-other-warp-st-clean with no tcgen05 before-fence after the allocation: the relaxed flag alone hands the grant over
+records hardware/index/tcgen05-alloc.md (T1751, CO); PTX S:41254-41257 (the fences compose with morally strong ld/st "to establish an ordering between the tcgen05 operations across threads"), S:41261-41265, S:41126-41146 (tcgen05.alloc is a synchronous tcgen05 instruction)
+status PTX
+note Warp 0 and warp 4 reach the same Tensor Memory lanes (S:41648-41672); one thread of each runs (block 160). The allocation of all 512 columns can only be at address 0, so both use 0.
+note Bad (PTX): a relaxed store orders nothing before it, and without tcgen05.fence::before_thread_sync the fences compose with nothing (S:41254-41262), so the grant and the second warp's store are unordered (S:7116-7119).
+expect bad [race]
+block 160
+decl .global .u32 out;
+decl .global .u32 flag;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 512;
+  st.relaxed.cta.global.u32 [flag], 1;
+thread 0 128
+  mov.u32 %r0, 0;
+  L:
+  ld.relaxed.cta.global.u32 %r6, [flag];
+  setp.eq.u32 %p1, %r6, 0;
+  @%p1 bra L;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r1, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+  st.global.u32 [out], 1;
+final out = 1

@@ -58,7 +58,7 @@ private theorem defined_cell [DecidableEq L] {sh ds a o h} (hit : d ∈ ds)
 
 set_option maxHeartbeats 650000 in
 theorem written [DecidableEq L] {u} (hu : uses i = some u) (ht : Took e s i r s') (ok : s'.fault = false)
-    (hit : d ∈ writesOf i) : (s'.regs d).isSome := by
+    (hit : d ∈ Instr.dsts i) : (s'.regs d).isSome := by
   unfold uses at hu
   split at hu
   case' h_10 =>
@@ -67,7 +67,7 @@ theorem written [DecidableEq L] {u} (hu : uses i = some u) (ht : Took e s i r s'
     all_goals try split at he
     all_goals cases he
   case' h_4 fld => cases fld
-  all_goals simp only [writesOf,List.not_mem_nil,List.map_nil,List.mem_cons,or_false] at hit
+  all_goals simp only [Instr.dsts,List.not_mem_nil,List.map_nil,List.mem_cons,or_false] at hit
   all_goals try contradiction
   all_goals try exact parts hit ht
   all_goals try exact defined_load hit ht

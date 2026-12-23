@@ -1,0 +1,23 @@
+name A thread polls a flag, acquires with a fence and stores a word; its peer reads the word, releases with a fence and sets the flag if it read no store
+records PTX S:7219-7223, S:7569-7579 (causality)
+status PTX
+note The fences order the peer's load before the store, so the two do not race and the load never returns the store (S:7569-7579): the peer reads 0, sets the flag, and the poll ends. A store past the fence is not issued before the poll returns. A stall that counts it as done while the poll waits, the fence not performed, reports a hang no machine has.
+expect unseen
+program clean
+grid 2
+decl .global .u32 x = 0;
+decl .global .u32 y = 0;
+decl .global .u32 f = 0;
+thread 0 0
+  L:
+  ld.relaxed.gpu.global.u32 %r0, [f];
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra L;
+  fence.acquire.gpu;
+  st.global.u32 [x], 1;
+thread 1 0
+  ld.global.u32 %r0, [x];
+  fence.release.gpu;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 st.relaxed.gpu.global.u32 [f], 1;
+final x = 1

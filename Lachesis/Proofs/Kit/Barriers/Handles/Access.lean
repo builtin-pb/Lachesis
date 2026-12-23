@@ -56,7 +56,7 @@ theorem Evidence.give (atI : (runs t)[i]? = some r)
     let env := (ℓ.prog d).env t
     let st := (tape t).st i
     r.unit = [] ∧ (AccessOrLive r ((tape t).st (i+1)) →
-      GrantStages env st t.1 r a.columns (span v t.1 b)) := by
+      GrantStages env st t.1 r a.columns a.address (span v t.1 b)) := by
   obtain ⟨x,n,line⟩ := A.lines.issue
   rw [←pc] at line
   have small := (List.getElem?_eq_some_iff.mp atI).1
@@ -110,7 +110,7 @@ theorem for_block {c'} (left : l ∈ span v c b) (right : l ∈ span v c' b) : c
 
 omit A in
 private theorem only_store {x : Access Loc Empty .thread}
-    (stages : GrantStages ((ℓ.prog d).env t) ((tape t).st i) t.1 r a.columns (span v t.1 b))
+    (stages : GrantStages ((ℓ.prog d).env t) ((tape t).st i) t.1 r a.columns a.address (span v t.1 b))
     (own : (r.own[k]?).bind (·[j]?) = some (.acc x))
     (hl : l ∈ span v c b) (mem : l ∈ x.fp) :
     ((ℓ.prog d).env t).leads ∧ k = 4 ∧ ∃ m, x = ⟨span v t.1 b,.write .weak m⟩ := by

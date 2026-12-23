@@ -85,7 +85,7 @@ read, grant of the cells and store of the address), the fill word's load, the bl
 wait), the output pointer's load, the output store, the before-fence; the second `bar.sync 0` (meeting 4), the
 after-fence, the free (its rendezvous, meeting 5; lane 0's frees); the exit. -/
 def Shape0 (env : Env Reg Loc) (t i k j : Nat) (y : Ev Loc) : Prop :=
-  (i = 3 ∧ SyncEv env 0 3 32 0 k j y) ∨
+  (i = 3 ∧ SyncEv env 0 3 (Nat.pair 32 1160) 0 k j y) ∨
   (t = 0 ∧ i = 3 ∧ k = 2 ∧ j = 0 ∧ ∃ b v, y = .acc ⟨[.alloc 0], .rmw .weak (.alloc b 1) (some (.wait (.room 1))) v⟩) ∨
   (t = 0 ∧ i = 3 ∧ k = 3 ∧ j = 0 ∧ ∃ b cs u, env.span (32 * b) 128 32 = some cs ∧
     y = .acc ⟨cs, .rmw .weak (.alloc b 1) none u⟩) ∨
@@ -104,7 +104,7 @@ def Shape0 (env : Env Reg Loc) (t i k j : Nat) (y : Ev Loc) : Prop :=
   (i = 17 + o0 t ∧ k = 0 ∧ j = 0 ∧ y = .issue .tcLd) ∨
   (i = 17 + o0 t ∧ ∃ a, SyncEv env 2 18 a 1 k j y) ∨
   (i = 18 + o0 t ∧ SyncEv env 3 19 0 0 k j y) ∨
-  (i = 18 + o0 t ∧ k = 2 ∧ j = 0 ∧ y = .asyncWait .tcLd) ∨
+  (i = 18 + o0 t ∧ k = 2 ∧ j = 0 ∧ y = .asyncWait (.tc false)) ∨
   (i = 19 + o0 t ∧ k = 0 ∧ j = 0 ∧ ∃ vp, y = .acc ⟨p8, .read .weak .ret vp⟩) ∨
   (i = 23 + o0 t ∧ k = 0 ∧ j = 0 ∧ ∃ np ls n, env.bytes (.sp .global) 4 4 ((np + t * 4) % 2 ^ 64) = some ls ∧
     y = .acc ⟨ls, .write .weak n⟩) ∨
@@ -123,7 +123,7 @@ def Shape1 (env : Env Reg Loc) (t i k j : Nat) (y : Ev Loc) : Prop :=
   (i = 3 ∧ BarEv env 0 13 k j y) ∨
   (i = 4 ∧ k = 0 ∧ j = 0 ∧ ∃ va, y = .acc ⟨ta4, .read .weak .ret va⟩) ∨
   (t = 32 ∧ i = 8 ∧ k = 0 ∧ j = 0 ∧ y = .fence .tcAfter) ∨
-  (t = 32 ∧ i = 15 ∧ k = 0 ∧ j = 0 ∧ ∃ a, y = .issue (.mma a (128, 8) [])) ∨
+  (t = 32 ∧ i = 15 ∧ k = 0 ∧ j = 0 ∧ ∃ a, y = .issue (.mma a (128, 8))) ∨
   (t = 32 ∧ i = 16 ∧ k = 0 ∧ j = 0 ∧ y = .issue .commit) ∨
   (i = 8 + o32 t ∧ BarEv env 1 41 k j y) ∨
   (i = 9 + o32 t ∧ k = 0 ∧ j = 0 ∧ y = .exit)
@@ -367,7 +367,7 @@ records (a meeting is passed where a record follows it, a failed meeting being a
 meeting, the run's last), through the output store, through its before-fence (`S27`), through the second `bar.sync 0`
 and its after-fence, through the free (or its failed meeting, the run's last). -/
 structure Upto0 (env : Env Reg Loc) (t N : Nat) (rs : List (StepOut Loc)) : Prop where
-  a4 : 4 ≤ N → (∃ rs0, A4 env t rs0 ∧ rs0 <+: rs) ∨ ∃ i, rs = [e, e, e, met1 env 0 3 32 i]
+  a4 : 4 ≤ N → (∃ rs0, A4 env t rs0 ∧ rs0 <+: rs) ∨ ∃ i, rs = [e, e, e, met1 env 0 3 (Nat.pair 32 1160) i]
   f14 : 12 + o0 t ≤ N → ∃ rs0, F14 env t rs0 ∧ rs0 <+: rs
   b15 : 14 + o0 t ≤ N → ∃ a rs0, B15 env t a rs0 ∧ rs0 <+: rs
   l19 : 18 + o0 t ≤ N → (∃ a m rs0, L19 env t a m rs0 ∧ rs0 <+: rs) ∨
@@ -531,7 +531,7 @@ theorem S27.upto_free_bad {env : Env Reg Loc} {t a : Nat} {rs0 : List (StepOut L
     fun _ => .inr ⟨a, rs0, i, u0, w0, u, w, i', h, rfl⟩⟩
 
 /-- A run stopped at the allocation's failed meeting. -/
-theorem Upto0.met4 {env : Env Reg Loc} {t : Nat} {i : Offers} : Upto0 env t 4 [e, e, e, met1 env 0 3 32 i] :=
+theorem Upto0.met4 {env : Env Reg Loc} {t : Nat} {i : Offers} : Upto0 env t 4 [e, e, e, met1 env 0 3 (Nat.pair 32 1160) i] :=
   ⟨fun _ => .inr ⟨i, rfl⟩, fun h => by unfold o0 at h; split_ifs at h <;> omega,
     fun h => by unfold o0 at h; split_ifs at h <;> omega, fun h => by unfold o0 at h; split_ifs at h <;> omega,
     fun h => by unfold o0 at h; split_ifs at h <;> omega, fun h => by unfold o0 at h; split_ifs at h <;> omega,
@@ -660,7 +660,7 @@ lane's `tcgen05.wait::ld` completion (record `18 + o0 t`) and before-fence (`24 
 (`26 + o0 t`). -/
 theorem run_has {env : Env Reg Loc} {t k : Nat} {s : TState Reg} {rs : List (StepOut Loc)} (hA : ann env t k s rs) :
     (t = 32 → 16 ≤ rs.length → (8, 0, 0, Ev.fence .tcAfter) ∈ positions rs) ∧
-    (t < 32 → 25 + o0 t ≤ rs.length → (18 + o0 t, 2, 0, Ev.asyncWait .tcLd) ∈ positions rs ∧
+    (t < 32 → 25 + o0 t ≤ rs.length → (18 + o0 t, 2, 0, Ev.asyncWait (.tc false)) ∈ positions rs ∧
       (24 + o0 t, 0, 0, Ev.fence .tcBefore) ∈ positions rs) ∧
     (t < 32 → 27 + o0 t ≤ rs.length → (26 + o0 t, 0, 0, Ev.fence .tcAfter) ∈ positions rs) := by
   refine ⟨fun h32 hl => ?_, fun ht hl => ?_, fun ht hl => ?_⟩
@@ -768,7 +768,7 @@ theorem mma_reads_at {t a : Nat} {rd : List (List Loc × AsyncOperand)}
     omega
   have htA : (xOf a).transA = false := by simp [xOf, IDesc.of, idesc, bits]
   have htB : (xOf a).transB = false := by simp [xOf, IDesc.of, idesc, bits]
-  simp only [Env.mmaReads, xOf_aTmem, show (xOf a).accumulate = false from rfl, show (xOf a).scales = none from rfl,
+  simp only [Env.mmaReads, MmaKind.filled (show (xOf a).kind.block = none from rfl), xOf_aTmem, show (xOf a).accumulate = false from rfl, show (xOf a).scales = none from rfl,
     show (xOf a).kind.k * (xOf a).kind.bits / 8 / (xOf a).kind.bytes = (xOf a).kind.k by simp [xOf, MmaKind.k, MmaKind.bits, MmaKind.bytes], List.append_nil, show (xOf a).a = desc from rfl,
     show (xOf a).b = desc from rfl, htA, htB, desc_of, Option.bind_some, Bool.false_eq_true, ↓reduceIte, Option.bind_eq_bind,
     Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, Option.map_eq_some_iff, mapM_own,
@@ -1545,21 +1545,21 @@ theorem init_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E
     obtain ⟨f, hf⟩ := hx.own_event (ownAt_of_mem ((run_has hs32).1 h32 (by omega)))
     have hsync := hbw.sync h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
     have hbase : X.BasePath i0 ic :=
-      .tail (.tail (.tail (.single (.inl hia0)) (.inr (.inl ⟨hsync, not_restrictedFence_acc ha0, not_restrictedFence_acc hbw'⟩)))
-        (.inl ⟨Prog.po_own hro hbw' hf (.inl (by norm_num)),
-          by simp [Exec.tcAfterFence, hf]⟩))
-        (.inl ⟨Prog.po_own hro hf hic (.inl (by norm_num)),
-          by simp [Exec.tcgen05, hf, hic, commit_issue hA hx hic h32, AsyncOp.tcgen05, AsyncOp.committed]⟩)
-    exact Copy.init_signal hi0 hb' rfl (fun l => (hbl l).symm) hbase
+      .tail (.tail (.tail (.single (hia0.edge)) (hsync.edge (not_restrictedFence_acc ha0) (not_restrictedFence_acc hbw')))
+        (CausalPo.edge (.of (Prog.po_own hro hbw' hf (.inl (by norm_num)))
+          (by simp [Exec.tcAfterFence, hf]) (Exec.allocator_read hbw'))))
+        (CausalPo.edge (.of (Prog.po_own hro hf hic (.inl (by norm_num)))
+          (by simp [Exec.tcgen05, hf, hic, commit_issue hA hx hic h32, AsyncOp.tcgen05, AsyncOp.committed]) (Exec.allocator_fence hf)))
+    exact Copy.init_signal hi0 hb' rfl hbase
 
 /-- **The grant is caused before the multiply's write of D**: lane 0's grant of the allocated cells (record 3), a
-synchronous `tcgen05` instruction, starts a path (`CarriedBy`) at its arrival at the first `bar.sync 0`, with which thread 32's wait there synchronizes (`BarWord.sync`); the wait
+synchronous `tcgen05` instruction, reaches its arrival (`BaseCause.of_allocator`) at the first `bar.sync 0`, with which thread 32's wait there synchronizes (`BarWord.sync`); the wait
 precedes thread 32's after-fence (record 8), which passes program order to the multiply's issue (record 15, `CausalPo`),
-whose write of D is the issue's access (`IssueEdge`); both generic (`proxy_tmem`). `rf_between`'s first side. -/
+whose write of D is the issue's access; both generic (`proxy_tmem`). `rf_between`'s first side. -/
 theorem grant_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {t0 : Th fill out} {b : Nat}
     {cs : List Loc} {u : Val} (hg : X.ev g = .own t0 (t0, 3) 3 (.acc ⟨cs, .rmw .weak (.alloc b 1) none u⟩))
     (h00 : (t0.2 : Nat) = 0) {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32) {j x : E} {a : Nat} {ds : List Loc}
-    {n : Nat} {lx : Loc} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
+    {n : Nat} {lx : Loc} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))))
     (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩) (hlx : lx ∈ ds) (hcell : ∃ c ln col, lx = .cell c ln col) :
     X.Cause g x := by
   classical
@@ -1577,26 +1577,26 @@ theorem grant_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E
   obtain ⟨f, hf⟩ := hx.own_event (ownAt_of_mem ((run_has hs32).1 h32 (by omega)))
   have hsync := hbw.sync h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
   have hbase : X.BasePath a0 j :=
-    .tail (.tail (.single (.inr (.inl ⟨hsync, not_restrictedFence_acc ha0, not_restrictedFence_acc hbw'⟩)))
-      (.inl ⟨Prog.po_own hro hbw' hf (.inl (by norm_num)),
-        by simp [Exec.tcAfterFence, hf]⟩))
-      (.inl ⟨Prog.po_own hro hf hj (.inl (by norm_num)),
-        by simp [Exec.tcgen05, hf, hj, AsyncOp.tcgen05, AsyncOp.committed]⟩)
+    .tail (.tail (.single (hsync.edge (not_restrictedFence_acc ha0) (not_restrictedFence_acc hbw')))
+      (CausalPo.edge (.of (Prog.po_own hro hbw' hf (.inl (by norm_num)))
+        (by simp [Exec.tcAfterFence, hf]) (Exec.allocator_read hbw'))))
+      (CausalPo.edge (.of (Prog.po_own hro hf hj (.inl (by norm_num)))
+        (by simp [Exec.tcgen05, hf, hj, AsyncOp.tcgen05, AsyncOp.committed]) (Exec.allocator_fence hf)))
   have htm : X.space lx = .tmem := by
     obtain ⟨c, ln, col, rfl⟩ := hcell
     rw [hx.space]
     rfl
-  exact .inl ⟨(fun he => by subst he; rw [hxw] at hg; cases hg),
-    .inl ⟨⟨a0, j, .single (.inr (.inr (.inr (.inr ⟨Prog.po_own hro hg ha0 (.inl (by norm_num)),
-        by simp [Exec.syncTc, Exec.tcgen05, Exec.asyncOp, hg]⟩)))),
-        .single (.inl ⟨Exec.obj_unit hxw, by simp [Exec.issueOf, hxw]⟩), .single hbase⟩,
-      (proxy_own hg).trans (proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) htm
-        (by simp [Exec.operand?, Exec.acc?, hxw, Op.operand?])).symm, .inl (proxy_own hg)⟩⟩
+  exact .inl (((BaseCause.of_allocator (Prog.po_own hro hg ha0 (.inl (by norm_num)))
+      (by simp [Exec.allocator, Exec.tcgen05, Exec.acc?, hg])).path
+        (hbase.trans (Exec.IssueEdge.base ⟨Exec.obj_unit hxw, by simp [Exec.issueOf, hxw]⟩))).one_proxy
+    (fun he => by subst he; rw [hxw] at hg; cases hg)
+    ((proxy_own hg).trans (proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) htm
+      (by simp [Exec.operand?, Exec.acc?, hxw, Op.operand?])).symm) (.inl (proxy_own hg)))
 
 /-- **A lane's read of a cell is caused before lane 0's free**: the read is reported by the lane's `tcgen05.wait::ld`
 (`ld_reports`), whose completion (record `18 + o0 t`) precedes its before-fence (record `24 + o0 t`) and its arrival
 at the second `bar.sync 0`; lane 0's wait there (for phase 1, `bar_at`) synchronizes with it (`BarWord.sync`) and
-precedes the free (record 28), a synchronous `tcgen05` instruction at the path's end (`EndEdge`; the after-fence
+precedes the free (record 28), an allocator's step (`BaseCause.to_allocator`; the after-fence
 between, record 27, passes nothing on, D-ORD); both generic (`proxy_tmem`). `rf_between`'s second side. -/
 theorem free_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th fill out} (ht : (t.2 : Nat) < 32)
     {i y : E} {v : Val} {ly : Loc} (hi : X.ev i = .own t (t, 17 + o0 t.2) 0 (.issue .tcLd))
@@ -1625,22 +1625,19 @@ theorem free_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
     (Exec.obj_unit hy) (Prog.po_own hro hi hsd (.inl (by omega))) hsd
   have hbase : X.BasePath sd bw :=
     .tail (.tail
-      (.single (.inl ⟨Prog.po_own hro hsd hbf' (.inl (by omega)),
-        by simp [Exec.tcgen05, hsd, hbf']⟩))
-      (.inl ⟨Prog.po_own hro hbf' ha2 (.inl (by omega)),
-        .inr (.inl (by simp [Exec.tcBeforeFence, hbf']))⟩))
-      (.inr (.inl ⟨hsync, not_restrictedFence_acc ha2, not_restrictedFence_acc hbw0⟩))
+      (.single (CausalPo.edge (.of (Prog.po_own hro hsd hbf' (.inl (by omega)))
+        (by simp [Exec.tcgen05, hsd, hbf']) (Exec.allocator_wait hsd))))
+      (CausalPo.edge (.of (Prog.po_own hro hbf' ha2 (.inl (by omega)))
+        (.inr (.inl (by simp [Exec.tcBeforeFence, hbf']))) (Exec.allocator_fence hbf'))))
+      (hsync.edge (not_restrictedFence_acc ha2) (not_restrictedFence_acc hbw0))
   have htm : X.space ly = .tmem := by
     obtain ⟨c, ln, col, rfl⟩ := hly
     rw [hx.space]
     rfl
-  exact .inl ⟨(fun he => by subst he; rw [hy] at hg; cases hg),
-    .inl ⟨⟨sd, bw, .single (.inl hrep), .single (.inr ⟨Prog.po_own hro hbw0 hg (.inl (by norm_num)),
-        by simp [Exec.syncTc, Exec.tcgen05, Exec.asyncOp, hg]⟩), .single hbase⟩,
-      (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm
-        (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?])).trans (proxy_own hg).symm,
-      .inl (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm
-        (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?]))⟩⟩
+  have hpy : X.proxy y = .generic := proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?])
+  exact ((hrep.reach.path hbase).to_allocator (Prog.po_own hro hbw0 hg (.inl (by norm_num)))
+    (by simp [Exec.allocator, Exec.tcgen05, hbw0]) (by simp [Exec.allocator, Exec.tcgen05, Exec.acc?, hg])).cause
+    (fun he => by subst he; rw [hy] at hg; cases hg) hpy (proxy_own hg)
 
 /-- **The multiply's unit writes once**: two writes of its unit are one event, its record's one write of D (`mmaR`), a
 unit event named by its body's index (`Prog.unit_name`). -/
@@ -1698,7 +1695,7 @@ it (`mb_rep_after_fence`). -/
 theorem handoff (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {t0 : Th fill out}
     (hi0 : X.ev i0 = .own t0 (t0, 12) 0 (.acc ⟨full8, .fresh c1⟩)) (h00 : (t0.2 : Nat) = 0)
     {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32) {j x ic sg : E} {a : Nat} {ds : List Loc} {n : Nat} {lx : Loc}
-    {v' : Val} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
+    {v' : Val} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))))
     (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩) (hlx : lx ∈ ds) (hcell : ∃ c ln col, lx = .cell c ln col)
     (hic : X.ev ic = .own t32 (t32, 16) 0 (.issue .commit)) (hsg : X.ev sg = .unit ic (.signal full8 (.mb 1 0) v'))
     {t : Th fill out} {q f i y : E} {w v : Val} {ly : Loc}
@@ -1759,7 +1756,7 @@ theorem handoff (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {
       hsb ((cta_full hA hx hfs fun ⟨_, _, h⟩ => by rw [hsg] at h; cases h).trans (cta_full hA hx hfb hbi).symm)
       (by rw [hpb]; simp [Exec.proxy, hsg, Access.signal, Op.operand?, Op.obj, Upd.obj]) (hfs.trans hfb.symm)
   · -- the commit reports the multiply
-    exact commit_reports (c := .mma a (128, 8) []) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
+    exact commit_reports (c := .mma a (128, 8)) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
       (Exec.obj_unit hxw) rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg
 
 /-- **A lane's read of a cell the multiply wrote reads that write** (`Exec.rf_between`): the write is caused before
@@ -1768,7 +1765,7 @@ caused after the read (`free_cause`), the multiply's unit writing once (`mma_wri
 theorem lane_rf (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {t0 : Th fill out}
     (hi0 : X.ev i0 = .own t0 (t0, 12) 0 (.acc ⟨full8, .fresh c1⟩)) (h00 : (t0.2 : Nat) = 0)
     {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32) {j x ic sg : E} {a : Nat} {ds : List Loc} {l : Loc} {n : Nat}
-    {v' : Val} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
+    {v' : Val} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))))
     (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩) (hl : l ∈ ds) (hcell : ∃ c ln col, l = .cell c ln col)
     (hic : X.ev ic = .own t32 (t32, 16) 0 (.issue .commit)) (hsg : X.ev sg = .unit ic (.signal full8 (.mb 1 0) v'))
     {t : Th fill out} (ht : (t.2 : Nat) < 32) {q f i y : E} {w v : Val}

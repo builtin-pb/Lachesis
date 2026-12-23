@@ -25,7 +25,7 @@ theorem Published.acc (h : Published f G u b isO i)
     (ha : Acc f G u q x b' isO k) (he : G.obj x = false) (hg : b'.g = b.g) (hp : b'.phase ≤ b.phase) :
     G.ReportedTo x i := by
   obtain ⟨p,_,hc,hr⟩ := h
-  obtain ⟨a,hi⟩ := ha.issue
+  have hi := ha.issue
   apply hr ha.point _ hi rfl he
   rcases lt_or_eq_of_le hp with h | h
   · exact Point.trans (Block.mul_before isO h) (hc k ha.piece)

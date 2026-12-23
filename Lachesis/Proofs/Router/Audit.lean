@@ -69,8 +69,8 @@ private theorem visible (hl : Live G D t i) :
   classical
   rcases a.done with ⟨ha,_⟩ | hh
   · exact ⟨_,G,a.he.upTo,ha,fun _ _ _ h _ => a.he.own_event h⟩
-  obtain ⟨H,hp,ha,_⟩ := hh.2.2.2.2.2.2
-  refine ⟨_,H,a.he.performs hh.2.1 hp,ha,?_⟩
+  obtain ⟨H,hp,ha,_⟩ := hh.2.2.2.2.2
+  refine ⟨_,H,a.he.performs (a.he.before hh) hp,ha,?_⟩
   intro j k x h hj
   obtain ⟨e,he⟩ := a.he.own_event h
   refine ⟨⟨e,Live.done a.he hh hl he ?_⟩,hp.own he⟩
@@ -82,8 +82,8 @@ theorem param (z : Tape ((ℓ.prog d).env t) (pre t)) (hl : Live G D t i)
     (hi : (pre t)[i]? = some r) :
     Warp.ParamOk (Warp.paramVal d ℓ) ((ℓ.prog d).env t) (z.st i) r := by
   obtain ⟨_,_,he,ha,cover⟩ := a.visible hl
-  obtain ⟨_,hpd,_,_,⟨_,_,_,_,hn,_⟩,_,_,_,hpw,_⟩ := Decoded.of a.hd
-  refine Warp.param_step hpd a.hc.admits hn hpw a.later he ha (a.get hi) (z.step hi) ?_
+  obtain ⟨_,_,_,_,⟨_,_,_,_,hn,_⟩,_,_,_,hpw,_⟩ := Decoded.of a.hd
+  refine Warp.param_step a.hc.admits hn hpw a.later he ha (a.get hi) (z.step hi) ?_
   exact fun _ _ _ _ _ _ _ _ _ _ h => cover _ _ _ h (.inr ⟨rfl,_,_,_,rfl⟩)
 
 theorem privateRead (hl : Live G D t i) {v : Val}
@@ -128,13 +128,12 @@ theorem gathered (hl : Live G D t (i+1))
     Gathered (wire (ℓ := ℓ) runs c w) w m := by
   obtain ⟨b,hb⟩ := a.he.own_event hw
   have hm : ℓ.nthreads % 32 = 0 := by rw [a.hc.nthreads]
-  have hpd := (Decoded.of a.hd).2.1
   unfold Gathered
   rcases a.done with ⟨ha,hD⟩ | hh
   · simpa only [wire_eq a.met ho] using
-      suppliers_full (P := Sent (wire (ℓ := ℓ) runs c w) w m) hpd hm a.later a.met a.he ha ho hb
+      suppliers_full (P := Sent (wire (ℓ := ℓ) runs c w) w m) hm a.later a.met a.he ha ho hb
         (fun u i k j o ins => hs u i k j o ins (fun e _ _ _ _ _ _ => hD e))
-  simpa only [wire_eq a.met ho] using suppliers_live hpd hm a.later a.met a.he hh ho hb
+  simpa only [wire_eq a.met ho] using suppliers_live hm a.later a.met a.he hh ho hb
     (Live.done a.he hh hl hb (.inl (Nat.lt_succ_self _))) hs
 
 /-- If a record of the lane's run already sent a valid operand, a disputed

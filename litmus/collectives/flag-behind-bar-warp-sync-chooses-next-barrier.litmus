@@ -1,0 +1,29 @@
+name A flag stored before bar.warp.sync chooses, in both lanes of a warp, the bar.warp.sync they meet at next
+records PTX S:26852-26863, S:7474-7477. D-UB. Found.
+status PTX
+note As flag-behind-bar-sync-chooses-next-barrier, with bar.warp.sync. PTX orders the accesses around it among the warp's threads, so both lanes read 1.
+note The model counts effects past a failed bar.warp.sync: PTX's sentence that no new access is requested before the barrier completes is only bar.sync's, two lines may meet at bar.warp.sync (S:26852-26854; the model faults, D-WARP), and ptxas deletes a converged one, so a store after it can come before a load that chooses it.
+expect forbidden departs D-UB
+program clean
+block 2
+decl .shared .u32 x;
+thread 0 0
+  S:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 st.shared.u32 [x], 1;
+  bar.warp.sync 0xffffffff;
+  ld.shared.u32 %r1, [x];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra L;
+  bar.warp.sync 0xffffffff;
+  @%p0 st.shared.u32 [x], 2;
+  bra E;
+  L:
+  bar.warp.sync 0xffffffff;
+  E:
+  exit;
+thread 0 1
+  bra S;
+reads 1 2
+values 0 1 2

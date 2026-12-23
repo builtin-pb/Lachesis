@@ -1,3 +1,4 @@
+import Proofs.Kit.Copy
 import Proofs.Kit.Barriers.Trace.Emission
 import Proofs.Kit.Warp.Transfer
 import Proofs.Kit.Warp.Count
@@ -275,7 +276,7 @@ theorem Tmap.load_credit {m : Tmap} {cs : List Int} {sh : Nat} {batch : List (Op
         List.map_const',List.sum_replicate_nat,ih,List.map_cons,List.prod_cons,Nat.mul_comm]
   unfold Tmap.bytes at copy
   simp only [Option.bind_eq_bind,Option.pure_def,Option.bind_eq_some_iff,Option.some.injEq] at copy
-  obtain ⟨a,ha,_,_,rfl⟩ := copy
+  obtain ⟨a,ha,_,_,_,_,rfl⟩ := copy
   refine ⟨a,ha,?_⟩
   simp only [List.length_flatMap,List.length_map,List.length_range,List.map_const',
     List.sum_replicate_nat,List.length_zipIdx]
@@ -291,10 +292,10 @@ def Credits {L : Type} (e : Env Nat L) (inp : Inputs) : Prop :=
 
 theorem Credits.load {L : Type} {e : Env Nat L} {s : State} {inp : Inputs}
     (h : Credits e inp) {src dst n cs batch} (size : inp.transferBytes src = some n)
-    (hit : e.copies s (.sp .shared) (.sp .global) dst src (e.tmap src) (.tile cs) = some batch) :
+    (hit : e.copies s (.sp .shared) (.sp .global) dst src (e.tmap src) (.tile [cs]) = some batch) :
     batch.length = n := by
   obtain ⟨m,hm,hn⟩ := h size
-  simp only [Env.copies,hm,ite_true,Option.bind_eq_bind,Option.bind_some,Option.bind_eq_some_iff] at hit
+  simp only [Env.copies_tile,hm,ite_true,Option.bind_eq_bind,Option.bind_some,Option.bind_eq_some_iff] at hit
   obtain ⟨_,_,_,_,_,_,h'⟩ := hit
   obtain ⟨x,hx,eq⟩ := Tmap.load_credit h'
   exact eq.trans (hn x hx)
@@ -380,9 +381,9 @@ theorem cancel {a mb}
     (by simp [other]) (by simp)
 
 theorem load {d a cs mb}
-    (ho : reports e inp s (.cpBulk (.sp .shared) (.sp .global) d a (.tile cs) (some mb) none false) = some ps)
+    (ho : reports e inp s (.cpBulk (.sp .shared) (.sp .global) d a (.tile [cs]) (some mb) none false) = some ps)
     (sz : Credits e inp)
-    (ht : Took e s (.cpBulk (.sp .shared) (.sp .global) d a (.tile cs) (some mb) none false) r s') :
+    (ht : Took e s (.cpBulk (.sp .shared) (.sp .global) d a (.tile [cs]) (some mb) none false) r s') :
     ∃ z v, Emits r place ps z v := by
   simp only [reports,uses,port,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Uses.observe,onAddress,
     List.getElem?_cons_succ,List.getElem?_cons_zero] at ho

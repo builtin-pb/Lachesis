@@ -1,0 +1,28 @@
+name A global store, fence.proxy.async and fence.release.sync_restrict::shared::cta, then a relaxed flag; the peer acquires the flag and bulk-copies the global bytes in: the proxy fence crosses the store, but the restricted release does not carry it, so the copy races it
+records PTX S:27046-27054, S:27078-27096
+status PTX
+note Bad (PTX): twin of fence-proxy-async-then-restricted-release-peer-bulk-read-not-stale with the data in .global: the release's effect "only applies to operations performed on objects in .shared::cta state space" (S:27050-27052), so nothing orders the store before the copy (S:7116-7119). Wrong reading separated: a path past the crossing that is the fence's own, which the release would carry whatever the store's space.
+expect bad [race]
+block 2
+decl .global .align 16 .u32 src[4];
+decl .global .u32 f;
+local .shared .align 16 .b8 stage[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.global.v4.u32 [src], {%r1, %r1, %r1, %r1};
+  fence.proxy.async;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [f], 1;
+thread 0 1
+  mbarrier.init.shared::cta.b64 [full], 1;
+  L:
+  ld.acquire.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [stage], [src], 16, [full];
+  LF:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LF;
+final stage = 0

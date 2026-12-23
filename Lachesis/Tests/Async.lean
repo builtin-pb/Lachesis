@@ -11,10 +11,12 @@ with its witness, a missing one means none found by a bounded search).
   bulk copy from shared memory to global completes at its group's wait, so the issuer's later load reads it
   (`group_wait_sees_copy`), and without the wait the load races with the copy (`group_no_wait_races`). `wait_group 1`
   completes the older of two groups (`wait_one_first_group`) and not the newer (`wait_one_second_races`).
-  `wait_group.read` completes the copy's read, so a later store to the source is clean (`read_wait_source_reuse`), and not
-  its write (`read_wait_dest_races`). A reading that completes nothing fails the first and third; one that completes
+  `wait_group.read` completes the copy's read, so a later store to the source is clean behind a `fence.proxy.async`
+  (`read_wait_source_reuse`), and races without one (`read_wait_source_unfenced_races`), as the implicit proxy fence
+  follows the copy's completion (S:20841–20843), and not its write (`read_wait_dest_races`). A reading that completes nothing fails the first and third; one that completes
   every group fails `wait_one_second_races`; one that takes `.read` for the full wait fails `read_wait_dest_races`, one
-  that ignores it fails `read_wait_source_reuse`. A copy's size is its operand's value when it executes: a register
+  that ignores it fails `read_wait_source_reuse`, one that crosses proxies at it fails
+  `read_wait_source_unfenced_races`. A copy's size is its operand's value when it executes: a register
   holding 16 copies the 16 bytes (`register_size`), one holding 8 is undefined (`register_size_eight`, S:21219–21220);
   a reading that ignores a register size, or checks only an immediate one, fails one of them.
 * **Bulk copy directions** (`Instr.cpBulk`; S:21244–21285): a copy from `.shared::cta` into the executing CTA's own
@@ -80,8 +82,9 @@ def waitOneFirstGroup : String :=
 def waitOneSecondRaces : String :=
   "name wait_group 1 leaves the newest group pending: a load of the second copy's destination races\nstatus PTX S:23078-23082\nexpect bad\ndecl .global .align 16 .u32 g[4];\ndecl .global .align 16 .u32 h[4];\nlocal .shared .align 16 .u32 s[4];\nthread 0 0\n  mov.u32 %r0, 7;\n  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};\n  fence.proxy.async.shared::cta;\n  cp.async.bulk.global.shared::cta.bulk_group [g], [s], 16;\n  cp.async.bulk.commit_group;\n  cp.async.bulk.global.shared::cta.bulk_group [h], [s], 16;\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 1;\n  ld.global.u32 %r1, [h];\n"
 
-def readWaitSourceReuse : String :=
-  "name wait_group.read completes the copy's read: a later store to its source is ordered after it\nstatus PTX S:23095-23099\nexpect allowed\nprogram clean\ndecl .global .align 16 .u32 g[4];\nlocal .shared .align 16 .u32 s[4];\nthread 0 0\n  mov.u32 %r0, 7;\n  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};\n  fence.proxy.async.shared::cta;\n  cp.async.bulk.global.shared::cta.bulk_group [g], [s], 16;\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group.read 0;\n  st.shared.u32 [s], 1;\n"
+def readWaitSourceReuse (fence : String) : String :=
+  "name wait_group.read completes the copy's read: a later store to its source is ordered after it through a proxy fence\nstatus PTX S:23095-23099\nexpect allowed\ndecl .global .align 16 .u32 g[4];\nlocal .shared .align 16 .u32 s[4];\nthread 0 0\n  mov.u32 %r0, 7;\n  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};\n  fence.proxy.async.shared::cta;\n  cp.async.bulk.global.shared::cta.bulk_group [g], [s], 16;\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group.read 0;\n" ++
+  fence ++ "  st.shared.u32 [s], 1;\n"
 
 def readWaitDestRaces : String :=
   "name wait_group.read does not complete the copy's write: a load of its destination races\nstatus PTX S:23095-23099\nexpect bad\ndecl .global .align 16 .u32 g[4];\nlocal .shared .align 16 .u32 s[4];\nthread 0 0\n  mov.u32 %r0, 7;\n  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};\n  fence.proxy.async.shared::cta;\n  cp.async.bulk.global.shared::cta.bulk_group [g], [s], 16;\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group.read 0;\n  ld.global.u32 %r1, [g];\n"
@@ -178,7 +181,10 @@ theorem wait_one_first_group : summary waitOneFirstGroup = some ([], false) := b
 
 theorem wait_one_second_races : summary waitOneSecondRaces = some (["race"], true) := by native_decide
 
-theorem read_wait_source_reuse : summary readWaitSourceReuse = some ([], true) := by native_decide
+theorem read_wait_source_reuse : summary (readWaitSourceReuse "  fence.proxy.async.shared::cta;\n") = some ([], true) := by
+  native_decide
+
+theorem read_wait_source_unfenced_races : summary (readWaitSourceReuse "") = some (["race"], true) := by native_decide
 
 theorem read_wait_dest_races : summary readWaitDestRaces = some (["race"], true) := by native_decide
 
@@ -247,6 +253,7 @@ theorem cp_arrive_inc_not_after_store : summary cpArriveIncNotAfterStore = some 
 #print axioms wait_one_first_group
 #print axioms wait_one_second_races
 #print axioms read_wait_source_reuse
+#print axioms read_wait_source_unfenced_races
 #print axioms read_wait_dest_races
 #print axioms register_size
 #print axioms register_size_eight

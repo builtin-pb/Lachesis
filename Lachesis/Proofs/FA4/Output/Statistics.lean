@@ -81,7 +81,7 @@ theorem Invariant.statistics_at (h : Invariant b f G x s) (H : History d f G) (h
     obtain ⟨_,_,he,-,-,keep⟩ := x.next hj
     rw [Softmax.location hp hi,hpi,pos] at he
     cases he.symm.trans hs
-    exact keep _ (by simp [Warp.writesOf])
+    exact keep _ (by simp [Instr.dsts])
   obtain ⟨_,_,hs⟩ := rowCalc.total
   obtain ⟨p,d₁,a,hp₁,he₁,hd₁,hu₁⟩ := exchange H hp hp' hc (hw false) (hl false) hi hpi
     (pos false) (pos' false) (hreg false) (AluOp.gives_f32_lt hs)

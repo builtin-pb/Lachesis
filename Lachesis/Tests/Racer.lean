@@ -22,7 +22,7 @@ set_option linter.unusedSectionVars false
 
 section Into
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 /-- An observation ends with a hop into a reader. -/
 theorem obs_last {x z : E} (h : G.Obs x z) : ∃ w l, G.rf w l z := by
@@ -175,12 +175,12 @@ set_option hygiene false in
 macro "by_ev" e:ident : tactic => `(tactic| (
   rcases ev_cases hn $e:ident with ⟨l, he⟩ | he | he | he | he | he | he | he | he))
 
-theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧ (∀ e, ¬G.IsRestrictedFence e) ∧
+theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧ (∀ e, G.tcAfterFence e = false) ∧
     ∀ e s, ¬G.Joins e s := by
-  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e ⟨t, r, k, c, he'⟩ => ?_, fun e s ⟨hu, _⟩ => ?_⟩
+  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e => ?_, fun e s ⟨hu, _⟩ => ?_⟩
   · by_ev e <;> rw [he] at he' <;> cases he'
   · by_ev e <;> rw [he] at he' <;> cases he'
-  · by_ev e <;> rw [he] at he' <;> cases he'
+  · by_ev e <;> simp [Exec.tcAfterFence, he]
   · by_ev e <;> simp [Exec.upd?, Exec.acc?, he] at hu
 
 /-- Thread 1's events: the racer and its exit, neither releasing, acquiring or reading. -/
@@ -205,7 +205,7 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e =
   have eb : G.ev b = .own 1 (1, 1) 0 (.acc ⟨x45, .write (.strong .relaxed .gpu) 0x8181⟩) := Prog.ev_own hn hb rfl
   have hba : ¬G.Cause b a := fun hc => by
     rcases cause_closed (fun e => ∃ r k x, G.ev e = .own 1 r k x) (fun _ _ ha h => po_thread ha h)
-      (fun x hx => (thread1_ev hn hx).1) hu hf hj h.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
+      (fun x hx => (thread1_ev hn hx).1) hu hf hrf hj h.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [ea] at he; simp at he
     · obtain ⟨r, l, hrf, -⟩ := obs_first ho
       obtain ⟨-, hrd, hin, hinr⟩ := h.rf_wf _ _ _ hrf
@@ -213,15 +213,12 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e =
   /- Every step of base causality into thread 1 starts in thread 1: program order stays in it, no synchronization
   ends in it (it acquires nothing), and no unit pipelines. -/
   have hab : ¬G.Cause a b := fun hc => by
-    have back : ∀ u y, G.BaseEdge u y → (∃ r k x, G.ev y = .own 1 r k x) → ∃ r k x, G.ev u = .own 1 r k x :=
+    have back : ∀ u y, G.Sync u y → (∃ r k x, G.ev y = .own 1 r k x) → ∃ r k x, G.ev u = .own 1 r k x :=
       fun u y hb hy => by
-        rcases hb with hp | ⟨⟨hs | ⟨w', r, -, -, ⟨-, hacq, -⟩⟩, -⟩, -⟩ | ⟨i, j, a, b, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
-        · exact po_into hy hp.1
+        rcases hb with ⟨hs | ⟨w', r, -, -, ⟨-, hacq, -⟩⟩, -⟩
         · obtain ⟨t, r, k, s, he⟩ := (h.sc_wf _ _ hs).2
           have := (thread1_ev hn hy).2.1; simp [Exec.acq, he, Exec.acc?] at this
         · rw [(thread1_ev hn hy).2.1] at hacq; cases hacq
-        · rw [unitOf_none hu] at hi; cases hi
-        · rw [unitOf_none hu] at hi; cases hi
     rcases cause_into (fun e => ∃ r k x, G.ev e = .own 1 r k x) back (fun _ _ hp hy => po_into hy hp) hu hf hrf hj ⟨_, _, _, eb⟩ hc with
       ⟨r, k, x, he⟩ | ⟨z, ho, hz⟩
     · rw [ea] at he; simp at he
@@ -233,11 +230,11 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsV v w) n).isSome → ∃ e, name e =
   refine ⟨.x 4, a, b, by simp [Exec.Writes, Exec.acc?, ea, Op.writes],
     .inr (by simp [Exec.Writes, Exec.acc?, eb, Op.writes]), not_init_own ea, not_init_own eb,
     by simp [Exec.In, Exec.fp, Ev.fp, ea, x8, List.finRange], by simp [Exec.In, Exec.fp, Ev.fp, eb, x45],
-    ?_, ?_, hab, hba⟩
+    ?_, ?_, hab, hba, fun h => hs fun l => by simp only [Exec.In, h.2.2.1]⟩
   · rintro ⟨i, hi, -⟩; rw [unitOf_none hu] at hi; cases hi
   · rintro (hm | ⟨ho, -⟩)
     · exact hs (hm.2.2 (.inr (by simp [Exec.Writes, Exec.acc?, ea, Op.writes]))
-        (.inr (by simp [Exec.Writes, Exec.acc?, eb, Op.writes])))
+        (.inr (by simp [Exec.Writes, Exec.acc?, eb, Op.writes]))).1
     · simp [Exec.obj, ea, Op.obj, Exec.acc?] at ho
 
 end

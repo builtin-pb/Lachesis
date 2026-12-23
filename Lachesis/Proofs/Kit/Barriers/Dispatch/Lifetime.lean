@@ -108,7 +108,7 @@ private theorem Actual.unit {y : E} {l : Loc} (A : u.Issue j m i) (issued : G.is
     have completed : G.CompletedBy y A.a :=
       ⟨Exec.obj_unit wr,.inl ⟨⟨i,issued,A.signal⟩,Exec.obj_unit sig⟩⟩
     exact ⟨(H.byte mem).2.trans (congrArg Fin.val A.cta),
-      .inr (.single (.inl (.inr (.inr ⟨completed,by simp [Exec.Reads,Exec.acc?,wr,Op.reads]⟩))))⟩
+      .inr (.single (.inl (.inr (.inr (.inl ⟨completed,by simp [Exec.Reads,Exec.acc?,wr,Op.reads]⟩)))))⟩
   have mem : l ∈ LocalWord.fp u.region A.t.1 u.ready := by
     simpa only [Exec.In,Exec.fp,atY,Access.signal] using hit
   rw [ready,LocalWord.fp,ite_eq_left u.aligned] at mem

@@ -71,8 +71,8 @@ theorem tensor (ha : ℓ.Admits d) (H : Contract ℓ d) (heap : Tiles.HeapOnly d
     (maps : ∃ m ∈ mapAt ℓ d 8, FA4.Tile m)
     (get : (dst::src::cs).mapM (s.val ((ℓ.prog d).env t)) = some (ts.map (Term.eval (env ℓ z x))))
     (ok : assertion t.2.val yes label s.pc
-      (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) zs ts) :
-    let op := Instr.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false
+      (.cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false) zs ts) :
+    let op := Instr.cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false
     Can ((ℓ.prog d).env t) s op ∧ ∀ r u, Took ((ℓ.prog d).env t) s op r u →
       Sent ℓ d t yes z s.pc r := by
   simp only [assertion,Bool.and_eq_true,beq_iff_eq,List.any_eq_true] at ok
@@ -100,7 +100,8 @@ theorem tensor (ha : ℓ.Admits d) (H : Contract ℓ d) (heap : Tiles.HeapOnly d
       (256*query ℓ z+128*k) (head ℓ z) (batch ℓ z) (base k u)
   obtain ⟨ps,box⟩ := Option.isSome_iff_exists.mp total
   have nonneg : ∀ i ∈ tile ℓ z k u, 0 ≤ i := by simp [tile,FA4.outputCoords,add_nonneg]
-  obtain ⟨next,steps⟩ := Tiles.store (c := t.1) (t := t.2) heap mem fit space lookup valid.2.2 nonneg box
+  obtain ⟨next,steps⟩ := Tiles.store (c := t.1) (t := t.2) heap mem fit space lookup valid.2.2 (valid.unpadded good) nonneg
+    (valid.endsWhole good (H.columns m hm) u) box
     (valid.footprint box align)
     (fun a _ hit => (H.output m hm).1 a ⟨_,_,_,_,box,hit,rfl⟩) hs hd cs_ok
   exact ⟨next,fun r s taken => .tensor k u hk hu active site ⟨m,hm,ps,box,steps r s taken⟩⟩

@@ -44,11 +44,11 @@ structure Handoffs (D : Timeline ℓ B E) (c : Nat) (d : KDecoded) (f : Profile 
   write : ∀ {t p i e}, D.touch t p i e → G.Writes e → ∃ fp n, G.ev e = .unit i ⟨fp,.write .weak n⟩
   product : ∀ {t i e b o j}, D.acc t i e b o j →
     Engine f c t ∧ j < 8 ∧ At f G t (D.mul b o j) 0 i ∧
-    (∃ a, G.Issued e i (.mma (baseCol o (D.group b)) (128,128) a)) ∧
+    G.Issued e i (.mma (baseCol o (D.group b)) (128,128)) ∧
     (G.operand? e = none ∨ G.operand? e = some .acc)
   pack : ∀ {t i e b j col}, D.feed t i e b j col →
     Engine f c t ∧ j < 8 ∧ At f G t (D.mul b true j) 0 i ∧
-    G.Issued e i (.mma (baseCol true (D.group b)) (128,128) [64+128*D.group b+8*j]) ∧
+    G.Issued e i (.mma (baseCol true (D.group b)) (128,128)) ∧
     G.operand? e = some .tmem ∧ 64+128*D.group b+8*j ≤ col ∧ col < 64+128*D.group b+8*j+8
   transfer : ∀ {t i e b j op row col}, D.move t i e b j op row col →
     t.1.val = c ∧ t.2.val = 128 * (if op.output then 2 else D.group b) + row ∧
@@ -114,10 +114,10 @@ theorem earlier (h : D.acc t i e b isO j)
     (ha : D.acc t q x b' isO 0) (hw : G.Writes x) (hl : G.In x (.cell c row col))
     (hg : D.group b' = D.group b) (hp : D.mul b' isO 0 < D.mul b isO j) :
     D.Cover G e (.cell c row col) := by
-  obtain ⟨_,_,pi,⟨_,hi⟩,_⟩ := H.product h
-  obtain ⟨_,_,pq,⟨_,hq⟩,_⟩ := H.product ha
+  obtain ⟨_,_,pi,hi,_⟩ := H.product h
+  obtain ⟨_,_,pq,hq,_⟩ := H.product ha
   have hpo := pq.po H.events.upTo pi hp
-  refine ⟨_,_,_,_,hy,hw,hl,Exec.Pipe.toBase ⟨_,_,_,_,hq,hi,hpo,?_⟩⟩
+  refine ⟨_,_,_,_,hy,hw,hl,Exec.Pipe.toBase ⟨_,_,_,_,hq,hi,hpo,?_,nofun⟩⟩
   simp [pipes,ho,H.writes_none hy hw,hg]
 
 theorem covered (h : D.touch t p i e) (hl : G.In e (.cell c row col)) (hr : G.Reads e)
@@ -131,21 +131,21 @@ theorem covered (h : D.touch t p i e) (hl : G.In e (.cell c row col)) (hr : G.Re
 
 private theorem serial_pipe {a a' : AsyncOp} (hx : D.touch t p i e) (hy : D.touch t r q x)
     (hne : ¬G.SameUnit e x) (hi : G.Issued e i a) (hq : G.Issued x q a')
-    (hf : pipes (a,G.operand? e) (a',G.operand? x)) (hb : pipes (a',G.operand? x) (a,G.operand? e)) :
+    (na : a ≠ .tcCp true) (na' : a' ≠ .tcCp true) (hf : pipes (a,G.operand? e) (a',G.operand? x)) (hb : pipes (a',G.operand? x) (a,G.operand? e)) :
     G.BaseCause e x ∨ G.BaseCause x e := by
   rcases H.serial hx hy with rfl | hp | hp
   · exact (hne ⟨i,(H.edge hx).2,(H.edge hy).2⟩).elim
-  · exact .inl (Exec.Pipe.toBase ⟨i,q,a,a',hi,hq,hp,hf⟩)
-  · exact .inr (Exec.Pipe.toBase ⟨q,i,a',a,hq,hi,hp,hb⟩)
+  · exact .inl (Exec.Pipe.toBase ⟨i,q,a,a',hi,hq,hp,hf,(absurd · na)⟩)
+  · exact .inr (Exec.Pipe.toBase ⟨q,i,a',a,hq,hi,hp,hb,(absurd · na')⟩)
 
 private theorem accumulators (hx : D.touch t p i e) (hy : D.touch u r q x)
     (hne : ¬G.SameUnit e x) (hw : G.operand? e = none) (hg : D.group b = D.group b')
     (ha : D.acc t i e b isO j) (hb : D.acc u q x b' isO k) :
     G.BaseCause e x ∨ G.BaseCause x e := by
-  obtain ⟨en,_,_,⟨_,hi⟩,_⟩ := H.product ha
-  obtain ⟨en',_,_,⟨_,hq⟩,hop⟩ := H.product hb
+  obtain ⟨en,_,_,hi,_⟩ := H.product ha
+  obtain ⟨en',_,_,hq,hop⟩ := H.product hb
   obtain rfl := en.eq en'
-  apply serial_pipe H hx hy hne hi hq
+  apply serial_pipe H hx hy hne hi hq nofun nofun
   all_goals rcases hop with ho|ho <;> simp [pipes,hw,ho,hg]
 
 private theorem lanes (hx : D.touch t p i e) (hy : D.touch u r q x)
@@ -160,7 +160,7 @@ private theorem lanes (hx : D.touch t p i e) (hy : D.touch u r q x)
     split at ht
     · assumption
     · contradiction
-  apply serial_pipe H hx hy hne it iu
+  apply serial_pipe H hx hy hne it iu (by cases op <;> nofun) (by cases op' <;> nofun)
   all_goals rw [ht,hu,LaneOp.issue,LaneOp.issue,hwr]; cases op'.write <;> rfl
 
 private theorem acc_lane (hx : D.touch t p i e) (hy : D.touch u r q x) (hg : D.group b = D.group b')
@@ -176,11 +176,11 @@ private theorem acc_feed (hx : D.touch t p i e) (hy : D.touch u r q x)
     G.BaseCause e x ∨ G.BaseCause x e := by
   rcases le_or_gt (D.phase b) (D.phase b') with hn | hn
   · exact .inl (H.consume ha hb (H.edge hx).1 (H.edge hy).1 hg hn)
-  obtain ⟨en,_,pa,⟨_,hi⟩,_⟩ := H.product ha
+  obtain ⟨en,_,pa,hi,_⟩ := H.product ha
   obtain ⟨en',hj,pb,hu,ht,_⟩ := H.pack hb
   obtain rfl := en.eq en'
   have hp := pb.po H.events.upTo pa (H.pv_qk hj hg.symm hn)
-  exact .inr (Exec.Pipe.toBase ⟨_,_,_,_,hu,hi,hp,by rw [ht,hw]; rfl⟩)
+  exact .inr (Exec.Pipe.toBase ⟨_,_,_,_,hu,hi,hp,by rw [ht,hw]; rfl,nofun⟩)
 
 private theorem pack_feed (hx : D.touch t p i e) (hy : D.touch u r q x)
     (hg : D.group b = D.group b') (ha : D.move t i e b j .pack row col) (hb : D.feed u q x b' k col) :

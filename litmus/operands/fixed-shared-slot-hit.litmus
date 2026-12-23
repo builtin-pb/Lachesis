@@ -1,7 +1,7 @@
 name An address 2048 bytes past a shared variable names nothing
 records PTX S:3279-3288, S:4262-4270 (shared window and declared alignment)
 status Front-end projection, hardware untested
-note The source declares two four-byte variables. D-LAY (Front/Layout.lean, buildLayout) lays them out as the machines do, a at 0x400 and b at 0x404 (T1010, T1011), so a's address plus 2048 lies in no variable: an undefined access.
+note The source declares two four-byte variables. D-LAY (Front/Decode.lean, Vars.of) lays them out as the machines do, a at 0x400 and b at 0x404 (T1010, T1011), so a's address plus 2048 lies in no variable: an undefined access.
 note Kept from probe, where the decoder's slots lay 2048 bytes apart and the store reached b. That layout is gone; the file now keeps the fault.
 expect unseen
 local .shared .align 4 .u32 a;

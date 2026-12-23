@@ -62,7 +62,7 @@ theorem observe (fixed : FixedApprox φ x) (seg : Origin.Segment x i cs)
     rw [pc j hj,hns] at hr
     refine ⟨?_,?_⟩
     · intro m hm
-      simp only [result,hl,Option.map_some,Option.getD_some,Warp.writesOf,List.headD_cons,
+      simp only [result,hl,Option.map_some,Option.getD_some,Instr.dsts,List.headD_cons,
         Origin.gives_source,← Nat.add_assoc] at hm
       exact Option.some.inj (hm.symm.trans hr)
     · rw [← hpost] at hr

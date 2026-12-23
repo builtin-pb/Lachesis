@@ -1,0 +1,11 @@
+name Two warps of a CTA initialize one mbarrier with the same count, nothing ordering them: the inits race
+records PTX S:7116-7119 (race), S:28749-28750 (undefined: invalid)
+status PTX
+note mbarrier.init writes the object's state, not a number, so D-SAME, which excuses two writes of one number, does not apply: the two inits conflict, neither causality-ordered nor morally strong, a data race (S:7116-7119). Whichever runs second also initializes an initialized object, which is undefined (S:28749-28750). Twin of memory/same-value-stores-two-ctas-clean: it separates a reading of D-SAME that excuses any two equal writes.
+expect bad [race, invalid]
+block 64
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+thread 0 32
+  mbarrier.init.shared::cta.b64 [bar], 1;

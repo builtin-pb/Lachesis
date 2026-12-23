@@ -114,7 +114,7 @@ def shape (code : List Line) : Bool :=
     | (none,.dealloc (.reg r) _) => r == a.dst
     | _ => false) &&
   (code.zipIdx.all fun (z,p) =>
-    p ≤ a.read || a.free ≤ p || !(Warp.writesOf z.2).contains a.dst)
+    p ≤ a.read || a.free ≤ p || !(Instr.dsts z.2).contains a.dst)
 
 def sources : Instr Nat → Option (List (Src Nat))
   | .alloc x n => some [x,n]
@@ -171,7 +171,7 @@ structure Program (a : GrantSlot) (code : List Line) : Prop where
   value : ∃ x, code[a.read]? = some (none,.ld .weak (.sp .shared) 4 [a.dst] x)
   drop : code[a.permit]? = some (none,.relinquish)
   release : ∃ y, code[a.free]? = some (none,.dealloc (.reg a.dst) y)
-  preserved : ∀ {p g z}, code[p]? = some (g,z) → a.read < p → p < a.free → a.dst ∉ Warp.writesOf z
+  preserved : ∀ {p g z}, code[p]? = some (g,z) → a.read < p → p < a.free → a.dst ∉ Instr.dsts z
 
 variable {a : GrantSlot} {code : List Line}
 

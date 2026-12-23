@@ -19,7 +19,8 @@ private theorem mag_rz (neg : Bool) {n : Nat} {q : ℤ} (hn : 0 < n)
       (r : ℝ) * 2 ^ (L-23) ≤ (n : ℝ) * 2 ^ q ∧
       (∀ R : ℝ, n * 2 ^ q ≤ R →
         (2 ^ (-126:ℤ) ≤ R ∨ ∃ v : Nat, (n : ℝ) * 2 ^ q = v * 2 ^ (-149:ℤ)) →
-        (n : ℝ) * 2 ^ q - r * 2 ^ (L-23) ≤ R / 2^23) := by
+        (n : ℝ) * 2 ^ q - r * 2 ^ (L-23) ≤ R / 2^23) ∧
+      (∀ (m : Nat) (u : ℤ), m < 2^24 → -149 ≤ u → (n : ℝ) * 2 ^ q = m * 2 ^ u → (r : ℝ) * 2 ^ (L-23) = n * 2 ^ q) := by
   let e := (n.log2 : ℤ) + q
   let L := max e (-126)
   let k := q - L + 23
@@ -30,7 +31,7 @@ private theorem mag_rz (neg : Bool) {n : Nat} {q : ℤ} (hn : 0 < n)
     apply (zpow_lt_zpow_iff_right₀ (by norm_num : (1 : ℝ) < 2)).mp
     rw [show e = (n.log2 : ℤ)+q from rfl,zpow_add₀ two_ne_zero,zpow_natCast]
     exact (mul_le_mul_of_nonneg_right h₀ (by positivity)).trans_lt (by simpa using hsize)
-  refine ⟨L,r,le_max_right ..,max_le (by omega) (by decide),?_,?_,?_,?_,?_⟩
+  refine ⟨L,r,le_max_right ..,max_le (by omega) (by decide),?_,?_,?_,?_,?_,?_⟩
   · apply (Nat.floor_lt (by positivity)).mpr
     refine (mul_lt_mul_of_pos_right h₁ (by positivity : (0 : ℝ) < 2 ^ k)).trans_le ?_
     rw [← zpow_natCast,← zpow_add₀ two_ne_zero,Nat.cast_pow,Nat.cast_ofNat,← zpow_natCast]
@@ -91,6 +92,26 @@ private theorem mag_rz (neg : Bool) {n : Nat} {q : ℤ} (hn : 0 < n)
       refine le_trans (sub_le_iff_le_add'.mpr ht) ?_
       rw [zpow_sub₀ two_ne_zero,show (2:ℝ) ^ (23:ℤ) = 2^23 by norm_num]
       exact div_le_div_of_nonneg_right hl (by positivity)
+  · intro m u hm hu eq
+    have he₀ : (2 : ℝ) ^ e ≤ n * 2 ^ q := by
+      unfold e
+      rw [zpow_add₀ two_ne_zero,zpow_natCast]
+      exact mul_le_mul_of_nonneg_right h₀ (by positivity)
+    have low : L-23 ≤ u := by
+      have : (2:ℝ)^e < 2^(u+24) := by
+        refine he₀.trans_lt ?_
+        rw [eq,zpow_add₀ two_ne_zero,mul_comm]
+        exact mul_lt_mul_of_pos_left (by exact_mod_cast hm) (by positivity)
+      have := (zpow_lt_zpow_iff_right₀ (by norm_num : (1:ℝ)<2)).mp this
+      unfold L; omega
+    have hx : (n:ℝ) * 2 ^ k * 2 ^ (L-23) = n * 2 ^ q := by
+      rw [mul_assoc,← zpow_add₀ two_ne_zero,show k+(L-23) = q by unfold k; omega]
+    have whole : (n:ℝ) * 2 ^ k = (m * 2 ^ (u-(L-23)).toNat : Nat) := by
+      apply mul_right_cancel₀ (show (2 : ℝ) ^ (L-23) ≠ 0 by positivity)
+      rw [hx,eq,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,mul_assoc,← zpow_natCast,Int.toNat_of_nonneg (by omega),
+        ← zpow_add₀ two_ne_zero,sub_add_cancel]
+    have : (r:ℝ) = n * 2 ^ k := by unfold r; rw [whole,Nat.floor_natCast]
+    rw [this,hx]
 
 /-- Rounding toward zero loses at most one ulp at the given magnitude
 budget. A subnormal below the budget floor may instead be exact. -/
@@ -99,14 +120,15 @@ theorem roundD_error {s q : ℤ} (h : (s.natAbs : ℝ) * 2 ^ q < 2 ^ 127) :
       |((f32.ex false w).toRat : ℝ)| ≤ (s.natAbs : ℝ) * 2 ^ q ∧
       (∀ R : ℝ, s.natAbs * 2 ^ q ≤ R →
         (2 ^ (-126:ℤ) ≤ R ∨ ∃ v : Nat, (s.natAbs : ℝ) * 2 ^ q = v * 2 ^ (-149:ℤ)) →
-        |((f32.ex false w).toRat : ℝ) - s * 2 ^ q| ≤ R / 2^23) := by
+        |((f32.ex false w).toRat : ℝ) - s * 2 ^ q| ≤ R / 2^23) ∧
+      (∀ (m : Nat) (u : ℤ), m < 2^24 → -149 ≤ u → (s.natAbs : ℝ) * 2 ^ q = m * 2 ^ u → ((f32.ex false w).toRat : ℝ) = s * 2 ^ q) := by
   by_cases hs : s = 0
   · subst s
     refine ⟨0,rfl,rfl,?_⟩
     rw [show f32.ex false 0 = Ex.num false 0 1 (-149) from rfl]
     simp [Ex.toRat]
     intros; positivity
-  obtain ⟨L,r,hl,hu,hr,hn,hm,hv,ht⟩ := mag_rz (decide (s < 0)) (Int.natAbs_pos.mpr hs) h
+  obtain ⟨L,r,hl,hu,hr,hn,hm,hv,ht,hx⟩ := mag_rz (decide (s < 0)) (Int.natAbs_pos.mpr hs) h
   let b := ((L+126)*2^23 + r).toNat
   have hb : b ≤ f32.maxFin := by
     change b ≤ 2139095039
@@ -133,7 +155,7 @@ theorem roundD_error {s q : ℤ} (h : (s.natAbs : ℝ) * 2 ^ q < 2 ^ 127) :
       simp [this]
     · simp [a,neg,hb']
   rw [hw,abs_mul,ha',one_mul,abs_of_nonneg (by positivity : (0:ℝ) ≤ r * 2 ^ (L-23))]
-  refine ⟨hv,fun R hR hlat => ?_⟩
+  refine ⟨hv,fun R hR hlat => ?_,fun m u small low eq => by rw [he,hx m u small low eq]; ring⟩
   rw [he,mul_assoc a (s.natAbs : ℝ),← mul_sub,abs_mul,ha',one_mul,abs_sub_comm,
     abs_of_nonneg (sub_nonneg.mpr hv)]
   exact ht R hR hlat

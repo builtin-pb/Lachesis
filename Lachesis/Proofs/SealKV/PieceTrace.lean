@@ -264,7 +264,7 @@ theorem piece_route (hdec : decodeKernelText text = .ok d) {sh : Shape} (hc : Co
   exact ⟨hlen,hendpc,hf,hendbank,hpcs⟩
 
 theorem keeps_reg {u k r : Nat} (hlive : x.Live (u+k))
-    (hcode : ∀ j < k, ∃ z, (env ℓ d t).code[(x.st (u+j)).pc]? = some z ∧ r ∉ Warp.writesOf z.2) :
+    (hcode : ∀ j < k, ∃ z, (env ℓ d t).code[(x.st (u+j)).pc]? = some z ∧ r ∉ Instr.dsts z.2) :
     (x.st (u+k)).regs r = (x.st u).regs r := by
   induction k with
   | zero => rfl
@@ -279,7 +279,7 @@ theorem keeps_reg {u k r : Nat} (hlive : x.Live (u+k))
 private def unchanged (d : KDecoded) (site : Fin 5) : Bool :=
   let pcs := pieceRoute site true
   pcs.all fun pc => (d.body[pc]?).any fun z =>
-    [50,51,53,54,55,56].all fun r => !((Warp.writesOf z.2).contains r)
+    [50,51,53,54,55,56].all fun r => !((Instr.dsts z.2).contains r)
 
 private theorem frames_checked :
     (decodeKernelText text).toOption.any (fun d => (List.finRange 5).all (unchanged d)) = true := by
@@ -287,7 +287,7 @@ private theorem frames_checked :
 
 private theorem frame_at (hdec : decodeKernelText text = .ok d) :
     ∀ j (hj : j < (pieceRoute site true).length), ∀ r ∈ [50,51,53,54,55,56],
-      ∃ z, d.body[(pieceRoute site true)[j]'hj]? = some z ∧ r ∉ Warp.writesOf z.2 := by
+      ∃ z, d.body[(pieceRoute site true)[j]'hj]? = some z ∧ r ∉ Instr.dsts z.2 := by
   have h := frames_checked
   rw [hdec] at h
   have hc := List.all_eq_true.mp (show (List.finRange 5).all (unchanged d) = true from h) site (by simp)
@@ -326,11 +326,11 @@ private theorem keeps_before_core (hdec : decodeKernelText text = .ok d) {masked
   exact ⟨z,by rw [hs]; exact hz,hn⟩
 
 private theorem log_frame (hdec : decodeKernelText text = .ok d) :
-    ∀ j < 2, ∃ z, d.body[(piecePC site).2-20+j]? = some z ∧ lseReg site ∉ Warp.writesOf z.2 := by
+    ∀ j < 2, ∃ z, d.body[(piecePC site).2-20+j]? = some z ∧ lseReg site ∉ Instr.dsts z.2 := by
   have h : (decodeKernelText text).toOption.any (fun d =>
       (List.finRange 5).all fun site => (List.finRange 2).all fun j =>
         (d.body[(piecePC site).2-20+j.val]?).any
-          (fun z => !(Warp.writesOf z.2).contains (lseReg site))) = true := by native_decide
+          (fun z => !(Instr.dsts z.2).contains (lseReg site))) = true := by native_decide
   rw [hdec] at h
   change (List.finRange 5).all _ = true at h
   have ht := List.all_eq_true.mp h site (by simp)

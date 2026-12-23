@@ -25,17 +25,17 @@ runs, also under PDL, which FlashInfer's wrapper turns on by default.
 `routingMainKernel` (commit f0f9df2bc4, `trtllm_fused_moe_routing_deepseek.cu`),
 instantiated with `KernelParams<float, __nv_bfloat16, 256, 8, true>`: FP32 logits, BF16
 weights, at most 256 experts, at most 8 chosen, grouped. nvcc 13.3.73 compiled it with
-`-O3 -use_fast_math -arch=sm_100a`; the full flags and both hashes are in
+`-O3 -use_fast_math -fmad=false -arch=sm_100a`; the full flags and both hashes are in
 `kernels/index.json`. Only one thing was cut: the unrelated empty CUB
 `EmptyKernel` entry, so that the module has a single entry. All global declarations and
 every byte of the router entry are kept, and no instruction is edited. The front end
-decodes 691 instructions (`Decode`).
+decodes 692 instructions (`Decode`).
 
 There is one CTA of 256 threads per token, one thread per expert. Each thread loads its
-logit x and computes v = fma(t, ½, ½), where t = tanh.approx(x · ½), within 2⁻¹¹ of
+logit x and computes v = t · ½ + ½, where t = tanh.approx(x · ½), within 2⁻¹¹ of
 tanh(x · ½) relative (S:13540–13541). It then computes the
 biased score s = v + b, with b the expert's bias rounded to BF16 (0 when there is no
-bias). The `mul`, `fma` and `add` round to nearest and flush subnormals. The BF16
+bias). The `mul`s and `add`s round to nearest and flush subnormals. The BF16
 conversions do not flush, but the `add` flushes its inputs.
 
 Each warp is one group of 32 experts and sums its two best s. One warp picks the four best
@@ -110,7 +110,7 @@ arrays and no module global.
 **The functional claim.** Take any complete admitted execution and any token `c`. `Result`
 gives the following:
 * Each expert's sigmoid word v and biased score s. Both are the words that execution
-  published to shared memory. `Score` says that v = fma(z, ½, ½) for some 32-bit word z
+  published to shared memory. `Score` says that v = z · ½ + ½ for some 32-bit word z
   and that s = v + b, with b this expert's bias. The word z is not tied to the logit (see
   *Finite scores*).
 * The eight group sums the execution published, and the groups and expert ids that the
@@ -160,17 +160,9 @@ Suppose all 256 biased scores and all eight group sums are finite (`Result.ranki
   it runs; the front end reads `griddepcontrol` as no instruction. The pinned Python
   wrapper turns PDL on (byte 0 of the parameters) wherever the device supports it. Then
   the grids before this one may still run at launch, and
-  `griddepcontrol.launch_dependents` after each thread's last store (PTX line 957) lets
+  `griddepcontrol.launch_dependents` after each thread's last store (PTX line 958) lets
   the grids after it start early, so a default call is covered only if neither writes this
   grid's arrays until it ends.
-* *Unfused arithmetic.* The decode warns that ten floating-point operations have no
-  rounding modifier (eight `add.ftz.f32`, two `mul.ftz.f32`), and the model reads them as
-  unfused `.rn` (D-UNF, a premise of the model, open, T914). The one optimization PTX
-  names for such operations is fusing mul/add sequences (S:11663–11667 for `add`,
-  S:11893–11897 for `mul`). Here one product feeds `tanh.approx` and the other
-  `div.approx`, and neither feeds an add directly. So that fusion cannot apply, and the
-  reading is the text's stated default, round to nearest even. The text's broader "may be
-  optimized aggressively" names nothing else.
 * Both `bra.uni` are unguarded, so each is exactly `bra` (S:26346–26353).
 * *Shared layout* (D-LAY). Shared memory is laid out at the model's addresses, so the word
   just past the 256-word sigmoid array (PTX line 96) is the first word of the biased-score
@@ -239,7 +231,7 @@ theorem router :
 admits is safe and has a complete admitted execution. `claim_outputs` and `router` add what it writes and computes. -/
 theorem claim : KernelClaim text Contract := by
   obtain ⟨d,hd,hs,all⟩ := router
-  exact ⟨d,hd,⟨_,hs⟩,fun ℓ hc => ⟨(all ℓ hc).1,(all ℓ hc).2.2.1⟩⟩
+  exact ⟨d,hd,(Decoded.of hd).2.2.2.2.2.2.1.1,⟨_,hs⟩,fun ℓ hc => ⟨(all ℓ hc).1,(all ℓ hc).2.2.1⟩⟩
 
 /-- **The router's claim and what it writes and computes**: `claim`, and at every launch the contract admits, global
 writes only in the output arrays, and in every complete admitted execution a cleared histogram and each token's `Result`

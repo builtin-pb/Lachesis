@@ -1,0 +1,35 @@
+name A wait for two bits of a mask of which only one is ever set never returns
+records PTX S:26343-26353
+status PTX S:26343-26353
+note The twin of poll-mask-bits-clean: bit 4 is set where the loop waits for bits 2 and 3.
+expect bad [hang]
+grid 2
+block 2
+decl .global .u64 mask;
+decl .global .u32 x;
+decl .global .u32 y;
+decl .global .u32 out;
+thread 0 0
+  st.global.u32 [x], 1;
+  red.release.gpu.global.or.b64 [mask], 4;
+thread 0 1
+  st.global.u32 [y], 1;
+  red.release.gpu.global.or.b64 [mask], 16;
+thread 1 0
+  mov.u32 %r1, 0;
+  mov.u32 %r5, 1;
+  L:
+  ld.acquire.gpu.global.u64 %rd2, [mask];
+  setp.ne.b32 %p2, %r1, 0;
+  selp.b64 %rd3, 0, 281474976710655, %p2;
+  xor.b64 %rd4, %rd2, %rd3;
+  shl.b32 %r2, %r5, 1;
+  shr.u64 %rd5, %rd4, %r2;
+  and.b64 %rd6, %rd5, 3;
+  setp.ne.b64 %p1, %rd6, 0;
+  @%p1 bra L;
+  ld.global.u32 %r6, [x];
+  ld.global.u32 %r7, [y];
+  add.u32 %r8, %r6, %r7;
+  st.global.u32 [out], %r8;
+final out = 2

@@ -120,7 +120,7 @@ theorem Move.before_feed (h : Move f G t i e b j .pack row col) (he : G.obj e = 
 theorem Move.before_qk (h : Move f G t i e b j op row col) (he : G.obj e = false)
     (hy : op.output = false) (ha : Acc f G u q x b' false k) (hg : b.g = b'.g) (hn : b.phase < b'.phase) :
     G.ReportedTo e q :=
-  h.give H he hy ha.engine ha.point (ha.issue.elim fun _ hi => Exec.tcgen05_of_asyncOp hi.2) rfl le_rfl
+  h.give H he hy ha.engine ha.point (Exec.tcgen05_of_asyncOp ha.issue.2) rfl le_rfl
     (Block.after_qk hg hn false) (fun _ _ => Block.after_qk hg hn true)
 
 theorem Acc.before_feed {idx : Nat} (h : Acc f G t i e b false j) (he : G.obj e = false)
@@ -131,7 +131,7 @@ theorem Acc.before_feed {idx : Nat} (h : Acc f G t i e b false j) (he : G.obj e 
   have hp := b'.after_mul (last := false) (j := k) (by simp)
   have ready := hs.give H ha.engine ha.point rfl le_rfl hp
   have notice := H.score hs h.engine ready.sent b'.wait_ready
-  obtain ⟨_,hi⟩ := h.issue
+  have hi := h.issue
   have hr := H.report notice hi rfl he h.point (Block.qk_commit h.piece hg hn)
   exact H.take ha.engine ha.point (Exec.tcgen05_of_asyncOp ha.issue.2) hp
     (H.forward hr ready b'.wait_ready)

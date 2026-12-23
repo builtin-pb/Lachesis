@@ -418,9 +418,9 @@ theorem safe : program.Safe := by
     · exact (prefix_progress h hx ha (hr.1 t0).choose_spec (List.prefix_refl _)).2 rfl
     · obtain ⟨_,_,_,_,pref⟩ := h.2
       exact pref.length_le.trans (by decide : 3 ≤ 8)
-  · rintro ⟨rs,hsched,E,G,D,hx,⟨_,_,_,blocked,⟨u,hu,hnd⟩,_⟩,hend⟩
+  · rintro ⟨rs,hsched,E,G,D,_,hx,⟨_,blocked,_,⟨u,hu,hnd⟩,_⟩,hend⟩
     have hr := Prog.Runs.of_post hsched hend
-    obtain ⟨b,⟨_,hb,_⟩,_⟩ := blocked u hu hnd
+    obtain ⟨b,⟨_,hb,_⟩,_⟩ := (((blocked.2 u hu).1 hnd).resolve_right (Exec.KeptBack.none u)).2
     rcases (layout hr).site hx b with ⟨_,he⟩|⟨t,i,v,he,_,hv⟩
     · simp [Exec.blocks,Exec.acc?,he] at hb
     cases hv <;> simp [Exec.blocks,Exec.acc?,he,Op.mapR,Op.blocks,ld,st,probe] at hb

@@ -1,9 +1,10 @@
 name A trap guarded by self-equality after a failed load into an initialized register
 records PTX S:5611-5614, S:7742-7745, S:26307-26312, S:46405. D82 and D-UB. No hardware run.
 status PTX
-note Both registers have been set on entry to the load. On x=1 its destination is also the address register. Past can erase that value. The failed comparison can leave the previous true p0 in place, skipping the negated trap.
-note The model finds it undefined: past the failed load, r0 may hold no value (Prog.Past, D-UB). The search never erases a register (SURFACE, D-UB), so it reports clean. Without the guard on the trap the program is safe.
+note If T0 loads 1, the load of s + 1 fails; its destination is also its address register. Every number equals itself, so %p0 is false and the trap is executed: T0 stores only if it loaded 0. ptxas 12.9 and 13.3 (sm_100a) make the trap unconditional there.
+note Past the failed load %r0 holds some number (Prog.Past, D-UB). A model that lets it hold none fails at the comparison, keeps the old %p0 and skips the trap.
 expect unseen
+program clean
 grid 2
 decl .global .u8 x;
 decl .global .u8 y;

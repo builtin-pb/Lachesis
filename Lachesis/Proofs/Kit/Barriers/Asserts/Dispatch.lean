@@ -74,7 +74,7 @@ theorem responding [DecidableEq Q] (h : Blocks s d ℓ name last) (ready : s.Evi
   · rintro x ds k rfl
     dsimp only
     rw [args]
-    exact parameter_prefix (tape := tape) (t := t) h.unpaired ha slots names clean sub hl he.upTo adm
+    exact parameter_prefix (tape := tape) (t := t) ha slots names clean sub hl he.upTo adm
       lt (fun _ _ ev => he.own_event ev) line onGuard _
   rintro lo hi src x y rfl found
   obtain rfl := pairs line

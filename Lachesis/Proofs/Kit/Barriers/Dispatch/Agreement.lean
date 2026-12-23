@@ -1,3 +1,4 @@
+import Proofs.Kit.Barriers.Dispatch.Stream
 import Proofs.Kit.Barriers.Dispatch.Streams
 
 /-!
@@ -87,11 +88,6 @@ describe a future exit without implying that it will happen.
 
 section
 
-structure Stream where
-  payload : Nat → Nat
-  extra : Nat
-  more : ∀ i, (payload i).testBit clcSuccess = true ↔ i < extra
-
 variable {E : Type} {ℓ : KLaunch} {d : KDecoded}
   {runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
   {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
@@ -115,40 +111,30 @@ theorem Responses.history (hx : (ℓ.prog d).ExecutesUpTo runs G) (ha : G.Admitt
     (j : Fin ℓ.nctas) : ∃ v, History G index j v := by
   classical
   obtain ⟨_,s⟩ := R.serial j
-  have select (m : Nat) : ∃ v : Nat, (v.testBit clcSuccess → ∃ i, G.Request index j.val m i) ∧
-      ∀ i t q k r, G.Request index j.val m i →
-        G.ev i = .own t q k (.issue (.tryCancel r)) → v = r := by
-    by_cases h : ∃ i, G.Request index j.val m i
-    · obtain ⟨i,hi⟩ := h
-      obtain ⟨t,q,k,r,ev,_⟩ := id hi
-      refine ⟨r,fun _ => ⟨i,hi⟩,?_⟩
-      intro a u p l v req hit
-      rw [s.unique req hi,ev] at hit
-      cases hit
-      rfl
-    exact ⟨0,by simp [clcSuccess],fun a _ _ _ _ req => (h ⟨a,req⟩).elim⟩
-  choose pay existsAt correct using select
-  let stop (m : Nat) := ¬(pay m).testBit clcSuccess = true
-  have upper : stop (ℓ.nctas+1) := by
-    intro ok
-    obtain ⟨i,req⟩ := existsAt _ ok
-    exact Nat.not_succ_le_self _ (R.limit _ _ _ req)
-  have ex : ∃ m, stop m := ⟨_,upper⟩
-  have threshold (i : Nat) : (pay i).testBit clcSuccess = true ↔ i < Nat.find ex := by
-    refine ⟨fun success => lt_of_not_ge fun le => ?_,fun h => by simpa [stop] using Nat.find_min ex h⟩
-    have fail := Nat.find_spec ex
-    unfold stop at fail
-    rcases le.eq_or_lt with eq | lt
-    · exact fail (eq.symm ▸ success)
-    obtain ⟨a,req⟩ := existsAt i success
-    obtain ⟨b,hb,⟨t,q,z,c,ev,yes⟩,_⟩ := s.previous ha req lt
-    rw [correct _ _ _ _ _ _ hb ev] at fail
+  let sent (m r : Nat) := ∃ i, G.Request index j.val m i ∧
+    ∃ t q k, G.ev i = .own t q k (.issue (.tryCancel r))
+  have same {m r v} (a : sent m r) (b : sent m v) : r = v := by
+    obtain ⟨_,h,_,_,_,ev⟩ := a
+    obtain ⟨_,h',_,_,_,ev'⟩ := b
+    rw [s.unique h h',ev'] at ev
+    cases ev
+    rfl
+  have prior {m n r} (a : sent n r) (lt : m < n) : ∃ w, sent m w ∧ w.testBit clcSuccess := by
+    obtain ⟨i,req,_⟩ := a
+    obtain ⟨x,h,⟨t,q,z,c,ev,yes⟩,_⟩ := s.previous ha req lt
+    refine ⟨z,⟨x,h,t,q,0,ev⟩,?_⟩
     obtain ⟨_,_,_,_,_,_,_,_,_,ans⟩ := hx
     rw [ans] at yes
     change clcAnswer (ℓ.clusters) z = some (some c) at yes
-    simp [clcAnswer,fail] at yes
-  exact ⟨⟨pay,Nat.find ex,threshold⟩,Nat.find_min' ex upper,fun h => existsAt _ ((threshold _).mpr h),
-    fun req ev => correct _ _ _ _ _ _ req ev⟩
+    by_contra fail
+    simp [clcAnswer,Bool.eq_false_iff.mpr fail] at yes
+  have bound (v) : ¬sent (ℓ.nctas+1) v :=
+    fun ⟨_,req,_⟩ => Nat.not_succ_le_self _ (R.limit _ _ _ req)
+  obtain ⟨v,cap,early,exactAt⟩ := Stream.recover sent _ same prior bound
+  refine ⟨v,cap,?_,fun req ev => (exactAt ⟨_,req,_,_,_,ev⟩).2⟩
+  intro i lt
+  obtain ⟨w,hw,_⟩ := early i lt
+  exact ⟨w,hw⟩
 
 end
 

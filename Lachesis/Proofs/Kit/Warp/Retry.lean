@@ -39,7 +39,7 @@ private theorem prior {c w n : Nat} {s : State} (hr : Run ((ℓ.prog d).env t) (
     hr h).2 m (Nat.zero_le _) hlt
 
 private theorem retry {state : Fin ℓ.nctas × Fin ℓ.nthreads → State}
-    (pd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
+    (hw : ℓ.nthreads % 32 = 0)
     (run : ∀ v, Run ((ℓ.prog d).env v) ((ℓ.prog d).env v).start (pre v) (state v))
     (eq : ∀ v, issued v = pre v ++ tail v) (later : ∀ v, Later ((ℓ.prog d).env v) (state v) (tail v))
     (endpoint : ∀ v, runs v = pre v → (tape v).st (runs v).length = state v)
@@ -127,7 +127,7 @@ private theorem retry {state : Fin ℓ.nctas × Fin ℓ.nthreads → State}
   rw [peers hw,env_meet] at wait
   obtain ⟨e,he⟩ := hx.own_event (t := t) (i := p) (k := 1) (j := 0) (by simpa [ownAt,hit] using wait)
   obtain ⟨cta,warp⟩ := (visit h').location hr
-  obtain ⟨_,_,_,_,⟨z,k,_,_,_,j,y,v',other⟩,_⟩ := joined pd hw hL hx.upTo (covered hx) ha he cta warp
+  obtain ⟨_,_,_,_,⟨z,k,_,_,_,j,y,v',other⟩,_⟩ := joined hw hL hx.upTo (covered hx) ha he cta warp
   obtain ⟨_,count',fault',attempt'⟩ := stop before'
   obtain ⟨r',hz,hkj⟩ := Option.bind_eq_some_iff.mp other
   have later' : (pre u).length ≤ z := by
@@ -154,7 +154,7 @@ private theorem retry {state : Fin ℓ.nctas × Fin ℓ.nthreads → State}
 /-- A supplier after a failure cannot come from a lane whose only live
 failure is at a final deallocation. Agreement and the fall-through proof
 are needed only on the chosen tapes of the meeting-closed cut. -/
-theorem ordinary_of_dealloc (pd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
+theorem ordinary_of_dealloc (hw : ℓ.nthreads % 32 = 0)
     (regular : ∀ {p g z}, d.body[p]? = some (g,z) → z.mask.isSome → C.line true d.body.length p g z)
     (paths : ∀ {runs issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
       {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
@@ -220,12 +220,12 @@ theorem ordinary_of_dealloc (pd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
       obtain ⟨k,j,o,ins,meet,err⟩ :=
         fault_cases hw hr regular (fun h h' => same h h') hi ((tape t).step hi) hf
       rcases err with ⟨g,a,n,u,i',k',j',o',v,hc,other,ne⟩ | ⟨k',j',sem,w,q,wt,missing,_⟩
-      · exact retry pd hw run eq post endpoint live hL hm hx ha hr small
+      · exact retry hw run eq post endpoint live hL hm hx ha hr small
           (fun _ _ _ _ _ _ h => closed _ _ _ _ _ _ _ _ _ _ _ _ _ meet h)
           retire meet other (fun h => (same meet h).1) hc (fun h => ne (congrArg (fun z => (Nat.unpair z).2) h))
           hn sup le lt hit active
       · obtain ⟨_,he⟩ := hx.own_event ((ownAt_prefix incl).1 wt)
-        have := instance_full pd hw hL hm hx.upTo (covered hx) ha ((ownAt_prefix incl).1 meet) he q
+        have := instance_full hw hL hm hx.upTo (covered hx) ha ((ownAt_prefix incl).1 meet) he q
         simp [missing] at this
 
 #print axioms ordinary_of_dealloc
@@ -233,7 +233,7 @@ theorem ordinary_of_dealloc (pd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
 /-- Reduce strict undefinedness to an ordinary failure when every live
 failure is at a final deallocation and every deallocation falls through to
 a silent exit. The cut only has to agree with the execution on parameters. -/
-theorem ordinary_of_inputs (pd : d.paired = false) (admits : ℓ.Admits d)
+theorem ordinary_of_inputs (admits : ℓ.Admits d)
     (nodup : (d.V.vars.map (·.name)).Nodup) (nowrite : d.body.all (fun gi => !writesParam gi.2) = true)
     (hw : ℓ.nthreads % 32 = 0) (cert : C.ok true true d.body d.sregs = true) (blk : Blk ℓ)
     (paths : ∀ rs, (ℓ.prog d).Runs rs → Inputs ℓ d rs →
@@ -245,9 +245,9 @@ theorem ordinary_of_inputs (pd : d.paired = false) (admits : ℓ.Admits d)
         ∀ y : State, y.pc = (x.st i).pc+1 → y.fault = false → y.regs = (x.st i).regs →
           ∀ tail, Later ((ℓ.prog d).env v) y tail → ∀ r ∈ tail, r = ⟨[],[]⟩ ∨ r = ⟨[[.exit]],[]⟩) :
     (ℓ.prog d).Undefined → (ℓ.prog d).OrdinaryFailure := by
-  refine ordinary_of_dealloc (C := C) pd hw (fun line _ => line_of_ok cert line) ?_
+  refine ordinary_of_dealloc (C := C) hw (fun line _ => line_of_ok cert line) ?_
   intro runs issued E G tape hr incl hL hx ha _ _ _ _
-  have hp : Inputs ℓ d runs := param_steps pd admits nodup nowrite incl hL hx ha
+  have hp : Inputs ℓ d runs := param_steps admits nodup nowrite incl hL hx ha
   obtain ⟨progress,retire⟩ := paths runs hr hp
   exact ⟨fun t => progress t (tape t),fun v => retire v (tape v),fun h h' => meet_sites cert blk hr hp h h'⟩
 

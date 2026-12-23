@@ -210,25 +210,16 @@ theorem grant_before {S : Nat → Prop} (h : WarpPoints d f S)
   refine ⟨⟨j,hj,he⟩,?_⟩
   intro p l q hq hp
   have hpo := hq.po hx.upTo (show At f G u (f.pos t i) k' a from ⟨_,_,hj,he,ha⟩) hp
-  obtain ⟨_,_,_,_,heq⟩ := hq
-  exact hx.upTo.done_before hh ⟨_,_,_,_,heq⟩ hpo hA
-    (.inl (by simp [Exec.Writes,Exec.acc?,ha,Op.mapR,Op.writes]))
-    (fun h => h.2 (by simp [Exec.Reads,Exec.acc?,ha,Op.mapR,Op.reads]))
+  exact hx.before hh _ _ hA hpo
 
-private theorem send_effect (hr : (ℓ.prog d).Runs runs)
-    (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D) (ht : Trace d f)
+private theorem send_effect (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D) (ht : Trace d f)
     {t p s a} (hl : Label f t p s) (he : s.elected) (ha : SendAt f G t p s a) (hD : D a) :
-    ∃ b, At f G t p 0 b ∧ D b ∧ G.Effect b ∧ ¬G.WriteOnly b := by
+    ∃ b, At f G t p 0 b ∧ D b := by
   cases s <;> try cases he
   all_goals first
     | (obtain ⟨b,hb,hi,_⟩ := ha
-       have hdone := hh.2.1 b a hD (.inr (.inl hi))
-       obtain ⟨c,hc⟩ := hx.issuer hr.1 _ _ hi
-       refine ⟨b,hb,hdone,.inr (.inr (.inl ⟨a,hi⟩)),fun h => ?_⟩
-       obtain ⟨i,x,_,_,hX⟩ := hb
-       cases x <;> simp [Exec.asyncOp,hX] at hc
-       exact absurd h.1 (by simp [Exec.Writes,Exec.acc?,hX]))
-    | (refine ⟨a,ha,hD,?_⟩
+       exact ⟨b,hb,hh.issuer hi hD⟩)
+    | (refine ⟨a,?_,hD⟩
        obtain ⟨i,x,hi,rfl,hx'⟩ := ha
        obtain ⟨i',j,r,he',hr',hstage⟩ := hx.upTo.own_at hx'
        cases he'
@@ -236,16 +227,14 @@ private theorem send_effect (hr : (ℓ.prog d).Runs runs)
        rw [hl.role] at hrec
        obtain ⟨v,rfl⟩ := hrec
        cases j <;> simp at hstage
-       subst x
-       exact ⟨.inl (by simp [Exec.Writes,Exec.acc?,hx',Op.mapR,Op.writes]),
-         fun h => h.2 (by simp [Exec.Reads,Exec.acc?,hx',Op.mapR,Op.reads])⟩)
+       exact ⟨i,x,hi,rfl,hx'⟩)
 
 theorem elected_prior (h : ProgressPoints d f)
     (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     (hr : (ℓ.prog d).Runs runs) (hP : Inputs ℓ d runs)
     (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D) (ht : Trace d f) : ElectedPrior f G D := by
   intro t u p q s b m a hl he ha hD hu hw hqp hlq
-  obtain ⟨z,hz,hZ,hEff,hnw⟩ := send_effect hr hx hh ht hl he ha hD
+  obtain ⟨z,hz,hZ⟩ := send_effect hx hh ht hl he ha hD
   obtain ⟨j,hj,hpos⟩ := hz.reached
   obtain ⟨i,hij,hqe,hel⟩ := preceding h hd ht hl he hlq hu hw hqp hj hpos
   have hi := lt_trans hij hj
@@ -258,7 +247,7 @@ theorem elected_prior (h : ProgressPoints d f)
     rfl
   obtain ⟨y,hy⟩ := hx.own_event ho
   have hy' : At f G t (f.pos t i) 1 y := ⟨_,_,hi,rfl,hy⟩
-  have hY := hx.upTo.done_before hh ⟨_,_,_,_,hy⟩ (hy'.po hx.upTo hz hep) hZ hEff hnw
+  have hY := hx.before hh _ _ hZ (hy'.po hx.upTo hz hep)
   obtain ⟨hrp,hall⟩ := (h.required hd).grant_before hd hc hr hP hx hh hy hY ⟨hmeet,hopt⟩ hu hw
   obtain ⟨i',r',hri',hp',hrec'⟩ := ht.record (prior_reached (ht.prior hlq.role) hrp hqe) hlq
   obtain ⟨v,w,rfl⟩ := hrec'

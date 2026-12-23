@@ -19,10 +19,10 @@ variable {ℓ : KLaunch} {d : KDecoded} {y : Challenge ℓ d}
   {pc m k δ n x x' addr : Nat} {b : Regs} {a : Src Reg}
 
 theorem indexStored (h : Point y pc m 14 δ b)
-    (hc : instruction pc = (none,.ld .weak (.sp .local) 4 [397] a)) (ha : operand y b a = some addr)
-    (hp : pc < 691) (hb : pc + δ ≤ 800) (p : Nat) (h8 : p < 8) (haddr : addr = 524288+4*p) :
+    (hc : instruction pc = (none,.ld .weak (.sp .local) 4 [398] a)) (ha : operand y b a = some addr)
+    (hp : pc < 692) (hb : pc + δ ≤ 800) (p : Nat) (h8 : p < 8) (haddr : addr = 524288+4*p) :
     ∃ v, (v ≤ 287 ∧ Stored y.rs y.rs.length (localWord y.t p) v) ∧
-      Point y (pc+1) m 14 δ ((397,v)::b) := by
+      Point y (pc+1) m 14 δ ((398,v)::b) := by
   subst addr
   apply h.loadWith hc ha hp hb (local_bytes y.decoded y.t h8)
   intro i w v hact ht _ _ _ hi hload
@@ -44,7 +44,7 @@ private theorem paramValue {ds : List Reg} {s : State} {r : StepOut Loc} {j v : 
 
 theorem arg (h : Point y pc m k δ b)
     (hc : instruction pc = (none,.ld .weak (.sp .param) n [x] a)) (ha : operand y b a = some addr)
-    (hp : pc < 691) (hb : pc + δ ≤ 800) (off : Nat) (haddr : addr = 262144+off)
+    (hp : pc < 692) (hb : pc + δ ≤ 800) (off : Nat) (haddr : addr = 262144+off)
     (hn : 0 < n) (hal : 8%n = 0) (hoff : off%n = 0) (hend : off+n ≤ 224) :
     Point y (pc+1) m k δ ((x,(ℓ.arg 0).field off n)::b) := by
   subst addr
@@ -66,7 +66,7 @@ theorem arg (h : Point y pc m k δ b)
 
 theorem arg2 (h : Point y pc m k δ b)
     (hc : instruction pc = (none,.ld .weak (.sp .param) 4 [x,x'] a)) (ha : operand y b a = some addr)
-    (hp : pc < 691) (hb : pc + δ ≤ 800) (off : Nat) (haddr : addr = 262144+off)
+    (hp : pc < 692) (hb : pc + δ ≤ 800) (off : Nat) (haddr : addr = 262144+off)
     (hoff : off%8 = 0) (hend : off+8 ≤ 224) :
     Point y (pc+1) m k δ ((x',(ℓ.arg 0).field (off+4) 4)::(x,(ℓ.arg 0).field off 4)::b) := by
   subst addr

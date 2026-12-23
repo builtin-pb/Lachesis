@@ -18,7 +18,7 @@ through `bar.sync` (`LemSync.bar_publish`). The copy's completion signal follows
 thread 0's init reaches its own issue in program order), a departure looser than PTX, which orders that signal after the
 copy's own accesses alone (S:7240–7244); it rests on tests of compiled code on one machine (T1407, T1418, T1462) and is
 provisional. Nor does the model ask for a proxy fence between the copy's write and the generic loads: a bulk copy's completion is followed by an implicit
-generic-async proxy fence (S:20841–20843, `Exec.Cross`'s bulk arm).
+generic-async proxy fence (S:20841–20843, `Exec.Surfaces`).
 
 **Proved:** `defined`, `output`, `bounded` (`Facts.lean`), `no_fault` (`Fault.lean`), `no_hang` and
 `safe` (`Ends.lean`), and realizability (`Realizable.of_safe`, from `safe`): for every launch `no_fault`

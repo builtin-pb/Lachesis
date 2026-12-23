@@ -591,7 +591,7 @@ theorem cross_line (t : Th fill out) {s : TState Reg}
     · obtain ⟨ht, hm, -, -, ⟨hf', -⟩ | ⟨-, i, hc, hrs⟩⟩ := hA0
       · simp [hf0] at hf'
       · have hw : (t0.2 : Nat) / 32 = 0 := by omega
-        exact ⟨[e, e, e], 3, 32, 0, i, hrs, by simpa [ArgOk] using hc, hm, by simp [offers, hw], by omega⟩
+        exact ⟨[e, e, e], 3, Nat.pair 32 1160, 0, i, hrs, by simpa [ArgOk] using hc, hm, by simp [offers, hw], by omega⟩
     · obtain ⟨hm, -, -, ⟨hf', -⟩ | ⟨-, rs0, i, -, hc, hrs⟩⟩ := hA0
       · simp [hf0] at hf'
       · refine ⟨rs0, 13, 0, m14 t0.2, i, hrs, hc, hm, ?_, ?_⟩ <;> unfold m14 <;> split_ifs with hw
@@ -843,7 +843,8 @@ theorem admits {d : KDecoded} (hd : decodeKernelText text = .ok d) {fill : Nat} 
   have hsg : sharedGeneric = 2 ^ 40 := rfl
   refine ⟨by simp [KLaunch.line], by simp [KLaunch.line], by simp [KLaunch.line, hD.params, params], fun q n h => ?_,
     fun A hA => ?_, fun k k' A A' hk hk' hne => ?_, fun A hA c' t' n h1 h2 => ?_, by simp [KLaunch.line],
-    by simp [KLaunch.line], KLaunch.single rfl hD.peers (by rw [hdirs]; rfl)⟩
+    by simp [KLaunch.line], KLaunch.single rfl hD.peers
+      (by rw [hdirs]; exact (by decide : PTX.Launchable [] false (1, 1, 1) (64, 1, 1) (1, 1, 1)))⟩
   · simp only [hD.params, params, KLaunch.line, List.zip_cons_cons, List.zip_nil_right, List.mem_cons,
       Prod.mk.injEq, List.not_mem_nil, or_false] at h
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> norm_num <;> omega

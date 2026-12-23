@@ -36,11 +36,11 @@ theorem allocate (fit : Fit P) {addr n mt v b u w w' pv blk g}
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
   obtain ⟨x,hx,k,hk,la,hl,y,ha,ld,hd,ss,hs,h⟩ := h
   obtain ⟨_,hop,_⟩ := tcStep_cases h
-  refine ⟨x,by simp [legal,hk],?_⟩
+  refine ⟨Nat.pair x y,by simp [legal,hk],?_⟩
   intro ins M
   apply posted false
   intro a z
-  simp only [duty,hk,Option.getD_some,Tail]
+  simp only [duty,Nat.unpair_pair,hk,Option.getD_some,Tail]
   split
   · rename_i lead
     refine ⟨limits hk,?_⟩
@@ -75,7 +75,7 @@ theorem allocate (fit : Fit P) {addr n mt v b u w w' pv blk g}
           obtain ⟨cs,hcs,both⟩ := fit.cells _ _ _ _ code j k hj
           obtain ⟨ds,hds⟩ := Option.isSome_iff_exists.mp (both p pair)
           have make (ins : Offers) (v v' u : Val) (f : v.fits j k) (f' : v'.fits j k) (w w' : Val) :
-              Response (P.env t) s (.alloc addr n) x ins false a z
+              Response (P.env t) s (.alloc addr n) (Nat.pair x y) ins false a z
                 ([[grantWord la j k v],[grantWord la' j k v'],mark (cs ++ ds) j k u,
                   test p.hand .eq 0,put p.hand (j+1),publish ld j] ++ [announce (P.env t) s w,last (P.env t) s w']) := by
             refine reply line (fullMask rfl) ((ins,a,z),v,j,u,w,w',v',false) (s' := some s) ?_ ?_ ?_

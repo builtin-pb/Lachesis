@@ -73,7 +73,7 @@ private theorem same_registers {s v s' v' : State} {r r' : StepOut Loc}
   by_cases load : ∃ sem k ds a, i = .ld sem (.sp .param) k ds a
   · obtain ⟨sem,k,ds,b,rfl⟩ := load
     intro x
-    by_cases wr : x ∈ writesOf (.ld sem (.sp .param) k ds b)
+    by_cases wr : x ∈ Instr.dsts (.ld sem (.sp .param) k ds b)
     · simp only [Cert.line,cv,ite_true,Bool.and_eq_true,List.all_eq_true] at hl
       have hx := hl.1.2 _ wr
       cases h : c.M x <;> simp [Cert.outM,h,maskLE,Agree] at hx ⊢

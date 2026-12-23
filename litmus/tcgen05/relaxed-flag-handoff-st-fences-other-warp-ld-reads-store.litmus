@@ -1,7 +1,7 @@
 name tcgen05 hand-off through a relaxed shared flag: warp 0's tcgen05.st, wait::st, before-fence and st.relaxed of the flag; warp 4's relaxed spin, after-fence and tcgen05.ld read the store
 records PTX S:41254-41257 (the fences compose with morally strong ld/st), S:41261-41265; twin of tcgen05/relaxed-handoff-st-fences-other-warp-ld-reads-store with a flag for the mbarrier
 status PTX
-note Warp 0 and warp 4 reach the same Tensor Memory lanes 0-31 (S:41648-41672); one thread of each runs (block 160), as the one-lane tcgen05 files do (Tools/Runner.lean). The allocation of all 512 columns can only be at address 0, so both use 0. barrier.sync 0 orders the flag's initial store and the grant before thread 128, and barrier.sync 1 the load before the free: the allocator's steps, synchronous tcgen05 events, are ordered with their thread's ordinary instructions at a causality path's ends (`Exec.syncTc`, `CarriedBy`, `EndEdge`).
+note Warp 0 and warp 4 reach the same Tensor Memory lanes 0-31 (S:41648-41672); one thread of each runs (block 160), as the one-lane tcgen05 files do (Tools/Runner.lean). The allocation of all 512 columns can only be at address 0, so both use 0. barrier.sync 0 orders the flag's initial store and the grant before thread 128, and barrier.sync 1 the load before the free: the allocator's steps are in program order with their thread's ordinary instructions too (`Exec.allocator`, `CausalPo`).
 note Program clean (PTX): the morally strong relaxed store and the spin's relaxed load (Instr.spin, a blocking read) are the execution-ordering instructions the fences compose with (S:41254-41257; Exec.TcSync). The flag is initialized before barrier.sync 0. The outcome: the load reads 5.
 expect allowed
 program clean

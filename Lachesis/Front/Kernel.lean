@@ -1,4 +1,4 @@
-import Model.Step
+import Model.Prog
 import Front.Decode
 
 /-!
@@ -33,7 +33,7 @@ structure KDecoded where
   /-- The code every thread runs. -/
   body : List (Guard Reg × Instr Reg)
   /-- The fixed special registers the body reads, indexed by their register numbers: the decode gives them the first
-  register slots, in order of use. They are among those a launch fixes (`Front.launched`), predefined and read-only
+  register slots, in order of use. They are among those a launch fixes (`PTX.launched`), predefined and read-only
   (S:46520–46522), and `threadEnv` gives them their initial values from the launch and the thread's place (`sregOf`,
   S:46588–47410). The front end reads special registers as sources (`Names.sreg`, `varying`). -/
   sregs : List PTX.SReg
@@ -43,16 +43,17 @@ structure KDecoded where
   place that window after the static `.shared` variables at every dynamic size (T1011), so the decode places the array
   there with no bytes of its own, and the launch gives it its bytes (`KDecoded.vars`). -/
   ext : Option String
-  /-- The entry directives the launch checks (`PTX.checkLaunchDirectives`). -/
+  /-- The entry directives a launch meets (`PTX.Launchable`). -/
   dirs : List PTX.EntryDir
   /-- Whether a statement names `.cta_group::2` (`needsPeers`): each CTA then needs its peer (S:41076–41077), so the
-  launch's clusters have an even number of CTAs (`checkCluster`, `KLaunch.Admits`). -/
+  launch's clusters have an even number of CTAs (`PTX.Launchable`). -/
   peers : Bool
   /-- Whether the kernel's `tcgen05` instructions are paired (`kernelGroup`, S:41557). Each CTA's step is then given its
   peer's Tensor Memory (`Env.pair`). -/
   paired : Bool
-  /-- What the body reads with a warning (`Warned`). A claim about `body` is about the program as so read, which ptxas
-  need not emit (D-UNF, at ptxas's default options: T914; D-UNI, where a guarded `bra.uni`'s guard diverges: T1286). -/
+  /-- What the body reads with a warning (`Warned`). A verdict about `body` is about the program as so read, which
+  ptxas need not emit (D-UNF, at ptxas's default options: T914; D-UNI, where a guarded `bra.uni`'s guard diverges:
+  T1286). `KernelClaim` admits no unmarked float operation (`unfused`). -/
   warned : Warned
 
 /-- The kernel's parameters, in declaration order: its `.param` variables. A parameter is an "addressable, read-only
@@ -68,18 +69,6 @@ def KDecoded.params (d : KDecoded) : List Var := d.V.vars.filter (·.space == .p
 long. -/
 def KDecoded.vars (d : KDecoded) (n : Nat) : Vars :=
   ⟨d.V.vars.map fun v => if v.space = .shared ∧ d.ext = some v.name then { v with size := n } else v⟩
-
-/-- **Checks a cluster shape** where a statement pairs CTAs if `peers` (`needsPeers`): a launch's (`KLaunch.Admits`), a
-kernel's least launch's (`decodeKernelText`) or a litmus file's (`readLitmus`). Not covered: a cluster of
-other than 1 to 32 CTAs, a rank being a bit of a CTA mask of at most 32 bits (S:45152–45154, `Env.rank`); PTX states
-no number for the most CTAs a cluster may hold (S:1690–1691). Refused: an odd number of CTAs where a statement needs a
-peer, the last rank having none (S:41076–41077; ptxas 13.3 accepts it). A pair is two ranks differing in the last bit
-(S:41076–41077), in whichever dimensions the cluster extends. -/
-def checkCluster (peers : Bool) (shape : Nat × Nat × Nat) : Except String Unit := do
-  if !(0 < PTX.vol shape && PTX.vol shape ≤ 32) then
-    throw "not covered: a cluster of no CTA or of more than 32 (a rank is a bit of a CTA mask, 32 bits at most, S:45152-45154; Env.rank)"
-  if peers && PTX.vol shape % 2 == 1 then
-    throw "refused: .cta_group::2 in a cluster of an odd number of CTAs, whose last rank has no peer (S:41076-41077)"
 
 /-! ## The launch -/
 
@@ -193,14 +182,12 @@ def prog (d : KDecoded) : Prog (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc R
     space := d.V.spaceOf, home := Loc.home, answer := clcAnswer ℓ.clusters }
 
 /-- The launches the contract admits. The grid and block are within PTX's ranges (S:46653–46687, S:46856–46885). The
-launch meets the entry's dimensions (S:49047–49053, S:49089–49095) and cluster directives at its cluster shape
-(`PTX.checkLaunchDirectives`), and the front end covers that shape, each CTA with its peer where the kernel pairs CTAs
-(`checkCluster`). There is one argument per
+launch is one PTX allows the entry, in clusters the front end covers (`PTX.Launchable`). There is one argument per
 parameter, within its bytes. Allocations lie below `2^64`, are disjoint, and hold no declared variable's byte; a
 parameter's generic address names no parameter byte (D-PWIN), so an allocation may lie there, and a theorem over every
 launch then says more. Each tensor map is well formed (`Tmap.Ok`); their 128 bytes are disjoint and inside a parameter, where
 nothing writes them (S:5522–5524), and the launch reads their bits as them in memory (`Env.mapOf`); and each is over a
-tensor whose first element is 16-byte aligned in an allocation (`Env.copies`; T1435: a wholly out-of-bounds load
+tensor whose first element is aligned (`Tmap.align`) in an allocation (`Env.copies`; T1435: a wholly out-of-bounds load
 touches its page). So a kernel that copies its maps whole and edits them only by `tensormap.replace` reads the same
 maps under every launch whose reading reads each of its edits (`Env.Reads`). An allocation's initial bytes are bytes (`Fin 256`).
 Open: `Admits` keeps allocations off declared variables' bytes, not off their slots, so an access past a variable's
@@ -216,10 +203,97 @@ def Admits (d : KDecoded) : Prop :=
   ℓ.maps.Pairwise (fun p q => p.1 + 128 ≤ q.1 ∨ q.1 + 128 ≤ p.1) ∧
   (∀ p ∈ ℓ.maps, p.2.Ok ∧ (∃ q n, (q, n) ∈ d.params.zip ℓ.args ∧ paramGeneric + q.base ≤ p.1 ∧
     p.1 + 128 ≤ paramGeneric + q.base + q.size ∧ ℓ.mapOf (bits n (8 * (p.1 - paramGeneric - q.base)) 1024) = some p.2) ∧
-    (ℓ.allocLoc 16 p.2.base).isSome) ∧
-  (PTX.checkLaunchDirectives d.dirs { grid := ℓ.grid, block := ℓ.block, cluster := some ℓ.cluster }).toOption =
-    some ℓ.cluster ∧ (checkCluster d.peers ℓ.cluster).isOk
+    (ℓ.allocLoc p.2.align p.2.base).isSome) ∧
+  PTX.Launchable d.dirs d.peers ℓ.grid ℓ.block ℓ.cluster
 
 end KLaunch
+
+/-! ## A program of several launches
+
+A host may run several launches over one memory: on several devices at once, or one after another in a stream. Their
+program is one `Prog` with the threads of all of them. Each launch keeps its own CTAs, clusters, shared and Tensor
+Memory, parameters and words, named by its number, and only the memories its allocations map are common. A CTA's
+lifetime and a `try_cancel`'s grid are thus its launch's own. What PTX says of launches together is the model's
+(`HostProgram`, `Exec.AfterGrid`, `Exec.ScopeIncludes`, `Exec.KeptBack`). -/
+
+/-- The environment with its places renamed by `f`, its pair `pr`. -/
+def _root_.Lachesis.Env.map {R L L' : Type} (f : L → L') (pr : Option (Pair L')) (e : Env R L) : Env R L' :=
+  { code := e.code, entry := e.entry, initial := e.initial, tid := e.tid, window := e.window, mapa := e.mapa,
+    ctaSize := e.ctaSize, cluSize := e.cluSize, arch := e.arch, tmap := e.tmap, mapOf := e.mapOf, wgLanes := e.wgLanes,
+    locate := fun w al n => (e.locate w al n).map f, bar := f ∘ e.bar, round := f ∘ e.round, meet := f ∘ e.meet,
+    alloc := e.alloc.map f, wg := e.wg.map f, pair := pr }
+
+/-- The code of a thread whose launch starts only after its prerequisites complete: it begins at the wait of its
+launch's start (`Exec.AfterGrid`), placed past the end, then goes to its entry. -/
+def startAfter {L : Type} (e : Env Reg L) : Env Reg L :=
+  { e with code := e.code ++ [(none, .asyncWait .start), (none, .bra e.entry)], entry := e.code.length }
+
+/-- One launch of several: its kernel, what it fixes alone (`KLaunch`), its device, and its prerequisite launches by
+number (S:1712–1713). Its allocations are the host's mappings of the program's memories: allocation `j` maps memory
+`memory j` from its start, at the address the launch uses. So two launches may name one memory at two addresses, and one
+launch may too, a peer's own address and a group's among them. -/
+structure Launched where
+  d : KDecoded
+  ℓ : KLaunch
+  device : Nat := 0
+  prereqs : List Nat := []
+  memory : Nat → Nat := id
+
+/-- **Several launches over one memory**, numbered in the order the host makes them, and each memory's initial bytes. -/
+structure Launches where
+  launches : List Launched
+  init : Nat → Nat → Option (Fin 256)
+
+namespace Launches
+
+variable (S : Launches)
+
+/-- **What the host fixes of the launches**: each cluster's launch, its first number; each launch's device and
+prerequisites; and the byte each location a launch names is, a byte of an allocation being the byte of the memory it
+maps (`none`), through the allocation's address: the address is the proxy (`HostProgram.mapped`, S:7049–7061). -/
+def host : HostProgram (Nat × Nat) (Option Nat × Loc) :=
+  let g? := fun (o : Option Nat) => o.bind (S.launches[·]?)
+  { launch := Prod.fst
+    device := fun k => (g? k).elim 0 (·.device)
+    prereqs := fun k => (g? k).elim [] (·.prereqs)
+    mapped := some fun
+      | (o, .heap j b) => match g? o with
+        | some g => ((none, .heap (g.memory j) b), (g.ℓ.allocs[j]?).elim 0 (·.base))
+        | none => ((o, .heap j b), 0)
+      | l => (l, 0) }
+
+/-- **The program of several launches.** A location a thread names is its launch's own (`some k`; `host`). A
+`try_cancel`'s response names its launch in the bits PTX leaves opaque (`clcAnswer`, S:30373–30376). -/
+def prog : Prog ((k : Fin S.launches.length) × (Fin S.launches[k].ℓ.nctas × Fin S.launches[k].ℓ.nthreads))
+    (Nat × Nat) (Nat × Nat) (Option Nat × Loc) Reg S.host :=
+  let g? := fun (o : Option Nat) => o.bind (S.launches[·]?)
+  { env := fun ⟨k, c, t⟩ =>
+      let g := S.launches[k]
+      let e := g.ℓ.env g.d c t
+      let own := fun l => (some k.val, l)
+      let e := e.map own (e.pair.map fun p => ⟨fun (o, l) => if o = some k.val then (p.peer l).map own else none, own p.hand⟩)
+      if g.prereqs.isEmpty then e else startAfter e
+    cta := fun ⟨k, c, _⟩ => (k, c)
+    clu := fun (k, c) => (k, (g? k).elim c (·.ℓ.clusters.clu c))
+    init := fun
+      | (none, .heap m b) => match S.init m b with | some n => .num n.val | none => .leftover
+      | (o, l) => (g? o).elim .leftover fun g => g.ℓ.init g.d l
+    space := fun (o, l) => (g? o).elim .global (·.d.V.spaceOf l)
+    home := fun (o, l) => (o.getD 0, l.home)
+    answer := fun r => let k := bits r 65 63
+      (g? k).bind fun g => (clcAnswer g.ℓ.clusters r).map (·.map (k, ·)) }
+
+/-- What every host establishes of its launches: each is one the front end admits (`KLaunch.Admits`); a prerequisite is
+an earlier launch; and an allocation's initial bytes are its memory's. Not covered: a launch that may start before its
+prerequisites complete (`HostProgram`); a kernel with a declared `.global` variable, which the launches of one module on
+one device share. An address of several memories, one on each device, is no allocation: only `multimem` instructions may
+access it (S:6847–6852), which the front end does not read. The launches of one device are taken to share one memory
+synchronization domain, as by default: between two, `.gpu` does not reach (S:28640–28643). -/
+def Admits : Prop :=
+  (∀ g ∈ S.launches, g.ℓ.Admits g.d ∧ (∀ v ∈ g.d.V.vars, v.space ≠ .global) ∧
+    ∀ (j : Nat) (A : Alloc), g.ℓ.allocs[j]? = some A → A.init = S.init (g.memory j)) ∧
+  ∀ (k : Nat) (g : Launched), S.launches[k]? = some g → ∀ p ∈ g.prereqs, p < k
+
+end Launches
 
 end Lachesis.Front

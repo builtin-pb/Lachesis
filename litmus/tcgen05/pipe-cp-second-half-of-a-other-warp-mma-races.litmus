@@ -1,0 +1,63 @@
+name Two tcgen05.cp fill an MMA's A in Tensor Memory and another warp's thread issues the MMA after a barrier, with no wait for the copies: they race
+records T1730 (rows a,a+4, the calibration: warp 1's MMA issued 0-95 cycles after the last copy read the second copy's old cells); PTX S:41197 (different warps never pipelined), S:7116-7119 (data race)
+status HW+ · B
+note Twin of pipe-cp-second-half-of-a-before-same-thread-mma: the pair is pipelined only within a warp (S:41165-41168, S:41197), and bar.sync completes no copy.
+note Lane 0 of warp 0 allocates and copies; lane 0 of warp 1 issues the MMA after bar.sync 0 and its after-fence, where T1730 used a shared flag and a spin. The outcome is the second copy's columns, never written, standing as 0: out = 8.0 (0x41000000).
+expect bad [race]
+block 64
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  mov.u32 %r10, 0x3C003C00;
+  st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 32;
+  ld.shared.u32 %r0, [slot];
+  add.u32 %r5, %r0, 8;
+  add.u32 %r6, %r0, 12;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  tcgen05.cp.cta_group::1.128x128b [%r5], %rd1;
+  tcgen05.cp.cta_group::1.128x128b [%r6], %rd1;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  tcgen05.fence::before_thread_sync;
+  bar.sync 0;
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.u32 [out], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 32
+  bar.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [slot];
+  add.u32 %r5, %r0, 8;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  tcgen05.mma.cta_group::1.kind::f16 [%r0], [%r5], %rd1, %r1, %p0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LV:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LV;
+  tcgen05.fence::after_thread_sync;
+final out = 0x41000000
+values 0 1006648320 1090519040 1098907648

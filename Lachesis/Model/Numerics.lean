@@ -20,14 +20,15 @@ B300, T1620), computes integer `mma.sync`'s exact sum, limited or wrapped (S:342
 S:37714–37719), which T1622 measured for `mma.sync` (open: whether a limited sum is limited only at its end). An integer
 path is PTX's rule on the devices whose instruction the model reads: `mma.sync`'s A100, H200 and B300, and for
 `.kind::i8`, which no device both runs and has a `tcgen05` record for, the targets PTX gives it. A path the records leave open has no function
-(`Key.check`), so the MMA has no step there and the program is undefined (`Mma.arith`). The open paths are mixed C and D types, mixed A and B types
-other than `mma.sync`'s FP8 pairs and the integers' signedness, an `.f16` D on `tcgen05.mma`, `.f64` but m8n8k4 on the B300, other values of
-K, `tcgen05.mma` off the B300 but `.kind::i8`, which has paths only off it, and `mma.sync` off the A100, the H200 and the B300 (its FP8 and m16n8k8 16-bit paths off
-the B300). fp6 and fp4 operands under `kind::f8f6f4` and `kind::mxf8f6f4` have no
-function either, since their instruction-descriptor codes name no format here (`MmaKind.elt`). A block-scaled MMA has a
-function only on its measured paths; sparse kinds are left to the decoder to refuse by name.
+(`Key.check`), so the MMA has no step there and the program is undefined (`Mma.arith`), as at a form PTX defines and
+the model does not read (D229, at `Desc.of`). The open paths are mixed A and B types other than `mma.sync`'s FP8 pairs,
+`.kind::mxf8f6f4`'s E4M3 and E2M1 and the integers' signedness, an `.f16` D on `tcgen05.mma`, `.f64` but m8n8k4 on the B300, other values of K,
+`tcgen05.mma` off the B300 but `.kind::i8`, which has paths only off it, and `mma.sync` off the A100, the H200 and the
+B300 (its FP8 and m16n8k8 16-bit paths off the B300). fp6 operands under `kind::f8f6f4` and `kind::mxf8f6f4`, and fp4
+ones under the first, have no function either, since their instruction-descriptor codes name no format here (`MmaKind.elt`). A block-scaled
+MMA has a function only on its measured paths; sparse kinds are left to the decoder to refuse by name.
 PTX: S:34253–34277, S:43942–44200. Basis: hardware records of `tcgen05.mma` on the B300 (T032b, T087, T091, T106, T324,
-R30, T1570, T1571, T1574, T1575, T1576, T1620, T1621), of `mma.sync` on the B300 and the H200 (T017, T020, T058, T212,
+R30, T1570, T1571, T1574, T1575, T1576, T1620, T1621, T1760), of `mma.sync` on the B300 and the H200 (T017, T020, T058, T212,
 T263, T298, T493, T945, mma-sync-edges; on the B300 T1622) and of `mma.sync` on the A100 (L1091, L1205, T298, T493,
 T945). On the B300, the chain of eight MMAs in Triton's Gluon blocked-matmul tutorial matched the model in all
 1,114,112 output words of 272 launches, and a chain of two MMAs was truncated after each instruction (T1458, ptxas
@@ -154,7 +155,7 @@ structure Arch where
 def ampere : Arch := { F := 24, chunk := 16, floor := fun d => if d = f16 then -20 else -132 }
 def blackwell : Arch := { F := 25, chunk := 32, floor := fun d => if d = f16 then -21 else -133 }
 
-/-- What an MMA's arithmetic depends on: the instruction, the element types of A, B, C and D (`Elt`), the number of
+/-- What an MMA's arithmetic depends on: the instruction, the element types of A, B and D, which C shares (`Elt`), the number of
 products per element (K), the device's architecture (`Env.arch`), for a block-scaled MMA its scale factors' format and
 how many consecutive elements of K share one (Tables 68 and 69, S:43229–43360), and for an integer MMA whether it
 saturates (`.satfinite`, S:34294–34299; the instruction descriptor's bit 3, Table 51). -/
@@ -162,7 +163,6 @@ structure Key where
   instr : Instr
   a : Elt
   b : Elt
-  c : Elt
   d : Elt
   k : Nat
   arch : Nat
@@ -173,7 +173,7 @@ structure Key where
 /-- `mma.sync`'s path on `arch`: A's and B's types, the accumulator type of C and D, the shape's M and K, and
 saturation (S:34113–34184). -/
 def Key.sync (a b acc : Elt) (m k : Nat) (sat : Bool) (arch : Nat) : Key :=
-  { instr := .sync m, a, b, c := acc, d := acc, k, arch, sat }
+  { instr := .sync m, a, b, d := acc, k, arch, sat }
 
 /-- The integer MMA's parameters: its terms all lie at raw exponent 0 with no fraction (`Elt.decode`), so a window of
 F = 0 bits at E = 0 holds each exactly and the sum is exact, PTX's `.s32` accumulation (S:34294–34299), in one chunk of
@@ -207,8 +207,8 @@ inductive Op where
   on the same `UTCQMMA.2CTA`, whose element types travel in the instruction descriptor. `kind::tf32` was measured one
   CTA and paired, with A in shared or Tensor Memory (T1620). The dense `tcgen05.mma` paths hold 256 bits of A's row and
   of B's column (S:38714–38720, S:38744–38752, S:38886–38927, S:38934–38948).
-* The block-scaled ones, on the B300 into `.f32` (T1570), are `.kind::mxf8f6f4` with E4M3 elements and a UE8M0 scale
-  per 32 (MMA-Sim's `st_fdpa` with `blackwell`'s parameters) and E2M1 elements with a UE4M3 or UE8M0 scale per 16
+* The block-scaled ones, on the B300 into `.f32` (T1570), are `.kind::mxf8f6f4` with E4M3 or E2M1 elements in each of
+  A and B (T1760) and a UE8M0 scale per 32 (MMA-Sim's `st_fdpa` with `blackwell`'s parameters) and E2M1 elements with a UE4M3 or UE8M0 scale per 16
   (`.kind::mxf4nvf4`) or a UE8M0 scale per 32 (`.kind::mxf4`, one CTA and paired) (`gst_fdpa`: groups of 16, F = 35,
   64 elements to a chunk, floor −139; T1621 for UE8M0). -/
 def paths : List (Key × Op) :=
@@ -225,13 +225,13 @@ def paths : List (Key × Op) :=
     (fun (((a, b, m, k), sat, arch) : (Elt × Elt × Nat × Nat) × Bool × Nat) =>
       (Key.sync a b s32 m k sat arch, .fdpa exactInt)) ++
   (([true, false] ×ˢ [true, false] ×ˢ [false, true] ×ˢ [100, 110]).map fun (s, t, sat, arch) =>
-    ({ instr := .tc, a := .int s 8, b := .int t 8, c := s32, d := s32, k := 256 / 8, arch, sat }, .fdpa exactInt)) ++
+    ({ instr := .tc, a := .int s 8, b := .int t 8, d := s32, k := 256 / 8, arch, sat }, .fdpa exactInt)) ++
   ([f16, bf16, tf32, e4m3, e5m2].map fun elt =>
-    ({ instr := .tc, a := elt, b := elt, c := f32, d := f32, k := 256 / elt.bits, arch := 103 }, .fdpa blackwell)) ++
-  ({ instr := .tc, a := e4m3, b := e4m3, c := f32, d := f32, k := 32, arch := 103, scale := some (.ue8m0, 32) },
-      .fdpa blackwell) ::
+    ({ instr := .tc, a := elt, b := elt, d := f32, k := 256 / elt.bits, arch := 103 }, .fdpa blackwell)) ++
+  (([e4m3, e2m1] ×ˢ [e4m3, e2m1]).map fun (a, b) =>
+    ({ instr := .tc, a, b, d := f32, k := 32, arch := 103, scale := some (.ue8m0, 32) }, .fdpa blackwell)) ++
   ([(.ue4m3, 16), (.ue8m0, 16), (.ue8m0, 32)].map fun scale =>
-    ({ instr := .tc, a := e2m1, b := e2m1, c := f32, d := f32, k := 64, arch := 103, scale := some scale }, gst))
+    ({ instr := .tc, a := e2m1, b := e2m1, d := f32, k := 64, arch := 103, scale := some scale }, gst))
 
 /-- One chunk: the running value `c` (its bits) and the chunk's terms `ps`, fused in the window, anchored no lower than
 `floor`, and taken into D's type (`roundD`, limited under saturation `sat`). Any value (`none`) when the running value
@@ -249,7 +249,7 @@ A `tcgen05.mma` with `.block_scale` computes `(A · scale_A) · (B · scale_B) +
 column are cut into blocks of consecutive elements (`Key.scale`), each multiplied by its row's or column's scale factor
 for that block. The model takes MMA-Sim's block-scaled functions (`arithmetic/fdpa.py:157–331`, chosen in
 `nv_ptx/sim.py:178–193`) on the measured paths (`paths`). On the B300 they matched every cell, 1,327,104 for
-`.kind::mxf8f6f4` and 2,949,120 for `.kind::mxf4nvf4`, one CTA and paired, under ptxas 13.3.73 and 12.9.86, and each
+`.kind::mxf8f6f4` with E4M3 and 2,949,120 for `.kind::mxf4nvf4`, one CTA and paired, under ptxas 13.3.73 and 12.9.86, and each
 alternative failed (T1570), as did each neighbour of T1574's edge vectors.
 
 * Without groups (`st_fdpa`, `.kind::mxf8f6f4`): each product times its block's two scales is a term, significands

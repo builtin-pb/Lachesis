@@ -1,6 +1,6 @@
 import Tools.Runner
 import Tools.Cert
-import Front.Prog
+import Front.Litmus
 
 /-!
 # Decided programs for uncapped registers and kernel `.param` addressing

@@ -1,0 +1,41 @@
+name A CTA's bulk store has read its tile (wait_group.read 0), then its fence.proxy.async.shared::cta and a cluster-scope release; a peer CTA acquires and overwrites the tile by a generic store: the store never holds the overwrite
+records PTX S:27092-27102, S:23095-23100, S:7343-7354
+status PTX
+note The repaired twin of bulk-store-read-wait-peer-proxy-fence-dsmem-overwrite-races: the fence is in the CTA of the bulk store's read.
+expect forbidden
+program clean
+grid 2
+cluster 2
+decl .global .align 16 .u32 g[4];
+local .shared .align 16 .b8 tile[16];
+local .shared .align 8 .b64 empty;
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.v4.u32 [tile], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.shared::cta;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r7, empty;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  cp.async.bulk.global.shared::cta.bulk_group [g], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+  fence.proxy.async.shared::cta;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r8];
+  cp.async.bulk.wait_group 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LW;
+  mov.u32 %r5, tile;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  st.shared::cluster.u32 [%r6], 2;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+final g = 2

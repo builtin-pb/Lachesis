@@ -104,8 +104,8 @@ theorem Frame.bulk {s dw sw dst src a sz ps ad} {cm : Option Nat} {xs : List (Op
       exact locate hz
 
 include placed valid in
-theorem Frame.matrixCells {tr i fps} (e : (ℓ.env d c t).matrixCells tr n i = some fps) :
-    fps.length = 2 * n ∧ ∀ fp ∈ fps, fp.Nodup ∧ fp.length = 2 ∧ ∀ l ∈ fp, Data (.sp .shared) l := by
+theorem Frame.matrixCells {k tr i fps} (e : (ℓ.env d c t).matrixCells k tr n i = some fps) :
+    fps.length = 4 / k * n ∧ ∀ fp ∈ fps, fp.Nodup ∧ fp.length = k ∧ ∀ l ∈ fp, Data (.sp .shared) l := by
   apply Realizable.matrixCells_info e
   exact fun _ _ h => placed.bytes valid h
 

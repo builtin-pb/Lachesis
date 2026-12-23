@@ -1,0 +1,37 @@
+name A thread stores into a peer CTA's shared memory, runs fence.proxy.async.shared::cluster and bulk-copies to the same bytes: the peer reads the copy, never the store
+records PTX S:27081-27102 (a proxy fence orders its thread's prior generic and subsequent async accesses on objects in the state space it names), S:20841-20843, S:7343-7354
+status PTX
+note The bytes lie in the peer's shared memory, where the copy is performed (ctaOf), while the fence is in the CTA that issues the copy. It separates "the CTA where the access is performed" from "the CTA that performs or issued it": .shared::cluster names memory of other CTAs, so a fence of the issuer's must order its own accesses there. The last cluster barrier orders the store before the peer's load, which the copy's completion does not (S:7240-7244).
+expect forbidden
+program clean
+grid 2
+cluster 2
+decl .global .align 16 .u32 src[4] = {3, 3, 3, 3};
+local .shared .align 16 .b8 tile[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, tile;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, full;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  mov.u32 %r1, 1;
+  st.shared::cluster.v4.u32 [%r6], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.shared::cluster;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r6], [src], 16, [%r8];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [full], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LW;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.shared.u32 %r2, [tile];
+reads 1 1

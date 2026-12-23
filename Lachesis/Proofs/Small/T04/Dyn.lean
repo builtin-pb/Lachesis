@@ -35,7 +35,8 @@ theorem admits {d : KDecoded} (hd : decodeKernelText text = .ok d) (D : Nat) : (
   have hdirs := KDecoded.dirs_of (by native_decide : (decodeKernelText text).toOption.map (·.dirs) = some []) hd
   refine ⟨by simp [KLaunch.line], by simp [KLaunch.line], by simp [KLaunch.line, hD.params, params], fun q a h => ?_,
     by simp [KLaunch.line, Ain, Aout], fun k k' A A' hk hk' hne => ?_, fun A hA c' t' m h1 h2 => ?_,
-    by simp [KLaunch.line], by simp [KLaunch.line], KLaunch.single rfl hD.peers (by rw [hdirs]; rfl)⟩
+    by simp [KLaunch.line], by simp [KLaunch.line], KLaunch.single rfl hD.peers
+      (by rw [hdirs]; exact (by decide : PTX.Launchable [] false (1, 1, 1) (8, 1, 1) (1, 1, 1)))⟩
   · simp only [hD.params, params, KLaunch.line, List.zip_cons_cons, List.zip_nil_right, List.mem_cons, Prod.mk.injEq,
       List.not_mem_nil, or_false] at h
     rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> norm_num
@@ -206,7 +207,7 @@ theorem unaffected {d : KDecoded} (hd : decodeKernelText MbHandoff.text = .ok d)
 
 T1011 records where the machines place one dynamic window, not how two `.extern .shared` arrays share it; ptxas places a
 sized one in declaration order (CO, `litmus/admission/sized-extern-shared-array-not-covered`). The decode takes one
-unsized array an instruction names and refuses the rest (`PTX.buildLayout`). -/
+unsized array an instruction names and refuses the rest (`Vars.of`). -/
 
 /-- A kernel storing `v` through `.extern .shared` declarations `decls`, naming `a` and, where `both`, `b`. -/
 def extKern (decls : String) (both : Bool) : String := "

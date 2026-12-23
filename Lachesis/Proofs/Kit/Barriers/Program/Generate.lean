@@ -35,7 +35,7 @@ def revise (inp : Inputs) (b : Bank) (pc : Nat) (i : Instr Nat) : Bank :=
     | .elect d q _ => (b.insert d none).insert q (some (.lit inp.elected.toNat))
     | .shfl .idx d q a (.imm 0) (.imm 31) _ =>
       (b.insert d ((constant inp b a).map fun x => .lit (bits x 0 32))).insert q (some (.lit 1))
-    | _ => (Warp.writesOf i).foldl (fun t d => t.erase d) b
+    | _ => (Instr.dsts i).foldl (fun t d => t.erase d) b
 
 inductive Error
   | compile

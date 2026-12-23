@@ -1,0 +1,67 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+
+== 13.3.73/g_geom.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=11
+total rank=0 launches=1439 trials=109041664 refills=108935178 cells=1786538622976 wrong=0
+total rank=1 launches=1439 trials=109041664 refills=108935178 cells=1786538622976 wrong=0
+same_sm=0 ns_per_trial=5606.3
+row_exit=0
+
+== 13.3.73/c_late4.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=21
+total rank=0 launches=3065 trials=232253440 refills=232026630 cells=3805240360960 wrong=128810655
+total rank=1 launches=3065 trials=232253440 refills=232026630 cells=3805240360960 wrong=129214877
+same_sm=0 ns_per_trial=4870.7
+log rank=0 both_operands: half0 0 of 43565, half1 0 of 84052; phases 1-2: toward_prev=0 toward_next=56757; f_next histogram <0, 0-1 by tenths, =1, >1: 0 88284 39333 0 0 0 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 0 of 84066, half1 0 of 44540; phases 1-2: toward_prev=0 toward_next=62987; f_next histogram <0, 0-1 by tenths, =1, >1: 0 90197 38409 0 0 0 0 0 0 0 0 0 0
+log phase=3 rank=0 half=1 expected=84480 value=74624 chunks=8156
+log phase=3 rank=0 half=0 expected=69120 value=60544 chunks=7887
+log phase=3 rank=1 half=0 expected=105984 value=94208 chunks=7807
+log phase=0 rank=1 half=0 expected=1024 value=1216 chunks=6720
+log phase=2 rank=1 half=0 expected=28160 value=32000 chunks=6710
+log phase=0 rank=0 half=1 expected=1024 value=1280 chunks=6566
+row_exit=0
+
+== 13.3.73/c_late2.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=40
+total rank=0 launches=5764 trials=436772864 refills=436346328 cells=7156086603776 wrong=177285759
+total rank=1 launches=5764 trials=436772864 refills=436346328 cells=7156086603776 wrong=176602957
+same_sm=0 ns_per_trial=4851.9
+log rank=0 both_operands: half0 0 of 59582, half1 0 of 115922; phases 1-2: toward_prev=0 toward_next=82690; f_next histogram <0, 0-1 by tenths, =1, >1: 0 175504 0 0 0 0 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 0 of 115698, half1 0 of 59487; phases 1-2: toward_prev=0 toward_next=90488; f_next histogram <0, 0-1 by tenths, =1, >1: 0 175185 0 0 0 0 0 0 0 0 0 0 0
+log phase=2 rank=1 half=0 expected=28160 value=30080 chunks=17614
+log phase=2 rank=0 half=1 expected=21504 value=22624 chunks=17287
+log phase=2 rank=1 half=1 expected=33792 value=39776 chunks=17026
+log phase=3 rank=0 half=1 expected=84480 value=79552 chunks=15645
+log phase=3 rank=1 half=0 expected=105984 value=100096 chunks=15196
+log phase=3 rank=0 half=0 expected=69120 value=64832 chunks=14966
+row_exit=0
+
+== 13.3.73/c_late1.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=40
+total rank=0 launches=5730 trials=434196480 refills=433772460 cells=7113875128320 wrong=136275756
+total rank=1 launches=5730 trials=434196480 refills=433772460 cells=7113875128320 wrong=133428543
+same_sm=0 ns_per_trial=4859.0
+log rank=0 both_operands: half0 0 of 46771, half1 0 of 88192; phases 1-2: toward_prev=0 toward_next=49124; f_next histogram <0, 0-1 by tenths, =1, >1: 0 134963 0 0 0 0 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 0 of 88170, half1 0 of 44195; phases 1-2: toward_prev=0 toward_next=53697; f_next histogram <0, 0-1 by tenths, =1, >1: 0 132365 0 0 0 0 0 0 0 0 0 0 0
+log phase=3 rank=0 half=1 expected=84480 value=82016 chunks=16035
+log phase=3 rank=1 half=0 expected=105984 value=103040 chunks=15858
+log phase=3 rank=0 half=0 expected=69120 value=66976 chunks=15136
+log phase=0 rank=0 half=1 expected=1024 value=1088 chunks=14790
+log phase=0 rank=1 half=0 expected=1024 value=1088 chunks=14627
+log phase=0 rank=0 half=0 expected=512 value=640 chunks=14206
+row_exit=0
+
+== 13.3.73/q_kernel.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=60
+total rank=0 launches=8529 trials=646293504 refills=645662358 cells=10588872769536 wrong=0
+total rank=1 launches=8529 trials=646293504 refills=645662358 cells=10588872769536 wrong=0
+same_sm=0 ns_per_trial=4831.0
+row_exit=0
+
+== 13.3.73/q_weak.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=60
+total rank=0 launches=8607 trials=652204032 refills=651567114 cells=10685710860288 wrong=0
+total rank=1 launches=8607 trials=652204032 refills=651567114 cells=10685710860288 wrong=0
+same_sm=0 ns_per_trial=4810.6
+row_exit=0

@@ -15,17 +15,17 @@ leaves back in `cands`' order (`rankLt`). Proved here:
   candidate below a dropped partial choice fails `needOk` (`needOk_false_of_cut`).
 - The fold is each candidate's step from the empty accumulator, appended in order (`admitStep_acc`, `foldl_admitStep`).
   So the search may judge its leaves apart and fold their steps in afterwards.
-- The program's table of `waitsFor` (`Tabs.waits`) changes no closure: neither execution precedence (`times_tabs`) nor
-  the stall search's closedness test and holds (`closed_tabs`, `held_tabs`).
 - The unsampled loop over the admitted runs is the loop over `Prog.Admitted` (`Check.lean`'s `forIn_admitted`,
   `runsFold_eq`, `coFold_eq`), the coherence orders and candidates built as the loop reaches them.
 
 **Open: argued, not proved.**
 - `P.admittedRuns = admittedRunsFold P` (`AdmittedRunsExact`, whose doc gives the argument).
-- `Prog.stalls` tests the fourteen-event bound over every choice before any choice builds its sets, then flat-maps
-  the choices' sets and sorts them stably by the free events they do. So it gives `none` when some choice with a
-  waiting thread leaves more than fourteen free events, and otherwise every choice's sets, fewer free events first. It
-  also gives `none` past 2^16 choices.
+- `Prog.stalls` gives every set of events done that `Exec.HangAt` may name: each thread ended or stopped at one of its
+  blocking events, or `none` past 2^16 such choices. It drops those where a wait has
+  returned without the arrivals it needs, or stops its thread though they are done (`Prog.needs`): each write of the
+  word is a read-modify-write that adds its weight, so in every order of the arrivals done the last value has all of it.
+- `Search.grow` replays, of a stall's realizations, one for each list of values the threads can tell apart (`told`):
+  replayed on another count of a barrier's arrivals, the threads take the same steps.
 - `Wit.axScPerLoc` judges exactly the sets of accesses pairwise atomic with each other that no access extends,
   enumerated by Bron–Kerbosch (`maxCliques`, whose doc gives the argument).
 - A search stopped at what its mark needs (`Search.grow`'s `need`) reports only what the full search also finds, since
@@ -319,18 +319,12 @@ theorem needOk_false_of_cut (P : Prog) (hG : P.G = P.toLayout.exec) (R R' : Real
     (hans : answersOf (Real.withVals P (Real.vals P R)) b = false) :
     Wit.needOk P { R := R', vs := Real.vals P R', G := Real.withVals P (Real.vals P R') } = false := by
   rw [answers_congr P _ _ b (rval_fixed P hG R R' ch h b hb hf)] at hans
-  simp only [Wit.needOk, List.all_eq_false]
-  exact ⟨b, hbl, by simp [Wit.leftOpen, hans]⟩
+  simp only [Wit.needOk, Bool.and_eq_false_iff, List.all_eq_false]
+  exact .inl ⟨b, hbl, by simp [Wit.leftOpen, hans]⟩
 
-/-! ## The table of `waitsFor` changes no closure
+/-! ## Closures over tables
 
-A closure over any table of successors holds what the table's relation reaches (`closureT_mem`). So execution
-precedence, built from the table and the reads-from pairs, holds what it holds over `waitsFor` (`times_tabs`). -/
-
-/-- The table of `waitsFor` answers as `waitsFor` below `n`. -/
-theorem look_waits (P : Prog) (a b : Nat) (ha : a < P.n) (hb : b < P.n) :
-    Wit.look P.tabs.waits a b = P.waitsFor a b := by
-  simp [Wit.look, Prog.tabs, Prog.row, Prog.waitsFor, Layout.rng, ha, hb]
+A closure over any table of successors holds what the table's relation reaches (`closureT_mem`). -/
 
 /-- A closure over a table of successors below `n` holds exactly what the table's relation reaches. -/
 theorem closureT_mem (n : Nat) (t : Array (List Nat)) (ht : ∀ a, ∀ y ∈ t.getD a [], y < n) (x y : Nat) :
@@ -391,66 +385,6 @@ theorem mem_rfPairs (P : Prog) (R : Real) (a b : Nat) :
   · rintro ⟨hb, h⟩
     exact ⟨b, hb, by simp_all [List.contains_iff_mem]⟩
 
-/-- Execution precedence (`Wit.times`, built from the program's table of `waitsFor` and the reads-from pairs) holds
-exactly the closure over `waitsFor` and `objRf`: the tables change no time closure. -/
-theorem times_tabs (P : Prog) (W : Wit) (x y : Nat) (hx : x < P.n) :
-    inClosure ((Wit.times P W P.tabs).getD x none) y = true ↔
-      Closure P.n (fun a b => P.waitsFor a b || Wit.objRf P W a b) x y := by
-  have hws : P.tabs.waitsS.size = P.n := by simp [Prog.tabs, Layout.rng, Layout.n]
-  let ps := (Real.rfPairs P W.R).filter fun (p : Nat × Nat) => P.G.obj p.2 || P.G.blocks p.2
-  have hmem : ∀ a b, a < P.n →
-      (b ∈ (succUnion P.tabs.waitsS (succPairs P.n ps)).getD a [] ↔
-        b < P.n ∧ (P.waitsFor a b || Wit.objRf P W a b) = true) := by
-    intro a b ha
-    rw [mem_succUnion _ _ a b (by rw [hws]; exact ha) (by rw [succPairs_size]; exact ha), mem_succPairs _ _ a b ha]
-    have hw : b ∈ P.tabs.waitsS.getD a [] ↔ b < P.n ∧ P.waitsFor a b = true := by
-      by_cases hb : b < P.n
-      · rw [← look_waits P a b ha hb]
-        simp [Prog.tabs, Wit.look, Layout.rng, ha, hb, Array.getD_eq_getD_getElem?]
-      · simp [Prog.tabs, Layout.rng, ha, hb, Array.getD_eq_getD_getElem?]
-    rw [hw]
-    simp only [ps, List.mem_filter, mem_rfPairs, Bool.or_eq_true, Wit.objRf, Wit.rfB, Real.rfB, Bool.and_eq_true]
-    grind
-  have ht : ∀ a, ∀ b ∈ (succUnion P.tabs.waitsS (succPairs P.n ps)).getD a [], b < P.n := by
-    intro a b hb
-    by_cases ha : a < P.n
-    · exact ((hmem a b ha).1 hb).1
-    · have : (succUnion P.tabs.waitsS (succPairs P.n ps)).getD a [] = [] := by
-        simp [succUnion, Array.getD_eq_getD_getElem?, hws, succPairs_size, ha]
-      rw [this] at hb; simp at hb
-  have hget : (Wit.times P W P.tabs).getD x none = closureT P.n (succUnion P.tabs.waitsS (succPairs P.n ps)) x := by
-    simp [Wit.times, Prog.closuresOf, Layout.rng, hx, ps]
-  rw [hget, closureT_mem _ _ ht]
-  constructor
-  · exact transGen_congr_lt P.n _ _ ht (fun a b ha h => (hmem a b ha).1 h) x y hx
-  · exact transGen_congr_lt P.n _ _ (fun a b h => h.1) (fun a b ha h => (hmem a b ha).2 h) x y hx
-
-theorem all_congr' {α : Type} {l : List α} {f g : α → Bool} (h : ∀ x ∈ l, f x = g x) : l.all f = l.all g := by
-  induction l with
-  | nil => rfl
-  | cons x xs ih => simp only [List.all_cons, h x List.mem_cons_self, ih (fun y hy => h y (List.mem_cons_of_mem _ hy))]
-
-/-- The stall search's closedness test with the table is the test over `waitsFor`: it asks only about the program's
-events. -/
-theorem closed_tabs (P : Prog) (D : List Bool) : P.closed P.tabs D =
-    P.rng.all fun e => !D.getD e true ||
-      (P.rng.all fun a => !P.waitsFor a e || D.getD a true) &&
-      (P.rng.all fun u => P.G.issueOf u != some e || D.getD u true) &&
-      match Real.srcOf P e with
-      | some a => D.getD a true
-      | none => true := by
-  unfold Prog.closed
-  apply all_congr'
-  intro e he
-  rw [all_congr' (l := P.rng) (g := fun a => !P.waitsFor a e || D.getD a true)
-    (fun a ha => by rw [look_waits P a e (List.mem_range.1 ha) (List.mem_range.1 he)])]
-  rfl
-
-/-- The stall search's holds from a step of the program (`waitsFor`'s closure) are the same with the table. -/
-theorem held_tabs (P : Prog) (b : Nat) (hb : b < P.n) :
-    closureB P.n (Wit.look P.tabs.waits) b = closureB P.n P.waitsFor b :=
-  closureB_congr _ _ _ (fun a e ha he => look_waits P a e ha he) b hb
-
 /-- One step of the fold appends what the step gives from the empty accumulator. -/
 theorem admitStep_acc (P : Prog) (S : Prog.Tabs) (acc : List (Wit × Facts)) (R : Real) :
     P.admitStep S acc R = acc ++ P.admitStep S [] R := by
@@ -468,7 +402,7 @@ theorem foldl_admitStep (P : Prog) (S : Prog.Tabs) (L : List Real) : ∀ acc : L
     simp [List.append_assoc]
 
 /-- The specification of `Prog.admittedRuns`: `admitStep` folded over every candidate, in `cands`' order, with its time
-closures read from the program's table (which changes none: `times_tabs`), built once. -/
+closures read from the program's table, built once. -/
 def admittedRunsFold (P : Prog) : List (Wit × Facts) :=
   let S := P.tabs
   P.cands.foldl (P.admitStep S) []
@@ -483,8 +417,8 @@ def admittedRunsFold (P : Prog) : List (Wit × Facts) :=
 - A leaf's array of sources is its candidate's (`List.toArray` of a section).
 - The coherence orders and sources the search drops give no admitted candidate. What every realization holds
   (`Prog.fixedCause`, `Prog.fixedBefore`) is contained in each realization's causality and execution precedence: each
-  term of `Wit.causeTabs` only grows with the synchronization table, base causality, observation and the joins, and
-  `Wit.times` closes `Tabs.waits` with more. So an order putting a writer after one that causes it fails `axCohCause` (the keys'
+  term of `Wit.causeTabs` only grows with the synchronizations, observation and the joins, and
+  `Real.times` closes `Tabs.waitsS` with more. So an order putting a writer after one that causes it fails `axCohCause` (the keys'
   orders form one coherence order, `coConsistent`), and a source caused by its read, after it, or older than a write
   causing the read fails `axCohCause` or `Real.ntaB`. Hand-built rows decide these cases (`Tests/Defects.lean`'s
   `rows_exact`). -/

@@ -16,7 +16,7 @@ The front end reads PTX text straight into a program of the model: each thread's
 - **Not covered.** A qualifier, operand or type that no form reads fails its statement, so nothing an instruction says is dropped; only `.pragma` strings and debugging directives (`.file`, `.loc`, debug sections) are skipped.
 - **Read with a warning.** For convenience, two constructs are accepted whose meaning rests on a promise the compiler may exploit or a choice PTX leaves to it; the front end counts them and the tools print a warning:
   - `bra.uni` is read as `bra`. Unguarded, the two are the same (S:26346–26353). Guarded, the reading assumes the guard agrees across the warp's active threads, as `.uni` promises (D-UNI); on sm_90a and later, ptxas relies on that promise and does not reconverge when the guard diverges (T1286).
-  - Floating-point `add`, `sub` and `mul` without a rounding modifier are read as their `.rn` forms, each rounded on its own (D-UNF). PTX lets the compiler fuse such operations into a fused multiply-add (S:11662–11667), so a verdict holds of the program with the operations kept separate.
+  - Floating-point `add`, `sub` and `mul` without a rounding modifier are read as their `.rn` forms, each rounded on its own (D-UNF). PTX lets the compiler fuse such operations into a fused multiply-add (S:11662–11667), so a verdict holds of the program with the operations kept separate. A kernel's claim admits none (`KernelClaim`).
 
 A statement with `.L2::cache_hint` is read as the statement without the hint after a line that checks its `cache_policy` operand, the last, against `0` and CUTLASS's named policies, which T971 saw the B300 accept, and the policies the thread's `createpolicy` created (D-POL, `readStmt`).
 
@@ -25,13 +25,13 @@ A call to the CUDA runtime's `vprintf` is read as no operation and one to `__ass
 ## Modules, in reading order
 
 1. [Instr.lean](Instr.lean): PTX's types (`Ty`) and the special registers a launch fixes (`SReg`).
-2. [Module.lean](Module.lean): variable declarations, entry directives and a litmus file's header, as types.
-3. [Layout.lean](Layout.lean): the variables' layout and a litmus launch, checked against its threads.
-4. [Decode.lean](Decode.lean): the decoded program: each thread's environment (`Env`), the numbering of registers, where each address points, and each byte's initial contents.
-5. [Kit.lean](Kit.lean): reading one statement: its tokens, guard, opcode and operands, and the reader every form runs on them.
-6. [Compute.lean](Compute.lean), [Memory.lean](Memory.lean), [Async.lean](Async.lean): the forms, for register computations; for memory, fences, barriers, mbarriers and warp collectives; and for asynchronous copies, `tcgen05` and matrix instructions.
-7. [Table.lean](Table.lean): control flow, and the table from instruction names to forms.
-8. [Decl.lean](Decl.lean): declarations, bodies and a module's top level.
-9. [Loop.lean](Loop.lean): recognized loops, and assembling a body's code.
-10. [Kernel.lean](Kernel.lean): a decoded kernel (`KDecoded`) and its launch (`KLaunch`).
-11. [Prog.lean](Prog.lean): a whole file, end to end (`decodeKernelText`, `readLitmus`).
+2. [Module.lean](Module.lean): declarations, entry directives, and what PTX asks of a launch.
+3. [Decode.lean](Decode.lean): the variables' layout, each thread's environment (`Env`), the numbering of registers, where each address points, and each byte's initial contents.
+4. [Kit.lean](Kit.lean): reading one statement: its tokens, guard, opcode and operands, and the reader every form runs on them.
+5. [Compute.lean](Compute.lean), [Memory.lean](Memory.lean), [Async.lean](Async.lean): the forms, for register computations; for memory, fences, barriers, mbarriers and warp collectives; and for asynchronous copies, `tcgen05` and matrix instructions.
+6. [Table.lean](Table.lean): control flow, and the table from instruction names to forms.
+7. [Decl.lean](Decl.lean): declarations, bodies and a module's top level.
+8. [Loop.lean](Loop.lean): recognized loops, and assembling a body's code.
+9. [Kernel.lean](Kernel.lean): a decoded kernel (`KDecoded`) and its launch (`KLaunch`).
+10. [Prog.lean](Prog.lean): a kernel's text, end to end (`decodeKernelText`), and the form of a kernel's claim (`KernelClaim`).
+11. [Litmus.lean](Litmus.lean): a litmus file, end to end (`readLitmus`): its launch, threads and tensor maps. No kernel's claim rests on it.

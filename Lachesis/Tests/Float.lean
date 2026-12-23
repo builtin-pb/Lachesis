@@ -1,5 +1,5 @@
 import Tests.Alu
-import Front.Prog
+import Front.Litmus
 
 /-!
 # Floating-point values decided on programs (`Tests/Float`)
@@ -21,13 +21,13 @@ checked against IEEE 754 by hand where noted.
 * **NaN** (S:11218–11219): a NaN source, `∞ − ∞`, `0 · ∞`, `0 / 0`, plain `max` of two NaNs (T1168's payload kept
   among them) give any NaN, the machines' `0x7fffffff` (T1112) and `0x7fc00000` alike (`nan_any`), never a number or an
   infinity (`nan_only`); the checker proposes the machines' word (`nan_machine_word`); `abs` and `neg` of a NaN, `.f64`'s
-  too, a NaN, never 0 (`abs_nan`, D-NAN); `∞ + ∞` is the infinity, no other value (`inf_exact`).
+  too, a NaN, never 0 (`abs_nan`, D-FL); `∞ + ∞` is the infinity, no other value (`inf_exact`).
 * **One value per element** (S:3537–3588, T1459): a NaN element leaves its neighbour exact (`nan_lane`).
 * **`min`, `max`** (S:12553–12583): a NaN gives way (`max_num`); under `.NaN` the result is the canonical NaN, the
   machines' word (`max_nan`, S:12538, T1112, T1459), so an amax's integer update sees the NaN, not a number (`amax_nan`,
   as in CUTLASS's SM100 FP8 amax GEMM, among the kernels studied); +0 above −0 (`max_zero`); three sources
   (`max_three`).
-* **`.sat`** (S:11214–11215): above 1 is 1, below 0 is +0, a NaN +0, −0 +0 (`sat`).
+* **`.sat`** (S:11215–11216): above 1 is 1, below 0 is +0, a NaN +0, −0 +0 (`sat`).
 * **Fused against unfused** (S:11964): `fma` rounds once, `mul` then `add` twice (`fused`).
 * **Zero signs** (IEEE 754 §6.3): `1 + −1` is +0, −0 under `.rm`; `−0 + −0` is −0; `−1 · 0` is −0 (`zero_sign`).
 * **`div`** (S:12185–12282): `1 / 3` in `.rn` and `.rz`; a nonzero over zero an infinity of the signs' product (`div`).
@@ -172,7 +172,7 @@ theorem nan_machine_word :
       some ("PASS", "no fault found, outcome admitted") := by
   native_decide
 
-/-- `abs` of a NaN: any NaN (S:12318), never a number; `.f64`'s too, its input passed through among them (D-NAN). -/
+/-- `abs` of a NaN: any NaN (S:12318), never a number; `.f64`'s too, its input passed through among them (D-FL). -/
 theorem abs_nan :
     Open "  abs.f32 %r9, 0f7FC01234;\n" 0x7FFFFFFF 0xFFC00000 ∧
     (AluOp.flt .abs Float.f64 1 .rn false false).gives [0xFFF8123456789ABC] 0 = false ∧

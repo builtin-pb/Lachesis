@@ -60,7 +60,7 @@ def choices (pc : Nat) (g : Guard Nat) (i : Instr Nat) (skip : Bool) :=
   | _ => Warp.succs pc g i
 
 def edge (pc : Nat) (g : Guard Nat) (i : Instr Nat) : Bool :=
-  if (Warp.writesOf i).contains s.pred then
+  if (Instr.dsts i).contains s.pred then
     (Warp.succs pc g i).all fun q => s.gaps.all fun ab => q ≤ ab.1
   else
     (s.active pc || (s.choices pc g i true).all fun q => !s.active q) &&

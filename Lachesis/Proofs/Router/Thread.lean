@@ -47,7 +47,7 @@ structure Routed (y : Challenge ℓ d) : Prop where
      else id = 0 ∧ v = 0) ∧
     Normalization ℓ y.u y.env.lane v w ∧ OutputsWritten y id w
 
-private theorem route (h : Point y 175 7 6 12 (routeRegs y flag)) (hw : y.t.2.val/32 = 0) :
+private theorem route (h : Point y 176 7 6 12 (routeRegs y flag)) (hw : y.t.2.val/32 = 0) :
     y.Finished ∧ Routed y := by
   obtain ⟨hg,h₀,h₁,h₂,h₃,h⟩ := shortlist h hw
   obtain ⟨x₀,x₁,x₂,x₃,a,b,c,e,hx₀,hx₁,hx₂,hx₃,hs,ha,hb,hc,he,hz,h⟩ :=

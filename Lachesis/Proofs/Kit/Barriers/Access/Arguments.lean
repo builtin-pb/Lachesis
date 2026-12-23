@@ -20,9 +20,11 @@ private theorem away (single : d.paired = false) (hn : (d.V.vars.map (·.name)).
     (same : ∀ x, Instr.step (hide ((ℓ.prog d).env t)) s z x = Instr.step ((ℓ.prog d).env t) s z x) :
     Misses r l := by
   obtain ⟨x,h⟩ := ht
-  have hf := instr_fp (env := hide ((ℓ.prog d).env t)) (env_pair single t) ((same x).trans h)
+  have hf := instr_fp (env := hide ((ℓ.prog d).env t)) ((same x).trans h)
   have miss : ∀ wr, ¬Warp.Placed (hide ((ℓ.prog d).env t)) z wr l := by
-    rintro wr (⟨w,k,a,hit,_⟩|⟨_,he⟩|⟨_,he⟩|he|he)
+    rintro wr (⟨w,k,a,hit,_⟩|⟨_,he⟩|⟨_,he⟩|he|he|⟨_,peer,_⟩)
+    rotate_right
+    · cases peer.symm.trans (env_pair single t)
     · by_cases p : w = .sp .param
       · subst w; cases hit
       refine (locate_np (ℓ := ℓ) (d := d) t (w := w) (al := k) (n := a) ?_).2 hn p hp
@@ -144,7 +146,7 @@ theorem Description.Evidence.arguments (ready : desc.Evidence d g) (unpaired : d
     obtain ⟨_,_,hv⟩ := valid_at (hr.1 t).choose_spec atN
     have hl : l ∈ fp := by simpa [Exec.In,Exec.fp,ev,(Access.mk.inj eq).1] using hit
     have nowrite : op.writes ≠ true := fun writes =>
-      (step_writes unpaired hn hw hv).2 xs (List.mem_of_getElem? hx) _ (List.mem_of_getElem? h) writes l hl hp
+      (step_writes hn hw hv).2 xs (List.mem_of_getElem? hx) _ (List.mem_of_getElem? h) writes l hl hp
     have kind := (Payloads.valid unpaired hv (fun mem => ready.supports mem)).2
       xs (List.mem_of_getElem? hx) _ (List.mem_of_getElem? h)
     cases op with

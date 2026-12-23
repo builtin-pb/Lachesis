@@ -1,12 +1,21 @@
-import Model.Syntax
+import Proofs.Kit.TensorSeparation
+import Front.Kernel
 
 /-! # The shared bytes and credit of a tile of packed 128-byte rows -/
 
 namespace Lachesis.Tmap
 
+/-- A tensor in an allocation at `Tmap.align` is in it at 16. -/
+theorem allocated {m : Tmap} {ℓ : Front.KLaunch} (h : (ℓ.allocLoc m.align m.base).isSome) :
+    (ℓ.allocLoc 16 m.base).isSome := by
+  unfold Front.KLaunch.allocLoc at h ⊢
+  split at h
+  · rw [ite_eq_left (sixteen ‹_›)]; exact h
+  · cases h
+
 /-- The pitch of a map whose axis 0 is `a`. -/
 theorem pitch_head {m : Tmap} {a : Axis} (ha : m.axes.head? = some a) :
-    m.pitch = max ((a.box + a.step - 1) / a.step * a.stride) m.span := by
+    m.pitch = max ((a.box + a.step - 1) / a.step * (a.stride + m.pad)) m.span := by
   simp [Tmap.pitch, ha]
 
 private theorem samples_eq_box {a : Axis} (h : a.step = 1) :
@@ -77,6 +86,7 @@ theorem packed_rows {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat
     have hwidth := hw a (by simp [hhead])
     have hstep := samples_eq_box (hu a (by simp [ha]))
     simp only [hhead, Option.bind_eq_bind, Option.bind_some, Option.pure_def] at hb
+    obtain ⟨_, _, hb⟩ := Option.bind_eq_some_iff.mp hb
     obtain ⟨_, hg, hp⟩ := Option.bind_eq_some_iff.mp hb
     have hok : m.Ok := by
       unfold guard at hg
@@ -84,12 +94,13 @@ theorem packed_rows {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat
       · rename_i h
         exact h.1
       · contradiction
+    have hpad := hok.unpadded hhead (by omega)
     have ⟨hspan, hdiv⟩ : m.span ≤ 128 ∧ 0 < m.span / m.atom := by
       have h := hok.1
       simp only [List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
       rcases h with h | h | h | h | h <;> simp [h.1, h.2]
     have hpitch : m.pitch = 128 := by
-      rw [pitch_head hhead, hstep, hwidth]
+      rw [pitch_head hhead, hstep, hpad, Nat.add_zero, hwidth]
       exact Nat.max_eq_left hspan
     have hlinear (i b : Nat) : sh + i / a.box * 128 + i % a.box * a.stride + b =
         sh + (i * a.stride + b) := by
@@ -103,7 +114,7 @@ theorem packed_rows {m : Tmap} {cs : List Int} {sh : Nat} {ps : List (Option Nat
     have hbytes : ps.map Prod.snd = ((qs.zipIdx.map Prod.snd).flatMap offsets).map shared := by
       rw [← Option.some.inj hp]
       simp only [List.map_flatMap, List.flatMap_map, List.map_map, Function.comp_def,
-        hstep, hwidth, hpitch, hlinear, qs, offsets, shared, mask]
+        hstep, hwidth, hpitch, hpad, Nat.add_zero, hlinear, qs, offsets, shared, mask]
     have hcount : qs.length * a.stride = 128 * (axes.map Axis.box).prod := by
       rw [coordinates_length _ hu, ha, List.map_cons, List.prod_cons,
         Nat.mul_right_comm, hwidth]

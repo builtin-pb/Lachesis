@@ -97,7 +97,7 @@ theorem Received.after (h : Received f G e t p) (hi : At f G t r 0 i)
     (ht : G.tcgen05 i = true) : G.ReportedTo e i := by
   obtain ⟨x,k,hx,hb,hx'⟩ := h
   obtain ⟨v,n,hv,hf⟩ := H.fence (.inl ⟨rfl,rfl⟩) (prior_reached hp hi.reached hr) hm
-  exact hb.trans (Exec.path_after hf (hx.po H.events.upTo hv hq) (hv.po H.events.upTo hi hr) ht)
+  exact hb.trans (Exec.path_after hf (hx.po H.events.upTo hv hq) (hv.po H.events.upTo hi hr) ht hx'.not_allocator)
 
 theorem move_report {w : Bool} (hi : G.Issued e i (if w then .tcSt else .tcLd)) (he : G.obj e = false)
     (ha : At f G t p 0 i) (hr : f.reached t s)

@@ -111,9 +111,9 @@ theorem issued_agreement
     have ev := prefix_evidence (tape := tape) (input := inp) (w := response.full) (pay := pay)
       (fun {u i} lt => read (lt.trans_le (le u))
         ((observations_mono tape inp _ u lt.le).trans (limited u)))
-      le (fun _ _ => rfl) (fun _ _ => rfl) check B.unpaired hc.admits ready.names ready.clean sub hl he adm
+      le (fun _ _ => rfl) (fun _ _ => rfl) check hc.admits ready.names ready.clean sub hl he adm
     obtain ⟨u,role,i,hi,bound,g,a,n,line⟩ := failed_before hr ev B.aligned check
-      (fun _ _ => rfl) (fun _ _ => rfl) ends B.unpaired hw sub hl met he adm limited
+      (fun _ _ => rfl) (fun _ _ => rfl) ends hw sub hl met he adm limited
       (fun v bound => output (tape := tape) (t := v) (win := win) hd hc hr sub hl he adm el
         (pay v.1) (inside v.1)
         (fun {i} lt => read lt ((observations_mono tape inp _ v lt.le).trans bound)))
@@ -122,7 +122,7 @@ theorem issued_agreement
     exact ⟨seen.trans_le bound,fun same => other (role.symm.trans same)⟩)
   have ev := prefix_evidence (tape := tape) (input := inp) (w := response.full) (pay := pay)
     (stop := fun t => (runs t).length) read (fun _ => le_rfl) (fun _ _ => rfl) (fun _ _ => rfl)
-    check B.unpaired hc.admits ready.names ready.clean sub hl he adm
+    check hc.admits ready.names ready.clean sub hl he adm
   exact ⟨ev.common hr.2.1 B.aligned,
     fun t => output (tape := tape) (t := t) (win := win) hd hc hr sub hl he adm el
       (pay t.1) (inside t.1) (fun lt => read lt),
@@ -134,7 +134,7 @@ omit hr sub hl he adm in
 theorem ordinary : (ℓ.prog d).Undefined → (ℓ.prog d).OrdinaryFailure := by
   have cover := (Bool.and_eq_true_iff.mp (FA4.of_decode checkedMasks hd)).1
   have hw : ℓ.nthreads % 32 = 0 := by simp [KLaunch.nthreads,block_of hd hc.admits,PTX.vol]
-  refine Warp.ordinary_of_dealloc (C := masks d) (single_of hd).2 hw (regular_meeting cover noMask) ?_
+  refine Warp.ordinary_of_dealloc (C := masks d) hw (regular_meeting cover noMask) ?_
   intro runs issued E G tape hr sub later hx ha hm hs tail blocked
   obtain ⟨common,progress,retire⟩ :=
     issued_agreement (tape := tape) hd hc hr sub later hx ha hm hs tail blocked

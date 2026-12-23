@@ -11,7 +11,7 @@ Only the sends up to the requested bound need to be unique.
 
 namespace Lachesis.Flow.Barriers.Mailbox
 
-variable {I : Ids} {E K : Type} [Fintype K]
+variable {I : Ids} [I.One] {E K : Type} [Fintype K]
 
 structure Handshake (G : Exec I E) (M : Nat) (ack : K → Nat → E → Prop)
     (send full empty : Nat → E → Prop) : Prop where

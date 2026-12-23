@@ -1,7 +1,7 @@
 name A 32-bit extraction uses the low byte of its length
 records T1110 (32-bit register-operand bit fields); PTX S:10527–10538
 status PTX semantics block and T1110's measured low-byte rule
-note With a length of 256 the mask gives zero, so the result is zero (S:10518, S:10527–10538). Extending D-BITFIELD to the 32-bit forms would admit the forbidden 1.
+note With a length of 256 the mask gives zero, so the result is zero (S:10518, S:10527–10538). Extending D-FL to the 32-bit forms would admit the forbidden 1.
 expect forbidden
 decl .global .u32 out;
 thread 0 0

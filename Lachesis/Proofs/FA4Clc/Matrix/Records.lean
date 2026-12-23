@@ -55,7 +55,8 @@ theorem operands (space : Footprints.Holds Out.storage d ℓ) (b : Block w) (o :
     · simp [FA4.Matrix.dest,rectangle,Mma.cells_of_masks hw,Mma.dRow,hm,hn,List.map_flatMap,Function.comp_def]
     · rintro ⟨r,n⟩ hp
       simpa [Mma.dRow,hm] using (Mma.mem_cells.1 hp).1
-  refine ⟨hd,mmaReads_at (KLaunch.window_one space.1 _ _ _) (by cases o <;> rfl) ?_ ?_ hd (dest_ne c _)⟩
+  refine ⟨hd,mmaReads_at (KLaunch.window_one space.1 _ _ _) (by cases o <;> rfl)
+    (by cases o <;> rfl) ?_ ?_ hd (dest_ne c _)⟩
   · cases o
     · exact operand space (q_in_tile hg hj) (by unfold qBase; omega)
     · simp only [x,Block.product,Paths.product,FA4.Matrix.pv,FA4.Matrix.left,FA4.Matrix.shape,

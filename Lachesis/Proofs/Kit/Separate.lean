@@ -144,7 +144,7 @@ and distinct accesses of a stage are apart. -/
 theorem Sep.not_race (hread : ∀ t o l, read t o l → ro l ∨ own t l) : ¬X.Race := by
   have hx' := hx
   obtain ⟨-, -, -, -, hro, -⟩ := hx'
-  rintro ⟨l, a, b, hw, mb, ia, ib, la, lb, hu, hat, hab, hba⟩
+  rintro ⟨l, a, b, hw, mb, ia, ib, la, lb, hu, hat, hab, hba, -⟩
   have hne := Exec.ne_of_conflict ia hu hat
   obtain ⟨ta, i, k, j, fp, x, hpa, ha, -, -⟩ := Sep.acc hx hs (.inr hw) ia
   obtain ⟨tb, i', k', j', fp', y, hpb, hb, -, -⟩ := Sep.acc hx hs mb ib
@@ -703,7 +703,8 @@ theorem Sep.prog_safe (own : Fin ℓ.nctas × Fin ℓ.nthreads → Loc → Prop)
   · obtain ⟨hs, hn⟩ := ordinary runs hr E X hx hadm
     have h := (Sep.safe hx hs hadm hinit hread).1
     exact ⟨hn, fun hw => h (.inl hw), fun _ => h⟩
-  · rintro ⟨runs, hsched, E, X, D, hx, hh, hend⟩
+  · rintro ⟨runs, hsched, E, X, D, _, hx, hh, hend⟩
+    replace hh := hh.whole
     have hr := Prog.Runs.of_post hsched hend
     have hc : ∀ t, ∀ r ∈ runs t, r.Calm := fun t =>
       run_calm (env := (ℓ.prog d).env t) hcalm (hr.later t)

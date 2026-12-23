@@ -37,7 +37,7 @@ open Classical
 
 set_option linter.unusedSectionVars false
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 namespace CountedFp
 

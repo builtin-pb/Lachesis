@@ -223,9 +223,7 @@ theorem Allocations.room (control : Allocations issuer tape) (unpaired : d.paire
     rcases lt_trichotomy j i with before | rfl | after
     · exact (control.first (full.upTo.own_lt ev) line on_ before line' op).elim
     · exact (hb.1 (inj (tag'.trans tag.symm) ▸ u.property)).elim
-    exact (hb.1 (hang.2.1 b u u.property (.inl
-      ⟨.inl hb.2.1,full.upTo.order ev ev' (.inl after),
-        .inr ⟨.inl writes,.inr (.inl fun h => h.2 reads)⟩⟩))).elim
+    exact (hb.1 (full.before hang b u u.property (full.upTo.order ev ev' (.inl after)))).elim
   refine ⟨.tmem TmemState.init,rfl,⟨w0,_,hit,by simp [Exec.Writes,init],
     by simp [Exec.In,Exec.fp,init],fun u wr mem => ?_⟩,?_,?_⟩
   · rw [only u wr mem]
@@ -302,7 +300,7 @@ theorem Aligned.extra_done {addr size : Src Nat} (A : Aligned G D C tape stop) (
     (arrive : G.ev e = .own u (u,j) 5 (.acc ⟨[l],.rmw .weak .rendezvousArrive none w⟩)) :
     D e := by
   by_contra missing
-  obtain ⟨q,hq,rfl|pre⟩ := A.hang.2.2.2.1 e ⟨_,_,_,_,arrive⟩ missing
+  obtain ⟨q,hq,rfl|pre⟩ := A.hang.held e ⟨_,_,_,_,arrive⟩ missing
   · have h := hq.2.1
     simp [Exec.blocks,Exec.acc?,arrive,Op.blocks] at h
   obtain ⟨u',_,m,y,ev⟩ := hq.thread

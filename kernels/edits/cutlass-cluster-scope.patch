@@ -1,0 +1,240 @@
+diff --git a/include/cutlass/arch/barrier.h b/include/cutlass/arch/barrier.h
+--- a/include/cutlass/arch/barrier.h
++++ b/include/cutlass/arch/barrier.h
+@@ -372,6 +372,16 @@
+     ClusterBarrier::wait(&this->barrier_, phase);
+   }
+ 
++  CUTLASS_DEVICE
++  void wait_relaxed_cluster(uint32_t phase) const {
++    ClusterBarrier::wait_relaxed_cluster(&this->barrier_, phase);
++  }
++
++  CUTLASS_DEVICE
++  void wait_acquire_cluster(uint32_t phase) const {
++    ClusterBarrier::wait_acquire_cluster(&this->barrier_, phase);
++  }
++
+   // Barrier arrive on local smem
+   CUTLASS_DEVICE
+   void arrive() const {
+@@ -384,6 +394,12 @@
+     ClusterBarrier::arrive(&this->barrier_, cta_id, pred);
+   }
+ 
++  // Remote arrive that releases the thread's prior operations to the cluster
++  CUTLASS_DEVICE
++  void arrive_release_cluster(uint32_t cta_id, uint32_t pred = true) const {
++    ClusterBarrier::arrive_release_cluster(&this->barrier_, cta_id, pred);
++  }
++
+   //
+   //  Static Versions
+   //
+@@ -431,6 +447,53 @@
+ #endif
+   }
+ 
++  // Wait, relaxed at cluster scope, for a phase that peer CTAs' relaxed cluster-scope arrives complete;
++  // the caller's fence orders what the arrivals hand over
++  CUTLASS_HOST_DEVICE
++  static void wait_relaxed_cluster(ValueType const* smem_ptr, uint32_t phase) {
++#if CUDA_BARRIER_ENABLED
++    uint32_t smem_addr = cute::cast_smem_ptr_to_uint(smem_ptr);
++    uint32_t ticks = 0x989680;
++    asm volatile(
++        "{\n\t"
++        ".reg .pred       P1; \n\t"
++        "LAB_WAIT: \n\t"
++        "mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%0], %1, %2; \n\t"
++        "@P1 bra DONE; \n\t"
++        "bra     LAB_WAIT; \n\t"
++        "DONE: \n\t"
++        "}"
++        :
++        : "r"(smem_addr), "r"(phase), "r"(ticks)
++        : "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++  }
++
++  // Wait, acquiring at cluster scope, for a phase that peer CTAs' cluster-scope arrives complete
++  CUTLASS_HOST_DEVICE
++  static void wait_acquire_cluster(ValueType const* smem_ptr, uint32_t phase) {
++#if CUDA_BARRIER_ENABLED
++    uint32_t smem_addr = cute::cast_smem_ptr_to_uint(smem_ptr);
++    uint32_t ticks = 0x989680;
++    asm volatile(
++        "{\n\t"
++        ".reg .pred       P1; \n\t"
++        "LAB_WAIT: \n\t"
++        "mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%0], %1, %2; \n\t"
++        "@P1 bra DONE; \n\t"
++        "bra     LAB_WAIT; \n\t"
++        "DONE: \n\t"
++        "}"
++        :
++        : "r"(smem_addr), "r"(phase), "r"(ticks)
++        : "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++  }
++
+   CUTLASS_HOST_DEVICE
+   static bool test_wait(ValueType const* smem_ptr, uint32_t phase, uint32_t pred) {
+ #if CUDA_BARRIER_ENABLED
+@@ -491,7 +554,30 @@
+           "{\n\t"
+           ".reg .b32 remAddr32;\n\t"
+           "mapa.shared::cluster.u32  remAddr32, %0, %1;\n\t"
+-          "mbarrier.arrive.shared::cluster.b64  _, [remAddr32];\n\t"
++          "mbarrier.arrive.relaxed.cluster.shared::cluster.b64  _, [remAddr32];\n\t"
++          "}"
++          :
++          : "r"(smem_addr), "r"(cta_id)
++          : "memory");
++    }
++
++    cutlass::arch::synclog_emit_cluster_barrier_arrive_cluster(__LINE__, smem_addr, cta_id, pred);
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++  }
++
++  // The remote arrive above, releasing the thread's prior operations to the cluster
++  CUTLASS_HOST_DEVICE
++  static void arrive_release_cluster(ValueType const* smem_ptr, uint32_t cta_id, uint32_t pred) {
++#if CUDA_BARRIER_ENABLED
++    uint32_t smem_addr = cute::cast_smem_ptr_to_uint(smem_ptr);
++    if (pred) {
++      asm volatile(
++          "{\n\t"
++          ".reg .b32 remAddr32;\n\t"
++          "mapa.shared::cluster.u32  remAddr32, %0, %1;\n\t"
++          "mbarrier.arrive.release.cluster.shared::cluster.b64  _, [remAddr32];\n\t"
+           "}"
+           :
+           : "r"(smem_addr), "r"(cta_id)
+@@ -613,7 +699,7 @@
+         ".reg .b32 remAddr32;\n\t"
+         "setp.eq.u32 p, %2, 1;\n\t"
+         "@p mapa.shared::cluster.u32  remAddr32, %0, %1;\n\t"
+-        "@p mbarrier.arrive.expect_tx.shared::cluster.b64  _, [remAddr32], %3;\n\t"
++        "@p mbarrier.arrive.expect_tx.relaxed.cluster.shared::cluster.b64  _, [remAddr32], %3;\n\t"
+         "}"
+         :
+         : "r"(smem_addr), "r"(cta_id), "r"(pred), "r"(transaction_bytes)
+@@ -739,6 +825,28 @@
+ #endif
+ }
+ 
++// Releases this thread's prior generic-proxy operations on its CTA's shared memory to the async proxy, at cluster scope,
++// for a later relaxed cluster-scope arrive (PTX's clusterlaunchcontrol.try_cancel example)
++CUTLASS_DEVICE
++void fence_view_async_shared_release() {
++#if CUDA_BARRIER_ENABLED
++    asm volatile ("fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;" ::: "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++}
++
++// Acquires, after a cluster-scope wait, what fence_view_async_shared_release released, for this thread's later
++// async-proxy operations
++CUTLASS_DEVICE
++void fence_view_async_shared_acquire() {
++#if CUDA_BARRIER_ENABLED
++    asm volatile ("fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;" ::: "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++}
++
+ CUTLASS_DEVICE
+ void fence_view_shared() {
+ #if CUDA_BARRIER_ENABLED
+@@ -909,7 +1017,7 @@
+   uint32_t bar_intptr = cute::cast_smem_ptr_to_uint(smem_ptr) & cute::Sm100MmaPeerBitMask;
+   asm volatile (
+     "{\n\t"
+-    "mbarrier.arrive.shared::cluster.b64 _, [%0];\n\t"
++    "mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%0];\n\t"
+     "}"
+     :
+     : "r"(bar_intptr)
+diff --git a/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp b/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp
+--- a/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp
++++ b/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp
+@@ -575,6 +575,9 @@
+       }
+     }
+ 
++    // Include the deallocation barrier in the cluster publication.
++    cutlass::arch::fence_barrier_init();
++
+     // We need this to guarantee that the Pipeline init is visible
+     // To all producers and consumer threadblocks in the cluster
+     pipeline_init_arrive_relaxed(cluster_size);
+@@ -791,8 +794,12 @@
+         // Signal to peer MMA that entire tmem allocation can be deallocated
+         if constexpr (has_mma_peer_cta) {
+           // Leader does wait + arrive, follower does arrive + wait
+-          tmem_deallocation_result_barrier.arrive(mma_peer_cta_rank, not is_mma_leader_cta);
+-          tmem_deallocation_result_barrier.wait(dealloc_barrier_phase);
++          // The follower's arrive also releases its pick-up of the paired allocation from the leader CTA's shared memory,
++          // which that CTA must outlive
++          tmem_deallocation_result_barrier.arrive_release_cluster(mma_peer_cta_rank, not is_mma_leader_cta);
++          tmem_deallocation_result_barrier.wait_acquire_cluster(dealloc_barrier_phase);
++          cutlass::arch::fence_tcgen05_after_thread_sync();
++          cutlass::arch::fence_tcgen05_before_thread_sync();
+           tmem_deallocation_result_barrier.arrive(mma_peer_cta_rank, is_mma_leader_cta);
+         }
+       }
+diff --git a/include/cutlass/pipeline/sm100_pipeline.hpp b/include/cutlass/pipeline/sm100_pipeline.hpp
+--- a/include/cutlass/pipeline/sm100_pipeline.hpp
++++ b/include/cutlass/pipeline/sm100_pipeline.hpp
+@@ -205,7 +205,10 @@
+ 
+   CUTLASS_DEVICE
+   void producer_acquire(PipelineState state, ProducerToken barrier_token = {BarrierStatus::WaitAgain}) {
+-    impl_.producer_acquire(state, barrier_token);
++    detail::pipeline_check_is_producer(params_.role);
++    if (barrier_token == BarrierStatus::WaitAgain) {
++      empty_barrier_ptr_[state.index()].wait_relaxed_cluster(state.phase());
++    }
+   }
+ 
+   CUTLASS_DEVICE
+@@ -217,7 +220,10 @@
+   // This should be called once before kernel exits.
+   CUTLASS_DEVICE
+   void producer_tail(PipelineState state) {
+-    impl_.producer_tail(state);
++    for (int count = 0; count < Stages; ++count) {
++      producer_acquire(state);
++      ++state;
++    }
+   }
+ 
+   CUTLASS_DEVICE
+@@ -1097,8 +1103,9 @@
+     // 1. Wait for empty barrier to be ready
+     // 2. Set the transaction bytes set to occur on the Full barrier for all blocks
+     if (barrier_token == BarrierStatus::WaitAgain) {
+-      empty_barrier_ptr_[stage].wait(phase);
++      empty_barrier_ptr_[stage].wait_relaxed_cluster(phase);
+     }
++    cutlass::arch::fence_view_async_shared_acquire();
+ 
+     full_barrier_ptr_[stage].arrive_and_expect_tx(params_.transaction_bytes, lane_idx_, uint32_t(lane_idx_ < cluster_size_));
+   }
+@@ -1131,6 +1138,7 @@
+   CUTLASS_DEVICE
+   void consumer_release(uint32_t stage) {
+     detail::pipeline_check_is_consumer(params_.role);
++    cutlass::arch::fence_view_async_shared_release();
+     empty_barrier_ptr_[stage].arrive(params_.producer_blockid);
+   }
+ };

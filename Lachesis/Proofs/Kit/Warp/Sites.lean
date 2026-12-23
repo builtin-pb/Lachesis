@@ -132,7 +132,7 @@ theorem start_sync (hc : C.ok paramU true d.body d.sregs = true) (hb : Blk ℓ) 
       case laneid =>
         simp only [sregMask, sregOf, Env.lane]
         exact agree_low (by omega)
-      case lanemask => simp [sregMask, Agree]
+      case lanemaskLe | lanemaskGe => simp [sregMask, Agree]
       all_goals simp [sregMask, sregOf, hct, agree_zero]
   all_goals simp only [Cert.ok, Bool.and_eq_true] at hc
   all_goals simp [Env.start, KLaunch.prog, KLaunch.env, threadEnv, Cert.inRegion, hc.1.1]
@@ -305,35 +305,53 @@ theorem locate_np (t : Fin ℓ.nctas × Fin ℓ.nthreads) {w : Win} {al n : Nat}
 theorem env_pair (hp : d.paired = false) (t : Fin ℓ.nctas × Fin ℓ.nthreads) : ((ℓ.prog d).env t).pair = none := by
   simp [KLaunch.prog, KLaunch.env, threadEnv, hp]
 
+/-- A paired access outside the local placement goes to the pair's
+handoff byte, tensor cells or allocator. -/
+private theorem peer_location {t : Fin ℓ.nctas × Fin ℓ.nthreads} {l : Loc}
+    {p : Pair Loc} (hp : ((ℓ.prog d).env t).pair = some p)
+    (hit : p.hand = l ∨ ∃ a, p.peer a = some l) :
+    d.V.spaceOf l ≠ .param ∧ ∀ c w m, l ≠ .meet c w m := by
+  simp only [KLaunch.prog,KLaunch.env,threadEnv] at hp
+  split at hp
+  swap
+  · cases hp
+  cases hp
+  rcases hit with rfl | ⟨a,h⟩
+  · simp [pairOf,Vars.spaceOf]
+  cases a <;> simp [pairOf] at h
+  all_goals obtain ⟨_,_,rfl⟩ := h; simp [Vars.spaceOf]
+
 /-- **A launch's placed location** (`Placed`) is no meeting word. -/
 theorem placed_nm {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i : Instr Reg} {wr : Bool} {l : Loc}
     (h : Placed ((ℓ.prog d).env t) i wr l) (c w m : Nat) : l ≠ .meet c w m := by
-  rcases h with ⟨_, _, _, hl, -⟩ | ⟨b, rfl⟩ | ⟨m', rfl⟩ | hl | hl
+  rcases h with ⟨_, _, _, hl, -⟩ | ⟨b, rfl⟩ | ⟨m', rfl⟩ | hl | hl | ⟨p,pair,hit⟩
   · exact (locate_np t hl).1 c w m
   · simp [env_bar]
   · simp [env_round]
   · obtain rfl : l = .alloc t.1 := (Option.some.inj hl).symm; simp
   · obtain rfl : l = .wg t.1 (t.2 / 128) := (Option.some.inj hl).symm; simp
+  · exact (peer_location pair hit).2 c w m
 
 /-- **A launch's placed location written by an instruction writing nothing through `.param`** (`writesParam`) is no
 `.param` byte, the names distinct. -/
 theorem placed_np (hn : (d.V.vars.map (·.name)).Nodup) {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i : Instr Reg} {l : Loc}
     (hi : writesParam i = false) (h : Placed ((ℓ.prog d).env t) i true l) : d.V.spaceOf l ≠ .param := by
-  rcases h with ⟨w, al, n, hl, hw⟩ | ⟨b, rfl⟩ | ⟨m, rfl⟩ | hl | hl
+  rcases h with ⟨w, al, n, hl, hw⟩ | ⟨b, rfl⟩ | ⟨m, rfl⟩ | hl | hl | ⟨p,pair,hit⟩
   · exact (locate_np t hl).2 hn fun he => by simp [hw rfl he] at hi
   · simp [Vars.spaceOf, env_bar]
   · simp [Vars.spaceOf, env_round]
   · obtain rfl : l = .alloc t.1 := (Option.some.inj hl).symm; simp [Vars.spaceOf]
   · obtain rfl : l = .wg t.1 (t.2 / 128) := (Option.some.inj hl).symm; simp [Vars.spaceOf]
+  · exact (peer_location pair hit).1
 
 /-- **No step writes a `.param` byte** (`step_fp`): a written location is placed (`placed_np`) or the step's meeting
 word; `st.param` is not decoded, and no other window names a parameter's byte (`Vars.locateIn`, D-PWIN). -/
-theorem step_writes (hpd : d.paired = false) (hn : (d.V.vars.map (·.name)).Nodup)
+theorem step_writes (hn : (d.V.vars.map (·.name)).Nodup)
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true) {t : Fin ℓ.nctas × Fin ℓ.nthreads} {s0 s1 : TState Reg}
     {r : StepOut Loc} (hv : Valid ((ℓ.prog d).env t) s0 r s1) :
     (∀ st ∈ r.own, ∀ b : Access Loc Empty .thread, .acc b ∈ st → b.op.writes → ∀ l ∈ b.fp, d.V.spaceOf l ≠ .param) ∧
       ∀ us ∈ r.unit, ∀ b ∈ us, b.op.writes → ∀ l ∈ b.fp, d.V.spaceOf l ≠ .param := by
-  obtain ⟨g, i, hc, hu, pre, sync, post, he, hs, hpre, hpost⟩ := step_fp (env_pair hpd t) hv
+  obtain ⟨g, i, hc, hu, pre, sync, post, he, hs, hpre, hpost⟩ := step_fp hv
   have hi : writesParam i = false := by
     simpa using List.all_eq_true.1 hpw (g, i) (List.mem_of_getElem? (by simpa [env_code] using hc))
   have hb : ∀ {sy la : Bool} {b : Access Loc Empty .thread}, Beside ((ℓ.prog d).env t) s0 i sy la (.acc b) →
@@ -356,7 +374,7 @@ theorem step_writes (hpd : d.paired = false) (hn : (d.V.vars.map (·.name)).Nodu
 /-- **The `.param` premise**: in an admitted execution, of records issued past failed lines too (`Prog.Later`), a
 `.param` load's read reads its bytes' initial values, the launch's argument (`KLaunch.init`): no instruction the front
 end decodes writes a `.param` byte (`st.param` is not decoded, and a generic address names no parameter byte, D-PWIN). -/
-theorem param_reads (hpd : d.paired = false) (hn : (d.V.vars.map (·.name)).Nodup)
+theorem param_reads (hn : (d.V.vars.map (·.name)).Nodup)
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true)
     (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
@@ -377,7 +395,7 @@ theorem param_reads (hpd : d.paired = false) (hn : (d.V.vars.map (·.name)).Nodu
     | acc b =>
       simp only [Exec.Writes, Exec.acc?, he, Option.any_some, writes_mapR] at hW
       simp only [Exec.In, Exec.fp, he, Ev.fp] at hin
-      exact ((step_writes hpd hn hpw hv).1 st (List.mem_of_getElem? hst) b (List.mem_of_getElem? hj) hW l hin hp).elim
+      exact ((step_writes hn hpw hv).1 st (List.mem_of_getElem? hst) b (List.mem_of_getElem? hj) hW l hin hp).elim
     | _ => simp [Exec.Writes, Exec.acc?, he] at hW
   | unit i b =>
     obtain ⟨t, n, u, j, rec, b0, -, hrec, hb0, -, hb⟩ := Prog.unit_name hev he
@@ -390,10 +408,10 @@ theorem param_reads (hpd : d.paired = false) (hn : (d.V.vars.map (·.name)).Nodu
     simp only [Exec.In, Exec.fp, he] at hin
     rw [← writes_mapR name, hb.2, writes_mapR] at hW
     rw [hb.1] at hin
-    exact ((step_writes hpd hn hpw hv).2 us (List.mem_of_getElem? hus) b0 (List.mem_of_getElem? hj) hW l hin hp).elim
+    exact ((step_writes hn hpw hv).2 us (List.mem_of_getElem? hus) b0 (List.mem_of_getElem? hj) hW l hin hp).elim
 
 /-- **A `.param` load reads the launch's bytes** (`paramVal`), from `param_reads`, at every step of the runs. -/
-theorem param_step (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
+theorem param_step (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true)
     (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) {E : Type}
     {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E} (hx : (ℓ.prog d).ExecutesUpTo runs G)
@@ -446,7 +464,7 @@ theorem param_step (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.var
     have hin := (hadm.wf.rf_wf w y e hrf).2.2.2
     simp only [Exec.In, Exec.fp, he, Ev.fp] at hin
     obtain ⟨v, hv, b, rfl⟩ := hbyte y hin
-    exact param_reads hpd hn hpw hL hx hadm (by rw [hx.space]; exact param_space hv b) hrf
+    exact param_reads hn hpw hL hx hadm (by rw [hx.space]; exact param_space hv b) hrf
   have hnum : ∀ y ∈ l.map (ℓ.init d), ∃ x < 256, y = .num x := by
     intro y hy
     obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hy
@@ -486,7 +504,7 @@ theorem Inputs.run (hP : Inputs ℓ d runs) (hr : (ℓ.prog d).Runs runs) (t : F
 /-- The inputs on a prefix are determined by the execution of all issued
 records, including those after a failure. -/
 theorem param_steps {issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
-    (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
+    (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true)
     (sub : ∀ t, runs t <+: issued t)
     (hl : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (issued t))
@@ -496,7 +514,7 @@ theorem param_steps {issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOu
   have here : (issued t)[i]? = some r := by
     obtain ⟨_,eq⟩ := sub t
     rwa [← eq,List.getElem?_append_left (List.getElem?_eq_some_iff.mp hi).choose]
-  exact param_step hpd hℓ hn hpw hl hx.upTo hadm here hv
+  exact param_step hℓ hn hpw hl hx.upTo hadm here hv
     fun _ _ _ _ _ _ _ _ _ _ h => hx.own_event h
 
 /-- Meetings at the same word have the same site and agree on every certified operand,

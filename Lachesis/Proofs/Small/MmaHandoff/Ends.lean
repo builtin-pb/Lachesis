@@ -282,7 +282,7 @@ theorem init_rec {env : Env Reg Loc} {k : Nat} {s : TState Reg} {rs : List (Step
 /-- **A wait at a counted word answers on its done arrivals**, as many as it waits for: in an admitted execution `H`
 of the done events `D` (`Exec.HangAt`), the word's last write counts the done arrivals (`Exec.Counted.last`), at least
 the count the wait waits for, and the wait returns it. -/
-theorem answers_done {I : Ids} {E : Type} {G : Exec I E} {l : I.Loc} (hC : G.Counted l) {D : E → Prop}
+theorem answers_done {I : Ids} [I.One] {E : Type} {G : Exec I E} {l : I.Loc} (hC : G.Counted l) {D : E → Prop}
     {H : Exec I {e // D e}} (hp : G.RestrictsTo D H) (hH : H.Admitted) {w0 : E} (hw0 : G.IsInit w0) (hl0 : G.In w0 l)
     (hD0 : D w0) {A : Finset E} (hA : ∀ a, a ∈ A ↔ G.Arrival l a ∧ D a) {b : E} {t : I.Th} {r : I.Rec} {k n : Nat}
     {s : Strength Rd} {v v' : Val} (hbe : G.ev b = .own t r k (.acc ⟨[l], .read s (.wait (.reached n)) v⟩))
@@ -303,7 +303,7 @@ theorem answers_done {I : Ids} {E : Type} {G : Exec I E} {l : I.Loc} (hC : G.Cou
 /-- **One update after an init**: where the writes overlapping an object's init `i0` are initial values, `i0` and one
 update `a` of its footprint, caused after `i0`, `a` read `i0` (`Causality`: a source coherence-after `i0`) and is the
 coherence-last write of each byte, the only one (`Copy.two_updates`, of one update). -/
-theorem one_update {I : Ids} {E : Type} {G : Exec I E} (h : G.Admitted) {i0 a : E}
+theorem one_update {I : Ids} [I.One] {E : Type} {G : Exec I E} (h : G.Admitted) {i0 a : E}
     (hw : ∀ w, G.Writes w → G.Overlap w i0 → G.IsInit w ∨ w = i0 ∨ w = a) (hiw : G.Writes i0) (hir : ¬G.Reads i0)
     {l0 : I.Loc} (hl0 : l0 ∈ G.fp i0) (ha : G.Reads a) (haw : G.Writes a) (hai : ¬G.IsInit a)
     (hfa : G.fp a = G.fp i0) (hca : G.Cause i0 a)
@@ -379,14 +379,14 @@ variable {d : KDecoded} {fill : Nat} {out : Alloc} {runs : Th fill out → List 
 include hA hx
 
 /-- **What a stall gives at a rank `R` no waiting event is below**: `H` is an admitted execution of the done events
-`D` (`Exec.HangAt`), which hold the initial values, every done issue's unit and what a done event waits for; every
+`D` (`Exec.HangAt`), which hold the initial values, every done issue's unit and what precedes a done event in its thread; every
 thread event of lower rank is done; every thread has an event at rank `R` or 232 or above. -/
 structure Least (d : KDecoded) (runs : Th fill out → List (StepOut Loc)) (X : Exec (ids (Th fill out) Nat Nat Loc) E)
     (D : E → Prop) (H : Exec (ids (Th fill out) Nat Nat Loc) {e // D e}) (R : Nat) : Prop where
   perf : X.RestrictsTo D H
   adm : H.Admitted
   init : ∀ e, X.IsInit e → D e
-  waits : ∀ a e, D e → X.Enables a e → D a
+  before : ∀ a e, D e → X.po a e → D a
   unit : ∀ u e, D e → X.issueOf u = some e → D u
   stall : ∀ e, X.IsThread e → ¬D e → ∃ b, X.WaitsAt D b ∧ (b = e ∨ X.po b e)
   done : ∀ a (t : Th fill out) i k y, X.ev a = .own t (t, i) k y → rk t.2 i k < R → D a
@@ -478,8 +478,7 @@ theorem bar_done (hd : decodeKernelText text = .ok d) {D : E → Prop}
     obtain ⟨b', hb', hb'x⟩ := hL.stall x ⟨_, _, _, _, hxe⟩ hxD
     have hb'a : X.po b' a := hb'x.elim (fun e => e ▸ hxa) fun h => hx.upTo.po_trans h hxa
     obtain ⟨ta, ra, ka, ya, -, hae, hobj, hsc⟩ := hw.ev_cases hal hai
-    exact hb'.1 (hL.waits b' a hDa (.inl ⟨.inl hb'.2.1, hb'a, .inr ⟨.inr (.inl (by simp [Exec.obj, hae, hobj, Exec.acc?])),
-      .inr (.inr (by simp [Exec.strong, Exec.scope?, hae, hsc, Exec.acc?]))⟩⟩))
+    exact hb'.1 (hL.before b' a hDa hb'a)
 
 /-- **A least-ranked barrier wait answers**: every thread holds a position at its rank or above, so its arrival of the
 wait's index, of lower rank, is done; in the stall's execution the barrier's word keeps its structure (a done event at
@@ -865,9 +864,7 @@ theorem room_ans {D : E → Prop} {H : Exec (ids (Th fill out) Nat Nat Loc) {e /
            exact hb.1 (this ▸ x.2))
         | (obtain rfl : t' = t := KLaunch.line_th_eq (by omega)
            have hpo := Prog.po_own hro hbe hev (.inl (by norm_num))
-           exact hb.1 (hL.waits b x.1 x.2 (.inl ⟨.inl hb.2.1, hpo, .inr ⟨.inl (by
-             simp [Exec.Writes, Exec.acc?, hev, Op.writes]), .inr (.inl fun h => h.2 (by
-             simp [Exec.Reads, Exec.acc?, hev, Op.reads]))⟩⟩)))
+           exact hb.1 (hL.before b x.1 x.2 hpo))
     | unit i bd =>
       exfalso
       simp only [Exec.In, Exec.fp, hev] at hxl'
@@ -982,15 +979,15 @@ theorem full_ans (hd : decodeKernelText text = .ok d) {D : E → Prop} {H : Exec
   have hsync : H.Sync xa xb := (bar_done hA hx hd hL).sync hL.adm (hL.perf.arrives.2 ⟨_, _, _, ha⟩)
     (hL.perf.waitsOn.2 ⟨_, _, _, hb⟩) (hra0.trans_le (Nat.zero_le _))
   have hbase : H.BasePath xi xc :=
-    .tail (.tail (.tail (.single (.inl ⟨Prog.po_own hroH hiH haH (.inl (by simp [bp, o0, h00])),
-        by simp [Exec.tcgen05, hiH, haH]⟩))
-      (.inr (.inl ⟨hsync, not_restrictedFence_acc haH, not_restrictedFence_acc hbH⟩)))
-      (.inl ⟨Prog.po_own hroH hbH hfH (.inl (by simp [bp, h32])),
-        by simp [Exec.tcAfterFence, hfH]⟩))
-      (.inl ⟨Prog.po_own hroH hfH hcH (.inl (by norm_num)),
-        by simp [Exec.tcgen05, hfH, hcH, AsyncOp.tcgen05, AsyncOp.committed]⟩)
+    .tail (.tail (.tail (.single (CausalPo.edge (.of (Prog.po_own hroH hiH haH (.inl (by simp [bp, o0, h00])))
+        (by simp [Exec.tcgen05, hiH, haH]) (Exec.not_allocator (by simp [Exec.tcgen05, hiH])))))
+      (hsync.edge (not_restrictedFence_acc haH) (not_restrictedFence_acc hbH)))
+      (CausalPo.edge (.of (Prog.po_own hroH hbH hfH (.inl (by simp [bp, h32])))
+        (by simp [Exec.tcAfterFence, hfH]) (Exec.allocator_read hbH))))
+      (CausalPo.edge (.of (Prog.po_own hroH hfH hcH (.inl (by norm_num)))
+        (by simp [Exec.tcgen05, hfH, hcH, AsyncOp.tcgen05, AsyncOp.committed]) (Exec.allocator_fence hfH)))
   have hcs : H.Cause xi xs :=
-    Copy.init_signal hiH hsH rfl (fun l => by simp [Exec.In, Exec.fp, hiH, hsH, Ev.fp]) hbase
+    Copy.init_signal hiH hsH rfl hbase
   -- `full`'s writes: initial values, the init and the arrive-on
   have hwH : ∀ x, H.Writes x → H.Overlap x xi → H.IsInit x ∨ x = xi ∨ x = xs := by
     intro x hxw ⟨l, hxl, hil⟩
@@ -1055,7 +1052,10 @@ theorem hang_free {D : E → Prop}
     (hF : ∀ t, (∀ e, X.thOf e = some t → D e) → Full ((launch fill out).env d t.1 t.2) t.2 (runs t))
     (hans : Answers d runs X) : ¬X.HangAt D := by
   classical
-  rintro ⟨hDi, hDc, hDu, hDt, ⟨e0, he0, hne0⟩, -, H, hperf, hHadm, hwait⟩
+  intro hh
+  have hDc := hx.before hh
+  have hDt := hh.held
+  obtain ⟨hDi, -, hDu, ⟨e0, he0, hne0⟩, -, H, hperf, hHadm, hwait⟩ := hh
   -- a waiting event waits only for its thread's earlier events, all done: its condition fails in `H`
   have hret : ∀ b, X.WaitsAt D b → ∃ v, H.Returns (fun w l => X.In b l ∧ H.Writes w ∧ H.In w l ∧
       ∀ w', H.Writes w' → H.In w' l → ¬H.co w w') (X.fp b) v ∧
@@ -1068,7 +1068,7 @@ theorem hang_free {D : E → Prop}
       obtain ⟨w, ⟨_,h⟩ | ⟨_,_,h⟩ | ⟨_,h⟩ | ⟨_,_,h⟩ | ⟨_,_,_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩ | ⟨_,h⟩⟩ :=
         block_kind hA hx he (by simp [Exec.blocks,Exec.acc?,he,Op.blocks])
       all_goals first | (rw [he] at h; cases h; done) | simp [Exec.fp,h,Ev.fp]
-    exact (hwait b hb).one_word hHadm (.alloc 0) one
+    exact (hwait b hb trivial).one_word hHadm (.alloc 0) one
   -- a thread with an event not done waits (a unit event's issuer is not done)
   have hwt : ∀ t e, X.thOf e = some t → ¬D e → ∃ b, X.WaitsAt D b ∧ X.thOf b = some t := by
     intro t e he hne
@@ -1149,7 +1149,8 @@ of whose events are done has exited, so its run is `Full` (`hang_free`, `answers
 and this still holds; that the kernel ends is `Prog.Safe` whole. -/
 theorem no_hang {d : KDecoded} (hd : decodeKernelText text = .ok d) {fill : Nat} {out : Alloc} :
     ¬((launch fill out).prog d).Hangs := by
-  rintro ⟨runs, hsched, E, X, D, hx, hh, hth⟩
+  rintro ⟨runs, hsched, E, X, D, _, hx, hh, hth⟩
+  replace hh := hh.whole
   have hR := (Prog.Runs.of_post hsched hth).1
   have hA : ∀ th, ∃ k s, ann ((launch fill out).env d th.1 th.2) th.2 k s (runs th) := fun th =>
     let ⟨s, g, _⟩ := hth th

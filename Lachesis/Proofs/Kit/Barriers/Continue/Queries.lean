@@ -22,7 +22,7 @@ def base (sites : Array Site) (k : Nat) : Bank :=
   bank ((Operands.live sites k).toList.map fun d => (d,some (.var d)))
 
 def forget (b : Bank) (i : Instr Nat) :=
-  b.filter fun d _ => !(Warp.writesOf i).contains d
+  b.filter fun d _ => !(Instr.dsts i).contains d
 
 def assign (pc : Nat) (b : Bank) (x : Line) : Bank :=
   if x.1.isSome then forget b x.2 else
@@ -76,16 +76,16 @@ private theorem start (ok : Operands.Holds sites s) : ∃ ρ, Holds ρ (base sit
   obtain ⟨n,ha⟩ := Option.isSome_iff_exists.mp (ok a (by simpa using mem))
   exact ⟨n,ha,fits_term.mpr (by simp [Term.eval,ha])⟩
 
-theorem ignores (h : Holds ρ b s) (pres : ∀ d ∉ Warp.writesOf i, s'.regs d = s.regs d) :
+theorem ignores (h : Holds ρ b s) (pres : ∀ d ∉ Instr.dsts i, s'.regs d = s.regs d) :
     Holds ρ (forget b i) s' := by
   intro d v hv
-  rw [forget,Std.HashMap.getElem?_filter',Option.filter_eq_some_iff] at hv
+  rw [forget,Std.TreeMap.getElem?_filter',Option.filter_eq_some_iff] at hv
   obtain ⟨n,hv',fit⟩ := h hv.1
   exact ⟨n,(pres _ (by simpa using hv.2)).trans hv',fit⟩
 
 private theorem transfer (hw : e.window = 0) (hb : Holds ρ b s)
     (line : e.code[s.pc]? = some (g,i)) (step : Valid e s r s') (hf : s.fault = false)
-    (pres : ∀ d ∉ Warp.writesOf i, s'.regs d = s.regs d) :
+    (pres : ∀ d ∉ Instr.dsts i, s'.regs d = s.regs d) :
     Holds ρ (assign s.pc b (g,i)) s' := by
   cases g with
   | some => exact ignores hb pres

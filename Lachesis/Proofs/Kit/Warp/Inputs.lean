@@ -98,7 +98,7 @@ theorem param_done (h : earlyInputs n d.body)
     simp [h0] at hi
   obtain ⟨-, -, hN⟩ := before_early (env := (ℓ.prog d).env t) h hpre (stepFacts hv).1 hp0
   by_contra hD
-  obtain ⟨b, ⟨-, hblock, -⟩, rfl | hpo⟩ := hh.2.2.2.1 e ⟨_, _, _, _, he⟩ hD
+  obtain ⟨b, ⟨-, hblock, -⟩, rfl | hpo⟩ := hh.held e ⟨_, _, _, _, he⟩ hD
   · simp [Exec.blocks, Exec.acc?, he, Op.mapR, Op.blocks] at hblock
   obtain ⟨th, rb, _, kb, _, y, _, hb, -⟩ := id hpo
   obtain ⟨ib, jb, r', rfl, hri, hy⟩ := hx.upTo.own_at hb
@@ -112,7 +112,7 @@ theorem param_done (h : earlyInputs n d.body)
     have hno := hN r' (List.mem_of_getElem? hr') st (List.mem_of_getElem? hst) a' (List.mem_of_getElem? hj)
     simp [hno] at hblock
 
-theorem param_step_hang (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
+theorem param_step_hang (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true) (h : earlyInputs n d.body)
     (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     (hp : G.RestrictsTo D H) (ha : H.Admitted)
@@ -121,16 +121,16 @@ theorem param_step_hang (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.
     (hpre : Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start ((runs t).take i) s0) :
     ParamOk (paramVal d ℓ) ((ℓ.prog d).env t) s0 r := by
   classical
-  refine param_step hpd hℓ hn hpw hr.later (hx.performs hh.2.1 hp) ha hri hv ?_
+  refine param_step hℓ hn hpw hr.later (hx.performs (hx.before hh) hp) ha hri hv ?_
   intro g sem k ds a hc j fp sem' v hj
   obtain ⟨e, he⟩ := hx.own_event hj
   exact ⟨⟨e, param_done h hx hh hpre hv hc he⟩, hp.own he⟩
 
-theorem param_steps_hang (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
+theorem param_steps_hang (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true) (h : earlyInputs n d.body)
     (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D) :
     Inputs ℓ d runs := by
-  obtain ⟨_, hp, ha, -⟩ := hh.2.2.2.2.2.2
-  exact fun hi hv hpre => param_step_hang hpd hℓ hn hpw h hr hx hh hp ha hi hv hpre
+  obtain ⟨_, hp, ha, -⟩ := hh.2.2.2.2.2
+  exact fun hi hv hpre => param_step_hang hℓ hn hpw h hr hx hh hp ha hi hv hpre
 
 end Lachesis.Warp

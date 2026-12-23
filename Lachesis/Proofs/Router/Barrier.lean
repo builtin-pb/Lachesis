@@ -22,7 +22,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
 private def site (d : KDecoded) : Nat := d.body.findIdx fun gi => gi.2 matches .bar ..
 
 private def other : Instr Reg → Bool
-  | .ld .. | .st .. | .alu .. | .havoc .. | .approx .. | .unpack .. | .bra .. | .exit
+  | .ld .. | .st .. | .alu .. | .approx .. | .unpack .. | .bra .. | .exit
   | .shfl .. | .elect .. | .redux .. => true
   | _ => false
 

@@ -18,7 +18,7 @@ structure Replay (x : Tape (env ℓ d t) rs) (sh : Shape) : Prop where
 
 private def frames (d : KDecoded) (pcs : List Nat) : Bool :=
   pcs.all fun pc => (d.body[pc]?).any fun l =>
-    [50,51,53,54,55,56].all fun r => !(Warp.writesOf l.2).contains r
+    [50,51,53,54,55,56].all fun r => !(Instr.dsts l.2).contains r
 
 private theorem frame_words {p : Nat} {pcs : List Nat} {q : MergeWords}
     (hf : frames d pcs = true) (hl : x.Live (p+pcs.length))

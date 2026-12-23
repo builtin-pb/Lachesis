@@ -1,3 +1,4 @@
+import Proofs.Kit.Copy
 import Proofs.Kit.Barriers.Continue.Packed
 import Proofs.Kit.Barriers.Dispatch.Mailbox
 import Proofs.Kit.Matrix.Port
@@ -52,11 +53,11 @@ def Received (ℓ : KLaunch) (d : KDecoded) (x : Var) (c t : Nat) (layout : Layo
 private theorem issue {m : Tmap} {ps : List (Option Nat × Nat)}
     (dstVal : s.val (ℓ.env d c t) dst = some sh) (srcVal : s.val (ℓ.env d c t) src = some addr)
     (signal : s.val (ℓ.env d c t) mb = some word) (lookup : (ℓ.env d c t).tmap addr = some m)
-    (list : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) sh addr (some m) (.tile cs) = some ps)
+    (list : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) sh addr (some m) (.tile [cs]) = some ps)
     (source : ∀ p ∈ ps, ∀ n, p.1 = some n → ((ℓ.env d c t).locate (.sp .global) 1 n).isSome)
     (enough : Footprints.Holds x d ℓ) (shmem : fits x sh n) (mbOk : Footprints.fits x word 8)
     (foot : (ps.map Prod.snd).Perm ((List.range n).map (sh+·))) :
-    let op := Instr.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false
+    let op := Instr.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false
     Can (ℓ.env d c t) s op ∧ ∀ r u, Took (ℓ.env d c t) s op r u → Filled ℓ d x c t sh word n ps r := by
   let e := ℓ.env d c t
   obtain ⟨_,hcs⟩ : ∃ vs, cs.mapM (s.val (ℓ.env d c t)) = some vs := by
@@ -129,7 +130,7 @@ theorem load (host : ℓ.Admits d) (maps : layout.Supplied ℓ)
     (dim : tail.length+1 = layout.dimensions) (member : addr ∈ layout.descriptors)
     (shmem : fits x sh layout.bytes) (mbOk : Footprints.fits x word 8)
     (row : toInt 32 p % 16 = 0) :
-    let op := Instr.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false
+    let op := Instr.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false
     Can (ℓ.env d c t) s op ∧ ∀ r u, Took (ℓ.env d c t) s op r u → Received ℓ d x c t layout sh addr word r := by
   obtain ⟨m,found,shape,covered⟩ := maps _ member
   have lookup : (ℓ.env d c t).tmap addr = some m := found
@@ -140,8 +141,8 @@ theorem load (host : ℓ.Admits d) (maps : layout.Supplied ℓ)
     simp only [fits,Bool.and_eq_true,beq_iff_eq] at shmem
     exact shmem.1.1.2
   obtain ⟨ps,hps,perm⟩ := bytes valid baseOk shape dim row pos
-  have copy : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) sh addr (some m) (.tile cs) = some ps := by
-    simp [Env.copies,coords,hg,shape.2.2.2.2,hd,hps,guard]
+  have copy : (ℓ.env d c t).copies s (.sp .shared) (.sp .global) sh addr (some m) (.tile [cs]) = some ps := by
+    simp [Env.copies_tile,coords,hg,Tmap.align,shape.unpadded valid,shape.2.2.2.2,hd,hps,guard]
   obtain ⟨can,steps⟩ := issue dstVal srcVal signal lookup copy
     (fun a ha n eq => global (covered _ _ _ hps a ha n eq)) enough shmem mbOk perm
   exact ⟨can,fun r u step => ⟨member,m,found,_,ps,hps,steps r u step⟩⟩
@@ -149,9 +150,9 @@ theorem load (host : ℓ.Admits d) (maps : layout.Supplied ℓ)
 theorem active (host : ℓ.Admits d) (maps : layout.Supplied ℓ) (enough : Footprints.Holds x d ℓ)
     (inputs : (dst::src::mb::head::cs).mapM (s.val (ℓ.env d c t)) = some ns)
     (values : [dst,src,mb,head].mapM (s.val (ℓ.env d c t)) = some args)
-    (test : allow x layout (.cpBulk (.sp .shared) (.sp .global) dst src (.tile (head::cs))
+    (test : allow x layout (.cpBulk (.sp .shared) (.sp .global) dst src (.tile [head::cs])
       (some mb) none false) args) :
-    let op := Instr.cpBulk (.sp .shared) (.sp .global) dst src (.tile (head::cs)) (some mb) none false
+    let op := Instr.cpBulk (.sp .shared) (.sp .global) dst src (.tile [head::cs]) (some mb) none false
     Can (ℓ.env d c t) s op ∧ ∀ r u, Took (ℓ.env d c t) s op r u →
       ∃ sh addr word p, args = [sh,addr,word,p] ∧ Received ℓ d x c t layout sh addr word r := by
   simp only [List.mapM_cons,List.mapM_nil,Option.bind_eq_bind,Option.bind_eq_some_iff,

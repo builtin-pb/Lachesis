@@ -40,11 +40,16 @@ private def Y := loc "y" 0
 private def Z := (List.range 4).map (loc "z")
 private def ld (l : L) (v : Val) : Ev L := .acc ⟨[l],.read (.strong .relaxed .gpu) .ret v⟩
 private def st (l : L) (n : Nat) : Ev L := .acc ⟨[l],.write (.strong .relaxed .gpu) n⟩
-private def probe (v : Val) : Ev L := .acc ⟨Z,.read .weak .ret v⟩
 private def cond (n : Nat) : Cond := .cmp .ne 32 false n true
+private def probe (n : Nat) (v : Val) : Ev L := .acc ⟨Z,.read .weak (.test (cond n)) v⟩
+/-- The loop repeats on some word it can read. -/
+private theorem back (n : Nat) : ∃ m, m < 2 ^ 32 ∧ (cond n).eval (.num m) = some false := by
+  by_cases h : n % 2 ^ 32 = 0
+  · exact ⟨1, by decide, by simp [cond,Cond.eval_cmp,Cmp.on,Cmp.test]; omega⟩
+  · exact ⟨0, by decide, by simp [cond,Cond.eval_cmp,Cmp.on,Cmp.test]; omega⟩
 private def poll (n : Nat) (v : Val) : Ev L := .acc ⟨Z,.read .weak (.wait (cond n)) v⟩
 private def one (x : Ev L) : Rec := ⟨[[x]],[]⟩
-private def spin (n : Nat) (a b : Val) : Rec := ⟨[[probe a],[poll n b]],[]⟩
+private def spin (n : Nat) (a b : Val) : Rec := ⟨[[probe n a],[poll n b]],[]⟩
 private def skip : Rec := ⟨[],[]⟩
 
 variable {qs : List Rec} {s z : S}
@@ -60,6 +65,7 @@ private def first (v : Val) (n : Nat) (a b : Val) :=
 private def last (v : Val) (n : Nat) (a b : Val) := first v n a b ++ [skip,one .exit]
 
 private def cmp : AluOp := .setp .ne 32 false
+private theorem apart : (Src.reg 0 : Src Front.Reg).reg? ≠ some 1 := by decide
 private def after (n k : Nat) := ((((e.start.set 0 n).adv.set 1 k).set 2 (cmp.apply [k,n])).adv)
 private def guardAt (n k : Nat) := ((after n k).adv.set 3 (cmp.apply [n,0])).adv
 
@@ -141,18 +147,21 @@ private theorem path (h : Run e e.start qs z) :
   obtain ⟨fp,v,n,rfl,hfp,load,rfl⟩ := valid_ld hc hv
   obtain rfl := Option.some.inj (hfp.symm.trans lx)
   have pc : e.code[(e.start.set 0 n).adv.pc]? = some (none,.spin .weak (.sp .global)
-      4 1 (.imm (base "z")) .ne false (.reg 0) 2 true) := by change e.code[e.entry+1]? = _; native_decide
+      4 1 (.imm (base "z")) [(cmp, 2, [.reg 1, .reg 0])] 2 true) := by change e.code[e.entry+1]? = _; native_decide
   have bz : e.bytes (.sp .global) 4 4 (base "z") = some Z := by native_decide
   rcases qs with _|⟨r,qs⟩
   · have hz : z = (e.start.set 0 n).adv := h
     subst z
     have hv : Valid e (e.start.set 0 n).adv (spin n (.num 0) (.num 0)) (after n 0) :=
-      valid_of (c := (.num 0,.num 0,0)) pc rfl (by
-        simp [Instr.step,TState.val,TState.set,TState.adv,bz,Loaded,spin,probe,poll,cond,after,cmp])
+      valid_of (c := (.num 0,.num 0,0,(back n).choose)) pc rfl (by
+        have rep := (back n).choose_spec
+        generalize (back n).choose = m at rep ⊢
+        simp [Instr.step,Cond.loop_cmp,iter_cmp,apart,TState.val,TState.set,TState.adv,bz,Loaded,spin,probe,poll,cond,after,cmp] at rep ⊢
+        simp [rep.1,rep.2])
     exact ⟨v,n,.num 0,.num 0,load,(List.prefix_cons_inj _).mpr List.nil_prefix,fun no => (no.2 _ _ hv).elim⟩
   obtain ⟨_,hv,h⟩ := h
-  obtain ⟨⟨a,b,k⟩,hv⟩ := valid_line pc hv
-  simp [Instr.step,TState.val,TState.set,TState.adv,bz,Option.bind_eq_some_iff] at hv
+  obtain ⟨⟨a,b,k,m⟩,hv⟩ := valid_line pc hv
+  simp [Instr.step,cmp,Cond.loop_cmp,iter_cmp,apart,TState.val,TState.set,TState.adv,bz,Option.bind_eq_some_iff] at hv
   obtain ⟨_,rfl,rfl⟩ := hv
   obtain ⟨pre,fail⟩ := tail n k h
   refine ⟨v,n,a,b,load,(List.prefix_cons_inj _).mpr ((List.prefix_cons_inj _).mpr pre),fun no => ?_⟩
@@ -170,7 +179,7 @@ private structure Layout (rs : T → List Rec) (v : Val) (n : Nat) (a b y : Val)
 private inductive Site (v : Val) (n : Nat) (a b y : Val) (m : Nat) : Event (ids T Nat Nat L) E → Prop
   | init (l) : Site v n a b y m (.init l (program.init l))
   | readX : Site v n a b y m (.own t0 (t0,0) 0 (ld X v))
-  | tryZ : Site v n a b y m (.own t0 (t0,1) 0 (probe a))
+  | tryZ : Site v n a b y m (.own t0 (t0,1) 0 (probe n a))
   | waitZ : Site v n a b y m (.own t0 (t0,1) 1 (poll n b))
   | writeY : Site v n a b y m (.own t0 (t0,2) 0 (st Y 1))
   | readY : Site v n a b y m (.own t1 (t1,0) 0 (ld Y y))
@@ -193,7 +202,7 @@ private theorem Layout.site (h : Layout rs v n a b y m) (hx : program.ExecutesUp
   · exact .init _
   rcases two t with rfl|rfl
   · have mem := (positions_prefix h.left (ownAt_mem ho)).1
-    change (i,k,j,r) ∈ [(0,0,0,ld X v),(1,0,0,probe a),(1,1,0,poll n b),(2,0,0,st Y 1),(5,0,0,.exit)] at mem
+    change (i,k,j,r) ∈ [(0,0,0,ld X v),(1,0,0,probe n a),(1,1,0,poll n b),(2,0,0,st Y 1),(5,0,0,.exit)] at mem
     simp only [List.mem_cons,Prod.mk.injEq,List.not_mem_nil,or_false] at mem
     rcases mem with h|h|h|h|h <;> obtain ⟨rfl,rfl,rfl,rfl⟩ := h <;> constructor
   · have mem := (positions_prefix h.right (ownAt_mem ho)).1
@@ -236,7 +245,7 @@ private theorem Layout.returned (h : Layout rs v n a b y m)
     (by simp [Exec.acc?,hr,poll,Op.mapR]) rfl
   change (cond n).eval b == some true at ok
   rw [hk] at ok
-  simp only [cond,Cond.eval,Cmp.on,Bool.false_eq_true,↓reduceIte,Cmp.test,lo] at ok
+  simp only [cond,Cond.eval_cmp,Cmp.on,Bool.false_eq_true,↓reduceIte,Cmp.test,lo] at ok
   have heq : (0 : Int) = Int.ofNat (n % 2^32) := by simpa using ok
   exact Int.ofNat_inj.mp heq.symm
 
@@ -289,7 +298,7 @@ private theorem fault_free (h : Layout rs v n a b y m) (hx : program.Executes rs
   cases k
   · exact .inl ⟨_,rfl⟩
   · exact .inr ⟨_,_,_,_,rfl,.load (by simp) _⟩
-  · exact .inr ⟨_,_,_,_,rfl,.probe (by simp) _⟩
+  · exact .inr ⟨_,_,_,_,rfl,.attempt (by simp) _ _ _ _ _ _⟩
   · exact .inr ⟨_,_,_,_,rfl,.poll (by simp) _ _ _ _ _ _⟩
   · exact .inr ⟨_,_,_,_,rfl,.store (by simp) _⟩
   · exact .inr ⟨_,_,_,_,rfl,.load (by simp) _⟩
@@ -316,7 +325,7 @@ private theorem from_zero {t : T} {l : L} {r : E} (ha : G.Admitted)
 /-- A read has already probed z, so there is a source for every byte even in
 the done part of a putative hang. Only initial zeros can be last. -/
 private theorem last_zero {u : Val} (h : Layout rs v n a b y m) (hx : program.ExecutesUpTo rs G)
-    (ha : G.Admitted) {p : E} (hp : G.ev p = .own t0 (t0,1) 0 (probe a))
+    (ha : G.Admitted) {p : E} (hp : G.ev p = .own t0 (t0,1) 0 (probe n a))
     (ret : G.Returns (fun w l => l ∈ Z ∧ G.Writes w ∧ G.In w l ∧
       ∀ w', G.Writes w' → G.In w' l → ¬G.co w w') Z u) :
     ∃ k, u = .num k ∧ k % 2^32 = 0 := by
@@ -348,7 +357,10 @@ private theorem last_zero {u : Val} (h : Layout rs v n a b y m) (hx : program.Ex
 /-- A blocked poll holds the strong store. In the execution of the events already
 done neither load can then read a nonzero value. So the poll can return. -/
 theorem no_hang : ¬program.Hangs := by
-  rintro ⟨rs,hsched,E,G,D,hx,⟨_,closed,_,waiting,⟨x,tx,miss⟩,_,H,hp,ha,blocked⟩,hend⟩
+  rintro ⟨rs,hsched,E,G,D,_,hx,hh,hend⟩
+  have closed := hx.before hh.whole
+  have waiting := hh.held
+  obtain ⟨_,_,_,⟨x,tx,miss⟩,_,H,hp,ha,blocked⟩ := hh.whole
   have hr := Prog.Runs.of_post hsched hend
   obtain ⟨v,n,a,b,y,m,h,lx,ly,firstY⟩ := layout hr
   have sites := h.site hx.upTo
@@ -372,9 +384,7 @@ theorem no_hang : ¬program.Hangs := by
     have eg : G.ev w.val = .own t0 (t0,2) 0 (st Y 1) := by rw [←hp.1 w,ew]; rfl
     apply atR.1
     apply closed _ _ w.property
-    exact .inl ⟨.inl atR.2.1,(hx.upTo.order er eg (.inl (by decide))),
-      .inr ⟨.inl (by rw [Exec.Writes,Exec.acc?,eg]; rfl),
-        .inr (.inr (by rw [Exec.strong,Exec.scope?,Exec.acc?,eg]; rfl))⟩⟩
+    exact hx.upTo.order er eg (.inl (by decide))
   have noY : m = 0 := by
     by_contra nz
     have oy : ownAt rs t1 0 0 0 = some (ld Y y) := by simp [ownAt,firstY nz,one]
@@ -400,7 +410,7 @@ theorem no_hang : ¬program.Hangs := by
     · subst_vars; rw [Exec.fp,Exec.wv,he]; exact ⟨rfl,show program.init Y = .num 0 by native_decide⟩
     · exact (ne rfl).elim
     · exact (outside.2.2 mem.symm).elim
-  have inputs : ownAt rs t0 0 0 0 = some (ld X v) ∧ ownAt rs t0 1 0 0 = some (probe a) := by
+  have inputs : ownAt rs t0 0 0 0 = some (ld X v) ∧ ownAt rs t0 1 0 0 = some (probe n a) := by
     obtain ⟨_,_,_,hn,_⟩ := hx
     obtain ⟨i,j,eq,_,ho⟩ := Prog.own_name hn er
     obtain rfl := (Prod.mk.inj eq).2
@@ -423,14 +433,14 @@ theorem no_hang : ¬program.Hangs := by
     · rw [Exec.fp,Exec.wv,Exec.acc?,he,noY]; exact ⟨rfl,rfl⟩
   obtain ⟨p,ep⟩ := hx.own_event inputs.2
   have dp := atR.2.2 p (hx.upTo.order ep er (.inr ⟨rfl,by decide⟩))
-  have bad := blocked r atR
+  have bad := blocked r atR trivial
   have nf : G.grant? r = none := by rw [Exec.grant?,er]; rfl
   have fp : G.fp r = Z := by rw [Exec.fp,er]; rfl
   simp only [Exec.Blocked,nf,Option.elim_none,Exec.In,fp] at bad
   obtain ⟨_,z,ret,ans⟩ := bad
   obtain ⟨k,rfl,hk⟩ := last_zero h upto ha (done dp ep) ret
   rw [Exec.acc?,er,noX] at ans
-  simp only [poll,Op.mapR,Option.map_some,Op.withVal,Op.answers,cond,Cond.eval,Cmp.on,
+  simp only [poll,Op.mapR,Option.map_some,Op.withVal,Op.answers,cond,Cond.eval_cmp,Cmp.on,
     Bool.false_eq_true,↓reduceIte,Cmp.test,hk] at ans
   contradiction
 

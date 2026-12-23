@@ -2,7 +2,7 @@ name A map edited in shared memory, published by tensormap.cp_fenceproxy and acq
 records PTX S:23116-23132 and S:23378-23379 (tensormap.replace: a weak read-modify-write of the whole 1024-bit object), S:30249-30290 (tensormap.cp_fenceproxy: the copy, then a release pattern to the tensormap proxy, S:30272-30274), S:27007-27013 and S:27068-27106 (the tensormap proxy fences; a release proxy fence's sequence synchronizes with an acquire sequence holding an acquire proxy fence, S:27104-27106), S:22297-22300 (a tensor copy reads its map in the tensormap proxy); T1582 (hardware/index/tensor-maps.md:22)
 status PTX; CO · B (T1582 rows B and E: 0 stale of 9,472,000 per build)
 note CUTLASS's Blackwell grouped GEMM (as FlashInfer, vLLM and SGLang build it): the parameter map copied whole into shared memory by eight `ld.param.v2.b64`/`st.shared.v2.b64` pairs, its address replaced, published to a global slot by the warp's `tensormap.cp_fenceproxy`, acquired, a tile loaded through the slot. Simplifications: a 2D u32 map of 4 x 2 elements, one thread (one lane) where the kernel has a warp, one edit where the kernel makes 1 + 5 + 4.
-note The release pattern of cp_fenceproxy and the acquire order the copy's write of the slot before the tile copy's map read (Exec.Cross's tensormap arm), so the copy loads h's rows, never g's.
+note The release pattern of cp_fenceproxy and the acquire order the copy's write of the slot before the tile copy's map read (Exec.ProxyFence), so the copy loads h's rows, never g's.
 expect forbidden
 program clean
 decl .param .align 64 .b8 m[128];

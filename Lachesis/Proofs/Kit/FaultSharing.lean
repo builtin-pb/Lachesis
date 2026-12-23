@@ -50,11 +50,11 @@ private theorem backward {w r : E} {l : L} {t : Th} {i i' k k' : Nat}
   let S := fun z => z = r ∨ z = w
   have strong : ∀ x y, S x → S y → G.MorallyStrong x y := by
     rintro _ _ (rfl|rfl) (rfl|rfl)
-    · exact ⟨.inl ⟨t,_,_,_,_,_,_,hr,hr⟩,rfl,fun _ _ _ => Iff.rfl⟩
+    · exact ⟨.inl ⟨t,_,_,_,_,_,_,hr,hr⟩,rfl,fun _ _ => ⟨fun _ => Iff.rfl,rfl⟩⟩
     · exact ⟨.inl ⟨t,_,_,_,_,_,_,hr,hw⟩,by rw [Exec.proxy,Exec.proxy,hw,hr],
-        fun _ _ x => (same x).symm⟩
-    · exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hr⟩,by rw [Exec.proxy,Exec.proxy,hw,hr],fun _ _ => same⟩
-    exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hw⟩,rfl,fun _ _ _ => Iff.rfl⟩
+        fun _ _ => ⟨fun x => (same x).symm,by simp⟩⟩
+    · exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hr⟩,by rw [Exec.proxy,Exec.proxy,hw,hr],fun _ _ => ⟨same,by simp⟩⟩
+    exact ⟨.inl ⟨t,_,_,_,_,_,_,hw,hw⟩,rfl,fun _ _ => ⟨fun _ => Iff.rfl,rfl⟩⟩
   exact ha.scPerLoc {e | S e} (fun a b => .inl (strong a b a.property b.property)) ⟨r,.inl rfl⟩
     (.tail (b := ⟨w,.inr rfl⟩) (.single (.inl po)) (.inr (.inl ⟨l,rf⟩)))
 

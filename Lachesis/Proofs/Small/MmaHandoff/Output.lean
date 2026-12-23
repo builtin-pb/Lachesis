@@ -17,7 +17,7 @@ over an admitted execution of runs stopped anywhere (`Facts.lean`'s section `Exe
   store of that byte's word (record 9), the byte's only write (`tile_writer`): the store reaches the lane's proxy fence
   (record 10, `.shared::cta`), which reaches the lane's first arrival, with which thread 32's first wait synchronizes
   (`BarWord.sync`); the wait reaches thread 32's after-fence and the multiply's issue, whose read is an asynchronous
-  proxy access of the block: so the store is caused before the read through the fence (`Exec.Fenced`, `tile_cause`),
+  proxy access of the block: so the store is caused before the read through the fence (`Exec.ProxyPreserved`, `tile_cause`),
   and the read's bytes are the fill word's (`tile_val`).
 - **The value** (`output`): a lane's `.32x32b` cell is D's row `t`, column 0 (`lane_cell`), at the address both it and
   thread 32 loaded (`taddr_val`); its `tcgen05.ld` returns D's word there (`lane_val`: `lane_rf`, the words packed 32
@@ -182,7 +182,7 @@ passes the commit. -/
 theorem run_mma {env : Env Reg Loc} {k : Nat} {s : TState Reg} {rs : List (StepOut Loc)} (hA : ann env 32 k s rs) (hl : 17 ≤ rs.length) :
     ∃ va a rd ds vs ws w, Loaded 4 va a ∧ MmaOk env a rd ds vs ws ∧
       (4, 0, 0, Ev.acc ⟨ta4, .read .weak .ret va⟩) ∈ positions rs ∧
-      (15, 0, 0, Ev.issue (.mma (a % 2 ^ 32) (128, 8) [])) ∈ positions rs ∧
+      (15, 0, 0, Ev.issue (.mma (a % 2 ^ 32) (128, 8))) ∈ positions rs ∧
       (16, 0, 0, Ev.issue .commit) ∈ positions rs ∧ rs[15]? = some (mmaR a rd ds vs ws) ∧ rs[16]? = some (commit w) := by
   obtain ⟨rs0, ⟨a, rs1, hB, hW⟩, hp⟩ := (upto1 hA (by norm_num)).w42 (by simpa [o32] using hl)
   rw [if_pos rfl] at hW
@@ -452,14 +452,14 @@ theorem tile_writer {w : E} {jb : Nat} (hw : X.Writes w) (hi : ¬X.IsInit w) (hl
     · simp [Op.writes] at hw
 
 /-- **A warp-0 lane's store of its block word is caused before the multiply's read of the block**: the store (record
-9) reaches the lane's proxy fence (record 10), which covers the store's shared bytes in the lane's CTA
-(`Exec.ProxyCovers`), and the fence reaches the lane's first arrival (record `bp 0 t`, made where thread 32 waited,
+9) reaches the lane's proxy fence (record 10), a fence of the read's shared bytes in its CTA (`Exec.ProxyFence.shared`),
+and the fence reaches the lane's first arrival (record `bp 0 t`, made where thread 32 waited,
 `arr_at`), with which thread 32's first wait synchronizes (`BarWord.sync`); the wait reaches thread 32's after-fence (record 9) and the multiply's issue (record
-16), whose read is the asynchronous proxy's (`Exec.proxy`): a fenced crossing (`Exec.Fenced`). -/
+16), whose read is the asynchronous proxy's (`Exec.proxy`): one crossing on the path (`Exec.ProxyPreserved.cross`). -/
 theorem tile_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th fill out} (ht : (t.2 : Nat) < 32)
     {st : E} {n : Nat} (hst : X.ev st = .own t (t, 8) 0 (.acc ⟨tile4 t.2, .write .weak n⟩))
     {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32) {j y : E} {a : Nat} {fp : List Loc} {op : AsyncOperand} {v : Val}
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))))
     (hy : X.ev y = .unit j ⟨fp, .read .weak (.feed op) v⟩) (hfp : ∀ l ∈ fp, ∃ jb < 128, l = tileB jb) :
     X.Cause st y := by
   classical
@@ -485,13 +485,13 @@ theorem tile_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
   rw [hbp32] at hbw'
   have hsync := hbw.sync h ⟨_, _, _, ha1⟩ ⟨_, _, _, hbw'⟩ hr1.le
   have hbase : X.BasePath f j :=
-    .tail (.tail (.tail (.single (.inl ⟨Prog.po_own hro hf ha1 (.inl (by omega)),
-        by simp [Exec.tcgen05, hf, ha1]⟩))
-      (.inr (.inl ⟨hsync, not_restrictedFence_acc ha1, not_restrictedFence_acc hbw'⟩)))
-      (.inl ⟨Prog.po_own hro hbw' hf32 (.inl (by norm_num)),
-        by simp [Exec.tcAfterFence, hf32]⟩))
-      (.inl ⟨Prog.po_own hro hf32 hj (.inl (by norm_num)),
-        by simp [Exec.tcgen05, hf32, hj, AsyncOp.tcgen05, AsyncOp.committed]⟩)
+    .tail (.tail (.tail (.single (CausalPo.edge (.of (Prog.po_own hro hf ha1 (.inl (by omega)))
+        (by simp [Exec.tcgen05, hf, ha1]) (Exec.allocator_fence hf))))
+      (hsync.edge (not_restrictedFence_acc ha1) (not_restrictedFence_acc hbw')))
+      (CausalPo.edge (.of (Prog.po_own hro hbw' hf32 (.inl (by norm_num)))
+        (by simp [Exec.tcAfterFence, hf32]) (Exec.allocator_read hbw'))))
+      (CausalPo.edge (.of (Prog.po_own hro hf32 hj (.inl (by norm_num)))
+        (by simp [Exec.tcgen05, hf32, hj, AsyncOp.tcgen05, AsyncOp.committed]) (Exec.allocator_fence hf32)))
   have hsh : ∀ jb, X.space (tileB jb) = .shared ∧ X.home (tileB jb) = 0 := fun jb => by
     obtain ⟨-, -, -, -, -, -, -, hsp, hhome, -⟩ := hx
     rw [hsp, hhome]; simp [KLaunch.prog, tileB, Loc.home, Vars.spaceOf]
@@ -512,26 +512,26 @@ theorem tile_cause (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th
       simp [(hsh jb).1]
     simp [Exec.proxy, hy, Exec.asyncOp, hj, AsyncOp.asyncProxy, AsyncOp.tcgen05, AsyncOp.committed, Op.operand?, Op.obj,
       hall]
-  have hcov : X.ProxyCovers f st := by
-    refine .inl ⟨t, _, _, .sp .shared, hf, fun l hl => ?_⟩
-    simp only [Exec.In, Exec.fp, hst, Ev.fp, tile4, List.mem_map, List.mem_range] at hl
-    obtain ⟨jj, -, rfl⟩ := hl
+  have hcov : X.ProxyFence f f y := by
     have hcf : X.ctaOf f = 0 := by simp [Exec.ctaOf, Exec.thOf, hf, hct]
-    refine ⟨fun _ => ?_, (hsh _).1, fun _ => by rw [(hsh _).2, hcf]⟩
-    simp [Exec.cluOf, hcf, (hsh _).2]
+    refine .shared hf hpy ?_ fun l hl => ?_
+    · simp only [Exec.ctaOf, Exec.thOf, hy, hj, hf, hct]
+      cases h' : fp.find? (X.space · = .shared) with
+      | none => rfl
+      | some l => obtain ⟨jb, -, rfl⟩ := hfp l (List.mem_of_find?_eq_some h'); exact (hsh jb).2
+    · obtain ⟨jb, -, rfl⟩ := hfp l (by simpa [Exec.In, Exec.fp, hy] using hl)
+      exact ⟨(hsh jb).1, (hsh jb).2.trans hcf.symm⟩
   have hsf : X.BasePath st f :=
-    .single (.inl ⟨Prog.po_own hro hst hf (.inl (by norm_num)), by simp [Exec.tcgen05, hst, hf]⟩)
-  have hjy : X.EndEdge j y := .inl ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩
-  exact .inl ⟨(fun he => by subst he; rw [hy] at hst; cases hst),
-    .inr (Exec.Cross.fenced (by rw [proxy_own hst, hpy]; simp)
-      (.of (by simp [proxy_own hst]) (by simp [hpy]) (.inl ⟨hcov, ⟨st, f, .refl, .refl, .single hsf⟩⟩))
-      (.single hbase) (.single hjy))⟩
+    .single (CausalPo.edge (.of (Prog.po_own hro hst hf (.inl (by norm_num))) (by simp [Exec.tcgen05, hst, hf])
+      (Exec.not_allocator (by simp [Exec.tcgen05, hst]))))
+  exact .inl (.cross (fun he => by subst he; rw [hy] at hst; cases hst) hsf.reach (.inl (proxy_own hst)) (.inr hcov)
+    (hbase.trans (Exec.IssueEdge.base ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩)))
 
 /-- **The multiply reads each byte of the block from its lane's store**: the byte `jb`'s only write is warp-0 lane
 `jb / 4`'s store (`tile_writer`), caused before the read (`tile_cause`), which so reads it (`Exec.rf_between`). -/
 theorem tile_rf (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32)
     {j y : E} {a : Nat} {fp : List Loc} {op : AsyncOperand} {v : Val}
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))))
     (hy : X.ev y = .unit j ⟨fp, .read .weak (.feed op) v⟩) (hfp : ∀ l ∈ fp, ∃ jb < 128, l = tileB jb)
     {jb : Nat} (hl : tileB jb ∈ fp) {t : Th fill out} (ht : (t.2 : Nat) = jb / 4) {st : E} {n : Nat}
     (hst : X.ev st = .own t (t, 8) 0 (.acc ⟨tile4 t.2, .write .weak n⟩)) : X.rf st (tileB jb) y := by
@@ -567,7 +567,7 @@ theorem fill_num (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th f
 bytes are `tile4 (jb / 4)` (`run_tile`, `fill_num`, `tile_rf`). -/
 theorem tile_src (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32)
     {j y : E} {a : Nat} {fp : List Loc} {op : AsyncOperand} {v : Val}
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))))
     (hy : X.ev y = .unit j ⟨fp, .read .weak (.feed op) v⟩) (hfp : ∀ l ∈ fp, ∃ jb < 128, l = tileB jb)
     {jb : Nat} (hl : tileB jb ∈ fp) :
     ∃ st, X.rf st (tileB jb) y ∧ X.fp st = tile4 (jb / 4) ∧ X.wv st = .num (fill % 2 ^ 32) := by
@@ -596,7 +596,7 @@ theorem tile_src (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
 from lane `jb / 4`'s store of the fill word (`tile_src`), whose byte `jb mod 4` it so is (`Exec.Returns`). -/
 theorem tile_val (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32)
     {j y : E} {a : Nat} {fp : List Loc} {op : AsyncOperand} {v : Val}
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))))
     (hy : X.ev y = .unit j ⟨fp, .read .weak (.feed op) v⟩) (hfp : ∀ l ∈ fp, ∃ jb < 128, l = tileB jb) :
     ∃ n, v = .num n ∧ ∀ i jb, fp[i]? = some (tileB jb) → n / 256 ^ i % 256 = fill / 256 ^ (jb % 4) % 256 := by
   have hrd : X.Reads y := by simp [Exec.Reads, Exec.acc?, hy, Op.reads]
@@ -736,7 +736,7 @@ gives it at `jj = 8·t`, joined in `output`): it reads its cell from the multipl
 theorem lane_val (hd : decodeKernelText text = .ok d) (h : X.Admitted) {i0 : E} {t0 : Th fill out}
     (hi0 : X.ev i0 = .own t0 (t0, 12) 0 (.acc ⟨full8, .fresh c1⟩)) (h00 : (t0.2 : Nat) = 0)
     {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32) {j x ic sg : E} {a : Nat} {ds : List Loc} {ws : List Nat}
-    {v' : Val} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
+    {v' : Val} (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))))
     (hxw : X.ev x = .unit j ⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩)
     (hws : ∀ w ∈ ws, w < 2 ^ 32)
     (hic : X.ev ic = .own t32 (t32, 16) 0 (.issue .commit)) (hsg : X.ev sg = .unit ic (.signal full8 (.mb 1 0) v'))
@@ -781,9 +781,9 @@ theorem ld_event {t : Th fill out} {n : Nat} {env : Env Reg Loc} {a : Nat} {ii :
 /-- **The multiply's write of D**, from thread 32's record: of D's cells, issued by the multiply. -/
 theorem mma_event {t : Th fill out} {a : Nat} {rd : List (List Loc × AsyncOperand)} {ds : List Loc} {vs : List Val}
     {ws : List Nat} (hr : (runs t)[15]? = some (mmaR a rd ds vs ws))
-    (hix : ownAt runs t 15 0 0 = some (.issue (.mma (a % 2 ^ 32) (128, 8) []))) (hds : ds ≠ []) :
+    (hix : ownAt runs t 15 0 0 = some (.issue (.mma (a % 2 ^ 32) (128, 8)))) (hds : ds ≠ []) :
     ∃ x j, X.ev x = .unit j ⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩ ∧
-      X.ev j = .own t (t, 15) 0 (.issue (.mma (a % 2 ^ 32) (128, 8) [])) := by
+      X.ev j = .own t (t, 15) 0 (.issue (.mma (a % 2 ^ 32) (128, 8))) := by
   have he : ds.isEmpty = false := by cases ds <;> simp_all
   have hb : ((mmaR a rd ds vs ws).unit[0]?).bind (·[(rd.zip vs).length]?) =
       some ⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩ := by
@@ -796,10 +796,10 @@ theorem mma_event {t : Th fill out} {a : Nat} {rd : List (List Loc × AsyncOpera
 /-- **The multiply's reads**, from thread 32's record: each of A's and B's, issued by the multiply. -/
 theorem mma_read_event {t : Th fill out} {a : Nat} {rd : List (List Loc × AsyncOperand)} {ds : List Loc} {vs : List Val}
     {ws : List Nat} (hr : (runs t)[15]? = some (mmaR a rd ds vs ws))
-    (hix : ownAt runs t 15 0 0 = some (.issue (.mma (a % 2 ^ 32) (128, 8) []))) {k : Nat} {fp : List Loc}
+    (hix : ownAt runs t 15 0 0 = some (.issue (.mma (a % 2 ^ 32) (128, 8)))) {k : Nat} {fp : List Loc}
     {op : AsyncOperand} {v : Val} (hk : (rd.zip vs)[k]? = some ((fp, op), v)) :
     ∃ y j, X.ev y = .unit j ⟨fp, .read .weak (.feed op) v⟩ ∧
-      X.ev j = .own t (t, 15) 0 (.issue (.mma (a % 2 ^ 32) (128, 8) [])) := by
+      X.ev j = .own t (t, 15) 0 (.issue (.mma (a % 2 ^ 32) (128, 8))) := by
   have hlt : k < (rd.zip vs).length := (List.getElem?_eq_some_iff.1 hk).1
   have hb : ((mmaR a rd ds vs ws).unit[0]?).bind (·[k]?) = some ⟨fp, .read .weak (.feed op) v⟩ := by
     simp only [mmaR, List.getElem?_cons_zero, Option.bind_some]
@@ -911,7 +911,7 @@ theorem output {d : KDecoded} {fill : Nat} {out : Alloc} {runs : Th fill out →
   -- D's word at row `t`, column 0, is the arithmetic on two rows of the fill's elements: `dot fill`
   have hent : ((xOf a).outs fa [.num nA, .num nB])[8 * (t.2 : Nat)]? = some (fa [] [] (elts fill) (elts fill) 0) := by
     rw [show 8 * (t.2 : Nat) = (xOf a).n * t.2 + 0 by simp,
-      Mma.outs_get rfl (xOf_masks a) rfl rfl rfl (by simp; omega) (by simp)
+      Mma.outs_get rfl (xOf_masks a) rfl rfl rfl rfl (by simp; omega) (by simp)
         (by simpa only [show (xOf a).kind = .f16 from rfl, MmaKind.k, MmaKind.bits, Nat.reduceDiv, Nat.reduceMul]
           using (row_elts hnA fun k j hk hj => (hlay t.2 k j hk hj).1 (by omega)).symm)
         (by simpa only [show (xOf a).kind = .f16 from rfl, MmaKind.k, MmaKind.bits, Nat.reduceDiv, Nat.reduceMul]

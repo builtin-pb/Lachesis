@@ -1,0 +1,42 @@
+name A CTA reads its tile and releases at cluster scope; a peer acquires, runs fence.proxy.async.shared::cluster and refills the tile by its own bulk copy: the read never returns the refill
+records PTX S:27081-27102, S:7343-7354; Lustig, Cooksey and Giroux, Mixed-Proxy Extensions for the NVIDIA PTX Memory Consistency Model, ISCA 2022, 5.4 (the fence in the CTA of the non-generic access, here the copy's issuer)
+status PTX
+note The fence is the copy's issuer's and names the peer's shared memory (.shared::cluster). It separates a fence that orders every thread's earlier generic access before its CTA's copy from one that orders its own thread's accesses alone (remote-store-issuer-proxy-fence-own-remote-bulk-copy-clean is clean on both).
+expect forbidden
+program clean
+grid 2
+cluster 2
+decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, full;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  LE:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  fence.proxy.async.shared::cluster;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src1], 16, [%r6];
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  mov.u32 %r2, 0;
+  st.shared.v4.u32 [tile], {%r2, %r2, %r2, %r2};
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, empty;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  ld.shared.u32 %r1, [tile];
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r6];
+  LF2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 0;
+  @!%p2 bra LF2;
+reads 1 1

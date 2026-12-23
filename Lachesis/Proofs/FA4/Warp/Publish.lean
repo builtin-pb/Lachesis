@@ -50,7 +50,7 @@ theorem publish (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     exact ⟨rfl, hstage.2.1.symm⟩
   obtain ⟨rfl, rfl⟩ := hk
   exact ⟨a, q, ⟨j, _, hj, hpos, hA⟩, ⟨i, _, hi, rfl, hq⟩,
-    ordered (single_of hd).2 hr hx.upTo ha hA hq hu hz hrf hco, by simp [Exec.tcgen05, hA], by simp [Exec.tcgen05, hq]⟩
+    ordered hr hx.upTo ha hA hq hu hz hrf hco, by simp [Exec.tcgen05, hA], by simp [Exec.tcgen05, hq]⟩
 
 end WarpPoints
 

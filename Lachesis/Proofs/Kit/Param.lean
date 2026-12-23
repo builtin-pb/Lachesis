@@ -52,7 +52,7 @@ theorem init_num_bits (â„“ : KLaunch) (d : KDecoded) {l : Loc} {n : Nat} (h : â„
 
 section Values
 
-variable {I : Ids} {E : Type} {G : Exec I E} {r : E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {r : E}
 
 /-- A read of a footprint of `k` bytes that returns each byte from an initial value, the one of byte `i` the number
 `y`'s byte of significance `i`, returns a number equal to `y` below `256^k`. -/

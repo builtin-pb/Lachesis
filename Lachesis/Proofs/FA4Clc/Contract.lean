@@ -60,7 +60,7 @@ it; the shared premises' fa4-1cta lines (`FA4.Forward`'s fields) have these coun
 * `maps`: each fill expects 32768 bytes, two 16 KiB boxes (K:fa4-clc-causal:528–548, :565–581, :603–620, :640–659,
   :689–710, :734–753); O's store reads its box from 16 KiB staging (K:fa4-clc-causal:309–325).
 * `inputs`: the loads at K:fa4-clc-causal:540, :548, :573, :581, :612, :620, :651, :659, :702, :710, :745, :753.
-* `output`: O's store, K:fa4-clc-causal:309–325.
+* `output`, `columns`: O's store, K:fa4-clc-causal:309–325.
 * `rows`: a query block's first row is `256 ·` the reversed block (`shl.b32 … 8`, K:fa4-clc-causal:293–295, :492–496,
   :7517–7518); past `2^31` the O row (K:fa4-clc-causal:309) and LSE's index (K:fa4-clc-causal:7523–7530) are negative.
 * `lse`, `lseDistinct`: LSE's stores (K:fa4-clc-causal:7530, :7541) under their guard (K:fa4-clc-causal:7523–7541) at

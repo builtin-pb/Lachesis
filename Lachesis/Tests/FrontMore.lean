@@ -123,8 +123,8 @@ theorem assert_reached_bad : summary (assertLitmus 0) = some (["undefined"], tru
 /-! ## `%envreg<32>` -/
 
 -- any 32-bit value, as the counters `varying` lists (no source read)
-#guard kins (kern "  mov.u32 %r1, %envreg0;\n") |>.any (· matches .havoc 32 _ [])
-#guard kins (kern "  mov.b32 %r1, %envreg31;\n") |>.any (· matches .havoc 32 _ [])
+#guard kins (kern "  mov.u32 %r1, %envreg0;\n") |>.any (· matches .alu (.any 32 0) _ [])
+#guard kins (kern "  mov.b32 %r1, %envreg31;\n") |>.any (· matches .alu (.any 32 0) _ [])
 #guard verdict (kern "  mov.u32 %r1, %envreg32;\n") == "fail"
 #guard verdict (kern "  mov.u64 %rd1, %envreg1;\n") == "fail"
 #guard verdict (kern "  add.u32 %r1, %envreg1, 1;\n") == "fail"
@@ -264,8 +264,8 @@ def rank0 : String := "  mov.u64 %rd1, tile;\n  mapa.shared::cluster.u64 %rd3, %
 def clusterAddr (k : Nat) : String := s!"  mov.u64 %rd2, {sharedGeneric + k};\n"
 
 /-- Rank 0's `tile`: `.shared::cluster` yes, `.shared::cta` and `.shared` (`::cta`, S:19487) no (S:19491–19493); the
-cluster's window ends after its two CTAs' windows, D-BASE's: its last word yes, the next no. Wrong readings separated:
-`.shared::cta` the cluster's whole window; `.shared::cluster` wider than D-BASE's window. -/
+cluster's window ends after its two CTAs' windows, D-LAY's: its last word yes, the next no. Wrong readings separated:
+`.shared::cta` the cluster's whole window; `.shared::cluster` wider than D-LAY's window. -/
 theorem isspacep_cluster :
     ([(clusterP "shared::cluster" rank0 1, ([], true)), (clusterP "shared::cta" rank0 0, ([], true)),
       (clusterP "shared::cta" rank0 1, ([], false)), (clusterP "shared" rank0 0, ([], true)),
@@ -298,7 +298,7 @@ theorem isspacep_blocks :
       List (String × List String × Bool)).all (fun (t, v) => summary t == some v) = true := by native_decide
 
 /-- **`isspacep.global`** (S:5655–5659, S:19487–19490): outside the cluster's shared window and the `.local` one (no
-`.const` window is placed, D-BASE), the `.param` window included. In a cluster of two, CTA 1 asks of a global address, a
+`.const` window is placed, D-LAY), the `.param` window included. In a cluster of two, CTA 1 asks of a global address, a
 `.param` window address, the end of the `.local` window, the cluster's window's first word past its end (yes), and its
 own `tile`, rank 0's `tile` and a `.local` address (no). Wrong readings separated: `.global` outside `.shared::cta`
 only (rank 0's `tile` yes); `.global` less the `.param` window (`paramGeneric + 8` no); every address (its own `tile`

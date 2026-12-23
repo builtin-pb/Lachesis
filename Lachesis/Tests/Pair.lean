@@ -89,7 +89,7 @@ theorem mma_halves :
     shape (mmaRec 2 0 256 16 (zeroC 2048)) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
     shape (mmaRec 2 1 256 16 (zeroC 2048)) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
     (mmaRec 2 0 256 16 (zeroC 2048)).map (·.own) =
-      some [[.issue (.mma 0 (256, 16) []), .issue (.mma 0 (256, 16) [])]] := by native_decide
+      some [[.issue (.mma 0 (256, 16)), .issue (.mma 0 (256, 16))]] := by native_decide
 
 /-- B's N columns: N/2 (8 columns of 16 two-byte elements, 256 bytes) from each CTA at one descriptor offset. Wrong
 reading separated: B split by K, or each CTA's half its own columns only. -/
@@ -206,7 +206,7 @@ theorem mma_f8_steps :
     f8T.ok 2 = true ∧ { f8T with n := 48 }.ok 2 = false ∧ { f8T with transB := false, n := 48 }.ok 2 = true := by
   decide
 
-/-- No step: under `.cta_group::2` a mask of four words (S:44181–44189), A in Tensor Memory at M = 128 (D135), M = 64;
+/-- No step: under `.cta_group::2` a mask of four words (S:44181–44189), A in Tensor Memory at M = 128 (D229), M = 64;
 without a peer (a cluster of one CTA); and M = 256 in a `.cta_group::1` kernel (no `pair`). One CTA's M = 128 steps,
 and with eight words has no step. -/
 theorem mma_no_step :
@@ -230,8 +230,7 @@ def mxRec (r : Nat) : Option (StepOut Nat) :=
 
 /-- A paired block-scaled MMA's units read their scale factors each from its own CTA's Tensor Memory (T1570): after A
 and B's two halves, scale_A at lane `r`, column 256 + r/32 for its 128 rows, then scale_B for each sub-partition `p` at
-lane 32p + j mod 32, column 260 + j/32 for each of N = 128 columns, and its issue carries both addresses (the copies'
-partners, `pipe_copy_scales`). Wrong readings separated: scales read in the issuer's CTA; scale_B once per CTA, not per
+lane 32p + j mod 32, column 260 + j/32 for each of N = 128 columns. Wrong readings separated: scales read in the issuer's CTA; scale_B once per CTA, not per
 sub-partition (128 cells). -/
 theorem mma_scaled_halves :
     shape (mxRec 0) = some [[[0], [0], [1], [0], [0], [0]], [[1], [0], [1], [1], [1], [1]]] ∧
@@ -241,7 +240,7 @@ theorem mma_scaled_halves :
       let fa ← u[3]?; let fb ← u[4]?; pure [fa.fp[0]?, fa.fp[127]?, fb.fp[33]?, fb.fp[133]?]) =
       some [some (cellOf 1 256), some (cellOf 1 (127 * 2 ^ 16 + 259)), some (cellOf 1 (2 ^ 16 + 261)),
         some (cellOf 1 (37 * 2 ^ 16 + 260))] ∧
-    (mxRec 0).map (·.own) = some [[.issue (.mma 0 (256, 128) [256, 260]), .issue (.mma 0 (256, 128) [256, 260])]] := by
+    (mxRec 0).map (·.own) = some [[.issue (.mma 0 (256, 128)), .issue (.mma 0 (256, 128))]] := by
   native_decide
 
 /-! ## The paired copy, the commit and the route on steps -/
@@ -287,7 +286,7 @@ def allocI (a : Nat) : Instr (Fin 3) := .alloc (.imm a) (.imm 32)
 
 /-- Rank `r`'s lane's allocation at shared address `a` in a cluster of `cs`: base `b`, blocking where `blk`. -/
 def allocRec (cs r a b : Nat) (blk : Bool := false) (pair : Bool := true) : Option (StepOut Nat) :=
-  (Instr.step (envP cs r (allocI a) pair) {} (.alloc (.imm a) (.imm 32)) ((all 1 32, .arrived 0, .arrived 0),
+  (Instr.step (envP cs r (allocI a) pair) {} (.alloc (.imm a) (.imm 32)) ((all 1 (Nat.pair 32 a), .arrived 0, .arrived 0),
     .tmem TmemState.init, b, .unheld, .arrived 1, .arrived 2, .tmem TmemState.init, blk)).map (·.1)
 
 /-- A record's stages past its rendezvous: each event's footprint size and the CTAs it reaches (9: an allocator, a
@@ -553,9 +552,7 @@ theorem dealloc_flag_first_answered : Defects.report false 400 64 (prog "flag th
     some ("PASS", "no fault found, outcome admitted, search stopped at the witness") := by native_decide
 
 /-- PTX's Table 57 (S:41054-41071): CTA 0 waits at the cluster barrier before its paired free, CTA 1 frees before
-arriving, so a run may hang. The stall (CTA 0 at its second wait, CTA 1 at its free, nothing past either) is a later
-wait choice than sets of up to `2 ^ 14` free events of earlier choices; `Prog.stalls` tries the sets doing the fewest
-first. -/
+arriving, so a run may hang (CTA 0 at its second wait, CTA 1 at its free). -/
 theorem table57_hangs : Defects.report false 400 64
     (include_str "../../litmus/ptx-examples/tcgen05-table-57-dealloc-before-cluster-barrier-may-hang.litmus") =
     some ("PASS", "bad [hang], outcome admitted, search stopped at the witness") := by native_decide

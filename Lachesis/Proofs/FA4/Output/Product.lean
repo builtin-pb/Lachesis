@@ -25,7 +25,7 @@ abbrev AccWord (f : Profile ℓ runs) (G : Exec (ids (Thread ℓ) Nat Nat Loc) E
 accumulator rounding between instructions. Q stays in its slot for the
 tile. K is the key batch for this block. -/
 def scoreBits (d : KDecoded) (b : Block ℓ c) (row col : Nat) : Nat → Option Nat :=
-  Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
+  Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
     (inputWord (ℓ := ℓ) d ⟨b.tile,0,.q b.g,b.hg,rfl⟩ c row)
     (inputWord (ℓ := ℓ) d ⟨b.tile,b.z,.kv false,b.hz⟩ c col) 0
 
@@ -33,7 +33,8 @@ theorem Values.score_finite (hv : Values f16 ℓ d) (b : Block ℓ c) (row col :
     ∃ n, scoreBits d b row col j = some n ∧
       (f32.ex false n).fin = true ∧ |val f32 n| ≤ (j : ℝ)*2^36 := by
   unfold scoreBits val
-  apply Numerics.chain_finite (f:=f16) (by decide) (by omega : j ≤ 2^90)
+  rw [show (2:ℝ)^36 = (16:Nat)*2^32 by norm_num]
+  apply Numerics.chain_finite (f:=f16) (k:=16) (by decide) (by omega)
   · exact fun _ _ => .half (hv.finite 5 (by simp) _)
   · exact fun _ _ => .half (hv.finite 6 (by simp) _)
 

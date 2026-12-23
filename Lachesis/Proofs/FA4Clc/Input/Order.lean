@@ -27,7 +27,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {w : Work ℓ} {runs : Thread ℓ → Li
 private theorem async_cause (hx : G.ctaOf e = t.1.val ∧ G.proxy e = .async)
     (hy : G.ctaOf x = t'.1.val ∧ G.proxy x = .async)
     (hc : t.1 = t'.1) (hne : e ≠ x) (hp : G.BaseCause e x) : G.Cause e x :=
-  .inl ⟨hne,.inl ⟨hp,hx.2.trans hy.2.symm,.inr (hx.1.trans ((congrArg Fin.val hc).trans hy.1.symm))⟩⟩
+  .inl (hp.one_proxy hne (hx.2.trans hy.2.symm) (.inr (hx.1.trans ((congrArg Fin.val hc).trans hy.1.symm))))
 
 variable (H : Execution w f tape G)
 

@@ -1,0 +1,24 @@
+name The same with the flag relaxed at the reader, which has read the old data: a stale read
+records T1740
+status HW+ (B300, two GPUs over NVLink)
+note The reader's earlier load, which put the line in its L1, is left out: any order it gives only forbids less.
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 f;
+decl .global .u32 g;
+alias g f
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.sys.global.u32 [f], 1;
+launch 1
+thread 1 0
+  LP:
+  ld.relaxed.sys.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u32 %r1, [y];
+reads 1 1 0

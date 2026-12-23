@@ -1,0 +1,38 @@
+name A thread polls a flag, then stores a word; a peer looks at that word, and holds the flag back if it sees the store, only where two relaxed loads both read old values
+records PTX S:7116-7119; T1201 (a plain store may be issued before an earlier relaxed wait returns)
+status PTX: the race
+note Threads 1 and 2 each store one word and load the other's, relaxed: store buffering, which PTX allows. Thread 1 loads x only where both loads read 0, a state no step-by-step run reaches, and then sets the flag only if x is still 0. Issued before the poll returns, the store of x keeps the flag from being set, and thread 0 waits for good. The model finds the race of the store and thread 1's load (S:7116-7119) in the run where the poll returns, not the hang (Exec.HangAt). Proofs/Exist/Early.lean proves that such a store stops no safe program at the states a run reaches step by step; this is the smallest program known that needs more.
+expect unseen
+program bad [race]
+grid 3
+decl .global .u32 x = 0;
+decl .global .u32 f = 0;
+decl .global .u32 a = 0;
+decl .global .u32 b = 0;
+decl .global .u32 c = 0;
+thread 0 0
+  L0:
+  ld.relaxed.gpu.global.u32 %r0, [f];
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra L0;
+  st.global.u32 [x], 1;
+thread 1 0
+  st.relaxed.gpu.global.u32 [a], 1;
+  ld.relaxed.gpu.global.u32 %r0, [b];
+  ld.relaxed.gpu.global.u32 %r1, [c];
+  mov.u32 %r3, 0;
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra SET;
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra SET;
+  ld.global.u32 %r3, [x];
+  setp.ne.u32 %p2, %r3, 0;
+  @%p2 bra E;
+  SET:
+  st.relaxed.gpu.global.u32 [f], 1;
+  E:
+thread 2 0
+  st.relaxed.gpu.global.u32 [b], 1;
+  ld.relaxed.gpu.global.u32 %r0, [a];
+  add.u32 %r1, %r0, 1;
+  st.relaxed.gpu.global.u32 [c], %r1;

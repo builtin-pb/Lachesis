@@ -1,0 +1,20 @@
+name Two threads each load the other's relaxed flag, then an ordinary acquire fence and a restricted release and their own flag: both loads read 1
+records PTX S:7325-7341 (base causality is "a transitive order"), S:27046-27054
+status PTX
+note Every fence of the ring synchronizes with the next, but the restricted ones order only their class's memory operations (S:27046-27054), and here no operation comes back to itself: a fence accesses nothing. It separates counting a fence itself among a restricted fence's operations.
+expect unseen
+block 2
+decl .global .u32 f;
+decl .global .u32 g;
+thread 0 0
+  ld.relaxed.cta.global.u32 %r0, [g];
+  fence.acquire.cluster;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [f], 1;
+thread 0 1
+  ld.relaxed.cta.global.u32 %r1, [f];
+  fence.acquire.cluster;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [g], 1;
+reads 0 1
+reads 1 1

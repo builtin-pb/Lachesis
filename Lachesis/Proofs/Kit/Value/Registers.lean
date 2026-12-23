@@ -18,7 +18,7 @@ def tables (cut : Nat → Bool) (code : List Line) : Array Table :=
 
 /-- The register immediately after a line writing it. -/
 def result (code : List Line) (i : Nat) : Origin :=
-  .source (i+1) (.reg ((((code[i]?).map (Warp.writesOf ·.2)).getD []).headD 0))
+  .source (i+1) (.reg ((((code[i]?).map (Instr.dsts ·.2)).getD []).headD 0))
 
 /-- Relative positions of an operation in the decoded segment. The dependency
 check still verifies the selected instruction and its operands. -/
@@ -76,7 +76,7 @@ theorem Segment.result (h : Segment x base code)
   obtain ⟨_,_,_,n,hl,_,ha,hn,hg⟩ := h.operands hc
   refine ⟨n,?_,.alu ha hg⟩
   intro m
-  simp [Origin.result,hl,Warp.writesOf,TState.val,← Nat.add_assoc,hn,eq_comm]
+  simp [Origin.result,hl,Instr.dsts,TState.val,← Nat.add_assoc,hn,eq_comm]
 
 #print axioms Segment.operands
 #print axioms Segment.result

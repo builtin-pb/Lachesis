@@ -29,8 +29,8 @@ Small programs on each side of every `.local` rule, decided in Lean through the 
    `S:27710–27712`): generic `st.release`, `st.relaxed`, `ld.acquire`, `ld.relaxed`, `atom` and `red` at a
    `cvta.local.u64` pointer fault with `"invalid"` (and `.volatile` faults under the open corner at `Exec.Invalid`),
    while weak generic `st` and `ld` at it are clean.
-7. **`Exec.ProxyCovers` on `Space.local`** (`S:27097–27102`): `fence.proxy.async` covers `Space.local`; `.global`,
-   `.shared::cta` and `.shared::cluster` do not.
+7. **`Exec.ProxyFence` on `Space.local`** (`S:27097–27102`): `fence.proxy.async` is a proxy fence of an access to
+   `Space.local`; the `.global`, `.shared::cta` and `.shared::cluster` forms are not.
 8. **Static PTX space, qualifier, refusal and slot checks** (`memOf`, `Memory.lean`'s forms, `cvta`, `Runner.finalOf`,
    `Vars.of`).
 -/
@@ -449,57 +449,27 @@ theorem scoped_and_volatile_on_local_invalid :
       some (true, true, [], false) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
-/-! ## 7. `Exec.ProxyCovers` on `Space.local` (`S:27097–27102`) -/
+/-! ## 7. `Exec.ProxyFence` on `Space.local` (`S:27097–27102`) -/
 
-/-- One `.local` byte (location 0), a proxy fence naming `w` (event 1), and a read of location 0 (event 2). -/
+/-- One `.local` byte (location 0), a proxy fence naming `w` (event 1), and a bulk copy (issue 2) reading it (3). -/
 def localFenceProg (w : Win) : Check.Prog :=
   ({ locs := 1, ctas := #[0], home := #[0], locals := [0], answer := fun _ => none,
      evs := #[.init 0 (.num 1),
               .own 0 0 0 (.fence (.proxy w)),
-              .own 0 1 0 (.acc ⟨[0], .read .weak .ret (.num 1)⟩)] } : Layout).prog
+              .own 0 1 0 (.issue .bulkGroup),
+              .unit 2 ⟨[0], .read .weak (.feed .src) (.num 1)⟩] } : Layout).prog
 
-/-- `fence.proxy.async` (`.generic`) covers `Space.local`, while `.global`, `.shared::cta` and `.shared::cluster` do not.
-Wrong reading separated: placing `.local` bytes in `Space.global`, `Space.param` or `Space.shared`. -/
-theorem proxy_generic_covers_local :
-    (localFenceProg .generic).proxyCovers 1 2 = true ∧
-    (localFenceProg .generic).G.ProxyCovers 1 2 := by
-  refine ⟨by decide, .inl ⟨0, 0, 0, .generic, rfl, fun l hl => ?_⟩⟩
-  simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Check.Layout.space, Exec.In, Exec.fp,
-    Ev.fp] at hl ⊢
-  subst hl; simp
-
-theorem proxy_global_misses_local :
-    (localFenceProg (.sp .global)).proxyCovers 1 2 = false ∧
-    ¬(localFenceProg (.sp .global)).G.ProxyCovers 1 2 := by
-  refine ⟨by decide, ?_⟩
-  rintro (⟨_, _, _, _, hf, hcov⟩ | ⟨-, ⟨_, _, _, hf⟩, -⟩)
-  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
-    obtain ⟨-, -, -, rfl⟩ := hf
-    have := hcov 0 (by simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Exec.In, Exec.fp, Ev.fp])
-    simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.space] at this
-  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
-
-theorem proxy_shared_misses_local :
-    (localFenceProg (.sp .shared)).proxyCovers 1 2 = false ∧
-    ¬(localFenceProg (.sp .shared)).G.ProxyCovers 1 2 := by
-  refine ⟨by decide, ?_⟩
-  rintro (⟨_, _, _, _, hf, hcov⟩ | ⟨-, ⟨_, _, _, hf⟩, -⟩)
-  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
-    obtain ⟨-, -, -, rfl⟩ := hf
-    have := hcov 0 (by simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Exec.In, Exec.fp, Ev.fp])
-    simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.space] at this
-  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
-
-theorem proxy_cluster_misses_local :
-    (localFenceProg .cluster).proxyCovers 1 2 = false ∧
-    ¬(localFenceProg .cluster).G.ProxyCovers 1 2 := by
-  refine ⟨by decide, ?_⟩
-  rintro (⟨_, _, _, _, hf, hcov⟩ | ⟨-, ⟨_, _, _, hf⟩, -⟩)
-  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
-    obtain ⟨-, -, -, rfl⟩ := hf
-    have := hcov 0 (by simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Exec.In, Exec.fp, Ev.fp])
-    simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.space] at this
-  · simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev] at hf
+/-- `fence.proxy.async` (`.generic`) is a proxy fence of an access to `Space.local`, while the `.global`, `.param`,
+`.shared::cta` and `.shared::cluster` forms are not. Wrong reading separated: placing `.local` bytes in `Space.global`,
+`Space.param` or `Space.shared`. -/
+theorem proxy_fence_local :
+    ∀ w ∈ [Win.generic, .sp .global, .sp .param, .sp .shared, .cluster],
+      (localFenceProg w).proxyFence 1 1 3 = (w == .generic) ∧ ((localFenceProg w).G.ProxyFence 1 1 3 ↔ w = .generic) := by
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> refine ⟨by decide, ?_⟩ <;>
+    simp [localFenceProg, Check.Layout.prog, Check.Layout.exec, Check.Layout.ev, Check.Layout.space, Exec.ProxyFence,
+      Exec.ctaOf, Exec.thOf, Exec.proxy, Exec.asyncOp, AsyncOp.asyncProxy, AsyncOp.bulk, Exec.In, Exec.fp, Op.operand?,
+      Op.obj]
 
 /-! ## 8. Static PTX space, qualifier, refusal and slot checks -/
 
@@ -558,10 +528,7 @@ theorem static_local_checks :
 #print axioms depot_bounds_gap_and_alignment
 #print axioms read_before_write_leftover
 #print axioms scoped_and_volatile_on_local_invalid
-#print axioms proxy_generic_covers_local
-#print axioms proxy_global_misses_local
-#print axioms proxy_shared_misses_local
-#print axioms proxy_cluster_misses_local
+#print axioms proxy_fence_local
 #print axioms static_local_checks
 
 end Lachesis.Tests.Local

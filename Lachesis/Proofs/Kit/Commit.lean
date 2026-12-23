@@ -13,7 +13,7 @@ execution and names no kernel:
 * `commit_reports`: the commit's arrive-on reports every access of an MMA (or `tcgen05.cp`) its thread issued before it
   (`CompletedBy`, `TrackedByArm`'s committed arm): the edge from the multiply's write to the signal.
 * `ld_reports`: a `tcgen05.wait::ld`'s completion reports every `tcgen05.ld` access its thread issued before it
-  (`TrackedByArm`'s `.asyncWait .tcLd` arm): the edge from a lane's read of a cell to what follows the wait, such as the free.
+  (`TrackedByArm`'s `.asyncWait (.tc false)` arm): the edge from a lane's read of a cell to what follows the wait, such as the free.
 * `exit_cause`: an access with an exit `s` (a completion reporting it) is caused before every access of an operation
   whose issue `s` reaches in base causality, both of one proxy, generic or performed in one CTA (`ProxyPreserved`'s
   first arm); that they differ is the caller's.
@@ -37,7 +37,7 @@ thread's next commit's (`Assumption/CommitOrder.lean`) and a `tcgen05.ld` comple
 (`Assumption/TcLdDataflow.lean`); TensorLean keeps the MMA and the commit in flight as asynchronous operations
 (`AsyncOp.tcMma`; `AsyncOp.tcCommit`, an arrive-on once the thread's earlier MMAs are performed; `AsyncOp.ready`), so
 the hand-off is the order in which its asynchronous agent performs them. Here the multiply is a unit (an issue and its
-accesses), the commit's signal its completion (`CompletedBy`), and the edge is causality's own `CarriedBy` step: each lemma holds
+accesses), the commit's signal its completion (`CompletedBy`), and the edge is causality's own step (`Carries`): each lemma holds
 of any admitted execution, with no assumption.
 
 Kernel lines of the shape (MMA, commit, a wait in another warp, after-fence, `tcgen05.ld`): `K:fa4-1cta:832`–`:847`
@@ -49,7 +49,7 @@ namespace Lachesis.Exec
 
 set_option linter.unusedSectionVars false
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 /-- A Tensor Memory access that reads no map is generic: the asynchronous proxy is an asynchronous operation's access
 with no Tensor Memory byte, the tensormap proxy a map read's (`proxy`, S:7055–7057, S:41415–41416). -/
@@ -84,19 +84,16 @@ theorem commit_reports {x j i s : E} {c : AsyncOp} {fp : List I.Loc} {st : Stren
 access of a `tcgen05.ld` issued at `j` before it (S:42140–42141): the edge from a load's read of a cell to what follows
 the wait (a before-fence, a barrier, the free). -/
 theorem ld_reports {y j s : E} {t : I.Th} {r : I.Rec} {k : Nat} (hy : G.Issued y j .tcLd) (hacc : G.obj y = false)
-    (hpo : G.po j s) (hs : G.ev s = .own t r k (.asyncWait .tcLd)) : G.CompletedBy y s :=
+    (hpo : G.po j s) (hs : G.ev s = .own t r k (.asyncWait (.tc false))) : G.CompletedBy y s :=
   ⟨hacc, .inr ⟨j, .tcLd, hy, by simp [TrackedByArm, hs, hpo]⟩⟩
 
-/-- **An exit's causality.** An access `x` with an exit `s` is caused before every access `y` of an operation whose
-issue `i` `s` reaches in base causality, both of one proxy, generic or performed in one CTA (`ProxyPreserved`'s first
-arm, S:7346–7351), given `x ≠ y`. With `BaseAcyclic` on base
-causality alone, the issue edge and the completion are no steps of the order, so `x ≠ y` no longer follows from the
-cycle closing: the caller supplies it (an MMA's write and the `tcgen05.ld`'s read differ by kind). The
-after-fence-to-issue step of `BasePath` is program order with no execution-precedence counterpart (the after-fence waits
-for nothing), so No Thin Air does not close this cycle. -/
-theorem exit_cause {x s i y : E} (hx : G.CarriedBy x s) (hb : G.BasePath s i) (hy : G.IssueEdge i y)
+/-- **An exit's causality.** An access `x` that reaches `s`, its completion say, is caused before every access `y` of an
+operation whose issue `i` `s` reaches by a path every operation takes, both of one proxy, generic or performed in one
+CTA (`BaseCause.one_proxy`, S:7346–7351), given `x ≠ y` (an MMA's write and the `tcgen05.ld`'s read differ by
+kind). -/
+theorem exit_cause {x s i y : E} (hx : G.BaseCause x s) (hb : G.BasePath s i) (hy : G.IssueEdge i y)
     (hne : x ≠ y) (hp : G.proxy x = G.proxy y) (hc : G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) : G.Cause x y :=
-  .inl ⟨hne, .inl ⟨⟨s, i, .single hx, .single (.inl hy), .single hb⟩, hp, hc⟩⟩
+  .inl ((hx.path (hb.trans hy.base)).one_proxy hne hp hc)
 
 theorem tcgen05_of_asyncOp {i : E} {c : AsyncOp} (h : G.asyncOp i = some c) : G.tcgen05 i = c.tcgen05 := by
   cases he : G.ev i with
@@ -109,7 +106,7 @@ caused before the access `y` of an operation issued at `i` (the `tcgen05.ld`), w
 before `i`, a `tcgen05` instruction (`CausalPo`: every earlier instruction passes to the after-fence, which
 passes to later `tcgen05` instructions only, D-ORD); both accesses of one proxy, generic or performed in one CTA (`exit_cause`). -/
 theorem rep_after_fence {x s q f i y : E} (hx : G.CompletedBy x s) (hsq : G.Sync s q) (hqr : ¬G.IsRestrictedFence q)
-    (hqf : G.po q f) {t : I.Th} {r : I.Rec} {k : Nat}
+    (hqa : G.allocator q = false) (hqf : G.po q f) {t : I.Th} {r : I.Rec} {k : Nat}
     (hf : G.ev f = .own t r k (.fence .tcAfter)) (hfi : G.po f i) (hti : G.tcgen05 i = true) (hy : G.IssueEdge i y)
     (hne : x ≠ y) (hp : G.proxy x = G.proxy y) (hc : G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) : G.Cause x y := by
   -- a signal and a completion are no restricted fence
@@ -118,9 +115,9 @@ theorem rep_after_fence {x s q f i y : E} (hx : G.CompletedBy x s) (hsq : G.Sync
     rcases hx.2 with ⟨-, hsig⟩ | ⟨j, c, -, harm⟩
     · simp [obj, acc?, hf] at hsig
     · simp [TrackedByArm, hf] at harm
-  exact exit_cause (.inl hx)
-    ((Sync.base hsq hs hqr).trans ((CausalPo.base ⟨hqf, by simp [tcAfterFence, hf]⟩).trans
-      (CausalPo.base ⟨hfi, .inl (by rw [hti]; simp [tcgen05, hf])⟩))) hy hne hp hc
+  exact exit_cause hx.reach
+    ((Sync.base hsq hs hqr).trans ((CausalPo.base ⟨hqf, hqa, by simp [tcAfterFence, hf]⟩).trans
+      (CausalPo.base (.of hfi (.inl (by rw [hti]; simp [tcgen05, hf])))))) hy hne hp hc
 
 /-- **The hand-off through an mbarrier.** On an mbarrier initialized by `i0` whose writes after it are arrivals `A`
 (`LemSync.mb_obs_all`'s premises), an access `x` that an arrival `s ∈ A` reports (the multiply's write, reported by the
@@ -146,7 +143,7 @@ theorem mb_rep_after_fence [DecidableEq E] (h : G.Admitted) {A : Finset E} {i0 :
       (fun S hS => ⟨by simpa using (Finset.card_le_card hS).trans hc, by simp [MbState.txOk], .inl (by simp)⟩)
       (fun S hS h1 _ => Finset.eq_of_subset_of_card_le hS (by simp at h1; omega)) hq hql s hsA)
     (hs s hsA q hrd hql (not_init_own hq))
-  exact rep_after_fence hx hsync (not_restrictedFence_acc hq) hqf hf hfi hti hy hne (px.trans py.symm) (.inl px)
+  exact rep_after_fence hx hsync (not_restrictedFence_acc hq) (by simp [allocator, tcgen05, hq]) hqf hf hfi hti hy hne (px.trans py.symm) (.inl px)
 
 /-- **A read between two writes reads the first.** A read `y` of byte `l` (not `ld.global.nc`) caused after a write `x`
 of it, where every other non-initial write of `l` is caused before `x` or after `y`, reads `l` from `x`: the byte has a

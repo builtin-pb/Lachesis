@@ -1,0 +1,48 @@
+name A bulk copy reads global memory; one warp takes its completion by an ordinary acquire, another by a restricted one, each passing a flag to a peer CTA; the peer acquires the restricted one's flag, runs fence.proxy.alias, then acquires the other and stores over the source at its other address
+records PTX S:7353-7354 ("along the base causality path from X to Y"), S:27046-27054, S:7116-7119
+status PTX
+note The restricted acquire carries the copy's signal and not its global read, so the read reaches the store only past no alias fence, and the two race. It separates an alias fence that the access itself reaches from one that only its completion reaches (Exec.Across), as fences/restricted-acquire-carries-signal-not-read-to-proxy-fence-races does for a proxy fence.
+expect bad [race]
+block 96
+grid 2
+cluster 2
+decl .global .align 16 .b8 src[16];
+decl .global .align 16 .b8 src2[16];
+alias src2 src
+decl .global .u32 g1;
+decl .global .u32 g2;
+local .shared .align 8 .b64 FULL;
+local .shared .align 16 .b8 TILE[16];
+thread 0 0
+  mov.u32 %r1, 7;
+  st.global.v4.u32 [src], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.global;
+  mbarrier.init.shared::cta.b64 [FULL], 1;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.relaxed.cta.shared::cta.b64 %rd0, [FULL], 16;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [TILE], [src], 16, [FULL];
+thread 0 32
+  barrier.sync 0;
+  LF:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [FULL], 0;
+  @!%p2 bra LF;
+  st.release.cluster.global.u32 [g1], 1;
+thread 0 64
+  barrier.sync 0;
+  LG:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p2, [FULL], 0;
+  @!%p2 bra LG;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  st.release.cluster.global.u32 [g2], 1;
+thread 1 0
+  mov.u32 %r3, 2;
+  L2:
+  ld.acquire.cluster.global.u32 %r4, [g2];
+  setp.eq.u32 %p1, %r4, 0;
+  @%p1 bra L2;
+  fence.proxy.alias;
+  L1:
+  ld.acquire.cluster.global.u32 %r5, [g1];
+  setp.eq.u32 %p1, %r5, 0;
+  @%p1 bra L1;
+  st.global.v4.u32 [src2], {%r3, %r3, %r3, %r3};

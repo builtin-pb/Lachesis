@@ -1,5 +1,5 @@
 import Tools.Search
-import Front.Prog
+import Front.Litmus
 
 /-!
 # A litmus file's verdict
@@ -37,12 +37,19 @@ program, which stands for a module whose address size is 64, since a litmus file
   does. `expect bad` already states `program bad`.
 - `grid X Y Z`, `block N`, `cluster X Y Z`, `arch N`: the launch (defaults 1, 1, 1; `grid N` and `cluster N` are
   `N 1 1`), its clusters blocks of CTAs tiling the grid (`Front.Clusters`), and the device's architecture (default 103,
-  the B300's, `Env.b300`, D15). A cluster of one CTA means no cluster dimension (`LitmusFile.buildLaunch`).
+  the B300's, `Env.b300`, D15). A cluster of one CTA means no cluster dimension (`Front.readLitmus`).
 - `decl PTX`: a module-scope variable declaration, such as `decl .global .u32 x;`. A global's bytes start as its
   initializer's, else 0; a shared or `.local` variable's are leftover contents (S:2915, S:4177–4179; `Decoded.bytes`).
 - `local PTX`: a declaration inside the kernel, a register or a variable, such as `local .shared .b64 bar;`. The
   registers `%r<32>` and `%f<16>` (32 bits), `%rd<32>` (64 bits) and `%p<16>` (predicates) are declared already.
 - `directive PTX`: an entry directive, such as `directive .explicitcluster`.
+- `launch DEVICE [after LAUNCH…]` (any number, before its threads): starts a launch of a program of several
+  (`HostProgram`), numbered from 0 in file order: the `thread` lines after it, up to the next, are its threads. It runs
+  on device `DEVICE`; it starts after the launches named complete (S:7284–7300). A line that ends in `early`, a launch
+  that may start before they do (S:28635–28639), is not covered. The CTAs of all launches are numbered in the one grid.
+  With no such line the file is one launch.
+- `alias NEW OLD`: `.global` variable `NEW` names variable `OLD`'s bytes at another address (`HostProgram.mapped`,
+  S:6841–6843), as a peer's buffer mapped here; a `final` line names `OLD`.
 - `thread CTA TID`: starts a thread, run by the thread of the grid's CTA `CTA` (numbered `x` fastest, `Front.pos`; in a
   one-dimensional grid `%ctaid.x = CTA`) with `%tid.x = TID`. Its body is the indented lines after it, plain PTX,
   labels included. A place given twice is an error. Threads are numbered from 0 in file order. The launch's threads are
@@ -56,10 +63,11 @@ program, which stands for a module whose address size is 64, since a litmus file
 - `final SYM[+OFF][:BYTES] = V`: the final value of a variable's bytes (offset 0 and 4 bytes by default).
 - `tensormap MAP = TENSOR .TYPE dims {N…} strides {S…} box {B…} steps {Q…} swizzle none|32|64|128 [atom 32|64]`:
   the launch places a tensor map at `.param` variable `MAP`'s generic address (`Env.tmap`, `Front.tmapOf`; the host's
-  map, S:5520–5526) over `.global` variable `TENSOR`: its element type, each dimension's size in elements, the byte
-  strides of dimensions 1 and up, the box and the traversal steps per dimension, and the swizzle span and atom (16
-  where none is given). `MAP`'s first 128 bytes hold the map's bits (`Front.mapBits`), and the launch reads any 128
-  bytes as the map they encode (`Env.mapOf`, `Front.mapOfBits`).
+  map, S:5520–5526) over `.global` variable `TENSOR`: its element type (`.b4x16` for 4-bit elements, `.b4x16_p64`
+  for those padded in shared memory), each dimension's size in elements, the byte strides of dimensions 1 and up, the box
+  and the traversal steps per dimension, and the swizzle span and atom (16 where none is given). `MAP`'s first 128 bytes
+  hold the map's bits (`Front.mapBits`), and the launch reads any 128 bytes as the map they encode (`Env.mapOf`,
+  `Front.mapOfBits`).
 - `values V…`: additional values for the search to try (`domOf`).
 -/
 
@@ -202,10 +210,9 @@ def cellOf (rest : String) : Except String (String × Nat × Nat × Nat) := do
 to the size, in significance order, a shared one's instance the single CTA's; and the value. -/
 def finalOf (R : LitmusRead) : String × Nat × Nat × Nat → Except String (List Loc × Nat)
   | (sym, off, bytes, val) => do
-  let names := R.L.varNames
-  let some vid := names.idxOf? sym | throw s!"unknown final variable `{sym}`"
+  if !(R.L.vars.any (·.2.items.any (·.name == sym))) then throw s!"unknown final variable `{sym}`"
   if !([1, 2, 4, 8].contains bytes) || off % bytes != 0 then throw s!"a final of {bytes} bytes at {sym}+{off}"
-  let some v := R.V.byId names vid | throw s!"final: {sym}, not of the .global, .shared, .param or .local space"
+  let some v := R.V.vars.find? (·.name == sym) | throw s!"final: {sym}, not of the .global, .shared, .param or .local space"
   if v.space == .local then throw s!"a final of thread-local {sym}"
   if off + bytes > v.size then throw s!"a final past {sym}"
   let place ← if v.space != .shared then pure none else match (R.d.threads.map (·.cta)).eraseDups with
@@ -378,9 +385,12 @@ def launch (d : Decoded) (V : Vars) (fuel : Nat) (vs : List Nat) (absent free : 
   let num : Std.HashMap Front.Loc Nat := ls.zipIdx.foldl (fun m (l, i) => m.insertIfNew l i) {}
   let idx : Front.Loc → Nat := fun
     | .cell c ln col => tmemBase + (c * 128 + ln) * 512 + col
-    | l => num.getD l nLs
+    | l => match d.host.bind (·.mapped) with
+      | some f => aliasBase * (f l).2 + num.getD (f l).1 nLs
+      | none => num.getD l nLs
   let locArr := ls.toArray
   let locOf : Nat → Option Front.Loc := fun i =>
+    let i := i % aliasBase
     if i ≤ nLs then locArr[i]? else
     let j := i - tmemBase
     some (.cell (j / (128 * 512)) (j / 512 % 128) (j % 512))
@@ -388,7 +398,7 @@ def launch (d : Decoded) (V : Vars) (fuel : Nat) (vs : List Nat) (absent free : 
     ({ code := if absent.contains (d.clusters.clu th.cta) then [] else th.env.code, entry := th.env.entry, initial := th.env.initial, tid := th.env.tid, window := th.env.window,
        locate := fun sp k a => (th.env.locate sp k a).bind fun l => match l with
          | .cell .. => some (idx l)
-         | l => num.get? l,
+         | l => (num.get? l).map fun _ => idx l,
        mapa := th.env.mapa, ctaSize := th.env.ctaSize,
        cluSize := th.env.cluSize, bar := fun b => idx (th.env.bar b), round := fun m => idx (th.env.round m),
        meet := fun n => idx (th.env.meet n), arch := th.env.arch,
@@ -404,10 +414,15 @@ def launch (d : Decoded) (V : Vars) (fuel : Nat) (vs : List Nat) (absent free : 
     | none => .num 0
   let homeOf : Nat → Nat := fun i => ((locOf i).map (·.home)).getD 0
   let inSpace := fun (sp : Space) => (ls.filter (V.spaceOf · == sp)).map idx
+  let host : HostProgram Nat Nat := match d.host with
+    | some ⟨launch, device, prereqs, mapped⟩ =>
+      ⟨launch, device, prereqs, mapped.map fun _ i => (i % aliasBase, i / aliasBase)⟩
+    | none => {}
   ({ envs, ctas := d.threads.map (·.cta), init := initOf, home := homeOf, shared := inSpace .shared,
-     param := inSpace .param, locals := inSpace .local, tmem := fun i => nLs < i, clu := d.clusters.clu, mem := fun i => match locOf i with
+     param := inSpace .param, locals := inSpace .local, tmem := fun i => nLs < i % aliasBase, clu := d.clusters.clu, mem := fun i => match locOf i with
        | some (.byte ..) | some (.heap ..) => true
-       | _ => false, unnumbered := (· == nLs), answer := Front.clcAnswer d.clusters, absent, free }, idx, ls)
+       | _ => false, unnumbered := (· == nLs), answer := Front.clcAnswer d.clusters, absent, free,
+     several := d.host.isSome, host }, idx, ls)
 
 /-- The general search domain (`Instr.Choice`): the program's literals, its variables' initial words, the file's
 `values`, the values its `reads` and `final` lines name, and where it has an `activemask`, each set of a warp's launched
@@ -429,13 +444,15 @@ def claimers (d : Decoded) : List Nat :=
     (d.clusters.clu ·.cta)
 
 /-- Where a program has a `try_cancel`, the sets of clusters that may never start, a search each (`searchOf`): every set
-of the clusters holding its threads (a cluster holding none may be cancelled in any, `Launch.free`) but those holding
-every cluster whose code requests, which no request cancels (no complete run, `Prog.Complete`); with no `try_cancel`,
-the empty set alone. -/
+of the clusters holding its threads (a cluster holding none may be cancelled in any, `Launch.free`) but those where, for
+some cluster in it, no other cluster of its launch requests, so that no request cancels it (no complete run,
+`Prog.Complete`); with no `try_cancel`, the empty set alone. -/
 def absentSets (d : Decoded) : List (List Nat) :=
   let claims := claimers d
   if claims.isEmpty then [[]] else
-    (d.threads.map (d.clusters.clu ·.cta)).eraseDups.sublists.filter fun s => s.isEmpty || claims.any (!s.contains ·)
+    let launch := d.host.elim (fun _ => 0) (·.launch)
+    (d.threads.map (d.clusters.clu ·.cta)).eraseDups.sublists.filter fun s =>
+      s.all fun c => claims.any fun k => !s.contains k && launch k == launch c
 
 /-- The success naming the first CTA of cluster `k`, CTA `k` of a grid `grid` (`Front.Clusters` names a cluster by its
 first CTA), its open bits 0: what `Front.clcAnswer` reads as cancelling `k`. -/
@@ -457,13 +474,15 @@ steps: "run bound"; `maxProgs` programs: "program bound"; `64 * maxProgs` specul
 unrecognized loop, at a program the checker refuses or whose premises fail, or at a time limit (`evtchk --time`: "time
 limit: search stopped at N s after K programs") (`Found.gap`). It also falls short when it tries an open value over the
 written values only (`Found.opened`, and `Found.untried` while the outcome is not admitted), gives a racy read's bytes
-one source (`Found.torn`), limits a large read-source product (`Found.sourceSample`), holds a poll's rounds
+one source (`Found.torn`), leaves out what a stall search would regrow (`Found.unwalked`), limits a large read-source
+product (`Found.sourceSample`), holds a poll's rounds
 (`Found.polled`), finds no complete run (`Found.unrun`) or stops at its caller's need (`Found.stopped`). For the
 program's verdict alone, a stall search undecided, not run or not reached in time also leaves it open (`Found.stall`).
 Without a time limit, time ends a run with no verdict printed. The outcome is open unless admitted (an undefined run
-admits it), after any of these but an open stall search. -/
+admits it), after any of these but whether a run hangs (`Found.stall`). -/
 def outcomeOpen (r : Found Reg) : Bool :=
-  !(verdictOfFound r).admits && (r.gap.isSome || r.sourceSample || r.opened || r.untried || r.torn || r.polled || r.unrun || r.stopped)
+  !(verdictOfFound r).admits && (r.gap.isSome || r.unwalked || r.sourceSample || r.opened || r.untried || r.torn ||
+    r.polled || r.unrun || r.stopped)
 
 /-- The program's verdict, as a `bad` line naming the fault kinds `ks` reads it (none for `program clean`), is open
 unless it shows them (`Verdict.shows`: a fault, a hang or an undefined run found, of each kind named), after any early
@@ -474,15 +493,17 @@ def programOpen (ks : List String) (r : Found Reg) : Bool :=
 /-- A test's mark needs the program's verdict: a `bad` expectation or a `program` line. -/
 def needsProg (e : LitmusExpect) (p : Option LitmusProgVerdict) : Bool := e matches .bad _ || p.isSome
 
-/-- Whether the stall searches can bear on a test's mark (`searchOf`'s `progress`). They can in three cases. The mark
+/-- Whether the stall searches can bear on a test's mark (`searchOf`'s `progress`). They can in four cases. The mark
 needs the program's verdict and nothing found has decided it (a fault, a hang or an undefined run, of each kind the
 `bad` lines name, `kindsOf`; once that is found, a hang adds nothing the mark reads). The expectation is `allowed`,
 the outcome is not admitted and no hang was found: such an outcome still passes if the program may hang (`judge`),
-which the stall searches decide. No complete run was found (`Found.unrun`): a hang is then the reason a decided mark
+which the stall searches decide. The expectation is `forbidden` and the outcome not admitted: the programs they regrow
+may reach it (`Found.unwalked`). No complete run was found (`Found.unrun`): a hang is then the reason a decided mark
 needs. -/
 def progOf (e : LitmusExpect) (p : Option LitmusProgVerdict) (r : Found Reg) : Bool :=
   let v := verdictOfFound r
-  needsProg e p && !v.shows (kindsOf e p) || e == .allowed && !v.admits && !r.hangs || r.unrun
+  needsProg e p && !v.shows (kindsOf e p) || e == .allowed && !v.admits && !r.hangs ||
+    e == .forbidden && !v.admits || r.unrun
 
 /-- Whether what was found decides the test's mark (`markOf`), so that the search may stop. Where the mark reads
 whether the program is bad (a `bad` expectation or a `program` line), a fault, a hang or an undefined run must be found,

@@ -3,6 +3,7 @@ import Proofs.Kit.FaultSharing
 import Proofs.Kit.Param
 import Proofs.Kit.Exit
 import Proofs.Kit.Walk
+import Proofs.Kit.Loops
 
 /-!
 # An unreachable exit with locally possible answers
@@ -39,11 +40,16 @@ private def Y := loc "y" 0
 private def Z := (List.range 4).map (loc "z")
 private def ld (l : L) (v : Val) : Ev L := .acc ⟨[l],.read (.strong .relaxed .gpu) .ret v⟩
 private def st (l : L) (n : Nat) : Ev L := .acc ⟨[l],.write (.strong .relaxed .gpu) n⟩
-private def probe (v : Val) : Ev L := .acc ⟨Z,.read .weak .ret v⟩
 private def cond (n : Nat) : Cond := .cmp .ne 32 false n true
+private def probe (n : Nat) (v : Val) : Ev L := .acc ⟨Z,.read .weak (.test (cond n)) v⟩
+/-- The loop repeats on some word it can read. -/
+private theorem back (n : Nat) : ∃ m, m < 2 ^ 32 ∧ (cond n).eval (.num m) = some false := by
+  by_cases h : n % 2 ^ 32 = 0
+  · exact ⟨1, by decide, by simp [cond,Cond.eval_cmp,Cmp.on,Cmp.test]; omega⟩
+  · exact ⟨0, by decide, by simp [cond,Cond.eval_cmp,Cmp.on,Cmp.test]; omega⟩
 private def poll (n : Nat) (v : Val) : Ev L := .acc ⟨Z,.read .weak (.wait (cond n)) v⟩
 private def one (x : Ev L) : Rec := ⟨[[x]],[]⟩
-private def spin (n : Nat) (a b : Val) : Rec := ⟨[[probe a],[poll n b]],[]⟩
+private def spin (n : Nat) (a b : Val) : Rec := ⟨[[probe n a],[poll n b]],[]⟩
 private def skip : Rec := ⟨[],[]⟩
 
 variable {qs : List Rec} {s z : S}
@@ -55,6 +61,7 @@ private theorem peer (h : Run f f.start qs z) :
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
 
 private def cmp : AluOp := .setp .ne 32 false
+private theorem apart : (Src.reg 0 : Src Front.Reg).reg? ≠ some 1 := by decide
 private def after (n k : Nat) := ((((e.start.set 0 n).adv.set 1 k).set 2 (cmp.apply [k,n])).adv)
 private def guardAt (n k : Nat) := ((after n k).adv.set 3 (cmp.apply [n,0])).adv
 
@@ -74,7 +81,7 @@ private def lines : List (Guard Front.Reg × Instr Front.Reg) :=
    (none,.ld (.strong .relaxed .gpu) (.sp .global) 1 [4] (.imm (base "x"))),
    (none,.st (.strong .relaxed .gpu) (.sp .global) 1 (.imm (base "x")) [.reg 0]),
    (none,.st (.strong .relaxed .gpu) (.sp .global) 1 (.imm (base "y")) [.imm 1]),
-   (none,.spin .weak (.sp .global) 4 1 (.imm (base "z")) .ne false (.reg 0) 2 true),
+   (none,.spin .weak (.sp .global) 4 1 (.imm (base "z")) [(cmp, 2, [.reg 1, .reg 0])] 2 true),
    (none,.alu cmp 3 [.reg 0,.imm 0]),(none,.alu cmp 5 [.reg 4,.imm 0]),
    (some (3,false),.bra 8),(some (5,true),.trap),(none,.exit)]
 
@@ -101,11 +108,11 @@ private theorem away (t : T) {r : Rec} (h : Valid (program.env t) s r z) : Away 
       obtain rfl := Option.some.inj (hf.symm.trans
         ((show ∀ u, (program.env u).bytes (.sp .global) 1 1 (base "y") = some [Y] by native_decide) t))
       simp [Away,outside.2.1]
-    · obtain ⟨⟨a,b,k⟩,hv⟩ := valid_line hc h
+    · obtain ⟨⟨a,b,k,m⟩,hv⟩ := valid_line hc h
       simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at hv
-      obtain ⟨_,_,_,_,_,_,h'⟩ := hv
+      obtain ⟨_,_,_,_,_,_,_,_,_,_,h'⟩ := hv
       simp at h'
-      obtain ⟨_,rfl,_⟩ := h'
+      obtain ⟨rfl,_⟩ := h'
       simp [Away,Op.writes]
     · obtain ⟨rfl,_⟩ := valid_alu hc h
       simp [Away]
@@ -164,7 +171,7 @@ private theorem returned {t : T} {i : Nat} {a b : Val} {n : Nat} (h : ∀ u, ∀
     (by simp [Exec.acc?,hr,poll,Op.mapR]) rfl
   change (cond n).eval b == some true at ok
   rw [hk] at ok
-  simp only [cond,Cond.eval,Cmp.on,Bool.false_eq_true,↓reduceIte,Cmp.test,lo] at ok
+  simp only [cond,Cond.eval_cmp,Cmp.on,Bool.false_eq_true,↓reduceIte,Cmp.test,lo] at ok
   have heq : (0 : Int) = Int.ofNat (n % 2^32) := by simpa using ok
   exact Int.ofNat_inj.mp heq.symm
 
@@ -250,11 +257,14 @@ private theorem resume (n k : Nat) : program.CanExit t0 (after n k) ∧
 
 private theorem after_load (n : Nat) : program.CanExit t0 (e.start.set 0 n).adv := by
   have pc : e.code[(e.start.set 0 n).adv.pc]? = some (none,.spin .weak (.sp .global)
-      4 1 (.imm (base "z")) .ne false (.reg 0) 2 true) := by change e.code[e.entry+1]? = _; native_decide
+      4 1 (.imm (base "z")) [(cmp, 2, [.reg 1, .reg 0])] 2 true) := by change e.code[e.entry+1]? = _; native_decide
   have bz : e.bytes (.sp .global) 4 4 (base "z") = some Z := by native_decide
   have hv : Valid e (e.start.set 0 n).adv (spin n (.num 0) (.num 0)) (after n 0) :=
-    valid_of (c := (.num 0,.num 0,0)) pc rfl (by
-      simp [Instr.step,TState.val,TState.set,TState.adv,bz,Loaded,spin,probe,poll,cond,after,cmp])
+    valid_of (c := (.num 0,.num 0,0,(back n).choose)) pc rfl (by
+      have rep := (back n).choose_spec
+      generalize (back n).choose = m at rep ⊢
+      simp [Instr.step,Cond.loop_cmp,iter_cmp,apart,TState.val,TState.set,TState.adv,bz,Loaded,spin,probe,poll,cond,after,cmp] at rep ⊢
+      simp [rep.1,rep.2])
   exact Prog.canExit_iff.mpr (.inr ⟨_,_,hv,(resume n 0).1⟩)
 
 /-- If there were an obstruction it would have to follow a successful poll
@@ -294,11 +304,11 @@ theorem locally_clear : ¬program.Obstructed := by
     rcases qs with _|⟨q,qs⟩
     · exact no ((show s = (e.start.set 0 n).adv from h).symm ▸ after_load n)
     have pc : e.code[(e.start.set 0 n).adv.pc]? = some (none,.spin .weak (.sp .global)
-        4 1 (.imm (base "z")) .ne false (.reg 0) 2 true) := by change e.code[e.entry+1]? = _; native_decide
+        4 1 (.imm (base "z")) [(cmp, 2, [.reg 1, .reg 0])] 2 true) := by change e.code[e.entry+1]? = _; native_decide
     have bz : e.bytes (.sp .global) 4 4 (base "z") = some Z := by native_decide
     obtain ⟨_,hv,run⟩ := h
-    obtain ⟨⟨a,b,k⟩,hv⟩ := valid_line pc hv
-    simp [Instr.step,TState.val,TState.set,TState.adv,bz,Option.bind_eq_some_iff] at hv
+    obtain ⟨⟨a,b,k,m⟩,hv⟩ := valid_line pc hv
+    simp [Instr.step,cmp,Cond.loop_cmp,iter_cmp,apart,TState.val,TState.set,TState.adv,bz,Option.bind_eq_some_iff] at hv
     obtain ⟨_,rfl,rfl⟩ := hv
     have zero := returned all hx ha (t := t0) (i := 1) (n := n) (a := a) (b := b) (by rw [eq]; rfl)
     obtain ⟨ys,z,more,hz⟩ := Prog.Forward.failure fwd.1 no

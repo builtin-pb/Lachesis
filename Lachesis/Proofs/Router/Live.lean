@@ -4,7 +4,7 @@ import Proofs.Router.Waits
 # Advancing a lane through a proposed stall
 
 A lane is live at a record when all blocking events of earlier records
-are done. An arrival needs those earlier waits (`Exec.Enables`). Conversely,
+are done. An arrival done has those earlier waits done, and
 any missing thread event lies at or after a pending wait (`Exec.HangAt`).
 Together these facts let a prefix proof stop at a pending wait or advance
 through the record using the arrivals it has just issued.
@@ -28,24 +28,20 @@ namespace Live
 variable {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E} {D : E → Prop}
   {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i j k n : Nat} {r : StepOut Loc} {e : E} {x : Ev Loc}
 
-/-- A rendezvous arrival is a read-modify-write. No earlier blocking read
-can be bypassed on the way to this effect. -/
+/-- Whatever precedes a done rendezvous arrival is done. -/
 theorem before_arrival (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     {a l sm u} (hD : D a)
     (ha : G.ev a = .own t (t,i) k (.acc ⟨[l],.rmw sm .rendezvousArrive none u⟩)) :
     Live G D t i := by
-  intro e j k' x he' hj hb
-  obtain ⟨_,_,_,_,hro,-⟩ := he
-  exact hh.2.1 e a hD (.inl ⟨.inl hb,Prog.po_own hro he' ha (.inl hj),
-    .inr ⟨.inl (by simp [Exec.Writes,Exec.acc?,ha,Op.writes]),
-      .inr (.inl fun hw => hw.2 (by simp [Exec.Reads,Exec.acc?,ha,Op.reads]))⟩⟩)
+  intro e j k' x he' hj _
+  exact he.before hh e a hD (he.upTo.order he' ha (.inl hj))
 
 /-- A missing event in a live prefix, up through record `i`, can be held up
 only by a wait in that last record at the same or an earlier stage. -/
 private theorem pending (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     (hl : Live G D t i) (hev : G.ev e = .own t (t,j) k x) (hj : j ≤ i) (hd : ¬D e) :
     j = i ∧ ∃ b k' y, G.WaitsAt D b ∧ G.ev b = .own t (t,i) k' y ∧ (b = e ∨ k' < k) := by
-  obtain ⟨b,hb,hpo⟩ := hh.2.2.2.1 e ⟨_,_,_,_,hev⟩ hd
+  obtain ⟨b,hb,hpo⟩ := hh.held e ⟨_,_,_,_,hev⟩ hd
   have hge {l k y} (hy : G.ev b = .own t (t,l) k y) : i ≤ l :=
     Nat.le_of_not_gt fun h => hb.1 (hl b l k y hy h hb.2.1)
   rcases hpo with rfl | hpo

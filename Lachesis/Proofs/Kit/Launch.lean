@@ -1,3 +1,4 @@
+import Proofs.Kit.Participants
 import Front.Prog
 import Proofs.Kit.Step
 import Mathlib.Data.Fintype.Prod
@@ -405,7 +406,7 @@ theorem corner_mod {x e a : Nat} (ha : a < e) : (x - x % e + a) % e = a := by
 theorem corner_corner {x e a : Nat} (ha : a < e) : (x - x % e + a) - (x - x % e + a) % e = x - x % e := by
   rw [corner_mod ha]; omega
 
-/-- Clusters tiling their grid: each shape component positive and dividing the grid's (`PTX.checkLaunchDirectives`). -/
+/-- Clusters tiling their grid: each shape component positive and dividing the grid's (`PTX.Launchable`). -/
 def Clusters.Tiles (K : Clusters) : Prop :=
   0 < K.shape.1 ∧ 0 < K.shape.2.1 ∧ 0 < K.shape.2.2 ∧
     K.grid.1 % K.shape.1 = 0 ∧ K.grid.2.1 % K.shape.2.1 = 0 ∧ K.grid.2.2 % K.shape.2.2 = 0
@@ -536,62 +537,35 @@ theorem Clusters.card {K : Clusters} (hK : K.Tiles) (c : Fin (PTX.vol K.grid)) :
 @[simp] theorem Clusters.rank_zero (K : Clusters) : K.rank 0 = 0 := by
   simp [Clusters.rank, Clusters.place, pos]
 
-/-- **Launch directives checked to a cluster `e`** give a nonempty block and grid,
-tiled by `e` in each dimension, at least one CTA in each. -/
-theorem checkLaunchDirectives_tiles (dirs : List PTX.EntryDir) (cfg : PTX.LaunchConfig) (e : Nat × Nat × Nat)
-    (h : (PTX.checkLaunchDirectives dirs cfg).toOption = some e) :
-    0 < PTX.vol cfg.grid ∧ 0 < PTX.vol cfg.block ∧ (⟨cfg.grid, e⟩ : Clusters).Tiles := by
-  have he : PTX.checkLaunchDirectives dirs cfg = .ok e := by
-    cases hr : PTX.checkLaunchDirectives dirs cfg <;> simp_all [Except.toOption]
-  clear h
-  unfold PTX.checkLaunchDirectives at he
-  simp only [bind, Except.bind, pure, Except.pure, throw_eq_error] at he
-  repeat' first
-    | contradiction
-    | split at he
-  all_goals
-    simp only [Except.ok.injEq] at he
-    subst he
-    simp only [Clusters.Tiles]
-    simp_all only [Bool.or_eq_true_iff, not_or, beq_iff_eq, bne_iff_ne, not_not, Nat.pos_iff_ne_zero,
-      Nat.one_ne_zero, Nat.mod_one, not_false_eq_true, and_true, true_and, Option.getD_none, Option.getD_some,
-      ne_eq, PTX.vol, Nat.mul_eq_zero, not_or]
-  all_goals grind
+/-- What PTX asks of a launch, from a kernel's contract (`KLaunch.Admits`). -/
+theorem KLaunch.Admits.launchable {ℓ : KLaunch} {d : KDecoded} (h : ℓ.Admits d) :
+    PTX.Launchable d.dirs d.peers ℓ.grid ℓ.block ℓ.cluster := h.2.2.2.2.2.2.2.2.2
 
 /-- **A launch the contract admits is tiled by its clusters**: the shape `KLaunch.cluster`, at least one CTA in each
 dimension, dividing the grid's. -/
 theorem KLaunch.Admits.tiles {ℓ : KLaunch} {d : KDecoded} (h : ℓ.Admits d) : ℓ.clusters.Tiles := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hc, -⟩ := h
-  exact (checkLaunchDirectives_tiles _ _ _ hc).2.2
+  obtain ⟨hg, -, ⟨hx, hy, hz⟩, -⟩ := h.launchable
+  obtain ⟨gx, gy, gz⟩ := pos_lt hg
+  exact ⟨Nat.pos_of_dvd_of_pos hx (Nat.zero_lt_of_lt gx), Nat.pos_of_dvd_of_pos hy (Nat.zero_lt_of_lt gy),
+    Nat.pos_of_dvd_of_pos hz (Nat.zero_lt_of_lt gz), Nat.mod_eq_zero_of_dvd hx, Nat.mod_eq_zero_of_dvd hy,
+    Nat.mod_eq_zero_of_dvd hz⟩
 
 theorem KLaunch.Admits.x_pos {ℓ : KLaunch} {d : KDecoded} (h : ℓ.Admits d) :
-    0 < ℓ.grid.1 ∧ 0 < ℓ.block.1 := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, hc, -⟩ := h
-  obtain ⟨hg, hb, -⟩ := checkLaunchDirectives_tiles _ _ _ hc
-  exact ⟨Nat.zero_lt_of_lt (pos_lt hg).1, Nat.zero_lt_of_lt (pos_lt hb).1⟩
+    0 < ℓ.grid.1 ∧ 0 < ℓ.block.1 :=
+  ⟨Nat.zero_lt_of_lt (pos_lt h.launchable.1).1, Nat.zero_lt_of_lt (pos_lt h.launchable.2.1).1⟩
 
-/-- **A kernel that pairs CTAs is launched in clusters of an even number of CTAs** (`checkCluster`, S:41076–41077). -/
+/-- **A kernel that pairs CTAs is launched in clusters of an even number of CTAs** (S:41076–41077). -/
 theorem KLaunch.Admits.even {ℓ : KLaunch} {d : KDecoded} (h : ℓ.Admits d) (hp : d.peers = true) :
-    Even (PTX.vol ℓ.cluster) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, hc⟩ := h
-  rw [hp] at hc
-  rw [Nat.even_iff]
-  by_contra odd
-  have ho : PTX.vol ℓ.cluster % 2 = 1 := by omega
-  have h2 : (true && PTX.vol ℓ.cluster % 2 == 1) = true := by rw [ho]; rfl
-  unfold checkCluster at hc
-  simp only [h2, ite_true] at hc
-  split at hc <;> simp [Except.isOk, Except.toBool, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at hc
+    Even (PTX.vol ℓ.cluster) :=
+  even_iff_two_dvd.mpr (h.launchable.2.2.2.2.1 hp)
 
-/-- **A launch of one CTA a cluster of an unpaired kernel** meets `KLaunch.Admits`' cluster conjuncts once the
-directives admit its grid and block at that shape (`PTX.checkLaunchDirectives`). -/
+/-- **A launch of one CTA a cluster of an unpaired kernel** meets `KLaunch.Admits`' last conjunct once PTX allows its
+grid and block at that shape. -/
 theorem KLaunch.single {ℓ : KLaunch} {d : KDecoded} (hℓ : ℓ.cluster = (1, 1, 1)) (hp : d.peers = false)
-    (h : (PTX.checkLaunchDirectives d.dirs { grid := ℓ.grid, block := ℓ.block, cluster := some (1, 1, 1) }).toOption =
-      some (1, 1, 1)) :
-    (PTX.checkLaunchDirectives d.dirs { grid := ℓ.grid, block := ℓ.block, cluster := some ℓ.cluster }).toOption =
-      some ℓ.cluster ∧ (checkCluster d.peers ℓ.cluster).isOk := by
+    (h : PTX.Launchable d.dirs false ℓ.grid ℓ.block (1, 1, 1)) :
+    PTX.Launchable d.dirs d.peers ℓ.grid ℓ.block ℓ.cluster := by
   rw [hℓ, hp]
-  exact ⟨h, rfl⟩
+  exact h
 
 /-- Adjacent ranks in a pair belong to distinct CTAs. -/
 theorem Clusters.peer_ne {K : Clusters} (hK : K.Tiles) {c : Nat} (hc : c < PTX.vol K.grid) :

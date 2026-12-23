@@ -1,8 +1,8 @@
 name A shared store released by fence.release.sync_restrict::shared::cta to a second thread's acquiring spin, which releases it again by its own restricted release to a third thread's acquiring spin and overwrite: the release is cumulative over its class, so the first store precedes the overwrite
 records PTX S:27046-27054, S:7143-7145
 status PTX
-note The model's restricted release reaches its class only through a completion and base causality (D-RREL, at Exec.Releases), so the second hand-off does not pass on what the first delivered and the two stores race; with either release ordinary the program is clean and the outcome forbidden.
-expect forbidden departs D-RREL
+note Each step of base causality says which operation it carries (Exec.Carries), and each restricted release on the store's path carries the operations of its class (Exec.Restricts), so the second hand-off passes on what the first delivered. Wrong reading separated: a restricted release's synchronization only as a path's first step, under which the two stores race.
+expect forbidden
 program clean
 block 3
 decl .global .u32 f;

@@ -1,0 +1,22 @@
+name A thread polls a flag, loads a word it does not use and stores another; its peer sets the flag only if it reads no store
+records PTX S:7116-7119; T1201 (a plain store may be issued before an earlier relaxed wait returns)
+status PTX: the race
+note Nothing orders the store and the peer's load (S:7116-7119). A machine may issue the store before the poll returns, as nothing it needs comes later (T1201, whose record is of mbarrier loops); the peer then reads 1 and never sets the flag, and thread 0 waits for good. The model finds the race: a store that keeps the flag from being set was read before the poll returned, and in a run where the poll returns nothing orders the two (Exec.HangAt).
+expect unseen
+program bad [race]
+grid 2
+decl .global .u32 x = 0;
+decl .global .u32 y = 0;
+decl .global .u32 f = 0;
+thread 0 0
+  L:
+  ld.relaxed.gpu.global.u32 %r0, [f];
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra L;
+  ld.global.u32 %r1, [y];
+  st.global.u32 [x], 1;
+thread 1 0
+  ld.global.u32 %r0, [x];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 st.relaxed.gpu.global.u32 [f], 1;
+final f = 1

@@ -84,7 +84,7 @@ theorem Move.before_pv (h : Move f G t i e b j op row col) (he : G.obj e = false
   have hand := H.arrive hs (.waitP b' false (Fin.ext hu.cta) hu.warp)
     (H.wait_reached hu ha.point hp) (Nat.succ_lt_succ hn)
   obtain ⟨r,hlt,hr⟩ := h.release H he hy hand.sent
-  exact H.take hu ha.point (ha.issue.elim fun _ hi => Exec.tcgen05_of_asyncOp hi.2) hp
+  exact H.take hu ha.point (Exec.tcgen05_of_asyncOp ha.issue.2) hp
     (H.forward hr hand hlt)
 
 end Lachesis.FA4Clc.Proof.Matrix

@@ -1,4 +1,4 @@
-import Model.Step
+import Model.Prog
 import Proofs.Kit.Ranked
 
 /-!
@@ -22,7 +22,7 @@ its latest writes (`Latest` gives `Ranked`'s `last`, `rf_wf`, `rf_total` and `rf
   (`Real.On.admitted`).
 * A run whose completion comes before a bulk reduction's element in time, which the model admits (D-RC drops only
   that time edge, `Enables`), has no single rank: causality still orders the element before its completion
-  (`Exec.CarriedBy`, through `rep`), so one rank cannot serve as both time and causality.
+  (`Exec.Carries`, through `rep`), so one rank cannot serve as both time and causality.
 * Weak runs: a `Seq` is sequentially consistent, so it shows no outcome only a weak run gives; an `allowed` litmus
   outcome still needs its own witness.
 -/
@@ -33,7 +33,7 @@ open Lachesis Lachesis.Exec
 
 section Seq
 
-variable {I : Ids} {E : Type} (G : Exec I E)
+variable {I : Ids} [I.One] {E : Type} (G : Exec I E)
 
 /-- `w` is the write of byte `l` ranked last before read `r`. -/
 def Latest (rk : E → Nat) (w : E) (l : I.Loc) (r : E) : Prop :=

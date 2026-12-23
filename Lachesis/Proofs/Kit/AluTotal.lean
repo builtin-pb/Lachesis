@@ -47,14 +47,15 @@ private theorem round_fits {f : Fmt} (hf : bounded f)
     all_goals first | exact (sign neg).2 _ h | (cases h; exact lt_of_le_of_lt (Nat.mul_le_mul_right _ (by omega)) small)
 
 /-- Restrict the result formats and exclude 16-bit negation, which has
-no result on −32768 (D-NEG). -/
+no result on −32768 (D-NEG), and `fns`, which has none from a base past 31. -/
 def supports (test : Fmt → Bool) : AluOp → Bool
   | .flt _ f .. | .fcvt _ f .. | .rs f .. => test f
   | .neg w => w != 16
+  | .fns => false
   | _ => true
 
 /-- The operations given a value on every input: the arbitrary-format arithmetic and conversion constructors at fp32
-and fp16, and every other but `neg` at 16 bits, which has none at −32768 (D-NEG). -/
+and fp16, and every other but `neg` at 16 bits, which has none at −32768 (D-NEG), and `fns`. -/
 def standard := supports (fun f => decide (f = f32 ∨ f = f16))
 
 private theorem round_lt {f : Fmt} (hf : f = f32 ∨ f = f16)
@@ -103,6 +104,8 @@ private theorem total {test : Fmt → Bool} (o : AluOp) (hf : o.supports test)
     case neg w =>
       simp only [supports, bne_iff_ne, ne_eq] at hf
       split at hu <;> simp_all
+    case fns => simp [supports] at hf
+    case any => obtain rfl := Option.some.inj hu; exact ⟨0, decide_eq_true (Nat.two_pow_pos _)⟩
     case div | rem | bfe | bfi =>
       split at hu <;> first | contradiction |
         simp only [ite_eq_iff, Option.some.injEq, reduceCtorEq, and_false, or_false] at hu

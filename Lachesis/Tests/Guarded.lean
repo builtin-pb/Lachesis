@@ -393,9 +393,9 @@ private theorem right (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G
   · rintro ⟨w,hw,_⟩; rw [(numbers hr hx w).2] at hw; contradiction
 
 theorem no_hang : ¬guardedProg.Hangs := by
-  rintro ⟨rs,hsched,E,G,D,hx,⟨_,_,_,blocked,⟨u,hu,hnd⟩,_⟩,hend⟩
+  rintro ⟨rs,hsched,E,G,D,_,hx,⟨_,blocked,_,⟨u,hu,hnd⟩,_⟩,hend⟩
   have hr := Prog.Runs.of_post hsched hend
-  obtain ⟨b,⟨_,hb,_⟩,_⟩ := blocked u hu hnd
+  obtain ⟨b,⟨_,hb,_⟩,_⟩ := (((blocked.2 u hu).1 hnd).resolve_right (Exec.KeptBack.none u)).2
   rcases all_plain hr hx b with ⟨_,he⟩ | ⟨t,i,k,x,he,hp⟩
   · simp [Exec.blocks,Exec.acc?,he] at hb
   unfold plain at hp

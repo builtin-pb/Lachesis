@@ -1,0 +1,223 @@
+diff --git a/include/cutlass/arch/barrier.h b/include/cutlass/arch/barrier.h
+--- a/include/cutlass/arch/barrier.h
++++ b/include/cutlass/arch/barrier.h
+@@ -1054,6 +1054,27 @@
+ #endif
+ }
+ 
++// The bytes from smem_ptr, in this CTA's shared memory, to the same place in the shared memory of the cluster's CTA cta_id
++CUTE_DEVICE static int smem_offset_to_cta(void const* smem_ptr, uint32_t cta_id) {
++  uint32_t smem_addr = cute::cast_smem_ptr_to_uint(smem_ptr);
++  uint32_t cta_addr;
++  asm volatile ("mapa.shared::cluster.u32 %0, %1, %2;" : "=r"(cta_addr) : "r"(smem_addr), "r"(cta_id));
++  return int(cta_addr - smem_addr);
++}
++
++CUTE_DEVICE static void fence_release_cta() {
++  asm volatile ("fence.release.cta;" ::: "memory");
++}
++
++// Releases, at cluster scope, the prior operations on this CTA's shared memory alone
++CUTE_DEVICE static void fence_release_cta_smem() {
++#if defined(CUTLASS_ARCH_TCGEN_ENABLED)
++  asm volatile ("fence.release.sync_restrict::shared::cta.cluster;" ::: "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++}
++
+ // Orders this thread's prior tcgen05 operations before its next thread synchronization
+ CUTE_DEVICE static void fence_tcgen05_before_thread_sync() {
+ #if defined(CUTLASS_ARCH_TCGEN_ENABLED)
+diff --git a/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp b/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp
+--- a/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp
++++ b/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp
+@@ -143,6 +143,16 @@
+   static constexpr bool IsRuntimeDataType = IsRuntimeDataTypeA && IsRuntimeDataTypeB;
+ 
+   using ElementAccumulator = typename TiledMma::ValTypeC;
++  // The CTAs of a 2x1 SM MMA's pair load each other's operands. Every copy completes on the leader's barrier, and
++  // the consumer there returns it to the CTA whose next load overwrites it: the copies into the follower to its own
++  // CTA's producer, by a CTA-scope release, and the copies into its own CTA to the followers' producers, by a cluster
++  // release restricted to its shared memory (consumer_release in PipelineTmaUmmaAsync). A release that carried copies into
++  // a follower to another CTA would cost a full cluster fence, so a leader loads for its own follower alone and only
++  // the followers' loads of A are multicast.
++  static constexpr bool IsPeerLoad = size(typename TiledMma_::AtomThrID{}) == 2;
++  static_assert(!IsPeerLoad || (cute::is_same_v<GmemTiledCopyB_, SM100_TMA_2SM_LOAD> &&
++                                size<0>(ClusterShape{}) == 2 && size<1>(ClusterShape{}) <= 2),
++                "Loads for the pair's other CTA are written for clusters of one or two pairs along N.");
+   using GmemTiledCopyA = GmemTiledCopyA_;
+   using GmemTiledCopyB = GmemTiledCopyB_;
+   using SmemLayoutAtomA = SmemLayoutAtomA_;
+@@ -260,17 +270,20 @@
+     // the TMA multicast masks
+     uint16_t mcast_mask_a;
+     uint16_t mcast_mask_b;
++    // how many parts of A's multicast tile this CTA loads, and a part's size
++    int num_parts_a;
++    int part_size_a;
+ 
+     CUTLASS_DEVICE
+     LoadParams (
+         KTileCount k_tiles_,
+         GTensorPartitionedA tAgA_mkl_, GTensorPartitionedB tBgB_nkl_,
+         STensorA tAsA_, STensorB tBsB_,
+-        uint16_t mcast_mask_a_, uint16_t mcast_mask_b_)
++        uint16_t mcast_mask_a_, uint16_t mcast_mask_b_, int num_parts_a_, int part_size_a_)
+     : k_tiles(k_tiles_)
+     , tAgA_mkl(tAgA_mkl_), tBgB_nkl(tBgB_nkl_)
+     , tAsA(tAsA_), tBsB(tBsB_)
+-    , mcast_mask_a(mcast_mask_a_), mcast_mask_b(mcast_mask_b_) {}
++    , mcast_mask_a(mcast_mask_a_), mcast_mask_b(mcast_mask_b_), num_parts_a(num_parts_a_), part_size_a(part_size_a_) {}
+   };
+ 
+   template <
+@@ -512,23 +525,28 @@
+     Tensor gA_mkl = local_tile(mA_mkl, TileShape{}, make_coord(_,_,_), Step<_1, X,_1>{});    // (BLK_M, BLK_K, m, k, l)
+     Tensor gB_nkl = local_tile(mB_nkl, TileShape{}, make_coord(_,_,_), Step< X,_1,_1>{});    // (BLK_N, BLK_K, n, k, l)
+ 
+-    // Partition for this CTA
+-    ThrMMA cta_mma = TiledMma{}.get_slice(blockIdx.x % size(typename TiledMma::AtomThrID{}));
++    // Partition for the CTA this one loads: itself, or its pair's other CTA, whose shared memory lies at smem_offset
++    int const cta_v = blockIdx.x % size(typename TiledMma::AtomThrID{});
++    int const smem_offset = IsPeerLoad ? arch::smem_offset_to_cta(&shared_tensors, block_rank_in_cluster_ ^ 1u) : 0;
++    ThrMMA cta_mma = TiledMma{}.get_slice(IsPeerLoad ? cta_v ^ 1 : cta_v);
+ 
+     Tensor tCgA_mkl = cta_mma.partition_A(gA_mkl);          // (MMA, MMA_M, MMA_K, m, k, l)
+     Tensor tCgB_nkl = cta_mma.partition_B(gB_nkl);          // (MMA, MMA_N, MMA_K, n, k, l)
+ 
+-    Tensor sA = make_tensor(make_smem_ptr(shared_tensors.smem_A.begin()), SmemLayoutA{});  // (MMA,MMA_M,MMA_K,PIPE)
+-    Tensor sB = make_tensor(make_smem_ptr(shared_tensors.smem_B.begin()), SmemLayoutB{});  // (MMA,MMA_N,MMA_K,PIPE)
++    Tensor sA = make_tensor(make_smem_ptr(shared_tensors.smem_A.begin() + smem_offset / int(sizeof(SmemAllocTypeA))), SmemLayoutA{});  // (MMA,MMA_M,MMA_K,PIPE)
++    Tensor sB = make_tensor(make_smem_ptr(shared_tensors.smem_B.begin() + smem_offset / int(sizeof(SmemAllocTypeB))), SmemLayoutB{});  // (MMA,MMA_N,MMA_K,PIPE)
+ 
+     // Define the CTA-in-cluster Layout and Coord
+     Layout cta_layout_mnk  = make_layout(cluster_shape_);
+     Layout cta_layout_vmnk = tiled_divide(cta_layout_mnk, make_tile(typename TiledMma::AtomThrID{}));
+     auto cta_coord_vmnk  = cta_layout_vmnk.get_flat_coord(block_rank_in_cluster_);
+ 
+-    // Project the cta_layout for tma_a along the n-modes
++    // Project the cta_layout for tma_a along the n-modes. A leader loads every part of its follower's tile.
++    bool const loads_all_parts_a = IsPeerLoad && cta_v == 0;
++    int const num_parts_a = loads_all_parts_a ? int(size<2>(cta_layout_vmnk)) : 1;
++    int const part_size_a = int(Params::TMA_A::NumValSrc) / int(size<2>(cta_layout_vmnk));
+     auto [tAgA_mkl, tAsA] = tma_partition(*observed_tma_load_a_,
+-                                      get<2>(cta_coord_vmnk), make_layout(size<2>(cta_layout_vmnk)),
++                                      loads_all_parts_a ? 0 : int(get<2>(cta_coord_vmnk)), make_layout(size<2>(cta_layout_vmnk)),
+                                       group_modes<0,3>(sA), group_modes<0,3>(tCgA_mkl));
+ 
+     // Project the cta_layout for tma_b along the m-modes
+@@ -538,12 +556,17 @@
+ 
+     // TMA Multicast Masks
+     uint16_t mcast_mask_a = create_tma_multicast_mask<2>(cta_layout_vmnk, cta_coord_vmnk);
++    if constexpr (IsPeerLoad) {
++      mcast_mask_a = loads_all_parts_a ? uint16_t(2u << block_rank_in_cluster_)  // our follower alone
++                                       : uint16_t(mcast_mask_a >> 1);            // every leader of our column
++    }
+     uint16_t mcast_mask_b = create_tma_multicast_mask<1>(cta_layout_vmnk, cta_coord_vmnk);
+ 
+     return LoadParams{
+       shape<3>(gA_mkl),                       // for scheduler
+       tAgA_mkl, tBgB_nkl, tAsA, tBsB,        // for input tensor values
+-      mcast_mask_a, mcast_mask_b};           // multicast masks
++      mcast_mask_a, mcast_mask_b,            // multicast masks
++      num_parts_a, part_size_a};
+   }
+ 
+   /// Set up the data needed by this collective for mma compute.
+@@ -595,7 +618,7 @@
+ 
+     auto [unused_k_tiles,
+           tAgA_mkl, tBgB_nkl, tAsA, tBsB,
+-          mcast_mask_a, mcast_mask_b] = load_inputs;
++          mcast_mask_a, mcast_mask_b, num_parts_a, part_size_a] = load_inputs;
+ 
+     // slice out the work coord from partitioned tensors
+     Tensor tAgA = tAgA_mkl(_, get<0>(cta_coord_mnkl) / size(typename TiledMma::AtomThrID{}), _, get<3>(cta_coord_mnkl));
+@@ -617,7 +640,17 @@
+       barrier_token = mainloop_pipeline.producer_try_acquire(mainloop_pipe_producer_state);
+ 
+       if (cute::elect_one_sync()) {
+-        copy(observed_tma_load_a_->with(*tma_barrier, mcast_mask_a), tAgA(_,*k_tile_iter), tAsA(_,write_stage));
++        if constexpr (IsPeerLoad) {
++          CUTLASS_PRAGMA_UNROLL
++          for (int part = 0; part < 2; ++part) {
++            if (part >= num_parts_a) { break; }
++            auto part_coord = make_coord(make_coord(part * part_size_a, Int<0>{}));
++            copy(observed_tma_load_a_->with(*tma_barrier, mcast_mask_a),
++                 domain_offset(part_coord, tAgA(_,*k_tile_iter)), domain_offset(part_coord, tAsA(_,write_stage)));
++          }
++        } else {
++          copy(observed_tma_load_a_->with(*tma_barrier, mcast_mask_a), tAgA(_,*k_tile_iter), tAsA(_,write_stage));
++        }
+         copy(observed_tma_load_b_->with(*tma_barrier, mcast_mask_b), tBgB(_,*k_tile_iter), tBsB(_,write_stage));
+       }
+ 
+diff --git a/include/cutlass/pipeline/sm100_pipeline.hpp b/include/cutlass/pipeline/sm100_pipeline.hpp
+--- a/include/cutlass/pipeline/sm100_pipeline.hpp
++++ b/include/cutlass/pipeline/sm100_pipeline.hpp
+@@ -560,6 +560,12 @@
+ 
+   using McastDirection = cutlass::McastDirection;
+ 
++  // Whether this CTA is the leader of a 2x1 SM MMA's pair, which loads for its follower alone
++  CUTLASS_DEVICE
++  static bool loads_for_own_pair() {
++    return is_2sm_mma && cute::block_rank_in_cluster() % 2 == 0;
++  }
++
+   // Helper function to initialize barriers
+   static
+   CUTLASS_DEVICE
+@@ -575,7 +581,9 @@
+       CUTLASS_ASSERT(multicast_consumer_arrival_count > 0 && "Multicast consumer arrival count must be non-zero");
+       CUTLASS_ASSERT(producer_arv_cnt > 0 && "Producer arrival count must be non-zero");
+       cutlass::arch::detail::initialize_barrier_array_pair_aligned<decltype(storage.full_barrier_), decltype(storage.empty_barrier_), Stages>(
+-          storage.full_barrier_, storage.empty_barrier_, producer_arv_cnt, multicast_consumer_arrival_count);
++          storage.full_barrier_, storage.empty_barrier_, producer_arv_cnt,
++          // A pair's leader loads for its follower alone, so only its own MMAs return its slots (init_masks).
++          loads_for_own_pair() ? 1 : multicast_consumer_arrival_count);
+     }
+     cutlass::arch::fence_barrier_init();
+   }
+@@ -608,6 +616,11 @@
+     if (params_.role == ThreadCategory::Consumer) {
+       auto cluster_layout = make_layout(cluster_shape);
+       block_id_mask_ = detail::calculate_multicast_mask<McastDirection::kRowCol>(cluster_shape, AtomThrShape_MNK{}, block_id_in_cluster);
++      if constexpr (is_2sm_mma) {
++        // Return a slot to the CTAs that load it for this pair: this one and every follower. A leader that also counted
++        // another pair's returns could take that pair's next one for its own pair's last.
++        block_id_mask_ &= uint16_t(0xAAAA | (1u << cute::block_rank_in_cluster()));
++      }
+     }
+   }
+ 
+@@ -690,7 +703,15 @@
+ 
+   CUTLASS_DEVICE
+   void producer_acquire(PipelineState state, ProducerToken barrier_token = {BarrierStatus::WaitAgain}) {
+-    impl_.producer_acquire(state, barrier_token);
++    if constexpr (is_2sm_mma) {
++      // The consumers release the slot's last copies with it, some of them at cluster scope.
++      empty_barrier_ptr_[state.index()].wait_acquire_cluster(state.phase());
++      if (params_.is_leader) {
++        full_barrier_ptr_[state.index()].arrive_and_expect_tx(params_.transaction_bytes);
++      }
++    } else {
++      impl_.producer_acquire(state, barrier_token);
++    }
+   }
+ 
+   CUTLASS_DEVICE
+@@ -751,6 +772,10 @@
+     uint64_t* smem_ptr = reinterpret_cast<uint64_t*>(&empty_barrier_ptr_[stage]);
+     if constexpr (is_2sm_mma) { // Mma cluster shape is 2x1
+       if (!skip) {
++        // Return the stage's copies with the MMAs' reads of them: all of them to this CTA's producer, and those into this
++        // CTA's shared memory to the other CTAs'.
++        cutlass::arch::fence_release_cta();
++        cutlass::arch::fence_release_cta_smem();
+         cutlass::arch::umma_arrive_multicast_2x1SM(smem_ptr, block_id_mask_);
+       }
+     }

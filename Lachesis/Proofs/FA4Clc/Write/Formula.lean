@@ -38,7 +38,7 @@ def input (kind : Option Bool) : InputsAt :=
 
 def sources : Instr Nat → Option (List (Src Nat))
   | .st .weak (.sp .global) 4 addr [_] => some [addr]
-  | .cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false => some (dst::src::cs)
+  | .cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false => some (dst::src::cs)
   | _ => none
 
 def control (pc : Nat) :=

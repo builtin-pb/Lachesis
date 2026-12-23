@@ -280,7 +280,7 @@ namespace Lachesis.Flow.Barriers.Watch
 
 def shared : Instr Nat → List (Src Nat)
   | .ld _ (.sp .shared) _ _ a | .ld _ .generic _ _ a | .ld _ .cluster _ _ a
-  | .st _ (.sp .shared) _ a _ | .stmatrix _ a _ | .alloc a _ => [a]
+  | .st _ (.sp .shared) _ a _ | .stmatrix _ _ a _ | .alloc a _ => [a]
   | .mbInit a _ | .arrive _ _ _ a .. | .waitLoop _ _ _ a .. | .commit a _ => [a]
   | .tryCancel a mb _ => [a,mb]
   | .cpBulk (.sp .shared) _ x _ _ (some mb) .. => [x,mb]

@@ -62,7 +62,7 @@ theorem Engine.writer (h : Engine f c t) (hr : f.reached t (b.mul isO 0))
       change x.m = _ at hM
       change x.n = _ at hN
       rw [hd,hM,hN] at hass
-      exact ⟨_,ht.edge.2,hass⟩
+      exact ⟨ht.edge.2,hass⟩
     · simp [Exec.Writes,Exec.acc?,he,Op.writes]
     · have hl := (dest_interval b.hg).mpr ⟨hcol,ho,hg⟩
       simp only [Exec.In,Exec.fp,he,dest,cell_rectangle]

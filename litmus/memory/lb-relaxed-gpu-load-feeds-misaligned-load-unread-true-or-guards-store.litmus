@@ -1,0 +1,31 @@
+name A failed load before an or of true predicates that guards a store
+records none. PTX S:5611-5614, S:7506-7533. D-UB.
+status PTX
+note The control of lb-relaxed-gpu-load-feeds-misaligned-load-or-true-guards-store: the or does not read what the failed load feeds, so the store is skipped whatever the load leaves.
+expect unseen
+program clean
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+decl .global .align 4 .b8 s[8];
+thread 0 0
+  mov.u32 %r5, 0;
+  setp.eq.u32 %p3, %r5, 0;
+  mov.u32 %r4, 0;
+  ld.relaxed.gpu.global.u8 %r2, [x];
+  mov.u64 %rd3, s;
+  cvt.u64.u32 %rd2, %r2;
+  add.u64 %rd3, %rd3, %rd2;
+  ld.global.u32 %r4, [%rd3];
+  setp.eq.u32 %p1, %r4, 5;
+  or.pred %p2, %p3, %p3;
+  @%p2 bra DONE;
+  mov.u32 %r6, 1;
+  st.relaxed.gpu.global.u8 [y], %r6;
+  DONE:
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r2, [y];
+  st.relaxed.gpu.global.u8 [x], %r2;
+  exit;
+values 0 1

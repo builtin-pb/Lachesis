@@ -69,14 +69,14 @@ theorem claim : KernelClaim text Contract := by
   | ok d =>
     have hD := KDecoded.is_of decoded hd
     have hdirs := KDecoded.dirs_of (by native_decide : (decodeKernelText text).toOption.map (·.dirs) = some []) hd
-    refine ⟨d, hd, ⟨_, 32, 4096, 4, [⟨4096, 128, fun _ => none⟩], 0, 0, _, by decide, rfl, ?_, rfl, rfl, le_rfl, rfl⟩,
+    refine ⟨d, hd, KDecoded.unfused_of (by native_decide) hd, ⟨_, 32, 4096, 4, [⟨4096, 128, fun _ => none⟩], 0, 0, _, by decide, rfl, ?_, rfl, rfl, le_rfl, rfl⟩,
       fun _ ⟨_, _, _, _, _, _, _, hB2, h, hℓ, hA, hp, ho, hal⟩ => ?_⟩
     · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, KLaunch.single rfl hD.peers ?_⟩ <;>
         simp [KLaunch.line, hD.params, params, hdirs, hD.locateIn_eq, sharedGeneric]
       · rintro p n (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> norm_num
       · rintro (_ | k) (_ | k') <;> simp
       · intros; omega
-      · rfl
+      · decide
     · subst h
       have hs := safe hd hB2 hℓ hA hp ho hal
       exact ⟨hs, Realizable.of_safe hd hs decoded rfl⟩

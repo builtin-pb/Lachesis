@@ -1,0 +1,16 @@
+name A launch after another in one stream reads what the first wrote
+records PTX S:7284-7296
+status PTX
+note "Completion of a task enqueued in a CUDA stream synchronizes with the start of the following task in the same stream."
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 flag;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+launch 0 after 0
+thread 1 0
+  ld.global.u32 %r1, [x];
+reads 1 0

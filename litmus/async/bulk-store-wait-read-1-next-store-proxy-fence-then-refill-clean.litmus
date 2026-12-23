@@ -1,0 +1,36 @@
+name A store pipeline of three buffers: the proxy fence before the next store, after the .read wait that reports a buffer's copy, orders the buffer's refill
+records PTX S:20835-20843, S:23078-23100, S:27078-27106; K:vllm-cutlass-scaled-mm-fp8-m256plus:2352-2376, :2535-2554, :2713-2732, :2907-2926
+status PTX
+note CUTLASS's Blackwell epilogue with more than two staging buffers: each buffer is filled, fenced (fence.proxy.async.shared::cta, so its bytes reach the store), stored in its own group and followed by cp.async.bulk.wait_group.read 1. The wait after store i+1 reports store i's read; the fence before store i+2 follows that wait and covers the read; buffer i is refilled after it. So no fence of its own is needed after the wait. Its twin with two buffers, bulk-store-wait-read-1-two-buffers-refill-races, has no fence there. Simplifications: one thread for the epilogue's 128 and its bar.sync (bulk-store-wait-read-0-barrier-sibling-proxy-fence-then-refill-clean has a sibling's fence after the barrier); three buffers for four; plain bulk stores for tensor stores. Outcome: the stored copy holds the refill's 4.
+expect forbidden
+program clean
+block 1
+decl .global .align 16 .b8 out0[16];
+decl .global .align 16 .b8 out1[16];
+decl .global .align 16 .b8 out2[16];
+local .shared .align 16 .b8 s0[16];
+local .shared .align 16 .b8 s1[16];
+local .shared .align 16 .b8 s2[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [s0], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out0], [s0], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 1;
+  mov.u32 %r0, 2;
+  st.shared.v4.u32 [s1], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out1], [s1], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 1;
+  mov.u32 %r0, 3;
+  st.shared.v4.u32 [s2], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out2], [s2], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 1;
+  mov.u32 %r0, 4;
+  st.shared.v4.u32 [s0], {%r0, %r0, %r0, %r0};
+  cp.async.bulk.wait_group 0;
+final out0 = 4

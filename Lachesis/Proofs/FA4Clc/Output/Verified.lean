@@ -76,7 +76,7 @@ theorem lane_number {t : Thread ℓ} {n : Nat} (block : ℓ.block = (512,1,1))
   | succ n ih =>
     have lt : n < (runs t).length := by omega
     obtain ⟨_,_,i,line,facts⟩ := Warp.stepFacts ((tape t).step (List.getElem?_eq_getElem lt))
-    have unchanged : 0 ∉ Warp.writesOf i := by
+    have unchanged : 0 ∉ Instr.dsts i := by
       simpa using List.all_eq_true.mp keep _ (List.mem_of_getElem? line)
     exact (facts.regs ((tape t).fault_free hit) _ unchanged).trans (ih lt)
 

@@ -3,6 +3,10 @@ import Proofs.FA4Clc.Theorem
 import Proofs.AdamW.Theorem
 import Proofs.Router.Theorem
 import Proofs.SealKV.Sample
+import Proofs.Snapshot.Fp8Gemm.Theorem
+import Proofs.Snapshot.Fp4Gemm.Theorem
+import Proofs.Snapshot.Sampling.Theorem
+import Proofs.Snapshot.Fp8Cast.Theorem
 import Proofs.Small.BarHandoff.Claim
 import Proofs.Small.CopyHandoff.Theorem
 import Proofs.Small.LastArriver.Theorem
@@ -56,6 +60,7 @@ where
 
 /-- The kernels' claims. -/
 def claims : List Lean.Name := [``FA4.claim, ``FA4Clc.causal, ``Adam.claim, ``Router.claim, ``SealKV.claim,
+  ``Gemm.claimed, ``Fp4.claimed, ``Samp.kernel, ``Cast.kernel_claim,
   ``BarHandoff.claim, ``CopyHandoff.claim, ``LastArriver.claim, ``MbHandoff.claim, ``MmaHandoff.claim,
   ``RingKernel.claim, ``T04.claim]
 

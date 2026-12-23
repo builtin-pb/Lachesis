@@ -28,13 +28,14 @@ One topic per folder:
 - [collectives/](collectives/): CTA and cluster barriers and warp collectives (`shfl`, `vote`, `bar.warp.sync`, `ldmatrix`, …).
 - [fences/](fences/): fences and scopes on the classic shapes: message passing, store buffering, 2+2W.
 - [inherent/](inherent/): pairs of tests that differ in one detail, for orders PTX's text gives and kernels rely on.
+- [launches/](launches/): programs of several launches, on one device or more (`launch` lines): scopes across devices, launches in a stream, launches that wait for each other, memory a host maps at several addresses (`alias` lines).
 - [mbarrier/](mbarrier/): mbarrier objects: initialization, arrivals, phases, transaction counts and waits.
 - [memory/](memory/): plain and atomic accesses: races, coherence, load buffering, mixed sizes and uninitialized memory.
 - [numerics/](numerics/): arithmetic results: rounding, NaNs, conversions, approximations and MMA results.
 - [open-faults/](open-faults/): corner cases checked against the model, most beside a repaired twin.
 - [operands/](operands/): operand forms: immediates wider than their type, register widths, ill-formed operands and runtime calls.
 - [proxies/](proxies/): the generic and asynchronous proxies, and the proxy fences between them.
-- [ptx-examples/](ptx-examples/): PTX's own worked examples (its litmus figures, its patterns' examples and the code it calls correct, racy or undefined), each expecting the verdict PTX states, `allowed` where its text says the outcome can happen. Every other mark than `PASS` or `REFUSED` is a lead of `tools/taste_report.py` (PTX examples) on each run, until the file passes or a departure row of [SURFACE.md](../Lachesis/SURFACE.md) names it.
+- [ptx-examples/](ptx-examples/): PTX's own worked examples (its litmus figures, its patterns' examples and the code it calls correct, racy or undefined), each expecting the verdict PTX states, `allowed` where its text says the outcome can happen. Every other mark than `PASS` or `REFUSED` is a lead, until the file passes or a departure row of [SURFACE.md](../Lachesis/SURFACE.md) names it.
 - [queries/](queries/): mbarrier queries and polling loops, and what a query orders.
 - [tcgen05/](tcgen05/): Tensor Memory: allocation, `tcgen05.ld`, `st`, `cp` and `mma`, commits and the thread-sync fences.
 

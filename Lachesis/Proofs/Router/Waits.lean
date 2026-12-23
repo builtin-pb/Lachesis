@@ -85,7 +85,7 @@ theorem no_stall (hc : barrierCheck d) (hb : ℓ.block = (256,1,1))
     rintro t ⟨b,r,k,sm,v,hw,hev,hm,-,-⟩
     refine hh.no_answer hw ?_
     intro H hH haH
-    refine Warp.answer (barrier_unpaired hc) (by simp [KLaunch.nthreads,hb]) hr he hh hH haH hev ?_ (.inl rfl)
+    refine Warp.answer (by simp [KLaunch.nthreads,hb]) hr he hh hH haH hev ?_ (.inl rfl)
     intro u hu hwarp
     rw [← hu,← hwarp]
     rcases h u with ⟨-,hs⟩ | ⟨j,hs⟩ | hs
@@ -98,7 +98,7 @@ theorem no_stall (hc : barrierCheck d) (hb : ℓ.block = (256,1,1))
       · obtain ⟨-,-,-,-,-,-,hu⟩ := hs
         exact hu.1 m hj
       exact (no_bar (fun i hi => ih i (by omega)) _ hs).elim
-  obtain ⟨e,⟨t,r,k,x,hev⟩,hne⟩ := hh.2.2.2.2.1
+  obtain ⟨e,⟨t,r,k,x,hev⟩,hne⟩ := hh.2.2.2.1
   rcases h t with ⟨hd,-⟩ | ⟨m,hs⟩ | hs
   · exact hne (hd _ (by simp [Exec.thOf,hev]))
   · exact no_warp _ _ hs

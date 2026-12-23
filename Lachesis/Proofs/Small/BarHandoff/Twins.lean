@@ -20,9 +20,6 @@ threads (`KLaunch.line 1 33 0 [p] [A]`), its argument `p` pointing to a 4-byte w
   Each wait's failing value is read from the wait's own word, the coherence-last write of a byte it reads (`Skip.hang`,
   `Real.waits_fail`; `Exec.HangAt`'s sources are the waiting event's bytes since reset's 52df2c4ff).
 
-And the toy's own text on a launch its statements leave out, a two-dimensional block: on one CTA of 32 × 2 threads
-(`TwoD.L2D`), threads 0 and 32 both have `%tid.x = 0`, and their runs stopped at the barrier, each with its store of
-`s`, race in an admitted execution (`TwoD.twoD_bad`, through `Proofs/Kit/Finish.lean` as `nobar_bad`).
 -/
 
 namespace Lachesis.BarHandoffTwins
@@ -449,6 +446,7 @@ theorem nobar_bad {d : KDecoded} (hd : decodeKernelText textNoBar = .ok d) :
       (by simp [Exec.In, Exec.fp, hea, Ev.fp, s4]) (by simp [Exec.In, Exec.fp, heb, Ev.fp, s4])
       (.inr (by simp [Exec.Writes, Exec.acc?, hea, Op.writes])) (.inl (by simp [Exec.Reads, Exec.acc?, heb, Op.reads]))
       (.inl (by simp [Exec.Writes, Exec.acc?, hea, Op.writes]))
+      (Exec.not_sameWrite_of_reads (.inr (by simp [Exec.Reads, Exec.acc?, heb, Op.reads])))
   refine (fun ⟨hmet, hex, hadm⟩ => ⟨admits hD
     (KDecoded.dirs_of (by native_decide : (decodeKernelText textNoBar).toOption.map (·.dirs) = some []) hd), runs, hc, hmet, _, _, hex, hadm, hrace⟩)
     (Finish.realizable (M := fun _ => 0) hph hcan fun r hrd hri hbyte => ?_)
@@ -1236,17 +1234,6 @@ theorem h_admitted : (Real.X (launch.prog d) runs).RestrictsTo (fun e => DN e.1)
       simp [h32, peers_32, w0Of, Op.answers, Cond.eval]
     · omega
 
-/-- What waits for what here: a blocking event, for its thread's later events. -/
-theorem g_waits_for {a e : Real.Node runs} (h : (Real.X (launch.prog d) runs).Enables a e) :
-    (Real.X (launch.prog d) runs).blocks a = true ∧ (Real.X (launch.prog d) runs).po a e := by
-  have hu : ∀ e i b, (Real.X (launch.prog d) runs).ev e ≠ .unit i b := Real.no_unit (units hr)
-  rcases h with ⟨hw, hpo, -⟩ | h | ⟨ha, -⟩
-  · rcases hw with hb | ⟨x, hx⟩
-    · exact ⟨hb, hpo⟩
-    · exact absurd hx.edge (Decided.not_access hu x)
-  · rw [Decided.unitOf_none hu] at h; cases h
-  · exact absurd ha.edge (Decided.not_access hu a)
-
 /-- A barrier wait of a thread but 0 is where its thread waits once its earlier events are done. -/
 theorem g_waitsAt {t : Th} {k : Nat} (h0 : (t.2 : Nat) ≠ 0) (hk : k = 1 ∨ k = 3)
     (hg : Real.Good runs (.own t 3 k 0)) (hD : ¬DN (.own t 3 k 0)) (hpre : ∀ k' j', k' < k → DN (.own t 3 k' j')) :
@@ -1285,15 +1272,15 @@ theorem hang : (Real.X (launch.prog d) runs).HangAt (fun e => DN e.1) := by
     unfold Pos Post at hp
     cases_type* Or And Exists
     all_goals subst_vars; simp [Exec.grant?,he]
-  refine ⟨fun e ⟨l, v, h⟩ => ?_, fun a e he hw => ?_, fun u e _ h => ?_, fun e ht hd => ?_,
+  refine ⟨fun e ⟨l, v, h⟩ => ?_, Exec.all_held (fun a e he hpo => ?_) fun e ht hd => ?_, fun u e _ h => ?_,
     ⟨⟨.own (⟨0, by decide⟩, ⟨1, by decide⟩) 3 1 0, good_bar hr h1 (by decide) (.inl rfl)⟩, ⟨_, _, 1, _, rfl⟩,
-      by simp [DN]⟩, (fun _ e _ h => by simp [noGrant e] at h), 𝔻, (h_admitted hr).1, (h_admitted hr).2, fun b hb => ?_⟩
+      by simp [DN]⟩, (fun _ e _ h => by simp [noGrant e] at h), 𝔻, (h_admitted hr).1, (h_admitted hr).2, fun b hb _ => ?_⟩
   · -- the initial values are done
     rcases node_pos hr e with ⟨l', hn, -⟩ | ⟨t, i, k, j, x, -, he, -⟩
     · show DN e.1; rw [hn]; trivial
     · rw [he] at h; cases h
-  · -- what a done event waits for is done: only thread 32's wait at its warp word holds a done event
-    obtain ⟨hb, t, r, r', k, k', x, y, ha, he', hor⟩ := g_waits_for hr hw
+  · -- what precedes a done event in its thread is done
+    obtain ⟨t, r, r', k, k', x, y, ha, he', hor⟩ := hpo
     rcases node_pos hr a with ⟨la, -, hea⟩ | ⟨ta, ia, ka, ja, xa, hna, hea, hpa⟩
     · rw [hea] at ha; cases ha
     rcases node_pos hr e with ⟨le, -, hee⟩ | ⟨te, ie, ke, je, xe, hne, hee, hpe⟩
@@ -1306,16 +1293,9 @@ theorem hang : (Real.X (launch.prog d) runs).HangAt (fun e => DN e.1) := by
     rw [hne] at he2
     show DN a.1
     rw [hna]
-    rcases hpa with hpa | ⟨-, -, -, -, hx⟩
-    swap
-    · rcases hx with rfl | ⟨fp, v, rfl⟩ | ⟨fp, n, rfl⟩ <;> simp [Exec.blocks, hea, Op.blocks, Exec.acc?] at hb
-    rcases hpa with ⟨h0, rfl, rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ |
-      ⟨h0, rfl, ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩ <;>
-      simp [Exec.blocks, hea, Op.blocks, Exec.acc?] at hb
-    all_goals
-      simp only [DN] at he2 ⊢
-      omega
-  · rw [Decided.unitOf_none hu] at h; cases h
+    have h3 := hpa.elim (Or.imp And.left (·.2.1.ge)) fun h => .inr (show 3 ≤ ia by have := h.2.1; omega)
+    simp only [DN] at he2 ⊢
+    omega
   · -- every event not done lies at or after a wait of its thread
     rcases node_pos hr e with ⟨l, -, he⟩ | ⟨t, i, k, j, x, hn, he, hp⟩
     · obtain ⟨t, r, k, x, h⟩ := ht; rw [he] at h; cases h
@@ -1354,6 +1334,7 @@ theorem hang : (Real.X (launch.prog d) runs).HangAt (fun e => DN e.1) := by
         · exact .inl rfl
         · exact .inr ⟨t, (t, 3), (t, 3), 1, k, _, x, rfl, he, .inr ⟨rfl, hk1⟩⟩
       · exact .inr ⟨t, (t, 3), (t, i), 1, k, _, x, rfl, he, .inl ⟨rfl, hi⟩⟩
+  · rw [Decided.unitOf_none hu] at h; cases h
   · -- each waiting event's condition fails on what its own word's coherence-last write wrote
     simp only [Exec.Blocked, noGrant b, Option.elim]
     obtain ⟨hbD, hbb, hpre⟩ := hb
@@ -1495,173 +1476,5 @@ theorem skip_hang {d : KDecoded} (hd : decodeKernelText textSkip = .ok d) : laun
 #print axioms skip_hang
 
 end Skip
-
-/-! ## The toy on a two-dimensional block: bad -/
-
-namespace TwoD
-
-/-- One CTA of 32 × 2 threads, its argument 4096, the address of `A0`'s word: a launch the contract admits that
-`BarHandoff`'s statements leave out (theirs, `BarHandoff.launch`, is a one-dimensional block). Thread `t` of the CTA
-has `%tid = (t % 32, t / 32, 0)`. -/
-def L2D : KLaunch := { grid := (1, 1, 1), block := (32, 2, 1), dyn := 0, args := [4096], allocs := [A0] }
-
-abbrev T2D : Type := Fin L2D.nctas × Fin L2D.nthreads
-
-theorem cta (th : T2D) : (th.1 : Nat) = 0 := by
-  have h := th.1.isLt; have h1 : L2D.nctas = 1 := rfl; omega
-
-/-- **The contract admits it** (`admits`' argument, for this launch). -/
-theorem admits {d : KDecoded} {c : List (Guard Reg × Instr Reg)} (hD : d.Is c [.tid .x] params)
-    (hdirs : d.dirs = []) : L2D.Admits d := by
-  refine ⟨by simp [L2D], by simp [L2D], by simp [L2D, hD.params, params], fun q n h => ?_, by simp [L2D, A0],
-    fun k k' A A' hk hk' hne => ?_, fun A hA c' t' n h1 h2 => ?_, by simp [L2D], by simp [L2D], KLaunch.single rfl hD.peers (by rw [hdirs]; decide)⟩
-  · simp only [hD.params, params, L2D, List.zip_cons_cons, List.zip_nil_right, List.mem_singleton,
-      Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    norm_num
-  · rcases k with _ | k <;> rcases k' with _ | k' <;> simp_all [L2D]
-  · simp only [L2D, List.mem_singleton] at hA
-    subst hA
-    simp only [A0] at h1 h2
-    rw [hD.locateIn_eq (.inl rfl) (by rfl), if_neg (by simp only [sharedGeneric]; omega)]
-
-/-- A record no barrier step makes. -/
-def NoBar (env : Env Reg Loc) (r : StepOut Loc) : Prop :=
-  ¬((∃ m c i u0 w0 u w, r = barRec env m c i u0 w0 u w) ∨ ∃ i, r = badRec env 0 5 i)
-
-/-- **An annotated run at or past the barrier's line that made no barrier step** holds the records before it. -/
-theorem stop_pre {env : Env Reg Loc} {t : Nat} {s : TState Reg} {rs : List (StepOut Loc)} (hA : A env t s rs)
-    (h6 : 5 ≤ s.pc) (hq : ∀ r ∈ rs, NoBar env r) : rs = pre t := by
-  obtain ⟨hle, hA⟩ := hA
-  obtain ⟨k, hpc⟩ : ∃ k, s.pc = k := ⟨_, rfl⟩
-  rw [hpc] at hA hle h6
-  interval_cases k <;> simp only [ann] at hA
-  · rcases hA with ⟨-, -, ⟨-, h⟩ | ⟨-, i, -, rfl⟩⟩
-    · exact h
-    · exact ((hq (badRec env 0 5 i) (by simp)) (.inr ⟨i, rfl⟩)).elim
-  all_goals
-    obtain ⟨i, u0, w0, u, w, hb⟩ : ∃ i u0 w0 u w, barRec env 0 5 i u0 w0 u w ∈ rs := by
-      casesm* _ ∧ _, _ ∨ _, ∃ _, _ <;> subst_vars <;>
-        exact ⟨_, _, _, _, _, List.mem_append_right _ (List.mem_cons_self ..)⟩
-    exact ((hq _ hb) (.inl ⟨0, 5, i, u0, w0, u, w, rfl⟩)).elim
-
-/-- The runs stopped at the barrier: each thread's records before it, at its `%tid.x`. -/
-def recs (th : T2D) : List (StepOut Loc) := pre (th.2 % 32)
-
-/-- Their records are data. -/
-theorem data_pre (t : Nat) : ∀ r ∈ pre t, r.Data 0 := by
-  unfold pre; split_ifs <;> simp [e, stS, StepOut.Data, Ev.Data, s4]
-
-/-- Their one event: a `%tid.x = 0` thread's store of `s`. -/
-theorem pos_pre {t i k j : Nat} {x : Ev Loc} (h : (i, k, j, x) ∈ positions (pre t)) :
-    t = 0 ∧ i = 4 ∧ k = 0 ∧ j = 0 ∧ x = .acc ⟨s4, .write .weak 1⟩ := by
-  unfold pre at h
-  split_ifs at h with h0
-  · rw [show positions [e, e, e, e, stS] = [(4, 0, 0, .acc ⟨s4, .write .weak 1⟩)] from rfl] at h
-    simp only [List.mem_singleton, Prod.mk.injEq] at h
-    exact ⟨h0, h⟩
-  · rw [show positions [e, e, e] = ([] : List (Nat × Nat × Nat × Ev Loc)) from rfl] at h
-    simp at h
-
-/-- Threads 0 and 32. -/
-def th0 : T2D := (⟨0, by decide⟩, ⟨0, by decide⟩)
-def th32 : T2D := (⟨0, by decide⟩, ⟨32, by decide⟩)
-
-section
-
-variable {d : KDecoded} (hd : decodeKernelText BarHandoff.text = .ok d)
-include hd
-
-/-- **Every thread runs to the barrier**: from its start to the barrier's line, its records `recs` (`BarHandoff.annot`,
-`BarHandoff.progress` before the barrier, `stop_pre`). -/
-theorem to_bar (th : T2D) : ∃ s, Run (L2D.env d th.1 th.2) (L2D.env d th.1 th.2).start (recs th) s := by
-  have hD := KDecoded.is_of BarHandoff.decoded hd
-  have hk := KLaunch.kenv L2D d th.1 th.2
-  let vals := sregOf (L2D.clusters) L2D.block L2D.gridid th.1 (L2D.env d th.1 th.2)
-  have hv : vals (.tid .x) = th.2 % 32 := rfl
-  have hs : (L2D.env d th.1 th.2).bytes (.sp .shared) 4 4 ((L2D.env d th.1 th.2).window + 1024) = some s4 := by
-    rw [cta th]; exact bytes_s decoded_s hd L2D th.2
-  have ht : vals (.tid .x) < 2 ^ 32 := by rw [hv]; omega
-  have hins : Offers.all (fun _ => some ({ site := 5, arg := 0 } : Offer)) (·.site == 5) = true ∧
-      Offers.all (fun _ => some ({ site := 5, arg := 0 } : Offer)) (·.arg == 0) = true := by decide
-  obtain ⟨rs, s, g, hstop, hA, hq⟩ := (BarHandoff.annot hk hD hs ht).exists_until (NoBar (L2D.env d th.1 th.2))
-    (fun s _ => 5 ≤ s.pc) fun s rs hA _ hx h6 => by
-      obtain ⟨r, s', hv', -, -, hbar⟩ := BarHandoff.progress hk hD hs ht (fun _ => .num 0) _ hins (.num 0) (.num 0)
-        (.num 0) (.num 0) hA hx (fun h => absurd h (by omega)) (fun h => absurd h (by omega))
-      exact ⟨r, s', hv', fun hb => absurd (hbar hb) (by omega)⟩
-  have h6 : 5 ≤ s.pc := by
-    rcases hstop with hx | h
-    · have hlen : (L2D.env d th.1 th.2).code.length = 14 := by rw [hk.code_is hD]; simp [body]
-      have := List.getElem?_eq_none_iff.1 hx
-      omega
-    · exact h
-  rw [stop_pre hA h6 hq] at g
-  change Run _ _ (pre (vals (.tid .x))) s at g
-  rw [hv] at g
-  exact ⟨s, g⟩
-
-/-- **On a two-dimensional block the toy races**, for the code `BarHandoff.text` decodes to: on one CTA of 32 × 2
-threads, which the contract admits, threads 0 and 32 both have `%tid.x = 0`. Every thread's run stopped at the barrier
-(threads 0 and 32 each with its store of 1 to `s`) meets no instance, and the runs have an admitted execution
-(`Finish.realizable`, at the round order) in which the two stores, weak 4-byte writes in one round, race at `s`'s first
-byte (`Finish.race`; S:7116–7119). So `BarHandoff.no_fault`'s conclusion fails on this block. -/
-theorem twoD_bad :
-    L2D.Admits d ∧ ∃ runs : T2D → List (StepOut Loc),
-      (∀ th, ∃ s, Run ((L2D.prog d).env th) ((L2D.prog d).env th).start (runs th) s) ∧ (L2D.prog d).Met runs ∧
-      ∃ (E : Type) (G : Exec (ids T2D Nat Nat Loc) E), (L2D.prog d).Executes runs G ∧ G.Admitted ∧ G.Race := by
-  have hD := KDecoded.is_of BarHandoff.decoded hd
-  have hph : ∀ th : T2D, Phased (L2D.env d th.1 th.2) th.1 ((fun _ _ _ => 0 : Nat → Nat → Nat → Nat) th.1 (th.2 / 32))
-      ((fun _ => 0 : Nat → Nat) th.1) (recs th) := fun th => by
-    simpa using Finish.ph_data (env := L2D.env d th.1 th.2) (c := th.1) (site := fun _ => 0) (rs := []) .nil
-      (tl := recs th) fun r hr => by rw [cta th]; exact data_pre _ r hr
-  have hcan : Finish.Canon L2D d (fun _ _ _ => 0) recs := fun th m c i u0 w0 u w hm => by
-    have h1 := (data_pre _ _ hm).isBar
-    rw [Phased.launch_bar] at h1; cases h1
-  have hev : ∀ {t : T2D} {i k j : Nat} {x : Ev Loc} (hg : Real.Good recs (.own t i k j)), ownAt recs t i k j = some x →
-      (Real.X (L2D.prog d) recs (Finish.rank recs)).ev ⟨.own t i k j, hg⟩ = .own t (t, i) k x ∧
-      (t.2 : Nat) % 32 = 0 ∧ i = 4 ∧ k = 0 ∧ j = 0 ∧ x = .acc ⟨s4, .write .weak 1⟩ :=
-    fun hg hx => ⟨Real.ev_own hg hx, pos_pre (ownAt_mem hx)⟩
-  have hweak : ∀ e, (∀ l ∈ (Real.X (L2D.prog d) recs (Finish.rank recs)).fp e, ∃ p, l.ByteAt p) →
-      (Real.X (L2D.prog d) recs (Finish.rank recs)).strong e = false := by
-    rintro ⟨n, hg⟩ -
-    cases n with
-    | init l => simp [Exec.strong, Exec.scope?, Real.X, Real.On, Real.G0, Real.ev, Exec.acc?]
-    | unit _ _ _ => exact absurd hg (Real.not_unit (Finish.units (M := fun _ => 0) hph hcan))
-    | own t i k j =>
-      obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hg
-      obtain ⟨he, -, -, -, -, rfl⟩ := hev hg hx
-      simp [Exec.strong, Exec.scope?, he, Op.scope?, Exec.acc?]
-  have ha : ownAt recs th0 4 0 0 = some (.acc ⟨s4, .write .weak 1⟩) := rfl
-  have hb : ownAt recs th32 4 0 0 = some (.acc ⟨s4, .write .weak 1⟩) := rfl
-  have hga : Real.Good recs (.own th0 4 0 0) := by simp [Real.Good, ha]
-  have hgb : Real.Good recs (.own th32 4 0 0) := by simp [Real.Good, hb]
-  have hea := (hev hga ha).1
-  have heb := (hev hgb hb).1
-  have hrace : (Real.X (L2D.prog d) recs (Finish.rank recs)).Race :=
-    Finish.race (M := fun _ => 0) hph hcan hweak hea heb (by simp [Ev.Data, s4, th0]) (by simp [Ev.Data, s4, th32])
-      (by decide) (.inr (by simp only [recs, Phased.rnd_nil fun r hr => (data_pre _ r hr).isBar])) (l := .byte "s" (some (0, none)) 0)
-      (by simp [Exec.In, Exec.fp, hea, Ev.fp, s4]) (by simp [Exec.In, Exec.fp, heb, Ev.fp, s4])
-      (.inr (by simp [Exec.Writes, Exec.acc?, hea, Op.writes]))
-      (.inr (by simp [Exec.Writes, Exec.acc?, heb, Op.writes]))
-      (.inl (by simp [Exec.Writes, Exec.acc?, hea, Op.writes]))
-  refine (fun ⟨hmet, hex, hadm⟩ => ⟨admits hD
-    (KDecoded.dirs_of (by native_decide : (decodeKernelText BarHandoff.text).toOption.map (·.dirs) = some []) hd),
-    recs, fun th => to_bar hd th, hmet, _, _, hex, hadm, hrace⟩)
-    (Finish.realizable (M := fun _ => 0) hph hcan fun r hrd hri _ => ?_)
-  -- no thread reads
-  obtain ⟨n, hg⟩ := r
-  cases n with
-  | init l => exact absurd ⟨l, _, rfl⟩ hri
-  | unit _ _ _ => exact absurd hg (Real.not_unit (Finish.units (M := fun _ => 0) hph hcan))
-  | own t i k j =>
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hg
-    obtain ⟨he, -, -, -, -, rfl⟩ := hev hg hx
-    simp [Exec.Reads, Exec.acc?, he, Op.reads] at hrd
-
-end
-
-end TwoD
-
-#print axioms TwoD.twoD_bad
 
 end Lachesis.BarHandoffTwins

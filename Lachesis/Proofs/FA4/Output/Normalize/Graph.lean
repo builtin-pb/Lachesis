@@ -70,7 +70,7 @@ theorem sum_source (hl : d.body[start g]? = some (none,.ld .weak (.sp .shared) 4
   have hs : (code d g)[0]? = some (none,.ld .weak (.sp .shared) 4 [dst] addr) := by
     rw [code,List.getElem?_take_of_lt hw,List.getElem?_drop,Nat.add_zero]
     exact hl
-  simp only [Origin.result,hs,Option.map_some,Option.getD_some,Warp.writesOf,List.headD_cons]
+  simp only [Origin.result,hs,Option.map_some,Option.getD_some,Instr.dsts,List.headD_cons]
 
 theorem stored (hd : decodeKernelText text = .ok d) (hg : g < 2)
     (hl : d.body[start g]? = some (none,.ld .weak (.sp .shared) 4 [dst] addr)) (hq : q < 64) :

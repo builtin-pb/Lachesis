@@ -1,0 +1,19 @@
+name The same with the next launch on another device
+records PTX S:7284-7300, S:7313-7316
+status PTX
+expect forbidden
+program clean
+grid 2
+decl .global .align 16 .u32 buf[4];
+local .shared .align 16 .b8 tile[16];
+launch 0
+thread 0 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [buf], [tile], 16;
+  cp.async.bulk.commit_group;
+launch 1 after 0
+thread 1 0
+  ld.global.u32 %r2, [buf];
+reads 1 0

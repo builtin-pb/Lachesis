@@ -1,0 +1,27 @@
+name A store pipeline of two buffers refills each right after the .read wait that reports its copy, with no proxy fence between: a race
+records PTX S:20835-20843, S:23078-23100, S:7116-7119; K:sgl-fp8-scaled-mm-m256plus:2815-2833, K:deepgemm-fp8-gemm-1d1d:2450-2497
+status PTX
+note The wait after store i+1 reports store i's read (.read 1), and buffer i is refilled at once. .read waits only for the source reads (S:23095-23100), and the implicit generic-async proxy fence follows the copy's completion (S:20841-20843), so nothing crosses the proxies between the read and the refill: approved to the .read completion making nothing visible, and December 21, "makes sense" to dropping D-RDF, by which the model crossed there. The fence before each store precedes the wait. Hardware has not shown the overwrite in the copy (T358, T1489). Its twin with three buffers: bulk-store-wait-read-1-next-store-proxy-fence-then-refill-clean. Simplifications: as there. Outcome: the stored copy holds the refill's 3.
+expect bad [race]
+block 1
+decl .global .align 16 .b8 out0[16];
+decl .global .align 16 .b8 out1[16];
+local .shared .align 16 .b8 s0[16];
+local .shared .align 16 .b8 s1[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [s0], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out0], [s0], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 1;
+  mov.u32 %r0, 2;
+  st.shared.v4.u32 [s1], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out1], [s1], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 1;
+  mov.u32 %r0, 3;
+  st.shared.v4.u32 [s0], {%r0, %r0, %r0, %r0};
+  cp.async.bulk.wait_group 0;
+final out0 = 3

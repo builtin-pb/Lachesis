@@ -139,21 +139,13 @@ theorem jump_past {g : Guard R} {i : Instr R} {n : Nat} {ns : List (Succ R)} {Φ
     (hc : env.code[s.pc]? = some (g, i)) (hi : (∃ t, i = .bra t ∧ n = t) ∨ i = .exit ∧ n = env.code.length)
     (hf : s.fault = false) (nov : ∀ r y, ¬Valid env s r y)
     (hpc : u.pc = s.adv.pc ∨ ∃ a r b, a.pc = s.pc ∧ Valid env a r b ∧ u.pc = b.pc)
-    (hregs : ∀ d, u.regs d = s.regs d ∨ ∃ a r b, a.pc = s.pc ∧ Valid env a r b ∧ a.regs d ≠ b.regs d)
+    (hu : u.regs = s.regs)
     (hB : B.Holds env μ σ s) (hΦ : ∀ g ∈ Φ, g.Holds env μ σ)
     (hn : next env.code rs s.pc B Φ = some ns) : Covers env μ σ ns u := by
-  have frame : ∀ a r b, a.pc = s.pc → Valid env a r b → b.regs = a.regs ∧ (b.pc = s.pc + 1 ∨ b.pc = n) :=
-    fun a r b ha hv => by
-      obtain ⟨h1, h2⟩ := jump_line (by rw [ha]; exact hc) hi hv
-      exact ⟨h1, ha ▸ h2⟩
-  have hu : u.regs = s.regs := funext fun x => by
-    rcases hregs x with h | ⟨a, r, b, ha, hv, h⟩
-    · exact h
-    · exact absurd (congrFun (frame a r b ha hv).1 x).symm h
   have hpc' : u.pc = s.pc + 1 ∨ u.pc = n := by
     rcases hpc with h | ⟨a, r, b, ha, hv, h⟩
     · exact .inl h
-    · exact h ▸ (frame a r b ha hv).2
+    · exact h ▸ ha ▸ (jump_line (by rw [ha]; exact hc) hi hv).2
   have hBu : B.Holds env μ σ u := fun r t m hr ht => by rw [hu]; exact hB r t m hr ht
   -- The line has a step wherever its guard has a value.
   have hge : g.eval env s = none := by
@@ -208,28 +200,20 @@ theorem past_covers {ns : List (Succ R)} {Φ : List (Fact R)} {rs : List R}
     (hf : s.fault = false) (no : NoStep env s) (hp : Past env s u)
     (hB : B.Holds env μ σ s) (hΦ : ∀ g ∈ Φ, g.Holds env μ σ)
     (hn : next env.code rs s.pc B Φ = some ns) : Covers env μ σ ns u := by
-  obtain ⟨-, hpc, hregs, -⟩ := hp
-  obtain ⟨nex, nov⟩ := no
-  obtain ⟨⟨g, i⟩, hc⟩ := Option.ne_none_iff_exists'.1 nex
+  obtain ⟨-, hpc, g, i, hc, -, hregs⟩ := hp
+  have nov := no.2
   have hmem := List.mem_of_getElem? hc
   have hi : i.calm = true := hcalm _ hmem
   -- A line that writes: unguarded, to the next line, changing only what it writes.
   have writer : ∀ ds, writes i = some ds → g = none ∧ u.pc = s.pc + 1 ∧ ∀ x, x ∉ ds → u.regs x = s.regs x := by
     intro ds hw
-    have frame : ∀ a r b, a.pc = s.pc → Valid env a r b → b.pc = s.pc + 1 ∧ ∀ x, x ∉ ds → b.regs x = a.regs x :=
-      fun a r b ha hv => by
-        obtain ⟨h1, h2⟩ := calm_line (by rw [ha]; exact hc) hi hw hv
-        exact ⟨ha ▸ h1, h2⟩
-    refine ⟨?_, ?_, fun x hx => ?_⟩
+    refine ⟨?_, ?_, fun x hx => by simpa [writes_dsts hw, hx] using hregs x⟩
     · rcases g with _ | p
       · rfl
       · rcases hguard p i hmem with ⟨t, rfl⟩ | rfl <;> simp [writes] at hw
     · rcases hpc with h | ⟨a, r, b, ha, hv, h⟩
       · exact h
-      · exact h.trans (frame a r b ha hv).1
-    · rcases hregs x with h | ⟨a, r, b, ha, hv, h⟩
-      · exact h
-      · exact absurd ((frame a r b ha hv).2 x hx).symm h
+      · exact h.trans ((calm_line (by rw [ha]; exact hc) hi hw hv).1.trans (by rw [ha]))
   -- The one successor of an unguarded writer, `B'`, covers `u` where it describes it.
   have single : ∀ ds B', writes i = some ds → take env.code.length s.pc B i = some [(s.pc + 1, B')] →
       B'.Holds env μ σ u → Covers env μ σ ns u := by
@@ -279,8 +263,8 @@ theorem past_covers {ns : List (Succ R)} {Φ : List (Fact R)} {rs : List R}
     · simp only [Bank.learn, hrd, ↓reduceIte] at hr
       rw [hfr r (by simpa using hrd)]; exact hB r t m hr ht
   -- A branch or an exit with no step has an unset predicate, and `next` takes both sides.
-  case bra t => exact jump_past hc (.inl ⟨t, rfl, rfl⟩) hf nov hpc hregs hB hΦ hn
-  case exit => exact jump_past hc (.inr ⟨rfl, rfl⟩) hf nov hpc hregs hB hΦ hn
+  case bra t => exact jump_past hc (.inl ⟨t, rfl, rfl⟩) hf nov hpc (funext hregs) hB hΦ hn
+  case exit => exact jump_past hc (.inr ⟨rfl, rfl⟩) hf nov hpc (funext hregs) hB hΦ hn
 
 
 /-- A step of calm code leaves the fault bit clear. -/

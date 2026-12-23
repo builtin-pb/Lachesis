@@ -14,7 +14,7 @@ for instance the completions of transaction bytes.
 
 namespace Lachesis.Exec.Protocol
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 /-- Count a subset of the updates of a CTA word. The invariant relates
 the resulting state to the number of those updates observed so far. -/
@@ -96,7 +96,7 @@ private theorem trace (rd : G.Reads r) (ni : ¬G.IsInit r) (val : G.rv r = .mbar
     exact (h.co_cycle ax xa).elim
   obtain ⟨atA,da,dt,p,update,rv,inc,advance⟩ := step
   have u := update.modifies (by rfl)
-  have earlier : G.Before a r := .single (.inr ⟨wait,l,rf⟩)
+  have earlier : G.Before a r := .single (.inr (.inr ⟨l,rf⟩))
   have gen := ordinary u.obj
   have sa := strong update
   have ms := MorallyStrong.of_strong sa st (atA.trans cta.symm) (gen.trans ordinaryR.symm) (af.trans loc.symm)

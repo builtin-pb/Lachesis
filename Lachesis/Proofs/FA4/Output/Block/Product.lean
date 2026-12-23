@@ -62,7 +62,7 @@ theorem Steps.block
       (val f (p k) ≠ 0 → b+k < n))
     (hw : Probabilities δ n b s r' κ (fun k => val f32 (P k)) (fun k => val f (p k))) :
     (f32.ex false total).fin = true ∧
-    ∃ w, Numerics.chain (Numerics.dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
+    ∃ w, Numerics.chain (Numerics.dot ⟨.tc,f,f,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       p (fun k => V (b+k)) C 8 = some w ∧ (f32.ex false w).fin = true ∧
       Steps δ n s (fun j => val f (V j)) κ M (z+1) b r' (val f32 total) (val f32 w) ∧
       (n ≤ b → val f32 prev = 0 → val f32 o = 0 → val f32 total = 0 ∧ val f32 w = 0) := by

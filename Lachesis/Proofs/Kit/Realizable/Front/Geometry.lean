@@ -1,4 +1,4 @@
-import Model.Syntax
+import Proofs.Kit.TensorSeparation
 import Mathlib.Data.List.Sort
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 
@@ -104,6 +104,7 @@ theorem separate {m : Tmap} (ok : m.Ok) {a : Axis} (first : m.axes.head? = some 
       · exact le_rfl
       · have hm := List.all_eq_true.mp hh x ht
         simp only [decide_eq_true_eq] at hm
+        have := Tmap.sixteen hm.2
         omega
   let rel (x y : AxisPair) : Bool := y.1.stride ≤ x.1.stride
   have perm := List.mergeSort_perm ls rel

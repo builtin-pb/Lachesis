@@ -1,0 +1,13 @@
+name The same with fence.proxy.alias between
+records T1740, PTX S:7049-7061, S:7353-7354, S:7612-7626
+status PTX; HW0 cal. (B300)
+expect forbidden
+program clean
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+thread 0 0
+  st.relaxed.sys.global.u32 [x], 1;
+  fence.proxy.alias;
+  ld.relaxed.sys.global.u32 %r0, [y];
+reads 0 0

@@ -14,25 +14,6 @@ namespace Lachesis.Front
 
 /-! ## Declarations -/
 
-/-- One declared name after range expansion (S:4283–4298), whether a range declared it, with its array extents (`[]`
-unsized, S:4133–4155) and initializer. -/
-structure Item where
-  name : String
-  ranged : Bool := false
-  dims : List (Option Nat) := []
-  init : PTX.VarInit := .none
-  deriving DecidableEq, Repr
-
-/-- A declaration: `.reg` or a state space, its linkage, alignment, vector and type, and its names. -/
-structure Decl where
-  linkage : Option String := none
-  space : String
-  align : Option Nat := none
-  vec : Nat := 1
-  ty : String
-  items : List Item
-  deriving DecidableEq, Repr
-
 /-- The words of a declaration's head, up to its first name, each without its dot. A token of several dotted words
 gives each word, and `.align N` is one word `align N`. PTX lets the spaces between `.ptr`, its space and `.align` be
 eliminated (S:3184, S:3197–3200) and says nothing of the other head words. Read liberally, any head words may be
@@ -81,7 +62,7 @@ def headDecl (h : List String) : Except String (List Item → Decl) := do
   if !pw.isEmpty then throw s!"not read: .{pw.head!} in .ptr"
   if !ws.isEmpty then throw s!"not read: .{ws.head!}"
   let some sp := sp | throw "a declaration without a state space"
-  let some ty := ty | throw "a declaration without a type"
+  let some ty := ty.bind (PTX.declTypes.lookup ·) | throw "a declaration without a type"
   pure fun items => { linkage := lk, space := sp, align := al, vec := if v == some "v4" then 4 else if v == some "v2" then 2 else 1, ty, items }
 
 /-- An array's extents. -/
@@ -95,9 +76,8 @@ an integer one at an integer or bit type (ptxas 13.3: "Initial value type mismat
 floating-point one at a floating-point type that holds its value, a `0d` one at `.f32` among them (ptxas 13.3 converts it:
 `0d407C000000000000` is `0x43e00000`). Not covered: a `0f` literal at a 64-bit type, which ptxas 13.3 stores as its 32
 bits, not its value. -/
-def litOf (t : Option PTX.Ty) : List Tok → Except String (Int × List Tok)
+def litOf (t : PTX.Ty) : List Tok → Except String (Int × List Tok)
   | .word v :: ts => do
-    let some t := t | pure (← intOf v, ts)
     if t.width == 64 && (v.startsWith "0f" || v.startsWith "0F") then
       throw s!"not covered: {v}, a 32-bit initializer of a 64-bit type"
     let some x := litAt t v | throw s!"`{v}`: not a number"
@@ -122,7 +102,7 @@ def rangeKey (s : String) : Option String :=
 
 /-- One name with an optional initializer and array extents, or the names declared by a register range
 (S:4283–4298). The special register exclusion covers both the prefix and every name the range declares. -/
-def itemOf (reg : Bool) (t : Option PTX.Ty) : List Tok → Except String (List Item × List Tok)
+def itemOf (reg : Bool) (t : PTX.Ty) : List Tok → Except String (List Item × List Tok)
   | .word nm :: .punct '<' :: .word k :: .punct '>' :: ts => do
     if !reg then throw s!"{nm}<{k}>: a range of variables"
     let names ← namesOf nm k
@@ -135,10 +115,12 @@ def itemOf (reg : Bool) (t : Option PTX.Ty) : List Tok → Except String (List I
     | .punct '=' :: .punct '{' :: ts => do
       let (vs, ts) ← match ts with | .word _ :: _ => commas (litOf t) ts | ts => pure ([], ts)
       let .punct '}' :: ts := ts | throw s!"{nm}: an unclosed initializer"
-      pure ([{ name := nm, dims, init := .array vs }], ts)
+      pure ([{ name := nm, dims, init := some vs }], ts)
     | .punct '=' :: ts@(.word _ :: _) => do
+      -- "arrays take nested lists of values inside of curly braces" (S:4161–4164)
+      if !dims.isEmpty then throw s!"{nm}: an array's initializer without braces"
       let (x, ts) ← litOf t ts
-      pure ([{ name := nm, dims, init := .scalar x }], ts)
+      pure ([{ name := nm, dims, init := some [x] }], ts)
     | ts => pure ([{ name := nm, dims }], ts)
   | _ => throw "a declared name expected"
 where
@@ -155,7 +137,7 @@ ptxas rejects each such text. -/
 def Decl.of (many : Bool) (ts : List Tok) : Except String (Decl × List Tok) := do
   let (h, ts) := headOf ts
   let mk ← headDecl h
-  let p := itemOf (h.contains "reg") (PTX.declTypes.lookup (mk []).ty)
+  let p := itemOf (h.contains "reg") (mk []).ty
   let read := if many then commas p else fun ts => do let (i, r) ← p ts; pure ([i], r)
   let (is, ts) ← read ts
   pure (mk is.flatten, ts)
@@ -301,27 +283,16 @@ where
 
 /-! ## Modules -/
 
-/-- An entry directive, with its syntax's arity (S:49002, S:49035–49038, S:49077–49079, S:49119,
-S:49977–49979, S:50017, S:50050). -/
-def dirOf (d : String) (xs : List Nat) : Except String PTX.EntryDir :=
-  let bad := s!"wrong arity for {d}"
-  let extent : Except String (Nat × Nat × Nat) := match xs with
-    | [x] => .ok (x, 1, 1)
-    | [x, y] => .ok (x, y, 1)
-    | [x, y, z] => .ok (x, y, z)
-    | _ => .error bad
-  let scalar : Except String Nat := match xs with
-    | [x] => .ok x
-    | _ => .error bad
-  match d with
-  | ".maxntid" => .maxntid <$> extent
-  | ".reqntid" => .reqntid <$> extent
-  | ".reqnctapercluster" => .reqnctapercluster <$> extent
-  | ".explicitcluster" => if xs.isEmpty then .ok .explicitcluster else .error bad
-  | ".maxclusterrank" => .maxclusterrank <$> scalar
-  | ".minnctapersm" => .minnctapersm <$> scalar
-  | ".maxnreg" => .maxnreg <$> scalar
-  | _ => .error s!"unknown directive {d}"
+/-- An entry directive from its numbers, an extent's omitted ones 1: at least one, at most those its syntax gives it, none
+for `.explicitcluster` (S:49002, S:49035–49038, S:49077–49079, S:49119, S:49977–49979, S:50017, S:50050). -/
+def dirOf (d : String) (xs : List Nat) : Except String PTX.EntryDir := do
+  let e := (xs.getD 0 1, xs.getD 1 1, xs.getD 2 1)
+  let some (n, dir) := ([(".maxntid", 3, .maxntid e), (".reqntid", 3, .reqntid e), (".reqnctapercluster", 3, .reqnctapercluster e),
+    (".explicitcluster", 0, .explicitcluster), (".maxclusterrank", 1, .maxclusterrank e.1),
+    (".minnctapersm", 1, .minnctapersm e.1), (".maxnreg", 1, .maxnreg e.1)] : List (String × Nat × PTX.EntryDir)).lookup d
+    | throw s!"unknown directive {d}"
+  if xs.length > n || n > 0 && xs.isEmpty then throw s!"wrong arity for {d}"
+  pure dir
 
 /-- Numbers separated by commas, or none where the next word is not one. -/
 def natsOf : List Tok → Except String (List Nat × List Tok)

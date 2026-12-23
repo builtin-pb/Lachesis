@@ -82,7 +82,7 @@ private theorem fits (hq : sq < 2^32) (hk : sk < 2^32) (hc : c < 2^32) :
   omega
 
 private theorem within (hp : (n, m) ∈ two.maps) :
-    m.base % 16 = 0 ∧ 2^24 ≤ m.base ∧ m.base < 2^24 + 2^35 := by
+    m.align = 16 ∧ m.base % 16 = 0 ∧ 2^24 ≤ m.base ∧ m.base < 2^24 + 2^35 := by
   simp only [two, FA4.launch, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hp
   rcases hp with ⟨_,rfl⟩ | ⟨_,rfl⟩ | ⟨_,rfl⟩ | ⟨_,rfl⟩ <;> decide
 
@@ -133,8 +133,8 @@ private theorem admitted (hd : decodeKernelText text = .ok d)
     simp [Vars.locateIn_generic, hs, hl, Vars.locate, hnil]
   · intro p h
     obtain ⟨ok, ⟨q, n, hz, lo, hi, hr⟩, -⟩ := hm p h
-    obtain ⟨ha,hl,hu⟩ := within (n := p.1) (m := p.2) h
-    refine ⟨ok, ⟨q, n, ?_, lo, hi, hr⟩, by rw [loc ha hl hu]; rfl⟩
+    obtain ⟨al,ha,hl,hu⟩ := within (n := p.1) (m := p.2) h
+    refine ⟨ok, ⟨q, n, ?_, lo, hi, hr⟩, by rw [al,loc ha hl hu]; rfl⟩
     obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp hz
     obtain ⟨hq, hn⟩ := List.getElem?_zip_eq_some.mp hk
     have hs := congrArg (·[k]?) ht
@@ -156,7 +156,7 @@ theorem contract (hd : decodeKernelText text = .ok d)
   have div (i : Nat) (hi : i = 12 ∨ i = 14) : Divider (launch sq sk c data) i := by
     exact (divider_of (ℓ := launch sq sk c data) (d := 1) (pad := 0) (i := i)
       (by rcases hi with rfl|rfl <;> rfl) (by decide) (by decide) (by decide)).2
-  refine ⟨⟨admitted hd hq hk hc, rfl, h.arch, h.smem, h.maps, ?_, ?_,
+  refine ⟨⟨admitted hd hq hk hc, rfl, h.arch, h.smem, h.maps, ?_, ?_, h.columns,
     by norm_num [blocks, launch,arg,List.getD,divider,ceilLog2], ?_, ?_⟩,
     h.grid, ⟨div 12 (.inl rfl),div 14 (.inr rfl)⟩,
     by norm_num [tiles, launch, two, Host.packed, FA4.launch,arg,List.getD]⟩

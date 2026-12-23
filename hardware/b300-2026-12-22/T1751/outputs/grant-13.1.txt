@@ -1,0 +1,21 @@
+== grant 13.1 start 02:17:41 gpu 66040 MiB, 1 %, 620.70.10 sha256 4d6360327615e597
+NVIDIA B300 SXM6 AC SMs=148 driver_api=13050
+ROW early        flag=global trials=118400 EARLY=118333 (holder_saw_b=118327 lost=6 lost_later=118333 clock_before_free=118333) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=-3299/-2748/-1524/-306/465
+ROW early        flag=shared trials=118400 EARLY=118400 (holder_saw_b=118400 lost=0 lost_later=118400 clock_before_free=118400) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=-3333/-2788/-1567/-363/-188
+ROW q            flag=global trials=7104000 EARLY=0 (holder_saw_b=0 lost=0 lost_later=0 clock_before_free=0) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=350/354/481/617/713
+ROW q            flag=shared trials=7104000 EARLY=0 (holder_saw_b=0 lost=0 lost_later=0 clock_before_free=0) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=341/344/466/597/629
+ROW n            flag=global trials=7104000 EARLY=0 (holder_saw_b=0 lost=0 lost_later=0 clock_before_free=0) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=350/354/483/626/660
+ROW n            flag=shared trials=7104000 EARLY=0 (holder_saw_b=0 lost=0 lost_later=0 clock_before_free=0) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=342/344/485/622/652
+ROW q31          flag=global trials=7104000 EARLY=0 (holder_saw_b=0 lost=0 lost_later=0 clock_before_free=0) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=350/354/481/617/714
+ROW q31          flag=shared trials=7104000 EARLY=0 (holder_saw_b=0 lost=0 lost_later=0 clock_before_free=0) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=341/344/466/597/632
+ROW nowait0      flag=shared trials=118400 EARLY=118400 (holder_saw_b=118400 lost=0 lost_later=118400 clock_before_free=118400) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=-3374/-2815/-1591/-379/-202
+ROW nowait1000   flag=shared trials=118400 EARLY=92633 (holder_saw_b=92079 lost=554 lost_later=92633 clock_before_free=92633) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=-2286/-1807/-579/637/821
+ROW nowait2000   flag=shared trials=118400 EARLY=34609 (holder_saw_b=34226 lost=383 lost_later=34609 clock_before_free=34609) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=-1374/-796/427/1634/1808
+ROW nowait3000   flag=shared trials=118400 EARLY=52 (holder_saw_b=49 lost=3 lost_later=52 clock_before_free=52) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=-390/195/1424/2633/2816
+ROW nowait4000   flag=shared trials=118400 EARLY=0 (holder_saw_b=0 lost=0 lost_later=0 clock_before_free=0) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=645/1195/2423/3633/3816
+ROW nowait6000   flag=shared trials=118400 EARLY=0 (holder_saw_b=0 lost=0 lost_later=0 clock_before_free=0) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=2663/3195/4422/5632/5829
+ROW early        flag=global trials=118400 EARLY=118327 (holder_saw_b=118321 lost=6 lost_later=118327 clock_before_free=118327) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=-3211/-2747/-1524/-302/278
+ROW early        flag=shared trials=118400 EARLY=118400 (holder_saw_b=118400 lost=0 lost_later=118400 clock_before_free=118400) other=0 addr_mismatch=0 cells_apart=0 lag_from_free min/p1/p50/p99/max=-3314/-2790/-1565/-362/-184
+DONE
+rc=0
+== end 02:18:05 gpu 66040 MiB, 0 %, 620.70.10

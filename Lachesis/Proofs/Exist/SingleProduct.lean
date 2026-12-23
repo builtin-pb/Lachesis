@@ -74,7 +74,7 @@ theorem tcCp {sh dd o sd vs}
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,
     Option.guard_eq_some',Option.pure_def] at h
   obtain ⟨_,ha,_,hd,_,hc,_,hside,_,hlen,_,hu,_⟩ := h
-  obtain ⟨vs,us,hl,hu',hs⟩ := destinations (d := d) (M := M) hlen hu (choose := by
+  obtain ⟨vs,us,hl,hu',hs⟩ := destinations (d := d) (M := M) hlen.1 hu (choose := by
     rintro side _ _ bs hb N
     simp only [Option.bind_eq_some_iff] at hb
     obtain ⟨ls,hs,_,he,_,hm,_⟩ := hb
@@ -82,7 +82,7 @@ theorem tcCp {sh dd o sd vs}
     refine ⟨v,?_⟩
     simp only [hs,he,hm,Option.bind_some,Option.some.injEq,exists_eq_left']
     exact ⟨okRead hv rfl rfl,okWrite rfl rfl,trivial⟩)
-  have hg := (Option.guard_eq_some' ()).mpr hl
+  have hg := (Option.guard_eq_some' ()).mpr (And.intro hl hlen.2)
   refine ⟨vs,?_⟩
   simp only [Instr.step,ha,hd,hc,hside,hg,hu',Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
   exact ⟨issues hs,rfl,rfl,by simp⟩

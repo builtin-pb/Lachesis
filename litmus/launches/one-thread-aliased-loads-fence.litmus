@@ -1,0 +1,18 @@
+name The same with fence.proxy.alias between
+records T1740, PTX S:7049-7061, S:7353-7354, S:7612-7626
+status HW0 cal. (B300)
+note The reader names the word at the writer's address and at another, so by PTX's words its second load races with the store whatever the fence.
+expect unseen
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+launch 0
+thread 0 0
+  st.relaxed.sys.global.u32 [x], 1;
+launch 0
+thread 1 0
+  ld.relaxed.sys.global.u32 %r0, [x];
+  fence.proxy.alias;
+  ld.relaxed.sys.global.u32 %r1, [y];
+reads 1 1 0

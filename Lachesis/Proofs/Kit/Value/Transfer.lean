@@ -12,7 +12,7 @@ cell of a lane's read. Use the width of the location in either case.
 
 namespace Lachesis.Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E} {w r y : E} {l : I.Loc}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {w r y : E} {l : I.Loc}
   {p q k n : Nat}
 
 /-- At significance `q` of read `r`, write `w` supplies the `k` bits of `n`.
@@ -76,7 +76,7 @@ theorem Admitted.delivered (ha : G.Admitted) (hs : ¬G.Wrong)
     ∃ w n, G.Delivers w r q (G.space l).bits n ∧ z.part (G.space l).bits q = some n := by
   have hv : ¬G.Invalid := fun h => hs (.inr (.inr (.inr (.inl h))))
   have he : G.Reads r := by simp [Reads,acc?,hr,Op.reads]
-  have hfp : (G.fp r)[q]? = some l := by simpa only [fp,hr] using hl
+  have hfp : (G.fp r)[q]? = some l := by simpa only [fp,hr,Ids.mapped_one] using hl
   obtain ⟨w,h⟩ := ha.wf.rf_total r l he (List.mem_of_getElem? hfp)
   obtain ⟨p,hp⟩ := List.mem_iff_getElem?.mp (ha.wf.rf_wf _ _ _ h).2.2.1
   have hd := data_source ha (operand_data hv hr hm) h
@@ -116,7 +116,7 @@ theorem Admitted.rf_before_result (h : G.Admitted)
   · exact (h.no_read_overwritten hy hn hw hlw (Ne.symm he) hne hc
       (h.co_of_cause hwy hw ⟨l,hyl,hlw⟩ he h₁)).elim
   · exact (h.not_cause_rf hy hn h₂).elim
-  · exact (h.noThinAir y (.tail (.single (.inl (.inr (.inr (.inr ⟨l,hy⟩))))) (.inl h₃))).elim
+  · exact (h.noThinAir y (.tail (.single (.inr (.inr ⟨l,hy⟩))) (.inr h₃))).elim
 
 end Lachesis.Exec
 

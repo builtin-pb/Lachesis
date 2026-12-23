@@ -171,7 +171,7 @@ variable {T E F U : Type} [DecidableEq T]
   {G : Exec (ids T Cta Clu L) E} {H : Exec (ids T Cta Clu L) F}
   {ρ : E → Nat} {σ : F → Nat} {M : Mem L}
 
-theorem map_inj {I : Ids} {f : E → F} [Nonempty E] (h : Function.Injective f) :
+theorem map_inj {I : Ids} [I.One] {f : E → F} [Nonempty E] (h : Function.Injective f) :
     Function.Injective (Event.mapE (I := I) f) := by
   intro x y he
   have hh := congrArg (Event.mapE (Function.invFun f)) he

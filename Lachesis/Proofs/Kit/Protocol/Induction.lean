@@ -16,7 +16,7 @@ tested by the wait. There is no assumption that a phase ever completes.
 namespace Lachesis.Exec.Protocol
 
 /-- Execution precedence is well founded among the finitely many non-initial events. -/
-theorem before_induction {I : Ids} {E : Type} {G : Exec I E}
+theorem before_induction {I : Ids} [I.One] {E : Type} {G : Exec I E}
     (ha : G.Admitted) (finite : Set.Finite {e | ¬G.IsInit e})
     {P : E → Prop} (step : ∀ x, (∀ y, G.Before y x → ¬G.IsInit y → P y) → P x) (e : E) : P e := by
   classical
@@ -36,7 +36,7 @@ theorem before_induction {I : Ids} {E : Type} {G : Exec I E}
 
 namespace Plan
 
-variable {I : Ids} {E W : Type} {G : Exec I E} {P : Plan W E}
+variable {I : Ids} [I.One] {E W : Type} {G : Exec I E} {P : Plan W E}
   {w : W} {a b q e s z : E} {m p j k : Nat} {S : Finset Nat}
 
 structure Arrived (P : Plan W E) (G : Exec I E) (w : W) (m : Nat) (a : E) : Prop where

@@ -19,7 +19,7 @@ variable {L : Type} {e : Env Nat L} {rs : List (StepOut L)} {x : Tape e rs}
 theorem next (x : Tape e rs) (hi : i + 1 < rs.length) :
     ∃ g z, e.code[(x.st i).pc]? = some (g,z) ∧ (x.st (i+1)).pc ∈ succs (x.st i).pc g z ∧
       (isBranch z = false → (x.st (i+1)).pc = (x.st i).pc+1) ∧
-      ∀ d, d ∉ writesOf z → (x.st (i+1)).regs d = (x.st i).regs d := by
+      ∀ d, d ∉ Instr.dsts z → (x.st (i+1)).regs d = (x.st i).regs d := by
   classical
   obtain ⟨_,g,z,h,hf⟩ := stepFacts (x.step (List.getElem?_eq_getElem (show i < rs.length by omega)))
   have hs := x.fault_free hi
@@ -62,7 +62,7 @@ theorem span (x : Tape e rs) (hc : straight e.code a n)
     rwa [(hp _ (by omega)).2, ← List.getElem?_drop, ← List.getElem?_take_of_lt (by omega : k < n)]
 
 def untouched (code : List Line) (a stop : Nat) (ds : List Nat) : Bool :=
-  ((code.drop a).take (stop-a)).all fun l => (writesOf l.2).all fun d => !ds.contains d
+  ((code.drop a).take (stop-a)).all fun l => (Instr.dsts l.2).all fun d => !ds.contains d
 
 theorem keeps {stop : Nat} {ds : List Nat} (x : Tape e rs) (hc : untouched e.code a stop ds)
     (hi : i ≤ j) (hj : j < rs.length)
@@ -78,14 +78,14 @@ theorem keeps {stop : Nat} {ds : List Nat} (x : Tape e rs) (hc : untouched e.cod
         Nat.add_sub_of_le ha]
     intro d hd
     have hu := List.all_eq_true.mp hc _ (List.mem_of_getElem? hm)
-    have hx : d ∉ writesOf z := by
+    have hx : d ∉ Instr.dsts z := by
       intro hw
       simpa [hd] using List.all_eq_true.mp hu d hw
     exact (hf d hx).trans (ih (by omega) (fun k hk h => hpc k hk (by omega)) d hd)
 
 def fixed (code : List Line) (inside : Nat → Bool) (ds : List Nat) : Bool :=
   code.zipIdx.all fun (l,p) => !inside p ||
-    ((succs p l.1 l.2).all inside && (writesOf l.2).all fun d => !ds.contains d)
+    ((succs p l.1 l.2).all inside && (Instr.dsts l.2).all fun d => !ds.contains d)
 
 theorem preserves {inside : Nat → Bool} {ds : List Nat} (x : Tape e rs) (hc : fixed e.code inside ds)
     (hi : i ≤ j) (hj : j < rs.length) (ha : inside (x.st i).pc) :

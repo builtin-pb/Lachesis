@@ -54,7 +54,7 @@ theorem suppliers (hm : (ℓ.prog d).Met runs)
   obtain ⟨u,i',k',j',ins',hu,rfl⟩ := (hm _ _ _ _ _ _ _ ho _ _).1 ha
   exact hP u i' k' j' a ins' hu
 
-theorem suppliers_full (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
+theorem suppliers_full (hw : ℓ.nthreads % 32 = 0)
     (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) (hm : (ℓ.prog d).Met runs)
     (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted)
     (ho : ownAt runs t i k j = some (.meet (.meet c w m) o ins)) {b k' sm v}
@@ -63,12 +63,12 @@ theorem suppliers_full (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
       P ((ℓ.prog d).env u).lane o) :
     ∀ q, ∃ a, ins q = some a ∧ P q a := by
   intro q
-  obtain ⟨a,ha⟩ := Option.isSome_iff_exists.1 (Warp.instance_full hpd hw hL hm he.upTo (Warp.covered he) ha ho hb q)
+  obtain ⟨a,ha⟩ := Option.isSome_iff_exists.1 (Warp.instance_full hw hL hm he.upTo (Warp.covered he) ha ho hb q)
   exact ⟨a,ha,suppliers hm ho hP q a ha⟩
 
 /-- A rendezvous that has returned by the time of a stall has, in every
 lane, a supplier that reached the rendezvous through a live prefix. -/
-theorem suppliers_live (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
+theorem suppliers_live (hw : ℓ.nthreads % 32 = 0)
     (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) (hm : (ℓ.prog d).Met runs)
     (he : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     (ho : ownAt runs t i k j = some (.meet (.meet c w m) o ins)) {b k' sm v}
@@ -79,11 +79,11 @@ theorem suppliers_live (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
     ∀ q, ∃ a, ins q = some a ∧ P q a := by
   classical
   intro q
-  obtain ⟨H,hp,ha,-⟩ := hh.2.2.2.2.2.2
+  obtain ⟨H,hp,ha,-⟩ := hh.2.2.2.2.2
   have hb' : H.ev ⟨b,hDb⟩ = .own t (t,i) k' (.acc ⟨[.meet c w m],.read sm (.wait (.reached 32)) v⟩) :=
     hp.own hb
   obtain ⟨_,_,_,u,hl,a,⟨l,k'',_,_,hev,j',o',ins',h'⟩,_⟩ :=
-    Warp.lane_joined hpd hw hL (he.performs hh.2.1 hp) (Warp.covered_restrict he hh.2.1 hp) ha hb' q
+    Warp.lane_joined hw hL (he.performs (he.before hh) hp) (Warp.covered_restrict he (he.before hh) hp) ha hb' q
   have live := Live.before_arrival he hh a.2 (hp.own_iff.1 hev)
   exact ⟨o',(hm _ _ _ _ _ _ _ ho _ _).2 ⟨u,l,k'',j',ins',h',hl⟩,
     hl ▸ hP u l k'' j' o' ins' live h'⟩

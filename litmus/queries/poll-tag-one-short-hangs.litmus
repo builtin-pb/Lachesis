@@ -1,0 +1,23 @@
+name The same wait for a flipped top bit where the arrivals sum to one short of it never returns
+records PTX S:26343-26353
+status PTX S:26343-26353 (the count ends at 0x7FFFFFFF, whose top bit no add flipped)
+note The unrepaired twin of poll-flipped-tag-clean. A front end that took the exit for any change of the count would call it clean.
+expect bad [hang]
+grid 2
+decl .global .u32 count;
+decl .global .u32 y;
+decl .global .u32 a;
+thread 0 0
+  mov.u32 %r1, 5;
+  red.release.gpu.global.add.u32 [count], 2147483646;
+  L:
+  ld.acquire.gpu.global.b32 %r2, [count];
+  xor.b32 %r3, %r2, %r1;
+  setp.gt.s32 %p1, %r3, -1;
+  @%p1 bra L;
+  ld.global.u32 %r4, [y];
+  st.global.u32 [a], %r4;
+thread 1 0
+  st.global.u32 [y], 1;
+  red.release.gpu.global.add.u32 [count], 1;
+final a = 1

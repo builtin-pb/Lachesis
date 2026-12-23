@@ -22,7 +22,11 @@ cites its record.
   of 3 the ceiling samples two rows (`step_ceil`), where a floor's one row hangs the barrier.
 * **Fill** (T1186, T1434): a load crossing the upper bound writes zeros past it (`fill_zeros`); one reading the bytes
   past the bound fails `fill_not_read`.
-* **Bounds** (T1434): a store drops its out-of-bounds elements (`clip_drops`, `clip_not_written`); a store at a
+* **Bounds** (T1434, T1720, T1721): a store drops its out-of-bounds elements where its row ends on 16 bytes
+  (`clip_drops`, `clip_not_written`; `clip_at_16`, where a unit of 32 bytes faults); across an end at 24 bytes it has no
+  step (D-TE, `clip_off_16_undefined`; a reading that drops the elements there, swizzled or not, or takes the
+  coordinate of 4-bit elements for whole bytes, makes a program clean), and inside that row or wholly past it a store
+  keeps its step (`clip_off_16_uncrossed`; a reading that refuses the map faults); a store at a
   negative coordinate faults (S:22046–22049), at −4 a 16-byte aligned box wholly out of bounds
   (`store_negative_undefined`), and a
   tile's shared side must be 128-byte aligned (T533:
@@ -56,6 +60,15 @@ cites its record.
   a wrap to the start, a column kept in its image and the upper corner one position further); a base outside the
   bounding box has no step. An `.im2col_no_offs` store writes the same walk (`im2col_store`, a column that does not wrap
   refuted), and one whose map's box leaves the image has no step (D-TF).
+* **Packed elements** (S:4410–4417; T1720): through a `.b4x16` map the coordinate, the tensor's size and the box count
+  4-bit elements, two to a byte (`b4_elements`, `b4_tile`, `b4_store`; a reading that counts any of them in bytes
+  fails), and the other axes count as in any map (row 1 in `b4_tile`, one row left in `b4_edit_dim`; a reading that
+  halves every coordinate or every edited size fails). A box that starts off 16 bytes has no step, on a whole byte or
+  not; a size `tensormap.replace` ends inside a byte leaves no map (`b4_edit_odd_no_map`); a map's `pack` is the fewest
+  elements that fill whole bytes (`pack_fewest`); the 6-bit types and a part of a byte are not read (`b4_not_covered`).
+* **Padded elements** (S:4419–4426; T1720, T1761; D-P64): `.b4x16_p64` pads each 8 bytes to 16 in shared memory
+  (`b4_pad_tile`), and PTX's restrictions on the type (S:21951–21988, S:22006–22010), each broken alone, give no copy
+  (`b4_pad_restricted`, the tensor's alignment in `b4_pad_align`), nor does a store (`b4_pad_store`).
 * **What a map suits** (`Tmap.bytes`' guard): a box at an address not 16-byte aligned (S:4488–4489,
   `box_unaligned_undefined`) and a coordinate count other than the map's rank (`rank_mismatch_undefined`) have no
   step; a reading that drops one makes its program clean.
@@ -118,11 +131,17 @@ def fill : String :=
 def fillRead : String :=
   "name a load past the upper bound fills zeros\nstatus HW+ T1186 T1434 (hardware/index/tensor-maps.md:11, :12)\nexpect forbidden\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[8] = {10, 20, 30, 40, 50, 60, 99, 99};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  st.shared.v4.u32 [tile], {77, 77, 77, 77};\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {4}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile+8];\n  st.global.u32 [a], %r1;\nfinal a = 99\n"
 
-def clip : String :=
-  "name a store drops its out-of-bounds elements\nstatus HW+ T1434 (hardware/index/tensor-maps.md:12)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 out[8] = {88, 88, 88, 88, 88, 88, 88, 88};\ntensormap m = out .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 128 .u32 s[4];\nthread 0 0\n  st.shared.v4.u32 [s], {1, 2, 3, 4};\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {4}], [s];\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\nfinal out+16 = 1\nfinal out+24 = 88\n"
-
-def clipWritten : String :=
-  "name a store drops its out-of-bounds elements\nstatus HW+ T1434 (hardware/index/tensor-maps.md:12)\nexpect forbidden\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 out[8] = {88, 88, 88, 88, 88, 88, 88, 88};\ntensormap m = out .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 128 .u32 s[4];\nthread 0 0\n  st.shared.v4.u32 [s], {1, 2, 3, 4};\n  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {4}], [s];\n  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\nfinal out+16 = 1\nfinal out+24 = 3\n"
+/-- A store of a box of `box` words at word `x` of a tensor of `n` words, the first of `out`'s twelve. -/
+def clip (n box x : Nat) (finals : List (Nat × Nat)) : String :=
+  "name a store near its tensor's edge\nstatus HW+ T1434 T1720 T1721 (hardware/index/tensor-maps.md:12, :28)\nexpect allowed\n" ++
+  "decl .param .align 64 .b8 m[128];\n" ++
+  "decl .global .align 128 .u32 out[12] = {88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88};\n" ++
+  s!"tensormap m = out .u32 dims \{{n}} strides \{} box \{{box}} steps \{1} swizzle none\n" ++
+  "local .shared .align 128 .u32 s[8];\nthread 0 0\n  st.shared.v4.u32 [s], {1, 2, 3, 4};\n  st.shared.v4.u32 [s+16], {5, 6, 7, 8};\n" ++
+  "  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n" ++
+  s!"  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, \{{x}}], [s];\n" ++
+  "  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\n" ++
+  String.join (finals.map fun (o, v) => s!"final out+{o} = {v}\n")
 
 def creditOob : String :=
   "name a wholly out-of-bounds load is credited its whole box\nstatus HW+ T932 T1174 (hardware/index/tensor-maps.md:10)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[8] = {10, 20, 30, 40, 50, 60, 99, 99};\ndecl .global .u32 a;\ntensormap m = g .u32 dims {6} strides {} box {4} steps {1} swizzle none\nlocal .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {8}], [bar];\n  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n  ld.shared.u32 %r1, [tile];\n  st.global.u32 [a], %r1;\nfinal a = 0\n"
@@ -331,13 +350,15 @@ def im2colStore (lower upper : String) (off v : Nat) : String :=
   s!"  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\nfinal out+{off} = {v}\n"
 
 /-- The reading's words, a column that does not wrap into the next row (`out + 48` kept) refuted; a map whose box
-leaves the image, a lower corner of −1 or an upper one of 1, has no step (D-TF: the B300 faulted, T1683). -/
+leaves the image, a lower corner of −1 or an upper one of 1, has no step (D-TF: the B300 faulted, T1683), nor has a store
+of four channels to an image of three, which end at 12 bytes (D-TE). -/
 theorem im2col_store :
     summary (im2colStore "0, 0" "0, 0" 32 1) = some ([], true) ∧ summary (im2colStore "0, 0" "0, 0" 44 4) = some ([], true) ∧
     summary (im2colStore "0, 0" "0, 0" 48 5) = some ([], true) ∧
     summary (im2colStore "0, 0" "0, 0" 48 88) = some ([], false) ∧
     (summary (im2colStore "-1, 0" "0, 0" 32 1)).map (·.1) = some ["undefined"] ∧
-    (summary (im2colStore "0, 0" "1, 0" 32 1)).map (·.1) = some ["undefined"] := by
+    (summary (im2colStore "0, 0" "1, 0" 32 1)).map (·.1) = some ["undefined"] ∧
+    (summary ((im2colStore "0, 0" "0, 0" 32 1).replace "dims {4," "dims {3,")).map (·.1) = some ["undefined"] := by
   native_decide
 
 /-- A tile load of the box at `(0, 1, 0, 0)`, the word `10`, through `im2colMap`'s map read as a tiled one (`tiled`) or
@@ -375,9 +396,29 @@ theorem fill_zeros : summary fill = some ([], true) := by native_decide
 
 theorem fill_not_read : summary fillRead = some ([], false) := by native_decide
 
-theorem clip_drops : summary clip = some ([], true) := by native_decide
+theorem clip_drops : summary (clip 8 8 4 [(16, 1), (28, 4), (32, 88)]) = some ([], true) := by native_decide
 
-theorem clip_not_written : summary clipWritten = some ([], false) := by native_decide
+theorem clip_not_written : summary (clip 8 8 4 [(32, 5)]) = some ([], false) := by native_decide
+
+/-- The unit is 16 bytes, not 32: a tensor of four words. -/
+theorem clip_at_16 : summary (clip 4 8 0 [(0, 1), (12, 4), (16, 88)]) = some ([], true) := by native_decide
+
+/-- Words 4 to 7 of a tensor of six, the first eight of its row under the 128-byte swizzle, and bytes 16 to 31 of a
+tensor of 48 4-bit elements, 24 bytes too. -/
+theorem clip_off_16_undefined :
+    (summary (clip 6 4 4 [])).map (·.1) = some ["undefined"] ∧
+    (summary ((((clip 6 4 4 []).replace "tensor.1d" "tensor.2d").replace "{4}], [s]" "{0, 0}], [s]").replace
+      "{6} strides {} box {4} steps {1} swizzle none" "{6, 1} strides {32} box {8, 1} steps {1, 1} swizzle 128")).map
+        (·.1) = some ["undefined"] ∧
+    (summary (((clip 6 4 4 []).replace ".u32 dims {6} strides {} box {4}" ".b4x16 dims {48} strides {} box {32}").replace
+      "{4}], [s]" "{32}], [s]")).map (·.1) = some ["undefined"] := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
+/-- Through the same map, a store inside the row and one wholly past it. -/
+theorem clip_off_16_uncrossed :
+    summary (clip 6 4 0 [(0, 1), (12, 4), (16, 88)]) = some ([], true) ∧
+    summary (clip 6 4 8 [(20, 88), (24, 88), (32, 88)]) = some ([], true) := by
+  constructor <;> native_decide
 
 theorem credit_whole_box : summary creditOob = some ([], true) := by native_decide
 
@@ -456,6 +497,135 @@ theorem own_cta_cluster_mapa_own_rank_clean :
 theorem multicast_own_dst_peer_mbar_undefined :
     summary multicastOwnDstPeerMbar = some (["undefined"], true) := by native_decide
 
+/-- A 1D copy at element `x` through a map of 64 4-bit elements, the first 32 of `g`'s 64 bytes, a box 32 elements (16
+bytes) long: a load to `tile`, then its first word `v`. -/
+def b4Load (x : Nat) (v : Nat) : String :=
+  "name a load of 4-bit elements\nstatus PTX S:4410-4417, S:4488-4500; HW+ T1720\nexpect allowed\n" ++
+  "decl .param .align 64 .b8 m[128];\n" ++
+  "decl .global .align 128 .u32 g[16] = {10, 11, 12, 13, 20, 21, 22, 23, 30, 31, 32, 33, 40, 41, 42, 43};\n" ++
+  "decl .global .u32 a;\ntensormap m = g .b4x16 dims {64} strides {} box {32} steps {1} swizzle none\n" ++
+  "local .shared .align 128 .b8 tile[16];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n" ++
+  "  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n" ++
+  "  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;\n" ++
+  s!"  cp.async.bulk.tensor.1d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, \{{x}}], [bar];\n" ++
+  "  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n" ++
+  s!"  ld.shared.u32 %r1, [tile];\n  st.global.u32 [a], %r1;\nfinal a = {v}\n"
+
+/-- Element 32 is byte 16 (a coordinate in bytes would read past the tensor's 32), element 64 past the tensor (a size in
+bytes would read `30`), the credit 16 bytes (a box in bytes would hang); elements 16 (byte 8), 32 in a coordinate of
+bytes, and 33, on no whole byte (32 if rounded down), start no box. -/
+theorem b4_elements :
+    summary (b4Load 0 10) = some ([], true) ∧ summary (b4Load 32 20) = some ([], true) ∧
+    summary (b4Load 64 0) = some ([], true) ∧
+    ([16, 33].map fun x => (summary (b4Load x 0)).map (·.1)) = List.replicate 2 (some ["undefined"]) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- FlashInfer's FP4 operand in small: rows of 512 elements, a box of 256 by 2 under the 128-byte swizzle, loaded at
+element `x` of row `y`, then the tile's word at `off`. -/
+def b4Tile (x y off v : Nat) : String :=
+  "name a swizzled tile of 4-bit elements\nstatus HW+ T1720\nexpect allowed\ndecl .param .align 64 .b8 m[128];\n" ++
+  "decl .global .align 128 .u32 g[128] = {" ++ ", ".intercalate ((List.range 128).map toString) ++ "};\n" ++
+  "decl .global .u32 a;\ntensormap m = g .b4x16 dims {512, 2} strides {256} box {256, 2} steps {1, 1} swizzle 128\n" ++
+  "local .shared .align 1024 .b8 tile[256];\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n" ++
+  "  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n" ++
+  "  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 256;\n" ++
+  "  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], " ++
+  s!"[%rd2, \{{x}, {y}}], [bar];\n" ++
+  "  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n" ++
+  s!"  ld.shared.u32 %r1, [tile+{off}];\n  st.global.u32 [a], %r1;\nfinal a = {v}\n"
+
+/-- At element 256 of row 0, byte 16 of row 1's second half, `g + 400`, lands at `(tile + 144) ^ 16`. At row 1 the tile
+starts with `g + 256`, word 64, where a reading that halves every coordinate reads row 0 or nothing. -/
+theorem b4_tile : [b4Tile 256 0 128 100, b4Tile 256 0 128 0, b4Tile 0 1 0 64].map summary =
+    [some ([], true), some ([], false), some ([], true)] := by native_decide
+
+/-- A store at element 32 of 64 writes bytes 16 to 31 and no other. -/
+def b4Store (v : Nat) : String :=
+  "name a store of 4-bit elements\nstatus HW+ T1720\nexpect allowed\ndecl .param .align 64 .b8 m[128];\n" ++
+  "decl .global .align 128 .u32 out[12] = {88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88};\n" ++
+  "tensormap m = out .b4x16 dims {64} strides {} box {32} steps {1} swizzle none\n" ++
+  "local .shared .align 128 .u32 s[4];\nthread 0 0\n  st.shared.v4.u32 [s], {1, 2, 3, 4};\n" ++
+  "  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n" ++
+  "  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {32}], [s];\n" ++
+  "  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\n" ++
+  s!"final out = 88\nfinal out+16 = {v}\nfinal out+32 = 88\n"
+
+theorem b4_store : summary (b4Store 1) = some ([], true) ∧ summary (b4Store 88) = some ([], false) := by
+  constructor <;> native_decide
+
+/-- A 6-bit type (S:4428–4443), a tensor or a box of an odd number of 4-bit elements, half a byte, and a padded one of a
+part of a container. -/
+theorem b4_not_covered :
+    ([(".b4x16 dims {64}", ".b4x16_p64 dims {72}"), (".b4x16", ".b6x16_p32"), ("dims {64}", "dims {63}"), ("box {32}", "box {33}")].map fun (x, y) =>
+      match verdictOf ((b4Load 0 10).replace x y) with
+      | .error e => e.startsWith "bad tensormap" || e.startsWith "not covered: tensor map m"
+      | .ok _ => false) = List.replicate 4 true := by native_decide
+
+/-- T1761's map: 256 elements of 4 bits, 16 containers, by 8 rows of 160 bytes, boxes of 128 by 4 under the 128-byte
+swizzle. -/
+def b4Pad : Tmap :=
+  { base := 0, axes := [⟨16, 8, 8, 1⟩, ⟨8, 160, 4, 1⟩], span := 128, atom := 16, pack := 16, pad := 8 }
+
+/-- The box at (128, 2) starts at byte `2 · 160 + 64`; the tensor's next 8 bytes lie 16 on in shared memory; row 1 starts
+at `128 ^ 16`; the 256 bytes of elements are moved and credited, none in the padding. The litmus launch reads the map
+back from its bits. Wrong readings separated: a coordinate in bytes, containers without padding or with it before them,
+padding written or credited, an out-of-bounds row's too (the box at (128, 6)), an unswizzled row's pitch taken without
+it. -/
+theorem b4_pad_tile :
+    ((b4Pad.bytes [128, 2] 0).map fun ps => (ps.length, ps[0]?, ps[8]?, ps[64]?, ps.all (·.2 % 16 < 8))) ==
+      some (256, some (some 384, 0), some (some 392, 16), some (some 544, 144), true) ∧
+    ({ b4Pad with span := 16 }.bytes [128, 2] 0).map (·[64]?) = some (some (some 544, 128)) ∧
+    (b4Pad.bytes [128, 6] 0).map (fun ps => (ps.length, ps.all (·.2 % 16 < 8), ps[128]?)) = some (256, true, some (none, 288)) ∧
+    Front.mapOfBits (Front.mapBits b4Pad) = some b4Pad := by refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- PTX's restrictions on `.b4x16_p64` (S:21960–21988, S:22006–22010), each broken alone: a first coordinate of 64
+elements; a box of 32 or 128 bytes; a tensor of 96; a stride that is a multiple of 16 bytes only; a 64-byte swizzle. Without a swizzle, or with the 32-byte atom, the box is loaded. -/
+theorem b4_pad_restricted :
+    ([b4Pad.bytes [64, 2] 0, { b4Pad with axes := [⟨16, 8, 4, 1⟩, ⟨8, 160, 4, 1⟩] }.bytes [0, 2] 0,
+      { b4Pad with axes := [⟨16, 8, 16, 1⟩, ⟨8, 160, 4, 1⟩], span := 16 }.bytes [0, 2] 0,
+      { b4Pad with axes := [⟨12, 8, 8, 1⟩, ⟨8, 160, 4, 1⟩] }.bytes [0, 2] 0,
+      { b4Pad with axes := [⟨16, 8, 8, 1⟩, ⟨8, 144, 4, 1⟩] }.bytes [0, 2] 0, { b4Pad with span := 64 }.bytes [0, 2] 0,
+      b4Pad.bytes [0, 2] 0, { b4Pad with span := 16 }.bytes [0, 2] 0, { b4Pad with atom := 32 }.bytes [0, 2] 0].map
+        Option.isSome) = List.replicate 6 false ++ List.replicate 3 true := by native_decide
+
+/-- A store of 128 elements, 64 bytes, through a map of type `ty`, its source written whole. -/
+def b4PadStore (ty : String) : String :=
+  "name a store of padded 4-bit elements\nstatus PTX S:21951-21952\nexpect allowed\ndecl .param .align 64 .b8 m[128];\n" ++
+  s!"decl .global .align 128 .u32 out[16];\ntensormap m = out {ty} dims \{128} strides \{} box \{128} steps \{1} swizzle none\n" ++
+  "local .shared .align 128 .u32 s[32];\nthread 0 0\n" ++
+  String.join ((List.range 8).map fun i => s!"  st.shared.v4.u32 [s+{16 * i}], \{1, 2, 3, 4};\n") ++
+  "  fence.proxy.async.shared::cta;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n" ++
+  "  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {0}], [s];\n"
+
+/-- The same store of a one-pixel im2col column. -/
+def b4PadStoreIm2col (ty : String) : String :=
+  ((b4PadStore ty).replace "dims {128} strides {} box {128} steps {1}"
+    "dims {128, 1, 1} strides {64, 64} box {128, 1, 1} steps {1, 1, 1} im2col lower {0} upper {0} pixels 1").replace
+    ".1d.global.shared::cta.tile.bulk_group [%rd2, {0}]" ".3d.global.shared::cta.im2col_no_offs.bulk_group [%rd2, {0, 0, 0}]"
+
+/-- No store, of a tile or a column, goes through a `.b4x16_p64` map (S:21951–21952), as one does through a `.b4x16`
+map. -/
+theorem b4_pad_store : ([b4PadStore, b4PadStoreIm2col].map fun f => (summary (f ".b4x16_p64"), summary (f ".b4x16"))) =
+    List.replicate 2 (some (["undefined"], true), some ([], true)) := by native_decide
+
+/-- A load of 128 elements, 64 bytes, through a map of type `ty` over a tensor PTX guarantees aligned to `al` bytes, by
+its tile or its one-pixel im2col column. -/
+def b4PadLoad (ty : String) (al : Nat) (im2col : Bool) : String :=
+  s!"name a load of padded 4-bit elements\nstatus PTX S:21987-21988\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align {al} .u32 g[16];\n" ++
+  s!"tensormap m = g {ty} dims \{128, 1, 1} strides \{64, 64} box \{128, 1, 1} steps \{1, 1, 1} " ++
+  (if im2col then "im2col lower {0} upper {0} pixels 1 " else "") ++
+  "swizzle none\nlocal .shared .align 128 .b8 tile[128];\nlocal .shared .align 8 .b64 bar;\nlocal .reg .b16 %rs<4>;\nthread 0 0\n" ++
+  "  mov.u16 %rs1, 0;\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n" ++
+  "  cp.async.bulk.tensor.3d.shared::cta.global." ++
+  (if im2col then "im2col.mbarrier::complete_tx::bytes [tile], [%rd2, {0, 0, 0}], [bar], {%rs1};\n"
+    else "tile.mbarrier::complete_tx::bytes [tile], [%rd2, {0, 0, 0}], [bar];\n")
+
+/-- PTX must guarantee a `.b4x16_p64` map's tensor 32-byte aligned (S:21987–21988), by its declared alignment and whatever
+address the layout gives it, where 16 bytes do for another type's (`Tmap.align`). -/
+theorem b4_pad_align : ([false, true].map fun i => [b4PadLoad ".b4x16_p64" 16 i, b4PadLoad ".b4x16_p64" 32 i,
+      b4PadLoad ".b4x16" 16 i].map fun t => (summary t).map (·.1.contains "undefined")) =
+    List.replicate 2 [some true, some false, some false] := by native_decide
+
 /-- The forms `Tmap` does not express are refused by name, not as malformed text. -/
 theorem tensor_copy_forms_refused :
     ([overrideAddress, im2colW, im2colNoOffsW, nanFill, span96,
@@ -470,7 +640,7 @@ theorem map_param_small_not_covered :
       | .error e => e.startsWith "not covered: tensor map m"
       | .ok _ => false) = true := by native_decide
 
-/-- A tensor map over a variable in `decl`, optionally named by an instruction so `buildLayout` places a `.shared` one
+/-- A tensor map over a variable in `decl`, optionally named by an instruction so `Vars.of` places a `.shared` one
 in `Vars`. -/
 def mapTensorIn (decl extra : String) : String :=
   "name map tensor space\nstatus PTX S:4382-4383\nexpect allowed\ndecl .param .align 64 .b8 m[128];\n" ++ decl ++
@@ -665,11 +835,44 @@ theorem edit_stride_outer :
     summary (edited true 8 "  tensormap.replace.tile.global_stride.shared::cta.b1024.b64 [sm], 0, 32;\n"
       (cpFence ++ tmAcquire) "final a = 0x11111111\nfinal b = 0x55555555\n") = some ([], true) := by native_decide
 
+/-- The map of `edited` with 4-bit elements, `global_dim` ordinal `i` set to `n` in shared memory and published. -/
+def b4Edit (i n : Nat) (finals : String) (expect := "allowed") : String :=
+  (edited true 8 s!"  tensormap.replace.tile.global_dim.shared::cta.b1024.b32 [sm], {i}, {n};\n" (cpFence ++ tmAcquire)
+    finals expect).replace "g .u32 dims {4, 2} strides {16} box {4, 2}" "g .b4x16 dims {32, 2} strides {16} box {32, 2}"
+
+/-- `global_dim` counts elements (S:4390–4404), two to a byte along axis 0 of a `.b4x16` map: cut to 8 of a row's 32, a row
+keeps its first word, and to 6 only three bytes. Along axis 1 a size of 1 leaves row 0, where a reading that halves every
+size leaves no row. -/
+theorem b4_edit_dim :
+    ([(0, 8, "final a = 0x11111111\n"), (0, 6, "final a = 0x111111\n"),
+      (1, 1, "final a = 0x11111111\nfinal b = 0\n")].map fun (i, n, f) => summary (b4Edit i n f)) =
+      List.replicate 3 (some ([], true)) := by native_decide
+
+/-- A size of 7 elements ends inside a byte: the edit leaves no map, so a copy through it is undefined and its wait hangs.
+Sizes 0 and 1 are so told apart (`b4_sizes_apart`), and a launch that has no bits for size 0, as the B300 has none (T1583), has none for it
+here either. -/
+theorem b4_edit_odd_no_map : shows "hang" (b4Edit 0 7 "" "bad") := by native_decide
+
+theorem b4_sizes_apart : ((List.range 5).map fun n => (({ base := 0, axes := [⟨16, 1, 16, 1⟩], span := 16, atom := 16, pack := 2 } : Tmap).set
+      (.dim 0) n).map fun m => m.axes.map (·.size)) =
+        [some [0], none, some [1], none, some [2]] := by decide
+
+/-- **`pack` is the fewest elements that fill whole bytes** (`Tmap.Ok`): in a byte 1, 2, 4 or 8; in 2, 4, 8 or 16 bytes 1.
+So a copy of 112 of a map's 128 bytes, whose last hold `pack` in a litmus launch, is no map (`partial_copy_112_undefined`),
+where an `Ok` that asks nothing of `pack` makes it clean. -/
+theorem pack_fewest : ([1, 2, 4, 8, 16].map fun w => (List.range 101).filter fun p =>
+    decide ({ base := 0, axes := [⟨16, w, 16, 1⟩], span := 16, atom := 16, pack := p } : Tmap).Ok) =
+      [[1, 2, 4, 8], [1], [1], [1], [1]] := by native_decide
+
+theorem partial_copy_112_undefined :
+    shows "hang" (edited false 7 addrGlobal (tmRelease ++ tmAcquire) "" "bad") := by native_decide
+
 /-- **Axis 0's stride is the element's size** (`Tmap.Ok`; the host's API gives axis 0 no stride): the parameter map
 copied to `.global`, plain stores cut its axis 0 to one element (its size at byte 11, its stride at byte 15,
-`Front.mapBits`), and the tensormap proxy's fences publish it; a store through it is clean (`axis0_unit_store`), and
-with the stride also set to 0 it is undefined on the map it read (`invalid`, `axis0_stride_0_invalid`), where a reading
-that lets any one-element axis have stride 0 stores elements of no bytes and makes it clean. -/
+`Front.mapBits`), and the tensormap proxy's fences publish it; a store through it, its box wholly past the element, whose
+end no store crosses (D-TE), is clean (`axis0_unit_store`), and with the stride also set to 0 it is undefined on the map
+it read (`invalid`, `axis0_stride_0_invalid`), where a reading that lets any one-element axis have stride 0 stores
+elements of no bytes and makes it clean. -/
 def axis0Store (edit : String) : String :=
   "name a store through a map whose axis 0 is cut to one element\nstatus the host's API (cuTensorMapEncodeTiled: " ++
   "globalStrides from dimension 1)\nexpect bad\ndecl .param .align 64 .b8 m[128];\n" ++
@@ -681,7 +884,7 @@ def axis0Store (edit : String) : String :=
     s!"  ld.param.v2.b64 \{%rd1, %rd2}, [m+{16 * k}];\n  st.global.v2.b64 [slot+{16 * k}], \{%rd1, %rd2};\n") ++
   edit ++ "  mov.u64 %rd18, slot;\n" ++ tmRelease ++ tmAcquire ++
   "  st.shared.v4.u32 [s], {1, 1, 1, 1};\n  st.shared.v4.u32 [s+16], {2, 2, 2, 2};\n  fence.proxy.async.shared::cta;\n" ++
-  "  cp.async.bulk.tensor.2d.global.shared::cta.tile.bulk_group [%rd18, {0, 0}], [s];\n" ++
+  "  cp.async.bulk.tensor.2d.global.shared::cta.tile.bulk_group [%rd18, {4, 0}], [s];\n" ++
   "  cp.async.bulk.commit_group;\n  cp.async.bulk.wait_group 0;\n"
 
 theorem axis0_unit_store : summary (axis0Store "  st.global.u8 [slot+11], 1;\n") = some ([], true) := by
@@ -739,8 +942,8 @@ program separates it. -/
 theorem self_map_thin_air :
     ¬({ selfMap.exec with rf := fun w l r => (w = 5 ∧ l = 0 ∧ r = 3) ∨ (w = 1 ∧ l = 1 ∧ r = 4) } :
       Exec Check.NatIds Nat).NoThinAir := fun h =>
-  h 3 (.tail (.single (.inl (.inr (.inr (.inl ⟨⟨2, rfl, rfl⟩, by decide, 0, true, rfl⟩)))))
-    (.inl (.inr (.inr (.inr ⟨0, .inl ⟨rfl, rfl, rfl⟩⟩)))))
+  h 3 (.tail (.single (.inr (.inl ⟨⟨2, rfl, rfl⟩, by decide, by decide⟩)))
+    (.inr (.inr ⟨0, .inl ⟨rfl, rfl, rfl⟩⟩)))
 
 theorem self_map_checker :
     Check.Real.ntaB selfMap.prog ⟨#[[], [], [], [5], [1], []], #[[0, 5], [1]], []⟩ selfMap.prog.tabs = false ∧
@@ -758,6 +961,9 @@ theorem self_map_checker :
 #print axioms fill_not_read
 #print axioms clip_drops
 #print axioms clip_not_written
+#print axioms clip_at_16
+#print axioms clip_off_16_undefined
+#print axioms clip_off_16_uncrossed
 #print axioms credit_whole_box
 #print axioms store_negative_undefined
 #print axioms shared_16_undefined
@@ -821,5 +1027,9 @@ theorem self_map_checker :
 #print axioms self_map_thin_air
 #print axioms self_map_checker
 #print axioms tile_mode
+#print axioms b4_pad_tile
+#print axioms b4_pad_restricted
+#print axioms b4_pad_store
+#print axioms b4_pad_align
 
 end Lachesis.TmapTests

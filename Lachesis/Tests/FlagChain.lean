@@ -176,7 +176,7 @@ private theorem monotone (hx : program.Executes runs G) (ha : G.Admitted)
     obtain ⟨ff,sf,pf,_⟩ := property hx all hf.2.1 hf.2.2
     refine ⟨.inr ?_,pe.trans pf.symm,fun _ _ => ?_⟩
     · simp [se,sf,Exec.ScopeIncludes]
-    · simp [Exec.SameFp,Exec.In,fe,ff]
+    · exact ⟨by simp [Exec.SameFp,Exec.In,fe,ff],by simp⟩
   obtain ⟨ww,_,hw,_⟩ := ha.wf.rf_wf _ _ _ wx
   obtain ⟨_,_,hv,_⟩ := ha.wf.rf_wf _ _ _ vf
   have co := ha.wf.co_init v w vi ww ⟨_,hv,hw⟩ (fun h => sw.2.1 (h ▸ vi))

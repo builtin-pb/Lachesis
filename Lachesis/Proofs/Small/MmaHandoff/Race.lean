@@ -137,7 +137,7 @@ theorem tile4_name {nm : String} {p : Option (Nat × Option Nat)} {b t : Nat} (h
 
 /-- **Thread 32's multiply issue** (record 15): of the shape's instruction. -/
 theorem mma_issue {i : E} {t : Th fill out} {x : Ev Loc} (hi : X.ev i = .own t (t, 15) 0 x) (h32 : (t.2 : Nat) = 32) :
-    ∃ a, x = .issue (.mma a (128, 8) []) := by
+    ∃ a, x = .issue (.mma a (128, 8)) := by
   obtain ⟨ii, jj, hr, -, hsh⟩ := own_shape hA hx hi
   obtain rfl : (15 : Nat) = ii := (Prod.mk.inj hr).2
   simp only [Shape, Shape1, o32, h32, ↓reduceIte] at hsh
@@ -243,7 +243,7 @@ theorem shared_acc (hd : decodeKernelText text = .ok d) {e : E} {nm : String} {b
     (∃ (t : Th fill out) (bb : Nat), (t.2 : Nat) = 0 ∧ X.ev e = .own t (t, 3) 4 (.acc ⟨ta4, .write .weak (32 * bb)⟩)) ∨
     (∃ (t : Th fill out) (n : Nat), (t.2 : Nat) < 32 ∧ X.ev e = .own t (t, 8) 0 (.acc ⟨tile4 t.2, .write .weak n⟩)) ∨
     ∃ (t32 : Th fill out) (j : E) (a : Nat) (fp : List Loc) (op : AsyncOperand) (v : Val), (t32.2 : Nat) = 32 ∧
-      X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])) ∧ X.ev e = .unit j ⟨fp, .read .weak (.feed op) v⟩ ∧
+      X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))) ∧ X.ev e = .unit j ⟨fp, .read .weak (.feed op) v⟩ ∧
       ∀ l ∈ fp, ∃ jb < 128, l = tileB jb := by
   cases hev : X.ev e with
   | init l v => exact absurd ⟨l, v, hev⟩ hi
@@ -370,9 +370,9 @@ theorem run_wait {env : Env Reg Loc} {t k : Nat} {s : TState Reg} {rs : List (St
       pos_of (List.prefix_refl _) (by rw [h15]; by_cases h0 : t = 0 <;> simp [posFrom, e, wt, fn, tldBad, o0, h0])⟩
 
 /-- **The grant is caused before each lane's `tcgen05.ld` read**: lane 0's grant (record 3), a synchronous `tcgen05`
-instruction, starts a path (`CarriedBy`) at its arrival at the first `bar.sync 0`, with which the lane's wait there synchronizes (`BarWord.sync`); the wait precedes the lane's
+instruction, reaches its arrival (`BaseCause.of_allocator`) at the first `bar.sync 0`, with which the lane's wait there synchronizes (`BarWord.sync`); the wait precedes the lane's
 after-fence (record `16 + o0 t`), which passes program order to the load's issue (`CausalPo`), whose read is the issue's
-access (`IssueEdge`); both generic (`proxy_tmem`). -/
+access; both generic (`proxy_tmem`). -/
 theorem grant_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {t0 : Th fill out} {b : Nat}
     {cs : List Loc} {u : Val} (hg : X.ev g = .own t0 (t0, 3) 3 (.acc ⟨cs, .rmw .weak (.alloc b 1) none u⟩))
     (h00 : (t0.2 : Nat) = 0) {t : Th fill out} (ht : (t.2 : Nat) < 32) {i y : E} {v : Val} {ly : Loc}
@@ -393,21 +393,20 @@ theorem grant_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {g : E} {
   obtain ⟨f, hf⟩ := hx.own_event (ownAt_of_mem (run_wait hs1 ht (by omega)).2)
   have hsync := hbw.sync h ⟨_, _, _, ha0⟩ ⟨_, _, _, hbw'⟩ hr0.le
   have hbase : X.BasePath a0 i :=
-    .tail (.tail (.single (.inr (.inl ⟨hsync, not_restrictedFence_acc ha0, not_restrictedFence_acc hbw'⟩)))
-      (.inl ⟨Prog.po_own hro hbw' hf (.inl (by omega)),
-        by simp [Exec.tcAfterFence, hf]⟩))
-      (.inl ⟨Prog.po_own hro hf hi (.inl (by omega)),
-        by simp [Exec.tcgen05, hf, hi, AsyncOp.tcgen05, AsyncOp.committed]⟩)
+    .tail (.tail (.single (hsync.edge (not_restrictedFence_acc ha0) (not_restrictedFence_acc hbw')))
+      (CausalPo.edge (.of (Prog.po_own hro hbw' hf (.inl (by omega)))
+        (by simp [Exec.tcAfterFence, hf]) (Exec.allocator_read hbw'))))
+      (CausalPo.edge (.of (Prog.po_own hro hf hi (.inl (by omega)))
+        (by simp [Exec.tcgen05, hf, hi, AsyncOp.tcgen05, AsyncOp.committed]) (Exec.allocator_fence hf)))
   have htm : X.space ly = .tmem := by
     obtain ⟨c, ln, col, rfl⟩ := hly
     rw [hx.space]
     rfl
-  exact .inl ⟨(fun he => by subst he; rw [hy] at hg; cases hg),
-    .inl ⟨⟨a0, i, .single (.inr (.inr (.inr (.inr ⟨Prog.po_own hro hg ha0 (.inl (by norm_num)),
-        by simp [Exec.syncTc, Exec.tcgen05, Exec.asyncOp, hg]⟩)))),
-        .single (.inl ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩), .single hbase⟩,
-      (proxy_own hg).trans (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm
-        (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?])).symm, .inl (proxy_own hg)⟩⟩
+  exact ((BaseCause.of_allocator (Prog.po_own hro hg ha0 (.inl (by norm_num)))
+      (by simp [Exec.allocator, Exec.tcgen05, Exec.acc?, hg])).path
+        (hbase.trans (Exec.IssueEdge.base ⟨Exec.obj_unit hy, by simp [Exec.issueOf, hy]⟩))).cause
+    (fun he => by subst he; rw [hy] at hg; cases hg) (proxy_own hg)
+    (proxy_tmem (l := ly) (by simp [Exec.fp, hy]) htm (by simp [Exec.operand?, Exec.acc?, hy, Op.operand?]))
 
 set_option maxHeartbeats 4000000 in
 /-- **A read of a Tensor Memory cell that writes nothing** is a warp-0 lane's `tcgen05.ld` read of that cell, issued
@@ -546,7 +545,7 @@ theorem full_ups (hd : decodeKernelText text = .ok d) {i0 : E} {t0 : Th fill out
 (`lead_init`). -/
 theorem mma_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32)
     {j x : E} {a : Nat} {ds : List Loc} {n : Nat} {lx : Loc}
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) []))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8)))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
     (hlx : lx ∈ ds) (hcell : ∃ c ln col, lx = .cell c ln col) {t : Th fill out} (ht : (t.2 : Nat) < 32) {i y : E}
     {v : Val} {ly : Loc} (hi : X.ev i = .own t (t, 17 + o0 t.2) 0 (.issue .tcLd))
     (hy : X.ev y = .unit i ⟨[ly], .read .weak (.feed .tmem) v⟩) (hly : ∃ c ln col, ly = .cell c ln col) :
@@ -565,11 +564,10 @@ theorem mma_ld (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th f
 /-- **The multiply's write of D is caused before lane 0's free**: lane 0's run passed its wait on `full` and its
 after-fence (`run_wait`), so the commit arrived (`commit_of_wait`); the commit's arrive-on reports the write
 (`commit_reports`) and synchronizes with the wait (`LemSync.handoff_sync` over `full_ups`), which precedes the free
-(record 28), a synchronous `tcgen05` instruction at the path's end (`EndEdge`; the after-fence between, record 17,
-passes nothing on, D-ORD); both generic (`proxy_tmem`). -/
+(record 28), an allocator's step (`BaseCause.to_allocator`; the after-fence between, record 17, passes nothing on, D-ORD); both generic (`proxy_tmem`). -/
 theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out} (h32 : (t32.2 : Nat) = 32)
     {j x : E} {a : Nat} {ds : List Loc} {n : Nat} {lx : Loc}
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) []))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8)))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
     (hlx : lx ∈ ds) (hcell : ∃ c ln col, lx = .cell c ln col) {t0 : Th fill out} (h00 : (t0.2 : Nat) = 0) {g : E}
     {a' : Nat} {cs : List Loc} {u : Val}
     (hg : X.ev g = .own t0 (t0, 28) 2 (.acc ⟨cs, .rmw .weak (.dealloc a' 1) none u⟩)) : X.Cause x g := by
@@ -595,7 +593,7 @@ theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
       (fun S hS h1 _ => Finset.eq_of_subset_of_card_le hS (by
         rw [← Finset.card_eq_sum_ones] at h1; rw [Finset.card_singleton, h1]; decide)) hq hql sg hsA)
     (hs sg hsA q hrd hql (not_init_own hq))
-  have hrep : X.CompletedBy x sg := commit_reports (c := .mma a (128, 8) []) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
+  have hrep : X.CompletedBy x sg := commit_reports (c := .mma a (128, 8)) ⟨by simp [Exec.issueOf, hxw], by simp [Exec.asyncOp, hj]⟩
     (Exec.obj_unit hxw) rfl (Prog.po_own hro hj hic (.inl (by norm_num))) (by simp [Exec.asyncOp, hic]) hsg
   have hns : ¬X.IsRestrictedFence sg := fun ⟨_, _, _, _, h'⟩ => by rw [hsg] at h'; cases h'
   have hbase : X.BasePath sg q := Sync.base hsync hns (not_restrictedFence_acc hq)
@@ -605,9 +603,9 @@ theorem mma_free (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th
     rfl
   have px : X.proxy x = .generic := proxy_tmem (l := lx) (by simpa [Exec.fp, hxw] using hlx) htm
     (by simp [Exec.operand?, Exec.acc?, hxw, Op.operand?])
-  exact .inl ⟨(fun he => by subst he; rw [hg] at hxw; cases hxw),
-    .inl ⟨⟨sg, q, .single (.inl hrep), .single (.inr ⟨Prog.po_own hro hq hg (.inl (by omega)),
-      by simp [Exec.syncTc, Exec.tcgen05, Exec.asyncOp, hg]⟩), .single hbase⟩, px.trans (proxy_own hg).symm, .inl px⟩⟩
+  exact ((hrep.reach.path hbase).to_allocator (Prog.po_own hro hq hg (.inl (by omega)))
+    (by simp [Exec.allocator, Exec.tcgen05, hq]) (by simp [Exec.allocator, Exec.tcgen05, Exec.acc?, hg])).cause
+    (fun he => by subst he; rw [hg] at hxw; cases hxw) px (proxy_own hg)
 
 set_option maxHeartbeats 4000000 in
 /-- **No race at a Tensor Memory cell**: of its writes and reads (`cell_writer`, `cell_reader`), the grant is caused
@@ -628,7 +626,7 @@ theorem no_race_cell (hd : decodeKernelText text = .ok d) (h : X.Admitted)
         ((launch fill out).env d t.1 t.2).span a 128 32 = some cs ∧
         X.ev e = .own t (t, 28) 2 (.acc ⟨cs, .rmw .weak (.dealloc a 1) none u⟩)) ∨
       (∃ (t : Th fill out) (j : E) (a : Nat) (ds : List Loc) (n : Nat), (t.2 : Nat) = 32 ∧
-        X.ev j = .own t (t, 15) 0 (.issue (.mma a (128, 8) [])) ∧ X.ev e = .unit j ⟨ds, .write .weak n⟩) ∨
+        X.ev j = .own t (t, 15) 0 (.issue (.mma a (128, 8))) ∧ X.ev e = .unit j ⟨ds, .write .weak n⟩) ∨
       ∃ (t : Th fill out) (i : E) (v : Val), (t.2 : Nat) < 32 ∧ X.ev i = .own t (t, 17 + o0 t.2) 0 (.issue .tcLd) ∧
         X.ev e = .unit i ⟨[.cell c ln col], .read .weak (.feed .tmem) v⟩ := fun {e} hm hi hl => by
     by_cases hw : X.Writes e

@@ -78,8 +78,7 @@ theorem room (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     have hj := hx.upTo.own_lt hev
     rcases hp' with hlt | ⟨hj',rfl⟩
     · have he' : At f G t (f.pos t j) k u.val := ⟨j,x,hj,rfl,hev⟩
-      exact absurd (hh.2.1 b u.val u.property (.inl
-        ⟨.inl hwait.2.1,hb'.po hx.upTo he' hlt,.inr ⟨.inl hw',.inr (.inl fun h => h.2 hrd)⟩⟩))
+      exact absurd (hx.before hh b u.val u.property (hb'.po hx.upTo he' hlt))
         hwait.1
     · have he' : At f G t ⟨0,0,556⟩ 2 u.val := ⟨j,x,hj,hj',hev⟩
       have hi' := List.getElem?_eq_getElem hi

@@ -19,14 +19,14 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Thread ℓ → List (StepOut Loc
 open Epilogue
 variable {i' n : Nat} (H : Execution d f G) (T : Trace d f)
 
-theorem InRange.cover (ev : (ℓ.prog d).Executes runs G) {v s : Nat} (h : InRange G e t.1 v s)
-    (hf : G.ev x = .own t (t,n) 0 (.fence (.proxy (.sp .shared)))) : G.ProxyCovers x e := by
-  refine .inl ⟨_,_,_,_,hf,?_⟩
-  intro l hl
+theorem InRange.fence (ev : (ℓ.prog d).Executes runs G) {v s : Nat} (h : InRange G e t.1 v s)
+    (at' : G.ctaOf e = t.1.val ∧ G.proxy e = .async)
+    (hf : G.ev x = .own t (t,n) 0 (.fence (.proxy (.sp .shared)))) : G.ProxyFence x x e := by
+  refine .shared hf at'.2 (at'.1.trans (ev.own_cta hf).symm) fun l hl => ?_
   obtain ⟨_,_,_,rfl⟩ := h l hl
   have ⟨_,_,_,_,_,_,_,hsp,hh,_⟩ := ev
-  rw [Exec.cluOf,ev.own_cta hf,hh,hsp]
-  exact ⟨fun _ => rfl,rfl,fun _ => rfl⟩
+  rw [ev.own_cta hf,hh,hsp]
+  exact ⟨rfl,rfl⟩
 
 /-- A store's source read is no map read. -/
 theorem Drain.proxy_ne (h : Drain f G t i g u j e) : G.proxy e ≠ .tensormap := by
@@ -53,10 +53,9 @@ theorem Write.before_drain (h : Write f G t i g r k e) (h' : Drain f G t' i' g u
   obtain ⟨_,_,hx⟩ := h.ev
   have h₁ := Exec.path_plain (h.point.po H.events.upTo hp hv)
     (.inl (by simp [Exec.tcgen05,hx])) (by simp [Exec.tcgen05,he])
-  have hy := (h'.payload.place H h'.inside rfl h'.proxy_ne).2
-  exact .inl ⟨hne,.inr (Exec.Cross.fenced (by rw [hy]; simp [Exec.proxy,hx]) (.of (by simp [Exec.proxy,hx]) h'.proxy_ne
-    (.inl ⟨(h.range.cover H.events he),⟨e,v,.refl,.refl,.single h₁⟩⟩))
-    (.single h₀) (.single (.inl ⟨h'.payload.data.1,h'.payload.issue.1⟩)))⟩
+  have hy := h'.payload.place H h'.inside rfl h'.proxy_ne
+  exact .inl (.cross hne h₁.reach (.inl (by simp [Exec.proxy,hx])) (.inr ((hc ▸ h'.inside).fence H.events (hc ▸ hy) he))
+    (h₀.trans (Exec.IssueEdge.base ⟨h'.payload.data.1,h'.payload.issue.1⟩)))
 
 theorem Drain.completion (h : Drain f G t i g u j e)
     (hr : f.reached t ((Op.wait g).point i 0)) :
@@ -96,8 +95,7 @@ theorem Drain.before_write (h : Drain f G t i g u j e) (h' : Write f G t' i' g r
     (by simp [Exec.tcgen05,he]) (by simp [Exec.tcgen05,hx])
   have h₁ := Exec.path_plain (ha.po H.events.upTo hp hw)
     (.inl (by simp [Exec.tcgen05,hwait])) (by simp [Exec.tcgen05,he])
-  have hy := (h.payload.place H h.inside rfl h.proxy_ne).2
-  exact .inl ⟨hne,.inr (Exec.Cross.fenced (by rw [hy]; simp [Exec.proxy,hx]) (.of h.proxy_ne (by simp [Exec.proxy,hx])
-    (.inl ⟨(h.inside.cover H.events he),⟨a,v,.single (.inl hcmt),.refl,.single h₁⟩⟩)) (.single h₀) .refl)⟩
+  have hy := h.payload.place H h.inside rfl h.proxy_ne
+  exact .inl (.cross hne (hcmt.reach.path h₁) (.inr (.inl (h.inside.fence H.events hy he))) (.inl (by simp [Exec.proxy,hx])) h₀)
 
 end Lachesis.FA4.Staging

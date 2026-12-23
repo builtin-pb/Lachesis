@@ -1,0 +1,23 @@
+name A thread polls a flag, adds 0 to a word that is always 0 and would store only had it read 1; its peer sets the flag after reading no store
+records PTX S:6873-6876 S:7389-7390
+status PTX
+note poll-then-store-by-later-load-clean with an atomic for the load: it reads 0 and writes 0, so thread 0 never stores x and the poll ends. A stall that asks only for loads to be done before a done store still takes the 1 from no write, and reports a hang no machine has.
+expect unseen
+program clean
+grid 2
+decl .global .u32 x = 0;
+decl .global .u32 y = 0;
+decl .global .u32 f = 0;
+thread 0 0
+  L:
+  ld.relaxed.gpu.global.u32 %r0, [f];
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra L;
+  atom.relaxed.gpu.global.add.u32 %r1, [y], 0;
+  setp.eq.u32 %p1, %r1, 1;
+  @%p1 st.global.u32 [x], 1;
+thread 1 0
+  ld.global.u32 %r0, [x];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 st.relaxed.gpu.global.u32 [f], 1;
+final f = 1

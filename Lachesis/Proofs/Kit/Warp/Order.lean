@@ -12,17 +12,17 @@ variable {ℓ : KLaunch} {d : KDecoded} {runs : Fin ℓ.nctas × Fin ℓ.nthread
   {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
   {t u : Fin ℓ.nctas × Fin ℓ.nthreads} {i k c w m : Nat}
 
-theorem visit_wait (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).ExecutesUpTo runs G)
+theorem visit_wait (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).ExecutesUpTo runs G)
     {b : E} {sem v}
     (hb : G.ev b = .own t (t,i) k (.acc ⟨[.meet c w m], .read sem (.wait (.reached 32)) v⟩)) :
     Visit (runs t) i (.meet c w m) := by
   obtain ⟨i', j, r, he, hri, hj⟩ := hx.own_at hb
   obtain rfl : i = i' := (Prod.mk.inj he).2
   obtain ⟨s0, s1, hv⟩ := valid_at (hr.1 t).choose_spec hri
-  obtain ⟨pre, y, ord, mt, post, hs, ⟨h1, h2, h3⟩, -⟩ := meet_word hpd hv hj (List.mem_singleton_self _)
+  obtain ⟨pre, y, ord, mt, post, hs, ⟨h1, h2, h3⟩, -⟩ := meet_word hv hj (List.mem_singleton_self _)
   exact ⟨r, hri, ⟨s0.pc, y⟩, mt.1, pre.length, 0, by simp [hs, syncEvs, meetEv, env_meet, h1, h2, h3]⟩
 
-theorem ordered (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).ExecutesUpTo runs G) (ha : G.Admitted)
+theorem ordered (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).ExecutesUpTo runs G) (ha : G.Admitted)
     {a b z : E} {r r' k' v v'}
     (he : G.ev a = .own u r k (.acc ⟨[.meet c w m],
       .rmw (.strong (.relaxed, .release) .cta) .rendezvousArrive none v⟩))
@@ -30,7 +30,7 @@ theorem ordered (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) (hx : (�
     (hcta : u.1 = t.1) (hz : G.Arrival (.meet c w m) z) (hrf : G.rf z (.meet c w m) b)
     (hco : a = z ∨ G.co a z) : G.BasePath a b := by
   classical
-  have hC := meet_counted hpd hr.later hx c w m
+  have hC := meet_counted hr.later hx c w m
   obtain ⟨A, hA⟩ : ∃ A : Finset E, ∀ a, a ∈ A ↔ G.Arrival (.meet c w m) a :=
     ⟨(hx.finite_own (Q := G.Arrival (.meet c w m)) fun a ⟨th, r, k, s, u, he⟩ =>
       ⟨th, r, k, _, he⟩).toFinset, fun _ => by simp⟩
@@ -54,6 +54,6 @@ theorem ordered (hpd : d.paired = false) (hr : (ℓ.prog d).Runs runs) (hx : (�
     (by simp [Exec.rel, Exec.acc?, he, Op.rel])
     (Exec.heads_own hb rfl (by simp [Op.query]))
     (by simp [Exec.acq, Exec.acc?, hb, Op.acq]) hms hne
-  exact .single (.inr (.inl ⟨hs, Exec.not_restrictedFence_acc he, Exec.not_restrictedFence_acc hb⟩))
+  exact hs.base (Exec.not_restrictedFence_acc he) (Exec.not_restrictedFence_acc hb)
 
 end Lachesis.Warp

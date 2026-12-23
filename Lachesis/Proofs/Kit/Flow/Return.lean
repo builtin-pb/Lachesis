@@ -114,7 +114,7 @@ variable {L : Type} {e : Env Nat L} {s s' : State} {r : StepOut L} {i : Instr Na
 
 set_option maxHeartbeats 1000000 in
 theorem port_footprint (hp : port i = some p) {g : Guard Nat} (hg : g.eval e s = some true) :
-    writesOf i = p.outputs ∧ nextPc e s g i = some (nextPC e.code.length s.pc p.tag) := by
+    Instr.dsts i = p.outputs ∧ nextPc e s g i = some (nextPC e.code.length s.pc p.tag) := by
   fun_cases port i <;> simp_all only [port, ↓reduceIte, Option.some.injEq, reduceCtorEq]
   all_goals subst p
   all_goals exact ⟨rfl, by simp only [nextPc, hg]; rfl⟩

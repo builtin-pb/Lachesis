@@ -1,0 +1,24 @@
+name Message passing between two SMs of one device at .gpu scope, data and flag each at two addresses, no fence.proxy.alias
+records T1740, PTX S:7106, S:7252-7256
+status HW0 cal. (B300)
+note Two launches on one device. S:7075-7094 promises an aliased flag's visibility at system scope alone; at .gpu the poll always saw it, also where the reader's L1 held the flag's line under the reader's own address, and `.sys` flags behaved alike.
+expect unseen
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 f;
+decl .global .u32 g;
+alias g f
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.gpu.global.u32 [f], 1;
+launch 0
+thread 1 0
+  LP:
+  ld.acquire.gpu.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u32 %r1, [y];
+reads 1 1 0

@@ -47,7 +47,7 @@ structure Acc : Prop where
   engine : Engine f c t
   piece : j < 8
   point : Protocol.At f G t (b.mul isO j) 0 i
-  issue : ∃ a, G.Issued e i (.mma (baseCol isO b.g) (128,128) a)
+  issue : G.Issued e i (.mma (baseCol isO b.g) (128,128))
   operand : G.operand? e = none ∨ G.operand? e = some .acc ∧ (j ≠ 0 ∨ isO = true ∧ b.z ≠ 0)
 
 /-- Reading P from the upper half of S. -/
@@ -55,7 +55,7 @@ structure Feed (col : Nat) : Prop where
   engine : Engine f c t
   piece : j < 8
   point : Protocol.At f G t (b.mul true j) 0 i
-  issue : G.Issued e i (.mma (baseCol true b.g) (128,128) [64+128*b.g+8*j])
+  issue : G.Issued e i (.mma (baseCol true b.g) (128,128))
   operand : G.operand? e = some .tmem
   cols : 64+128*b.g+8*j ≤ col ∧ col < 64+128*b.g+8*j+8
 

@@ -38,7 +38,7 @@ private abbrev S := TState Front.Reg
 private def one {L : Type} (ev : Ev L) : StepOut L := ⟨[[ev]],[]⟩
 private def silent {L : Type} : StepOut L := ⟨[],[]⟩
 private def add {L : Type} (fp : List L) (n : Nat) (v : Val) : Ev L :=
-  .acc ⟨fp,.rmw (.strong (.relaxed,.relaxed) .gpu) (.atom (.alu (.add 32) n) 4) (some .ret) v⟩
+  .acc ⟨fp,.rmw (.strong (.relaxed,.relaxed) .gpu) (.atom (.alu (.add 32)) [n] 4) (some .ret) v⟩
 
 section Local
 
@@ -54,7 +54,7 @@ private theorem ready
     Valid e e.start (one (add fp n (.num 0))) (e.start.set 0 0).adv := by
   unfold atom at hc
   refine valid_of (c := (.num 0,0)) hc rfl ?_
-  simp [Instr.step, TState.val, hb, AtomUpd.of, Loaded, one, add]
+  simp [Instr.step, TState.val, hb, AtomOp.arity, AluOp.arity, Loaded, one, add]
   exact hn
 
 private theorem first {r : StepOut L}
@@ -64,7 +64,7 @@ private theorem first {r : StepOut L}
     ∃ v m, Loaded 4 v m ∧ r = one (add fp n v) ∧ s = (e.start.set 0 m).adv := by
   unfold atom at hc
   obtain ⟨⟨v,m⟩,h⟩ := valid_line hc h
-  simp [Instr.step, Option.bind_eq_some_iff, TState.val, hb, AtomUpd.of, Nat.mod_eq_of_lt (show n < 4294967296 from hn)] at h
+  simp [Instr.step, Option.bind_eq_some_iff, TState.val, hb, AtomOp.arity, AluOp.arity, Nat.mod_eq_of_lt (show n < 4294967296 from hn)] at h
   exact ⟨v,m,h.1,h.2.1.symm,h.2.2.symm⟩
 
 private theorem done {next : S → StepOut L → S → Prop}

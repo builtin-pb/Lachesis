@@ -1,7 +1,7 @@
 name Two lanes of one warp pass tcgen05.alloc two destinations, `a` and `b`; lane 0 reads its own slot, broadcasts the address, and the warp frees it: does the warp's one allocation write `a`?
 records PTX S:41445-41448 (the allocation writes its address "at the location specified by address operand dst"), S:41549-41551 ("one warp from the CTA must perform the allocation"), S:41568-41569 (the lanes must agree on nCols; dst is not named)
 status PTX open both ways; no machine ran it
-note PTX asks a warp's lanes for one nCols (S:41568-41569) and says nothing of dst. Read as the warp's one operation, two destinations leave it without one meaning (undefined); read per lane, the address may land in either slot or in both. The model writes the performing lane's (lane 0's) dst alone, the other lanes' not judged (D-DA at `Step.tcStep`), so lane 0 finds the address in `a`. Twin: alloc-two-lanes-one-line-clean (one dst).
+note PTX asks a warp's lanes for one nCols (S:41568-41569) and says nothing of dst. Read as the warp's one operation, two destinations leave it without one meaning (undefined); read per lane, the address may land in either slot or in both. The model takes the first: the lanes must name one dst as they must one nCols, so the program is undefined (D-DT at `Step.tcStep`). Twin: alloc-two-lanes-one-line-clean (one dst).
 expect unseen
 block 2
 decl .global .u32 out;

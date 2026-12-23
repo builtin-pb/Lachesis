@@ -1,0 +1,29 @@
+name Data at two addresses pass through a third thread, which runs the fence.proxy.alias
+records PTX S:7353-7354 ("along the base causality path from X to Y"), S:27089-27096
+status PTX
+note The fence need not be in the writer's or the reader's thread.
+expect forbidden
+program clean
+grid 3
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 f;
+decl .global .u32 g;
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.sys.global.u32 [f], 1;
+thread 1 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  fence.proxy.alias;
+  st.release.sys.global.u32 [g], 1;
+thread 2 0
+  LQ:
+  ld.acquire.sys.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LQ;
+  ld.global.u32 %r1, [y];
+reads 2 1 0

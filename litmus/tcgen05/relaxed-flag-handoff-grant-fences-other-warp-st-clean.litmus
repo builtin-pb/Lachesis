@@ -1,0 +1,28 @@
+name tcgen05 hand-off of a fresh grant through a relaxed shared flag: warp 0 allocates, then before-fence and st.relaxed of the flag; warp 4's relaxed spin, after-fence, tcgen05.st into the granted columns and tcgen05.dealloc
+records hardware/index/tcgen05-alloc.md (T1751, CO); PTX S:41254-41257 (the fences compose with morally strong ld/st "to establish an ordering between the tcgen05 operations across threads"), S:41118-41146 (tcgen05.alloc is a synchronous tcgen05 instruction, ordered with the thread's other tcgen05 instructions)
+status PTX
+note Warp 0 and warp 4 reach the same Tensor Memory lanes (S:41648-41672); one thread of each runs (block 160). The allocation of all 512 columns can only be at address 0, so both use 0.
+note Program clean (PTX, a reading): the fences order "the tcgen05 operations across threads" (S:41254-41257), the allocation among them, a synchronous tcgen05 instruction ordered with its thread's before-fence (S:41118-41121); S:41261-41265 states the fences' own effect for asynchronous operations. No release or acquire carries it. On the B300 a store in this place never overtook a contended grant (T1751, 0 of 42,624,000 per row, controls firing), by compiled order: the flag store follows the grant's retry loop, and the twin without the before-fence behaves the same, so the record does not separate the fence's part. The outcome: the second warp's marker.
+expect allowed
+program clean
+block 160
+decl .global .u32 out;
+decl .global .u32 flag;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 512;
+  tcgen05.fence::before_thread_sync;
+  st.relaxed.cta.global.u32 [flag], 1;
+thread 0 128
+  mov.u32 %r0, 0;
+  L:
+  ld.relaxed.cta.global.u32 %r6, [flag];
+  setp.eq.u32 %p1, %r6, 0;
+  @%p1 bra L;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r1, 5;
+  tcgen05.st.sync.aligned.32x32b.x1.b32 [%r0], {%r1};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 512;
+  st.global.u32 [out], 1;
+final out = 1

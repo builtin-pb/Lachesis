@@ -1,0 +1,969 @@
+DEVICE NVIDIA B300 SXM6 AC SMs=148 iterations=1024 spin 0..640 step 16
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq mma-first rank=0 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq mma-first rank=1 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq probe-ld rank=0 trials=75776 new=1152 staleA=0 stale1=0 stale2=9698176 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=0 off=32-47   trials=91 new=2981888 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=0 off=48-63   trials=75685 new=2480046080 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=1 off=32-47   trials=91 new=2981888 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=1 off=48-63   trials=75685 new=2480046080 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 trials=3106816 new=64914112512 staleA=21005828096 stale1=16630104064 stale2=20259930112 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=<0      trials=866953 new=4997120 staleA=21005828096 stale1=14199357440 stale2=14203961344 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=0-15    trials=209 new=2965504 staleA=0 stale1=1867776 stale2=2015232 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=16-31   trials=148329 new=2654208 staleA=0 stale1=2428829696 stale2=2428960768 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=32-47   trials=2356 new=39747584 staleA=0 stale1=0 stale2=37453824 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=48-63   trials=215913 new=3538419712 staleA=0 stale1=0 stale2=3536617472 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=64-95   trials=3250 new=55640064 staleA=0 stale1=0 stale2=50855936 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=96-127  trials=159984 new=5242355712 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=128-255 trials=553691 new=18143346688 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=>=256   trials=1156131 new=37883985920 staleA=0 stale1=49152 stale2=65536 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=1 trials=3106816 new=64914112512 staleA=21005828096 stale1=16630104064 stale2=20259930112 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=1 off=<0      trials=866953 new=4997120 staleA=21005828096 stale1=14199357440 stale2=14203961344 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=1 off=0-15    trials=209 new=2965504 staleA=0 stale1=1867776 stale2=2015232 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=1 off=16-31   trials=148329 new=2654208 staleA=0 stale1=2428829696 stale2=2428960768 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=1 off=32-47   trials=2356 new=39747584 staleA=0 stale1=0 stale2=37453824 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=1 off=48-63   trials=215913 new=3538419712 staleA=0 stale1=0 stale2=3536617472 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=1 off=64-95   trials=3250 new=55640064 staleA=0 stale1=0 stale2=50855936 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=1 off=96-127  trials=159984 new=5242355712 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=1 off=128-255 trials=553691 new=18143346688 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=1 off=>=256   trials=1156131 new=37883985920 staleA=0 stale1=49152 stale2=65536 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq mma-first rank=0 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq mma-first rank=1 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq probe-ld rank=0 trials=75776 new=1152 staleA=0 stale1=0 stale2=9698176 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq clocked rank=0 off=32-47   trials=90 new=2949120 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq clocked rank=0 off=48-63   trials=75686 new=2480078848 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq clocked rank=1 off=32-47   trials=90 new=2949120 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq clocked rank=1 off=48-63   trials=75686 new=2480078848 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 trials=3106816 new=64914554880 staleA=21005893632 stale1=16630628352 stale2=20258963456 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=<0      trials=866948 new=5079040 staleA=21005795328 stale1=14199160832 stale2=14203912192 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=0-15    trials=221 new=3293184 staleA=0 stale1=1884160 stale2=2064384 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=16-31   trials=148379 new=2949120 staleA=0 stale1=2429517824 stale2=2429616128 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=32-47   trials=2127 new=36356096 staleA=32768 stale1=16384 stale2=33325056 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=48-63   trials=215993 new=3540221952 staleA=0 stale1=0 stale2=3537436672 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=64-95   trials=3387 new=58474496 staleA=0 stale1=0 stale2=52510720 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=96-127  trials=159957 new=5241438208 staleA=32768 stale1=16384 stale2=16384 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=128-255 trials=553468 new=18136039424 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=>=256   trials=1156336 new=37890703360 staleA=32768 stale1=32768 stale2=81920 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=1 trials=3106816 new=64914554880 staleA=21005893632 stale1=16630628352 stale2=20258963456 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=1 off=<0      trials=866948 new=5079040 staleA=21005795328 stale1=14199160832 stale2=14203912192 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=1 off=0-15    trials=221 new=3293184 staleA=0 stale1=1884160 stale2=2064384 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=1 off=16-31   trials=148379 new=2949120 staleA=0 stale1=2429517824 stale2=2429616128 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=1 off=32-47   trials=2127 new=36356096 staleA=32768 stale1=16384 stale2=33325056 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=1 off=48-63   trials=215993 new=3540221952 staleA=0 stale1=0 stale2=3537436672 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=1 off=64-95   trials=3387 new=58474496 staleA=0 stale1=0 stale2=52510720 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=1 off=96-127  trials=159957 new=5241438208 staleA=32768 stale1=16384 stale2=16384 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=1 off=128-255 trials=553468 new=18136039424 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/cpq other-warp rank=1 off=>=256   trials=1156336 new=37890703360 staleA=32768 stale1=32768 stale2=81920 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/cpq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/cpq probe-ld rank=0 trials=151552 new=19398656 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=0 off=32-47   trials=38 new=1245184 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=0 off=48-63   trials=151501 new=4964384768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=0 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=0 off=96-127  trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=0 off=128-255 trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq clocked rank=0 off=>=256   trials=8 new=262144 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 trials=6213632 new=105287237632 staleA=79412953088 stale1=49154244608 stale2=49166811136 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=<0      trials=2713671 new=3194880 staleA=79412953088 stale1=44457721856 stale2=44460654592 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=0-15    trials=548 new=1507328 staleA=0 stale1=8208384 stale2=8241152 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=16-31   trials=286197 new=1589248 staleA=0 stale1=4688248832 stale2=4688265216 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=32-47   trials=1049 new=24788992 staleA=0 stale1=0 stale2=9584640 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=48-63   trials=30097 new=986218496 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=64-95   trials=406180 new=13309706240 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=96-127  trials=316808 new=10381164544 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=128-255 trials=1241179 new=40670953472 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/cpq other-warp rank=0 off=>=256   trials=1217903 new=39908114432 staleA=0 stale1=65536 stale2=65536 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B,B+4/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B,B+4/cpq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf8f6f4/A,B,B+4/cpq probe-ld rank=0 trials=151552 new=19398656 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B,B+4/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B,B+4/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq clocked rank=0 off=32-47   trials=41 new=1343488 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq clocked rank=0 off=48-63   trials=151503 new=4964450304 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq clocked rank=0 off=64-95   trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq clocked rank=0 off=>=256   trials=6 new=196608 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 trials=6213632 new=105277669376 staleA=79419801600 stale1=49159897088 stale2=49170726912 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=<0      trials=2713532 new=3948544 staleA=79419801600 stale1=44454723584 stale2=44458344448 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=0-15    trials=520 new=1622016 staleA=0 stale1=7700480 stale2=7716864 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=16-31   trials=286772 new=1998848 staleA=0 stale1=4697423872 stale2=4697522176 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=32-47   trials=881 new=21774336 staleA=0 stale1=0 stale2=7094272 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=48-63   trials=30133 new=987398144 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=64-95   trials=406274 new=13312786432 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=96-127  trials=316722 new=10378346496 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=128-255 trials=1240989 new=40664727552 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/cpq other-warp rank=0 off=>=256   trials=1217809 new=39905067008 staleA=0 stale1=49152 stale2=49152 other=0
+ROW g1/mxf8f6f4/A,B,B+4/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq mma-first rank=0 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq mma-first rank=1 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq probe-ld rank=0 trials=75776 new=1152 staleA=0 stale1=0 stale2=9698176 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=0 off=32-47   trials=87 new=2850816 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=0 off=48-63   trials=75686 new=2480078848 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=0 off=>=256   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=1 off=32-47   trials=87 new=2850816 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=1 off=48-63   trials=75686 new=2480078848 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=1 off=>=256   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 trials=3106816 new=64915816448 staleA=21005565952 stale1=20260372480 stale2=16627957760 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=<0      trials=866896 new=4980736 staleA=21005565952 stale1=14202978304 stale2=14198489088 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=0-15    trials=198 new=2637824 staleA=0 stale1=1966080 stale2=1884160 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=16-31   trials=148285 new=3653632 staleA=0 stale1=2427764736 stale2=2427584512 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=32-47   trials=2269 new=38666240 staleA=0 stale1=35684352 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=48-63   trials=216205 new=3543777280 staleA=0 stale1=3540828160 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=64-95   trials=3273 new=56147968 staleA=0 stale1=51101696 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=96-127  trials=160030 new=5243863040 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=128-255 trials=553457 new=18135662592 staleA=0 stale1=16384 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=>=256   trials=1156203 new=37886427136 staleA=0 stale1=32768 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=1 trials=3106816 new=64915816448 staleA=21005565952 stale1=20260372480 stale2=16627957760 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=1 off=<0      trials=866896 new=4980736 staleA=21005565952 stale1=14202978304 stale2=14198489088 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=1 off=0-15    trials=198 new=2637824 staleA=0 stale1=1966080 stale2=1884160 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=1 off=16-31   trials=148285 new=3653632 staleA=0 stale1=2427764736 stale2=2427584512 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=1 off=32-47   trials=2269 new=38666240 staleA=0 stale1=35684352 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=1 off=48-63   trials=216205 new=3543777280 staleA=0 stale1=3540828160 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=1 off=64-95   trials=3273 new=56147968 staleA=0 stale1=51101696 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=1 off=96-127  trials=160030 new=5243863040 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=1 off=128-255 trials=553457 new=18135662592 staleA=0 stale1=16384 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=1 off=>=256   trials=1156203 new=37886427136 staleA=0 stale1=32768 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B+4,B/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq mma-first rank=0 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq mma-first rank=1 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq probe-ld rank=0 trials=75776 new=1536 staleA=0 stale1=0 stale2=9697792 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq clocked rank=0 off=32-47   trials=74 new=2424832 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq clocked rank=0 off=48-63   trials=75701 new=2480570368 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq clocked rank=0 off=>=256   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq clocked rank=1 off=32-47   trials=74 new=2424832 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq clocked rank=1 off=48-63   trials=75701 new=2480570368 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq clocked rank=1 off=>=256   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 trials=3106816 new=64863191040 staleA=21001338880 stale1=20266598400 stale2=16674357248 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=<0      trials=869687 new=4292608 staleA=21001338880 stale1=14248820736 stale2=14244790272 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=0-15    trials=191 new=2719744 staleA=0 stale1=1818624 stale2=1720320 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=16-31   trials=148259 new=2441216 staleA=0 stale1=2427895808 stale2=2427813888 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=32-47   trials=1451 new=24805376 staleA=0 stale1=22740992 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=48-63   trials=216065 new=3540844544 staleA=0 stale1=3539173376 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=64-95   trials=1736 new=30785536 staleA=0 stale1=26099712 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=96-127  trials=160058 new=5244780544 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=128-255 trials=553232 new=18128306176 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=>=256   trials=1156137 new=37884215296 staleA=0 stale1=49152 stale2=32768 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=1 trials=3106816 new=64863191040 staleA=21001338880 stale1=20266598400 stale2=16674357248 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=1 off=<0      trials=869687 new=4292608 staleA=21001338880 stale1=14248820736 stale2=14244790272 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=1 off=0-15    trials=191 new=2719744 staleA=0 stale1=1818624 stale2=1720320 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=1 off=16-31   trials=148259 new=2441216 staleA=0 stale1=2427895808 stale2=2427813888 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=1 off=32-47   trials=1451 new=24805376 staleA=0 stale1=22740992 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=1 off=48-63   trials=216065 new=3540844544 staleA=0 stale1=3539173376 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=1 off=64-95   trials=1736 new=30785536 staleA=0 stale1=26099712 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=1 off=96-127  trials=160058 new=5244780544 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=1 off=128-255 trials=553232 new=18128306176 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B+4,B/cpq other-warp rank=1 off=>=256   trials=1156137 new=37884215296 staleA=0 stale1=49152 stale2=32768 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B+4,B/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/cpq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/cpq probe-ld rank=0 trials=151552 new=19398656 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=0 off=32-47   trials=19 new=622592 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=0 off=48-63   trials=151517 new=4964909056 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=0 off=128-255 trials=4 new=131072 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq clocked rank=0 off=>=256   trials=12 new=393216 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 trials=6213632 new=105282994176 staleA=79414493184 stale1=49168744448 stale2=49156554752 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=<0      trials=2713618 new=2932736 staleA=79414493184 stale1=44459819008 stale2=44457082880 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=0-15    trials=556 new=1392640 staleA=0 stale1=8421376 stale2=8404992 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=16-31   trials=286365 new=1441792 staleA=0 stale1=4691099648 stale2=4691066880 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=32-47   trials=1033 new=24444928 staleA=0 stale1=9404416 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=48-63   trials=30108 new=986578944 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=64-95   trials=405979 new=13303119872 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=96-127  trials=316750 new=10379264000 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=128-255 trials=1241360 new=40676884480 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/cpq other-warp rank=0 off=>=256   trials=1217863 new=39906934784 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/cpq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf8f6f4/A,B+4,B/cpq probe-ld rank=0 trials=151552 new=19398656 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq clocked rank=0 off=32-47   trials=40 new=1310720 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq clocked rank=0 off=48-63   trials=151498 new=4964286464 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq clocked rank=0 off=128-255 trials=6 new=196608 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq clocked rank=0 off=>=256   trials=8 new=262144 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 trials=6213632 new=105281978368 staleA=79409676288 stale1=49168957440 stale2=49157357568 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=<0      trials=2711975 new=3440640 staleA=79409676288 stale1=44432834560 stale2=44429721600 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=0-15    trials=536 new=1671168 staleA=0 stale1=7979008 stale2=7913472 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=16-31   trials=288126 new=1851392 staleA=0 stale1=4719755264 stale2=4719706112 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=32-47   trials=960 new=23085056 staleA=0 stale1=8372224 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=48-63   trials=30050 new=984678400 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=64-95   trials=406084 new=13306560512 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=96-127  trials=316780 new=10380247040 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=128-255 trials=1241238 new=40672886784 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/cpq other-warp rank=0 off=>=256   trials=1217883 new=39907557376 staleA=0 stale1=16384 stale2=16384 other=0
+ROW g1/mxf8f6f4/A,B+4,B/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq mma-first rank=0 trials=75776 new=1241513984 staleA=0 stale1=0 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq mma-first rank=1 trials=75776 new=1241513984 staleA=0 stale1=0 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq probe-ld rank=0 trials=75776 new=1152 staleA=0 stale1=0 stale2=9698176 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq clocked rank=0 off=32-47   trials=66 new=2162688 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq clocked rank=0 off=48-63   trials=75700 new=2480537600 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq clocked rank=0 off=128-255 trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq clocked rank=0 off=>=256   trials=9 new=294912 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq clocked rank=1 off=32-47   trials=66 new=2162688 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq clocked rank=1 off=48-63   trials=75700 new=2480537600 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq clocked rank=1 off=128-255 trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq clocked rank=1 off=>=256   trials=9 new=294912 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq other-warp rank=0 trials=3106816 new=94347214848 staleA=0 stale1=0 stale2=7456931840 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=<0      trials=77240 new=1265664000 staleA=0 stale1=0 stale2=1265336320 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=0-15    trials=14593 new=240025600 staleA=0 stale1=0 stale2=238157824 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=16-31   trials=135689 new=2223833088 staleA=0 stale1=0 stale2=2222424064 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=32-47   trials=22071 new=362364928 staleA=0 stale1=0 stale2=360857600 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=48-63   trials=590 new=10502144 staleA=0 stale1=0 stale2=8830976 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=64-95   trials=219623 new=3835297792 staleA=0 stale1=0 stale2=3361308672 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=96-127  trials=158209 new=5184192512 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=128-255 trials=599848 new=19655819264 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=>=256   trials=1878953 new=61569515520 staleA=0 stale1=0 stale2=16384 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq other-warp rank=1 trials=3106816 new=94347214848 staleA=0 stale1=0 stale2=7456931840 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=1 off=<0      trials=77240 new=1265664000 staleA=0 stale1=0 stale2=1265336320 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=1 off=0-15    trials=14593 new=240025600 staleA=0 stale1=0 stale2=238157824 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=1 off=16-31   trials=135689 new=2223833088 staleA=0 stale1=0 stale2=2222424064 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=1 off=32-47   trials=22071 new=362364928 staleA=0 stale1=0 stale2=360857600 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=1 off=48-63   trials=590 new=10502144 staleA=0 stale1=0 stale2=8830976 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=1 off=64-95   trials=219623 new=3835297792 staleA=0 stale1=0 stale2=3361308672 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=1 off=96-127  trials=158209 new=5184192512 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=1 off=128-255 trials=599848 new=19655819264 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B+4/cpq other-warp rank=1 off=>=256   trials=1878953 new=61569515520 staleA=0 stale1=0 stale2=16384 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B+4/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B+4/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B+4/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B+4/cpq mma-first rank=0 trials=75776 new=1241513984 staleA=0 stale1=0 stale2=1241513984 other=0
+ROW g2/mxf8f6f4/B+4/cpq mma-first rank=1 trials=75776 new=1241513984 staleA=0 stale1=0 stale2=1241513984 other=0
+ROW g2/mxf8f6f4/B+4/cpq probe-ld rank=0 trials=75776 new=896 staleA=0 stale1=0 stale2=9698432 other=0
+ROW g2/mxf8f6f4/B+4/cpq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf8f6f4/B+4/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B+4/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B+4/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq clocked rank=0 off=32-47   trials=90 new=2949120 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq clocked rank=0 off=48-63   trials=75677 new=2479783936 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq clocked rank=0 off=64-95   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq clocked rank=0 off=96-127  trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq clocked rank=0 off=>=256   trials=5 new=163840 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B+4/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq clocked rank=1 off=32-47   trials=90 new=2949120 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq clocked rank=1 off=48-63   trials=75677 new=2479783936 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq clocked rank=1 off=64-95   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq clocked rank=1 off=96-127  trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq clocked rank=1 off=>=256   trials=5 new=163840 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B+4/cpq other-warp rank=0 trials=3106816 new=94347411456 staleA=0 stale1=0 stale2=7456735232 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=0 off=<0      trials=77307 new=1266745344 staleA=0 stale1=0 stale2=1266450432 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=0 off=0-15    trials=14586 new=239861760 staleA=0 stale1=0 stale2=238092288 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=0 off=16-31   trials=135603 new=2222440448 staleA=0 stale1=0 stale2=2220998656 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=0 off=32-47   trials=22135 new=363577344 staleA=0 stale1=0 stale2=361742336 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=0 off=48-63   trials=460 new=8273920 staleA=0 stale1=0 stale2=6799360 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=0 off=64-95   trials=219699 new=3836477440 staleA=0 stale1=0 stale2=3362619392 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=0 off=96-127  trials=158199 new=5183864832 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=0 off=128-255 trials=599824 new=19655032832 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=0 off=>=256   trials=1879003 new=61571137536 staleA=0 stale1=0 stale2=32768 other=0
+ROW g2/mxf8f6f4/B+4/cpq other-warp rank=1 trials=3106816 new=94347411456 staleA=0 stale1=0 stale2=7456735232 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=1 off=<0      trials=77307 new=1266745344 staleA=0 stale1=0 stale2=1266450432 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=1 off=0-15    trials=14586 new=239861760 staleA=0 stale1=0 stale2=238092288 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=1 off=16-31   trials=135603 new=2222440448 staleA=0 stale1=0 stale2=2220998656 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=1 off=32-47   trials=22135 new=363577344 staleA=0 stale1=0 stale2=361742336 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=1 off=48-63   trials=460 new=8273920 staleA=0 stale1=0 stale2=6799360 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=1 off=64-95   trials=219699 new=3836477440 staleA=0 stale1=0 stale2=3362619392 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=1 off=96-127  trials=158199 new=5183864832 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=1 off=128-255 trials=599824 new=19655032832 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B+4/cpq other-warp rank=1 off=>=256   trials=1879003 new=61571137536 staleA=0 stale1=0 stale2=32768 other=0
+ROW g2/mxf8f6f4/B+4/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B+4/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B+4/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B+4/cpq mma-first rank=0 trials=151552 new=2483027968 staleA=0 stale1=0 stale2=2483027968 other=0
+ROW g1/mxf4nvf4.b16/B+4/cpq probe-ld rank=0 trials=151552 new=8448 staleA=0 stale1=0 stale2=19390208 other=0
+ROW g1/mxf4nvf4.b16/B+4/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B+4/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq clocked rank=0 off=32-47   trials=32 new=1048576 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq clocked rank=0 off=48-63   trials=151510 new=4964679680 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq clocked rank=0 off=128-255 trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq clocked rank=0 off=>=256   trials=8 new=262144 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B+4/cpq other-warp rank=0 trials=6213632 new=164494458880 staleA=0 stale1=0 stale2=39113834496 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=<0      trials=1197394 new=19618217984 staleA=0 stale1=0 stale2=19617988608 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=0-15    trials=437935 new=7175618560 staleA=0 stale1=0 stale2=7174635520 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=16-31   trials=396 new=7028736 staleA=0 stale1=0 stale2=5947392 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=32-47   trials=303892 new=4979376128 staleA=0 stale1=0 stale2=4978556928 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=48-63   trials=621 new=10797056 staleA=0 stale1=0 stale2=9551872 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=64-95   trials=447178 new=7327907840 staleA=0 stale1=0 stale2=7325220864 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=96-127  trials=310870 new=10184802304 staleA=0 stale1=0 stale2=1785856 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=128-255 trials=1068350 new=35007692800 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/cpq other-warp rank=0 off=>=256   trials=2446996 new=80183017472 staleA=0 stale1=0 stale2=147456 other=0
+ROW g1/mxf4nvf4.b16/B+4/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B+4/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B+4/cpq mma-first rank=0 trials=151552 new=2483027968 staleA=0 stale1=0 stale2=2483027968 other=0
+ROW g1/mxf8f6f4/B+4/cpq probe-ld rank=0 trials=151552 new=10752 staleA=0 stale1=0 stale2=19387904 other=0
+ROW g1/mxf8f6f4/B+4/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B+4/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/cpq clocked rank=0 off=32-47   trials=24 new=786432 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/cpq clocked rank=0 off=48-63   trials=151511 new=4964712448 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/cpq clocked rank=0 off=96-127  trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/cpq clocked rank=0 off=128-255 trials=7 new=229376 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/cpq clocked rank=0 off=>=256   trials=9 new=294912 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B+4/cpq other-warp rank=0 trials=6213632 new=164488904704 staleA=0 stale1=0 stale2=39119388672 other=0
+BIN g1/mxf8f6f4/B+4/cpq other-warp rank=0 off=<0      trials=1196473 new=19603111936 staleA=0 stale1=0 stale2=19602915328 other=0
+BIN g1/mxf8f6f4/B+4/cpq other-warp rank=0 off=0-15    trials=438289 new=7181467648 staleA=0 stale1=0 stale2=7180386304 other=0
+BIN g1/mxf8f6f4/B+4/cpq other-warp rank=0 off=16-31   trials=491 new=9273344 staleA=0 stale1=0 stale2=6815744 other=0
+BIN g1/mxf8f6f4/B+4/cpq other-warp rank=0 off=32-47   trials=305497 new=5006114816 staleA=0 stale1=0 stale2=5004410880 other=0
+BIN g1/mxf8f6f4/B+4/cpq other-warp rank=0 off=48-63   trials=643 new=11403264 staleA=0 stale1=0 stale2=9666560 other=0
+BIN g1/mxf8f6f4/B+4/cpq other-warp rank=0 off=64-95   trials=446432 new=7315783680 staleA=0 stale1=0 stale2=7312900096 other=0
+BIN g1/mxf8f6f4/B+4/cpq other-warp rank=0 off=96-127  trials=310179 new=10161815552 staleA=0 stale1=0 stale2=2129920 other=0
+BIN g1/mxf8f6f4/B+4/cpq other-warp rank=0 off=128-255 trials=1067746 new=34987900928 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/cpq other-warp rank=0 off=>=256   trials=2447882 new=80212033536 staleA=0 stale1=0 stale2=163840 other=0
+ROW g1/mxf8f6f4/B+4/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq mma-first rank=0 trials=75776 new=0 staleA=2483027968 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq mma-first rank=1 trials=75776 new=0 staleA=2483027968 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=32-47   trials=56 new=1835008 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=48-63   trials=75713 new=2480963584 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=96-127  trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=128-255 trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=>=256   trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=1 off=32-47   trials=56 new=1835008 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=1 off=48-63   trials=75713 new=2480963584 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=1 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=1 off=96-127  trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=1 off=128-255 trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq clocked rank=1 off=>=256   trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 trials=3106816 new=83109183488 staleA=18694963200 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=<0      trials=207019 new=425984 staleA=6783172608 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=0-15    trials=7726 new=1835008 staleA=251330560 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=16-31   trials=185 new=1867776 staleA=4194304 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=32-47   trials=204159 new=1998848 staleA=6687883264 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=48-63   trials=14907 new=1572864 staleA=486899712 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=64-95   trials=158300 new=707002368 staleA=4480172032 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=96-127  trials=205410 new=6729629696 staleA=1245184 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=128-255 trials=552609 new=18107891712 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=>=256   trials=1756501 new=57556959232 staleA=65536 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=1 trials=3106816 new=83109183488 staleA=18694963200 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=1 off=<0      trials=207019 new=425984 staleA=6783172608 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=1 off=0-15    trials=7726 new=1835008 staleA=251330560 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=1 off=16-31   trials=185 new=1867776 staleA=4194304 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=1 off=32-47   trials=204159 new=1998848 staleA=6687883264 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=1 off=48-63   trials=14907 new=1572864 staleA=486899712 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=1 off=64-95   trials=158300 new=707002368 staleA=4480172032 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=1 off=96-127  trials=205410 new=6729629696 staleA=1245184 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=1 off=128-255 trials=552609 new=18107891712 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A-4x8/cpq other-warp rank=1 off=>=256   trials=1756501 new=57556959232 staleA=65536 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A-4x8/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq mma-first rank=0 trials=75776 new=0 staleA=2483027968 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq mma-first rank=1 trials=75776 new=0 staleA=2483027968 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq clocked rank=0 off=32-47   trials=77 new=2523136 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq clocked rank=0 off=48-63   trials=75692 new=2480275456 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq clocked rank=0 off=>=256   trials=7 new=229376 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq clocked rank=1 off=32-47   trials=77 new=2523136 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq clocked rank=1 off=48-63   trials=75692 new=2480275456 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq clocked rank=1 off=>=256   trials=7 new=229376 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq other-warp rank=0 trials=3106816 new=83108790272 staleA=18695356416 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=<0      trials=207029 new=458752 staleA=6783467520 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=0-15    trials=7650 new=1540096 staleA=249135104 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=16-31   trials=185 new=1441792 staleA=4620288 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=32-47   trials=204137 new=1835008 staleA=6687326208 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=48-63   trials=14932 new=2064384 staleA=487227392 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=64-95   trials=158396 new=708083712 staleA=4482236416 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=96-127  trials=205342 new=6727335936 staleA=1310720 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=128-255 trials=552473 new=18103435264 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=>=256   trials=1756672 new=57562595328 staleA=32768 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq other-warp rank=1 trials=3106816 new=83108790272 staleA=18695356416 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=1 off=<0      trials=207029 new=458752 staleA=6783467520 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=1 off=0-15    trials=7650 new=1540096 staleA=249135104 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=1 off=16-31   trials=185 new=1441792 staleA=4620288 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=1 off=32-47   trials=204137 new=1835008 staleA=6687326208 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=1 off=48-63   trials=14932 new=2064384 staleA=487227392 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=1 off=64-95   trials=158396 new=708083712 staleA=4482236416 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=1 off=96-127  trials=205342 new=6727335936 staleA=1310720 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=1 off=128-255 trials=552473 new=18103435264 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A-4x8/cpq other-warp rank=1 off=>=256   trials=1756672 new=57562595328 staleA=32768 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A-4x8/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A-4x8/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A-4x8/cpq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A-4x8/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=32-47   trials=20 new=655360 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=48-63   trials=151522 new=4965072896 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=128-255 trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq clocked rank=0 off=>=256   trials=7 new=229376 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 trials=6213632 new=125552492544 staleA=78055800832 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=<0      trials=1205691 new=1179648 staleA=39506903040 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=0-15    trials=419636 new=1474560 staleA=13749157888 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=16-31   trials=619 new=1081344 staleA=19202048 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=32-47   trials=273696 new=1212416 staleA=8967258112 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=48-63   trials=43384 new=950272 staleA=1420656640 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=64-95   trials=439250 new=2588672 staleA=14390755328 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=96-127  trials=265319 new=8692334592 staleA=1638400 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=128-255 trials=1111353 new=36416815104 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A-4x8/cpq other-warp rank=0 off=>=256   trials=2454684 new=80434855936 staleA=229376 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A-4x8/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A-4x8/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A-4x8/cpq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A-4x8/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A-4x8/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq clocked rank=0 off=32-47   trials=41 new=1343488 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq clocked rank=0 off=48-63   trials=151502 new=4964417536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq clocked rank=0 off=64-95   trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq clocked rank=0 off=96-127  trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq clocked rank=0 off=128-255 trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq clocked rank=0 off=>=256   trials=4 new=131072 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A-4x8/cpq other-warp rank=0 trials=6213632 new=125564026880 staleA=78044266496 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=<0      trials=1207278 new=1376256 staleA=39558709248 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=0-15    trials=417425 new=1343488 staleA=13676838912 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=16-31   trials=697 new=1572864 staleA=21266432 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=32-47   trials=273707 new=1310720 staleA=8967520256 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=48-63   trials=43447 new=1310720 staleA=1422360576 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=64-95   trials=439347 new=3375104 staleA=14393147392 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=96-127  trials=263116 new=8617426944 staleA=4358144 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=128-255 trials=1113706 new=36493918208 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A-4x8/cpq other-warp rank=0 off=>=256   trials=2454909 new=80442392576 staleA=65536 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A-4x8/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq mma-first rank=0 trials=75776 new=0 staleA=0 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq mma-first rank=1 trials=75776 new=0 staleA=0 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq probe-ld rank=0 trials=75776 new=1280 staleA=0 stale1=0 stale2=9698048 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=32-47   trials=69 new=2260992 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=48-63   trials=75686 new=2480078848 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=96-127  trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=128-255 trials=7 new=229376 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=>=256   trials=11 new=360448 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=1 off=32-47   trials=69 new=2260992 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=1 off=48-63   trials=75686 new=2480078848 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=1 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=1 off=96-127  trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=1 off=128-255 trials=7 new=229376 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=1 off=>=256   trials=11 new=360448 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 trials=3106816 new=55605673984 staleA=0 stale1=21674672128 stale2=24523800576 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=<0      trials=1186189 new=3260416 staleA=0 stale1=19431505920 stale2=19434274816 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=0-15    trials=598 new=2588672 staleA=0 stale1=8486912 stale2=8519680 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=16-31   trials=136511 new=2981888 staleA=0 stale1=2234646528 stale2=2235564032 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=32-47   trials=21622 new=355319808 staleA=0 stale1=32768 stale2=353157120 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=48-63   trials=136887 new=2243739648 staleA=0 stale1=0 stale2=2241773568 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=64-95   trials=15426 new=254967808 staleA=0 stale1=0 stale2=250511360 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=96-127  trials=219643 new=7197261824 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=128-255 trials=538214 new=17636196352 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=>=256   trials=851726 new=27909357568 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=1 trials=3106816 new=55605673984 staleA=0 stale1=21674672128 stale2=24523800576 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=1 off=<0      trials=1186189 new=3260416 staleA=0 stale1=19431505920 stale2=19434274816 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=1 off=0-15    trials=598 new=2588672 staleA=0 stale1=8486912 stale2=8519680 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=1 off=16-31   trials=136511 new=2981888 staleA=0 stale1=2234646528 stale2=2235564032 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=1 off=32-47   trials=21622 new=355319808 staleA=0 stale1=32768 stale2=353157120 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=1 off=48-63   trials=136887 new=2243739648 staleA=0 stale1=0 stale2=2241773568 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=1 off=64-95   trials=15426 new=254967808 staleA=0 stale1=0 stale2=250511360 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=1 off=96-127  trials=219643 new=7197261824 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=1 off=128-255 trials=538214 new=17636196352 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=1 off=>=256   trials=851726 new=27909357568 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/B,B+4x8/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq mma-first rank=0 trials=75776 new=0 staleA=0 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq mma-first rank=1 trials=75776 new=0 staleA=0 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq probe-ld rank=0 trials=75776 new=1536 staleA=0 stale1=0 stale2=9697792 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=32-47   trials=50 new=1638400 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=48-63   trials=75715 new=2481029120 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=64-95   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=96-127  trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=>=256   trials=6 new=196608 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq clocked rank=1 off=32-47   trials=50 new=1638400 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq clocked rank=1 off=48-63   trials=75715 new=2481029120 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq clocked rank=1 off=64-95   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq clocked rank=1 off=96-127  trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq clocked rank=1 off=>=256   trials=6 new=196608 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 trials=3106816 new=55599415296 staleA=0 stale1=21676457984 stale2=24528273408 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=<0      trials=1186332 new=4030464 staleA=0 stale1=19433078784 stale2=19436617728 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=0-15    trials=548 new=2228224 staleA=0 stale1=7847936 stale2=7880704 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=16-31   trials=136559 new=2768896 staleA=0 stale1=2235531264 stale2=2236465152 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=32-47   trials=21633 new=355467264 staleA=0 stale1=0 stale2=353402880 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=48-63   trials=136964 new=2245001216 staleA=0 stale1=0 stale2=2243035136 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=64-95   trials=15455 new=255606784 staleA=0 stale1=0 stale2=250822656 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=96-127  trials=219648 new=7197392896 staleA=0 stale1=0 stale2=32768 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=128-255 trials=538119 new=17633083392 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=>=256   trials=851558 new=27903836160 staleA=0 stale1=0 stale2=16384 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=1 trials=3106816 new=55599415296 staleA=0 stale1=21676457984 stale2=24528273408 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=1 off=<0      trials=1186332 new=4030464 staleA=0 stale1=19433078784 stale2=19436617728 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=1 off=0-15    trials=548 new=2228224 staleA=0 stale1=7847936 stale2=7880704 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=1 off=16-31   trials=136559 new=2768896 staleA=0 stale1=2235531264 stale2=2236465152 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=1 off=32-47   trials=21633 new=355467264 staleA=0 stale1=0 stale2=353402880 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=1 off=48-63   trials=136964 new=2245001216 staleA=0 stale1=0 stale2=2243035136 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=1 off=64-95   trials=15455 new=255606784 staleA=0 stale1=0 stale2=250822656 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=1 off=96-127  trials=219648 new=7197392896 staleA=0 stale1=0 stale2=32768 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=1 off=128-255 trials=538119 new=17633083392 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/B,B+4x8/cpq other-warp rank=1 off=>=256   trials=851558 new=27903836160 staleA=0 stale1=0 stale2=16384 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/B,B+4x8/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B,B+4x8/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B,B+4x8/cpq mma-first rank=0 trials=151552 new=0 staleA=0 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf4nvf4.b16/B,B+4x8/cpq probe-ld rank=0 trials=151552 new=13056 staleA=0 stale1=0 stale2=19385600 other=0
+ROW g1/mxf4nvf4.b16/B,B+4x8/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=32-47   trials=40 new=1310720 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=48-63   trials=151496 new=4964220928 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=64-95   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=96-127  trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=128-255 trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq clocked rank=0 off=>=256   trials=8 new=262144 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 trials=6213632 new=115352453120 staleA=0 stale1=39475625984 stale2=48780214272 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=<0      trials=1971156 new=3620864 staleA=0 stale1=32291848192 stale2=32295370752 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=0-15    trials=474 new=999424 staleA=0 stale1=7159808 stale2=7372800 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=16-31   trials=438057 new=1310720 staleA=0 stale1=7176372224 stale2=7176568832 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=32-47   trials=1418 new=23674880 staleA=0 stale1=245760 stale2=22544384 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=48-63   trials=269335 new=4413489152 staleA=0 stale1=0 stale2=4412080128 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=64-95   trials=297062 new=4868161536 staleA=0 stale1=0 stale2=4865966080 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=96-127  trials=34714 new=1137360896 staleA=0 stale1=0 stale2=147456 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=128-255 trials=1451062 new=47548399616 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B,B+4x8/cpq other-warp rank=0 off=>=256   trials=1750354 new=57355436032 staleA=0 stale1=0 stale2=163840 other=0
+ROW g1/mxf4nvf4.b16/B,B+4x8/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B,B+4x8/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B,B+4x8/cpq mma-first rank=0 trials=151552 new=0 staleA=0 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf8f6f4/B,B+4x8/cpq probe-ld rank=0 trials=151552 new=10624 staleA=0 stale1=0 stale2=19388032 other=0
+ROW g1/mxf8f6f4/B,B+4x8/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B,B+4x8/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=32-47   trials=26 new=851968 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=48-63   trials=151520 new=4965007360 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=96-127  trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=128-255 trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq clocked rank=0 off=>=256   trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 trials=6213632 new=115385614336 staleA=0 stale1=39427473408 stale2=48795205632 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=<0      trials=1971109 new=4177920 staleA=0 stale1=32290586624 stale2=32294535168 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=0-15    trials=535 new=1392640 staleA=0 stale1=7897088 stale2=8241152 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=16-31   trials=435150 new=1425408 staleA=0 stale1=7128645632 stale2=7128924160 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=32-47   trials=1826 new=30490624 staleA=0 stale1=278528 stale2=29065216 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=48-63   trials=269630 new=4418240512 staleA=0 stale1=0 stale2=4416995328 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=64-95   trials=300188 new=4919312384 staleA=0 stale1=32768 stale2=4917215232 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=96-127  trials=34298 new=1123762176 staleA=0 stale1=0 stale2=114688 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=128-255 trials=1450931 new=47544107008 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B,B+4x8/cpq other-warp rank=0 off=>=256   trials=1749965 new=57342705664 staleA=0 stale1=32768 stale2=114688 other=0
+ROW g1/mxf8f6f4/B,B+4x8/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/cpq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/cpq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/cpq mma-first rank=0 trials=75776 new=0 staleA=0 stale1=2483027968 stale2=2483027968 other=0
+ROW g2/f16-tmemA/a,a+4/cpq mma-first rank=1 trials=75776 new=0 staleA=0 stale1=2483027968 stale2=2483027968 other=0
+ROW g2/f16-tmemA/a,a+4/cpq probe-ld rank=0 trials=75776 new=896 staleA=0 stale1=0 stale2=9698432 other=0
+ROW g2/f16-tmemA/a,a+4/cpq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/f16-tmemA/a,a+4/cpq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/cpq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/cpq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq clocked rank=0 off=32-47   trials=66 new=2162688 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq clocked rank=0 off=48-63   trials=75703 new=2480635904 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq clocked rank=0 off=96-127  trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq clocked rank=0 off=128-255 trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq clocked rank=0 off=>=256   trials=5 new=163840 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/cpq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq clocked rank=1 off=32-47   trials=66 new=2162688 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq clocked rank=1 off=48-63   trials=75703 new=2480635904 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq clocked rank=1 off=96-127  trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq clocked rank=1 off=128-255 trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq clocked rank=1 off=>=256   trials=5 new=163840 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/cpq other-warp rank=0 trials=3106816 new=72835497984 staleA=0 stale1=16607248384 stale2=28968648704 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=0 off=<0      trials=505835 new=163840 staleA=0 stale1=16566681600 stale2=16575037440 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=0 off=0-15    trials=401 new=1769472 staleA=0 stale1=11206656 stale2=11370496 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=0 off=16-31   trials=990 new=1736704 staleA=0 stale1=28704768 stale2=30703616 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=0 off=32-47   trials=157401 new=2588672 staleA=0 stale1=655360 stale2=5155127296 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=0 off=48-63   trials=1357 new=2818048 staleA=0 stale1=0 stale2=41648128 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=0 off=64-95   trials=218618 new=9732096 staleA=0 stale1=0 stale2=7153942528 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=0 off=96-127  trials=151686 new=4969725952 staleA=0 stale1=0 stale2=720896 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=0 off=128-255 trials=538649 new=17650450432 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=0 off=>=256   trials=1531879 new=50196512768 staleA=0 stale1=0 stale2=98304 other=0
+ROW g2/f16-tmemA/a,a+4/cpq other-warp rank=1 trials=3106816 new=72835497984 staleA=0 stale1=16607248384 stale2=28968648704 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=1 off=<0      trials=505835 new=163840 staleA=0 stale1=16566681600 stale2=16575037440 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=1 off=0-15    trials=401 new=1769472 staleA=0 stale1=11206656 stale2=11370496 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=1 off=16-31   trials=990 new=1736704 staleA=0 stale1=28704768 stale2=30703616 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=1 off=32-47   trials=157401 new=2588672 staleA=0 stale1=655360 stale2=5155127296 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=1 off=48-63   trials=1357 new=2818048 staleA=0 stale1=0 stale2=41648128 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=1 off=64-95   trials=218618 new=9732096 staleA=0 stale1=0 stale2=7153942528 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=1 off=96-127  trials=151686 new=4969725952 staleA=0 stale1=0 stale2=720896 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=1 off=128-255 trials=538649 new=17650450432 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/cpq other-warp rank=1 off=>=256   trials=1531879 new=50196512768 staleA=0 stale1=0 stale2=98304 other=0
+ROW g2/f16-tmemA/a,a+4/cpq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/cpq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/f16-tmemA/a,a+4/cpq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/f16-tmemA/a,a+4/cpq mma-first rank=0 trials=151552 new=0 staleA=0 stale1=4966055936 stale2=4966055936 other=0
+ROW g1/f16-tmemA/a,a+4/cpq probe-ld rank=0 trials=151552 new=16640 staleA=0 stale1=0 stale2=19382016 other=0
+ROW g1/f16-tmemA/a,a+4/cpq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/f16-tmemA/a,a+4/cpq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/cpq clocked rank=0 off=32-47   trials=31 new=1015808 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/cpq clocked rank=0 off=48-63   trials=151517 new=4964909056 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/cpq clocked rank=0 off=>=256   trials=4 new=131072 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/f16-tmemA/a,a+4/cpq other-warp rank=0 trials=6213632 new=104327774208 staleA=0 stale1=79434121216 stale2=99280519168 other=0
+BIN g1/f16-tmemA/a,a+4/cpq other-warp rank=0 off=<0      trials=1969854 new=229376 staleA=0 stale1=64543850496 stale2=64547946496 other=0
+BIN g1/f16-tmemA/a,a+4/cpq other-warp rank=0 off=0-15    trials=453135 new=983040 staleA=0 stale1=14846885888 stale2=14847344640 other=0
+BIN g1/f16-tmemA/a,a+4/cpq other-warp rank=0 off=16-31   trials=1374 new=1507328 staleA=0 stale1=43122688 stale2=43515904 other=0
+BIN g1/f16-tmemA/a,a+4/cpq other-warp rank=0 off=32-47   trials=214 new=1572864 staleA=0 stale1=229376 stale2=5439488 other=0
+BIN g1/f16-tmemA/a,a+4/cpq other-warp rank=0 off=48-63   trials=302369 new=1343488 staleA=0 stale1=0 stale2=9906683904 other=0
+BIN g1/f16-tmemA/a,a+4/cpq other-warp rank=0 off=64-95   trials=303095 new=2818048 staleA=0 stale1=0 stale2=9928998912 other=0
+BIN g1/f16-tmemA/a,a+4/cpq other-warp rank=0 off=96-127  trials=2036 new=66355200 staleA=0 stale1=0 stale2=360448 other=0
+BIN g1/f16-tmemA/a,a+4/cpq other-warp rank=0 off=128-255 trials=1513935 new=49608622080 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/cpq other-warp rank=0 off=>=256   trials=1667620 new=54644342784 staleA=0 stale1=32768 stale2=229376 other=0
+ROW g1/f16-tmemA/a,a+4/cpq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/mmaq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/mmaq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/mmaq probe-ld rank=0 trials=151552 new=19398656 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/mmaq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/mmaq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq clocked rank=0 off=32-47   trials=46 new=1507328 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq clocked rank=0 off=48-63   trials=151500 new=4964352000 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq clocked rank=0 off=>=256   trials=6 new=196608 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 trials=6213632 new=119324934144 staleA=54506323968 stale1=39653146624 stale2=44630212608 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=<0      trials=1966650 new=8273920 staleA=54506323968 stale1=32213499904 stale2=32221413376 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=0-15    trials=1957 new=1441792 staleA=0 stale1=31277056 stale2=31408128 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=16-31   trials=452220 new=1802240 staleA=0 stale1=7408254976 stale2=7408287744 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=32-47   trials=1161 new=19890176 staleA=0 stale1=0 stale2=18153472 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=48-63   trials=4183 new=69419008 staleA=0 stale1=0 stale2=67649536 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=64-95   trials=300309 new=4957372416 staleA=0 stale1=0 stale2=4883152896 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=96-127  trials=303127 new=9932865536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=128-255 trials=1212902 new=39744372736 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=>=256   trials=1971123 new=64589496320 staleA=0 stale1=114688 stale2=147456 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/mmaq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B,B+4/mmaq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B,B+4/mmaq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf8f6f4/A,B,B+4/mmaq probe-ld rank=0 trials=151552 new=19398656 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B,B+4/mmaq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B,B+4/mmaq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq clocked rank=0 off=32-47   trials=37 new=1212416 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq clocked rank=0 off=48-63   trials=151511 new=4964712448 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq clocked rank=0 off=>=256   trials=4 new=131072 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 trials=6213632 new=119318102016 staleA=54514286592 stale1=39656816640 stale2=44633374720 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=<0      trials=1966810 new=7929856 staleA=54514286592 stale1=32216399872 stale2=32224100352 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=0-15    trials=1894 new=1146880 staleA=0 stale1=30457856 stale2=30457856 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=16-31   trials=452310 new=1441792 staleA=0 stale1=7409909760 stale2=7409942528 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=32-47   trials=1097 new=18972672 staleA=0 stale1=0 stale2=16973824 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=48-63   trials=4385 new=72810496 staleA=0 stale1=0 stale2=70877184 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=64-95   trials=300081 new=4952129536 staleA=0 stale1=0 stale2=4880924672 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=96-127  trials=303167 new=9934176256 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=128-255 trials=1212943 new=39745716224 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=>=256   trials=1970945 new=64583778304 staleA=0 stale1=49152 stale2=98304 other=0
+ROW g1/mxf8f6f4/A,B,B+4/mmaq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/mmaq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/mmaq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/mmaq probe-ld rank=0 trials=151552 new=19398656 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/mmaq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/mmaq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq clocked rank=0 off=32-47   trials=42 new=1376256 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq clocked rank=0 off=48-63   trials=151510 new=4964679680 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/mmaq other-warp rank=0 trials=6213632 new=119316004864 staleA=54524444672 stale1=44633833472 stale2=39658455040 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq other-warp rank=0 off=<0      trials=1967144 new=6701056 staleA=54524444672 stale1=32229556224 stale2=32223117312 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq other-warp rank=0 off=0-15    trials=393956 new=1212416 staleA=0 stale1=6454034432 stale2=6453903360 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq other-warp rank=0 off=16-31   trials=59962 new=1933312 staleA=0 stale1=981499904 stale2=981401600 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq other-warp rank=0 off=32-47   trials=1277 new=21676032 staleA=0 stale1=20168704 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq other-warp rank=0 off=48-63   trials=302027 new=4949311488 staleA=0 stale1=4947509248 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq other-warp rank=0 off=64-95   trials=2760 new=89440256 staleA=0 stale1=999424 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq other-warp rank=0 off=96-127  trials=302774 new=9921298432 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq other-warp rank=0 off=128-255 trials=1485501 new=48676896768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B+4,B/mmaq other-warp rank=0 off=>=256   trials=1698231 new=55647535104 staleA=0 stale1=65536 stale2=32768 other=0
+ROW g1/mxf4nvf4.b16/A,B+4,B/mmaq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/mmaq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/mmaq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf8f6f4/A,B+4,B/mmaq probe-ld rank=0 trials=151552 new=19398656 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/mmaq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/mmaq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq clocked rank=0 off=32-47   trials=42 new=1376256 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq clocked rank=0 off=48-63   trials=151507 new=4964581376 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq clocked rank=0 off=>=256   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/mmaq other-warp rank=0 trials=6213632 new=119325278208 staleA=54518939648 stale1=44628852736 stale2=39654162432 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq other-warp rank=0 off=<0      trials=1966940 new=6750208 staleA=54518939648 stale1=32226295808 stale2=32219643904 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq other-warp rank=0 off=0-15    trials=394478 new=1589248 staleA=0 stale1=6462390272 stale2=6462275584 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq other-warp rank=0 off=16-31   trials=59400 new=1900544 staleA=0 stale1=972292096 stale2=972226560 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq other-warp rank=0 off=32-47   trials=1270 new=21512192 staleA=0 stale1=20086784 stale2=16384 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq other-warp rank=0 off=48-63   trials=301985 new=4948656128 staleA=0 stale1=4946788352 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq other-warp rank=0 off=64-95   trials=2784 new=90275840 staleA=0 stale1=950272 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq other-warp rank=0 off=96-127  trials=302786 new=9921691648 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq other-warp rank=0 off=128-255 trials=1485460 new=48675553280 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/A,B+4,B/mmaq other-warp rank=0 off=>=256   trials=1698529 new=55657349120 staleA=0 stale1=49152 stale2=0 other=0
+ROW g1/mxf8f6f4/A,B+4,B/mmaq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B+4/mmaq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B+4/mmaq mma-first rank=0 trials=151552 new=2483027968 staleA=0 stale1=0 stale2=2483027968 other=0
+ROW g1/mxf4nvf4.b16/B+4/mmaq probe-ld rank=0 trials=151552 new=0 staleA=0 stale1=0 stale2=19398656 other=0
+ROW g1/mxf4nvf4.b16/B+4/mmaq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B+4/mmaq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq clocked rank=0 off=48-63   trials=151539 new=4965629952 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq clocked rank=0 off=96-127  trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq clocked rank=0 off=128-255 trials=5 new=163840 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq clocked rank=0 off=>=256   trials=7 new=229376 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/B+4/mmaq other-warp rank=0 trials=6213632 new=176315465728 staleA=0 stale1=0 stale2=27292827648 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq other-warp rank=0 off=<0      trials=908581 new=14886338560 staleA=0 stale1=0 stale2=14886043648 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq other-warp rank=0 off=0-15    trials=300778 new=4928618496 staleA=0 stale1=0 stale2=4927275008 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq other-warp rank=0 off=16-31   trials=2200 new=36667392 staleA=0 stale1=0 stale2=35422208 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq other-warp rank=0 off=32-47   trials=1988 new=33013760 staleA=0 stale1=0 stale2=32129024 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq other-warp rank=0 off=48-63   trials=452154 new=7408762880 staleA=0 stale1=0 stale2=7407419392 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq other-warp rank=0 off=64-95   trials=302978 new=9923510272 staleA=0 stale1=0 stale2=4472832 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq other-warp rank=0 off=96-127  trials=1313 new=43024384 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq other-warp rank=0 off=128-255 trials=1513797 new=49604100096 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/B+4/mmaq other-warp rank=0 off=>=256   trials=2729843 new=89451429888 staleA=0 stale1=0 stale2=65536 other=0
+ROW g1/mxf4nvf4.b16/B+4/mmaq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B+4/mmaq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B+4/mmaq mma-first rank=0 trials=151552 new=2483027968 staleA=0 stale1=0 stale2=2483027968 other=0
+ROW g1/mxf8f6f4/B+4/mmaq probe-ld rank=0 trials=151552 new=0 staleA=0 stale1=0 stale2=19398656 other=0
+ROW g1/mxf8f6f4/B+4/mmaq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B+4/mmaq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/mmaq clocked rank=0 off=48-63   trials=151538 new=4965597184 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/mmaq clocked rank=0 off=64-95   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/mmaq clocked rank=0 off=96-127  trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/mmaq clocked rank=0 off=>=256   trials=9 new=294912 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf8f6f4/B+4/mmaq other-warp rank=0 trials=6213632 new=176314662912 staleA=0 stale1=0 stale2=27293630464 other=0
+BIN g1/mxf8f6f4/B+4/mmaq other-warp rank=0 off=<0      trials=908570 new=14886158336 staleA=0 stale1=0 stale2=14885863424 other=0
+BIN g1/mxf8f6f4/B+4/mmaq other-warp rank=0 off=0-15    trials=300811 new=4928831488 staleA=0 stale1=0 stale2=4928143360 other=0
+BIN g1/mxf8f6f4/B+4/mmaq other-warp rank=0 off=16-31   trials=2176 new=36405248 staleA=0 stale1=0 stale2=34897920 other=0
+BIN g1/mxf8f6f4/B+4/mmaq other-warp rank=0 off=32-47   trials=1986 new=32915456 staleA=0 stale1=0 stale2=32161792 other=0
+BIN g1/mxf8f6f4/B+4/mmaq other-warp rank=0 off=48-63   trials=452168 new=7409025024 staleA=0 stale1=0 stale2=7407616000 other=0
+BIN g1/mxf8f6f4/B+4/mmaq other-warp rank=0 off=64-95   trials=302984 new=9923297280 staleA=0 stale1=0 stale2=4882432 other=0
+BIN g1/mxf8f6f4/B+4/mmaq other-warp rank=0 off=96-127  trials=1338 new=43843584 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/mmaq other-warp rank=0 off=128-255 trials=1513752 new=49602625536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf8f6f4/B+4/mmaq other-warp rank=0 off=>=256   trials=2729847 new=89451560960 staleA=0 stale1=0 stale2=65536 other=0
+ROW g1/mxf8f6f4/B+4/mmaq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq mma-first rank=0 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq mma-first rank=1 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq probe-ld rank=0 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq clocked rank=0 off=32-47   trials=75773 new=2482929664 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq clocked rank=0 off=>=256   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq clocked rank=1 off=32-47   trials=75773 new=2482929664 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq clocked rank=1 off=>=256   trials=3 new=98304 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 trials=3106816 new=72158658560 staleA=19712180224 stale1=13574635520 stale2=16070852608 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=<0      trials=980910 new=2496970752 staleA=19712180224 stale1=13574635520 stale2=16070852608 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=0-15    trials=204933 new=6715244544 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=16-31   trials=22330 new=731709440 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=32-47   trials=1522 new=49872896 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=48-63   trials=150162 new=4920508416 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=64-95   trials=151496 new=4964220928 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=96-127  trials=205450 new=6732185600 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=128-255 trials=552254 new=18096259072 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=0 off=>=256   trials=837759 new=27451686912 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=1 trials=3106816 new=72158658560 staleA=19712180224 stale1=13574635520 stale2=16070852608 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=1 off=<0      trials=980910 new=2496970752 staleA=19712180224 stale1=13574635520 stale2=16070852608 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=1 off=0-15    trials=204933 new=6715244544 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=1 off=16-31   trials=22330 new=731709440 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=1 off=32-47   trials=1522 new=49872896 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=1 off=48-63   trials=150162 new=4920508416 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=1 off=64-95   trials=151496 new=4964220928 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=1 off=96-127  trials=205450 new=6732185600 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=1 off=128-255 trials=552254 new=18096259072 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/mmaq other-warp rank=1 off=>=256   trials=837759 new=27451686912 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/mmaq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq mma-first rank=0 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq mma-first rank=1 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq probe-ld rank=0 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq clocked rank=0 off=32-47   trials=75773 new=2482929664 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq clocked rank=0 off=48-63   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq clocked rank=0 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq clocked rank=0 off=>=256   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq clocked rank=1 off=32-47   trials=75773 new=2482929664 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq clocked rank=1 off=48-63   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq clocked rank=1 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq clocked rank=1 off=>=256   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 trials=3106816 new=72157249536 staleA=19712507904 stale1=13575487488 stale2=16071409664 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=<0      trials=980943 new=2496643072 staleA=19712507904 stale1=13575487488 stale2=16071409664 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=0-15    trials=204909 new=6714458112 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=16-31   trials=22340 new=732037120 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=32-47   trials=1441 new=47218688 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=48-63   trials=150310 new=4925358080 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=64-95   trials=151423 new=4961828864 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=96-127  trials=205516 new=6734348288 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=128-255 trials=551828 new=18082299904 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=0 off=>=256   trials=838106 new=27463057408 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=1 trials=3106816 new=72157249536 staleA=19712507904 stale1=13575487488 stale2=16071409664 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=1 off=<0      trials=980943 new=2496643072 staleA=19712507904 stale1=13575487488 stale2=16071409664 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=1 off=0-15    trials=204909 new=6714458112 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=1 off=16-31   trials=22340 new=732037120 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=1 off=32-47   trials=1441 new=47218688 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=1 off=48-63   trials=150310 new=4925358080 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=1 off=64-95   trials=151423 new=4961828864 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=1 off=96-127  trials=205516 new=6734348288 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=1 off=128-255 trials=551828 new=18082299904 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf8f6f4/A,B,B+4/mmaq other-warp rank=1 off=>=256   trials=838106 new=27463057408 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf8f6f4/A,B,B+4/mmaq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq mma-first rank=0 trials=75776 new=0 staleA=0 stale1=2483027968 stale2=2483027968 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq mma-first rank=1 trials=75776 new=0 staleA=0 stale1=2483027968 stale2=2483027968 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq probe-ld rank=0 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq clocked rank=0 off=32-47   trials=75770 new=2482831360 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq clocked rank=0 off=48-63   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq clocked rank=0 off=128-255 trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq clocked rank=0 off=>=256   trials=4 new=131072 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq clocked rank=1 off=32-47   trials=75770 new=2482831360 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq clocked rank=1 off=48-63   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq clocked rank=1 off=128-255 trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq clocked rank=1 off=>=256   trials=4 new=131072 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq other-warp rank=0 trials=3106816 new=74577641472 staleA=0 stale1=19778174976 stale2=27226505216 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=<0      trials=833657 new=90767360 staleA=0 stale1=19778174976 stale2=27226505216 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=0-15    trials=148038 new=4850909184 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=16-31   trials=1221 new=40009728 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=32-47   trials=226018 new=7406157824 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=48-63   trials=512 new=16777216 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=64-95   trials=151277 new=4957044736 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=96-127  trials=151588 new=4967235584 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=128-255 trials=606790 new=19883294720 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=>=256   trials=987715 new=32365445120 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq other-warp rank=1 trials=3106816 new=74577641472 staleA=0 stale1=19778174976 stale2=27226505216 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=1 off=<0      trials=833657 new=90767360 staleA=0 stale1=19778174976 stale2=27226505216 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=1 off=0-15    trials=148038 new=4850909184 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=1 off=16-31   trials=1221 new=40009728 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=1 off=32-47   trials=226018 new=7406157824 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=1 off=48-63   trials=512 new=16777216 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=1 off=64-95   trials=151277 new=4957044736 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=1 off=96-127  trials=151588 new=4967235584 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=1 off=128-255 trials=606790 new=19883294720 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/f16-tmemA/a,a+4/mmaq other-warp rank=1 off=>=256   trials=987715 new=32365445120 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/f16-tmemA/a,a+4/mmaq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/f16-tmemA/a,a+4/mmaq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/f16-tmemA/a,a+4/mmaq mma-first rank=0 trials=151552 new=0 staleA=0 stale1=4966055936 stale2=4966055936 other=0
+ROW g1/f16-tmemA/a,a+4/mmaq probe-ld rank=0 trials=151552 new=19398656 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/f16-tmemA/a,a+4/mmaq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/f16-tmemA/a,a+4/mmaq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq clocked rank=0 off=32-47   trials=151551 new=4966023168 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq clocked rank=0 off=>=256   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/f16-tmemA/a,a+4/mmaq other-warp rank=0 trials=6213632 new=149071953920 staleA=0 stale1=39609466880 stale2=54536339456 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=<0      trials=1664430 new=3801088 staleA=0 stale1=39609401344 stale2=54536241152 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=0-15    trials=18732 new=613810176 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=16-31   trials=284522 new=9323184128 staleA=0 stale1=32768 stale2=32768 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=32-47   trials=1158 new=37945344 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=48-63   trials=449100 new=14716108800 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=64-95   trials=10702 new=350617600 staleA=0 stale1=32768 stale2=65536 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=96-127  trials=298378 new=9777250304 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=128-255 trials=1470800 new=48195174400 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/f16-tmemA/a,a+4/mmaq other-warp rank=0 off=>=256   trials=2015810 new=66054062080 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/f16-tmemA/a,a+4/mmaq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq waited rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq waited rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq mma-first rank=0 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq mma-first rank=1 trials=75776 new=0 staleA=2483027968 stale1=1241513984 stale2=1241513984 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq probe-ld rank=0 trials=75776 new=9699328 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq probe-ld rank=1 trials=75776 new=0 staleA=0 stale1=0 stale2=9699328 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq at-once rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq at-once rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 off=32-47   trials=75771 new=2482864128 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 off=128-255 trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 off=>=256   trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq clocked rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq clocked rank=1 off=32-47   trials=75771 new=2482864128 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq clocked rank=1 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq clocked rank=1 off=128-255 trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq clocked rank=1 off=>=256   trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 trials=3106816 new=101802098688 staleA=0 stale1=868352 stale2=1179648 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=<0      trials=74 new=376832 staleA=0 stale1=868352 stale2=1179648 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=0-15    trials=9 new=294912 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=32-47   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=64-95   trials=17 new=557056 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=96-127  trials=181 new=5931008 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=128-255 trials=604683 new=19814252544 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=>=256   trials=2501851 new=81980653568 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=1 trials=3106816 new=101802098688 staleA=0 stale1=868352 stale2=1179648 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=1 off=<0      trials=74 new=376832 staleA=0 stale1=868352 stale2=1179648 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=1 off=0-15    trials=9 new=294912 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=1 off=32-47   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=1 off=64-95   trials=17 new=557056 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=1 off=96-127  trials=181 new=5931008 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=1 off=128-255 trials=604683 new=19814252544 staleA=0 stale1=0 stale2=0 other=0
+BIN g2/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=1 off=>=256   trials=2501851 new=81980653568 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq at-once-again rank=0 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g2/mxf4nvf4.b16/A,B,B+4/noq at-once-again rank=1 trials=75776 new=2483027968 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/noq waited rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/noq mma-first rank=0 trials=151552 new=0 staleA=4966055936 stale1=2483027968 stale2=2483027968 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/noq probe-ld rank=0 trials=151552 new=19398656 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/noq at-once rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 off=32-47   trials=151534 new=4965466112 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 off=48-63   trials=4 new=131072 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 off=64-95   trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 off=128-255 trials=2 new=65536 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq clocked rank=0 off=>=256   trials=11 new=360448 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 trials=6213632 new=203608276992 staleA=0 stale1=0 stale2=16384 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=<0      trials=1 new=16384 staleA=0 stale1=0 stale2=16384 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=0-15    trials=1 new=32768 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=64-95   trials=78 new=2555904 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=96-127  trials=158 new=5177344 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=128-255 trials=909179 new=29791977472 staleA=0 stale1=0 stale2=0 other=0
+BIN g1/mxf4nvf4.b16/A,B,B+4/noq other-warp rank=0 off=>=256   trials=5304215 new=173808517120 staleA=0 stale1=0 stale2=0 other=0
+ROW g1/mxf4nvf4.b16/A,B,B+4/noq at-once-again rank=0 trials=151552 new=4966055936 staleA=0 stale1=0 stale2=0 other=0
+DONE
+exit 0

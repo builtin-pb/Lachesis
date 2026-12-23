@@ -83,6 +83,6 @@ theorem Move.before_pv (h : Move f G t i e b j op row col) (he : G.obj e = false
     | rescaleSt => exact h.releaseRescale H (.inr rfl) he hand.sent
     | _ => cases hy
   obtain ⟨r,hlt,hr⟩ := hr
-  exact hu.take H ha.point (ha.issue.elim fun _ hi => Exec.tcgen05_of_asyncOp hi.2) hp (hr.forward H hand hlt)
+  exact hu.take H ha.point (Exec.tcgen05_of_asyncOp ha.issue.2) hp (hr.forward H hand hlt)
 
 end Lachesis.FA4.Matrix

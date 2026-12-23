@@ -74,8 +74,7 @@ theorem responses (L : Ledger m ℓ v base issued) (block : Blocks s d ℓ v fin
   constructor
   · have path := P.release he adm onto hn H limit prior wait rfl ev (Nat.lt_succ_self _)
       (by rw [Exec.tcgen05,ev])
-    exact P.forward (by intro e; cases (e ▸ P.write : G.ev y = _).symm.trans ev) (by simp [Exec.proxy,ev])
-      (fun same => .inl (same.trans (by rw [Exec.proxy,ev]))) ⟨_,.single path,.refl⟩
+    exact P.forward he (by intro e; cases (e ▸ P.write : G.ev y = _).symm.trans ev) (.inl (by rw [Exec.proxy,ev])) path
   intro e p wr ni hit mem ne
   rw [← offset] at mem
   obtain ⟨u,i,hi,act,nm⟩ := L.writer j he hn wr ni hit mem

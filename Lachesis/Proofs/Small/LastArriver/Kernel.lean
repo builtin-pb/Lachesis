@@ -144,7 +144,7 @@ def fa : StepOut Loc := ⟨[[.fence (.thread .acqRel .gpu)]], []⟩
 def fq : StepOut Loc := ⟨[[.fence (.thread .acquire .gpu)]], []⟩
 /-- The atom's record: its bytes and the value it read. -/
 def atm (la : List Loc) (u : Val) : StepOut Loc :=
-  ⟨[[.acc ⟨la, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u⟩]], []⟩
+  ⟨[[.acc ⟨la, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u⟩]], []⟩
 
 /-- Lines 0–6: the guard, the parameters' loads. -/
 def pre (w0 w1 w2 w3 : Val) : List (StepOut Loc) := [e, e, e, ldx p0 w0, ldx p1 w1, ldx p2 w2, ldx p3 w3]
@@ -368,7 +368,7 @@ theorem bytes_p3 : env.bytes (.sp .param) 8 8 (2 ^ 18 * 4) = some p3 :=
 /-- The annotation's lemmas for `kstep`. -/
 macro "lstep" hcode:term:max hpc:term:max hv:term:max : tactic => `(tactic|
   kstep $hcode $hpc $hv [KAnn, ann, Par, Regs, Arr, TState.adv, TState.set, TState.num, TState.val, e, ldx, stw, ex,
-    fa, fq, atm, AtomUpd.of, body, sregs, pre, mid])
+    fa, fq, atm, AtomOp.arity, AluOp.arity, body, sregs, pre, mid])
 
 set_option maxHeartbeats 1000000 in
 /-- Line 18, `setp.ne.s32 %p2, %r3, %r5`: the comparison with `%nctaid.x - 1` (`last`). -/

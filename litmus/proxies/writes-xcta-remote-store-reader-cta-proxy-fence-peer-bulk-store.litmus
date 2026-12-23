@@ -6,7 +6,7 @@ note Outcome: dst word 0 holds the old 2, so the completed bulk store read the t
 note Expectation unseen, though PTX's text forbids the outcome under both readings of its proxy-fence rule (program clean, below): the suite keeps forbidden files for orders the central kernels need, and the record never saw the outcome while its calibrations fired; its unfenced row also gave 0, so it cannot tell whether the fence counts.
 expect unseen
 program clean
-note Program clean (PTX): the reader's fence.proxy.async.shared::cta, in the bulk read's thread and on its own CTA's tile, lies on the base causality path from the store through the release arrive and the acquiring wait to the bulk read (S:7343-7354, the alias rule read for fence.proxy.async, S:20837-20839), and a proxy fence's effect composes with that synchronization (S:27092-27096). A proposed rule also counts it (the fence is in the CTA whose async proxy the crossing meets).
+note Program clean (PTX): the reader's fence.proxy.async.shared::cta, in the bulk read's thread and on its own CTA's tile, lies on the base causality path from the store through the release arrive and the acquiring wait to the bulk read (S:7343-7354, the alias rule read for fence.proxy.async, S:20837-20839), and a proxy fence's effect composes with that synchronization (S:27092-27096). NVIDIA's formal model counts it too (the fence is in the CTA of the non-generic access, ISCA 2022, 5.4).
 grid 2
 cluster 2
 decl .global .align 16 .u32 dst[4] = {7, 7, 7, 7};

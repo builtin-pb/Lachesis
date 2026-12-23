@@ -1,7 +1,7 @@
 name A quiet weak poll whose successful exit would preclude the later trap
 records PTX S:7474-7533, S:46393-46405. Related T879 (sass_only_inf_spin), hardware/index/dependencies.md:11
 status CO only. ptxas 12.9, 13.0–13.3 for sm_80, sm_90a, sm_100a and sm_103a deleted the poll in this spelling. It kept the loop with ld.relaxed.gpu.global.u32. No GPU run.
-note The word z is never written. A returning poll needs x zero, so it cannot reach the trap. With the poll removed this is a two-CTA load buffering test. The unconditional publication to y is before the trap. No issue past a trap would be needed. A nonreturning poll holds the strong store under D-QL. The program contains no release or acquire.
+note The word z is never written. A returning poll needs x zero, so it cannot reach the trap. With the poll removed this is a two-CTA load buffering test. The unconditional publication to y is before the trap. No issue past a trap would be needed. A nonreturning poll holds the strong store under D-TIME. The program contains no release or acquire.
 note Both bodies under a branch on %ctaid.x in one .entry, one thread per CTA, .version 8.8. On sm_90a, sm_100a and sm_103a the cubin is byte-identical to deleting L through bra L. On sm_80 the setup of the addresses differs. Tests/Poll.lean proves Safe on the body as written and an ordinary failure after deletion. This is not a hardware observation of a trap.
 expect unseen
 grid 2

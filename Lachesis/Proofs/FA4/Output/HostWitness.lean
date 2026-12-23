@@ -1,3 +1,4 @@
+import Front.Litmus
 import Proofs.FA4.Shape
 import Proofs.FA4.Output.Maxima
 

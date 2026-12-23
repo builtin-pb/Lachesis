@@ -59,7 +59,7 @@ private theorem locate_owner {a n b : Nat} {w : Win}
 /-- The decoded entry uses ordinary loads and stores, register operations,
 control flow, warp rendezvous and a CTA barrier. -/
 private def direct : Instr Reg → Bool
-  | .ld .. | .st .. | .alu .. | .havoc .. | .approx .. | .unpack ..
+  | .ld .. | .st .. | .alu .. | .approx .. | .unpack ..
   | .bra .. | .bar .. | .shfl .. | .redux .. | .elect .. | .exit => true
   | _ => false
 

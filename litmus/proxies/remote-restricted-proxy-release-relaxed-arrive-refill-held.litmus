@@ -1,7 +1,7 @@
 name Reader's restricted proxy release fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster before a relaxed remote arrive, the refiller's relaxed cluster wait loop and restricted proxy acquire, then a bulk refill: the refill never overtakes the read (PTX's CLC hand-back pair)
 records T815 (the restricted proxy release arm); hardware/index/proxies-remote.md:10 (PTX S:27046-27054, S:27104-27106, S:30440-30470)
 status HW0 cal., delay? · B (T815: 0 overtaken of 2.73G words on B300 for the shared::cta restricted proxy release, 8.66-8.69% unfenced)
-note Placement kept from litmus/proxies/remote-restricted-thread-release-relaxed-arrive-refill-held, with the reader's thread fence replaced by PTX's restricted proxy release: the release covers the read (.shared::cta of its CTA, Exec.Restricts) and synchronizes with the refiller's restricted proxy acquire through the relaxed cluster-scope arrive and wait loop, so the pair orders the generic read before the async refill (Exec.ProxyCovers' second arm).
+note Placement kept from litmus/proxies/remote-restricted-thread-release-relaxed-arrive-refill-held, with the reader's thread fence replaced by PTX's restricted proxy release: the release covers the read (.shared::cta of its CTA, Exec.Restricts) and synchronizes with the refiller's restricted proxy acquire through the relaxed cluster-scope arrive and wait loop, so the pair orders the generic read before the async refill (Exec.ProxyFence).
 expect forbidden
 program clean
 grid 2

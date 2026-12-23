@@ -1,7 +1,7 @@
 name Signed 64-bit extraction at position 256 admits the replicated sign
 records T1478 (gen-g2.tar.zst, g2/in/bfe.s64.bin row 959; run-r2.tar.zst, r2/<toolchain>/res/bfe.s64.out row 959, zero-based); T1110
 status HW+ · B (T1478, ptxas 12.9–13.3 and the driver JIT gave all ones)
-note The full position is beyond bit 63, so the result is the replicated sign. Low-byte masking would extract eight bits starting at bit zero and give 0xfffffffffffffffe (S:10518–10538). The position is outside PTX's range (S:10504–10505); D-BITFIELD admits the recorded result.
+note The full position is beyond bit 63, so the result is the replicated sign. Low-byte masking would extract eight bits starting at bit zero and give 0xfffffffffffffffe (S:10518–10538). The position is outside PTX's range (S:10504–10505); D-FL admits the recorded result.
 note Simplification: the record loaded the operands from global memory. Moves supply the same operands in registers.
 expect allowed
 decl .global .u64 out;

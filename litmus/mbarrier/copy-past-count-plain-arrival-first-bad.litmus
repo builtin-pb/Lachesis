@@ -1,0 +1,14 @@
+name A 32-byte copy may land on a count of 16 after the last arrival and before the other 16 bytes are announced: the phase can end in the middle of the copy
+records T1318, T1770 (row control, the same counts)
+status HW+ · B (T1318, T1770: row control)
+note Twin of copy-past-count-plain-arrival-last-clean, its last two updates exchanged and its wait left out, as the copy's own update is the fault; T1318's shape once both have arrived.
+expect bad
+decl .global .align 16 .u32 src[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+local .shared .align 16 .u32 dst[8];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dst], [src], 32, [bar];
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;

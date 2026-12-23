@@ -1,0 +1,266 @@
+13.3.73 SUM load1-u8: 0 of 324 rows differ; credit exact in 324 of 324; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+13.3.73 VERDICT load1-u8 PASS
+13.3.73 SUM store1-u8: 0 of 216 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+13.3.73 SUM store1-u8: a store that keeps every byte past the tensor's edge refuted in 48 of 48 rows that separate it
+13.3.73 VERDICT store1-u8 PASS
+13.3.73 SUM load2-u8: 0 of 540 rows differ; credit exact in 540 of 540; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+13.3.73 VERDICT load2-u8 PASS
+13.3.73 SUM store2-u8: 0 of 360 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+13.3.73 SUM store2-u8: a store that keeps every byte past the tensor's edge refuted in 80 of 80 rows that separate it
+13.3.73 VERDICT store2-u8 PASS
+13.3.73 SUM load1-u4: 0 of 324 rows differ; credit exact in 324 of 324; coordinate-counts-bytes refuted in 210 of 210 rows that separate it
+13.3.73 VERDICT load1-u4 PASS
+13.3.73 SUM store1-u4: 0 of 216 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 144 of 144 rows that separate it
+13.3.73 SUM store1-u4: a store that keeps every byte past the tensor's edge refuted in 48 of 48 rows that separate it
+13.3.73 VERDICT store1-u4 PASS
+13.3.73 SUM load2-u4: 0 of 540 rows differ; credit exact in 540 of 540; coordinate-counts-bytes refuted in 348 of 348 rows that separate it
+13.3.73 VERDICT load2-u4 PASS
+13.3.73 SUM store2-u4: 0 of 360 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 240 of 240 rows that separate it
+13.3.73 SUM store2-u4: a store that keeps every byte past the tensor's edge refuted in 80 of 80 rows that separate it
+13.3.73 VERDICT store2-u4 PASS
+13.3.73 ROW edge.u8.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u8.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u8.sw16 the tensor ends at byte 420 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u8.sw128 the tensor ends at byte 420 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u8.sw16 the tensor ends at byte 418 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u8.sw128 the tensor ends at byte 418 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u8.sw16 the tensor ends at byte 417 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u8.sw128 the tensor ends at byte 417 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u8.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u8.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u8.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.u8.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.u16.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u16.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u16.sw16 the tensor ends at byte 420 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u16.sw128 the tensor ends at byte 420 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u16.sw16 the tensor ends at byte 418 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u16.sw128 the tensor ends at byte 418 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u16.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u16.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u16.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.u16.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.bf16.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.bf16.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.bf16.sw16 the tensor ends at byte 420 of a row, the store at 432; differ=0
+13.3.73 ROW edge.bf16.sw128 the tensor ends at byte 420 of a row, the store at 432; differ=0
+13.3.73 ROW edge.bf16.sw16 the tensor ends at byte 418 of a row, the store at 432; differ=0
+13.3.73 ROW edge.bf16.sw128 the tensor ends at byte 418 of a row, the store at 432; differ=0
+13.3.73 ROW edge.bf16.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.bf16.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.bf16.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.bf16.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.u32.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u32.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u32.sw16 the tensor ends at byte 420 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u32.sw128 the tensor ends at byte 420 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u32.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u32.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u32.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.u32.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.f32.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.f32.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.f32.sw16 the tensor ends at byte 420 of a row, the store at 432; differ=0
+13.3.73 ROW edge.f32.sw128 the tensor ends at byte 420 of a row, the store at 432; differ=0
+13.3.73 ROW edge.f32.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.f32.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.f32.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.f32.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.u64.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u64.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u64.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u64.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+13.3.73 ROW edge.u64.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 ROW edge.u64.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+13.3.73 SUM edge: 0 of 54 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+13.3.73 SUM edge: a store that keeps every byte past the tensor's edge refuted in 42 of 42 rows that separate it
+13.3.73 VERDICT edge PASS
+13.3.73 ROW gather4.sw16 the 4-bit window against the 8-bit one: differ=0, bytes moved 256
+13.3.73 ROW gather4.sw128 the 4-bit window against the 8-bit one: differ=0, bytes moved 256
+13.3.73 ROW im2col.sw16 the 4-bit window against the 8-bit one: differ=0, bytes moved 1024
+13.3.73 ROW im2col.sw128 the 4-bit window against the 8-bit one: differ=0, bytes moved 1024
+13.3.73 SUM modes: 0 of 4 rows differ; credit exact in 8 of 8; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+13.3.73 VERDICT modes PASS
+13.3.73 ENCODE u4 W=896: CUresult 0
+13.3.73 READS from nibble 64 (coordinate at nibble 64), size 894 nibbles (given 896)
+13.3.73 READS from nibble 64 (coordinate at nibble 64), size 895 nibbles (given 896)
+13.3.73 READS from nibble 64 (coordinate at nibble 64), size 896 nibbles (given 896)
+13.3.73 READS from nibble 64 (coordinate at nibble 64), size 897 nibbles (given 896)
+13.3.73 READS from nibble 64 (coordinate at nibble 64), size 898 nibbles (given 896)
+13.3.73 VERDICT start-u4-64 OBSERVED 5 readings
+13.3.73 ENCODE u4 W=896: CUresult 0
+13.3.73 VERDICT start-u4-65 FAULT
+13.3.73 ENCODE u4 W=896: CUresult 0
+13.3.73 VERDICT start-u4-66 FAULT
+13.3.73 ENCODE u4 W=896: CUresult 0
+13.3.73 VERDICT start-u4-72 FAULT
+13.3.73 ENCODE u4 W=896: CUresult 0
+13.3.73 VERDICT start-u4-80 FAULT
+13.3.73 ENCODE u4 W=896: CUresult 0
+13.3.73 VERDICT start-u4-95 FAULT
+13.3.73 ENCODE u4 W=896: CUresult 0
+13.3.73 VERDICT start-u4--1 FAULT
+13.3.73 ENCODE u8 W=448: CUresult 0
+13.3.73 READS from nibble 64 (coordinate at nibble 64), size 894 nibbles (given 896)
+13.3.73 READS from nibble 64 (coordinate at nibble 64), size 895 nibbles (given 896)
+13.3.73 READS from nibble 64 (coordinate at nibble 64), size 896 nibbles (given 896)
+13.3.73 READS from nibble 64 (coordinate at nibble 64), size 897 nibbles (given 896)
+13.3.73 READS from nibble 64 (coordinate at nibble 64), size 898 nibbles (given 896)
+13.3.73 VERDICT start-u8-32 OBSERVED 5 readings
+13.3.73 ENCODE u8 W=448: CUresult 0
+13.3.73 VERDICT start-u8-33 FAULT
+13.3.73 ENCODE u8 W=448: CUresult 0
+13.3.73 VERDICT start-u8-36 FAULT
+13.3.73 ENCODE u8 W=448: CUresult 0
+13.3.73 VERDICT start-u8-40 FAULT
+13.3.73 ENCODE u8 W=448: CUresult 0
+13.3.73 VERDICT start-u8--1 FAULT
+13.3.73 ENCODE u4 W=865: CUresult 1
+13.3.73 READS from nibble 800 (coordinate at nibble 800), size 864 nibbles (given 865)
+13.3.73 VERDICT size-u4-865 OBSERVED 1 readings
+13.3.73 ENCODE u8 W=433: CUresult 0
+13.3.73 READS from nibble 800 (coordinate at nibble 800), size 866 nibbles (given 866)
+13.3.73 READS from nibble 800 (coordinate at nibble 800), size 867 nibbles (given 866)
+13.3.73 VERDICT size-u8-433 OBSERVED 2 readings
+13.3.73 ROW a16-u4 x=128 global_byte=64 packed bytes differ=0; gap bytes: 256 kept, 0 zero, 0 other
+13.3.73 SUM a16-u4: 0 of 1 rows differ; credit exact in 1 of 1; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+13.3.73 VERDICT a16-u4 PASS
+13.3.73 ROW a16-u6 x=128 global_byte=96 packed bytes differ=0; gap bytes: 128 kept, 0 zero, 0 other
+13.3.73 SUM a16-u6: 0 of 1 rows differ; credit exact in 1 of 1; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+13.3.73 VERDICT a16-u6 PASS
+13.3.73 ROW a16-u6-store x=128 global_byte=96 differ=0 of 52992
+13.3.73 SUM a16-u6-store: 0 of 1 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+13.3.73 VERDICT a16-u6-store PASS
+12.9.86 SUM load1-u8: 0 of 324 rows differ; credit exact in 324 of 324; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+12.9.86 VERDICT load1-u8 PASS
+12.9.86 SUM store1-u8: 0 of 216 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+12.9.86 SUM store1-u8: a store that keeps every byte past the tensor's edge refuted in 48 of 48 rows that separate it
+12.9.86 VERDICT store1-u8 PASS
+12.9.86 SUM load2-u8: 0 of 540 rows differ; credit exact in 540 of 540; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+12.9.86 VERDICT load2-u8 PASS
+12.9.86 SUM store2-u8: 0 of 360 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+12.9.86 SUM store2-u8: a store that keeps every byte past the tensor's edge refuted in 80 of 80 rows that separate it
+12.9.86 VERDICT store2-u8 PASS
+12.9.86 SUM load1-u4: 0 of 324 rows differ; credit exact in 324 of 324; coordinate-counts-bytes refuted in 210 of 210 rows that separate it
+12.9.86 VERDICT load1-u4 PASS
+12.9.86 SUM store1-u4: 0 of 216 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 144 of 144 rows that separate it
+12.9.86 SUM store1-u4: a store that keeps every byte past the tensor's edge refuted in 48 of 48 rows that separate it
+12.9.86 VERDICT store1-u4 PASS
+12.9.86 SUM load2-u4: 0 of 540 rows differ; credit exact in 540 of 540; coordinate-counts-bytes refuted in 348 of 348 rows that separate it
+12.9.86 VERDICT load2-u4 PASS
+12.9.86 SUM store2-u4: 0 of 360 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 240 of 240 rows that separate it
+12.9.86 SUM store2-u4: a store that keeps every byte past the tensor's edge refuted in 80 of 80 rows that separate it
+12.9.86 VERDICT store2-u4 PASS
+12.9.86 ROW edge.u8.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u8.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u8.sw16 the tensor ends at byte 420 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u8.sw128 the tensor ends at byte 420 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u8.sw16 the tensor ends at byte 418 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u8.sw128 the tensor ends at byte 418 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u8.sw16 the tensor ends at byte 417 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u8.sw128 the tensor ends at byte 417 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u8.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u8.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u8.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.u8.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.u16.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u16.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u16.sw16 the tensor ends at byte 420 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u16.sw128 the tensor ends at byte 420 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u16.sw16 the tensor ends at byte 418 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u16.sw128 the tensor ends at byte 418 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u16.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u16.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u16.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.u16.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.bf16.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.bf16.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.bf16.sw16 the tensor ends at byte 420 of a row, the store at 432; differ=0
+12.9.86 ROW edge.bf16.sw128 the tensor ends at byte 420 of a row, the store at 432; differ=0
+12.9.86 ROW edge.bf16.sw16 the tensor ends at byte 418 of a row, the store at 432; differ=0
+12.9.86 ROW edge.bf16.sw128 the tensor ends at byte 418 of a row, the store at 432; differ=0
+12.9.86 ROW edge.bf16.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.bf16.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.bf16.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.bf16.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.u32.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u32.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u32.sw16 the tensor ends at byte 420 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u32.sw128 the tensor ends at byte 420 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u32.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u32.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u32.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.u32.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.f32.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.f32.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.f32.sw16 the tensor ends at byte 420 of a row, the store at 432; differ=0
+12.9.86 ROW edge.f32.sw128 the tensor ends at byte 420 of a row, the store at 432; differ=0
+12.9.86 ROW edge.f32.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.f32.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.f32.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.f32.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.u64.sw16 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u64.sw128 the tensor ends at byte 424 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u64.sw16 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u64.sw128 the tensor ends at byte 432 of a row, the store at 432; differ=0
+12.9.86 ROW edge.u64.sw16 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 ROW edge.u64.sw128 the tensor ends at byte 408 of a row, the store at 416; differ=0
+12.9.86 SUM edge: 0 of 54 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+12.9.86 SUM edge: a store that keeps every byte past the tensor's edge refuted in 42 of 42 rows that separate it
+12.9.86 VERDICT edge PASS
+12.9.86 ROW gather4.sw16 the 4-bit window against the 8-bit one: differ=0, bytes moved 256
+12.9.86 ROW gather4.sw128 the 4-bit window against the 8-bit one: differ=0, bytes moved 256
+12.9.86 ROW im2col.sw16 the 4-bit window against the 8-bit one: differ=0, bytes moved 1024
+12.9.86 ROW im2col.sw128 the 4-bit window against the 8-bit one: differ=0, bytes moved 1024
+12.9.86 SUM modes: 0 of 4 rows differ; credit exact in 8 of 8; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+12.9.86 VERDICT modes PASS
+12.9.86 ENCODE u4 W=896: CUresult 0
+12.9.86 READS from nibble 64 (coordinate at nibble 64), size 894 nibbles (given 896)
+12.9.86 READS from nibble 64 (coordinate at nibble 64), size 895 nibbles (given 896)
+12.9.86 READS from nibble 64 (coordinate at nibble 64), size 896 nibbles (given 896)
+12.9.86 READS from nibble 64 (coordinate at nibble 64), size 897 nibbles (given 896)
+12.9.86 READS from nibble 64 (coordinate at nibble 64), size 898 nibbles (given 896)
+12.9.86 VERDICT start-u4-64 OBSERVED 5 readings
+12.9.86 ENCODE u4 W=896: CUresult 0
+12.9.86 VERDICT start-u4-65 FAULT
+12.9.86 ENCODE u4 W=896: CUresult 0
+12.9.86 VERDICT start-u4-66 FAULT
+12.9.86 ENCODE u4 W=896: CUresult 0
+12.9.86 VERDICT start-u4-72 FAULT
+12.9.86 ENCODE u4 W=896: CUresult 0
+12.9.86 VERDICT start-u4-80 FAULT
+12.9.86 ENCODE u4 W=896: CUresult 0
+12.9.86 VERDICT start-u4-95 FAULT
+12.9.86 ENCODE u4 W=896: CUresult 0
+12.9.86 VERDICT start-u4--1 FAULT
+12.9.86 ENCODE u8 W=448: CUresult 0
+12.9.86 READS from nibble 64 (coordinate at nibble 64), size 894 nibbles (given 896)
+12.9.86 READS from nibble 64 (coordinate at nibble 64), size 895 nibbles (given 896)
+12.9.86 READS from nibble 64 (coordinate at nibble 64), size 896 nibbles (given 896)
+12.9.86 READS from nibble 64 (coordinate at nibble 64), size 897 nibbles (given 896)
+12.9.86 READS from nibble 64 (coordinate at nibble 64), size 898 nibbles (given 896)
+12.9.86 VERDICT start-u8-32 OBSERVED 5 readings
+12.9.86 ENCODE u8 W=448: CUresult 0
+12.9.86 VERDICT start-u8-33 FAULT
+12.9.86 ENCODE u8 W=448: CUresult 0
+12.9.86 VERDICT start-u8-36 FAULT
+12.9.86 ENCODE u8 W=448: CUresult 0
+12.9.86 VERDICT start-u8-40 FAULT
+12.9.86 ENCODE u8 W=448: CUresult 0
+12.9.86 VERDICT start-u8--1 FAULT
+12.9.86 ENCODE u4 W=865: CUresult 1
+12.9.86 READS from nibble 800 (coordinate at nibble 800), size 864 nibbles (given 865)
+12.9.86 VERDICT size-u4-865 OBSERVED 1 readings
+12.9.86 ENCODE u8 W=433: CUresult 0
+12.9.86 READS from nibble 800 (coordinate at nibble 800), size 866 nibbles (given 866)
+12.9.86 READS from nibble 800 (coordinate at nibble 800), size 867 nibbles (given 866)
+12.9.86 VERDICT size-u8-433 OBSERVED 2 readings
+12.9.86 ROW a16-u4 x=128 global_byte=64 packed bytes differ=0; gap bytes: 256 kept, 0 zero, 0 other
+12.9.86 SUM a16-u4: 0 of 1 rows differ; credit exact in 1 of 1; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+12.9.86 VERDICT a16-u4 PASS
+12.9.86 ROW a16-u6 x=128 global_byte=96 packed bytes differ=0; gap bytes: 128 kept, 0 zero, 0 other
+12.9.86 SUM a16-u6: 0 of 1 rows differ; credit exact in 1 of 1; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+12.9.86 VERDICT a16-u6 PASS
+12.9.86 ROW a16-u6-store x=128 global_byte=96 differ=0 of 52992
+12.9.86 SUM a16-u6-store: 0 of 1 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+12.9.86 VERDICT a16-u6-store PASS

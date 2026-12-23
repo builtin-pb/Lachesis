@@ -1,7 +1,7 @@
 name 64-bit insertion at position 256 admits the base word
 records T1478 (gen-g2.tar.zst, g2/in/bfi.b64.bin row 952; run-r2.tar.zst, r2/<toolchain>/res/bfi.b64.out row 952, zero-based); T1110
 status HW+ · B (T1478, ptxas 12.9–13.3 and the driver JIT gave 0x100)
-note The full position is beyond bit 63. Masking to the low byte would insert the source's low bit and give 0x101 (S:10574–10587). The position is outside PTX's range (S:10571–10572); D-BITFIELD admits the recorded result.
+note The full position is beyond bit 63. Masking to the low byte would insert the source's low bit and give 0x101 (S:10574–10587). The position is outside PTX's range (S:10571–10572); D-FL admits the recorded result.
 note Simplification: the record loaded the operands from global memory. Moves supply the same operands in registers.
 expect allowed
 decl .global .u64 out;

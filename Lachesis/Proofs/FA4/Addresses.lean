@@ -70,7 +70,12 @@ theorem map_admitted (ha : ℓ.Admits d) (hm : m ∈ mapAt ℓ d i) :
   obtain ⟨q, -, hq⟩ := Option.bind_eq_some_iff.mp hm
   obtain ⟨left, right, he, -⟩ := List.lookup_eq_some_iff.mp hq
   have hf := ha.2.2.2.2.2.2.2.2.1 (paramGeneric + q.base, m) (by rw [he]; simp)
-  exact ⟨hf.1, hf.2.2⟩
+  exact ⟨hf.1, Tmap.allocated hf.2.2⟩
+
+/-- A tile's rows are 128 bytes, so its map has no padding. -/
+theorem Tile.unpadded (hm : Tile m) (ok : m.Ok) : m.pad = 0 := by
+  obtain ⟨a, b, c, e, he, hs, ha, _⟩ := hm.axes
+  exact ok.unpadded (a := a) (by rw [he]; rfl) (by simp [hs, ha])
 
 theorem Tile.bytes_some (hm : Tile m) (ho : m.Ok) (ha : m.base % 16 = 0)
     (x y z r : Int) (sh : Nat) :
@@ -78,22 +83,34 @@ theorem Tile.bytes_some (hm : Tile m) (ho : m.Ok) (ha : m.base % 16 = 0)
   obtain ⟨a, b, c, e, he, hst, _⟩ := hm.axes
   have ht := ho.2.2.1
   simp [he] at ht
+  have hu := fun {q} => Tmap.sixteen (m := m) (n := q)
   have h : ((m.base : Int) + (64*x*a.stride + (y*b.stride + (z*c.stride + r*e.stride)))) % 16 = 0 := by
     have hd (q : Nat) (h : q % 16 = 0) (w : Int) : w * (q : Int) % 16 = 0 := by
       have h' : (q : Int) % 16 = 0 := by omega
       rw [Int.mul_emod, h', Int.mul_zero]; rfl
-    have hb := hd _ ht.1.2 y
-    have hc := hd _ ht.2.1.2 z
-    have hr := hd _ ht.2.2.2 r
+    have hb := hd _ (hu ht.1.2) y
+    have hc := hd _ (hu ht.2.1.2) z
+    have hr := hd _ (hu ht.2.2.2) r
     rw [hst]
     omega
+  have pad := hm.unpadded ho
+  have pack := ho.pack_one (a := a) (by rw [he]; rfl) pad (by simp [hst])
   unfold Tmap.bytes
   have hs : ((m.base : Int) + (([64*x,y,z,r].zip m.axes).map fun p => p.1 * (p.2.stride : Int)).sum) % 16 = 0 := by
     simpa [he, List.sum_cons] using h
   have hl : [64*x,y,z,r].length = m.axes.length := by rw [he]; rfl
   have hh : m.axes.head? = some a := by rw [he]; rfl
-  simp only [ho, hl, hs, true_and, guard, ite_true, hh, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
-    Option.isSome_some]
+  simp only [ho, hl, hs, pack, pad, true_or, and_true, Nat.cast_one, Int.emod_one, Int.ediv_one, List.modifyHead_cons, true_and, guard,
+    ite_true, hh, Option.bind_eq_bind, Option.bind_some, Option.pure_def, Option.isSome_some]
+
+/-- O's rows, a multiple of 8 halves, end every store's box on 16 bytes. -/
+theorem Tile.endsWhole (hm : Tile m) (ok : m.Ok) (h : ∀ a ∈ m.axes.head?, a.size % 8 = 0) (x : Nat) :
+    m.endsWhole ((64*x : Nat) : Int) := by
+  obtain ⟨a, b, c, e, he, hs, ha, _⟩ := hm.axes
+  have := h a (by simp [he])
+  have pack := ok.pack_one (a := a) (by rw [he]; rfl) (hm.unpadded ok) (by simp [hs])
+  simp only [Tmap.endsWhole, he, List.head?_cons, Option.any_some, pack, hs, ha, decide_eq_true_eq]
+  omega
 
 theorem Tile.footprint (hm : Tile m) {cs : List Int} {ps : List (Option Nat × Nat)}
     (h : m.bytes cs sh = some ps) (ha : sh % 128 = 0) :

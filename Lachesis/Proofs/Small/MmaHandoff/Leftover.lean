@@ -37,7 +37,7 @@ theorem plain_read (hd : decodeKernelText text = .ok d) {i : E} (hr : X.Reads i)
     (∃ (t : Th fill out) (n : Nat) (v : Val), n = bp 0 t.2 + 1 ∧
       X.ev i = .own t (t, n) 0 (.acc ⟨ta4, .read .weak .ret v⟩)) ∨
     (∃ (t32 : Th fill out) (j : E) (a : Nat) (fp : List Loc) (op : AsyncOperand) (v : Val), (t32.2 : Nat) = 32 ∧
-      X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])) ∧ X.ev i = .unit j ⟨fp, .read .weak (.feed op) v⟩ ∧
+      X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))) ∧ X.ev i = .unit j ⟨fp, .read .weak (.feed op) v⟩ ∧
       ∀ l ∈ fp, ∃ jb < 128, l = tileB jb) ∨
     (∃ (t : Th fill out) (j : E) (l : Loc) (v : Val), (t.2 : Nat) < 32 ∧
       X.ev j = .own t (t, 17 + o0 t.2) 0 (.issue .tcLd) ∧ X.ev i = .unit j ⟨[l], .read .weak (.feed .tmem) v⟩) := by
@@ -66,7 +66,7 @@ theorem plain_read (hd : decodeKernelText text = .ok d) {i : E} (hr : X.Reads i)
       obtain rfl := (Prod.mk.inj hr').2
       rw [h32] at hsh
       simp only [Shape, Shape1, BarEv, SyncEv, o32] at hsh
-      obtain ⟨a', rfl⟩ : ∃ a', x = .issue (.mma a' (128, 8) []) := by
+      obtain ⟨a', rfl⟩ : ∃ a', x = .issue (.mma a' (128, 8)) := by
         clear hd hrd
         cases_type* Or And Exists <;> first | omega | (subst_vars; first | exact ⟨_, rfl⟩ | simp_all)
       exact .inr (.inr (.inr (.inl ⟨t, j, a', _, _, _, h32, hxi, rfl,
@@ -141,7 +141,7 @@ theorem taddr_src (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t : Th 
 /-- **The multiply's read of a block byte reads its lane's store**, a number (`tile_src`; one source per byte). -/
 theorem tile_src_num (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out}
     (h32 : (t32.2 : Nat) = 32) {j y : E} {a : Nat} {fp : List Loc} {op : AsyncOperand} {v : Val}
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) [])))
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8))))
     (hy : X.ev y = .unit j ⟨fp, .read .weak (.feed op) v⟩) (hfp : ∀ l ∈ fp, ∃ jb < 128, l = tileB jb) {w : E} {l : Loc}
     (hrf : X.rf w l y) : ∃ n, X.wv w = .num n := by
   obtain ⟨-, -, -, hyl⟩ := h.wf.rf_wf w l y hrf

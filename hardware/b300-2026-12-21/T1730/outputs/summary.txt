@@ -1,0 +1,398 @@
+[13.3] DEVICE NVIDIA B300 SXM6 AC SMs=148 iterations=1024 spin 0..640 step 16
+[13.3] DONE
+[13.3] exit 0
+[13.3] g2/mxf4nvf4.b16/A,B,B+4/cpq cta0 control=ok pending_at_ld=9697792/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:78,48-63:75684,64-95:5,96-127:2,128-255:3,>=256:4
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=150089 new=2459975680 scaleA=0 first=0 second=2458140672
+[13.3]    cal past trials=1988885 new=53798289408 scaleA=0 first=2592391168 second=8781103104 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[13.3] g2/mxf4nvf4.b16/A,B,B+4/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:78,48-63:75684,64-95:5,96-127:2,128-255:3,>=256:4
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=150089 new=2459975680 scaleA=0 first=0 second=2458140672
+[13.3]    cal past trials=1988885 new=53798289408 scaleA=0 first=2592391168 second=8781103104 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[13.3] g2/mxf8f6f4/A,B,B+4/cpq cta0 control=ok pending_at_ld=9698048/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:62,48-63:75693,64-95:5,96-127:5,128-255:1,>=256:10
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=150051 new=2459467776 scaleA=0 first=0 second=2457403392
+[13.3]    cal past trials=1989087 new=53802991616 scaleA=0 first=2593325056 second=8782086144 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[13.3] g2/mxf8f6f4/A,B,B+4/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:62,48-63:75693,64-95:5,96-127:5,128-255:1,>=256:10
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=150051 new=2459467776 scaleA=0 first=0 second=2457403392
+[13.3]    cal past trials=1989087 new=53802991616 scaleA=0 first=2593325056 second=8782086144 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[13.3] g1/mxf4nvf4.b16/A,B,B+4/cpq cta0 control=ok pending_at_ld=0/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:23,48-63:151505,64-95:2,128-255:6,>=256:16
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=158550 new=5195366400 scaleA=0 first=0 second=0
+[13.3]    cal past trials=3583519 new=102835306496 scaleA=0 first=3999694848 second=10589749248 stale in bins 0-15,16-31,32-47,>=256
+[13.3] g1/mxf8f6f4/A,B,B+4/cpq cta0 control=ok pending_at_ld=0/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:18,48-63:151501,64-95:13,96-127:6,128-255:2,>=256:12
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=158718 new=5200871424 scaleA=0 first=0 second=0
+[13.3]    cal past trials=3583091 new=102847758336 scaleA=0 first=3986423808 second=10576543744 stale in bins 0-15,16-31,32-47,>=256
+[13.3] g2/mxf4nvf4.b16/A,B+4,B/cpq cta0 control=ok pending_at_ld=9697536/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:68,48-63:75694,64-95:2,128-255:2,>=256:10
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=149929 new=2457600000 scaleA=0 first=2455273472 second=0
+[13.3]    cal past trials=1989141 new=53808398336 scaleA=32768 first=8778498048 second=2593275904 stale in bins 0-15,16-31,32-47,48-63,64-95,128-255,>=256
+[13.3] g2/mxf4nvf4.b16/A,B+4,B/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:68,48-63:75694,64-95:2,128-255:2,>=256:10
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=149929 new=2457600000 scaleA=0 first=2455273472 second=0
+[13.3]    cal past trials=1989141 new=53808398336 scaleA=32768 first=8778498048 second=2593275904 stale in bins 0-15,16-31,32-47,48-63,64-95,128-255,>=256
+[13.3] g2/mxf8f6f4/A,B+4,B/cpq cta0 control=ok pending_at_ld=9697664/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:77,48-63:75679,64-95:1,96-127:1,128-255:2,>=256:16
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=149928 new=2457550848 scaleA=0 first=2455289856 second=0
+[13.3]    cal past trials=1989374 new=53813018624 scaleA=0 first=8779431936 second=2595356672 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[13.3] g2/mxf8f6f4/A,B+4,B/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:77,48-63:75679,64-95:1,96-127:1,128-255:2,>=256:16
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=149928 new=2457550848 scaleA=0 first=2455289856 second=0
+[13.3]    cal past trials=1989374 new=53813018624 scaleA=0 first=8779431936 second=2595356672 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[13.3] g1/mxf4nvf4.b16/A,B+4,B/cpq cta0 control=ok pending_at_ld=0/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:29,48-63:151508,64-95:2,128-255:7,>=256:6
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=172052 new=5637799936 scaleA=0 first=0 second=0
+[13.3]    cal past trials=3584295 new=105009856512 scaleA=0 first=8365850624 second=4074471424 stale in bins 0-15,16-31,32-47,>=256
+[13.3] g1/mxf8f6f4/A,B+4,B/cpq cta0 control=ok pending_at_ld=0/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:36,48-63:151498,64-95:4,96-127:2,128-255:3,>=256:9
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=172466 new=5651365888 scaleA=0 first=0 second=0
+[13.3]    cal past trials=3584636 new=105025634304 scaleA=0 first=8356986880 second=4078731264 stale in bins 0-15,16-31,32-47,>=256
+[13.3] g2/mxf4nvf4.b16/B+4/cpq cta0 control=ok pending_at_ld=9698176/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75,48-63:75698,96-127:1,128-255:1,>=256:1
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=138982 new=2277982208 scaleA=0 first=0 second=2276179968
+[13.3]    cal past trials=2623259 new=76695093248 scaleA=0 first=0 second=9263857664 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf4nvf4.b16/B+4/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75,48-63:75698,96-127:1,128-255:1,>=256:1
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=138982 new=2277982208 scaleA=0 first=0 second=2276179968
+[13.3]    cal past trials=2623259 new=76695093248 scaleA=0 first=0 second=9263857664 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf8f6f4/B+4/cpq cta0 control=ok pending_at_ld=9698432/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:67,48-63:75707,64-95:1,128-255:1
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=138448 new=2269429760 scaleA=0 first=0 second=2267234304
+[13.3]    cal past trials=2623261 new=76698796032 scaleA=0 first=0 second=9260220416 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf8f6f4/B+4/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:67,48-63:75707,64-95:1,128-255:1
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=138448 new=2269429760 scaleA=0 first=0 second=2267234304
+[13.3]    cal past trials=2623261 new=76698796032 scaleA=0 first=0 second=9260220416 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g1/mxf4nvf4.b16/B+4/cpq cta0 control=ok pending_at_ld=19388928/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:30,48-63:151513,64-95:7,96-127:1,>=256:1
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=63988 new=1048821760 scaleA=0 first=0 second=1047937024
+[13.3]    cal past trials=4097089 new=119164272640 scaleA=0 first=0 second=15089139712 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g1/mxf8f6f4/B+4/cpq cta0 control=ok pending_at_ld=19387136/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:20,48-63:151521,64-95:3,128-255:1,>=256:7
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=65385 new=1071644672 scaleA=0 first=0 second=1070891008
+[13.3]    cal past trials=4094970 new=119142891520 scaleA=0 first=0 second=15041085440 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf4nvf4.b16/A-4x8/cpq cta0 control=ok
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:63,48-63:75710,64-95:1,>=256:2
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=103660 new=1867776 scaleA=3394863104 first=0 second=0
+[13.3]    cal past trials=2764637 new=74992254976 scaleA=15599370240 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf4nvf4.b16/A-4x8/cpq cta1 control=ok
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:63,48-63:75710,64-95:1,>=256:2
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=103660 new=1867776 scaleA=3394863104 first=0 second=0
+[13.3]    cal past trials=2764637 new=74992254976 scaleA=15599370240 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf8f6f4/A-4x8/cpq cta0 control=ok
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:62,48-63:75706,64-95:1,128-255:2,>=256:5
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=103565 new=2031616 scaleA=3391586304 first=0 second=0
+[13.3]    cal past trials=2764361 new=74981376000 scaleA=15601205248 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf8f6f4/A-4x8/cpq cta1 control=ok
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:62,48-63:75706,64-95:1,128-255:2,>=256:5
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=103565 new=2031616 scaleA=3391586304 first=0 second=0
+[13.3]    cal past trials=2764361 new=74981376000 scaleA=15601205248 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g1/mxf4nvf4.b16/A-4x8/cpq cta0 control=ok
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:35,48-63:151500,64-95:10,96-127:2,128-255:2,>=256:3
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=53712 new=1081344 scaleA=1758953472 first=0 second=0
+[13.3]    cal past trials=4437264 new=117693022208 scaleA=27707244544 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g1/mxf8f6f4/A-4x8/cpq cta0 control=ok
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:36,48-63:151499,64-95:13,96-127:2,>=256:2
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=53096 new=819200 scaleA=1739030528 first=0 second=0
+[13.3]    cal past trials=4437981 new=117775335424 scaleA=27648425984 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf4nvf4.b16/B,B+4x8/cpq cta0 control=ok pending_at_ld=9698176/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:72,48-63:75699,128-255:1,>=256:4
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=83931 new=1375862784 scaleA=0 first=0 second=1374388224
+[13.3]    cal past trials=2356368 new=66315976704 scaleA=0 first=3652960256 second=7244529664 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf4nvf4.b16/B,B+4x8/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:72,48-63:75699,128-255:1,>=256:4
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=83931 new=1375862784 scaleA=0 first=0 second=1374388224
+[13.3]    cal past trials=2356368 new=66315976704 scaleA=0 first=3652960256 second=7244529664 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf8f6f4/B,B+4x8/cpq cta0 control=ok pending_at_ld=9698816/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:56,48-63:75712,64-95:1,128-255:3,>=256:4
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=84024 new=1377763328 scaleA=0 first=0 second=1375535104
+[13.3]    cal past trials=2356021 new=66320416768 scaleA=0 first=3648208896 second=7233470464 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/mxf8f6f4/B,B+4x8/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:56,48-63:75712,64-95:1,128-255:3,>=256:4
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=84024 new=1377763328 scaleA=0 first=0 second=1375535104
+[13.3]    cal past trials=2356021 new=66320416768 scaleA=0 first=3648208896 second=7233470464 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g1/mxf4nvf4.b16/B,B+4x8/cpq cta0 control=ok pending_at_ld=14538240/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:14,48-63:151497,64-95:26,96-127:3,128-255:2,>=256:10
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=226901 new=3718037504 scaleA=0 first=0 second=3717054464
+[13.3]    cal past trials=4058405 new=109121781760 scaleA=0 first=6080331776 second=17783701504 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g1/mxf8f6f4/B,B+4x8/cpq cta0 control=ok pending_at_ld=14535168/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:20,48-63:151474,64-95:51,96-127:3,128-255:1,>=256:3
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=223527 new=3662938112 scaleA=0 first=0 second=3661594624
+[13.3]    cal past trials=4058658 new=109201129472 scaleA=0 first=6088491008 second=17704484864 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g2/f16-tmemA/a,a+4/cpq cta0 control=ok pending_at_ld=9698560/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:86,48-63:75687,>=256:3
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=7946 new=2916352 scaleA=0 first=0 second=257458176
+[13.3]    cal past trials=2215594 new=56192237568 scaleA=0 first=6735757312 second=16408346624 stale in bins 0-15,16-31,32-47,48-63,64-95
+[13.3] g2/f16-tmemA/a,a+4/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:86,48-63:75687,>=256:3
+[13.3]    cal at 48-63   (the question's in 99.9% of trials)  trials=7946 new=2916352 scaleA=0 first=0 second=257458176
+[13.3]    cal past trials=2215594 new=56192237568 scaleA=0 first=6735757312 second=16408346624 stale in bins 0-15,16-31,32-47,48-63,64-95
+[13.3] g1/f16-tmemA/a,a+4/cpq cta0 control=ok pending_at_ld=19384320/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:29,48-63:151521,>=256:2
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=3181 new=1441792 scaleA=0 first=0 second=102793216
+[13.3]    cal past trials=3862044 new=106082762752 scaleA=0 first=1061650432 second=20468695040 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[13.3] g1/mxf4nvf4.b16/A,B,B+4/mmaq cta0 control=ok pending_at_ld=0/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:38,48-63:151505,64-95:4,96-127:2,>=256:3
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=1135 new=19021824 scaleA=0 first=0 second=18169856
+[13.3]    cal past trials=4247475 new=129943666688 scaleA=0 first=1730674688 second=7506919424 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[13.3] g1/mxf8f6f4/A,B,B+4/mmaq cta0 control=ok pending_at_ld=0/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:44,48-63:151505,64-95:1,>=256:2
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=1230 new=20529152 scaleA=0 first=0 second=19775488
+[13.3]    cal past trials=4247533 new=129653735424 scaleA=65536 first=2022342656 second=7507083264 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[13.3] g1/mxf4nvf4.b16/A,B+4,B/mmaq cta0 control=ok pending_at_ld=0/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=48-63:151552
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=307 new=5029888 scaleA=0 first=5029888 second=0
+[13.3]    cal past trials=4243016 new=129970700288 scaleA=0 first=7451131904 second=1613316096 stale in bins 0-15,16-31,32-47,48-63,64-95
+[13.3] g1/mxf8f6f4/A,B+4,B/mmaq cta0 control=ok pending_at_ld=0/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=48-63:151552
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=313 new=5128192 scaleA=0 first=5128192 second=0
+[13.3]    cal past trials=4243014 new=130037235712 scaleA=0 first=7456456704 second=1541390336 stale in bins 0-15,16-31,32-47,48-63,64-95
+[13.3] g1/mxf4nvf4.b16/B+4/mmaq cta0 control=ok pending_at_ld=19398656/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=48-63:151532,64-95:19,96-127:1
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=108129 new=1771716608 scaleA=0 first=0 second=1771454464
+[13.3]    cal past trials=5765619 new=177548312576 scaleA=0 first=0 second=11379490816 stale in bins 0-15,16-31,32-47,48-63,64-95
+[13.3] g1/mxf8f6f4/B+4/mmaq cta0 control=ok pending_at_ld=19398656/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=48-63:151541,64-95:11
+[13.3]    cal at 48-63   (the question's in 100.0% of trials)  trials=107578 new=1763033088 scaleA=0 first=0 second=1762082816
+[13.3]    cal past trials=5742170 new=177166106624 scaleA=0 first=0 second=10993319936 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[13.3] g2/mxf4nvf4.b16/A,B,B+4/mmaq cta0 control=ok pending_at_ld=9698944/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75776
+[13.3]    cal at 32-47   (the question's in 100.0% of trials)  trials=24 new=786432 scaleA=0 first=0 second=0
+[13.3]    cal past trials=2135689 new=69982257152 scaleA=0 first=0 second=0 stale in bins 
+[13.3] g2/mxf4nvf4.b16/A,B,B+4/mmaq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75776
+[13.3]    cal at 32-47   (the question's in 100.0% of trials)  trials=24 new=786432 scaleA=0 first=0 second=0
+[13.3]    cal past trials=2135689 new=69982257152 scaleA=0 first=0 second=0 stale in bins 
+[13.3] g2/mxf8f6f4/A,B,B+4/mmaq cta0 control=ok pending_at_ld=9698688/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75776
+[13.3]    cal at 32-47   (the question's in 100.0% of trials)  trials=55 new=1802240 scaleA=0 first=0 second=0
+[13.3]    cal past trials=2135937 new=69990383616 scaleA=0 first=0 second=0 stale in bins 
+[13.3] g2/mxf8f6f4/A,B,B+4/mmaq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75776
+[13.3]    cal at 32-47   (the question's in 100.0% of trials)  trials=55 new=1802240 scaleA=0 first=0 second=0
+[13.3]    cal past trials=2135937 new=69990383616 scaleA=0 first=0 second=0 stale in bins 
+[13.3] g2/f16-tmemA/a,a+4/mmaq cta0 control=ok pending_at_ld=9699296/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75776
+[13.3]    cal at 32-47   (the question's in 100.0% of trials)  trials=14456 new=473694208 scaleA=0 first=0 second=0
+[13.3]    cal past trials=2273125 new=74485760000 scaleA=0 first=0 second=0 stale in bins 
+[13.3] g2/f16-tmemA/a,a+4/mmaq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75776
+[13.3]    cal at 32-47   (the question's in 100.0% of trials)  trials=14456 new=473694208 scaleA=0 first=0 second=0
+[13.3]    cal past trials=2273125 new=74485760000 scaleA=0 first=0 second=0 stale in bins 
+[13.3] g1/f16-tmemA/a,a+4/mmaq cta0 control=ok pending_at_ld=0/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:151552
+[13.3]    cal at 32-47   (the question's in 100.0% of trials)  trials=299 new=9797632 scaleA=0 first=0 second=0
+[13.3]    cal past trials=4546128 new=148967522304 scaleA=0 first=0 second=0 stale in bins 
+[13.3] g2/mxf4nvf4.b16/A,B,B+4/noq cta0 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75772,64-95:2,>=256:2
+[13.3]    cal at 32-47   (the question's in 100.0% of trials)  trials=0 new=0 scaleA=0 first=0 second=0
+[13.3]    cal past trials=3106754 new=101802115072 scaleA=0 first=0 second=0 stale in bins 
+[13.3] g2/mxf4nvf4.b16/A,B,B+4/noq cta1 control=ok pending_at_ld=9699328/9699328
+[13.3]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75772,64-95:2,>=256:2
+[13.3]    cal at 32-47   (the question's in 100.0% of trials)  trials=0 new=0 scaleA=0 first=0 second=0
+[13.3]    cal past trials=3106754 new=101802115072 scaleA=0 first=0 second=0 stale in bins 
+[13.3] g1/mxf4nvf4.b16/A,B,B+4/noq cta0 control=ok pending_at_ld=0/19398656
+[13.3]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:151549,>=256:3
+[13.3]    cal at 32-47   (the question's in 100.0% of trials)  trials=0 new=0 scaleA=0 first=0 second=0
+[13.3]    cal past trials=6213632 new=203608293376 scaleA=0 first=0 second=0 stale in bins 
+[12.9] DEVICE NVIDIA B300 SXM6 AC SMs=148 iterations=1024 spin 0..640 step 16
+[12.9] DONE
+[12.9] exit 0
+[12.9] g2/mxf4nvf4.b16/A,B,B+4/cpq cta0 control=ok pending_at_ld=9698176/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:91,48-63:75685
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=215913 new=3538419712 scaleA=0 first=0 second=3536617472
+[12.9]    cal past trials=2239863 new=64909115392 scaleA=0 first=2430746624 second=6055968768 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g2/mxf4nvf4.b16/A,B,B+4/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:91,48-63:75685
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=215913 new=3538419712 scaleA=0 first=0 second=3536617472
+[12.9]    cal past trials=2239863 new=64909115392 scaleA=0 first=2430746624 second=6055968768 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g2/mxf8f6f4/A,B,B+4/cpq cta0 control=ok pending_at_ld=9698176/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:90,48-63:75686
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=215993 new=3540221952 scaleA=0 first=0 second=3537436672
+[12.9]    cal past trials=2239868 new=64909475840 scaleA=98304 first=2431467520 second=6055051264 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g2/mxf8f6f4/A,B,B+4/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:90,48-63:75686
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=215993 new=3540221952 scaleA=0 first=0 second=3537436672
+[12.9]    cal past trials=2239868 new=64909475840 scaleA=98304 first=2431467520 second=6055051264 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g1/mxf4nvf4.b16/A,B,B+4/cpq cta0 control=ok pending_at_ld=0/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:38,48-63:151501,64-95:1,96-127:1,128-255:3,>=256:8
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=30097 new=986218496 scaleA=0 first=0 second=0
+[12.9]    cal past trials=3499961 new=105284042752 scaleA=0 first=4696522752 second=4706156544 stale in bins 0-15,16-31,32-47,>=256
+[12.9] g1/mxf8f6f4/A,B,B+4/cpq cta0 control=ok pending_at_ld=0/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:41,48-63:151503,64-95:2,>=256:6
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=30133 new=987398144 scaleA=0 first=0 second=0
+[12.9]    cal past trials=3500100 new=105273720832 scaleA=0 first=4705173504 second=4712382464 stale in bins 0-15,16-31,32-47,>=256
+[12.9] g2/mxf4nvf4.b16/A,B+4,B/cpq cta0 control=ok pending_at_ld=9698176/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:87,48-63:75686,>=256:3
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=216205 new=3543777280 scaleA=0 first=3540828160 second=0
+[12.9]    cal past trials=2239920 new=64910835712 scaleA=0 first=6057394176 second=2429468672 stale in bins 0-15,16-31,32-47,48-63,64-95,128-255,>=256
+[12.9] g2/mxf4nvf4.b16/A,B+4,B/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:87,48-63:75686,>=256:3
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=216205 new=3543777280 scaleA=0 first=3540828160 second=0
+[12.9]    cal past trials=2239920 new=64910835712 scaleA=0 first=6057394176 second=2429468672 stale in bins 0-15,16-31,32-47,48-63,64-95,128-255,>=256
+[12.9] g2/mxf8f6f4/A,B+4,B/cpq cta0 control=ok pending_at_ld=9697792/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:74,48-63:75701,>=256:1
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=216065 new=3540844544 scaleA=0 first=3539173376 second=0
+[12.9]    cal past trials=2237129 new=64858898432 scaleA=0 first=6017777664 second=2429566976 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g2/mxf8f6f4/A,B+4,B/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:74,48-63:75701,>=256:1
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=216065 new=3540844544 scaleA=0 first=3539173376 second=0
+[12.9]    cal past trials=2237129 new=64858898432 scaleA=0 first=6017777664 second=2429566976 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g1/mxf4nvf4.b16/A,B+4,B/cpq cta0 control=ok pending_at_ld=0/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:19,48-63:151517,128-255:4,>=256:12
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=30108 new=986578944 scaleA=0 first=0 second=0
+[12.9]    cal past trials=3500014 new=105280061440 scaleA=0 first=4708925440 second=4699471872 stale in bins 0-15,16-31,32-47
+[12.9] g1/mxf8f6f4/A,B+4,B/cpq cta0 control=ok pending_at_ld=0/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:40,48-63:151498,128-255:6,>=256:8
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=30050 new=984678400 scaleA=0 first=0 second=0
+[12.9]    cal past trials=3501657 new=105278537728 scaleA=0 first=4736122880 second=4727635968 stale in bins 0-15,16-31,32-47,>=256
+[12.9] g2/mxf4nvf4.b16/B+4/cpq cta0 control=ok pending_at_ld=9698176/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:66,48-63:75700,128-255:1,>=256:9
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=590 new=10502144 scaleA=0 first=0 second=8830976
+[12.9]    cal past trials=3029576 new=93081550848 scaleA=0 first=0 second=6191595520 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g2/mxf4nvf4.b16/B+4/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:66,48-63:75700,128-255:1,>=256:9
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=590 new=10502144 scaleA=0 first=0 second=8830976
+[12.9]    cal past trials=3029576 new=93081550848 scaleA=0 first=0 second=6191595520 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g2/mxf8f6f4/B+4/cpq cta0 control=ok pending_at_ld=9698432/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:90,48-63:75677,64-95:3,96-127:1,>=256:5
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=460 new=8273920 scaleA=0 first=0 second=6799360
+[12.9]    cal past trials=3029509 new=93080666112 scaleA=0 first=0 second=6190284800 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g2/mxf8f6f4/B+4/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:90,48-63:75677,64-95:3,96-127:1,>=256:5
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=460 new=8273920 scaleA=0 first=0 second=6799360
+[12.9]    cal past trials=3029509 new=93080666112 scaleA=0 first=0 second=6190284800 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g1/mxf4nvf4.b16/B+4/cpq cta0 control=ok pending_at_ld=19390208/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:32,48-63:151510,128-255:2,>=256:8
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=621 new=10797056 scaleA=0 first=0 second=9551872
+[12.9]    cal past trials=5016238 new=144876240896 scaleA=0 first=0 second=19495845888 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g1/mxf8f6f4/B+4/cpq cta0 control=ok pending_at_ld=19387904/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:24,48-63:151511,96-127:1,128-255:7,>=256:9
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=643 new=11403264 scaleA=0 first=0 second=9666560
+[12.9]    cal past trials=5017159 new=144885792768 scaleA=0 first=0 second=19516473344 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g2/mxf4nvf4.b16/A-4x8/cpq cta0 control=ok
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:56,48-63:75713,64-95:1,96-127:3,128-255:1,>=256:2
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=14907 new=1572864 scaleA=486899712 first=0 second=0
+[12.9]    cal past trials=2899797 new=83108757504 scaleA=11911790592 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g2/mxf4nvf4.b16/A-4x8/cpq cta1 control=ok
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:56,48-63:75713,64-95:1,96-127:3,128-255:1,>=256:2
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=14907 new=1572864 scaleA=486899712 first=0 second=0
+[12.9]    cal past trials=2899797 new=83108757504 scaleA=11911790592 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g2/mxf8f6f4/A-4x8/cpq cta0 control=ok
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:77,48-63:75692,>=256:7
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=14932 new=2064384 scaleA=487227392 first=0 second=0
+[12.9]    cal past trials=2899787 new=83108331520 scaleA=11911888896 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g2/mxf8f6f4/A-4x8/cpq cta1 control=ok
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:77,48-63:75692,>=256:7
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=14932 new=2064384 scaleA=487227392 first=0 second=0
+[12.9]    cal past trials=2899787 new=83108331520 scaleA=11911888896 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g1/mxf4nvf4.b16/A-4x8/cpq cta0 control=ok
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:20,48-63:151522,64-95:1,128-255:2,>=256:7
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=43384 new=950272 scaleA=1420656640 first=0 second=0
+[12.9]    cal past trials=5007941 new=125551312896 scaleA=38548897792 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g1/mxf8f6f4/A-4x8/cpq cta0 control=ok
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:41,48-63:151502,64-95:2,96-127:1,128-255:2,>=256:4
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=43447 new=1310720 scaleA=1422360576 first=0 second=0
+[12.9]    cal past trials=5006354 new=125562650624 scaleA=38485557248 first=0 second=0 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g2/mxf4nvf4.b16/B,B+4x8/cpq cta0 control=ok pending_at_ld=9698048/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:69,48-63:75686,64-95:1,96-127:2,128-255:7,>=256:11
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=136887 new=2243739648 scaleA=0 first=0 second=2241773568
+[12.9]    cal past trials=1920627 new=55602413568 scaleA=0 first=2243166208 second=5089525760 stale in bins 0-15,16-31,32-47,48-63,64-95
+[12.9] g2/mxf4nvf4.b16/B,B+4x8/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:69,48-63:75686,64-95:1,96-127:2,128-255:7,>=256:11
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=136887 new=2243739648 scaleA=0 first=0 second=2241773568
+[12.9]    cal past trials=1920627 new=55602413568 scaleA=0 first=2243166208 second=5089525760 stale in bins 0-15,16-31,32-47,48-63,64-95
+[12.9] g2/mxf8f6f4/B,B+4x8/cpq cta0 control=ok pending_at_ld=9697792/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:50,48-63:75715,64-95:3,96-127:2,>=256:6
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=136964 new=2245001216 scaleA=0 first=0 second=2243035136
+[12.9]    cal past trials=1920484 new=55595384832 scaleA=0 first=2243379200 second=5091655680 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g2/mxf8f6f4/B,B+4x8/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:50,48-63:75715,64-95:3,96-127:2,>=256:6
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=136964 new=2245001216 scaleA=0 first=0 second=2243035136
+[12.9]    cal past trials=1920484 new=55595384832 scaleA=0 first=2243379200 second=5091655680 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g1/mxf4nvf4.b16/B,B+4x8/cpq cta0 control=ok pending_at_ld=19385600/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:40,48-63:151496,64-95:3,96-127:3,128-255:2,>=256:8
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=269335 new=4413489152 scaleA=0 first=0 second=4412080128
+[12.9]    cal past trials=4242476 new=115348832256 scaleA=0 first=7183777792 second=16484843520 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g1/mxf8f6f4/B,B+4x8/cpq cta0 control=ok pending_at_ld=19388032/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:26,48-63:151520,64-95:1,96-127:2,128-255:1,>=256:2
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=269630 new=4418240512 scaleA=0 first=0 second=4416995328
+[12.9]    cal past trials=4242523 new=115381436416 scaleA=0 first=7136886784 second=16500670464 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g2/f16-tmemA/a,a+4/cpq cta0 control=ok pending_at_ld=9698432/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:66,48-63:75703,96-127:1,128-255:1,>=256:5
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=1357 new=2818048 scaleA=0 first=0 second=41648128
+[12.9]    cal past trials=2600981 new=72835334144 scaleA=0 first=40566784 second=12393611264 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g2/f16-tmemA/a,a+4/cpq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:66,48-63:75703,96-127:1,128-255:1,>=256:5
+[12.9]    cal at 48-63   (the question's in 99.9% of trials)  trials=1357 new=2818048 scaleA=0 first=0 second=41648128
+[12.9]    cal past trials=2600981 new=72835334144 scaleA=0 first=40566784 second=12393611264 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g1/f16-tmemA/a,a+4/cpq cta0 control=ok pending_at_ld=19382016/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:31,48-63:151517,>=256:4
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=302369 new=1343488 scaleA=0 first=0 second=9906683904
+[12.9]    cal past trials=4243778 new=104327544832 scaleA=0 first=14890270720 second=34732572672 stale in bins 0-15,16-31,32-47,48-63,64-95,96-127,>=256
+[12.9] g1/mxf4nvf4.b16/A,B,B+4/mmaq cta0 control=ok pending_at_ld=0/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:46,48-63:151500,>=256:6
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=4183 new=69419008 scaleA=0 first=0 second=67649536
+[12.9]    cal past trials=4246982 new=119316660224 scaleA=0 first=7439646720 second=12408799232 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g1/mxf8f6f4/A,B,B+4/mmaq cta0 control=ok pending_at_ld=0/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:37,48-63:151511,>=256:4
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=4385 new=72810496 scaleA=0 first=0 second=70877184
+[12.9]    cal past trials=4246822 new=119310172160 scaleA=0 first=7440416768 second=12409274368 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g1/mxf4nvf4.b16/A,B+4,B/mmaq cta0 control=ok pending_at_ld=0/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:42,48-63:151510
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=302027 new=4949311488 scaleA=0 first=4947509248 second=0
+[12.9]    cal past trials=4246488 new=119309303808 scaleA=0 first=12404277248 second=7435337728 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g1/mxf8f6f4/A,B+4,B/mmaq cta0 control=ok pending_at_ld=0/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:42,48-63:151507,>=256:3
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=301985 new=4948656128 scaleA=0 first=4946788352 second=0
+[12.9]    cal past trials=4246692 new=119318528000 scaleA=0 first=12402556928 second=7434518528 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g1/mxf4nvf4.b16/B+4/mmaq cta0 control=ok pending_at_ld=19398656/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=48-63:151539,96-127:1,128-255:5,>=256:7
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=452154 new=7408762880 scaleA=0 first=0 second=7407419392
+[12.9]    cal past trials=5305051 new=161429127168 scaleA=0 first=0 second=12406784000 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g1/mxf8f6f4/B+4/mmaq cta0 control=ok pending_at_ld=19398656/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=48-63:151538,64-95:3,96-127:2,>=256:9
+[12.9]    cal at 48-63   (the question's in 100.0% of trials)  trials=452168 new=7409025024 scaleA=0 first=0 second=7407616000
+[12.9]    cal past trials=5305062 new=161428504576 scaleA=0 first=0 second=12407767040 stale in bins 0-15,16-31,32-47,48-63,64-95,>=256
+[12.9] g2/mxf4nvf4.b16/A,B,B+4/mmaq cta0 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75773,>=256:3
+[12.9]    cal at 32-47   (the question's in 100.0% of trials)  trials=1522 new=49872896 scaleA=0 first=0 second=0
+[12.9]    cal past trials=2125906 new=69661687808 scaleA=0 first=0 second=0 stale in bins 
+[12.9] g2/mxf4nvf4.b16/A,B,B+4/mmaq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75773,>=256:3
+[12.9]    cal at 32-47   (the question's in 100.0% of trials)  trials=1522 new=49872896 scaleA=0 first=0 second=0
+[12.9]    cal past trials=2125906 new=69661687808 scaleA=0 first=0 second=0 stale in bins 
+[12.9] g2/mxf8f6f4/A,B,B+4/mmaq cta0 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75773,48-63:1,64-95:1,>=256:1
+[12.9]    cal at 32-47   (the question's in 100.0% of trials)  trials=1441 new=47218688 scaleA=0 first=0 second=0
+[12.9]    cal past trials=2125873 new=69660606464 scaleA=0 first=0 second=0 stale in bins 
+[12.9] g2/mxf8f6f4/A,B,B+4/mmaq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75773,48-63:1,64-95:1,>=256:1
+[12.9]    cal at 32-47   (the question's in 100.0% of trials)  trials=1441 new=47218688 scaleA=0 first=0 second=0
+[12.9]    cal past trials=2125873 new=69660606464 scaleA=0 first=0 second=0 stale in bins 
+[12.9] g2/f16-tmemA/a,a+4/mmaq cta0 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75770,48-63:1,128-255:1,>=256:4
+[12.9]    cal at 32-47   (the question's in 100.0% of trials)  trials=226018 new=7406157824 scaleA=0 first=0 second=0
+[12.9]    cal past trials=2273159 new=74486874112 scaleA=0 first=0 second=0 stale in bins 
+[12.9] g2/f16-tmemA/a,a+4/mmaq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75770,48-63:1,128-255:1,>=256:4
+[12.9]    cal at 32-47   (the question's in 100.0% of trials)  trials=226018 new=7406157824 scaleA=0 first=0 second=0
+[12.9]    cal past trials=2273159 new=74486874112 scaleA=0 first=0 second=0 stale in bins 
+[12.9] g1/f16-tmemA/a,a+4/mmaq cta0 control=ok pending_at_ld=0/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:151551,>=256:1
+[12.9]    cal at 32-47   (the question's in 100.0% of trials)  trials=1158 new=37945344 scaleA=0 first=0 second=0
+[12.9]    cal past trials=4549202 new=149068152832 scaleA=0 first=65536 second=98304 stale in bins 16-31,64-95
+[12.9] g2/mxf4nvf4.b16/A,B,B+4/noq cta0 control=ok pending_at_ld=0/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75771,64-95:1,128-255:2,>=256:2
+[12.9]    cal at 32-47   (the question's in 100.0% of trials)  trials=1 new=32768 scaleA=0 first=0 second=0
+[12.9]    cal past trials=3106742 new=101801721856 scaleA=0 first=0 second=0 stale in bins 
+[12.9] g2/mxf4nvf4.b16/A,B,B+4/noq cta1 control=ok pending_at_ld=9699328/9699328
+[12.9]    question  trials=227328 new=7449083904 scaleA=0 first=0 second=0 clocked_bins=32-47:75771,64-95:1,128-255:2,>=256:2
+[12.9]    cal at 32-47   (the question's in 100.0% of trials)  trials=1 new=32768 scaleA=0 first=0 second=0
+[12.9]    cal past trials=3106742 new=101801721856 scaleA=0 first=0 second=0 stale in bins 
+[12.9] g1/mxf4nvf4.b16/A,B,B+4/noq cta0 control=ok pending_at_ld=0/19398656
+[12.9]    question  trials=454656 new=14898167808 scaleA=0 first=0 second=0 clocked_bins=32-47:151534,48-63:4,64-95:1,128-255:2,>=256:11
+[12.9]    cal at 32-47   (the question's in 100.0% of trials)  trials=0 new=0 scaleA=0 first=0 second=0
+[12.9]    cal past trials=6213631 new=203608260608 scaleA=0 first=0 second=0 stale in bins 

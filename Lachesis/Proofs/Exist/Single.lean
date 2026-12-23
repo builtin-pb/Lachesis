@@ -140,38 +140,28 @@ private theorem elements {A : Type} {xs : List A} {i : Nat} {ys}
       rw [List.map_cons,Scan,(hok src).2]
       exact ⟨(hok src).1,hs src⟩
 
-private theorem arity {op : AtomOp} {x : Nat} {a : AtomUpd}
-    (h : AtomUpd.of op [x] = some a) (y : Nat) : ∃ a', AtomUpd.of op [y] = some a' := by
-  cases op <;> first | exact ⟨_,rfl⟩ | cases h
-
 set_option maxHeartbeats 700000 in
 theorem reduce {dst src k o n v us}
     (h : Instr.step env s (.cpReduce dst src k o n) (v,us) = some (r,z)) :
     ∃ choice, Accepted d M fail s (Instr.step env s (.cpReduce dst src k o n) choice) := by
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some',
     Option.pure_def] at h
-  obtain ⟨sz,ha,_,⟨hal,hn,hlen⟩,_,hd,ld,hld,_,hs,ls,hls,_,hes,_⟩ := h
+  obtain ⟨sz,ha,_,⟨hal,hn,hlen,hone⟩,_,hd,ld,hld,_,hs,ls,hls,_⟩ := h
   obtain ⟨v',hv⟩ := Mem.read_exists d M ls
-  let mk := fun (v : Val) (u,j) => do
-    let a ← AtomUpd.of o [(v.part (8 * n) j).getD 0]
-    pure (⟨(ld.drop (n * j)).take n,
-      .rmw (.strong (.relaxed,.relaxed) .gpu) (.atom a n) none u⟩ : Access L Nat .unit)
-  obtain ⟨us',es',hu',he',tier,hscan⟩ := elements (d := d) (M := M) (g := mk v') (f := mk v) hes (by
+  let mk := fun (v : Val) ((u,j) : Val × Nat) => some (⟨(ld.drop (n * j)).take n,
+      .rmw (.strong (.relaxed,.relaxed) .gpu) (.atom o [(v.part (8 * n) j).getD 0] n) none u⟩ : Access L Nat .unit)
+  have pure_mk : ∀ (v : Val) (xs : List (Val × Nat)), xs.mapM (mk v) = some (xs.map fun (u,j) =>
+      ⟨(ld.drop (n * j)).take n,.rmw (.strong (.relaxed,.relaxed) .gpu) (.atom o [(v.part (8 * n) j).getD 0] n) none u⟩) :=
+    fun _ _ => Front.mapM_some fun _ _ => rfl
+  obtain ⟨us',es',hu',he',tier,hscan⟩ := elements (d := d) (M := M) (g := mk v') (f := mk v) (pure_mk v us.zipIdx) (by
     rintro j u b hb N
     obtain ⟨u',hr⟩ := Mem.read_exists d N ((ld.drop (n*j)).take n)
-    have existsUpdate : ∃ a, mk v' (u',j) = some ⟨(ld.drop (n*j)).take n,
-        .rmw (.strong (.relaxed,.relaxed) .gpu) (.atom a n) none u'⟩ := by
-      simp only [mk,Option.bind_eq_bind,Option.bind_eq_some_iff] at hb
-      obtain ⟨_,h,_⟩ := hb
-      obtain ⟨a',h'⟩ := arity h ((v'.part (8 * n) j).getD 0)
-      exact ⟨a',by simp [mk,h']⟩
-    obtain ⟨a,ha⟩ := existsUpdate
-    exact ⟨u',_,N.put ((ld.drop (n*j)).take n) (((Upd.atom a n).eval u').getD u'),
-      ha,rfl,fun _ => ⟨okRead hr rfl rfl,rfl⟩⟩)
+    exact ⟨u',_,N.put ((ld.drop (n*j)).take n) (((Upd.atom o [(v'.part (8 * n) j).getD 0] n).eval u').getD u'),
+      rfl,rfl,fun _ => ⟨okRead hr rfl rfl,rfl⟩⟩)
   have hg := (Option.guard_eq_some' (p := sz % 2 ^ 32 % 16 = 0 ∧ 0 < n ∧
-    us'.length = sz % 2 ^ 32 / n) ()).mpr ⟨hal,hn,hu'.trans hlen⟩
+    us'.length = sz % 2 ^ 32 / n ∧ o.arity = 1) ()).mpr ⟨hal,hn,hu'.trans hlen,hone⟩
   refine ⟨(v',us'),?_⟩
-  simp only [mk,Option.bind_eq_bind,Option.pure_def] at he'
+  rw [pure_mk,Option.some.injEq] at he'
   simp only [Instr.step,ha,hg,hd,hld,hs,hls,Option.bind_eq_bind,Option.bind_some,
     Option.pure_def]
   erw [he']
@@ -257,19 +247,19 @@ theorem active {choice : Choice i}
     obtain ⟨_,ha,ls,he,_,hs,_,hu,_⟩ := h
     obtain ⟨v,hv⟩ := Mem.read_exists d M ls
     obtain ⟨n,hn⟩ := Loaded.exists k v
-    have hg := (Option.guard_eq_some' ()).mpr hn
+    have hg := (Option.guard_eq_some' ()).mpr (And.intro ((Option.guard_eq_some' _).mp hu).1 hn)
     refine ⟨(v,n),?_⟩
-    simp only [Instr.step,ha,he,hs,hu,hg,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
+    simp only [Instr.step,ha,he,hs,hg,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
     exact ⟨⟨okRead hv rfl rfl,trivial⟩,rfl,rfl,by simp⟩
   case red sem sp k m o a srcs =>
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
-    obtain ⟨_,ha,ls,he,_,hs,xs,hu,_⟩ := h
+    obtain ⟨_,ha,ls,he,ys,hs,_,hu,_⟩ := h
     have hl := elems_length he
-    obtain ⟨us,hus,hscan⟩ := reduction (d := d) (M := M) k sem (xs := ls.zip xs)
-    have hg := (Option.guard_eq_some' (p := us.length = m) ()).mpr (by
-      rw [hus,List.length_zip,hl,(mapM_getElem? hu).1,List.length_range,Nat.min_self])
+    obtain ⟨us,hus,hscan⟩ := reduction (d := d) (M := M) k sem o (fun i => ys.map (bits · (8*k*i) (8*k))) (ls := ls) 0
+    have hg := (Option.guard_eq_some' (p := ys.length = o.arity ∧ us.length = m) ()).mpr
+      ⟨((Option.guard_eq_some' _).mp hu).1,hus.trans hl⟩
     refine ⟨us,?_⟩
-    simp only [Instr.step,ha,he,hs,hu,hg,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
+    simp only [Instr.step,ha,he,hs,hg,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
     exact ⟨hscan,rfl,rfl,by simp⟩
   case commit =>
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some',
@@ -331,7 +321,7 @@ theorem active {choice : Choice i}
   case redAsync sem k o a b mb =>
     obtain ⟨_,_⟩ := choice
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
-    obtain ⟨_,ha,ls,he,_,hb,x,hx,lm,hlm,_⟩ := h
+    obtain ⟨_,ha,ls,he,y,hb,x,hx,lm,hlm,_⟩ := h
     obtain ⟨u,hu⟩ := Mem.read_exists d M ls
     cases lm with
     | none =>
@@ -339,7 +329,7 @@ theorem active {choice : Choice i}
       simp only [Instr.step,ha,he,hb,hx,hlm,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
       exact ⟨⟨okRead hu rfl rfl,trivial⟩,rfl,rfl,by simp⟩
     | some lm =>
-      obtain ⟨v,hv⟩ := Mem.read_exists d (M.put ls (((Upd.atom x k).eval u).getD u)) lm
+      obtain ⟨v,hv⟩ := Mem.read_exists d (M.put ls (((Upd.atom o [y % 2 ^ (8 * k)] k).eval u).getD u)) lm
       refine ⟨(u,v),?_⟩
       simp only [Instr.step,ha,he,hb,hx,hlm,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
       exact ⟨⟨okRead hu rfl rfl,okRead hv rfl rfl,trivial⟩,rfl,rfl,by simp⟩
@@ -359,7 +349,7 @@ theorem active {choice : Choice i}
     obtain ⟨_,ha,l,hl,n,hv,_,-,_⟩ := h
     obtain ⟨x,hx⟩ := Mem.read_exists d M l
     suffices hy : ∃ y, Instr.step env s (.tmapReplace w a f v) (x,y) =
-        some (⟨[[.acc ⟨l,.rmw .weak (.atom (.exch y) 128) none x⟩]],[]⟩,s.adv) by
+        some (⟨[[.acc ⟨l,.rmw .weak (.atom .exch [y] 128) none x⟩]],[]⟩,s.adv) by
       obtain ⟨y,hy⟩ := hy
       exact ⟨(x,y),by rw [hy]; exact ⟨⟨okRead hx rfl rfl,trivial⟩,rfl,rfl,by simp⟩⟩
     simp only [Instr.step,ha,hl,hv,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Option.bind_eq_some_iff,
@@ -371,15 +361,13 @@ theorem active {choice : Choice i}
     rw [hlen]
     cases x
     case num k =>
-      cases hk : env.mapOf k with
+      cases hk : (env.mapOf k).bind (·.set f n) with
       | none => exact ⟨0,by simp [hk]⟩
       | some m =>
-        by_cases he : env.Reads (m.set f n)
+        by_cases he : env.Reads m
         · obtain ⟨y,hy,he⟩ := he
-          exact ⟨y,by simpa [hk] using (⟨hy,.inl he⟩ : y < 2 ^ 1024 ∧
-            (env.mapOf y = some (m.set f n) ∨ ¬env.Reads (m.set f n)))⟩
-        · exact ⟨0,by simpa [hk] using (⟨by norm_num,.inr he⟩ : 0 < 2 ^ 1024 ∧
-            (env.mapOf 0 = some (m.set f n) ∨ ¬env.Reads (m.set f n)))⟩
+          exact ⟨y,by simpa [hk] using (⟨hy,.inl he⟩ : y < 2 ^ 1024 ∧ (env.mapOf y = some m ∨ ¬env.Reads m))⟩
+        · exact ⟨0,by simpa [hk] using (⟨by norm_num,.inr he⟩ : 0 < 2 ^ 1024 ∧ (env.mapOf 0 = some m ∨ ¬env.Reads m))⟩
     all_goals exact ⟨0,by simp⟩
   all_goals
     refine ⟨choice,?_⟩

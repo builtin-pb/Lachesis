@@ -57,21 +57,21 @@ def commit0 : List E := issue 0 1 .commit ++ [.unit 5 (.signal [2] (.mb 1 0) (.n
 returning the store's 5. -/
 def ldRows : List Row := [
   -- tcgen05.wait::ld reports the read, the before-fence passes it on to the release: clean, the 5 forbidden
-  ⟨ldThenSt .tcLd (one 0 1 (.asyncWait .tcLd) ++ one 0 2 (.fence .tcBefore)) 3, [.rd 4 5], .clean false⟩,
+  ⟨ldThenSt .tcLd (one 0 1 (.asyncWait (.tc false)) ++ one 0 2 (.fence .tcBefore)) 3, [.rd 4 5], .clean false⟩,
   -- near miss: the wait alone passes nothing on to the release: the read races the write; the 5 still forbidden, the
   -- wait returning after the read and the release after the wait (`Enables`)
-  ⟨ldThenSt .tcLd (one 0 1 (.asyncWait .tcLd)) 2, [.rd 4 5], .bad "race" false⟩,
+  ⟨ldThenSt .tcLd (one 0 1 (.asyncWait (.tc false))) 2, [.rd 4 5], .bad "race" false⟩,
   -- near miss: the after-fence in the before-fence's place passes nothing on: racy, the 5 forbidden
-  ⟨ldThenSt .tcLd (one 0 1 (.asyncWait .tcLd) ++ one 0 2 (.fence .tcAfter)) 3, [.rd 4 5], .bad "race" false⟩,
+  ⟨ldThenSt .tcLd (one 0 1 (.asyncWait (.tc false)) ++ one 0 2 (.fence .tcAfter)) 3, [.rd 4 5], .bad "race" false⟩,
   -- near miss: a `tcgen05.commit` in its place, its implicit before-fence its arrive-on's (S:41314–41320), passes
   -- nothing on: racy, the 5 forbidden
-  ⟨ldThenSt .tcLd (one 0 1 (.asyncWait .tcLd) ++ issue 0 2 .commit ++ [.unit 6 (.signal [2] (.mb 1 0) (.num 0))]) 3,
+  ⟨ldThenSt .tcLd (one 0 1 (.asyncWait (.tc false)) ++ issue 0 2 .commit ++ [.unit 6 (.signal [2] (.mb 1 0) (.num 0))]) 3,
     [.rd 4 5], .bad "race" false⟩,
   -- near miss: no wait, the issue carries nothing on: the read races the write, the 5 admitted
   ⟨ldThenSt .tcLd (one 0 1 (.fence .tcBefore)) 2, [.rd 4 5], .bad "race" true⟩,
   -- an MMA reading the cell, then `tcgen05.commit` and the before-fence: the commit's signal reports the MMA, its issue
   -- passes on only what reached it, so the read races the write, the 5 admitted
-  ⟨ldThenSt (.mma 0 (128, 16) []) (commit0 ++ one 0 2 (.fence .tcBefore)) 3, [.rd 4 5], .bad "race" true⟩]
+  ⟨ldThenSt (.mma 0 (128, 16)) (commit0 ++ one 0 2 (.fence .tcBefore)) 3, [.rd 4 5], .bad "race" true⟩]
 
 /-- Thread 0 issues `tcgen05.st` (event 3) whose unit writes 5 to the cell (4), runs `tcgen05.wait::st` (5) and
 `tcgen05.fence::before_thread_sync` (6), then releases the flag (7); thread 1 polls the flag (8), runs `mid` (record 1,
@@ -79,7 +79,7 @@ from event 9), then issues `tcgen05.ld` of the cell (event `n`; its unit's read,
 def stThenLd (mid : List E) : Layout :=
   let n := 9 + mid.length
   { locs := 3, shared := [2], tmem := [0], answer := fun _ => none,
-    evs := (initVals ++ issue 0 0 .tcSt ++ [uW 3 0 5] ++ one 0 1 (.asyncWait .tcSt) ++ one 0 2 (.fence .tcBefore) ++
+    evs := (initVals ++ issue 0 0 .tcSt ++ [uW 3 0 5] ++ one 0 1 (.asyncWait (.tc true)) ++ one 0 2 (.fence .tcBefore) ++
       stRel 0 3 1 1 ++
       poll 1 0 1 ++ mid ++ issue 1 2 .tcLd ++ [uR n 0]).toArray }
 

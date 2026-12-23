@@ -47,7 +47,7 @@ private theorem upper_neighbor {L : ℤ} {n : Nat}
     (hl : -126 ≤ L) (hn : n < 2^24) (hlo : -126 < L → 2^23 ≤ n)
     (henc : ((L+127-1)*2^23 + ((n+1:Nat):ℤ)).toNat = b+1) (hb : b+1 < 255*2^23) :
     v[b+1] = ((n:ℝ)+1) * 2^(L-23) := by
-  have h := Fmt.ex_place (f := f32) (.inr rfl) false (L := L) (r := n+1)
+  have h := Fmt.ex_place (f := f32) (.inr (.inr rfl)) false (L := L) (r := n+1)
   simp only [show f32.exponentBias = 127 from rfl,show f32.fracWidth = 23 from rfl,
     show f32.maxFin = 2139095039 from rfl,show f32.sign false = 0 by rfl,Nat.cast_ofNat,zero_add,
     Bool.false_eq_true,↓reduceIte,one_mul] at h

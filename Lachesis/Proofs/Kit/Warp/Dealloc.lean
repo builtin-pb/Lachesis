@@ -35,23 +35,20 @@ theorem dealloc_step (hc : env.code[s.pc]? = some (g,.dealloc a n)) (hv : Valid 
     · exact .inl ⟨rfl,rfl⟩
   · exact .inl ⟨hr,hu⟩
 
-private theorem unchanged (hc : env.code[s.pc]? = some (g,.dealloc a n)) (hv : Valid env s r u) :
-    u.regs = s.regs ∧ (u.pc = s.pc ∨ u.pc = s.pc+1) := by
+private theorem dealloc_pc (hc : env.code[s.pc]? = some (g,.dealloc a n)) (hv : Valid env s r u) :
+    u.pc = s.pc ∨ u.pc = s.pc+1 := by
   rcases dealloc_step hc hv with ⟨_,rfl⟩ | ⟨_,_,_,⟨_,rfl⟩ | ⟨_,_,_,_,rfl⟩⟩ <;> simp [TState.adv]
 
 private theorem past_dealloc (hc : env.code[s.pc]? = some (g,.dealloc a n)) (hp : Past env s u) :
     u = s.clearFault ∨ u = s.clearFault.adv := by
-  obtain ⟨eq,pc,regs,_⟩ := hp
-  have hr : u.regs = s.regs := by
-    funext d
-    rcases regs d with ok | ⟨y,_,z,hpc,hv,ne⟩
-    · exact ok
-    · exact (ne (congrFun (unchanged (hpc.symm ▸ hc) hv).1.symm d)).elim
+  obtain ⟨eq,pc,_,_,hc',-,regs⟩ := hp
+  cases hc.symm.trans hc'
+  have hr : u.regs = s.regs := funext regs
   have hpc : u.pc = s.pc ∨ u.pc = s.pc+1 := by
     rcases pc with h | ⟨y,_,z,hpc,hv,r⟩
     · exact .inr h
     · rw [r,← hpc]
-      exact (unchanged (hpc.symm ▸ hc) hv).2
+      exact dealloc_pc (hpc.symm ▸ hc) hv
   rw [hr] at eq
   rcases hpc with h | h <;> rw [h] at eq
   · exact .inl eq

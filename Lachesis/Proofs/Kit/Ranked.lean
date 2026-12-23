@@ -1,4 +1,5 @@
-import Model.Model
+import Proofs.Kit.Path
+import Proofs.Kit.One
 import Mathlib.Data.Finset.Card
 
 /-! # A ranked execution is admitted
@@ -15,7 +16,7 @@ namespace Lachesis.Ranked
 
 open Lachesis Lachesis.Exec
 
-variable {I : Ids} {E : Type}
+variable {I : Ids} [I.One] {E : Type}
 
 /-- A rank that every order of the execution follows. -/
 structure Ranked (G : Exec I E) (rk : E → Nat) : Prop where
@@ -49,17 +50,18 @@ theorem trans_rank {R : E → E → Prop} (hR : ∀ a b, R a b → rk a < rk b) 
 include h
 
 theorem rf (w l r) (hwr : G.rf w l r) : rk w < rk r :=
-  h.dep w r (.inr (.inr (.inr ⟨l, hwr⟩)))
+  h.dep w r (.inr ⟨l, hwr⟩)
 
 theorem waits (a b) (hw : G.Enables a b) : rk a < rk b := by
-  rcases hw with ⟨-, hp, -⟩ | hu | ⟨hr, -⟩
+  rcases hw with ⟨-, hp, -⟩ | hu | ⟨hr, -⟩ | hg
   · exact h.po _ _ hp
   · exact h.unit _ _ hu
   · exact h.rep _ _ hr
+  · exact (no_grid _ _ hg).elim
 
 theorem obs {a b : E} (ho : G.Obs a b) : rk a < rk b := by
   rcases ho with ho | ⟨ho, -⟩ <;>
-    refine trans_rank ?_ ho <;> exact fun a b e => h.dep a b (.inr (.inr (.inr e.1)))
+    refine trans_rank ?_ ho <;> exact fun a b e => h.dep a b (.inr e.1)
 
 theorem sync {x y : E} (hs : G.Sync x y) : rk x < rk y := by
   obtain ⟨hsc | ⟨w, r, ⟨-, hrel⟩, ho, ⟨-, -, hacq⟩⟩, -⟩ := hs
@@ -76,64 +78,43 @@ theorem sync {x y : E} (hs : G.Sync x y) : rk x < rk y := by
   have := h.obs ho
   omega
 
-theorem bedge {u v : E} (hb : G.BaseEdge u v) : rk u < rk v := by
-  rcases hb with hp | ⟨hs, -⟩ | hp | ⟨⟨-, hi⟩, -⟩
+/-- A step of base causality goes up, whichever operation it carries. -/
+theorem carries {x u v : E} (hc : G.Carries x u v) : rk u < rk v := by
+  rcases hc with hp | ⟨hs, -⟩ | ⟨⟨-, -, w, r, hw, ho, -, hp⟩, -⟩ | hp | ⟨hi, -⟩ | hg
   · exact h.po _ _ hp.1
   · exact h.sync hs
+  · have := h.obs ho
+    have := h.po _ _ hp
+    rcases hw with rfl | hw
+    · omega
+    · have := h.po _ _ hw
+      omega
   · exact h.pipe _ _ hp
   · exact h.unit _ _ hi
+  · exact (no_grid _ _ hg).elim
 
-theorem base {u v : E} (hb : G.BasePath u v) : rk u < rk v :=
-  trans_rank (fun _ _ e => h.bedge e) hb
-
-omit h in
-/-- An optional step of a relation that goes up. -/
-theorem refl_rank {R : E → E → Prop} (hR : ∀ a b, R a b → rk a < rk b) {a b : E} (hab : Relation.ReflGen R a b) :
-    a = b ∨ rk a < rk b := by
-  rcases hab with _ | hab
-  · exact .inl rfl
-  · exact .inr (hR _ _ hab)
-
-theorem restrictedHop {x y : E} (hi : G.RestrictedSync x y) : rk x < rk y := by
-  obtain ⟨f, ⟨-, s, hxs, hsf⟩, hs, -⟩ := hi
-  have := h.sync hs
-  rcases refl_rank (fun _ _ e => h.rep _ _ e) hxs with rfl | h1 <;>
-    rcases refl_rank (fun _ _ e => h.base e) hsf with rfl | h2 <;> omega
-
-theorem tcHop {c f : E} (ht : G.TcHop c f) : rk c < rk f := by
-  obtain ⟨-, w, r, ho, -, hp, hw⟩ := ht
-  have hcw : rk c ≤ rk w := by
-    rcases hw with rfl | ⟨b, hb, -, hbw⟩
-    · exact le_refl _
-    · exact le_of_lt ((h.base hb).trans (h.po _ _ hbw))
-  have := h.obs ho
-  have := h.po _ _ hp
-  omega
-
-theorem exit_ {x s : E} (he : G.CarriedBy x s) : rk x < rk s := by
-  rcases he with hr | hi | ⟨-, c, hc, ht⟩ | ⟨-, c, hcs, w, ⟨⟨l, hf⟩, -⟩, t, r, k, k', a, b, hx, hw, hk⟩ |
-    ⟨hp, -⟩
+theorem aloneBefore {x s : E} (hc : G.AloneBefore x s) : rk x < rk s := by
+  rcases hc with hr | ⟨-, c, hcs, w, ⟨⟨l, hf⟩, -⟩, t, r, k, k', a, b, hx, hw, hk⟩ | ⟨-, hp⟩
   · exact h.rep _ _ hr
-  · exact h.restrictedHop hi
-  · exact (h.rep _ _ hc).trans (trans_rank (fun _ _ e => h.tcHop e) ht)
   · exact ((h.po _ _ ⟨t, r, r, k, k', a, b, hx, hw, .inr ⟨rfl, hk⟩⟩).trans (h.rf _ _ _ hf)).trans (h.po _ _ hcs)
   · exact h.po _ _ hp
 
 /-- `BaseCause` goes up, strictly between distinct events. -/
 theorem reach {x y : E} (hr : G.BaseCause x y) : x = y ∨ rk x < rk y := by
-  obtain ⟨s, i, hs, hi, hb⟩ := hr
-  rcases refl_rank (fun _ _ e => h.exit_ e) hs with rfl | h1 <;>
-    rcases refl_rank (fun _ _ e => h.base e) hb with rfl | h2 <;>
-    rcases refl_rank (fun a b (e : G.EndEdge a b) => e.elim (fun e => h.unit _ _ e.2) fun e => h.po _ _ e.1) hi
-      with rfl | h3 <;>
-    first | exact .inl rfl | (right; omega)
+  obtain ⟨s, hs, hy⟩ := hr
+  have hy := (Relation.reflTransGen_iff_eq_or_transGen.1 hy).imp Eq.symm (trans_rank fun _ _ e => h.carries e)
+  rcases hs with _ | hs
+  · exact hy
+  · have := h.aloneBefore hs
+    rcases hy with rfl | hy
+    exacts [.inr this, .inr (this.trans hy)]
 
-/-- `ProxyPreserved` goes up: its path, of one proxy or through a crossing (`Fenced`), reaches. -/
-theorem ppBase {x y : E} (hp : G.ProxyPreserved x y) : rk x < rk y := by
-  obtain ⟨hne, ⟨hr, -⟩ | ⟨-, hr, -⟩⟩ := hp <;> exact (h.reach hr).resolve_left hne
+/-- `ProxyPreserved` goes up. -/
+theorem ppBase {x y : E} (hp : G.ProxyPreserved x y) : rk x < rk y :=
+  (h.reach hp.reach).resolve_left hp.1
 
 theorem cause {x y : E} (hc : G.Cause x y) : rk x < rk y := by
-  rcases hc with hp | ⟨z, ho, hp⟩ | ⟨-, -, -, i, hi, hr⟩
+  rcases hc with hp | ⟨z, ho, hp⟩ | ⟨-, -, i, hi, hr⟩
   · exact h.ppBase hp
   · exact (h.obs ho).trans (h.ppBase hp)
   · rcases h.reach hr with rfl | h1
@@ -163,7 +144,7 @@ theorem com {a b : E} (hc : G.Com a b) : rk a < rk b := by
 theorem admitted : G.Admitted := by
   refine ⟨⟨h.rf_wf, h.rf_total, h.rf_unique, h.rv_wf, fun a b hab => ?_, fun a ha => ?_, fun a b c hab hbc hac => ?_,
     fun a b ha hb hov hne => ?_, fun a b hi hb hov hne => ?_, fun a b hab => ?_,
-    fun a b ha hb _ hne => ?_⟩, fun x hcyc => ?_, h.waitsSatisfied,
+    fun a b ha hb _ hne => ?_⟩, fun x hcyc => ?_, h.waitsSatisfied, gridsEnded_one,
     fun a b _ _ hcom hc => lt_asymm (h.com hcom) (h.cause hc), fun x hcyc => ?_,
     fun w l r hrf hwr => ?_, fun S _ x hcyc => ?_⟩
   · obtain ⟨ha, hb, hov, -⟩ := (h.co _ _).1 hab; exact ⟨ha, hb, hov⟩
@@ -181,8 +162,8 @@ theorem admitted : G.Admitted := by
   · rcases Nat.lt_or_gt_of_ne (h.sc_ne _ _ ha hb hne) with hlt | hgt
     · exact .inl ((h.sc _ _).2 ⟨ha, hb, hlt⟩)
     · exact .inr ((h.sc _ _).2 ⟨hb, ha, hgt⟩)
-  · exact lt_irrefl _ (trans_rank (fun a b s => s.elim (h.dep a b) (h.waits a b)) hcyc)
-  · exact lt_irrefl _ (h.base hcyc)
+  · exact lt_irrefl _ (trans_rank (fun a b s => s.elim (h.waits a b) (h.dep a b)) hcyc)
+  · exact lt_irrefl _ (trans_rank (fun u _ e => h.carries (e u)) hcyc)
   · have hw := (h.rf_wf _ _ _ hrf)
     exact (h.co _ _).2 ⟨hw.1, hwr, ⟨l, hw.2.2.1, hw.2.2.2⟩, h.rf _ _ _ hrf⟩
   · refine lt_irrefl _ (trans_rank (rk := fun v : S => rk v) ?_ hcyc)
@@ -194,10 +175,7 @@ end Lachesis.Ranked
 
 #print axioms Lachesis.Ranked.Ranked.obs
 #print axioms Lachesis.Ranked.Ranked.sync
-#print axioms Lachesis.Ranked.Ranked.bedge
-#print axioms Lachesis.Ranked.Ranked.base
-#print axioms Lachesis.Ranked.Ranked.restrictedHop
-#print axioms Lachesis.Ranked.Ranked.exit_
+#print axioms Lachesis.Ranked.Ranked.carries
 #print axioms Lachesis.Ranked.Ranked.reach
 #print axioms Lachesis.Ranked.Ranked.cause
 #print axioms Lachesis.Ranked.Ranked.trans_rank

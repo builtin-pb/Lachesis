@@ -1,0 +1,21 @@
+name A thread polls a word, then marks the next word with a weak store; its peer sets the polled word only after reading the next one unmarked
+records PTX S:7116-7119
+status PTX: the race
+note The peer's load and the weak store race (S:7116-7119). Done before the poll returns, the store would keep the peer from ever setting the polled word, and both threads would wait forever. The store writes other memory than the poll reads, so the relaxed poll does not hold it (D-TIME, whose record, T1201, is of mbarrier loops; ptxas 12.9 to 13.3 keeps this store behind this poll); the model judges the program by the race, not by that hang (Exec.HangAt). The poll holds the store in poll-then-own-weak-store-to-polled-word-clean, which writes the polled word itself.
+expect unseen
+program bad [race]
+grid 2
+decl .global .u32 f[2];
+thread 0 0
+  L:
+  ld.relaxed.gpu.global.u32 %r0, [f+4];
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  st.relaxed.gpu.global.u32 [f], 1;
+thread 1 0
+  P:
+  ld.relaxed.gpu.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra P;
+  st.global.u32 [f+4], 1;
+final f = 1

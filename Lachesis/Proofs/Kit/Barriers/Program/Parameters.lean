@@ -33,7 +33,7 @@ def supported (p : Program) (pc : Nat) (i : Instr Nat) : Bool :=
 
 def maintains (p : Program) (inp : Inputs) (pc : Nat) (g : Guard Nat) (i : Instr Nat)
     (d n : Nat) : Bool :=
-  if d ∈ Warp.writesOf i then
+  if d ∈ Instr.dsts i then
     g.isNone && supported p pc i &&
       (revise inp (z.head pc).resume pc i)[d]? == some (some (.lit n))
   else (z.head pc).constants.contains (d,n)
@@ -117,12 +117,12 @@ def suggest (p : Program) (inp : Inputs) (wanted : List (Src Nat)) : Literals :=
   let mut regs := wanted.foldl need ∅
   let code := p.code.toList.zipIdx
   for ((_,i),_) in code.reverse do
-    if (Warp.writesOf i).any regs.contains then
+    if (Instr.dsts i).any regs.contains then
       regs := ((uses i).getD {}).inputs.foldl need regs
   let mut table : Literals := ⟨[]⟩
   for ((g,i),pc) in code do
     if g.isNone && supported p pc i then
-      for d in Warp.writesOf i do
+      for d in Instr.dsts i do
         if regs.contains d then
           if let some (some (.lit n)) := (revise inp (table.head pc).resume pc i)[d]? then
             table := ⟨(pc,d,n) :: table.entries⟩

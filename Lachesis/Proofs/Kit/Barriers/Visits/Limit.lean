@@ -55,12 +55,12 @@ variable {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat L
     (src : ∀ t u, (input t).source = (input u).source)
     (ends : ∀ v, stop v = (runs v).length ∨
       observations tape input w v (stop v) ≤ m ∧ m < observations tape input w v (stop v+1))
-    (unpaired : d.paired = false) (whole : ℓ.nthreads % 32 = 0)
+    (whole : ℓ.nthreads % 32 = 0)
     (sub : ∀ t, runs t <+: issued t)
     (hl : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (issued t))
     (met : (ℓ.prog d).Met issued) (he : (ℓ.prog d).Executes issued G) (adm : G.Admitted)
 
-include hr ok blk check base src ends unpaired whole sub hl met he adm
+include hr ok blk check base src ends whole sub hl met he adm
 
 theorem fault_at (low : observations tape input w t (runs t).length ≤ m)
     (bad : ((tape t).st (runs t).length).fault = true) :
@@ -81,7 +81,7 @@ theorem fault_at (low : observations tape input w t (runs t).length ≤ m)
     rcases err with ⟨g,a,n,_,_,_,_,_,_,line,_⟩ | ⟨_,_,_,_,q,wait,missing,_⟩
     · exact ⟨i,by omega,g,a,n,line⟩
     obtain ⟨_,ev⟩ := he.own_event ((ownAt_prefix sub).1 wait)
-    have := Warp.instance_full unpaired whole hl met he.upTo (Warp.covered he) adm
+    have := Warp.instance_full whole hl met he.upTo (Warp.covered he) adm
       ((ownAt_prefix sub).1 own) ev q
     simp [missing] at this
 
@@ -115,7 +115,7 @@ theorem failed_before
   cases hf : ((tape u).st (runs u).length).fault with
   | false => exact ⟨u,warp,_,le_rfl,bound,progress u bound hf stuck⟩
   | true =>
-    obtain ⟨i,lt,line⟩ := fault_at hr ok blk check base src ends unpaired whole sub hl met he adm bound hf
+    obtain ⟨i,lt,line⟩ := fault_at hr ok blk check base src ends whole sub hl met he adm bound hf
     exact ⟨u,warp,i,lt.le,(observations_mono tape input w u lt.le).trans bound,line⟩
 
 #print axioms failed_before

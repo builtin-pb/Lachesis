@@ -7,7 +7,7 @@ import Proofs.Kit.Step
 `StepFacts`, read off every arm of `Instr.step` (`stepFacts`): a step's meetings are its line's, at the lane's count
 (`Env.meet`), offering the line and, where the line compares operands (`checkedI`), the operand `argOf` names; and a
 step that does not fault counts one meeting exactly where the guard holds at a meeting line, writes no register
-`writesOf` omits, and goes where `nextPc` says. `Lanes.lean` uses nothing else of the step. And a step faults only
+`Instr.dsts` omits, and goes where `nextPc` says. `Lanes.lean` uses nothing else of the step. And a step faults only
 at a meeting whose instance fails `MeetOk`, `ArgOk` where checked or `Env.matrixOk`, or misses the lane a `shfl` or
 `mma.sync` reads (`step_fault`, for `no_fault`).
 -/
@@ -40,11 +40,10 @@ def checkedI : Instr Reg → Bool
   | _ => false
 
 /-- The operand a meeting offers (`ArgOk`'s `x`, also shuffle data): a CTA barrier's id, an allocator instruction's column
-count (paired with its address at deallocation, 0 for `relinquish`), a `tcgen05.ld`'s or `st`'s address. -/
+count paired with its address (0 for `relinquish`), a `tcgen05.ld`'s or `st`'s address. -/
 def argOf (env : Env Reg L) (s : TState Reg) : Instr Reg → Option Nat
   | .bar b _ _ => (s.barId env b).map (·.val)
-  | .alloc _ n => s.val env n
-  | .dealloc t n => do
+  | .alloc t n | .dealloc t n => do
     let t ← s.val env t
     let n ← s.val env n
     pure (Nat.pair n t)
@@ -64,13 +63,13 @@ def isElect : Instr Reg → Bool
 
 /-- **What a step of line `(g, i)` from `s` gives**: its meetings are at the lane's count, offering the line and, where
 the line is checked, `argOf`'s operand; where it does not fault, it counts one meeting exactly where the guard holds
-at a meeting line, writes only `writesOf`'s registers, and goes to `nextPc`. -/
+at a meeting line, writes only `Instr.dsts`'s registers, and goes to `nextPc`. -/
 structure StepFacts (env : Env Reg L) (s : TState Reg) (g : Guard Reg) (i : Instr Reg) (r : StepOut L)
     (s' : TState Reg) : Prop where
   meet : ∀ l o ins, MeetR r l o ins → i.mask.isSome ∧ g.eval env s = some true ∧ l = env.meet s.meets ∧
     o.site = s.pc ∧ (checkedI i = true → argOf env s i = some o.arg)
   meets : s'.fault = false → s'.meets = s.meets + if g.eval env s = some true ∧ i.mask.isSome then 1 else 0
-  regs : s'.fault = false → ∀ x, x ∉ writesOf i → s'.regs x = s.regs x
+  regs : s'.fault = false → ∀ x, x ∉ Instr.dsts i → s'.regs x = s.regs x
   pc : s'.fault = false → nextPc env s g i = some s'.pc
   elected : s'.fault = false → (g.eval env s ≠ some true ∨ isElect i = false) → s'.elected = s.elected
   fires : g.eval env s = some true → i.mask.isSome → ∃ o ins, MeetR r (env.meet s.meets) o ins
@@ -128,7 +127,7 @@ theorem foldl_set_regs {α : Type} {W : List Reg} (f : α → Reg) (v : α → N
     simp [show y ≠ f a by rintro rfl; exact hy (hW a (by simp))]
 
 /-- A loop body keeps the pc, the meetings, the fault and the registers it does not write. -/
-theorem runBody_keeps : ∀ {body : LoopBody Reg} {t t' : TState Reg}, runBody env t body = some t' →
+theorem runBody_keeps : ∀ {body : LoopBody Reg} {t t' : TState Reg}, runBody (TState.val env) t body = some t' →
     t'.pc = t.pc ∧ t'.meets = t.meets ∧ t'.fault = t.fault ∧ t'.elected = t.elected ∧ ∀ y ∉ body.map (·.2.1), t'.regs y = t.regs y
   | [], _, _, h => by simp [runBody] at h; simp [h]
   | (o, d, srcs) :: b, t, t', h => by
@@ -139,10 +138,10 @@ theorem runBody_keeps : ∀ {body : LoopBody Reg} {t t' : TState Reg}, runBody e
     exact ⟨this.1, this.2.1, this.2.2.1, this.2.2.2.1, fun y hy => by simp [this.2.2.2.2 y hy.2, hy.1]⟩
 
 /-- **A step meeting nothing** gives its facts where its record holds no meeting and its state keeps the meetings and
-the registers `writesOf` omits and goes where `nextPc` says. -/
+the registers `Instr.dsts` omits and goes where `nextPc` says. -/
 theorem plain_facts (hg : g.eval env s = some true) (hm : i.mask = none)
     (hr : ∀ st ∈ r.own, ∀ l o ins, Ev.meet l o ins ∉ st) (hmeets : s'.meets = s.meets)
-    (hregs : ∀ y ∉ writesOf i, s'.regs y = s.regs y) (hpc : nextPc env s g i = some s'.pc) (he : s'.elected = s.elected) :
+    (hregs : ∀ y ∉ Instr.dsts i, s'.regs y = s.regs y) (hpc : nextPc env s g i = some s'.pc) (he : s'.elected = s.elected) :
     StepFacts env s g i r s' :=
   ⟨fun l o ins h => let ⟨st, hst, he⟩ := h.mem; (hr st hst l o ins he).elim, fun _ => by simp [hmeets, hm],
     fun _ => hregs, fun _ => hpc, fun _ _ => he, by simp [hm]⟩
@@ -162,12 +161,12 @@ theorem StepFacts.prefix {pre : List (List (Ev L))} {u : List (List (Access L Na
     exact ⟨o, ins, h.prefix⟩
 
 /-- **A rendezvous step** gives its facts where its own stages `rest` hold no meeting, its offer is `argOf`'s where
-the line is checked, and its continuation keeps the pc, the meetings and the registers `writesOf` omits. -/
+the line is checked, and its continuation keeps the pc, the meetings and the registers `Instr.dsts` omits. -/
 theorem meetStep_facts {x : Nat} {ord ok : Bool} {mt : Meet} {rest : List (List (Ev L))} {os : Option (TState Reg)}
     (hg : g.eval env s = some true) (hpc : nextPc env s g i = some (s.pc + 1))
     (hx : checkedI i = true → argOf env s i = some x) (hrest : ∀ st ∈ rest, ∀ l o ins, Ev.meet l o ins ∉ st)
     (hs0 : ∀ s0 ∈ os, s0.pc = s.pc ∧ s0.meets = s.meets ∧ (isElect i = false → s0.elected = s.elected) ∧
-      ∀ y ∉ writesOf i, s0.regs y = s.regs y)
+      ∀ y ∉ Instr.dsts i, s0.regs y = s.regs y)
     (h : meetStep env s i x ord mt rest os ok = some (r, s')) : StepFacts env s g i r s' := by
   simp only [meetStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
   obtain ⟨m, hm, _, -, _, -, h⟩ := h
@@ -190,7 +189,7 @@ theorem tcIssue_facts {x : Nat} {mt : Meet} {c : AsyncOp} {u : List (Access L Na
     (hg : g.eval env s = some true) (hpc : nextPc env s g i = some (s.pc + 1))
     (hx : checkedI i = true → argOf env s i = some x)
     (hs0 : s0.pc = s.pc ∧ s0.meets = s.meets ∧ (isElect i = false → s0.elected = s.elected) ∧
-      ∀ y ∉ writesOf i, s0.regs y = s.regs y)
+      ∀ y ∉ Instr.dsts i, s0.regs y = s.regs y)
     (h : tcIssue env s i x mt c u s0 = some (r, s')) : StepFacts env s g i r s' := by
   simp only [tcIssue, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
   obtain ⟨⟨r0, s1⟩, hm, h⟩ := h
@@ -255,7 +254,7 @@ theorem instr_facts {c : Choice i} (hg : g.eval env s = some true) (h : Instr.st
     | refine plain_facts hg rfl ?_ ?_ ?_ ?_ ?_
   all_goals try rfl
   all_goals (try split) <;> (try have := runBody_keeps (env := env) (by assumption)) <;>
-    try simp_all (config := { contextual := true }) [nextPc, checkedI, isElect, argOf, barEvs, writesOf, TState.adv, iter,
+    try simp_all (config := { contextual := true }) [nextPc, checkedI, isElect, argOf, barEvs, Instr.dsts, TState.adv, iter,
       Env.peerWait, Option.bind_eq_some_iff, or_imp, forall_and]
   all_goals try (intros; rename_i y hy; exact foldl_set_regs _ _ hy (fun a ha => by
     first | exact (List.of_mem_zip ha).1 | exact List.fst_mem_of_mem_zipIdx ha) _)
@@ -283,7 +282,7 @@ def needsLane : Instr Reg → Bool
 
 def Failed (env : Env Reg L) (s : TState Reg) (i : Instr Reg) (r : StepOut L) (x : Nat) (ins : Offers) : Prop :=
   MeetOk s ins = false ∨ (checkedI i = true ∧ ArgOk x ins = false) ∨
-    (∃ tr ds a, i = .ldmatrix tr ds a) ∨ (∃ tr a xs, i = .stmatrix tr a xs) ∨
+    (∃ tr ds a, i = .ldmatrix tr ds a) ∨ (∃ k tr a xs, i = .stmatrix k tr a xs) ∨
     ((needsLane i ∧ ∃ q, ins q = none) ∧ ∃ (k j : Nat) (sem : _) (v : Val), (r.own[k]?).bind (·[j]?) =
       some (Ev.acc ⟨[env.meet s.meets], .read sem (.wait (.reached env.peers)) v⟩))
 
@@ -301,9 +300,9 @@ checked, `Env.matrixOk` at `ldmatrix` and `stmatrix`), or its continuation is no
 theorem meetStep_fault {x : Nat} {ord ok : Bool} {mt : Meet} {rest : List (List (Ev L))} {os : Option (TState Reg)}
     (hx : checkedI i = true → argOf env s i = some x)
     (hok : ok = true ∨ (checkedI i = true ∧ ok = ArgOk x mt.1) ∨ (∃ tr ds a, i = .ldmatrix tr ds a) ∨
-      ∃ tr a xs, i = .stmatrix tr a xs)
+      ∃ k tr a xs, i = .stmatrix k tr a xs)
     (hos : ∀ s0 ∈ os, s0.fault = false)
-    (hnone : os = none → (needsLane i ∧ ∃ q, mt.1 q = none) ∨ (∃ tr ds a, i = .ldmatrix tr ds a) ∨ ∃ tr a xs, i = .stmatrix tr a xs)
+    (hnone : os = none → (needsLane i ∧ ∃ q, mt.1 q = none) ∨ (∃ tr ds a, i = .ldmatrix tr ds a) ∨ ∃ k tr a xs, i = .stmatrix k tr a xs)
     (hf : s'.fault = true) (h : meetStep env s i x ord mt rest os ok = some (r, s')) :
     s' = {s with fault := true} ∧ ∃ x ins, i.mask.isSome = true ∧ MeetR r (env.meet s.meets) ⟨s.pc, x⟩ ins ∧
       (checkedI i = true → argOf env s i = some x) ∧
@@ -378,10 +377,10 @@ theorem mmaSyncOuts_none {m : Nat} {x : Numerics.Key}
   simp only [not_exists, ← ne_eq, Option.ne_none_iff_isSome] at hq
   rw [← Option.not_isSome_iff_eq_none] at h
   refine h (mapM_isSome fun ⟨⟨t, hh⟩, j⟩ _ => ?_)
-  have hc : (matrixCoord env.lane false t hh).2 / 2 < 8 := by simp [matrixCoord]; omega
+  have hc : (matrixCoord env.lane 2 false t hh).2 / 2 < 8 := by simp [matrixCoord]; omega
   have hn : 0 < max 32 x.a.bits / 16 := by omega
   dsimp only
-  generalize matrixCoord env.lane false t hh = mc at hc ⊢
+  generalize matrixCoord env.lane 2 false t hh = mc at hc ⊢
   refine bind_isSome (bind_isSome (mapM_isSome fun k _ => ?_) fun _ => rfl) fun _ =>
     bind_isSome (bind_isSome (mapM_isSome fun k _ => ?_) fun _ => rfl) fun _ => rfl
   · rw [dif_pos (frag_lt _ (Nat.mod_lt _ (by omega)) hn)]

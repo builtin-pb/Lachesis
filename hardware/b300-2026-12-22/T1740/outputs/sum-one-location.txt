@@ -1,0 +1,100 @@
+load_load w_ST_RLXST_SYS_0 c_LOADS_MIXED ww AA/AA 2 0 checked=734003200 stale=20631149 levers=0,1,3,7
+store_load s_RA_SYS - ww AA/AA 2 0 checked=251658240
+store_load s_STF_SYS - ww AA/AA 2 0 checked=251658240
+store_load s_REDF_SYS - ww AA/AA 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADSF_SYS ww AA/AA 2 0 checked=209715200
+store_store u_STORESF_SYS - ww AA/AA 0 0 slots=251658240
+store_load s_ST_SYS - ww AA/AA 2 0 checked=251658240
+store_load s_RED_SYS - ww AA/AA 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADS_SYS ww AA/AA 2 0 checked=209715200
+store_store u_STORES_SYS - ww AA/AA 0 0 slots=251658240
+store_load s_ST_GPU - ww AA/AA 2 0 checked=251658240
+store_load s_RED_GPU - ww AA/AA 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADS_GPU ww AA/AA 2 0 checked=209715200
+store_store u_STORES_GPU - ww AA/AA 0 0 slots=251658240
+store_load s_ST_CTA - ww AA/AA 2 0 checked=251658240
+store_load s_RED_CTA - ww AA/AA 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADS_CTA ww AA/AA 2 0 checked=53578812 timeouts=156136388
+store_store u_STORES_CTA - ww AA/AA 0 0 slots=251658240
+store_load s_ST_WEAKLY - ww AA/AA 2 0 checked=251658240
+store_load s_RED_WEAKLY - ww AA/AA 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADS_WEAKLY ww AA/AA 2 0 checked=1546154 stale=2480 timeouts=208169046 levers=3,7
+store_store u_STORES_WEAKLY - ww AA/AA 0 0 slots=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADS_MIXED ww AA/AB 2 0 checked=734003200 stale=641353448 levers=0,1,3,7
+store_load s_RA_SYS - ww AA/AB 2 0 checked=251658240 stale=93431 levers=3,7
+store_load s_STF_SYS - ww AA/AB 2 0 checked=251658240
+store_load s_REDF_SYS - ww AA/AB 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADSF_SYS ww AA/AB 2 0 checked=209715200
+store_load s_ST_SYS - ww AA/AB 2 0 checked=251658240 stale=71367 levers=3,7
+store_load s_RED_SYS - ww AA/AB 2 0 checked=251658240 stale=74879 levers=3,7
+load_load w_ST_RLXST_SYS_0 c_LOADS_SYS ww AA/AB 2 0 checked=209715200 stale=3815 levers=7
+store_load s_ST_GPU - ww AA/AB 2 0 checked=251658240 stale=73961 levers=3,7
+store_load s_RED_GPU - ww AA/AB 2 0 checked=251658240 stale=75762 levers=3,7
+load_load w_ST_RLXST_SYS_0 c_LOADS_GPU ww AA/AB 2 0 checked=209715200 stale=3696 levers=7
+store_load s_ST_CTA - ww AA/AB 2 0 checked=251658240 stale=125864685 levers=0,1,3,7
+store_load s_RED_CTA - ww AA/AB 2 0 checked=251658240 stale=125861687 levers=0,1,3,7
+load_load w_ST_RLXST_SYS_0 c_LOADS_CTA ww AA/AB 2 0 checked=61744457 stale=36241440 timeouts=147970743 levers=0,1,3,7
+store_load s_ST_WEAKLY - ww AA/AB 2 0 checked=251658240 stale=125910071 levers=0,1,3,7
+store_load s_RED_WEAKLY - ww AA/AB 2 0 checked=251658240 stale=125851499 levers=0,1,3,7
+load_load w_ST_RLXST_SYS_0 c_LOADS_WEAKLY ww AA/AB 2 0 checked=1804404 stale=220717 timeouts=207910796 levers=0,1,3,7
+store_store u_STORESF_SYS - ww AA/BA 0 0 slots=251658240
+store_store u_STORES_SYS - ww AA/BA 0 0 slots=251658240 lost=158346
+store_store u_STORES_GPU - ww AA/BA 0 0 slots=251658240 lost=145779
+store_store u_STORES_CTA - ww AA/BA 0 0 slots=251658240 lost=146076
+store_store u_STORES_WEAKLY - ww AA/BA 0 0 slots=251658240 lost=146144
+load_load w_ST_RLXST_SYS_0 c_LOADS_MIXED rr AA/AA 2 0 checked=734003200 stale=39538117 levers=0,1,3,7
+store_load s_RA_SYS - rr AA/AA 2 0 checked=251658240
+store_load s_STF_SYS - rr AA/AA 2 0 checked=251658240
+store_load s_REDF_SYS - rr AA/AA 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADSF_SYS rr AA/AA 2 0 checked=209715200
+store_store u_STORESF_SYS - rr AA/AA 0 0 slots=251658240
+store_load s_ST_SYS - rr AA/AA 2 0 checked=251658240
+store_load s_RED_SYS - rr AA/AA 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADS_SYS rr AA/AA 2 0 checked=209715200
+store_store u_STORES_SYS - rr AA/AA 0 0 slots=251658240
+store_load s_ST_GPU - rr AA/AA 2 0 checked=251658240
+store_load s_RED_GPU - rr AA/AA 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADS_GPU rr AA/AA 2 0 checked=209715200
+store_store u_STORES_GPU - rr AA/AA 0 0 slots=251658240
+store_load s_ST_CTA - rr AA/AA 2 0 checked=251658240
+store_load s_RED_CTA - rr AA/AA 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADS_CTA rr AA/AA 2 0 checked=53623686 timeouts=156091514
+store_store u_STORES_CTA - rr AA/AA 0 0 slots=251658240
+store_load s_ST_WEAKLY - rr AA/AA 2 0 checked=251658240
+store_load s_RED_WEAKLY - rr AA/AA 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADS_WEAKLY rr AA/AA 2 0 checked=1568373 stale=2362 timeouts=208146827 levers=7
+store_store u_STORES_WEAKLY - rr AA/AA 0 0 slots=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADS_MIXED rr AA/AB 2 0 checked=734003200 stale=656554647 levers=0,1,3,7
+store_load s_RA_SYS - rr AA/AB 2 0 checked=251658240 stale=111958 levers=3,7
+store_load s_STF_SYS - rr AA/AB 2 0 checked=251658240
+store_load s_REDF_SYS - rr AA/AB 2 0 checked=251658240
+load_load w_ST_RLXST_SYS_0 c_LOADSF_SYS rr AA/AB 2 0 checked=209715200
+store_load s_ST_SYS - rr AA/AB 2 0 checked=251658240 stale=67051 levers=3,7
+store_load s_RED_SYS - rr AA/AB 2 0 checked=251658240 stale=72453 levers=3,7
+load_load w_ST_RLXST_SYS_0 c_LOADS_SYS rr AA/AB 2 0 checked=209715200 stale=4596 levers=7
+store_load s_ST_GPU - rr AA/AB 2 0 checked=251658240 stale=67278 levers=3,7
+store_load s_RED_GPU - rr AA/AB 2 0 checked=251658240 stale=72559 levers=3,7
+load_load w_ST_RLXST_SYS_0 c_LOADS_GPU rr AA/AB 2 0 checked=209715200 stale=3903 levers=7
+store_load s_ST_CTA - rr AA/AB 2 0 checked=251658240 stale=117685230 levers=0,1,3,7
+store_load s_RED_CTA - rr AA/AB 2 0 checked=251658240 stale=117334420 levers=0,1,3,7
+load_load w_ST_RLXST_SYS_0 c_LOADS_CTA rr AA/AB 2 0 checked=54263053 stale=30537150 timeouts=155452147 levers=0,1,3,7
+store_load s_ST_WEAKLY - rr AA/AB 2 0 checked=251658240 stale=117779663 levers=0,1,3,7
+store_load s_RED_WEAKLY - rr AA/AB 2 0 checked=251658240 stale=117412332 levers=0,1,3,7
+load_load w_ST_RLXST_SYS_0 c_LOADS_WEAKLY rr AA/AB 2 0 checked=1768967 stale=189823 timeouts=207946233 levers=0,1,3,7
+store_store u_STORESF_SYS - rr AA/BA 0 0 slots=251658240
+store_store u_STORES_SYS - rr AA/BA 0 0 slots=251658240 lost=1457097
+store_store u_STORES_GPU - rr AA/BA 0 0 slots=251658240 lost=1458605
+store_store u_STORES_CTA - rr AA/BA 0 0 slots=251658240 lost=1457326
+store_store u_STORES_WEAKLY - rr AA/BA 0 0 slots=251658240 lost=1458092
+own_loads w_ST_RLXST_SYS_0 c_OWN_SYS ww AA/AA 2 0 checked=524288000
+own_loads w_ST_RLXST_SYS_0 c_OWN_GPU ww AA/AA 2 0 checked=524288000
+own_loads w_ST_RLXST_SYS_0 c_OWN_CTA ww AA/AA 2 0 checked=134185175 timeouts=390102825
+own_loads w_ST_RLXST_SYS_0 c_OWN_SYS ww AA/AB 2 0 checked=524288000
+own_loads w_ST_RLXST_SYS_0 c_OWN_GPU ww AA/AB 2 0 checked=524288000
+own_loads w_ST_RLXST_SYS_0 c_OWN_CTA ww AA/AB 2 0 checked=134177896 timeouts=390110104
+own_loads w_ST_RLXST_SYS_0 c_OWN_SYS rr AA/AA 2 0 checked=524288000
+own_loads w_ST_RLXST_SYS_0 c_OWN_GPU rr AA/AA 2 0 checked=524288000
+own_loads w_ST_RLXST_SYS_0 c_OWN_CTA rr AA/AA 2 0 checked=134082820 timeouts=390205180
+own_loads w_ST_RLXST_SYS_0 c_OWN_SYS rr AA/AB 2 0 checked=524288000
+own_loads w_ST_RLXST_SYS_0 c_OWN_GPU rr AA/AB 2 0 checked=524288000
+own_loads w_ST_RLXST_SYS_0 c_OWN_CTA rr AA/AB 2 0 checked=134066173 timeouts=390221827

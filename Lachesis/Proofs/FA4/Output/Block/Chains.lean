@@ -23,7 +23,8 @@ theorem Lane.add (h : Lane i d n x s) (g : Lane i d m y t)
   intro u hu
   simp [AluOp.image,List.forall₂_cons_left_iff] at hu
   obtain ⟨v,w,⟨hv,hw⟩,hg⟩ := hu
-  exact (h v hv).add (g w hw) (Float.packed_lane hg hi) hd hn
+  have hg := Float.packed_lane (o := .add) hg hi
+  exact (h v hv).add (g w hw) hg hd hn
 
 private theorem first_seed (hi : i < 2)
     (hp : (f32.ex false prev).fin = true) (hf : (f32.ex false factor).fin = true)

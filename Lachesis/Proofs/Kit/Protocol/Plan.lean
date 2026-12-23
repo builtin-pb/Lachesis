@@ -16,7 +16,7 @@ usually supplied by the thread's preceding acquiring wait on the same word.
 
 namespace Lachesis.Exec.Protocol
 
-variable {I : Ids} {E W : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E W : Type} {G : Exec I E}
 
 /-- The phase of an update starts at zero. The number on a wait counts
 completed phases, so the wait of number one needs phase zero's updates. -/

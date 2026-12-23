@@ -1,3 +1,4 @@
+import Proofs.Kit.Warp.NoShared
 import Proofs.Kit.Barriers.Program.Watch
 import Proofs.Kit.Barriers.Access.Physical
 import Proofs.Kit.Launch
@@ -172,65 +173,16 @@ open Front Warp
 variable {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {p : Marked ℓ d c t}
   {al a : Nat} {sp : Space} {s s' : State} {i : Instr Nat} {r : StepOut Loc} {g : Guard Nat}
 
-private theorem off (v : Vars) (ne : sp ≠ .shared) :
-    v.locate c t sp al a ≠ some p.loc := by
-  intro hit
-  obtain ⟨x,hx,e⟩ := List.exists_of_findSome?_eq_some hit
-  have space := beq_iff_eq.mp (List.mem_filter.mp hx).2
-  split at e
-  · rw [space] at e
-    cases sp <;> simp [loc] at e ne
-  cases e
-
 theorem nonshared (ne : sp ≠ .shared) :
-    (ℓ.env d c t).locate (.sp sp) al a ≠ some p.loc := by
-  intro hit
-  change ℓ.locate d c t (.sp sp) al a = some p.loc at hit
-  have alloc : ℓ.allocLoc al a ≠ some p.loc := by
-    intro h
-    obtain ⟨_, _, _, _, _, he⟩ := allocLoc_byte h
-    cases he
-  have miss := off (c := c) (t := t) (al := al) (a := a) (p := p) (d.vars ℓ.dyn) ne
-  cases sp
-  case global =>
-    simp only [KLaunch.locate] at hit
-    split at hit
-    · cases hit; exact miss ‹_›
-    exact alloc hit
-  case tmem =>
-    simp only [KLaunch.locate,Vars.locateIn] at hit
-    split at hit <;> cases hit
-  case shared => contradiction
-  all_goals exact miss hit
-
-def hidden (e : Env Nat Loc) := { e with locate := fun w =>
-    match w with
-    | .sp .shared | .generic | .cluster => fun _ _ => none
-    | _ => e.locate w }
+    (ℓ.env d c t).locate (.sp sp) al a ≠ some p.loc :=
+  not_shared ne
 
 theorem unchanged (same : ∀ x : Lachesis.Choice i,
-    Instr.step (hidden (ℓ.env d c t)) s i x = Instr.step (ℓ.env d c t) s i x)
+    Instr.step (hideShared (ℓ.env d c t)) s i x = Instr.step (ℓ.env d c t) s i x)
     (ht : Took (ℓ.env d c t) s i r s') : p.Fits (g,i) r := by
   obtain ⟨x,step⟩ := ht
-  have fp := instr_fp (by simp [hidden,KLaunch.env,threadEnv,p.unpaired]) ((same x).trans step)
-  have miss : ∀ wr, ¬Placed (hidden (ℓ.env d c t)) i wr p.loc := by
-    rintro wr (⟨w,k,n,loc,_⟩|⟨_,he⟩|⟨_,he⟩|he|he)
-    · cases w with
-      | sp sp =>
-        by_cases eq : sp = .shared
-        · subst sp; cases loc
-        apply nonshared (p := p) (al := k) (a := n) eq
-        cases sp <;> first | contradiction | exact loc
-      | _ => cases loc
-    all_goals cases he
-  constructor
-  · intro st hs a ha hl
-    obtain ⟨k,hk⟩ := List.mem_iff_getElem?.mp hs
-    obtain ⟨j,hj⟩ := List.mem_iff_getElem?.mp ha
-    obtain ⟨_,_,_,_,_,_,eq,_⟩ := fp.meetAt miss (k := k) (j := j) (by rw [hk]; exact hj) hl
-    cases eq
-  intro u hu a ha hl
-  exact (miss _ (fp.1 _ hu _ ha _ hl)).elim
+  have h := noShared (name := p.region) (home := p.home) (byte := p.byte) ((same x).trans step)
+  exact ⟨fun st hs a ha hl => (h.1 st hs a ha hl).elim,fun u hu b hb hl => (h.2 u hu b hb hl).elim⟩
 
 end Lachesis.Flow.Barriers.Marked
 

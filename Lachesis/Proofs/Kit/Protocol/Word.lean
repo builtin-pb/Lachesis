@@ -118,11 +118,11 @@ private theorem transfer_step {k b p : Nat} {S : Finset Nat}
       have := Finset.card_lt_card this
       rw [Finset.card_range] at this
       simp [h, this.ne]
-  have hc : debt k b S ≤ 0 ∨ 0 ≤ debt k b T := by
+  have hc : debt k b S ≤ 0 ∨ 0 ≤ debt k b T ∨ (if p = 0 then 1 else 0) < (if 0 ∈ S then 0 else 1 : Nat) := by
     have := Finset.card_le_card hT
     rw [Finset.card_range] at this
     by_cases h0 : 0 ∈ T
-    · exact .inr (by unfold debt; rw [if_pos h0]; exact mul_nonneg (by omega) (by positivity))
+    · exact .inr (.inl (by unfold debt; rw [if_pos h0]; exact mul_nonneg (by omega) (by positivity)))
     · have h0' : 0 ∉ S := fun h => h0 (Finset.mem_insert_of_mem h)
       exact .inl (by unfold debt; rw [if_neg h0']; exact mul_nonpos_of_nonpos_of_nonneg (by omega) (by positivity))
   simp only [hu, state, Upd.eval, Upd.mbStep, hi, hx, hx', debt_ok hk hT, hc, and_self, ite_true,

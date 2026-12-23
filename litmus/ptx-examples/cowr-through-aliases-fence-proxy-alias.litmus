@@ -1,0 +1,14 @@
+name PTX's CoWR through aliases: a store at one address, fence.proxy.alias, a load at the other
+records PTX S:7612-7626
+status PTX: "%r1 == 1. Virtual aliases require an alias proxy fence along the synchronization path."
+note The outcome asked is the old value.
+expect forbidden
+program clean
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.proxy.alias;
+  ld.global.u32 %r1, [y];
+reads 0 0

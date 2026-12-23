@@ -238,7 +238,7 @@ theorem loadMatrix (geo : Fit P) {tr ds addr x cs}
     Prepared P (P.env t) s (.ldmatrix tr ds addr) x ins M := by
   apply posted false
   intro a w
-  cases he : (P.env t).matrixCells tr ds.length ins with
+  cases he : (P.env t).matrixCells 2 tr ds.length ins with
   | none =>
     have hg := (Option.guard_eq_some' ()).mpr guarded
     apply instant
@@ -268,15 +268,15 @@ theorem loadMatrix (geo : Fit P) {tr ds addr x cs}
     · rintro _ ⟨⟩
       exact Single.registerClocks Prod.fst pack (ds.zip (cs'.toChunks 2)) s
 
-theorem storeMatrix (geo : Fit P) {tr addr xs x vs}
-    (line : Live (P.env t) s (.stmatrix tr addr xs))
+theorem storeMatrix (geo : Fit P) {k tr addr xs x vs}
+    (line : Live (P.env t) s (.stmatrix k tr addr xs))
     (ha : s.val (P.env t) addr = some x) (hlen : xs.length ∈ [1,2,4])
     (hx : xs.mapM (s.val (P.env t)) = some vs) :
-    Prepared P (P.env t) s (.stmatrix tr addr xs) x ins M := by
+    Prepared P (P.env t) s (.stmatrix k tr addr xs) x ins M := by
   have hg := (Option.guard_eq_some' ()).mpr hlen
   apply posted false
   intro a w
-  cases he : (P.env t).matrixCells tr xs.length ins with
+  cases he : (P.env t).matrixCells k tr xs.length ins with
   | none =>
     apply instant
     refine reply line (fullMask rfl) (ins,a,w) (s' := none) ?_ (by simp [Quiet]) (by simp)
@@ -284,7 +284,7 @@ theorem storeMatrix (geo : Fit P) {tr addr xs x vs}
   | some ls =>
     obtain ⟨_,hw⟩ := geo.matrixCells he
     intro N
-    let ws := vs.flatMap fun w => [bits w 0 16,bits w 16 16]
+    let ws := vs.flatMap fun w => (List.range (4 / k)).map fun h => bits w (8 * k * h) (8 * k)
     let f := fun (p : List L × Nat) => (⟨p.1,.write .weak p.2⟩ : Access L Empty .thread)
     have scan : Scan P.space N (((ls.zip ws).map f).map (effect Empty.elim)) := by
       apply writeList
@@ -458,7 +458,7 @@ theorem prepare (geo : Fit P)
     intro ins M
     apply posted false
     intro a w N
-    refine ⟨[[.asyncWait (if b then .tcSt else .tcLd)]],?_,trivial,fun _ _ _ h => h⟩
+    refine ⟨[[.asyncWait (.tc b)]],?_,trivial,fun _ _ _ h => h⟩
     refine reply live (fullMask rfl) (ins,a,w) (s' := some s) rfl (by simp [Quiet]) ?_
     rintro _ ⟨⟩
     exact ⟨rfl,rfl⟩

@@ -1,0 +1,8 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+time 12.9.86/t_base.cubin rounds=200 ns_per_trial min=3001.1 p10=3002.7 median=3005.4 ratio_to_first median=1.0000
+time 12.9.86/t_one_fence.cubin rounds=200 ns_per_trial min=3047.8 p10=3050.0 median=3053.3 ratio_to_first median=1.0158
+time 12.9.86/t_relay_release.cubin rounds=200 ns_per_trial min=3030.0 p10=3031.1 median=3034.8 ratio_to_first median=1.0097
+time 12.9.86/t_relay_restricted.cubin rounds=200 ns_per_trial min=3002.8 p10=3006.7 median=3010.7 ratio_to_first median=1.0017
+time 12.9.86/t_relay_pair.cubin rounds=200 ns_per_trial min=2992.1 p10=2994.7 median=2999.8 ratio_to_first median=0.9981
+time 12.9.86/t_relay_release_fill.cubin rounds=200 ns_per_trial min=3030.8 p10=3033.0 median=3036.5 ratio_to_first median=1.0102
+time 12.9.86/t_base_again.cubin rounds=200 ns_per_trial min=3000.7 p10=3002.1 median=3005.4 ratio_to_first median=1.0000

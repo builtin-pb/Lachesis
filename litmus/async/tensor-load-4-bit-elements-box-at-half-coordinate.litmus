@@ -1,0 +1,23 @@
+name A tensor load through a map of 4-bit elements reads the bytes at half its first coordinate, row by row
+records T1720 (load2-u4 rows: 2D, no swizzle; the 8-bit map of the same bytes at half the coordinate gives the same window); PTX S:4410-4417 (.b4x16, sixteen .b4 elements in a 64-bit container, "copied as is"), S:4497-4500; hardware/index/tensor-maps.md
+status HW+ · B (0 of 540 2D windows differ, ptxas 12.9 and 13.3)
+note FlashInfer's FP4 GEMM maps its operands so (fi-mm-fp4-cutedsl.ptx, lines 296-312). g's two rows are 32 bytes, 64 elements; the box, 32 elements by 2, starts at element 32, byte 16 of row 0: the tile's rows are g[4..7] and g[12..15].
+note Simplifications: the record's rows of 448 bytes are 32 here, its 16-bit labels the words below, and one thread runs.
+expect allowed
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[16] = {10, 11, 12, 13, 20, 21, 22, 23, 30, 31, 32, 33, 40, 41, 42, 43};
+tensormap m = g .b4x16 dims {64, 2} strides {32} box {32, 2} steps {1, 1} swizzle none
+local .shared .align 1024 .b8 tile[32];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;
+  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {32, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [tile];
+  ld.shared.u32 %r2, [tile+16];
+reads 0 20 40

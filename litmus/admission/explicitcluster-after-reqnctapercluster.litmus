@@ -1,5 +1,5 @@
 name .explicitcluster written after .reqnctapercluster 2, a cluster of two CTAs: the thread reads %cluster_nctaid.x 2
-records none (check of Front/Layout.lean's checkLaunchDirectives, its findings 08a and 08b)
+records none (check of what a launch's directives ask, now Front/Module.lean's PTX.Launchable, its findings 08a and 08b)
 status PTX S:49983-49993 (.reqnctapercluster sets the cluster's extent), S:50025-50027 (.explicitcluster asks it be given at launch "or via .reqnctapercluster"), S:47177-47183 (%cluster_nctaid, the number of CTAs in a cluster in each dimension); ptxas 13.3 sm_103a assembles both orders
 note Twin of explicitcluster-before-reqnctapercluster: the same directives in the other order, which PTX gives one meaning. Before a check, `.explicitcluster` first set the cluster to (1, 1, 1), so the later `.reqnctapercluster 2` disagreed with it (`evtchk` at 0df338344: before, `NOTCOV … does not match .reqnctapercluster`; after, `PASS`); `.explicitcluster` is now checked once the directives are read.
 expect allowed

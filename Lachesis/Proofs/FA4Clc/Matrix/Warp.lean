@@ -89,7 +89,7 @@ private theorem same (hi : Visit (runs t) i (.meet w.home a m))
     · exact he
     · exact (no_lt hj hi (by rw [hsame]; exact hs) hg).elim
 
-theorem publish (unpaired : d.paired = false) (whole : ℓ.nthreads % 32 = 0)
+theorem publish (whole : ℓ.nthreads % 32 = 0)
     (he : (ℓ.prog d).Executes runs G) (ha : G.Admitted)
     (home : t.1 = w.home) (hp : f.reached t b.warpP)
     (hu : u.1 = t.1) (hw : u.2.val/32 = t.2.val/32) : Link f G u b.warpP t b.warpP := by
@@ -107,9 +107,9 @@ theorem publish (unpaired : d.paired = false) (whole : ℓ.nthreads % 32 = 0)
     rw [← home]
     rfl
   obtain ⟨q,hq⟩ := he.own_event wait
-  have hv := visit_wait unpaired hr he.upTo hq
+  have hv := visit_wait hr he.upTo hq
   obtain ⟨z,hz,hrf,x,⟨j,k,sem,v,ev,k₀,o,ins,meet⟩,hco⟩ :=
-    joined unpaired whole hr.later he.upTo (covered he) ha hq (u := u) (by rw [hu,home]) hw
+    joined whole hr.later he.upTo (covered he) ha hq (u := u) (by rw [hu,home]) hw
   have hj := visit meet
   have eq := T.same live hr common ok other hv hj site
   obtain ⟨j',n,r,hj',hrj,hstage⟩ := he.upTo.own_at ev
@@ -121,7 +121,7 @@ theorem publish (unpaired : d.paired = false) (whole : ℓ.nthreads % 32 = 0)
     exact ⟨rfl,hstage.2.1.symm⟩
   obtain ⟨rfl,rfl⟩ := hk
   exact ⟨x,q,0,1,⟨j,_,hj.length,eq.symm.trans pos,ev⟩,⟨i,_,hi,pos,hq⟩,
-    Warp.ordered unpaired hr he.upTo ha ev hq hu hz hrf hco,by simp [Exec.tcgen05,ev],
+    Warp.ordered hr he.upTo ha ev hq hu hz hrf hco,by simp [Exec.tcgen05,ev],
     by simp [Exec.tcgen05,hq]⟩
 
 end Trace

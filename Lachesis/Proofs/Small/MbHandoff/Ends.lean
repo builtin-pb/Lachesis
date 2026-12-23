@@ -145,7 +145,8 @@ theorem hang_free {D : E → Prop}
   have hx' := hx
   obtain ⟨name, -, hcov, hn, hro, -⟩ := hx'
   intro hh
-  obtain ⟨hDi, -, -, hDt, -⟩ := id hh
+  have hDi := hh.1
+  have hDt := hh.held
   -- a thread with an event not done waits
   have hwt : ∀ t e, X.thOf e = some t → ¬D e → ∃ b, X.WaitsAt D b ∧ X.thOf b = some t := by
     intro t e he hne
@@ -396,10 +397,10 @@ theorem ends :
       Run ((launch B allocs).env d th.1 th.2) ((launch B allocs).env d th.1 th.2).start rs s → rs.length ≤ 25) ∧
     ¬((launch B allocs).prog d).Hangs := by
   have hB := (KLaunch.line_shape hℓ).2.2.2
-  refine ⟨fun th rs s g => ?_, fun ⟨runs, hsched, E, X, D, hx, hh, hth⟩ =>
+  refine ⟨fun th rs s g => ?_, fun ⟨runs, hsched, E, X, D, _, hx, hh, hth⟩ =>
     let hR := (Prog.Runs.of_post hsched hth).1
     hang_free hd hB hR hx (fun th => let ⟨s, g, h⟩ := hth th; ⟨s, g, fun hall =>
-      hx.exited ((KDecoded.is_of decoded hd).noCancel (by simp [body])) hR (h hall)⟩) hh⟩
+      hx.exited ((KDecoded.is_of decoded hd).noCancel (by simp [body])) hR (h hall)⟩) hh.whole⟩
   have := (th_annot hd hB th).bound g
   simp only [μ, Env.start, Bool.false_eq_true, ite_false] at this
   omega

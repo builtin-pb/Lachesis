@@ -1,7 +1,7 @@
 name A thread's bulk copy fills a shared tile from global memory and completes on its CTA's mbarrier; its relaxed cluster wait loop and fence.acquire.sync_restrict::shared::cluster.cluster, then st.global over the copy's source: the copy's read of global memory is no operation on a .shared::cluster object, so the restricted acquire does not order it before the overwrite
 records PTX S:27046-27054, S:7116-7119
 status PTX: with .sync_restrict::shared::cluster the acquire fence's effect applies only to operations on objects in .shared::cluster (S:27052-27054), so it does not order the copy's read of its global source before the later store; the read and the store race (S:7116-7119)
-note It separates a crossing at an acquired completion that orders the copy's accesses only on their own path (Exec.Fenced) from one that orders all of them.
+note It separates a crossing at an acquired completion that orders the copy's accesses only on their own path (Exec.ProxyPreserved) from one that orders all of them.
 expect bad [race]
 grid 2
 cluster 2

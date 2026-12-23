@@ -1,0 +1,20 @@
+== fns 13.0 start 10:05:05 gpu 26525 MiB, 0 %, 620.70.10 sha256 a21f3b4749169eb6
+registers    174080 cases, 150280 of them none found: wrong 0 and 0
+immediates       26 cases, 10 of them none found: wrong 0 and 0
+offset -2^31: 4096 results, 4096 of them 0, 0 the block's (none found, 0xffffffff)
+outside 0..31 (undefined): base, cases, results not none, not the base mod 32's, not the block's
+           32  10880      0   1504      0
+           33  10880      0   1488      0
+           47  10880      0   1496      0
+           63  10880      0   1464      0
+           64  10880      0   1504      0
+          255  10880      0   1464      0
+          256  10880      0   1504      0
+      1048576  10880      0   1504      0
+   2147483647  10880      0   1464      0
+           -1  10880      0   1464      0
+           -2  10880      0   1504      0
+          -32  10880      0   1504      0
+  -2147483648  10880      0   1504      0
+rc=0
+== end 10:05:07 gpu 26525 MiB, 0 %, 620.70.10

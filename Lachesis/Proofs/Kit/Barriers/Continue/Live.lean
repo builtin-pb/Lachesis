@@ -36,7 +36,7 @@ private theorem advance (ready : desc.Evidence d plan) (ok : check d sites)
       rcases h with before|⟨rfl,_⟩
       · exact before
       cases hb
-    by_cases hit : x ∈ Warp.writesOf i
+    by_cases hit : x ∈ Instr.dsts i
     · exact written dom (took atPc hb clean step) proper hit
     rw [F.regs proper x hit]
     exact present x (h.resolve_right fun b => hit b.2)

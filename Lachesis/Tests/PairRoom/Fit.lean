@@ -97,7 +97,7 @@ theorem fit (test : Sample) : Fit test.core := by
   · intro t g i h
     obtain ⟨l,eq,_⟩ := checked h
     cases eq; cases l <;> trivial
-  · intro t _ _ _ _ _ _ _ _ _ _ _ _ h
+  · intro t _ _ _ _ _ _ _ _ _ _ h
     obtain ⟨l,eq,_⟩ := checked h
     cases l <;> cases eq
   · intro l h

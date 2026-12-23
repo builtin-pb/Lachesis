@@ -657,10 +657,10 @@ theorem claim : KernelClaim text Contract := by
   | ok d =>
     have hD := KDecoded.is_of decoded hd
     have hdirs := KDecoded.dirs_of (by native_decide : (decodeKernelText text).toOption.map (·.dirs) = some []) hd
-    refine ⟨d, hd, ⟨_, 32, [], rfl, ?_⟩, fun _ ⟨_, _, h, hℓ⟩ => ?_⟩
+    refine ⟨d, hd, KDecoded.unfused_of (by native_decide) hd, ⟨_, 32, [], rfl, ?_⟩, fun _ ⟨_, _, h, hℓ⟩ => ?_⟩
     · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, KLaunch.single rfl hD.peers ?_⟩ <;>
         simp [KLaunch.line, hD.params, hdirs]
-      rfl
+      decide
     · subst h
       have hs := safe hd hℓ
       exact ⟨hs, Realizable.of_safe hd hs decoded rfl⟩

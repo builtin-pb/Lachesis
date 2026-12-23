@@ -168,7 +168,7 @@ def check (body : List Line) :=
   let seen := x.guess body
   seen.contains x.start && body.zipIdx.all fun ((g,i),pc) =>
     !seen.contains pc ||
-      (!x.target (g,i) && !(Warp.writesOf i).contains x.flag && (x.next pc g i).all seen.contains)
+      (!x.target (g,i) && !(Instr.dsts i).contains x.flag && (x.next pc g i).all seen.contains)
 
 variable {x} {L : Type} [DecidableEq L] {e : Env Nat L} {rs : List (StepOut L)} {t : Tape e rs}
 
@@ -178,11 +178,11 @@ theorem safe (ok : x.check e.code) {i j : Nat}
     (ij : i ≤ j) (lt : j < rs.length) : False := by
   let seen := x.guess e.code
   have reach {pc g i} (hit : e.code[pc]? = some (g,i)) (mem : seen.contains pc) :
-      x.target (g,i) = false ∧ x.flag ∉ Warp.writesOf i ∧ ∀ q ∈ x.next pc g i, seen.contains q := by
+      x.target (g,i) = false ∧ x.flag ∉ Instr.dsts i ∧ ∀ q ∈ x.next pc g i, seen.contains q := by
     obtain ⟨_,h⟩ := Bool.and_eq_true_iff.mp ok
     have atP := List.all_eq_true.mp h _ (List.mk_mem_zipIdx_iff_getElem?.mpr hit)
     change ( !seen.contains pc ||
-        (!x.target (g,i) && !(Warp.writesOf i).contains x.flag && (x.next pc g i).all seen.contains)) = true at atP
+        (!x.target (g,i) && !(Instr.dsts i).contains x.flag && (x.next pc g i).all seen.contains)) = true at atP
     simpa [mem,List.all_eq_true,and_assoc] using atP
   have inside (n) (le : i ≤ n) (stop : n ≤ j) :
       seen.contains (t.st n).pc ∧ (t.st n).regs x.flag = some 0 := by

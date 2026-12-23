@@ -105,7 +105,7 @@ theorem full_stop : (program .barrier).Hangs := by
       (done.next t).trans (Nat.succ_le_succ (early a t))
     have run (t : Fin 4) := original p.runs (p.run t) (short t)
     obtain ⟨hang,out⟩ := p.at_stops stop done.ok done.together done.pending done.each
-    refine ⟨p.rs,p.runs.2,_,p.full,p.done stop,p.executes,hang,?_⟩
+    refine ⟨p.rs,p.runs.2,_,p.full,p.done stop,_,p.executes,hang,?_⟩
     intro t
     refine ⟨_,run t,fun h => False.elim ?_⟩
     have eq := (remaining p.runs (p.run t)).mp (out t h)

@@ -1,5 +1,5 @@
 name .explicitcluster on a launch with no cluster dimension (no cluster line, no .reqnctapercluster): PTX says the launch fails, so the program is refused
-records none (check of Front/Layout.lean's checkLaunchDirectives, its finding 02)
+records none (check of what a launch's directives ask, now Front/Litmus.lean's readLitmus, its finding 02)
 status PTX S:50025-50027: "Kernels with .explicitcluster directive must be launched with cluster dimension explicitly specified (either at launch time or via .reqnctapercluster), otherwise program will fail with runtime error or kernel launch failure."; ptxas 13.3 sm_103a assembles the kernel (the failure is the launch's)
 note The runner's doc: `cluster 1` means no cluster dimension. Before a check, `checkLaunchDirectives` read `.explicitcluster` with no cluster as a cluster of (1, 1, 1) and the program ran (`evtchk` at 0df338344: `FAIL … bad	clean, outcome admitted`); it now refuses the launch, the directives read first (`refused: .explicitcluster on a launch with no cluster dimension`).
 expect bad

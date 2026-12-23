@@ -1,0 +1,16 @@
+name Two devices add with atom.sys to one word at two of its addresses
+records T1740, PTX S:7106, S:7116-7119, S:7131-7137
+status HW0 cal. (B300, two GPUs over NVLink, one process and two); PTX open: a question the maintainers
+note Not morally strong (S:7106), so a race; S:7131-7137 makes overlapping atomics atomic by their scopes alone, naming no proxy.
+expect unseen
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+launch 0
+thread 0 0
+  atom.relaxed.sys.global.add.u32 %r0, [x], 1;
+launch 1
+thread 1 0
+  atom.relaxed.sys.global.add.u32 %r0, [y], 1;
+final x = 1

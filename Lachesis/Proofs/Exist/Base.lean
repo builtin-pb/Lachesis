@@ -13,7 +13,7 @@ and which instances have yet to be touched.
 namespace Lachesis.Exist
 
 open Lachesis.Real Exec List
-open Realizable (Answers byRank closed mma_tier)
+open Realizable (Answers byRank closed)
 
 variable {Th Cta Clu L R : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu]
   [DecidableEq L] [DecidableEq R] [Inhabited Cta] [Inhabited Clu] [Inhabited L] [Fintype Th]
@@ -40,7 +40,7 @@ noncomputable def full := Real.X P p.rs p.rank
 
 omit [DecidableEq Th] [DecidableEq L] [Inhabited Cta] [Inhabited Clu] [Inhabited L] in
 theorem runs : P.Runs p.rs := by
-  refine ⟨fun t => ⟨_,p.run t⟩, p.met, fun t i j r h => ?_, ?_⟩
+  refine ⟨fun t => ⟨_,p.run t⟩, p.met, fun t i j r h => ?_, fun _ _ _ _ => rfl, ?_⟩
   · rw [p.failed _ _ _ _ h]; rfl
   · rintro t i c ⟨r,j,h,hc⟩
     rw [p.failed _ _ _ _ h] at hc
@@ -109,7 +109,7 @@ theorem serial_on {E : Type} (ι : E → Node p.rs) (inj : Function.Injective ι
   have map (e) : p.full.ev (ι e) = Event.mapE ι (H.ev e) := (event e).symm
   have hU : ∀ a b, UnitOrder H a b → (p.rank ∘ ι) a < (p.rank ∘ ι) b :=
     keyRank_units_of_map (P := P) (ι := ι) (ρ := p.rank) (σ := (Fintype.equivFin Th)) p.mono
-      (fun t => closed (p.run t)) event rfl (fun h ha _ => mma_tier (p.run _) h ha)
+      (fun t => closed (p.run t)) event rfl
   have zero (e) (h : H.IsInit e) : (p.rank ∘ ι) e = 0 := by
     obtain ⟨l,he⟩ := On.isInit (P := P) (ι := ι) (σ := p.rank ∘ ι) h
     rw [Function.comp_apply,he]

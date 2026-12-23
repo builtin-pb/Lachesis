@@ -1,7 +1,7 @@
 name An arrive token's bits 43-62 on a fresh count-1 barrier, read through shr.u64 43 and stored as a .u32 word: 0xfffff (2^20 minus the one pending arrival; bit 63, the phase parity, 0)
 records T1404, T1417; hardware/index/mbarrier.md:15
 status HW+; ptxas · B only (high word 0x7ffff800: T1404, 6,144 of 6,144 trials; T1417, 3,072 of 3,072 in a rerun)
-note Companion to mbarrier/token-high-word-shr32-one-pending: the record's pending-count field (bits 43-62) read on its own, 0x7ffff800 >> 11 = 0xfffff. The token is opaque in PTX (S:29482-29483); the model gives its bits other than bit 63 an open value (D-TK). From scrutiny 1 (probe tok-shr43-allowed), which the checker judged outcome forbidden when it tried the program's values at whole bytes only.
+note Companion to mbarrier/token-high-word-shr32-one-pending: the record's pending-count field (bits 43-62) read on its own, 0x7ffff800 >> 11 = 0xfffff. The token is opaque in PTX (S:29482-29483); the model gives its bits other than bit 63 an open value (D-FP). From scrutiny 1 (probe tok-shr43-allowed), which the checker judged outcome forbidden when it tried the program's values at whole bytes only.
 expect allowed
 decl .global .u32 out = 0;
 local .shared .align 8 .b64 bar;

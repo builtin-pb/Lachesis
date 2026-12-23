@@ -14,7 +14,7 @@ namespace Lachesis
 
 set_option linter.unusedSectionVars false
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 /-- **Program order is causality** between two ordinary accesses of a thread (`CausalPo`, then `ProxyPreserved`): two distinct
 events, since a run's records are ordered by their index (`Prog.po_own`). -/
@@ -34,8 +34,9 @@ theorem cause_of_po {Th Cta Clu L : Type} [DecidableEq Th] [DecidableEq Cta] [De
 
 /-- **No hang where nothing blocks**: a hang leaves some thread at an event it waits at, which blocks. -/
 theorem not_hang (hb : ∀ e, G.blocks e = false) {D : E → Prop} : ¬G.HangAt D := by
-  rintro ⟨-, -, -, hwait, ⟨e, he, hd⟩, -⟩
-  obtain ⟨b, ⟨-, hbl, -⟩, -⟩ := hwait e he hd
+  intro hh
+  obtain ⟨e, he, hd⟩ := hh.2.2.2.1
+  obtain ⟨b, ⟨-, hbl, -⟩, -⟩ := hh.held e he hd
   rw [hb b] at hbl; cases hbl
 
 variable {Th Cta Clu L : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [Inhabited Cta]
@@ -47,7 +48,7 @@ theorem race_free_one {t0 : Th} (hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2
     (hacc : ∀ e, X.IsMemOp e → ¬X.IsInit e → ∃ i k fp y, X.ev e = .own t0 (t0, i) k (.acc ⟨fp, y⟩))
     (hone : ∀ a b i k fp fp' y y', X.ev a = .own t0 (t0, i) k (.acc ⟨fp, y⟩) → X.ev b = .own t0 (t0, i) k (.acc ⟨fp', y'⟩) →
       X.Overlap a b → a = b) : ¬X.Race := by
-  rintro ⟨l, a, b, hw, mb, ia, ib, la, lb, hu, hat, hab, hba⟩
+  rintro ⟨l, a, b, hw, mb, ia, ib, la, lb, hu, hat, hab, hba, -⟩
   obtain ⟨i, k, fp, y, ha⟩ := hacc a (.inr hw) ia
   obtain ⟨i', k', fp', y', hb⟩ := hacc b mb ib
   rcases lt_trichotomy i i' with h | rfl | h

@@ -147,6 +147,14 @@ theorem Description.Evidence.fenced (ready : s.Evidence d g) (unpaired : d.paire
   obtain ⟨guard,dest,last,target⟩ := tc_target (fun mem => ready.supports mem) (x.step hit)
     alive post own hi tc
   have len := (List.getElem?_eq_some_iff.mp hit).1
+  have relays : G.allocator y = false := by
+    cases evt with
+    | acc ac =>
+      have mem : Loc.bar c entry ∈ ac.fp := by simpa [Exec.In,Exec.fp,hy,Ev.fp] using byte
+      obtain ⟨fp,o⟩ := ac
+      rcases ((Warp.named_record unpaired (x.step hit')).1 op mem).2.2.2 with ⟨_,_,_,_,_,rfl⟩ | ⟨_,_,rfl⟩ <;>
+        simp [Exec.allocator,Exec.tcgen05,hy,Op.mapR]
+    | _ => simp [Exec.allocator,Exec.acc?,hy]
   have from_bar : ∃ g i, d.body[(x.st m).pc]? = some (g,i) ∧ beforeCommit.source (g,i) := by
     cases evt with
     | acc ac =>
@@ -170,6 +178,6 @@ theorem Description.Evidence.fenced (ready : s.Evidence d g) (unpaired : d.paire
       | _ => exact .inr ⟨⟨a,issue⟩,by simp [Exec.Writes,Exec.acc?,o]⟩
     | _ => simp [Exec.tcgen05,o] at tc
   obtain ⟨f,hf⟩ := B.prior hi seen (.inl kn) fence
-  exact Exec.path_after hf (B.events.order hy hf (.inl mk)) (B.events.order hf hi (.inl kn)) tc
+  exact Exec.path_after hf (B.events.order hy hf (.inl mk)) (B.events.order hf hi (.inl kn)) tc relays
 
 end Lachesis.Flow.Barriers

@@ -808,17 +808,6 @@ theorem h_admitted (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) :
     all_goals try first | (exfalso; simp [Op.blocks] at hb; done) | (exfalso; omega)
     all_goals simp [Op.answers, Cond.eval, BarState.phase]
 
-/-- What waits for what here: a blocking event, for its thread's later events. -/
-theorem g_waits_for {a e : Real.Node runs} (h : (Real.X (launch.prog d) runs).Enables a e) :
-    (Real.X (launch.prog d) runs).blocks a = true ∧ (Real.X (launch.prog d) runs).po a e := by
-  have hu : ∀ e i b, (Real.X (launch.prog d) runs).ev e ≠ .unit i b := Real.no_unit (units hr)
-  rcases h with ⟨hw, hpo, -⟩ | h | ⟨ha, -⟩
-  · rcases hw with hb | ⟨x, hx⟩
-    · exact ⟨hb, hpo⟩
-    · exact absurd hx.edge (Decided.not_access hu x)
-  · rw [Decided.unitOf_none hu] at h; cases h
-  · exact absurd ha.edge (Decided.not_access hu a)
-
 /-- An event done precedes in program order only events done: `DN` is closed downward in its thread's order. -/
 theorem dn_po {a e : Real.Node runs} (h : (Real.X (launch.prog d) runs).po a e) (he : DN e.1) : DN a.1 := by
   obtain ⟨t, r, r', k, k', x, y, ha, he', hor⟩ := h
@@ -868,14 +857,13 @@ theorem hang (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) :
     unfold evs evsL at hp
     split_ifs at hp <;> simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at hp
     all_goals casesm* _ ∨ _, _ ∧ _ <;> subst_vars <;> simp [Exec.grant?,he]
-  refine ⟨fun e ⟨l, v, h⟩ => ?_, fun a e he hw => dn_po hr (g_waits_for hr hw).2 he,
-    fun u e _ h => ?_, fun e ht hd => ?_, ⟨⟨.own T0 26 1 0, good_b hr⟩, ⟨_, _, 1, _, rfl⟩, by simp [DN, T0, i0]⟩,
-    (fun _ e _ h => by simp [noGrant e] at h), 𝔻, (h_admitted hr hD).1, (h_admitted hr hD).2, fun b hb => ?_⟩
+  refine ⟨fun e ⟨l, v, h⟩ => ?_, Exec.all_held (fun a e he h => dn_po hr h he) fun e ht hd => ?_,
+    fun u e _ h => ?_, ⟨⟨.own T0 26 1 0, good_b hr⟩, ⟨_, _, 1, _, rfl⟩, by simp [DN, T0, i0]⟩,
+    (fun _ e _ h => by simp [noGrant e] at h), 𝔻, (h_admitted hr hD).1, (h_admitted hr hD).2, fun b hb _ => ?_⟩
   · -- the initial values are done
     rcases node_pos hr e with ⟨l', hn, -⟩ | ⟨t, i, k, j, x, -, he, -⟩
     · show DN e.1; rw [hn]; trivial
     · rw [he] at h; cases h
-  · rw [Decided.unitOf_none hu] at h; cases h
   · -- every event not done is thread 0's wait at warp 0's second word or after it
     rcases node_pos hr e with ⟨l, -, he⟩ | ⟨t, i, k, j, x, hn, he, hp⟩
     · obtain ⟨t, r, k, x, h⟩ := ht; rw [he] at h; cases h
@@ -896,6 +884,7 @@ theorem hang (hD : d.Is bodyNeg [.ntid .x, .ctaid .x, .tid .x] params) :
     all_goals first
       | exact .inr ⟨T0, (T0, 26), (T0, 26), 1, _, _, _, rfl, he, .inr ⟨rfl, by decide⟩⟩
       | exact .inr ⟨T0, (T0, 26), (T0, _), 1, _, _, _, rfl, he, .inl ⟨rfl, by decide⟩⟩
+  · rw [Decided.unitOf_none hu] at h; cases h
   · -- the wait's condition fails on what its word's coherence-last write wrote: thread 0's own arrival
     simp only [Exec.Blocked, noGrant b, Option.elim]
     obtain ⟨hbD, hbb, hpre⟩ := hb

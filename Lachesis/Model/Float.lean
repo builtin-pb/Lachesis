@@ -19,7 +19,7 @@ PTX: "Instructions that support rounding modifiers are IEEE-754 compliant" (S:11
    S:11644–11661). Under `.ftz`, a result below the least normal after rounding is the zero of its sign (tininess after
    rounding, as on the machines: T030, T085, T1481). An overflow is the infinity, or the largest finite value where the
    mode rounds away from that infinity or under `.satfinite` (S:20115–20124). `.sat` clamps the exact result to [+0, 1]
-   and a NaN to +0 (S:11214–11215); clamping before rounding equals clamping after, since 0 and 1 are representable and
+   and a NaN to +0 (S:11215–11216); clamping before rounding equals clamping after, since 0 and 1 are representable and
    rounding is monotone. `.ue8m0`, which keeps no sign and no fraction, is not a `Fmt`: it has its own rounding
    (`ue8m0`), and with `.ue4m3` it is a block scale factor's format (`Scale`).
 4. **NaNs.** A NaN result is any NaN of the format, which PTX leaves unspecified (S:11218–11219, S:12372,
@@ -192,7 +192,7 @@ def isNeg : Ex → Bool
 
 /-- Set the sign of a number or infinity (`neg` flips it, `abs` clears it, S:12353, S:12299).
 A NaN gives an unspecified NaN (S:12372, S:12318, S:14160). PTX passes a `.f64` NaN through `abs` unchanged,
-which the model reads as any NaN (D-NAN, `AluOp.unspec`). -/
+which the model reads as any NaN (D-FL, `AluOp.unspec`). -/
 def withSign (s : Bool) : Ex → Ex
   | .nan _ => .nan false
   | .inf _ => .inf s
@@ -262,14 +262,9 @@ def pick (hi nan : Bool) (x y : Ex) : Ex :=
   | some .gt => if hi then x else y
   | some .eq => if hi == x.isNeg then y else x
 
-/-- `.sat`: `x` clamped to [+0, 1], and a NaN to +0 (S:11214–11215). −0 also becomes +0: PTX's range "[0.0, 1.0]" could
-hold −0, and the model reads its lower bound as +0, as `max` orders +0 above −0 (S:12583). No hardware record decides
-this. -/
-def sat (x : Ex) : Ex :=
-  match x.cmp (.num false 0 1 0), x.cmp (.num false 1 1 0) with
-  | some .gt, some .lt => x
-  | some .gt, _ => .num false 1 1 0
-  | _, _ => .num false 0 1 0
+/-- `.sat`: `x` clamped to [0.0, 1.0], and a NaN to +0 (S:11215–11216): the larger of `x` and +0, then the smaller of it and
+1 (`pick`: a NaN gives way, and +0 is above −0, S:12563). No hardware record decides −0. -/
+def sat (x : Ex) : Ex := (x.pick true false (.num false 0 1 0)).pick false false (.num false 1 1 0)
 
 end Ex
 

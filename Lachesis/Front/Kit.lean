@@ -171,6 +171,8 @@ structure Stmt where
   guard : Option (String × Bool)
   op : List String
   opds : List Opd
+  /-- The words of its guard and operands, in order: every name it uses. -/
+  words : List String
   deriving Repr
 
 /-- A statement from its tokens up to but excluding `;`. -/
@@ -181,36 +183,25 @@ def Stmt.of (ts : List Tok) : Option Stmt := do
     | ts => (none, ts)
   let .word op :: ts := ts | none
   let (os, []) ← if ts.isEmpty then some ([], []) else readOpds ts | none
-  pure ⟨g, op.splitOn ".", os⟩
+  pure ⟨g, op.splitOn ".", os, (g.map (·.1)).toList ++ ts.filterMap fun | .word w => some w | _ => none⟩
 
 /-! ## Special registers and scopes -/
 
-/-- The special registers a launch fixes (`Front.launched`), as PTX spells them, each a register of its width
+/-- The special registers a launch fixes (`PTX.launched`), as PTX spells them, each a register of its width
 (`PTX.SReg.width`) the launch initializes before the thread's first line (S:46520–46522). -/
-def launchedNames : List String := launched.map PTX.SReg.print
+def launchedNames : List String := PTX.launched.map (·.1)
 
 /-- The special registers `mov` reads as any value of their widths: those PTX lets change while the thread runs, the
 counters `%clock`, `%clock64` (S:47415–47463), `%globaltimer` (S:47588–47600) and `%smid` (S:46922–46924), and
 `%envreg0` to `%envreg31`, "initialized by the driver prior to kernel launch", their "precise semantics … defined in the
 driver documentation" (S:47565–47573).
-
-Departure from PTX (choice, stricter): D-ENV. Each `mov` of a `%envreg<n>` reads any 32-bit value, where the driver
-gives the register one value before the launch (S:47565–47573), so two reads may differ. PTX: S:47565–47573. Basis: no
-production kernel studied and no proved kernel reads one. -/
+Two reads of a `%envreg<n>` may so differ, where the driver gives it one value (D-FL, `AluOp.any`). -/
 def varying : List (String × Nat) :=
   [("%clock", 32), ("%clock64", 64), ("%globaltimer", 64), ("%smid", 32)] ++
     (List.range 32).map fun i => (s!"%envreg{i}", 32)
 
-/-- `.sys`'s scope: `.gpu`. **Premise of the front end: a launch is closed, so `.sys` is `.gpu`.** No thread outside
-the launch's grid touches its memory while it runs, so the model's programs are one grid's threads on one device, with
-no host threads and no other device: the set PTX gives `.sys`, "all threads in the current program,
-including all kernel grids invoked by the host program on all compute devices, and all threads constituting the host
-program itself" (S:7036–7040), is then the set it gives `.gpu`, "all threads in the current program executing on the
-same compute device as the current thread" (S:7032–7034). -/
-def sysScope : Scope := .gpu
-
-/-- The scopes (S:7010–7043); `.sys` is `.gpu` (`sysScope`). -/
-def scopes : List (String × Scope) := [("cta", .cta), ("cluster", .cluster), ("gpu", .gpu), ("sys", sysScope)]
+/-- The scopes (S:7010–7043). -/
+def scopes : List (String × Scope) := [("cta", .cta), ("cluster", .cluster), ("gpu", .gpu), ("sys", .sys)]
 
 /-! ## The CUDA runtime's functions -/
 
@@ -251,6 +242,9 @@ structure Names where
   /-- Whether the statement read has a guard (S:7735–7769; `readStmt`), which `bra` reads to count a `bra.uni`
   (`Warned`). -/
   guarded : Bool := false
+  /-- Whether the launch is one of several (`LaunchesClaim`), or a litmus file's: a `fence.proxy.alias` is a
+  line only there. -/
+  dependent : Bool := false
 
 /-- What the statement has left unread, the registers it writes, the numbers it named (`lit`), and each set of
 qualifiers its form asked for (`one`). -/
@@ -267,12 +261,13 @@ abbrev R := ReaderT Names (StateT Rest DM)
 `cp.async.bulk.shared::cluster.shared::cta`); qualifiers of different sets are each found by their own, so
 `cp.async.ca.global.shared`, which ptxas rejects for its order, is read as `.shared.global`.
 
-Departure from PTX (looser): D-QO. Qualifiers may come in any order where their position carries no meaning. PTX's
-syntax blocks give one order (`ld.relaxed.scope{.ss}…`, S:17777–17787; `atom{.sem}{.scope}{.space}.op…`, S:27247), and
-its examples use others (`ld.global.relaxed.sys.u32`, S:7552–7555; `atom.global.cluster.relaxed.add.u32`, S:27646).
-Position carries meaning only among several qualifiers of one kind, which an entry reads from one set in their order:
-the types (`cvt.dtype.atype`, S:19623; `mma`'s four, S:34113), the state spaces (`cp.async.bulk.dst.src`, S:21101) and
-the layouts (`mma`'s `.row.col`, S:34113). PTX: S:17777–17787, S:27247. Basis: PTX's own examples use other orders. -/
+Qualifiers come in any order where their position carries no meaning: PTX's syntax blocks give one order
+(`ld.relaxed.scope{.ss}…`, S:17777–17787; `atom{.sem}{.scope}{.space}.op…`, S:27247), and its examples use others
+(`ld.global.relaxed.sys.u32`, S:7552–7555; `atom.global.cluster.relaxed.add.u32`, S:27646). Position carries meaning only
+among several qualifiers of one kind, which an entry reads from one set in their order: the types (`cvt.dtype.atype`,
+S:19623; `mma`'s four, S:34113), the state spaces (`cp.async.bulk.dst.src`, S:21101) and the layouts (`mma`'s `.row.col`,
+S:34113). A word that names a form of its own, as `.rs` in `cvt.rs` or `.async` in `red.async`, follows the instruction's
+name, as PTX writes it (`lookupForm`). -/
 def take? {α : Type} (p : String → Option α) : R (Option α) := do
   let r ← getThe Rest
   match r.quals.find? (p · |>.isSome) with
@@ -477,7 +472,8 @@ def natLit? (o : Opd) : R (Option Nat) := do
   if v < 0 then refuse "a negative immediate count, size or offset"
   lit v.toNat; pure (some v.toNat)
 
-/-- A predicate source with its `!` (S:7735–7769): the register's value and whether it is negated. -/
+/-- A predicate source with its `!` (S:7735–7769): the register's value, or a literal's (ptxas 13.0 takes `1` and `0` in
+`vote.sync` and `barrier.cta.red`), and whether it is negated. -/
 def predSrcOf : Opd → R (Src Reg × Bool)
   | .neg a => do pure (← srcOf .pred a, true)
   | a => do pure (← srcOf .pred a, false)
@@ -535,7 +531,7 @@ def windowOf (s : Space) (own : Bool) : R (Option (Src Reg × Src Reg × Src Reg
   let some (b, z) := genericWindow 1 s | pure none
   if own then return some (Src.shared 0, Src.shared b, .imm z, [])
   if s != .shared then return some (.imm 0, .imm b, .imm z, [])
-  let some k := (← read).sreg PTX.SReg.clusterNctarank.print |
+  let some k := (← read).sreg "%cluster_nctarank" |
     throw "a .shared::cluster window with no %cluster_nctarank slot (launchedUsedOf)"
   let n ← freshReg
   pure (some (.imm 0, .imm b, .reg n, [.alu (.mulLo 64) n [.reg (← regOf k), .imm z]]))
@@ -581,9 +577,9 @@ def tmem : R (Src Reg × Nat) := do tmemOf (← next)
 
 /-- A vector of `n` operands (`{a, …}`, S:5683–5691); a single operand is read as itself or as `{a}`.
 
-Departure from PTX (choice, looser): D-LIT. A scalar `ld` or `st` takes a one-element brace list, where PTX's vectors
-have two, four or eight elements (S:17802). And `st` takes a literal source (`st`'s `srcOf`), where "Operand b must be
-in the .reg state space" (S:18435). PTX: S:18435, S:5683–5691. Basis: each means its register form (T137, T5006). -/
+A scalar `ld` or `st` takes `{a}` too, where PTX's vectors have two, four or eight elements (S:17802): it can mean only
+`a`, and ptxas takes both forms (T137, T5006). `st` takes a literal source, as PTX's examples do (`st.global.relaxed.sys.u32 [x], 1`,
+S:7552; S:7590, S:27217, S:45091), though its text asks for a register (S:18435). -/
 def vecOf (n : Nat) : Opd → R (List Opd)
   | .vec xs => if xs.length == n then pure xs else throw s!"a vector of {xs.length}, not {n}"
   | a => if n == 1 then pure [a] else throw "a vector expected"
@@ -594,7 +590,7 @@ at its own width (`PTX.SReg.width`; ptxas: "Arguments mismatch"). Not read: the 
 def srcS (t : PTX.Ty) (o : Opd) : R (Src Reg) := do
   if let .word s := o then
     if let some id := (← read).sreg s then
-      if let some r := launched.find? (·.print == s) then
+      if let some r := PTX.launched.lookup s then
         if r.width != t.width then throw s!"{s} is read at {r.width} bits"
       return .reg (← regOf id)
   srcOf t o

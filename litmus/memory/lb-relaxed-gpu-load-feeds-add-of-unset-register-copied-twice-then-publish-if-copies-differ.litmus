@@ -1,0 +1,31 @@
+name Two copies of a sum with a register never written differ, and a store follows
+records T1000 (hardware/index/registers.md: two reads of a register never written differ). PTX S:4179-4181, S:7506-7533. D82 and D-UB.
+status PTX
+note If T0 loads 1, %r2 is %r7 + 0, %r7 never written, and %r3 and %r4 are copies of %r2. ptxas 12.9 and 13.3 (sm_100a) drop the sum and give the copies the other path's 7 and 8, so the store no longer waits for the load, and both threads can load 1.
+note Past the failed sum %r2 may hold no number, so that its copies fail in turn and differ (Prog.Past, D-UB). A model that puts a number in it makes them equal and calls the program safe.
+expect bad [undefined]
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  mov.u32 %r2, 0;
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  mov.u32 %r3, 7;
+  mov.u32 %r4, 8;
+  @!%p0 bra JOIN;
+  add.u32 %r2, %r7, 0;
+  mov.u32 %r3, %r2;
+  mov.u32 %r4, %r2;
+  JOIN:
+  setp.ne.u32 %p1, %r3, %r4;
+  @!%p1 bra DONE;
+  mov.u32 %r5, 1;
+  st.relaxed.gpu.global.u8 [y], %r5;
+  DONE:
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r2, [y];
+  st.relaxed.gpu.global.u8 [x], %r2;
+  exit;
+values 0 1

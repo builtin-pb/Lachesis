@@ -34,7 +34,7 @@ theorem Fit.control (fit : Fit P) {l} (loc : Control P l) :
 
 /-- The latest write before a plain store is its immediate predecessor
 in coherence if that predecessor writes this word alone. -/
-theorem no_store {I : Ids} {E : Type} {G : Exec I E} {rk : E → Nat}
+theorem no_store {I : Ids} [I.One] {E : Type} {G : Exec I E} {rk : E → Nat}
     (seq : Gen.Seq G rk) (clean : ¬G.Invalid) {e z : E} {l : I.Loc} {v}
     (init : G.ev z = .init l v) (wi : G.WriteOnly e) (ni : ¬G.IsInit e) (here : G.In e l)
     (prev : ∀ w, G.Writes w → G.In w l → rk w < rk e → G.fp w = [l] ∧ (G.wv w).obj) :

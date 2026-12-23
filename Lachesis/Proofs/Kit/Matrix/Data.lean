@@ -1,4 +1,4 @@
-import Model.Model
+import Proofs.Kit.One
 
 /-! # Weak payload accesses
 
@@ -8,7 +8,7 @@ operands. A store or a copy needs no hypothesis about its value.
 
 namespace Lachesis.Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E} {e j x : E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {e j x : E}
   {t : I.Th} {r : I.Rec} {k n : Nat} {fp : List I.Loc} {v : Val} {o : AsyncOperand}
 
 def Data (G : Exec I E) (e : E) : Prop :=

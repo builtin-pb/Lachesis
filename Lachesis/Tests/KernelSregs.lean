@@ -3,7 +3,7 @@ import Front.Prog
 /-!
 # A kernel's special registers the launch fixes
 
-A kernel's launch initializes the fixed special registers the body reads (`Front.launched`, `Front.sregOf`).
+A kernel's launch initializes the fixed special registers the body reads (`PTX.launched`, `Front.sregOf`).
 `%gridid` is the launch's (`KLaunch.gridid`). The launches of `text` and `text3d` name no cluster, so each CTA is its own cluster (`KLaunch.cluster`); `clusterKern` names clusters of two. Driver values such as `%envreg0` are outside this launch interface (S:47569–47573): any value (`envreg_any`).
 -/
 
@@ -34,7 +34,7 @@ def ℓ : KLaunch := { grid := (2, 1, 1), block := (64, 1, 1), dyn := 0, args :=
 
 /-- The four initial slots are in first-use order. -/
 theorem decodes : (decodeKernelText text).toOption.map (·.sregs) =
-    some [.laneid, .clusterCtarank, .lanemask .le, .clusterNctaid .x] := by native_decide
+    some [.laneid, .clusterCtarank, .lanemaskLe, .clusterNctaid .x] := by native_decide
 
 /-- Thread 37 of CTA 1 starts in lane 5, at rank 0 of its singleton cluster. The first ordinary register starts absent. -/
 theorem initial_37 : (decodeKernelText text).toOption.map (fun d => (List.range 5).map (ℓ.env d 1 37).start.regs) =
@@ -111,7 +111,7 @@ def clusterKernWith (dirs : String) : String := "
 /-- `clusterKernWith` whose `.reqnctapercluster 2, 1, 1` admits only clusters of two CTAs (`KLaunch.Admits`). -/
 def clusterKern : String := clusterKernWith ".reqnctapercluster 2, 1, 1"
 
-/-- The front end reads `%clusterid.x` as a special register the launch fixes (`launched`): the kernel decodes, its one
+/-- The front end reads `%clusterid.x` as a special register the launch fixes (`PTX.launched`): the kernel decodes, its one
 initial slot `%clusterid.x`. -/
 theorem cluster_decodes : (decodeKernelText clusterKern).toOption.map (·.sregs) = some [.clusterid .x] := by
   native_decide
@@ -158,7 +158,7 @@ def envreg : String := "
 "
 
 theorem envreg_any : (match decodeKernelText envreg with
-    | .ok d => d.body.any fun (_, i) => (i matches .havoc 32 _ [])
+    | .ok d => d.body.any fun (_, i) => (i matches .alu (.any 32 0) _ [])
     | .error _ => false) = true := by native_decide
 
 /-- A kernel reading two fixed special registers and branching by `brx.idx`. -/

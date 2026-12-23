@@ -1,7 +1,7 @@
 name A second reading warp loads the tile and meets the arriving warp at bar.sync; only then does the arriving warp run the restricted proxy release and a relaxed remote arrive, and the refiller its relaxed cluster wait loop, restricted proxy acquire and bulk refill: the refill never overtakes the other warp's read (the release is cumulative)
 records T816; hardware/index/proxies-remote.md:9 (PTX S:7143-7145, S:27046-27054, S:27064-27066, S:27104-27106)
 status HW0 cal. (beyond a 40-cycle spin) · B H (T816: 0 of 1.14G words on B300, against 1.47% of 2.27G with nothing after the barrier and 0.012% behind a 40-cycle spin)
-note Placement kept from litmus/proxies/remote-restricted-proxy-release-relaxed-arrive-refill-held, the first wait and the read moved to a second warp of the reading CTA that meets the arriving warp at bar.sync 1, 64: a base path runs from the read to the release, whose class holds it (.shared::cta of its CTA), so the pair orders it before the async refill (Exec.ProxyCovers' second arm); only PTX 9.4's ::read form is non-cumulative (S:27064-27066).
+note Placement kept from litmus/proxies/remote-restricted-proxy-release-relaxed-arrive-refill-held, the first wait and the read moved to a second warp of the reading CTA that meets the arriving warp at bar.sync 1, 64: a base path runs from the read to the release, whose class holds it (.shared::cta of its CTA), so the pair orders it before the async refill (Exec.ProxyFence); only PTX 9.4's ::read form is non-cumulative (S:27064-27066).
 expect forbidden
 program clean
 grid 2

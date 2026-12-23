@@ -120,7 +120,7 @@ selection obligation. The other maxima can be arbitrary words. -/
 theorem redux (h : Point y pc m k δ b)
     (hc : instruction pc = (none,.redux (.max 32 false) 0 dest a (.imm full)))
     (hx : operand y b a = some x)
-    (hp : pc < 691) (hb : pc+δ ≤ 800)
+    (hp : pc < 692) (hb : pc+δ ≤ 800)
     (hn : m < rounds y.t.2.val) (h6 : m ≠ 6)
     (send : y.u m y.env.lane = some ⟨pc,x % 2^32⟩ →
       Sent y.u (y.t.2.val/32) m y.env.lane ⟨pc,x % 2^32⟩) :
@@ -148,17 +148,17 @@ theorem redux (h : Point y pc m k δ b)
   rw [← hu]
   exact hr.add _ _
 
-theorem elect (h : Point y 156 5 k δ b) (hx : b.lookup 126 = some full)
-    (hb : 156+δ ≤ 800) :
-    leader y.u < 32 ∧ Point y 157 6 k δ
-      ((130,if leader y.u = y.t.2.val%32 then 1 else 0)::(129,leader y.u)::b) := by
+theorem elect (h : Point y 157 5 k δ b) (hx : b.lookup 127 = some full)
+    (hb : 157+δ ≤ 800) :
+    leader y.u < 32 ∧ Point y 158 6 k δ
+      ((131,if leader y.u = y.t.2.val%32 then 1 else 0)::(130,leader y.u)::b) := by
   obtain ⟨s,hs,hr⟩ := h
-  have hl : y.env.code[156]? = some (none,.elect 129 130 (.reg 126)) := y.fetch (by decide) rfl
+  have hl : y.env.code[157]? = some (none,.elect 130 131 (.reg 127)) := y.fetch (by decide) rfl
   rw [← hs.place] at hl
   have he := hr hx
-  have can : Can y.env s (.elect 129 130 (.reg 126)) := by
+  have can : Can y.env s (.elect 130 131 (.reg 127)) := by
     let mt : Meet := (fun _ => none,.num 0,.num 0)
-    have h : (Instr.step y.env s (.elect 129 130 (.reg 126)) (mt,0)).isSome := by
+    have h : (Instr.step y.env s (.elect 130 131 (.reg 127)) (mt,0)).isSome := by
       simp [Instr.step,y.lanes,hs.vote (by decide),he,meetStep,Instr.mask,TState.val,guard,full]
     obtain ⟨⟨r,z⟩,hz⟩ := Option.isSome_iff_exists.mp h
     exact ⟨(mt,0),r,z,hz⟩
@@ -182,7 +182,7 @@ theorem shuffle (h : Point y pc m k δ b)
     {md : ShflMode} {p v : Nat}
     (hc : instruction pc = (none,.shfl md dest p a (.imm v) (.imm 31) (.imm full)))
     (hx : operand y b a = some x)
-    (hp : pc < 691) (hb : pc+δ ≤ 800)
+    (hp : pc < 692) (hb : pc+δ ≤ 800)
     (hn : m < rounds y.t.2.val) (h6 : m ≠ 6)
     (send : Sent y.u (y.t.2.val/32) m y.env.lane ⟨pc,x % 2^32⟩) :
     let pair := shflSrc md y.env.lane v 31
@@ -213,9 +213,9 @@ theorem shuffle (h : Point y pc m k δ b)
   exact ⟨ho,hg,o,he,_,hnext _ rfl hs.place hs.count hs.clear (fun h => hs.vote (by omega)),
     (hr.add _ _).add _ _⟩
 
-theorem bar (h : Point y 172 6 6 12 b) (hl : leader y.u < 32) : Point y 173 7 6 12 b := by
+theorem bar (h : Point y 173 6 6 12 b) (hl : leader y.u < 32) : Point y 174 7 6 12 b := by
   obtain ⟨s,hs,hr⟩ := h
-  have hc : y.env.code[172]? = some (none,.bar (.imm 0) (.imm 0) .sync) := y.fetch (by decide) rfl
+  have hc : y.env.code[173]? = some (none,.bar (.imm 0) (.imm 0) .sync) := y.fetch (by decide) rfl
   rw [← hs.place] at hc
   have hw : weight y.env = 1 := by simp [weight,y.peers]
   have hcta : y.env.ctaSize = 256 := by

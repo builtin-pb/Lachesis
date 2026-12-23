@@ -1,0 +1,17 @@
+name The same two CTAs in one launch
+records PTX S:1764-1765
+status PTX
+expect forbidden
+program clean
+grid 2
+block 64
+decl .global .u32 x;
+thread 0 0
+  bar.sync 0;
+thread 0 32
+  bar.sync 0;
+thread 1 0
+  bar.sync 0;
+thread 1 32
+  bar.sync 0;
+reads 0 0

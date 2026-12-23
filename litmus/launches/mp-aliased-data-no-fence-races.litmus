@@ -1,0 +1,21 @@
+name The same with no fence.proxy.alias: a race
+records PTX S:6841-6843, S:7049-7061, S:7353-7354
+status PTX
+expect bad [race]
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 flag;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.sys.global.u32 [flag], 1;
+launch 1
+thread 1 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [flag];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u32 %r1, [y];
+reads 1 1 0

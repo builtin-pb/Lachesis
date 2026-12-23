@@ -83,13 +83,13 @@ theorem fence {z : Fence} (home : t.1 = w.home)
 
 theorem tcWait {store : Bool} (home : t.1 = w.home)
     (hm : Mark w f t p (.wait store)) (hr : f.reached t p) :
-    ∃ x n, At f G t p 2 x ∧ G.ev x = .own t (t,n) 2 (.asyncWait (if store then .tcSt else .tcLd)) := by
+    ∃ x n, At f G t p 2 x ∧ G.ev x = .own t (t,n) 2 (.asyncWait (.tc store)) := by
   obtain ⟨n,hn,hp⟩ := hr
   have hit := List.getElem?_eq_getElem hn
   obtain ⟨s,mt,hrec⟩ := H.matrix.mark_record (H.next_live hn) hit home hm hp
   rw [hrec] at hit
   obtain ⟨x,hx⟩ := H.events.own_of (k := 2) (j := 0)
-    (x := .asyncWait (if store then .tcSt else .tcLd)) hit rfl
+    (x := .asyncWait (.tc store)) hit rfl
   exact ⟨x,n,⟨n,_,hn,hp,hx⟩,hx⟩
 
 end Execution

@@ -24,7 +24,7 @@ private def localStep : Instr Nat → Bool
   | .tcWait _ | .setmaxnreg | .relinquish | .clcQuery _ _ _ none => true
   | .barWarp (.imm m) | .shfl .idx _ _ _ (.imm 0) (.imm 31) (.imm m)
   | .vote .ballot _ _ false (.imm m) | .elect _ _ (.imm m) => m == full
-  | .stmatrix _ _ xs => [1,2,4].contains xs.length
+  | .stmatrix _ _ _ xs => [1,2,4].contains xs.length
   | _ => false
 
 def pending (i : Instr Nat) := !(quiet i || localStep i)
@@ -73,16 +73,16 @@ theorem existsStep {L : Type} {e : Env Nat L} {c}
   obtain ⟨⟨_,_⟩,ok⟩ := Option.isSome_iff_exists.mp h
   exact ⟨c,_,_,ok⟩
 
-private theorem matrix {e : Env Nat Loc} {a tr xs}
+private theorem matrix {e : Env Nat Loc} {k a tr xs}
     (h : ((a :: xs).mapM (s.val e)).isSome) (count : [1,2,4].contains xs.length) :
-    Can e s (.stmatrix tr a xs) := by
+    Can e s (.stmatrix k tr a xs) := by
   obtain ⟨_,ht⟩ := Option.isSome_iff_exists.mp h
   simp only [List.mapM_cons,Option.bind_eq_bind,Option.bind_eq_some_iff] at ht
   obtain ⟨_,ha,_,hs,_⟩ := ht
   have length := List.contains_iff_mem.mp count
   apply existsStep (c := ((fun _ => none,.num 0,.num 0) : Meet))
   simp only [Instr.step,ha,hs,length,guard,ite_true,Option.bind_eq_bind,Option.bind_some,Option.pure_def]
-  cases h : e.matrixCells tr xs.length (fun _ => none) <;>
+  cases h : e.matrixCells k tr xs.length (fun _ => none) <;>
     simp [meetStep,Instr.mask,TState.val,guard,full,Option.pure_def]
 
 private theorem one {L : Type} {e : Env Nat L} {a}

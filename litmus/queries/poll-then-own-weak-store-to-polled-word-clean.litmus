@@ -1,0 +1,20 @@
+name A thread polls a word until it is set, then clears it with a weak store
+records PTX S:7219-7223, S:7538-7542, S:7569-7574
+status PTX
+note The poll's load and the thread's own store are in program order at one location, so the load returns no value of that store: the store can neither end the poll's wait nor hide the other thread's store, which ends it. The fences order the two stores, so they do not race.
+note The wait holds the clear (Exec.Enables): a relaxed poll leaves a later weak plain store unheld only where it writes other memory (D-TIME, T1201), as in poll-then-own-weak-store-to-next-word-deadlock.
+expect unseen
+program clean
+grid 2
+decl .global .u32 f;
+thread 0 0
+  fence.release.gpu;
+  st.relaxed.gpu.global.u32 [f], 1;
+thread 1 0
+  P:
+  ld.relaxed.gpu.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra P;
+  fence.acquire.gpu;
+  st.global.u32 [f], 0;
+final f = 0

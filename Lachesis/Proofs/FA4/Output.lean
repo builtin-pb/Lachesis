@@ -42,8 +42,11 @@ theorem Tile.o_parts {q h b q' h' b' : Nat} {s s' z z' : Nat} {ps ps' : List (Op
     q = q' ∧ h = h' ∧ b = b' ∧ k = k' ∧ u = u' := by
   obtain ⟨a, y, c, e, he, ha, hx, _, hy, _, hh, _, hb, _⟩ := hm.axes
   have hw : ∀ a ∈ m.axes.head?, a.stride ≤ 16 := by simp [he, ha]
+  have head {l : List Int} (y : Int) : ((y :: l).modifyHead (· / (m.pack : Int)))[0]? = some y := by
+    simp [(Tmap.bytes_ok hp).1.pack_one (a := a) (by rw [he]; rfl)
+      ((Tmap.bytes_ok hp).1.unpadded (a := a) (by rw [he]; rfl) (by simp [ha, hx])) (by simp [ha])]
   have h0 := Tmap.boxes_overlap hw hp hp' hn hn' (i := 0) (a := a) (by rw [he]; rfl)
-    (x := ↑(64 * u)) (y := ↑(64 * u')) rfl rfl
+    (x := ↑(64 * u)) (y := ↑(64 * u')) (head _) (head _)
   have h1 := Tmap.boxes_overlap hw hp hp' hn hn' (i := 1) (a := y) (by rw [he]; rfl)
     (x := ↑(256 * q + 128 * k)) (y := ↑(256 * q' + 128 * k')) rfl rfl
   have h2 := Tmap.boxes_overlap hw hp hp' hn hn' (i := 2) (a := c) (by rw [he]; rfl)

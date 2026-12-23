@@ -14,7 +14,7 @@ open FloatLib.Floats.Formats.BinaryInterchange
 
 /-- A key with one type for A and B and one for C and D, on the B300 unless named. -/
 def key (i : Instr) (ab cd : Float.Fmt) (k : Nat) (arch : Nat := 103) : Key :=
-  { instr := i, a := ab, b := ab, c := cd, d := cd, k, arch }
+  { instr := i, a := ab, b := ab, d := cd, k, arch }
 
 /-- The integer element types: `.s8`, `.u8`, `.u4` (`Elt.int`). -/
 def i8 : Elt := .int true 8
@@ -280,6 +280,7 @@ def givesS (x : Key) (cases : List (List Nat × List Nat × List Nat × List Nat
   cases.all fun (a, b, sa, sb, c, d) => eval x a b c sa sb == some (some d)
 
 def ones8 : List Nat := List.replicate 32 0x38
+def ones8' : List Nat := List.replicate 32 2
 def ones4 : List Nat := slots 64 ((List.range 16).map (·, 2))
 def cancel : List Nat × List Nat × List Nat :=
   (slots 64 [(0, 7), (1, 7), (16, 3)], slots 64 [(0, 7), (1, 0xf), (16, 1)], [0x7e, 1, 0x38, 0x38])
@@ -293,6 +294,19 @@ theorem t1574 : givesS mx8
     givesS nv4
       [(cancel.1, cancel.2.1, cancel.2.2, cancel.2.2, 0, 0x36000000), (ones4, ones4, [0xb8, 0x38, 0x38, 0x38], [0x38, 0x38, 0x38, 0x38], 0, 0x41800000),
        (window35.1, window35.2.1, window35.2.2, window35.2.2, 0, 0x36000000)] = true := by
+  decide +kernel
+
+/-- T1760 (both ptxas), `.kind::mxf8f6f4` with E2M1 for A, B or both: T1574's scales and window vectors, and the least subnormals (E2M1's 2^-1 at raw exponent 0) under scales 2^60 · 2^60. A 24- or a 26-bit window fails the second or the third as at E4M3. -/
+theorem t1760 :
+    let on := fun (a b : Elt) => { mx8 with a := a, b := b }
+    let one := fun (e : Elt) => if e = .fl Float.e2m1 then ones8' else ones8
+    let sub := slots 32 [(0, 1)]
+    [((.fl Float.e2m1 : Elt), (.fl Float.e4m3 : Elt), 0x76800000), (.fl Float.e4m3, .fl Float.e2m1, 0x76800000), (.fl Float.e2m1, .fl Float.e2m1, 0x7a800000)].all
+      fun (a, b, d) => givesS (on a b)
+        [(one a, one b, [0x82], [0x75], 0, 0x3e800000), (one a, one b, [0x7d], [0x7c], 0x49800000, 0x49800008),
+          (one a, one b, [0x7d], [0x7b], 0x49800000, 0x49800000), (sub, sub, [0xbb], [0xbb], 0, d)] &&
+        under (on a b) { blackwell with F := 24 } (one a) (one b) [0x7d] [0x7c] 0x49800000 == some 0x49800000 &&
+        under (on a b) { blackwell with F := 26 } (one a) (one b) [0x7d] [0x7b] 0x49800000 == some 0x49800004 := by
   decide +kernel
 
 /-- T1574's wrong readings: `.kind::mxf8f6f4` with a 24-bit window drops the 2^-5 products and with 26 keeps the 2^-6 ones; `.kind::mxf4nvf4` with 34 bits drops 2^-19 and with 36 keeps 1.5 · 2^-19, on both vectors; a signed UE4M3 scale reads `0xb8` as −1. -/
@@ -400,7 +414,7 @@ descriptor's bit 3 and wrapped without, `0xff` read as 255 under `.u8` and −1 
 open corner, the sum limited only at its end as T1622 found for `mma.sync`; limiting after each 16 bytes gives
 0x7fffffef. -/
 theorem tc_i8 :
-    let tc (a b : Elt) (sat : Bool) (arch : Nat) : Key := { instr := .tc, a, b, c := s32, d := s32, k := 32, arch, sat }
+    let tc (a b : Elt) (sat : Bool) (arch : Nat) : Key := { instr := .tc, a, b, d := s32, k := 32, arch, sat }
     let m := List.replicate 32 0x80
     gives (tc i8 i8 true 100) [(m, m, 0x7fffffff, 0x7fffffff)] &&
     gives (tc i8 i8 false 110) [(m, m, 0x7fffffff, 0x8007ffff)] &&
@@ -426,7 +440,7 @@ theorem t1622_f64 :
 
 /-! ## Refusals by name -/
 
-/-- The measured paths (`mma.sync` on the A100, the H200 and the B300, its m16n8k8 16-bit, FP8, `.f64` and integer ones on the B300; `tcgen05.mma` on the B300, `.tf32` included), PTX's integer rule for `.kind::i8` on `sm_110a`, and the open ones: `mma.sync` on another architecture (the A10's `sm_86`); `tcgen05.mma` off the B300; mixed A and B other than FP8; mixed C and D; an `.f16` D on `tcgen05.mma`; m16n8k8 with `.f16` operands off the B300; FP8 on `mma.sync` off the B300; `.f64` off the B300; integers on `tcgen05.mma` on the B300 (`.kind::i8`, which ptxas builds for none) or into `.f32`; and no path for a floating-point `tcgen05.mma` that saturates, which PTX fixes at "0 (NA)" (S:40062–40067); `mma.sync` of another M (`Instr.sync`: m16n8k4 at `.f64`, M = 8 at `.f16` or with a 256-bit integer row). -/
+/-- The measured paths (`mma.sync` on the A100, the H200 and the B300, its m16n8k8 16-bit, FP8, `.f64` and integer ones on the B300; `tcgen05.mma` on the B300, `.tf32` included), PTX's integer rule for `.kind::i8` on `sm_110a`, and the open ones: `mma.sync` on another architecture (the A10's `sm_86`); `tcgen05.mma` off the B300; mixed A and B other than FP8; an `.f16` D on `tcgen05.mma`; m16n8k8 with `.f16` operands off the B300; FP8 on `mma.sync` off the B300; `.f64` off the B300; integers on `tcgen05.mma` on the B300 (`.kind::i8`, which ptxas builds for none) or into `.f32`; and no path for a floating-point `tcgen05.mma` that saturates, which PTX fixes at "0 (NA)" (S:40062–40067); `mma.sync` of another M (`Instr.sync`: m16n8k4 at `.f64`, M = 8 at `.f16` or with a 256-bit integer row). -/
 theorem paths_decided :
     [key (.sync 16) Float.f16 Float.f32 16 90, key (.sync 16) Float.bf16 Float.f32 16, key (.sync 16) Float.tf32 Float.f32 8, key (.sync 16) Float.f16 Float.f16 16 90,
       key (.sync 16) Float.f16 Float.f16 16 80, key (.sync 16) Float.f16 Float.f32 16 80, key (.sync 16) Float.bf16 Float.f32 16 80, key (.sync 16) Float.tf32 Float.f32 8 80,
@@ -435,20 +449,20 @@ theorem paths_decided :
       Key.sync u4 u4 s32 16 64 false 80, Key.sync i8 i8 s32 16 16 true 90, Key.sync i8 i8 s32 8 16 true 103,
       Key.sync u4 u4 s32 8 32 false 90, key (.sync 8) Float.f64 Float.f64 4, key .tc Float.f16 Float.f32 16, key .tc Float.bf16 Float.f32 16,
       key .tc Float.tf32 Float.f32 8, key .tc Float.e4m3 Float.f32 32, key .tc Float.e5m2 Float.f32 32,
-      { key .tc Float.f16 Float.f32 32 110 with a := u8, b := i8, c := s32, d := s32, sat := true }].all (·.check.toBool) &&
+      { key .tc Float.f16 Float.f32 32 110 with a := u8, b := i8, d := s32, sat := true }].all (·.check.toBool) &&
     [key (.sync 16) Float.f16 Float.f32 16 86, key .tc Float.f16 Float.f32 16 100, Key.sync Float.f16 Float.bf16 Float.f32 16 16 false 103,
-      { key (.sync 16) Float.f16 Float.f32 16 with c := Float.f16 }, key .tc Float.f16 Float.f16 16, key (.sync 16) Float.f16 Float.f32 8 90,
+      key .tc Float.f16 Float.f16 16, key (.sync 16) Float.f16 Float.f32 8 90,
       key (.sync 16) Float.e4m3 Float.f32 32 90, Key.sync Float.e4m3 Float.e5m2 Float.f16 16 32 false 90, key (.sync 8) Float.f64 Float.f64 4 90,
-      { key .tc Float.f16 Float.f32 32 with a := i8, b := i8, c := s32, d := s32 }, { key .tc Float.f16 Float.f32 32 100 with a := i8, b := i8 },
+      { key .tc Float.f16 Float.f32 32 with a := i8, b := i8, d := s32 }, { key .tc Float.f16 Float.f32 32 100 with a := i8, b := i8 },
       { key .tc Float.f16 Float.f32 16 with sat := true }, Key.sync i8 i8 Float.f32 16 32 false 103,
       Key.sync i8 i8 s32 16 32 false 86, key (.sync 16) Float.f64 Float.f64 4, key (.sync 8) Float.f16 Float.f32 16,
       Key.sync i8 i8 s32 8 32 false 103, Key.sync u4 u4 s32 8 64 false 103].all (!·.check.toBool) = true := by
   decide +kernel
 
-/-- The measured block-scaled paths (E2M1 with UE8M0 scales per 16 or 32 included, T1621), and the open ones: E5M2 under `.kind::mxf8f6f4`; E2M1 with a UE4M3 scale per 32 (`sm_107f`'s, S:43405–43406); a K = 32 E2M1 path; `.kind::mxf8f6f4` off the B300. -/
+/-- The measured block-scaled paths (E2M1 with UE8M0 scales per 16 or 32 at K = 64 included, T1621, and per 32 at K = 32, T1760), and the open ones: E5M2 under `.kind::mxf8f6f4`, by E2M1 too; E2M1 with a UE4M3 scale per 32 (`sm_107f`'s, S:43405–43406), or per 16 at K = 32; `.kind::mxf8f6f4` off the B300. -/
 theorem scaled_paths_decided :
-    [mx8, nv4, mxf4, nv4u].all (·.check.toBool) &&
-    [scaled Float.e5m2 32 .ue8m0 32, scaled Float.e2m1 64 .ue4m3 32, scaled Float.e2m1 32 .ue8m0 32,
+    [mx8, nv4, mxf4, nv4u, scaled Float.e2m1 32 .ue8m0 32, { mx8 with a := Float.e2m1 }].all (·.check.toBool) &&
+    [scaled Float.e5m2 32 .ue8m0 32, { mx8 with a := Float.e2m1, b := Float.e5m2 }, scaled Float.e2m1 64 .ue4m3 32, scaled Float.e2m1 32 .ue8m0 16,
       scaled Float.e4m3 32 .ue8m0 32 100].all (!·.check.toBool) = true := by
   decide +kernel
 

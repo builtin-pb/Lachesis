@@ -18,9 +18,9 @@ marked `checked` holds of the model by the proved check (`Tools/Cert.lean`).
   departure changes no mark; a loss it may explain is annotated so, not checked (`Runner.markOf`).
 * **The search** is `Runner.runOf`'s (`Search.grow`). It stops once it has found what the file's mark needs
   (`Runner.needOf`). It runs the stall searches only where the mark reads the program's verdict and nothing found has
-  decided it, where a hang may still keep an `allowed` outcome no run has shown, or where no complete run was found
-  (`Runner.progOf`, `Found.unrun`). It tries a paired lane's wait only where a hang may bear on the mark
-  (`Runner.waitsOf`). `--full` searches on, runs every stall search and tries every wait, as decided programs do.
+  decided it, where a hang may still keep an `allowed` outcome no run has shown, where a `forbidden` outcome may yet be
+  found by them, or where no complete run was found (`Runner.progOf`, `Found.unwalked`, `Found.unrun`). It tries a
+  paired lane's wait only where a hang may bear on the mark (`Runner.waitsOf`). `--full` searches on, runs every stall search and tries every wait, as decided programs do.
   `--time S` ends the search after `S` seconds, and the verdict says so.
 * **The check** re-runs the runs the search found and judges them by the model's definitions, before the mark (below).
   Each part of the verdict a run shows (the outcome, each fault, a hang, an undefined program) comes out `checked` (a
@@ -28,6 +28,9 @@ marked `checked` holds of the model by the proved check (`Tools/Cert.lean`).
   from the verdict, with what failed on each run). The mark reads what is left.
 * **A kernel** (`.ptx`) is not run. Its line says whether it decodes (`DECODED`) or why not (`NOTCOV`, `REFUSED`); the
   front end stops at the first statement it does not read.
+* **The model's hash** ends every line: `model HASH`, of the `Model/` and `Front/` sources `evtchk` was built from
+  (`modelHash`), and, where it runs in a package folder whose own sources differ, `(not the sources here, HASH)`.
+  `--version` prints it alone.
 
 `--audit` runs the full search and audits every program it judged against the model's definitions (`Tools/Audit.lean`),
 printing an `AUDIT` line per file and a `DIS` line per disagreement. A file whose decode read floating-point operations
@@ -36,6 +39,18 @@ D-UNI).
 -/
 
 open Lachesis Lachesis.Front Lachesis.Runner
+
+/-- A hash of the sources in `Model/` and `Front/` under the package folder `dir`. -/
+def modelHash (dir : System.FilePath) : IO String := do
+  let files := (← (dir / "Model").walkDir) ++ (← (dir / "Front").walkDir)
+  let files := (files.filter (·.extension == some "lean")).qsort (·.toString < ·.toString)
+  let h ← files.foldlM (fun h f => return mixHash h (hash (← IO.FS.readFile f))) 0
+  return h.toUInt32.toBitVec.toHex
+
+/-- `modelHash` of the sources this build is of; a change to one rebuilds it (`needs` in `lakefile.toml`). -/
+def builtFrom : String := by_elab do
+  let some dir := (System.FilePath.mk (← Lean.getFileName)).parent.bind (·.parent) | failure
+  return Lean.toExpr (← modelHash dir)
 
 /-- A kernel's line: `DECODED`, with its decode's warnings (`warnings`), or why not, refused by name or not covered. -/
 def kernelLine (text : String) : String :=
@@ -109,7 +124,7 @@ judged once (`Cert.Witness.judge`, or `Cert.Witness.failed` for later effects), 
 holds it. -/
 def checkRun (d : Decoded) (reads : List (Nat × List (Option Nat))) (cs : List (String × Found.Claim))
     (x : Found.Run Reg) : List (String × Said) × List String :=
-  let P := x.prog d
+  let P := x.progOn x.host d
   let w := x.witness
   let T := w.tab P
   let runs := Cert.runsIn T
@@ -169,9 +184,10 @@ def checkRun (d : Decoded) (reads : List (Nat × List (Option Nat))) (cs : List 
             | some (_, i) => if (Cert.onlyChoice i).isSome then .refused s!"a step the thread takes, at {ins}"
                 else .unchecked s!"a stuck step the check does not decide, at {ins}"
       else .refused "no such thread"
-    | .hang done vals =>
+    | .hang done vals out =>
       -- the extra location's initial value is done too (`Exec.HangAt`: every one is), which the search's program lacks
-      if j.bad P w (.hang (.init (Fin.last _) :: done.map x.name) (vals.map fun (n, v) => (x.name n, v))) then .checked
+      if j.bad P w (.hang (.init (Fin.last _) :: done.map x.name) (vals.map fun (n, v) => (x.name n, v))
+          (out.filterMap fun t => if h : t < x.La.envs.length then some ⟨t, h⟩ else none)) then .checked
       else .refused (baseWhy.getD "the hang's conditions"))
   let placeOf := fun (n : Name (RTh x) (RLoc x)) => match n with
     | .own t i .. | .unit t i .. =>
@@ -201,6 +217,7 @@ def main (args : List String) : IO UInt32 := do
   let mut checkS := 60
   -- a search left running past its time
   let mut left := false
+  let mut version := false
   let mut files : List String := []
   let mut rest := args
   while !rest.isEmpty do
@@ -213,37 +230,45 @@ def main (args : List String) : IO UInt32 := do
     | "--audit-ms" :: n :: r => auditMs := n.toNat?.getD auditMs; rest := r
     | "--time" :: n :: r => secs := n.toNat?; rest := r
     | "--check-s" :: n :: r => checkS := n.toNat?.getD checkS; rest := r
+    | "--version" :: _ => version := true; rest := []
     | f :: r => files := files ++ [f]; rest := r
     | [] => rest := []
+  -- outside a package folder there are no sources to compare with
+  let here ← try modelHash "." catch _ => pure builtFrom
+  let model := s!"model {builtFrom}" ++ if here == builtFrom then "" else s!" (not the sources here, {here})"
   let out ← IO.getStdout
+  if version then
+    out.putStrLn model
+    return 0
+  let say := fun (line : String) => do
+    out.putStrLn s!"{line}\t{model}"
+    out.flush
   for f in files do
     let text ← IO.FS.readFile f
     if f.endsWith ".ptx" then
       let l := kernelLine text
-      out.putStrLn s!"{(l.splitOn "\t").headD ""}\t{f}\t-\t{((l.splitOn "\t").drop 1).headD ""}"
-      out.flush
+      say s!"{(l.splitOn "\t").headD ""}\t{f}\t-\t{((l.splitOn "\t").drop 1).headD ""}"
       continue
     let t0 ← IO.monoMsNow
     if let .ok (_, ds, _) := expectLines text then
       if let bad@(_ :: _) := ds.filter (!isDeparture ·) then
-        out.putStrLn s!"NOTCOV\t{f}\t-\tnot covered\tdeparts {" ".intercalate bad}: no departure entry in Lachesis/SURFACE.md"
-        out.flush
+        say s!"NOTCOV\t{f}\t-\tnot covered\tdeparts {" ".intercalate bad}: no departure entry in Lachesis/SURFACE.md"
         continue
     match testOf text with
     | .error w =>
       match expectLines text with
-      | .error _ => out.putStrLn s!"NOTCOV\t{f}\t-\tnot covered\t{w}"
+      | .error _ => say s!"NOTCOV\t{f}\t-\tnot covered\t{w}"
       | .ok (e, ds, p) =>
         let ex := expectText e ds p
-        if w.startsWith "refused" then out.putStrLn s!"{(judgeRefused e p).name}\t{f}\t{ex}\trefused\t{w}"
-        else out.putStrLn s!"NOTCOV\t{f}\t{ex}\tnot covered\t{w}"
+        if w.startsWith "refused" then say s!"{(judgeRefused e p).name}\t{f}\t{ex}\trefused\t{w}"
+        else say s!"NOTCOV\t{f}\t{ex}\tnot covered\t{w}"
     | .ok T =>
       let ex := expectText T.expect T.departs T.program
       if audit then
         let r := Id.run (runOf true T fuel maxProgs)
         let t ← Audit.auditProgs r.judged auditK 50000 (t0 + auditMs)
         let dt := (← IO.monoMsNow) - t0
-        out.putStrLn (s!"AUDIT\t{f}\tprograms {t.programs}\tno-outcome {t.noOuts}\tcandidates {t.cands}\t" ++
+        say (s!"AUDIT\t{f}\tprograms {t.programs}\tno-outcome {t.noOuts}\tcandidates {t.cands}\t" ++
           s!"agreed {t.agreed}\tundecided {t.undecided}\tleftover {t.leftover}\tunfinished {t.unfinished}\t" ++
           s!"capped {t.capped}\tstalls {t.stalls}\tstall-agreed {t.stallAgreed}\t" ++
           s!"stall-agreed-on-values {t.stallAgreedOnValues}\tstall-undecided {t.stallUndecided}\t" ++
@@ -251,8 +276,7 @@ def main (args : List String) : IO UInt32 := do
           s!"stall-unfinished {t.stallUnfinished}\tsub-candidates {t.subCands}\tsub-agreed {t.subAgreed}\t" ++
           s!"sub-undecided {t.subUndecided}\tsub-leftover {t.subLeftover}\tsub-unfinished {t.subUnfinished}\t" ++
           s!"sub-capped {t.subCapped}\tdisagreements {t.lines.length}\tgap {r.why}\t{dt} ms" ++ warnings T.R.warned)
-        for l in t.lines do out.putStrLn s!"DIS\t{f}\t{l}"
-        out.flush
+        for l in t.lines do say s!"DIS\t{f}\t{l}"
         continue
       let r ← match secs with
         | none => pure (Id.run (runOf full T fuel maxProgs))
@@ -342,8 +366,7 @@ def main (args : List String) : IO UInt32 := do
         | .checked => s!"{k} checked {ms} ms"
         | .unchecked why => s!"{k} unchecked ({why}) {ms} ms"
         | .refused why => s!"{k} refused ({why}), dropped {ms} ms")
-      out.putStrLn (s!"{m.name}\t{f}\t{ex}\t{verdict}\texecs {r.execs}\tprograms {r.programs}\t{dt} ms\t{word}\t{detail}" ++
+      say (s!"{m.name}\t{f}\t{ex}\t{verdict}\texecs {r.execs}\tprograms {r.programs}\t{dt} ms\t{word}\t{detail}" ++
         (if races.isEmpty then "" else s!"\trace {races.headD ""}") ++ warnings T.R.warned)
-    out.flush
   if left then IO.Process.exit 0
   return 0

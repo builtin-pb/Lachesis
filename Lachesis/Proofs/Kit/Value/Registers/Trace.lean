@@ -23,14 +23,14 @@ def snapshots (i : Nat) (b : Table) (ds : List Nat) : Table :=
 def advance (cut : Nat → Bool) (b : Table) (p : Line × Nat) : Table :=
   let i := p.2
   let z := p.1.2
-  if p.1.1.isSome || cut i then snapshots (i+1) b (writesOf z)
+  if p.1.1.isSome || cut i then snapshots (i+1) b (Instr.dsts z)
   else
     match z with
     | .alu o d as => b.insert d (.alu o (as.map (read b i)))
     | .approx g ftz d as => b.insert d (.approx g ftz (as.map (read b i)))
     | .unpack w ds a => ds.zipIdx.foldl (fun t (d,j) => t.insert d (.part (read b i a) (j*w) w)) b
     | .tcLd _ false ds .. => ds.zipIdx.foldl (fun t (d,j) => t.insert d (.tensor i j)) b
-    | _ => snapshots (i+1) b (writesOf z)
+    | _ => snapshots (i+1) b (Instr.dsts z)
 
 def scan (cut : Nat → Bool) (code : List Line) : Table :=
   code.zipIdx.foldl (advance cut) ∅
@@ -98,7 +98,7 @@ private theorem Tracked.advance (h : Tracked x base b (x.st (base+i)))
   have hstep := x.step hr
   obtain ⟨_,_,_,hc,hfacts⟩ := stepFacts hstep
   cases hc.symm.trans hl
-  have fallback : Tracked x base (snapshots (i+1) b (writesOf z)) (x.st (base+i+1)) := by
+  have fallback : Tracked x base (snapshots (i+1) b (Instr.dsts z)) (x.st (base+i+1)) := by
     apply snapshot_ok
     intro d n hd hh
     exact h (d := d) ((hfacts.regs hf d hd).symm.trans hh)

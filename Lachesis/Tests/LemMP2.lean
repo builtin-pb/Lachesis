@@ -378,19 +378,19 @@ theorem init_cause {ini y : E} (hini : name ini = .own 0 0 0 0)
   have eini := Prog.ev_own hn hini rfl
   have ea0 := Prog.ev_own hn ha0 rfl
   have hx : G.CausalPo ini a0 :=
-    ⟨Prog.po_own hro eini ea0 (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, eini, ea0]⟩
+    (.of (Prog.po_own hro eini ea0 (.inl (by decide))) (by simp [Exec.tcgen05, Exec.tcAfterFence, eini, ea0]))
   rcases hy with hy | hy | hy
   · obtain ⟨bw, hbw⟩ := hcov (.own 1 0 3 0) rfl
     have ebw := Prog.ev_own hn hbw rfl
     have ey := Prog.ev_own hn hy rfl
     exact sync_cause h hx (round_sync hn hinj hcov h ha0 (.inl hbw)) (not_restrictedFence_acc ea0)
-      (not_restrictedFence_acc ebw) ⟨Prog.po_own hro ebw ey (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, ebw, ey]⟩ (proxy_own eini) (proxy_own ey)
+      (not_restrictedFence_acc ebw) (.of (Prog.po_own hro ebw ey (.inl (by decide))) (by simp [Exec.tcgen05, Exec.tcAfterFence, ebw, ey])) (proxy_own eini) (proxy_own ey)
   all_goals
     obtain ⟨bw, hbw⟩ := hcov (.own 2 0 3 0) rfl
     have ebw := Prog.ev_own hn hbw rfl
     have ey := Prog.ev_own hn hy rfl
     exact sync_cause h hx (round_sync hn hinj hcov h ha0 (.inr hbw)) (not_restrictedFence_acc ea0)
-      (not_restrictedFence_acc ebw) ⟨Prog.po_own hro ebw ey (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, ebw, ey]⟩ (proxy_own eini) (proxy_own ey)
+      (not_restrictedFence_acc ebw) (.of (Prog.po_own hro ebw ey (.inl (by decide))) (by simp [Exec.tcgen05, Exec.tcAfterFence, ebw, ey])) (proxy_own eini) (proxy_own ey)
 
 /-- Each producer's store is causally before the consumer's load of its slot: the wait returns on `bar`'s first phase,
 whose two arrivals are the producers' (`mb_handoff`). -/
@@ -430,8 +430,8 @@ theorem slot_cause {st ld : E}
     · simp [d4] at hl'
     · simp [Exec.Reads, Exec.acc?, Prog.ev_own hn h3 rfl, Op.reads] at hr
     · have er := Prog.ev_own hn h3 rfl
-      exact h.base_cause (CausalPo.base ⟨Prog.po_own hro eini er (.inl (by decide)),
-        by simp [Exec.tcgen05, Exec.tcAfterFence, eini, er]⟩) (proxy_own eini) (proxy_own er)
+      exact h.base_cause (CausalPo.base (.of (Prog.po_own hro eini er (.inl (by decide)))
+        (by simp [Exec.tcgen05, Exec.tcAfterFence, eini, er]))) (proxy_own eini) (proxy_own er)
     · exact init_cause hn hinj hcov hro h hini (.inl h3)
     · exact init_cause hn hinj hcov hro h hini (.inr (.inl h3))
     · exact init_cause hn hinj hcov hro h hini (.inr (.inr h3))
@@ -462,18 +462,18 @@ theorem slot_cause {st ld : E}
   · have est := Prog.ev_own hn hs' rfl
     have eld := Prog.ev_own hn hl' rfl
     exact mb_handoff h hw eini hci harr hs hc hrel eqw (sfp eqw) (by simp [Exec.acq, eqw, Op.acq, Exec.acc?]) (by simp)
-      ⟨Prog.po_own hro est ep0 (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, est, ep0]⟩
-      ⟨Prog.po_own hro eqw eld (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, eqw, eld]⟩ (proxy_own est)
+      (.of (Prog.po_own hro est ep0 (.inl (by decide))) (by simp [Exec.tcgen05, Exec.tcAfterFence, est, ep0]))
+      (.of (Prog.po_own hro eqw eld (.inl (by decide))) (by simp [Exec.tcgen05, Exec.tcAfterFence, eqw, eld])) (proxy_own est)
       (proxy_own eld)
   · have est := Prog.ev_own hn hs' rfl
     have eld := Prog.ev_own hn hl' rfl
     exact mb_handoff h hw eini hci harr hs hc hrel eqw (sfp eqw) (by simp [Exec.acq, eqw, Op.acq, Exec.acc?]) (by simp)
-      ⟨Prog.po_own hro est ep1 (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, est, ep1]⟩
-      ⟨Prog.po_own hro eqw eld (.inl (by decide)), by simp [Exec.tcgen05, Exec.tcAfterFence, eqw, eld]⟩ (proxy_own est)
+      (.of (Prog.po_own hro est ep1 (.inl (by decide))) (by simp [Exec.tcgen05, Exec.tcAfterFence, est, ep1]))
+      (.of (Prog.po_own hro eqw eld (.inl (by decide))) (by simp [Exec.tcgen05, Exec.tcAfterFence, eqw, eld])) (proxy_own est)
       (proxy_own eld)
 
 theorem race_free : ¬G.Race := by
-  rintro ⟨l, e, f, hw, mf, ie, if_, hle, hlf, hu, hat, hef, hfe⟩
+  rintro ⟨l, e, f, hw, mf, ie, if_, hle, hlf, hu, hat, hef, hfe, -⟩
   have hne := Exec.ne_of_conflict ie hu hat
   rcases touch hn ie hle with ⟨hl, ha⟩ | ⟨hl, ha⟩ | ⟨hl, ha⟩ | ⟨hfa, ha⟩ | ⟨hfa, ha⟩ | ⟨hma, -⟩
   · rcases touch hn if_ hlf with ⟨-, hb⟩ | ⟨hl', -⟩ | ⟨hl', -⟩ | ⟨hfb, -⟩ | ⟨hfb, -⟩ | ⟨hmb, -⟩

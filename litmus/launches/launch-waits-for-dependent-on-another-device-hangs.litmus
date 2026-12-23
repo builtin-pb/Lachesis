@@ -1,0 +1,16 @@
+name A launch polls a flag that only a launch after it, on another device, sets
+records PTX S:7284-7292, S:28635-28639
+status PTX
+note The second launch starts only once the first completes, though its device is free. launch-waits-for-later-launch-in-stream-hangs hangs also for want of room on the one device.
+expect bad [hang]
+grid 2
+decl .global .u32 f;
+launch 0
+thread 0 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+launch 1 after 0
+thread 1 0
+  st.release.sys.global.u32 [f], 1;

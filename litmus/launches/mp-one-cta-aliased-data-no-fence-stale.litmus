@@ -1,0 +1,22 @@
+name Two warps of one CTA pass a message at .cta scope, the flag at one address, the data at two, no fence.proxy.alias: a stale read
+records T1740, T1062, PTX S:7353-7354
+status HW+ (B300)
+note The CTA's L1 holds the old line under the reader's address; a .cta acquire leaves it.
+expect allowed
+block 64
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 f;
+decl .global .u32 g;
+alias g f
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.cta.global.u32 [f], 1;
+thread 0 32
+  LP:
+  ld.acquire.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u32 %r1, [y];
+reads 1 1 0

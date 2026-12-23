@@ -1,0 +1,30 @@
+name A launch bulk-stores and ends; the next launch of its stream sets a flag; a launch on another device sees it and loads the store
+records PTX S:7284-7300, S:7313-7316
+status PTX
+note The start crosses proxies on the way from the store to the load.
+expect allowed
+program clean
+grid 3
+decl .global .align 16 .u32 buf[4];
+decl .global .u32 flag;
+local .shared .align 16 .b8 tile[16];
+local .shared .b64 bar;
+launch 0
+thread 0 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [buf], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+launch 0 after 0
+thread 1 0
+  st.release.sys.global.u32 [flag], 1;
+launch 1
+thread 2 0
+  ld.acquire.sys.global.u32 %r9, [flag];
+  setp.eq.u32 %p2, %r9, 0;
+  @%p2 bra DONE;
+  ld.global.u32 %r5, [buf];
+  DONE:
+  ret;

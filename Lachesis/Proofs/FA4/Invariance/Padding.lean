@@ -78,9 +78,9 @@ private theorem same_dot (c : Nat)
     (hb : ∀ i < 16, (f16.ex false (b i)).fin = true)
     (hb' : ∀ i < 16, (f16.ex false (b' i)).fin = true)
     (he : ∀ i < 16, b i = b' i ∨ a i = 0) :
-    dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ blackwell [] [] ⟨(List.range 16).map a,operand_length⟩
+    dot ⟨.tc,f16,f16,f32,16,Env.b300,none,false⟩ blackwell [] [] ⟨(List.range 16).map a,operand_length⟩
       ⟨(List.range 16).map b,operand_length⟩ c =
-    dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ blackwell [] [] ⟨(List.range 16).map a,operand_length⟩
+    dot ⟨.tc,f16,f16,f32,16,Env.b300,none,false⟩ blackwell [] [] ⟨(List.range 16).map a,operand_length⟩
       ⟨(List.range 16).map b',operand_length⟩ c := by
   obtain ⟨ps,qs,hp,hq,hl,hr⟩ := same_terms (a:=a) (b:=b) (b':=b') (List.range 16)
     (fun i h => ha i (List.mem_range.mp h)) (fun i h => hb i (List.mem_range.mp h))
@@ -91,8 +91,8 @@ private theorem same_dot (c : Nat)
   simp only [dot,Elt.decode,hp,hq]
   simp only [blackwell,Elt.bits,show f16.bits = 16 from rfl,Key.terms,Option.bind_eq_bind,Option.bind_some,Option.getD_none,
     show (8*32/16 : Nat) = 16 from rfl,
-    one_chunk (show (ps.map (·, false)).length = 16 by simpa using hl),
-    one_chunk (show (qs.map (·, false)).length = 16 by simpa using hl'),
+    one_chunk (show (ps.map (·, false)).length = 16 by simpa using hl) (by decide),
+    one_chunk (show (qs.map (·, false)).length = 16 by simpa using hl') (by decide),
     plain_anchors,List.map_nil,List.foldl_nil,List.map_map,Function.comp_def,List.map_id',
     List.foldlM_cons,List.foldlM_nil,addChunk,Elt.decode,
     show Elt.fl f32 ≠ Elt.fl f16 by decide,↓reduceIte,Option.pure_def]
@@ -103,8 +103,8 @@ theorem chain_padding {c j : Nat}
     (hb : ∀ i < 16*j, (f16.ex false (b i)).fin = true)
     (hb' : ∀ i < 16*j, (f16.ex false (b' i)).fin = true)
     (he : ∀ i < 16*j, b i = b' i ∨ a i = 0) :
-    chain (dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ blackwell [] []) a b c j =
-    chain (dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ blackwell [] []) a b' c j := by
+    chain (dot ⟨.tc,f16,f16,f32,16,Env.b300,none,false⟩ blackwell [] []) a b c j =
+    chain (dot ⟨.tc,f16,f16,f32,16,Env.b300,none,false⟩ blackwell [] []) a b' c j := by
   induction j with
   | zero => rfl
   | succ j ih =>

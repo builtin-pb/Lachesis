@@ -18,7 +18,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {E : Type} {X : Exec (ids (Thread ℓ) N
 
 /-- Decode a final word. Missing locations or missing words give a nonfinite
 result. `Proof.final_words` rules out both on the logical tensors. -/
-private noncomputable def observe {I : Ids} (X : Exec I E) (f : Fmt) (p : Option (List I.Loc)) : Ex := by
+private noncomputable def observe {I : Ids} [I.One] (X : Exec I E) (f : Fmt) (p : Option (List I.Loc)) : Ex := by
   classical
   exact match p with
     | none => .nan false
@@ -33,7 +33,7 @@ noncomputable def O (ℓ : KLaunch) (d : KDecoded) (X : Exec (ids (Thread ℓ) N
 noncomputable def LSE (ℓ : KLaunch) (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) (i h b : Nat) : Ex :=
   observe X f32 (bytesAt ℓ (lseAt ℓ i h b) 4)
 
-private theorem observe_eq {I : Ids} {G : Exec I E} (f : Fmt) {ls : List I.Loc} {w : Nat}
+private theorem observe_eq {I : Ids} [I.One] {G : Exec I E} (f : Fmt) {ls : List I.Loc} {w : Nat}
     (hw : ∀ v, Ends G ls v ↔ v = w) : observe G f (some ls) = f.ex false w := by
   classical
   have he : ∃ v, Ends G ls v := ⟨w,(hw w).mpr rfl⟩

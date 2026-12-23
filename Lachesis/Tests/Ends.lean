@@ -14,7 +14,7 @@ the layer this one replaced (`reset` at 1b7409935) where it differs. The rules:
   (`Cond.past`, `Env.barCount`: the CTA's threads in whole warps where the count is omitted or 0, a count of its own
   beside a given one, `BarState.arrive`), so a wait that
   answered follows every arrival of its phase, on every run prefix too; an arrival releases and a wait acquires, so an
-  arrival synchronizes with every wait reading the word after it, a later phase's included (D-BAR, `barEvs`);
+  arrival synchronizes with every wait reading the word after it, a later phase's included (D-OBJ, `barEvs`);
 * an exit arrives nowhere (D-EX, `syncEvs`): a rendezvous needing an exited participant hangs, at a warp collective, a
   CTA or cluster barrier, counted or not;
 * a lane's `n`-th warp meeting joins its warp's `n`-th instance (`TState.meets`, `Env.meet`), every lane at one line
@@ -314,16 +314,16 @@ def countedArrivePublishes : String :=
 synchronizes with the wait (`barEvs`, S:7273–7274, S:26712–26716): the load reads 1, never 0. -/
 theorem counted_arrive_publishes : summary countedArrivePublishes = some ([], false) := by native_decide
 
-/-! ## A CTA barrier's phases (`Upd.bar`, D-BAR) and its operands in registers -/
+/-! ## A CTA barrier's phases (`Upd.bar`, D-OBJ) and its operands in registers -/
 
 def phaseRepeat : String :=
   "name An ID reused by a disjoint warp does not publish from the earlier phase\nrecords PTX S:26709-26716 S:7273-7276\nnote One listed lane per warp. Each warp fills a 64-count phase with a nonblocking arrival and a synchronizing arrival (duplicate warp credits per T895). A relaxed flag delays the second phase without publishing x. Plain accesses to x are a race.\nexpect bad\nblock 33\ndecl .global .u32 x;\ndecl .global .u32 flag;\nthread 0 0\n  st.global.u32 [x], 9;\n  barrier.arrive 1, 64;\n  barrier.sync 1, 64;\n  st.relaxed.cta.global.u32 [flag], 1;\nthread 0 32\n  WAIT:\n  ld.relaxed.cta.global.u32 %r0, [flag];\n  setp.ne.u32 %p0, %r0, 0;\n  @!%p0 bra WAIT;\n  barrier.arrive 1, 64;\n  barrier.sync 1, 64;\n  ld.global.u32 %r1, [x];\n"
 
 /-- Each warp fills a 64-count phase of barrier 1 by itself, with an arrive and a sync (two warp credits, T895); warp 1
 arrives only after warp 0's relaxed flag, so warp 0's arrivals join one phase and warp 1's the next, at one word. The
-word's history runs across the reset (D-BAR, `barEvs`): warp 1's arrivals read after warp 0's, so warp 0's releasing
+word's history runs across the reset (D-OBJ, `barEvs`): warp 1's arrivals read after warp 0's, so warp 0's releasing
 arrival synchronizes with warp 1's acquiring wait and the plain accesses to `x` do not race: clean, where PTX's
-S:26709–26716 read per phase calls them a race (the open corner D-BAR names; its litmus file
+S:26709–26716 read per phase calls them a race (the open corner D-OBJ names; its litmus file
 `litmus/collectives/counted-barrier-later-phase-does-not-publish`, unseen). Other reading separated: an arrival that
 synchronizes with the waits of its own phase alone (bad [race]). -/
 theorem phase_repeat_publishes : summary phaseRepeat = some ([], true) := by native_decide
@@ -339,13 +339,13 @@ def phaseOnce : String :=
   "name An ID reused by a disjoint warp does not publish from the earlier phase\nrecords PTX S:26709-26716 S:7273-7276\nnote One listed lane per warp. Each warp independently fills a 32-count phase. A relaxed flag delays the second phase without publishing x. Plain accesses to x are a race.\nexpect bad\nblock 33\ndecl .global .u32 x;\ndecl .global .u32 flag;\nthread 0 0\n  st.global.u32 [x], 9;\n  barrier.sync 1, 32;\n  st.relaxed.cta.global.u32 [flag], 1;\nthread 0 32\n  WAIT:\n  ld.relaxed.cta.global.u32 %r0, [flag];\n  setp.ne.u32 %p0, %r0, 0;\n  @!%p0 bra WAIT;\n  barrier.sync 1, 32;\n  ld.global.u32 %r1, [x];\n"
 
 /-- The same with one `barrier.sync 1, 32` per warp, each warp completing a phase alone: clean, as `phase_repeat_publishes`
-(D-BAR's open corner; read per phase, bad [race]). -/
+(D-OBJ's open corner; read per phase, bad [race]). -/
 theorem phase_once_publishes : summary phaseOnce = some ([], true) := by native_decide
 
 def laterPhase : String :=
   "name A later phase's arrival does not publish to an earlier phase's wait\nrecords PTX S:26709-26716 S:7273-7276\nnote One listed lane per warp. Each warp completes a 32-count phase alone, warp 1 storing x before its sync, warp 0 loading x after its own. Where warp 0's phase is first, its wait reads its own arrival's state and nothing orders the store before the load.\nexpect bad\nblock 33\ndecl .global .u32 x;\nthread 0 0\n  barrier.sync 1, 32;\n  ld.global.u32 %r1, [x];\nthread 0 32\n  st.global.u32 [x], 9;\n  barrier.sync 1, 32;\n"
 
-/-- The other side of D-BAR: an arrival synchronizes only with a wait reading the word after it. Where warp 0's phase
+/-- The other side of D-OBJ: an arrival synchronizes only with a wait reading the word after it. Where warp 0's phase
 comes first its wait reads its own arrival's state, before warp 1's arrival, so warp 1's store and warp 0's load race:
 bad [race]. Wrong reading separated: every arrival at a barrier synchronizing with every wait at it, in either order
 (S:7273–7274 without the word's order: clean). -/
@@ -355,8 +355,8 @@ def warPhase : String :=
   "name WAR: an earlier phase's load is not ordered before a later phase's store by a non-participant\nrecords PTX S:26709-26716 S:7273-7276\nnote Warp 0 loads x, then completes a 32-count phase alone and publishes a relaxed flag; warp 1 polls the flag, completes the next phase alone, then stores x. Nothing releases the flag, so the load and the store race.\nexpect bad\nblock 33\ndecl .global .u32 x;\ndecl .global .u32 flag;\nthread 0 0\n  ld.global.u32 %r1, [x];\n  barrier.sync 1, 32;\n  st.relaxed.cta.global.u32 [flag], 1;\nthread 0 32\n  WAIT:\n  ld.relaxed.cta.global.u32 %r0, [flag];\n  setp.ne.u32 %p0, %r0, 0;\n  @!%p0 bra WAIT;\n  barrier.sync 1, 32;\n  st.global.u32 [x], 9;\n"
 
 /-- `phase_once_publishes` with the accesses reversed: warp 0 loads `x` before its phase, warp 1 stores it after the next
-phase. Warp 0's releasing arrival synchronizes with warp 1's acquiring wait (D-BAR), so the load is ordered before the
-store: clean, where PTX's S:26709–26716 read per phase calls them a race. D-BAR's
+phase. Warp 0's releasing arrival synchronizes with warp 1's acquiring wait (D-OBJ), so the load is ordered before the
+store: clean, where PTX's S:26709–26716 read per phase calls them a race. D-OBJ's
 open corner in the load-to-store direction, which T1468 (a store before round A, a load after round B) does not test. -/
 theorem war_phase_publishes : summary warPhase = some ([], true) := by native_decide
 
@@ -364,9 +364,9 @@ def lifetimePhase : String :=
   "name Cross-phase CTA barrier hides a peer-lifetime fault\nrecords PTX S:1666-1669 S:26709-26716 S:7273-7276\nnote Rank 1's warp 0 stores into rank 0's shared memory, completes a 32-count phase of barrier 1 alone and publishes a relaxed flag; rank 1's warp 1 polls it, completes the next phase alone and releases flag2 at cluster scope; rank 0 acquires flag2 and exits. Nothing orders the remote store before rank 0's exit by PTX (warp 1 is no participant of warp 0's phase).\nexpect bad\ngrid 2\ncluster 2\nblock 33\ndecl .global .u32 go;\ndecl .global .u32 flag;\ndecl .global .u32 flag2;\nlocal .shared .u32 s;\nthread 0 0\n  st.release.cluster.global.u32 [go], 1;\n  W2:\n  ld.acquire.cluster.global.u32 %r0, [flag2];\n  setp.ne.u32 %p0, %r0, 0;\n  @!%p0 bra W2;\nthread 1 0\n  W0:\n  ld.acquire.cluster.global.u32 %r0, [go];\n  setp.ne.u32 %p0, %r0, 0;\n  @!%p0 bra W0;\n  mov.u32 %r4, s;\n  mapa.shared::cluster.u32 %r5, %r4, 0;\n  mov.u32 %r1, 7;\n  st.shared::cluster.u32 [%r5], %r1;\n  barrier.sync 1, 32;\n  st.relaxed.cta.global.u32 [flag], 1;\nthread 1 32\n  W1:\n  ld.relaxed.cta.global.u32 %r0, [flag];\n  setp.ne.u32 %p0, %r0, 0;\n  @!%p0 bra W1;\n  barrier.sync 1, 32;\n  st.release.cluster.global.u32 [flag2], 1;\n"
 
 /-- The corner hides a fault, not only a race: rank 1's remote store into rank 0's shared memory is ordered before rank 0's
-exit only through warp 0's arrival reaching warp 1's later phase (D-BAR) and warp 1's cluster-scope release of `flag2`,
+exit only through warp 0's arrival reaching warp 1's later phase (D-OBJ) and warp 1's cluster-scope release of `flag2`,
 so the model finds no peer-lifetime fault: clean, where PTX (S:1666–1669, the store may land after rank 0 exited; T734
-shows the hardware fault) read per phase calls it bad. D-BAR's open corner. -/
+shows the hardware fault) read per phase calls it bad. D-OBJ's open corner. -/
 theorem lifetime_phase_hidden : summary lifetimePhase = some ([], true) := by native_decide
 
 def distinctId : String :=

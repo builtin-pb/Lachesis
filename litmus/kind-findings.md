@@ -30,4 +30,5 @@ Files whose `bad` line names the faults PTX gives (README, Expectations) but who
 | `memory/relay-cta-handoff-relaxed-arrive-dsmem-stale` | [race] (S:7278-7280, S:7116-7119) | [undefined] | the search finds undefined runs and no race |
 | `memory/relay-cta-handoff-relaxed-arrive-dsmem-stale-twin-fence-acq-rel` | [race] (S:7278-7280, S:7116-7119) | [undefined] | the search finds undefined runs and no race |
 | `queries/gate-relaxed-loop-none-then-load` | [race] (S:29946-29947, S:7174-7194, S:7116-7119) | [undefined] | the search finds undefined runs and no race |
+| `queries/poll-late-line-undefined-on-polled-value-bad` | [undefined] (S:10406, S:26343-26353) | [invalid] | a folded loop's attempt on which its body has no result is an access outside its definition (`Op.defined`), not a thread without a step |
 | `tcgen05/exited-lane31-before-alloc-bad` | [undefined] (S:41568-41569) | [hang] | D-EX: the exited lane never arrives, so the collective hangs |

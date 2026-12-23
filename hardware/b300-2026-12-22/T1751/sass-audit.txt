@@ -1,0 +1,117 @@
+## sm_103a 12.9 (audit.py --grant): A's flag store against its find-and-set loop
+early   flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R8.64]: before the request
+early   flag=shared  @!P0 STS [R10]: before the request
+n       flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R4.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; @!P1 BRA VIADD UMOV SHF.L.U32 ULEA IMAD.SHL.U32 SHF.L.U32 LOP3.LUT ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL NOP S2UR @!P0 IMAD.MOV.U32 UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+n       flag=shared  @!P0 STS [R15]: after the retry loop's exit branch, WARPSYNC.ALL between: True; @!P1 BRA VIADD UMOV SHF.L.U32 ULEA IMAD.SHL.U32 SHF.L.U32 LOP3.LUT ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL NOP S2UR @!P0 IMAD.MOV.U32 UMOV BSSY UIADD3 @!P0 STS
+nowait  flag=shared  @!P0 STS [R15]: after the retry loop's exit branch, WARPSYNC.ALL between: True; @!P1 BRA VIADD UMOV SHF.L.U32 ULEA IMAD.SHL.U32 SHF.L.U32 LOP3.LUT ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL NOP S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+q       flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R4.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; @!P1 BRA VIADD UMOV SHF.L.U32 ULEA IMAD.SHL.U32 SHF.L.U32 LOP3.LUT ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL NOP S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+q       flag=shared  @!P0 STS [R15]: after the retry loop's exit branch, WARPSYNC.ALL between: True; @!P1 BRA VIADD UMOV SHF.L.U32 ULEA IMAD.SHL.U32 SHF.L.U32 LOP3.LUT ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL NOP S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+q31     flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R4.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; @!P1 BRA VIADD UMOV SHF.L.U32 ULEA IMAD.SHL.U32 SHF.L.U32 LOP3.LUT ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL NOP S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+q31     flag=shared  @!P0 STS [R15]: after the retry loop's exit branch, WARPSYNC.ALL between: True; @!P1 BRA VIADD UMOV SHF.L.U32 ULEA IMAD.SHL.U32 SHF.L.U32 LOP3.LUT ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL NOP S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+
+## sm_103a 13.0 (audit.py --grant): A's flag store against its find-and-set loop
+early   flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R8.64]: before the request
+early   flag=shared  @!P0 STS [R8]: before the request
+n       flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R8.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+n       flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 UMOV BSSY UIADD3 @!P0 STS
+nowait  flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+q       flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R8.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+q       flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+q31     flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R8.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+q31     flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+
+## sm_103a 13.1 (audit.py --grant): A's flag store against its find-and-set loop
+early   flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R8.64]: before the request
+early   flag=shared  @!P0 STS [R8]: before the request
+n       flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R10.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+n       flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 UMOV BSSY UIADD3 @!P0 STS
+nowait  flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+q       flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R10.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+q       flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+q31     flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R10.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+q31     flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+
+## sm_103a 13.2 (audit.py --grant): A's flag store against its find-and-set loop
+early   flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R8.64]: before the request
+early   flag=shared  @!P0 STS [R8]: before the request
+n       flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R10.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+n       flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 UMOV BSSY UIADD3 @!P0 STS
+nowait  flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+q       flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R10.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+q       flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+q31     flag=global  @!P0 STG.E.STRONG.SM desc[UR8][R10.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STG.E.STRONG.SM
+q31     flag=shared  @!P0 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS BRA IMAD.MOV.U32 MOV STS CALL.REL.NOINC WARPSYNC.ALL S2UR @!P0 IMAD.MOV.U32 NOP UMOV BSSY UIADD3 @!P0 STS
+
+## sm_103a 13.3 (audit.py --grant): A's flag store against its find-and-set loop
+early   flag=global  @!P1 STG.E.STRONG.SM desc[UR6][R8.64]: before the request
+early   flag=shared  @!P1 STS [R5]: before the request
+n       flag=global  @!P1 STG.E.STRONG.SM desc[UR6][R8.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL @!P1 STG.E.STRONG.SM
+n       flag=shared  @!P1 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL @!P1 STS
+nowait  flag=shared  @!P1 STS [R10]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL NOP @!P1 STS
+q       flag=global  @!P1 STG.E.STRONG.SM desc[UR6][R8.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL NOP @!P1 STG.E.STRONG.SM
+q       flag=shared  @!P1 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL NOP @!P1 STS
+q31     flag=global  @!P1 STG.E.STRONG.SM desc[UR6][R8.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL NOP @!P1 STG.E.STRONG.SM
+q31     flag=shared  @!P1 STS [R9]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD IMAD.SHL.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL NOP @!P1 STS
+
+## sm_103a jit (audit.py --grant): A's flag store against its find-and-set loop
+early   flag=global  @!P0 STG.E.STRONG.SM desc[UR36][R6.64]: before the request
+early   flag=shared  @!P0 STS [R3]: before the request
+n       flag=global  @!P1 STG.E.STRONG.SM desc[UR36][R6.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD SHF.L.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL @!P1 STG.E.STRONG.SM
+n       flag=shared  @!P1 STS [R7]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD SHF.L.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL @!P1 STS
+nowait  flag=shared  @!P1 STS [R7]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD SHF.L.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL NOP @!P1 STS
+q       flag=global  @!P1 STG.E.STRONG.SM desc[UR36][R6.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD SHF.L.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL NOP @!P1 STG.E.STRONG.SM
+q       flag=shared  @!P1 STS [R7]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD SHF.L.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL NOP @!P1 STS
+q31     flag=global  @!P1 STG.E.STRONG.SM desc[UR36][R6.64]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD SHF.L.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL NOP @!P1 STG.E.STRONG.SM
+q31     flag=shared  @!P1 STS [R7]: after the retry loop's exit branch, WARPSYNC.ALL between: True; BRA.U SHF.L.U32 IMAD SHF.L.U32 ATOMS.OR ATOMS.OR STS @!P1 IMAD.MOV.U32 WARPSYNC.ALL NOP @!P1 STS
+
+## 12.9, row q with the shared flag, A from its request
+  1a80 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4                    wait=00 sets=0 frees=-
+  1ad0 @P1 BRA 0x1b70                                                 wait=00 sets=- frees=-
+  1ae0 NANOSLEEP 0x64                                                 wait=00 sets=- frees=-
+  1b10 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4                    wait=00 sets=0 frees=-
+  1b60 @!P1 BRA 0x1ae0                                                wait=00 sets=- frees=-
+  1be0 ATOMS.OR RZ, [UR4], R10                                        wait=00 sets=- frees=0
+  1bf0 STS [R13], R8                                                  wait=00 sets=- frees=0
+  1c00 BRA 0x1c50                                                     wait=00 sets=- frees=-
+  1c30 STS [R13], R8                                                  wait=00 sets=- frees=0
+  1c50 WARPSYNC.ALL                                                   wait=00 sets=- frees=-
+  1cd0 @!P0 STS [R15], R10                                            wait=00 sets=- frees=0
+  1d00 LDS R10, [R8]                                                  wait=00 sets=0 frees=-
+  1d30 @!P1 BRA 0x1d00                                                wait=00 sets=- frees=-
+## 13.3, row q with the shared flag, A from its request
+  1980 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4                    wait=00 sets=0 frees=-
+  19b0 BRA.U UP0, 0x1a20                                              wait=00 sets=- frees=-
+  19d0 NANOSLEEP 0x64                                                 wait=00 sets=- frees=-
+  19f0 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4                    wait=00 sets=0 frees=-
+  1a10 BRA.U !UP0, 0x19c0                                             wait=00 sets=- frees=-
+  1a50 ATOMS.OR RZ, [R17+0x14], R8                                    wait=00 sets=- frees=0
+  1a60 ATOMS.OR RZ, [R17+0x18], R8                                    wait=00 sets=- frees=1
+  1a70 STS [R10], R5                                                  wait=00 sets=- frees=2
+  1a90 WARPSYNC.ALL                                                   wait=00 sets=- frees=-
+  1ab0 @!P1 STS [R9], R8                                              wait=00 sets=- frees=0
+  1b00 LDS R8, [R5]                                                   wait=00 sets=0 frees=-
+  1b30 @!P0 BRA 0x1b00                                                wait=00 sets=- frees=-
+  1b70 @P0 BRA 0x17d0                                                 wait=00 sets=- frees=-
+## jit, row q with the shared flag, A from its request
+  1d70 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4                    wait=00 sets=0 frees=-
+  1da0 BRA.U UP0, 0x1e10                                              wait=00 sets=- frees=-
+  1dc0 NANOSLEEP 0x64                                                 wait=00 sets=- frees=-
+  1de0 UTCATOMSWS.FIND_AND_SET.ALIGN UP0, UR4, UR4                    wait=00 sets=0 frees=-
+  1e00 BRA.U !UP0, 0x1db0                                             wait=00 sets=- frees=-
+  1e40 ATOMS.OR RZ, [R11+0x14], R6                                    wait=00 sets=- frees=0
+  1e50 ATOMS.OR RZ, [R11+0x18], R6                                    wait=00 sets=- frees=1
+  1e60 STS [R8], R3                                                   wait=00 sets=- frees=2
+  1e80 WARPSYNC.ALL                                                   wait=00 sets=- frees=-
+  1ea0 @!P1 STS [R7], R6                                              wait=00 sets=- frees=0
+  1f00 LDS R6, [R3]                                                   wait=00 sets=0 frees=-
+  1f30 @!P0 BRA 0x1f00                                                wait=00 sets=- frees=-
+  1f70 @P0 BRA 0x1b40                                                 wait=00 sets=- frees=-
+## 13.3, the same row, B from its flag's spin
+  1370 @!P0 BRA 0x1350                                                wait=00 sets=- frees=-
+  13b0 LDS R9, [R8]                                                   wait=00 sets=0 frees=-
+  13d0 @!P0 BRA 0x13b0                                                wait=00 sets=- frees=-
+  13f0 STTM tmem[UR4], R17                                            wait=00 sets=- frees=0
+  1400 CS2R.32 R10, SR_CLOCKLO                                        wait=00 sets=- frees=-
+  1410 FENCE.VIEW.ASYNC.T                                             wait=00 sets=1 frees=-
+  1420 LDTM R20, tmem[UR4]                                            wait=02 sets=1 frees=-
+  1440 CS2R R8, SR_CLOCKLO                                            wait=00 sets=- frees=-

@@ -1,0 +1,36 @@
+name A thread stores into a peer CTA's shared memory, runs fence.proxy.async.shared::cta and bulk-copies to the same bytes: the fence names its own CTA's shared memory only, so the copy races the store
+records PTX S:27098-27102 (the ordering is only for operations on objects in the state space named), S:3279-3288 (.shared::cta is the executing CTA's), S:7343-7354, S:7116-7119
+status PTX
+note The twin of remote-store-issuer-proxy-fence-own-remote-bulk-copy-clean, whose fence names .shared::cluster. It separates the fence's window from the fence's CTA: the fence is in the CTA that issues the copy, and only its window leaves the bytes out.
+expect bad [race]
+grid 2
+cluster 2
+decl .global .align 16 .u32 src[4] = {3, 3, 3, 3};
+local .shared .align 16 .b8 tile[16];
+local .shared .align 8 .b64 full;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, tile;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, full;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  mov.u32 %r1, 1;
+  st.shared::cluster.v4.u32 [%r6], {%r1, %r1, %r1, %r1};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r6], [src], 16, [%r8];
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [full], 16;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  LW:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LW;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.shared.u32 %r2, [tile];
+reads 1 1

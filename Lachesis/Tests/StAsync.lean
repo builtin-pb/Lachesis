@@ -8,7 +8,7 @@ cluster, in no program order, then a complete-tx of their bytes on that CTA's mb
 release at cluster scope (D-CR, at `Exec.rel`; PTX gives it no semantics, S:18602–18607). The production kernels
 (FlashInfer's cluster softmax, CuTe-DSL's GQA decode) wait with a `.relaxed.cluster` retry loop, then
 `fence.acquire.sync_restrict::shared::cluster.cluster`, whose class filters what a synchronization with it carries
-(D-RACQ, at `Exec.RestrictedSync`). Each rule is decided on a program on each side, the litmus files T1680's rows (B300)
+(D-RACQ, at `Exec.Restricts`). Each rule is decided on a program on each side, the litmus files T1680's rows (B300)
 stand behind:
 
 * **The complete-tx releases the stores** (D-CR): read after the kernels' wait and restricted acquire, the word is the
@@ -25,8 +25,8 @@ stand behind:
   (`Tests/SyncRestrict.lean`'s `acquire_alone_stale`, T836); a shared one is, from any release: the complete-tx (above),
   a plain release (`plain_release_clean`), and a release store itself, read through a later store of its release
   sequence (`release_itself_clean`; a relaxed store in its place races, `relaxed_itself_races`). What a first restricted
-  acquire took, a second does not (D-RREL's reach;
-  `litmus/fences/two-restricted-acquires-relay-shared-store-not-overwritten`).
+  acquire took, a second takes on
+  (`litmus/fences/two-restricted-acquires-relay-shared-store-not-overwritten`).
 * **Its conditions** (S:18619–18626): a cluster of one CTA is undefined (`one_cta`); destination and mbarrier in two
   CTAs, `litmus/async/st-async-weak-shared-cluster-mismatched-dst-and-mbar-ctas-bad`.
 

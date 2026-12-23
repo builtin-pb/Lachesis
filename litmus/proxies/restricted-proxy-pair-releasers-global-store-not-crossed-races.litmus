@@ -1,0 +1,28 @@
+name A global store, the uni-directional proxy release restricted to .shared::cta, a release; the peer acquires, runs the restricted proxy acquire and bulk-copies the global bytes: the pair orders shared objects only, so the copy races the store
+records PTX S:27046-27054 (a restricted fence's effect only applies to operations on objects in .shared::cta, the acquire's to those in .shared::cluster), S:27104-27106, S:7116-7119
+status PTX
+note The flag's own release and acquire order the store before the copy in base causality, so only the pair's class leaves the crossing out. Twins: restricted-proxy-pair-relayed-by-third-thread-bulk-read-clean (the bytes in shared memory: ordered) and restricted-proxy-pair-acquirers-own-global-store-not-crossed-races (the acquiring thread's store).
+expect bad [race]
+block 2
+decl .global .align 16 .u32 x[4];
+decl .global .u32 f;
+local .shared .align 16 .b8 tile[16];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  st.release.cta.global.u32 [f], 1;
+thread 0 1
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  L:
+  ld.acquire.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [x], 16, [bar];
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LW;
+  ld.shared.u32 %r2, [tile];
+reads 1 1 0

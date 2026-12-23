@@ -110,16 +110,15 @@ theorem finished {z : Nat} {v : Val} (he : Touch f G t p i e) (hl : G.In e (.cel
   have hp := ha.position H.events.upTo
   have hrecv : Received f G e u (drain ℓ c 1107) := by
     rcases h with ⟨_,h⟩ | ⟨_,_,h⟩ | ⟨_,_,_,h⟩
-    · obtain ⟨_,hi⟩ := h.issue
+    · have hi := h.issue
       exact H.matrix_end M hu hp.reached h.engine h.piece h.point hi rfl he.edge.1
     · exact H.matrix_end M hu hp.reached h.engine h.piece h.point h.issue rfl he.edge.1
     · exact H.transfer_end M hu hp.reached h he.edge.1
-  obtain ⟨q,k,hq,hrep,-⟩ := hrecv
+  obtain ⟨q,k,hq,hrep,hs⟩ := hrecv
   have hlt : drain ℓ c 1107 < drain ℓ c 1110 :=
     .inr ⟨rfl,.inr ⟨rfl,by change 1107 < 1110; decide⟩⟩
-  have hb : G.BaseCause e a := hrep.sync (hq.po H.events.upTo hp hlt) (by
-    obtain ⟨_,_,h⟩ := ha
-    simp [Exec.syncTc,Exec.tcgen05,Exec.asyncOp,h])
+  have ⟨_,_,hev⟩ := ha
+  have hb : G.BaseCause e a := hrep.po_acc (hq.po H.events.upTo hp hlt) hs hev
   exact hb.on_cell hl (by simp [Exec.In,ha.fp,cell_rectangle,hr,hc]) ((M.handoffs c).space_cell ..) (ha.ne_touch he).symm
     (Touch.not_map he) ha.not_map
 

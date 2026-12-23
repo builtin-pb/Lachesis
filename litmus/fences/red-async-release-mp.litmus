@@ -1,7 +1,7 @@
 name Message passing through a release red.async: a reader in another CTA whose acquire poll reads the add reads the issuer's earlier data store
 records PTX S:7143-7145 (a release pattern makes prior operations of the current thread visible), S:7167-7170 (a release asynchronous operation that performs a strong write on M is a release pattern), S:7229-7230 (asynchronous operations are ordered after prior instructions), S:28181-28184 (red.async.release: a strong operation with release semantics at its scope) (no record)
 status PTX
-note The reduction heads its own release pattern; the issuer's store precedes the issue, the issue its reduction (Exec.BaseEdge's issue arm, release writes only), and the reduction synchronizes with the acquire poll that reads it, so the data load reads 1 and the program has no race. Reading the release as carrying nothing of its issuer's (tx-verify's) makes the store and load race.
+note The reduction heads its own release pattern; the issuer's store precedes the issue, the issue its reduction (Exec.Carries), and the reduction synchronizes with the acquire poll that reads it, so the data load reads 1 and the program has no race. Reading the release as carrying nothing of its issuer's (tx-verify's) makes the store and load race.
 expect forbidden
 program clean
 grid 2

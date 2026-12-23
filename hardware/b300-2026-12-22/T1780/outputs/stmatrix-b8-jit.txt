@@ -1,0 +1,13 @@
+== stmatrix-b8 jit start 10:02:43 gpu 81498 MiB, 0 %, 620.70.10 sha256 af304ef4ed45e548
+form                   trials     elements  wrong bytes    outside | wrong under: consecutive columns, halves exchanged
+m16n8.x1.trans.b8        4096       524288            0          0 | 507904, 524288
+m16n8.x2.trans.b8        4096      1048576            0          0 | 1015808, 1048576
+m16n8.x4.trans.b8        4096      2097152            0          0 | 2031616, 2097152
+m8n8.x1.b16              4096       262144            0          0 |
+m8n8.x2.b16              4096       524288            0          0 |
+m8n8.x4.b16              4096      1048576            0          0 |
+m8n8.x1.trans.b16        4096       262144            0          0 |
+m8n8.x2.trans.b16        4096       524288            0          0 |
+m8n8.x4.trans.b16        4096      1048576            0          0 |
+rc=0
+== end 10:02:45 gpu 81498 MiB, 1 %, 620.70.10

@@ -1,0 +1,47 @@
+name stmatrix.m16n8.x1.trans.b8 puts element e of lane l's register at byte l/4 + 8*(e/2) of lane 2*(l%4) + e%2's row
+records T1780; PTX S:35106, S:35187-35195, Figure 111
+status HW+ B (T1780: every element of .x1, .x2 and .x4 at these places, 0 bytes wrong in 4,096 trials a form, ptxas 12.9 to 13.3 and the driver's JIT); PTX S:35187-35195 (Figure 111: row l/4 + 8*(e/2), column 2*(l%4) + e%2 of the 16x8 matrix; .trans stores it by columns, a column a 16-byte row in memory)
+note Lanes 0 to 7 of a warp, closed under the map: lane l holds bytes 4*l + e. After the warp's sync lane 6 loads row 5's bytes 0, 1, 8 and 9, which are element 1 of lanes 2 and 6, then element 3 of each: 9, 25, 11, 27; out is 2 on any other. A reading of the elements as four consecutive columns, of e2 and e3 as the next lane's row, of 16-bit halves, or without .trans, gives another word or leaves a byte unwritten.
+expect forbidden
+block 32
+decl .global .u32 out;
+local .shared .align 16 .b8 tile[128];
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  shl.b32 %r1, %r30, 4;
+  mov.u32 %r2, tile;
+  add.u32 %r3, %r2, %r1;
+  shl.b32 %r4, %r30, 2;
+  add.u32 %r5, %r4, 1;
+  shl.b32 %r5, %r5, 8;
+  or.b32 %r4, %r4, %r5;
+  shl.b32 %r5, %r4, 16;
+  or.b32 %r4, %r4, %r5;
+  add.u32 %r4, %r4, 0x02020000;
+  stmatrix.sync.aligned.m16n8.x1.trans.shared.b8 [%r3], {%r4};
+  bar.warp.sync -1;
+  setp.ne.u32 %p0, %r30, 6;
+  @%p0 exit;
+  ld.shared.u16 %r6, [tile+80];
+  ld.shared.u16 %r7, [tile+88];
+  shl.b32 %r7, %r7, 16;
+  or.b32 %r6, %r6, %r7;
+  setp.ne.u32 %p1, %r6, 0x1b0b1909;
+  selp.u32 %r8, 2, 1, %p1;
+  st.global.u32 [out], %r8;
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+final out = 2

@@ -26,7 +26,7 @@ theorem peers (hd : decodeKernelText text = .ok d) (block : Warp.Blk ℓ)
   obtain ⟨win,index,_,R⟩ := h.reads
   choose v hv using R.history hx adm
   exact R.common hv loads le (fun _ _ => rfl) (fun _ _ => rfl) (FA4.of_decode checkedMasks hd)
-    (single_of hd).2 block ha ok.names ok.clean hr hx adm
+    block ha ok.names ok.clean hr hx adm
 
 #print axioms peers
 end Lachesis.FA4Clc.Proof

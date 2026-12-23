@@ -1,0 +1,50 @@
+name a try_cancel claim processing the tile before the claimed one rewrites that tile with its own CTA's value: no race
+records PTX S:30336-30344; S:7116-7119, S:7124-7129 (two stores of one number)
+status D-SAME; PTX calls the two stores a data race (S:7116-7119)
+note Grid 3, cluster 1: the broken copy of clc-try-cancel-claim-one-of-three-each-tile-once: CTA 0 processes the tile before the one it claimed. When CTA 1 started and CTA 0 claims CTA 2, CTA 0 rewrites tile 1 with 2, the value CTA 1 stores there.
+note No run races: PTX calls any two conflicting operations neither causality-ordered nor morally strong a data race (S:7116-7119), but two stores of one number over one footprint make a uniform-size race, which PTX's axioms still describe (S:7124-7129): whichever of the two a read takes, it reads the same bytes. So they do not race (D-SAME; approved). Before D-SAME this program expected bad [race]; its racing twin, whose stores differ, is admission/clc-try-cancel-claimed-tile-off-by-one-races.
+expect unseen
+program clean
+grid 3
+cluster 1
+decl .global .align 4 .b8 out[16];
+local .reg .b128 %rq<2>;
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mov.u32 %r0, %ctaid.x;
+  mov.u64 %rd1, out;
+  mul.wide.u32 %rd2, %r0, 4;
+  add.u64 %rd3, %rd1, %rd2;
+  add.u32 %r1, %r0, 1;
+  st.global.u32 [%rd3], %r1;
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  W0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra W0;
+  ld.shared.b128 %rq0, [resp];
+  clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 %p2, %rq0;
+  @!%p2 bra END;
+  clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 %r0, %rq0;
+  sub.u32 %r0, %r0, 1;
+  mul.wide.u32 %rd2, %r0, 4;
+  add.u64 %rd3, %rd1, %rd2;
+  add.u32 %r1, %r0, 1;
+  st.global.u32 [%rd3], %r1;
+  END:
+thread 1 0
+  mov.u32 %r0, %ctaid.x;
+  mov.u64 %rd1, out;
+  mul.wide.u32 %rd2, %r0, 4;
+  add.u64 %rd3, %rd1, %rd2;
+  add.u32 %r1, %r0, 1;
+  st.global.u32 [%rd3], %r1;
+thread 2 0
+  mov.u32 %r0, %ctaid.x;
+  mov.u64 %rd1, out;
+  mul.wide.u32 %rd2, %r0, 4;
+  add.u64 %rd3, %rd1, %rd2;
+  add.u32 %r1, %r0, 1;
+  st.global.u32 [%rd3], %r1;

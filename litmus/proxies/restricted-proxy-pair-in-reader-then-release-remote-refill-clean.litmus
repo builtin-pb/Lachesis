@@ -1,0 +1,42 @@
+name A CTA reads its tile, runs both uni-directional proxy fences, release then acquire, and releases at cluster scope; a peer acquires and refills the tile by its own bulk copy: does the read return the refill?
+records PTX S:27081-27083, S:27104-27106, S:27092-27096
+status PTX open on the fences' place
+note It separates a pair whose halves may be in one thread from one whose halves must meet by a synchronization between threads. Expectation unseen, as peer-fence-orders-own-read-before-remote-refill-clean's: the pair is in the reader's CTA, which the model counts (Exec.ProxyFence).
+expect unseen
+grid 2
+cluster 2
+decl .global .align 16 .u32 src1[4] = {1, 1, 1, 1};
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 empty;
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mbarrier.init.shared::cta.b64 [empty], 1;
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, full;
+  mapa.shared::cluster.u32 %r6, %r5, 1;
+  mov.u32 %r7, tile;
+  mapa.shared::cluster.u32 %r8, %r7, 1;
+  LE:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r8], [src1], 16, [%r6];
+thread 1 0
+  mbarrier.init.shared::cta.b64 [full], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [full], 16;
+  mov.u32 %r2, 0;
+  st.shared.v4.u32 [tile], {%r2, %r2, %r2, %r2};
+  fence.mbarrier_init.release.cluster;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r5, empty;
+  mapa.shared::cluster.u32 %r6, %r5, 0;
+  ld.shared.u32 %r1, [tile];
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r6];
+  LF2:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [full], 0;
+  @!%p2 bra LF2;
+reads 1 1

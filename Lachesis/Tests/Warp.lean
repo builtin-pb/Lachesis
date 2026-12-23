@@ -34,6 +34,11 @@ def regsAfter (t : Nat) (i : Instr (Fin 3)) (c : Choice i) : Option (Option Nat 
 def faultAfter (t : Nat) (i : Instr (Fin 3)) (c : Choice i) : Option (Bool × Nat) :=
   (Instr.step (envW t i) {} i c).map fun (r, s) => (s.fault, r.size)
 
+/-- In the launch of lanes 0–5, lane 0 may report lanes 0 and 5. It cannot report lane 6 or omit itself
+(S:28517–28524). -/
+theorem activemask_bounds : regsAfter 0 (.activemask 0) 33 = some (some 33, none) ∧
+    regsAfter 0 (.activemask 0) 65 = none ∧ regsAfter 0 (.activemask 0) 32 = none := by decide
+
 /-! ## `shfl.sync` (S:17333–17338, S:17361–17390) -/
 
 /-- `shfl.sync.idx d|p, 5, 3, 31, full` on lane 0, lane 3 offering 7: `d` is lane 3's operand, `p` set. Wrong

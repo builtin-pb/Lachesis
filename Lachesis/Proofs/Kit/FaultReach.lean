@@ -98,9 +98,9 @@ theorem scheduled_take (hs : P.Scheduled rs) (cut : Th → Nat) :
   have sub : ∀ t i c, P.Cancels (fun u => (rs u).take (cut u)) t i c → P.Cancels rs t i c := by
     rintro t i c ⟨r,j,h,hc⟩
     exact ⟨r,j,(own_take.mp h).2,hc⟩
-  refine ⟨fun t i j r h => hs.1 t i j r (own_take.mp h).2,?_⟩
+  refine ⟨fun t i j r h => hs.1 t i j r (own_take.mp h).2,fun _ _ _ _ => rfl,?_⟩
   intro t i c h
-  obtain ⟨huniq,hnever⟩ := hs.2 t i c (sub _ _ _ h)
+  obtain ⟨huniq,hnever⟩ := hs.2.2 t i c (sub _ _ _ h)
   exact ⟨fun u m h' => huniq u m (sub _ _ _ h'),fun u hc => by simp [hnever u hc]⟩
 
 open Classical in

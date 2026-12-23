@@ -1,12 +1,13 @@
-name One thread stores x = 1, loads it, waits for another word to be 0 and then stores the negated load there
+name One thread stores x = 1, loads it, waits for w to be 0 and then stores the negated load to y; its peer sets w = 0 after reading y = 0
 records PTX S:7569-7579 (causality); T1201 (a plain store may be issued before an earlier relaxed wait returns)
 status PTX
-note The load of x reads 1, the thread's own store, so the last store writes w = 0 and the wait, on w = 0, returns: no hang. A stall with the last store done before the wait (T1201) holds the negation of the value the done load gave, 0; a search that keeps a guessed value for that load (x = 0, so w = 1) reports a hang no execution has.
+note The load of x reads 1, the thread's own store, so the last store writes y = 0 and the peer's wait, on y = 0, returns whether or not that store is done: no hang. The fences order the peer's load before the store, so they do not race. Issued before the wait (T1201), the last store still writes 0, the negation of the value the load gave; a stall that counts it as done with a guessed value for that load (x = 0, so y = 1) is a hang no execution has.
 expect unseen
 program clean
-block 1
+grid 2
 decl .global .u32 x;
-decl .global .u32 w;
+decl .global .u32 y;
+decl .global .u32 w = 1;
 thread 0 0
   st.global.u32 [x], 1;
   ld.relaxed.gpu.global.u32 %r0, [x];
@@ -14,6 +15,14 @@ thread 0 0
   ld.relaxed.gpu.global.u32 %r1, [w];
   setp.ne.u32 %p1, %r1, 0;
   @%p1 bra P;
+  fence.acquire.gpu;
   xor.b32 %r2, %r0, 1;
-  st.global.u32 [w], %r2;
-final w = 0
+  st.global.u32 [y], %r2;
+thread 1 0
+  Q:
+  ld.relaxed.gpu.global.u32 %r0, [y];
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 bra Q;
+  fence.release.gpu;
+  st.relaxed.gpu.global.u32 [w], 0;
+final y = 0

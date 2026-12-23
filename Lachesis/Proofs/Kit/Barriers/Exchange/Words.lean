@@ -12,7 +12,7 @@ the initial nonblocking probe of a parity wait is not an acquire.
 
 namespace Lachesis.Exec.Protocol.Plan.Word
 
-variable {I : Ids} {W E : Type} {G : Exec I E} {p : Plan W E} {w : W} {z : E}
+variable {I : Ids} [I.One] {W E : Type} {G : Exec I E} {p : Plan W E} {w : W} {z : E}
   {l : I.Loc} {done : Prop} (h : p.Word G w z) (rules : p.Rules G) (ha : G.Admitted)
   (hl : G.In z l)
 
@@ -98,7 +98,7 @@ does not determine the unused high bits of the smaller read.
 
 namespace Lachesis.Exec.Admitted
 
-variable {I : Ids} {E : Type} {G : Exec I E} {r w : E} {x y k off : Nat}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {r w : E} {x y k off : Nat}
   (h : G.Admitted)
 
 include h

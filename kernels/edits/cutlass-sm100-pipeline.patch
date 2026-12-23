@@ -1,0 +1,53 @@
+diff --git a/include/cutlass/arch/barrier.h b/include/cutlass/arch/barrier.h
+--- a/include/cutlass/arch/barrier.h
++++ b/include/cutlass/arch/barrier.h
+@@ -946,6 +946,24 @@ CUTE_DEVICE static void fence_view_async_tmem_store() {
+ #endif
+ }
+ 
++// Orders this thread's prior tcgen05 operations before its next thread synchronization
++CUTE_DEVICE static void fence_tcgen05_before_thread_sync() {
++#if defined(CUTLASS_ARCH_TCGEN_ENABLED)
++  asm volatile ("tcgen05.fence::before_thread_sync;" ::: "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++}
++
++// Orders this thread's later tcgen05 operations after its prior thread synchronization
++CUTE_DEVICE static void fence_tcgen05_after_thread_sync() {
++#if defined(CUTLASS_ARCH_TCGEN_ENABLED)
++  asm volatile ("tcgen05.fence::after_thread_sync;" ::: "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++}
++
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////
+ }  // end namespace arch
+diff --git a/include/cutlass/pipeline/sm100_pipeline.hpp b/include/cutlass/pipeline/sm100_pipeline.hpp
+--- a/include/cutlass/pipeline/sm100_pipeline.hpp
++++ b/include/cutlass/pipeline/sm100_pipeline.hpp
+@@ -236,11 +236,13 @@ public:
+   CUTLASS_DEVICE
+   void consumer_wait(PipelineState state, ConsumerToken barrier_token = {BarrierStatus::WaitAgain}) {
+     impl_.consumer_wait(state, barrier_token);
++    cutlass::arch::fence_tcgen05_after_thread_sync();
+   }
+ 
+   CUTLASS_DEVICE
+   void consumer_release(PipelineState state) {
+     detail::pipeline_check_is_consumer(params_.role);
++    cutlass::arch::fence_tcgen05_before_thread_sync();
+     if constexpr (is_2sm_mma) {
+       consumer_release_2x1SM(state.index());
+     } else {
+@@ -719,6 +721,7 @@ public:
+   CUTLASS_DEVICE
+   void consumer_wait(PipelineState state, ConsumerToken barrier_token = {BarrierStatus::WaitAgain}) {
+     impl_.consumer_wait(state, barrier_token);
++    cutlass::arch::fence_tcgen05_after_thread_sync();
+   }
+ 
+   CUTLASS_DEVICE

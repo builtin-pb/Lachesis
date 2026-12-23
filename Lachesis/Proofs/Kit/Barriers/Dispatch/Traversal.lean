@@ -31,7 +31,7 @@ theorem Scheduled.unique (h : P.Scheduled runs) (hk : P.Assigned runs c k)
   · exact congrArg Sum.inl (hk.1.trans hl.1.symm)
   · exact (h.live hk.2 hl).elim
   · exact (h.live hl.2 hk).elim
-  obtain ⟨ht,hi⟩ := (h.2 u j c hl).1 t i hk
+  obtain ⟨ht,hi⟩ := (h.2.2 u j c hl).1 t i hk
   exact congrArg Sum.inr (Prod.ext ht hi)
 
 end Prog
@@ -116,7 +116,7 @@ namespace Lachesis.Exec
 
 open Protocol
 
-variable {I : Ids} {E W : Type}
+variable {I : Ids} [I.One] {E W : Type}
 
 def Request (G : Exec I E) (index : I.Th → I.Rec → Nat) (c : I.Clu) (m : Nat) (i : E) : Prop :=
   ∃ t q k r, G.ev i = .own t q k (.issue (.tryCancel r)) ∧ G.clu (G.cta t) = c ∧ index t q = m

@@ -29,7 +29,7 @@ structure Transfers (a : GrantSlot) (tape : ∀ t, Tape ((ℓ.prog d).env t) (ru
     ∃ u : Fin ℓ.nctas × Fin ℓ.nthreads, ∃ j,
       u.1.val = c ∧ u.2.val = 32*a.issuer ∧ ((tape u).st j).pc = a.grant ∧
       j < (runs u).length ∧ ((tape u).st (j+1)).fault = false ∧
-      ∀ {w x}, G.ev w = .own u (u,j) 3 (.acc x) → ∃ s, Relation.ReflGen G.CarriedBy w s ∧ G.BasePath s i
+      ∀ {w x}, G.ev w = .own u (u,j) 3 (.acc x) → G.BaseCause w i
   finish : ∀ {e i c row col}, G.issueOf e = some i → G.In e (.cell c row col) →
     ∀ {u : Fin ℓ.nctas × Fin ℓ.nthreads} {j w x}, u.1.val = c → u.2.val = 32*a.issuer → ((tape u).st j).pc = a.free →
       G.ev w = .own u (u,j) 2 (.acc x) → G.BaseCause e w
@@ -121,9 +121,9 @@ theorem Evidence.boundaries (h : a.Boundary tape G c a.grant 3 0 (.alloc 0 16) e
   obtain ⟨n,lt',here,_⟩ := cut.before (Nat.zero_le _) (lt.trans_eq pc'.symm) lim.le
     ((tape t).fault_free lim)
   obtain rfl := cut.once pc here (he.upTo.own_lt ev) (lt'.trans lim)
-  have base := (he.access_order ev ev' (.inl lt')).base
-  exact ⟨ha.base_ne base,
-    ha.base_cause base (Exec.proxy_own ev) (Exec.proxy_own ev')⟩
+  have ne : e ≠ w := by rintro rfl; cases ev.symm.trans ev'
+  exact ⟨ne, (Exec.BaseCause.of_allocator (he.upTo.order ev ev' (.inl lt'))
+    (by simp [Exec.allocator,Exec.tcgen05,Exec.acc?,ev])).cause ne (Exec.proxy_own ev) (Exec.proxy_own ev')⟩
 
 end
 
@@ -144,7 +144,7 @@ private theorem skip {mt n} {ys : List (List (Ev Loc))} {s : State}
   exact ⟨k,rfl,hit⟩
 
 private theorem at_grant {s : State}
-    (stages : GrantStages ((ℓ.prog d).env t) s t.1 r a.columns (span v t.1 b))
+    (stages : GrantStages ((ℓ.prog d).env t) s t.1 r a.columns a.address (span v t.1 b))
     (hit : (r.own[k]?).bind (·[j]?) = some (.acc x))
     (atL : Loc.cell c row col ∈ x.fp) :
     ((ℓ.prog d).env t).leads ∧ k = 3 ∧ j = 0 := by

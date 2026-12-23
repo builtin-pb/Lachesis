@@ -1,0 +1,31 @@
+name The value a lane loads sends it to another bar.arrive than its mate, whose later store supplies that value through another CTA
+records none. PTX S:26705-26708 (bar.arrive waits for no other warp), S:26734-26737 (an aligned barrier at two lines is undefined), S:7506-7533 (load buffering). D-UB. a check.
+status PTX. CO: ptxas 12.9 and 13.3 for sm_80, sm_90a, sm_100a and sm_103a keeps a store after an arrive that reads the load. No hardware run.
+note As load-buffering-into-bar-sync-at-two-lines, with bar.arrive 1, 32. PTX holds back later accesses at bar.sync and bar.red (S:26714-26716), not at bar.arrive, so lane 0's store after a failed arrive may still supply the load that made it fail, and the model counts it.
+expect unseen
+grid 2
+block 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  bra M;
+  S:
+  ld.relaxed.gpu.global.u8 %r1, [x];
+  setp.eq.u32 %p0, %r1, 1;
+  @%p0 bra L;
+  M:
+  bar.arrive 1, 32;
+  mov.u32 %r2, %tid.x;
+  setp.eq.u32 %p1, %r2, 0;
+  @%p1 st.relaxed.gpu.global.u8 [y], 1;
+  exit;
+  L:
+  bar.arrive 1, 32;
+  exit;
+thread 0 1
+  bra S;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+reads 1 1
+values 0 1

@@ -1,0 +1,58 @@
+diff --git a/include/cutlass/pipeline/sm100_pipeline.hpp b/include/cutlass/pipeline/sm100_pipeline.hpp
+--- a/include/cutlass/pipeline/sm100_pipeline.hpp
++++ b/include/cutlass/pipeline/sm100_pipeline.hpp
+@@ -1050,10 +1050,7 @@
+   void producer_tail(PipelineState state) {
+     detail::pipeline_check_is_producer(params_.role);
+     for (int count = 0; count < Stages; ++count) {
+-      bool done = empty_barrier_ptr_[state.index()].test_wait(state.phase());
+-      if (!done) {
+-        empty_barrier_ptr_[state.index()].wait(state.phase());
+-      }
++      empty_barrier_ptr_[state.index()].wait(state.phase());
+       ++state;
+     }
+   }
+diff --git a/include/cutlass/pipeline/sm90_pipeline.hpp b/include/cutlass/pipeline/sm90_pipeline.hpp
+--- a/include/cutlass/pipeline/sm90_pipeline.hpp
++++ b/include/cutlass/pipeline/sm90_pipeline.hpp
+@@ -504,8 +504,7 @@
+     if (skip_wait) {
+       return {BarrierStatus::WaitDone};
+     }
+-    bool barrier_status = empty_barrier_ptr_[stage].try_wait(phase);
+-    return {static_cast<BarrierStatus>(barrier_status)};
++    return {BarrierStatus::WaitAgain};
+   }
+ 
+   CUTLASS_DEVICE
+@@ -592,8 +591,7 @@
+     if (skip_wait) {
+       return {BarrierStatus::WaitDone};
+     }
+-    bool barrier_status = full_barrier_ptr_[stage].try_wait(phase);
+-    return {static_cast<BarrierStatus>(barrier_status)};
++    return {BarrierStatus::WaitAgain};
+   }
+ 
+   CUTLASS_DEVICE
+@@ -1177,8 +1175,7 @@
+     if (skip_wait) {
+       return {BarrierStatus::WaitDone};
+     }
+-    bool barrier_status = empty_barrier_ptr_[stage].try_wait(phase);
+-    return {static_cast<BarrierStatus>(barrier_status)};
++    return {BarrierStatus::WaitAgain};
+   }
+ 
+   CUTLASS_DEVICE
+@@ -1201,8 +1198,7 @@
+     if (skip_wait) {
+       return {BarrierStatus::WaitDone};
+     }
+-    bool barrier_status = full_barrier_ptr_[stage].try_wait(phase);
+-    return {static_cast<BarrierStatus>(barrier_status)};
++    return {BarrierStatus::WaitAgain};
+   }
+ 
+   CUTLASS_DEVICE

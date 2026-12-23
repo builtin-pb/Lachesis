@@ -1,0 +1,17 @@
+name A launch writes at one address and the next in its stream reads at another, with no alias fence
+records PTX S:7284-7296, S:7313-7322
+status PTX
+note The end and start of a kernel "also participate in proxy-preserved base causality order except for the tensormap-proxy": aliases are not excepted.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+launch 0 after 0
+thread 1 0
+  ld.global.u32 %r1, [y];
+reads 1 0

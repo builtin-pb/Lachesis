@@ -46,7 +46,7 @@ def brx : Form := do
 its warpgroup, which must execute one instruction in every warp, synchronized between successive ones (S:46453–46457). A
 count `n` outside [24, 256] or not a multiple of 8 is refused by name (`SURFACE.md`, Refusals by name; S:46459–46460).
 
-Departure from PTX (choice, looser): D-SMR. The count `n` is not read. So a `.dec` above or an `.inc` below the warp's
+Departure from PTX (looser): D-SMR. The count `n` is not read. So a `.dec` above or an `.inc` below the warp's
 register count, which PTX leaves undefined (S:46469–46476), is not checked, and an `.inc` never waits on the CTA's
 register pool (S:46448–46449) unless no release can serve it, which is refused (`registerPool`). Nor is a guard
 compared: a warp whose guard is false joins no round, so its warpgroup's round stays open (`Exec.Leak`), unless the warp
@@ -85,9 +85,9 @@ def registerPool (dirs : List PTX.EntryDir) (b : Option Nat) (ss : List Stmt) : 
   let m := ns.foldl (fun m x => min m x.2) r
   if ns.any fun (inc, n) => inc && min b wgThreads * n + (b - wgThreads) * m > b * r then
     throw "refused: a setmaxnreg.inc no release in its CTA's pool can serve (S:46443-46449)"
-/-- `griddepcontrol.{launch_dependents,wait}` (S:28635–28647) reads as no line. It acts only on other grids, the
-dependents the runtime launches and the prerequisite grids it waits for, and a program is one grid (the premise at
-`scopes`). A guarded one is refused (`readStmt`). -/
+/-- `griddepcontrol.{launch_dependents,wait}` (S:28635–28647) reads as no line. A launch here starts only once its
+prerequisites complete (`HostProgram`), so a `.wait` finds them ended, and no dependent starts at a
+`.launch_dependents`. A guarded one is refused (`readStmt`). -/
 def griddep : Form := do
   need "action" [("launch_dependents", ()), ("wait", ())]
   pure (.ins [])
@@ -151,15 +151,15 @@ def table : List (String × Form) :=
    ("neg", negAbs true), ("abs", negAbs false), ("min", minMax false), ("max", minMax true), ("fma", fma)] ++
   ([("rcp", Float.Fn.rcp), ("sqrt", .sqrt), ("rsqrt", .rsqrt), ("ex2", .ex2), ("lg2", .lg2), ("tanh", .tanh)].map
     fun (name, g) => (name, approxUn name g)) ++
-  [("sin", havocUn), ("cos", havocUn), ("copysign", copysign),
+  [("sin", anyUn), ("cos", anyUn), ("copysign", copysign),
    ("and", logic .and 2), ("or", logic .or 2), ("xor", logic .xor 2), ("not", logic .not 1),
    ("shl", shift false), ("shr", shift true), ("selp", selp), ("setp", setp), ("set", set),
    ("lop3", lop3), ("shf", shf), ("bmsk", bmsk), ("prmt", prmt), ("bfe", bfe), ("bfi", bfi),
-   ("brev", bitUn .brev false), ("popc", bitUn .popc true), ("clz", bitUn .clz true), ("bfind", bfind),
+   ("brev", bitUn .brev false), ("popc", bitUn .popc true), ("clz", bitUn .clz true), ("bfind", bfind), ("fns", fns),
    ("dp4a", dp 4), ("dp2a", dp 2),
-   ("mov", mov), ("cvt", cvt), ("cvta", cvta), ("isspacep", isspacep),
+   ("mov", mov), ("cvt", cvt), ("cvt.rs", cvtRs), ("cvt.pack", cvtPack), ("cvta", cvta), ("isspacep", isspacep),
    -- memory, ordering and warp collectives (`Memory.lean`)
-   ("ld", ld), ("st", st), ("atom", atom), ("red", red),
+   ("ld", ld), ("st", st), ("st.async", stAsync), ("atom", atom), ("red", red), ("red.async", redAsync),
    -- `membar.proxy` is a synonym for `fence.proxy` (S:27108)
    ("fence", fence), ("fence.proxy", fenceProxy), ("membar", membar), ("membar.proxy", fenceProxy),
    ("bar", barrier true), ("barrier", barrier false), ("bar.warp.sync", barWarp),

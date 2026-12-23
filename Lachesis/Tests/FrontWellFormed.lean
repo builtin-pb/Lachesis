@@ -6,7 +6,7 @@ import Front.Prog
 A refusal makes a program unloadable. Verdicts assume ptxas accepts the program (`SURFACE.md`). For instance
 `exit.L2::cache_hint 0;` passes the reader but ptxas rejects it (S:26582).
 Each rule a check added or generalized is decided here on both sides, and an unsized one-dimensional array with
-an initializer is laid out with the initializer's length (`buildLayout`, S:4147–4149). The witnesses are the litmus
+an initializer is laid out with the initializer's length (`Vars.of`, S:4147–4149). The witnesses are the litmus
 files a check kept from (`litmus/memory/st-shared-v4-u64-ill-formed-refused`,
 `litmus/mbarrier/arrive-shared-cluster-register-destination-ill-formed-refused`,
 `litmus/memory/ld-v2-duplicate-destination-register-undefined`,
@@ -211,25 +211,25 @@ theorem no_u128_s128 : types.lookup "u128" = none ∧ types.lookup "s128" = none
 #guard verdict (kern "  bfe.u64 %rd1, %rd2, 1, 2;\n") == "read"
 #guard verdict (kern "  bfi.b32 %r1, %r2, %r3, 1, 2;\n") == "read"
 
-/-- The byte size `buildLayout` gives the first variable of `d`. -/
-def sizeOf (d : VarDecl) : Option Nat :=
-  match buildLayout [d] (d.items.map (·.varId)) with
-  | .ok L => L.slots[0]?.map (·.byteSize)
+/-- The byte size `Vars.of` gives the first variable of `d`. -/
+def sizeOf (d : Decl) : Option Nat :=
+  match Vars.of [d] (d.items.map (·.id)) with
+  | .ok V => V.vars[0]?.map (·.size)
   | .error _ => none
 
 -- An omitted first extent with an initializer is the initializer's length (S:4147–4149): `x[] = {1, 2}` is two
 -- `.u32`; `z[2] = {1}` two elements as written (an incomplete list, S:4165–4167)
-#guard sizeOf { space := .global, ty := .u 32, items := [{ varId := 0, shape := .array [none], init := .array [1, 2] }] } == some 8
-#guard sizeOf { space := .global, ty := .u 32, items := [{ varId := 0, shape := .array [some 2], init := .array [1] }] } == some 8
+#guard sizeOf { space := "global", ty := .u 32, items := [{ name := "x", dims := [none], init := some [1, 2] }] } == some 8
+#guard sizeOf { space := "global", ty := .u 32, items := [{ name := "x", dims := [some 2], init := some [1] }] } == some 8
 -- A list nests as its declaration (S:4162–4163) and nested lists are not parsed: a flat list for a multi-dimensional
 -- or vector array is not laid out (ptxas 13.3 rejects `x[][2] = {1, 2, 3}` and `.v2 .u32 x[] = {1, 2, 3, 4}`: "Initial
 -- value type mismatch"; `.v2 .u32 a[2] = {1, 2, 3, 4}`: "Greater number of elements in array initializer")
-#guard sizeOf { space := .global, ty := .u 32, items := [{ varId := 0, shape := .array [none, some 2], init := .array [1, 2, 3] }] } == none
-#guard sizeOf { space := .global, vec := 2, ty := .u 32, items := [{ varId := 0, shape := .array [none], init := .array [1, 2, 3, 4] }] } == none
-#guard sizeOf { space := .global, vec := 2, ty := .u 32, items := [{ varId := 0, shape := .array [some 2], init := .array [1, 2, 3, 4] }] } == none
-#guard sizeOf { space := .global, ty := .u 32, items := [{ varId := 0, shape := .array [some 2, some 2], init := .array [1, 2, 3, 4] }] } == none
+#guard sizeOf { space := "global", ty := .u 32, items := [{ name := "x", dims := [none, some 2], init := some [1, 2, 3] }] } == none
+#guard sizeOf { space := "global", vec := 2, ty := .u 32, items := [{ name := "x", dims := [none], init := some [1, 2, 3, 4] }] } == none
+#guard sizeOf { space := "global", vec := 2, ty := .u 32, items := [{ name := "x", dims := [some 2], init := some [1, 2, 3, 4] }] } == none
+#guard sizeOf { space := "global", ty := .u 32, items := [{ name := "x", dims := [some 2, some 2], init := some [1, 2, 3, 4] }] } == none
 -- a vector variable's list stays laid out: `.v4 .u32 v = {1, 2, 3, 4}` is 16 bytes
-#guard sizeOf { space := .global, vec := 4, ty := .u 32, items := [{ varId := 0, shape := .scalar, init := .array [1, 2, 3, 4] }] } == some 16
+#guard sizeOf { space := "global", vec := 4, ty := .u 32, items := [{ name := "x", init := some [1, 2, 3, 4] }] } == some 16
 
 /-! ## `tcgen05` forms
 
@@ -391,9 +391,9 @@ def kernQ (body : String) : String := kern ("  .reg .b32 %q<256>;\n" ++ body)
 #guard verdict (kern "  shl.b32 %r1, %r2, 0f3F800000;\n") != "read"
 #guard verdict (kern "  shf.l.wrap.b32 %r1, %r2, %r3, 1;\n") == "read"
 -- "Predicate variables may only be declared in the register state space" (S:4101): refused where it is laid out
-#guard (match buildLayout [{ space := .global, ty := .pred, items := [{ varId := 0 }] }] [0] with
+#guard (match Vars.of [{ space := "global", ty := .pred, items := [{ name := "x" }] }] ["x"] with
   | .error e => e.startsWith "refused" | .ok _ => false)
-#guard sizeOf { space := .global, ty := .b 8, items := [{ varId := 0 }] } == some 1
+#guard sizeOf { space := "global", ty := .b 8, items := [{ name := "x" }] } == some 1
 
 /-! ## `brx.idx` and `.branchtargets` (#879): `.u32` register index, named refusals, block scope -/
 
@@ -451,6 +451,9 @@ def hidden : String :=
   let test := fun m => verdict (kern (".reg .f32 %f1;\n.reg .s32 %i;\n" ++ op ++ m ++ ";\n"))
   (["%r5", "%i", "-1", "0x1ffffffff"].all fun m => test m == "read") &&
   (["%f1", "0fFFFFFFFF", "tile", "tile+4"].all fun m => test m == "refused")
+
+-- A predicate source may be a literal, as ptxas 13.0 takes one (`Front.predSrcOf`).
+#guard ["vote.sync.all.pred %p1, 1, -1", "barrier.cta.red.and.pred %p1, 0, 1"].all fun l => verdict (kern (l ++ ";\n")) == "read"
 
 #guard verdict (kern "ret.uni;\n") == "refused"
 #guard verdict (kern "L: .callprototype _ .noreturn;\n") == "refused"

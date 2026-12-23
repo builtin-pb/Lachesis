@@ -29,8 +29,8 @@ variable {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {p : Marked ℓ d c t}
 local notation "e" => ℓ.env d c t
 
 /-- An outbound tile transfer writes only global memory, through any map. -/
-private theorem store_global {dst src : Src Nat} {cs : List (Src Nat)} {q}
-    (h : Instr.step e s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) q = some (r, s')) :
+theorem store_global {dst src : Src Nat} {bs : List (List (Src Nat))} {q}
+    (h : Instr.step e s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile bs) none none false) q = some (r, s')) :
     (∀ st ∈ r.own, ∀ b, .acc b ∉ st) ∧
       ∀ u ∈ r.unit, ∀ b ∈ u, b.op.writes → ∀ l ∈ b.fp, ∃ a, (e).locate (.sp .global) 1 a = some l := by
   obtain ⟨vm, vs⟩ := q

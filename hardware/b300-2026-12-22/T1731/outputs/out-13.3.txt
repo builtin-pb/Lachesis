@@ -1,0 +1,192 @@
+CASE shape=.128x256b g=1 col=0 placed=1024 kept=7168 wrong=0
+CASE shape=.128x256b g=1 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=1 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=1 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=1 col=4 placed=1024 kept=7168 wrong=0
+CASE shape=.128x256b g=1 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=1 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=1 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=1 col=8 placed=1024 kept=7168 wrong=0
+CASE shape=.128x256b g=1 col=12 placed=1024 kept=7168 wrong=0
+CASE shape=.4x256b g=1 col=0 placed=32 kept=8160 wrong=0
+CASE shape=.4x256b g=1 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=1 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=1 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=1 col=4 placed=32 kept=8160 wrong=0
+CASE shape=.4x256b g=1 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=1 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=1 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=1 col=8 placed=32 kept=8160 wrong=0
+CASE shape=.4x256b g=1 col=12 placed=32 kept=8160 wrong=0
+CASE shape=.128x128b g=1 col=0 placed=512 kept=7680 wrong=0
+CASE shape=.128x128b g=1 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=1 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=1 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=1 col=4 placed=512 kept=7680 wrong=0
+CASE shape=.128x128b g=1 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=1 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=1 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=1 col=8 placed=512 kept=7680 wrong=0
+CASE shape=.128x128b g=1 col=12 placed=512 kept=7680 wrong=0
+CASE shape=.64x128b.02_13 g=1 col=0 placed=512 kept=7680 wrong=0
+CASE shape=.64x128b.02_13 g=1 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=1 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=1 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=1 col=4 placed=512 kept=7680 wrong=0
+CASE shape=.64x128b.02_13 g=1 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=1 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=1 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=1 col=8 placed=512 kept=7680 wrong=0
+CASE shape=.64x128b.02_13 g=1 col=12 placed=512 kept=7680 wrong=0
+CASE shape=.64x128b.01_23 g=1 col=0 placed=512 kept=7680 wrong=0
+CASE shape=.64x128b.01_23 g=1 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=1 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=1 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=1 col=4 placed=512 kept=7680 wrong=0
+CASE shape=.64x128b.01_23 g=1 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=1 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=1 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=1 col=8 placed=512 kept=7680 wrong=0
+CASE shape=.64x128b.01_23 g=1 col=12 placed=512 kept=7680 wrong=0
+CASE shape=.32x128b.warpx4 g=1 col=0 placed=512 kept=7680 wrong=0
+CASE shape=.32x128b.warpx4 g=1 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=1 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=1 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=1 col=4 placed=512 kept=7680 wrong=0
+CASE shape=.32x128b.warpx4 g=1 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=1 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=1 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=1 col=8 placed=512 kept=7680 wrong=0
+CASE shape=.32x128b.warpx4 g=1 col=12 placed=512 kept=7680 wrong=0
+CASE shape=.128x256b g=2 col=0 placed=2048 kept=14336 wrong=0
+CASE shape=.128x256b g=2 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=2 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=2 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=2 col=4 placed=2048 kept=14336 wrong=0
+CASE shape=.128x256b g=2 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=2 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=2 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x256b g=2 col=8 placed=2048 kept=14336 wrong=0
+CASE shape=.128x256b g=2 col=12 placed=2048 kept=14336 wrong=0
+CASE shape=.4x256b g=2 col=0 placed=64 kept=16320 wrong=0
+CASE shape=.4x256b g=2 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=2 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=2 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=2 col=4 placed=64 kept=16320 wrong=0
+CASE shape=.4x256b g=2 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=2 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=2 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.4x256b g=2 col=8 placed=64 kept=16320 wrong=0
+CASE shape=.4x256b g=2 col=12 placed=64 kept=16320 wrong=0
+CASE shape=.128x128b g=2 col=0 placed=1024 kept=15360 wrong=0
+CASE shape=.128x128b g=2 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=2 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=2 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=2 col=4 placed=1024 kept=15360 wrong=0
+CASE shape=.128x128b g=2 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=2 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=2 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.128x128b g=2 col=8 placed=1024 kept=15360 wrong=0
+CASE shape=.128x128b g=2 col=12 placed=1024 kept=15360 wrong=0
+CASE shape=.64x128b.02_13 g=2 col=0 placed=1024 kept=15360 wrong=0
+CASE shape=.64x128b.02_13 g=2 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=2 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=2 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=2 col=4 placed=1024 kept=15360 wrong=0
+CASE shape=.64x128b.02_13 g=2 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=2 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=2 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.02_13 g=2 col=8 placed=1024 kept=15360 wrong=0
+CASE shape=.64x128b.02_13 g=2 col=12 placed=1024 kept=15360 wrong=0
+CASE shape=.64x128b.01_23 g=2 col=0 placed=1024 kept=15360 wrong=0
+CASE shape=.64x128b.01_23 g=2 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=2 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=2 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=2 col=4 placed=1024 kept=15360 wrong=0
+CASE shape=.64x128b.01_23 g=2 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=2 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=2 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.64x128b.01_23 g=2 col=8 placed=1024 kept=15360 wrong=0
+CASE shape=.64x128b.01_23 g=2 col=12 placed=1024 kept=15360 wrong=0
+CASE shape=.32x128b.warpx4 g=2 col=0 placed=1024 kept=15360 wrong=0
+CASE shape=.32x128b.warpx4 g=2 col=1 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=2 col=2 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=2 col=3 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=2 col=4 placed=1024 kept=15360 wrong=0
+CASE shape=.32x128b.warpx4 g=2 col=5 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=2 col=6 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=2 col=7 CUDA_ERROR misaligned address
+exit 2
+CASE shape=.32x128b.warpx4 g=2 col=8 placed=1024 kept=15360 wrong=0
+CASE shape=.32x128b.warpx4 g=2 col=12 placed=1024 kept=15360 wrong=0

@@ -26,7 +26,8 @@ meeting or a particular pending wait. The warp and CTA arrival counts
 then rule out a first unanswered wait. -/
 theorem no_hang {ℓ : KLaunch} {d : KDecoded} (hd : decodeKernelText text = .ok d)
     (hc : Launch ℓ d) (path : ∀ y : Challenge ℓ d, y.Finished) : ¬(ℓ.prog d).Hangs := by
-  rintro ⟨runs, hsched, E, G, D, he,hh, hend⟩
+  rintro ⟨runs, hsched, E, G, D, _, he,hh, hend⟩
+  replace hh := hh.whole
   have hr := Prog.Runs.of_post hsched hend
   have a : Audit ℓ d runs runs G D := ⟨hd,hc,hr.1,fun _ => List.prefix_refl _,hr.later,hr.2.1,he,.inr hh⟩
   have hb := checked_barrier hd

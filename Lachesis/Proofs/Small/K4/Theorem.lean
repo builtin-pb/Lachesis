@@ -816,7 +816,7 @@ theorem defined : ¬((launch G B n pin pout allocs).prog d).Undefined := by
       (∀ j l, fp[j]? = some l → (launch G B n pin pout allocs).init d l = .num (y / 256 ^ j % 256)) →
       ∃ x, v = .num x ∧ x % 256 ^ fp.length = y % 256 ^ fp.length := fun i fp v y hg hsp hy => by
     obtain ⟨r, hr⟩ := hx.own_event ((ownAt_prefix hpi).1 (ownAt_of_mem (mem_positions hg)))
-    refine load_of_inits hx.upTo hadm hr hy fun w l hrf => Warp.param_reads hD.paired
+    refine load_of_inits hx.upTo hadm hr hy fun w l hrf => Warp.param_reads
       (by simpa [hd, Except.toOption] using names) (by rw [hD.body]; decide)
       (fun th => let ⟨_, _, h, he, ht⟩ := hb th; Prog.issued_later h he ht) hx.upTo hadm ?_ hrf
     rw [hx.space]

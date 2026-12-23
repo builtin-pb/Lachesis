@@ -1,0 +1,20 @@
+name A launch polls a flag set by a launch the host makes last, after one that waits for the first on the setter's device
+records PTX S:1762-1766
+status PTX
+note Rests on a premise of D-FAIR: launches with no order between them share no queue. In one hardware queue the setter could wait behind the second launch.
+expect allowed
+program clean
+grid 3
+decl .global .u32 f;
+launch 0
+thread 0 0
+  LP:
+  ld.acquire.sys.global.u32 %r1, [f];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 bra LP;
+launch 1 after 0
+thread 1 0
+  ret;
+launch 1
+thread 2 0
+  st.release.sys.global.u32 [f], 1;

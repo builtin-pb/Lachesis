@@ -36,7 +36,7 @@ def Marker.record (ℓ : KLaunch) (d : KDecoded) (t : Thread ℓ) (p : Point) (r
   | .before => r = ⟨[[.fence .tcBefore]],[]⟩
   | .after => r = ⟨[[.fence .tcAfter]],[]⟩
   | .wait b => ∃ s mt, r = ⟨syncEvs (ℓ.env d t.1 t.2) s 0 false mt ++
-      [[.asyncWait (if b then .tcSt else .tcLd)]],[]⟩
+      [[.asyncWait (.tc b)]],[]⟩
   | .sync => ∃ s mt, s.pc = p.pc ∧ r = ⟨syncEvs (ℓ.env d t.1 t.2) s 0 true mt,[]⟩
 
 /-- Mandatory fences and waits within a tile, excluding the conditional intervals. -/

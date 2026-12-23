@@ -1,0 +1,67 @@
+import Proofs.Snapshot.Fp4Gemm.LedgerCalls
+
+/-! # A payment's event tells its word, lap and seat -/
+namespace Lachesis.Fp4
+open Front Static Project Warp Protocol
+open Flow (Term Valuation State Took)
+
+variable {ℓ : KLaunch} {t : Thread ℓ} {p : Spot} {w w' : Word} {n n' : Nat} {s s' : Seat} {r r' : Ref}
+
+/-- The event a line pays by: its own arrival, a load's signal, or that of one of its units. -/
+def Ref.fits (q : Nat) (r : Ref) : Prop :=
+  if q ∈ [244,757,878] then r = .own 0 0 else if q ∈ ships then r = .unit 0 2 else r matches .unit _ 0
+
+instance {q : Nat} {r : Ref} : Decidable (r.fits q) := by unfold Ref.fits; infer_instance
+
+/-- The line of a payment, by its word. -/
+theorem Pays.line (hs : s ∈ due w) (a : Pays ℓ w n s t p r) : p.pc ∈ payLines ∧ r.fits p.pc ∧ match w with
+    | .full .. => p.pc = s.2 ∧ (s.2 = 244 ∨ s.2 ∈ ships) | .empty .. => p.pc = 611 | .accFull _ => p.pc = 628 | .accEmpty _ => p.pc = 757
+    | .paired _ => p.pc = 878 := by
+  cases w with
+  | full z g =>
+    obtain ⟨_,_,_,rfl,rfl⟩ := a
+    exact (by decide : ∀ x ∈ due (.full 0 0), x.2 ∈ payLines ∧ Ref.fits x.2 (if x.2 = 244 then .own 0 0 else .unit 0 2) ∧ x.2 = x.2 ∧ (x.2 = 244 ∨ x.2 ∈ ships)) s hs
+  | empty u g => obtain ⟨_,_,_,rfl,rfl⟩ := a; exact ⟨(by decide : 611 ∈ payLines),rfl,rfl⟩
+  | accFull u => obtain ⟨_,_,_,rfl,rfl⟩ := a; exact ⟨(by decide : 628 ∈ payLines),rfl,rfl⟩
+  | accEmpty z => obtain ⟨_,_,_,rfl,rfl⟩ := a; exact ⟨(by decide : 757 ∈ payLines),rfl,rfl⟩
+  | paired u => obtain ⟨_,_,_,_,rfl,rfl⟩ := a; exact ⟨(by decide : 878 ∈ payLines),rfl,rfl⟩
+
+theorem inStep_inj {N N' q q' : Nat} (e : inStep ℓ N q = inStep ℓ N' q') : N = N' := by
+  have a := congrArg Spot.i e; have b := congrArg Spot.k e
+  simp only [inStep] at a b
+  rw [← Nat.div_add_mod N (steps ℓ),← Nat.div_add_mod N' (steps ℓ),a,b]
+
+/-- **One place and event of a thread pay one seat of one lap of one word.** -/
+theorem Pays.label (real : w.Real ℓ) (real' : w'.Real ℓ) (hs : s ∈ due w) (hs' : s' ∈ due w') (a : Pays ℓ w n s t p r)
+    (b : Pays ℓ w' n' s' t p r) : w = w' ∧ n = n' ∧ s = s' := by
+  have la := (a.line hs).2.2
+  have lb := (b.line hs').2.2
+  cases w <;> cases w' <;> dsimp only at la lb
+  case full.full z g z' g' =>
+    obtain ⟨_,a1,a2,a3,_⟩ := a; obtain ⟨_,b1,b2,b3,_⟩ := b
+    have N := inStep_inj (a3.symm.trans b3)
+    have := real.2; have := real'.2
+    refine ⟨by rw [← a1,← b1]; congr 1; omega,by omega,Prod.ext (a2.symm.trans b2) (la.1.symm.trans lb.1)⟩
+  case empty.empty u g u' g' =>
+    obtain ⟨_,_,a1,a3,a4⟩ := a; obtain ⟨_,_,b1,b3,b4⟩ := b
+    have N := inStep_inj (a3.symm.trans b3)
+    have := real.2; have := real'.2
+    have := (Ref.unit.inj (a4.symm.trans b4)).1
+    simp only [due,Finset.mem_singleton] at hs hs'
+    exact ⟨by congr 1 <;> omega,by omega,hs.trans hs'.symm⟩
+  case accFull.accFull u u' =>
+    obtain ⟨_,_,a1,a3,a4⟩ := a; obtain ⟨_,_,b1,b3,b4⟩ := b
+    have := congrArg Spot.i (a3.symm.trans b3)
+    have := (Ref.unit.inj (a4.symm.trans b4)).1
+    simp only [due,Finset.mem_singleton] at hs hs'
+    exact ⟨by congr 1; omega,by simpa [closing] using ‹_ = (closing n' 628).i›,hs.trans hs'.symm⟩
+  case accEmpty.accEmpty z z' =>
+    obtain ⟨a1,a2,a5,a3,_⟩ := a; obtain ⟨b1,b2,b5,b3,_⟩ := b
+    exact ⟨by rw [← a1,← b1],congrArg Spot.i (a3.symm.trans b3),Prod.ext (a2.symm.trans b2) (a5.symm.trans b5)⟩
+  case paired.paired u u' =>
+    obtain ⟨a0,a1,a2,a4,_⟩ := a; obtain ⟨b0,b1,b2,b4,_⟩ := b
+    simp only [due,Finset.mem_product,Finset.mem_singleton] at hs hs'
+    exact ⟨by congr 1; omega,a0.trans b0.symm,Prod.ext (hs.1.trans hs'.1.symm) (a4.symm.trans b4)⟩
+  all_goals first | omega | (simp [ships] at la lb; omega)
+
+end Lachesis.Fp4

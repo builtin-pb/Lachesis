@@ -56,18 +56,18 @@ private theorem abs_products (Q K : Nat → ℝ) (floor : ℝ) :
 can determine D15's raw window. S also pays for f32 underflow when
 the format can reach that range. -/
 theorem score_error {f : Fmt} {q k : Nat → Nat} {S floor : ℝ}
-    (hf : f.bits = 16 ∧ f.fracWidth ≤ 12)
+    (hf : Numerics.Dense f 16)
     (hm : f = f16 ∨ (2:ℝ)^(-126:ℤ) ≤ S)
     (hfloor : (2:ℝ)^(1 - (f.exponentBias : ℤ)) = floor)
     (hq : ∀ i < 128, Numerics.Operand f (q i)) (hk : ∀ i < 128, Numerics.Operand f (k i))
-    (hw : Numerics.chain (Numerics.dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
+    (hw : Numerics.chain (Numerics.dot ⟨.tc,f,f,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       q k 0 8 = some w) :
     let Q := fun i => val f (q i)
     let K := fun i => val f (k i)
     (∑ i ∈ range 128, charge (Q i) floor * charge (K i) floor) ≤ S →
     |val f32 w| ≤ S ∧ |val f32 w - ∑ i ∈ range 128, Q i * K i| ≤ 80/2^24 * S := by
   intro Q K hA
-  have hzero : val f32 0 = 0 := abs_nonpos_iff.mp (by simpa [val] using Numerics.dot_zero.2)
+  have hzero : val f32 0 = 0 := Numerics.dot_zero.2
   have hs : |val f32 0| + ∑ i ∈ range (16*8), |Q i * K i| ≤ S := by
     rw [hzero,abs_zero,zero_add]
     exact (abs_products Q K floor).trans hA
@@ -78,14 +78,14 @@ theorem score_error {f : Fmt} {q k : Nat → Nat} {S floor : ℝ}
         (fun _ _ => mul_nonneg (charge_nonneg _) (charge_nonneg _)) (Finset.mem_range.mpr hi)).trans hA
     simpa [Numerics.place,hfloor,charge,hQ,hK] using hm
   obtain ⟨r,hr,_,_,hsize,he⟩ := Numerics.chain_error (U:=fun _ => 0) (R:=0) (j:=8) (c:=0)
-    hf hm hq hk ⟨Numerics.dot_zero.1,by change |val f32 0| ≤ _; rw [hzero,abs_zero]; positivity⟩
+    hf (hm.imp_left (by rintro rfl; decide)) hq hk ⟨Numerics.dot_zero.1,by change |val f32 0| ≤ _; rw [hzero,abs_zero]; positivity⟩
     (by decide) hs le_rfl (fun _ _ => le_rfl) hp
   have : r = w := Option.some.inj (hr.symm.trans hw)
   subst r
   refine ⟨hsize.trans hs,?_⟩
   change |val f32 w - (val f32 0 + ∑ i ∈ range 128, Q i * K i)| ≤ _ at he
   simpa only [hzero,zero_add,Finset.sum_const_zero,mul_zero,add_zero,Nat.cast_ofNat,
-    show (10:ℝ)*8 = 80 by norm_num] using he
+    show ((16:ℝ)+4)*8/2^25 = 80/2^24 by norm_num] using he
 
 theorem scale_error {c w S s κ : ℝ} (hc : 0 ≤ c) (hκ : c*S ≤ κ)
     (hw : |w| ≤ S ∧ |w-s| ≤ 80/2^24*S) :

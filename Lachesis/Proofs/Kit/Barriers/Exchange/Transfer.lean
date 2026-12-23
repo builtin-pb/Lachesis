@@ -8,30 +8,12 @@ import Proofs.Kit.Round
 
 Follow *actual* arrivals, even when the publishing instruction is
 optional or its effect is asynchronous. A payload starts at its point
-(below), which may be a completion, and an issue edge can occur only at
-the target end. Relaying a payload requires an ordinary path between them.
+(below), which may be a completion. Relaying a payload requires a path every operation takes between them (`BasePath`).
 -/
 
 namespace Lachesis.Exec
 
-variable {I : Ids} {E W A : Type} {G : Exec I E} {x a b y : E}
-
-/-- A target can be ordinary or a path's last step from what it reaches (`EndEdge`), an effect of the issue reached
-among them. -/
-def Incoming (G : Exec I E) (b y : E) : Prop :=
-  ∃ i, Relation.ReflGen G.BasePath b i ∧ Relation.ReflGen G.EndEdge i y
-
-/-- An access carried to `s`, then on an ordinary path to `b`, reaches what `b` enters. -/
-theorem Incoming.reach {s : E} (hx : Relation.ReflGen G.CarriedBy x s) (hs : Relation.ReflGen G.BasePath s b)
-    (e : G.Incoming b y) : G.BaseCause x y := by
-  obtain ⟨i,hi,hy⟩ := e
-  refine ⟨s,i,hx,hy,?_⟩
-  cases hs with
-  | refl => exact hi
-  | single e =>
-    cases hi with
-    | refl => exact .single e
-    | single f => exact .single (e.trans f)
+variable {I : Ids} [I.One] {E W A : Type} {G : Exec I E} {x a b y : E}
 
 namespace Protocol.Plan
 
@@ -44,7 +26,7 @@ def Publishes (P : Plan W E) (G : Exec I E) (w : W) (m : Nat) (payload : E → P
   ∃ k, k < (P.mode w).slots ∧ ∀ a, P.arr w m k a → ∃ x, payload x ∧ Relation.ReflGen G.BasePath x a
 
 def Enters (P : Plan W E) (G : Exec I E) (w : W) (n : Nat) (y : E) : Prop :=
-  ∃ b, P.wait w n b ∧ G.Incoming b y
+  ∃ b, P.wait w n b ∧ Relation.ReflGen G.BasePath b y
 
 variable (R : P.Rules G) (h : G.Admitted)
 include R h
@@ -70,10 +52,10 @@ theorem Publishes.relay (p : P.Publishes G w m payload) (lt : m < n)
   exact ⟨x,hx,.single (out.trans step)⟩
 
 theorem Publishes.deliver (p : P.Publishes G w m payload) (target : P.Enters G w n y) (lt : m < n) :
-    ∃ x, payload x ∧ G.Incoming x y := by
-  obtain ⟨b,hb,i,hi,hy⟩ := target
+    ∃ x, payload x ∧ G.BasePath x y := by
+  obtain ⟨b,hb,hi⟩ := target
   obtain ⟨x,hx,out⟩ := p.receive R h hb lt
-  refine ⟨x,hx,i,.single ?_,hy⟩
+  refine ⟨x,hx,?_⟩
   cases hi with
   | refl => exact out
   | single e => exact out.trans e
@@ -81,7 +63,7 @@ theorem Publishes.deliver (p : P.Publishes G w m payload) (target : P.Enters G w
 theorem Publishes.order (p : P.Publishes G w m (· = x)) (target : P.Enters G w n y) (lt : m < n) :
     G.BaseCause x y := by
   obtain ⟨_,rfl,ordered⟩ := p.deliver R h target lt
-  exact Incoming.reach .refl .refl ordered
+  exact ordered.reach
 
 end Protocol.Plan
 
@@ -101,7 +83,7 @@ theorem publish (C : Stamp.Checked mode T) (hp : p ∈ T) (hk : p.covers k)
   subst z
   exact source a ha
 
-theorem enter (hq : q ∈ T) (hw : q.waits) (hb : f.wait q b) (path : G.Incoming b y) :
+theorem enter (hq : q ∈ T) (hw : q.waits) (hb : f.wait q b) (path : Relation.ReflGen G.BasePath b y) :
     (f.plan mode T).Enters G q.word q.phase y := ⟨b,⟨q,hq,rfl,rfl,hw,hb⟩,path⟩
 
 end Protocol.Layout
@@ -118,27 +100,24 @@ point travels with a publication through subsequent handoffs.
 
 namespace Lachesis.Exec
 
-variable {I : Ids} {E W : Type} {G : Exec I E} {x s y : E} {T : E → Prop}
+variable {I : Ids} [I.One] {E W : Type} {G : Exec I E} {x s y : E} {T : E → Prop}
 
-/-- What reaching any intended recipient from the chosen event on an ordinary path (`Incoming`) proves. -/
+/-- What reaching any intended recipient from the chosen event on a path every operation takes proves. -/
 def Forwards (G : Exec I E) (T : E → Prop) (x s : E) : Prop :=
-  ∀ {y}, T y → x ≠ y → G.Incoming s y → G.Cause x y
+  ∀ {y}, T y → x ≠ y → G.BasePath s y → G.Cause x y
 
 theorem Forwards.direct (same : ∀ {y}, T y →
     G.proxy x = G.proxy y ∧ (G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y)) :
     G.Forwards T x x :=
-  fun hy ne hc => .inl ⟨ne,.inl ⟨Incoming.reach .refl .refl hc,same hy⟩⟩
+  fun hy ne hc => .inl (hc.reach.one_proxy ne (same hy).1 (same hy).2)
 
-theorem Forwards.cross (crossing : ∀ {y}, T y → G.Cross s x y)
-    (same : ∀ {y}, T y → G.proxy x = G.proxy y → G.proxy x = .generic ∨ G.ctaOf x = G.ctaOf y) :
+/-- `x` reaches `s`; each recipient is in `x`'s proxy and CTA, or the two sides cross at `s` (`ProxyPreserved.cross`). -/
+theorem Forwards.cross (reach : G.BaseCause x s)
+    (via : ∀ {y}, T y → G.proxy x = G.proxy y ∧ G.ctaOf x = G.ctaOf y ∨
+      G.Surfaces x s ∧ (G.proxy y = .generic ∨ G.ProxyFence s s y)) :
     G.Forwards T x s := by
   intro y hy ne after
-  refine .inl ⟨ne,?_⟩
-  by_cases eq : G.proxy x = G.proxy y
-  · obtain ⟨u,hx,hu⟩ := (crossing hy).start
-    exact .inl ⟨Incoming.reach hx hu after,eq,same hy eq⟩
-  obtain ⟨i,hi,he⟩ := after
-  exact .inr ((crossing hy).fenced eq hi he)
+  exact .inl ((via hy).elim (fun same => ⟨ne,.inl ⟨reach.path after,same.1,same.2,by simp⟩⟩) fun ⟨hx,hy⟩ => .cross ne reach hx hy after)
 
 namespace Protocol.Plan
 
@@ -163,7 +142,7 @@ of the generation read, even for a transfer split over several writes.
 
 namespace Lachesis.Exec.Protocol.Plan
 
-variable {I : Ids} {E W : Type} {G : Exec I E} {P : Plan W E}
+variable {I : Ids} [I.One] {E W : Type} {G : Exec I E} {P : Plan W E}
   {full empty : W} {T : E → Prop} {l : I.Loc} {age : E → Nat}
 
 /-- Per-location evidence. A full or empty word may also serve other
@@ -230,7 +209,7 @@ byte among that instruction's writes of this generation too.
 
 namespace Lachesis.Exec.Protocol.Plan.Exchange
 
-variable {I : Ids} {E W : Type} {G : Exec I E} {P : Plan W E}
+variable {I : Ids} [I.One] {E W : Type} {G : Exec I E} {P : Plan W E}
   {full empty : W} {T : E → Prop} {l : I.Loc} {age : E → Nat}
   (F : P.Exchange G full empty l T age) (R : P.Rules G) (h : G.Admitted)
 
@@ -272,7 +251,7 @@ on this return path when leaving ordinary shared accesses.
 
 namespace Lachesis.Exec.Protocol.Plan
 
-variable {I : Ids} {E W : Type}
+variable {I : Ids} [I.One] {E W : Type}
 
 structure Bulk (P : Plan W E) (G : Exec I E) (full empty : W) (k : Nat) (l : I.Loc)
     (T : E → Prop) (age : E → Nat) : Prop where
@@ -282,14 +261,15 @@ structure Bulk (P : Plan W E) (G : Exec I E) (full empty : W) (k : Nat) (l : I.L
     G.Writes x → G.Writes y → age x = age y → x = y
   source : ∀ {n a}, P.arr full n k a → ∃ x, T x ∧ G.In x l ∧ G.Writes x ∧ age x = n
   produce : ∀ {x}, T x → G.In x l → G.Writes x →
-    ∃ i, G.IssueEdge i x ∧ G.IsBulk x ∧ G.tcgen05 i = false ∧
+    ∃ i, G.IssueEdge i x ∧ (G.proxy x = .async ∧ G.IsBulk x) ∧ G.tcgen05 i = false ∧
       (∀ a, P.arr full (age x) k a → G.issueOf a = some i) ∧
       (0 < age x → (∃ q, P.wait full (age x) q ∧ G.po q i) ∧
         ∃ q, P.wait empty (age x) q ∧ G.po q i)
   consume : ∀ {y}, T y → G.In y l → G.Reads y →
     (∃ q, P.wait full (age y+1) q ∧ G.po q y) ∧
     ∃ j, j < (P.mode empty).slots ∧ ∀ a, P.arr empty (age y) j a →
-      ∃ f, G.ProxyCovers f y ∧ G.po y f ∧ G.po f a
+      ∃ f, G.tcgen05 f = false ∧ G.Surfaces y f ∧
+        (∀ {x}, T x → G.proxy x = .generic ∨ G.ProxyFence f f x) ∧ G.po y f ∧ G.po f a
 
 namespace Bulk
 
@@ -307,11 +287,15 @@ include F R
 /-- A bulk write's completion forwards it to every recipient that reads no map (`nomap`). -/
 theorem forward (nomap : ∀ {e}, T e → G.proxy e ≠ .tensormap) (tx : T x) (hit : G.In x l) (wr : G.Writes x)
     (arr : P.arr full (age x) k a) : G.Forwards T x a := by
-  obtain ⟨i,⟨body,issued⟩,bulk,_,link,_⟩ := F.produce tx hit wr
+  obtain ⟨i,⟨body,issued⟩,⟨asy,bulk⟩,_,link,_⟩ := F.produce tx hit wr
   have ha := ((R.update arr).modifies (Mode.upd_obj ..)).obj
+  have comp : G.CompletedBy x a := ⟨body,.inl ⟨⟨i,issued,link _ arr⟩,ha⟩⟩
   intro y ty ne path
-  exact Forwards.cross (T := T) (fun tz => .of wr.proxy_ne (nomap tz) (.inr ⟨bulk,body,.inl ⟨⟨i,issued,link _ arr⟩,ha⟩⟩))
-    (fun tz _ => .inr (F.localCTA tx tz)) ty ne path
+  refine Forwards.cross (T := T) comp.reach (fun {z} tz => ?_) ty ne path
+  cases hz : G.proxy z with
+  | generic => exact .inr ⟨.inr (.inr (.inr ⟨asy,bulk,comp,fun _ _ _ _ e => by simp [Exec.obj,Exec.acc?,e] at ha⟩)),.inl rfl⟩
+  | async => exact .inl ⟨asy,F.localCTA tx tz⟩
+  | tensormap => exact (nomap tz hz).elim
 
 include h
 
@@ -319,7 +303,7 @@ omit F in
 private theorem earlier {i : E} (plain : G.tcgen05 i = false) (edge : G.IssueEdge i x)
     (prior : ∃ q, P.wait w n q ∧ G.po q i) : P.Enters G w n x := by
   obtain ⟨q,hw,po⟩ := prior
-  exact ⟨q,hw,i,.single (enter R h hw po plain),.single (.inl edge)⟩
+  exact ⟨q,hw,.single ((enter R h hw po plain).trans edge.base)⟩
 
 theorem exchange (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e) (nomap : ∀ {e}, T e → G.proxy e ≠ .tensormap) :
     P.Exchange G full empty l T age := by
@@ -331,14 +315,11 @@ theorem exchange (plain : ∀ {e}, T e → G.Reads e → ¬G.Writes e) (nomap : 
   · intro e ty hit rd
     obtain ⟨⟨q,wait,po⟩,j,hj,ret⟩ := F.consume ty hit rd
     have normal := tcgen05_read rd (plain ty rd)
-    refine ⟨⟨q,wait,e,.single (enter R h wait po normal),.refl⟩,
+    refine ⟨⟨q,wait,.single (enter R h wait po normal)⟩,
       ⟨j,hj,?_⟩,⟨k,F.slot,?_⟩⟩
     · intro a arr
-      obtain ⟨f,covers,load,back⟩ := ret a arr
-      have pf : G.tcgen05 f = false := by
-        rcases covers with ⟨_,_,_,_,ev,_⟩ | ⟨-,⟨_,_,_,ev⟩,-⟩ <;> simp [tcgen05,ev]
-      exact ⟨f,Forwards.cross (fun tx => .of (nomap ty) (nomap tx) (.inl ⟨covers,(path_plain load (.inl normal) pf).reach⟩))
-        (fun tx _ => .inr (F.localCTA ty tx)),
+      obtain ⟨f,pf,leaves,fence,load,back⟩ := ret a arr
+      exact ⟨f,Forwards.cross (path_plain load (.inl normal) pf).reach (fun tx => .inr ⟨leaves,fence tx⟩),
         .single (path_plain back (.inl pf) (R.arr_plain arr))⟩
     intro a arr
     obtain ⟨x,tx,xl,wr,eq⟩ := F.source arr

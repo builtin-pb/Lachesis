@@ -1,0 +1,34 @@
+name Cluster 0's shared store goes by GPU-scope fences to cluster 1, by a cluster release and a restricted acquire to that cluster's other CTA, and by GPU-scope fences back to its own CTA, whose other warp overwrites it: the store lies outside the restricted acquire's .shared::cluster, so the overwrite races it
+records PTX S:27052-27054
+status PTX
+note Bad (PTX): the effect of fence.acquire.sync_restrict::shared::cluster "only applies to operations performed on objects in .shared::cluster state space" (S:27052-27054), its own cluster's, so the hand-off inside cluster 1 orders no store of cluster 0's shared memory before the overwrite (S:7116-7119). Twin, one cluster further, of restricted-release-relay-of-other-cta-store-races.
+expect bad [race]
+grid 4
+cluster 2
+block 64
+decl .global .u32 f;
+decl .global .u32 g;
+decl .global .u32 h;
+local .shared .u32 x;
+thread 0 0
+  st.shared.u32 [x], 1;
+  st.release.gpu.global.u32 [f], 1;
+thread 0 32
+  L:
+  ld.acquire.gpu.global.u32 %r0, [h];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  st.shared.u32 [x], 2;
+thread 2 0
+  M:
+  ld.acquire.gpu.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra M;
+  st.release.cluster.global.u32 [g], 1;
+thread 3 0
+  N:
+  ld.relaxed.cluster.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra N;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  st.release.gpu.global.u32 [h], 1;

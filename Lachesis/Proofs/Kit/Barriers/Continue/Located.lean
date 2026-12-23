@@ -74,7 +74,7 @@ theorem locate (h : Footprints.Holds x d ℓ) (test : check x ℓ.arch u) (plain
     split_ifs with yes
     · exact left ok yes
     exact operand h ((Bool.or_eq_true_iff.mp a).resolve_left yes)
-  refine ⟨_,_,ok,arith,mmaReads_at ?_ plain ha hb hd ne,hd,ne⟩
+  refine ⟨_,_,ok,arith,mmaReads_at ?_ plain (Mma.unscaled ok plain) ha hb hd ne,hd,ne⟩
   exact KLaunch.window_one h.1 _ _ _
 
 end Lachesis.Flow.Barriers.Products

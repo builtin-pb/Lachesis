@@ -1,0 +1,24 @@
+name A wait on the upper half of a word by relaxed loads does not order the load after it
+records PTX S:26343-26353
+status PTX S:6983-6985, S:7172-7202 (a volatile read is relaxed: it heads an acquire pattern only with an acquire after it)
+note The twin of poll-upper-half-clean whose poll does not acquire.
+expect bad [race]
+grid 2
+decl .global .u64 word;
+decl .global .u32 x;
+decl .global .u32 out;
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.gpu.global.u64 [word], 4294967301;
+thread 1 0
+  L:
+  ld.volatile.global.b64 %rd2, [word];
+  and.b64 %rd3, %rd2, -4294967296;
+  setp.ne.b64 %p1, %rd3, 4294967296;
+  cvt.u32.u64 %r1, %rd2;
+  @%p1 bra L;
+  setp.ne.u32 %p2, %r1, 5;
+  @%p2 trap;
+  ld.global.u32 %r2, [x];
+  st.global.u32 [out], %r2;
+final out = 0

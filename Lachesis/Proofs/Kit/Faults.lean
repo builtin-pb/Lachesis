@@ -29,13 +29,13 @@ open Exec
 
 namespace Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E} [DecidableEq E]
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} [DecidableEq E]
 
 /-- **No race, from a table of orders**: where each write `a` and each other access `b` of a byte `a` touches, not of
 `a`'s unit, are atomic or ordered by causality either way, no two accesses race (S:7116–7119). -/
 theorem no_race_of (ht : ∀ a b l, a ≠ b → G.Writes a → G.IsMemOp b → ¬G.IsInit a → ¬G.IsInit b → G.In a l → G.In b l →
     ¬G.SameUnit a b → G.AtomicWith a b ∨ G.Cause a b ∨ G.Cause b a) : ¬G.Race := by
-  rintro ⟨l, a, b, hw, hmb, hia, hib, hla, hlb, hsu, hat, hc1, hc2⟩
+  rintro ⟨l, a, b, hw, hmb, hia, hib, hla, hlb, hsu, hat, hc1, hc2, -⟩
   rcases ht a b l (ne_of_conflict hia hsu hat) hw hmb hia hib hla hlb hsu with h | h | h
   exacts [hat h, hc1 h, hc2 h]
 
@@ -74,13 +74,14 @@ end Exec
 
 /-- **An mbarrier step leaves a state**: the next one, or where undefined the state it read (`Exec.wv`). -/
 theorem Upd.mbStep_getD (a : Nat) (b : Int) (s : MbState) : ∃ s', (Upd.mbStep a b (.mbar s)).getD (.mbar s) = .mbar s' := by
-  by_cases hc : a ≤ s.pending ∧ MbState.txOk b = true ∧ MbState.txOk (s.tx + b) = true ∧ (s.tx ≤ 0 ∨ 0 ≤ s.tx + b)
+  by_cases hc : a ≤ s.pending ∧ MbState.txOk b = true ∧ MbState.txOk (s.tx + b) = true ∧
+    (s.tx ≤ 0 ∨ 0 ≤ s.tx + b ∨ a < s.pending)
   · exact ⟨_, by simp only [Upd.mbStep, hc, and_self, ↓reduceIte, Option.getD_some]; rfl⟩
   · exact ⟨s, by simp only [Upd.mbStep, hc, ite_false, Option.getD_none]⟩
 
 namespace Copy
 
-variable {I : Ids} {E : Type} {G : Exec I E} [DecidableEq E] {A : Finset E} {i0 : E} {t0 : I.Th} {r0 : I.Rec}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} [DecidableEq E] {A : Finset E} {i0 : E} {t0 : I.Th} {r0 : I.Rec}
   {k0 : Nat} {fp0 : List I.Loc} {c : MbCount} {da : E → Nat} {dt : E → Int}
 
 /-- The step of an update `w` on the state the updates `S` leave: defined (`hok`), and completing the phase only where
@@ -91,7 +92,7 @@ theorem tx_step_eq (hok : ∀ S ⊆ A, S.sum da ≤ c.1 ∧ MbState.txOk (S.sum 
     ((MbState.step (da w) (dt w) ⟨c.1, 0, c.1 - S.sum da, S.sum dt⟩).phase ≠ 0 →
       (insert w S).sum da = c.1 ∧ (insert w S).sum dt = 0) := by
   obtain ⟨h1, h2, h3⟩ := hok _ (Finset.insert_subset hwA hS)
-  have hx := LemSync.no_cross hwS h3
+  have hx := (LemSync.no_cross hwS h3).imp_right (Or.inl (b := da w < c.1 - S.sum da))
   have e1 : (insert w S).sum da = da w + S.sum da := Finset.sum_insert hwS
   have e2 : (insert w S).sum dt = dt w + S.sum dt := Finset.sum_insert hwS
   rw [e1] at h1

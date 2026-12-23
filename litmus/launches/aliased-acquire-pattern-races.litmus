@@ -1,0 +1,22 @@
+name A reader sees a flag set at one address by a relaxed poll and then loads it, acquiring, at another; the data behind the flag races
+records T1740, PTX S:7051-7053, S:7180-7184, S:7116-7119
+status PTX
+note The two loads are no acquire pattern on one location (S:7180), as two addresses are two proxies, and the acquiring load may still miss the release. T1740 saw a thread's two relaxed .sys loads at two addresses go new, then old; this acquiring pair was not run.
+expect bad [race]
+grid 2
+decl .global .u32 d;
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+launch 0
+thread 0 0
+  st.global.u32 [d], 1;
+  st.release.sys.global.u32 [x], 1;
+launch 0
+thread 1 0
+  LP:
+  ld.relaxed.sys.global.u32 %r0, [y];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.acquire.sys.global.u32 %r1, [x];
+  ld.global.u32 %r2, [d];

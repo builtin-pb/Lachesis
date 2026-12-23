@@ -9,7 +9,7 @@ open Lachesis.Front Lachesis.Flow
 variable {e : Env Nat Loc} {v v' : State} {r : StepOut Loc} {eff : Effect}
 
 def Plain (e : Env Nat Loc) (v : State) : Tag → StepOut Loc → Prop
-  | .tcWait b, r => ∃ mt, r = ⟨syncEvs e v 0 false mt ++ [[.asyncWait (if b then .tcSt else .tcLd)]], []⟩
+  | .tcWait b, r => ∃ mt, r = ⟨syncEvs e v 0 false mt ++ [[.asyncWait (.tc b)]], []⟩
   | .fence f, r => r = ⟨[[.fence f]], []⟩
   | .groupCommit b, r => r = ⟨[[.commitGroup b]],[]⟩
   | .asyncWait a, r => r = ⟨[[.asyncWait a]],[]⟩

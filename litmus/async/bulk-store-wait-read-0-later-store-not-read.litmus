@@ -1,9 +1,10 @@
 name After cp.async.bulk.wait_group.read 0 the thread's later independent store never reaches the bulk store's source read
 records T358; hardware/index/async-transfers.md:7; S:23095-23100; hardware/ledger/orders-async.md ac7 ac8
-status HW0 cal., delay? · B (T358); model's .read proxy crossing in Exec.Cross (Lachesis/Model/Model.lean:810, SURFACE.md Open questions item 9; PTX requires fence.proxy.async.shared::cta after wait_group.read before a generic overwrite, S:20644-20647, S:20837-20843, S:23095-23100)
+status HW0 cal., delay? · B (T358); PTX requires fence.proxy.async.shared::cta after wait_group.read before a generic overwrite (S:20644-20647, S:20837-20843, S:23095-23100)
 note T358: a thread bulk-stores its shared tile (1s) to global, waits cp.async.bulk.wait_group.read 0, then makes an independent generic store of 2s to the tile (st.shared::cluster.v4.u32 in the record) with no fence.proxy.async.shared::cta between. 16 bytes. Outcome: the stored copy holds the later 2.
-note PTX's implicit generic-async proxy fence is stated for full completion of cp{.reduce}.async.bulk (S:20841-20843), while wait_group.read establishes only that the source reads have completed (S:23095-23100) and the central kernels follow it with fence.proxy.async.shared::cta (K:fa4-1cta:269-273, K:c70-blackwell-gemm:3156-3159). Forbidden here rests on T358 (HW0 cal., delay? · B) and the model's .read proxy crossing in Exec.Cross (Lachesis/Model/Model.lean:810, SURFACE.md Open questions item 9).
-expect forbidden
+note PTX's implicit generic-async proxy fence is stated for full completion of cp{.reduce}.async.bulk (S:20841-20843), while wait_group.read establishes only that the source reads have completed (S:23095-23100), and the central kernels follow it with fence.proxy.async.shared::cta (K:fa4-1cta:269-273, K:c70-blackwell-gemm:3156-3159). So the copy's read and the overwrite race, and no order forbids the outcome, which T358 never saw: unseen, no longer forbidden, since the order was D-RDF's, dropped (approved to the .read completion making nothing visible, and December 21, "makes sense" to adding the fence and dropping D-RDF, by which the model crossed there).
+expect unseen
+program bad [race]
 grid 2
 cluster 2
 decl .global .align 16 .b8 out[16];

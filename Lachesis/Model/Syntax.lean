@@ -2,6 +2,8 @@ import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.DeriveFintype
 import Mathlib.Data.Fintype.Sum
 import Model.Numerics
+import Model.Alu
+import Model.Tmap
 
 /-!
 # Instructions and the thread state
@@ -15,8 +17,7 @@ was developed against.
   (`Space`), the window an address lies in (`Win`), what an asynchronous instruction starts (`AsyncOp`), and the
   operand an asynchronous read names (`AsyncOperand`).
 * **Instructions** (`Instr`) are decoded and typed once, by the front end (`Front/Decode.lean`). A recognized loop is
-  a single instruction: a polling loop's exit test is one `setp` (`Cond.cmp`), and a retry loop's register-only lines
-  are a `LoopBody`.
+  a single instruction, its register-only lines after the poll a `LoopBody`.
 * **The launch** (`Env`) fixes each thread's code and the locations it uses. It maps an address operand's value to a
   byte of a state space's window (`Env.locate`); a `.shared` address carries its CTA's rank (T941). An access of `k`
   bytes reaches the `k` bytes from its address, in significance order (`Env.bytes`, S:6819–6824), and a vector access
@@ -49,8 +50,13 @@ joins the Fence-SC order (S:7261–7262, S:27041–27044). -/
 inductive FOrd | acquire | release | acqRel | sc
   deriving DecidableEq, Repr, Hashable
 
-/-- PTX's scopes on one GPU (S:7010–7043). The model covers one device, so `.sys` is read as `.gpu`. -/
-inductive Scope | cta | cluster | gpu
+/-- PTX's scopes (S:7010–7043): the threads of one CTA, of one cluster, of every launch on one device ("other kernel
+grids invoked by the host program on the same compute device" included), and of every launch on every device
+(`HostProgram`), "all kernel grids invoked by the host program on all compute devices" (S:7038–7040). A reading: where
+several host processes map one memory, as the ranks of a multi-GPU job do, `.sys` holds the launches of all of them, and
+a program is all those launches. The host program's own threads, which `.sys` names too, are no threads of a program:
+the host accesses none of its memory while it runs (`SURFACE.md`, Premises). -/
+inductive Scope | cta | cluster | gpu | sys
   deriving DecidableEq, Repr, Inhabited
 
 /-- A strong read's order (S:6929–6958): `.relaxed` or `.acquire`. -/
@@ -98,15 +104,17 @@ inductive Restrict | mbarInit | sharedCta (proxy : Bool) | sharedCluster (proxy 
   deriving DecidableEq, Repr
 
 /-- A fence (S:26981–27106, S:41255–41265): a thread fence; a restricted fence (`Restrict`); a bi-directional proxy
-fence of a window (S:27085–27102); `tcgen05`'s before- and after-thread-sync fences; or the uni-directional proxy fences
-from the generic proxy to the tensormap proxy (S:27013, S:27081–27083, S:27104–27106): a release of every prior access
-(`fence.proxy.tensormap::generic.release`, `none`) or of the prior accesses to the map at `a` (`tensormap.cp_fenceproxy`'s,
-`some a`, where PTX names its copy, S:30272–30273: D-CFP), and `.acquire [a], 128`, of the map at generic address `a`
-(`Instr.tmapAcquire`), which `Exec.Cross` pairs. -/
+fence of a window (S:27085–27102), or `fence.proxy.alias`, between the addresses of one location (S:27098–27099);
+`tcgen05`'s before- and after-thread-sync fences; or the uni-directional proxy fences from the generic proxy to the
+tensormap proxy (S:27013, S:27081–27083, S:27104–27106): a release of every prior access
+(`fence.proxy.tensormap::generic.release`, `none`) or of the prior accesses to the map at `a`
+(`tensormap.cp_fenceproxy`'s, `some a`, where PTX names its copy, S:30272–30273: D-CFP), and `.acquire [a], 128`, of the
+map at generic address `a` (`Instr.tmapAcquire`), which `Exec.ProxyFence` pairs. -/
 inductive Fence
   | thread (o : FOrd) (s : Scope)
   | restricted (c : Restrict)
   | proxy (w : Win)
+  | aliased
   | tcBefore
   | tcAfter
   | tmapRelease (a : Option Nat)
@@ -124,15 +132,13 @@ A `try_cancel`'s response is written by "the asynchronous copy operations" with 
 on an mbarrier as they do (S:30354–30363). The response travels with the issue, where `Prog.Cancels` reads it.
 
 An MMA's issue carries what PTX's pipelined pairs compare (S:41163–41197): the Tensor Memory address `d` and the shape
-`(M, N)` of its accumulator D (S:38673–38675; "same accumulator address and shape", S:41177–41181), and the Tensor
-Memory addresses `as` of its A and metadata reads ("same address", S:41183; `Mma.feeds`): A's when A lies there, and a
-block-scaled MMA's scale_A and scale_B, which PTX calls the scale matrices' metadata (S:34215–34216). K is not part of
-an accumulator's shape: on the B300, MMAs of K16 and K32 at one address and N kept issue order (T942). A `tcgen05.cp`'s issue carries its Tensor Memory
-address, which its pair compares ("same N and address", S:41183), or none for `.4x256b`, whose pair has no address
-premise ("same N", S:41185). -/
+`(M, N)` of its accumulator D (S:38673–38675; "same accumulator address and shape", S:41177–41181). K is not part of
+an accumulator's shape: on the B300, MMAs of K16 and K32 at one address and N kept issue order (T942). A `tcgen05.cp`'s
+issue carries whether its pair asks a common address ("same N and address", S:41183): all but `.4x256b`'s do ("same
+N", S:41185; `Exec.Pipe`). -/
 inductive AsyncOp | bulkMb | bulkGroup | tryCancel (r : Nat) | cpAsync | cpArrive
-  | mma (d : Nat) (shape : Nat × Nat) (as : List Nat)
-  | tcCp (d : Option Nat)
+  | mma (d : Nat) (shape : Nat × Nat)
+  | tcCp (addr : Bool)
   | tcLd | tcSt | commit | elem
   deriving DecidableEq, Repr, Inhabited
 
@@ -161,12 +167,13 @@ inductive AsyncOperand | src | tmem | acc | map (a : Nat) (ok : Bool)
 
 /-- A completion wait (S:21031–21035, S:23078–23099, S:42137–42141): `cp.async.wait_group n` (`group false n`),
 `cp.async.bulk.wait_group n` (`group true n`), `cp.async.bulk.wait_group.read n`, `tcgen05.wait::ld` or
-`tcgen05.wait::st`. -/
+`tcgen05.wait::st`; or the start of a launch that begins once its prerequisites complete (S:7284–7300;
+`Front.startAfter`, `Exec.AfterGrid`), which no line of a kernel is. -/
 inductive AsyncWait
   | group (bulk : Bool) (n : Nat)
   | groupRead (n : Nat)
-  | tcLd
-  | tcSt
+  | tc (store : Bool)
+  | start
   deriving DecidableEq, Repr
 
 /-- The data-movement shapes of `tcgen05.ld` and `tcgen05.st` (S:39356–39375, S:39383–39484): `.32x32b`, 32 lanes of
@@ -279,340 +286,10 @@ inductive Src (R : Type)
   | disp (r : R) (w : Nat) (k : Int)
   deriving DecidableEq, Repr
 
-/-- `x`'s low `w` bits read as a signed (two's complement) integer. -/
-def toInt (w x : Nat) : Int := if x % 2 ^ w < 2 ^ (w - 1) then (x % 2 ^ w : Nat) else (x % 2 ^ w : Nat) - 2 ^ w
-
-/-- `x` as a `w`-bit pattern. -/
-def ofInt (w : Nat) (x : Int) : Nat := (x % 2 ^ w).toNat
-
-/-- A comparison of `setp` (S:15697–15784). The unsigned `lo`, `ls`, `hi` and `hs` are `lt`, `le`, `gt` and `ge`
-(S:7773–7779). -/
-inductive Cmp
-  | eq | ne | lt | le | gt | ge
-  deriving DecidableEq, Repr
-
-/-- The comparison on two integers. -/
-def Cmp.test : Cmp → Int → Int → Bool
-  | .eq, x, y => x == y
-  | .ne, x, y => x != y
-  | .lt, x, y => decide (x < y)
-  | .le, x, y => decide (x ≤ y)
-  | .gt, x, y => decide (y < x)
-  | .ge, x, y => decide (y ≤ x)
-
-/-- `setp.c` on `w`-bit values, signed when `sg`. -/
-def Cmp.on (c : Cmp) (w : Nat) (sg : Bool) (x y : Nat) : Bool :=
-  if sg then c.test (toInt w x) (toInt w y) else c.test (x % 2 ^ w : Nat) (y % 2 ^ w : Nat)
-
-/-- The `2w` bits `hi:lo`, with `lo` the low `w`: `mov`'s packing (S:17082–17166), `prmt`'s `b:a`, and
-`ldmatrix`'s register pair (S:34886–34893). -/
-def cat (w hi lo : Nat) : Nat := lo % 2 ^ w + 2 ^ w * (hi % 2 ^ w)
-
-/-- The most significant one bit among `x`'s low `w` bits, if any: `bfind`'s and `clz`'s scan (S:10291–10360). -/
-def msb? (w x : Nat) : Option Nat := (List.range w).reverse.find? x.testBit
-
-/-- The `w`-bit number whose bit `i` is `f i`. -/
-def ofBits (w : Nat) (f : Nat → Bool) : Nat := (List.range w).foldl (fun acc i => if f i then acc + 2 ^ i else acc) 0
-
-/-- Bits `lo … lo + w − 1` of `x`. -/
-def bits (x lo w : Nat) : Nat := x / 2 ^ lo % 2 ^ w
-
-/-- A floating-point conversion's source (S:19615–19661): an element of format `f`, an integer of `w` bits, signed
-when `sg`, or a scale factor's byte of format `s` (`cvt.rn.bf16x2.ue8m0x2`, S:19657, S:19787–19791). -/
-inductive CvtSrc
-  | flt (f : Float.Fmt)
-  | int (w : Nat) (sg : Bool)
-  | scale (s : Float.Scale)
-  deriving DecidableEq, Repr
-
-/-- The width in bits of one source element: a scale factor's code is a byte (S:3489–3494). -/
-def CvtSrc.bits : CvtSrc → Nat
-  | .flt f => f.bits
-  | .int w _ => w
-  | .scale _ => 8
-
-/-- Whether `cvt`'s `.ftz` flushes an element of format `f`: it "applies only to single precision (.f32) inputs and
-results" (S:20085–20090). -/
-def cvtFtz (ftz : Bool) (f : Float.Fmt) : Bool := ftz && decide (f = Float.f32)
-
-/-- A source element `x`, cut to its format's bits (a scale factor's code to its byte, S:3489–3494), as an exact value,
-flushed under `.ftz` (`cvtFtz`). -/
-def CvtSrc.ex (ftz : Bool) : CvtSrc → Nat → Float.Ex
-  | .flt f, x => f.ex (cvtFtz ftz f) x
-  | .int w sg, x => let v : Int := if sg then toInt w x else (x % 2 ^ w : Nat)
-    .num (decide (v < 0)) v.natAbs 1 0
-  | .scale s, x => match s.decode (x % 2 ^ 8) with
-    | some t => .num (decide (t.sig < 0)) t.sig.natAbs 1 (t.exp - t.frac)
-    | none => .nan false
-
-/-- A register computation: the integer, bit and predicate instructions (S:9337–10836, S:15540–15885,
-S:16134–16775), `mov` (S:16997–17166), `prmt` (S:17407–17440), integer `cvt`, and the floating-point instructions
-whose result PTX gives exactly or by rounding (`flt`, `fcvt`, `ue8m0`, `fsetp`; `Model/Float.lean`). Approximate
-floating-point instructions are `Instr.approx` or `Instr.havoc`. A source is cut to the instruction type's `w` bits and
-read as that type, signed when `sg` (S:8661–8667). The result is the type's bits, except for `bfind`, `popc` and `clz`,
-whose result is a `.u32` count. `.pred` is the 1-bit type: `and`, `or`, `xor` and `not` list it among their types
-(S:16162–16321), and these four, with `mov` and `selp` on a predicate, are the operations at `w = 1`. -/
-inductive AluOp
-  /-- `mov` (S:17023–17030). -/
-  | mov
-  /-- `add` and `sub` (S:9393–9564); `mul.lo` and `mad.lo`, the low half of the product, plus `c` for `mad`
-  (S:9565–9641; `d = t<n-1..0>`). -/
-  | add (w : Nat) | sub (w : Nat) | mulLo (w : Nat) | madLo (w : Nat)
-  /-- `mul.hi` and `mul.wide`: the product's high half and the whole product (S:9586–9589). -/
-  | mulHi (w : Nat) (sg : Bool) | mulWide (w : Nat) (sg : Bool)
-  /-- `and`, `or` and `xor` (S:16162–16280); `shl` and `shr` (S:16689–16772). A shift count is an unsigned 32-bit value
-  clamped to `w` (S:16703, S:16711, S:16745, S:16754), and a signed `shr` fills with the sign bit (S:16746). -/
-  | and (w : Nat) | or (w : Nat) | xor (w : Nat) | shl (w : Nat) | shr (w : Nat) (sg : Bool)
-  /-- `min` and `max` (S:10065–10250). -/
-  | min (w : Nat) (sg : Bool) | max (w : Nat) (sg : Bool)
-  /-- `selp`: `d = (c == 1) ? a : b` (S:15785–15807). -/
-  | selp
-  /-- `setp.c`: 1 or 0 (S:15697–15784). -/
-  | setp (c : Cmp) (w : Nat) (sg : Bool)
-  /-- `cvt` between integer types: the source's `sw` bits, sign-extended when `sg`, cut to `dw` bits (S:8661–8667,
-  S:19615–19700). -/
-  | cvt (dw sw : Nat) (sg : Bool)
-  /-- `not`: `d = ~a` (S:16282–16321). -/
-  | not (w : Nat)
-  /-- `neg`: `d = -a` (S:10002–10064). -/
-  | neg (w : Nat)
-  /-- `div` and `rem`: `d = a / b` and `d = a % b` (S:9886–9964). The value for a zero divisor is left open
-  (`AluOp.unspec`).
-
-  Departure from PTX (choice, looser): D-REM. Signed division rounds toward zero. The quotient is `Int.tdiv`'s
-  (`-7 / 2` is -3), and the remainder is the one it leaves, with the dividend's sign (`Int.tmod`: `-7 % 2` is -1). PTX
-  leaves the rounding to the machine: `div`'s text names none (S:9905), and "The behavior for negative numbers is
-  machine-dependent and depends on whether divide rounds towards zero or negative infinity" (S:9947–9948). So a program
-  may rely on a quotient or remainder that another machine would not give. PTX: S:9905, S:9947–9948. Basis: hardware,
-  as compiled. On the B300, A100 and H200, signed `div` and `rem` truncated toward zero in every nonzero-divisor form
-  at 16, 32 and 64 bits (660 of 660 cases, T930; also T360). -/
-  | div (w : Nat) (sg : Bool) | rem (w : Nat) (sg : Bool)
-  /-- `mad.wide`: `d = t + c`, where `t` is the whole product and `c` and `d` are twice as wide (S:9615–9673). -/
-  | madWide (w : Nat) (sg : Bool)
-  /-- `bfe` (S:10486–10552): `len` bits of `a` from `pos`, the remaining bits filled with the field's sign bit. That is
-  `a`'s bit `min(pos+len-1, w-1)` when signed and `len ≠ 0`, and 0 otherwise. The result masks `b` and `c` as
-  S:10527–10528 does (see D-BITFIELD). -/
-  | bfe (w : Nat) (sg : Bool)
-  /-- `bfi` (S:10553–10601): `b` with the `len` bits from `pos` replaced by `a`'s low bits, ending at the most
-  significant bit. The result masks `c` and `d` as S:10581–10582 does (see D-BITFIELD). -/
-  | bfi (w : Nat)
-  /-- `brev`: `a`'s bits reversed, `d[i] = a[w-1-i]` (S:10449–10485). -/
-  | brev (w : Nat)
-  /-- `bfind{.shiftamt}`: the position of `a`'s most significant non-sign bit, that is, its most significant one bit
-  after complementing a negative signed `a`; `0xffffffff` if there is none. With `.shiftamt` (`sh`), the result is that
-  bit's distance from bit `w-1` (S:10333–10386). -/
-  | bfind (w : Nat) (sg sh : Bool)
-  /-- `popc`: the number of one bits among `a`'s `w` bits (S:10251–10275; `d` is a `.u32`). -/
-  | popc (w : Nat)
-  /-- `clz`: the number of zeros among `a`'s `w` bits above its most significant one bit, or `w` if there is none
-  (S:10291–10319; `d` is a `.u32`). -/
-  | clz (w : Nat)
-  /-- `prmt.b32` in its generic form: byte `i` of `d` is selected by `s`, bits `4i`–`4i+3` of `c`. It is byte `s mod 8`
-  of `b:a` (`a` holds bytes 0–3), copied when `s < 8` and with its sign replicated when `s ≥ 8` (S:17407–17440). -/
-  | prmt
-  /-- `lop3.b32`: bit `i` of `d` is bit `4·a[i] + 2·b[i] + c[i]` of the table `immLut` (S:16359–16603: `immLut =
-  F(0xF0, 0xCC, 0xAA)`). -/
-  | lop3
-  /-- `dp4a` and `dp2a` (S:10732–10836): `d = c + Σ Va[i] · Vb[s + i]` over the `n` elements of `a`, its bytes for
-  `dp4a` (`n = 4`) or its 16-bit halves for `dp2a` (`n = 2`), and the bytes of `b` from `s`, 0, or 2 under `dp2a.hi`
-  (`hi`); each element zero- or sign-extended by its operand's type, `.s32` when `sa` or `sb`, and the sum cut to 32
-  bits. -/
-  | dp (n : Nat) (hi sa sb : Bool)
-  /-- `mov` packing two `w`-bit elements: `d = a.x | (a.y << w)` (S:17082–17166). -/
-  | pack (w : Nat)
-  /-- Operation `o` on each of the `k` elements of format `f` in a register, lowest first (S:3537–3588; the semantics
-  blocks' `d[i] = fA[i] + fB[i]`). Each source element is read as an exact value (`Float.Fmt.ex`, flushed under
-  `.ftz`), and the exact result, clamped under `.sat`, is rounded once in mode `m` (`Float.Fmt.round`). The operations
-  are `add`, `sub`, `mul`, `fma`, `div`, `sqrt`, `neg`, `abs`, `min` and `max` (S:11605–12974, S:13557–14414), and
-  `cvt`'s rounding to an integral value (S:20078–20080). -/
-  | flt (o : Float.Arith) (f : Float.Fmt) (k : Nat) (m : Float.Mode) (ftz sat : Bool)
-  /-- `cvt` to floating point (S:19615–20436): each element of `n` sources of `k` elements of `s`, clamped to `[0, 1]`
-  under `.sat` (S:20106–20107) and rounded into format `f` in mode `m`, with `.ftz` (`cvtFtz`) and `.satfinite`. The
-  result lists the last source's elements lowest: a single source's elements keep their places, and the two-source
-  form puts `a` high and `b` low (S:19690–19693). -/
-  | fcvt (s : CvtSrc) (f : Float.Fmt) (n k : Nat) (m : Float.Mode) (ftz sat sf : Bool)
-  /-- `cvt.rs` (S:19628–19653): each of `k` `.f32` sources rounded into `f` stochastically (`Float.Mode.rs`), with
-  `.satfinite` (`sf`), the last source lowest as in `fcvt`; the last operand, `rbits`, holds the random bits
-  (S:19833–19848). An element of a pair takes its own 16-bit half of `rbits`, `a` the upper and `b` the lower, of
-  which `.f16` adds the low 13 bits. An element of four takes the 16 bits its pair shares, `{e, f}` the lower half and
-  `{a, b}` the upper; under `.e2m1x4` the pair `{e, f}` shares the lower bytes of both halves and `{a, b}` the upper
-  ones, the higher half's byte above.
-
-  Departure from PTX (choice, looser): D-RS. An element's random bits are added just below its last place kept
-  (`Float.Mode.rs`); `.e2m1x4`'s 16 come from two bytes, the higher half's above; and of the 16 bits a pair of four
-  shares, the pair's lower element (`f` or `b`) adds them and its higher (`e` or `a`) adds them in reverse order. PTX's
-  text adds the random bits to the discarded ones without placing them, gives each pair its 16 bits but not how the two
-  elements use them, and leaves the rest to its figures (S:19950–19970), so a program may rely on a rounding another
-  machine would not give. PTX: S:19841–19848, S:19950–19970, S:20073–20076. Basis: hardware, as compiled. On the B300,
-  every form of `cvt.rs` rounded as this reads it in every row (T1645: ptxas 13.3 and 12.9 and the driver JIT, three
-  seeds), and none of the production kernels has `cvt.rs`. -/
-  | rs (f : Float.Fmt) (k : Nat) (sf : Bool)
-  /-- `cvt.frnd3{.satfinite}.ue8m0x2.f32 d, a, b` (S:19655): each `.f32` source converted to `.ue8m0` (`Float.ue8m0`),
-  rounding up under `.rp` (`up`) and down under `.rz` (S:19675), with `.satfinite` (`sf`); `a`'s code in the high byte,
-  `b`'s in the low (S:19781–19785, S:19882–19885). `.ue8m0` is no `Float.Fmt`, so it is not `fcvt`'s destination. -/
-  | ue8m0 (up sf : Bool)
-  /-- `setp` and `set` comparing a floating-point type: `t` where relation `r` holds of the two sources' exact values
-  (flushed under `.ftz`), and 0 otherwise (S:15559–15784). -/
-  | fsetp (r : Float.Rel) (f : Float.Fmt) (ftz : Bool) (t : Nat)
-  deriving DecidableEq, Repr
-
-/-- The number of sources. -/
-def AluOp.arity : AluOp → Nat
-  | .mov | .cvt .. | .not _ | .neg _ | .brev _ | .bfind .. | .popc _ | .clz _ => 1
-  | .madLo _ | .selp | .madWide .. | .bfe .. | .prmt | .dp .. => 3
-  | .bfi _ | .lop3 => 4
-  | .flt o .. => o.arity
-  | .fcvt _ _ n .. => n
-  | .rs _ k _ => k + 1
-  | _ => 2
-
-/-- The whole product of `x` and `y` read as `w`-bit values, signed when `sg` (S:9586–9589: `t = a * b`). -/
-def product (w : Nat) (sg : Bool) (x y : Nat) : Int :=
-  if sg then toInt w x * toInt w y else ((x % 2 ^ w) * (y % 2 ^ w) : Nat)
-
-/-- A floating-point computation's result elements on sources `xs`, lowest first, with their format (S:11976–11985,
-S:19692–19708). Each element is its bits, or `none` where it is a NaN whose bits PTX leaves unspecified (`Float.Fmt.round`). The result is `none` for
-any other computation. -/
-def AluOp.lanes : AluOp → List Nat → Option (Float.Fmt × List (Option Nat))
-  | .flt o f k m ftz sat, xs => some (f, (List.range k).map fun i =>
-    let x := o.eval m (xs.map fun x => f.ex ftz (x / 2 ^ (i * f.bits)))
-    f.round m ftz false (if sat then x.sat else x))
-  | .fcvt s f _ k m ftz sat sf, xs => some (f, xs.reverse.flatMap fun x =>
-    (List.range k).map fun i => let y := s.ex ftz (x / 2 ^ (i * s.bits))
-      f.round m (cvtFtz ftz f) sf (if sat then y.sat else y))
-  | .rs f k sf, xs => some (f, (List.range k).map fun i =>
-    let r := xs.getD k 0
-    -- the 16 bits of an element's half of `rbits`, or of its pair's, `.e2m1x4`'s a byte of each half (S:19835–19848)
-    let p := if k = 2 then bits r (16 * i) 16
-      -- (S:19846–19848)
-      else if f = Float.e2m1 then bits r (8 * (i / 2)) 8 + 2 ^ 8 * bits r (16 + 8 * (i / 2)) 8
-      -- (S:19842–19844)
-      else bits r (16 * (i / 2)) 16
-    -- reversed for a pair's higher element (D-RS)
-    let u := if k = 4 ∧ i % 2 = 1 then ofBits 16 fun j => p.testBit (15 - j) else p
-    -- `.f16` adds the low 13 (S:19835–19837)
-    let w := if f = Float.f16 then 13 else 16
-    -- added just below the last place kept (S:20073–20076)
-    f.round (.rs w (u % 2 ^ w)) false sf (Float.f32.ex false (xs.getD (k - 1 - i) 0)))
-  | _, _ => none
-
-/-- The result on sources `xs`, which hold `o.arity` values (`Instr.step` requires it). A floating-point result packs
-its elements, lowest first. Where `AluOp.unspec` admits several answers, this is one of them. For instance an
-unspecified NaN element is the canonical NaN above the format's low bits, as `Float.Fmt.round` places a code (PTX
-leaves `.tf32`'s layout to the implementation, S:3458–3464), which the machines give (T1112, T1660) and the checker
-proposes first (`Search.choices`). -/
-def AluOp.apply : AluOp → List Nat → Nat
-  | .mov, [x] => x
-  | .add w, [x, y] => (x + y) % 2 ^ w
-  | .sub w, [x, y] => ofInt w ((x : Int) - y)
-  | .mulLo w, [x, y] => (x * y) % 2 ^ w
-  | .madLo w, [x, y, z] => (x * y + z) % 2 ^ w
-  | .mulHi w sg, [x, y] => ofInt w (product w sg x y / 2 ^ w)
-  | .mulWide w sg, [x, y] => ofInt (2 * w) (product w sg x y)
-  | .madWide w sg, [x, y, z] => ofInt (2 * w) (product w sg x y + z)
-  | .and w, [x, y] => (x &&& y) % 2 ^ w
-  | .or w, [x, y] => (x ||| y) % 2 ^ w
-  | .xor w, [x, y] => (x ^^^ y) % 2 ^ w
-  | .shl w, [x, y] => (x <<< Nat.min (y % 2 ^ 32) w) % 2 ^ w
-  | .shr w sg, [x, y] =>
-    if sg then ofInt w (toInt w x / 2 ^ Nat.min (y % 2 ^ 32) w) else (x % 2 ^ w) >>> Nat.min (y % 2 ^ 32) w
-  | .min w sg, [x, y] => if Cmp.lt.on w sg y x then y % 2 ^ w else x % 2 ^ w
-  | .max w sg, [x, y] => if Cmp.gt.on w sg y x then y % 2 ^ w else x % 2 ^ w
-  | .selp, [x, y, z] => if z = 0 then y else x
-  | .setp c w sg, [x, y] => if c.on w sg x y then 1 else 0
-  | .cvt dw sw sg, [x] => if sg then ofInt dw (toInt sw x) else (x % 2 ^ sw) % 2 ^ dw
-  | .not w, [x] => 2 ^ w - 1 - x % 2 ^ w
-  | .neg w, [x] => ofInt w (-(x : Int))
-  | .div w sg, [x, y] => if sg then ofInt w ((toInt w x).tdiv (toInt w y)) else x % 2 ^ w / (y % 2 ^ w)
-  | .rem w sg, [x, y] => if sg then ofInt w ((toInt w x).tmod (toInt w y)) else x % 2 ^ w % (y % 2 ^ w)
-  | .bfe w sg, [x, b, c] =>
-    let s := sg && c % 256 != 0 && x.testBit (Nat.min (b % 256 + c % 256 - 1) (w - 1))
-    ofBits w fun i => if i < c % 256 ∧ b % 256 + i < w then x.testBit (b % 256 + i) else s
-  | .bfi w, [a, b, c, d] => ofBits w fun i => if c % 256 ≤ i ∧ i < c % 256 + d % 256 then a.testBit (i - c % 256) else b.testBit i
-  | .brev w, [x] => ofBits w fun i => x.testBit (w - 1 - i)
-  | .bfind w sg sh, [x] =>
-    let a := if sg && x.testBit (w - 1) then 2 ^ w - 1 - x % 2 ^ w else x
-    match msb? w a with
-    | some i => if sh then w - 1 - i else i
-    | none => 2 ^ 32 - 1
-  | .popc w, [x] => ((List.range w).filter x.testBit).length
-  | .clz w, [x] => ((msb? w x).map (w - 1 - ·)).getD w
-  | .prmt, [a, b, c] =>
-    -- S:17414–17440: result byte `k` follows `c`'s 4-bit selector `k`: its 3 low bits pick a byte of `{b, a}`, and its
-    -- high bit replicates that byte's sign (bit 7)
-    let x := cat 32 b a
-    ofBits 32 fun i => let s := c / 16 ^ (i / 8) % 16
-      x.testBit (8 * (s % 8) + if s < 8 then i % 8 else 7)
-  | .lop3, [x, y, z, t] =>
-    ofBits 32 fun i => t.testBit (4 * (x.testBit i).toNat + 2 * (y.testBit i).toNat + (z.testBit i).toNat)
-  | .dp n hi sa sb, [a, b, c] =>
-    let ext := fun (sg : Bool) (w x : Nat) => if sg then toInt w x else (x : Int)
-    -- `a`'s `n` elements of `32 / n` bits (S:10740–10751, S:10788–10804)
-    ofInt 32 (c + ((List.range n).map fun i => ext sa (32 / n) (bits a (i * (32 / n)) (32 / n)) *
-      -- times `b`'s bytes from 0, or 2 under `.hi` (S:10803–10804)
-      ext sb 8 (bits b (8 * (i + if hi then 2 else 0)) 8)).sum)
-  | .pack w, [x, y] => cat w y x
-  | .fsetp r f ftz t, [x, y] => if r.holds ((f.ex ftz x).cmp (f.ex ftz y)) then t else 0
-  -- two 8-bit codes, `a`'s high (S:19781–19785)
-  | .ue8m0 up sf, [x, y] => cat 8 (Float.ue8m0 up sf (Float.f32.ex false x)) (Float.ue8m0 up sf (Float.f32.ex false y))
-  | o, xs => match o.lanes xs with
-    | some (f, es) => es.foldr (fun e acc => e.getD (f.canon * 2 ^ f.low) + 2 ^ f.bits * acc) 0
-    | none => 0
-
-/-- The values the model allows on sources `xs` where it leaves the result open, and `none` where the result is
-`AluOp.apply`'s. Four cases are open:
-* a zero divisor's quotient or remainder, "an unspecified, machine-specific value" (S:9909, S:9950), is any value of
-  the operation's `w` bits. The machines give all ones: the B300, A100 and H200 at every width and divisor form
-  (T930), under every ptxas version and option tried (T958);
-* a 64-bit `bfe` or `bfi` with a position or length outside 0..255 is any 64-bit value (D-BITFIELD);
-* a floating-point result with an unspecified NaN element (`AluOp.lanes`) has any NaN of its format in each such
-  element, and the exact elements elsewhere;
-* `neg` at 16 bits of −32768 has no value, so the program is undefined there, as is `abs.s16`, read through it
-  (D-NEG, `AluOp.gives`).
-
-Departure from PTX (choice, stricter): D-NAN. A `.f64` NaN result is any NaN. PTX keeps a NaN input's payload
-(S:11216–11218), and `abs.f64` passes its NaN through unchanged (S:12318), so the model admits NaN bits PTX does not.
-PTX: S:11216–11218, S:12318. Basis: simplicity. Any NaN includes the one PTX gives, so no outcome a machine showed is
-forbidden, and none of the production kernels studied computes in `.f64`.
-
-Departure from PTX (choice, stricter): D-BITFIELD. A 64-bit `bfe` or `bfi` with a position or length outside 0..255
-gives any 64-bit value. PTX's operand ranges exclude these inputs, while its semantics blocks mask them to the low byte.
-PTX: S:10504–10505, S:10527–10528, S:10571–10572, S:10581–10582. Basis: as compiled by every ptxas 12.9–13.3 for the
-B300, A100 and H200, the 64-bit forms take such a position or length at its full value, not masked (T1110, T1478),
-while the 32-bit forms and the related shifts behave as PTX specifies (0 mismatches in 56,790 cases, T1110). Leaving
-the value open admits the recorded values, and none of the production kernels studied or the example kernels proved
-uses a 64-bit bit field outside the range.
-
-Departure from PTX (choice, stricter): D-NEG. `neg` at 16 bits of −32768 (0x8000) has no value, so the program is
-undefined there, and so is `abs.s16`'s, which the front end reads as a `neg` and a `max` (`Front.negAbs`). PTX makes
-16-bit computation machine-specific: on a 32-bit data path "16-bit computations are promoted to 32-bit computations"
-whose "extra precision bits can become visible" (S:9309–9328). −(−32768) is the one 16-bit negation whose promoted
-result, +32768, is not its 16-bit result sign-extended. Other 16-bit computations keep their 16-bit results, an open
-corner (`SURFACE.md`). PTX: S:9309–9328. Basis: as compiled by ptxas 12.9 and 13.0–13.2, the promoted negation reached
-`setp.gt.s16` and `cvt.s32.s16`, which a 16-bit result forbids (T923, T958, T1478); the B300 gave `abs.s16` of 0x8000 as
-0x8000 (T1645). An undefined program admits every outcome, the machines' included, and none of the production kernels
-studied or the example kernels proved has `neg.s16` or `abs.s16`. -/
-def AluOp.unspec (o : AluOp) (xs : List Nat) : Option (Nat → Bool) :=
-  match o, xs with
-  | .div w _, [_, y] | .rem w _, [_, y] => if y % 2 ^ w = 0 then some (decide <| · < 2 ^ w) else none
-  | .bfe 64 _, [_, pos, len] | .bfi 64, [_, _, pos, len] =>
-    if 256 ≤ bits pos 0 32 ∨ 256 ≤ bits len 0 32 then some (decide <| · < 2 ^ 64) else none
-  | .neg 16, [x] => if x % 2 ^ 16 = 2 ^ 15 then some fun _ => false else none
-  | _, _ => match o.lanes xs with
-    | some (f, es) => if es.all (·.isSome) then none else some fun n =>
-      decide (n < 2 ^ (f.bits * es.length)) && es.zipIdx.all fun (e, i) =>
-        let b := bits n (i * f.bits) f.bits
-        match e with
-        | some v => b == v
-        | none => (f.model b).isNaN
-    | none => none
-
-/-- Whether `n` is a value the model gives the computation on `xs`: one it allows where it leaves the value open
-(`AluOp.unspec`), and otherwise `AluOp.apply`'s. -/
-def AluOp.gives (o : AluOp) (xs : List Nat) (n : Nat) : Bool :=
-  match o.unspec xs with
-  | some ok => ok n
-  | none => n == o.apply xs
+/-- The register an operand reads: `r` of `.reg r` and of an address `[r+k]` (`.disp`). -/
+def Src.reg? {R : Type} : Src R → Option R
+  | .reg r | .disp r _ _ => some r
+  | _ => none
 
 /-- An atomic update of `atom` and `red`: the new value from the old one and the operands (S:27533–27543). -/
 inductive AtomOp
@@ -621,7 +298,10 @@ inductive AtomOp
   | exch | cas | inc | dec
   deriving DecidableEq, Repr
 
-/-- Register-only lines, each a register computation (`AluOp`): the body of a recognized retry loop after its query. -/
+/-- The number of operands besides the old value: two for `cas` (S:27533–27543). -/
+def AtomOp.arity : AtomOp → Nat | .alu o => o.arity - 1 | .cas => 2 | _ => 1
+
+/-- Register-only lines, each a register computation (`AluOp`): the body of a recognized loop after its poll. -/
 abbrev LoopBody (R : Type) := List (AluOp × R × List (Src R))
 
 /-- How a query's operand names the phase it tests (S:29895–29904): by the parity of an integer (`.parity`), or as a
@@ -634,22 +314,21 @@ def Phase.odd : Phase → Nat → Bool
   | .parity, n => n % 2 == 1
   | .token, n => n.testBit 63
 
-/-- The coordinate map of `ldmatrix` and `stmatrix` `.m8n8.b16` (S:34886–34935, S:35130–35185). For lane `lane`,
-matrix `m` and 16-bit half `h` of its 32-bit fragment register, it gives the supplier lane `8·m + row`, which holds
-that row's base address, and the byte offset `2·col` within the 16-byte row. `.trans` exchanges row and column within
-the 8×8 matrix. -/
-def matrixCoord (lane : Fin 32) (trans : Bool) (m : Nat) (h : Fin 2) : Nat × Nat :=
-  let g := lane.val / 4
-  let c := 2 * (lane.val % 4) + h.val
+/-- The coordinate map of `ldmatrix` and `stmatrix` on matrices of `k`-byte elements: `.m8n8.b16` (S:34886–34935,
+S:35130–35185) and `.m16n8.b8`, whose elements 2 and 3 of a register lie 8 rows below its 0 and 1 (Figure 111,
+S:35187–35192). For lane `lane`, matrix `m` and element `h` of its 32-bit fragment register, it gives the supplier lane
+`8·m + row`, which holds that row's base address, and the byte offset `k·col` within the 16-byte row. `.trans`
+exchanges row and column within the matrix, so its 8 columns are the rows in memory. -/
+def matrixCoord (lane : Fin 32) (k : Nat) (trans : Bool) (m h : Nat) : Nat × Nat :=
+  let (g, c) := (lane.val / 4 + 8 * (h / 2), 2 * (lane.val % 4) + h % 2)
   let (row, col) := if trans then (c, g) else (g, c)
-  (8 * m + row, 2 * col)
+  (8 * m + row, k * col)
 
-/-- What a bulk copy moves (`Instr.cpBulk`, `Env.copies`): `k` bytes (`cp.async.bulk`); a tile, the box at
-coordinates `cs` of the tensor map that the global side's address names (`cp.async.bulk.tensor`'s `.tile` mode,
-S:22215–22524); or the rows of `.tile::gather4`, the boxes at `(x, y)` for each `y` of `ys` (S:4539–4567,
-S:22318–22324); or an im2col column, from coordinates `cs` and the im2col offsets `os` (S:4572–4760, S:22406–22440). -/
-inductive Span (R : Type) | bytes (k : Src R) | tile (cs : List (Src R)) | gather (x : Src R) (ys : List (Src R))
-  | im2col (cs os : List (Src R))
+/-- What a bulk copy moves (`Instr.cpBulk`, `Env.copies`): `k` bytes (`cp.async.bulk`); boxes of the tensor map that
+the global side's address names, each by its coordinates: one (`cp.async.bulk.tensor`'s `.tile` mode, S:22215–22524), or
+`.tile::gather4`'s rows, at `(x, y)` for each of its `y`s (S:4539–4567, S:22318–22324); or an im2col column, from
+coordinates `cs` and the im2col offsets `os` (S:4572–4760, S:22406–22440). -/
+inductive Span (R : Type) | bytes (k : Src R) | tile (bs : List (List (Src R))) | im2col (cs os : List (Src R))
   deriving DecidableEq, Repr
 
 /-- The 64-bit cache eviction policies (S:19365–19367) a hinted access takes besides those its thread created (D-POL,
@@ -666,13 +345,6 @@ inductive BarForm (R : Type)
   | arrive
   | sync
   | red (o : AluOp) (d : R) (c : Src R) (neg : Bool)
-  deriving DecidableEq, Repr
-
-/-- A field of a tensor map that `tensormap.replace` writes (S:23124–23152): the tensor's global address
-(`.global_address`); its size along axis `i` (`.global_dim`, ordinal `i`); or the stride of axis `i + 1`
-(`.global_stride`, ordinal `i`), since axis 0 is packed and a map holds strides from axis 1 (on the B300, ordinal 0 set
-a two-axis map's row stride, T715). The front end decodes no other field (`Front/Table.lean`). -/
-inductive MapField | address | dim (i : Nat) | stride (i : Nat)
   deriving DecidableEq, Repr
 
 /-- The instructions, decoded and typed once by the front end. The launch maps an address operand's value to a
@@ -693,40 +365,12 @@ inductive Instr (R : Type)
   | st (sem : Strength Wr) (sp : Win) (k : Nat) (a : Src R) (vs : List (Src R))
   /-- A register computation `o` of sources `srcs` into `d`. A variable's address is an immediate (S:17023–17030). -/
   | alu (o : AluOp) (d : R) (srcs : List (Src R))
-  /-- A register computation whose value the model leaves open: `d` takes any `w`-bit value, and `srcs` are read.
-
-  Departure from PTX (choice, both): D-FL. Stricter (more outcomes): a floating-point value converted to an integer,
-  and an approximate result that `Instr.approx` does not cover, are any value of the destination's width. PTX gives
-  the conversion by integer rounding, clamped to the destination's range (S:19974–20044), and the approximate forms
-  within a stated error. A floating-point atomic `.add` (`atom`, `red`, `cp.reduce.async.bulk`) is instead the exact
-  sum rounded to nearest even (`AluOp.flt`, S:27498, S:27533–27543). It flushes subnormals as `Front/Memory.lean`'s
-  `fltAtomFtz` decides for `atom` and `red`, and never for `cp.reduce.async.bulk` (S:21500–21503). Where that exact sum
-  is a NaN (`+∞ + −∞`, or a NaN operand), the word written is the model's single canonical `AluOp` NaN of the format
-  (`AtomUpd.apply`). This is looser (fewer outcomes) for a single-precision or 16-bit add, whose NaN PTX leaves
-  unspecified (S:11218–11221), so hardware may write another. It is both for a `.f64` add, whose NaN operand's payload
-  PTX keeps (S:11216–11218, as D-NAN cites): the model admits the canonical word where PTX forbids it, and forbids the
-  payload PTX gives. A register add instead admits any NaN (`AluOp.unspec`, D-NAN). The NaN word is an open corner
-  (`Tests/Approx.lean`'s `atom_add_nan`). The `.f32` approximate forms (`rcp.approx`, `sqrt.approx`, `rsqrt.approx`,
-  `ex2`, `lg2`, `tanh`, `div.approx`, `div.full`) are not covered here: PTX bounds their error (S:12210–12219,
-  S:12679–12697, S:12878–12881, S:12996–13028, S:13347–13387, S:13431–13466, S:13514–13542), and the model takes a
-  result within that bound
-  (`Instr.approx`, `Model/Approx.lean`). PTX: S:19974–20044, S:11216–11221, S:27498, S:27533–27543, S:21499–21503.
-  Basis: simplicity, since the model has no integer rounding; the stricter parts admit every value PTX or the machine
-  gives. The canonical NaN word changes no verdict: no litmus verdict and no kernel claim reads a NaN's bits, and any
-  NaN the machine writes is still a NaN. In the production kernels studied, the float atomic adds either never read
-  their destination (`atom.global.add.f32`) or return no register (`red…add.noftz.f16x2`, `cp.reduce…add.f32`); no
-  float-atomic litmus test has an infinity or NaN operand; and no `.f64` atomic `.add` appears in the kernels or the
-  litmus tests, so the stricter half of the `.f64` case reaches no program either.
-
-  The checker tries only the values written for `havoc`, so its search decides only what a witness shows
-  (`Search.Found.opened`). -/
-  | havoc (w : Nat) (d : R) (srcs : List (Src R))
   /-- An approximate `.f32` floating-point computation `g` (`rcp.approx`, `sqrt.approx`, `rsqrt.approx`, `ex2`, `lg2`,
   `tanh`, `div.approx`, `div.full`; `Front/Compute.lean`), with `.ftz` when `ftz`. `d` takes a result within PTX's
   stated error (`Model/Approx.lean`, `Float.Holds`) on the `g.arity` sources `srcs`, read with `.ftz`. The result is
   part of the step's choice, together with a proof that PTX admits it (`Choice`, `Model/Step.lean`). So `Instr.step`
-  stays one computable function, and two runs on equal sources may differ (T909). Other approximations are `havoc`
-  (D-FL). -/
+  stays one computable function, and two runs on equal sources may differ (T909). Other approximations are
+  `AluOp.any` (D-FL). -/
   | approx (g : Float.Fn) (ftz : Bool) (d : R) (srcs : List (Src R))
   /-- `mov.b{n·w} {d₀, …}, a`: `dᵢ` takes bits `i·w … i·w + w - 1` of `a` (S:17082–17166: unpack). -/
   | unpack (w : Nat) (ds : List R) (a : Src R)
@@ -822,21 +466,21 @@ inductive Instr (R : Type)
   on a false one; otherwise it has no step. -/
   | waitLoop (o : Rd) (sc : Scope) (d : R) (a : Src R) (ph : Phase) (par : Src R) (body : LoopBody R) (p : R)
     (pos : Bool) (hint : Option (Src R) := none)
-  /-- A recognized polling loop on a load (`Front.loopAt`): `L: ld… d, [a]; setp.t.T p, d, n; @p bra L` (`pos`) or
-  `@!p bra L`. `.T` is the load's `8 * k` bits, signed when `sg`. `n` is an immediate or a register the loop does not
-  write, so its value when the loop starts is its value at every test. It is one step: a first attempt, the load with
-  its value open, then a blocking read that exits when the value read takes the branch out of the loop (`Cond.cmp`,
-  S:15697–15784, S:26343–26353). The registers are the last attempt's: `d` the value read, `p` the test's result. -/
-  | spin (sem : Strength Rd) (sp : Win) (k : Nat) (d : R) (a : Src R) (t : Cmp) (sg : Bool) (n : Src R) (p : R)
-    (pos : Bool)
-  /-- A recognized compare-and-swap loop (`Front.loopAt`): `L: atom.cas… d, [a], b, c; setp.t.T p, d, n; @p bra L`
-  (`pos`) or `@!p bra L`, with its test as `spin`'s. It is one step: a first attempt, which swaps where the value read
-  fails the loop's exit condition and writes back where it passes, then a blocking read-modify-write that repeats the
-  swap until the value read exits (`Cond.cmp`). The registers are the last attempt's. The attempts in between are
-  dropped, on the front end's premise (`Front.loopAt`) that an attempt that repeats leaves the word unchanged: the loop
-  exits on reading its comparand, or swaps a value for itself. -/
-  | casSpin (sem : Strength (Rd × Wr)) (sp : Win) (k : Nat) (d : R) (a : Src R) (srcs : List (Src R)) (t : Cmp)
-      (sg : Bool) (n : Src R) (p : R) (pos : Bool)
+  /-- A recognized polling loop on a load (`Front.loopAt`): `L: ld… d, [a]; body; @p bra L` (`pos`) or `@!p bra L`. It
+  is one step: a first attempt, the load with its value open, then a blocking read that exits when the body run on the
+  value read takes the branch out of the loop (`Cond.loop`, S:26343–26353). The registers are the last attempt's, `d`
+  the value read and the rest the body's. A value the body is undefined on is undefined at every attempt. Premise, as
+  `waitLoop`'s: the loop repeats on some number of the poll's `k` bytes; otherwise it has no step, as such a loop waits
+  for nothing (where the text shows it, ptxas deletes its branch and issues later effects before the load; T578). -/
+  | spin (sem : Strength Rd) (sp : Win) (k : Nat) (d : R) (a : Src R) (body : LoopBody R) (p : R) (pos : Bool)
+  /-- A recognized compare-and-swap loop (`Front.loopAt`): `L: atom.cas… d, [a], b, c; body; @p bra L` (`pos`) or
+  `@!p bra L`, with its exit as `spin`'s. It is one step: a first attempt, which swaps where the value read fails the
+  loop's exit condition and writes back where it passes, then a blocking read-modify-write that repeats the swap until
+  the value read exits. The registers are the last attempt's. The attempts in between are dropped, as one that repeats
+  leaves the word unchanged: the loop exits on reading its comparand, or swaps a value for itself. Any other loop, and
+  one that never repeats (`spin`), has no step. -/
+  | casSpin (sem : Strength (Rd × Wr)) (sp : Win) (k : Nat) (d : R) (a : Src R) (srcs : List (Src R))
+      (body : LoopBody R) (p : R) (pos : Bool)
   /-- `barrier{.cta}.sync{.aligned} b{, n}`, `barrier{.cta}.arrive{.aligned} b, n` and
   `barrier{.cta}.red.op{.aligned}.type d, b{, n}, {!}c`, by form `f`; `bar` is the `.aligned` form (S:26755–26757). `b`
   names the barrier and `n` counts the threads taking part: 32-bit operands, immediates or registers, read at the step
@@ -845,7 +489,7 @@ inductive Instr (R : Type)
   /-- `barrier.cluster.arrive{.sem}{.aligned}` (S:26895–26898), with order `o`: `.release`, the default, or `.relaxed`
   (S:26929–26937). Its scope is the cluster (synchronization "within a cluster", S:26902–26905).
 
-  Departure from PTX (choice, stricter): D-CW. A thread's cluster arrivals and waits alternate, starting with an
+  Departure from PTX (stricter): D-CW. A thread's cluster arrivals and waits alternate, starting with an
   arrival. A second arrival before a wait, a wait before any arrival, and a second wait for one arrival have no step.
   PTX makes only a second arrival before the barrier completes undefined ("Each thread must arrive at the barrier only
   once before the barrier completes", S:26918–26919), and defines one after it completes; a lone participant's first
@@ -880,9 +524,8 @@ inductive Instr (R : Type)
   `.f32` pick (S:28575–28584), each associative and commutative, and `e` is its identity: `o.apply [e, x]` is `x` for
   every `x` `o` does not change (`Front/Memory.lean`'s `redux` builds no other). -/
   | redux (o : AluOp) (e : Nat) (d : R) (a m : Src R)
-  /-- `activemask.b32 d` (S:28512–28524): any 32-bit mask that holds the lane's own bit (`step`). Open: an exited,
-  inactive or predicated-off lane "will contribute 0" (S:28523–28524), which the step does not state, so a lane that
-  does not exist may contribute 1 (`litmus/collectives/activemask-unlaunched-lane`: forbidden by PTX, admitted). -/
+  /-- `activemask.b32 d` (S:28512–28524): a subset of the launched warp's lanes, including the executing lane.
+  Open: the step can include a launched lane that has exited, is inactive or is predicated off. -/
   | activemask (d : R)
   /-- `mapa.shared::cluster.u32 d, a, b`: `a`'s address in the cluster's CTA of rank `b` (S:20536–20553). -/
   | mapa (d : R) (a b : Src R)
@@ -946,9 +589,9 @@ inductive Instr (R : Type)
   across a CTA barrier, was overtaken by the next response unless the issuer's proxy fence came between (T1162).
 
   Departure from PTX (looser): D-CLCF. The response's observed completion is followed by the implicit generic-async
-  proxy fence of a bulk copy (`Cross`), so a generic access after the wait is ordered after the response's write. Under
+  proxy fence of a bulk copy (`Surfaces`), so a generic access after the wait is ordered after the response's write. Under
   `::all`, each destination's own acquiring wait sees its response in the same way, performed in its CTA (`ctaOf`).
-  `Cross` carries the order on to a thread the observer releases to. PTX names that fence for `cp{.reduce}.async.bulk`
+  The order goes on to a thread the observer releases to. PTX names that fence for `cp{.reduce}.async.bulk`
   only (S:20841–20843), and `try_cancel`'s example presumes it (a generic `ld.shared` after the acquiring wait,
   S:30441–30449). PTX: S:20841–20843, S:30336–30379. Basis: an order from hardware, besides PTX's example. On the
   B300, under ptxas 12.9 and 13.0–13.3, the response never overwrote the observer's later store to its slot, beyond
@@ -967,7 +610,7 @@ inductive Instr (R : Type)
   from the executing CTA's shared memory to `.global` in the bulk async-group, except that each `n`-byte element of the
   destination is reduced with the source's element by `o` (S:21477–21478). The update is "element-wise atomic at the
   specified scope" (S:21600–21604), `.relaxed.sys` where none is given, which the front end decodes as `.gpu`; the
-  source is read weakly (S:21603). A floating-point `add` is `AluOp.flt`'s exact sum. The front end decodes this form
+  source is read weakly (S:21603). `k` is a multiple of 16 (S:21485–21486). A floating-point `add` is `AluOp.flt`'s exact sum. The front end decodes this form
   only (`Front.cpReduce`). -/
   | cpReduce (dst src k : Src R) (o : AtomOp) (n : Nat)
   /-- `cp.async.{ca,cg}.shared{::cta}.global [dst], [src], k` (S:20856–20879): a copy of `k` bytes (4, 8 or 16) from
@@ -979,7 +622,7 @@ inductive Instr (R : Type)
   writes them to the first `n` bytes of `dst`, and zeros to the other `k − n` (S:20881–20884), so with `n` 0 it reads
   nothing. An `n` above `k` is undefined: the instruction has no step.
 
-  Departure from PTX (choice, looser): D57. A `src-size` equal to `cp-size` copies all `k` bytes, where PTX says
+  Departure from PTX (looser): D57. A `src-size` equal to `cp-size` copies all `k` bytes, where PTX says
   `src-size` "must be less than cp-size" and names only a larger one undefined (S:20882–20884). PTX: S:20880–20884.
   Basis: hardware: at equality the machine copied every byte (T868, `.cg` at size 16; T939, `.ca` at 4, 8 and 16 bytes
   and `.cg` at 16, with run-time and immediate sizes). CUTLASS's example 92 passes a source size of 16 or 0. -/
@@ -996,7 +639,7 @@ inductive Instr (R : Type)
   `.sem`, S:6943–6947), and, in place of the arrive-on, the system's complete-tx of 1 (`Upd.mb 0 (-1)`). So in the
   current phase it changes no count.
 
-  Departure from PTX (choice, both): D-CPTX. Without `.noinc`, the count raised and lowered is the tx-count, where PTX
+  Departure from PTX (both): D-CPTX. Without `.noinc`, the count raised and lowered is the tx-count, where PTX
   increments the pending count "prior to the asynchronous arrive-on operation" (S:29758–29760). The two updates commute,
   so no order joins them. A phase completes when both counts are zero (S:28984–28996), so the two countings differ only
   while one update has landed and the other has not; in both cases the model is stricter. If the transaction lands
@@ -1037,7 +680,12 @@ inductive Instr (R : Type)
   its descriptor, and the shape as rows by bits (S:39350–39371); the model reads it as a K-major matrix of 4-byte
   elements (`Desc.address`), the simplest reading. The B300 placed every shape so from unswizzled descriptors (T1572:
   `.32x128b.warpx4` from DeepGEMM's and FlashInfer's, 16 bytes a row; T1661: each other shape, from one with LBO 128
-  and SBO 256); open: swizzled layouts, which no record decides. -/
+  and SBO 256); open: swizzled layouts, which no record decides.
+
+  Departure from PTX (stricter): D-CPC. A copy whose first column is no multiple of 4 has no step. PTX: S:42251–42252,
+  which put the copy at "the location specified by the address operand" and name no alignment. Basis: on the B300 every
+  shape, on one CTA and paired, faulted with a misaligned address at columns 1–3 and 5–7, and landed whole at 0, 4, 8
+  and 12 (T1731). -/
   | tcCp (sh : CpShape) (d : Src R) (o : Nat) (sd : Src R)
   /-- `tcgen05.commit.cta_group::k.mbarrier::arrive::one.shared::cluster{.multicast::cluster}.b64 [mb]{, cm}`
   (S:45111–45156): the thread's earlier MMAs and copies, of the kernel's one CTA group (S:41557), are tracked to an
@@ -1078,16 +726,17 @@ inductive Instr (R : Type)
   /-- `ldmatrix.sync.aligned.m8n8.x{1,2,4}{.trans}.shared{::cta}.b16 ds, [a]` (S:34729–34960): the lane meets its
   warp's instance (`Step.syncEvs`), offering `a`. It then loads weak 16-bit elements from its CTA's shared memory at the
   supplier lanes' 16-byte-aligned row addresses (`matrixCoord`, S:34886–34935, S:34959), packing each matrix's two
-  16-bit elements into one 32-bit register of `ds` (`cat 16`). Open: each lane's step performs the 2-byte reads of its
+  16-bit elements into one 32-bit register of `ds` (`cat 16`), one, two or four of them (S:34864). Open: each lane's step performs the 2-byte reads of its
   own destination registers, rather than the supplier lane's 16-byte row read (T269, R26), and `NoThinAir` does not
   follow a value across lanes through `Offer.arg` (D-NTA). -/
   | ldmatrix (trans : Bool) (ds : List R) (a : Src R)
-  /-- `stmatrix.sync.aligned.m8n8.x{1,2,4}{.trans}.shared{::cta}.b16 [a], xs` (S:35081–35198): the lane meets its
-  warp's instance (`Step.syncEvs`), offering `a`. It then stores weak 16-bit elements of `xs` (`bits`) to its CTA's
-  shared memory at the supplier lanes' 16-byte-aligned row addresses (`matrixCoord`, S:35130–35185, S:35197). Open:
-  each lane's step performs the 2-byte writes of its own source registers, rather than the supplier lane's 16-byte row
-  write (T881), and `NoThinAir` does not follow a value across lanes through `Offer.arg` (D-NTA). -/
-  | stmatrix (trans : Bool) (a : Src R) (xs : List (Src R))
+  /-- `stmatrix.sync.aligned.shape.x{1,2,4}{.trans}.shared{::cta}.type [a], xs` (S:35081–35198), of `k`-byte elements:
+  `.m8n8{.trans}.b16`, or `.m16n8.trans.b8`. The lane meets its warp's instance (`Step.syncEvs`), offering `a`. It then
+  stores the weak elements of `xs` (`bits`; one, two or four registers, S:35121) to its CTA's shared memory at the
+  supplier lanes' 16-byte-aligned row addresses (`matrixCoord`, S:35130–35195, S:35197). Open: each lane's step performs
+  the writes of its own elements, rather than the supplier lane's 16-byte row write (T881), and `NoThinAir` does not
+  follow a value across lanes through `Offer.arg` (D-NTA). -/
+  | stmatrix (k : Nat) (trans : Bool) (a : Src R) (xs : List (Src R))
   /-- `prefetch.tensormap [a]` (S:19050–19136): brings a map's line into the cache for a later tensor copy
   (S:19088–19090). It orders nothing (T976).
 
@@ -1103,8 +752,8 @@ inductive Instr (R : Type)
   window `w`, `.global` or `.shared::cta` (S:23375–23377), with `v`. It "is treated as a weak memory operation, on the
   entire 1024-bit opaque tensor-map object" (S:23378–23379): a weak read-modify-write of the map's 128 bytes, writing
   bits that the launch reads as the map it read with the field replaced (`Env.mapOf`, `Tmap.set`), or any bits where it
-  reads no map or no bits as that edit (the B300 stores a dimension less one, T1583, so no bits hold 0). PTX makes the object opaque
-  (S:5520–5526), so the model fixes no layout: a kernel that copies whole maps, edits them only here and reads their
+  reads no map, the edit gives none, or no bits read as it (the B300 stores a dimension less one, T1583, so no bits hold
+  0). PTX makes the object opaque (S:5520–5526), so the model fixes no layout: a kernel that copies whole maps, edits them only here and reads their
   bytes only to copy them is judged alike under every reading the launch gives that reads each of its edits
   (`Env.Reads`). -/
   | tmapReplace (w : Win) (a : Src R) (f : MapField) (v : Src R)
@@ -1182,144 +831,6 @@ inductive Instr (R : Type)
 /-- A line's guard: `@p` (`some (p, true)`), `@!p` (`some (p, false)`), or none. -/
 abbrev Guard (R : Type) := Option (R × Bool)
 
-/-- An axis of a tensor map (S:4390–4404, S:4497–4512): the tensor's size along it in elements; the bytes from one
-element to the next along it, which on axis 0, along which the tensor is packed, is the element's size; and the
-bounding box's size and traversal stride along it, in elements. -/
-structure Axis where
-  size : Nat
-  stride : Nat
-  box : Nat
-  step : Nat
-  deriving DecidableEq, Repr
-
-/-- An im2col map's column (S:4572–4760; the host's `cuTensorMapEncodeIm2col`): the bounding box's lower and upper
-corners in the spatial axes, `W` first, as the B300 and CUTLASS take them (T1683), and the pixels a column has. The
-channels per pixel are axis 0's box, the traversal strides the spatial axes' steps (S:4719–4728). -/
-structure Im2col where
-  lower : List Int
-  upper : List Int
-  pixels : Nat
-  deriving DecidableEq, Repr
-
-/-- **A tensor map**, "a 128-byte opaque object" in `.param` space created "using CUDA APIs" (S:5520–5526), as the
-launch gives it (`Env.tmap`). It holds what a tiled copy's bytes need: the global address of the tensor's first
-element; its axes, from axis 0; its swizzle's span, 32, 64 or 128 bytes, or 16 for no swizzle, which permutes no
-16-byte chunk (S:4974–5517); and its atom, the bytes the swizzle keeps together, 16, or 32 under the 128-byte span
-(S:5353–5400); `.tile::gather4`'s rows are its tiles (`Span.gather`). An im2col map has its column (`Im2col`) and
-one-element boxes but on axis 0. A `Tmap` cannot express interleaved layouts (S:4953–4972), the `::w` im2col modes
-(S:4758–4950) and scatter (S:4539–4567), the 96-byte swizzle and the 8-byte flip (S:5155–5197, S:5401–5412), sub-byte and rounded element types
-(S:4385–4452), or the out-of-bounds NaN fill, whose bits no record gives (S:4529–4533). -/
-structure Tmap where
-  base : Nat
-  axes : List Axis
-  span : Nat
-  atom : Nat
-  im2col : Option Im2col := none
-  deriving DecidableEq, Repr
-
-/-- **A well-formed map**: what a map must satisfy for a copy through it to have a meaning here, part of what the
-host's API that creates maps asks (S:5522–5526; the API also bounds a box and a step, and rejects an axis of size 0).
-* The span and atom are a pair of Table 14 (S:5439–5473), but neither the 96-byte span, which `Tmap` does not
-  express, nor the 64-byte atom (D-TF, `Env.copies`).
-* Each axis's box and step are positive (S:4506–4508: a step is at least 1), and so is the stride of an axis of more
-  than one element. An axis past 0 of one element has index 0 alone, so its stride moves nothing and may be 0, as
-  CUTLASS gives a batch of one (`make_cute_packed_stride`, CUTLASS 4.7.1's `packed_stride.hpp:84–89`, which vLLM's
-  FP8 GEMM host calls).
-* The strides from axis 1 on are multiples of 16 bytes (the host's API, `cuTensorMapEncodeTiled`, which asks a size, a
-  box and a step to be "non-zero", a stride only to be such a multiple below 2^40: CUDA 13.3's `cuda.h`).
-* The axes of more than one element nest in some order, each one's extent within the other's stride, so no two
-  elements share a byte given the host element width (at most 16 bytes, S:4385–4404). This width is a premise,
-  not checked here. A stride is an axis's extent plus its padding (S:4402–4404),
-  read without fixing the axes' order: FlashAttention 4's causal kernel places unit axes at smaller strides.
-* Axis 0 is not strided (S:4510–4512), and the box's row along it is a multiple of 16 bytes (S:4488–4489) within the
-  swizzle's span (T542). Its stride, the element's size, is positive at any size: the host's API gives axis 0 no
-  stride, its strides starting at axis 1. -/
-def Tmap.Ok (m : Tmap) : Prop :=
-  [(16, 16), (32, 16), (64, 16), (128, 16), (128, 32)].contains (m.span, m.atom) ∧
-  (m.axes.all fun a => (1 < a.size → 0 < a.stride) ∧ 0 < a.box) ∧
-  (m.axes.tail.all fun a => 0 < a.step ∧ a.stride % 16 = 0) ∧
-  (m.axes.filter (1 < ·.size)).Pairwise (fun a b => a.size * a.stride ≤ b.stride ∨ b.size * b.stride ≤ a.stride) ∧
-  m.axes.head?.any fun a =>
-    a.step = 1 ∧ a.box * a.stride % 16 = 0 ∧ (m.span = 16 ∨ a.box * a.stride ≤ m.span) ∧ 0 < a.stride
-
-instance (m : Tmap) : Decidable m.Ok := by unfold Tmap.Ok; infer_instance
-
-/-- The shared bytes from one row of a tile to the next: axis 0's samples (the innermost, S:4478–4536), `ceil(box /
-step)` elements (T1174), padded to the swizzle's span (T542; T1683, gather4's rows). -/
-def Tmap.pitch (m : Tmap) : Nat :=
-  max ((m.axes.head?.map fun a => (a.box + a.step - 1) / a.step * a.stride).getD 0) m.span
-
-/-- **A tile's bytes** (S:4478–4536): the box at coordinates `cs` (`.s32`, S:22305–22308), sampled at `c + q·step`
-along each axis, `ceil(box / step)` samples per axis (T1174), axis 0 fastest. Each element's bytes come with their
-global address, none out of the tensor's bounds (S:4520–4527; T1186–T1189), and their shared address from `sh`. The
-samples are packed in rows along axis 0, each row padded to the swizzle's span (T542), and each address is then
-swizzled as an absolute shared address (T533, T535, T1187; S:5474–5517's base offsets). A store reads where a load
-writes (T541, T543). The padding is neither read nor written, an open corner: T928 saw its canaries kept but did not
-measure its footprint. The list's length is the copy's credit, the whole box, out-of-bounds elements included (T1174,
-T928, T932). The result is `none` where `m` is not well formed (`Tmap.Ok`) or does not suit the copy, which needs one
-coordinate per axis and the box's address 16-byte aligned (S:4488–4489). -/
-def Tmap.bytes (m : Tmap) (cs : List Int) (sh : Nat) : Option (List (Option Nat × Nat)) := do
-  let n := fun (a : Axis) => (a.box + a.step - 1) / a.step
-  let a0 ← m.axes.head?
-  guard (m.Ok ∧ cs.length = m.axes.length ∧ ((m.base : Int) + ((cs.zip m.axes).map fun (c, a) => c * a.stride).sum) % 16 = 0)
-  let qs := m.axes.foldr (fun a qs => qs.flatMap fun q => (List.range (n a)).map (· :: q)) [[]]
-  pure (qs.zipIdx.flatMap fun (q, i) =>
-    let xs := ((cs.zip m.axes).zip q).map fun ((c, a), j) => (c + (j * a.step : Nat), a)
-    let g := if xs.all fun (x, a) => 0 ≤ x ∧ x < a.size then some (m.base + (xs.map fun (x, a) => x.toNat * a.stride).sum)
-      else none
-    (List.range a0.stride).map fun b =>
-      let l := sh + i / n a0 * m.pitch + i % n a0 * a0.stride + b
-      (g.map (· + b), l ^^^ l / 128 % (m.span / m.atom) * m.atom))
-
-/-- **A well-formed im2col map** (S:4572–4677): of 3 to 5 axes, `N` the last; each spatial axis's corners within the
-16-bit range of its rank, 2^15, 2^7 or 2^4 either side (S:4625–4636). -/
-def Im2col.Ok (i : Im2col) (m : Tmap) : Prop :=
-  let r := m.axes.length
-  let e := [15, 7, 4].getD (r - 3) 0
-  3 ≤ r ∧ r ≤ 5 ∧ i.lower.length = r - 2 ∧ i.upper.length = r - 2 ∧
-    (i.lower ++ i.upper).all (fun c => -2 ^ e ≤ c ∧ c < 2 ^ e)
-
-instance (i : Im2col) (m : Tmap) : Decidable (i.Ok m) := by unfold Im2col.Ok; infer_instance
-
-/-- An im2col map's spatial axes, `W` first, each with its lower and upper corners: those between `C`, axis 0, and `N`,
-the last (NWC, NHWC, NDHWC, S:4573–4598). -/
-def Im2col.spatial (i : Im2col) (m : Tmap) : List (Axis × Int × Int) :=
-  (m.axes.drop 1).dropLast.zip (i.lower.zip i.upper)
-
-/-- The base position after `p`, its spatial coordinates then `n`, in an im2col column over spatial axes `sp` (T1683):
-`w` advanced by its traversal stride; a coordinate past its last position, the upper corner counted from the image's
-last pixel (`size − 1 + upper`), back at the lower corner and the next one advanced by its stride, past the last
-spatial one `n` by 1, so a column, counted in NDHW space (S:4647–4648, S:4751–4752), runs on into the next image and
-past the batch. -/
-def Im2col.next : List (Axis × Int × Int) → List Int → List Int
-  | (a, lo, hi) :: sp, x :: p =>
-    if x + a.step ≤ (a.size : Int) - 1 + hi then (x + a.step) :: p else lo :: Im2col.next sp p
-  | [], n :: p => (n + 1) :: p
-  | _, p => p
-
-/-- **An im2col column's pixels** (S:4572–4760; T1683): from the instruction's coordinates `cs = [c, w, h, (d,) n]`,
-whose spatial ones are the filter's base position (S:4656–4661), the `pixels` base positions `Im2col.next` walks, each
-read at itself plus the offsets `os` (S:4661–4662), its channels from `c`: each pixel's coordinates, the one-pixel box
-whose bytes `Tmap.bytes` gives. -/
-def Tmap.column (m : Tmap) (i : Im2col) (cs os : List Int) : List (List Int) :=
-  (List.iterate (Im2col.next (i.spatial m)) cs.tail i.pixels).map fun p =>
-    cs.headD 0 :: p.zipIdx.map fun (x, k) => x + os.getD k 0
-
-/-- **Rows of one-row boxes** (`.tile::gather4`'s and `.im2col`'s, whose map's box is one element on each axis past 0,
-S:4567, S:4652): box `j` at coordinates `ps[j]` (`Tmap.bytes`), one tile pitch after box `j − 1`, each byte swizzled at
-its absolute address, an out-of-bounds element a zero, the whole credited (T1683). -/
-def Tmap.rows (m : Tmap) (ps : List (List Int)) (sh : Nat) : Option (List (Option Nat × Nat)) := do
-  guard (m.axes.tail.all (·.box = 1))
-  (ps.zipIdx.mapM fun (p, j) => m.bytes p (sh + j * m.pitch)).map List.flatten
-
-/-- The map with field `f` replaced by `v`, cut to the field's width, 64 bits or `.global_dim`'s 32 (S:23147–23149).
-A field of an axis the map does not have changes nothing: the map's rank, which no decoded field writes, says which
-fields it has. -/
-def Tmap.set (m : Tmap) : MapField → Nat → Tmap
-  | .address, v => { m with base := v % 2 ^ 64 }
-  | .dim i, v => { m with axes := m.axes.modify i fun a => { a with size := v % 2 ^ 32 } }
-  | .stride i, v => { m with axes := m.axes.modify (i + 1) fun a => { a with stride := v % 2 ^ 64 } }
-
 /-- The B300's device architecture, 103, which a launch has by default. It fixes an MMA's arithmetic (D15). -/
 def Env.b300 : Nat := 103
 
@@ -1365,7 +876,7 @@ structure Env (R L : Type) where
   one per warp. -/
   meet : Nat → L
   /-- The launch's device architecture, which fixes an MMA's arithmetic (D15, `Mma.arith`, `mmaSyncOuts`): by default
-  the B300's (`Env.b300`; `PTX.LitmusFile.arch`). -/
+  the B300's (`Env.b300`; `Front.LitmusFile.arch`). -/
   arch : Nat := Env.b300
   /-- The tensor map at each generic address (S:22297–22298), as the host made it (S:5520–5526); `none` where the
   launch places none. -/
@@ -1488,19 +999,20 @@ def Env.dests (env : Env R L) (w : Win) : Option Nat → List (Win × (Nat → O
   | some m => ((List.range (m.log2 + 1)).filter m.testBit).map fun r =>
     (.cluster, fun n => do guard (env.locate w 1 n).isSome; env.mapa n r)
 
-/-- **A bulk copy's bytes** (`Instr.cpBulk`): each destination address with the source address it copies from, or
-`none` where a tile load writes a zero (S:4522–4527). A copy of `k` bytes copies byte `j` from `src + j` to `dst + j`;
-`k` is a multiple of 16, and both addresses are 16-byte aligned (S:21219–21224). A tile copy moves its map's bytes
-(`Tmap.bytes`), the map `m` that the global side's address names (`Instr.cpBulk`), over a tensor whose first element
-PTX guarantees 16-byte aligned (`locate`; the host's API, as S:4488–4489 for the box). A store drops what lies out of
-bounds (S:4520–4527; T1434, T1440), and its coordinates must be non-negative (S:22046–22049); on hardware, stores at
-x = −8 and at (−8, −2) faulted (T1434). A `.tile::gather4` load, of a 2-dimensional map (S:4539–4567), moves the rows
-(`Tmap.rows`) at `(x, ys[i])`; on the B300 every byte of 420 rows landed so and no other way (T1683: unpadded rows, a
-swizzle relative to the destination and rows in ascending `y` refuted). An `.im2col` load moves the rows of its column
-(`Tmap.column`), a channel's bytes zero where its pixel lies outside the image or the batch or past `C` (S:4752–4756);
-the filter's base lies within the bounding box (S:4659) and each offset within its rank's range (S:4665–4677). An `.im2col_no_offs` store writes where such a load would read, with no offsets, and drops
-what lies outside. On the B300 every byte of 22 load columns and 9 store columns landed so, and nine other walks were
-refuted (T1683). A map has one mode (S:23141–23142), tiled or im2col (S:4468–4478): a tile or
+/-- **A bulk copy's bytes** (`Instr.cpBulk`): each destination address with the source address it copies from, or `none`
+where a tile load writes a zero (S:4522–4527). A copy of `k` bytes copies byte `j` from `src + j` to `dst + j`; `k` is a
+multiple of 16, and both addresses are 16-byte aligned (S:21219–21224). A tile copy moves its map's bytes (`Tmap.rows`),
+the map `m` that the global side's address names (`Instr.cpBulk`), over a tensor whose first element PTX guarantees
+aligned to `Tmap.align` (`locate`). A store drops what lies out of bounds (S:4520–4527; T1434, T1440) and has no step
+across a row's end off 16 bytes (`Tmap.endsWhole`, D-TE) nor through a map with padding, `.b4x16_p64`'s (S:21951–21952);
+its coordinates must be non-negative (S:22046–22049); on hardware, stores at x = −8 and at (−8, −2) faulted (T1434).
+Several boxes (`.tile::gather4`) are a load's, of one-row boxes (S:4567); on the B300 every byte of 420 rows landed so
+and no other way (T1683: unpadded rows, a swizzle relative to the destination and rows in ascending `y` refuted). An
+`.im2col` load moves the rows of its column (`Tmap.column`), a channel's bytes zero where its pixel lies outside the
+image or the batch or past `C` (S:4752–4756); the filter's base lies within the bounding box (S:4659) and each offset
+within its rank's range (S:4665–4677). An `.im2col_no_offs` store writes where such a load would read, with no offsets,
+and drops what lies outside. On the B300 every byte of 22 load columns and 9 store columns landed so, and nine other
+walks were refuted (T1683). A map has one mode (S:23141–23142), tiled or im2col (S:4468–4478): a tile or
 `.tile::gather4` copy through an im2col map, or an im2col copy through a tiled one, has no step.
 
 Departure from PTX (choice, stricter): D-TF. A tile copy has no step where the B300 faults and PTX names no fault:
@@ -1522,29 +1034,23 @@ def Env.copies (env : Env R L) (s : TState R) (dw sw : Win) (dst src : Nat) (m :
     let k := (← s.val env k) % 2 ^ 32
     guard (k % 16 = 0 ∧ (env.locate sw 16 src).isSome ∧ (env.locate dw 16 dst).isSome)
     pure ((List.range k).map fun j => (some (src + j), dst + j))
-  | .tile cs => do
-    let cs ← cs.mapM fun c => (s.val env c).map (toInt 32)
+  | .tile bs => do
+    let bs ← bs.mapM (·.mapM fun c => (s.val env c).map (toInt 32))
     let m ← m
-    guard ((env.locate (.sp .global) 16 m.base).isSome ∧ m.im2col = none)
+    guard ((env.locate (.sp .global) m.align m.base).isSome ∧ m.im2col = none ∧
+      (bs.length = 1 ∨ sw = .sp .global ∧ m.axes.tail.all (·.box = 1)))
     if sw = .sp .global then
       guard (env.locate dw 128 dst).isSome
-      m.bytes cs dst
+      m.rows bs dst
     else
-      guard ((env.locate sw 128 src).isSome ∧ ∀ c ∈ cs, 0 ≤ c)
-      pure ((← m.bytes cs src).filterMap fun (g, a) => g.map (some a, ·))
-  | .gather x ys => do
-    let x ← (s.val env x).map (toInt 32)
-    let ys ← ys.mapM fun y => (s.val env y).map (toInt 32)
-    let m ← m
-    guard (sw = .sp .global ∧ (env.locate (.sp .global) 16 m.base).isSome ∧ (env.locate dw 128 dst).isSome ∧
-      m.im2col = none)
-    m.rows (ys.map ([x, ·])) dst
+      guard ((env.locate sw 128 src).isSome ∧ m.pad = 0 ∧ ∀ cs ∈ bs, m.endsWhole (cs.headD 0) ∧ ∀ c ∈ cs, 0 ≤ c)
+      pure ((← m.rows bs src).filterMap fun (g, a) => g.map (some a, ·))
   | .im2col cs os => do
     let cs ← cs.mapM fun c => (s.val env c).map (toInt 32)
     let os ← os.mapM fun o => (s.val env o).map (· % 2 ^ 16)
     let m ← m
     let i ← m.im2col
-    guard ((env.locate (.sp .global) 16 m.base).isSome ∧ i.Ok m ∧ cs.length = m.axes.length ∧
+    guard ((env.locate (.sp .global) m.align m.base).isSome ∧ i.Ok m ∧ cs.length = m.axes.length ∧
       ((cs.drop 1).zip (i.spatial m)).all (fun (x, a, lo, hi) => lo ≤ x ∧ x ≤ (a.size : Int) - 1 + hi) ∧
       os.all (· < 2 ^ [16, 8, 5].getD (m.axes.length - 3) 0))
     let ps := m.column i cs (os.map Int.ofNat)
@@ -1553,7 +1059,7 @@ def Env.copies (env : Env R L) (s : TState R) (dw sw : Win) (dst src : Nat) (m :
       m.rows ps dst
     else
       guard ((env.locate sw 128 src).isSome ∧ os = [] ∧ (i.spatial m).all (fun (_, lo, hi) => 0 ≤ lo ∧ hi ≤ 0) ∧
-        ∀ c ∈ cs, 0 ≤ c)
+        m.pad = 0 ∧ m.endsWhole (cs.headD 0) ∧ ∀ c ∈ cs, 0 ≤ c)
       pure ((← m.rows ps src).filterMap fun (g, a) => g.map (some a, ·))
 
 /-- The footprints of an access of `m` elements of `k` bytes at address `n`: element `i` covers the `k` bytes from
@@ -1568,20 +1074,37 @@ def Guard.eval (env : Env R L) (s : TState R) : Guard R → Option Bool
   | none => some true
   | some (p, pos) => (s.val env (.reg p)).map fun v => (v != 0) == pos
 
-/-- A loop body run from `s`: each line takes its result on its sources. The run is `none` where a source was never
-written (D82), an arity is wrong, or a result is one the model leaves open (`AluOp.unspec`: PTX's own open values, and
-the model's D-NAN and D-BITFIELD choices). The wait step checks both answers with the thread's registers and launch
-(`Instr.waitLoop`). -/
-def runBody (env : Env R L) : TState R → LoopBody R → Option (TState R)
+/-- A loop body run from `s`, `val` its operands' values: each line takes its result on its sources. The run is `none`
+where a source was never written (D82), an arity is wrong, or a result is one the model leaves open (`AluOp.unspec`:
+PTX's own open values, and the model's D-FL choices). -/
+def runBody (val : TState R → Src R → Option Nat) : TState R → LoopBody R → Option (TState R)
   | s, [] => some s
   | s, (o, d, srcs) :: b => do
-    let xs ← srcs.mapM (s.val env)
+    let xs ← srcs.mapM (val s)
     guard (srcs.length = o.arity ∧ (o.unspec xs).isNone)
-    runBody env (s.set d (o.apply xs)) b
+    runBody val (s.set d (o.apply xs)) b
 
 /-- One iteration of a recognized loop whose polled read put `x` in `d`: the registers after its body. -/
 def iter (env : Env R L) (s : TState R) (d : R) (body : LoopBody R) (x : Nat) : Option (TState R) :=
-  runBody env (s.set d x) body
+  runBody (TState.val env) (s.set d x) body
+
+/-- A loop body that names no launch and no register from before the loop, for its wait's condition (`Cond.loop`). The
+registers the loop has written, `ws`, are named by their places in it, the polled value's first, and every other operand
+is its value at the loop's start `s`. -/
+def closeBody (env : Env R L) (s : TState R) : List R → LoopBody R → Option (LoopBody Nat)
+  | _, [] => some []
+  | ws, (o, d, srcs) :: b => do
+    let xs ← srcs.mapM fun x => match x.reg?.filter ws.contains, x with
+      | none, _ => .imm <$> s.val env x
+      | some r, .reg _ => some (.reg (ws.idxOf r))
+      | _, _ => none
+    pure ((o, (ws ++ [d]).idxOf d, xs) :: (← closeBody env s (ws ++ [d]) b))
+
+/-- A closed body's operand: a number, or the value of a register it has written. -/
+def closedVal (s : TState Nat) : Src Nat → Option Nat
+  | .reg r => s.regs r
+  | .imm n => some n
+  | _ => none
 
 /-- The branch back, `@p bra` (`pos`) or `@!p bra`, reads `p` and is not taken, so the loop exits. The front end's
 premise (`Front.loopAt`): the poll or the lines after it write `p`. A `p` never written never takes this branch out of
@@ -1595,7 +1118,7 @@ def full : Nat := 2 ^ 32 - 1
 `n`-th only at the same instruction, on the premise that a warp's lanes run one code (`Env.code`; the front end lays
 out one code for every thread, `Front.codeOf`). The membermask is the full one (`Instr.mask`, `Step.meetStep`).
 
-Departure from PTX (choice, stricter): D-WARP. Lanes meet only at their `n`-th warp meeting, at one line, with the full
+Departure from PTX (stricter): D-WARP. Lanes meet only at their `n`-th warp meeting, at one line, with the full
 membermask. Where the instance holds another line, the meeting faults (undefined, after the meeting). A membermask
 whose value is not the full warp has no step (`Step.meetStep`), and an immediate one is refused (`Front.maskOpd`). PTX
 lets non-aligned instructions meet across lines: a warp collective waits for the membermask's non-exited threads to
@@ -1660,6 +1183,16 @@ def Instr.mask : Instr R → Option (Src R)
   | .ldmatrix .. | .stmatrix .. | .mmaSync .. | .setmaxnreg | .cpFenceProxy .. => some (.imm full)
   | _ => none
 
+/-- The registers an instruction writes: its destinations, and those of a loop's body. A step that completes gives
+each a number and changes no other (`Step.step`); `Prog.Past` says what they may hold past a line with no step. -/
+def Instr.dsts : Instr R → List R
+  | .ld _ _ _ ds _ | .ldNc _ ds _ | .unpack _ ds _ | .tcLd _ _ ds .. | .ldmatrix _ ds _ | .mmaSync _ _ _ _ _ _ ds .. => ds
+  | .alu _ d _ | .approx _ _ d _ | .clcQuery d .. | .atom _ _ _ _ d .. | .arrive _ _ d .. | .test _ d ..
+  | .vote _ d .. | .redux _ _ d .. | .activemask d | .mapa d .. | .createPolicy d _ | .bar _ _ (.red _ d _ _) => [d]
+  | .waitLoop _ _ d _ _ _ body _ _ _ | .spin _ _ _ d _ body _ _ | .casSpin _ _ _ d _ _ body _ _ => d :: body.map (·.2.1)
+  | .shfl _ d p .. | .elect d p _ => [d, p]
+  | _ => []
+
 /-- Whether the thread is the lowest of its warp's 32 lanes (S:1659) that the launch holds (`Env.lanes`). That lane adds
 the others' weight at a counted barrier (`weight`) and performs the warp's allocator instructions (`Step.tcStep`).
 PTX gives those instructions to the warp, naming no lane (S:41560–41569), and on the machines an elected lane performs
@@ -1710,11 +1243,6 @@ operations are each associative and commutative (`Instr.redux`). Each offer pass
 no lane offers gives `e`, which no run reads: the instance a run meets holds the executing lane's offer (`Prog.Met`). -/
 def reduxOf (o : AluOp) (e : Nat) (i : Offers) : Nat :=
   ((List.finRange 32).filterMap fun k => (i k).map (·.arg)).foldl (fun a y => o.apply [a, y]) e
-
-/-- The register an operand reads: `r` of `.reg r` and of an address `[r+k]` (`.disp`). -/
-def Src.reg? : Src R → Option R
-  | .reg r | .disp r _ _ => some r
-  | _ => none
 
 /-- The thread has exited: there is no instruction at its pc. -/
 def Exited (env : Env R L) (s : TState R) : Prop := env.code[s.pc]? = none

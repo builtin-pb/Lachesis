@@ -40,8 +40,7 @@ private def sampleDecodes (d : KDecoded) : Prop :=
   sample.args.length = d.params.length ∧
   (∀ pn ∈ d.params.zip sample.args, pn.2 < 256^pn.1.size) ∧
   (∀ v ∈ (d.vars sample.dyn).vars, v.space = .global → v.base+v.size ≤ sampleBase) ∧
-  (PTX.checkLaunchDirectives d.dirs {grid := sample.grid, block := sample.block, cluster := some sample.cluster}).toOption =
-    some sample.cluster ∧ (checkCluster d.peers sample.cluster).isOk
+  PTX.Launchable d.dirs d.peers sample.grid sample.block sample.cluster
 
 private instance (d : KDecoded) : Decidable (sampleDecodes d) := by unfold sampleDecodes; infer_instance
 
@@ -221,7 +220,7 @@ theorem sample_bound :
 it admits at some host shape is safe and has a complete admitted execution. `narrow_merge` adds `NumericClaim`. -/
 theorem claim : KernelClaim text fun ℓ d => ∃ sh, Contract ℓ d sh := by
   obtain ⟨d,hd,h⟩ := merge
-  exact ⟨d,hd,⟨sample,sampleShape,sample_contract hd⟩,fun ℓ ⟨sh,hc⟩ => h ℓ sh hc⟩
+  exact ⟨d,hd,KDecoded.unfused_of decodes hd,⟨sample,sampleShape,sample_contract hd⟩,fun ℓ ⟨sh,hc⟩ => h ℓ sh hc⟩
 
 #print axioms claim
 #print axioms sample_contract

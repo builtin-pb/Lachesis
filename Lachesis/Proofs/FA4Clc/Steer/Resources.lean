@@ -45,7 +45,7 @@ theorem Checked.resources {C : Warp.Cert} {special : Flow.Line → Bool}
   have A := GrantSlot.verified (tape := tape) good blocks checked.ready hr addr
   have legal : (nUnits a.columns).isSome := by rw [(GrantSlot.found seen).2.2]; rfl
   have free : Warp.FreeAgrees ℓ d runs := A.agrees he adm fresh delivery common hr ok other
-  refine ⟨fun run => common.noFault hr ok other free A.unpaired A.width he adm run,
+  refine ⟨fun run => common.noFault hr ok other free A.width he adm run,
     ?_,?_⟩
   · intro t s rem run live
     have space := Footprints.bytes (c := t.1) (t := t.2) (w := .sp .shared)
@@ -53,7 +53,7 @@ theorem Checked.resources {C : Warp.Cert} {special : Flow.Line → Bool}
     exact GrantSlot.progress checked.ready blocks good addr legal space fresh delivery hr he adm run live
   rintro l (group | ⟨j,hit⟩)
   · cases l <;> try contradiction
-    case meet => exact Warp.protect_meet blocks.unpaired hr he adm _ _ _
+    case meet => exact Warp.protect_meet hr he adm _ _ _
     case alloc => exact A.allocator he adm fresh delivery hr prefer _
     case wg => exact registerWords checked groups block single hr he adm _ _
   exact A.protected he adm fresh delivery nc hit _

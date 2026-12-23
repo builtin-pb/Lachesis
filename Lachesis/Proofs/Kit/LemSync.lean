@@ -19,7 +19,7 @@ the threads, the locations and the events:
   causally before every access after the wait.
 
 Both end in `sync_cause`: synchronization carries program order on both sides into causality. Only the generic proxy
-is covered here (`Admitted.base_cause`); a pattern crossing proxies needs the proxy fence on its path (`Fenced`).
+is covered here (`Admitted.base_cause`); a pattern crossing proxies needs a proxy fence on its path (`ProxyPreserved.cross`).
 
 How statements read on the model. a check named an event's operation (`G.op e`) and its source (`(G.info e).src`); the model
 names an event by its shape (`G.ev e = .own t r k (.acc ⟨fp, a⟩)`), which also decides that it is not an initial write, so
@@ -43,7 +43,7 @@ open Lachesis Lachesis.Exec
 
 set_option linter.unusedSectionVars false
 
-variable {I : Ids} {E : Type} {G : Exec I E} {a b q s x y : E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {a b q s x y : E}
 
 /-- Synchronization carries program order on both sides into causality. -/
 theorem sync_cause (h : G.Admitted) (hx : G.CausalPo x s) (hs : G.Sync s q) (hf : ¬G.IsRestrictedFence s)
@@ -188,7 +188,7 @@ theorem mb_step (hok : ∀ S ⊆ A, S.sum da ≤ c.1 ∧ MbState.txOk (S.sum dt)
   have hle : da w ≤ c.1 - S.sum da := by omega
   have hdw : MbState.txOk (dt w) = true := by simpa using (hok {w} (Finset.singleton_subset_iff.2 hw)).2.1
   have htx : MbState.txOk (S.sum dt + dt w) = true := by rwa [add_comm]
-  have hx : S.sum dt ≤ 0 ∨ 0 ≤ S.sum dt + dt w := no_cross hwS h3
+  have hx := (no_cross hwS h3).imp_right (Or.inl (b := da w < c.1 - S.sum da))
   simp only [Upd.mbStep, hle, hdw, htx, hx, and_self, ite_true, Option.getD_some, MbState.step]
   by_cases hz : c.1 - S.sum da - da w = 0 ∧ S.sum dt + dt w = 0
   · right
@@ -337,7 +337,7 @@ variable [DecidableEq E] {l : I.Loc} {A : Finset E}
 /-- A releasing arrival at a CTA barrier synchronizes with an acquiring wait, of its CTA, for the phase an arrival `a'`
 joined: on `bar_phase`'s word (`Facts.lean`), where the arrivals weigh the count at most, every arrival joins the first
 phase, a wait for it that answers has every arrival in its history (`Exec.bar_obs`), and the two, of one CTA, are
-morally strong whatever the arrival's scope (`Step.barEvs`, S:7273–7274, S:26712–26716; D-BAR). -/
+morally strong whatever the arrival's scope (`Step.barEvs`, S:7273–7274, S:26712–26716; D-OBJ). -/
 theorem bar_sync (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
     (hw : ∀ w, G.Writes w → G.In w l → G.IsInit w ∨ w ∈ A) {q n : Nat} {wt : E → Nat}
     (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar (q, none) 0 n (wt a)) none u⟩))

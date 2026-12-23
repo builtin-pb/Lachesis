@@ -71,7 +71,7 @@ theorem after (h : Received f G e t p) (hi : At f G t r 0 i)
   obtain ⟨x,k,hx,hb,hx'⟩ := h
   obtain ⟨v,n,hv,hf⟩ := H.fence home (.inl ⟨rfl,rfl⟩) hm
     (prior_reached (H.before home hm) hi.reached hr)
-  exact hb.trans (Exec.path_after hf (hx.po H.events.upTo hv hq) (hv.po H.events.upTo hi hr) ht)
+  exact hb.trans (Exec.path_after hf (hx.po H.events.upTo hv hq) (hv.po H.events.upTo hi hr) ht hx'.not_allocator)
 
 theorem move {store : Bool} (hi : G.Issued e i (if store then .tcSt else .tcLd))
     (he : G.obj e = false) (ha : At f G t p 0 i) (hr : f.reached t s)

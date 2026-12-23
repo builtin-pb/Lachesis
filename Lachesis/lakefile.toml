@@ -36,3 +36,13 @@ needs = ["Tools.Runner"]
 [[lean_exe]]
 name = "evtchk"
 root = "Tools.Main"
+needs = ["modelSources", "frontSources"]
+
+# What `evtchk` hashes when it is built (`modelHash`): Lake would not rebuild it for a changed comment.
+[[input_dir]]
+name = "modelSources"
+path = "Model"
+
+[[input_dir]]
+name = "frontSources"
+path = "Front"

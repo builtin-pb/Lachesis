@@ -64,18 +64,20 @@ def Shipped (ℓ : KLaunch) (d : KDecoded) (x : Var) (c t sh n : Nat) (ps : List
 
 theorem store (ok : HeapOnly d) (shared : Footprints.Holds x d ℓ) (fit : fits x sh n)
     (good : (ℓ.allocLoc 16 m.base).isSome) (lookup : ℓ.maps.lookup addr = some m) (tiled : m.im2col = none)
-    (valid : ∀ i ∈ parts, 0 ≤ i)
+    (pad : m.pad = 0)
+    (valid : ∀ i ∈ parts, 0 ≤ i) (ends : m.endsWhole (parts.headD 0))
     (box : m.bytes parts sh = some ps) (perm : (ps.map Prod.snd).Perm ((List.range n).map (sh + ·)))
     (room : ∀ a z, (some a,z) ∈ ps → (ℓ.allocLoc 1 a).isSome)
     (h₀ : s.val (ℓ.env d c t) src = some sh) (h₁ : s.val (ℓ.env d c t) dst = some addr)
     (h₂ : cs.mapM (fun a => (s.val (ℓ.env d c t) a).map (toInt 32)) = some parts) :
-    let op := Instr.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false
+    let op := Instr.cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false
     Can (ℓ.env d c t) s op ∧ ∀ r u, Took (ℓ.env d c t) s op r u → Shipped ℓ d x c t sh n ps r := by
   have hm : (ℓ.env d c t).tmap addr = some m := lookup
+  rw [List.headD_eq_head?_getD] at ends
   have atS := base (c := c) (t := t) shared fit
   let cp := ps.filterMap fun (g,a) => g.map (some a,·)
-  have copies : (ℓ.env d c t).copies s (.sp .global) (.sp .shared) addr sh (some m) (.tile cs) = some cp := by
-    simp [Env.copies,h₂,ok.address,good,tiled,atS,ite_eq_left valid,box,cp,guard]
+  have copies : (ℓ.env d c t).copies s (.sp .global) (.sp .shared) addr sh (some m) (.tile [cs]) = some cp := by
+    simp [Env.copies_tile,h₂,ok.address,good,Tmap.align,tiled,atS,pad,ends,ite_eq_left valid,box,cp,guard]
   have pair : ∀ p ∈ cp, ∃ b a, p = (some b,a) ∧ (some a,b) ∈ ps := by
     intro p hp
     obtain ⟨⟨g,b⟩,hg,eq⟩ := List.mem_filterMap.mp hp

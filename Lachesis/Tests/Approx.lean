@@ -108,7 +108,7 @@ theorem rcp_subnormal : Holds .rcp false [0x00400000] 0x7f000000 :=
 theorem rcp_three_up : Holds .rcp false [0x40400000] 0x3eaaaaac :=
   rcpCheck_sound (r' := 0x3eaaaaac) (by native_decide)
 
-/-- A floating-point atomic `add` as the register computation the model already has (`AtomUpd.alu`, `AluOp.flt` of
+/-- A floating-point atomic `add` as the register computation the model already has (`AtomOp.alu`, `AluOp.flt` of
 `.add` rounded to nearest even, S:27498; `.ftz` on `.global` without `.noftz`, S:27503–27507):
 `litmus/memory/atom-add-f32-absorbing-two-ctas` (allowed, T1137): 2^24 + 1.0 is 2^24. -/
 theorem atom_add_absorbs :
@@ -127,7 +127,7 @@ theorem atom_add_keeps_subnormal :
 /-- A floating-point atomic `add` whose exact result is a NaN (+∞ + −∞): the atomic decodes to `AluOp.flt` (exact,
 item 3), whose single-precision NaN word PTX leaves *unspecified* (S:11218–11221). So the one nonfinite corner is the
 NaN's bits (not the whole value): the model writes its single canonical `AluOp` NaN where PTX — and a register add
-(`AluOp.unspec`, D-NAN) — admits any NaN of the format, a *looser* corner (the model admits fewer NaN words than PTX);
+(`AluOp.unspec`, D-FL) — admits any NaN of the format, a *looser* corner (the model admits fewer NaN words than PTX);
 for a `.f64` add, whose NaN operand's payload PTX keeps (S:11216–11218), the corner goes both ways. No litmus verdict
 and no kernel claim reads the bits, and no `.f64` atomic `add` appears in the kernels or litmus tests. -/
 theorem atom_add_nan :

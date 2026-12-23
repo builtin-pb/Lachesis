@@ -142,18 +142,16 @@ noncomputable def rk (e : Node runs) : Nat := keyRank runs (fun _ _ _ _ => 0) (F
 noncomputable def X (ρ : Node runs → Nat := rk runs) : Exec (ids Th Cta Clu L) (Node runs) := On P runs (fun e => e) ρ
 
 /-- The orders among units' events. Clear reads-from in `Dep` to keep just
-the dependencies of copies, MMA results and map reads. `UnitOrder.dep` adds the
+the dependencies of a unit's writes on its reads. `UnitOrder.dep` adds the
 independently chosen read sources. Completions use the actual execution. -/
-def UnitOrder {I : Ids} {E : Type} (G : Exec I E) (a b : E) : Prop :=
+def UnitOrder {I : Ids} [I.One] {E : Type} (G : Exec I E) (a b : E) : Prop :=
   G.issueOf b = some a ∨ { G with rf := fun _ _ _ => False }.Dep a b ∨ G.Pipe a b ∨ G.CompletedBy a b
 
 /-- With no unit's event there is no such order. -/
-theorem UnitOrder.none {I : Ids} {E : Type} {G : Exec I E} (hu : ∀ e i b, G.ev e ≠ .unit i b) {a b : E} :
+theorem UnitOrder.none {I : Ids} [I.One] {E : Type} {G : Exec I E} (hu : ∀ e i b, G.ev e ≠ .unit i b) {a b : E} :
     ¬UnitOrder G a b := by
-  rintro (h | (⟨i, fp, h⟩ | ⟨-, i, _, _, _, _, _, _, -, h⟩ | ⟨⟨i, h, -⟩, -⟩ | ⟨l, h⟩) | ⟨i, j, c, c', ⟨h, -⟩, -⟩ | h)
+  rintro (h | (⟨⟨i, h, -⟩, -⟩ | ⟨l, h⟩) | ⟨i, j, c, c', ⟨h, -⟩, -⟩ | h)
   · rw [Decided.unitOf_none hu] at h; cases h
-  · exact hu b i _ h
-  · exact hu b i _ h
   · change G.issueOf a = some i at h
     rw [Decided.unitOf_none hu] at h; cases h
   · exact h
@@ -161,13 +159,11 @@ theorem UnitOrder.none {I : Ids} {E : Type} {G : Exec I E} (hu : ∀ e i b, G.ev
   · exact Decided.not_access hu a h.edge
 
 /-- All dependencies follow the rank once a read takes an earlier write. -/
-theorem UnitOrder.dep {I : Ids} {E : Type} {G : Exec I E} {σ : E → Nat}
+theorem UnitOrder.dep {I : Ids} [I.One] {E : Type} {G : Exec I E} {σ : E → Nat}
     (hU : ∀ a b, UnitOrder G a b → σ a < σ b) (hr : ∀ a l b, G.rf a l b → σ a < σ b) :
     ∀ a b, G.Dep a b → σ a < σ b := by
-  rintro a b (h | h | h | ⟨l, h⟩)
+  rintro a b (h | ⟨l, h⟩)
   · exact hU a b (.inr (.inl (.inl h)))
-  · exact hU a b (.inr (.inl (.inr (.inl h))))
-  · exact hU a b (.inr (.inl (.inr (.inr (.inl h)))))
   · exact hr a l b h
 
 variable {P runs} {ρ : Node runs → Nat}
@@ -323,7 +319,7 @@ theorem obs_in {w r : Node runs} (h : (X P runs ρ).Obs w r) {l : L} (hl : (X P 
   have ms : ∀ w r, (X P runs ρ).MorallyStrong w r → (∃ l, (X P runs ρ).rf w l r) → ∀ l, (X P runs ρ).In r l →
       (X P runs ρ).Writes w ∧ (X P runs ρ).In w l := by
     rintro w r ⟨-, -, hfp⟩ ⟨l', hrf⟩ l hl
-    exact ⟨hrf.2.2.2.1, (hfp (.inr hrf.2.2.2.1) (.inl hrf.1) l).2 hl⟩
+    exact ⟨hrf.2.2.2.1, ((hfp (.inr hrf.2.2.2.1) (.inl hrf.1)).1 l).2 hl⟩
   rcases h with h | ⟨h, hms⟩
   · induction h generalizing l with
     | single hh => exact ms _ _ hh.2 hh.1 l hl
@@ -333,7 +329,7 @@ theorem obs_in {w r : Node runs} (h : (X P runs ρ).Obs w r) {l : L} (hl : (X P 
       cases h with
       | single hh => exact hh.1.elim fun _ hrf => hrf.1
       | tail _ hh => exact hh.1.elim fun _ hrf => hrf.1
-    exact ⟨hrf1.2.2.2.1, (hms.2.2 (.inr hrf1.2.2.2.1) (.inl hr) l).2 hl⟩
+    exact ⟨hrf1.2.2.2.1, ((hms.2.2 (.inr hrf1.2.2.2.1) (.inl hr)).1 l).2 hl⟩
 
 /-- Each event is what the runs have at its name, where their records are closed. -/
 theorem evAt (hc : ∀ t, ∀ r ∈ runs t, r.Closed) (e : Node runs) :
@@ -706,7 +702,7 @@ theorem unit_rank (hc : ∀ t, ∀ r ∈ runs t, r.Closed) {e i : Node runs} {b'
   rw [← tier_mapR Subtype.val b', hm, tier_mapR]
 
 /-- An access of a unit (`obj` false) is no signal: a read, a write, a copy or a reduction's element. -/
-theorem access_tier {I : Ids} {E : Type} {G : Exec I E} {a i : E} {b : Access I.Loc E .unit} (he : G.ev a = .unit i b)
+theorem access_tier {I : Ids} [I.One] {E : Type} {G : Exec I E} {a i : E} {b : Access I.Loc E .unit} (he : G.ev a = .unit i b)
     (hob : G.obj a = false) : tier b ≤ 2 := by
   simp only [Exec.obj, Exec.acc?, he, Option.any_some] at hob
   obtain ⟨fp, x⟩ := b
@@ -717,19 +713,8 @@ theorem access_tier {I : Ids} {E : Type} {G : Exec I E} {a i : E} {b : Access I.
   | rmw s u k v =>
     simp only [Op.obj] at hob; simp [tier, hob]
 
-/-- A unit's event that reads is a read or a read-modify-write. -/
-theorem reads_tier {I : Ids} {E : Type} {G : Exec I E} {a i : E} {b : Access I.Loc E .unit} (he : G.ev a = .unit i b)
-    (h : G.Reads a) : tier b ≠ 2 := by
-  simp only [Exec.Reads, Exec.acc?, he, Option.any_some] at h
-  obtain ⟨fp, x⟩ := b
-  cases x with
-  | read => simp [tier]
-  | write => simp [Op.reads] at h
-  | copy => simp [Op.reads] at h
-  | rmw s u k v => simp only [tier]; split_ifs <;> omega
-
 /-- Renaming references by the identity preserves every event. -/
-theorem mapE_id {I : Ids} {E : Type} (x : Event I E) : x.mapE id = x := by
+theorem mapE_id {I : Ids} [I.One] {E : Type} (x : Event I E) : x.mapE id = x := by
   cases x with
   | unit i a => obtain ⟨_, op⟩ := a; cases op <;> rfl
   | _ => rfl
@@ -742,13 +727,10 @@ theorem po_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th Cta Clu L) E}
   exact ⟨t, r, s, k, j, x, y, by rw [← event, ha]; rfl, by rw [← event, hb]; rfl, by rwa [← ro]⟩
 
 /-- **The key rank orders the selected events of units.** The selection must
-preserve each issuer and each copy source. Only a read of an MMA that writes
-needs to be below the signal tier. Other units may write and then signal. -/
+preserve each issuer and each copy source. -/
 theorem keyRank_units_of_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th Cta Clu L) E}
     (hmono : Mono runs κ) (hc : ∀ t, ∀ r ∈ runs t, r.Closed)
-    (event : ∀ e, Event.mapE ι (G.ev e) = (X P runs ρ).ev (ι e)) (ro : G.ro = (X P runs ρ).ro)
-    (hmma : ∀ {t n u j j' a z s o fp w v}, ownAt runs t n 0 u = some (.issue (.mma z s o)) →
-      unitAt runs t n u j = some a → unitAt runs t n u j' = some ⟨fp, .write w v⟩ → tier a ≤ 2) :
+    (event : ∀ e, Event.mapE ι (G.ev e) = (X P runs ρ).ev (ι e)) (ro : G.ro = (X P runs ρ).ro) :
     ∀ a b, UnitOrder G a b → keyRank runs κ σ (ι a).1 < keyRank runs κ σ (ι b).1 := by
   let key (e : Node runs) := keyRank runs κ σ e.1
   let rk' := key ∘ ι
@@ -794,60 +776,22 @@ theorem keyRank_units_of_map {E : Type} {ι : E → Node runs} {G : Exec (ids Th
     · exact .inl h
     · exact .inr ⟨h, .inr ⟨rfl, mix_lt (digit_lt hj) (.inl (enc_lt (by omega) hu hor))⟩⟩
   change ∀ a b, UnitOrder G a b → rk' a < rk' b
-  rintro a b (h | (⟨i, fp, h⟩ | ⟨hr, i, z, s, o, fp, w, n, ⟨hu, hi⟩, hw⟩ | ⟨⟨i, ha, hb⟩, hw, m, ok, hm⟩ | ⟨_, h⟩) |
+  rintro a b (h | (⟨⟨i, ha, hb⟩, hr, hw⟩ | ⟨_, h⟩) |
     ⟨i, j, _, _, ⟨hx, _⟩, ⟨hy, _⟩, hpo, _⟩ |
     ⟨ac, ⟨⟨i, ha, hb⟩, ho⟩ | ⟨i, c, ⟨ha, _⟩, hr⟩⟩)
   · exact unit b a h
-  · -- A copy source has the same issuer and lies in the read tier.
-    obtain ⟨t, n, u, j, _, ⟨_, op⟩, _, hb, hi, hm⟩ := unit_node hc (mapU h)
-    cases op <;> simp only [Op.mapR, Access.mk.injEq, reduceCtorEq, and_false] at hm
-    rename_i src
-    obtain ⟨_, hm⟩ := hm
-    have he := Op.copy.inj hm
-    obtain ⟨_, _, _, hs⟩ := StepOut.Closed.source hc hb
-    have hg : Good runs (.unit t n u src) := Option.isSome_iff_exists.mpr ⟨_, hs⟩
-    have heq : ι a = ⟨.unit t n u src, hg⟩ := Subtype.ext he
-    have hgi : Good runs (.own t n 0 u) := hi ▸ (ι i).2
-    have hx := ev_unit (P := P) (ρ := ρ) hg hs
-    rw [pick_node hgi, show (⟨_, hgi⟩ : Node runs) = ι i from Subtype.ext hi.symm, ← heq] at hx
-    exact same hx (mapU h) (by simp [Op.mapR, tier])
-  · change G.issueOf a = some i at hu
-    change G.Reads a at hr
-    obtain ⟨v, hv⟩ := Exec.unitOf_some hu
-    obtain ⟨t, k, u, j, c, _, hui, _, ha, _, _, _, ht, _⟩ :=
-      unit_rank (κ := κ) (σ := σ) hc (mapU hv)
-    obtain ⟨_, _, _, j', _, ⟨fp', op⟩, _, hb, hui', he⟩ := unit_node hc (mapU hw)
-    rw [hui] at hui'
-    cases hui'
-    obtain ⟨asyncOp,hiss⟩ := StepOut.Closed.issue hc (Option.isSome_iff_exists.mpr ⟨_,ha⟩)
-    have hg : Good runs (.own t k 0 u) := hui ▸ (ι i).2
-    have he' : (X P runs ρ).asyncOp (ι i) = G.asyncOp i := by
-      rw [Exec.asyncOp, ← event, Exec.asyncOp]
-      cases G.ev i with
-      | own _ _ _ x => cases x <;> rfl
-      | _ => rfl
-    change G.asyncOp i = some (.mma z s o) at hi
-    rw [← he', Exec.asyncOp, show ι i = ⟨_, hg⟩ from Subtype.ext hui, ev_own hg hiss] at hi
-    have hi := Option.some.inj hi
-    subst asyncOp
-    cases op <;> simp only [Op.mapR, Access.mk.injEq, reduceCtorEq, and_false] at he
-    rw [tier_mapR] at ht
-    have ht : tier v ≤ 2 := by rw [ht]; exact hmma hiss ha hb
-    apply same (mapU hv) (mapU hw)
-    rw [tier_mapR, tier_mapR]
-    exact lt_of_le_of_ne ht (reads_tier hv hr)
-  · -- A map read is in the read tier, below every write of its unit.
+  · -- What a unit only reads is in the read tier, below every write of its unit.
     change G.issueOf a = some i at ha
     change G.issueOf b = some i at hb
     obtain ⟨⟨fp, x⟩, ha⟩ := Exec.unitOf_some ha
     obtain ⟨⟨fp', y⟩, hb⟩ := Exec.unitOf_some hb
-    change G.operand? a = _ at hm
+    change ¬G.Writes a at hr
     change G.Writes b at hw
-    simp only [Exec.operand?, Exec.acc?, ha, Option.bind_some] at hm
+    simp only [Exec.Writes, Exec.acc?, ha, Option.any_some] at hr
     simp only [Exec.Writes, Exec.acc?, hb, Option.any_some] at hw
     apply same (mapU ha) (mapU hb)
     rw [tier_mapR, tier_mapR]
-    cases x <;> simp [Op.operand?] at hm
+    cases x <;> simp only [Op.writes, not_true_eq_false] at hr
     cases y with
     | read => simp [Op.writes] at hw
     | rmw s u k v => simp only [tier]; split_ifs <;> omega
@@ -999,7 +943,7 @@ theorem performs (D : Node runs → Prop) (σ : {e // D e} → Nat)
 
 
 /-- A read one of whose sources wrote an object's state may return that state (`Exec.Returns`). -/
-theorem returns_obj {I : Ids} {E : Type} {G : Exec I E} {src : E → I.Loc → Prop} {fp : List I.Loc} {w₀ : E}
+theorem returns_obj {I : Ids} [I.One] {E : Type} {G : Exec I E} {src : E → I.Loc → Prop} {fp : List I.Loc} {w₀ : E}
     {l₀ : I.Loc} (hs : src w₀ l₀) (ho : (G.wv w₀).obj = true) : G.Returns src fp (G.wv w₀) :=
   .inl ⟨ho, w₀, l₀, hs, rfl⟩
 
@@ -1083,7 +1027,7 @@ theorem rf_last {w r : Node runs} {l : L} (hrf : (X P runs ρ).rf w l r) (h0 : �
     omega
 
 /-- **A read every source of which wrote its footprint, in order, the number `n`** returns `n`. -/
-theorem returns_all {I : Ids} {E : Type} {G : Exec I E} {src : E → I.Loc → Prop} {fp : List I.Loc} {n : Nat}
+theorem returns_all {I : Ids} [I.One] {E : Type} {G : Exec I E} {src : E → I.Loc → Prop} {fp : List I.Loc} {n : Nat}
     (hsrc : ∀ w l, src w l → G.fp w = fp ∧ G.wv w = .num n) (hnd : fp.Nodup)
     (hb : n < 2 ^ (fp.map fun l => (G.space l).bits).sum) :
     G.Returns src fp (.num n) := by

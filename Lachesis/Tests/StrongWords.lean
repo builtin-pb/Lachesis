@@ -1,5 +1,6 @@
 import Proofs.Kit.Walk
 import Proofs.Kit.Param
+import Proofs.Kit.Loops
 
 /-!
 # Safety on disjoint global words
@@ -64,6 +65,8 @@ inductive Site (words fixed : List (List L)) : Ev L → Prop
   | load {fp} (h : fp ∈ words) (v : Val) : Site words fixed (.acc ⟨fp,.read (.strong .relaxed .gpu) .ret v⟩)
   | store {fp} (h : fp ∈ words) (n : Nat) : Site words fixed (.acc ⟨fp,.write (.strong .relaxed .gpu) n⟩)
   | probe {fp} (h : fp ∈ fixed) (v : Val) : Site words fixed (.acc ⟨fp,.read .weak .ret v⟩)
+  | attempt {fp} (h : fp ∈ fixed) (c w s n back) (v : Val) :
+      Site words fixed (.acc ⟨fp,.read .weak (.test (.cmp c w s n back)) v⟩)
   | poll {fp} (h : fp ∈ fixed) (c w s n back) (v : Val) :
       Site words fixed (.acc ⟨fp,.read .weak (.wait (.cmp c w s n back)) v⟩)
   | exit : Site words fixed .exit
@@ -90,7 +93,7 @@ theorem fault_free {program : Prog T C D L R} (words fixed : List (List L))
     | load mem _ | store mem _ =>
       exact ⟨List.mem_append_left _ (by rw [Exec.fp,he]; exact mem),by rw [Exec.proxy,he],
         .inl ⟨by rw [Exec.fp,he]; exact mem,by rw [Exec.scope?,Exec.acc?,he]; rfl⟩⟩
-    | probe mem _ | poll mem _ _ _ _ _ _ =>
+    | probe mem _ | attempt mem _ _ _ _ _ _ | poll mem _ _ _ _ _ _ =>
       exact ⟨List.mem_append_right _ (by rw [Exec.fp,he]; exact mem),by rw [Exec.proxy,he],
         .inr ⟨by rw [Exec.fp,he]; exact mem,by simp [Exec.Writes,Exec.acc?,he,Op.mapR,Op.writes]⟩⟩
     | exit => simp [Exec.In,Exec.fp,he,Ev.fp] at hl
@@ -121,9 +124,10 @@ theorem fault_free {program : Prog T C D L R} (words fixed : List (List L))
     cases hs
     case' load => obtain ⟨_,rfl⟩ := numbers he
     case' probe => obtain ⟨_,rfl⟩ := numbers he
+    case' attempt => obtain ⟨_,rfl⟩ := numbers he
     case' poll => obtain ⟨_,rfl⟩ := numbers he
     all_goals simp [Exec.issueOf,Exec.IsNc,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.IsInit,Exec.wv,he,
-      Op.mapR,Op.defined,Cond.eval,Val.obj,Val.owed]
+      Op.mapR,Op.defined,Cond.eval_cmp,Val.obj,Val.owed]
   apply Exec.not_faulty
   · rintro ⟨l,a,b,write,_,hi,hj,hl,hm,_,bad,_⟩
     obtain ⟨fa,pa,sa⟩ := access hi hl
@@ -194,9 +198,9 @@ theorem safe_of_bound {program : Prog T C D L R} (words : List (List L)) (n : Na
   refine ⟨no_failure,⟨n,fun rs hr _ G hx ha => ?_⟩,?_⟩
   · have ok := fault_free words [] init (by simp) (by simpa using disjoint) hx ha (site hr hx)
     exact ⟨bound hr hx ha,fun h => ok (.inl h),fun _ => ok⟩
-  · rintro ⟨rs,hsched,E,G,D,hx,⟨_,_,_,blocked,⟨u,hu,hnd⟩,_⟩,hend⟩
+  · rintro ⟨rs,hsched,E,G,D,_,hx,⟨_,blocked,_,⟨u,hu,hnd⟩,_⟩,hend⟩
     have hr := Prog.Runs.of_post hsched hend
-    obtain ⟨b,⟨_,hb,_⟩,_⟩ := blocked u hu hnd
+    obtain ⟨b,⟨_,hb,_⟩,_⟩ := (((blocked.2 u hu).1 hnd).resolve_right (Exec.KeptBack.none u)).2
     rcases site hr hx b with ⟨_,he⟩ | ⟨t,i,k,v,he,hs⟩
     · simp [Exec.blocks,Exec.acc?,he] at hb
     cases hs <;> first | contradiction | simp [Exec.blocks,Exec.acc?,he,Op.mapR,Op.blocks] at hb

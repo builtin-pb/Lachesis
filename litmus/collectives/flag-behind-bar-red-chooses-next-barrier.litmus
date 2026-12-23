@@ -1,0 +1,29 @@
+name A flag stored before a barrier chooses, in both lanes of a warp, the reducing barrier they meet at next
+records PTX S:26712-26716 (no new access before the barrier completes, earlier ones performed for its participants), S:7474-7477 (No Thin Air), S:26734-26737 (one line for an aligned barrier). D-UB. Found.
+status CO, ptxas 12.9, 13.0 and 13.3 for sm_80, sm_90a, sm_100a and sm_103a: a store after a CTA barrier that waits stays after it, and barriers on two arms of a branch stay two. No hardware run.
+note As flag-behind-bar-sync-chooses-next-barrier, with bar.red.popc, which waits as bar.sync does (S:26705-26708). Lane 0 stores 1 to x and both lanes meet; both load x and branch on it. Every pair of accesses is ordered by a barrier, so both read 1 and meet again at the first line. Lane 0 then stores 2, which nobody reads.
+note Lane 1 could take the other branch only by reading that 2: the lanes would meet at two lines and the barrier fail, and only past the failed barrier would lane 0 store the 2. A thread leaves a barrier only once its mates arrived, so no machine closes that circle. Counting effects past a failed barrier judges the program undefined (D-UB before a check).
+expect forbidden
+program clean
+block 2
+decl .shared .u32 x;
+thread 0 0
+  S:
+  mov.u32 %r0, %tid.x;
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 st.shared.u32 [x], 1;
+  bar.sync 0;
+  ld.shared.u32 %r1, [x];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra L;
+  bar.red.popc.u32 %r2, 0, %p0;
+  @%p0 st.shared.u32 [x], 2;
+  bra E;
+  L:
+  bar.red.popc.u32 %r2, 0, %p0;
+  E:
+  exit;
+thread 0 1
+  bra S;
+reads 1 2
+values 0 1 2

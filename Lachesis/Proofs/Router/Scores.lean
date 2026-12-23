@@ -1,7 +1,7 @@
 import Proofs.Router.Bias
 
 /-!
-# The two score arrays, PCs 96–126
+# The two score arrays, PCs 96–127
 
 All 256 lanes load a logit. The approximation may produce any word,
 including a NaN. The two addresses depend only on thread and block.
@@ -75,9 +75,10 @@ private theorem logit (h : Point y 96 1 3 12 (beforeCount y bias)) :
 unbiased score and `s` is the score used in comparisons. The `tanh`
 of half the logit gives a 32-bit `z`, within PTX's error of tanh. -/
 def Score (x bias v s : Nat) : Prop :=
-  ∃ a z b, (AluOp.flt .mul Float.f32 1 .rn true false).gives [x,1056964608] a ∧
+  ∃ a z m b, (AluOp.flt .mul Float.f32 1 .rn true false).gives [x,1056964608] a ∧
     z < 2^32 ∧
-    (AluOp.flt .fma Float.f32 1 .rn true false).gives [z,1056964608,1056964608] v ∧
+    (AluOp.flt .mul Float.f32 1 .rn true false).gives [z,1056964608] m ∧
+    (AluOp.flt .add Float.f32 1 .rn true false).gives [m,1056964608] v ∧
     (AluOp.fcvt (.flt Float.bf16) Float.f32 1 1 .rn false false false).gives [bias] b ∧
     (AluOp.flt .add Float.f32 1 .rn true false).gives [v,b] s
 
@@ -86,13 +87,14 @@ theorem scores_exact (h : Point y 96 1 3 12 (beforeCount y bias)) :
       Score x bias v s ∧ v < 2^32 ∧ s < 2^32 ∧
       Stored y.rs y.rs.length (sharedWord y.t.1 y.t.2) v ∧
       Stored y.rs y.rs.length (sharedWord y.t.1 (256+y.t.2.val)) s ∧
-      Point y 127 1 5 12 ((95,s)::routeRegs y ((ℓ.arg 0).field 0 1)) := by
+      Point y 128 1 5 12 ((96,s)::routeRegs y ((ℓ.arg 0).field 0 1)) := by
   obtain ⟨x,hx,h⟩ := logit h
   have ht := y.threads
   obtain ⟨a,ha,h⟩ := h.alu rfl rfl rfl (AluOp.gives_total _ (by decide) _) (by decide) (by decide)
   obtain ⟨z,hz,h⟩ := h.tanh rfl (by decide)
-  obtain ⟨v,hfma,h⟩ := h.alu rfl rfl rfl (AluOp.gives_total _ (by decide) _) (by decide) (by decide)
-  have h := h.branch (q := 116) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
+  obtain ⟨m,hmul,h⟩ := h.alu rfl rfl rfl (AluOp.gives_total _ (by decide) _) (by decide) (by decide)
+  obtain ⟨v,hhalf,h⟩ := h.alu rfl rfl rfl (AluOp.gives_total _ (by decide) _) (by decide) (by decide)
+  have h := h.branch (q := 117) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
   router_alu h 3
   obtain ⟨hv,h⟩ := h.storeWith rfl (by
       have e := shared_address (base := 0) (p := y.t.2.val) (by omega)
@@ -101,17 +103,17 @@ theorem scores_exact (h : Point y 96 1 3 12 (beforeCount y bias)) :
     (.shared .score)
   obtain ⟨b,hb,h⟩ := h.alu rfl rfl rfl (AluOp.gives_total _ (by decide) _) (by decide) (by decide)
   obtain ⟨s,hadd,h⟩ := h.alu rfl rfl rfl (AluOp.gives_total _ (by decide) _) (by decide) (by decide)
-  have h := h.branch (q := 123) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
+  have h := h.branch (q := 124) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
   router_alu h 3
   obtain ⟨hs,h⟩ := h.storeWith rfl (by
       exact congrArg some (shared_address (base := 256) (p := y.t.2.val) (by omega)))
     rfl (by decide) (by decide) (shared_bytes y.decoded y.hc.cluster y.t (p := 256+y.t.2.val) (by omega))
     (.shared .bias)
-  have hvl := AluOp.gives_f32_lt hfma
+  have hvl := AluOp.gives_f32_lt hhalf
   have hsl := AluOp.gives_f32_lt hadd
   rw [Nat.mod_eq_of_lt hvl] at hv
   rw [Nat.mod_eq_of_lt hsl] at hs
-  exact ⟨x,v,s,hx,⟨a,z,b,ha,hz,hfma,hb,hadd⟩,hvl,hsl,hv,hs,
+  exact ⟨x,v,s,hx,⟨a,z,m,b,ha,hz,hmul,hhalf,hb,hadd⟩,hvl,hsl,hv,hs,
     h.keep ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩⟩
 
 #print axioms scores_exact

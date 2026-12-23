@@ -11,7 +11,7 @@ by D58. The same prefix theorem covers the relaxed test of a wait loop.
 
 namespace Lachesis.Exec.Protocol.Plan
 
-variable {I : Ids} {E W : Type} {G : Exec I E} {P : Plan W E}
+variable {I : Ids} [I.One] {E W : Type} {G : Exec I E} {P : Plan W E}
   {w : W} {a b q s z : E} {m p : Nat}
 
 theorem Rules.earlier (H : P.Rules G) (h : G.Admitted) (e : E) : P.Earlier G e :=

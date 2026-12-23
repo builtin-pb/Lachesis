@@ -1,0 +1,19 @@
+name A thread loads a flag relaxed and then acquiring, both at one address and .sys: never new, then old
+records PTX S:7180-7184
+status PTX
+note The control of aliased-acquire-pattern-races.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 flag;
+launch 0
+thread 0 0
+  st.release.sys.global.u32 [x], 1;
+launch 0
+thread 1 0
+  ld.relaxed.sys.global.u32 %r0, [x];
+  ld.acquire.sys.global.u32 %r1, [x];
+reads 1 1 0

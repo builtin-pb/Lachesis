@@ -1,0 +1,22 @@
+name Two threads each load the other's relaxed flag, then a restricted acquire and a restricted release and their own flag, a global store between thread 0's two fences: both loads read 1
+records hardware/index/fences.md (T1750, CO); PTX S:7325-7341 (base causality is "a transitive order"), S:27046-27054
+status PTX
+note Twin of restricted-fences-ring-around-shared-store: the restricted fences order no operation on .global objects (S:27050-27054), so nothing comes back to the store; the load-buffering outcome is admitted, as around a shared store.
+expect unseen
+block 2
+decl .global .u32 f;
+decl .global .u32 g;
+decl .global .u32 x;
+thread 0 0
+  ld.relaxed.cta.global.u32 %r0, [g];
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  st.global.u32 [x], 1;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [f], 1;
+thread 0 1
+  ld.relaxed.cta.global.u32 %r1, [f];
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [g], 1;
+reads 0 1
+reads 1 1

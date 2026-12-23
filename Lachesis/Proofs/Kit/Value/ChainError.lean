@@ -1,7 +1,7 @@
 import Proofs.Kit.Value.Chain
 import Proofs.Kit.Value.Round.Convert
 
-/-! # Error over a chain of Blackwell 16-bit dot products
+/-! # Error over a chain of Blackwell dot products
 
 S bounds the total input magnitude. For window alignment alone, each
 chunk may need the extra allowance R and each active product may need
@@ -14,62 +14,65 @@ namespace Lachesis.Numerics
 open Lachesis.Float (Fmt f16 bf16 f32)
 open Finset (range)
 
-variable {f : Fmt}
+variable {f : Fmt} {k : Nat}
 
 private theorem in_chunk {a : Nat → Nat} {j : Nat}
-    (ha : ∀ i < 16*(j+1), Operand f (a i)) :
-    ∀ w ∈ (List.range 16).map (fun i => a (16*j+i)), Operand f w := by
+    (ha : ∀ i < k*(j+1), Operand f (a i)) :
+    ∀ w ∈ (List.range k).map (fun i => a (k*j+i)), Operand f w := by
   intro w hw
   obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hw
-  exact ha _ (by have := List.mem_range.mp hi; omega)
+  exact ha _ (by have := List.mem_range.mp hi; rw [Nat.mul_succ]; omega)
 
 private theorem split_sum (j : Nat) (x : Nat → ℝ) :
-    ∑ i ∈ range (16*(j+1)), x i =
-      (∑ i ∈ range (16*j), x i) + ∑ i ∈ range 16, x (16*j+i) := by
+    ∑ i ∈ range (k*(j+1)), x i =
+      (∑ i ∈ range (k*j), x i) + ∑ i ∈ range k, x (k*j+i) := by
   rw [Nat.mul_succ,Finset.sum_range_add]
 
 theorem chain_error {a b : Nat → Nat} {c j : Nat} {S R : ℝ} {U : Nat → ℝ}
-    (hw : f.bits = 16 ∧ f.fracWidth ≤ 12) (hfloor : f = f16 ∨ (2:ℝ)^(-126:ℤ) ≤ S)
-    (ha : ∀ i < 16*j, Operand f (a i))
-    (hb : ∀ i < 16*j, Operand f (b i))
+    (hw : Dense f k) (hfloor : f.exponentBias + f.fracWidth ≤ 64 ∨ (2:ℝ)^(-126:ℤ) ≤ S)
+    (ha : ∀ i < k*j, Operand f (a i))
+    (hb : ∀ i < k*j, Operand f (b i))
     (hc : (f32.ex false c).fin = true ∧ |((f32.ex false c).toRat : ℝ)| ≤ 2^125)
-    (hj : j ≤ 2^89) :
+    (hj : j ≤ 2^85) :
     let A := fun i => ((f.ex false (a i)).toRat : ℝ)
     let B := fun i => ((f.ex false (b i)).toRat : ℝ)
     let C := ((f32.ex false c).toRat : ℝ)
-    |C| + (∑ i ∈ range (16*j), |A i * B i|) ≤ S →
-    0 ≤ R → (∀ i < 16*j, 0 ≤ U i) →
-    (∀ i < 16*j, A i ≠ 0 → B i ≠ 0 → place f (A i) * place f (B i) ≤ S + U i + R) →
-    ∃ d, chain (dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ blackwell [] []) a b c j = some d ∧
-      (f32.ex false d).fin = true ∧ |((f32.ex false d).toRat : ℝ)| ≤ 2^125 + j*2^36 ∧
-      |((f32.ex false d).toRat : ℝ)| ≤ |C| + (∑ i ∈ range (16*j), |A i * B i|) ∧
-      |((f32.ex false d).toRat : ℝ) - (C + ∑ i ∈ range (16*j), A i * B i)| ≤
-        (10*j/2^24)*S + (16/2^25) * ((∑ i ∈ range (16*j), U i) + j*R) := by
+    |C| + (∑ i ∈ range (k*j), |A i * B i|) ≤ S →
+    0 ≤ R → (∀ i < k*j, 0 ≤ U i) →
+    (∀ i < k*j, A i ≠ 0 → B i ≠ 0 → place f (A i) * place f (B i) ≤ S + U i + R) →
+    ∃ d, chain (dot ⟨.tc,f,f,f32,k,Env.b300,none,false⟩ blackwell [] []) a b c j = some d ∧
+      (f32.ex false d).fin = true ∧ |((f32.ex false d).toRat : ℝ)| ≤ 2^125 + j*(k*2^32) ∧
+      |((f32.ex false d).toRat : ℝ)| ≤ |C| + (∑ i ∈ range (k*j), |A i * B i|) ∧
+      |((f32.ex false d).toRat : ℝ) - (C + ∑ i ∈ range (k*j), A i * B i)| ≤
+        ((k+4)*j/2^25)*S + (k/2^25) * ((∑ i ∈ range (k*j), U i) + j*R) := by
   induction j with
   | zero =>
     intro A B C _ _ _ _
     exact ⟨c,rfl,hc.1,by simpa using hc.2,by simp [C],by simp [C]⟩
   | succ j ih =>
     intro A B C hs hr hu hB
+    have more : k*(j+1) = k*j+k := Nat.mul_succ ..
     rw [split_sum] at hs
     let P := fun i => A i * B i
-    let S' := ∑ i ∈ range 16, |P (16*j+i)|
-    let U' := ∑ i ∈ range 16, U (16*j+i)
+    let S' := ∑ i ∈ range k, |P (k*j+i)|
+    let U' := ∑ i ∈ range k, U (k*j+i)
     have hs' : 0 ≤ S' := Finset.sum_nonneg fun _ _ => abs_nonneg _
     have hu' : 0 ≤ U' :=
       Finset.sum_nonneg fun i hi => hu _ (by have := Finset.mem_range.mp hi; omega)
-    have hp : |C| + ∑ i ∈ range (16*j), |A i * B i| ≤ S := by
+    have hp : |C| + ∑ i ∈ range (k*j), |A i * B i| ≤ S := by
       rw [← add_assoc] at hs
       exact (le_add_of_nonneg_right hs').trans hs
     obtain ⟨n,hn,hf,hn',hm,he⟩ := ih (fun i hi => ha i (by omega)) (fun i hi => hb i (by omega))
       (by omega) hp hr (fun i hi => hu i (by omega)) (fun i hi => hB i (by omega))
     let N := ((f32.ex false n).toRat : ℝ)
     have hn'' : |N| ≤ 2^126 := by
-      have h : (j:ℝ) ≤ 2^89 := by exact_mod_cast (by omega : j ≤ 2^89)
+      have h : (j:ℝ) ≤ 2^85 := by exact_mod_cast (by omega : j ≤ 2^85)
+      have wide : (k:ℝ) ≤ 64 := by exact_mod_cast hw.small
+      have : (j:ℝ)*(k*2^32) ≤ 2^85*(64*2^32) := by gcongr
       exact hn'.trans (by linarith)
-    obtain ⟨d,hd,hf',hd',hm',he'⟩ := dot_error
-      (a:=⟨_,operand_length (elem:=fun i => a (16*j+i))⟩)
-      (b:=⟨_,operand_length (elem:=fun i => b (16*j+i))⟩) (c:=n) hw (in_chunk ha) (in_chunk hb) ⟨hf,hn''⟩
+    obtain ⟨d,hd,hf',hd',hm',-,he'⟩ := dot_error
+      (a:=⟨_,operand_length (elem:=fun i => a (k*j+i))⟩)
+      (b:=⟨_,operand_length (elem:=fun i => b (k*j+i))⟩) (c:=n) hw (in_chunk ha) (in_chunk hb) ⟨hf,hn''⟩
     simp only [List.zip_map',List.map_map,Function.comp_def,← List.sum_toFinset _ List.nodup_range,
       List.toFinset_range] at hd' hm' he'
     have hw : |N| + S' ≤ S := by
@@ -77,27 +80,29 @@ theorem chain_error {a b : Nat → Nat} {c j : Nat} {S R : ℝ} {U : Nat → ℝ
       exact (add_le_add_left hm _).trans hs
     have ht := he' S (S + U' + R) hw
       ((le_add_of_nonneg_right hu').trans (le_add_of_nonneg_right hr))
-    have hδ : |((f32.ex false d).toRat : ℝ) - (N + ∑ i ∈ range 16, P (16*j+i))| ≤
-        16 * (S + U' + R) / 2^25 + S / 2^23 := by
+    have hδ : |((f32.ex false d).toRat : ℝ) - (N + ∑ i ∈ range k, P (k*j+i))| ≤
+        k * (S + U' + R) / 2^25 + S / 2^23 := by
       apply ht
       intro p hp'
       obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hp'
       have h := List.mem_range.mp hi
-      have hi' : U (16*j+i) ≤ U' := Finset.single_le_sum
-        (f:=fun k => U (16*j+k)) (fun k h => hu _ (by have := Finset.mem_range.mp h; omega))
+      have hi' : U (k*j+i) ≤ U' := Finset.single_le_sum
+        (f:=fun r => U (k*j+r)) (fun r h => hu _ (by have := Finset.mem_range.mp h; omega))
         (Finset.mem_range.mpr h)
       intro ha' hb'
       refine ⟨?_,(hB _ (by omega) ha' hb').trans (add_le_add_left (add_le_add_right hi' _) _)⟩
-      rcases hfloor with rfl|hS
-      · have hi₀ : 16*j+i < 16*(j+1) := by omega
-        have hg₁ := (Float.f16_gap (ha _ hi₀).fin).resolve_left ha'
-        have hg₂ := (Float.f16_gap (hb _ hi₀).fin).resolve_left hb'
-        have he₁ : |P (16*j+i)| ≤ S' := Finset.single_le_sum
-          (f:=fun k => |P (16*j+k)|) (fun k _ => abs_nonneg _) (Finset.mem_range.mpr h)
+      rcases hfloor with small|hS
+      · have hi₀ : k*j+i < k*(j+1) := by omega
+        have gap {x : Nat} (hx : (f.ex false x).fin = true) (ne : ((f.ex false x).toRat : ℝ) ≠ 0) : (2:ℝ)^(-63:ℤ) ≤ |((f.ex false x).toRat : ℝ)| :=
+          (zpow_le_zpow_right₀ (by norm_num) (by omega)).trans ((Float.Fmt.gap hx).resolve_left ne)
+        have hg₁ := gap (ha _ hi₀).fin ha'
+        have hg₂ := gap (hb _ hi₀).fin hb'
+        have he₁ : |P (k*j+i)| ≤ S' := Finset.single_le_sum
+          (f:=fun r => |P (k*j+r)|) (fun r _ => abs_nonneg _) (Finset.mem_range.mpr h)
         unfold P A B at he₁
         rw [abs_mul] at he₁
-        norm_num
-        linarith only [hw,abs_nonneg N,he₁,mul_le_mul hg₁ hg₂ (by norm_num) (abs_nonneg _)]
+        rw [show (2:ℝ)^(-126:ℤ) = 2^(-63:ℤ)*2^(-63:ℤ) by norm_num]
+        linarith only [hw,abs_nonneg N,he₁,mul_le_mul hg₁ hg₂ (by positivity) (abs_nonneg _)]
       · exact hS
     rw [chain,hn,Option.bind_some,split_sum,split_sum,split_sum]
     refine ⟨d,hd,hf',?_,?_,?_⟩
@@ -107,14 +112,14 @@ theorem chain_error {a b : Nat → Nat} {c j : Nat} {S R : ℝ} {U : Nat → ℝ
     · rw [← add_assoc]
       exact hm'.trans (add_le_add_left hm _)
     · rw [← add_assoc C]
-      refine (abs_sub_le _ (N + ∑ i ∈ range 16, P (16*j+i)) _).trans ?_
-      change |((f32.ex false d).toRat : ℝ) - (N + ∑ i ∈ range 16, P (16*j+i))| +
-        |N + (∑ i ∈ range 16, P (16*j+i)) -
-          (C + (∑ i ∈ range (16*j), P i) + ∑ i ∈ range 16, P (16*j+i))| ≤ _
+      refine (abs_sub_le _ (N + ∑ i ∈ range k, P (k*j+i)) _).trans ?_
+      change |((f32.ex false d).toRat : ℝ) - (N + ∑ i ∈ range k, P (k*j+i))| +
+        |N + (∑ i ∈ range k, P (k*j+i)) -
+          (C + (∑ i ∈ range (k*j), P i) + ∑ i ∈ range k, P (k*j+i))| ≤ _
       rw [add_sub_add_right_eq_sub]
       refine (add_le_add hδ he).trans ?_
-      change _ + _ ≤ (10*((j+1 : Nat):ℝ)/2^24)*S + (16/2^25) *
-        ((∑ i ∈ range (16*j), U i) + U' + ((j+1 : Nat):ℝ)*R)
+      change _ + _ ≤ ((k+4)*((j+1 : Nat):ℝ)/2^25)*S + (k/2^25) *
+        ((∑ i ∈ range (k*j), U i) + U' + ((j+1 : Nat):ℝ)*R)
       push_cast
       linarith only [hw]
 
@@ -129,14 +134,14 @@ theorem chain_pv {a b : Nat → Nat} {c j : Nat} {M ε : ℝ}
     (ha : ∀ i < 16*j, Operand f (a i))
     (hb : ∀ i < 16*j, Operand f (b i))
     (hc : (f32.ex false c).fin = true ∧ |((f32.ex false c).toRat : ℝ)| ≤ 2^125)
-    (hj : j ≤ 2^89) (hM : 0 ≤ M) :
+    (hj : j ≤ 2^85) (hM : 0 ≤ M) :
     let P := fun i => ((f.ex false (a i)).toRat : ℝ)
     let V := fun i => ((f.ex false (b i)).toRat : ℝ)
     let C := ((f32.ex false c).toRat : ℝ)
     let T := ∑ i ∈ range (16*j), P i
     let X := ∑ i ∈ range (16*j), P i * |V i|
     (∀ i < 16*j, 0 ≤ P i) → (∀ i < 16*j, P i ≠ 0 → |V i| ≤ M) →
-    ∃ d, chain (dot ⟨.tc,f,f,f32,f32,16,Env.b300,none,false⟩ blackwell [] []) a b c j = some d ∧
+    ∃ d, chain (dot ⟨.tc,f,f,f32,16,Env.b300,none,false⟩ blackwell [] []) a b c j = some d ∧
       (f32.ex false d).fin = true ∧ |((f32.ex false d).toRat : ℝ)| ≤ |C| + X ∧
       |((f32.ex false d).toRat : ℝ) - (C + ∑ i ∈ range (16*j), P i * V i)| ≤
         (10*j/2^24)*(|C| + X) + min (ε*T/2^10) (X/2^11) + j/2^25 * M := by
@@ -181,7 +186,7 @@ theorem chain_pv {a b : Nat → Nat} {c j : Nat} {M ε : ℝ}
       refine (mul_le_mul_of_nonneg_right h₁ (by positivity : 0 ≤ max |V i| (1/2^14))).trans ?_
       linarith only [single i hi,h₂,h₃,abs_nonneg C]
     obtain ⟨d,hd,hf,_,hm,he⟩ := chain_error (U:=U) (R:=M/16) (S:=|C| + X)
-      (by decide) (.inl rfl) ha hb hc hj (by rw [hs]) (by positivity) hu hplace
+      (by decide) (.inl (by decide)) ha hb hc hj (by rw [hs]) (by positivity) hu hplace
     refine ⟨d,hd,hf,hm.trans_eq (by rw [hs]),he.trans ?_⟩
     linarith only [ht]
   · have hx : 0 ≤ X := by rw [← hs]; exact Finset.sum_nonneg fun _ _ => abs_nonneg _

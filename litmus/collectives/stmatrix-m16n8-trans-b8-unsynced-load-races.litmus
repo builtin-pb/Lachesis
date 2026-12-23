@@ -1,0 +1,41 @@
+name Lane 6 loads byte 8 of row 5 after a stmatrix.m16n8.x1.trans.b8 with no warp sync: it races lane 2's store of its element 3
+records T1780 (the placement); PTX S:35111-35112, S:35187-35197, Figure 111
+status PTX S:35187-35197 (Figure 111; "treated as a weak memory operation"; the instruction synchronizes only its own execution)
+note Under the 8 by 8 layout of 16-bit elements byte 8 of a row is lane 18's, which this launch does not hold, and nothing would race.
+expect bad [race]
+block 32
+decl .global .u32 out;
+local .shared .align 16 .b8 tile[128];
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  shl.b32 %r1, %r30, 4;
+  mov.u32 %r2, tile;
+  add.u32 %r3, %r2, %r1;
+  shl.b32 %r4, %r30, 2;
+  add.u32 %r5, %r4, 1;
+  shl.b32 %r5, %r5, 8;
+  or.b32 %r4, %r4, %r5;
+  shl.b32 %r5, %r4, 16;
+  or.b32 %r4, %r4, %r5;
+  add.u32 %r4, %r4, 0x02020000;
+  stmatrix.sync.aligned.m16n8.x1.trans.shared.b8 [%r3], {%r4};
+  setp.ne.u32 %p0, %r30, 6;
+  @%p0 exit;
+  ld.shared.u8 %r6, [tile+88];
+  st.global.u32 [out], %r6;
+thread 0 1
+  bra W;
+thread 0 2
+  bra W;
+thread 0 3
+  bra W;
+thread 0 4
+  bra W;
+thread 0 5
+  bra W;
+thread 0 6
+  bra W;
+thread 0 7
+  bra W;
+final out = 0

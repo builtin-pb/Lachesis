@@ -126,7 +126,7 @@ end Store
 
 theorem tc_wait_step {b : Bool} {mt : Meet} {env : Env Reg Loc}
     (hs : Instr.step env s (.tcWait b) mt = some (r,s')) (hf : s'.fault = false) :
-    r = ⟨syncEvs env s 0 false mt ++ [[.asyncWait (if b then .tcSt else .tcLd)]], []⟩ ∧
+    r = ⟨syncEvs env s 0 false mt ++ [[.asyncWait (.tc b)]], []⟩ ∧
     s' = { s with meets := s.meets + 1 }.adv := by
   rw [Instr.step] at hs
   rcases meetStep_cases hs with ⟨-, h⟩ | ⟨-, -, rfl⟩

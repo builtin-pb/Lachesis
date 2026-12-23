@@ -139,9 +139,9 @@ at each line, would double its term); a larger one forgotten. -/
 def capped (t : Term R) : Option (Term R) := if t.size ≤ 256 then some t else none
 
 /-- An operation whose sources fix its value on every input (`AluOp.unspec` none): all but those leaving it open on
-some (`div`, `rem`, a bit field, floating point, `neg` at 16 bits). -/
+some (`div`, `rem`, a bit field, floating point, `any`, `fns`, `neg` at 16 bits). -/
 def fixed : AluOp → Bool
-  | .div .. | .rem .. | .bfe .. | .bfi _ | .flt .. | .fcvt .. | .rs .. => false
+  | .div .. | .rem .. | .bfe .. | .bfi _ | .flt .. | .fcvt .. | .rs .. | .any .. | .fns => false
   | .neg w => w != 16
   | _ => true
 
@@ -276,23 +276,15 @@ def Bank.learnt (B : Bank R) : Guard R → Bool → List (Fact R)
 
 /-! ## The check -/
 
-/-- The registers a step of `i` to the next line may write; none where the checker does not read `i` so (a control
+/-- The destinations of `i` (`Instr.dsts`), whose steps go to the next line; none where the checker does not read `i` so (a control
 instruction, read apart by `take`, or one not read). -/
 def writes : Instr R → Option (List R)
-  | .alu _ d _ | .arrive _ _ d _ _ _ | .havoc _ d _ | .approx _ _ d _ | .atom _ _ _ _ d _ _
-  | .test _ d _ _ _ _ | .activemask d | .mapa d _ _ | .vote _ d _ _ _ | .redux _ _ d _ _ | .clcQuery d _ _ _
-  | .createPolicy d _ | .bar _ _ (.red _ d _ _) => some [d]
-  | .ld _ _ _ ds _ | .ldNc _ ds _ | .unpack _ ds _ => some ds
-  | .st .. | .mbInit .. | .fence _ | .bar _ _ .sync | .bar _ _ .arrive | .barWarp _ | .stmatrix .. | .cpBulk .. | .cpReduce ..
-  | .groupCommit _ | .asyncWait _ | .red .. | .mbInval _ | .mbTx .. | .cpArrive .. | .tryCancel ..
-  | .prefetchMap _ | .mma .. | .tcCp .. | .commit .. | .cluArrive _ | .cluWait | .tcWait _ | .setmaxnreg | .alloc ..
-  | .dealloc .. | .relinquish | .cpAsync .. | .policy _ => some []
-  | .tcLd _ _ ds _ _ _ | .mmaSync _ _ _ _ _ _ ds _ _ _ | .ldmatrix _ ds _ => some ds
-  | .tcSt .. => some []
-  | .elect d p _ | .spin _ _ _ d _ _ _ _ p _ | .casSpin _ _ _ d _ _ _ _ _ p _ | .shfl _ d p _ _ _ _ => some [d, p]
-  | .waitLoop _ _ d _ _ _ body _ _ _ => some (d :: body.map fun l => l.2.1)
-  | _ => none
+  | .bra _ | .brx .. | .exit | .trap | .redAsync .. | .stAsync .. | .tmapReplace .. | .cpFenceProxy .. | .tmapAcquire _ => none
+  | i => some i.dsts
 
+/-- `writes` names a line's destinations. -/
+theorem writes_dsts {i : Instr R} {ds : List R} (h : writes i = some ds) : i.dsts = ds := by
+  unfold writes at h; split at h <;> cases h; rfl
 
 /-- The successors of instruction `i` at line `pc` taken, in a code of `n` lines: each the next line and its bank. -/
 def take (n pc : Nat) (B : Bank R) : Instr R → Option (List (Nat × Bank R))
@@ -408,7 +400,7 @@ theorem set_frame {α : Type} (k : α → R) (v : α → Nat) {ds : List R} :
     simp [TState.set, show x ≠ k p from fun h => hx (h ▸ hk p (List.mem_cons_self ..))]
 
 /-- A loop body's run changes only the registers its lines write. -/
-theorem runBody_frame : ∀ {b : LoopBody R} {s s1 : TState R}, runBody env s b = some s1 →
+theorem runBody_frame : ∀ {b : LoopBody R} {s s1 : TState R}, runBody (TState.val env) s b = some s1 →
     s1.pc = s.pc ∧ ∀ x, x ∉ b.map (fun l => l.2.1) → s1.regs x = s.regs x
   | [], s, s1, h => by simp [runBody] at h; subst h; simp
   | (o, d, xs) :: b, s, s1, h => by
@@ -419,8 +411,8 @@ theorem runBody_frame : ∀ {b : LoopBody R} {s s1 : TState R}, runBody env s b 
     simp only [List.map_cons, List.mem_cons, not_or] at hx
     rw [hr x hx.2]; simp [TState.set, hx.1]
 
-/-- A wait's iteration changes only its polled register and its body's. -/
-theorem Frame.loop {d : R} {body : LoopBody R} {s1 : TState R} (h : iter env s d body 1 = some s1) :
+/-- A loop's iteration changes only its polled register and its body's. -/
+theorem Frame.loop {d : R} {body : LoopBody R} {s1 : TState R} {x : Nat} (h : iter env s d body x = some s1) :
     Frame s s1.adv (d :: body.map fun l => l.2.1) := by
   unfold iter at h
   obtain ⟨hp, hr⟩ := runBody_frame h
@@ -497,28 +489,28 @@ theorem ldmatrix_frame {tr : Bool} {ds : List R} {a : Src R} {c : Choice (.ldmat
 theorem step_frame {i : Instr R} {c : Choice i} {ds : List R} (hw : writes i = some ds)
     (h : Instr.step env s i c = some (r, s')) : Frame s s' ds := by
   cases i
-  case clcQuery => simp only [writes, Option.some.injEq] at hw; subst hw; exact clcQuery_frame h
-  case cpAsync => simp only [writes, Option.some.injEq] at hw; subst hw; exact cpAsync_frame h
-  case ldmatrix => simp only [writes, Option.some.injEq] at hw; subst hw; exact ldmatrix_frame h
+  case clcQuery => simp only [writes, Instr.dsts, Option.some.injEq] at hw; subst hw; exact clcQuery_frame h
+  case cpAsync => simp only [writes, Instr.dsts, Option.some.injEq] at hw; subst hw; exact cpAsync_frame h
+  case ldmatrix => simp only [writes, Instr.dsts, Option.some.injEq] at hw; subst hw; exact ldmatrix_frame h
   case bar f =>
-    cases f <;> simp only [writes, Option.some.injEq] at hw <;> subst hw <;>
+    cases f <;> simp only [writes, Instr.dsts, Option.some.injEq] at hw <;> subst hw <;>
       simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.bind_some] at h <;>
       (try casesm* _ ∧ _, ∃ _, _)
     · exact Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl
     · exact Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl
     · exact Frame.meet (meetStep_frame (by assumption)) (by rfl) fun x hx => by
         simp only [List.mem_singleton] at hx; simp [TState.set, hx]
-  all_goals simp only [writes, reduceCtorEq, Option.some.injEq] at hw <;> subst hw <;>
+  all_goals simp only [writes, Instr.dsts, reduceCtorEq, Option.some.injEq] at hw <;> subst hw <;>
     simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
       Option.some.injEq, Prod.mk.injEq] at h <;> (try casesm* _ ∧ _, ∃ _, _) <;> subst_vars
   case ld | ldNc =>
     exact Frame.of (set_frame _ _ _ (fun _ hp => (List.of_mem_zip hp).1) s).1
       (set_frame _ _ _ (fun _ hp => (List.of_mem_zip hp).1) s).2
-  case alu | arrive | havoc | approx | atom | test | activemask | mapa => exact Frame.set s (List.mem_singleton_self _) _
+  case alu | arrive | approx | atom | test | activemask | mapa => exact Frame.set s (List.mem_singleton_self _) _
   case createPolicy => exact .inr ⟨rfl, fun x hx => by simp_all [TState.adv, TState.set]⟩
   case st | fence | groupCommit | asyncWait | mbInit | cpReduce | cpBulk | red | mbInval | mbTx | cpArrive | tryCancel
     | prefetchMap | mma | tcCp | commit | policy => exact Frame.adv s _
-  case waitLoop => exact Frame.loop ‹_›
+  case waitLoop | spin | casSpin => exact Frame.loop ‹_›
   case barWarp | tcWait | setmaxnreg => exact Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl
   case alloc | dealloc | relinquish => exact tcStep_frame ‹_›
   case tcSt => exact tcIssue_frame ‹_› rfl fun _ _ => rfl
@@ -535,7 +527,6 @@ theorem step_frame {i : Instr R} {c : Choice i} {ds : List R} (hw : writes i = s
   case cluArrive | cluWait => exact Frame.meet (meetStep_frame ‹_›) (s0 := { s with clu := s.clu + 1 }) rfl fun _ _ => rfl
   case vote | redux | elect =>
     exact Frame.meet (meetStep_frame ‹_›) (by simp [TState.set]) fun x hx => by simp_all [TState.set]
-  case spin | casSpin => exact Frame.of rfl fun x hx => by simp_all [TState.set]
   case shfl =>
     rename_i hm
     rcases meetStep_frame hm with hf | ⟨s0, hs0, rfl⟩

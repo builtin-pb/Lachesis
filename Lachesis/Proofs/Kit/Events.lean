@@ -228,15 +228,15 @@ theorem Prog.Executes.unit_event (hx : P.Executes runs G) {t : Th} {n u j : Nat}
   obtain ⟨i, b, hev, hi, hbb⟩ := Prog.unit_ev hn he hr hb
   exact ⟨e, i, b, hev, Prog.ev_own hn hi hix, name, hbb⟩
 
-/-- **Program order** between two of a thread's accesses of one kind, both ordinary or both allocator steps (`Exec.tcgen05`),
-as `CausalPo`: an earlier record, or an earlier stage of one. Of different kinds they meet at a path's end
-(`Exec.BaseCause.of_po_acc`). -/
+/-- **Program order** between two of a thread's ordinary accesses, as `CausalPo`: an earlier record, or an earlier stage
+of one. An allocator's step at either end, `Exec.BaseCause.of_po_acc`. -/
 theorem Prog.Executes.access_order (hx : P.Executes runs G) {a b : E} {t : Th} {i i' k k' : Nat} {fp fp' : List L}
     {x y : Op Empty .thread} (ha : G.ev a = .own t (t, i) k (.acc ⟨fp, x⟩)) (hb : G.ev b = .own t (t, i') k' (.acc ⟨fp', y⟩))
     (h : i < i' ∨ (i = i' ∧ k < k'))
-    (hk : G.tcgen05 a = G.tcgen05 b := by simp [Exec.tcgen05, *]) : G.CausalPo a b := by
+    (hk : G.tcgen05 a = G.tcgen05 b := by simp [Exec.tcgen05, *])
+    (hn : G.allocator a = false := by simp [Exec.allocator, Exec.tcgen05, *]) : G.CausalPo a b := by
   obtain ⟨-, -, -, -, hro, -⟩ := hx
-  exact ⟨Prog.po_own hro ha hb h, .inl hk⟩
+  exact ⟨Prog.po_own hro ha hb h, hn, .inl hk⟩
 
 /-- **A thread event's CTA** is its thread's. -/
 theorem Prog.Executes.own_cta (hx : P.Executes runs G) {e : E} {t : Th} {r : Th × Nat} {k : Nat} {x : Ev L}
@@ -270,7 +270,7 @@ theorem no_unit_of {runs : Th → List (StepOut L)} (h : ∀ t, ∀ r ∈ runs t
 /-! ## An execution of the runs as far as its events go -/
 
 /-- Renaming twice is renaming once. -/
-theorem Event.mapE_mapE {I : Ids} {E E' E'' : Type} (g : E → E') (f : E' → E'') (x : Event I E) :
+theorem Event.mapE_mapE {I : Ids} [I.One] {E E' E'' : Type} (g : E → E') (f : E' → E'') (x : Event I E) :
     (x.mapE g).mapE f = x.mapE (f ∘ g) := by
   cases x with
   | init => rfl
@@ -296,9 +296,9 @@ theorem Prog.Executes.upTo (hx : P.Executes runs G) : P.ExecutesUpTo runs G := b
     hn, hrest⟩
 
 /-- **A hang's events done are executed as far as they go**: where `X` executes the runs and `H` performs the events
-`D`, closed under what waits for what (`Exec.HangAt`), `H` executes the runs as far as its events go. -/
+`D`, each thread's up to where it waits (`Exec.HangAt`), `H` executes the runs as far as its events go. -/
 theorem Prog.Executes.performs (hx : P.Executes runs G) {D : E → Prop}
-    (hD : ∀ a e, D e → G.Enables a e → D a) {H : Exec (ids Th Cta Clu L) {e // D e}} (hp : G.RestrictsTo D H) :
+    (hD : ∀ a e, D e → G.po a e → D a) {H : Exec (ids Th Cta Clu L) {e // D e}} (hp : G.RestrictsTo D H) :
     P.ExecutesUpTo runs H := by
   obtain ⟨name, hinj, hcov, hn, hro, hcta, hclu, hsp, hhome, hans⟩ := hx
   obtain ⟨hev, hro', hcta', hclu', hsp', hhome', hans'⟩ := hp
@@ -317,9 +317,7 @@ theorem Prog.Executes.performs (hx : P.Executes runs G) {D : E → Prop}
     | some y => exact ⟨y, rfl⟩
   have hex := Prog.ev_own hn hx hy
   have hee' := Prog.ev_own hn he' hm
-  have hw : G.Enables e' x.1 :=
-    .inl ⟨.inl (by simp [Exec.blocks, hee', hb, Exec.acc?]), Prog.po_own hro hee' hex hpos, .inl (by simp [Exec.acq, hee', ha, Exec.acc?])⟩
-  exact ⟨⟨e', hD e' x.1 x.2 hw⟩, he'⟩
+  exact ⟨⟨e', hD e' x.1 x.2 (Prog.po_own hro hee' hex hpos)⟩, he'⟩
 
 namespace Prog.ExecutesUpTo
 
@@ -344,9 +342,10 @@ theorem own_event (hu : ∀ (t : Th) (i : Nat) (r : StepOut L), (runs t)[i]? = s
 theorem access_order {a b : E} {t : Th} {i i' k k' : Nat} {fp fp' : List L} {x y : Op Empty .thread}
     (ha : G.ev a = .own t (t, i) k (.acc ⟨fp, x⟩)) (hb : G.ev b = .own t (t, i') k' (.acc ⟨fp', y⟩))
     (h : i < i' ∨ (i = i' ∧ k < k'))
-    (hk : G.tcgen05 a = G.tcgen05 b := by simp [Exec.tcgen05, *]) : G.CausalPo a b := by
+    (hk : G.tcgen05 a = G.tcgen05 b := by simp [Exec.tcgen05, *])
+    (hn : G.allocator a = false := by simp [Exec.allocator, Exec.tcgen05, *]) : G.CausalPo a b := by
   obtain ⟨-, -, -, -, hro, -⟩ := hx
-  exact ⟨Prog.po_own hro ha hb h, .inl hk⟩
+  exact ⟨Prog.po_own hro ha hb h, hn, .inl hk⟩
 
 /-- A thread event's CTA is its thread's (`Prog.Executes.own_cta`). -/
 theorem own_cta {e : E} {t : Th} {r : Th × Nat} {k : Nat} {x : Ev L} (he : G.ev e = .own t r k x) :
@@ -421,6 +420,10 @@ theorem Prog.ExecutesUpTo.po_trans (hx : P.ExecutesUpTo runs G) {a b e : E}
     (h1 : G.po a b) (h2 : G.po b e) : G.po a e := by
   obtain ⟨-, -, -, -, hro, -⟩ := hx
   exact Prog.po_trans hro h1 h2
+
+/-- What precedes a done event of a hang in its thread is done (`Exec.HangAt.before`). -/
+theorem Prog.Executes.before (hx : P.Executes runs G) {D : E → Prop} (hh : G.HangAt D) :
+    ∀ a e, D e → G.po a e → D a := hh.before fun _ _ _ => hx.upTo.po_trans
 
 theorem Exec.CommitsBetween.po {bulk k} {j b : E} (hc : G.CommitsBetween bulk j b k)
     (hro : G.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) : G.po j b := by

@@ -1,0 +1,84 @@
+== 13.3.73 start-u4-65
+ENCODE u4 W=896: CUresult 0
+CUDA error an illegal instruction was encountered (q)
+VERDICT start-u4-65 FAULT
+== 13.3.73 start-u8-33
+ENCODE u8 W=448: CUresult 0
+CUDA error an illegal instruction was encountered (q)
+VERDICT start-u8-33 FAULT
+== 13.3.73 size-u4-865
+ENCODE u4 W=865: CUresult 1
+WORD 8: 863, 865
+CREDIT size-u4-865 P=64 completed=1 none_left=1 armed(P+16):completed=0 after_complete_tx16=1 exact
+GOT  c8 80 c9 80 ca 80 cb 80 cc 80 cd 80 ce 80 cf 80 d0 80 d1 80 d2 80 d3 80 d4 80 d5 80 d6 80 d7 80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+EXACT c8 80 c9 80 ca 80 cb 80 cc 80 cd 80 ce 80 cf 80 d0 80 d1 80 d2 80 d3 80 d4 80 d5 80 d6 80 d7 80 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+READS from nibble 800 (coordinate at nibble 800), size 864 nibbles (given 865)
+VERDICT size-u4-865 OBSERVED 1 readings
+== 13.3.73 size-u8-433
+ENCODE u8 W=433: CUresult 0
+CREDIT size-u8-433 P=64 completed=1 none_left=1 armed(P+16):completed=0 after_complete_tx16=1 exact
+GOT  c8 80 c9 80 ca 80 cb 80 cc 80 cd 80 ce 80 cf 80 d0 80 d1 80 d2 80 d3 80 d4 80 d5 80 d6 80 d7 80 d8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+EXACT c8 80 c9 80 ca 80 cb 80 cc 80 cd 80 ce 80 cf 80 d0 80 d1 80 d2 80 d3 80 d4 80 d5 80 d6 80 d7 80 d8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+READS from nibble 800 (coordinate at nibble 800), size 866 nibbles (given 866)
+READS from nibble 800 (coordinate at nibble 800), size 867 nibbles (given 866)
+VERDICT size-u8-433 OBSERVED 2 readings
+== 13.3.73 a16-u4
+CREDIT a16-u4 P=256 completed=1 none_left=1 armed(P+16):completed=0 after_complete_tx16=1 exact
+GOT  20 85 21 85 22 85 23 85 5a 5a 5a 5a 5a 5a 5a 5a 24 85 25 85 26 85 27 85 5a 5a 5a 5a 5a 5a 5a 5a
+GLOBAL 20 85 21 85 22 85 23 85 24 85 25 85 26 85 27 85 28 85 29 85 2a 85 2b 85 2c 85 2d 85 2e 85 2f 85
+ROW a16-u4 x=128 global_byte=64 packed bytes differ=0; gap bytes: 256 kept, 0 zero, 0 other
+SUM a16-u4: 0 of 1 rows differ; credit exact in 1 of 1; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+VERDICT a16-u4 PASS
+== 13.3.73 a16-u6
+CREDIT a16-u6 P=384 completed=1 none_left=1 armed(P+16):completed=0 after_complete_tx16=1 exact
+GOT  30 85 31 85 32 85 33 85 34 85 35 85 5a 5a 5a 5a 36 85 37 85 38 85 39 85 3a 85 3b 85 5a 5a 5a 5a
+GLOBAL 30 85 31 85 32 85 33 85 34 85 35 85 36 85 37 85 38 85 39 85 3a 85 3b 85 3c 85 3d 85 3e 85 3f 85
+ROW a16-u6 x=128 global_byte=96 packed bytes differ=0; gap bytes: 128 kept, 0 zero, 0 other
+SUM a16-u6: 0 of 1 rows differ; credit exact in 1 of 1; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+VERDICT a16-u6 PASS
+== 13.3.73 a16-u6-store
+ROW a16-u6-store x=128 global_byte=96 differ=0 of 52992
+SUM a16-u6-store: 0 of 1 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+VERDICT a16-u6-store PASS
+== 12.9.86 start-u4-65
+ENCODE u4 W=896: CUresult 0
+CUDA error an illegal instruction was encountered (q)
+VERDICT start-u4-65 FAULT
+== 12.9.86 start-u8-33
+ENCODE u8 W=448: CUresult 0
+CUDA error an illegal instruction was encountered (q)
+VERDICT start-u8-33 FAULT
+== 12.9.86 size-u4-865
+ENCODE u4 W=865: CUresult 1
+WORD 8: 863, 865
+CREDIT size-u4-865 P=64 completed=1 none_left=1 armed(P+16):completed=0 after_complete_tx16=1 exact
+GOT  c8 80 c9 80 ca 80 cb 80 cc 80 cd 80 ce 80 cf 80 d0 80 d1 80 d2 80 d3 80 d4 80 d5 80 d6 80 d7 80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+EXACT c8 80 c9 80 ca 80 cb 80 cc 80 cd 80 ce 80 cf 80 d0 80 d1 80 d2 80 d3 80 d4 80 d5 80 d6 80 d7 80 08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+READS from nibble 800 (coordinate at nibble 800), size 864 nibbles (given 865)
+VERDICT size-u4-865 OBSERVED 1 readings
+== 12.9.86 size-u8-433
+ENCODE u8 W=433: CUresult 0
+CREDIT size-u8-433 P=64 completed=1 none_left=1 armed(P+16):completed=0 after_complete_tx16=1 exact
+GOT  c8 80 c9 80 ca 80 cb 80 cc 80 cd 80 ce 80 cf 80 d0 80 d1 80 d2 80 d3 80 d4 80 d5 80 d6 80 d7 80 d8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+EXACT c8 80 c9 80 ca 80 cb 80 cc 80 cd 80 ce 80 cf 80 d0 80 d1 80 d2 80 d3 80 d4 80 d5 80 d6 80 d7 80 d8 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+READS from nibble 800 (coordinate at nibble 800), size 866 nibbles (given 866)
+READS from nibble 800 (coordinate at nibble 800), size 867 nibbles (given 866)
+VERDICT size-u8-433 OBSERVED 2 readings
+== 12.9.86 a16-u4
+CREDIT a16-u4 P=256 completed=1 none_left=1 armed(P+16):completed=0 after_complete_tx16=1 exact
+GOT  20 85 21 85 22 85 23 85 5a 5a 5a 5a 5a 5a 5a 5a 24 85 25 85 26 85 27 85 5a 5a 5a 5a 5a 5a 5a 5a
+GLOBAL 20 85 21 85 22 85 23 85 24 85 25 85 26 85 27 85 28 85 29 85 2a 85 2b 85 2c 85 2d 85 2e 85 2f 85
+ROW a16-u4 x=128 global_byte=64 packed bytes differ=0; gap bytes: 256 kept, 0 zero, 0 other
+SUM a16-u4: 0 of 1 rows differ; credit exact in 1 of 1; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+VERDICT a16-u4 PASS
+== 12.9.86 a16-u6
+CREDIT a16-u6 P=384 completed=1 none_left=1 armed(P+16):completed=0 after_complete_tx16=1 exact
+GOT  30 85 31 85 32 85 33 85 34 85 35 85 5a 5a 5a 5a 36 85 37 85 38 85 39 85 3a 85 3b 85 5a 5a 5a 5a
+GLOBAL 30 85 31 85 32 85 33 85 34 85 35 85 36 85 37 85 38 85 39 85 3a 85 3b 85 3c 85 3d 85 3e 85 3f 85
+ROW a16-u6 x=128 global_byte=96 packed bytes differ=0; gap bytes: 128 kept, 0 zero, 0 other
+SUM a16-u6: 0 of 1 rows differ; credit exact in 1 of 1; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+VERDICT a16-u6 PASS
+== 12.9.86 a16-u6-store
+ROW a16-u6-store x=128 global_byte=96 differ=0 of 52992
+SUM a16-u6-store: 0 of 1 rows differ; credit exact in 0 of 0; coordinate-counts-bytes refuted in 0 of 0 rows that separate it
+VERDICT a16-u6-store PASS

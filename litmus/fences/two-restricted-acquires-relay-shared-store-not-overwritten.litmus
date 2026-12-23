@@ -1,8 +1,8 @@
 name A shared store released by st.release.global to a second thread's relaxed spin and fence.acquire.sync_restrict::shared::cluster, which releases it again by st.release.global to a third thread's relaxed spin, restricted acquire and overwrite: the store precedes the relay's release in causality and is an operation on .shared::cluster objects, so the second acquire orders it before the overwrite
 records PTX S:27046-27054, S:7143-7145
-status PTX
-note The model's restricted acquire takes its class from what reaches the release side through a completion and base causality (D-RACQ, at Exec.RestrictedSync, the reach of Exec.Releases as in D-RREL), so the second acquire does not take what the first delivered and the two stores race; with either acquire ordinary the program is clean and the outcome forbidden.
-expect forbidden departs D-RACQ
+status PTX, by the reading of the class at D-RACQ; by the other reading, restricted-acquire-relayed-by-global-release-shared-store-races's, the middle thread's global release does not carry the store and the program races
+note Each step of base causality says which operation it carries (Exec.Carries), and each restricted acquire on the store's path carries the operations of its class (Exec.Restricts, D-RACQ), so the second acquire takes what the first delivered. Wrong reading separated: a restricted acquire's synchronization only as a path's first step, under which the two stores race.
+expect forbidden
 program clean
 block 3
 decl .global .u32 f;

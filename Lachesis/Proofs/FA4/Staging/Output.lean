@@ -20,8 +20,7 @@ theorem Write.before (h : Write f G t i g r k e) (h' : Write f G t i' g r k x)
   obtain ⟨_,_,he⟩ := h.ev
   obtain ⟨_,_,hx⟩ := h'.ev
   have hb := Exec.path_plain hp (.inl (by simp [Exec.tcgen05,he])) (by simp [Exec.tcgen05,hx])
-  exact .inl ⟨hne,.inl ⟨⟨e,x,.refl,.refl,.single hb⟩,by simp [Exec.proxy,he,hx],
-    .inl (by simp [Exec.proxy,he])⟩⟩
+  exact hb.reach.cause hne (by simp [Exec.proxy,he]) (by simp [Exec.proxy,hx])
 
 include H T
 

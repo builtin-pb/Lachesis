@@ -1,0 +1,20 @@
+name A wait on a signed byte loaded into a 32-bit register compares the extended value
+records PTX S:17946-17949, S:26343-26353
+status PTX S:17946-17949 (a signed load into a wider register sign-extends), S:26343-26353
+expect forbidden
+program clean
+block 2
+decl .global .u8 flag;
+decl .global .u32 x;
+decl .global .u32 out;
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.cta.global.u8 [flag], 255;
+thread 0 1
+  L:
+  ld.acquire.cta.global.s8 %r1, [flag];
+  setp.ne.s32 %p0, %r1, -1;
+  @%p0 bra L;
+  ld.global.u32 %r2, [x];
+  st.global.u32 [out], %r2;
+final out = 0

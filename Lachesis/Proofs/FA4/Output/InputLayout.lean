@@ -31,14 +31,18 @@ theorem signed_tile_byte {y : Int} (ht : Tile m) (hm : m.span = 128 ∧ m.atom =
     let l := sh + 128*r + 2*k + q
     ((address m (x+k) (y+r) h b).map (· + q), l ^^^ l / 128 % 8 * 16) ∈ ps := by
   obtain ⟨a,a',a'',a''',ha,hst,ha₀,hs₀,ha₁,hs₁,ha₂,hs₂,ha₃,hs₃⟩ := ht.axes
-  have hpitch : m.pitch = 128 := by simp [Tmap.pitch, ha, ha₀, hs₀, hst, hm.1]
+  have pad := ht.unpadded (Tmap.bytes_ok hp).1
+  have hpitch : m.pitch = 128 := by simp [Tmap.pitch, ha, ha₀, hs₀, hst, hm.1, pad]
+  have pack := (Tmap.bytes_ok hp).1.pack_one (a := a) (by rw [ha]; rfl) pad (by simp [hst])
   unfold Tmap.bytes at hp
-  simp only [ha,List.head?_cons,Option.bind_eq_bind,Option.bind_some,Option.pure_def] at hp
+  simp only [ha,pack,Nat.cast_one,Int.ediv_one,List.modifyHead_cons,List.head?_cons,Option.bind_eq_bind,
+    Option.bind_some,Option.pure_def] at hp
+  obtain ⟨_,_,hp⟩ := Option.bind_eq_some_iff.mp hp
   obtain ⟨_,_,he⟩ := Option.bind_eq_some_iff.mp hp
   rw [← Option.some.inj he]
   simp only [List.foldr_cons,List.foldr_nil,ha₀,hs₀,ha₁,hs₁,ha₂,hs₂,ha₃,hs₃,Nat.add_sub_cancel,
     Nat.div_one,List.range_one,List.map_cons,List.map_nil,List.flatMap_singleton,List.flatMap_map,
-    hst,hpitch]
+    hst,hpitch,pad,Nat.add_zero]
   apply List.mem_flatMap.mpr
   refine ⟨_,mem_zipIdx_of_getElem? (sample_at hr hk),List.mem_map.mpr ⟨q,List.mem_range.mpr hq,?_⟩⟩
   have hi : (64*r+k)/64 = r := by omega

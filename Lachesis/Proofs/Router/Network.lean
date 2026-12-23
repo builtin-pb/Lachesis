@@ -2,7 +2,7 @@ import Proofs.Router.Gather
 import Proofs.Router.Selection
 
 /-!
-# Packing and sorting four keys, PCs 288–347
+# Packing and sorting four keys, PCs 289–348
 
 The four register pairs holding candidate scores and IDs are packed
 and sorted using the same five comparisons as `Key.order4`. Preserve
@@ -19,17 +19,17 @@ variable {ℓ : KLaunch} {d : KDecoded} {y : Challenge ℓ d}
 
 /-- Register state on entry to the unrolled expert-selection loop. -/
 def loopRegs (y : Challenge ℓ d) (flag a b c e z prev j : Nat) : Regs :=
-  (292,a)::(296,b)::(295,c)::(293,e)::(298,z)::(299,0)::(301,prev)::(302,j)::
-  (303,524296+4*j)::(305,(2^32-8+j)%2^32)::(250,8)::routeRegs y flag
+  (293,a)::(297,b)::(296,c)::(294,e)::(299,z)::(300,0)::(302,prev)::(303,j)::
+  (304,524296+4*j)::(306,(2^32-8+j)%2^32)::(251,8)::routeRegs y flag
 
 private def packedRegs (y : Challenge ℓ d) (flag a b c e low : Nat) : Regs :=
-  (259,a)::(268,b)::(277,c)::(286,e)::(285,AluOp.apply (.cvt 64 32 false) [low])::
-  (250,8)::routeRegs y flag
+  (260,a)::(269,b)::(278,c)::(287,e)::(286,AluOp.apply (.cvt 64 32 false) [low])::
+  (251,8)::routeRegs y flag
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 3000000 in
-private theorem packCandidates (h : Point y 288 15 6 12 (candidateRegs y flag g0 g1 g2 g3 v0 v1 v2 v3)) :
-    Point y 325 15 6 12 (packedRegs y flag
+private theorem packCandidates (h : Point y 289 15 6 12 (candidateRegs y flag g0 g1 g2 g3 v0 v1 v2 v3)) :
+    Point y 326 15 6 12 (packedRegs y flag
       (Key.encode v0 (expertId y g0)) (Key.encode v1 (expertId y g1))
       (Key.encode v2 (expertId y g2)) (Key.encode v3 (expertId y g3))
       (Key.index (expertId y g3))) := by
@@ -47,13 +47,13 @@ private theorem packCandidates (h : Point y 288 15 6 12 (candidateRegs y flag g0
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 2000000 in
-private theorem sortCandidates {a b c e low : Nat} (h : Point y 325 15 6 12 (packedRegs y flag a b c e low)) :
+private theorem sortCandidates {a b c e low : Nat} (h : Point y 326 15 6 12 (packedRegs y flag a b c e low)) :
     ∃ u v w x, Key.order4 a b c e = [u,v,w,x] ∧
-      Point y 348 15 6 12 (loopRegs y flag u v w x (Key.reset low) 0 0) := by
+      Point y 349 15 6 12 (loopRegs y flag u v w x (Key.reset low) 0 0) := by
   router_alu h 11
-  have h := h.branch (q := 337) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
+  have h := h.branch (q := 338) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
   router_alu h 5
-  have h := h.branch (q := 343) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
+  have h := h.branch (q := 344) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
   router_alu h 5
   refine ⟨_,_,_,_,rfl,?_⟩
   exact h.keep ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,
@@ -61,7 +61,7 @@ private theorem sortCandidates {a b c e low : Nat} (h : Point y 325 15 6 12 (pac
 
 /-- From the group indices to the four ordered keys in the loop registers.
 The scores of real candidates come from this lane's shared read records. -/
-theorem network (h : Point y 236 15 6 12 (gatheredRegs y flag g0 g1 g2 g3))
+theorem network (h : Point y 237 15 6 12 (gatheredRegs y flag g0 g1 g2 g3))
     (h0 : g0 ≤ 8) (h1 : g1 ≤ 8) (h2 : g2 ≤ 8) (h3 : g3 ≤ 8) :
     ∃ v0 v1 v2 v3 a b c e,
       CandidateScore y g0 v0 ∧ CandidateScore y g1 v1 ∧
@@ -70,7 +70,7 @@ theorem network (h : Point y 236 15 6 12 (gatheredRegs y flag g0 g1 g2 g3))
         (Key.encode v2 (expertId y g2)) (Key.encode v3 (expertId y g3)) = [a,b,c,e] ∧
       Key.Good 287 a ∧ Key.Good 287 b ∧ Key.Good 287 c ∧ Key.Good 287 e ∧
       Key.Good 287 (Key.reset (Key.index (expertId y g3))) ∧
-      Point y 348 15 6 12 (loopRegs y flag a b c e (Key.reset (Key.index (expertId y g3))) 0 0) := by
+      Point y 349 15 6 12 (loopRegs y flag a b c e (Key.reset (Key.index (expertId y g3))) 0 0) := by
   obtain ⟨v0,v1,v2,v3,h0',h1',h2',h3',h⟩ := gather h h0 h1 h2 h3
   obtain ⟨a,b,c,e,hs,h⟩ := sortCandidates (packCandidates h)
   have good (x) (hx : x ∈ [a,b,c,e]) : Key.Good 287 x := by

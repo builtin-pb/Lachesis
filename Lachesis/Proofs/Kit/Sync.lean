@@ -131,7 +131,7 @@ end Met
 
 namespace Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E} [DecidableEq E] {l : I.Loc} {A : Finset E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} [DecidableEq E] {l : I.Loc} {A : Finset E}
 
 /-- **A location's last write**: where its writes are its initial value and the finite set `A`, some write of it is
 coherence-last. -/

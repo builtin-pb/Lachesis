@@ -15,7 +15,7 @@ namespace Lachesis
 
 namespace Exec
 
-structure Protected {I : Ids} {E : Type} (G : Exec I E) (l : I.Loc) (done : Prop) : Prop where
+structure Protected {I : Ids} [I.One] {E : Type} (G : Exec I E) (l : I.Loc) (done : Prop) : Prop where
   order : ∀ {a b}, a ≠ b → G.Writes a → G.IsMemOp b → ¬G.IsInit a → ¬G.IsInit b →
     G.In a l → G.In b l → ¬G.SameUnit a b → G.AtomicWith a b ∨ G.Cause a b ∨ G.Cause b a
   feed : G.FedAt l
@@ -27,7 +27,7 @@ structure Protected {I : Ids} {E : Type} (G : Exec I E) (l : I.Loc) (done : Prop
   owed : G.Fed → done → ∀ {a}, G.Writes a → ¬G.IsInit a → G.In a l →
     (∀ b, ¬G.co a b) → (G.wv a).owed = false
 
-variable {I : Ids} {E : Type} {G : Exec I E} {e : E} {l : I.Loc}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {e : E} {l : I.Loc}
 
 /-- Ordinary shared records. A read requires one preceding store to the
 location, independently of which store the execution gives it. -/

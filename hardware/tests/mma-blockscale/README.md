@@ -2,7 +2,7 @@
 
 `test.cu` asks two questions (where the scales are read, what is computed) about the block-scaled MMAs the production kernels issue, on the B300 (`sm_103a`):
 
-- `.kind::mxf8f6f4.block_scale` (scale_vec::1X): E4M3 A and B, UE8M0 scales, K = 32. DeepGEMM issues it paired, M 256, N 128 (idesc `0x10A00000`).
+- `.kind::mxf8f6f4.block_scale` (scale_vec::1X): E4M3 A and B, UE8M0 scales, K = 32. DeepGEMM issues it paired, M 256, N 128 (idesc `0x10A00000`). With E2M1 for A, B or both (configurations `fp4a-*`, `fp4b-*`, `fp4ab-*`, [T1760](../../b300-2026-12-22/T1760/README.md)): 16 elements packed in 8 bytes, then 8 bytes of padding (S:42788–42807), filled at random. DeepGEMM's Mega MoE issues A E2M1 by B E4M3, paired, M 256, N up to 192, SF IDs `k, k`.
 - `.kind::mxf4nvf4.block_scale.block16` (scale_vec::4X): E2M1 A and B, UE4M3 scales, K = 64. FlashInfer's NVFP4 GEMM issues it paired, M 256, N 256, spelled with `.collector::a::discard`, which PTX makes the default (S:44262).
 - `.kind::mxf4.block_scale.block32` (scale_vec::2X, S:44211–44219): E2M1 A and B packed two to a byte (S:42818–42830), UE8M0 scales, K = 64, two scales per row and per column, each over a block of 32. DeepGEMM issues it one-CTA (`sm100_mqa_logits`, M 128, N 128) and paired (`sm100_fp8_fp4_gemm_1d1d`, M 256, N 128); see *Production spellings* below.
 - `.kind::mxf4nvf4.block_scale` with UE8M0 scales, at `.block32` (scale_vec::2X) and `.block16` (scale_vec::4X), both of which Table 69 admits for UE8M0 (S:43335–43390). UE4M3 at `.block32` needs `sm_107f` (S:43405–43406) and is not built.

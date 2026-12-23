@@ -1,0 +1,81 @@
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+
+== 12.9.86/c_queue16_late1.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=686 trials=51982336 refills=51931572 cells=851678593024 wrong=850846875648
+total rank=1 launches=686 trials=51982336 refills=51931572 cells=851678593024 wrong=850846743842
+same_sm=0 ns_per_trial=5165.7
+log rank=0 both_operands: half0 0 of 25991168, half1 0 of 25991168; phases 1-2: toward_prev=0 toward_next=25991168; f_next histogram <0, 0-1 by tenths, =1, >1: 0 51982336 0 0 0 0 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 0 of 25991168, half1 0 of 25991168; phases 1-2: toward_prev=0 toward_next=25991168; f_next histogram <0, 0-1 by tenths, =1, >1: 0 51982336 0 0 0 0 0 0 0 0 0 0 0
+log phase=3 rank=1 half=1 expected=129536 value=125552 chunks=6497792
+log phase=3 rank=1 half=0 expected=105984 value=102704 chunks=6497792
+log phase=3 rank=0 half=1 expected=84480 value=81872 chunks=6497792
+log phase=3 rank=0 half=0 expected=69120 value=66976 chunks=6497792
+log phase=2 rank=1 half=1 expected=33792 value=36784 chunks=6497792
+log phase=2 rank=1 half=0 expected=28160 value=30592 chunks=6497792
+row_exit=0
+
+== 12.9.86/c_queue12_late1.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=648 trials=49102848 refills=49054896 cells=804501061632 wrong=803713082391
+total rank=1 launches=648 trials=49102848 refills=49054896 cells=804501061632 wrong=803701121657
+same_sm=0 ns_per_trial=5023.4
+log rank=0 both_operands: half0 0 of 24551424, half1 0 of 24551424; phases 1-2: toward_prev=0 toward_next=24551424; f_next histogram <0, 0-1 by tenths, =1, >1: 0 49102848 0 0 0 0 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 0 of 24551424, half1 0 of 24551424; phases 1-2: toward_prev=0 toward_next=24551424; f_next histogram <0, 0-1 by tenths, =1, >1: 0 49102848 0 0 0 0 0 0 0 0 0 0 0
+log phase=3 rank=1 half=0 expected=105984 value=102704 chunks=6137856
+log phase=3 rank=0 half=0 expected=69120 value=66976 chunks=6137856
+log phase=2 rank=1 half=1 expected=33792 value=36784 chunks=6137856
+log phase=2 rank=0 half=1 expected=21504 value=23472 chunks=6137856
+log phase=2 rank=1 half=0 expected=28160 value=30592 chunks=6137852
+log phase=2 rank=0 half=0 expected=17920 value=19520 chunks=6137852
+row_exit=0
+
+== 12.9.86/c_queue8_late1.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=644 trials=48799744 refills=48752088 cells=799535005696 wrong=238867848317
+total rank=1 launches=644 trials=48799744 refills=48752088 cells=799535005696 wrong=203619588430
+same_sm=0 ns_per_trial=4654.5
+log rank=0 both_operands: half0 0 of 24437208, half1 0 of 24362536; phases 1-2: toward_prev=0 toward_next=23341092; f_next histogram <0, 0-1 by tenths, =1, >1: 0 48799744 0 0 0 0 0 0 0 0 0 0 0
+log rank=1 both_operands: half0 0 of 24431696, half1 0 of 24368048; phases 1-2: toward_prev=0 toward_next=22942348; f_next histogram <0, 0-1 by tenths, =1, >1: 0 48799744 0 0 0 0 0 0 0 0 0 0 0
+log phase=0 rank=0 half=0 expected=512 value=544 chunks=6894625
+log phase=0 rank=0 half=1 expected=1024 value=1088 chunks=6872114
+log phase=3 rank=1 half=0 expected=105984 value=102960 chunks=6493151
+log phase=3 rank=1 half=1 expected=129536 value=125840 chunks=6477789
+log phase=0 rank=1 half=0 expected=1024 value=1072 chunks=6215047
+log phase=0 rank=1 half=1 expected=2048 value=2144 chunks=6199734
+row_exit=0
+
+== 12.9.86/c_queue6_late1.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=2242 trials=169889792 refills=169723884 cells=2783474352128 wrong=0
+total rank=1 launches=2242 trials=169889792 refills=169723884 cells=2783474352128 wrong=0
+same_sm=0 ns_per_trial=3180.1
+row_exit=0
+
+== 12.9.86/c_queue4_late1.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=8
+total rank=0 launches=2286 trials=173223936 refills=173054772 cells=2838100967424 wrong=0
+total rank=1 launches=2286 trials=173223936 refills=173054772 cells=2838100967424 wrong=0
+same_sm=0 ns_per_trial=3111.8
+row_exit=0
+
+== 12.9.86/q_queue16_kernel.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=60
+total rank=0 launches=15088 trials=1143308288 refills=1142191776 cells=18731962990592 wrong=0
+total rank=1 launches=15088 trials=1143308288 refills=1142191776 cells=18731962990592 wrong=0
+same_sm=0 ns_per_trial=3512.7
+row_exit=0
+
+== 12.9.86/q_queue16_weak.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=60
+total rank=0 launches=15265 trials=1156720640 refills=1155591030 cells=18951710965760 wrong=0
+total rank=1 launches=15265 trials=1156720640 refills=1155591030 cells=18951710965760 wrong=0
+same_sm=0 ns_per_trial=3503.4
+row_exit=0
+
+== 12.9.86/q_relay.cubin ==
+ctas=148 clusters=74 trials_per_launch=1024 chain=32 seconds=10
+total rank=0 launches=2932 trials=222175232 refills=221958264 cells=3640119001088 wrong=0
+total rank=1 launches=2932 trials=222175232 refills=221958264 cells=3640119001088 wrong=0
+same_sm=0 ns_per_trial=3033.6
+row_exit=0

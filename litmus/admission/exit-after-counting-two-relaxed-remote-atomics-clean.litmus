@@ -1,0 +1,32 @@
+name Two warps of a peer CTA each add 1 to a word of this CTA's shared memory; this CTA spins with relaxed loads until it reads 2, then exits
+records PTX S:1666-1669
+status PTX
+note Program clean (PTX): the peer CTA must not have "exited before completing the shared memory operation" (S:1666-1669). The count of 2 holds both additions, so each is complete when the spin ends and before the exit. The first addition reaches the exit only through the second's read of it, a read that does not wait: in the model a value is read after it is written, whichever read takes it (Exec.Dep, Exec.Before). Wrong reading separated: only a waiting read or an object's step returns after the write it reads, under which the first addition falls outside the lifetime.
+expect allowed
+program clean
+grid 2
+cluster 2
+block 160
+decl .global .u32 f;
+decl .global .u32 g;
+local .shared .align 8 .u32 x;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r20, x;
+  mapa.shared::cluster.u32 %r8, %r20, 1;
+  atom.relaxed.cluster.shared::cluster.add.u32 %r3, [%r8], 1;
+thread 0 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r20, x;
+  mapa.shared::cluster.u32 %r8, %r20, 1;
+  atom.relaxed.cluster.shared::cluster.add.u32 %r3, [%r8], 1;
+thread 1 0
+  st.shared.u32 [x], 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  K:
+  ld.relaxed.cluster.shared.u32 %r4, [x];
+  setp.ne.u32 %p1, %r4, 2;
+  @%p1 bra K;

@@ -1,7 +1,7 @@
 name An acquire load, then a bulk copy completing on another warp's barrier: the waiter releases the flag after the copy's complete-tx, and the load reads the release
 records PTX S:7227-7231 (the copy is ordered after the thread's prior instructions, not in program order), S:7240-7245 (its complete-tx "does not transitively establish ordering with respect to prior instructions from the issuing thread"); T1548 follow-up (SASS only: `CCTL.IVALL` waits on the acquire load before `UBLKCP`, ptxas 13.3 and 12.9, also lane-predicated); T1548 bulk-copy rows (run, calibration silent: a relaxed load read the waiter's later store in 8 and 0 of 5,920,000 loads under ptxas 13.3 and 12.9, the acquire load in 0); T1413 (the same cycle closed with a lane-predicated one-shot acquire query in place of the load, HW+)
 status CO (T1548, SASS; its run uncalibrated) · B
-note a check. PTX leaves the cycle open: the copy follows the load, its complete-tx follows the copy's accesses, and the two do not compose (S:7240-7245). The model keeps both a path's ends and admits the outcome; the compiled code holds the copy behind the acquire load.
+note a check. PTX leaves the cycle open: the copy follows the load, its complete-tx follows the copy's accesses, and the two do not compose (S:7240-7245). In the model an issue is a step and a completion only starts a path (Exec.CarriedBy), so it admits the outcome; the compiled code holds the copy behind the acquire load.
 expect unseen
 block 64
 decl .global .u32 flag;

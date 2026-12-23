@@ -17,7 +17,7 @@ lane makes later is at a later count, so it never pairs with a mate's earlier on
 
 **What one step gives** (`StepFacts`), read off every arm of `Instr.step`: its meetings are the line's, at the lane's
 count, offering the line and the operand `argOf` names; and a step that does not fault counts one meeting exactly where
-the line meets, writes no register `writesOf` omits, and goes where `nextPc` says.
+the line meets, writes no register `Instr.dsts` omits, and goes where `nextPc` says.
 -/
 
 namespace Lachesis.Warp
@@ -69,7 +69,7 @@ theorem keeps {C : Cert} {paramU : Bool} {n p : Nat} {g : Guard Reg} {i : Instr 
   obtain ⟨e3, e4⟩ := hc2
   subst g1 i1 g2 i2
   intro x
-  by_cases hx : x ∈ writesOf i
+  by_cases hx : x ∈ Instr.dsts i
   swap
   · rw [hF.regs hf x hx, hF'.regs hf' x hx]; exact hA x
   cases hM : C.M x with
@@ -112,10 +112,10 @@ theorem keeps {C : Cert} {paramU : Bool} {n p : Nat} {g : Guard Reg} {i : Instr 
 
 /-- **Inside a region a step keeps the agreement**: it writes no certified register. -/
 theorem keeps_region {C : Cert} {env : Env Reg L} {s s1 s' : TState Reg} {g : Guard Reg} {i : Instr Reg}
-    {r : StepOut L} (hw : (writesOf i).all (fun x => C.M x == none) = true) (hF : StepFacts env s g i r s1)
+    {r : StepOut L} (hw : (Instr.dsts i).all (fun x => C.M x == none) = true) (hF : StepFacts env s g i r s1)
     (hf : s1.fault = false) (hA : RAgree C s s') : RAgree C s1 s' := by
   intro x
-  by_cases hx : x ∈ writesOf i
+  by_cases hx : x ∈ Instr.dsts i
   · have : C.M x = none := by simpa using List.all_eq_true.1 hw x hx
     rw [this]; trivial
   · rw [hF.regs hf x hx]; exact hA x

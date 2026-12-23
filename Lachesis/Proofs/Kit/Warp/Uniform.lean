@@ -44,16 +44,6 @@ variable {R : Type}
 
 /-! ## What an instruction writes, and where control goes -/
 
-/-- The registers an instruction's step may change (`Instr.step`): its destinations. -/
-def writesOf : Instr R → List R
-  | .ld _ _ _ ds _ | .ldNc _ ds _ | .unpack _ ds _ | .tcLd _ _ ds .. | .ldmatrix _ ds _ | .mmaSync _ _ _ _ _ _ ds .. => ds
-  | .alu _ d _ | .havoc _ d _ | .approx _ _ d _ | .clcQuery d .. | .atom _ _ _ _ d .. | .arrive _ _ d .. | .test _ d ..
-  | .vote _ d .. | .redux _ _ d .. | .activemask d | .mapa d .. | .createPolicy d _ | .bar _ _ (.red _ d _ _) => [d]
-  | .waitLoop _ _ d _ _ _ body _ _ _ => d :: body.map (·.2.1)
-  | .spin _ _ _ d _ _ _ _ p _ | .casSpin _ _ _ d _ _ _ _ _ p _ => [d, p]
-  | .shfl _ d p .. | .elect d p _ => [d, p]
-  | _ => []
-
 /-- The lines a step from line `p` may go to: a branch's targets and, guarded, the next line; an exit or `trap` none
 unguarded; every other line the next. -/
 def succs (p : Nat) (g : Guard R) : Instr R → List Nat
@@ -80,7 +70,7 @@ def sregMask (blk : Bool) : PTX.SReg → Option Nat
   | .clusterNctarank | .gridid => some 0
   | .laneid => some 31
   | .tid .x => if blk then some 31 else none
-  | .tid _ | .lanemask _ => none
+  | .tid _ | .lanemaskLe | .lanemaskGe => none
 
 /-- The bits from the lowest set bit of `m` up to `w`: where a carry from `m`'s bits may reach. -/
 def up (w m : Nat) : Nat := if m % 2 ^ w = 0 then 0 else 2 ^ w - 2 ^ Nat.log2 (m ^^^ (m - 1))
@@ -171,14 +161,14 @@ def outM (paramU : Bool) (i : Instr Reg) (x : Reg) : Option Nat := match i with
   | _ => none
 
 /-- The operands whose agreement we check include a CTA barrier's name, an allocator
-instruction's column count (the address in a deallocation is a run premise), shuffle data, a `tcgen05.ld`/`st` address register, a `tensormap.cp_fenceproxy`'s two addresses; none where only `MeetOk` is checked. `ldmatrix` and
+instruction's column count and an allocation's `dst` (the address in a deallocation is a run premise), shuffle data, a `tcgen05.ld`/`st` address register, a `tensormap.cp_fenceproxy`'s two addresses; none where only `MeetOk` is checked. `ldmatrix` and
 `stmatrix` (`Env.matrixOk`) are not covered: the check fails there. -/
 def argU : Instr Reg → Bool
   | .bar b _ _ => C.srcU b
   | .shfl _ _ _ a .. => C.srcU a
-  | .alloc _ n | .dealloc _ n => C.srcU n
+  | .dealloc _ n => C.srcU n
   | .tcLd _ _ _ t _ _ | .tcSt _ _ t _ _ _ => C.srcU t
-  | .cpFenceProxy d a => C.srcU d && C.srcU a
+  | .alloc d a | .cpFenceProxy d a => C.srcU d && C.srcU a
   | .ldmatrix .. | .stmatrix .. => false
   | _ => true
 
@@ -193,12 +183,12 @@ def line (paramU : Bool) (n p : Nat) (g : Guard Reg) (i : Instr Reg) : Bool :=
     -- a meeting: uniform guard, membermask and checked operand
     (i.mask.all fun m => C.guardU g && C.srcU m && C.argU i) &&
     -- a register written here varies only in its certified bits
-    ((writesOf i).all fun x => C.M x == none || (C.guardU g && maskLE (C.outM paramU i x) (C.M x))) &&
+    ((Instr.dsts i).all fun x => C.M x == none || (C.guardU g && maskLE (C.outM paramU i x) (C.M x))) &&
     -- a branch on a non-uniform predicate or index opens a region joining at `J p`
     (if !isBranch i || (C.guardU g && (choiceOf i).all C.U) then true
       else ss.all (C.inRegion n (C.J p)))
   else
-    i.mask.isNone && ((writesOf i).all fun x => C.M x == none) && ss.all (C.inRegion n (C.J p))
+    i.mask.isNone && ((Instr.dsts i).all fun x => C.M x == none) && ss.all (C.inRegion n (C.J p))
 
 /-- **The certificate holds for a code** with special registers `sregs` (`KDecoded.sregs`, register `r` the `r`-th):
 every line's local check, the entry convergent, and each special register varying at most in its bits
@@ -263,7 +253,7 @@ def round (paramU : Bool) (code : Array (Guard Reg × Instr Reg)) (mask : Array 
   let mut mask' := mask
   for p in [0:n] do
     let (g, i) := code.getD p (none, .exit)
-    for x in writesOf i do
+    for x in Instr.dsts i do
       let new := if !conv.getD p false || !C.guardU g then none else C.outM paramU i x
       mask' := mask'.set! x (match mask'.getD x none, new with | some a, some b => some (a ||| b) | _, _ => none)
   return (C, mask')
@@ -280,7 +270,7 @@ def infer (paramU blk : Bool) (code0 : List (Guard Reg × Instr Reg)) (sregs : L
 /-- One more than the highest register a code names. -/
 def nregsOf (code : List (Guard Reg × Instr Reg)) : Nat :=
   code.foldl (fun m (g, i) =>
-    (writesOf i ++ (g.map (·.1)).toList ++ (Instr.srcs i).filterMap Src.reg?).foldl (fun m r => max m (r + 1)) m) 0
+    (Instr.dsts i ++ (g.map (·.1)).toList ++ (Instr.srcs i).filterMap Src.reg?).foldl (fun m r => max m (r + 1)) m) 0
 
 /-- An instruction whose write can go through the `.param` window (`Instr.step`'s writing arms taking a window: `st`,
 `atom`, `red`, `mbarrier.arrive`, `mbarrier.expect_tx`/`complete_tx`, a `cas` retry loop, a bulk copy's destination).

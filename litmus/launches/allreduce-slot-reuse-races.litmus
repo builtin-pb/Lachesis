@@ -1,0 +1,32 @@
+name The same with no fences, as the kernel stands: the zero and the second push race
+records PTX S:7265-7280, S:7284-7296, S:7325-7341
+status PTX
+note The one-shot push all-reduce's reuse of a slot (sgl-custom-allreduce-v2-1shot-push.ptx), for two ranks, one word and three calls, each slot at one address: rank 0 pushes f in calls 0 and 2, rank 1 polls it in call 0 and zeroes it by a weak store, and in call 1 rank 1 pushes g, which rank 0 polls.
+note The poll of g is relaxed on both sides, so nothing orders the zero before the second push: the zero may land last and erase it.
+expect bad [race]
+grid 5
+decl .global .u32 f;
+decl .global .u32 g;
+launch 0
+thread 0 0
+  st.relaxed.sys.global.u32 [f], 1;
+launch 1
+thread 1 0
+  P:
+  ld.relaxed.sys.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra P;
+  st.global.u32 [f], 0;
+launch 1 after 1
+thread 2 0
+  st.relaxed.sys.global.u32 [g], 1;
+launch 0 after 0
+thread 3 0
+  Q:
+  ld.relaxed.sys.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra Q;
+launch 0 after 3
+thread 4 0
+  st.relaxed.sys.global.u32 [f], 2;
+final f = 0

@@ -1,7 +1,7 @@
 name Two warps each bulk-store one tile, wait for the group, then overwrite the other's tile: each copy returning the other's overwrite is load buffering through two group waits
 records none
 status PTX: a group wait waits until its copies have read their source (S:23078-23093), so each overwrite follows the other copy's read
-note Copy A reads tile a; thread 0 waits for its group, then writes tile b. Copy B reads tile b; thread 1 waits for its group, then writes tile a. Both copies returning the overwrites is self-satisfying: each copy's read precedes its completion, which holds the overwrite the other copy reads. No Thin Air over dependencies and what waits hold (`NoThinAir`, `Enables`; S:7474-7477) forbids it. A copy's source read does not block, so execution precedence alone (`Before`, `WaitRf`) does not reach it. The copies' reads race with the overwrites in every run, so only the outcome changes.
+note Copy A reads tile a; thread 0 waits for its group, then writes tile b. Copy B reads tile b; thread 1 waits for its group, then writes tile a. Both copies returning the overwrites is self-satisfying: each copy's read precedes its completion, which holds the overwrite the other copy reads. No Thin Air over dependencies and what waits hold (`NoThinAir`, `Before`; S:7474-7477) forbids it. The copies' reads race with the overwrites in every run, so only the outcome changes.
 expect forbidden
 program bad [race]
 block 64

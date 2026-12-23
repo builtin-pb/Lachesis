@@ -3,7 +3,7 @@ import Tools.Runner
 /-!
 # EVT: register computations decided on programs
 
-Each rule of the register computations (`AluOp`, `AluOp.unspec`, `Instr.havoc`, `Instr.unpack`, and the front end's
+Each rule of the register computations (`AluOp`, `AluOp.unspec`, `AluOp.any`, `Instr.unpack`, and the front end's
 `Compute.lean` forms, `mov` and `cvta` among them) on small one-thread programs, decided through the
 checker (`Runner.summary`: the program's faults and whether `final x = v` is admitted; where a value is open, `mark`:
 the runner's mark and verdict). The programs separate the rule from plausible wrong readings.
@@ -29,7 +29,7 @@ the runner's mark and verdict). The programs separate the rule from plausible wr
   a 32-bit result).
 * **`bfe`, `bfi`, `brev`, `bfind`** (S:10333–10601): `bfe_u32`, `bfe_s32` (the field's sign bit fills),
   `bfe_s32_past_msb` (a field past bit 31 fills with bit 31), `bfe_s32_len0` (a zero-length field is 0, not the sign of
-  bit `pos - 1`); `bfi_b32` (at `pos`, not at bit 0). D-BITFIELD's open 64-bit cases (`bitfield64_open`) keep the
+  bit `pos - 1`); `bfi_b32` (at `pos`, not at bit 0). D-FL's open 64-bit cases (`bitfield64_open`) keep the
   exact in-range result (`bitfield64_in_range`) and the 32-bit mask (`bitfield32_mask`). `brev_b32`; `bfind_u32`,
   `bfind_shiftamt`, `bfind_zero`, `bfind_shiftamt_zero` (no bit set is `0xFFFFFFFF` with `.shiftamt` too, not 32),
   `bfind_s32_neg` (a negative value complemented first).
@@ -37,6 +37,8 @@ the runner's mark and verdict). The programs separate the rule from plausible wr
   `bfind`'s all ones), `clz_b64`. A type the operation's table does not give is ill formed,
   not read (`bit_types`: `clz.b16`, `popc.u32`, `bfind.b32`, which `ptxas` rejects, against `clz.b32`,
   `bfind.u32`).
+* **`fns`** (S:10387–10446): `fns_is_the_block`, PTX's own semantics; `fns_base_undefined`; `fns_least_offset`, any value
+  (D-FL).
 * **`shf`, `bmsk`, `prmt`** (S:16606–16631, S:10660–10731, S:17407–17440): `shf_l_wrap` (the high word's bits enter;
   the amount mod 32), `shf_l_bit31` (`b`'s bit 31 kept), `shf_l_clamp` (at most 32), `shf_r_wrap`, `shf_r_clamp` (at
   most 32, not past it); `bmsk_wrap` (position and width mod 32, the mask cut at bit 31), `bmsk_clamp` (a position past
@@ -53,7 +55,7 @@ the runner's mark and verdict). The programs separate the rule from plausible wr
 * **An approximate floating-point result is bounded** (`Instr.approx`): `approx_exact` and `approx_near`
   (`ex2.approx.f32` of 1.0: 2.0 and values within PTX's 2 ulp admitted, a far value not), `tanh_near`
   (`tanh.approx.f32` of 1.0: a value inside 2^-11 relative admitted), `approx_unwritten` (its sources are read: a
-  never-written one faults, D82); over `Valid`, `havoc_width` (a 1-bit result is 0 or 1). The rounded computations are
+  never-written one faults, D82); over `Valid`, `any_width` (a 1-bit result is 0 or 1). The rounded computations are
   exact (`Tests/Float.lean`). The checker tries only the written values for it, so only a witness decides (`Found.opened`;
   no fault found reads so, not clean, `Runner.programOpen`):
   `open_race` (a race through an address computed from `cvt.rzi` of 3.0 is undecided, not clean), `exact_race` (the same
@@ -310,7 +312,7 @@ theorem bfi_b32 : summary (bfiB32 0x1234AB78) = some ([], true) ∧ summary (bfi
 private def prog64 (body : String) (v : Nat) : String :=
   s!"name alu64\nexpect allowed\ndecl .global .u64 x;\nthread 0 0\n{body}  st.global.u64 [x], %rd9;\nfinal x:8 = {v}\n"
 
-/-- D-BITFIELD admits each measured result and another word in the same program (T1478). -/
+/-- D-FL admits each measured result and another word in the same program (T1478). -/
 theorem bitfield64_open :
     let u := "  mov.u64 %rd1, 0xffff;\n  bfe.u64 %rd9, %rd1, 0, 256;\n"
     let s := "  mov.u64 %rd1, 0xfffffffffffffffe;\n  bfe.s64 %rd9, %rd1, 256, 8;\n"
@@ -380,6 +382,33 @@ theorem clz_b32 : summary (clzB32 0x00010000 15) = some ([], true) ∧ summary (
   refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
 
 def clzB64 (v : Nat) : String := prog "  mov.u64 %rd1, 1;\n  clz.b64 %r9, %rd1;\n" v
+
+/-- PTX's search (S:10416–10430) from `pos` by steps of `inc`, `fuel` steps at most. -/
+def fnsLoop (mask : Nat) (inc : Int) : (fuel : Nat) → (pos : Int) → (count : Nat) → Nat
+  | 0, _, _ => 2 ^ 32 - 1
+  | fuel + 1, pos, count =>
+    if ¬(0 ≤ pos ∧ pos < 32) then 2 ^ 32 - 1
+    else if mask.testBit pos.toNat then if count = 0 then pos.toNat else fnsLoop mask inc fuel (pos + inc) (count - 1)
+    else fnsLoop mask inc fuel (pos + inc) count
+
+/-- `fns`'s one value is the semantics block's: the search's, or for offset 0 the base where its bit is set
+(S:10411–10414), from every base, by offsets past the mask's width both ways, on masks of several densities. -/
+theorem fns_is_the_block : [0, 1, 0x80000000, 0xaaaaaaaa, 0xffffffff, 0x00f0c011].all (fun m => (List.range 32).all fun b =>
+    (List.range 71).all fun j => let n : Int := j - 35
+      let xs := [m, b, ofInt 32 n]
+      (AluOp.fns.unspec xs).isNone && AluOp.fns.apply xs == if n = 0 then (if m.testBit b then b else 2 ^ 32 - 1) else
+        fnsLoop m (if 0 < n then 1 else -1) 33 b (n.natAbs - 1)) = true := by native_decide
+
+/-- A base outside 0..31, past 31 or negative, is undefined (S:10397, S:10406): `fns` has no value there. -/
+theorem fns_base_undefined (m n v : Nat) :
+    AluOp.fns.gives [m, 32, n] v = false ∧ AluOp.fns.gives [m, ofInt 32 (-1), n] v = false := ⟨rfl, rfl⟩
+
+/-- At offset −2^31 PTX's block finds no bit and the B300 gives 0 (T1781): any 32-bit value is allowed (D-FL), and at the
+offsets beside it only the block's. -/
+theorem fns_least_offset : [0, 2 ^ 32 - 1].all (AluOp.fns.gives [1, 0, ofInt 32 (-2 ^ 31)]) = true ∧
+    AluOp.fns.gives [1, 0, ofInt 32 (-2 ^ 31)] (2 ^ 32) = false ∧
+    AluOp.fns.gives [1, 0, ofInt 32 (-2 ^ 31 + 1)] 0 = false ∧ AluOp.fns.gives [1, 0, ofInt 32 (2 ^ 31 - 1)] 0 = false := by
+  native_decide
 
 /-- A bit operation of type `ty` on `0x10` (`.b32`, `.b64` for `popc`, `clz`, `brev`, S:10259, S:10299, S:10459;
 `.u32`, `.u64`, `.s32`, `.s64` for `bfind`, S:10344–10345). -/
@@ -781,8 +810,8 @@ def approx (v : Nat) : String :=
 /-- `2^1` is 2.0 (`0x40000000`): admitted (the correctly rounded value). -/
 theorem approx_exact : mark (approx 0x40000000) = some ("PASS", "no fault found, outcome admitted") := by native_decide
 
-/-- The front end now decodes `ex2.approx.f32` to `Instr.approx` (not `havoc`): a value within PTX's 2 ulp (two steps
-up) is admitted. A far value (the old `havoc`'s any-value, e.g. `approx 7`) is no longer, the result being bounded. -/
+/-- The front end now decodes `ex2.approx.f32` to `Instr.approx` (not `AluOp.any`): a value within PTX's 2 ulp (two steps
+up) is admitted. A far value (e.g. `approx 7`) is no longer, the result being bounded. -/
 theorem approx_near : mark (approx (0x40000000 + 2)) = some ("PASS", "no fault found, outcome admitted") := by
   native_decide
 
@@ -935,13 +964,13 @@ theorem div_nonzero_one (r : StepOut Nat) (s' : TState (Fin 4)) :
   · rintro ⟨rfl, rfl⟩; exact ⟨rfl, rfl⟩
   · rintro ⟨rfl, rfl⟩; exact ⟨rfl, rfl⟩
 
-/-- A 1-bit `havoc` leaves 0 or 1. -/
-theorem havoc_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.havoc 1 1 [])) {} r s') :
+/-- A 1-bit open value (`AluOp.any`) leaves 0 or 1. -/
+theorem any_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.alu (.any 1 0) 1 [])) {} r s') :
     ∃ n < 2, s' = ((({} : TState (Fin 4)).set 1 n)).adv := by
   obtain ⟨n, h⟩ := h
   simp [step, Guard.eval, Instr.step, env1, Option.bind_eq_some_iff] at h
-  obtain ⟨hlt, -, h3⟩ := h
-  exact ⟨n, Nat.lt_succ_of_le hlt, h3.symm⟩
+  obtain ⟨⟨-, hlt⟩, -, h3⟩ := h
+  exact ⟨n, by simpa [AluOp.gives, AluOp.unspec] using hlt, h3.symm⟩
 
 #print axioms not_pred
 #print axioms and_or_pred
@@ -991,6 +1020,9 @@ theorem havoc_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.h
 #print axioms popc_b64
 #print axioms clz_b32
 #print axioms clz_b64
+#print axioms fns_is_the_block
+#print axioms fns_base_undefined
+#print axioms fns_least_offset
 #print axioms bit_types
 #print axioms shf_l_wrap
 #print axioms shf_l_bit31
@@ -1029,7 +1061,7 @@ theorem havoc_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.h
 #print axioms cvta_to_global
 #print axioms cvta_global
 #print axioms unpack_b16
-#print axioms havoc_width
+#print axioms any_width
 #print axioms setp_guard
 #print axioms lop3_neg
 

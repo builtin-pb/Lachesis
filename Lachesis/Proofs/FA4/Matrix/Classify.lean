@@ -34,8 +34,8 @@ private theorem acc_cell (hp : Protocol.At f G t p 0 i)
   let b : Block ℓ t.1 := ⟨u,z,a.half,hu,hz,hg⟩
   refine ⟨hr,hc,b,hh,.inl ⟨a.j,?_⟩⟩
   rw [hy]
-  refine ⟨⟨rfl,hm.2.1,hm.2.2.1⟩, hj, hp, ⟨x.feeds,?_⟩,?_⟩
-  · have he : mmaIssue x = .mma (baseCol a.isPV a.half) (128,128) x.feeds := by
+  refine ⟨⟨rfl,hm.2.1,hm.2.2.1⟩, hj, hp, ?_, ?_⟩
+  · have he : mmaIssue x = .mma (baseCol a.isPV a.half) (128,128) := by
       rw [mmaIssue,hd]
       unfold x Part.op
       split <;> rfl

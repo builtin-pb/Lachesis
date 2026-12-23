@@ -34,8 +34,8 @@ parts:
   premise.
 With at most 32 threads no thread has `%tid.x = 32` and nothing writes the word, so `output` says nothing there.
 
-**The limits.** A block whose `ntid.y` or `ntid.z` exceeds 1 has several threads with `%tid.x = 0`, each storing to `s`
-before the barrier, so it races: `BarHandoffTwins.TwoD.twoD_bad` exhibits the race at the block `(32, 2, 1)`. A grid of
+**The limits.** A block whose `ntid.y` or `ntid.z` exceeds 1 has several threads with `%tid.x = 0`, each storing 1 to
+`s` before the barrier, two writes of one number, which do not race (`Exec.SameWrite`); it is left out. A grid of
 more than one CTA with more than 32 threads per CTA has every CTA's thread 32 store to the word; it is left out and not
 decided. Also left out: such grids with at most 32 threads per CTA, which write no global
 memory, and launches whose pointer names no word inside an allocation, since `defined` takes the pointer premises
@@ -412,7 +412,7 @@ theorem param_read (hp64 : p < 2 ^ 64) {rs : Th B p allocs → List (StepOut Loc
   have hsrc : ∀ w l, X.rf w l r → X.IsInit w := fun w l hrf => by
     obtain ⟨j, -, rfl⟩ := List.mem_map.1
       (show l ∈ p8 by simpa [Exec.In, Exec.fp, Ev.fp, hr] using (hadm.wf.rf_wf w l r hrf).2.2.2)
-    refine Warp.param_reads hD.paired (by simpa [hd, Except.toOption] using names)
+    refine Warp.param_reads (by simpa [hd, Except.toOption] using names)
       (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
     rw [hx.space]
     exact Warp.param_space (v := params[0]) (by rw [hD.params]; simp [params]) j

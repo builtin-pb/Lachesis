@@ -16,7 +16,7 @@ namespace Lachesis
 set_option linter.unusedSectionVars false
 
 variable {Th Cta Clu A B : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq A]
-  [DecidableEq B] [Inhabited Cta] [Inhabited Clu] [Inhabited A] [Inhabited B]
+  [DecidableEq B] [Inhabited Cta] [Inhabited Clu] [Inhabited A] [Inhabited B] {hA : HostProgram Clu A} {hB : HostProgram Clu B}
 
 namespace Exec
 
@@ -26,9 +26,9 @@ theorem fp_mapE {I : Ids} {E₁ E₂ : Type} {G₁ : Exec I E₁} {G₂ : Exec I
   unfold Exec.fp; rw [he]; cases G₂.ev x₂ <;> rfl
 
 theorem prior_refl {I : Ids} {E : Type} (G : Exec I E) (a : E) : G.BaseOrBefore a a :=
-  .inl ⟨a, a, .refl, .refl, .refl⟩
+  .inl ⟨a, .refl, .refl⟩
 
-variable {E E' : Type} {G : Exec (ids Th Cta Clu A) E} {G' : Exec (ids Th Cta Clu B) E'} {g : E → E'} {f : A → B}
+variable {E E' : Type} {G : Exec (ids Th Cta Clu A hA) E} {G' : Exec (ids Th Cta Clu B hB) E'} {g : E → E'} {f : A → B}
 
 theorem img_of {R' : E' → E' → Prop} {R : E → E → Prop} (he : R' = Img g R) (x y : E') (hr : R' x y) :
     Img g R x y := by
@@ -228,19 +228,21 @@ theorem wf (hw : G.WF) : G'.WF where
     rw [h.sc_g, h.sc_g]
     exact hw.sc_total a b ((h.scFence_g a).1 ha) ((h.scFence_g b).1 hb) hm₀ (fun e => hne (congrArg g e))
 
-theorem noThinAir (hn : G.NoThinAir) : G'.NoThinAir := by
-  intro x hc
-  refine (cycle_img (R := fun a b => G.Dep a b ∨ G.Enables a b) h.g_inj (fun x y hd => ?_) hc).elim fun a ⟨_, hc₀⟩ =>
-    hn a hc₀
-  rcases hd with hd | hd
-  · obtain ⟨a, b, rfl, rfl, hr⟩ := img_of h.dep_iff x y hd; exact ⟨a, b, rfl, rfl, .inl hr⟩
-  · obtain ⟨a, b, rfl, rfl, hr⟩ := img_of h.waitsFor_iff x y hd; exact ⟨a, b, rfl, rfl, .inr hr⟩
+theorem noThinAir (hn : G.NoThinAir) : G'.NoThinAir := fun x hc => by
+  rw [h.before_iff] at hc
+  obtain ⟨a, b, rfl, hb, hc⟩ := hc
+  exact hn a (h.g_inj hb ▸ hc)
 
 theorem waitsSatisfied (hx : G.WaitsSatisfied) : G'.WaitsSatisfied := by
   intro r' a ha hb
   obtain ⟨r, a₀, rfl, ha₀, rfl⟩ := h.mem_acc ha
   simp only [Op.blocks_mapR, Op.answers_mapR] at hb ⊢
   exact hx r a₀ ha₀ hb
+
+theorem gridsEnded (hx : G.GridsEnded) : G'.GridsEnded := by
+  intro w' t t' hw ht hp
+  obtain ⟨w, rfl⟩ := h.isStart_end hw
+  exact (h.ended_g (fun _ => Iff.rfl) t).2 (hx w t t' ((h.isStart_g ..).1 hw) ((h.thOf_g w).symm.trans ht) ((h.prereq_g ..).1 hp))
 
 theorem cohCause (hc : G.CohCause) : G'.CohCause := by
   intro a' b' ha hb hcom hcause
@@ -250,7 +252,10 @@ theorem cohCause (hc : G.CohCause) : G'.CohCause := by
 
 theorem baseAcyclic (ho : G.BaseAcyclic) : G'.BaseAcyclic := by
   intro x hc
-  obtain ⟨a, -, hc₀⟩ := cycle_img h.g_inj (img_of h.bEdge_iff) hc
+  have hs : ∀ u v, (∀ z, G'.Carries z u v) → Img g (fun u v => ∀ z, G.Carries z u v) u v := fun u v hs => by
+    obtain ⟨⟨a, rfl⟩, b, rfl⟩ := h.carries_ends (hs u)
+    exact ⟨a, b, rfl, rfl, fun z => (img_g h.g_inj a b).1 (h.carries_iff z ▸ hs (g z))⟩
+  obtain ⟨a, -, hc₀⟩ := cycle_img h.g_inj hs hc
   exact ho a hc₀
 
 theorem rmwAfterSource (ha : G.RmwAfterSource) : G'.RmwAfterSource := by
@@ -273,18 +278,24 @@ theorem scPerLoc (hs : G.ScPerLoc) : G'.ScPerLoc := by
   exact hs S (fun u v => (iff_g h.g_inj h.atomicWith_iff u v).1 (hms (f u) (f v))) e hce
 
 theorem admitted (hA : G.Admitted) : G'.Admitted :=
-  ⟨h.wf hA.wf, h.noThinAir hA.noThinAir, h.waitsSatisfied hA.waitsSatisfied, h.cohCause hA.cohCause, h.baseAcyclic hA.baseAcyclic,
+  ⟨h.wf hA.wf, h.noThinAir hA.noThinAir, h.waitsSatisfied hA.waitsSatisfied, h.gridsEnded hA.gridsEnded, h.cohCause hA.cohCause, h.baseAcyclic hA.baseAcyclic,
     h.rmwAfterSource hA.rmwAfterSource, h.scPerLoc hA.scPerLoc⟩
 
 /-! ## Faults, one by one -/
 
+theorem sameWrite_of_g {a b : E} (hs : G'.SameWrite (g a) (g b)) : G.SameWrite a b := by
+  obtain ⟨⟨wa, ra⟩, ⟨wb, rb⟩, hfp, hv, hn⟩ := hs
+  rw [h.fp_g, h.fp_g] at hfp; rw [h.wv_g, h.wv_g] at hv; rw [h.wv_g] at hn
+  exact ⟨⟨(h.writes_g a).1 wa, fun r => ra ((h.reads_g a).2 r)⟩, ⟨(h.writes_g b).1 wb, fun r => rb ((h.reads_g b).2 r)⟩,
+    List.map_injective_iff.2 h.f_inj hfp, hv, hn⟩
+
 theorem race (hR : G.Race) : G'.Race := by
-  obtain ⟨l, a, b, ha, hb, hia, hib, hla, hlb, hsu, hat, hc₁, hc₂⟩ := hR
+  obtain ⟨l, a, b, ha, hb, hia, hib, hla, hlb, hsu, hat, hc₁, hc₂, hsw⟩ := hR
   exact ⟨f l, g a, g b, (h.writes_g a).2 ha, (h.mem_g b).2 hb,
     fun e => hia ((h.isInit_g a).1 e), fun e => hib ((h.isInit_g b).1 e), (h.in_g a l).2 hla, (h.in_g b l).2 hlb,
     fun e => hsu ((h.sameUnit_g a b).1 e),
     fun e => hat ((iff_g h.g_inj h.atomicWith_iff a b).1 e), fun e => hc₁ ((iff_g h.g_inj h.cause_iff a b).1 e),
-    fun e => hc₂ ((iff_g h.g_inj h.cause_iff b a).1 e)⟩
+    fun e => hc₂ ((iff_g h.g_inj h.cause_iff b a).1 e), fun e => hsw (h.sameWrite_of_g e)⟩
 
 theorem leftover {i : E} (hL : G.ReadsLeftover i) : G'.ReadsLeftover (g i) := by
   obtain ⟨ho, w, l, hrf, hv⟩ := hL
@@ -396,15 +407,27 @@ theorem grant_image {e : E'} (hg : (G'.grant? e).isSome) : ∃ a, e = g a := by
   obtain ⟨l, v, he, -⟩ := h.other e outside
   simp [Exec.grant?, he] at hg
 
+theorem holds_g {D : E → Prop} {D' : E' → Prop} {R : Clu → Prop} (hD : ∀ e, D' (g e) ↔ D e) (hr : G.Holds D R) :
+    G'.Holds D' R := by
+  refine ⟨fun e' he hd => ?_, fun t t' hp hR => ?_⟩
+  · obtain ⟨e, rfl⟩ : ∃ e, e' = g e := h.g_of fun l v h => by obtain ⟨_, _, _, _, he⟩ := he; rw [h] at he; cases he
+    rw [h.cluOf_g]
+    exact hr.1 e ((h.isThread_g e).1 he) ((hD e).1 hd)
+  · exact (h.ended_g hD t).2 (hr.2 t t' ((h.prereq_g ..).1 hp) (by rwa [← h.clu, ← h.cta]))
+
+theorem keptBack_g {D : E → Prop} {D' : E' → Prop} {R : Clu → Prop} (hD : ∀ e, D' (g e) ↔ D e) (e : E) :
+    G'.KeptBack D' R (g e) ↔ G.KeptBack D R e := by
+  simp only [Exec.KeptBack, h.thOf_g, h.clu, h.cta, h.launch_g, h.host.device, h.prereq_g, h.ended_g hD]
+
 /-- A stall at the events done `D` is one at `D'`, `D`'s image with every added initial value. -/
-theorem hangAt {D : E → Prop} {D' : E' → Prop} (hD : ∀ e, D' (g e) ↔ D e) (hx : ∀ x, (∀ e, g e ≠ x) → D' x)
-    (hH : G.HangAt D) : G'.HangAt D' := by
+theorem hangAt {D : E → Prop} {D' : E' → Prop} {R : Clu → Prop} (hD : ∀ e, D' (g e) ↔ D e)
+    (hx : ∀ x, (∀ e, g e ≠ x) → D' x) (hH : G.HangAt D R) : G'.HangAt D' R := by
   classical
-  obtain ⟨h₁, h₂, h₃, h₄, ⟨e₅, h₅t, h₅d⟩, htogether, H, hP, hA, hw⟩ := hH
+  obtain ⟨h₁, ⟨hr, h₂⟩, h₃, ⟨e₅, h₅t, h₅d⟩, htogether, H, hP, hA, hw⟩ := hH
   -- `H`'s events sent into `D'`, and `H` extended by the added initial values.
   obtain ⟨g', hg'v⟩ : ∃ g' : {e // D e} → {e' // D' e'}, ∀ y, (g' y).1 = g y.1 :=
     ⟨fun y => ⟨g y.1, (hD y.1).2 y.2⟩, fun _ => rfl⟩
-  obtain ⟨ev', hev'⟩ : ∃ ev' : {e' // D' e'} → Event (ids Th Cta Clu B) {e' // D' e'},
+  obtain ⟨ev', hev'⟩ : ∃ ev' : {e' // D' e'} → Event (ids Th Cta Clu B hB) {e' // D' e'},
       ∀ x, ev' x = (G'.ev x.1).mapE fun e => if hd : D' e then ⟨e, hd⟩ else x := ⟨_, fun _ => rfl⟩
   have hevg : ∀ y, ev' (g' y) = (H.ev y).mapL g' f := fun y => by
     rw [hev', hg'v, h.ev, ← hP.1 y, Event.mapL_mapE, Event.mapE_mapL]
@@ -424,7 +447,7 @@ theorem hangAt {D : E → Prop} {D' : E' → Prop} (hD : ∀ e, D' (g e) ↔ D e
       rw [hev', hev]
       rfl
   obtain ⟨H', hHev, hHro, hHrf, hHco, hHsc, hHcta, hHclu, hHsp, hHho, hHan⟩ :
-      ∃ H' : Exec (ids Th Cta Clu B) {e' // D' e'}, H'.ev = ev' ∧ H'.ro = H.ro ∧
+      ∃ H' : Exec (ids Th Cta Clu B hB) {e' // D' e'}, H'.ev = ev' ∧ H'.ro = H.ro ∧
         (∀ w' l' r', H'.rf w' l' r' ↔ ∃ w l r, w' = g' w ∧ l' = f l ∧ r' = g' r ∧ H.rf w l r) ∧
         (∀ a' b', H'.co a' b' ↔ ∃ a b, a' = g' a ∧ b' = g' b ∧ H.co a b) ∧
         (∀ a' b', H'.sc a' b' ↔ ∃ a b, a' = g' a ∧ b' = g' b ∧ H.sc a b) ∧
@@ -437,7 +460,7 @@ theorem hangAt {D : E → Prop} {D' : E' → Prop} (hD : ∀ e, D' (g e) ↔ D e
     refine ⟨fun a b hab => Subtype.ext (h.g_inj (by rw [← hg'v, ← hg'v, hab])), h.f_inj,
       fun y => by rw [hHev]; exact hevg y, fun x hxx => ?_, hHrf, hHco, hHsc, hHro, hHcta, hHclu,
       fun a => by rw [hHsp, h.space, hP.2.2.2.2.1], fun a => by rw [hHho, h.home, hP.2.2.2.2.2.1],
-      by rw [hHan, h.answer, hP.2.2.2.2.2.2]⟩
+      by rw [hHan, h.answer, hP.2.2.2.2.2.2], h.host⟩
     have hx1 : ∀ e, g e ≠ x.1 := fun e he => by
       have hDe : D e := (hD e).1 (by rw [he]; exact x.2)
       exact hxx ⟨e, hDe⟩ (Subtype.ext ((hg'v _).trans he))
@@ -449,21 +472,24 @@ theorem hangAt {D : E → Prop} {D' : E' → Prop} (hD : ∀ e, D' (g e) ↔ D e
   have hP' : G'.RestrictsTo D' H' :=
     ⟨fun x => by rw [hHev]; exact hevv x, hHro.trans (hP.2.1.trans h.ro.symm),
       hHcta.trans (hP.2.2.1.trans h.cta.symm), hHclu.trans (hP.2.2.2.1.trans h.clu.symm), hHsp, hHho, hHan⟩
-  refine ⟨fun e' hi => ?_, fun a' e' hd hwf => ?_, fun u' e' hd hu => ?_, fun e' ht hnd => ?_,
-    ⟨g e₅, (h.isThread_g e₅).2 h₅t, fun hd => h₅d ((hD e₅).1 hd)⟩, ?_, H', hP', hE.admitted hA, fun b' hb' => ?_⟩
+  refine ⟨fun e' hi => ?_, ⟨h.holds_g hD hr, fun e' ht => ?_⟩, fun u' e' hd hu => ?_,
+    ⟨g e₅, (h.isThread_g e₅).2 h₅t, fun hd => h₅d ((hD e₅).1 hd)⟩, ?_, H', hP', hE.admitted hA, fun b' hb' hR => ?_⟩
   · rcases img_or g e' with ⟨e, rfl⟩ | hx'
     · exact (hD e).2 (h₁ e ((h.isInit_g e).1 hi))
     · exact hx _ hx'
-  · obtain ⟨a, e, rfl, rfl, hwf₀⟩ := img_of h.waitsFor_iff a' e' hwf
-    exact (hD a).2 (h₂ a e ((hD e).1 hd) hwf₀)
+  · obtain ⟨e, rfl⟩ := h.of_thread ht
+    rw [hD, h₂ e ((h.isThread_g e).1 ht), h.cluOf_g, h.keptBack_g hD]
+    refine or_congr_left (and_congr_right fun _ => ⟨?_, ?_⟩)
+    · rintro ⟨b, hb, hbe⟩
+      exact ⟨g b, (h.waitsAt_g hD b).2 hb, hbe.imp (congrArg g) (iff_g h.g_inj h.po_iff b e).2⟩
+    · rintro ⟨b', hb', hbe⟩
+      obtain ⟨b, rfl⟩ := h.of_thread hb'.thread
+      exact ⟨b, (h.waitsAt_g hD b).1 hb', hbe.imp (h.g_inj ·) (iff_g h.g_inj h.po_iff b e).1⟩
   · rcases img_or g u' with ⟨u, rfl⟩ | hx'
     · rw [h.unitOf_g] at hu
       obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.1 hu
       exact (hD u).2 (h₃ u e ((hD e).1 hd) he)
     · exact hx _ hx'
-  · obtain ⟨e, rfl⟩ := h.of_thread ht
-    obtain ⟨b, hb, hbe⟩ := h₄ e ((h.isThread_g e).1 ht) (fun hd => hnd ((hD e).2 hd))
-    exact ⟨g b, (h.waitsAt_g hD b).2 hb, hbe.imp (congrArg g) (iff_g h.g_inj h.po_iff b e).2⟩
   · intro a' e' hd he heq
     obtain ⟨e, rfl⟩ := h.grant_image he
     obtain ⟨a, rfl⟩ := h.grant_image (show (G'.grant? a').isSome by
@@ -472,7 +498,7 @@ theorem hangAt {D : E → Prop} {D' : E' → Prop} (hD : ∀ e, D' (g e) ↔ D e
     rw [h.grant_g, h.grant_g] at heq
     exact (hD a).2 (htogether a e ((hD e).1 hd) he heq)
   · obtain ⟨b, rfl⟩ := h.of_thread hb'.thread
-    have test := hw b ((h.waitsAt_g hD b).1 hb')
+    have test := hw b ((h.waitsAt_g hD b).1 hb') (h.cluOf_g b ▸ hR)
     unfold Blocked at test ⊢
     rw [h.grant_g]
     cases hg : G.grant? b <;> rw [hg] at test

@@ -1,0 +1,18 @@
+name A move after a poll that overwrites the poll's address, set again at the loop's head, leaves each attempt polling the first word
+records PTX S:26343-26353
+status PTX S:26343-26353 (every iteration loads flag, which stays 0)
+note Moving the line before the poll polls the other word, which is 1.
+expect bad [hang]
+block 2
+decl .global .u32 flag;
+decl .global .u32 other;
+thread 0 0
+  st.relaxed.cta.global.u32 [other], 1;
+thread 0 1
+  L:
+  mov.u64 %rd1, flag;
+  ld.relaxed.cta.global.u32 %r1, [%rd1];
+  setp.ne.u32 %p0, %r1, 1;
+  mov.u64 %rd1, other;
+  @%p0 bra L;
+final other = 1

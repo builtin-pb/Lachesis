@@ -99,14 +99,15 @@ warp's wait answers on its word's last count (`Exec.Counted.answer`), the barrie
 (`Ring.no_hang_full`, `Ring.no_hang_empty`, `MbWord.last`). -/
 theorem not_hangs : ¬((launch B p n allocs).prog d).Hangs := by
   classical
-  rintro ⟨runs, -, E, X, D, hx, hh, hth⟩
+  rintro ⟨runs, -, E, X, D, _, hx, hh, hth⟩
+  replace hh := hh.whole
   have hrun : ∀ th, ∃ s, Run (((launch B p n allocs).prog d).env th) (((launch B p n allocs).prog d).env th).start
       (runs th) s := fun th => by obtain ⟨s, g, -⟩ := hth th; exact ⟨s, g⟩
   have hx' := hx
   obtain ⟨name, -, hcov, hn, hro, -⟩ := hx'
   have hDi := hh.1
-  have hDw := hh.2.1
-  have hDt := hh.2.2.2.1
+  have hDw := hx.before hh
+  have hDt := hh.held
   refine Exec.no_hang_least (rk X) (fun H hperf hHadm b hb hmin => ?_) hh
   have hH : ((launch B p n allocs).prog d).ExecutesUpTo runs H := hx.performs hDw hperf
   have hXev : ∀ (y : {e // D e}) t r k z, H.ev y = .own t r k z → X.ev y.1 = .own t r k z := fun y t r k z h => by

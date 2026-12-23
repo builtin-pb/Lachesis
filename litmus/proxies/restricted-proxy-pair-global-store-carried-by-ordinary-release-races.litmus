@@ -1,0 +1,26 @@
+name A global store, the restricted proxy release and an ordinary cluster release, a relaxed flag; the other thread's ordinary acquire and restricted proxy acquire, then its bulk copy onto the store's bytes: the ordinary fences carry the store and the proxy pair does not cross it, so the copy's write races it
+records PTX S:27046-27054, S:27078-27106
+status PTX
+note Bad (PTX): the pair synchronizes, but "the effect of the fence only applies to operations performed on objects in .shared::cta state space" (S:27050-27052), so it orders no access of global memory between the generic and the async proxy; the ordinary fences order the two threads and cross no proxy (S:27078-27096). It separates asking the pair which operation it covers from asking only that its fences synchronize. The copying thread's own stage crosses at its fence.proxy.async.shared::cta.
+expect bad [race]
+block 2
+decl .global .align 16 .u32 dst[4];
+decl .global .u32 f;
+local .shared .align 16 .u32 stage[4];
+thread 0 0
+  st.global.u32 [dst], 7;
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  fence.release.cluster;
+  st.relaxed.cluster.global.u32 [f], 1;
+thread 0 1
+  st.shared.v4.u32 [stage], {1, 1, 1, 1};
+  fence.proxy.async.shared::cta;
+  L:
+  ld.relaxed.cluster.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  fence.acquire.cluster;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;

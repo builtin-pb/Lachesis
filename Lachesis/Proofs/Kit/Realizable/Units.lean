@@ -28,7 +28,7 @@ set_option maxHeartbeats 2500000 in
 theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
     (∀ fp src, (⟨fp, .copy src⟩ : Access L Nat .unit) ∈ bs →
       ∃ fp' o v, bs[src]? = some ⟨fp', .read .weak (.feed o) v⟩) ∧
-    (∀ d shape addr, Ev.issue (.mma d shape addr) ∈ r.own[0]?.getD [] → ∀ a ∈ bs, tier a ≤ 2) ∧
+    (∀ d shape, Ev.issue (.mma d shape) ∈ r.own[0]?.getD [] → ∀ a ∈ bs, tier a ≤ 2) ∧
     (∀ fp a u o v, ⟨fp, .rmw a u o v⟩ ∈ bs → ∀ l ∈ fp, ∃ w n, env.locate w 1 n = some l) := by
   unfold Valid at h
   split at h
@@ -84,7 +84,7 @@ theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
     refine ⟨by simp [Access.signal], ?_, ?_⟩
     · first
       | solve | simp
-      | intro _ _ _ _ a ha
+      | intro _ _ _ a ha
         rcases List.mem_append.mp ha with h | h
         · obtain ⟨⟨⟨_,_⟩,_⟩,_,rfl⟩ := List.mem_map.mp h
           exact Nat.zero_le _
@@ -110,13 +110,8 @@ theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
     refine ⟨?_, by simp, ?_⟩
     · intro fp src hcopy
       simp at hcopy
-      obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) _ hcopy
-      simp at hh
-      simp [Option.bind_eq_some_iff] at hh
     · intro fp a u o v hw
       simp at hw
-      obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) _ hw
-      simp [Option.bind_eq_some_iff] at hh
       cases_type* And Exists
       subst_vars
       intro l hl
@@ -308,12 +303,6 @@ theorem unit_no_map (h : Valid env s r t)
     simp at hb
     subst bs
     simp [Access.signal, Op.operand?]
-    intro a ha b
-    obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) _ ha
-    simp [Option.bind_eq_some_iff] at hh
-    cases_type* And Exists
-    subst_vars
-    simp
   case cpAsync =>
     simp [Instr.step, Option.bind_eq_some_iff] at h
     cases_type* And Exists

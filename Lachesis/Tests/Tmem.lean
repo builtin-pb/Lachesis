@@ -51,6 +51,9 @@ def rdv (x : Nat) (i : Offers) : List (List (Ev Nat)) :=
 def held (as : List (Nat × Nat)) (cap : Nat := 16) : Val :=
   .tmem ⟨as.foldl (fun s (b, k) => s.set b k) (List.replicate 16 0), cap⟩
 
+/-- What a lane allocating `n` columns with `dst` 4 offers: `nCols` and the address (`ArgOk`). -/
+def dst (n : Nat) : Nat := Nat.pair n 4
+
 /-- `tcgen05.alloc [4], 32` (one unit). -/
 def alloc32 : Instr (Fin 3) := .alloc (.imm 4) (.imm 32)
 
@@ -70,34 +73,34 @@ store, the address in units rather than columns, the allocation before the warp'
 lane 0's cells alone, or of none; the grant's read fixed unheld, which leaves no run where every cell it covers holds data (then
 `Exec.Returns` gives a number): with 7 chosen, it reads 7; no second arrival, the mates running on past an allocation
 waiting for room (`litmus/tcgen05/alloc-blocked-warp-mate-waits-hangs`). -/
-theorem alloc_free : recOf 0 alloc32 (met (all 1 32), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) =
-    some ⟨rdv 32 (all 1 32) ++
+theorem alloc_free : recOf 0 alloc32 (met (all 1 (dst 32)), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) =
+    some ⟨rdv (dst 32) (all 1 (dst 32)) ++
       [[.acc ⟨[0], .rmw .weak (.alloc 0 1) (some (.wait (.room 1))) (.tmem TmemState.init)⟩],
        [.acc ⟨(cellsAt 0 1), .rmw .weak (.alloc 0 1) none .unheld⟩],
        [.acc ⟨[4, 5, 6, 7], .write .weak 0⟩],
        [.acc ⟨[200], .rmw .weak .rendezvousArrive none (.arrived 1)⟩],
        [.acc ⟨[200], .read .weak (.wait (.reached 3)) (.arrived 3)⟩]], []⟩ ∧
-    (recOf 0 alloc32 (met (all 1 32), .tmem TmemState.init, 0, .num 7, .arrived 1, .arrived 3, .num 0, false)).map (·.own[3]?) =
+    (recOf 0 alloc32 (met (all 1 (dst 32)), .tmem TmemState.init, 0, .num 7, .arrived 1, .arrived 3, .num 0, false)).map (·.own[3]?) =
       some (some [.acc ⟨(cellsAt 0 1), .rmw .weak (.alloc 0 1) none (.num 7)⟩]) := by native_decide
 
 /-- With unit 0 held, a grant at unit 1 writes column 32 (`alloc-two-warps-share-512-columns`' second grant). -/
 theorem alloc_next :
-    (recOf 0 alloc32 (met (all 1 32), held [(0, 1)], 1, .unheld, .arrived 1, .arrived 3, .num 0, false)).map (·.own[4]?) =
+    (recOf 0 alloc32 (met (all 1 (dst 32)), held [(0, 1)], 1, .unheld, .arrived 1, .arrived 3, .num 0, false)).map (·.own[4]?) =
     some (some [.acc ⟨[4, 5, 6, 7], .write .weak 32⟩]) := by native_decide
 
 /-- No grant overlaps a held unit: with unit 0 held there is no step at base 0. Wrong reading separated: the column-0
 grant (the old front end's). -/
-theorem alloc_held : recOf 0 alloc32 (met (all 1 32), held [(0, 1)], 0, .unheld, .arrived 1, .arrived 3, .num 0, false) = none := by
+theorem alloc_held : recOf 0 alloc32 (met (all 1 (dst 32)), held [(0, 1)], 0, .unheld, .arrived 1, .arrived 3, .num 0, false) = none := by
   decide
 
 /-- A grant is size-aligned (D-TA): 64 columns (two units) at unit 1 have no step though units 1 and 2 are free. -/
 theorem alloc_misaligned :
-    recOf 0 (.alloc (.imm 4) (.imm 64)) (met (all 1 64), held [(0, 1)], 1, .unheld, .arrived 1, .arrived 3, .num 0, false) = none :=
+    recOf 0 (.alloc (.imm 4) (.imm 64)) (met (all 1 (dst 64)), held [(0, 1)], 1, .unheld, .arrived 1, .arrived 3, .num 0, false) = none :=
   by decide
 
 /-- `nCols` must be a power of 2 in [32, 512] (S:41472–41473): 48 has no step. -/
 theorem alloc_48 :
-    recOf 0 (.alloc (.imm 4) (.imm 48)) (met (all 1 48), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) =
+    recOf 0 (.alloc (.imm 4) (.imm 48)) (met (all 1 (dst 48)), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) =
       none :=
   by decide
 
@@ -115,16 +118,16 @@ word (three arrivals: the warp's two and that one): S:41445–41451, S:41560–4
 allocates (the old warp-wide instruction performed by each lane); the lane running on past its warp's allocation
 (`litmus/tcgen05/alloc-blocked-warp-mate-waits-hangs`, hole 2). -/
 theorem alloc_mate :
-    (recOf 1 alloc32 (met (all 2 32), .tmem TmemState.init, 0, .unheld, .num 0, .arrived 3, .num 0, false)).map (·.own) =
-      some (rdv 32 (all 2 32) ++ [[.acc ⟨[200], .read .weak (.wait (.reached 3)) (.arrived 3)⟩]]) := by
+    (recOf 1 alloc32 (met (all 2 (dst 32)), .tmem TmemState.init, 0, .unheld, .num 0, .arrived 3, .num 0, false)).map (·.own) =
+      some (rdv (dst 32) (all 2 (dst 32)) ++ [[.acc ⟨[200], .read .weak (.wait (.reached 3)) (.arrived 3)⟩]]) := by
   decide
 
 /-- An instance lacking a lane, as one exited would (undefined, S:41568–41569), is no fault of the step: lane 0's step
 is the same as with the whole warp, and its wait at the instance's word, counting the warp's two lanes, never answers
 for a lane that never arrives (D-EX, `Step.syncEvs`): `alloc_lane_exits` hangs. -/
 theorem alloc_absent_no_fault :
-    faultOf 0 alloc32 (met (all 1 32), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) = some false ∧
-    faultOf 0 alloc32 (met (all 2 32), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) = some false := by
+    faultOf 0 alloc32 (met (all 1 (dst 32)), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) = some false ∧
+    faultOf 0 alloc32 (met (all 2 (dst 32)), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) = some false := by
   native_decide
 
 /-- The lowest launched lane performs (`Env.leads`), whatever the instance: with lane 0 absent from the instance (a
@@ -133,15 +136,21 @@ performs (its rendezvous's two stages, then the allocator's, the grant's, the st
 Wrong readings separated:
 the lowest lane present in the instance, which in such a prefix makes lane 1 allocate and then lane 0 again; lane 0 by
 number, which leaves a warp launched without lane 0 allocating nothing (`litmus/tcgen05/alloc-warp-without-lane-0`). -/
-theorem alloc_leads : (recOf 1 alloc32 (met fun k => if k.val = 1 then some ⟨0, 32⟩ else none, .tmem TmemState.init,
+theorem alloc_leads : (recOf 1 alloc32 (met fun k => if k.val = 1 then some ⟨0, dst 32⟩ else none, .tmem TmemState.init,
     0, .unheld, .arrived 1, .arrived 3, .num 0, false)).map (·.own.length) = some 3 ∧
-    (Instr.step { envT 1 alloc32 with wgLanes := 2 } {} alloc32 (met fun k => if k.val = 1 then some ⟨0, 32⟩ else none,
+    (Instr.step { envT 1 alloc32 with wgLanes := 2 } {} alloc32 (met fun k => if k.val = 1 then some ⟨0, dst 32⟩ else none,
       .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false)).map (·.1.own.length) = some 7 := by native_decide
 
 /-- The lanes must give one `nCols` (S:41568–41569): lane 1 offering 64 faults lane 0's step. -/
-theorem alloc_ncols_differ : faultOf 0 alloc32 (met fun k => if k.val = 0 then some ⟨0, 32⟩ else
-    if k.val = 1 then some ⟨0, 64⟩ else none, .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) =
+theorem alloc_ncols_differ : faultOf 0 alloc32 (met fun k => if k.val = 0 then some ⟨0, dst 32⟩ else
+    if k.val = 1 then some ⟨0, dst 64⟩ else none, .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0, false) =
     some true := by
+  native_decide
+
+/-- The lanes must give one `dst` (D-DT): lane 1 naming another address faults lane 0's step. -/
+theorem alloc_dst_differ : faultOf 0 alloc32 (met fun k => if k.val = 0 then some ⟨0, dst 32⟩ else
+    if k.val = 1 then some ⟨0, Nat.pair 32 8⟩ else none, .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 3, .num 0,
+    false) = some true := by
   native_decide
 
 /-- Allocating after the CTA relinquished the right to allocate (the bound 0) is undefined (S:41509–41512); before,
@@ -313,11 +322,11 @@ theorem st_cell : (stepC 0 (.tcSt .s32x32b false (.imm 0) 0 0 [.imm 7]) (met (al
     some ⟨[.issue .tcSt] :: rdv 0 (all 1 0), [[⟨[cellAt 0], .write .weak 7⟩]]⟩ := by decide
 
 /-- `tcgen05.wait::ld` and `wait::st` are their warp's rendezvous, then the completion wait of the kind they name
-(`AsyncWait.tcLd`, `AsyncWait.tcSt`, reporting the thread's prior loads or stores, S:42137–42141). -/
+(`AsyncWait.tc`, reporting the thread's prior loads or stores, S:42137–42141). -/
 theorem wait_kinds : (stepC 0 (.tcWait false) (met (all 1 0))).map (·.1) =
-      some ⟨rdv 0 (all 1 0) ++ [[.asyncWait .tcLd]], []⟩ ∧
+      some ⟨rdv 0 (all 1 0) ++ [[.asyncWait (.tc false)]], []⟩ ∧
     (stepC 0 (.tcWait true) (met (all 1 0))).map (·.1) =
-      some ⟨rdv 0 (all 1 0) ++ [[.asyncWait .tcSt]], []⟩ := by decide
+      some ⟨rdv 0 (all 1 0) ++ [[.asyncWait (.tc true)]], []⟩ := by decide
 
 /-- The access restriction (S:41648–41675): warp `w` of a warpgroup reaches lanes `32·w … 32·w + 31`. Lane 1 of warp 1
 (`%tid.x` 33) reads lane 33 from its chunk's base `0x200000` (lane 32); from lane 0 (warp 0's chunk) and from lane 128
@@ -409,7 +418,7 @@ def descB : Nat := 1024 + 8 * 2 ^ 16 + 16 * 2 ^ 32 + 2 ^ 46
 
 /-- The instruction descriptor's forms (`IDesc.of`, Table 51): `idesc64x8` decodes, as it does with the sparsity
 selector set (bits 0–1, read only when sparse, S:40039–40046) and with bit 3, saturation (S:40058–40064); each of bits
-2, 6, 13, 14, 23, 29, 30 and 31 set gives none (PTX's fixed fields and D182). Wrong readings separated: the selector
+2, 6, 13, 14, 23, 29, 30 and 31 set gives none (PTX's fixed fields and D229). Wrong readings separated: the selector
 judged (bits 0–1 none); a field not judged (one of those bits decoding); bit 3 ignored. -/
 theorem idesc_forms : (IDesc.of idesc64x8).isSome ∧ (IDesc.of (idesc64x8 + 3)).isSome ∧
     (IDesc.of idesc64x8).map (·.sat) = some false ∧ (IDesc.of (idesc64x8 + 8)).map (·.sat) = some true ∧
@@ -498,7 +507,7 @@ def idescMx (t sc ia ib : Nat) : Nat := 2 ^ 27 + 2 ^ 17 + t * (2 ^ 7 + 2 ^ 10) +
 /-- The block-scaled instruction descriptor's forms (`IDesc.scaled`): T1570's `-id12` (scale_A's byte 1, scale_B's 2);
 DeepGEMM's four (`deepgemm-fp8-gemm-1d1d.ptx:789`, `:920`, `:1051`, `:1182`: M 256, N 128, UE8M0, bytes 0 to 3);
 FlashInfer's (`fi-mm-fp4-cutedsl.ptx:689`: M 256, N 256, E2M1, UE4M3); each of bits 0–3, 6, 13, 14, 25, 26 and 31 set
-gives none (reserved, sparsity, negation, `sm_107f`'s fields; D182). Wrong readings separated: the two bytes' fields
+gives none (reserved, sparsity, negation, `sm_107f`'s fields; D229). Wrong readings separated: the two bytes' fields
 swapped (2, 1); bit 3, 26 or 31 not judged. -/
 theorem idesc_scaled_forms :
     (IDesc.scaled (idescMx 0 1 1 2)).map (fun (i, c, a, b) => (i.m, i.n, c, a, b)) = some (128, 8, 1, 1, 2) ∧
@@ -537,6 +546,31 @@ theorem mma_scaled_ids :
       .num (cellsOf ((List.range 32).map fun i => 0x7F7F7F7F + i / 8 * 2 ^ 16))]).map
       (fun os => [0, 7, 256, 263, 512, 1023].map (os[·]?)) =
     some ([0x42800000, 0x42800000, 0x43000000, 0x43000000, 0x43800000, 0x44000000].map fun v => some (some v)) := by
+  native_decide
+
+/-- A `.kind::mxf8f6f4` MMA of A E2M1 (type code 5) by B E4M3 (S:42788–42807; T1576's packing, T1760's arithmetic): A's
+128 rows are read 16 bytes each, the first 8 of each 16-byte chunk (row 0's at 0 and 128), no padding byte, and B's 8
+columns whole. A's row 0 is 1, 2 and, at element 16, 4 (codes 2, 4, 6), B's column 0 is 1, 3 and, at 16, 0.5: D[0,0] is
+1 + 6 + 2 = 9. Wrong readings separated: the halves of a byte swapped (3 + 2 + 0), the padding read (4096 bytes), the
+elements dense past the first 16 (A's element 16 read from the padding), A's width taken for B. With B E2M1 too, its
+columns are read so, and D[0,0] is 1 · 1 + 2 · 2 + 4 · 2 = 13 at B's 1, 2 and, at element 16, 2: the kind's width taken for
+B reads its padding (256 bytes) or its elements two at a time. -/
+theorem mma_e2m1_packed :
+    let x := (IDesc.scaled (idescMx 0 1 0 0 + 5 * 2 ^ 7)).map fun (i, c, a, b) =>
+      ({ toIDesc := i, kind := .mxf8f6f4, aTmem := false, d := 0, a := descA, b := descB, accumulate := false,
+         masks := [], scales := some ⟨256, 260, c, a, b⟩ } : Mma)
+    let fps := (x.bind ((envM .exit).mmaReads ·)).map (·.map (·.1))
+    (fps.map (·.map (·.length))) = some [2048, 256, 128, 32] ∧
+    (fps.bind (·[0]?)).map (fun a => (a.take 16, a.any (8 ≤ · % 16))) =
+      some ([0, 1, 2, 3, 4, 5, 6, 7, 128, 129, 130, 131, 132, 133, 134, 135], false) ∧
+    (mxOuts x [.num (0x42 + 6 * 2 ^ 64), .num (0x4438 + 0x30 * 2 ^ 128),
+      .num (cellsOf (List.replicate 128 0x7F7F7F7F)), .num (cellsOf (List.replicate 32 0x7F7F7F7F))]).map (·.take 2) =
+      some [some 0x41100000, some 0] ∧
+    let y := mxMma .mxf8f6f4 5 1 0 0
+    ((y.bind ((envM .exit).mmaReads ·)).map (·.map (·.1.length))) = some [2048, 128, 128, 32] ∧
+    (mxOuts y [.num (0x42 + 6 * 2 ^ 64), .num (0x42 + 4 * 2 ^ 64),
+      .num (cellsOf (List.replicate 128 0x7F7F7F7F)), .num (cellsOf (List.replicate 32 0x7F7F7F7F))]).map (·.take 2) =
+      some [some 0x41500000, some 0] := by
   native_decide
 
 /-- A `.kind::mxf4nvf4.block16` MMA's four factors per row, block `q`'s from byte `q` (T1570's 4X campaign): A's rows
@@ -653,13 +687,15 @@ theorem cp_shapes :
 32, warp 1's first (not lane 1). `.64x128b`: two units, each 64 rows of four words (1024 bytes) to 256 cells, the
 first's row 1 at lane 1; the second's row 0 at lane 64 under `.warpx2::02_13` (rows 0–31 in warps 0 and 2) and at lane
 32 under `.warpx2::01_23` (rows 0–31 in warps 0 and 1). As the B300 placed them (T1661; `CpShape.lane`). The
-`.4x256b` issue carries no address, which its pipelined pair does not compare (S:41185; `pipe_copy`), the others theirs.
+`.4x256b` issue says that its pipelined pair asks no common address (S:41185; `pipe_copy`), the others that it does.
 Rows 0, 31, 32 and 63 of each `.64x128b` copy: `.warpx2::01_23`'s second half at lanes 64–127 (not 32–63 again). -/
 theorem cp_shapes_more :
     cpUnits .s4x256b [.num 0] = some [(128, 32, some (cellAt 0), some (cellAt (2 ^ 16 * 32)))] ∧
-    ([CpShape.s4x256b, .s128x128b].map fun sh => (Instr.step (envM (.tcCp sh (.imm 0) 0 (.imm descA))) {}
-      (.tcCp sh (.imm 0) 0 (.imm descA)) [.num 0]).map (·.1.own)) =
-      [some [[.issue (.tcCp none)]], some [[.issue (.tcCp (some 0))]]] ∧
+    ([CpShape.s4x256b, .s128x256b, .s128x128b, .s64x128b0213, .s64x128b0123, .s32x128b].map fun sh =>
+      (Instr.step (envM (.tcCp sh (.imm 0) 0 (.imm descA))) {} (.tcCp sh (.imm 0) 0 (.imm descA))
+        (sh.copies.map fun _ => .num 0)).map (·.1.own)) =
+      ([(false, 1), (true, 1), (true, 1), (true, 2), (true, 2), (true, 4)].map fun (b, n) =>
+        some [List.replicate n (.issue (.tcCp b))]) ∧
     [CpShape.s64x128b0213, .s64x128b0123].map (fun sh => [0, 1].map fun c => [0, 31, 32, 63].map (sh.lane c)) =
       [[[0, 31, 32, 63], [64, 95, 96, 127]], [[0, 31, 64, 95], [32, 63, 96, 127]]] ∧
     cpUnits .s64x128b0213 [.num 0, .num 0] = some [(1024, 256, some (cellAt 0), some (cellAt (2 ^ 16))),
@@ -671,17 +707,25 @@ theorem cp_shapes_more :
 /-! ## PTX's pipelined pairs (`Exec.pipes`, `Exec.Pipe`) -/
 
 /-- Two `tcgen05` operations of one thread, the first issued as `a` (record 0) with access `x`, the second as `b`
-(record 1, thread `t`) with access `y`, at Tensor Memory cells 0 and 1; the checker's `pipe` decides `Exec.Pipe` on
+(record 1, thread `t`) with access `y`, at Tensor Memory cells 0 to 2; the checker's `pipe` decides `Exec.Pipe` on
 them (events 3 and 5). -/
 def pipePair (a b : AsyncOp) (x y : Access Nat Nat .unit) (t : Nat := 0) : Check.Layout :=
-  { locs := 2, tmem := [0, 1], answer := fun _ => none,
+  { locs := 3, tmem := [0, 1, 2], answer := fun _ => none,
     evs := #[.init 0 (.num 0), .init 1 (.num 0), .own 0 0 0 (.issue a), .unit 2 x, .own t 1 0 (.issue b), .unit 4 y] }
 
 /-- Whether the first operation's access is pipelined before the second's. -/
 def piped (a b : AsyncOp) (x y : Access Nat Nat .unit) (t : Nat := 0) : Bool := (pipePair a b x y t).prog.pipe 3 5
 
-/-- An M128 N16 MMA's issue with D at `d` (A by descriptor, or its A and metadata at `as`), and other shapes. -/
-def m128 (d : Nat) (as : List Nat := []) : AsyncOp := .mma d (128, 16) as
+/-- A copy of any shape has a step where its column, address and offset together, is a multiple of 4, and nowhere else
+(D-CPC; T1731). Wrong readings separated: any column; a multiple of the row's words (`.128x256b` and `.4x256b` at 8
+alone); of 2; the address without its offset (2 with offset 2, 0 with offset 2). -/
+theorem cp_columns : ([CpShape.s4x256b, .s128x256b, .s128x128b, .s64x128b0213, .s64x128b0123, .s32x128b].all fun sh =>
+    ((List.range 9).map (·, 0) ++ [(2, 2), (0, 2)]).all fun (d, o) => (Instr.step (envM (.tcCp sh (.imm d) o (.imm descA)))
+      {} (.tcCp sh (.imm d) o (.imm descA)) (sh.copies.map fun _ => .num 0)).isSome == ((d + o) % 4 == 0)) := by
+  native_decide
+
+/-- An M128 N16 MMA's issue with D at `d`. -/
+def m128 (d : Nat) : AsyncOp := .mma d (128, 16)
 def aRd : Access Nat Nat .unit := ⟨[0], .read .weak (.feed .tmem) (.num 0)⟩
 def shRd : Access Nat Nat .unit := ⟨[0], .read .weak (.feed .src) (.num 0)⟩
 def cRd : Access Nat Nat .unit := ⟨[0], .read .weak (.feed .acc) (.num 0)⟩
@@ -691,13 +735,13 @@ def dWr : Access Nat Nat .unit := ⟨[0], .write .weak 7⟩
 no premise); the other way round no pair (T934: a later A read reads the old value,
 `pipe-mma-d-write-then-later-mma-tmem-a-read-reorders`), and an MMA's shared-memory read (`AsyncOperand.src`) is in no pair
 (S:41411–41413). Wrong readings separated: a premise of equal accumulators; a D → A pair; shared A or B reads paired
-when `Pipe` drops its footprint check. -/
-theorem pipe_a_then_d : piped (m128 64 [0]) (m128 0) aRd dWr = true ∧
-    piped (m128 0) (m128 64 [0]) dWr aRd = false ∧
-    piped (m128 64 [0]) (m128 0) shRd dWr = false := by decide
+under `tmem`. -/
+theorem pipe_a_then_d : piped (m128 64) (m128 0) aRd dWr = true ∧
+    piped (m128 0) (m128 64) dWr aRd = false ∧
+    piped (m128 64) (m128 0) shRd dWr = false := by decide
 
 /-- D writes and C reads pair only at the same accumulator address and shape, D's M × N (S:41177–41181), even when
-`disable-output-lane` masks give them different footprints (no `SameFp` or `Overlap` premise on `Pipe`): an accumulating
+`disable-output-lane` masks give them different footprints (no `SameFp` or `Overlap` premise on this pair): an accumulating
 chain at one address pairs both ways, varying masks included; the same first cell at M64 and M128 (`first_head_same_cell_does_not_show_same_accumulator_shape`; T951 open), overlapping accumulators at other addresses
 ([16] and [32] N32, T935's) and another N at the same address do not. Another K at the same address and N issues the
 same (`AsyncOp.mma` carries no K; T942: `kind::f16` and `kind::f8f6f4` there kept issue order). Wrong readings separated:
@@ -705,9 +749,9 @@ per-cell footprints or footprint overlap as the premise; the address alone. -/
 theorem pipe_accumulator : piped (m128 0) (m128 0) dWr dWr = true ∧ piped (m128 0) (m128 0) dWr cRd = true ∧
     piped (m128 0) (m128 0) cRd dWr = true ∧
     piped (m128 0) (m128 0) (⟨[0], .write .weak 7⟩) (⟨[1], .write .weak 8⟩) = true ∧
-    piped (.mma 0 (64, 16) []) (m128 0) dWr dWr = false ∧
-    piped (.mma 16 (128, 32) []) (.mma 32 (128, 32) []) dWr dWr = false ∧
-    piped (m128 0) (.mma 0 (128, 32) []) dWr cRd = false := by decide
+    piped (.mma 0 (64, 16)) (m128 0) dWr dWr = false ∧
+    piped (.mma 16 (128, 32)) (.mma 32 (128, 32)) dWr dWr = false ∧
+    piped (m128 0) (.mma 0 (128, 32)) dWr cRd = false := by decide
 
 /-- D-C4: the same two MMAs at one accumulator, the second issued by another lane of the warp (thread 1), are no
 pipelined pair, where PTX pipelines a pair "from the same warp" (S:41165–41168, S:41179–41181), across threads of the
@@ -715,22 +759,32 @@ warp ordered by synchronization (S:41258–41259), so their D writes are unorder
 they pair (`pipe_accumulator`). Wrong reading separated: pipelining by warp. -/
 theorem pipe_accumulator_other_lane : piped (m128 0) (m128 0) dWr dWr 1 = false := by decide
 
-/-- A copy's write before a later MMA's A read only with A at the copy's address (S:41183); a copy at column 1 meeting
-A at 0 in a cell (`copyToMmaOverlap`; T950 open) is no pair; a `.4x256b` copy pairs with any (S:41185,
-"same N"; its issue carries no address); an MMA's A read before a later copy's write, no premise (S:41173). Wrong
-readings separated: per-cell footprints as the premise; `.4x256b` under the address premise. -/
-theorem pipe_copy : piped (.tcCp (some 0)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd = true ∧
-    piped (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd = false ∧
-    piped (.tcCp none) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd = true ∧
-    piped (m128 64 [0]) (.tcCp (some 1)) aRd (⟨[0], .copy 0⟩) = true := by decide
+/-- A copy's write before a later MMA's A or metadata read where the read takes a cell the copy writes ("same N and
+address", S:41183), its first cell or not (a copy of cell 1 or of cells 0 and 1, a read of cell 1, of both, or of 2 and 1; T1730); a
+copy and a read of different cells are no pair, though a `.4x256b` copy pairs with any (S:41185, "same N"). An MMA's A
+read precedes a later copy's write with no premise (S:41173). Wrong readings separated: the two footprints' first cells
+compared, or one's first cell in the other; the footprints equal, or one inside the other; no premise; `.4x256b` under the address premise. -/
+theorem pipe_copy : (let cp (fp : List Nat) : Access Nat Nat .unit := ⟨fp, .copy 0⟩
+    let rd (fp : List Nat) : Access Nat Nat .unit := ⟨fp, .read .weak (.feed .tmem) (.num 0)⟩
+    ([([0], [0]), ([1], [0, 1]), ([0, 1], [1]), ([0, 1], [2, 1])].all fun (w, r) => piped (.tcCp true) (m128 64) (cp w) (rd r)) ∧
+    piped (.tcCp true) (m128 64) (cp [0]) (rd [1]) = false ∧
+    piped (.tcCp false) (m128 64) (cp [0]) (rd [1]) = true ∧
+    piped (m128 64) (.tcCp true) (rd [0]) (cp [1]) = true) := by decide
 
-/-- A copy's write before a later block-scaled MMA's scale factor reads, PTX's "metadata" (S:34215–34216), where the
-copy's address is scale_A's or scale_B's (S:41183): DeepGEMM's copies to columns 256 and 260 before its MMA reading
-them there (T1570's copy route); a copy four columns past scale_B's address, FlashInfer's second scale_B copy, is no
-pair. Wrong reading separated: A's address alone as a copy's partner. -/
-theorem pipe_copy_scales : piped (.tcCp (some 256)) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = true ∧
-    piped (.tcCp (some 260)) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = true ∧
-    piped (.tcCp (some 264)) (.mma 0 (256, 128) [256, 260]) (⟨[0], .copy 0⟩) aRd = false := by decide
+/-- Which copies meet a block-scaled MMA's scale factors on the steps: an MMA of N = 256 with scale_A at column 256 and
+scale_B, eight columns, at 264, against `.32x128b.warpx4` copies to columns 256, 260, 264, 268 and 272, each as whether
+every unit writes a cell of scale_A's read and of scale_B's. The copy to 268, FlashInfer's second for a scale_B, meets it
+off its address; the copies to 260 and 272 meet neither. Wrong readings separated: the copy's address among the operands'
+(268 none); a copy of any address before the MMA. -/
+theorem scale_copies_meet :
+    ((mxMma .mxf8f6f4 0 1 0 0).bind fun x => do
+      let rs ← (envM (mma64 [] 0)).mmaReads { x with n := 256, scales := x.scales.map ({ · with b := 264 }) }
+      [256, 260, 264, 268, 272].mapM fun d => do
+        let i : Instr (Fin 3) := .tcCp .s32x128b (.imm d) 0 (.imm descA)
+        let (r, _) ← Instr.step (envM i) {} i (List.replicate 4 (.num 0))
+        pure (((rs.filter (·.2 == .tmem)).map fun (fp, _) =>
+          r.unit.all fun u => u.any fun a => (a.op matches .copy _) && a.fp.any fp.contains))) =
+      some [[true, false], [false, false], [false, true], [false, true], [false, false]] := by native_decide
 
 /-- `tcgen05.st` before `ld` or `st`, `ld` before `st`, no premise (S:41191–41195); within one thread (D-C4: another
 thread of the warp, here 16, is no pair, `first_head_pipe_requires_same_tmem_lane_issuer`). -/
@@ -738,21 +792,29 @@ theorem pipe_ld_st : piped .tcSt .tcLd (⟨[0], .write .weak 7⟩) (⟨[0], .rea
     piped .tcLd .tcSt (⟨[0], .read .weak (.feed .tmem) (.num 7)⟩) (⟨[0], .write .weak 7⟩) = true ∧
     piped .tcSt .tcLd (⟨[0], .write .weak 7⟩) (⟨[0], .read .weak (.feed .tmem) (.num 7)⟩) 16 = false := by decide
 
-/-- The model's relation itself on the shifted copy: no pipelined pair (S:41183), where per-cell rule gave one. -/
+/-- The model's relation itself (`Exec.Pipe`): a copy of cell 1 precedes a later MMA's A read of cells 0 and 1, its
+address not the operand's. -/
 theorem pipe_copy_shift_model :
-    ¬(pipePair (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.Pipe 3 5 := by
-  rintro ⟨i, j, a, b, ⟨hu, hi⟩, ⟨hu', hj⟩, -, hp⟩
-  have e2 : (pipePair (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 2 = .own 0 0 0 (.issue (.tcCp (some 1))) := rfl
-  have e3 : (pipePair (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 3 = .unit 2 ⟨[0], .copy 0⟩ := rfl
-  have e4 : (pipePair (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 4 =
-      .own 0 1 0 (.issue (m128 64 [0])) := rfl
-  have e5 : (pipePair (.tcCp (some 1)) (m128 64 [0]) (⟨[0], .copy 0⟩) aRd).exec.ev 5 = .unit 4 aRd := rfl
-  simp only [Exec.issueOf, e3, e5, Option.some.injEq] at hu hu'
-  subst hu hu'
-  simp only [Exec.asyncOp, e2, e4, Option.some.injEq] at hi hj
-  subst hi hj
-  simp only [Exec.operand?, Exec.acc?, e3, e5, Op.mapR, Option.bind_some, Option.getD_some, Option.bind_none, Option.getD_none] at hp
-  simp [aRd, Op.operand?, Exec.pipes, m128] at hp
+    (pipePair (.tcCp true) (m128 64) (⟨[1], .copy 0⟩) ⟨[0, 1], .read .weak (.feed .tmem) (.num 0)⟩).exec.Pipe 3 5 :=
+  ⟨2, 4, .tcCp true, m128 64, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,
+    ⟨0, 0, 1, 0, 0, _, _, rfl, rfl, .inl (show (0 : Nat) < 1 by decide)⟩, by decide,
+    fun _ => ⟨1, List.mem_singleton.2 rfl, List.mem_cons_of_mem _ (List.mem_singleton.2 rfl)⟩⟩
+
+/-- And a copy and a later MMA's A read of another cell are no pair. -/
+theorem pipe_copy_apart_model : ¬(pipePair (.tcCp true) (m128 64) (⟨[1], .copy 0⟩) aRd).exec.Pipe 3 5 := by
+  rintro ⟨i, j, a, b, ⟨hu, hi⟩, -, -, -, hp⟩
+  have e3 : (pipePair (.tcCp true) (m128 64) (⟨[1], .copy 0⟩) aRd).exec.ev 3 = .unit 2 ⟨[1], .copy 0⟩ := rfl
+  have e2 : (pipePair (.tcCp true) (m128 64) (⟨[1], .copy 0⟩) aRd).exec.ev 2 = .own 0 0 0 (.issue (.tcCp true)) := rfl
+  have e5 : (pipePair (.tcCp true) (m128 64) (⟨[1], .copy 0⟩) aRd).exec.ev 5 = .unit 4 aRd := rfl
+  simp only [Exec.issueOf, e3, Option.some.injEq] at hu
+  subst hu
+  simp only [Exec.asyncOp, e2, Option.some.injEq] at hi
+  obtain ⟨l, h, h'⟩ := hp hi.symm
+  rw [Exec.In, Exec.fp] at h h'
+  rw [e3] at h
+  rw [e5] at h'
+  cases List.mem_singleton.1 h
+  cases List.mem_singleton.1 h'
 
 /-! ## The MMA's operands and its accumulator -/
 
@@ -786,34 +848,24 @@ def zeroFill : Check.Layout :=
     evs := #[.init 0 (.num 5), .init 1 (.num 7), .own 0 0 0 (.issue .cpAsync), .unit 2 ⟨[0], .read .weak (.feed .src) (.num 0)⟩,
       .unit 2 ⟨[1], .write .weak 0⟩, .own 1 0 0 (.issue .bulkGroup), .unit 5 ⟨[1], .read .weak (.feed .src) (.num 0)⟩, .unit 5 ⟨[0], .copy 6⟩] }
 
-/-- Only an MMA computes what it writes: `cp.async`'s zero fill is a constant, so its read reading the copy of the fill
-(4 → 6 → 7 → 3) is no thin air. Wrong reading separated: every unit's write depending on its unit's reads. -/
-theorem zero_fill_not_fed : (Check.Real.depPairs zeroFill.prog ++
-      Check.Real.rfPairs zeroFill.prog ⟨#[[], [], [], [7], [], [], [4], []], #[[0, 7], [1, 4]], []⟩).contains (3, 4) = false ∧
-    Check.Real.ntaB zeroFill.prog ⟨#[[], [], [], [7], [], [], [4], []], #[[0, 7], [1, 4]], []⟩
-      zeroFill.prog.tabs = true := by decide +kernel
+/-- A `cp.async`'s loads and stores "are ordered with respect to each other" (S:7234–7235), its zero fill among its
+stores, so its read reading the copy of the fill (4 → 6 → 7 → 3) is thin air. Wrong reading separated: only a copy's or
+an MMA's write depending on its unit's reads. -/
+theorem zero_fill_follows_read : Check.Real.ntaB zeroFill.prog
+    ⟨#[[], [], [], [7], [], [], [4], []], #[[0, 7], [1, 4]], []⟩ zeroFill.prog.tabs = false := by decide +kernel
 
 /-- The model's relations themselves (`Exec.Pipe`, `Exec.NoThinAir`, `Exec.Dep`), where the theorems above decide the
 checker's: two MMAs' D writes at one accumulator are a pipelined pair; the MMA reading its own D write as C is thin
-air; `cp.async`'s zero fill depends on nothing it read. -/
+air; `cp.async`'s zero fill depends on what it read. -/
 theorem pipe_accumulator_model : (pipePair (m128 0) (m128 0) dWr dWr).exec.Pipe 3 5 :=
   ⟨2, 4, m128 0, m128 0, ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,
-    ⟨0, 0, 1, 0, 0, _, _, rfl, rfl, .inl (show (0 : Nat) < 1 by decide)⟩, by decide⟩
+    ⟨0, 0, 1, 0, 0, _, _, rfl, rfl, .inl (show (0 : Nat) < 1 by decide)⟩, by decide, nofun⟩
 
 theorem mma_self_feed_model :
     ¬({ selfFeed.exec with rf := fun w l r => w = 3 ∧ l = 0 ∧ r = 2 } : Exec Check.NatIds Nat).NoThinAir := fun h =>
-  h 3 (.tail (.single (.inl (.inr (.inr (.inr ⟨0, rfl, rfl, rfl⟩)))))
-    (.inl (.inr (.inl ⟨rfl, 1, 0, (128, 16), [], [0], _, 0x3F800000, ⟨rfl, rfl⟩, rfl⟩))))
+  h 3 (.tail (.single (.inr (.inr ⟨0, rfl, rfl, rfl⟩))) (.inr (.inl ⟨⟨1, rfl, rfl⟩, by decide, by decide⟩)))
 
-theorem zero_fill_model :
-    ¬({ zeroFill.exec with rf := fun w l r => (w = 7 ∧ l = 0 ∧ r = 3) ∨ (w = 4 ∧ l = 1 ∧ r = 6) } :
-      Exec Check.NatIds Nat).Dep 3 4 := by
-  rintro (⟨i, fp, h⟩ | ⟨-, i, d, s, t, fp, w, n, ⟨hu, hi⟩, h⟩ | ⟨-, -, m, ok, h⟩ | ⟨l, h⟩)
-  · cases h
-  · change some 2 = some i at hu; cases hu
-    change some AsyncOp.cpAsync = some _ at hi; cases hi
-  · change some AsyncOperand.src = _ at h; cases h
-  · simp at h
+theorem zero_fill_model : zeroFill.exec.Dep 3 4 := .inl ⟨⟨2, rfl, rfl⟩, by decide, by decide⟩
 
 /-! ## A Tensor Memory address's displacement
 
@@ -915,7 +967,7 @@ at `m = 128` both share accumulator `(0, (128, 16))` with varying `disable-outpu
 def overlapMma (m : Nat) : Check.Layout :=
   { locs := 2, tmem := [0, 1], answer := fun _ => none,
     evs := #[.init 0 (.num 0), .init 1 (.num 0),
-      .own 0 0 0 (.issue (.mma 0 (m, 16) [])), .unit 2 ⟨[0], .write .weak 1⟩,
+      .own 0 0 0 (.issue (.mma 0 (m, 16))), .unit 2 ⟨[0], .write .weak 1⟩,
       .own 0 0 1 (.issue (m128 0)), .unit 4 ⟨[0, 1], .write .weak 2⟩] }
 
 /-- Varying `disable-output-lane` masks at one `(d, shape)` (`m = 128`, footprints `[0]` and `[0, 1]`) are ordered by
@@ -990,8 +1042,9 @@ end Lachesis.Tmem
 #print axioms Lachesis.Tmem.pipe_a_then_d
 #print axioms Lachesis.Tmem.pipe_accumulator
 #print axioms Lachesis.Tmem.pipe_accumulator_other_lane
+#print axioms Lachesis.Tmem.cp_columns
 #print axioms Lachesis.Tmem.pipe_copy
-#print axioms Lachesis.Tmem.pipe_copy_scales
+#print axioms Lachesis.Tmem.scale_copies_meet
 #print axioms Lachesis.Tmem.idesc_scaled_forms
 #print axioms Lachesis.Tmem.mma_scaled_ids
 #print axioms Lachesis.Tmem.mma_scaled_blocks
@@ -1000,9 +1053,10 @@ end Lachesis.Tmem
 #print axioms Lachesis.Tmem.mma_scaled_id_forms
 #print axioms Lachesis.Tmem.pipe_ld_st
 #print axioms Lachesis.Tmem.pipe_copy_shift_model
+#print axioms Lachesis.Tmem.pipe_copy_apart_model
 #print axioms Lachesis.Tmem.mma_addr_wraps
 #print axioms Lachesis.Tmem.mma_no_self_feed
-#print axioms Lachesis.Tmem.zero_fill_not_fed
+#print axioms Lachesis.Tmem.zero_fill_follows_read
 #print axioms Lachesis.Tmem.pipe_accumulator_model
 #print axioms Lachesis.Tmem.mma_self_feed_model
 #print axioms Lachesis.Tmem.zero_fill_model

@@ -1,0 +1,28 @@
+name Two warps bring copies to one phase and each announces its own bytes by its arrival; the second copy lands before its announcement and takes the count past zero while its arrival is pending: the phase ends with every byte there
+records T1770 (rows late, late-own-after and race, E=16 N=32: 0 of 7,274,496 trials ended early or missed a word)
+status HW0 cal. · B; PTX S:28813-28846, S:28996-29002
+note FlashInfer's Mega MoE brings its tiles so (its `full` barrier). Thread 32 copies once thread 0 has announced, as in the record, so its copy may take the count from 16 to -16. The outcome is a byte missing after the wait. The record's delays and launches are left out.
+expect forbidden
+program clean
+block 64
+decl .global .align 16 .u32 src[12] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+decl .global .u32 out;
+local .shared .align 16 .u32 dst[12];
+local .shared .align 8 .b64 full;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [full], 2;
+  st.shared.u32 [dst+44], 7;
+  fence.proxy.async.shared::cta;
+  barrier.sync 0;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dst], [src], 16, [full];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [dst+44];
+  st.global.u32 [out], %r1;
+thread 0 32
+  barrier.sync 0;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dst+16], [src+16], 32, [full];
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [full], 32;
+final out = 7

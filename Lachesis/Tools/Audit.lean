@@ -1,4 +1,5 @@
 import Tools.Runner
+import Tools.ExtendRel
 import Mathlib.Data.FinEnum
 
 /-!
@@ -222,7 +223,7 @@ instance {E : Type} [DecidableEq E] [DecidableEq I.Loc] : DecidableEq (Event I E
 
 section Decide
 
-variable {E : Type} [FinEnum E] [FinEnum I.Loc] (G : Exec I E)
+variable {E : Type} [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc] (G : Exec I E)
 
 instance (e : E) (l : I.Loc) : Decidable (G.In e l) := inferInstanceAs (Decidable (l ∈ G.fp e))
 instance (a b : E) : Decidable (G.Overlap a b) := by unfold Exec.Overlap; infer_instance
@@ -258,18 +259,6 @@ instance (x : E) : Decidable (G.IsMbarInit x) := by
     | acc a => rcases a with ⟨fp, a⟩; cases a <;> simp <;> infer_instance
     | _ => simp <;> infer_instance
   | _ => simp <;> infer_instance
-instance (f : E) : Decidable (G.IsRestrictedFence f) := by
-  unfold Exec.IsRestrictedFence; cases G.ev f with
-  | own t r k x => cases x with
-    | fence f => cases f <;> simp <;> infer_instance
-    | _ => simp <;> infer_instance
-  | _ => simp <;> infer_instance
-instance (c : Restrict) (f : E) : Decidable (∃ t r k, G.ev f = .own t r k (.fence (.restricted c))) := by
-  cases G.ev f with
-  | own t r k x => cases x with
-    | fence f => cases f <;> simp <;> infer_instance
-    | _ => simp <;> infer_instance
-  | _ => simp <;> infer_instance
 instance (bulk : Bool) (c : E) : Decidable (G.IsCommitGroup bulk c) := by
   unfold Exec.IsCommitGroup; cases G.ev c with
   | own t r k x => cases x <;> simp <;> infer_instance
@@ -281,7 +270,7 @@ instance (a b : E) : Decidable (G.MorallyStrong a b) := by unfold Exec.MorallySt
 instance (a b : E) : Decidable (G.AtomicWith a b) := by unfold Exec.AtomicWith; infer_instance
 instance (b : E) : Decidable (G.Effect b) := by unfold Exec.Effect; infer_instance
 instance (b : E) : Decidable (G.WriteOnly b) := by unfold Exec.WriteOnly; infer_instance
-instance (i a : E) : Decidable (G.IssueEdge i a) := by unfold Exec.IssueEdge; infer_instance
+instance (a b : E) : Decidable (G.SameWrite a b) := by unfold Exec.SameWrite; infer_instance
 instance (e : E) : Decidable (G.mbUpdate e) := by
   unfold Exec.mbUpdate
   cases G.upd? e with
@@ -292,7 +281,6 @@ variable [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G
 
 instance (a b : E) : Decidable (G.po a b) := by
   unfold Exec.po; cases G.ev a <;> cases G.ev b <;> simp <;> infer_instance
-instance (i a : E) : Decidable (G.EndEdge i a) := by unfold Exec.EndEdge; infer_instance
 instance (f x : E) : Decidable (G.Restricts f x) := by
   unfold Exec.Restricts; cases G.ev f with
   | own t r k y => cases y with
@@ -338,94 +326,162 @@ theorem sync_iff (x y : E) : G.Sync x y ↔ (G.sc x y ∨ ∃ r, RelObs G x r �
     fun ⟨h, h4⟩ => ⟨h.imp id fun ⟨r, ⟨w, h1, h2⟩, h3⟩ => ⟨w, r, h1, h2, h3⟩, h4⟩⟩
 /-- `Sync`, one existential at a time through `RelObs` (`N³` with it tabled, not `N⁴`). -/
 instance decSync [DecidableRel (RelObs G)] : DecidableRel G.Sync := fun x y => decidable_of_iff _ (sync_iff G x y).symm
+instance (t t' : I.Th) : Decidable (G.Prereq t t') := by unfold Exec.Prereq; infer_instance
+instance (w : E) (a : AsyncWait) : Decidable (∃ t r k, G.ev w = .own t r k (.asyncWait a)) := by
+  cases G.ev w with
+  | own t r k x => cases x <;> simp <;> infer_instance
+  | _ => simp <;> infer_instance
+instance (w : E) : Decidable (G.IsStart w) := by unfold Exec.IsStart; infer_instance
+/-- `AfterGrid`, its threads read off the two events. -/
+theorem afterGrid_iff (u w : E) : G.AfterGrid u w ↔ G.IsStart w ∧
+    ((G.thOf w).any fun t' => (G.thOf u).any fun t => decide (G.Prereq t t')) = true := by
+  simp only [Exec.AfterGrid, Option.any_eq_true, decide_eq_true_eq]
+  exact and_congr_right fun _ => ⟨fun ⟨t, t', h, h', hp⟩ => ⟨t', h', t, h, hp⟩, fun ⟨t', h', t, h, hp⟩ => ⟨t, t', h, h', hp⟩⟩
+instance (u w : E) : Decidable (G.AfterGrid u w) := decidable_of_iff _ (afterGrid_iff G u w).symm
 instance (a : E) : Decidable (G.IsWait a) := by unfold Exec.IsWait; infer_instance
+/-- `Ended`, read off each event. -/
+theorem ended_iff (D : E → Prop) [DecidablePred D] (t : I.Th) : G.Ended D t ↔ ∃ e, D e ∧ (match G.ev e with
+    | .own t' _ _ .exit => decide (t' = t)
+    | .own _ _ _ (.issue (.tryCancel r)) => decide (G.answer r = some (some (G.clu (G.cta t))))
+    | _ => false) = true := by
+  unfold Exec.Ended
+  refine exists_congr fun e => and_congr_right fun _ => ?_
+  cases G.ev e with
+  | own t' r k x => cases x with
+    | issue c => cases c <;> simp
+    | _ => simp
+  | _ => simp
+instance (D : E → Prop) [DecidablePred D] (t : I.Th) : Decidable (G.Ended D t) := decidable_of_iff _ (ended_iff G D t).symm
 instance decWaitsFor : DecidableRel G.Enables := fun a b => by
   unfold Exec.Enables
   rw [and_left_comm]
   infer_instance
-instance (a b : E) : Decidable (G.WaitRf a b) := by unfold Exec.WaitRf; infer_instance
+instance (a b : E) : Decidable (G.Dep a b) := by unfold Exec.Dep; infer_instance
 instance decBefore [DecidableRel G.Enables] : DecidableRel G.Before := fun a b =>
-  decTransGen (fun a b => G.Enables a b ∨ G.WaitRf a b) a b
+  decTransGen (fun a b => G.Enables a b ∨ G.Dep a b) a b
 instance (u v : E) : Decidable (G.CausalPo u v) := by unfold Exec.CausalPo; infer_instance
-instance decBEdge [DecidableRel G.Sync] : DecidableRel G.BaseEdge := fun u v => by unfold Exec.BaseEdge; infer_instance
-instance decBase [DecidableRel G.BaseEdge] : DecidableRel G.BasePath := fun a b => decTransGen G.BaseEdge a b
-instance decReleases [DecidableRel G.CompletedBy] [DecidableRel G.BasePath] : DecidableRel G.Releases := fun f x => by
-  unfold Exec.Releases; infer_instance
-instance decRestrictedHop [DecidableRel G.Sync] [DecidableRel G.Releases] : DecidableRel G.RestrictedSync := fun x y => by
-  unfold Exec.RestrictedSync; infer_instance
-/-- A `TcHop`'s write side: `c` itself, or a write after a before-fence `c` reaches (tabled apart by `withTables`). -/
-def TcRel (c w : E) : Prop := c = w ∨ ∃ b, G.BasePath c b ∧ G.tcBeforeFence b ∧ G.po b w
-instance decTcRel [DecidableRel G.BasePath] : DecidableRel (TcRel G) := fun c w => by unfold TcRel; infer_instance
-/-- A `TcHop`'s write side observed by `r`. -/
-def TcRelObs (c r : E) : Prop := ∃ w, TcRel G c w ∧ G.Obs w r
-instance decTcRelObs [DecidableRel (TcRel G)] [DecidableRel G.Obs] : DecidableRel (TcRelObs G) := fun c r => by
-  unfold TcRelObs; infer_instance
-theorem tcHop_iff (c f : E) : G.TcHop c f ↔ G.tcAfterFence f ∧ ∃ r, TcRelObs G c r ∧ G.blocks r ∧ G.po r f := by
-  unfold Exec.TcHop TcRelObs TcRel
-  exact and_congr_right fun _ => ⟨fun ⟨w, r, ho, hb, hp, hw⟩ => ⟨r, ⟨w, hw, ho⟩, hb, hp⟩,
-    fun ⟨r, ⟨w, hw, ho⟩, hb, hp⟩ => ⟨w, r, ho, hb, hp, hw⟩⟩
-/-- `TcHop`, one existential at a time through `TcRelObs` (`N³` with it tabled). -/
-instance decTcHop [DecidableRel (TcRelObs G)] : DecidableRel G.TcHop := fun c f =>
-  decidable_of_iff _ (tcHop_iff G c f).symm
-instance decTcSync [DecidableRel (Relation.TransGen G.TcHop)] : DecidableRel G.TcSync := fun x f => by
-  unfold Exec.TcSync; infer_instance
-instance decExit [DecidableRel G.RestrictedSync] [DecidableRel G.TcSync] : DecidableRel G.CarriedBy := fun x s => by
-  unfold Exec.CarriedBy; infer_instance
-/-- `x` or an exit of it reaches `i` by base causality (`BaseCause`'s first and third conjuncts, tabled apart by
-`withTables`). -/
-def ExitBase (x i : E) : Prop := ∃ s, Relation.ReflGen G.CarriedBy x s ∧ Relation.ReflGen G.BasePath s i
-instance decExitBase [DecidableRel G.CarriedBy] [DecidableRel G.BasePath] : DecidableRel (ExitBase G) := fun x i => by
-  unfold ExitBase; infer_instance
-theorem reach_iff (x y : E) : G.BaseCause x y ↔ ∃ i, ExitBase G x i ∧ Relation.ReflGen G.EndEdge i y := by
-  unfold Exec.BaseCause ExitBase
-  exact ⟨fun ⟨s, i, h1, h2, h3⟩ => ⟨i, ⟨s, h1, h3⟩, h2⟩, fun ⟨i, ⟨s, h1, h3⟩, h2⟩ => ⟨s, i, h1, h2, h3⟩⟩
-/-- `BaseCause`, one existential at a time through `ExitBase` (`N³` with it tabled, not `N⁴`). -/
-instance decReach [DecidableRel (ExitBase G)] : DecidableRel G.BaseCause := fun x y =>
-  decidable_of_iff _ (reach_iff G x y).symm
-/-- A tensormap acquire at `f` of a map `P` holds of (`Exec.Cross`). -/
-instance (f : E) (P : Nat → Prop) [DecidablePred P] :
-    Decidable (∃ t r k a, G.ev f = .own t r k (.fence (.tmapAcquire a)) ∧ P a) := by
+/-- `TcSync`'s write side observed by `r` (tabled apart by `withTables`). -/
+def TcRelObs (u r : E) : Prop := ∃ w, (u = w ∨ G.po u w) ∧ G.Obs w r
+instance decTcRelObs [DecidableRel G.Obs] : DecidableRel (TcRelObs G) := fun u r => by unfold TcRelObs; infer_instance
+theorem tcSync_iff (u v : E) : G.TcSync u v ↔
+    G.tcBeforeFence u ∧ G.tcAfterFence v ∧ ∃ r, TcRelObs G u r ∧ G.blocks r ∧ G.po r v := by
+  unfold Exec.TcSync TcRelObs
+  exact and_congr_right fun _ => and_congr_right fun _ => ⟨fun ⟨w, r, hw, ho, hb, hp⟩ => ⟨r, ⟨w, hw, ho⟩, hb, hp⟩,
+    fun ⟨r, ⟨w, hw, ho⟩, hb, hp⟩ => ⟨w, r, hw, ho, hb, hp⟩⟩
+/-- `TcSync`, one existential at a time through `TcRelObs` (`N³` with it tabled). -/
+instance decTcSync [DecidableRel (TcRelObs G)] : DecidableRel G.TcSync := fun u v =>
+  decidable_of_iff _ (tcSync_iff G u v).symm
+
+instance decCarries [DecidableRel G.Sync] [DecidableRel G.TcSync] (x : E) : DecidableRel (G.Carries x) := fun u v => by
+  unfold Exec.Carries; infer_instance
+
+/-- The synchronizations' ends that order `x`, and whether it accesses Tensor Memory, which `tcgen05`'s order. -/
+def kind (x : E) : List Bool × Bool :=
+  ((FinEnum.toList E).map fun f => decide (G.Restricts f x), decide (∃ l, G.In x l ∧ G.space l = .tmem))
+theorem carries_kind {x y : E} (h : kind G x = kind G y) : G.Carries x = G.Carries y := by
+  have hc : ∀ f, G.Restricts f x ↔ G.Restricts f y := fun f =>
+    decide_eq_decide.1 (List.map_inj_left.1 (congrArg Prod.fst h) f (FinEnum.mem_toList f))
+  have ht := decide_eq_decide.1 (congrArg Prod.snd h)
+  funext u v
+  simp only [Exec.Carries, hc, ht]
+/-- Every event's paths, tabled: one closure for each `kind`. -/
+def PathT : Type := {t : Array (Array (List E)) // ∀ x a b,
+  b ∈ (t.getD (FinEnum.equiv x) #[]).getD (FinEnum.equiv a) [] ↔ Relation.TransGen (G.Carries x) a b}
+def tabPaths [DecidableRel G.Sync] [DecidableRel G.TcSync] : PathT G :=
+  let ks := Array.ofFn fun i : Fin (FinEnum.card E) => kind G (FinEnum.equiv.symm i)
+  let k : E → List Bool × Bool := fun x => ks.getD (FinEnum.equiv x) ([], false)
+  have hk : ∀ x, k x = kind G x := fun x => by simp [k, ks, Array.getD, Fin.is_lt]
+  let reps := (FinEnum.toList E).foldl (fun r x => if r.any (k · == k x) then r else x :: r) []
+  let tabs := reps.map fun r => (r, (tabTransGen (G.Carries r)).1)
+  let row : E → Array (List E) := fun x =>
+    ((tabs.find? fun p => k p.1 == k x).map (·.2)).getD (tabTransGen (G.Carries x)).1
+  have hr : ∀ x a b, b ∈ (row x).getD (FinEnum.equiv a) [] ↔ Relation.TransGen (G.Carries x) a b := fun x a b => by
+    simp only [row]
+    cases hf : tabs.find? fun p => k p.1 == k x with
+    | none => exact (tabTransGen (G.Carries x)).2 a b
+    | some p =>
+      obtain ⟨r, -, rfl⟩ := List.mem_map.1 (List.mem_of_find?_eq_some hf)
+      have he := List.find?_some hf
+      simp only [beq_iff_eq, hk] at he
+      simp only [Option.map_some, Option.getD_some]
+      exact ((tabTransGen (G.Carries r)).2 a b).trans (by rw [carries_kind G he])
+  let t := Array.ofFn fun i : Fin (FinEnum.card E) => row (FinEnum.equiv.symm i)
+  ⟨t, fun x a b => by
+    have ht : t.getD (FinEnum.equiv x) #[] = row x := by simp [t, Array.getD, Fin.is_lt]
+    rw [ht]; exact hr x a b⟩
+def PathT.dec {G : Exec I E} (t : PathT G) (x : E) : DecidableRel (Relation.TransGen (G.Carries x)) := fun a b =>
+  decidable_of_iff _ (t.2 x a b)
+instance decAlong [∀ x, DecidableRel (Relation.TransGen (G.Carries x))] (x : E) : DecidableRel (G.Along x) := fun a b =>
+  decidable_of_iff (b = a ∨ Relation.TransGen (G.Carries x) a b) Relation.reflTransGen_iff_eq_or_transGen.symm
+instance decAloneBefore [DecidableRel G.CompletedBy] [DecidableRel G.Joins] : DecidableRel G.AloneBefore := fun x s => by
+  unfold Exec.AloneBefore; infer_instance
+instance decReach [DecidableRel G.AloneBefore] [∀ x, DecidableRel (G.Along x)] : DecidableRel G.BaseCause := fun x y => by
+  unfold Exec.BaseCause; infer_instance
+instance (o : Option AsyncOperand) (a : Nat) : Decidable (∃ ok, o = some (.map a ok)) :=
+  decidable_of_iff (o = some (.map a true) ∨ o = some (.map a false))
+    ⟨fun h => h.elim (⟨_, ·⟩) (⟨_, ·⟩), fun ⟨ok, h⟩ => by cases ok; exacts [.inr h, .inl h]⟩
+instance (q f a : E) : Decidable (G.ProxyFence q f a) := by
+  unfold Exec.ProxyFence
+  refine @instDecidableAnd _ _ inferInstance ?_
+  split
+  · rename_i w _ _
+    cases w <;> infer_instance
+  all_goals infer_instance
+/-- `f` is no `.read` wait (`Exec.Surfaces`). -/
+instance (f : E) : Decidable (∀ t r k n, G.ev f ≠ .own t r k (.asyncWait (.groupRead n))) := by
+  cases G.ev f with
+  | own t r k x => cases x with
+    | asyncWait d => cases d <;> simp <;> infer_instance
+    | _ => simp <;> infer_instance
+  | _ => simp <;> infer_instance
+instance decSurfaces [DecidableRel G.CompletedBy] : DecidableRel G.Surfaces := fun x f => by
+  unfold Exec.Surfaces; infer_instance
+/-- `x` reaches `z` ordered as a generic access is (`ProxyPreserved`'s first half, tabled apart by `withTables`). -/
+def Up (x z : E) : Prop := ∃ f, G.BaseCause x f ∧ G.Surfaces x f ∧ G.Along x f z
+theorem up_iff (x z : E) : Up G x z ↔ if G.proxy x = .generic then G.BaseCause x z else
+    ∃ f, G.Surfaces x f ∧ G.BaseCause x f ∧ G.Along x f z := by
+  unfold Up
+  split
+  · rename_i hx
+    exact ⟨fun ⟨_, ⟨s, hs, hf⟩, _, hz⟩ => ⟨s, hs, hf.trans hz⟩, fun h => ⟨z, h, .inl hx, .refl⟩⟩
+  · exact exists_congr fun f => and_left_comm
+/-- `Up`, a generic `x`'s read off `BaseCause`. -/
+instance decUp [DecidableRel G.Surfaces] [DecidableRel G.BaseCause] [∀ x, DecidableRel (G.Along x)] : DecidableRel (Up G) :=
+  fun x z => decidable_of_iff _ (up_iff G x z).symm
+instance (f : E) : Decidable (∃ t r k, G.ev f = .own t r k (.fence .aliased)) := by
   cases G.ev f with
   | own t r k x => cases x with
     | fence f => cases f <;> simp <;> infer_instance
     | _ => simp <;> infer_instance
   | _ => simp <;> infer_instance
-/-- A tensormap release at `q` of every access or of the copy to the map at `a` (`Exec.Cross`). -/
-instance (q : E) (a : Nat) :
-    Decidable (∃ t r k b, G.ev q = .own t r k (.fence (.tmapRelease b)) ∧ b ∈ [none, some a]) := by
-  cases G.ev q with
-  | own t r k x => cases x with
-    | fence f => cases f <;> simp <;> infer_instance
-    | _ => simp <;> infer_instance
-  | _ => simp <;> infer_instance
-instance [DecidableRel G.Sync] [DecidableRel G.Releases] (f x : E) : Decidable (G.ProxyCovers f x) := by
-  unfold Exec.ProxyCovers
-  refine @instDecidableOr _ _ ?_ inferInstance
-  cases G.ev f with
-  | own t r k x => cases x with
-    | fence f => cases f with
-      | proxy sp => cases sp <;> simp <;> infer_instance
-      | _ => simp <;> infer_instance
-    | _ => simp <;> infer_instance
-  | _ => simp <;> infer_instance
-instance decCross [DecidableRel G.Sync] [DecidableRel G.Releases] [DecidableRel G.BaseCause] (f x y : E) :
-    Decidable (G.Cross f x y) := by
-  unfold Exec.Cross
-  rw [show (∃ t r k a ok, G.ev f = .own t r k (.fence (.tmapAcquire a)) ∧ G.operand? y = some (.map a ok) ∧
-        ∃ q t' r' k' b, G.ev q = .own t' r' k' (.fence (.tmapRelease b)) ∧ b ∈ [none, some a] ∧ G.BaseCause x q ∧
-          G.BaseCause q f) ↔
-      ∃ t r k a, G.ev f = .own t r k (.fence (.tmapAcquire a)) ∧ ∃ ok : Bool, G.operand? y = some (.map a ok) ∧
-        ∃ q, (∃ t' r' k' b, G.ev q = .own t' r' k' (.fence (.tmapRelease b)) ∧ b ∈ [none, some a]) ∧
-          G.BaseCause x q ∧ G.BaseCause q f from
-    ⟨fun ⟨t, r, k, a, ok, h1, h2, q, t', r', k', b, h3, h4, h5, h6⟩ => ⟨t, r, k, a, h1, ok, h2, q, ⟨t', r', k', b, h3, h4⟩, h5, h6⟩,
-      fun ⟨t, r, k, a, h1, ok, h2, q, ⟨t', r', k', b, h3, h4⟩, h5, h6⟩ => ⟨t, r, k, a, ok, h1, h2, q, t', r', k', b, h3, h4, h5, h6⟩⟩]
-  infer_instance
-instance decFenced [DecidableRel G.Sync] [DecidableRel G.Releases] [DecidableRel G.BaseCause] :
-    DecidableRel G.Fenced := fun x y => by
-  unfold Exec.Fenced; infer_instance
-instance decPPBase [DecidableRel G.Sync] [DecidableRel G.Releases] [DecidableRel G.BaseCause] :
-    DecidableRel G.ProxyPreserved := fun x y => by
-  unfold Exec.ProxyPreserved; infer_instance
+/-- `x`, surfaced, reaches `z` in the generic proxy at `y`'s address (`Exec.Across`). -/
+def To (x y z : E) : Prop := G.address x = G.address y ∧ Up G x z ∨
+  ∃ a, ((∃ t r k, G.ev a = .own t r k (.fence .aliased)) ∨ G.IsStart a) ∧ Up G x a ∧ G.Along x a z
+theorem to_iff (x y z : E) : To G x y z ↔ ∃ f, G.BaseCause x f ∧ G.Surfaces x f ∧ G.Across x y f z := by
+  constructor
+  · rintro (⟨ha, f, hf, hs, hz⟩ | ⟨a, ha, ⟨f, hf, hs, hz⟩, h⟩)
+    exacts [⟨f, hf, hs, .inl ⟨ha, hz⟩⟩, ⟨f, hf, hs, .inr ⟨a, ha, hz, h⟩⟩]
+  · rintro ⟨f, hf, hs, ⟨ha, hz⟩ | ⟨a, ha, hz, h⟩⟩
+    exacts [.inl ⟨ha, f, hf, hs, hz⟩, .inr ⟨a, ha, ⟨f, hf, hs, hz⟩, h⟩]
+instance [DecidableRel (Up G)] [∀ x, DecidableRel (G.Along x)] (x y z : E) : Decidable (To G x y z) := by
+  unfold To; infer_instance
+/-- `g` ends a proxy fence of `y` (tabled apart by `withTables`). -/
+def Fences (g y : E) : Prop := ∃ q, G.ProxyFence q g y
+instance : DecidableRel (Fences G) := fun g y => by unfold Fences; infer_instance
+theorem pp_iff (x y : E) : G.ProxyPreserved x y ↔ x ≠ y ∧
+    (G.BaseCause x y ∧ G.proxy x = G.proxy y ∧ G.ctaOf x = G.ctaOf y ∧ G.address x = G.address y ∨
+    G.proxy y = .generic ∧ To G x y y ∨
+      ∃ g, Fences G g y ∧ G.Along x g y ∧ ∃ q, G.ProxyFence q g y ∧ To G x y q ∧ G.Along x q g) := by
+  unfold Exec.ProxyPreserved Fences
+  simp only [to_iff]
+  refine and_congr_right fun _ => or_congr_right ⟨?_, ?_⟩
+  · rintro ⟨f, hf, hs, ⟨hy, h⟩ | ⟨q, g, hp, h1, h2, h3⟩⟩
+    exacts [.inl ⟨hy, f, hf, hs, h⟩, .inr ⟨g, ⟨q, hp⟩, h3, q, hp, ⟨f, hf, hs, h1⟩, h2⟩]
+  · rintro (⟨hy, f, hf, hs, h⟩ | ⟨g, -, h3, q, hp, ⟨f, hf, hs, h1⟩, h2⟩)
+    exacts [⟨f, hf, hs, .inl ⟨hy, h⟩⟩, ⟨f, hf, hs, .inr ⟨q, g, hp, h1, h2, h3⟩⟩]
+/-- `ProxyPreserved`, one existential at a time through `Up` and `Fences`. -/
+instance decPPBase [DecidableRel (Up G)] [DecidableRel (Fences G)] [DecidableRel G.BaseCause]
+    [∀ x, DecidableRel (G.Along x)] : DecidableRel G.ProxyPreserved := fun x y => decidable_of_iff _ (pp_iff G x y).symm
 instance decInitSignal [DecidableRel G.BaseCause] : DecidableRel G.MbarInitSignal := fun x s => by
   unfold Exec.MbarInitSignal; infer_instance
 instance decCause [DecidableRel G.Obs] [DecidableRel G.ProxyPreserved] [DecidableRel G.MbarInitSignal] : DecidableRel G.Cause :=
@@ -506,7 +562,7 @@ end Cliques
 
 section Decide2
 
-variable {E : Type} [FinEnum E] [FinEnum I.Loc] (G : Exec I E)
+variable {E : Type} [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc] (G : Exec I E)
   [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co] [DecidableRel G.sc]
 
 /-- Ask which writes precede `b` before looking through their bytes for a from-read edge. -/
@@ -572,14 +628,14 @@ audit decides it at the checker's own sets and executions. -/
 /-- The conclusion of an implication, found by unification: a structure field's statement from its projection. -/
 abbrev concl {P T : Prop} (_ : P → T) : Prop := T
 
-/-- A conjunction of six propositions and an existential, split into the six and the existential's predicate. -/
-abbrev splitLast {β : Type} {A B C D F J : Prop} {p : β → Prop} {P : Prop}
-    (_ : P = (A ∧ B ∧ C ∧ D ∧ F ∧ J ∧ Exists p)) :
-    Prop × (β → Prop) := (A ∧ B ∧ C ∧ D ∧ F ∧ J, p)
+/-- A conjunction of five propositions and an existential, split into the five and the existential's predicate. -/
+abbrev splitLast {β : Type} {A B C D F : Prop} {p : β → Prop} {P : Prop}
+    (_ : P = (A ∧ B ∧ C ∧ D ∧ F ∧ Exists p)) :
+    Prop × (β → Prop) := (A ∧ B ∧ C ∧ D ∧ F, p)
 
 section Decide3
 
-variable {E : Type} [FinEnum E] [FinEnum I.Loc] (G : Exec I E)
+variable {E : Type} [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc] (G : Exec I E)
   [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co] [DecidableRel G.sc]
 
 instance (src : E → I.Loc → Prop) [∀ w l, Decidable (src w l)] (fp : List I.Loc) (v : Val) :
@@ -611,28 +667,12 @@ theorem wf_iff : G.WF ↔ concl (@Exec.WF.rf_wf I E G) ∧ concl (@Exec.WF.rf_to
 
 instance : Decidable G.WF := decidable_of_iff _ (wf_iff G).symm
 
-instance (a : E) : Decidable (∃ m ok, G.operand? a = some (.map m ok)) :=
-  decidable_of_iff ((G.operand? a).any (· matches .map ..)) <| by
-    cases G.operand? a with
-    | none => simp
-    | some o => cases o <;> simp
-
-instance (a b : E) : Decidable (G.Dep a b) := by
-  unfold Exec.Dep Exec.Issued
-  generalize hm : (G.SameUnit a b ∧ G.Writes b ∧ ∃ m ok, G.operand? a = some (.map m ok)) = M
-  have : Decidable M := hm ▸ inferInstance
-  cases h : G.ev b with
-  | unit i x =>
-    rcases x with ⟨fp, x⟩
-    cases x with
-    | write w n =>
-      simp; cases G.asyncOp i with
-      | none => simp; infer_instance
-      | some c => cases c <;> simp <;> infer_instance
-    | _ => simp <;> infer_instance
-  | _ => simp <;> infer_instance
-instance [DecidableRel G.Enables] : Decidable G.NoThinAir := by unfold Exec.NoThinAir; infer_instance
+instance [DecidableRel G.Before] : Decidable G.NoThinAir := by unfold Exec.NoThinAir; infer_instance
 instance : Decidable G.WaitsSatisfied := by unfold Exec.WaitsSatisfied; simp only [Option.mem_def]; infer_instance
+theorem gridsEnded_iff : G.GridsEnded ↔
+    ∀ w, G.IsStart w → ∀ t' ∈ G.thOf w, ∀ t, G.Prereq t t' → G.Ended (fun _ => True) t :=
+  ⟨fun h w hw t' ht t => h w t t' hw ht, fun h w t t' hw ht => h w hw t' ht t⟩
+instance : Decidable G.GridsEnded := decidable_of_iff _ (gridsEnded_iff G).symm
 /-- `CohCause` with `Cause` asked first, a table lookup, so `Com`'s from-read arm (an existential over writes and
 locations) is decided only where causality runs back. -/
 theorem cohCause_iff : G.CohCause ↔ ∀ a b, G.Cause b a → ¬G.IsNc a → ¬G.IsNc b → ¬G.Com a b := by
@@ -640,7 +680,21 @@ theorem cohCause_iff : G.CohCause ↔ ∀ a b, G.Cause b a → ¬G.IsNc a → ¬
   exact forall_congr' fun a => forall_congr' fun b => by tauto
 instance [DecidableRel G.Cause] : Decidable G.CohCause := by
   rw [cohCause_iff]; infer_instance
-instance [DecidableRel G.BasePath] : Decidable G.BaseAcyclic := by unfold Exec.BaseAcyclic; infer_instance
+instance (f : E) : Decidable (∃ t r k c, G.ev f = .own t r k (.fence (.restricted c))) := by
+  cases G.ev f with
+  | own t r k x => cases x with
+    | fence a => cases a <;> simp <;> infer_instance
+    | _ => simp <;> infer_instance
+  | _ => simp <;> infer_instance
+/-- `BaseAcyclic`. Where no operation comes back to itself by steps that carry it, whose closures are tabled, no event
+does by steps that carry every operation; elsewhere those steps are closed, read off their kinds (`Exec.every_iff`). -/
+instance [DecidableRel G.Sync] [∀ x, DecidableRel (Relation.TransGen (G.Carries x))] : Decidable G.BaseAcyclic :=
+  if h : ∀ x, ¬Relation.TransGen (G.Carries x) x x then
+    isTrue fun x hx => h x (Relation.TransGen.mono (fun _ _ hs => hs x) _ _ hx)
+  else
+    let _ : DecidableRel fun u v => ∀ z, G.Carries z u v := fun _ _ => decidable_of_iff _ Exec.every_iff.symm
+    inferInstanceAs (Decidable (∀ x, ¬Relation.TransGen (fun u v => ∀ z, G.Carries z u v) x x))
+
 instance decRmwAfterSource : Decidable G.RmwAfterSource := by unfold Exec.RmwAfterSource; infer_instance
 
 /-- A sufficient check for `ScPerLoc`. On a cycle from one of its sets, each edge joins a pair `AtomicWith`. -/
@@ -676,13 +730,14 @@ instance : Decidable G.ScPerLoc :=
   else decidable_of_iff _ (scPerLoc_iff G).symm
 
 theorem admitted_iff : G.Admitted ↔ concl (@Exec.Admitted.wf I E G) ∧ concl (@Exec.Admitted.noThinAir I E G) ∧
-    concl (@Exec.Admitted.waitsSatisfied I E G) ∧ concl (@Exec.Admitted.cohCause I E G) ∧
+    concl (@Exec.Admitted.waitsSatisfied I E G) ∧ concl (@Exec.Admitted.gridsEnded I E G) ∧
+    concl (@Exec.Admitted.cohCause I E G) ∧
     concl (@Exec.Admitted.baseAcyclic I E G) ∧ concl (@Exec.Admitted.rmwAfterSource I E G) ∧
     concl (@Exec.Admitted.scPerLoc I E G) :=
-  ⟨fun h => ⟨h.wf, h.noThinAir, h.waitsSatisfied, h.cohCause, h.baseAcyclic, h.rmwAfterSource, h.scPerLoc⟩,
-   fun ⟨a, b, c, d, f, i, j⟩ => ⟨a, b, c, d, f, i, j⟩⟩
+  ⟨fun h => ⟨h.wf, h.noThinAir, h.waitsSatisfied, h.gridsEnded, h.cohCause, h.baseAcyclic, h.rmwAfterSource, h.scPerLoc⟩,
+   fun ⟨a, b, c, d, e, f, i, j⟩ => ⟨a, b, c, d, e, f, i, j⟩⟩
 
-instance [DecidableRel G.Cause] [DecidableRel G.BasePath] [DecidableRel G.Enables] : Decidable G.Admitted :=
+instance [DecidableRel G.Cause] [Decidable G.BaseAcyclic] [DecidableRel G.Enables] : Decidable G.Admitted :=
   decidable_of_iff _ (admitted_iff G).symm
 
 instance (y : E) (l : I.Loc) : Decidable (G.Remote y l) := by unfold Exec.Remote; infer_instance
@@ -767,22 +822,33 @@ section Progress
 
 variable {E : Type} (G : Exec I E)
 
-/-- `HangAt`'s body at the events done `D`: what it asks of `D` alone, and of an execution of `D`'s events. -/
-abbrev hangParts (D : E → Prop) : Prop × (Exec I {e // D e} → Prop) :=
-  splitLast (P := G.HangAt D) rfl
+/-- `HangAt`'s body at the events done `D` and the clusters held `R`: what it asks of them alone, and of an execution of
+`D`'s events. -/
+abbrev hangParts (D : E → Prop) (R : I.Clu → Prop) : Prop × (Exec I {e // D e} → Prop) :=
+  splitLast (P := G.HangAt D R) rfl
 
 /-- The parts are `HangAt`'s: a set and an execution meeting them make a hang. -/
-theorem hang_of (D : E → Prop) (H : Exec I {e // D e}) (h1 : (hangParts G D).1) (h2 : (hangParts G D).2 H) :
-    G.HangAt D :=
-  ⟨h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2.1, h1.2.2.2.2.2, H, h2⟩
+theorem hang_of (D : E → Prop) (R : I.Clu → Prop) (H : Exec I {e // D e}) (h1 : (hangParts G D R).1)
+    (h2 : (hangParts G D R).2 H) : G.HangAt D R :=
+  ⟨h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2, H, h2⟩
 
-variable [FinEnum E] [FinEnum I.Loc] [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co]
+variable [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc] [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co]
   [DecidableRel G.sc]
 
 instance (D : E → Prop) [DecidablePred D] (b : E) : Decidable (G.WaitsAt D b) := by
   unfold Exec.WaitsAt; infer_instance
 
-instance decHangD (D : E → Prop) [DecidablePred D] [DecidableRel G.Enables] : Decidable (hangParts G D).1 := by
+instance (D : E → Prop) [DecidablePred D] (R : I.Clu → Prop) [DecidablePred R] : Decidable (G.Holds D R) := by
+  unfold Exec.Holds; infer_instance
+/-- `KeptBack`, its thread read off the event. -/
+theorem keptBack_iff (D : E → Prop) (R : I.Clu → Prop) (e : E) : G.KeptBack D R e ↔ ∃ t' ∈ G.thOf e,
+    ¬R (G.clu (G.cta t')) ∧ ((∃ t, G.Prereq t t' ∧ ¬G.Ended D t) ∨ ∃ t, R (G.clu (G.cta t)) ∧ ¬G.Ended D t ∧
+      G.launchOf t ≠ G.launchOf t' ∧ I.host.device (G.launchOf t) = I.host.device (G.launchOf t')) := Iff.rfl
+instance (D : E → Prop) [DecidablePred D] (R : I.Clu → Prop) [DecidablePred R] (e : E) : Decidable (G.KeptBack D R e) :=
+  decidable_of_iff _ (keptBack_iff G D R e).symm
+
+instance decHangD (D : E → Prop) [DecidablePred D] (R : I.Clu → Prop) [DecidablePred R] :
+    Decidable (hangParts G D R).1 := by
   simp only [hangParts, splitLast]; infer_instance
 
 end Progress
@@ -820,14 +886,14 @@ abbrev blockedAmong (D : E → Prop) (H : Exec I {e // D e}) (vc : E → List Va
   (G.grant? b).elim (p.1 ∧ ∃ v ∈ vc b, p.2.1 v) fun g => p.2.2 g (states G es vc g)
 
 /-- `HangAt`'s last conjunct with each value found among candidates `vc`. -/
-abbrev WaitsAmong (D : E → Prop) (H : Exec I {e // D e}) (vc : E → List Val) : Prop :=
-  G.RestrictsTo D H ∧ H.Admitted ∧ ∃ es, ∀ b, G.WaitsAt D b → blockedAmong G D H vc es b
+abbrev WaitsAmong (D : E → Prop) (R : I.Clu → Prop) (H : Exec I {e // D e}) (vc : E → List Val) : Prop :=
+  G.RestrictsTo D H ∧ H.Admitted ∧ ∃ es, ∀ b, G.WaitsAt D b → R (G.cluOf b) → blockedAmong G D H vc es b
 
-theorem waits_of (D : E → Prop) (H : Exec I {e // D e}) (vc : E → List Val) (h : WaitsAmong G D H vc) :
-    (hangParts G D).2 H := by
+theorem waits_of (D : E → Prop) (R : I.Clu → Prop) (H : Exec I {e // D e}) (vc : E → List Val)
+    (h : WaitsAmong G D R H vc) : (hangParts G D R).2 H := by
   obtain ⟨hr, ha, es, hw⟩ := h
-  refine ⟨hr, ha, fun b hb => ?_⟩
-  have test := hw b hb
+  refine ⟨hr, ha, fun b hb hR => ?_⟩
+  have test := hw b hb hR
   unfold blockedAmong at test
   unfold Exec.Blocked
   cases hk : G.grant? b with
@@ -864,10 +930,10 @@ def Verdicts.all (v : Verdicts) : List (String × Option Bool) := v.adm ++ v.fau
 
 /-- **The relations the judgments read, each tabled once** (`tab`, `tabTransGen`), bottom-up, handed to `k`: the one
 set of tables the audit's `judge` and the check (`Tools/Cert.lean`) read. -/
-def withTables {α : Type} {E : Type} [FinEnum E] [FinEnum I.Loc] (G : Exec I E) [DecidableRel G.ro]
+def withTables {α : Type} {E : Type} [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc] (G : Exec I E) [DecidableRel G.ro]
     [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co] [DecidableRel G.sc]
-    (k : [DecidableRel G.Obs] → [DecidableRel G.AtomicWith] → [DecidableRel G.Sync] → [DecidableRel G.BaseEdge] →
-      [DecidableRel G.BasePath] → [DecidableRel G.CarriedBy] → [DecidableRel G.BaseCause] → [DecidableRel G.Cause] →
+    (k : [DecidableRel G.Obs] → [DecidableRel G.AtomicWith] → [DecidableRel G.Sync] → [DecidableRel G.BaseCause] →
+      [Decidable G.BaseAcyclic] → [DecidableRel G.ProxyPreserved] → [DecidableRel G.Cause] →
       [DecidableRel G.Enables] → [DecidableRel G.Before] → [DecidableRel G.BaseOrBefore] → α) : α :=
   let _ := (tabTransGen G.Hop).dec
   let _ := (tabTransGen (RfAt G)).dec
@@ -875,31 +941,29 @@ def withTables {α : Type} {E : Type} [FinEnum E] [FinEnum I.Loc] (G : Exec I E)
   let _ := (tab G.AtomicWith).dec
   let _ := (tab (RelObs G)).dec
   let _ := (tab G.Sync).dec
-  let _ := (tab G.BaseEdge).dec
-  let _ : DecidableRel G.BasePath := (tabTransGen G.BaseEdge).dec
-  let _ := (tab G.CompletedBy).dec
-  let _ := (tab G.Releases).dec
-  let _ := (tab G.RestrictedSync).dec
-  let _ := (tab (TcRel G)).dec
   let _ := (tab (TcRelObs G)).dec
-  let _ := (tab G.TcHop).dec
-  let _ := (tabTransGen G.TcHop).dec
   let _ := (tab G.TcSync).dec
+  let paths := tabPaths G
+  let _ := paths.dec
+  let _ := (tab G.CompletedBy).dec
   let _ := (tab G.Joins).dec
-  let _ := (tab G.CarriedBy).dec
-  let _ := (tab (ExitBase G)).dec
+  let _ := (tab G.AloneBefore).dec
   let _ := (tab G.BaseCause).dec
+  let _ : Decidable G.BaseAcyclic := inferInstance
+  let _ := (tab G.Surfaces).dec
+  let _ := (tab (Up G)).dec
+  let _ := (tab (Fences G)).dec
   let _ := (tab G.ProxyPreserved).dec
   let _ := (tab G.MbarInitSignal).dec
   let _ := (tab G.Cause).dec
   let _ := (tab G.Enables).dec
-  let _ : DecidableRel G.Before := (tabTransGen fun a b => G.Enables a b ∨ G.WaitRf a b).dec
+  let _ : DecidableRel G.Before := (tabTransGen fun a b => G.Enables a b ∨ G.Dep a b).dec
   let _ := (tab G.BaseOrBefore).dec
   k
 
 /-- The model's verdicts on execution `G`, its relations tabled once (`withTables`); `ScPerLoc` only where the
 cliques are at most `cap` (`cliqueBound`), else `none`. -/
-def judge {E : Type} [FinEnum E] [FinEnum I.Loc]
+def judge {E : Type} [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc]
     (G : Exec I E) [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co]
     [DecidableRel G.sc] (cap : Nat) : Verdicts :=
   withTables G
@@ -916,6 +980,7 @@ def judge {E : Type} [FinEnum E] [FinEnum I.Loc]
    ("WF.sc_total", some (decide (concl (@Exec.WF.sc_total I E G)))),
    ("NoThinAir", some (decide G.NoThinAir)),
    ("WaitsSatisfied", some (decide G.WaitsSatisfied)),
+   ("GridsEnded", some (decide G.GridsEnded)),
    ("CohCause", some (decide G.CohCause)),
    ("BaseAcyclic", some (decide G.BaseAcyclic)),
    ("RmwAfterSource", some (decide G.RmwAfterSource)),
@@ -939,17 +1004,32 @@ def failing (v : Verdicts) : List String := (v.all.filter (·.2 == some false)).
 
 /-! ## The execution a candidate is -/
 
-/-- The identities of an audited program of `m` locations: its locations finite (one more, which no event accesses,
-keeps the type inhabited), the others numbered as the checker numbers them. -/
-abbrev AIds (m : Nat) : Ids := { Th := Nat, Rec := Nat, Cta := Nat, Clu := Nat, Loc := Fin (m + 1) }
+/-- The identities of an audited program of `k + 1` threads and `m` locations, its launches `host`'s: its threads
+finite, its locations finite (one more, which no event accesses, keeps the type inhabited), the others numbered as the
+checker numbers them. -/
+abbrev AIds (k m : Nat) (host : HostProgram Nat (Fin (m + 1))) : Ids :=
+  { Th := Fin (k + 1), Rec := Nat, Cta := Nat, Clu := Nat, Loc := Fin (m + 1), host }
 
 def locOf (m l : Nat) : Fin (m + 1) := ⟨min l m, Nat.lt_succ_of_le (Nat.min_le_right l m)⟩
 
-/-- A checker's event on the audited identities. -/
-def evOf {n : Nat} (m : Nat) (f : Nat → Fin n) : Event NatIds Nat → Event (AIds m) (Fin n)
-  | .init l v => .init (locOf m l) v
-  | .own t r k x => .own t r k (x.mapL (locOf m))
-  | .unit i b => .unit (f i) ⟨b.fp.map (locOf m), b.op.mapR f⟩
+/-- The addresses the checker's program names bytes at, each once (`Layout.vias`); none where each byte has one. -/
+def addresses (P : Check.Prog) : List Nat := (P.vias.toList.filterMap id).eraseDups
+
+/-- The last location of the audited program: location `l`, and past the last of those, `l` at each further address. -/
+def lastLoc (P : Check.Prog) : Nat := (P.locs + 1) * max 1 (addresses P).length - 1
+
+/-- The audited program's launches: the checker's, a location at an address being its byte there. -/
+def hostOf (P : Check.Prog) : HostProgram Nat (Fin (lastLoc P + 1)) :=
+  { launch := P.host.launch, device := P.host.device, prereqs := P.host.prereqs,
+    mapped := if (addresses P).isEmpty then none else
+      some fun i => (locOf _ (i.val % (P.locs + 1)), i.val / (P.locs + 1)) }
+
+/-- A checker's event on the audited identities, its bytes named at address number `a` (`hostOf`). -/
+def evOf {n : Nat} (k : Nat) (P : Check.Prog) (f : Nat → Fin n) (a : Nat) :
+    Event NatIds Nat → Event (AIds k (lastLoc P) (hostOf P)) (Fin n)
+  | .init l v => .init (locOf _ l) v
+  | .own t r i x => .own (locOf k t) r i (x.mapL fun l => locOf _ (a * (P.locs + 1) + min l P.locs))
+  | .unit i b => .unit (f i) ⟨b.fp.map fun l => locOf _ (a * (P.locs + 1) + min l P.locs), b.op.mapR f⟩
 
 /-- A realization's reads-from: read `r` returns byte `l` from `w` (`Check.Real.srcs`). -/
 def rfB (P : Check.Prog) (R : Check.Real) (w l r : Nat) : Bool := (Check.Real.srcs P R r).contains (l, w)
@@ -980,17 +1060,18 @@ def Rels.scR (T : Rels) (a b : Nat) : Bool := (T.sc.getD a #[]).getD b false
 /-- Program `P`'s events, with values `val`, as an execution of the model on `Fin n`, with reads-from, coherence and
 Fence-SC order `rf`, `co`, `sc`. -/
 def execOf (P : Check.Prog) (hn : 0 < P.n) (val : Nat → Val) (rf : Nat → Nat → Nat → Bool) (co sc : Nat → Nat → Bool) :
-      Exec (AIds P.locs) (Fin P.n) :=
-  let evs := Array.ofFn fun i : Fin P.n => evOf P.locs (fun j => ⟨j % P.n, Nat.mod_lt _ hn⟩) ((P.ev i.val).withVal (val i.val))
+      Exec (AIds (P.ctas.size - 1) (lastLoc P) (hostOf P)) (Fin P.n) :=
+  let evs := Array.ofFn fun i : Fin P.n => evOf (P.ctas.size - 1) P (fun j => ⟨j % P.n, Nat.mod_lt _ hn⟩)
+    ((P.via i.val).elim 0 (addresses P).idxOf) ((P.ev i.val).withVal (val i.val))
   { ev := fun i => evs[i.val]'(by simp [evs])
     ro := fun a b => a < b
     rf := fun w l r => rf w.val l.val r.val = true
     co := fun a b => co a.val b.val = true
     sc := fun a b => sc a.val b.val = true
-    cta := fun t => P.ctas.getD t 0
+    cta := fun t => P.ctas.getD t.val 0
     clu := P.clu
-    space := fun l => P.space l.val
-    home := fun l => P.owner l.val
+    space := fun l => P.space (l.val % (P.locs + 1))
+    home := fun l => P.owner (l.val % (P.locs + 1))
     answer := P.answer }
 
 section ExecOf
@@ -1004,8 +1085,8 @@ end ExecOf
 /-- The execution of the events `D` of `G` (`Exec.RestrictsTo`): `G`'s events, references kept within `D` where they
 lie there, runs and layout, with reads-from, coherence and Fence-SC order `rf`, `co`, `sc` on numbers `num` gives
 them. -/
-def subExec {m n : Nat} (G : Exec (AIds m) (Fin n)) (D : Fin n → Prop) [DecidablePred D] (num : Fin n → Nat)
-    (rf : Nat → Nat → Nat → Bool) (co sc : Nat → Nat → Bool) : Exec (AIds m) {e // D e} where
+def subExec {k m n : Nat} {h : HostProgram Nat (Fin (m + 1))} (G : Exec (AIds k m h) (Fin n)) (D : Fin n → Prop) [DecidablePred D] (num : Fin n → Nat)
+    (rf : Nat → Nat → Nat → Bool) (co sc : Nat → Nat → Bool) : Exec (AIds k m h) {e // D e} where
   ev x := (G.ev x.1).mapE fun e => if h : D e then ⟨e, h⟩ else x
   ro := G.ro
   rf w l r := rf (num w.1) l.val (num r.1) = true
@@ -1018,7 +1099,7 @@ def subExec {m n : Nat} (G : Exec (AIds m) (Fin n)) (D : Fin n → Prop) [Decida
   answer := G.answer
 
 section SubExec
-variable {m n : Nat} (G : Exec (AIds m) (Fin n)) [DecidableRel G.ro] (D : Fin n → Prop) [DecidablePred D]
+variable {k m n : Nat} {h : HostProgram Nat (Fin (m + 1))} (G : Exec (AIds k m h) (Fin n)) [DecidableRel G.ro] (D : Fin n → Prop) [DecidablePred D]
   (num : Fin n → Nat) (rf : Nat → Nat → Nat → Bool) (co sc : Nat → Nat → Bool)
 instance : DecidableRel (subExec G D num rf co sc).ro := fun a b => inferInstanceAs (Decidable (G.ro a b))
 instance : ∀ w l r, Decidable ((subExec G D num rf co sc).rf w l r) := fun _ _ _ => inferInstanceAs (Decidable (_ = true))
@@ -1055,15 +1136,15 @@ checker's and the candidate. -/
 
 section Driver
 
-variable {E : Type} [FinEnum E] [FinEnum I.Loc] (G : Exec I E) [DecidableRel G.ro]
+variable {E : Type} [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc] (G : Exec I E) [DecidableRel G.ro]
   [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co] [DecidableRel G.sc]
 
 /-- `HangAt`'s last conjunct, each value among candidates (`WaitsAmong`) but its `RestrictsTo` and `Admitted`, which the
 audit decides apart. -/
 instance decWaits (D : E → Prop) [DecidablePred D] (H : Exec I {e // D e}) [DecidableRel H.ro]
     [∀ w l r, Decidable (H.rf w l r)] [DecidableRel H.co] [DecidableRel H.sc]
-    (vc : E → List Val) (es : List E) :
-    Decidable (∀ b, G.WaitsAt D b → blockedAmong G D H vc es b) := by
+    (vc : E → List Val) (es : List E) (R : I.Clu → Prop) [DecidablePred R] :
+    Decidable (∀ b, G.WaitsAt D b → R (G.cluOf b) → blockedAmong G D H vc es b) := by
   simp only [blockedAmong]
   refine @decForallFE E _ _ ?_
   intro b
@@ -1108,7 +1189,7 @@ def auditCand (P : Check.Prog) (hn : 0 < P.n) (S : Check.Prog.Tabs) (runs : List
   let vs := Check.Real.vals P R
   let W : Wit := { R, vs, G := Check.Real.withVals P vs }
   if vs.any (· == .leftover) || P.rng.any (Wit.leftover P W) then none else
-  let F := Wit.facts P W S (Wit.times P W S)
+  let F := Wit.facts P W S (Real.times P R S)
   let T := relsOf P R
   let G := execOf P hn (fun i => vs.getD i (.num 0)) T.rf T.coR T.scR
   let js := judge G cap
@@ -1121,21 +1202,21 @@ def auditCand (P : Check.Prog) (hn : 0 < P.n) (S : Check.Prog.Tabs) (runs : List
   let base := [("NoThinAir", nta, Check.Real.ntaB P R S), ("Admitted" ++ fl, adm, chkAdm),
     ("Admitted (search)" ++ fl, adm, inRuns)]
   let axioms := if nta != some true then [] else
-    [("WaitsSatisfied", m "WaitsSatisfied", Wit.needOk P W),
+    [("WaitsSatisfied ∧ GridsEnded", andO [m "WaitsSatisfied", m "GridsEnded"], Wit.needOk P W),
      ("WF.rf_wf ∧ WF.rf_total ∧ CohCause", andO [m "WF.rf_wf", m "WF.rf_total", m "CohCause"],
        Wit.axCohCause P W F),
-     ("BaseAcyclic", m "BaseAcyclic", Wit.axOrder P F),
+     ("BaseAcyclic", m "BaseAcyclic", Wit.axOrder F),
      ("RmwAfterSource ∧ ScPerLoc", andO [m "RmwAfterSource", m "ScPerLoc"],
        Wit.axAtomicity P W && Wit.axSingleCopy P W && Wit.axScPerLoc P W S)]
   let faults := if !(adm == some true && chkAdm) then [] else
-    [("Race", m "Race", Wit.race P F), ("OutsideLifetime", m "OutsideLifetime", Wit.lifetime P F),
+    [("Race", m "Race", Wit.race P W F), ("OutsideLifetime", m "OutsideLifetime", Wit.lifetime P F),
      ("ReadsLeftover", m "ReadsLeftover", P.rng.any (Wit.leftover P W)), ("UnwaitedPhase", m "UnwaitedPhase", Wit.window P W F),
      ("Invalid", m "Invalid", Wit.invalid P W), ("NcWritten", m "NcWritten", Wit.ncWritten P),
      ("Leak", m "Leak", Wit.leak P W), ("RetryCancel", m "RetryCancel", Wit.retryCancel P W F)] ++
     outs.map fun o => match o with
       | .rd i v => (s!"read {i} = {v}", (if h : i < P.n then some (decide (G.rv ⟨i, h⟩ = .num v)) else none),
           P.holds W F o)
-      | .fin ls v => (s!"final {ls} = {v}", some (finalHolds G (ls.map (locOf P.locs)) (.num v)), P.holds W F o)
+      | .fin ls v => (s!"final {ls} = {v}", some (finalHolds G (ls.map (locOf (lastLoc P))) (.num v)), P.holds W F o)
   some (compare (base ++ axioms ++ faults))
 
 /-- The first `k` elements of `List.sections ls`, in its order (`sectionsUpTo_eq`), without building the rest: each
@@ -1189,9 +1270,10 @@ def auditStall (P : Check.Prog) (hn : 0 < P.n) (cap : Nat) (D : List Bool) (wait
   let D' : Fin P.n → Prop := fun e => D.getD e.val true = true
   let T := relsOf Q W.R
   let H := subExec G D' (fun e => keep.idxOf e.val) T.rf T.coR T.scR
-  let tWaitsFor := tab G.Enables
-  let _ : DecidableRel G.Enables := tWaitsFor.dec
-  let hd := decide (hangParts G D').1
+  let out := (waits.filter (·.2 == P.n)).map (P.cluTh ·.1)
+  let R : Nat → Prop := (· ∉ out)
+  let _ : DecidablePred R := fun c => inferInstanceAs (Decidable (c ∉ out))
+  let hd := decide (hangParts G D' R).1
   let perf := decide (G.RestrictsTo D' H)
   let jsH := judge H cap
   let admH := admittedOf jsH
@@ -1200,7 +1282,7 @@ def auditStall (P : Check.Prog) (hn : 0 < P.n) (cap : Nat) (D : List Bool) (wait
     let src := (P.fp b.val).filterMap fun l => ((W.R.co.getD l []).getLast?).map (l, ·)
     let v := Check.Real.assembleOf Q src (Wit.wval W)
     (if v == .leftover then .num 0 else v) :: vals
-  let wt := decide (∀ b, G.WaitsAt D' b → blockedAmong G D' H vc (FinEnum.toList _) b)
+  let wt := decide (∀ b, G.WaitsAt D' b → R (G.cluOf b) → blockedAmong G D' H vc (FinEnum.toList _) b)
   some (compare [(s!"HangAt's body (stuckIn; the events done's Admitted false: {failing jsH})",
       andO [some hd, some perf, admH, some wt], P.stuckIn Q W waits)],
     hd && perf && admH == some true && !wt)
@@ -1321,8 +1403,7 @@ Where the checker's Boolean reads the model's accessors on its own execution `P.
 relation on `P.G`, for a program whose execution's events are its layout's and whose record order is the order of
 numbers (`Layout.prog`'s, `prog_ev`, `prog_ro`). The rest, closest first: reads-from (`Check.Real.rfB`, the bridge
 from a realization to an execution, `execOf`), then observation's hops, the release and acquire sides, the
-synchronization table (`swPairs`), the base-causality edges (`Facts.Bs`, `restrictedHop`) and the closures over them
-(`causeTabs`), then each axiom and fault (`Wit.ax*`), and last `stuckIn` against `HangAt`'s body, which needs the
+synchronization pairs (`swPairs`, `tcPairs`) and the closures over them (`causeTabs`), then each axiom and fault (`Wit.ax*`), and last `stuckIn` against `HangAt`'s body, which needs the
 leftover family stated on the model's side first. -/
 
 section Iff
@@ -1331,8 +1412,8 @@ variable (P : Check.Prog)
 theorem prog_ev (D : Layout) : D.prog.G.ev = D.prog.ev := rfl
 theorem prog_ro (D : Layout) (r r' : Nat) : D.prog.G.ro r r' ↔ r < r' := Iff.rfl
 
-theorem issB_iff (i a : Nat) : P.issB i a = true ↔ P.G.IssueEdge i a := by
-  simp [Prog.issB, Exec.IssueEdge]
+theorem issB_iff (i a : Nat) : P.issB i a = true ↔ P.G.issueOf a = some i ∧ P.G.obj a = false := by
+  simp [Prog.issB, and_comm]
 
 theorem sameFp_iff (a b : Nat) : P.sameFp a b = true ↔ P.G.SameFp a b := by
   simp only [Prog.sameFp, Prog.inFp, Prog.fp, Bool.and_eq_true, List.all_eq_true, List.contains_iff_mem,
@@ -1356,19 +1437,28 @@ theorem po_iff (hG : P.G.ev = P.ev) (hro : ∀ r r', P.G.ro r r' ↔ r < r') (i 
 
 theorem poTc_iff (hG : P.G.ev = P.ev) (hro : ∀ r r', P.G.ro r r' ↔ r < r') (u v : Nat) :
     P.poTc u v = true ↔ P.G.CausalPo u v := by
-  simp [Prog.poTc, Exec.CausalPo, po_iff P hG hro, or_assoc]
+  simp [Prog.poTc, Exec.CausalPo, po_iff P hG hro, and_assoc, or_assoc]
 
 theorem reads_iff (i : Nat) : P.reads i = true ↔ P.G.Reads i := Iff.rfl
 
 theorem writes_iff (i : Nat) : P.writes i = true ↔ P.G.Writes i := decide_eq_true_iff
 
-theorem ms_iff (hG : P.G.ev = P.ev) (a b : Nat) : P.ms a b = true ↔ P.G.MorallyStrong a b := by
-  simp only [Prog.ms, Exec.MorallyStrong, Bool.and_eq_true, Bool.or_eq_true, ← sameTh_iff P hG, decide_eq_true_eq,
+/-- The checker's scopes are the model's, in a program of one launch (whose `P.G` is). -/
+theorem inScope_iff (hh : P.host = {}) (a b : Nat) : P.inScope a b = true ↔ P.G.ScopeIncludes a b := by
+  unfold Prog.inScope
+  split
+  · next h => simp [hh, Exec.ScopeIncludes, beq_iff_eq.1 h, Exec.deviceOf, Exec.launchAt]
+  · simp
+
+theorem ms_iff (hG : P.G.ev = P.ev) (hh : P.host = {}) (hv : P.vias = #[]) (a b : Nat) :
+    P.ms a b = true ↔ P.G.MorallyStrong a b := by
+  have hA : ∀ e, P.G.address e = none := fun e => by unfold Exec.address; split <;> rfl
+  simp only [Prog.ms, Prog.via, hv, inScope_iff P hh, hA,  Exec.MorallyStrong, Bool.and_eq_true, Bool.or_eq_true, ← sameTh_iff P hG, decide_eq_true_eq,
     ← sameFp_iff, Prog.mem, ← reads_iff, ← writes_iff, Exec.IsMemOp, Prog.proxy, beq_iff_eq, Bool.not_eq_true']
   cases P.reads a <;> cases P.writes a <;> cases P.reads b <;> cases P.writes b <;> simp [and_assoc]
 
-theorem atomicWith_iff (hG : P.G.ev = P.ev) (a b : Nat) : P.atomicWith a b = true ↔ P.G.AtomicWith a b := by
-  simp [Prog.atomicWith, Exec.AtomicWith, ms_iff P hG, sameFp_iff, and_assoc]
+theorem atomicWith_iff (hG : P.G.ev = P.ev) (hh : P.host = {}) (hv : P.vias = #[]) (a b : Nat) : P.atomicWith a b = true ↔ P.G.AtomicWith a b := by
+  simp [Prog.atomicWith, Exec.AtomicWith, ms_iff P hG hh hv, sameFp_iff, and_assoc]
 
 end Iff
 

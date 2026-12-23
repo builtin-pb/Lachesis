@@ -83,13 +83,13 @@ theorem tensor_bits {base rows nh nb : Nat} {s : Nat × Nat × Nat} (hb : base <
     (hh : nh < 2 ^ 32) (hn : nb < 2 ^ 32) (hs : s.1 < 2 ^ 64 ∧ s.2.1 < 2 ^ 64 ∧ s.2.2 < 2 ^ 64) :
     ∃ y < 2 ^ 1024, mapOfBits y = some (tensor base rows nh nb 128 s) := by
   have h0 : mapOfBits (mapBits (tensor 0 0 0 0 128)) = some (tensor 0 0 0 0 128) := by decide +kernel
-  obtain ⟨_, -, h1⟩ := mapOfBits_set (f := .address) (v := base) h0
-  obtain ⟨_, -, h2⟩ := mapOfBits_set (f := .dim 1) (v := rows) h1
-  obtain ⟨_, -, h3⟩ := mapOfBits_set (f := .dim 2) (v := nh) h2
-  obtain ⟨_, -, h4⟩ := mapOfBits_set (f := .dim 3) (v := nb) h3
-  obtain ⟨_, -, h5⟩ := mapOfBits_set (f := .stride 0) (v := s.1) h4
-  obtain ⟨_, -, h6⟩ := mapOfBits_set (f := .stride 1) (v := s.2.1) h5
-  obtain ⟨y, hy, h7⟩ := mapOfBits_set (f := .stride 2) (v := s.2.2) h6
+  obtain ⟨_, -, h1⟩ := mapOfBits_set (f := .address) (v := base) h0 rfl
+  obtain ⟨_, -, h2⟩ := mapOfBits_set (f := .dim 1) (v := rows) h1 (ite_eq_left (Nat.one_dvd _))
+  obtain ⟨_, -, h3⟩ := mapOfBits_set (f := .dim 2) (v := nh) h2 (ite_eq_left (Nat.one_dvd _))
+  obtain ⟨_, -, h4⟩ := mapOfBits_set (f := .dim 3) (v := nb) h3 (ite_eq_left (Nat.one_dvd _))
+  obtain ⟨_, -, h5⟩ := mapOfBits_set (f := .stride 0) (v := s.1) h4 rfl
+  obtain ⟨_, -, h6⟩ := mapOfBits_set (f := .stride 1) (v := s.2.1) h5 rfl
+  obtain ⟨y, hy, h7⟩ := mapOfBits_set (f := .stride 2) (v := s.2.2) h6 rfl
   refine ⟨y, hy, h7.trans ?_⟩
   simp [Tmap.set, tensor]
   omega
@@ -217,11 +217,11 @@ theorem dense_layout {r h b : Nat} (hr : 0 < r) (hh : 0 < h) (hb : 0 < b)
     have := Nat.le_mul_of_pos_right (256*r) hh
     have hrh := Nat.le_mul_of_pos_left (256*h) hr
     rw [← Nat.mul_assoc, Nat.mul_comm r 256] at hrh
-    rcases hs with rfl|rfl <;> refine ⟨rfl,?_,?_,List.Pairwise.filter _ ?_,rfl⟩
+    rcases hs with rfl|rfl <;> refine ⟨rfl,?_,?_,List.Pairwise.filter _ ?_,by simp [tensor]⟩
     all_goals first
-      | solve | simp [tensor,hr,hh]
-      | solve | simp [tensor,Nat.mul_assoc,Nat.mul_mod]
-      | simp [tensor,Nat.mul_comm r 256,Nat.mul_comm h 256,Nat.mul_comm h (256*r),
+      | solve | simp [tensor,Tmap.align,hr,hh]
+      | solve | simp [tensor,Tmap.align,Nat.mul_assoc,Nat.mul_mod]
+      | simp [tensor,Tmap.align,Nat.mul_comm r 256,Nat.mul_comm h 256,Nat.mul_comm h (256*r),
           show r*(256*h) = 256*r*h by ring]; omega
   · obtain ⟨r,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
     obtain ⟨h,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hh.ne'
@@ -425,10 +425,8 @@ theorem admits_at {grid : Nat × Nat × Nat} {args : List Nat} {layout : List (N
     rwa [hb, Nat.add_sub_cancel_left, Nat.sub_self, Nat.mul_zero, bits, Nat.pow_zero, Nat.div_one, Nat.pow_mul,
       Nat.mod_mod]
   · rw [he.1,he.2]
-    refine ⟨?_,rfl⟩
-    have pos : PTX.vol grid ≠ 0 := by simp [PTX.vol,size.1.ne',size.2.2.1.ne',size.2.2.2.2.1.ne']
-    simp [-PTX.vol, launch, PTX.checkLaunchDirectives, PTX.checkEntryDirectives, pos, Nat.mod_one, List.forIn_cons]
-    rfl
+    refine ⟨?_, Nat.succ_pos _, ⟨one_dvd _, one_dvd _, one_dvd _⟩, Nat.le_add_left 1 31, nofun, by simp [PTX.EntryDir.Meets, launch]⟩
+    exact Nat.mul_pos (Nat.mul_pos size.1 size.2.2.1) size.2.2.2.2.1
 
 theorem admits (hd : decodeKernelText text = .ok d) : (launch x).Admits d := by
   have hp := params_of
@@ -455,7 +453,7 @@ theorem forward {grid : Nat × Nat × Nat} {args : List Nat}
       mapAt {launch x with grid, args} d i = some (x.view i) := hm hi
   have hin (i : Nat) (hi : i ∈ [5,6,7]) := view (i := i) (List.mem_append_left [8] hi)
   have ho := view (i := 8) (by simp)
-  refine ⟨ha,rfl,rfl,le_refl _,?_,?_,?_,hx.rows_fit,?_,?_⟩
+  refine ⟨ha,rfl,rfl,le_refl _,?_,?_,?_,by rw [ho]; simp [Host.view,tensor],hx.rows_fit,?_,?_⟩
   · exact fun i hi => ⟨x.view i,hm hi,rfl,rfl,rfl⟩
   · intro i hi m hm' n hn
     obtain rfl : m = x.view i := Option.some.inj ((Option.mem_def.mp hm').symm.trans (hin i hi))

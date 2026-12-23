@@ -6,8 +6,7 @@ import Proofs.Kit.Round
 
 Both a full execution and a stall's admitted restriction contain memory's
 initial writes. Prior thread events are present up to each object read or issue:
-any missing event would have a pending wait at or before it and the wait
-would enable that effect.
+a stall's events done hold whatever precedes one of them in its thread.
 -/
 
 namespace Lachesis
@@ -45,16 +44,6 @@ theorem ExecutesUpTo.order (hx : P.ExecutesUpTo runs G)
   obtain ⟨_,_,_,_,hro,_⟩ := hx
   exact po_own hro ha hb h
 
-/-- A stall includes every thread event preceding a present effect which
-even a relaxed wait holds. -/
-theorem ExecutesUpTo.done_before (hx : P.ExecutesUpTo runs G)
-    {D : E → Prop} (hh : G.HangAt D) {a b : E} (ha : G.IsThread a) (hp : G.po a b) (hb : D b)
-    (he : G.Effect b) (hw : ¬G.WriteOnly b) : D a := by
-  by_contra hn
-  obtain ⟨q,hq,hqa⟩ := hh.2.2.2.1 a ha hn
-  have hqb : G.po q b := hqa.elim (fun e => e.symm ▸ hp) (fun h => hx.po_trans h hp)
-  exact hq.1 (hh.2.1 q b hb (.inl ⟨.inl hq.2.1,hqb,.inr ⟨he,.inr (.inl hw)⟩⟩))
-
 end Prog
 
 namespace Exec.Protocol
@@ -74,30 +63,14 @@ theorem Prefix.full (hx : P.Executes runs G) : Prefix P runs G :=
 theorem Prefix.stall (hx : P.Executes runs G) {D : E → Prop} (hh : G.HangAt D)
     {H : Exec (ids Th Cta Clu L) {e // D e}} (hp : G.RestrictsTo D H) : Prefix P runs H := by
   classical
-  refine ⟨hx.performs hh.2.1 hp, fun l => ?_, ?_⟩
+  refine ⟨hx.performs (hx.before hh) hp, fun l => ?_, ?_⟩
   · obtain ⟨e,he⟩ := hx.initial l
     exact ⟨⟨e,hh.1 _ ⟨_,_,he⟩⟩,hp.init he⟩
-  intro e t i k x he heff i' k' j' y hpos hm
+  intro e t i k x he _ i' k' j' y hpos hm
   obtain ⟨a,ha⟩ := hx.own_event hm
   have he' := hp.own_iff.mp he
   have hpo := hx.upTo.order ha he' hpos
-  suffices ready : G.Effect e.val ∧ ¬G.WriteOnly e.val by
-    have hD := hx.upTo.done_before hh ⟨_,_,_,_,ha⟩ hpo e.property ready.1 ready.2
-    exact ⟨⟨a,hD⟩,hp.own ha⟩
-  rcases heff with ⟨ho,hr⟩ | ⟨⟨u,hu⟩,hw⟩
-  · refine ⟨.inr (.inl ?_), fun h => h.2 ((hp.agree e).2.1.mp hr)⟩
-    cases x with
-    | acc a =>
-      obtain ⟨fp,op⟩ := a
-      cases op with
-      | read _ u _ => cases u <;> simp [obj,acc?,he',he,Op.mapR,Op.obj] at ho ⊢ <;> assumption
-      | rmw => simpa [obj,acc?,he',he,Op.mapR,Op.obj] using ho
-      | _ => simp [obj,acc?,he,Op.mapR,Op.obj] at ho
-    | _ => simp [obj,acc?,he] at ho
-  · refine ⟨.inr (.inr (.inl ⟨u.val,?_⟩)),fun h => hw ((hp.agree e).2.2.1.mpr h.1)⟩
-    rw [issueOf, ← hp.1 u]
-    cases h : H.ev u <;> simp [issueOf,h,Event.mapE] at hu ⊢
-    exact congrArg Subtype.val hu
+  exact ⟨⟨a,hx.before hh _ _ e.property hpo⟩,hp.own ha⟩
 
 theorem Prefix.earlier (hx : Prefix P runs G) {e t i k x}
     (he : G.ev e = .own t (t,i) k x) (ho : G.obj e) (hr : G.Reads e)

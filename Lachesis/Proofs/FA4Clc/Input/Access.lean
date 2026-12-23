@@ -96,7 +96,7 @@ structure Execution (w : Work ℓ) (f : Profile ℓ runs)
   site : ∀ {t p s}, Routing.Site w f t p s → f.Prior d t p ∧ Routing.named d p.pc s
   load : ∀ {t : Thread ℓ} {n mask dst src cs mb}, t.1 = w.home → n < (runs t).length →
     d.body[((tape t).st n).pc]? =
-      some (mask,.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false) →
+      some (mask,.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false) →
     mask.eval ((ℓ.prog d).env t) ((tape t).st n) = some true →
     ∃ b : Batch w, ∃ u, u < 2 ∧ t.2.val/32 = 14 ∧ f.wins t ∧ f.pos t n = b.load u ∧
       ((tape t).st n).val ((ℓ.prog d).env t) dst = some (1024+b.base+16384*u)

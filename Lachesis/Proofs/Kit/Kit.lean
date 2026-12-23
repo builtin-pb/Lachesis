@@ -89,6 +89,12 @@ theorem KDecoded.dirs_of {text : String} {dirs : List PTX.EntryDir} {d : KDecode
   rw [hd] at h
   exact Option.some.inj h
 
+theorem KDecoded.unfused_of {text : String} {d : KDecoded}
+    (h : (decodeKernelText text).toOption.map (·.warned.unfused) = some 0)
+    (hd : decodeKernelText text = .ok d) : d.warned.unfused = 0 := by
+  rw [hd] at h
+  exact Option.some.inj h
+
 /-- A declared variable of a kernel's decode not `.shared` is a parameter. -/
 theorem KDecoded.Is.param_of {d : KDecoded} {c sr ps} (h : d.Is c sr ps) {v : Var} (hv : v ∈ d.V.vars)
     (hs : v.space ≠ .shared) : v ∈ ps ∧ v.space = .param := by
@@ -321,8 +327,7 @@ theorem KLaunch.line_th {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs :
 /-- A 1-D launch the contract admits: its shape. -/
 theorem KLaunch.line_shape {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs : List Alloc}
     (h : (line G B D args allocs).Admits d) : 0 < G ∧ G < 2 ^ 31 ∧ 0 < B ∧ B ≤ 1024 := by
-  obtain ⟨⟨hg, -⟩, ⟨hb, -⟩, -, -, -, -, -, -, -, hc, -⟩ := h
-  obtain ⟨x, y, -⟩ := checkLaunchDirectives_tiles _ _ _ hc
+  obtain ⟨⟨hg, -⟩, ⟨hb, -⟩, -, -, -, -, -, -, -, x, y, -⟩ := h
   exact ⟨by simpa [line, PTX.vol] using x, hg, by simpa [line, PTX.vol] using y, hb⟩
 
 /-- A thread of a one-CTA 1-D launch is in CTA 0. -/

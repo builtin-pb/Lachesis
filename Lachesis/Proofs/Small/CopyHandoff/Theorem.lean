@@ -77,7 +77,7 @@ theorem claim : KernelClaim text Contract := by
   | ok d =>
     have hD := KDecoded.is_of decoded hd
     have hdirs := KDecoded.dirs_of (by native_decide : (decodeKernelText text).toOption.map (·.dirs) = some []) hd
-    refine ⟨d, hd, ⟨_, 4, 4096, 8192, [⟨4096, 16, fun _ => some 0⟩, ⟨8192, 16, fun _ => none⟩], 0, 1, 0, 0, _, _,
+    refine ⟨d, hd, KDecoded.unfused_of (by native_decide) hd, ⟨_, 4, 4096, 8192, [⟨4096, 16, fun _ => some 0⟩, ⟨8192, 16, fun _ => none⟩], 0, 1, 0, 0, _, _,
       rfl, ?_, rfl, rfl, le_rfl, rfl, fun _ _ => ⟨0, by norm_num, rfl⟩, rfl, rfl, le_rfl, rfl, by decide⟩,
       fun _ ⟨_, _, _, _, _, _, _, _, _, _, h, hℓ, hAi, hsrc, hoi, hsal, hin, hAo, hdst, hoo, hdal, _⟩ => ?_⟩
     · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, KLaunch.single rfl hD.peers ?_⟩ <;>
@@ -85,7 +85,7 @@ theorem claim : KernelClaim text Contract := by
       · rintro p n (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> norm_num
       · rintro (_ | _ | k) (_ | _ | k') <;> simp
       · constructor <;> (intros; omega)
-      · rfl
+      · decide
     · subst h
       have hs := safe hd hℓ hAi hsrc hoi hsal (fun i hi h => by obtain ⟨x, -, hx⟩ := hin i hi; rw [hx] at h; cases h)
         hAo hdst hoo hdal

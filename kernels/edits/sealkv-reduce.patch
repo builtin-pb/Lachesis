@@ -1,0 +1,19 @@
+--- a/sealkv/csrc/k4v4_decode.cu
++++ b/sealkv/csrc/k4v4_decode.cu
+@@ -1391,11 +1391,11 @@
+     const float4 v = __ldg(reinterpret_cast<const float4 *>(
+                                Op + (static_cast<size_t>(slot) * R + g) * HDIM) +
+                            lane);
+-    acc.x = acc.x * sc + wt * v.x;
+-    acc.y = acc.y * sc + wt * v.y;
+-    acc.z = acc.z * sc + wt * v.z;
+-    acc.w = acc.w * sc + wt * v.w;
+-    l = l * sc + wt;
++    acc.x = fmaf(acc.x, sc, wt * v.x);
++    acc.y = fmaf(acc.y, sc, wt * v.y);
++    acc.z = fmaf(acc.z, sc, wt * v.z);
++    acc.w = fmaf(acc.w, sc, wt * v.w);
++    l = fmaf(l, sc, wt);
+     m = mn;
+   }
+   const float inv = l > 0.f ? 1.f / l : 0.f;

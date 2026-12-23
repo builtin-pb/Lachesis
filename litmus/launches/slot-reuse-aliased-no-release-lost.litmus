@@ -1,0 +1,25 @@
+name The same without the owner's release: the clear lands on the new value
+records T1740, PTX S:7106, S:7116-7119
+status HW+ (B300, two GPUs over NVLink)
+expect allowed
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 f;
+decl .global .u32 g;
+alias g f
+launch 0
+thread 0 0
+  st.global.u32 [x], 0;
+  st.relaxed.sys.global.u32 [f], 1;
+launch 1
+thread 1 0
+  LP:
+  ld.relaxed.sys.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  fence.acquire.sys;
+  fence.proxy.alias;
+  st.relaxed.sys.global.u32 [y], 2;
+final x = 0

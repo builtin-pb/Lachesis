@@ -29,24 +29,17 @@ theorem skip_if {α : Type} {p : Prop} [Decidable p] {x y : Except String α} {r
   · exact (hx h).elim
   · exact h
 
-def Source (text : String) (V : Vars) : Prop :=
-  ∃ ver ts rest tops name ps dirs body ds texts decls named users items j layout,
-    lex text = some (.word ".version" :: .word ver :: .word ".target" :: ts) ∧
-    targetsOf ts = .ok rest ∧ topsOf rest = .ok tops ∧ Top.entry name ps dirs body ∈ tops ∧
-    (∀ d ∈ ds, Top.decl d ∈ tops) ∧
-    varsOf (ds ++ ps ++ bodyVars body) = .ok (texts,decls) ∧
-    namedOf texts decls users items = .ok named ∧
-    PTX.buildLayout (decls.drop j ++ decls.take j) named = .ok layout ∧
-    Vars.of (apart texts) layout = .ok V
+/-- A layout of some declarations and the names some instructions use. -/
+def Source (V : Vars) : Prop := ∃ ds named, Vars.of ds named = .ok V
 
 set_option maxHeartbeats 500000 in
 /-- The group check, variables and code all come from the same invocation
 of the reader. -/
 theorem inputs {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok d) :
     (∃ ss, kernelGroup ss = .ok d.paired ∧ needsPeers ss = d.peers) ∧
-    Source text d.V ∧ ∀ P : Instr Reg → Prop,
-      (∀ {E F n vs body nb C fuel top s s' b l n' k v' fr code ys},
-        (readBody E d.V F n vs body nb C fuel top).run s = .ok ((b,l,n',k,v',fr),s') →
+    Source d.V ∧ ∀ P : Instr Reg → Prop,
+      (∀ {E F n body nb C fuel top s s' b l n' k fr code ys},
+        (readBody E d.V F n body nb C fuel top).run s = .ok ((b,l,n',k,fr),s') →
         codeOf [b] = .ok (code,ys) → ∀ p ∈ code, P p.2) →
       ∀ p ∈ d.body, P p.2 := by
   unfold decodeKernelText at hd
@@ -76,36 +69,21 @@ theorem inputs {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok 
   obtain ⟨_,_,hd⟩ := bind_ok.mp hd
   obtain ⟨_,hg,hd⟩ := bind_ok.mp hd
   extract_lets _ _ at hd
-  obtain ⟨⟨⟩,-,hd⟩ := bind_ok.mp hd
-  obtain ⟨_,-,hd⟩ := bind_ok.mp hd
   repeat have hd := skip_if hd (fun e => by cases e)
   obtain ⟨_,_,hd⟩ := bind_ok.mp hd
-  obtain ⟨⟨texts,decls⟩,hvars,hd⟩ := bind_ok.mp hd
-  obtain ⟨named,hnamed,hd⟩ := bind_ok.mp hd
-  obtain ⟨layout,hlayout,hd⟩ := bind_ok.mp hd
+  obtain ⟨named,-,hd⟩ := bind_ok.mp hd
   obtain ⟨V,hV,hd⟩ := bind_ok.mp hd
-  obtain ⟨⟨⟨b,l,n,k,v,f⟩,s⟩,hb,hd⟩ := bind_ok.mp hd
+  obtain ⟨⟨⟨b,l,n,k,f⟩,s⟩,hb,hd⟩ := bind_ok.mp hd
   obtain ⟨⟨code,ys⟩,hc,hd⟩ := bind_ok.mp hd
   obtain rfl := pure_ok.mp hd
-  refine ⟨⟨_,hg,rfl⟩,?_,?_⟩
-  · have hin := List.mem_filterMap.mp ((congrArg (fun xs => (nm,ps,dirs,body) ∈ xs) he).mpr (List.mem_singleton_self _))
-    obtain ⟨top,hm,h⟩ := hin
-    cases top <;> simp only [reduceCtorEq,Option.some.injEq,Prod.mk.injEq,Option.all_none,ite_true] at h
-    obtain ⟨rfl,rfl,rfl,rfl⟩ := h
-    refine ⟨_,_,rest,tops,_,_,_,_,_,texts,decls,named,_,_,_,layout,hts,htargets,htops,hm,?_,hvars,hnamed,hlayout,hV⟩
-    intro d h
-    obtain ⟨top, member, reads⟩ := List.mem_filterMap.mp (List.mem_of_mem_filter h)
-    cases top <;> simp only [reduceCtorEq, Option.some.injEq] at reads
-    cases reads
-    exact member
-  · exact fun P ok => ok hb hc
+  exact ⟨⟨_,hg,rfl⟩,⟨_,_,hV⟩,fun P ok => ok hb hc⟩
 
 /-- Recover the layout input and lift any instruction invariant from
 `codeOf` to the decoded body. -/
 theorem decoded {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok d) :
-    Source text d.V ∧ ∀ P : Instr Reg → Prop,
-      (∀ {E F n vs body nb C fuel top s s' b l n' k v' fr code ys},
-        (readBody E d.V F n vs body nb C fuel top).run s = .ok ((b,l,n',k,v',fr),s') →
+    Source d.V ∧ ∀ P : Instr Reg → Prop,
+      (∀ {E F n body nb C fuel top s s' b l n' k fr code ys},
+        (readBody E d.V F n body nb C fuel top).run s = .ok ((b,l,n',k,fr),s') →
         codeOf [b] = .ok (code,ys) → ∀ p ∈ code, P p.2) →
       ∀ p ∈ d.body, P p.2 :=
   (inputs hd).2

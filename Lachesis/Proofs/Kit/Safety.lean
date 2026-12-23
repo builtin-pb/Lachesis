@@ -15,7 +15,7 @@ namespace Lachesis
 
 namespace Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 /-- All candidate sources of every data byte are data, too late, or overwritten before the read. -/
 def FedAt (G : Exec I E) (l : I.Loc) : Prop :=
@@ -85,7 +85,8 @@ theorem safe_of_waits (n : Nat)
       · exact hn i hi
       · exact he.noRetryCancel hc hr.1 h
     exact ⟨fun t => (ht t).1, ok, fun hdone bad => bad.elim ok (fun bad' => bad'.elim (hcomplete hdone).1 (hcomplete hdone).2)⟩
-  · rintro ⟨runs, hsched, E, G, D, he, hang, hend⟩
+  · rintro ⟨runs, hsched, E, G, D, _, he, hang, hend⟩
+    replace hang := hang.whole
     have hr := Prog.Runs.of_post hsched hend
     obtain ⟨rank, answer⟩ := waits runs hr he D hang fun t hdone => by
       obtain ⟨s, hrun, hx⟩ := hend t

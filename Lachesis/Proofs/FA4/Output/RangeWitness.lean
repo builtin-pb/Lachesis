@@ -120,7 +120,7 @@ set_option maxHeartbeats 3000000 in
 /-- All Q elements are 1/64 and all K elements of the only unmasked key are 1.
 The first operand of the final select is immaterial. -/
 theorem range_witness :
-    let x : Numerics.Key := ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩
+    let x : Numerics.Key := ⟨.tc,f16,f16,f32,16,Env.b300,none,false⟩
     let scores := fun j : Nat => if j = 0 then 0x40000000 else 0xff800000
     let test := AluOp.fsetp ⟨true,false,true,false⟩ f32 false 1
     (f16.ex false 0x2400).fin ∧ (f16.ex false 0x3c00).fin ∧ (f32.ex false 0x7f000000).pos ∧

@@ -1,6 +1,6 @@
 import Tools.Runner
 import Tools.Cert
-import Front.Prog
+import Front.Litmus
 import Proofs.Kit.Flow.Tape
 import Proofs.Kit.Round
 import Proofs.Kit.Step
@@ -63,11 +63,11 @@ thread 1 32
   tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sC], 256;
 "
 
-/-- The checker reaches the complementary stall with a one-program bound.
+/-- The checker reaches the complementary stall with a one-program bound, stopping at the hang.
 The search trims unused cells, so this is a test of the search. The progress
 proofs below use the model directly. -/
-theorem finds_hang : (Runner.verdictOf text 1).toOption.any (fun v => v.1.faults.contains "hang") :=
-  by native_decide
+theorem finds_hang : (Runner.testOf text).toOption.any (fun T =>
+    (Id.run (Runner.searchOf T 400 1 (need := (·.hangs)))).hangs) := by native_decide
 
 def decoded : LitmusRead :=
   (readLitmus text).toOption.get (by native_decide)
@@ -92,6 +92,12 @@ private theorem decode_ok : readLitmus text = .ok decoded := by
   revert h1
   cases readLitmus text <;> simp [Except.toOption]
 
+private theorem passed {α : Type} {p : Prop} [Decidable p] {x y : Except String α} {r : α}
+    (h : (if p then x else y) = .ok r) (hx : x ≠ .ok r) : y = .ok r := by
+  split at h
+  · exact (hx h).elim
+  · exact h
+
 theorem litmus_thread_layout {src : String} {d : LitmusRead} {t : Thr}
     (hd : readLitmus src = .ok d) (ht : t ∈ d.d.threads) :
     t.env.locate = d.V.locateIn d.d.clusters t.cta t.env.tid ∧
@@ -101,17 +107,19 @@ theorem litmus_thread_layout {src : String} {d : LitmusRead} {t : Thr}
     ∀ p, t.env.pair = some p → p = pairOf d.d.clusters t.cta := by
   unfold readLitmus at hd
   simp only [bind, Except.bind, pure, Except.pure] at hd
-  repeat' first | contradiction | split at hd
+  repeat' first | contradiction | split at hd | replace hd := passed hd (by intro h; cases h)
   all_goals
     simp only [Except.ok.injEq] at hd
     subst d
     obtain ⟨⟨⟨c, tid⟩, entry⟩, _, rfl⟩ := List.mem_map.mp ht
-    refine ⟨rfl, rfl, rfl, rfl, ?_⟩
-    intro p hp
-    simp only [threadEnv] at hp
-    split at hp
-    · exact (Option.some.inj hp).symm
-    · cases hp
+    cases entry
+    all_goals
+      refine ⟨rfl, rfl, rfl, rfl, ?_⟩
+      intro p hp
+      simp only [threadEnv, startAfter, reduceIte, Bool.false_eq_true] at hp
+      split at hp
+      · exact (Option.some.inj hp).symm
+      · cases hp
 
 def prog : Prog (Fin 4) Nat Nat Loc Reg where
   env t := (decoded.d.threads[t.val]'(by rw [four_threads]; exact t.isLt)).env
@@ -444,7 +452,7 @@ section History
 
 open Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E} {l : I.Loc} {p a : E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {l : I.Loc} {p a : E}
 
 /-- The value read by a singleton allocator update is the value of its coherence predecessor. -/
 theorem read_predecessor (h : G.Admitted) (hr : G.Reads a) (hw : G.Writes a)
@@ -593,7 +601,7 @@ section ClusterBarrier
 
 open Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E} {l : I.Loc} {q a : E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {l : I.Loc} {q a : E}
 
 /-- Returning from a four-participant cluster barrier observes every release arrival of its round. -/
 theorem cluster_barrier_sync (h : G.Admitted) (hc : G.Counted l) {A : Finset E}
@@ -655,13 +663,13 @@ theorem third_site_cannot_take (s : TState Reg) (mt : Meet) (b : Nat) (u w w' : 
 
 section Progress
 
-variable {I : Ids} {E : Type} {G : Exec I E} {D : E → Prop} {e : E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {D : E → Prop} {e : E}
 
 /-- A cut cannot count just one allocator update of a grant as done. -/
 theorem split_not_hang {peer : E} (done : D e) (waiting : ¬D peer) (grant : (G.grant? e).isSome)
     (same : G.grant? peer = G.grant? e) : ¬G.HangAt D := by
   intro hh
-  exact waiting (hh.2.2.2.2.2.1 peer e done grant (by rw [same]))
+  exact waiting (hh.2.2.2.2.1 peer e done grant (by rw [same]))
 
 /-- A missing allocator state cannot witness a failed room test. -/
 theorem missing_state {peer : E} {g : (I.Th × I.Rec) × Nat} {H : Exec I {x // D x}}
@@ -1037,11 +1045,11 @@ private theorem leader_facts {env : Env Reg Loc} {s s' : TState Reg} {dst : Nat}
     · intro _
       exact ⟨b, v, by simp [syncEvs], hfit⟩
     · intro k j x hx hw
-      have hx' : ((syncEvs env s 256 false mt ++
+      have hx' : ((syncEvs env s (Nat.pair 256 (env.window + dst)) false mt ++
           [.acc ⟨[.alloc 0], .rmw .weak (.alloc b 8) (some (.wait (.room 8))) v⟩] :: M)[k]?).bind (·[j]?) = some x := by
         cases blk <;> simpa [M] using hx
       obtain ⟨hk, hj⟩ := pick (clean_sync hmeet) hrest hx' hw
-      have hlen : (syncEvs env s 256 false mt).length = 2 := rfl
+      have hlen : (syncEvs env s (Nat.pair 256 (env.window + dst)) false mt).length = 2 := rfl
       rcases j with _ | j
       · exact ⟨hk.trans hlen, rfl, b, v, by simpa using hj.symm, hfit⟩
       · simp at hj
@@ -1378,12 +1386,12 @@ def P (left right : TmemState) : Prog (Fin 1) Nat Nat Loc Reg where
 /-- Sending the peer update back to the local allocator violates the launch premise. -/
 theorem same_allocator :
     ¬({ P highHole highHole with env := fun _ =>
-      { lane with pair := some { pairOf K 0 with peer := some } } }).Launch := by
+      { lane with pair := some { pairOf K 0 with peer := some } } } : Prog (Fin 1) Nat Nat Loc Reg).Launch := by
   intro h
   have ne : some (Loc.alloc 0) ≠ some (Loc.alloc 0) := (h 0).2.2.1
   exact ne rfl
 
-def ins : Offers := fun q => if q = 0 then some ⟨0, 32⟩ else none
+def ins : Offers := fun q => if q = 0 then some ⟨0, Nat.pair 32 0⟩ else none
 
 def pick (left : TmemState) : Pick Reg :=
   ⟨request, ((ins, .arrived 0, .arrived 1), .tmem left, 0, .unheld,
@@ -1416,14 +1424,16 @@ theorem common : highHole.fits 0 1 = false ∧ highHole.fits 8 1 = true ∧
 
 /-- Each allocator has only its initial write done. It suffices to check a common base on
 all done writes, whatever coherence order the execution of the cut gives them. -/
-private theorem room_at_eight {I : Ids} {E : Type} {G : Exec I E} {D : E → Prop}
+private theorem room_at_eight {I : Ids} [I.One] {E : Type} {G : Exec I E} {D : E → Prop}
     (g : (I.Th × I.Rec) × Nat)
     (grant : ∀ b, G.WaitsAt D b → G.grant? b = some g)
     (room : ∀ x, (G.grant? x).map Prod.fst = some g.1 → ∀ a l, D a → G.In x l → G.Writes a → G.In a l →
       (match G.wv a with | .tmem s => s.fits 8 g.2 | _ => false) = true) : ¬G.HangAt D := by
-  rintro ⟨-, -, -, waiting, ⟨e, he, hn⟩, -, H, hr, -, blocked⟩
+  intro hh
+  have waiting := hh.held
+  obtain ⟨-, -, -, ⟨e, he, hn⟩, -, H, hr, -, blocked⟩ := hh
   obtain ⟨b, hb, -⟩ := waiting e he hn
-  refine Exec.grant_not_blocked (grant b hb) (show 8 ∈ List.range allocUnits by decide) ?_ (blocked b hb)
+  refine Exec.grant_not_blocked (grant b hb) (show 8 ∈ List.range allocUnits by decide) ?_ (blocked b hb trivial)
   intro x hx a l hm hw hi _
   rw [hr.wv]
   have fit := room x hx a.val l a.property hm ((hr.Writes a).mp hw) ((hr.In a l).mp hi)
@@ -1432,7 +1442,7 @@ private theorem room_at_eight {I : Ids} {E : Type} {G : Exec I E} {D : E → Pro
 /-- The execution the checker tests cannot hang at this cut, for any candidate values.
 The step guesses zero and the two initial writes allow base 8. -/
 theorem common_cut : ¬(w.G (P highHole highHole)).HangAt (Cert.doneIn _ done) :=
-  room_at_eight ((0, (0, 0)), 1) (by native_decide) (by native_decide)
+  @room_at_eight _ ⟨rfl⟩ _ _ _ ((0, (0, 0)), 1) (by native_decide) (by native_decide)
 
 /-- Even with the first CTA full, the checker needs a last value for the second update. -/
 theorem missing :
@@ -1441,7 +1451,8 @@ theorem missing :
 
 /-- The peer's last write is present, but an arrival count cannot answer a request for space. -/
 theorem malformed_peer : ({ P highHole highHole with
-    init := fun (l : Loc) => if l = Loc.alloc 1 then .arrived 0 else (P highHole highHole).init l }).Hangs :=
+    init := fun (l : Loc) => if l = Loc.alloc 1 then .arrived 0 else (P highHole highHole).init l } :
+      Prog (Fin 1) Nat Nat Loc Reg).Hangs :=
   Cert.hangs_of (w := w) (done := done)
     (vals := [(.own 0 0 2 0, .tmem highHole), (.own 0 0 3 0, .arrived 0)]) (by native_decide)
 
@@ -1481,7 +1492,7 @@ private def twice : Prog (Fin 1) Nat Nat Loc Reg := { P lastFree highHole with
   env := fun _ => { lane with pair := none, code := [(none, request), (none, request)] } }
 
 private def repeatGrant : Cert.Witness (Fin 1) Loc Reg where
-  steps _ := [pick lastFree, ⟨request, ((fun q => if q = 0 then some ⟨1, 32⟩ else none,
+  steps _ := [pick lastFree, ⟨request, ((fun q => if q = 0 then some ⟨1, Nat.pair 32 0⟩ else none,
     .arrived 0, .arrived 1), .tmem TmemState.init, 0, .unheld, .arrived 1, .arrived 2,
     .tmem TmemState.init, false)⟩]
   rf := w.rf ++ [(.init (.alloc 0), .alloc 0, .own 0 0 2 0),

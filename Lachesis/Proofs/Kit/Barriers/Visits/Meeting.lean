@@ -237,7 +237,7 @@ theorem count_after (bound : j < (runs t).length)
   · exact (none line mask).elim
   exact lt
 
-theorem rendezvous_wait (unpaired : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
+theorem rendezvous_wait (hw : ℓ.nthreads % 32 = 0)
     (lt : i+1 < (runs t).length)
     (line : d.body[(x.st i).pc]? = some (none,z)) (mask : z.mask.isSome) :
     ∃ k sem v, ownAt runs t i k 0 = some (.acc ⟨[.meet t.1 (t.2.val/32) (x.st i).meets],
@@ -249,7 +249,7 @@ theorem rendezvous_wait (unpaired : d.paired = false) (hw : ℓ.nthreads % 32 = 
   swap
   · exact (Bool.false_ne_true ((x.fault_free lt).symm.trans fault)).elim
   rw [env_meet] at hit
-  obtain ⟨pre,y,ord,mt,post,shape,_⟩ := meet_word unpaired (x.step here) hit (List.mem_singleton_self _)
+  obtain ⟨pre,y,ord,mt,post,shape,_⟩ := meet_word (x.step here) hit (List.mem_singleton_self _)
   refine ⟨pre.length+1,if ord then .strong .acquire .cta else .weak,mt.2.2,?_⟩
   rw [ownAt,here,Option.bind_some,shape,List.append_assoc]
   simp [syncEvs,env_meet,peers (d := d) hw t]

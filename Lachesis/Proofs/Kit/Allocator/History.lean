@@ -9,7 +9,7 @@ it has one causally last write of that exact footprint.
 
 namespace Lachesis.Exec.Admitted
 
-variable {I : Ids} {E : Type} {G : Exec I E} {r x : E} {v : Val}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {r x : E} {v : Val}
 
 /-- All writes except the initial ones and the read itself follow this read. -/
 theorem read_initial (h : G.Admitted)

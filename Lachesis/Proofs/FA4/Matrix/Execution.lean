@@ -89,9 +89,9 @@ theorem fence {m : Marker} {z : Fence} (hf : m = .after ∧ z = .tcAfter ∨ m =
   exact ⟨a,n,⟨n,_,(List.getElem?_eq_some_iff.mp h).1,he,ha⟩,ha⟩
 
 theorem tcWait {w : Bool} (hr : f.reached t p) (hm : marker p.pc = some (.wait w)) :
-    ∃ a n, At f G t p 2 a ∧ G.ev a = .own t (t,n) 2 (.asyncWait (if w then .tcSt else .tcLd)) := by
+    ∃ a n, At f G t p 2 a ∧ G.ev a = .own t (t,n) 2 (.asyncWait (.tc w)) := by
   obtain ⟨n,r,h,he,s,mt,rfl⟩ := H.marked hr hm
-  obtain ⟨a,ha⟩ := H.events.own_of (k := 2) (j := 0) (x := .asyncWait (if w then .tcSt else .tcLd)) h rfl
+  obtain ⟨a,ha⟩ := H.events.own_of (k := 2) (j := 0) (x := .asyncWait (.tc w)) h rfl
   exact ⟨a,n,⟨n,_,(List.getElem?_eq_some_iff.mp h).1,he,ha⟩,ha⟩
 
 theorem commit {a m : Nat} (hl : Label f t p (.commit a m)) (hp : At f G t p 0 e) :

@@ -1,0 +1,23 @@
+name CTA 0 stores the upper half of its try_cancel response and CTA 1 stores 0 to one place, unordered: a race when the response's open bits there are not all zero
+records PTX S:30373-30376, S:7116-7119
+status PTX
+note A try_cancel response is a 16-byte opaque value (S:30373-30376): the bits query_cancel does not read are any value (`Launch.openBits`), so the upper 8 bytes CTA 0 stores may be anything. CTA 1 stores 0 there with nothing ordering the two. They race wherever that half is not 0 (S:7116-7119); D-SAME excuses only the executions where it is 0.
+note The values line gives the search a response with bit 66 set (2^66), whose upper half is 4. Without it the search tries only responses whose upper half is 0 and leaves the program open (`Check.Prog.sameOpen`), where before fix it called it clean.
+expect bad [race]
+grid 2
+cluster 1
+decl .global .align 16 .b8 z[16];
+local .shared .align 16 .b8 resp[16];
+local .shared .align 8 .b64 mbar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [mbar], 1;
+  mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 _, [mbar], 16;
+  clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.b128 [resp], [mbar];
+  W0:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mbar], 0;
+  @!%p1 bra W0;
+  ld.shared.b64 %rd0, [resp+8];
+  st.global.b64 [z], %rd0;
+thread 1 0
+  st.global.u64 [z], 0;
+values 0 1 73786976294838206464

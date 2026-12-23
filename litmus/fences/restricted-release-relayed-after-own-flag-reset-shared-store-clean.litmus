@@ -1,0 +1,30 @@
+name A shared store released by a restricted fence and a relaxed flag; a second warp polls the flag, clears it with a plain store, then hands on through a restricted acquire, a restricted release and a second flag; a third warp acquires that flag and overwrites the stored word: the overwrite follows the store
+records PTX S:27046-27054, S:7325-7341, S:7569-7574
+status PTX, by the reading of a restricted acquire's class at D-RACQ
+note The two restricted fences of the middle warp each carry the first store, an operation of their class (Exec.Carries, Exec.Restricts), so the overwrite is ordered after it. The relaxed poll holds the middle warp's own clear of the flag, which writes the word the poll reads (Exec.Enables), so the poll returns. Wrong readings separated: a restricted fence's synchronization only as a path's first step, under which the two stores race; and a poll that leaves its own word's later clear unheld, under which the program can hang. No record runs it.
+expect forbidden
+program clean
+block 96
+decl .global .u32 f;
+decl .global .u32 g;
+local .shared .u32 x;
+thread 0 0
+  st.shared.u32 [x], 1;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [f], 1;
+thread 0 32
+  L:
+  ld.relaxed.cta.global.u32 %r0, [f];
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra L;
+  st.global.u32 [f], 0;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [g], 1;
+thread 0 64
+  L2:
+  ld.acquire.cta.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L2;
+  st.shared.u32 [x], 2;
+final x = 1

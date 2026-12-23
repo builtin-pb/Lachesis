@@ -2,7 +2,7 @@ import Proofs.Router.Groups
 import Proofs.Router.Network
 
 /-!
-# Selecting eight experts, PCs 348–428
+# Selecting eight experts, PCs 349–429
 
 Each pass removes four winners from the lane queues, storing the
 decoded ID in every lane's private array. The last shift of the
@@ -37,10 +37,10 @@ theorem SavedIds.get {xs : List Nat} (h : SavedIds y j xs) (hi : i < xs.length) 
       exact ih h.2 (by simpa using hi)
 
 private theorem Point.save (h : Point y pc (m+2) (6+(j+i)) δ bs) (off : Int)
-    (hc : instruction pc = (none,.st .weak (.sp .local) 4 (.disp 303 64 off) [.reg r]))
-    (ha : bs.lookup 303 = some (524296+4*j))
+    (hc : instruction pc = (none,.st .weak (.sp .local) 4 (.disp 304 64 off) [.reg r]))
+    (ha : bs.lookup 304 = some (524296+4*j))
     (hv : bs.lookup r = some (Key.index (reduxOf (.max 32 false) 0 (y.u (m+1)))))
-    (hp : pc < 691) (hb : pc+δ ≤ 800) (hi : j+i < 8) (ho : off = 4*(i : Int)-8)
+    (hp : pc < 692) (hb : pc+δ ≤ 800) (hi : j+i < 8) (ho : off = 4*(i : Int)-8)
     (hg : Gathered y.u (y.t.2.val/32) (m+1)) (hm : expertLow (m+1)) :
     Stored y.rs y.rs.length (localWord y.t (j+i)) (selected y.u m) ∧
       Point y (pc+1) (m+2) (6+(j+i)+1) δ bs := by
@@ -50,7 +50,7 @@ private theorem Point.save (h : Point y pc (m+2) (6+(j+i)) δ bs) (off : Int)
     obtain ⟨hl,hr⟩ := hg.experts hm
     rw [he,Key.index,Key.not_index hr]
     omega
-  have had : operand y bs (.disp 303 64 off) = some (524288+4*(j+i)) := by
+  have had : operand y bs (.disp 304 64 off) = some (524288+4*(j+i)) := by
     simp only [operand,TState.val,ha]
     change some (ofInt 64 (↑(524296+4*j : Nat) + off)) = _
     rw [show ((524296+4*j : Nat) : Int) + off = ((524288 + 4*(j+i) : Nat) : Int) by omega,
@@ -63,16 +63,16 @@ private theorem Point.save (h : Point y pc (m+2) (6+(j+i)) δ bs) (off : Int)
   rwa [hw] at hh
 
 private def heads (y : Challenge ℓ d) (flag a b c e z j : Nat) : Regs :=
-  (309,a)::(310,b)::(311,c)::(312,e)::(298,z)::(299,0)::(302,j)::
-  (303,524296+4*j)::(305,(2^32-8+j)%2^32)::(250,8)::routeRegs y flag
+  (310,a)::(311,b)::(312,c)::(313,e)::(299,z)::(300,0)::(303,j)::
+  (304,524296+4*j)::(306,(2^32-8+j)%2^32)::(251,8)::routeRegs y flag
 
 private def batchSteps (u : Nat → Offers) (m : Nat) :=
   [pair u m,pair u (m+2),pair u (m+4),pair u (m+6)]
 
-private theorem beginHeads (h : Point y 348 m (6+j) δ (loopRegs y flag a b c e z prev j))
+private theorem beginHeads (h : Point y 349 m (6+j) δ (loopRegs y flag a b c e z prev j))
     (hj : j = 0 ∨ j = 4) (hd : δ ≤ 91) :
     ∃ a' b' c' e', (if j = 0 then [a,b,c,e] else Key.shift prev z [a,b,c,e]) = [a',b',c',e'] ∧
-      Point y 355 m (6+j) δ (heads y flag a' b' c' e' z j) := by
+      Point y 356 m (6+j) δ (heads y flag a' b' c' e' z j) := by
   router_alu h 3
   have h := h.pin (w := if j = 0 then 0 else AluOp.apply (.setp .eq 64 false) [prev,a]) (by
     change AluOp.apply (.and 1) [AluOp.apply (.setp .ne 32 false) [j,0],
@@ -98,7 +98,7 @@ private theorem moved (win : Nat) (ha : Key.Good 287 a) (hb : Key.Good 287 b)
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 4000000 in
-private theorem batch (h : Point y 355 m (6+j) δ (heads y flag a b c e z j))
+private theorem batch (h : Point y 356 m (6+j) δ (heads y flag a b c e z j))
     (hm : m = 15 ∨ m = 23) (hj : j ≤ 4) (hd : δ ≤ 91) (hw : y.t.2.val / 32 = 0)
     (ha : Key.Good 287 a) (hb : Key.Good 287 b) (hc : Key.Good 287 c)
     (he : Key.Good 287 e) (hz : Key.Good 287 z) :
@@ -110,7 +110,7 @@ private theorem batch (h : Point y 355 m (6+j) δ (heads y flag a b c e z j))
       Stored y.rs y.rs.length (localWord y.t (j+1)) (selected y.u (m+2)) ∧
       Stored y.rs y.rs.length (localWord y.t (j+2)) (selected y.u (m+4)) ∧
       Stored y.rs y.rs.length (localWord y.t (j+3)) (selected y.u (m+6)) ∧
-      Point y 425 (m+8) (6+(j+4)) δ (loopRegs y flag a' b' c' e' z last (j+4)) := by
+      Point y 426 (m+8) (6+(j+4)) δ (loopRegs y flag a' b' c' e' z last (j+4)) := by
   have hr : rounds y.t.2.val = 36 := by simp [rounds,hw]
   have h := h.unpack rfl rfl (by decide) (by omega)
   router_alu h 1
@@ -171,19 +171,19 @@ private theorem batch (h : Point y 355 m (6+j) δ (heads y flag a b c e z j))
 
 /-- All eight selections made by this lane. Every private word
 contains the ID extracted from its own pair of reductions. -/
-theorem experts (h : Point y 348 15 6 12 (loopRegs y flag a b c e z 0 0))
+theorem experts (h : Point y 349 15 6 12 (loopRegs y flag a b c e z 0 0))
     (hw : y.t.2.val / 32 = 0) (ha : Key.Good 287 a) (hb : Key.Good 287 b)
     (hc : Key.Good 287 c) (he : Key.Good 287 e) (hz : Key.Good 287 z) :
     LaneRounds y.env.lane z [a,b,c,e] (expertSteps y.u) ∧
     SavedIds y 0 (Key.indices (expertSteps y.u)) ∧
-    Point y 457 31 14 91 ((250,8)::routeRegs y flag) := by
+    Point y 458 31 14 91 ((251,8)::routeRegs y flag) := by
   obtain ⟨a₀,b₀,c₀,e₀,eq,h⟩ := beginHeads (j := 0) h (.inl rfl) (by decide)
   change [a,b,c,e] = [a₀,b₀,c₀,e₀] at eq
   cases eq
   obtain ⟨a₁,b₁,c₁,e₁,ha₁,hb₁,hc₁,he₁,hr₁,s₀,s₁,s₂,s₃,h⟩ :=
     batch (j := 0) h (.inl rfl) (by decide) (by decide) hw ha hb hc he hz
   router_alu h 1
-  have h := h.branch (q := 348) (ε := 91) rfl rfl (by decide) (by decide) rfl (by decide)
+  have h := h.branch (q := 349) (ε := 91) rfl rfl (by decide) (by decide) rfl (by decide)
   let win := Key.winner (pair y.u 21)
   have h := h.keep (c := loopRegs y flag a₁ b₁ c₁ e₁ z win 4)
     ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩
@@ -196,9 +196,9 @@ theorem experts (h : Point y 348 15 6 12 (loopRegs y flag a b c e z 0 0))
   obtain ⟨_,_,_,_,_,_,_,_,hr₂,s₄,s₅,s₆,s₇,h⟩ :=
     batch (j := 4) h (.inr rfl) (by decide) (by decide) hw ha₂ hb₂ hc₂ he₂ hz
   router_alu h 1
-  have h := h.branch (q := 427) (ε := 91) rfl rfl (by decide) (by decide) rfl (by decide)
+  have h := h.branch (q := 428) (ε := 91) rfl rfl (by decide) (by decide) rfl (by decide)
   router_alu h 1
-  have h := h.branch (q := 457) (ε := 91) rfl rfl (by decide) (by decide) rfl (by decide)
+  have h := h.branch (q := 458) (ε := 91) rfl rfl (by decide) (by decide) rfl (by decide)
   refine ⟨hr₁ (batchSteps y.u 23) ?_,⟨s₀,s₁,s₂,s₃,s₄,s₅,s₆,s₇,trivial⟩,
     h.keep ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩⟩
   rw [heads_eq]

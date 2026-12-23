@@ -292,10 +292,10 @@ nothing blocks (`not_hang`). -/
 theorem Solo.not_hangs
     (hs : ∀ runs, (∀ th, ∃ s, Run ((ℓ.prog d).env th) ((ℓ.prog d).env th).start (runs th) s) → Solo runs t0) :
     ¬(ℓ.prog d).Hangs := by
-  rintro ⟨runs, hsched, E, X, D, ⟨name, -, -, hn, -⟩, hh, hth⟩
+  rintro ⟨runs, hsched, E, X, D, _, ⟨name, -, -, hn, -⟩, hh, hth⟩
   have hR := (Prog.Runs.of_post hsched hth).1
   have hs' := hs runs hR
-  refine not_hang (fun e => ?_) hh
+  refine not_hang (fun e => ?_) hh.whole
   rcases hs'.cases hn e with ⟨l, h⟩ | ⟨t, r, k, h⟩ | ⟨i, fp, a, -, -, h, -, ⟨v, rfl⟩ | ⟨n, rfl⟩⟩ <;>
     simp [Exec.blocks, h, Op.blocks, Exec.acc?]
 

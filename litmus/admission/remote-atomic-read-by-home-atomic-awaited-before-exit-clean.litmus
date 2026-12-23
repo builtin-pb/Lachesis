@@ -1,0 +1,28 @@
+name A peer CTA adds 1 to a word of this CTA's shared memory; a warp here adds 1 to it too, once, and another warp here spins with relaxed loads until it reads 2, then exits
+records PTX S:1666-1669
+status PTX
+note Program clean (PTX): the peer CTA must not have "exited before completing the shared memory operation" (S:1666-1669). The 2 holds the peer's addition, so that addition is complete when the spin ends and before the exit. Where the home's own atomic read the peer's, the addition reaches the exit through a read that does not wait: in the model a value is written before anything reads it (Exec.Dep, in Exec.Before, read by Exec.InLifetime). As exit-after-counting-two-relaxed-remote-atomics-clean, with the home CTA's own atomic as the relay. Wrong reading separated: only a waiting read or an object's step returns after the write it reads, under which the peer's addition falls outside the lifetime. No record runs it.
+expect allowed
+program clean
+grid 2
+block 64
+cluster 2
+local .shared .u32 s;
+thread 0 0
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  mov.u32 %r4, s;
+  mapa.shared::cluster.u32 %r5, %r4, 1;
+  atom.add.relaxed.cluster.shared::cluster.u32 %r6, [%r5], 1;
+thread 1 0
+  st.shared.u32 [s], 0;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  atom.add.relaxed.cluster.shared.u32 %r2, [s], 1;
+thread 1 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  L:
+  ld.relaxed.cluster.shared.u32 %r0, [s];
+  setp.ne.u32 %p0, %r0, 2;
+  @%p0 bra L;

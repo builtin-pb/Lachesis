@@ -117,7 +117,7 @@ theorem Visit.load_word (v : Visit ℓ d t x c base) (hc : Contract ℓ d) (hd :
     simp [pathCode,hlog,hcode]
   simp only [leaf,ite_eq_left hj,Origin.result,hget] at hw
   have he := Origin.gives_source.mp hw
-  simpa [Warp.writesOf,TState.val,← Nat.add_assoc,hreg,eq_comm] using he
+  simpa [Instr.dsts,TState.val,← Nat.add_assoc,hreg,eq_comm] using he
 
 theorem Visit.store_word (v : Visit ℓ d t x c base) (hc : Contract ℓ d) (hd : Parameters d)
     (hi : i < active (count ℓ t.1) c t.2) (hj : j < 3) :

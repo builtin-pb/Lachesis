@@ -1,0 +1,24 @@
+name A bulk store's .read 0 wait, a barrier, then a sibling warp's own proxy fence before its refill of the source: ordered
+records PTX S:20835-20843, S:23095-23100, S:27078-27106; K:te-cast-fp8:1052-1108, K:vllm-cutlass-scaled-mm-fp8-m16:2726-2735, :2362
+status PTX
+note The refilling thread is not the one that waited: the wait reports the copy's read, the barrier carries the order to the sibling, and the sibling's fence.proxy.async.shared::cta covers the read, as a proxy fence composes with other forms of synchronization (S:27094-27096). Without the fence: bulk-store-wait-read-1-named-barrier-sibling-overwrite-not-in-copy. Outcome: the stored copy holds the refill's 2.
+expect forbidden
+program clean
+block 64
+decl .global .align 16 .b8 out[16];
+local .shared .align 16 .b8 s[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [out], [s], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+  barrier.sync 1, 64;
+  cp.async.bulk.wait_group 0;
+thread 0 32
+  barrier.sync 1, 64;
+  fence.proxy.async.shared::cta;
+  mov.u32 %r0, 2;
+  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};
+final out = 2

@@ -27,7 +27,7 @@ theorem OnWord.same (ha : OnWord G c w a) (hb : OnWord G c w a') : G.SameFp a a'
 
 theorem OnWord.moral (ha : OnWord G c w a) (hb : OnWord G c w a') : G.MorallyStrong a a' := by
   exact ⟨.inr ⟨.of_cta (ha.cta.trans hb.cta.symm) ha.strong, .of_cta (hb.cta.trans ha.cta.symm) hb.strong⟩,
-    ha.proxy.trans hb.proxy.symm,fun _ _ => ha.same hb⟩
+    ha.proxy.trans hb.proxy.symm,fun _ _ => ⟨ha.same hb,by simp⟩⟩
 
 theorem OnWord.own (hx : (ℓ.prog d).ExecutesUpTo runs G) {op : Op Empty .thread}
     (he : G.ev a = .own t (t,i) k (.acc ⟨w.fp t.1.val,op⟩)) (hs : op.scope?.isSome) :

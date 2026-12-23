@@ -29,7 +29,7 @@ inductive Duty
 def duty (env : Env R L) (s : TState R) (x : Nat) : Instr R → Duty
   | .bar _ n f => .cta ⟨x % 16,Nat.mod_lt _ (by decide)⟩ (((s.val env n).getD 0) % 2^32) (f != .arrive)
   | .cluWait => .cluster
-  | .alloc .. => .grant ((nUnits x).getD 0)
+  | .alloc .. => .grant ((nUnits x.unpair.1).getD 0)
   | _ => .immediate
 
 def tick : Instr R → Nat
@@ -39,12 +39,12 @@ def tick : Instr R → Nat
 def check (env : Env R L) (x : Nat) (ins : Offers) : Instr R → Bool
   | .bar .. | .alloc .. | .dealloc .. | .relinquish | .tcLd .. | .tcSt .. => ArgOk x ins
   | .ldmatrix _ ds _ => env.matrixOk ds.length ins
-  | .stmatrix _ _ xs => env.matrixOk xs.length ins
+  | .stmatrix _ _ _ xs => env.matrixOk xs.length ins
   | _ => true
 
 def legal (env : Env R L) (s : TState R) (x : Nat) : Instr R → Prop
   | .bar _ n f => ∃ a, s.val env n = some a ∧ (env.barCount (a % 2^32) (f != .arrive)).isSome
-  | .alloc .. => (nUnits x).isSome
+  | .alloc .. => (nUnits x.unpair.1).isSome
   | _ => True
 
 def rows (ys : List (List (Ev L))) := ys.map (·.filterMap ownStep)

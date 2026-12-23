@@ -82,7 +82,7 @@ theorem founded (h : Blocks s d ℓ v finish)
   have atY : G.In y (.bar j entry) := by
     rw [Exec.In,loc.atWord (j := j) (.inr wait)]
     simp [LocalWord.fp,entry.isLt]
-  exact ⟨z,⟨init,l,by rw [Exec.In,home]; exact inWord,inWord⟩,reaches ha fence init (home.trans fp.symm) obj path atY po readY
+  exact ⟨z,⟨init,l,by rw [Exec.In,home]; exact inWord,inWord⟩,reaches ha fence init obj path atY po readY
     (acc.returns D.cert ha wait).choose_spec.plain mem next,strong,proxy,
     cta.trans here.symm⟩
 

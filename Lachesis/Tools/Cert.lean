@@ -114,14 +114,14 @@ structure Witness (Th L R : Type) where
   sc : List (Name Th L × Name Th L)
   locs : List L := []
 
-variable {P : Prog Th Cta Clu L R}
+variable {host : HostProgram Clu L} {P : Prog Th Cta Clu L R host}
 
 /-- A table of each thread's run and end state, by `FinEnum`'s numbering of the threads (`none`: its steps do not
 run). -/
 abbrev RunTab (Th L R : Type) : Type := Array (Option (List (StepOut L) × TState R))
 
 /-- Each thread's run, computed once. -/
-def Witness.tab (P : Prog Th Cta Clu L R) (w : Witness Th L R) : RunTab Th L R :=
+def Witness.tab (P : Prog Th Cta Clu L R host) (w : Witness Th L R) : RunTab Th L R :=
   Array.ofFn fun i : Fin (FinEnum.card Th) =>
     let t := (FinEnum.equiv (α := Th)).symm i; runOf (P.env t) (P.env t).start (w.steps t)
 
@@ -147,12 +147,12 @@ theorem run_runs {w : Witness Th L R} (h : ran (w.tab P) = true) (t : Th) :
 
 section Extend
 
-variable {A B : Type} [DecidableEq A] [DecidableEq B] [Inhabited A] [Inhabited B]
+variable {A B : Type} [DecidableEq A] [DecidableEq B] [Inhabited A] [Inhabited B] {hA : HostProgram Clu A} {hB : HostProgram Clu B}
 
 /-- `G` over every location of `B`: its events and locations sent by `f`, with the initial value (`init`) of each
 location outside `f`'s image added; its layout `space` and `home`. -/
-def _root_.Lachesis.Exec.extend {E : Type} (G : Exec (ids Th Cta Clu A) E) (f : A → B) (init : B → Val)
-    (space : B → Space) (home : B → Cta) : Exec (ids Th Cta Clu B) (E ⊕ {b : B // ∀ a, f a ≠ b}) where
+def _root_.Lachesis.Exec.extend {E : Type} (G : Exec (ids Th Cta Clu A hA) E) (f : A → B) (init : B → Val)
+    (space : B → Space) (home : B → Cta) : Exec (ids Th Cta Clu B hB) (E ⊕ {b : B // ∀ a, f a ≠ b}) where
   ev
     | .inl e => (G.ev e).mapL .inl f
     | .inr b => .init b.1 (init b.1)
@@ -166,14 +166,16 @@ def _root_.Lachesis.Exec.extend {E : Type} (G : Exec (ids Th Cta Clu A) E) (f : 
   home := home
   answer := G.answer
 
-theorem _root_.Lachesis.Exec.extend_ev_inl {E : Type} (G : Exec (ids Th Cta Clu A) E) (f : A → B) (init : B → Val)
-    (space : B → Space) (home : B → Cta) (e : E) : (G.extend f init space home).ev (.inl e) = (G.ev e).mapL .inl f :=
+theorem _root_.Lachesis.Exec.extend_ev_inl {E : Type} (G : Exec (ids Th Cta Clu A hA) E) (f : A → B) (init : B → Val)
+    (space : B → Space) (home : B → Cta) (e : E) : (G.extend (hB := hB) f init space home).ev (.inl e) = (G.ev e).mapL .inl f :=
   rfl
 
-/-- `G.extend` extends `G` (`Exec.Ext`), where `f` is one-to-one and the layout `G`'s on `f`'s image. -/
-theorem _root_.Lachesis.Exec.ext_extend {E : Type} {G : Exec (ids Th Cta Clu A) E} {f : A → B} {init : B → Val}
+/-- `G.extend` extends `G` (`Exec.Ext`), where `f` is one-to-one and the layout and the launches `G`'s on `f`'s image.
+-/
+theorem _root_.Lachesis.Exec.ext_extend {E : Type} {G : Exec (ids Th Cta Clu A hA) E} {f : A → B} {init : B → Val}
     {space : B → Space} {home : B → Cta} (hf : Function.Injective f) (hs : ∀ a, space (f a) = G.space a)
-    (hh : ∀ a, home (f a) = G.home a) : Exec.Ext G (G.extend f init space home) Sum.inl f where
+    (hh : ∀ a, home (f a) = G.home a) (host : HostProgram.Ext hA hB f) :
+    Exec.Ext G (G.extend (hB := hB) f init space home) Sum.inl f where
   g_inj := Sum.inl_injective
   f_inj := hf
   ev _ := rfl
@@ -181,15 +183,22 @@ theorem _root_.Lachesis.Exec.ext_extend {E : Type} {G : Exec (ids Th Cta Clu A) 
     rintro (e | b) hx
     · exact absurd rfl (hx e)
     · refine ⟨b.1, init b.1, rfl, b.2, ?_⟩
+      have hx (x : Ev A) : (x.mapL f).fp = x.fp.map f := by cases x <;> rfl
       rintro (e | b') hy
-      · exfalso
+      · have hm := host.mapped
         simp only [Exec.In, Exec.fp, Exec.extend] at hy
-        rcases he : G.ev e with ⟨l, v⟩ | ⟨t, r, k, x⟩ | ⟨i, a⟩ <;> simp only [he, Event.mapL] at hy
-        · exact b.2 l (List.mem_singleton.1 hy).symm
-        · cases x <;> simp only [Ev.mapL, Ev.fp, List.mem_map, List.mem_singleton, List.not_mem_nil] at hy
-          · obtain ⟨l, -, hl⟩ := hy; exact b.2 l hl
-          · exact b.2 _ hy.symm
-        · obtain ⟨l, -, hl⟩ := List.mem_map.1 hy; exact b.2 l hl
+        revert hm hy
+        cases hA.mapped <;> cases hB.mapped <;> rintro hy ⟨⟩ <;> cases he : G.ev e <;>
+          simp only [he, Event.mapL, hx, List.mem_singleton, List.mem_map] at hy
+        all_goals first
+          | exact (b.2 _ hy.symm).elim
+          | exact hy.elim fun l h => (b.2 l h.2).elim
+          | rename_i r _ _ _ _
+            obtain ⟨_, ⟨l, -, rfl⟩, hl⟩ := hy
+            exact (b.2 _ (by rw [← hl, r])).elim
+          | rename_i r _ _
+            obtain ⟨_, ⟨l, -, rfl⟩, hl⟩ := hy
+            exact (b.2 _ (by rw [← hl, r])).elim
       · simp only [Exec.In, Exec.fp, Exec.extend, List.mem_singleton] at hy
         exact congrArg Sum.inr (Subtype.ext hy.symm)
   rf _ _ _ := Iff.rfl
@@ -201,6 +210,7 @@ theorem _root_.Lachesis.Exec.ext_extend {E : Type} {G : Exec (ids Th Cta Clu A) 
   space := hs
   home := hh
   answer := rfl
+  host := host
 
 end Extend
 
@@ -245,6 +255,21 @@ def Witness.xs (w : Witness Th L R) (runs : Th → List (StepOut L)) : Listed L 
 
 /-- A location as one listed (`default` for one not listed, which `evOk` rules out). -/
 def toLocs (xs : Listed L) (l : L) : Locs xs := if h : l ∈ xs.locs then ⟨l, h⟩ else default
+
+/-- The launches over the locations listed. -/
+def over (host : HostProgram Clu L) (xs : Listed L) : HostProgram Clu (Locs xs) :=
+  { host with mapped := host.mapped.map fun f l => (toLocs xs (f l.1).1, (f l.1).2) }
+
+/-- The byte each listed location names is listed. -/
+def mapsIn (host : HostProgram Clu L) (xs : Listed L) : Prop := ∀ f ∈ host.mapped, ∀ l ∈ xs.locs, (f l).1 ∈ xs.locs
+
+instance (host : HostProgram Clu L) (xs : Listed L) : Decidable (mapsIn host xs) := by unfold mapsIn; infer_instance
+
+theorem over_ext {host : HostProgram Clu L} {xs : Listed L} (h : mapsIn host xs) : HostProgram.Ext (over host xs) host Subtype.val := by
+  refine ⟨rfl, rfl, rfl, ?_⟩
+  unfold mapsIn at h
+  rcases hm : host.mapped with _ | f <;> simp only [over, hm, Option.map_none, Option.map_some]
+  exacts [.none, .some fun l => by simp [toLocs, h f hm l.1 l.2]]
 
 /-- Every position of the runs over the locations `xs` (`Name`): each listed location's initial value, then each
 thread's events, record by record, its own stage by stage, then each unit's. -/
@@ -312,9 +337,9 @@ def named (ps : List (Name Th L)) (w : Witness Th L R) : Bool :=
 /-- **The execution of the runs over the locations `xs`**: its events the positions `ps` (`evAt`'s event there, its
 references renumbered, its locations listed), its runs and layout the program's, its reads-from, coherence and Fence-SC
 order the tables'. -/
-def exec (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L))
-    (h : 0 < ps.length) (T : Tabs L) : Exec (ids Th Cta Clu (Locs xs)) (Ev' ps) :=
-  let evs : Array (Event (ids Th Cta Clu (Locs xs)) (Ev' ps)) := Array.ofFn fun e : Ev' ps =>
+def exec (P : Prog Th Cta Clu L R host) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L))
+    (h : 0 < ps.length) (T : Tabs L) : Exec (ids Th Cta Clu (Locs xs) (over host xs)) (Ev' ps) :=
+  let evs : Array (Event (ids Th Cta Clu (Locs xs) (over host xs)) (Ev' ps)) := Array.ofFn fun e : Ev' ps =>
     ((P.evAt runs ps[e]).getD (.init default (.num 0))).mapL (toEv ps h) (toLocs xs)
   { ev := fun e => evs[e.val]'(by simp [evs])
     ro := fun a b => a.1 = b.1 ∧ a.2 < b.2
@@ -324,7 +349,7 @@ def exec (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L)) (xs : Listed
     cta := P.cta, clu := P.clu, space := fun l => P.space l.val, home := fun l => P.home l.val, answer := P.answer }
 
 section ExecInst
-variable (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L)) (h : 0 < ps.length)
+variable (P : Prog Th Cta Clu L R host) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L)) (h : 0 < ps.length)
   (T : Tabs L)
 instance : DecidableRel (exec P runs xs ps h T).ro := fun a b => inferInstanceAs (Decidable (a.1 = b.1 ∧ a.2 < b.2))
 instance : ∀ w l r, Decidable ((exec P runs xs ps h T).rf w l r) := fun _ _ _ => inferInstanceAs (Decidable (_ = true))
@@ -334,26 +359,26 @@ end ExecInst
 
 /-- Each position's event exists, and its references to events are positions listed (a unit's issue, a copy's
 source) and its locations locations listed. -/
-def evOk (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L))
+def evOk (P : Prog Th Cta Clu L R host) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L))
     (h : 0 < ps.length) : Prop :=
-  ∀ e : Ev' ps, ((P.evAt runs ps[e]).map fun x => (x.mapL (toEv ps h) (toLocs xs)).mapL (fun n => ps[n]) Subtype.val) =
+  ∀ e : Ev' ps, ((P.evAt runs ps[e]).map fun x => (x.mapL (hB := over host xs) (toEv ps h) (toLocs xs)).mapL (fun n => ps[n]) Subtype.val) =
     P.evAt runs ps[e] ∧ (P.evAt runs ps[e]).isSome
 
-instance (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L))
+instance (P : Prog Th Cta Clu L R host) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L))
     (h : 0 < ps.length) : Decidable (evOk P runs xs ps h) := by unfold evOk; infer_instance
 
 /-- **The execution of the runs over every location**: `exec`'s, with the initial value of each location it does not
 list (`Exec.extend`). -/
-abbrev execAll (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L))
+abbrev execAll (P : Prog Th Cta Clu L R host) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L))
     (h : 0 < ps.length) (T : Tabs L) :
-    Exec (ids Th Cta Clu L) (Ev' ps ⊕ {l : L // ∀ a : Locs xs, a.val ≠ l}) :=
+    Exec (ids Th Cta Clu L host) (Ev' ps ⊕ {l : L // ∀ a : Locs xs, a.val ≠ l}) :=
   (exec P runs xs ps h T).extend Subtype.val P.init P.space P.home
 
 /-- `execAll` extends `exec` (`Exec.Ext`), so every judgment the audit decides of `exec` holds of it. -/
-theorem ext_all (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L))
-    (h : 0 < ps.length) (T : Tabs L) :
+theorem ext_all (P : Prog Th Cta Clu L R host) (runs : Th → List (StepOut L)) (xs : Listed L) (ps : List (Name Th L))
+    (h : 0 < ps.length) (T : Tabs L) (hm : mapsIn host xs) :
     Exec.Ext (exec P runs xs ps h T) (execAll P runs xs ps h T) Sum.inl Subtype.val :=
-  Exec.ext_extend Subtype.val_injective (fun _ => rfl) (fun _ => rfl)
+  Exec.ext_extend Subtype.val_injective (fun _ => rfl) (fun _ => rfl) (over_ext hm)
 
 /-- **`execAll` is an execution of the runs** (`Prog.Executes`), where the positions are every position over the
 locations listed, each once, and every event's references and locations are listed. -/
@@ -390,7 +415,7 @@ theorem executes (xs : Listed L) (runs : Th → List (StepOut L)) (h : 0 < (posi
 /-! ## The warp instances, the scheduler and completion, read off the runs -/
 
 /-- The meetings of the runs: each with its thread's lane, location, offer and instance. -/
-def meets (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L)) (ps : List (Name Th L)) :
+def meets (P : Prog Th Cta Clu L R host) (runs : Th → List (StepOut L)) (ps : List (Name Th L)) :
     List (Fin 32 × L × Offer × Offers) :=
   ps.filterMap fun
     | .own t i k j => match ownAt runs t i k j with
@@ -476,25 +501,29 @@ theorem mem_issues {xs : Listed L} {runs : Th → List (StepOut L)} {t : Th} {i 
 
 /-- `Scheduled`, bounded: each issue's response one the launch gives, and a cancelling one cancelling a cluster no other
 issue cancels and whose threads have no records. -/
-def schedB (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L)) (is : List (Th × Nat × Nat × Nat)) : Bool :=
+def schedB (P : Prog Th Cta Clu L R host) (runs : Th → List (StepOut L)) (is : List (Th × Nat × Nat × Nat)) : Bool :=
   is.all fun (t, i, _, r) => (P.answer r).isSome && match P.answer r with
     | some (some c) => is.all (fun (t', i', _, r') => !decide (P.answer r' = some (some c)) || decide (t' = t ∧ i' = i)) &&
-        (FinEnum.toList Th).all fun t' => !decide (P.clu (P.cta t') = c) || (runs t').isEmpty
+        (FinEnum.toList Th).all (fun t' => !decide (P.clu (P.cta t') = c) || (runs t').isEmpty) &&
+        decide (host.launch c = host.launch (P.clu (P.cta t)))
     | _ => true
 
 theorem sched_of {xs : Listed L} {runs : Th → List (StepOut L)} (h : schedB P runs (issues runs (positions xs runs)) = true) :
     P.Scheduled runs := by
   simp only [schedB, List.all_eq_true, Bool.and_eq_true, Prod.forall] at h
-  refine ⟨fun t i j r hr => (h t i j r (mem_issues.2 hr)).1, fun t i c ⟨r, j, hr, hc⟩ => ?_⟩
+  suffices H : ∀ t i c, P.Cancels runs t i c → host.launch c = host.launch (P.clu (P.cta t)) ∧
+      (∀ t' i', P.Cancels runs t' i' c → t' = t ∧ i' = i) ∧ ∀ t', P.clu (P.cta t') = c → runs t' = [] from
+    ⟨fun t i j r hr => (h t i j r (mem_issues.2 hr)).1, fun t i c hc => (H t i c hc).1, fun t i c hc => (H t i c hc).2⟩
+  rintro t i c ⟨r, j, hr, hc⟩
   have h1 := (h t i j r (mem_issues.2 hr)).2
   simp only [hc, Bool.and_eq_true, List.all_eq_true, Prod.forall, Bool.or_eq_true, Bool.not_eq_true',
     decide_eq_false_iff_not, decide_eq_true_eq, FinEnum.mem_toList, true_implies, List.isEmpty_iff] at h1
-  refine ⟨fun t' i' ⟨r', j', hr', hc'⟩ => ?_, fun t' ht' => ?_⟩
-  · exact (h1.1 t' i' j' r' (mem_issues.2 hr')).resolve_left (not_not.2 hc')
-  · exact (h1.2 t').resolve_left (not_not.2 ht')
+  refine ⟨h1.2, fun t' i' ⟨r', j', hr', hc'⟩ => ?_, fun t' ht' => ?_⟩
+  · exact (h1.1.1 t' i' j' r' (mem_issues.2 hr')).resolve_left (not_not.2 hc')
+  · exact (h1.1.2 t').resolve_left (not_not.2 ht')
 
 /-- `Complete`, bounded: each thread's run ends exited, or an issue cancelled its cluster. -/
-def completeB (P : Prog Th Cta Clu L R) (T : RunTab Th L R)
+def completeB (P : Prog Th Cta Clu L R host) (T : RunTab Th L R)
     (is : List (Th × Nat × Nat × Nat)) : Bool :=
   (FinEnum.toList Th).all fun t => ((runIn T t).map fun (_, s) => ((P.env t).code[s.pc]?).isNone ||
     is.any fun (_, _, _, r) => decide (P.answer r = some (some (P.clu (P.cta t))))).getD false
@@ -518,7 +547,7 @@ theorem complete_of {w : Witness Th L R} (hr : ran (w.tab P) = true)
 
 section Verdict
 
-variable {I : Ids} {E : Type} [FinEnum E] [FinEnum I.Loc] [DecidableEq I.Th] [DecidableEq I.Rec] [DecidableEq I.Cta] [DecidableEq I.Clu]
+variable {I : Ids} {E : Type} [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc] [DecidableEq I.Th] [DecidableEq I.Rec] [DecidableEq I.Cta] [DecidableEq I.Clu]
   (G : Exec I E) [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co] [DecidableRel G.sc]
 
 instance [DecidableRel G.Cause] [DecidableRel G.BaseOrBefore] : Decidable G.Wrong := by unfold Exec.Wrong; infer_instance
@@ -556,45 +585,45 @@ theorem positions_pos (xs : Listed L) (runs : Th → List (StepOut L)) : 0 < (po
 
 /-- The witness's execution, the one the check decides: its runs' over the locations listed (`exec`), its relations the
 witness's. -/
-abbrev Witness.G (P : Prog Th Cta Clu L R) (w : Witness Th L R) :
-    Exec (ids Th Cta Clu (Locs (w.xs (runsIn (w.tab P))))) (Ev' (positions (w.xs (runsIn (w.tab P))) (runsIn (w.tab P)))) :=
+abbrev Witness.G (P : Prog Th Cta Clu L R host) (w : Witness Th L R) :
+    Exec (ids Th Cta Clu (Locs (w.xs (runsIn (w.tab P)))) (over host _)) (Ev' (positions (w.xs (runsIn (w.tab P))) (runsIn (w.tab P)))) :=
   let runs := runsIn (w.tab P)
   let xs := w.xs runs
   exec P runs xs (positions xs runs) (positions_pos xs runs) (Tabs.of (positions xs runs) w)
 
 /-- The same over every location (`execAll`), the one the claims are stated of. -/
-abbrev Witness.X (P : Prog Th Cta Clu L R) (w : Witness Th L R) :=
+abbrev Witness.X (P : Prog Th Cta Clu L R host) (w : Witness Th L R) :=
   let runs := runsIn (w.tab P)
   let xs := w.xs runs
   execAll P runs xs (positions xs runs) (positions_pos xs runs) (Tabs.of (positions xs runs) w)
 
-theorem Witness.ext (P : Prog Th Cta Clu L R) (w : Witness Th L R) : Exec.Ext (w.G P) (w.X P) Sum.inl Subtype.val :=
-  ext_all ..
-
-/-- Check every position, the meetings and the schedule, on the records of an ordinary execution
+/-- Check the locations, every position, the meetings and the schedule, on the records of an ordinary execution
 or those issued past a failed step. -/
-def Witness.records (P : Prog Th Cta Clu L R) (w : Witness Th L R) (runs : Th → List (StepOut L)) : Bool :=
+def Witness.records (P : Prog Th Cta Clu L R host) (w : Witness Th L R) (runs : Th → List (StepOut L)) : Bool :=
   let xs := w.xs runs
   let ps := positions xs runs
-  decide ps.Nodup && decide (evOk P runs xs ps (positions_pos xs runs)) && named ps w &&
+  decide (mapsIn host xs) && decide ps.Nodup && decide (evOk P runs xs ps (positions_pos xs runs)) && named ps w &&
     metB (meets P runs ps) && schedB P runs (issues runs ps)
 
 theorem Witness.records_of {w : Witness Th L R} {rs : Th → List (StepOut L)} (h : w.records P rs = true) :
-    P.Met rs ∧ P.Scheduled rs ∧ P.Executes rs
+    mapsIn host (w.xs rs) ∧ P.Met rs ∧ P.Scheduled rs ∧ P.Executes rs
       (execAll P rs (w.xs rs) (positions (w.xs rs) rs) (positions_pos (w.xs rs) rs) (Tabs.of (positions (w.xs rs) rs) w)) := by
   simp only [Witness.records, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨hnd, hev⟩, -⟩, hmet⟩, hsch⟩ := h
-  exact ⟨met_of hmet, sched_of hsch, executes _ _ _ _ hnd hev⟩
+  obtain ⟨⟨⟨⟨⟨hin, hnd⟩, hev⟩, -⟩, hmet⟩, hsch⟩ := h
+  exact ⟨hin, met_of hmet, sched_of hsch, executes _ _ _ _ hnd hev⟩
 
 /-- What every claim checks: each thread's steps run and their records give an execution. -/
-def Witness.base (P : Prog Th Cta Clu L R) (w : Witness Th L R) : Bool :=
+def Witness.base (P : Prog Th Cta Clu L R host) (w : Witness Th L R) : Bool :=
   ran (w.tab P) && w.records P (runsIn (w.tab P))
 
 theorem Witness.base_of {w : Witness Th L R} (h : w.base P = true) :
     ran (w.tab P) = true ∧ P.Runs (runsIn (w.tab P)) ∧ P.Executes (runsIn (w.tab P)) (w.X P) := by
   obtain ⟨hran, hr⟩ := Bool.and_eq_true_iff.mp h
-  obtain ⟨hm, hs, he⟩ := records_of hr
+  obtain ⟨-, hm, hs, he⟩ := records_of hr
   exact ⟨hran, ⟨fun t => (run_runs hran t).elim fun s h => ⟨s, h.2⟩, hm, hs⟩, he⟩
+
+theorem Witness.ext {w : Witness Th L R} (h : w.base P = true) : Exec.Ext (w.G P) (w.X P) Sum.inl Subtype.val :=
+  ext_all (hm := (records_of (Bool.and_eq_true_iff.mp h).2).1) ..
 
 /-! ## No valid step: where `step` fails before it reads its choice, or on an instruction's one choice -/
 
@@ -621,7 +650,9 @@ theorem stuck_of {env : Env R L} {s : TState R} (h : stuckAt env s = true) :
           | obtain ⟨_, ha, _, he, _⟩ := hs
             simp [loadChoice, Instr.step, loadStep, ha, he, Loaded] at hl; done
           | obtain ⟨_, ha, _, hb, _, hm, _, hx, _⟩ := hs
-            simp [loadChoice, Instr.step, ha, hb, hm, hx, Loaded] at hl
+            simp only [Option.guard_eq_some'] at hx
+            simp [loadChoice, Instr.step, ha, hb, hm, Loaded] at hl
+            exact hl (by simpa using hx.1)
     · cases ho : onlyChoice i with
       | none => simp [ho] at hu
       | some u =>
@@ -632,40 +663,23 @@ theorem stuck_of {env : Env R L} {s : TState R} (h : stuckAt env s = true) :
 
 /-! ## Issued effects beyond a failed instruction -/
 
-theorem cited_valid {env : Env R L} {s a b : TState R} {c : Cross R} (h : (a, b) ∈ cited env s c) :
-    ∃ r, a.pc = s.pc ∧ Valid env a r b := by
-  simp only [cited, List.mem_filterMap] at h
-  obtain ⟨x, -, h⟩ := h
-  split at h
-  · rename_i hp
-    obtain ⟨⟨r, b'⟩, hs, he⟩ := Option.map_eq_some_iff.1 h
-    simp only [Prod.mk.injEq] at he
-    obtain ⟨rfl, rfl⟩ := he
-    exact ⟨r, hp, valid_of_stepAt hs⟩
-  · cases h
-
 theorem past_of {env : Env R L} {s u : TState R} {c : Cross R}
     (h : pastAt env s c = some u) : Prog.Past env s u := by
-  unfold pastAt at h
-  split at h
-  · rename_i hc
-    cases h
-    simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.any_eq_true, List.all_eq_true, bne_iff_ne,
-      ne_eq] at hc
-    obtain ⟨⟨ht, hpc⟩, hregs⟩ := hc
-    refine ⟨rfl, ?_, fun d => ?_, fun g hg he => by simp [trapAt, hg, he] at ht⟩
-    · rcases hpc with hpc | ⟨⟨a, b⟩, hm, hb⟩
-      · exact .inl hpc
-      · obtain ⟨r, ha, hv⟩ := cited_valid hm
-        exact .inr ⟨a, r, b, ha, hv, hb.symm⟩
+  simp only [pastAt, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.guard_eq_some', Option.pure_def,
+    Option.some.injEq, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.all_eq_true, List.contains_eq_mem,
+    decide_eq_true_eq, Option.any_eq_true] at h
+  obtain ⟨⟨g, i⟩, hc, -, ⟨⟨⟨hh, hw⟩, hd⟩, hpc⟩, rfl⟩ := h
+  refine ⟨rfl, hpc.imp_right ?_, g, i, hc, fun hi he => by simp [holdsAt, hc, hi, he] at hh, fun d => ?_⟩
+  · rintro ⟨⟨a, p⟩, -, ha, ⟨r, b⟩, hs, hb⟩
+    exact ⟨a, r, b, ha, valid_of_stepAt hs, hb.symm⟩
+  · split
+    · refine hd.imp (· d ‹_›) ?_
+      rintro ⟨⟨ns, p⟩, -, h⟩
+      obtain ⟨⟨r, b⟩, hs⟩ := Option.isSome_iff_exists.1 h
+      exact ⟨_, r, b, fun x n hx => by simp [hx], valid_of_stepAt hs⟩
     · cases hf : c.regs.find? (·.1 == d) with
-      | none => left; simp [hf]
-      | some x =>
-        obtain ⟨⟨a, b⟩, hm, hne⟩ := hregs x (List.mem_of_find?_eq_some hf)
-        have hx : x.1 = d := by simpa using List.find?_some hf
-        obtain ⟨r, ha, hv⟩ := cited_valid hm
-        exact .inr ⟨a, r, b, ha, hv, by rw [← hx]; exact hne⟩
-  · cases h
+      | none => simp [hf]
+      | some x => exact absurd (by simpa [show x.1 = d by simpa using List.find?_some hf] using hw x (List.mem_of_find?_eq_some hf)) ‹_›
 
 private def laterStep (env : Env R L) (s : TState R) : LaterPick R → Option (StepOut L × TState R)
   | .inl p => stepAt env s p
@@ -682,7 +696,7 @@ private theorem later_of {env : Env R L} {s z : TState R} {ps : List (LaterPick 
     obtain ⟨hs, u, hu, rfl, rfl⟩ := hp
     exact .inr ⟨stuck_of hs, rfl, past_of hu⟩
 
-private def tailTab (P : Prog Th Cta Clu L R) (T : RunTab Th L R) (later : Th → List (LaterPick R)) :
+private def tailTab (P : Prog Th Cta Clu L R host) (T : RunTab Th L R) (later : Th → List (LaterPick R)) :
     RunTab Th L R :=
   Array.ofFn fun i : Fin (FinEnum.card Th) => do
     let t := (FinEnum.equiv (α := Th)).symm i
@@ -692,7 +706,7 @@ private def tailTab (P : Prog Th Cta Clu L R) (T : RunTab Th L R) (later : Th �
 
 /-- Replay the ordinary runs, verify the failure and every crossing, then check the execution on all
 issued records. Return the records for the launch's location check. -/
-def Witness.failed (P : Prog Th Cta Clu L R) (w : Witness Th L R) (t : Th) (later : Th → List (LaterPick R)) :
+def Witness.failed (P : Prog Th Cta Clu L R host) (w : Witness Th L R) (t : Th) (later : Th → List (LaterPick R)) :
     Option (Th → List (StepOut L)) :=
   let T := w.tab P
   let U := tailTab P T later
@@ -710,13 +724,13 @@ theorem Witness.failed_of {w : Witness Th L R} {t : Th} {later : Th → List (La
       (∀ u, ∃ a rs, runIn (w.tab P) u = some (pre u, a) ∧ Run (P.env u) (P.env u).start (pre u) a ∧
         issued u = pre u ++ rs ∧ (rs = [] ∨ Prog.NoStep (P.env u) a ∧ Prog.Later (P.env u) a rs)) ∧
       P.Met issued ∧ P.Scheduled issued ∧
-        ∃ (E : Type) (G : Exec (ids Th Cta Clu L) E), P.Executes issued G ∧ G.Admitted := by
+        ∃ (E : Type) (G : Exec (ids Th Cta Clu L host) E), P.Executes issued G ∧ G.Admitted := by
   simp only [Witness.failed, Option.ite_some_none_eq_some, Bool.and_eq_true] at h
   obtain ⟨⟨⟨⟨⟨ht, hf⟩, hu⟩, hr⟩, ha⟩, rfl⟩ := h
-  obtain ⟨hm, hs, he⟩ := Witness.records_of hr
+  obtain ⟨hin, hm, hs, he⟩ := Witness.records_of hr
   obtain ⟨s, hst, run⟩ := run_runs ht t
   rw [hst] at hf
-  refine ⟨⟨t, s, run, stuck_of hf⟩, ?_, hm, hs, _, _, he, (ext_all ..).admitted (admitted_of _ ha)⟩
+  refine ⟨⟨t, s, run, stuck_of hf⟩, ?_, hm, hs, _, _, he, (ext_all (hm := hin) ..).admitted (admitted_of _ ha)⟩
   intro u
   obtain ⟨a, entry, path⟩ := run_runs ht u
   simp only [ran, List.all_eq_true, FinEnum.mem_toList, true_implies] at hu
@@ -766,13 +780,13 @@ end Sub
 abbrev doneIn (ps : List (Name Th L)) (done : List (Name Th L)) (e : Ev' ps) : Prop := ps[e] ∈ done
 
 /-- A done event cancelled cluster `c`: a `try_cancel` issue whose response cancels it (`Prog.Hangs`' last disjunct). -/
-def cancelsB {L' E : Type} [DecidableEq L'] [Inhabited L'] [FinEnum E] (G : Exec (ids Th Cta Clu L') E) (D : E → Prop)
+def cancelsB {L' E : Type} {h : HostProgram Clu L'} [DecidableEq L'] [Inhabited L'] [FinEnum E] (G : Exec (ids Th Cta Clu L' h) E) (D : E → Prop)
     [DecidablePred D] (c : Clu) : Bool :=
   (FinEnum.toList E).any fun e => decide (D e) && match G.ev e with
     | .own _ _ 0 (.issue (.tryCancel r)) => decide (P.answer r = some (some c))
     | _ => false
 
-theorem cancels_of {L' E : Type} [DecidableEq L'] [Inhabited L'] [FinEnum E] {G : Exec (ids Th Cta Clu L') E}
+theorem cancels_of {L' E : Type} {h : HostProgram Clu L'} [DecidableEq L'] [Inhabited L'] [FinEnum E] {G : Exec (ids Th Cta Clu L' h) E}
     {D : E → Prop} [DecidablePred D] {c : Clu} (h : cancelsB (P := P) G D c = true) :
     ∃ e t' q r, D e ∧ G.ev e = .own t' q 0 (.issue (.tryCancel r)) ∧ P.answer r = some (some c) := by
   simp only [cancelsB, List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
@@ -781,39 +795,44 @@ theorem cancels_of {L' E : Type} [DecidableEq L'] [Inhabited L'] [FinEnum E] {G 
   next t' q r he => exact ⟨e, t', q, r, hd, he, of_decide_eq_true hm⟩
   next => cases hm
 
+/-- The devices hold every cluster but those of the threads `out`. -/
+def heldBut (P : Prog Th Cta Clu L R host) (out : List Th) (c : Clu) : Prop := ∀ t ∈ out, P.clu (P.cta t) ≠ c
+instance (P : Prog Th Cta Clu L R host) (out : List Th) : DecidablePred (heldBut P out) := fun c => by
+  unfold heldBut; infer_instance
+
 /-- **A hang**: the base; `HangAt`'s conditions on the events done (`hangParts`); the execution of the done events alone
 (`subOf`) performing them and admitted. A wait lacks an enabler or fails on the values in `vals` (`WaitsAmong`).
 A grant tests its allocator states together. Each thread whose events are all done exited, or a done request
 cancelled its cluster. -/
-def Witness.hangs (P : Prog Th Cta Clu L R) (w : Witness Th L R) (done : List (Name Th L))
-    (vals : List (Name Th L × Val)) : Bool :=
+def Witness.hangs (P : Prog Th Cta Clu L R host) (w : Witness Th L R) (done : List (Name Th L))
+    (vals : List (Name Th L × Val)) (out : List Th := []) : Bool :=
   let runs := runsIn (w.tab P)
   let ps := positions (w.xs runs) runs
   let G := w.G P
   let D := doneIn ps done
+  let R := heldBut P out
   let H := subOf G D
   let vc : Ev' ps → List Val := fun b => (vals.filter (·.1 = ps[b])).map (·.2)
-  let _ := (Audit.tab G.Enables).dec
-  w.base P && decide (hangParts G D).1 && decide (∀ x, (H.ev x).mapE Subtype.val = G.ev x.1) && (verdict H).1 &&
-    decide (∀ b, G.WaitsAt D b → blockedAmong G D H vc (FinEnum.toList _) b) &&
+  w.base P && decide (hangParts G D R).1 && decide (∀ x, (H.ev x).mapE Subtype.val = G.ev x.1) && (verdict H).1 &&
+    decide (∀ b, G.WaitsAt D b → R (G.cluOf b) → blockedAmong G D H vc (FinEnum.toList _) b) &&
     (FinEnum.toList Th).all fun t => !decide (∀ e, G.thOf e = some t → D e) ||
       ((runIn (w.tab P) t).map fun (_, s) => ((P.env t).code[s.pc]?).isNone).getD false ||
       cancelsB (P := P) G D (P.clu (P.cta t))
 
-theorem hangs_of {w : Witness Th L R} {done : List (Name Th L)} {vals : List (Name Th L × Val)}
-    (h : w.hangs P done vals = true) : P.Hangs := by
+theorem hangs_held {w : Witness Th L R} {done : List (Name Th L)} {vals : List (Name Th L × Val)}
+    {out : List Th} (h : w.hangs P done vals out = true) : P.Hangs := by
   simp only [Witness.hangs, Bool.and_eq_true] at h
   obtain ⟨⟨⟨⟨⟨hb, hD⟩, hP⟩, hA⟩, hW⟩, hX⟩ := h
   obtain ⟨hran, hruns, hex⟩ := Witness.base_of hb
-  have hG : (w.G P).HangAt (doneIn _ done) := by
-    have h1 : (hangParts (w.G P) (doneIn _ done)).1 := of_decide' hD
+  have hG : (w.G P).HangAt (doneIn _ done) (heldBut P out) := by
+    have h1 : (hangParts (w.G P) (doneIn _ done) (heldBut P out)).1 := of_decide' hD
     have hperf : (w.G P).RestrictsTo (doneIn _ done) (subOf (w.G P) (doneIn _ done)) :=
       (performs_iff _ _ _ rfl rfl rfl rfl rfl rfl).2 (of_decide' hP)
-    have h2 := waits_of (w.G P) (doneIn _ done) (subOf (w.G P) (doneIn _ done)) _
+    have h2 := waits_of (w.G P) (doneIn _ done) (heldBut P out) (subOf (w.G P) (doneIn _ done)) _
       ⟨hperf, admitted_of _ hA, FinEnum.toList _, of_decide' hW⟩
-    exact hang_of _ _ _ h1 h2
-  refine ⟨_, hruns.2, _, w.X P, Sum.elim (doneIn _ done) fun _ => True, hex,
-    (w.ext P).hangAt (fun _ => Iff.rfl) (fun x hx => ?_) hG, fun t => ?_⟩
+    exact hang_of _ _ _ _ h1 h2
+  refine ⟨_, hruns.2, _, w.X P, Sum.elim (doneIn _ done) fun _ => True, _, hex,
+    (Witness.ext hb).hangAt (fun _ => Iff.rfl) (fun x hx => ?_) hG, fun t => ?_⟩
   · rcases x with e | _
     · exact absurd rfl (hx e)
     · trivial
@@ -822,22 +841,26 @@ theorem hangs_of {w : Witness Th L R} {done : List (Name Th L)} {vals : List (Na
     simp only [List.all_eq_true, FinEnum.mem_toList, true_implies, Bool.or_eq_true, Bool.not_eq_true',
       decide_eq_false_iff_not] at hX
     rcases hX t with (hn | hx) | hc
-    · exact absurd (fun e he => hall (.inl e) (((w.ext P).thOf_g e).trans he)) hn
+    · exact absurd (fun e he => hall (.inl e) (((Witness.ext hb).thOf_g e).trans he)) hn
     · rw [hr] at hx
       exact .inl (by simpa [Exited] using hx)
     · obtain ⟨e, t', q, r, hd, he, ha⟩ := cancels_of hc
-      exact .inr ⟨.inl e, t', q, r, hd, ((w.ext P).ev e).trans (by rw [he]; rfl), ha⟩
+      exact .inr ⟨.inl e, t', q, r, hd, ((Witness.ext hb).ev e).trans (by rw [he]; rfl), ha⟩
+
+/-- `hangs_held` with every cluster held, as of one launch. -/
+theorem hangs_of {w : Witness Th L R} {done : List (Name Th L)} {vals : List (Name Th L × Val)}
+    (h : w.hangs P done vals = true) : P.Hangs := hangs_held h
 
 /-! ## The claims -/
 
 /-- What a bad verdict claims of a witness (`Prog.Safe`'s ways to fail): something wrong in runs stopped anywhere, a
 fault at the end of complete runs, thread `t` left where no step is valid, a hang at the events `done` (each waiting
-event's condition tried on `vals`' values). -/
+event's condition tried on `vals`' values), the clusters of the threads `out` not held. -/
 inductive Claim (Th L : Type)
   | wrong
   | faulty
   | stuck (t : Th)
-  | hang (done : List (Name Th L)) (vals : List (Name Th L × Val))
+  | hang (done : List (Name Th L)) (vals : List (Name Th L × Val)) (out : List Th)
 
 /-- What the check decides of a witness once, for all its claims: its base, its execution's verdict (`verdict`, the
 racing pairs by position) and whether its runs are complete. -/
@@ -846,7 +869,7 @@ structure Judged (Th L : Type) where
   verdict : Bool × Bool × Bool × List String × List (Name Th L × Name Th L)
   complete : Bool
 
-def Witness.judge (P : Prog Th Cta Clu L R) (w : Witness Th L R) : Judged Th L :=
+def Witness.judge (P : Prog Th Cta Clu L R host) (w : Witness Th L R) : Judged Th L :=
   let runs := runsIn (w.tab P)
   let ps := positions (w.xs runs) runs
   let v := verdict (w.G P)
@@ -855,13 +878,13 @@ def Witness.judge (P : Prog Th Cta Clu L R) (w : Witness Th L R) : Judged Th L :
     complete := completeB P (w.tab P) (issues runs ps) }
 
 /-- The check of a bad claim, on the witness's judgment `j` (`Witness.bad`: `w.judge P`'s). -/
-def Judged.bad (j : Judged Th L) (P : Prog Th Cta Clu L R) (w : Witness Th L R) : Claim Th L → Bool
+def Judged.bad (j : Judged Th L) (P : Prog Th Cta Clu L R host) (w : Witness Th L R) : Claim Th L → Bool
   | .wrong => j.base && j.verdict.1 && j.verdict.2.1
   | .faulty => j.base && j.verdict.1 && j.verdict.2.2.1 && j.complete
   | .stuck t => j.base && j.verdict.1 && ((runIn (w.tab P) t).map fun (_, s) => stuckAt (P.env t) s).getD false
-  | .hang done vals => w.hangs P done vals
+  | .hang done vals out => w.hangs P done vals out
 
-def Witness.bad (P : Prog Th Cta Clu L R) (w : Witness Th L R) (c : Claim Th L) : Bool := (w.judge P).bad P w c
+def Witness.bad (P : Prog Th Cta Clu L R host) (w : Witness Th L R) (c : Claim Th L) : Bool := (w.judge P).bad P w c
 
 /-- **A bad claim checked: the program is not safe.** -/
 theorem not_safe (w : Witness Th L R) (c : Claim Th L) (h : w.bad P c = true) : ¬P.Safe := by
@@ -871,13 +894,13 @@ theorem not_safe (w : Witness Th L R) (c : Claim Th L) (h : w.bad P c = true) : 
     simp only [Witness.bad, Judged.bad, Witness.judge, Bool.and_eq_true] at h
     obtain ⟨⟨hb, ha⟩, hw⟩ := h
     obtain ⟨-, hruns, hex⟩ := Witness.base_of hb
-    exact (hn _ hruns _ _ hex ((w.ext P).admitted (admitted_of _ ha))).2.1 ((w.ext P).wrong (wrong_of _ hw))
+    exact (hn _ hruns _ _ hex ((Witness.ext hb).admitted (admitted_of _ ha))).2.1 ((Witness.ext hb).wrong (wrong_of _ hw))
   | faulty =>
     simp only [Witness.bad, Judged.bad, Witness.judge, Bool.and_eq_true] at h
     obtain ⟨⟨⟨hb, ha⟩, hf⟩, hc⟩ := h
     obtain ⟨hran, hruns, hex⟩ := Witness.base_of hb
-    exact (hn _ hruns _ _ hex ((w.ext P).admitted (admitted_of _ ha))).2.2 (complete_of hran hc)
-      ((w.ext P).faulty (faulty_of _ hf))
+    exact (hn _ hruns _ _ hex ((Witness.ext hb).admitted (admitted_of _ ha))).2.2 (complete_of hran hc)
+      ((Witness.ext hb).faulty (faulty_of _ hf))
   | stuck t =>
     simp only [Witness.bad, Judged.bad, Witness.judge, Bool.and_eq_true] at h
     obtain ⟨⟨hb, ha⟩, hs⟩ := h
@@ -887,19 +910,19 @@ theorem not_safe (w : Witness Th L R) (c : Claim Th L) (h : w.bad P c = true) : 
     obtain ⟨hne, hno⟩ := stuck_of (by simpa using hs)
     exact hu ⟨_, ⟨t, s, hRun, hne, hno⟩, _, fun u => (hruns.1 u).elim fun z run =>
       ⟨z, [], run, (List.append_nil _).symm, .inl rfl⟩, hruns.2.1, hruns.2.2, _, w.X P, hex,
-      (w.ext P).admitted (admitted_of _ ha)⟩
-  | hang done vals => exact hh (hangs_of h)
+      (Witness.ext hb).admitted (admitted_of _ ha)⟩
+  | hang done vals out => exact hh (hangs_held h)
 
 /-- The check of an outcome on the witness's judgment `j` (`Witness.outcome`: `w.judge P`'s): the base, complete runs,
 admitted, each answer the event at its position, each final cell's bytes listed and its value. -/
-def Judged.outcome (j : Judged Th L) (P : Prog Th Cta Clu L R) (w : Witness Th L R)
+def Judged.outcome (j : Judged Th L) (P : Prog Th Cta Clu L R host) (w : Witness Th L R)
     (answers : List ((Th × Nat × Nat × Nat) × Ev L)) (bytes : List (List L × Nat)) : Bool :=
   let xs := w.xs (runsIn (w.tab P))
   j.base && j.complete && j.verdict.1 &&
     answers.all (fun ((t, i, k, j), e) => decide (ownAt (runsIn (w.tab P)) t i k j = some e)) &&
     bytes.all fun (ls, v) => ls.all (· ∈ xs.locs) && finalHolds (w.G P) (ls.map (toLocs xs)) (.num v)
 
-def Witness.outcome (P : Prog Th Cta Clu L R) (w : Witness Th L R) (answers : List ((Th × Nat × Nat × Nat) × Ev L))
+def Witness.outcome (P : Prog Th Cta Clu L R host) (w : Witness Th L R) (answers : List ((Th × Nat × Nat × Nat) × Ev L))
     (bytes : List (List L × Nat)) : Bool :=
   (w.judge P).outcome P w answers bytes
 
@@ -912,30 +935,23 @@ theorem map_toLocs {xs : Listed L} {ls : List L} (h : ∀ l ∈ ls, l ∈ xs.loc
 the event at its position, each final cell's bytes returning its value from their coherence-last writes. -/
 theorem admits (w : Witness Th L R) (answers : List ((Th × Nat × Nat × Nat) × Ev L)) (bytes : List (List L × Nat))
     (h : w.outcome P answers bytes = true) :
-    ∃ runs, P.Runs runs ∧ P.Complete runs ∧ ∃ (E : Type) (G : Exec (ids Th Cta Clu L) E), P.Executes runs G ∧
+    ∃ runs, P.Runs runs ∧ P.Complete runs ∧ ∃ (E : Type) (G : Exec (ids Th Cta Clu L host) E), P.Executes runs G ∧
       G.Admitted ∧ (∀ x ∈ answers, ownAt runs x.1.1 x.1.2.1 x.1.2.2.1 x.1.2.2.2 = some x.2) ∧
       ∀ x ∈ bytes, G.Returns (fun w l => l ∈ x.1 ∧ G.Writes w ∧ G.In w l ∧ ∀ w', G.Writes w' → G.In w' l →
         ¬G.co w w') x.1 (.num x.2) := by
   simp only [Witness.outcome, Judged.outcome, Witness.judge, Bool.and_eq_true, List.all_eq_true] at h
   obtain ⟨⟨⟨⟨hb, hc⟩, ha⟩, hans⟩, hbytes⟩ := h
   obtain ⟨hran, hruns, hex⟩ := Witness.base_of hb
-  refine ⟨_, hruns, complete_of hran hc, _, w.X P, hex, (w.ext P).admitted (admitted_of _ ha),
+  refine ⟨_, hruns, complete_of hran hc, _, w.X P, hex, (Witness.ext hb).admitted (admitted_of _ ha),
     fun x hx => of_decide_eq_true (hans x hx), fun x hx => ?_⟩
   obtain ⟨hin, hfin⟩ := hbytes x hx
   have hl := map_toLocs fun l hl => of_decide_eq_true (hin l hl)
-  have := ((w.ext P).returns_last _ _).2 (of_decide' hfin)
+  have := ((Witness.ext hb).returns_last _ _).2 (of_decide' hfin)
   rwa [hl] at this
 
 end Cert
 
 /-! ## A found run's program and witness (`Found.Run`) -/
-
-/-- An environment's locations renamed, its pair `pr`. -/
-def mapEnv {R L L' : Type} (f : L → L') (pr : Option (Pair L')) (e : Env R L) : Env R L' :=
-  { code := e.code, entry := e.entry, initial := e.initial, tid := e.tid, window := e.window, locate := fun w k a => (e.locate w k a).map f,
-    mapa := e.mapa, ctaSize := e.ctaSize, cluSize := e.cluSize, bar := f ∘ e.bar,
-    round := f ∘ e.round, meet := f ∘ e.meet, arch := e.arch, tmap := e.tmap, mapOf := e.mapOf, alloc := e.alloc.map f,
-    wg := e.wg.map f, wgLanes := e.wgLanes, pair := pr }
 
 /-- A found run's threads and locations: the launch's threads; the locations its program keeps (`Found.Run.keep`), by
 their index there, and one more for every other location. -/
@@ -952,8 +968,8 @@ def Found.Run.back (x : Found.Run Front.Reg) (l : RLoc x) : Nat := x.keep.getD l
 cluster's threads run nothing in the run, `Prog.Complete` cancelling them), CTAs and clusters, over the locations the
 run's program keeps, each with the launch's initial value, space (`Launch.space`) and home (the extra one: any; a run
 touching it is refused, `merges`), and the launch's responses. -/
-def Found.Run.prog (d : Front.Decoded) (x : Found.Run Front.Reg) : Prog (RTh x) Nat Nat (RLoc x) Front.Reg :=
-  { env := fun t => mapEnv x.loc (x.La.envs[t].pair.map fun p =>
+def Found.Run.progOn (x : Found.Run Front.Reg) (host : HostProgram Nat (RLoc x)) (d : Front.Decoded) : Prog (RTh x) Nat Nat (RLoc x) Front.Reg host :=
+  { env := fun t => Env.map x.loc (x.La.envs[t].pair.map fun p =>
       -- a peer named back through the locations kept; the extra one (cells the search trims) its own peer
       ⟨fun l => if l.val = x.keep.length then some l else (p.peer (x.back l)).map x.loc, x.loc p.hand⟩)
       { x.La.envs[t] with code := ((d.threads[t.val]?).map (·.env.code)).getD [] }
@@ -963,6 +979,14 @@ def Found.Run.prog (d : Front.Decoded) (x : Found.Run Front.Reg) : Prog (RTh x) 
     space := fun l => ((x.keep[l.val]?).map x.La.space).getD .global
     home := fun l => ((x.keep[l.val]?).map x.La.home).getD 0
     answer := x.La.answer }
+
+/-- The program of a found run of one launch. -/
+def Found.Run.prog (d : Front.Decoded) (x : Found.Run Front.Reg) : Prog (RTh x) Nat Nat (RLoc x) Front.Reg := x.progOn {} d
+
+/-- What the host fixes of a found run's launches, over the locations its program keeps. -/
+def Found.Run.host (x : Found.Run Front.Reg) : HostProgram Nat (RLoc x) := if x.La.several then
+  { x.La.host with mapped := x.La.host.mapped.map fun f l =>
+      if l.val = x.keep.length then (l, 0) else (x.loc (f (x.back l)).1, (f (x.back l)).2) } else {}
 
 /-- A position as the check names it; a thread past the launch's, the extra location's initial value (no run has it). -/
 def Found.Run.name (x : Found.Run Front.Reg) : Name Nat Nat → Name (RTh x) (RLoc x)
@@ -976,6 +1000,7 @@ def Found.Run.witness (x : Found.Run Front.Reg) : Cert.Witness (RTh x) (RLoc x) 
     rf := x.rf.map fun (w, l, r) => (x.name w, ⟨min l x.keep.length, by omega⟩, x.name r)
     co := x.co.map fun (a, b) => (x.name a, x.name b)
     sc := x.sc.map fun (a, b) => (x.name a, x.name b)
-    locs := x.finals.flatMap fun (ls, _) => ls.map x.loc }
+    -- where the host maps a memory twice, an event's bytes may be other locations than its run names
+    locs := (x.finals.flatMap fun (ls, _) => ls.map x.loc) ++ if x.La.several then x.keep.map x.loc else [] }
 
 end Lachesis

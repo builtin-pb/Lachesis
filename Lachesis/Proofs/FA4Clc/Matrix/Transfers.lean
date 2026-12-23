@@ -49,7 +49,7 @@ theorem Trace.execution {C : Warp.Cert} {special : Flow.Line → Bool}
   have whole : ℓ.nthreads % 32 = 0 := by rw [threads]
   have unpaired := (single_of hd).2
   exact ⟨threads,unpaired,(Out.storage_eq hd single smem).1,supports,windows hd,he,ha,live,T,flow,
-    fun home reached same warp => T.publish live hr common ok other unpaired whole he ha
+    fun home reached same warp => T.publish live hr common ok other whole he ha
       home reached same warp⟩
 
 theorem transfers (hd : decodeKernelText text = .ok d)

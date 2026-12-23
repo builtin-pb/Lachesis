@@ -1,0 +1,305 @@
+cal_writer w_ST_RLXST_SYS_0 r_ST_ACQ_SYS_0 ww AA/AA 1 0 checked=104857600 stale=500892 levers=0,3
+cal_reader w_ST_RELST_SYS_0 r_ST_RLX_SYS_0 ww AA/AA 1 0 checked=104857600 stale=99586705 levers=0,3
+cal_flight w_ST_EARLY_SYS_0 r_ST_ACQ_SYS_0 ww AA/AA 1 0 checked=104857600 stale=650202 levers=0,3
+cal_writer w_ST_RLXST_SYS_0 r_ST_ACQ_SYS_0 ww AA/BB 1 0 checked=104857600 stale=498810 levers=0,3
+cal_reader w_ST_RELST_SYS_0 r_ST_RLX_SYS_0 ww AA/BB 1 0 checked=104857600 stale=99663125 levers=0,3
+cal_flight w_ST_EARLY_SYS_0 r_ST_ACQ_SYS_0 ww AA/BB 1 0 checked=104857600 stale=643515 levers=0,3
+q w_ST_RELST_SYS_0 r_ST_ACQ_SYS_0 ww AA/AA 1 0 checked=104857600
+q w_ST_RELST_SYS_1 r_ST_ACQ_SYS_0 ww AA/AA 1 0 checked=104857600
+q w_ST_RELST_SYS_0 r_ST_ACQ_SYS_1 ww AA/AA 1 0 checked=104857600
+q w_ST_RELST_SYS_1 r_ST_ACQ_SYS_1 ww AA/AA 1 0 checked=104857600
+q w_ST_RELST_SYS_0 r_ST_ACQ_SYS_0 ww AA/BA 1 0 checked=104857600
+q w_ST_RELST_SYS_1 r_ST_ACQ_SYS_0 ww AA/BA 1 0 checked=104857600
+q w_ST_RELST_SYS_0 r_ST_ACQ_SYS_1 ww AA/BA 1 0 checked=104857600
+q w_ST_RELST_SYS_1 r_ST_ACQ_SYS_1 ww AA/BA 1 0 checked=104857600
+q w_ST_RELST_SYS_0 r_ST_ACQ_SYS_0 ww AA/AB 1 0 checked=104857600
+q w_ST_RELST_SYS_1 r_ST_ACQ_SYS_0 ww AA/AB 1 0 checked=104857600
+q w_ST_RELST_SYS_0 r_ST_ACQ_SYS_1 ww AA/AB 1 0 checked=104857600
+q w_ST_RELST_SYS_1 r_ST_ACQ_SYS_1 ww AA/AB 1 0 checked=104857600
+q w_ST_RELST_SYS_0 r_ST_ACQ_SYS_0 ww AA/BB 1 0 checked=104857600
+q w_ST_RELST_SYS_1 r_ST_ACQ_SYS_0 ww AA/BB 1 0 checked=104857600
+q w_ST_RELST_SYS_0 r_ST_ACQ_SYS_1 ww AA/BB 1 0 checked=104857600
+q w_ST_RELST_SYS_1 r_ST_ACQ_SYS_1 ww AA/BB 1 0 checked=104857600
+q_cold w_ST_RELST_SYS_0 r_ST_ACQ_SYS_0 ww AA/BB 0 0 checked=104857600
+cal_writer w_ST_RLXST_SYS_0 r_ST_ACQF_SYS_0 ww AA/AA 1 0 checked=104857600 stale=509618 levers=0,3
+cal_reader w_ST_RELF_SYS_0 r_ST_RLX_SYS_0 ww AA/AA 1 0 checked=104857600 stale=99586168 levers=0,3
+cal_flight w_ST_EARLY_SYS_0 r_ST_ACQF_SYS_0 ww AA/AA 1 0 checked=104857600 stale=667041 levers=0,3
+cal_writer w_ST_RLXST_SYS_0 r_ST_ACQF_SYS_0 ww AA/BB 1 0 checked=104857600 stale=511090 levers=0,3
+cal_reader w_ST_RELF_SYS_0 r_ST_RLX_SYS_0 ww AA/BB 1 0 checked=104857600 stale=99662909 levers=0,3
+cal_flight w_ST_EARLY_SYS_0 r_ST_ACQF_SYS_0 ww AA/BB 1 0 checked=104857600 stale=666878 levers=0,3
+q w_ST_RELF_SYS_0 r_ST_ACQF_SYS_0 ww AA/AA 1 0 checked=104857600
+q w_ST_RELF_SYS_1 r_ST_ACQF_SYS_0 ww AA/AA 1 0 checked=104857600
+q w_ST_RELF_SYS_0 r_ST_ACQF_SYS_1 ww AA/AA 1 0 checked=104857600
+q w_ST_RELF_SYS_1 r_ST_ACQF_SYS_1 ww AA/AA 1 0 checked=104857600
+q w_ST_RELF_SYS_0 r_ST_ACQF_SYS_0 ww AA/BA 1 0 checked=104857600
+q w_ST_RELF_SYS_1 r_ST_ACQF_SYS_0 ww AA/BA 1 0 checked=104857600
+q w_ST_RELF_SYS_0 r_ST_ACQF_SYS_1 ww AA/BA 1 0 checked=104857600
+q w_ST_RELF_SYS_1 r_ST_ACQF_SYS_1 ww AA/BA 1 0 checked=104857600
+q w_ST_RELF_SYS_0 r_ST_ACQF_SYS_0 ww AA/AB 1 0 checked=104857600
+q w_ST_RELF_SYS_1 r_ST_ACQF_SYS_0 ww AA/AB 1 0 checked=104857600
+q w_ST_RELF_SYS_0 r_ST_ACQF_SYS_1 ww AA/AB 1 0 checked=104857600
+q w_ST_RELF_SYS_1 r_ST_ACQF_SYS_1 ww AA/AB 1 0 checked=104857600
+q w_ST_RELF_SYS_0 r_ST_ACQF_SYS_0 ww AA/BB 1 0 checked=104857600
+q w_ST_RELF_SYS_1 r_ST_ACQF_SYS_0 ww AA/BB 1 0 checked=104857600
+q w_ST_RELF_SYS_0 r_ST_ACQF_SYS_1 ww AA/BB 1 0 checked=104857600
+q w_ST_RELF_SYS_1 r_ST_ACQF_SYS_1 ww AA/BB 1 0 checked=104857600
+q_cold w_ST_RELF_SYS_0 r_ST_ACQF_SYS_0 ww AA/BB 0 0 checked=104857600
+cal_writer w_ST_RLXST_GPU_0 r_ST_ACQ_GPU_0 ww AA/AA 1 0 checked=104857600 stale=498330 levers=0,3
+cal_reader w_ST_RELST_GPU_0 r_ST_RLX_GPU_0 ww AA/AA 1 0 checked=104857600 stale=99586701 levers=0,3
+cal_flight w_ST_EARLY_GPU_0 r_ST_ACQ_GPU_0 ww AA/AA 1 0 checked=104857600 stale=647637 levers=0,3
+cal_writer w_ST_RLXST_GPU_0 r_ST_ACQ_GPU_0 ww AA/BB 1 0 checked=104857600 stale=498478 levers=0,3
+cal_reader w_ST_RELST_GPU_0 r_ST_RLX_GPU_0 ww AA/BB 1 0 checked=104857600 stale=99663714 levers=0,3
+cal_flight w_ST_EARLY_GPU_0 r_ST_ACQ_GPU_0 ww AA/BB 1 0 checked=104857600 stale=647940 levers=0,3
+q w_ST_RELST_GPU_0 r_ST_ACQ_GPU_0 ww AA/AA 1 0 checked=104857600
+q w_ST_RELST_GPU_1 r_ST_ACQ_GPU_0 ww AA/AA 1 0 checked=104857600
+q w_ST_RELST_GPU_0 r_ST_ACQ_GPU_1 ww AA/AA 1 0 checked=104857600
+q w_ST_RELST_GPU_1 r_ST_ACQ_GPU_1 ww AA/AA 1 0 checked=104857600
+q w_ST_RELST_GPU_0 r_ST_ACQ_GPU_0 ww AA/BA 1 0 checked=104857600
+q w_ST_RELST_GPU_1 r_ST_ACQ_GPU_0 ww AA/BA 1 0 checked=104857600
+q w_ST_RELST_GPU_0 r_ST_ACQ_GPU_1 ww AA/BA 1 0 checked=104857600
+q w_ST_RELST_GPU_1 r_ST_ACQ_GPU_1 ww AA/BA 1 0 checked=104857600
+q w_ST_RELST_GPU_0 r_ST_ACQ_GPU_0 ww AA/AB 1 0 checked=104857600
+q w_ST_RELST_GPU_1 r_ST_ACQ_GPU_0 ww AA/AB 1 0 checked=104857600
+q w_ST_RELST_GPU_0 r_ST_ACQ_GPU_1 ww AA/AB 1 0 checked=104857600
+q w_ST_RELST_GPU_1 r_ST_ACQ_GPU_1 ww AA/AB 1 0 checked=104857600
+q w_ST_RELST_GPU_0 r_ST_ACQ_GPU_0 ww AA/BB 1 0 checked=104857600
+q w_ST_RELST_GPU_1 r_ST_ACQ_GPU_0 ww AA/BB 1 0 checked=104857600
+q w_ST_RELST_GPU_0 r_ST_ACQ_GPU_1 ww AA/BB 1 0 checked=104857600
+q w_ST_RELST_GPU_1 r_ST_ACQ_GPU_1 ww AA/BB 1 0 checked=104857600
+q_cold w_ST_RELST_GPU_0 r_ST_ACQ_GPU_0 ww AA/BB 0 0 checked=104857600
+cal_writer w_ST_RLXST_GPU_0 r_ST_ACQF_GPU_0 ww AA/AA 1 0 checked=104857600 stale=508664 levers=0,3
+cal_reader w_ST_RELF_GPU_0 r_ST_RLX_GPU_0 ww AA/AA 1 0 checked=104857600 stale=99587136 levers=0,3
+cal_flight w_ST_EARLY_GPU_0 r_ST_ACQF_GPU_0 ww AA/AA 1 0 checked=104857600 stale=664584 levers=0,3
+cal_writer w_ST_RLXST_GPU_0 r_ST_ACQF_GPU_0 ww AA/BB 1 0 checked=104857600 stale=510543 levers=0,3
+cal_reader w_ST_RELF_GPU_0 r_ST_RLX_GPU_0 ww AA/BB 1 0 checked=104857600 stale=99663319 levers=0,3
+cal_flight w_ST_EARLY_GPU_0 r_ST_ACQF_GPU_0 ww AA/BB 1 0 checked=104857600 stale=663057 levers=0,3
+q w_ST_RELF_GPU_0 r_ST_ACQF_GPU_0 ww AA/AA 1 0 checked=104857600
+q w_ST_RELF_GPU_1 r_ST_ACQF_GPU_0 ww AA/AA 1 0 checked=104857600
+q w_ST_RELF_GPU_0 r_ST_ACQF_GPU_1 ww AA/AA 1 0 checked=104857600
+q w_ST_RELF_GPU_1 r_ST_ACQF_GPU_1 ww AA/AA 1 0 checked=104857600
+q w_ST_RELF_GPU_0 r_ST_ACQF_GPU_0 ww AA/BA 1 0 checked=104857600
+q w_ST_RELF_GPU_1 r_ST_ACQF_GPU_0 ww AA/BA 1 0 checked=104857600
+q w_ST_RELF_GPU_0 r_ST_ACQF_GPU_1 ww AA/BA 1 0 checked=104857600
+q w_ST_RELF_GPU_1 r_ST_ACQF_GPU_1 ww AA/BA 1 0 checked=104857600
+q w_ST_RELF_GPU_0 r_ST_ACQF_GPU_0 ww AA/AB 1 0 checked=104857600
+q w_ST_RELF_GPU_1 r_ST_ACQF_GPU_0 ww AA/AB 1 0 checked=104857600
+q w_ST_RELF_GPU_0 r_ST_ACQF_GPU_1 ww AA/AB 1 0 checked=104857600
+q w_ST_RELF_GPU_1 r_ST_ACQF_GPU_1 ww AA/AB 1 0 checked=104857600
+q w_ST_RELF_GPU_0 r_ST_ACQF_GPU_0 ww AA/BB 1 0 checked=104857600
+q w_ST_RELF_GPU_1 r_ST_ACQF_GPU_0 ww AA/BB 1 0 checked=104857600
+q w_ST_RELF_GPU_0 r_ST_ACQF_GPU_1 ww AA/BB 1 0 checked=104857600
+q w_ST_RELF_GPU_1 r_ST_ACQF_GPU_1 ww AA/BB 1 0 checked=104857600
+q_cold w_ST_RELF_GPU_0 r_ST_ACQF_GPU_0 ww AA/BB 0 0 checked=104857600
+flag_line w_ST_RELST_SYS_0 r_ST_ACQ_SYS_0 ww AA/AA 3 0 checked=104857600
+flag_line w_ST_RELF_SYS_0 r_ST_ACQF_SYS_0 ww AA/AA 3 0 checked=104857600
+flag_line w_ST_RELST_SYS_0 r_ST_ACQ_GPU_0 ww AA/AA 3 0 checked=104857600
+flag_line w_ST_RELF_SYS_0 r_ST_ACQF_GPU_0 ww AA/AA 3 0 checked=104857600
+flag_line w_ST_RELST_GPU_0 r_ST_ACQ_SYS_0 ww AA/AA 3 0 checked=104857600
+flag_line w_ST_RELF_GPU_0 r_ST_ACQF_SYS_0 ww AA/AA 3 0 checked=104857600
+flag_line w_ST_RELST_GPU_0 r_ST_ACQ_GPU_0 ww AA/AA 3 0 checked=104857600
+flag_line w_ST_RELF_GPU_0 r_ST_ACQF_GPU_0 ww AA/AA 3 0 checked=104857600
+cal_writer w_ST_RLXST_SYS_0 r_ST_ACQ_SYS_0 ww AA/AA 3 0 checked=104857600 stale=518708 levers=0,3
+cal_reader w_ST_RELST_SYS_0 r_ST_RLX_SYS_0 ww AA/AA 3 0 checked=104857600 stale=103687656 levers=0,3
+cal_writer w_ST_RLXST_GPU_0 r_ST_ACQ_GPU_0 ww AA/AA 3 0 checked=104857600 stale=521135 levers=0,3
+cal_reader w_ST_RELST_GPU_0 r_ST_RLX_GPU_0 ww AA/AA 3 0 checked=104857600 stale=103725534 levers=0,3
+flag_line w_ST_RELST_SYS_0 r_ST_ACQ_SYS_0 ww AA/AB 3 0 checked=104857600
+flag_line w_ST_RELF_SYS_0 r_ST_ACQF_SYS_0 ww AA/AB 3 0 checked=104857600
+flag_line w_ST_RELST_SYS_0 r_ST_ACQ_GPU_0 ww AA/AB 3 0 checked=104857600
+flag_line w_ST_RELF_SYS_0 r_ST_ACQF_GPU_0 ww AA/AB 3 0 checked=104857600
+flag_line w_ST_RELST_GPU_0 r_ST_ACQ_SYS_0 ww AA/AB 3 0 checked=104857600
+flag_line w_ST_RELF_GPU_0 r_ST_ACQF_SYS_0 ww AA/AB 3 0 checked=104857600
+flag_line w_ST_RELST_GPU_0 r_ST_ACQ_GPU_0 ww AA/AB 3 0 checked=104857600
+flag_line w_ST_RELF_GPU_0 r_ST_ACQF_GPU_0 ww AA/AB 3 0 checked=104857600
+cal_writer w_ST_RLXST_SYS_0 r_ST_ACQ_SYS_0 ww AA/AB 3 0 checked=104857600 stale=520096 levers=0,3
+cal_reader w_ST_RELST_SYS_0 r_ST_RLX_SYS_0 ww AA/AB 3 0 checked=104857600 stale=103221389 levers=0,3
+cal_writer w_ST_RLXST_GPU_0 r_ST_ACQ_GPU_0 ww AA/AB 3 0 checked=104857600 stale=518217 levers=0,3
+cal_reader w_ST_RELST_GPU_0 r_ST_RLX_GPU_0 ww AA/AB 3 0 checked=104857600 stale=103262645 levers=0,3
+flag_line w_ST_RELST_SYS_0 r_ST_ACQ_SYS_0 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELST_SYS_1 r_ST_ACQ_SYS_1 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELF_SYS_0 r_ST_ACQF_SYS_0 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELF_SYS_1 r_ST_ACQF_SYS_1 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELST_SYS_0 r_ST_ACQ_GPU_0 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELST_SYS_1 r_ST_ACQ_GPU_1 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELF_SYS_0 r_ST_ACQF_GPU_0 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELF_SYS_1 r_ST_ACQF_GPU_1 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELST_GPU_0 r_ST_ACQ_SYS_0 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELST_GPU_1 r_ST_ACQ_SYS_1 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELF_GPU_0 r_ST_ACQF_SYS_0 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELF_GPU_1 r_ST_ACQF_SYS_1 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELST_GPU_0 r_ST_ACQ_GPU_0 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELST_GPU_1 r_ST_ACQ_GPU_1 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELF_GPU_0 r_ST_ACQF_GPU_0 ww AA/BB 3 0 checked=104857600
+flag_line w_ST_RELF_GPU_1 r_ST_ACQF_GPU_1 ww AA/BB 3 0 checked=104857600
+cal_writer w_ST_RLXST_SYS_0 r_ST_ACQ_SYS_0 ww AA/BB 3 0 checked=104857600 stale=523938 levers=0,3
+cal_reader w_ST_RELST_SYS_0 r_ST_RLX_SYS_0 ww AA/BB 3 0 checked=104857600 stale=103696311 levers=0,3
+cal_writer w_ST_RLXST_GPU_0 r_ST_ACQ_GPU_0 ww AA/BB 3 0 checked=104857600 stale=521951 levers=0,3
+cal_reader w_ST_RELST_GPU_0 r_ST_RLX_GPU_0 ww AA/BB 3 0 checked=104857600 stale=103732592 levers=0,3
+cal_weakpoll w_ST_RELST_SYS_0 r_ST_WEAK_SYS_0 ww AA/AA 3 0 checked=16863 timeouts=2604577 primebad=34176
+cal_weakpoll w_ST_RELST_SYS_0 r_ST_WEAK_SYS_0 ww AA/AB 3 0 checked=17157 timeouts=2604283 primebad=34432
+flag_line_one_cta b_RELST_0_ACQ_0_SYS - ww AA/AA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQF_0_SYS - ww AA/AA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_RLX_0_SYS - ww AA/AA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQ_0_GPU - ww AA/AA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQF_0_GPU - ww AA/AA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_RLX_0_GPU - ww AA/AA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQ_0_CTA - ww AA/AA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQF_0_CTA - ww AA/AA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_RLX_0_CTA - ww AA/AA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQ_0_SYS - ww AA/BA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQF_0_SYS - ww AA/BA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_RLX_0_SYS - ww AA/BA 3 0 checked=26214400 stale=20474312 levers=0
+flag_line_one_cta b_RELST_0_ACQ_0_GPU - ww AA/BA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQF_0_GPU - ww AA/BA 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_RLX_0_GPU - ww AA/BA 3 0 checked=26214400 stale=20751551 levers=0
+flag_line_one_cta b_RELST_0_ACQ_0_CTA - ww AA/BA 3 0 checked=26214400 stale=22933227 levers=0
+flag_line_one_cta b_RELST_0_ACQF_0_CTA - ww AA/BA 3 0 checked=26214400 stale=22996900 levers=0
+flag_line_one_cta b_RELST_0_RLX_0_CTA - ww AA/BA 3 0 checked=26214400 stale=22998073 levers=0
+flag_line_one_cta b_RELST_0_ACQ_0_SYS - ww AA/AB 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQF_0_SYS - ww AA/AB 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_RLX_0_SYS - ww AA/AB 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQ_0_GPU - ww AA/AB 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQF_0_GPU - ww AA/AB 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_RLX_0_GPU - ww AA/AB 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQ_0_CTA - ww AA/AB 3 0 checked=4939872 timeouts=21274528
+flag_line_one_cta b_RELST_0_ACQF_0_CTA - ww AA/AB 3 0 checked=4781916 timeouts=21432484
+flag_line_one_cta b_RELST_0_RLX_0_CTA - ww AA/AB 3 0 checked=4780791 timeouts=21433609
+flag_line_one_cta b_RELST_0_ACQ_0_SYS - ww AA/BB 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQF_0_SYS - ww AA/BB 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_RLX_0_SYS - ww AA/BB 3 0 checked=26214400 stale=19291693 levers=0
+flag_line_one_cta b_RELST_0_ACQ_0_GPU - ww AA/BB 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_ACQF_0_GPU - ww AA/BB 3 0 checked=26214400
+flag_line_one_cta b_RELST_0_RLX_0_GPU - ww AA/BB 3 0 checked=26214400 stale=19263322 levers=0
+flag_line_one_cta b_RELST_0_ACQ_0_CTA - ww AA/BB 3 0 checked=8059480 stale=7953631 timeouts=18154920 levers=0
+flag_line_one_cta b_RELST_0_ACQF_0_CTA - ww AA/BB 3 0 checked=8213604 stale=8117328 timeouts=18000796 levers=0
+flag_line_one_cta b_RELST_0_RLX_0_CTA - ww AA/BB 3 0 checked=8210059 stale=8118277 timeouts=18004341 levers=0
+one_cta b_RELST_0_ACQ_0_SYS - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_SYS - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_SYS - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_SYS - ww AA/AA 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_SYS - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_SYS - ww AA/AA 1 0 checked=26214400
+one_cta b_RLXST_0_RLX_0_SYS - ww AA/AA 1 0 checked=26214400
+one_cta b_EARLY_0_ACQ_0_SYS - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_SYS - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_SYS - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_SYS - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_SYS - ww AA/BA 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_SYS - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_SYS - ww AA/BA 1 0 checked=26214400 stale=18731115 levers=0
+one_cta b_RLXST_0_RLX_0_SYS - ww AA/BA 1 0 checked=26214400 stale=17973120 levers=0
+one_cta b_EARLY_0_ACQ_0_SYS - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_SYS - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_SYS - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_SYS - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_SYS - ww AA/AB 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_SYS - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_SYS - ww AA/AB 1 0 checked=26214400
+one_cta b_RLXST_0_RLX_0_SYS - ww AA/AB 1 0 checked=26214400
+one_cta b_EARLY_0_ACQ_0_SYS - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_SYS - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_SYS - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_SYS - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_SYS - ww AA/BB 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_SYS - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_SYS - ww AA/BB 1 0 checked=26214400 stale=16278587 levers=0
+one_cta b_RLXST_0_RLX_0_SYS - ww AA/BB 1 0 checked=26214400 stale=16550381 levers=0
+one_cta b_EARLY_0_ACQ_0_SYS - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_GPU - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_GPU - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_GPU - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_GPU - ww AA/AA 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_GPU - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_GPU - ww AA/AA 1 0 checked=26214400
+one_cta b_RLXST_0_RLX_0_GPU - ww AA/AA 1 0 checked=26214400
+one_cta b_EARLY_0_ACQ_0_GPU - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_GPU - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_GPU - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_GPU - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_GPU - ww AA/BA 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_GPU - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_GPU - ww AA/BA 1 0 checked=26214400 stale=18455631 levers=0
+one_cta b_RLXST_0_RLX_0_GPU - ww AA/BA 1 0 checked=26214400 stale=17983004 levers=0
+one_cta b_EARLY_0_ACQ_0_GPU - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_GPU - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_GPU - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_GPU - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_GPU - ww AA/AB 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_GPU - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_GPU - ww AA/AB 1 0 checked=26214400
+one_cta b_RLXST_0_RLX_0_GPU - ww AA/AB 1 0 checked=26214400
+one_cta b_EARLY_0_ACQ_0_GPU - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_GPU - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_GPU - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_GPU - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_GPU - ww AA/BB 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_GPU - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_GPU - ww AA/BB 1 0 checked=26214400 stale=16272985 levers=0
+one_cta b_RLXST_0_RLX_0_GPU - ww AA/BB 1 0 checked=26214400 stale=16551050 levers=0
+one_cta b_EARLY_0_ACQ_0_GPU - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_CLUSTER - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_CLUSTER - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_CLUSTER - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_CLUSTER - ww AA/AA 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_CLUSTER - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_CLUSTER - ww AA/AA 1 0 checked=26214400
+one_cta b_RLXST_0_RLX_0_CLUSTER - ww AA/AA 1 0 checked=26214400
+one_cta b_EARLY_0_ACQ_0_CLUSTER - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_CLUSTER - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_CLUSTER - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_CLUSTER - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_CLUSTER - ww AA/BA 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_CLUSTER - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_CLUSTER - ww AA/BA 1 0 checked=26214400 stale=18460789 levers=0
+one_cta b_RLXST_0_RLX_0_CLUSTER - ww AA/BA 1 0 checked=26214400 stale=17986388 levers=0
+one_cta b_EARLY_0_ACQ_0_CLUSTER - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_CLUSTER - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_CLUSTER - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_CLUSTER - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_CLUSTER - ww AA/AB 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_CLUSTER - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_CLUSTER - ww AA/AB 1 0 checked=26214400
+one_cta b_RLXST_0_RLX_0_CLUSTER - ww AA/AB 1 0 checked=26214400
+one_cta b_EARLY_0_ACQ_0_CLUSTER - ww AA/AB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_CLUSTER - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_CLUSTER - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_CLUSTER - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_CLUSTER - ww AA/BB 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_CLUSTER - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_CLUSTER - ww AA/BB 1 0 checked=26214400 stale=16269732 levers=0
+one_cta b_RLXST_0_RLX_0_CLUSTER - ww AA/BB 1 0 checked=26214400 stale=16553563 levers=0
+one_cta b_EARLY_0_ACQ_0_CLUSTER - ww AA/BB 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_CTA - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_1_ACQ_0_CTA - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_CTA - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_CTA - ww AA/AA 1 0 checked=26214400
+one_cta b_RLXST_0_ACQ_0_CTA - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_RLX_0_CTA - ww AA/AA 1 0 checked=26214400
+one_cta b_RLXST_0_RLX_0_CTA - ww AA/AA 1 0 checked=26214400
+one_cta b_EARLY_0_ACQ_0_CTA - ww AA/AA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_0_CTA - ww AA/BA 1 0 checked=26214400 stale=20577464 levers=0
+one_cta b_RELST_1_ACQ_0_CTA - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQ_1_CTA - ww AA/BA 1 0 checked=26214400
+one_cta b_RELST_0_ACQF_0_CTA - ww AA/BA 1 0 checked=26214400 stale=20692541 levers=0
+one_cta b_RLXST_0_ACQ_0_CTA - ww AA/BA 1 0 checked=26214400 stale=20546397 levers=0
+one_cta b_RELST_0_RLX_0_CTA - ww AA/BA 1 0 checked=26214400 stale=20691836 levers=0
+one_cta b_RLXST_0_RLX_0_CTA - ww AA/BA 1 0 checked=26214400 stale=20592919 levers=0
+one_cta b_EARLY_0_ACQ_0_CTA - ww AA/BA 1 0 checked=26214400 stale=20348585 levers=0
+one_cta b_RELST_0_ACQ_0_CTA - ww AA/AB 1 0 checked=3532388 timeouts=22682012
+one_cta b_RELST_1_ACQ_0_CTA - ww AA/AB 1 0 checked=24271659 timeouts=1942741
+one_cta b_RELST_0_ACQ_1_CTA - ww AA/AB 1 0 checked=17180640 timeouts=9033760 primebad=799872
+one_cta b_RELST_0_ACQF_0_CTA - ww AA/AB 1 0 checked=3412276 timeouts=22802124
+one_cta b_RLXST_0_ACQ_0_CTA - ww AA/AB 1 0 checked=3417719 timeouts=22796681 primebad=128
+one_cta b_RELST_0_RLX_0_CTA - ww AA/AB 1 0 checked=3411561 timeouts=22802839
+one_cta b_RLXST_0_RLX_0_CTA - ww AA/AB 1 0 checked=3306313 timeouts=22908087
+one_cta b_EARLY_0_ACQ_0_CTA - ww AA/AB 1 0 checked=3534501 timeouts=22679899
+one_cta b_RELST_0_ACQ_0_CTA - ww AA/BB 1 0 checked=6772967 stale=6229129 timeouts=19441433 levers=0
+one_cta b_RELST_1_ACQ_0_CTA - ww AA/BB 1 0 checked=24231766 timeouts=1982634
+one_cta b_RELST_0_ACQ_1_CTA - ww AA/BB 1 0 checked=18057408 timeouts=8156992 primebad=807616
+one_cta b_RELST_0_ACQF_0_CTA - ww AA/BB 1 0 checked=6610606 stale=6111341 timeouts=19603794 levers=0
+one_cta b_RLXST_0_ACQ_0_CTA - ww AA/BB 1 0 checked=6799945 stale=6173335 timeouts=19414455 levers=0
+one_cta b_RELST_0_RLX_0_CTA - ww AA/BB 1 0 checked=6621990 stale=6113130 timeouts=19592410 levers=0
+one_cta b_RLXST_0_RLX_0_CTA - ww AA/BB 1 0 checked=6727636 stale=6102068 timeouts=19486764 levers=0
+one_cta b_EARLY_0_ACQ_0_CTA - ww AA/BB 1 0 checked=6666046 stale=6363052 timeouts=19548354 levers=0
+atomic a_atom a_atom ww AA/AA 0 0 slots=209715200
+atomic a_atom a_atom ww AA/BB 0 0 slots=209715200
+cal_atomic a_split a_split ww AA/BB 0 0 slots=209715200 lost=209229490

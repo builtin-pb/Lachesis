@@ -1,0 +1,20 @@
+name A barrier armed with the bytes of a .b4x16_p64 tile load's elements and padding never completes
+records T1720 (4: armed with 512 for 256 bytes of data the barrier stayed open), T1761 (expect_tx=512 completed=0 in every load); PTX S:4419-4426; hardware/index/tensor-maps.md
+status HW+ (hang) · B (T1761: 16 of 16 loads armed so under each of ptxas 13.3 and 12.9, polled 2,000,000 times)
+note Twin of tensor-load-b4x16-p64-places-containers, armed with 128 bytes for 64 of elements and 64 of padding. PTX does not say whether the credit counts the padding.
+note Simplifications: one lane and its try_wait loop for the record's warp and bounded test_wait; a row of 128 bytes for its 160, and a box of one row for its four.
+expect bad [hang]
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[64] = {100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163};
+tensormap m = g .b4x16_p64 dims {256, 2} strides {128} box {128, 1} steps {1, 1} swizzle none
+local .shared .align 1024 .b8 tile[128];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 128;
+  cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [tile], [%rd2, {128, 1}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;

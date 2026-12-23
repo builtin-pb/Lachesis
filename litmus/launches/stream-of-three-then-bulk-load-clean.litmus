@@ -1,0 +1,27 @@
+name The third launch of a stream bulk-loads what the first stored, with no proxy fence
+records PTX S:7284-7296, S:7313-7316
+status PTX
+note The first launch is no direct prerequisite of the third. It separates the work of every earlier launch in the stream from the direct prerequisite's.
+expect forbidden
+program clean
+grid 3
+decl .global .align 16 .u32 buf[4];
+decl .global .u32 z;
+local .shared .align 16 .b8 tile[16];
+local .shared .b64 bar;
+launch 0
+thread 0 0
+  st.global.u32 [buf], 1;
+launch 0 after 0
+thread 1 0
+  st.global.u32 [z], 1;
+launch 0 after 1
+thread 2 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd1, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [buf], 16, [bar];
+  W:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra W;
+  ld.shared.u32 %r2, [tile];
+reads 2 0

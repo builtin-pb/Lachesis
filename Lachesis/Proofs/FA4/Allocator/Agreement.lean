@@ -58,7 +58,7 @@ theorem no_fault (hd : decodeKernelText text = .ok d) (hc : Contract ℓ d)
     (hr : (ℓ.prog d).Runs runs)
     (hs : Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t) s) : s.fault = false := by
   obtain ⟨_,_,_,_,C,hw⟩ := warp_facts hd
-  exact Warp.no_fault (single_of hd).2 hw (warp_block hd hc) H.full hr (warp_inputs hd hc hr H.events H.admitted)
+  exact Warp.no_fault hw (warp_block hd hc) H.full hr (warp_inputs hd hc hr H.events H.admitted)
     H.events H.admitted (H.free_agrees P hd hc hr) hs
 
 end Lachesis.FA4.Allocator.Context

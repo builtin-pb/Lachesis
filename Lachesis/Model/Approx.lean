@@ -7,7 +7,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 What an approximate `.f32` instruction (`Instr.approx`, `Model/Syntax.lean`) gives, as PTX states it: a value within
 PTX's stated error of the real function. The half-precision and `.f64` approximate forms, `sin` and `cos`, and
-float-to-integer conversions give any value of the destination's width instead (`Instr.havoc`, D-FL).
+float-to-integer conversions give any value of the destination's width instead (`AluOp.any`, D-FL).
 
 1. **The exact result.** The sources are read with the instruction's `.ftz` (`Fmt.ex`). Outside the function's finite
    domain, the instruction's table of corner cases gives the result exactly (`Fn.special`). For `rcp`, `sqrt` and

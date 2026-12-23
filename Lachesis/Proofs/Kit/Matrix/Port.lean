@@ -15,9 +15,9 @@ theorem Matches.matrix (h : Matches e v i c ds) :
     | .tcLd n => ∃ a, i = .tcLd .s32x32b false ds a 0 0 ∧ ds.length = n ∧ [a].mapM (v.val e) = some c.args
     | .tcSt n => ∃ a xs, i = .tcSt .s32x32b false a 0 0 xs ∧ xs.length = n ∧
         [a].mapM (v.val e) = some c.args ∧ (xs.mapM (v.val e)).isSome
-    | .loadBox => ∃ d s b xs, i = .cpBulk (.sp .shared) (.sp .global) d s (.tile xs) (some b) none false ∧
+    | .loadBox => ∃ d s b xs, i = .cpBulk (.sp .shared) (.sp .global) d s (.tile [xs]) (some b) none false ∧
         (d::s::b::xs).mapM (v.val e) = some c.args
-    | .storeBox => ∃ d s xs, i = .cpBulk (.sp .global) (.sp .shared) d s (.tile xs) none none false ∧
+    | .storeBox => ∃ d s xs, i = .cpBulk (.sp .global) (.sp .shared) d s (.tile [xs]) none none false ∧
         (d::s::xs).mapM (v.val e) = some c.args
     | .store sp k n => ∃ a xs, i = .st .weak (.sp sp) k a xs ∧ xs.length = n ∧
         [a].mapM (v.val e) = some c.args ∧ (xs.mapM (v.val e)).isSome

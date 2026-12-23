@@ -48,7 +48,7 @@ which releases, stays in the set, or begins with an observation. -/
 
 section General
 
-variable {I : Ids} {E : Type} {G : Exec I E}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 
 /-- An observation begins with a step from a write to a reader of one of its bytes atomic with it: morally strong, or
 a step of one object's word (`Exec.Obs`'s second way). -/
@@ -68,61 +68,27 @@ theorem obs_first_ms {x z : E} (h : G.Obs x z) (hx : G.obj x = false) : ∃ r l,
   · rw [hx] at ho; cases ho
 
 /-- **Causality from a closed set.** Base causality never leaves a set of events closed under program order none of
-which releases, where no event is a unit's (no pipelined pair, no completion, no issue edge) and none is an
-`mbarrier.init` (no restricted release's hop, no D-INIT signal) or a grant (`Joins`), and the Fence-SC order
+which releases, where no event is a unit's (no pipelined pair, no completion, no issue), none is an after-fence, an
+`mbarrier.init` (no D-INIT signal) or a grant (`Joins`), and the Fence-SC order
 relates only `fence.sc`s (`WF.sc_wf`), which release; causality from it stays in it, or begins with an observation. -/
 theorem cause_closed (S : E → Prop) (hpo : ∀ a b, S a → G.po a b → S b) (hrel : ∀ x, S x → G.rel x = false)
-    (hu : ∀ e i b, G.ev e ≠ .unit i b) (hf : ∀ e, ¬G.IsMbarInit e) (hj : ∀ e s, ¬G.Joins e s)
-    (hsc : ∀ a b, G.sc a b → G.ScFence a ∧ G.ScFence b)
+    (hu : ∀ e i b, G.ev e ≠ .unit i b) (hf : ∀ e, ¬G.IsMbarInit e) (ha : ∀ e, G.tcAfterFence e = false)
+    (hj : ∀ e s, ¬G.Joins e s) (hsc : ∀ a b, G.sc a b → G.ScFence a ∧ G.ScFence b)
     {x y : E} (hx : S x) (h : G.Cause x y) : S y ∨ ∃ z, G.Obs x z := by
-  have nsc : ∀ {x y}, S x → ¬G.sc x y := fun hx h => by
-    obtain ⟨t, r, k, s, he⟩ := (hsc _ _ h).1; have := hrel _ hx; simp [Exec.rel, he, Exec.acc?] at this
-  have base : ∀ {x y}, S x → G.BasePath x y → S y := fun hx h => by
+  have hsync : ∀ {x y}, S x → ¬G.Sync x y := by
+    rintro x y hx ⟨h | ⟨w, r, hw, -⟩, -⟩
+    · obtain ⟨t, r, k, s, he⟩ := (hsc _ _ h).1; have := hrel _ hx; simp [Exec.rel, he, Exec.acc?] at this
+    · have := hw.1; rw [hrel _ hx] at this; cases this
+  have reach : ∀ {x y}, S x → G.BaseCause x y → S y := fun {x y} hx h => by
+    obtain ⟨s, hs, h⟩ := h
     induction h with
-    | single h =>
-      rcases h with h | ⟨⟨hs | ⟨w, r, hw, -⟩, -⟩, -⟩ | ⟨i, j, a, b, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
-      · exact hpo _ _ hx h.1
-      · exact (nsc hx hs).elim
-      · have := hw.1; rw [hrel _ hx] at this; cases this
-      · rw [unitOf_none hu] at hi; cases hi
-      · rw [unitOf_none hu] at hi; cases hi
-    | tail _ h ih =>
-      rcases h with h | ⟨⟨hs | ⟨w, r, hw, -⟩, -⟩, -⟩ | ⟨i, j, a, b, ⟨hi, -⟩, -⟩ | ⟨⟨-, hi⟩, -⟩
-      · exact hpo _ _ ih h.1
-      · exact (nsc ih hs).elim
-      · have := hw.1; rw [hrel _ ih] at this; cases this
-      · rw [unitOf_none hu] at hi; cases hi
-      · rw [unitOf_none hu] at hi; cases hi
-  have reach : ∀ {x y}, S x → G.BaseCause x y → S y := fun hx h => by
-    obtain ⟨s, i, hs, hi, hb⟩ := h
-    have hs' : S s := by
-      rcases hs with _ | (ha | ⟨f, ⟨-, s', hxs, hsf⟩, hsy⟩ | ⟨-, c, ha, -⟩ | ha | ⟨hp, -⟩)
-      · exact hx
-      · exact (not_access hu _ ha.edge).elim
-      · have hs'' : S s' := by
-          rcases hxs with _ | hxs
-          · exact hx
-          · exact (not_access hu _ hxs.edge).elim
-        have hf' : S f := by
-          rcases hsf with _ | hsf
-          exacts [hs'', base hs'' hsf]
-        rcases hsy.1 with hp | ⟨w, r, hw, -⟩
-        · exact (nsc hf' hp).elim
-        · have := hw.1; rw [hrel _ hf'] at this; cases this
-      · exact (not_access hu _ ha.edge).elim
-      · exact (hj _ _ ha).elim
-      · exact hpo _ _ hx hp
-    have hi' : S i := by
-      rcases hb with _ | hb
-      · exact hs'
-      · exact base hs' hb
-    rcases hi with _ | ⟨-, hu'⟩ | ⟨hp, -⟩
-    · exact hi'
-    · rw [unitOf_none hu] at hu'; cases hu'
-    · exact hpo _ _ hi' hp
-  simp only [Exec.Cause, Exec.ppBase_iff] at h
-  rcases h with ⟨-, h, -⟩ | ⟨z, ho, -⟩ | ⟨hfr, -⟩
-  · exact .inl (reach hx h)
+    | refl =>
+      rcases hs with _ | hs
+      exacts [hx, hpo _ _ hx (Racer.aloneBefore_po hu hj hs)]
+    | tail _ e ih => exact (Racer.carries_cases hu ha e).elim (hpo _ _ ih) fun h => (hsync ih h).elim
+  simp only [Exec.Cause] at h
+  rcases h with h | ⟨z, ho, -⟩ | ⟨hfr, -⟩
+  · exact .inl (reach hx h.reach)
   · exact .inr ⟨z, ho⟩
   · exact (hf _ hfr).elim
 
@@ -145,15 +111,18 @@ theorem bytes_of {R L : Type} [DecidableEq R] {env : Env R L} {sp : Win} {al k n
 theorem valid_atom {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TState R} {r : StepOut L} {sem : Strength (Rd × Wr)}
     {sp : Win} {k : Nat} {o : AtomOp} {d : R} {a : Src R} {srcs : List (Src R)}
     (hc : env.code[s.pc]? = some (none, .atom sem sp k o d a srcs)) (h : Valid env s r s') :
-    ∃ l x u n, r = ⟨[[.acc ⟨l, .rmw sem (.atom x k) (some .ret) u⟩]], []⟩ ∧
-      env.bytes sp k k (s.num env a) = some l ∧ AtomUpd.of o (srcs.map (s.num env · % 2 ^ (8 * k))) = some x ∧
+    ∃ l u n, r = ⟨[[.acc ⟨l, .rmw sem (.atom o (srcs.map (s.num env · % 2 ^ (8 * k))) k) (some .ret) u⟩]], []⟩ ∧
+      env.bytes sp k k (s.num env a) = some l ∧ srcs.length = o.arity ∧
       Loaded k u n ∧ s' = (s.set d n).adv := by
   obtain ⟨⟨u, n⟩, h⟩ := valid_line hc h
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-  obtain ⟨v, hv, l, hl, ys, hys, x, hx, h⟩ := h
-  rw [← TState.map_num_of_mapM hys, List.map_map] at hx
+  obtain ⟨v, hv, l, hl, ys, hys, _, hx, h⟩ := h
+  obtain ⟨hn, hL⟩ := (Option.guard_eq_some' _).mp hx
+  obtain rfl := TState.map_num_of_mapM hys
   rw [← TState.num_of_val hv] at hl
-  simp [Option.bind_eq_some_iff] at h; aesop
+  simp only [Option.pure_def, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨l, u, n, by simp [Function.comp_def], hl, by simpa using hn, hL, rfl⟩
 
 /-! ## mixed-size race
 
@@ -257,27 +226,27 @@ theorem ev_cases (e : E) : (∃ l, G.ev e = .init l (.num 0)) ∨ G.ev e = evSt 
       simp [runsV, recs0, recs1] at hy <;> subst hy <;> simp [he]
 
 theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧ (∀ e, G.rel e = false) ∧
-    ∀ e s, ¬G.Joins e s := by
-  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e => ?_, fun e s ⟨hg, _⟩ => ?_⟩ <;>
-    rcases ev_cases hn e with ⟨l, he⟩ | he | he | he | he <;> simp_all [Exec.rel, Op.rel, Exec.acc?, Exec.upd?]
+    (∀ e, G.tcAfterFence e = false) ∧ ∀ e s, ¬G.Joins e s := by
+  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e => ?_, fun e => ?_, fun e s ⟨hg, _⟩ => ?_⟩ <;>
+    rcases ev_cases hn e with ⟨l, he⟩ | he | he | he | he <;> simp_all [Exec.rel, Op.rel, Exec.acc?, Exec.upd?, Exec.tcAfterFence]
 
 /-- The store and any event that is the load are not of one footprint (byte 4), so not morally strong (S:7108). -/
 theorem not_strong {a b : E} (ha : G.ev a = evSt) (hb : G.ev b = evLd v) : ¬G.MorallyStrong a b := fun hm => by
   have hs := hm.2.2 (.inr (by simp [Exec.Writes, Exec.acc?, ha, Op.writes]))
     (.inl (by simp [Exec.Reads, Exec.acc?, hb, Op.reads]))
-  have := (hs (.x 4)).1 (by simp [Exec.In, Exec.fp, Ev.fp, ha, x8, List.finRange])
+  have := (hs.1 (.x 4)).1 (by simp [Exec.In, Exec.fp, Ev.fp, ha, x8, List.finRange])
   simp [Exec.In, Exec.fp, Ev.fp, hb, x4] at this
 
 /-- **The race**: in every well-formed execution of the runs, the store and the load race at byte `x 0`. -/
 theorem race (hcov : ∀ n, (P.evAt (runsV v) n).isSome → ∃ e, name e = n) (h : G.WF) : G.Race := by
-  obtain ⟨hu, hf, hrel, hj⟩ := facts hn
+  obtain ⟨hu, hf, hrel, haf, hj⟩ := facts hn
   obtain ⟨a, ha⟩ := hcov (.own 0 1 0 0) rfl
   obtain ⟨b, hb⟩ := hcov (.own 1 0 0 0) rfl
   have ea : G.ev a = evSt := Prog.ev_own hn ha rfl
   have eb : G.ev b = evLd v := Prog.ev_own hn hb rfl
   have hab : ¬G.Cause a b := fun hc => by
     rcases cause_closed (fun e => ∃ r k x, G.ev e = .own 0 r k x) (fun _ _ ha h => po_thread ha h)
-      (fun x _ => hrel x) hu hf hj h.sc_wf ⟨_, _, _, ea⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
+      (fun x _ => hrel x) hu hf haf hj h.sc_wf ⟨_, _, _, ea⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [eb] at he; simp at he
     · obtain ⟨r, l, hrf, hm⟩ := obs_first_ms ho (by simp [Exec.obj, ea, Op.obj, Exec.acc?])
       have hr := (h.rf_wf a l r hrf).2.1
@@ -289,7 +258,7 @@ theorem race (hcov : ∀ n, (P.evAt (runsV v) n).isSome → ∃ e, name e = n) (
       · simp [Exec.Reads, Exec.acc?, he] at hr
   have hba : ¬G.Cause b a := fun hc => by
     rcases cause_closed (fun e => ∃ r k x, G.ev e = .own 1 r k x) (fun _ _ ha h => po_thread ha h)
-      (fun x _ => hrel x) hu hf hj h.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
+      (fun x _ => hrel x) hu hf haf hj h.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [ea] at he; simp at he
     · obtain ⟨r, l, hrf, -⟩ := obs_first ho
       have hw := (h.rf_wf b l r hrf).1
@@ -297,7 +266,7 @@ theorem race (hcov : ∀ n, (P.evAt (runsV v) n).isSome → ∃ e, name e = n) (
   refine ⟨.x 0, a, b, by simp [Exec.Writes, Exec.acc?, ea, Op.writes],
     .inl (by simp [Exec.Reads, Exec.acc?, eb, Op.reads]), not_init_own ea, not_init_own eb,
     by simp [Exec.In, Exec.fp, Ev.fp, ea, x8, List.finRange], by simp [Exec.In, Exec.fp, Ev.fp, eb, x4],
-    ?_, ?_, hab, hba⟩
+    ?_, ?_, hab, hba, Exec.not_sameWrite_of_reads (.inr (by simp [Exec.Reads, Exec.acc?, eb, Op.reads]))⟩
   · rintro ⟨i, hi, -⟩; rw [unitOf_none hu] at hi; cases hi
   · rintro (hm | ⟨ho, -⟩)
     · exact not_strong hn ea eb hm
@@ -434,8 +403,8 @@ theorem invalid_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runs
   have st4 : G.In st (.bar 4) := by simp [Exec.In, Exec.fp, Ev.fp, est, hi4]
   have cause : ∀ y, (G.ev y = evSt ∨ G.ev y = evArr v) → G.Cause ini y := fun y hy => by
     rcases hy with hy | hy <;>
-      exact h.base_cause (CausalPo.base ⟨Prog.po_own hro eini hy (.inl (by decide)),
-        by simp [Exec.tcgen05, Exec.tcAfterFence, eini, hy]⟩) (proxy_own eini) (proxy_own hy)
+      exact h.base_cause (CausalPo.base (.of (Prog.po_own hro eini hy (.inl (by decide)))
+        (by simp [Exec.tcgen05, Exec.tcAfterFence, eini, hy]))) (proxy_own eini) (proxy_own hy)
   have co_st : G.co ini st := h.co_of_cause wini wst ⟨_, inIni _, st4⟩ (ne_of_ev eini est (by simp)) (cause st (.inl est))
   have co_arr : G.co ini arr := h.co_of_cause wini warr ⟨_, inIni (.bar 0), inArr _⟩ (ne_of_ev eini earr (by simp))
     (cause arr (.inr earr))
@@ -512,8 +481,8 @@ def x8 : List XLoc := (List.finRange 8).map .x
 theorem mem_x8 (l : XLoc) : l ∈ x8 := by cases l; simp [x8]
 
 /-- An atomic's records: its update `u` of `k` bytes of footprint `fp` at scope `sc`, and the value `v` it read. -/
-def atomRecs (u : AtomUpd) (k : Nat) (fp : List XLoc) (sc : Scope) (v : Val) : List (StepOut XLoc) :=
-  [⟨[[.acc ⟨fp, .rmw (.strong (.relaxed, .relaxed) sc) (.atom u k) (some .ret) v⟩]], []⟩, ⟨[[.exit]], []⟩]
+def atomRecs (o : AtomOp) (xs : List Nat) (k : Nat) (fp : List XLoc) (sc : Scope) (v : Val) : List (StepOut XLoc) :=
+  [⟨[[.acc ⟨fp, .rmw (.strong (.relaxed, .relaxed) sc) (.atom o xs k) (some .ret) v⟩]], []⟩, ⟨[[.exit]], []⟩]
 
 /-- An atomic thread: `atom.relaxed.sc.sp.add.uk %d, [a], b`. -/
 def atomEnv (sp : Space) (sc : Scope) (k b : Nat) (a : Src (Fin 1)) : Env (Fin 1) XLoc :=
@@ -524,14 +493,14 @@ def atomEnv (sp : Space) (sc : Scope) (k b : Nat) (a : Src (Fin 1)) : Env (Fin 1
 /-- An atomic thread's every complete run. -/
 theorem atom_thread {sp : Space} {sc : Scope} {k b : Nat} {a : Src (Fin 1)} {rs : List (StepOut XLoc)} {s : TState (Fin 1)}
     (g0 : Run (atomEnv sp sc k b a) (atomEnv sp sc k b a).start rs s) (hx : Exited (atomEnv sp sc k b a) s) :
-    ∃ u v l, rs = atomRecs u k l sc v ∧
+    ∃ (u : AtomOp × List Nat) (v : Val) (l : _), rs = atomRecs u.1 u.2 k l sc v ∧
       (atomEnv sp sc k b a).bytes (.sp sp) k k ((atomEnv sp sc k b a).start.num (atomEnv sp sc k b a) a) = some l := by
   obtain ⟨r, rs, hrs, s1, h1, g1⟩ := run_cons g0 hx (by rfl); subst hrs; clear g0
-  obtain ⟨l, x, u, n, rfl, hl, -, -, rfl⟩ := valid_atom (by rfl) h1
+  obtain ⟨l, u, n, rfl, hl, -, -, rfl⟩ := valid_atom (by rfl) h1
   obtain ⟨r, rs, hrs, s1, h1, g2⟩ := run_cons g1 hx (by rfl); subst hrs; clear g1
   obtain ⟨rfl, rfl⟩ := valid_exit (by rfl) h1
   obtain ⟨rfl, -⟩ := run_exited g2 (by rfl)
-  exact ⟨x, u, l, rfl, hl⟩
+  exact ⟨(_, _), u, l, rfl, hl⟩
 
 namespace Atom2
 
@@ -540,8 +509,8 @@ def P : Prog (Fin 2) Unit Unit XLoc (Fin 1) :=
     clu := fun _ => (), init := fun _ => .num 0, space := fun _ => .shared, home := fun _ => (),
     answer := fun _ => none }
 
-def runsF (f g : AtomUpd) (u w : Val) : Fin 2 → List (StepOut XLoc) :=
-  fun t => if t = 0 then atomRecs f 8 x8 .cta u else atomRecs g 8 x8 .cta w
+def runsF (f g : AtomOp × List Nat) (u w : Val) : Fin 2 → List (StepOut XLoc) :=
+  fun t => if t = 0 then atomRecs f.1 f.2 8 x8 .cta u else atomRecs g.1 g.2 8 x8 .cta w
 
 theorem runs_eq {runs : Fin 2 → List (StepOut XLoc)} (hc : P.Complete runs) : ∃ f g u w, runs = runsF f g u w := by
   obtain ⟨s0, g0, e0⟩ := hc.run (Prog.not_cancels fun _ => rfl) 0
@@ -555,21 +524,21 @@ theorem runs_eq {runs : Fin 2 → List (StepOut XLoc)} (hc : P.Complete runs) : 
   · exact hf
   · exact hg
 
-theorem no_unit (f g : AtomUpd) (u w : Val) (t : Fin 2) (i : Nat) (r : StepOut XLoc)
+theorem no_unit (f g : AtomOp × List Nat) (u w : Val) (t : Fin 2) (i : Nat) (r : StepOut XLoc)
     (h : (runsF f g u w t)[i]? = some r) : r.unit = [] := by
   have : ∀ r ∈ runsF f g u w t, r.unit = [] := by fin_cases t <;> simp [runsF, atomRecs]
   exact this r (List.mem_of_getElem? h)
 
 section
-variable {f g : AtomUpd} {u w : Val} {E : Type} {G : Exec (ids (Fin 2) Unit Unit XLoc) E}
+variable {f g : AtomOp × List Nat} {u w : Val} {E : Type} {G : Exec (ids (Fin 2) Unit Unit XLoc) E}
   {name : E → Name (Fin 2) XLoc} (hn : ∀ e, P.evAt (runsF f g u w) (name e) = some ((G.ev e).mapE name))
 include hn
 
 /-- What each event is, by its name: an initial value, an atomic, an exit. -/
 theorem ev_cases (e : E) : (∃ l, G.ev e = .init l (.num 0)) ∨
-    (name e = .own 0 0 0 0 ∧ G.ev e = .own 0 (0, 0) 0 (.acc ⟨x8, .rmw (.strong (.relaxed, .relaxed) .cta) (.atom f 8) (some .ret) u⟩)) ∨
+    (name e = .own 0 0 0 0 ∧ G.ev e = .own 0 (0, 0) 0 (.acc ⟨x8, .rmw (.strong (.relaxed, .relaxed) .cta) (.atom f.1 f.2 8) (some .ret) u⟩)) ∨
     G.ev e = .own 0 (0, 1) 0 .exit ∨
-    (name e = .own 1 0 0 0 ∧ G.ev e = .own 1 (1, 0) 0 (.acc ⟨x8, .rmw (.strong (.relaxed, .relaxed) .cta) (.atom g 8) (some .ret) w⟩)) ∨
+    (name e = .own 1 0 0 0 ∧ G.ev e = .own 1 (1, 0) 0 (.acc ⟨x8, .rmw (.strong (.relaxed, .relaxed) .cta) (.atom g.1 g.2 8) (some .ret) w⟩)) ∨
     G.ev e = .own 1 (1, 1) 0 .exit := by
   rcases Prog.name_cases hn (no_unit f g u w) e with ⟨l, -, he⟩ | ⟨t, i, k, j, y, hne, hy, he⟩
   · exact .inl ⟨l, he⟩
@@ -585,11 +554,11 @@ theorem no_lost_byte_of (hinj : Function.Injective name) (h : G.Admitted) {a b :
   obtain ⟨x, ha⟩ := ha
   obtain ⟨y, hb⟩ := hb
   obtain ⟨na, ea⟩ : name a = .own 0 0 0 0 ∧
-      G.ev a = .own 0 (0, 0) 0 (.acc ⟨x8, .rmw (.strong (.relaxed, .relaxed) .cta) (.atom f 8) (some .ret) u⟩) := by
+      G.ev a = .own 0 (0, 0) 0 (.acc ⟨x8, .rmw (.strong (.relaxed, .relaxed) .cta) (.atom f.1 f.2 8) (some .ret) u⟩) := by
     rcases ev_cases hn a with ⟨l', he⟩ | h0 | he | ⟨-, he⟩ | he
     all_goals first | exact h0 | (rw [ha] at he; simp at he)
   obtain ⟨nb, eb⟩ : name b = .own 1 0 0 0 ∧
-      G.ev b = .own 1 (1, 0) 0 (.acc ⟨x8, .rmw (.strong (.relaxed, .relaxed) .cta) (.atom g 8) (some .ret) w⟩) := by
+      G.ev b = .own 1 (1, 0) 0 (.acc ⟨x8, .rmw (.strong (.relaxed, .relaxed) .cta) (.atom g.1 g.2 8) (some .ret) w⟩) := by
     rcases ev_cases hn b with ⟨l', he⟩ | ⟨-, he⟩ | he | h1 | he
     all_goals first | exact h1 | (rw [hb] at he; simp at he)
   have writers : ∀ e, G.Writes e → G.IsInit e ∨ e = a ∨ e = b := fun e hw => by
@@ -654,8 +623,8 @@ def P : Prog (Fin 2) (Fin 2) Unit XLoc (Fin 1) :=
 
 def x4 : List XLoc := [.x 0, .x 1, .x 2, .x 3]
 
-def runsF (f g : AtomUpd) (u w : Val) : Fin 2 → List (StepOut XLoc) :=
-  fun t => if t = 0 then atomRecs f 8 x8 .gpu u else atomRecs g 4 x4 .gpu w
+def runsF (f g : AtomOp × List Nat) (u w : Val) : Fin 2 → List (StepOut XLoc) :=
+  fun t => if t = 0 then atomRecs f.1 f.2 8 x8 .gpu u else atomRecs g.1 g.2 4 x4 .gpu w
 
 theorem runs_eq {runs : Fin 2 → List (StepOut XLoc)} (hc : P.Complete runs) : ∃ f g u w, runs = runsF f g u w := by
   obtain ⟨s0, g0, e0⟩ := hc.run (Prog.not_cancels fun _ => rfl) 0
@@ -669,20 +638,20 @@ theorem runs_eq {runs : Fin 2 → List (StepOut XLoc)} (hc : P.Complete runs) : 
   · exact hf
   · exact hg
 
-theorem no_unit (f g : AtomUpd) (u w : Val) (t : Fin 2) (i : Nat) (r : StepOut XLoc)
+theorem no_unit (f g : AtomOp × List Nat) (u w : Val) (t : Fin 2) (i : Nat) (r : StepOut XLoc)
     (h : (runsF f g u w t)[i]? = some r) : r.unit = [] := by
   have : ∀ r ∈ runsF f g u w t, r.unit = [] := by fin_cases t <;> simp [runsF, atomRecs]
   exact this r (List.mem_of_getElem? h)
 
 section
-variable {f g : AtomUpd} {u w : Val} {E : Type} {G : Exec (ids (Fin 2) (Fin 2) Unit XLoc) E}
+variable {f g : AtomOp × List Nat} {u w : Val} {E : Type} {G : Exec (ids (Fin 2) (Fin 2) Unit XLoc) E}
   {name : E → Name (Fin 2) XLoc} (hn : ∀ e, P.evAt (runsF f g u w) (name e) = some ((G.ev e).mapE name))
 include hn
 
 abbrev ev0 : Event (ids (Fin 2) (Fin 2) Unit XLoc) E :=
-  .own 0 (0, 0) 0 (.acc ⟨x8, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom f 8) (some .ret) u⟩)
+  .own 0 (0, 0) 0 (.acc ⟨x8, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom f.1 f.2 8) (some .ret) u⟩)
 abbrev ev1 : Event (ids (Fin 2) (Fin 2) Unit XLoc) E :=
-  .own 1 (1, 0) 0 (.acc ⟨x4, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom g 4) (some .ret) w⟩)
+  .own 1 (1, 0) 0 (.acc ⟨x4, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom g.1 g.2 4) (some .ret) w⟩)
 
 /-- What each event is, by its name: an initial value, an atomic, an exit. -/
 theorem ev_cases (e : E) : (∃ l, G.ev e = .init l (.num 0)) ∨ (name e = .own 0 0 0 0 ∧ G.ev e = ev0 (f := f) (u := u)) ∨
@@ -702,7 +671,7 @@ theorem not_strong {a b : E} (ha : G.ev a = ev0 (f := f) (u := u)) (hb : G.ev b 
     simp [Exec.In, Exec.fp, Ev.fp, hb, x4] at this
   have ma : G.IsMemOp a := .inl (by simp [Exec.Reads, Exec.acc?, ha, Op.reads])
   have mb : G.IsMemOp b := .inl (by simp [Exec.Reads, Exec.acc?, hb, Op.reads])
-  exact ⟨fun hm => hs (hm.2.2 ma mb), fun hm => hs fun l => (hm.2.2 mb ma l).symm⟩
+  exact ⟨fun hm => hs (hm.2.2 ma mb).1, fun hm => hs fun l => ((hm.2.2 mb ma).1 l).symm⟩
 
 theorem race_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runsF f g u w) n).isSome → ∃ e, name e = n)
     (h : G.Admitted) : G.Race := by
@@ -716,6 +685,8 @@ theorem race_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runsF f
     rcases ev_cases hn e with ⟨l, he⟩ | ⟨-, he⟩ | he | ⟨-, he⟩ | he <;> rw [he] at he' <;> cases he'
   have hrel : ∀ e, G.rel e = false := fun e => by
     rcases ev_cases hn e with ⟨l, he⟩ | ⟨-, he⟩ | he | ⟨-, he⟩ | he <;> simp [Exec.rel, he, Op.rel, Exec.acc?]
+  have haf : ∀ e, G.tcAfterFence e = false := fun e => by
+    rcases ev_cases hn e with ⟨l, he⟩ | ⟨-, he⟩ | he | ⟨-, he⟩ | he <;> simp [Exec.tcAfterFence, he]
   have hj : ∀ e s, ¬G.Joins e s := fun e s ⟨hg, _⟩ => by
     rcases ev_cases hn e with ⟨l, he⟩ | ⟨-, he⟩ | he | ⟨-, he⟩ | he <;> simp [Exec.upd?, he, Exec.acc?] at hg
   /- An observation from either atomic: its only other reader is not morally strong with it, and an atomic reading
@@ -738,18 +709,18 @@ theorem race_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runsF f
     · simp [Exec.Reads, Exec.acc?, he] at hr
   have hab : ¬G.Cause a b := fun hc => by
     rcases cause_closed (fun e => ∃ r k x, G.ev e = .own 0 r k x) (fun _ _ ha h => po_thread ha h)
-      (fun x _ => hrel x) hu hf hj h.wf.sc_wf ⟨_, _, _, ea⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
+      (fun x _ => hrel x) hu hf haf hj h.wf.sc_wf ⟨_, _, _, ea⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [eb] at he; simp at he
     · exact no_obs a z (.inl rfl) ho
   have hba : ¬G.Cause b a := fun hc => by
     rcases cause_closed (fun e => ∃ r k x, G.ev e = .own 1 r k x) (fun _ _ ha h => po_thread ha h)
-      (fun x _ => hrel x) hu hf hj h.wf.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
+      (fun x _ => hrel x) hu hf haf hj h.wf.sc_wf ⟨_, _, _, eb⟩ hc with ⟨r, k, x, he⟩ | ⟨z, ho⟩
     · rw [ea] at he; simp at he
     · exact no_obs b z (.inr rfl) ho
   refine ⟨.x 0, a, b, by simp [Exec.Writes, Exec.acc?, ea, Op.writes],
     .inl (by simp [Exec.Reads, Exec.acc?, eb, Op.reads]), not_init_own ea, not_init_own eb,
     by simp [Exec.In, Exec.fp, Ev.fp, ea, mem_x8], by simp [Exec.In, Exec.fp, Ev.fp, eb, x4],
-    ?_, ?_, hab, hba⟩
+    ?_, ?_, hab, hba, Exec.not_sameWrite_of_reads (.inr (by simp [Exec.Reads, Exec.acc?, eb, Op.reads]))⟩
   · rintro ⟨i, hi, -⟩; rw [unitOf_none hu] at hi; cases hi
   · rintro (hm | ⟨ho, -⟩)
     · exact (not_strong hn ea eb).1 hm
@@ -975,24 +946,26 @@ theorem from_rel (t : Fin 2) (x : E) (hx : From G t (if t = 0 then 5 else 3) x) 
   obtain ⟨r, j, x', hx, hk⟩ := hx
   by_ev x <;> simp [Exec.rel, he, Op.rel, Exec.acc?] <;> rw [he] at hx <;> cases hx <;> simp at hk
 
-theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧ ∀ e s, ¬G.Joins e s := by
-  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e s ⟨hg, _⟩ => ?_⟩
+theorem facts : (∀ e i b, G.ev e ≠ .unit i b) ∧ (∀ e, ¬G.IsMbarInit e) ∧
+    (∀ e, G.tcAfterFence e = false) ∧ ∀ e s, ¬G.Joins e s := by
+  refine ⟨fun e i b he' => ?_, fun e ⟨t, r, k, fp, c, he'⟩ => ?_, fun e => ?_, fun e s ⟨hg, _⟩ => ?_⟩
   · by_ev e <;> rw [he] at he' <;> cases he'
   · by_ev e <;> rw [he] at he' <;> cases he'
+  · by_ev e <;> simp [Exec.tcAfterFence, he]
   · by_ev e <;> simp [Exec.upd?, Exec.acc?, he] at hg
 
 /-- **The race**: in every well-formed execution of the runs, the store's first element (bytes 0–7) and the load's
 first element (bytes 0–3) race at byte `x 0`. -/
 theorem race_of (hcov : ∀ n, (P.evAt (runsT n0 u w n1 u' w' v0 v1 v2 v3) n).isSome → ∃ e, name e = n)
     (hro : G.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) (h : G.WF) : G.Race := by
-  obtain ⟨hu, hf, hj⟩ := facts hn
+  obtain ⟨hu, hf, haf, hj⟩ := facts hn
   obtain ⟨a, ha⟩ := hcov (.own 0 5 0 0) rfl
   obtain ⟨b, hb⟩ := hcov (.own 1 3 0 0) rfl
   have ea : G.ev a = .own 0 (0, 5) 0 (.acc ⟨(xs 0 8), .write (.strong .relaxed .cta) 1⟩) := Prog.ev_own hn ha rfl
   have eb : G.ev b = .own 1 (1, 3) 0 (.acc ⟨(xs 0 4), .read (.strong .relaxed .cta) .ret v0⟩) := Prog.ev_own hn hb rfl
   /- The store's first element and any reader of one of its bytes are not of one footprint. -/
   have not_strong : ∀ r l, G.Reads r → G.In r l → G.In a l → ¬G.MorallyStrong a r := fun r l hr hrl hal' hm => by
-    have hs := hm.2.2 (.inr (by simp [Exec.Writes, Exec.acc?, ea, Op.writes])) (.inl hr)
+    have hs := (hm.2.2 (.inr (by simp [Exec.Writes, Exec.acc?, ea, Op.writes])) (.inl hr)).1
     have hx : ∀ n : Fin 16, (Loc.x n ∈ xs 0 8 ↔ G.In r (.x n)) := fun n => by
       rw [← hs (.x n)]; simp [Exec.In, Exec.fp, Ev.fp, ea]
     have hl : l ∈ xs 0 8 := by simpa [Exec.In, Exec.fp, Ev.fp, ea] using hal'
@@ -1011,7 +984,7 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsT n0 u w n1 u' w' v0 v1 v2 v3) n).is
     · exact absurd ((hx 0).1 (by decide)) (by decide)
     · exact absurd ((hx 0).1 (by decide)) (by decide)
   have hab : ¬G.Cause a b := fun hc => by
-    rcases cause_closed (From G 0 5) (from_po hro 0 5) (fun x hx => from_rel hn 0 x hx) hu hf hj h.sc_wf
+    rcases cause_closed (From G 0 5) (from_po hro 0 5) (fun x hx => from_rel hn 0 x hx) hu hf haf hj h.sc_wf
       ⟨_, _, _, ea, le_refl _⟩ hc
       with ⟨r, j, x, he, -⟩ | ⟨z, ho⟩
     · rw [eb] at he; simp at he
@@ -1019,7 +992,7 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsT n0 u w n1 u' w' v0 v1 v2 v3) n).is
       obtain ⟨-, hrd, hin, hinr⟩ := h.rf_wf _ _ _ hrf
       exact not_strong r l hrd hinr hin hm
   have hba : ¬G.Cause b a := fun hc => by
-    rcases cause_closed (From G 1 3) (from_po hro 1 3) (fun x hx => from_rel hn 1 x hx) hu hf hj h.sc_wf
+    rcases cause_closed (From G 1 3) (from_po hro 1 3) (fun x hx => from_rel hn 1 x hx) hu hf haf hj h.sc_wf
       ⟨_, _, _, eb, le_refl _⟩ hc
       with ⟨r, j, x, he, -⟩ | ⟨z, ho⟩
     · rw [ea] at he; simp at he
@@ -1031,7 +1004,7 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsT n0 u w n1 u' w' v0 v1 v2 v3) n).is
   have rdb : G.Reads b := by simp [Exec.Reads, Exec.acc?, eb, Op.reads]
   refine ⟨.x 0, a, b, by simp [Exec.Writes, Exec.acc?, ea, Op.writes], .inl rdb,
     not_init_own ea, not_init_own eb, ina, inb, ?_, ?_, hab,
-    hba⟩
+    hba, Exec.not_sameWrite_of_reads (.inr rdb)⟩
   · rintro ⟨i, hi, -⟩; rw [unitOf_none hu] at hi; cases hi
   · rintro (hm | ⟨ho, -⟩)
     · exact not_strong b _ rdb inb ina hm

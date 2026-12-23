@@ -1,7 +1,7 @@
 name A thread's own arrive token from phase 0 of a count-1 barrier, queried at once after that arrive completed phase 0, answers true
 records T166, T222, T233, T260; hardware/index/mbarrier.md:10; ledger decided.md (mbarrier objects: tokens answer by bit-63 parity, RS-a-12)
 status HW+ · B H (A computes it)
-note The front end decodes a wait on a state (a check step 6: the state's bit 63 is the captured phase's parity, D-TK). Ages and cross-barrier tokens (no object tag) are not written, so this file does not separate the record's bit-63 parity decoding from a token that keeps its object and exact phase: both answer true here.
+note The front end decodes a wait on a state (a check step 6: the state's bit 63 is the captured phase's parity, D-FP). Ages and cross-barrier tokens (no object tag) are not written, so this file does not separate the record's bit-63 parity decoding from a token that keeps its object and exact phase: both answer true here.
 expect allowed
 decl .global .u32 out;
 local .shared .align 8 .b64 bar;

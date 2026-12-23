@@ -1,0 +1,20 @@
+name Two unordered launches on one device, each one CTA whose two warps meet at bar.sync
+records PTX S:1764-1765, S:1762-1766
+status PTX
+note A CTA is held whole, so once started its warps meet, whatever waits for room.
+expect forbidden
+program clean
+grid 2
+block 64
+decl .global .u32 x;
+launch 0
+thread 0 0
+  bar.sync 0;
+thread 0 32
+  bar.sync 0;
+launch 0
+thread 1 0
+  bar.sync 0;
+thread 1 32
+  bar.sync 0;
+reads 0 0

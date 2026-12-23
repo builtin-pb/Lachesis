@@ -137,7 +137,7 @@ namespace Lachesis.Exec.Protocol
 
 open Flow.Barriers
 
-variable {I : Ids} {W J E : Type} {G : Exec I E} {j : J} {w : W} {z : E}
+variable {I : Ids} [I.One] {W J E : Type} {G : Exec I E} {j : J} {w : W} {z : E}
 
 /-- A physical placement, independent of the form of the issuer's
 thread or of the order in which the words are used. Even a word whose
@@ -182,7 +182,7 @@ theorem Located.word (h : Located p G bytes keep) (retained : keep w)
     obtain ⟨_,as',ap⟩ := reads _ ar ha' ani
     obtain ⟨_,bs,bp⟩ := reads _ hb he hn
     exact ⟨.inr ⟨scope _ _ ar ha' hb he as',scope _ _ hb he ar ha' bs⟩,ap.trans bp.symm,
-      fun _ _ l => (ha' l).trans (he l).symm⟩
+      fun _ _ => ⟨fun l => (ha' l).trans (he l).symm,by simp⟩⟩
 
 theorem Layout.Accounts.arrives {A : Type} {f : Layout W A E} {mode : W → Mode}
     {T : List (Stamp W A)} (h : f.Accounts mode T G) (c : Stamp.Checked mode T)

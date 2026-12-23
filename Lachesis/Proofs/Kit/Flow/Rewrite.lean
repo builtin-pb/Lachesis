@@ -84,7 +84,7 @@ theorem holds_bank {ds : Bindings} {s : State}
   | cons z ds ih =>
     obtain ⟨d,v⟩ := z
     intro d' v' hd
-    simp only [bank, Std.HashMap.getElem?_insert, beq_iff_eq] at hd
+    simp only [bank, Std.TreeMap.getElem?_insert, Std.compare_eq_iff_eq] at hd
     split at hd
     · subst d'
       cases hd

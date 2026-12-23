@@ -45,7 +45,7 @@ theorem Execution.recorded (H : Execution w f tape G) (ht : Engine f w.home t)
   refine ⟨te,?_,?_⟩
   · intro arg
     refine ⟨ht,hj,issue.point,?_,arg.imp_right (fun h => ⟨h.1,?_⟩)⟩
-    · cases o <;> exact ⟨_,te.edge.2,iss⟩
+    · cases o <;> exact ⟨te.edge.2,iss⟩
     have hx := h.2
     cases o <;> simp [Block.product,Paths.product,FA4.Matrix.qk,FA4.Matrix.pv] at hx ⊢ <;> tauto
   rintro rfl h k hk
@@ -85,7 +85,7 @@ theorem multiply (hr : row < 128) (hc : col < 128)
     (init : ∀ {t : Thread ℓ} {j n : Nat} {r : StepOut Loc},
       (timeline w f G).Recorded w.home f G b o j t n r (b.product o j) →
       j = 0 → AccAt r (b.product o j).accumulate row col z)
-    (hv : Numerics.chain (Numerics.dot ⟨.tc,bf16,bf16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
+    (hv : Numerics.chain (Numerics.dot ⟨.tc,bf16,bf16,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       X Y z 8 = some v) : Result f G b o row col v := by
   obtain ⟨t,ht⟩ := H.matrix.engine
   let W := fun j => (timeline w f G).word G w.home b o j row col

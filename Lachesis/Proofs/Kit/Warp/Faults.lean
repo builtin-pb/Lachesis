@@ -38,7 +38,7 @@ theorem fault_cases (hw : ℓ.nthreads % 32 = 0) (hr : (ℓ.prog d).Runs runs)
     Classical.byContradiction fun h => hfree ⟨g, a, z, t', n', k', j', o', ins', hc, h', h⟩)
   rw [env_code] at hcode
   have hline := regular hcode hmask
-  rcases hfail with hf1 | ⟨hck, hf2⟩ | ⟨tr, ds, a, rfl⟩ | ⟨tr, a, xs, rfl⟩ | ⟨⟨hl,q,hq⟩, k', j', sem, v, hwt⟩
+  rcases hfail with hf1 | ⟨hck, hf2⟩ | ⟨tr, ds, a, rfl⟩ | ⟨_, tr, a, xs, rfl⟩ | ⟨⟨hl,q,hq⟩, k', j', sem, v, hwt⟩
   · have h1 : MeetOk s0 ins = true := hsite
     rw [hf1] at h1
     cases h1
@@ -51,7 +51,7 @@ theorem fault_cases (hw : ℓ.nthreads % 32 = 0) (hr : (ℓ.prog d).Runs runs)
   rw [peers hw, env_meet] at hwt
   exact ⟨k', j', sem, v, q, by simpa [ownAt, hri] using hwt, hq, g, ii, hcode, hl⟩
 
-theorem no_fault_step (hpd : d.paired = false) (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
+theorem no_fault_step (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
     (hw : ℓ.nthreads % 32 = 0) (hr : (ℓ.prog d).Runs runs) (hP : Inputs ℓ d runs)
     (hx : (ℓ.prog d).Executes runs G) (ha : G.Admitted) (hd : FreeAgrees ℓ d runs)
     {t : Fin ℓ.nctas × Fin ℓ.nthreads} {n : Nat} {r : StepOut Loc} {s0 s1 : TState Reg}
@@ -62,10 +62,10 @@ theorem no_fault_step (hpd : d.paired = false) (hc : C.ok true true d.body d.sre
   rcases he with ⟨g, a, z, t', n', k', j', o', ins', hcode, h', hne⟩ | ⟨k', j', sem, v, q, hwt, hq,_⟩
   · exact hne (hd t n k j t' n' k' j' _ _ _ _ _ _ _ _ hm h' hcode)
   · obtain ⟨b, hb⟩ := hx.own_event hwt
-    have := instance_full hpd hw hr.later hr.2.1 hx.upTo (covered hx) ha hm hb q
+    have := instance_full hw hr.later hr.2.1 hx.upTo (covered hx) ha hm hb q
     simp [hq] at this
 
-theorem no_fault (hpd : d.paired = false) (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
+theorem no_fault (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
     (hw : ℓ.nthreads % 32 = 0) (hr : (ℓ.prog d).Runs runs) (hP : Inputs ℓ d runs)
     (hx : (ℓ.prog d).Executes runs G) (ha : G.Admitted) (hd : FreeAgrees ℓ d runs)
     {t : Fin ℓ.nctas × Fin ℓ.nthreads} {s : TState Reg}
@@ -77,7 +77,7 @@ theorem no_fault (hpd : d.paired = false) (hc : C.ok true true d.body d.sregs = 
     | cons r rs ih =>
       obtain ⟨s', hv, h⟩ := h
       obtain ⟨n, hn⟩ := List.mem_iff_getElem?.1 (he r (by simp))
-      exact ih h (fun r hr => he r (List.mem_cons_of_mem _ hr)) (no_fault_step hpd hc hb hw hr hP hx ha hd hn hv)
+      exact ih h (fun r hr => he r (List.mem_cons_of_mem _ hr)) (no_fault_step hc hb hw hr hP hx ha hd hn hv)
   exact go hs (fun _ h => h) rfl
 
 end Lachesis.Warp

@@ -48,7 +48,7 @@ private theorem converted {lo hi v : Nat} (h : Consumed op x i cs k lo hi)
     (h' : Origin.Gives x i (result cs (Graph.cvt op cs k)) v) :
     op.instruction.gives [hi,lo] v := by
   obtain ⟨as,r,v',hl,-,hr,hg⟩ := h
-  simp only [Origin.result,hl,Option.map_some,Option.getD_some,Warp.writesOf,List.headD_cons,
+  simp only [Origin.result,hl,Option.map_some,Option.getD_some,Instr.dsts,List.headD_cons,
     Origin.gives_source,TState.val,← Nat.add_assoc,hr,Option.some.injEq] at h'
   exact h' ▸ hg
 

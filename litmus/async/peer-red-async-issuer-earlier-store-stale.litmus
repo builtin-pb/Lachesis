@@ -1,7 +1,7 @@
 name A peer's red.async completing on this CTA's barrier does not carry the issuer's earlier global store: after the wait, a load may read the old value
 records PTX S:28152-28157 (a relaxed reduction; the complete-tx releases at cluster scope), S:7240-7244 (a bulk copy's complete-tx does not transitively order the issuer's prior instructions), S:7167-7170 (no record; T1476's neg rows show the issuer's earlier stores missed after bulk copies' completions, HW+, not red.async)
 status PTX
-note Rank 0 stores d after the cluster barrier, then adds 1 to rank 1's word with red.async completing on rank 1's barrier; rank 1 waits with the default (.acquire.cta) loop and loads d. The model carries only the unit's own reduction to the waiter (Exec.CarriedBy), not the issuer's store (Exec.BaseEdge's issue arm reaches release writes only, never a signal), so the load may read 0 and races with the store. PTX's text is two-way: S:7240-7244 names cp.async.bulk and cp.reduce.async.bulk only, while S:7167-7170's pattern could be read onto the release complete-tx. No record runs red.async so, hence unseen.
+note Rank 0 stores d after the cluster barrier, then adds 1 to rank 1's word with red.async completing on rank 1's barrier; rank 1 waits with the default (.acquire.cta) loop and loads d. The model carries only the unit's own reduction to the waiter (Exec.CarriedBy), not the issuer's store (its issue reaches the unit's accesses, never its signal), so the load may read 0 and races with the store. PTX's text is two-way: S:7240-7244 names cp.async.bulk and cp.reduce.async.bulk only, while S:7167-7170's pattern could be read onto the release complete-tx. No record runs red.async so, hence unseen.
 expect unseen
 grid 2
 cluster 2

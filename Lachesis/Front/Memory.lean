@@ -1,5 +1,5 @@
 import Front.Kit
-import Model.Step
+import Model.Prog
 
 /-!
 # Memory, ordering and warp collectives
@@ -27,7 +27,7 @@ def spaceWins : List (String × Win) :=
 def strengthOf {O : Type} (relaxed : O) (strong : String × O) (sem : Option String) (sc : Option Scope) : R (Strength O) :=
   match sem, sc with
   | none, none | some "weak", none => pure .weak
-  | some "volatile", none => pure (.strong relaxed sysScope)
+  | some "volatile", none => pure (.strong relaxed .sys)
   | some s, some sc => match [("relaxed", relaxed), strong].lookup s with
     | some o => pure (.strong o sc)
     | none => throw "a scope without a strong .sem"
@@ -129,17 +129,18 @@ space, vector and type are read as `st`'s (`access`), and a prefetch size and an
 a sink element (S:17902–17910), and `ld.const` (S:3009–3010; a module's `.const` variables are laid out nowhere,
 `decodeKernelText`).
 
-Departure from PTX (choice, looser): D-B128. A weak `.b128` access is one access of 16 bytes. The memory model's
-scalars stop at 64 bits (S:6857–6858), leaving a 16-byte access without a reading; the nearest, a vector's, is two
-8-byte halves (S:6859–6861). A weak operation is morally strong only with its own thread's (S:7102–7104), so one access
-and two halves decide the same races, and the same values wherever the program does not race. Where it races, one
-access forbids taking its halves from two overlapping writes (`co` orders whole writes), which two halves admit.
-PTX: S:6857–6861, S:7102–7104. Basis: one access is the simpler reading, and a racy program is bad either way, so no
-verdict differs. The machines never split an aligned 16-byte access between its halves: on B300, A100 and H200, strong
-`.b128` and `v4` global accesses never tore, nor did an 8-byte load overlapping half of one (T011, T035, T059, T1122).
-Tests: `litmus/memory/b128-racing-stores-halves-from-two-writers-races` and its vector twin
-`v2-u64-racing-stores-halves-from-two-writers-races`: the model judges both bad (a race), forbidding the first's
-outcome and admitting the second's. -/
+Departure from PTX (both): D-B128. A wide access is one access: a weak `.b128` one, of 16 bytes, and an `atom`
+on a packed or vector type (`atom`), where PTX's scalars stop at 64 bits and its vectors are their elements'. The memory
+model's scalars stop at 64 bits (S:6857–6858), leaving a 16-byte access without a reading; the nearest, a vector's, is
+two 8-byte halves (S:6859–6861). A weak operation is morally strong only with its own thread's (S:7102–7104), so one
+access and two halves decide the same races, and the same values wherever the program does not race. Where it races, one
+access forbids taking its halves from two overlapping writes (`co` orders whole writes), which two halves admit. PTX:
+S:6857–6861, S:7102–7104, S:27476–27478. Basis: one access is the simpler reading, and a racy program is bad either way,
+so no verdict differs. The machines never split an aligned 16-byte access between its halves: on B300, A100 and H200,
+strong `.b128` and `v4` global accesses never tore, nor did an 8-byte load overlapping half of one (T011, T035, T059,
+T1122). Tests: `litmus/memory/b128-racing-stores-halves-from-two-writers-races` and its vector twin
+`v2-u64-racing-stores-halves-from-two-writers-races`: the model judges both bad (a race), forbidding the first's outcome
+and admitting the second's. -/
 def ld : Form := do
   match ← frameAt? (← getThe Rest).opds[1]? with
   | some bs => frameAccess true bs
@@ -183,7 +184,7 @@ def stAsync : Form := do
   pure (.ins [.stAsync (t.width / 8) a (← xs.mapM (srcOf (t.at rw))) mb])
 
 /-- `st{.sem.scope}{.ss}{.cop}{.vec}.type [a], b` (S:18303–18325): one access of the type's size per element, from
-sources of one width (registers or literals: D-LIT, `vecOf`). The `.sem`, space, vector and type are read as `ld`'s
+sources of one width (registers or literals, `vecOf`). The `.sem`, space, vector and type are read as `ld`'s
 (`access`), and an eviction priority is a hint (`evictionPriority`). An `st.param{::func}` writes a call's frame variable
 (`frameAccess`), and `st.async` is its own form (`stAsync`). Refused by name: `st.param` to any other variable, a
 kernel parameter included (read-only, S:2921–2928). A weak `.b128` is one access of 16 bytes (D-B128, at `ld`). -/
@@ -191,7 +192,6 @@ def st : Form := do
   match ← frameAt? (← getThe Rest).opds[0]? with
   | some bs => frameAccess false bs
   | none =>
-    if ← flag "async" then return ← stAsync
     refuseQ (· == "bulk") "st.bulk (S:18753-18800)"
     if (← oneOf ["param", "param::func"]).isSome then
       refuse "st.param{::func} to a variable other than a call's .param variable (S:18339-18341, S:2921-2928)"
@@ -286,14 +286,14 @@ def packedSrc (t : PTX.Ty) (xs : List Opd) : R (List (Instr Reg) × Src Reg) := 
 or vector type (S:27258–27270), one access of all its `e` elements, each updated by the operation (`AluOp.flt` on `e`
 elements), from `b`'s registers packed (`packedSrc`) into `d`'s, unpacked (`Instr.unpack`; S:27287–27288).
 
-Departure from PTX (choice, both): D-VAT. An `atom` on a packed or vector type is one atomic access, where "the
-atomicity is guaranteed separately for each of the individual scalar elements; the entire atom is not guaranteed to be
-atomic as a single access" (S:27476–27478). Looser: two such `atom`s take one order in all their elements. Stricter: an
-access of one element alone overlaps the `atom` partly, so it races where unordered (`Tests/Ins.lean`,
-`vector_red_race`). Shortcut: no production or proved kernel runs one, so no verdict changes, and no machine split one:
-two contributors' racing `.v4.f32` adds took one order in all four elements in 56,832,000 pairs on the B300 and
-50,688,000 on the H200, as did `red.v4` (T1207). `red` keeps PTX's elements (`Instr.red`). PTX: S:27476–27478. Basis:
-the model has no access returning several elements each atomic alone, and one access is what the machines did. -/
+The `atom` is one atomic access (D-B128, at `ld`), where "the atomicity is guaranteed separately for each of the
+individual scalar elements; the entire atom is not guaranteed to be atomic as a single access" (S:27476–27478). Looser:
+two such `atom`s take one order in all their elements. Stricter: an access of one element alone overlaps the `atom`
+partly, so it races where unordered (`Tests/Ins.lean`, `vector_red_race`). Shortcut: no production or proved kernel runs
+one, so no verdict changes, and no machine split one: two contributors' racing `.v4.f32` adds took one order in all four
+elements in 56,832,000 pairs on the B300 and 50,688,000 on the H200, as did `red.v4` (T1207). `red` keeps PTX's elements
+(`Instr.red`): the model has no access returning several elements each atomic alone, and one access is what the machines
+did. -/
 def atom : Form := do
   let (s, w, t, n, k, op) ← atomic [("relaxed", (.relaxed, .relaxed)), ("acquire", (.acquire, .relaxed)),
     ("release", (.relaxed, .release)), ("acq_rel", (.acquire, .release))] ["f32", "f64", "f16", "bf16", "f16x2", "bf16x2"]
@@ -320,7 +320,7 @@ def atom : Form := do
 fences: `.sync_restrict::shared::cta` with `.release`, and `.sync_restrict::shared::cluster` with `.acquire`, each at
 `.cluster`; `none` for neither. `.sync_restrict::shared::cluster::read`, a non-cumulative release (S:27062–27068), is
 refused by name (`SURFACE.md`, Refusals by name). A restricted acquire acquires the operations on `.shared::cluster`
-objects that its synchronization carries (D-RACQ, at `Model.lean`'s `RestrictedSync`). -/
+objects that its synchronization carries (D-RACQ, at `Model.lean`'s `Restricts`). -/
 def restrictedFence (proxy : Bool) : R (Option Restrict) := do
   refuseQ (· == "sync_restrict::shared::cluster::read")
     "fence.proxy.async::generic.release.sync_restrict::shared::cluster::read (S:26998, S:27062-27068)"
@@ -352,10 +352,11 @@ def bulkWins : List (String × Win) := [("global", .sp .global), ("shared::cta",
 /-- `fence.proxy.async{.global|.shared::cta|.shared::cluster}` (S:26980–27013, S:27095–27125), and its synonym
 `membar.proxy` (S:27108): the async proxy fence of the window named, or of all memory where none is. The bidirectional
 `fence.proxy.alias` orders only "memory accesses performed using virtually aliased addresses to the same memory
-location" (S:27098–27099, S:7050–7053) and acts within its thread (S:27089–27093): no instruction, as no two addresses
-alias (D-LAY; `Model.lean`'s `ProxyPreserved`). Refused by name: `.alias` with a `.sem`, which "can form a release
-sequence" (S:27104–27105), and the fabric forms (S:27000). The uni-directional `fence.proxy.async::generic` comes only
-restricted (S:26996–26998, `restrictedFence`). -/
+location" (S:27098–27099, S:7050–7053) and acts within its thread (S:27089–27093): `Fence.aliased`, which orders where
+the host maps a memory at two addresses (`Exec.Across`) and in one launch, whose bytes each have one, nothing: a line
+only in a launch read with others (`Names.dependent`). Refused by name: `.alias` with a `.sem`, which "can form a
+release sequence" (S:27104–27105), and the fabric forms (S:27000). The uni-directional `fence.proxy.async::generic`
+comes only restricted (S:26996–26998, `restrictedFence`). -/
 def fenceProxy : Form := do
   if ← flag "async::generic" then
     let some c ← restrictedFence true | refuse "fence.proxy.async::generic without .sync_restrict (S:26996-26998)"
@@ -363,22 +364,14 @@ def fenceProxy : Form := do
   if ← flag "alias" then
     refuseQ (fun q => ["acquire", "release"].contains q || (q.splitOn "::").contains "fabric")
       "fence.proxy.alias with .acquire or .release, and the fabric forms (S:27000, S:27104-27105)"
-    return .ins []
+    return .ins (if (← read).dependent then [.fence .aliased] else [])
   if !(← flag "async") then refuse "a proxy fence other than fence.proxy.async and .alias (S:26990-27014)"
   let w := (← one bulkWins).getD .generic
   pure (.ins [.fence (.proxy w)])
 
 /-- `membar.{cta,gl,sys}`: `fence.sc` at scope `.cta`, `.gpu` or `.sys` (S:27074–27076, S:6799–6800). -/
 def membar : Form := do
-  pure (.ins [.fence (.thread .sc (← need "level" [("cta", Scope.cta), ("gl", .gpu), ("sys", sysScope)]))])
-
-/-- A predicate source `{!}c`, a register, and whether it is negated (`vote`, S:28372–28378; `barrier.red`,
-S:26677–26681). -/
-def predOpd : R (Src Reg × Bool) := do
-  match ← next with
-  | .neg (.word s) => do pure (.reg (← regNamed (· == .pred) s).1, true)
-  | .word s => do pure (.reg (← regNamed (· == .pred) s).1, false)
-  | _ => throw "a predicate operand other than a register"
+  pure (.ins [.fence (.thread .sc (← need "level" [("cta", Scope.cta), ("gl", .gpu), ("sys", .sys)]))])
 
 /-- `barrier{.cta}.sync{.aligned} a{, b}`, `barrier{.cta}.arrive{.aligned} a, b`,
 `barrier{.cta}.red.popc{.aligned}.u32 d, a{, b}, {!}c`, `barrier{.cta}.red.op{.aligned}.pred p, a{, b}, {!}c`, and their
@@ -399,7 +392,7 @@ def barrier (named : Bool) : Form := do
   let b ← src (.u 32)
   let n ← if wait && (← getThe Rest).opds.length == (if red.isSome then 1 else 0) then pure (.imm 0) else src (.u 32)
   let f ← match red with
-    | some (o, d) => do let (c, neg) ← predOpd; pure (BarForm.red o d c neg)
+    | some (o, d) => do let (c, neg) ← predSrc; pure (BarForm.red o d c neg)
     | none => pure (if wait then .sync else .arrive)
   let s : TState Reg := { regs := fun _ => none }
   let idOk := match b with | .imm _ => (s.barId noLaunch b).isSome | _ => true
@@ -551,9 +544,8 @@ def redAsync : Form := do
 
 /-- `red{.sem}{.scope}{.space}.op{.noftz}{.vec}.type [a], b` (S:27665–28040; `atomic`), without `.exch` or `.cas`
 (S:27683–27685), operating element by element for a packed or vector type (S:27886–27888), a vector's sources packed
-into one (`packedSrc`), and `red.async` (`redAsync`). -/
+into one (`packedSrc`). -/
 def red : Form := do
-  if ← flag "async" then return ← redAsync
   let (s, w, t, n, k, op) ← atomic [("relaxed", (.relaxed, .relaxed)), ("release", (.relaxed, .release))]
     ["f32", "f64", "f16", "bf16", "f16x2", "bf16x2"] false
   let a ← mem w
@@ -580,7 +572,7 @@ def vote : Form := do
   let md ← need "mode" [("all", VoteMode.all), ("any", .any), ("uni", .uni), ("ballot", .ballot)]
   let t ← if md == .ballot then do needs ["b32"]; pure (PTX.Ty.b 32) else do needs ["pred"]; pure .pred
   let d ← dst t
-  let (a, neg) ← predOpd
+  let (a, neg) ← predSrc
   pure (.ins [.vote md d a neg (← maskOpd (← next))])
 
 /-- `elect.sync d|p, membermask` (S:28672–28692). -/

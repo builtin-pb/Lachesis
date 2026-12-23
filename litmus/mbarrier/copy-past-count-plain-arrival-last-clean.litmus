@@ -1,0 +1,21 @@
+name A 32-byte copy lands on a count of 16 while an arrival that announces nothing is pending; the other 16 bytes are announced before it arrives: the phase waits for all three
+status PTX S:28813-28846, S:28996-29002
+note What holds the phase open is the pending arrival, not the bytes it announces.
+expect allowed
+program clean
+decl .global .align 16 .u32 src[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+decl .global .u32 out;
+local .shared .align 16 .u32 dst[8];
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 2;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dst], [src], 32, [bar];
+  mbarrier.expect_tx.relaxed.cta.shared::cta.b64 [bar], 16;
+  mbarrier.arrive.shared::cta.b64 _, [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  ld.shared.u32 %r1, [dst+28];
+  st.global.u32 [out], %r1;
+final out = 1

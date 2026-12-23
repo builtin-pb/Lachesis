@@ -102,7 +102,7 @@ theorem posFrom_mid (w0 w1 w2 w3 : Val) (ls : List Loc) (x : Val) (ls' : List Lo
       (5, 0, 0, .acc ⟨p2, .read .weak .ret w2⟩), (6, 0, 0, .acc ⟨p3, .read .weak .ret w3⟩),
       (10, 0, 0, .acc ⟨ls, .read .weak .ret x⟩), (12, 0, 0, .acc ⟨ls', .write .weak (m % 2 ^ (8 * 4))⟩),
       (13, 0, 0, .fence (.thread .acqRel .gpu)),
-      (14, 0, 0, .acc ⟨la, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u⟩),
+      (14, 0, 0, .acc ⟨la, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u⟩),
       (15, 0, 0, .fence (.thread .acquire .gpu))] := rfl
 
 theorem mid_length (w0 w1 w2 w3 : Val) (ls : List Loc) (x : Val) (ls' : List Loc) (m : Nat) (la : List Loc) (u : Val) :
@@ -295,7 +295,7 @@ theorem ann_calm {env : Env Reg Loc} {c t g : Nat} {s : TState Reg} {rs : List (
     | (intro _ h; cases h)
 
 /-- A read none of whose sources writes an object's state returns a number (`Returns`). -/
-theorem rv_num {I : Ids} {E : Type} {G : Exec I E} (h : G.Admitted) {r : E} (hr : G.Reads r)
+theorem rv_num {I : Ids} [I.One] {E : Type} {G : Exec I E} (h : G.Admitted) {r : E} (hr : G.Reads r)
     (hs : ∀ w l, G.rf w l r → (G.wv w).obj = false) : ∃ n, G.rv r = .num n :=
   (h.wf.rv_wf r hr).number hs
 
@@ -390,13 +390,13 @@ theorem param_byte {ℓ : KLaunch} {n : Nat} {l : Loc} (hl : l ∈ p0 ∨ l ∈ 
     obtain ⟨j, -, he⟩ := hl <;> cases he
 
 /-- **Two atoms are morally strong**: both `.relaxed.gpu`, generic, of one footprint. -/
-theorem atom_ms {I : Ids} {E : Type} {X : Exec I E} {L : List I.Loc} {a b : E} {t t' : I.Th} {r r' : I.Rec}
+theorem atom_ms {I : Ids} [I.One] {E : Type} {X : Exec I E} {L : List I.Loc} {a b : E} {t t' : I.Th} {r r' : I.Rec}
     {u u' : Val}
-    (ha : X.ev a = .own t r 0 (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u⟩))
-    (hb : X.ev b = .own t' r' 0 (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u'⟩)) :
+    (ha : X.ev a = .own t r 0 (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u⟩))
+    (hb : X.ev b = .own t' r' 0 (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u'⟩)) :
     X.MorallyStrong a b :=
   ⟨.inr ⟨by simp [Exec.scope?, ha, Op.scope?, Exec.ScopeIncludes, Exec.acc?], by simp [Exec.scope?, hb, Op.scope?, Exec.ScopeIncludes, Exec.acc?]⟩,
-    (proxy_own ha).trans (proxy_own hb).symm, fun _ _ l => by simp [Exec.In, Exec.fp, ha, hb, Ev.fp]⟩
+    (proxy_own ha).trans (proxy_own hb).symm, fun _ _ => ⟨fun l => by simp [Exec.In, Exec.fp, ha, hb, Ev.fp], by simp⟩⟩
 
 section Counter
 
@@ -444,7 +444,7 @@ theorem ctr_bytes {L : List Loc}
 theorem atom_ev {L : List Loc}
     (hL : ((launch G B D pin ppart pctr pout allocs).env d 0 0).bytes (.sp .global) 4 4 pctr = some L) {a : E}
     {t : Th G B D pin ppart pctr pout allocs} {x : Ev Loc} (h : X.ev a = .own t (t, 14) 0 x) (hw : X.Writes a) :
-    ∃ u, X.ev a = .own t (t, 14) 0 (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u⟩) := by
+    ∃ u, X.ev a = .own t (t, 14) 0 (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u⟩) := by
   obtain ⟨-, -, -, la, u, -, hs, hb⟩ := atom_of hd hG hB hrun hx hadm hℓ h hw
   obtain rfl := ctr_bytes hd hG hB hrun hx hadm hℓ hL t hb
   simp only [atm, StepOut.mk.injEq, List.cons.injEq, and_true] at hs
@@ -488,7 +488,7 @@ theorem atom_num {A : Finset E} (hA : ∀ a, a ∈ A ↔ ∃ t x, X.ev a = .own 
   obtain ⟨l0, hl0⟩ := List.exists_mem_of_ne_nil L fun h => by simpa [h] using bytes_length hL
   -- an atom's facts
   have hat : ∀ a ∈ A, ∃ t u, X.ev a = .own t (t, 14) 0
-      (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u⟩) := fun a ha =>
+      (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u⟩) := fun a ha =>
     let ⟨t, _, h, hw⟩ := (hA a).1 ha; ⟨t, atom_ev hd hG hB hrun hx hadm hℓ hL h hw⟩
   suffices H : ∀ m, ∀ a ∈ A, (A.filter (X.co · a)).card = m → ∃ n, X.rv a = .num n from fun a ha => H _ a ha rfl
   intro m
@@ -533,7 +533,7 @@ morally strong with each other, each reading a number (`atom_num`), so writing o
 theorem counted {A : Finset E}
     (hA : ∀ a, a ∈ A ↔ ∃ t x, X.ev a = .own t (t, 14) 0 x ∧ X.Writes a) : X.CountedFp L A := by
   have hat : ∀ a ∈ A, ∃ t u, X.ev a = .own t (t, 14) 0
-      (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u⟩) := fun a ha =>
+      (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u⟩) := fun a ha =>
     let ⟨t, _, h, hw⟩ := (hA a).1 ha; ⟨t, atom_ev hd hG hB hrun hx hadm hℓ hL h hw⟩
   have hk : ∀ l ∈ L, (X.space l).bits = 8 := fun l hl => by
     obtain ⟨j, -, hj⟩ := bytes_loc (KDecoded.is_of decoded hd) _ hL hl
@@ -600,7 +600,7 @@ theorem ev_kind {e : E} {t : Th G B D pin ppart pctr pout allocs} {r : Th G B D 
     {x : Ev Loc} (h : X.ev e = .own t r k x) :
     x = .exit ∨ (∃ f, x = .fence f) ∨ ∃ fp, (∃ v, x = .acc ⟨fp, .read .weak .ret v⟩) ∨
       (∃ n, x = .acc ⟨fp, .write .weak n⟩) ∨
-      ∃ v, x = .acc ⟨fp, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) v⟩ ∧ r.2 = 14 := by
+      ∃ v, x = .acc ⟨fp, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) v⟩ ∧ r.2 = 14 := by
   rcases ev_shape hd hG hB hrun hx hadm (ptr_lt hd hℓ) e with hi | ⟨t', i, x', h', -, hs⟩
   · exact absurd hi (not_init_own h)
   rw [h] at h'
@@ -704,7 +704,7 @@ theorem atom_count {A : Finset E} (hA : ∀ a, a ∈ A ↔ ∃ t x, X.ev a = .ow
     have hna : a ∉ A.filter (X.co · a) := fun hm => hadm.wf.co_irrefl a (Finset.mem_filter.1 hm).2
     simp only [Exec.rv, h, Op.rv?, Option.getD_some, Exec.acc?, Op.mapR, Option.bind_some, Option.bind_none, Option.getD_none] at hn
     subst hn
-    refine ⟨(n % 2 ^ 32 + 1) % 2 ^ 32, by simp [Exec.wv, h, Upd.eval, AtomUpd.apply, AluOp.apply, Exec.acc?], ?_⟩
+    refine ⟨(n % 2 ^ 32 + 1) % 2 ^ 32, by simp [Exec.wv, h, Upd.eval, AtomOp.apply, AluOp.apply, Exec.acc?], ?_⟩
     rw [Finset.card_insert_of_notMem hna]
     omega
 
@@ -745,7 +745,7 @@ theorem partial_cause {ld : E} {tc : Th G B D pin ppart pctr pout allocs} {i : N
   have hro : X.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := by obtain ⟨-, -, -, -, hro, -⟩ := hx; exact hro
   obtain ⟨la, u, k, h16, h17, h18, hk, hlk⟩ := hlast
   obtain ⟨b, hb⟩ := hx.own_event (ownAt_of_mem (mem_positions
-    (x := .acc ⟨la, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u⟩) h17))
+    (x := .acc ⟨la, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u⟩) h17))
   obtain ⟨y, hy⟩ := hx.own_event (ownAt_of_mem (mem_positions (x := .fence (.thread .acquire .gpu)) h18))
   have hbw : X.Writes b := by simp [Exec.Writes, Exec.acc?, hb, Op.writes]
   obtain ⟨A, hA, -⟩ := atoms hd hG hB hrun hx hadm hℓ
@@ -801,20 +801,20 @@ theorem partial_cause {ld : E} {tc : Th G B D pin ppart pctr pout allocs} {i : N
       fun hm _ => absurd hm (by simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, hfj])⟩
     (fun e => by subst e; rw [hfj] at hy; simp at hy)
     (by simp [Exec.IsRestrictedFence, hfj]) (by simp [Exec.IsRestrictedFence, hy])
-    (.inr (.single (.inl (CausalPo.ordinary (Prog.po_own hro hst hfj (.inl (by norm_num))) (by simp [Exec.tcgen05, hst])
-      (by simp [Exec.tcgen05, hfj])))))
-    (.inr (.single (.inl (CausalPo.ordinary (Prog.po_own hro hy hld (.inl hi)) (by simp [Exec.tcgen05, hy]) plain))))
+    (.inr (CausalPo.base (CausalPo.ordinary (Prog.po_own hro hst hfj (.inl (by norm_num))) (by simp [Exec.tcgen05, hst])
+      (by simp [Exec.tcgen05, hfj]))))
+    (.inr (CausalPo.base (CausalPo.ordinary (Prog.po_own hro hy hld (.inl hi)) (by simp [Exec.tcgen05, hy]) plain)))
     (proxy_own hst) (proxy_own hld)
 
 /-- The last arriver's atom: its thread's at record 14, every other atom coherence-before it (`last_all`). -/
 theorem last_atom {A : Finset E} (hA : ∀ a, a ∈ A ↔ ∃ t x, X.ev a = .own t (t, 14) 0 x ∧ X.Writes a)
     {t : Th G B D pin ppart pctr pout allocs} (hlast : Last (runs t) G) :
     ∃ b u, X.ev b = .own t (t, 14) 0
-      (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u⟩) ∧ b ∈ A ∧
+      (.acc ⟨L, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u⟩) ∧ b ∈ A ∧
       A.card = G ∧ A.filter (X.co · b) = A.erase b := by
   obtain ⟨la, u, k, -, h17, -, hk, hlk⟩ := hlast
   obtain ⟨b, hb⟩ := hx.own_event (ownAt_of_mem (mem_positions
-    (x := .acc ⟨la, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u⟩) h17))
+    (x := .acc ⟨la, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u⟩) h17))
   have hbw : X.Writes b := by simp [Exec.Writes, Exec.acc?, hb, Op.writes]
   have hbA : b ∈ A := (hA b).2 ⟨t, _, hb, hbw⟩
   obtain ⟨u', hb'⟩ := atom_ev hd hG hB hrun hx hadm hℓ hL hb hbw
@@ -964,7 +964,7 @@ theorem no_race : ¬X.Race := by
       · obtain ⟨q, hq, q', hq', he⟩ := byte_meet hbw hbo
         omega
       · exact absurd (out_one hd hG hB hrun hx hadm hℓ hdis h1 hL hz hwe hlast hoe hlast') hne
-  rintro ⟨l, a, b, hw, hmb, hia, hib, hla, hlb, hu, hat, hca, hcb⟩
+  rintro ⟨l, a, b, hw, hmb, hia, hib, hla, hlb, hu, hat, hca, hcb, -⟩
   rcases key (Exec.ne_of_conflict hia hu hat) (.inr hw) hmb hia hib hla hlb hw with h | h | h
   exacts [hat h, hca h, hcb h]
 
@@ -984,7 +984,7 @@ theorem wv_num {w : E} (hw : X.Writes w) (hi : ¬X.IsInit w) : ∃ n, X.wv w = .
     obtain ⟨n, hn, -⟩ := atom_count hd hG hB hrun hx hadm hℓ hdis h1 hL hz hA w ((hA w).2 ⟨t, _, h, hw⟩)
     simp only [Exec.rv, h, Op.rv?, Option.getD_some, Exec.acc?, Op.mapR, Option.bind_some, Option.bind_none, Option.getD_none] at hn
     subst hn
-    exact ⟨(n % 2 ^ 32 + 1) % 2 ^ 32, by simp [Exec.wv, h, Upd.eval, AtomUpd.apply, AluOp.apply, Exec.acc?]⟩
+    exact ⟨(n % 2 ^ 32 + 1) % 2 ^ 32, by simp [Exec.wv, h, Upd.eval, AtomOp.apply, AluOp.apply, Exec.acc?]⟩
 
 /-- An access's byte is a parameter's or an allocation's. -/
 theorem loc_byte {e : E} {l : Loc} (hm : X.IsMemOp e) (hi : ¬X.IsInit e) (hl : X.In e l) : l.ByteAt none := by
@@ -1174,11 +1174,11 @@ event blocks, while a stall leaves a thread at an event that does (`not_hang`). 
 theorem not_hangs {d : KDecoded} (hd : decodeKernelText text = .ok d) {G B D pin ppart pctr pout : Nat}
     {allocs : List Alloc} (hG : G < 2 ^ 31) (hB : B ≤ 1024) :
     ¬((launch G B D pin ppart pctr pout allocs).prog d).Hangs := by
-  rintro ⟨runs, -, E, X, DN, hx, hh, hth⟩
+  rintro ⟨runs, -, E, X, DN, _, hx, hh, hth⟩
   have hrun : ∀ th, ∃ s, Run (((launch G B D pin ppart pctr pout allocs).prog d).env th)
       (((launch G B D pin ppart pctr pout allocs).prog d).env th).start (runs th) s :=
     fun th => let ⟨s, g, _⟩ := hth th; ⟨s, g⟩
-  refine not_hang (fun e => ?_) hh
+  refine not_hang (fun e => ?_) hh.whole
   rcases (glob_shape hd hG hB hrun).ev_cases hx.upTo (th_units hd hG hB hrun) e with ⟨l, h⟩ | ⟨t, i, _, _, x, h, rfl, rfl, hr, -⟩
   · simp [Exec.blocks, h, Exec.acc?]
   obtain ⟨s, g⟩ := hrun t
@@ -1291,7 +1291,7 @@ theorem output {runs : Th G B D pin ppart pctr pout allocs → List (StepOut Loc
       ⟨-, w0, w1, w2, w3, n0, n1, n2, n3, ls, x, m, ls', la, u, k, f, xs, lo, -, -, -, -, -, -, -, -, -, hrs⟩
     · exact absurd ht0 hne
     all_goals obtain ⟨a, ha⟩ := hx.own_event (ownAt_of_mem (mem_positions (i := 14)
-      (x := .acc ⟨la, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32) 1) 4) (some .ret) u⟩)
+      (x := .acc ⟨la, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom (.alu (.add 32)) [1] 4) (some .ret) u⟩)
       (by rw [hrs]; rfl)))
     all_goals exact ⟨a, _, ha, by simp [Exec.Writes, Exec.acc?, ha, Op.writes]⟩
   have hB0' : 0 < (launch G B D pin ppart pctr pout allocs).nthreads := by

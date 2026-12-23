@@ -114,7 +114,8 @@ namespace Blocks
 theorem liveRole (h : Blocks s d ℓ v finish) (he : (ℓ.prog d).Executes runs G) (hang : G.HangAt D) :
     ∃ j r, r < s.crew.roles ∧ Paused G D (h.thread j) s.crew.size r ∧
       (ℓ.prog d).Started runs ((ℓ.prog d).clu j) := by
-  obtain ⟨_,_,_,pending,⟨e,he',nd⟩,_⟩ := hang
+  have pending := hang.held
+  obtain ⟨_,_,_,⟨e,he',nd⟩,_⟩ := hang
   obtain ⟨b,hb,_⟩ := pending e he' nd
   obtain ⟨t,_,_,_,ev⟩ := hb.thread
   obtain ⟨j,r,i,hr,hi,rfl⟩ := h.cover t

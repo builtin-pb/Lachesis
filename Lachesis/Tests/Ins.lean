@@ -18,7 +18,7 @@ open), the value PTX gives admitted and a plausible wrong reading's not:
   past it), `shared_width` and `shared_mismatch` (a `.shared` address is not truncated to 32 bits, S:5626–5627 over
   S:5616–5618: a 64-bit register holding `2^32` above `dst`, a global address or a generic address names no shared byte).
 * **A special register the launch fixes** is a register the launch writes with its value at the thread's place
-  (`Front.launched`, `Front.sregOf`, S:46588–47410), for
+  (`PTX.launched`, `Front.sregOf`, S:46588–47410), for
   thread 33 of CTA 3 in a grid of 4 CTAs of 64 threads, clusters of 2 (CTA 6 of 8 in clusters of 4 for `%cluster_ctaid`,
   which is then not the cluster's id): `sreg_ctaid` (3, not the rank 1),
   `sreg_ctarank` (1, not `%ctaid.x`'s 3), `sreg_laneid` (1, not `%tid.x`'s 33), `sreg_cluster_ctaid` (1),
@@ -35,11 +35,10 @@ open), the value PTX gives admitted and a plausible wrong reading's not:
 * **A polling loop's comparand** may be another operand than the value read, and its lines computing alike in every
   iteration run once before it (`Front.loopAt`): `spin_register` (a shape of CUTLASS's Ampere stream-K GEMM, among the
   kernels studied: the register's value is the exit's, a never-written one read, D82), `cas_register` (another of its
-  shapes: a swap value set inside the loop, an exit on the swap's own comparand), `loop_lines_refused` (a line after the
-  poll reading what the poll or the exit writes or writing over the value read, the value compared with itself) and
-  `loop_lines_hoisted` (lines before the poll, and those after it computing alike); a wait loop's line before its query
-  likewise (`wait_line_hoisted`), one after it staying with the exit (`wait_lines_after`), and one closed by two branches,
-  `@p bra X; bra L; X:` (`wait_two_branches`).
+  shapes: a swap value set inside the loop, an exit on the swap's own comparand) and `loop_lines` (lines before the poll
+  and any after it), `loop_undefined` (a body with no result on a value that repeats the loop); a wait loop's line
+  before its query likewise (`wait_line_hoisted`), one after it staying with the exit (`wait_lines_after`), and one
+  closed by two branches, `@p bra X; bra L; X:` (`wait_two_branches`).
 * **`ld.global.nc`** is a read to which the memory model does not apply (S:6801–6803; `Exec.IsNc`):
   `nc_unordered` (T074's arm: its load returning the store another thread makes after acquiring its later release is
   admitted, the program writing what it loads, `NcWritten`; a plain load's is not), `nc_clean` (an nc load of a word no
@@ -51,7 +50,7 @@ open), the value PTX gives admitted and a plausible wrong reading's not:
 * **A signed load or `cvt` into a wider register** sign-extends to the register's width (S:17946–17949, S:8673–8675;
   `Compute.lean`): `sext_load` (`ld.s8` of 255 is `0xFFFFFFFF`, not 255), `sext_cvt` (`cvt.s16.s32` of
   `0x18000` is `0xFFFF8000`, not `0x8000`; `cvt.s16.u8` of `0xFF` is `0xFF`, the source zero-extended first);
-  `sext_poll_refused` (a polled signed load into a wider register refused, its extension a line after the poll).
+  `sext_poll` (a polled signed load into a wider register compares the extended value).
 * **`.shared` variables lie as the machines lay them** (`Vars.of`): `shared_next` (a store past `a` writes `c`,
   declared next; with `c` declared first, or past a gap its alignment leaves, it names nothing: undefined),
   `shared_unused` (a 64 KiB variable and an unused word leave the program decodable, finding),
@@ -95,7 +94,7 @@ open), the value PTX gives admitted and a plausible wrong reading's not:
   is nothing).
 * **Vector and packed `atom` and `red`** (S:27258–27270, S:27690–27702): a vector `red` adds element `i`
   of `b` to element `i` of `[a]`, each element its own access (`vector_red`); an `atom` on a packed or vector type
-  returns the old elements and adds each (`vector_atom`; one access, D-VAT); `vector_red_race` (a scalar `.f32` on one
+  returns the old elements and adds each (`vector_atom`; one access, D-B128); `vector_red_race` (a scalar `.f32` on one
   element of a racing `.v4.f32` reduction is morally strong with it, a `.b32` store not; with a `.v4.f32` `atom`,
   neither).
 * **`mov.b16` packs and unpacks two bytes** (S:17107–17125): `mov_b16` (`{a, b}` is `a | b << 8`, not
@@ -310,23 +309,37 @@ def spinLines (pre post : String) : String :=
   "name ins\nexpect allowed\nblock 1\ndecl .global .u32 x;\ndecl .global .u32 y[2];\nthread 0 0\n  L:\n" ++
   s!"{pre}  ld.relaxed.gpu.global.u32 %r1, [y+4];\n{post}  @%p1 bra L;\n  st.global.u32 [x], 1;\nfinal x = 1\n"
 
-/-- Lines after the poll other than the exit's one comparison against another operand, and those before it that compute
-alike, are refused: one reading the test's predicate (`selp`), one reading the value read (`add`), one writing over the
-value read (`mov`), and the value read compared with itself. -/
-theorem loop_lines_refused :
-    refused (spinLines "" "  mov.u32 %r1, 0;\n  setp.ne.u32 %p1, %r1, 1;\n") = true ∧
-    refused (spinLines "" "  setp.ne.u32 %p1, %r1, 0;\n  selp.u32 %r7, 1, 0, %p1;\n") = true ∧
-    refused (spinLines "" "  add.u32 %r7, %r1, 1;\n  setp.ne.u32 %p1, %r1, 0;\n") = true ∧
-    refused (spinLines "" "  setp.ne.u32 %p1, %r1, %r1;\n") = true := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+/-- Lines after the poll are the loop's body, run on the value each attempt reads: one that reads the test's predicate
+(`selp`) or the value read (`add`); a second test of what the first computes. A line that writes over the value read
+(`mov`) is what the test then reads: this loop never leaves. One that no value makes repeat waits for nothing and has no
+step: the value read compared with itself, or its `and` with 0, whose branch ptxas deletes (T016, T578). Lines before
+the poll run once before the loop, a register written twice there included. -/
+theorem loop_lines :
+    summary (spinLines "" "  setp.ne.u32 %p1, %r1, 0;\n  selp.u32 %r7, 1, 0, %p1;\n") = some ([], true) ∧
+    summary (spinLines "" "  add.u32 %r7, %r1, 1;\n  setp.ne.u32 %p1, %r7, 1;\n") = some ([], true) ∧
+    summary (spinLines "" "  add.u32 %r7, %r1, 1;\n  setp.ne.u32 %p1, %r7, 2;\n") = some (["hang"], false) ∧
+    summary (spinLines "" "  setp.ne.u32 %p1, %r1, %r1;\n") = some (["undefined"], true) ∧
+    summary (spinLines "" "  and.b32 %r7, %r1, 0;\n  setp.ne.u32 %p1, %r7, 0;\n") = some (["undefined"], true) ∧
+    summary (spinLines "" "  add.u32 %r7, %r1, 100;\n  setp.eq.u32 %p1, %r7, 117;\n") = some ([], true) ∧
+    summary (spinLines "" "  add.u32 %r7, %r1, 1;\n  setp.eq.u32 %p1, %r1, 9;\n  mov.u32 %r1, 3;\n") = some ([], true) ∧
+    summary (spinLines "" "  mov.u32 %r1, 0;\n  setp.ne.u32 %p1, %r1, 1;\n") = some (["hang"], false) ∧
+    summary (spinLines "" "  mov.u32 %r6, 0;\n  setp.ne.u32 %p1, %r1, %r6;\n") = some ([], true) ∧
+    summary (spinLines "  mov.u32 %r6, 1;\n  mov.u32 %r6, 0;\n" "  setp.ne.u32 %p1, %r1, %r6;\n") = some ([], true) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
-/-- The control: lines before the poll compute alike and run once before the loop, a register written twice there
-included, and so do those after it that read nothing it writes and write nothing it reads (`Loop.early`). -/
-theorem loop_lines_hoisted :
-    decodes (spinLines "" "  mov.u32 %r6, 0;\n  setp.ne.u32 %p1, %r1, %r6;\n") = true ∧
-    decodes (spinLines "  mov.u32 %r6, 0;\n" "  setp.ne.u32 %p1, %r1, %r6;\n") = true ∧
-    decodes (spinLines "  mov.u32 %r6, 1;\n  mov.u32 %r6, 0;\n" "  setp.ne.u32 %p1, %r1, %r6;\n") = true := by
-  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+/-- A loop whose body has no result on 1 (`rem` by 0, D-FL's open value), which it reads before the 2 it leaves on. -/
+def undefinedMid (poll : String) : String :=
+  "name ins\nexpect bad\ngrid 2\ndecl .global .u32 x;\nthread 0 0\n  st.relaxed.gpu.global.u32 [x], 1;\n" ++
+  s!"  st.relaxed.gpu.global.u32 [x], 2;\nthread 1 0\n  L:\n  {poll};\n  sub.u32 %r2, %r1, 1;\n" ++
+  "  rem.u32 %r3, 7, %r2;\n  setp.ne.u32 %p1, %r1, 2;\n  @%p1 bra L;\n"
+
+/-- The attempts a loop's one step stands for are judged too: the first, which may read any value the loop reads, is an
+invalid access where the body has no result on it (`Op.defined`), a load's and a compare-and-swap's alike. A reading that
+runs the body on the last value alone calls both programs clean. -/
+theorem loop_undefined :
+    (summary (undefinedMid "ld.relaxed.gpu.global.u32 %r1, [x]")).map (·.1) = some ["invalid"] ∧
+    (summary (undefinedMid "atom.relaxed.gpu.global.cas.b32 %r1, [x], 0, 0")).map (·.1) = some ["invalid"] := by
+  constructor <;> native_decide
 
 /-- Thread 32 waits on an mbarrier thread 0 arrives on after storing 5, its loop computing the barrier's address on a
 line before the query (`line`), as PyTorch's TMA scatter-add kernel, among the kernels studied, computes its parity; the
@@ -472,10 +485,9 @@ def pollTy (ty : String) : String :=
   s!"  st.relaxed.gpu.global.u8 [f], %r0;\nthread 1 0\n  LF:\n  ld.relaxed.gpu.global.{ty} %r1, [f];\n" ++
   "  setp.ne.s32 %p1, %r1, -1;\n  @%p1 bra LF;\n"
 
-/-- A polled signed load into a wider register is refused by name (`Front.loopAt`): its sign-extension is a line after the
-poll, which a recognized loop does not run, so the exit would compare the unextended byte; a poll loading its register's
-width, `ld.s32`, decodes. -/
-theorem sext_poll_refused : refused (pollTy "s8") = true ∧ decodes (pollTy "s32") = true := by
+/-- A polled signed byte in a wider register is compared extended: 255 is −1, on which the loop leaves; read unsigned it
+is 255, and the loop hangs. -/
+theorem sext_poll : (summary (pollTy "s8")).map (·.1) = some [] ∧ (summary (pollTy "u8")).map (·.1) = some ["hang"] := by
   constructor <;> native_decide
 
 /-! ## `.shared` variables and `cvta` -/
@@ -513,7 +525,7 @@ def sharedUnnamed (pre : String) : String :=
   s!"thread 0 0\n{pre}  mov.u32 %r1, 7;\n  st.shared.u32 [a+4], %r1;\nthread 0 32\n  mov.u32 %r2, 1;\n" ++
   "  st.shared.u32 [b], %r2;\n"
 
-/-- Only the variables an instruction names are laid out (`buildLayout`; ptxas 13.3 lays out the named ones in
+/-- Only the variables an instruction names are laid out (`Vars.of`; ptxas 13.3 lays out the named ones in
 declaration order from 0x400 and an unnamed one after them, CO): with `u` unnamed, `a + 4` is `b`,
 racing with thread 32's store (scrutiny: laying `u` out made the program clean); with `u` named, `a + 4` is
 `u`, and the program is clean. -/
@@ -609,14 +621,14 @@ def reduceStage (wait after out : String) : String :=
   s!"  cp.async.bulk.{wait} 0;\n{after}{out}\n"
 
 /-- What the completion still orders: after `wait_group 0` the thread's own load of `g` sees the reduction (1, not 0;
-S:23083–23093, S:20841–20843: causality, `CarriedBy`); after `wait_group.read 0` a later store of 2 to the source is not read
-by the reduction (`g` 1, not 2; S:23095–23100: the completion waits for the source read in time, `Enables`). -/
+S:23083–23093, S:20841–20843: causality, `AloneBefore`); after `wait_group.read 0` and a proxy fence a later store of 2 to the source
+is not read by the reduction (`g` 1, not 2; S:23095–23100, S:20837–20839). -/
 theorem reduce_stages :
     summary (reduceStage "wait_group" "  ld.global.u32 %r1, [g];\n" "reads 0 1") = some ([], true) ∧
     summary (reduceStage "wait_group" "  ld.global.u32 %r1, [g];\n" "reads 0 0") = some ([], false) ∧
-    summary (reduceStage "wait_group.read" "  mov.u32 %r2, 2;\n  st.shared.u32 [s], %r2;\n" "final g = 1") =
+    summary (reduceStage "wait_group.read" "  fence.proxy.async.shared::cta;\n  mov.u32 %r2, 2;\n  st.shared.u32 [s], %r2;\n" "final g = 1") =
       some ([], true) ∧
-    summary (reduceStage "wait_group.read" "  mov.u32 %r2, 2;\n  st.shared.u32 [s], %r2;\n" "final g = 2") =
+    summary (reduceStage "wait_group.read" "  fence.proxy.async.shared::cta;\n  mov.u32 %r2, 2;\n  st.shared.u32 [s], %r2;\n" "final g = 2") =
       some ([], false) := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
 
@@ -771,7 +783,7 @@ def vecRace (red : Bool) (t1 : String) : String :=
   s!"thread 1 0\n{t1}final x = 0\n"
 
 /-- An `.f32` reduction on element 2 overlaps the reduction's element completely (clean, S:27886–27888) and the `atom`'s
-one access only partly (a race, D-VAT's stricter half); an `.f32` `atom` likewise; a `.b32` store races either. -/
+one access only partly (a race, D-B128's stricter half); an `.f32` `atom` likewise; a `.b32` store races either. -/
 theorem vector_red_race :
     faultsOf (vecRace true "  mov.f32 %f2, 0f3F800000;\n  red.relaxed.gpu.global.add.f32 [v+8], %f2;\n") = some [] ∧
     faultsOf (vecRace true "  st.global.b32 [v+8], 7;\n") = some ["race"] ∧
@@ -1206,7 +1218,7 @@ def loopWith (extra : String) (v : Nat) : String :=
   s!"  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [mb], 0;\n{extra}  @!%p1 bra WAIT;\n" ++
   s!"  ld.global.u32 %r9, [x];\n  st.global.u32 [out], %r9;\nfinal out = {v}\n"
 
-/-- A `.branchtargets` table declaration inside a retry loop labels no pc (`Front/Layout.lean`, `Front/Loop.lean`), so
+/-- A `.branchtargets` table declaration inside a retry loop labels no pc (`Front/Decl.lean`, `Front/Loop.lean`), so
 the loop is recognized (`Instr.waitLoop`) and acquires `[x] = 1` (stale `0` forbidden, clean); a control-flow label
 `MID:` inside the body breaks single-entry loop recognition (`D-Q1`), leaving the line-by-line loop undecided (`none`). -/
 theorem branchtargets_loop_acquire :
@@ -1293,9 +1305,7 @@ theorem brx_reach_barrier :
 #print axioms mbinit_register
 #print axioms spin_register
 #print axioms cas_register
-#print axioms loop_lines_refused
 #print axioms wait_lines_after
-#print axioms loop_lines_hoisted
 #print axioms wait_line_hoisted
 #print axioms wait_two_branches
 #print axioms trap_undefined
@@ -1305,7 +1315,7 @@ theorem brx_reach_barrier :
 #print axioms b128_weak
 #print axioms sext_load
 #print axioms sext_cvt
-#print axioms sext_poll_refused
+#print axioms sext_poll
 #print axioms shared_next
 #print axioms shared_unused
 #print axioms shared_unnamed
@@ -1341,6 +1351,8 @@ theorem brx_reach_barrier :
 #print axioms brx_dispatch
 #print axioms brx_oob
 #print axioms brx_mask32
+#print axioms loop_lines
+#print axioms loop_undefined
 #print axioms brx_guard
 #print axioms brx_sort_decode
 #print axioms branchtargets_loop_acquire

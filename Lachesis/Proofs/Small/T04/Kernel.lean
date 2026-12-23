@@ -1681,7 +1681,7 @@ theorem ends :
     ¬((KLaunch.line G B D args allocs).prog d).Hangs := by
   have hB := (KLaunch.line_shape hℓ).2.2.2
   refine ⟨fun th rs s g => len_le ((th_annot hd hB hdyn th).run g) hB,
-    Lachesis.not_hangs (site := site) (M := 1 + Nat.log2 B) ((KDecoded.is_of decoded hd).noCancel (by simp [body]))
+    Lachesis.not_hangs (site := fun _ => site) (M := 1 + Nat.log2 B) ((KDecoded.is_of decoded hd).noCancel (by simp [body]))
       fun th rs s g => ?_⟩
   have hg : ∀ al k n ls, ((KLaunch.line G B D args allocs).env d th.1 th.2).bytes (.sp .global) al k n = some ls →
       ∀ l ∈ ls, l.ByteAt none := fun _ _ _ _ h => KLaunch.bytes_plain _ _ _ _ _ _ _ h
@@ -2128,7 +2128,7 @@ theorem param_read (hL : ∀ th, Prog.Later (((KLaunch.line G B D args allocs).p
     intro w' l hrf
     obtain ⟨b, -, rfl⟩ : ∃ b, b < q.size ∧ l = .byte q.name none b := by
       simpa [Exec.In, Exec.fp, Ev.fp, hr, Var.locs, eq_comm] using (hadm.wf.rf_wf w' l r hrf).2.2.2
-    refine Warp.param_reads hD.paired (by simpa [hd, Except.toOption] using names)
+    refine Warp.param_reads (by simpa [hd, Except.toOption] using names)
       (by rw [hD.body]; decide) hL hx.upTo hadm ?_ hrf
     rw [hx.space]
     exact space_param hd hq b
@@ -2269,7 +2269,7 @@ theorem race_free (hb : Buffers G B args allocs) : ¬X.Race := by
         · have := List.mem_singleton.1 hl'
           subst l; exact hnb
       | _ => first | (simp [Ev.Data] at hyd; done) | simp [Exec.In, Exec.fp, hb2, Ev.fp] at hlb
-  refine Lachesis.no_race (site := site) hadm hx (runs_phased hd hℓ hdyn hrun)
+  refine Lachesis.no_race (site := fun _ => site) hadm hx (runs_phased hd hℓ hdyn hrun)
     fun a b t t' i i' x y ha hb2 htt hxd hyd hov hw => ?_
   obtain ⟨l, hla, hlb⟩ := hov
   have hlx : l ∈ x.fp := by simpa [Exec.In, Exec.fp, ha] using hla

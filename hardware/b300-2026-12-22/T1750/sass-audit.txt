@@ -1,0 +1,357 @@
+# audit.py --ring on every build. 'waits': the flag store cannot issue before the flag load returned; 'free': it can.
+# Per build, threads (two per row, 32 rows by 2 floods) by fences and verdict:
+sm_103a 12.9: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_103a 13.0: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_103a 13.1: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_103a 13.2: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_103a 13.3: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_103a jit: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_100a 12.9: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_100a 13.0: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_100a 13.1: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_100a 13.2: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_100a 13.3: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_90a 12.9: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_90a 13.0: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_90a 13.1: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_90a 13.2: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+sm_90a 13.3: rel free 32; acq+rel waits 32; acq waits 32; none free 32; 
+
+## sm_103a 12.9, cluster placement, with the flood (B's line, then A's or the reverse)
+geo=clu fences=none    middle=none      flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STS; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); LDS; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STS; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=none      flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); LDS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+
+## sm_103a 13.0, cluster placement, with the flood (B's line, then A's or the reverse)
+geo=clu fences=none    middle=none      flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STS; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); LDS; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STS; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=none      flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); LDS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+
+## sm_103a 13.1, cluster placement, with the flood (B's line, then A's or the reverse)
+geo=clu fences=none    middle=none      flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=none      flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; LDS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); LDS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+
+## sm_103a 13.2, cluster placement, with the flood (B's line, then A's or the reverse)
+geo=clu fences=none    middle=none      flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=none      flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; LDS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); LDS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+
+## sm_103a 13.3, cluster placement, with the flood (B's line, then A's or the reverse)
+geo=clu fences=none    middle=none      flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=none      flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; LDS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); LDS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+
+## sm_103a jit, cluster placement, with the flood (B's line, then A's or the reverse)
+geo=clu fences=none    middle=none      flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+geo=clu fences=none    middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); LDS; STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+geo=clu fences=acq     middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=none      flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=ld.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; LDS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.shared flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=rel     middle=st.global flood=1
+    free  LDG.E.STRONG.GPU; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    free  LDG.E.STRONG.GPU; STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=none      flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=ld.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); LDS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.shared flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STS; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+geo=clu fences=acq+rel middle=st.global flood=1
+    waits LDG.E.STRONG.GPU; NOP(waits all); MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+    waits LDG.E.STRONG.GPU; NOP(waits all); STG.E; MEMBAR.ALL.CTA; FENCE.VIEW.ASYNC.S; STG.E.STRONG.GPU
+
+## 13.3, the question with a shared load, in full
+## _Z4ringILi0ELi3ELi1ELi0EEvPjS0_S0_S0_S0_S0_S0_j
+  00c0 STS [R0], R3                                                   wait=00 sets=- frees=0
+  00e0 @!P0 BRA 0x80                                                  wait=00 sets=- frees=-
+  0230 STG.E desc[UR4][R4.64], R7                                     wait=04 sets=- frees=0
+  0240 @!P0 BRA 0x4f0                                                 wait=00 sets=- frees=-
+  02e0 ATOMG.E.ADD.STRONG.GPU PT, RZ, desc[UR4][R8.64], R7            wait=00 sets=5 frees=0
+  02f0 LDG.E.STRONG.GPU R3, desc[UR4][R8.64]                          wait=00 sets=2 frees=-
+  0310 @!P0 BRA 0x2f0                                                 wait=01 sets=- frees=-
+  0350 CS2R R8, SR_CLOCKLO                                            wait=01 sets=- frees=-
+  0360 CS2R R10, SR_CLOCKLO                                           wait=00 sets=- frees=-
+  03b0 @!P0 BRA 0x360                                                 wait=00 sets=- frees=-
+  0400 LDG.E.STRONG.GPU R11, desc[UR4][R10.64]                        wait=00 sets=2 frees=-
+  0440 NOP                                                            wait=3f sets=- frees=-
+  0460 MEMBAR.ALL.CTA                                                 wait=00 sets=- frees=0
+  0470 FENCE.VIEW.ASYNC.S                                             wait=01 sets=0 frees=-
+  04a0 STG.E.STRONG.GPU desc[UR4][R12.64], R7                         wait=01 sets=- frees=1
+  04b0 STG.E desc[UR4][R8.64+0xc], RZ                                 wait=00 sets=- frees=3
+  04c0 STG.E desc[UR4][R8.64+0x4], R11                                wait=04 sets=- frees=2
+  04d0 @P0 BRA 0x260                                                  wait=00 sets=- frees=-
+  04e0 BRA 0x7d0                                                      wait=00 sets=- frees=-
+  0580 ATOMG.E.ADD.STRONG.GPU PT, RZ, desc[UR4][R8.64], R3            wait=00 sets=5 frees=0
+  0590 LDG.E.STRONG.GPU R7, desc[UR4][R8.64]                          wait=00 sets=2 frees=-
+  05b0 @!P0 BRA 0x590                                                 wait=01 sets=- frees=-
+  05f0 CS2R R8, SR_CLOCKLO                                            wait=01 sets=- frees=-
+  0600 CS2R R10, SR_CLOCKLO                                           wait=00 sets=- frees=-
+  0650 @!P0 BRA 0x600                                                 wait=00 sets=- frees=-
+  0690 LDG.E.STRONG.GPU R11, desc[UR4][R10.64]                        wait=00 sets=2 frees=-
+  06b0 NOP                                                            wait=3f sets=- frees=-
+  0730 LDS R7, [R7+0x100]                                             wait=00 sets=1 frees=-
+  0750 MEMBAR.ALL.CTA                                                 wait=00 sets=- frees=3
+  0760 FENCE.VIEW.ASYNC.S                                             wait=08 sets=3 frees=-
+  0770 STG.E.STRONG.GPU desc[UR4][R12.64], R3                         wait=08 sets=- frees=3
+  07a0 STG.E desc[UR4][R8.64+0x8], R7                                 wait=02 sets=- frees=1
+  07b0 STG.E desc[UR4][R8.64], R11                                    wait=04 sets=- frees=2
+  07c0 @P0 BRA 0x500                                                  wait=00 sets=- frees=-
+  0800 ATOMS.POPC.INC.32 RZ, [UR4]                                    wait=00 sets=- frees=-
+  0820 BRA 0x820                                                      wait=00 sets=- frees=-

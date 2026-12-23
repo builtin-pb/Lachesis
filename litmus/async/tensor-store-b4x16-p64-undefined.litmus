@@ -1,0 +1,24 @@
+name A tile store through a .b4x16_p64 map, a direction PTX does not support
+records PTX S:21951-21952
+status PTX S:21951-21952 ("cp.async.bulk.tensor with the direction .global.shared::cta doesn't support the type .b4x16_p64")
+note Its source holds the box's elements and padding, all written; a load through the same map and coordinates is defined.
+expect bad [undefined]
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 out[32];
+tensormap m = out .b4x16_p64 dims {256} strides {} box {128} steps {1} swizzle none
+local .shared .align 128 .u32 s[32];
+thread 0 0
+  st.shared.v4.u32 [s+0], {1, 2, 3, 4};
+  st.shared.v4.u32 [s+16], {1, 2, 3, 4};
+  st.shared.v4.u32 [s+32], {1, 2, 3, 4};
+  st.shared.v4.u32 [s+48], {1, 2, 3, 4};
+  st.shared.v4.u32 [s+64], {1, 2, 3, 4};
+  st.shared.v4.u32 [s+80], {1, 2, 3, 4};
+  st.shared.v4.u32 [s+96], {1, 2, 3, 4};
+  st.shared.v4.u32 [s+112], {1, 2, 3, 4};
+  fence.proxy.async.shared::cta;
+  mov.u64 %rd1, m;
+  cvta.param.u64 %rd2, %rd1;
+  cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd2, {0}], [s];
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;

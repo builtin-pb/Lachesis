@@ -2,6 +2,7 @@ name Speculation cut GS.sees drops both symmetric branches whose immediate chang
 records PTX S:7116-7119
 status PTX
 note Soundness witness for Tools/Search.lean GS.sees (#1178). Both speculative threads first touch unseen z before publishing y or x after reading w = 1, so GS.sees drops both branches and Search falsely certifies clean.
+note Thread 1 stores 2 to z, thread 0 stores 1, since two stores of one number do not race (D-SAME, S:7124-7129); the equal-value program is memory/sees-cut-3t-same-value-clean.
 expect bad [race]
 program bad [race]
 grid 3
@@ -21,10 +22,10 @@ thread 1 0
   ld.relaxed.gpu.global.u32 %r0, [y];
   ld.relaxed.gpu.global.u32 %r1, [w];
   setp.eq.u32 %p0, %r0, 1;
-  @%p0 st.global.u32 [z], 1;
+  @%p0 st.global.u32 [z], 2;
   and.b32 %r2, %r0, %r1;
   setp.ne.u32 %p1, %r2, 0;
   @%p1 st.relaxed.gpu.global.u32 [x], 1;
 thread 2 0
   st.relaxed.gpu.global.u32 [w], 1;
-final z = 1
+final z = 2

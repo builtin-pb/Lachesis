@@ -35,9 +35,9 @@ private theorem allocWords (hp : d.paired) (valid : c < ℓ.nctas) (geo : Frame 
   simp [ha.word,hb.word] at h
   exact h.symm
 
-private theorem matrix (geo : Frame ℓ d) (valid : c < ℓ.nctas) {tr n i ls} {α : Type} {ys : List α}
+private theorem matrix (geo : Frame ℓ d) (valid : c < ℓ.nctas) {k tr n i ls} {α : Type} {ys : List α}
     {f : List Loc × α → Op Empty .thread}
-    (hl : (ℓ.env d c t).matrixCells tr n i = some ls) :
+    (hl : (ℓ.env d c t).matrixCells k tr n i = some ls) :
     ∀ x ∈ (ls.zip ys).map (fun p => Ev.acc ⟨p.1,f p⟩), Own slot x := by
   intro x hx
   obtain ⟨⟨l,_⟩,hz,rfl⟩ := List.mem_map.mp hx

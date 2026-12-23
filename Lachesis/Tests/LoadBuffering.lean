@@ -272,10 +272,10 @@ It changes only the data register. If the address worked we could already finish
 private theorem after_move {u : S} (hp : s.pc = 4) (ok : s.fault = false) (no : ¬arm1Prog.CanExit t0 s)
     (past : Prog.Past a s u) (hp' : u.pc = 5) : ∀ r v, ¬Valid a u r v := by
   have same : u.regs 3 = s.regs 3 := by
-    rcases past.2.2.1 3 with eq|⟨x,r,y,eq,hv,ne⟩
-    · exact eq
-    have pc : x.pc = 4 := eq.trans hp
-    exact (ne ((local_calc (by omega) (by omega) hv).2.2.2 pc).1.symm).elim
+    obtain ⟨-,-,_,_,site,-,kept⟩ := past
+    have move : a.code[s.pc]? = some (none,.alu .mov 4 [.imm 0]) := by rw [hp]; native_decide
+    cases move.symm.trans site
+    exact kept 3
   intro r v hv
   have hu : a.code[u.pc]? = some (none,shared) := by rw [hp']; native_decide
   unfold shared at hu

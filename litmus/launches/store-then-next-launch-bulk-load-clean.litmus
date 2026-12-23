@@ -1,0 +1,23 @@
+name A launch stores, and the next of the stream bulk-loads it with no proxy fence
+records PTX S:7284-7300, S:7313-7316
+status PTX
+expect forbidden
+program clean
+grid 2
+decl .global .align 16 .u32 buf[4];
+decl .global .u32 flag;
+local .shared .align 16 .b8 tile[16];
+local .shared .b64 bar;
+launch 0
+thread 0 0
+  st.global.u32 [buf], 1;
+launch 0 after 0
+thread 1 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd1, [bar], 16;
+  cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [tile], [buf], 16, [bar];
+  W:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra W;
+  ld.shared.u32 %r2, [tile];
+reads 1 0

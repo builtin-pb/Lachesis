@@ -549,8 +549,8 @@ theorem bar_cause (h : X.Admitted) {x y : E} {t t' : Th B src dst allocs} {i i' 
   obtain ⟨rfl, rfl⟩ := round_at hsh
   have plain {e t r k x} (he : X.ev e = .own t r k x) := own_plain hA hx he
   exact hbw.publish h ⟨_, _, _, ha⟩ ⟨_, _, _, hb⟩ (Nat.zero_le _)
-    (hx.access_order hxe ha (.inl hi) ((plain hxe).trans (plain ha).symm))
-    (hx.access_order hb hye (.inl hi') ((plain hb).trans (plain hye).symm)) px py
+    (hx.access_order hxe ha (.inl hi) ((plain hxe).trans (plain ha).symm) (hn := Exec.not_allocator (plain hxe)))
+    (hx.access_order hb hye (.inl hi') ((plain hb).trans (plain hye).symm) (hn := Exec.not_allocator (plain hb))) px py
 
 /-! ### The mbarrier -/
 
@@ -608,8 +608,8 @@ theorem f8_cause (h : X.Admitted) {t0 : Th B src dst allocs} {i0 : E} (ht0 : (t0
   · exact bar_cause hA hx h hi0 hb (by norm_num) (by norm_num) (proxy_own hi0) (proxy_own hb)
   · obtain ⟨t1, -, -, -, -, -, -, ht1, -, -, hj, -, -, -, -⟩ := unit_of hA hx hb
     obtain rfl : t1 = t0 := KLaunch.line_th_eq (ht1.trans ht0.symm)
-    exact Copy.init_signal hi0 hb rfl (fun l => by simp [Exec.In, Exec.fp, hi0, hb, Ev.fp, Access.signal])
-      (CausalPo.base ⟨Prog.po_own hro hi0 hj (.inl (by norm_num)), by simp [Exec.tcgen05, Exec.tcAfterFence, hi0, hj, AsyncOp.tcgen05, AsyncOp.committed]⟩)
+    exact Copy.init_signal hi0 hb rfl
+      (CausalPo.base (.of (Prog.po_own hro hi0 hj (.inl (by norm_num))) (by simp [Exec.tcgen05, Exec.tcAfterFence, hi0, hj, AsyncOp.tcgen05, AsyncOp.committed])))
   · exact bar_cause hA hx h hi0 hb (by norm_num) (by omega) (proxy_own hi0) (proxy_own hb)
   · exact bar_cause hA hx h hi0 hb (by norm_num) (by omega) (proxy_own hi0) (proxy_own hb)
 
@@ -1207,7 +1207,7 @@ theorem param_val (hL : ∀ th, Prog.Later (((launch B src dst allocs).prog d).e
     have hl : l ∈ (List.range 8).map (.byte p.name none) := by
       simpa [Exec.In, Exec.fp, Ev.fp, hr] using (h.wf.rf_wf w l r hrf).2.2.2
     obtain ⟨j, -, rfl⟩ := List.mem_map.1 hl
-    refine Warp.param_reads hD.paired (by simpa [hd, Except.toOption] using names)
+    refine Warp.param_reads (by simpa [hd, Except.toOption] using names)
       (by rw [hD.body]; decide) hL hx.upTo h ?_ hrf
     rw [hx.space]
     exact Warp.param_space (by rw [hD.params]; exact hp) j

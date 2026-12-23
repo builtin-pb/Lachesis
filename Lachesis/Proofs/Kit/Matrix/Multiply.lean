@@ -22,7 +22,7 @@ theorem mma_progress (hp : env.pair = none) (hx : env.mmaOf s k d o a aT b i ms 
 
 /-- The observable positions of the reads and write of a multiply with a nonempty destination. -/
 def Mma.Record (x : Mma) (rd : List (List L × AsyncOperand)) (ds : List L) (r : StepOut L) : Prop :=
-  r.own = [[.issue (.mma x.d (x.m,x.n) x.feeds)]] ∧
+  r.own = [[.issue (.mma x.d (x.m,x.n))]] ∧
   ∃ u : List (Access L Nat .unit), r.unit = [u] ∧ u.length = rd.length+1 ∧
     (∀ (j : Nat) (fp : List L) (op : AsyncOperand), rd[j]? = some (fp,op) → ∃ v : Val, u[j]? = some ⟨fp,.read .weak (.feed op) v⟩) ∧
     ∃ w : Nat, u[rd.length]? = some ⟨ds,.write .weak w⟩

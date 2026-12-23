@@ -59,9 +59,11 @@ private theorem away (hp : d.paired = false) (step : Took ((ℓ.prog d).env t) s
     (same : ∀ (e : Env Nat Loc) x, Instr.step (hide e) s z x = Instr.step e s z x) :
     Record z r c row col := by
   obtain ⟨x,h⟩ := step
-  have facts := instr_fp (env := hide ((ℓ.prog d).env t)) (env_pair hp t) ((same _ x).trans h)
+  have facts := instr_fp (env := hide ((ℓ.prog d).env t)) ((same _ x).trans h)
   have miss : ∀ wr, ¬Placed (hide ((ℓ.prog d).env t)) z wr (.cell c row col) := by
-    rintro wr (⟨w,k,n,loc,_⟩|⟨_,he⟩|⟨_,he⟩|he|he)
+    rintro wr (⟨w,k,n,loc,_⟩|⟨_,he⟩|⟨_,he⟩|he|he|⟨_,peer,_⟩)
+    rotate_right
+    · cases peer.symm.trans (env_pair hp t)
     · by_cases h : w = .sp .tmem
       · subst w; cases loc
       apply h
@@ -160,8 +162,8 @@ set_option maxHeartbeats 1400000 in
 /-- A tile copy locates only shared and global memory, which hiding Tensor Memory leaves. -/
 private theorem tile_same (e : Env Nat Loc) {dw sw : Space} {dst src : Src Nat} {cs mb}
     (h : dw = .shared ∧ sw = .global ∨ dw = .global ∧ sw = .shared) (x) :
-    Instr.step (hide e) s (.cpBulk (.sp dw) (.sp sw) dst src (.tile cs) mb none false) x =
-      Instr.step e s (.cpBulk (.sp dw) (.sp sw) dst src (.tile cs) mb none false) x := by
+    Instr.step (hide e) s (.cpBulk (.sp dw) (.sp sw) dst src (.tile [cs]) mb none false) x =
+      Instr.step e s (.cpBulk (.sp dw) (.sp sw) dst src (.tile [cs]) mb none false) x := by
   obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := h <;> rcases x with ⟨_, _ | _⟩ <;> rfl
 
 private theorem free {x y}
@@ -270,10 +272,12 @@ theorem unit (tape : ∀ t, Tape ((ℓ.prog d).env t) (runs t))
       rw [←(Access.mk.inj eq).1]
       exact (show Loc.cell c row col ∈ y.fp by simpa [Exec.In,Exec.fp,ev] using hit)
     have hv := (tape t).step atN
-    obtain ⟨g,z,line,fp⟩ := step_fp (env_pair unpaired t) hv
+    obtain ⟨g,z,line,fp⟩ := step_fp hv
     have place := fp.1 xs ux b bx _ hl
     have layout : t.1.val = c ∧ row < 128 ∧ col < 512 := by
-      rcases place with ⟨_,_,_,h,_⟩|⟨_,h⟩|⟨_,h⟩|h|h
+      rcases place with ⟨_,_,_,h,_⟩|⟨_,h⟩|⟨_,h⟩|h|h|⟨_,peer,_⟩
+      rotate_right
+      · cases peer.symm.trans (env_pair unpaired t)
       · exact (cell_window h).2
       all_goals cases h
     refine ⟨?_,layout.2.1,layout.2.2,?_⟩

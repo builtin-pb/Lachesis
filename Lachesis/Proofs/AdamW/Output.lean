@@ -94,7 +94,7 @@ theorem Values.of_check {ℓ : KLaunch} {input : Element Nat} (h : Values.check 
   exact (e.rationalEstimate_sound f (@of_decide_eq_true _ (e.rationalEstimate f).decision he)).2.2
 
 /-- A unique coherence-last word at the element's footprint, with finiteness and an absolute error bound. -/
-def WordBound {I : Ids} {E : Type} (X : Exec I E) (bytes : Option (List I.Loc))
+def WordBound {I : Ids} [I.One] {E : Type} (X : Exec I E) (bytes : Option (List I.Loc))
     (word : Nat) (ref bound : ℝ) : Prop :=
   (∃ fp, bytes = some fp ∧ ∀ w, Ends X fp w ↔ w = word) ∧
     (f32.ex false word).fin = true ∧ |real32 word - ref| ≤ bound
@@ -194,7 +194,7 @@ theorem output {E : Type} {runs : (Fin ℓ.nctas × Fin ℓ.nthreads) → List (
 
 /-- On any range with absolute radius at most `U` and reference magnitude at least `L > 0`, the uniform relative
 error is at most `U / L`. The magnitude floor is needed where the update nearly cancels. -/
-theorem WordBound.relative {I : Ids} {E : Type} {X : Exec I E} {bytes : Option (List I.Loc)}
+theorem WordBound.relative {I : Ids} [I.One] {E : Type} {X : Exec I E} {bytes : Option (List I.Loc)}
     {w : Nat} {ref radius L U : ℝ} (h : WordBound X bytes w ref radius)
     (hl : 0 < L) (hfloor : L ≤ |ref|) (hcap : radius ≤ U) :
     |real32 w - ref| / |ref| ≤ U / L :=

@@ -88,7 +88,7 @@ theorem finish (iss : G.issueOf e = some i) (hl : G.In e (.cell w.home row col))
   obtain ⟨t,_,touch,-,-,b,-,cell⟩ := H.cell iss hl
   have hr : Received f G e u (w.drain 1353) := by
     rcases cell with ⟨_,h⟩|⟨_,_,h⟩|⟨_,_,_,h⟩
-    · obtain ⟨_,hi⟩ := h.issue
+    · have hi := h.issue
       exact H.matrix_end hu lead ha.reached h.engine h.piece h.point hi rfl touch.edge.1
     · exact H.matrix_end hu lead ha.reached h.engine h.piece h.point h.issue rfl touch.edge.1
     · exact H.transfer_end hu lead ha.reached h touch.edge.1

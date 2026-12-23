@@ -149,7 +149,7 @@ theorem valid_alu_gives {o : AluOp} {d : R} {srcs : List (Src R)}
 -- an operation on no floating-point value has no elements, its value `AluOp.apply`'s
 attribute [simp] AluOp.lanes
 
-/-- A number below a positive bound exists (`havoc`'s value). -/
+/-- A number below a positive bound exists (`AluOp.any`'s value). -/
 @[simp] theorem exists_nat_lt (n : Nat) : (∃ c, c < n) ↔ 0 < n := ⟨fun ⟨_, h⟩ => by omega, fun h => ⟨0, h⟩⟩
 
 -- proved by `simp`, not `rfl`: a `rfl` lemma rewrites a step's guard condition but not its `Decidable` instance, which
@@ -344,7 +344,7 @@ theorem mmaStep_cases {s s' : TState R} {k : MmaKind} {d a b i en : Src R} {o : 
     x.ok ∧ ∃ vs ws, cs = [(vs, ws)] ∧ ∃ f, x.arith env.arch = some f ∧ ∃ rd, env.mmaReads x = some rd ∧ ∃ ds, env.mmaCells x = some ds ∧
       vs.length = rd.length ∧ ws.length = (x.outs f vs).length ∧
       (∀ p ∈ (x.outs f vs).zip ws, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2)) ∧
-      r = ⟨[[.issue (.mma x.d (x.m, x.n) x.feeds)]],
+      r = ⟨[[.issue (.mma x.d (x.m, x.n))]],
         [(rd.zip vs).map (fun ((fp, op), v) => ⟨fp, .read .weak (.feed op) v⟩) ++
           if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩ ∧
       s' = s.adv := by
@@ -451,7 +451,7 @@ theorem mmaStep_some {s : TState R} {k : MmaKind} {d a b i en : Src R} {o : Nat}
     (h1 : vs.length = rd.length) (h2 : ws.length = (x.outs f vs).length)
     (h3 : ∀ p ∈ (x.outs f vs).zip ws, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2)) :
     Instr.step env s (.mma k d o a aT b i ms sc en) [(vs, ws)] =
-      some (⟨[[.issue (.mma x.d (x.m, x.n) x.feeds)]],
+      some (⟨[[.issue (.mma x.d (x.m, x.n))]],
         [(rd.zip vs).map (fun ((fp, op), v) => ⟨fp, .read .weak (.feed op) v⟩) ++
           if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩, s.adv) := by
   have hs : env.sides = some [.own] := by simp [Env.sides, hp]
@@ -542,12 +542,31 @@ theorem Mma.cells_get {x : Mma} (hm : x.masks = []) {r c : Nat} (hr : r < x.m) (
     flatten_getElem? (n := x.n) (fun z hz => by rcases List.mem_map.1 hz with ⟨_, _, rfl⟩; simp) hc]
   simp [List.getElem?_range hr, List.getElem?_range hc]
 
+/-- A kind without block scaling has elements of one width. -/
+theorem MmaKind.width_unscaled {k : MmaKind} (h : k.block = none) (c : Nat) : k.width c = k.bits := by
+  unfold MmaKind.width MmaKind.elt
+  cases k <;> simp only [MmaKind.block, reduceCtorEq] at h <;> split <;> first | rfl | contradiction
+
+/-- A kind without block scaling has no padding in its rows. -/
+theorem MmaKind.filled {k : MmaKind} (h : k.block = none) (c n : Nat) :
+    ((List.range n).filter fun i => i * k.bytes % 16 * k.bits < 16 * k.width c) = List.range n := by
+  rw [MmaKind.width_unscaled h]
+  exact List.filter_eq_self.mpr fun i _ => decide_eq_true
+    (Nat.mul_lt_mul_of_pos_right (Nat.mod_lt _ (by decide)) (by cases k <;> decide))
+
+/-- An MMA without scale factors is of such a kind. -/
+theorem Mma.unscaled {x : Mma} {k : Nat} (ok : x.ok k) (h : x.scales = none) : x.kind.block = none := by
+  simp only [Mma.ok, Bool.and_eq_true] at ok
+  have := ok.2
+  cases hb : x.kind.block <;> simp [hb, h] at this ⊢
+
 /-- **A single CTA's MMA D element at row `r`, column `c`**, without accumulation and without a mask:
 `f` on A's row `r` and B's column `c`, each cut from the value read. -/
 theorem Mma.outs_get {x : Mma}
     {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
     {vs : List Val} {vA vB r c : Nat} {ea eb : { xs : List Nat // xs.length = x.kind.k }} (hacc : x.accumulate = false)
-    (hmask : x.masks = []) (hsc : x.scales = none) (hA : vs[0]? = some (.num vA)) (hB : vs[1]? = some (.num vB))
+    (hmask : x.masks = []) (hsc : x.scales = none) (hk : x.kind.block = none)
+    (hA : vs[0]? = some (.num vA)) (hB : vs[1]? = some (.num vB))
     (hr : r < x.m) (hc : c < x.n)
     (hea : ea.1 = (List.range x.kind.k).map fun k => bits (vA / 2 ^ (x.kind.k * x.kind.bits * r) %
       2 ^ (x.kind.k * x.kind.bits)) (x.kind.bits * k) x.kind.bits)
@@ -560,7 +579,7 @@ theorem Mma.outs_get {x : Mma}
   subst hea heb
   unfold Mma.outs
   rw [List.getElem?_map, List.getElem?_zipIdx, Mma.cells_get hmask hr hc]
-  simp only [Option.map_some, Nat.zero_add, hacc, hA, hB, hsc, Bool.false_eq_true, ↓reduceIte, Nat.div_one,
+  simp only [MmaKind.width_unscaled hk, Option.map_some, Nat.zero_add, hacc, hA, hB, hsc, Bool.false_eq_true, ↓reduceIte, Nat.div_one,
     Nat.div_eq_of_lt hc, Nat.mod_eq_of_lt hc, Nat.add_zero, Option.bind_eq_bind, Option.bind_some]
   rfl
 

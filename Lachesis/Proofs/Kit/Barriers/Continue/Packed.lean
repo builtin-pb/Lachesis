@@ -8,7 +8,12 @@ open Front Exec.Protocol
 def Layout.Packed (layout : Layout) (m : Tmap) :=
   m.axes.length = layout.dimensions ∧
   (∀ a ∈ m.axes.head?, a.box * a.stride = 128) ∧ (∀ a ∈ m.axes, a.step = 1) ∧
-  128 * (m.axes.tail.map Axis.box).prod = layout.bytes ∧ m.im2col = none
+  128 * (m.axes.tail.map Axis.box).prod = layout.bytes ∧ m.im2col = none ∧ (m.Ok → m.pack = 1)
+
+theorem Layout.Packed.unpadded {layout : Layout} {m : Tmap} (h : layout.Packed m) (ok : m.Ok) : m.pad = 0 := by
+  cases eq : m.axes.head? with
+  | none => have := ok.2.2.2.2; simp [eq] at this
+  | some a => exact ok.unpadded eq (by rw [h.2.1 a eq]; decide)
 
 def Layout.Supplied (layout : Layout) (ℓ : KLaunch) :=
   ∀ addr ∈ layout.descriptors, ∃ m, ℓ.maps.lookup addr = some m ∧ layout.Packed m ∧
@@ -21,7 +26,7 @@ theorem admitted (ha : ℓ.Admits d) (h : ℓ.maps.lookup addr = some m) :
     m.Ok ∧ (ℓ.allocLoc 16 m.base).isSome := by
   obtain ⟨l,r,eq,_⟩ := List.lookup_eq_some_iff.mp h
   have ok := ha.2.2.2.2.2.2.2.2.1 (addr,m) (by rw [eq]; simp)
-  exact ⟨ok.1,ok.2.2⟩
+  exact ⟨ok.1,Tmap.allocated ok.2.2⟩
 
 theorem global (ok : (ℓ.allocLoc al n).isSome) :
     ((ℓ.env d c t).locate (.sp .global) al n).isSome := by
@@ -52,9 +57,10 @@ theorem bytes (valid : m.Ok) (base : (ℓ.allocLoc 16 m.base).isSome)
   have hb : m.base%16 = 0 := by
     by_contra h
     simp [KLaunch.allocLoc,h] at base
-  obtain ⟨len,width,unit,extent,-⟩ := packed
+  have pad := packed.unpadded valid
+  obtain ⟨len,width,unit,extent,-,pack⟩ := packed
   have align := aligned (tail := tail) (axes := m.axes.tail) (List.all_eq_true.mpr fun a ha =>
-    decide_eq_true (of_decide_eq_true (List.all_eq_true.mp valid.2.2.1 a ha)).2)
+    decide_eq_true (Tmap.sixteen (of_decide_eq_true (List.all_eq_true.mp valid.2.2.1 a ha)).2))
   obtain ⟨a,as,ha⟩ : ∃ a as, m.axes = a::as := by
     cases eq : m.axes with
     | nil => rw [eq,List.length_nil] at len; omega
@@ -67,7 +73,8 @@ theorem bytes (valid : m.Ok) (base : (ℓ.allocLoc 16 m.base).isSome)
   have first : m.axes.head? = some a := by rw [ha]; rfl
   have eq : (m.bytes (toInt 32 p::tail) sh).isSome := by
     have n : (toInt 32 p::tail).length = m.axes.length := size.trans len.symm
-    simp [Tmap.bytes,first,valid,n,hs,guard,Option.pure_def]
+    simp only [Tmap.bytes,first,pack valid,Nat.cast_one,Int.emod_one,Int.ediv_one,List.modifyHead_cons]
+    simp [valid,n,hs,pad,guard,Option.pure_def]
   obtain ⟨ps,yes⟩ := Option.isSome_iff_exists.mp eq
   exact ⟨ps,yes,by rw [←extent]; exact Tmap.packed_rows yes pos width unit⟩
 

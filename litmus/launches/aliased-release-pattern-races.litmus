@@ -1,0 +1,22 @@
+name A thread stores data, releases a flag at one address and stores the flag again, relaxed, at another; a reader that acquires the second value races on the data
+records T1740, PTX S:7051-7053, S:7153-7155, S:7116-7119
+status PTX
+note The two stores are no release pattern on one location (S:7153), as two addresses are two proxies. T1740 saw a thread's two relaxed .sys stores at two addresses land out of order; this releasing pair was not run.
+expect bad [race]
+grid 2
+decl .global .u32 d;
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+launch 0
+thread 0 0
+  st.global.u32 [d], 1;
+  st.release.sys.global.u32 [x], 1;
+  st.relaxed.sys.global.u32 [y], 2;
+launch 0
+thread 1 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [y];
+  setp.ne.u32 %p0, %r0, 2;
+  @%p0 bra LP;
+  ld.global.u32 %r1, [d];

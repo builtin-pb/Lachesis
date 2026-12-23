@@ -22,7 +22,7 @@ def accepts : FA4.Site → Instr Nat → Bool
     | _ => false
   | .commit .. => fun i => (i matches .commit _ none)
   | .load .. => fun i =>
-    (i matches .cpBulk (.sp .shared) (.sp .global) _ _ (.tile _) (some _) none false)
+    (i matches .cpBulk (.sp .shared) (.sp .global) _ _ (.tile [_]) (some _) none false)
   | .init .. => fun _ => false
 
 def named (d : KDecoded) (pc : Nat) (s : FA4.Site) :=
@@ -48,7 +48,7 @@ variable (tape) in
 /-- Each tile load of these runs names a map the launch places (`Env.tmap`), not one in memory. -/
 def PlacedLoads : Prop :=
   ∀ t n dst src cs mb, n < (runs t).length →
-    d.body[((tape t).st n).pc]? = some (none,.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false) →
+    d.body[((tape t).st n).pc]? = some (none,.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false) →
     (((ℓ.prog d).env t).tmap (((tape t).st n).num ((ℓ.prog d).env t) src)).isSome
 
 end Instruction
@@ -110,7 +110,7 @@ theorem commit_stage {mb} (ht : Took e s (.commit mb none) r s') :
 
 /-- A tile load issues once; through a map the launch places, its unit's third event is its signal. -/
 theorem load_stage {d a cs mb}
-    (ht : Took e s (.cpBulk (.sp .shared) (.sp .global) d a (.tile cs) (some mb) none false) r s') :
+    (ht : Took e s (.cpBulk (.sp .shared) (.sp .global) d a (.tile [cs]) (some mb) none false) r s') :
     r.own[0]? = some [.issue .bulkMb] ∧ ((e.tmap (s.num e a)).isSome →
       ∃ fp tx v, (r.unit[0]?).bind (·[2]?) = some (.signal fp (.mb 0 tx) v)) := by
   obtain ⟨⟨vm,vs⟩,step⟩ := ht

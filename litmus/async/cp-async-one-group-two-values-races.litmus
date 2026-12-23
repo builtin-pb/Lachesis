@@ -1,0 +1,13 @@
+name Two cp.async of one group copy 1 and 2 to one destination: a race
+records PTX S:20981-20991, S:7116-7119
+status PTX undefined (S:20989-20991)
+note PTX orders no two cp.async of one cp.async-group and calls two of them copying to one location undefined behavior (S:20989-20991). Their values differ here, so the model calls the pair a race. Twin of async/cp-async-one-group-same-value-clean, where both copy 1.
+expect bad [race]
+decl .global .align 4 .u32 src0 = 1;
+decl .global .align 4 .u32 src1 = 2;
+local .shared .align 4 .u32 dst;
+thread 0 0
+  cp.async.ca.shared::cta.global [dst], [src0], 4;
+  cp.async.ca.shared::cta.global [dst], [src1], 4;
+  cp.async.commit_group;
+  cp.async.wait_group 0;

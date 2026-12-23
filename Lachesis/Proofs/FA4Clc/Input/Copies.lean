@@ -65,7 +65,7 @@ theorem Execution.copy {name : E → Name (Thread ℓ) Loc}
     {mask : Guard Nat} {dst src mb : Src Nat} {cs : List (Src Nat)}
     (home : t.1 = w.home)
     (line : d.body[((tape t).st n).pc]? =
-      some (mask,.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false))
+      some (mask,.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false))
     (on : mask.eval ((ℓ.prog d).env t) ((tape t).st n) = some true) :
     Touch d f G w e ∨ FA4.Staging.Input d G e ∨ G.mbUpdate e := by
   have hlt := (List.getElem?_eq_some_iff.mp hr).1

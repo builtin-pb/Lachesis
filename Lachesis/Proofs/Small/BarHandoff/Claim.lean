@@ -23,7 +23,7 @@ theorem claim : KernelClaim text Contract := by
   cases hd : decodeKernelText text with
   | error => have h := decoded; simp [checkText, hd] at h
   | ok d =>
-    refine ⟨d, hd, ⟨_, 33, 4096, [BarHandoffTwins.A0], 0, 0, _, rfl, BarHandoffTwins.toy_admits hd, rfl, rfl,
+    refine ⟨d, hd, KDecoded.unfused_of (by native_decide) hd, ⟨_, 33, 4096, [BarHandoffTwins.A0], 0, 0, _, rfl, BarHandoffTwins.toy_admits hd, rfl, rfl,
       by decide, rfl⟩, ?_⟩
     rintro _ ⟨B, p, allocs, a, off, A', rfl, hℓ, hA, hp, ho, hal⟩
     have hs := safe hd hℓ hA hp ho hal

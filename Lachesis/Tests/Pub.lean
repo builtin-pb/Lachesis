@@ -258,8 +258,8 @@ theorem store_cause {a b : E} {t t' : Fin 64} {i k : Nat} {y : Ev Loc} (ha : nam
   have ear := Prog.ev_own hn har rfl
   have ewt := Prog.ev_own hn hwt rfl
   exact h.base_cause
-    ((CausalPo.base ⟨Prog.po_own hro ea ear (.inl (by decide)),
-        by simp [Exec.tcgen05, Exec.tcAfterFence, ea, ear]⟩).trans
+    ((CausalPo.base (.of (Prog.po_own hro ea ear (.inl (by decide)))
+        (by simp [Exec.tcgen05, Exec.tcAfterFence, ea, ear]))).trans
       ((Sync.base (wait_sync hn hinj hcov h har hwt) (not_restrictedFence_acc ear) (not_restrictedFence_acc ewt)).trans
         (CausalPo.base (CausalPo.ordinary (Prog.po_own hro ewt eb (.inl hi))
           (by simp [Exec.tcgen05, ewt]) hd)))) (proxy_own ea) (proxy_own eb)
@@ -302,7 +302,7 @@ theorem load_reads (hsp : G.space = P.space) {b : E} {t : Fin 64} {i k : Nat} {v
 
 set_option maxHeartbeats 1000000 in
 theorem race_free : ¬G.Race := by
-  rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, hu, hat, hab, hba⟩
+  rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, hu, hat, hab, hba, -⟩
   have hne := Exec.ne_of_conflict ia hu hat
   obtain ⟨ta, ha⟩ := own_cases hn ia
   obtain ⟨tb, hb⟩ := own_cases hn ib

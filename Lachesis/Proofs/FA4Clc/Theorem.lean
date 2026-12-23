@@ -80,12 +80,12 @@ run has an admitted execution. -/
 theorem causal : KernelClaim text Contract := by
   cases hd : decodeKernelText text with
   | error => have h := decodes; rw [hd] at h; cases h
-  | ok d => exact ⟨d,hd,⟨one,(contract_sat hd).1⟩,fun _ hc => ⟨safe hd hc,complete hd hc⟩⟩
+  | ok d => exact ⟨d,hd,KDecoded.unfused_of (by have h := warnings; revert h; cases decodeKernelText text <;> simp_all) hd,⟨one,(contract_sat hd).1⟩,fun _ hc => ⟨safe hd hc,complete hd hc⟩⟩
 
 /-- All three grids admit a complete execution and satisfy the same safety guarantee. -/
 theorem examples :
     ∃ d, decodeKernelText text = .ok d ∧ ∀ ℓ ∈ [one, two, three], (ℓ.prog d).Safe ∧ Realizable (ℓ.prog d) := by
-  obtain ⟨d,hd,-,all⟩ := causal
+  obtain ⟨d,hd,-,-,all⟩ := causal
   obtain ⟨a,b,c⟩ := contract_sat hd
   refine ⟨d,hd,fun ℓ mem => all ℓ ?_⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -112,7 +112,7 @@ theorem causal_attention :
       (ℓ.prog d).Safe ∧ Realizable (ℓ.prog d) ∧
       (Shape ℓ d → FA4.Out.Values bf16 ℓ d → ∀ (E : Type) (X : Exec _ E),
         FA4.Out.CompleteExecution ℓ d X → X.Admitted → Within ℓ d X) := by
-  obtain ⟨d,hd,-,all⟩ := causal
+  obtain ⟨d,hd,-,-,all⟩ := causal
   refine ⟨d,hd,fun ℓ hc => ⟨(all ℓ hc).1,(all ℓ hc).2,?_⟩⟩
   exact Proof.output hd hc
 

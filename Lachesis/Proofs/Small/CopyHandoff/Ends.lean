@@ -118,7 +118,8 @@ theorem hang_free {D : E → Prop}
   have hx' := hx
   obtain ⟨name, -, hcov, hn, hro, -⟩ := hx'
   intro hh
-  obtain ⟨hDi, -, hDu, hDt, -⟩ := id hh
+  obtain ⟨hDi, -, hDu, -⟩ := id hh
+  have hDt := hh.held
   -- where a waiting event lies
   have hpos : ∀ b t ib kb z, X.WaitsAt D b → X.ev b = .own t (t, ib) kb z →
       (ib = 5 ∧ kb = 1 ∧ ∃ w, X.ev b = .own t (t, 5) 1 (.acc ⟨[.meet 0 (t.2 / 32) 0], .read .weak (.wait (.reached (((launch B src dst allocs).env d t.1 t.2).peers))) w⟩)) ∨
@@ -339,8 +340,7 @@ theorem hang_free {D : E → Prop}
   obtain ⟨_, hsH⟩ := hperf.unit_rmw (x := xs) hsg
   have hcm : H.Cause xi xm := cause_of_po hroH hiH hmH (.inl (by norm_num))
   have hcs : H.Cause xi xs := Copy.init_signal hiH hsH rfl
-    (fun l => by simp [Exec.In, Exec.fp, hiH, hsH, Ev.fp])
-    (CausalPo.base ⟨Prog.po_own hroH hiH hjH (.inl (by norm_num)), by simp [Exec.tcgen05, Exec.tcAfterFence, hiH, hjH, AsyncOp.tcgen05, AsyncOp.committed]⟩)
+    (CausalPo.base (.of (Prog.po_own hroH hiH hjH (.inl (by norm_num))) (by simp [Exec.tcgen05, Exec.tcAfterFence, hiH, hjH, AsyncOp.tcgen05, AsyncOp.committed])))
   -- `flag`'s writes: initial values, the init and the two updates
   obtain ⟨A, hAc, hwX, harr, -, -, -⟩ := f8_tx hA hx (t0 := th0 hB0) rfl hi0
   have hAeq : ∀ a ∈ A, a = xm.1 ∨ a = xs.1 := by
@@ -426,7 +426,8 @@ thread all of whose events are done has exited, so its run is `Full` (`hang_free
 theorem no_hang {d : KDecoded} (hd : decodeKernelText text = .ok d) {B src dst : Nat} {allocs : List Alloc}
     (hℓ : (launch B src dst allocs).Admits d) : ¬((launch B src dst allocs).prog d).Hangs := by
   obtain ⟨-, -, -, hB⟩ := KLaunch.line_shape hℓ
-  rintro ⟨runs, hsched, E, X, D, hx, hh, hth⟩
+  rintro ⟨runs, hsched, E, X, D, _, hx, hh, hth⟩
+  replace hh := hh.whole
   have hR := (Prog.Runs.of_post hsched hth).1
   have hA : ∀ th, ∃ k s, ann ((launch B src dst allocs).env d th.1 th.2) th.2 k s (runs th) := fun th =>
     let ⟨s, g, _⟩ := hth th

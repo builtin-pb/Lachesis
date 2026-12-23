@@ -33,10 +33,10 @@ theorem resume_holds {h : Head}
     obtain ⟨d,n⟩ := a
     refine ih (bank.insert d (some (.lit n))) ?_ (fun d v h => he d v (List.mem_cons_of_mem _ h))
     intro z v hz
-    rw [Std.HashMap.getElem?_insert] at hz
+    rw [Std.TreeMap.getElem?_insert] at hz
     split at hz
     · rename_i h
-      obtain rfl := beq_iff_eq.mp h
+      obtain rfl := Std.compare_eq_iff_eq.mp h
       cases hz
       exact ⟨n,he d n List.mem_cons_self,fits_term.mpr rfl⟩
     exact start hz
@@ -108,14 +108,14 @@ theorem erased (ds : List Nat) {d v} (hit : (ds.foldl (fun t x => t.erase x) b)[
   | nil => exact ⟨by simp,hit⟩
   | cons a ds ih =>
     obtain ⟨hne,he⟩ := ih hit
-    rw [Std.HashMap.getElem?_erase] at he
+    simp only [Std.TreeMap.getElem?_erase, Std.compare_eq_iff_eq] at he
     by_cases hd : a = d
     · simp [hd] at he
     exact ⟨by simp [hne,Ne.symm hd],by simpa [hd] using he⟩
 
 theorem revise_holds (hw : inp.window = e.window) (h : Holds ρ b s)
     (ht : Took e s i r s') (hrep : Reply e inp s i s')
-    (hn : ∀ d ∉ Warp.writesOf i, s'.regs d = s.regs d) :
+    (hn : ∀ d ∉ Instr.dsts i, s'.regs d = s.regs d) :
     Holds ρ (revise inp b s.pc i) s' := by
   unfold revise
   cases hc : silent id inp.window s.pc b i with

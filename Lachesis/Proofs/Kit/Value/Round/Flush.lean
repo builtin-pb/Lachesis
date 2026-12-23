@@ -49,7 +49,7 @@ theorem f32_raw (hb : w % 2^31 = b) (ht : b < 255*2^23) :
     split <;> omega
   refine ⟨s,hw,?_,?_⟩
   · simp only [Fmt.ord,show f32.signMaskNat = 2^31 from rfl,hb,s,decide_eq_true_eq]
-  have h := Fmt.ex_fields (f := f32) (x := w) (s := s) (e := b/2^23) (r := b%2^23) (.inr rfl)
+  have h := Fmt.ex_fields (f := f32) (x := w) (s := s) (e := b/2^23) (r := b%2^23) (.inr (.inr rfl))
     (by change b/2^23 < 255; omega) (by change b%2^23 < 2^23; omega)
     (by change w%2^32 = _ + (b/2^23*2^23+b%2^23); omega)
   rw [h]

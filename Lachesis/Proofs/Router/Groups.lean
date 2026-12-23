@@ -2,7 +2,7 @@ import Proofs.Router.Reduce
 import Proofs.Router.Gather
 
 /-!
-# Four groups, PCs 175–235
+# Four groups, PCs 176–236
 
 Warp zero reads the eight published sums. The other 24 lanes start
 with negative infinity. Resetting a selected key never changes its
@@ -31,8 +31,8 @@ def GroupsSent (y : Challenge ℓ d) (s : Nat) : Prop :=
 def GroupRead (y : Challenge ℓ d) (s : Nat) : Prop :=
   if y.t.2.val%32 < 8 then SharedRead y (512+y.t.2.val%32) s else s = 4286578688
 
-private theorem groupRead (h : Point y 175 7 6 12 (routeRegs y flag)) :
-    ∃ s, GroupRead y s ∧ Point y 182 7 6 12 ((144,s)::routeRegs y flag) := by
+private theorem groupRead (h : Point y 176 7 6 12 (routeRegs y flag)) :
+    ∃ s, GroupRead y s ∧ Point y 183 7 6 12 ((145,s)::routeRegs y flag) := by
   router_alu h 1
   have h := h.pin (w := if 8 ≤ y.t.2.val%32 then 1 else 0) (by
     change AluOp.apply (.setp .ge 32 true) [y.t.2.val%32,8] = _
@@ -41,7 +41,7 @@ private theorem groupRead (h : Point y 175 7 6 12 (routeRegs y flag)) :
   router_alu h 1
   by_cases he : y.t.2.val%32 < 8
   · rw [ite_eq_right (Nat.not_le.mpr he)] at h
-    have h := h.branch (q := 178) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
+    have h := h.branch (q := 179) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
     router_alu h 3
     have hp : 512+y.t.2.val%32 < 520 := by omega
     obtain ⟨v,hv,h⟩ := h.loadWith rfl (by
@@ -52,7 +52,7 @@ private theorem groupRead (h : Point y 175 7 6 12 (routeRegs y flag)) :
     exact ⟨v,by simpa [GroupRead,he] using hv,
       h.keep ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩⟩
   · rw [ite_eq_left (Nat.le_of_not_gt he)] at h
-    have h := h.branch (q := 182) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
+    have h := h.branch (q := 183) (ε := 12) rfl rfl (by decide) (by decide) rfl (by decide)
     exact ⟨4286578688,by simp [GroupRead,he],
       h.keep ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,trivial⟩⟩
 
@@ -72,10 +72,10 @@ private theorem replace_group {q : Fin 32} {x z : Nat} (u : Nat → Offers) (m :
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 2500000 in
-theorem shortlist (h : Point y 175 7 6 12 (routeRegs y flag)) (hw : y.t.2.val/32 = 0) :
+theorem shortlist (h : Point y 176 7 6 12 (routeRegs y flag)) (hw : y.t.2.val/32 = 0) :
     (∃ s, GroupRead y s ∧ GroupsSent y s) ∧
     selected y.u 7 ≤ 8 ∧ selected y.u 9 ≤ 8 ∧ selected y.u 11 ≤ 8 ∧ selected y.u 13 ≤ 8 ∧
-    Point y 236 15 6 12 (gatheredRegs y flag (selected y.u 7) (selected y.u 9)
+    Point y 237 15 6 12 (gatheredRegs y flag (selected y.u 7) (selected y.u 9)
       (selected y.u 11) (selected y.u 13)) := by
   have hr : rounds y.t.2.val = 36 := by simp [rounds,hw]
   obtain ⟨s,hs,h⟩ := groupRead h

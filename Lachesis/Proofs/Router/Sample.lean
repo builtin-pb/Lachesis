@@ -56,7 +56,7 @@ theorem Decoded.global_miss {d : KDecoded} (hd : Decoded d) (c t al : Nat) {n : 
 
 private theorem admitted {d : KDecoded} (h : Decoded d) {n size arg : Nat}
     (hn : 0 < n ∧ n < 2^31) (hs : size ≤ 2^34) (ha : arg < 256^224)
-    (hl : (PTX.checkLaunchDirectives [] ⟨(n,1,1),(256,1,1),some (1,1,1)⟩).toOption = some (1,1,1)) :
+    (hl : PTX.Launchable [] false (n,1,1) (256,1,1) (1,1,1)) :
     KLaunch.Admits {
       grid := (n,1,1), block := (256,1,1), dyn := 0, arch := 100,
       args := [arg], allocs := [⟨2^34, size, fun _ => some 0⟩] } d := by
@@ -88,7 +88,7 @@ private theorem admitted {d : KDecoded} (h : Decoded d) {n size arg : Nat}
     simp only [Vars.locateIn_generic, Nat.not_le_of_lt hl, Nat.not_le_of_lt hl', false_and, ↓reduceIte,
       d.vars_locate _ (sp := .global) (by decide)]
     exact miss _ _ _ (by omega)
-  · rw [hd,hc]; exact ⟨hl,rfl⟩
+  · rw [hd,hc]; exact hl
 
 /-- The pinned entry admits a concrete launch. -/
 theorem contract_sat : ∃ d, decodeKernelText text = .ok d ∧ Contract sample d := by

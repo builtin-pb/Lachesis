@@ -4,7 +4,7 @@ import Model.Syntax
 # PTX's types and special registers
 
 The types that instructions and declarations name (`Ty`), the kind of register each fits (`Kind`), and the special
-registers a launch fixes (`SReg`; `Front.launched` lists them). The readers look a type up by its spelling in `types`
+registers a launch fixes (`SReg`, `launched`). The readers look a type up by its spelling in `types`
 (Table 8, S:3371–3405; the alternate formats and packed types, S:3431–3657).
 -/
 
@@ -62,33 +62,23 @@ inductive Dim3
   | x | y | z
   deriving DecidableEq, Repr, Inhabited
 
-/-- A lane mask's comparison: `%lanemask_le` or `%lanemask_ge`, the two the front end reads (S:47271–47410). -/
-inductive LaneMaskCmp
-  | le | ge
-  deriving DecidableEq, Repr, Inhabited
-
 /-- The special registers a launch fixes: "predefined, read-only" registers "initialized with" the thread's place, the
 launch's shape (S:46588–47410), or the grid's "temporal grid identifier" (`%gridid`, S:46978–46986). Those the front
-end reads that a launch does not fix are in `Front.varying`. -/
+end reads that a launch does not fix are in `Front.varying`. Of the lane masks, `%lanemask_lt`, `_gt` and `_eq` are
+not read (S:47271–47410). -/
 inductive SReg
   | tid (d : Dim3) | ntid (d : Dim3) | laneid | ctaid (d : Dim3) | nctaid (d : Dim3)
   | clusterid (d : Dim3) | nclusterid (d : Dim3) | clusterCtaid (d : Dim3) | clusterNctaid (d : Dim3) | clusterCtarank
-  | clusterNctarank | lanemask (c : LaneMaskCmp) | gridid
+  | clusterNctarank | lanemaskLe | lanemaskGe | gridid
   deriving DecidableEq, Repr
 
-/-! ## Spellings -/
-
-def Dim3.print : Dim3 → String
-  | .x => "x" | .y => "y" | .z => "z"
-
-/-- A special register as PTX spells it (Table 3, S:2314–2393). -/
-def SReg.print : SReg → String
-  | .tid d => s!"%tid.{d.print}" | .ntid d => s!"%ntid.{d.print}" | .laneid => "%laneid"
-  | .ctaid d => s!"%ctaid.{d.print}" | .nctaid d => s!"%nctaid.{d.print}"
-  | .clusterid d => s!"%clusterid.{d.print}" | .nclusterid d => s!"%nclusterid.{d.print}"
-  | .clusterCtaid d => s!"%cluster_ctaid.{d.print}" | .clusterNctaid d => s!"%cluster_nctaid.{d.print}"
-  | .clusterCtarank => "%cluster_ctarank" | .clusterNctarank => "%cluster_nctarank" | .lanemask .le => "%lanemask_le"
-  | .lanemask .ge => "%lanemask_ge" | .gridid => "%gridid"
+/-- The special registers a launch fixes, as PTX spells them (Table 3, S:2314–2393). -/
+def launched : List (String × SReg) :=
+  let xyz := fun (s : String) (r : Dim3 → SReg) => [(s ++ ".x", r .x), (s ++ ".y", r .y), (s ++ ".z", r .z)]
+  xyz "%tid" .tid ++ xyz "%ntid" .ntid ++ xyz "%ctaid" .ctaid ++ xyz "%nctaid" .nctaid ++ xyz "%clusterid" .clusterid ++
+    xyz "%nclusterid" .nclusterid ++ xyz "%cluster_ctaid" .clusterCtaid ++ xyz "%cluster_nctaid" .clusterNctaid ++
+    [("%laneid", .laneid), ("%cluster_ctarank", .clusterCtarank), ("%cluster_nctarank", .clusterNctarank),
+     ("%lanemask_le", .lanemaskLe), ("%lanemask_ge", .lanemaskGe), ("%gridid", .gridid)]
 
 /-- A special register's width, as its syntax block declares it: `%gridid` is `.u64` (S:46978), the others `.u32` or
 `.v4.u32` elements (S:46588–47410). -/

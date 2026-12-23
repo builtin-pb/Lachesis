@@ -1,0 +1,21 @@
+name A polling loop whose body overwrites its comparand after the test, set anew in each iteration, leaves on the comparand's value and keeps the value written over it
+records PTX S:26343-26353
+status PTX S:26343-26353
+note A front end that closed the body on the register's last value would compare 7 with 8 and hang.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 out;
+thread 0 0
+  st.relaxed.gpu.global.u32 [x], 1;
+  st.relaxed.gpu.global.u32 [x], 7;
+thread 1 0
+  L:
+  mov.u32 %r5, 7;
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  setp.ne.u32 %p1, %r1, %r5;
+  add.u32 %r5, %r1, 1;
+  @%p1 bra L;
+  st.global.u32 [out], %r5;
+final out = 7

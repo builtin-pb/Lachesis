@@ -1,37 +1,39 @@
-name Out-of-bounds cp.async.bulk.tensor loads zero-fill samples past the upper bound under fill_mode zero, and stores drop out-of-bounds elements (the maps declared by the launch)
-records T1434 (rows c3.twin and c3.cross: 1D u32 box crossing the tensor's upper bound, the load zero-filling and the store leaving out-of-bounds words unchanged), T1120, T1125, T1186 (upper-bound crossings zero-filled at ranks 2-5 on both maps); hardware/index/tensor-maps.md:11, :12
-status HW+ · B H (loads crossing the upper bound byte-exact with zero fill: T1120, T1125, T1186 on B and H); B only (the store: T1434 c3 rows, every ptxas 12.9-13.3, check=ok)
-note Twin of async/tensor-copy-oob-zero-fill-and-store-clip with the maps the launch gives, as the record's driver-encoded ones are (README:59): two 1D u32 box-4 tile maps of global dimension 6 with zero fill, one over src[8] = {10, 20, 30, 40, 50, 60, 99, 99}, one over out[8] (primed to 88s), each a .param map declared by a tensormap line and taken by cvta.param. Thread 0 loads at coordinate {4} (elements 4 and 5 in bounds, 6 and 7 past the dimension) into shared dst (primed to 77s) by cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes (probe.ptx:155) waited on bar, and stores dst2 = {1, 2, 3, 4} at coordinate {4} into out by cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group (probe.ptx:167), waited by cp.async.bulk.wait_group 0 (probe.ptx:173). Outcome: dst[0] = 50, dst[2] = 0 (zero-filled, not src[6] = 99), out[4] = 1, and out[6] = 88 (OOB store dropped).
-note Simplifications: the record's 1D c3.cross geometry (extent 64, box 16 at x = 56, README:16) is scaled to extent 6, box 4 at x = 4, and its mapped-word values to the ones above; the record's never-mapped page beyond the edge (README:61) is plain memory here, which the zero fill and the dropped store do not read or write.
+name Out-of-bounds cp.async.bulk.tensor loads zero-fill samples past the upper bound under fill_mode zero, and stores drop out-of-bounds elements past an edge that is a multiple of 16 bytes (the maps declared by the launch)
+records T1434 (rows c3.twin and c3.cross: 1D u32 box crossing the tensor's upper bound, the load zero-filling and the store leaving out-of-bounds words unchanged), T1120, T1125, T1186 (upper-bound crossings zero-filled at ranks 2-5 on both maps); T1720 (edges at 432 bytes); hardware/index/tensor-maps.md:11, :12, :28
+status HW+ · B H (loads crossing the upper bound byte-exact with zero fill: T1120, T1125, T1186 on B and H); B only (the store: T1434 c3 rows, every ptxas 12.9-13.3, check=ok; T1720, ptxas 12.9 and 13.3)
+note Twin of async/tensor-copy-oob-zero-fill-and-store-clip with the maps the launch gives, as the record's driver-encoded ones are (README:59): two 1D u32 box-8 tile maps of global dimension 8 with zero fill, one over src[12] = {10, 20, 30, 40, 50, 60, 70, 80, 99, 99, 99, 99}, one over out[12] (primed to 88s), each a .param map declared by a tensormap line and taken by cvta.param. Thread 0 loads at coordinate {4} (elements 4 to 7 in bounds, 8 to 11 past the dimension) into shared dst (primed to 77s) by cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes (probe.ptx:155) waited on bar, and stores dst2 = {1, 2, 3, 4, 5, 6, 7, 8} at coordinate {4} into out by cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group (probe.ptx:167), waited by cp.async.bulk.wait_group 0 (probe.ptx:173). Outcome: dst[0] = 50, dst[4] = 0 (zero-filled, not src[8] = 99), out[4] = 1, and out[8] = 88 (OOB store dropped).
+note Simplifications: the record's 1D c3.cross geometry (extent 64, box 16 at x = 56, README:16) is scaled to extent 8, box 8 at x = 4, its edge still a multiple of 16 bytes (past another a store writes on, T1720: async/tensor-store-past-24-byte-edge-writes-on-declared-map), and its mapped-word values to the ones above; the record's never-mapped page beyond the edge (README:61) is plain memory here, which the zero fill and the dropped store do not read or write.
 expect allowed
 decl .param .align 64 .b8 gmap_ld[128];
 decl .param .align 64 .b8 gmap_st[128];
-decl .global .align 128 .u32 src[8] = {10, 20, 30, 40, 50, 60, 99, 99};
-decl .global .align 128 .u32 out[8] = {88, 88, 88, 88, 88, 88, 88, 88};
-tensormap gmap_ld = src .u32 dims {6} strides {} box {4} steps {1} swizzle none
-tensormap gmap_st = out .u32 dims {6} strides {} box {4} steps {1} swizzle none
-local .shared .align 128 .u32 dst[4];
-local .shared .align 128 .u32 dst2[4];
+decl .global .align 128 .u32 src[12] = {10, 20, 30, 40, 50, 60, 70, 80, 99, 99, 99, 99};
+decl .global .align 128 .u32 out[12] = {88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88};
+tensormap gmap_ld = src .u32 dims {8} strides {} box {8} steps {1} swizzle none
+tensormap gmap_st = out .u32 dims {8} strides {} box {8} steps {1} swizzle none
+local .shared .align 128 .u32 dst[8];
+local .shared .align 128 .u32 dst2[8];
 local .shared .align 8 .b64 bar;
 thread 0 0
   st.shared.v4.u32 [dst], {77, 77, 77, 77};
+  st.shared.v4.u32 [dst+16], {77, 77, 77, 77};
   st.shared.v4.u32 [dst2], {1, 2, 3, 4};
+  st.shared.v4.u32 [dst2+16], {5, 6, 7, 8};
   fence.proxy.async.shared::cta;
   mov.u64 %rd4, gmap_ld;
   cvta.param.u64 %rd5, %rd4;
   mov.u64 %rd8, gmap_st;
   cvta.param.u64 %rd9, %rd8;
   mbarrier.init.shared::cta.b64 [bar], 1;
-  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 16;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;
   cp.async.bulk.tensor.1d.shared::cluster.global.tile.mbarrier::complete_tx::bytes [dst], [%rd5, {4}], [bar];
   LW:
   mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
   @!%p1 bra LW;
   ld.shared.u32 %r1, [dst];
-  ld.shared.u32 %r2, [dst+8];
+  ld.shared.u32 %r2, [dst+16];
   cp.async.bulk.tensor.1d.global.shared::cta.tile.bulk_group [%rd9, {4}], [dst2];
   cp.async.bulk.commit_group;
   cp.async.bulk.wait_group 0;
 reads 0 50 0
 final out+16:4 = 1
-final out+24:4 = 88
+final out+32:4 = 88

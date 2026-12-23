@@ -424,7 +424,7 @@ theorem assert_scatter : ¬assertScatterProg.Undefined := by
     obtain ⟨s,tail,run,eq,tl⟩ := each t
     rcases tl with rfl | ⟨hz,hl⟩
     · simpa using eq
-    · rw [later_executed_trap hz hl (at_trap ok hx ha eq run hz) rfl] at eq
+    · rw [later_holds hz hl (at_trap ok hx ha eq run hz) rfl rfl] at eq
       simpa using eq
   have hs : issued = runs := funext same
   subst hs

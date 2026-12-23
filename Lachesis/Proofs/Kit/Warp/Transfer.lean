@@ -201,7 +201,7 @@ theorem argOf_eq {C : Cert} {env env' : Env Reg L} {s s' : TState Reg} (hw : env
     rw [val_eq hw h (show C.srcU n = true from hi), hb'] at hb
     cases hb
     exact congrArg (Nat.pair _) (by simpa using hd t n rfl)
-  case cpFenceProxy d a =>
+  case cpFenceProxy d a | alloc d a =>
     simp only [Cert.argU, Bool.and_eq_true] at hi
     apply Option.some.inj
     rw [← hx, ← hy]
@@ -738,7 +738,7 @@ theorem runBody_agree (hw : env'.window = env.window) (hA : RAgree C s s') {d : 
     ∀ (body : LoopBody Reg) (done : List Reg) (t t' u u' : TState Reg), C.bodyU d done body = true →
       (∀ y, (y = d ∨ y ∈ done) → t.regs y = t'.regs y) →
       (∀ y, ¬(y = d ∨ y ∈ done) → t.regs y = s.regs y ∧ t'.regs y = s'.regs y) →
-      runBody env t body = some u → runBody env' t' body = some u' →
+      runBody (TState.val env) t body = some u → runBody (TState.val env') t' body = some u' →
       ∀ y, (y = d ∨ y ∈ done ∨ y ∈ body.map (·.2.1)) → u.regs y = u'.regs y
   | [], done, t, t', u, u', _, h1, _, hu, hu', y, hy => by
     simp only [runBody, Option.some.injEq] at hu hu'
@@ -845,7 +845,7 @@ end Steps
 
 /-- **The transfer functions are sound**: two lanes stepping instruction `i` from agreeing states, their meetings
 reading one nonempty instance and, at a `.param` load, their reads one number each, write every register `i` writes
-(`writesOf`) within the bits `outM` certifies. -/
+(`Instr.dsts`) within the bits `outM` certifies. -/
 theorem transfer {C : Cert} {paramU : Bool} {env env' : Env Reg L} (hw : env'.window = env.window)
     {s s' s1 s1' : TState Reg} (hA : RAgree C s s') {i : Instr Reg} {c c' : Choice i} {r r' : StepOut L}
     (h : Instr.step env s i c = some (r, s1)) (h' : Instr.step env' s' i c' = some (r', s1'))
@@ -854,25 +854,25 @@ theorem transfer {C : Cert} {paramU : Bool} {env env' : Env Reg L} (hw : env'.wi
     (hN : ∀ l o ins, MeetR r l o ins → ∃ q o', ins q = some o')
     (hP : ∀ sem k ds a, i = .ld sem (.sp .param) k ds a → ∀ j v v', ReadAt r j v → ReadAt r' j v' →
       ∃ n n', v = .num n ∧ v' = .num n' ∧ n % 2 ^ (8 * k) = n' % 2 ^ (8 * k))
-    {x : Reg} (hx : x ∈ writesOf i) : Agree (C.outM paramU i x) (s1.regs x) (s1'.regs x) := by
+    {x : Reg} (hx : x ∈ Instr.dsts i) : Agree (C.outM paramU i x) (s1.regs x) (s1'.regs x) := by
   cases i <;> (try simp only [Cert.outM]) <;> (try exact True.intro)
   case alu o d srcs =>
-    obtain rfl : x = d := by simpa [writesOf] using hx
+    obtain rfl : x = d := by simpa [Instr.dsts] using hx
     split
     · exact transfer_alu hw hA ‹_› h h'
     · exact True.intro
   case unpack w ds a =>
     split
-    · exact agree_zero.2 (transfer_unpack hw hA ‹_› (by simpa [writesOf] using hx) h h')
+    · exact agree_zero.2 (transfer_unpack hw hA ‹_› (by simpa [Instr.dsts] using hx) h h')
     · exact True.intro
   case clcQuery d hh ok fld =>
-    obtain rfl : x = d := by simpa [writesOf] using hx
+    obtain rfl : x = d := by simpa [Instr.dsts] using hx
     split
     · exact agree_zero.2 (transfer_clc hw hA ‹_› h h')
     · exact True.intro
   case waitLoop o sc d a ph q body p pos hint =>
     split
-    · exact agree_zero.2 (transfer_wait hw hA ‹_› (by simpa [writesOf] using hx) h h')
+    · exact agree_zero.2 (transfer_wait hw hA ‹_› (by simpa [Instr.dsts] using hx) h h')
     · exact True.intro
   case shfl md d p a b cc mm =>
     cases cc <;> try (simp; exact True.intro)
@@ -886,10 +886,10 @@ theorem transfer {C : Cert} {paramU : Bool} {env env' : Env Reg L} (hw : env'.wi
       exact agree_zero.2 (transfer_shfl hw hA hb h1 h2 h h' hf hf' hI)
     · exact True.intro
   case vote md d a neg mm =>
-    obtain rfl : x = d := by simpa [writesOf] using hx
+    obtain rfl : x = d := by simpa [Instr.dsts] using hx
     exact agree_zero.2 (transfer_vote h h' hf hf' hI)
   case redux o e d a mm =>
-    obtain rfl : x = d := by simpa [writesOf] using hx
+    obtain rfl : x = d := by simpa [Instr.dsts] using hx
     exact agree_zero.2 (transfer_redux h h' hf hf' hI)
   case elect d p mm =>
     split
@@ -901,7 +901,7 @@ theorem transfer {C : Cert} {paramU : Bool} {env env' : Env Reg L} (hw : env'.wi
   case ld sem sp k ds a =>
     rcases sp with _ | (_ | _ | _ | _ | _ | _) | _ <;> simp only <;> try exact True.intro
     split
-    · exact agree_zero.2 (transfer_param (by simpa [writesOf] using hx) h h' (hP _ _ _ _ rfl))
+    · exact agree_zero.2 (transfer_param (by simpa [Instr.dsts] using hx) h h' (hP _ _ _ _ rfl))
     · exact True.intro
 
 end Lachesis.Warp

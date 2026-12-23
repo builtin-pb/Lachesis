@@ -1,0 +1,23 @@
+name Two CTAs bulk-copy 16 bytes of 7s to one global destination with nothing ordering the copies: no race
+records PTX S:7116-7119, S:7124-7129
+status D-SAME; PTX calls the two copies' writes a data race (S:7116-7119)
+note Each CTA fills its shared tile with 7s, makes the stores visible to the async proxy and bulk-copies the tile to dst. The two copies' writes are unordered and write one number over one footprint, so D-SAME excuses them, as it does two threads' stores (memory/same-value-stores-two-ctas-clean): a reading that excused only thread stores would call this a race.
+expect unseen
+program clean
+grid 2
+decl .global .align 16 .u32 dst[4];
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+thread 1 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [tile], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;

@@ -43,7 +43,7 @@ theorem pack_lt (k : Nat) : ∀ (ws : List Nat), (∀ w ∈ ws, w < 2 ^ k) →
     simpa only [List.foldr_cons, List.length_cons, Nat.mul_succ, pow_add] using
       key.trans_eq (Nat.mul_comm (2 ^ k) (2 ^ (k * ys.length)))
 
-variable {I : Ids} {E : Type} {G : Exec I E} {src : E → I.Loc → Prop}
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {src : E → I.Loc → Prop}
 
 section Preserve
 
@@ -96,11 +96,17 @@ end Preserve
 
 /-- The first attempt of a folded CAS loop leaves every bit that can be
 tested unchanged. A value outside the comparator's width is truncated. -/
-theorem retry {b c x k : Nat} {e : Cond} (still : b = c ∨ e.eval (.num b) = some true) :
-    (Upd.cas b c k e).eval (.num x) = some (.num (x % 2 ^ (8 * k))) := by
-  by_cases h : x % 2 ^ (8 * k) = b
-  · rcases still with rfl | he <;> simp_all [Upd.eval, AtomUpd.apply]
-  · simp [Upd.eval, AtomUpd.apply, h]
+theorem retry {b c x k : Nat} {e : Cond} (still : b = c ∨ e.eval (.num b) = some true) (small : x < 2 ^ (8 * k)) :
+    ((Upd.cas [b, c] k e).eval (.num x)).getD (.num x) = .num x := by
+  simp only [Upd.eval, Nat.mod_eq_of_lt small]
+  cases he : e.eval (.num x) with
+  | none => rfl
+  | some yes =>
+    cases yes
+    · by_cases h : x = b
+      · subst h; rcases still with rfl | h <;> simp_all [AtomOp.apply]
+      · simp [AtomOp.apply, h]
+    · rfl
 
 #print axioms retry
 

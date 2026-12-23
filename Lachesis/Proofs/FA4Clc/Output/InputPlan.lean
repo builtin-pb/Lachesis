@@ -20,7 +20,7 @@ open FA4.Staging (Source)
 
 private def call (d : KDecoded) (pc : Nat) : Bool :=
   match d.body[pc]? with
-  | some (none,.cpBulk (.sp .shared) (.sp .global) _ src (.tile cs) (some _) none false) =>
+  | some (none,.cpBulk (.sp .shared) (.sp .global) _ src (.tile [cs]) (some _) none false) =>
       decide (src::cs = registers pc)
   | _ => false
 
@@ -79,7 +79,7 @@ theorem load_operands (H : TileRun w f tape G) (R : AtRow w b.i i h a)
     let env := (ℓ.prog d).env t
     let s := (tape t).st n
     ∃ dst src cs mb, d.body[s.pc]? = some (none,
-        .cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false) ∧
+        .cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false) ∧
       s.num env dst = 1024+(b.base+16384*u) ∧
       mapAt ℓ d b.src.idx = env.tmap (s.num env src) ∧
       cs.map (fun x => toInt 32 (s.num env x)) = [↑(64*u),b.origin i,↑h,↑a] := by

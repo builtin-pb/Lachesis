@@ -12,7 +12,7 @@ only the first is required.
 
 namespace Lachesis.Exec.Protocol.Plan
 
-variable {I : Ids} {E W : Type} {G : Exec I E} {P : Plan W E}
+variable {I : Ids} [I.One] {E W : Type} {G : Exec I E} {P : Plan W E}
   {w : W} {s z : E} {m : Nat} {S : Finset Nat}
 
 structure Last (P : Plan W E) (G : Exec I E) (w : W) (z s : E) (m : Nat) (S : Finset Nat)

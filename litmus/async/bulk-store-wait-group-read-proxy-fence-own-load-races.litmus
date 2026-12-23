@@ -1,0 +1,19 @@
+name A bulk store's .read 0 wait and a proxy fence, then the thread's own load of the destination: the write may still be pending, so they race
+records PTX S:23095-23100, S:20837-20843, S:20644-20647, S:7116-7119
+status PTX
+note .read waits only for the source reads (S:23095-23100), so the copy's write to g may still be pending at the fence, which orders only what precedes it: the load races the write. A reading that takes .read for the full wait, or the fence for a completion, makes the program clean. The unfenced form is inherent/I9b-wait-group-read-0-own-load-may-miss-reduction. Outcome: the load reads 0.
+expect allowed
+program bad [race]
+block 1
+decl .global .align 16 .b8 g[16];
+local .shared .align 16 .b8 s[16];
+thread 0 0
+  mov.u32 %r0, 1;
+  st.shared.v4.u32 [s], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [g], [s], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+  fence.proxy.async;
+  ld.global.u32 %r1, [g];
+reads 0 0

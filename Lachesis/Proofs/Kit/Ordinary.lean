@@ -1,4 +1,4 @@
-import Model.Step
+import Model.Prog
 
 /-! # Ordinary failure and the zero-length continuation -/
 
@@ -45,11 +45,6 @@ theorem issued_later {pre rs tail : List (StepOut L)} (hr : Run env env.start pr
   rcases ht with rfl | ⟨-, hy⟩
   · exact ⟨s, by simpa using hr.later⟩
   · exact later_prepend hr hy
-
-/-- At a line that is no `trap`, `Past`'s trap clause holds. -/
-theorem past_no_trap (h : (env.code[s.pc]?).map Prod.snd ≠ some .trap) :
-    ∀ g, env.code[s.pc]? = some (g, .trap) → g.eval env s ≠ some true :=
-  fun g hc => (h (by rw [hc]; rfl)).elim
 
 end Later
 

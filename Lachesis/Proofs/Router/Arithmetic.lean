@@ -59,7 +59,7 @@ namespace Point
 
 theorem alu (h : Point y pc m k δ b) (hc : instruction pc = (none,.alu o x as))
     (ha : as.mapM (operand y b) = some ns) (hlen : as.length = o.arity)
-    (ht : ∃ n, o.gives ns n) (hp : pc < 691) (hb : pc + δ ≤ 800) :
+    (ht : ∃ n, o.gives ns n) (hp : pc < 692) (hb : pc + δ ≤ 800) :
     ∃ n, o.gives ns n ∧ Point y (pc+1) m k δ ((x,n)::b) := by
   obtain ⟨s,hs,hr⟩ := h
   have hl := y.fetch hp hc
@@ -82,7 +82,7 @@ theorem alu (h : Point y pc m k δ b) (hc : instruction pc = (none,.alu o x as))
 
 theorem compute (h : Point y pc m k δ b) (hc : instruction pc = (none,.alu o x as))
     (ha : as.mapM (operand y b) = some ns) (hd : detOp o)
-    (hlen : as.length = o.arity) (hp : pc < 691) (hb : pc + δ ≤ 800) :
+    (hlen : as.length = o.arity) (hp : pc < 692) (hb : pc + δ ≤ 800) :
     Point y (pc+1) m k δ ((x,o.apply ns)::b) := by
   have hu := detOp_unspec hd ns
   obtain ⟨v,hg,hz⟩ := h.alu hc ha hlen ⟨o.apply ns,by simp [AluOp.gives,hu]⟩ hp hb
@@ -91,7 +91,7 @@ theorem compute (h : Point y pc m k δ b) (hc : instruction pc = (none,.alu o x 
 
 theorem unpack (h : Point y pc m k δ b) {x' : Nat}
     (hc : instruction pc = (none,.unpack 32 [x,x'] a)) (ha : operand y b a = some v)
-    (hp : pc < 691) (hb : pc + δ ≤ 800) :
+    (hp : pc < 692) (hb : pc + δ ≤ 800) :
     Point y (pc+1) m k δ ((x',bits v 32 32)::(x,bits v 0 32)::b) := by
   obtain ⟨s,hs,hr⟩ := h
   have hl := y.fetch hp hc

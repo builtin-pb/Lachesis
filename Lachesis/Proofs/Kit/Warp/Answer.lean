@@ -24,7 +24,7 @@ def Extra (G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E) (D 
     (l : Loc) : Prop :=
   ∃ a t r k sm x, D a ∧ 1 < k ∧ G.ev a = .own t r k (.acc ⟨[l],.rmw sm .rendezvousArrive none x⟩)
 
-theorem answer (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
+theorem answer (hw : ℓ.nthreads % 32 = 0)
     (hr : (ℓ.prog d).Runs runs) (hx : (ℓ.prog d).Executes runs G) (hh : G.HangAt D)
     (hp : G.RestrictsTo D H) (ha : H.Admitted)
     {t : Fin ℓ.nctas × Fin ℓ.nthreads} {r k m n b sm v}
@@ -67,13 +67,7 @@ theorem answer (hpd : d.paired = false) (hw : ℓ.nthreads % 32 = 0)
     omega
   obtain ⟨w,hw⟩ := hx.initial l
   have hi : G.IsInit w := ⟨_,_,hw⟩
-  have hC := meet_counted hpd hr.later hx.upTo t.1 (t.2.val/32) m
-  obtain ⟨⟨z,hz,hl,hlast⟩,hval⟩ :=
-    hC.last hp ha hi (by simp [Exec.In,Exec.fp,hw,l]) (hh.1 _ hi) hA
-  refine ⟨.arrived A.card,rfl,⟨z,l,by simp [Exec.In,Exec.fp,hb,Ev.fp,l],hz,hl,hlast⟩,
-    ?_,by simp [Exec.grant?, Option.elim, Exec.acc?,hb,Op.withVal,Op.answers,Cond.eval,hle]⟩
-  intro z l' hin hz hl hl'
-  obtain rfl : l' = l := by simpa [Exec.In,Exec.fp,hb,Ev.fp,l] using hin
-  exact hval z hz hl hl'
+  have hC := meet_counted hr.later hx.upTo t.1 (t.2.val/32) m
+  exact hC.enough hp ha hi (by simp [Exec.In,Exec.fp,hw,l]) (hh.1 _ hi) hA hb hle
 
 end Lachesis.Warp

@@ -150,7 +150,7 @@ theorem MbState.after_succ {c : Nat} (hc : 0 < c) (n : Nat) :
 
 namespace Exec
 
-variable {I : Ids} {E : Type} {G : Exec I E} [DecidableEq E]
+variable {I : Ids} [I.One] {E : Type} {G : Exec I E} [DecidableEq E]
 
 open Classical in
 /-- An arrival's rank among the arrivals `A`: how many of them coherence orders before it. -/
@@ -612,9 +612,10 @@ theorem MbWord.handoff (hm : MbWord G A i0 c) (hrel : ∀ a ∈ A, G.rel a = tru
     (hq : G.ev q = .own t r k (.acc ⟨fp, .read sq (.wait (.parity odd)) v⟩)) (hql : G.SameFp q i0)
     (hacq : G.acq q = true) (hobs : G.Obs a q) (hy : G.CausalPo q y) : G.BasePath a y := by
   have hrd : G.Reads q := by simp [Exec.Reads, Exec.acc?, hq, Op.reads]
-  exact (Sync.base (LemSync.handoff_sync (hm.arr a ha).2.1 (hrel a ha) hq hacq hobs
-    (hm.strong a ha q hrd hql (not_init_own hq))) (LemSync.not_restrictedFence_of_writes (hm.arr a ha).2.1)
-    (not_restrictedFence_acc hq)).trans (CausalPo.base hy)
+  have hs := LemSync.handoff_sync (hm.arr a ha).2.1 (hrel a ha) hq hacq hobs
+    (hm.strong a ha q hrd hql (not_init_own hq))
+  exact (hs.base (LemSync.not_restrictedFence_of_writes (hm.arr a ha).2.1) (not_restrictedFence_acc hq)).trans
+    hy.base
 
 /-- **A hand-off at any phase**, on a counted word: an access before a releasing
 arrival that read phase `n` is base-causally before an access after an acquiring parity wait of the same word that
@@ -622,8 +623,7 @@ read a phase past `n`: the wait read more arrivals than the arrival's rank, so o
 theorem MbWord.phase_handoff (h : G.Admitted) (hm : MbWord G A i0 c) (hrel : ∀ a ∈ A, G.rel a = true) {a q x y : E}
     (ha : a ∈ A) {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {sq : Strength Rd} {odd : Bool} {v : Val}
     (hq : G.ev q = .own t r k (.acc ⟨fp, .read sq (.wait (.parity odd)) v⟩)) (hql : G.SameFp q i0)
-    (hacq : G.acq q = true) (hph : (G.rv a).phase < (G.rv q).phase) (hx : G.CausalPo x a) (hy : G.CausalPo q y) :
-    G.BasePath x y := by
+    (hacq : G.acq q = true) (hph : (G.rv a).phase < (G.rv q).phase) (hx : G.CausalPo x a) (hy : G.CausalPo q y) : G.BasePath x y := by
   have hrd : G.Reads q := by simp [Exec.Reads, Exec.acc?, hq, Op.reads]
   obtain ⟨N, hv, -, hobs, -⟩ := mb_read h hm hrd hql (not_init_own hq) (not_nc_acc hq)
   rw [(rank_state h hm a ha).1, hv] at hph
@@ -1029,7 +1029,7 @@ theorem init_race (h : G.Admitted) {i0 q : E} {l : I.Loc} {t t' : I.Th} {r r' : 
   obtain ⟨hw, hr, hli, hlq⟩ := h.wf.rf_wf i0 l q hrf
   have hqi := not_init_own hq
   refine ⟨l, i0, q, hw, .inl hr, not_init_own hi, hqi, hli, hlq, ?_, ?_, hnc,
-    h.not_cause_rf hrf (not_nc_acc hq hx)⟩
+    h.not_cause_rf hrf (not_nc_acc hq hx), Exec.not_sameWrite_of_reads (.inr hr)⟩
   · rintro ⟨u, hu, -⟩; simp [Exec.issueOf, hi] at hu
   · rintro (⟨⟨_, _, _, _, _, _, _, h1, h2⟩ | ⟨hs, -⟩, -⟩ | ⟨ho, -⟩)
     · rw [hi] at h1; rw [hq] at h2; cases h1; cases h2; exact ht rfl
@@ -1080,7 +1080,7 @@ theorem _root_.Lachesis.MbState.step_round {c u : Nat} {S : Finset E} {w : E} {d
     Upd.mbStep (da w) (dt w) (.mbar ⟨c, u, c - S.sum da, S.sum dt⟩) = some (.mbar
       (if (insert w S).sum da = c ∧ (insert w S).sum dt = 0 then ⟨c, u + 1, c, 0⟩
         else ⟨c, u, c - (insert w S).sum da, (insert w S).sum dt⟩)) := by
-  have hx' := LemSync.no_cross hwS hx
+  have hx' := (LemSync.no_cross hwS hx).imp_right (Or.inl (b := da w < c - S.sum da))
   have e1 : (insert w S).sum da = da w + S.sum da := Finset.sum_insert hwS
   have e2 : (insert w S).sum dt = dt w + S.sum dt := Finset.sum_insert hwS
   rw [e1] at hle ⊢
@@ -1321,13 +1321,13 @@ takes `wait_obs` and `strong` to `bulk_publishes` instead. -/
 theorem handoff (h : G.Admitted) (hm : TxWord G A i0 c da dt rd) {a q x y : E} (ha : a ∈ A) (hrel : G.rel a = true)
     {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {sq : Strength Rd} {odd : Bool} {v : Val}
     (hq : G.ev q = .own t r k (.acc ⟨fp, .read sq (.wait (.parity odd)) v⟩)) (hql : G.SameFp q i0)
-    (hacq : G.acq q = true) (hodd : odd = (rd a % 2 == 1)) (hfl : rd a ≤ (G.rv q).phase) (hx : G.CausalPo x a)
-    (hy : G.CausalPo q y) : G.BasePath x y := by
+    (hacq : G.acq q = true) (hodd : odd = (rd a % 2 == 1)) (hfl : rd a ≤ (G.rv q).phase) (hx : G.CausalPo x a) (hy : G.CausalPo q y) : G.BasePath x y := by
   have hrd : G.Reads q := by simp [Exec.Reads, Exec.acc?, hq, Op.reads]
   have hwa := (hm.arr a ha).2.1
-  exact (CausalPo.base hx).trans ((Sync.base (LemSync.handoff_sync hwa hrel hq hacq
-    (hm.wait_obs h hq hql hodd hfl a ha rfl) (hm.strong a ha q hrd hql (not_init_own hq)))
-    (LemSync.not_restrictedFence_of_writes hwa) (not_restrictedFence_acc hq)).trans (CausalPo.base hy))
+  have hs := LemSync.handoff_sync hwa hrel hq hacq (hm.wait_obs h hq hql hodd hfl a ha rfl)
+    (hm.strong a ha q hrd hql (not_init_own hq))
+  exact (CausalPo.base hx).trans ((hs.base (LemSync.not_restrictedFence_of_writes hwa) (not_restrictedFence_acc hq)).trans
+    hy.base)
 
 end TxWord
 
@@ -1345,8 +1345,8 @@ theorem Obs.writes (h : G.Admitted) {a b : E} (ho : G.Obs a b) : G.Writes a := b
 (`IsBulk`: its writes, and its source reads; outside the Tensor Memory, `hw`, as a bulk copy's are) whose completion `s` (`CompletedBy`), a release, an acquiring parity wait `q`
 observes, the two morally strong, is caused before every generic access program-ordered after `q`: `w` reaches `s` (its exit), `s` synchronizes with `q`
 (`LemSync.handoff_sync`), and the crossing from the copy's asynchronous proxy to the generic one is the completion's
-implicit proxy fence (`Cross`). Not covered: a tile copy's read of its map in memory (`hm`), in the tensormap proxy,
-which no completion orders out (`Cross`); a completion another instruction reports for a non-bulk unit (`TrackedByArm`),
+implicit proxy fence (`Surfaces`). Not covered: a tile copy's read of its map in memory (`hm`), in the tensormap proxy,
+which no completion orders out (`Surfaces`); a completion another instruction reports for a non-bulk unit (`TrackedByArm`),
 such as `tcgen05.commit`'s, whose MMA's writes PTX orders after the wait only with `tcgen05.fence::after_thread_sync`
 (S:41304–41313). -/
 theorem bulk_publishes (h : G.Admitted) {w s q y : E} {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc}
@@ -1356,10 +1356,9 @@ theorem bulk_publishes (h : G.Admitted) {w s q y : E} {t : I.Th} {r : I.Rec} {k 
     (hq : G.ev q = .own t r k (.acc ⟨fp, .read sq (.wait (.parity odd)) v⟩)) (hacq : G.acq q = true)
     (hy : G.CausalPo q y) (hg : G.proxy y = .generic) : G.Cause w y := by
   have hws := hobs.writes h
-  have hbase : G.BasePath s y := Relation.TransGen.tail (Relation.TransGen.single (show G.BaseEdge s q from
-    Or.inr (Or.inl ⟨LemSync.handoff_sync hws hrel hq hacq hobs hs, LemSync.not_restrictedFence_of_writes hws,
-      not_restrictedFence_acc hq⟩)))
-    (show G.BaseEdge q y from Or.inl hy)
+  have hsq := LemSync.handoff_sync hws hrel hq hacq hobs hs
+  have hbase : G.BasePath s y := (hsq.base (LemSync.not_restrictedFence_of_writes hws) (not_restrictedFence_acc hq)).trans
+    hy.base
   have hpa : G.proxy w = .async := by
     obtain ⟨j, hu, hi⟩ := hb
     obtain ⟨b, hev⟩ := unitOf_some hu
@@ -1372,9 +1371,8 @@ theorem bulk_publishes (h : G.Admitted) {w s q y : E} {t : I.Th} {r : I.Rec} {k 
       rcases h : b.op.operand? with _ | (_ | _ | _ | ⟨a, ok⟩) <;> simp_all
     simp [Exec.proxy, hev, hbo, hc, AsyncOp.asyncProxy, hbulk, hfp, ho]
   have hne : w ≠ y := fun he => by rw [he, hg] at hpa; cases hpa
-  have diff : G.proxy w ≠ G.proxy y := by rw [hpa, hg]; decide
-  have hcross : G.Cross s w y := .of (by rw [hpa]; decide) (by rw [hg]; decide) (.inr ⟨hb, hr⟩)
-  exact .inl ⟨hne, .inr (hcross.fenced diff (.single hbase) .refl)⟩
+  exact .inl (.cross hne hr.reach (.inr (.inr (.inr ⟨hpa, hb, hr, fun _ _ _ _ he => by simp [Writes, acc?, he] at hws⟩)))
+    (.inl hg) hbase)
 
 end Exec
 

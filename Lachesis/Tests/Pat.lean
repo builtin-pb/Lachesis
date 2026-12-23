@@ -21,7 +21,7 @@ names, S:27100–27102), each decided with verdict (choice 7: no change of meani
 * **S:7188**, an asynchronous operation's strong read whose completion the thread observes, then an acquire fence:
   hand-built rows through a completion signal and an acquiring or relaxed wait (`obsRows`), and through a
   `wait_group` that reports the read (`groupRows`). Only their premises are decided here (`rows_premises`).
-  `Rows.lean` explains why the bulk copy's weak read of `m` leaves the outcome admitted (D-ACQ).
+  `Rows.lean` explains why the bulk copy's weak read of `m` leaves the outcome admitted (`Exec.AcqPattern`).
 * **The read an acquire pattern rests on** is a read operation (`Op.readOp`): a relaxed arrive, sink or token,
   heads none (`arrive_sink_races`, `arrive_token_races`), nor a counted barrier's arrival (`count_arrive_races`);
   `atom.relaxed` then `fence.acquire` heads one, `red` does not (`atom_heads`, `red_heads_not`); among
@@ -30,10 +30,10 @@ names, S:27100–27102), each decided with verdict (choice 7: no change of meani
 * **The window a proxy fence names** (`triwarp1_decided`): `fence.proxy.async.shared::cta` leaves a peer CTA's store
   racing the peer's bulk copy (S:27100–27102, S:3283–3288) while covering the thread's own; `.shared::cluster` and no
   state space order the peer's; `.global` does not. A fence run in another cluster covers no byte of a CTA's shared
-  memory, whatever window it names (`cluster_window_decided`, S:3279–3288).
+  memory, whatever window it names (`fence_place_decided`, S:3279–3288).
 * **The Fence-SC order** (`sc_gpu_forbidden`, `sc_cta_admitted`, `sc_vs_acq_rel_admitted`): `fence.sc`s that are
   morally strong synchronize in its order (S:7261–7271), others and `fence.acq_rel` do not.
-* **A bulk copy's completion fences its own accesses** (`bulk_fence_decided`, `Exec.Cross`, S:20841–20843): observed
+* **A bulk copy's completion fences its own accesses** (`bulk_fence_decided`, `Exec.Surfaces`, S:20841–20843): observed
   by `wait_group`, it orders the copy's write before a later `cp.async` reading it, through that operation's issue
   (S:7229–7230); without the wait, or for a generic store and an unrelated copy's completion, the accesses race.
 * **A unit's access to shared memory is performed where its bytes lie** (`peer_copy_cta_wait` and nine more,
@@ -248,8 +248,8 @@ the release and the wait are not morally strong, so they do not synchronize (S:7
 incarnation, observed by a one-shot query that heads no pattern, reaches no acquiring wait on the second
 (`reinit_not_observed`; a history by coherence order would join them). A relaxed wait loop on the first incarnation
 still heads an acquire pattern that an acquire wait on the second ends, both reading the one word (S:7180–7182), so
-the release it observes orders the waiter's later load (`reinit_pattern_orders`; the search also finds a hang, which
-the second `init` brings, none without it, its cause not traced). Across
+the release it observes orders the waiter's later load; neither the `inval` nor the second `init` is done where the loop
+waits (`Exec.HangAt`), so the program does not hang (`reinit_pattern_orders`). Across
 phases the history goes on (D-OBJ): a phase-0 release relayed by a relaxed `.cta` phase-1 arrive reaches a phase-1
 `.acquire.cluster` wait, so the model certifies a program PTX read per phase calls racy (`earlier_phase_certified`, the
 departure's witness, `unseen` in the suite; keeping to the completed phase judges it racy). The `tcgen05` fences are synchronous (S:41142): one thread's `init`,
@@ -262,7 +262,7 @@ def relayCtaFlag : String :=
   "name A CTA-scoped flag write can head a race-free ordinary observation chain through a peer-covered atomic\nrecords PTX S:7099-7108, S:7157-7160, S:7247-7257, S:7278-7280, S:7343-7365, S:7576-7577\nstatus PTX\nnote The relay publishes go only after its atomic read the original flag write. The consumer reads flag only after acquiring go. The atomic is then causally before the flag read and is the last flag write. Hence the initial flag write is causally before that read through observation to the atomic and proxy-preserved base causality from it (S:7364-7365). All other conflicting pairs are morally strong. PTX also lets the flag's ordinary observation chain carry the producer's release fence to the final acquire, excluding x = 0.\nexpect forbidden\nprogram clean\ngrid 2\ncluster 2\nblock 33\ndecl .global .u32 x = 0;\ndecl .global .u32 flag = 0;\ndecl .global .u32 go = 0;\nthread 0 0\n  st.relaxed.gpu.global.u32 [x], 1;\n  fence.acq_rel.cluster;\n  st.relaxed.cta.global.u32 [flag], 1;\nthread 0 32\n  atom.relaxed.cluster.global.add.u32 %r0, [flag], 1;\n  setp.eq.u32 %p0, %r0, 1;\n  @%p0 st.release.cluster.global.u32 [go], 1;\nthread 1 0\n  ld.acquire.cluster.global.u32 %r0, [go];\n  setp.ne.u32 %p0, %r0, 1;\n  @%p0 bra DONE;\n  ld.acquire.cluster.global.u32 %r1, [flag];\n  ld.relaxed.gpu.global.u32 %r2, [x];\n  DONE:\n  ret;\nreads 1 1\nreads 2 1 2 0\n"
 
 def reinitHistory : String :=
-  "name A releasing arrival on a barrier's first incarnation reaches the acquiring wait on the word initialized again: the waiter's relaxed wait loop and that wait are one acquire pattern on the word, so its later load reads the releaser's store\nrecords PTX S:7116-7119, S:7180-7182 (a strong read on M followed by an acquire operation on M), S:7362-7366 (causality's observation arm), S:29120-29121 (mbarrier.init initializes the object), S:29956-29961 (the completed phase of the object the wait reads)\nstatus PTX\nnote a check (what becomes of a word initialized again). Lane 0 stores x and arrives .release.cta on the count-one barrier (phase 0 of the first incarnation completes). Lane 32 waits relaxed for that phase, invalidates the barrier, initializes it again (count one), arrives relaxed and waits .acquire.cta on the new phase 0, then loads x. The first arrival is coherence-before the new incarnation's steps, but mbarrier.init reads nothing, so no chain of the word's reads joins them; PTX's phase rule names the completed phase of the object the wait reads.\nnote a check: LW, a strong read of F, and LV, an acquire operation on F, are one acquire pattern (S:7180-7182) with which lane 0's release, which LW observes, synchronizes, so the load reads 1; LW's observation orders the arrival before the inval (S:7362-7366). A hang is still found, which the second init brings. The one-shot twin (Tests/Pat.lean's reinitOneShot) keeps the history's witness.\nexpect bad\nblock 33\ndecl .global .u32 x = 0;\nlocal .shared .align 8 .b64 F;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 1;\n  bar.sync 0;\n  st.global.u32 [x], 1;\n  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [F];\nthread 0 32\n  bar.sync 0;\n  LW:\n  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra LW;\n  mbarrier.inval.shared::cta.b64 [F];\n  mbarrier.init.shared::cta.b64 [F], 1;\n  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd1, [F];\n  LV:\n  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [F], 0;\n  @!%p2 bra LV;\n  ld.global.u32 %r1, [x];\nreads 1 0\n"
+  "name A releasing arrival on a barrier's first incarnation reaches the acquiring wait on the word initialized again: the waiter's relaxed wait loop and that wait are one acquire pattern on the word, so its later load reads the releaser's store\nrecords PTX S:7116-7119, S:7180-7182 (a strong read on M followed by an acquire operation on M), S:7362-7366 (causality's observation arm), S:29120-29121 (mbarrier.init initializes the object), S:29956-29961 (the completed phase of the object the wait reads)\nstatus PTX\nnote a check (what becomes of a word initialized again). Lane 0 stores x and arrives .release.cta on the count-one barrier (phase 0 of the first incarnation completes). Lane 32 waits relaxed for that phase, invalidates the barrier, initializes it again (count one), arrives relaxed and waits .acquire.cta on the new phase 0, then loads x. The first arrival is coherence-before the new incarnation's steps, but mbarrier.init reads nothing, so no chain of the word's reads joins them; PTX's phase rule names the completed phase of the object the wait reads.\nnote a check: LW, a strong read of F, and LV, an acquire operation on F, are one acquire pattern (S:7180-7182) with which lane 0's release, which LW observes, synchronizes, so the load reads 1; LW's observation orders the arrival before the inval (S:7362-7366). LW holds the inval and the second init, which write the word it reads (S:7569-7574), so nothing hangs. The one-shot twin (Tests/Pat.lean's reinitOneShot) keeps the history's witness.\nexpect forbidden\nprogram clean\nblock 33\ndecl .global .u32 x = 0;\nlocal .shared .align 8 .b64 F;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 1;\n  bar.sync 0;\n  st.global.u32 [x], 1;\n  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [F];\nthread 0 32\n  bar.sync 0;\n  LW:\n  mbarrier.try_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra LW;\n  mbarrier.inval.shared::cta.b64 [F];\n  mbarrier.init.shared::cta.b64 [F], 1;\n  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd1, [F];\n  LV:\n  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [F], 0;\n  @!%p2 bra LV;\n  ld.global.u32 %r1, [x];\nreads 1 0\n"
 
 def reinitOneShot : String :=
   "name A releasing arrival on a barrier's first incarnation, observed by a one-shot relaxed test_wait, reaches no acquiring wait on the word initialized again: the waiter's later load races with the releaser's store\nrecords PTX S:7116-7119, S:29120-29121 (mbarrier.init initializes the object), S:29956-29961 (the completed phase of the object the wait reads)\nstatus PTX (D-Q1: a query no retry loop consumes heads no acquire pattern)\nnote a check, the twin of reinitHistory (Tests/Pat.lean) whose first wait is a one-shot relaxed test_wait, which heads no acquire pattern; its false answer skips the rest. On the true run only the word's history could join lane 0's release to the acquiring wait on the second incarnation, and mbarrier.init reads nothing, so nothing orders the store before the load. A history by coherence order would join them and certify the program clean.\nexpect bad\nblock 33\ndecl .global .u32 x = 0;\nlocal .shared .align 8 .b64 F;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [F], 1;\n  bar.sync 0;\n  st.global.u32 [x], 1;\n  mbarrier.arrive.release.cta.shared::cta.b64 %rd0, [F];\nthread 0 32\n  bar.sync 0;\n  mbarrier.test_wait.parity.relaxed.cta.shared::cta.b64 %p1, [F], 0;\n  @!%p1 bra END;\n  mbarrier.inval.shared::cta.b64 [F];\n  mbarrier.init.shared::cta.b64 [F], 1;\n  mbarrier.arrive.relaxed.cta.shared::cta.b64 %rd1, [F];\n  LV:\n  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [F], 0;\n  @!%p2 bra LV;\n  ld.global.u32 %r1, [x];\n  END:\nreads 1 0\n"
@@ -279,8 +279,8 @@ def initCommitNoFence : String :=
 theorem relay_cta_flag_clean : summary relayCtaFlag = some ([], false) := by native_decide
 /-- The relaxed wait loop `LW` heads an acquire pattern that the acquire wait `LV` on the same word ends (S:7180–7182),
 so lane 0's release synchronizes with `LV` and the load reads the store; `LW`'s observation orders lane 0's arrival
-before lane 32's `mbarrier.inval` (S:7362–7366). Only a hang is left. -/
-theorem reinit_pattern_orders : summary reinitHistory = some (["hang"], false) := by native_decide
+before lane 32's `mbarrier.inval` (S:7362–7366), and `LW` holds that `inval` and the second `init`. -/
+theorem reinit_pattern_orders : summary reinitHistory = some ([], false) := by native_decide
 /-- The one-shot query heads no pattern (D-Q1) and `mbarrier.init` reads nothing, so lane 0's release reaches no wait on
 the second incarnation: the load races with the store. -/
 theorem reinit_not_observed : summary reinitOneShot = some (["race"], true) := by native_decide
@@ -373,8 +373,8 @@ theorem rows_premises : (obsRows ++ groupRows).all (fun r => let P := r.P.prog
 /-- Every row of `triwarp1Rows` meets its expectation. -/
 theorem triwarp1_decided : triwarp1Rows.all Row.ok = true := by native_decide
 
-/-- Every row of `clusterRows` meets its expectation, its programs within the checker's premises. -/
-theorem cluster_window_decided : clusterRows.all (fun r => let P := r.P.prog
+/-- Every row of `fencePlaceRows` meets its expectation, its programs within the checker's premises. -/
+theorem fence_place_decided : fencePlaceRows.all (fun r => let P := r.P.prog
     P.wf && P.srcOk && P.unitOk && P.blkOk && r.ok) = true := by native_decide
 
 /-- Every row of `orderRows` meets its expectation, its program within the checker's premises: with `Exec.BaseAcyclic` on
@@ -383,7 +383,7 @@ theorem order_decided : orderRows.all (fun r => let P := r.P.prog
     P.wf && P.srcOk && P.unitOk && P.blkOk && r.ok) = true := by native_decide
 
 /-- Every row of `bulkFenceRows` meets its expectation, its programs within the checker's premises: a bulk copy's
-observed completion fences its own accesses, reaching a later `cp.async` through its issue (`Exec.Cross`,
+observed completion fences its own accesses, reaching a later `cp.async` through its issue (`Exec.Surfaces`,
 S:20841–20843, S:7229–7230). -/
 theorem bulk_fence_decided : bulkFenceRows.all (fun r => let P := r.P.prog
     P.wf && P.srcOk && P.unitOk && P.blkOk && r.ok) = true := by native_decide
@@ -403,7 +403,7 @@ theorem bulk_fence_decided : bulkFenceRows.all (fun r => let P := r.P.prog
 #print axioms red_heads_not
 #print axioms rows_premises
 #print axioms triwarp1_decided
-#print axioms cluster_window_decided
+#print axioms fence_place_decided
 #print axioms order_decided
 #print axioms bulk_fence_decided
 #print axioms count_arrive_races

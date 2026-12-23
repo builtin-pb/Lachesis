@@ -1,0 +1,14 @@
+name Two devices add to one word with atom.gpu: not morally strong, a race
+records PTX S:7032-7034, S:7116-7119
+status PTX
+note atom and red without a scope are at .gpu (S:27299), so a counter shared by devices needs .sys written out.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  atom.relaxed.gpu.global.add.u32 %r0, [x], 1;
+launch 1
+thread 1 0
+  atom.relaxed.gpu.global.add.u32 %r0, [x], 1;
+final x = 1

@@ -76,7 +76,7 @@ theorem claim : KernelClaim text Contract := by
     · exact ⟨_, ‹_›⟩
     · exact absurd h Bool.false_ne_true
   obtain ⟨d, hd⟩ := hok text decoded
-  refine ⟨d, hd, ⟨_, 0, ⟨4096, 128, fun _ => none⟩, rfl,
+  refine ⟨d, hd, KDecoded.unfused_of (by native_decide) hd, ⟨_, 0, ⟨4096, 128, fun _ => none⟩, rfl,
     admits hd (by norm_num) (by rw [show sharedGeneric = 2 ^ 40 from rfl]; norm_num), le_refl _, rfl⟩, ?_⟩
   rintro _ ⟨fill, out, rfl, hℓ, hroom, hal⟩
   have hs : ((launch fill out).prog d).Safe := ⟨defined hd hℓ hroom hal, (safe_parts hd).1, (safe_parts hd).2⟩

@@ -45,7 +45,7 @@ theorem Execution.accumulator (h : Engine f w.home.val t) (hr : f.reached t (b.m
     have hm : x.m = 128 := by cases o <;> rfl
     have hn : x.n = 128 := by cases o <;> rfl
     rw [mmaIssue,hd,hm,hn] at issue
-    exact ⟨_,touch.edge.2,issue⟩
+    exact ⟨touch.edge.2,issue⟩
   · simp [Exec.Writes,Exec.acc?,he,Op.writes]
   · have hl := (dest_interval b.hg).mpr ⟨hcol,ho,hg⟩
     simp only [Exec.In,Exec.fp,he,dest,cell_rectangle]

@@ -32,7 +32,7 @@ theorem recorded (ht : Engine f c t) (hj : j < 8)
   refine ⟨te,?_,?_⟩
   · intro acc
     refine ⟨ht,hj,te.1,?_,acc.imp_right (fun h => ⟨h.1,?_⟩)⟩
-    · cases o <;> exact ⟨_,te.edge.2,iss⟩
+    · cases o <;> exact ⟨te.edge.2,iss⟩
     have hx := h.2
     rw [b.at_mul o hj] at hx
     cases o <;> simp [Part.op,pv,qk] at hx ⊢ <;> tauto

@@ -1,0 +1,34 @@
+name The pair of uni-directional proxy fences with a warp between that hands on through restricted fences only: a shared store, the proxy release, a relaxed flag; a warp that reads the flag runs a restricted acquire, then a restricted release, and stores a second flag; a third warp reads it, runs the proxy acquire and bulk-copies the shared data out: the copy reads the store
+records PTX S:27081-27083, S:27104-27106, S:27046-27054 (a restricted fence's effect "only applies to" its class), S:7325-7341 (base causality is transitive)
+status PTX, by the reading of a restricted acquire's class at D-RACQ
+note The stored tile is an operation on .shared::cta and .shared::cluster objects, the class of every fence on the way, so each step carries it (Exec.Carries) from the proxy release to the proxy acquire. As restricted-proxy-pair-relayed-by-third-thread-bulk-read-clean, whose middle thread hands on by an ordinary acquire and release. Wrong reading separated: a restricted fence's synchronization only as a path's first step, under which the copy races. No record runs it.
+expect forbidden
+program clean
+block 96
+decl .global .align 16 .u32 dst[4];
+decl .global .u32 f;
+decl .global .u32 g;
+local .shared .align 16 .u32 stage[4];
+thread 0 0
+  mov.u32 %r1, 1;
+  st.shared.v4.u32 [stage], {%r1, %r1, %r1, %r1};
+  fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [f], 1;
+thread 0 32
+  L:
+  ld.relaxed.cta.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  fence.release.sync_restrict::shared::cta.cluster;
+  st.relaxed.cta.global.u32 [g], 1;
+thread 0 64
+  L2:
+  ld.relaxed.cta.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra L2;
+  fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;
+  cp.async.bulk.global.shared::cta.bulk_group [dst], [stage], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+final dst = 0

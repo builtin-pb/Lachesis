@@ -1,4 +1,5 @@
 import Proofs.Kit.Barriers.Visits.Release
+import Proofs.Kit.Loops
 
 /-!
 # A single allocator warp, with no touch before a grant
@@ -69,16 +70,12 @@ private theorem erase_resources {env : Env Nat Loc} {s : State} {i : Instr Nat}
     (other : allocator i → alloc = env.alloc) (group : i = .setmaxnreg → wg = env.wg) :
     Instr.step {env with alloc, wg} s i ch = Instr.step env s i ch := by
   cases i <;> try (first | rfl | (rw [other rfl]; rfl) | (rw [group rfl]; rfl))
-  have eq (body : LoopBody Reg) (s : State) :
-      runBody {env with alloc, wg} s body = runBody env s body := by
-    induction body generalizing s with
-    | nil => rfl
-    | cons a tail ih =>
-      rcases a with ⟨o,d,src⟩
-      simp only [runBody,ih]
-      rfl
-  simp only [Instr.step,iter,eq]
-  rfl
+  all_goals
+    have val : TState.val (R := Reg) {env with alloc, wg} = TState.val env := by
+      funext s x; cases x <;> rfl
+    have bytes : Env.bytes (R := Reg) {env with alloc, wg} = Env.bytes env := rfl
+    simp only [Instr.step,iter,val,Cond.loop_congr val,bytes]
+    try rfl
 
 variable {ℓ : KLaunch} {d : KDecoded} {t : Fin ℓ.nctas × Fin ℓ.nthreads}
   {r : StepOut Loc} {s s' : State} {z : Instr Nat} {c g : Nat}
@@ -97,10 +94,12 @@ private theorem misses {l : Loc} {alloc wg : Option Loc} (unpaired : d.paired = 
     (ht : Took ((ℓ.prog d).env t) s z r s') : Misses r l := by
   obtain ⟨ch,h⟩ := ht
   let e := (ℓ.prog d).env t
-  have hf := instr_fp (env := {e with alloc, wg}) (env_pair unpaired t)
+  have hf := instr_fp (env := {e with alloc, wg})
     ((erase_resources (env := e) (s := s) (ch := ch) other group).trans h)
   have miss : ∀ wr, ¬Placed {e with alloc, wg} z wr l := by
-    rintro wr (⟨_,_,_,hit,_⟩|⟨_,he⟩|⟨_,he⟩|he|he)
+    rintro wr (⟨_,_,_,hit,_⟩|⟨_,he⟩|⟨_,he⟩|he|he|⟨_,peer,_⟩)
+    rotate_right
+    · cases peer.symm.trans (env_pair unpaired t)
     · exact Bool.false_ne_true (off.symm.trans (located (ℓ := ℓ) (d := d) (t := t) hit))
     · exact nobar _ _ he
     · exact noround _ _ he
@@ -152,10 +151,10 @@ theorem room_for {x k : Nat} (h : nUnits x = some k) : Val.commonRoom [.tmem Tme
     rcases sizes with rfl|rfl|rfl|rfl|rfl <;> decide
   contradiction
 
-def GrantStages (e : Env Nat Loc) (s : State) (c : Nat) (r : StepOut Loc) (x : Nat) (fp : List Loc) :=
+def GrantStages (e : Env Nat Loc) (s : State) (c : Nat) (r : StepOut Loc) (x a : Nat) (fp : List Loc) :=
   ∃ mt b k cs v u w w', nUnits x = some k ∧
     (e.leads → Val.fits v b k ∧ e.span (32*b) 128 (32*k) = some cs) ∧
-    r.own = syncEvs e s x false mt ++ ((if e.leads then
+    r.own = syncEvs e s (Nat.pair x a) false mt ++ ((if e.leads then
       [[.acc ⟨[.alloc c],.rmw .weak (.alloc b k) (some (.wait (.room k))) v⟩],
        [.acc ⟨cs,.rmw .weak (.alloc b k) none u⟩],
        [.acc ⟨fp,.write .weak (32*b)⟩],
@@ -164,7 +163,7 @@ def GrantStages (e : Env Nat Loc) (s : State) (c : Nat) (r : StepOut Loc) (x : N
 
 def Grant (e : Env Nat Loc) (s : State) (c : Nat) (r : StepOut Loc) (addr size : Src Nat) :=
   ∃ x a fp, s.val e addr = some a ∧ s.val e size = some x ∧ e.bytes (.sp .shared) 4 4 a = some fp ∧
-    GrantStages e s c r x fp
+    GrantStages e s c r x a fp
 
 theorem taken {e : Env Nat Loc} {x : Nat} {mt : Meet} {rest : Unit → Option (List (List (Ev Loc)))}
     {after : List (List (Ev Loc))}

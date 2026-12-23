@@ -102,7 +102,7 @@ allocation at `32·b` and stored `32·b` (`lead_init`, `run_grant`); thread 32's
 `32·b` (`taddr_val`), and D lies in the allocation's span (`mma_span`). -/
 theorem mma_granted (hd : decodeKernelText text = .ok d) (h : X.Admitted) {t32 : Th fill out} {j x : E} {a : Nat}
     {ds : List Loc} {n : Nat} {l : Loc} (h32 : (t32.2 : Nat) = 32)
-    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8) []))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
+    (hj : X.ev j = .own t32 (t32, 15) 0 (.issue (.mma a (128, 8)))) (hxw : X.ev x = .unit j ⟨ds, .write .weak n⟩)
     (hl : l ∈ ds) :
     ∃ (t0 : Th fill out) (g : E) (b : Nat) (cs : List Loc) (u : Val), (t0.2 : Nat) = 0 ∧
       X.ev g = .own t0 (t0, 3) 3 (.acc ⟨cs, .rmw .weak (.alloc b 1) none u⟩) ∧ l ∈ cs := by

@@ -45,7 +45,7 @@ def pair : Pair L where
 def request : Instr Unit := .alloc (.imm 0) (.imm 512)
 
 /-- Wait until shared byte 0 is not 1. -/
-def poll : Instr Unit := .spin .weak (.sp .shared) 1 () (.imm 0) .ne false (.imm 1) () false
+def poll : Instr Unit := .spin .weak (.sp .shared) 1 () (.imm 0) [(.setp .ne 8 false, (), [.reg (), .imm 1])] () false
 
 def lane (t : Bool) : Env Unit L where
   code := if t then [(none,poll),(none,.trap)] else [(none,request)]
@@ -150,7 +150,7 @@ def ready : Ev L :=
 /-- The leader's stages: the meeting, both grants, the cells, the hand-over wait, the put, the address, the
 optional second wait and the closing meeting. -/
 def record (s : TState Unit) (x : Inputs) : StepOut L :=
-  ⟨[[meetEv (lane false) s 512 x.mt.1, arrival s.meets x.mt.2.1],
+  ⟨[[meetEv (lane false) s (Nat.pair 512 0) x.mt.1, arrival s.meets x.mt.2.1],
     [count s.meets 1 x.mt.2.2],
     [update false x.base x.left],
     [update true x.base x.right],
@@ -161,14 +161,14 @@ def record (s : TState Unit) (x : Inputs) : StepOut L :=
     (if x.pickup then [[ready]] else []) ++
     [[arrival s.meets x.arrive],[count s.meets 2 x.wait]],[]⟩
 
-def rejected (s : TState Unit) (ins : Offers) : StepOut L := ⟨[[meetEv (lane false) s 512 ins]],[]⟩
+def rejected (s : TState Unit) (ins : Offers) : StepOut L := ⟨[[meetEv (lane false) s (Nat.pair 512 0) ins]],[]⟩
 
 /-- The grant's step: none unless the base fits both allocators' values, else the record, or the rejection
 where the meeting's checks fail. -/
 theorem step_eq (s : TState Unit) (x : Inputs) :
     Instr.step (lane false) s request (x.mt,x.left,x.base,x.contents,x.arrive,x.wait,x.right,x.pickup) =
       if x.left.fits x.base 16 && x.right.fits x.base 16 then
-        some (if MeetOk s x.mt.1 && ArgOk 512 x.mt.1 then
+        some (if MeetOk s x.mt.1 && ArgOk (Nat.pair 512 0) x.mt.1 then
           (record s x, { s with pc := s.pc + 1, meets := s.meets + 1 })
         else (rejected s x.mt.1, { s with fault := true }))
       else none := by
@@ -182,7 +182,7 @@ theorem step_eq (s : TState Unit) (x : Inputs) :
   cases x with
   | mk mt l b u a w r pickup =>
     cases pickup <;> by_cases h : l.fits b 16 ∧ r.fits b 16 <;>
-      by_cases ok : MeetOk s mt.1 ∧ ArgOk 512 mt.1 <;>
+      by_cases ok : MeetOk s mt.1 ∧ ArgOk (Nat.pair 512 0) mt.1 <;>
       simp [request,Instr.step,TState.val,show nUnits 512 = some 16 from rfl,
         ha,hb,hp,rank,Env.sides,tcStep,hl,peer,h,span,across,Front.mapM_some_self,
         meetStep,Instr.mask,full,ok,peers,syncEvs,record,arrival,count,update,ready,both,unitCols,
@@ -209,21 +209,27 @@ theorem shape {s z : TState Unit} {r : StepOut L} (hv : Valid (lane false) s r z
 
 /-! ## The poll's step -/
 
-def ret (u : Val) : Ev L := .acc ⟨[(false,.byte 0)],.read .weak .ret u⟩
+/-- The poll leaves on any byte but 1. -/
+def test : Cond := .exits [(.setp .ne 8 false, 0, [.reg 0, .imm 1])] 0 false
 
-def last (v : Val) : Ev L := .acc ⟨[(false,.byte 0)],.read .weak (.wait (.cmp .ne 8 false 1 false)) v⟩
+def ret (u : Val) : Ev L := .acc ⟨[(false,.byte 0)],.read .weak (.test test) u⟩
+
+def last (v : Val) : Ev L := .acc ⟨[(false,.byte 0)],.read .weak (.wait test) v⟩
 
 /-- The poll is one step from line 0 to line 1, where the trap has none. -/
 theorem poll_step {s z : TState Unit} {r : StepOut L} (hv : Valid (lane true) s r z) :
     s.pc = 0 ∧ z.pc = 1 ∧ ∃ u v, r = ⟨[[ret u],[last v]],[]⟩ := by
   match hp : s.pc with
   | 0 =>
-    obtain ⟨⟨u,v,x⟩,h⟩ := valid_line (i := poll) (by rw [hp]; rfl) hv
+    obtain ⟨⟨u,v,x,m⟩,h⟩ := valid_line (i := poll) (by rw [hp]; rfl) hv
     simp only [poll,Instr.step,TState.val,show (lane true).bytes (.sp .shared) 1 1 0 = some [(false,.byte 0)] from rfl,
+      show Cond.loop (lane true) s () [(.setp .ne 8 false, (), [.reg (), .imm 1])] () false = some test from rfl,
       Option.bind_eq_bind,Option.bind_some,Option.pure_def,Option.bind_eq_some_iff,
       Option.some.injEq,Prod.mk.injEq] at h
-    obtain ⟨_,_,rfl,rfl⟩ := h
-    exact ⟨rfl,by simp [TState.adv,TState.set,hp],u,v,rfl⟩
+    obtain ⟨_,_,_,hz,rfl,rfl⟩ := h
+    simp [iter,runBody,TState.val,TState.set,Option.bind_eq_some_iff] at hz
+    obtain ⟨_,rfl⟩ := hz
+    exact ⟨rfl,by simp [TState.adv,hp],u,v,rfl⟩
   | 1 =>
     obtain ⟨_,h⟩ := valid_line (i := .trap) (by rw [hp]; rfl) hv
     cases h
@@ -334,7 +340,7 @@ theorem fit : Fit exampleProgram := by
         rw [List.mem_singleton.mp hl]
         simp [exampleProgram]
       · trivial
-  · intro t g sem w k d a xs cmp sg x p pos h
+  · intro t g sem w k d a xs body p pos h
     cases t <;> simp [exampleProgram,lane,request,poll] at h
   · intro t p hp
     obtain rfl : pair = p := Option.some.inj hp

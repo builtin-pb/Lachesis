@@ -82,7 +82,7 @@ private theorem issue (hp : z.pc = 6) (hr : Run e (StrongWords.afterMask e 1) mi
   rcases qs with _|⟨r,qs⟩
   · simp
   obtain ⟨out,u,hv,ht⟩ := h
-  obtain ⟨_,rfl,eq,pc,regs,-⟩ := hv.resolve_left (hz.2 _ _)
+  obtain ⟨_,rfl,eq,pc,_,_,site,-,kept⟩ := hv.resolve_left (hz.2 _ _)
   have store {a : S} {r : Rec} {b : S} (ha : a.pc = z.pc) (hv : Valid e a r b) : b = a.adv := by
     have hc : e.code[a.pc]? = some (none,access.1) := by rw [ha,hp]; native_decide
     unfold access at hc
@@ -94,11 +94,9 @@ private theorem issue (hp : z.pc = 6) (hr : Run e (StrongWords.afterMask e 1) mi
     rw [pc,store ha hb]
     simp [TState.adv,ha]
   have regs' : u.regs = z.regs := by
-    funext d
-    rcases regs d with hg|⟨a,r,b,ha,hb,ne⟩
-    · exact hg
-    rw [store ha hb] at ne
-    exact (ne rfl).elim
+    have hc : e.code[z.pc]? = some (none,access.1) := by rw [hp]; native_decide
+    cases hc.symm.trans site
+    exact funext kept
   have hu : u = z.clearFault.adv := by rw [eq,pc',regs']; rfl
   subst u
   have hw : walk e (StrongWords.afterMask e 1) 8 = some (mid,some 6) := by native_decide

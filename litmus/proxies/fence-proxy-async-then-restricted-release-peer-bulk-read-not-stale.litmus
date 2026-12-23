@@ -1,8 +1,8 @@
 name A shared store, fence.proxy.async and fence.release.sync_restrict::shared::cta, then a relaxed flag; the peer acquires the flag and bulk-copies the shared data out: the bi-directional proxy fence crosses the store and the restricted release carries it, so the copy reads it
 records PTX S:27046-27054, S:27078-27096
 status PTX
-note The model's restricted release reaches its class only through a completion and base causality (D-RREL, at Exec.Releases): the crossing needs the proxy fence itself to reach the bulk read, which the release does not carry, so the copy races the store; with the proxy fence after the acquire, or with fence.release.cluster, the program is clean.
-expect forbidden departs D-RREL
+note The path past the crossing is the store's own (Exec.ProxyPreserved), which the restricted release carries. Wrong reading separated: a path past the crossing that must carry the proxy fence, which accesses nothing and so is in no class, under which the copy races the store.
+expect forbidden
 program clean
 block 2
 decl .global .align 16 .u32 dst[4];

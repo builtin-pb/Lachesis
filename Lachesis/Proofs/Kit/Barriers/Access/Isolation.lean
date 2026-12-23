@@ -1,3 +1,4 @@
+import Proofs.Kit.Copy
 import Proofs.Kit.Matrix.Operands
 import Proofs.Kit.Barriers.Access.Offsets
 import Proofs.Kit.Barriers.Program.WatchProof
@@ -18,7 +19,7 @@ private theorem swizzled {n m : Nat} (lt : m < 128) : (n ^^^ m) / 128 = n / 128 
 theorem Tmap.row_le {m : Tmap} {cs : List Int} {a b : Nat} {g : Option Nat} {xs}
     (h : m.bytes cs a = some xs) (mem : (g,b) ∈ xs) : a / 128 ≤ b / 128 := by
   simp only [bytes,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
-  obtain ⟨_,_,⟨⟩,ok,rfl⟩ := h
+  obtain ⟨_,_,_,_,⟨⟩,ok,rfl⟩ := h
   have valid := (Option.guard_eq_some' _).mp ok
   obtain ⟨⟨q,i⟩,_,belongs⟩ := List.mem_flatMap.mp mem
   obtain ⟨j,_,pair⟩ := List.mem_map.mp belongs
@@ -73,18 +74,18 @@ variable {ℓ : KLaunch} {d : KDecoded} {c t : Nat} {p : Marked ℓ d c t}
 local notation "e" => ℓ.env d c t
 
 private theorem filled {z : (Option Nat × Nat) → Bool}
-    (copy : (e).copies s (.sp .shared) (.sp .global) x y m (.tile cs) = some batch)
+    (copy : (e).copies s (.sp .shared) (.sp .global) x y m (.tile [cs]) = some batch)
     (test : p.band.above x)
     (out : (batch.filter z).mapM (fun a => (e).locate (.sp .shared) 1 a.2) = some fp) :
     p.loc ∉ fp := by
   intro mem
   obtain ⟨⟨j,b⟩,part,atB⟩ := mapM_mem out _ mem
-  simp only [Env.copies,ite_true,Option.bind_eq_bind,Option.bind_eq_some_iff] at copy
+  simp only [Env.copies_tile,ite_true,Option.bind_eq_bind,Option.bind_eq_some_iff] at copy
   obtain ⟨_,_,_,_,_,_,_,_,hit⟩ := copy
   exact high test (Tmap.row_le hit (List.mem_filter.mp part).1) atB
 
 private theorem collected {z : (Option Nat × Nat) → Bool}
-    (copy : (e).copies s (.sp .global) (.sp .shared) x y m (.tile cs) = some batch)
+    (copy : (e).copies s (.sp .global) (.sp .shared) x y m (.tile [cs]) = some batch)
     (test : p.band.above y)
     (input : ((batch.filter z).filterMap (·.1)).mapM ((e).locate (.sp .shared) 1) = some fp) :
     p.loc ∉ fp := by
@@ -92,7 +93,7 @@ private theorem collected {z : (Option Nat × Nat) → Bool}
   obtain ⟨b,part,atB⟩ := mapM_mem input _ mem
   obtain ⟨⟨j,a⟩,hc,rfl⟩ := List.mem_filterMap.mp part
   have selected := (List.mem_filter.mp hc).1
-  simp only [Env.copies,Win.sp.injEq,reduceCtorEq,ite_false,Option.bind_eq_bind,Option.bind_eq_some_iff,
+  simp only [Env.copies_tile,Win.sp.injEq,reduceCtorEq,ite_false,Option.bind_eq_bind,Option.bind_eq_some_iff,
     Option.pure_def,Option.some.injEq] at copy
   obtain ⟨_,_,_,_,_,_,_,_,_,hit,rfl⟩ := copy
   obtain ⟨⟨o,sh⟩,inTile,eq⟩ := List.mem_filterMap.mp selected
@@ -120,9 +121,9 @@ private theorem picked {o : Option (List (Option Nat × Nat))} {v : Option Val}
   cases o <;> simp_all
 
 theorem tileIn
-    (h : p.Inspected g (.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false) s)
-    (ht : Took e s (.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false) r s') :
-    p.Fits (g,.cpBulk (.sp .shared) (.sp .global) dst src (.tile cs) (some mb) none false) r := by
+    (h : p.Inspected g (.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false) s)
+    (ht : Took e s (.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false) r s') :
+    p.Fits (g,.cpBulk (.sp .shared) (.sp .global) dst src (.tile [cs]) (some mb) none false) r := by
   obtain ⟨args,v,test⟩ := h rfl
   obtain ⟨x,m,hx,hm,rfl⟩ := Warp.mapM_two v
   obtain ⟨above,permit⟩ := Bool.and_eq_true_iff.mp test
@@ -160,9 +161,9 @@ theorem tileIn
   exact (filled copy above hl mem).elim
 
 theorem tileOut
-    (h : p.Inspected g (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) s)
-    (ht : Took e s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) r s') :
-    p.Fits (g,.cpBulk (.sp .global) (.sp .shared) dst src (.tile cs) none none false) r := by
+    (h : p.Inspected g (.cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false) s)
+    (ht : Took e s (.cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false) r s') :
+    p.Fits (g,.cpBulk (.sp .global) (.sp .shared) dst src (.tile [cs]) none none false) r := by
   obtain ⟨args,v,test⟩ := h rfl
   obtain ⟨x,hx,rfl⟩ := Warp.mapM_one v
   obtain ⟨⟨vm,vs⟩,step⟩ := ht
@@ -216,15 +217,15 @@ private theorem output (h : (e).mmaCells x = some fp) : p.loc ∉ fp := by
   cases eq
   exact nonshared (by decide) atL
 
-private theorem operand {tr n y}
+private theorem operand {tr n y} {xs : Desc → List Nat} (sub : ∀ dc, xs dc ⊆ dc.offsets k tr n)
     (high : p.band.descriptor y)
     (h : ((Desc.of y).bind fun dc =>
-      (dc.offsets k tr n).mapM ((e).locate (.sp .shared) 1)) = some fp) : p.loc ∉ fp := by
+      (xs dc).mapM ((e).locate (.sp .shared) 1)) = some fp) : p.loc ∉ fp := by
   obtain ⟨dc,hd,hf⟩ := Option.bind_eq_some_iff.mp h
   simp only [Band.descriptor,hd,Option.any_some] at high
   intro mem
   obtain ⟨_,part,hit⟩ := mapM_mem hf _ mem
-  exact Marked.high high (Desc.row_le hd part) hit
+  exact Marked.high high (Desc.row_le hd (sub _ part)) hit
 
 private theorem safeReads {rd : List (List Loc × AsyncOperand)} {op : AsyncOperand}
     (ha : x.aTmem = false → p.band.descriptor x.a) (hb : p.band.descriptor x.b)
@@ -259,13 +260,13 @@ private theorem safeReads {rd : List (List Loc × AsyncOperand)} {op : AsyncOper
            rw [mapM_some_self] at tm
            cases tm
            exact cells span)
-        | exact operand (k := x.kind) (tr := x.transA) (n := x.m) (ha (Bool.eq_false_iff.mpr ‹_›)) hit
+        | exact operand (k := x.kind) (tr := x.transA) (n := x.m) (fun _ => Desc.offsets_sub _) (ha (Bool.eq_false_iff.mpr ‹_›)) hit
     rcases List.mem_append.mp later with mb | mc
     · obtain ⟨side,mem,hit⟩ := mapM_mem hbs _ mb
       cases List.mem_singleton.mp mem
       obtain ⟨_,eq,pr⟩ := Option.map_eq_some_iff.mp hit
       cases pr
-      exact operand (k := x.kind) (tr := x.transB) (n := x.n) hb eq
+      exact operand (k := x.kind) (tr := x.transB) (n := x.n) (fun _ => Desc.offsets_sub _) hb eq
     first
       | exact (List.not_mem_nil mc).elim
       | (obtain ⟨_,hit,rfl⟩ := Option.map_eq_some_iff.mp hcs

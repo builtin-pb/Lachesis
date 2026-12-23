@@ -5,8 +5,7 @@ import Front.Prog
 
 Each body is wrapped in a minimal module and decoded by the front end; a recognized loop is one instruction of its code
 (`Instr.waitLoop`, `spin`, `casSpin`, `Front.loopAt`), after the lines that run once before it. `loops` gives each
-loop's kind, its position in the code (the lines hoisted before it counted) and whether it repeats on a true predicate,
-or the front end's message.
+loop's kind, its position in the code (the lines hoisted before it counted) and whether it repeats on a true predicate.
 -/
 
 namespace Lachesis.Tests.FrontLoop
@@ -16,23 +15,14 @@ open Lachesis Lachesis.Front
 def wrap (body : String) : String :=
   ".version 8.0\n.target sm_90\n.address_size 64\n\n.visible .entry k()\n{\n" ++ body ++ "\n}\n"
 
-/-- The loops of `body`'s code: kind, position and whether it repeats on true; or the front end's message. -/
+/-- The loops of `body`'s code: kind, position and whether it repeats on true. -/
 def loops (body : String) : Except String (List (String × Nat × Bool)) := do
   let d ← decodeKernelText (wrap body)
   pure ((d.body.zipIdx).filterMap fun
     | ((_, .waitLoop _ _ _ _ _ _ _ _ rep _), n) => some ("wait", n, rep)
-    | ((_, .spin _ _ _ _ _ _ _ _ _ rep), n) => some ("spin", n, rep)
-    | ((_, .casSpin _ _ _ _ _ _ _ _ _ _ rep), n) => some ("cas", n, rep)
+    | ((_, .spin _ _ _ _ _ _ _ rep), n) => some ("spin", n, rep)
+    | ((_, .casSpin _ _ _ _ _ _ _ _ rep), n) => some ("cas", n, rep)
     | _ => none)
-
-/-- The front end's message on `body`, or `""` where it reads it. -/
-def msg (body : String) : String := match loops body with
-  | .error e => e
-  | .ok _ => ""
-
-/-- The message for a polled read whose exit is not one `setp` of the value read (`Front.loopAt`). -/
-def oneSetp : String :=
-  "refused: a polling loop whose exit is other than one setp of the value read against another operand (`Cond.cmp`)"
 
 /-! ## Recognized -/
 
@@ -169,9 +159,16 @@ ret;"
 
 #guard (loops spinMarlin).toOption == some [("spin", 2, true)]
 
--- a line after a polled load computing alike in every iteration is `early` (as in CUTLASS's SM100 stream-K GEMM, among
--- the kernels studied)
-#guard (loops (spinMarlin.replace "setp.ne" "mov.u32 %r2, 7;\nsetp.ne")).toOption == some [("spin", 3, true)]
+-- a line after a polled load is of the loop's body: one computing alike in every iteration (as in CUTLASS's SM100
+-- stream-K GEMM, among the kernels studied), one after the test, as where the compiler sinks into the loop moves needed
+-- after it (DeepGEMM's Mega MoE), and one that reads or writes over what the poll, the test or a line above does
+#guard (loops (spinMarlin.replace "setp.ne" "mov.u32 %r2, 7;\nsetp.ne")).toOption == some [("spin", 2, true)]
+#guard ["mov.u32 %r3, 8;\nadd.u32 %r0, %r3, 1;", "mov.u32 %r3, %r1;", "mov.pred %p2, %p1;", "setp.eq.u32 %p1, 0, 0;",
+    "mov.u32 %r1, 7;"].all fun l =>
+  (loops (spinMarlin.replace "@%p1" (l ++ "\n@%p1"))).toOption == some [("spin", 2, true)]
+#guard [("mov.u32 %r2, 7;", "mov.u32 %r2, 8;"), ("mov.u64 %rd1, 0;", "mov.u64 %rd1, 4;")].all fun (l, l') =>
+  (loops ((spinMarlin.replace "ld.acq" (l ++ "\nld.acq")).replace "@%p1" (l' ++ "\n@%p1"))).toOption ==
+    some [("spin", 3, true)]
 
 /-- A compare-and-swap loop whose comparand and new value are immediates. -/
 def casLoop := "
@@ -186,6 +183,13 @@ setp.ne.s32 %p1, %r1, 0;
 ret;"
 
 #guard (loops casLoop).toOption == some [("cas", 1, true)]
+-- one that leaves on every value but another leaves on its comparand; one that repeats on its comparand may swap and
+-- repeat, so it is a loop like any other; swapping a value for itself it changes nothing
+#guard (loops ((casLoop.replace "setp.ne" "setp.eq").replace "%r1, 0;" "%r1, 5;")).toOption == some [("cas", 1, true)]
+#guard (loops (casLoop.replace "@%p1" "mov.u32 %r2, 7;\n@%p1")).toOption == some [("cas", 1, true)]
+#guard (loops (casLoop.replace "%r1, 0;" "%r1, 5;")).toOption == some []
+#guard (loops (casLoop.replace "setp.ne" "setp.eq")).toOption == some []
+#guard (loops ((casLoop.replace "%r1, 0;" "%r1, 5;").replace "0, 1;" "0, 0;")).toOption == some [("cas", 1, true)]
 
 /-- A line reading a register the loop writes nowhere is no carry (the control for `carried`). -/
 def uncarried := "
@@ -201,8 +205,104 @@ setp.ne.s32 %p1, %r2, %r3;
 @%p1 bra L;
 ret;"
 
-#guard msg uncarried == oneSetp
+#guard (loops uncarried).toOption == some [("spin", 3, true)]
 #guard (loops (uncarried.replace "%r2, %r3;" "%r3, %r2;")).toOption == some [("spin", 3, true)]
+
+/-! ## What a loop's exit computes
+
+DeepGEMM's Mega MoE waits on a function of the word it reads (its shipped text, compiled by nvcc 13.3 without the time
+limits of `wait_until`). `leaves` runs a body up to its loop and asks the wait's condition (`Cond.exits`) on values. -/
+
+/-- The loop of `body` as its step takes it: whether the wait returns on each value of `xs` (`none`: undefined on it),
+one of which must repeat the loop. The `choices` are the values of the lines before it. -/
+def leaves (body : String) (choices xs : List Nat) : Option (List (Option Bool)) := do
+  let d ← (decodeKernelText (wrap body)).toOption
+  let env := { noLaunch with locate := fun _ _ _ => some () }
+  let (pre, rest) := d.body.splitAt choices.length
+  let s ← (pre.zip choices).foldlM (fun s (line, n) => match line with
+    | (none, .alu op dst ys) => (Instr.step env s (.alu op dst ys) n).map (·.2)
+    | _ => none) env.start
+  let (_, .spin sem sp k dst a lines p pos) ← rest.head? | none
+  let e ← Cond.loop env s dst lines p pos
+  let r ← xs.find? fun r => e.eval (.num r) == some false
+  let (out, _) ← Instr.step env s (.spin sem sp k dst a lines p pos) (.num 0, .num r, r, r)
+  let [_, [.acc ⟨_, .read _ (.wait c) _⟩]] := out.own | none
+  pure (xs.map (c.eval <| .num ·))
+
+/-- `((new ^ old) & 0x80000000)`, the grid barrier's flipped tag, as compiled: `xor`, then a signed test. -/
+def tagLoop (old : String) := "
+.reg .pred %p<4>;
+.reg .b32 %r<8>;
+.reg .b64 %rd<4>;
+mov.u32 %r1, " ++ old ++ ";
+mov.u64 %rd1, 0;
+L:
+ld.acquire.gpu.global.b32 %r2, [%rd1];
+xor.b32 %r3, %r2, %r1;
+setp.gt.s32 %p1, %r3, -1;
+@%p1 bra L;
+ret;"
+
+/-- `(value >> 32) != 1`, the count of ranks that have reported in the upper half, the total in the lower. -/
+def upperLoop := "
+.reg .pred %p<4>;
+.reg .b32 %r<8>;
+.reg .b64 %rd<8>;
+mov.u64 %rd1, 0;
+L:
+ld.volatile.global.b64 %rd2, [%rd1];
+and.b64 %rd3, %rd2, -4294967296;
+setp.ne.b64 %p1, %rd3, 4294967296;
+@%p1 bra L;
+ret;"
+
+/-- `(ld_acq_gpu(mask) ^ expected) & k_block_mask`, two bits of the word from bit `2 · %r5`, the expected bits chosen in
+the loop, and a register moved after the test. -/
+def maskLoop := "
+.reg .pred %p<4>;
+.reg .b32 %r<8>;
+.reg .b64 %rd<8>;
+mov.u32 %r1, 0;
+mov.u32 %r5, 3;
+mov.u64 %rd1, 0;
+L:
+ld.acquire.gpu.global.u64 %rd2, [%rd1];
+setp.ne.b32 %p2, %r1, 0;
+selp.b64 %rd3, 0, 281474976710655, %p2;
+xor.b64 %rd4, %rd2, %rd3;
+shl.b32 %r2, %r5, 1;
+shr.u64 %rd5, %rd4, %r2;
+and.b64 %rd6, %rd5, 3;
+setp.ne.b64 %p1, %rd6, 0;
+mov.b32 %r3, %r5;
+@%p1 bra L;
+ret;"
+
+#guard [tagLoop "0", upperLoop, maskLoop].map (fun b => (loops b).toOption) ==
+  [some [("spin", 2, true)], some [("spin", 1, true)], some [("spin", 3, true)]]
+
+/-- Each wait returns on the values the source's test leaves on, and on no other. Wrong readings separated: the word
+compared whole (`0x80000007`, `2^32 + 5`, a mask with other bits unset), the old value taken for zero, the shift taken
+for its operand's (bits 3 and 4), the upper half compared as at least 1. -/
+theorem exits_as_the_source_tests :
+    leaves (tagLoop "0") [0, 0] [0, 5, 0x7FFFFFFF, 0x80000000, 0x80000007] =
+      some [some false, some false, some false, some true, some true] ∧
+    leaves (tagLoop "0x80000005") [0x80000005, 0] [0x80000000, 0x80000007, 0, 5] =
+      some [some false, some false, some true, some true] ∧
+    leaves upperLoop [0] [0, 1, 2 ^ 32, 2 ^ 32 + 5, 2 ^ 33, 2 ^ 63 + 2 ^ 32] =
+      some [some false, some false, some true, some true, some false, some false] ∧
+    leaves maskLoop [0, 3, 0] [0, 0x3F, 0x80, 0x40, 0x18, 2 ^ 48 - 1, 0xC0] =
+      some [some false, some false, some false, some false, some false, some true, some true] := by
+  native_decide
+
+#print axioms exits_as_the_source_tests
+
+/-- A body undefined on a value read (a `bfe.u64` past its range, any value) leaves the wait's condition undefined on it
+and defined on others (`Tests/Ins.lean`, `loop_undefined`: the attempt that reads it is an invalid access). -/
+theorem undefined_on_some_values :
+    leaves (upperLoop.replace "and.b64" "cvt.u32.u64 %r1, %rd2;\nbfe.u64 %rd5, %rd2, %r1, 1;\nand.b64") [0]
+      [2 ^ 32 + 256, 2 ^ 32, 0] = some [none, some true, some false] := by
+  native_decide
 
 /-! ## Not recognized -/
 
@@ -463,8 +563,9 @@ and.pred %p3, %p1, %p2;
 ret;"
 
 #guard (loops timedSpin).toOption == some []
-#guard msg (timedSpin.replace "mov.u64 %rd2, %globaltimer;" "mov.u64 %rd2, %rd9;") == oneSetp
-#guard msg (timedSpin.replace "mov.u64 %rd2, %globaltimer;" "cvt.u64.u32 %rd2, %tid.x;") == oneSetp
+#guard (loops (timedSpin.replace "mov.u64 %rd2, %globaltimer;" "mov.u64 %rd2, %rd9;")).toOption == some [("spin", 3, true)]
+#guard (loops (timedSpin.replace "mov.u64 %rd2, %globaltimer;" "cvt.u64.u32 %rd2, %tid.x;")).toOption ==
+  some [("spin", 3, true)]
 #guard (loops (timedSpin.replace "mov.u64 %rd2, %globaltimer;" "mov.u64 %rd2, %clock64;")).toOption == some []
 
 /-- The timer rule with a one-`setp` exit: the timer's read before the poll is no line, so no loop; a special register

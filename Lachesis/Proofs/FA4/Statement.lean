@@ -56,7 +56,7 @@ theorem safe {d : KDecoded} (hd : decodeKernelText text = .ok d) {ℓ : KLaunch}
   obtain ⟨hcanc,hnc⟩ := exclusions hd ℓ
   apply Prog.safe_of_waits (d.body.length * (tiles ℓ + 1) * (2^24 + 1)) hcanc
   · obtain ⟨nodup,nowrite,_,_,C,ok⟩ := warp_facts hd
-    apply Warp.ordinary_of_inputs (single_of hd).2 hc.admits nodup nowrite (full_warps hd hc)
+    apply Warp.ordinary_of_inputs hc.admits nodup nowrite (full_warps hd hc)
       ok (warp_block hd hc)
     intro runs hr inputs
     obtain ⟨f,h⟩ := Cut.paths cert hd hc hr inputs

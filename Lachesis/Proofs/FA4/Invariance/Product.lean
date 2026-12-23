@@ -19,7 +19,7 @@ private def Product (a : Column) (z : Nat) (s : Row) (w : Nat) : Prop :=
   ∃ p : Nat → Nat, (∀ k < 128, ∃ y,
     (AluOp.fcvt (.flt f32) a.fmt 2 1 .rn false false false).gives
       [s.P32 (2*(k/2)+1),s.P32 (2*(k/2))] y ∧ p k = bits y (16*(k%2)) 16) ∧
-    Numerics.chain (Numerics.dot ⟨.tc,a.fmt,a.fmt,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
+    Numerics.chain (Numerics.dot ⟨.tc,a.fmt,a.fmt,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
       p (fun k => a.V (a.start z+k)) (s.O a.e) 8 = some w
 
 variable {a : Column} {z m l w : Nat} {s : Row} {W : Nat → Prop}
@@ -54,7 +54,7 @@ theorem product (a : Track d φ G i h b) (he : e < 128) :
     ∃ p : Nat → Nat, ∃ w,
       (∀ k < 128, ∃ y, Softmax.convert.gives [a.s.P32 (2*(k/2)+1),a.s.P32 (2*(k/2))] y ∧
         p k = bits y (16*(k%2)) 16) ∧
-      Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
+      Numerics.chain (Numerics.dot ⟨.tc,f16,f16,f32,16,Env.b300,none,false⟩ Numerics.blackwell [] [])
         p (fun k => word16 ℓ d 7 [e,128*(keys ℓ-1-a.B.z)+k,h,b]) (a.s.O e) 8 = some w ∧
       a.written e w ∧ (f32.ex false w).fin = true ∧ |val f32 w| ≤ 2^45 ∧
       (f32.ex false a.s.sum).fin = true ∧

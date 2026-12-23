@@ -2,7 +2,7 @@ name PTX's CLC hand-back on mbarriers: the reader's restricted proxy release and
 records T992; hardware/index/proxies-clc.md:6 (PTX S:26996-26997, S:27046-27054, S:27104-27106, S:30440-30470)
 status HW0 cal. · B (T992: 0 of about 75 million warp-loads per run, 15 runs over ptxas 12.9 and 13.0-13.3, against 28-36 million without the reader's fence)
 note Placement kept from litmus/proxies/clc-c70-bare-release-cta-remote-arrive-overtaken (T797's two-CTA clusters, grid 6: three clusters; rank 0's scheduler lane issues multicast try_cancel twice; rank 1's reader lane reads its copy of the first response and hands back by a remote arrive on rank 0's empty barrier; the record's closing cluster round kept). Outcome: the reader's truth reads return 2 and 4 and its measured load returns 4, the next response.
-note The pair of uni-directional proxy fences orders the generic load before the async write (Exec.ProxyCovers' second arm): the release covers the load (.shared::cta of its CTA) and synchronizes with the acquire through the relaxed cluster-scope arrive and wait loop.
+note The pair of uni-directional proxy fences orders the generic load before the async write (Exec.ProxyFence): the release covers the load (.shared::cta of its CTA) and synchronizes with the acquire through the relaxed cluster-scope arrive and wait loop.
 expect forbidden
 program clean
 grid 6

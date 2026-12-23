@@ -1,3 +1,4 @@
+import Proofs.Kit.Participants
 import Proofs.Kit.Gen
 import Proofs.Kit.StepFacts
 
@@ -76,21 +77,16 @@ def Active (env : Env R L) (s : TState R) (g : Guard R) (i : Instr R) : Prop :=
 def PollBytes (d : L → Space) (env : Env R L) (w : Win) (k : Nat) : Prop :=
   ∀ x fp, env.bytes w k k x = some fp → ∀ l ∈ fp, d l ≠ .tmem
 
-/-- A poll has a location to wait on. A retrying CAS leaves the tested
-bits unchanged on its first attempt, as required by the loop reader. -/
+/-- A poll has a location to wait on. -/
 def PollLine (d : L → Space) (env : Env R L) : Instr R → Prop
   | .waitLoop .. => PollBytes d env (.sp .shared) 8
-  | .spin _ w k .. => PollBytes d env w k ∧ 0 < k
-  | .casSpin _ w k _ _ xs t sg x _ rep =>
-    PollBytes d env w k ∧ 0 < k ∧ ∀ (s : TState R) ys b c n, xs.mapM (s.val env) = some ys →
-      ys.map (· % 2 ^ (8 * k)) = [b,c] → s.val env x = some n →
-      b = c ∨ (Cond.cmp t (8 * k) sg n rep).eval (.num b) = some true
+  | .spin _ w k .. | .casSpin _ w k .. => PollBytes d env w k ∧ 0 < k
   | _ => True
 
 /-- The work of a retrying CAS cannot carry an object from outside an
 overlapping mbarrier into it before that CAS returns. -/
 def PollLayout : Prop :=
-  ∀ t g sem w k d a xs cmp sg x p pos, (g, Instr.casSpin sem w k d a xs cmp sg x p pos) ∈ (P.env t).code →
+  ∀ t g sem w k d a xs body p pos, (g, Instr.casSpin sem w k d a xs body p pos) ∈ (P.env t).code →
     ∀ m fp, (P.env t).bytes w k k m = some fp →
       ∀ u n ls, (P.env u).mbar (.sp .shared) n = some ls → ∀ l ∈ ls, l ∈ fp → fp ⊆ ls
 
@@ -162,8 +158,7 @@ structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
     (∀ a, Ev.acc a ∈ r.own.flatten → a.op.writes → a.fp.Nodup) ∧
     ((∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)) →
       ∀ a ∈ r.unit.flatten, a.op.writes → a.fp.Nodup)
-  /-- A poll needs at least one byte to wait on. A failed first attempt
-  must preserve the bytes tested by all numeric polls. -/
+  /-- A poll needs at least one byte to wait on. -/
   polls : ∀ t g i, (g,i) ∈ (P.env t).code → PollLine P.space (P.env t) i
   /-- Every CTA barrier is a `.sync` or an `.arrive`. -/
   syncs : Syncs P

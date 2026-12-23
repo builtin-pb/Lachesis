@@ -15,30 +15,36 @@ namespace Lachesis.FA4.Protocol
 
 open Lachesis.Front
 
-/-- Within a tile, epochs 0..7 of each round. -/
-def tileTime (k warp j pc : Nat) : Nat :=
-  let late := if j = 0 then 2397 ≤ pc else 3309 ≤ pc
-  let pivot := if j = 0 then 3559 else if j < k then 3787 else 4391
-  if warp < 4 then 8 * min j k + (if j < k ∧ late then 6 else 2)
-  else if warp < 8 then 8 * min (if late then j+1 else j) k + 4
-  else if warp < 12 then 8 * min j k + (if j ≤ k ∧ pc < pivot then 3 else 5)
-  else if warp = 12 then 8 * min j k + 1
-  else if warp = 13 then 8 * k + 7
-  else 8 * min j k
+/-- The two stages of a CTA barrier straddle the cut at stage 3. -/
+def passed (cut pc stage : Nat) : Nat :=
+  if cut < pc ∨ cut = pc ∧ 3 ≤ stage then 1 else 0
 
-/-- Split a role at the return stage of CTA barrier 2. -/
 def splitAt (cut : Nat) (p : Point) (stage : Nat) : Nat :=
-  if p.inner ≠ 0 ∨ cut < p.pc ∨ cut = p.pc ∧ 3 ≤ stage then 1 else 0
+  if p.inner = 0 then passed cut p.pc stage else 1
+
+/-- Ten positions per key, including separate arrivals and returns for
+both named barriers in the correction group. -/
+def tileTime (k warp j pc stage : Nat) : Nat :=
+  let late := if j = 0 then 2397 ≤ pc else 3309 ≤ pc
+  let a := if j = 0 then 3556 else if j < k then 3562 else 4031
+  let b := if j = 0 then 3559 else if j < k then 3787 else 4391
+  if warp < 4 then 10 * min j k + (if j < k ∧ late then 8 else 2)
+  else if warp < 8 then 10 * min (if late then j+1 else j) k + 5
+  else if warp < 12 then 10 * min j k + 3 +
+    (if j ≤ k then passed a pc stage + (if pc < b then 0 else 2) + passed b pc stage else 4)
+  else if warp = 12 then 10 * min j k + 1
+  else if warp = 13 then 10 * k + 9
+  else 10 * min j k
 
 def epoch (n k warp : Nat) (p : Point) (stage : Nat) : Nat :=
   if p.outer = 0 then
-    splitAt (if warp < 8 then 1114 else if warp < 12 then 3461 else 558) p stage
+    splitAt 148 p stage + splitAt (if warp < 8 then 1114 else if warp < 12 then 3461 else 558) p stage
   else if p.outer ≤ n then
-    2 + 8*((p.outer-1)*(k+1)) + tileTime k warp p.inner p.pc
-  else 2 + 8*(n*(k+1)) +
+    3 + 10*((p.outer-1)*(k+1)) + tileTime k warp p.inner p.pc stage
+  else 3 + 10*(n*(k+1)) +
     if p.outer = n+1 then
-      splitAt (if warp < 8 then 3456 else if warp < 12 then 4800 else 1107) p stage
-    else 2
+      5 + splitAt (if warp < 8 then 3456 else if warp < 12 then 4800 else 1107) p stage
+    else 7
 
 def Earlier (n k w : Nat) (p : Point) (j w' : Nat) (p' : Point) (j' : Nat) : Prop :=
   epoch n k w p j < epoch n k w' p' j' ∨
@@ -47,22 +53,25 @@ def Earlier (n k w : Nat) (p : Point) (j w' : Nat) (p' : Point) (j' : Nat) : Pro
 variable {n k w w' w'' i j j' j'' : Nat} {p p' p'' : Point}
 
 private theorem splitAt_le (cut : Nat) (p : Point) (j : Nat) : splitAt cut p j ≤ 1 := by
-  unfold splitAt; split <;> omega
+  unfold splitAt passed
+  split_ifs <;> omega
 
 private theorem splitAt_mono (cut : Nat) (h : p < p' ∨ p = p' ∧ j < j') (ho : p.outer = p'.outer) :
     splitAt cut p j ≤ splitAt cut p' j' := by
   change Point.Lt p p' ∨ p = p' ∧ j < j' at h
   unfold Point.Lt at h
-  unfold splitAt
-  split <;> split <;> grind
+  unfold splitAt passed
+  rcases h with h | ⟨rfl,h⟩ <;> split_ifs <;> omega
 
-private theorem tileTime_lt (k w j pc : Nat) : tileTime k w j pc < 8*(k+1) := by
+private theorem tileTime_lt (k w j pc stage : Nat) : tileTime k w j pc stage < 10*(k+1) := by
   unfold tileTime
   dsimp only
+  unfold passed
   split_ifs <;> omega
 
-private theorem tileTime_mono {pc pc' : Nat} (h : j < j' ∨ j = j' ∧ pc ≤ pc') :
-    tileTime k w j pc ≤ tileTime k w j' pc' := by
+private theorem tileTime_mono {pc pc' a a' : Nat}
+    (h : j < j' ∨ j = j' ∧ (pc < pc' ∨ pc = pc' ∧ a < a')) :
+    tileTime k w j pc a ≤ tileTime k w j' pc' a' := by
   by_cases hw : w < 4
   · simp only [tileTime, hw, ite_true]
     split_ifs <;> omega
@@ -71,20 +80,30 @@ private theorem tileTime_mono {pc pc' : Nat} (h : j < j' ∨ j = j' ∧ pc ≤ p
     split_ifs <;> omega
   by_cases hw'' : w < 12
   · simp only [tileTime, hw, hw', hw'', ite_false, ite_true]
+    rcases h with h | ⟨rfl,h⟩
+    · generalize (if j = 0 then 3556 else if j < k then 3562 else 4031) = r
+      generalize (if j' = 0 then 3556 else if j' < k then 3562 else 4031) = r'
+      generalize (if j = 0 then 3559 else if j < k then 3787 else 4391) = s
+      generalize (if j' = 0 then 3559 else if j' < k then 3787 else 4391) = s'
+      unfold passed
+      split_ifs <;> omega
+    generalize (if j = 0 then 3556 else if j < k then 3562 else 4031) = r
+    generalize (if j = 0 then 3559 else if j < k then 3787 else 4391) = s
+    unfold passed
     split_ifs <;> omega
   simp only [tileTime, hw, hw', hw'', ite_false]
   split_ifs <;> omega
 
 /-- All events before the drain fall below the start of the next tile. -/
 theorem epoch_lt (r : Point) (k w l : Nat) (hr : r.outer ≤ n) :
-    epoch n k w r l < 2 + 8*(r.outer*(k+1)) := by
+    epoch n k w r l < 3 + 10*(r.outer*(k+1)) := by
   unfold epoch
   split
-  · exact lt_of_le_of_lt (splitAt_le ..) (by omega)
+  · exact lt_of_le_of_lt (Nat.add_le_add (splitAt_le ..) (splitAt_le ..)) (by omega)
   · have he : r.outer*(k+1) = (r.outer-1)*(k+1) + (k+1) := by
       rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel (by omega : 1 ≤ r.outer)]
     rw [he]
-    have := tileTime_lt k w r.inner r.pc
+    have := tileTime_lt k w r.inner r.pc l
     omega
 
 private theorem epoch_mono (n k w : Nat) (h : p < p' ∨ p = p' ∧ j < j') :
@@ -94,12 +113,12 @@ private theorem epoch_mono (n k w : Nat) (h : p < p' ∨ p = p' ∧ j < j') :
   unfold Point.Lt at h₀
   have hle : p.outer ≤ p'.outer := by grind
   by_cases heq : p.outer = p'.outer
-  · have hi : p.inner < p'.inner ∨ p.inner = p'.inner ∧ p.pc ≤ p'.pc := by grind
+  · have hi : p.inner < p'.inner ∨ p.inner = p'.inner ∧ (p.pc < p'.pc ∨ p.pc = p'.pc ∧ j < j') := by grind
     simp only [epoch,heq]
     split_ifs <;> first
-      | exact splitAt_mono _ h heq
+      | exact Nat.add_le_add (splitAt_mono _ h heq) (splitAt_mono _ h heq)
       | exact Nat.add_le_add_left (tileTime_mono hi) _
-      | exact Nat.add_le_add_left (splitAt_mono _ h heq) _
+      | exact Nat.add_le_add_left (Nat.add_le_add_left (splitAt_mono _ h heq) _) _
       | exact Nat.le_refl _
   by_cases hpn : p.outer ≤ n
   · have hu := epoch_lt p k w j hpn
@@ -114,7 +133,7 @@ private theorem epoch_mono (n k w : Nat) (h : p < p' ∨ p = p' ∧ j < j') :
   simp only [epoch,show p.outer ≠ 0 by omega, show p'.outer ≠ 0 by omega, hpn,
     show ¬p'.outer ≤ n by omega, show p'.outer ≠ n+1 by omega, ite_false]
   split
-  · exact Nat.add_le_add_left (le_trans (splitAt_le ..) (by decide)) _
+  · exact Nat.add_le_add_left (Nat.add_le_add_left (splitAt_le ..) 5 |>.trans (by decide)) _
   · exact Nat.le_refl _
 
 theorem Earlier.local_lt (n k w : Nat) (h : p < p' ∨ p = p' ∧ j < j') :

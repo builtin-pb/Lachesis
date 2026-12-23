@@ -10,9 +10,10 @@ variable {d : KDecoded} {ℓ : KLaunch} {runs : Fin ℓ.nctas × Fin ℓ.nthread
   {t : Fin ℓ.nctas × Fin ℓ.nthreads} {rs : List (StepOut Loc)} {env : Env Reg Loc}
   {i k j m c w : Nat} {o : Offer} {ins : Offers} {l : Loc}
 
-theorem valid_prefix : ∀ {rs : List (StepOut Loc)} {s sf : TState Reg} {i : Nat} {r : StepOut Loc},
-    Run env s rs sf → rs[i]? = some r →
-      ∃ s0 s1, Run env s (rs.take i) s0 ∧ Valid env s0 r s1
+theorem valid_prefix {R L : Type} {next : TState R → StepOut L → TState R → Prop} :
+    ∀ {rs : List (StepOut L)} {s sf : TState R} {i : Nat} {r : StepOut L},
+    RunBy next s rs sf → rs[i]? = some r →
+      ∃ s0 s1, RunBy next s (rs.take i) s0 ∧ next s0 r s1
   | [], _, _, _, _, _, h => by simp at h
   | r :: rs, s, sf, i, r', ⟨s1, hv, h⟩, hi => by
     cases i with

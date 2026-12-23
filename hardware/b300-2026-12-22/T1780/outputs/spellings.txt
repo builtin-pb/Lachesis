@@ -1,0 +1,28 @@
+12.9 accepts  stmatrix.sync.aligned.m16n8.x1.trans.shared.b8 [%r3], {%r2};
+13.3 accepts  stmatrix.sync.aligned.m16n8.x1.trans.shared.b8 [%r3], {%r2};
+12.9 accepts  stmatrix.sync.aligned.x2.m16n8.trans.shared::cta.b8 [%r3], {%r2, %r2};
+13.3 accepts  stmatrix.sync.aligned.x2.m16n8.trans.shared::cta.b8 [%r3], {%r2, %r2};
+12.9 rejects  stmatrix.sync.aligned.m16n8.x1.shared.b8 [%r3], {%r2};   (error   : Modifier '.trans' require for instruction stmatrix with shape '.m16n8')
+13.3 rejects  stmatrix.sync.aligned.m16n8.x1.shared.b8 [%r3], {%r2};   (error   : Modifier '.trans' require for instruction stmatrix with shape '.m16n8')
+12.9 rejects  stmatrix.sync.aligned.m16n8.x1.trans.shared.b16 [%r3], {%r2};   (error   : Incorrect instruction type specified for stmatrix with shape '.m16n8')
+13.3 rejects  stmatrix.sync.aligned.m16n8.x1.trans.shared.b16 [%r3], {%r2};   (error   : Incorrect instruction type specified for stmatrix with shape '.m16n8')
+12.9 rejects  stmatrix.sync.aligned.m8n8.x1.shared.b8 [%r3], {%r2};   (error   : Incorrect instruction type specified for stmatrix with shape '.m8n8')
+13.3 rejects  stmatrix.sync.aligned.m8n8.x1.shared.b8 [%r3], {%r2};   (error   : Incorrect instruction type specified for stmatrix with shape '.m8n8')
+12.9 rejects  stmatrix.sync.aligned.m8n8.x1.trans.shared.b8 [%r3], {%r2};   (error   : Incorrect instruction type specified for stmatrix with shape '.m8n8')
+13.3 rejects  stmatrix.sync.aligned.m8n8.x1.trans.shared.b8 [%r3], {%r2};   (error   : Incorrect instruction type specified for stmatrix with shape '.m8n8')
+12.9 accepts  fns.b32 %r1, %r2, %u1, %s1;
+13.3 accepts  fns.b32 %r1, %r2, %u1, %s1;
+12.9 accepts  fns.b32 %r1, %r2, %s1, %s1;
+13.3 accepts  fns.b32 %r1, %r2, %s1, %s1;
+12.9 accepts  fns.b32 %r1, %u1, %r2, %u1;
+13.3 accepts  fns.b32 %r1, %u1, %r2, %u1;
+12.9 accepts  fns.b32 %r1, %r2, %u1, %r2;
+13.3 accepts  fns.b32 %r1, %r2, %u1, %r2;
+12.9 accepts  fns.b32 %s2, %r2, 3, -1;
+13.3 accepts  fns.b32 %s2, %r2, 3, -1;
+12.9 accepts  fns.b32 %r1, %r2, 32, 1;
+13.3 accepts  fns.b32 %r1, %r2, 32, 1;
+12.9 accepts  fns.b32 %r1, %r2, -1, 1;
+13.3 accepts  fns.b32 %r1, %r2, -1, 1;
+12.9 rejects  fns.u32 %r1, %r2, %u1, %s1;   (error   : Unexpected instruction types specified for 'fns')
+13.3 rejects  fns.u32 %r1, %r2, %u1, %s1;   (error   : Unexpected instruction types specified for 'fns')
