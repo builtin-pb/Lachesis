@@ -1,0 +1,26 @@
+name Two dependents read a common prefix before their waits and the tail afterwards
+records PTX S:28635-28647, S:7295-7296, S:7576-7577
+status PTX
+note One effective call names both via the host. Each sees x at start and y after its own wait. Either stale read would contradict this order.
+expect forbidden
+program clean
+grid 3
+decl .global .u32 x;
+decl .global .u32 y;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+  st.global.u32 [y], 1;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r1, [x];
+  griddepcontrol.wait;
+  ld.global.u32 %r2, [y];
+launch 0 early 0
+thread 2 0
+  ld.global.u32 %r1, [x];
+  griddepcontrol.wait;
+  ld.global.u32 %r2, [y];
+reads 2 0 _

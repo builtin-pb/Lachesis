@@ -89,11 +89,11 @@ def Paused (P : Prog Th Cta Clu L R) (M : Mem L) (slot : L) (us : List Th)
       ∀ Z, Retains P {slot} N Z → Stalled P.space Z ⟨ys,[]⟩ i) ∧
     (∀ u ∉ us, Timeline.column xs u = [])
 
-theorem tails (geo : Fit P) {M : Mem L} (typed : Typed P M)
+theorem tails (geo : Basis P) {M : Mem L} (typed : Typed P M)
     (us : List Th) (nd : us.Nodup)
     (slot : ∀ u ∈ us, a.slot u = a.slot t)
-    (peers : ∀ u ∈ us, (P.env u).peers = us.length)
-    (lead : Th) (hl : lead ∈ us) (unique : ∀ u ∈ us, (P.env u).leads = true ↔ u = lead)
+    (peers : ∀ u ∈ us, (P.env u).peers (a.mask u) = us.length)
+    (lead : Th) (hl : lead ∈ us) (unique : j ≠ .immediate → ∀ u ∈ us, (P.env u).leads = true ↔ u = lead)
     (arr : (M (a.slot t)).2 = .arrived us.length)
     (noncta : ∀ b k wait, j ≠ .cta b k wait)
     (accept : Th → List (List (Ev L)) → Prop)
@@ -120,7 +120,7 @@ theorem tails (geo : Fit P) {M : Mem L} (typed : Typed P M)
     have use (u) (hu : u ∈ us) (v : Val) :
         accept u [[.acc ⟨[l],.read (.strong .acquire .cluster) (.wait (.reached env.cluSize)) v⟩]] := by
       have h := tail _ hu v
-      have warp := a.slot_iff.mp (slot u hu)
+      have warp := a.warp (slot u hu)
       obtain ⟨_,_,round,_⟩ := geo.shared u t warp
       rw [round,geo.cluSize warp.1,(a.sync (slot u hu)).2] at h
       exact h
@@ -137,26 +137,27 @@ theorem tails (geo : Fit P) {M : Mem L} (typed : Typed P M)
       intro Z ret
       have eq : Z l = M l := ret.keep _ (.inr (.inl ⟨t,_,rfl⟩))
       have read : Mem.Read P.space Z [l] v := hv.congr (by simpa using eq.symm)
-      exact ⟨[],_,rfl,rfl,.test (.inl clean_nil) (by simp [Clean]) rfl (by simp) read fail⟩
+      exact ⟨_,v,rfl,rfl,by simp,read,fail⟩
   | grant k =>
+    have unique := unique (by simp)
     have use := tail _ hl
     simp only [Tail,(unique _ hl).mpr rfl,ite_true] at use
     obtain ⟨done,stop⟩ := Lead.decideGrant geo typed use.1 use.2
-    have eq : (P.env lead).meet (a.s lead).meets = a.slot t := slot _ hl
+    have eq : slotAt (P.env lead) (a.s lead) = a.slot t := slot _ hl
     have follower (u) (hu : u ∈ us) (ne : u ≠ lead) (v : Val) :
         accept u [[.acc ⟨[a.slot t], .read .weak (.wait (.reached (us.length + 1))) v⟩]] := by
       have h := tail _ hu
       simp only [Tail,last] at h
-      have he : (P.env u).meet (a.s u).meets = a.slot t := slot _ hu
-      rw [ite_eq_right ((unique _ hu).not.mpr ne),he,peers _ hu] at h
+      have he : slotAt (P.env u) (a.s u) = a.slot t := slot _ hu
+      rw [ite_eq_right ((unique _ hu).not.mpr ne),he,show (P.env u).peers (lineMask (P.env u) (a.s u)) = _ from peers _ hu] at h
       exact h v
     constructor
     · intro yes
       obtain ⟨ys,post,scan,keep⟩ := done yes
       let N := (rows ys).flatten.foldl Effect.advance M
       have he : (N (a.slot t)).2 = .arrived us.length := by
-        have word := geo.words.1 t (a.s t).meets
-        exact (congrArg Prod.snd (keep _ word.1 (fun h => (geo.meeting t _).1 (.inr h)))).trans arr
+        have word := geo.words.1 t (a.mask t) (a.s t).meets
+        exact (congrArg Prod.snd (keep _ word.1 (fun h => (geo.meeting t _ _).1 (.inr h)))).trans arr
       let increment := [Ev.acc ⟨[a.slot t],.rmw .weak .rendezvousArrive none (.arrived us.length)⟩]
       let first := ys ++ [increment]
       have step : Scan P.space M (rows first).flatten := by
@@ -170,10 +171,10 @@ theorem tails (geo : Fit P) {M : Mem L} (typed : Typed P M)
       · rw [after]; simp [Mem.put]
       · intro c b
         have word := geo.words.2.1 c b
-        have ne : (P.env c).bar b ≠ a.slot t := Ne.symm (geo.meet_bar t _ c b)
+        have ne : (P.env c).bar b ≠ a.slot t := Ne.symm (geo.meet_bar t _ _ c b)
         rw [after,Mem.put,ite_eq_right (by simpa using ne)]
         exact keep _ word.1 (fun h => (geo.bar c b).1 (.inr h))
-      · simpa [first,increment,List.append_assoc,announce,last,eq,peers _ hl] using
+      · simpa [first,increment,List.append_assoc,announce,last,eq,show (P.env lead).peers (lineMask (P.env lead) (a.s lead)) = _ from peers _ hl] using
           post (.arrived us.length) (.arrived (us.length+1))
       · exact fun u hu ne => follower u hu ne _
     · intro no
@@ -192,14 +193,13 @@ theorem tails (geo : Fit P) {M : Mem L} (typed : Typed P M)
           refine ⟨ys ++ rest,i,post _ _,?_,?_⟩
           · simp only [rows,List.map_append,ite_true]
             exact (List.take_append_of_le_length (by simpa [rows] using lt.le)).symm
-          exact fun Z ret => wait Z (ret.mono (Set.empty_subset _)) rest (by simp [rest,Clean,announce,last])
+          exact fun Z ret => (wait Z (ret.mono (Set.empty_subset _))).append rest
         · rw [ite_eq_right (Ne.symm e)]
           refine ⟨_,0,follower _ hu e (.arrived us.length),rfl,?_⟩
           intro Z ret
           have he : Z (a.slot t) = M (a.slot t) :=
-            (ret.keep _ (.inl rfl)).trans (keep _ (geo.meeting t _).1)
-          refine ⟨[],_,rfl,rfl,.test (.inl clean_nil) (by simp [Clean]) rfl (by simp)
-            (arrived ((congrArg Prod.snd he).trans arr)) ?_⟩
+            (ret.keep _ (.inl rfl)).trans (keep _ (geo.meeting t _ _).1)
+          refine ⟨_,.arrived us.length,rfl,rfl,by simp,arrived ((congrArg Prod.snd he).trans arr),?_⟩
           simp [Op.withVal,Op.answers,Cond.eval]
       · intro u hu
         rw [Timeline.column_at,ite_eq_right (show lead ≠ u by rintro rfl; exact hu hl)]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIHWX8 (T1472): a CTA barrier inside a runtime-bounded loop (K:d06-triton-ln-bwd-lock:322-339). Rows
+# ours (T1472): a CTA barrier inside a runtime-bounded loop (K:d06-triton-ln-bwd-lock:322-339). Rows
 # <form>_<row>: forms bar (bar.sync 0) and barrier (barrier.sync 0); rows q (head barrier, lane k's store, publishing
 # barrier, warp 1's load), qp (q with warp 0 spinning PRE cycles after the head barrier, so it arrives last), late
 # (lane k's store after the publishing barrier; calibration), nopub (the publishing barrier removed; calibration),

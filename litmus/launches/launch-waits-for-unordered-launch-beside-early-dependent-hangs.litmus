@@ -1,0 +1,20 @@
+name A launch with an early dependent at its wait polls a flag that a third, unordered launch of the device sets
+records PTX S:1762-1766
+status PTX
+note The third may not fit beside the two.
+expect bad [hang]
+grid 3
+decl .global .u32 f;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  LP:
+  ld.acquire.sys.global.u32 %r1, [f];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 bra LP;
+launch 0 early 0
+thread 1 0
+  griddepcontrol.wait;
+launch 0
+thread 2 0
+  st.release.sys.global.u32 [f], 1;

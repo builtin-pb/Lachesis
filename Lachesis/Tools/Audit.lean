@@ -33,8 +33,8 @@ candidates are every execution (`cands` tries only values the program writes and
 `Prog.oneOrder`) and its stall candidates every `D`; a candidate or stall realization reading leftover contents, whose
 checker value `.leftover` stands for every number (`onLeftover`; counted); a program whose runs give no outcome
 conditions (counted); and what the cap or the deadline cuts (counted). That a program's events are an execution of its
-threads' runs (`Prog.Executes`), `Prog.Undefined`'s conditions on runs (`Run`, `Met`, `Stuck`) and the thread steps the
-search follows (`Valid`) are left to the check of each run claimed (`Tools/Cert.lean`).
+threads' runs (`Prog.Executes`), the conditions on what they issue (`Prog.Issued`), and the steps and failed lines the
+search follows (`Valid`, `Fails`) are left to the check of each run claimed (`Tools/Cert.lean`).
 -/
 
 namespace Lachesis.Audit
@@ -233,12 +233,6 @@ instance (e : E) : Decidable (G.Writes e) := by unfold Exec.Writes; split <;> in
 instance (e : E) : Decidable (G.IsMemOp e) := by unfold Exec.IsMemOp; infer_instance
 instance (e : E) : Decidable (G.IsInit e) := by unfold Exec.IsInit; cases G.ev e <;> simp <;> infer_instance
 instance (e : E) : Decidable (G.IsThread e) := by unfold Exec.IsThread; cases G.ev e <;> simp <;> infer_instance
-instance (e : E) : Decidable (G.IsNc e) := by
-  unfold Exec.IsNc; cases G.ev e with
-  | own t r k x => cases x with
-    | acc a => rcases a with ⟨fp, a⟩; cases a <;> simp <;> infer_instance
-    | _ => simp <;> infer_instance
-  | _ => simp <;> infer_instance
 instance (e : E) : Decidable (G.ScFence e) := by
   unfold Exec.ScFence; cases G.ev e with
   | own t r k x => cases x with
@@ -289,12 +283,13 @@ instance (f x : E) : Decidable (G.Restricts f x) := by
       | _ => simp <;> infer_instance
     | _ => simp <;> infer_instance
   | _ => simp <;> infer_instance
+instance (w r : E) : Decidable (G.ReadsFrom w r) := by unfold Exec.ReadsFrom; infer_instance
 instance (w r : E) : Decidable (G.Hop w r) := by unfold Exec.Hop; infer_instance
 instance (x w : E) : Decidable (∃ t r k k' a b, G.ev x = .own t r k a ∧ G.ev w = .own t r k' b ∧ k < k') := by
   cases G.ev x <;> cases G.ev w <;> simp <;> infer_instance
 instance (x s : E) : Decidable (G.Joins x s) := by unfold Exec.Joins; infer_instance
-/-- The relation of `Obs`'s second closure: reads-from between steps atomic with each other. -/
-def RfAt (a b : E) : Prop := (∃ l, G.rf a l b) ∧ G.AtomicWith a b
+/-- The relation of `Obs`'s second closure. -/
+def RfAt (a b : E) : Prop := G.ReadsFrom a b ∧ G.AtomicWith a b
 instance (a b : E) : Decidable (RfAt G a b) := by unfold RfAt; infer_instance
 /-- `Obs`, its closures passed (`tabTransGen`), a default saturating each query where none is. -/
 instance decObs [DecidableRel (Relation.TransGen G.Hop)] [DecidableRel (Relation.TransGen (RfAt G))] :
@@ -332,12 +327,29 @@ instance (w : E) (a : AsyncWait) : Decidable (∃ t r k, G.ev w = .own t r k (.a
   | own t r k x => cases x <;> simp <;> infer_instance
   | _ => simp <;> infer_instance
 instance (w : E) : Decidable (G.IsStart w) := by unfold Exec.IsStart; infer_instance
-/-- `AfterGrid`, its threads read off the two events. -/
-theorem afterGrid_iff (u w : E) : G.AfterGrid u w ↔ G.IsStart w ∧
-    ((G.thOf w).any fun t' => (G.thOf u).any fun t => decide (G.Prereq t t')) = true := by
+instance (t t' : I.Th) : Decidable (G.InFlight t t') := by unfold Exec.InFlight; infer_instance
+/-- `WaitsFor`, its thread read off the event. -/
+theorem waitsFor_iff (w : E) (t : I.Th) : G.WaitsFor w t ↔ ((G.thOf w).any fun t' => decide (G.IsStart w ∧ G.Prereq t t' ∨
+    (∃ t r k, G.ev w = .own t r k (.asyncWait .grid)) ∧ G.InFlight t t')) = true := by
+  simp only [Exec.WaitsFor, Option.any_eq_true, decide_eq_true_eq]
+instance (w : E) (t : I.Th) : Decidable (G.WaitsFor w t) := decidable_of_iff _ (waitsFor_iff G w t).symm
+/-- `AfterGrid`, its thread read off the event. -/
+theorem afterGrid_iff (u w : E) : G.AfterGrid u w ↔ ((G.thOf u).any fun t => decide (G.WaitsFor w t)) = true := by
   simp only [Exec.AfterGrid, Option.any_eq_true, decide_eq_true_eq]
-  exact and_congr_right fun _ => ⟨fun ⟨t, t', h, h', hp⟩ => ⟨t', h', t, h, hp⟩, fun ⟨t', h', t, h, hp⟩ => ⟨t, t', h, h', hp⟩⟩
 instance (u w : E) : Decidable (G.AfterGrid u w) := decidable_of_iff _ (afterGrid_iff G u w).symm
+instance (b : Bool) (g : E) : Decidable (G.Triggers b g) := by
+  unfold Exec.Triggers
+  cases G.ev g with
+  | own t r k x => cases x <;> simp <;> infer_instance
+  | _ => simp <;> infer_instance
+/-- `LetsStart`, the threads read off the events. -/
+theorem letsStart_iff (u v : E) : G.LetsStart u v ↔ (G.IsStart v ∧ G.rel u ∧ ¬G.Writes u ∧ G.ScopeIncludes u v ∧
+    ∃ g, G.Triggers true g ∧ G.po u g) ∧ ((G.thOf u).any fun t => (G.thOf v).any fun t' => decide (G.InFlight t t')) = true := by
+  simp only [Exec.LetsStart, Option.any_eq_true, decide_eq_true_eq]
+  exact ⟨fun ⟨a, b, c, d, g, t, t', e, f, h, i, j⟩ => ⟨⟨d, a, b, c, g, f, e⟩, t, h, t', i, j⟩,
+    fun ⟨⟨d, a, b, c, g, f, e⟩, t, h, t', i, j⟩ => ⟨a, b, c, d, g, t, t', e, f, h, i, j⟩⟩
+instance (u v : E) : Decidable (G.LetsStart u v) := decidable_of_iff _ (letsStart_iff G u v).symm
+instance (u w : E) : Decidable (G.Starts u w) := by unfold Exec.Starts; infer_instance
 instance (a : E) : Decidable (G.IsWait a) := by unfold Exec.IsWait; infer_instance
 /-- `Ended`, read off each event. -/
 theorem ended_iff (D : E → Prop) [DecidablePred D] (t : I.Th) : G.Ended D t ↔ ∃ e, D e ∧ (match G.ev e with
@@ -352,6 +364,7 @@ theorem ended_iff (D : E → Prop) [DecidablePred D] (t : I.Th) : G.Ended D t �
     | _ => simp
   | _ => simp
 instance (D : E → Prop) [DecidablePred D] (t : I.Th) : Decidable (G.Ended D t) := decidable_of_iff _ (ended_iff G D t).symm
+instance (D : E → Prop) [DecidablePred D] (t : I.Th) : Decidable (G.LetsGo D t) := by unfold Exec.LetsGo; infer_instance
 instance decWaitsFor : DecidableRel G.Enables := fun a b => by
   unfold Exec.Enables
   rw [and_left_comm]
@@ -417,9 +430,6 @@ instance decAloneBefore [DecidableRel G.CompletedBy] [DecidableRel G.Joins] : De
   unfold Exec.AloneBefore; infer_instance
 instance decReach [DecidableRel G.AloneBefore] [∀ x, DecidableRel (G.Along x)] : DecidableRel G.BaseCause := fun x y => by
   unfold Exec.BaseCause; infer_instance
-instance (o : Option AsyncOperand) (a : Nat) : Decidable (∃ ok, o = some (.map a ok)) :=
-  decidable_of_iff (o = some (.map a true) ∨ o = some (.map a false))
-    ⟨fun h => h.elim (⟨_, ·⟩) (⟨_, ·⟩), fun ⟨ok, h⟩ => by cases ok; exacts [.inr h, .inl h]⟩
 instance (q f a : E) : Decidable (G.ProxyFence q f a) := by
   unfold Exec.ProxyFence
   refine @instDecidableAnd _ _ inferInstance ?_
@@ -484,6 +494,8 @@ instance decPPBase [DecidableRel (Up G)] [DecidableRel (Fences G)] [DecidableRel
     [∀ x, DecidableRel (G.Along x)] : DecidableRel G.ProxyPreserved := fun x y => decidable_of_iff _ (pp_iff G x y).symm
 instance decInitSignal [DecidableRel G.BaseCause] : DecidableRel G.MbarInitSignal := fun x s => by
   unfold Exec.MbarInitSignal; infer_instance
+instance [∀ x, DecidableRel (G.Along x)] : DecidableRel G.MadeVisible := fun x y => by
+  unfold Exec.MadeVisible; infer_instance
 instance decCause [DecidableRel G.Obs] [DecidableRel G.ProxyPreserved] [DecidableRel G.MbarInitSignal] : DecidableRel G.Cause :=
   fun x y => by unfold Exec.Cause; infer_instance
 instance decPrior [DecidableRel G.BaseCause] [DecidableRel G.Before] : DecidableRel G.BaseOrBefore := fun x y => by
@@ -628,10 +640,10 @@ audit decides it at the checker's own sets and executions. -/
 /-- The conclusion of an implication, found by unification: a structure field's statement from its projection. -/
 abbrev concl {P T : Prop} (_ : P → T) : Prop := T
 
-/-- A conjunction of five propositions and an existential, split into the five and the existential's predicate. -/
-abbrev splitLast {β : Type} {A B C D F : Prop} {p : β → Prop} {P : Prop}
-    (_ : P = (A ∧ B ∧ C ∧ D ∧ F ∧ Exists p)) :
-    Prop × (β → Prop) := (A ∧ B ∧ C ∧ D ∧ F, p)
+/-- A conjunction of four propositions and an existential, split into the four and the existential's predicate. -/
+abbrev splitLast {β : Type} {A B C D : Prop} {p : β → Prop} {P : Prop}
+    (_ : P = (A ∧ B ∧ C ∧ D ∧ Exists p)) :
+    Prop × (β → Prop) := (A ∧ B ∧ C ∧ D, p)
 
 section Decide3
 
@@ -669,13 +681,10 @@ instance : Decidable G.WF := decidable_of_iff _ (wf_iff G).symm
 
 instance [DecidableRel G.Before] : Decidable G.NoThinAir := by unfold Exec.NoThinAir; infer_instance
 instance : Decidable G.WaitsSatisfied := by unfold Exec.WaitsSatisfied; simp only [Option.mem_def]; infer_instance
-theorem gridsEnded_iff : G.GridsEnded ↔
-    ∀ w, G.IsStart w → ∀ t' ∈ G.thOf w, ∀ t, G.Prereq t t' → G.Ended (fun _ => True) t :=
-  ⟨fun h w hw t' ht t => h w t t' hw ht, fun h w t t' hw ht => h w hw t' ht t⟩
-instance : Decidable G.GridsEnded := decidable_of_iff _ (gridsEnded_iff G).symm
+instance : Decidable G.GridsEnded := by unfold Exec.GridsEnded; infer_instance
 /-- `CohCause` with `Cause` asked first, a table lookup, so `Com`'s from-read arm (an existential over writes and
 locations) is decided only where causality runs back. -/
-theorem cohCause_iff : G.CohCause ↔ ∀ a b, G.Cause b a → ¬G.IsNc a → ¬G.IsNc b → ¬G.Com a b := by
+theorem cohCause_iff : G.CohCause ↔ ∀ a b, G.Cause b a → ¬G.Com a b := by
   unfold Exec.CohCause
   exact forall_congr' fun a => forall_congr' fun b => by tauto
 instance [DecidableRel G.Cause] : Decidable G.CohCause := by
@@ -769,7 +778,6 @@ instance [DecidableRel G.Cause] : Decidable G.Race := decidable_of_iff _ (race_i
 instance [DecidableRel G.BaseOrBefore] : Decidable G.UnwaitedPhase := by
   unfold Exec.UnwaitedPhase; simp only [Option.mem_def]; infer_instance
 instance : Decidable G.Invalid := by unfold Exec.Invalid; simp only [Option.mem_def]; infer_instance
-instance : Decidable G.NcWritten := by unfold Exec.NcWritten; infer_instance
 instance : Decidable G.Leak := by unfold Exec.Leak; infer_instance
 /-- `RetryCancel` with its quantifiers in its premises' order (avoiding `N⁴·L` enumeration in `Cert.verdict`). -/
 theorem retryCancel_iff : G.RetryCancel ↔
@@ -830,7 +838,7 @@ abbrev hangParts (D : E → Prop) (R : I.Clu → Prop) : Prop × (Exec I {e // D
 /-- The parts are `HangAt`'s: a set and an execution meeting them make a hang. -/
 theorem hang_of (D : E → Prop) (R : I.Clu → Prop) (H : Exec I {e // D e}) (h1 : (hangParts G D R).1)
     (h2 : (hangParts G D R).2 H) : G.HangAt D R :=
-  ⟨h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2, H, h2⟩
+  ⟨h1.1, h1.2.1, h1.2.2.1, h1.2.2.2, H, h2⟩
 
 variable [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc] [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co]
   [DecidableRel G.sc]
@@ -842,8 +850,10 @@ instance (D : E → Prop) [DecidablePred D] (R : I.Clu → Prop) [DecidablePred 
   unfold Exec.Holds; infer_instance
 /-- `KeptBack`, its thread read off the event. -/
 theorem keptBack_iff (D : E → Prop) (R : I.Clu → Prop) (e : E) : G.KeptBack D R e ↔ ∃ t' ∈ G.thOf e,
-    ¬R (G.clu (G.cta t')) ∧ ((∃ t, G.Prereq t t' ∧ ¬G.Ended D t) ∨ ∃ t, R (G.clu (G.cta t)) ∧ ¬G.Ended D t ∧
-      G.launchOf t ≠ G.launchOf t' ∧ I.host.device (G.launchOf t) = I.host.device (G.launchOf t')) := Iff.rfl
+    (R (G.clu (G.cta t')) ∧ (∃ w t, G.WaitsFor w t ∧ ¬G.Ended D t ∧ (w = e ∨ G.po w e)) ∨
+      ¬R (G.clu (G.cta t')) ∧ ((∃ t, (G.Prereq t t' ∨ G.InFlight t t') ∧ ¬G.Ended D t) ∨
+        ∃ t, R (G.clu (G.cta t)) ∧ ¬G.Ended D t ∧ G.launchOf t ≠ G.launchOf t' ∧
+          I.host.device (G.launchOf t) = I.host.device (G.launchOf t'))) := Iff.rfl
 instance (D : E → Prop) [DecidablePred D] (R : I.Clu → Prop) [DecidablePred R] (e : E) : Decidable (G.KeptBack D R e) :=
   decidable_of_iff _ (keptBack_iff G D R e).symm
 
@@ -855,55 +865,31 @@ end Progress
 
 /-! ### The parts of a wait that does not return
 
-`HangAt` asks for values returned on coherence-last writes that fail the condition. A grant
-needs a last value for every allocator and a failed common room test. Values are fixed except on leftover contents,
+`HangAt` asks for values returned on coherence-last writes that fail the condition. Values are fixed except on leftover contents,
 where each may give any slice (`Returns`: a number below the footprint's total width). These are too many to enumerate,
 so the audit tries candidates, the values the checker computes (`waits_of`: a candidate found is such a value). "None
 among them" is the checker's argument, not a proof. -/
 
-/-- Extract the footprint and value tests and the test of the whole grant from `Exec.Blocked`. -/
-abbrev splitWait {E K : Type} {W : Prop} {F : Val → Prop} {A : K → List (E × Val) → Prop}
-    {P : Prop} (key : Option K) (_ : P = (key.elim (W ∧ Exists F) fun g => Exists (A g))) :
-    Prop × (Val → Prop) × (K → List (E × Val) → Prop) := (W, F, A)
+/-- The footprint and value tests of `Exec.Blocked`. -/
+abbrev splitWait {W : Prop} {F : Val → Prop} {P : Prop} (_ : P = (W ∧ Exists F)) : Prop × (Val → Prop) := (W, F)
 
 section Waits
 
 variable {E : Type} (G : Exec I E)
 
-/-- The parts of the blocked test, by unification. -/
-abbrev waitParts (D : E → Prop) (H : Exec I {e // D e}) (b : E) :=
-  splitWait (E := E) (P := G.Blocked D H b) (G.grant? b) rfl
-
-/-- One candidate per allocator, including values of the wrong sort. The model checks group
-membership, the existence of a last write and the value it returns. -/
-def states (es : List E) (vc : E → List Val) (g : (I.Th × I.Rec) × Nat) :=
-  (es.filter fun e => (G.grant? e).map Prod.fst == some g.1).filterMap fun e =>
-    (vc e).head?.map (e, ·)
-
-/-- An ordinary wait tries the candidate values. A grant tries the list of its members with their states. -/
-abbrev blockedAmong (D : E → Prop) (H : Exec I {e // D e}) (vc : E → List Val) (es : List E) (b : E) : Prop :=
-  let p := waitParts G D H b
-  (G.grant? b).elim (p.1 ∧ ∃ v ∈ vc b, p.2.1 v) fun g => p.2.2 g (states G es vc g)
+/-- A wait blocked on one of the values `vc`. -/
+abbrev blockedAmong (D : E → Prop) (H : Exec I {e // D e}) (vc : E → List Val) (b : E) : Prop :=
+  let p := splitWait (P := G.Blocked D H b) rfl
+  p.1 ∧ ∃ v ∈ vc b, p.2 v
 
 /-- `HangAt`'s last conjunct with each value found among candidates `vc`. -/
 abbrev WaitsAmong (D : E → Prop) (R : I.Clu → Prop) (H : Exec I {e // D e}) (vc : E → List Val) : Prop :=
-  G.RestrictsTo D H ∧ H.Admitted ∧ ∃ es, ∀ b, G.WaitsAt D b → R (G.cluOf b) → blockedAmong G D H vc es b
+  G.RestrictsTo D H ∧ H.Admitted ∧ ∀ b, G.WaitsAt D b → R (G.cluOf b) → blockedAmong G D H vc b
 
 theorem waits_of (D : E → Prop) (R : I.Clu → Prop) (H : Exec I {e // D e}) (vc : E → List Val)
     (h : WaitsAmong G D R H vc) : (hangParts G D R).2 H := by
-  obtain ⟨hr, ha, es, hw⟩ := h
-  refine ⟨hr, ha, fun b hb hR => ?_⟩
-  have test := hw b hb hR
-  unfold blockedAmong at test
-  unfold Exec.Blocked
-  cases hk : G.grant? b with
-  | none =>
-    rw [hk] at test
-    obtain ⟨w, v, _, hv⟩ := test
-    exact ⟨w, v, hv⟩
-  | some g =>
-    rw [hk] at test
-    exact ⟨states G es vc g, test⟩
+  obtain ⟨hr, ha, hw⟩ := h
+  exact ⟨hr, ha, fun b hb hR => let ⟨w, v, _, hv⟩ := hw b hb hR; ⟨w, v, hv⟩⟩
 
 /-- `RestrictsTo` of an execution with `G`'s runs and layout: its events are `G`'s. -/
 theorem performs_iff (D : E → Prop) (H : Exec I {e // D e}) (hro : H.ro = G.ro) (hcta : H.cta = G.cta)
@@ -913,7 +899,7 @@ theorem performs_iff (D : E → Prop) (H : Exec I {e // D e}) (hro : H.ro = G.ro
 
 /-- `Faulty`'s disjuncts, which the audit decides one by one (a fault added fails this). -/
 theorem faulty_iff : G.Faulty ↔
-    G.Race ∨ G.OutsideLifetime ∨ (∃ i, G.ReadsLeftover i) ∨ G.UnwaitedPhase ∨ G.Invalid ∨ G.NcWritten ∨ G.Leak ∨ G.RetryCancel := by
+    G.Race ∨ G.OutsideLifetime ∨ (∃ i, G.ReadsLeftover i) ∨ G.UnwaitedPhase ∨ G.Invalid ∨ G.Leak ∨ G.RetryCancel ∨ G.Failed := by
   unfold Exec.Faulty Exec.Wrong; tauto
 
 end Waits
@@ -990,7 +976,6 @@ def judge {E : Type} [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc]
    ("ReadsLeftover", some (decide (∃ i, G.ReadsLeftover i))),
    ("UnwaitedPhase", some (decide G.UnwaitedPhase)),
    ("Invalid", some (decide G.Invalid)),
-   ("NcWritten", some (decide G.NcWritten)),
    ("Leak", some (decide G.Leak)),
    ("RetryCancel", some (decide G.RetryCancel))] }
 
@@ -1021,6 +1006,7 @@ def lastLoc (P : Check.Prog) : Nat := (P.locs + 1) * max 1 (addresses P).length 
 /-- The audited program's launches: the checker's, a location at an address being its byte there. -/
 def hostOf (P : Check.Prog) : HostProgram Nat (Fin (lastLoc P + 1)) :=
   { launch := P.host.launch, device := P.host.device, prereqs := P.host.prereqs,
+    inFlight := P.host.inFlight,
     mapped := if (addresses P).isEmpty then none else
       some fun i => (locOf _ (i.val % (P.locs + 1)), i.val / (P.locs + 1)) }
 
@@ -1143,12 +1129,10 @@ variable {E : Type} [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc] (G : Exec I E) [D
 audit decides apart. -/
 instance decWaits (D : E → Prop) [DecidablePred D] (H : Exec I {e // D e}) [DecidableRel H.ro]
     [∀ w l r, Decidable (H.rf w l r)] [DecidableRel H.co] [DecidableRel H.sc]
-    (vc : E → List Val) (es : List E) (R : I.Clu → Prop) [DecidablePred R] :
-    Decidable (∀ b, G.WaitsAt D b → R (G.cluOf b) → blockedAmong G D H vc es b) := by
+    (vc : E → List Val) (R : I.Clu → Prop) [DecidablePred R] :
+    Decidable (∀ b, G.WaitsAt D b → R (G.cluOf b) → blockedAmong G D H vc b) := by
   simp only [blockedAmong]
-  refine @decForallFE E _ _ ?_
-  intro b
-  cases hg : G.grant? b <;> simp only [hg, Option.elim] <;> infer_instance
+  infer_instance
 
 /-- A final condition read by the model: the coherence-last writes of bytes `ls` return `v` (`Returns`, as `HangAt`
 reads a waiting event's bytes). -/
@@ -1211,7 +1195,7 @@ def auditCand (P : Check.Prog) (hn : 0 < P.n) (S : Check.Prog.Tabs) (runs : List
   let faults := if !(adm == some true && chkAdm) then [] else
     [("Race", m "Race", Wit.race P W F), ("OutsideLifetime", m "OutsideLifetime", Wit.lifetime P F),
      ("ReadsLeftover", m "ReadsLeftover", P.rng.any (Wit.leftover P W)), ("UnwaitedPhase", m "UnwaitedPhase", Wit.window P W F),
-     ("Invalid", m "Invalid", Wit.invalid P W), ("NcWritten", m "NcWritten", Wit.ncWritten P),
+     ("Invalid", m "Invalid", Wit.invalid P W),
      ("Leak", m "Leak", Wit.leak P W), ("RetryCancel", m "RetryCancel", Wit.retryCancel P W F)] ++
     outs.map fun o => match o with
       | .rd i v => (s!"read {i} = {v}", (if h : i < P.n then some (decide (G.rv ⟨i, h⟩ = .num v)) else none),
@@ -1259,8 +1243,7 @@ that fail, and whether the model's "no hang" rests on the values tried alone (`w
 model's side is `HangAt`'s body at `D` and the execution of `D`'s events that `W` is (`hangParts`, `subExec`), with
 `D`'s conditions on sets and that execution performing and admitted. An ordinary wait tries the value the
 checker assembles from the bytes it reads and every value a done write holds (`waits_of`: any value of a write the
-source predicate admits, wherever it is, so a predicate that strays past the bytes read is seen). A grant proposes the
-first value for each member, using zero for leftover contents, and checks them together. The checker's side is `stuckIn`. -/
+source predicate admits, wherever it is, so a predicate that strays past the bytes read is seen). The checker's side is `stuckIn`. -/
 def auditStall (P : Check.Prog) (hn : 0 < P.n) (cap : Nat) (D : List Bool) (waits : List (Nat × Nat))
     (Q : Check.Prog) (W : Wit) : Option (List Dis × Bool) :=
   if W.vs.any (· == .leftover) then none else
@@ -1282,7 +1265,7 @@ def auditStall (P : Check.Prog) (hn : 0 < P.n) (cap : Nat) (D : List Bool) (wait
     let src := (P.fp b.val).filterMap fun l => ((W.R.co.getD l []).getLast?).map (l, ·)
     let v := Check.Real.assembleOf Q src (Wit.wval W)
     (if v == .leftover then .num 0 else v) :: vals
-  let wt := decide (∀ b, G.WaitsAt D' b → R (G.cluOf b) → blockedAmong G D' H vc (FinEnum.toList _) b)
+  let wt := decide (∀ b, G.WaitsAt D' b → R (G.cluOf b) → blockedAmong G D' H vc b)
   some (compare [(s!"HangAt's body (stuckIn; the events done's Admitted false: {failing jsH})",
       andO [some hd, some perf, admH, some wt], P.stuckIn Q W waits)],
     hd && perf && admH == some true && !wt)
@@ -1447,7 +1430,7 @@ theorem writes_iff (i : Nat) : P.writes i = true ↔ P.G.Writes i := decide_eq_t
 theorem inScope_iff (hh : P.host = {}) (a b : Nat) : P.inScope a b = true ↔ P.G.ScopeIncludes a b := by
   unfold Prog.inScope
   split
-  · next h => simp [hh, Exec.ScopeIncludes, beq_iff_eq.1 h, Exec.deviceOf, Exec.launchAt]
+  · next h => simp [Prog.dev, hh, Exec.ScopeIncludes, beq_iff_eq.1 h, Exec.deviceOf, Exec.launchAt]
   · simp
 
 theorem ms_iff (hG : P.G.ev = P.ev) (hh : P.host = {}) (hv : P.vias = #[]) (a b : Nat) :

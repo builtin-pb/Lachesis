@@ -21,16 +21,9 @@ private theorem warp (t u : Fin 4) : Exist.Warp test.core t u ↔ t.val/2 = u.va
 private theorem bar (t : Fin 4) (b : BarId) : (test.core.env t).bar b = .bar (t.val/2) b :=
   (show ∀ t : Fin 4, ∀ b, (test.core.env t).bar b = Loc.bar (t.val/2) b by cases test <;> native_decide) t b
 
-private theorem alloc_word {l} (h : Allocator test.core l) : ∃ c, l = .alloc c := by
-  obtain ⟨t,a,ha,h⟩ := h
-  rw [(layout test t).2.2.2.1] at ha
-  cases ha
-  rcases h with rfl | ⟨p,hp,he⟩
-  · exact ⟨_,rfl⟩
-  rw [(layout test t).2.2.2.2] at hp
-  cases hp
-  obtain ⟨c,eq,_⟩ := peer t
-  exact ⟨c,by simpa [pairOf,eq] using he.symm⟩
+private theorem alloc_word {l} (h : Allocator test.core l) : l = word := by
+  obtain ⟨t,h⟩ := h
+  exact (Option.some.inj ((layout test t).2.2.2.1.symm.trans h)).symm
 
 private theorem round_word {l} (h : Round test.core l) : ∃ n, l = .cround 0 n := by
   obtain ⟨t,n,rfl⟩ := h
@@ -38,8 +31,6 @@ private theorem round_word {l} (h : Round test.core l) : ∃ n, l = .cround 0 n 
 
 private theorem launch (test : Sample) : test.core.Launch := by
   intro t
-  rw [(layout test t).2.2.2.2,(layout test t).2.2.2.1]
-  simp only [Option.elim]
   revert t
   cases test <;> native_decide
 
@@ -63,12 +54,13 @@ theorem fit (test : Sample) : Fit test.core := by
     allocators := ?_
     cells := fun t _ _ _ _ _ _ h => room_cells test h t
     pairs := ?_
-    maps := ⟨fun _ _ _ _ mem => (by obtain ⟨l,h,_⟩ := checked mem; cases l <;> cases h),
-      fun _ _ _ _ _ _ hv _ hu => by rw [(clean_record hv).1] at hu; cases hu⟩ }
-  · intro t u n m
+    alone := by simp only [← List.isEmpty_iff]; cases test <;> native_decide
+    maps := fun _ _ _ _ _ _ _ _ _ => ⟨fun _ _ _ line => (by obtain ⟨l,h,_⟩ := checked (List.mem_of_getElem? line); cases l <;> cases h),
+      fun _ _ hv _ hu => by rw [(clean_record hv).1] at hu; cases hu⟩ }
+  · intro t u _ _ n m
     rw [(layout test t).2.1,(layout test u).2.1,Loc.meet.injEq,warp]
     tauto
-  · intro t n; rw [(layout test t).2.1]; rfl
+  · intro t _ n; rw [(layout test t).2.1]; rfl
   · intro t u h
     rw [warp] at h
     have eq : t = u := by omega
@@ -82,12 +74,12 @@ theorem fit (test : Sample) : Fit test.core := by
   · intro t u j g b x w _ line
     obtain ⟨l,h,_⟩ := checked (List.mem_of_getElem? line)
     cases l <;> cases h
-  · intro t n; rw [(layout test t).2.1]
+  · intro t _ n; rw [(layout test t).2.1]
     exact ⟨rfl,fun h => by obtain ⟨_,he⟩ := round_word h; cases he⟩
   · intro t b; rw [bar]
     exact ⟨rfl,fun h => by obtain ⟨_,he⟩ := round_word h; cases he⟩
   · intro l h
-    rcases h.imp alloc_word round_word with ⟨_,rfl⟩ | ⟨_,rfl⟩ <;> rfl
+    rcases h.imp alloc_word round_word with rfl | ⟨_,rfl⟩ <;> rfl
   · intro t s r z hv
     obtain ⟨hu,ha⟩ := clean_record hv
     exact ⟨fun _ h _ => (ha _ h).2,by simp [hu]⟩
@@ -101,7 +93,7 @@ theorem fit (test : Sample) : Fit test.core := by
     obtain ⟨l,eq,_⟩ := checked h
     cases l <;> cases eq
   · intro l h
-    obtain ⟨c,rfl⟩ := alloc_word h
+    obtain rfl := alloc_word h
     exact ⟨⟨_,rfl⟩,fun h => by obtain ⟨_,he⟩ := round_word h; cases he⟩
   · intro t p hp
     rw [(layout test t).2.2.2.2] at hp

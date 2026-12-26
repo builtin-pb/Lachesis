@@ -1,0 +1,23 @@
+name A fully waited bulk copy precedes a release and trigger
+records PTX S:20644-20647, S:20834-20844, S:23078-23100, S:7286-7296, S:28640-28647
+status PTX
+note Completion precedes the release fence. The reader samples the published prefix, then waits.
+expect forbidden
+program clean
+grid 2
+decl .global .align 16 .u32 x[4];
+local .shared .align 16 .b8 s[16];
+launch 0
+thread 0 0
+  st.shared.v4.u32 [s], {1, 1, 1, 1};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [x], [s], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group 0;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r0, [x];
+  griddepcontrol.wait;
+reads 1 0

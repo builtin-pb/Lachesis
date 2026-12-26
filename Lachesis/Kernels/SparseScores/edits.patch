@@ -1,0 +1,204 @@
+--- a/deep_gemm/include/deep_gemm/impls/sm100_mqa_logits.cuh
++++ b/deep_gemm/include/deep_gemm/impls/sm100_mqa_logits.cuh
+@@ -147,6 +147,10 @@
+ 
+     cudaGridDependencySynchronize();
+ 
++    // E-one-setmaxnreg
++    if (warp_idx >= kSpecWarpStart)
++        cutlass::arch::warpgroup_reg_dealloc<kNumSpecializedRegisters>();
++
+     // Reuse a full KV ring when consecutive tasks share the same splits
+     const auto reuses_kv_stages = [&](const sched::MQALogitsTask& task) {
+         return task.kv_shared_with_prev and task.num_kv_splits == kNumKVStages;
+@@ -264,10 +268,18 @@
+                     scheduler.get_kv_page_coords(task, kv_split_idx, page_coords);
+                     if (cute::elect_one_sync()) {
+                         smem.empty_kv_barriers[kv_stage_idx].wait(kv_phase ^ 1);
++                        smem.full_kv_barriers[kv_stage_idx].wait(kv_phase ^ 1);
++                        if constexpr (kIsSFProducer)
++                            cutlass::arch::fence_view_async_shared();
+                         issue_paged_split(kv_stage_idx, page_coords);
+                     }
+                 } else if (cute::elect_one_sync()) {
+                     smem.empty_kv_barriers[kv_stage_idx].wait(kv_phase ^ 1);
++                    // E-reacquire
++                    smem.full_kv_barriers[kv_stage_idx].wait(kv_phase ^ 1);
++                    // E-px-read
++                    if constexpr (kIsSFProducer)
++                        cutlass::arch::fence_view_async_shared();
+                     issue_contiguous_split(kv_stage_idx, task.kv_token_base + kv_split_idx * SPLIT_KV);
+                 }
+                 __syncwarp();
+@@ -276,13 +288,10 @@
+     };
+ 
+     if (warp_idx == kSpecWarpStart) {
+-        cutlass::arch::warpgroup_reg_dealloc<kNumSpecializedRegisters>();
+         produce_kv(cute::true_type{});
+     } else if (warp_idx == kSpecWarpStart + 1) {
+-        cutlass::arch::warpgroup_reg_dealloc<kNumSpecializedRegisters>();
+         produce_kv(cute::false_type{});
+     } else if (warp_idx == kSpecWarpStart + 2) {
+-        cutlass::arch::warpgroup_reg_dealloc<kNumSpecializedRegisters>();
+         DG_TRAP_ONLY_DEVICE_ASSERT(ptx::ld_shared(&smem.tmem_ptr_in_smem) == 0);
+ 
+         auto utccp_required_smem_warp_transpose = [&](const uint32_t* smem_ptr) {
+@@ -295,49 +304,31 @@
+             ptx::st_shared(smem_ptr + lane_idx * 4, values[0], values[1], values[2], values[3]);
+         };
+ 
+-        auto sf_desc = mma::sm100::make_sf_desc(nullptr);
+-
+         auto scheduler = make_scheduler(sm_idx);
+         sched::MQALogitsTask task;
+         while (scheduler.next_q_block(task)) {
+             const bool reuse_kv = reuses_kv_stages(task);
+             CUTE_TIE_DECL(q_pipeline.advance(), q_stage_idx, q_phase);
+             smem.full_sf_q_barriers[q_stage_idx].wait(q_phase);
+-            // UTCCP overwrites TMEM columns read by the previous MMA using this stage
+-            ptx::tcgen05_after_thread_sync();
+ 
+             #pragma unroll
+             for (uint32_t i = 0; i < kNumSFQ / kNumUTCCPAlignedElems; ++ i) {
+                 auto smem_ptr = smem.smem_sf_q[q_stage_idx] + i * kNumUTCCPAlignedElems;
+                 utccp_required_smem_warp_transpose(smem_ptr);
+             }
+-            // Every lane fences its own stores before the elected lane issues the async-proxy read
++            // Every lane fences its own stores before the async-proxy read (E-own-copies: the MMA warp's)
+             cutlass::arch::fence_view_async_shared();
+             __syncwarp();
+-            #pragma unroll
+-            for (uint32_t i = 0; i < kNumSFQ / kNumUTCCPAlignedElems; ++ i) {
+-                auto smem_ptr = smem.smem_sf_q[q_stage_idx] + i * kNumUTCCPAlignedElems;
+-                mma::sm100::replace_smem_desc_addr(sf_desc, smem_ptr);
+-                if (cute::elect_one_sync())
+-                    cute::SM100_UTCCP_4x32dp128bit_1cta::copy(
+-                        sf_desc, kTmemStartColOfSFQ + q_stage_idx * kNumSFQColsPerStage + i * 4);
+-                __syncwarp();
+-            }
+-            if (cute::elect_one_sync()) {
+-                ptx::tcgen05_before_thread_sync();
++            if (cute::elect_one_sync())
+                 smem.full_q_barriers[q_stage_idx].arrive();
+-            }
+             for (uint32_t kv_split_idx = 0; kv_split_idx < task.num_kv_splits; ++ kv_split_idx) {
+                 CUTE_TIE_DECL(kv_pipeline.advance(), kv_stage_idx, kv_phase);
+                 smem.full_sf_kv_barriers[kv_stage_idx].wait(kv_phase);
+-                ptx::tcgen05_after_thread_sync();
+ 
+                 if (reuse_kv) {
+                     // SF remains in TMEM; do not transpose the already-transposed SMEM again.
+-                    if (cute::elect_one_sync()) {
+-                        ptx::tcgen05_before_thread_sync();
++                    if (cute::elect_one_sync())
+                         smem.full_kv_barriers[kv_stage_idx].arrive();
+-                    }
+                     continue;
+                 }
+ 
+@@ -349,22 +340,11 @@
+                 cutlass::arch::fence_view_async_shared();
+                 __syncwarp();
+ 
+-                if (cute::elect_one_sync()) {
+-                    #pragma unroll
+-                    for (uint32_t i = 0; i < kNumSFKV / kNumUTCCPAlignedElems; ++ i) {
+-                        auto smem_ptr = smem.smem_sf_kv[kv_stage_idx] + i * kNumUTCCPAlignedElems;
+-                        mma::sm100::replace_smem_desc_addr(sf_desc, smem_ptr);
+-                        cute::SM100_UTCCP_4x32dp128bit_1cta::copy(
+-                            sf_desc, kTmemStartColOfSFKV + kv_stage_idx * kNumSFKVColsPerStage + i * 4);
+-                    }
+-                    ptx::tcgen05_before_thread_sync();
++                if (cute::elect_one_sync())
+                     smem.full_kv_barriers[kv_stage_idx].arrive();
+-                }
+             }
+         }
+     } else if (warp_idx == kSpecWarpStart + 3) {
+-        cutlass::arch::warpgroup_reg_dealloc<kNumSpecializedRegisters>();
+-
+         // Load the allocated TMEM base to keep derived addresses in uniform registers
+         const uint32_t tmem_base = ptx::ld_shared(&smem.tmem_ptr_in_smem);
+         DG_TRAP_ONLY_DEVICE_ASSERT(tmem_base == 0);
+@@ -387,17 +367,29 @@
+             #pragma unroll
+             for (uint32_t k = 0; k < kNumUMMAK; ++ k)
+                 runtime_instr_descs[k] = mma::sm100::make_runtime_instr_desc_with_sf_id(instr_desc, k * kPackFactor, k * kPackFactor);
++            // E-own-copies
++            auto sf_desc = mma::sm100::make_sf_desc(nullptr);
++            const auto copy_sf = [&](const uint32_t* smem_ptr, const uint32_t& num_elems, const uint32_t& tmem_col) {
++                #pragma unroll
++                for (uint32_t i = 0; i < num_elems / kNumUTCCPAlignedElems; ++ i) {
++                    mma::sm100::replace_smem_desc_addr(sf_desc, smem_ptr + i * kNumUTCCPAlignedElems);
++                    cute::SM100_UTCCP_4x32dp128bit_1cta::copy(sf_desc, tmem_col + i * 4);
++                }
++            };
+             // With one TMEM stage per math warpgroup the ring is walked exactly once per KV split
+             uint32_t tmem_phase = 0;
+ 
+             auto scheduler = make_scheduler(sm_idx);
+             sched::MQALogitsTask task;
+             while (scheduler.next_q_block(task)) {
++                const bool reuse_kv = reuses_kv_stages(task);
+                 CUTE_TIE_DECL(q_pipeline.advance(), q_stage_idx, q_phase);
+                 smem.full_q_barriers[q_stage_idx].wait(q_phase);
+                 ptx::tcgen05_after_thread_sync();
+                 const uint32_t b_desc_stage_lo = b_desc_lo + q_stage_idx * kNumQDescPerStage;
+                 const uint32_t tmem_sfb = tmem_base + kTmemStartColOfSFQ + q_stage_idx * kNumSFQColsPerStage;
++                if (task.num_kv_splits > 0)
++                    copy_sf(smem.smem_sf_q[q_stage_idx], kNumSFQ, tmem_sfb);
+                 for (uint32_t kv_split_idx = 0; kv_split_idx < task.num_kv_splits; ++ kv_split_idx) {
+                     CUTE_TIE_DECL(kv_pipeline.advance(), kv_stage_idx, kv_phase);
+                     // The fence after the first empty-TMEM wait also orders this data
+@@ -408,6 +400,8 @@
+                     for (uint32_t tmem_stage_idx = 0; tmem_stage_idx < kNumMathWarpGroups; ++ tmem_stage_idx) {
+                         smem.empty_tmem_barriers[tmem_stage_idx].wait(tmem_phase ^ 1);
+                         ptx::tcgen05_after_thread_sync();
++                        if (tmem_stage_idx == 0 and not reuse_kv)
++                            copy_sf(smem.smem_sf_kv[kv_stage_idx], kNumSFKV, tmem_sfa);
+ 
+                         #pragma unroll
+                         for (uint32_t k = 0; k < kNumUMMAK; ++ k) {
+@@ -435,6 +429,7 @@
+         uint32_t seq_k_end[BLOCK_Q];
+         const auto math_warpgroup_idx = warp_idx / 4;
+         const auto math_thread_idx = warp_idx * 32 + lane_idx;
++        const auto tmem_row = (warp_idx % 4) << 21;     // E-tmem-rows
+         DG_STATIC_ASSERT(kNumMathWarpGroups <= kNumTmemStages, "Math warp groups exceed TMEM stages");
+         tmem_pipeline.advance(math_warpgroup_idx);
+ 
+@@ -481,13 +476,14 @@
+                 }
+ 
+                 // Reduce both x2 halves and store the result only for valid KV columns
++                // and only within the row's `logits_stride` (E-bound-store)
+                 const auto store_token = [&](const uint32_t& i, const uint32_t& kv_offset,
+                                              const sum_dtype_t& sum_0, const sum_dtype_t& sum_1) {
+                     if constexpr (kIsFP32Reduce) {
+                         // The FP32 sums hold `2 * ReLU(x) * w`
+                         const auto sum = __fadd2_rn(sum_0, sum_1);
+                         const auto result = (sum.x + sum.y) * 0.5f;
+-                        if (seq_k_start[i] <= kv_offset and kv_offset < seq_k_end[i]) {
++                        if (kv_offset - seq_k_start[i] < logits_stride and seq_k_start[i] <= kv_offset and kv_offset < seq_k_end[i]) {
+                             if constexpr (kIsFP32Logits)
+                                 output_bases[i][kv_offset] = result;
+                             else
+@@ -496,7 +492,7 @@
+                     } else {
+                         const auto sum = __hadd2_rn(sum_0, sum_1);
+                         const auto result = __hadd2_rn(__low2bfloat162(sum), __high2bfloat162(sum));
+-                        if (seq_k_start[i] <= kv_offset and kv_offset < seq_k_end[i])
++                        if (kv_offset - seq_k_start[i] < logits_stride and seq_k_start[i] <= kv_offset and kv_offset < seq_k_end[i])
+                             ptx::st_global_low_bf16(output_bases[i] + kv_offset, result);
+                     }
+                 };
+@@ -553,7 +549,7 @@
+                                          smem.smem_weights[q_stage_idx] + i * kNumWeightElementsPerRow + kHeadBase,
+                                          kNumChunkHeads, sum_0, sum_1);
+                         };
+-                        visit_tmem_head_chunks<kNumHeads>(tmem_stage_idx * UMMA_N + i * kNumHeads, accum, reduce_head_chunk);
++                        visit_tmem_head_chunks<kNumHeads>(tmem_row + tmem_stage_idx * UMMA_N + i * kNumHeads, accum, reduce_head_chunk);
+                         store_token(i, kv_offset, sum_0, sum_1);
+                     }
+                 }

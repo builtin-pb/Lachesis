@@ -1,0 +1,22 @@
+name The same where one thread fences and calls without waiting
+records PTX S:28639-28647; T2023 T2050 (hardware/index/admission-pdl.md)
+status HW+ · B: old where no thread waits
+expect bad [race]
+grid 3
+block 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [x], 1;
+launch 0 early 0
+thread 1 0
+  griddepcontrol.wait;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+thread 1 1
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+launch 0 early 0 1
+thread 2 0
+  ld.global.u32 %r1, [x];

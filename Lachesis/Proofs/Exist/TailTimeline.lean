@@ -118,7 +118,7 @@ private theorem arrivals {d : L → Space} {T : Type} [DecidableEq T] {us : List
 
 theorem sync_batch {M : Mem L}
     {us : List Th} (nd : us.Nodup) (slot : ∀ u ∈ us, a.slot u = a.slot t)
-    {p : Nat} (peers : ∀ u ∈ us, (P.env u).peers = p)
+    {p : Nat} (peers : ∀ u ∈ us, (P.env u).peers (a.mask u) = p)
     (hlen : us.length ≤ p) (arr : (M (a.slot t)).2 = .arrived 0)
     (x : Th → Nat) (ins : Th → Offers) (ord : Th → Bool) :
     ∃ xs : Timeline Th L,
@@ -126,14 +126,14 @@ theorem sync_batch {M : Mem L}
       Scan P.space M (Timeline.events xs) ∧ (∀ l, l ≠ a.slot t → N l = M l) ∧
       (N (a.slot t)).2 = .arrived us.length ∧
       (∀ u ∈ us, ∃ v w,
-        let ys := syncEvs (P.env u) (a.s u) (x u) (ord u) (ins u,v,w)
+        let ys := syncEvs (P.env u) (a.s u) (a.mask u) (x u) (ord u) (answer (ins u) v w)
         (us.length = p → Timeline.column xs u = rows ys) ∧
         (us.length < p → Timeline.column xs u = (rows ys).take 1 ∧
-          ∀ Z : Mem L, Z (a.slot t) = N (a.slot t) → ∀ zs, Stalled P.space Z ⟨ys ++ zs,[]⟩ 1)) ∧
+          ∀ Z : Mem L, Z (a.slot t) = N (a.slot t) → Stalled P.space Z ⟨ys,[]⟩ 1)) ∧
       (∀ u ∉ us, Timeline.column xs u = []) := by
   obtain ⟨xs,scan,keep,count,first,out⟩ := arrivals (d := P.space) nd arr ord
   have loc (u) (hu : u ∈ us) :
-      (P.env u).meet (a.s u).meets = a.slot t := slot u hu
+      (P.env u).meet (a.mask u) (a.s u).meets = a.slot t := slot u hu
   let sem := fun u => if ord u then (Strength.strong .acquire .cta : Strength Rd) else .weak
   rcases hlen.eq_or_lt with rfl | lt
   · obtain ⟨ys,hs,eq,col⟩ := shared_wait (d := P.space) (e := .reached us.length) nd sem
@@ -158,9 +158,8 @@ theorem sync_batch {M : Mem L}
     dsimp only [syncEvs]
     rw [loc u hu,peers u hu,hv]
     refine ⟨fun h => (lt.ne h).elim,fun _ => ⟨rfl,?_⟩⟩
-    intro Z he zs
-    refine ⟨[_],_ :: zs,rfl,rfl,.test (v := .arrived us.length) (.inl (by simp [Clean,meetEv]))
-      (by simp [Clean]) rfl (by simp) (arrived ((congrArg Prod.snd he).trans count)) ?_⟩
+    intro Z he
+    refine ⟨_,.arrived us.length,rfl,rfl,by simp,arrived ((congrArg Prod.snd he).trans count),?_⟩
     simp [Op.withVal,Op.answers,Cond.eval,Nat.not_le.mpr lt]
 
 end Lachesis.Exist.Lane

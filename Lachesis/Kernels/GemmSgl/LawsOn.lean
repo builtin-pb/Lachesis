@@ -1,0 +1,152 @@
+import Kernels.GemmSgl.LawsList
+
+/-! # What stands on the lists: the waits, the fences, the setting up -/
+
+namespace Lachesis.GemmSgl
+open Front
+
+/-- On the list `L`, at this place, there is an entry that does `a`, for every lane or (`b`) for the elected one. -/
+def OnList (L : List Entry) (v j i : Nat) (a : Act) (b : Bool := false) : Prop := ∃ m, (⟨v, j, i, m, a, b⟩ : Entry) ∈ L
+
+variable {k : KLaunch} {c w l W V v j : Nat} {a : Nat → Nat}
+
+theorem on_square {v' j i : Nat} {b : Act} {e : Bool} (hv : v < V) (h : OnList (visit k c w l W a v) v' j i b e) : OnList (acts k c w l W a V) v' j i b e := h.imp fun _ h => of_visit hv h
+theorem on_open {v' j i : Nat} {b : Act} (h : OnList (opening k c w l W) v' j i b) : OnList (acts k c w l W a V) v' j i b :=
+  h.imp fun _ h => List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ h))
+
+theorem visit2 (hw : w = 2) : visit k c w l W a v = loading k c w l W a v := by simp [visit, hw]
+theorem visit3 (hw : w = 3) : visit k c w l W a v = listening k c w v := by simp [visit, hw]
+theorem visit1 (hw : w = 1) (hr : rk k c = 0) : visit k c w l W a v = asking w l v := by simp [visit, hw, hr]
+theorem visit0 (hw : w = 0) : visit k c w l W a v = multiplying k c w v := by simp [visit, hw]
+theorem visit4 (hw : 4 ≤ w) : visit k c w l W a v = storing k c w l a v := by
+  unfold visit; rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left hw]
+
+theorem on_empty (hv : v < V) (hw : w = 2) (hj : j < steps k) : OnList (acts k c w l W a V) (v + 1) (j + 1) (if j < 8 then 415 else 461) (.wait (emptyAt ((v * steps k + j) % 8)) (odd ((v * steps k + j) / 8)) .relaxed .cluster) := by
+  refine on_square hv ?_
+  rw [visit2 hw]
+  refine ⟨m0 w + v * (steps k + 1) + j, ?_⟩
+  unfold loading
+  refine List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (mem_loop.2 ⟨j, Nat.zero_le _, by omega, ?_⟩)))
+  unfold load1
+  refine List.mem_append_left _ (List.mem_append_left _ ?_)
+  split <;> exact .head _
+theorem on_step (hv : v < V) (hw : w = 0) (hr : rk k c % 2 = 0) (hj : j < steps k) {x : Entry} (h : x ∈ mul1 v j (v * steps k + j) (m0 w + 3 + v * (5 * steps k + 1) + 5 * j)) : x ∈ acts k c w l W a V := by
+  refine of_visit hv ?_
+  rw [visit0 hw]
+  unfold multiplying; dsimp only; rw [ite_eq_left hr]
+  exact List.mem_append_left _ (List.mem_append_right _ (mem_loop.2 ⟨j, Nat.zero_le _, by omega, h⟩))
+theorem on_full (hv : v < V) (hw : w = 0) (hr : rk k c % 2 = 0) (hj : j < steps k) : OnList (acts k c w l W a V) (v + 1) (j + 1) 853 (.wait (fullAt ((v * steps k + j) % 8)) (odd ((v * steps k + j) / 8 + 1)) .relaxed .cluster) :=
+  ⟨_, on_step hv hw hr hj (.head _)⟩
+theorem on_after (hv : v < V) (hw : w = 0) (hr : rk k c % 2 = 0) (hj : j < steps k) : OnList (acts k c w l W a V) (v + 1) (j + 1) 855 (.fence .tcAfter) :=
+  ⟨_, on_step hv hw hr hj (.tail _ (.tail _ (.head _)))⟩
+theorem on_hear (hv : v < V) (hw : w = 3) (hj : j < steps k) {x : Entry} (h : x ∈ hear1 k c v j (v * steps k + j) (m0 w + v * 2 + 1)) : x ∈ acts k c w l W a V := by
+  refine of_visit hv ?_
+  rw [visit3 hw]
+  exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (mem_loop.2 ⟨j, Nat.zero_le _, by omega, h⟩)))
+theorem on_heard (hv : v < V) (hw : w = 3) (hj : j < steps k) : OnList (acts k c w l W a V) (v + 1) (j + 1) 1708 (.wait (fullAt ((v * steps k + j) % 8)) (odd ((v * steps k + j) / 8 + 1)) .acquire .cluster) true :=
+  ⟨_, on_hear hv hw hj (List.mem_append_left _ (List.mem_append_left _ (.head _)))⟩
+theorem on_tempty (hv : v < V) (hw : w = 0) (hr : rk k c % 2 = 0) : OnList (acts k c w l W a V) (v + 1) 0 843 (.wait (temptyAt (v % 4)) (odd (v / 4)) .relaxed .cluster) := by
+  refine on_square hv ?_
+  rw [visit0 hw]
+  unfold multiplying; dsimp only; rw [ite_eq_left hr]
+  exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (.head _)))⟩
+theorem on_tfull (hv : v < V) (hw : 4 ≤ w) : OnList (acts k c w l W a V) (v + 1) 0 1220 (.wait (tfullAt (v % 4)) (odd (v / 4 + 1)) .acquire .cta) := by
+  refine on_square hv ?_
+  rw [visit4 hw]
+  obtain ⟨m, h⟩ := (in_storing.2.2.2 0 (by decide)).1
+  exact ⟨m, h _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (.head _))))⟩
+theorem on_back (hv : v < V) (hw : w = 1) (hr : rk k c = 0) : OnList (acts k c w l W a V) (v + 1) 0 692 (.wait (backAt (v % 2)) (odd (v / 2)) .relaxed .cluster) := by
+  refine on_square hv ?_
+  rw [visit1 hw hr]; unfold OnList asking; simp
+theorem on_go (hv : v < V) (hw : w = 1) (hr : rk k c = 0) : OnList (acts k c w l W a V) (v + 1) 0 683 (.wait (goAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta) := by
+  refine on_square hv ?_
+  rw [visit1 hw hr]; unfold OnList asking; simp
+theorem on_asked (hv : v < V) (hw : w = 2) (hr : rk k c = 0) : OnList (acts k c w l W a V) (v + 1) 0 389 (.wait (askedAt (v % 2)) (odd (v / 2)) .acquire .cta) := by
+  refine on_square hv ?_
+  rw [visit2 hw]; unfold OnList loading; dsimp only; rw [ite_eq_left hr]
+  exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (.head _)))⟩
+/-- A reader's wait for an answer, before it says that it has read. -/
+theorem on_ans (hv : v < V) {j i : Nat} (h : w = 2 ∧ j = steps k + 1 ∧ i = 521 ∨ w = 1 ∧ rk k c = 0 ∧ j = 0 ∧ i = 739 ∨ w = 0 ∧ j = 0 ∧ i = 832 ∨ 4 ≤ w ∧ j = 0 ∧ i = 1102 ∨ w = 3 ∧ j = steps k + 1 ∧ i = 1774) :
+    ∃ i' < i, OnList (acts k c w l W a V) (v + 1) j i' (.wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta) := by
+  have key {i' : Nat} (hi : i' < i) (h : OnList (visit k c w l W a v) (v + 1) j i' (.wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta)) :
+      ∃ i' < i, OnList (acts k c w l W a V) (v + 1) j i' (.wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta) := ⟨i', hi, on_square hv h⟩
+  rcases h with ⟨hw, rfl, rfl⟩ | ⟨hw, hr, rfl, rfl⟩ | ⟨hw, rfl, rfl⟩ | ⟨hw, rfl, rfl⟩ | ⟨hw, rfl, rfl⟩
+  · refine key (i' := 504) (by decide) ?_
+    rw [visit2 hw]; unfold loading; exact ⟨_, List.mem_append_right _ (.head _)⟩
+  · refine key (i' := 721) (by decide) ?_
+    rw [visit1 hw hr]; unfold asking; exact ⟨_, List.mem_append_right _ (.head _)⟩
+  · refine key (i' := 815) (by decide) ?_
+    rw [visit0 hw]; unfold multiplying; dsimp only; split
+    · exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (.head _)))⟩
+    · exact ⟨_, .head _⟩
+  · refine key (i' := 1085) (by decide) ?_
+    rw [visit4 hw]; exact ⟨_, in_storing.1 _ (.head _)⟩
+  · refine key (i' := 1756) (by decide) ?_
+    rw [visit3 hw]; unfold listening; exact ⟨_, List.mem_append_right _ (.head _)⟩
+theorem on_sync (hv : v < V) (hw : 4 ≤ w) {i : Nat} (h : i ∈ laps) : OnList (acts k c w l W a V) (v + 1) 0 i (.barSync 1 128) := by
+  refine on_square hv ?_
+  rw [visit4 hw]
+  have key : i = 1204 ∨ ∃ q < 4, i = barL q + 1 ∨ i = endL q := (by decide : ∀ i ∈ laps, i = 1204 ∨ ∃ q < 4, i = barL q + 1 ∨ i = endL q) i h
+  rcases key with rfl | ⟨q, hq, h⟩
+  · exact ⟨_, in_storing.2.2.1 _ (List.mem_append_right _ (.head _))⟩
+  · obtain ⟨m, hs⟩ := (in_storing (k := k) (c := c) (w := w) (l := l) (v := v) (a := a).2.2.2 q hq).2.2
+    rcases h with rfl | rfl
+    · exact ⟨_, hs _ (List.mem_append_left _ (List.mem_append_left _ (.tail _ (.head _))))⟩
+    · exact ⟨_, hs _ (List.mem_append_right _ (.head _))⟩
+
+theorem on_come : OnList (acts k c w l W a V) 0 0 345 (.clu false) := by
+  refine on_open ⟨u6 w + 1, ?_⟩
+  unfold opening; exact List.mem_append_right _ (.tail _ (.tail _ (.head _)))
+theorem on_initFence : OnList (acts k c w l W a V) 0 0 244 (.fence (.restricted .mbarInit)) := by
+  refine on_open ⟨u6 w, ?_⟩
+  unfold opening; exact List.mem_append_right _ (.head _)
+
+/-- How many arrivals a barrier in use counts. -/
+def Wd.count (k : KLaunch) : Wd → Nat
+  | full c _ => 2 - rk k c % 2 | tfull .. | ans .. => 1 | empty .. => 4 | tempty .. => 256 | back .. => 928 | go .. | asked .. | gone _ => 32 | bar .. => 0
+
+/-- A block's elected lane sets each of its barriers up. -/
+theorem on_init {o : Wd} (h : o.Ok k) (hb : ∀ c i, o ≠ .bar c i) : ∃ (w p : Nat) (x : Entry), w < 8 ∧ o.place = mb o.blk p ∧ p < 352 ∧ x.v = 0 ∧ x.j = 0 ∧ x.i < 244 ∧ x.act = .init p (o.count k) ∧ ∀ W a V, x ∈ acts k o.blk w W W a V := by
+  have key {w i m p : Nat} {b : Bool} (hw : w < 8) (hp : o.place = mb o.blk p) (hp' : p < 352) (hi : i < 244) (h : ∀ W, (⟨0, 0, i, m, .init p (o.count k), b⟩ : Entry) ∈ opening k o.blk w W W) :
+      ∃ (w p : Nat) (x : Entry), w < 8 ∧ o.place = mb o.blk p ∧ p < 352 ∧ x.v = 0 ∧ x.j = 0 ∧ x.i < 244 ∧ x.act = .init p (o.count k) ∧ ∀ W a V, x ∈ acts k o.blk w W W a V :=
+    ⟨w, p, _, hw, hp, hp', rfl, rfl, hi, rfl, fun W a V => List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (h W)))⟩
+  have up {i m i' p n : Nat} {xs : List (Nat × Nat × Nat)} (h : (i', p, n) ∈ xs) : (⟨0, 0, i', m, .init p n, true⟩ : Entry) ∈ setUp i m xs := .tail _ (List.mem_map.2 ⟨_, h, rfl⟩)
+  have s0 {c i p n : Nat} (h : (i, p, n) ∈ inits0 k c) (W : Nat) : (⟨0, 0, i, 6, .init p n, true⟩ : Entry) ∈ opening k c 0 W W := by
+    unfold opening
+    iterate 13 apply List.mem_append_left
+    exact List.mem_append_right _ (up h)
+  have s4 {c i p n : Nat} (h : (i, p, n) ∈ inits4) (W : Nat) : (⟨0, 0, i, u4 4, .init p n, true⟩ : Entry) ∈ opening k c 4 W W := by
+    unfold opening
+    iterate 7 apply List.mem_append_left
+    exact List.mem_append_right _ (up h)
+  have s5 {c i p n : Nat} (h : (i, p, n) ∈ inits5) (W : Nat) : (⟨0, 0, i, u5 5, .init p n, true⟩ : Entry) ∈ opening k c 5 W W := by
+    unfold opening
+    iterate 5 apply List.mem_append_left
+    exact List.mem_append_right _ (up h)
+  have s6 {c i p n : Nat} (h : (i, p, n) ∈ inits6) (W : Nat) : (⟨0, 0, i, u6 3, .init p n, true⟩ : Entry) ∈ opening k c 3 W W := by
+    unfold opening
+    iterate 3 apply List.mem_append_left
+    exact List.mem_append_right _ (up h)
+  have l0 {c s : Nat} (hs : s < 8) : (67 + 4 * s + min s 1, fullAt s, 2 - rk k c % 2) ∈ inits0 k c ∧ (70 + 4 * s, emptyAt s, 4) ∈ inits0 k c :=
+    ⟨mem_loop.2 ⟨s, Nat.zero_le _, by omega, .head _⟩, mem_loop.2 ⟨s, Nat.zero_le _, by omega, .tail _ (.head _)⟩⟩
+  have l4 : ∀ s < 2, (172 + 5 * s, ansAt s, 1) ∈ inits4 ∧ (175 + 4 * s, backAt s, 928) ∈ inits4 := fun s hs => by interval_cases s <;> decide
+  have l5 : ∀ s < 4, (196 + 4 * s + min s 1, tfullAt s, 1) ∈ inits5 ∧ (199 + 4 * s, temptyAt s, 256) ∈ inits5 := fun s hs => by interval_cases s <;> decide
+  have l6 : ∀ s < 2, (228 + 4 * s, goAt s, 32) ∈ inits6 ∧ (230 + 4 * s, askedAt s, 32) ∈ inits6 := fun s hs => by interval_cases s <;> decide
+  cases o <;> simp only [Wd.Ok] at h
+  case full c s => exact key (by decide) rfl (by unfold fullAt; omega) (by omega) (s0 (l0 h.2).1)
+  case empty c s => exact key (by decide) rfl (by unfold emptyAt; omega) (by omega) (s0 (l0 h.2).2)
+  case tfull c s => exact key (by decide) rfl (by unfold tfullAt; omega) (by omega) (s5 (l5 s h.2).1)
+  case tempty c s => exact key (by decide) rfl (by unfold temptyAt; omega) (by omega) (s5 (l5 s h.2.2).2)
+  case ans c s => exact key (by decide) rfl (by unfold ansAt; omega) (by omega) (s4 (l4 s h.2).1)
+  case back c s => exact key (by decide) rfl (by unfold backAt; omega) (by omega) (s4 (l4 s h.2.2).2)
+  case go c s => exact key (by decide) rfl (by unfold goAt; omega) (by omega) (s6 (l6 s h.2.2).1)
+  case asked c s => exact key (by decide) rfl (by unfold askedAt; omega) (by omega) (s6 (l6 s h.2.2).2)
+  case gone c =>
+    refine key (w := 0) (i := 242) (m := u6 0) (b := false) (by decide) rfl (by decide) (by decide) fun W => ?_
+    unfold opening
+    apply List.mem_append_left
+    apply List.mem_append_right
+    rw [ite_eq_left ⟨rfl, rfl⟩]; exact .head _
+  case bar c i => exact (hb c i rfl).elim
+
+end Lachesis.GemmSgl

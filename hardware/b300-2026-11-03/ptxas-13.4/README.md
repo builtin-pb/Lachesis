@@ -1,8 +1,8 @@
 # ptxas 13.4: does it still issue a load before a true default mbarrier wait returns (compile only), November 7, 2026
 
-Asked by the design session (soundness/completeness) the maintainers ("Yes, check 13.4"). T270 variant 0 and T287 variants 0–2 issue an `LDS` after a true default (`.acquire.cta`) `try_wait` without waiting on the query, and went stale on B300 (13.3) and H200 (13.2), an outcome PTX's text forbids (S:29940–29942, S:7196–7197). Result: **ptxas 13.4 compiles every one of these exactly as 13.3 does.** Each load still issues with no wait on the query's answer, the T287 hammocks are still if-converted, and no row of the ptxas-versions table changes. So the 13.3 hardware results carry over to 13.4 builds, and nothing needed a GPU run.
+T270 variant 0 and T287 variants 0–2 issue an `LDS` after a true default (`.acquire.cta`) `try_wait` without waiting on the query, and went stale on B300 (13.3) and H200 (13.2), an outcome PTX's text forbids (S:29940–29942, S:7196–7197). Result: **ptxas 13.4 compiles every one of these exactly as 13.3 does.** Each load still issues with no wait on the query's answer, the T287 hammocks are still if-converted, and no row of the ptxas-versions table changes. So the 13.3 hardware results carry over to 13.4 builds, and nothing needed a GPU run.
 
-**Toolkit.** CUDA 13.4 Update 1, `cuda_13.4.2_linux.run` (4,191,001,977 bytes) from `developer.download.nvidia.com`, md5 `b712b790dfb5ca988d38cbed4d236488` as NVIDIA's `md5sum.txt` lists. It was installed toolkit-only (`--silent --toolkit --toolkitpath`), with no driver and nothing under `/usr/local`, into `<della-scratch>/cuda-13.4.2` (7.8 GB), on November 7 with, approved. `nvcc --version`: release 13.4, V13.4.92, build `cuda_13.4.r13.4/compiler.38855100_0`. Running 13.4 binaries would need an R615 driver; GPU 7 has 610.57.04, so this is compile-only.
+**Toolkit.** CUDA 13.4 Update 1, `cuda_13.4.2_linux.run` (4,191,001,977 bytes) from `developer.download.nvidia.com`, md5 `b712b790dfb5ca988d38cbed4d236488` as NVIDIA's `md5sum.txt` lists. `nvcc --version`: release 13.4, V13.4.92, build `cuda_13.4.r13.4/compiler.38855100_0`. Running 13.4 binaries would need an R615 driver; GPU 7 has 610.57.04, so this is compile-only.
 
 **Builds (`sass/`).** On <b300-node>, `nvcc -O3 -std=c++17 -gencode arch=compute_<a>,code=sm_<a>` with 13.3 and with 13.4, for sm_103a, sm_100a and sm_90a. Every build was clean. Each binary's SASS was dumped with its own toolkit's `cuobjdump`.
 - `T270-<v>-<a>.sass` and `T287-<v>-<a>.sass`, from `tests/T270/test.cu` and `tests/T287/test.cu` (identical to the filed sources).
@@ -26,6 +26,6 @@ Decoded with `../ptxas-sm100a/sass.py` and `../ptxas-versions/classify.py`.
 - T270 variant 0 and T287 variants 0–2 are hardware-decided under every ptxas we have (12.9–13.4). The stale outcomes stand as hardware behaviour of that code, and a 13.4 build would not avoid them.
 - The ptxas-versions table holds through 13.4 and on sm_100a.
 
-the maintainers filed both defects with NVIDIA on November 7: bug 7062442 (T270/T287, the default `try_wait`-then-load) and bug 7062445 (T516, the predicated `.acquire.cluster` query before `tcgen05.ld`).
+Bug 7062442 (T270/T287, the default `try_wait`-then-load) and bug 7062445 (T516, the predicated `.acquire.cluster` query before `tcgen05.ld`).
 
 **Limits.** Compile only; the release notes for 13.4.1 and Update 1 were not read beyond the line the design session quoted.

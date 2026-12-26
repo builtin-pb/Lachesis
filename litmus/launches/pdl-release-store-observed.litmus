@@ -1,0 +1,21 @@
+name The acquire must take the release store before the reader accesses data
+records PTX S:7278-7280, S:28640-28647, S:7576-7577
+status PTX
+note The acquire supplies the order on the taken path. Only the release store writes 1 to f.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 f;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.sys.global.u32 [f], 1;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.acquire.sys.global.u32 %r0, [f];
+  setp.ne.u32 %p0, %r0, 0;
+  @%p0 ld.global.u32 %r1, [x];
+  griddepcontrol.wait;
+reads 1 1 0

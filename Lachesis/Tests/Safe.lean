@@ -7,9 +7,9 @@ import Proofs.Kit.Loops
 /-!
 # A safe program (`Prog.Safe`), decided on small programs
 
-`Prog.Safe` (`Model/Prog.lean`): nothing undefined (`Prog.Undefined`); some `n` such that every admitted execution of
-runs stopped anywhere has each thread's run at most `n` steps long, nothing gone wrong (`Exec.Wrong`), and, its runs
-complete, nothing faulty (`Exec.Faulty`); and nothing hangs (`¬P.Hangs`, over runs stopped anywhere): no runs have an
+`Prog.Safe` (`Model/Prog.lean`): some `n` such that every admitted execution of what the threads issue, stopped anywhere,
+has at most `n` steps a thread, nothing gone wrong (`Exec.Wrong`, a line that failed included), and, its runs complete,
+nothing faulty (`Exec.Faulty`); and nothing hangs (`¬P.Hangs`, over runs stopped anywhere): no runs have an
 execution stalled at a set `D` of the events done (`Exec.HangAt D`) in which each thread whose events are all in `D` has
 exited. Each program below fails one part, or passes all.
 
@@ -22,8 +22,8 @@ states it: the program, its witness `w`, its claim checked by `native_decide`):
   writing a peer's shared memory would be faulty (why `OutsideLifetime` and `Leak` are judged on complete runs only);
 * `leak_before_dealloc`: likewise for Tensor Memory held while the allocator's last state holds a unit;
 * `b3_not_safe`: lane 0 reaches a `shfl.sync` whose mate, lane 1, has exited; an exited lane
-  never arrives (D-EX), so the meeting's word never counts it: the runs stopped at the shuffle (which faults lane 0, its
-  source lane offering nothing: `B3.stuck`) have an execution stalled at all but its wait (`B3.hangs`), lane 0 not
+  never arrives (D-EX), so the meeting's word never counts it: the runs stopped at the shuffle (whose line fails, its
+  source lane offering nothing: `B3.fails`) have an execution stalled at all but its wait (`B3.hangs`), lane 0 not
   exited, lane 1 exited;
 * `b1_not_safe`: likewise at `bar.warp.sync`, followed by a store of a never-written
   register, which no step passes (`B1.stuck`): the run never completes, and the stall is found over runs stopped
@@ -92,7 +92,7 @@ theorem loop_noCancel : ∀ t, (loopProg.env t).NoCancel := by
 
 /-- The branch steps from the start back to the start, emitting the empty record. -/
 theorem loop_valid : Valid loopEnv loopEnv.start ⟨[], []⟩ loopEnv.start :=
-  ⟨(), by rfl⟩
+  ⟨.all, .all, by rfl⟩
 
 /-- `n` steps of the branch are a run from the start. -/
 theorem loop_run (n : Nat) : Run loopEnv loopEnv.start (List.replicate n ⟨[], []⟩) loopEnv.start := by
@@ -156,8 +156,8 @@ theorem loop_met (n : Nat) : loopProg.Met (loopRuns n) := fun t i k j _ _ _ h =>
 
 /-- **`L: bra L` is not safe**: its admitted executions of runs stopped anywhere have runs of every length, so no `n`
 bounds them. -/
-theorem loop_unbounded : ¬loopProg.Safe := fun ⟨_, ⟨n, h⟩, _⟩ => by
-  have := (h (loopRuns (n + 1)) (Prog.runs_of loop_noCancel (fun _ => ⟨_, loop_run (n + 1)⟩) (loop_met (n + 1))) _ _
+theorem loop_unbounded : ¬loopProg.Safe := fun ⟨⟨n, h⟩, _⟩ => by
+  have := (h (loopRuns (n + 1)) (Prog.runs_of loop_noCancel (fun _ => ⟨_, loop_run (n + 1)⟩) (loop_met (n + 1))).issued _ _
     (loop_admitted (n + 1)).1 (loop_admitted (n + 1)).2).1 ()
   simp [loopRuns] at this
 
@@ -175,8 +175,8 @@ theorem lifetime_before_exit {y : E} {l : I.Loc} (hy : G.Remote y l)
 
 /-- **Tensor Memory held before its `dealloc` is a leak**: the allocator's coherence-last state, an allocation
 held. -/
-theorem leak_before_dealloc {w : E} {t : TmemState} (hv : G.wv w = .tmem t)
-    (ht : ∃ k ∈ t.sizes, k ≠ 0) (hlast : ∀ w', ¬G.co w w') : G.Leak :=
+theorem leak_before_dealloc {w : E} {ts : List TmemState} (hv : G.wv w = .tmem ts)
+    (ht : ∃ t ∈ ts, ∃ k ∈ t.sizes, k ≠ 0) (hlast : ∀ w', ¬G.co w w') : G.Leak :=
   ⟨w, by simpa [hv, Val.owed] using ht, hlast⟩
 
 end Ends
@@ -252,17 +252,15 @@ instance : Inhabited Loc := ⟨.w⟩
 /-- `%r1`, `%r2`, and the predicate `shfl.sync` writes where its text names none. -/
 abbrev Reg := Fin 3
 
-/-- `shfl.sync.idx.b32 %r2, %r1, 1, 31, m`, on the full membermask: the litmus text's `0x3` names the lanes the launch
-holds, which a partial membermask's refusal (D-WARP, `Front.maskOpd`) does not let the front end decode; the full one
-names the same participants here (`Env.peers`: the launch's lanes 0 and 1). -/
-def shfl : Instr Reg := .shfl .idx 1 2 (.reg 0) (.imm 1) (.imm 31) (.imm full)
+/-- `shfl.sync.idx.b32 %r2, %r1, 1, 31, 0x3`: the membermask names the lanes the launch holds. -/
+def shfl : Instr Reg := .shfl .idx 1 2 (.reg 0) (.imm 1) (.imm 31) (.imm 3)
 
 /-- Thread 0 (lane 0): `mov.u32 %r1, 1`, the shuffle, the end; thread 1 (lane 1): `exit`. One warp, its lanes 0 and 1
 held (`wgLanes`), one CTA of one warp, one cluster of two threads, as `Prog.Launch` asks. -/
 def env (t : Fin 2) : Env Reg Loc :=
   { code := if t = 0 then [(none, .alu .mov 0 [.imm 1]), (none, shfl), (none, .exit)] else [(none, .exit)],
-    tid := t.val, locate := fun _ _ _ => none, wgLanes := 3, ctaSize := 32, cluSize := 2, bar := fun _ => .w,
-    round := fun _ => .w, meet := fun _ => .w }
+    tid := t.val, locate := fun _ _ _ => none, wgLanes := 3, ctaSize := 32, cluSize := 2, leader := fun _ => 0, policy := cachePolicies.contains, bar := fun _ => .w,
+    round := fun _ => .w, meet := fun _ _ => .w }
 
 /-- The instance's word starts with no arrival (`Front.readLitmus`'s initial value of a meeting's word). -/
 def P : Prog (Fin 2) Unit Unit Loc Reg :=
@@ -272,21 +270,22 @@ def P : Prog (Fin 2) Unit Unit Loc Reg :=
 /-- The instance thread 0 meets: its own offer (line 1, the value 1), lane 1 absent. -/
 def ins : Offers := fun q => if q = 0 then some ⟨1, 1⟩ else none
 
+/-- What a lane is told at its meeting: the instance `ins`; its arrival reads no arrival, its wait its own one. -/
+def told : Told := { Told.all with own := fun j => .arrived j, ins }
+
 /-- The run stopped at the shuffle: thread 0's `mov` and shuffle (meeting `ins`; its arrival reads no arrival, its wait
 its own one), thread 1's exit; the arrival reads the word's initial value and is coherence-after it. -/
 def w : Cert.Witness (Fin 2) Loc Reg where
-  steps t := if t = 0 then [⟨.alu .mov 0 [.imm 1], (1 : Nat)⟩, ⟨shfl, (ins, .arrived 0, .arrived 1)⟩]
-    else [⟨.exit, ()⟩]
+  steps t := if t = 0 then [.inl (.all, .all 1), .inl (told, .all)] else [.inl idle]
   rf := [(.init .w, .w, .own 0 1 0 1)]
   co := [(.init .w, .own 0 1 0 1)]
   sc := []
 
-/-- Thread 0's state after the shuffle: faulted at it, its source lane offering nothing (D-SH). -/
-def s1 : TState Reg := { ((env 0).start.set 0 1).adv with fault := true }
-
-/-- **The shuffle faults thread 0**: thread 0 reaches `s1` (`w`'s run), where no step is valid. -/
-theorem stuck : (∃ rs, Run (env 0) (env 0).start rs s1) ∧ ∀ r s', ¬Valid (env 0) s1 r s' :=
-  Witness.stuck_at (P := P) (w := w) (t := 0) (by native_decide) rfl (by native_decide)
+/-- **The shuffle fails**: `w`'s run of thread 0 holds a record that says its line failed, its source lane offering
+nothing (D-SH). -/
+theorem fails : ∃ rs s, Run (env 0) (env 0).start rs s ∧ ∃ r ∈ rs, r.fails = true := by
+  obtain ⟨s, hs, -⟩ := Cert.run_runs (P := P) (w := w) (by native_decide) 0
+  exact ⟨_, s, Cert.run_left rfl hs, by native_decide⟩
 
 /-- **`b3` hangs** (`Prog.Hangs`, `w` checked): with all but thread 0's wait done (the word's initial value, thread 0's
 meeting and arrival, thread 1's exit), the wait's count, 2 participants, fails on the one arrival its word's
@@ -297,7 +296,7 @@ theorem hangs : P.Hangs := Cert.hangs_of (w := w) (done := [.init .w, .own 0 1 0
 end B3
 
 /-- **`b3` is not safe**: it hangs. -/
-theorem b3_not_safe : ¬B3.P.Safe := fun h => h.2.2 B3.hangs
+theorem b3_not_safe : ¬B3.P.Safe := fun h => h.2 B3.hangs
 
 /-! ## A warp barrier whose mate has exited, then a line no step passes (`b1`): it hangs -/
 
@@ -319,8 +318,8 @@ CTA of one warp, one cluster of two threads, as `Prog.Launch` asks. -/
 def env (t : Fin 2) : Env Reg Loc :=
   { code := if t = 0 then [(none, .barWarp (.imm full)), (none, .st .weak (.sp .global) 4 (.imm 0) [.reg 0])]
       else [(none, .exit)],
-    tid := t.val, locate := fun _ _ _ => none, wgLanes := 3, ctaSize := 32, cluSize := 2, bar := fun _ => .w,
-    round := fun _ => .w, meet := fun _ => .w }
+    tid := t.val, locate := fun _ _ _ => none, wgLanes := 3, ctaSize := 32, cluSize := 2, leader := fun _ => 0, policy := cachePolicies.contains, bar := fun _ => .w,
+    round := fun _ => .w, meet := fun _ _ => .w }
 
 /-- The instance's word starts with no arrival (`Front.readLitmus`'s initial value of a meeting's word). -/
 def P : Prog (Fin 2) Unit Unit Loc Reg :=
@@ -330,10 +329,13 @@ def P : Prog (Fin 2) Unit Unit Loc Reg :=
 /-- The instance thread 0 meets: its own offer (line 0, the value 0), lane 1 absent. -/
 def ins : Offers := fun q => if q = 0 then some ⟨0, 0⟩ else none
 
+/-- What a lane is told at its meeting: the instance `ins`; its arrival reads no arrival, its wait its own one. -/
+def told : Told := { Told.all with own := fun j => .arrived j, ins }
+
 /-- The run stopped at the store: thread 0's barrier (meeting `ins`; its arrival reads no arrival, its wait its own
 one), thread 1's exit; the arrival reads the word's initial value and is coherence-after it. -/
 def w : Cert.Witness (Fin 2) Loc Reg where
-  steps t := if t = 0 then [⟨.barWarp (.imm full), (ins, .arrived 0, .arrived 1)⟩] else [⟨.exit, ()⟩]
+  steps t := if t = 0 then [.inl (told, .all)] else [.inl idle]
   rf := [(.init .w, .w, .own 0 0 0 1)]
   co := [(.init .w, .own 0 0 0 1)]
   sc := []
@@ -344,7 +346,7 @@ def s1 : TState Reg := ({ (env 0).start with meets := 1 } : TState Reg).adv
 /-- **The store has no step**: thread 0 reaches it (`w`'s run), and it reads `%r5`, which no line wrote (D82). The run
 stops there for good: whatever follows the wait, the wait is where the thread waits (`Prog.Hangs`). -/
 theorem stuck : (∃ rs, Run (env 0) (env 0).start rs s1) ∧ ∀ r s', ¬Valid (env 0) s1 r s' :=
-  Witness.stuck_at (P := P) (w := w) (t := 0) (by native_decide) rfl (by native_decide)
+  Witness.stuck_at (P := P) (w := w) (t := 0) (by native_decide) rfl rfl (by native_decide)
 
 /-- **`b1` hangs** (`Prog.Hangs`, `w` checked): as `B3.hangs`, at the barrier's wait; the run never completes
 (`stuck`). -/
@@ -354,7 +356,7 @@ theorem hangs : P.Hangs := Cert.hangs_of (w := w) (done := [.init .w, .own 0 0 0
 end B1
 
 /-- **`b1` is not safe**: it hangs, its run never completing (the store has no step, `stuck`). -/
-theorem b1_not_safe : ¬B1.P.Safe := fun h => h.2.2 B1.hangs
+theorem b1_not_safe : ¬B1.P.Safe := fun h => h.2 B1.hangs
 
 /-! ## One path waits forever, the other completes (`e1`): it hangs -/
 
@@ -388,8 +390,8 @@ def env (t : Fin 3) : Env Reg Loc :=
          (none, .alu setp 3 [.reg 2, .imm 1]), (some (3, true), .bra 5), (none, shfl), (none, .exit)]
       else if t = 1 then [(none, .exit)]
       else [(none, .st (.strong .relaxed .gpu) (.sp .global) 4 (.imm 0) [.imm 1]), (none, .exit)],
-    tid := if t = 2 then 32 else t.val, locate, wgLanes := 2 ^ 32 + 3, ctaSize := 64, cluSize := 3,
-    bar := fun _ => .w, round := fun _ => .w, meet := fun _ => .w }
+    tid := if t = 2 then 32 else t.val, locate, wgLanes := 2 ^ 32 + 3, ctaSize := 64, cluSize := 3, leader := fun _ => 0, policy := cachePolicies.contains,
+    bar := fun _ => .w, round := fun _ => .w, meet := fun _ _ => .w }
 
 def init : Loc → Val
   | .x _ => .num 0
@@ -406,26 +408,24 @@ def P : Prog (Fin 3) Unit Unit Loc Reg :=
 /-- The instance thread 0 meets: its own offer (line 4, the value 1), lane 1 absent. -/
 def ins : Offers := fun q => if q = 0 then some ⟨4, 1⟩ else none
 
+/-- What a lane is told at its meeting: the instance `ins`; its arrival reads no arrival, its wait its own one. -/
+def told : Told := { Told.all with own := fun j => .arrived j, ins }
+
 /-- The run reading 0: thread 0's `mov`, load, `setp`, branch not taken and shuffle (meeting `ins`, as `B3.w`), thread
 1's exit, thread 2's store and exit; the load reads `x`'s initial bytes, the arrival the word's; the store is
 coherence-after `x`'s. -/
 def w : Cert.Witness (Fin 3) Loc Reg where
   steps t := if t = 0 then
-      [⟨.alu .mov 0 [.imm 1], (1 : Nat)⟩, ⟨.ld (.strong .relaxed .gpu) (.sp .global) 4 [2] (.imm 0), [(.num 0, 0)]⟩,
-        ⟨.alu setp 3 [.reg 2, .imm 1], setp.apply [0, 1]⟩, ⟨.bra 5, ()⟩, ⟨shfl, (ins, .arrived 0, .arrived 1)⟩]
-    else if t = 1 then [⟨.exit, ()⟩]
-    else [⟨.st (.strong .relaxed .gpu) (.sp .global) 4 (.imm 0) [.imm 1], ()⟩, ⟨.exit, ()⟩]
+      [.inl (.all, .all 1), .inl idle, .inl (.all, .all (setp.apply [0, 1])), .inl idle, .inl (told, .all)]
+    else if t = 1 then [.inl idle] else [.inl idle, .inl idle]
   rf := x4.map (fun l => (.init l, l, .own 0 1 0 0)) ++ [(.init .w, .w, .own 0 4 0 1)]
   co := x4.map (fun l => (.init l, .own 2 0 0 0)) ++ [(.init .w, .own 0 4 0 1)]
   sc := []
 
-/-- Thread 0's state after the shuffle on the path reading 0: faulted at it, as `B3.s1`. -/
-def s1 : TState Reg :=
-  { (((((env 0).start.set 0 1).adv.set 2 0).adv.set 3 (setp.apply [0, 1])).adv).adv with fault := true }
-
-/-- **The shuffle faults thread 0** on the path reading 0: thread 0 reaches `s1` (`w`'s run), where no step is valid. -/
-theorem stuck : (∃ rs, Run (env 0) (env 0).start rs s1) ∧ ∀ r s', ¬Valid (env 0) s1 r s' :=
-  Witness.stuck_at (P := P) (w := w) (t := 0) (by native_decide) rfl (by native_decide)
+/-- **The shuffle fails** on the path reading 0, as `B3.fails`. -/
+theorem fails : ∃ rs s, Run (env 0) (env 0).start rs s ∧ ∃ r ∈ rs, r.fails = true := by
+  obtain ⟨s, hs, -⟩ := Cert.run_runs (P := P) (w := w) (by native_decide) 0
+  exact ⟨_, s, Cert.run_left rfl hs, by native_decide⟩
 
 /-- **`e1` hangs** (`Prog.Hangs`, `w` checked): with all but thread 0's wait done (thread 0 read `x`'s initial 0 before
 thread 2's store), the wait fails as `B3.hangs`'s; threads 1 and 2 have exited. The path that reads 1 completes
@@ -438,10 +438,8 @@ theorem hangs : P.Hangs := Cert.hangs_of (w := w)
 2's store and exit; the load reads `x`'s bytes from the store, which is coherence-after `x`'s initial bytes. -/
 def w1 : Cert.Witness (Fin 3) Loc Reg where
   steps t := if t = 0 then
-      [⟨.alu .mov 0 [.imm 1], (1 : Nat)⟩, ⟨.ld (.strong .relaxed .gpu) (.sp .global) 4 [2] (.imm 0), [(.num 1, 1)]⟩,
-        ⟨.alu setp 3 [.reg 2, .imm 1], setp.apply [1, 1]⟩, ⟨.bra 5, ()⟩, ⟨.exit, ()⟩]
-    else if t = 1 then [⟨.exit, ()⟩]
-    else [⟨.st (.strong .relaxed .gpu) (.sp .global) 4 (.imm 0) [.imm 1], ()⟩, ⟨.exit, ()⟩]
+      [.inl (.all, .all 1), .inl (.all (.num 1), .all), .inl (.all, .all (setp.apply [1, 1])), .inl idle, .inl idle]
+    else if t = 1 then [.inl idle] else [.inl idle, .inl idle]
   rf := x4.map fun l => (.own 2 0 0 0, l, .own 0 1 0 0)
   co := x4.map fun l => (.init l, .own 2 0 0 0)
   sc := []
@@ -451,12 +449,12 @@ def w1 : Cert.Witness (Fin 3) Loc Reg where
 theorem completes : ∃ runs, P.Runs runs ∧ P.Complete runs ∧
     ∃ (E : Type) (G : Exec (ids (Fin 3) Unit Unit Loc) E), P.Executes runs G ∧ G.Admitted := by
   obtain ⟨runs, hr, hc, E, G, hx, ha, -⟩ := Cert.admits (P := P) w1 [] [] (by native_decide)
-  exact ⟨runs, hr, hc, E, G, hx, ha⟩
+  exact ⟨runs, ⟨hc.valid, hr.2⟩, hc, E, G, hx, ha⟩
 
 end E1
 
 /-- **`e1` is not safe**: it hangs on the path that reads 0, though the other path completes. -/
-theorem e1_not_safe : ¬E1.P.Safe := fun h => h.2.2 E1.hangs
+theorem e1_not_safe : ¬E1.P.Safe := fun h => h.2 E1.hangs
 
 /-! ## A race beside a thread looping forever (`a1`): not safe by the race -/
 
@@ -478,8 +476,8 @@ def env (t : Fin 3) : Env Unit Loc :=
   { code := if t = 0 then [(none, .st .weak (.sp .global) 4 (.imm 0) [.imm 1]), (none, .exit)]
       else if t = 1 then [(none, .bra 0)]
       else [(none, .st .weak (.sp .global) 4 (.imm 0) [.imm 2]), (none, .exit)],
-    tid := if t = 2 then 32 else t.val, locate, wgLanes := 2 ^ 32 + 3, ctaSize := 64, cluSize := 3,
-    bar := fun _ => .z 0, round := fun _ => .z 0, meet := fun _ => .z 0 }
+    tid := if t = 2 then 32 else t.val, locate, wgLanes := 2 ^ 32 + 3, ctaSize := 64, cluSize := 3, leader := fun _ => 0, policy := cachePolicies.contains,
+    bar := fun _ => .z 0, round := fun _ => .z 0, meet := fun _ _ => .z 0 }
 
 /-- `z` starts at 0 (`decl .global .u32 z;`). -/
 def P : Prog (Fin 3) Unit Unit Loc Unit :=
@@ -489,8 +487,7 @@ def P : Prog (Fin 3) Unit Unit Loc Unit :=
 /-- The runs stopped after the stores: threads 0 and 2 have stored, thread 1 has not branched yet; nothing reads, and
 the stores are coherence-after `z`'s initial bytes, thread 2's after thread 0's. -/
 def w : Cert.Witness (Fin 3) Loc Unit where
-  steps t := if t = 0 then [⟨.st .weak (.sp .global) 4 (.imm 0) [.imm 1], ()⟩]
-    else if t = 1 then [] else [⟨.st .weak (.sp .global) 4 (.imm 0) [.imm 2], ()⟩]
+  steps t := if t = 0 then [.inl idle] else if t = 1 then [] else [.inl idle]
   rf := []
   co := z4.flatMap (fun l => [(.init l, .own 0 0 0 0), (.init l, .own 2 0 0 0)]) ++ [(.own 0 0 0 0, .own 2 0 0 0)]
   sc := []
@@ -500,8 +497,8 @@ different warps, are unordered by causality (`Exec.Race`, decided over the audit
 theorem race : ∃ runs, P.Runs runs ∧ ∃ (E : Type) (G : Exec (ids (Fin 3) Unit Unit Loc) E), P.Executes runs G ∧
     G.Admitted ∧ G.Race := by
   have hb : w.base P = true := by native_decide
-  obtain ⟨-, hr, hx⟩ := Cert.Witness.base_of hb
-  exact ⟨_, hr, _, _, hx, (w.ext hb).admitted (Cert.admitted_of _ (by native_decide)),
+  obtain ⟨hran, hr, hx⟩ := Cert.Witness.base_of hb
+  exact ⟨_, ⟨fun t => (Cert.run_runs hran t).imp fun _ h => Cert.run_left (by fin_cases t <;> rfl) h.1, hr.2⟩, _, _, hx, (w.ext hb).admitted (Cert.admitted_of _ (by native_decide)),
     (w.ext hb).race (Cert.race_of _ (by native_decide))⟩
 
 end A1
@@ -509,9 +506,9 @@ end A1
 /-- **`a1` is not safe**, by its race: the runs stopped after the two stores, thread 1 not yet started on its endless
 branch, have an admitted execution in which something went wrong (`Exec.Wrong`, a race). The bound (`loop_unbounded`)
 is not needed. -/
-theorem a1_not_safe : ¬A1.P.Safe := fun ⟨_, ⟨_, h⟩, _⟩ =>
+theorem a1_not_safe : ¬A1.P.Safe := fun ⟨⟨_, h⟩, _⟩ =>
   have ⟨_, hr, _, _, hx, ha, hrace⟩ := A1.race
-  (h _ hr _ _ hx ha).2.1 (.inl hrace)
+  (h _ hr.issued _ _ hx ha).2.1 (.inl hrace)
 
 /-! ## A peer CTA's shared memory written and handed off: safe -/
 
@@ -563,8 +560,8 @@ def code1 : List (Instr Reg) :=
 warp, the cluster two threads, each warpgroup thread 0 (`wgLanes`), as `Prog.Launch` asks (`launch`). -/
 def env (t : Fin 2) : Env Reg Loc :=
   { code := (if t = 0 then code0 else code1).map (none, ·), tid := 0, locate := locate t,
-    mapa := fun a r => if r = 0 then some a else none, ctaSize := 32, cluSize := 2, wgLanes := 1,
-    bar := fun _ => default, round := fun _ => default, meet := fun _ => default }
+    mapa := fun a r => if r = 0 then some a else none, ctaSize := 32, cluSize := 2, leader := fun _ => 0, policy := cachePolicies.contains, wgLanes := 1,
+    bar := fun _ => default, round := fun _ => default, meet := fun _ _ => default }
 
 def init : Loc → Val
   | .s _ => .leftover
@@ -617,14 +614,14 @@ theorem valid_spin {t : Fin 2} {s s' : TState Reg} {r : StepOut Loc} {sp : Win} 
     ∃ u w x, r = ⟨[[.acc ⟨l, .read (.strong .acquire .cluster) (.test test) u⟩],
       [.acc ⟨l, .read (.strong .acquire .cluster) (.wait test) w⟩]], []⟩ ∧
       s' = ((s.set 0 x).set 1 (AluOp.apply (.setp .ne 32 false) [x, 1])).adv := by
-  obtain ⟨⟨u, w, x, m⟩, h⟩ := valid_line hc h
+  obtain ⟨told, pick, h⟩ := valid_line hc h
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
   obtain ⟨v, hv, l', hl', h⟩ := h
   rw [← TState.num_of_val hv] at hl'
   obtain rfl := Decided.bytes_of hl' hl
   have imm : (Src.imm 1 : Src Reg).reg? ≠ some 0 := by decide
   simp [Cond.loop_cmp, iter_cmp, imm, TState.val, Option.bind_eq_some_iff] at h
-  exact ⟨u, w, x, h.2.1.symm, h.2.2.symm⟩
+  exact ⟨_, _, _, h.2.1.symm, h.2.2.symm⟩
 
 /-- **Rank 0's runs, stopped anywhere**: a prefix of a complete one, complete where it ended, and a step from where it
 stopped unless it ended. -/
@@ -634,7 +631,7 @@ theorem thread0 {rs : List (StepOut Loc)} {s : TState Reg} (g : Run (env 0) (env
   rcases rs with _ | ⟨r1, rs⟩
   · obtain rfl : s = _ := g
     exact ⟨.num 0, .num 0, List.nil_prefix, fun hx => absurd hx (by simp [Exited, env, code0, Env.start]),
-      fun _ => ⟨_, _, valid_of_step (g := none) (i := code0[0]) () rfl rfl⟩⟩
+      fun _ => ⟨_, _, valid_of_step (g := none) (i := code0[0]) .all .all rfl rfl⟩⟩
   obtain ⟨s1, h1, g1⟩ := g
   obtain ⟨l, rfl, hl, rfl⟩ := valid_st (by rfl) h1
   obtain rfl := Decided.bytes_of hl (bytes_sh _)
@@ -642,7 +639,7 @@ theorem thread0 {rs : List (StepOut Loc)} {s : TState Reg} (g : Run (env 0) (env
   · obtain rfl : s = _ := g1
     exact ⟨.num 0, .num 0, ⟨(recs0 (.num 0) (.num 0)).drop 1, rfl⟩,
       fun hx => absurd hx (by simp [Exited, env, code0, Env.start, TState.adv]),
-      fun _ => ⟨_, _, valid_of_step (g := none) (i := code0[1]) () rfl rfl⟩⟩
+      fun _ => ⟨_, _, valid_of_step (g := none) (i := code0[1]) .all .all rfl rfl⟩⟩
   obtain ⟨s2, h2, g2⟩ := g1
   obtain ⟨l, rfl, hl, rfl⟩ := valid_st (by rfl) h2
   obtain rfl := Decided.bytes_of hl (bytes_g 0)
@@ -650,25 +647,26 @@ theorem thread0 {rs : List (StepOut Loc)} {s : TState Reg} (g : Run (env 0) (env
   · obtain rfl : s = _ := g2
     exact ⟨.num 0, .num 0, ⟨(recs0 (.num 0) (.num 0)).drop 2, rfl⟩,
       fun hx => absurd hx (by simp [Exited, env, code0, Env.start, TState.adv]),
-      fun _ => ⟨_, _, valid_of_step (g := none) (i := code0[2]) (.num 1, .num 1, 1, 0) rfl rfl⟩⟩
+      fun _ => ⟨_, _, valid_of_step (g := none) (i := code0[2]) (.all (.num 1)) .all rfl rfl⟩⟩
   obtain ⟨s3, h3, g3⟩ := g2
   obtain ⟨u, w, x, rfl, rfl⟩ := valid_spin (by rfl) (bytes_sh _) h3
   rcases rs with _ | ⟨r4, rs⟩
   · obtain rfl : s = _ := g3
     exact ⟨u, w, ⟨(recs0 u w).drop 3, rfl⟩,
       fun hx => absurd hx (by simp [Exited, env, code0, Env.start, TState.adv, TState.set]),
-      fun _ => ⟨_, _, valid_of_step (g := none) (i := code0[3]) () rfl rfl⟩⟩
+      fun _ => ⟨_, _, valid_of_step (g := none) (i := code0[3]) .all .all rfl rfl⟩⟩
   obtain ⟨s4', h4, g4'⟩ := g3
   obtain ⟨rfl, rfl⟩ := valid_exit (by rfl) h4
   obtain ⟨rfl, rfl⟩ := run_exited g4' (by rfl)
   exact ⟨u, w, List.prefix_refl _, fun _ => rfl, fun hx => absurd (by rfl) hx⟩
 
 /-- The remote store's step, from any state at its line with `%r3` holding `mapa`'s address. -/
-theorem valid_sty (s : TState Reg) (hpc : s.pc = 2) (hr : s.regs 2 = some 0) (hf : s.fault = false) :
+theorem valid_sty (s : TState Reg) (hpc : s.pc = 2) (hr : s.regs 2 = some 0) :
     Valid (env 1) s ⟨[[sty]], []⟩ s.adv := by
-  refine valid_of_step (g := none) (i := .st (.strong .relaxed .cluster) .cluster 4 (.reg 2) [.imm 1]) () (by rw [hpc]; rfl) ?_
+  refine valid_of_step (g := none) (i := .st (.strong .relaxed .cluster) .cluster 4 (.reg 2) [.imm 1]) .all .all
+    (by rw [hpc]; rfl) ?_
   have hE : (env 1).elems .cluster 4 1 0 = some [s4] := by rw [Env.elems_one]; rfl
-  rw [step_unguarded hf]
+  rw [step_unguarded]
   simp [Instr.step, TState.val, hr, hE, sty, s4]
 
 /-- **Rank 1's runs, stopped anywhere**, likewise. -/
@@ -678,23 +676,23 @@ theorem thread1 {rs : List (StepOut Loc)} {s : TState Reg} (g : Run (env 1) (env
   rcases rs with _ | ⟨r1, rs⟩
   · obtain rfl : s = _ := g
     exact ⟨.num 0, .num 0, List.nil_prefix, fun hx => absurd hx (by simp [Exited, env, code1, Env.start]),
-      fun _ => ⟨_, _, valid_of_step (g := none) (i := code1[0]) (.num 1, .num 1, 1, 0) rfl rfl⟩⟩
+      fun _ => ⟨_, _, valid_of_step (g := none) (i := code1[0]) (.all (.num 1)) .all rfl rfl⟩⟩
   obtain ⟨s1, h1, g1⟩ := g
   obtain ⟨u, w, x, rfl, rfl⟩ := valid_spin (by rfl) (bytes_g 1) h1
   rcases rs with _ | ⟨r2, rs⟩
   · obtain rfl : s = _ := g1
     exact ⟨u, w, ⟨(recs1 u w).drop 1, rfl⟩,
       fun hx => absurd hx (by simp [Exited, env, code1, Env.start, TState.adv, TState.set]),
-      fun _ => ⟨_, _, valid_of_step (g := none) (i := code1[1]) () rfl rfl⟩⟩
+      fun _ => ⟨_, _, valid_of_step (g := none) (i := code1[1]) .all .all rfl rfl⟩⟩
   obtain ⟨s2, h2, g2⟩ := g1
-  obtain ⟨c, h2⟩ := valid_line (by rfl) h2
+  obtain ⟨_, _, h2⟩ := valid_line (by rfl) h2
   simp [Instr.step, TState.num, TState.val, env] at h2
   obtain ⟨rfl, rfl⟩ := h2
   rcases rs with _ | ⟨r3, rs⟩
   · obtain rfl : s = _ := g2
     exact ⟨u, w, ⟨(recs1 u w).drop 2, rfl⟩,
       fun hx => absurd hx (by simp [Exited, env, code1, Env.start, TState.adv, TState.set]),
-      fun _ => ⟨_, _, valid_sty _ rfl rfl rfl⟩⟩
+      fun _ => ⟨_, _, valid_sty _ rfl rfl⟩⟩
   obtain ⟨s3, h3, g3⟩ := g2
   obtain ⟨l, rfl, hl, rfl⟩ := valid_st (by rfl) h3
   obtain rfl := Decided.bytes_of hl (rfl : (env 1).bytes .cluster 4 4 0 = some s4)
@@ -702,7 +700,7 @@ theorem thread1 {rs : List (StepOut Loc)} {s : TState Reg} (g : Run (env 1) (env
   · obtain rfl : s = _ := g3
     exact ⟨u, w, ⟨(recs1 u w).drop 3, rfl⟩,
       fun hx => absurd hx (by simp [Exited, env, code1, Env.start, TState.adv, TState.set]),
-      fun _ => ⟨_, _, valid_of_step (g := none) (i := code1[3]) () rfl rfl⟩⟩
+      fun _ => ⟨_, _, valid_of_step (g := none) (i := code1[3]) .all .all rfl rfl⟩⟩
   obtain ⟨s4', h4, g4'⟩ := g3
   obtain ⟨rfl, rfl⟩ := valid_exit (by rfl) h4
   obtain ⟨rfl, rfl⟩ := run_exited g4' (by rfl)
@@ -716,12 +714,16 @@ theorem thread {t : Fin 2} {rs : List (StepOut Loc)} {s : TState Reg} (g : Run (
   · exact thread0 g
   · exact thread1 g
 
-/-- **Nothing is undefined**: a run stopped anywhere has a step unless it ended. -/
+/-- **Nothing is undefined**: a run stopped anywhere has a step unless it ended, and no record of it says that a line
+failed. -/
 theorem defined : ¬P.Undefined := by
-  rintro ⟨runs, ⟨t, s, g, hx, hn⟩, -⟩
-  obtain ⟨u, w, -, -, h⟩ := thread g
-  obtain ⟨r, s', hv⟩ := h hx
-  exact hn r s' hv
+  intro bad
+  obtain ⟨runs, ⟨t, s, g, ⟨hx, hn⟩ | ⟨r, hr, hf⟩⟩, -⟩ := bad.first <;> obtain ⟨u, w, hp, -, h⟩ := thread g
+  · obtain ⟨r, s', hv⟩ := h hx
+    exact hn r s' hv
+  · have : ∀ r ∈ (if t = 0 then recs0 u w else recs1 u w), r.fails = false := by
+      split <;> simp [recs0, recs1, StepOut.fails, st0, rel, ld0, wt0, ld1, wt1, sty]
+    simp [this r (hp.subset hr)] at hf
 
 /-! ### The events of an execution of the runs -/
 
@@ -865,8 +867,9 @@ theorem byte0 (ha : K.Admitted) {b W : E'} {t : Fin 2} {r : Fin 2 × Nat} {k : N
 cluster is the program's one). -/
 theorem ms_of {a b : E'} {t t' : Fin 2} {r r' : Fin 2 × Nat} {k k' : Nat} {fp : List Loc}
     {x y : Op Empty .thread} (ea : K.ev a = .own t r k (.acc ⟨fp, x⟩)) (eb : K.ev b = .own t' r' k' (.acc ⟨fp, y⟩))
-    (h : t = t' ∨ (x.scope? = some .cluster ∧ y.scope? = some .cluster)) : K.MorallyStrong a b := by
-  refine ⟨?_, by simp [Exec.proxy, ea, eb], fun _ _ => ⟨fun l => by simp [Exec.In, Exec.fp, ea, eb, Ev.fp], by simp⟩⟩
+    (h : t = t' ∨ (x.scope? = some .cluster ∧ y.scope? = some .cluster))
+    (nx : ∀ v, x ≠ .nc v := by simp) (ny : ∀ v, y ≠ .nc v := by simp) : K.MorallyStrong a b := by
+  refine ⟨?_, by rw [proxy_own ea (by simpa using nx), proxy_own eb (by simpa using ny)], fun _ _ => ⟨fun l => by simp [Exec.In, Exec.fp, ea, eb, Ev.fp], by simp⟩⟩
   rcases h with rfl | ⟨hx, hy⟩
   · exact .inl ⟨_, _, _, _, _, _, _, ea, eb⟩
   · refine .inr ⟨?_, ?_⟩ <;>
@@ -878,37 +881,43 @@ theorem base_hand (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 <
     (ea : K.ev a = .own 0 (0, 0) 0 st0) (eb : K.ev b = .own 1 (1, 0) 1 (wt1 w1))
     (ey : K.ev y = .own 1 (1, 2) 0 sty) : K.BasePath a y := by
   obtain ⟨W, hW⟩ := ha.wf.rf_total b (.g 0) (by simp [Exec.Reads, Exec.acc?, eb, wt1, Op.reads]) (by simp [Exec.In, Exec.fp, eb, wt1, Ev.fp, g4])
-  obtain ⟨hWw, -, hWl, -⟩ := ha.wf.rf_wf W _ b hW
-  have eW : K.ev W = .own 0 (0, 1) 0 rel := by
+  have src {v l} (hv : K.rf v l b) : K.IsInit v ∨ K.ev v = .own 0 (0, 1) 0 rel := by
+    obtain ⟨hw, -, hl, hb⟩ := ha.wf.rf_wf v l b hv
+    rcases hs v with ⟨_, h⟩ | h | h | h | h | h | h | h | h | h
+    · exact .inl ⟨_, _, h⟩
+    · simp only [Exec.In, Exec.fp, eb, wt1, Ev.fp, g4, List.mem_cons, List.not_mem_nil, or_false] at hb
+      rcases hb with rfl | rfl | rfl | rfl <;> simp [Exec.In, Exec.fp, h, st0, Ev.fp, s4] at hl
+    · exact .inr h
+    · simp [Exec.Writes, Exec.acc?, h, ld0, Op.writes] at hw
+    · simp [Exec.Writes, Exec.acc?, h, wt0, Op.writes] at hw
+    · simp [Exec.Writes, Exec.acc?, h] at hw
+    · simp [Exec.Writes, Exec.acc?, h, ld1, Op.writes] at hw
+    · simp [Exec.Writes, Exec.acc?, h, wt1, Op.writes] at hw
+    · simp only [Exec.In, Exec.fp, eb, wt1, Ev.fp, g4, List.mem_cons, List.not_mem_nil, or_false] at hb
+      rcases hb with rfl | rfl | rfl | rfl <;> simp [Exec.In, Exec.fp, h, sty, Ev.fp, s4] at hl
+    · simp [Exec.Writes, Exec.acc?, h] at hw
+  have eW : K.ev W = .own 0 (0, 1) 0 rel := (src hW).resolve_left fun hi => by
     rcases hs W with ⟨l, h⟩ | h | h | h | h | h | h | h | h | h
-    · have hl : Loc.g 0 = l := by simpa [Exec.In, Exec.fp, h] using hWl
-      subst l
+    · obtain rfl : Loc.g 0 = l := by simpa [Exec.In, Exec.fp, h] using (ha.wf.rf_wf W _ b hW).2.2.1
       have := byte0 hs ha eb hW (by simp [Exec.fp, h]) (x := 0) (by simp [Exec.wv, h, Peer.init, Val.part, bits])
       exact absurd this (by decide)
-    · simp [Exec.In, Exec.fp, h, st0, Ev.fp, s4] at hWl
-    · exact h
-    · simp [Exec.Writes, Exec.acc?, h, ld0, Op.writes] at hWw
-    · simp [Exec.Writes, Exec.acc?, h, wt0, Op.writes] at hWw
-    · simp [Exec.Writes, Exec.acc?, h] at hWw
-    · simp [Exec.Writes, Exec.acc?, h, ld1, Op.writes] at hWw
-    · simp [Exec.Writes, Exec.acc?, h, wt1, Op.writes] at hWw
-    · simp [Exec.In, Exec.fp, h, sty, Ev.fp, s4] at hWl
-    · simp [Exec.Writes, Exec.acc?, h] at hWw
+    all_goals exact not_init_own h hi
   have hms : K.MorallyStrong W b := ms_of hs eW eb (.inr ⟨rfl, rfl⟩)
-  have hsync : K.Sync W b := Sync.of_obs (.inr ⟨.single ⟨⟨_, hW⟩, .inl hms⟩, hms⟩)
+  have whole : K.ReadsFrom W b := ha.readsFrom hW hms.atomic fun _ _ hv => (src hv).imp_right fun h => .inl (ms_of hs h eb (.inr ⟨rfl, rfl⟩)).atomic
+  have hsync : K.Sync W b := Sync.of_obs (.inr ⟨.single ⟨whole, .inl hms⟩, hms⟩)
     (by simp [Exec.rel, Exec.acc?, eW, Peer.rel, Op.rel])
     (heads_own eb rfl fun _ => rfl)
     (by simp [Exec.acq, Exec.acc?, eb, wt1, Op.acq]) hms (fun h => by rw [h, eb] at eW; cases eW)
   exact (CausalPo.base (CausalPo.ordinary (Prog.po_own hro ea eW (.inl (by decide))) (by simp [Exec.tcgen05, ea, st0])
-    (by simp [Exec.tcgen05, eW, Peer.rel]))).trans ((Sync.base hsync (LemSync.not_restrictedFence_of_writes hWw) (not_restrictedFence_acc eb)).trans
+    (by simp [Exec.tcgen05, eW, Peer.rel]))).trans ((Sync.base hsync (LemSync.not_restrictedFence_of_writes (ha.wf.rf_wf W _ b hW).1) (not_restrictedFence_acc eb)).trans
     (CausalPo.base (CausalPo.ordinary (Prog.po_own hro eb ey (.inl (by decide))) (by simp [Exec.tcgen05, eb, wt1])
     (by simp [Exec.tcgen05, ey, sty]))))
 
 theorem cause_hand (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {a b y : E'}
     (ea : K.ev a = .own 0 (0, 0) 0 st0) (eb : K.ev b = .own 1 (1, 0) 1 (wt1 w1))
     (ey : K.ev y = .own 1 (1, 2) 0 sty) : K.Cause a y :=
-  ha.base_cause (base_hand hs ha hro ea eb ey) (by simp [Exec.proxy, ea])
-    (by simp [Exec.proxy, ey])
+  ha.base_cause (base_hand hs ha hro ea eb ey) (proxy_own ea (by simp [st0]))
+    (proxy_own ey (by simp [sty]))
 
 theorem fp_disj {a b : E'} {l : Loc} {t t' : Fin 2} {r r' : Fin 2 × Nat} {k k' : Nat} {x y : Op Empty .thread}
     (ea : K.ev a = .own t r k (.acc ⟨s4, x⟩)) (eb : K.ev b = .own t' r' k' (.acc ⟨g4, y⟩)) (hla : K.In a l)
@@ -939,43 +948,44 @@ theorem ordered_pair (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.
     (hwt : ∀ y, K.ev y = .own 1 (1, 2) 0 sty → ∃ b, K.ev b = .own 1 (1, 0) 1 (wt1 w1)) {a b : E'} {l : Loc}
     (ma : K.IsMemOp a) (mb : K.IsMemOp b) (ia : ¬K.IsInit a) (ib : ¬K.IsInit b) (hla : K.In a l) (hlb : K.In b l) :
     K.AtomicWith a b ∨ K.Cause a b ∨ K.Cause b a := by
+  have no : ∀ {x : Op Empty .thread}, x.scope? = some .cluster → ∀ v, x ≠ .nc v := by rintro _ h v rfl; cases h
   by_cases ha0 : K.ev a = .own 0 (0, 0) 0 st0 <;> by_cases hb0 : K.ev b = .own 0 (0, 0) 0 st0
   · exact .inl (.inl (ms_of hs ha0 hb0 (.inl rfl)))
-  · obtain ⟨t, r, k, fp, x, eb, -, hfp⟩ := strong_acc hs mb ib hb0
+  · obtain ⟨t, r, k, fp, x, eb, hx, hfp⟩ := strong_acc hs mb ib hb0
     rcases hfp with rfl | ⟨rfl, rfl | eb'⟩
     · exact (fp_disj hs ha0 eb hla hlb).elim
-    · exact .inl (.inl (ms_of hs ha0 eb (.inl rfl)))
+    · exact .inl (.inl (ms_of hs ha0 eb (.inl rfl) (ny := no hx)))
     · obtain ⟨c, ec⟩ := hwt b eb'
       exact .inr (.inl (cause_hand hs ha hro ha0 ec eb'))
-  · obtain ⟨t, r, k, fp, x, ea, -, hfp⟩ := strong_acc hs ma ia ha0
+  · obtain ⟨t, r, k, fp, x, ea, hx, hfp⟩ := strong_acc hs ma ia ha0
     rcases hfp with rfl | ⟨rfl, rfl | ea'⟩
     · exact (fp_disj hs hb0 ea hlb hla).elim
-    · exact .inl (.inl (ms_of hs ea hb0 (.inl rfl)))
+    · exact .inl (.inl (ms_of hs ea hb0 (.inl rfl) (no hx)))
     · obtain ⟨c, ec⟩ := hwt a ea'
       exact .inr (.inr (cause_hand hs ha hro hb0 ec ea'))
   · obtain ⟨t, r, k, fp, x, ea, hxa, hfa⟩ := strong_acc hs ma ia ha0
     obtain ⟨t', r', k', fp', y, eb, hyb, hfb⟩ := strong_acc hs mb ib hb0
     rcases hfa with rfl | ⟨rfl, -⟩ <;> rcases hfb with rfl | ⟨rfl, -⟩
-    · exact .inl (.inl (ms_of hs ea eb (.inr ⟨hxa, hyb⟩)))
+    · exact .inl (.inl (ms_of hs ea eb (.inr ⟨hxa, hyb⟩) (no hxa) (no hyb)))
     · exact (fp_disj hs eb ea hlb hla).elim
     · exact (fp_disj hs ea eb hla hlb).elim
-    · exact .inl (.inl (ms_of hs ea eb (.inr ⟨hxa, hyb⟩)))
+    · exact .inl (.inl (ms_of hs ea eb (.inr ⟨hxa, hyb⟩) (no hxa) (no hyb)))
 
 /-- The plain store precedes `s`'s loads causally (program order). -/
 theorem cause_st0 (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {a i : E'} {k : Nat}
-    {x : Op Empty .thread} (ea : K.ev a = .own 0 (0, 0) 0 st0) (ei : K.ev i = .own 0 (0, 2) k (.acc ⟨s4, x⟩)) :
-    K.Cause a i :=
-  ha.po_acc_cause (Prog.po_own hro ea ei (.inl (by decide))) ea ei (by simp [Exec.proxy, ea])
-    (by simp [Exec.proxy, ei])
+    {x : Op Empty .thread} (ea : K.ev a = .own 0 (0, 0) 0 st0) (ei : K.ev i = .own 0 (0, 2) k (.acc ⟨s4, x⟩))
+    (nx : ∀ v, x ≠ .nc v := by simp) : K.Cause a i :=
+  ha.po_acc_cause (Prog.po_own hro ea ei (.inl (by decide))) ea ei (proxy_own ea (by simp [st0]))
+    (proxy_own ei (by simpa using nx))
 
 /-- So none of them reads an initial byte of `s` (`Admitted.no_read_init`). -/
 theorem not_init_src (ha : K.Admitted) (hro : K.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2) {a i w : E'} {k : Nat}
     {x : Op Empty .thread} {j : Fin 4} (ea : K.ev a = .own 0 (0, 0) 0 st0)
     (ei : K.ev i = .own 0 (0, 2) k (.acc ⟨s4, x⟩)) (hx : ∀ v, x ≠ .nc v) (hrf : K.rf w (.s j) i)
     (hw : K.IsInit w) : False :=
-  ha.no_read_init hrf (Exec.not_nc_acc ei hx) hw (by simp [Exec.Writes, Exec.acc?, ea, st0, Op.writes])
+  ha.no_read_init hrf hw (by simp [Exec.Writes, Exec.acc?, ea, st0, Op.writes])
     (by fin_cases j <;> simp [Exec.In, Exec.fp, ea, st0, Ev.fp, s4]) (Exec.not_init_own ea)
-    (by rintro rfl; rw [ei] at ea; simp [st0] at ea) (cause_st0 hs ha hro ea ei)
+    (by rintro rfl; rw [ei] at ea; simp [st0] at ea) (cause_st0 hs ha hro ea ei hx)
 
 end Shape
 
@@ -1026,7 +1036,7 @@ theorem no_race (hwt : ∀ y, K.ev y = .own 1 (1, 2) 0 sty → ∃ b, K.ev b = .
 read before (`Admitted.no_read_init`). -/
 theorem no_leftover (hst : ∀ i, (K.ev i = .own 0 (0, 2) 0 (ld0 u0) ∨ K.ev i = .own 0 (0, 2) 1 (wt0 w0)) →
     ∃ a, K.ev a = .own 0 (0, 0) 0 st0) (i : E') : ¬K.ReadsLeftover i := by
-  rintro ⟨-, w, l, hrf, hv⟩
+  rintro ⟨-, w, l, hrf, hv, -⟩
   obtain ⟨-, hr, hwl, hil⟩ := ha.wf.rf_wf w l i hrf
   have hi := hr.not_init
   rcases hs w with ⟨l', ew⟩ | ew | ew | ew | ew | ew | ew | ew | ew | ew
@@ -1071,11 +1081,6 @@ theorem no_window : ¬K.UnwaitedPhase := by
   rcases hs a with ⟨l, h⟩ | h | h | h | h | h | h | h | h | h <;>
     simp [Exec.mbUpdate, Exec.upd?, Exec.acc?, h, st0, Peer.rel, ld0, wt0, ld1, wt1, sty] at hu
 
-theorem no_nc : ¬K.NcWritten := by
-  rintro ⟨i, -, ⟨t, r, k, fp, v, h⟩, -⟩
-  rcases hs i with ⟨l, h'⟩ | h' | h' | h' | h' | h' | h' | h' | h' | h' <;> rw [h'] at h <;>
-    simp [st0, Peer.rel, ld0, wt0, ld1, wt1, sty] at h
-
 theorem no_retry_cancel : ¬K.RetryCancel := by
   rintro ⟨i₁, w, -, -, -, hu, -⟩
   rcases hs w with ⟨l, h'⟩ | h' | h' | h' | h' | h' | h' | h' | h' | h' <;> simp [Exec.issueOf, h'] at hu
@@ -1084,13 +1089,13 @@ theorem not_wrong (hsp : K.space = P.space)
     (hwt : ∀ y, K.ev y = .own 1 (1, 2) 0 sty → ∃ b, K.ev b = .own 1 (1, 0) 1 (wt1 w1))
     (hst : ∀ i, (K.ev i = .own 0 (0, 2) 0 (ld0 u0) ∨ K.ev i = .own 0 (0, 2) 1 (wt0 w0)) →
       ∃ a, K.ev a = .own 0 (0, 0) 0 st0) : ¬K.Wrong := by
-  rintro (h | ⟨i, h⟩ | h | h | h | h)
+  rintro (h | ⟨i, h⟩ | h | h | h | ⟨i, _, _, _, h⟩)
   · exact no_race hs ha hro hwt h
   · exact no_leftover hs ha hro hst i h
   · exact no_window hs ha hro h
   · exact not_invalid hs ha hro hsp h
-  · exact no_nc hs ha hro h
   · exact no_retry_cancel hs ha hro h
+  · rcases hs i with ⟨_, h'⟩ | h' | h' | h' | h' | h' | h' | h' | h' | h' <;> cases h.symm.trans h'
 
 end Wrong
 
@@ -1235,16 +1240,18 @@ thread 1's events are all done and it has exited, its remote store done; then th
 and the remote store is `s`'s coherence-last write (the plain store reaches it, `cause_hand`): it answers on 1. -/
 theorem no_hang : ¬P.Hangs := by
   classical
-  rintro ⟨runs, -, E, G, D, _, ⟨name, hinj, hcov, hn, hro, -, -, hsp, -⟩, hh, hth⟩
+  rintro ⟨runs, -, E, G, D, _, ⟨name, hinj, hcov, hn, hro, -, -, hsp, -⟩, hh, -, hth⟩
   replace hh := hh.whole
   obtain ⟨s0, g0, hx0⟩ := hth 0
   obtain ⟨s1, g1, hx1⟩ := hth 1
-  replace hx0 := fun h => Prog.exited_of_answer (P := P) (fun _ => rfl) (hx0 h)
-  replace hx1 := fun h => Prog.exited_of_answer (P := P) (fun _ => rfl) (hx1 h)
-  obtain ⟨u0, w0, h0, hex0, -⟩ := thread0 g0
-  obtain ⟨u1, w1, h1, hex1, -⟩ := thread1 g1
+  obtain ⟨u0, w0, h0, hex0, go0⟩ := thread0 g0
+  obtain ⟨u1, w1, h1, hex1, go1⟩ := thread1 g1
+  replace hx0 := fun h => by_contra fun e => (hx0 h).elim (fun no => (go0 e).elim fun _ ⟨_, hv⟩ => no _ _ hv)
+    fun ⟨_, _, _, _, _, _, ha⟩ => nomatch ha
+  replace hx1 := fun h => by_contra fun e => (hx1 h).elim (fun no => (go1 e).elim fun _ ⟨_, hv⟩ => no _ _ hv)
+    fun ⟨_, _, _, _, _, _, ha⟩ => nomatch ha
   have hs := shape_of (ev_cases hn h0 h1)
-  obtain ⟨H, hp, ha, hl⟩ := hh.2.2.2.2.2
+  obtain ⟨H, hp, ha, hl⟩ := hh.2.2.2.2
   have hsH := shape_sub hp hs
   have hroH : H.ro = fun a b => a.1 = b.1 ∧ a.2 < b.2 := hp.2.1.trans hro
   -- The events no blocking event precedes are done.
@@ -1274,7 +1281,6 @@ theorem no_hang : ¬P.Hangs := by
   have nowait1 : ∀ b, G.WaitsAt D b → G.ev b = .own 1 (1, 0) 1 (wt1 w1) → False := fun b hb eb => by
     have blocked := hl b hb trivial
     unfold Exec.Blocked at blocked
-    rw [show G.grant? b = none by simp [Exec.grant?, eb, wt1]] at blocked
     obtain ⟨-, v, hret, hans⟩ := blocked
     let r' : {e // D e} := ⟨r, dr⟩
     have er' : H.ev r' = .own 0 (0, 1) 0 rel := hp.own er
@@ -1326,7 +1332,6 @@ theorem no_hang : ¬P.Hangs := by
     · exact (nowait1 b hb h).elim
   have blocked := hl b hb trivial
   unfold Exec.Blocked at blocked
-  rw [show G.grant? b = none by simp [Exec.grant?, eb, wt0]] at blocked
   obtain ⟨-, v, hret, hans⟩ := blocked
   -- In the execution of the events done, the remote store is `s`'s coherence-last write: the wait reads 1.
   let y' : {e // D e} := ⟨y, dy⟩
@@ -1357,7 +1362,7 @@ end Peer
 /-- **The peer hand-off is safe**: a remote store into a peer CTA's shared memory, after a release the storing thread's
 polling acquire reads, the peer polling its word for the store before it exits. -/
 theorem peer_safe : Peer.P.Safe :=
-  ⟨Peer.defined, ⟨4, fun _ ⟨hr, _⟩ _ _ hx ha => Peer.bounded_ok hr hx ha⟩, Peer.no_hang⟩
+  Prog.safe_of Peer.defined ⟨4, fun _ ⟨hr, _⟩ _ _ hx ha _ => Peer.bounded_ok hr hx ha⟩ Peer.no_hang
 
 end Lachesis.SafeTests
 
@@ -1373,13 +1378,13 @@ end Lachesis.SafeTests
 #print axioms Lachesis.SafeTests.peer_unstarted
 #print axioms Lachesis.SafeTests.window_query
 #print axioms Lachesis.SafeTests.window_no_query
-#print axioms Lachesis.SafeTests.B3.stuck
+#print axioms Lachesis.SafeTests.B3.fails
 #print axioms Lachesis.SafeTests.B3.hangs
 #print axioms Lachesis.SafeTests.b3_not_safe
 #print axioms Lachesis.SafeTests.b1_not_safe
 #print axioms Lachesis.SafeTests.B1.stuck
 #print axioms Lachesis.SafeTests.B1.hangs
-#print axioms Lachesis.SafeTests.E1.stuck
+#print axioms Lachesis.SafeTests.E1.fails
 #print axioms Lachesis.SafeTests.E1.hangs
 #print axioms Lachesis.SafeTests.e1_not_safe
 #print axioms Lachesis.SafeTests.E1.completes

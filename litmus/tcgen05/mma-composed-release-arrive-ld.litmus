@@ -3,7 +3,8 @@ records PTX S:41255-41265, S:41376-41395 (composed example), S:29489-29499, S:29
 status PTX. T589's related ordinary release/acquire flag relay is HW0, weak on B300.
 note Twin of mma-composed-relaxed-arrive-ld.litmus with the relay arrival strengthened to .release.cluster. Both waits are acquiring, and the commit, the tensor fences and the two warp roles are identical.
 note The release arrive and second acquire can supply ordinary synchronization for the relay segment. The forbidden outcome is that the Tensor Memory load still returns 5 after the reported MMA wrote 16.0.
-expect forbidden
+note The races the model finds are in the setup and teardown, not in what the test asks: the warp's tcgen05.alloc against the first tcgen05.st of lanes 1-31, and their last completed access against its tcgen05.dealloc. PTX orders them in each lane, whose allocation, completion wait and free are synchronous tcgen05 instructions of its own thread (S:41118-41146); the model gives the allocation and the free to the warp's lowest lane, their rendezvous ordering nothing (D-TL).
+expect forbidden departs D-TL
 program clean
 note Program clean (PTX): the sentinel tcgen05.st (wait::st, before-fence, barrier.cta.sync, after-fence) precedes the MMA (S:41255-41265); the issuer observes the MMA's completion by an .acquire wait on its commit (S:45128-45133, S:29940-29942), then after-fence, before-fence and a .release.cluster arrive that warp 0's .acquire.cluster wait loop observes before its after-fence and tcgen05.ld (S:7278-7280, S:41255-41265, S:41376-41395); the operand stores precede the MMA's async reads through fence.proxy.async and the barrier (S:41415-41420); the load is waited before the dealloc (S:41464-41465).
 block 33

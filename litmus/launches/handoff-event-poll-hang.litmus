@@ -1,0 +1,16 @@
+name A peer polls a flag set only after its completion
+records PTX S:7286-7296, S:7036-7040, S:7278-7280
+status PTX
+note An event orders the two grids even on different devices. A later grid cannot supply the poll that keeps its prerequisite running.
+expect bad [hang]
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [x];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+launch 1 after 0
+thread 1 0
+  st.release.sys.global.u32 [x], 1;

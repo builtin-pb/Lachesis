@@ -322,13 +322,13 @@ theorem obs_in {w r : Node runs} (h : (X P runs ρ).Obs w r) {l : L} (hl : (X P 
     exact ⟨hrf.2.2.2.1, ((hfp (.inr hrf.2.2.2.1) (.inl hrf.1)).1 l).2 hl⟩
   rcases h with h | ⟨h, hms⟩
   · induction h generalizing l with
-    | single hh => exact ms _ _ hh.2 hh.1 l hl
-    | tail _ hh ih => exact ih (ms _ _ hh.2 hh.1 l hl).2
-  · obtain ⟨c, ⟨⟨l1, hrf1⟩, -⟩, -⟩ := Relation.TransGen.head'_iff.1 h
+    | single hh => exact ms _ _ hh.2 hh.1.1 l hl
+    | tail _ hh ih => exact ih (ms _ _ hh.2 hh.1.1 l hl).2
+  · obtain ⟨c, ⟨⟨⟨l1, hrf1⟩, -⟩, -⟩, -⟩ := Relation.TransGen.head'_iff.1 h
     have hr : (X P runs ρ).Reads r := by
       cases h with
-      | single hh => exact hh.1.elim fun _ hrf => hrf.1
-      | tail _ hh => exact hh.1.elim fun _ hrf => hrf.1
+      | single hh => exact hh.1.1.elim fun _ hrf => hrf.1
+      | tail _ hh => exact hh.1.1.elim fun _ hrf => hrf.1
     exact ⟨hrf1.2.2.2.1, ((hms.2.2 (.inr hrf1.2.2.2.1) (.inl hr)).1 l).2 hl⟩
 
 /-- Each event is what the runs have at its name, where their records are closed. -/

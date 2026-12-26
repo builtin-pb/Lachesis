@@ -1,7 +1,7 @@
 name Bulk copy of a 16-byte shared block with only its first word written, then atom.exch on a copied word nothing wrote: it writes its operand, whatever it reads
 records PTX S:4177-4179 (uninitialized shared bytes), S:6873-6876 (initial byte values), S:21244-21328 (cp.async.bulk), S:27533-27543 (atom semantics)
 status PTX
-note As litmus/memory/bulk-copy-free-slice-atom-add-admits-52, but the update is atom.exch of 5: exch(r, s) = s (S:27533-27543), so whatever value the copy left at g[4..7] the atom writes 5, and final g+4 = 52 is forbidden; the copy's read of tile[4..15] is still undefined (Exec.ReadsLeftover: program bad). An update reading leftover contents is open only where its result depends on them.
+note As litmus/memory/bulk-copy-free-slice-atom-add-admits-52, but the update is atom.exch of 5: exch(r, s) = s (S:27533-27543), so whatever value the copy left at g[4..7] the atom writes 5, and final g+4 = 52 is forbidden. An update reading leftover contents is open only where its result depends on them.
 expect forbidden
 block 1
 decl .global .align 16 .b8 g[16];

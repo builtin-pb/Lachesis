@@ -1,7 +1,7 @@
 name An acquire load, a cp.async, then cp.async.mbarrier.arrive.noinc on another warp's barrier: the waiter releases the flag after the arrive-on, and the load reads the release
 records PTX S:7227-7231, S:7232-7239 (the arrive-on is ordered with the memory operations of the thread's prior cp.async operations, "but not to those of any other instruction issued by the thread"), S:29751-29756
 status unseen · no record
-note a check. PTX leaves the cycle open; the model admits the outcome (the arrive-on is reached only through the copies it reports, `Exec.CarriedBy`).
+note a check. PTX leaves the cycle open; the model admits the outcome (the arrive-on is reached only through the copies it reports, `Exec.AloneBefore`).
 expect unseen
 block 64
 decl .global .u32 flag;

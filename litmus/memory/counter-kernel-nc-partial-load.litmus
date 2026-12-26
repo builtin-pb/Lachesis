@@ -1,7 +1,7 @@
 name As memory/counter-kernel, but the last arriver loads partial with ld.global.nc: the non-coherent read-only path, for data the kernel itself writes
 records PTX's text; twin of memory/counter-kernel; T1504 (this program 0 wrong of 5,000 launches; the same change to `LastArriver.text` 0 wrong of 123,550 launches (81,550 beside a global flood))
 status PTX
-note The change: the last arriver's ld.global.u32 %r9, [%rd9] is ld.global.nc.u32, which may cache in the non-coherent read-only cache (S:18105-18107) and to which the memory consistency model does not apply (S:6801-6803), so no release or acquire pattern orders the other thread's store to partial before it; the kernel writes partial, so the load reads data the kernel writes. The fault it must show: nc (`Exec.NcWritten`).
+note The change: the last arriver's ld.global.u32 %r9, [%rd9] is ld.global.nc.u32, which may cache in the non-coherent read-only cache (S:18105-18107) and to which the memory consistency model does not apply (S:6801-6803), so no release or acquire pattern orders the other thread's store to partial before it; the kernel writes partial, so the load reads data the kernel writes. The fault it must show: a race (D-NC).
 note Everything else as in memory/counter-kernel (the kernel, its simplifications and its launch).
 expect bad
 grid 2

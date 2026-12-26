@@ -1,0 +1,12 @@
+name cvt.rzi.s32.f32 of 2.5 is 2, not another integer
+records PTX S:19984-19986 (.rzi rounds toward zero), S:20041-20042 (the result is clamped to the destination's range); T1690 (hardware/b300-2026-12-19/T1690)
+status HW+ B (T1690's stored runs of random programs, ptxas 13.3, 12.9 and the driver JIT: all 6,510 results of float-to-integer cvt, from .f16, .bf16, .f32 and .f64 into every integer type, are the values PTX's text gives)
+note PTX gives every float-to-integer conversion one value: its rounding, the clamp to the type's range, a NaN's value (S:19996-20002) and the extension into a wider register (S:20134-20137). Tests/Cvt.lean decides the edges.
+expect forbidden
+block 1
+decl .global .u32 y;
+thread 0 0
+  mov.f32 %f1, 0f40200000;
+  cvt.rzi.s32.f32 %r1, %f1;
+  st.global.u32 [y], %r1;
+final y = 7

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIHWALU1: every form of gen.py on the GPU, per toolchain (README.md).
+# ours: every form of gen.py on the GPU, per toolchain (README.md).
 #   GEN=/abs/gen-dir OUT=/abs/new-dir PTXAS_LIST="/usr/local/cuda-13.3/bin/ptxas ... jit" run.sh
 # GEN holds `gen.py forms`'s output. Per toolchain, OUT/<tag>/ gets toolchain.txt, cubin/<id>.cubin (or <id>.jit.cubin
 # under res/ for the JIT), sass/<id>.sass, ptxas_failed.txt and, unless ASSEMBLE_ONLY=1, res/<id>.out (the rows'

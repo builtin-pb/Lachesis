@@ -1,4 +1,4 @@
-// fa4-error run: launches kernels/fa4-1cta.ptx's cubin as Contract.launch describes and dumps its inputs and
+// fa4-error run: launches kernels/in-scope/fa4-1cta.ptx's cubin as Contract.launch describes and dumps its inputs and
 // outputs for check.cpp. Read the record's README (hardware/b300-2026-12-14/T1552/README.md) first.
 // usage: run <cubin> <outdir> <family> <sq> <sk> <nh> <nb> <g>[,<g>...] <seed>
 //   Q, K, V: Contract.tensor's layout (head dimension fastest, then rows, heads, batches), .f16, from common.hpp's family

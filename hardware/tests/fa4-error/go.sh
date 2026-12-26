@@ -10,7 +10,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cuda=${CUDA_HOME:-/usr/local/cuda-13.3}
-ptx=${PTX:-$here/../../../kernels/fa4-1cta.ptx}
+ptx=${PTX:-$here/../../../kernels/in-scope/fa4-1cta.ptx}
 : "${OUT:?set OUT}"
 mkdir -p "$OUT/build"
 export LC_ALL=C

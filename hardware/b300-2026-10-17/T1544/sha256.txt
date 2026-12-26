@@ -29,7 +29,7 @@ bd469a358a07ceaa41f775fd02cf77bd13e8c962c874f1d74f5221f4864c0295  hardware/b300-
 b100cabe5575240fa621195d7ada8291798b8c9dd0b4a228c4736a17e1e11b2c  hardware/b300-2026-10-17/T1544/outputs/raw_m8.txt
 550d495ecba476e2d2355bb7f406618a8484f38423cb7c6c75be77ed6554882d  hardware/b300-2026-10-17/T1544/outputs/raw_m9.txt
 69ec18ee401078f87fd660b2e86c4bfccc8d3099ee82c35892dfa16b7c1298bb  hardware/b300-2026-10-17/T1544/sass-excerpts.txt
-# Kept with the job's raw outputs on our B300 node (jobs/TRIHW2C1/raw/T1544/), not committed:
+# Kept with the job's raw outputs on our B300 node (raw/T1544/), not committed:
 b0252919ca0b811abe999773edc22d53407ade672af20e075f01c168266dca2e  pair_mma_layout.orig.bin
 87893b7fedf7ad2cf2f64e61f9f76b3ebe6fff4d50831875f9c33b381b0b6a03  pair_mma_layout.13.3.bin
 34dc0f5f0929045e5d3d82029544d10414079ff5f1e40ba46d2522a21325e1ab  sass_orig_13.0.txt

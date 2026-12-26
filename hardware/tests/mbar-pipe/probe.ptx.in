@@ -1,4 +1,4 @@
-// TRIHWX8 (T1473): a two-stage mbarrier pipeline over a runtime-bounded loop, the shape of K:c70-blackwell-gemm:715-791
+// ours (T1473): a two-stage mbarrier pipeline over a runtime-bounded loop, the shape of K:c70-blackwell-gemm:715-791
 // (producer: wait EMPTY[s] by parity, arrive.expect_tx on FULL[s], the stage's bulk copies) and :1455-1646 (consumer:
 // wait FULL[s] by parity, use the stage, tcgen05.commit to EMPTY[s]). 64 threads: before the loop every thread writes
 // part of this launch's source table (16 bytes per iteration, every word v_k = epoch * T + k + 1), fences it for the

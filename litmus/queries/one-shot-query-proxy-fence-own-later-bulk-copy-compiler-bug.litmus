@@ -1,7 +1,7 @@
 name A one-shot default (.acquire.cta) query, then fence.proxy.async.shared::cta, answers true from the phase only its own thread's later cp.async.bulk completes: breaks PTX S:7227-7244 under reading (Y) (compiler bug)
 records T337 (T337b row 3); T308 (row Q3, nothing between), T314 and T338 (relaxed query, proxy fence between) ran the same order; hardware/index/queries.md:6; PTX S:7227-7244
-status HW+ (compiler bug, queries.md:6; approved) · B only (T337b row 3: 2,424,013 of 2,424,832 trials true, row 2 with nothing between 2,424,065)
-note Under reading (Y) of PTX S:7227-7244 (queries.md:6; approved), a cp.async.bulk copy's mbarrier complete-tx is ordered after its issuing thread's earlier instructions, so the query cannot see it; ptxas issues UBLKCP without waiting on the earlier PHASECHK (T337b SASS), so the query answers true from its own later copy. Per the project's rules (Expectations) a compiler bug's test stays forbidden, naming the bug and the record.
+status HW+ (compiler bug, queries.md:6) · B only (T337b row 3: 2,424,013 of 2,424,832 trials true, row 2 with nothing between 2,424,065)
+note Under reading (Y) of PTX S:7227-7244 (queries.md:6), a cp.async.bulk copy's mbarrier complete-tx is ordered after its issuing thread's earlier instructions, so the query cannot see it; ptxas issues UBLKCP without waiting on the earlier PHASECHK (T337b SASS), so the query answers true from its own later copy. Per the project's rules (Expectations) a compiler bug's test stays forbidden, naming the bug and the record.
 note Simplifications of T337b (test-b.cu rows 2-4): one thread, the record's warp 1 lane 0 of a CTA whose other warps flood the barrier unit; one trial with a fresh count-one barrier; the record's `mbarrier.test_wait.parity.shared.b64` is written `.shared::cta` (the same state space); the closing wait loop and store report the answer.
 expect forbidden
 decl .global .align 16 .u32 src[4];

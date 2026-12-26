@@ -1,4 +1,4 @@
-// TRIHWGAP1 (T1540): does the Tensor Memory allocator's hand-off between two CTAs of one SM order the old owner's
+// ours (T1540): does the Tensor Memory allocator's hand-off between two CTAs of one SM order the old owner's
 // accesses before the new owner's, and does a CTA's grant ever come before the previous holder's
 // tcgen05.relinquish_alloc_permit? (D-TW's looser half for dealloc and relinquish_alloc_permit.)
 // Every CTA is one warp (lane quarter 0) and takes all 512 columns, so grants on an SM are serialized: the CTAs granted

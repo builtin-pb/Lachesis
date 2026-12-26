@@ -17,8 +17,8 @@ namespace Lachesis.Front
 for a warning, guarded ones apart (`Names.guarded`, `Warned`). `.uni` promises that "all active threads in a warp that
 are currently executing this instruction have identical values for the guard predicate and branch target"
 (S:26346–26347). Unguarded, its guard is true in every thread and its target one label, so the promise holds and the
-reading is exact; guarded, it rests on D-UNI. `exit` (S:26574–26603): the thread exits. `ret` (S:26537–26573): a
-return, `Out.ret`.
+reading is exact; guarded, it rests on D-UNI. `exit` (S:26574–26603): the thread exits, as at an
+entry's `ret` (S:26549, S:26558).
 
 Departure from PTX (premise, looser): D-UNI. A guarded `bra.uni` is read as the guarded `bra`. The premise: wherever it
 runs, its guard agrees across the active threads of its warp, as `.uni` promises (S:26346–26347). ptxas relies on the
@@ -32,8 +32,6 @@ def bra : Form := do
   pure (.bra (← label))
 
 def exit : Form := pure (.ins [.exit])
-
-def ret : Form := pure .ret
 
 def brx : Form := do
   needs ["idx"]
@@ -51,7 +49,7 @@ register count, which PTX leaves undefined (S:46469–46476), is not checked, an
 register pool (S:46448–46449) unless no release can serve it, which is refused (`registerPool`). Nor is a guard
 compared: a warp whose guard is false joins no round, so its warpgroup's round stays open (`Exec.Leak`), unless the warp
 joins it later at the same line. There PTX's behavior is undefined unless every thread evaluates the condition
-identically (S:46482–46484), an open corner of D-WARP (`MeetOk`). PTX: S:46448–46449, S:46469–46476, S:46482–46484.
+identically (S:46482–46484; D-PASS, at `MeetOk`). PTX: S:46448–46449, S:46469–46476, S:46482–46484.
 Basis: simplicity (no register count per warp, no pool, no guard compared). The rest of S:46453–46457 is checked
 (`Instr.setmaxnreg`): PTX calls those programs undefined, so they are bad, though no machine showed harm. On B300 and
 H200, a `.dec` waits only for its own warp (T099), decreases at four sites of one warpgroup credit the pool as one
@@ -85,12 +83,13 @@ def registerPool (dirs : List PTX.EntryDir) (b : Option Nat) (ss : List Stmt) : 
   let m := ns.foldl (fun m x => min m x.2) r
   if ns.any fun (inc, n) => inc && min b wgThreads * n + (b - wgThreads) * m > b * r then
     throw "refused: a setmaxnreg.inc no release in its CTA's pool can serve (S:46443-46449)"
-/-- `griddepcontrol.{launch_dependents,wait}` (S:28635–28647) reads as no line. A launch here starts only once its
-prerequisites complete (`HostProgram`), so a `.wait` finds them ended, and no dependent starts at a
-`.launch_dependents`. A guarded one is refused (`readStmt`). -/
+/-- `griddepcontrol.wait` (S:28645–28647) is `AsyncWait.grid`, and `griddepcontrol.launch_dependents` (S:28635–28643)
+`Instr.launchDependents`, in a program of several launches (`Names.dependent`). In one of one launch they wait for nothing
+and let nothing start, so they read as no line, and a claim about one launch (`KernelClaim`) does not see whether the text
+has them. A guarded one that is no line is refused (`readStmt`). -/
 def griddep : Form := do
-  need "action" [("launch_dependents", ()), ("wait", ())]
-  pure (.ins [])
+  let wait ← need "action" [("launch_dependents", false), ("wait", true)]
+  pure (.ins (if !(← read).dependent then [] else if wait then [.asyncWait .grid] else [.launchDependents]))
 
 /-- `nanosleep.u32 t` (S:46307–46324) suspends the thread for at most `2t` nanoseconds (S:46317–46318), PTX giving it no
 other effect; the model has no time, so the statement is its read of `t`, a copy into a fresh register that no
@@ -107,7 +106,7 @@ def trap : Form := pure (.ins [.trap])
 
 /-- `call{.uni} (r), f, (a, …)`, `call{.uni} f, (a, …)` and `call{.uni} f` (S:26441–26444) to a CUDA runtime function:
 the lines `runtime` gives it (D-RT). Its return parameter and arguments are each a call's `.param` variable
-(`Bind.frame`). A call of a function the module defines is inlined (`readBody`). Refused by name: an indirect call, its
+(`Bind.frame`). Refused by name: an indirect call, its
 callee a register (S:26446–26454), and a call of any other callee, or with a register or another variable in either
 list (S:26466–26467). A literal there, or an undeclared name, is not covered. `.uni` promises one guard value and one
 target across the warp (S:26460–26462). A direct call's target is one, and a guarded call that reads as `trap` traps
@@ -120,7 +119,7 @@ def call : Form := do
     for x in xs do
       let .word s := x | refuse "a call's operand other than a call's .param variable (S:26466-26467)"
       match (← read).name s with
-      | some (.frame _) => pure ()
+      | some (.frame ..) => pure ()
       | some _ => refuse s!"{s}, a call's operand other than a call's .param variable (S:26466-26467)"
       | none => throw s!"{s}: no variable or register (a literal call operand not covered)"
   let (r, f) ← match ← next with
@@ -128,7 +127,7 @@ def call : Form := do
     | o => pure (none, o)
   let .word f := f | throw "a callee expected"
   if let some (.reg ..) := (← read).name f then refuse s!"an indirect call through {f} (S:26446-26454)"
-  let some is := runtime.lookup f | refuse s!"a call of {f}, not a CUDA runtime function nor one the module defines (S:26436-26459; D-RT)"
+  let some is := runtime.lookup f | refuse s!"a call of {f}, not a CUDA runtime function (S:26436-26459; D-RT)"
   if let some o := r then params o
   if let some o ← next? then params o
   pure (.ins is)
@@ -136,7 +135,7 @@ def call : Form := do
 /-- A `tcgen05` instruction (S:41435–45160) without the subfeatures the model does not take: refused by name. A collector
 usage other than PTX's default, `::discard` (S:44262–44263, read at `tcMma`), is one. -/
 def tc (f : Form) : Form := do
-  refuseQ (fun q => ["ws", "sp", "exclusive", "b8x16", "red", "spcompress"].contains q ||
+  refuseQ (fun q => ["ws", "sp", "exclusive", "b8x16", "spcompress"].contains q ||
       q.startsWith "collector::" && !(["collector::a::discard", "collector::b::discard"].contains q) ||
       q.startsWith "sync_restrict::")
     "tcgen05 unmodeled subfeature (S:41435)"
@@ -160,6 +159,7 @@ def table : List (String × Form) :=
    ("mov", mov), ("cvt", cvt), ("cvt.rs", cvtRs), ("cvt.pack", cvtPack), ("cvta", cvta), ("isspacep", isspacep),
    -- memory, ordering and warp collectives (`Memory.lean`)
    ("ld", ld), ("st", st), ("st.async", stAsync), ("atom", atom), ("red", red), ("red.async", redAsync),
+   ("multimem.st", multiSt), ("multimem.red", multiRed), ("multimem.ld_reduce", ldReduce),
    -- `membar.proxy` is a synonym for `fence.proxy` (S:27108)
    ("fence", fence), ("fence.proxy", fenceProxy), ("membar", membar), ("membar.proxy", fenceProxy),
    ("bar", barrier true), ("barrier", barrier false), ("bar.warp.sync", barWarp),
@@ -183,7 +183,7 @@ def table : List (String × Form) :=
    ("clusterlaunchcontrol.try_cancel", clcTry), ("clusterlaunchcontrol.query_cancel", clcQuery),
    ("mma.sync", mmaSync), ("ldmatrix", ldst true), ("stmatrix", ldst false),
    -- control (here)
-   ("bra", bra), ("brx", brx), ("ret", ret), ("exit", exit), ("trap", trap), ("brkpt", trap), ("call", call),
+   ("bra", bra), ("brx", brx), ("ret", exit), ("exit", exit), ("trap", trap), ("brkpt", trap), ("call", call),
    ("setmaxnreg", setmaxnreg), ("griddepcontrol", griddep), ("nanosleep", nanosleep),
    ("tensormap.replace", tmapReplace), ("tensormap.cp_fenceproxy", cpFenceProxy),
    ("fence.proxy.tensormap::generic", tmapFence),
@@ -194,6 +194,7 @@ def table : List (String × Form) :=
    ("mma.sp::ordered_metadata", refuse "sparse mma.sp (S:36069-36482)"),
    ("wmma", refuse "wmma warp-level matrix operations (S:31288-32324)"),
    ("wgmma", refuse "wgmma warpgroup-level matrix multiply-accumulate (S:36483-38598)"),
-   ("movmatrix", refuse "movmatrix.sync.aligned (S:35280-35338)")]
+   ("movmatrix", refuse "movmatrix.sync.aligned (S:35280-35338)")] ++
+  [("st.async", "S:18689"), ("red.async", "S:28219"), ("cp", "S:21706-21931")].map fun (f, s) => ("multimem." ++ f, refuse s!"multimem.{f} ({s})")
 
 end Lachesis.Front

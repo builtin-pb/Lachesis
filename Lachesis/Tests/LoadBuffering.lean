@@ -83,16 +83,6 @@ private def st {α : Type} (l : α) (n : Nat) : Ev α := .acc ⟨[l], .write (.s
 private def one {α : Type} (e : Ev α) : StepOut α := ⟨[[e]], []⟩
 private def skip {α : Type} : StepOut α := ⟨[], []⟩
 
-/-- The aligned store permits both loads to read 1. -/
-theorem arm1_admits :
-    ∃ rs, arm1Prog.Runs rs ∧ arm1Prog.Complete rs ∧
-      ∃ (E : Type) (G : Exec (ids T Nat Nat L) E), arm1Prog.Executes rs G ∧ G.Admitted ∧
-        ownAt rs t0 0 0 0 = some (ld x (.num 1)) ∧ ownAt rs t1 0 0 0 = some (ld y (.num 1)) := by
-  obtain ⟨rs, hr, hc, E, G, he, ha, hx, _⟩ :=
-    Cert.admits (P := arm1Prog) success.witness [((t0, 0, 0, 0), ld x (.num 1)),
-      ((t1, 0, 0, 0), ld y (.num 1))] [] (by native_decide)
-  exact ⟨rs, hr, hc, E, G, he, ha, hx _ (.head _), hx _ (.tail _ (.head _))⟩
-
 section Steps
 
 variable {α : Type} {e : Env Front.Reg α} {s z : S} {rs : List (StepOut α)}
@@ -100,15 +90,13 @@ variable {α : Type} {e : Env Front.Reg α} {s z : S} {rs : List (StepOut α)}
 private theorem progress_ld {p : Nat} {l : α}
     (hc : e.code[e.start.pc]? = some (none, .ld (.strong .relaxed .gpu) (.sp .global) 1 [0] (.imm p)))
     (hl : e.bytes (.sp .global) 1 1 p = some [l]) :
-    Valid e e.start (one (ld l (.num 0))) (e.start.set 0 0).adv := by
-  refine valid_of (c := [(.num 0, 0)]) hc rfl ?_
-  simp [Instr.step, loadStep, Env.elems_one, TState.val, hl, Loaded, one, ld]
+    Valid e e.start (one (ld l (.num 0))) (e.start.set 0 0).adv := ld_steps hc rfl hl (.num 0) 0
 
 private theorem progress_st {p d n : Nat} {l : α}
     (hc : e.code[s.pc]? = some (none, .st (.strong .relaxed .gpu) (.sp .global) 1 (.imm p) [.reg d]))
-    (hl : e.bytes (.sp .global) 1 1 p = some [l]) (hr : s.regs d = some n) (hf : s.fault = false) :
+    (hl : e.bytes (.sp .global) 1 1 p = some [l]) (hr : s.regs d = some n) :
     Valid e s (one (st l (n % 256))) s.adv := by
-  refine valid_of (c := ()) hc hf ?_
+  refine valid_of (told := .all) (pick := .all) hc ?_
   simp [Instr.step, Env.elems_one, TState.val, hl, hr, one, st]
 
 variable {next : S → StepOut α → S → Prop}
@@ -119,9 +107,9 @@ private theorem ending {d p n : Nat} {l : α} (g : RunBy next s rs z)
     (ok : ∀ {s r u}, next s r u → Valid e s r u ∨ Prog.NoStep e s)
     (hc : e.code[s.pc]? = some (none, .st (.strong .relaxed .gpu) (.sp .global) 1 (.imm p) [.reg d]))
     (he : e.code[s.adv.pc]? = some (none, .exit)) (hl : e.bytes (.sp .global) 1 1 p = some [l])
-    (hr : s.regs d = some n) (hf : s.fault = false) :
+    (hr : s.regs d = some n) :
     ¬Prog.NoStep e z ∧ ∀ r ∈ rs, r = one (st l (n % 256)) ∨ r = one .exit := by
-  have step₁ := progress_st hc hl hr hf
+  have step₁ := progress_st hc hl hr
   rcases rs with _ | ⟨r, rs⟩
   · have h : z = s := g; subst z; exact ⟨fun h => h.2 _ _ step₁, by simp⟩
   obtain ⟨u, h, g⟩ := g
@@ -129,7 +117,7 @@ private theorem ending {d p n : Nat} {l : α} (g : RunBy next s rs z)
   have hfp' : fp = [l] := Option.some.inj (hfp.symm.trans hl)
   subst fp
   rw [num_reg hr]
-  have step₂ : Valid e s.adv (one .exit) { s.adv with pc := e.code.length } := valid_of (c := ()) he hf rfl
+  have step₂ : Valid e s.adv (one .exit) { s.adv with pc := e.code.length } := valid_of (told := .all) (pick := .all) he rfl
   rcases rs with _ | ⟨r, rs⟩
   · have h : z = s.adv := g; subst z; exact ⟨fun h => h.2 _ _ step₂, by simp [one, st]⟩
   obtain ⟨u, h, g⟩ := g
@@ -147,15 +135,15 @@ private theorem move_store {p d : Nat} {l : α} (g : RunBy next s rs z)
     (hc : e.code[s.pc]? = some (none, .alu .mov d [.imm 1]))
     (stpc : e.code[s.pc+1]? = some (none, .st (.strong .relaxed .gpu) (.sp .global) 1 (.imm p) [.reg d]))
     (exitpc : e.code[s.pc+2]? = some (none, .exit))
-    (hl : e.bytes (.sp .global) 1 1 p = some [l]) (hf : s.fault = false) :
+    (hl : e.bytes (.sp .global) 1 1 p = some [l]) :
     ¬Prog.NoStep e z ∧ ∀ r ∈ rs, r = skip ∨ r = one (st l 1) ∨ r = one .exit := by
-  have hv : Valid e s skip (s.set d 1).adv := valid_of (c := 1) hc hf (by simp [Instr.step,
+  have hv : Valid e s skip (s.set d 1).adv := valid_of (told := .all) (pick := .all 1) hc (by simp [Instr.step,
     TState.val, AluOp.arity, AluOp.gives, AluOp.unspec, skip])
   rcases rs with _ | ⟨r, rs⟩
   · have h : z = s := g; subst z; exact ⟨fun h => h.2 _ _ hv, by simp⟩
   obtain ⟨u, h, g⟩ := g
   obtain ⟨rfl, -, rfl⟩ := valid_alu hc ((ok h).resolve_right fun no => no.2 _ _ hv)
-  obtain ⟨nz, rest⟩ := ending (l := l) (n := 1) g ok stpc exitpc hl (by simp [TState.adv, TState.set]; rfl) hf
+  obtain ⟨nz, rest⟩ := ending (l := l) (n := 1) g ok stpc exitpc hl (by simp [TState.adv, TState.set]; rfl)
   exact ⟨nz, fun r hr => (List.mem_cons.mp hr).imp_right (rest r)⟩
 
 /-- Only the copy thread writes x, and it just forwards the byte read from y. -/
@@ -178,10 +166,10 @@ variable {s z : S} {rs : List Rec} {next : S → Rec → S → Prop}
 
 private theorem suffix (g : RunBy next s rs z)
     (ok : ∀ {s r u}, next s r u → Valid a s r u ∨ Prog.NoStep a s)
-    (hp : s.pc = 6) (hf : s.fault = false) :
+    (hp : s.pc = 6) :
     ¬Prog.NoStep a z ∧ ∀ r ∈ rs, r = skip ∨ r = one (st y 1) ∨ r = one .exit := by
   exact move_store (d := 5) (p := addr "y") g ok (by rw [hp]; native_decide)
-    (by rw [hp]; native_decide) (by rw [hp]; native_decide) (by native_decide) hf
+    (by rw [hp]; native_decide) (by rw [hp]; native_decide) (by native_decide)
 
 private theorem copy (g : Run b b.start rs z) :
     ¬Prog.NoStep b z ∧ ∃ v n, Loaded 1 v n ∧ (n ≠ 0 → rs[0]? = some (one (ld y v))) ∧
@@ -191,13 +179,13 @@ private theorem copy (g : Run b b.start rs z) :
 
 private def shared : Instr Front.Reg := .st .weak (.sp .shared) 4 (.disp 3 32 0) [.reg 4]
 
-private theorem shared_can_step (hz : Prog.NoStep a z) (h : (Cert.stepAt a z ⟨shared, ()⟩).isSome) : False := by
+private theorem shared_can_step (hz : Prog.NoStep a z) (h : (Cert.issueAt a z (.inl (.all,.all))).isSome) : False := by
   obtain ⟨⟨_, _⟩, h⟩ := Option.isSome_iff_exists.mp h
-  exact hz.2 _ _ (Cert.valid_of_stepAt h)
+  exact hz.2 _ _ (Cert.valid_of h)
 
-/-- A stopped run could fail only at the shared store, and neither valid index fails there. -/
+/-- A stopped run could fail only at the shared store, its operands set, and neither valid index fails there. -/
 private theorem index (g : Run a a.start rs z) (hz : Prog.NoStep a z) :
-    z.pc = 5 ∧ z.fault = false ∧ ∃ v n, rs = [one (ld x v), skip, skip, skip, skip] ∧ Loaded 1 v n ∧ 1 < n := by
+    z.pc = 5 ∧ (∀ x ∈ shared.srcs, (z.val a x).isSome) ∧ ∃ v n, rs = [one (ld x v), skip, skip, skip, skip] ∧ Loaded 1 v n ∧ 1 < n := by
   have hc : a.code[a.start.pc]? = some (none, .ld (.strong .relaxed .gpu)
     (.sp .global) 1 [0] (.imm (addr "x"))) := by native_decide
   have hl : a.bytes (.sp .global) 1 1 (addr "x") = some [x] := by native_decide
@@ -216,7 +204,7 @@ private theorem index (g : Run a a.start rs z) (hz : Prog.NoStep a z) :
   rcases tail with _ | ⟨r, tail⟩
   · have h : z = _ := g4
     subst z
-    refine ⟨show a.entry + 5 = 5 by native_decide, rfl, v, n, rfl, load, ?_⟩
+    refine ⟨show a.entry + 5 = 5 by native_decide, by simp [shared, Instr.srcs, TState.val, TState.set, TState.adv], v, n, rfl, load, ?_⟩
     by_contra! ng
     have : n = 0 ∨ n = 1 := by omega
     rcases this with rfl | rfl <;> apply shared_can_step hz <;> native_decide
@@ -224,134 +212,9 @@ private theorem index (g : Run a a.start rs z) (hz : Prog.NoStep a z) :
   have hs : a.code[a.entry+5]? = some (none, shared) := by native_decide
   unfold shared at hs
   obtain ⟨_, _, _, rfl⟩ := valid_st hs hv
-  exact ((suffix g5 (fun h => .inl h) (show a.entry+6 = 6 by native_decide) rfl).1 hz).elim
+  exact ((suffix g5 (fun h => .inl h) (show a.entry+6 = 6 by native_decide)).1 hz).elim
 
 private theorem forward : Prog.Forward a ∧ Prog.Forward b := by native_decide
-
-private def issueStep (s : S) (r : Rec) (u : S) :=
-  Valid a s r u ∨ ¬arm1Prog.CanExit t0 s ∧ r = skip ∧ Prog.Past a s u
-
-private def allowed (r : Rec) :=
-  r = skip ∨ r = one (st y 1) ∨ r = one .exit ∨ ∃ l, r = one (.acc ⟨l,.write .weak 0⟩)
-
-/-- Once at the independent store, every local prefix can finish. -/
-private theorem may_finish (hp : s.pc = 6) (ok : s.fault = false) (h : Run a s rs z) :
-    arm1Prog.CanExit t0 z := by
-  by_contra no
-  obtain ⟨_,_,more,stop⟩ := Prog.Forward.failure forward.1 no
-  exact (suffix (h.append more) (fun hv => .inl hv) hp ok).1 stop
-
-private theorem normal (g : RunBy issueStep s rs z)
-    (all : ∀ xs u, Run a s xs u → arm1Prog.CanExit t0 u) : Run a s rs z := by
-  induction rs generalizing s with
-  | nil => exact g
-  | cons r rs ih =>
-    obtain ⟨u,hv,h⟩ := g
-    have v := hv.resolve_right fun no => no.1 (all [] s rfl)
-    exact ⟨u,v,ih h (fun xs y hr => all (r :: xs) y ⟨u,v,hr⟩)⟩
-
-private theorem local_calc {u : S} {r : Rec} (lo : 1 ≤ s.pc) (hi : s.pc ≤ 4) (v : Valid a s r u) :
-    r = skip ∧ u.pc = s.pc + 1 ∧ u.fault = s.fault ∧
-      (s.pc = 4 → u.regs 3 = s.regs 3 ∧ u.regs 4 = some 0) := by
-  interval_cases pc : s.pc
-  · obtain ⟨rfl,_,rfl⟩ := valid_alu
-      (show a.code[s.pc]? = some (none,.alu .mov 1 [.shared Front.sharedBase]) by rw [pc]; native_decide) v
-    exact ⟨rfl,congrArg Nat.succ pc,rfl,fun h => by omega⟩
-  · obtain ⟨rfl,_,rfl⟩ := valid_alu
-      (show a.code[s.pc]? = some (none,.alu (.shl 32) 2 [.reg 0,.imm 2]) by rw [pc]; native_decide) v
-    exact ⟨rfl,congrArg Nat.succ pc,rfl,fun h => by omega⟩
-  · obtain ⟨rfl,_,rfl⟩ := valid_alu
-      (show a.code[s.pc]? = some (none,.alu (.add 32) 3 [.reg 1,.reg 2]) by rw [pc]; native_decide) v
-    exact ⟨rfl,congrArg Nat.succ pc,rfl,fun h => by omega⟩
-  · obtain ⟨rfl,_,rfl⟩ := valid_alu
-      (show a.code[s.pc]? = some (none,.alu .mov 4 [.imm 0]) by rw [pc]; native_decide) v
-    exact ⟨rfl,congrArg Nat.succ pc,rfl,fun _ => ⟨rfl,rfl⟩⟩
-
-/-- Passing the move of zero at a state with no exit cannot enable the store.
-It changes only the data register. If the address worked we could already finish. -/
-private theorem after_move {u : S} (hp : s.pc = 4) (ok : s.fault = false) (no : ¬arm1Prog.CanExit t0 s)
-    (past : Prog.Past a s u) (hp' : u.pc = 5) : ∀ r v, ¬Valid a u r v := by
-  have same : u.regs 3 = s.regs 3 := by
-    obtain ⟨-,-,_,_,site,-,kept⟩ := past
-    have move : a.code[s.pc]? = some (none,.alu .mov 4 [.imm 0]) := by rw [hp]; native_decide
-    cases move.symm.trans site
-    exact kept 3
-  intro r v hv
-  have hu : a.code[u.pc]? = some (none,shared) := by rw [hp']; native_decide
-  unfold shared at hu
-  obtain ⟨⟨⟩,hw⟩ := valid_line hu hv
-  simp only [Instr.step,List.length_singleton,Env.elems_one,Option.bind_eq_bind,
-    Option.bind_eq_some_iff,Option.map_eq_some_iff] at hw
-  obtain ⟨n,hn,_,⟨l,hl,_⟩,_⟩ := hw
-  let m := (s.set 4 0).adv
-  have cm : a.code[s.pc]? = some (none,.alu .mov 4 [.imm 0]) := by rw [hp]; native_decide
-  have mov : Valid a s skip m := valid_of (c := 0) cm ok (by
-    simp [Instr.step,TState.val,AluOp.arity,AluOp.gives,AluOp.unspec,skip,m])
-  have val : m.val a (.disp 3 32 0) = some n := by
-    rw [←hn]
-    simp [m,TState.adv,TState.set,TState.val,same]
-  have cs : a.code[m.pc]? = some (none,shared) := by
-    change a.code[s.pc + 1]? = _
-    rw [hp]; native_decide
-  have store : Valid a m (one (.acc ⟨l,.write .weak 0⟩)) m.adv := by
-    unfold shared at cs
-    refine valid_of (c := ()) cs ok ?_
-    have zero : m.val a (.reg 4) = some 0 := rfl
-    simp [Instr.step,Env.elems_one,val,hl,zero,one]
-  have can := may_finish (s := m.adv) (rs := []) (z := m.adv) (by
-    change s.pc+2 = 6; omega) ok rfl
-  exact no (Prog.canExit_iff.mpr (.inr ⟨_,_,mov,Prog.canExit_iff.mpr (.inr ⟨_,_,store,can⟩)⟩))
-
-private theorem safe_five (hp : s.pc = 5) (ok : s.fault = false) (no : ¬arm1Prog.CanExit t0 s) :
-    ∀ r v, ¬Valid a s r v := by
-  intro r v hv
-  have hs : a.code[s.pc]? = some (none,shared) := by rw [hp]; native_decide
-  unfold shared at hs
-  obtain ⟨_,_,_,rfl⟩ := valid_st hs hv
-  have can := may_finish (s := s.adv) (rs := []) (z := s.adv) (by simp [TState.adv,hp]) ok rfl
-  exact no (Prog.canExit_iff.mpr (.inr ⟨_,_,hv,can⟩))
-
-private theorem issue (lo : 1 ≤ s.pc) (hi : s.pc ≤ 6) (ok : s.fault = false)
-    (five : s.pc = 5 → s.regs 4 = some 0 ∨ ∀ r v, ¬Valid a s r v)
-    (h : RunBy issueStep s rs z) : ∀ r ∈ rs, allowed r := by
-  induction rs generalizing s with
-  | nil => simp
-  | cons r rs ih =>
-    by_cases pc : s.pc = 6
-    · have ordinary := normal h (fun _ _ hv => may_finish pc ok hv)
-      intro r hr
-      rcases (suffix ordinary (fun hv => .inl hv) pc ok).2 r hr with h|h|h
-      · exact .inl h
-      · exact .inr (.inl h)
-      · exact .inr (.inr (.inl h))
-    obtain ⟨u,hv,h⟩ := h
-    suffices step : allowed r ∧ u.pc = s.pc + 1 ∧ u.fault = false ∧
-        (u.pc = 5 → u.regs 4 = some 0 ∨ ∀ r v, ¬Valid a u r v) by
-      intro q hq
-      rcases List.mem_cons.mp hq with rfl|hq
-      · exact step.1
-      exact ih (by omega) (by omega) step.2.2.1 step.2.2.2 h q hq
-    rcases hv with valid|⟨no,rfl,past⟩
-    · by_cases at5 : s.pc = 5
-      · have hs : a.code[s.pc]? = some (none,shared) := by rw [at5]; native_decide
-        unfold shared at hs
-        have zero := (five at5).resolve_right fun fail => fail r u valid
-        obtain ⟨l,rfl,_,rfl⟩ := valid_st hs valid
-        refine ⟨.inr (.inr (.inr ⟨l,?_⟩)),rfl,ok,by simp [TState.adv,at5]⟩
-        simp [TState.num,TState.val,zero,one]
-      obtain ⟨rfl,eq,same,last⟩ := local_calc lo (by omega) valid
-      exact ⟨.inl rfl,eq,same.trans ok,fun h => .inl (last (by omega)).2⟩
-    · have eq : u.pc = s.pc + 1 := by
-        rcases past.2.1 with eq|⟨x,i,y,here,v,eq⟩
-        · exact eq
-        by_cases at5 : x.pc = 5
-        · have hs : a.code[x.pc]? = some (none,shared) := by rw [at5]; native_decide
-          unfold shared at hs
-          obtain ⟨_,_,_,rfl⟩ := valid_st hs v
-          rw [eq,←here]; rfl
-        exact eq.trans ((local_calc (by omega) (by omega) v).2.1.trans (by rw [here]))
-      exact ⟨.inl rfl,eq,congrArg TState.fault past.1,
-        fun hp => .inr (after_move (by omega) ok no past hp)⟩
 
 section Memory
 
@@ -396,9 +259,9 @@ private theorem bounded {t : τ} {l : α} {B : Nat} {v : Val} {n : Nat}
 /-- The only writes in a putative failing execution, including any effects past the failure. -/
 private theorem writes {u v : Val} {x y : α} {m B : Nat} (he : P.Executes issued G)
     (events : ∀ t r, r ∈ issued t → r.unit = [] ∧ ∀ e ∈ r.own.flatten,
-      e ∈ [ld x v, ld y u, st x (m % 256), st y B, .exit] ∨ ∃ ls, e = .acc ⟨ls,.write .weak 0⟩) {w : E} (hw : G.Writes w) :
+      e ∈ [ld x v, ld y u, st x (m % 256), st y B, .exit, .fail]) {w : E} (hw : G.Writes w) :
     (∃ l, G.fp w = [l] ∧ G.wv w = P.init l) ∨
-    G.fp w = [x] ∧ G.wv w = .num (m % 256) ∨ G.fp w = [y] ∧ G.wv w = .num B ∨ G.wv w = .num 0 := by
+    G.fp w = [x] ∧ G.wv w = .num (m % 256) ∨ G.fp w = [y] ∧ G.wv w = .num B := by
   obtain ⟨name, _, _, ev, _⟩ := he
   rcases Prog.name_cases ev (fun t _ r h => (events t r (List.mem_of_getElem? h)).1) w with
     ⟨l, _, val⟩ | ⟨t, i, k, j, e, _, atw, val⟩
@@ -407,11 +270,8 @@ private theorem writes {u v : Val} {x y : α} {m B : Nat} (he : P.Executes issue
   obtain ⟨r, hr, es, hs, hj⟩ := atw
   have hm := (events t r (List.mem_of_getElem? hr)).2 e
     (List.mem_flatten.mpr ⟨es, List.mem_of_getElem? hs, List.mem_of_getElem? hj⟩)
-  rcases hm with hm|⟨l,rfl⟩
-  case inr =>
-    exact .inr (.inr (.inr (by rw [Exec.wv,Exec.acc?,val]; rfl)))
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-  rcases hm with rfl | rfl | rfl | rfl | rfl <;>
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp [Exec.Writes, Exec.acc?, Exec.wv, Exec.fp, val, ld, st, Op.mapR, Op.writes, Ev.fp] at hw ⊢
 
 /-- If a failure requires an index strictly larger than the largest byte any source
@@ -422,39 +282,34 @@ private theorem too_big {x y : α} {t0 t1 : τ} {u v : Val} {n m B : Nat}
     (load : Loaded 1 v n) (copied : Loaded 1 u m) (big : B < n)
     (ax : ownAt issued t0 0 0 0 = some (ld x v)) (ay : m ≠ 0 → ownAt issued t1 0 0 0 = some (ld y u))
     (events : ∀ t r, r ∈ issued t → r.unit = [] ∧ ∀ e ∈ r.own.flatten,
-      e ∈ [ld x v, ld y u, st x (m % 256), st y B, .exit] ∨ ∃ ls, e = .acc ⟨ls,.write .weak 0⟩) : False := by
+      e ∈ [ld x v, ld y u, st x (m % 256), st y B, .exit, .fail]) : False := by
   have ys : m ≤ B := by
     by_cases h : m = 0
     · omega
     apply bounded he ha (ay h) copied by'
     · intro w hw mem
-      rcases writes he events hw with ⟨l, fp, val⟩ | ⟨fp, val⟩ | ⟨fp, val⟩ | zero
+      rcases writes he events hw with ⟨l, fp, val⟩ | ⟨fp, val⟩ | ⟨fp, val⟩
       · simp only [Exec.In, fp, List.mem_singleton] at mem; subst l
         exact ⟨0, val.trans hy, Nat.zero_le _⟩
       · simp [Exec.In, fp, Ne.symm ne] at mem
       · exact ⟨B, val, le_rfl⟩
-      · exact ⟨0,zero,Nat.zero_le _⟩
   refine big.not_ge (bounded he ha ax load bx ?_)
   intro w hw mem
-  rcases writes he events hw with ⟨l, fp, val⟩ | ⟨fp, val⟩ | ⟨fp, val⟩ | zero
+  rcases writes he events hw with ⟨l, fp, val⟩ | ⟨fp, val⟩ | ⟨fp, val⟩
   · simp only [Exec.In, fp, List.mem_singleton] at mem; subst l
     exact ⟨0, val.trans hx, Nat.zero_le _⟩
   · exact ⟨m % 256, val, by omega⟩
   · simp [Exec.In, fp, ne] at mem
-  · exact ⟨0,zero,Nat.zero_le _⟩
 
 end Memory
 
 /-- The input chosen by a prefix without an exit is still above one.
 The local path can be extended to the failed store. -/
 private theorem early_index (g : Run a a.start rs z) (no : ¬arm1Prog.CanExit t0 z) :
-    1 ≤ z.pc ∧ z.pc ≤ 5 ∧ z.fault = false ∧
-      ∃ v n, (rs[0]? = some (one (ld x v))) ∧ Loaded 1 v n ∧ 1 < n ∧
+    ∃ v n, (rs[0]? = some (one (ld x v))) ∧ Loaded 1 v n ∧ 1 < n ∧
         ∀ r ∈ rs, r = one (ld x v) ∨ r = skip := by
   obtain ⟨xs,u,h,stop⟩ := Prog.Forward.failure forward.1 no
-  obtain ⟨pc,ok,v,n,shape,lv,big⟩ := index (g.append h) stop
-  have ⟨ready,hi⟩ := Prog.Forward.length forward.1 h ok
-  have lo := (Prog.Forward.length forward.1 g ready).2
+  obtain ⟨_,_,v,n,shape,lv,big⟩ := index (g.append h) stop
   have all : ∀ r ∈ rs, r = one (ld x v) ∨ r = skip := by
     intro r hr
     have hr' : r ∈ rs ++ xs := List.mem_append.mpr (.inl hr)
@@ -463,37 +318,50 @@ private theorem early_index (g : Run a a.start rs z) (no : ¬arm1Prog.CanExit t0
   rcases rs with _|⟨r,rs⟩
   · have eq : z = a.start := g
     subst z
-    have start : (Cert.runOf a a.start (success.witness.steps t0)).any fun (_,u) =>
+    have start : (Cert.runOf a a.start ((success.witness.steps t0).filterMap Sum.getLeft?)).any fun (_,u) =>
         a.code[u.pc]?.isNone := by native_decide
     obtain ⟨⟨_,_⟩,run,exit⟩ := (Option.any_eq_true _ _).mp start
     exact (no ⟨_,_,Cert.run_of run,Option.isNone_iff_eq_none.mp exit⟩).elim
-  rw [List.length_cons] at lo
-  exact ⟨by omega,by omega,ready,v,n,by simp only [List.cons_append,List.cons.injEq] at shape; simp [shape.1],
+  exact ⟨v,n,by simp only [List.cons_append,List.cons.injEq] at shape; simp [shape.1],
     lv,big,all⟩
 
-/-- The aligned variant remains clean even if a thread without a possible exit can
-change calculations leading to the store. The only extra write, if any, writes zero. -/
+private theorem quiet : ∀ t, ∀ gi ∈ (arm1Prog.env t).code, gi.2.quiet = true := by native_decide
+
+/-- Past a failure at the shared store the thread only makes its independent store. -/
+private theorem issue (g : Run a a.start rs z) (no : Prog.NoStep a z) {tail : List Rec} (later : Prog.Later a z tail) :
+    ∀ r ∈ tail, r = one .fail ∨ r = skip ∨ r = one (st y 1) ∨ r = one .exit := by
+  rcases tail with _|⟨r,tail⟩
+  · simp
+  obtain ⟨pc,set,_⟩ := index g no
+  obtain ⟨w,u,hv,h⟩ := later
+  obtain ⟨rfl,eq,_⟩ := (hv.resolve_left (no.2 _ _)).of_set
+    (show a.code[z.pc]? = some (none,shared) by rw [pc]; native_decide) set
+  have at6 : u.pc = 6 := by simpa [shared,Instr.holds,pc] using congrArg TState.pc eq
+  exact List.forall_mem_cons.mpr ⟨.inl rfl,fun r hr =>
+    .inr ((suffix h (fun hv => hv.imp_right Fails.noStep) at6).2 r hr)⟩
+
+/-- The aligned variant remains clean even if the threads issue what they may from a state without a possible exit. -/
 theorem arm1_exit : ¬arm1Prog.Obstructed := by
-  rintro ⟨runs, ⟨t, z, g, hz⟩, issued, hb, _, _, E, G, he, ha⟩
+  rintro ⟨runs, ⟨t, z, g, stop⟩, issued, hb, _, E, G, he, ha⟩
+  have hz : ¬arm1Prog.CanExit t z := stop.resolve_right fun ⟨r, mem, bad⟩ => by cases (Run.quiet (quiet t) g r mem).symm.trans bad
   have threads : ∀ t : T, t = t0 ∨ t = t1 := by native_decide
   have done : ∀ xs u, Run b b.start xs u → arm1Prog.CanExit t1 u :=
     fun _ _ r => Prog.Forward.exit forward.2 (fun _ _ run => (copy run).1) r
   have only : t = t0 := (threads t).resolve_right fun eq => by subst t; exact hz (done _ _ g)
   subst t
-  obtain ⟨_,_,_,v,n,first,load,big,shape⟩ := early_index g hz
+  obtain ⟨ys,w,tail,run,stuck,eq,past⟩ := Prog.first_failure (quiet t0) g (.inl hz) (hb t0)
+  obtain ⟨v,n,first,load,big,shape⟩ := early_index run stuck
+  have rest : ∀ r ∈ tail, r = one .fail ∨ r = skip ∨ r = one (st y 1) ∨ r = one .exit := by
+    rcases past with rfl|⟨no,later⟩
+    · simp
+    exact issue run no later
   obtain ⟨_, _, g₁, _⟩ := hb t1
   obtain ⟨_, u, m, copied, start, steps⟩ := copy g₁
   have same : issued t1 = runs t1 := by
-    obtain ⟨z, qs, run, eq, empty | ⟨no, _⟩⟩ := hb t1
+    obtain ⟨z, qs, run, eq, empty | ⟨no, _⟩ | ⟨r, mem, bad⟩⟩ := hb t1
     · simpa [empty] using eq
     · exact (no (done _ _ run)).elim
-  have more : ∃ tail, issued t0 = runs t0 ++ tail ∧ ∀ r ∈ tail, allowed r := by
-    obtain ⟨z, qs, run, eq, empty | ⟨no, later⟩⟩ := hb t0
-    · exact ⟨qs, eq, by simp [empty]⟩
-    obtain ⟨lo,hi,ok,_⟩ := early_index run no
-    obtain ⟨w,h⟩ := later
-    exact ⟨qs,eq,issue lo (by omega) ok (fun at5 => .inr (safe_five at5 ok no)) h⟩
-  obtain ⟨tail,eq,rest⟩ := more
+    · cases (Run.quiet (quiet t1) run r mem).symm.trans bad
   refine too_big (t0 := t0) (t1 := t1) (x := x) (y := y) (B := 1) he ha (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide) load copied big
     ?_ (fun h => by simp [ownAt,same,start h,one]) ?_
@@ -504,11 +372,21 @@ theorem arm1_exit : ¬arm1Prog.Obstructed := by
   · rw [eq,List.mem_append] at h
     rcases h with h|h
     · rcases shape r h with rfl|rfl <;> simp [one,skip]
-    rcases rest r h with rfl|rfl|rfl|⟨_,rfl⟩ <;> simp [one,skip]
+    rcases rest r h with rfl|rfl|rfl|rfl <;> simp [one,skip]
   · rw [same] at h
     rcases steps r h with rfl|rfl|rfl <;> simp [one]
 
 theorem arm1 : ¬arm1Prog.Undefined := fun bad => arm1_exit bad.obstructed
+
+/-- The aligned store permits both loads to read 1. -/
+theorem arm1_admits :
+    ∃ rs, arm1Prog.Runs rs ∧ arm1Prog.Complete rs ∧
+      ∃ (E : Type) (G : Exec (ids T Nat Nat L) E), arm1Prog.Executes rs G ∧ G.Admitted ∧
+        ownAt rs t0 0 0 0 = some (ld x (.num 1)) ∧ ownAt rs t1 0 0 0 = some (ld y (.num 1)) := by
+  obtain ⟨rs, hr, hc, E, G, he, ha, hx, _⟩ :=
+    Cert.admits (P := arm1Prog) success.witness [((t0, 0, 0, 0), ld x (.num 1)),
+      ((t1, 0, 0, 0), ld y (.num 1))] [] (by native_decide)
+  exact ⟨rs, hr.runs arm1 he ha, hc, E, G, he, ha, hx _ (.head _), hx _ (.tail _ (.head _))⟩
 
 #print axioms arm1_exit
 #print axioms arm1
@@ -566,18 +444,19 @@ private theorem thread0 {qs : List (StepOut L₂)} (h : Run sourceEnv sourceEnv.
   have he := move_store (e := sourceEnv) (d := 4) (p := base "y") (l := Y) g4 (fun h => .inl h)
     (by change sourceEnv.code[sourceEnv.entry+5]? = _; native_decide)
     (by change sourceEnv.code[sourceEnv.entry+6]? = _; native_decide)
-    (by change sourceEnv.code[sourceEnv.entry+7]? = _; native_decide) (by native_decide) rfl
+    (by change sourceEnv.code[sourceEnv.entry+7]? = _; native_decide) (by native_decide)
   exact (he.1 hz).elim
 where
   shared_can_step' {s : S} (h : Prog.NoStep sourceEnv s)
-      (hh : (Cert.stepAt sourceEnv s ⟨middle, ()⟩).isSome) : False := by
+      (hh : (Cert.issueAt sourceEnv s (.inl (.all,.all))).isSome) : False := by
     obtain ⟨⟨_, _⟩, h'⟩ := Option.isSome_iff_exists.mp hh
-    exact h.2 _ _ (Cert.valid_of_stepAt h')
+    exact h.2 _ _ (Cert.valid_of h')
 
 /-- A failure would remove the sole store to y. Its initial zero is then the only
 byte the second thread can copy to x. -/
 theorem ordinary : ¬arm2Prog.OrdinaryFailure := by
-  rintro ⟨rs,hr,⟨t,z,g,hz⟩,E,G,he,ha⟩
+  intro bad
+  obtain ⟨rs,hr,⟨t,z,g,hz,_⟩,E,G,he,ha⟩ := bad.stuck (by native_decide)
   have threads : ∀ t : T₂, t = left ∨ t = right := by native_decide
   have only : t = left := (threads t).resolve_right fun eq => by subst t; exact (thread1 g).1 hz
   subst t
@@ -626,7 +505,7 @@ private def loc (name : String) := pair.2.loc ((locsOf file.R.d 400 (domOf file)
 private def X := loc "x"
 private def Y := loc "y"
 private def after (n : Nat) := (e.start.set 0 n).adv.adv
-private def quiet (r : Row) : Prop := ∀ fp n, r ≠ one (.acc ⟨fp,.write .weak n⟩)
+private def calm (r : Row) : Prop := ∀ fp n, r ≠ one (.acc ⟨fp,.write .weak n⟩)
 
 private theorem peer {qs : List Row} (h : Run f f.start qs z) :
     ¬Prog.NoStep f z ∧ ∃ v n, Loaded 1 v n ∧ (n ≠ 0 → qs[0]? = some (one (ld Y v))) ∧
@@ -646,7 +525,7 @@ private theorem masked (n : Nat) :
   by_cases h : r = 0 <;> simp [h]
 
 private theorem path {qs : List Row} (h : Run e e.start qs z) :
-    (∀ r ∈ qs, quiet r) ∧ (Prog.NoStep e z → z.pc = 7 ∧ ∃ v n,
+    (∀ r ∈ qs, calm r) ∧ (Prog.NoStep e z → z.pc = 7 ∧ ∃ v n,
       qs = [one (ld X v),skip,skip,skip,skip,skip,skip] ∧ Loaded 1 v n ∧ 0 < n) := by
   have lc : e.code[e.start.pc]? = some (none,.ld (.strong .relaxed .gpu)
     (.sp .global) 1 [0] (.imm (base "x"))) := by native_decide
@@ -662,7 +541,7 @@ private theorem path {qs : List Row} (h : Run e e.start qs z) :
     change e.code[e.entry+1]? = _
     native_decide
   rcases qs with _|⟨r,qs⟩
-  · refine ⟨by simp [quiet,one],fun no => ?_⟩
+  · refine ⟨by simp [calm,one],fun no => ?_⟩
     obtain ⟨_,impossible,_⟩ := calc_step (rs := []) h1 no ac
     contradiction
   obtain ⟨_,hv,h2⟩ := h1
@@ -676,22 +555,22 @@ private theorem path {qs : List Row} (h : Run e e.start qs z) :
     refine ⟨?_, fun no => by cases (hq no).2⟩
     intro r hr
     rcases List.mem_cons.mp hr with rfl|hr
-    · simp [quiet,one]
+    · simp [calm,one]
     rcases List.mem_cons.mp hr with rfl|hr
-    · simp [quiet,one]
+    · simp [calm,one]
     have hm := hp.subset hr
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-    rcases hm with rfl|rfl|rfl|rfl|rfl <;> simp [quiet,skip,one,st]
+    rcases hm with rfl|rfl|rfl|rfl|rfl <;> simp [calm,skip,one,st]
   have fw : walk e (after 1) 10 = some ([skip,skip,skip,skip,skip],some 7) := by native_decide
   obtain ⟨hp,hq⟩ := walk_of fw h2
   constructor
   · intro r hr
     rcases List.mem_cons.mp hr with rfl|hr
-    · simp [quiet,one]
+    · simp [calm,one]
     rcases List.mem_cons.mp hr with rfl|hr
-    · simp [quiet,one]
+    · simp [calm,one]
     have eq : r = skip := by simpa using hp.subset hr
-    simp [eq,quiet,skip,one]
+    simp [eq,calm,skip,one]
   intro no
   obtain ⟨rfl,pc⟩ := hq no
   exact ⟨(Option.some.inj pc).symm,v,n,rfl,load,by omega⟩
@@ -699,7 +578,8 @@ private theorem path {qs : List Row} (h : Run e e.start qs z) :
 private theorem threads : ∀ t, t = left ∨ t = right := by native_decide
 
 theorem ordinary : ¬program.OrdinaryFailure := by
-  rintro ⟨rs,hr,⟨t,z,g,hz⟩,E,G,he,ha⟩
+  intro bad
+  obtain ⟨rs,hr,⟨t,z,g,hz,_⟩,E,G,he,ha⟩ := bad.stuck (by native_decide)
   rcases threads t with rfl|rfl
   case inr => exact (peer g).1 hz
   obtain ⟨_,v,n,shape,load,big⟩ := (path g).2 hz

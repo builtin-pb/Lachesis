@@ -47,12 +47,6 @@ namespace Tape
 
 variable (x : Tape e rs) {base i j pc : Nat}
 
-theorem fault_free (hi : i < rs.length) : (x.st i).fault = false :=
-  (x.step (List.getElem?_eq_getElem hi)).fault
-
-theorem fault_last (hi : i ≤ rs.length) (hf : (x.st i).fault = true) : i = rs.length :=
-  hi.eq_or_lt.resolve_right fun h => Bool.false_ne_true ((x.fault_free h).symm.trans hf)
-
 theorem last_run : Run e e.start rs (x.st rs.length) := by
   simpa using x.prior (Nat.le_refl rs.length)
 

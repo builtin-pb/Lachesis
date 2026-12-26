@@ -1,0 +1,14 @@
+name Unordered .gpu load with a weak writer
+records PTX S:7099-7119
+status PTX
+note Only one side is strong. Complete overlap and wide scope alone do not avoid the race.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+launch 0
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+reads 1 0

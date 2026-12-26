@@ -1,0 +1,10 @@
+name A two-byte st.param at offset 1 of a call's .param array
+records PTX S:5611-5614, S:6634-6637, S:18336-18337
+status PTX
+note "The address must be naturally aligned to a multiple of the access size"; the array's own alignment of 4 makes offset 1 odd. ptxas 13.3 takes the text.
+expect bad
+thread 0 0
+  {
+    .param .align 4 .b8 v[4];
+    st.param.b16 [v+1], 0;
+  }

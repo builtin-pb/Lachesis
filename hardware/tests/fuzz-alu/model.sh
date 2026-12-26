@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIFUZZ1's model side (README.md): `evtchk --time T` over every litmus file of LITDIR, batches of 100 files, P
+# ours's model side (README.md): `evtchk --time T` over every litmus file of LITDIR, batches of 100 files, P
 # processes, each under `ulimit -v` 8 GB with one Lean thread. A batch whose process stopped early (a crash) leaves files
 # unmarked; each is rerun alone, and one whose lone run prints no mark is marked CRASH with its last output line.
 # Files MARKS already marks are skipped, so a stopped run resumes.

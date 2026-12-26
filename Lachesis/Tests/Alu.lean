@@ -58,8 +58,8 @@ the runner's mark and verdict). The programs separate the rule from plausible wr
   never-written one faults, D82); over `Valid`, `any_width` (a 1-bit result is 0 or 1). The rounded computations are
   exact (`Tests/Float.lean`). The checker tries only the written values for it, so only a witness decides (`Found.opened`;
   no fault found reads so, not clean, `Runner.programOpen`):
-  `open_race` (a race through an address computed from `cvt.rzi` of 3.0 is undecided, not clean), `exact_race` (the same
-  race through `mov 3` is found). The outcome is judged only where the expectation asks for it: under `bad` a race found
+  `open_race` (a race through an address computed from `sin.approx` of 3.0 is undecided, not clean), `exact_race` (the same
+  race through `mov 3` or `cvt.rzi` of 3.0 is found). The outcome is judged only where the expectation asks for it: under `bad` a race found
   decides, the outcome not found and so open (`bad_open_outcome`, `float-bad-impossible-outcome`, and
   its twin open through a zero divisor); `unseen` asks nothing (`unseen_open`); a `forbidden` outcome no tried value
   reaches stays undecided (`forbidden_open`).
@@ -846,15 +846,19 @@ def race (r1 : String) : String :=
     "  rem.u32 %r3, %r1, 4;\n  mul.wide.u32 %rd1, %r3, 4;\n  mov.u64 %rd2, y;\n  add.u64 %rd3, %rd2, %rd1;\n" ++
     "  mov.u32 %r2, 8;\n  st.global.u32 [%rd3], %r2;\nthread 0 32\n  mov.u32 %r2, 9;\n  st.global.u32 [y+12], %r2;\n"
 
-/-- `cvt.rzi` of 3.0 is open (D-FL) and the search tries only the written values for it: no race found, and the verdict
-undecided, not clean. -/
+/-- `sin.approx` of 3.0 is open (D-FL) and the search tries only the written values for it: no race found, and the
+verdict undecided, not clean. -/
 theorem open_race :
-    mark (race "  mov.f32 %f1, 0f40400000;\n  cvt.rzi.u32.f32 %r1, %f1;\n") =
+    mark (race "  mov.f32 %f1, 0f40400000;\n  sin.approx.f32 %f2, %f1;\n  mov.b32 %r1, %f2;\n") =
       some ("FAIL", "UNDECIDED no fault found, outcome admitted") := by
   native_decide
 
-/-- The same race through an exact 3 is found. -/
-theorem exact_race : mark (race "  mov.u32 %r1, 3;\n") = some ("PASS", "bad [race], outcome admitted") := by native_decide
+/-- The same race through an exact 3, and through 3.0 converted to an integer, is found. -/
+theorem exact_race :
+    mark (race "  mov.u32 %r1, 3;\n") = some ("PASS", "bad [race], outcome admitted") ∧
+    mark (race "  mov.f32 %f1, 0f40400000;\n  cvt.rzi.u32.f32 %r1, %f1;\n") =
+      some ("PASS", "bad [race], outcome admitted") := by
+  constructor <;> native_decide
 
 /--: two CTAs store to `y` (a race, S:7116–7119), an unused
 approximate floating-point computation leaves a value open, and no store writes `x`, so `final x = 1` is not reached. `expect bad` needs only
@@ -923,54 +927,53 @@ theorem cvta_global : summary (cvtaGlobal 1) = some ([], true) ∧ summary (cvta
 
 /-- One instruction at pc 0, registers `Fin 4`. -/
 def env1 (i : Instr (Fin 4)) : Env (Fin 4) Nat :=
-  { code := [(none, i)], tid := 0, locate := fun _ _ _ => none, wgLanes := 1, ctaSize := 1, cluSize := 1,
-    round := fun _ => 0, bar := fun _ => 0, meet := fun _ => 0 }
+  { code := [(none, i)], tid := 0, locate := fun _ _ _ => none, wgLanes := 1, ctaSize := 1, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains,
+    round := fun _ => 0, bar := fun _ => 0, meet := fun _ _ => 0 }
 
 /-- `mov.b32 {%h1, %h2}, 0x12345678`: `%h1` the low 16 bits, `%h2` the high (S:17082–17166). -/
 theorem unpack_b16 : Valid (env1 (.unpack 16 [1, 2] (.imm 0x12345678))) {} ⟨[], []⟩
     ((((({} : TState (Fin 4)).set 1 0x5678).set 2 0x1234)).adv) := by
-  refine ⟨(), ?_⟩
+  refine ⟨.all, .all, ?_⟩
   simp [step, Guard.eval, Instr.step, env1, TState.val, TState.num, TState.set,
     List.zipIdx, bits]
+
+/-- An ALU line's step puts a number its operation gives (`AluOp.gives`) in its destination, and does nothing else. -/
+private theorem valid_alu {o : AluOp} {srcs : List (Src (Fin 4))} {vs : List Nat} {r : StepOut Nat} {s' : TState (Fin 4)}
+    (hv : srcs.mapM (TState.val (env1 (.alu o 1 srcs)) {}) = some vs) (ha : srcs.length = o.arity) :
+    Valid (env1 (.alu o 1 srcs)) {} r s' ↔
+      r = ⟨[], []⟩ ∧ ∃ n, o.gives vs n ∧ s' = ((({} : TState (Fin 4)).set 1 n)).adv := by
+  constructor
+  · rintro ⟨told, pick, h⟩
+    simp [step, Guard.eval, Instr.step, hv, ha, Option.bind_eq_some_iff] at h
+    obtain ⟨hg, rfl, rfl⟩ := h
+    exact ⟨rfl, _, hg, rfl⟩
+  · rintro ⟨rfl, n, hg, rfl⟩
+    exact ⟨.all, .all n, by simp [step, Guard.eval, Instr.step, hv, ha, hg]⟩
 
 /-- A zero divisor's quotient is any value of the width, and only such a value (S:9909). -/
 theorem div_zero_any (r : StepOut Nat) (s' : TState (Fin 4)) :
     Valid (env1 (.alu (.div 32 false) 1 [.imm 7, .imm 0])) {} r s' ↔
-      r = ⟨[], []⟩ ∧ ∃ n < 2 ^ 32, s' = ((({} : TState (Fin 4)).set 1 n)).adv := by
-  simp [Valid, step, Guard.eval, Instr.step, env1, TState.val, TState.num, AluOp.gives,
-    AluOp.unspec, AluOp.arity, Option.bind_eq_some_iff]
-  constructor
-  · rintro ⟨n, hn, rfl, rfl⟩; exact ⟨rfl, n, hn, rfl⟩
-  · rintro ⟨rfl, n, hn, rfl⟩; exact ⟨n, hn, rfl, rfl⟩
+      r = ⟨[], []⟩ ∧ ∃ n < 2 ^ 32, s' = ((({} : TState (Fin 4)).set 1 n)).adv :=
+  (valid_alu rfl rfl).trans (by simp [AluOp.gives, AluOp.unspec])
 
 /-- A zero divisor's signed 16-bit remainder is any 16-bit value, and only such a value (S:9950): the width is the
 instruction type's, not a fixed 32 bits. -/
 theorem rem_zero_s16_any (r : StepOut Nat) (s' : TState (Fin 4)) :
     Valid (env1 (.alu (.rem 16 true) 1 [.imm 7, .imm 0])) {} r s' ↔
-      r = ⟨[], []⟩ ∧ ∃ n < 2 ^ 16, s' = ((({} : TState (Fin 4)).set 1 n)).adv := by
-  simp [Valid, step, Guard.eval, Instr.step, env1, TState.val, TState.num, AluOp.gives,
-    AluOp.unspec, AluOp.arity, Option.bind_eq_some_iff]
-  constructor
-  · rintro ⟨n, hn, rfl, rfl⟩; exact ⟨rfl, n, hn, rfl⟩
-  · rintro ⟨rfl, n, hn, rfl⟩; exact ⟨n, hn, rfl, rfl⟩
+      r = ⟨[], []⟩ ∧ ∃ n < 2 ^ 16, s' = ((({} : TState (Fin 4)).set 1 n)).adv :=
+  (valid_alu rfl rfl).trans (by simp [AluOp.gives, AluOp.unspec])
 
 /-- A nonzero divisor's quotient is the one PTX gives: `7 / 2` is 3. -/
 theorem div_nonzero_one (r : StepOut Nat) (s' : TState (Fin 4)) :
     Valid (env1 (.alu (.div 32 false) 1 [.imm 7, .imm 2])) {} r s' ↔
-      r = ⟨[], []⟩ ∧ s' = ((({} : TState (Fin 4)).set 1 3)).adv := by
-  simp [Valid, step, Guard.eval, Instr.step, env1, TState.val, TState.num, AluOp.gives,
-    AluOp.unspec, AluOp.arity, AluOp.apply, Option.bind_eq_some_iff]
-  constructor
-  · rintro ⟨rfl, rfl⟩; exact ⟨rfl, rfl⟩
-  · rintro ⟨rfl, rfl⟩; exact ⟨rfl, rfl⟩
+      r = ⟨[], []⟩ ∧ s' = ((({} : TState (Fin 4)).set 1 3)).adv :=
+  (valid_alu rfl rfl).trans (by simp [AluOp.gives, AluOp.unspec, AluOp.apply])
 
 /-- A 1-bit open value (`AluOp.any`) leaves 0 or 1. -/
 theorem any_width {r : StepOut Nat} {s' : TState (Fin 4)} (h : Valid (env1 (.alu (.any 1 0) 1 [])) {} r s') :
-    ∃ n < 2, s' = ((({} : TState (Fin 4)).set 1 n)).adv := by
-  obtain ⟨n, h⟩ := h
-  simp [step, Guard.eval, Instr.step, env1, Option.bind_eq_some_iff] at h
-  obtain ⟨⟨-, hlt⟩, -, h3⟩ := h
-  exact ⟨n, by simpa [AluOp.gives, AluOp.unspec] using hlt, h3.symm⟩
+    ∃ n < 2, s' = ((({} : TState (Fin 4)).set 1 n)).adv :=
+  let ⟨_, n, hn, h⟩ := (valid_alu rfl rfl).1 h
+  ⟨n, by simpa [AluOp.gives, AluOp.unspec] using hn, h⟩
 
 #print axioms not_pred
 #print axioms and_or_pred

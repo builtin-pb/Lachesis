@@ -1,8 +1,8 @@
 name Past a warp meeting at two sites, the two lanes meet again at the second and lane 0 publishes to a load-buffering partner
 records PTX S:26852-26869, S:7506-7533. D-UB, D-WARP. No hardware run.
 status PTX
-note Lanes 0 and 1 of one warp share the code. On x = 1 lane 0 meets at the first bar.warp.sync while lane 1 meets at the second: the meeting's lines differ (MeetOk) and both lanes fault (PTX lets two lines meet on sm_70 and later, S:26852-26854 and S:26866-26869; the model asks for one line, D-WARP). A failed meeting is a valid step of its line that keeps the pc, so past it (Prog.Past, D-UB) lane 0 falls through to the second line and lane 1 takes that line again; there both meet at their next instance, and lane 0 publishes 1 to y, which T1 copies to x.
-note The model finds it undefined (Lean: Sweep.remeet_undefined, by Cert.undefined_of_failure). evtchk finds it undefined, checked: past a failure the search takes the successors of the line's faulty steps too, so lane 1 takes its line again (GT.continuePast).
+note Lanes 0 and 1 of one warp share the code. On x = 1 lane 0 meets at the first bar.warp.sync while lane 1 meets at the second: the meeting's lines differ (MeetOk) and both lanes fault (PTX lets two lines meet on sm_70 and later, S:26852-26854 and S:26866-26869; the model asks for one line, D-WARP). Each goes on at its next line (Fails, D-UB): lane 0 at the second meeting, lane 1 at its exit.
+note So lane 0 waits there for a mate that has exited (D-EX) and never publishes: the model finds the program clean. PTX has lane 1's meeting complete lane 0's first and releases the second when lane 1 exits (S:26586-26588), so lane 0 publishes only after its mate has passed a meeting that lane 0's load comes before.
 expect unseen
 grid 2
 block 2

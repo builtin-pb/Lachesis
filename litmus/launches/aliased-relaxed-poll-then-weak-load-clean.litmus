@@ -1,0 +1,21 @@
+name A flag polled at .relaxed.sys at its other address, then loaded there with a weak load
+records PTX S:7362-7363
+status PTX
+note The store is observed by the poll (D-VA), which precedes the load in one proxy, so the store precedes the load.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+launch 0
+thread 0 0
+  st.release.sys.global.u32 [x], 1;
+launch 1
+thread 1 0
+  LP:
+  ld.relaxed.sys.global.u32 %r0, [y];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u32 %r1, [y];
+reads 1 1 0

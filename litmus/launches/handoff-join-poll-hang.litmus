@@ -1,0 +1,21 @@
+name The only flag producer is waiting for the polling grid to end
+records PTX S:7286-7296, S:28635-28647, S:7278-7280
+status PTX
+note A release store to x can answer the polling load only if the writer can start and pass its wait.
+expect bad [hang]
+grid 3
+decl .global .u32 x;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  LP:
+  ld.acquire.gpu.global.u32 %r0, [x];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+launch 0
+thread 1 0
+  griddepcontrol.launch_dependents;
+launch 0 early 0 1
+thread 2 0
+  griddepcontrol.wait;
+  st.release.gpu.global.u32 [x], 1;

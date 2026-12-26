@@ -1,4 +1,4 @@
-// commit-release (TRIHWX3): is a tcgen05.commit's mbarrier arrive-on observed only after the Tensor Memory writes of the
+// commit-release (ours): is a tcgen05.commit's mbarrier arrive-on observed only after the Tensor Memory writes of the
 // MMAs it tracks (S:45128-45148), for a direct waiter, a release/acquire relay, the first MMA of a group and a commit
 // routed to a peer CTA's barrier; and does it carry what it does not track: another thread's MMA ordered before the
 // commit by tcgen05 fences and a release/acquire, or its issuer's earlier generic stores?

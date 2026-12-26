@@ -1,6 +1,6 @@
 name Braced try_wait+selp+setp bad neighbour: branching forward on false instead of retrying back to L_WAIT orders nothing even on the true path
-records PTX S:29884-29905; approved (an mbarrier query outside a retry loop orders nothing); T1153, T1201
-status Model premise (approved; bad neighbour of queries/try-wait-braced-selp-setp-retry-loop-bulk-read-clean)
+records PTX S:29884-29905; T1153, T1201
+status Model premise (bad neighbour of queries/try-wait-braced-selp-setp-retry-loop-bulk-read-clean)
 note Kernel-edits-drop proving pair (family 5, bad neighbour): identical to queries/try-wait-braced-selp-setp-retry-loop-bulk-read-clean except @%p1 bra L_WAIT becomes @%p1 bra DONE, so the bulk read runs only when mbarrier.try_wait answered true, yet the query stands outside a retry loop and grants no acquire synchronization, leaving the bulk fill of [stage] and the bulk read of [stage] in a data race.
 expect bad
 decl .global .align 16 .u32 src[4] = {0x12345678, 0x12345678, 0x12345678, 0x12345678};

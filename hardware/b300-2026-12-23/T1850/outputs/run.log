@@ -1,0 +1,28 @@
+index, memory.used [MiB], utilization.gpu [%], driver_version
+0, 27384 MiB, 0 %, 620.70.10
+1, 247252 MiB, 100 %, 620.70.10
+2, 125347 MiB, 100 %, 620.70.10
+3, 246883 MiB, 100 %, 620.70.10
+4, 187645 MiB, 47 %, 620.70.10
+5, 25 MiB, 0 %, 620.70.10
+6, 21 MiB, 0 %, 620.70.10
+7, 66040 MiB, 0 %, 620.70.10
+Wed Dec 23 12:04:16 AM EST 2026
+2 GPUs 13.3 exit 0 123 s
+values exit 0
+3 GPUs 13.3 exit 0 182 s
+values exit 0
+2 GPUs 12.9 exit 0 119 s
+values exit 0
+3 GPUs 12.9 exit 0 175 s
+values exit 0
+index, memory.used [MiB], utilization.gpu [%]
+0, 39464 MiB, 39 %
+1, 240214 MiB, 100 %
+2, 4 MiB, 0 %
+3, 238586 MiB, 100 %
+4, 187652 MiB, 6 %
+5, 25 MiB, 0 %
+6, 21 MiB, 0 %
+7, 66040 MiB, 0 %
+Wed Dec 23 12:14:30 AM EST 2026

@@ -1,2 +1,2 @@
-ptxas <PRIVATE_CHECKOUT>/kernels/triton-descriptor-sm100.ptx, line 1; fatal   : Unsupported .version 9.3; current version is '9.2'
+ptxas <PRIVATE_CHECKOUT>/kernels/in-scope/triton-descriptor-sm100.ptx, line 1; fatal   : Unsupported .version 9.3; current version is '9.2'
 ptxas fatal   : Ptx assembly aborted due to errors

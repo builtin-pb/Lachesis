@@ -1,0 +1,20 @@
+name multimem.ld_reduce.add.f32 over three memories of 1, 2^-24 and 2^-60: 1 + 2^-23, the exact sum rounded once, which no order of additions each to nearest gives
+records T1859, PTX S:18943-18944; hardware/b300-2026-12-23/T1850/README.md
+status HW+ · B (13.3)
+note On three GPUs every sum of 3,200 was the exact one rounded once, one of them no order of additions each to nearest; the values here are chosen, not the record's.
+expect allowed
+program clean
+grid 1
+decl .global .b32 x0 = 0x3f800000;
+decl .global .b32 x1 = 0x33800000;
+decl .global .b32 x2 = 0x21800000;
+decl .global .b32 g;
+alias g x0
+alias g x1
+alias g x2
+decl .global .b32 out;
+launch 0
+thread 0 0
+  multimem.ld_reduce.weak.global.add.f32 %f1, [g];
+  st.global.b32 [out], %f1;
+final out = 1065353217

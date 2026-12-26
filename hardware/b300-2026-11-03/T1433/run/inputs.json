@@ -1,6 +1,6 @@
 {
   "stock": {
-    "ptx": "kernels/c70-blackwell-gemm.ptx",
+    "ptx": "kernels/in-scope/c70-blackwell-gemm.ptx",
     "witness": "D5000/Lachesis/Corpus/specs/inscope-witnesses.json",
     "a_b_sites": [
       {
@@ -35,7 +35,7 @@
       2715
     ],
     "input_sha256": {
-      "kernels/c70-blackwell-gemm.ptx": "00ad39c156b2f8b06f117e2047422b579b43d3b2298f62932c8b6dfc689ef63d",
+      "kernels/in-scope/c70-blackwell-gemm.ptx": "00ad39c156b2f8b06f117e2047422b579b43d3b2298f62932c8b6dfc689ef63d",
       "D5000/Lachesis/Corpus/specs/inscope-witnesses.json": "6931889acc8bc0fff47d3b9d5fc4ef30c8f858ab533e6a62ab7b2aa2769679af"
     }
   },

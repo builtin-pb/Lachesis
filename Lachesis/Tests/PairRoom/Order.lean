@@ -1,4 +1,5 @@
 import Tests.PairRoom.Fit
+import Proofs.Kit.Warp.Valid
 
 /-!
 # Returning from a cluster barrier
@@ -14,6 +15,54 @@ namespace Lachesis.PairRoom.Sample
 variable {test : Sample}
 
 open Front
+
+open Exec in
+/-- Returning from a four-participant cluster barrier observes every release arrival of its round. -/
+private theorem cluster_barrier_sync {I : Ids} [I.One] {E : Type} {G : Exec I E} {l : I.Loc} {q a : E} (h : G.Admitted) (hc : G.Counted l) {A : Finset E}
+    (cover : ∀ e, e ∈ A ↔ G.Arrival l e) (card : A.card ≤ 4)
+    {t : I.Th} {r : I.Rec} {k : Nat} {v : Val}
+    (wait : G.ev q = .own t r k (.acc ⟨[l], .read (.strong .acquire .cluster) (.wait (.reached 4)) v⟩))
+    {ta : I.Th} {ra : I.Rec} {ka : Nat} {va : Val}
+    (arrive : G.ev a = .own ta ra ka (.acc ⟨[l], .rmw (.strong (.relaxed, .release) .cluster)
+      .rendezvousArrive none va⟩)) (same : G.cluOf a = G.cluOf q) : G.Sync a q := by
+  classical
+  have ha : a ∈ A := (cover a).2 ⟨_, _, _, _, _, arrive⟩
+  obtain ⟨z, hz, hzq, hfull⟩ := hc.source h cover (by decide) wait
+  have hno : z ∉ A.filter (G.co · z) := by
+    intro he
+    exact h.wf.co_irrefl z (Finset.mem_filter.mp he).2
+  have hsub : A.filter (G.co · z) ⊆ A.erase z := by
+    intro e he
+    exact Finset.mem_erase.mpr ⟨fun eq => hno (eq ▸ he), (Finset.mem_filter.mp he).1⟩
+  have hcards := Finset.card_erase_of_mem hz
+  have hall : A.filter (G.co · z) = A.erase z := Finset.eq_of_subset_of_card_le hsub (by omega)
+  have hco : a = z ∨ G.co a z := by
+    by_cases eq : a = z
+    · exact .inl eq
+    have hm : a ∈ A.filter (G.co · z) := by rw [hall]; exact Finset.mem_erase.mpr ⟨eq, ha⟩
+    exact .inr (Finset.mem_filter.mp hm).2
+  have hwr : G.Writes a := by simp [Exec.Writes, Exec.acc?, arrive, Op.writes]
+  have hrel : G.rel a = true := by simp [Exec.rel, Exec.acc?, arrive, Op.rel]
+  have hacq : G.acq q = true := by simp [Exec.acq, Exec.acc?, wait, Op.acq]
+  have hstrong : G.MorallyStrong a q := MorallyStrong.of_acc arrive wait (.inr ⟨
+    by simpa [Exec.ScopeIncludes, Exec.scope?, Exec.acc?, Op.scope?, arrive] using same,
+    by simpa [Exec.ScopeIncludes, Exec.scope?, Exec.acc?, Op.scope?, wait] using same.symm⟩)
+  obtain ⟨tz, rz, kz, sz, vz, hez⟩ := (cover z).1 hz
+  have finalHop : G.ReadsFrom z q ∧ G.AtomicWith z q := ⟨.of_lone hzq fun _ => hc.one (h.wf.rf_wf _ _ _ hzq).2.2.2,
+    AtomicWith.of_obj hez wait rfl rfl⟩
+  have obs : G.Obs a q := by
+    refine .inr ⟨?_, hstrong⟩
+    rcases hco with rfl | hco
+    · exact .single finalHop
+    · have count := CountedFp.of_word h (fun w hw hl => (hc.writes hw hl).imp_right (cover w).2)
+        (fun e he => let ⟨te, re, ke, se, ve, he⟩ := (cover e).1 he
+          ⟨te, re, ke, se, .rendezvousArrive, ve, he, rfl, by intro v; cases v <;> simp [Upd.eval]⟩)
+      exact .tail (count.chain h a ha z hz hco) finalHop
+  refine Sync.of_obs obs hrel (heads_own wait rfl fun _ => rfl)
+    hacq hstrong ?_
+  intro eq
+  have hwq : G.Writes q := eq ▸ hwr
+  simp [Exec.Writes, Exec.acc?, Op.writes, wait] at hwq
 
 variable {t : Fin 4} {i k j : Nat} {r : StepOut Loc} {x : Ev Loc}
   {runs : Fin 4 → List (StepOut Loc)} {E : Type} {G : Exec (ids (Fin 4) Nat Nat Loc) E}
@@ -98,9 +147,10 @@ private theorem round_event (hr : test.core.Runs runs) {n : Nat} {fp op}
   | alloc =>
     rw [Events] at es
     split at es
-    · obtain ⟨_,_,_,_,_,h⟩ := es
+    · obtain ⟨_,_,_,h⟩ := es
       simp [h,grant] at mem
-      rcases mem with ⟨_,_,rfl,_⟩ | ⟨_,_,rfl,_⟩ <;> simp at hit
+      obtain ⟨_,_,rfl,_⟩ := mem
+      simp at hit
     · simp [es] at mem
   | free =>
     obtain ⟨_,h⟩ := es

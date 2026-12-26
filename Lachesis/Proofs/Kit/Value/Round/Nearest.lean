@@ -115,7 +115,7 @@ theorem Fmt.nearest (hf : f = f16 ∨ f = bf16 ∨ f = f32) (s : Bool) {n d : Na
   obtain ⟨hw,hv⟩ := Fmt.ex_place hf s hl hu hn hm
   refine ⟨_,?_,hw,?_,?_⟩
   · rw [Fmt.round,he,ite_eq_left hm]
-    simp [show f.low = 0 by rcases hf with rfl|rfl|rfl <;> rfl]
+    simp [show f.low = 0 by rcases hf with rfl | rfl | rfl <;> rfl]
   · rw [hv,num_abs,num_value,mul_assoc,← mul_sub,abs_mul]
     rw [show |if s then (-1:ℝ) else 1| = 1 by cases s <;> simp,one_mul]
     exact unscale _ _ hl lo hr
@@ -176,5 +176,6 @@ theorem bf16_nearest (s : Bool) {n d : Nat} {q : ℤ} (hd : 0 < d)
 
 #print axioms f32_nearest
 #print axioms f16_nearest
+#print axioms bf16_nearest
 
 end Lachesis.Float

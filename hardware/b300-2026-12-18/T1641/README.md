@@ -1,6 +1,6 @@
 # T1641 (B300): `cp.async.bulk.prefetch.tensor` never faulted on never-mapped memory, in bounds or out, and changed no value a later read or tile load saw: HW0 cal.
 
-**Question.** D-TPF (`prefetchTensor` in `Lachesis/Front/Async.lean`) reads `cp.async.bulk.prefetch.tensor` as the tensor map's prefetch with no access to its box, where PTX calls the instruction a hint that "may initiate an asynchronous prefetch of tensor data ... to the L2 cache" ([S:22830–22831](../../../reference/ptx-isa-9.4.txt#L22830)) and "a weak memory operation" ([S:22925](../../../reference/ptx-isa-9.4.txt#L22925)). Does "no access to the box" hold on the B300? Three questions, in the corpus form `cp.async.bulk.prefetch.tensor.{3d,4d}.L2.global.tile [tmap, {coords}]`:
+**Question.** D-TPF (`prefetchTensor` in `Lachesis/Front/Async.lean`) reads `cp.async.bulk.prefetch.tensor` as the tensor map's prefetch with no access to its box, where PTX calls the instruction a hint that "may initiate an asynchronous prefetch of tensor data ... to the L2 cache" ([S:22830–22831](../../../reference/ptx-isa-9.4.txt#L22830)) and "a weak memory operation" ([S:22925](../../../reference/ptx-isa-9.4.txt#L22925)). Does it leave the box alone on the B300? Three questions, in the corpus form `cp.async.bulk.prefetch.tensor.{3d,4d}.L2.global.tile [tmap, {coords}]`:
 
 1. **Fault.** Does a prefetch fault when its box, or its tensor's base, lies in never-mapped memory, in bounds or out of bounds?
 2. **Writes racing the prefetch.** While a CTA on another SM stores (weak and relaxed) to the box's words, the reader prefetches the box again and again; after a release/acquire hand-off, does every later plain `ld.global` and tile load see the writer's final values, and does memory hold them after the kernel?
@@ -45,7 +45,7 @@ The prefetch does fetch: 20 µs after it, 32 dependent `ld.global.cg` loads over
 | near (64 boxes) | 20,866 (min 20,084) | 9,826 (max 10,561) | 9,709 | 9,765 |
 | far (64 boxes) | 32,973 (min 31,585) | 21,799 (max 22,635) | 21,652 | 9,974 |
 
-So "no access to the box" holds on the B300 as far as a program can see: no fault (the hardware drops the prefetch of a never-mapped box or base silently, where the tile load of the same box faults), and values unchanged. Physically the box is read: a mapped box lands in L2.
+So no access to its box holds on the B300 as far as a program can see: no fault (the hardware drops the prefetch of a never-mapped box or base silently, where the tile load of the same box faults), and values unchanged. Physically the box is read: a mapped box lands in L2.
 
 ## Program
 

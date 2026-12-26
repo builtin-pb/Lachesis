@@ -31,18 +31,22 @@ set_option linter.unusedSectionVars false
 
 /-! ## Proxies -/
 
-/-- The proxy an access goes through (S:7056–7066): generic, asynchronous, or the tensormap proxy, through which a
-tile copy reads its map (S:22297–22300; `Exec.proxy`). -/
-inductive Proxy | generic | async | tensormap
+/-- The proxy an access goes through (S:7056–7066): generic, asynchronous, the tensormap proxy, through which a tile copy
+reads its map (S:22297–22300), or the texture proxy, `ld.global.nc`'s (`Exec.proxy`). -/
+inductive Proxy | generic | async | tensormap | texture
   deriving DecidableEq, Repr, Inhabited
 
 /-! ## Identities -/
 
 /-- **What the host program fixes about its launches**, PTX's kernel grids (S:7032–7040), beside each launch's own
 layout: the launch each cluster belongs to, by number; the device each launch runs on; and each launch's prerequisite
-launches (S:1712–1713), those that complete before it starts (S:7284–7300). Launches are numbered in the order the host
-makes them, so a prerequisite is an earlier one. Not covered: a launch that may start before its prerequisites complete,
-once they run `griddepcontrol.launch_dependents` (S:28635–28639). By default there is one launch, on one device, with no
+launches (S:1712–1713), of two kinds: those that complete before it starts (`prereqs`; S:7284–7300), and those that may
+still be in flight then, it being let start once they run `griddepcontrol.launch_dependents` (`inFlight`; S:28635–28639),
+which its `griddepcontrol.wait` waits for (S:28645–28647). Launches are numbered in the order the host makes them, so a
+prerequisite is an earlier one. What may be in flight when a launch starts is so for the launches after it too, as a task
+of a stream follows all before it (S:7284–7292): a launch after it comes after those as well, and one that may start
+before it ends may start before they do. The front ends admit no other host (`Front.Launches.Admits`), such as a graph
+whose node follows only the launch that started early. By default there is one launch, on one device, with no
 prerequisite.
 
 The host also maps memory, and may map one memory at several addresses, "aliases" (S:6841–6843): a peer's buffer at the
@@ -53,6 +57,7 @@ structure HostProgram (Clu L : Type) where
   launch : Clu → Nat := fun _ => 0
   device : Nat → Nat := fun _ => 0
   prereqs : Nat → List Nat := fun _ => []
+  inFlight : Nat → List Nat := fun _ => []
   mapped : Option (L → L × Nat) := none
 
 /-- The number of the address through which an access of footprint `fp` names its bytes, its first byte's, as an access
@@ -188,11 +193,13 @@ def TmemState.holds (t : TmemState) (c k : Nat) : Bool := c % unitCols == 0 && t
 * `num`: data, a number.
 * `leftover`: leftover contents. These are storage nothing initialized (`.shared` and `.local`, S:2915, S:4177–4179),
   what `mbarrier.inval` left (S:29201–29204), or what a Tensor Memory allocation grants (S:41445–41451). A read of
-  leftover contents returns some number (`Exec.Returns`) and is a fault (`Exec.ReadsLeftover`).
+  leftover contents returns some number (`Exec.Returns`), and in `.local` and Tensor Memory it is a fault
+  (`Exec.ReadsLeftover`).
 * `mbar`: an mbarrier's state (S:28987–29027).
 * `arrived`: the arrivals at a cluster barrier's round or at a warp instance (S:26909–26917, S:17324–17326).
 * `bar`: a CTA barrier's state (S:26702–26710).
-* `tmem`: a Tensor Memory allocator's state (S:41445–41512).
+* `tmem`: the Tensor Memory allocators that one allocation takes from (S:41445–41512), a CTA's own, or both of a pair's,
+  the even CTA's first (`Env.alloc`).
 * `wg`: a warpgroup's `setmaxnreg` round: the round's line, and the warpgroup's threads that joined it, one bit each by
   index modulo 128. Between rounds it holds line 0 and no thread (S:46453–46457).
 * `unheld`: a Tensor Memory cell that no allocation holds. Tensor Memory "is dynamically allocated", and "When a column
@@ -205,7 +212,7 @@ inductive Val
   | mbar (s : MbState)
   | arrived (n : Nat)
   | bar (s : BarState)
-  | tmem (s : TmemState)
+  | tmem (ts : List TmemState)
   | wg (line done : Nat)
   | unheld
   deriving DecidableEq, Repr, Inhabited
@@ -219,25 +226,15 @@ using tcgen05.dealloc before the kernel exits" (S:41464–41465). The other is a
 of its threads never joined: "If a setmaxnreg instruction is not executed by all warps in the warpgroup, then the
 behavior is undefined" (S:46456–46457). -/
 def Val.owed : Val → Bool
-  | .tmem t => t.sizes.any (· != 0)
+  | .tmem ts => ts.any (·.sizes.any (· != 0))
   | .wg _ a => a != 0
   | _ => false
 
-/-- Whether base `b` is a valid choice for an allocation of `k` units that reads `v`: the range must fit the allocator's
-state (D-TA). On any other value the step can name any base. The allocator's wait cannot answer on that
-value (`Cond.eval`, `Exec.WaitsSatisfied`). An unheld cell receives a grant without that wait
-(`Upd.eval`, `Instr.step`). -/
-def Val.fits : Val → Nat → Nat → Bool
-  | .tmem t, b, k => t.fits b k
-  | _, _, _ => true
-
-/-- A grant can return when one base fits every allocator (S:41445–41451, S:41000–41007, T648, T658).
-A value of the wrong sort gives no room, just as it cannot answer the individual wait (`Cond.eval`).
-This tests progress. The step instead has to name a base even on an undefined access (`Val.fits`). -/
-def Val.commonRoom (vs : List Val) (k : Nat) : Bool :=
-  (List.range allocUnits).any fun b => vs.all fun
-    | .tmem t => t.fits b k
-    | _ => false
+/-- Units `b … b + k − 1` are free in every one of the allocators (`TmemState.fits`): an allocation takes one range in
+them all (S:41000–41007, T761, T765). A value of another sort has no room. -/
+def Val.fits (b k : Nat) : Val → Bool
+  | .tmem ts => ts.all (·.fits b k)
+  | _ => false
 
 /-- An mbarrier's or a CTA barrier's current phase (0 for any other value). -/
 def Val.phase : Val → Nat
@@ -285,11 +282,12 @@ def AtomOp.apply : AtomOp → Nat → List Nat → Nat
 * `exits body p back`: a recognized polling loop exits, its branch back not taken: run on the value read, in register 0,
   `body`, closed at the loop's start (`closeBody`), leaves in `p` a truth value other than `back`, the one on which the
   branch is taken (S:26343–26353).
-* `room k`: there is room for an allocation of `k` units (`tcgen05.alloc` "blocks if the requested amount of Tensor
-  Memory is not available", S:41445–41451).
-* `relinquished`: the CTA has relinquished its right to allocate, so its allocator's bound is 0 (S:41509–41512;
-  `TmemState`).
-* `freed c k`: the allocation of `k` units at address `c` is freed, so the allocator no longer holds it
+* `room k`: an allocation of `k` units fits at some base (`Val.fits`, D-TA; `tcgen05.alloc` "blocks if the requested
+  amount of Tensor Memory is not available", S:41445–41451). The B300 withheld a paired grant where the two CTAs had
+  only complementary holes (T648, T658).
+* `relinquished i`: the `i`-th CTA has relinquished its right to allocate, so its allocator's bound is 0
+  (S:41509–41512; `TmemState`).
+* `freed i c k`: the `i`-th CTA's allocation of `k` units at address `c` is freed, so its allocator no longer holds it
   (`TmemState.holds`). A deallocation ends the allocation it names (S:41452–41455, `Upd.eval`). -/
 inductive Cond
   | parity (odd : Bool)
@@ -297,8 +295,8 @@ inductive Cond
   | past (p : Nat)
   | exits (body : LoopBody Nat) (p : Nat) (back : Bool)
   | room (k : Nat)
-  | relinquished
-  | freed (c k : Nat)
+  | relinquished (i : Nat)
+  | freed (i c k : Nat)
   deriving DecidableEq, Repr
 
 /-- A condition on an object's state. -/
@@ -334,9 +332,9 @@ def Cond.eval : Cond → Val → Option Bool
   | .past p, .bar s => some (decide (p < s.phase))
   | .exits body p back, .num x =>
     ((runBody closedVal (TState.set {} 0 x) body).bind (·.regs p)).map fun v => (v != 0) != back
-  | .room k, .tmem t => some (Val.commonRoom [.tmem t] k)
-  | .relinquished, .tmem t => some (decide (t.cap = 0))
-  | .freed c k, .tmem t => some (!t.holds c k)
+  | .room k, v@(.tmem _) => some ((List.range allocUnits).any (v.fits · k))
+  | .relinquished i, .tmem ts => ts[i]?.map (·.cap == 0)
+  | .freed i c k, .tmem ts => ts[i]?.map (!·.holds c k)
   | _, _ => none
 
 /-- An update that a read-modify-write makes, by a thread or a unit.
@@ -354,15 +352,15 @@ Object updates:
   (S:28944–28946). A complete-tx, whether a bulk copy's (S:21281–21285, S:21326–21328) or the thread's
   `mbarrier.complete_tx` (S:29370–29377), is `.mb 0 (-tx)`. An arrive-on by `tcgen05.commit` or
   `cp.async.mbarrier.arrive` (S:45145–45148, S:7236–7239, S:29751–29756) is `.mb 1 0`.
-* `mbInc`: the increment of the pending count that `cp.async.mbarrier.arrive` makes without `.noinc`
-  (S:29758–29764).
+* `mbInc`: the transaction that `cp.async.mbarrier.arrive` counts without `.noinc`, where PTX increments the pending
+  count (S:29758–29764; D-CPTX, `Instr.cpArrive`).
 * `inval`: `mbarrier.inval`, which ends the object and leaves its location's contents leftover (S:29201–29209).
 * `rendezvousArrive`: an arrival at a cluster barrier's round or at a warp instance (S:26909–26917, S:17324–17326).
 * `bar k x n w`: a CTA barrier arrival of weight `w` naming form `k` and contributing predicate `x`, at a phase of `n`
   threads (`BarState.arrive`).
-* `alloc b k`, `dealloc c k`, `relinquish`: the Tensor Memory allocator's three operations, `tcgen05.alloc` of `k` units
-  at unit `b` (S:41445–41451), `tcgen05.dealloc` of `k` units at address `c` (S:41452–41455) and
-  `tcgen05.relinquish_alloc_permit` (S:41509–41512). The first two also update the cells they cover, granting and
+* `alloc b k`, `dealloc i c k`, `relinquish i`: the Tensor Memory allocators' three operations, `tcgen05.alloc` of `k`
+  units at unit `b` in all of them (S:41445–41451), and in the `i`-th CTA's `tcgen05.dealloc` of `k` units at address `c`
+  (S:41452–41455) and `tcgen05.relinquish_alloc_permit` (S:41509–41512). The first two also update the cells they cover, granting and
   freeing them.
 * `wg x b m`: a thread's `setmaxnreg` at line `x`, as bit `b` of its warpgroup's threads `m` that the launch holds
   (`Instr.setmaxnreg`). -/
@@ -375,8 +373,8 @@ inductive Upd
   | rendezvousArrive
   | bar (k : Nat × Option AluOp) (x n w : Nat)
   | alloc (b k : Nat)
-  | dealloc (c k : Nat)
-  | relinquish
+  | dealloc (i c k : Nat)
+  | relinquish (i : Nat)
   | wg (x b m : Nat)
   deriving DecidableEq, Repr
 
@@ -430,7 +428,7 @@ def mbStep (dArr : Nat) (dTx : Int) : Val → Option Val
   last allocation ("should not increase", S:41469–41470). PTX ISA 9.5, newer than the text cited here, states it
   outright: "Increasing the number of columns between two allocations results in undefined behavior"
   (`litmus/tcgen05/alloc-larger-after-smaller-is-bad`). Premise of the thread step: the units fit what the allocation
-  read (`Val.fits`, the step's choice). On a cell that no allocation holds, the allocation is the cell's grant and
+  read (`Val.fits`). On a cell that no allocation holds, the allocation is the cell's grant and
   leaves leftover contents: neither PTX (S:41445–41451, S:38652–38656) nor the machine gives a new allocation's columns
   a value (D-LO, `Exec.ReadsLeftover`).
 * A deallocation of `k` units at address `c` is defined on the allocator only where it holds an allocation of `k` units
@@ -450,7 +448,7 @@ de-allocated" (S:41467–41468). PTX: S:41452–41468. Basis: simplicity. A free
 state is its allocations, and aligned grants (D-TA) agree with the text everywhere. Code compiled by ptxas traps on a
 free of columns its CTA never allocated (T725). In every production kernel studied, each `tcgen05.dealloc` frees its own
 allocation with its `tcgen05.alloc`'s `nCols` (64, 256 or 512 columns, in Triton, CUTLASS and FlashAttention 4 kernels),
-and the proved hand-off kernel frees its own 32 columns the same way (`Proofs/Small/MmaHandoff/Kernel.lean`).
+and the proved hand-off kernel frees its own 32 columns the same way (`Proofs/Small/MmaHandoff/Kernel.lean` of the first release).
 
 The allocator's blocking orders no memory between one warp's free and another's grant (D-TL, at `Step.tcStep`). Tests:
 `litmus/tcgen05/alloc-256-after-other-warp-free-of-512`, `alloc-512-after-other-warp-free-of-512-clean`.
@@ -465,11 +463,12 @@ def eval : Upd → Val → Option Val
   | .inval, .mbar _ => some .leftover
   | .rendezvousArrive, .arrived n => some (.arrived (n + 1))
   | .bar k x n w, .bar s => (s.arrive k x n w).map .bar
-  | .alloc b k, .tmem t => if k ≤ t.cap then some (.tmem ⟨t.sizes.set b k, k⟩) else none
+  | .alloc b k, .tmem ts => if ts.all (k ≤ ·.cap) then some (.tmem (ts.map fun t => ⟨t.sizes.set b k, k⟩)) else none
   | .alloc _ _, .unheld => some .leftover
-  | .dealloc c k, .tmem t => if t.holds c k then some (.tmem { t with sizes := t.sizes.set (c / unitCols) 0 }) else none
-  | .dealloc _ _, .num _ => some .unheld
-  | .relinquish, .tmem t => some (.tmem { t with cap := 0 })
+  | .dealloc i c k, .tmem ts => if ts[i]?.any (·.holds c k) then
+      some (.tmem (ts.modify i fun t => { t with sizes := t.sizes.set (c / unitCols) 0 })) else none
+  | .dealloc .., .num _ => some .unheld
+  | .relinquish i, .tmem ts => some (.tmem (ts.modify i ({ · with cap := 0 })))
   | .wg x b m, .wg y a => if (a = 0 ∨ y = x) ∧ ¬a.testBit b then
       some (if a ||| 2 ^ b = m then .wg 0 0 else .wg x (a ||| 2 ^ b)) else none
   | _, _ => none
@@ -496,8 +495,7 @@ inductive Use : Perf → Type
 /-- What an access does to its footprint (S:6829–6830), by performer, with its strength (S:6929–6958).
 
 * `read`: a read, where its value goes, and the value it read.
-* `nc`: a thread's `ld.global.nc` read, which causality does not order (S:6801–6803, `Exec.IsNc`); a program that writes
-  its data is faulty (`Exec.NcWritten`).
+* `nc`: a thread's `ld.global.nc` read, a weak read in the texture proxy (S:6802, S:7059; D-NC, `Exec.proxy`).
 * `write`: a write of a number.
 * `fresh`: a thread's `mbarrier.init`, a weak write of a fresh object (S:28747–28750).
 * `copy src`: a unit's copy of what its read `src` read, an asynchronous operation's work (S:7226–7244).
@@ -581,7 +579,7 @@ query (S:7176–7178; `Exec.HeadsAcquire` lets only a retry loop's wait head a p
 which an arrival synchronizes (S:7273–7276).
 
 A unit's operand read is weak (`Instr.step`), so it cannot form the pattern. Exclude:
-* an `ld.global.nc` read, to which the memory consistency model does not apply (S:6801–6803);
+* an `ld.global.nc` read, which is weak (`Op.nc`);
 * any other read-modify-write: `red`, whose read heads no acquire pattern (S:7199–7202); an arrival at an mbarrier or
   a barrier (`bar.arrive` is only a source of the barrier's synchronization, S:7273–7274); and `mbarrier.inval`.
 
@@ -601,12 +599,10 @@ def answers : Bool := match a with
   | _ => true
 
 /-- The access is defined on what it read (S:28747–28750, S:28813–28846). A value returned to the thread or fed to an
-operand must be data, not an object's state, and a map read must give a map the copy can use (`AsyncOperand.map`). A
-condition and an update must be defined on the value. A blocking update has already answered true to its condition
+operand must be data, not an object's state. A condition and an update must be defined on the value. A blocking update has already answered true to its condition
 (`Exec.WaitsSatisfied`). -/
 def defined : Bool := match a with
   | .read _ (.test c) v | .read _ (.wait c) v => (c.eval v).isSome
-  | .read _ (.feed (.map _ ok)) _ => ok
   | .read _ _ v | .nc v => !v.obj
   | .rmw _ u _ v => (u.eval v).isSome
   | _ => true
@@ -642,19 +638,22 @@ def Access.signal {L R : Type} (fp : List L) (u : Upd) (v : Val) : Access L R .u
   ⟨fp, .rmw (.strong (.relaxed, .release) .cluster) u none v⟩
 
 /-- **What a thread's executed instruction contributes.** Each event is an access (with `Empty` references, since a
-thread copies nothing), a fence, the issue of an asynchronous operation, a group commit, a completion wait, a lane's
-meeting, or the thread's exit. A meeting at its warp's instance `m` (`Env.meet`) carries the lane's offer and the
+thread copies nothing), a fence, the issue of an asynchronous operation, a group commit, a `launch_dependents`, which
+says whether it was its CTA's first, a completion wait, a lane's meeting, or the thread's exit. A meeting at its warp's instance `m` (`Env.meet`) carries the lane's offer and the
 instance it reads; it exchanges offers and waits for nothing, since the instance's word does the waiting
 (`Step.syncEvs`). The exit (S:1666–1669) performs no access and arrives nowhere (S:6910–6917; D-EX at `Step.syncEvs`).
+A line that fails issues `fail` last (`Fails`): an execution that has one is wrong (`Exec.Failed`).
 A register-only instruction contributes no event. -/
 inductive Ev (L : Type)
   | acc (a : Access L Empty .thread)
   | fence (f : Fence)
   | issue (c : AsyncOp)
   | commitGroup (bulk : Bool)
+  | launchDependents (first : Bool)
   | asyncWait (d : AsyncWait)
   | meet (m : L) (o : Offer) (i : Offers)
   | exit
+  | fail
   deriving DecidableEq
 
 /-- The locations a thread's event accesses: an access's footprint, or a meeting's instance. -/

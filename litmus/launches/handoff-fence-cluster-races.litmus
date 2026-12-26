@@ -1,0 +1,17 @@
+name A cluster fence and a late wait
+records PTX S:28635-28652, S:7116-7119, S:7576-7577, S:7022-7034
+status PTX
+note The cluster ends in this grid. Only the wait can publish to the other grid.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.release.cluster;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r0, [x];
+  griddepcontrol.wait;
+reads 1 0

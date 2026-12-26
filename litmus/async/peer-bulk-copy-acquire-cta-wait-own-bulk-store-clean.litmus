@@ -1,5 +1,5 @@
 name A peer CTA's bulk copy into this CTA's tile, observed by an .acquire.cta test_wait loop, then this CTA's own bulk store of the tile: no race, the copy's write and the store's read both asynchronous and performed in this CTA
-note The tile is not zeroed first (its bytes leftover, so a read of them is a fault too), the bulk group not waited, no outcome. In EVT, Exec.ctaOf attributes the peer-issued cp.async.bulk write and complete-tx signal in CTA 1's shared memory to CTA 1, judging the program clean; PTX's proxy-preserved base causality clause (S:7350, "by the same thread block") does not settle whether a peer-issued shared::cluster write counts as CTA 1's, so program clean is omitted.
+note The tile is not zeroed first (its bytes hold some number), the bulk group not waited, no outcome. In EVT, Exec.ctaOf attributes the peer-issued cp.async.bulk write and complete-tx signal in CTA 1's shared memory to CTA 1, judging the program clean; PTX's proxy-preserved base causality clause (S:7350, "by the same thread block") does not settle whether a peer-issued shared::cluster write counts as CTA 1's, so program clean is omitted.
 expect unseen
 grid 2
 cluster 2

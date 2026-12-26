@@ -93,10 +93,10 @@ theorem enabled_ok (hh : Holds ρ b s) (hc : e.code[s.pc]? = some (g,i)) (hdir :
 
 /-- The local simulation. An empty call both has a step and determines a silent transition. For a real call we expose its exact precondition and continuation. -/
 theorem move_ok (hwin : cfg.window = e.window) (hs : Sound ρ cfg.reduce) (hh : Holds ρ b s)
-    (hf : s.fault = false) (hc : e.code[s.pc]? = some (g,i)) (hdir : Directed e s cfg)
+    (hc : e.code[s.pc]? = some (g,i)) (hdir : Directed e s cfg)
     (h : move cfg e.code.length s.pc b (g,i) cursor = some m) :
     (m.call = none ∧ (∃ r s', Valid e s r s') ∧
-      ∀ r s', Valid e s r s' → r = ⟨[],[]⟩ ∧ s'.pc = m.next ∧ s'.fault = false ∧ Holds ρ m.bank s') ∨
+      ∀ r s', Valid e s r s' → r = ⟨[],[]⟩ ∧ s'.pc = m.next ∧ Holds ρ m.bank s') ∨
     ∃ c ds vs, m.call = some c ∧ Fired e s i ∧ AtCall e s i ρ c ds ∧
       cfg.reply s.pc cursor c = some vs ∧ m.next = nextPC e.code.length s.pc c.tag ∧ m.bank = write b ds vs := by
   unfold move at h
@@ -105,11 +105,11 @@ theorem move_ok (hwin : cfg.window = e.window) (hs : Sound ρ cfg.reduce) (hh : 
   cases a with
   | false =>
     cases h
-    obtain ⟨hv,ht⟩ := skip hc hg hf
+    obtain ⟨hv,ht⟩ := skip hc hg
     refine .inl ⟨rfl, ⟨_,_,hv⟩, ?_⟩
     intro r s' h
     obtain ⟨rfl,rfl⟩ := ht r s' h
-    exact ⟨rfl,rfl,hf,hh.adv⟩
+    exact ⟨rfl,rfl,hh.adv⟩
   | true =>
     simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
     cases hq : silent cfg.reduce cfg.window s.pc b i with
@@ -119,10 +119,9 @@ theorem move_ok (hwin : cfg.window = e.window) (hs : Sound ρ cfg.reduce) (hh : 
       cases h
       rw [hwin] at hq
       obtain ⟨hav,hall⟩ := silent_ok (e := e) hs hh hq
-      refine .inl ⟨rfl, hav.valid hc hg hf, ?_⟩
+      refine .inl ⟨rfl, hav.valid hc hg, ?_⟩
       intro r s' hv
-      obtain ⟨hr,hpc,hf',h'⟩ := hall r s' (took hc hg hf hv)
-      exact ⟨hr,hpc,hf'.trans hf,h'⟩
+      exact hall r s' (took hc hg hv)
     | none =>
       rw [hq] at h
       simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h

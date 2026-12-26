@@ -1,0 +1,29 @@
+name An own store, then a multimem.red.release.sys flag at both memories: the next device acquires its copy and reads the writer's memory new
+records T1851, PTX S:18871-18872, S:7271-7280; hardware/b300-2026-12-23/T1850/README.md
+status HW0 cal. · B (13.3, 12.9)
+note T1851 released at .gpu and saw 0 stale, its relaxed twin 10,857.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+decl .global .u32 f0;
+decl .global .u32 f1;
+decl .global .u32 h;
+alias h f0
+alias h f1
+launch 0
+thread 0 0
+  st.global.u32 [x0], 1;
+  multimem.red.release.sys.global.add.u32 [h], 1;
+launch 1
+thread 1 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f1];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u32 %r1, [x0];
+reads 1 1 0

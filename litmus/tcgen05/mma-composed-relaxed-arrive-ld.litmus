@@ -3,7 +3,8 @@ records PTX S:41255-41265 (tensor fence composition), S:41376-41395 (composed ex
 status PTX. Related B300 rows are CO (direct commit waits) and HW0, weak (ordinary flag relay).
 note The example's two waits are both acquiring here. The MMA issuer waits for its commit, executes the after-fence and the before-fence, then arrives relaxed.cluster on the relay barrier. The receiving warp acquires that phase before its after-fence and load. T563, T565 and T574 use direct commit waits, and T589 relays through an ordinary flag.
 note The setup barrier orders the sentinel 5 and the operand setup before the MMA. The MMA writes 16.0 to D row 0, column 0 (f16 operands all 1.0, K = 16). The forbidden outcome is that the load still reads 5. Every lane of the receiving warp executes the aligned instructions; the other warp has one thread, which issues the MMA.
-expect forbidden
+note The races the model finds are in the setup and teardown, not in what the test asks: the warp's tcgen05.alloc against the first tcgen05.st of lanes 1-31, and their last completed access against its tcgen05.dealloc. PTX orders them in each lane, whose allocation, completion wait and free are synchronous tcgen05 instructions of its own thread (S:41118-41146); the model gives the allocation and the free to the warp's lowest lane, their rendezvous ordering nothing (D-TL).
+expect forbidden departs D-TL
 block 33
 decl .global .u32 out;
 local .shared .align 1024 .b8 matrix[128];

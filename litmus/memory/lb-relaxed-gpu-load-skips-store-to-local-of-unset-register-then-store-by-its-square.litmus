@@ -1,0 +1,27 @@
+name A register never written, kept in a .local word, chooses by its square whether to store
+records none
+note Only the number 7 (or 2^32 - 8) in %r9 makes the store; it is not among the program's values, so the search must say that it tried them in part. With 7 the store supplies x and the trap is reached.
+expect unseen
+grid 2
+decl .global .align 4 .u8 x[4];
+decl .global .align 4 .u8 y[4];
+local .local .align 8 .b8 L[8];
+thread 0 0
+  st.local.u32 [L], 5;
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  @!%p0 bra J;
+  st.local.u32 [L], %r9;
+  J:
+  ld.local.u32 %r3, [L];
+  add.u32 %r4, %r3, 1;
+  mul.lo.u32 %r5, %r3, %r4;
+  setp.eq.u32 %p1, %r5, 56;
+  @%p1 st.relaxed.gpu.global.u32 [y], 1;
+  @%p0 trap;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r2, [y];
+  st.relaxed.gpu.global.u32 [x], %r2;
+  exit;
+values 0 1

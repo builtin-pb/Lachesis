@@ -1,0 +1,19 @@
+name A launch stores x and ends; a second, still running, loads the word beside x by ld.global.nc; a third, started after the first has ended and early behind the second, loads x by ld.global.nc
+records PTX S:7284-7300, S:18104-18107, S:28635-28643; T1871 (hardware/index/admission-pdl.md)
+status PTX; not run
+note An early start crosses for what launches that have ended wrote, as a plain one does. T1871 gave a host this program three ways, and the driver each time started the third launch only once the second had ended; in a chain of early starts, the nearest that overlapped, it read nothing old. It separates a reading in which a launch's start crosses into the texture proxy only where no launch is in flight.
+expect unseen
+program clean
+grid 3
+decl .global .u32 x[2];
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+launch 0
+thread 1 0
+  ld.global.nc.u32 %r1, [x+4];
+  griddepcontrol.launch_dependents;
+launch 0 after 0 early 1
+thread 2 0
+  ld.global.nc.u32 %r1, [x];
+reads 2 0

@@ -3,6 +3,7 @@ records T1740, PTX S:7106, S:7252-7256
 status HW0 cal. (B300)
 note Two launches on one device. S:7075-7094 promises an aliased flag's visibility at system scope alone; at .gpu the poll always saw it, also where the reader's L1 held the flag's line under the reader's own address, and `.sys` flags behaved alike.
 expect unseen
+program bad [race]
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

@@ -1,0 +1,17 @@
+name A launch stores, runs a release fence and griddepcontrol.launch_dependents; the next, started early, reads with no griddepcontrol.wait
+records PTX S:28640-28643; T2023 T2050 (hardware/index/admission-pdl.md)
+status HW0 cal. · B: never old, without the fence often
+note "A release fence preceeding a griddepcontrol.launch_dependents in program-order synchronizes with the start of a dependent grid if ... the fence scope is gpu".
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r1, [x];
+reads 1 0

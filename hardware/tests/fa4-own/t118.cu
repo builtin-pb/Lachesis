@@ -1,4 +1,4 @@
-// TRIHWX4 fa4-own: T118's kernel (<hw-outputs>/20261103b/T118/test.cu, lb-through-remote-arrive), copied verbatim
+// ours fa4-own: T118's kernel (<hw-outputs>/20261103b/T118/test.cu, lb-through-remote-arrive), copied verbatim
 // between the markers below, with a C launcher so run.py can launch it through ctypes in the same process as
 // FlashAttention-4. Variant 1 (default .release.cta remote arrive after a fresh ld.relaxed.gpu, default .acquire.cta
 // wait, then the peer's store) is the general form T116/T118 broke; variant 2 (.release.cluster / .acquire.cluster)

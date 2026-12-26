@@ -1,0 +1,22 @@
+name The same with no fence
+records PTX S:28640-28643, S:28645-28647
+status PTX
+note T2023 never read old there, which its row without the wait does not tell from delay.
+expect bad [race]
+grid 3
+block 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [x], 1;
+launch 0 early 0
+thread 1 0
+  griddepcontrol.wait;
+  griddepcontrol.launch_dependents;
+thread 1 1
+  griddepcontrol.wait;
+  griddepcontrol.launch_dependents;
+launch 0 early 0 1
+thread 2 0
+  ld.global.u32 %r1, [x];

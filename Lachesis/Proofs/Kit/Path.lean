@@ -97,7 +97,7 @@ theorem Joins.reach (h : G.Joins x s) : G.BaseCause x s := AloneBefore.reach (.i
 
 /-- An allocator's step precedes every later event of its thread. -/
 theorem BaseCause.of_allocator (h : G.po x s) (hx : G.allocator x) : G.BaseCause x s :=
-  AloneBefore.reach (.inr (.inr ⟨hx, h⟩))
+  AloneBefore.reach (.inr (.inr (.inl ⟨hx, h⟩)))
 
 /-- What reaches an event of a thread, no allocator's step, reaches the thread's later allocator steps. -/
 theorem BaseCause.to_allocator (h : G.BaseCause x a) (p : G.po a b) (ha : G.allocator a = false) (hb : G.allocator b) :

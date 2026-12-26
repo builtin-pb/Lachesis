@@ -4,7 +4,7 @@ Copyright (c) 2005-2026 NVIDIA Corporation
 Built on Tue_Jun_09_02:43:40_PM_PDT_2026
 Cuda compilation tools, release 13.3, V13.3.73
 Build cuda_13.3.r13.3/compiler.38244171_0
-e0a80603c895142b0e4de4de88e523ec75d196cf0ab100c5ab72d8ee64ab1bdd  kernels/fa4-1cta.ptx
+e0a80603c895142b0e4de4de88e523ec75d196cf0ab100c5ab72d8ee64ab1bdd  kernels/in-scope/fa4-1cta.ptx
 2c515694733188bda7ec2a879830f74ddcfe000ddb0a279211c21d0ba392b34a  $F/sweep/build/fa4-1cta.cubin
 ptxas info    : 0 bytes gmem
 ptxas info    : Compiling entry function 'kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_tensor0000o11101213_tensorptrf32_gmem__0' for 'sm_103a'
@@ -18,7 +18,7 @@ Copyright (c) 2005-2025 NVIDIA Corporation
 Built on Tue_May_27_02:18:05_PDT_2025
 Cuda compilation tools, release 12.9, V12.9.86
 Build cuda_12.9.r12.9/compiler.36037853_0
-e0a80603c895142b0e4de4de88e523ec75d196cf0ab100c5ab72d8ee64ab1bdd  kernels/fa4-1cta.ptx
+e0a80603c895142b0e4de4de88e523ec75d196cf0ab100c5ab72d8ee64ab1bdd  kernels/in-scope/fa4-1cta.ptx
 378652c5d0e041c8d1bc5ba5d25bcf5e7f8a8853ecf17c045877cfc9284b4f4d  $F/sweep129/build/fa4-1cta.cubin
 ptxas info    : 0 bytes gmem
 ptxas info    : Compiling entry function 'kernel_cutlass_kernel_flash_attncuteflash_fwd_sm100FlashAttentionForwardSm100_object_at__tensor0000o11101213_tensor0000o11101213_tensor0000o10111213_tensor0000o11101213_tensorptrf32_gmem__0' for 'sm_103a'

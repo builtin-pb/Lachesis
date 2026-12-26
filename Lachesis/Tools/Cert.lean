@@ -1,5 +1,6 @@
 import Tools.Audit
 import Tools.Extend
+import Tools.Operands
 
 /-!
 # The proved check of a run the search found
@@ -10,11 +11,10 @@ check answers yes or no. The following theorems, proved once, state what a yes m
   execution of them (`Prog.Executes`, `Exec.Admitted`). Each answer a litmus line names is the event at its position
   (`ownAt`), and each final cell's bytes return its value from their coherence-last writes (`Exec.Returns`, as the
   audit reads a final condition, `Audit.finalHolds`).
-* `not_safe`: the program is not safe (`Prog.Safe`), by one of four claims (`Claim`): something wrong in runs stopped
-  anywhere (`Exec.Wrong`), a fault at the end of complete runs (`Exec.Faulty`), a thread left where no step is valid
-  (`Prog.Undefined`), or a hang (`Prog.Hangs`).
-* `undefined_of_failure`: for a failure with effects past a failed step, the ordinary prefixes really reach the
-  failure and the execution with the later effects is admitted (`Prog.Undefined`).
+* `not_safe`: the program is not safe (`Prog.Safe`), by one of three claims (`Claim`): something wrong in runs stopped
+  anywhere (`Exec.Wrong`), a fault at the end of complete runs (`Exec.Faulty`), or a hang (`Prog.Hangs`).
+* `undefined_of_failure`: the program is undefined (`Prog.Undefined`): an admitted execution of what its threads issue
+  has a line that failed.
 
 A no proves nothing: the search missed, the search and the model disagree, or the model is wrong. Compiled into
 `evtchk`, a yes trusts Lean's compiler, as `native_decide` does; in a proof it is `not_safe w c (by native_decide)`.
@@ -34,8 +34,8 @@ A no proves nothing: the search missed, the search and the model disagree, or th
 * **What is decided** is the model's definitions themselves, through the audit's instances (`Tools/Audit.lean`, each
   derived by unfolding a definition) over the audit's tables (`Audit.withTables`). The check's own parts are bounded
   forms of quantifiers over unbounded types, each proved in the direction a yes needs: the positions, `Met`'s meetings
-  (`metB`), `Scheduled`'s and `Complete`'s cancellations (`schedB`, `completeB`), a state with no valid step
-  (`stuckAt`), and a hang's waiting values (`Audit.WaitsAmong`).
+  (`metB`), `Scheduled`'s and `Complete`'s cancellations (`schedB`, `completeB`), a line that fails (`stuckAt`,
+  `failAt`), and a hang's waiting values (`Audit.WaitsAmong`).
 * **A run is judged once** (`Witness.judge`, `Judged`): its base (the steps, the names, `Met`, `Scheduled`), its
   execution's verdict (`verdict`) and whether its runs are complete. Every claim on the run reads that judgment
   (`Judged.bad`, `Judged.outcome`). The verdict also carries what the runner prints: the faults that hold and the
@@ -53,18 +53,49 @@ set_option linter.style.longLine false
 
 variable {R L : Type} [DecidableEq R]
 
-/-! ## Runs from choices -/
+/-! ## What a thread issues, from what each line is told and picks -/
 
-theorem valid_of_stepAt {env : Env R L} {s s' : TState R} {r : StepOut L} {p : Pick R}
-    (h : stepAt env s p = some (r, s')) : Valid env s r s' := by
-  unfold stepAt at h
+theorem valid_of {env : Env R L} {s s' : TState R} {r : StepOut L} {p : Taken} (h : stepAt env s p = some (r, s')) :
+    Valid env s r s' := by
+  simp only [stepAt, Option.bind_eq_some_iff, Prod.exists] at h
+  obtain ⟨g, i, hc, hs⟩ := h
+  simp only [Valid, hc]
+  exact ⟨_, _, hs⟩
+
+theorem stuck_of {env : Env R L} {s : TState R} (h : stuckAt env s = true) {g : Guard R} {i : Instr R}
+    (hc : env.code[s.pc]? = some (g, i)) (told : Told) (pick : Pick) : step env s told pick g i = none := by
+  simp only [stuckAt, hc, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, Option.isNone_iff_eq_none, Bool.not_eq_true'] at h
+  rcases h with hg | ⟨hh, hr | ⟨hp, hs⟩⟩
+  · simp [step, hg]
+  · simp [step, hh, Instr.step_none_of_unread env s _ _ i hr]
+  · have := Instr.step_free (env := env) (s := s) hp told idle.1 pick idle.2
+    rw [hs] at this
+    simpa [step, hh] using this
+
+theorem not_valid {env : Env R L} {s : TState R} (h : stuckAt env s = true) (r : StepOut L) (s' : TState R) : ¬Valid env s r s' := by
   unfold Valid
+  split
+  · rintro ⟨told, pick, hs⟩
+    simp [stuck_of h ‹_› told pick] at hs
+  · exact id
+
+theorem fails_of {env : Env R L} {s u : TState R} {r : StepOut L} {c : Cross R} (h : failAt env s c = some (r, u)) :
+    Fails env s r u := by
+  simp only [failAt, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.guard_eq_some', Prod.exists] at h
+  obtain ⟨g, i, line, -, stuck, h⟩ := h
   split at h
-  next g i hc =>
-    rw [hc]
-    split_ifs at h with hi
-    exact ⟨_, h⟩
-  next => simp at h
+  · cases h
+    exact .error _ line (not_valid stuck)
+  · rename_i ns p _
+    simp only [Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, Prod.mk.injEq, Prod.exists] at h
+    obtain ⟨r, b, hs, rfl, rfl⟩ := h
+    exact .unset (full := (filled s ns).regs) line (not_valid stuck) (fun d n hd => by simp [filled, hd]) (valid_of hs) fun d hd => by simp [hd]
+
+theorem next_of {env : Env R L} {s u : TState R} {r : StepOut L} {p : LaterPick R} (h : issueAt env s p = some (r, u)) :
+    Next env s r u := by
+  cases p with
+  | inl p => exact .inl (valid_of h)
+  | inr c => exact .inr (fails_of h)
 
 private def replay {A : Type} (take : TState R → A → Option (StepOut L × TState R)) :
     TState R → List A → Option (List (StepOut L) × TState R)
@@ -95,20 +126,23 @@ private theorem replay_of {A : Type} {take : TState R → A → Option (StepOut 
 /-- The run of steps `ps` from `s`, giving its records and final state. -/
 def runOf (env : Env R L) := replay (stepAt env)
 
-theorem run_of {env : Env R L} {s : TState R} {ps : List (Pick R)} {rs : List (StepOut L)} {s' : TState R}
+theorem run_of {env : Env R L} {s : TState R} {ps : List Taken} {rs : List (StepOut L)} {s' : TState R}
     (h : runOf env s ps = some (rs, s')) : Run env s rs s' :=
-  replay_of valid_of_stepAt h
+  replay_of valid_of h
+
+/-- What a thread issues from `s` by `ps`, lines that fail among them, giving its records and final state. -/
+def issuesOf (env : Env R L) := replay (issueAt env)
 
 /-! ## The witness and its runs -/
 
 variable {Th Cta Clu : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [Inhabited Cta]
   [Inhabited Clu] [Inhabited L] [FinEnum Th]
 
-/-- **A witness**: each thread's steps, and reads-from (write, byte, read), coherence and the Fence-SC order over events
+/-- **A witness**: each thread's steps, lines that fail among them, and reads-from (write, byte, read), coherence and the Fence-SC order over events
 named by their positions in the runs; and locations whose initial values the execution lists beside the ones the runs
 touch (a final cell's bytes no run touches). -/
 structure Witness (Th L R : Type) where
-  steps : Th → List (Pick R)
+  steps : Th → List (LaterPick R)
   rf : List (Name Th L × L × Name Th L)
   co : List (Name Th L × Name Th L)
   sc : List (Name Th L × Name Th L)
@@ -123,7 +157,7 @@ abbrev RunTab (Th L R : Type) : Type := Array (Option (List (StepOut L) × TStat
 /-- Each thread's run, computed once. -/
 def Witness.tab (P : Prog Th Cta Clu L R host) (w : Witness Th L R) : RunTab Th L R :=
   Array.ofFn fun i : Fin (FinEnum.card Th) =>
-    let t := (FinEnum.equiv (α := Th)).symm i; runOf (P.env t) (P.env t).start (w.steps t)
+    let t := (FinEnum.equiv (α := Th)).symm i; issuesOf (P.env t) (P.env t).start (w.steps t)
 
 /-- Thread `t`'s entry of a run table. -/
 def runIn (T : RunTab Th L R) (t : Th) : Option (List (StepOut L) × TState R) := (T[(FinEnum.equiv t).val]?).join
@@ -135,13 +169,32 @@ def runsIn (T : RunTab Th L R) (t : Th) : List (StepOut L) := ((runIn T t).map (
 def ran (T : RunTab Th L R) : Bool := (FinEnum.toList Th).all fun t => (runIn T t).isSome
 
 theorem run_runs {w : Witness Th L R} (h : ran (w.tab P) = true) (t : Th) :
-    ∃ s, runIn (w.tab P) t = some (runsIn (w.tab P) t, s) ∧ Run (P.env t) (P.env t).start (runsIn (w.tab P) t) s := by
-  have hr : runIn (w.tab P) t = runOf (P.env t) (P.env t).start (w.steps t) := by simp [runIn, Witness.tab]
+    ∃ s, runIn (w.tab P) t = some (runsIn (w.tab P) t, s) ∧ Issues (P.env t) (P.env t).start (runsIn (w.tab P) t) s := by
+  have hr : runIn (w.tab P) t = issuesOf (P.env t) (P.env t).start (w.steps t) := by simp [runIn, Witness.tab]
   simp only [ran, List.all_eq_true, FinEnum.mem_toList, true_implies] at h
   obtain ⟨⟨rs, s⟩, hrs⟩ := Option.isSome_iff_exists.1 (h t)
   refine ⟨s, by simp [runsIn, hrs], ?_⟩
   simp only [runsIn, hrs, Option.map_some, Option.getD_some]
-  exact run_of (hr ▸ hrs)
+  exact replay_of next_of (hr ▸ hrs : issuesOf _ _ _ = _)
+
+private theorem replay_left {env : Env R L} : ∀ {ps : List (LaterPick R)} {s s' : TState R} {rs : List (StepOut L)},
+    ps.all Sum.isLeft = true → replay (issueAt env) s ps = some (rs, s') → Run env s rs s'
+  | [], s, s', rs, _, h => by simp only [replay, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h; rfl
+  | .inr _ :: _, _, _, _, l, _ => by simp at l
+  | .inl p :: ps, s, s', rs, l, h => by
+    unfold replay at h
+    split at h
+    next r s₁ hs =>
+      obtain ⟨⟨rs', s''⟩, h1, h2⟩ := Option.map_eq_some_iff.1 h
+      simp only [Prod.mk.injEq] at h2
+      obtain ⟨rfl, rfl⟩ := h2
+      exact ⟨s₁, valid_of hs, replay_left (by simpa using l) h1⟩
+    next => simp at h
+
+/-- A thread's records are a run where each of its steps is one. -/
+theorem run_left {w : Witness Th L R} {t : Th} {s : TState R} (l : (w.steps t).all Sum.isLeft = true)
+    (h : runIn (w.tab P) t = some (runsIn (w.tab P) t, s)) : Run (P.env t) (P.env t).start (runsIn (w.tab P) t) s :=
+  replay_left l (by simpa [runIn, Witness.tab, issuesOf] using h)
 
 /-! ## An execution with every location's initial value -/
 
@@ -266,7 +319,7 @@ def mapsIn (host : HostProgram Clu L) (xs : Listed L) : Prop := ∀ f ∈ host.m
 instance (host : HostProgram Clu L) (xs : Listed L) : Decidable (mapsIn host xs) := by unfold mapsIn; infer_instance
 
 theorem over_ext {host : HostProgram Clu L} {xs : Listed L} (h : mapsIn host xs) : HostProgram.Ext (over host xs) host Subtype.val := by
-  refine ⟨rfl, rfl, rfl, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, ?_⟩
   unfold mapsIn at h
   rcases hm : host.mapped with _ | f <;> simp only [over, hm, Option.map_none, Option.map_some]
   exacts [.none, .some fun l => by simp [toLocs, h f hm l.1 l.2]]
@@ -522,24 +575,24 @@ theorem sched_of {xs : Listed L} {runs : Th → List (StepOut L)} (h : schedB P 
   · exact (h1.1.1 t' i' j' r' (mem_issues.2 hr')).resolve_left (not_not.2 hc')
   · exact (h1.1.2 t').resolve_left (not_not.2 ht')
 
-/-- `Complete`, bounded: each thread's run ends exited, or an issue cancelled its cluster. -/
-def completeB (P : Prog Th Cta Clu L R host) (T : RunTab Th L R)
+/-- `Complete`, bounded: each line of a thread's run has a step, and it ends exited, or an issue cancelled its cluster. -/
+def completeB (P : Prog Th Cta Clu L R host) (w : Witness Th L R) (T : RunTab Th L R)
     (is : List (Th × Nat × Nat × Nat)) : Bool :=
-  (FinEnum.toList Th).all fun t => ((runIn T t).map fun (_, s) => ((P.env t).code[s.pc]?).isNone ||
-    is.any fun (_, _, _, r) => decide (P.answer r = some (some (P.clu (P.cta t))))).getD false
+  (FinEnum.toList Th).all fun t => (w.steps t).all Sum.isLeft && ((runIn T t).map fun (_, s) => (((P.env t).code[s.pc]?).isNone ||
+    is.any fun (_, _, _, r) => decide (P.answer r = some (some (P.clu (P.cta t)))))).getD false
 
 theorem complete_of {w : Witness Th L R} (hr : ran (w.tab P) = true)
-    (h : completeB P (w.tab P) (issues (runsIn (w.tab P)) (positions (w.xs (runsIn (w.tab P))) (runsIn (w.tab P)))) =
+    (h : completeB P w (w.tab P) (issues (runsIn (w.tab P)) (positions (w.xs (runsIn (w.tab P))) (runsIn (w.tab P)))) =
       true) :
     P.Complete (runsIn (w.tab P)) := by
   intro t
   obtain ⟨s, hs, hrun⟩ := run_runs hr t
-  refine ⟨s, hrun, ?_⟩
   simp only [completeB, List.all_eq_true, FinEnum.mem_toList, true_implies] at h
   have := h t
-  simp only [hs, Option.map_some, Option.getD_some, Bool.or_eq_true, Option.isNone_iff_eq_none, List.any_eq_true,
-    decide_eq_true_eq, Prod.exists] at this
-  rcases this with he | ⟨t', i, j, r, hm, hc⟩
+  simp only [hs, Option.map_some, Option.getD_some, Bool.and_eq_true, Bool.or_eq_true,
+    Option.isNone_iff_eq_none, List.any_eq_true, decide_eq_true_eq, Prod.exists] at this
+  refine ⟨s, run_left this.1 hs, ?_⟩
+  rcases this.2 with he | ⟨t', i, j, r, hm, hc⟩
   · exact .inl he
   · exact .inr ⟨t', i, r, j, mem_issues.1 hm, hc⟩
 
@@ -549,6 +602,11 @@ section Verdict
 
 variable {I : Ids} {E : Type} [FinEnum E] [FinEnum I.Th] [FinEnum I.Loc] [DecidableEq I.Th] [DecidableEq I.Rec] [DecidableEq I.Cta] [DecidableEq I.Clu]
   (G : Exec I E) [DecidableRel G.ro] [∀ w l r, Decidable (G.rf w l r)] [DecidableRel G.co] [DecidableRel G.sc]
+
+instance : Decidable G.Failed := decidable_of_iff (∃ e, (G.ev e matches .own _ _ _ .fail) = true) <| exists_congr fun e => by
+  cases G.ev e with
+  | own _ _ _ x => cases x <;> simp
+  | _ => simp
 
 instance [DecidableRel G.Cause] [DecidableRel G.BaseOrBefore] : Decidable G.Wrong := by unfold Exec.Wrong; infer_instance
 instance [DecidableRel G.Cause] [DecidableRel G.BaseOrBefore] : Decidable G.Faulty := by unfold Exec.Faulty; infer_instance
@@ -561,7 +619,7 @@ prints: the faults that hold, by the checker's names (`Check.Wit.faults`), and t
 def verdict : Bool × Bool × Bool × List String × List (E × E) := withTables G
   (decide G.Admitted, decide G.Wrong, decide G.Faulty,
     ([("race", decide G.Race), ("lifetime", decide G.OutsideLifetime), ("window", decide G.UnwaitedPhase),
-      ("invalid", decide G.Invalid), ("nc", decide G.NcWritten), ("leftover", decide (∃ i, G.ReadsLeftover i)),
+      ("invalid", decide G.Invalid), ("leftover", decide (∃ i, G.ReadsLeftover i)),
       ("leak", decide G.Leak), ("try_cancel", decide G.RetryCancel)].filter (·.2)).map (·.1),
     (FinEnum.toList E).flatMap fun a => (FinEnum.toList E).filterMap fun b =>
       if decide (RacePair G a b ∨ RacePair G b a) then some (a, b) else none)
@@ -617,7 +675,7 @@ def Witness.base (P : Prog Th Cta Clu L R host) (w : Witness Th L R) : Bool :=
   ran (w.tab P) && w.records P (runsIn (w.tab P))
 
 theorem Witness.base_of {w : Witness Th L R} (h : w.base P = true) :
-    ran (w.tab P) = true ∧ P.Runs (runsIn (w.tab P)) ∧ P.Executes (runsIn (w.tab P)) (w.X P) := by
+    ran (w.tab P) = true ∧ P.Issued (runsIn (w.tab P)) ∧ P.Executes (runsIn (w.tab P)) (w.X P) := by
   obtain ⟨hran, hr⟩ := Bool.and_eq_true_iff.mp h
   obtain ⟨-, hm, hs, he⟩ := records_of hr
   exact ⟨hran, ⟨fun t => (run_runs hran t).elim fun s h => ⟨s, h.2⟩, hm, hs⟩, he⟩
@@ -625,128 +683,15 @@ theorem Witness.base_of {w : Witness Th L R} (h : w.base P = true) :
 theorem Witness.ext {w : Witness Th L R} (h : w.base P = true) : Exec.Ext (w.G P) (w.X P) Sum.inl Subtype.val :=
   ext_all (hm := (records_of (Bool.and_eq_true_iff.mp h).2).1) ..
 
-/-! ## No valid step: where `step` fails before it reads its choice, or on an instruction's one choice -/
+/-- **A program whose line fails**: checked by an execution that has the failure. -/
+def Witness.failed (P : Prog Th Cta Clu L R host) (w : Witness Th L R) : Bool :=
+  w.base P && withTables (w.G P) (decide (w.G P).Admitted) && decide (w.G P).Failed
 
-theorem stuck_of {env : Env R L} {s : TState R} (h : stuckAt env s = true) :
-    ¬Exited env s ∧ ∀ r s', ¬Valid env s r s' := by
-  unfold stuckAt at h
-  split at h
-  next g i hc =>
-    refine ⟨by simp [Exited, hc], fun r s' hv => ?_⟩
-    unfold Valid at hv
-    rw [hc] at hv
-    obtain ⟨c, hs⟩ := hv
-    simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, Option.isNone_iff_eq_none] at h
-    rcases h with ((hf | hg) | ⟨hh, hr | hl⟩) | hu
-    · unfold step at hs; simp [hf] at hs
-    · unfold step at hs; simp [hg] at hs
-    · unfold step at hs; simp [hh, Instr.step_none_of_unread env s i hr] at hs
-    · unfold step at hs
-      cases hf : s.fault <;> simp [hf, hh] at hs
-      cases i <;> try contradiction
-      all_goals
-        simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff] at hs
-        first
-          | obtain ⟨_, ha, _, he, _⟩ := hs
-            simp [loadChoice, Instr.step, loadStep, ha, he, Loaded] at hl; done
-          | obtain ⟨_, ha, _, hb, _, hm, _, hx, _⟩ := hs
-            simp only [Option.guard_eq_some'] at hx
-            simp [loadChoice, Instr.step, ha, hb, hm, Loaded] at hl
-            exact hl (by simpa using hx.1)
-    · cases ho : onlyChoice i with
-      | none => simp [ho] at hu
-      | some u =>
-        simp only [ho, Option.any_some, Option.isNone_iff_eq_none] at hu
-        rw [u.uniq c, hu] at hs
-        cases hs
-  next => cases h
-
-/-! ## Issued effects beyond a failed instruction -/
-
-theorem past_of {env : Env R L} {s u : TState R} {c : Cross R}
-    (h : pastAt env s c = some u) : Prog.Past env s u := by
-  simp only [pastAt, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.guard_eq_some', Option.pure_def,
-    Option.some.injEq, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, List.all_eq_true, List.contains_eq_mem,
-    decide_eq_true_eq, Option.any_eq_true] at h
-  obtain ⟨⟨g, i⟩, hc, -, ⟨⟨⟨hh, hw⟩, hd⟩, hpc⟩, rfl⟩ := h
-  refine ⟨rfl, hpc.imp_right ?_, g, i, hc, fun hi he => by simp [holdsAt, hc, hi, he] at hh, fun d => ?_⟩
-  · rintro ⟨⟨a, p⟩, -, ha, ⟨r, b⟩, hs, hb⟩
-    exact ⟨a, r, b, ha, valid_of_stepAt hs, hb.symm⟩
-  · split
-    · refine hd.imp (· d ‹_›) ?_
-      rintro ⟨⟨ns, p⟩, -, h⟩
-      obtain ⟨⟨r, b⟩, hs⟩ := Option.isSome_iff_exists.1 h
-      exact ⟨_, r, b, fun x n hx => by simp [hx], valid_of_stepAt hs⟩
-    · cases hf : c.regs.find? (·.1 == d) with
-      | none => simp [hf]
-      | some x => exact absurd (by simpa [show x.1 = d by simpa using List.find?_some hf] using hw x (List.mem_of_find?_eq_some hf)) ‹_›
-
-private def laterStep (env : Env R L) (s : TState R) : LaterPick R → Option (StepOut L × TState R)
-  | .inl p => stepAt env s p
-  | .inr c => if stuckAt env s then (pastAt env s c).map (⟨[], []⟩, ·) else none
-
-private theorem later_of {env : Env R L} {s z : TState R} {ps : List (LaterPick R)} {rs : List (StepOut L)}
-    (h : replay (laterStep env) s ps = some (rs, z)) : Prog.Later env s rs := by
-  refine ⟨z, replay_of ?_ h⟩
-  intro a p r b hp
-  cases p with
-  | inl p => exact .inl (valid_of_stepAt hp)
-  | inr via =>
-    simp only [laterStep, Option.ite_none_right_eq_some, Option.map_eq_some_iff, Prod.mk.injEq] at hp
-    obtain ⟨hs, u, hu, rfl, rfl⟩ := hp
-    exact .inr ⟨stuck_of hs, rfl, past_of hu⟩
-
-private def tailTab (P : Prog Th Cta Clu L R host) (T : RunTab Th L R) (later : Th → List (LaterPick R)) :
-    RunTab Th L R :=
-  Array.ofFn fun i : Fin (FinEnum.card Th) => do
-    let t := (FinEnum.equiv (α := Th)).symm i
-    let (_, s) ← runIn T t
-    if (later t).isEmpty || stuckAt (P.env t) s then replay (laterStep (P.env t)) s (later t)
-    else none
-
-/-- Replay the ordinary runs, verify the failure and every crossing, then check the execution on all
-issued records. Return the records for the launch's location check. -/
-def Witness.failed (P : Prog Th Cta Clu L R host) (w : Witness Th L R) (t : Th) (later : Th → List (LaterPick R)) :
-    Option (Th → List (StepOut L)) :=
-  let T := w.tab P
-  let U := tailTab P T later
-  let rs := fun u => runsIn T u ++ runsIn U u
-  let xs := w.xs rs
-  let ps := positions xs rs
-  let G := exec P rs xs ps (positions_pos xs rs) (Tabs.of ps w)
-  if ran T && (runIn T t).any (stuckAt (P.env t) ·.2) && ran U && w.records P rs &&
-      withTables G (decide G.Admitted) then some rs else none
-
-theorem Witness.failed_of {w : Witness Th L R} {t : Th} {later : Th → List (LaterPick R)}
-    {issued : Th → List (StepOut L)} (h : w.failed P t later = some issued) :
-    let pre := runsIn (w.tab P)
-    P.Stuck pre ∧
-      (∀ u, ∃ a rs, runIn (w.tab P) u = some (pre u, a) ∧ Run (P.env u) (P.env u).start (pre u) a ∧
-        issued u = pre u ++ rs ∧ (rs = [] ∨ Prog.NoStep (P.env u) a ∧ Prog.Later (P.env u) a rs)) ∧
-      P.Met issued ∧ P.Scheduled issued ∧
-        ∃ (E : Type) (G : Exec (ids Th Cta Clu L host) E), P.Executes issued G ∧ G.Admitted := by
-  simp only [Witness.failed, Option.ite_some_none_eq_some, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨ht, hf⟩, hu⟩, hr⟩, ha⟩, rfl⟩ := h
-  obtain ⟨hin, hm, hs, he⟩ := Witness.records_of hr
-  obtain ⟨s, hst, run⟩ := run_runs ht t
-  rw [hst] at hf
-  refine ⟨⟨t, s, run, stuck_of hf⟩, ?_, hm, hs, _, _, he, (ext_all (hm := hin) ..).admitted (admitted_of _ ha)⟩
-  intro u
-  obtain ⟨a, entry, path⟩ := run_runs ht u
-  simp only [ran, List.all_eq_true, FinEnum.mem_toList, true_implies] at hu
-  obtain ⟨⟨rs, b⟩, htail⟩ := Option.isSome_iff_exists.1 (hu u)
-  refine ⟨a, rs, entry, path, by simp [runsIn, htail], ?_⟩
-  simp [runIn, tailTab, show ((w.tab P)[(FinEnum.equiv u).val]?).join = _ from entry] at htail
-  obtain ⟨hnil | fail, path⟩ := htail
-  · left; simp [hnil, replay] at path; exact path.1
-  · exact .inr ⟨stuck_of fail, later_of path⟩
-
-theorem undefined_of_failure {w : Witness Th L R} {t : Th} {later : Th → List (LaterPick R)}
-    {issued : Th → List (StepOut L)} (h : w.failed P t later = some issued) : P.Undefined := by
-  obtain ⟨hs,hb,he⟩ := Witness.failed_of h
-  refine ⟨_,hs,issued,fun u => ?_,he⟩
-  obtain ⟨a,rs,_,path⟩ := hb u
-  exact ⟨a,rs,path⟩
+theorem undefined_of_failure {w : Witness Th L R} (h : w.failed P = true) : P.Undefined := by
+  simp only [Witness.failed, Bool.and_eq_true] at h
+  obtain ⟨⟨hb, ha⟩, hf⟩ := h
+  obtain ⟨-, hruns, hex⟩ := Witness.base_of hb
+  exact ⟨_, hruns, _, _, hex, (Witness.ext hb).admitted (admitted_of _ ha), (Witness.ext hb).failed (of_decide_eq_true hf)⟩
 
 /-! ## A hang: the execution of the events done -/
 
@@ -800,10 +745,10 @@ def heldBut (P : Prog Th Cta Clu L R host) (out : List Th) (c : Clu) : Prop := �
 instance (P : Prog Th Cta Clu L R host) (out : List Th) : DecidablePred (heldBut P out) := fun c => by
   unfold heldBut; infer_instance
 
-/-- **A hang**: the base; `HangAt`'s conditions on the events done (`hangParts`); the execution of the done events alone
-(`subOf`) performing them and admitted. A wait lacks an enabler or fails on the values in `vals` (`WaitsAmong`).
-A grant tests its allocator states together. Each thread whose events are all done exited, or a done request
-cancelled its cluster. -/
+/-- **A hang**: the base; each line with a step; `HangAt`'s conditions on the events done (`hangParts`); the execution of the done events alone
+(`subOf`) performing them and admitted, no line's failure among them. A wait lacks an enabler or fails on the values in `vals` (`WaitsAmong`).
+Each thread whose events are all done exited or has no step (`stuckAt`),
+or a done request cancelled its cluster. -/
 def Witness.hangs (P : Prog Th Cta Clu L R host) (w : Witness Th L R) (done : List (Name Th L))
     (vals : List (Name Th L × Val)) (out : List Th := []) : Bool :=
   let runs := runsIn (w.tab P)
@@ -813,37 +758,47 @@ def Witness.hangs (P : Prog Th Cta Clu L R host) (w : Witness Th L R) (done : Li
   let R := heldBut P out
   let H := subOf G D
   let vc : Ev' ps → List Val := fun b => (vals.filter (·.1 = ps[b])).map (·.2)
-  w.base P && decide (hangParts G D R).1 && decide (∀ x, (H.ev x).mapE Subtype.val = G.ev x.1) && (verdict H).1 &&
-    decide (∀ b, G.WaitsAt D b → R (G.cluOf b) → blockedAmong G D H vc (FinEnum.toList _) b) &&
+  w.base P && (FinEnum.toList Th).all (fun t => (w.steps t).all Sum.isLeft) && decide (hangParts G D R).1 && decide (∀ x, (H.ev x).mapE Subtype.val = G.ev x.1) && (verdict H).1 && !decide H.Failed &&
+    decide (∀ b, G.WaitsAt D b → R (G.cluOf b) → blockedAmong G D H vc b) &&
     (FinEnum.toList Th).all fun t => !decide (∀ e, G.thOf e = some t → D e) ||
-      ((runIn (w.tab P) t).map fun (_, s) => ((P.env t).code[s.pc]?).isNone).getD false ||
+      ((runIn (w.tab P) t).map fun (_, s) => ((P.env t).code[s.pc]?).isNone || stuckAt (P.env t) s).getD false ||
       cancelsB (P := P) G D (P.clu (P.cta t))
 
 theorem hangs_held {w : Witness Th L R} {done : List (Name Th L)} {vals : List (Name Th L × Val)}
     {out : List Th} (h : w.hangs P done vals out = true) : P.Hangs := by
   simp only [Witness.hangs, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨hb, hD⟩, hP⟩, hA⟩, hW⟩, hX⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨hb, hF⟩, hD⟩, hP⟩, hA⟩, hN⟩, hW⟩, hX⟩ := h
   obtain ⟨hran, hruns, hex⟩ := Witness.base_of hb
   have hG : (w.G P).HangAt (doneIn _ done) (heldBut P out) := by
     have h1 : (hangParts (w.G P) (doneIn _ done) (heldBut P out)).1 := of_decide' hD
     have hperf : (w.G P).RestrictsTo (doneIn _ done) (subOf (w.G P) (doneIn _ done)) :=
       (performs_iff _ _ _ rfl rfl rfl rfl rfl rfl).2 (of_decide' hP)
     have h2 := waits_of (w.G P) (doneIn _ done) (heldBut P out) (subOf (w.G P) (doneIn _ done)) _
-      ⟨hperf, admitted_of _ hA, FinEnum.toList _, of_decide' hW⟩
+      ⟨hperf, admitted_of _ hA, of_decide' hW⟩
     exact hang_of _ _ _ _ h1 h2
   refine ⟨_, hruns.2, _, w.X P, Sum.elim (doneIn _ done) fun _ => True, _, hex,
-    (Witness.ext hb).hangAt (fun _ => Iff.rfl) (fun x hx => ?_) hG, fun t => ?_⟩
+    (Witness.ext hb).hangAt (fun _ => Iff.rfl) (fun x hx => ?_) hG, fun e t r k hd he => ?_, fun t => ?_⟩
   · rcases x with e | _
     · exact absurd rfl (hx e)
     · trivial
+  · have hN' : ¬(subOf (w.G P) (doneIn _ done)).Failed := by simpa using hN
+    by_cases hx : ∃ e', Sum.inl e' = e
+    · obtain ⟨e, rfl⟩ := hx
+      rw [(Witness.ext hb).ev] at he
+      refine hN' ⟨⟨e, hd⟩, t, r, k, ?_⟩
+      simp only [subOf]
+      cases hg : (w.G P).ev e <;> rw [hg] at he <;> simp_all [Event.mapL, Event.mapE]
+      all_goals (rename_i x; cases x <;> simp_all [Ev.mapL])
+    · obtain ⟨_, _, hi, -⟩ := (Witness.ext hb).other e fun e' h => hx ⟨e', h⟩
+      cases hi.symm.trans he
   · obtain ⟨s, hr, hRun⟩ := run_runs hran t
-    refine ⟨s, hRun, fun hall => ?_⟩
+    refine ⟨s, run_left (List.all_eq_true.1 hF t (FinEnum.mem_toList t)) hr, fun hall => ?_⟩
     simp only [List.all_eq_true, FinEnum.mem_toList, true_implies, Bool.or_eq_true, Bool.not_eq_true',
       decide_eq_false_iff_not] at hX
     rcases hX t with (hn | hx) | hc
     · exact absurd (fun e he => hall (.inl e) (((Witness.ext hb).thOf_g e).trans he)) hn
-    · rw [hr] at hx
-      exact .inl (by simpa [Exited] using hx)
+    · simp only [hr, Option.map_some, Option.getD_some, Bool.or_eq_true, Option.isNone_iff_eq_none] at hx
+      exact .inl (hx.elim (fun hx _ _ => by simp [Valid, hx]) not_valid)
     · obtain ⟨e, t', q, r, hd, he, ha⟩ := cancels_of hc
       exact .inr ⟨.inl e, t', q, r, hd, ((Witness.ext hb).ev e).trans (by rw [he]; rfl), ha⟩
 
@@ -854,12 +809,11 @@ theorem hangs_of {w : Witness Th L R} {done : List (Name Th L)} {vals : List (Na
 /-! ## The claims -/
 
 /-- What a bad verdict claims of a witness (`Prog.Safe`'s ways to fail): something wrong in runs stopped anywhere, a
-fault at the end of complete runs, thread `t` left where no step is valid, a hang at the events `done` (each waiting
+fault at the end of complete runs, a hang at the events `done` (each waiting
 event's condition tried on `vals`' values), the clusters of the threads `out` not held. -/
 inductive Claim (Th L : Type)
   | wrong
   | faulty
-  | stuck (t : Th)
   | hang (done : List (Name Th L)) (vals : List (Name Th L × Val)) (out : List Th)
 
 /-- What the check decides of a witness once, for all its claims: its base, its execution's verdict (`verdict`, the
@@ -875,20 +829,19 @@ def Witness.judge (P : Prog Th Cta Clu L R host) (w : Witness Th L R) : Judged T
   let v := verdict (w.G P)
   { base := w.base P,
     verdict := (v.1, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2.map fun (a, b) => (ps[a], ps[b])),
-    complete := completeB P (w.tab P) (issues runs ps) }
+    complete := completeB P w (w.tab P) (issues runs ps) }
 
 /-- The check of a bad claim, on the witness's judgment `j` (`Witness.bad`: `w.judge P`'s). -/
 def Judged.bad (j : Judged Th L) (P : Prog Th Cta Clu L R host) (w : Witness Th L R) : Claim Th L → Bool
   | .wrong => j.base && j.verdict.1 && j.verdict.2.1
   | .faulty => j.base && j.verdict.1 && j.verdict.2.2.1 && j.complete
-  | .stuck t => j.base && j.verdict.1 && ((runIn (w.tab P) t).map fun (_, s) => stuckAt (P.env t) s).getD false
   | .hang done vals out => w.hangs P done vals out
 
 def Witness.bad (P : Prog Th Cta Clu L R host) (w : Witness Th L R) (c : Claim Th L) : Bool := (w.judge P).bad P w c
 
 /-- **A bad claim checked: the program is not safe.** -/
 theorem not_safe (w : Witness Th L R) (c : Claim Th L) (h : w.bad P c = true) : ¬P.Safe := by
-  rintro ⟨hu, ⟨n, hn⟩, hh⟩
+  rintro ⟨⟨n, hn⟩, hh⟩
   cases c with
   | wrong =>
     simp only [Witness.bad, Judged.bad, Witness.judge, Bool.and_eq_true] at h
@@ -901,16 +854,6 @@ theorem not_safe (w : Witness Th L R) (c : Claim Th L) (h : w.bad P c = true) : 
     obtain ⟨hran, hruns, hex⟩ := Witness.base_of hb
     exact (hn _ hruns _ _ hex ((Witness.ext hb).admitted (admitted_of _ ha))).2.2 (complete_of hran hc)
       ((Witness.ext hb).faulty (faulty_of _ hf))
-  | stuck t =>
-    simp only [Witness.bad, Judged.bad, Witness.judge, Bool.and_eq_true] at h
-    obtain ⟨⟨hb, ha⟩, hs⟩ := h
-    obtain ⟨hran, hruns, hex⟩ := Witness.base_of hb
-    obtain ⟨s, hr, hRun⟩ := run_runs hran t
-    rw [hr] at hs
-    obtain ⟨hne, hno⟩ := stuck_of (by simpa using hs)
-    exact hu ⟨_, ⟨t, s, hRun, hne, hno⟩, _, fun u => (hruns.1 u).elim fun z run =>
-      ⟨z, [], run, (List.append_nil _).symm, .inl rfl⟩, hruns.2.1, hruns.2.2, _, w.X P, hex,
-      (Witness.ext hb).admitted (admitted_of _ ha)⟩
   | hang done vals out => exact hh (hangs_held h)
 
 /-- The check of an outcome on the witness's judgment `j` (`Witness.outcome`: `w.judge P`'s): the base, complete runs,
@@ -935,7 +878,7 @@ theorem map_toLocs {xs : Listed L} {ls : List L} (h : ∀ l ∈ ls, l ∈ xs.loc
 the event at its position, each final cell's bytes returning its value from their coherence-last writes. -/
 theorem admits (w : Witness Th L R) (answers : List ((Th × Nat × Nat × Nat) × Ev L)) (bytes : List (List L × Nat))
     (h : w.outcome P answers bytes = true) :
-    ∃ runs, P.Runs runs ∧ P.Complete runs ∧ ∃ (E : Type) (G : Exec (ids Th Cta Clu L host) E), P.Executes runs G ∧
+    ∃ runs, P.Issued runs ∧ P.Complete runs ∧ ∃ (E : Type) (G : Exec (ids Th Cta Clu L host) E), P.Executes runs G ∧
       G.Admitted ∧ (∀ x ∈ answers, ownAt runs x.1.1 x.1.2.1 x.1.2.2.1 x.1.2.2.2 = some x.2) ∧
       ∀ x ∈ bytes, G.Returns (fun w l => l ∈ x.1 ∧ G.Writes w ∧ G.In w l ∧ ∀ w', G.Writes w' → G.In w' l →
         ¬G.co w w') x.1 (.num x.2) := by

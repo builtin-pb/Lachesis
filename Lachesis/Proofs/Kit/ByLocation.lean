@@ -15,9 +15,9 @@ namespace Lachesis
 
 namespace Exec
 
-structure Protected {I : Ids} [I.One] {E : Type} (G : Exec I E) (l : I.Loc) (done : Prop) : Prop where
+structure Protected {I : Ids} {E : Type} (G : Exec I E) (l : I.Loc) (done : Prop) : Prop where
   order : ∀ {a b}, a ≠ b → G.Writes a → G.IsMemOp b → ¬G.IsInit a → ¬G.IsInit b →
-    G.In a l → G.In b l → ¬G.SameUnit a b → G.AtomicWith a b ∨ G.Cause a b ∨ G.Cause b a
+    G.In a l → G.In b l → (G.SameUnit a b → (G.operand? b).any (· != .acc)) → G.AtomicWith a b ∨ G.Cause a b ∨ G.Cause b a ∨ G.SameWrite a b
   feed : G.FedAt l
   defined : G.Fed → ∀ {e}, ¬G.IsInit e → G.IsMemOp e → G.In e l → ∀ op ∈ G.acc? e, op.2.defined
   overwrite : ∀ {a b}, G.co a b → (∀ x, G.co a x → ¬G.co x b) → (G.wv a).obj → G.WriteOnly b →
@@ -27,24 +27,25 @@ structure Protected {I : Ids} [I.One] {E : Type} (G : Exec I E) (l : I.Loc) (don
   owed : G.Fed → done → ∀ {a}, G.Writes a → ¬G.IsInit a → G.In a l →
     (∀ b, ¬G.co a b) → (G.wv a).owed = false
 
-variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {e : E} {l : I.Loc}
+variable {I : Ids} {E : Type} {G : Exec I E} {e : E} {l : I.Loc}
 
 /-- Ordinary shared records. A read requires one preceding store to the
 location, independently of which store the execution gives it. -/
 theorem Protected.of_data {T : E → Prop} {done : Prop}
-    (ha : G.Admitted) (coherent : ∀ e, ¬G.IsNc e)
+    (ha : G.Admitted)
     (classify : ∀ {e}, ¬G.IsInit e → G.IsMemOp e → G.In e l → T e)
     (initial : ∀ {w e}, T e → G.In e l → G.IsInit w → G.In w l → (G.wv w).obj = false)
     (data : ∀ {e}, T e → G.Data e)
     (origin : ∀ {e}, T e → G.In e l → G.originCta e = G.home l)
     (num : ∀ {e}, T e → G.Writes e → ∃ n, G.wv e = .num n)
-    (order : ∀ {e x}, T e → T x → G.In e l → G.In x l → G.Writes e → e ≠ x → ¬G.SameUnit e x →
+    (order : ∀ {e x}, T e → T x → G.In e l → G.In x l → G.Writes e → e ≠ x →
+      (G.SameUnit e x → (G.operand? x).any (· != .acc)) →
       G.Cause e x ∨ G.Cause x e)
     (cover : ∀ {e}, T e → G.In e l → G.Reads e →
       ∃ x, T x ∧ G.Writes x ∧ G.In x l ∧ x ≠ e ∧ G.Cause x e) :
     G.Protected l done := by
-  refine ⟨fun hne hw hm hi hi' hl hl' hu => .inr (order (classify hi (.inr hw) hl)
-    (classify hi' hm hl') hl hl' hw hne hu),?_,?_,?_,?_,?_,?_⟩
+  refine ⟨fun hne hw hm hi hi' hl hl' hu => .inr ((order (classify hi (.inr hw) hl)
+    (classify hi' hm hl') hl hl' hw hne hu).imp_right .inl),?_,?_,?_,?_,?_,?_⟩
   · intro r w hr hi _ hl hw hl'
     by_cases h : G.IsInit w
     · obtain ⟨x,hx,hxw,hxl,hne,hc⟩ := cover (classify hi (.inl hr) hl) hl hr
@@ -54,7 +55,7 @@ theorem Protected.of_data {T : E → Prop} {done : Prop}
     exact .inl (num (classify h (.inr hw) hl') hw)
   · intro hf e hi hm hl op hop
     obtain ⟨ho,_,hd⟩ := data (classify hi hm hl)
-    exact hd op hop (fun hr => hf.value ha hr ho (coherent e))
+    exact hd op hop (fun hr => hf.value ha hr ho)
   · intro a b hc _ ho hw hi' hl hl'
     by_cases hi : G.IsInit a
     · exact Bool.false_ne_true ((initial (classify hi' (.inr hw.1) hl') hl' hi hl).symm.trans ho)
@@ -94,33 +95,18 @@ private theorem strong_mem (hs : G.strong e) (hl : G.In e l) : ¬G.IsInit e ∧ 
   | init => simp [strong,scope?,acc?,he] at hs
   | unit => simp [acc?,he]
   | own t r k x =>
-    cases x <;> simp [In,fp,Ev.fp,strong,scope?,acc?,he] at hl hs ⊢
+    cases x <;> simp [In,fp_own he,Ev.fp,strong,scope?,acc?,he] at hl hs ⊢
 
 end Exec
-
-namespace Front
-
-theorem KLaunch.initial_clear (ℓ : KLaunch) (d : KDecoded) (l : Loc) :
-    ((ℓ.prog d).init l).owed = false := by
-  cases l with
-  | byte _ c _ =>
-    cases c with
-    | some => rfl
-    | none => simp only [KLaunch.prog,KLaunch.init,Loc.init]; split <;> first | rfl | split <;> rfl
-  | heap => simp only [KLaunch.prog,KLaunch.init,Loc.init]; split <;> rfl
-  | _ => rfl
-
-end Front
 
 namespace Prog
 
 variable {Th Cta Clu L R : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu]
   [DecidableEq L] [DecidableEq R] [Inhabited Cta] [Inhabited Clu] [Inhabited L]
-  {P : Prog Th Cta Clu L R} {runs : Th → List (StepOut L)} {E : Type} {G : Exec (ids Th Cta Clu L) E}
+  {host : HostProgram Clu L} {P : Prog Th Cta Clu L R host} {runs : Th → List (StepOut L)} {E : Type} {G : Exec (ids Th Cta Clu L host) E}
 
 /-- Read-only data supplied by a launch, for example a kernel argument. -/
 theorem Executes.read_only (he : P.Executes runs G) (ha : G.Admitted) {l : L}
-    (coherent : ∀ e, ¬G.IsNc e)
     (initial : ∃ n, P.init l = .num n)
     (space : ¬(G.space l = .shared ∨ G.space l = .tmem))
     (uses : ∀ {e}, ¬G.IsInit e → G.In e l → G.Data e ∧ ¬G.Writes e) :
@@ -137,12 +123,12 @@ theorem Executes.read_only (he : P.Executes runs G) (ha : G.Admitted) {l : L}
     exact .inl initial
   · intro hf e hi _ hl op ho
     obtain ⟨hobj,_,hd⟩ := (uses hi hl).1
-    exact hd _ ho (fun hr => hf.value ha hr hobj (coherent e))
+    exact hd _ ho (fun hr => hf.value ha hr hobj)
 
 /-- Cancellation may write a response or signal a barrier in the issuing CTA.
 Both events must lie in the destination's lifetime, even for a local request. -/
 theorem Executes.checked_of_lifetime (he : P.Executes runs G) (ha : G.Admitted)
-    (initial : ∀ l, (P.init l).owed = false) (coherent : ∀ e, ¬G.IsNc e)
+    (initial : ∀ l, (P.init l).owed = false)
     (cancel : P.Complete runs → ∀ {e l}, G.CancelIn e l → G.InLifetime (G.home l) e)
     (empty : G.Fed → ∀ {e}, ¬G.IsInit e → G.IsMemOp e → G.fp e = [] →
       G.Data e ∧ (G.Writes e → (G.wv e).owed = false))
@@ -152,14 +138,16 @@ theorem Executes.checked_of_lifetime (he : P.Executes runs G) (ha : G.Admitted)
   have hf : G.Fed := by
     intro l r w hr hi ho hl hw hl'
     exact (cells hi (.inl hr) hl).feed hr hi ho hl hw hl'
-  refine ⟨Exec.no_race_of (fun _ _ _ hne hw hm hi hi' hl hl' hu =>
-    (cells hi (.inr hw) hl).order hne hw hm hi hi' hl hl' hu),hf,?_,?_⟩
+  refine ⟨?_,hf,?_,?_⟩
+  · rintro ⟨l,a,b,hw,hm,hi,hi',hl,hl',hu,hat,hab,hba,hs⟩
+    rcases (cells hi (.inr hw) hl).order (Exec.ne_of_conflict hw hi hu hat) hw hm hi hi' hl hl' hu with h|h|h|h
+    exacts [hat h,hab h,hba h,hs h]
   · rintro (⟨e,op,hacc,hn⟩ | ⟨a,b,hco,hn,ho,hw⟩ | ⟨e,l,hs,hl,hlocal⟩)
     · obtain ⟨hi,hm⟩ := Exec.acc_mem hacc
       suffices op.2.defined by exact Bool.false_ne_true (hn.symm.trans this)
       by_cases h : G.fp e = []
       · obtain ⟨⟨ho,_,hd⟩,-⟩ := empty hf hi hm h
-        exact hd _ hacc (fun hr => hf.value ha hr ho (coherent e))
+        exact hd _ hacc (fun hr => hf.value ha hr ho)
       obtain ⟨l,hl⟩ := List.exists_mem_of_ne_nil _ h
       exact (cells hi hm hl).defined hf hi hm hl op hacc
     · obtain ⟨hwa,hwb,l,hl,hl'⟩ := ha.wf.co_wf a b hco
@@ -189,12 +177,12 @@ theorem Executes.checked_of_lifetime (he : P.Executes runs G) (ha : G.Admitted)
   exact (cells hi (.inr hw) hl).owed hf done hw hi hl hlast
 
 theorem Executes.checked (he : P.Executes runs G) (ha : G.Admitted)
-    (initial : ∀ l, (P.init l).owed = false) (coherent : ∀ e, ¬G.IsNc e) (cancel : ∀ e l, ¬G.CancelIn e l)
+    (initial : ∀ l, (P.init l).owed = false) (cancel : ∀ e l, ¬G.CancelIn e l)
     (empty : G.Fed → ∀ {e}, ¬G.IsInit e → G.IsMemOp e → G.fp e = [] →
       G.Data e ∧ (G.Writes e → (G.wv e).owed = false))
     (cells : ∀ {e l}, ¬G.IsInit e → G.IsMemOp e → G.In e l → G.Protected l (P.Complete runs)) :
     ¬G.Race ∧ G.Fed ∧ ¬G.Invalid ∧ (P.Complete runs → ¬G.OutsideLifetime ∧ ¬G.Leak) :=
-  he.checked_of_lifetime ha initial coherent (fun _ _ _ h => (cancel _ _ h).elim) empty cells
+  he.checked_of_lifetime ha initial (fun _ _ _ h => (cancel _ _ h).elim) empty cells
 
 #print axioms Executes.checked
 

@@ -3,6 +3,7 @@ records T1740, PTX S:7106, S:7252-7256, S:7353-7354
 status HW0 cal. (B300, two GPUs over NVLink, one process and two)
 note The acquire empties the reader's L1 whatever the address, and no other cache holds a peer's line, so the machine needs no alias fence here.
 expect unseen
+program bad [race]
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

@@ -10,7 +10,7 @@ e69e5d9e2423c86888c461e945a6f778cfadcfba476038c10f8085c750fc387f  hardware/b300-
 f68e8f3d68a6f0bf1fa064f13d130bcf50cc1a7a371df6cbd4745a2cc305cb3e  hardware/b300-2026-12-11/T1545/outputs/gpu-13.3.txt
 7a3ab1f43ce308618a3ba1e322a1e2c15338e31506740fa2a2055debd916eff1  hardware/b300-2026-12-11/T1545/outputs/gpu-12.9.txt
 9bf884fb1e7ec681a9ad706ee9ea33750e6a6656835ccb296e28b764a76bf198  hardware/b300-2026-12-11/T1545/sass-excerpts.txt
-# Kept with the job's raw outputs on our B300 node (jobs/TRIHW2C1/raw/T1545/), not committed:
+# Kept with the job's raw outputs on our B300 node (raw/T1545/), not committed:
 ae67be09941e793cf7dcecab490ca1e5a2cac7b87266cceaccb77623e2daf5d5  alloc_store_dpa.bin
 1a13b03454b04bd4324fb8098a9506198fdace8e14e51d7a521e3403855f057d  alloc_store_dpa.12.9.bin
 6b2c833a2054d4f49cb14385ffa8b246d0bc3e9b4c6add8ada0d4d24f6e4f0c1  alloc_store_dpa_v2.bin

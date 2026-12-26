@@ -8,15 +8,15 @@ import Tools.Search
 
 The check compares offers made by `Valid` steps. It proves equality of the
 membermask across the warp. A uniform immediate other than `full` also
-passes the uniformity test. In that case `meetStep` has no result.
-Step existence requires a separate proof that the membermask is `full`
-and that the operands and addresses meet the instruction's preconditions.
+passes the uniformity test. In that case `meetStep` has no result for a
+lane it does not name. Step existence requires a separate proof that the
+membermask names the lane and that the operands and addresses meet the instruction's preconditions.
 
-A step which emits a meeting may set `s.fault` if its checks fail, including
-`MeetOk`, `ArgOk` or a missing shuffle source. Under `Prog.Met`, the
-offers at `Env.meet n` are precisely those made by the lanes at their
-`n`-th meeting. The proof of `no_fault` uses the certificate for agreement
-of these offers and the returned rendezvous waits for completeness.
+A step which emits a meeting says in its record that its line failed if its
+checks fail, including `MeetOk`, `ArgOk` or a missing shuffle source. Under
+`Prog.Met`, the offers at `Env.meet m n` are precisely those made by the lanes
+at their `n`-th meeting under membermask `m`. The proof of `no_fault` uses the certificate for
+agreement of these offers and the returned rendezvous waits for completeness.
 
 **The check** (`Cert.ok`) is a certificate over the decoded code, found by an untrusted search (`infer`) and checked
 locally line by line:
@@ -144,7 +144,7 @@ def bodyU (d : Reg) : List Reg → LoopBody Reg → Bool
 
 /-- **A result's varying bits**: register `x` written by `i` at a convergent line, under a uniform guard: a
 deterministic computation's (`opM`), a waiting loop's registers over uniform operands, a `shfl.idx` from one uniform
-source lane in range for every lane, and what the warp's one instance gives (`vote`, `redux`, `elect`'s leader, where
+source lane in range for every lane, and what the warp's one instance gives (`vote`, `redux`), the warp's leader (`elect`, where
 its predicate is another register: the predicate, set last, differs across the lanes). With
 `paramU`, a `.param` load at a uniform address (parameters are read-only, S:2921–2924: every read reads the launch's argument; a premise
 here, `param_reads`). Any other result: any bit. -/

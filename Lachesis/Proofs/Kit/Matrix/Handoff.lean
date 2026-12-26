@@ -9,12 +9,12 @@ A completion can report an access to the next thread. The path can run through o
 
 namespace Lachesis.Exec
 
-variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {x y i j s u v f : E}
+variable {I : Ids} {E : Type} {G : Exec I E} {x y i j s u v f : E}
 
 theorem Obs.reads (h : G.Admitted) (ho : G.Obs x y) : G.Reads y := by
   rcases ho with ho | ⟨ho,-⟩ <;> cases ho with
   | single step | tail _ step =>
-    obtain ⟨⟨_,hr⟩,-⟩ := step
+    obtain ⟨⟨⟨_,hr⟩,-⟩,-⟩ := step
     exact (h.wf.rf_wf _ _ _ hr).2.1
 
 theorem IsMemOp.unrestricted (h : G.IsMemOp x) : ¬G.IsRestrictedFence x := by
@@ -94,11 +94,12 @@ theorem Issued.wait_before {w : Bool} {t : I.Th} {r r' : I.Rec} {k k' : Nat}
 
 theorem Pipe.toBase (h : G.Pipe x y) : G.BaseCause x y := h.base.reach
 
-/-- Base causality between two accesses of one Tensor Memory cell, neither a map read, is causality: both are generic
+/-- Base causality between two accesses of one Tensor Memory cell, neither a map read nor an `ld.global.nc`, is causality: both are generic
 (`proxy_tmem`). -/
-theorem BaseCause.on_cell {l : I.Loc} (h : G.BaseCause x y) (hx : G.In x l) (hy : G.In y l)
-    (hl : G.space l = .tmem) (hne : x ≠ y) (hmx : ∀ a ok, G.operand? x ≠ some (.map a ok))
-    (hmy : ∀ a ok, G.operand? y ≠ some (.map a ok)) : G.Cause x y := by
-  exact h.cause hne (proxy_tmem hx hl hmx) (proxy_tmem hy hl hmy)
+theorem BaseCause.on_cell {l : I.Loc} [I.Lone l] (h : G.BaseCause x y) (hx : G.In x l) (hy : G.In y l)
+    (hl : G.space l = .tmem) (hne : x ≠ y) (hmx : ∀ a, G.operand? x ≠ some (.map a))
+    (hmy : ∀ a, G.operand? y ≠ some (.map a)) (hnx : G.proxy x ≠ .texture) (hny : G.proxy y ≠ .texture)
+    (ad : G.address x = G.address y := by simp) : G.Cause x y :=
+  h.cause hne (proxy_tmem hx hl hmx hnx) (proxy_tmem hy hl hmy hny) ad
 
 end Lachesis.Exec

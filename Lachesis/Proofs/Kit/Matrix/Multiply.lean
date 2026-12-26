@@ -15,10 +15,9 @@ variable {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TState R} {r : Ste
 theorem mma_progress (hp : env.pair = none) (hx : env.mmaOf s k d o a aT b i ms sc en = some x)
     (hok : x.ok = true) (har : (x.arith env.arch).isSome)
     (hrd : env.mmaReads x = some rd) (hds : env.mmaCells x = some ds)
-    {vs : List Val} (hv : vs.length = rd.length) :
-    ∃ ws r, Instr.step env s (.mma k d o a aT b i ms sc en) [(vs,ws)] = some (r,s.adv) := by
+    (told : Told) (pick : Pick) : ∃ r, Instr.step env s told pick (.mma k d o a aT b i ms sc en) = some (r,s.adv) := by
   obtain ⟨f, hf⟩ := Option.isSome_iff_exists.mp har
-  exact ⟨_, _, mmaStep_some hp hx hok hf hrd hds hv (List.length_map _) (Mma.words hf vs 1)⟩
+  exact ⟨_, mmaStep_some hp hx hok hf hrd hds told pick⟩
 
 /-- The observable positions of the reads and write of a multiply with a nonempty destination. -/
 def Mma.Record (x : Mma) (rd : List (List L × AsyncOperand)) (ds : List L) (r : StepOut L) : Prop :=
@@ -27,27 +26,25 @@ def Mma.Record (x : Mma) (rd : List (List L × AsyncOperand)) (ds : List L) (r :
     (∀ (j : Nat) (fp : List L) (op : AsyncOperand), rd[j]? = some (fp,op) → ∃ v : Val, u[j]? = some ⟨fp,.read .weak (.feed op) v⟩) ∧
     ∃ w : Nat, u[rd.length]? = some ⟨ds,.write .weak w⟩
 
-theorem mma_record {cs : List (List Val × List Nat)} (hp : env.pair = none)
+theorem mma_record {told : Told} {pick : Pick} (hp : env.pair = none)
     (hx : env.mmaOf s k d o a aT b i ms sc en = some x)
     (hrd : env.mmaReads x = some rd) (hds : env.mmaCells x = some ds) (hne : ds ≠ [])
-    (hs : Instr.step env s (.mma k d o a aT b i ms sc en) cs = some (r,s')) :
+    (hs : Instr.step env s told pick (.mma k d o a aT b i ms sc en) = some (r,s')) :
     s' = s.adv ∧ x.Record rd ds r := by
-  obtain ⟨-, vs, ws, -, _, -, _, hr, _, hd, hv, -, -, rfl, rfl⟩ := mmaStep_cases hp hx hs
+  obtain ⟨-, f, -, _, hr, _, hd, rfl, rfl⟩ := mmaStep_cases hp hx hs
   rw [hrd] at hr
   rw [hds] at hd
   cases hr; cases hd
   have hs : ds.isEmpty = false := by cases ds <;> simp_all only [ne_eq, not_true_eq_false, List.isEmpty_cons]
   rw [hs, ite_eq_right (by decide : ¬ false = true)]
-  refine ⟨rfl, rfl, _, rfl, by simp [hv], ?_, ?_⟩
-  · intro j fp op hj
-    have hj' : j < rd.length := (List.getElem?_eq_some_iff.mp hj).choose
-    have hjv : j < vs.length := hv.symm ▸ hj'
-    rw [List.getElem?_append_left (by simpa [hv] using hj'), List.getElem?_map]
-    rw [show (rd.zip vs)[j]? = some ((fp,op), vs[j]) from
-      List.getElem?_zip_eq_some.mpr ⟨hj, List.getElem?_eq_getElem hjv⟩]
+  refine ⟨rfl, rfl, _, rfl, by simp, fun j fp op hj => ?_, ?w, ?_⟩
+  · have hj' : j < rd.length := (List.getElem?_eq_some_iff.mp hj).choose
+    rw [List.getElem?_append_left (by simpa using hj'), List.getElem?_map, List.getElem?_zipIdx, hj]
     exact ⟨_, rfl⟩
-  · rw [List.getElem?_append_right (by simp [hv])]
-    simp [hv]
+  rotate_left
+  · rw [List.getElem?_append_right (by simp)]
+    simp only [List.length_map, List.length_zipIdx, Nat.sub_self, List.getElem?_cons_zero]
+    rfl
 
 theorem Mma.Record.at_unit {u : List (Access L Nat .unit)} {j : Nat} {z : Access L Nat .unit}
     (h : x.Record rd ds r) {q : Nat} (hu : r.unit[q]? = some u) (hz : u[j]? = some z) :

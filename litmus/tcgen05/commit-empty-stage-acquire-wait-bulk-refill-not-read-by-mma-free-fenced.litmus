@@ -1,0 +1,242 @@
+name tcgen05 stage release, the kernels' form: the MMA lane's commit onto the stage's empty barrier, the producer lane's default wait loop on it, then a bulk refill of the B operand: the MMA never reads the refill, the warp's last loads ordered before its free
+records PTX: S:45128-45135 (tcgen05.commit makes the mbarrier track the completion of the executing thread's prior asynchronous tcgen05 operations, and the signal is triggered upon their completion), S:41415-41417 (tcgen05.mma's shared memory accesses are asynchronous, via the async proxy, and not subject to the pipelining rules), S:7227-7230 (a cp.async.bulk's operations are ordered after prior instructions in its thread), S:29944-29946, S:29950-29951 (a default try_wait is .acquire.cta); hardware/ledger/orders-async.md:50 (tc5: a commit's observed arrival before a later write to the tracked MMAs' shared operands; a bulk refill: PTX); hardware/index/tcgen05-commits.md:10 (T5003: one CTA, past two relaxed relays, 0 of 2,727,936 trials overwrote a live operand, calibrated in three builds) and :16 (T676, T1447: the paired form); kernel K:c70-blackwell-gemm:1520 (tcgen05.mma reading the stage's shared A and B), :1638 (tcgen05.commit onto the stage's empty barrier, base + 48), :1665 (tcgen05.commit onto the accumulator barrier), :727 (the producer's try_wait on the stage's empty barrier, %r69 = base + 48), :739 (arrive.expect_tx on its full barrier), :780 (the TMA refill of the stage)
+status PTX (ledger tc5) · HW0 cal. B: T1447 (hardware/index/tcgen05-commits.md:16: this default .acquire.cta wait, then a bulk refill, in the paired form), T5003 (the relaxed two-hop form), T676
+note Coverage map: the empty-stage release every Blackwell GEMM's mainloop takes, by which the MMA warp hands a shared-memory stage back to the TMA producer once the MMAs reading it complete. The suite had no file of it in any direction: tcgen05/commit-two-relaxed-hops-bulk-refill-of-b-operand relays the commit through two relaxed hops (unseen), and the paired forms are refused by name (.cta_group::2). Pair: tcgen05/commit-empty-stage-bulk-refill-before-wait-races moves the producer's refill before its wait.
+note Warp 0's lane 0 initializes the empty, accumulator and refill barriers (count 1 each), fills A (matrix) and B (matrix2) with f16 1.0 and fences the async proxy; warp 0 allocates 32 columns, fences, meets warp 1 at barrier.sync 0, fences, and every lane reads the granted address. Lane 0 issues one M = 128, N = 8, K = 16 MMA (D = 16.0), commits onto empty, then onto the accumulator barrier; warp 0 waits on the accumulator barrier (default try_wait loop), fences, loads D row 0 and lane 0 stores column 0 to out. Warp 1's lane 32, after the CTA barrier, waits on empty (default try_wait loop), arms the refill barrier for 128 bytes and refills B from gsrc (f16 2.0) by a non-tensor cp.async.bulk, then waits on the refill barrier. Outcome: out = 32.0, the MMA having read the refilled B.
+note The commit triggers its signal on empty upon the completion of the MMA (S:45132-45134); lane 32's wait loop exits only once it observes that signal, and its bulk refill is ordered after that wait, a prior instruction of its thread (S:7227-7230); the MMA's reads of B and the refill are both async-proxy accesses, so no proxy fence is needed between them (S:41415-41416). On the reading that an MMA's completion includes its shared operand reads, which the ledger's tc5 calls PTX for a bulk refill and T1447 and T5003 back on the B300, the MMA's reads of B are done before the refill: they never read it. Forbidden. PTX's text does not say in words that completion covers the operand reads, and the MMA's shared accesses are outside the pipelining rules (S:41415-41417), so the order rests on completion alone; the wait's acquire (S:29940-29942) orders the generic accesses its bullets list, not the MMA's.
+note Simplifications: one MMA for the kernel's chain of four per stage (K:c70-blackwell-gemm:1520-1616) and one stage for its six; a non-tensor bulk copy of 128 bytes for the kernel's tensor TMA (the format has no tensor map); the MMA warp's elected lane is lane 0 and the producer's is lane 32 (the kernels' elect.sync orders nothing); the kernels' fence.mbarrier_init is replaced by the CTA barrier, which orders the inits before both warps' uses; the producer's wait omits the kernel's suspend-time hint; the wait loops are shaped to exit at their first try_wait.
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of warp 0 (PTX S:41560-41569, S:41891-41901, S:42143-42150), and every lane reads the granted address, as K:c70-blackwell-gemm:1345 does; warp 1's lanes all meet the CTA barriers, and its scalar steps run in lane 32 only. The MMA's operands and instruction descriptor are those of tcgen05/commit-two-relaxed-hops-bulk-refill-of-b-operand (T5003).
+note Twin of tcgen05/commit-empty-stage-acquire-wait-bulk-refill-not-read-by-mma with one line more, tcgen05.fence::before_thread_sync after tcgen05.wait::ld: the barrier before the free then orders the completed loads of lanes 1-31 before it in the model too (D-ORD, D-TL), so the refill against the MMA's operand read is the one order left to judge. Without the wait on empty those two race.
+expect forbidden
+program clean
+note Program clean (PTX): warp 0's generic fills of A and B precede the MMA in lane 0's program order behind its proxy fence, and precede warp 1's refill through the fence and the CTA barrier (S:7051-7053, S:26712-26716); the MMA's reads precede the refill as above; D's write by the MMA precedes warp 0's tcgen05.ld through the accumulator commit, the default wait and the after-fence, in lane 0 (S:41301-41316) and in lanes 1-31 (S:41363-41374). No two conflicting accesses are unordered (S:7116-7119).
+block 64
+decl .global .align 16 .u32 gsrc[32] = {0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000, 0x40004000};
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 128 .b8 matrix2[128];
+local .shared .align 8 .b64 empty;
+local .shared .align 8 .b64 accfull;
+local .shared .align 8 .b64 rb;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [empty], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [accfull], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [rb], 1;
+  mov.u32 %r10, 0x3C003C00;
+  @%p15 st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix2], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix2+16], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix2+32], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix2+48], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix2+64], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix2+80], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix2+96], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix2+112], {%r10, %r10, %r10, %r10};
+  @%p15 fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  tcgen05.fence::after_thread_sync;
+  ld.shared.u32 %r0, [taddr];
+  mov.b64 %rd1, 0x400000000040;
+  mov.b64 %rd2, 0x400000000048;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  @%p15 tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd2, %r1, %p0;
+  @%p15 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [empty];
+  @%p15 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [accfull];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [accfull], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  tcgen05.fence::before_thread_sync;
+  barrier.sync 0;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0;
+thread 0 2
+  bra WARP0;
+thread 0 3
+  bra WARP0;
+thread 0 4
+  bra WARP0;
+thread 0 5
+  bra WARP0;
+thread 0 6
+  bra WARP0;
+thread 0 7
+  bra WARP0;
+thread 0 8
+  bra WARP0;
+thread 0 9
+  bra WARP0;
+thread 0 10
+  bra WARP0;
+thread 0 11
+  bra WARP0;
+thread 0 12
+  bra WARP0;
+thread 0 13
+  bra WARP0;
+thread 0 14
+  bra WARP0;
+thread 0 15
+  bra WARP0;
+thread 0 16
+  bra WARP0;
+thread 0 17
+  bra WARP0;
+thread 0 18
+  bra WARP0;
+thread 0 19
+  bra WARP0;
+thread 0 20
+  bra WARP0;
+thread 0 21
+  bra WARP0;
+thread 0 22
+  bra WARP0;
+thread 0 23
+  bra WARP0;
+thread 0 24
+  bra WARP0;
+thread 0 25
+  bra WARP0;
+thread 0 26
+  bra WARP0;
+thread 0 27
+  bra WARP0;
+thread 0 28
+  bra WARP0;
+thread 0 29
+  bra WARP0;
+thread 0 30
+  bra WARP0;
+thread 0 31
+  bra WARP0;
+thread 0 32
+  WARP1:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 32;
+  barrier.sync 0;
+  @!%p15 bra DONE1;
+  LE:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [empty], 0;
+  @!%p1 bra LE;
+  mbarrier.arrive.expect_tx.shared::cta.b64 %rd0, [rb], 128;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [matrix2], [gsrc], 128, [rb];
+  LR:
+  mbarrier.try_wait.parity.shared::cta.b64 %p2, [rb], 0;
+  @!%p2 bra LR;
+  DONE1:
+  barrier.sync 0;
+thread 0 33
+  bra WARP1;
+thread 0 34
+  bra WARP1;
+thread 0 35
+  bra WARP1;
+thread 0 36
+  bra WARP1;
+thread 0 37
+  bra WARP1;
+thread 0 38
+  bra WARP1;
+thread 0 39
+  bra WARP1;
+thread 0 40
+  bra WARP1;
+thread 0 41
+  bra WARP1;
+thread 0 42
+  bra WARP1;
+thread 0 43
+  bra WARP1;
+thread 0 44
+  bra WARP1;
+thread 0 45
+  bra WARP1;
+thread 0 46
+  bra WARP1;
+thread 0 47
+  bra WARP1;
+thread 0 48
+  bra WARP1;
+thread 0 49
+  bra WARP1;
+thread 0 50
+  bra WARP1;
+thread 0 51
+  bra WARP1;
+thread 0 52
+  bra WARP1;
+thread 0 53
+  bra WARP1;
+thread 0 54
+  bra WARP1;
+thread 0 55
+  bra WARP1;
+thread 0 56
+  bra WARP1;
+thread 0 57
+  bra WARP1;
+thread 0 58
+  bra WARP1;
+thread 0 59
+  bra WARP1;
+thread 0 60
+  bra WARP1;
+thread 0 61
+  bra WARP1;
+thread 0 62
+  bra WARP1;
+thread 0 63
+  bra WARP1;
+reads 0 0
+reads 1 0
+reads 2 0
+reads 3 0
+reads 4 0
+reads 5 0
+reads 6 0
+reads 7 0
+reads 8 0
+reads 9 0
+reads 10 0
+reads 11 0
+reads 12 0
+reads 13 0
+reads 14 0
+reads 15 0
+reads 16 0
+reads 17 0
+reads 18 0
+reads 19 0
+reads 20 0
+reads 21 0
+reads 22 0
+reads 23 0
+reads 24 0
+reads 25 0
+reads 26 0
+reads 27 0
+reads 28 0
+reads 29 0
+reads 30 0
+reads 31 0
+final out = 1107296256
+values 0 1098907648 1107296256

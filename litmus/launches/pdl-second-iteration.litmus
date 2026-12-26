@@ -1,0 +1,22 @@
+name One thread calls twice at the same PC and fences a store on the second iteration only
+records PTX S:28635-28647, S:7116-7119
+status PTX
+note Only the first iteration can trigger the dependent. Waiting after the load cannot cover the intervening store.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  mov.u32 %r0, 0;
+  AGAIN:
+  setp.eq.u32 %p0, %r0, 1;
+  @%p0 st.global.u32 [x], 1;
+  @%p0 fence.release.sys;
+  griddepcontrol.launch_dependents;
+  add.u32 %r0, %r0, 1;
+  @!%p0 bra AGAIN;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r1, [x];
+  griddepcontrol.wait;
+reads 1 0

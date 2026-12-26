@@ -1,0 +1,23 @@
+name Data stored at .sys and published by a flag at one address, then loaded at .sys at its other address, with no fence.proxy.alias
+records PTX S:7049-7061, S:7353-7354
+status PTX
+note Two addresses are two proxies for causality, as D-VA is of moral strength alone; no record tests it.
+expect unseen
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 f;
+launch 0
+thread 0 0
+  st.relaxed.sys.global.u32 [x], 1;
+  st.release.sys.global.u32 [f], 1;
+launch 1
+thread 1 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.relaxed.sys.global.u32 %r1, [y];
+reads 1 1 0

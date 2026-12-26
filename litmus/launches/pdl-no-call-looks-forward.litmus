@@ -1,0 +1,16 @@
+name The prerequisite never calls and reads a word its dependent will set
+records PTX S:28635-28639, S:7286-7287, S:7574
+status PTX
+note A single CTA without a signal must finish before the dependent starts. Reductions still draining at exit as in T893 do not explain the reverse direction.
+expect forbidden departs D-PDL
+program clean
+grid 2
+decl .global .u32 d;
+launch 0
+thread 0 0
+  ld.acquire.gpu.global.u32 %r1, [d];
+launch 0 early 0
+thread 1 0
+  st.release.gpu.global.u32 [d], 1;
+  griddepcontrol.wait;
+reads 0 1

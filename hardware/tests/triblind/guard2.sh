@@ -1,5 +1,5 @@
 #!/bin/bash
-# usage: guard2.sh PROGDIR VERDICTS.tsv WORKDIR OUT.tsv [TIME_S] — TRIBLIND2's guard: for every file whose verdict says
+# usage: guard2.sh PROGDIR VERDICTS.tsv WORKDIR OUT.tsv [TIME_S] — ours's guard: for every file whose verdict says
 # "outcome forbidden", the same program with its `final` set to the value the ordered run gives (the other value its
 # location is written: v for mp, 0 for war), which must be admitted; a final no run can reach would otherwise read as a
 # forbidden outcome. Same caps as verdicts2.sh (PAR at once, ulimit -v 64 GB); EVTCHK names the checker.

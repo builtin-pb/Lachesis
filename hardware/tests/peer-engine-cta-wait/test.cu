@@ -1,4 +1,4 @@
-// T1476 peer-engine-cta-wait (TRIHWX9), grown from T1475's harness: a peer CTA's asynchronous copy delivers a tile into
+// T1476 peer-engine-cta-wait (ours), grown from T1475's harness: a peer CTA's asynchronous copy delivers a tile into
 // this CTA's shared memory and completes on this CTA's barrier; this CTA waits with a .cta-scoped wait and reads the tile
 // with its own engines (a cta_group::1 tcgen05.mma, a bulk store) or ordinary loads, no proxy fence. Is a byte ever stale?
 //

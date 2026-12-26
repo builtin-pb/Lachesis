@@ -1,0 +1,26 @@
+name A launch stores, runs a release fence and launch_dependents, and reads the store at another address once it has heard from the launch started so
+records PTX S:28640-28643, S:7294-7295, S:7313-7316; T2054 (hardware/index/admission-pdl.md)
+status HW0 cal. · B: never old, where the fence alone leaves every line old
+note A reading: the order passes the start of a kernel, which "also participate[s] in proxy-preserved base causality order" and so makes two addresses one, though the fence before the call is not among the mechanisms PTX lists there.
+expect unseen
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 f;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+  ld.acquire.gpu.global.u32 %r2, [f];
+  setp.eq.u32 %p0, %r2, 0;
+  @%p0 bra DONE;
+  ld.global.u32 %r1, [y];
+  DONE:
+  ret;
+launch 0 early 0
+thread 1 0
+  st.release.gpu.global.u32 [f], 1;
+reads 0 1 0

@@ -1,7 +1,7 @@
 name Two lanes pass distinct .shared::cta addresses to one tcgen05.alloc: non-leader lane's dst slot stays at its sentinel 99
 records PTX S:41445-41448 ("tcgen05.alloc ... writes the address of the allocated Tensor Memory into shared memory at the location specified by address operand dst"), S:41560-41569 (only nonuniform nCols or exited threads are stated undefined)
 status PTX open (differing dst across lanes unstated in PTX; #1252)
-note Lanes 0 and 1 initialize [s0] = 99 and [s1] = 99, synchronize, and execute the same tcgen05.alloc with %r0 = s0 on lane 0 and %r0 = s1 on lane 1. The lanes must name one dst, as one nCols, so the program is undefined (D-DT at `Step.tcStep`), which admits the outcome. All 32 tcgen05.alloc sites in kernels/ pass uniform dst.
+note Lanes 0 and 1 initialize [s0] = 99 and [s1] = 99, synchronize, and execute the same tcgen05.alloc with %r0 = s0 on lane 0 and %r0 = s1 on lane 1. The lanes must name one dst, as one nCols, so the program is undefined (D-DT at `Step.tcStep`), which admits the outcome. All 32 tcgen05.alloc sites in kernels/in-scope/ pass uniform dst.
 expect unseen
 block 2
 decl .global .u32 out = 0;

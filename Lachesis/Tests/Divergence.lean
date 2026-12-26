@@ -39,21 +39,23 @@ private def witness :=
     co := x.co.map fun (a,b) => (name a,name b)
     sc := x.sc.map fun (a,b) => (name a,name b) } : Found.Run Front.Reg).witness
   ({ w with steps := fun t => if t = left then (w.steps t).take 2 ++
-      ([⟨.alu (.setp .eq 32 false) 1 [.reg 0,.imm 0],0⟩,⟨.bra 5,()⟩] : List (Pick Front.Reg)) else w.steps t } :
+      [.inl (.all,.all),.inl (.all,.all)] else w.steps t } :
     Witness (RTh movedRoot) (RLoc movedRoot) Front.Reg)
 
 theorem moved_unsafe : ¬moved.Safe := by
   have h : witness.base moved = true := by native_decide
   obtain ⟨ran,hr,hx⟩ := Witness.base_of h
   have ha := (witness.ext h).admitted (admitted_of _ (by native_decide))
-  obtain ⟨s,he,path⟩ := run_runs ran left
+  have steps : ∀ t, (witness.steps t).all Sum.isLeft = true := by native_decide
+  have run t := (run_runs ran t).imp fun _ h => And.intro h.1 (run_left (steps t) h.1)
+  obtain ⟨s,he,path⟩ := run left
   have stop : (runIn (witness.tab moved) left).any
-      (fun (rs,u) => !rs.isEmpty && !u.fault && u.pc == 4) = true := by native_decide
+      (fun (rs,u) => !rs.isEmpty && u.pc == 4) = true := by native_decide
   simp [he] at stop
-  obtain ⟨⟨ne,ok⟩,pc⟩ := stop
-  refine Prog.unsafe_of_stutter hr hx ha ne path (m := 0) (u := s) rfl ?_
+  obtain ⟨ne,pc⟩ := stop
+  refine Prog.unsafe_of_stutter ⟨fun t => (run t).imp fun _ h => h.2,hr.2⟩ hx ha ne path (m := 0) (u := s) rfl ?_
   have c : (moved.env left).code[s.pc]? = some (none,.bra 4) := by rw [pc]; native_decide
-  refine valid_of (c := ()) c ok ?_
+  refine valid_of (told := .all) (pick := .all) c ?_
   simp [Instr.step,←pc]
 
 #print axioms moved_unsafe
@@ -149,7 +151,7 @@ private theorem path (h : Run (e b) (e b).start qs z) :
   · have he : z = (e b).start := h
     subst z
     have hv : Valid (e b) (e b).start (one (ld (X b) (.num 0))) ((e b).start.set 0 0).adv :=
-      valid_of (c := [(.num 0,0)]) lc rfl (by simp [Instr.step,loadStep,Env.elems_one,TState.val,hx,Loaded,one,ld])
+      ld_steps lc rfl hx (.num 0) 0
     exact ⟨fun no => no.2 _ _ hv,.num 0,0,rfl,.inl List.nil_prefix⟩
   obtain ⟨_,hv,h⟩ := h
   obtain ⟨fp,v,n,rfl,hfp,load,rfl⟩ := valid_ld lc hv
@@ -161,25 +163,23 @@ private theorem path (h : Run (e b) (e b).start qs z) :
   have hu : u.pc = 2 := by change a.pc + 1 = 2; rw [ha]
   nth_rw 1 [←ha] at cmpc
   rw [←hu] at brc
-  have test : Forced (e b) a skip u := predicate cmpc rfl (x := n) rfl rfl
+  have test : Forced (e b) a skip u := predicate cmpc (x := n) rfl rfl
   by_cases zero : n % 2^32 = 0
   · let w := {u with pc := next b}
     have branch : Forced (e b) u skip w := by
-      refine fixed (c := ()) brc ?_
+      refine fixed (told := .all) (pick := .all) brc ?_
       have val : u.val (e b) (.reg 1) = some b.toNat := by
         change some p = _
         cases b <;> simp only [p,cmp,AluOp.apply,Cmp.on,Cmp.test,zero] <;> rfl
-      have ok : u.fault = false := rfl
-      cases b <;> simp [step,Guard.eval,val,ok,Instr.step,skip,w,TState.adv,hu,next,target]
+      cases b <;> simp [step,Guard.eval,val,Instr.step,skip,w,TState.adv,hu,next,target]
     have pub : Forced (e b) w (one (st (Y b) 1)) w.adv := by
-      refine fixed (c := ()) store ?_
-      have ok : w.fault = false := rfl
-      simp [step,Guard.eval,ok,Instr.step,TState.val,Env.elems_one,hy,one,st]
+      refine fixed (told := .all) (pick := .all) store ?_
+      simp [step,Guard.eval,Instr.step,TState.val,Env.elems_one,hy,one,st]
     let q := (w.adv.set 2 0).adv
     have last : Forced (e b) w.adv skip q :=
-      predicate again rfl (x := n) rfl (by simp only [AluOp.apply,Cmp.on,Cmp.test,zero]; rfl)
-    have pass : Forced (e b) q skip q.adv := fixed (c := ()) trap rfl
-    have out : Forced (e b) q.adv (one .exit) {q.adv with pc := (e b).code.length} := fixed (c := ()) exit rfl
+      predicate again (x := n) rfl (by simp only [AluOp.apply,Cmp.on,Cmp.test,zero]; rfl)
+    have pass : Forced (e b) q skip q.adv := fixed (told := .all) (pick := .all) trap rfl
+    have out : Forced (e b) q.adv (one .exit) {q.adv with pc := (e b).code.length} := fixed (told := .all) (pick := .all) exit rfl
     have det : RunBy (Forced (e b)) a [skip,skip,one (st (Y b) 1),skip,skip,one .exit]
         {q.adv with pc := (e b).code.length} := ⟨_,test,_,branch,_,pub,_,last,_,pass,_,out,rfl⟩
     obtain ⟨no,pre⟩ := end_path det (by simp [Exited]) h
@@ -189,32 +189,28 @@ private theorem path (h : Run (e b) (e b).start qs z) :
     cases b
     · have eq : p = 1 := by simp [p,cmp,AluOp.apply,Cmp.on,Cmp.test]; omega
       have stay : Forced (e false) u skip u := by
-        refine fixed (c := ()) brc ?_
+        refine fixed (told := .all) (pick := .all) brc ?_
         have val : u.val (e false) (.reg 1) = some 1 := congrArg some eq
-        have ok : u.fault = false := rfl
-        simp [step,Guard.eval,val,ok,Instr.step,skip,target,←hu]
-        rfl
+        simp [step,Guard.eval,val,Instr.step,skip,target,←hu]
       exact forever stay (k := 1) ⟨_,test,rfl⟩ h
     · let w := u.adv
       have eq : p = 0 := by simp [p,cmp,AluOp.apply,Cmp.on,Cmp.test]; omega
       have go : Forced (e true) u skip w := by
-        refine fixed (c := ()) brc ?_
+        refine fixed (told := .all) (pick := .all) brc ?_
         have val : u.val (e true) (.reg 1) = some 0 := congrArg some eq
-        have ok : u.fault = false := rfl
-        simp [step,Guard.eval,val,ok,skip,w]
+        simp [step,Guard.eval,val,skip,w]
       have here : w.pc = 3 := by change u.pc + 1 = 3; rw [hu]
       have c : (e true).code[w.pc]? = some (none,.bra 3) := by rw [here]; native_decide
       have stay : Forced (e true) w skip w := by
-        refine fixed (c := ()) c ?_
-        have ok : w.fault = false := rfl
-        simp [step,Guard.eval,ok,Instr.step,skip,←here]
-        rfl
+        refine fixed (told := .all) (pick := .all) c ?_
+        simp [step,Guard.eval,Instr.step,skip,←here]
       exact forever stay (k := 2) ⟨_,test,_,go,rfl⟩ h
   refine ⟨silent.1,v,n,load,.inr ⟨nz,rfl,?_⟩⟩
   exact List.forall_mem_cons.mpr ⟨.inl rfl,fun r hr => .inr (silent.2 r hr)⟩
 
 theorem no_stuck (b) (rs) : ¬(program b).Stuck rs := by
   rintro ⟨t,s,h,no⟩
+  replace no := no.noStep h ((by native_decide : ∀ b, ∀ t : T b, ∀ gi ∈ ((program b).env t).code, gi.2.quiet = true) b t)
   rcases two b t with rfl|rfl
   · exact (path h).1 no
   · exact (peer h).1 no
@@ -262,7 +258,8 @@ theorem safe (b) : (program b).Safe := by
     rcases hm with rfl|rfl|rfl <;> simp [one]
     · exact .inr (.inl rfl)
     · exact .inr (.inr (.inl rfl))
-  · rintro ⟨rs,bad,_⟩
+  · intro bad
+    obtain ⟨rs,bad,_⟩ := bad.first
     exact no_stuck b rs bad
 
 #print axioms safe

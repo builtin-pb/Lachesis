@@ -1,6 +1,6 @@
 # HWPRICE4: E-reacquire on fa4-clc-causal (bf16), B300
 
-This times `fa4-clc-causal`'s bf16 corpus text with and without E-reacquire, the acquiring FULL wait before each of its six ring refills (`kernels/in-scope/index.json`, the entry's `E-reacquire` fix), and three cheaper placements and forms of the same acquire. The motivating observation was that the extra wait might be expensive. Before this, the edit was timed only on c70's builds (T1433: ×1.0545–1.0619 on the one-block stock witness, ×1.00 at its twin; HWPRICE3: ×1.035 and ×0.957 on the paired build), never on this kernel. The harness is EPRICE1's ([`hardware/tests/e-reacquire/`](../e-reacquire/), which produced T1433) generalized to this kernel: launches through CUTLASS launch definitions, and none exists for fa4.
+This times `fa4-clc-causal`'s bf16 corpus text with and without E-reacquire, the acquiring FULL wait before each of its six ring refills (the first release's `kernels/index.json`, the entry's `E-reacquire` fix), and three cheaper placements and forms of the same acquire. The motivating observation was that the extra wait might be expensive. Before this, the edit was timed only on c70's builds (T1433: ×1.0545–1.0619 on the one-block stock witness, ×1.00 at its twin; HWPRICE3: ×1.035 and ×0.957 on the paired build), never on this kernel. The harness is EPRICE1's ([`hardware/tests/e-reacquire/`](../e-reacquire/), which produced T1433) generalized to this kernel: launches through CUTLASS launch definitions, and none exists for fa4.
 
 ## The texts and the sites
 

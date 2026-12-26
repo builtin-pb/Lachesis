@@ -171,7 +171,7 @@ theorem unpaired_span {a} (h : (test.core.env t).span a tmemLanes 256 = some ls)
 theorem paired_span (even : t.val / 2 = 0) {a ys} (h : (test.core.env t).span a tmemLanes 256 = some ls)
     (hm : ls.mapM (pairOf K 0).peer = some ys) : Data test (ls ++ ys) := by
   have side : SideAt 0 1 ⟨fun _ => none,(pairOf K 0).peer⟩ :=
-    ⟨fun _ _ => rfl,rfl,by intro a w n he; cases he⟩
+    ⟨fun _ _ => rfl,by intro a w n he; cases he⟩
   have local_ := span h
   rw [even] at local_
   obtain ⟨ny,my⟩ := side.unique hm local_

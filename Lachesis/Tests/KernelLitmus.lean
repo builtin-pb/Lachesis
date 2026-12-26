@@ -4,7 +4,7 @@ import Tests.Defects
 # The toy kernels and their broken copies as litmus files, decided through the checker
 
 A proof of a kernel says little if the model passes its broken copies too, and proving a copy bad by a hand-built
-execution costs hundreds of lines (`Proofs/Small/K4/Neg.lean`: 569). Here each toy kernel (the ring and the copy
+execution costs hundreds of lines (`Proofs/Small/K4/Neg.lean` of the first release: 569). Here each toy kernel (the ring and the copy
 proved; of the counter, `ends` and `defined`, its `no_fault` and `output` open) is a litmus file in its own spelling,
 at the smallest launch the checker judges, clean with its output's run found; and each broken copy is the same file
 with one change a programmer makes, judged bad by the witness the checker finds (a bad program is decided by
@@ -31,7 +31,7 @@ against the kernel's text, the change and the PTX lines it breaks.
 * **The asynchronous copy**, one CTA of 2 threads, 16 bytes
   (`litmus/async/copy-kernel`): clean, `dst = {1, 2}` found (`copy_clean`). Broken: no wait (a race with the copy,
   `copy_no_wait`), `expect_tx` of 32 bytes for a 16-byte copy (a hang, `copy_expect_tx`), no `bar.sync` after the
-  `init` (a race, `copy_no_barrier`), the wait at parity 1 (a race, reading leftover contents, `copy_parity`), a
+  `init` (a race, `copy_no_barrier`), the wait at parity 1 (a race, `copy_parity`), a
   `.relaxed` wait (a race, `copy_relaxed_wait`), no `arrive.expect_tx` (a hang, `copy_no_arrive`).
 * **The shared counter**, 2 CTAs of one thread
   (`litmus/memory/counter-kernel`): clean, `out = 3` found (`counter_clean`). Broken, five races: no
@@ -63,13 +63,14 @@ def ring3RelaxedEmpty : String := include_str "../../litmus/mbarrier/ring-kernel
 theorem ring_clean : report false 400 64 ring = some ("PASS", "clean, outcome admitted") := by native_decide
 
 theorem ring_reader_parity : report false 400 64 ringReaderParity =
-    some ("PASS", "bad [race, leftover], outcome admitted, search stopped at the witness") := by native_decide
+    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
 
 theorem ring_producer_phase : report false 400 64 ringProducerPhase =
     some ("PASS", "bad [hang], outcome not found, search stopped at the witness") := by native_decide
 
 theorem ring_no_barrier : report false 400 64 ringNoBarrier =
-    some ("PASS", "bad [race, invalid], outcome admitted, search stopped at the witness") := by native_decide
+    some ("PASS", "bad [race, invalid], outcome admitted, search stopped at the witness " ++
+      "(an open value tried over the written values only)") := by native_decide
 
 theorem ring_relaxed_arrive : report false 400 64 ringRelaxedArrive =
     some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
@@ -106,10 +107,11 @@ theorem copy_expect_tx : report false 400 64 copyExpectTx =
     some ("PASS", "bad [hang], outcome not found, search stopped at the witness") := by native_decide
 
 theorem copy_no_barrier : report false 400 64 copyNoBarrier =
-    some ("PASS", "bad [race, invalid], outcome admitted, search stopped at the witness") := by native_decide
+    some ("PASS", "bad [race, invalid], outcome admitted, search stopped at the witness " ++
+      "(an open value tried over the written values only)") := by native_decide
 
 theorem copy_parity : report false 400 64 copyParity =
-    some ("PASS", "bad [race, leftover], outcome admitted, search stopped at the witness") := by native_decide
+    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
 
 theorem copy_relaxed_wait : report false 400 64 copyRelaxedWait =
     some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
@@ -145,7 +147,7 @@ theorem counter_fence_cta : report false 400 64 counterFenceCta =
     some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
 
 theorem counter_nc_load : report false 400 64 counterNcLoad =
-    some ("PASS", "bad [nc], outcome admitted, search stopped at the witness") := by native_decide
+    some ("PASS", "bad [race], outcome admitted, search stopped at the witness") := by native_decide
 
 #print axioms ring_clean
 #print axioms ring_reader_parity

@@ -5,7 +5,8 @@ note a check: tcgen05/st-wait-st-named-barrier-ld-no-after-fence.litmus with the
 note Writer warp 4 and reader warp 0 share lane quarter 0. The writer stores 1, then 2, each followed by wait::st, then its before-fence, then joins barrier.sync 1, 64; the reader joins it, runs its after-fence, and loads. Outcome: the reader's load, stored to out, is the older value 1: forbidden, since the second tcgen05.st precedes the load across the fences and the barrier (S:41261-41265).
 note The record's __syncthreads (bar.sync 0, every thread of the CTA) is spelled barrier.sync 0 with a count of 32 per warp that has a body here, as in the twin. The allocation is handed over with the fences, as PTX asks, before the question.
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
-expect forbidden
+note The one race the model finds is in the teardown, not in what the test asks: a lane's own tcgen05.ld, completed by its wait, against the warp's tcgen05.dealloc. PTX orders them in each lane, whose completion wait and free are synchronous tcgen05 instructions of its own thread (S:41118-41146), and PTX's example of a free has no tcgen05 fence before it (S:41030-41050); the model gives the free to the warp's lowest lane, its rendezvous ordering nothing (D-TL).
+expect forbidden departs D-TL
 program clean
 note Program clean (PTX): the allocation's address is handed over by barrier.sync 0 with the fences (S:41255-41265, S:7273-7274); both tcgen05.st precede the reader's tcgen05.ld through the writer's wait::st and before-fence, barrier.sync 1 and the reader's after-fence (S:41261-41265, S:41343-41361); the reader's load completes by wait::ld before its dealloc in program order (S:41120-41121, S:41235-41243); lane 0's store to out is the only access to out.
 block 160

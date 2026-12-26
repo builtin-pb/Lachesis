@@ -2,7 +2,7 @@ name A lane whose loaded value leaves its redux operand never written stores, af
 records none of this program. PTX S:7506-7533 (load buffering), S:26714-26716, S:28559-28561. D82, D-UB, D-WARP. hardware/index/fences.md (T122: barrier.sync 1,32 keeps no earlier load before a later store for another SM). Found by check.
 status CO, ptxas 12.9, 13.0 and 13.3, sm_80 to sm_103a, for the bar.sync 0 form: the redux is moved below the barrier and the store, so nothing before the store uses the load. No hardware run.
 note Lane 0 loads x and sets the operand only when x is 0. Reading 1 it runs redux.sync on a register never written, meets its mate at a barrier and stores 1 to y, which another CTA copies to x. On the machine the redux returns some number and the barrier completes.
-note The model gives that redux no step and no meeting (D82), so lane 0 offers the barrier at its mate's redux and the barrier fails; past a failed barrier nothing counts, and the program is judged clean. Open corner (SURFACE.md, D-UB).
+note That redux fails (D82) but does what it does with some number in the register (Fails, D-UB): lane 0 meets its mate, the barrier completes, and the store supplies the load. The model finds the program undefined.
 expect unseen
 grid 2
 block 2

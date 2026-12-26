@@ -1,4 +1,4 @@
-import Proofs.Kit.Kit
+import Proofs.Kit.Lines
 import Proofs.Kit.Ordinary
 
 /-!
@@ -141,40 +141,42 @@ theorem Sep.src_obj {w r : E} {l : Loc} (hrf : X.rf w l r) : (X.wv w).obj = fals
 omit hadm in
 /-- **No race**. Two conflicting accesses belong to the owner. Distinct stages follow program order,
 and distinct accesses of a stage are apart. -/
-theorem Sep.not_race (hread : ∀ t o l, read t o l → ro l ∨ own t l) : ¬X.Race := by
+theorem Sep.not_race (hread : ∀ t o l, read t o l → ro l ∨ own t l ∧ o.readOp) : ¬X.Race := by
   have hx' := hx
   obtain ⟨-, -, -, -, hro, -⟩ := hx'
   rintro ⟨l, a, b, hw, mb, ia, ib, la, lb, hu, hat, hab, hba, -⟩
-  have hne := Exec.ne_of_conflict ia hu hat
-  obtain ⟨ta, i, k, j, fp, x, hpa, ha, -, -⟩ := Sep.acc hx hs (.inr hw) ia
+  have hne := Exec.ne_of_conflict hw ia hu hat
+  obtain ⟨ta, i, k, j, fp, n, hpa, ha, hoa⟩ := Sep.write hx hs hw ia
   obtain ⟨tb, i', k', j', fp', y, hpb, hb, -, -⟩ := Sep.acc hx hs mb ib
   have hla : l ∈ fp := by simpa [Exec.In, Exec.fp, Ev.fp, ha] using la
   have hlb : l ∈ fp' := by simpa [Exec.In, Exec.fp, Ev.fp, hb] using lb
-  have hoa := hs.wr ta i k j fp x hpa (by simpa [Exec.Writes, Exec.acc?, ha] using hw) l hla
-  have hob : own tb l := by
+  replace hoa := hoa l hla
+  have ⟨hob, nb⟩ : own tb l ∧ ∀ v, y ≠ .nc v := by
     rcases mb with hy | hy
     · have hr : y.reads := by simpa [Exec.Reads, Exec.acc?, hb] using hy
-      exact (hread tb y l (hs.rd tb i' k' j' fp' y hpb hr l hlb)).resolve_left (hs.own_ro ta l hoa)
-    exact hs.wr tb i' k' j' fp' y hpb (by simpa [Exec.Writes, Exec.acc?, hb] using hy) l hlb
+      have h := (hread tb y l (hs.rd tb i' k' j' fp' y hpb hr l hlb)).resolve_left (hs.own_ro ta l hoa)
+      exact ⟨h.1, by rintro v rfl; cases h.2⟩
+    have hyw : y.writes := by simpa [Exec.Writes, Exec.acc?, hb] using hy
+    exact ⟨hs.wr tb i' k' j' fp' y hpb hyw l hlb, by rintro v rfl; cases hyw⟩
   obtain rfl := hs.disj ta tb l hoa hob
   rcases lt_trichotomy i i' with h | rfl | h
-  · exact hab (cause_of_po hro ha hb (.inl h))
+  · exact hab (cause_of_po hro ha hb (.inl h) (hy := nb))
   · rcases lt_trichotomy k k' with h | rfl | h
-    · exact hab (cause_of_po hro ha hb (.inr ⟨rfl, h⟩))
+    · exact hab (cause_of_po hro ha hb (.inr ⟨rfl, h⟩) (hy := nb))
     · by_cases hjj : j = j'
       · subst hjj
-        obtain ⟨rfl, rfl⟩ : fp = fp' ∧ x = y := by
+        obtain ⟨rfl, rfl⟩ : fp = fp' ∧ .write .weak n = y := by
           have h2 := ownAt_of_mem hpb
           rw [ownAt_of_mem hpa] at h2; cases h2; exact ⟨rfl, rfl⟩
         exact hne (Sep.eq_of_pos hx hs ha hb fun j1 j2 h1 h2 => by
           by_contra hne'
           exact hs.apart ta i k j1 j2 _ _ h1 h2 hne' l (by simpa [Ev.fp] using hla) (by simpa [Ev.fp] using hla))
       · exact hs.apart ta i k j j' _ _ hpa hpb hjj l (by simpa [Ev.fp] using hla) (by simpa [Ev.fp] using hlb)
-    · exact hba (cause_of_po hro hb ha (.inr ⟨rfl, h⟩))
-  · exact hba (cause_of_po hro hb ha (.inl h))
+    · exact hba (cause_of_po hro hb ha (.inr ⟨rfl, h⟩) nb)
+  · exact hba (cause_of_po hro hb ha (.inl h) nb)
 
 /-- **No fault and no hang**. Each read sees initialized bytes, read-only or its own. `Op.readOp`
-excludes `ld.global.nc` on owned bytes, as even a store by the reader would fault (`Exec.NcWritten`). -/
+excludes `ld.global.nc` on owned bytes, as even a store by the reader races with it (D-NC). -/
 theorem Sep.safe (hinit : ∀ l, ro l → ℓ.init d l ≠ .leftover)
     (hread : ∀ t o l, read t o l → ro l ∨ own t l ∧ o.readOp ∧ ℓ.init d l ≠ .leftover) :
     ¬X.Faulty ∧ ∀ D, ¬X.HangAt D := by
@@ -189,9 +191,9 @@ theorem Sep.safe (hinit : ∀ l, ro l → ℓ.init d l ≠ .leftover)
       · exact .inr (.inl ⟨_, _, _, h⟩)
       all_goals exact .inr (.inr ⟨t, i, k, fp, _, h, by simp⟩)
   refine ⟨?_, calm_not_hang hs.units (fun t i k j fp a hm => (hs.ev t i k j _ hm).blocks fp a rfl) hx⟩
-  rintro ((hr | ⟨i, -, w', l, hrf, hwv⟩ | ⟨a', hmb, -⟩ | hinv | ⟨i, w', hnc, hww, hwi, hov⟩ |
-      ⟨i₁, w', -, -, -, hu, -⟩) | ⟨y, l, remote | ⟨-, i₂, r₂, hu₂, -⟩, -⟩ | ⟨w, hwv, -⟩)
-  · exact Sep.not_race hx hs (fun t o l h => (hread t o l h).imp_right And.left) hr
+  rintro ((hr | ⟨i, -, w', l, hrf, hwv⟩ | ⟨a', hmb, -⟩ | hinv |
+      ⟨i₁, w', -, -, -, hu, -⟩ | ⟨w, _, _, _, hf⟩) | ⟨y, l, remote | ⟨-, i₂, r₂, hu₂, -⟩, -⟩ | ⟨w, hwv, -⟩)
+  · exact Sep.not_race hx hs (fun t o l h => (hread t o l h).imp_right fun h => ⟨h.1, h.2.1⟩) hr
   · -- A read of leftover contents must come from an initial value.
     by_cases hwi : X.IsInit w'
     · obtain ⟨l', v, hw⟩ := hwi
@@ -204,9 +206,9 @@ theorem Sep.safe (hinit : ∀ l, ro l → ℓ.init d l ≠ .leftover)
       have hrd := hread t a l (hs.rd t i' k j fp a hm hra l hrl')
       have hini : ℓ.init d l ≠ .leftover := hrd.elim (hinit l) (fun h => h.2.2)
       apply hini
-      rw [← Sep.init hx hs hw]; simpa [Exec.wv, hw, Exec.acc?] using hwv
+      rw [← Sep.init hx hs hw]; simpa [Exec.wv, hw, Exec.acc?] using hwv.1
     · obtain ⟨n, h⟩ := Sep.wv_num hx hs (hadm.wf.rf_wf w' l i hrf).1 hwi
-      rw [h] at hwv; cases hwv
+      rw [h] at hwv; cases hwv.1
   · -- no mbarrier update
     rcases hshape a' with ⟨l', x, h⟩ | ⟨t, r, k, h⟩ | ⟨t, i, k, fp, a, h, ⟨v, rfl⟩ | ⟨v, rfl⟩ | ⟨n, rfl⟩⟩ <;>
       simp [Exec.mbUpdate, Exec.upd?, h, Exec.acc?] at hmb
@@ -251,17 +253,8 @@ theorem Sep.safe (hinit : ∀ l, ro l → ℓ.init d l ≠ .leftover)
     · -- no event is strong
       rcases hshape w with ⟨_, _, h⟩ | ⟨_, _, _, h⟩ | ⟨_, _, _, _, _, h, ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩⟩ <;>
         simp [Exec.strong, Exec.scope?, h, Op.scope?, Exec.acc?] at hst
-  · -- `ld.global.nc` reads only read-only bytes, a store writes only its owner's
-    obtain ⟨t, r, k, fp, v, hi'⟩ := hnc
-    obtain ⟨ti, ii, ki, ji, fpi, ai, hmi, hei, -, -⟩ := Sep.acc hx hs (.inl (by simp [Exec.Reads, Exec.acc?, hi', Op.reads]))
-      (Exec.not_init_own hi')
-    obtain ⟨tw, iw, kw, jw, fpw, nw, -, hew, hown⟩ := Sep.write hx hs hww hwi
-    obtain ⟨l, hl1, hl2⟩ := hov
-    have ⟨hra, hnc⟩ : ai.reads ∧ ¬ai.readOp := by rw [hei] at hi'; cases hi'; exact ⟨rfl, Bool.false_ne_true⟩
-    have hrd := hs.rd ti ii ki ji fpi ai hmi hra l (by simpa [Exec.In, Exec.fp, Ev.fp, hei] using hl2)
-    exact hs.own_ro tw l (hown l (by simpa [Exec.In, Exec.fp, Ev.fp, hew] using hl1))
-      ((hread ti ai l hrd).resolve_right fun h => hnc h.2.1)
   · rcases hshape w' with ⟨_, _, h'⟩ | ⟨_, _, _, h'⟩ | ⟨_, _, _, _, _, h', _⟩ <;> simp [Exec.issueOf, h'] at hu
+  · rcases hshape w with ⟨_, _, h'⟩ | ⟨_, _, _, h'⟩ | ⟨_, _, _, _, _, h', _⟩ <;> simp [h'] at hf
   · -- every access is of grid-wide bytes, none shared
     have hb := Sep.byte hx hs remote.1 remote.not_init remote.2.1
     have hsh := remote.2.2.1
@@ -412,49 +405,56 @@ def Instr.calm : Instr R → Bool
 def StepOut.Calm (r : StepOut Loc) : Prop :=
   r.unit = [] ∧ ∀ st ∈ r.own, ∀ x ∈ st, ∀ fp (a : Op Empty .thread), x = .acc ⟨fp, a⟩ → a.blocks = false
 
-/-- A step of calm code either emits nothing or executes a load, store or exit. All register computations,
-including approximate arithmetic, fall in the first case regardless of their operands or choice of result. -/
+/-- A step of calm code emits nothing, or it is a load's, an `ld.global.nc`'s, a store's or an exit's. All register
+computations, including approximate arithmetic, fall in the first case whatever they pick. -/
 theorem Valid.calm_cases {env : Env R Loc} {s s' : TState R} {r : StepOut Loc}
     (hv : Valid env s r s') (hc : ∀ gi ∈ env.code, gi.2.calm = true) :
-    r = ⟨[], []⟩ ∨ ∃ g i c, (g, i) ∈ env.code ∧ Instr.step env s i c = some (r, s') ∧
-      ((∃ sp k ds a, i = .ld .weak sp k ds a) ∨ (∃ k ds a, i = .ldNc k ds a) ∨
-       (∃ sp k a xs, i = .st .weak sp k a xs) ∨ i = .exit) := by
-  by_cases silent : r = ⟨[], []⟩
-  · exact .inl silent
+    r = ⟨[], []⟩ ∨
+    (∃ g sp k ds a ls, ∃ cs : List (Val × Nat), (g, .ld .weak sp k ds a) ∈ env.code ∧ env.elems sp k ds.length (s.num env a) = some ls ∧
+      r = ⟨[(ls.zip cs).map fun (l, v, _) => .acc ⟨l, .read .weak .ret v⟩], []⟩) ∨
+    (∃ g k ds a ls, ∃ cs : List (Val × Nat), (g, .ldNc k ds a) ∈ env.code ∧ env.elems (.sp .global) k ds.length (s.num env a) = some ls ∧
+      r = ⟨[(ls.zip cs).map fun (l, v, _) => .acc ⟨l, .nc v⟩], []⟩) ∨
+    (∃ g sp k a xs m ls, ∃ ns : List Nat, (g, .st .weak sp k a xs) ∈ env.code ∧ env.elems sp k xs.length m = some ls ∧
+      r = ⟨[(ls.zip ns).map fun (l, x) => .acc ⟨l, .write .weak (x % 2 ^ (8 * k))⟩], []⟩) ∨ r = ⟨[[.exit]], []⟩ := by
   unfold Valid at hv
   split at hv
   · rename_i g i hgi
-    rcases post_of_step hv with ⟨-, c, h⟩ | ⟨-, h, -⟩
-    · have hi : i.calm = true := hc (g, i) (List.mem_of_getElem? hgi)
-      refine .inr ⟨g, i, c, List.mem_of_getElem? hgi, h, ?_⟩
+    have mem := List.mem_of_getElem? hgi
+    rcases post_of_step hv with ⟨-, told, pick, h⟩ | ⟨-, h, -⟩
+    · have hi : i.calm = true := hc (g, i) mem
       unfold Instr.calm at hi
-      split at hi <;> first | contradiction | simp
-      all_goals
-        simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-          Option.some.injEq, Prod.mk.injEq] at h
-        casesm* (∃ _, _), (_ ∧ _)
-        subst_vars
-        exact silent rfl
-    · exact (silent h).elim
+      split at hi
+      · obtain ⟨ls, cs, he, -, -, hr, -⟩ := loadStep_cases (ev := fun l v => .acc ⟨l, .read .weak .ret v⟩) h
+        exact .inr (.inl ⟨_, _, _, _, _, ls, cs, mem, he, hr⟩)
+      · obtain ⟨ls, cs, he, -, -, hr, -⟩ := loadStep_cases (ev := fun l v => .acc ⟨l, .nc v⟩) h
+        exact .inr (.inr (.inl ⟨_, _, _, _, ls, cs, mem, he, hr⟩))
+      · simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+        obtain ⟨_, -, ls, he, ns, -, h⟩ := h
+        cases h
+        exact .inr (.inr (.inr (.inl ⟨_, _, _, _, _, _, ls, ns, mem, he, rfl⟩)))
+      all_goals first
+        | contradiction
+        | (cases h; first | exact .inl rfl | exact .inr (.inr (.inr (.inr rfl))))
+        | (simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+           casesm* (∃ _, _), (_ ∧ _)
+           rename_i h
+           cases h
+           exact .inl rfl)
+    · exact .inl h
   · exact hv.elim
 
 /-- **A calm instruction's step is calm**, whatever its line's guard. -/
 theorem valid_calm {env : Env R Loc} {s s' : TState R} {r : StepOut Loc}
     (hc : ∀ gi ∈ env.code, gi.2.calm = true) (hv : Valid env s r s') : r.Calm := by
-  rcases hv.calm_cases hc with rfl | ⟨g, i, ch, hgi, h, hi⟩
-  · simp [StepOut.Calm]
-  rcases hi with ⟨sp, k, ds, a, rfl⟩ | ⟨k, ds, a, rfl⟩ | ⟨sp, k, a, xs, rfl⟩ | rfl
+  rcases hv.calm_cases hc with rfl | ⟨_, _, _, _, _, ls, cs, -, -, rfl⟩ | ⟨_, _, _, _, ls, cs, -, -, rfl⟩ | ⟨_, _, _, _, _, _, ls, ns, -, -, rfl⟩ | rfl
+  all_goals refine ⟨rfl, fun st hst x hx fp a e => ?_⟩
+  · cases hst
   all_goals
-    simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.some.injEq, Prod.mk.injEq] at h
-    casesm* (∃ _, _), (_ ∧ _)
-    subst_vars
-    refine ⟨rfl, ?_⟩
-    simp only [List.mem_singleton, forall_eq, List.mem_map]
-  all_goals try (intro fp a h; cases h; done)
-  all_goals
-    rintro x hx fp a rfl
-    obtain ⟨⟨_, _⟩, -, h⟩ := hx; cases h; rfl
+    subst e
+    obtain rfl := List.mem_singleton.1 hst
+  all_goals first
+    | (obtain ⟨_, -, e⟩ := List.mem_map.1 hx; cases e; rfl)
+    | (cases List.mem_singleton.1 hx)
 
 /-- Every record of a run of calm code is calm, past failed lines too (`Prog.Later`). -/
 theorem run_calm {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true) {s : TState R} {rs : List (StepOut Loc)}
@@ -465,9 +465,11 @@ theorem run_calm {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true) 
   | cons r0 rs ih =>
     obtain ⟨v, hv, h⟩ := h
     rintro r (_ | ⟨_, hr⟩)
-    · rcases hv with hv | ⟨-, rfl, -⟩
+    · rcases hv with hv | hv
       · exact valid_calm hc hv
-      · simp [StepOut.Calm]
+      · rcases hv.record with rfl | ⟨_, q, _, hq, rfl⟩
+        · simp [StepOut.Calm, StepOut.fail]
+        · simpa [StepOut.Calm, StepOut.fail, or_imp, forall_and] using valid_calm hc hq
     · exact ih h r hr
 
 /-- **A calm step's writes are a store's**, at bytes its window names. -/
@@ -475,22 +477,16 @@ theorem valid_write {env : Env R Loc} {s s' : TState R} {r : StepOut Loc}
     (hc : ∀ gi ∈ env.code, gi.2.calm = true) (hv : Valid env s r s') {st : List (Ev Loc)} (hst : st ∈ r.own)
     {fp : List Loc} {o : Op Empty .thread} (hx : Ev.acc ⟨fp, o⟩ ∈ st) (ho : o.writes) :
     ∃ g sp k a xs, (g, Instr.st .weak sp k a xs) ∈ env.code ∧ ∀ l ∈ fp, ∃ m, env.locate sp 1 m = some l := by
-  rcases hv.calm_cases hc with rfl | ⟨g, i, ch, hgi, h, hi⟩
-  · simp at hst
-  rcases hi with ⟨sp, k, ds, a, rfl⟩ | ⟨k, ds, a, rfl⟩ | ⟨sp, k, a, xs, rfl⟩ | rfl
-  all_goals
-    simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.some.injEq, Prod.mk.injEq] at h
-    casesm* (∃ _, _), (_ ∧ _)
-    subst_vars
-    simp only [List.mem_singleton] at hst
-  all_goals subst hst
-  all_goals try (simp at hx; done)
-  all_goals try (obtain ⟨⟨_, _, _⟩, -, hx⟩ := List.mem_map.1 hx; cases hx; simp [Op.writes] at ho; done)
+  rcases hv.calm_cases hc with rfl | ⟨_, _, _, _, _, ls, cs, -, -, rfl⟩ | ⟨_, _, _, _, ls, cs, -, -, rfl⟩ | ⟨g, sp, k, a, xs, _, ls, ns, hgi, hls, rfl⟩ | rfl
+  · cases hst
+  all_goals obtain rfl := List.mem_singleton.1 hst
+  · obtain ⟨_, -, hx⟩ := List.mem_map.1 hx; cases hx; cases ho
+  · obtain ⟨_, -, hx⟩ := List.mem_map.1 hx; cases hx; cases ho
+  swap
+  · cases List.mem_singleton.1 hx
   obtain ⟨⟨l, x⟩, hlx, hx⟩ := List.mem_map.1 hx
   cases hx
   refine ⟨g, sp, k, a, xs, hgi, fun l' hl' => ?_⟩
-  have hls := ‹env.elems sp k xs.length _ = some _›
   simp only [Env.elems, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.guard_eq_some'] at hls
   obtain ⟨-, -, hls⟩ := hls
   obtain ⟨i, -, hi⟩ := mapM_mem hls _ (List.of_mem_zip hlx).1
@@ -508,9 +504,13 @@ theorem run_write {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true)
   | cons r0 rs ih =>
     obtain ⟨v, hv, h⟩ := h
     rintro r (_ | ⟨_, hr⟩) st hst fp o hx ho
-    · rcases hv with hv | ⟨-, rfl, -⟩
+    · rcases hv with hv | hv
       · exact valid_write hc hv hst hx ho
-      · simp at hst
+      · rcases hv.record with rfl | ⟨_, q, _, hq, rfl⟩
+        · simp [StepOut.fail] at hst; simp [hst] at hx
+        · rcases List.mem_append.1 hst with hst | hst
+          · exact valid_write hc hq hst hx ho
+          · simp at hst; simp [hst] at hx
     · exact ih h r hr st hst fp o hx ho
 
 /-- A write at a position of a run of calm code is a store's, at bytes its window names, past failed lines too. -/
@@ -528,23 +528,13 @@ theorem valid_read {env : Env R Loc} {s s' : TState R} {r : StepOut Loc}
     {fp : List Loc} {v : Val} (hx : Ev.acc ⟨fp, .read .weak .ret v⟩ ∈ st) :
     ∃ g sp k ds a, (g, Instr.ld .weak sp k ds a) ∈ env.code ∧ ∃ lss, env.elems sp k ds.length (s.num env a) = some lss ∧
       fp ∈ lss := by
-  rcases hv.calm_cases hc with rfl | ⟨g, i, ch, hgi, h, hi⟩
-  · simp at hst
-  rcases hi with ⟨sp, k, ds, a, rfl⟩ | ⟨k, ds, a, rfl⟩ | ⟨sp, k, a, xs, rfl⟩ | rfl
-  all_goals
-    simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.some.injEq, Prod.mk.injEq] at h
-    casesm* (∃ _, _), (_ ∧ _)
-    subst_vars
-    simp only [List.mem_singleton] at hst
-  all_goals subst hst
-  all_goals try (simp at hx; done)
-  obtain ⟨⟨l, v', n⟩, hlv, hx⟩ := List.mem_map.1 hx
-  cases hx
-  have hw := ‹TState.val env s a = some _›
-  refine ⟨g, sp, k, ds, a, hgi, _, ?_, (List.of_mem_zip hlv).1⟩
-  rw [TState.num_of_val hw]
-  exact ‹env.elems sp k ds.length _ = some _›
+  rcases hv.calm_cases hc with rfl | ⟨g, sp, k, ds, a, ls, cs, hgi, he, rfl⟩ | ⟨_, _, _, _, ls, cs, -, -, rfl⟩ | ⟨_, _, _, _, _, _, ls, ns, -, -, rfl⟩ | rfl
+  · cases hst
+  all_goals obtain rfl := List.mem_singleton.1 hst
+  · obtain ⟨_, hl, hx⟩ := List.mem_map.1 hx; cases hx; exact ⟨g, sp, k, ds, a, hgi, ls, he, (List.of_mem_zip hl).1⟩
+  · obtain ⟨_, -, hx⟩ := List.mem_map.1 hx; cases hx
+  · obtain ⟨_, -, hx⟩ := List.mem_map.1 hx; cases hx
+  · cases List.mem_singleton.1 hx
 
 /-- A weak read at a position of a run of calm code is a `ld`'s, at an element of the bytes its address names. -/
 theorem pos_read {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true) :
@@ -581,23 +571,15 @@ theorem valid_sep {env : Env R Loc} (hc : ∀ gi ∈ env.code, gi.2.calm = true)
     (hst : ∀ g sp k a xs, (g, Instr.st .weak sp k a xs) ∈ env.code → env.Unaliased sp)
     (hnc : env.Unaliased (.sp .global)) {s s' : TState R} {r : StepOut Loc} (hv : Valid env s r s') {st : List (Ev Loc)} (hs : st ∈ r.own) :
     (∀ x ∈ st, x.Sep) ∧ ∀ (j j' : Nat) (x y : Ev Loc), st[j]? = some x → st[j']? = some y → j ≠ j' → ∀ l ∈ x.fp, l ∉ y.fp := by
-  rcases hv.calm_cases hc with rfl | ⟨g, i, ch, hgi, h, hi⟩
-  · simp at hs
-  rcases hi with ⟨sp, k, ds, a, rfl⟩ | ⟨k, ds, a, rfl⟩ | ⟨sp, k, a, xs, rfl⟩ | rfl
-  all_goals
-    simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.some.injEq, Prod.mk.injEq] at h
-    casesm* (∃ _, _), (_ ∧ _)
-    subst_vars
-    simp only [List.mem_singleton] at hs
-  all_goals subst hs
-  · exact stage_sep ((hld _ _ _ _ _ hgi).elems ‹_›)
+  rcases hv.calm_cases hc with rfl | ⟨_, _, _, _, _, ls, cs, hgi, he, rfl⟩ | ⟨_, _, _, _, ls, cs, -, he, rfl⟩ | ⟨_, _, _, _, _, _, ls, ns, hgi, he, rfl⟩ | rfl
+  · cases hs
+  all_goals obtain rfl := List.mem_singleton.1 hs
+  · exact stage_sep ((hld _ _ _ _ _ hgi).elems he)
       (by rintro ⟨l, v, n⟩ hb; exact ⟨.inr ⟨l, hb, .inl ⟨v, rfl⟩⟩, rfl⟩)
-  · exact stage_sep (hnc.elems ‹_›) (by rintro ⟨l, v, n⟩ hb; exact ⟨.inr ⟨l, hb, .inr (.inl ⟨v, rfl⟩)⟩, rfl⟩)
-  · exact stage_sep ((hst _ _ _ _ _ hgi).elems ‹_›)
+  · exact stage_sep (hnc.elems he) (by rintro ⟨l, v, n⟩ hb; exact ⟨.inr ⟨l, hb, .inr (.inl ⟨v, rfl⟩)⟩, rfl⟩)
+  · exact stage_sep ((hst _ _ _ _ _ hgi).elems he)
       (by rintro ⟨l, n⟩ hb; exact ⟨.inr ⟨l, hb, .inr (.inr ⟨_, rfl⟩)⟩, rfl⟩)
-  all_goals
-    refine ⟨by simp [Ev.Sep], fun j j' x y hx hy hne => ?_⟩
+  · refine ⟨by simp [Ev.Sep], fun j j' x y hx hy hne => ?_⟩
     simp only [List.getElem?_cons, List.getElem?_nil] at hx hy
     split_ifs at hx hy; simp_all
 
@@ -696,14 +678,14 @@ theorem Sep.prog_safe (own : Fin ℓ.nctas × Fin ℓ.nthreads → Loc → Prop)
       (ℓ.prog d).Executes runs X → X.Admitted → Sep runs own ro read ∧ (∀ t, (runs t).length ≤ n) :=
     fun runs hr E X hx hadm => (hsep runs runs hr.1 hr.later (fun _ => List.prefix_refl _)
       hr.2.1 hr.2.2 E X hx hadm).imp_right (·.1)
-  refine ⟨?_, ⟨n, fun runs hr E X hx hadm => ?_⟩, ?_⟩
+  refine Prog.safe_of ?_ ⟨n, fun runs hr E X hx hadm _ => ?_⟩ ?_
   · intro h
-    obtain ⟨runs, issued, hR, hL, hpre, hst, hm, hs, E, X, hx, hadm⟩ := h.issued
-    exact (hsep runs issued hR hL hpre hm hs E X hx hadm).2.2 hst
+    obtain ⟨runs, issued, hR, hL, hpre, hst, E, X, hx, hadm⟩ := h.issued
+    exact (hsep runs issued hR hL.1 hpre hL.2.1 hL.2.2 E X hx hadm).2.2 hst
   · obtain ⟨hs, hn⟩ := ordinary runs hr E X hx hadm
     have h := (Sep.safe hx hs hadm hinit hread).1
     exact ⟨hn, fun hw => h (.inl hw), fun _ => h⟩
-  · rintro ⟨runs, hsched, E, X, D, _, hx, hh, hend⟩
+  · rintro ⟨runs, hsched, E, X, D, _, hx, hh, -, hend⟩
     replace hh := hh.whole
     have hr := Prog.Runs.of_post hsched hend
     have hc : ∀ t, ∀ r ∈ runs t, r.Calm := fun t =>

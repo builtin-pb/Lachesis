@@ -1,6 +1,7 @@
 name The same with the next launch on another device
 records PTX S:7284-7300, S:7313-7316
 status PTX
+note PTX does not say outright that the bulk store nobody waited for is part of the task whose completion the next launch follows (S:7286; S:7295-7296 names the end of the threads): a reading, stated at Exec.Starts. T699 and T714 saw no stale read of such a store by a later launch of one stream (B300, H200); no record runs two devices.
 expect forbidden
 program clean
 grid 2

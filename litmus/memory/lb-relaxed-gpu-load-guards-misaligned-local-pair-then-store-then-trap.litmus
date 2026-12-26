@@ -1,0 +1,35 @@
+name A misaligned vector store whose own effect decides a store on the path that leads there, then a trap
+records none of this program. PTX S:5607-5614 (an address is aligned to the access size, else undefined: the access may proceed), S:7506-7533, S:46393-46405.
+status CO
+note ptxas 12.9 and 13.3 (sm_100a) keep L in registers and perform the misaligned store: both paths leave 8 at L+4, so the store to y precedes the load's first use, T1 can copy its 1 to x, and T0 can load it and reach the trap.
+note Open corner (SURFACE, "Effects of a failed access"): the model leaves out the misaligned store's own effect and finds no failure. With two aligned stores in its place it finds the program undefined. Found.
+expect unseen
+grid 2
+decl .global .align 4 .u8 x[4];
+decl .global .align 4 .u8 y[4];
+local .local .align 8 .b8 L[16];
+thread 0 0
+  mov.u32 %r8, 8;
+  mov.u32 %r7, 0;
+  st.local.u32 [L+0], 5;
+  st.local.u32 [L+4], 5;
+  st.local.u32 [L+8], 5;
+  st.local.u32 [L+12], 5;
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  @%p0 bra A;
+  st.local.u32 [L+4], 8;
+  bra J;
+  A:
+  st.local.v2.u32 [L+4], {%r8, %r7};
+  J:
+  ld.local.u32 %r3, [L+4];
+  setp.eq.u32 %p1, %r3, 8;
+  @%p1 st.relaxed.gpu.global.u32 [y], 1;
+  @%p0 trap;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r2, [y];
+  st.relaxed.gpu.global.u32 [x], %r2;
+  exit;
+values 0 1 5 8

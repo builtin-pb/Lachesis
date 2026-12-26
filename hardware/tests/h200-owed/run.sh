@@ -20,7 +20,7 @@
 #   stale reads in the same file (the signal sent before the bytes landed).
 # - T1477 (peer-engine-cta-wait/st-red.cu): the same with the receiver's own generic stores and reductions racing the
 #   copy; read as T1476.
-# - T1484 (bar-war/, TRIHWWEAK1 row 1, D-BAR): warp 0's load before `barrier.arrive 1, 64` (round A), warp 2's store
+# - T1484 (bar-war/, ours row 1, D-BAR): warp 0's load before `barrier.arrive 1, 64` (round A), warp 2's store
 #   after round B of the same barrier, the rounds joined by a relaxed flag. A q_* or part_* row above 0 is a load that
 #   returned a store made after a later round of the barrier (q_*) or after its own round (part_*, PTX's own order):
 #   D-BAR's grant broken on the H200 (q_*), or a hardware fault of the barrier itself (part_*). rq_* rows: a store before

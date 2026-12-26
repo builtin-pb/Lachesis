@@ -1,5 +1,5 @@
 name Epilogue bulk-store exit bad neighbour: issuer warp exits after commit_group while sibling warp reaches a trailing CTA barrier (D-EX)
-records PTX S:26586-26588, S:26702-26706; D-EX (approved: an exit releases nothing at any barrier or shuffle); T054, T095, T1051
+records PTX S:26586-26588, S:26702-26706; D-EX; T054, T095, T1051
 status D-EX (bad neighbour of async/epilogue-bulk-store-exit-without-wait-group-clean)
 note Kernel-edits-drop proving pair (family 1a, bad neighbour): same two-warp epilogue bulk-store program as async/epilogue-bulk-store-exit-without-wait-group-clean, except thread 0 32 reaches a trailing bar.sync 1 after thread 0 0 exits following cp.async.bulk.commit_group. Under D-EX an exited thread arrives nowhere, so bar.sync 1 hangs.
 expect bad

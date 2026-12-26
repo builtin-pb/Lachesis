@@ -43,13 +43,13 @@ open Lachesis Lachesis.Exec
 
 set_option linter.unusedSectionVars false
 
-variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {a b q s x y : E}
+variable {I : Ids} {E : Type} {G : Exec I E} {a b q s x y : E}
 
 /-- Synchronization carries program order on both sides into causality. -/
 theorem sync_cause (h : G.Admitted) (hx : G.CausalPo x s) (hs : G.Sync s q) (hf : ¬G.IsRestrictedFence s)
-    (hg : ¬G.IsRestrictedFence q) (hy : G.CausalPo q y) (px : G.proxy x = .generic) (py : G.proxy y = .generic) :
-    G.Cause x y :=
-  h.base_cause ((CausalPo.base hx).trans ((Sync.base hs hf hg).trans (CausalPo.base hy))) px py
+    (hg : ¬G.IsRestrictedFence q) (hy : G.CausalPo q y) (px : G.proxy x = .generic) (py : G.proxy y = .generic)
+    (ad : G.address x = G.address y := by simp) : G.Cause x y :=
+  h.base_cause ((CausalPo.base hx).trans ((Sync.base hs hf hg).trans (CausalPo.base hy))) px py ad
 
 /-- A write is no restricted fence. -/
 theorem not_restrictedFence_of_writes (hw : G.Writes a) : ¬G.IsRestrictedFence a := by
@@ -76,9 +76,9 @@ theorem handoff (h : G.Admitted) {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.L
     {odd : Bool} {v : Val} (hwa : G.Writes a) (hrel : G.rel a = true)
     (hq : G.ev q = .own t r k (.acc ⟨fp, .read sq (.wait (.parity odd)) v⟩)) (hacq : G.acq q = true)
     (hobs : G.Obs a q) (hs : G.MorallyStrong a q) (hx : G.CausalPo x a) (hy : G.CausalPo q y) (px : G.proxy x = .generic)
-    (py : G.proxy y = .generic) : G.Cause x y :=
+    (py : G.proxy y = .generic) (ad : G.address x = G.address y := by simp) : G.Cause x y :=
   sync_cause h hx (handoff_sync hwa hrel hq hacq hobs hs) (not_restrictedFence_of_writes hwa) (not_restrictedFence_acc hq)
-    hy px py
+    hy px py ad
 
 /-- What an `mbarrier.init` is: a write, no read, writing a fresh object of its count. -/
 theorem mb_init {i0 : E} {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {c : MbCount}
@@ -123,7 +123,7 @@ theorem mb_src (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 → G
     (hci : ∀ b, G.Reads b → G.SameFp b i0 → ¬G.IsInit b → G.Cause i0 b)
     (harr : ∀ a ∈ A, G.Reads a ∧ G.Writes a ∧ ¬G.IsInit a ∧ G.SameFp a i0)
     (hs : ∀ a ∈ A, ∀ b, G.Reads b → G.SameFp b i0 → ¬G.IsInit b → G.MorallyStrong a b)
-    {b : E} (hrd : G.Reads b) (hbl : G.SameFp b i0) (hbi : ¬G.IsInit b) (hbn : ¬G.IsNc b) :
+    {b : E} (hrd : G.Reads b) (hbl : G.SameFp b i0) (hbi : ¬G.IsInit b) :
     (∀ l, G.In b l → G.rf i0 l b) ∨ ∃ w ∈ A, ∃ l, G.rf w l b ∧ ∀ l', G.In b l' → G.rf w l' b := by
   classical
   obtain ⟨hi0w, hi0r, -⟩ := mb_init hi0
@@ -132,7 +132,7 @@ theorem mb_src (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 → G
     obtain ⟨hww, -, hwl, hbl'⟩ := h.wf.rf_wf w l b hrf
     have hb0 : i0 ≠ b := by rintro rfl; exact hi0r hrd
     rcases hw w hww ⟨l, hwl, (hbl l).1 hbl'⟩ with hwi | e | e
-    · exact (h.no_read_init hrf hbn hwi hi0w ((hbl l).1 hbl') hi0i hb0 (hci b hrd hbl hbi)).elim
+    · exact (h.no_read_init hrf hwi hi0w ((hbl l).1 hbl') hi0i hb0 (hci b hrd hbl hbi)).elim
     · exact .inl e
     · exact .inr e
   by_cases hall : ∀ l, G.In b l → G.rf i0 l b
@@ -224,7 +224,7 @@ theorem mb_count (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 →
   | _ m ih =>
   intro a ha hm s hs'
   obtain ⟨hrd, hwa, hai, hal, -⟩ := harr a ha
-  rcases mb_src h hw hi0 hci harr' hs hrd hal hai (not_nc_writes hwa) with hall | ⟨w, hwA, l, hrf, hall⟩
+  rcases mb_src h hw hi0 hci harr' hs hrd hal hai with hall | ⟨w, hwA, l, hrf, hall⟩
   · have hrv : G.rv a = G.wv i0 := h.rv_obj hrd hall (by rw [hs']; rfl)
     rw [hs', (mb_init hi0).2.2] at hrv; cases hrv
     exact ⟨∅, Finset.empty_subset _, Finset.notMem_empty _, by simp [MbState.fresh], by simp⟩
@@ -254,7 +254,7 @@ theorem mb_count (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 →
         rcases mb_step hok hlast hS hwA hwS with e | ⟨hA, -⟩
         · rw [e] at hrv; exact Val.mbar.inj hrv
         · exact absurd (hA ▸ ha) haS
-      · have hop' : G.Hop w a := ⟨⟨l, hrf⟩, hs w hwA a hrd hal hai⟩
+      · have hop' : G.Hop w a := ⟨⟨⟨l, hrf⟩, hall⟩, hs w hwA a hrd hal hai⟩
         rcases Finset.mem_insert.1 hx with rfl | hxS
         · exact ⟨.single hop', hco⟩
         · exact ⟨.tail (hobs x hxS).1 hop',
@@ -285,7 +285,7 @@ theorem mb_obs_all (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 �
   simp only [Exec.acc?, hq, Option.map_some, Option.getD_some, Op.answers, beq_iff_eq, Op.mapR] at hans
   have hob : (G.rv q).obj = true := by
     rw [hrv0]; cases v <;> simp_all [Cond.eval, Val.obj]
-  rcases mb_src h hw hi0 hci harr' hs hrd hql hqi (not_nc_acc hq) with hall | ⟨w, hwA, l, hrf, hall⟩
+  rcases mb_src h hw hi0 hci harr' hs hrd hql hqi with hall | ⟨w, hwA, l, hrf, hall⟩
   · have hrv : G.rv q = G.wv i0 := h.rv_obj hrd hall hob
     rw [hrv0, (mb_init hi0).2.2] at hrv
     rw [hrv] at hans
@@ -300,7 +300,7 @@ theorem mb_obs_all (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 �
       rw [hrw] at hans
       rcases mb_step hok hlast hS hwA hwS with e | ⟨hA, -⟩
       · rw [e] at hans; simp [Cond.eval] at hans
-      · have hhop : G.Hop w q := ⟨⟨l, hrf⟩, hs w hwA q hrd hql hqi⟩
+      · have hhop : G.Hop w q := ⟨⟨⟨l, hrf⟩, hall⟩, hs w hwA q hrd hql hqi⟩
         rw [← hA] at ha
         rcases Finset.mem_insert.1 ha with rfl | haS
         · exact .inl (.single hhop)
@@ -319,12 +319,12 @@ theorem mb_handoff (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 �
     (hrel : ∀ a ∈ A, G.rel a = true) {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {sq : Strength Rd}
     {v : Val} (hq : G.ev q = .own t r k (.acc ⟨fp, .read sq (.wait (.parity false)) v⟩)) (hql : G.SameFp q i0)
     (hacq : G.acq q = true) (ha : a ∈ A) (hx : G.CausalPo x a) (hy : G.CausalPo q y) (px : G.proxy x = .generic)
-    (py : G.proxy y = .generic) : G.Cause x y :=
+    (py : G.proxy y = .generic) (ad : G.address x = G.address y := by simp) : G.Cause x y :=
   handoff h (harr a ha).2.1 (hrel a ha) hq hacq
     (mb_obs_all (da := fun _ => 1) (dt := fun _ => 0) h hw hi0 hci harr hs
       (fun S hS => ⟨by simpa using (Finset.card_le_card hS).trans hc, by simp [MbState.txOk], .inl (by simp)⟩)
       (fun S hS h1 _ => Finset.eq_of_subset_of_card_le hS (by simp at h1; omega)) hq hql a ha)
-    (hs a ha q (by simp [Exec.Reads, Exec.acc?, hq, Op.reads]) hql (not_init_own hq)) hx hy px py
+    (hs a ha q (by simp [Exec.Reads, Exec.acc?, hq, Op.reads]) hql (not_init_own hq)) hx hy px py ad
 
 end Mb
 
@@ -338,7 +338,7 @@ variable [DecidableEq E] {l : I.Loc} {A : Finset E}
 joined: on `bar_phase`'s word (`Facts.lean`), where the arrivals weigh the count at most, every arrival joins the first
 phase, a wait for it that answers has every arrival in its history (`Exec.bar_obs`), and the two, of one CTA, are
 morally strong whatever the arrival's scope (`Step.barEvs`, S:7273–7274, S:26712–26716; D-OBJ). -/
-theorem bar_sync (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
+theorem bar_sync [I.Lone l] (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
     (hw : ∀ w, G.Writes w → G.In w l → G.IsInit w ∨ w ∈ A) {q n : Nat} {wt : E → Nat}
     (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar (q, none) 0 n (wt a)) none u⟩))
     (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨[], 0, (0, none), 0⟩)
@@ -360,17 +360,18 @@ theorem bar_sync (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l
 
 /-- **`bar.sync` publication.** An access program-ordered before a releasing arrival of the first phase is causally
 before every access program-ordered after an acquiring wait for that phase. -/
-theorem bar_publish (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
+theorem bar_publish [I.Lone l] (h : G.Admitted) (hone : ∀ e l', G.In e l → G.In e l' → l' = l)
     (hw : ∀ w, G.Writes w → G.In w l → G.IsInit w ∨ w ∈ A) {q n : Nat} {wt : E → Nat}
     (harr : ∀ a ∈ A, ∃ t r k s u, G.ev a = .own t r k (.acc ⟨[l], .rmw s (.bar (q, none) 0 n (wt a)) none u⟩))
     (hinit : ∀ w, G.IsInit w → G.In w l → G.wv w = .bar ⟨[], 0, (0, none), 0⟩)
     (hsum : ∑ b ∈ A, wt b ≤ n) (hpos : ∀ a ∈ A, 0 < wt a) {a' : E} {t : I.Th} {r : I.Rec} {k : Nat} {v : Val}
     (hb : G.ev b = .own t r k (.acc ⟨[l], .read (.strong .acquire .cta) (.wait (.past (G.rv a').phase)) v⟩))
     (ha' : a' ∈ A) (hcta : G.ctaOf a = G.ctaOf b) (ha : a ∈ A) (hrel : G.rel a = true) (hx : G.CausalPo x a)
-    (hy : G.CausalPo b y) (px : G.proxy x = .generic) (py : G.proxy y = .generic) : G.Cause x y := by
+    (hy : G.CausalPo b y) (px : G.proxy x = .generic) (py : G.proxy y = .generic)
+    (ad : G.address x = G.address y := by simp) : G.Cause x y := by
   obtain ⟨t', r', k', s', u', he⟩ := harr a ha
   exact sync_cause h hx (bar_sync h hone hw harr hinit hsum hpos hb ha' hcta ha hrel) (not_restrictedFence_acc he)
-    (not_restrictedFence_acc hb) hy px py
+    (not_restrictedFence_acc hb) hy px py ad
 
 end Bar
 

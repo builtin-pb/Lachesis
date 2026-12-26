@@ -1,0 +1,10 @@
+name A multicast commit with a mask of 0, its mbarrier outside the cluster's shared window
+records PTX S:45150-45160
+status PTX
+note "If the address specified by mbar does not fall within the address window of .shared::cluster state space then the behavior is undefined", whatever the mask names. 0x40000000 is past every CTA's window.
+expect bad [undefined]
+local .reg .b16 mask;
+thread 0 0
+  mov.b32 %r0, 0x40000000;
+  mov.b16 mask, 0;
+  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r0], mask;

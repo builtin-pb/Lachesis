@@ -55,10 +55,9 @@ private theorem line {t : T} {s : S} {n : Nat}
 
 private theorem load {t : T} {s : S} {n d : Nat}
     (hc : (e t).code[s.pc]? = some (none,.ld (.strong .relaxed .gpu) (.sp .global) 4 [d] (.imm (address (source t)))))
-    (hf : s.fault = false) (after : ∀ v, Ready t (s.set d v).adv n) : Ready t s (n+1) := by
+    (after : ∀ v, Ready t (s.set d v).adv n) : Ready t s (n+1) := by
   have bytes : ∀ u, (e u).bytes (.sp .global) 4 4 (address (source u)) = some (fp (source u)) := by native_decide
-  refine line ⟨one (ld t (.num 0)), (s.set d 0).adv, valid_of (c := [(.num 0,0)]) hc hf ?_⟩ ?_
-  · simp [Instr.step,loadStep,Env.elems_one,TState.val,bytes,Loaded,one,ld]
+  refine line ⟨one (ld t (.num 0)), _, ld_steps hc rfl (bytes t) (.num 0) 0⟩ ?_
   intro r u h
   obtain ⟨l,v,k,rfl,hl,_,rfl⟩ := valid_ld hc h
   have : l = fp (source t) := Option.some.inj (hl.symm.trans (bytes t))
@@ -68,12 +67,12 @@ private theorem load {t : T} {s : S} {n d : Nat}
 
 private theorem alu {t : T} {s : S} {n d : Nat} {o : AluOp} {xs}
     (hc : (e t).code[s.pc]? = some (none,.alu o d xs))
-    (hf : s.fault = false) (ha : xs.length = o.arity)
+    (ha : xs.length = o.arity)
     (hd : o.unspec (xs.map (s.num (e t))) = none)
     (hx : xs.mapM (s.val (e t)) = some (xs.map (s.num (e t))))
     (after : ∀ v, Ready t (s.set d v).adv n) : Ready t s (n+1) := by
   let v := o.apply (xs.map (s.num (e t)))
-  refine line ⟨⟨[],[]⟩,(s.set d v).adv,valid_of (c := v) hc hf ?_⟩ ?_
+  refine line ⟨⟨[],[]⟩,(s.set d v).adv,valid_of (told := .all) (pick := .all v) hc ?_⟩ ?_
   · simp [Instr.step,hx,ha,AluOp.gives,hd,v]
   intro r u h
   obtain ⟨rfl,_,rfl⟩ := valid_alu hc h hd
@@ -90,16 +89,16 @@ private theorem ready (t : T) : Ready t (e t).start 6 := by
   have atLine (i : Nat) (hi : i < 6) :=
     (List.getElem?_take_of_lt hi (l := (e t).code.drop (e t).entry)).symm
   simp only [List.getElem?_drop,code] at atLine
-  refine load (atLine 0 (by decide)) rfl fun a => ?_
-  refine load (atLine 1 (by decide)) rfl fun b => ?_
-  refine alu (atLine 2 (by decide)) rfl rfl rfl rfl fun c => ?_
-  refine alu (atLine 3 (by decide)) rfl rfl rfl rfl fun d => ?_
+  refine load (atLine 0 (by decide)) fun a => ?_
+  refine load (atLine 1 (by decide)) fun b => ?_
+  refine alu (atLine 2 (by decide)) rfl rfl rfl fun c => ?_
+  refine alu (atLine 3 (by decide)) rfl rfl rfl fun d => ?_
   have stpc : (e t).code[(e t).entry+4]? = some
     (none,.st (.strong .relaxed .gpu) (.sp .global) 4 (.imm (address (target t))) [.reg 2]) := atLine 4 (by decide)
   have hb : ∀ u, (e u).bytes (.sp .global) 4 4 (address (target u)) = some (fp (target u)) := by native_decide
   let s := ((((((e t).start.set 0 a).adv.set 1 b).adv.set 2 c).adv.set 2 d).adv)
   have hv : Valid (e t) s (one (st t (d % 2^32))) s.adv :=
-    valid_of (c := ()) stpc rfl (by simp [Instr.step,TState.val,Env.elems_one,hb,s,TState.adv,TState.set,one,st])
+    valid_of (told := .all) (pick := .all) stpc (by simp [Instr.step,TState.val,Env.elems_one,hb,s,TState.adv,TState.set,one,st])
   refine line ⟨_,_,hv⟩ fun r u h => ?_
   obtain ⟨l,rfl,hl,rfl⟩ := valid_st stpc h
   have : l = fp (target t) := Option.some.inj (hl.symm.trans (hb t))
@@ -108,7 +107,7 @@ private theorem ready (t : T) : Ready t (e t).start 6 := by
   · simp [Good]; exact .store ((show ∀ u, fp (target u) ∈ words by native_decide) t) _
   have endpc : (e t).code[(e t).entry+5]? = some (none,.exit) := atLine 5 (by decide)
   have done : Valid (e t) s.adv (one .exit) { s.adv with pc := (e t).code.length } :=
-    valid_of (c := ()) endpc rfl rfl
+    valid_of (told := .all) (pick := .all) endpc rfl
   refine line ⟨_,_,done⟩ fun r u h => ?_
   obtain ⟨rfl,rfl⟩ := valid_exit endpc h
   refine ⟨by simp [Good]; exact .exit, ?_⟩
@@ -120,9 +119,9 @@ private theorem ready (t : T) : Ready t (e t).start 6 := by
 
 theorem unstuck (rs) : ¬program.Stuck rs := by
   rintro ⟨t,z,hr,hz⟩
-  exact (ready t hr).1 hz
+  exact (ready t hr).1 (hz.noStep hr ((by native_decide : ∀ t, ∀ gi ∈ (program.env t).code, gi.2.quiet = true) t))
 
-theorem no_failure : ¬program.Undefined := fun ⟨rs,h,_⟩ => unstuck rs h
+theorem no_failure : ¬program.Undefined := fun h => let ⟨rs,h,_⟩ := h.first; unstuck rs h
 
 #print axioms no_failure
 

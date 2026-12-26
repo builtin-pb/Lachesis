@@ -1,7 +1,7 @@
 name A store pipeline of two buffers refills each right after the .read wait that reports its copy, with no proxy fence between: a race
 records PTX S:20835-20843, S:23078-23100, S:7116-7119; K:sgl-fp8-scaled-mm-m256plus:2815-2833, K:deepgemm-fp8-gemm-1d1d:2450-2497
 status PTX
-note The wait after store i+1 reports store i's read (.read 1), and buffer i is refilled at once. .read waits only for the source reads (S:23095-23100), and the implicit generic-async proxy fence follows the copy's completion (S:20841-20843), so nothing crosses the proxies between the read and the refill: approved to the .read completion making nothing visible, and December 21, "makes sense" to dropping D-RDF, by which the model crossed there. The fence before each store precedes the wait. Hardware has not shown the overwrite in the copy (T358, T1489). Its twin with three buffers: bulk-store-wait-read-1-next-store-proxy-fence-then-refill-clean. Simplifications: as there. Outcome: the stored copy holds the refill's 3.
+note The wait after store i+1 reports store i's read (.read 1), and buffer i is refilled at once. The fence before each store precedes the wait. Hardware has not shown the overwrite in the copy (T358, T1489). Its twin with three buffers: bulk-store-wait-read-1-next-store-proxy-fence-then-refill-clean. Simplifications: as there. Outcome: the stored copy holds the refill's 3.
 expect bad [race]
 block 1
 decl .global .align 16 .b8 out0[16];

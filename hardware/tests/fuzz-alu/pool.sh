@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIFUZZ1's statement pool (README.md): every variant of `gen.py pool OUT` through each ptxas of PTXAS_LIST
+# ours's statement pool (README.md): every variant of `gen.py pool OUT` through each ptxas of PTXAS_LIST
 # (`-arch=sm_103a`) and through the front end (`evtchk FILE.ptx` decodes only). Writes OUT/pool/marks.tsv (variant,
 # one column per ptxas: ok or fail, then the front end's word) and OUT/pool/accept.tsv (the variants every ptxas and the
 # front end accept: id, spelling index, immediates, statement).

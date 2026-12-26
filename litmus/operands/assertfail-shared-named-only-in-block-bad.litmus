@@ -1,6 +1,6 @@
 # `.shared` variables `a, s, b` where `s` is named only inside a branched-around block
 # (`mov.u64 %rd1, s`, S:17008): ptxas 13.3 places `a` at +0, `s` at +4, and `b` at +8, so storing 7 to `[b]`
-# and loading `[a+4]` reads unwritten `s` (`bad [leftover]`, D-LO; S:4177-4179). Separates line-by-line
+# and loading `[a+4]` reads unwritten `s`, which may hold 1 (S:4177-4179, D-LO). Separates line-by-line
 # decode from folding the block before layout, which omitted `s` and placed `b` at +4.
 # Adapted from the assertfail block witness by keeping just the instruction naming `s`.
 name shared-named-only-in-block-bad
@@ -26,6 +26,6 @@ thread 0 0
   ld.shared.u32 %r1, [a+4];
   st.global.u32 [out], %r1;
 
-final out = 7
-expect bad
-program bad
+final out = 1
+expect allowed
+program clean

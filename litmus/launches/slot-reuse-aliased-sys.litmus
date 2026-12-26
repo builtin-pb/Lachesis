@@ -1,8 +1,9 @@
 name An owner clears a slot, tells its peer, and the peer stores the next value at its own address of the slot: does the clear land last?
 records T1740, PTX S:7106, S:7116-7119
-status HW0 cal. (B300, two GPUs over NVLink, one process and two)
+status HW0 cal. (B300, two GPUs over NVLink, one process and two); D-VA
 note The one-shot all-reduce's reuse of a slot (sgl-custom-allreduce-v2-1shot-push.ptx) with the release and acquire it lacks, slot and flag each at two addresses.
-expect unseen
+expect forbidden
+program clean
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

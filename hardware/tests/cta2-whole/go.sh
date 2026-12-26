@@ -5,7 +5,7 @@
 #   CUDA_VISIBLE_DEVICES=<one free B300> OUT=/abs/new/dir hardware/tests/cta2-whole/go.sh
 # Per ptxas release in RELEASES (default 13.3 12.9; each found as CUDA_PREFIX<release>/bin/ptxas, default
 # /usr/local/cuda-<release>, or on PATH by its version), into OUT/<ptxas version>/: each arm's PTX written by edit.py
-# from kernels/fa4-clc-causal-2cta.ptx (with its .sites), assembled for CUDA_ARCH (default sm_103a) with -v,
+# from kernels/in-scope/fa4-clc-causal-2cta.ptx (with its .sites), assembled for CUDA_ARCH (default sm_103a) with -v,
 # disassembled (that release's cuobjdump) and audited against B (audit.py; .audit). Any edit, ptxas or cuobjdump
 # failure, or an audit FAIL of B or CAL, stops the run before GPU work; another arm whose audit FAILs under a toolchain
 # is left out of that toolchain's benches (and the exit is 1), so it cannot cost the others their measurements. Then,
@@ -22,7 +22,7 @@ export LC_ALL=C CUDA_CACHE_DISABLE=1 CUDA_DISABLE_PTX_JIT=1 CUDA_DEVICE_ORDER=PC
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(cd -- "$here/../../.." && pwd -P)
-kernel=$repo/kernels/fa4-clc-causal-2cta.ptx
+kernel=$repo/kernels/in-scope/fa4-clc-causal-2cta.ptx
 releases=${RELEASES:-13.3 12.9}
 shapes=${SHAPES:-production witness f4k f8k}
 rounds=${ROUNDS:-400}

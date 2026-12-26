@@ -1,0 +1,19 @@
+name An early dependent polls its prerequisite's flag and then waits for its end
+records PTX S:28635-28639
+status PTX
+expect forbidden
+program clean
+grid 2
+decl .global .u32 f;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.release.sys.global.u32 [f], 1;
+launch 0 early 0
+thread 1 0
+  LP:
+  ld.acquire.sys.global.u32 %r1, [f];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 bra LP;
+  griddepcontrol.wait;
+reads 1 0

@@ -1,0 +1,17 @@
+name A whole warp skips an aligned bar.sync whose count leaves it out
+records PTX S:26693-26696, S:26734-26737, S:26755-26757
+status PTX (unrun)
+note The guard differs between the CTA's two warps, and "all threads in CTA" should "evaluate the condition identically, otherwise behavior is undefined"; but the count of 32 asks for one warp, as NVIDIA's kernels name a barrier for some of their warps. Read across the CTA the program is undefined, read within each warp clean (D-APART), as for two warps at two lines (aligned-bar-sync-two-warps-two-sites-undefined, T1506). One lane a warp, one pass.
+expect unseen
+block 64
+decl .global .u32 x;
+thread 0 0
+  JOIN:
+  mov.u32 %r0, %tid.x;
+  setp.lt.u32 %p0, %r0, 32;
+  @%p0 bar.sync 0, 32;
+  st.global.u32 [x], %r0;
+  exit;
+thread 0 32
+  bra JOIN;
+final x = 0

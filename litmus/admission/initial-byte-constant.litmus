@@ -1,9 +1,8 @@
 name Repeated loads of the same never-written shared byte must agree
 records PTX S:6873-6876 (unknown but constant initial byte)
 status PTX
-note Both reads must take their byte from the same hypothetical write, so different values are forbidden. The model may fault the reads as leftover, but the verdict still distinguishes which faulting executions it admits.
-note Kept from probe The model at merged head: MISS: bad [leftover], outcome admitted. Witness of D-LO (Model/Model.lean, Leftover; Returns): reading leftover contents faults, and two reads of one leftover byte may return different numbers, where S:6873-6876 gives an unknown but constant value.
-expect forbidden
+note Both reads must take their byte from the same hypothetical write, so different values are forbidden. The model gives each read of a byte nobody wrote a number of its own (D-LO).
+expect forbidden departs D-LO
 local .shared .b8 x;
 thread 0 0
   ld.shared.u8 %r0, [x];

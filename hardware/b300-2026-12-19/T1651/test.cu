@@ -1,4 +1,4 @@
-// T1651: tmem-release (T1508's harness, TRIHWFENCE1) with PTX's canonical tcgen05 hand-off over RELAXED
+// T1651: tmem-release (T1508's harness, ours) with PTX's canonical tcgen05 hand-off over RELAXED
 // synchronization (S:41254-41265, S:41343-41395): REL 5 (`mbar`) is mbarrier.arrive.relaxed.cluster.shared::cta by
 // every producer lane on a hand-off barrier of count 32, the consumer looping on
 // mbarrier.try_wait.parity.relaxed.cluster (phase t of trial t); REL 6 (`rlx`) is st.relaxed.cta.shared of the
@@ -6,7 +6,7 @@
 // tcgen05.fence::after_thread_sync. Flags are per lane (s_flag[lane]) for every shared release. Only `st` kernels are
 // built for REL 5 and 6, and AF 0 only at Q and F.
 //
-// tmem-release (TRIHWFENCE1): does a finished Tensor Memory access stay ahead of a release store when
+// tmem-release (ours): does a finished Tensor Memory access stay ahead of a release store when
 // tcgen05.fence::before_thread_sync is left out (S:41343-41361)?
 //
 // Warps 0 (producer) and 4 (consumer) of one CTA share Tensor Memory lanes 0-31 (S:41014-41016). Per trial t:

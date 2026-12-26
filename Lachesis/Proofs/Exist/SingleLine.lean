@@ -2,11 +2,10 @@ import Proofs.Exist.Serial
 import Proofs.Kit.Lines
 
 /-!
-# Serial choices for a single line
+# What a line can be told in a serial run
 
-Re-evaluate the actual instruction after changing the values supplied
-to it. The scan follows the issue order across destinations, and within
-a unit follows the tiers of the order used by the realization proof.
+Evaluate again the actual instruction after changing what it is told. The scan follows the issue order across destinations,
+and within a unit follows the tiers of the order used by the realization proof.
 -/
 
 namespace Lachesis.Exist.Single
@@ -14,11 +13,11 @@ namespace Lachesis.Exist.Single
 variable {R L : Type} {d : L → Space} {M : Mem L} {fail : Nat}
 
 /-- Replaying this line leaves the meeting counts unchanged. A cancellation
-request gets the chosen failure response. -/
+request gets the chosen failure response, and a `launch_dependents` is none that repeats another. -/
 def Accepted [DecidableEq L] (d : L → Space) (M : Mem L) (fail : Nat) (s : TState R) : Option (StepOut L × TState R) → Prop
   | some (r,z) => Serial d M r ∧ z.meets = s.meets ∧ z.clu = s.clu ∧
       (∀ l o y, Ev.meet l o y ∉ r.own.flatten) ∧
-      ∀ n, Ev.issue (.tryCancel n) ∈ r.own.flatten → n = fail
+      (∀ n, Ev.issue (.tryCancel n) ∈ r.own.flatten → n = fail) ∧ Ev.launchDependents false ∉ r.own.flatten
   | none => False
 
 theorem okRead {p : Perf} {op : Op R p} {src : R → Val}
@@ -39,17 +38,22 @@ theorem okWrite {p : Perf} {op : Op R p} {src : R → Val}
     cases rd.symm.trans hy
   · exact fun h => by rw [nb] at h; cases h
 
-/-- Choose the values of a group of reads in one state. The auxiliary
-payload may be, for example, the register value returned by a load. -/
-theorem series {A B : Type} {xs : List A} {P : A → B → Prop} {Q : B → Prop}
-    (h : ∀ x ∈ xs, ∃ y, P x y ∧ Q y) :
-    ∃ ys, ys.length = xs.length ∧ (∀ y ∈ ys, Q y) ∧ ∀ z ∈ xs.zip ys, P z.1 z.2 := by
-  induction xs with
-  | nil => exact ⟨[],rfl,by simp⟩
+/-- **Values told in turn**: each element of `xs`, known by its key `u`, can be told what its accesses then scan with. -/
+theorem inTurn [DecidableEq L] {A V : Type} [Nonempty V] {u : A → Nat} {xs : List A} (nd : (xs.map u).Nodup)
+    {P : A → V → Prop} {es : A → V → List (Effect L)} (h : ∀ x ∈ xs, ∀ N, ∃ t, P x t ∧ Scan d N (es x t)) :
+    ∃ T : Nat → V, (∀ x ∈ xs, P x (T (u x))) ∧ Scan d M (xs.flatMap fun x => es x (T (u x))) := by
+  induction xs generalizing M with
+  | nil => exact ⟨fun _ => Classical.arbitrary V,by simp,trivial⟩
   | cons x xs ih =>
-    obtain ⟨y,hp,hq⟩ := h x (by simp)
-    obtain ⟨ys,hl,ha,hb⟩ := ih (fun z hz => h z (by simp [hz]))
-    exact ⟨y::ys,by simp [hl],by simpa [hq] using ha,by simpa [hp] using hb⟩
+    obtain ⟨t,p,k⟩ := h x (by simp) M
+    obtain ⟨T,ps,ks⟩ := ih (M := (es x t).foldl Effect.advance M) (List.nodup_cons.1 nd).2 fun y hy => h y (by simp [hy])
+    have ne (y) (hy : y ∈ xs) : Function.update T (u x) t (u y) = T (u y) :=
+      Function.update_of_ne (fun e => (List.nodup_cons.1 nd).1 (List.mem_map.2 ⟨y,hy,e⟩)) ..
+    refine ⟨Function.update T (u x) t,?_,?_⟩
+    · simpa [p] using fun y hy => (ne y hy).symm ▸ ps y hy
+    · rw [List.flatMap_cons,Function.update_self,
+        List.flatMap_congr (g := fun x => es x (T (u x))) fun y hy => by rw [ne y hy]]
+      exact k.append ks
 
 theorem reads [DecidableEq L] {es : List (Effect L)} (h : ∀ e ∈ es, e.Ok d M ∧ e.wv = none) : Scan d M es := by
   induction es with
@@ -122,38 +126,39 @@ theorem signalled (ws : List (List L × Nat)) (k : Nat) (lm : List L) (u : Upd) 
   rw [hst, List.map_append, scan_append, he]
   exact ⟨hws M, okRead hv rfl rfl, trivial⟩
 
-/-- Sequence the destinations, choosing fresh inputs for each, including
-its signal after its writes. The response carried on each issue may
-change, so we allow a new body function. -/
-theorem destinations {A B : Type} {xs : List A} {ys : List B}
-    {f : A × B → Option (List (Access L Nat .unit))} {us}
-    (len : ys.length = xs.length) (hu : (xs.zip ys).mapM f = some us)
-    (g : A × B → Option (List (Access L Nat .unit)) := f)
-    (choose : ∀ x ∈ xs, ∀ y u, f (x,y) = some u → ∀ N : Mem L,
-      ∃ y' u', g (x,y') = some u' ∧ Scan d N (unitSteps u')) :
-    ∃ ys' us', ys'.length = xs.length ∧ (xs.zip ys').mapM g = some us' ∧
-      Scan d M (us'.flatMap unitSteps) := by
-  induction xs generalizing M ys us with
-  | nil => exact ⟨[],[],rfl,rfl,trivial⟩
-  | cons x xs ih =>
-    cases ys with
-    | nil => simp at len
-    | cons y ys =>
-      simp only [List.length_cons,Nat.succ.injEq] at len
-      simp only [List.zip_cons_cons,List.mapM_cons,Option.bind_eq_bind,Option.bind_eq_some_iff,
-        Option.pure_def,Option.some.injEq] at hu
-      obtain ⟨u,he,us,hu,_⟩ := hu
-      obtain ⟨y',u',he',hscan⟩ := choose x (by simp) y u he M
-      obtain ⟨ys',us',len',hu',hs⟩ := ih (M := (unitSteps u').foldl Effect.advance M)
-        len hu fun z hz => choose z (by simp [hz])
-      refine ⟨y'::ys',u'::us',by simp [len'],?_,?_⟩
-      · simp [List.mapM_cons,he',hu']
-      · exact hscan.append hs
+/-- To change what a line's units are told. -/
+theorem retell {P : Told → Prop} {told : Told} (h : ∃ unit, P ⟨told.own,unit,told.ins⟩) : ∃ told, P told :=
+  h.elim fun _ h => ⟨_,h⟩
 
-/-! ## Rechoosing multi-access operands
+/-- **An instruction's units, told in turn**: each reads only what its own key `u` is told, a signal after its writes. -/
+theorem units {A : Type} {xs : List A} {f : (Nat → Nat → Val) → A → Option (List (Access L Nat .unit))} {o : AsyncOp}
+    {s z : TState R} (u : A → Nat) (nd : (xs.map u).Nodup) (own : ∀ v w x, v (u x) = w (u x) → f v x = f w x)
+    (quiet : ∀ n, o = .tryCancel n → n = fail) (clocks : z.meets = s.meets ∧ z.clu = s.clu)
+    {unit : Nat → Nat → Val} {us} (hu : xs.mapM (f unit) = some us)
+    (h : ∀ x ∈ xs, ∀ b, f unit x = some b → ∀ N : Mem L, ∃ v b', f v x = some b' ∧ Scan d N (unitSteps b')) :
+    ∃ v, Accepted d M fail s ((xs.mapM (f v)).bind fun us => some (⟨[us.map fun _ => .issue o],us⟩,z)) := by
+  obtain ⟨T,ps,ks⟩ := inTurn (d := d) (M := M) nd (P := fun x t => (f (fun _ => t) x).isSome)
+    (es := fun x t => unitSteps ((f (fun _ => t) x).getD [])) fun x hx N => by
+      obtain ⟨i,hi,rfl⟩ := List.getElem_of_mem hx
+      have e := (Front.mapM_getElem? hu).2 i
+      rw [List.getElem?_eq_getElem hi,List.getElem?_eq_getElem ((Front.mapM_getElem? hu).1 ▸ hi)] at e
+      obtain ⟨v,b',e,k⟩ := h _ hx _ e N
+      have e' : f (fun _ => v (u xs[i])) xs[i] = some b' := (own (fun _ => v (u xs[i])) v _ rfl).trans e
+      exact ⟨v (u xs[i]),by simp [e'],by simpa [e'] using k⟩
+  refine ⟨T,?_⟩
+  rw [Front.mapM_some (g := fun x => (f (fun _ => T (u x)) x).getD []) fun x hx => ?_]
+  · refine ⟨issues (by rwa [List.flatMap_map]),clocks.1,clocks.2,by simp,fun n hn => quiet n ?_,by simp⟩
+    simp only [List.flatten_cons,List.flatten_nil,List.append_nil] at hn
+    obtain ⟨_,_,e⟩ := List.mem_map.1 hn
+    exact Ev.issue.inj e
+  · obtain ⟨b,hb⟩ := Option.isSome_iff_exists.1 (ps x hx)
+    rw [own T (fun _ => T (u x)) x rfl,hb]
+    rfl
 
-Loads and the MMA's source reads can take all their operands in one
-state. For vector reductions choose each read after the preceding update. -/
+/-! ## Several reads of one line
+
+A load and an MMA read all their operands in one state; a vector reduction reads each element after the preceding
+update. -/
 
 theorem stores (xs : List (List L × Nat)) (k : Nat) (sem : Strength Wr) :
     Serial d M ⟨[xs.map fun (l,x) => .acc ⟨l,.write sem (x % 2 ^ (8 * k))⟩],[]⟩ := by
@@ -161,51 +166,48 @@ theorem stores (xs : List (List L × Nat)) (k : Nat) (sem : Strength Wr) :
   | nil => trivial
   | cons x xs ih => exact ⟨okWrite rfl rfl,ih⟩
 
-theorem load [DecidableEq R] {env : Env R L} {s z : TState R} {sp k ds a cs ev r}
-    (h : loadStep env s sp k ds a cs ev = some (r,z))
+/-- What each footprint of a list holds, read in one state. -/
+theorem held (d : L → Space) (M : Mem L) (fp : Nat → List L) : ∃ v : Nat → Val, ∀ j, Mem.Read d M (fp j) (v j) :=
+  ⟨_,fun j => (Mem.read_exists d M (fp j)).choose_spec⟩
+
+theorem load [DecidableEq R] {env : Env R L} {s z : TState R} {told pick sp k ds a ev r}
+    (h : loadStep env s told pick sp k ds a ev = some (r,z))
     (readEv : ∀ ls v, Mem.Read d M ls v → ∃ e, ownStep (ev ls v) = some e ∧ e.Ok d M ∧ e.wv = none) :
-    ∃ cs', Accepted d M fail s (loadStep env s sp k ds a cs' ev) := by
+    ∃ told, Accepted d M fail s (loadStep env s told pick sp k ds a ev) := by
   simp only [loadStep,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
   obtain ⟨_,ha,ls,he,_⟩ := h
-  have hl := elems_length he
-  obtain ⟨cs',hc,hload,hread⟩ := series (xs := ls)
-    (P := fun fp (y : Val × Nat) => Mem.Read d M fp y.1)
-    (Q := fun y => Loaded k y.1 y.2) (fun fp _ => by
-      obtain ⟨v,hv⟩ := Mem.read_exists d M fp
-      obtain ⟨x,hx⟩ := Loaded.exists k v
-      exact ⟨⟨v,x⟩,hv,hx⟩)
-  have gg : cs'.length = ds.length ∧ ∀ y ∈ cs', Loaded k y.1 y.2 := ⟨hc.trans hl,hload⟩
-  have hg := (Option.guard_eq_some' (p := cs'.length = ds.length ∧
-    ∀ y ∈ cs', Loaded k y.1 y.2) ()).mpr gg
-  have clocks := registerClocks Prod.fst (fun x => x.2.2) (ds.zip cs') s
-  refine ⟨cs',?_⟩
-  simp only [loadStep,ha,he,hg,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
-  refine ⟨?_,clocks.1,clocks.2,?_⟩
+  obtain ⟨v,hv⟩ := held d M fun j => ls.getD j []
+  have clocks := registerClocks Prod.fst (fun x => (v x.2).loaded k (pick.num x.2)) ds.zipIdx s
+  have known {x} (hx : x ∈ (ls.zipIdx.map fun (l,j) => ev l (v j))) :
+      ∃ e, ownStep x = some e ∧ e.Ok d M ∧ e.wv = none := by
+    obtain ⟨⟨l,j⟩,hp,rfl⟩ := List.mem_map.mp hx
+    refine readEv _ _ ?_
+    have := hv j
+    rwa [List.getD_eq_getElem?_getD,List.mem_zipIdx_iff_getElem?.1 hp] at this
+  refine ⟨⟨v,told.unit,told.ins⟩,?_⟩
+  simp only [loadStep,ha,he,Option.bind_eq_bind,Option.bind_some,Option.pure_def,Accepted]
+  refine ⟨?_,clocks.1,clocks.2,fun l o y hn => ?_,fun n hn => ?_,fun hn => ?_⟩
   · apply reads
     intro e he
     simp only [steps,List.flatMap_nil,List.nil_append,List.flatten_cons,List.flatten_nil,
       List.append_nil] at he
     obtain ⟨x,hx,h⟩ := List.mem_filterMap.mp he
-    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hx
-    obtain ⟨e',he',hok⟩ := readEv _ _ (hread p hp)
+    obtain ⟨e',he',hok⟩ := known hx
     obtain rfl := Option.some.inj (h.symm.trans he')
     exact hok
-  · constructor <;> first | intro l o y hn | intro n hn
-    all_goals
-      simp only [List.flatten_cons,List.flatten_nil,List.append_nil] at hn
-      obtain ⟨p,hp,hx⟩ := List.mem_map.mp hn
-      obtain ⟨_,he,_⟩ := readEv _ _ (hread p hp)
-      rw [hx] at he
-      cases he
+  all_goals
+    simp only [List.flatten_cons,List.flatten_nil,List.append_nil] at hn
+    obtain ⟨_,he,_⟩ := known hn
+    cases he
 
-theorem reduction (k : Nat) (sem : Strength (Rd × Wr)) (o : AtomOp) (f : Nat → List Nat) {ls : List (List L)} (j : Nat) :
-    ∃ us : List Val, us.length = ls.length ∧
-      Serial d M ⟨[((ls.zip us).zipIdx j).map fun ((l,u),i) => .acc ⟨l,.rmw sem (.atom o (f i) k) none u⟩],[]⟩ := by
-  induction ls generalizing M j with
-  | nil => exact ⟨[],rfl,trivial⟩
-  | cons p ls ih =>
-    obtain ⟨v,hv⟩ := Mem.read_exists d M p
-    obtain ⟨us,hlen,hs⟩ := ih (M := M.put p (((Upd.atom o (f j) k).eval v).getD v)) (j+1)
-    exact ⟨v::us,by simp [hlen],okRead hv rfl rfl,hs⟩
+theorem reduction (k : Nat) (sem : Strength (Rd × Wr)) (o : AtomOp) (f : Nat → List Nat) (ls : List (List L)) :
+    ∃ v : Nat → Val, Serial d M ⟨[ls.zipIdx.map fun (l,i) => .acc ⟨l,.rmw sem (.atom o (f i) k) none (v i)⟩],[]⟩ := by
+  obtain ⟨v,-,h⟩ := inTurn (d := d) (M := M) (u := Prod.snd) (xs := ls.zipIdx) (P := fun _ _ => True)
+    (es := fun (l,i) v => [effect Empty.elim (⟨l,.rmw sem (.atom o (f i) k) none v⟩ : Access L Empty .thread)])
+    (by simpa using List.nodup_range') fun x _ N => by
+      obtain ⟨v,hv⟩ := Mem.read_exists d N x.1
+      exact ⟨v,trivial,okRead hv rfl rfl,trivial⟩
+  refine ⟨v,?_⟩
+  simpa [Serial,steps,List.filterMap_map,List.flatMap_singleton',← List.map_eq_flatMap,Function.comp_def,ownStep] using h
 
 end Lachesis.Exist.Single

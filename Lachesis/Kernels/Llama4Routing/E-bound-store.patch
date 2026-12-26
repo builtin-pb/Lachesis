@@ -1,0 +1,51 @@
+--- a/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh	2026-12-23 21:22:30.046482056 -0500
++++ b/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh	2026-12-23 21:22:30.097484944 -0500
+@@ -745,6 +745,14 @@
+   uint32_t const numTiles =
+       (expandedIdxSize + MaxExpandedIdxPerBlock - 1) / (MaxExpandedIdxPerBlock);
+ 
++  // The lengths of the output arrays, as the host allocates them (getMaxNumCtasInBatchDim and
++  // getMaxPermutedPaddedCount in runner.h): no store whose index was loaded leaves them.
++  int32_t const tileTokens =
++      params.mIsPow2 ? mulLog2<int32_t>(1, params.mPaddingLog2) : params.mTileTokensDim;
++  uint32_t const filledTiles = min(static_cast<uint32_t>(params.mNumExperts), expandedIdxSize);
++  uint32_t const maxNumTiles = filledTiles + (expandedIdxSize - filledTiles) / tileTokens;
++  uint32_t const maxPermutedIdxSize = maxNumTiles * tileTokens;
++
+ #if (defined(__CUDA_ARCH__) && (__CUDA_ARCH__ >= 900))
+   // Wait on primary grid.
+   if (params.mUsePdl) {
+@@ -821,6 +829,9 @@
+     if (expert < params.mNumExperts) {
+       // Strided loop to share this work between blocks.
+       for (int32_t cta = blockIdx.x; cta < numCta[e]; cta += gridDim.x) {
++        if (static_cast<uint32_t>(ctaOffset[e] + cta) >= maxNumTiles) {
++          break;
++        }
+         const int32_t localExpertIdx =
+             (expert - params.mLocalExpertsStartIdx) >> params.mLocalExpertsStrideLog2;
+         params.mPtrCtaIdxXyToBatchIdx[ctaOffset[e] + cta] = localExpertIdx;
+@@ -835,7 +846,8 @@
+           mnLimit2 = mulTileN<int32_t>(ctaOffset[e], params.mTileTokensDim) + count[e];
+         }
+         params.mPtrCtaIdxXyToMnLimit[ctaOffset[e] + cta] = min(mnLimit1, mnLimit2);
+-        initRoutingTilePadding(params.mPtrPermutedIdxToTokenIdx, min(mnLimit1, mnLimit2), mnLimit1);
++        initRoutingTilePadding(params.mPtrPermutedIdxToTokenIdx,
++                               max(min(mnLimit1, mnLimit2), mnLimit1 - tileTokens), mnLimit1);
+       }
+     }
+   }
+@@ -958,10 +970,11 @@
+       if (params.mPtrExpandedIdxToPermutedIdx != nullptr) {
+         params.mPtrExpandedIdxToPermutedIdx[expandedIdx] = permutedIdx;
+       }
+-      if (params.mPtrPermutedIdxToExpandedIdx != nullptr && isLocalExpert) {
++      auto const inBounds = static_cast<uint32_t>(permutedIdx) < maxPermutedIdxSize;
++      if (params.mPtrPermutedIdxToExpandedIdx != nullptr && isLocalExpert && inBounds) {
+         params.mPtrPermutedIdxToExpandedIdx[permutedIdx] = expandedIdx;
+       }
+-      if (params.mPtrPermutedIdxToTokenIdx != nullptr && isLocalExpert) {
++      if (params.mPtrPermutedIdxToTokenIdx != nullptr && isLocalExpert && inBounds) {
+         params.mPtrPermutedIdxToTokenIdx[permutedIdx] = tokenIdx;
+       }
+     };

@@ -240,15 +240,16 @@ theorem waitsSatisfied (hx : G.WaitsSatisfied) : G'.WaitsSatisfied := by
   exact hx r a₀ ha₀ hb
 
 theorem gridsEnded (hx : G.GridsEnded) : G'.GridsEnded := by
-  intro w' t t' hw ht hp
-  obtain ⟨w, rfl⟩ := h.isStart_end hw
-  exact (h.ended_g (fun _ => Iff.rfl) t).2 (hx w t t' ((h.isStart_g ..).1 hw) ((h.thOf_g w).symm.trans ht) ((h.prereq_g ..).1 hp))
+  refine ⟨fun w' t hw => ?_, fun w' t t' hw ht hf => ?_⟩
+  · obtain ⟨w, rfl⟩ := h.waitsFor_end hw
+    exact (h.ended_g (fun _ => Iff.rfl) t).2 (hx.1 w t ((h.waitsFor_g ..).1 hw))
+  · obtain ⟨w, rfl⟩ : ∃ w, w' = g w := h.g_of fun l v he => by obtain ⟨_, _, _, hw⟩ := hw; simp [he] at hw
+    exact (h.letsGo_g (fun _ => Iff.rfl) t).2 (hx.2 w t t' ((h.isStart_g w).1 hw) (by rwa [h.thOf_g] at ht) ((h.inFlight_g ..).1 hf))
 
 theorem cohCause (hc : G.CohCause) : G'.CohCause := by
-  intro a' b' ha hb hcom hcause
+  intro a' b' hcom hcause
   obtain ⟨a, b, rfl, rfl, hcom₀⟩ := img_of h.com_iff a' b' hcom
-  exact hc a b (fun h' => ha ((h.isNc_g a).2 h')) (fun h' => hb ((h.isNc_g b).2 h')) hcom₀
-    ((iff_g h.g_inj h.cause_iff b a).1 hcause)
+  exact hc a b hcom₀ ((iff_g h.g_inj h.cause_iff b a).1 hcause)
 
 theorem baseAcyclic (ho : G.BaseAcyclic) : G'.BaseAcyclic := by
   intro x hc
@@ -293,14 +294,14 @@ theorem race (hR : G.Race) : G'.Race := by
   obtain ⟨l, a, b, ha, hb, hia, hib, hla, hlb, hsu, hat, hc₁, hc₂, hsw⟩ := hR
   exact ⟨f l, g a, g b, (h.writes_g a).2 ha, (h.mem_g b).2 hb,
     fun e => hia ((h.isInit_g a).1 e), fun e => hib ((h.isInit_g b).1 e), (h.in_g a l).2 hla, (h.in_g b l).2 hlb,
-    fun e => hsu ((h.sameUnit_g a b).1 e),
+    fun e => by rw [h.operand_g]; exact hsu ((h.sameUnit_g a b).1 e),
     fun e => hat ((iff_g h.g_inj h.atomicWith_iff a b).1 e), fun e => hc₁ ((iff_g h.g_inj h.cause_iff a b).1 e),
     fun e => hc₂ ((iff_g h.g_inj h.cause_iff b a).1 e), fun e => hsw (h.sameWrite_of_g e)⟩
 
 theorem leftover {i : E} (hL : G.ReadsLeftover i) : G'.ReadsLeftover (g i) := by
   obtain ⟨ho, w, l, hrf, hv⟩ := hL
   exact ⟨by rw [h.obj_g]; exact ho, g w, f l,
-    (h.rf_g w i l).2 hrf, by rw [h.wv_g]; exact hv⟩
+    (h.rf_g w i l).2 hrf, by rw [h.wv_g, h.space]; exact hv⟩
 
 theorem window (hW : G.UnwaitedPhase) : G'.UnwaitedPhase := by
   obtain ⟨a, hu, hp, hn⟩ := hW
@@ -322,11 +323,6 @@ theorem invalid (hI : G.Invalid) : G'.Invalid := by
     exact hn b hab ((h.co_g b w').1 hx')
   · exact .inr (.inr ⟨g e, f l, by rwa [h.strong_g], (h.in_g e l).2 hin, by rwa [h.space]⟩)
 
-theorem ncWritten (hn : G.NcWritten) : G'.NcWritten := by
-  obtain ⟨i, w, hi, hw, hin, ho⟩ := hn
-  exact ⟨g i, g w, (h.isNc_g i).2 hi, (h.writes_g w).2 hw, fun e => hin ((h.isInit_g w).1 e),
-    (h.overlap_g w i).2 ho⟩
-
 theorem retryCancel (hR : G.RetryCancel) : G'.RetryCancel := by
   obtain ⟨i₁, w, l, rd, i₂, hu, hp, hrf, hth, hc, hpr, t₁, q₁, k₁, r₁, t₂, q₂, k₂, r₂, h₁, ha, h₂, hne⟩ := hR
   refine ⟨g i₁, g w, f l, g rd, g i₂, ?_, (h.reads_g w).not.2 hp, (h.rf_g w rd l).2 hrf, (h.isThread_g rd).2 hth,
@@ -334,14 +330,18 @@ theorem retryCancel (hR : G.RetryCancel) : G'.RetryCancel := by
     by rw [h.ev, h₁]; rfl, by rw [h.answer]; exact ha, by rw [h.ev, h₂]; rfl, hne⟩
   rw [h.unitOf_g, hu]; rfl
 
+theorem failed (hF : G.Failed) : G'.Failed := by
+  obtain ⟨e, t, r, k, he⟩ := hF
+  exact ⟨g e, t, r, k, by rw [h.ev, he]; rfl⟩
+
 theorem wrong (hW : G.Wrong) : G'.Wrong := by
-  rcases hW with hR | ⟨i, hL⟩ | hW | hI | hN | hC
+  rcases hW with hR | ⟨i, hL⟩ | hW | hI | hC | hF
   · exact .inl (h.race hR)
   · exact .inr (.inl ⟨g i, h.leftover hL⟩)
   · exact .inr (.inr (.inl (h.window hW)))
   · exact .inr (.inr (.inr (.inl (h.invalid hI))))
-  · exact .inr (.inr (.inr (.inr (.inl (h.ncWritten hN)))))
-  · exact .inr (.inr (.inr (.inr (.inr (h.retryCancel hC)))))
+  · exact .inr (.inr (.inr (.inr (.inl (h.retryCancel hC)))))
+  · exact .inr (.inr (.inr (.inr (.inr (h.failed hF)))))
 
 theorem lifetime (hL : G.OutsideLifetime) : G'.OutsideLifetime := by
   obtain ⟨y, l, hr, hw⟩ := hL
@@ -380,50 +380,32 @@ theorem returns_last (ls : List A) (v : Val) :
     rw [List.mem_map]
     exact ⟨fun ⟨l, hl, he⟩ => ⟨l, he.symm, hl⟩, fun ⟨l, he, hl⟩ => ⟨l, hl, he.symm⟩⟩) ls v
 
-/-- Adding initial values neither changes nor adds grant members. -/
-theorem grant_g (e : E) : G'.grant? (g e) = G.grant? e := by
-  unfold Exec.grant?
-  rw [h.ev]
-  cases G.ev e with
-  | own t r k y =>
-    cases y with
-    | acc a =>
-      obtain ⟨_,op⟩ := a
-      cases op with
-      | rmw s u a v =>
-        cases u <;> try rfl
-        cases a <;> try rfl
-        rename_i use
-        cases use <;> try rfl
-        rename_i cond
-        cases cond <;> rfl
-      | _ => rfl
-    | _ => rfl
-  | _ => rfl
-
-theorem grant_image {e : E'} (hg : (G'.grant? e).isSome) : ∃ a, e = g a := by
-  rcases img_or g e with in_g | outside
-  · exact in_g
-  obtain ⟨l, v, he, -⟩ := h.other e outside
-  simp [Exec.grant?, he] at hg
-
 theorem holds_g {D : E → Prop} {D' : E' → Prop} {R : Clu → Prop} (hD : ∀ e, D' (g e) ↔ D e) (hr : G.Holds D R) :
     G'.Holds D' R := by
-  refine ⟨fun e' he hd => ?_, fun t t' hp hR => ?_⟩
+  refine ⟨fun e' he hd => ?_, fun t t' hR => ?_⟩
   · obtain ⟨e, rfl⟩ : ∃ e, e' = g e := h.g_of fun l v h => by obtain ⟨_, _, _, _, he⟩ := he; rw [h] at he; cases he
     rw [h.cluOf_g]
     exact hr.1 e ((h.isThread_g e).1 he) ((hD e).1 hd)
-  · exact (h.ended_g hD t).2 (hr.2 t t' ((h.prereq_g ..).1 hp) (by rwa [← h.clu, ← h.cta]))
+  · obtain ⟨hp, hf⟩ := hr.2 t t' (by rwa [← h.clu, ← h.cta])
+    exact ⟨fun h' => (h.ended_g hD t).2 (hp ((h.prereq_g ..).1 h')), fun h' =>
+      (h.letsGo_g hD t).2 (hf ((h.inFlight_g ..).1 h'))⟩
 
 theorem keptBack_g {D : E → Prop} {D' : E' → Prop} {R : Clu → Prop} (hD : ∀ e, D' (g e) ↔ D e) (e : E) :
     G'.KeptBack D' R (g e) ↔ G.KeptBack D R e := by
-  simp only [Exec.KeptBack, h.thOf_g, h.clu, h.cta, h.launch_g, h.host.device, h.prereq_g, h.ended_g hD]
+  have hw : (∃ w t, G'.WaitsFor w t ∧ ¬G'.Ended D' t ∧ (w = g e ∨ G'.po w (g e))) ↔
+      ∃ w t, G.WaitsFor w t ∧ ¬G.Ended D t ∧ (w = e ∨ G.po w e) := by
+    refine ⟨fun ⟨w', t, hw, hn, ho⟩ => ?_, fun ⟨w, t, hw, hn, ho⟩ =>
+      ⟨g w, t, (h.waitsFor_g ..).2 hw, mt (h.ended_g hD t).1 hn, ho.imp (congrArg g) (iff_g h.g_inj h.po_iff w e).2⟩⟩
+    obtain ⟨w, rfl⟩ := h.waitsFor_end hw
+    exact ⟨w, t, (h.waitsFor_g ..).1 hw, mt (h.ended_g hD t).2 hn, ho.imp (h.g_inj ·) (iff_g h.g_inj h.po_iff w e).1⟩
+  simp only [Exec.KeptBack, hw, h.thOf_g, h.clu, h.cta]
+  simp only [h.launch_g, h.host.device, h.prereq_g, h.inFlight_g, h.ended_g hD]
 
 /-- A stall at the events done `D` is one at `D'`, `D`'s image with every added initial value. -/
 theorem hangAt {D : E → Prop} {D' : E' → Prop} {R : Clu → Prop} (hD : ∀ e, D' (g e) ↔ D e)
     (hx : ∀ x, (∀ e, g e ≠ x) → D' x) (hH : G.HangAt D R) : G'.HangAt D' R := by
   classical
-  obtain ⟨h₁, ⟨hr, h₂⟩, h₃, ⟨e₅, h₅t, h₅d⟩, htogether, H, hP, hA, hw⟩ := hH
+  obtain ⟨h₁, ⟨hr, h₂⟩, h₃, ⟨e₅, h₅t, h₅d⟩, H, hP, hA, hw⟩ := hH
   -- `H`'s events sent into `D'`, and `H` extended by the added initial values.
   obtain ⟨g', hg'v⟩ : ∃ g' : {e // D e} → {e' // D' e'}, ∀ y, (g' y).1 = g y.1 :=
     ⟨fun y => ⟨g y.1, (hD y.1).2 y.2⟩, fun _ => rfl⟩
@@ -473,7 +455,7 @@ theorem hangAt {D : E → Prop} {D' : E' → Prop} {R : Clu → Prop} (hD : ∀ 
     ⟨fun x => by rw [hHev]; exact hevv x, hHro.trans (hP.2.1.trans h.ro.symm),
       hHcta.trans (hP.2.2.1.trans h.cta.symm), hHclu.trans (hP.2.2.2.1.trans h.clu.symm), hHsp, hHho, hHan⟩
   refine ⟨fun e' hi => ?_, ⟨h.holds_g hD hr, fun e' ht => ?_⟩, fun u' e' hd hu => ?_,
-    ⟨g e₅, (h.isThread_g e₅).2 h₅t, fun hd => h₅d ((hD e₅).1 hd)⟩, ?_, H', hP', hE.admitted hA, fun b' hb' hR => ?_⟩
+    ⟨g e₅, (h.isThread_g e₅).2 h₅t, fun hd => h₅d ((hD e₅).1 hd)⟩, H', hP', hE.admitted hA, fun b' hb' hR => ?_⟩
   · rcases img_or g e' with ⟨e, rfl⟩ | hx'
     · exact (hD e).2 (h₁ e ((h.isInit_g e).1 hi))
     · exact hx _ hx'
@@ -490,50 +472,15 @@ theorem hangAt {D : E → Prop} {D' : E' → Prop} {R : Clu → Prop} (hD : ∀ 
       obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.1 hu
       exact (hD u).2 (h₃ u e ((hD e).1 hd) he)
     · exact hx _ hx'
-  · intro a' e' hd he heq
-    obtain ⟨e, rfl⟩ := h.grant_image he
-    obtain ⟨a, rfl⟩ := h.grant_image (show (G'.grant? a').isSome by
-      simpa using (show ((G'.grant? a').map Prod.fst).isSome by rw [heq]; simpa using he))
-    rw [h.grant_g] at he
-    rw [h.grant_g, h.grant_g] at heq
-    exact (hD a).2 (htogether a e ((hD e).1 hd) he heq)
   · obtain ⟨b, rfl⟩ := h.of_thread hb'.thread
-    have test := hw b ((h.waitsAt_g hD b).1 hb') (h.cluOf_g b ▸ hR)
-    unfold Blocked at test ⊢
-    rw [h.grant_g]
-    cases hg : G.grant? b <;> rw [hg] at test
-    · obtain ⟨ne, v, hv, hans⟩ := test
-      refine ⟨by simpa [h.fp_g] using ne, v, ?_, ?_⟩
-      · simp only [h.fp_g]
-        exact (hE.returns_iff (hE.last_iff (h.in_g_iff b)) _ _).2 hv
-      · rw [h.acc_g]
-        cases hc : G.acc? b with
-        | none => rw [hc] at hans; cases hans
-        | some a => rw [hc] at hans; simpa [Op.withVal_mapR, Op.answers_mapR] using hans
-    · rename_i key
-      obtain ⟨xs, members, values, no⟩ := test
-      refine ⟨xs.map (fun y => (g y.1, y.2)), ?_, ?_, ?_⟩
-      · intro e
-        rw [List.map_map]
-        constructor
-        · intro hmem
-          obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hmem
-          change (G'.grant? (g x.1)).map Prod.fst = some key.1
-          rw [h.grant_g]
-          exact (members _).mp (List.mem_map.mpr ⟨x,hx,rfl⟩)
-        · intro he
-          obtain ⟨a,rfl⟩ := h.grant_image (by simpa using congrArg Option.isSome he : (G'.grant? e).isSome)
-          rw [h.grant_g] at he
-          obtain ⟨x,hx,hxa⟩ := List.mem_map.mp ((members a).mpr he)
-          exact List.mem_map.mpr ⟨x,hx,congrArg g hxa⟩
-      · intro x hx
-        obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-        obtain ⟨⟨w,l,last⟩,ret⟩ := values y hy
-        simp only [h.fp_g]
-        exact ⟨⟨g' w,f l,(hE.last_iff (h.in_g_iff y.1) _ _).2 ⟨w,l,rfl,rfl,last⟩⟩,
-          (hE.returns_iff (hE.last_iff (h.in_g_iff y.1)) _ _).2 ret⟩
-      · rw [List.map_map]
-        exact no
+    obtain ⟨ne, v, hv, hans⟩ := hw b ((h.waitsAt_g hD b).1 hb') (h.cluOf_g b ▸ hR)
+    refine ⟨by simpa [h.fp_g] using ne, v, ?_, ?_⟩
+    · simp only [h.fp_g]
+      exact (hE.returns_iff (hE.last_iff (h.in_g_iff b)) _ _).2 hv
+    · rw [h.acc_g]
+      cases hc : G.acc? b with
+      | none => rw [hc] at hans; cases hans
+      | some a => rw [hc] at hans; simpa [Op.withVal_mapR, Op.answers_mapR] using hans
 
 end Ext
 

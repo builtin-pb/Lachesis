@@ -1,0 +1,19 @@
+name Graph consumer depends on only the other producer
+records PTX S:7295-7300, S:7116-7119, S:7576-7577
+status PTX
+note The second source contributes y. A shared graph gives visibility of x only with the first dependency.
+expect bad [race]
+grid 3
+decl .global .u32 x;
+decl .global .u32 y;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+launch 0
+thread 1 0
+  st.global.u32 [y], 1;
+launch 0 after 1
+thread 2 0
+  ld.global.u32 %r0, [x];
+  ld.global.u32 %r1, [y];
+reads 2 0 1

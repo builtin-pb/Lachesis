@@ -22,7 +22,7 @@ Not run: `.rz` on the 6-bit narrowing forms, which PTX gives to sm_107f only (S:
 
 ## The model
 
-Job TRIHWFORMS1 reads each form (`Lachesis/Model/Syntax.lean`, `Lachesis/Model/Float.lean`, `Lachesis/Front/Compute.lean`): `abs` on a signed integer as `neg` then `max` (`Front.negAbs`), so the minimum is itself; `AluOp.dp`; `Float.e2m3` and `e3m2` with two high pad bits (`Fmt.high`); `CvtSrc.scale` for `cvt.rn.bf16x2.ue8m0x2`; stochastic rounding as `Float.Mode.rs` and `AluOp.rs`, its pairs' bit order departure D-RS. `.relu` was read in no `cvt` when the model was compared, so the `.relu` forms are measured but not compared (front end, merged later, reads it outside `cvt.rs`).
+Job ours reads each form (`Lachesis/Model/Syntax.lean`, `Lachesis/Model/Float.lean`, `Lachesis/Front/Compute.lean`): `abs` on a signed integer as `neg` then `max` (`Front.negAbs`), so the minimum is itself; `AluOp.dp`; `Float.e2m3` and `e3m2` with two high pad bits (`Fmt.high`); `CvtSrc.scale` for `cvt.rn.bf16x2.ue8m0x2`; stochastic rounding as `Float.Mode.rs` and `AluOp.rs`, its pairs' bit order departure D-RS. `.relu` was read in no `cvt` when the model was compared, so the `.relu` forms are measured but not compared (front end, merged later, reads it outside `cvt.rs`).
 
 Comparison (`hardware/tests/alu-diff/compare.py`: each row a litmus file stating the machine's result, `expect allowed`, and its twin with every result's bit 0 flipped; PASS when the model admits the result and not the twin, OPEN when it admits both, a value it leaves open; seven controls with one instruction's signedness or rounding changed must FAIL exactly where the meanings differ):
 

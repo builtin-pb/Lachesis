@@ -1,0 +1,84 @@
+import Kernels.MegaMoe.Parts
+import Kernels.MegaMoe.Ring2.Last
+import Kernels.MegaMoe.Ring2.Window
+
+/-! # The rings of the matrix work: who arrives, and who waits
+
+**Rounds and steps.** A pair's tasks are its rounds; `rnd W t i` counts a thread's waits for tasks, so in round `n` it is `n + 1`. Each task of a matrix has 16 steps, and step `j` of round `n` is step `16 n + j` of all; `stp W t i` counts a thread's waits for a stage, so after the wait of step `g` it is `g + 1`. Step `g` uses stage `g % 5`, in lap `g / 5`; round `n` uses accumulator `n % 2`, in lap `n / 2`.
+
+**Words.** For each stage a block has a word that says it is full and one that says it is empty; for each accumulator, one that says it is full, and the pair's first block one that says it is empty. -/
+
+namespace Lachesis.MegaMoe
+open Front Flow Warp Exec World Exec.Ring2
+
+variable {k : KLaunch} {d : KDecoded} {C : Call} {W : World k d C}
+
+/-- The lines at which a warp waits for a stage: the tokens' loader (its last five waits are for the end), the weights' loader, the matrix unit, the relay. Not here: the lines for a task whose steps are not a multiple of 4, which no thread comes to (`World.no_rest`). -/
+def stLs (w r : Nat) : List Nat := bif Nat.beq w 4 then [1500, 5879, 5889, 5899, 5909, 5919] else bif Nat.beq w 5 then [1759, 1798, 1838, 1878] else bif Nat.beq w 6 then (bif Nat.beq r 0 then [2135, 2234] else [2473, 2500, 2527, 2554]) else []
+
+/-- The updates of a word that says a stage is full, by kind: 0 the tokens' loader arrives, with the bytes of its two copies; 1 the weights' loader, with those of its two; 2 the relay of the pair's second block, at the first block's word only; 3 and 4 the tokens and their scales have come; 5 and 6 the weights and theirs. -/
+def fullL : List (Nat × Nat) := [(1523, 0), (1784, 1), (1824, 1), (1864, 1), (1904, 1), (2485, 2), (2512, 2), (2539, 2), (2566, 2), (1518, 3), (1522, 4), (1777, 5), (1817, 5), (1857, 5), (1897, 5), (1782, 6), (1822, 6), (1862, 6), (1902, 6)]
+/-- Those of a word that says it is empty: 0 the matrix unit's work on it is done, a signal to both blocks; 1 the relay of the second block, at its own word. -/
+def emptyL : List (Nat × Nat) := [(2209, 0), (2306, 0), (2487, 1), (2514, 1), (2541, 1), (2568, 1)]
+
+/-- A word: of a stage or an accumulator `s` of block `c`, that it is full (`fill`) or empty. -/
+structure SW where
+  fill : Bool
+  c : Nat
+  s : Nat
+
+/-- A stage's word, in the shared array. -/
+def SW.off (w : SW) : Nat := (if w.fill then 205664 else 205704) + 8 * w.s
+/-- An accumulator's. -/
+def SW.offA (w : SW) : Nat := (if w.fill then 205744 else 205760) + 8 * w.s
+
+namespace World
+
+/-- How many stages a thread has waited for. -/
+def stp (W : World k d C) (t : Thread k) (i : Nat) : Nat := cntL (stLs (wp t) (rk t)) (W.st t) i
+
+open Classical in
+/-- The rows of the task of block `c`'s round `n`. -/
+noncomputable def rowsAt (W : World k d C) (c n : Nat) : Nat := if h : ∃ r, 1 ≤ r ∧ r ≤ 240 ∧ Posted W c n 5 r then h.choose else 1
+/-- The bytes of a tile of tokens: 64 of each row, and of rows up to a multiple of 16. -/
+noncomputable def tileB (W : World k d C) (c n : Nat) : Nat := 64 * ((rowsAt W c n + 15) / 16 * 16)
+
+/-- What an update of kind `j` (`fullL`) adds to the word of block `c` in step `g`: an arrival with the bytes that it announces, or a copy's bytes. -/
+noncomputable def updOf (W : World k d C) (c g : Nat) : Nat → Upd
+  | 0 => .mb 1 ((tileB W c (g / 16) + 1024 : Nat) : Int) | 1 => .mb 1 16896 | 2 => .mb 1 0
+  | 3 => .mb 0 (-(tileB W c (g / 16) : Int)) | 4 => .mb 0 (-1024) | 5 => .mb 0 (-16384) | _ => .mb 0 (-512)
+
+/-- **The plan of the stages.** Lap `m` of stage `s` is step `5 m + s`, of round `(5 m + s) / 16`. A stage is full when both loaders have arrived and their four copies have come, and, in the pair's first block, when the relay says so of the second. It is empty when the matrix unit's work is done, and, in the second block, the relay has passed that on. The matrix unit waits until the first block's stage is full, the relay until the second's is; a loader waits until its block's is empty. -/
+noncomputable def stageP (W : World k d C) : Plan SW W.E where
+  mode w m := if w.fill then
+      .ring (if w.c % 2 = 0 then [tileB W w.c ((5 * m + w.s) / 16) + 1024, 16896, 0] else [tileB W w.c ((5 * m + w.s) / 16) + 1024, 16896]) [tileB W w.c ((5 * m + w.s) / 16), 1024, 16384, 512]
+    else .ring (if w.c % 2 = 0 then [0] else [0, 0]) []
+  arr w m p a := w.s < 5 ∧ ∃ (t : Thread k) (i j : Nat) (i0 : W.E), W.Past t i ∧ i < (W.runs t).length ∧ (W.pc t i, j) ∈ (if w.fill then fullL else emptyL) ∧ stp W t i = 5 * m + w.s + 1 ∧
+    (if w.fill then (if j = 2 then rk t = 1 ∧ w.c = ld t.1 else t.1.val = w.c) ∧ p = (if w.c % 2 = 0 ∨ j < 2 then j else j - 1) else (if j = 0 then rk t = 0 ∧ ld t.1 = ld w.c else rk t = 1 ∧ t.1.val = w.c) ∧ p = j) ∧
+    Hit W t i w.c w.off (if w.fill then updOf W w.c (5 * m + w.s) j else .mb 1 0) a i0
+  wait w m q := w.s < 5 ∧ ∃ (t : Thread k) (i g : Nat) (o : Rd) (sc : Scope) (v : Val), i < (W.runs t).length ∧ t.1.val = w.c ∧ W.pc t i ∈ stLs (wp t) (rk t) ∧ stp W t i = g ∧ g % 5 = w.s ∧
+    (if w.fill then wp t = 6 ∧ m = g / 5 + 1 else (wp t = 4 ∨ wp t = 5) ∧ m = g / 5) ∧ W.H.ev q = .own t (t, i) 1 (.acc ⟨mb w.c w.off, .read (.strong o sc) (.wait (.parity (m % 2 == 0))) v⟩)
+
+/-- The lines at which a lane of the epilogue gives an accumulator back. -/
+def backL : List Nat := [2983, 4623, 4950, 5340]
+/-- A lane's number among the pair's 512 of the epilogue. -/
+def seatE (t : Thread k) : Nat := 256 * rk t + 32 * (wp t - 8) + ln t
+
+/-- **The plan of the accumulators.** Lap `m` of accumulator `s` is round `2 m + s`. It is full when the matrix unit's work of the round's last step is done, a signal to both blocks, and the block's tokens' loader is through the round; it is empty again when all lanes of the pair's epilogues have given it back. The epilogue waits for the first, the matrix unit for the second, before the round's first step and once more at the end. -/
+def accP (W : World k d C) : Plan SW W.E where
+  mode w _ := .ring (List.replicate (if w.fill then 2 else 512) 0) []
+  arr w m p a := w.s < 2 ∧ ∃ (t : Thread k) (i : Nat) (i0 : W.E), W.Past t i ∧ i < (W.runs t).length ∧ rnd W t i = 2 * m + w.s + 1 ∧
+    (if w.fill then W.pc t i = 2318 ∧ ld t.1 = ld w.c ∧ p = 0 ∨ W.pc t i = 1547 ∧ t.1.val = w.c ∧ p = 1 else W.pc t i ∈ backL ∧ ld t.1 = w.c ∧ p = seatE t) ∧ Hit W t i w.c w.offA (.mb 1 0) a i0
+  wait w m q := w.s < 2 ∧ ∃ (t : Thread k) (i n : Nat) (o : Rd) (sc : Scope) (v : Val), i < (W.runs t).length ∧ t.1.val = w.c ∧ n % 2 = w.s ∧
+    (if w.fill then W.pc t i = 2940 ∧ rnd W t i = n + 1 ∧ m = n / 2 + 1 else (W.pc t i = 2096 ∧ rnd W t i = n + 1 ∨ W.pc t i = 2343 ∧ rnd W t i = n) ∧ m = n / 2) ∧
+    W.H.ev q = .own t (t, i) 1 (.acc ⟨mb w.c w.offA, .read (.strong o sc) (.wait (.parity (m % 2 == 0))) v⟩)
+
+/-- **Wait `q` has heard update `a`**, of record `i` of thread `t`, of the barrier word at place `o` of block `c`: `a` comes before `q`, and `q` observes it. If the update releases (each does but the relay's at the first block's word and the epilogue's) and the wait acquires (each does but the tokens' loader's last five and the matrix unit's for an accumulator), they synchronize; else nothing is ordered by the word alone. -/
+structure Heard (W : World k d C) (t : Thread k) (i c o : Nat) (u : Upd) (a i0 q : W.E) : Prop where
+  hit : Hit W t i c o u a i0
+  before : W.H.Before a q
+  obs : W.H.Obs a q
+  sync : W.H.rel a → W.H.acq q → W.H.Sync a q
+
+end World
+end Lachesis.MegaMoe

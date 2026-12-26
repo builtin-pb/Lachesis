@@ -1,7 +1,7 @@
 name fence.acq_rel.cta before a bulk reduction does not publish the issuer's earlier store to a generic acquirer of its element write in another CTA
 records T1084; hardware/index/async.md:14; hardware/ledger/orders-async.md ac14
 status HW+ · B H (B 26-62 per build; H one run of two)
-note T1084: one lane of CTA 0 stores to separate lines, then a 16-byte cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 (the record's spelling, which loads: `Front.reduceOf`) adds its shared tile (1s) onto the global flag; CTA 1 polls the flag with ld.acquire.gpu and then reads the lines. One line stands for the 256; the clock brackets are dropped. Outcome: the flag read 1, the line old.
+note T1084: one lane of CTA 0 stores to separate lines, then a 16-byte cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 (the record's spelling, which loads: `Front.cpReduce`) adds its shared tile (1s) onto the global flag; CTA 1 polls the flag with ld.acquire.gpu and then reads the lines. One line stands for the 256; the clock brackets are dropped. Outcome: the flag read 1, the line old.
 note The fence.acq_rel.cta row.
 note Each thread ends with barrier.cluster.arrive/wait (non-aligned), the record's closing cluster_sync, so no CTA exits while a peer may still touch its shared memory or barriers (S:1666-1669).
 expect allowed

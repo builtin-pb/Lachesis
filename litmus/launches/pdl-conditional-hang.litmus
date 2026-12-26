@@ -1,0 +1,27 @@
+name Only seeing the dependent's flag would cause the prerequisite to call and then wait for a second flag
+records PTX S:28635-28647, S:7219-7222
+status PTX
+note The dependent cannot set d before the only CTA issues or finishes. The prerequisite therefore skips the call and the poll. The dependent sets d before waiting and h only when its wait returns.
+expect forbidden departs D-PDL
+program clean
+grid 2
+decl .global .u32 d;
+decl .global .u32 h;
+launch 0
+thread 0 0
+  ld.acquire.gpu.global.u32 %r0, [d];
+  setp.eq.u32 %p0, %r0, 0;
+  @!%p0 griddepcontrol.launch_dependents;
+  @%p0 bra DONE;
+  LP:
+  ld.acquire.gpu.global.u32 %r1, [h];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra LP;
+  DONE:
+  ret;
+launch 0 early 0
+thread 1 0
+  st.release.gpu.global.u32 [d], 1;
+  griddepcontrol.wait;
+  st.release.gpu.global.u32 [h], 1;
+reads 0 1 1

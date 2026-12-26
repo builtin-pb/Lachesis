@@ -5,9 +5,8 @@ import Proofs.Exist.Meetings
 /-!
 # Returning and stalled polls
 
-Only the last value is loaded into registers. A parity wait runs the
-same exit computations regardless of which object answered it. The
-other premises of each step come from an arbitrary valid choice.
+Only the last value is loaded into registers. A parity wait runs the same exit computations regardless of which object
+answered it. A poll's step has no premise on the values its two reads return.
 -/
 
 namespace Lachesis.Exist
@@ -31,17 +30,26 @@ private theorem clocks {val : TState R → Src R → Option Nat} {body} (h : run
     exact hc
 
 omit [DecidableEq L] in
+private theorem loop_clocks {d x body} : ((iter env s d body x).getD s).meets = s.meets ∧ ((iter env s d body x).getD s).clu = s.clu := by
+  cases h : iter env s d body x with
+  | none => exact ⟨rfl,rfl⟩
+  | some => exact clocks (s := s.set d x) h
+
+/-- What a poll's two reads are told. -/
+private def heard (v w : Val) : Told := ⟨fun | 0 => v | _ => w,fun _ _ => v,fun _ => none⟩
+
+omit [DecidableEq L] in
 private theorem polled {fp} {x y : Op Empty .thread}
     (line : env.code[s.pc]? = some (g,i)) (guard : g.eval env s = some true)
-    (hf : s.fault = false) (bytes : ∀ l ∈ fp, Byte P l)
-    (q : Lachesis.Choice i)
-    (h : Instr.step env s i q = some (⟨[[.acc ⟨fp,x⟩],[.acc ⟨fp,y⟩]],[]⟩,z))
+    (bytes : ∀ l ∈ fp, Byte P l)
+    {told : Told} {pick : Pick}
+    (h : Instr.step env s told pick i = some (⟨[[.acc ⟨fp,x⟩],[.acc ⟨fp,y⟩]],[]⟩,z))
     (hm : z.meets = s.meets) (hc : z.clu = s.clu) :
     Polled P env s ⟨[[.acc ⟨fp,x⟩],[.acc ⟨fp,y⟩]],[]⟩ z := by
   refine ⟨?_,hm,hc,rfl,?_⟩
   · unfold Valid
     rw [line]
-    exact ⟨q,by simp [step,hf,guard,h]⟩
+    exact ⟨told,pick,by simp [step,guard,h]⟩
   · intro e he
     simp only [List.flatten_cons,List.flatten_nil,List.cons_append,List.nil_append,
       List.mem_cons,List.not_mem_nil,or_false] at he
@@ -49,14 +57,13 @@ private theorem polled {fp} {x y : Op Empty .thread}
 
 variable [Fintype Th] [DecidableEq Cta] [DecidableEq Clu]
 
-private theorem wait {o sc d' a ph u body p pos hint} {q}
-    (geo : Fit P)
+private theorem wait {o sc d' a ph u body p pos hint told pick}
+    (geo : Basis P)
     (line : (P.env t).code[s.pc]? = some (g,.waitLoop o sc d' a ph u body p pos hint))
-    (guard : g.eval (P.env t) s = some true) (hf : s.fault = false)
+    (guard : g.eval (P.env t) s = some true)
     (ok : PollBytes P.space (P.env t) (.sp .shared) 8)
-    (h : Instr.step (P.env t) s (.waitLoop o sc d' a ph u body p pos hint) q = some (r,z)) :
+    (h : Instr.step (P.env t) s told pick (.waitLoop o sc d' a ph u body p pos hint) = some (r,z)) :
     Action P (P.env t) s M N := by
-  obtain ⟨v,w⟩ := q
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some',Option.pure_def,Option.some.injEq,Prod.mk.injEq] at h
   obtain ⟨a',ha,fp,hb,_,hh,z',hz,_,he,x,hx,rfl,rfl⟩ := h
   obtain ⟨len,data⟩ := geo.bytes hb
@@ -66,59 +73,49 @@ private theorem wait {o sc d' a ph u body p pos hint} {q}
   have hm := clocks hz
   suffices make : ∀ v w, ∃ z, Polled P (P.env t) s ⟨[[.acc ⟨fp,.read (.strong .relaxed sc) (.test (.parity (ph.odd x))) v⟩],
       [.acc ⟨fp,.read (.strong o sc) (.wait (.parity (ph.odd x))) w⟩]],[]⟩ z from
-    reads ne bytes (.inr ⟨_,t,a',rfl,hb⟩) (fun _ => rfl) (fun v _ _ => make v v) fun v => ⟨v,make v v⟩
+    reads ne bytes (.inr ⟨_,t,a',rfl,hb⟩) (fun _ => rfl) make
   intro v w
-  refine ⟨z'.adv,polled line guard hf bytes (v,w) ?_ hm.1 hm.2⟩
+  refine ⟨z'.adv,polled line guard bytes (told := heard v w) (pick := pick) ?_ hm.1 hm.2⟩
   have hy := (Option.guard_eq_some' ()).mpr he
   simp only [Instr.step,ha,hb,hh,hz,hx,hy,Option.bind_eq_bind,Option.bind_some,Option.pure_def]
+  rfl
 
-private theorem spin {sem w k d' a body p pos} {q}
-    (geo : Fit P)
+private theorem spin {sem w k d' a body p pos told pick}
+    (geo : Basis P)
     (line : (P.env t).code[s.pc]? = some (g,.spin sem w k d' a body p pos))
-    (guard : g.eval (P.env t) s = some true) (hf : s.fault = false)
+    (guard : g.eval (P.env t) s = some true)
     (ok : PollLine P.space (P.env t) (.spin sem w k d' a body p pos))
-    (h : Instr.step (P.env t) s (.spin sem w k d' a body p pos) q = some (r,z)) :
+    (h : Instr.step (P.env t) s told pick (.spin sem w k d' a body p pos) = some (r,z)) :
     Action P (P.env t) s M N := by
-  obtain ⟨_,w₀,x₀,r₀⟩ := q
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,Prod.mk.injEq] at h
-  obtain ⟨y,ha,fp,hb,c,hc,_,hg,s₀,hs,rfl,rfl⟩ := h
-  obtain ⟨hx₀,small,back⟩ := (Option.guard_eq_some' _).mp hg
+  obtain ⟨y,ha,fp,hb,c,hc,_,hg,rfl,rfl⟩ := h
   obtain ⟨len,data⟩ := geo.bytes hb
   obtain ⟨hw,hk⟩ := ok
   have bytes (l) (hl : l ∈ fp) : Byte P l :=
     ⟨(data l hl).1,hw _ _ hb l hl,(data l hl).2⟩
   have ne : fp ≠ [] := by intro h; simp [h] at len; omega
-  have make (v u : Val) (x : Nat) (z' : TState R) (hx : Loaded k u x) (hz : iter (P.env t) s d' body x = some z') :=
-    polled (P := P) (z := z'.adv) (x := .read sem (.test c) v) (y := .read sem (.wait c) u) line guard hf bytes (v,u,x,r₀)
-      (by
-        have ok := (Option.guard_eq_some' (p := Loaded k u x ∧ r₀ < 2 ^ (8 * k) ∧ c.eval (.num r₀) = some false) ()).mpr
-          ⟨hx,small,back⟩
-        simp only [Instr.step,ha,hb,hc,hz,ok,Option.bind_eq_bind,Option.bind_some,Option.pure_def])
-      (clocks hz).1 (clocks hz).2
+  have make (v u : Val) : ∃ z, Polled P (P.env t) s
+      ⟨[[.acc ⟨fp,.read sem (.test c) v⟩],[.acc ⟨fp,.read sem (.wait c) u⟩]],[]⟩ z :=
+    ⟨((iter (P.env t) s d' body (u.loaded k (pick.num 1))).getD s).adv,polled line guard bytes (told := heard v u) (pick := pick)
+      (by simp only [Instr.step,ha,hb,hc,hg,Option.bind_eq_bind,Option.bind_some,Option.pure_def]; rfl) loop_clocks.1 loop_clocks.2⟩
   obtain ⟨b,q,rfl⟩ := Cond.loop_exits hc
-  refine reads ne bytes (.inl ⟨_,_,_,rfl⟩) (fun _ => rfl) (fun v hv he => ?_)
-    (fun v => ⟨w₀,_,make v w₀ x₀ s₀ hx₀ hs⟩)
-  obtain ⟨n,rfl⟩ : ∃ n, v = .num n := by cases v <;> simp [Cond.eval] at he ⊢
-  obtain ⟨s₁,hz⟩ := Cond.loop_leaves hc he
-  exact ⟨_,make _ _ n s₁ (Nat.mod_eq_of_lt (len ▸ hv.small)).symm hz⟩
+  exact reads ne bytes (.inl ⟨_,_,_,rfl⟩) (fun _ => rfl) make
 
-private theorem atomic {sem w k d' a xs body p pos} {q}
-    (geo : Fit P)
+private theorem atomic {sem w k d' a xs body p pos told pick}
+    (geo : Basis P)
     (line : (P.env t).code[s.pc]? = some (g,.casSpin sem w k d' a xs body p pos))
-    (guard : g.eval (P.env t) s = some true) (hf : s.fault = false)
+    (guard : g.eval (P.env t) s = some true)
     (ok : PollLine P.space (P.env t) (.casSpin sem w k d' a xs body p pos))
-    (h : Instr.step (P.env t) s (.casSpin sem w k d' a xs body p pos) q = some (r,z)) :
+    (h : Instr.step (P.env t) s told pick (.casSpin sem w k d' a xs body p pos) = some (r,z)) :
     Action P (P.env t) s M N := by
   have proper := (geo.nodup t s r z (by
     unfold Valid
     rw [line]
-    exact ⟨q,by simp [step,hf,guard,h]⟩)).1
-  obtain ⟨_,w₀,x₀,r₀⟩ := q
+    exact ⟨told,pick,by simp [step,guard,h]⟩)).1
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq,Prod.mk.injEq] at h
-  obtain ⟨y,ha,fp,hb,ys,hs,c,hc,_,hg,s₀,hi,rfl,rfl⟩ := h
-  have hg := (Option.guard_eq_some' _).mp hg
-  obtain ⟨b,x,pair⟩ := List.length_eq_two.mp hg.1
-  obtain ⟨_,⟨hx₀,small,back⟩,still⟩ := hg
+  obtain ⟨y,ha,fp,hb,ys,hs,c,hc,_,hg,rfl,rfl⟩ := h
+  obtain ⟨two,-,still⟩ := (Option.guard_eq_some' _).mp hg
+  obtain ⟨b,x,pair⟩ := List.length_eq_two.mp two
   obtain ⟨e,m,rfl⟩ := Cond.loop_exits hc
   obtain ⟨hw,hk⟩ := ok
   obtain ⟨len,data⟩ := geo.bytes hb
@@ -126,38 +123,29 @@ private theorem atomic {sem w k d' a xs body p pos} {q}
     ⟨(data l hl).1,hw _ _ hb l hl,(data l hl).2⟩
   have nd : fp.Nodup := proper _ List.mem_cons_self rfl
   have inside := geo.aligned t _ _ _ _ _ _ _ _ _ _ (List.mem_of_getElem? line) _ _ hb
-  rw [pair] at still
-  have make (v u : Val) (n : Nat) (z' : TState R) (hx : Loaded k u n) (hz : iter (P.env t) s d' body n = some z') :=
-    polled (P := P) (z := z'.adv) (x := .rmw sem (.cas [b,x] k (.exits e m pos)) (some .ret) v)
-      (y := .rmw sem (.atom .cas [b,x] k) (some (.wait (.exits e m pos))) u) line guard hf bytes (v,u,n,r₀)
-      (by
-        have ok := (Option.guard_eq_some' (p := [b,x].length = 2 ∧ (Loaded k u n ∧ r₀ < 2 ^ (8 * k) ∧
-          (Cond.exits e m pos).eval (.num r₀) = some false) ∧ ([b,x].head? = [b,x].getLast? ∨
-          [b,x].head?.any fun b => (Cond.exits e m pos).eval (.num b) == some true)) ()).mpr ⟨rfl,⟨hx,small,back⟩,still⟩
-        simp only [Instr.step,ha,hb,hs,pair,hc,hz,ok,Option.bind_eq_bind,Option.bind_some,Option.pure_def])
-      (clocks hz).1 (clocks hz).2
-  refine cas (sem := sem) nd len bytes inside hk (by simpa using still) (fun v hv he => ?_)
-    (fun v => ⟨w₀,_,make v w₀ x₀ s₀ hx₀ hi⟩)
-  obtain ⟨n,rfl⟩ : ∃ n, v = .num n := by cases v <;> simp [Cond.eval] at he ⊢
-  obtain ⟨s₁,hz⟩ := Cond.loop_leaves hc he
-  exact ⟨_,make _ _ n s₁ (Nat.mod_eq_of_lt (len ▸ hv.small)).symm hz⟩
+  rw [pair] at still hg
+  have make (v u : Val) : ∃ z, Polled P (P.env t) s
+      ⟨[[.acc ⟨fp,.rmw sem (.cas [b,x] k (.exits e m pos)) (some .ret) v⟩],
+        [.acc ⟨fp,.rmw sem (.atom .cas [b,x] k) (some (.wait (.exits e m pos))) u⟩]],[]⟩ z :=
+    ⟨((iter (P.env t) s d' body (u.loaded k (pick.num 1))).getD s).adv,polled line guard bytes (told := heard v u) (pick := pick)
+      (by simp only [Instr.step,ha,hb,hs,pair,hc,hg,Option.bind_eq_bind,Option.bind_some,Option.pure_def]; rfl)
+      loop_clocks.1 loop_clocks.2⟩
+  exact cas (sem := sem) nd len bytes inside hk (by simpa using still) make
 
-theorem act (geo : Fit P)
+theorem act (geo : Basis P)
     (active : PollAt (P.env t) s) : Action P (P.env t) s M N := by
   obtain ⟨g,i,line,guard,mask,dep,r,z,h⟩ := active
   have ok := geo.polls t g i (List.mem_of_getElem? line)
   unfold Valid at h
   rw [line] at h
-  obtain ⟨q,h⟩ := h
-  simp only [step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some',guard,
-    Option.some.injEq] at h
-  obtain ⟨_,hf,_,rfl,h⟩ := h
+  obtain ⟨_,_,h⟩ := h
+  simp only [step,guard,Option.bind_eq_bind,Option.bind_some,ite_true] at h
   unfold independent at dep
   rw [mask] at dep
   split at dep
-  · exact wait geo line guard hf ok h
-  · exact spin geo line guard hf ok h
-  · exact atomic geo line guard hf ok h
+  · exact wait geo line guard ok h
+  · exact spin geo line guard ok h
+  · exact atomic geo line guard ok h
   · cases dep
 
 end Poll
@@ -211,7 +199,7 @@ private theorem schedule {M N : Mem L}  (keep : Poll.Keeps P M N)
     · rw [show recAt i = r i from ite_eq_right (ne i hi),show Z i = z i from ite_eq_right (ne i hi)]
       exact rest _ hi
 
-theorem poll_batch (geo : Fit P)
+theorem poll_batch (geo : Basis P)
     {M : Mem L}  (a : Cut P) (xs : List Th) (nd : xs.Nodup)
     (active : ∀ t ∈ xs, PollAt (P.env t) (a.s t)) :
     (∃ t ∈ xs, ∃ r z, Polled P (P.env t) (a.s t) r z ∧ Serial P.space M r) ∨

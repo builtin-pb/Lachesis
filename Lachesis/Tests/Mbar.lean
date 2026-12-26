@@ -16,7 +16,7 @@ bounded search).
   ignores the count fails the first; one that completes the phase on any arrival fails the second; one that clamps
   the count to the pending arrivals fails the third.
 * **`mbarrier.inval`** (S:29193–29209): a weak update defined on an mbarrier's state only, leaving leftover contents
-  (`Upd.inval`); a read of what it left is a read of leftover contents (`Exec.ReadsLeftover`), and the phase window is one
+  (`Upd.inval`); a read of what it left returns some number (`Exec.Returns`), and the phase window is one
   object's (`Exec.UnwaitedPhase`: no write that reads nothing, a re-`init`, between the query's source and the update in
   coherence). An inval of a word no `init` made an object is invalid and leaves leftover contents (`inval_uninit`), as
   does a second inval (`inval_twice`), and an inval does not count as an answer of `reads` (`inval_not_read_answer`); a
@@ -82,7 +82,7 @@ def invalTwice : String :=
   "name mbarrier.inval twice: the second inval is on no valid object\nstatus PTX S:29208-29209\nexpect bad\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.inval.shared::cta.b64 [bar];\n  mbarrier.inval.shared::cta.b64 [bar];\n"
 
 def loadAfterInval : String :=
-  "name a load of an invalidated mbarrier's bytes reads leftover contents\nstatus PTX S:29201-29206; D82\nexpect bad\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.inval.shared::cta.b64 [bar];\n  ld.shared.u64 %rd1, [bar];\n"
+  "name a load of an invalidated mbarrier's bytes reads leftover contents, some number\nstatus PTX S:29201-29206\nexpect unseen\nprogram clean\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.inval.shared::cta.b64 [bar];\n  ld.shared.u64 %rd1, [bar];\n"
 
 def storeAfterInval : String :=
   "name a store over an invalidated mbarrier repurposes its bytes, and a load reads it\nstatus PTX S:29203-29206\nexpect allowed\nprogram clean\ndecl .global .u32 out;\nlocal .shared .align 8 .b64 bar;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.inval.shared::cta.b64 [bar];\n  st.shared.u64 [bar], 5;\n  ld.shared.u64 %rd1, [bar];\n  cvt.u32.u64 %r1, %rd1;\n  st.global.u32 [out], %r1;\nfinal out = 5\n"
@@ -166,11 +166,11 @@ theorem count_zero_refused :
       | .error e => e.startsWith "refused: an mbarrier count outside"
       | .ok _ => false) = true := by native_decide
 
-theorem inval_uninit : summary invalUninit = some (["invalid", "leftover"], true) := by native_decide
+theorem inval_uninit : (verdictOf invalUninit).toOption.map (·.1.faults) = some ["invalid"] := by native_decide
 
-theorem inval_twice : summary invalTwice = some (["invalid", "leftover"], true) := by native_decide
+theorem inval_twice : (verdictOf invalTwice).toOption.map (·.1.faults) = some ["invalid"] := by native_decide
 
-theorem load_after_inval : summary loadAfterInval = some (["leftover"], true) := by native_decide
+theorem load_after_inval : summary loadAfterInval = some ([], true) := by native_decide
 
 theorem store_after_inval : summary storeAfterInval = some ([], true) := by native_decide
 

@@ -1,0 +1,16 @@
+name The same counter read after the dependent waits for the prerequisite that never calls
+records PTX S:28645-28647, T893 test-c mode 10 (hardware/index/admission-pdl.md:13)
+status HW0 · B
+note One reduction and one counter as in pdl-no-call-short. PTX requires visibility after the wait. The matched delay in mode 11 also saw no short counts.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  red.relaxed.gpu.global.add.u32 [x], 1;
+launch 0 early 0
+thread 1 0
+  griddepcontrol.wait;
+  ld.relaxed.gpu.global.u32 %r1, [x];
+reads 1 0

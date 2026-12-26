@@ -39,11 +39,13 @@ open), the value PTX gives admitted and a plausible wrong reading's not:
   and any after it), `loop_undefined` (a body with no result on a value that repeats the loop); a wait loop's line
   before its query likewise (`wait_line_hoisted`), one after it staying with the exit (`wait_lines_after`), and one
   closed by two branches, `@p bra X; bra L; X:` (`wait_two_branches`).
-* **`ld.global.nc`** is a read to which the memory model does not apply (S:6801–6803; `Exec.IsNc`):
+* **`ld.global.nc`** reads through a proxy only a launch's start and end cross (S:7056–7059, D-NC; `Exec.proxy`):
   `nc_unordered` (T074's arm: its load returning the store another thread makes after acquiring its later release is
-  admitted, the program writing what it loads, `NcWritten`; a plain load's is not), `nc_clean` (an nc load of a word no
-  thread writes: clean, its initial value), `nc_dep` (an nc load may return a write its own release enables, so the
-  program is `NcWritten`, where a plain load's program is clean: `CohCause`'s premise `¬ IsNc` decides it).
+  admitted; a plain load's is not), `nc_clean` (an nc load of a word no thread writes: clean, its initial value),
+  `nc_dep` (an nc load may return a write its own release enables, and races with it, where a plain load's program is
+  clean), `nc_launch` (a launch that starts after another ended orders the load and a write, one way or the other; an early
+  start does not, nor a `griddepcontrol.wait` before the load), `nc_heard` (so does a launch two later; but a flag released
+  after the load does not order it before what follows the flag).
 * **A weak `.b128` access** is one access of 16 bytes, `mov.b128` packing and unpacking two 64-bit halves:
   `b128_weak` (the high half read back, not the low; another thread's store to its last word races with it, to the
   next word's not); a strong one is refused (`refusals`).
@@ -57,7 +59,8 @@ open), the value PTX gives admitted and a plausible wrong reading's not:
   `shared_unnamed` (only named variables are laid out: past `a`, an unnamed `u` skipped, `b` races; `u` named, clean).
 * **`cvta` of a `.shared` address** adds the shared window's generic base (`sharedGeneric`): `cvta_shared` (a
   generic store through the converted address writes the tile, read back generically, through `.shared` and through
-  the address converted back; `.shared::cluster` alike; a `mov` instead would name nothing).
+  the address converted back; `.shared::cluster` alike; a `mov` instead would name nothing). `cvta.to` of an address
+  outside the space gives any number: `cvta_to_outside`.
 * **`cp.reduce.async.bulk`** is a unit reducing each element (`Instr.cpReduce`): `reduce_int` (`add.u32` makes
   each word 4 + 3, not either operand; `min.u32` 3; `add.u64` likewise), `reduce_float` (`add.f32` the exact sum,
   subnormals kept: 4 + 3 at `2^-149` is 7, 3 and 4 forbidden), `reduce_size` (a size not a multiple of 16 undefined),
@@ -309,11 +312,16 @@ def spinLines (pre post : String) : String :=
   "name ins\nexpect allowed\nblock 1\ndecl .global .u32 x;\ndecl .global .u32 y[2];\nthread 0 0\n  L:\n" ++
   s!"{pre}  ld.relaxed.gpu.global.u32 %r1, [y+4];\n{post}  @%p1 bra L;\n  st.global.u32 [x], 1;\nfinal x = 1\n"
 
+/-- A loop that repeats on 205 alone, the one number its body is defined on. -/
+private def rareBody : String := spinLines "" ("  mul.lo.u32 %r2, %r1, 7;\n  setp.eq.u32 %p2, %r2, 1435;\n" ++
+  "  selp.u32 %r3, 1, 0, %p2;\n  rem.u32 %r4, 5, %r3;\n  setp.eq.u32 %p1, 1, 1;\n")
+
 /-- Lines after the poll are the loop's body, run on the value each attempt reads: one that reads the test's predicate
 (`selp`) or the value read (`add`); a second test of what the first computes. A line that writes over the value read
 (`mov`) is what the test then reads: this loop never leaves. One that no value makes repeat waits for nothing and has no
 step: the value read compared with itself, or its `and` with 0, whose branch ptxas deletes (T016, T578). Lines before
-the poll run once before the loop, a register written twice there included. -/
+the poll run once before the loop, a register written twice there included. A loop that the
+values tried leave undefined may still wait on another (`rareBody`): left open, and a hang once that one is tried. -/
 theorem loop_lines :
     summary (spinLines "" "  setp.ne.u32 %p1, %r1, 0;\n  selp.u32 %r7, 1, 0, %p1;\n") = some ([], true) ∧
     summary (spinLines "" "  add.u32 %r7, %r1, 1;\n  setp.ne.u32 %p1, %r7, 1;\n") = some ([], true) ∧
@@ -324,8 +332,9 @@ theorem loop_lines :
     summary (spinLines "" "  add.u32 %r7, %r1, 1;\n  setp.eq.u32 %p1, %r1, 9;\n  mov.u32 %r1, 3;\n") = some ([], true) ∧
     summary (spinLines "" "  mov.u32 %r1, 0;\n  setp.ne.u32 %p1, %r1, 1;\n") = some (["hang"], false) ∧
     summary (spinLines "" "  mov.u32 %r6, 0;\n  setp.ne.u32 %p1, %r1, %r6;\n") = some ([], true) ∧
-    summary (spinLines "  mov.u32 %r6, 1;\n  mov.u32 %r6, 0;\n" "  setp.ne.u32 %p1, %r1, %r6;\n") = some ([], true) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+    summary (spinLines "  mov.u32 %r6, 1;\n  mov.u32 %r6, 0;\n" "  setp.ne.u32 %p1, %r1, %r6;\n") = some ([], true) ∧
+    ["", "values 205\n"].map (fun vs => faultsOf (rareBody.replace "block" (vs ++ "block"))) = [some [], some ["hang"]] := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
 /-- A loop whose body has no result on 1 (`rem` by 0, D-FL's open value), which it reads before the 2 it leaves on. -/
 def undefinedMid (poll : String) : String :=
@@ -400,12 +409,11 @@ def ncLb (load : String) (r : Nat) : String :=
   s!"thread 0 0\n{load}  st.release.gpu.global.u32 [y], 1;\nthread 1 0\n  ld.acquire.gpu.global.u32 %r1, [y];\n" ++
   s!"  st.relaxed.gpu.global.u32 [x], 1;\nreads 0 {r}\nreads 1 1\n"
 
-/-- T074's outcome (HW+): the nc load returns the store thread 1 makes after acquiring thread 0's later release. The
-program writes the data it loads through `ld.global.nc` (S:18107), so it is faulty (`NcWritten`) and the outcome is
-admitted; a plain load's same outcome is not (causality, S:7576–7577), its program racy. Here `CohCause`'s premise
-`¬ IsNc` (S:6801–6803) decides no outcome (a checker keeping causality for nc reads gives these marks too, `run/evtchk-noskip`); `nc_dep` is a program where it does. -/
+/-- T074's outcome (HW+): the nc load returns the store thread 1 makes after acquiring thread 0's later release, as no
+order leads out of the load within its launch; a plain load's same outcome is not admitted (causality, S:7576–7577).
+Both programs race, the plain load's as the acquire may read 0. -/
 theorem nc_unordered :
-    summary (ncLb "  ld.global.nc.u32 %r1, [x];\n" 1) = some (["nc", "race"], true) ∧
+    summary (ncLb "  ld.global.nc.u32 %r1, [x];\n" 1) = some (["race"], true) ∧
     summary (ncLb "  ld.global.u32 %r1, [x];\n" 1) = some (["race"], false) ∧
     summary (ncLb "  ld.global.u32 %r1, [x];\n" 0) = some (["race"], true) := by
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
@@ -428,14 +436,61 @@ def ncDep (load : String) : String :=
   s!"thread 0 0\n{load}  st.release.gpu.global.u32 [y], %r1;\nthread 1 0\n  ld.acquire.gpu.global.u32 %r1, [y];\n" ++
   "  setp.ne.u32 %p1, %r1, 1;\n  @%p1 bra END;\n  st.relaxed.gpu.global.u32 [x], 1;\n  END:\nreads 0 1\nreads 1 1\n"
 
-/-- `CohCause`'s premise `¬ IsNc` decides a program: the nc load may return the store its own release enables (no
-causality order reaches it, S:6801–6803), so the program writes what it loads, `NcWritten`; a plain load may not
-(S:7576–7577), so no run stores `x` and the program is clean, the outcome forbidden. Read with causality for nc loads,
-the nc program would be clean too. -/
+/-- The nc load may return the store its own release enables (no causality order leads out of it within its launch,
+D-NC), and the two race; a plain load may not (S:7576–7577), so no run stores `x` and the program is clean, the outcome
+forbidden. Read with causality for nc loads, the nc program would be clean too. -/
 theorem nc_dep :
-    summary (ncDep "  ld.global.nc.u32 %r1, [x];\n") = some (["nc"], true) ∧
+    summary (ncDep "  ld.global.nc.u32 %r1, [x];\n") = some (["race"], true) ∧
     summary (ncDep "  ld.global.u32 %r1, [x];\n") = some ([], false) := by
   constructor <;> native_decide
+
+/-- Two launches of one thread each, the second started `after 0` or `early 0`; `x` starts at 0. -/
+def ncLaunch (start first second reads : String) : String :=
+  "name ins\nexpect allowed\ngrid 2\ndecl .global .u32 x;\ndecl .global .u32 y;\nlaunch 0\nthread 0 0\n" ++
+  s!"  griddepcontrol.launch_dependents;\n{first}launch 0 {start} 0\nthread 1 0\n{second}{reads}\n"
+
+/-- **A launch's start and end order an nc load and a write** (D-NC; T664): the load reads what an ended launch wrote,
+not the value before, and never what a later launch writes once its own has ended, by a start or a wait. Started early,
+the same pair races, either way round, and the wait does not order a load after it, which ptxas may issue first. -/
+theorem nc_launch :
+    let st := "  st.global.u32 [x], 1;\n"
+    let nc := "  ld.global.nc.u32 %r1, [x];\n"
+    let wait := "  griddepcontrol.wait;\n"
+    summary (ncLaunch "after" st nc "reads 1 0") = some ([], false) ∧
+    summary (ncLaunch "after" st nc "reads 1 1") = some ([], true) ∧
+    summary (ncLaunch "early" st (wait ++ nc) "reads 1 0") = some (["race"], true) ∧
+    summary (ncLaunch "early" st nc "reads 1 0") = some (["race"], true) ∧
+    summary (ncLaunch "after" nc st "reads 0 1") = some ([], false) ∧
+    summary (ncLaunch "early" nc (wait ++ st) "reads 0 1") = some ([], false) ∧
+    summary (ncLaunch "early" nc st "reads 0 1") = some (["race"], true) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- A running launch loads `x` by `load` and releases a flag; one of another stream acquires it, reading 1, and ends, and
+the next in that stream stores `x`, which the load answers. -/
+def ncHeard (load : String) : String :=
+  "name ins\nexpect allowed\ngrid 3\ndecl .global .u32 x;\ndecl .global .align 128 .u32 y;\nlaunch 0\nthread 0 0\n" ++
+  s!"  {load}.u32 %r1, [x];\n  st.release.sys.global.u32 [y], 1;\nlaunch 0\nthread 1 0\n" ++
+  "  ld.acquire.sys.global.u32 %r9, [y];\nlaunch 0 after 1\nthread 2 0\n  st.global.u32 [x], 1;\nreads 0 1\nreads 1 1\n"
+
+/-- Three launches, each started after the one before has ended; the first runs `first`, the second does nothing and the
+third runs `last`. -/
+def ncOn (first last reads : String) : String :=
+  "name ins\nexpect allowed\ngrid 3\ndecl .global .u32 x;\nlaunch 0\nthread 0 0\n" ++
+  s!"{first}launch 0 after 0\nthread 1 0\n  ret;\nlaunch 0 after 1\nthread 2 0\n{last}{reads}\n"
+
+/-- **Only the end of its own launch orders an nc load before a write**, and hands it on: a store two launches later does
+not race with the load (`ncOn`), though the host names only the launch before. But the load may return the store of a
+launch that only follows a flag released after the load, as ptxas issues it after a later release store (T074); a plain
+load may not, both programs racing, as the acquire may read 0. The two separate a start before which every proxy was
+released, the texture proxy too, and one at which that proxy never surfaces (`Surfaces`). -/
+theorem nc_heard :
+    let st := "  st.global.u32 [x], 1;\n"
+    let nc := "  ld.global.nc.u32 %r1, [x];\n"
+    summary (ncOn nc st "reads 0 1") = some ([], false) ∧
+    summary (ncOn st nc "reads 2 0") = some ([], false) ∧
+    summary (ncHeard "ld.global.nc") = some (["race"], true) ∧
+    summary (ncHeard "ld.global") = some (["race"], false) := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
 
 /-! ## `.b128` accesses -/
 
@@ -552,6 +607,28 @@ theorem cvta_shared :
     (summary (progAt "block 1\nlocal .shared .align 16 .b8 tile[16];\n" 0 0
       "  mov.u64 %rd2, tile;\n  st.u32 [%rd2], 7;\n  mov.u32 %r9, 0;\n" 0)).map (·.1) = some ["undefined"] := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- A text's faults and whether its outcome is admitted, its open values tried on the program's own numbers alone. -/
+private def shown (text : String) : Option (List String × Bool) :=
+  (verdictOf text).toOption.map fun (v, _) => (v.faults, v.admits)
+
+/-- A `.global` address converted to `space`, and `body` on the result `%rd3`. -/
+private def cvtaOutside (space body : String) (v : Nat) : String :=
+  progAt "block 1\ndecl .global .u32 g;\nlocal .shared .align 4 .u32 tile;\n" 0 0
+    (s!"  mov.u64 %rd2, g;\n  cvta.to.{space}.u64 %rd3, %rd2;\n  mov.u32 %r9, 0;\n" ++ body) v
+
+/-- **`cvta.to` of an address outside the space gives any number** (S:19565–19568). An access through it is undefined at
+every displacement, and so is one through its low 32 bits or a peer's `mapa` of it, as some number names no byte. A
+program that only computes with it is clean, and ends in one number as in another. Wrong readings separated: the all ones
+of before, which 1,025 and 2^31 − 1,024 less than 2^32 wrap round to a byte of `.shared`, and any one other number. -/
+theorem cvta_to_outside :
+    (["  st.shared.u32 [%rd3+1025], 7;\n", "  st.shared.u32 [%rd3+-2147482624], 7;\n",
+      "  cvt.u32.u64 %r1, %rd3;\n  add.u32 %r1, %r1, 1025;\n  st.shared.u32 [%r1], 7;\n",
+      "  add.u64 %rd3, %rd3, 1025;\n  mapa.shared::cluster.u64 %rd4, %rd3, 0;\n  st.shared::cluster.u32 [%rd4], 7;\n"].map
+        fun body => shown (cvtaOutside "shared" body 0)) = List.replicate 4 (some (["undefined"], true)) ∧
+    (["shared", "shared::cluster", "local", "param"].all fun space => [0, 7].all fun v =>
+      shown (cvtaOutside space "  cvt.u32.u64 %r9, %rd3;\n" v) = some ([], true)) = true := by
+  constructor <;> native_decide
 
 /-! ## Bulk reductions -/
 
@@ -1053,16 +1130,16 @@ theorem cache_policy_values :
       (hintCopy (polConst 0xFFFFFFFFFFFFFFFF) (some "eq"), (["undefined"], true))] :
       List (String × List String × Bool)).all (fun (t, v) => summary t == some v) = true := by native_decide
 
-/-- A policy the thread created passes its hinted accesses (D-POL): after `createpolicy` steps on any choice `n`, a
-policy line naming its destination steps. Wrong readings separated: a created policy checked against `cachePolicies`
-alone (no step for `n` outside it), the created value kept unrecorded. -/
+/-- A created policy passes a hinted access (D-POL): after `createpolicy` steps on any pick, a policy line naming its
+destination steps. Wrong reading separated: `createpolicy` giving a value that is no policy of the launch. -/
 theorem created_policy_steps {env : Env Nat Nat} {s s1 : TState Nat} {d : Nat} {fr : Src Nat} {r : StepOut Nat}
-    {n : Nat} (h : Instr.step env s (.createPolicy d fr) n = some (r, s1)) :
-    (Instr.step env s1 (.policy (.reg d)) ()).isSome := by
+    {told told' : Told} {pick pick' : Pick} (h : Instr.step env s told pick (.createPolicy d fr) = some (r, s1)) :
+    (Instr.step env s1 told' pick' (.policy (.reg d))).isSome := by
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
     Prod.mk.injEq] at h
-  obtain ⟨_, -, _, -, -, rfl⟩ := h
-  simp [Instr.step, TState.val, TState.set, TState.adv]
+  obtain ⟨_, -, _, -, _, hp, -, rfl⟩ := h
+  have hp := (Option.guard_eq_some' _).1 hp
+  simp [-Nat.reducePow, Instr.step, TState.val, TState.set, TState.adv, hp]
 
 /-- `createpolicy`'s 64 bits are opaque (S:19365–19367): a thread that compares its created policy with what ptxas
 builds for `.L2::evict_first.L2::evict_unchanged` at 0.5 on the A100 and the B300 (`0x1270000000000000`, T971's
@@ -1075,6 +1152,17 @@ def createdBits : String :=
 
 theorem created_policy_bits : ((verdictOf createdBits 64).toOption.map (·.1.faults)) = some ["race"] := by
   native_decide
+
+/-- Warp 0 creates a policy and hands it to warp 1 behind a barrier. -/
+def handedPolicy : String :=
+  "name a policy handed to another warp\nexpect allowed\nprogram clean\nblock 64\ndecl .global .u32 x = {7};\n" ++
+  "decl .global .u64 p;\nthread 0 0\n" ++ polMade none ++
+  "  st.global.u64 [p], %rd1;\n  barrier.sync 0;\nthread 0 32\n  barrier.sync 0;\n  ld.global.u64 %rd1, [p];\n" ++
+  "  ld.global.L2::cache_hint.u32 %r1, [x], %rd1;\nreads 1 _ 7\n"
+
+/-- A policy that another thread created is one (D-POL): no fault found. Wrong reading separated: a policy only for the
+thread that created it (undefined). -/
+theorem handed_policy : (verdictOf handedPolicy).toOption.map (·.1.faults) = some [] := by native_decide
 
 -- `createpolicy`'s other kinds are refused by name; a priority PTX does not spell, or a second primary, is not read
 #guard refused (oneLine "  createpolicy.range.L2::evict_last.L2::evict_first.b64 %rd1, [y], 16, 32;\n")
@@ -1109,7 +1197,7 @@ theorem shared_mismatch :
     summary ("name ins\nexpect bad\nblock 1\nlocal .shared .align 4 .u32 s;\n" ++
       "thread 0 0\n  cvta.shared.u64 %rd0, s;\n  st.shared::cluster.u32 [%rd0], 1;\nfinal s = 1\n") =
       some (["undefined"], true) ∧
-    summary ("name ins\nexpect bad\nblock 1\ndecl .global .align 4 .b8 g[1028];\nlocal .shared .align 4 .u32 s;\n" ++
+    shown ("name ins\nexpect bad\nblock 1\ndecl .global .align 4 .b8 g[1028];\nlocal .shared .align 4 .u32 s;\n" ++
       "thread 0 0\n  mov.u64 %rd0, g;\n  cvta.to.shared.u64 %rd1, %rd0;\n  cvt.u32.u64 %r1, %rd1;\n" ++
       "  st.shared.u32 [%r1+1024], 1;\n  ld.shared.u32 %r0, [s];\nreads 0 1\n") =
       some (["undefined"], true) := by
@@ -1130,18 +1218,17 @@ theorem sreg_label : summary (sregLabel 1) = some ([], true) ∧ summary (sregLa
 for `bar[1]`'s phase 0. -/
 def commitDisp (a : String) (v : Nat) : String :=
   "name ins\nexpect allowed\nblock 1\ndecl .global .u32 x;\nlocal .shared .align 8 .b64 bar[2];\nthread 0 0\n" ++
-  "  mov.u32 %r1, bar;\n  mbarrier.init.shared::cta.b64 [bar+8], 1;\n" ++
-  s!"  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [{a}];\n" ++
+  "  mov.u32 %r1, bar;\n  mbarrier.init.shared::cta.b64 [bar], 1;\n  mbarrier.init.shared::cta.b64 [bar+8], 1;\n" ++
+  s!"  tcgen05.fence::after_thread_sync;\n  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [{a}];\n" ++
   "  L:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar+8], 0;\n  @!%p1 bra L;\n" ++
   s!"  mov.u32 %r9, 1;\n  st.global.u32 [x], %r9;\nfinal x = {v}\n"
 
-/-- `commit [%r1+8]` (K:fa4-1cta:935's form) arrives on `bar[1]`, as `commit [bar+8]` does: the wait completes, and
-the two are judged alike (the arrive, unfenced, races the init); `commit [%r1]` arrives on `bar[0]`, so the wait never
-completes and the store is never reached. -/
+/-- `commit [%r1+8]` (K:fa4-1cta:935's form) arrives on `bar[1]`, as `commit [bar+8]` does: the wait completes;
+`commit [%r1]` arrives on `bar[0]`, so the wait never completes and the store is never reached. -/
 theorem commit_disp :
-    summary (commitDisp "%r1+8" 1) = summary (commitDisp "bar+8" 1) ∧
-    (summary (commitDisp "%r1+8" 1)).map (·.2) = some true ∧
-    (summary (commitDisp "%r1" 1)).map (·.2) = some false := by
+    summary (commitDisp "%r1+8" 1) = some ([], true) ∧
+    summary (commitDisp "bar+8" 1) = some ([], true) ∧
+    summary (commitDisp "%r1" 1) = some (["hang"], false) := by
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
 
 /-! ## `brx.idx` with `.branchtargets` (#879) -/
@@ -1182,12 +1269,13 @@ theorem brx_oob :
     summary (brxTwo "mov.u32 %r1, 4294967295;\n  add.u32 %r1, %r1, 1;" 10) = some ([], true) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
-/-- `Instr.brx` masks the register value to 32 unsigned bits (`% 2 ^ 32`, S:26391) before indexing `targets`. -/
-theorem brx_mask32 (env : Env Nat Unit) :
-    (Instr.step env ({ pc := 0, regs := fun _ => some (2 ^ 32 + 1) } : TState Nat) (.brx (0 : Nat) [7, 9]) ()).map (·.2.pc) =
-      some 9 ∧
-    Instr.step env ({ pc := 0, regs := fun _ => some (2 ^ 32 + 2) } : TState Nat) (.brx (0 : Nat) [7, 9]) () = none := by
-  simp [Instr.step, TState.num, TState.val]
+/-- `Instr.brx` masks the register value to 32 unsigned bits (`% 2 ^ 32`, S:26391) before indexing `targets`; past the
+table its line fails. -/
+theorem brx_mask32 (env : Env Nat Unit) (told : Told) (pick : Pick) :
+    let at' := fun x => Instr.step env ({ pc := 0, regs := fun _ => some x } : TState Nat) told pick (.brx (0 : Nat) [7, 9])
+    (at' (2 ^ 32 + 1)).map (fun (r, s) => (r.fails, s.pc)) = some (false, 9) ∧
+      (at' (2 ^ 32 + 2)).map (·.1.fails) = some true := by
+  simp [Instr.step, TState.val, StepOut.fails, StepOut.fail]
 
 /-- Predicated `brx.idx` (`S:26308`, `S:26379`, `S:26400`, D82): `setup` initializes predicate/index registers before
 `@%p1 brx.idx %r1, TB`. -/
@@ -1263,7 +1351,7 @@ theorem brx_sort_decode :
 
 /-- `Runner.reachFrom` reaches every `.branchtargets` target regardless of table width (`edges`, not `2 * code.length`),
 and `Runner.succs` includes fallthrough `k + 1` after every `.brx`, guarded or not, since a failed one, its guard
-never written or its index out of range, falls through (`Prog.Past`, `S:26308`, `S:26400–26402`), as the lines a
+never written or its index out of range, falls through (`Fails`, `S:26308`, `S:26400–26402`), as the lines a
 decoded thread reaches from its entry (whose keys the launch numbers, `Runner.locsOf`) show: a 25-entry table's last
 entry reaches its `bar.sync 0, 64`; guarded `@%p1 brx.idx` and unguarded `brx.idx` fall through to `bar.sync 0, 64`
 (failing wrong readings `=> ts` and, for the unguarded, `if g.isSome then (k + 1) :: ts else ts`). -/
@@ -1312,6 +1400,8 @@ theorem brx_reach_barrier :
 #print axioms nc_unordered
 #print axioms nc_clean
 #print axioms nc_dep
+#print axioms nc_launch
+#print axioms nc_heard
 #print axioms b128_weak
 #print axioms sext_load
 #print axioms sext_cvt
@@ -1320,6 +1410,7 @@ theorem brx_reach_barrier :
 #print axioms shared_unused
 #print axioms shared_unnamed
 #print axioms cvta_shared
+#print axioms cvta_to_outside
 #print axioms reduce_int
 #print axioms reduce_float
 #print axioms reduce_size
@@ -1344,6 +1435,7 @@ theorem brx_reach_barrier :
 #print axioms cache_policy_values
 #print axioms created_policy_steps
 #print axioms created_policy_bits
+#print axioms handed_policy
 #print axioms shared_width
 #print axioms shared_mismatch
 #print axioms sreg_label

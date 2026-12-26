@@ -1,0 +1,20 @@
+name Two devices' multimem.st.relaxed.sys of one word leave different values in the two memories
+records T1856, PTX S:6848-6849, S:18868-18869; hardware/b300-2026-12-23/T1850/README.md
+status HW+ · B (13.3, 12.9)
+note 11,962 of 131,072,000 lines: each memory has its own coherence order.
+expect allowed
+program clean
+grid 2
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+launch 0
+thread 0 0
+  multimem.st.relaxed.sys.global.u32 [g], 1;
+launch 1
+thread 1 0
+  multimem.st.relaxed.sys.global.u32 [g], 2;
+final x0 = 1
+final x1 = 2

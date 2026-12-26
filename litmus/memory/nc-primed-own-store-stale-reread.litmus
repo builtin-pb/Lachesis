@@ -1,8 +1,8 @@
-name One thread primes x with ld.global.nc, stores 1 to x with st.global, and reloads x with ld.global.nc: faulted bad [nc] and kept in order with its own thread's store
+name One thread primes x with ld.global.nc, stores 1 to x with st.global, and reloads x with ld.global.nc: a race, the old value admitted
 records PTX S:6802-6803 S:7059 S:18106-18107
 status PTX: the memory consistency model does not apply to ld.global.nc (S:6802-6803, S:18106-18107); not run
 note Thread 0 primes [x] = 0 via ld.global.nc, writes [x] = 1 via st.global, and reloads [x] via ld.global.nc. PTX puts ld.global.nc outside the memory consistency model (S:6802-6803, S:7059, S:18106-18107) and calls no such program faulty, and no hardware record tests a thread's own store (T664 and T074 test another CTA's), so by the December 10 label rule the expectation is unseen.
-note The model is stricter than PTX: Exec.NcWritten (Model/Model.lean, SURFACE.md S:6802-6803) calls the program bad [nc], and Exec.proxy / Exec.MorallyStrong / Exec.ScPerLoc keep ld.global.nc in order with its own thread's accesses, giving outcome forbidden (reads 0 0 0).
+note The model gives the load a proxy that no fence crosses (Exec.proxy, D-NC): only a launch's end orders it with a write, so the store races with both loads and the old value is admitted (reads 0 0 0).
 expect unseen
 grid 1
 decl .global .u32 x;

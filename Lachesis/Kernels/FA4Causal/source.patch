@@ -1,0 +1,331 @@
+--- a/flash_attn/cute/blackwell_helpers.py
++++ b/flash_attn/cute/blackwell_helpers.py
+@@ -585,6 +585,7 @@
+                 "@P1 bra DONE; \n\t"
+                 "bra     LAB_WAIT; \n\t"
+                 "DONE: \n\t"
++                "tcgen05.fence::after_thread_sync; \n\t"
+             )
+         else:
+             mbar_wait_str = ""
+@@ -903,6 +904,21 @@
+ 
+ 
+ @cute.jit
++def tcgen05_fence_before_thread_sync() -> None:
++    """`tcgen05.fence::before_thread_sync`: order this thread's earlier tcgen05 operations ahead
++    of the barrier arrive that follows, for the threads that wait on it."""
++    llvm.inline_asm(
++        None,
++        [],
++        "tcgen05.fence::before_thread_sync;",
++        "",
++        has_side_effects=True,
++        is_align_stack=False,
++        asm_dialect=llvm.AsmDialect.AD_ATT,
++    )
++
++
++@cute.jit
+ def gemm_ptx_partial1(
+     op: cute.nvgpu.tcgen05.mma.MmaOp,
+     acc_tmem_addr: cutlass.Constexpr[int],
+@@ -1194,6 +1210,7 @@
+                 "@P1 bra DONE; \n\t"
+                 "bra     LAB_WAIT; \n\t"
+                 "DONE: \n\t"
++                "tcgen05.fence::after_thread_sync; \n\t"
+             )
+         else:
+             mbar_wait_str = ""
+--- a/flash_attn/cute/flash_fwd_sm100.py
++++ b/flash_attn/cute/flash_fwd_sm100.py
+@@ -1517,9 +1517,15 @@
+         # ///////////////////////////////////////////////////////////////////////////////
+         #  EMPTY / SCHEDULER WARP
+         # ///////////////////////////////////////////////////////////////////////////////
++        # All warps of a warpgroup must execute the same setmaxnreg: the last warpgroup (MMA,
++        # epilogue, load and scheduler warps), and with one Q stage also the second (load or empty
++        # warps then), give up their registers here, before their warps part.
++        if warp_idx >= self.mma_warp_id or (
++            const_expr(self.q_stage == 1) and warp_idx >= 4 and warp_idx < 8
++        ):
++            cute.arch.setmaxregister_decrease(self.num_regs_other)
+         if const_expr(self.use_clc_scheduler):
+             if warp_idx == self.scheduler_warp_id:
+-                cute.arch.setmaxregister_decrease(self.num_regs_other)
+                 # CLC: only the leader produces; late claims belong to the load warp.
+                 if is_leader_cta and not self.clc_late_claim:
+                     self.scheduler_warp(tile_scheduler)
+@@ -1528,7 +1534,6 @@
+         for i in cutlass.range_constexpr(len(self.empty_warp_ids)):
+             if const_expr(self.empty_warp_ids[i] != self.scheduler_warp_id):
+                 if warp_idx == self.empty_warp_ids[i]:
+-                    cute.arch.setmaxregister_decrease(self.num_regs_other)
+                     # Dynamic schedulers need every warp to consume each published tile.
+                     if const_expr(self.dynamic_persistent):
+                         self.empty_warp(tile_scheduler)
+@@ -1537,7 +1542,6 @@
+         #  LOAD
+         # ///////////////////////////////////////////////////////////////////////////////
+         if warp_idx >= self.load_warp_ids[0] and warp_idx <= self.load_warp_ids[-1]:
+-            cute.arch.setmaxregister_decrease(self.num_regs_other)
+             self.load(
+                 thr_mma_qk,
+                 thr_mma_pv,
+@@ -1573,7 +1577,6 @@
+         #  MMA
+         # ///////////////////////////////////////////////////////////////////////////////
+         if warp_idx == self.mma_warp_id:
+-            cute.arch.setmaxregister_decrease(self.num_regs_other)
+             # Alloc tensor memory buffer
+             tmem.allocate(self.tmem_alloc_cols)
+             tmem_alloc_barrier.arrive_and_wait_unaligned()
+@@ -1613,7 +1616,6 @@
+         # ///////////////////////////////////////////////////////////////////////////////
+         if const_expr(not self.use_correction_warps_for_epi):
+             if warp_idx >= self.epilogue_warp_ids[0] and warp_idx <= self.epilogue_warp_ids[-1]:
+-                cute.arch.setmaxregister_decrease(self.num_regs_other)
+                 self.epilogue_s2g(
+                     mO,
+                     sO,
+@@ -3141,8 +3143,11 @@
+                     # Notify mma warp that the 1st half of P is ready
+                     cute.arch.fence_view_async_tmem_store()
+                     pipeline_s_p_o.consumer_release_w_index(s_p_o_index)
+-        # Notify mma warp that the 2nd half of P is ready
++        # Notify mma warp that the 2nd half of P is ready, and S read: its next product overwrites S
+         cute.arch.fence_view_async_tmem_store()
++        cute.arch.fence_view_async_tmem_load()
++        # each lane's, before the warp's own barrier
++        sm100_utils.tcgen05_fence_before_thread_sync()
+         if const_expr(self.split_P_arrive > 0):
+             cute.arch.sync_warp()
+             with cute.arch.elect_one():
+@@ -3334,6 +3339,8 @@
+                                 pipeline_o_acc.consumer_wait_w_index_phase(
+                                     o_acc_consumer_count & 1, (o_acc_consumer_count >> 1) & 1
+                                 )
++                            # the softmax warps' named barrier, not a pipeline, says that O is there
++                            sm100_utils.tcgen05_fence_after_thread_sync()
+                             self.correction_rescale(thr_mma_pv, tOtO[None, None, None, stage], tidx, scale)
+                         # Notify mma warp that O has been rescaled
+                         if const_expr(self.use_s_ping_pong):
+@@ -3433,6 +3440,9 @@
+                             else False
+                         ),
+                     )
++                    # The O loads from tmem (tcgen05.ld) are asynchronous: wait for them to
++                    # complete before releasing the O buffers to the mma warp.
++                    cute.arch.fence_view_async_tmem_load()
+                     # Signal for the next work tile that O buffers in tmem are already read, so
+                     # mma warp can write to them
+                     if const_expr(self.use_s_ping_pong):
+@@ -3600,6 +3610,7 @@
+             tOtO_r2t_i = cute.make_tensor(tOtO_r2t.iterator + i * corr_tile_size, tOtO_r2t.layout)
+             cute.copy(thr_tmem_store, tOrO_frg, tOtO_r2t_i)
+         cute.arch.fence_view_async_tmem_store()
++        cute.arch.fence_view_async_tmem_load()
+ 
+     @cute.jit
+     def correction_epilogue(
+@@ -3821,6 +3832,8 @@
+                     for stage in cutlass.range_constexpr(self.q_stage):
+                         # Ensure O0 / O1 buffer is ready to be released
+                         cute.arch.cp_async_bulk_wait_group(self.q_stage - 1 - stage, read=True)
++                        # the async proxy's reads, before the correction warps' next stores
++                        cute.arch.fence_view_async_shared()
+                         pipeline_o_epi.consumer_release_w_index(stage)
+                 else:
+                     tidx = cute.arch.thread_idx()[0] % (
+--- a/flash_attn/cute/pipeline.py
++++ b/flash_attn/cute/pipeline.py
+@@ -17,6 +17,11 @@
+ from cutlass.pipeline import PipelineUmmaAsync as PipelineUmmaAsyncOg
+ from cutlass.pipeline import PipelineAsyncUmma as PipelineAsyncUmmaOg
+ 
++from flash_attn.cute.blackwell_helpers import (
++    tcgen05_fence_after_thread_sync,
++    tcgen05_fence_before_thread_sync,
++)
++
+ 
+ def _override_create(parent_cls, child_cls):
+     """Create a static factory that constructs parent_cls then re-classes to child_cls."""
+@@ -346,7 +351,20 @@
+ 
+ @dataclass(frozen=True)
+ class PipelineTmaUmma(_PipelineIndexPhaseMixin, PipelineTmaUmmaOg):
+-    """Override producer_acquire to take in extra_tx_count parameter."""
++    """Override producer_acquire to take in extra_tx_count parameter, and to wait for the stage's
++    last fill; tcgen05.fence::after_thread_sync after the MMA warp's wait."""
++
++    @dsl_user_op
++    def consumer_wait(
++        self,
++        state: PipelineState,
++        try_wait_token: Optional[Boolean] = None,
++        *,
++        loc=None,
++        ip=None,
++    ):
++        super().consumer_wait(state, try_wait_token, loc=loc, ip=ip)
++        tcgen05_fence_after_thread_sync()
+ 
+     @dsl_user_op
+     def producer_acquire(
+@@ -361,6 +379,16 @@
+         """
+         TMA producer commit conditionally waits on buffer empty and sets the transaction barrier for leader threadblocks.
+         """
++        # The MMA warp's release says that the stage's last fill has been read, but does not order
++        # that fill before this one (PTX: a completion orders only its own operation's accesses).
++        # Only the leader block has a full barrier to wait on: in a cluster of two the other block's
++        # fills stay as they were.
++        if_generate(
++            self.is_leader_cta,
++            lambda: self.sync_object_full.wait(state.index, state.phase, loc=loc, ip=ip),
++            loc=loc,
++            ip=ip,
++        )
+         if_generate(
+             try_acquire_token is None or try_acquire_token == 0,
+             lambda: self.sync_object_empty.wait(state.index, state.phase, loc=loc, ip=ip),
+@@ -394,9 +422,50 @@
+ # ── PipelineUmmaAsync ───────────────────────────────────────────────────────
+ 
+ 
++# The two pipelines below have a tcgen05 thread on one side: the MMA warp issues tcgen05.mma /
++# tcgen05.cp, the other side tcgen05.ld / tcgen05.st on the same TMEM. Per the PTX docs, tcgen05
++# operations in different threads are ordered by tcgen05.fence::before_thread_sync before the
++# arrive and tcgen05.fence::after_thread_sync after the wait. The arrives issued by
++# tcgen05.commit (UmmaAsync producer_commit, AsyncUmma consumer_release) need no fence.
++# Both fences assemble to a NOP on sm_100a.
++
++
++class _Tcgen05FenceMixin:
++    """after_thread_sync after both waits of a pipeline with a tcgen05 thread on one side."""
++
++    @dsl_user_op
++    def producer_acquire(
++        self,
++        state: PipelineState,
++        try_acquire_token: Optional[Boolean] = None,
++        *,
++        loc=None,
++        ip=None,
++    ):
++        super().producer_acquire(state, try_acquire_token, loc=loc, ip=ip)
++        tcgen05_fence_after_thread_sync()
++
++    @dsl_user_op
++    def consumer_wait(
++        self,
++        state: PipelineState,
++        try_wait_token: Optional[Boolean] = None,
++        *,
++        loc=None,
++        ip=None,
++    ):
++        super().consumer_wait(state, try_wait_token, loc=loc, ip=ip)
++        tcgen05_fence_after_thread_sync()
++
++
+ @dataclass(frozen=True)
+-class PipelineUmmaAsync(_PipelineIndexPhaseMixin, PipelineUmmaAsyncOg):
+-    pass
++class PipelineUmmaAsync(_Tcgen05FenceMixin, _PipelineIndexPhaseMixin, PipelineUmmaAsyncOg):
++    """MMA warp produces (tcgen05.commit), the consumers read TMEM with tcgen05.ld."""
++
++    @dsl_user_op
++    def consumer_release(self, state: PipelineState, *, loc=None, ip=None):
++        tcgen05_fence_before_thread_sync()
++        super().consumer_release(state, loc=loc, ip=ip)
+ 
+ 
+ PipelineUmmaAsync.create = _override_create(PipelineUmmaAsyncOg, PipelineUmmaAsync)
+@@ -406,8 +475,13 @@
+ 
+ 
+ @dataclass(frozen=True)
+-class PipelineAsyncUmma(_PipelineIndexPhaseMixin, PipelineAsyncUmmaOg):
+-    pass
++class PipelineAsyncUmma(_Tcgen05FenceMixin, _PipelineIndexPhaseMixin, PipelineAsyncUmmaOg):
++    """The producers fill SMEM / TMEM for the MMA warp, which consumes (tcgen05.commit)."""
++
++    @dsl_user_op
++    def producer_commit(self, state: PipelineState, *, loc=None, ip=None):
++        tcgen05_fence_before_thread_sync()
++        super().producer_commit(state, loc=loc, ip=ip)
+ 
+ 
+ PipelineAsyncUmma.create = _override_create(PipelineAsyncUmmaOg, PipelineAsyncUmma)
+--- a/flash_attn/cute/tile_scheduler.py
++++ b/flash_attn/cute/tile_scheduler.py
+@@ -12,8 +12,10 @@
+ import cutlass
+ from cutlass.pipeline import PipelineClcFetchAsync, PipelineState
+ from cutlass._mlir import ir
++from cutlass._mlir.dialects import llvm, nvvm
++import cutlass._mlir.extras.types as T
+ import cutlass.cute as cute
+-from cutlass import Int32, const_expr
++from cutlass import Int32, Int64, Int128, const_expr
+ from cutlass.cute import FastDivmodDivisorV2
+ from cutlass.utils import ClcDynamicPersistentTileScheduler, ClcDynamicPersistentTileSchedulerParams
+ from cutlass.cute.typing import Boolean
+@@ -81,6 +83,30 @@
+         self._pipeline.producer_tail(self._producer_state, loc=loc, ip=ip)
+ 
+ 
++def _first_block_if_cancelled(axis: str, response: Int128, is_valid: Int32) -> Int32:
++    """A coordinate of the first block of the cancelled cluster, 0 where none was cancelled: PTX
++    leaves get_first_ctaid undefined after a failed request, so the query itself is guarded (a
++    branch around it would not do: the compiler moves the query out)."""
++    return Int32(
++        llvm.inline_asm(
++            T.i32(),
++            [Int64(response).ir_value(), Int64(response >> 64).ir_value(), is_valid.ir_value()],
++            "{\n\t"
++            ".reg .b128 response;\n\t"
++            ".reg .pred p;\n\t"
++            "mov.b128 response, {$1, $2};\n\t"
++            "setp.ne.b32 p, $3, 0;\n\t"
++            "mov.b32 $0, 0;\n\t"
++            f"@p clusterlaunchcontrol.query_cancel.get_first_ctaid::{axis}.b32.b128 $0, response;\n\t"
++            "}\n",
++            "=&r,l,l,r",
++            has_side_effects=False,
++            is_align_stack=False,
++            asm_dialect=llvm.AsmDialect.AD_ATT,
++        )
++    )
++
++
+ @dataclass
+ class ClcSchedulerState(SchedulerState):
+     """Owns the runtime state shared by CLC-capable tile schedulers.
+@@ -101,8 +127,22 @@
+     def initial_work_tile_info(self):
+         return self._hw_scheduler.initial_work_tile_info()
+ 
++    @cute.jit
+     def get_current_work(self):
+-        return self._hw_scheduler.get_current_work()
++        """The hardware scheduler's, but that the coordinates are read only where a cluster was
++        cancelled: after a failed request PTX leaves get_first_ctaid undefined."""
++        response = cute.make_tensor(
++            cute.recast_ptr(self._hw_scheduler._clc_response_ptr, dtype=Int128),
++            cute.make_layout(1),
++        )[0]
++        is_valid = Int32(
++            nvvm.clusterlaunchcontrol_query_cancel(
++                query_type="is_canceled", try_cancel_response=response.ir_value()
++            )
++        )
++        x, y, z = [_first_block_if_cancelled(axis, response, is_valid) for axis in "xyz"]
++        cute.arch.fence_view_async_shared()
++        return cutlass.utils.WorkTileInfo((x, y, z), Boolean(is_valid))
+ 
+     def prefetch_next_work(self, *, loc=None, ip=None):
+         self._pipeline.producer_acquire(self._producer_state, loc=loc, ip=ip)

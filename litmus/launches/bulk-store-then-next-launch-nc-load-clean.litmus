@@ -1,0 +1,19 @@
+name A launch bulk-stores and exits without waiting; the next launch loads the bytes by ld.global.nc
+records PTX S:7284-7296, S:7313-7316; T699 T714 (hardware/index/admission-exit.md)
+status HW0 cal. · B H
+expect forbidden
+program clean
+grid 2
+decl .global .align 16 .u32 buf[4];
+local .shared .align 16 .b8 tile[16];
+launch 0
+thread 0 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [buf], [tile], 16;
+  cp.async.bulk.commit_group;
+launch 0 after 0
+thread 1 0
+  ld.global.nc.u32 %r1, [buf];
+reads 1 0

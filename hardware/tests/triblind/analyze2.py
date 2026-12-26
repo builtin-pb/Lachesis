@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIBLIND2's counting rules (frozen with the verdicts, before any GPU run) and its tallies: TRIBLIND1's analyze.py
+"""ours's counting rules (frozen with the verdicts, before any GPU run) and its tallies: ours's analyze.py
 with gen2's index (twins carry `kind`, `role`, `desc`; `late` names the shape calibration).
 
 usage: analyze.py INDEX.json VERDICTS.tsv GUARD.tsv RESULTS.tsv [RESULTS.tsv ...]

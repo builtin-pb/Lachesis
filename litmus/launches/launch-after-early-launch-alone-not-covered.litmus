@@ -1,0 +1,19 @@
+name A launch after an early launch and not after its prerequisite, as a graph may have it, is not covered
+records PTX S:7284-7292, S:7298-7300
+status PTX
+note The second launch completes without waiting for the first. A stream runs the third after both, a graph only after its direct dependency; the front ends admit the stream's (HostProgram).
+expect unseen
+grid 3
+decl .global .u32 x;
+decl .global .u32 flag;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [x], 1;
+launch 0 early 0
+thread 1 0
+  st.global.u32 [flag], 1;
+launch 0 after 1
+thread 2 0
+  ld.global.u32 %r1, [x];
+reads 2 0

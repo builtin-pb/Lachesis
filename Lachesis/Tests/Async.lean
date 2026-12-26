@@ -236,7 +236,7 @@ theorem arrive_reg_count_zero : summary arriveRegCountZero = some (["undefined"]
 
 theorem arrive_expect_tx_reg : summary arriveExpectTxReg = some ([], false) := by native_decide
 
-theorem peer_copy_races : summary peerCopyRaces = some (["race", "lifetime", "leftover"], true) := by native_decide
+theorem peer_copy_races : summary peerCopyRaces = some (["race", "lifetime"], true) := by native_decide
 
 theorem complete_tx_no_carry : summary completeTxNoCarry = some (["race"], true) := by native_decide
 

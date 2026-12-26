@@ -241,7 +241,7 @@ def mapFence (c : Nat) : Layout :=
     evs := (inits [.num 0, .num 0, .num 0, .num 0] ++
       st 0 0 0 1 ++ one 0 1 (.fence (.tmapRelease none)) ++ stRel 0 2 2 1 ++
       poll 1 0 2 ++ one 1 1 (.fence (.tmapAcquire 0)) ++ stRel 1 2 3 1 ++
-      poll 2 0 3 ++ issue 2 1 .bulkGroup ++ [.unit 11 ⟨[0], .read .weak (.feed (.map 0 true)) (.num 0)⟩, uW 11 1 5] ++
+      poll 2 0 3 ++ issue 2 1 .bulkGroup ++ [.unit 11 ⟨[0], .read .weak (.feed (.map 0)) (.num 0)⟩, uW 11 1 5] ++
       commitG 2 2 ++ waitG 2 3).toArray }
 
 /-- A proxy fence orders an access outside the generic proxy only in the CTA that performs or issued it

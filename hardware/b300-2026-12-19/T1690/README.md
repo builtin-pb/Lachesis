@@ -1,6 +1,5 @@
 # T1690 (B300): random straight-line single-thread programs against the model: every value the model forbids came from one of eight ptxas miscompiles, six of them new; the model admits every other row it decides (HW+ for the eight, as compiled; B, ptxas 13.3 and 12.9, and the driver JIT)
 
-**Question.** approved: could fuzzing find "paths that aren't covered by existing tests" in the trusted model? Here: does every straight-line single-thread program that ptxas 13.3 and 12.9 accept and the front end decodes compute, on the B300, register values the model admits? The fuzzer (`hardware/tests/fuzz-alu/`, its README the method) draws spellings from PTX's syntax blocks rather than the front end's table (T1475 and T1478 tested the table's forms one by one, `hardware/tests/alu-diff/`), composes 3–12 of them per program with literals in every format and initialized `.global` variables, and asks `evtchk` about each row's stored values.
 
 ## Result
 

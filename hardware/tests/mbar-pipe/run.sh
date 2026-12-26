@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIHWX8 (T1473): a two-stage mbarrier pipeline in a runtime-bounded loop (K:c70-blackwell-gemm:715-791, :1455-1646).
+# ours (T1473): a two-stage mbarrier pipeline in a runtime-bounded loop (K:c70-blackwell-gemm:715-791, :1455-1646).
 # Rows <arm>_<row>: arms st (st.shared, then mbarrier.arrive.release.cta on FULL) and bulk (arrive.expect_tx, then a
 # 16-byte cp.async.bulk completing on FULL); rows q (the question), late_d<D> (st: the FULL arrive moved before the
 # store, behind a D-cycle spin), split (bulk: the copy completes on a separate SINK barrier, FULL gets a plain arrive),

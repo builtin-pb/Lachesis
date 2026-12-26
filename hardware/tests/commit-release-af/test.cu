@@ -1,4 +1,4 @@
-// commit-release (TRIHWX3): is a tcgen05.commit's mbarrier arrive-on observed only after the Tensor Memory writes of the
+// commit-release (ours): is a tcgen05.commit's mbarrier arrive-on observed only after the Tensor Memory writes of the
 // MMAs it tracks (S:45128-45148), for a direct waiter, a release/acquire relay, the first MMA of a group and a commit
 // routed to a peer CTA's barrier; and does it carry what it does not track: another thread's MMA ordered before the
 // commit by tcgen05 fences and a release/acquire, or its issuer's earlier generic stores?
@@ -40,12 +40,12 @@
 //              relaxed arrive (k, C spreading its read over [0, 4096) cycles) or the commit (q) onto M; C reads both.
 //   k_first_order2, q_first_order2: no pads; an N256 target (columns 0-255), the N16 last MMA (256-271); likewise.
 //   inversions: trials whose target cells were stale while the last MMA's were all fresh (the second load issues after the first returns, so in-order completion between them counts too).
-// TRIORD2 rows (added after T1463):
+// ours rows (added after T1463):
 //   n_store_af as n_store with tcgen05.fence::after_thread_sync between the eight stores and the empty commit.
 //   s_store_af as n_store_af with the stores spelled st.relaxed.gpu.global.u32.
 //   l_acq_af, l_rlx_af (SASS only): A loads one global word (ld.acquire.gpu / ld.relaxed.gpu), after-fence, the empty
 //              commit onto rank 1's P, then stores the loaded value (so the load is kept); V's counts mean nothing here.
-// TRIORD2 load-direction rows (T236's shape, eight words; the store burst and A's random delay as in n_store):
+// ours load-direction rows (T236's shape, eight words; the store burst and A's random delay as in n_store):
 //   lb_rlx     A: ld.relaxed.gpu.global.u32 of the 8 fresh words, empty commit onto rank 1's P; after the commit A stores
 //              each loaded value into word 16 of its line. V waits on P (.acquire.cluster), then st.relaxed.gpu t + 1 to
 //              the 8 words. The host counts loaded values equal to t + 1 (V's store of this trial): load buffering.

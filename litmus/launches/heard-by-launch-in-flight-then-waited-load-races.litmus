@@ -1,0 +1,28 @@
+name The same, where the launch that heard may be in flight too when the last one starts
+records PTX S:28645-28647
+status PTX
+note The wait completes the operations of the launches in flight, and the store is none of theirs.
+expect bad [race]
+grid 4
+decl .global .u32 x;
+decl .global .u32 flag;
+decl .global .u32 row;
+launch 1
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.sys.global.u32 [flag], 1;
+launch 0
+thread 1 0
+  griddepcontrol.launch_dependents;
+  LP:
+  ld.acquire.sys.global.u32 %r9, [flag];
+  setp.eq.u32 %p2, %r9, 0;
+  @%p2 bra LP;
+launch 0 after 1
+thread 2 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [row], 7;
+launch 0 early 1 2
+thread 3 0
+  griddepcontrol.wait;
+  ld.global.u32 %r5, [x];

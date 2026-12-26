@@ -1,0 +1,42 @@
+name A warp takes two rounds from a one-slot ring, each lane polling its ticket and reading a constant the host set
+records none. PTX S:26852-26854 (bar.warp.sync), S:7184-7194 (acquire patterns).
+note c is 0 and nobody writes it, so no lane branches to E. Lane 0 acknowledges a round after the warp has met, so both lanes have seen a round's ticket before the next is written. Every run ends (`Prog.Hangs` once said otherwise of a done meeting that fails on the offer of a lane still waiting); every access to z and a is strong, and c is only read.
+expect allowed
+program clean
+grid 2
+block 2
+decl .global .align 4 .u32 z = 0;
+decl .global .align 4 .u32 a = 0;
+decl .global .align 4 .u32 c = 0;
+thread 0 0
+  TOP:
+  mov.u32 %r5, %laneid;
+  setp.eq.u32 %p5, %r5, 0;
+  mov.u32 %r4, 1;
+  L:
+  ld.relaxed.gpu.global.u32 %r1, [z];
+  setp.ne.u32 %p1, %r1, %r4;
+  @%p1 bra L;
+  ld.global.u32 %r2, [c];
+  setp.ne.u32 %p2, %r2, 0;
+  @%p2 bra E;
+  bar.warp.sync 0xffffffff;
+  @%p5 st.relaxed.gpu.global.u32 [a], %r4;
+  add.u32 %r4, %r4, 1;
+  setp.ne.u32 %p3, %r4, 3;
+  @%p3 bra L;
+  exit;
+  E:
+  bar.warp.sync 0xffffffff;
+  exit;
+thread 0 1
+  bra TOP;
+thread 1 0
+  st.relaxed.gpu.global.u32 [z], 1;
+  R:
+  ld.relaxed.gpu.global.u32 %r1, [a];
+  setp.ne.u32 %p1, %r1, 1;
+  @%p1 bra R;
+  st.relaxed.gpu.global.u32 [z], 2;
+  exit;
+values 0 1 2

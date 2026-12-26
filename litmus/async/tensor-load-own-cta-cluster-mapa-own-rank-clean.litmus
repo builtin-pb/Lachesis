@@ -1,7 +1,7 @@
 name own-cta-through-cluster-mapa-own-rank
 records PTX S:22389-22393
 status PTX
-note Under .cta_group::1, CTA rank 1's .shared::cluster tensor load into its own tile [tile] with its own mbarrier mapped via mapa ..., 1 shares one CTA window (Env.ctaWin) and completes cleanly.
+note Under .cta_group::1, CTA rank 1's .shared::cluster tensor load into its own tile [tile] with its own mbarrier mapped via mapa ..., 1 shares one CTA window (Env.rank) and completes cleanly.
 expect allowed
 program clean
 grid 2

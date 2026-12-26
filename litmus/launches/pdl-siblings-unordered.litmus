@@ -1,0 +1,20 @@
+name Both dependents wait for their common prerequisite and then conflict
+records PTX S:28635-28647, S:7116-7119
+status PTX
+note Neither is a prerequisite of the other. The shared start condition and the waits cannot publish the sibling's store.
+expect bad [race]
+grid 3
+decl .global .u32 x;
+launch 0
+thread 0 0
+  fence.release.sys;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  griddepcontrol.wait;
+  st.global.u32 [x], 1;
+launch 0 early 0
+thread 2 0
+  griddepcontrol.wait;
+  ld.global.u32 %r1, [x];
+reads 2 0

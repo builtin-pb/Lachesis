@@ -1,0 +1,261 @@
+ptxas 13.3
+== lT_issued_both_self_inplace_addr
+  03a10 UTMALDG.3D [UR8], [UR6]                                          r1 waits 1
+  03d70 STG.E.64 desc[UR16][R18.64], R16                                 r1
+  03d80 STG.E.64 desc[UR16][R18.64+0x80], R16                            r1
+  03d90 STG.E.64 desc[UR16][R18.64+0x100], R16                           r1
+  03da0 STG.E.64 desc[UR16][R18.64+0x180], R16                           r1
+        ... 31 more loads and stores of the maps
+  04400 MEMBAR.ALL.CTA                                                   r5
+  04410 MEMBAR.ALL.GPU                                                   waits 5
+  04420 ERRBAR
+  04430 CGAERRBAR
+  04560 DEPBAR {5,4,3,2,1,0}
+  04570 CCTL.E.C.LDCU.IV.DEEP [UR6]                                      w1
+  04580 UTMACCTL.IV [UR6]                                                r1 waits 1
+== lT_done_both_self_inplace_addr
+  03b20 UTMALDG.3D [UR8], [UR4]                                          r1
+  03c30 SYNCS.PHASECHK.TRANS64.TRYWAIT P3, [R0+URZ+0x22200], R13         w1
+  03f90 STG.E.64 desc[UR16][R18.64], R16                                 r1
+  03fa0 STG.E.64 desc[UR16][R18.64+0x80], R16                            r1
+  03fb0 STG.E.64 desc[UR16][R18.64+0x100], R16                           r1
+  03fc0 STG.E.64 desc[UR16][R18.64+0x180], R16                           r1
+        ... 31 more loads and stores of the maps
+  045d0 MEMBAR.ALL.CTA                                                   r5
+  045e0 MEMBAR.ALL.GPU                                                   waits 5
+  045f0 ERRBAR
+  04600 CGAERRBAR
+  04730 DEPBAR {5,4,3,2,1,0}
+  04740 CCTL.E.C.LDCU.IV.DEEP [UR4]                                      w1
+  04750 UTMACCTL.IV [UR4]                                                r1 waits 1
+== lT_read_both_self_inplace_addr
+  03a10 UTMALDG.3D [UR8], [UR6]                                          r1 waits 1
+  03ab0 UTMACMDFLUSH                                                     r0
+  03ae0 DEPBAR.LE SB0, 0x0
+  03d90 STG.E.64 desc[UR16][R18.64], R16                                 r1
+  03da0 STG.E.64 desc[UR16][R18.64+0x80], R16                            r1
+  03db0 STG.E.64 desc[UR16][R18.64+0x100], R16                           r1
+  03dc0 STG.E.64 desc[UR16][R18.64+0x180], R16                           r1
+        ... 31 more loads and stores of the maps
+  04420 MEMBAR.ALL.CTA                                                   r5
+  04430 MEMBAR.ALL.GPU                                                   waits 5
+  04440 ERRBAR
+  04450 CGAERRBAR
+  04580 DEPBAR {5,4,3,2,1,0}
+  04590 CCTL.E.C.LDCU.IV.DEEP [UR6]                                      w1
+  045a0 UTMACCTL.IV [UR6]                                                r1 waits 1
+== lT_group_both_self_inplace_addr
+  03a10 UTMALDG.3D [UR8], [UR6]                                          r1 waits 1
+  03ab0 UTMACMDFLUSH                                                     r0
+  03ae0 DEPBAR.LE SB0, 0x0
+  03af0 CCTL.IVALL
+  03da0 STG.E.64 desc[UR16][R18.64], R16                                 r1
+  03db0 STG.E.64 desc[UR16][R18.64+0x80], R16                            r1
+  03dc0 STG.E.64 desc[UR16][R18.64+0x100], R16                           r1
+  03dd0 STG.E.64 desc[UR16][R18.64+0x180], R16                           r1
+        ... 31 more loads and stores of the maps
+  04430 MEMBAR.ALL.CTA                                                   r5
+  04440 MEMBAR.ALL.GPU                                                   waits 5
+  04450 ERRBAR
+  04460 CGAERRBAR
+  04590 DEPBAR {5,4,3,2,1,0}
+  045a0 CCTL.E.C.LDCU.IV.DEEP [UR6]                                      w1
+  045b0 UTMACCTL.IV [UR6]                                                r1 waits 1
+== sT_read_both_self_inplace_addr
+  05570 UTMASTG.3D [UR16], [UR4]                                         r1
+  05610 UTMACMDFLUSH                                                     r0
+  05640 DEPBAR.LE SB0, 0x0
+  05900 STG.E.64 desc[UR14][R10.64], R8                                  r1
+  05910 STG.E.64 desc[UR14][R10.64+0x80], R8                             r2
+  05920 STG.E.64 desc[UR14][R10.64+0x100], R8                            r3
+  05930 STG.E.64 desc[UR14][R10.64+0x180], R8                            r4
+        ... 31 more loads and stores of the maps
+  05f40 MEMBAR.ALL.CTA                                                   r5
+  05f50 MEMBAR.ALL.GPU                                                   waits 5
+  05f60 ERRBAR
+  05f70 CGAERRBAR
+  06090 DEPBAR {5,4,3,2,1,0}
+  060a0 CCTL.E.C.LDCU.IV.DEEP [UR4]                                      w1
+  060b0 UTMACCTL.IV [UR4]                                                r1 waits 1
+== sT_done_both_self_inplace_addr
+  05570 UTMASTG.3D [UR16], [UR4]                                         r1
+  05610 UTMACMDFLUSH                                                     r0
+  05640 DEPBAR.LE SB0, 0x0
+  05650 CCTL.IVALL
+  05910 STG.E.64 desc[UR14][R10.64], R8                                  r1
+  05920 STG.E.64 desc[UR14][R10.64+0x80], R8                             r2
+  05930 STG.E.64 desc[UR14][R10.64+0x100], R8                            r3
+  05940 STG.E.64 desc[UR14][R10.64+0x180], R8                            r4
+        ... 31 more loads and stores of the maps
+  05f50 MEMBAR.ALL.CTA                                                   r5
+  05f60 MEMBAR.ALL.GPU                                                   waits 5
+  05f70 ERRBAR
+  05f80 CGAERRBAR
+  060a0 DEPBAR {5,4,3,2,1,0}
+  060b0 CCTL.E.C.LDCU.IV.DEEP [UR4]                                      w1
+  060c0 UTMACCTL.IV [UR4]                                                r1 waits 1
+== lT_read_both_warp_inplace_all
+  03a70 UTMALDG.3D [UR8], [UR6]                                          r1
+  03b10 UTMACMDFLUSH                                                     r0
+  03b40 DEPBAR.LE SB0, 0x0
+  03c20 WARPSYNC.ALL
+  03c30 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+  03c40 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+  03d60 DEPBAR {5,4,3,2,1,0}
+  03d70 CCTL.E.C.LDCU.IV.DEEP [UR6]                                      w1
+  03d80 UTMACCTL.IV [UR6]                                                r1 waits 1
+ptxas 12.9
+== lT_issued_both_self_inplace_addr
+  03a40 UTMALDG.3D [UR8], [UR6]                                          r0
+  03ef0 STG.E.64 desc[UR14][R8.64], R6                                   r2
+  03f30 STG.E.64 desc[UR14][R8.64+0x80], R6                              r2
+  03f50 STG.E.64 desc[UR14][R8.64+0x100], R6                             r2
+  03f70 STG.E.64 desc[UR14][R8.64+0x180], R6                             r2
+        ... 27 more loads and stores of the maps
+  04440 MEMBAR.ALL.CTA
+  04450 MEMBAR.ALL.GPU
+  04460 ERRBAR
+  04470 CGAERRBAR
+  045a0 DEPBAR {5,4,3,2,1,0}
+  045b0 CCTL.E.C.LDCU.IV.DEEP [UR6]                                      w4
+  045c0 UTMACCTL.IV [UR6]                                                r4 waits 4
+== lT_done_both_self_inplace_addr
+  03ab0 UTMALDG.3D [UR8], [UR4]                                          r0
+  03bb0 SYNCS.PHASECHK.TRANS64.TRYWAIT P2, [R18+URZ+0x22200], R19        w0
+  04030 STG.E.64 desc[UR14][R12.64], R6                                  r2
+  04060 STG.E.64 desc[UR14][R12.64+0x80], R6                             r2
+  04090 STG.E.64 desc[UR14][R12.64+0x100], R6                            r2
+  040a0 STG.E.64 desc[UR14][R12.64+0x180], R6                            r2
+        ... 27 more loads and stores of the maps
+  04540 MEMBAR.ALL.CTA
+  04550 MEMBAR.ALL.GPU
+  04560 ERRBAR
+  04570 CGAERRBAR
+  04710 DEPBAR {5,4,3,2,1,0}
+  04720 CCTL.E.C.LDCU.IV.DEEP [UR4]                                      w0
+  04730 UTMACCTL.IV [UR4]                                                r0 waits 0
+== lT_read_both_self_inplace_addr
+  03a40 UTMALDG.3D [UR8], [UR6]                                          r1
+  03ae0 UTMACMDFLUSH                                                     r0
+  03b10 DEPBAR.LE SB0, 0x0
+  03f10 STG.E.64 desc[UR14][R8.64], R6                                   r3
+  03f50 STG.E.64 desc[UR14][R8.64+0x80], R6                              r3
+  03f70 STG.E.64 desc[UR14][R8.64+0x100], R6                             r3
+  03f90 STG.E.64 desc[UR14][R8.64+0x180], R6                             r3
+        ... 27 more loads and stores of the maps
+  04460 MEMBAR.ALL.CTA
+  04470 MEMBAR.ALL.GPU
+  04480 ERRBAR
+  04490 CGAERRBAR
+  045c0 DEPBAR {5,4,3,2,1,0}
+  045d0 CCTL.E.C.LDCU.IV.DEEP [UR6]                                      w1
+  045e0 UTMACCTL.IV [UR6]                                                r1 waits 1
+== lT_group_both_self_inplace_addr
+  03a40 UTMALDG.3D [UR8], [UR6]                                          r1
+  03ae0 UTMACMDFLUSH                                                     r0
+  03b10 DEPBAR.LE SB0, 0x0
+  03b20 CCTL.IVALL
+  03f20 STG.E.64 desc[UR14][R8.64], R6                                   r3
+  03f60 STG.E.64 desc[UR14][R8.64+0x80], R6                              r3
+  03f80 STG.E.64 desc[UR14][R8.64+0x100], R6                             r3
+  03fa0 STG.E.64 desc[UR14][R8.64+0x180], R6                             r3
+        ... 27 more loads and stores of the maps
+  04470 MEMBAR.ALL.CTA
+  04480 MEMBAR.ALL.GPU
+  04490 ERRBAR
+  044a0 CGAERRBAR
+  045d0 DEPBAR {5,4,3,2,1,0}
+  045e0 CCTL.E.C.LDCU.IV.DEEP [UR6]                                      w1
+  045f0 UTMACCTL.IV [UR6]                                                r1 waits 1
+== sT_read_both_self_inplace_addr
+  05140 UTMASTG.3D [UR8], [UR4]                                          r1
+  051e0 UTMACMDFLUSH                                                     r0
+  05210 DEPBAR.LE SB0, 0x0
+  055c0 STG.E.64 desc[UR14][R6.64], R2                                   r1
+  055f0 STG.E.64 desc[UR14][R6.64+0x80], R2                              r1
+  05620 STG.E.64 desc[UR14][R6.64+0x100], R2                             r1
+  05630 STG.E.64 desc[UR14][R6.64+0x180], R2                             r1
+        ... 27 more loads and stores of the maps
+  05ad0 MEMBAR.ALL.CTA
+  05ae0 MEMBAR.ALL.GPU
+  05af0 ERRBAR
+  05b00 CGAERRBAR
+  05ca0 DEPBAR {5,4,3,2,1,0}
+  05cb0 CCTL.E.C.LDCU.IV.DEEP [UR4]                                      w1
+  05cc0 UTMACCTL.IV [UR4]                                                r1 waits 1
+== sT_done_both_self_inplace_addr
+  05140 UTMASTG.3D [UR8], [UR4]                                          r1
+  051e0 UTMACMDFLUSH                                                     r0
+  05210 DEPBAR.LE SB0, 0x0
+  05220 CCTL.IVALL
+  055d0 STG.E.64 desc[UR14][R6.64], R2                                   r1
+  05600 STG.E.64 desc[UR14][R6.64+0x80], R2                              r1
+  05630 STG.E.64 desc[UR14][R6.64+0x100], R2                             r1
+  05640 STG.E.64 desc[UR14][R6.64+0x180], R2                             r1
+        ... 27 more loads and stores of the maps
+  05ae0 MEMBAR.ALL.CTA
+  05af0 MEMBAR.ALL.GPU
+  05b00 ERRBAR
+  05b10 CGAERRBAR
+  05cb0 DEPBAR {5,4,3,2,1,0}
+  05cc0 CCTL.E.C.LDCU.IV.DEEP [UR4]                                      w1
+  05cd0 UTMACCTL.IV [UR4]                                                r1 waits 1
+== lT_read_both_warp_inplace_all
+  04960 UTMALDG.3D [UR8], [UR6]                                          r1
+  049f0 UTMACMDFLUSH                                                     r0
+  04a20 DEPBAR.LE SB0, 0x0
+  04af0 WARPSYNC.ALL
+  04b10 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+  04b20 BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+  04c70 DEPBAR {5,4,3,2,1,0}
+  04c80 CCTL.E.C.LDCU.IV.DEEP [UR6]                                      w1
+  04c90 UTMACCTL.IV [UR6]                                                r3 waits 1
+FlashAttention-4's split kernel (vllm-fa4-mla-ctx-split-fwd.ptx, .version set to 9.3), ptxas 13.3, sm_100a, from its wait_group.read to its acquire
+  09bb0 UTMACMDFLUSH                                                     r0
+  09bc0 DEPBAR.LE SB0, 0x0
+  09c50 LDG.E R0, desc[UR6][R26.64+0x1c]                                 w2
+  09cb0 STG.E desc[UR6][R26.64+0x1c], R0                                 r2
+  09cc0 LDG.E R3, desc[UR6][R26.64+0x1c]                                 w3
+  09d00 STG.E desc[UR6][R26.64+0x1c], R0                                 r2
+  09d10 LDG.E R0, desc[UR6][R26.64+0x1c]                                 w2 waits 2
+  09d30 STG.E desc[UR6][R26.64+0x1c], R0                                 r2
+  09d40 LDG.E R0, desc[UR6][R26.64+0x1c]                                 w2 waits 2
+  09d80 STG.E.64 desc[UR6][R26.64], R28                                  waits 4
+  09da0 STG.E desc[UR6][R26.64+0x14], R4
+  09db0 STG.E desc[UR6][R26.64+0x18], R4                                 r1
+  09dc0 STG.E desc[UR6][R26.64+0x24], R3                                 r3
+  09dd0 STG.E desc[UR6][R26.64+0x20], R6                                 r3
+  09de0 STG.E desc[UR6][R26.64+0xc], R24                                 r3
+  09df0 STG.E desc[UR6][R26.64+0x10], R25                                r3
+  09e00 STG.E desc[UR6][R26.64+0x2c], RZ                                 r3
+  09e10 STG.E desc[UR6][R26.64+0x30], RZ                                 r3
+  09e30 STG.E desc[UR6][R26.64+0x28], R4                                 r3
+  09e50 STG.E desc[UR6][R26.64+0x1c], R0                                 r3
+  09eb0 MEMBAR.ALL.CTA                                                   r2
+  09ec0 MEMBAR.ALL.GPU                                                   waits 2
+  09ed0 ERRBAR
+  09ee0 CGAERRBAR
+  09f40 IABS R8, R11.reuse
+  09f60 I2F.RP R6, R8                                                    w1
+  09f70 IABS R14, R11
+  09fd0 MUFU.RCP R6, R6                                                  w1 waits 1
+  0a030 F2I.FTZ.U32.TRUNC.NTZ R7, R6                                     w1
+  0a040 IABS R3, R4
+  0a200 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R6+URZ+0x40], R0             w1
+  0a350 @P1 SYNCS.ARRIVE.TRANS64 RZ, [R6+URZ+0x20], R0                   r2
+  0a3c0 @UP0 UTMALDG.3D [UR16], [UR22], desc[URZ]                        r1
+  0a480 @UP0 UTMALDG.3D [UR8], [UR16], desc[URZ]                         r1
+  0a580 @UP0 UTMALDG.3D [UR8], [UR16], desc[URZ]                         r1
+  0a590 SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR25+0x10], R6               w2
+  0a660 @P1 SYNCS.ARRIVE.TRANS64 RZ, [UR25], R0                          r2
+  0a730 @UP0 UTMALDG.3D [UR16], [UR22], desc[URZ]                        r1
+  0a7d0 @UP0 UTMALDG.3D [UR8], [UR16], desc[URZ]                         r1
+  0a8d0 @UP0 UTMALDG.3D [UR8], [UR16], desc[URZ]                         r1
+  0a8e0 SYNCS.PHASECHK.TRANS64.TRYWAIT P1, [UR25+0x18], R6               w2
+  0aa10 @P1 SYNCS.ARRIVE.TRANS64 RZ, [UR25+0x8], R0                      r2
+  0aab0 @UP0 UTMALDG.3D [UR8], [UR26], desc[URZ]                         r1
+  0ab40 @UP0 UTMALDG.3D [UR16], [UR22], desc[URZ]                        r3
+  0ac40 @UP0 UTMALDG.3D [UR8], [UR16], desc[URZ]                         r1
+  0ac60 DEPBAR {5,4,3,2,1,0}
+  0ac70 CCTL.E.C.LDCU.IV.DEEP [UR14]                                     w2
+  0ac80 UTMACCTL.IV [UR14]                                               r2 waits 2

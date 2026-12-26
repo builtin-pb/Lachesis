@@ -117,7 +117,7 @@ theorem ownAt_prefix {pre rs : Th → List (StepOut L)} (hpre : ∀ t, pre t <+:
   · simpa only [ownAt, ← htl, List.getElem?_append_left hi] using h
 
 variable {Cta Clu R : Type} [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [Inhabited Cta] [Inhabited Clu]
-  [Inhabited L] {P : Prog Th Cta Clu L R} {runs : Th → List (StepOut L)} {E : Type} {G : Exec (ids Th Cta Clu L) E}
+  [Inhabited L] {host : HostProgram Clu L} {P : Prog Th Cta Clu L R host} {runs : Th → List (StepOut L)} {E : Type} {G : Exec (ids Th Cta Clu L host) E}
   {name : E → Name Th L}
 
 /-- **What an event is**: in an execution of runs whose records start no unit, an initial value, or an event the runs
@@ -270,7 +270,7 @@ theorem no_unit_of {runs : Th → List (StepOut L)} (h : ∀ t, ∀ r ∈ runs t
 /-! ## An execution of the runs as far as its events go -/
 
 /-- Renaming twice is renaming once. -/
-theorem Event.mapE_mapE {I : Ids} [I.One] {E E' E'' : Type} (g : E → E') (f : E' → E'') (x : Event I E) :
+theorem Event.mapE_mapE {I : Ids} {E E' E'' : Type} (g : E → E') (f : E' → E'') (x : Event I E) :
     (x.mapE g).mapE f = x.mapE (f ∘ g) := by
   cases x with
   | init => rfl
@@ -282,7 +282,7 @@ of the events a later event of their thread waits for by acquiring (a blocking a
 `Exec.Enables`'s first arm). An execution of the runs is one (`Prog.Executes.upTo`), and so is a hang's execution of the
 events done (`Exec.HangAt`'s `RestrictsTo`, `Prog.Executes.performs`), so what a kernel proves of every such execution holds
 in its hangs. -/
-def Prog.ExecutesUpTo (P : Prog Th Cta Clu L R) (runs : Th → List (StepOut L)) {E : Type} (G : Exec (ids Th Cta Clu L) E) :
+def Prog.ExecutesUpTo {host : HostProgram Clu L} (P : Prog Th Cta Clu L R host) (runs : Th → List (StepOut L)) {E : Type} (G : Exec (ids Th Cta Clu L host) E) :
     Prop :=
   ∃ name : E → Name Th L, Function.Injective name ∧
     (∀ e t i k j, name e = .own t i k j → ∀ i' k' j' fp a, (i' < i ∨ (i' = i ∧ k' < k)) →
@@ -298,7 +298,7 @@ theorem Prog.Executes.upTo (hx : P.Executes runs G) : P.ExecutesUpTo runs G := b
 /-- **A hang's events done are executed as far as they go**: where `X` executes the runs and `H` performs the events
 `D`, each thread's up to where it waits (`Exec.HangAt`), `H` executes the runs as far as its events go. -/
 theorem Prog.Executes.performs (hx : P.Executes runs G) {D : E → Prop}
-    (hD : ∀ a e, D e → G.po a e → D a) {H : Exec (ids Th Cta Clu L) {e // D e}} (hp : G.RestrictsTo D H) :
+    (hD : ∀ a e, D e → G.po a e → D a) {H : Exec (ids Th Cta Clu L host) {e // D e}} (hp : G.RestrictsTo D H) :
     P.ExecutesUpTo runs H := by
   obtain ⟨name, hinj, hcov, hn, hro, hcta, hclu, hsp, hhome, hans⟩ := hx
   obtain ⟨hev, hro', hcta', hclu', hsp', hhome', hans'⟩ := hp

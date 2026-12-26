@@ -49,7 +49,7 @@ theorem KLaunch.Holds.init {ℓ : KLaunch} {d : KDecoded} (ha : ℓ.Admits d) {q
   obtain ⟨a', ha'⟩ := List.mem_iff_getElem?.1 hA'
   obtain rfl : a' = a := by
     by_contra hne
-    rcases ha.2.2.2.2.2.1 a' a A' A ha' hA hne with h | h <;> omega
+    rcases ha.apart a' a A' A ha' hA hne with h | h <;> omega
   rw [ha'] at hA; cases hA
   have h := hs j hj
   rw [show q - A.base + j = q + j - A.base by omega] at h
@@ -123,7 +123,7 @@ theorem Env.elems_alloc {ps : List Var} (ha : ℓ.Admits d) (hv : d.V.vars.filte
   obtain ⟨A, hA, h1, h2⟩ := hb
   obtain ⟨a, haA⟩ := List.mem_iff_getElem?.1 hA
   have hdis : ∀ k' A', ℓ.allocs[k']? = some A' → k' ≠ a → A'.base + A'.size ≤ A.base ∨ A.base + A.size ≤ A'.base :=
-    fun k' A' h' hne => ha.2.2.2.2.2.1 k' a A' A h' haA hne
+    fun k' A' h' hne => ha.apart k' a A' A h' haA hne
   have hn : ∀ al x, (d.vars ℓ.dyn).locateIn (ℓ.clusters) c t (.sp .global) al x = none := fun al x => by
     simp only [Vars.locateIn, d.vars_locate _ (sp := .global) (by decide),
       KDecoded.locate_none hv hps (sp := .global) (by decide) (by decide)]
@@ -193,31 +193,25 @@ theorem isolated_param_loads {ps : List Var} (hv : d.V.vars.filter (·.space != 
     (hst : ∀ g sp k a xs, (g, Instr.st .weak sp k a xs) ∈ d.body → sp = .sp .global)
     (t : Fin ℓ.nctas × Fin ℓ.nthreads) {s u : TState Reg} {r : StepOut Loc} (h : Valid ((ℓ.prog d).env t) s r u) :
     Prog.Isolated (fun _ l => ∃ a b, l = .heap a b) t r := by
-  refine ⟨(valid_calm hcalm h).1, fun e he => ?_⟩
-  obtain ⟨st, hs, hx⟩ := List.mem_flatten.1 he
-  rcases h.calm_cases hcalm with rfl | ⟨g, i, c, hgi, hstep, hi⟩
-  · simp at hs
-  rcases hi with ⟨sp, k, ds, a, rfl⟩ | ⟨k, ds, a, rfl⟩ | ⟨sp, k, a, xs, rfl⟩ | rfl
+  refine ⟨(valid_calm hcalm h).1, fun e mem => ?_⟩
+  obtain ⟨st, hs, hx⟩ := List.mem_flatten.1 mem
+  rcases h.calm_cases hcalm with rfl | ⟨_, _, _, _, _, ls, cs, hgi, he, rfl⟩ | ⟨_, _, _, _, ls, cs, hgi, -, rfl⟩ |
+    ⟨_, _, _, _, _, _, ls, ns, hgi, he, rfl⟩ | rfl
+  · cases hs
   on_goal 2 => exact absurd hgi (hnc _ _ _ _)
-  all_goals
-    simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.some.injEq, Prod.mk.injEq] at hstep
-    casesm* (∃ _, _), (_ ∧ _)
-    subst_vars
-    simp only [List.mem_singleton] at hs
-    subst hs
+  all_goals obtain rfl := List.mem_singleton.1 hs
   · obtain rfl := hld _ _ _ _ _ hgi
     obtain ⟨⟨fp, v, n⟩, hlv, rfl⟩ := List.mem_map.1 hx
     refine ⟨fun w => by simp [Op.writes] at w, fun _ l hl _ hu => ?_⟩
-    obtain ⟨_, _, _, _, hm⟩ := Env.elems_loc ‹_› (List.of_mem_zip hlv).1 hl
+    obtain ⟨_, _, _, _, hm⟩ := Env.elems_loc he (List.of_mem_zip hlv).1 hl
     obtain ⟨_, _, _, rfl⟩ := KLaunch.param_locate ℓ rfl hm
     obtain ⟨_, _, hh⟩ := hu
     cases hh
   · obtain rfl := hst _ _ _ _ _ hgi
     obtain ⟨⟨fp, n⟩, hln, rfl⟩ := List.mem_map.1 hx
     refine ⟨fun _ l hl => ?_, fun w => by simp [Op.reads] at w⟩
-    obtain ⟨_, _, _, _, hm⟩ := Env.elems_loc ‹_› (List.of_mem_zip hln).1 hl
-    obtain ⟨_, _, -, -, -, rfl⟩ := allocLoc_byte (KDecoded.global_alloc rfl hps hm)
+    obtain ⟨_, _, _, _, hm⟩ := Env.elems_loc he (List.of_mem_zip hln).1 hl
+    obtain ⟨_, _, -, -, -, rfl⟩ := allocLoc_byte (KDecoded.global_alloc hv hps hm)
     exact ⟨_, _, rfl⟩
   · obtain rfl := List.mem_singleton.1 hx
     exact trivial

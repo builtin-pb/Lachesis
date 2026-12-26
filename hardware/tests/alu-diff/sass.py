@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIHWALU1's SASS audit (README.md): did each form's instruction reach the machine?
+"""ours's SASS audit (README.md): did each form's instruction reach the machine?
 
     sass.py GEN TAGDIR
 

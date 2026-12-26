@@ -7,13 +7,13 @@ import Model.Approx
 
 This module defines one thread's step at one instruction.
 
-`step env s g i c` executes the line `(g, i)` at the thread's pc in state `s`, on choice `c`, and gives the record it
-emits and the state it leaves, or none. `Instr.step` has one arm per instruction (`Syntax.lean`'s `Instr`). A record
-(`StepOut`) holds the thread's own events, stage by stage, and the work of each unit its issues start. Each read carries
-the value it read, so a record is all the thread exchanges with the rest of the execution. A choice (`Choice`) is what
-the step takes from outside the thread, such as the value each read returns; its type depends on the instruction's
-constructor alone. `Valid env s r s'`, the relation everything else is stated over, holds when some choice gives
-`(r, s')`. It holds for no thread that has exited, since no instruction is at its pc.
+`step env s told pick g i` executes the line `(g, i)` at the thread's pc in state `s`, on what it is told (`Told`) and
+what it picks (`Pick`), and gives the record it emits and the state it leaves, or none. `Instr.step` has one arm per
+instruction (`Syntax.lean`'s `Instr`). A record (`StepOut`) holds the thread's own events, stage by stage, and the
+work of each unit its issues start. Each read carries the value it read, so a record is all the thread exchanges with
+the rest of the execution. `Valid env s r s'` holds when something told and picked gives `(r, s')`, and `Next env s r
+s'`, over which what a thread issues is stated (`Prog.Issued`), also when the line fails (`Fails`). Neither holds of a
+thread that has exited, since no instruction is at its pc.
 
 Warp-synchronous instructions are rendezvous: each lane meets the other lanes of its warp at an instance, arrives at
 the instance's word, and waits until the word counts every participant the launch gives (`syncEvs`, `meetStep`).
@@ -29,7 +29,7 @@ set_option linter.unusedSectionVars false
 def mbCount (n : Nat) : Option MbCount := if h : 0 < n ∧ n < 2 ^ 20 then some ⟨n, h⟩ else none
 
 /-- The state that an `mbarrier.arrive` returns on reading `v`. Bit 63 is the parity of the phase it captured, the phase
-before its arrive-on (S:29480–29484); the other bits are `n`, the step's choice.
+before its arrive-on (S:29480–29484); the other bits are `n`, the step's pick.
 
 A wait on a state tests the phase of that parity (`Phase.odd`), as a parity wait does (D-FP, at `Cond.eval`). PTX leaves
 the contents to the implementation (S:29482–29483). Tests: `litmus/mbarrier/token-high-word-one-pending`. -/
@@ -38,14 +38,11 @@ def Phase.state (v : Val) (n : Nat) : Nat := n % 2 ^ 63 + 2 ^ 63 * (v.phase % 2)
 /-! ## Values a step takes -/
 
 /-- The register value that a read of `k` bytes gives: the low `k` bytes of the number read (a read of leftover contents
-returns a number, `Exec.Returns`). Any value for an object's state, whose load is undefined (`Exec.Invalid`), or for
-the checker's `.leftover` (some number, `Check.onLeftover`). -/
-def Loaded (k : Nat) : Val → Nat → Prop
-  | .num n, v => v = n % 2 ^ (8 * k)
-  | _, _ => True
-
-instance (k : Nat) (v : Val) (n : Nat) : Decidable (Loaded k v n) := by
-  cases v <;> simp only [Loaded] <;> infer_instance
+returns a number, `Exec.Returns`). It is `n`, the line's pick, for an object's state, whose load is undefined
+(`Exec.Invalid`), and for the checker's `.leftover` (some number, `Check.onLeftover`). -/
+def Val.loaded (k : Nat) : Val → Nat → Nat
+  | .num m, _ => m % 2 ^ (8 * k)
+  | _, n => n
 
 /-! ## `tcgen05.mma`'s operands
 
@@ -163,8 +160,7 @@ An instruction descriptor that is sparse (bit 2), negates A or B (bits 13, 14), 
 S:40124–40144, S:40191–40225, S:40252–40318, S:40425–40496). `Numerics.dot` has no negation, and the records measure no
 K = 64 path. `.sp` and `.ws` are refused by name (`Front.tc`). No production kernel studied sets these bits in `idesc`
 but FlashInfer's NVFP4 GEMM, which sets bits 13 and 14 from two flags of its first parameter
-(`fi-mm-fp4-cutedsl.ptx:48–53`, `:679–681`); a launch with them clear has steps, and its proof's contract asks both clear
-(`Proofs/Snapshot/Fp4Gemm/Contract.lean`). -/
+(`fi-mm-fp4-cutedsl.ptx:48–53`, `:689–691`); a launch with them clear has steps. -/
 def IDesc.of (x : Nat) : Option IDesc := do
   guard (bits x 2 1 == 0 && bits x 6 1 == 0 && bits x 13 2 == 0 && bits x 23 1 == 0 && bits x 29 3 == 0)
   pure ⟨bits x 4 2, bits x 7 3, bits x 10 3, bits x 15 1 == 1, bits x 16 1 == 1, 8 * bits x 17 6, 16 * bits x 24 5,
@@ -347,6 +343,9 @@ structure Side (L : Type) where
 /-- The thread's own CTA. -/
 abbrev Side.own : Side L := ⟨fun a => some (.sp .shared, a), some⟩
 
+/-- The CTA's place among those its operations span (`Env.sides`): 1 for a pair's odd CTA (S:40984–40990), else 0. -/
+def Env.side (env : Env R L) : Nat := if env.pair.isSome then (env.rank env.window).getD 0 % 2 else 0
+
 /-- **The CTAs the kernel's `tcgen05` operations span** (its one `.cta_group`, S:41557), in order: the thread's own CTA
 alone, or its pair, the even CTA first (S:40984–40990, `Env.pair`), whichever CTA issues. On the B300 an odd issuer's
 MMA placed every cell as an even issuer's did (T1544's mode 6). None where the thread has no rank. -/
@@ -355,7 +354,7 @@ def Env.sides (env : Env R L) : Option (List (Side L)) :=
   | none => some [.own]
   | some p => do
     let r ← env.rank env.window
-    pure ([0, 1].map fun h => ⟨fun a => (env.mapa a (route true r h)).map (.cluster, ·), if h == r % 2 then some else p.peer⟩)
+    pure ([0, 1].map fun h => ⟨fun a => (env.mapa a (route true r h)).map (.cluster, ·), if h == env.side then some else p.peer⟩)
 
 /-- The cells of D that the unit of the `h`-th of the `k` CTAs an MMA spans writes, in the CTA whose cells `tm` names:
 one 32-bit Tensor Memory cell per element of `Mma.cells` (S:38627–38641), placed by `Mma.dAt`. None where one is no
@@ -457,38 +456,23 @@ def CpShape.lane : CpShape → Nat → Nat → Nat
 by row. The copy reads and writes them in this order. -/
 def CpShape.words (sh : CpShape) : List (Nat × Nat) := (List.range sh.rows).flatMap fun r => (List.range sh.cols).map (r, ·)
 
-/-- What a rendezvous step takes: the instance it meets, and what its arrival at the instance's word and its wait there
-read. -/
-abbrev Meet := Offers × Val × Val
+/-- The record of a line that fails: what it issued, then `Ev.fail`. -/
+def StepOut.fail {L : Type} (r : StepOut L) : StepOut L := { r with own := r.own ++ [[.fail]] }
 
-/-- The values a step of instruction `i` takes from outside the thread, by the instruction's constructor alone (no
-operand plays a part): the value each read returns, a meeting's instance, the register values no read fixes (`Loaded`),
-and a number on which a loop repeats. -/
-@[reducible] def Choice {R : Type} : Instr R → Type
-  | .st .. | .unpack .. | .clcQuery .. | .bra _ | .brx .. | .fence _ | .mbInit .. | .mapa .. | .groupCommit _ | .asyncWait _
-    | .prefetchMap _ | .tmapAcquire _ | .policy _ | .exit | .trap => Unit
-  | .test .. | .mbInval _ | .mbTx .. | .cpAsync .. | .stAsync .. => Val
-  | .red .. | .commit .. | .tcCp .. => List Val
-  | .ld .. | .ldNc .. => List (Val × Nat)
-  | .atom .. | .arrive .. | .tmapReplace .. => Val × Nat
-  | .mma .. => List (List Val × List Nat)
-  | .waitLoop .. | .cpArrive .. | .redAsync .. => Val × Val
-  | .cpBulk .. => Option Val × List (Val × Val)
-  | .tryCancel .. => Nat × List Val
-  | .cpReduce .. => Val × List Val
-  | .spin .. | .casSpin .. => Val × Val × Nat × Nat
-  | .bar .. => Meet × Val × Val
-  | .cpFenceProxy .. => Meet × Val × Nat
-  | .cluArrive _ | .cluWait | .setmaxnreg => Meet × Val
-  | .dealloc .. => Meet × Val × Val × Val × Bool
-  | .relinquish => Meet × Val × Val × Bool
-  | .barWarp _ | .shfl .. | .vote .. | .redux .. | .tcSt .. | .tcWait _ | .stmatrix .. => Meet
-  | .elect .. => Meet × Nat
-  | .activemask _ | .alu .. | .createPolicy .. => Nat
-  | .approx g ftz _ _ => Float.ApproxChoice g ftz
-  | .alloc .. => Meet × Val × Nat × Val × Val × Val × Val × Bool
-  | .tcLd .. | .ldmatrix .. => Meet × List (Val × Nat)
-  | .mmaSync .. => Meet × List Nat
+/-- **What a line is told**: the value each of its own reads and each read of its units returns (each read has its own
+number, but a map's, which every unit of a copy reads as one value), and its warp's instance. A line cannot refuse what it is told: where it can do nothing with it, it
+fails (`Fails`). Whether a read may return the value is the memory model's to say (`Exec.Admitted`). -/
+structure Told where
+  own : Nat → Val
+  unit : Nat → Nat → Val
+  ins : Offers
+
+/-- **What a line picks**: the numbers the text leaves open, and an approximate result with PTX's bound proved of it. A
+pick may be impossible, and the line has then no step on it. A spin's first pick is no open
+number but a witness: a value on which its loop goes round again (`Cond.loop`). -/
+structure Pick where
+  num : Nat → Nat
+  approx : (g : Float.Fn) → (ftz : Bool) → (xs : List Nat) → Option { n // Float.Holds g ftz xs n }
 
 variable {R L : Type} [DecidableEq R]
 
@@ -503,20 +487,20 @@ instance (env : Env R L) (m : Tmap) : Decidable (env.Reads m) := by unfold Env.R
 state. An atomic update's operands are cut to the instruction type's `k` bytes: a constant is converted at its use
 (S:2410–2412), and a wider register is ill-formed there (ptxas 13.3 reports "Arguments mismatch"). -/
 
-/-- A lane's meeting at its warp's instance of its next meeting (`Env.meet`), offering its line and `x` and reading
-instance `i`. -/
-def meetEv (env : Env R L) (s : TState R) (x : Nat) (i : Offers) : Ev L :=
-  .meet (env.meet s.meets) { site := s.pc, arg := x } i
+/-- A lane's meeting at its warp's instance, under membermask `m`, of its next meeting (`Env.meet`), offering its line and
+`x` and reading instance `i`. -/
+def meetEv (env : Env R L) (s : TState R) (m x : Nat) (i : Offers) : Ev L :=
+  .meet (env.meet m s.meets) { site := s.pc, arg := x } i
 
-/-- **A rendezvous**, its first two stages. First the lane meets at its warp's instance of its `n`-th meeting
-(`Env.meet`; `n` is its count, `TState.meets`; all lanes at one line, `MeetOk`, D-WARP), exchanging offers, and
+/-- **A rendezvous**, its first two stages. First the lane meets at its warp's instance, under membermask `m`, of its `n`-th
+meeting (`Env.meet`; `n` is its count, `TState.meets`; all lanes at one line, `MeetOk`, D-WARP), exchanging offers, and
 arrives at the instance's word. Then it waits until the word counts every participant the launch gives (`Env.peers`:
 S:17324–17330, S:26852–26854, S:28382–28384, S:28691–28692, S:41560–41561; a barrier's lanes first wait for their
 warp, S:26702–26703, S:26913–26914). The arrival releases and the wait acquires (`ord`) for `bar.warp.sync`, which
-alone among these instructions orders memory (S:26861–26863). Otherwise both are weak: a warp collective orders no
-memory, and a barrier orders by its own steps (`barEvs`, and the cluster barrier's arrive and wait). The word's
-arrivals and wait are object accesses, so they are atomic with each other whatever their strength (`Exec.AtomicWith`),
-and the wait returns after the arrivals it counts (`Exec.Dep`).
+orders memory (S:26861–26863), and for `tensormap.cp_fenceproxy` (D-CFP). Otherwise both are weak: a warp collective
+orders no memory, and a barrier orders by its own steps (`barEvs`, and the cluster barrier's arrive and wait). The
+word's arrivals and wait are object accesses, so they are atomic with each other whatever their strength
+(`Exec.AtomicWith`), and the wait returns after the arrivals it counts (`Exec.Dep`).
 
 Departure from PTX (looser): D-BW. `bar.warp.sync`'s arrival and wait are a release and an acquire at CTA scope, so its
 order composes with what follows: a lane's later release carries the other lanes' earlier accesses to a thread outside
@@ -551,22 +535,42 @@ They hold a counted barrier that needs an exited warp (T054, T095, T1051) and, o
 0's exit in a kernel with `tcgen05` allocation code. One production kernel studied exits before a rendezvous in its
 original text: in CUTLASS example 77's backward sum-OdO kernel, rows past the query length branch to the final `ret`
 past three full-mask shuffles, which the model judges a possible hang; the copy studied joins the shuffles instead. -/
-def syncEvs (env : Env R L) (s : TState R) (x : Nat) (ord : Bool) (mt : Meet) : List (List (Ev L)) :=
-  let l := env.meet s.meets
-  [[meetEv env s x mt.1, .acc ⟨[l], .rmw (if ord then .strong (.relaxed, .release) .cta else .weak) .rendezvousArrive none mt.2.1⟩],
-   [.acc ⟨[l], .read (if ord then .strong .acquire .cta else .weak) (.wait (.reached env.peers)) mt.2.2⟩]]
+def syncEvs (env : Env R L) (s : TState R) (m x : Nat) (ord : Bool) (told : Told) : List (List (Ev L)) :=
+  let l := env.meet m s.meets
+  [[meetEv env s m x told.ins, .acc ⟨[l], .rmw (if ord then .strong (.relaxed, .release) .cta else .weak) .rendezvousArrive none (told.own 0)⟩],
+   [.acc ⟨[l], .read (if ord then .strong .acquire .cta else .weak) (.wait (.reached (env.peers m))) (told.own 1)⟩]]
 
-/-- A rendezvous step of instruction `i`, which has a step only where its membermask is the full one (`Instr.mask`;
-D-WARP at `MeetOk`). Where the meeting's checks hold (`MeetOk`, and `ok`, the instruction's own: `ArgOk`,
+/-- Whether PTX lets nothing after the instruction begin before it completes: a `trap`, which aborts execution
+(S:46393–46405), and a CTA barrier's `.sync` or `.red`, which "guarantees that no new memory access is requested by this
+thread before the barrier completes" (S:26714–26716). PTX says so of no other instruction that waits for other threads:
+`barrier.cluster.wait` guarantees that earlier accesses of the cluster are visible once it completes (S:26921–26924), and
+after a warp collective or `bar.warp.sync` the thread is "resuming execution" (S:17324–17326, S:26852–26854); neither
+holds back an access independent of what came before (S:7528–7533). -/
+def Instr.holds : Instr R → Bool
+  | .trap => true
+  | .bar _ _ f => f != .arrive
+  | _ => false
+
+/-- **The state past a line that fails**: the thread is at the next line, or, where the line holds what follows until it
+completes (`Instr.holds`), which it has not, at its end. Each register the line writes (`Instr.dsts`) holds some number,
+as a machine that runs the line leaves one there. -/
+def TState.past (env : Env R L) (s : TState R) (i : Instr R) (pick : Pick) : TState R :=
+  { s with
+    pc := if i.holds then env.code.length else s.pc + 1
+    regs := fun d => if d ∈ i.dsts then some (pick.num (i.dsts.idxOf d)) else s.regs d }
+
+/-- A rendezvous step of instruction `i`, which has a step only for a lane its membermask names (`Instr.mask`; S:17351,
+S:28419, S:28586, S:28686). Where the meeting's checks hold (`MeetOk`, and `ok`, the instruction's own: `ArgOk`,
 `Env.matrixOk`), it emits `syncEvs` and then the instruction's own stages `rest`, and leaves `s'` one meeting on; `s'`
-is none for a fault after the rendezvous (D-SH). Where the checks fail, it emits the meeting alone and faults. -/
-def meetStep (env : Env R L) (s : TState R) (i : Instr R) (x : Nat) (ord : Bool) (mt : Meet)
+is none for a failure after the rendezvous (D-SH). Where the checks fail, it fails after the meeting alone. A
+failure leaves the thread past the line (`TState.past`). -/
+def meetStep (env : Env R L) (s : TState R) (i : Instr R) (x : Nat) (ord : Bool) (told : Told) (pick : Pick)
     (rest : List (List (Ev L))) (s' : Option (TState R)) (ok : Bool := true) : Option (StepOut L × TState R) := do
-  let m ← i.mask
-  guard ((← s.val env m) % 2 ^ 32 = full)
-  pure (if MeetOk s mt.1 && ok then
-      (⟨syncEvs env s x ord mt ++ rest, []⟩, (s'.map fun s' => { s' with meets := s'.meets + 1 }.adv).getD { s with fault := true })
-    else (⟨[[meetEv env s x mt.1]], []⟩, { s with fault := true }))
+  let m := (← s.val env (← i.mask)) % 2 ^ 32
+  guard (m.testBit env.lane)
+  let r : StepOut L := if MeetOk s told.ins && ok then ⟨syncEvs env s m x ord told ++ rest, []⟩ else ⟨[[meetEv env s m x told.ins]], []⟩
+  let s' := if MeetOk s told.ins && ok then s' else none
+  pure (if s'.isSome then r else r.fail, { s'.elim (s.past env i pick) TState.adv with meets := s.meets + 1 })
 
 /-- `nCols` in allocation units (`unitCols`), where it is a power of 2 in [32, 512] ("If .exclusive is not specified,
 the operand nCols must be a power of 2, in the range [32, 512]", S:41472–41473); none otherwise. -/
@@ -574,15 +578,14 @@ def nUnits (n : Nat) : Option Nat := if n ∈ [32, 64, 128, 256, 512] then some 
 
 /-- A step of an allocator instruction (`tcgen05.alloc`, `dealloc` or `relinquish_alloc_permit`, all `.sync.aligned`,
 S:41560–41566). The lane meets at its warp's instance, offering `x` (`meetStep`). The meeting is checked by `MeetOk`
-(one line), by `ArgOk` (the lanes offer the instruction's operands, `Nat.pair nCols a` for an allocation's `dst` or a
-deallocation's `taddr`, and must agree: D-DT), and by the instruction's own operands (an allocation's destination,
-S:41515–41516). The warp performs
-the one operation: "one warp from the CTA must perform the allocation and de-allocation" (S:41549–41551). Its lowest
-launched lane (`Env.leads`) performs it on the CTA's allocator (`Env.alloc`) and on the cells, at the stages `rest`,
-while the other lanes only meet; where `rest` is none, the operation has no step. (`rest` is a function, so the other
-lanes build no span.) Then every lane takes the stages `after`. The launch fixes the performing lane without reading
-the instance. Open: that text, with S:38650–38652 and S:40997–40998, reads both as one warp doing both operations and
-as one warp for each; the model takes the second, so any warp of the CTA may free what another allocated.
+(one line) and by `ArgOk` (the lanes offer the instruction's operands, `Nat.pair nCols a` for an allocation's `dst` or a
+deallocation's `taddr`, and must agree: D-DT); an allocation's destination is checked before it (S:41515–41516). The
+warp performs the one operation: "one warp from the CTA must perform the allocation and de-allocation" (S:41549–41551).
+Its lowest launched lane (`Env.leads`) performs it on the CTA's allocator (`Env.alloc`) and on the cells, at the stages
+`rest`, while the other lanes only meet; where `rest` is none, the operation has no step. (`rest` is a function, so the
+other lanes build no span.) Then every lane takes the stages `after`. The launch fixes the performing lane without
+reading the instance. Open: that text, with S:38650–38652 and S:40997–40998, reads both as one warp doing both
+operations and as one warp for each; the model takes the second, so any warp of the CTA may free what another allocated.
 
 An allocation "blocks" until its columns are there (S:41445–41451), and the warp executes it once, each lane waiting
 "until all threads in the warp execute the same" instruction (S:41560–41561). So after its allocation the performing
@@ -591,31 +594,27 @@ answered by its own). No lane runs on past an allocation still waiting for room
 (`litmus/tcgen05/alloc-blocked-warp-mate-waits-hangs`). These accesses are weak, like the rendezvous's (D-TL).
 
 With `.cta_group::2` (`Env.pair`), two warps, one in each CTA of the pair, "collectively perform the operation"
-(S:40995–41007), "one warp from each of the peer CTAs" (S:41551–41553), which hold its ownership jointly
-(S:41547). The even CTA's lane takes the columns: a reading, since PTX names no lane that does; on hardware the leader
-goes first (T696, T710, T753). Its performing lane takes one base free in both CTAs' allocators (T765) and grants both
-CTAs' cells (`Side.tm`). It then hands the base to the odd CTA through the pair's hand-over byte in the even CTA's shared
-memory (`Pair.hand`): a reading too, since PTX names no channel; ptxas uses a hidden mbarrier there (T294), and a
-blocked call chose its base before returning (T872). The even CTA's lane waits until the byte is empty, puts `b + 1`
-(at most 16), writes `32·b` at its destination and, as a choice, waits until the byte is empty again. The odd CTA's
-performing lane waits until the byte is full, writes `32·b` at its own destination and empties the byte. Each lane
-writes the address after its wait for the hand-over, a reading: PTX says only that the instruction writes it
-(S:41445–41448), and ptxas stores it after the wait on the hidden mbarrier (T1448's SASS, `cta2-pair-d_hsh`, ptxas 12.9
-and 13.3). So no run of whole steps has the address without the hand-over, and a stall need not have it. The byte's
-accesses are relaxed at cluster scope. The odd CTA's lane performs the allocation too, so the grant is carried to the
-lane that picks the base up, ordered before its later instructions as its own allocator instruction would be
-(`Exec.Joins`); the hand-over orders nothing else, PTX giving no order there, though the B300 kept an earlier load
-before a later store beyond a matched delay (T1710; an earlier store, T1545, only within the allocation's latency).
+(S:40995–41007), "one warp from each of the peer CTAs" (S:41551–41553). Their allocators are one
+word (`Env.alloc`), so the pair's allocation is one operation. The even CTA's lane makes it: a
+reading, since PTX names no lane that does; on hardware the leader goes first (T696, T710, T753). It
+takes one base free in both CTAs (T765) and grants both CTAs' cells (`Side.tm`). It then hands the base to
+the odd CTA through the pair's hand-over byte in the even CTA's shared memory (`Pair.hand`): a reading too, since PTX
+names no channel; ptxas uses a hidden mbarrier there (T294), and a blocked call chose its base before returning (T872).
+The even CTA's lane waits until the byte is empty, puts `b + 1` (at most 16), writes `32·b` at its destination and, if
+it picks so, waits until the byte is empty again. The odd CTA's performing lane waits until the byte is full, writes
+`32·b` at its own destination and empties the byte. Each lane writes the address after its wait for the hand-over, a
+reading: PTX says only that the instruction writes it (S:41445–41448), and ptxas stores it after the wait on the hidden
+mbarrier (T1448's SASS, `cta2-pair-d_hsh`, ptxas 12.9 and 13.3). So no run of whole steps has the address without the
+hand-over, and a stall need not have it. The byte's accesses are relaxed at cluster scope. The odd CTA's lane performs
+the allocation too, so the grant is carried to the lane that picks the base up, ordered before its later instructions as
+its own allocator instruction would be (`Exec.Joins`); the hand-over orders nothing else, PTX giving no order there,
+though the B300 kept an earlier load before a later store beyond a matched delay (T1710; an earlier store, T1545, only
+within the allocation's latency).
 
-At a stop the two allocator updates wait together (`Exec.HangAt`). The requested amount becomes available
-(S:41445–41451) for the pair (S:41000–41007) when a single base fits both allocators, as in the grant's guard
-below. Crossed frees can leave complementary holes (T761, D-PB). The B300 withheld the grant until a rescue
-opened a common range (T648, T658).
-
-A paired `dealloc` or `relinquish_alloc_permit` is each CTA's own, on its allocator and its cells. The peer's accesses
+A paired `dealloc` or `relinquish_alloc_permit` is each CTA's own (`Env.side`), on its allocator and its cells. The peer's accesses
 of those cells, a paired MMA's included, are ordered before the free or race it: the two warps "must synchronize Tensor
-Memory accesses before attempting to collectively deallocate" (S:41456–41462). Each lane may then, as a choice, wait
-until the peer CTA's allocator shows the operation performed there too (`Env.peerWait`; `dealloc` "may block to
+Memory accesses before attempting to collectively deallocate" (S:41456–41462). Each lane may then, if it picks so, wait
+until the word shows the operation performed in the peer CTA too (`Env.peerWait`; `dealloc` "may block to
 collectively perform the deallocation with the other peer CTA's warp", S:41456–41462). So a program whose peer
 performs the operation only after a release this CTA makes later may hang
 (`litmus/tcgen05/paired-relinquish-flag-before-peer-deadlock`, `paired-dealloc-flag-before-peer-deadlock`).
@@ -629,20 +628,26 @@ simplicity: one comparison of offers, where otherwise the model would choose who
 `tcgen05.alloc` and `tcgen05.dealloc` of the production kernels the operand is one address in every lane. No record runs
 lanes with two. Tests: `litmus/tcgen05/alloc-lanes-two-dst`, `litmus/tcgen05/dealloc-lanes-two-taddr` (unseen).
 
-Departure from PTX (choice, stricter): D-TL. No waiting of these instructions orders memory. First, a warp's rendezvous
-orders none, except `bar.warp.sync`'s: its instance word's accesses are weak (`syncEvs`), and a CTA or cluster barrier
-orders by its own steps. So another lane's Tensor Memory access comes after the performing lane's grant or before its
-free, and another lane's read of the address after the performing lane's store, only through synchronization
-(`bar.warp.sync`, a barrier or an mbarrier), not through the instruction's `.sync` alone. That `.sync` "causes the
-executing thread to wait until all threads in the warp execute the same instruction" (S:41560–41561). Second, an
-allocation that blocks until columns are "available for allocation" is not ordered after the free that made them so: a
-grant and a free are weak accesses of their cells, so a warp granted columns that another warp freed must synchronize
-with that free; otherwise the two race, or the grant meets the old contents. PTX: S:41560–41561, S:41445–41455. Basis:
-simplicity: one rule gives a cell's contents, its use after a free, and a leak. On a B300 (ptxas 13.3), such an
-unsynchronized hand-off between warps trapped in the allocation check that ptxas inserts (T1470), while two warps
-allocating in turn ran clean (T053); in every production kernel each CTA allocates once. In the kernels studied and the
-production kernels, the allocating warp's other lanes read the address only after `bar.warp.sync` or a barrier, and the
-freeing warp's other lanes reach its free through barriers or mbarrier waits.
+Departure from PTX (choice, looser): D-LEAD. The lane that performs the warp's operation is its lowest launched one
+(`Env.leads`), where PTX gives the operation to a warp and names no lane. So that lane alone may read the address right
+after its allocation, or free right after its own accesses, with nothing else to order them; the same code in another
+lane races. PTX: S:41549–41551, S:41560–41561. Basis: simplicity: the launch fixes the lane, so no run picks one. On the
+machines an elected lane performs the operation (T1452), and `elect.sync` elects the lowest not exited (T071, T218).
+Tests: `litmus/tcgen05/alloc-warp-without-lane-0`.
+
+Departure from PTX (choice, stricter): D-TL. No waiting of these instructions orders memory. First, their warp's
+rendezvous orders none: its instance word's accesses are weak (`syncEvs`). So another lane's Tensor Memory access comes
+after the performing lane's grant or before its free, and another lane's read of the address after the performing lane's
+store, only through synchronization (`bar.warp.sync`, a barrier or an mbarrier), not through the instruction's `.sync`
+alone. That `.sync` "causes the executing thread to wait until all threads in the warp execute the same instruction"
+(S:41560–41561). Second, an allocation that blocks until columns are "available for allocation" is not ordered after the
+free that made them so: a grant and a free are weak accesses of their cells, so a warp granted columns that another warp
+freed must synchronize with that free; otherwise the two race, or the grant meets the old contents. PTX: S:41560–41561,
+S:41445–41455. Basis: simplicity: one rule gives a cell's contents, its use after a free, and a leak. On a B300 (ptxas
+13.3), such an unsynchronized hand-off between warps trapped in the allocation check that ptxas inserts (T1470), while
+two warps allocating in turn ran clean (T053); in every production kernel each CTA allocates once. In the kernels
+studied and the production kernels, the allocating warp's other lanes read the address only after `bar.warp.sync` or a
+barrier, and the freeing warp's other lanes reach its free through barriers or mbarrier waits.
 
 The allocator's read-modify-writes are synchronous `tcgen05` events and its address store an ordinary weak store
 (`Exec.tcgen05`, S:41118–41124, S:41571–41572). So a thread's own `tcgen05.ld` or `tcgen05.st`, reported by its wait,
@@ -654,13 +659,13 @@ store before a peer's read
 of the slot (`litmus/tcgen05/alloc-address-before-barrier-read-after-two-lanes`, the outcome forbidden), as on the B300
 (T631: 0 of 8.88 million trials, its control firing). Tests: `litmus/tcgen05/alloc-address-before-barrier-read-after`,
 `alloc-after-barrier-address-race-calibration`. -/
-def tcStep (env : Env R L) (s : TState R) (i : Instr R) (x : Nat) (mt : Meet) (rest : Unit → Option (List (List (Ev L))))
-    (after : List (List (Ev L)) := []) : Option (StepOut L × TState R) := do
-  meetStep env s i x false mt ((← if env.leads then rest () else some []) ++ after) (some s) (ArgOk x mt.1)
+def tcStep (env : Env R L) (s : TState R) (i : Instr R) (x : Nat) (told : Told) (pick : Pick)
+    (rest : Unit → Option (List (List (Ev L)))) (after : List (List (Ev L)) := []) : Option (StepOut L × TState R) := do
+  meetStep env s i x false told pick ((← if env.leads then rest () else some []) ++ after) (some s) (ArgOk x told.ins)
 
-/-- A paired allocator instruction's wait, which a lane may take as a choice (`blk`): "the first warp to perform the
+/-- A paired allocator instruction's wait, which a lane takes if it picks so (`blk`): "the first warp to perform the
 operation could block until the second warp in the Peer CTA also performs the operation" (S:40995–41007). It is a weak
-read of the peer CTA's allocator (`Pair.peer` of its own, `la`), returning `w` once `c` holds of it; unpaired, there is
+read of the pair's allocators `la`, returning `w` once `c` holds of the peer's; unpaired, there is
 none. As a weak blocking read, it lies in time after the write it reads (`Exec.Dep`) but adds no causality edge.
 
 Departure from PTX (both): D-PB. The wait ends on the peer allocator's state, not on a pairing of the two CTAs'
@@ -675,20 +680,20 @@ one and hang, where PTX, pairing each CTA's n-th paired free with the peer's n-t
 one allocation, it blocks too); and a later allocation of the same columns at the peer holds the wait again. PTX:
 S:40995–41007, S:41456–41462. Basis: each half changes only whether a program hangs. The looser half needs a CTA to
 relinquish twice; the stricter half needs a CTA to free two paired allocations, or to allocate its pair's columns again
-while one of its warps still waits in their free. In each paired production kernel, the two proved matrix
-multiplications as edited among them, and in FlashAttention 4's two-CTA causal kernel with cluster launch control, every
-CTA allocates once, relinquishes at most once and frees once, outside every loop. -/
+while one of its warps still waits in their free. No proved kernel is paired. In each paired production kernel studied
+and in FlashAttention 4's two-CTA causal kernel with cluster launch control, every CTA
+allocates once, relinquishes at most once and frees once, outside every loop. -/
 def Env.peerWait (env : Env R L) (la : L) (blk : Bool) (c : Cond) (w : Val) : List (List (Ev L)) :=
-  if blk then (env.pair.bind (·.peer la)).toList.map fun p => [.acc ⟨[p], .read .weak (.wait c) w⟩] else []
+  if blk && env.pair.isSome then [[.acc ⟨[la], .read .weak (.wait c) w⟩]] else []
 
 /-- A step of `tcgen05.ld` or `tcgen05.st`. The lane issues its part of the warp's access (`c`, with its unit's accesses
 `u`), then meets at its warp's instance (`meetStep`, offering the address `x`), waiting for the warp's lanes to execute
 the instruction ("causes the executing thread to wait until all threads in the warp execute the same tcgen05.ld
 instruction before resuming execution", S:41891–41893, S:42083–42085). The issue is the record's first event, as a
 unit's issuer must be (`Prog.evAt`). -/
-def tcIssue (env : Env R L) (s : TState R) (i : Instr R) (x : Nat) (mt : Meet) (c : AsyncOp) (u : List (Access L Nat .unit))
-    (s' : TState R) : Option (StepOut L × TState R) := do
-  let (r, s'') ← meetStep env s i x false mt [] (some s') (ArgOk x mt.1)
+def tcIssue (env : Env R L) (s : TState R) (i : Instr R) (x : Nat) (told : Told) (pick : Pick) (c : AsyncOp)
+    (u : List (Access L Nat .unit)) (s' : TState R) : Option (StepOut L × TState R) := do
+  let (r, s'') ← meetStep env s i x false told pick [] (some s') (ArgOk x told.ins)
   pure (⟨[.issue c] :: r.own, [u]⟩, s'')
 
 /-- The cells that a lane's `tcgen05.ld` or `tcgen05.st` of `n` registers reaches from address `a`, register by
@@ -716,14 +721,17 @@ def tcPack : Bool → List Nat → List Nat
 
 /-- The cell values that a `tcgen05.st` writes from source value `x` (`Env.tcCells`): `x` in one cell, or with
 `.unpack::16b` (`pk`) each 16-bit half in its own cell, the low half first ("unpack a 32-bit element in the register
-into two 16-bit elements and store them in adjacent columns", S:42077–42079). The text leaves the cells' other 16 bits
-open; on the B300 they became zero, in every shape and repeat (T1661). -/
+into two 16-bit elements and store them in adjacent columns", S:42077–42079).
+
+Departure from PTX (premise, looser): D-UNPK. The other 16 bits of each cell become zero, where PTX does not say what
+they hold. PTX: S:42077–42079. Basis: hardware: on the B300 they became zero in every shape and repeat (T1661). Tests:
+`Tests/Tmem.lean`, `ld_pack`. -/
 def tcUnpack (pk : Bool) (x : Nat) : List Nat := if pk then [x % 2 ^ 16, x / 2 ^ 16 % 2 ^ 16] else [x % 2 ^ 32]
 
 /-- A matrix instruction's own check of its instance, besides its one line (`.aligned`: all threads in the warp execute
 the same instruction, S:34857–34860, S:35114–35117; `MeetOk`). Every supplier lane `0 … 8·n − 1` present must offer a
 16-byte-aligned `.shared::cta` row of 16 bytes (S:34919–34924, S:35174–35175). Higher lanes' addresses are unused above
-sm_75 (S:34871–34915, S:34919–34921), and the front end refuses sm_75 and below (`Front.targetsOf`). The case "Or if
+sm_75 (S:34871–34915, S:34919–34921), and the front end refuses sm_75 and below (`Front.targetOf`). The case "Or if
 any thread in the warp has exited" (S:34862, S:35119–35120) needs no check: an exited lane never arrives, so its mates
 hang at `syncEvs` (D-EX). A lane whose supplier lane is absent from the launch (`Env.matrixCells` gives none) faults
 after the rendezvous, as under D-SH. -/
@@ -788,64 +796,83 @@ def barEvs (l : L) (k : Nat × Option AluOp) (x n w : Nat) (wait : Bool) (u v : 
     if wait then [[.acc ⟨[l], .read (.strong .acquire .cta) (.wait (.past u.phase)) v⟩]] else []
 
 /-- A load of `ds.length` elements of `k` bytes at the address that `a` holds, in window `sp` (`Env.elems`): each
-element is one read `ev` of the value chosen, and its register gets the number read (`Loaded`). -/
-def loadStep (env : Env R L) (s : TState R) (sp : Win) (k : Nat) (ds : List R) (a : Src R) (cs : List (Val × Nat))
+element is one read `ev`, and its register gets the number read (`Val.loaded`). -/
+def loadStep (env : Env R L) (s : TState R) (told : Told) (pick : Pick) (sp : Win) (k : Nat) (ds : List R) (a : Src R)
     (ev : List L → Val → Ev L) : Option (StepOut L × TState R) := do
   let ls ← env.elems sp k ds.length (← s.val env a)
-  guard (cs.length = ds.length ∧ ∀ c ∈ cs, Loaded k c.1 c.2)
-  pure (⟨[(ls.zip cs).map fun (l, v, _) => ev l v], []⟩, ((ds.zip cs).foldl (fun t (d, _, n) => t.set d n) s).adv)
+  pure (⟨[ls.zipIdx.map fun (l, j) => ev l (told.own j)], []⟩,
+    (ds.zipIdx.foldl (fun t (d, j) => t.set d ((told.own j).loaded k (pick.num j))) s).adv)
 
-/-- Instruction `i`'s step from `s` on choice `c`: the record it emits and the state it leaves. There is none where an
-operand's register has no value (D82, `TState.val`), an address reaches nothing, or another guard of the arm fails: no
-choice then gives a step, and the program is undefined there (`Prog.Undefined`). A meeting whose checks fail does step,
-and leaves its thread no step after it (`meetStep`). So does a deallocation at an address of the Tensor Memory that holds
-no allocation, whose update is undefined (`Upd.eval`, `Invalid`). -/
-def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → Option (StepOut L × TState R)
-  | .ld sem sp k ds a, cs => loadStep env s sp k ds a cs fun l v => .acc ⟨l, .read sem .ret v⟩
-  | .ldNc k ds a, cs => loadStep env s (.sp .global) k ds a cs fun l v => .acc ⟨l, .nc v⟩
-  | .st sem sp k a xs, () => do
+/-- Instruction `i`'s step from `s`: the record it emits and the state it leaves. There is none where the instruction
+cannot do what it says: an operand's register has no value (D82, `TState.val`), an address reaches nothing, another
+guard of the arm fails, or a number it picks is not one the text leaves open. Whether that is a failure of the line is
+`Fails`' to say. An arm that did something before it failed says so itself, by `Ev.fail` at the end of its record: a
+meeting whose checks fail (`meetStep`), a copy that read a map it cannot use, and a `brx.idx` past its table. -/
+def Instr.step (env : Env R L) (s : TState R) (told : Told) (pick : Pick) : Instr R → Option (StepOut L × TState R)
+  | .ld sem sp k ds a => loadStep env s told pick sp k ds a fun l v => .acc ⟨l, .read sem .ret v⟩
+  | .ldNc k ds a => loadStep env s told pick (.sp .global) k ds a fun l v => .acc ⟨l, .nc v⟩
+  | .st sem sp k a xs => do
     let ls ← env.elems sp k xs.length (← s.val env a)
     let xs ← xs.mapM (s.val env)
     pure (⟨[(ls.zip xs).map fun (l, x) => .acc ⟨l, .write sem (x % 2 ^ (8 * k))⟩], []⟩, s.adv)
-  | .alu o d srcs, n => do
-    guard (srcs.length = o.arity ∧ o.gives (← srcs.mapM (s.val env)) n)
-    pure (⟨[], []⟩, (s.set d n).adv)
-  | .approx g _ d srcs, c => do
-    let vals ← srcs.mapM (s.val env)
+  | .alu o d srcs => do
+    guard (srcs.length = o.arity ∧ o.gives (← srcs.mapM (s.val env)) (pick.num 0))
+    pure (⟨[], []⟩, (s.set d (pick.num 0)).adv)
+  | .approx g ftz d srcs => do
     guard (srcs.length = g.arity)
-    let n ← Float.stepApprox vals c
-    pure (⟨[], []⟩, (s.set d n).adv)
-  | .unpack w ds a, () => do
+    pure (⟨[], []⟩, (s.set d (← pick.approx g ftz (← srcs.mapM (s.val env))).1).adv)
+  | .unpack w ds a => do
     let x ← s.val env a
     pure (⟨[], []⟩, (ds.zipIdx.foldl (fun t (d, i) => t.set d (bits x (i * w) w)) s).adv)
-  | .createPolicy d fr, n => do
+  | .createPolicy d fr => do
     let x := Float.f32.ex false (← s.val env fr)
     guard (x.cmp (.num false 0 1 0) = some .gt ∧ x.cmp (.num false 1 1 0) ≠ some .gt)
-    pure (⟨[], []⟩, { s.set d (n % 2 ^ 64) with policies := s.policies.insert (n % 2 ^ 64) }.adv)
-  | .policy p, () => do
-    guard ((← s.val env p) % 2 ^ 64 ∈ s.policies)
+    let n := pick.num 0 % 2 ^ 64
+    guard (env.policy n)
+    pure (⟨[], []⟩, (s.set d n).adv)
+  | .policy p => do
+    guard (env.policy ((← s.val env p) % 2 ^ 64))
     pure (⟨[], []⟩, s.adv)
-  | .clcQuery d h ok fld, () => do
+  | .clcQuery d h ok fld => do
     let x ← s.val env h
     let b := x.testBit ok
     let v ← match fld with | none => pure b.toNat | some (pos, len) => guard b; pure (bits x pos len)
     pure (⟨[], []⟩, (s.set d v).adv)
-  | .bra t, () => pure (⟨[], []⟩, { s with pc := t })
-  | .brx idx ts, () => do
-    let t ← ts[(← s.val env (.reg idx)) % 2 ^ 32]?
-    pure (⟨[], []⟩, { s with pc := t })
-  | .fence f, () => pure (⟨[[.fence f]], []⟩, s.adv)
-  | .atom sem sp k o d a srcs, (u, n) => do
+  | .bra t => pure (⟨[], []⟩, { s with pc := t })
+  | .brx idx ts => do
+    let n := (← s.val env (.reg idx)) % 2 ^ 32
+    -- past the table the line fails, and any target may be next ("pc = undefined", S:26404)
+    pure (if n < ts.length then ⟨[], []⟩ else .fail ⟨[], []⟩,
+      { s with pc := ts.getD (if n < ts.length then n else pick.num 0) (s.pc + 1) })
+  | .fence f => pure (⟨[[.fence f]], []⟩, s.adv)
+  | .atom sem sp k o d a srcs => do
     let l ← env.bytes sp k k (← s.val env a)
     let xs := (← srcs.mapM (s.val env)).map (· % 2 ^ (8 * k))
-    guard (xs.length = o.arity ∧ Loaded k u n)
-    pure (⟨[[.acc ⟨l, .rmw sem (.atom o xs k) (some .ret) u⟩]], []⟩, (s.set d n).adv)
-  | .red sem sp k m o a srcs, us => do
+    guard (xs.length = o.arity)
+    pure (⟨[[.acc ⟨l, .rmw sem (.atom o xs k) (some .ret) (told.own 0)⟩]], []⟩,
+      (s.set d ((told.own 0).loaded k (pick.num 0))).adv)
+  | .red sem sp k m o a srcs => do
     let ls ← env.elems sp k m (← s.val env a)
     let ys ← srcs.mapM (s.val env)
-    guard (ys.length = o.arity ∧ us.length = m)
-    pure (⟨[(ls.zip us).zipIdx.map fun ((l, u), i) => .acc ⟨l, .rmw sem (.atom o (ys.map (bits · (8 * k * i) (8 * k))) k) none u⟩], []⟩, s.adv)
-  | .redAsync sem k o a b mb, (u, v) => do
+    guard (ys.length = o.arity)
+    pure (⟨[ls.zipIdx.map fun (l, i) =>
+      .acc ⟨l, .rmw sem (.atom o (ys.map (bits · (8 * k * i) (8 * k))) k) none (told.own i)⟩], []⟩, s.adv)
+  | .multimem k m a op => do
+    let n ← s.val env a
+    -- each element's footprint in each memory, with the element's number
+    let ls := (env.multi.filterMap fun f => ({ env with locate := fun _ => f } : Env R L).elems (.sp .global) k m n).flatMap (·.zipIdx)
+    guard (ls ≠ [])
+    -- the register of all elements, a source's or the one a load leaves
+    let x ← match op with | .st _ x | .red _ _ x => s.val env x | .ldReduce .. => pure (pick.num ls.length % 2 ^ (8 * k * m))
+    let part := fun i => bits x (8 * k * i) (8 * k)
+    let (act, s') : (Nat → Val → Op Empty .thread) × TState R ← match op with
+      | .st sem _ => pure (fun i _ => .write sem (part i), s)
+      | .red sem o _ => pure (fun i v => .rmw sem (.atom (.alu o) [part i] k) none v, s)
+      | .ldReduce sem o d => do
+        guard ((List.range m).all fun i => o.gives ((ls.zipIdx.filter (·.1.2 = i)).map fun (_, j) => (told.own j).loaded k (pick.num j)) (part i))
+        pure (fun _ v => .read sem .ret v, s.set d x)
+    pure (⟨[ls.zipIdx.map fun ((l, i), j) => .acc ⟨l, act i (told.own j)⟩], []⟩, s'.adv)
+  | .redAsync sem k o a b mb => do
     let n ← s.val env a
     let l ← env.bytes (if mb.isSome then .cluster else .sp .global) k k n
     let y ← s.val env b
@@ -854,99 +881,109 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
       let q ← s.val env m
       guard (env.rank n = env.rank q ∧ (env.locate (.sp .shared) 1 n).isNone)
       env.mbar .cluster q
-    let sig := lm.toList.map fun l' => Access.signal l' (.mb 0 (-(k : Int))) v
-    pure (⟨[[.issue .elem]], [⟨l, .rmw sem (.atom o [y % 2 ^ (8 * k)] k) none u⟩ :: sig]⟩, s.adv)
-  | .stAsync k a xs mb, v => do
+    let sig := lm.toList.map fun l' => Access.signal l' (.mb 0 (-(k : Int))) (told.unit 0 1)
+    pure (⟨[[.issue .elem]], [⟨l, .rmw sem (.atom o [y % 2 ^ (8 * k)] k) none (told.unit 0 0)⟩ :: sig]⟩, s.adv)
+  | .stAsync k a xs mb => do
     let n ← s.val env a
     let q ← s.val env mb
     guard (env.rank n = env.rank q ∧ 1 < env.everyCta)
     let ls ← env.elems .cluster k xs.length n
     let ys ← xs.mapM (s.val env)
-    let sig := Access.signal (← env.mbar .cluster q) (.mb 0 (-((k * xs.length : Nat) : Int))) v
+    let sig := Access.signal (← env.mbar .cluster q) (.mb 0 (-((k * xs.length : Nat) : Int))) (told.unit 0 0)
     pure (⟨[[.issue .elem]], [(ls.zip ys).map (fun (l, y) => ⟨l, .write .weak (y % 2 ^ (8 * k))⟩) ++ [sig]]⟩, s.adv)
-  | .mbInit a n, () => do
+  | .mbInit a n => do
     let l ← env.mbar (.sp .shared) (← s.val env a)
     let c ← mbCount ((← s.val env n) % 2 ^ 32)
     pure (⟨[[.acc ⟨l, .fresh c⟩]], []⟩, s.adv)
-  | .mbInval a, v => do
+  | .mbInval a => do
     let l ← env.mbar (.sp .shared) (← s.val env a)
-    pure (⟨[[.acc ⟨l, .rmw .weak .inval none v⟩]], []⟩, s.adv)
-  | .arrive sem sp d a k tx, (v, n) => do
+    pure (⟨[[.acc ⟨l, .rmw .weak .inval none (told.own 0)⟩]], []⟩, s.adv)
+  | .arrive sem sp d a k tx => do
     let l ← env.mbar sp (← s.val env a)
     let c ← mbCount ((← s.val env k) % 2 ^ 32)
+    let v := told.own 0
     pure (⟨[[.acc ⟨l, .rmw sem (.mb c.1 (((← s.val env tx) % 2 ^ 32 : Nat) : Int)) (some .ret) v⟩]], []⟩,
-      (s.set d (Phase.state v n)).adv)
-  | .mbTx e sc sp a tx, v => do
+      (s.set d (Phase.state v (pick.num 0))).adv)
+  | .mbTx e sc sp a tx => do
     let l ← env.mbar sp (← s.val env a)
     let x : Int := ((← s.val env tx) % 2 ^ 32 : Nat)
-    pure (⟨[[.acc ⟨l, .rmw (.strong (.relaxed, .relaxed) sc) (.mb 0 (if e then x else -x)) none v⟩]], []⟩, s.adv)
-  | .test sc d a ph p hint, v => do
+    pure (⟨[[.acc ⟨l, .rmw (.strong (.relaxed, .relaxed) sc) (.mb 0 (if e then x else -x)) none (told.own 0)⟩]], []⟩, s.adv)
+  | .test sc d a ph p hint => do
     let l ← env.mbar (.sp .shared) (← s.val env a)
     let _ ← hint.mapM (s.val env)
     let c := Cond.parity (ph.odd (← s.val env p))
+    let v := told.own 0
     pure (⟨[[.acc ⟨l, .read (.strong .relaxed sc) (.test c) v⟩]], []⟩, (s.set d (if c.eval v = some true then 1 else 0)).adv)
-  | .waitLoop o sc d a ph q body p pos hint, (v, w) => do
+  | .waitLoop o sc d a ph q body p pos hint => do
     let l ← env.mbar (.sp .shared) (← s.val env a)
     let _ ← hint.mapM (s.val env)
     let s1 ← iter env s d body 1
     guard (Exits env p pos s1 && (iter env s d body 0).any (!Exits env p pos ·))
     let c := Cond.parity (ph.odd (← s.val env q))
-    pure (⟨[[.acc ⟨l, .read (.strong .relaxed sc) (.test c) v⟩], [.acc ⟨l, .read (.strong o sc) (.wait c) w⟩]], []⟩,
-      s1.adv)
-  | .spin sem sp k d a body p pos, (u, w, x, r) => do
+    pure (⟨[[.acc ⟨l, .read (.strong .relaxed sc) (.test c) (told.own 0)⟩],
+            [.acc ⟨l, .read (.strong o sc) (.wait c) (told.own 1)⟩]], []⟩, s1.adv)
+  | .spin sem sp k d a body p pos => do
     let l ← env.bytes sp k k (← s.val env a)
     let e ← Cond.loop env s d body p pos
-    guard (Loaded k w x ∧ r < 2 ^ (8 * k) ∧ e.eval (.num r) = some false)
-    pure (⟨[[.acc ⟨l, .read sem (.test e) u⟩], [.acc ⟨l, .read sem (.wait e) w⟩]], []⟩, (← iter env s d body x).adv)
-  | .casSpin sem sp k d a srcs body p pos, (u, w, x, r) => do
+    guard (pick.num 0 < 2 ^ (8 * k) ∧ e.eval (.num (pick.num 0)) = some false)
+    let w := told.own 1
+    -- a value the body is undefined on ends no wait (`Cond.eval`)
+    pure (⟨[[.acc ⟨l, .read sem (.test e) (told.own 0)⟩], [.acc ⟨l, .read sem (.wait e) w⟩]], []⟩,
+      ((iter env s d body (w.loaded k (pick.num 1))).getD s).adv)
+  | .casSpin sem sp k d a srcs body p pos => do
     let l ← env.bytes sp k k (← s.val env a)
     let ops := (← srcs.mapM (s.val env)).map (· % 2 ^ (8 * k))
     let e ← Cond.loop env s d body p pos
-    guard (ops.length = 2 ∧ (Loaded k w x ∧ r < 2 ^ (8 * k) ∧ e.eval (.num r) = some false) ∧
+    guard (ops.length = 2 ∧ (pick.num 0 < 2 ^ (8 * k) ∧ e.eval (.num (pick.num 0)) = some false) ∧
       (ops.head? = ops.getLast? ∨ ops.head?.any fun b => e.eval (.num b) == some true))
-    pure (⟨[[.acc ⟨l, .rmw sem (.cas ops k e) (some .ret) u⟩],
-            [.acc ⟨l, .rmw sem (.atom .cas ops k) (some (.wait e)) w⟩]], []⟩, (← iter env s d body x).adv)
-  | i@(.bar b n f), (mt, u, v) => do
+    let w := told.own 1
+    pure (⟨[[.acc ⟨l, .rmw sem (.cas ops k e) (some .ret) (told.own 0)⟩],
+            [.acc ⟨l, .rmw sem (.atom .cas ops k) (some (.wait e)) w⟩]], []⟩,
+      ((iter env s d body (w.loaded k (pick.num 1))).getD s).adv)
+  | i@(.bar b n f) => do
     let id ← s.barId env b
     let k := (← s.val env n) % 2 ^ 32
     let c ← env.barCount k (f != .arrive)
+    let (u, v) := (told.own 2, told.own 3)
     let (o, x, s') ← match f with
       | .red o d p neg => do pure (some o, if ((← s.val env p) != 0) != neg then 1 else 0, s.set d (v.result u.phase))
       | _ => pure (none, 0, s)
-    meetStep env s i id.val false mt (barEvs (env.bar id) (k, o) x c (weight env) (f != .arrive) u v) (some s')
-      (ArgOk id.val mt.1)
-  | i@(.cluArrive o), (mt, u) => do
+    meetStep env s i id.val false told pick (barEvs (env.bar id) (k, o) x c (weight env) (f != .arrive) u v) (some s')
+      (ArgOk id.val told.ins)
+  | i@(.cluArrive o) => do
     guard (s.clu % 2 = 0)
-    meetStep env s i 0 false mt
-      [[.acc ⟨[env.round (s.clu / 2)], .rmw (.strong (.relaxed, o) .cluster) .rendezvousArrive none u⟩]]
+    meetStep env s i 0 false told pick
+      [[.acc ⟨[env.round (s.clu / 2)], .rmw (.strong (.relaxed, o) .cluster) .rendezvousArrive none (told.own 2)⟩]]
       (some { s with clu := s.clu + 1 })
-  | i@.cluWait, (mt, w) => do
+  | i@.cluWait => do
     guard (s.clu % 2 = 1)
-    meetStep env s i 0 false mt
-      [[.acc ⟨[env.round (s.clu / 2)], .read (.strong .acquire .cluster) (.wait (.reached env.cluSize)) w⟩]]
+    meetStep env s i 0 false told pick
+      [[.acc ⟨[env.round (s.clu / 2)], .read (.strong .acquire .cluster) (.wait (.reached env.cluSize)) (told.own 2)⟩]]
       (some { s with clu := s.clu + 1 })
-  | i@(.barWarp _), mt => meetStep env s i 0 true mt [] (some s)
-  | i@(.shfl md d p a b c _), mt => do
+  | i@(.barWarp m) => do
+    guard ((← s.val env m) % 2 ^ 32 = full)
+    meetStep env s i 0 true told pick [] (some s)
+  | i@(.shfl md d p a b c _) => do
     let x := (← s.val env a) % 2 ^ 32
     let (j, ok) := shflSrc md env.lane (← s.val env b) (← s.val env c)
-    meetStep env s i x false mt [] ((mt.1 ⟨j % 32, Nat.mod_lt _ (by decide)⟩).map fun o =>
+    meetStep env s i x false told pick [] ((told.ins ⟨j % 32, Nat.mod_lt _ (by decide)⟩).map fun o =>
       (s.set d o.arg).set p (if ok then 1 else 0))
-  | i@(.vote md d a neg _), mt => do
+  | i@(.vote md d a neg _) => do
     let x := if ((← s.val env a) != 0) != neg then 1 else 0
-    meetStep env s i x false mt [] (some (s.set d (voteOf md mt.1)))
-  | i@(.redux o e d a _), mt => do meetStep env s i ((← s.val env a) % 2 ^ 32) false mt [] (some (s.set d (reduxOf o e mt.1)))
-  | i@(.elect d p _), (mt, x) => do
-    guard (env.lanes.testBit x)
-    let l := ((List.finRange 32).findSome? fun j => (mt.1 j).map (·.arg)).getD x
-    guard (s.elected = none ∨ s.elected = some x)
-    meetStep env s i x false mt [] (some { (s.set d l).set p (if l = env.lane.val then 1 else 0) with elected := some l })
-  | .activemask d, n => do
+    meetStep env s i x false told pick [] (some (s.set d (voteOf md told.ins)))
+  | i@(.redux o e d a _) => do
+    meetStep env s i ((← s.val env a) % 2 ^ 32) false told pick [] (some (s.set d (reduxOf o e told.ins)))
+  | i@(.elect d p m) => do
+    let l ← env.elected ((← s.val env m) % 2 ^ 32)
+    meetStep env s i 0 false told pick [] (some ((s.set d l).set p (if l = env.lane then 1 else 0)))
+  | .activemask d => do
+    let n := pick.num 0
     guard (n.testBit env.lane && (n &&& env.lanes) == n)
     pure (⟨[], []⟩, (s.set d n).adv)
-  | .mapa d a b, () => do
+  | .mapa d a b => do
     let v ← env.mapa (← s.val env a) (← s.val env b)
     pure (⟨[], []⟩, (s.set d v).adv)
-  | .cpBulk dw sw dst src sz mb cm g, (vm, vs) => do
+  | .cpBulk dw sw dst src sz mb cm g => do
     let dst ← s.val env dst
     let src ← s.val env src
     let mb ← mb.mapM (s.val env)
@@ -956,212 +993,256 @@ def Instr.step (env : Env R L) (s : TState R) : (i : Instr R) → Choice i → O
     let a := if sw = .sp .global then src else dst
     let lm ← (if !(sz matches .bytes _) && (env.tmap a).isNone then some <$> env.bytes (.sp .global) 128 128 a
       else pure none)
-    guard (lm.isSome = vm.isSome)
-    let ps? := env.copies s dw sw dst src (env.tmap a <|> vm.bind fun | .num n => env.mapOf n | _ => none) sz
-    let ok := ps?.isSome
-    let ps ← ps? <|> vm.map fun _ => []
-    let (cp, fl) := ps.partition (·.1.isSome)
-    let ls ← (cp.filterMap (·.1)).mapM (env.locate sw 1)
     let ds := env.dests dw (← cm.mapM (s.val env))
-    guard (vs.length = ds.length)
-    let us ← (ds.zip vs).mapM fun ((dw, ad), v, w) => do
-      let ld ← cp.mapM fun p => do env.locate dw 1 (← ad p.2)
-      let lf ← fl.mapM fun p => do env.locate dw 1 (← ad p.2)
-      let sg ← mb.mapM fun m => do
-        let a ← ad m
-        let a ← if g then env.mapa a (route g (← env.rank a) (← env.rank m)) else pure a
-        pure (Access.signal (← env.mbar dw a) (.mb 0 (-ps.length)) w)
-      let rm := (lm.bind fun l => vm.map fun v => ⟨l, .read .weak (.feed (.map a ok)) v⟩).toList
-      pure (rm ++ if ok then [⟨ls, .read .weak (.feed .src) v⟩, ⟨ld, .copy rm.length⟩] ++ sg.toList ++
-        (if lf.isEmpty then [] else [⟨lf, .write .weak 0⟩]) else [])
-    pure (⟨[us.map fun _ => .issue (if mb.isSome then .bulkMb else .bulkGroup)], us⟩, s.adv)
-  | .tryCancel a mb all, (r, ws) => do
+    -- a map in memory is read first, one value for every unit
+    let v := told.unit 0 0
+    let rm : List (Access L Nat .unit) := lm.toList.map fun l => ⟨l, .read .weak (.feed (.map a)) v⟩
+    let copy : Option (List (List (Access L Nat .unit))) := do
+      let ps ← env.copies s dw sw dst src (if lm.isSome then (match v with | .num n => env.mapOf n | _ => none) else env.tmap a) sz
+      let (cp, fl) := ps.partition (·.1.isSome)
+      let ls ← (cp.filterMap (·.1)).mapM (env.locate sw 1)
+      ds.zipIdx.mapM fun ((dw, ad), u) => do
+        let ld ← cp.mapM fun p => do env.locate dw 1 (← ad p.2)
+        let lf ← fl.mapM fun p => do env.locate dw 1 (← ad p.2)
+        let sg ← mb.mapM fun m => do
+          let a ← ad m
+          let a ← if g then env.mapa a (route g (← env.rank a) (← env.rank m)) else pure a
+          pure (Access.signal (← env.mbar dw a) (.mb 0 (-ps.length)) (told.unit u 2))
+        pure (rm ++ [⟨ls, .read .weak (.feed .src) (told.unit u 1)⟩, ⟨ld, .copy rm.length⟩] ++ sg.toList ++
+          (if lf.isEmpty then [] else [⟨lf, .write .weak 0⟩]))
+    -- with a map read, a copy that cannot be made fails after the read; else the line does nothing
+    guard ((copy.isSome ∨ lm.isSome) ∧ ds ≠ [])
+    let us := copy.getD (ds.map fun _ => rm)
+    let r : StepOut L := ⟨[us.map fun _ => .issue (if mb.isSome then .bulkMb else .bulkGroup)], us⟩
+    pure (if copy.isSome then r else r.fail, s.adv)
+  | .tryCancel a mb all => do
     let a ← s.val env a
     let mb ← s.val env mb
-    let ds := env.dests (.sp .shared) (if all then some env.everyCta else none)
-    guard (ws.length = ds.length)
-    let us ← (ds.zip ws).mapM fun ((dw, ad), w) => do
+    let r := pick.num 0
+    let us ← (env.dests (.sp .shared) (if all then some env.everyCta else none)).zipIdx.mapM fun ((dw, ad), u) => do
       let la ← env.bytes dw 16 16 (← ad a)
       let lm ← env.mbar dw (← ad mb)
-      pure [⟨la, .write .weak r⟩, .signal lm (.mb 0 (-16)) w]
+      pure [⟨la, .write .weak r⟩, .signal lm (.mb 0 (-16)) (told.unit u 0)]
     pure (⟨[us.map fun _ => .issue (.tryCancel r)], us⟩, s.adv)
-  | .cpReduce dst src k o n, (v, us) => do
+  | .cpReduce dst src k o n => do
     let k := (← s.val env k) % 2 ^ 32
-    guard (k % 16 = 0 ∧ 0 < n ∧ us.length = k / n ∧ o.arity = 1)
+    guard (k % 16 = 0 ∧ 0 < n ∧ o.arity = 1)
     let ld ← env.bytes (.sp .global) 16 k (← s.val env dst)
     let ls ← env.bytes (.sp .shared) 16 k (← s.val env src)
-    let es := us.zipIdx.map fun (u, j) =>
-      ⟨(ld.drop (n * j)).take n, .rmw (.strong (.relaxed, .relaxed) .gpu) (.atom o [(v.part (8 * n) j).getD 0] n) none u⟩
+    let v := told.unit 0 0
+    let es := (List.range (k / n)).map fun j => ⟨(ld.drop (n * j)).take n,
+      .rmw (.strong (.relaxed, .relaxed) .sys) (.atom o [(v.part (8 * n) j).getD 0] n) none (told.unit 0 (j + 1))⟩
     pure (⟨[[.issue .bulkGroup]], [⟨ls, .read .weak (.feed .src) v⟩ :: es]⟩, s.adv)
-  | .cpAsync dst src k n, v => do
+  | .cpAsync dst src k n => do
     let m := (← s.val env n) % 2 ^ 32
     guard (m ≤ k)
     let ld ← env.bytes (.sp .shared) k k (← s.val env dst)
     let src ← s.val env src
     let rd ← if m = 0 then pure [] else do
       let ls ← env.bytes (.sp .global) k m src
-      pure [⟨ls, .read .weak (.feed .src) v⟩, ⟨ld.take m, .copy 0⟩]
+      pure [⟨ls, .read .weak (.feed .src) (told.unit 0 0)⟩, ⟨ld.take m, .copy 0⟩]
     pure (⟨[[.issue .cpAsync]], [rd ++ (if m < k then [⟨ld.drop m, .write .weak 0⟩] else [])]⟩, s.adv)
-  | .cpArrive inc mb, (v, w) => do
+  | .cpArrive inc mb => do
     let lm ← env.mbar (.sp .shared) (← s.val env mb)
-    let own := if inc then [[.acc ⟨lm, .rmw .weak .mbInc none v⟩]] else []
-    pure (⟨[.issue .cpArrive] :: own, [[.signal lm (if inc then .mb 0 (-1) else .mb 1 0) w]]⟩, s.adv)
-  | .groupCommit b, () => pure (⟨[[.commitGroup b]], []⟩, s.adv)
-  | .asyncWait d, () => pure (⟨[[.asyncWait d]], []⟩, s.adv)
-  | .mma k d o a aT b i ms sc en, cs => do
+    let own := if inc then [[.acc ⟨lm, .rmw .weak .mbInc none (told.own 0)⟩]] else []
+    pure (⟨[.issue .cpArrive] :: own, [[.signal lm (if inc then .mb 0 (-1) else .mb 1 0) (told.unit 0 0)]]⟩, s.adv)
+  | .groupCommit b => pure (⟨[[.commitGroup b]], []⟩, s.adv)
+  | .launchDependents => pure (⟨[[.launchDependents (pick.num 0 != 0)]], []⟩, s.adv)
+  | .asyncWait d => pure (⟨[[.asyncWait d]], []⟩, s.adv)
+  | .mma k d o a aT b i ms sc en => do
     let x ← env.mmaOf s k d o a aT b i ms sc en
     let ss ← env.sides
-    guard (x.ok ss.length ∧ cs.length = ss.length)
+    guard (x.ok ss.length)
     let f ← x.arith env.arch
-    let us ← ((List.range ss.length).zip cs).mapM fun (h, vs, ws) => do
+    let us ← (List.range ss.length).mapM fun h => do
       let rs ← env.mmaReads x ss h
       let ds ← env.mmaCells x (← ss[h]?).tm ss.length h
-      let es := x.outs f vs ss.length h
-      guard (vs.length = rs.length ∧ ws.length = es.length ∧ ∀ p ∈ es.zip ws, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2))
-      pure ((rs.zip vs).map (fun ((fp, op), v) => (⟨fp, .read .weak (.feed op) v⟩ : Access L Nat .unit)) ++
+      let ws := (x.outs f ((List.range rs.length).map (told.unit h)) ss.length h).zipIdx.map fun (e, i) =>
+        e.getD (pick.num (Nat.pair h i)) % 2 ^ 32
+      pure (rs.zipIdx.map (fun ((fp, op), j) => (⟨fp, .read .weak (.feed op) (told.unit h j)⟩ : Access L Nat .unit)) ++
         if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩])
     pure (⟨[us.map fun _ => .issue (.mma x.d (x.m, x.n))], us⟩, s.adv)
-  | .tcCp sh d o sd, vs => do
+  | .tcCp sh d o sd => do
     let a := tmemAt (← s.val env d) 0 o
     let dc ← Desc.of (← s.val env sd)
-    let ss ← env.sides
-    let ds := ss.flatMap fun c => sh.copies.map (c, ·)
-    guard (vs.length = ds.length ∧ tmemCol a % 4 = 0)
-    let us ← (ds.zip vs).mapM fun ((c, q), v) => do
+    guard (tmemCol a % 4 = 0)
+    let us ← ((← env.sides).flatMap fun c => sh.copies.map (c, ·)).zipIdx.mapM fun ((c, q), u) => do
       let ls ← (sh.words.mapM fun (r, j) => do
         let (w, a) ← c.sh (env.window + dc.address false 4 r j); env.bytes w 4 4 a).map List.flatten
       let cs ← (← (sh.words.map fun (r, j) => tmemAt a (sh.lane q r) j).mapM (env.locate (.sp .tmem) 1)).mapM c.tm
-      pure [(⟨ls, .read .weak (.feed .src) v⟩ : Access L Nat .unit), ⟨cs, .copy 0⟩]
+      pure [(⟨ls, .read .weak (.feed .src) (told.unit u 0)⟩ : Access L Nat .unit), ⟨cs, .copy 0⟩]
     pure (⟨[us.map fun _ => .issue (.tcCp (sh != .s4x256b))], us⟩, s.adv)
-  | .commit mb cm, ws => do
+  | .commit mb cm => do
     let mb ← s.val env mb
     let ds := env.dests .cluster (← cm.mapM (s.val env))
-    guard (ws.length = ds.length)
-    let us ← (ds.zip ws).mapM fun ((dw, ad), w) => do
-      pure [(.signal (← env.mbar dw (← ad mb)) (.mb 1 0) w : Access L Nat .unit)]
+    guard (ds ≠ [])
+    let us ← ds.zipIdx.mapM fun ((dw, ad), u) => do
+      pure [(.signal (← env.mbar dw (← ad mb)) (.mb 1 0) (told.unit u 0) : Access L Nat .unit)]
     pure (⟨[us.map fun _ => .issue .commit], us⟩, s.adv)
-  | i@(.alloc a n), (mt, v, b, u, w, w', pv, blk) => do
+  | i@(.alloc a n) => do
     let n ← s.val env n
     let k ← nUnits n
     let la ← env.alloc
-    let l := env.meet s.meets
+    let l := env.meet full s.meets
     let x ← s.val env a
     let ld ← env.bytes (.sp .shared) 4 4 x
     let ss ← env.sides
-    let hand (c : Cmp) (x : Nat) : List (List (Ev L)) := env.pair.toList.map fun p =>
-      [.acc ⟨[p.hand], .read (.strong .relaxed .cluster) (.wait (.cmp c 8 false 0 false)) (.num x)⟩]
+    let odd := env.side == 1
+    -- a pair's odd CTA is told the base, in the hand-over byte
+    let b := if odd then (told.own 7).loaded 1 0 - 1 else pick.num 0
+    let hand (c : Cmp) (j : Nat) : List (List (Ev L)) := env.pair.toList.map fun p =>
+      [.acc ⟨[p.hand], .read (.strong .relaxed .cluster) (.wait (.cmp c 8 false 0 false)) (told.own j)⟩]
     let put (x : Nat) : List (List (Ev L)) := env.pair.toList.map fun p => [.acc ⟨[p.hand], .write (.strong .relaxed .cluster) x⟩]
     let mine : List (Ev L) := [.acc ⟨ld, .write .weak (unitCols * b)⟩]
-    tcStep env s i (Nat.pair n x) mt (fun _ => do
-      if (env.pair.isSome && (env.rank env.window).any (· % 2 == 1)) then
-        pure (hand .ne (b + 1) ++ [mine] ++ put 0 ++ [[.acc ⟨[l], .rmw .weak .rendezvousArrive none w⟩]])
+    let last : List (Ev L) := [.acc ⟨[l], .rmw .weak .rendezvousArrive none (told.own 5)⟩]
+    tcStep env s i (Nat.pair n x) told pick (fun _ => do
+      if odd then
+        pure (hand .ne 7 ++ [mine] ++ put 0 ++ [last])
       else
-        let vs := [v, pv].take ss.length
-        guard (vs.all (·.fits b k))
-        let ls ← ss.mapM (·.tm la)
+        -- a base that fits what it read, where one does; else the allocation waits
+        guard ((Cond.room k).eval (told.own 2) = some true → (told.own 2).fits b k)
         let cs ← ss.mapM fun c => do (← env.span (unitCols * b) tmemLanes (unitCols * k)).mapM c.tm
-        pure ((ls.zip vs).map (fun (l, x) => [.acc ⟨[l], .rmw .weak (.alloc b k) (some (.wait (.room k))) x⟩]) ++
-          [[.acc ⟨cs.flatten, .rmw .weak (.alloc b k) none u⟩]] ++ hand .eq 0 ++ put (b + 1) ++ [mine] ++
-          (if blk then hand .eq 0 else []) ++ [[.acc ⟨[l], .rmw .weak .rendezvousArrive none w⟩]]))
-      [[.acc ⟨[l], .read .weak (.wait (.reached (env.peers + 1))) w'⟩]]
-  | i@(.dealloc t n), (mt, v, u, w, blk) => do
+        pure ([[.acc ⟨[la], .rmw .weak (.alloc b k) (some (.wait (.room k))) (told.own 2)⟩],
+          [.acc ⟨cs.flatten, .rmw .weak (.alloc b k) none (told.own 4)⟩]] ++ hand .eq 7 ++ put (b + 1) ++ [mine] ++
+          (if pick.num 1 = 0 then [] else hand .eq 8) ++ [last]))
+      [[.acc ⟨[l], .read .weak (.wait (.reached (env.peers full + 1))) (told.own 6)⟩]]
+  | i@(.dealloc t n) => do
     let t ← s.val env t
     let n ← s.val env n
     let k ← nUnits n
     let la ← env.alloc
-    tcStep env s i (Nat.pair n t) mt (fun _ => do
+    tcStep env s i (Nat.pair n t) told pick (fun _ => do
       let cs ← env.span t tmemLanes (unitCols * k)
-      pure [[.acc ⟨[la], .rmw .weak (.dealloc t k) none v⟩, .acc ⟨cs, .rmw .weak (.dealloc t k) none u⟩]])
-      (env.peerWait la blk (.freed t k) w)
-  | i@(.relinquish), (mt, v, w, blk) => do
+      pure [[.acc ⟨[la], .rmw .weak (.dealloc env.side t k) none (told.own 2)⟩,
+        .acc ⟨cs, .rmw .weak (.dealloc env.side t k) none (told.own 3)⟩]])
+      (env.peerWait la (pick.num 0 != 0) (.freed (1 - env.side) t k) (told.own 4))
+  | i@(.relinquish) => do
     let la ← env.alloc
-    tcStep env s i 0 mt (fun _ => some [[.acc ⟨[la], .rmw .weak .relinquish none v⟩]])
-      (env.peerWait la blk .relinquished w)
-  | i@(.tcLd sh pk ds t o h), (mt, cs) => do
+    tcStep env s i 0 told pick (fun _ => some [[.acc ⟨[la], .rmw .weak (.relinquish env.side) none (told.own 2)⟩]])
+      (env.peerWait la (pick.num 0 != 0) (.relinquished (1 - env.side)) (told.own 3))
+  | i@(.tcLd sh pk ds t o h) => do
     let a := tmemAt (← s.val env t) 0 o
     let ls ← env.tcCells sh pk ds.length a h
-    guard (cs.length = ls.length ∧ ∀ c ∈ cs, Loaded 4 c.1 c.2)
-    tcIssue env s i a mt .tcLd ((ls.zip cs).map fun (l, v, _) => ⟨[l], .read .weak (.feed .tmem) v⟩)
-      ((ds.zip (tcPack pk (cs.map (·.2)))).foldl (fun t (d, n) => t.set d n) s)
-  | i@(.tcSt sh pk t o h xs), mt => do
+    let ns := (List.range ls.length).map fun j => (told.unit 0 j).loaded 4 (pick.num j)
+    tcIssue env s i a told pick .tcLd (ls.zipIdx.map fun (l, j) => ⟨[l], .read .weak (.feed .tmem) (told.unit 0 j)⟩)
+      ((ds.zip (tcPack pk ns)).foldl (fun t (d, n) => t.set d n) s)
+  | i@(.tcSt sh pk t o h xs) => do
     let a := tmemAt (← s.val env t) 0 o
     let ls ← env.tcCells sh pk xs.length a h
     let xs ← xs.mapM (s.val env)
-    tcIssue env s i a mt .tcSt ((ls.zip (xs.flatMap (tcUnpack pk))).map fun (l, x) => ⟨[l], .write .weak x⟩) s
-  | i@(.tcWait b), mt => meetStep env s i 0 false mt [[.asyncWait (.tc b)]] (some s)
-  | i@(.ldmatrix tr ds a), (mt, cs) => do
-    guard (ds.length ∈ [1, 2, 4] ∧ cs.length = 2 * ds.length ∧ ∀ c ∈ cs, Loaded 2 c.1 c.2)
-    let (rest, s') := match env.matrixCells 2 tr ds.length mt.1 with
-      | some ls =>
-        ([(ls.zip cs).map fun (fp, v, _) => .acc ⟨fp, .read .weak .ret v⟩],
-         some ((ds.zip (cs.toChunks 2)).foldl (fun t (d, vs) =>
-           t.set d (vs.foldr (fun c hi => cat 16 hi c.2) 0)) s))
+    tcIssue env s i a told pick .tcSt ((ls.zip (xs.flatMap (tcUnpack pk))).map fun (l, x) => ⟨[l], .write .weak x⟩) s
+  | i@(.tcWait b) => meetStep env s i 0 false told pick [[.asyncWait (.tc b)]] (some s)
+  | i@(.ldmatrix tr ds a) => do
+    guard (ds.length ∈ [1, 2, 4])
+    let half (j : Nat) := (told.own (2 + j)).loaded 2 (pick.num j)
+    let (rest, s') := match env.matrixCells 2 tr ds.length told.ins with
+      | some ls => ([ls.zipIdx.map fun (fp, j) => .acc ⟨fp, .read .weak .ret (told.own (2 + j))⟩],
+          some (ds.zipIdx.foldl (fun t (d, m) => t.set d (cat 16 (half (2 * m + 1)) (half (2 * m)))) s))
       | none => ([], none)
-    meetStep env s i (← s.val env a) false mt rest s' (env.matrixOk ds.length mt.1)
-  | i@(.stmatrix k tr a xs), mt => do
+    meetStep env s i (← s.val env a) false told pick rest s' (env.matrixOk ds.length told.ins)
+  | i@(.stmatrix k tr a xs) => do
     guard (xs.length ∈ [1, 2, 4])
     let ws := (← xs.mapM (s.val env)).flatMap fun w => (List.range (4 / k)).map fun h => bits w (8 * k * h) (8 * k)
-    let (rest, s') := match env.matrixCells k tr xs.length mt.1 with
+    let (rest, s') := match env.matrixCells k tr xs.length told.ins with
       | some ls => ([(ls.zip ws).map fun (fp, v) => .acc ⟨fp, .write .weak v⟩], some s)
       | none => ([], none)
-    meetStep env s i (← s.val env a) false mt rest s' (env.matrixOk xs.length mt.1)
-  | .prefetchMap a, () => do
+    meetStep env s i (← s.val env a) false told pick rest s' (env.matrixOk xs.length told.ins)
+  | .prefetchMap a => do
     let n ← s.val env a
-    guard ((env.tmap n).isSome ∨ (env.bytes (.sp .global) 128 128 n).isSome)
+    guard ((env.tmap n).isSome ∨ (env.bytes (.sp .global) 128 128 n).isSome ∨
+      (List.range 128).all fun j => env.param (n + j))
     pure (⟨[], []⟩, s.adv)
-  | .tmapReplace w a f v, (x, y) => do
+  | .tmapReplace w a f v => do
     let l ← env.bytes w 128 128 (← s.val env a)
     let v ← s.val env v
+    let (x, y) := (told.own 0, pick.num 0)
     let new : Option Tmap := match x with | .num n => (env.mapOf n).bind (·.set f v) | _ => none
     guard (y < 2 ^ (8 * l.length) ∧ ∀ m ∈ new, env.mapOf y = some m ∨ ¬env.Reads m)
     pure (⟨[[.acc ⟨l, .rmw .weak (.atom .exch [y] 128) none x⟩]], []⟩, s.adv)
-  | i@(.cpFenceProxy dst src), (mt, v, n) => do
+  | i@(.cpFenceProxy dst src) => do
     let d ← s.val env dst
     let a ← s.val env src
-    let (r, s') ← meetStep env s i (cat 64 d a) true mt [] (some s) (ArgOk (cat 64 d a) mt.1)
+    let v := told.own 2
+    let (r, s') ← meetStep env s i (cat 64 d a) true told pick [] (some s) (ArgOk (cat 64 d a) told.ins)
     let rd := [.acc ⟨← env.bytes (.sp .shared) 128 128 a, .read .weak .ret v⟩]
     let cp ← if env.leads then do
-        guard (Loaded 128 v n)
-        pure [[.acc ⟨← env.bytes (.sp .global) 128 128 d, .write .weak n⟩], [.fence (.tmapRelease (some d))]]
+        pure [[.acc ⟨← env.bytes (.sp .global) 128 128 d, .write .weak (v.loaded 128 (pick.num 0))⟩],
+          [.fence (.tmapRelease (some d))]]
       else pure []
     pure (⟨rd :: cp ++ r.own, []⟩, s')
-  | .tmapAcquire a, () => do
+  | .tmapAcquire a => do
     let n ← s.val env a
     guard (env.bytes (.sp .global) 1 128 n).isSome
     pure (⟨[[.fence (.tmapAcquire n)]], []⟩, s.adv)
-  | i@(.mmaSync m k a b acc sat ds as_ bs cs), (mt, ws) => do
+  | i@(.mmaSync m k a b acc sat ds as_ bs cs) => do
     let x := Numerics.Key.sync a b acc m k sat env.arch
     let f ← x.check.toOption
     let w := acc.bits
     let r := max 32 a.bits
     guard (ds.length = m * w / (4 * max 32 w) ∧ as_.length = m * k * a.bits / (32 * r) ∧
-      bs.length = k * a.bits / (4 * r) ∧ cs.length = m * w / (4 * max 32 w) ∧ ws.length = m / 4 ∧ ∀ v ∈ ws, v < 2 ^ w)
-    let es := mmaSyncOuts env m x (f [] []) (← cs.mapM (s.val env)) mt.1
-    guard (es.all fun es => (es.zip ws).all fun (e, v) => e.all (· == v))
+      bs.length = k * a.bits / (4 * r) ∧ cs.length = m * w / (4 * max 32 w))
+    let ws := (mmaSyncOuts env m x (f [] []) (← cs.mapM (s.val env)) told.ins).map fun es =>
+      es.zipIdx.map fun (e, j) => e.getD (pick.num j) % 2 ^ w
     -- One or two results to a register on every measured path (S:34102–34310).
-    let outs := (ws.toChunks (max 32 w / w)).map fun vs => vs.foldr (fun v hi => cat w hi v) 0
-    meetStep env s i ((← (as_ ++ bs).mapM (s.val env)).foldr (fun x a => bits x 0 r + 2 ^ r * a) 0) false mt []
-      (es.map fun _ => (ds.zip outs).foldl (fun t (d, v) => t.set d v) s)
-  | i@.setmaxnreg, (mt, u) => do
+    let outs := fun (ws : List Nat) => (ws.toChunks (max 32 w / w)).map fun vs => vs.foldr (fun v hi => cat w hi v) 0
+    meetStep env s i ((← (as_ ++ bs).mapM (s.val env)).foldr (fun x a => bits x 0 r + 2 ^ r * a) 0) false told pick []
+      (ws.map fun ws => (ds.zip (outs ws)).foldl (fun t (d, v) => t.set d v) s)
+  | i@.setmaxnreg => do
     let l ← env.wg
-    meetStep env s i 0 false mt [[.acc ⟨[l], .rmw .weak (.wg s.pc (env.tid % wgThreads) env.wgLanes) none u⟩]] (some s)
-  | .exit, () => pure (⟨[[.exit]], []⟩, { s with pc := env.code.length })
-  | .trap, () => none
+    meetStep env s i 0 false told pick [[.acc ⟨[l], .rmw .weak (.wg s.pc (env.tid % wgThreads) env.wgLanes) none (told.own 2)⟩]] (some s)
+  | .exit => pure (⟨[[.exit]], []⟩, { s with pc := env.code.length })
+  | .trap => none
 
-/-- **The step** of line `(g, i)`: its instruction's step when its guard holds, and an empty step when the guard fails.
-None after a meeting's checks failed, or where a register it reads has no value (D82). A lane whose guard fails joins
+/-- **The step** of line `(g, i)` on what it is told and what it picks: its instruction's step when its guard holds, and an
+empty step when the guard fails. None where a register it reads has no value (D82). A lane whose guard fails joins
 no rendezvous, so mates that disagree with it about the guard wait for it and hang, unless it reaches the line again
 later at the same count and meets them there. PTX calls the behavior undefined at an `.aligned` instruction
-(S:26734–26737, S:26939–26942, S:41563–41566); this is an open corner (D-WARP at `MeetOk`). A guard false for every
+(S:26734–26737, S:26939–26942, S:41563–41566; D-PASS, at `MeetOk`). A guard false for every
 lane is fine. -/
-def step (env : Env R L) (s : TState R) (g : Guard R) (i : Instr R) (c : Choice i) : Option (StepOut L × TState R) := do
-  guard (s.fault = false)
-  if ← g.eval env s then Instr.step env s i c else pure (⟨[], []⟩, s.adv)
+def step (env : Env R L) (s : TState R) (told : Told) (pick : Pick) (g : Guard R) (i : Instr R) :
+    Option (StepOut L × TState R) := do
+  if ← g.eval env s then Instr.step env s told pick i else pure (⟨[], []⟩, s.adv)
 
-/-- **The thread relation**: some choice for the instruction at the thread's pc gives record `r` and state `s'`. -/
+/-- **A step**: something told and picked gives the instruction at the thread's pc record `r` and state `s'`. The record
+may say that the line failed (`Ev.fail`). -/
 def Valid (env : Env R L) (s : TState R) (r : StepOut L) (s' : TState R) : Prop :=
   match env.code[s.pc]? with
-  | some (g, i) => ∃ c : Choice i, step env s g i c = some (r, s')
+  | some (g, i) => ∃ told pick, step env s told pick g i = some (r, s')
   | none => False
+
+/-! ## A line that fails -/
+
+/-- **A line fails** at `s` where it has no step (`Valid`), whatever it is told and picks, as at a misaligned
+access (S:5611–5614), a register never written (D82) or a `trap` (S:46393–46405). A step may also say itself that its
+line failed, after what it did before, as at a meeting whose checks fail (`Ev.fail`). Either is an event of its
+thread, and an execution that has it is wrong (`Exec.Failed`). The thread goes on, since a machine may issue a later
+independent effect before the line fails (S:7506–7533), and the failure may need that effect.
+* `error`, whatever stops the line: it does nothing else, and the thread is past it (`TState.past`).
+* `unset`, where only registers never written stop it: the line does what it does with one number in each such register,
+  though ptxas may give each operand its own (open corner in `SURFACE.md`), and the thread goes on where that leads: a
+  branch either way, a line under such a guard done or skipped, a barrier waited for. Each register it writes holds any
+  number, or none, as one never written: ptxas gives such a register no value of its own, and each use of a copy of it
+  another (T1000, T1001).
+
+Departure from PTX (choice, both): D-UB. What a thread issues past a line that fails counts, though none past a `trap` or
+a waiting CTA barrier that fails on numbers. This can count dependent effects (D-NTA), such as a store guarded by a value
+a cycle of failures supplies, or one whose own number, in a register never written, supplies its guard. The access of a
+line that fails otherwise is not counted, so a failure that needs it can be missed; a meeting recorded before its checks
+fail is, and so is another line of the same PTX instruction. PTX: S:5611–5614, S:7474–7477, S:7506–7533, S:26714–26716,
+S:46393–46405. Basis: the B300 issued the independent store before the load's first use and faulted in all 50 runs of
+mlc-ai/tx-verify#9 arm 2 (`litmus/memory/lb-relaxed-gpu-load-feeds-misaligned-shared-store-two-ctas`); ptxas issues such a
+store before a `shfl`, `vote`, `redux`, `ldmatrix` or `stmatrix` that uses the load, never before a waiting CTA barrier
+that does; a thread that failed an assert never ran its next instruction on the B300, H200 or A100 (T1135,
+`hardware/index/collectives-exit.md`), and lanes of a warp at two aligned barriers hang or fault
+(`hardware/index/collectives-aligned.md`). -/
+inductive Fails (env : Env R L) (s : TState R) : StepOut L → TState R → Prop
+  | error {g i} (left : Pick) (line : env.code[s.pc]? = some (g, i)) (stuck : ∀ r b, ¬Valid env s r b) :
+      Fails env s (.fail ⟨[], []⟩) (s.past env i left)
+  | unset {g i r b full regs} (line : env.code[s.pc]? = some (g, i)) (stuck : ∀ r b, ¬Valid env s r b)
+      (fill : ∀ d n, s.regs d = some n → full d = some n) (does : Valid env { s with regs := full } r b)
+      (left : ∀ d ∉ i.dsts, regs d = s.regs d) : Fails env s r.fail { b with regs }
+
+/-- **The thread relation**: the line at `s` has a step, or it fails. -/
+def Next (env : Env R L) (s : TState R) (r : StepOut L) (s' : TState R) : Prop := Valid env s r s' ∨ Fails env s r s'
 
 end Lachesis

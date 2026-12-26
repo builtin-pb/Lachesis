@@ -1,8 +1,9 @@
-name A launch reads an earlier launch's store by ld.global.nc
-records PTX S:6801-6803, S:18104-18107
-status PTX
-note PTX puts the load outside the memory model. The model judges the program faulty, as within one launch (D-NC).
-expect unseen
+name A launch reads by ld.global.nc what an earlier launch of its stream wrote
+records PTX S:6801-6803, S:7284-7296, S:18104-18107; T664 T699 T874 (hardware/index/admission-exit.md)
+status HW0 cal. · B H A
+note PTX puts the load outside the memory model; the machines give it the earlier launch's image (0 old of billions, the line primed two launches before, the reread within one launch always old). So a launch's start orders it (D-NC), and here nothing else writes its bytes.
+expect forbidden
+program clean
 grid 2
 decl .global .u32 x;
 decl .global .u32 flag;

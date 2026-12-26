@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIBLIND1's harness probe: does the harness let a program's threads overlap?
+"""ours's harness probe: does the harness let a program's threads overlap?
 
 usage: probe.py PROGDIR NAMES... --out DIR [--v2] [--launches N]
 

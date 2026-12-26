@@ -1,0 +1,43 @@
+name A multicast tile load with a mask of 0, through a map in memory whose box runs past the tensor's variable
+records PTX S:5520-5526 (a tensor map is an opaque 128-byte object), S:22215-22524 (the copy of a map's box between the operands' addresses), S:21290-21297 (the mask)
+status PTX (unrun)
+note One thread; the map is the launch's, published whole to `.global` memory by `tensormap.cp_fenceproxy` and acquired.
+note PTX is silent on a mask that names no CTA (S:21290-21297); the box's second row is in bounds and past the tensor's variable, so the copy could be made to nobody.
+note Twin of async/tensor-multicast-to-no-cta-past-tensor-declared-map: judged alike, as undefined.
+note No wait for the copy: where the copy is not made, a wait would also hang.
+expect unseen
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[4] = {0x11111111, 0, 0, 0};
+decl .global .align 128 .b8 slot[128];
+decl .global .u32 a;
+tensormap m = g .u32 dims {4, 2} strides {16} box {4, 2} steps {1, 1} swizzle none
+local .shared .align 128 .b8 sm[128];
+local .shared .align 8 .b64 bar;
+local .shared .align 128 .b8 tile[32];
+local .reg .b16 %rs0;
+thread 0 0
+  mov.b16 %rs0, 0;
+  ld.param.v2.b64 {%rd1, %rd2}, [m+0];
+  st.shared.v2.b64 [sm+0], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+16];
+  st.shared.v2.b64 [sm+16], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+32];
+  st.shared.v2.b64 [sm+32], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+48];
+  st.shared.v2.b64 [sm+48], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+64];
+  st.shared.v2.b64 [sm+64], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+80];
+  st.shared.v2.b64 [sm+80], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+96];
+  st.shared.v2.b64 [sm+96], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+112];
+  st.shared.v2.b64 [sm+112], {%rd1, %rd2};
+  mov.u64 %rd18, slot;
+  tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [%rd18], [sm], 128;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd18], 128;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;
+  cp.async.bulk.tensor.2d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.multicast::cluster [tile], [%rd18, {0, 0}], [bar], %rs0;
+  st.global.u32 [a], 1;
+final a = 1

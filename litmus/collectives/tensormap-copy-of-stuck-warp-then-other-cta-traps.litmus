@@ -1,0 +1,38 @@
+name An aligned tensor map copy whose warp never meets, and a thread of another CTA that traps on seeing the copy
+records none. PTX S:30249-30290, S:46393-46405.
+status CO
+note Lane 1 of thread 0's warp exits, so the warp never meets at the .sync.aligned copy (S:30283-30290) and its lane is stuck there, its copy recorded. Thread 1 reads the copy and traps; if it exited instead, the program would hang.
+note So the program hangs, whichever thread 1 does (`Prog.Hangs`, which reads threads stopped at any line; found). No execution holds the copy of a lane that never meets, so the trap is not found; the hang alone makes the program wrong.
+expect bad [hang]
+grid 2
+block 2
+decl .global .align 128 .b8 m[128];
+local .shared .align 128 .b8 t[128];
+thread 0 0
+  st.shared.b64 [t+0], 1;
+  st.shared.b64 [t+8], 0;
+  st.shared.b64 [t+16], 0;
+  st.shared.b64 [t+24], 0;
+  st.shared.b64 [t+32], 0;
+  st.shared.b64 [t+40], 0;
+  st.shared.b64 [t+48], 0;
+  st.shared.b64 [t+56], 0;
+  st.shared.b64 [t+64], 0;
+  st.shared.b64 [t+72], 0;
+  st.shared.b64 [t+80], 0;
+  st.shared.b64 [t+88], 0;
+  st.shared.b64 [t+96], 0;
+  st.shared.b64 [t+104], 0;
+  st.shared.b64 [t+112], 0;
+  st.shared.b64 [t+120], 0;
+  tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [m], [t], 128;
+  exit;
+thread 0 1
+  exit;
+thread 1 0
+  W:
+  ld.relaxed.gpu.global.u32 %r1, [m];
+  setp.eq.u32 %p1, %r1, 0;
+  @%p1 bra W;
+  trap;
+values 0 1

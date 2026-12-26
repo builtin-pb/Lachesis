@@ -5,8 +5,8 @@ import Proofs.Kit.Events
 namespace Lachesis.Prog.ExecutesUpTo
 
 variable {Th L R Cta Clu E : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L]
-  [Inhabited Cta] [Inhabited Clu] [Inhabited L] {P : Prog Th Cta Clu L R} {runs : Th → List (StepOut L)}
-  {G : Exec (ids Th Cta Clu L) E} (hx : P.ExecutesUpTo runs G)
+  [Inhabited Cta] [Inhabited Clu] [Inhabited L] {host : HostProgram Clu L} {P : Prog Th Cta Clu L R host} {runs : Th → List (StepOut L)}
+  {G : Exec (ids Th Cta Clu L host) E} (hx : P.ExecutesUpTo runs G)
 
 include hx
 

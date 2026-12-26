@@ -1,0 +1,22 @@
+index, name, memory.used [MiB], utilization.gpu [%], driver_version
+0, NVIDIA B300 SXM6 AC, 4 MiB, 0 %, 620.70.10
+1, NVIDIA B300 SXM6 AC, 221195 MiB, 0 %, 620.70.10
+2, NVIDIA B300 SXM6 AC, 3 MiB, 0 %, 620.70.10
+3, NVIDIA B300 SXM6 AC, 217261 MiB, 92 %, 620.70.10
+4, NVIDIA B300 SXM6 AC, 190861 MiB, 75 %, 620.70.10
+5, NVIDIA B300 SXM6 AC, 25 MiB, 0 %, 620.70.10
+6, NVIDIA B300 SXM6 AC, 10 MiB, 0 %, 620.70.10
+7, NVIDIA B300 SXM6 AC, 66040 MiB, 0 %, 620.70.10
+Tue Dec 22 06:36:43 PM EST 2026
+reedit-13.3 exit 0 225 s
+reedit-12.9 exit 0 172 s
+index, memory.used [MiB], utilization.gpu [%]
+0, 4 MiB, 0 %
+1, 234293 MiB, 100 %
+2, 3 MiB, 0 %
+3, 241047 MiB, 99 %
+4, 190880 MiB, 92 %
+5, 25 MiB, 0 %
+6, 10 MiB, 0 %
+7, 66040 MiB, 4 %
+Tue Dec 22 06:43:20 PM EST 2026

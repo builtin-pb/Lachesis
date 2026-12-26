@@ -1,7 +1,7 @@
 name a check I17b (which operations a completion tracks): the same with a plain release arrive in place of the arrive-on: the waiter may read the copy's destination stale
 records ledger px7 (a plain arrive covers no pending cp.async: refuted HW B A H), RS-a-29; PTX S:7233-7236 (a cp.async's accesses are not ordered with the thread's later instructions but its commit and arrive-on); T991 (ROW 2 CALIB: the plain arrive left the direct path stale in nearly all epochs); cf. async/cpasync-plain-arrive-chain-stale.litmus
 status HW+ B A H; PTX racy
-note Census I17. Pair: the signal after the cp.async only (an arrive-on that tracks the thread's earlier cp.async, or a plain release arrive that tracks nothing pending). Two warps of one CTA (the record has a third, idle). The destination word holds 0 before the copy; the copy brings 1. Kernel: K:c92-moe-grouped-gemm:1723 (a 12-stage cp.async ring), kernels/cp-async-mbarrier-ring.ptx.
+note Census I17. Pair: the signal after the cp.async only (an arrive-on that tracks the thread's earlier cp.async, or a plain release arrive that tracks nothing pending). Two warps of one CTA (the record has a third, idle). The destination word holds 0 before the copy; the copy brings 1. Kernel: K:c92-moe-grouped-gemm:1723 (a 12-stage cp.async ring), kernels/in-scope/cp-async-mbarrier-ring.ptx.
 note Reductions from T991's CALIB row: its plain arrive mbarrier.arrive.shared.b64 (default .release and .cta, S:29489-29499) is spelled here with the qualifiers explicit; one 4-byte cp.async.ca where the record issues several 16-byte ones; one epoch.
 expect allowed
 program bad [race]

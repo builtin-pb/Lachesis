@@ -1,5 +1,5 @@
 Sun Dec  6 10:47:01 PM EST 2026
-TRIEDIT1 edited harness T561/test-129 (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=5, ptxas 13.3 sm_103a
+ours edited harness T561/test-129 (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=5, ptxas 13.3 sm_103a
 5, 12349 MiB, 4 %, 615.71.10
 == T561/test-129
 SANITY OK

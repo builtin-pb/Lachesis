@@ -1,0 +1,25 @@
+name A barrier.sync whose count is never written on one path, then a store and a trap on that path
+records T122 (hardware/index/fences.md:5, HW+: barrier.sync 1,32 does not keep an earlier load before a later store for another SM). PTX S:4179-4181, S:7506-7533, S:26712-26716, S:46393-46405.
+status CO
+note ptxas 12.9 and 13.3 (sm_100a) give both paths the count 32: LDG; BAR.SYNC 0x1, 0x20; STG; then the load's first use. So T1 can copy the 1 to x, T0 can load it (T122's reordering) and reach the trap.
+note The barrier's count, never written, may be any number, 32 among them (Fails, D-UB): the model finds the program undefined. Twin with the count written on both paths: lb-relaxed-gpu-load-before-constant-barrier-count-then-store-then-trap. Found.
+expect unseen
+program bad [undefined]
+grid 2
+decl .global .align 4 .u8 x[4];
+decl .global .align 4 .u8 y[4];
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  @%p0 bra J;
+  mov.u32 %r6, 32;
+  J:
+  barrier.sync 1, %r6;
+  st.relaxed.gpu.global.u32 [y], 1;
+  @%p0 trap;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r2, [y];
+  st.relaxed.gpu.global.u32 [x], %r2;
+  exit;
+values 0 1

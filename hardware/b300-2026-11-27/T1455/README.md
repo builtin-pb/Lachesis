@@ -19,7 +19,7 @@ The HWADD2 checkout generated the new model files as follows (`MODEL` is its abs
 python3 -I -B hardware/tests/fadd-rn/gen.py "$MODEL"
 cp "$OLD_MODEL/pairs.expect" "$MODEL/pairs.expect"
 cd Lachesis
-<build>/d5build.sh --timeout=600 lean --run Draft/HWADD1/Expect.lean cumsum "$MODEL/cumsum.bin" -o="$MODEL/cumsum.expect"
+<build>/d5build.sh --timeout=600 lean --run Expect.lean cumsum "$MODEL/cumsum.bin" -o="$MODEL/cumsum.expect"
 python3 -I -B ../hardware/tests/fadd-rn/compare.py --selftest "$MODEL"
 ```
 

@@ -17,17 +17,18 @@ the layer this one replaced (`reset` at 1b7409935) where it differs. The rules:
   arrival synchronizes with every wait reading the word after it, a later phase's included (D-OBJ, `barEvs`);
 * an exit arrives nowhere (D-EX, `syncEvs`): a rendezvous needing an exited participant hangs, at a warp collective, a
   CTA or cluster barrier, counted or not;
-* a lane's `n`-th warp meeting joins its warp's `n`-th instance (`TState.meets`, `Env.meet`), every lane at one line
-  with the full membermask (`MeetOk`, `Instr.mask`; D-WARP, a ruling of December 8): lanes at two lines are undefined,
-  a register mask not full has no step, a partial immediate is refused; a CTA barrier's phases match across warps by
+* a lane's `n`-th warp meeting joins its warp's `n`-th instance (`TState.meets`, `Env.meet`), under one
+  membermask that names them, at one line (`MeetOk`, `Instr.mask`): lanes at two lines
+  are undefined, and a lane its mask does not name has no step; a CTA barrier's phases match across warps by
   name, its lines never compared across warps (the open corner); a lane whose guard fails joins nothing;
 * a warp collective orders no memory: its word's accesses are weak but for `bar.warp.sync` (S:26861–26863); a barrier
   orders by its own steps (a CTA barrier's and the cluster barrier's arrive and wait);
-* `elect.sync` keeps its warp's leader (`TState.elected`, S:28688–28689);
+* `elect.sync` keeps its warp's leader (`Env.leader`, S:28688–28689);
 * a CTA's shared memory lives until an exit of the CTA (`Exec.InLifetime`).
 
 The texts are probes, and E's, inline
-because the build refuses a reader of files the lakefile does not list, each membermask the full `0xffffffff` (D-WARP).
+because the build refuses a reader of files the lakefile does not list, each membermask the full `0xffffffff` but where
+said.
 In a litmus file the threads run one code, each entering at its own body, so lanes of a warp meet at one line only by
 branching into one body (`bra JOIN`); in two bodies they are at two lines, undefined.
 -/
@@ -175,7 +176,7 @@ theorem elect_reelect_hangs : summary electReelect 512 = some (["hang"], false) 
 /-! ## A lane's `n`-th meeting meets its mates' `n`-th, at one line (D-WARP) -/
 
 def twoInstructions : String :=
-  "name Mismatched full-mask vote and shuffle at the lanes' first meetings\nrecords PTX S:17324-17326, S:28382-28384; T885/T886, hardware/index/collectives.md:8; approved (one instruction per meeting)\nnote Reduction of litmus/collectives/vote-ballot-against-shfl-idx-family-mismatch-hangs.litmus with a final store marking completion, on the full membermask (D-WARP). Each lane's first meeting is at another instruction.\nexpect forbidden\nprogram bad\nblock 2\ndecl .global .u8 done;\nthread 0 0\n  setp.eq.u32 %p0, 0, 0;\n  vote.sync.ballot.b32 %r0, %p0, 0xffffffff;\n  st.global.u8 [done], 1;\nthread 0 1\n  mov.u32 %r0, 2;\n  shfl.sync.idx.b32 %r1, %r0, 1, 31, 0xffffffff;\nfinal done:1 = 1\n"
+  "name Mismatched full-mask vote and shuffle at the lanes' first meetings\nrecords PTX S:17324-17326, S:28382-28384; T885/T886, hardware/index/collectives.md:8.\nnote Reduction of litmus/collectives/vote-ballot-against-shfl-idx-family-mismatch-hangs.litmus with a final store marking completion, on the full membermask (D-WARP). Each lane's first meeting is at another instruction.\nexpect forbidden\nprogram bad\nblock 2\ndecl .global .u8 done;\nthread 0 0\n  setp.eq.u32 %p0, 0, 0;\n  vote.sync.ballot.b32 %r0, %p0, 0xffffffff;\n  st.global.u8 [done], 1;\nthread 0 1\n  mov.u32 %r0, 2;\n  shfl.sync.idx.b32 %r1, %r0, 1, 31, 0xffffffff;\nfinal done:1 = 1\n"
 
 /-- T885/T886: lane 0's first meeting is a `vote.sync.ballot`, lane 1's a `shfl.sync.idx`, at two lines: the meeting
 faults (`MeetOk`), bad [undefined], which admits every outcome, the file's forbidden one too. Wrong readings separated:
@@ -189,14 +190,14 @@ def oneLine : String :=
 theorem one_line_meets : summary oneLine = some ([], true) := by native_decide
 
 def branches : String :=
-  "name Lane 0 branches to a vote.sync, lane 1 falls through to a shfl.sync, both full-mask, in one body\nrecords PTX S:17324-17326, S:28382-28384; approved (one instruction per meeting)\nexpect bad\nblock 2\ndecl .global .u32 y;\nthread 0 0\n  B:\n  mov.u32 %r1, %tid.x;\n  setp.eq.u32 %p0, %r1, 0;\n  @%p0 bra V;\n  shfl.sync.idx.b32 %r2, %r1, 0, 0x1f, 0xffffffff;\n  bra E;\n  V:\n  vote.sync.ballot.b32 %r2, %p0, 0xffffffff;\n  E:\n  st.global.u32 [y], %r2;\nthread 0 1\n  bra B;\n"
+  "name Lane 0 branches to a vote.sync, lane 1 falls through to a shfl.sync, both full-mask, in one body\nrecords PTX S:17324-17326, S:28382-28384.\nexpect bad\nblock 2\ndecl .global .u32 y;\nthread 0 0\n  B:\n  mov.u32 %r1, %tid.x;\n  setp.eq.u32 %p0, %r1, 0;\n  @%p0 bra V;\n  shfl.sync.idx.b32 %r2, %r1, 0, 0x1f, 0xffffffff;\n  bra E;\n  V:\n  vote.sync.ballot.b32 %r2, %p0, 0xffffffff;\n  E:\n  st.global.u32 [y], %r2;\nthread 0 1\n  bra B;\n"
 
 /-- The same within one body: the lanes' first meetings are a `vote.sync` and a `shfl.sync` on two branches, two lines:
 bad [undefined]. Wrong reading separated: lanes of one body meeting at whatever line each reaches. -/
 theorem branches_undefined : (summary branches).map (·.1) = some ["undefined"] := by native_decide
 
 def loopThree : String :=
-  "name One shfl.sync line run three times by two lanes in a loop; lane 0 sums lane 1's values\nrecords PTX S:17324-17326; approved (each lane's n-th meeting meets its mates' n-th)\nexpect allowed\nprogram clean\nblock 2\ndecl .global .u32 y;\nthread 0 0\n  B:\n  mov.u32 %r1, %tid.x;\n  mov.u32 %r3, 0;\n  mov.u32 %r4, 0;\n  L:\n  add.u32 %r1, %r1, 10;\n  shfl.sync.idx.b32 %r2, %r1, 1, 0x1f, 0xffffffff;\n  add.u32 %r4, %r4, %r2;\n  add.u32 %r3, %r3, 1;\n  setp.lt.u32 %p0, %r3, 3;\n  @%p0 bra L;\n  setp.eq.u32 %p1, %r1, 30;\n  @%p1 st.global.u32 [y], %r4;\nthread 0 1\n  bra B;\nfinal y = 63\n"
+  "name One shfl.sync line run three times by two lanes in a loop; lane 0 sums lane 1's values\nrecords PTX S:17324-17326.\nexpect allowed\nprogram clean\nblock 2\ndecl .global .u32 y;\nthread 0 0\n  B:\n  mov.u32 %r1, %tid.x;\n  mov.u32 %r3, 0;\n  mov.u32 %r4, 0;\n  L:\n  add.u32 %r1, %r1, 10;\n  shfl.sync.idx.b32 %r2, %r1, 1, 0x1f, 0xffffffff;\n  add.u32 %r4, %r4, %r2;\n  add.u32 %r3, %r3, 1;\n  setp.lt.u32 %p0, %r3, 3;\n  @%p0 bra L;\n  setp.eq.u32 %p1, %r1, 30;\n  @%p1 st.global.u32 [y], %r4;\nthread 0 1\n  bra B;\nfinal y = 63\n"
 
 /-- Lanes 0 and 1 run one `shfl.sync.idx` line three times; each lane's `n`-th run meets the other's `n`-th, so lane 0
 reads lane 1's 11, 21 and 31: clean, `y = 63` admitted. -/
@@ -226,7 +227,7 @@ def countedSame : String :=
   "name A warp split across two counted sync sites completes as one arrival\nrecords T089 variant 0, hardware/index/collectives-aligned.md:5; PTX S:26702-26707, S:26739-26749\nstatus HW+ B300, T089 variant 0 completed 378,880,000 checks with zero data errors\nnote Keep the non-aligned spellings, barrier number 0, count 64, the two halves of warp 0 and a syncing warp 1. Reduce to their first round with one lane per half and one lane in warp 1. The marker stands for warp 1's progress, and the calibrated delay and payload are omitted.\nexpect allowed\nprogram clean\nblock 64\ndecl .global .u8 passed;\nthread 0 0\n  barrier.sync 0, 64;\nthread 0 16\n  barrier.sync 0, 64;\nthread 0 32\n  barrier.sync 0, 64;\n  st.global.u8 [passed], 1;\nfinal passed:1 = 1\n"
 
 /-- T089 variant 0 (completed on the B300): warp 0's lanes at two `barrier.sync 0, 64` lines, not aligned, which PTX
-allows (S:26739–26746): bad [undefined], D-WARP's price (stricter, a ruling of December 8); the file's `allowed`
+allows (S:26739–26746): bad [undefined], D-WARP's price; the file's `allowed`
 holds, an undefined program admitting every outcome. -/
 theorem counted_two_sites_undefined : summary countedSame = some (["undefined"], true) := by native_decide
 
@@ -265,7 +266,7 @@ def electStable : String :=
   "name variant: two elect.sync lines in sequence with mask 0xffffffff, two lanes sharing one body\nrecords PTX S:28680-28692 (a check variant)\nexpect allowed\nprogram clean\nblock 2\ndecl .global .u8 first;\ndecl .global .u8 second;\nthread 0 0\n  JOIN:\n  mov.u32 %r2, %tid.x;\n  setp.eq.u32 %p2, %r2, 0;\n  elect.sync %r1|%p1, 0xffffffff;\n  @%p2 st.global.u8 [first], %r1;\n  elect.sync %r3|%p3, 0xffffffff;\n  @%p2 st.global.u8 [second], %r3;\nthread 0 1\n  bra JOIN;\nfinal first:1 = 0\nfinal second:1 = 0\n"
 
 /-- Lanes 0 and 1 run two `elect.sync` of the full mask at shared lines; the second elects the first's leader
-(`TState.elected`, S:28688–28689): clean, the stable outcome admitted. -/
+(`Env.leader`, S:28688–28689): clean, the stable outcome admitted. -/
 theorem elect_stable : summary electStable 512 = some ([], true) := by native_decide
 
 def electSwitch : String :=
@@ -274,6 +275,34 @@ def electSwitch : String :=
 /-- Its twin: the second electing the other live lane is forbidden, the program clean. Wrong reading separated: a leader
 chosen afresh per instance (the layer before's D-EL: the outcome admitted). -/
 theorem elect_switch_forbidden : summary electSwitch 512 = some ([], false) := by native_decide
+
+def electLane1 : String :=
+  "name Lane 1, where it is the leader, stores what another CTA loads\nrecords PTX S:28680-28689\nstatus PTX\nnote either lane may be the leader\nexpect bad [race]\ngrid 2\nblock 2\ndecl .global .u32 d;\nthread 0 0\n  bra L;\n  L:\n  elect.sync %r0|%p0, 0xffffffff;\n  setp.eq.u32 %p1, %r0, 1;\n  @%p1 st.global.u32 [d], 1;\n  exit;\nthread 0 1\n  bra L;\nthread 1 0\n  ld.global.u32 %r1, [d];\n"
+
+/-- A race only where lane 1 leads: the checker tries each lane as the leader (`Env.leader`). Wrong reading separated: the
+lowest lane always leads (clean). -/
+theorem elect_lane1_races : (summary electLane1 512).map (·.1) = some ["race"] := by native_decide
+
+private def electComputed : String :=
+  "name A trap only where lane 1 leads under a membermask that the program computes\nexpect bad [undefined]\nblock 2\n" ++
+    "thread 0 0\n  JOIN:\n  mov.u32 %r1, 1;\n  add.u32 %r1, %r1, 2;\n  elect.sync %r2|%p2, %r1;\n  mov.u32 %r7, %tid.x;\n" ++
+    "  setp.eq.u32 %p3, %r7, 1;\n  and.pred %p4, %p2, %p3;\n  @%p4 trap;\nthread 0 1\n  bra JOIN;\n"
+
+/-- The checker tries each leader under a mask read from a register too. Wrong reading separated: only masks that the text
+writes out (clean). -/
+theorem elect_computed_mask : (summary electComputed).map (·.1) = some ["undefined"] := by native_decide
+
+private def electTwo (lane₁ lane₂ : Nat) : String :=
+  "name A trap only where one lane leads under one computed membermask and another under a second\nexpect bad [undefined]\n" ++
+    "block 2\nthread 0 0\n  JOIN:\n  mov.u32 %r1, 1;\n  add.u32 %r3, %r1, 2;\n  add.u32 %r4, %r1, 6;\n" ++
+    s!"  elect.sync %r5|%p5, %r3;\n  elect.sync %r6|%p6, %r4;\n  setp.eq.u32 %p1, %r5, {lane₁};\n" ++
+    s!"  setp.eq.u32 %p2, %r6, {lane₂};\n  and.pred %p3, %p1, %p2;\n  @%p3 trap;\nthread 0 1\n  bra JOIN;\n"
+
+/-- Two masks that the program computes, 3 and 7, name the same two lanes and elect each its own leader (S:28680–28692):
+the checker tries each pair. Wrong reading separated: one leader under every computed mask (the first two clean). The last
+is clean, as no lane 2 leads. -/
+theorem elect_two_masks : [(0, 1), (1, 0), (1, 1), (0, 2)].map (fun (i, j) => (summary (electTwo i j)).map (·.1)) =
+    [some ["undefined"], some ["undefined"], some ["undefined"], some []] := by native_decide
 
 /-! ## What a rendezvous orders -/
 
@@ -404,21 +433,23 @@ theorem zero_beside_given : summary zeroBesideGiven = some (["hang"], false) := 
 def zeroArrive : String :=
   "name Zero is invalid for a nonblocking CTA arrival\nrecords T894; PTX S:26691-26707\nexpect bad\nblock 33\ndecl .global .u32 x;\nthread 0 0\n  mov.u32 %r0, 0;\n  st.global.u32 [x], 9;\n  barrier.arrive 2, %r0;\nthread 0 32\n  barrier.sync 2;\n  ld.global.u32 %r1, [x];\nreads 1 0\n"
 
-/-- 0 has no meaning at `barrier.arrive` (S:26695–26696): the arrival has no step, undefined (base: refused). -/
-theorem zero_arrive : summary zeroArrive = some (["undefined"], true) := by native_decide
+/-- 0 has no meaning at `barrier.arrive` (S:26695–26696): the arrival has no step, undefined, and warp 1 waits for it for
+good (`Prog.Hangs`: a thread rests at a line without a step), a hang (base: refused). -/
+theorem zero_arrive : summary zeroArrive = some (["hang", "undefined"], true) := by native_decide
 
 def idOutside : String :=
   "name A runtime ID of 16 is outside the sixteen-resource range\nrecords PTX S:26691-26707\nexpect bad\nblock 33\ndecl .global .u32 n = 64;\ndecl .global .u32 y;\nthread 0 0\n  mov.u32 %r0, 16;\n  barrier.arrive %r0, 64;\nthread 0 32\n  barrier.sync 1, 64;\n  st.global.u32 [y], 9;\nfinal y = 9\n"
 
-/-- An id of 16 names no barrier (S:26691–26693): no step, undefined (base: refused). -/
-theorem id_outside : summary idOutside = some (["undefined"], true) := by native_decide
+/-- An id of 16 names no barrier (S:26691–26693): no step, undefined, and warp 1 waits for
+good, as in `zero_arrive` (base: refused). -/
+theorem id_outside : summary idOutside = some (["hang", "undefined"], true) := by native_decide
 
 def countInvalid : String :=
   "name An invalid evaluated count faults\nrecords PTX S:26691-26707\nexpect bad\nblock 33\ndecl .global .u32 x;\nthread 0 0\n  mov.u32 %r0, 2;\n  mov.u32 %r1, 48;\n  st.global.u32 [x], 9;\n  barrier.arrive %r0, %r1;\nthread 0 32\n  barrier.sync 2, 64;\n  ld.global.u32 %r1, [x];\nreads 1 0\n"
 
-/-- A count of 48 is no multiple of the warp size (S:26695): no step, undefined. Wrong reading separated: a count
-rounded to whole warps (clean) (base: refused). -/
-theorem count_invalid : summary countInvalid = some (["undefined"], true) := by native_decide
+/-- A count of 48 is no multiple of the warp size (S:26695): no step, undefined, and warp 1 waits for good, as in
+`zero_arrive`. Wrong reading separated: a count rounded to whole warps (clean) (base: refused). -/
+theorem count_invalid : summary countInvalid = some (["hang", "undefined"], true) := by native_decide
 
 def countsNext : String :=
   "name Two warp phases at one ID use different counts\nrecords T896 T900; PTX S:26709-26710\nexpect allowed\nprogram clean\nblock 33\ndecl .global .u32 x;\ndecl .global .u32 out;\nthread 0 0\n  barrier.sync 1, 64;\n  barrier.sync 1, 32;\n  st.global.u32 [out], 1;\nthread 0 32\n  barrier.sync 1, 64;\n  st.global.u32 [x], 1;\nfinal out = 1\n"
@@ -489,9 +520,9 @@ theorem lifetime_gone : summary lifetimeGone = some (["lifetime"], true) := by n
 def alignedSkewed : String :=
   "name Two lanes choose opposite iterations of one predicated aligned barrier\nrecords PTX S:26734-26737 S:26755; a check\nexpect bad\nblock 2\ndecl .global .u32 y;\nthread 0 0\n  mov.u32 %r0, 0;\n  bra START;\nthread 0 1\n  mov.u32 %r0, 1;\n  START:\n  mov.u32 %r1, 0;\n  BODY:\n  setp.eq.u32 %p0, %r1, %r0;\n  @%p0 bar.sync 0;\n  add.u32 %r1, %r1, 1;\n  setp.lt.u32 %p1, %r1, 2;\n  @%p1 bra BODY;\n  setp.eq.u32 %p2, %r0, 0;\n  @%p2 st.global.u32 [y], 9;\nfinal y = 9\n"
 
-/-- Open corner (`MeetOk`, the per-warp reading): lanes 0 and 1 take the guarded aligned `bar.sync 0` on alternate
+/-- D-PASS (`MeetOk`): lanes 0 and 1 take the guarded aligned `bar.sync 0` on alternate
 iterations; each lane's first meeting there is the other's, at one line, so they meet and the program is clean, where
-PTX's is undefined (S:26734–26737: the guard is not evaluated identically). Kept as the corner's witness; its control is
+PTX's is undefined (S:26734–26737: the guard is not evaluated identically). The departure's witness; its control is
 `guard_false_uniform`, its hanging twin `guard_false_split_hangs`. -/
 theorem aligned_skewed_open : summary alignedSkewed = some ([], true) := by native_decide
 
@@ -511,12 +542,25 @@ def maskImm : String :=
 theorem mask_imm : summary maskImm = some ([], true) := by native_decide
 
 def maskPartial : String :=
-  "name two lanes sharing one body shuffle on a membermask in a register holding 3, every lane the launch holds\nrecords PTX S:17324-17326; approved (full masks only)\nexpect bad\nblock 2\ndecl .global .u32 y;\nthread 0 0\n  B:\n  mov.b32 %r9, 3;\n  mov.u32 %r1, %tid.x;\n  add.u32 %r1, %r1, 10;\n  shfl.sync.idx.b32 %r2|%p1, %r1, 1, 0x1f, %r9;\n  setp.eq.u32 %p2, %r1, 10;\n  @%p2 st.global.u32 [y], %r2;\nthread 0 1\n  bra B;\nfinal y = 11\n"
+  "name two lanes sharing one body shuffle on a membermask in a register holding 3, every lane the launch holds\nrecords PTX S:17324-17326\nexpect allowed\nprogram clean\nblock 2\ndecl .global .u32 y;\nthread 0 0\n  B:\n  mov.b32 %r9, 3;\n  mov.u32 %r1, %tid.x;\n  add.u32 %r1, %r1, 10;\n  shfl.sync.idx.b32 %r2|%p1, %r1, 1, 0x1f, %r9;\n  setp.eq.u32 %p2, %r1, 10;\n  @%p2 st.global.u32 [y], %r2;\nthread 0 1\n  bra B;\nfinal y = 11\n"
 
-/-- A register mask not full, here 3 for the launch's two lanes, gives the step none (`meetStep`'s guard on `Instr.mask`):
-bad [undefined], where PTX defines the shuffle (stricter, D-WARP). Wrong reading separated: a mask holding every lane the
-launch gives taken as full (clean, as `mask_reg`). -/
-theorem mask_partial_undefined : summary maskPartial = some (["undefined"], true) := by native_decide
+/-- A register mask not full, here 3 for the launch's two lanes: clean, as `mask_reg` (S:17324–17330). Wrong reading
+separated: only the full mask has a step (undefined, the layer before). -/
+theorem mask_partial : summary maskPartial = some ([], true) := by native_decide
+
+def maskHalves : String :=
+  "name the two halves of a warp of four shuffle at one line, each on its own membermask\nrecords PTX S:17324-17330.\nexpect allowed\nprogram clean\nblock 4\ndecl .global .u32 y;\ndecl .global .u32 z;\nthread 0 0\n  B:\n  mov.u32 %r1, %tid.x;\n  setp.lt.u32 %p0, %r1, 2;\n  mov.b32 %r9, 12;\n  @%p0 mov.b32 %r9, 3;\n  add.u32 %r1, %r1, 10;\n  shfl.sync.bfly.b32 %r2|%p1, %r1, 1, 0x1f, %r9;\n  setp.eq.u32 %p2, %r1, 10;\n  @%p2 st.global.u32 [y], %r2;\n  setp.eq.u32 %p3, %r1, 12;\n  @%p3 st.global.u32 [z], %r2;\nthread 0 1\n  bra B;\nthread 0 2\n  bra B;\nthread 0 3\n  bra B;\nfinal y = 11\nfinal z = 13\n"
+
+/-- **Two disjoint membermasks at one line**: each half meets within itself, clean, lane 0 reading lane 1's value and lane 2
+lane 3's. Wrong reading separated: the line's lanes one instance (a hang, or undefined). -/
+theorem mask_halves : summary maskHalves = some ([], true) := by native_decide
+
+def maskOut : String :=
+  "name lane 0 shuffles from lane 1, which its membermask 1 does not name\nrecords PTX S:17343-17344\nexpect bad\nblock 2\nthread 0 0\n  mov.u32 %r1, 5;\n  shfl.sync.idx.b32 %r2|%p1, %r1, 1, 0x1f, 1;\nthread 0 1\n  mov.u32 %r1, 6;\n"
+
+/-- A source lane outside the membermask: the instance completes on lane 0 alone and the line fails, undefined (D-SH).
+Wrong reading separated: the shuffle waits for lane 1 (a hang). -/
+theorem mask_source_out : summary maskOut = some (["undefined"], true) := by native_decide
 
 def maskUnwritten : String :=
   "name a membermask in a register never written\nexpect bad\nblock 2\nthread 0 0\n  B:\n  mov.u32 %r1, 5;\n  shfl.sync.idx.b32 %r2|%p1, %r1, 0, 0x1f, %r9;\nthread 0 1\n  bra B;\n"
@@ -528,7 +572,7 @@ theorem mask_unwritten : (summary maskUnwritten).map (·.1) = some ["undefined"]
 def electReg : String :=
   "name two elect.sync lines on a membermask read from a register holding -1, two lanes sharing one body\nexpect allowed\nprogram clean\nblock 2\ndecl .global .u8 first;\ndecl .global .u8 second;\nthread 0 0\n  JOIN:\n  mov.b32 %r9, -1;\n  mov.u32 %r2, %tid.x;\n  setp.eq.u32 %p2, %r2, 0;\n  elect.sync %r1|%p1, %r9;\n  @%p2 st.global.u8 [first], %r1;\n  elect.sync %r3|%p3, %r9;\n  @%p2 st.global.u8 [second], %r3;\nthread 0 1\n  bra JOIN;\nfinal first:1 = 0\nfinal second:1 = 0\n"
 
-/-- `elect.sync` on a register mask keeps its leader (`TState.elected`): clean, as `electStable`. -/
+/-- `elect.sync` on a register mask keeps its leader (`Env.leader`): clean, as `electStable`. -/
 theorem elect_reg : summary electReg 512 = some ([], true) := by native_decide
 
 /-! ## `redux.sync` (S:28559–28568), through the warp rendezvous as `vote.sync` -/
@@ -544,8 +588,7 @@ def reduxTwoSites : String :=
   "name Lanes 0 and 1 run redux.sync.add.u32 with full membermask 0xffffffff at two distinct sites: completes with sum 30 (refused)\nrecords T101; hardware/index/collectives.md:6; PTX S:28551-28580\nstatus HW+ · B H (T101 variant 3: 151,552 two-site redux.sync.add encounters, 0 of 4,849,664 lane results wrong, T101 out.txt:18)\nnote Companion to reset's match-sync-any-two-sites-both-bits for T101 variant 3 (redux.sync.add across two distinct sites in one warp). Simplification: two lanes in a block of 2 stand for T101's whole warps whose halves, chosen at run time, reach the two sites, one after a delay (test.cu:46-52). a check refuses redux.sync by name.\nexpect allowed\nblock 2\ndecl .global .u32 s0;\ndecl .global .u32 s1;\nthread 0 0\n  mov.u32 %r1, 10;\n  redux.sync.add.u32 %r2, %r1, 0xffffffff;\n  st.global.u32 [s0], %r2;\nthread 0 1\n  mov.u32 %r1, 20;\n  redux.sync.add.u32 %r2, %r1, 0xffffffff;\n  st.global.u32 [s1], %r2;\nfinal s0 = 30\nfinal s1 = 30\n"
 
 /-- Two lanes at two `redux.sync.add.u32` lines on the full mask, where the B300 sums (T101 variant 3: 0 of 4,849,664
-lane results wrong) and PTX allows it (S:28551–28580): bad [undefined], D-WARP's price (stricter, a ruling of December
-8); the file's `allowed` holds, an undefined program admitting every outcome. Wrong reading separated: lanes meeting by
+lane results wrong) and PTX allows it (S:28551–28580): bad [undefined], D-WARP's price; the file's `allowed` holds, an undefined program admitting every outcome. Wrong reading separated: lanes meeting by
 count alone (clean). -/
 theorem redux_two_sites_undefined : summary reduxTwoSites = some (["undefined"], true) := by native_decide
 
@@ -591,10 +634,14 @@ def reduxTypes : String :=
 theorem redux_types_undefined : summary reduxTypes = some (["undefined"], true) := by native_decide
 
 def reduxF32 : String :=
-  "name redux.sync.min.f32\nexpect allowed\nblock 2\nthread 0 0\n  mov.b32 %r1, 1;\n  redux.sync.min.f32 %r2, %r1, 3;\nthread 0 1\n  mov.b32 %r1, 2;\n  redux.sync.min.f32 %r2, %r1, 3;\n"
+  "name redux.sync.min.f32 on membermask 3\nexpect allowed\nprogram clean\nblock 2\nthread 0 0\n  B:\n  mov.b32 %r1, 1;\n  redux.sync.min.f32 %r2, %r1, 3;\nthread 0 1\n  bra B;\n"
 
-/-- A partial literal membermask is refused by name (D-WARP), at `.f32` too (`Tests/FrontMore.lean` reads the full one). -/
-theorem redux_refusals : refusedWith reduxF32 "a partial membermask" = true := by native_decide
+/-- A partial literal membermask that names both of the launch's lanes, at `.f32` too: clean. -/
+theorem redux_partial : summary reduxF32 = some ([], true) := by native_decide
+
+/-- `bar.warp.sync` takes the full membermask only: a partial literal is refused by name (D-WARP). -/
+theorem barwarp_refused : refusedWith "name bar.warp.sync on lanes 0 and 1\nexpect allowed\nblock 2\nthread 0 0\n  bar.warp.sync 3;\nthread 0 1\n  bar.warp.sync 3;\n"
+    "bar.warp.sync on a partial membermask" = true := by native_decide
 
 #print axioms addr_two_sites
 #print axioms addr_shared_site
@@ -655,7 +702,9 @@ theorem redux_refusals : refusedWith reduxF32 "a partial membermask" = true := b
 
 #print axioms mask_reg
 #print axioms mask_imm
-#print axioms mask_partial_undefined
+#print axioms mask_partial
+#print axioms mask_halves
+#print axioms mask_source_out
 #print axioms mask_unwritten
 #print axioms elect_reg
 #print axioms redux_two_sites_undefined
@@ -665,6 +714,7 @@ theorem redux_refusals : refusedWith reduxF32 "a partial membermask" = true := b
 #print axioms redux_fences_race
 #print axioms redux_s32
 #print axioms redux_types_undefined
-#print axioms redux_refusals
+#print axioms redux_partial
+#print axioms barwarp_refused
 
 end Lachesis.Ends

@@ -239,7 +239,9 @@ other packed destinations (S:19615–20436), in registers of the types' width or
 * between one floating-point type of `.dtype`'s, `.f16`, `.bf16`, `.f32` or `.f64`, with an integer rounding modifier,
   the source rounded to an integral value in the mode it names (`.rni` as `.rn`, …; S:19972–19994, S:20078–20080), with
   `.ftz` and `.sat` (`AluOp.flt`, `Float.Arith.rint`);
-* from a floating-point type to an integer one, any value of the register's width (`AluOp.any`, D-FL);
+* from `.f16`, `.bf16`, `.f32` or `.f64` to an integer type, with the integer rounding modifier it requires (S:19850–19854,
+  S:19974), rounded, clamped to the type's range and extended to the register (`AluOp.fint`), with `.ftz` and a
+  redundant `.sat` (S:20041–20042);
 * to `.bf16x2` from a pair of 8 bits or fewer with `.scaled::n2::ue8m0` and a scale factor `s`: each element
   converted, then multiplied by its `.ue8m0` code of `s`, the high element's the high byte (S:19716–19722, S:19821–
   19831): the conversion, `s`'s widening (`CvtSrc.scale`) and a `mul.rn.bf16x2`, which rounds the exact product
@@ -300,7 +302,9 @@ def cvt : Form := do
   let srcT := fun (o : Opd) => do srcS (st.at (max st.width ((← regBits o).getD 0))) o
   let a ← srcT aO
   match dt.shape, st.shape, bO with
-  | none, some _, none => pure (.ins [.alu (.any rw 1) d [a]])
+  | none, some (f, 1), none =>
+    let some (m, true) := rd | throw "a conversion to an integer rounds by .rni, .rzi, .rmi or .rpi (S:19850-19854, S:19974)"
+    pure (.ins [.alu (.fint rw dt.width dt.signed f m ftz) d [a]])
   | none, none, none =>
     if rd.isSome || sat then uncovered
     let (dw, sw, sg) := (dt.width, st.width, st.signed)
@@ -350,8 +354,7 @@ def spaceWindow : R (Space × Option (Src Reg × Src Reg × Src Reg × List (Ins
 
 /-- `cvta.space.size d, a` and `cvta.to.space.size d, a` (S:19528–19614): for `.global` the identity, a `mov`; for the
 other spaces, at 64 bits, `a`'s offset in its space at the same offset in the space's generic window (`spaceWindow`,
-`cvtaInto`), and `.to` the reverse. Open: an operand outside the window converts to an address `2^31` past the result
-window's start, where a displacement or a separate launch allocation (`KLaunch.locate`) may still yield a byte. A
+`cvtaInto`, which gives all ones for an operand outside the window), and `.to` the reverse, any number for one outside. A
 variable operand is taken only without `.to`, in the space named. Refused by name: a 32-bit conversion of a `.shared`,
 `.param` or `.local` address, as a generic address has the module's address size, 64 (S:48416–48426,
 `decodeKernelText`), and the front end's windows lie past 2^32 (`sharedGeneric`). -/
@@ -399,8 +402,7 @@ def isspacep : Form := do
 /-! ## Integer and bit computations -/
 
 /-- `div.type d, a, b` and `rem.type d, a, b` (S:9886–9964, S:12193–12200): `AluOp.div`, `rem` (D-REM); `div.rnd{.ftz}`
-on floats rounded once (`AluOp.flt`). `div.approx.f32` and `div.full.f32` use `Instr.approx` with the bounds in
-`Fn.bound`. Open for `div.approx` with `2^126 < |b| < 2^128` (S:12210–12219, `SURFACE.md`). -/
+on floats rounded once (`AluOp.flt`). `div.approx.f32` and `div.full.f32` are `Instr.approx` (S:12210–12219). -/
 def divRem (rem : Bool) : Form := do
   if rem then
     let t ← ty us16to64
@@ -477,12 +479,8 @@ def minMax (isMax : Bool) : Form := do
   let b ← src t
   let c ← (← next?).mapM (srcOf t)
   if c.isSome && f != Float.f32 then throw "a third min or max source only at .f32 (S:12399, S:12531)"
-  let pick := AluOp.flt (.pick isMax nan (2 + c.toList.length)) f k .rn ftz false
-  if !absolute then return .ins [.alu pick d ([a, b] ++ c.toList)]
-  let some c := c | throw "`.abs` without `.xorsign` only of three sources (S:12399, S:12531)"
-  let abs := AluOp.flt .abs f k .rn ftz false
-  let (x, y, z) := (← freshReg, ← freshReg, ← freshReg)
-  pure (.ins [.alu abs x [a], .alu abs y [b], .alu abs z [c], .alu pick d [.reg x, .reg y, .reg z]])
+  if absolute && c.isNone then throw "`.abs` without `.xorsign` only of three sources (S:12399, S:12531)"
+  pure (.ins (← pickOf isMax nan ftz absolute f k d ([a, b] ++ c.toList)))
 
 /-- `fma.rnd{.ftz}{.sat}.type d, a, b, c` (S:11948–12058, S:13919–14046), rounded once (`AluOp.flt`), and
 `fma.rnd{.sat}.f32.{f16,bf16} d, a, b, c`, `a` and `b` in half precision (`mixed`); the rounding modifier is required
@@ -639,17 +637,22 @@ def setp : Form := do
       pure (← dstOf .pred o, none)
   compare t 1 d
 
-/-- `set.CmpOp{.BoolOp}{.ftz}.dtype.stype d, a, b{, {!}c}` (S:15559–15696, S:15904–15906) comparing a floating-point
+/-- `set.CmpOp{.BoolOp}{.ftz}.dtype.stype d, a, b{, {!}c}` (S:15567–15574, S:15898–15924) comparing a floating-point
 type: `compare` into `d`, `1.0` to a floating-point destination, all ones to an integer one, where the comparison holds
-(S:15588–15590); comparing a packed type, in each half of `d`, of `.u32`, `.s32` or the packed type (S:15919–15923). -/
+(S:15588–15590), a packed type in each half of `d`. The destination is `.u32` or `.s32` for every source, `.f32` also for
+an `.f32` or `.f64` one (S:15574–15578), and its own type for a packed one (S:15920, S:15924); PTX gives no
+other pair of the types read here, and the entry refuses it. Not covered: `.u16`, `.s16`, `.f16` and `.bf16`
+destinations (S:15904–15916), and integer sources (S:15576). -/
 def set : Form := do
   let dt ← ty ["u32", "s32", "f32", "f16x2", "bf16x2"]
   let st ← ty ["f16", "bf16", "f32", "f64", "f16x2", "bf16x2"]
-  if let .f f 2 := st then
-    unless dt == st || dt matches .u 32 | .s 32 do throw "set of a packed type into .u32, .s32 or its own type (S:15919-15923)"
-    return ← compare st (if dt == st then oneIn f else 2 ^ 16 - 1) do pure (← dst dt, none)
-  if dt matches .f _ 2 then throw "set into a packed type compares that type (S:15919-15923)"
-  compare st (match dt with | .f f _ => oneIn f | t => 2 ^ t.width - 1) do pure (← dst dt, none)
+  unless dt.int || dt == st || dt == .f Float.f32 1 && st == .f Float.f64 1 do
+    refuse "set into a type its syntax does not give for the source's (S:15574-15578, S:15912-15924)"
+  let v := match dt, st with
+    | .f f _, _ => oneIn f
+    | _, .f _ 2 => 2 ^ 16 - 1
+    | _, _ => 2 ^ 32 - 1
+  compare st v do pure (← dst dt, none)
 
 /-- `lop3.b32 d, a, b, c, immLut` (S:16367): `AluOp.lop3`; with `.BoolOp`, `lop3.BoolOp.b32 d|p, a, b, c, immLut, q`
 (S:16368–16370), also `p = (d != 0) BoolOp q` (S:16380, S:16582), `d` a fresh register where the sink `_` stands

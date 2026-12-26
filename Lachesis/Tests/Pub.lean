@@ -56,7 +56,7 @@ def code (t : Nat) : List (Instr Reg) :=
 
 def env (t : Fin 64) : Env Reg Loc :=
   { code := (code t).map (none, ·), tid := t, locate := fun _ => locate, round := fun _ => default, wgLanes := 2 ^ 64 - 1,
-    ctaSize := 64, cluSize := 64, bar := .barrier, meet := .meet (t / 32) }
+    ctaSize := 64, cluSize := 64, leader := fun _ => 0, policy := cachePolicies.contains, bar := .barrier, meet := fun _ => .meet (t / 32) }
 
 /-- Initial values: the slots hold leftover contents (S:4177–4179); a CTA barrier its first phase, and a meeting
 instance, no arrivals. -/
@@ -74,12 +74,12 @@ def P : Prog (Fin 64) Unit Unit Loc Reg :=
 /-- Lane `t`'s records; `i`: its warp's rendezvous (the instance it meets, what its arrival and its wait at the
 instance's word read); `u`, `w`: what its barrier arrival (weighing one of the CTA's 64) and its wait for the phase
 it joined read; `v1`, `v3`: what its loads read. -/
-def recs (t : Nat) (i : Meet) (u w v1 v3 : Val) : List (StepOut Loc) :=
+def recs (t : Nat) (i : Told) (u w v1 v3 : Val) : List (StepOut Loc) :=
   [⟨[], []⟩, ⟨[], []⟩,
    ⟨[[.acc ⟨(slot4 t), .write .weak 1⟩]], []⟩,
-   ⟨[[.meet (.meet (t / 32) 0) { site := 3 } i.1,
-      .acc ⟨[.meet (t / 32) 0], .rmw .weak .rendezvousArrive none i.2.1⟩],
-     [.acc ⟨[.meet (t / 32) 0], .read .weak (.wait (.reached 32)) i.2.2⟩],
+   ⟨[[.meet (.meet (t / 32) 0) { site := 3 } i.ins,
+      .acc ⟨[.meet (t / 32) 0], .rmw .weak .rendezvousArrive none (i.own 0)⟩],
+     [.acc ⟨[.meet (t / 32) 0], .read .weak (.wait (.reached 32)) (i.own 1)⟩],
      [.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 64 1) none u⟩],
      [.acc ⟨[.barrier 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩]], []⟩,
    ⟨[], []⟩,
@@ -103,13 +103,13 @@ theorem bytes_slot {t : Fin 64} {n k : Nat} {l : List Loc} (h : (env t).bytes (.
   exact Option.some.inj (h.symm.trans (bytes_slot₀ ⟨k, hk⟩))
 
 /-- Each lane's warp holds its 32 lanes, so each instance counts 32 participants (`Env.peers`), decided lane by lane. -/
-theorem peers (t : Fin 64) : (env t).peers = 32 := by revert t; decide
+theorem peers (t : Fin 64) : (env t).peers full = 32 := by revert t; decide
 
 /-- Each lane's arrival at the barrier weighs one: its warp holds all 32 lanes, so the lowest adds `33 - 32`. -/
 theorem weight_one : ∀ t : Fin 64, weight (env t) = 1 := by decide
 
 theorem thread {t : Fin 64} {rs : List (StepOut Loc)} {s : TState Reg} (g0 : Run (env t) (env t).start rs s)
-    (hx : Exited (env t) s) : ∃ i u w v1 v3 n1 n3, rs = recs t i u w v1 v3 ∧ Loaded 4 v1 n1 ∧ Loaded 4 v3 n3 ∧
+    (hx : Exited (env t) s) (pass : ∀ r ∈ rs, r.fails = false) : ∃ i u w v1 v3 n1 n3, rs = recs t i u w v1 v3 ∧ Loaded 4 v1 n1 ∧ Loaded 4 v3 n3 ∧
       s.regs 1 = some n1 ∧ s.regs 3 = some n3 := by
   obtain ⟨x0, x1, x2, x3, x4⟩ := addr_ok t
   obtain ⟨r, rs, hrs, s1, h1, g0⟩ := run_cons g0 hx (by rfl); subst hrs
@@ -121,7 +121,7 @@ theorem thread {t : Fin 64} {rs : List (StepOut Loc)} {s : TState Reg} (g0 : Run
   obtain rfl := bytes_slot hl (k := t)
     (by simp [TState.num, TState.val, TState.set, TState.adv, env, Env.start, AluOp.apply, x0]) t.isLt
   obtain ⟨r, rs, hrs, s1, h1, g3⟩ := run_cons g2 hx (by rfl); subst hrs; clear g2
-  obtain ⟨i, u, w, rfl, rfl⟩ := valid_barSync (by rfl) h1 g3 hx
+  obtain ⟨i, u, w, rfl, rfl⟩ := valid_barSync (by rfl) h1 (pass _ (by simp))
   obtain ⟨r, rs, hrs, s1, h1, g4⟩ := run_cons g3 hx (by rfl); subst hrs; clear g3
   obtain ⟨rfl, -, rfl⟩ := valid_alu (by rfl) h1
   obtain ⟨r, rs, hrs, s1, h1, g5⟩ := run_cons g4 hx (by rfl); subst hrs; clear g4
@@ -142,18 +142,18 @@ theorem thread {t : Fin 64} {rs : List (StepOut Loc)} {s : TState Reg} (g0 : Run
 
 /-! ## The memory half -/
 
-def runsX (i : Fin 64 → Meet) (u w v1 v3 : Fin 64 → Val) : Fin 64 → List (StepOut Loc) :=
+def runsX (i : Fin 64 → Told) (u w v1 v3 : Fin 64 → Val) : Fin 64 → List (StepOut Loc) :=
   fun t => recs t (i t) (u t) (w t) (v1 t) (v3 t)
 
 /-- No record starts a unit. -/
-theorem no_unit {ins : Fin 64 → Meet} {u w v1 v3 : Fin 64 → Val} (t : Fin 64) (i : Nat) (r : StepOut Loc)
+theorem no_unit {ins : Fin 64 → Told} {u w v1 v3 : Fin 64 → Val} (t : Fin 64) (i : Nat) (r : StepOut Loc)
     (h : (runsX ins u w v1 v3 t)[i]? = some r) : r.unit = [] := by
   have : ∀ r ∈ runsX ins u w v1 v3 t, r.unit = [] := by simp [runsX, recs]
   exact this r (List.mem_of_getElem? h)
 
 /-- The events a lane has, by record, stage and place: its store, its meeting, its arrival and wait at its warp's
 instance, its arrival and wait at the barrier's word, its two loads and its exit. -/
-theorem shape {ins : Fin 64 → Meet} {u w v1 v3 : Fin 64 → Val} {t : Fin 64} {i k j : Nat} {y : Ev Loc}
+theorem shape {ins : Fin 64 → Told} {u w v1 v3 : Fin 64 → Val} {t : Fin 64} {i k j : Nat} {y : Ev Loc}
     (h : ownAt (runsX ins u w v1 v3) t i k j = some y) :
     (i = 2 ∧ k = 0 ∧ j = 0) ∨ (i = 3 ∧ k = 0 ∧ j = 0) ∨ (i = 3 ∧ k = 0 ∧ j = 1) ∨ (i = 3 ∧ k = 1 ∧ j = 0) ∨
       (i = 3 ∧ k = 2 ∧ j = 0) ∨ (i = 3 ∧ k = 3 ∧ j = 0) ∨ (i = 5 ∧ k = 0 ∧ j = 0) ∨ (i = 7 ∧ k = 0 ∧ j = 0) ∨
@@ -168,7 +168,7 @@ theorem slot4_inj {k k' : Nat} {l : Loc} (h : l ∈ slot4 k) (h' : l ∈ slot4 k
   rcases h with rfl | rfl | rfl | rfl <;> rcases h' with h' | h' | h' | h' <;> cases h' <;> rfl
 
 section
-variable {E : Type} {G : Exec (ids (Fin 64) Unit Unit Loc) E} {name : E → Name (Fin 64) Loc} {ins : Fin 64 → Meet}
+variable {E : Type} {G : Exec (ids (Fin 64) Unit Unit Loc) E} {name : E → Name (Fin 64) Loc} {ins : Fin 64 → Told}
   {u w v1 v3 : Fin 64 → Val} (hn : ∀ e, P.evAt (runsX ins u w v1 v3) (name e) = some ((G.ev e).mapE name))
 include hn
 
@@ -251,7 +251,8 @@ include hro
 
 /-- Lane `t'`'s store is causally before what lane `t` does after the barrier. -/
 theorem store_cause {a b : E} {t t' : Fin 64} {i k : Nat} {y : Ev Loc} (ha : name a = .own t' 2 0 0)
-    (eb : G.ev b = .own t (t, i) k y) (hi : 3 < i) (hd : G.tcgen05 b = false) : G.Cause a b := by
+    (eb : G.ev b = .own t (t, i) k y) (hi : 3 < i) (hd : G.tcgen05 b = false)
+    (ny : ∀ fp v, y ≠ .acc ⟨fp, .nc v⟩ := by simp) : G.Cause a b := by
   obtain ⟨ar, har⟩ := hcov (.own t' 3 2 0) rfl
   obtain ⟨wt, hwt⟩ := hcov (.own t 3 3 0) rfl
   have ea := Prog.ev_own hn ha rfl
@@ -262,7 +263,7 @@ theorem store_cause {a b : E} {t t' : Fin 64} {i k : Nat} {y : Ev Loc} (ha : nam
         (by simp [Exec.tcgen05, Exec.tcAfterFence, ea, ear]))).trans
       ((Sync.base (wait_sync hn hinj hcov h har hwt) (not_restrictedFence_acc ear) (not_restrictedFence_acc ewt)).trans
         (CausalPo.base (CausalPo.ordinary (Prog.po_own hro ewt eb (.inl hi))
-          (by simp [Exec.tcgen05, ewt]) hd)))) (proxy_own ea) (proxy_own eb)
+          (by simp [Exec.tcgen05, ewt]) hd)))) (proxy_own ea) (proxy_own eb ny)
 
 /-- A load of slot `k` after the barrier reads lane `k`'s store: each of its bytes, the leftover contents being
 overwritten before it. -/
@@ -281,7 +282,7 @@ theorem load_reads (hsp : G.space = P.space) {b : E} {t : Fin 64} {i k : Nat} {v
     obtain ⟨hww, -, hwl, -⟩ := h.wf.rf_wf wr l b hrf
     have hlk : l ∈ slot4 k := by simpa [Exec.In, Exec.fp, Ev.fp, eb] using hl
     rcases writer hn hww with hi' | ⟨t', h3⟩ | ⟨t', h3⟩ | ⟨t', h3⟩
-    · exact (h.no_read_init hrf (not_nc_acc eb) hi' (x := s) (by simp [Exec.Writes, Exec.acc?, es, Op.writes])
+    · exact (h.no_read_init hrf hi' (x := s) (by simp [Exec.Writes, Exec.acc?, es, Op.writes])
         (by simpa [Exec.In, Exec.fp, Ev.fp, es] using hlk) (not_init_own es) hsb
         (store_cause hn hinj hcov hro h hs eb hi hd)).elim
     · have e3 := Prog.ev_own hn h3 rfl
@@ -303,7 +304,7 @@ theorem load_reads (hsp : G.space = P.space) {b : E} {t : Fin 64} {i k : Nat} {v
 set_option maxHeartbeats 1000000 in
 theorem race_free : ¬G.Race := by
   rintro ⟨l, a, b, hw, mb, ia, ib, hla, hlb, hu, hat, hab, hba, -⟩
-  have hne := Exec.ne_of_conflict ia hu hat
+  have hne := Exec.ne_of_conflict hw ia hu hat
   obtain ⟨ta, ha⟩ := own_cases hn ia
   obtain ⟨tb, hb⟩ := own_cases hn ib
   rcases ha with ha | ha | ha | ha | ha | ha | ha | ha | ha <;>
@@ -322,19 +323,20 @@ theorem race_free : ¬G.Race := by
 end
 
 /-- **`bar.sync` publication for every lane of two warps.** Every admitted execution of every complete run of the
-program is race-free, and every lane's loads of its partner's slot in the other warp and its neighbour's in its own
-warp read 1, so its `%r1` and `%r3` end 1. -/
+program, no line of it having failed, is race-free, and every lane's loads of its partner's slot in the other warp and
+its neighbour's in its own warp read 1, so its `%r1` and `%r3` end 1. -/
 theorem publication {runs : Fin 64 → List (StepOut Loc)} (hc : P.Complete runs) {E : Type}
-    {G : Exec (ids (Fin 64) Unit Unit Loc) E} (hx : P.Executes runs G) (h : G.Admitted) :
+    {G : Exec (ids (Fin 64) Unit Unit Loc) E} (hx : P.Executes runs G) (ok : ¬G.Failed) (h : G.Admitted) :
     ¬G.Race ∧ ∀ t s, Run (P.env t) (P.env t).start (runs t) s → Exited (P.env t) s →
       s.regs 1 = some 1 ∧ s.regs 3 = some 1 := by
+  have quiet := hx.quiet ok
   have ht := fun t => (hc.run (Prog.not_cancels fun _ => rfl) t).choose_spec
-  choose ins u w v1 v3 n1 n3 hr hn1 hn3 hs1 hs3 using fun t => thread (ht t).1 (ht t).2
+  choose ins u w v1 v3 n1 n3 hr hn1 hn3 hs1 hs3 using fun t => thread (ht t).1 (ht t).2 (quiet t)
   have hrX : runs = runsX ins u w v1 v3 := funext hr
   subst hrX
   obtain ⟨name, hinj, hcov, hn, hro, -, -, hsp, -⟩ := hx
   refine ⟨race_free hn hinj hcov hro h, fun t s hrun hx => ?_⟩
-  obtain ⟨i', u', w', a, b, m1, m3, hr', hm1, hm3, hs1', hs3'⟩ := thread hrun hx
+  obtain ⟨i', u', w', a, b, m1, m3, hr', hm1, hm3, hs1', hs3'⟩ := thread hrun hx (quiet t)
   have ha : a = v1 t := by
     have := congrArg (fun rs : List (StepOut Loc) => ownAt (fun _ : Fin 64 => rs) t 5 0 0) hr'
     simpa [ownAt, runsX, recs] using this.symm

@@ -1,0 +1,17 @@
+name An SC fence is the only candidate for the signal's release
+records PTX S:6935-6937, S:7157-7160, S:27035-27044, S:28640-28643
+status PTX
+note PTX does not explicitly classify SC as a release fence. D-SC treats it as one. The dependent waits after its load.
+expect unseen
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.sc.gpu;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r1, [x];
+  griddepcontrol.wait;
+reads 1 0

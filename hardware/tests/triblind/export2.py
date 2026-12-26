@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""TRIBLIND2's exporter: a gen2.py sidecar (the run's text of a program) as a PTX module for blindrun.
+"""ours's exporter: a gen2.py sidecar (the run's text of a program) as a PTX module for blindrun.
 
 usage: export2.py PROG.json OUT.ptx  (prints grid, block, cluster, instances)
 
-As TRIBLIND1's export.py (harness v2, `spin_after_setup`, always on), with these differences:
+As ours's export.py (harness v2, `spin_after_setup`, always on), with these differences:
 - every global is an array of per-instance slots of its own size (the program's size rounded up to 128 bytes); a
   `mov.u64 %rdK, g;` of a global is followed by `mad.wide.u32 %rdK, <instance>, <slot>, %rdK;`, nothing else in the body
   changes;

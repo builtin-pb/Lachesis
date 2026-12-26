@@ -1,0 +1,20 @@
+name An early reader of a committed bulk store, after the grid wait
+records PTX S:20644-20647, S:20834-20844, S:23078-23100, S:28645-28647, S:7116-7119
+status PTX
+note After the grid wait all prerequisite operations must be visible if the transfer survives exit. PTX leaves the drain at exit unclear. Reading before the wait has no ordering.
+expect unseen
+grid 2
+decl .global .align 16 .u32 x[4];
+local .shared .align 16 .b8 s[16];
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.shared.v4.u32 [s], {1, 1, 1, 1};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [x], [s], 16;
+  cp.async.bulk.commit_group;
+launch 0 early 0
+thread 1 0
+  griddepcontrol.wait;
+  ld.global.u32 %r0, [x];
+reads 1 0

@@ -1,0 +1,15 @@
+name A .cg store followed by a .ca load in the same stream
+records PTX S:16856-16879, S:16925-16932, S:7286-7287, S:7116-7119
+status PTX
+note Bypassing L1 in the writer does not change the order delivered to the reader.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.cg.u32 [x], 1;
+launch 0 after 0
+thread 1 0
+  ld.global.ca.u32 %r0, [x];
+reads 1 0

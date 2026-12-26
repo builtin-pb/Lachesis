@@ -1,4 +1,4 @@
-// commit-release (TRIHWX3): is a tcgen05.commit's mbarrier arrive-on observed only after the Tensor Memory writes of the
+// commit-release (ours): is a tcgen05.commit's mbarrier arrive-on observed only after the Tensor Memory writes of the
 // MMAs it tracks (S:45128-45148), for a direct waiter, a release/acquire relay, the first MMA of a group and a commit
 // routed to a peer CTA's barrier; and does it carry what it does not track: another thread's MMA ordered before the
 // commit by tcgen05 fences and a release/acquire, or its issuer's earlier generic stores?
@@ -96,7 +96,7 @@ __device__ __forceinline__ void commit_local(unsigned b) {
   asm volatile("tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [%0];" :: "r"(b) : "memory");
 }
 // Unbounded parity wait; res = 1 if it took more than LIMIT polls.
-// TRICAUS3 (T1475's job): with -DVCTA, the peer V waits on P at .acquire.cta (the scope the in-scope kernels' default
+// ours (T1475's job): with -DVCTA, the peer V waits on P at .acquire.cta (the scope the in-scope kernels' default
 // waits take), so q_peer asks whether a cta_group::1 commit on a peer CTA's barrier is seen by a .cta wait there.
 #ifdef VCTA
 #define VWAIT "acquire.cta"

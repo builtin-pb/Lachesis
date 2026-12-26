@@ -75,10 +75,11 @@ host's API that creates maps asks (S:5522–5526; the API also bounds a box and 
   elements share a byte given the host element width (at most 16 bytes, S:4385–4404). This width is a premise,
   not checked here. A stride is an axis's extent plus its padding (S:4402–4404),
   read without fixing the axes' order: FlashAttention 4's causal kernel places unit axes at smaller strides.
-* Axis 0 is not strided (S:4510–4512), and the box's row along it is a multiple of 16 bytes (S:4488–4489), with its
-  padding within the swizzle's span (T542). Its stride, the element's size, is positive at any size: the host's API
-  gives axis 0 no stride, its strides starting at axis 1. It holds `pack` elements of `8 · stride / pack` bits. Without
-  padding no fewer fill whole bytes: `pack` divides 8 and shares no factor with the stride.
+* Axis 0 is not strided (S:4510–4512), and the box's row along it is a multiple of 16 bytes (the host's API, `cuda.h`;
+  PTX asks it of the whole box, S:4488–4489), with its padding within the swizzle's span (T542). Its stride, the
+  element's size, is positive at any size: the host's API gives axis 0 no stride, its strides starting at axis 1. It
+  holds `pack` elements of `8 · stride / pack` bits. Without padding no fewer fill whole bytes: `pack` divides 8 and
+  shares no factor with the stride.
 * With padding the map is one of `.b4x16_p64`, under PTX's restrictions on that type (S:21960–21988, S:22006–22010): the
   box is 64 bytes along axis 0 and the tensor a multiple of 64, and the swizzle is none or 128 bytes, the only span that
   holds the padded row. -/

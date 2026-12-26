@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 KERNELS = {
-    "stock": ("kernels/c70-blackwell-gemm.ptx",
+    "stock": ("kernels/in-scope/c70-blackwell-gemm.ptx",
               "D5000/Lachesis/Corpus/specs/inscope-witnesses.json", 16, 48),
     "twin": ("hardware/tests/minitwins/edited/c70-blackwell-gemm.ptx",
              "hardware/tests/minitwins/twin-specs.json", 2, 16),

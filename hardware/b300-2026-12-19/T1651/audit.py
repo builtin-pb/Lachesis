@@ -7,7 +7,7 @@ Usage: audit.py <cuobjdump -sass listing> [build label]   (prints one TSV line p
 
 Control bits (Volta and later, bits 105-127 of each 128-bit instruction): write scoreboard (set-wr), read scoreboard
 (set-rd), wait mask over SB0-SB5. The completion of a tcgen05.ld is its LDTM's set-wr scoreboard; the completion of a
-tcgen05.st is the set-wr scoreboard of the FENCE.VIEW.ASYNC.T that wait::st compiles to (TRIBEFORE1, T694, T568).
+tcgen05.st is the set-wr scoreboard of the FENCE.VIEW.ASYNC.T that wait::st compiles to (ours, T694, T568).
 A DEPBAR on the scoreboard also counts as a wait.
 
 REL 5's release is its SYNCS.ARRIVE; REL 6's is the STS to the address the consumer's spin-loop LDS reads.

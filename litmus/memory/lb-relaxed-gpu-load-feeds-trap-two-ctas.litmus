@@ -2,7 +2,7 @@ name Load buffering into a guarded trap before the only store that can supply th
 records none (no hardware run). PTX S:46393-46405 (trap aborts execution), S:7506-7533 (unconditional stores).
 status PTX
 note Only T0 can store 1 to y. T1 copies y to x. If T0 reads x = 1, it traps before the store. PTX specifies an abort, so that store cannot supply the 1 and the trap is unreachable. The global accesses are all relaxed.gpu.
-note D-UB counts effects past an instruction without a valid step, but none past a trap the thread executes (Prog.Past). The model judges the program clean. Its twin lb-relaxed-gpu-load-skips-trap-guard-before-store reaches the trap with its guard never written, executes no trap, and is judged undefined.
+note D-UB counts effects past an instruction without a valid step, but none past a trap the thread executes (Fails). The model judges the program clean. Its twin lb-relaxed-gpu-load-skips-trap-guard-before-store reaches the trap with its guard never written, executes no trap, and is judged undefined.
 expect forbidden
 program clean
 grid 2

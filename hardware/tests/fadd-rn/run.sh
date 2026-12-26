@@ -14,7 +14,7 @@ if [[ $OUT != /* || -e $OUT ]]; then
     echo "OUT must be an absolute path that does not exist yet" >&2
     exit 2
 fi
-kernel=$(cd "$here/../../../kernels" && pwd)/c111-cumsum.ptx
+kernel=$(cd "$here/../../../kernels/in-scope" && pwd)/c111-cumsum.ptx
 entry=$(sed -n 's/^\.entry \([A-Za-z0-9_]*\)(.*/\1/p' "$kernel")
 adds=$(grep -cE '^[[:space:]]+add\.rn\.f32[[:space:]]' "$kernel")
 [[ -n $entry && $adds -gt 0 ]] || { echo "cannot read c111-cumsum's entry or adds" >&2; exit 2; }

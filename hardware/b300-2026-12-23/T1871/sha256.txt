@@ -1,0 +1,5 @@
+6063663a5b07da5d1e6ac300fb0d644600a10f2838bb9b8126c2922736246480  ../../tests/nc-early-start/build.sh
+9c9980f88c03fa50225690861b24e875ac6eadc803c475d8054b53706ca719b3  ../../tests/nc-early-start/probe.cu
+d8b80f40ab91f4b2a2348487667513fa32e0ae7f0c4ea459ff2a6013ed2f499d  ../../tests/nc-early-start/run.sh
+0a2c4f3d2494d7106ae5dd8f31a459162acf9dd877e9a39e87f33742d731bcc2  outputs/run.txt
+711199a1c0509a3fe059c5f761c1eeb733d776487029616dff38ba862bef3982  sass-excerpts.txt

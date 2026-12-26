@@ -4,7 +4,7 @@ status PTX
 note PTX: "Each byte in memory is initialized by a hypothetical write W0 executed before starting any thread in the program. ... else W0 is assumed to have written an unknown but constant value to the byte." (S:6873-6876).
 note Smallest program realizing it: one thread loads a .shared word it never wrote twice. Both loads read W0 (no other write exists), so their values agree; reading the byte is no fault PTX names.
 note Program clean (PTX): one thread, no conflicting access from another thread, no fault named.
-expect forbidden
+expect forbidden departs D-LO
 program clean
 local .shared .align 4 .b32 x;
 thread 0 0

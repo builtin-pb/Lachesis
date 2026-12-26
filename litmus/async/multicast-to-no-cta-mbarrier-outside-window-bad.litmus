@@ -1,0 +1,12 @@
+name A multicast bulk copy with a mask of 0, its mbarrier outside the cluster's shared window
+records PTX S:21281-21297
+status PTX
+note The mask names no CTA; the mbarrier's address is one the instruction may not take. 0x40000000 is past every CTA's window.
+expect bad [undefined]
+decl .global .align 16 .b8 src[16];
+local .shared .align 16 .b8 dst[16];
+local .reg .b16 mask;
+thread 0 0
+  mov.b32 %r0, 0x40000000;
+  mov.b16 mask, 0;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [dst], [src], 16, [%r0], mask;

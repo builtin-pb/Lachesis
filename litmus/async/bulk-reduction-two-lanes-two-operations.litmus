@@ -1,7 +1,7 @@
 name A bulk reduction executed by two lanes of a warp performs two operations
 records T804 T846 (R131); hardware/index/async-transfers.md:6
 status ptxas; HW+ (count) · B H
-note T804: lanes of one warp each execute a 16-byte cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 (the record's spelling, which loads: `Front.reduceOf`) of their CTA's shared tile (1s) onto a global word; the record ran 1, 7 and 32 lanes, here two (lanes 0 and 1, which run different bodies in the litmus format). Outcome: the word ends at 2.
+note T804: lanes of one warp each execute a 16-byte cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 (the record's spelling, which loads: `Front.cpReduce`) of their CTA's shared tile (1s) onto a global word; the record ran 1, 7 and 32 lanes, here two (lanes 0 and 1, which run different bodies in the litmus format). Outcome: the word ends at 2.
 expect allowed
 block 2
 decl .global .align 16 .b8 dst[16];

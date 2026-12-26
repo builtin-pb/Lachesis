@@ -97,7 +97,7 @@ RELAXED = "mbarrier.arrive.relaxed.cluster.shared::cluster.b64"
 
 
 def reacquire(n, full, par):
-    """E-reacquire as kernels/index.json records it: an acquiring parity wait on FULL, at the start of line n."""
+    """E-reacquire as kernels/in-scope/index.json records it: an acquiring parity wait on FULL, at the start of line n."""
     return f"{{ .reg .pred %rq; RQ_{n}: mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %rq, {full}, {par}; " \
            f"@!%rq bra RQ_{n}; }} "
 

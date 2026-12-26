@@ -21,9 +21,11 @@ variable {Th Cta Clu L R : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq
 structure Posted (a : Cut P) (offers : Th → Option Offer) (t : Th)
     (r : StepOut L) (z : TState R) : Prop where
   valid : Valid (P.env t) (a.s t) r z
+  named : ∀ o, offers t = some o → a.Named t
   meets : ∀ l o y, Ev.meet l o y ∈ r.own.flatten ↔
     a.slot t = l ∧ offers t = some o ∧ y = a.gather offers l
   failed : ∀ n, Ev.issue (.tryCancel n) ∈ r.own.flatten → P.answer n = some none
+  called : Ev.launchDependents false ∉ r.own.flatten
 
 structure Wave (a : Cut P) where
   group : Finset Th
@@ -104,7 +106,8 @@ theorem run (t) : Run (P.env t) (P.env t).start (w.rs t) (w.state t) := by
   · exact a.run t
 
 theorem met : P.Met w.rs := by
-  apply a.met_append w.offers
+  refine a.met_append w.offers (fun t o ho => ?_) ?_
+  · exact (w.on t (by by_contra hn; cases (w.off t hn).symm.trans ho)).named o ho
   intro t l o y
   constructor
   · rintro ⟨i,k,j,h⟩
@@ -146,8 +149,18 @@ noncomputable def extended : Prefix P :=
   ⟨a.fit,w.rs,w.state,w.run,w.met,fun t i j n h => by
     rcases w.own_cases h with ⟨_,hx⟩ | ⟨_,ht,hx⟩
     · exact a.failed _ _ _ _ hx
-    · exact (w.on _ ht).failed n hx,
-    w.key,w.mono⟩
+    · exact (w.on _ ht).failed n hx,fun t r h => by
+    obtain ⟨i,h⟩ := List.mem_iff_getElem?.mp h
+    by_cases hi : i < (a.rs t).length
+    · exact a.called t r (List.mem_of_getElem? ((w.prior hi).symm.trans h))
+    · obtain ⟨_,ht,rfl⟩ := w.last h hi
+      exact (w.on t ht).called,
+    w.key,w.mono,fun t r h => by
+    obtain ⟨i,h⟩ := List.mem_iff_getElem?.mp h
+    by_cases hi : i < (a.rs t).length
+    · exact a.placed t r (List.mem_of_getElem? ((w.prior hi).symm.trans h))
+    · obtain ⟨_,ht,rfl⟩ := w.last h hi
+      exact (a.next t).2 _ _ (w.on t ht).valid⟩
 
 end Wave
 

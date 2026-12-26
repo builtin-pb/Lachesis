@@ -1,4 +1,4 @@
-// TRIHWWEAK1, row 1: does a CTA barrier's arrive in round A order its warp's earlier LOAD before a STORE made after
+// ours, row 1: does a CTA barrier's arrive in round A order its warp's earlier LOAD before a STORE made after
 // round B by a warp that took no part in round A? (D-BAR's load-to-store direction; Tests/Ends.lean war_phase_publishes;
 // T1468 tested only the store-to-load direction.)
 //

@@ -20,7 +20,8 @@ marked `checked` holds of the model by the proved check (`Tools/Cert.lean`).
   (`Runner.needOf`). It runs the stall searches only where the mark reads the program's verdict and nothing found has
   decided it, where a hang may still keep an `allowed` outcome no run has shown, where a `forbidden` outcome may yet be
   found by them, or where no complete run was found (`Runner.progOf`, `Found.unwalked`, `Found.unrun`). It tries a
-  paired lane's wait only where a hang may bear on the mark (`Runner.waitsOf`). `--full` searches on, runs every stall search and tries every wait, as decided programs do.
+  paired lane's wait only where a hang may bear on the mark (`Runner.waitsOf`). `--full` searches on, runs every stall
+  search and tries every wait, as decided programs do.
   `--time S` ends the search after `S` seconds, and the verdict says so.
 * **The check** re-runs the runs the search found and judges them by the model's definitions, before the mark (below).
   Each part of the verdict a run shows (the outcome, each fault, a hang, an undefined program) comes out `checked` (a
@@ -119,7 +120,7 @@ def answersOf (x : Found.Run Reg) (reads : List (Nat × List (Option Nat))) (run
     | .fin .. => none
 
 /-- The check of found run `x` and its claims `cs`, each with the part of the verdict it is for. The run is re-run and
-judged once (`Cert.Witness.judge`, or `Cert.Witness.failed` for later effects), and each claim is decided on that judgment, a fault's name included
+judged once (`Cert.Witness.judge`), and each claim is decided on that judgment, a fault's name included
 (`Cert.verdict`'s faults). Also the first racing pair's places: each event's thread and the pc of the step whose record
 holds it. -/
 def checkRun (d : Decoded) (reads : List (Nat × List (Option Nat))) (cs : List (String × Found.Claim))
@@ -131,19 +132,7 @@ def checkRun (d : Decoded) (reads : List (Nat × List (Option Nat))) (cs : List 
   let xs := w.xs runs
   let ps := Cert.positions xs runs
   let all := fun (s : Said) => (cs.map fun (k, _) => (k, s), [])
-  if !x.later.isEmpty then
-    (cs.map fun (k, c) => (k, match c with
-      | .stuck t =>
-        if h : t < x.La.envs.length then
-          match w.failed P ⟨t, h⟩ (fun u => x.later.getD u.val []) with
-          | none => .refused "failure or later effects do not check"
-          | some issued => match merges x issued with
-            | some true => .refused "a location the launch merges"
-            | some false => .unchecked "a grant's or free's cells the search's program trims"
-            | none => .checked
-        else .refused "no such thread"
-      | _ => .refused "later effects only witness a failure"), [])
-  else if !Cert.ran T then all (.refused "a step the program does not take") else
+  if !Cert.ran T then all (.refused "a step the program does not take") else
   match merges x runs with
   | some true => all (.refused "a location the launch merges")
   | some false => all (.unchecked "a grant's or free's cells the search's program trims")
@@ -171,18 +160,16 @@ def checkRun (d : Decoded) (reads : List (Nat × List (Option Nat))) (cs : List 
       if j.bad P w (if f == "lifetime" || f == "leak" then .faulty else .wrong) && j.verdict.2.2.2.1.contains f
       then .checked else .refused (why.getD s!"no {f}")
     | .stuck t =>
-      if h : t < x.La.envs.length then
-        if j.bad P w (.stuck ⟨t, h⟩) then .checked else match why with
-          | some why => .refused why
-          | none =>
-            let at_ := (Cert.runIn T ⟨t, h⟩).bind fun (_, s) => ((P.env ⟨t, h⟩).code[s.pc]?).map (s, ·.2)
-            let ins := (at_.bind fun (s, _) => opAt ⟨t, h⟩ s).getD "?"
-            -- an exited thread is not stuck (`Prog.Stuck`), and an instruction of one choice is decided
-            -- (`Cert.stuckAt`): its step is taken
-            match at_ with
-            | none => .refused "the thread has exited"
-            | some (_, i) => if (Cert.onlyChoice i).isSome then .refused s!"a step the thread takes, at {ins}"
-                else .unchecked s!"a stuck step the check does not decide, at {ins}"
+      if let some why := why then .refused why
+      else if decide (w.G P).Failed then .checked
+      else if h : t < x.La.envs.length then
+        -- the check did not see the thread's line fail (`Cert.fallen`): an exited thread has none
+        match (Cert.runIn T ⟨t, h⟩).bind fun (_, s) => ((P.env ⟨t, h⟩).code[s.pc]?).map (s, ·.2) with
+        | none => .refused "the thread has exited"
+        | some (s, i) =>
+          let ins := (opAt ⟨t, h⟩ s).getD "?"
+          if i.picky then .unchecked s!"a stuck step the check does not decide, at {ins}"
+          else .refused s!"a step the thread takes, at {ins}"
       else .refused "no such thread"
     | .hang done vals out =>
       -- the extra location's initial value is done too (`Exec.HangAt`: every one is), which the search's program lacks
@@ -191,7 +178,7 @@ def checkRun (d : Decoded) (reads : List (Nat × List (Option Nat))) (cs : List 
       else .refused (baseWhy.getD "the hang's conditions"))
   let placeOf := fun (n : Name (RTh x) (RLoc x)) => match n with
     | .own t i .. | .unit t i .. =>
-      match (Cert.runOf (P.env t) (P.env t).start ((w.steps t).take i)).map Prod.snd with
+      match (Cert.issuesOf (P.env t) (P.env t).start ((w.steps t).take i)).map Prod.snd with
       | some s => s!"thread {t.val} instruction {s.pc} ({(opAt t s).getD "?"})"
       | none => s!"thread {t.val} step {i}"
     | .init _ => "init"

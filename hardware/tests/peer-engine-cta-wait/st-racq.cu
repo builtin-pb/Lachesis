@@ -1,4 +1,4 @@
-// T1680 st-racq (TRISTASYNC1), T1477's st-red harness for the cluster softmax hand-off: rank 0's warp writes N words of
+// T1680 st-racq (ours), T1477's st-red harness for the cluster softmax hand-off: rank 0's warp writes N words of
 // rank 1's shared memory with st.async.shared::cluster.mbarrier::complete_tx::bytes.b32, each completing on rank 1's full
 // barrier; rank 1 arms full for 4N bytes, waits, and reads every word tail first with ld.shared.u32, then hands the buffer
 // back on rank 0's free barrier (arrive.release.cluster, waited .acquire.cluster). Is a word, or the sender's earlier

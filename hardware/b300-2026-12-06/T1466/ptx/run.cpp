@@ -1,4 +1,4 @@
-// TRIEDIT1: launch a litmus file's printed PTX (entry "litmus") REPS times, one launch at a time, zeroing the named
+// ours: launch a litmus file's printed PTX (entry "litmus") REPS times, one launch at a time, zeroing the named
 // globals before each launch, and count each distinct tuple of their final values. usage:
 //   run CUBIN GRID BLOCK CLUSTER REPS SYM[:BYTES] ...   (prints "TUPLE v1 v2 ... : count", "HELD" or "FAULT")
 #include <cuda.h>

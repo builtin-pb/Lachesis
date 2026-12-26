@@ -33,6 +33,11 @@ definitions directly where a value is open (a NaN) or a property spans a whole f
   subnormal source first (`rint_ftz`, S:20010–20013); `.sat` clamps (`rint_sat`, S:20106–20107); `.f64`, `.f16` and
   `.bf16` (`rint_types`); a NaN any NaN, never a number (`rint_nan`, S:11218–11219); stored exactly, by `Fmt.round` in
   every mode, for every `.f16` and `.bf16` word (`rint_exact`).
+* **`cvt.{rni,rzi,rmi,rpi}{.ftz}{.sat}` to an integer type** (S:19972–20042; `AluOp.fint`): each mode on both signs, ties to
+  even (`int_modes`); the clamp at both ends, signed and unsigned, not a wrap, an infinity too, the same under `.sat`
+  (`int_clamp`, S:20041–20042); a NaN 0, but from `.f64` or into 64 bits `1 << (w - 1)` (`int_nan`, S:19996–20002); a
+  register wider than the type filled by the sign when signed, by zeros otherwise (`int_wide`, S:20134–20137); `.ftz`
+  flushes a subnormal first (`int_ftz`, S:20010–20013); `.f64`, `.f16` and `.bf16` (`int_types`).
 * **`.relu`** (S:19626–19661, S:20109–20114): a negative result `+0`, `−0` and a negative rounding to it included, a
   positive one kept (`relu_f16`), a NaN, which the conversion leaves any NaN, the canonical NaN (`relu_nan`); each element of a pair alone (`relu_pair`); after
   `.satfinite`, so a NaN into `.e2m1x2` is the positive largest (`relu_e2m1`).
@@ -50,7 +55,8 @@ definitions directly where a value is open (a NaN) or a property spans a whole f
   `.e2m3x2` and `.e3m2x2` likewise, `.satfinite` required, and from them to `.f16x2` or `.bf16x2` in `.rn` only
   (S:19638–19652); `cvt.rs` to a pair or four, `.satfinite` required to four (S:19641), `.relu` not read; an integer
   rounding modifier between one type of `.f16`, `.bf16`, `.f32`, `.f64` read, not between `.f16` and `.bf16` or from
-  another size (S:19974–19976, S:20079), not with `.sat` on `.bf16` (S:20106–20107).
+  another size (S:19974–19976, S:20079), not with `.sat` on `.bf16` (S:20106–20107), and required to an integer from one
+  of them, no pair (S:19850–19854, S:19974).
 -/
 
 namespace Lachesis.CvtTest
@@ -340,6 +346,66 @@ theorem rint_exact :
         (f.model x).isNaN || (f.round m false false y).any fun r =>
           (f.ex false r).cmp y == some .eq && (f.ex false r).isNeg == y.isNeg) = true := by native_decide
 
+/-! ## To an integer -/
+
+/-- `2.5` is `2` by `.rni` (even, not `3`), `.rzi` and `.rmi`, `3` by `.rpi`; `3.5` is `4` by `.rni`; `−2.5` is `−2` by
+`.rni`, `.rzi` and `.rpi`, `−3` by `.rmi`; each against its neighbour. -/
+theorem int_modes :
+    Gives (un "cvt.rni.s32.f32" "40200000") 2 3 ∧ Gives (un "cvt.rzi.s32.f32" "40200000") 2 3 ∧
+    Gives (un "cvt.rmi.s32.f32" "40200000") 2 3 ∧ Gives (un "cvt.rpi.s32.f32" "40200000") 3 2 ∧
+    Gives (un "cvt.rni.s32.f32" "40600000") 4 3 ∧ Gives (un "cvt.rni.s32.f32" "C0200000") 0xFFFFFFFE 0xFFFFFFFD ∧
+    Gives (un "cvt.rzi.s32.f32" "C0200000") 0xFFFFFFFE 0xFFFFFFFD ∧
+    Gives (un "cvt.rmi.s32.f32" "C0200000") 0xFFFFFFFD 0xFFFFFFFE ∧
+    Gives (un "cvt.rpi.s32.f32" "C0200000") 0xFFFFFFFE 0xFFFFFFFD := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- Past the range the nearer end, not the low bits: `±2^32 ± 2^10` to `.s32`; `2^32 + 2^10`, `−1.125` and `−∞` to `.u32`;
+`300` to `.u8`, with `.sat` or without, and `.s8`; `+∞` to `.s32`. -/
+theorem int_clamp :
+    Gives (un "cvt.rzi.s32.f32" "4F800002") 0x7FFFFFFF 0x400 ∧
+    Gives (un "cvt.rzi.s32.f32" "CF800002") 0x80000000 0xFFFFFC00 ∧
+    Gives (un "cvt.rzi.u32.f32" "4F800002") 0xFFFFFFFF 0x400 ∧
+    Gives (un "cvt.rzi.u32.f32" "BF900000") 0 0xFFFFFFFF ∧ Gives (un "cvt.rzi.u32.f32" "FF800000") 0 0xFFFFFFFF ∧
+    Gives (un "cvt.rzi.u8.f32" "43960000") 0xFF 0x2C ∧ Gives (un "cvt.rzi.sat.u8.f32" "43960000") 0xFF 0x2C ∧
+    Gives (un "cvt.rzi.s8.f32" "43960000") 0x7F 0x2C ∧ Gives (un "cvt.rzi.s32.f32" "7F800000") 0x7FFFFFFF 0x80000000 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- A NaN of either sign: from `.f32` `0` in `.s32`, `.u32` and `.s16`, not `1 << (w - 1)`, which it is in `.s64` and
+`.u64`, and from `.f64` in `.s32`, `.u32` and, its sign extended, `.s16`; from `.f16` and `.bf16` `0` in `.s32`. -/
+theorem int_nan :
+    Gives (un "cvt.rzi.s32.f32" "7FC00000") 0 0x80000000 ∧ Gives (un "cvt.rzi.u32.f32" "FFC00000") 0 0x80000000 ∧
+    Gives (un "cvt.rzi.s16.f32" "7FC00000") 0 0xFFFF8000 ∧
+    Gives "  cvt.rzi.s64.f32 %rd1, 0f7FC00000;\n  mov.b64 {%r1, %r9}, %rd1;\n" 0x80000000 0 ∧
+    Gives "  cvt.rzi.u64.f32 %rd1, 0fFFC00000;\n  mov.b64 {%r1, %r9}, %rd1;\n" 0x80000000 0 ∧
+    Gives "  cvt.rzi.s32.f64 %r9, 0d7FF8000000000000;\n" 0x80000000 0 ∧
+    Gives "  cvt.rzi.u32.f64 %r9, 0dFFF8000000000000;\n" 0x80000000 0 ∧
+    Gives "  cvt.rzi.s16.f64 %r9, 0d7FF8000000000000;\n" 0xFFFF8000 0x8000 ∧
+    Gives "  mov.b16 %rs1, 0x7E00;\n  cvt.rzi.s32.f16 %r9, %rs1;\n" 0 0x80000000 ∧
+    Gives "  mov.b16 %rs1, 0x7FC0;\n  cvt.rzi.s32.bf16 %r9, %rs1;\n" 0 0x80000000 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- In a 32-bit register `−2.5` to `.s16` is `−2` in 32 bits, not `0xFFFE`, and `40000` to `.u16` `0x9C40`, not its top
+bit extended; a `.s32` in 64 bits has the sign in its high word. -/
+theorem int_wide :
+    Gives (un "cvt.rzi.s16.f32" "C0200000") 0xFFFFFFFE 0xFFFE ∧
+    Gives (un "cvt.rzi.u16.f32" "471C4000") 0x9C40 0xFFFF9C40 ∧
+    Gives "  cvt.rzi.s32.f32 %rd1, 0fC0200000;\n  mov.b64 {%r1, %r9}, %rd1;\n" 0xFFFFFFFF 0 ∧
+    Gives "  cvt.rzi.u32.f32 %rd1, 0f4F000000;\n  mov.b64 {%r1, %r9}, %rd1;\n" 0 0xFFFFFFFF := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- The least positive subnormal is `1` up, `0` when flushed; its negative `−1` down, `0` when flushed. -/
+theorem int_ftz :
+    Gives (un "cvt.rpi.s32.f32" "00000001") 1 0 ∧ Gives (un "cvt.rpi.ftz.s32.f32" "00000001") 0 1 ∧
+    Gives (un "cvt.rmi.s32.f32" "80000001") 0xFFFFFFFF 0 ∧ Gives (un "cvt.rmi.ftz.s32.f32" "80000001") 0 0xFFFFFFFF := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
+
+/-- `.f64`'s least number above one half is nearest `1`; `.f16`'s `2.5` is `2` and `.bf16`'s `−2.5` down is `−3`. -/
+theorem int_types :
+    Gives "  cvt.rni.s32.f64 %r9, 0d3FE0000000000001;\n" 1 0 ∧
+    Gives "  mov.b16 %rs1, 0x4100;\n  cvt.rni.s32.f16 %r9, %rs1;\n" 2 3 ∧
+    Gives "  mov.b16 %rs1, 0xC020;\n  cvt.rmi.s32.bf16 %r9, %rs1;\n" 0xFFFFFFFD 0xFFFFFFFE := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
 /-! ## Spellings -/
 
 theorem spellings :
@@ -380,6 +446,8 @@ theorem spellings :
     verdict "  cvt.rni.f32.s32 %f1, %r2;\n" = "fail" ∧
     verdict "  cvt.rni.f16x2.f16x2 %r1, %r2;\n" = "fail" ∧
     verdict "  cvt.rzi.s32.f32 %r1, %f2;\n" = "read" ∧
+    verdict "  cvt.s32.f32 %r1, %f2;\n" = "fail" ∧ verdict "  cvt.rz.s32.f32 %r1, %f2;\n" = "fail" ∧
+    verdict "  cvt.rzi.s32.f16x2 %r1, %r2;\n" = "fail" ∧ verdict "  cvt.rzi.ftz.s32.f16 %r1, %h2;\n" = "fail" ∧
     verdict "  cvt.rn.satfinite.e2m3x2.f32 %h1, %f1, %f2;\n" = "read" ∧
     verdict "  cvt.rz.satfinite.e3m2x2.f32 %h1, %f1, %f2;\n" = "read" ∧
     verdict "  cvt.rn.e3m2x2.f32 %h1, %f1, %f2;\n" = "fail" ∧
@@ -507,6 +575,12 @@ theorem scaled :
 #print axioms rint_types
 #print axioms rint_nan
 #print axioms rint_exact
+#print axioms int_modes
+#print axioms int_clamp
+#print axioms int_nan
+#print axioms int_wide
+#print axioms int_ftz
+#print axioms int_types
 #print axioms spellings
 
 end Lachesis.CvtTest

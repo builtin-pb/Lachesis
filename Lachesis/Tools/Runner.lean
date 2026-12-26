@@ -30,7 +30,7 @@ program, which stands for a module whose address size is 64, since a litmus file
   (`isDeparture`); otherwise `evtchk` marks the file `NOTCOV`. The runner cannot check that a departure explains a
   loss, so naming one changes no mark: a decided loss on the `expect` line keeps its `FAIL`, and its verdict says
   `departs D-UNF (may explain, not checked)` where the line names D-UNF and the program has an unfused operation
-  (`markOf`). A departure named on a passing expectation is reported `stale`.
+  (`markOf`). A departure named in a file that passes is reported `stale`.
 - `program clean|bad [KIND, …]` (optional): the program's verdict over all its runs. It is written only where PTX's
   text decides it, with its reason and `S:` lines in a `note`, never from a model's verdict: `bad` when some run has a
   data race (S:7116–7119) or another fault PTX names, with its kinds as `expect bad` takes them, `clean` when none
@@ -43,13 +43,15 @@ program, which stands for a module whose address size is 64, since a litmus file
 - `local PTX`: a declaration inside the kernel, a register or a variable, such as `local .shared .b64 bar;`. The
   registers `%r<32>` and `%f<16>` (32 bits), `%rd<32>` (64 bits) and `%p<16>` (predicates) are declared already.
 - `directive PTX`: an entry directive, such as `directive .explicitcluster`.
-- `launch DEVICE [after LAUNCH…]` (any number, before its threads): starts a launch of a program of several
+- `launch DEVICE [after LAUNCH…] [early LAUNCH…]` (any number, before its threads): starts a launch of a program of several
   (`HostProgram`), numbered from 0 in file order: the `thread` lines after it, up to the next, are its threads. It runs
-  on device `DEVICE`; it starts after the launches named complete (S:7284–7300). A line that ends in `early`, a launch
-  that may start before they do (S:28635–28639), is not covered. The CTAs of all launches are numbered in the one grid.
-  With no such line the file is one launch.
+  on device `DEVICE`; it starts once the launches named after `after` complete (S:7284–7300), and may
+  start before those named after `early` do, on its device (`griddepcontrol.launch_dependents`), its
+  `griddepcontrol.wait` then waiting for them (S:28635–28647). The CTAs
+  of all launches are numbered in the one grid. With no such line the file is one launch.
 - `alias NEW OLD`: `.global` variable `NEW` names variable `OLD`'s bytes at another address (`HostProgram.mapped`,
-  S:6841–6843), as a peer's buffer mapped here; a `final` line names `OLD`.
+  S:6841–6843), as a peer's buffer mapped here; a `final` line names `OLD`. A `NEW` of several `alias` lines is a multimem
+  address of all their variables, one in each memory (S:6846–6852): only `multimem` instructions may access it.
 - `thread CTA TID`: starts a thread, run by the thread of the grid's CTA `CTA` (numbered `x` fastest, `Front.pos`; in a
   one-dimensional grid `%ctaid.x = CTA`) with `%tid.x = TID`. Its body is the indented lines after it, plain PTX,
   labels included. A place given twice is an error. Threads are numbered from 0 in file order. The launch's threads are
@@ -83,7 +85,7 @@ outcome it asks about (`reads`, `final`, `values`). -/
 /-- The fault kinds a verdict names (`verdictOfFound`): the checker's (`Check.Wit.faults`), a hang and an undefined
 program. -/
 def faultKinds : List String :=
-  ["race", "lifetime", "window", "invalid", "nc", "leftover", "leak", "try_cancel", "hang", "undefined"]
+  ["race", "lifetime", "window", "invalid", "leftover", "leak", "try_cancel", "hang", "undefined"]
 
 #guard faultKinds.all fun k => ["hang", "undefined"].contains k ||
   ((include_str "Check.lean").splitOn s!"then [\"{k}\"]").length > 1
@@ -318,7 +320,7 @@ def judge (e : LitmusExpect) (p : Option LitmusProgVerdict) (v : Verdict) : Mark
 /-! ## Launching a decoded program -/
 
 /-- The lines a line may be followed by: a branch's target (or `.branchtargets` targets), and the next line unless the
-line is an unguarded `bra` or `exit`, which never fails; a failed line falls through (`Prog.Past`). -/
+line is an unguarded `bra` or `exit`, which never fails; a failed line falls through (`Fails`). -/
 def succs (code : List (Guard Reg × Instr Reg)) (k : Nat) : List Nat := match code[k]? with
   | some (g, .bra t) => if g.isSome then [k + 1, t] else [t]
   | some (_, .brx _ ts) => (k + 1) :: ts
@@ -352,10 +354,10 @@ def meetBound (fuel : Nat) (th : Thr) : Nat :=
   let ks := meetLines th
   if ks.any fun k => (reachFrom code (succs code k)).contains k then fuel else ks.length
 
-/-- Every location a decoded program's runs within `fuel` steps can touch but a Tensor Memory cell (numbered past
-them, `launch`): its bytes; each thread's warp's instances up to `meetBound`; for a CTA barrier line it reaches, the
+/-- Every location a decoded program's runs within `fuel` steps can touch but a Tensor Memory cell and a warp's
+instance (numbered past them, `launch`): its bytes; for a CTA barrier line it reaches, the
 words its name can take (an immediate's, or any of the 16 for a register, on the values `vs`), for a cluster barrier
-line, its rounds up to the bound; each CTA's Tensor Memory allocator; each warpgroup's `setmaxnreg` word. -/
+line, its rounds up to the bound; each CTA's or pair's Tensor Memory allocators; each warpgroup's `setmaxnreg` word. -/
 def locsOf (d : Decoded) (fuel : Nat) (vs : List Nat) : List Front.Loc :=
   let keyed := d.threads.flatMap fun th =>
     let n := meetBound fuel th
@@ -364,16 +366,24 @@ def locsOf (d : Decoded) (fuel : Nat) (vs : List Nat) : List Front.Loc :=
           (({ regs := fun _ => some v } : TState Reg).barId th.env b).map th.env.bar
       | .cluArrive _ => (List.range n).map th.env.round
       | _ => []
-    (List.range n).map th.env.meet ++ (meetLines th).flatMap fun k => (th.env.code[k]?).elim [] (lineLocs ·.2)
+    (meetLines th).flatMap fun k => (th.env.code[k]?).elim [] (lineLocs ·.2)
   let allocs := d.threads.filterMap (·.env.alloc)
   let wgs := d.threads.filterMap (·.env.wg)
   let hands := d.threads.filterMap (·.env.pair.map (·.hand))
   (d.bytes.map (·.1) ++ keyed.eraseDups ++ allocs ++ wgs ++ hands).eraseDups
 
+/-- The number of the first warp instance (`launch`), past every Tensor Memory cell's. -/
+def meetBase : Nat := 2 ^ 32
+
+/-- The CTA, warp and membermask of the warp instance numbered `i` (`launch`). -/
+def instOf (i : Nat) : Nat × Nat × Nat :=
+  let j := (i % aliasBase - meetBase) / 2 ^ 32
+  (j / 2 ^ 19, j / 2 ^ 14 % 32, (i % aliasBase - meetBase) % 2 ^ 32)
+
 /-- The launch: each location's initial value (`Front.Loc.init`; a global byte's is its initializer's,
-`Decoded.bytes`), its home CTA (`Front.Loc.home`) and its state space (`Front.Vars.spaceOf`). The Tensor Memory cells,
-too many to list, are numbered arithmetically past the other locations (`locsOf`), and only those a run touches enter
-its program (`Launch.prog`). The other locations are numbered by their first place in `locsOf`, looked up in a table
+`Decoded.bytes`), its home CTA (`Front.Loc.home`) and its state space (`Front.Vars.spaceOf`). The Tensor Memory cells and
+the warps' instances, too many to list, are numbered arithmetically past the other locations (`locsOf`), the instances
+from `meetBase` by CTA, warp, count and membermask, and only those a run touches enter its program (`Launch.prog`). The other locations are numbered by their first place in `locsOf`, looked up in a table
 built once (`num`), since an MMA locates thousands of bytes. The clusters `absent` never start: their threads run
 nothing (their code is empty, `Prog.Scheduled`). A success may cancel those and the clusters `free` lists
 (`Launch.free`). -/
@@ -385,6 +395,7 @@ def launch (d : Decoded) (V : Vars) (fuel : Nat) (vs : List Nat) (absent free : 
   let num : Std.HashMap Front.Loc Nat := ls.zipIdx.foldl (fun m (l, i) => m.insertIfNew l i) {}
   let idx : Front.Loc → Nat := fun
     | .cell c ln col => tmemBase + (c * 128 + ln) * 512 + col
+    | .meet c w m n => meetBase + ((c * 32 + w) * 2 ^ 14 + n) * 2 ^ 32 + m
     | l => match d.host.bind (·.mapped) with
       | some f => aliasBase * (f l).2 + num.getD (f l).1 nLs
       | none => num.getD l nLs
@@ -392,17 +403,21 @@ def launch (d : Decoded) (V : Vars) (fuel : Nat) (vs : List Nat) (absent free : 
   let locOf : Nat → Option Front.Loc := fun i =>
     let i := i % aliasBase
     if i ≤ nLs then locArr[i]? else
+    if meetBase ≤ i then
+      let (c, w, m) := instOf i
+      some (.meet c w m ((i - meetBase) / 2 ^ 32 % 2 ^ 14)) else
     let j := i - tmemBase
     some (.cell (j / (128 * 512)) (j / 512 % 128) (j % 512))
   let envs := d.threads.map fun th =>
     ({ code := if absent.contains (d.clusters.clu th.cta) then [] else th.env.code, entry := th.env.entry, initial := th.env.initial, tid := th.env.tid, window := th.env.window,
        locate := fun sp k a => (th.env.locate sp k a).bind fun l => match l with
-         | .cell .. => some (idx l)
+         | .cell .. | .heap .. => some (idx l)
          | l => (num.get? l).map fun _ => idx l,
+       multi := th.env.multi.map fun at_ k a => (at_ k a).map idx,
        mapa := th.env.mapa, ctaSize := th.env.ctaSize,
-       cluSize := th.env.cluSize, bar := fun b => idx (th.env.bar b), round := fun m => idx (th.env.round m),
-       meet := fun n => idx (th.env.meet n), arch := th.env.arch,
-       alloc := th.env.alloc.map idx, tmap := th.env.tmap, mapOf := th.env.mapOf, wg := th.env.wg.map idx,
+       cluSize := th.env.cluSize, leader := th.env.leader, policy := th.env.policy, bar := fun b => idx (th.env.bar b), round := fun m => idx (th.env.round m),
+       meet := fun m n => idx (th.env.meet m n), arch := th.env.arch,
+       alloc := th.env.alloc.map idx, tmap := th.env.tmap, param := th.env.param, mapOf := th.env.mapOf, wg := th.env.wg.map idx,
        wgLanes := th.env.wgLanes,
        pair := th.env.pair.map fun p => ⟨fun i => ((locOf i).bind p.peer).map idx, idx p.hand⟩ } : Env Reg Nat)
   let initOf : Nat → Lachesis.Val := fun i => match locOf i with
@@ -415,16 +430,22 @@ def launch (d : Decoded) (V : Vars) (fuel : Nat) (vs : List Nat) (absent free : 
   let homeOf : Nat → Nat := fun i => ((locOf i).map (·.home)).getD 0
   let inSpace := fun (sp : Space) => (ls.filter (V.spaceOf · == sp)).map idx
   let host : HostProgram Nat Nat := match d.host with
-    | some ⟨launch, device, prereqs, mapped⟩ =>
-      ⟨launch, device, prereqs, mapped.map fun _ i => (i % aliasBase, i / aliasBase)⟩
+    | some ⟨launch, device, prereqs, inFlight, mapped⟩ =>
+      ⟨launch, device, prereqs, inFlight, mapped.map fun _ i => (i % aliasBase, i / aliasBase)⟩
     | none => {}
   ({ envs, ctas := d.threads.map (·.cta), init := initOf, home := homeOf, shared := inSpace .shared,
-     param := inSpace .param, locals := inSpace .local, tmem := fun i => nLs < i % aliasBase, clu := d.clusters.clu, mem := fun i => match locOf i with
+     param := inSpace .param, locals := inSpace .local, tmem := fun i => nLs < i % aliasBase && i % aliasBase < meetBase, clu := d.clusters.clu, mem := fun i => match locOf i with
        | some (.byte ..) | some (.heap ..) => true
        | _ => false, unnumbered := (· == nLs), answer := Front.clcAnswer d.clusters, absent, free,
      several := d.host.isSome, host }, idx, ls)
 
-/-- The general search domain (`Instr.Choice`): the program's literals, its variables' initial words, the file's
+/-- The numbers the file's statements name, each literal at every width it may be read at (`Front.litAt`), and 0. -/
+def litsOf (L : LitmusFile) : List Nat :=
+  0 :: (bodyWords (L.threads.flatMap (·.2))).eraseDups.flatMap fun w =>
+    ([.u 16, .u 32, .u 64, .f Float.f16 1, .f Float.f32 1, .f Float.f64 1] : List PTX.Ty).filterMap fun t =>
+      match litAt t w with | some (.ok n) => some n | _ => none
+
+/-- The general search domain (what a line may be told and pick): the program's literals (`litsOf`), its variables' initial words, the file's
 `values`, the values its `reads` and `final` lines name, and where it has an `activemask`, each set of a warp's launched
 lanes (S:28517–28524). `searchOf` adds a `try_cancel`'s successes. -/
 def domOf (T : Test) : List Nat :=
@@ -434,14 +455,41 @@ def domOf (T : Test) : List Nat :=
       warps.flatMap fun w => ((d.threads.filter fun th => (th.cta, th.env.tid / 32) == w).map (·.env.tid % 32)).sublists.map
         fun ls => ls.foldl (fun a l => a + 2 ^ l) 0
     else []
-  (T.R.lits ++ (V.vars.flatMap (·.init)).map Fin.val ++ T.values ++ masks ++ T.reads.flatMap (·.2.filterMap id) ++
+  (litsOf T.R.L ++ (V.vars.flatMap (·.init)).map Fin.val ++ T.values ++ masks ++ T.reads.flatMap (·.2.filterMap id) ++
     T.finals.map (·.2)).eraseDups
 
+/-- The threads that reach an instruction `p` holds of. -/
+def reachers (d : Decoded) (p : Instr Reg → Bool) : List Thr :=
+  d.threads.filter fun th => (reachFrom th.env.code [th.env.entry]).any fun n => th.env.code[n]?.any fun (_, i) => p i
+
+/-- The program at each choice of the cache policies tried (`Env.policy`), a search each (`searchOf`). Where a thread
+reaches a `createpolicy`, `cachePolicies` and the values of `dom`, all of them, or all but one, left out for a hint that names
+it; no other program reads a policy but `cachePolicies`. -/
+def policies (d : Decoded) (dom : List Nat) : List Decoded :=
+  if (reachers d (· matches .createPolicy ..)).isEmpty then [d] else
+    (dom :: (dom.filter (!cachePolicies.contains ·)).map dom.erase).map fun ps => { d with threads := d.threads.map fun th =>
+      { th with env := { th.env with policy := (cachePolicies ++ ps).contains } } }
+
+/-- A choice of leaders: the place of the leader (`Env.leader`) under a membermask in a warp, by CTA, warp and mask, 0
+under any other. -/
+abbrev Leaders := List ((Nat × Nat × Nat) × Nat)
+
+/-- The program where the leaders are `ks`. -/
+def led (d : Decoded) (ks : Leaders) : Decoded :=
+  { d with threads := d.threads.map fun th => { th with env := { th.env with
+      leader := fun m => (ks.lookup (th.cta, th.env.tid / 32, m)).getD 0 } } }
+
+/-- The choices of leaders left to try after a search with `ks` in which the masks at the words `ms` elected
+(`Found.elected`): with the lowest lane leading under each new mask before one, each other lane it names leading there. A
+mask the program computes is so tried like one it writes out, and each choice once. -/
+def ledNext (d : Decoded) (ks : Leaders) (ms : List Nat) : List Leaders :=
+  let new := (ms.map instOf).eraseDups.filter fun w => (ks.lookup w).isNone
+  new.zipIdx.flatMap fun ((c, w, m), i) =>
+    let n := ((d.threads.find? fun th => (th.cta, th.env.tid / 32) == (c, w)).map (·.env.peers m)).getD 0
+    ((List.range n).drop 1).map fun k => ks ++ (new.take i).map (·, 0) ++ [((c, w, m), k)]
+
 /-- The clusters holding a thread that reaches a `try_cancel`. -/
-def claimers (d : Decoded) : List Nat :=
-  (d.threads.filter fun th => (reachFrom th.env.code [th.env.entry]).any fun n =>
-    th.env.code[n]?.any fun (_, i) => i matches .tryCancel ..).map
-    (d.clusters.clu ·.cta)
+def claimers (d : Decoded) : List Nat := (reachers d (· matches .tryCancel ..)).map (d.clusters.clu ·.cta)
 
 /-- Where a program has a `try_cancel`, the sets of clusters that may never start, a search each (`searchOf`): every set
 of the clusters holding its threads (a cluster holding none may be cancelled in any, `Launch.free`) but those where, for
@@ -460,8 +508,8 @@ def clcSuccess (grid : Nat × Nat × Nat) (k : Nat) : Nat :=
   let (x, y, z) := Front.pos grid k
   2 ^ Front.clcSuccess + x * 2 ^ (clcField .x).1 + y * 2 ^ (clcField .y).1 + z * 2 ^ (clcField .z).1
 
-/-- The verdict of a search: its faults, a hang, an undefined program (`Prog.Undefined`: an admitted execution reaches a
-state with no step, such as one reading a never-written register, D82); an undefined program behaves arbitrarily from
+/-- The verdict of a search: its faults, a hang, an undefined program (`Prog.Undefined`: a line fails in an admitted
+execution, such as one reading a never-written register, D82); an undefined program behaves arbitrarily from
 there, so it admits every outcome. Decided when the search searched everything (`Found.why`); what each part of a
 verdict leaves open is `outcomeOpen` and `programOpen`. -/
 def verdictOfFound (r : Found Reg) : Verdict :=
@@ -530,37 +578,42 @@ def searchOf {m : Type → Type} [Monad m] (T : Test) (fuel maxProgs : Nat)
     (progress : Found Reg → Bool := fun _ => true) (need : Found Reg → Bool := fun _ => false)
     (tick : Found Reg → m (Option String) := fun _ => pure none) (waits : List Bool := [true, false]) :
     m (Found Reg) := do
-  let (d, V) := (T.R.d, T.R.V)
+  let V := T.R.V
+  let d := T.R.d
   let grid := d.clusters.grid
   let held := (d.threads.map (d.clusters.clu ·.cta)).eraseDups
-  let sets := absentSets d
   let prem := fun (P : Check.Prog) => P.wf && P.srcOk && P.unitOk && P.blkOk
   -- A final cell can constrain part of a 64-bit load of leftover contents (T651).
   let placed := (T.finals.filterMap fun
     | (.byte _ _ off :: _, v) => some (v * 256 ^ (off % 8))
     | _ => none).eraseDups
-  -- one search per set of clusters that never start (`absentSets`), what they find joined (`Found.join`); a gap in one
-  -- (a bound) leaves the next searched, since a later set may hold the witness, and a time limit stops each at once
+  -- one search per choice of cache policies (`policies`), of clusters that never start (`absentSets`) and of leaders
+  -- (`ledNext`), what they find joined (`Found.join`); a gap in one (a bound) leaves the next searched, since a later set
+  -- may hold the witness, and a time limit stops each at once
   let mut res : Found Reg := {}
-  for absent in sets do
+  for (d, absent) in (policies d (domOf T)).product (absentSets d) do
     let free := if (claimers d).isEmpty then [] else
       absent ++ (List.range (PTX.vol grid)).filter fun c => d.clusters.clu c == c && !held.contains c
     let dom := (domOf T ++ free.map (clcSuccess grid)).eraseDups
-    let (La, idx, _) := launch d V fuel dom absent free
-    let La := { La with leftoverWords := placed.filter (!dom.contains ·), waits }
-    let fin := T.finals.map fun (ls, v) => (ls.map idx, v)
-    let acc := res
-    let r ← Lachesis.grow La dom T.reads fin fuel maxProgs prem (fun r => progress (acc.join r))
-      (fun r => need (acc.join r)) (fun r => tick (acc.join r))
-    res := res.join r
-    -- Retry admitted racy realizations only when the ordinary search could not give this allowed outcome.
-    if T.expect == .allowed && r.torn && r.gap.isNone &&
-        !res.stopped && !res.admits && !res.undefined && !res.hangs then
+    let mut todo : List Leaders := [[]]
+    while !todo.isEmpty && !res.stopped do
+      let ks := todo.headD []
+      todo := todo.tail
+      let (La, idx, _) := launch (led d ks) V fuel dom absent free
+      let La := { La with leftoverWords := placed.filter (!dom.contains ·), waits }
+      let fin := T.finals.map fun (ls, v) => (ls.map idx, v)
       let acc := res
-      let mixed ← Lachesis.grow La dom T.reads fin fuel maxProgs prem (fun r => progress (acc.join r))
-        (fun r => need (acc.join r)) (fun r => tick (acc.join r)) (mix := true)
-      res := res.join mixed
-    if res.stopped then break
+      let mut r ← Lachesis.grow La dom T.reads fin fuel maxProgs prem (fun r => progress (acc.join r))
+        (fun r => need (acc.join r)) (fun r => tick (acc.join r))
+      -- Retry admitted racy realizations only when the ordinary search could not give this allowed outcome.
+      let acc := res.join r
+      if T.expect == .allowed && r.torn && r.gap.isNone &&
+          !acc.stopped && !acc.admits && !acc.undefined && !acc.hangs then
+        let mixed ← Lachesis.grow La dom T.reads fin fuel maxProgs prem (fun r => progress (acc.join r))
+          (fun r => need (acc.join r)) (fun r => tick (acc.join r)) (mix := true)
+        r := r.join mixed
+      res := res.join r
+      todo := ledNext d ks r.elected ++ todo
   pure res
 
 /-- A decoded test's search as `evtchk` runs it (`Main.lean`). It stops once it has found what the test's mark needs
@@ -597,7 +650,7 @@ The departures the `expect` line names (`expectLines`) change no mark, since the
 loss. The verdict says `departs D-UNF (may explain, not checked)` where the part the line states (the outcome's, or
 under `bad` the program's) is a decided loss, a `FAIL`, the line names D-UNF and the program has an unfused operation
 (`Warned.unfused`). D-UNF is looser: it can lose an `allowed` fused outcome or a `bad` run needing contraction, and
-never adds an outcome. A departure named on a passing expectation is called stale. The `program` line is judged
+never adds an outcome. A departure named in a file that passes is called stale. The `program` line is judged
 independently, and the worse mark wins (`Mark.both`). -/
 def markOf (T : Test) (r : Found Reg)
     (badChecked : Bool := false) : Mark × String :=
@@ -620,7 +673,7 @@ def markOf (T : Test) (r : Found Reg)
     (if v.admits then ", outcome admitted" else if outcomeOpen r then ", outcome not found" else ", outcome forbidden") ++
     (if r.stopped then ", search stopped at the witness" else "") ++
     (if departs then s!", departs {unfusedDeparture} (may explain, not checked)" else "") ++
-    (if !T.departs.isEmpty && expectation == .pass then
+    (if !T.departs.isEmpty && m == .pass then
       s!", departs {" ".intercalate T.departs} stale" else ""))
 
 /-- The mark and verdict `evtchk` prints for a search: `markOf`'s, and in parentheses why the search is not exhaustive

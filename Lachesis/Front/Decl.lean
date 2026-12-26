@@ -63,7 +63,9 @@ def headDecl (h : List String) : Except String (List Item → Decl) := do
   if !ws.isEmpty then throw s!"not read: .{ws.head!}"
   let some sp := sp | throw "a declaration without a state space"
   let some ty := ty.bind (PTX.declTypes.lookup ·) | throw "a declaration without a type"
-  pure fun items => { linkage := lk, space := sp, align := al, vec := if v == some "v4" then 4 else if v == some "v2" then 2 else 1, ty, items }
+  let vec := if v == some "v4" then 4 else if v == some "v2" then 2 else 1
+  if vec > 1 && vec * ty.width > 128 then throw "refused: ill-formed: a vector past 128 bits (S:4117-4118)"
+  pure fun items => { linkage := lk, space := sp, align := al, vec, ty, items }
 
 /-- An array's extents. -/
 def dimsOf : List Tok → Except String (List (Option Nat) × List Tok)
@@ -157,63 +159,6 @@ inductive BItem
   | open | close | decl (d : Decl) | label (l : String) | targets (l : String) (ls : List String) | stmt (s : Stmt)
   deriving Repr
 
-/-- The spelling of a DWARF label (S:2299–2304). A section reference has a leading dot (S:49511, S:49523). -/
-private def dwarfName (w : String) : Bool :=
-  match w.toList with
-  | [] => false
-  | c :: cs => (c.isAlpha || !cs.isEmpty && "_$%".contains c) &&
-    cs.all (fun c => c.isAlphanum || "_$".contains c)
-
-/-- DWARF data directives and their operand widths (S:49466–49474). -/
-private def dwarfWidths : List (String × Nat) :=
-  [(".b8", 8), (".b16", 16), (".b32", 32), (".b64", 64)]
-
-/-- The name of a DWARF section, `.debug_` then a label's spelling (S:49463; the sections S:49506, S:49519 and S:49523
-name): ptxas 13.3 rejects another dotted word as a reference (`.b32 .target`). -/
-private def dwarfSectionName (w : String) : Bool :=
-  (w.dropPrefix? ".debug_").any (dwarfName ·.toString)
-
-/-- `.section` lines (S:49465–49484): labels, integer lists at the directive's width, or a label expression on
-`.b32` or `.b64`. The lexer leaves a minus inside a word, so split it here for signed literals and label differences.
-The assembler supplies relocation validity, including the same-section premise for a label difference (S:49481–49484). -/
-private def dwarfLines (ts : List Tok) : Bool :=
-  let ts := ts.flatMap fun
-    | .word w => ((w.splitOn "-").map (fun s => if s.isEmpty then [] else [.word s])).intersperse [.punct '-'] |>.flatten
-    | t => [t]
-  go ts.length none ts
-where
-  literal (w : String) : Option Int :=
-    if w.toList.head?.any Char.isDigit then parseIntLit? w else none
-  integer (width : Nat) (ts : List Tok) : Option (List Tok) := do
-    let (neg, ts) := match ts with | .punct '-' :: rest => (true, rest) | _ => (false, ts)
-    let .word w :: rest := ts | none
-    let v ← literal w
-    let v := if neg then -v else v
-    let bound : Int := 2 ^ width
-    if -(bound / 2) ≤ v && v < bound then some rest else none
-  expression (width : Nat) : List Tok → Option (List Tok)
-    | .word w :: ts => do
-      if !(dwarfName w || dwarfSectionName w) then none
-      else match ts with
-        | .punct '+' :: ts => integer width ts
-        | .punct '-' :: .word other :: ts =>
-          if dwarfName w && dwarfName other then some ts else none
-        | _ => some ts
-    | _ => none
-  go : Nat → Option Nat → List Tok → Bool
-    | _, _, [] => true
-    | n + 1, some width, .punct ',' :: ts => (integer width ts).any (go n (some width))
-    | n + 1, _, .word w :: .word ":" :: ts => dwarfName w && go n none ts
-    | n + 1, _, .word w :: ts =>
-      if w.endsWith ":" then dwarfName (w.dropEnd 1).toString && go n none ts else
-      match dwarfWidths.lookup w with
-      | none => false
-      | some width =>
-        match integer width ts with
-        | some ts => go n (some width) ts
-        | none => width ≥ 32 && (expression width ts).any (go n none)
-    | _, _, _ => false
-
 /-- A field of `.file` or `.loc`, a non-negative integer: a file's index, timestamp and size, unsigned (S:49544,
 S:49551–49557), and a location's file index, line and column (S:49591–49592). -/
 private def debugNumber : Tok → Bool
@@ -232,11 +177,11 @@ private def debugLoc (ts : List Tok) : Option (List Tok) :=
     | _ => some ts
   | _ => none
 
-/-- Module-scope debugging directives (S:49396): `.section` (S:49463), `.file` (S:49544, S:49559) and `.loc`. -/
+/-- Module-scope debugging directives (S:49396): a `.debug_` `.section`, to its `}` (S:49463; its data say nothing of the
+program), `.file` (S:49544, S:49559) and `.loc`. -/
 def debugDir : List Tok → Option (List Tok)
   | .word ".section" :: .word name :: .punct '{' :: ts =>
-    let (ls, r) := ts.span (· != .punct '}')
-    if dwarfSectionName name && dwarfLines ls then r.tail? else none
+    if name.startsWith ".debug_" then (ts.dropWhile (· != .punct '}')).tail? else none
   | .word ".file" :: n :: .str _ :: .punct ',' :: t :: .punct ',' :: s :: ts =>
     if [n, t, s].all debugNumber then some ts else none
   | .word ".file" :: n :: .str _ :: ts => if debugNumber n then some ts else none
@@ -314,49 +259,50 @@ where
       else pure ([], .word w :: ts)
     | _, ts => pure ([], ts)
 
-/-- An entry's parameters, `(p, …)`, after the `(`. -/
+/-- An entry's parameters, `(p, …)`, after the `(`, each "declared in the .param state space" (S:3112–3114). -/
 def paramsOf (ts : List Tok) : Except String (List Decl × List Tok) := do
   if let .punct ')' :: ts := ts then return ([], ts)
   let (ps, ts) ← commas (Decl.of false) ts
   let .punct ')' :: ts := ts | throw "a parameter list ends with )"
+  if ps.any (·.space != "param") then throw "refused: ill-formed: a parameter outside .param (S:3112-3114)"
   pure (ps, ts)
 
+/-- The architecture a `.target` word names, `compute_` a synonym of `sm_` (S:48297), and `sm_101` the name of `sm_110`
+before PTX 9.0 (S:19001, Table 70). -/
+def archOf (w : String) : Option PTX.Target := do
+  let s := (← w.dropPrefix? "sm_" <|> w.dropPrefix? "compute_").toString
+  let (digits, t) := if s.endsWith "a" then (s.dropEnd 1, PTX.Target.a) else if s.endsWith "f" then (s.dropEnd 1, .f) else (s.dropEnd 0, .plain)
+  let n ← digits.toString.toNat?
+  pure (t (if n = 101 then 110 else n))
+
 /-- Refused by name: a target whose meaning the front end does not read, named by a module's `.target` or a litmus
-file's `arch`. The refused targets are sm_75 and below (`compute_xx` being a synonym, S:48297), and `map_f64_to_f32`,
-which runs `.f64` instructions as `.f32` (S:48289–48293). At sm_75 and below, every lane of an `ldmatrix` must hold a
+file's `arch`. The refused targets are sm_75 and below; the `sm_12x` family whole, as on
+`sm_120a` a tile load to `.shared::cluster` takes no map of a sub-byte type (S:22061–22065), which only the launch tells; and `map_f64_to_f32`, which runs `.f64` instructions as `.f32`
+(S:48289–48293). At sm_75 and below, every lane of an `ldmatrix` must hold a
 valid address (S:34919–34921); below sm_70, the memory model does not apply (S:6799–6800); and at sm_6x and below, a
 `barrier` without `.aligned` is the aligned form (S:26761–26767), and `bar.warp.sync`, `shfl.sync` and `vote.sync` must
 be executed in convergence (S:26867, S:17355, S:28423). -/
 def checkTarget (w spelling : String) : Except String Unit := do
   if w == "map_f64_to_f32" ||
-      ((w.dropPrefix? "sm_" <|> w.dropPrefix? "compute_").bind (·.toString.toNat?)).any (· ≤ 75) then
-    throw s!"refused: {spelling} (sm_75 and below: every ldmatrix lane needs a valid address, S:34919-34921, below sm_70 the memory model does not apply, S:6799-6800, at sm_6x barrier is aligned, S:26761-26767; map_f64_to_f32: .f64 as .f32, S:48289-48293)"
+      (archOf w).any (fun | .a n | .f n | .plain n => n ≤ 75 || n / 10 == 12) then
+    throw s!"refused: {spelling} (sm_75 and below: every ldmatrix lane needs a valid address, S:34919-34921, below sm_70 the memory model does not apply, S:6799-6800, at sm_6x barrier is aligned, S:26761-26767; sm_12x: on sm_120a a tile load to .shared::cluster takes no sub-byte type, S:22061-22065; map_f64_to_f32: .f64 as .f32, S:48289-48293)"
 
-/-- A `.target`'s list of targets (S:47958), each checked by `checkTarget` and dropped, and the tokens after it. The
-module reader likewise drops `.version`. PTX requires each form read to be available in the declared version and
-target, for example `.v8` at PTX 8.8 and sm_100 (S:17988, S:18025) and `fma.f32.{f16,bf16}` at PTX 8.6 and sm_100
-(S:14916, S:14922); the front end does not check this. -/
-def targetsOf (ts : List Tok) : Except String (List Tok) := do
+/-- The one architecture a `.target` names (S:47958, S:48023), each word of its list checked by `checkTarget` and the
+platform options dropped, and the tokens after it. The module reader likewise drops `.version`. PTX requires each form
+read to be available in the declared version and target, for example `.v8` at PTX 8.8 and sm_100 (S:17988, S:18025) and
+`fma.f32.{f16,bf16}` at PTX 8.6 and sm_100 (S:14916, S:14922); the front end does not check this. -/
+def targetOf (ts : List Tok) : Except String (PTX.Target × List Tok) := do
   let (ws, ts) ← commas (fun | .word w :: ts => pure (w, ts) | _ => throw "a target expected") ts
   for w in ws do checkTarget w s!".target {w}"
-  pure ts
+  let [t] := ws.filterMap archOf | throw "not covered: a .target naming no architecture or several (S:48023)"
+  pure (t, ts)
 
-/-- A device function the module defines (S:48558–48600): its return parameters, its input parameters, each a `.reg` or
-`.param` declaration of one name, and its body. -/
-structure Func where
-  rets : List Decl
-  ps : List Decl
-  body : List BItem
-  deriving Repr
-
-/-- A module's top-level item, after its `.version` and `.target` (`targetsOf`; S:47892–48750): its address size
-(`.address_size`, which `decodeKernelText` requires to be 64), a declaration, an `.entry` with its parameters,
-directives and body, or a function's definition. A `.pragma` and an entry's or function's linkage are consumed and
-dropped. -/
+/-- A module's top-level item, after its `.version` and `.target` (`targetOf`; S:47892–48750): its address size
+(`.address_size`, which `decodeKernelText` requires to be 64), a declaration, or an `.entry` with its parameters,
+directives and body. A `.pragma` and an entry's linkage are consumed and dropped. -/
 inductive Top
   | addressSize (n : Nat) | decl (d : Decl)
   | entry (name : String) (ps : List Decl) (dirs : List PTX.EntryDir) (body : List BItem)
-  | func (name : String) (f : Func)
   deriving Repr
 
 /-- Reads an `.extern .func` prototype from the token after `.func` (S:48558), and gives the tokens after it. A CUDA
@@ -371,16 +317,15 @@ def runtimeProto (ts : List Tok) : Except String (List Tok) := do
   let .punct ';' :: ts ← params ts | throw s!".extern .func {nm}: a prototype ends with ;"
   pure ts
 
-/-- A module's items after its header (`targetsOf`). A `.pragma` and a debugging directive (`debugDir`) are dropped.
+/-- A module's items after its header (`targetOf`). A `.pragma` and a debugging directive (`debugDir`) are dropped.
 A later `.version` is not read, PTX allowing none (S:47932–47933). Not covered: a later `.target`, which PTX allows to
 change the features parsing accepts (S:48023–48026) and ptxas 13.3 rejects after `.address_size` ("Parsing error near
 '.target'"). An `.extern .func` prototype of a CUDA runtime function (`runtime`, D-RT) is read and dropped. Refused by
-name: any other `.extern .func` (S:48558), whose body is another module's. A `.func` definition is read (`Top.func`;
-S:48565–48567, without `.attribute`, `.noreturn` or `.abi_preserve`, which are not covered), and a prototype, a `.func`
-with no body (S:48589), is dropped: a call of a function the module does not define is refused (`call`). An
-`.entry`'s or `.func`'s linkage, `.visible` or `.weak`, decides only which module's definition a link of several takes,
-a weak one "only chosen after globally visible symbols" (S:49866–49868, S:49894–49899); the front end decodes one
-module, whose entry either names. -/
+name: any other `.func` (S:48558), one the module defines included, as a function's registers are its own at each call
+("restricted to function scope", S:2989–2991) and it may recurse (S:48615–48617), which one numbering of the program's
+registers does not give. An `.entry`'s linkage, `.visible` or `.weak`, decides only which module's definition a link of
+several takes, a weak one "only chosen after globally visible symbols" (S:49866–49868, S:49894–49899); the front end
+decodes one module, whose entry either names. -/
 def topsOf (ts : List Tok) : Except String (List Top) := go ts.length ts
 where
   go : Nat → List Tok → Except String (List Top)
@@ -391,14 +336,13 @@ where
     if let some ts := debugDir ts then return ← go n ts
     if let .word ".extern" :: .word ".func" :: ts := ts then return ← go n (← runtimeProto ts)
     let (it, ts) ← match ts with
-      | .word ".address_size" :: .word k :: ts => do pure ([Top.addressSize (← natOf k)], ts)
-      | .word ".visible" :: .word ".entry" :: ts | .word ".weak" :: .word ".entry" :: ts | .word ".entry" :: ts => do
-        let (e, ts) ← entry ts; pure ([e], ts)
-      | .word ".func" :: ts | .word ".visible" :: .word ".func" :: ts | .word ".weak" :: .word ".func" :: ts => do
-        let (f, ts) ← func ts; pure (f.toList.map fun (nm, F) => .func nm F, ts)
-      | ts@(.word _ :: _) => do let (dc, ts) ← declStmt ts; pure ([.decl dc], ts)
+      | .word ".address_size" :: .word k :: ts => do pure (Top.addressSize (← natOf k), ts)
+      | .word ".visible" :: .word ".entry" :: ts | .word ".weak" :: .word ".entry" :: ts | .word ".entry" :: ts => entry ts
+      | .word ".func" :: _ | .word ".visible" :: .word ".func" :: _ | .word ".weak" :: .word ".func" :: _ =>
+        throw "refused: a device function of the module's own (.func, S:48558)"
+      | ts@(.word _ :: _) => do let (dc, ts) ← declStmt ts; pure (.decl dc, ts)
       | _ => throw "a module item expected"
-    pure (it ++ (← go n ts))
+    pure (it :: (← go n ts))
   entry (ts : List Tok) : Except String (Top × List Tok) := do
     let .word nm :: .punct '(' :: ts := ts | throw ".entry NAME ( … )"
     let (ps, ts) ← paramsOf ts
@@ -406,15 +350,5 @@ where
     let .punct '{' :: ts := ts | throw s!"{nm}: a body expected"
     let (body, ts) ← bodyOf ts
     pure (.entry nm ps dirs body, ts)
-  func (ts : List Tok) : Except String (Option (String × Func) × List Tok) := do
-    let (rets, ts) ← match ts with | .punct '(' :: ts => paramsOf ts | ts => pure ([], ts)
-    let .word nm :: ts := ts | throw ".func: a function name expected"
-    if nm.startsWith "." then throw s!"not read: {nm}"
-    let (ps, ts) ← match ts with | .punct '(' :: ts => paramsOf ts | ts => pure ([], ts)
-    match ts with
-    | .punct ';' :: ts => pure (none, ts)
-    | .punct '{' :: ts => do let (body, ts) ← bodyOf ts; pure (some (nm, { rets, ps, body }), ts)
-    | .word w :: _ => throw s!"not read: {w} (.func {nm})"
-    | _ => throw s!".func {nm}: a body or ; expected"
 
 end Lachesis.Front

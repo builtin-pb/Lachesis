@@ -6,8 +6,7 @@ import Proofs.Kit.Facts
 whose relations are (`Model.lean`); the model states overlap and complete overlap directly (`Overlap`, `SameFp`), so
 the proofs read them without `iff` lemmas.
 
-What a read reads, and what a location ends holding, from causality alone; a read here is any but `ld.global.nc`'s,
-which causality does not order (`IsNc`, S:6801–6803). Two families:
+What a read reads, and what a location ends holding, from causality alone. Two families:
 
 * **Given an order** (no race premise): a read reads the write `x` causally before it when every other non-initial
   write of its location is causally before `x` or causally after the read (`reads_last`, `rv_last`); it reads an
@@ -31,7 +30,7 @@ open Lachesis Lachesis.Exec
 
 set_option linter.unusedSectionVars false
 
-variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {a b r w x : E}
+variable {I : Ids} {E : Type} {G : Exec I E} {a b r w x : E}
 
 /-! ## Given an order
 
@@ -40,23 +39,23 @@ its footprint (`rv_last`). -/
 
 /-- **The last write.** A read returns byte `l` from `x` when `x` is a write of `l` causally before it and every other
 non-initial write of `l` is causally before `x` or causally after the read. -/
-theorem reads_last (h : G.Admitted) {l : I.Loc} (hrf : G.rf w l r) (hr : ¬G.IsInit r) (hn : ¬G.IsNc r)
+theorem reads_last (h : G.Admitted) {l : I.Loc} (hrf : G.rf w l r) (hr : ¬G.IsInit r)
     (hx : G.Writes x) (hxl : G.In x l) (hxi : ¬G.IsInit x) (hxr : x ≠ r) (hc : G.Cause x r)
     (hlast : ∀ w', G.Writes w' → G.In w' l → ¬G.IsInit w' → w' ≠ x → w' ≠ r → G.Cause w' x ∨ G.Cause r w') :
     w = x := by
   by_contra hwx
   have hwf := h.wf.rf_wf w l r hrf
   by_cases hwi : G.IsInit w
-  · exact h.no_read_init hrf hn hwi hx hxl hxi hxr hc
+  · exact h.no_read_init hrf hwi hx hxl hxi hxr hc
   · have hwr : w ≠ r := by rintro rfl; exact h.rf_self hrf hr
-    have hco := h.co_of_cause_rf hrf hn hx hxl (Ne.symm hwx) hxr hc
+    have hco := h.co_of_cause_rf hrf hx hxl (Ne.symm hwx) hxr hc
     rcases hlast w hwf.1 hwf.2.2.1 hwi hwx hwr with hwx' | hrw
     · exact h.co_cycle hco (h.co_of_cause hwf.1 hx ⟨l, hwf.2.2.1, hxl⟩ hwx hwx')
-    · exact h.not_cause_rf hrf hn hrw
+    · exact h.not_cause_rf hrf hrw
 
 /-- `reads_last` as the value read: a write `x` of the read's footprint, causally before it, with every other
 non-initial write overlapping the read causally before `x` or causally after the read, is what the read returns. -/
-theorem rv_last (h : G.Admitted) (hrd : G.Reads r) (hr : ¬G.IsInit r) (hnc : ¬G.IsNc r) (hx : G.Writes x)
+theorem rv_last (h : G.Admitted) (hrd : G.Reads r) (hr : ¬G.IsInit r) (hx : G.Writes x)
     (hfp : G.fp x = G.fp r) (hxi : ¬G.IsInit x) (hxr : x ≠ r) (hc : G.Cause x r)
     (hlast : ∀ w', G.Writes w' → G.Overlap w' r → ¬G.IsInit w' → w' ≠ x → w' ≠ r → G.Cause w' x ∨ G.Cause r w')
     (hfits : ((G.wv x).obj = true ∧ G.fp r ≠ []) ∨
@@ -64,17 +63,17 @@ theorem rv_last (h : G.Admitted) (hrd : G.Reads r) (hr : ¬G.IsInit r) (hnc : ¬
     G.rv r = G.wv x := by
   refine h.rv_eq hrd (fun l hl => ?_) hfp hfits
   obtain ⟨w, hrf⟩ := h.wf.rf_total r l hrd hl
-  obtain rfl := reads_last h hrf hr hnc hx (show l ∈ G.fp x from hfp ▸ hl) hxi hxr hc
+  obtain rfl := reads_last h hrf hr hx (show l ∈ G.fp x from hfp ▸ hl) hxi hxr hc
     fun w' hw' hl' => hlast w' hw' ⟨l, hl', hl⟩
   exact hrf
 
 /-- A read returns byte `l` from an initial write when every non-initial write of `l` is causally after it. -/
-theorem reads_init (h : G.Admitted) {l : I.Loc} (hrf : G.rf w l r) (hr : ¬G.IsInit r) (hn : ¬G.IsNc r)
+theorem reads_init (h : G.Admitted) {l : I.Loc} (hrf : G.rf w l r) (hr : ¬G.IsInit r)
     (hafter : ∀ w', G.Writes w' → G.In w' l → ¬G.IsInit w' → w' ≠ r → G.Cause r w') : G.IsInit w := by
   by_contra hwi
   have hwf := h.wf.rf_wf w l r hrf
   have hwr : w ≠ r := by rintro rfl; exact h.rf_self hrf hr
-  exact h.not_cause_rf hrf hn (hafter w hwf.1 hwf.2.2.1 hwi hwr)
+  exact h.not_cause_rf hrf (hafter w hwf.1 hwf.2.2.1 hwi hwr)
 
 /-- **The final write.** A write causally after every other non-initial write overlapping it is coherence-last. -/
 theorem co_last (h : G.Admitted) (hx : G.Writes x) (hxi : ¬G.IsInit x)
@@ -98,21 +97,21 @@ theorem ordered (hrace : ¬G.Race) (ma : G.IsMemOp a) (mb : G.IsMemOp b) (ia : �
 
 /-- With no race, a plain read's non-initial source is causally before it. -/
 theorem source_cause (h : G.Admitted) (hrace : ¬G.Race) {l : I.Loc} (hrf : G.rf w l r) (hr : ¬G.IsInit r)
-    (hn : ¬G.IsNc r) (hwi : ¬G.IsInit w) (hu : ¬G.SameUnit w r) (hat : ¬G.AtomicWith w r) : G.Cause w r := by
+    (hwi : ¬G.IsInit w) (hu : ¬G.SameUnit w r) (hat : ¬G.AtomicWith w r) : G.Cause w r := by
   have hwf := h.wf.rf_wf w l r hrf
   rcases ordered hrace (.inr hwf.1) (.inl hwf.2.1) hwi hr hwf.2.2.1 hwf.2.2.2 (.inl hwf.1) hu hat
       (Exec.not_sameWrite_of_reads (.inr hwf.2.1)) with hc | hc
   · exact hc
-  · exact (h.not_cause_rf hrf hn hc).elim
+  · exact (h.not_cause_rf hrf hc).elim
 
 /-- **The last write, race-free.** With no race, a read's non-initial source of byte `l` is causally after every other
 non-initial write of `l` causally before the read that is plain with it and is not a write of its number. -/
 theorem source_last (h : G.Admitted) (hrace : ¬G.Race) {l : I.Loc} (hrf : G.rf w l r) (hr : ¬G.IsInit r)
-    (hn : ¬G.IsNc r) (hwi : ¬G.IsInit w) {w' : E} (hw' : G.Writes w') (hl' : G.In w' l) (hi' : ¬G.IsInit w')
+    (hwi : ¬G.IsInit w) {w' : E} (hw' : G.Writes w') (hl' : G.In w' l) (hi' : ¬G.IsInit w')
     (hne : w' ≠ w) (hne' : w' ≠ r) (hc : G.Cause w' r) (hu : ¬G.SameUnit w' w) (hat : ¬G.AtomicWith w' w)
     (hs : ¬G.SameWrite w' w) : G.Cause w' w := by
   have hwf := h.wf.rf_wf w l r hrf
-  have hco := h.co_of_cause_rf hrf hn hw' hl' hne hne' hc
+  have hco := h.co_of_cause_rf hrf hw' hl' hne hne' hc
   rcases ordered hrace (.inr hw') (.inr hwf.1) hi' hwi hl' hwf.2.2.1 (.inl hw') hu hat hs with hc' | hc'
   · exact hc'
   · exact (h.co_cycle hco (h.co_of_cause hwf.1 hw' ⟨l, hwf.2.2.1, hl'⟩ hne.symm hc')).elim
@@ -120,12 +119,12 @@ theorem source_last (h : G.Admitted) (hrace : ¬G.Race) {l : I.Loc} (hrf : G.rf 
 /-- With no race, a read of byte `l` from an initial write has every non-initial write of `l` plain with it causally
 after it. -/
 theorem init_source_after (h : G.Admitted) (hrace : ¬G.Race) {l : I.Loc} (hrf : G.rf w l r) (hr : ¬G.IsInit r)
-    (hn : ¬G.IsNc r) (hwi : G.IsInit w) {w' : E} (hw' : G.Writes w') (hl' : G.In w' l) (hi' : ¬G.IsInit w')
+    (hwi : G.IsInit w) {w' : E} (hw' : G.Writes w') (hl' : G.In w' l) (hi' : ¬G.IsInit w')
     (hne' : w' ≠ r) (hu : ¬G.SameUnit w' r) (hat : ¬G.AtomicWith w' r) : G.Cause r w' := by
   have hwf := h.wf.rf_wf w l r hrf
   rcases ordered hrace (.inr hw') (.inl hwf.2.1) hi' hr hl' hwf.2.2.2 (.inl hw') hu hat
       (Exec.not_sameWrite_of_reads (.inr hwf.2.1)) with hc | hc
-  · exact (h.no_read_init hrf hn hwi hw' hl' hi' hne' hc).elim
+  · exact (h.no_read_init hrf hwi hw' hl' hi' hne' hc).elim
   · exact hc
 
 /-- **The final write, race-free.** With no race, a coherence-last non-initial write of byte `l` is causally after

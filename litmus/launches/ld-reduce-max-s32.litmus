@@ -1,0 +1,17 @@
+name multimem.ld_reduce.max.s32 of -1 and 0 is 0
+records PTX S:18831-18832, S:18863-18866
+status PTX (S:18863-18866)
+expect forbidden
+program clean
+grid 1
+decl .global .b32 x0 = 0xffffffff;
+decl .global .b32 x1 = 0x0;
+decl .global .b32 g;
+alias g x0
+alias g x1
+decl .global .b32 out;
+launch 0
+thread 0 0
+  multimem.ld_reduce.weak.global.max.s32 %r1, [g];
+  st.global.b32 [out], %r1;
+final out = 4294967295

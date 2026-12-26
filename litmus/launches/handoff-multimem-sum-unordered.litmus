@@ -1,0 +1,20 @@
+name A multicast store and a peer sum without a matching event
+records PTX S:18858-18872, S:18969-18976, S:7286-7296, S:7116-7119, S:7576-7577
+status PTX
+note A sum of one misses one member. The store and load use the same multimem address. Both are weak.
+expect bad [race]
+grid 2
+decl .global .u32 a;
+decl .global .u32 b;
+decl .global .u32 group;
+alias group a
+alias group b
+decl .global .u32 out;
+launch 0
+thread 0 0
+  multimem.st.weak.global.u32 [group], 1;
+launch 1
+thread 1 0
+  multimem.ld_reduce.weak.global.add.u32 %r0, [group];
+  st.global.u32 [out], %r0;
+final out = 1

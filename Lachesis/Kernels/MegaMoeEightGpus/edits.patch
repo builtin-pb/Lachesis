@@ -1,0 +1,722 @@
+--- a/deep_gemm/include/deep_gemm/comm/barrier.cuh
++++ b/deep_gemm/include/deep_gemm/comm/barrier.cuh
+@@ -42,11 +42,7 @@
+         const auto count_ptr = workspace.template get_grid_sync_count_ptr<kGridSyncIndex>();
+         const auto old_value = ptx::atomic_add_rel(
+             count_ptr, sm_idx == 0 ? (kFinishSumTag - (kNumSMs - 1)) : 1);
+-        uint32_t new_value;
+-        wait_until([&]() { return ((new_value = ptx::ld_acq(count_ptr)) ^ old_value) & kFinishSumTag; }, [&]() {
+-            printf("DeepGEMM grid sync timeout: sm=%u, thread=%u, grid_sync_idx=%u, old=%u, current=%u, expected_tag=%u\n",
+-                   sm_idx, thread_idx, kGridSyncIndex, old_value, new_value, old_value ^ kFinishSumTag);
+-        });
++        while (not ((ptx::ld_acq(count_ptr) ^ old_value) & kFinishSumTag));
+     }
+     sync_scope();
+ }
+@@ -81,10 +77,8 @@
+         if (thread_idx == 0) {
+             ptx::red_add(counter_ptr, 1);
+             const int target = signal_sign ? 0 : static_cast<int>(kNumRanks);
+-            wait_until([&]() { return ptx::ld_acq_sys(signal_ptr) == target; }, [&]() {
+-                printf("DeepGEMM NVLink barrier timeout: rank=%d, counter=%d, signal=%d, target=%d, phase=%d, sign=%d, tag=%d\n",
+-                       sym_buffer.rank_idx, *counter_ptr, ptx::ld_acq_sys(signal_ptr), target, signal_phase, signal_sign, kTag);
+-            });
++            while (ptx::ld_acq_sys(signal_ptr) != target);
++            ptx::fence_alias(); // The ranks' next accesses to this memory are at other addresses than its last ones
+         }
+         if (not sync_epilogue)
+             sync_scope();
+--- a/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_mega_moe_inference.cuh
++++ b/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_mega_moe_inference.cuh
+@@ -227,7 +227,8 @@
+ 
+     // Scheduler configs
+     constexpr uint32_t kNumScheduleStages = 2;
+-    constexpr uint32_t kNumScheduleConsumerThreads = 2 * kNumEpilogueThreads;
++    // Both CTAs' epilogue, two load warps and MMA warp
++    constexpr uint32_t kNumScheduleConsumerThreads = 2 * (kNumEpilogueThreads + 3 * 32);
+ 
+     // Shared memory sizes
+     // NOTES: FP8 CD output for L1 (2 TMA stages, BLOCK_N/2 post-SwiGLU), BF16 output for L2 (no TMA, a single stage)
+@@ -287,13 +288,9 @@
+     // Initialization
+     if (warp_idx == 0) {
+         // Clean shared memory
+-        if (cute::elect_one_sync()) {
+-            // The bytes must be 8 bytes aligned
+-            ptx::st_shared_bulk(
+-                shared_storage.expert_token_count,
+-                math::constexpr_align<uint32_t>(kNumExperts * sizeof(uint32_t), kSharedMemoryAlignment)
+-            );
+-        }
++        #pragma unroll
++        for (uint32_t i = lane_idx; i < kNumExperts; i += 32)
++            shared_storage.expert_token_count[i] = 0;
+     } else if (warp_idx == 1) {
+         // Init m-barriers for dispatch
+         #pragma unroll
+@@ -305,14 +302,15 @@
+         if (cute::elect_one_sync()) {
+             #pragma unroll
+             for (uint32_t i = 0; i < kNumStages; ++ i) {
+-                // Arrive at 2 CTAs, A + B
+-                shared_storage.full_barriers[i].init(2 * 2);
+-                shared_storage.empty_barriers[i].init(1);
++                // Full: this CTA's A and B, and at the leader the other CTA's word that it has both.
++                // Empty: the MMA's commit, and at the other CTA its own MMA warp, which has seen the copies complete
++                shared_storage.full_barriers[i].init(is_leader_cta ? 3 : 2);
++                shared_storage.empty_barriers[i].init(is_leader_cta ? 1 : 2);
+             }
+             #pragma unroll
+             for (uint32_t i = 0; i < kNumEpilogueStages; ++ i) {
+-                // Arrive at all CTAs
+-                shared_storage.tmem_full_barriers[i].init(1);
++                // The MMA's commit, and this CTA's token load warp, which has seen the block's rows ready
++                shared_storage.tmem_full_barriers[i].init(2);
+                 // Arrive only at the leader CTA
+                 shared_storage.tmem_empty_barriers[i].init(2 * kNumEpilogueThreads);
+             }
+@@ -366,7 +364,14 @@
+     constexpr uint32_t kEpilogueFullBarrierIdx = 2;
+     constexpr uint32_t kEpilogueWGBarrierStartIdx = 3;
+     constexpr uint32_t kRMSNormBarrierStartIdx = kEpilogueWGBarrierStartIdx + kNumEpilogueWarpgroups;
+-    DG_STATIC_ASSERT(kRMSNormBarrierStartIdx + kNumEpilogueWarps / 2 <= 16, "Too many RMSNorm barriers");
++    constexpr uint32_t kTasksDoneBarrierIdx = kRMSNormBarrierStartIdx + kNumEpilogueWarps / 2;
++    DG_STATIC_ASSERT(kTasksDoneBarrierIdx < 16, "Too many named barriers");
++
++    // The load, MMA and scheduler warps join the epilogue here when their tasks are done, so that the grid sync below
++    // also covers their reads of the workspace, which the dispatch warps then clean
++    const auto sync_tasks_done = [&]() {
++        ptx::sync_unaligned(kNumNonEpilogueThreads + kNumEpilogueThreads, kTasksDoneBarrierIdx);
++    };
+ 
+     // NVLink barrier tags
+     constexpr uint32_t kAfterWorkspaceCleanBarrierTag = 1;
+@@ -386,6 +391,10 @@
+     constexpr uint32_t kDispatchGridSyncIndex = 0;
+     constexpr uint32_t kEpilogueGridSyncIndex = 1;
+ 
++    // Adjust registers: one instruction for the whole warpgroup of the load, MMA and scheduler warps
++    if (warp_idx / 4 == kNumDispatchWarps / 4)
++        cutlass::arch::warpgroup_reg_dealloc<kNumNonEpilogueRegisters>();
++
+     // Different warp roles
+     if (warp_idx < kNumDispatchWarps) {
+         // Adjust registers
+@@ -406,7 +415,8 @@
+                 if (i + (lane_idx / kNumTopk) < num_tokens and lane_idx < kNumActivateLanes) {
+                     expert_idx = static_cast<int>(
+                         buffer.input_topk_idx_buffer.get_base_ptr<int64_t>()[i * kNumTopk + lane_idx]);
+-                    if (expert_idx >= 0)
++                    // Skips the padding rows' -1, and keeps every store below inside its table
++                    if (static_cast<uint32_t>(expert_idx) < kNumExperts)
+                         process(i * kNumTopk + lane_idx, expert_idx);
+                 }
+                 __syncwarp();
+@@ -431,7 +441,10 @@
+                 ptx::st_relaxed_sys(
+                     sym_buffer.map(workspace.get_expert_recv_count_ptr(sym_buffer.rank_idx, dst_local_expert_idx), dst_rank_idx),
+                     expert_status);
+-                ptx::red_add_relaxed_sys(
++                // Also publishes this rank's input rows, scales and weights, which the peers read after the totals, at other
++                // addresses than their writer's
++                ptx::fence_alias();
++                ptx::red_add_rel_sys(
+                     sym_buffer.map(workspace.get_expert_recv_count_sum_ptr(dst_local_expert_idx), dst_rank_idx),
+                     expert_status);
+             }
+@@ -442,9 +455,11 @@
+         read_topk_idx([&](const uint32_t& token_topk_idx, const int& expert_idx) {
+             const auto dst_rank_idx = expert_idx / kNumExpertsPerRank;
+             const auto dst_slot_idx = atomicAdd_block(shared_storage.expert_token_count + expert_idx, 1);
+-            const auto dst_ptr = workspace.get_src_token_topk_idx_ptr(
+-                expert_idx % kNumExpertsPerRank, sym_buffer.rank_idx, dst_slot_idx);
+-            ptx::st_relaxed_sys(sym_buffer.map(dst_ptr, dst_rank_idx), token_topk_idx + 1);
++            if (dst_slot_idx < kNumMaxTokensPerRank) {
++                const auto dst_ptr = workspace.get_src_token_topk_idx_ptr(
++                    expert_idx % kNumExpertsPerRank, sym_buffer.rank_idx, dst_slot_idx);
++                ptx::st_relaxed_sys(sym_buffer.map(dst_ptr, dst_rank_idx), token_topk_idx + 1);
++            }
+         });
+ 
+         // Wait for every source rank's token count
+@@ -453,6 +468,9 @@
+         // Ensure all dispatch warps have read the counts before cleanup
+         ptx::sync_unaligned(kNumDispatchThreads + kNumEpilogueThreads, kDispatchWithEpilogueBarrierIdx);
+ 
++        // The pulls below copy rows that the totals, read by all of this warp's lanes, have announced
++        ptx::fence_async_global();
++
+         // Pull token data and SF from the remote ranks into the local ring buffer
+         uint32_t pull_mbarrier_phase = 0, num_pull_tokens = 0;
+         const auto pull_buffer = smem_send_buffers.get_rank_buffer(warp_idx);
+@@ -473,6 +491,8 @@
+         constexpr uint32_t kNumSFUint32 = kHidden / 128;
+         constexpr uint32_t kNumSFIters = math::constexpr_ceil_div(kNumPullTokens * kNumSFUint32, 32u);
+         constexpr uint32_t kNumL1BlockNs = L1_SHAPE_N / BLOCK_N;
++        constexpr uint32_t kNumMaxPoolTokens = layout::inference::get_num_max_pool_tokens(
++            kNumRanks, kNumMaxTokensPerRank, kNumTopk, kNumExpertsPerRank);
+         DG_STATIC_ASSERT(0 < kNumPullTokens and kNumPullTokens <= 32, "Invalid pull tokens");
+         DG_STATIC_ASSERT(kNumChunks * kNumBytesPerPull == kHidden, "kNumBytesPerPull must divide hidden");
+         DG_STATIC_ASSERT(kNumSFUint32 > 0 and kHidden % 128 == 0, "Invalid SF");
+@@ -652,7 +672,8 @@
+                 for (uint32_t i = 0; i < kNumRanksPerLane; ++ i) {
+                     const uint32_t j = i * 32 + lane_idx;
+                     uint64_t value = 0;
+-                    while (j < kNumRanks and ((value = ptx::ld_volatile(workspace.get_expert_recv_count_ptr(j, current_expert_idx))) >> 32) != 1);
++                    if (j < kNumRanks)
++                        while (((value = ptx::ld_volatile(workspace.get_expert_recv_count_ptr(j, current_expert_idx))) >> 32) != 1);
+                     stored_rank_count[i] = static_cast<uint32_t>(value);
+                 }
+                 __syncwarp();
+@@ -718,7 +739,8 @@
+                 stored_src_token_topk_idx = source - 1;
+                 const uint32_t expert_m_block_idx = token_idx_in_expert / expert_block_m;
+                 const uint32_t token_idx_in_block = token_idx_in_expert % expert_block_m;
+-                stored_pool_token_idx = (expert_pool_block_offset + expert_m_block_idx) * BLOCK_M + token_idx_in_block;
++                stored_pool_token_idx = cute::min(
++                    (expert_pool_block_offset + expert_m_block_idx) * BLOCK_M + token_idx_in_block, kNumMaxPoolTokens - 1);
+                 // The expert may end before the block is full
+                 stored_is_last_token_in_block = token_idx_in_block + 1 == expert_block_m or
+                                                 token_idx + 1 == expert_end_idx;
+@@ -793,7 +815,7 @@
+                 // Empty experts skip the pull-side arrival wait
+                 uint64_t count;
+                 while (((count = ptx::ld_volatile(count_ptr)) >> 32) != 1);
+-                const uint32_t num_source_tokens = static_cast<uint32_t>(count);
++                const uint32_t num_source_tokens = cute::min(static_cast<uint32_t>(count), kNumMaxTokensPerRank);
+                 for (uint32_t source_idx = lane_idx; source_idx < num_source_tokens; source_idx += 32)
+                     *workspace.get_src_token_topk_idx_ptr(pair_idx / kNumRanks, pair_idx % kNumRanks, source_idx) = 0;
+                 __syncwarp();
+@@ -810,12 +832,11 @@
+             /* At the end of kernel does not need to sync */ false
+         );
+     } else if (warp_idx == kNumDispatchWarps) {
+-        // Adjust registers
+-        cutlass::arch::warpgroup_reg_dealloc<kNumNonEpilogueRegisters>();
+-
+         // GEMM TMA load warp for tokens with SFA
++        uint32_t current_iter_idx = 0;
+         task_info_t task_info;
+         while (scheduler.get_next_task(task_info)) {
++            scheduler.release_task_info();
+             const auto num_tma_rows = task_info.get_umma_aligned_valid_m() / 2;
+             auto tensor_map_a_ptr = task_info.block_phase == mega_moe::inference::BlockPhase::Linear1 ? &tensor_map_l1_acts :
+                                     task_info.block_phase == mega_moe::inference::BlockPhase::Linear2 ? &tensor_map_l2_acts :
+@@ -854,7 +875,7 @@
+                     l2_k_block_dependency.wait(k_block_idx);
+ 
+                 // Wait consumer release
+-                shared_storage.empty_barriers[stage_idx].wait(phase ^ 1);
++                ptx::mbarrier_wait_acquire_cluster(shared_storage.empty_barriers[stage_idx], phase ^ 1);
+ 
+                 // Compute token offsets from block index
+                 uint32_t m_idx = block_idx * BLOCK_M;
+@@ -869,26 +890,34 @@
+                 // TMA copy tokens and SFA, then arrive at full barrier
+                 if (cute::elect_one_sync()) {
+                     tma::copy<BLOCK_K, LOAD_BLOCK_M, kSwizzleAMode, a_dtype_t>(
+-                        tensor_map_a_ptr, &shared_storage.full_barriers[stage_idx], shared_storage.smem_a[stage_idx], k_idx, m_idx, 2);
++                        tensor_map_a_ptr, &shared_storage.full_barriers[stage_idx], shared_storage.smem_a[stage_idx], k_idx, m_idx);
+                     tma::copy<SF_BLOCK_M, 1, 0>(
+-                        tensor_map_sfa_ptr, &shared_storage.full_barriers[stage_idx], shared_storage.smem_sfa[stage_idx], sfa_m_idx, sfa_k_idx, 2);
+-                    if (is_leader_cta) {
+-                        shared_storage.full_barriers[stage_idx].arrive_and_expect_tx(
+-                            2 * (num_tma_rows * BLOCK_K * sizeof(a_dtype_t) + sizeof(SharedStorage::smem_sfa[0])));
+-                    } else {
+-                        shared_storage.full_barriers[stage_idx].arrive(0u);
+-                    }
++                        tensor_map_sfa_ptr, &shared_storage.full_barriers[stage_idx], shared_storage.smem_sfa[stage_idx], sfa_m_idx, sfa_k_idx);
++                    shared_storage.full_barriers[stage_idx].arrive_and_expect_tx(
++                        num_tma_rows * BLOCK_K * sizeof(a_dtype_t) + sizeof(SharedStorage::smem_sfa[0]));
+                 }
+                 __syncwarp();
+             }
++
++            // Hand the epilogue what this warp has acquired: the rows' weights and sources were written before the counts
++            // waited for above. The last stage's wait has seen a commit of this very task, whose MMAs began after both
++            // CTAs' epilogues had left this barrier's previous phase, so the arrival cannot fall into that phase
++            DG_STATIC_ASSERT(kNumStages < L1_SHAPE_K / BLOCK_K and kNumStages < L2_SHAPE_K / BLOCK_K, "A task must go round the stages");
++            if (cute::elect_one_sync())
++                shared_storage.tmem_full_barriers[current_iter_idx % kNumEpilogueStages].arrive();
++            __syncwarp();
++            ++ current_iter_idx;
+         }
+-    } else if (warp_idx == kNumDispatchWarps + 1) {
+-        // Adjust registers
+-        cutlass::arch::warpgroup_reg_dealloc<kNumNonEpilogueRegisters>();
+ 
++        // The leader's commits arrive on this CTA's barriers: let the last ones land before it exits
++        for (uint32_t i = 0; i < kNumStages; advance_pipeline(i))
++            ptx::mbarrier_wait_relaxed_cluster(shared_storage.empty_barriers[stage_idx], phase ^ 1);
++        sync_tasks_done();
++    } else if (warp_idx == kNumDispatchWarps + 1) {
+         // GEMM TMA load warp for weights with SF
+         task_info_t task_info;
+         while (scheduler.get_next_task(task_info)) {
++            scheduler.release_task_info();
+             const auto tensor_map_b_ptr = task_info.block_phase == mega_moe::inference::BlockPhase::Linear1 ? &tensor_map_l1_weights :
+                                           task_info.block_phase == mega_moe::inference::BlockPhase::Linear2 ? &tensor_map_l2_weights :
+                                           task_info.block_phase == mega_moe::inference::BlockPhase::SharedLinear1 ? &tensor_map_shared_l1_weights :
+@@ -909,7 +938,7 @@
+ 
+             for (uint32_t k_block_idx = 0; k_block_idx < num_k_blocks; advance_pipeline(k_block_idx)) {
+                 // Wait consumer release
+-                shared_storage.empty_barriers[stage_idx].wait(phase ^ 1);
++                ptx::mbarrier_wait_acquire_cluster(shared_storage.empty_barriers[stage_idx], phase ^ 1);
+ 
+                 // Compute weight offset
+                 uint32_t k_idx = k_block_idx * BLOCK_K;
+@@ -920,36 +949,26 @@
+                 if (cute::elect_one_sync()) {
+                     if (task_info.is_shared()) {
+                         tma::copy_nd<BLOCK_K, LOAD_BLOCK_N, kSwizzleBMode, shared_b_dtype_t, 4>(
+-                            tensor_map_b_ptr, &shared_storage.full_barriers[stage_idx], reinterpret_cast<shared_b_dtype_t*>(shared_storage.smem_b[stage_idx]), 2, k_idx, half_n_idx, half_idx, expert_idx);
++                            tensor_map_b_ptr, &shared_storage.full_barriers[stage_idx], reinterpret_cast<shared_b_dtype_t*>(shared_storage.smem_b[stage_idx]), 1, k_idx, half_n_idx, half_idx, expert_idx);
+                         tma::copy<BLOCK_N, 1, 0>(
+-                            tensor_map_sfb_ptr, &shared_storage.full_barriers[stage_idx], shared_storage.smem_sfb[stage_idx], sfb_n_idx, sfb_k_idx, 2);
+-                        if (is_leader_cta) {
+-                            shared_storage.full_barriers[stage_idx].arrive_and_expect_tx(sizeof(SharedStorage::smem_b[0]) * 2 + sizeof(SharedStorage::smem_sfb[0]) * 2);
+-                        } else {
+-                            shared_storage.full_barriers[stage_idx].arrive(0u);
+-                        }
++                            tensor_map_sfb_ptr, &shared_storage.full_barriers[stage_idx], shared_storage.smem_sfb[stage_idx], sfb_n_idx, sfb_k_idx);
++                        shared_storage.full_barriers[stage_idx].arrive_and_expect_tx(sizeof(SharedStorage::smem_b[0]) + sizeof(SharedStorage::smem_sfb[0]));
+                     } else {
+                         tma::copy_nd<BLOCK_K, LOAD_BLOCK_N, kSwizzleBMode, weight_dtype_t, 4>(
+-                            tensor_map_b_ptr, &shared_storage.full_barriers[stage_idx], shared_storage.smem_b[stage_idx], 2, k_idx, half_n_idx, half_idx, expert_idx);
++                            tensor_map_b_ptr, &shared_storage.full_barriers[stage_idx], shared_storage.smem_b[stage_idx], 1, k_idx, half_n_idx, half_idx, expert_idx);
+                         tma::copy<BLOCK_N, 1, 0>(
+-                            tensor_map_sfb_ptr, &shared_storage.full_barriers[stage_idx], shared_storage.smem_sfb[stage_idx], sfb_n_idx, sfb_k_idx, 2);
+-                        if (is_leader_cta) {
+-                            constexpr uint32_t kNumWeightBytes = sizeof(SharedStorage::smem_b[0]) * 2 /
+-                                (kIsWeightFP8 ? 1 : 2);
+-                            shared_storage.full_barriers[stage_idx].arrive_and_expect_tx(kNumWeightBytes + sizeof(SharedStorage::smem_sfb[0]) * 2);
+-                        } else {
+-                            shared_storage.full_barriers[stage_idx].arrive(0u);
+-                        }
++                            tensor_map_sfb_ptr, &shared_storage.full_barriers[stage_idx], shared_storage.smem_sfb[stage_idx], sfb_n_idx, sfb_k_idx);
++                        constexpr uint32_t kNumWeightBytes = sizeof(SharedStorage::smem_b[0]) / (kIsWeightFP8 ? 1 : 2);
++                        shared_storage.full_barriers[stage_idx].arrive_and_expect_tx(kNumWeightBytes + sizeof(SharedStorage::smem_sfb[0]));
+                     }
+                 }
+                 __syncwarp();
+             }
+         }
++        sync_tasks_done();
+     } else if (warp_idx == kNumDispatchWarps + 2) {
+-        // Adjust registers
+-        cutlass::arch::warpgroup_reg_dealloc<kNumNonEpilogueRegisters>();
+-
+-        // GEMM MMA issue warp (only the leader CTA will run)
++        // GEMM MMA issue warp: the leader CTA's issues the MMAs, which read both CTAs' operands. The other CTA's sees its
++        // copies complete, tells the leader so, and returns them to its own load warps
+         if (is_leader_cta) {
+             // Make instruction descriptor with block scaling
+             // NOTES: always swap A/B
+@@ -982,16 +1001,18 @@
+             uint32_t current_iter_idx = 0;
+             task_info_t task_info;
+             while (scheduler.get_next_task(task_info)) {
++                scheduler.release_task_info();
+                 const auto num_k_blocks = task_info.shape_k / BLOCK_K;
+ 
+                 // Dynamic update of UMMA N based on effective M
+                 auto& instr_desc = task_info.is_shared() ? shared_instr_desc : routed_instr_desc;
+-                mma::sm100::update_instr_desc_with_umma_n(instr_desc, task_info.get_umma_aligned_valid_m());
++                const auto umma_n = task_info.get_umma_aligned_valid_m();
++                mma::sm100::update_instr_desc_with_umma_n(instr_desc, umma_n);
+ 
+                 // Wait tensor memory empty barrier arrival
+                 const auto accum_stage_idx = current_iter_idx % kNumEpilogueStages;
+                 const auto accum_phase = (current_iter_idx ++ / kNumEpilogueStages) & 1;
+-                shared_storage.tmem_empty_barriers[accum_stage_idx].wait(accum_phase ^ 1);
++                ptx::mbarrier_wait_relaxed_cluster(shared_storage.tmem_empty_barriers[accum_stage_idx], accum_phase ^ 1);
+                 ptx::tcgen05_after_thread_sync();
+ 
+                 // Empty barrier arrival
+@@ -1000,6 +1021,8 @@
+                         constexpr uint16_t kCTAMask = (1 << 2) - 1;
+                         cutlass::arch::umma_arrive_multicast_2x1SM(barrier, kCTAMask);
+                     };
++                    // A commit reports the MMAs alone: return this CTA's copies with it
++                    ptx::fence_rel_cta();
+                     umma_arrive(reinterpret_cast<uint64_t*>(&shared_storage.empty_barriers[stage_idx]));
+ 
+                     // NOTES: the tensor memory accumulator pipeline has nothing to do with multicasting
+@@ -1012,7 +1035,7 @@
+                 #pragma unroll 2
+                 for (uint32_t k_block_idx = 0; k_block_idx < num_k_blocks; advance_pipeline(k_block_idx)) {
+                     // Wait TMA load completion
+-                    shared_storage.full_barriers[stage_idx].wait(phase);
++                    ptx::mbarrier_wait_acquire_cluster(shared_storage.full_barriers[stage_idx], phase);
+                     ptx::tcgen05_after_thread_sync();
+ 
+                     const uint32_t a_desc_base_lo = a_desc_lo + stage_idx * sizeof(SharedStorage::smem_a[0]) / 16;
+@@ -1024,9 +1047,11 @@
+                             using cute_utccp_t = cute::SM100_UTCCP_4x32dp128bit_2cta;
+                             #pragma unroll
+                             for (uint32_t i = 0; i < SF_BLOCK_M / kNumUTCCPAlignedElems; ++ i) {
+-                                auto smem_ptr = shared_storage.smem_sfa[stage_idx] + umma_k_block_idx * SF_BLOCK_M + i * kNumUTCCPAlignedElems;
++                                // Scales no MMA reads would race with the next copy to their place: repeat the first copy instead
++                                const uint32_t sfa_idx = umma_n > i * kNumUTCCPAlignedElems ? i : 0;
++                                auto smem_ptr = shared_storage.smem_sfa[stage_idx] + umma_k_block_idx * SF_BLOCK_M + sfa_idx * kNumUTCCPAlignedElems;
+                                 mma::sm100::replace_smem_desc_addr(sf_desc, smem_ptr);
+-                                cute_utccp_t::copy(sf_desc, kTmemStartColOfSFA + i * 4);
++                                cute_utccp_t::copy(sf_desc, kTmemStartColOfSFA + sfa_idx * 4);
+                             }
+                             #pragma unroll
+                             for (uint32_t i = 0; i < SF_BLOCK_N / kNumUTCCPAlignedElems; ++ i) {
+@@ -1062,22 +1087,34 @@
+             // To safely deconstruct barriers, we need another round of waits
+             if (current_iter_idx > 0) {
+                 const auto accum_phase_idx = ((current_iter_idx - 1) / kNumEpilogueStages) & 1;
+-                shared_storage.tmem_empty_barriers[(current_iter_idx - 1) % kNumEpilogueStages].wait(accum_phase_idx);
++                ptx::mbarrier_wait_relaxed_cluster(shared_storage.tmem_empty_barriers[(current_iter_idx - 1) % kNumEpilogueStages], accum_phase_idx);
++            }
++        } else {
++            task_info_t task_info;
++            while (scheduler.get_next_task(task_info)) {
++                scheduler.release_task_info();
++                const auto num_k_blocks = task_info.shape_k / BLOCK_K;
++                for (uint32_t k_block_idx = 0; k_block_idx < num_k_blocks; advance_pipeline(k_block_idx)) {
++                    shared_storage.full_barriers[stage_idx].wait(phase);
++                    if (cute::elect_one_sync()) {
++                        ptx::fence_rel_cluster_shared();
++                        ptx::mbarrier_arrive_relaxed_cluster(shared_storage.full_barriers[stage_idx], 0);
++                        shared_storage.empty_barriers[stage_idx].arrive();
++                    }
++                    __syncwarp();
++                }
+             }
+         }
++        sync_tasks_done();
+     } else if (warp_idx == kNumDispatchWarps + 3) {
+-        // Adjust registers
+-        cutlass::arch::warpgroup_reg_dealloc<kNumNonEpilogueRegisters>();
+-
+         // Do mainloop by the leader CTA
+         if (is_leader_cta)
+-            scheduler.mainloop(num_tokens, sm_locality_domains);
++            scheduler.mainloop(num_tokens, sm_idx);
++        sync_tasks_done();
+     } else if (warp_idx >= kNumDispatchWarps + kNumMMANonEpilogueWarps) {
+         // Adjust registers
+         cutlass::arch::warpgroup_reg_alloc<kNumEpilogueRegisters>();
+ 
+-        // NOTES: tensor memory addresses are simplified, as the hardware will ignore the warp index bits,
+-        // i.e., no need for `tmem_ptr |= (epilogue_warp_idx * 32) << 16`.
+         // NOTES: we also forbid two CTAs to share the same SM and its tensor memory
+         DG_TRAP_ONLY_DEVICE_ASSERT(ptx::ld_shared(&shared_storage.tmem_ptr_in_smem) == 0);
+ 
+@@ -1086,6 +1123,8 @@
+         const auto epilogue_wg_idx = epilogue_warp_idx / 4;
+         const auto epilogue_thread_idx = epilogue_warp_idx * 32 + lane_idx;
+         const auto warp_idx_in_wg = epilogue_warp_idx % 4;
++        // Each warp of a warpgroup addresses its own 32 lanes of tensor memory
++        const uint32_t tmem_lane_bits = (warp_idx_in_wg * 32) << 16;
+         DG_STATIC_ASSERT((kNumDispatchWarps + kNumMMANonEpilogueWarps) % 4 == 0 and
+                          kNumEpilogueWarps % 4 == 0, "Invalid epilogue warps");
+ 
+@@ -1126,6 +1165,11 @@
+             // Compute offsets
+             // NOTES: use shuffle here to let NVCC know warp divergence won't happen
+             const uint32_t valid_m = ptx::exchange(task_info.valid_m, 0);
++            // The MMAs wrote this many rows, which may end inside a store block of more than 16. The epilogue loads whole
++            // store blocks: for an atom past the end, whose rows are padding, it loads the block's first atom instead
++            DG_STATIC_ASSERT(WG_BLOCK_M % 16 == 0 and STORE_BLOCK_M % 16 == 0, "A pair of atoms must be written whole or not at all");
++            const uint32_t mma_m = math::align(valid_m, 16u);
++            const auto get_written_atom = [&](const uint32_t& atom_m_idx) { return atom_m_idx < mma_m ? atom_m_idx : 0u; };
+             const uint32_t pool_block_idx = task_info.pool_block_idx;
+             const uint32_t ring_block_idx = pool_block_idx % kNumRingBlocks;
+             const uint32_t block_idx = task_info.is_shared() ? pool_block_idx : ring_block_idx;
+@@ -1151,7 +1195,7 @@
+                     // Early break if the entire store block is beyond the valid token range
+                     if (epilogue_wg_idx * WG_BLOCK_M + s * STORE_BLOCK_M >= valid_m) {
+                         ptx::tcgen05_before_thread_sync();
+-                        shared_storage.tmem_empty_barriers[accum_stage_idx].arrive(0u);
++                        ptx::mbarrier_arrive_relaxed_cluster(shared_storage.tmem_empty_barriers[accum_stage_idx], 0);
+                         break;
+                     }
+ 
+@@ -1180,7 +1224,7 @@
+ 
+                         // Load two atoms, then consume them in order
+                         if (i % 2 == 0) {
+-                            const uint32_t tmem_addr = accum_stage_idx * UMMA_N + epilogue_wg_idx * WG_BLOCK_M + j * ATOM_M;
++                            const uint32_t tmem_addr = tmem_lane_bits + accum_stage_idx * UMMA_N + get_written_atom(epilogue_wg_idx * WG_BLOCK_M + j * ATOM_M);
+                             #pragma unroll
+                             for (uint32_t half_idx = 0; half_idx < 2; ++ half_idx) {
+                                 auto& values = raw_values[0][half_idx];
+@@ -1200,7 +1244,7 @@
+                         // Signal tensor memory consumed on the last atom
+                         if (j == WG_BLOCK_M / ATOM_M - 1) {
+                             ptx::tcgen05_before_thread_sync();
+-                            shared_storage.tmem_empty_barriers[accum_stage_idx].arrive(0u);
++                            ptx::mbarrier_arrive_relaxed_cluster(shared_storage.tmem_empty_barriers[accum_stage_idx], 0);
+                         }
+ 
+                         // Apply the activation, SwiGLU: gate * sigmoid(alpha * gate) * (up + beta),
+@@ -1391,7 +1435,7 @@
+                     // Early break if the entire store block is beyond the valid token range
+                     if (epilogue_wg_idx * WG_BLOCK_M + s * STORE_BLOCK_M >= valid_m) {
+                         ptx::tcgen05_before_thread_sync();
+-                        shared_storage.tmem_empty_barriers[accum_stage_idx].arrive(0u);
++                        ptx::mbarrier_arrive_relaxed_cluster(shared_storage.tmem_empty_barriers[accum_stage_idx], 0);
+                         break;
+                     }
+ 
+@@ -1411,8 +1455,8 @@
+                     for (uint32_t i = 0; i < kNumAtomsPerStore; ++ i) {
+                         // Load from TMEM using .16x256b shape to satisfy STSM layout requirements
+                         // Start from lane index 0 and 16
+-                        const uint32_t tmem_addr = accum_stage_idx * UMMA_N + epilogue_wg_idx * WG_BLOCK_M +
+-                            s * STORE_BLOCK_M + i * ATOM_M;
++                        const uint32_t tmem_addr = tmem_lane_bits + accum_stage_idx * UMMA_N +
++                            get_written_atom(epilogue_wg_idx * WG_BLOCK_M + s * STORE_BLOCK_M + i * ATOM_M);
+                         uint32_t values[ATOM_M];
+                         cute::SM100_TMEM_LOAD_16dp256b1x::copy(tmem_addr,
+                                                                values[0], values[1], values[2], values[3]);
+@@ -1428,7 +1472,7 @@
+                         // Signal tensor memory consumed
+                         if (s == WG_BLOCK_M / STORE_BLOCK_M - 1 and i == STORE_BLOCK_M / ATOM_M - 1) {
+                             ptx::tcgen05_before_thread_sync();
+-                            shared_storage.tmem_empty_barriers[accum_stage_idx].arrive(0u);
++                            ptx::mbarrier_arrive_relaxed_cluster(shared_storage.tmem_empty_barriers[accum_stage_idx], 0);
+                         }
+ 
+                         // Store into shared memory
+@@ -1466,7 +1510,9 @@
+                         if (m_idx_in_block >= valid_m)
+                             break;
+ 
+-                        const auto& [dst_rank_idx, dst_token_idx, dst_topk_idx] = cached_src_metadata[j];
++                        const auto dst_rank_idx = cute::min(cached_src_metadata[j].rank_idx, kNumRanks - 1);
++                        const auto dst_token_idx = cute::min(cached_src_metadata[j].token_idx, kNumMaxTokensPerRank - 1);
++                        const auto dst_topk_idx = cute::min(cached_src_metadata[j].topk_idx, kHasShared ? kNumTopk : kNumTopk - 1);
+ 
+                         // Read from shared memory
+                         const auto smem_ptr = reinterpret_cast<uint8_t*>(shared_storage.smem_d.l2[epilogue_wg_idx]) +
+@@ -1535,14 +1581,17 @@
+         DG_STATIC_ASSERT(kNumRanks <= kNumEpilogueThreads, "Insufficient threads for combine readiness");
+ 
+         // All local L2 writes are done after this grid sync
++        sync_tasks_done();
+         comm::grid_sync<kNumSMs, kEpilogueGridSyncIndex>(
+             workspace, sm_idx, epilogue_thread_idx,
+             [&]() { ptx::sync_aligned(kNumEpilogueThreads, kEpilogueFullBarrierIdx); }
+         );
+ 
+         // Notify remote ranks; ordered before the cleanup barrier by the dispatch/epilogue sync below
+-        if (sm_idx == 0 and epilogue_thread_idx < kNumRanks)
++        if (sm_idx == 0 and epilogue_thread_idx < kNumRanks) {
++            ptx::fence_alias(); // The owner reads the rows at its own address
+             ptx::red_add_rel_sys(sym_buffer.map(workspace.get_combine_ready_count_ptr(sym_buffer.rank_idx), epilogue_thread_idx), uint64_t(1));
++        }
+ 
+         // Barrier with dispatch warps, so that they can do clean workspace
+         ptx::sync_unaligned(kNumDispatchThreads + kNumEpilogueThreads, kDispatchWithEpilogueBarrierIdx);
+@@ -1554,6 +1603,9 @@
+             ptx::sync_aligned(kNumEpilogueThreads, kEpilogueFullBarrierIdx);
+         }
+ 
++        // The copies below overwrite shared memory that ordinary stores have written
++        cutlass::arch::fence_view_async_shared();
++
+         // Iterate over all token chunks, 1 token 1 topk latency: ~3 us
+         // RMSNorm keeps a token's chunks in adjacent warps of the same CTA
+         constexpr uint32_t kNumWarpsPerCombineGroup = kWithRMSNorm ? kNumChunks : 1;
+@@ -1578,8 +1630,9 @@
+             const bool is_routed = lane_idx < kNumTopk and stored_topk_slot_idx >= 0;
+             const auto peer_ready_ptr = workspace.get_combine_ready_count_ptr(
+                 is_routed ? static_cast<uint32_t>(stored_topk_slot_idx) / kNumExpertsPerRank : 0);
+-            comm::wait_until([&]() { return __all_sync(0xffffffff, not is_routed or ptx::ld_acq_sys(peer_ready_ptr) == 0); },
+-                             [&]() { printf("DeepGEMM combine peers timeout: rank=%u, token=%u\n", sym_buffer.rank_idx, token_idx); });
++            if (is_routed)
++                while (ptx::ld_acq_sys(peer_ready_ptr) != 0);
++            __syncwarp();
+             ptx::fence_async_global();
+ 
+             // Move mask and load
+@@ -1625,6 +1678,7 @@
+                         ptx::accumulate(reduced[j * kNumElemsPerUint4 + l], bf16_values[l]);
+                 }
+                 cutlass::arch::fence_view_async_shared();
++                __syncwarp(); // The elected lane's next copy overwrites what every lane has read
+                 combine_phase ^= load_stage_idx;
+                 load_stage_idx ^= 1;
+             }
+--- a/deep_gemm/include/deep_gemm/ptx/ld_st.cuh
++++ b/deep_gemm/include/deep_gemm/ptx/ld_st.cuh
+@@ -118,6 +118,20 @@
+     asm volatile("fence.acq_rel.cta;" ::: "memory");
+ }
+ 
++CUTLASS_DEVICE void fence_rel_cta() {
++    asm volatile("fence.release.cta;" ::: "memory");
++}
++
++// Releases, at cluster scope, the prior operations on this CTA's shared memory alone
++CUTLASS_DEVICE void fence_rel_cluster_shared() {
++    asm volatile("fence.release.sync_restrict::shared::cta.cluster;" ::: "memory");
++}
++
++// Acquires, at cluster scope, operations on the pair's shared memory alone
++CUTLASS_DEVICE void fence_acq_cluster_shared() {
++    asm volatile("fence.acquire.sync_restrict::shared::cluster.cluster;" ::: "memory");
++}
++
+ CUTLASS_DEVICE void fence_acq_rel_cluster() {
+     asm volatile("fence.acq_rel.cluster;" ::: "memory");
+ }
+@@ -126,6 +140,11 @@
+     asm volatile("fence.proxy.async.global;" ::: "memory");
+ }
+ 
++// Orders accesses to one memory through two addresses: a rank's own, and the one a peer maps it at
++CUTLASS_DEVICE void fence_alias() {
++    asm volatile("fence.proxy.alias;" ::: "memory");
++}
++
+ // NOTES: the fork's name for `fence_async_global`
+ CUTLASS_DEVICE void fence_proxy_async_global() {
+     fence_async_global();
+@@ -283,6 +302,68 @@
+                  "l"(__cvta_generic_to_shared(smem_ptr)), "l"(static_cast<uint64_t>(num_bytes)));
+ }
+ 
++// Synchronization between the two CTAs of a pair. A default (`.cta`) arrive or wait reaches no thread of the other CTA.
++template <typename Barrier>
++CUTLASS_DEVICE void mbarrier_wait_acquire_cluster(
++    const Barrier& barrier, const uint32_t& phase) {
++    asm volatile(
++        "{\n\t"
++        ".reg .pred       P1; \n\t"
++        "LAB_WAIT: \n\t"
++        "mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%0], %1, %2; \n\t"
++        "@P1 bra DONE; \n\t"
++        "bra     LAB_WAIT; \n\t"
++        "DONE: \n\t"
++        "}" ::
++        "r"(static_cast<uint32_t>(__cvta_generic_to_shared(&barrier))),
++        "r"(phase), "r"(0x989680)
++        : "memory");
++}
++
++// Orders nothing by itself: the caller's fence orders what the arrivals hand over
++template <typename Barrier>
++CUTLASS_DEVICE void mbarrier_wait_relaxed_cluster(
++    const Barrier& barrier, const uint32_t& phase) {
++    asm volatile(
++        "{\n\t"
++        ".reg .pred       P1; \n\t"
++        "LAB_WAIT: \n\t"
++        "mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%0], %1, %2; \n\t"
++        "@P1 bra DONE; \n\t"
++        "bra     LAB_WAIT; \n\t"
++        "DONE: \n\t"
++        "}" ::
++        "r"(static_cast<uint32_t>(__cvta_generic_to_shared(&barrier))),
++        "r"(phase), "r"(0x989680)
++        : "memory");
++}
++
++template <typename Barrier>
++CUTLASS_DEVICE void mbarrier_arrive_relaxed_cluster(
++    const Barrier& barrier, const uint32_t& dst_cta_idx) {
++    asm volatile(
++        "{\n\t"
++        ".reg .b32 remAddr32;\n\t"
++        "mapa.shared::cluster.u32 remAddr32, %0, %1;\n\t"
++        "mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [remAddr32];\n\t"
++        "}" ::
++        "r"(static_cast<uint32_t>(__cvta_generic_to_shared(&barrier))), "r"(dst_cta_idx)
++        : "memory");
++}
++
++template <typename Barrier>
++CUTLASS_DEVICE void mbarrier_arrive_and_set_tx_relaxed_cluster(
++    const Barrier& barrier, const uint32_t& num_bytes, const uint32_t& dst_cta_idx) {
++    asm volatile(
++        "{\n\t"
++        ".reg .b32 remAddr32;\n\t"
++        "mapa.shared::cluster.u32 remAddr32, %0, %1;\n\t"
++        "mbarrier.arrive.expect_tx.relaxed.cluster.shared::cluster.b64 _, [remAddr32], %2;\n\t"
++        "}" ::
++        "r"(static_cast<uint32_t>(__cvta_generic_to_shared(&barrier))), "r"(dst_cta_idx), "r"(num_bytes)
++        : "memory");
++}
++
+ /// Global memory
+ // Bypasses L1 and applies the given L2 eviction policy; `T` is `uint2` or `uint4`
+ template <class T>
+--- a/deep_gemm/include/deep_gemm/scheduler/mega_moe/inference.cuh
++++ b/deep_gemm/include/deep_gemm/scheduler/mega_moe/inference.cuh
+@@ -265,10 +265,15 @@
+         return task_info.is_valid();
+     }
+ 
++    // Every thread that reads a task hands its slot back; the scheduler of the pair overwrites both CTAs' slots
+     CUTLASS_DEVICE void release_task_info() const {
+-        // Complete metadata reads before the scheduler can overwrite this slot.
+-        ptx::fence_acq_rel_cta();
+-        task_info_empty_barriers[sched_stage_idx ^ 1].arrive(0u);
++        ptx::fence_rel_cluster_shared();
++        ptx::mbarrier_arrive_relaxed_cluster(task_info_empty_barriers[sched_stage_idx ^ 1], 0);
++    }
++
++    CUTLASS_DEVICE void wait_task_info_empty() const {
++        ptx::mbarrier_wait_relaxed_cluster(task_info_empty_barriers[sched_stage_idx], sched_phase ^ 1);
++        ptx::fence_acq_cluster_shared();
+     }
+ 
+     CUTLASS_DEVICE uint32_t get_num_tokens(const uint32_t& expert_idx) const {
+@@ -436,7 +441,7 @@
+ 
+     CUTLASS_DEVICE void publish_task(const task_info_t& task_info, const uint32_t& lane_idx) {
+         if (lane_idx < 2) {
+-            task_info_full_barriers[sched_stage_idx].arrive_and_expect_tx(sizeof(task_info_t), lane_idx);
++            ptx::mbarrier_arrive_and_set_tx_relaxed_cluster(task_info_full_barriers[sched_stage_idx], sizeof(task_info_t), lane_idx);
+             ptx::st_async_cluster(
+                 task_infos + sched_stage_idx, task_info,
+                 lane_idx, task_info_full_barriers[sched_stage_idx]
+@@ -453,7 +458,7 @@
+         const uint32_t num_m_blocks = math::ceil_div(num_tokens, BLOCK_M);
+         uint32_t m_block_idx, n_cluster_idx;
+         while (true) {
+-            task_info_empty_barriers[sched_stage_idx].wait(sched_phase ^ 1);
++            wait_task_info_empty();
+ 
+             // Use dynamic scheduling to reduce tailing across shared L1/L2 tile shapes.
+             if (not get_next_task_idx<kNumNClusters>(task_count_ptr, num_m_blocks, m_block_idx, n_cluster_idx))
+@@ -463,9 +468,10 @@
+         }
+     }
+ 
+-    CUTLASS_DEVICE void mainloop(const uint32_t& num_tokens, const uint8_t* sm_locality_domains) {
++    CUTLASS_DEVICE void mainloop(const uint32_t& num_tokens, const uint32_t& sm_idx) {
+         const auto lane_idx = ptx::get_lane_idx();
+-        sm_locality_domain_idx = kNumLocalityDomains == 1 ? 0u : sm_locality_domains[ptx::get_sm_idx()];
++        // Half of the pairs serve each queue, whatever processors they run on: a queue nobody serves would stall the rest
++        sm_locality_domain_idx = (sm_idx / 2) % kNumLocalityDomains;
+ 
+         // Shared L2 tasks go before the routed tasks if one wave fits the dispatch gap, else at the tail
+         constexpr uint32_t kNumSharedL2Clusters = SHARED_L2_SHAPE_N / BLOCK_N / 2;
+@@ -487,7 +493,7 @@
+         // schedule slot is released by consumers.
+         task_info_t task_info;
+         do {
+-            task_info_empty_barriers[sched_stage_idx].wait(sched_phase ^ 1);
++            wait_task_info_empty();
+             task_info = get_next_task();
+             if (task_info.is_valid()) publish_task(task_info, lane_idx);
+         } while (task_info.is_valid());
+@@ -500,7 +506,7 @@
+ 
+         // Sentinel.
+         publish_task(task_info_t(BlockPhase::None, 0, 0, 0, 0, 0, 0, 0), lane_idx);
+-        task_info_empty_barriers[sched_stage_idx].wait(sched_phase ^ 1);
++        wait_task_info_empty();
+     }
+ };
+ 

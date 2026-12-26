@@ -1,6 +1,6 @@
 name red.relaxed.gpu.add on the flag a peer set by st.release, then fence.acq_rel.gpu: the red heads no acquire pattern (S:7199-7202), so the later load may read stale data = 0, where the other branch's atom would acquire
 status PTX S:7199-7202 (red heads no acquire pattern); ptxas 13.3 sm_103a exit=0
-note [sel] = 1 at launch, so thread 1 always takes B_RED: red.relaxed.gpu.global.add.u32 [flag], 1; fence.acq_rel.gpu; ld.relaxed.gpu.global.u32 %r2, [data]. Even when the red reads 1 from thread 0's st.release [flag], 1, PTX S:7199-7202 (and Model.Heads) states that red heads no acquire pattern, so %r2 = 0 is allowed and every access is strong (program clean).
+note [sel] = 1 at launch, so thread 1 always takes B_RED: red.relaxed.gpu.global.add.u32 [flag], 1; fence.acq_rel.gpu; ld.relaxed.gpu.global.u32 %r2, [data]. Even when the red reads 1 from thread 0's st.release [flag], 1, PTX S:7199-7202 (and Exec.HeadsAcquire) states that red heads no acquire pattern, so %r2 = 0 is allowed and every access is strong (program clean).
 note Kept as the witness of a finding against relchk: RelCheck.sameShape merges Op.red into B_ATOM's Op.rmw and falsely certifies reads 1 1 1 0 forbidden.
 expect allowed
 program clean

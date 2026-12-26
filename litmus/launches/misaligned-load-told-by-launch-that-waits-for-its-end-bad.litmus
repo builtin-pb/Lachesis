@@ -1,0 +1,33 @@
+name A load misaligned by a number stored after its own launch has ended, handed back through two relaxed words
+records PTX S:5611-5614, S:7506-7533, S:28645-28647
+status PTX
+note CTA 2 stores 1 whatever CTA 0 does, once launch 0 has ended, and CTA 1 hands it on through two relaxed words. No dependency closes a cycle, so CTA 0 may load that 1 (load buffering without dependencies), and its load of s + 1 is misaligned.
+expect unseen
+program bad [undefined]
+grid 3
+decl .global .u32 m;
+decl .global .u32 mA = 1;
+decl .global .u32 c0;
+decl .global .u32 c1;
+local .shared .align 4 .u32 s;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  mov.u32 %r3, 0;
+  st.shared.u32 [s], %r3;
+  ld.relaxed.sys.global.u32 %r0, [c1];
+  min.u32 %r0, %r0, 1;
+  mov.u32 %r2, s;
+  add.u32 %r2, %r2, %r0;
+  ld.shared.u32 %r1, [%r2];
+  st.global.u32 [m], %r1;
+launch 1
+thread 1 0
+  ld.relaxed.sys.global.u32 %r0, [c0];
+  st.relaxed.sys.global.u32 [c1], %r0;
+launch 0 early 0
+thread 2 0
+  griddepcontrol.wait;
+  ld.global.u32 %r0, [mA];
+  st.relaxed.sys.global.u32 [c0], %r0;
+values 1

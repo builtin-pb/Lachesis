@@ -30,7 +30,7 @@ def text : String := "
 "
 
 /-- A launch of 2 CTAs of 64 threads (each CTA its own cluster, `KLaunch.cluster`). -/
-def ℓ : KLaunch := { grid := (2, 1, 1), block := (64, 1, 1), dyn := 0, args := [0], allocs := [] }
+def ℓ : KLaunch := { grid := (2, 1, 1), block := (64, 1, 1), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [0], allocs := [] }
 
 /-- The four initial slots are in first-use order. -/
 theorem decodes : (decodeKernelText text).toOption.map (·.sregs) =
@@ -45,7 +45,7 @@ theorem initial_0 : (decodeKernelText text).toOption.map (fun d => (List.range 4
 
 /-- Thread 70 of a 31×4×1 CTA has coordinates (8, 2, 0) and lane 6. CTA 5 has coordinates (1, 2, 0). -/
 theorem place_3d :
-    let ℓ3 : KLaunch := { grid := (2, 3, 1), block := (31, 4, 1), dyn := 0, args := [0], allocs := [] }
+    let ℓ3 : KLaunch := { grid := (2, 3, 1), block := (31, 4, 1), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [0], allocs := [] }
     pos ℓ3.block 70 = (8, 2, 0) ∧ pos ℓ3.grid 5 = (1, 2, 0) ∧
       (decodeKernelText text).toOption.map (fun d => (ℓ3.env d 5 70).start.regs 0) = some (some 6) := by
   native_decide
@@ -74,18 +74,26 @@ def text3d : String := "
 }
 "
 
+/-- A thread's leader is its own warp's in its own CTA, kept where launches are put together (`Env.map`). Wrong
+readings separated: one leader for the CTA or the launch, or `Env.map` dropping it. -/
+theorem leader_each_warp :
+    let k : KLaunch := { ℓ with leader := fun c w m => 100 * m + 10 * c + w }
+    (decodeKernelText text).toOption.map (fun d =>
+      ([(0, 5), (0, 40), (1, 5), (1, 40)].map fun (c, t) => (k.env d c t).leader 1,
+        ((k.env d 1 40).map id none).leader 2)) = some ([100, 101, 110, 111], 211) := by native_decide
+
 /-- Thread 358 of CTA 29 in a 2×3×5 grid of 32×4×3 CTAs: `%tid` (6, 3, 2), `%ntid` (32, 4, 3), `%ctaid` (1, 2, 4),
 `%nctaid` (2, 3, 5) (S:46588–46610, S:46640–46660, S:46802–46820, S:46843–46850), `.y` and `.z` unequal in each, so
 exchanging them in any of the four fails here. -/
 theorem initial_3d :
-    let ℓ3 : KLaunch := { grid := (2, 3, 5), block := (32, 4, 3), dyn := 0, args := [], allocs := [] }
+    let ℓ3 : KLaunch := { grid := (2, 3, 5), block := (32, 4, 3), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [], allocs := [] }
     (decodeKernelText text3d).toOption.map (fun d => (List.range 12).map (ℓ3.env d 29 358).start.regs) =
       some ([6, 3, 2, 32, 4, 3, 1, 2, 4, 2, 3, 5].map some) := by native_decide
 
 /-- CTA 365, at grid coordinates (5, 3, 7), has rank 19 in its 2×3×4 cluster (S:47137–47146, S:47219–47224, T941). -/
 theorem cluster_sregs_3d :
     let env : Env Reg Loc :=
-      { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 32, cluSize := 24,
+      { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 32, cluSize := 24, leader := fun _ => 0, policy := cachePolicies.contains,
         bar := .bar 365, round := .cround 0, meet := .meet 365 0 }
     let vals := sregOf ⟨(8, 6, 8), (2, 3, 4)⟩ (1, 1, 1) 0 365 env
     [.clusterCtaid .x, .clusterCtaid .y, .clusterCtaid .z, .clusterNctaid .x, .clusterNctaid .y,
@@ -119,7 +127,7 @@ theorem cluster_decodes : (decodeKernelText clusterKern).toOption.map (·.sregs)
 /-- On a launch of 4 CTAs in clusters of 2, `%clusterid.x` is `%ctaid.x` over the cluster extent — 0 for CTAs 0 and 1,
 1 for CTAs 2 and 3 — the quotient complementary to `%cluster_ctaid.x`'s remainder (`sregOf`). -/
 theorem cluster_values :
-    let ℓc : KLaunch := { grid := (4, 1, 1), block := (64, 1, 1), cluster := (2, 1, 1), dyn := 0, args := [0], allocs := [] }
+    let ℓc : KLaunch := { grid := (4, 1, 1), block := (64, 1, 1), cluster := (2, 1, 1), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [0], allocs := [] }
     (decodeKernelText clusterKern).toOption.map (fun d =>
       (List.range 4).map (fun c => (ℓc.env d c 0).start.regs 0)) = some [some 0, some 0, some 1, some 1] := by
   native_decide
@@ -127,7 +135,7 @@ theorem cluster_values :
 /-- With no cluster directive, a launch of 3 CTAs is an implicit cluster launch, of extent 1x1x1 (S:1681–1685): each CTA
 is its own cluster, so `%clusterid.x` is `%ctaid.x`, 0, 1 and 2 (not 0 for want of a cluster). -/
 theorem clusterid_implicit :
-    let ℓi : KLaunch := { grid := (3, 1, 1), block := (64, 1, 1), dyn := 0, args := [0], allocs := [] }
+    let ℓi : KLaunch := { grid := (3, 1, 1), block := (64, 1, 1), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [0], allocs := [] }
     (decodeKernelText (clusterKernWith "")).toOption.map (fun d =>
       (List.range 3).map (fun c => (ℓi.env d c 0).start.regs 0)) = some [some 0, some 1, some 2] := by
   native_decide
@@ -137,7 +145,7 @@ theorem clusterid_implicit :
 three coordinates are distinct, so exchanging any two fails. -/
 theorem clusterid_3d :
     let env : Env Reg Loc :=
-      { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 32, cluSize := 24,
+      { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 32, cluSize := 24, leader := fun _ => 0, policy := cachePolicies.contains,
         bar := .bar 173, round := .cround 0, meet := .meet 173 0 }
     let vals := sregOf ⟨(8, 6, 8), (2, 3, 4)⟩ (1, 1, 1) 0 173 env
     pos (8, 6, 8) 173 = (5, 3, 3) ∧
@@ -218,7 +226,7 @@ fails a reading of `%gridid` as any value at each read (`Front.varying`: no init
 value, or as a 32-bit register (3). -/
 theorem gridid_one_value :
     let ℓg : KLaunch :=
-      { grid := (3, 1, 1), block := (64, 1, 1), dyn := 0, args := [0], allocs := [], gridid := 2 ^ 40 + 3 }
+      { grid := (3, 1, 1), block := (64, 1, 1), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [0], allocs := [], gridid := 2 ^ 40 + 3 }
     (decodeKernelText (gridKern "u64" "%rd2")).toOption.map (fun d =>
       (d.sregs, [(0, 0), (0, 37), (2, 0), (2, 37)].map fun (c, t) => (ℓg.env d c t).start.regs 0)) =
       some ([.gridid], [some (2 ^ 40 + 3), some (2 ^ 40 + 3), some (2 ^ 40 + 3), some (2 ^ 40 + 3)]) := by
@@ -226,7 +234,7 @@ theorem gridid_one_value :
 
 /-- Another launch of the same kernel has its own identifier ("repeated launches", S:46984–46986). -/
 theorem gridid_per_launch :
-    let ℓg : KLaunch := { grid := (1, 1, 1), block := (32, 1, 1), dyn := 0, args := [0], allocs := [], gridid := 9 }
+    let ℓg : KLaunch := { grid := (1, 1, 1), block := (32, 1, 1), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [0], allocs := [], gridid := 9 }
     (decodeKernelText (gridKern "u64" "%rd2")).toOption.map (fun d => (ℓg.env d 0 0).start.regs 0) = some (some 9) := by
   native_decide
 

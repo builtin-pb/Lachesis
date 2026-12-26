@@ -1,7 +1,7 @@
 name Lane 0 stays idle outside mask 0x6 while lanes 1 and 2 execute elect.sync %r1|%p1, 0x6: lane 1 is elected with p1 = 1 and p2 = 0
 records T071 T218; hardware/index/collectives-warp.md:5; F-collectives-3; PTX S:28672-28692
 status HW+ · B H (T218 arm A, test.cu:38-39: masks whose lowest member is nonzero while non-member lanes stay alive and skip elect.sync always completed and elected the lowest live member; T071 is context only, its non-members return, test.cu:61, and its regime 1 is the full mask with lane 0 exited)
-note Block 3: lane 0 stays alive (spinning until lane 1 releases done) and never calls elect.sync; lanes 1 and 2 call elect.sync with mask 0x6. Hardware elected lane 1 (the lowest member of 0x6), which the model also admits.
+note Block 3: lane 0 stays alive (spinning until lane 1 releases done) and never calls elect.sync; lanes 1 and 2 call elect.sync with mask 0x6 at one line, as in the record's program. Hardware elected lane 1 (the lowest member of 0x6), which the model also admits.
 expect allowed
 block 3
 decl .global .u32 l1;
@@ -15,16 +15,18 @@ thread 0 0
   setp.eq.u32 %p0, %r0, 0;
   @%p0 bra W;
 thread 0 1
+  JOIN:
+  mov.u32 %r3, %tid.x;
+  setp.eq.u32 %p2, %r3, 1;
   elect.sync %r1|%p1, 0x6;
   selp.u32 %r2, 1, 0, %p1;
-  st.global.u32 [l1], %r1;
-  st.global.u32 [q1], %r2;
-  st.release.cta.global.u32 [done], 1;
+  @%p2 st.global.u32 [l1], %r1;
+  @%p2 st.global.u32 [q1], %r2;
+  @!%p2 st.global.u32 [l2], %r1;
+  @!%p2 st.global.u32 [q2], %r2;
+  @%p2 st.release.cta.global.u32 [done], 1;
 thread 0 2
-  elect.sync %r1|%p1, 0x6;
-  selp.u32 %r2, 1, 0, %p1;
-  st.global.u32 [l2], %r1;
-  st.global.u32 [q2], %r2;
+  bra JOIN;
 reads 0 1
 final l1 = 1
 final q1 = 1

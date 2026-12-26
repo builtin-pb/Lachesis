@@ -3,11 +3,10 @@ import Tests.PairRoom.Allocators
 /-!
 # A paired allocation that cannot finish
 
-Use serial existence backwards. The first two grants must both
-precede the third request. Each CTA can free only its own half,
-so the two allocator values at that request have no common base.
-On the small test this excludes a complete serial execution. No
-step is undefined and the scripts bound every run, leaving a hang.
+Use serial existence backwards. No serial execution grants the
+third request (`impossible`), so the small test has no complete
+serial execution. No step is undefined and the scripts bound every
+run, leaving a hang.
 
 On the full file we use the same argument before the last cluster
 barrier. No whole serial prefix has passed it. A largest cut can
@@ -22,16 +21,6 @@ open Exist
 namespace Sample
 
 variable {test : Sample} {t : Fin 4} {runs : Fin 4 → List (StepOut Front.Loc)}
-
-private theorem impossible (hr : test.core.Runs runs) {E : Type}
-    {G : Exec (ids (Fin 4) Nat Nat Front.Loc) E} {rk : E → Nat}
-    (hx : test.core.Executes runs G) (hs : Gen.Seq G rk) (hc : Issued runs) : False := by
-  have line : (test.script 1)[4]? = some (.alloc 1028) := rfl
-  obtain ⟨b,v,u,left,right,first,second⟩ := request_at hr hc line rfl (by decide)
-  have h₀ := third_value hr hc hx hs (c := 0) (by decide) first crossed_free_states.1
-  have h₁ := third_value hr hc hx hs (c := 1) (by decide) second crossed_free_states.2
-  rcases h₀ with rfl | rfl <;> rcases h₁ with rfl | rfl <;>
-    exact no_common_grant (by simp) (by simp) b ⟨left,right⟩
 
 private theorem unfinished (test : Sample) : ¬SerialRealizable test.core := by
   rintro ⟨runs,hc,hr,E,G,rk,hx,hs⟩
@@ -55,8 +44,8 @@ private theorem early (a : Exist.Cut (core .barrier)) (t : Fin 4) :
 
 /-- No line through the last wait inspects the length of the code. -/
 private theorem same_step {env : Env Front.Reg Front.Loc} {code} (s : TState Front.Reg)
-    (l : Line) (live : l ≠ .exit) (c : Choice l.instr) :
-    step {env with code} s none l.instr c = step env s none l.instr c := by
+    (l : Line) (live : l ≠ .exit) (told : Told) (pick : Pick) :
+    step {env with code} s told pick none l.instr = step env s told pick none l.instr := by
   cases l <;> first | exact (live rfl).elim | rfl
 
 private theorem original (hr : (core .barrier).Runs runs) {s : TState Front.Reg}
@@ -86,10 +75,10 @@ private theorem original (hr : (core .barrier).Runs runs) {s : TState Front.Reg}
       exact last t ⟨i,bound.trans_le small⟩ bound (line.trans (congrArg some e))
     have hv := x.step at_
     rw [Valid,hpc,code_at .barrier t line] at hv
-    obtain ⟨c,h⟩ := hv
+    obtain ⟨told,pick,h⟩ := hv
     change (x.st i).pc = ((program .barrier).env t).entry + i at hpc
-    rw [Valid,hpc,original_at t bound line]
-    exact ⟨c,(same_step _ _ live c).symm.trans h⟩
+    rw [Valid,hpc,original_at .barrier t bound line]
+    exact ⟨told,pick,(same_step _ _ live ..).symm.trans h⟩
 
 /-- All four threads have events still pending. The same events
 and the same restriction therefore witness the stop in the file. -/
@@ -104,8 +93,8 @@ theorem full_stop : (program .barrier).Hangs := by
     have short (t : Fin 4) : (p.rs t).length ≤ third t + 2 :=
       (done.next t).trans (Nat.succ_le_succ (early a t))
     have run (t : Fin 4) := original p.runs (p.run t) (short t)
-    obtain ⟨hang,out⟩ := p.at_stops stop done.ok done.together done.pending done.each
-    refine ⟨p.rs,p.runs.2,_,p.full,p.done stop,_,p.executes,hang,?_⟩
+    obtain ⟨hang,out⟩ := p.at_stops stop done.ok done.pending done.each
+    refine ⟨p.rs,p.runs.2,_,p.full,p.done stop,_,p.executes,hang,done.quiet (defined .barrier),?_⟩
     intro t
     refine ⟨_,run t,fun h => False.elim ?_⟩
     have eq := (remaining p.runs (p.run t)).mp (out t h)
@@ -114,15 +103,12 @@ theorem full_stop : (program .barrier).Hangs := by
 
 end Sample
 
-theorem no_serial : ¬SerialRealizable prog := Sample.unfinished .request
-
 /-- The two free halves cannot jointly answer the request. -/
-theorem hangs : prog.Hangs := by
+theorem hangs : (Sample.program .request).Hangs := by
   by_contra hh
-  exact no_serial (serial (Sample.fit .request) (Sample.protected_words .request)
+  exact Sample.unfinished .request (serial (Sample.fit .request) (Sample.protected_words .request)
     (Sample.defined .request) (Sample.bound .request) hh)
 
-#print axioms no_serial
 #print axioms hangs
 #print axioms Sample.full_stop
 

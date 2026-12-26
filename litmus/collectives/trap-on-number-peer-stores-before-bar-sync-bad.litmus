@@ -1,0 +1,15 @@
+name A thread traps on the number that its peer stores before their CTA barrier
+records PTX S:46393-46405
+status PTX
+note The peer is listed second. The program is as bad with the two threads listed the other way round.
+expect bad [undefined]
+block 64
+decl .global .u32 x;
+thread 0 0
+  ld.relaxed.cta.global.u32 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  @%p0 trap;
+  bar.sync 0;
+thread 0 32
+  st.relaxed.cta.global.u32 [x], 1;
+  bar.sync 0;

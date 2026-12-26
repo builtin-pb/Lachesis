@@ -1,0 +1,17 @@
+name Two devices' relaxed load, add and store of one word: an addition is lost
+records T1856; hardware/b300-2026-12-23/T1850/README.md
+status HW+ · B (13.3, 12.9)
+expect allowed
+grid 2
+decl .global .u32 x1;
+launch 0
+thread 0 0
+  ld.relaxed.sys.global.u32 %r0, [x1];
+  add.u32 %r0, %r0, 1;
+  st.relaxed.sys.global.u32 [x1], %r0;
+launch 1
+thread 1 0
+  ld.relaxed.sys.global.u32 %r0, [x1];
+  add.u32 %r0, %r0, 1;
+  st.relaxed.sys.global.u32 [x1], %r0;
+final x1 = 1

@@ -44,7 +44,7 @@ MMA-Sim's steps fail in every campaign; most strongly in `cancel` (14,399 of 16,
 **Run.** 2026-12-19, 18:17–18:46 EST, our B300 node (B300 SXM6 AC, cc 10.3), GPU 1 through the agent board (backfill, `benchmark-timing`); ptxas 13.3.73 and 12.9.86, `-O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a`. Run 1 (place-f16 alone): selectors 0 and 1, then selector 2's fault. Run 2 (seed `0x5ba25e`, the two-step reading as the prediction): placement and order as above, MMA-Sim's steps refuted, one window 0 off. Run 3 (seed `0xc0ffee5`, the one-window reading): f16, bf16, tf32 `PASS`; E4M3 placement and order `MATCH`, scales `DIFFER` (two blocks predicted). Run 4 (E4M3 with one scale pair, same seed): `PASS`. Run 5 (paired E4M3 added): all nine modes `PASS`. Run 6 (the final code, paired f16 and tf32 added; seed `0xc0ffee5`): all fourteen modes `PASS`, the lines of earlier modes equal to runs 3–5.
 
 ```sh
-timeout 1500 bus run --gpus 1 --hours 0.4 --kind benchmark-timing --note "TRIFORMS3 mma-sparse arithmetic test (small, <4 GB)" -- \
+timeout 1500 bus run --gpus 1 --hours 0.4 --kind benchmark-timing --note "ours mma-sparse arithmetic test (small, <4 GB)" -- \
   'cd hardware/tests/mma-sparse && CUDA_VISIBLE_DEVICES=1 ./run.sh <scratch>/run6'
 ```
 

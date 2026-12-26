@@ -1,0 +1,15 @@
+name A load of a shared word nobody wrote, its value dropped
+records PTX S:6873-6876
+status PTX
+note PTX gives the byte "an unknown but constant value"; the program stores 1 whatever it reads. vLLM's gather_and_maybe_dequant_cache_page loads so before it tests for a task.
+expect allowed
+program clean
+local .shared .u32 s;
+decl .global .u32 g;
+thread 0 0
+  ld.shared.u32 %r0, [s];
+  mov.u32 %r1, 0;
+  setp.ne.u32 %p0, %r1, 0;
+  selp.b32 %r2, %r0, 1, %p0;
+  st.global.u32 [g], %r2;
+final g = 1

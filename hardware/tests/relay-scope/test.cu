@@ -1,8 +1,8 @@
-// relay-scope (TRIOBS1, T1482): does a release reach an acquirer through a relay read-modify-write of .cta scope
+// relay-scope (ours, T1482): does a release reach an acquirer through a relay read-modify-write of .cta scope
 // that is morally strong with the writer, with the reader, or with neither?
 //
 // PTX's observation order relays a write to a read through atomic operations, each hop morally strong (S:7247-7257,
-// S:7099-7108). Form U (TRIOBS1) drops moral strength at every hop and keeps it only between the release and acquire
+// S:7099-7108). Form U (ours) drops moral strength at every hop and keeps it only between the release and acquire
 // patterns' ends (S:7278-7280); form M keeps it between the observed write and the observing read. A stale reread here
 // in a fenced row refutes U and M for that shape.
 //

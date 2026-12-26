@@ -189,7 +189,7 @@ theorem Solo.not_race : ¬X.Race := by
       · exact .inr (.inl h)
       · exact .inr (.inr ⟨i, fp, a, h, ha⟩)
   exact race_free_one (t0 := t0) hro
-    (fun e hm hi => by obtain ⟨i, fp, a, -, h, -⟩ := Solo.acc hx hs hm hi; exact ⟨i, 0, fp, a, h⟩)
+    (fun e hm hi => by obtain ⟨i, fp, a, -, h, -, ha⟩ := Solo.acc hx hs hm hi; exact ⟨i, 0, fp, a, h, by rcases ha with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> simp⟩)
     (fun a b i k fp fp' y y' ha hb _ => by
       have hk : ∀ e fp y, X.ev e = .own t0 (t0, i) k (.acc ⟨fp, y⟩) → k = 0 := fun e fp y he => by
         rcases hshape e with ⟨_, _, h⟩ | ⟨_, _, _, h⟩ | ⟨_, _, _, h, -⟩ <;> rw [he] at h <;> cases h; rfl
@@ -211,8 +211,8 @@ theorem Solo.safe (hinit : ∀ i fp v, (i, 0, 0, .acc ⟨fp, .read .weak .ret v�
       · exact .inr (.inr ⟨i, fp, a, h, ha⟩)
   have hrace : ¬X.Race := Solo.not_race hx hs
   refine ⟨?_, fun _ => not_hang fun e => ?_⟩
-  · rintro ((hr | ⟨i, -, w', l, hrf, hwv⟩ | ⟨a', hmb, -⟩ | hinv | ⟨i, w', ⟨t, r, k, fp, v', h⟩, -⟩ |
-      ⟨i₁, w', -, -, -, hu, -⟩) | ⟨y, l, remote | ⟨-, i₂, r₂, hu₂, -⟩, -⟩ | ⟨w, hwv, -⟩)
+  · rintro ((hr | ⟨i, -, w', l, hrf, hwv⟩ | ⟨a', hmb, -⟩ | hinv |
+      ⟨i₁, w', -, -, -, hu, -⟩ | ⟨w', _, _, _, hf⟩) | ⟨y, l, remote | ⟨-, i₂, r₂, hu₂, -⟩, -⟩ | ⟨w, hwv, -⟩)
     · exact hrace hr
     · -- a read of leftover contents: of an initial value, which `hinit` excludes
       by_cases hwi : X.IsInit w'
@@ -222,10 +222,10 @@ theorem Solo.safe (hinit : ∀ i fp v, (i, 0, 0, .acc ⟨fp, .read .weak .ret v�
         subst hl
         obtain ⟨i', fp, a, hm, h, -, ⟨v'', rfl⟩ | ⟨n, rfl⟩⟩ := Solo.acc hx hs (.inl hr) hr.not_init
         · refine hinit i' fp v'' hm l (by simpa [Exec.In, Exec.fp, Ev.fp, h] using hrl) ?_
-          rw [← Solo.init hx hs hw]; simpa [Exec.wv, hw, Exec.acc?] using hwv
+          rw [← Solo.init hx hs hw]; simpa [Exec.wv, hw, Exec.acc?] using hwv.1
         · simp [Exec.Reads, Exec.acc?, h, Op.reads] at hr
       · obtain ⟨n, h⟩ := Solo.wv_num hx hs hadm (hadm.wf.rf_wf w' l i hrf).1 hwi
-        rw [h] at hwv; cases hwv
+        rw [h] at hwv; cases hwv.1
     · -- no mbarrier update
       rcases hshape a' with ⟨l', x, h⟩ | ⟨t, r, k, h⟩ | ⟨i, fp, a, h, ⟨v, rfl⟩ | ⟨n, rfl⟩⟩ <;>
         simp [Exec.mbUpdate, Exec.upd?, h, Exec.acc?] at hmb
@@ -267,8 +267,8 @@ theorem Solo.safe (hinit : ∀ i fp v, (i, 0, 0, .acc ⟨fp, .read .weak .ret v�
       · -- no solo event is strong
         rcases hshape w with ⟨_, _, h⟩ | ⟨_, _, _, h⟩ | ⟨_, _, _, h, ⟨_, rfl⟩ | ⟨_, rfl⟩⟩ <;>
           simp [Exec.strong, Exec.scope?, h, Op.scope?, Exec.acc?] at hst
-    · rcases hshape i with ⟨_, _, h'⟩ | ⟨_, _, _, h'⟩ | ⟨_, _, _, h', ⟨_, rfl⟩ | ⟨_, rfl⟩⟩ <;> rw [h'] at h <;> cases h
     · rcases hshape w' with ⟨_, _, h'⟩ | ⟨_, _, _, h'⟩ | ⟨_, _, _, h', _⟩ <;> simp [Exec.issueOf, h'] at hu
+    · rcases hshape w' with ⟨_, _, h'⟩ | ⟨_, _, _, h'⟩ | ⟨_, _, _, h', _⟩ <;> simp [h'] at hf
     · -- every access is of non-shared bytes
       obtain ⟨i, fp, a, -, h, hfp, -⟩ := Solo.acc hx hs remote.1 remote.not_init
       have hsh := remote.2.2.1
@@ -292,7 +292,7 @@ nothing blocks (`not_hang`). -/
 theorem Solo.not_hangs
     (hs : ∀ runs, (∀ th, ∃ s, Run ((ℓ.prog d).env th) ((ℓ.prog d).env th).start (runs th) s) → Solo runs t0) :
     ¬(ℓ.prog d).Hangs := by
-  rintro ⟨runs, hsched, E, X, D, _, ⟨name, -, -, hn, -⟩, hh, hth⟩
+  rintro ⟨runs, hsched, E, X, D, _, ⟨name, -, -, hn, -⟩, hh, -, hth⟩
   have hR := (Prog.Runs.of_post hsched hth).1
   have hs' := hs runs hR
   refine not_hang (fun e => ?_) hh.whole
@@ -315,7 +315,7 @@ theorem Solo.read_src {r : E} {i : Nat} {fp : List Loc} {u : Val}
   · exact hno i' fp' n hm hlt l hl' hl
   · obtain rfl := Solo.eq_of_pos hx hs h hr; rw [h] at hr; cases hr
   · obtain ⟨_, -, -, -, hro, -⟩ := hx
-    exact hadm.not_cause_rf hrf (Exec.not_nc_acc hr) (cause_of_po hro hr h (.inl hlt))
+    exact hadm.not_cause_rf hrf (cause_of_po hro hr h (.inl hlt))
 
 /-- **A load no earlier store of `t0` overlaps returns its bytes' initial number**: where byte `j` of its `k` bytes
 starts as `y`'s byte `j`, it returns a number equal to `y` below `256^k`. -/

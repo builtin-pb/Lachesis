@@ -2,7 +2,7 @@ name Two copies of a register never written differ, and a store follows
 records T1000 (hardware/index/registers.md: two reads of a register never written differ). PTX S:4179-4181, S:7506-7533. D82 and D-UB.
 status PTX
 note If T0 loads 1, both moves read %r7, never written. ptxas 12.9 and 13.3 (sm_100a) give %r3 and %r4 the other path's 7 and 8, so the store no longer waits for the load, and both threads can load 1.
-note Past each failed move its destination holds some number or none (Prog.Past, D-UB); the two need not agree.
+note Each move fails and leaves in its destination a number of its own, or none (Fails, D-UB); the two need not agree.
 expect bad [undefined]
 grid 2
 decl .global .u8 x;

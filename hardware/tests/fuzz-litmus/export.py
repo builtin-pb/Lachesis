@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""TRIFUZZ1's copy of TRIBLIND1's exporter (../triblind/export.py), changed only in cluster placement: a cluster
+"""ours's copy of ours's exporter (../triblind/export.py), changed only in cluster placement: a cluster
 holds the sidecar's `cluster` CTAs of `block` threads, and a thread's role is its CTA's rank times the warps per CTA plus
 its warp (lane 0 of each warp runs it, as in cta placement), so several warps may share a CTA of a cluster; the
 rendezvous waits for every warp's lane 0, a warp without a thread then exits. With one thread per CTA (`block` 1,
-`cluster` n) the module is TRIBLIND1's but for the lane test.
+`cluster` n) the module is ours's but for the lane test.
 
-TRIBLIND1's exporter: a generated program's sidecar (gen.py) as a PTX module for blindrun.
+ours's exporter: a generated program's sidecar (gen.py) as a PTX module for blindrun.
 
 usage: export.py PROG.json OUT.ptx  (prints the launch line's grid, block, cluster)
 
@@ -24,8 +24,8 @@ fixed count. `zero` clears the globals, `outv` and the rendezvous counters; `che
 (cnt[0]), a read or final value no write to its location gives (cnt[1]) and instances checked (cnt[2]); cnt[3] counts rendezvous that
 gave up.
 
-TRIFUZZ2's additions, for Tensor Memory and other warp-wide programs (gentc.py); a sidecar without them exports as before:
-- in cta placement a thread runs on the warp of its `tid` (`tid // 32`), as in cluster placement (TRIFUZZ1's programs
+ours's additions, for Tensor Memory and other warp-wide programs (gentc.py); a sidecar without them exports as before:
+- in cta placement a thread runs on the warp of its `tid` (`tid // 32`), as in cluster placement (ours's programs
   put thread r at warp r, so nothing changes for them), the stress warp after the last used warp; a warp no thread
   uses leaves before the rendezvous;
 - a thread marked `whole` is its whole warp: all 32 lanes run the body (the litmus file lists lane 0, which stands for

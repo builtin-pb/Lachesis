@@ -1,0 +1,27 @@
+name The same between a launch and its early dependent
+records PTX S:1764-1765, S:28635-28639
+status PTX
+expect unseen
+program clean
+grid 2
+block 2
+decl .global .u32 fa;
+decl .global .u32 fb;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  ld.acquire.gpu.global.u32 %r0, [fa];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra DONE;
+  LP:
+  ld.acquire.gpu.global.u32 %r1, [fb];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 bra LP;
+  DONE:
+  ret;
+launch 0 early 0
+thread 1 0
+  st.release.gpu.global.u32 [fa], 1;
+thread 1 1
+  st.release.gpu.global.u32 [fb], 1;
+reads 0 1 1

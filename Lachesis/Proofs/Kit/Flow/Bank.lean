@@ -1,13 +1,10 @@
 import Proofs.Kit.Flow.Terms
-import Std.Data.TreeMap.Lemmas
 
 /-! # Initialized registers and symbolic evaluation of operands -/
 
 namespace Lachesis.Flow
 
-/-- A tree also supports execution by kernel reduction. Hash buckets
-use the host word size, which the kernel leaves unspecified. -/
-abbrev Bank := Std.TreeMap Nat Value
+abbrev Bank := Std.HashMap Nat Value
 
 def Holds (ρ : Valuation) (b : Bank) (s : TState Nat) : Prop :=
   ∀ ⦃d v⦄, b[d]? = some v → ∃ n, s.regs d = some n ∧ Fits ρ v n
@@ -43,7 +40,7 @@ theorem Holds.adv (h : Holds ρ b s) : Holds ρ b s.adv := h
 theorem Holds.set (h : Holds ρ b s) (hf : Fits ρ v n) (d : Nat) :
     Holds ρ (b.insert d v) (s.set d n) := by
   intro d' v' hd
-  simp only [Std.TreeMap.getElem?_insert, Std.compare_eq_iff_eq] at hd
+  simp only [Std.HashMap.getElem?_insert, beq_iff_eq] at hd
   by_cases he : d = d'
   · subst d'
     simp only [ite_true, Option.some.injEq] at hd
@@ -97,15 +94,13 @@ theorem Holds.parts (h : Holds ρ b s) (hs : Sound ρ reduce) (hf : Fits ρ v n)
   | nil => exact h
   | cons a _ ih => exact ih (h.set (part_fits hs hf (a.2*w) w) a.1)
 
-theorem Holds.write (h : Holds ρ b s) {cs : List (Val × Nat)} (ds : List Nat)
-    (hf : List.Forall₂ (Fits ρ) xs (cs.map Prod.snd)) :
-    Holds ρ (write b ds xs) ((ds.zip cs).foldl (fun t (d, _, n) => t.set d n) s) := by
-  induction ds generalizing b s xs cs with
+theorem Holds.write (h : Holds ρ b s) {ns : List Nat} (ds : List Nat) (hf : List.Forall₂ (Fits ρ) xs ns) :
+    Holds ρ (write b ds xs) ((ds.zip ns).foldl (fun t (d, n) => t.set d n) s) := by
+  induction ds generalizing b s xs ns with
   | nil => exact h
   | cons d ds ih =>
-    cases cs with
-    | nil => cases hf; exact h
-    | cons c cs => cases hf with
+    cases hf with
+      | nil => exact h
       | cons hv ht => exact ih (h.set hv d) ht
 
 end Lachesis.Flow

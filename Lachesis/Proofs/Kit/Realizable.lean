@@ -3,7 +3,7 @@ import Proofs.Kit.Realizable.Units
 import Proofs.Kit.Warp.LaneStep
 
 /-!
-# Fixed operands of tensor copies and CTA barriers
+# Maps the launch places, and a complete run on a one-dimensional launch
 
 A tensor copy reads its map in memory unless the launch places one at its operand's address (`Env.tmap`). The operand
 is a register the code fixes when every line writing it gives it one value (`mapsAt`), so a check of the decoded body
@@ -95,14 +95,11 @@ private theorem fix_step {as : List Nat} (h : mapsAt C as d)
     (hf : ∀ r n, C.lookup r = some n → ∀ v, s.regs r = some v → v = n) {x : StepOut Loc}
     (hv : Valid ((ℓ.prog d).env t) s x s') :
     ∀ r n, C.lookup r = some n → ∀ v, s'.regs r = some v → v = n := by
-  by_cases hs : s'.fault = false
-  swap
-  · rw [fault_state hv (by simpa using hs)]; exact hf
-  obtain ⟨-, g, i, hc, facts⟩ := stepFacts hv
+  obtain ⟨g, i, hc, facts⟩ := stepFacts hv
   intro r n hk v hr
   by_cases hw : r ∈ Instr.dsts i
   swap
-  · rw [facts.regs hs r hw] at hr
+  · rw [facts.regs r hw] at hr
     exact hf r n hk v hr
   have hl := List.all_eq_true.mp (Bool.and_eq_true _ _ ▸ h).2 _ (List.mem_of_getElem? hc)
   simp only [Bool.and_eq_true, List.all_eq_true] at hl
@@ -117,7 +114,7 @@ private theorem fix_step {as : List Nat} (h : mapsAt C as d)
   obtain ⟨ns, hns, _, hg, rfl⟩ := hfv
   unfold Valid at hv
   rw [hc] at hv
-  rcases post_of_step hv with ⟨-, c, hstep⟩ | ⟨-, -, rfl⟩
+  rcases post_of_step hv with ⟨-, _, _, hstep⟩ | ⟨-, -, rfl⟩
   · simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
       Prod.mk.injEq] at hstep
     obtain ⟨vs, hvs, _, hgv, -, rfl⟩ := hstep
@@ -134,57 +131,32 @@ private theorem fix_step {as : List Nat} (h : mapsAt C as d)
 /-- On a run, each register `mapsAt` fixes holds its value wherever it holds one. -/
 private theorem fix_run {as : List Nat} (h : mapsAt C as d) :
     ∀ {rs : List (StepOut Loc)} {s₀ s : TState Nat},
-      (∀ r n, C.lookup r = some n → ∀ v, s₀.regs r = some v → v = n) →
-      Run ((ℓ.prog d).env t) s₀ rs s →
+      (∀ r n, C.lookup r = some n → ∀ v, s₀.regs r = some v → v = n) → Run ((ℓ.prog d).env t) s₀ rs s →
         ∀ r n, C.lookup r = some n → ∀ v, s.regs r = some v → v = n
   | [], _, _, hf, hr => by cases hr; exact hf
   | _ :: _, _, _, hf, ⟨_, hv, hr⟩ => fix_run h (fix_step h hf hv) hr
-
-/-- A fixed operand on a run from launch. This is a statement about
-the value when present. It does not assert that the register was set. -/
-theorem literal {as : List Nat} {rs : List (StepOut Loc)} (h : mapsAt C as d)
-    (hr : Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start rs s)
-    {x : Src Nat} {n v} (fixed : lit (C.lookup ·) x = some n)
-    (present : s.val ((ℓ.prog d).env t) x = some v) : v = n := by
-  refine lit_val (fix_run h ?_ hr) fixed present
-  intro r n hk v hv
-  have hs := List.all_eq_true.mp (Bool.and_eq_true _ _ ▸ h).1 r
-  simp only [List.mem_range, beq_iff_eq] at hs
-  have : ¬ r < d.sregs.length := fun lt => by simp [hs lt] at hk
-  simp [Env.start, KLaunch.prog, KLaunch.env, threadEnv, List.getElem?_eq_none (Nat.le_of_not_lt this)] at hv
-
-/-- Two lanes at the same named barrier take the same count. The
-same constant table as for map operands suffices. -/
-theorem barriers {as : List Nat} (h : mapsAt C as d)
-    (forms : d.body.all fun p => match p.2 with
-      | .bar _ x f => (lit (C.lookup ·) x).isSome && (f matches .sync | .arrive)
-      | _ => true) :
-    Counts (ℓ.prog d) ∧ Syncs (ℓ.prog d) := by
-  constructor
-  · intro t u j g b x f _ line s z rs us _ _ _ r r' _ _ a a' hv hv'
-    have test := List.all_eq_true.mp forms _ (List.mem_of_getElem? line)
-    obtain ⟨n,eq⟩ := Option.isSome_iff_exists.mp ((Bool.and_eq_true _ _).mp test).1
-    rw [literal h r eq hv,literal h r' eq hv']
-  intro t g b x f mem
-  have test := List.all_eq_true.mp forms _ mem
-  cases f <;> first | exact .inl rfl | exact .inr rfl | simp at test
 
 /-- **A launch reads no map in memory** (`Exist.PlacedMaps`) where its decoded body passes `mapsAt` at addresses where
 the launch places maps. -/
 theorem of_mapsAt {as : List Nat} (h : mapsAt C as d) (hl : ∀ n ∈ as, (ℓ.maps.lookup n).isSome) :
     PlacedMaps (ℓ.prog d) := by
   have hb := (Bool.and_eq_true _ _ ▸ h).2
-  refine ⟨fun t g a b hm => by simpa using List.all_eq_true.mp hb _ hm, fun t rs s r z hr hv => ?_⟩
-  refine fun u hu => unit_no_map hv (fun g dw sw dst src sz mb cm gg he => ?_) hu
-  have hc := List.all_eq_true.mp hb _ (List.mem_of_getElem? he)
-  simp only [Bool.and_eq_true, Bool.or_eq_true] at hc
-  rcases hc.2 with hc | hc
-  · exact .inl (by cases sz <;> simp_all)
-  cases hn : lit (C.lookup ·) (if sw = .sp .global then src else dst) with
-  | none => simp [hn] at hc
-  | some n =>
-    simp only [hn, Option.any_some, List.contains_iff_mem] at hc
-    exact .inr fun v hv' => literal h hr hn hv' ▸ hl n hc
+  refine fun _ _ _ _ _ _ t s hr => ⟨fun g a b hm => by simpa using List.all_eq_true.mp hb _ (List.mem_of_getElem? hm), fun r z hv => ?_⟩
+  have hf := fix_run (t := t) h (s₀ := ((ℓ.prog d).env t).start) (fun r n hk v hv => ?_) hr
+  · refine fun u hu => unit_no_map hv (fun g dw sw dst src sz mb cm gg he => ?_) hu
+    have hc := List.all_eq_true.mp hb _ (List.mem_of_getElem? he)
+    simp only [Bool.and_eq_true, Bool.or_eq_true] at hc
+    rcases hc.2 with hc | hc
+    · exact .inl (by cases sz <;> simp_all)
+    cases hn : lit (C.lookup ·) (if sw = .sp .global then src else dst) with
+    | none => simp [hn] at hc
+    | some n =>
+      simp only [hn, Option.any_some, List.contains_iff_mem] at hc
+      exact .inr fun v hv' => lit_val hf hn hv' ▸ hl n hc
+  · have hs := List.all_eq_true.mp (Bool.and_eq_true _ _ ▸ h).1 r
+    simp only [List.mem_range, beq_iff_eq] at hs
+    have : ¬ r < d.sregs.length := fun hr => by simp [hs hr] at hk
+    simp [Env.start, KLaunch.prog, KLaunch.env, threadEnv, List.getElem?_eq_none (Nat.le_of_not_lt this)] at hv
 
 end Fixed
 

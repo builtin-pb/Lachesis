@@ -61,7 +61,7 @@ private theorem plain_step {t : T} {s z : S} {r : Rec} (h : Valid (e t) s r z) :
   next g i hc =>
     have hi := List.all_eq_true.mp (body t) _ (List.mem_of_getElem? hc)
     change simple t g i = true at hi
-    rcases post_of_step h with ⟨_,c,hv⟩ | ⟨_,rfl,_⟩
+    rcases post_of_step h with ⟨_,_,_,hv⟩ | ⟨_,rfl,_⟩
     · cases i <;> try contradiction
       case ld =>
         simp only [simple,decide_eq_true_eq] at hi
@@ -176,8 +176,7 @@ private theorem suffix_of {t : T} {n : Nat} {xs : List Rec} {z : S}
 private theorem ready (t : T) : ¬Prog.NoStep (e t) (e t).start := by
   intro h
   apply h.2 ⟨[[ld t (.num 0)]],[]⟩ ((e t).start.set (dst t) 0).adv
-  refine valid_of (c := [(.num 0, 0)]) (code t) rfl ?_
-  simp [Instr.step,loadStep,Env.elems_one,TState.val,bytes,Loaded,ld]
+  exact ld_steps (code t) rfl (bytes t) (.num 0) 0
 
 private theorem trace (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G) (ha : G.Admitted)
     {t : T} {z : S} (h : Run (e t) (e t).start (rs t) z) :
@@ -285,8 +284,11 @@ private theorem value (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G
   rw [hv,Exec.wv,he] at eq
   exact Val.num.inj eq
 
+private theorem quiet : ∀ t, ∀ gi ∈ (guardedProg.env t).code, gi.2.quiet = true := by native_decide
+
 theorem ordinary : ¬guardedProg.OrdinaryFailure := by
-  rintro ⟨rs,hr,⟨t,z,h,hz⟩,E,G,hx,ha⟩
+  intro bad
+  obtain ⟨rs,hr,⟨t,z,h,hz,_⟩,E,G,hx,ha⟩ := bad.stuck quiet
   rcases (trace hr hx ha (t := t) h).2 with ⟨_,nh⟩ | ⟨n,xs,he,nh,_⟩
   · exact nh hz
   obtain ⟨r,hv⟩ := hx.own_event (t := t) (i := 0) (k := 0) (j := 0) (x := ld t (.num n)) (by simp [ownAt,he])
@@ -348,24 +350,24 @@ private theorem accessed (hr : guardedProg.Runs rs) (hx : guardedProg.Executes r
   | exit => simp [Exec.In,Exec.fp,he,Ev.fp] at hl
 
 private theorem right (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G) (ha : G.Admitted) : ¬G.Faulty := by
-  have shape : ∀ u, G.issueOf u = none ∧ ¬G.IsNc u ∧ ¬G.mbUpdate u ∧
+  have shape : ∀ u, G.issueOf u = none ∧ ¬G.mbUpdate u ∧
       (∀ a ∈ G.acc? u, a.2.defined = true) ∧ (G.strong u → ¬G.IsInit u) := by
     intro u
     rcases events hr hx ha u with ⟨_,he⟩ | ⟨t,i,k,j,x,he,hs⟩
-    · simp [Exec.issueOf,Exec.IsNc,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.strong,Exec.scope?,he]
-    cases hs <;> simp [Exec.issueOf,Exec.IsNc,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.IsInit,he,ld,
+    · simp [Exec.issueOf,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.strong,Exec.scope?,he]
+    cases hs <;> simp [Exec.issueOf,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.IsInit,he,ld,
       Op.mapR,Op.defined,Val.obj]
   apply Exec.not_faulty
   · rintro ⟨l,a,b,hw,_,hi,hj,hl,hm,hu,hat,_⟩
-    exact Exec.ne_of_conflict hi hu hat (unique hr hx ha hw hi hj hl hm)
+    exact Exec.ne_of_conflict hw hi hu hat (unique hr hx ha hw hi hj hl hm)
   · rintro r ⟨_,w,l,rf,hl⟩
     obtain ⟨hw,hd,hm,hn⟩ := ha.wf.rf_wf w _ _ rf
     rcases accessed hr hx ha hd.not_init hn with ⟨t,rfl⟩ | ⟨_,_,he⟩
-    · rw [Exec.wv,source hr hx ha hw hm] at hl; contradiction
+    · rw [Exec.wv,source hr hx ha hw hm] at hl; cases hl.1
     · exact he hd
-  · rintro ⟨u,h,_⟩; exact (shape u).2.2.1 h
+  · rintro ⟨u,h,_⟩; exact (shape u).2.1 h
   · rintro (⟨u,a,h,v⟩ | ⟨w,z,h,_,ho,_⟩ | ⟨u,l,hs,hl,sp⟩)
-    · rw [(shape u).2.2.2.1 a h] at v; contradiction
+    · rw [(shape u).2.2.1 a h] at v; contradiction
     · obtain ⟨hw,hz,l,hm,hn⟩ := ha.wf.co_wf _ _ h
       have ni : ¬G.IsInit z := by
         intro hi
@@ -379,10 +381,9 @@ private theorem right (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G
         · exact .inr h'.1
       rw [(numbers hr hx w).1 l hm ht] at ho; contradiction
     · rw [hx.space] at sp
-      rcases accessed hr hx ha ((shape u).2.2.2.2 hs) hl with ⟨t,rfl⟩ | h
+      rcases accessed hr hx ha ((shape u).2.2.2 hs) hl with ⟨t,rfl⟩ | h
       · rw [(initByte t).1] at sp; contradiction
       · rw [h.1] at sp; contradiction
-  · rintro ⟨u,_,h,_⟩; exact (shape u).2.1 h
   · rintro ⟨_,w,_,_,_,h,_⟩; rw [(shape w).1] at h; contradiction
   · rintro ⟨u,l,(rem|⟨_,_,_,he,_⟩),_⟩
     · have sp := rem.2.2.1
@@ -391,9 +392,12 @@ private theorem right (hr : guardedProg.Runs rs) (hx : guardedProg.Executes rs G
       · exact rem.2.2.2 h.2.1
     · rw [(shape u).1] at he; contradiction
   · rintro ⟨w,hw,_⟩; rw [(numbers hr hx w).2] at hw; contradiction
+  · intro bad
+    obtain ⟨t,r,mem,s,hs,h⟩ := hx.failed_iff.1 bad
+    cases (Run.quiet (quiet t) (hr.1 t).choose_spec r mem).symm.trans (StepOut.fails_iff.2 ⟨s,hs,h⟩)
 
 theorem no_hang : ¬guardedProg.Hangs := by
-  rintro ⟨rs,hsched,E,G,D,_,hx,⟨_,blocked,_,⟨u,hu,hnd⟩,_⟩,hend⟩
+  rintro ⟨rs,hsched,E,G,D,_,hx,⟨_,blocked,_,⟨u,hu,hnd⟩,_⟩,_,hend⟩
   have hr := Prog.Runs.of_post hsched hend
   obtain ⟨b,⟨_,hb,_⟩,_⟩ := (((blocked.2 u hu).1 hnd).resolve_right (Exec.KeptBack.none u)).2
   rcases all_plain hr hx b with ⟨_,he⟩ | ⟨t,i,k,x,he,hp⟩

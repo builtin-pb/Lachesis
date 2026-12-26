@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIHWX4 fa4-own: one row of the test (README.md). Run with the Python that has flash-attn-4 4.0.0b41.
+"""ours fa4-own: one row of the test (README.md). Run with the Python that has flash-attn-4 4.0.0b41.
 
 usage: run.py --row NAME --edit {none,cal_P,cal_R,cal_E} [--spin CYCLES] --ptxas {emb,/path/to/ptxas} --out DIR
               --t118 LIB [--seconds S] [--t118-every S] [--shapes L,K,R]

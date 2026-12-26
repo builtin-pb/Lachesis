@@ -129,7 +129,7 @@ theorem stuck {xs : Timeline Th L} (nonempty : S.Nonempty)
     off := fun t h => off t (mt Set.mem_toFinset.mpr h)
     frames := fun t h => (ready t (Set.mem_toFinset.mp h)).2.1
     quiet := fun t h => quiet t (mt Set.mem_toFinset.mpr h) }
-  apply w.stuck scan
+  refine ⟨w,scan,?_,?_,?_⟩
   · obtain ⟨t,ht⟩ := nonempty
     exact ⟨t,Set.mem_toFinset.mpr ht⟩
   · exact fun t h => (ready t (Set.mem_toFinset.mp h)).2.2

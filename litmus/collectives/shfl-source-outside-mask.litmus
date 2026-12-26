@@ -1,0 +1,18 @@
+name Lane 0 sources lane 1, which its mask leaves out
+records PTX S:17343-17344
+status PTX
+note "results are undefined if a thread sources a register from an inactive thread or a thread that is not in membermask"
+expect bad
+block 2
+thread 0 0
+  mov.u32 %r0, 1;
+  mov.u32 %r1, 1;
+  bra L;
+  L:
+  shfl.sync.bfly.b32 %r2|%p0, %r0, %r1, 31, %r0;
+  exit;
+thread 0 1
+  mov.u32 %r0, 2;
+  mov.u32 %r1, 0;
+  bra L;
+values 0 0

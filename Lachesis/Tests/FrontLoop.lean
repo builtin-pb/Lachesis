@@ -1,4 +1,5 @@
 import Front.Prog
+import Tools.Operands
 
 /-!
 # The loop pass on small bodies (decided programs)
@@ -80,11 +81,11 @@ private def waitAttempt (body : String) (choices : List Nat) : Option (Option Bo
   let env := { noLaunch with locate := fun _ _ _ => some () }
   let (pre, rest) := d.body.splitAt choices.length
   let s ← (pre.zip choices).foldlM (fun s (line, n) => match line with
-    | (none, .alu op dst xs) => (Instr.step env s (.alu op dst xs) n).map (·.2)
+    | (none, .alu op dst xs) => (Instr.step env s .all (.all n) (.alu op dst xs)).map (·.2)
     | _ => none) env.start
   match rest with
   | (none, .waitLoop o sc d a ph par lines p pos hint) :: _ =>
-    return (Instr.step env s (.waitLoop o sc d a ph par lines p pos hint) (.leftover, .leftover)).map fun (out, _) =>
+    return (Instr.step env s (.all .leftover) .all (.waitLoop o sc d a ph par lines p pos hint)).map fun (out, _) =>
       (out.own matches [_, [.acc ⟨_, .read (.strong .acquire .cta) (.wait _) _⟩]])
   | _ => none
 
@@ -220,12 +221,12 @@ def leaves (body : String) (choices xs : List Nat) : Option (List (Option Bool))
   let env := { noLaunch with locate := fun _ _ _ => some () }
   let (pre, rest) := d.body.splitAt choices.length
   let s ← (pre.zip choices).foldlM (fun s (line, n) => match line with
-    | (none, .alu op dst ys) => (Instr.step env s (.alu op dst ys) n).map (·.2)
+    | (none, .alu op dst ys) => (Instr.step env s .all (.all n) (.alu op dst ys)).map (·.2)
     | _ => none) env.start
   let (_, .spin sem sp k dst a lines p pos) ← rest.head? | none
   let e ← Cond.loop env s dst lines p pos
   let r ← xs.find? fun r => e.eval (.num r) == some false
-  let (out, _) ← Instr.step env s (.spin sem sp k dst a lines p pos) (.num 0, .num r, r, r)
+  let (out, _) ← Instr.step env s .all (.all r) (.spin sem sp k dst a lines p pos)
   let [_, [.acc ⟨_, .read _ (.wait c) _⟩]] := out.own | none
   pure (xs.map (c.eval <| .num ·))
 

@@ -1,7 +1,7 @@
 name The even CTA's mbarrier counts both CTAs' bytes of a cta_group::2 multicast tensor copy
 records T614; hardware/index/async-multicast.md:6
 status HW+ (counting: barrier armed for 2 * tile bytes completed in every launch), HW0 cal. (coverage for paired MMA) · B only
-note .cta_group::2 is refused by name (D131); the test keeps T614's paired tensor multicast spelling. In a two-CTA cluster, CTA 0 builds a 16x8 f16 (256-byte) tile map in global memory from zero bytes by tensormap.replace and tensormap::generic fences (standing in for the record's host CUtensorMap), arms its shared barrier filled for 2 * 256 = 512 bytes, and issues cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster with mask 3; CTA 0 waits on filled in a relaxed .cta try_wait loop (T614 test.cu:11) and stores out = 1. Simplifications: 256-byte tile for 64 KiB; counting completion tested directly without the paired MMA consumer. Outcome: filled completes at 512 bytes and out = 1.
+note The test keeps T614's paired tensor multicast spelling. In a two-CTA cluster, CTA 0 builds a 16x8 f16 (256-byte) tile map in global memory from zero bytes by tensormap.replace and tensormap::generic fences (standing in for the record's host CUtensorMap), arms its shared barrier filled for 2 * 256 = 512 bytes, and issues cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster with mask 3; CTA 0 waits on filled in a relaxed .cta try_wait loop (T614 test.cu:11) and stores out = 1. Simplifications: 256-byte tile for 64 KiB; counting completion tested directly without the paired MMA consumer. Outcome: filled completes at 512 bytes and out = 1.
 expect allowed
 grid 2
 cluster 2

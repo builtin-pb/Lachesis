@@ -1,0 +1,782 @@
+diff --git a/include/cute/arch/copy_sm100_tma.hpp b/include/cute/arch/copy_sm100_tma.hpp
+index 82d6682..8d7d992 100644
+--- a/include/cute/arch/copy_sm100_tma.hpp
++++ b/include/cute/arch/copy_sm100_tma.hpp
+@@ -58,9 +58,8 @@ struct SM100_TMA_2SM_LOAD_1D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.1d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint"
+@@ -84,9 +83,8 @@ struct SM100_TMA_2SM_LOAD_2D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint"
+@@ -110,9 +108,8 @@ struct SM100_TMA_2SM_LOAD_3D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.3d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint"
+@@ -136,9 +133,8 @@ struct SM100_TMA_2SM_LOAD_4D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.4d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint"
+@@ -162,9 +158,8 @@ struct SM100_TMA_2SM_LOAD_5D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.5d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint"
+@@ -235,9 +230,8 @@ struct SM100_TMA_2SM_LOAD_MULTICAST_1D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.1d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint"
+@@ -261,9 +255,8 @@ struct SM100_TMA_2SM_LOAD_MULTICAST_2D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint"
+@@ -287,9 +280,8 @@ struct SM100_TMA_2SM_LOAD_MULTICAST_3D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+ uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.3d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint"
+@@ -313,9 +305,8 @@ struct SM100_TMA_2SM_LOAD_MULTICAST_4D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.4d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint"
+@@ -339,9 +330,8 @@ struct SM100_TMA_2SM_LOAD_MULTICAST_5D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.5d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint"
+@@ -409,9 +399,8 @@ struct SM100_TMA_2SM_LOAD_IM2COL_3D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.3d.im2col.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint"
+@@ -438,9 +427,8 @@ struct SM100_TMA_2SM_LOAD_IM2COL_4D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.4d.im2col.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint"
+@@ -468,9 +456,8 @@ struct SM100_TMA_2SM_LOAD_IM2COL_5D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.5d.im2col.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint"
+@@ -537,9 +524,8 @@ struct SM100_TMA_2SM_LOAD_IM2COL_MULTICAST_3D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.3d.im2col.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint"
+@@ -568,9 +554,8 @@ struct SM100_TMA_2SM_LOAD_IM2COL_MULTICAST_4D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.4d.im2col.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint"
+@@ -600,9 +585,8 @@ struct SM100_TMA_2SM_LOAD_IM2COL_MULTICAST_5D
+   {
+ #if defined(CUTE_ARCH_TMA_SM100_ENABLED)
+     uint64_t gmem_int_desc = reinterpret_cast<uint64_t>(desc_ptr);
+-    // Executed by both CTAs. Set peer bit to 0 so that the
+-    // transaction bytes will update CTA0's barrier.
+-    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr) & Sm100MmaPeerBitMask;
++    // The transaction bytes update the barrier of the CTA the copy lands in.
++    uint32_t smem_int_mbar = cast_smem_ptr_to_uint(mbar_ptr);
+     uint32_t smem_int_ptr  = cast_smem_ptr_to_uint(smem_ptr);
+     asm volatile (
+       "cp.async.bulk.tensor.5d.im2col.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint"
+diff --git a/include/cutlass/arch/barrier.h b/include/cutlass/arch/barrier.h
+index 015de3e..bc8ea78 100644
+--- a/include/cutlass/arch/barrier.h
++++ b/include/cutlass/arch/barrier.h
+@@ -372,6 +372,16 @@ public:
+     ClusterBarrier::wait(&this->barrier_, phase);
+   }
+ 
++  CUTLASS_DEVICE
++  void wait_relaxed_cluster(uint32_t phase) const {
++    ClusterBarrier::wait_relaxed_cluster(&this->barrier_, phase);
++  }
++
++  CUTLASS_DEVICE
++  void wait_acquire_cluster(uint32_t phase) const {
++    ClusterBarrier::wait_acquire_cluster(&this->barrier_, phase);
++  }
++
+   // Barrier arrive on local smem
+   CUTLASS_DEVICE
+   void arrive() const {
+@@ -384,6 +394,12 @@ public:
+     ClusterBarrier::arrive(&this->barrier_, cta_id, pred);
+   }
+ 
++  // Remote arrive that releases the thread's prior operations to the cluster
++  CUTLASS_DEVICE
++  void arrive_release_cluster(uint32_t cta_id, uint32_t pred = true) const {
++    ClusterBarrier::arrive_release_cluster(&this->barrier_, cta_id, pred);
++  }
++
+   //
+   //  Static Versions
+   //
+@@ -431,6 +447,53 @@ public:
+ #endif
+   }
+ 
++  // Wait, relaxed at cluster scope, for a phase that peer CTAs' relaxed cluster-scope arrives complete;
++  // the caller's fence orders what the arrivals hand over
++  CUTLASS_HOST_DEVICE
++  static void wait_relaxed_cluster(ValueType const* smem_ptr, uint32_t phase) {
++#if CUDA_BARRIER_ENABLED
++    uint32_t smem_addr = cute::cast_smem_ptr_to_uint(smem_ptr);
++    uint32_t ticks = 0x989680;
++    asm volatile(
++        "{\n\t"
++        ".reg .pred       P1; \n\t"
++        "LAB_WAIT: \n\t"
++        "mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%0], %1, %2; \n\t"
++        "@P1 bra DONE; \n\t"
++        "bra     LAB_WAIT; \n\t"
++        "DONE: \n\t"
++        "}"
++        :
++        : "r"(smem_addr), "r"(phase), "r"(ticks)
++        : "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++  }
++
++  // Wait, acquiring at cluster scope, for a phase that peer CTAs' cluster-scope arrives complete
++  CUTLASS_HOST_DEVICE
++  static void wait_acquire_cluster(ValueType const* smem_ptr, uint32_t phase) {
++#if CUDA_BARRIER_ENABLED
++    uint32_t smem_addr = cute::cast_smem_ptr_to_uint(smem_ptr);
++    uint32_t ticks = 0x989680;
++    asm volatile(
++        "{\n\t"
++        ".reg .pred       P1; \n\t"
++        "LAB_WAIT: \n\t"
++        "mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%0], %1, %2; \n\t"
++        "@P1 bra DONE; \n\t"
++        "bra     LAB_WAIT; \n\t"
++        "DONE: \n\t"
++        "}"
++        :
++        : "r"(smem_addr), "r"(phase), "r"(ticks)
++        : "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++  }
++
+   CUTLASS_HOST_DEVICE
+   static bool test_wait(ValueType const* smem_ptr, uint32_t phase, uint32_t pred) {
+ #if CUDA_BARRIER_ENABLED
+@@ -491,7 +554,30 @@ public:
+           "{\n\t"
+           ".reg .b32 remAddr32;\n\t"
+           "mapa.shared::cluster.u32  remAddr32, %0, %1;\n\t"
+-          "mbarrier.arrive.shared::cluster.b64  _, [remAddr32];\n\t"
++          "mbarrier.arrive.relaxed.cluster.shared::cluster.b64  _, [remAddr32];\n\t"
++          "}"
++          :
++          : "r"(smem_addr), "r"(cta_id)
++          : "memory");
++    }
++
++    cutlass::arch::synclog_emit_cluster_barrier_arrive_cluster(__LINE__, smem_addr, cta_id, pred);
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++  }
++
++  // The remote arrive above, releasing the thread's prior operations to the cluster
++  CUTLASS_HOST_DEVICE
++  static void arrive_release_cluster(ValueType const* smem_ptr, uint32_t cta_id, uint32_t pred) {
++#if CUDA_BARRIER_ENABLED
++    uint32_t smem_addr = cute::cast_smem_ptr_to_uint(smem_ptr);
++    if (pred) {
++      asm volatile(
++          "{\n\t"
++          ".reg .b32 remAddr32;\n\t"
++          "mapa.shared::cluster.u32  remAddr32, %0, %1;\n\t"
++          "mbarrier.arrive.release.cluster.shared::cluster.b64  _, [remAddr32];\n\t"
+           "}"
+           :
+           : "r"(smem_addr), "r"(cta_id)
+@@ -548,6 +634,13 @@ struct ClusterTransactionBarrier : public ClusterBarrier {
+   CUTLASS_DEVICE
+   ClusterTransactionBarrier() = delete;
+ 
++  // The same on a word on which other CTAs arrive too; it hands nothing over
++  CUTLASS_DEVICE
++  void arrive_and_expect_tx_relaxed_cluster(uint32_t transaction_bytes) const {
++    asm volatile ("mbarrier.arrive.expect_tx.relaxed.cluster.shared::cta.b64 _, [%0], %1;"
++      : : "r"(cute::cast_smem_ptr_to_uint(&this->barrier_)), "r"(transaction_bytes) : "memory");
++  }
++
+   // Performs an arrive operation + expected transaction bytes increment
+   CUTLASS_DEVICE
+   void arrive_and_expect_tx(uint32_t transaction_bytes) const {
+@@ -739,6 +832,28 @@ void fence_view_async_shared() {
+ #endif
+ }
+ 
++// Releases this thread's prior generic-proxy operations on its CTA's shared memory to the async proxy, at cluster scope,
++// for a later relaxed cluster-scope arrive (PTX's clusterlaunchcontrol.try_cancel example)
++CUTLASS_DEVICE
++void fence_view_async_shared_release() {
++#if CUDA_BARRIER_ENABLED
++    asm volatile ("fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;" ::: "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++}
++
++// Acquires, after a cluster-scope wait, what fence_view_async_shared_release released, for this thread's later
++// async-proxy operations
++CUTLASS_DEVICE
++void fence_view_async_shared_acquire() {
++#if CUDA_BARRIER_ENABLED
++    asm volatile ("fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster;" ::: "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++}
++
+ CUTLASS_DEVICE
+ void fence_view_shared() {
+ #if CUDA_BARRIER_ENABLED
+@@ -909,7 +1024,7 @@ void umma_arrive_2x1SM_sm0(uint64_t const* smem_ptr) {
+   uint32_t bar_intptr = cute::cast_smem_ptr_to_uint(smem_ptr) & cute::Sm100MmaPeerBitMask;
+   asm volatile (
+     "{\n\t"
+-    "mbarrier.arrive.shared::cluster.b64 _, [%0];\n\t"
++    "mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%0];\n\t"
+     "}"
+     :
+     : "r"(bar_intptr)
+@@ -946,6 +1061,36 @@ CUTE_DEVICE static void fence_view_async_tmem_store() {
+ #endif
+ }
+ 
++CUTE_DEVICE static void fence_release_cta() {
++  asm volatile ("fence.release.cta;" ::: "memory");
++}
++
++// Releases, at cluster scope, the prior operations on this CTA's shared memory alone; and the acquire for it
++CUTE_DEVICE static void fence_release_cta_smem() {
++  asm volatile ("fence.release.sync_restrict::shared::cta.cluster;" ::: "memory");
++}
++CUTE_DEVICE static void fence_acquire_cluster_smem() {
++  asm volatile ("fence.acquire.sync_restrict::shared::cluster.cluster;" ::: "memory");
++}
++
++// Orders this thread's prior tcgen05 operations before its next thread synchronization
++CUTE_DEVICE static void fence_tcgen05_before_thread_sync() {
++#if defined(CUTLASS_ARCH_TCGEN_ENABLED)
++  asm volatile ("tcgen05.fence::before_thread_sync;" ::: "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++}
++
++// Orders this thread's later tcgen05 operations after its prior thread synchronization
++CUTE_DEVICE static void fence_tcgen05_after_thread_sync() {
++#if defined(CUTLASS_ARCH_TCGEN_ENABLED)
++  asm volatile ("tcgen05.fence::after_thread_sync;" ::: "memory");
++#else
++    CUTLASS_NOT_IMPLEMENTED();
++#endif
++}
++
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////
+ }  // end namespace arch
+diff --git a/include/cutlass/device_kernel.h b/include/cutlass/device_kernel.h
+index 890e3dc..a5916bd 100644
+--- a/include/cutlass/device_kernel.h
++++ b/include/cutlass/device_kernel.h
+@@ -118,7 +118,7 @@ __launch_bounds__(Operator::MaxThreadsPerBlock, Operator::MinBlocksPerMultiproce
+ void device_kernel(CUTLASS_GRID_CONSTANT typename Operator::Params const params)
+ {
+   // Dynamic shared memory base pointer
+-  extern __shared__ char smem[];
++  alignas(1024) extern __shared__ char smem[];
+   Operator op;
+   op(params, smem);
+   cutlass::arch::synclog_print();
+diff --git a/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp b/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp
+index 3390f5c..e61900a 100644
+--- a/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp
++++ b/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp
+@@ -234,10 +234,10 @@ struct CollectiveMma<
+   using TensorStorage = typename SharedStorage::TensorStorage;
+   using PipelineStorage = typename SharedStorage::PipelineStorage;
+ 
+-  // Only one thread issues the TMA and updates the barriers in a 2SM MMA, adjust bytes accordingly
++  // The copies into each CTA complete on that CTA's own barrier
+   static constexpr uint32_t TmaTransactionBytes =
+-    cutlass::bits_to_bytes(size(AtomThrShapeMNK{}) * cosize(take<0,3>(SmemLayoutA{})) * cute::sizeof_bits_v<ElementA>) +
+-    cutlass::bits_to_bytes(size(AtomThrShapeMNK{}) * cosize(take<0,3>(SmemLayoutB{})) * cute::sizeof_bits_v<ElementB>);
++    cutlass::bits_to_bytes(cosize(take<0,3>(SmemLayoutA{})) * cute::sizeof_bits_v<ElementA>) +
++    cutlass::bits_to_bytes(cosize(take<0,3>(SmemLayoutB{})) * cute::sizeof_bits_v<ElementB>);
+ 
+   template <class AccTensor>
+   struct TmemStorage {
+@@ -628,6 +628,23 @@ struct CollectiveMma<
+     return cute::make_tuple(mainloop_pipe_producer_state, k_tile_iter);
+   }
+ 
++  /// The listener of a CTA: once a stage's copies have landed here, tell the loaders that fill it, and a pair's follower
++  /// CTA also its leader's MMA warp
++  CUTLASS_DEVICE auto
++  listen(MainloopPipeline mainloop_pipeline, MainloopPipelineState mainloop_pipe_listener_state, int k_tile_count) {
++    // One lane alone waits and tells
++    if (cute::elect_one_sync()) {
++      auto state = mainloop_pipe_listener_state;
++      CUTLASS_PRAGMA_NO_UNROLL
++      for (int k_tile = 0; k_tile < k_tile_count; ++k_tile, ++state) {
++        mainloop_pipeline.listener_wait(state);
++        mainloop_pipeline.listener_release(state, block_rank_in_cluster_);
++      }
++    }
++    mainloop_pipe_listener_state += k_tile_count;
++    return mainloop_pipe_listener_state;
++  }
++
+   /// Perform a Producer Epilogue to prevent early exit of ctas in a Cluster
+   CUTLASS_DEVICE void
+   load_tail(MainloopPipeline mainloop_pipeline, MainloopPipelineState mainloop_pipe_producer_state) {
+diff --git a/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp b/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp
+index 589cbc3..b3c84eb 100644
+--- a/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp
++++ b/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp
+@@ -462,7 +462,7 @@ public:
+     if (WarpCategory::MMA == warp_category) {
+       mainloop_pipeline_params.role = MainloopPipeline::ThreadCategory::Consumer;
+     }
+-    mainloop_pipeline_params.is_leader = lane_predicate && is_mma_leader_cta && is_participant.main_load;
++    mainloop_pipeline_params.is_leader = lane_predicate && is_participant.main_load;
+     mainloop_pipeline_params.transaction_bytes = CollectiveMainloop::TmaTransactionBytes;
+     mainloop_pipeline_params.initializing_warp = 0;
+     MainloopPipeline mainloop_pipeline(shared_storage.pipelines.mainloop,
+@@ -510,9 +510,8 @@ public:
+     clc_pipeline_params.producer_arv_count = 1;
+     clc_pipeline_params.consumer_arv_count = NumSchedThreads + cluster_size *
+                                                  (NumMainloopLoadThreads + NumEpilogueThreads + NumMMAThreads);
+-    if (is_epi_load_needed) {
+-      clc_pipeline_params.consumer_arv_count += cluster_size * NumEpilogueLoadThreads;
+-    }
++    // The epilogue's loading warp, or in its place the mainloop's listener
++    clc_pipeline_params.consumer_arv_count += cluster_size * NumEpilogueLoadThreads;
+     clc_pipeline_params.transaction_bytes = CLCResponseSize;
+     clc_pipeline_params.initializing_warp = 4;
+     CLCPipeline clc_pipeline(shared_storage.pipelines.clc, clc_pipeline_params, cluster_shape);
+@@ -575,6 +574,9 @@ public:
+       }
+     }
+ 
++    // Include the deallocation barrier in the cluster publication.
++    cutlass::arch::fence_barrier_init();
++
+     // We need this to guarantee that the Pipeline init is visible
+     // To all producers and consumer threadblocks in the cluster
+     pipeline_init_arrive_relaxed(cluster_size);
+@@ -791,8 +793,12 @@ public:
+         // Signal to peer MMA that entire tmem allocation can be deallocated
+         if constexpr (has_mma_peer_cta) {
+           // Leader does wait + arrive, follower does arrive + wait
+-          tmem_deallocation_result_barrier.arrive(mma_peer_cta_rank, not is_mma_leader_cta);
+-          tmem_deallocation_result_barrier.wait(dealloc_barrier_phase);
++          // The follower's arrive also releases its pick-up of the paired allocation from the leader CTA's shared memory,
++          // which that CTA must outlive
++          tmem_deallocation_result_barrier.arrive_release_cluster(mma_peer_cta_rank, not is_mma_leader_cta);
++          tmem_deallocation_result_barrier.wait_acquire_cluster(dealloc_barrier_phase);
++          cutlass::arch::fence_tcgen05_after_thread_sync();
++          cutlass::arch::fence_tcgen05_before_thread_sync();
+           tmem_deallocation_result_barrier.arrive(mma_peer_cta_rank, is_mma_leader_cta);
+         }
+       }
+@@ -954,7 +960,22 @@ public:
+       }
+     }
+ 
+-    else {
++    else if (warp_category == WarpCategory::EpilogueLoad) {
++      // The epilogue loads nothing, so this warp is the mainloop's listener.
++      do {
++        auto k_tile_count = TileScheduler::get_work_k_tile_count(work_tile_info, problem_shape_MNKL, CtaShape_MNK{});
++        mainloop_pipe_consumer_state = collective_mainloop.listen(mainloop_pipeline, mainloop_pipe_consumer_state, k_tile_count);
++        __syncwarp();
++        auto [next_work_tile_info, increment_pipe] = scheduler.fetch_next_work(
++          work_tile_info,
++          clc_pipeline,
++          clc_pipe_consumer_state
++        );
++        if (increment_pipe) {
++          ++clc_pipe_consumer_state;
++        }
++        work_tile_info = next_work_tile_info;
++      } while (work_tile_info.is_valid());
+     }
+   }
+ };
+diff --git a/include/cutlass/gemm/kernel/sm100_tile_scheduler.hpp b/include/cutlass/gemm/kernel/sm100_tile_scheduler.hpp
+index 637fd4b..2f2e077 100755
+--- a/include/cutlass/gemm/kernel/sm100_tile_scheduler.hpp
++++ b/include/cutlass/gemm/kernel/sm100_tile_scheduler.hpp
+@@ -420,6 +420,9 @@ public:
+         "ld.shared.b128 clc_result, [%4];\n\t"
+         "clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 p1, clc_result;\n\t"
+         "selp.u32 %3, 1, 0, p1;\n\t"
++        "@!p1 mov.b32 %0, 0;\n\t"
++        "@!p1 mov.b32 %1, 0;\n\t"
++        "@!p1 mov.b32 %2, 0;\n\t"
+         "@p1 clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {%0, %1, %2, _}, clc_result;\n\t"
+         "}\n"
+         : "=r"(work_tile_info.M_idx), "=r"(work_tile_info.N_idx), "=r"(work_tile_info.L_idx), "=r"(valid)
+@@ -443,6 +446,8 @@ public:
+     clc_pipeline.producer_acquire(clc_pipe_producer_state);
+ 
+     if (cute::elect_one_sync()) {
++      // Whoever sees this request's answer in this CTA then also sees the earlier requests issued
++      cutlass::arch::fence_release_cta();
+       issue_clc_query(clc_pipe_producer_state, mbarrier_addr, clc_response_ptr_);
+     }
+ 
+diff --git a/include/cutlass/pipeline/sm100_pipeline.hpp b/include/cutlass/pipeline/sm100_pipeline.hpp
+index 3892e42..86d6ef3 100644
+--- a/include/cutlass/pipeline/sm100_pipeline.hpp
++++ b/include/cutlass/pipeline/sm100_pipeline.hpp
+@@ -205,7 +205,10 @@ public:
+ 
+   CUTLASS_DEVICE
+   void producer_acquire(PipelineState state, ProducerToken barrier_token = {BarrierStatus::WaitAgain}) {
+-    impl_.producer_acquire(state, barrier_token);
++    detail::pipeline_check_is_producer(params_.role);
++    if (barrier_token == BarrierStatus::WaitAgain) {
++      empty_barrier_ptr_[state.index()].wait_relaxed_cluster(state.phase());
++    }
+   }
+ 
+   CUTLASS_DEVICE
+@@ -217,7 +220,10 @@ public:
+   // This should be called once before kernel exits.
+   CUTLASS_DEVICE
+   void producer_tail(PipelineState state) {
+-    impl_.producer_tail(state);
++    for (int count = 0; count < Stages; ++count) {
++      producer_acquire(state);
++      ++state;
++    }
+   }
+ 
+   CUTLASS_DEVICE
+@@ -236,11 +242,13 @@ public:
+   CUTLASS_DEVICE
+   void consumer_wait(PipelineState state, ConsumerToken barrier_token = {BarrierStatus::WaitAgain}) {
+     impl_.consumer_wait(state, barrier_token);
++    cutlass::arch::fence_tcgen05_after_thread_sync();
+   }
+ 
+   CUTLASS_DEVICE
+   void consumer_release(PipelineState state) {
+     detail::pipeline_check_is_consumer(params_.role);
++    cutlass::arch::fence_tcgen05_before_thread_sync();
+     if constexpr (is_2sm_mma) {
+       consumer_release_2x1SM(state.index());
+     } else {
+@@ -560,14 +568,17 @@ public:
+     int warp_idx = canonical_warp_idx_sync();
+     if (warp_idx == params.initializing_warp) {
+       // Barrier FULL and EMPTY init
+-      constexpr int producer_arv_cnt = 1;
++      // The loader; at a pair's leader also the follower's listener
++      int const producer_arv_cnt = is_2sm_mma && cute::block_rank_in_cluster() % 2 == 0 ? 2 : 1;
+       auto atom_thr_shape = AtomThrShape_MNK{};
+       uint32_t const multicast_consumer_arrival_count = (cute::size<0>(cluster_shape) / cute::size<0>(atom_thr_shape)) +
+                                      (cute::size<1>(cluster_shape) / cute::size<1>(atom_thr_shape)) - 1;
+       CUTLASS_ASSERT(multicast_consumer_arrival_count > 0 && "Multicast consumer arrival count must be non-zero");
+       CUTLASS_ASSERT(producer_arv_cnt > 0 && "Producer arrival count must be non-zero");
+       cutlass::arch::detail::initialize_barrier_array_pair_aligned<decltype(storage.full_barrier_), decltype(storage.empty_barrier_), Stages>(
+-          storage.full_barrier_, storage.empty_barrier_, producer_arv_cnt, multicast_consumer_arrival_count);
++          storage.full_barrier_, storage.empty_barrier_, producer_arv_cnt,
++          // the MMAs of each pair this CTA loads for, and the listener of each CTA it loads into
++          multicast_consumer_arrival_count * 2);
+     }
+     cutlass::arch::fence_barrier_init();
+   }
+@@ -581,7 +592,8 @@ public:
+     int warp_idx = canonical_warp_idx_sync();
+     if (warp_idx == params.initializing_warp) {
+       // Barrier FULL and EMPTY init
+-      constexpr int producer_arv_cnt = 1;
++      // The loader; at a pair's leader also the follower's listener
++      int const producer_arv_cnt = is_2sm_mma && cute::block_rank_in_cluster() % 2 == 0 ? 2 : 1;
+       uint32_t const multicast_consumer_arrival_count = (mcast_direction == McastDirection::kRow) ?
+         cute::size<1>(cluster_shape) / cute::size<1>(atom_thr_shape) : // Mcast with row ctas
+         cute::size<0>(cluster_shape) / cute::size<0>(atom_thr_shape);  // Mcast with col ctas
+@@ -589,7 +601,9 @@ public:
+       CUTLASS_ASSERT(multicast_consumer_arrival_count > 0 && "Multicast consumer arrival count must be non-zero");
+       CUTLASS_ASSERT(producer_arv_cnt > 0 && "Producer arrival count must be non-zero");
+       cutlass::arch::detail::initialize_barrier_array_pair_aligned<decltype(storage.full_barrier_), decltype(storage.empty_barrier_), Stages>(
+-          storage.full_barrier_, storage.empty_barrier_, producer_arv_cnt, multicast_consumer_arrival_count);
++          storage.full_barrier_, storage.empty_barrier_, producer_arv_cnt,
++          // the MMAs of each pair this CTA loads for, and the listener of each CTA it loads into
++          multicast_consumer_arrival_count * 2);
+     }
+     cutlass::arch::fence_barrier_init();
+   }
+@@ -597,7 +611,7 @@ public:
+   CUTLASS_DEVICE
+   void init_masks(ClusterShape cluster_shape, dim3 block_id_in_cluster = cute::block_id_in_cluster()) {
+     // Calculate consumer mask
+-    if (params_.role == ThreadCategory::Consumer) {
++    if (params_.role != ThreadCategory::Producer) {
+       auto cluster_layout = make_layout(cluster_shape);
+       block_id_mask_ = detail::calculate_multicast_mask<McastDirection::kRowCol>(cluster_shape, AtomThrShape_MNK{}, block_id_in_cluster);
+     }
+@@ -682,7 +696,11 @@ public:
+ 
+   CUTLASS_DEVICE
+   void producer_acquire(PipelineState state, ProducerToken barrier_token = {BarrierStatus::WaitAgain}) {
+-    impl_.producer_acquire(state, barrier_token);
++    empty_barrier_ptr_[state.index()].wait_relaxed_cluster(state.phase());
++    cutlass::arch::fence_acquire_cluster_smem();
++    if (params_.is_leader) {
++      full_barrier_ptr_[state.index()].arrive_and_expect_tx_relaxed_cluster(params_.transaction_bytes);
++    }
+   }
+ 
+   CUTLASS_DEVICE
+@@ -700,7 +718,9 @@ public:
+   // This should be called once before kernel exits.
+   CUTLASS_DEVICE
+   void producer_tail(PipelineState state) {
+-    impl_.producer_tail(state);
++    for (int count = 0; count < int(Stages); ++count, ++state) {
++      empty_barrier_ptr_[state.index()].wait_relaxed_cluster(state.phase());
++    }
+   }
+ 
+   CUTLASS_DEVICE
+@@ -718,7 +738,32 @@ public:
+ 
+   CUTLASS_DEVICE
+   void consumer_wait(PipelineState state, ConsumerToken barrier_token = {BarrierStatus::WaitAgain}) {
+-    impl_.consumer_wait(state, barrier_token);
++    full_barrier_ptr_[state.index()].wait_relaxed_cluster(state.phase());
++    cutlass::arch::fence_acquire_cluster_smem();
++    cutlass::arch::fence_tcgen05_after_thread_sync();
++  }
++
++  // Wait for the copies into this CTA, and at a pair's leader for the word from its follower. The acquire is a full one, for
++  // listener_release hands on what this wait hears
++  CUTLASS_DEVICE
++  void listener_wait(PipelineState state) {
++    full_barrier_ptr_[state.index()].wait_acquire_cluster(state.phase());
++  }
++
++  // Hand the landing on: from a pair's follower to its leader, and to every loader that fills this CTA's stage, which are
++  // the like CTAs of the pairs this one shares operands with
++  CUTLASS_DEVICE
++  void listener_release(PipelineState state, uint32_t cta_rank) {
++    cutlass::arch::fence_release_cta_smem();
++    if (is_2sm_mma && cta_rank % 2 == 1) {
++      full_barrier_ptr_[state.index()].arrive(cta_rank - 1);
++    }
++    CUTLASS_PRAGMA_UNROLL
++    for (uint32_t cta = 0; cta < uint32_t(size(ClusterShape{})); ++cta) {
++      if ((block_id_mask_ >> cta & 1) && (!is_2sm_mma || cta % 2 == cta_rank % 2)) {
++        empty_barrier_ptr_[state.index()].arrive(cta);
++      }
++    }
+   }
+ 
+   CUTLASS_DEVICE
+@@ -1041,10 +1086,7 @@ public:
+   void producer_tail(PipelineState state) {
+     detail::pipeline_check_is_producer(params_.role);
+     for (int count = 0; count < Stages; ++count) {
+-      bool done = empty_barrier_ptr_[state.index()].test_wait(state.phase());
+-      if (!done) {
+-        empty_barrier_ptr_[state.index()].wait(state.phase());
+-      }
++      empty_barrier_ptr_[state.index()].wait(state.phase());
+       ++state;
+     }
+   }
+@@ -1097,8 +1139,9 @@ private:
+     // 1. Wait for empty barrier to be ready
+     // 2. Set the transaction bytes set to occur on the Full barrier for all blocks
+     if (barrier_token == BarrierStatus::WaitAgain) {
+-      empty_barrier_ptr_[stage].wait(phase);
++      empty_barrier_ptr_[stage].wait_relaxed_cluster(phase);
+     }
++    cutlass::arch::fence_view_async_shared_acquire();
+ 
+     full_barrier_ptr_[stage].arrive_and_expect_tx(params_.transaction_bytes, lane_idx_, uint32_t(lane_idx_ < cluster_size_));
+   }
+@@ -1131,6 +1174,7 @@ private:
+   CUTLASS_DEVICE
+   void consumer_release(uint32_t stage) {
+     detail::pipeline_check_is_consumer(params_.role);
++    cutlass::arch::fence_view_async_shared_release();
+     empty_barrier_ptr_[stage].arrive(params_.producer_blockid);
+   }
+ };
+diff --git a/include/cutlass/pipeline/sm90_pipeline.hpp b/include/cutlass/pipeline/sm90_pipeline.hpp
+index bcf6c74..5bd4380 100644
+--- a/include/cutlass/pipeline/sm90_pipeline.hpp
++++ b/include/cutlass/pipeline/sm90_pipeline.hpp
+@@ -504,8 +504,7 @@ private:
+     if (skip_wait) {
+       return {BarrierStatus::WaitDone};
+     }
+-    bool barrier_status = empty_barrier_ptr_[stage].try_wait(phase);
+-    return {static_cast<BarrierStatus>(barrier_status)};
++    return {BarrierStatus::WaitAgain};
+   }
+ 
+   CUTLASS_DEVICE
+@@ -592,8 +591,7 @@ private:
+     if (skip_wait) {
+       return {BarrierStatus::WaitDone};
+     }
+-    bool barrier_status = full_barrier_ptr_[stage].try_wait(phase);
+-    return {static_cast<BarrierStatus>(barrier_status)};
++    return {BarrierStatus::WaitAgain};
+   }
+ 
+   CUTLASS_DEVICE
+@@ -1177,8 +1175,7 @@ private:
+     if (skip_wait) {
+       return {BarrierStatus::WaitDone};
+     }
+-    bool barrier_status = empty_barrier_ptr_[stage].try_wait(phase);
+-    return {static_cast<BarrierStatus>(barrier_status)};
++    return {BarrierStatus::WaitAgain};
+   }
+ 
+   CUTLASS_DEVICE
+@@ -1201,8 +1198,7 @@ private:
+     if (skip_wait) {
+       return {BarrierStatus::WaitDone};
+     }
+-    bool barrier_status = full_barrier_ptr_[stage].try_wait(phase);
+-    return {static_cast<BarrierStatus>(barrier_status)};
++    return {BarrierStatus::WaitAgain};
+   }
+ 
+   CUTLASS_DEVICE

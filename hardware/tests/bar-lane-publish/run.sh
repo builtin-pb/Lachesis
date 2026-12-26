@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIHWX7 (T1471): rows <form>_<space>_<row>. Forms: bar (bar.sync 0, every thread at one site), barrier
+# ours (T1471): rows <form>_<space>_<row>. Forms: bar (bar.sync 0, every thread at one site), barrier
 # (barrier.sync 0 at one site), split (barrier.sync 0 with lane k at its own site), named (bar.sync 1, 64 joined by
 # warps 0 and 1, each trial opened by bar.sync 0 of all four warps). Spaces: global, shared. Rows:
 # q (the question: lane k's store, then the barrier), qf (q behind a 16-store backlog from all of warp 0), late

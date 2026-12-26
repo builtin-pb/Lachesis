@@ -1,9 +1,9 @@
-// fence-cta-arrive (TRIOBS1, T1483): does an owner's .acquire.cluster wait on its mbarrier see data a remote thread
+// fence-cta-arrive (ours, T1483): does an owner's .acquire.cluster wait on its mbarrier see data a remote thread
 // stored before a cluster-scope release fence and a relaxed .cta remote arrive that completed the phase?
 //
 // PTX: the fence and the wait cover each other, but the .cta arrive's scope does not include the owner's thread, so
 // the arrive and the wait are not morally strong (S:7099-7108) and no release pattern reaches the wait (S:7247-7257,
-// S:7278-7280); the arrive is relaxed, so the phase rule gives nothing (S:29956-29965). Form U (TRIOBS1) synchronizes
+// S:7278-7280); the arrive is relaxed, so the phase rule gives nothing (S:29956-29965). Form U (ours) synchronizes
 // the fence with the wait. litmus/mbarrier/remote-cta-arrive-after-cluster-release-fence is this program.
 //
 // Threads, lane 0 of their warp: C (rank 0 warp 0) owns FULL, a count-one mbarrier in rank 0; A (rank CLUSTER-1 warp 0)

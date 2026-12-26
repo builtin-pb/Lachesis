@@ -1,0 +1,16 @@
+name An index converted from 2.5 by cvt.rzi.s32.f32 is 2, in bounds of a four-word array
+records PTX S:19984-19986, S:20041-20042
+status PTX
+note The store writes a[2] on every run, so the program has no fault and no other value lands there.
+expect forbidden
+program clean
+block 1
+decl .global .u32 a[4];
+thread 0 0
+  mov.f32 %f1, 0f40200000;
+  cvt.rzi.s32.f32 %r1, %f1;
+  mov.u64 %rd1, a;
+  mul.wide.s32 %rd2, %r1, 4;
+  add.s64 %rd3, %rd1, %rd2;
+  st.global.u32 [%rd3], 5;
+final a+8 = 6

@@ -1,0 +1,14 @@
+name One thread starts two bulk reductions into one array, each at another of its two addresses, with nothing between them
+records PTX S:7049-7061, S:7099-7108, S:21600-21604, S:7353-7354
+status PTX
+note Element by element both are .relaxed.sys. Two addresses are as two proxies (S:7051-7053), and no fence.proxy.alias stands between, so no pair is morally strong. D-VA excepts two threads' .sys operations alone, and an asynchronous operation is its thread's.
+expect bad [race]
+decl .global .align 16 .u32 x[4];
+decl .global .align 16 .u32 y[4];
+alias y x
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  st.shared.v4.u32 [tile], {1, 1, 1, 1};
+  fence.proxy.async.shared::cta;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [x], [tile], 16;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [y], [tile], 16;

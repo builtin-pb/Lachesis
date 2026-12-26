@@ -51,7 +51,7 @@ theorem Data.byte {w : Win} {l : Loc} (h : Data w l) (hw : w ≠ .sp .tmem) : By
 theorem Data.not_bar {w : Win} {c : Nat} {b : Fin 16} (h : Data w (.bar c b)) : False := by
   simp [Data,Cell,Byte] at h
 
-theorem Data.not_meet {w : Win} {c q n : Nat} (h : Data w (.meet c q n)) : False := by
+theorem Data.not_meet {w : Win} {c q m n : Nat} (h : Data w (.meet c q m n)) : False := by
   simp [Data,Cell,Byte] at h
 
 end Layout

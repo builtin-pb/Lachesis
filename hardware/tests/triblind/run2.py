@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIBLIND2's runner: TRIBLIND1's run.py with gen2's sidecars and export2.py.
+"""ours's runner: ours's run.py with gen2's sidecars and export2.py.
 
   run2.py build PROGDIR VERDICTS.tsv PTXAS OUTDIR [--launches N] [--names FILE] [--timeout-ms MS]
       CPU only. Picks the files analyze2.run_ok allows (clean, bad by a race alone, or a race witness with the rest

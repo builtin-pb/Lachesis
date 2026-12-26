@@ -6,8 +6,8 @@ import Proofs.Kit.Param
 # A store at an address computed from just its low bit
 
 The store's address takes its low bit from a load (compiled only). The only write that could supply that bit is the
-failed store itself, and the failing instruction contributes no event (`Prog.Past`), so the program is safe. Reading the
-store as proceeding at a masked address (S:5611–5614) would supply it.
+failed store itself, and a line that fails with its operands set makes no access (`Fails`), so the program is safe. Reading
+the store as proceeding at a masked address (S:5611–5614) would supply it.
 -/
 
 namespace Lachesis.Masked
@@ -59,29 +59,28 @@ private theorem peer (h : Run f f.start qs z) :
   StrongWords.forward (X := X) (Y := Y) (src := base "y") (dst := base "x") (k := 2) h (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
 
-private def access : Pick Front.Reg :=
-  ⟨.st (.strong .relaxed .gpu) (.sp .global) 2 (.disp 3 64 0) [.imm 1],()⟩
+private def access : Instr Front.Reg := .st (.strong .relaxed .gpu) (.sp .global) 2 (.disp 3 64 0) [.imm 1]
+
+private def middle : List Taken := [1,base "y",base "y" + 1].map fun n => (.all,.all n)
 
 /-- No effect other than exit can follow this failed line. -/
-private theorem issue (hp : z.pc = 5) (hz : Prog.NoStep e z) (h : Prog.Later e z qs) :
-    ∀ r ∈ qs, r = skip ∨ r = one .exit := by
-  have ht := later_exit hz h (by
-    intro u r v hu hv
-    have hc : e.code[u.pc]? = some (none,access.1) := by rw [hu,hp]; native_decide
-    unfold access at hc
-    obtain ⟨_,_,_,rfl⟩ := valid_st hc hv
-    rfl) (by simp only [TState.adv,hp]; native_decide)
+private theorem issue (hp : z.pc = 5) (hr : Run e (StrongWords.afterMask e 1) [skip,skip,skip] z)
+    (hz : Prog.NoStep e z) (h : Prog.Later e z qs) : ∀ r ∈ qs, r.unit = [] ∧ ∀ a ∈ r.own.flatten, a.fp = [] := by
+  have set := StrongWords.reached (n := 6) (pc := 5) middle (p := fun z => access.srcs.all fun a => (z.val e a).isSome)
+    (by native_decide) hr (by native_decide)
+  have ht := later_exit hz h (g := none) (i := access) (by rw [hp]; native_decide) (List.all_eq_true.mp set) rfl
+    (by simp only [TState.adv,hp]; native_decide)
   intro r hr
-  simpa only [List.mem_cons,List.not_mem_nil,or_false,skip,one] using ht.subset hr
+  rcases (by simpa using ht.subset hr) with rfl|rfl <;> simp [Ev.fp]
 
 /-- A failing thread has no store to y. Thus the peer can only copy an initial
 zero to x, contradicting the nonzero bit in the failing load. -/
 theorem no_failure : ¬program.Undefined := by
-  refine StrongWords.no_echo (X := X) (Y := Y) two ?_ (fun _ _ h => peer h)
+  refine StrongWords.no_echo (X := X) (Y := Y) two (by native_decide) ?_ (fun _ _ h => peer h)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
   intro xs s h hz
-  obtain ⟨hp,_,v,n,rfl,load,big⟩ := (path h).2 hz
-  refine ⟨⟨v,n,rfl,load,big,?_⟩,fun _ hl => issue hp hz hl⟩
+  obtain ⟨hp,hs,v,n,rfl,load,big⟩ := (path h).2 hz
+  refine ⟨⟨v,n,rfl,load,big,?_⟩,fun _ hl => issue hp hs hz hl⟩
   intro r hr
   simp only [start,List.mem_cons,List.not_mem_nil,or_false,or_self] at hr
   exact hr

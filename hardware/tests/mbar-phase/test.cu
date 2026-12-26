@@ -1,4 +1,4 @@
-// TRIHWWEAK1, row 2: does a releasing mbarrier arrive completing phase 2t order its thread's earlier access before an
+// ours, row 2: does a releasing mbarrier arrive completing phase 2t order its thread's earlier access before an
 // access made by a thread whose ACQUIRING wait observed only the LATER phase 2t+1, completed by a relaxed relay?
 // (D-OBJ, Model/Model.lean Obs: a wait observes the object's history across phases; PTX's S:29956-29961 grants an
 // acquiring wait only the completed phase's own releasing arrivals.) Both directions: DIR 0, A loads X and C stores it
@@ -17,7 +17,7 @@
 // (flood, arrive, access); 3 part (as q, but C's acquiring wait is on parity 0, A's own phase, which PTX grants, and C,
 // not B, then completes phase 2t+1 with its relaxed arrive); 4 part_cal (part's roles, cal_pre's order); 5 cal_spin
 // (arrive, 2,000-cycle spin, flood, access: the detector).
-// Self-relay modes (the shape TRICHKCAUS3's D-OBJ witness has, which the model certifies across CTAs): C, not B, completes
+// Self-relay modes (the shape ours's D-OBJ witness has, which the model certifies across CTAs): C, not B, completes
 // phase 2t+1 with its own relaxed arrive right after its relaxed wait saw phase 2t, then acquires parity 1 and accesses X;
 // B idles. 6 sq (A as q), 7 scal_pre (A as cal_pre), 8 scal_mid (A as cal_mid), 9 scal_spin (A as cal_spin).
 // D data space: 0 global (a fresh 128-byte line per trial, ROT regions taken in turn by launches; flood: ld.global.cg,

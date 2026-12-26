@@ -1,0 +1,30 @@
+name An all-reduce's first half repaired: a part stored at its own address by the launch before, griddepcontrol.wait, a release at .sys to the summing device, which acquires, crosses with fence.proxy.alias and sums by multimem.ld_reduce
+records T1858, PTX S:28645-28647, S:7353-7354; hardware/b300-2026-12-23/T1850/README.md
+status PTX (S:7353-7354); T1858 ran it with relaxed flags and no fence: 0 stale
+expect forbidden
+program clean
+grid 3
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+decl .global .u32 f;
+decl .global .u32 out;
+launch 1
+thread 0 0
+  st.global.u32 [x1], 1;
+launch 1 early 0
+thread 1 0
+  griddepcontrol.wait;
+  red.release.sys.global.add.u32 [f], 1;
+launch 0
+thread 2 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  fence.proxy.alias;
+  multimem.ld_reduce.relaxed.sys.global.add.u32 %r1, [g];
+  st.global.u32 [out], %r1;
+final out = 0

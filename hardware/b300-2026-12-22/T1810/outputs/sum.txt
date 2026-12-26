@@ -1,0 +1,198 @@
+P's rows on GPU 0, W triggers NEVER 
+  q             WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=413 early_old=0 keeper=160274368/177699840 0/0 0/181862400 0/181862400 0/111529984 0/181862400
+  q             WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=414 early_old=0 keeper=159822784/177650176 0/0 0/181862400 0/181862400 0/135691008 0/181862400
+  q             WAIT_ATOM   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=422 early_old=0 keeper=160311456/177759232 0/0 0/181862400 0/181853952 0/113444608 0/181862400
+  q_plain       WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=303 early_old=0
+  q_plain       NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=2522 waited=2 early_old=0
+  q_narrow/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=387 early_old=0 keeper=160274400/177803776 0/0 0/181862400 0/181862400 0/100994816 0/181862400
+  q_nowait      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=160161184/177839104 0/0 0/181862400 0/181862400 0/110798592 0/181862400
+  q_nowait      NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=12 waited=2 early_old=0 keeper=160236448/177792768 0/0 0/181862400 0/181844480 0/140275712 0/181862400
+  q_nowait      NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=1 waited=2 early_old=0 keeper=160236768/177797632 0/0 0/181862400 0/181859584 0/113882112 0/181862400
+  cut_poll      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=409 early_old=0 keeper=161364512/177766912 0/0 0/181862400 0/181856256 0/111651328 0/181862400
+  cut_poll      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=161174880/177814784 0/0 0/181862400 0/181862400 0/110638592 0/181862400
+  cut_release   WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=410 early_old=0 keeper=160354253/177773568 0/0 106435/181862400 0/181862400 0/113259264 0/181862400
+  cut_release   NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=160203811/177673216 0/0 107177/181862400 0/181860352 0/107438080 0/181862400
+  cut_release   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=10 waited=2 early_old=0 keeper=160240001/177754880 0/0 107453/181862400 0/181854720 0/136587008 0/181862400
+  cut_release   NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=1 waited=2 early_old=0 keeper=160203493/177752576 0/0 108363/181862400 0/181859328 0/112342272 0/181862400
+  cut_k1        WAIT_LD     launches=4800 lines=181862400 heard_old=151537739 own_old=0 waited=2151 early_old=151551921 keeper=0/20736 178619778/181811200 3980762/30310400 151551903/181862400 105910830/130921728 151537739/181862400
+  cut_k1        WAIT_COPY   launches=4800 lines=181862400 heard_old=151525759 own_old=0 waited=2228 early_old=151550416 keeper=0/0 178413145/181854464 3807244/30310400 151550414/181862400 115953741/140074752 151520022/181862400
+  cut_k1        WAIT_ATOM   launches=4800 lines=181862400 heard_old=151521281 own_old=0 waited=2356 early_old=151549812 keeper=0/0 177418596/181850368 3586453/30310400 151549293/181861376 90651739/112263936 151497586/181862400
+  cut_start     WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=518 early_old=0 keeper=68107616/172363520 0/0 0/181862400 0/181856256 0/115822336 0/181862400
+  cut_start     NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=68076224/172580864 0/0 0/181862400 0/181861888 0/109787392 0/181862400
+  line_b        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=4526 early_old=0 keeper=0/0 181862400/181862400 141173428/181862400 0/181861120 0/123748608 0/181862400
+  line_b        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=542 waited=2 early_old=0 keeper=0/0 181862400/181862400 141102301/181862400 0/181489664 0/116586240 0/181862400
+  line_w        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=4702 early_old=0
+  line_w        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=1635 waited=2 early_old=0
+  line_k2/1SM   WAIT_LD     launches=4800 lines=181862400 heard_old=159898176 own_old=0 waited=7 early_old=181862400
+  line_k2/1SM   NOWAIT_LD   launches=4800 lines=181862400 heard_old=160032000 own_old=0 waited=2 early_old=181862400
+  line_k2/1SM   WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=181862400
+  line_k2/1SM   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=181862400
+  own_line      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=29 early_old=13169
+  own_line      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=4734 waited=2 early_old=21115
+  own_line/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0
+  own_line/1SM  NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0
+P's rows on GPU 0, W triggers LAST 
+  q             WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=7173 early_old=0 keeper=157413536/177144064 0/0 0/181862400 0/157683968 0/119268096 0/181862400
+  q             WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=7305 early_old=0 keeper=157527136/177232128 0/0 0/181862400 0/157863936 0/122898432 0/181862400
+  q             WAIT_ATOM   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=7398 early_old=0 keeper=157602496/177296640 0/0 0/181862400 0/158259712 0/126868480 0/181862400
+  q_plain       WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=9249 early_old=0
+  q_plain       NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=21000976 waited=2 early_old=0
+  q_narrow/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=22763 early_old=0 keeper=157564480/177306368 0/0 0/181862400 0/181862400 0/120540416 0/181862400
+  q_nowait      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=17173071 waited=2 early_old=0 keeper=157452032/177187328 0/0 0/181862144 0/157296640 0/143340544 0/181862400
+  q_nowait      NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=18720155 waited=2 early_old=0 keeper=157376576/177094656 0/0 0/181862400 0/158117632 0/143137024 0/181862400
+  q_nowait      NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=17783658 waited=2 early_old=0 keeper=157414272/177219072 0/0 0/181862400 0/157303040 0/147374336 0/181862400
+  cut_poll      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=7126 early_old=0 keeper=158482720/177186304 0/0 0/181862400 0/158250240 0/119979264 0/181862400
+  cut_poll      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=17008413 waited=2 early_old=0 keeper=158558880/177294336 0/0 0/181862400 0/157545984 0/143990784 0/181862400
+  cut_release   WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=7154 early_old=0 keeper=157458502/177159680 0/0 263775/181862400 0/158107648 0/119586304 0/181862400
+  cut_release   NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=17038817 waited=2 early_old=0 keeper=157533242/177248768 0/0 261351/181862400 0/157683456 0/143660032 0/181862400
+  cut_release   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=18645268 waited=2 early_old=0 keeper=157608430/177264384 0/0 265398/181862400 0/157434880 0/143318784 0/181862400
+  cut_release   NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=18030638 waited=2 early_old=0 keeper=157684006/177204992 0/0 273682/181862400 0/156884736 0/147096576 0/181862400
+  cut_k1        WAIT_LD     launches=4800 lines=181862400 heard_old=151504529 own_old=0 waited=9942 early_old=151551995 keeper=0/16640 178507531/181818112 3915258/30310400 136684536/163217920 102708270/125201664 151503910/181862400
+  cut_k1        WAIT_COPY   launches=4800 lines=181862400 heard_old=151393079 own_old=0 waited=9963 early_old=151438336 keeper=75776/75776 178260143/181780736 3770359/30424064 136145653/162769664 108871914/132192256 151385307/181862400
+  cut_k1        WAIT_ATOM   launches=4800 lines=181862400 heard_old=151469395 own_old=0 waited=10122 early_old=151514112 keeper=37888/37888 177931515/181814528 3693809/30348288 135879132/162368512 105449381/128603648 151441559/181862400
+  cut_start     WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=7163 early_old=0 keeper=67955136/172254464 0/0 0/181862400 0/152201216 0/117612288 0/181862400
+  cut_start     NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=14600129 waited=2 early_old=0 keeper=67024768/172509440 0/0 0/181862400 0/151955456 0/139459584 0/181862400
+  line_b        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=12648 early_old=0 keeper=0/0 181862400/181862400 114162731/181607168 0/164361728 0/122330880 0/181862400
+  line_b        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=16119284 waited=2 early_old=0 keeper=0/0 181862400/181862400 113764383/181627648 0/162367744 0/131532032 0/181862400
+  line_w        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=10128 early_old=0
+  line_w        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=14248596 waited=2 early_old=0
+  line_k2/1SM   WAIT_LD     launches=4800 lines=181862400 heard_old=551040 own_old=0 waited=8 early_old=181862400
+  line_k2/1SM   NOWAIT_LD   launches=4800 lines=181862400 heard_old=517184 own_old=0 waited=2 early_old=181862400
+  line_k2/1SM   WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=181862400
+  line_k2/1SM   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=181862400
+  own_line      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=3980 early_old=22707664
+  own_line      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=22142234 waited=2 early_old=22689372
+  own_line/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=28 early_old=76236
+  own_line/1SM  NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=282 waited=2 early_old=79774
+P's rows on GPU 0, W triggers EARLY 
+  q             WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=203527 early_old=0 keeper=172429824/179859712 0/0 0/181850368 0/177223424 0/123941120 0/181862400
+  q             WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=209663 early_old=0 keeper=172580352/179911168 0/0 0/181854720 0/177359104 0/134088192 0/181862400
+  q             WAIT_ATOM   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=212244 early_old=0 keeper=172392000/179857664 0/0 0/181848832 0/177977600 0/111548160 0/181862400
+  q_plain       WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=244165 early_old=0
+  q_plain       NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=139896503 waited=2 early_old=0
+  q_narrow/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=278021 early_old=0 keeper=172504448/179781376 0/0 0/180400128 0/181857792 0/118393856 0/181862400
+  q_nowait      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=98093399 waited=1121 early_old=0 keeper=172542560/179855360 0/0 0/181846016 0/177715968 0/148943104 0/181862400
+  q_nowait      NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=112225061 waited=884 early_old=0 keeper=172655424/179961856 0/0 0/181856768 0/177365760 0/143676160 0/181862400
+  q_nowait      NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=101600045 waited=1099 early_old=0 keeper=172580224/179839232 0/0 0/181847808 0/177300992 0/147628032 0/181862400
+  cut_poll      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=202977 early_old=0 keeper=173791488/179951104 0/0 0/181857792 0/178146816 0/124856832 0/181862400
+  cut_poll      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=98830033 waited=1055 early_old=0 keeper=173829568/179864320 0/0 0/181853952 0/177488128 0/148473856 0/181862400
+  cut_release   WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=203053 early_old=106 keeper=172661832/179897344 0/0 144578/181857024 106/177875200 0/124596224 0/181862400
+  cut_release   NOWAIT_LD   launches=4800 lines=181862400 heard_old=137 own_old=96825271 waited=1275 early_old=137 keeper=172850255/179965184 0/0 143941/181849088 137/176861952 129/148161792 137/181862400
+  cut_release   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=111555007 waited=1082 early_old=131 keeper=172662121/179903488 0/0 144108/181856512 131/176786944 124/144950016 131/181862400
+  cut_release   NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=102199749 waited=1076 early_old=171 keeper=172624342/179841792 0/0 148303/181859840 98/177381632 0/147953664 0/181862400
+  cut_k1        WAIT_LD     launches=4800 lines=181862400 heard_old=151290024 own_old=0 waited=209033 early_old=152429056 keeper=113664/113664 170739040/181689600 1779/14667264 150216217/180369920 107464671/132697600 151290024/181862400
+  cut_k1        WAIT_COPY   launches=4800 lines=181862400 heard_old=151403049 own_old=0 waited=216943 early_old=153031084 keeper=37888/48128 169574155/181764352 4148/11072512 150630603/180632064 117393190/142803200 151380784/181862400
+  cut_k1        WAIT_ATOM   launches=4800 lines=181862400 heard_old=151339620 own_old=0 waited=219599 early_old=153197393 keeper=75776/75776 169600487/181743104 1996/11036928 150112156/180101632 89091524/110692352 151256872/181862400
+  cut_start     WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=203086 early_old=0 keeper=74053184/176254208 0/0 0/181832448 0/176643072 0/126109440 0/181862400
+  cut_start     NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=98765813 waited=1325 early_old=0 keeper=73835136/176389632 0/0 0/181809920 0/177045248 0/149795072 0/181862400
+  line_b        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=250238 early_old=0 keeper=0/0 181862400/181862400 76681633/181364224 0/177455104 0/126954240 0/181862400
+  line_b        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=141424937 waited=2 early_old=0 keeper=0/0 181862400/181862400 77511516/181328640 0/147249152 0/120456704 0/181862400
+  line_w        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=246725 early_old=0
+  line_w        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=137584238 waited=2 early_old=0
+  line_k2/1SM   WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=1959 early_old=181862400
+  line_k2/1SM   NOWAIT_LD   launches=4800 lines=181862400 heard_old=60136554 own_old=31863206 waited=2 early_old=181862400
+  line_k2/1SM   WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=1952 early_old=181862400
+  line_k2/1SM   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=32017616 waited=2 early_old=181862400
+  own_line      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=196963 early_old=144443840
+  own_line      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=121367795 waited=2004 early_old=144651448
+  own_line/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=250683 early_old=181611437
+  own_line/1SM  NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=181590667 waited=2 early_old=181612566
+P's rows on GPU 1, W triggers NEVER 
+  q             WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=3349 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/181862400 0/177204224 0/181862400
+  q             WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=3557 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/181862400 0/169652224 0/181862400
+  q             WAIT_ATOM   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=3849 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/181862400 0/126227712 0/181862400
+  q_plain       WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=389 early_old=0
+  q_plain       NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=1796 waited=2 early_old=0
+  q_narrow/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=3247 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/181862400 0/177216256 0/181862400
+  q_nowait      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/181862400 0/68451840 0/181862400
+  q_nowait      NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/181862400 0/107513600 0/181862400
+  q_nowait      NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=180633472/181862400 0/0 0/181862400 0/181862400 0/96792832 0/181862400
+  cut_poll      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=3348 early_old=0 keeper=181862400/181862400 0/0 0/181862400 0/181862400 0/177246720 0/181862400
+  cut_poll      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=181862400/181862400 0/0 0/181862400 0/181862400 0/69104384 0/181862400
+  cut_release   WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=3348 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/181862400 0/177165312 0/181862400
+  cut_release   NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=180633601/181862400 0/0 0/181862400 0/181862400 0/69682176 0/181862400
+  cut_release   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=180633601/181862400 0/0 0/181862400 0/181862400 0/108478464 0/181862400
+  cut_release   NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=180633601/181862400 0/0 0/181862400 0/181862400 0/96262144 0/181862400
+  cut_k1        WAIT_LD     launches=4800 lines=181862400 heard_old=60739539 own_old=0 waited=3041 early_old=65891056 keeper=0/0 167102097/176655360 5620404/33389824 65774588/181862400 58906853/176844800 60739539/181862400
+  cut_k1        WAIT_COPY   launches=4800 lines=181862400 heard_old=60672347 own_old=0 waited=3013 early_old=65095176 keeper=0/0 167021323/176741120 5726553/34878208 64807685/181862400 55370145/167007488 60643374/181862400
+  cut_k1        WAIT_ATOM   launches=4800 lines=181862400 heard_old=60672711 own_old=0 waited=3134 early_old=65331552 keeper=37504/37888 166922769/176627712 6148527/33464064 65042940/181862400 41510480/127178496 60621403/181862400
+  cut_start     WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=3811 early_old=0 keeper=72639520/179574272 0/0 0/181862400 0/181862400 0/177285632 0/181862400
+  cut_start     NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0 keeper=71977632/179603456 0/0 0/181862400 0/181862400 0/73710848 0/181862400
+  line_b        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=17424 early_old=0 keeper=0/0 178791970/181862400 161105270/181771264 0/181862400 0/176988160 0/181862400
+  line_b        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=1341 waited=2 early_old=0 keeper=0/0 178888974/181862400 159148310/181759744 0/181861888 0/116989952 0/181862400
+  line_w        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=4676 early_old=0
+  line_w        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=2532 waited=2 early_old=0
+  line_k2/1SM   WAIT_LD     launches=4800 lines=181862400 heard_old=180803712 own_old=0 waited=8 early_old=181862400
+  line_k2/1SM   NOWAIT_LD   launches=4800 lines=181862400 heard_old=180810688 own_old=0 waited=2 early_old=181862400
+  line_k2/1SM   WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=181862400
+  line_k2/1SM   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=181862400
+  own_line      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=62 early_old=34631
+  own_line      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=9021 waited=2 early_old=24307
+  own_line/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0
+  own_line/1SM  NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=0
+P's rows on GPU 1, W triggers LAST 
+  q             WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=9818 early_old=0 keeper=180633408/181862400 0/0 0/181862400 0/154040576 0/149517824 0/181862400
+  q             WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=10446 early_old=0 keeper=180633504/181862400 0/0 0/181862400 0/153932288 0/150781440 0/181862400
+  q             WAIT_ATOM   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=10549 early_old=0 keeper=180628320/181862400 0/0 0/181862400 0/154150912 0/124099840 0/181862400
+  q_plain       WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=9424 early_old=0
+  q_plain       NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=17387786 waited=2 early_old=0
+  q_narrow/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=13695 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/181862400 0/177054720 0/181862400
+  q_nowait      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=6890325 waited=2 early_old=0 keeper=180630784/181862400 0/0 0/181862400 0/154102016 0/121919744 0/181862400
+  q_nowait      NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=8434119 waited=2 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/153848320 0/127368448 0/181862400
+  q_nowait      NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=4216618 waited=2 early_old=0 keeper=180623200/181862400 0/0 0/181862400 0/153594368 0/124146176 0/181862400
+  cut_poll      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=9726 early_old=0 keeper=181856672/181862400 0/0 0/181862400 0/154043136 0/149543680 0/181862400
+  cut_poll      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=6797194 waited=2 early_old=0 keeper=181860224/181862400 0/0 0/181862400 0/154199552 0/122024192 0/181862400
+  cut_release   WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=9801 early_old=0 keeper=180632995/181862400 0/0 0/181862400 0/153637376 0/149110784 0/181862400
+  cut_release   NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=7347382 waited=2 early_old=0 keeper=180556323/181837568 0/0 0/181862400 0/154014208 0/122470656 0/181862400
+  cut_release   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=8620741 waited=2 early_old=0 keeper=180611264/181862400 0/0 0/181862400 0/153730048 0/127186432 0/181862400
+  cut_release   NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=4387253 waited=2 early_old=0 keeper=180627872/181862400 0/0 0/181862400 0/153623808 0/124071680 0/181862400
+  cut_k1        WAIT_LD     launches=4800 lines=181862400 heard_old=61207950 own_old=0 waited=10044 early_old=85850104 keeper=0/0 166501026/175257856 5853683/44871936 70424995/155616512 49612158/150584064 61175119/181862400
+  cut_k1        WAIT_COPY   launches=4800 lines=181862400 heard_old=60924839 own_old=0 waited=10854 early_old=85859150 keeper=148320/151552 166716107/175583232 5682315/45865984 70553565/155552768 49015202/151250432 60752060/181862400
+  cut_k1        WAIT_ATOM   launches=4800 lines=181862400 heard_old=60919244 own_old=0 waited=10824 early_old=86575817 keeper=37888/37888 167141601/175875072 5707370/44700416 71500981/155912448 39729223/127020288 60658820/181862400
+  cut_start     WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=8982 early_old=0 keeper=73360256/179656960 0/0 0/181862400 0/159082496 0/154633216 0/181862400
+  cut_start     NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=800610 waited=2 early_old=0 keeper=71382016/179564544 0/0 0/181862400 0/159138816 0/134499840 0/181862400
+  line_b        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=22879 early_old=0 keeper=0/0 178627007/181862400 137499670/181594112 0/163104256 0/157954048 0/181862400
+  line_b        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=19594987 waited=2 early_old=0 keeper=0/0 178832228/181862400 136199200/181584384 0/162524416 0/146225408 0/181862400
+  line_w        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=14053 early_old=0
+  line_w        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=17573015 waited=2 early_old=0
+  line_k2/1SM   WAIT_LD     launches=4800 lines=181862400 heard_old=356416 own_old=0 waited=8 early_old=181862400
+  line_k2/1SM   NOWAIT_LD   launches=4800 lines=181862400 heard_old=118400 own_old=0 waited=2 early_old=181862400
+  line_k2/1SM   WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=181862400
+  line_k2/1SM   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=0 waited=2 early_old=181862400
+  own_line      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=4146 early_old=22709718
+  own_line      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=21994570 waited=2 early_old=22489197
+  own_line/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=114 early_old=183855
+  own_line/1SM  NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=11727 waited=2 early_old=190382
+P's rows on GPU 1, W triggers EARLY 
+  q             WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=202443 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/175886336 0/171547136 0/181862400
+  q             WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=208285 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/176017408 0/162983680 0/181862400
+  q             WAIT_ATOM   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=210358 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/176019968 0/118746112 0/181862400
+  q_plain       WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=243927 early_old=0
+  q_plain       NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=130696375 waited=3 early_old=0
+  q_narrow/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=266067 early_old=0 keeper=180633600/181862400 0/0 0/99344384 0/181862400 0/177135616 0/181862400
+  q_nowait      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=94700776 waited=1002 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/175391744 0/134093824 0/181862400
+  q_nowait      NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=107280528 waited=931 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/175569408 0/144257792 0/181862400
+  q_nowait      NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=97871341 waited=984 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/171583488 0/132928512 0/181862400
+  cut_poll      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=201766 early_old=0 keeper=181862400/181862400 0/0 0/181862400 0/175965184 0/171640064 0/181862400
+  cut_poll      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=94396712 waited=987 early_old=0 keeper=181862400/181862400 0/0 0/181862400 0/175499520 0/133426176 0/181862400
+  cut_release   WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=202104 early_old=0 keeper=180595971/181849600 0/0 0/181862400 0/175417856 0/171077376 0/181862400
+  cut_release   NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=95175580 waited=983 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/174866176 0/133246720 0/181862400
+  cut_release   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=107705771 waited=931 early_old=0 keeper=180633601/181862400 0/0 0/181862400 0/174954752 0/143908096 0/181862400
+  cut_release   NOWAIT_ATOM launches=4800 lines=181862400 heard_old=0 own_old=98417835 waited=983 early_old=0 keeper=180633600/181862400 0/0 0/181862400 0/170944256 0/132785664 0/181862400
+  cut_k1        WAIT_LD     launches=4800 lines=181862400 heard_old=62871295 own_old=0 waited=203578 early_old=149306391 keeper=0/0 166375064/174373888 171383/13652992 134914803/175746560 55909394/171106816 62871288/181862400
+  cut_k1        WAIT_COPY   launches=4800 lines=181862400 heard_old=62353610 own_old=0 waited=210542 early_old=151013279 keeper=37888/37888 167221388/176988928 162988/10112256 136546329/176033024 52866979/162417920 61522418/181862400
+  cut_k1        WAIT_ATOM   launches=4800 lines=181862400 heard_old=62008147 own_old=0 waited=212499 early_old=151199608 keeper=37888/37888 167223735/176718336 172352/10785280 138694867/175888640 40269146/115350016 60730280/181862400
+  cut_start     WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=205116 early_old=0 keeper=72058368/179493888 0/0 0/181834752 0/175444224 0/171021568 0/181862400
+  cut_start     NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=95920089 waited=1075 early_old=0 keeper=72658272/179593472 0/0 0/181823232 0/175028480 0/142663936 0/181862400
+  line_b        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=253313 early_old=0 keeper=0/0 174057991/181862400 82486383/181319936 0/179621632 0/174929408 0/181862400
+  line_b        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=136340731 waited=2 early_old=0 keeper=0/0 176365302/181862400 82124672/181456896 0/157876736 0/123808256 0/181862400
+  line_w        WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=248133 early_old=0
+  line_w        NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=130581053 waited=3 early_old=0
+  line_k2/1SM   WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=3244 early_old=181862400
+  line_k2/1SM   NOWAIT_LD   launches=4800 lines=181862400 heard_old=90322365 own_old=63074391 waited=2 early_old=181862400
+  line_k2/1SM   WAIT_COPY   launches=4800 lines=181862400 heard_old=0 own_old=0 waited=3253 early_old=181862400
+  line_k2/1SM   NOWAIT_COPY launches=4800 lines=181862400 heard_old=0 own_old=64100438 waited=2 early_old=181862400
+  own_line      WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=198195 early_old=144537507
+  own_line      NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=124833567 waited=2042 early_old=144530609
+  own_line/1SM  WAIT_LD     launches=4800 lines=181862400 heard_old=0 own_old=0 waited=251343 early_old=181620078
+  own_line/1SM  NOWAIT_LD   launches=4800 lines=181862400 heard_old=0 own_old=181588083 waited=2 early_old=181619826

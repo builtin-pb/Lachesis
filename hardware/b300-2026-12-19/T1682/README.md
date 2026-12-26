@@ -29,7 +29,7 @@ Controls in the same run: the probe's existing family (`.NaN` without `.xorsign.
 
 ## The model
 
-Without `.NaN` the front end's reading (`minMax`: the `.pick` of the sources' `Float.Arith.abs`, then the sign bits XORed where the sources' differ) is rule A there: it holds on all 55,432 lanes, the 14,736 two-NaN lanes being NaNs as the model's "any NaN" allows. With `.NaN`, the same composition with `Arith.pick`'s `nan` set would flip the canonical NaN where the sources' signs differ (rule B), as `minMax`'s refusal said; the machine refutes that. Its rule is the `.NaN` pick of the magnitudes, left as it is when it is a NaN and given the XOR sign otherwise. TRIFORMS3 reads it so: the flipped pick, picked with itself under `.NaN`, which keeps a number and makes a NaN the canonical one (`minMax`; `xorsign_nan` in `Lachesis/Tests/FrontMore.lean`).
+Without `.NaN` the front end's reading (`minMax`: the `.pick` of the sources' `Float.Arith.abs`, then the sign bits XORed where the sources' differ) is rule A there: it holds on all 55,432 lanes, the 14,736 two-NaN lanes being NaNs as the model's "any NaN" allows. With `.NaN`, the same composition with `Arith.pick`'s `nan` set would flip the canonical NaN where the sources' signs differ (rule B), as `minMax`'s refusal said; the machine refutes that. Its rule is the `.NaN` pick of the magnitudes, left as it is when it is a NaN and given the XOR sign otherwise. ours reads it so: the flipped pick, picked with itself under `.NaN`, which keeps a number and makes a NaN the canonical one (`minMax`; `xorsign_nan` in `Lachesis/Tests/FrontMore.lean`).
 
 ## Method
 

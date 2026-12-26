@@ -1,0 +1,13 @@
+name div.approx.f32 of 1 by 2^127 is +0, not the quotient 2^-127
+records PTX S:12212-12215 (for 2^126 < |b| < 2^128, a finite dividend gives "a sign-preserving zero"); T908 (hardware/index/numerics.md: rcp.approx.ftz.f32 over all 2^32 inputs)
+status PTX; CO (ptxas 12.9 to 13.3 make div.approx one MUFU.RCP of the divisor and one FMUL; ptxas 13.3 folds this program's division to +0). In T908, on the B300, A100 and H200, that MUFU.RCP alone gave a zero of the divisor's sign for each of the 33,554,430 divisors above 2^126
+note Under div.full.f32 the same operands give 2^-127 (0x00400000), within its two steps.
+expect forbidden
+block 1
+decl .global .u32 y;
+thread 0 0
+  mov.f32 %f1, 0f3f800000;
+  mov.f32 %f2, 0f7f000000;
+  div.approx.f32 %f3, %f1, %f2;
+  st.global.f32 [y], %f3;
+final y = 0x00400000

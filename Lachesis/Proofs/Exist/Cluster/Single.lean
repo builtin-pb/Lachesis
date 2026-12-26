@@ -67,29 +67,56 @@ private theorem one {x} (h : Action x) : Writes Action ⟨[[x]],[]⟩ :=
 private theorem issue {i : AsyncOp} {bs} (h : Work bs) : Writes Action ⟨[[.issue i]],[bs]⟩ :=
   ⟨by simp [Action],by simpa using h⟩
 
+private theorem bulk_own {s z : TState Reg} {dw sw dst src sz mb cm g told pick} {r : StepOut Loc}
+    (h : Instr.step (ℓ.env d c t) s told pick (.cpBulk dw sw dst src sz mb cm g) = some (r,z)) : ∀ x ∈ r.own.flatten, Action x := by
+  obtain ⟨⟨rest,own,fails⟩,-⟩ := cpBulk_own h
+  intro x hx
+  rw [own,List.flatten_cons,List.mem_append,List.mem_map,List.mem_flatten] at hx
+  rcases hx with ⟨_,_,rfl⟩ | ⟨st,hst,hx⟩
+  · trivial
+  · obtain rfl := List.mem_singleton.1 (fails st hst ▸ hx)
+    trivial
+
 set_option maxHeartbeats 2400000 in
 /-- An independent step's accesses are proper data accesses, when a bulk copy reads no map in memory (`nomap`):
 a map in memory can have any box or strides. -/
 theorem single (geo : Frame ℓ d)
     (valid : c < ℓ.nctas)
-    {s z : TState Reg} {i : Instr Reg} {choice : Choice i} {r : StepOut Loc}
+    {s z : TState Reg} {i : Instr Reg} {told : Told} {pick : Pick} {r : StepOut Loc}
     (checked : Reader.Checked i) (hi : Exist.independent i)
     (nomap : ∀ dw sw dst src sz mb cm g, i = .cpBulk dw sw dst src sz mb cm g →
-      ∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok))
-    (h : Instr.step (ℓ.env d c t) s i choice = some (r,z)) : Writes Action r := by
+      ∀ u ∈ r.unit, ∀ x ∈ u, ∀ b, x.op.operand? ≠ some (.map b))
+    (h : Instr.step (ℓ.env d c t) s told pick i = some (r,z)) : Writes Action r := by
   cases i <;> try cases hi
+  case multimem => exact absurd rfl (multimem_read h).1
   case mma => exact mma geo valid h
   case tcCp => exact tcCp geo valid h
-  all_goals try (change _ × _ at choice; obtain ⟨_,_⟩ := choice)
+  case cpBulk dw sw dst src sz mb cm g =>
+    have nomap := nomap _ _ _ _ _ _ _ _ rfl
+    refine ⟨bulk_own h,fun u hu => ?_⟩
+    obtain ⟨j,hj⟩ := List.mem_iff_getElem?.mp hu
+    obtain ⟨_,_,_,cm',lm,-,-,-,hcm,-,-,⟨_,rfl,rfl⟩ | ⟨w,ad,lb,ps,ls,ld,lf,hd,hc,hs,hw,hf,-,bar,rfl⟩⟩ :=
+      Front.bulk_unit h hj
+    · exact (nomap _ hu _ List.mem_cons_self _ rfl).elim
+    cases lm with
+    | some l => exact (nomap _ hu _ List.mem_cons_self _ rfl).elim
+    | none =>
+      refine bulkUnit geo valid (by simpa using hc) (fun hi => ?_) (List.mem_of_getElem? hd) hs hw hf fun a ha => ?_
+      · cases cm with
+        | none => cases hcm; cases hi
+        | some m => exact checked rfl
+      · obtain ⟨_,rfl,rfl⟩ := Option.map_eq_some_iff.mp (Option.mem_toList.mp ha)
+        obtain ⟨_,_,-,h,-⟩ := bar _ rfl
+        exact ⟨_,h⟩
   all_goals
     simp only [Instr.step,loadStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
       Option.guard_eq_some',Option.some.injEq,Prod.mk.injEq] at h
   case ld | ldNc =>
-    obtain ⟨_,_,_,he,_,_,rfl,_⟩ := h
+    obtain ⟨_,_,_,he,rfl,_⟩ := h
     apply onlyOwn
     intro x hx
     obtain ⟨⟨l,_⟩,hz,rfl⟩ := List.mem_map.mp hx
-    exact ⟨⟨_,((geo.elems valid he).2 l (List.of_mem_zip hz).1).2.2⟩, fun hw => by cases hw⟩
+    exact ⟨⟨_,((geo.elems valid he).2 l (List.fst_mem_of_mem_zipIdx hz)).2.2⟩, fun hw => by cases hw⟩
   case st =>
     obtain ⟨_,_,_,he,_,_,rfl,_⟩ := h
     apply onlyOwn
@@ -103,61 +130,15 @@ theorem single (geo : Frame ℓ d)
     obtain ⟨_,_,_,he,_,_,_,_,rfl,_⟩ := h
     apply onlyOwn
     intro x hx
-    obtain ⟨⟨⟨l,_⟩,_⟩,hz,rfl⟩ := List.mem_map.mp hx
-    exact fixed ((geo.elems valid he).2 l (List.of_mem_zip (List.fst_mem_of_mem_zipIdx hz)).1)
+    obtain ⟨⟨l,_⟩,hz,rfl⟩ := List.mem_map.mp hx
+    exact fixed ((geo.elems valid he).2 l (List.fst_mem_of_mem_zipIdx hz))
   case mbInit | mbInval | arrive | mbTx | test | tmapReplace =>
     obtain ⟨_,_,_,he,_⟩ := h
     cases_type* And Exists
     subst_vars
     exact one (fixed (geo.bytes valid he))
-  case cpBulk dw sw dst src sz mb cm g vm vs =>
-    have nomap := nomap _ _ _ _ _ _ _ _ rfl
-    obtain ⟨_,_,_,_,ms,_,_,_,_,_,_,_,lm,_,_,hvm,ps,hc,_,hs,mask,hm,_,_,us,hu,rfl,_⟩ := h
-    cases lm with
-    | some l =>
-      obtain ⟨v,rfl⟩ := Option.isSome_iff_exists.1 (by simpa using hvm.symm : vm.isSome)
-      cases us with
-      | nil => exact ⟨by simp,by simp⟩
-      | cons u _ =>
-        obtain ⟨_,-,hf⟩ := mapM_mem hu u (by simp)
-        simp only [Option.bind_eq_some_iff,Option.some.injEq] at hf
-        obtain ⟨_,-,_,-,_,-,rfl⟩ := hf
-        exact (nomap _ List.mem_cons_self _ (List.mem_append_left _ (List.mem_singleton_self _)) _ _ rfl).elim
-    | none =>
-      cases vm
-      swap
-      · simp at hvm
-      simp only [Option.bind_none, Option.map_none, Option.orElse_eq_orElse, Option.orElse_eq_or, Option.or_none,
-        Option.toList_none, List.length_nil, List.nil_append] at hc hu
-      simp only [hc, Option.isSome_some, ite_true] at hu
-      have dir : mask.isSome → dw = .cluster ∧ sw = .sp .global := by
-        intro hi
-        cases cm with
-        | none => simp [Option.mapM_none] at hm; subst mask; cases hi
-        | some m => exact checked rfl
-      apply unitOf
-      intro bs hb
-      obtain ⟨⟨⟨w,ad⟩,_,_⟩,hd,ha⟩ := mapM_mem hu bs hb
-      simp only [Option.bind_eq_some_iff,Option.some.injEq] at ha
-      obtain ⟨_,hw,_,hf,_,hg,rfl⟩ := ha
-      apply bulkUnit geo valid hc dir (List.of_mem_zip hd).1 hs hw hf
-      intro a h
-      cases ms with
-      | none =>
-        simp only [Option.mapM_none,Option.pure_def,Option.some.injEq] at hg
-        subst_vars
-        cases h
-      | some m =>
-        cases g <;>
-          simp only [Bool.false_eq_true,ite_false,ite_true,Option.mapM_some,Option.map_eq_map,
-            Option.map_eq_some_iff,Option.bind_eq_some_iff,Option.some.injEq] at hg
-        all_goals
-          cases_type* And Exists
-          subst_vars
-          obtain rfl := List.mem_singleton.mp h
-          exact ⟨_,by assumption⟩
   case tryCancel =>
-    obtain ⟨_,_,_,_,_,_,_,hu,rfl,_⟩ := h
+    obtain ⟨_,_,_,_,_,hu,rfl,_⟩ := h
     apply unitOf
     intro bs hb
     obtain ⟨⟨⟨_,_⟩,_⟩,_,ha⟩ := mapM_mem hu bs hb
@@ -177,7 +158,7 @@ theorem single (geo : Frame ℓ d)
     obtain ⟨_,_,rfl⟩ := List.mem_map.mp hb
     obtain ⟨nd,_,hl⟩ := geo.bytes valid hw
     exact ⟨⟨_,fun _ hx => hl _ (List.mem_of_mem_drop (List.mem_of_mem_take hx))⟩,fun _ => nd.drop.take⟩
-  case redAsync _ _ _ _ _ mb _ _ =>
+  case redAsync _ _ _ _ _ mb =>
     obtain ⟨_,_,ls,he,_,_,_,_,lm,hlm,rfl,_⟩ := h
     apply issue
     intro b hb
@@ -252,6 +233,9 @@ theorem single (geo : Frame ℓ d)
     split at h <;> simp [Option.bind_eq_some_iff] at h <;> cases_type* And Exists <;>
       subst_vars <;> exact silent
   case trap => cases h
+  case brx =>
+    obtain ⟨_,_,rfl,_⟩ := h
+    split <;> [exact silent; exact ⟨by simp [StepOut.fail,Action],by simp [StepOut.fail]⟩]
   all_goals
     cases_type* And Exists
     subst_vars
@@ -260,16 +244,12 @@ theorem single (geo : Frame ℓ d)
 /-- An independent step's own events are proper data accesses, whatever map a bulk copy reads. -/
 theorem single_own (geo : Frame ℓ d)
     (valid : c < ℓ.nctas)
-    {s z : TState Reg} {i : Instr Reg} {choice : Choice i} {r : StepOut Loc}
+    {s z : TState Reg} {i : Instr Reg} {told : Told} {pick : Pick} {r : StepOut Loc}
     (checked : Reader.Checked i) (hi : Exist.independent i)
-    (h : Instr.step (ℓ.env d c t) s i choice = some (r,z)) : ∀ x ∈ r.own.flatten, Action x := by
+    (h : Instr.step (ℓ.env d c t) s told pick i = some (r,z)) : ∀ x ∈ r.own.flatten, Action x := by
   by_cases hb : ∃ dw sw dst src sz mb cm g, i = .cpBulk dw sw dst src sz mb cm g
   · obtain ⟨_,_,_,_,_,_,_,_,rfl⟩ := hb
-    obtain ⟨_,_⟩ := choice
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.guard_eq_some',Option.some.injEq,Prod.mk.injEq] at h
-    obtain ⟨_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,rfl,_⟩ := h
-    simp [Action]
+    exact bulk_own h
   · exact (single geo valid checked hi (fun _ _ _ _ _ _ _ _ e => (hb ⟨_,_,_,_,_,_,_,_,e⟩).elim) h).actions
 
 end Lachesis.Exist.Cluster

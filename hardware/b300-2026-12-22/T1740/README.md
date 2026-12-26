@@ -1,6 +1,6 @@
 # T1740 (B300, two GPUs): a flag stored at one address and polled at another carries its data at `.sys`, over NVLink and on one GPU, with or without `fence.proxy.alias` (HW0 cal.); but one thread's own two `.sys` accesses of a word at two addresses pass each other (HW+), and a `.cta` flag at two addresses is mostly never seen (HW+)
 
-**Question.** Each rank of a multi-GPU job is its own process and maps its peers' memory at another address than they do, so its flags are stored at one address and polled at another. PTX calls two addresses two proxies ([S:7049–7061](../../../reference/ptx-isa-9.4.txt#L7049)), so its words give such a flag no synchronization (S:7106, S:7252–7256), though it "eventually become[s] observable" at system scope "even if these used distinct memory addresses" (S:7075–7094). The rule to test (approved, if the test agrees): two accesses at two addresses count as made through one proxy when both are `.sys`; the data behind the flag still needs `fence.proxy.alias`; `.gpu` stays a race.
+**Question.** Each rank of a multi-GPU job is its own process and maps its peers' memory at another address than they do, so its flags are stored at one address and polled at another. PTX calls two addresses two proxies ([S:7049–7061](../../../reference/ptx-isa-9.4.txt#L7049)), so its words give such a flag no synchronization (S:7106, S:7252–7256), though it "eventually become[s] observable" at system scope "even if these used distinct memory addresses" (S:7075–7094). The rule to test: two accesses at two addresses count as made through one proxy when both are `.sys`; the data behind the flag still needs `fence.proxy.alias`; `.gpu` stays a race.
 
 **Answer.**
 
@@ -100,4 +100,4 @@ GPUs 0 and 5 (B300 SXM6 AC, 148 SMs, NVLink), driver 620.70.10, December 22, 202
 - [outputs/](outputs/): `sum-*.txt`, one line per program and pair of addresses ([table.py](../../tests/alias-flag/table.py)); the raw rows, packed; `cost-*.txt`; `run.log`. Row names: data, flag form, scope, alias fence (0 or 1); `maps=AA/AB` is the writer's data and flag address, then the reader's.
 - [sass-excerpts.txt](sass-excerpts.txt): the memory instructions between data and flag of every program ([audit.py](../../tests/alias-flag/audit.py)). [sha256.txt](sha256.txt).
 - Rerun: [run.sh](../../tests/alias-flag/run.sh). The `one-location` rows were added after the main run; the kernels of the main run are instruction for instruction the same in the final build.
-- Litmus: 17 new files and 5 updated in `litmus/launches/`, on branch `job/TRIALIASHW1-litmus`, from `job/TRIMULTI1`, whose syntax they need.
+- Litmus: 17 new files and 5 updated in `litmus/launches/`, on branch `ours-litmus`, from `ours`, whose syntax they need.

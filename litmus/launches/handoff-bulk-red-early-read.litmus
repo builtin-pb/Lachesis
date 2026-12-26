@@ -1,0 +1,23 @@
+name Only a read wait for the bulk reduction precedes the release and trigger
+records PTX S:20644-20647, S:20834-20844, S:23078-23100, S:7286-7296, S:21600-21609, S:28640-28647, S:7227-7232, S:7116-7119
+status PTX
+note The full wait follows the signal, so the dependent may read the destination while the asynchronous write is pending.
+expect bad [race]
+grid 2
+decl .global .align 16 .u32 x[4];
+local .shared .align 16 .b8 s[16];
+launch 0
+thread 0 0
+  st.shared.v4.u32 [s], {1, 1, 1, 1};
+  fence.proxy.async.shared::cta;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [x], [s], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+  cp.async.bulk.wait_group 0;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r0, [x];
+  griddepcontrol.wait;
+reads 1 0

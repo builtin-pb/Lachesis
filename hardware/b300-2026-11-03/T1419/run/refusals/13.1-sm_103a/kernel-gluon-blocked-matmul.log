@@ -1,2 +1,2 @@
-ptxas <PRIVATE_CHECKOUT>/kernels/gluon-blocked-matmul.ptx, line 1; fatal   : Unsupported .version 9.3; current version is '9.1'
+ptxas <PRIVATE_CHECKOUT>/kernels/in-scope/gluon-blocked-matmul.ptx, line 1; fatal   : Unsupported .version 9.3; current version is '9.1'
 ptxas fatal   : Ptx assembly aborted due to errors

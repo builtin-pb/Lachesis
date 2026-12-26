@@ -23,17 +23,15 @@ was developed against.
   bytes reaches the `k` bytes from its address, in significance order (`Env.bytes`, S:6819–6824), and a vector access
   has one footprint per element (`Env.elems`, S:6857–6860).
 * **The thread state** (`TState`) holds the pc, the registers over the register type `R` (`none`: no value yet), the
-  number of warp meetings made, the cluster barrier's arrivals and waits, the leader the warp elected, whether a
-  meeting's checks failed (`fault`) and the cache policies the thread can use. Reading a register that holds no
-  value faults (D82, `TState.val`).
-* **Warp instances** (D-WARP): a lane's `n`-th warp meeting meets its mates' `n`-th (`Env.meet`), at one line
-  (`MeetOk`) and with the full membermask (`Instr.mask`, `full`), so a collective in a loop meets at a new instance
+  number of warp meetings made, and the cluster barrier's arrivals and waits. A line that reads a register holding no value fails (D82, `TState.val`).
+* **Warp instances** (D-WARP): a lane's `n`-th warp meeting meets the `n`-th of the mates its membermask names
+  (`Instr.mask`, `Env.meet`), at one line (`MeetOk`), so a collective in a loop meets at a new instance
   each time it runs. Each lane offers its line and an operand (`Offer`); an instance (`Offers`) holds each lane's
-  offer, which the meeting's checks (`MeetOk`, `ArgOk`) and answers (`shflSrc`, `voteOf`) read. The participants
-  are fixed by the launch (`Env.lanes`, `Env.ctaSize`, `Env.cluSize`, `Env.peers`), not by the run: every one must
-  arrive, and a lane that has exited meets nothing and arrives nowhere (D-EX, `Step.syncEvs`). A warpgroup's
-  `setmaxnreg` round, joined after the warp's meeting, waits for no thread, but it closes only when every thread of
-  the warpgroup the launch holds has joined (`Env.wg`).
+  offer, which the meeting's checks (`MeetOk`, `ArgOk`) and answers (`voteOf`, `reduxOf`) read. The participants are
+  fixed by the launch (`Env.lanes`, `Env.ctaSize`, `Env.cluSize`, `Env.peers`), not by the run: every one must arrive,
+  and a lane that has exited meets nothing and arrives nowhere (D-EX, `Step.syncEvs`). A warpgroup's `setmaxnreg` round,
+  joined after the warp's meeting, waits for no thread, but it closes only when every thread of the warpgroup the launch
+  holds has joined (`Env.wg`).
 -/
 
 namespace Lachesis
@@ -81,9 +79,8 @@ kernel parameters (S:2921–2924), which only `ld.param` reaches (D-PWIN, at `Fr
 inductive Space | shared | global | param | local | tmem | res
   deriving DecidableEq, Repr, Inhabited
 
-/-- The width in bits of one location in state space `s`: 32 for a Tensor Memory cell ("divided into columns of
-32-bit cells", S:38618–38619), and otherwise 8, a byte (S:6815). A `.res` word holds an object's state, which has no
-slices. -/
+/-- The width in bits of one location in state space `s`: 32 for a Tensor Memory cell ("each cell being 32-bits in
+size", S:38618–38619), and otherwise 8, a byte (S:6815). A `.res` word holds an object's state, which has no slices. -/
 def Space.bits : Space → Nat | .tmem => 32 | _ => 8
 
 /-- The window an instruction's state-space qualifier names (S:3279–3292, S:5652–5661). Generic addressing covers all
@@ -109,7 +106,7 @@ fence of a window (S:27085–27102), or `fence.proxy.alias`, between the address
 tensormap proxy (S:27013, S:27081–27083, S:27104–27106): a release of every prior access
 (`fence.proxy.tensormap::generic.release`, `none`) or of the prior accesses to the map at `a`
 (`tensormap.cp_fenceproxy`'s, `some a`, where PTX names its copy, S:30272–30273: D-CFP), and `.acquire [a], 128`, of the
-map at generic address `a` (`Instr.tmapAcquire`), which `Exec.ProxyFence` pairs. -/
+map at generic address `a` (`Instr.tmapAcquire`), which `Exec.ProxyFence` pairs, both at `.gpu` scope. -/
 inductive Fence
   | thread (o : FOrd) (s : Scope)
   | restricted (c : Restrict)
@@ -132,10 +129,10 @@ A `try_cancel`'s response is written by "the asynchronous copy operations" with 
 on an mbarrier as they do (S:30354–30363). The response travels with the issue, where `Prog.Cancels` reads it.
 
 An MMA's issue carries what PTX's pipelined pairs compare (S:41163–41197): the Tensor Memory address `d` and the shape
-`(M, N)` of its accumulator D (S:38673–38675; "same accumulator address and shape", S:41177–41181). K is not part of
-an accumulator's shape: on the B300, MMAs of K16 and K32 at one address and N kept issue order (T942). A `tcgen05.cp`'s
-issue carries whether its pair asks a common address ("same N and address", S:41183): all but `.4x256b`'s do ("same
-N", S:41185; `Exec.Pipe`). -/
+`(M, N)` of its accumulator D (S:38673–38675; "same N and accumulator address and shape", S:41177–41181). K is not part
+of an accumulator's shape: on the B300, MMAs of K16 and K32 at one address and N kept issue order (T942). A
+`tcgen05.cp`'s issue carries whether its pair asks a common address ("same N and address", S:41183): all but `.4x256b`'s
+do ("same N", S:41185; `Exec.Pipe`). -/
 inductive AsyncOp | bulkMb | bulkGroup | tryCancel (r : Nat) | cpAsync | cpArrive
   | mma (d : Nat) (shape : Nat × Nat)
   | tcCp (addr : Bool)
@@ -158,22 +155,22 @@ def AsyncOp.asyncProxy (c : AsyncOp) : Bool := c.bulk || c.tcgen05
 
 /-- The operand an asynchronous read names. `tmem` and `acc` are the Tensor Memory operands PTX's pipelined pairs name
 (S:41167–41194): `tmem` an MMA's A or metadata (a block-scaled MMA's scale factors) or a `tcgen05.ld`'s source, and `acc` an MMA's C. `src` is a source
-outside Tensor Memory (S:41411–41413); an MMA's shared memory reads belong to no pair. An MMA's write is its D. `map a ok`
-is a tile copy's map in memory, at generic address `a`, read in the tensormap proxy (S:22297–22300; `Instr.cpBulk`);
-`ok` where the launch reads the bits read as a map through which the copy has bytes (`Env.mapOf`, `Env.copies`), the
-read being undefined otherwise (`Op.defined`). -/
-inductive AsyncOperand | src | tmem | acc | map (a : Nat) (ok : Bool)
+outside Tensor Memory (S:41411–41413); an MMA's shared memory reads belong to no pair. An MMA's write is its D. `map a`
+is a tile copy's map in memory, at generic address `a`, read in the tensormap proxy (S:22297–22300; `Instr.cpBulk`). -/
+inductive AsyncOperand | src | tmem | acc | map (a : Nat)
   deriving DecidableEq, Repr, Inhabited
 
 /-- A completion wait (S:21031–21035, S:23078–23099, S:42137–42141): `cp.async.wait_group n` (`group false n`),
 `cp.async.bulk.wait_group n` (`group true n`), `cp.async.bulk.wait_group.read n`, `tcgen05.wait::ld` or
-`tcgen05.wait::st`; or the start of a launch that begins once its prerequisites complete (S:7284–7300;
-`Front.startAfter`, `Exec.AfterGrid`), which no line of a kernel is. -/
+`tcgen05.wait::st`; the start of a launch with prerequisites (S:7284–7300, S:28635–28643; `Front.startAfter`,
+`Exec.Starts`, `Exec.LetsStart`), which no line of a kernel is; or `griddepcontrol.wait` (`grid`), which "causes the executing thread to
+wait until all prerequisite grids in flight have completed" (S:28645–28647; `Exec.WaitsFor`). -/
 inductive AsyncWait
   | group (bulk : Bool) (n : Nat)
   | groupRead (n : Nat)
   | tc (store : Bool)
   | start
+  | grid
   deriving DecidableEq, Repr
 
 /-- The data-movement shapes of `tcgen05.ld` and `tcgen05.st` (S:39356–39375, S:39383–39484): `.32x32b`, 32 lanes of
@@ -259,9 +256,8 @@ inductive VoteMode | all | any | uni | ballot
   deriving DecidableEq, Repr, Hashable
 
 /-- What a lane offers at a warp instance: the line it executes (`site`; `MeetOk` asks one line per instance) and an
-operand (`arg`). The operand is a `shfl`'s value, a `vote`'s predicate, a `redux`'s source, or an `ldmatrix`'s or
-`stmatrix`'s row address; for `elect.sync` it is the leader the lane chose, and the instance takes the one its lowest
-present lane offers. -/
+operand (`arg`). The operand is what the checks and answers read, such as a `shfl`'s value, a `vote`'s predicate, a
+barrier's id or an `ldmatrix`'s row address. -/
 structure Offer where
   site : Nat := 0
   arg : Nat := 0
@@ -331,8 +327,8 @@ coordinates `cs` and the im2col offsets `os` (S:4572–4760, S:22406–22440). -
 inductive Span (R : Type) | bytes (k : Src R) | tile (bs : List (List (Src R))) | im2col (cs os : List (Src R))
   deriving DecidableEq, Repr
 
-/-- The 64-bit cache eviction policies (S:19365–19367) a hinted access takes besides those its thread created (D-POL,
-at `Instr.policy`): `0` and CUTLASS's named policies `EVICT_NORMAL`, `EVICT_FIRST` and `EVICT_LAST`, with each of which
+/-- The 64-bit cache eviction policies (S:19365–19367) that are policies in every launch (`Env.policy`; D-POL, at
+`Instr.policy`): `0` and CUTLASS's named policies `EVICT_NORMAL`, `EVICT_FIRST` and `EVICT_LAST`, with each of which
 the B300 copied every word exactly in T971. -/
 def cachePolicies : List Nat := [0, 0x1000000000000000, 0x12F0000000000000, 0x14F0000000000000]
 
@@ -347,6 +343,13 @@ inductive BarForm (R : Type)
   | red (o : AluOp) (d : R) (c : Src R) (neg : Bool)
   deriving DecidableEq, Repr
 
+/-- What a `multimem` instruction does at each memory (S:18856–18876): `multimem.st` stores `x`, `multimem.red` updates by
+operation `o` with `x`, as `red` does, and `multimem.ld_reduce` loads, `d` taking the reduction `o` of what the memories
+gave. One register holds all the instruction's elements, the first lowest. -/
+inductive MultiOp (R : Type) | st (sem : Strength Wr) (x : Src R) | red (sem : Strength (Rd × Wr)) (o : AluOp) (x : Src R)
+  | ldReduce (sem : Strength Rd) (o : Reduction) (d : R)
+  deriving DecidableEq, Repr
+
 /-- The instructions, decoded and typed once by the front end. The launch maps an address operand's value to a
 location (`Env.locate`). -/
 inductive Instr (R : Type)
@@ -356,19 +359,19 @@ inductive Instr (R : Type)
   in an unspecified order (S:6857–6860); a scalar access is the one-element case. -/
   | ld (sem : Strength Rd) (sp : Win) (k : Nat) (ds : List R) (a : Src R)
   /-- `ld.global.nc{.vN}.T d, [a]`: a load from the global window through the non-coherent cache (S:18078–18223), with
-  elements as `ld`'s. Each element is an `Op.nc` read, to which the memory consistency model does not apply
-  (S:6801–6803), so causality does not order it (`Exec.IsNc`). A program that writes what such a load reads is faulty
-  (`Exec.NcWritten`). -/
+  elements as `ld`'s. Each element is an `Op.nc` read, in the texture proxy, which only a launch's start and end
+  cross (D-NC, `Exec.proxy`). -/
   | ldNc (k : Nat) (ds : List R) (a : Src R)
   /-- `st{.sem}{.scope}{.space}{.vN}.T [a], v`: one store of `k` bytes per source (S:6857–6860), a wider source cut to
   the size of `.T` (S:8063–8064). -/
   | st (sem : Strength Wr) (sp : Win) (k : Nat) (a : Src R) (vs : List (Src R))
-  /-- A register computation `o` of sources `srcs` into `d`. A variable's address is an immediate (S:17023–17030). -/
+  /-- A register computation `o` of sources `srcs` into `d`. A variable's address is an immediate, or `Src.shared` for a
+  `.shared` one (S:17023–17030). -/
   | alu (o : AluOp) (d : R) (srcs : List (Src R))
   /-- An approximate `.f32` floating-point computation `g` (`rcp.approx`, `sqrt.approx`, `rsqrt.approx`, `ex2`, `lg2`,
   `tanh`, `div.approx`, `div.full`; `Front/Compute.lean`), with `.ftz` when `ftz`. `d` takes a result within PTX's
   stated error (`Model/Approx.lean`, `Float.Holds`) on the `g.arity` sources `srcs`, read with `.ftz`. The result is
-  part of the step's choice, together with a proof that PTX admits it (`Choice`, `Model/Step.lean`). So `Instr.step`
+  part of what the step picks, together with a proof that PTX admits it (`Pick`, `Model/Step.lean`). So `Instr.step`
   stays one computable function, and two runs on equal sources may differ (T909). Other approximations are
   `AluOp.any` (D-FL). -/
   | approx (g : Float.Fn) (ftz : Bool) (d : R) (srcs : List (Src R))
@@ -383,7 +386,7 @@ inductive Instr (R : Type)
   | bra (target : Nat)
   /-- `brx.idx idx, tlist`: a branch to `targets[idx]` (S:26371–26406), where `idx` is a 32-bit unsigned register
   indexing a zero-based `.branchtargets` table (S:26391–26393, S:48777–48784). An `idx` of at least `targets.length`
-  has no step: undefined (S:26392–26393, S:26403–26405). A guard makes it conditional (S:26379, S:26400). -/
+  fails: undefined (S:26392–26393, S:26403–26405). A guard makes it conditional (S:26379, S:26400). -/
   | brx (idx : R) (targets : List Nat)
   /-- A fence, whose event carries the same `Fence`. -/
   | fence (f : Fence)
@@ -397,6 +400,17 @@ inductive Instr (R : Type)
   the individual scalar elements" (S:27886–27888), so a packed type has two and a scalar one. Element `i`'s operands
   are the sources' bits from bit `8k·i`. -/
   | red (sem : Strength (Rd × Wr)) (sp : Win) (k m : Nat) (o : AtomOp) (a : Src R) (srcs : List (Src R))
+  /-- `multimem.st`, `multimem.red` and `multimem.ld_reduce` (`op`) at address `a`, of `m` elements of `k` bytes
+  (S:18799–18979). `a` "points to multiple distinct memory locations across devices" (S:6848–6849), and the operation is
+  performed at "all the memory locations" (S:18868–18876): each element is one ordinary access in each memory
+  (`Env.multi`), with the instruction's strength and scope. None is ordered with another, as PTX orders the elements of a
+  vector or a packed type "in an unspecified order" (S:6857–6868) and says nothing of the memories. So the memories keep
+  their own coherence orders and nothing is one event at several places: on the B300 two GPUs' `multimem.st.relaxed.sys`
+  to one line left different values in the two memories (T1856), a `multimem.st.release.sys` seen at one GPU was then
+  read old at another (T1852), and `multimem.ld_reduce` summed the later of two relaxed writes without the earlier
+  (T1853). The address is another than each memory's own, as an alias is (S:7049–7053; `HostProgram.mapped`). Where `a`
+  is no multimem address there is no step (undefined, S:18878). -/
+  | multimem (k m : Nat) (a : Src R) (op : MultiOp R)
   /-- `red.async.sem.scope{.ss}{.completion_mechanism}.op.type [a], b{, [mb]}` (S:28044–28212): the thread issues
   (`AsyncOp.elem`) "an asynchronous reduction operation" (S:28100–28102), performed in the generic proxy (S:28104), on
   the `k`-byte location at `a` with `b`. The reduction is its unit's read-modify-write at `sem`, in no thread's program
@@ -506,17 +520,13 @@ inductive Instr (R : Type)
   launch does not hold it, faults after its meeting, where PTX leaves its result undefined. PTX: S:17343–17344
   ("results are undefined if a thread sources a register from an inactive thread or a thread that is not in
   membermask"). Basis: simplicity: the step needs no value for it. On hardware such shuffles complete with values that
-  differ between machines (T433), which is consistent with an undefined result. The case needs a full mask in a warp
-  the launch holds in part: a mask not full has no step (D-WARP), and an exited source lane never arrives (D-EX). -/
+  differ between machines (T433), which is consistent with an undefined result. The source lane is one the mask does not
+  name, or one the launch does not hold; an exited one never arrives (D-EX). -/
   | shfl (md : ShflMode) (d p : R) (a b c m : Src R)
   /-- `vote.sync.mode.pred d, {!}a, m` and `vote.sync.ballot.b32 d, {!}a, m` (`neg`: `!a`; S:28372–28419). -/
   | vote (md : VoteMode) (d : R) (a : Src R) (neg : Bool) (m : Src R)
-  /-- `elect.sync d|p, m` (S:28672–28692); `d` is a fresh register for the sink `_`. Which lane leads is a choice: PTX
-  names no rule, and the machines' rule, the lowest lane not exited (T071, T218), is not assumed. The leader is any
-  participant, one for the whole instance: the one its lowest present lane offers. "The same leader thread is elected
-  for the same membermask every time" (S:28688–28689), so a thread keeps the leader its warp elected
-  (`TState.elected`). The mask is always the full one (`Instr.mask`), and every lane is present at every instance, so
-  every lane keeps the same leader. -/
+  /-- `elect.sync d|p, m` (S:28672–28692); `d` is a fresh register for the sink `_`. The leader under a
+  membermask is the launch's choice (`Env.elected`), the same every time. -/
   | elect (d p : R) (m : Src R)
   /-- `redux.sync.op.type d, a, m` and `redux.sync.op{.abs}{.NaN}.f32 d, a, m` (S:28559–28584): `d` is operation `o`
   over the 32-bit `a` of every thread of the mask (`reduxOf`), and the lane waits as `shfl.sync` does. `o` is
@@ -555,8 +565,8 @@ inductive Instr (R : Type)
   read by no event: `.param` space, which nothing writes (`Space.param`), so its reads through the tensormap proxy
   (S:22297–22300) race with nothing and need no order. Any other map lies in `.global` memory (S:5520–5522), and each
   destination's unit reads its 128 bytes in the tensormap proxy (`AsyncOperand.map`), all one value: they could
-  differ only where a write races with one of them, a fault whatever they read. The launch reads the bytes as a map (`Env.mapOf`); where it reads none
-  through which the copy has bytes, the read is undefined and the unit does nothing else.
+  differ only where a write races with one of them, a fault whatever they read. The launch reads the bytes as a map
+  (`Env.mapOf`); where it reads none through which the copy has bytes, the line fails, each unit having read the map.
 
   Departure from PTX (looser): D-TMI. A map in memory before the launch needs no acquire: an initial value
   precedes every access. PTX says "the tensormap-proxy … is not acquired from generic-proxy at CUDA Kernel start and
@@ -609,8 +619,8 @@ inductive Instr (R : Type)
   /-- `cp.reduce.async.bulk.global.shared::cta.bulk_group.op.type [dst], [src], k` (S:21425–21460): `cpBulk`'s copy
   from the executing CTA's shared memory to `.global` in the bulk async-group, except that each `n`-byte element of the
   destination is reduced with the source's element by `o` (S:21477–21478). The update is "element-wise atomic at the
-  specified scope" (S:21600–21604), `.relaxed.sys` where none is given, which the front end decodes as `.gpu`; the
-  source is read weakly (S:21603). `k` is a multiple of 16 (S:21485–21486). A floating-point `add` is `AluOp.flt`'s exact sum. The front end decodes this form
+  specified scope", `.relaxed.sys` where none is given (S:21600–21604), the one the front end reads; the source is read
+  weakly (S:21603). `k` is a multiple of 16 (S:21485–21486). A floating-point `add` is `AluOp.flt`'s exact sum. The front end decodes this form
   only (`Front.cpReduce`). -/
   | cpReduce (dst src k : Src R) (o : AtomOp) (n : Nat)
   /-- `cp.async.{ca,cg}.shared{::cta}.global [dst], [src], k` (S:20856–20879): a copy of `k` bytes (4, 8 or 16) from
@@ -630,6 +640,9 @@ inductive Instr (R : Type)
   /-- `cp.async.commit_group` (`bulk` false, S:20981–20986) and `cp.async.bulk.commit_group` (S:23033–23043) close the
   thread's open async-group of that kind: the operations issued since the last commit form one group. -/
   | groupCommit (bulk : Bool)
+  /-- `griddepcontrol.launch_dependents` (S:28635–28643): the CTA lets the launches start that may start before its own
+  ends (`Exec.LetsGo`). -/
+  | launchDependents
   /-- A completion wait (`AsyncWait`): `cp.async.wait_group n` or `cp.async.bulk.wait_group{.read} n` (S:21031–21035,
   S:23078–23099). -/
   | asyncWait (d : AsyncWait)
@@ -648,16 +661,16 @@ inductive Instr (R : Type)
   earlier instruction of the thread (S:7237–7240), it completes a phase an outstanding `expect_tx` holds open; and until
   the transaction lands it holds open a phase PTX's counts complete, so a one-shot query after the thread's own earlier
   arrive may answer false (`cp_arrive_inc_signal_first`, which D58 judges bad under either counting). The limit
-  2^20 − 1 binds the tx-count (S:28813–28846), so a phase already expecting 2^20 − 1 transactions has no step
-  (stricter). PTX's own limit binds the increment too (S:29761–29764): it is undefined where the pending count it reads
-  is 2^20 − 1 (`Upd.mbInc`). Open (looser): PTX's pending count also holds the increments of earlier such instructions
-  whose arrive-on has not landed, and the model's does not, so with one outstanding, PTX's count can pass its limit
-  where the model's does not. No kernel studied comes near it: CUTLASS's example 92, which uses this form, initializes
-  every mbarrier with a count of at most 352. `mbarrier.pending_count`, which the front end does not decode, would read
-  another number. PTX: S:29758–29766. Basis: compiled code. ptxas lowers the form to `SYNCS.ARRIVE.TRANS64.RED.A0T1`
-  then `ARRIVES.LDGSTSBAR.64.TRANSCNT`, whose names count a transaction (T986), and `.noinc` to
-  `ARRIVES.LDGSTSBAR.64.ARVCNT` (T1462). T986's runs measured when the update lands before a relayed arrive, not which
-  count it raises or either count's limit. -/
+  2^20 − 1 binds the tx-count (S:28813–28846), so at a phase already expecting 2^20 − 1 transactions the increment is
+  undefined (stricter). PTX's own limit binds the increment too (S:29761–29764): it is undefined where the pending count
+  it reads is 2^20 − 1 (`Upd.mbInc`). Open (looser): PTX's pending count also holds the increments of earlier such
+  instructions whose arrive-on has not landed, and the model's does not, so with one outstanding, PTX's count can pass
+  its limit where the model's does not. No kernel studied comes near it: CUTLASS's example 92, which uses this form,
+  initializes every mbarrier with a count of at most 352. `mbarrier.pending_count`, which the front end does not decode,
+  would read another number. PTX: S:29758–29766. Basis: compiled code. ptxas lowers the form to
+  `SYNCS.ARRIVE.TRANS64.RED.A0T1` then `ARRIVES.LDGSTSBAR.64.TRANSCNT`, whose names count a transaction (T986), and
+  `.noinc` to `ARRIVES.LDGSTSBAR.64.ARVCNT` (T1462). T986's runs measured when the update lands before a relayed arrive,
+  not which count it raises or either count's limit. -/
   | cpArrive (inc : Bool) (mb : Src R)
   /-- `tcgen05.mma.cta_group::k.kind{.block_scale} [d + o], a, b, i{, ms}{, [sa + oa], [sb + ob]}, en`
   (S:43948–43969): the thread issues the MMA
@@ -737,16 +750,18 @@ inductive Instr (R : Type)
   the writes of its own elements, rather than the supplier lane's 16-byte row write (T881), and `NoThinAir` does not
   follow a value across lanes through `Offer.arg` (D-NTA). -/
   | stmatrix (k : Nat) (trans : Bool) (a : Src R) (xs : List (Src R))
-  /-- `prefetch.tensormap [a]` (S:19050–19136): brings a map's line into the cache for a later tensor copy
-  (S:19088–19090). It orders nothing (T976).
+  /-- `prefetch.tensormap [a]` (S:19050–19136): brings the line at `a` in `.param` into the cache for a later tensor copy
+  (S:19088–19090), whether or not the launch places a map there. It orders nothing (T976). No event stands for its read
+  of the map, so an edit after it races with nothing: unrefuted on the B300, where the next copy read every edit so made,
+  released and acquired, though nothing shows a prefetch still under way (T1830).
 
-  Departure from PTX (choice, both): D-PF. Stricter: the instruction has no step where `a` names neither a map the
-  launch places (`Env.tmap`) nor a map's 128 bytes in `.global`, where PTX names no fault. Looser: an address naming a map's
-  128 bytes in `.global` has a step, where PTX names a line in `.const` or `.param`. PTX: S:19088–19090. Basis:
+  Departure from PTX (choice, both): D-PF. Stricter: the instruction has no step where the 128 bytes at `a` lie neither
+  in the launch's parameters (`Env.param`) nor, 128-byte aligned, in `.global`, where PTX names no fault. Looser: it has
+  a step where they so lie in `.global`, where PTX names a line in `.const` or `.param`. PTX: S:19088–19090. Basis:
   hardware. On the B300, `prefetch.tensormap` of an unmapped address faulted, where a plain prefetch never does (T973).
-  The production kernels studied prefetch only their maps: FlashAttention 4's causal kernel and CUTLASS's example 70
-  take a map parameter's address with `cvta.param`, then prefetch it; FlashAttention 4's variable-length kernels
-  prefetch the maps they edit in `.global`. -/
+  The production kernels studied prefetch only a parameter, by its `cvta.param` address, or the maps they edit in
+  `.global` (FlashAttention 4's variable-length kernels); CUTLASS's GEMM without a C prefetches the zeros its host leaves
+  in C's place. -/
   | prefetchMap (a : Src R)
   /-- `tensormap.replace.tile.f.ss.b1024.type [a], {ord,} v` (S:23116–23379): writes field `f` of the map at `a` in
   window `w`, `.global` or `.shared::cta` (S:23375–23377), with `v`. It "is treated as a weak memory operation, on the
@@ -780,8 +795,8 @@ inductive Instr (R : Type)
   (S:27068–27073: otherwise undefined). -/
   | tmapAcquire (a : Src R)
   /-- `createpolicy.fractional.level::primary_priority{.level::secondary_priority}.b64 d{, fraction}`
-  (S:19336–19460): `d` takes a cache eviction policy, "an opaque 64-bit register" (S:19365–19367): any 64-bit value,
-  which the thread then holds as a policy it created (`TState.policies`, D-POL at `policy`). The 32-bit
+  (S:19336–19460): `d` takes a cache eviction policy, "an opaque 64-bit register" (S:19365–19367): any of the
+  launch's policies (`Env.policy`, D-POL at `policy`). The 32-bit
   floating-point `fraction` must lie in (0.0, 1.0] (S:19425–19426); otherwise the instruction has no step
   (undefined). The priorities and the fraction weigh only the cache's evictions, "a performance hint only"
   (S:17929–17930), so nothing else of them is kept. -/
@@ -789,11 +804,12 @@ inductive Instr (R : Type)
   /-- The policy an access with `.level::cache_hint` names in its 64-bit `cache_policy` operand `p` (S:17922–17930,
   S:18158–18166, S:18412–18420, S:20925–20930, S:21299–21307, S:21591–21596, S:22481–22486, S:22742–22747,
   S:27522–27531, S:27925–27934): a line the front end puts before the access, under the access's guard
-  (`Front.readStmt`). It has no step unless `p` holds one of `cachePolicies` or a policy the thread created
-  (`TState.policies`); the access then runs as it does without the hint.
+  (`Front.readStmt`). It has no step unless `p` holds a policy of the launch
+  (`Env.policy`); the access then runs as it does without the hint.
 
-  Departure from PTX (premise, stricter): D-POL. An access whose `cache_policy` is neither one of `cachePolicies` nor
-  a value the thread's `createpolicy` gave has no step (undefined), a policy another thread created included, where
+  Departure from PTX (premise, stricter): D-POL. An access whose `cache_policy` is no policy of the launch has no step
+  (undefined). A claim holds at every launch, so at the one whose only policies are `cachePolicies` and at each that has
+  more: the hints of a safe program name one of `cachePolicies` or what a `createpolicy` gave, where
   PTX makes every policy "a hint to the cache subsystem" that "does not change the memory consistency behavior of the
   program" (S:17929–17930). PTX: S:17922–17930, S:19365–19367. Basis: T971 (`hardware/index/accesses.md`). An
   all-ones policy made `ld` and `st` with `.L2::cache_hint` and a hinted `cp.async.bulk` trap ("an illegal instruction
@@ -824,7 +840,7 @@ inductive Instr (R : Type)
   | setmaxnreg
   | exit
   /-- `trap`: aborts the kernel with an interrupt to the host (S:46393–46420), an error. It has no step, so a run that
-  reaches it is undefined (`Prog.Undefined`), as a fault is. -/
+  reaches it is not safe (`Exec.Failed`), as with a fault. -/
   | trap
   deriving Repr
 
@@ -836,7 +852,7 @@ def Env.b300 : Nat := 103
 
 /-- **A CTA pair** (S:40984–40990: the two CTAs whose `%cluster_ctarank` differ in the last bit), for what has no
 address in a shared window; `mapa` names a peer's shared bytes (`Env.rank`).
-* `peer` gives the same place in the peer CTA, a Tensor Memory cell at the same lane and column or the allocator, and
+* `peer` gives a Tensor Memory cell's place in the peer CTA, at the same lane and column, and
   `none` where the cluster has no peer: a single CTA, or the last rank of an odd size.
 * `hand` is the pair's one byte in the even CTA's shared memory, through which a paired allocation hands its base to
   the odd CTA (`Instr.step`'s `.alloc`). ptxas hands it over through a hidden mbarrier there (T294). -/
@@ -860,6 +876,9 @@ structure Env (R L : Type) where
   (`locate sp al n`). It is `none` where PTX does not (S:5611–5614) or where the address names nothing. A
   `.shared::cluster` address names a byte of the CTA whose shared memory it addresses. -/
   locate : Win → Nat → Nat → Option L
+  /-- What `locate` is in `.global`, for each memory that multimem addresses point to (S:6846–6852). `locate` names no
+  byte there, any other access being undefined. By default there is none. -/
+  multi : List (Nat → Nat → Option L) := []
   /-- The address `mapa` gives for an address and a rank; `none` outside the cluster. -/
   mapa : Nat → Nat → Option Nat := fun _ _ => none
   /-- The threads a CTA barrier counts when no thread count is given: all its CTA's (S:26693–26694), in whole warps,
@@ -872,21 +891,26 @@ structure Env (R L : Type) where
   /-- The word of each round of the cluster barrier, from 0. Each thread arrives once per completion, and its arrivals
   and waits alternate (S:26909–26919; D-CW), so its own count of them names the round (`TState.clu`). -/
   round : Nat → L
-  /-- The word of the warp's instance of a lane's `n`-th meeting (`TState.meets`, `MeetOk`). The front end's premise:
+  /-- The word of the warp's instance, under membermask `m`, of a lane's `n`-th meeting (`TState.meets`, `MeetOk`). The front end's premise:
   one per warp. -/
-  meet : Nat → L
+  meet : (m n : Nat) → L
   /-- The launch's device architecture, which fixes an MMA's arithmetic (D15, `Mma.arith`, `mmaSyncOuts`): by default
   the B300's (`Env.b300`; `Front.LitmusFile.arch`). -/
   arch : Nat := Env.b300
   /-- The tensor map at each generic address (S:22297–22298), as the host made it (S:5520–5526); `none` where the
   launch places none. -/
   tmap : Nat → Option Tmap := fun _ => none
+  /-- Whether a generic address is that of a byte of the launch's parameters (S:5658–5661). A prefetch may name it
+  (`Instr.prefetchMap`); no access does (D-PWIN). -/
+  param : Nat → Bool := fun _ => false
   /-- The map the launch reads in a map's 1024 bits in memory (`Instr.cpBulk`), `none` where it reads none: PTX makes
   the object opaque, created "using CUDA APIs" (S:5520–5526), so its layout is the launch's, as a kernel's claim
   quantifies over launches. -/
   mapOf : Nat → Option Tmap := fun _ => none
-  /-- The location of the CTA's Tensor Memory allocator, one per CTA ("512 columns … per CTA", S:38618–38619;
-  S:41509–41512: the CTA allocates). Open: on the B300, CTAs co-resident on one SM, which `relinquish_alloc_permit`
+  /-- The word of the Tensor Memory allocators that the thread's allocations take from (`Val.tmem`): its CTA's own ("512
+  columns … per CTA", S:38618–38619; S:41509–41512: the CTA allocates), or its pair's two, where "one warp from each of
+  the peer CTAs must collectively perform the allocation" (S:41551–41553). The front end's premise, as for `meet`: one
+  word for the CTA or the pair. Open: on the B300, CTAs co-resident on one SM, which `relinquish_alloc_permit`
   lets start (T140, T254), share its 512 columns (T1412: a 512-column grant waited for a co-resident CTA's free). Here
   each CTA has its own allocator, so a program whose CTAs wait on each other's grants may hang where the model finds
   it clean. `none` in a hand-built launch without one, where the allocator's instructions have no step. -/
@@ -898,10 +922,18 @@ structure Env (R L : Type) where
   /-- The threads of the warpgroup that the launch holds, one bit for each, by its index modulo `wgThreads`
   (`Prog.Launch`). -/
   wgLanes : Nat := 0
+  /-- Which lane `elect.sync` elects under a membermask: its place among those the mask names (`Env.elected`). PTX names no rule,
+  but the "Election of a leader thread happens deterministically", the same every time (S:28688–28689), so it is a choice
+  of the launch, as an address is. The machines' rule, the lowest lane not exited (T071, T218), is not assumed. The front
+  end's premise, as for `meet`: one choice for the warp. -/
+  leader : Nat → Nat
+  /-- The numbers that are cache policies, "opaque" to PTX (S:19365–19367): the values `createpolicy` may give and a
+  hinted access may name (`Instr.policy`). -/
+  policy : Nat → Bool
   /-- The CTA's pair, where the kernel's `tcgen05` instructions are `.cta_group::2`. It is `none` where they are
-  `.cta_group::1`, and then no paired form has a step ("all tcgen05 instructions within a kernel must specify the same
-  value of .cta_group", S:41557). The front end's premise: `peer` is the same place in the CTA whose
-  `%cluster_ctarank` differs in the last bit (S:40984–40990), and `hand` is one word for both CTAs of the pair. -/
+  `.cta_group::1`, and then no paired form has a step ("All tcgen05 instructions within a kernel must specify the same
+  value for the .cta_group qualifier", S:41557–41558). The front end's premise: `peer` is the same cell in the CTA
+  whose `%cluster_ctarank` differs in the last bit (S:40984–40990), and `hand` is one word for both CTAs of the pair. -/
   pair : Option (Pair L) := none
 
 /-- The lanes of the thread's warp that the launch holds, one bit per lane (S:1656–1658): the warp's 32 bits of
@@ -911,14 +943,20 @@ def Env.lanes {R L : Type} (env : Env R L) : Nat := bits env.wgLanes (32 * (env.
 /-- The thread's lane. -/
 def Env.lane {R L : Type} (env : Env R L) : Fin 32 := ⟨env.tid % 32, Nat.mod_lt _ (by decide)⟩
 
-/-- The number of participants in an instance at the thread's warp: the lanes the launch holds, all within the full
-mask (S:17324–17330, S:26852–26854, S:28680–28692; `Instr.mask`). -/
-def Env.peers {R L : Type} (env : Env R L) : Nat :=
-  ((List.finRange 32).filter fun k => env.lanes.testBit k.val).length
+/-- The lanes that membermask `m` names in the thread's warp, those the launch holds, from the lowest (S:17324–17330,
+S:26852–26854, S:28680–28692; `Instr.mask`): an instance's participants. -/
+def Env.mates {R L : Type} (env : Env R L) (m : Nat) : List (Fin 32) :=
+  (List.finRange 32).filter fun k => env.lanes.testBit k.val && m.testBit k.val
+
+/-- The number of participants in an instance under membermask `m`. -/
+def Env.peers {R L : Type} (env : Env R L) (m : Nat) : Nat := (env.mates m).length
+
+/-- The lane that membermask `m` elects, one "from among a set of threads specified by membermask" (S:28680–28681): the
+launch's choice (`Env.leader`), counted from the lowest and round again past the last. -/
+def Env.elected {R L : Type} (env : Env R L) (m : Nat) : Option (Fin 32) := (env.mates m)[env.leader m % env.peers m]?
 
 /-- The thread's state: its pc; its registers over the register type `R` (`none`: no value); the warp meetings it has
-made; its cluster barrier arrivals and waits; the leader its warp elected (S:28688–28689); whether a meeting's checks
-failed, and its available cache policies. -/
+made; and its cluster barrier arrivals and waits. -/
 structure TState (R : Type) where
   pc : Nat := 0
   regs : R → Option Nat := fun _ => none
@@ -927,13 +965,6 @@ structure TState (R : Type) where
   /-- The thread's cluster barrier arrivals and waits, alternating from an arrival (D-CW), whose count names its round
   (`Env.round`). -/
   clu : Nat := 0
-  /-- The leader the warp elected, the same at every later `elect.sync` (S:28688–28689). -/
-  elected : Option Nat := none
-  /-- A meeting's checks failed (`meetStep`): the behavior is undefined from here, and no step follows. -/
-  fault : Bool := false
-  /-- Policies its hinted accesses may name. The thread starts with `cachePolicies` and adds each value its
-  `createpolicy` steps give (D-POL, `Instr.policy`). -/
-  policies : List Nat := cachePolicies
 
 /-- The thread starts at its entry with the launch's initial register values (S:46520–46522). -/
 def Env.start {R L : Type} (env : Env R L) : TState R := { pc := env.entry, regs := env.initial }
@@ -942,7 +973,7 @@ variable {R L : Type} [DecidableEq R]
 
 /-- An operand's value, `none` where its register has no value. Every operand a line reads is read here: a guard's
 predicate (`Guard.eval`), the instruction's operands when the guard holds (`Instr.step`, each arm reading every operand
-it names on every choice), and a loop body's operands (`runBody`).
+it names whatever it is told and picks), and a loop body's operands (`runBody`).
 
 Departure from PTX (stricter): D82. Reading a register that has no value faults. PTX: S:2979–2998 and S:4179–4180
 (ordinary registers lack initial values), S:46520–46522 (predefined special registers). Basis: a design choice, for
@@ -983,9 +1014,9 @@ def Env.everyCta (env : Env R L) : Nat :=
 
 /-- With `.cta_group::2` (`g`), the member of rank `r`'s pair whose parity is `q`'s; without it, `r` itself. For a
 destination of rank `r` and an mbarrier of rank `q`, this is the rank a copy's mbarrier must have, or the rank its
-signal reaches ("the mbarrier … can be in the shared memory of either the destination CTA or its peer",
-S:22387–22393; "the signal is sent to … the CTA whose %cluster_ctarank parity is the same as the mbarrier's",
-S:22465–22473). -/
+signal reaches (the mbarrier "can be in shared memory of either the same CTA as the shared memory destination dstMem or
+in its peer-CTA", S:22391–22392; the signal goes "either to the destination CTA or its peer-CTA based on the
+%cluster_ctarank parity of the shared memory where the mbarrier object mbar resides", S:22472–22474). -/
 def route (g : Bool) (r q : Nat) : Nat := if g then r - r % 2 + q % 2 else r
 
 /-- **Where work lands**, one destination per unit (`StepOut`): the window in which an operand's address is read, and
@@ -993,7 +1024,9 @@ the address it gives there. Without a CTA mask, this is the instruction's window
 `m`, it is each CTA whose `%cluster_ctarank` is a set bit of `m` (S:21291–21294), at the address's CTA-relative
 offset, in that CTA's shared memory (`mapa`: S:21295–21297, S:30362–30365); the address must lie in `w`
 (S:30350–30352: otherwise undefined). PTX does not say what a bit for a rank outside the cluster does: here it has no
-address (`mapa` gives `none`), so the instruction has no step, as for an address outside `w`. -/
+address (`mapa` gives `none`), so the instruction has no step, as for an address outside `w`. Nor does it say what a
+mask that names no CTA does, though it asks for an address in `w` and a range within its bounds whatever the mask
+(S:21219–21224, S:45158–45160): such an instruction has no step either (`Instr.step`). -/
 def Env.dests (env : Env R L) (w : Win) : Option Nat → List (Win × (Nat → Option Nat))
   | none => [(w, some)]
   | some m => ((List.range (m.log2 + 1)).filter m.testBit).map fun r =>
@@ -1011,23 +1044,26 @@ and no other way (T1683: unpadded rows, a swizzle relative to the destination an
 `.im2col` load moves the rows of its column (`Tmap.column`), a channel's bytes zero where its pixel lies outside the
 image or the batch or past `C` (S:4752–4756); the filter's base lies within the bounding box (S:4659) and each offset
 within its rank's range (S:4665–4677). An `.im2col_no_offs` store writes where such a load would read, with no offsets,
-and drops what lies outside. On the B300 every byte of 22 load columns and 9 store columns landed so, and nine other
-walks were refuted (T1683). A map has one mode (S:23141–23142), tiled or im2col (S:4468–4478): a tile or
-`.tile::gather4` copy through an im2col map, or an im2col copy through a tiled one, has no step.
+and drops what lies outside; it has no step where the map's bounding box leaves the image, which it "must stay within"
+(S:22054–22059), a lower corner below 0 or an upper one above 0, and the B300 faulted there, the column inside the image
+too, where loads through the same corners did not (T1683). On the B300 every byte of 22 load columns and 9 store columns
+landed so, and nine other walks were refuted (T1683). PTX's own three examples of the mode (S:4679–4744) have no step:
+their first coordinate, channel 7, puts the pixel off 16 bytes (S:4488–4489) at every element size of at most 8 bytes,
+and in the second and third the filter's base lies outside the bounding box along `W`. A map has one mode
+(S:23141–23142), tiled or im2col (S:4468–4478): a tile or `.tile::gather4` copy through an im2col map, or an im2col copy
+through a tiled one, has no step.
 
 Departure from PTX (choice, stricter): D-TF. A tile copy has no step where the B300 faults and PTX names no fault:
 where PTX does not guarantee its shared side 128-byte aligned (`locate`: the variable's declared alignment and the
 offset, whatever address the layout gives it), and where its map has 64-byte atoms (`Tmap.Ok`). Nor does a store whose
 tensor's first element names no byte, since the tensor is located alike for both directions, although the B300
-completed such a store when it touched no byte (T1434). Nor does an `.im2col_no_offs` store whose map's bounding box
-leaves the image, a lower corner below 0 or an upper one above 0: on the B300 such stores faulted, their columns inside
-the image too, where loads through the same corners did not (T1683). PTX: S:4488–4489 (the box 16-byte aligned), S:5474–5517 (the
-swizzle's base offset from the shared address over 128), S:5414–5473 (the 64-byte atom, Table 14). Basis: hardware.
-On the B300, tile loads from shared sides aligned to 16, 32 or 64 bytes faulted at every swizzle, none included
-(T533, T535); stores are taken to fault alike, untested: T541 and T543 stored only from 128-byte aligned sides. A map
-with a 128-byte swizzle and 64-byte atoms faulted (T172: one u16 shape, the map built on the device by
-`tensormap.replace`, a host-built map untried), which is taken for every map of 64-byte atoms. No map recorded from
-the production kernels studied has 64-byte atoms. -/
+completed such a store when it touched no byte (T1434). PTX: S:4488–4489 (the box 16-byte aligned), S:5474–5517 (the
+swizzle's base offset from the shared address over 128), S:5414–5473 (the 64-byte atom, Table 14). Basis: hardware. On
+the B300, tile loads from shared sides aligned to 16, 32 or 64 bytes faulted at every swizzle, none included (T533,
+T535); stores are taken to fault alike, untested: T541 and T543 stored only from 128-byte aligned sides. A map with a
+128-byte swizzle and 64-byte atoms faulted (T172: one u16 shape, the map built on the device by `tensormap.replace`, a
+host-built map untried), which is taken for every map of 64-byte atoms. No map recorded from the production kernels
+studied has 64-byte atoms. -/
 def Env.copies (env : Env R L) (s : TState R) (dw sw : Win) (dst src : Nat) (m : Option Tmap) :
     Span R → Option (List (Option Nat × Nat))
   | .bytes k => do
@@ -1111,33 +1147,41 @@ premise (`Front.loopAt`): the poll or the lines after it write `p`. A `p` never 
 the loop. -/
 def Exits (env : Env R L) (p : R) (pos : Bool) (s : TState R) : Bool := Guard.eval env s (some (p, pos)) == some false
 
-/-- The full membermask, the only one a meeting takes (D-WARP, `MeetOk`; `Instr.mask`). -/
+/-- The full membermask, a barrier's or an `.aligned` instruction's (`Instr.mask`). -/
 def full : Nat := 2 ^ 32 - 1
 
 /-- A meeting's check: the instance holds one line, the executing lane's. So a lane's `n`-th meeting meets its mates'
 `n`-th only at the same instruction, on the premise that a warp's lanes run one code (`Env.code`; the front end lays
-out one code for every thread, `Front.codeOf`). The membermask is the full one (`Instr.mask`, `Step.meetStep`).
+out one code for every thread, `Front.codeOf`), and under the same membermask, which names the instance (`Env.meet`).
 
-Departure from PTX (stricter): D-WARP. Lanes meet only at their `n`-th warp meeting, at one line, with the full
-membermask. Where the instance holds another line, the meeting faults (undefined, after the meeting). A membermask
-whose value is not the full warp has no step (`Step.meetStep`), and an immediate one is refused (`Front.maskOpd`). PTX
-lets non-aligned instructions meet across lines: a warp collective waits for the membermask's non-exited threads to
+Departure from PTX (stricter): D-WARP. The lanes a membermask names meet only at their `n`-th warp meeting, counted over
+every mask, and at one line. Where the instance holds another line, the meeting faults (undefined, after the meeting);
+lanes whose counts differ, as after unequally many meetings within two parts of the warp, wait for each other and hang.
+PTX lets non-aligned instructions meet across lines: a warp collective waits for the membermask's non-exited threads to
 execute it "with the same qualifiers and same membermask" (S:17324–17326, S:28382–28384, S:28559–28561), and a
 non-aligned barrier may be executed in divergent code (S:26734–26737 asks for one instruction only of `.aligned` ones).
 The machines complete such a meeting across two lines (T101, T111). PTX calls `.aligned` lanes at two lines undefined
-(S:26734–26737, S:26939–26942, S:34857–34860, S:41563–41566), and it defines partial membermasks (S:17328–17330,
-S:26855–26859, S:28386–28387, S:28685–28686). A barrier's warp meeting is counted with the rest, so lanes of one warp
-at two lines of a non-aligned barrier fault, as do lanes at one line that name two barriers (`ArgOk`). Different warps
+(S:26734–26737, S:26939–26942, S:34857–34860, S:41563–41566). `bar.warp.sync` takes the full mask only (`Instr.step`),
+where PTX defines a partial one (S:26855–26859): D-BW's records used no other. A barrier's warp meeting is counted with
+the rest, so lanes of one warp at two lines of a non-aligned barrier fault, as do lanes at one line that name two barriers (`ArgOk`). Different warps
 still meet at a CTA barrier from different instructions, at its word (`Step.barEvs`, S:26739–26746), and at a cluster
 barrier's round. PTX: S:17324–17330, S:26734–26746, S:28382–28387, S:28685–28686. Basis: a design choice, for
-simplicity (`SURFACE.md`, D-WARP). The
-lines of an aligned CTA barrier are never compared across warps. This is a reading: S:26734–26737, read across the
-CTA, calls two lines undefined, but on the B300 whole warps at two lines always met (T1506). Open corner: a guard is
-not compared. A lane whose guard fails skips the line and arrives nowhere, so its mates hang; but if it reaches the
-line again later at the same count, it meets them there, where PTX's behavior is undefined unless every thread
-evaluates the condition identically (S:26734–26737, S:41563–41566; `Tests/Ends.lean`'s `aligned_skewed_open`).
+simplicity (`SURFACE.md`, D-WARP).
 Tests: `litmus/collectives/cta-branched-aligned-bar-sync-two-sites`,
-`litmus/collectives/aligned-bar-sync-two-warps-two-sites-undefined`. -/
+`litmus/collectives/shfl-group-then-whole-warp-sync-hangs` (the counts).
+
+Departure from PTX (looser): D-APART. At an `.aligned` CTA barrier, `bar.sync` among them, only the lanes of a warp are
+compared: a whole warp may come to it at another line, or skip it by a guard or a branch where the count leaves it out.
+PTX asks one instruction, and one value of its condition, of all threads of the CTA. PTX: S:26734–26737. Basis: PTX's
+own thread count, a barrier for some of the warps (S:26693–26696), which NVIDIA's kernels use so, each warp's role a
+branch of its own; and on the B300 whole warps at two lines always met (T1506). Tests:
+`litmus/collectives/aligned-bar-sync-two-warps-two-sites-undefined`, `aligned-bar-sync-whole-warp-skips-undefined`.
+
+Departure from PTX (looser): D-PASS. Lanes of a warp that meet at one `.aligned` line on different passes of a loop, or
+round a guard or branch that they evaluate unalike, meet as if on one pass, where PTX leaves this undefined. A lane that
+skips the line arrives nowhere, so its mates hang unless it comes to the line later at the same count. PTX:
+S:26734–26737, S:26939–26942, S:41563–41566. Basis: simplicity; a count of passes by line refuses good compiled code
+(`SURFACE.md`, D-PASS). Witness: `Tests/Ends.lean`'s `aligned_skewed_open`. -/
 def MeetOk (s : TState R) (i : Offers) : Bool := i.all (·.site == s.pc)
 
 /-- An instance's operand check: each lane offers the same operand `x`.
@@ -1176,7 +1220,7 @@ def Env.barCount (env : Env R L) (n : Nat) (wait : Bool) : Option Nat :=
 (S:17328–17329, S:26855–26857, S:28386–28387, S:28685–28686), and the full mask for a barrier or an `.aligned`
 instruction, in which the whole warp takes part (S:26702–26703, S:26913–26914, S:34309–34310, S:41560–41561,
 S:46477–46479). It is `none` for an instruction that meets nothing. A rendezvous step reads it (`Step.meetStep`: no
-step unless it is `full`, D-WARP at `MeetOk`), and so does the checker's bound on a thread's meetings. -/
+step of a lane it does not name, S:17351, S:28419), and so does the checker's bound on a thread's meetings. -/
 def Instr.mask : Instr R → Option (Src R)
   | .barWarp m | .shfl _ _ _ _ _ _ m | .vote _ _ _ _ m | .elect _ _ m | .redux _ _ _ _ m => some m
   | .bar .. | .cluArrive _ | .cluWait | .alloc .. | .dealloc .. | .relinquish | .tcLd .. | .tcSt .. | .tcWait _
@@ -1184,19 +1228,20 @@ def Instr.mask : Instr R → Option (Src R)
   | _ => none
 
 /-- The registers an instruction writes: its destinations, and those of a loop's body. A step that completes gives
-each a number and changes no other (`Step.step`); `Prog.Past` says what they may hold past a line with no step. -/
+each a number and changes no other (`Step.step`); `Fails` says what they may hold past a line that fails. -/
 def Instr.dsts : Instr R → List R
   | .ld _ _ _ ds _ | .ldNc _ ds _ | .unpack _ ds _ | .tcLd _ _ ds .. | .ldmatrix _ ds _ | .mmaSync _ _ _ _ _ _ ds .. => ds
   | .alu _ d _ | .approx _ _ d _ | .clcQuery d .. | .atom _ _ _ _ d .. | .arrive _ _ d .. | .test _ d ..
-  | .vote _ d .. | .redux _ _ d .. | .activemask d | .mapa d .. | .createPolicy d _ | .bar _ _ (.red _ d _ _) => [d]
+  | .vote _ d .. | .redux _ _ d .. | .activemask d | .mapa d .. | .createPolicy d _ | .bar _ _ (.red _ d _ _)
+  | .multimem _ _ _ (.ldReduce _ _ d) => [d]
   | .waitLoop _ _ d _ _ _ body _ _ _ | .spin _ _ _ d _ body _ _ | .casSpin _ _ _ d _ _ body _ _ => d :: body.map (·.2.1)
   | .shfl _ d p .. | .elect d p _ => [d, p]
   | _ => []
 
-/-- Whether the thread is the lowest of its warp's 32 lanes (S:1659) that the launch holds (`Env.lanes`). That lane adds
-the others' weight at a counted barrier (`weight`) and performs the warp's allocator instructions (`Step.tcStep`).
-PTX gives those instructions to the warp, naming no lane (S:41560–41569), and on the machines an elected lane performs
-them (T1452: `ELECT` under the warp's mask). -/
+/-- Whether the thread is the lowest of its warp's 32 lanes (S:1659) that the launch holds (`Env.lanes`). At a CTA
+barrier that lane adds the weight of the lanes the launch does not hold (`weight`), and it performs the warp's allocator
+instructions (`Step.tcStep`). PTX gives those instructions to the warp, naming no lane (S:41560–41569; D-LEAD, at
+`Step.tcStep`). -/
 def Env.leads (env : Env R L) : Bool :=
   decide ((List.finRange 32).find? (fun k => env.lanes.testBit k.val) = some env.lane)
 
@@ -1209,7 +1254,7 @@ This happens when a warp arrives again before the reset, which PTX warns against
 arrive than the count, as two warps at `bar.sync 0, 32`. The model then admits an outcome that T895's one credit per
 arrival forbids (`Tests/Ends.lean`'s `straddle_open`); every machine run keeps a warp's lanes consecutive.
 Tests: `litmus/collectives/bar-arrive-twice-counts-sync-96`, `litmus/collectives/warp-credit-cannot-straddle-reset`. -/
-def weight (env : Env R L) : Nat := if env.leads then 33 - env.peers else 1
+def weight (env : Env R L) : Nat := if env.leads then 33 - env.peers full else 1
 
 /-- `shfl.sync`'s source lane for lane `lane` on operands `b` and `c`, and whether it is in range (the result `p`).
 Out of range, the source is the lane's own (S:17361–17390). The caller supplies `Env.lane`, below 32.
@@ -1229,7 +1274,7 @@ def shflSrc (md : ShflMode) (lane b c : Nat) : Nat × Bool :=
 
 /-- `vote.sync`'s answer over the instance's predicates (S:28388–28419), which include every participant's
 (`Env.peers`). The ballot has the bit of each present lane whose predicate is true; a lane the launch does not hold
-contributes 0 (S:28415–28416). -/
+contributes 0, as one outside the mask does (S:28416–28417). -/
 def voteOf (md : VoteMode) (i : Offers) : Nat := match md with
   | .all => if i.all (·.arg != 0) then 1 else 0
   | .any => if i.all (·.arg == 0) then 0 else 1

@@ -1,2 +1,2 @@
-ptxas <PRIVATE_CHECKOUT>/kernels/gluon-pipelined.ptx, line 1; fatal   : Unsupported .version 9.1; current version is '9.0'
+ptxas <PRIVATE_CHECKOUT>/kernels/in-scope/gluon-pipelined.ptx, line 1; fatal   : Unsupported .version 9.1; current version is '9.0'
 ptxas fatal   : Ptx assembly aborted due to errors

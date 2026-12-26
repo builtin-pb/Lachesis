@@ -1,4 +1,4 @@
-import Model.Step
+import Tools.Operands
 
 /-!
 # Never-written operands on the thread step
@@ -23,7 +23,7 @@ section Operands
 /-- One instruction at pc 0, registers `Fin 2` (`0` never written), every global address `0` the word `0`. -/
 def env1 (i : Instr (Fin 2)) (g : Guard (Fin 2) := none) : Env (Fin 2) Nat :=
   { code := [(g, i)], tid := 0, locate := fun sp _ n => if sp = .sp .global ∧ n = 0 then some 0 else none,
-    wgLanes := 1, ctaSize := 1, cluSize := 1, round := fun _ => 0, bar := fun _ => 0, meet := fun _ => 0 }
+    wgLanes := 1, ctaSize := 1, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains, round := fun _ => 0, bar := fun _ => 0, meet := fun _ _ => 0 }
 
 /-- `%r0` written with 5. -/
 def s5 : TState (Fin 2) := ({} : TState (Fin 2)).set 0 5
@@ -35,7 +35,7 @@ theorem alu_faults (r : StepOut Nat) (s' : TState (Fin 2)) :
 
 /-- From a written source, the ALU's equation: `%r1 = 5 + 1`. -/
 theorem alu_written : Valid (env1 (.alu (.add 32) 1 [.reg 0, .imm 1])) s5 ⟨[], []⟩ ((s5.set 1 6).adv) := by
-  refine ⟨6, ?_⟩
+  refine ⟨.all, .all 6, ?_⟩
   simp [step, Guard.eval, Instr.step, env1, s5, TState.val, TState.set, AluOp.apply,
     AluOp.arity, AluOp.gives, AluOp.unspec, AluOp.lanes, s5]
 
@@ -49,14 +49,17 @@ theorem guard_faults (r : StepOut Nat) (s' : TState (Fin 2)) : ¬Valid (env1 (.b
   simp [Valid, step, Guard.eval, env1, TState.val]
 
 /-- A failing guard reads its predicate only: `@!%r0` on 5 skips an ALU line whose source `%r1` was never written. -/
-theorem guard_skips : Valid (env1 (.alu (.add 32) 0 [.reg 1, .imm 1]) (some (0, false))) s5 ⟨[], []⟩ s5.adv := by
-  simp [Valid, step, Guard.eval, env1, s5, TState.val, TState.set]
+theorem guard_skips : Valid (env1 (.alu (.add 32) 0 [.reg 1, .imm 1]) (some (0, false))) s5 ⟨[], []⟩ s5.adv :=
+  ⟨.all, .all, by simp [step, Guard.eval, env1, s5, TState.val, TState.set]⟩
 
 /-- Guarded by a written predicate, a branch goes the one way it gives: taken on 5 (nonzero), never skipped. -/
 theorem guard_written (r : StepOut Nat) (s' : TState (Fin 2)) :
     Valid (env1 (.bra 5) (some (0, true))) s5 r s' ↔ r = ⟨[], []⟩ ∧ s' = { s5 with pc := 5 } := by
-  simp [Valid, step, Guard.eval, Instr.step, env1, s5, TState.val, TState.set]
-  exact ⟨fun ⟨a, b⟩ => ⟨a.symm, b.symm⟩, fun ⟨a, b⟩ => ⟨a.symm, b.symm⟩⟩
+  constructor
+  · rintro ⟨told, pick, h⟩
+    simpa [step, Guard.eval, Instr.step, env1, s5, TState.val, TState.set, eq_comm] using h
+  · rintro ⟨rfl, rfl⟩
+    exact ⟨.all, .all, by simp [step, Guard.eval, Instr.step, env1, s5, TState.val, TState.set]⟩
 
 /-- A load through a never-written address faults: no step. -/
 theorem ld_faults (r : StepOut Nat) (s' : TState (Fin 2)) :

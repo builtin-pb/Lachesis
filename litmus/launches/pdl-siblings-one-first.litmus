@@ -1,0 +1,29 @@
+name Two callers publish separate words and two dependents sample one word each
+records PTX S:28635-28643, S:7295-7296, S:7576-7577
+status PTX
+note Only one caller needs to be first, but it is the same one for both dependents. If thread 0 is first, the first reader must see x. If thread 32 is first, the other reader must see y. Relaxed accesses keep both pairs morally strong.
+expect forbidden
+program clean
+grid 3
+block 64
+decl .global .u32 x;
+decl .global .u32 y;
+launch 0
+thread 0 0
+  st.relaxed.gpu.global.u32 [x], 1;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+thread 0 32
+  st.relaxed.gpu.global.u32 [y], 1;
+  fence.release.sys;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  griddepcontrol.wait;
+launch 0 early 0
+thread 2 0
+  ld.relaxed.gpu.global.u32 %r1, [y];
+  griddepcontrol.wait;
+reads 2 0
+reads 3 0

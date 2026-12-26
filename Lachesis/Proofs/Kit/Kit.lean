@@ -5,34 +5,35 @@ import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.Fintype.BigOperators
 
 /-!
-# Kernel proofs: what a kernel's proof imports
+# Proving a kernel: the page to read first
 
-A kernel's proof writes its decoded code, its annotation (one line's invariant per line of code), its output and its
-launch's premises; this module and those it imports supply the rest:
-* **The decode, checked once** (`KDecoded.Is`, `checkText`): the body, the special registers, the parameters, no
-  declared variable but the parameters and shared ones, and each parameter's bytes, from one `native_decide` of
-  `checkText`.
-* **A thread**: the annotation (`KAnn`: one invariant per line), an invariant (`Inv`, `Proofs/Kit/Annot.lean`) checked
-  one line at a time by `kstep` (`Proofs/Kit/Step.lean`), and progress (`progress_at`, the tactic `kprog`: the model's
-  `step` gives the line a step whose record meets a postcondition, such as its load returning what `f` picks,
-  `ReadsBy`). Both read the step off the model's definitions on the line itself.
-* **A 1-D launch** (`KLaunch.line`): a property every thread environment has at its `%ctaid.x` and `%tid.x` holds of
-  every thread (`KLaunch.line_th`); a kernel's threads (`KThreads`: its code's length, its annotation an invariant,
-  progress) give, once for every kernel, each thread's invariant, its exit and its progress, and `Solo` where only
-  thread `(0, 0)` accesses memory; complete runs whose loads read what `f` picks exist where each thread has one
-  (`KLaunch.choose_runs`).
-* **Memory** (`Solo`, `Proofs/Kit/Solo.lean`) and **an execution** (`Real.solo_admitted`): runs where one thread
-  makes every access, its loads returning their bytes' initial number (`KLaunch.inits`, every kernel's pick), have an
-  admitted execution, `Real.X`.
+A kernel's claim has two parts, both for every launch that its contract admits: it is **safe** (no thread comes to a line without a step, every execution is free of races and faults, none stops for good) and **some run comes to its end**. What it computes, and how near that is to the exact numbers, are theorems after it. The way below is that of two finished proofs, which are the examples: vLLM's routing kernel (**R**, `Kernels/Llama4Routing`; 1,872 lines, atomics and a block's barrier, what comes next hangs on what is loaded) and DeepGEMM's FP8 product (**P**, `Kernels/MoeGemm`; 1,465 lines, pairs of blocks, asynchronous copies and products, a ring of barriers). Neither says of a line of the text what must hold there. They say **what each thread does**, show once that the text does it, and then forget the text.
 
-**The modules, in reading order.** `Step` (one step of a line: `kstep`, `kprog`) and `Annot` (a thread's runs by an
-annotation: `Inv`, `KAnn`); `Launch` (a launch's thread environment as an abstract one, `KEnv`; an allocation's bytes,
-names and contents) and `Param` (a read of a parameter's initial bytes); `Events` (an execution's events read off the
-runs); `Memory` (no race, no hang, where one thread accesses); `Real` (the execution of chosen events at a rank,
-`Real.On`, `Real.X`, when it is admitted, and its events' facts); `Solo` (one thread makes every access); this module.
-Threads that wait: `Sync` (what synchronizes), `Phase` (an mbarrier past its first phase); `Round` (a CTA meeting at
-`bar.sync 0` every round), `Phased` (a kernel's runs in those rounds), `Finish` (phased runs' admitted execution at the
-round order, and a broken copy's race).
+**1. The text** (`Tools/Decode/Command`; R, P `Text.lean`, `Code.lean`). `decode_kernel text` proves by Lean's kernel what the text decodes to: `text.decoded`, and `text.line`, whose `line 1234 = …` is `rfl`. The rest that you need of the decoded kernel is `rfl` or `by decide +kernel`; put it into one structure (`Decoded`).
+
+**2. What a thread finds** (`Launch`, `Input`, `Field`; R, P `Host.lean`). From the contract: its first registers, its parameters, which byte each address names. Prove it all here, about a `Setup` (contract, launch, decoded text); nothing later opens the launch.
+
+**3. The plan** (`Flow/Plan`; R `Plan.lean`, `Tree.lean`; P `Acts.lean`, `Trace.lean`, `Sim.lean`). Write down, before any proof, what each thread does in order: the loads, stores, copies, arrivals, waits and meetings, each with its place and with the number of the warp's meetings before it. A list if all of it is known beforehand (P), a tree if the next action hangs on an answer (R). `Plan` makes either a small machine: which record takes it where, and which record shows that the thread was told something wrong (`stops`), which is no fault of this thread (R `treePlan`, P `script`). A number that the host gave is told too: let a wrong one stop the plan (P `Heard`), or assume it right of each step by `Sim`'s `Ok` and show it later (R, `Warp.ParamOk`). The plan is what the proof is really about: most of the thinking is here, and every later file cites it and not the text.
+
+**4. The walk** (`Flow/Rules`, `Flow/Arith`; R `Sym.lean`, `Walk*.lean`; P `Rules.lean`, `Meets*.lean`, `Walk*.lean`, `Follow*.lean`). `Go … pc m b q`: from line `pc` with the numbers `b` in the registers the thread does what the plan says from `q`. The Kit has the rules for arithmetic and branches, plain or under a guard `@p`; for a line that makes a record write a rule of your own by `Go.step` (P's `Go.act`, from which its others follow, is the one to copy), and by `Go.silent` for the rare silent line that is missing (P's `Go.policy`, `Go.mapa`). The walk is then one `refine` a line. Where it is long do not write it: a script reads the lines (`lines.txt`: `repr (line i)`, the heads of the names cut) and writes the walk with every register's number (P's `Walk0a` to `WalkS`; `scripts/`). Stretches that differ in their registers alone are one lemma over the registers (R's `Walk7`). Short stretches go by a tactic (R's `go`, `Walk0.lean`). By hand are the loops, one induction each. The end is `follows`: whatever its reads return, every thread does what its plan says, within a bound.
+
+**5. What threads are told** (`Warp`; R `Meet.lean`, P `Truth.lean`). `Sim.follow` reads a run up to the first wrong thing told. Show that there is none, by one induction on the number of the meeting: a lane's offer is what its plan says, so what the others hear is right (`Warp.instance_full`, `Warp.lane_joined`: a returned wait of a meeting has heard all 32). Show it once for whole runs, stopped runs and runs before a failure, all three of which are needed: for any admitted execution of what the threads issued (`Prog.ExecutesUpTo`) that has with each event what came before it in its thread (R's `Ctx`, P's `View`). The premise `Warp.Apart` is free unless blocks are paired; P proves it in `Foot.lean`, `Keep.lean`.
+
+**6. Who uses which place when** (`ByLocation`, `Warp/Protect`, `Allocator`; R `Who.lean`, `Use.lean`, `Order.lean`, `Safe.lean`; P `Ring/`, `Bars.lean`, `Law*.lean`, `Paths.lean`, then a file for each kind of place, `Right.lean`). For each place list its uses in order and name what puts each after the one before: a barrier's phase, a meeting, a completed copy. That a returned wait has heard its phase's arrivals is one theorem about the barriers (P's `Ring/`, for mbarriers, is general: its sibling imports it; for a block's `bar.sync` alone take `Exec.BarWord` of `Round`, as R's `Bar.lean` does). A place without races, read only where written and alive while used is `Exec.Protected`.
+
+**7. Nothing waits for ever, and a run ends** (`Warp/Answer`, `Warp/Idle`, `Ordinary`, `Proofs/Exist`; R `Stall.lean`; P `Stall.lean`, `Least.lean`, `Answers.lean`, `NoHang.lean`). In a stopped execution take the wait that is least in the plan's order; all it waits for has come, so it goes. `Prog.safe_of` joins steps 4 to 7 into `Safe`; `Exist.realizable_of_safe` then gives the run, with a fact about the text's instructions from `Exist.fit_of_decoded` or `Exist.fit_of_tiled` (R `Claim.lean`, P `Exists.lean`).
+
+**8. What it computes** (`Value`; R `Results.lean`, `Compute.lean`; P `Results.lean`, `Sources.lean`, `Summing.lean`, `Output.lean`, `Bound.lean`). Follow the bytes backwards: which write each read takes its number from (step 6 has it), then the numbers by induction over the loops. `Value/Dot` and `Value/Round` have the errors of sums, products and roundings. State it only after a call reckoned by hand agrees with it.
+
+**What it costs.** P's safety took about five hours: the text 1.1, what threads are told 1.2, the places 0.9, no waiting for ever 0.4, the library 0.45, Lean 1; its results and bound 1.4 more. Its sibling, another size of the same source (`Kernels/MoeGemmSecond`), took 22 minutes, by moving the files.
+
+**What we would do from the start.** Keep the text's line numbers in one table beside the walks, not in the plan. Name a step by its loop counters, not by one number with `/` and `%` in it, and keep every statement linear, so that `omega` closes it. Take the sizes as variables with what is used of them. Make the definitions of the call's numbers `irreducible` in the walks. Give each action's record in one inductive type (`Did`), and unfold the model's step only in the rule that makes it.
+
+**The folders.** `Flow` a thread and its text; `Warp` the meetings of a warp; `Allocator`, `Matrix`, `Barriers`, `Protocol` Tensor Memory and waits; `Value` numbers; `Realizable`, `Proofs/Exist` that a run exists; the files beside this one, facts about one execution (`Facts`, `Sync`, `Phase`, `Round`, `ByLocation`).
+
+## The older way: an invariant for each line
+
+For a small kernel on a one-dimensional launch, one invariant a line is shorter, and the rest of this file serves it. The decode is checked by `checkText` (`KDecoded.Is`); `KAnn` gives each line its invariant, checked by `kstep` (`Step`, `Annot`), and `kprog` its progress; `KLaunch.line`, `KThreads` carry both to every thread; `Solo` and `Real.solo_admitted` do the memory and the execution where one thread makes every access. For threads that wait in rounds: `Phased`, `Finish`.
 -/
 
 namespace Lachesis
@@ -208,23 +209,6 @@ theorem mapM_mem {α β : Type} {f : α → Option β} :
         · exact ⟨x, by simp, hfx⟩
         · obtain ⟨x', hx', h'⟩ := mapM_mem hfl z hz; exact ⟨x', by simp [hx'], h'⟩
 
-/-- Concatenating equal-length rows preserves a property of their entries. -/
-theorem flatMapM_info {α β : Type} {xs : List α} {ys : List β} {f : α → Option (List β)}
-    {P : β → Prop} {n : Nat} (h : xs.flatMapM f = some ys)
-    (hf : ∀ x ∈ xs, ∀ zs, f x = some zs → zs.length = n ∧ ∀ z ∈ zs, P z) :
-    ys.length = n * xs.length ∧ ∀ y ∈ ys, P y := by
-  induction xs generalizing ys with
-  | nil =>
-    have he : [] = ys := Option.some.inj h
-    subst ys; simp
-  | cons x xs ih =>
-    simp only [List.flatMapM_cons,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
-    obtain ⟨a,ha,b,hb,rfl⟩ := h
-    obtain ⟨la,ma⟩ := hf x List.mem_cons_self a ha
-    obtain ⟨lb,mb⟩ := ih hb (fun z hz => hf z (List.mem_cons_of_mem _ hz))
-    exact ⟨by rw [List.length_append,la,lb,List.length_cons,Nat.mul_succ,Nat.add_comm],
-      fun y hy => (List.mem_append.mp hy).elim (ma y) (mb y)⟩
-
 /-- **A `mapM`'s result, index by index.** -/
 theorem mapM_getElem? {α β : Type} {f : α → Option β} :
     ∀ {xs : List α} {ys : List β}, xs.mapM f = some ys → ys.length = xs.length ∧ ∀ i : Nat, (xs[i]?).bind f = ys[i]?
@@ -244,6 +228,219 @@ theorem mapM_getElem? {α β : Type} {f : α → Option β} :
         rcases i with _ | i
         · simpa using hfx
         · simpa using hget i
+
+private theorem map_place {R L : Type} {env : Env R L} {sz : Span R} {k : Nat} {lm : Option (List L)}
+    (h : (if !(sz matches .bytes _) && (env.tmap k).isNone then some <$> env.bytes (.sp .global) 128 128 k else pure none) = some lm) :
+    (∀ l, lm = some l → env.bytes (.sp .global) 128 128 k = some l ∧ (∀ k, sz ≠ .bytes k) ∧ env.tmap k = none) ∧
+      (lm = none → (∀ k, sz ≠ .bytes k) → env.tmap k ≠ none) := by
+  generalize env.bytes (.sp .global) 128 128 k = b at h ⊢
+  cases sz <;> cases lm <;> by_cases hm : env.tmap k = none <;> cases b <;> simp_all
+
+private theorem bulk_out {R L : Type} {copy : Option (List (List (Access L Nat .unit)))} {alt : List (List (Access L Nat .unit))}
+    {o : AsyncOp} {s' z : TState R} {r : StepOut L}
+    (h : (let us := copy.getD alt
+      let r : StepOut L := ⟨[us.map fun _ => .issue o], us⟩
+      (pure (if copy.isSome then r else r.fail, s') : Option (StepOut L × TState R))) = some (r, z)) :
+    (∃ us, copy = some us ∧ r.unit = us ∧ r.own = [r.unit.map fun _ => .issue o] ∧ z = s') ∨ copy = none ∧ r.unit = alt := by
+  cases copy with
+  | none => cases h; exact .inr ⟨rfl, rfl⟩
+  | some us => cases h; exact .inl ⟨us, rfl, rfl, rfl, rfl⟩
+
+/-- **A bulk copy's units**, `lm` being its map's bytes in memory, if it lies there, and `v` what they are told to hold:
+one for each destination, or, where the copy cannot be made, the map's read alone. -/
+theorem bulk_units {R L : Type} [DecidableEq R] {env : Env R L} {s z : TState R} {dw sw : Win} {dst src : Src R} {sz : Span R}
+    {mb cm : Option (Src R)} {g : Bool} {told : Told} {pick : Pick} {r : StepOut L}
+    (h : Instr.step env s told pick (.cpBulk dw sw dst src sz mb cm g) = some (r, z)) :
+    ∃ (d a : Nat) (b cm' : Option Nat) (lm : Option (List L)), s.val env dst = some d ∧ s.val env src = some a ∧ mb.mapM (s.val env) = some b ∧
+      cm.mapM (s.val env) = some cm' ∧
+      (∀ l, lm = some l → env.bytes (.sp .global) 128 128 (if sw = .sp .global then a else d) = some l ∧
+        (∀ k, sz ≠ .bytes k) ∧ env.tmap (if sw = .sp .global then a else d) = none) ∧
+      (lm = none → (∀ k, sz ≠ .bytes k) → env.tmap (if sw = .sp .global then a else d) ≠ none) ∧ r.unit.length = (env.dests dw cm').length ∧ env.dests dw cm' ≠ [] ∧
+      let rm : List (Access L Nat .unit) := lm.toList.map fun l => ⟨l, .read .weak (.feed (.map (if sw = .sp .global then a else d))) (told.unit 0 0)⟩
+      ((∃ l, lm = some l ∧ r.unit = (env.dests dw cm').map fun _ => rm) ∨
+      ∃ (ps : List (Option Nat × Nat)) (ls : List L), 
+        env.copies s dw sw d a (if lm.isSome then (match told.unit 0 0 with | .num n => env.mapOf n | _ => none)
+          else env.tmap (if sw = .sp .global then a else d)) sz = some ps ∧
+        ((ps.partition (·.1.isSome)).1.filterMap (·.1)).mapM (env.locate sw 1) = some ls ∧
+        ((env.dests dw cm').zipIdx.mapM fun ((w, ad), u) => do
+          let ld ← (ps.partition (·.1.isSome)).1.mapM fun p => do env.locate w 1 (← ad p.2)
+          let lf ← (ps.partition (·.1.isSome)).2.mapM fun p => do env.locate w 1 (← ad p.2)
+          let sg ← b.mapM fun m => do
+            let a ← ad m
+            let a ← if g then env.mapa a (route g (← env.rank a) (← env.rank m)) else pure a
+            pure (Access.signal (← env.mbar w a) (.mb 0 (-ps.length)) (told.unit u 2))
+          pure (rm ++ [⟨ls, .read .weak (.feed .src) (told.unit u 1)⟩, ⟨ld, .copy rm.length⟩] ++ sg.toList ++
+            (if lf.isEmpty then [] else [⟨lf, .write .weak 0⟩]))) = some r.unit ∧
+        r.own = [r.unit.map fun _ => .issue (if mb.isSome then .bulkMb else .bulkGroup)]) := by
+  obtain ⟨d, hd, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨lm, hlm, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨cm', hcm, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, hg, h⟩ := Option.bind_eq_some_iff.mp h
+  simp only [Option.guard_eq_some'] at hg
+  obtain ⟨hg, hne⟩ := hg
+  refine ⟨d, a, b, cm', lm, hd, ha, hb, hcm, (map_place hlm).1, (map_place hlm).2, ?_⟩
+  dsimp only
+  rcases bulk_out h with ⟨us, hc, hr, own, -⟩ | ⟨hc, hr⟩
+  · have own : r.own = [r.unit.map fun _ => .issue (if mb.isSome then .bulkMb else .bulkGroup)] := by
+      rw [own]; congr 3; cases mb <;> [cases hb; (obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.1 hb)] <;> rfl
+    clear h hg
+    obtain ⟨ps, hps, hc⟩ := Option.bind_eq_some_iff.mp hc
+    obtain ⟨ls, hls, hc⟩ := Option.bind_eq_some_iff.mp hc
+    exact ⟨by simpa [hr] using (mapM_getElem? hc).1, hne, .inr ⟨ps, ls, hps, hls, hr ▸ hc, own⟩⟩
+  · simp only [hc, Option.isSome_none, Bool.false_eq_true, false_or] at hg
+    obtain ⟨l, rfl⟩ := Option.isSome_iff_exists.1 hg
+    exact ⟨by simp [hr], hne, .inl ⟨l, rfl, hr⟩⟩
+
+/-- **What unit `i` of a bulk copy does** (`bulk_units`): it reads the map alone, or, for the `i`-th destination, it reads
+the map if it lies in memory, reads the source (`ls`), writes the copy (`ld`), signals the mbarrier (`lb`) and writes the
+zeros (`lf`), each byte at its place. -/
+theorem bulk_unit {R L : Type} [DecidableEq R] {env : Env R L} {s z : TState R} {dw sw : Win} {dst src : Src R} {sz : Span R}
+    {mb cm : Option (Src R)} {g : Bool} {told : Told} {pick : Pick} {r : StepOut L}
+    (h : Instr.step env s told pick (.cpBulk dw sw dst src sz mb cm g) = some (r, z)) {i : Nat} {u : List (Access L Nat .unit)} (hu : r.unit[i]? = some u) :
+    ∃ (d a : Nat) (b cm' : Option Nat) (lm : Option (List L)), s.val env dst = some d ∧ s.val env src = some a ∧ mb.mapM (s.val env) = some b ∧
+      cm.mapM (s.val env) = some cm' ∧
+      (∀ l, lm = some l → env.bytes (.sp .global) 128 128 (if sw = .sp .global then a else d) = some l ∧
+        (∀ k, sz ≠ .bytes k) ∧ env.tmap (if sw = .sp .global then a else d) = none) ∧
+      (lm = none → (∀ k, sz ≠ .bytes k) → env.tmap (if sw = .sp .global then a else d) ≠ none) ∧
+      let rm : List (Access L Nat .unit) := lm.toList.map fun l => ⟨l, .read .weak (.feed (.map (if sw = .sp .global then a else d))) (told.unit 0 0)⟩
+      ((∃ l, lm = some l ∧ u = rm) ∨
+      ∃ (w : Win) (ad : Nat → Option Nat) (lb : Option (List L)) (ps : List (Option Nat × Nat)) (ls ld lf : List L),
+        (env.dests dw cm')[i]? = some (w, ad) ∧
+        env.copies s dw sw d a (if lm.isSome then (match told.unit 0 0 with | .num n => env.mapOf n | _ => none)
+          else env.tmap (if sw = .sp .global then a else d)) sz = some ps ∧
+        ((ps.partition (·.1.isSome)).1.filterMap (·.1)).mapM (env.locate sw 1) = some ls ∧
+        ((ps.partition (·.1.isSome)).1.mapM fun p => (ad p.2).bind (env.locate w 1)) = some ld ∧
+        ((ps.partition (·.1.isSome)).2.mapM fun p => (ad p.2).bind (env.locate w 1)) = some lf ∧
+        lb.isSome = b.isSome ∧ (∀ l, lb = some l → ∃ k n, b = some k ∧ env.mbar w n = some l ∧
+          ((ad k).bind fun a => if g = true then (env.rank a).bind fun x => (env.rank k).bind fun y => env.mapa a (route g x y) else some a) = some n) ∧
+        u = rm ++ [⟨ls, .read .weak (.feed .src) (told.unit i 1)⟩, ⟨ld, .copy rm.length⟩] ++
+          (lb.map fun l => .signal l (.mb 0 (-ps.length)) (told.unit i 2)).toList ++ if lf.isEmpty then [] else [⟨lf, .write .weak 0⟩]) := by
+  obtain ⟨d, a, b, cm', lm, hd, ha, hb, hcm, hlm, hln, -, -, h⟩ := bulk_units h
+  refine ⟨d, a, b, cm', lm, hd, ha, hb, hcm, hlm, hln, ?_⟩
+  rcases h with ⟨l, hl, h⟩ | ⟨ps, ls, hps, hls, h, -⟩
+  · rw [h] at hu
+    simp only [List.getElem?_map, Option.map_eq_some_iff] at hu
+    exact .inl ⟨l, hl, let ⟨_, _, e⟩ := hu; e.symm⟩
+  rw [← (mapM_getElem? h).2 i, List.getElem?_zipIdx] at hu
+  obtain ⟨⟨⟨w, ad⟩, j⟩, hx, he⟩ := Option.bind_eq_some_iff.1 hu
+  obtain ⟨_, hw, e⟩ := Option.map_eq_some_iff.1 hx
+  cases e
+  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, Nat.zero_add] at he
+  obtain ⟨ld, hld, lf, hlf, sg, bar, rfl⟩ := he
+  cases b with
+  | none =>
+    cases bar
+    exact .inr ⟨w, ad, none, ps, ls, ld, lf, hw, hps, hls, hld, hlf, rfl, nofun, rfl⟩
+  | some m =>
+    simp only [Option.mapM_some, Option.map_eq_map, Option.map_eq_some_iff] at bar
+    obtain ⟨sg, hs, rfl⟩ := bar
+    obtain ⟨n, hn, h⟩ := Option.bind_eq_some_iff.1 hs
+    cases g with
+    | true =>
+      obtain ⟨x, hx', h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨y, hy, h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨n', hn', h⟩ := Option.bind_eq_some_iff.1 h
+      obtain ⟨l, hl, h⟩ := Option.bind_eq_some_iff.1 h
+      cases h
+      exact .inr ⟨w, ad, some l, ps, ls, ld, lf, hw, hps, hls, hld, hlf, rfl,
+        fun _ e => by cases e; exact ⟨m, n', rfl, hl, by simp only [hn, Option.bind_some, if_true, hx', hy]; exact hn'⟩, rfl⟩
+    | false =>
+      obtain ⟨l, hl, h⟩ := Option.bind_eq_some_iff.1 h
+      cases h
+      exact .inr ⟨w, ad, some l, ps, ls, ld, lf, hw, hps, hls, hld, hlf, rfl,
+        fun _ e => by cases e; exact ⟨m, n, rfl, hl, by rw [hn]; rfl⟩, rfl⟩
+
+/-- A bulk copy has a unit for each destination, of which there is one at least. -/
+theorem bulk_count {R L : Type} [DecidableEq R] {env : Env R L} {s z : TState R} {dw sw : Win} {dst src : Src R} {sz : Span R}
+    {mb cm : Option (Src R)} {g : Bool} {told : Told} {pick : Pick} {r : StepOut L}
+    (h : Instr.step env s told pick (.cpBulk dw sw dst src sz mb cm g) = some (r, z)) :
+    ∃ cm', cm.mapM (s.val env) = some cm' ∧ r.unit.length = (env.dests dw cm').length ∧ env.dests dw cm' ≠ [] := by
+  obtain ⟨d, a, b, cm', lm, -, -, -, hcm, -, -, h, hne, -⟩ := bulk_units h
+  exact ⟨cm', hcm, h, hne⟩
+
+/-- **What an access of a bulk copy's unit is**: the map's read, the source's, the mbarrier's signal at a destination, or
+the write of the copy or of the zeros there. -/
+theorem bulk_access {R L : Type} [DecidableEq R] {env : Env R L} {s z : TState R} {dw sw : Win} {dst src : Src R} {sz : Span R}
+    {mb cm : Option (Src R)} {g : Bool} {told : Told} {pick : Pick} {r : StepOut L}
+    (h : Instr.step env s told pick (.cpBulk dw sw dst src sz mb cm g) = some (r, z)) {u : List (Access L Nat .unit)} (hu : u ∈ r.unit)
+    {x : Access L Nat .unit} (hx : x ∈ u) :
+    (∃ l b, x = ⟨l, .read .weak (.feed (.map b)) (told.unit 0 0)⟩ ∧ s.val env (if sw = .sp .global then src else dst) = some b ∧
+      env.bytes (.sp .global) 128 128 b = some l ∧ (∀ k, sz ≠ .bytes k) ∧ env.tmap b = none) ∨
+    (∃ ls v, x = ⟨ls, .read .weak (.feed .src) v⟩ ∧ ∀ l ∈ ls, ∃ n, env.locate sw 1 n = some l) ∨
+    ∃ w ad cm', cm.mapM (s.val env) = some cm' ∧ (w, ad) ∈ env.dests dw cm' ∧
+      ((∃ l dt v n, mb.isSome ∧ x = .signal l (.mb 0 dt) v ∧ env.mbar w n = some l) ∨
+      (∀ l ∈ x.fp, ∃ a n, ad a = some n ∧ env.locate w 1 n = some l) ∧
+        (x.op = .write .weak 0 ∨ ∃ j ls o v, x.op = .copy j ∧ u[j]? = some ⟨ls, .read .weak (.feed o) v⟩)) := by
+  obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hu
+  obtain ⟨d, a, b, cm', lm, hd, ha, hb, hcm, hlm, -, h⟩ := bulk_unit h hi
+  have at_ : s.val env (if sw = .sp .global then src else dst) = some (if sw = .sp .global then a else d) := by split <;> assumption
+  rcases h with ⟨l, rfl, rfl⟩ | ⟨w, ad, lb, ps, ls, ld, lf, hw, -, hls, hld, hlf, hbar, bar, rfl⟩
+  · exact .inl ⟨l, _, List.mem_singleton.1 hx, at_, hlm l rfl⟩
+  have place {qs : List (Option Nat × Nat)} {fp : List L} (h : (qs.mapM fun p => (ad p.2).bind (env.locate w 1)) = some fp) :
+      ∀ l ∈ fp, ∃ a n, ad a = some n ∧ env.locate w 1 n = some l := fun l hl => by
+    obtain ⟨p, -, hp⟩ := mapM_mem h l hl
+    obtain ⟨n, h, hp⟩ := Option.bind_eq_some_iff.1 hp
+    exact ⟨_, n, h, hp⟩
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, List.mem_ite_nil_left] at hx
+  rcases hx with ((hx | rfl | rfl) | hx) | ⟨-, rfl⟩
+  · simp only [List.mem_map, Option.mem_toList] at hx
+    obtain ⟨l, rfl, rfl⟩ := hx
+    exact .inl ⟨l, _, rfl, at_, hlm l rfl⟩
+  · refine .inr (.inl ⟨ls, _, rfl, fun l hl => ?_⟩)
+    obtain ⟨n, -, hn⟩ := mapM_mem hls l hl
+    exact ⟨n, hn⟩
+  · exact .inr (.inr ⟨w, ad, cm', hcm, List.mem_of_getElem? hw, .inr ⟨place hld, .inr ⟨_, ls, _, _, rfl, by
+      rw [List.append_assoc, List.append_assoc, List.getElem?_append_right le_rfl, Nat.sub_self]; rfl⟩⟩⟩)
+  · simp only [Option.mem_toList, Option.map_eq_some_iff] at hx
+    obtain ⟨l, rfl, rfl⟩ := hx
+    obtain ⟨_, n, -, hn, -⟩ := bar l rfl
+    refine .inr (.inr ⟨w, ad, cm', hcm, List.mem_of_getElem? hw, .inl ⟨l, _, _, n, ?_, rfl, hn⟩⟩)
+    cases mb <;> [(cases hb; cases hbar); rfl]
+  · exact .inr (.inr ⟨w, ad, cm', hcm, List.mem_of_getElem? hw, .inr ⟨place hlf, .inl rfl⟩⟩)
+
+/-- A copy of boxes whose map lies in memory has a unit, and each begins with the map's read. -/
+theorem bulk_reads_map {R L : Type} [DecidableEq R] {env : Env R L} {s z : TState R} {dw sw : Win} {dst src : Src R} {sz : Span R}
+    {mb cm : Option (Src R)} {g : Bool} {told : Told} {pick : Pick} {r : StepOut L} {m : Nat}
+    (h : Instr.step env s told pick (.cpBulk dw sw dst src sz mb cm g) = some (r, z)) (box : ∀ k, sz ≠ .bytes k)
+    (hm : s.val env (if sw = .sp .global then src else dst) = some m) (mem : env.tmap m = none) :
+    r.unit ≠ [] ∧ ∀ u ∈ r.unit, ∃ l xs, u = ⟨l, .read .weak (.feed (.map m)) (told.unit 0 0)⟩ :: xs := by
+  obtain ⟨d, a, b, cm', lm, hd, ha, -, -, -, none_, len, some_, us⟩ := bulk_units h
+  have e : (if sw = .sp .global then a else d) = m := by
+    clear h none_ len some_ us box mem
+    split at hm <;> simp_all
+  rw [e] at none_ us
+  obtain ⟨l, rfl⟩ : ∃ l, lm = some l := Option.ne_none_iff_exists'.1 fun k => none_ k box mem
+  refine ⟨fun k => some_ (List.length_eq_zero_iff.1 (by rw [← len, k]; rfl)), fun u hu => ?_⟩
+  rcases us with ⟨_, _, h'⟩ | ⟨_, _, _, _, h', _⟩
+  · rw [h'] at hu; obtain ⟨_, _, rfl⟩ := List.mem_map.1 hu; exact ⟨l, [], rfl⟩
+  · obtain ⟨_, _, h⟩ := mapM_mem h' u hu
+    obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
+    obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
+    obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
+    cases h
+    exact ⟨l, _, rfl⟩
+
+/-- Concatenating equal-length rows preserves a property of their entries. -/
+theorem flatMapM_info {α β : Type} {xs : List α} {ys : List β} {f : α → Option (List β)}
+    {P : β → Prop} {n : Nat} (h : xs.flatMapM f = some ys)
+    (hf : ∀ x ∈ xs, ∀ zs, f x = some zs → zs.length = n ∧ ∀ z ∈ zs, P z) :
+    ys.length = n * xs.length ∧ ∀ y ∈ ys, P y := by
+  induction xs generalizing ys with
+  | nil =>
+    have he : [] = ys := Option.some.inj h
+    subst ys; simp
+  | cons x xs ih =>
+    simp only [List.flatMapM_cons,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at h
+    obtain ⟨a,ha,b,hb,rfl⟩ := h
+    obtain ⟨la,ma⟩ := hf x List.mem_cons_self a ha
+    obtain ⟨lb,mb⟩ := ih hb (fun z hz => hf z (List.mem_cons_of_mem _ hz))
+    exact ⟨by rw [List.length_append,la,lb,List.length_cons,Nat.mul_succ,Nat.add_comm],
+      fun y hy => (List.mem_append.mp hy).elim (ma y) (mb y)⟩
 
 /-- A `tcgen05.ld` or `tcgen05.st` of `n` registers reaches `n` cells, two for each register with `.pack::16b` or
 `.unpack::16b` (`Env.tcCells`). -/
@@ -305,7 +502,7 @@ theorem KLaunch.bytes_plain (ℓ : KLaunch) (d : KDecoded) (c t al k n : Nat) {l
 
 /-- The 1-D launches: `G` CTAs of `B` threads, with `D` bytes of dynamic shared memory (`<<<G, B, D>>>`). -/
 def KLaunch.line (G B D : Nat) (args : List Nat) (allocs : List Alloc) : KLaunch :=
-  { grid := (G, 1, 1), block := (B, 1, 1), dyn := D, args, allocs }
+  { grid := (G, 1, 1), block := (B, 1, 1), arch := Env.b300, dyn := D, args, allocs, leader := fun _ _ _ => 0, policy := fun _ => false }
 
 /-- **Every thread of a 1-D launch** has a property every thread environment of the kernel has at its `%ctaid.x` and
 `%tid.x` (both below `2^32`). -/
@@ -327,7 +524,7 @@ theorem KLaunch.line_th {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs :
 /-- A 1-D launch the contract admits: its shape. -/
 theorem KLaunch.line_shape {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs : List Alloc}
     (h : (line G B D args allocs).Admits d) : 0 < G ∧ G < 2 ^ 31 ∧ 0 < B ∧ B ≤ 1024 := by
-  obtain ⟨⟨hg, -⟩, ⟨hb, -⟩, -, -, -, -, -, -, -, x, y, -⟩ := h
+  obtain ⟨⟨hg, -⟩, ⟨hb, -⟩, ⟨x, y, -⟩, -⟩ := h
   exact ⟨by simpa [line, PTX.vol] using x, hg, by simpa [line, PTX.vol] using y, hb⟩
 
 /-- A thread of a one-CTA 1-D launch is in CTA 0. -/
@@ -345,8 +542,8 @@ theorem KLaunch.line_th_eq {B D : Nat} {args : List Nat} {allocs : List Alloc}
 at most 32. -/
 theorem KLaunch.line_peers {d : KDecoded} {G B D : Nat} {args : List Nat} {allocs : List Alloc} (c : Nat)
     (t : Fin (line G B D args allocs).nthreads) :
-    ((line G B D args allocs).env d c t).peers = min 32 (B - t / 32 * 32) := by
-  simp only [Env.peers, KLaunch.env_lanes, KLaunch.nthreads, PTX.vol, KLaunch.line, Nat.mul_one]
+    ((line G B D args allocs).env d c t).peers full = min 32 (B - t / 32 * 32) := by
+  simp only [Env.peers_full, KLaunch.env_lanes, KLaunch.nthreads, PTX.vol, KLaunch.line, Nat.mul_one]
   have hf : ((List.range 32).filter fun k => decide (↑t / 32 * 32 + k < B)) =
       (List.range 32).filter fun k => decide (k < B - ↑t / 32 * 32) := by
     apply List.filter_congr; intro k _; simp only [decide_eq_decide]; omega
@@ -476,8 +673,7 @@ theorem KLaunch.elem_bytes {d : KDecoded} {c sr ps} (hD : d.Is c sr ps)
     {ℓ : KLaunch} (hℓ : ℓ.Admits d) {a off k p : Nat} {A' : Alloc} (hA : ℓ.allocs[a]? = some A') (hp : p = A'.base + off)
     (ho : off + k ≤ A'.size) (hal : p % k = 0) (hk : 0 < k) (c' t : Nat) :
     (ℓ.env d c' t).bytes (.sp .global) k k p = some ((List.range k).map fun j => .heap a (off + j)) := by
-  obtain ⟨-, -, -, -, -, hdis, -⟩ := hℓ
-  rw [bytes_alloc ℓ d c' t hA (by omega) (by omega) hal hk (fun k' A'' hk' hne => hdis k' a A'' A' hk' hA hne)
+  rw [bytes_alloc ℓ d c' t hA (by omega) (by omega) hal hk (fun k' A'' hk' hne => hℓ.apart k' a A'' A' hk' hA hne)
     (fun al j _ => hD.locateIn_global c' t al (p + j)), hp, Nat.add_sub_cancel_left]
 
 /-- A launch's thread starts at its first line. -/
@@ -507,11 +703,10 @@ theorem mem_positions {L : Type} {rs : List (StepOut L)} {i : Nat} {x : Ev L} (h
 def ReadsBy (f : List L → Val) (r : StepOut L) : Prop := ∀ fp u, r = ⟨[[.acc ⟨fp, .read .weak .ret u⟩]], []⟩ → u = f fp
 
 /-- A guarded line's step, its predicate register's value split out (for `kprog`'s `split`). -/
-theorem step_guarded {g : R × Bool} {i : Instr R} {c : Choice i} :
-    step env s (some g) i c = (do
-      guard (s.fault = false)
+theorem step_guarded {told : Told} {pick : Pick} {g : R × Bool} {i : Instr R} :
+    step env s told pick (some g) i = (do
       match s.regs g.1 with
-      | some v => if ((v != 0) == g.2) = true then Instr.step env s i c else pure (⟨[], []⟩, s.adv)
+      | some v => if ((v != 0) == g.2) = true then Instr.step env s told pick i else pure (⟨[], []⟩, s.adv)
       | none => none) := by
   simp only [step, Guard.eval, TState.val]
   cases s.regs g.1 <;> rfl
@@ -521,7 +716,7 @@ valid step. -/
 theorem progress_at {c : List (Guard R × Instr R)} {k : Nat} (hcode : env.code = c) (hpc : s.pc = k)
     (Q : StepOut L → Prop)
     (h : match c[k]? with
-      | some (g, i) => ∃ ch r s', step env s g i ch = some (r, s') ∧ Q r
+      | some (g, i) => ∃ told pick r s', step env s told pick g i = some (r, s') ∧ Q r
       | none => False) :
     ∃ r s', Valid env s r s' ∧ Q r := by
   cases hck : c[k]? with
@@ -529,15 +724,15 @@ theorem progress_at {c : List (Guard R × Instr R)} {k : Nat} (hcode : env.code 
   | some gi =>
     obtain ⟨g, i⟩ := gi
     rw [hck] at h
-    obtain ⟨ch, r, s', hs, hq⟩ := h
-    exact ⟨r, s', by unfold Valid; rw [hcode, hpc, hck]; exact ⟨ch, hs⟩, hq⟩
+    obtain ⟨told, pick, r, s', hs, hq⟩ := h
+    exact ⟨r, s', by unfold Valid; rw [hcode, hpc, hck]; exact ⟨told, pick, hs⟩, hq⟩
 
 /-- **A run, one step at a time**: a step the model gives the state's line, then a run from the state it leaves to a
 state meeting `P`. -/
 theorem Run.fwd {P : TState R → Prop} {c : List (Guard R × Instr R)} (hcode : env.code = c) {r : StepOut L}
     {rs : List (StepOut L)}
     (h : match c[s.pc]? with
-      | some (g, i) => ∃ (ch : Choice i) (s' : TState R), step env s g i ch = some (r, s') ∧
+      | some (g, i) => ∃ (told : Told) (pick : Pick) (s' : TState R), step env s told pick g i = some (r, s') ∧
           ∃ sf, Run env s' rs sf ∧ P sf
       | none => False) :
     ∃ sf, Run env s (r :: rs) sf ∧ P sf := by
@@ -546,8 +741,8 @@ theorem Run.fwd {P : TState R → Prop} {c : List (Guard R × Instr R)} (hcode :
   | some gi =>
     obtain ⟨g, i⟩ := gi
     rw [hc] at h
-    obtain ⟨ch, s', hs, sf, g', hx⟩ := h
-    exact ⟨sf, ⟨s', by unfold Valid; rw [hcode, hc]; exact ⟨ch, hs⟩, g'⟩, hx⟩
+    obtain ⟨told, pick, s', hs, sf, g', hx⟩ := h
+    exact ⟨sf, ⟨s', by unfold Valid; rw [hcode, hc]; exact ⟨told, pick, hs⟩, g'⟩, hx⟩
 
 end Thread
 

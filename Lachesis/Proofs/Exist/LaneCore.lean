@@ -53,25 +53,38 @@ structure Made (env : Env R L) (s : TState R) (x : Nat) (ins : Offers)
     (pre : List (List (Effect L))) (ys : List (List (Ev L))) (r : StepOut L) (z : TState R) : Prop where
   valid : Valid env s r z
   meets : ∀ l o y, Ev.meet l o y ∈ r.own.flatten ↔
-    l = env.meet s.meets ∧ o = ⟨s.pc,x⟩ ∧ y = ins
+    l = slotAt env s ∧ o = ⟨s.pc,x⟩ ∧ y = ins
   failed : ∀ n, Ev.issue (.tryCancel n) ∈ r.own.flatten → False
+  called : Ev.launchDependents false ∉ r.own.flatten
   stages_eq : stages r = pre ++ rows ys
-  own_eq : ∃ xs, xs.length = pre.length ∧ Clean xs ∧ r.own = xs ++ ys
+  own_eq : ∃ xs, xs.length = pre.length ∧ r.own = xs ++ ys
 
+/-- What a lane is told at a meeting: its offers, the values `a` and `w` of its arrival and wait, and `f` of its own later
+reads, its unit's too. -/
+def answer (ins : Offers) (a w : Val) (f : Nat → Val := fun _ => .num 0) : Told :=
+  ⟨fun | 0 => a | 1 => w | j + 2 => f j,fun _ => f,ins⟩
+
+theorem answer_ins {ins a w f} : (answer ins a w f).ins = ins := rfl
+
+theorem answer_unit {ins a w f} (h : Nat) : (answer ins a w f).unit h = f := rfl
+
+theorem answer_own {ins a w f} (j : Nat) : (answer ins a w f).own (2 + j) = f j := by rw [Nat.add_comm]; rfl
+
+/-- A record that meets and then has the stages `tail`: its line failed, or the thread is one meeting on. -/
 def Accept (env : Env R L) (s : TState R) (i : Instr R) (x : Nat) (ins : Offers)
     (pre : List (List (Effect L))) (ord : Bool) (a w : Val) (tail : List (List (Ev L))) : Prop :=
-  ∃ r z, Made env s x ins pre (syncEvs env s x ord (ins,a,w) ++ tail) r z ∧
-    ((z.fault ∧ z.pc = s.pc) ∨ (z.meets = s.meets + 1 ∧ z.clu = s.clu + tick i))
+  ∃ r z, Made env s x ins pre (syncEvs env s (lineMask env s) x ord (answer ins a w) ++ tail) r z ∧
+    (r.fails = true ∨ (z.meets = s.meets + 1 ∧ z.clu = s.clu + tick i))
 
 /-- The last read by every participant in an allocation. -/
 def last (env : Env R L) (s : TState R) (v : Val) : List (Ev L) :=
-  [.acc ⟨[env.meet s.meets], .read .weak (.wait (.reached (env.peers + 1))) v⟩]
+  [.acc ⟨[slotAt env s], .read .weak (.wait (.reached (env.peers (lineMask env s) + 1))) v⟩]
 
 def announce (env : Env R L) (s : TState R) (v : Val) : List (Ev L) :=
-  [.acc ⟨[env.meet s.meets], .rmw .weak .rendezvousArrive none v⟩]
+  [.acc ⟨[slotAt env s], .rmw .weak .rendezvousArrive none v⟩]
 
-def test (l : L) (c : Cmp) (n : Nat) : List (Ev L) :=
-  [.acc ⟨[l], .read (.strong .relaxed .cluster) (.wait (.cmp c 8 false 0 false)) (.num n)⟩]
+def test (l : L) (c : Cmp) (v : Val) : List (Ev L) :=
+  [.acc ⟨[l], .read (.strong .relaxed .cluster) (.wait (.cmp c 8 false 0 false)) v⟩]
 
 def put (l : L) (n : Nat) : List (Ev L) :=
   [.acc ⟨[l], .write (.strong .relaxed .cluster) n⟩]
@@ -82,25 +95,26 @@ def publish (ld : List L) (b : Nat) : List (Ev L) :=
 def mark (cs : List L) (b k : Nat) (v : Val) : List (Ev L) :=
   [.acc ⟨cs, .rmw .weak (.alloc b k) none v⟩]
 
-/-- Which choices the leader can make. For each fitting base the address
-and cells are those of the step. The other lanes have only the last read. -/
+/-- The grant's update of the allocators' word. The base and the value are the record's. -/
+def grantWord (l : L) (b k : Nat) (v : Val) : Ev L :=
+  .acc ⟨[l],.rmw .weak (.alloc b k) (some (.wait (.room k))) v⟩
+
+/-- The even CTA's lane hands its base over: it waits until the pair's byte is empty and fills it. -/
+def handed (env : Env R L) (h : Val) (n : Nat) : List (List (Ev L)) :=
+  env.pair.toList.flatMap fun p => [test p.hand .eq h, put p.hand n]
+
+/-- What the leader can pick. For each base in range that fits the state read, where one does, the address
+and cells are those of the step. A pair's odd CTA is told the base. The other lanes have only the last read. -/
 inductive Lead (P : Prog Th Cta Clu L R) (env : Env R L) (k : Nat)
     (use : List (List (Ev L)) → Prop) : Prop where
-  | single {la ld} (alloc : env.alloc = some la) (pair : env.pair = none)
+  | take {la ld} (alloc : env.alloc = some la) (even : env.side ≠ 1)
       (data : ∀ l ∈ ld, P.space l ≠ .res)
       (choose : ∀ b, b + k ≤ allocUnits → ∃ cs, (∀ l ∈ cs, Cell P l) ∧
-        ∀ v u : Val, v.fits b k → use [[grantWord la b k v], mark cs b k u, publish ld b])
-  | even {la la' ld p} (alloc : env.alloc = some la) (pair : env.pair = some p)
-      (even : (env.rank env.window).any (· % 2 == 1) = false)
-      (peer : p.peer la = some la') (data : ∀ l ∈ ld, P.space l ≠ .res)
-      (choose : ∀ b, b + k ≤ allocUnits → ∃ cs, (∀ l ∈ cs, Cell P l) ∧
-        ∀ v v' u : Val, v.fits b k → v'.fits b k →
-          use [[grantWord la b k v], [grantWord la' b k v'], mark cs b k u,
-            test p.hand .eq 0, put p.hand (b+1), publish ld b])
-  | odd {p ld} (pair : env.pair = some p)
-      (odd : (env.rank env.window).any (· % 2 == 1))
+        ∀ v u h : Val, ((Cond.room k).eval v = some true → v.fits b k) →
+          use ([[grantWord la b k v], mark cs b k u] ++ handed env h (b+1) ++ [publish ld b]))
+  | told {p ld} (pair : env.pair = some p) (odd : env.side = 1)
       (dest : ∀ l ∈ ld, P.space l ≠ .res)
-      (choose : ∀ b, use [test p.hand .ne (b+1), publish ld b, put p.hand 0])
+      (choose : ∀ h : Val, use [test p.hand .ne h, publish ld (h.loaded 1 0 - 1), put p.hand 0])
 
 /-- The state, including credit from previous warps, survives any
 update other than a CTA arrival. The last writer may change. -/
@@ -130,14 +144,13 @@ def Prepared (P : Prog Th Cta Clu L R) (env : Env R L) (s : TState R) (i : Instr
     if MeetOk s ins && check env x ins i then
       ∃ ord, ∀ a w, Tail P env s (Accept env s i x ins pre ord a w) (duty env s x i)
     else
-      ∃ r z, Made env s x ins pre [[meetEv env s x ins]] r z ∧ z.fault ∧ z.pc = s.pc
+      ∃ r z, Made env s x ins pre [[meetEv env s (lineMask env s) x ins],[.fail]] r z ∧ r.fails = true
 
 variable {env : Env R L} {i : Instr R} {s : TState R}
   {x : Nat} {ins : Offers} {ord : Bool} {a w : Val} {ys : List (List (Ev L))} {M : Mem L}
 
 omit [DecidableEq R] in
-/-- Even where the meeting fails its checks, the choice must pass the
-operand guards. Such a choice exists for every tail. -/
+/-- Every tail has some stages to accept, a failed meeting's too. -/
 theorem Tail.some {A : List (List (Ev L)) → Prop} {j : Duty}
     (h : Tail P env s A j) : ∃ ys, A ys := by
   cases j with
@@ -151,13 +164,10 @@ theorem Tail.some {A : List (List (Ev L)) → Prop} {j : Duty}
     split at h
     · obtain ⟨⟨_,size⟩,lead⟩ := h
       cases lead with
-      | single _ _ _ choose =>
+      | take _ _ _ choose =>
         obtain ⟨_,_,make⟩ := choose 0 (by omega)
-        exact ⟨_,make .leftover .leftover rfl .leftover .leftover⟩
-      | even _ _ _ _ _ choose =>
-        obtain ⟨_,_,make⟩ := choose 0 (by omega)
-        exact ⟨_,make .leftover .leftover .leftover rfl rfl .leftover .leftover⟩
-      | odd _ _ _ make => exact ⟨_,make 0 .leftover .leftover⟩
+        exact ⟨_,make .leftover .leftover .leftover (by simp [Cond.eval]) .leftover .leftover⟩
+      | told _ _ _ make => exact ⟨_,make .leftover .leftover .leftover⟩
     · exact ⟨_,h .leftover⟩
 
 /-- The outcome of a rendezvous with no issue of its own. -/
@@ -166,7 +176,7 @@ def Response (env : Env R L) (s : TState R) (i : Instr R) (x : Nat)
   if MeetOk s ins && check env x ins i then
     Accept env s i x ins [] ord a w ys
   else
-    ∃ r z, Made env s x ins [] [[meetEv env s x ins]] r z ∧ z.fault ∧ z.pc = s.pc
+    ∃ r z, Made env s x ins [] [[meetEv env s (lineMask env s) x ins],[.fail]] r z ∧ r.fails = true
 
 theorem posted (ord : Bool)
     (h : ∀ a w, Tail P env s (Response env s i x ins ord a w) (duty env s x i)) :
@@ -184,58 +194,105 @@ theorem posted (ord : Bool)
 /-- Active line and membership-mask guards are independent of the
 meeting itself and of the memory answers. -/
 def Live (env : Env R L) (s : TState R) (i : Instr R) : Prop :=
-  ∀ (q : Choice i) {r z}, Instr.step env s i q = some (r,z) → Valid env s r z
+  lineMask env s = i.maskAt env s ∧ ∀ told pick {r z}, Instr.step env s told pick i = some (r,z) → Valid env s r z
 
+/-- The line's membermask has a value, which names the lane. -/
 def Mask (env : Env R L) (s : TState R) (i : Instr R) : Prop :=
-  ∃ m n, i.mask = some m ∧ s.val env m = some n ∧ n % 2 ^ 32 = full
+  ∃ m n, i.mask = some m ∧ s.val env m = some n ∧ (n % 2 ^ 32).testBit env.lane
 
-omit [DecidableEq L] [DecidableEq R] in
-theorem mask_of_meet {mt : Meet} {s' ok r z}
-    (h : meetStep env s i x ord mt ys s' ok = some (r,z)) : Mask env s i := by
+omit [DecidableEq L] in
+theorem mask_of_meet {told : Told} {pick : Pick} {s' ok r z}
+    (h : meetStep env s i x ord told pick ys s' ok = some (r,z)) : Mask env s i := by
   simp only [meetStep,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.guard_eq_some'] at h
   obtain ⟨m,hm,n,hn,_,hf,_⟩ := h
   exact ⟨m,n,hm,hn,hf⟩
 
+omit [DecidableEq L] in
+/-- A thread that steps at a line which meets is one of the lanes its membermask names. -/
+theorem valid_named {g : Guard R} {r z} (line : env.code[s.pc]? = some (g,i)) (on_ : g.eval env s = some true)
+    (meets : i.mask ≠ none) (hv : Valid env s r z) : (lineMask env s).testBit env.lane := by
+  rw [lineMask_eq line]
+  unfold Valid at hv
+  rw [line] at hv
+  obtain ⟨told,pick,h⟩ := hv
+  simp only [step,on_,Option.bind_eq_bind,Option.bind_some,ite_true] at h
+  cases i <;> first
+    | exact (meets rfl).elim
+    | exact names_full rfl
+    | (simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at h
+       cases_type* And Exists
+       exact (meetStep_read ‹_›).1)
+
 omit [DecidableEq L] [DecidableEq R] in
 theorem fullMask (h : i.mask = some (.imm full)) : Mask env s i :=
-  ⟨_,full,h,rfl,by decide⟩
+  ⟨_,full,h,rfl,full_names _⟩
 
 def Quiet (ys : List (List (Ev L))) : Prop :=
   (∀ l o y, Ev.meet l o y ∉ ys.flatten) ∧
-  (∀ n, Ev.issue (.tryCancel n) ∉ ys.flatten)
+  (∀ n, Ev.issue (.tryCancel n) ∉ ys.flatten) ∧ Ev.launchDependents false ∉ ys.flatten
+
+variable {f : Nat → Val} {pick : Pick}
 
 omit [DecidableEq L] in
-theorem reply (line : Live env s i) (mask : Mask env s i)
-    (q : Choice i) {s' : Option (TState R)}
-    (eq : Instr.step env s i q = meetStep env s i x ord (ins,a,w) ys s' (check env x ins i))
-    (quiet : Quiet ys) (time : ∀ z, s' = some z → z.meets = s.meets ∧ z.clu = s.clu + tick i) :
-    Response env s i x ins ord a w ys := by
+/-- A step that meets, read as a response: the state `s'` one meeting on, or, where there is none, the failure. -/
+private theorem respond (line : Live env s i) (mask : Mask env s i) {s' : Option (TState R)}
+    (eq : Instr.step env s (answer ins a w f) pick i =
+      meetStep env s i x ord (answer ins a w f) pick ys s' (check env x ins i))
+    (quiet : Quiet ys) (time : ∀ z, s' = some z → z.clu = s.clu + tick i) :
+    Response env s i x ins ord a w (ys ++ if s'.isSome then [] else [[.fail]]) := by
   obtain ⟨m,n,hm,hn,hf⟩ := mask
-  simp only [meetStep,hm,hn,hf,Option.bind_eq_bind,Option.bind_some,guard_true,Option.pure_def] at eq
+  obtain ⟨here,line⟩ := line
+  have e : n % 2 ^ 32 = lineMask env s := by simp [here,Instr.maskAt,hm,hn]
+  rw [e] at hf
+  simp only [meetStep,hm,hn,e,hf,answer_ins,Option.bind_eq_bind,Option.bind_some,guard_true,Option.pure_def] at eq
+  have quiet' : Quiet (ys ++ if s'.isSome then [] else [[.fail]]) := by
+    cases s' <;> simpa [Quiet] using quiet
   unfold Response
   split
   · rename_i yes
-    rw [ite_eq_left yes] at eq
-    refine ⟨_,_,⟨line q eq,?_,?_,rfl,⟨[],rfl,clean_nil,rfl⟩⟩,?_⟩
-    · intro l o y
-      simp [syncEvs,meetEv,quiet.1]
-    · intro n
-      simp [syncEvs,meetEv,quiet.2]
-    · cases s' with
-      | none => exact .inl ⟨rfl,rfl⟩
-      | some z =>
-        obtain ⟨hc,ht⟩ := time z rfl
-        exact .inr ⟨congrArg (· + 1) hc,ht⟩
+    simp only [yes,ite_true] at eq
+    cases s' with
+    | none =>
+      refine ⟨_,_,⟨line _ _ eq,?_,?_,?_,rfl,⟨[],rfl,by simp [StepOut.fail,List.append_assoc]; rfl⟩⟩,.inl (StepOut.fail_fails _)⟩
+      · intro l o y; simp [StepOut.fail,syncEvs,meetEv,slotAt,answer_ins,quiet.1]
+      · intro n; simp [StepOut.fail,syncEvs,meetEv,quiet.2.1]
+      · simp [StepOut.fail,syncEvs,meetEv,quiet.2.2]
+    | some z =>
+      simp only [Option.isSome_some,ite_true,List.append_nil,Option.getD_some] at eq ⊢
+      refine ⟨_,_,⟨line _ _ eq,?_,?_,?_,rfl,⟨[],rfl,rfl⟩⟩,.inr ⟨rfl,time z rfl⟩⟩
+      · intro l o y; simp [syncEvs,meetEv,slotAt,answer_ins,quiet.1]
+      · intro n; simp [syncEvs,meetEv,quiet.2.1]
+      · simp [syncEvs,meetEv,quiet.2.2]
   · rename_i no
-    rw [ite_eq_right no] at eq
-    refine ⟨_,_,⟨line q eq,?_,?_,rfl,⟨[],rfl,clean_nil,rfl⟩⟩,rfl,rfl⟩
-    · simp [meetEv]
-    · simp [meetEv]
+    simp only [Bool.eq_false_iff.2 no,Bool.false_eq_true,ite_false] at eq
+    refine ⟨_,_,⟨line _ _ eq,?_,?_,?_,rfl,⟨[],rfl,rfl⟩⟩,rfl⟩
+    · simp [StepOut.fail,meetEv,slotAt]
+    · simp [StepOut.fail,meetEv]
+    · simp [StepOut.fail,meetEv]
+
+omit [DecidableEq L] in
+theorem reply (line : Live env s i) (mask : Mask env s i) {z : TState R}
+    (eq : Instr.step env s (answer ins a w f) pick i =
+      meetStep env s i x ord (answer ins a w f) pick ys (some z) (check env x ins i))
+    (quiet : Quiet ys) (time : z.clu = s.clu + tick i) :
+    Response env s i x ins ord a w ys := by
+  simpa using respond line mask eq quiet (by rintro _ ⟨⟩; exact time)
 
 omit [DecidableEq R] in
 theorem instant {A : List (List (Ev L)) → Prop} (h : A []) :
     Tail P env s A .immediate := by
   exact fun _ => ⟨[],h,trivial,fun _ _ _ h => h⟩
+
+/-- A lane with no stage of its own after the meeting, which may fail there. -/
+theorem answered (line : Live env s i) (mask : Mask env s i) {s' : Option (TState R)}
+    (eq : Instr.step env s (answer ins a w f) pick i =
+      meetStep env s i x ord (answer ins a w f) pick [] s' (check env x ins i))
+    (time : ∀ z, s' = some z → z.clu = s.clu + tick i) :
+    Tail P env s (Response env s i x ins ord a w) .immediate := by
+  have h := respond line mask eq (by simp [Quiet]) time
+  cases s' with
+  | none => exact fun _ => ⟨_,h,trivial,fun _ _ _ h => h⟩
+  | some => exact instant h
 
 omit [DecidableEq R] in
 theorem update (A : List (List (Ev L)) → Prop) (l : L) (sem : Strength (Rd × Wr))
@@ -255,17 +312,6 @@ theorem update (A : List (List (Ev L)) → Prop) (l : L) (sem : Strength (Rd × 
   · subst l
     simp [Mem.put,exactValue _ value,no]
   · simpa only [Mem.put,List.mem_singleton,ite_eq_right eq] using value
-
-theorem elements {d : L → Space} (k : Nat) {A : Type} {xs : List A}
-    (fp : A → List L) :
-    ∃ ys : List (Val × Nat), ys.length = xs.length ∧ (∀ y ∈ ys, Loaded k y.1 y.2) ∧
-      ∀ p ∈ xs.zip ys, Mem.Read d M (fp p.1) p.2.1 := by
-  apply Single.series (xs := xs) (P := fun x (y : Val × Nat) => Mem.Read d M (fp x) y.1)
-    (Q := fun y => Loaded k y.1 y.2)
-  intro x _
-  obtain ⟨v,hv⟩ := Mem.read_exists d M (fp x)
-  obtain ⟨n,hn⟩ := Loaded.exists k v
-  exact ⟨(v,n),hv,hn⟩
 
 theorem writeList {d : L → Space} {V : Type} {p : Perf} {bs : List (Access L V p)} (src : V → Val)
     (h : ∀ a ∈ bs, a.op.rv? = none ∧ a.op.blocks = false) :

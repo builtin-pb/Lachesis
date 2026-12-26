@@ -1,0 +1,14 @@
+name A multimem.st at one memory's own address is undefined
+records PTX S:18878
+status PTX (S:18878)
+expect bad [undefined]
+grid 1
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+launch 0
+thread 0 0
+  multimem.st.relaxed.sys.global.u32 [x0], 1;
+final x0 = 1

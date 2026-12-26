@@ -1,7 +1,7 @@
 name Shipped epilogue bulk-store exit shape: pending cp.async.bulk global<-shared::cta store completes after its CTA exits without wait_group.read 0
-records PTX S:1666-1669, S:25989-26018, S:26191-26204; T1109 (test-c.cu); hardware/index/async-service.md:9
+records PTX S:1666-1669, S:1729-1731, S:2852-2853; T1109 (test-c.cu); hardware/index/async-service.md:9
 status PTX; HW+ B H (shipped epilogue exit shape of K:c70-blackwell-gemm:5427, K:cutlass-sm100-streamk:8712, K:cutlass-sm100-fp8-amax:10020)
-note Kernel-edits-drop proving pair (family 1a, clean shipped shape): two epilogue warps (thread 0 0 and thread 0 32) store the CTA's shared stage, run fence.proxy.async.shared::cta and meet at bar.sync 0; thread 0 0 issues cp.async.bulk.global.shared::cta.bulk_group [out], [stage], 16 and cp.async.bulk.commit_group, then both warps exit with no cp.async.bulk.wait_group.read 0 and no later barrier or shuffle. Own-CTA shared reads have Origin = home (not Exec.Remote, so not Exec.OutsideLifetime), and no stage write follows, so the program is clean and out = 0x12345678 is admitted. Pair: async/epilogue-bulk-store-exit-skips-barrier-hang-bad.
+note Kernel-edits-drop proving pair (family 1a, clean shipped shape): two epilogue warps (thread 0 0 and thread 0 32) store the CTA's shared stage, run fence.proxy.async.shared::cta and meet at bar.sync 0; thread 0 0 issues cp.async.bulk.global.shared::cta.bulk_group [out], [stage], 16 and cp.async.bulk.commit_group, then both warps exit with no cp.async.bulk.wait_group.read 0 and no later barrier or shuffle. Own-CTA shared reads have Origin = home (not Exec.Remote, so not Exec.OutsideLifetime), and no stage write follows, so the program is clean and out = 0x12345678 is admitted (D-EXIT: PTX gives .shared the block's lifetime, S:1729-1731, and the records show the pending copy served). Pair: async/epilogue-bulk-store-exit-skips-barrier-hang-bad.
 expect allowed
 program clean
 block 64

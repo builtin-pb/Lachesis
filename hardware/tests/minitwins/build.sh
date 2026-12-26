@@ -5,7 +5,7 @@
 # overrides), tar with xz, sha256sum. No GPU, no network. Each CUTLASS TU takes up to about 4 GB and a few minutes;
 # JOBS (default 2) builds run at once. Writes out/<id>.ptx, out/<id>.log, out/summary.txt and out/replayed/<id>.ptx;
 # the replayed files apply the repository's recorded edits and are compared byte-for-byte with EDITED.
-#  - tu/<id>.cu: one translation unit per twin, named by the central kernel's id in kernels/index.json. Each one's
+#  - tu/<id>.cu: one translation unit per twin, named by the central kernel's id in kernels/in-scope/index.json. Each one's
 #    header gives its source (file and lines at the pinned commit) and every knob changed from the full kernel.
 #  - cutlass-91843b7-include.tar.xz: NVIDIA/cutlass 91843b71d90737e0a9b86f7d9df213cff5a3526f (v4.8.1) include/, HWPRICE3's
 #    tarball (sha256 below); the corpus kernels were built from these headers.

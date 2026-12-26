@@ -50,8 +50,8 @@ Model side, on the Mac, from the checkout's root (`MODEL` a new absolute directo
 
 ```
 python3 -I hardware/tests/fadd-rn/gen.py $MODEL
-cd Lachesis && <build>/d5build.sh --timeout=1500 lean --run Draft/HWADD1/Expect.lean pairs $MODEL/pairs.bin -o=$MODEL/pairs.expect
-<build>/d5build.sh --timeout=600 lean --run Draft/HWADD1/Expect.lean cumsum $MODEL/cumsum.bin -o=$MODEL/cumsum.expect
+cd Lachesis && <build>/d5build.sh --timeout=1500 lean --run Expect.lean pairs $MODEL/pairs.bin -o=$MODEL/pairs.expect
+<build>/d5build.sh --timeout=600 lean --run Expect.lean cumsum $MODEL/cumsum.bin -o=$MODEL/cumsum.expect
 ```
 
 Preflight on the B300 node (no GPU; read every `*.check`):

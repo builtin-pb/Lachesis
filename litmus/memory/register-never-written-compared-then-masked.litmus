@@ -1,0 +1,18 @@
+name A comparison of a register never written is masked before anything uses it
+records none. PTX S:2979-2998, S:4179-4181 (a register has no initial value). D82. Shape of sgl-custom-allreduce-v2-2shot-push, which compares its own rank's slot, never written, and masks the result (E-written).
+status PTX
+note %r9 is never written. Its comparison may give anything, and the and with a false predicate gives false, so the thread stores 1 whatever the register holds: no use of the value reaches an address, a branch or memory.
+note The model calls the program undefined: reading a register never written is an error (D82), harmless or not. A kernel with such a read is edited to write the register first.
+expect allowed
+program clean
+decl .global .u32 out;
+thread 0 0
+  mov.u32 %r1, 0;
+  setp.ne.u32 %p1, %r1, 0;
+  setp.eq.u32 %p2, %r9, 0;
+  and.pred %p3, %p1, %p2;
+  mov.u32 %r2, 1;
+  @%p3 mov.u32 %r2, 2;
+  st.global.u32 [out], %r2;
+  exit;
+final out = 1

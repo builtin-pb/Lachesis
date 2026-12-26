@@ -1,0 +1,39 @@
+_Z1r4Argsj
+    LDG.E.CONSTANT R0, [R2.64] ; 
+    REDG.E.ADD.64.STRONG.GPU [R4.64], R8 ; 
+    @P0 BRA 0x1f0 ; 
+    REDG.E.ADD.64.STRONG.GPU [R2.64], R8 ; 
+    BRA 0x220 ; 
+    @!P0 BRA 0x220 ; 
+    REDG.E.ADD.64.STRONG.GPU [R2.64+0x8], R8 ; 
+    LDG.E.STRONG.GPU R4, [R4.64] ; 
+    @P0 BRA 0x2c0 ; 
+    REDG.E.ADD.64.STRONG.GPU [R2.64+0x10], R8 ; 
+    REDG.E.ADD.STRONG.GPU [R6.64], R11 ; 
+_Z1m4Argsj
+    LDG.E.CONSTANT R0, [R2.64+0x4] ; 
+    @P0 BRA 0x1c0 ; 
+    STG.E [R6.64], R11 ; 
+    REDG.E.ADD.STRONG.GPU [R4.64], R9 ; 
+    LDG.E.STRONG.GPU R0, [R8.64] ; 
+    LDG.E.CONSTANT R0, [R2.64] ; 
+    @P0 BRA 0x390 ; 
+    REDG.E.ADD.64.STRONG.GPU [R6.64], R8 ; 
+    REDG.E.ADD.STRONG.GPU [R4.64], R11 ; 
+    ACQBULK ; 
+    LDG.E.CONSTANT R2, [R2.64] ; 
+    @P0 BRA 0x490 ; 
+    REDG.E.ADD.64.STRONG.GPU [R2.64], R4 ; 
+    PREEXIT ; 
+    LDG.E.STRONG.GPU R0, [R6.64] ; 
+    @!P0 BRA 0x4f0 ; 
+    REDG.E.ADD.64.STRONG.GPU [R2.64], R4 ; 
+_Z1w4Argsj
+    PREEXIT ; 
+    LDG.E.STRONG.GPU R0, [R6.64] ; 
+    @P0 BRA 0x1e0 ; 
+    @!P0 BRA 0xd0 ; 
+    STG.E [R2.64], R5 ; 
+    STG.E.STRONG.GPU [R2.64], R5 ; 
+    LDG.E.STRONG.GPU R0, [R6.64] ; 
+    @!P0 BRA 0x330 ; 

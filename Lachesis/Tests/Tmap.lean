@@ -48,7 +48,7 @@ cites its record.
   `permuted_axes` separates it. A unit axis's stride may be 0 (`unit_axis_stride_0`), as CUTLASS gives a batch of one,
   where a reading that asks every stride to be positive leaves the copy undefined; an axis of two elements at stride 0
   has no copy (`stride_0_undefined`), where a reading that allows 0 on any axis makes its program clean; axis 0's
-  stride, the element's size, stays positive at one element (`axis0_stride_0_invalid`, below).
+  stride, the element's size, stays positive at one element (`axis0_stride_0_undefined`, below).
 * **Gather4** (S:4539–4567, S:22318–22324; T1683): `.tile::gather4` loads four one-row boxes as the tile rule's rows,
   one pitch apart, swizzled at their absolute addresses, a row past the tensor zero-filled, a repeated row loaded
   twice, credited whole (`gather4_rows`, against unpadded rows, rows in ascending `y` and a swizzle relative to the
@@ -81,9 +81,11 @@ cites its record.
   and crossed by the tensormap proxy's release and acquire fences, a copy loads the edited tensor and never the old;
   without the acquire, the release or the acquire of this map, with `fence.proxy.async` in their place, or with
   another map's `cp_fenceproxy` as the release, the edit and the copy's map read race; an edit the warp has not
-  synced races the copy (`twoLanes`); a copy of half a map is undefined, its wait hanging; `global_dim` and
+  synced races the copy (`twoLanes`); an edit after the copy leaves the copy its map once the copy's completion, or a bulk
+  group's wait, reports its map read, and races it before (`reused`); a copy of half a map is undefined;
+  `global_dim` and
   `global_stride` edit their axes (T715) and an ordinal past the rank changes nothing (T1583). The edits' other fields
-  and the fences' `.cta` scope are refused by name (`tensormap_forms_refused`). The acquire fence's range lies in
+  and the fences' other scopes than `.gpu` are refused by name (`tensormap_forms_refused`). The acquire fence's range lies in
   `.global` at any alignment (`tensormap_acquire_any_alignment`), and a store cannot supply the map that places it
   (`self_map_thin_air`).
 * **Forms refused by name** (`tensor_copy_forms_refused`, `map_outside_global_refused`):
@@ -93,9 +95,10 @@ cites its record.
   S:22305–22306; T1434).
 * **`.L2::cache_hint`** (S:22481–22486; D-POL, T971): a tensor load or store runs as its unhinted twin with a policy of
   `cachePolicies`, and has no step with an all-ones one (`tensor_cache_hint`).
-* **Prefetch** (T973, T976): `prefetch.tensormap` of a map orders nothing and completes (`prefetch_map`); of an
-  address with no map it has no step (D-PF, `prefetch_no_map_undefined`), where a plain prefetch never does: it reads
-  only its address, racing with no store and completing at an address naming no byte (`prefetch_plain`).
+* **Prefetch** (T973, T976): `prefetch.tensormap` of 128 bytes of a parameter orders nothing and completes, with a map
+  there (`prefetch_map`) or none (`prefetch_param`); of any other address it has no step (D-PF, `prefetch_undefined`),
+  where a plain prefetch never does: it reads only its address, racing with no store and completing at an address naming
+  no byte (`prefetch_plain`).
 * **Same-CTA mbarrier under `.cta_group::1`** (S:22388–22393, `Env.ctaWin`): a tile load's `mb` lies in the
   destination's CTA, multicast included (`peer_dst_own_mbar_undefined`, `peer_dst_rank1_peer_mbar_rank2_undefined`,
   `multicast_own_dst_peer_mbar_undefined`), while a peer destination on that peer's mbarrier (`peer_dst_peer_mbar_clean`),
@@ -154,6 +157,12 @@ def shared16 : String :=
 
 def prefetch : String :=
   "name prefetch.tensormap of a map\nstatus HW0 T976 (hardware/index/tensor-maps.md:21)\nexpect allowed\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[4];\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nthread 0 0\n  mov.u64 %rd1, m;\n  cvta.param.u64 %rd2, %rd1;\n  prefetch.tensormap [%rd2];\n"
+
+/-- A parameter of `size` bytes with no map in it, its generic address computed by `addr`, prefetched. -/
+def prefetchParam (size : Nat) (addr : String) : String :=
+  "name prefetch.tensormap of a parameter that holds no map, as CUTLASS's epilogue does where there is no C\nstatus PTX\n" ++
+    s!"expect allowed\ndecl .param .align 64 .b8 nomap[{size}];\ndecl .global .u32 out;\nthread 0 0\n{addr}" ++
+    "  prefetch.tensormap [%rd2];\n  st.global.u32 [out], 1;\nfinal out = 1\n"
 
 def prefetchNoMap : String :=
   "name prefetch.tensormap of an address with no map faults\nstatus HW+ T973 (hardware/index/accesses.md)\nexpect bad\ndecl .param .align 64 .b8 m[128];\ndecl .global .align 128 .u32 g[4];\ntensormap m = g .u32 dims {4} strides {} box {4} steps {1} swizzle none\nthread 0 0\n  mov.u64 %rd1, g;\n  cvta.global.u64 %rd2, %rd1;\n  prefetch.tensormap [%rd2];\n"
@@ -428,7 +437,18 @@ theorem shared_16_undefined : summary shared16 = some (["undefined"], true) := b
 
 theorem prefetch_map : summary prefetch = some ([], true) := by native_decide
 
-theorem prefetch_no_map_undefined : summary prefetchNoMap = some (["undefined"], true) := by native_decide
+/-- A parameter's 128 bytes of zeros are prefetched as a map's are (S:19088–19090), a later address of the same parameter
+too. Wrong reading separated: a step only where the launch places a map (undefined). -/
+theorem prefetch_param :
+    ["  cvta.param.u64 %rd2, nomap;\n", "  cvta.param.u64 %rd2, nomap+64;\n"].map (fun a => summary (prefetchParam 192 a)) =
+      [some ([], true), some ([], true)] := by native_decide
+
+/-- No step where the 128 bytes lie in no parameter: at a `.global` variable of 16 bytes, in `.shared`, past the
+parameter's last 128 bytes, and at an address that names nothing (T973). -/
+theorem prefetch_undefined :
+    (prefetchNoMap :: ["  mov.u64 %rd2, 8;\n", "  cvta.param.u64 %rd2, nomap+128;\n", "  mov.u64 %rd2, nomap;\n",
+      "  mov.u64 %rd1, 0;\n  cvta.shared.u64 %rd2, %rd1;\n"].map (prefetchParam 192)).map summary =
+      List.replicate 5 (some (["undefined"], true)) := by native_decide
 
 /-- Thread 32 prefetches `g`'s line, unordered with thread 0's store to `g`, then an address naming no byte
 (S:19050–19100): no race and no fault; a load in the first prefetch's place races. -/
@@ -488,8 +508,9 @@ theorem peer_dst_peer_mbar_clean : summary peerDstPeerMbar = some ([], true) := 
 
 theorem peer_dst_own_mbar_bulk_bytes_clean : summary peerDstOwnMbarBulkBytes = some ([], true) := by native_decide
 
+/-- Rank 0 rests at its load, a line without a step, so the other ranks wait at the cluster barrier for good (`Prog.Hangs`). -/
 theorem peer_dst_rank1_peer_mbar_rank2_undefined :
-    summary peerDstRank1PeerMbarRank2 = some (["undefined"], true) := by native_decide
+    summary peerDstRank1PeerMbarRank2 = some (["hang", "undefined"], true) := by native_decide
 
 theorem own_cta_cluster_mapa_own_rank_clean :
     summary ownCtaClusterMapaOwnRank = some ([], true) := by native_decide
@@ -779,6 +800,35 @@ theorem tensormap_acquire_other_races :
 theorem tensormap_async_fence_races :
     shows "race" (edited false 8 addrGlobal "  fence.proxy.async.global;\n" "" "bad") := by native_decide
 
+/-- The map published whole, a tile load issued through it, then `wait`, `use` and the load's own mbarrier wait. -/
+def reused (wait use finals : String) (expect := "allowed") : String :=
+  (edited true 8 "" (cpFence ++ tmAcquire) finals expect).replace "  LW:\n" (wait ++ use ++ "  LW:\n")
+
+/-- The bulk group's commit, and its wait, for the reads alone (`rd`) or whole. -/
+def commit : String := "  cp.async.bulk.commit_group;\n"
+def waitGroup (rd : Bool) : String := s!"  cp.async.bulk.wait_group{if rd then ".read" else ""} 0;\n"
+
+/-- **A map edited again** (`Exec.Surfaces`, `Exec.TrackedByArm`; S:20645–20647, S:22339–22374, S:23095–23098; T1830): after
+the load's completion on its mbarrier, or after a commit and a bulk group's wait of either form, though the load completes
+on the mbarrier, the edit leaves the load the map as it was (`map_reedited_after_wait`); a reading in which no completion
+orders the map's read, or a group holds only `bulk_group` copies, fails it. With no wait, a group wait and no commit, one
+that leaves the group pending, or a `cp.async` group's, the edit and the map's read race (`map_reedited_early_races`). The
+bulk group's wait reports nothing else of the load: a generic read of its tile races, and so does a fenced write of its
+source (`group_wait_map_alone`), which a reading that puts the whole load, or its reads, in the group fails. -/
+theorem map_reedited_after_wait :
+    ([commit ++ waitGroup true, commit ++ waitGroup false,
+      "  LV:\n  mbarrier.try_wait.parity.shared::cta.b64 %p2, [bar], 0;\n  @!%p2 bra LV;\n"].map fun w =>
+      (summary (reused w addrGlobal fromG), summary (reused w addrGlobal fromH))) =
+      List.replicate 3 (some ([], true), some ([], false)) := by native_decide
+
+theorem map_reedited_early_races :
+    ["", waitGroup true, waitGroup false, commit ++ "  cp.async.bulk.wait_group.read 1;\n",
+      "  cp.async.commit_group;\n  cp.async.wait_group 0;\n"].all fun w => shows "race" (reused w addrGlobal "" "bad") := by native_decide
+
+theorem group_wait_map_alone :
+    [true, false].all fun rd => ["  ld.shared.u32 %r3, [tile];\n", "  fence.proxy.async.global;\n  st.global.u32 [g], 7;\n"].all
+      fun use => shows "race" (reused (commit ++ waitGroup rd) use "" "bad") := by native_decide
+
 /-- The parameter map's 128 bytes copied into shared memory. -/
 def mapToShared : String := String.join ((List.range 8).map fun k =>
   s!"  ld.param.v2.b64 \{%rd1, %rd2}, [m+{16 * k}];\n  st.shared.v2.b64 [sm+{16 * k}], \{%rd1, %rd2};\n")
@@ -818,10 +868,27 @@ more sources than it enumerates (`litmus/proxies/tensormap-cp-fenceproxy-other-l
 theorem cp_fenceproxy_unsynced_races : shows "race" (twoLanes false "" "bad") := by native_decide
 
 /-- **A partial copy** (S:5520–5526): 64 of the map's 128 bytes copied into a zeroed slot hold no map a launch must
-read, so a copy through them is undefined and completes nothing, and its wait hangs (`partial_copy_undefined`;
-FlashAttention 4's variable-length copy, T1581), where a whole copy is clean (`tensormap_fences_published`). -/
-theorem partial_copy_undefined : shows "hang" (edited false 4 addrGlobal (tmRelease ++ tmAcquire) "" "bad") := by
+read, so a copy through them is undefined: its line fails once it has read them (`partial_copy_undefined`; FlashAttention
+4's variable-length copy, T1581), where a whole copy is clean (`tensormap_fences_published`). Past the failed copy, which
+completes nothing, the thread's next wait would also wait for good; the search looks for a hang only where the line that
+fails waits itself (`GS.mayHang`). -/
+theorem partial_copy_undefined : shows "undefined" (edited false 4 addrGlobal (tmRelease ++ tmAcquire) "" "bad") := by
   native_decide
+
+/-- A load through the map edited to the address `d` bytes into `h`, not waited for: a copy that is not made would hang
+its wait. -/
+def unwaited (d : Nat) (finals : String) (expect := "allowed") : String :=
+  (edited true 8 (s!"  add.u64 %rd17, %rd17, {d};\n" ++ addrShared) (cpFence ++ tmAcquire) finals expect).replace
+    ("  LW:\n  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;\n  @!%p1 bra LW;\n" ++
+      "  ld.shared.u32 %r1, [tile];\n  ld.shared.u32 %r2, [tile+16];\n") "  mov.u32 %r1, 1;\n  mov.u32 %r2, 2;\n"
+
+/-- **A map through which a byte of the copy has no place** (`Instr.cpBulk`): over the last two rows of `h` the load
+completes (`edited_rows_in_place`); over the last row and the 16 bytes past `h` it is undefined, its line failing once it
+has read the map, though the map is one the launch reads and has the box's bytes (`edited_row_past_tensor`). A reading by
+which such a copy has no step finds the second program without a complete run and without a fault. -/
+theorem edited_rows_in_place : summary (unwaited 32 "final a = 1\nfinal b = 2\n") = some ([], true) := by native_decide
+
+theorem edited_row_past_tensor : shows "undefined" (unwaited 48 "" "bad") := by native_decide
 
 /-- **The fields edited** (`Tmap.set`; S:23124–23149; T715, T1583): `global_dim` ordinal 1 shrinks the outer axis to one
 row, the second zero-filled (`edit_dim_shrinks`); `global_stride` ordinal 0 is the outer axis' stride (T715), row 1
@@ -848,10 +915,11 @@ theorem b4_edit_dim :
       (1, 1, "final a = 0x11111111\nfinal b = 0\n")].map fun (i, n, f) => summary (b4Edit i n f)) =
       List.replicate 3 (some ([], true)) := by native_decide
 
-/-- A size of 7 elements ends inside a byte: the edit leaves no map, so a copy through it is undefined and its wait hangs.
+/-- A size of 7 elements ends inside a byte: the edit leaves no map, so a copy through it is undefined, as in
+`partial_copy_undefined`.
 Sizes 0 and 1 are so told apart (`b4_sizes_apart`), and a launch that has no bits for size 0, as the B300 has none (T1583), has none for it
 here either. -/
-theorem b4_edit_odd_no_map : shows "hang" (b4Edit 0 7 "" "bad") := by native_decide
+theorem b4_edit_odd_no_map : shows "undefined" (b4Edit 0 7 "" "bad") := by native_decide
 
 theorem b4_sizes_apart : ((List.range 5).map fun n => (({ base := 0, axes := [⟨16, 1, 16, 1⟩], span := 16, atom := 16, pack := 2 } : Tmap).set
       (.dim 0) n).map fun m => m.axes.map (·.size)) =
@@ -865,14 +933,14 @@ theorem pack_fewest : ([1, 2, 4, 8, 16].map fun w => (List.range 101).filter fun
       [[1, 2, 4, 8], [1], [1], [1], [1]] := by native_decide
 
 theorem partial_copy_112_undefined :
-    shows "hang" (edited false 7 addrGlobal (tmRelease ++ tmAcquire) "" "bad") := by native_decide
+    shows "undefined" (edited false 7 addrGlobal (tmRelease ++ tmAcquire) "" "bad") := by native_decide
 
 /-- **Axis 0's stride is the element's size** (`Tmap.Ok`; the host's API gives axis 0 no stride): the parameter map
 copied to `.global`, plain stores cut its axis 0 to one element (its size at byte 11, its stride at byte 15,
 `Front.mapBits`), and the tensormap proxy's fences publish it; a store through it, its box wholly past the element, whose
-end no store crosses (D-TE), is clean (`axis0_unit_store`), and with the stride also set to 0 it is undefined on the map
-it read (`invalid`, `axis0_stride_0_invalid`), where a reading that lets any one-element axis have stride 0 stores
-elements of no bytes and makes it clean. -/
+end no store crosses (D-TE), is clean (`axis0_unit_store`), and with the stride also set to 0 it is undefined, its line
+failing on the map it read (`axis0_stride_0_undefined`), where a reading that lets any one-element axis have stride 0
+stores elements of no bytes and makes it clean. -/
 def axis0Store (edit : String) : String :=
   "name a store through a map whose axis 0 is cut to one element\nstatus the host's API (cuTensorMapEncodeTiled: " ++
   "globalStrides from dimension 1)\nexpect bad\ndecl .param .align 64 .b8 m[128];\n" ++
@@ -890,8 +958,8 @@ def axis0Store (edit : String) : String :=
 theorem axis0_unit_store : summary (axis0Store "  st.global.u8 [slot+11], 1;\n") = some ([], true) := by
   native_decide
 
-theorem axis0_stride_0_invalid :
-    summary (axis0Store "  st.global.u8 [slot+11], 1;\n  st.global.u8 [slot+15], 0;\n") = some (["invalid"], true) := by
+theorem axis0_stride_0_undefined :
+    summary (axis0Store "  st.global.u8 [slot+11], 1;\n  st.global.u8 [slot+15], 0;\n") = some (["undefined"], true) := by
   native_decide
 
 theorem edit_past_rank_ignored :
@@ -900,17 +968,17 @@ theorem edit_past_rank_ignored :
       (cpFence ++ tmAcquire) fromH) = some ([], true) := by native_decide
 
 /-- The forms a map edit reads only in part are refused by name: a field other than the address, a dimension or a
-stride (S:23124–23132), an edit by generic address (S:23373–23377), and a tensormap proxy fence or copy at `.cta` scope
+stride (S:23124–23132), an edit by generic address (S:23373–23377), and a tensormap proxy fence or copy at another scope than `.gpu`
 (S:27007, S:30262). -/
 theorem tensormap_forms_refused :
     ([edited true 8 "  tensormap.replace.tile.box_dim.shared::cta.b1024.b32 [sm], 0, 4;\n" (cpFence ++ tmAcquire) "",
       edited true 8 "  mov.u64 %rd19, sm;\n  cvta.shared.u64 %rd20, %rd19;\n  tensormap.replace.tile.global_address.b1024.b64 [%rd20], %rd17;\n"
         (cpFence ++ tmAcquire) "",
-      edited false 8 addrGlobal (tmRelease ++ "  fence.proxy.tensormap::generic.acquire.cta [%rd18], 128;\n") "",
+      edited false 8 addrGlobal (tmRelease ++ "  fence.proxy.tensormap::generic.acquire.sys [%rd18], 128;\n") "",
       edited true 8 addrShared (cpFence.replace ".release.gpu." ".release.cta." ++ tmAcquire) ""].map fun t =>
       match verdictOf t with
       | .error e => ["refused: tensormap.replace of a field", "refused: a generic tensormap.replace",
-          "refused: a tensormap proxy fence at .cta"].any (e.startsWith ·)
+          "refused: a tensormap proxy fence at another scope"].any (e.startsWith ·)
       | .ok _ => false) = List.replicate 4 true := by native_decide
 
 /-- **The acquire fence's range** need only lie in `.global` (S:27068–27073), at any alignment: at `g + 1` of a
@@ -931,7 +999,7 @@ location 1 (4), and copies the payload to location 0 (5), the map's own slot. -/
 def selfMap : Check.Layout :=
   { locs := 2, shared := [1], answer := fun _ => none,
     evs := #[.init 0 (.num 0), .init 1 (.num 0), .own 0 0 0 (.issue .bulkGroup),
-      .unit 2 ⟨[0], .read .weak (.feed (.map 0 true)) (.num 0)⟩, .unit 2 ⟨[1], .read .weak (.feed .src) (.num 0)⟩,
+      .unit 2 ⟨[0], .read .weak (.feed (.map 0)) (.num 0)⟩, .unit 2 ⟨[1], .read .weak (.feed .src) (.num 0)⟩,
       .unit 2 ⟨[0], .copy 4⟩] }
 
 /-- **A store cannot place itself** (S:22297–22300, S:7472–7477; `Exec.Dep`): the store's write depends on its map
@@ -968,7 +1036,8 @@ theorem self_map_checker :
 #print axioms store_negative_undefined
 #print axioms shared_16_undefined
 #print axioms prefetch_map
-#print axioms prefetch_no_map_undefined
+#print axioms prefetch_param
+#print axioms prefetch_undefined
 #print axioms prefetch_plain
 #print axioms gather4_rows
 #print axioms im2col_column
@@ -1013,12 +1082,15 @@ theorem self_map_checker :
 #print axioms tensormap_release_before_edit_races
 #print axioms tensormap_acquire_other_races
 #print axioms tensormap_async_fence_races
+#print axioms map_reedited_after_wait
+#print axioms map_reedited_early_races
+#print axioms group_wait_map_alone
 #print axioms partial_copy_undefined
 #print axioms edit_dim_shrinks
 #print axioms edit_stride_outer
 #print axioms edit_past_rank_ignored
 #print axioms axis0_unit_store
-#print axioms axis0_stride_0_invalid
+#print axioms axis0_stride_0_undefined
 #print axioms tensormap_forms_refused
 #print axioms cp_fenceproxy_releases_its_map_alone
 #print axioms cp_fenceproxy_unsynced_races

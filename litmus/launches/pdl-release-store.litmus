@@ -1,0 +1,19 @@
+name A release store before the signal and an acquire of the initial flag
+records PTX S:6923-6941, S:7278-7280, S:28640-28647, S:7116-7119
+status PTX
+note The release store is no fence. If the acquire misses it, the data store and load race. The wait follows the load.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+decl .global .u32 f;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.sys.global.u32 [f], 1;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.acquire.sys.global.u32 %r0, [f];
+  ld.global.u32 %r1, [x];
+  griddepcontrol.wait;
+reads 1 0 0

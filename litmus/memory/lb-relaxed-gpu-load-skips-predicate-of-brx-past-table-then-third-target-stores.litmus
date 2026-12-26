@@ -1,0 +1,27 @@
+name A brx.idx past its table, under a predicate never written
+records none. PTX S:26403-26405 (an index past the table: undefined), S:4179-4181.
+note If the predicate is true the index 9 is past the table and any target may follow (Fails.unset, then brx's own failure): C stores 1, T1 copies it to x, and T0 reads it.
+expect unseen
+program bad [undefined]
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  T: .branchtargets A, B, C;
+  ld.relaxed.gpu.global.u8 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  @!%p0 bra END;
+  add.u32 %r2, %r0, 8;
+  @%p1 brx.idx %r2, T;
+  A:
+  bra END;
+  B:
+  bra END;
+  C:
+  st.relaxed.gpu.global.u8 [y], 1;
+  END:
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r0, [y];
+  st.relaxed.gpu.global.u8 [x], %r0;
+values 0 1

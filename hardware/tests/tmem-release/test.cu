@@ -1,4 +1,4 @@
-// tmem-release (TRIHWFENCE1): does a finished Tensor Memory access stay ahead of a release store when
+// tmem-release (ours): does a finished Tensor Memory access stay ahead of a release store when
 // tcgen05.fence::before_thread_sync is left out (S:41343-41361)?
 //
 // Warps 0 (producer) and 4 (consumer) of one CTA share Tensor Memory lanes 0-31 (S:41014-41016). Per trial t:

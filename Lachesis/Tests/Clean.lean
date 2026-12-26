@@ -59,7 +59,7 @@ def code (t : Fin 2) : List (Instr Reg) :=
 
 def env (t : Fin 2) : Env Reg Loc :=
   { code := (code t).map (none, ·), tid := 0, locate := fun _ => locate, round := fun _ => default, wgLanes := 1,
-    ctaSize := 1, cluSize := 1, bar := fun _ => default, meet := fun _ => default }
+    ctaSize := 1, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains, bar := fun _ => default, meet := fun _ _ => default }
 
 def P : Prog (Fin 2) (Fin 2) Unit Loc Reg :=
   { env, cta := id, clu := fun _ => (), init := fun _ => .num 0, space := fun _ => .global, home := fun _ => 0,
@@ -78,7 +78,7 @@ theorem thread0 {rs : List (StepOut Loc)} {s : TState Reg} (g0 : Run (env 0) (en
   obtain ⟨r, rs, hrs, s1, h1, g1⟩ := run_cons g0 hx (by rfl); subst hrs; clear g0
   obtain ⟨rfl, -, rfl⟩ := valid_alu (by rfl) h1
   obtain ⟨r, rs, hrs, s1, h1, g2⟩ := run_cons g1 hx (by rfl); subst hrs; clear g1
-  obtain ⟨⟨⟩, h1⟩ := valid_line (by rfl) h1
+  obtain ⟨_, _, h1⟩ := valid_line (by rfl) h1
   obtain ⟨rfl, rfl⟩ := Instr.step_st h1 (show (env 0).elems (.sp .global) 4 2 0 = some [lo, hi] by decide)
   obtain ⟨r, rs, hrs, s1, h1, g3⟩ := run_cons g2 hx (by rfl); subst hrs; clear g2
   obtain ⟨rfl, rfl⟩ := valid_exit (by rfl) h1
@@ -138,7 +138,8 @@ theorem atomic_of {a b : E} {l : Loc} (ma : G.IsMemOp a) (mb : G.IsMemOp b) (ia 
       G.ev a = .own ta ra ka (.acc ⟨fp, x⟩) → G.ev b = .own tb rb kb (.acc ⟨fp, y⟩) → x.scope? = some .gpu →
       y.scope? = some .gpu → G.AtomicWith a b := fun ha hb hx hy =>
     (MorallyStrong.of_acc ha hb (.inr ⟨by simp [Exec.ScopeIncludes, Exec.scope?, ha, hx, Exec.acc?],
-      by simp [Exec.ScopeIncludes, Exec.scope?, hb, hy, Exec.acc?]⟩)).atomic
+      by simp [Exec.ScopeIncludes, Exec.scope?, hb, hy, Exec.acc?]⟩)
+      (by rintro v rfl; cases hx) (by rintro v rfl; cases hy)).atomic
   rcases ev_cases hn a with ⟨l', ea⟩ | ea | ea | ea | ea | ea | ea <;>
     rcases ev_cases hn b with ⟨l'', eb⟩ | eb | eb | eb | eb | eb | eb <;>
     first
@@ -186,7 +187,7 @@ def code : List (Instr Reg) :=
 
 def env (_ : Fin 1) : Env Reg Loc :=
   { code := code.map (none, ·), tid := 0, locate := fun _ => locate, round := fun _ => default, wgLanes := 1,
-    ctaSize := 1, cluSize := 1, bar := fun _ => default, meet := fun _ => default }
+    ctaSize := 1, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains, bar := fun _ => default, meet := fun _ _ => default }
 
 def P : Prog (Fin 1) Unit Unit Loc Reg :=
   { env, cta := fun _ => (), clu := fun _ => (), init := fun _ => .leftover, space := fun _ => .shared,
@@ -251,7 +252,7 @@ theorem invalid_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runs
     h.base_cause (CausalPo.base (.of (Prog.po_own hro eini eld (.inl (by decide)))
       (by simp [Exec.tcgen05, Exec.tcAfterFence, eini, eld]))) (proxy_own eini) (proxy_own eld)
   obtain ⟨w, hrf⟩ := h.wf.rf_total ld (.bar 0) rld (by simp [Exec.In, Exec.fp, Ev.fp, eld, b8])
-  obtain rfl := LemLast.reads_last (x := ini) h hrf (not_init_own eld) (not_nc_acc eld)
+  obtain rfl := LemLast.reads_last (x := ini) h hrf (not_init_own eld)
     (by simp [Exec.Writes, Exec.acc?, eini, Op.writes]) (by simp [Exec.In, Exec.fp, Ev.fp, eini, b8])
     (not_init_own eini) (ne_of_ev eini eld (by simp)) cause fun w' hw' _ hi hne _ => by
       rcases ev_cases hn w' with ⟨l, he⟩ | ⟨hnw, -⟩ | he | he
@@ -283,16 +284,15 @@ end LiveLoad
 read of four zero bytes may return `num (2 ^ 32)`; an `atom.cas.b32` comparing with 0 still swaps on it, since the
 operation's old value is the `.b32` location's contents, its `k` bytes (S:27534–27543: `*a = operation(*a, b, c)`). -/
 theorem Trunc.cas_swaps {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TState R} {sem : Strength (Rd × Wr)}
-    {sp : Win} {d : R} {a b c : Src R} {r : StepOut L} {ch : Choice (Instr.atom sem sp 4 .cas d a [b, c])}
-    (h : (Instr.atom sem sp 4 .cas d a [b, c]).step env s ch = some (r, s')) (hb : s.num env b = 0) :
+    {sp : Win} {d : R} {a b c : Src R} {r : StepOut L} {told : Told} {pick : Pick}
+    (h : Instr.step env s told pick (.atom sem sp 4 .cas d a [b, c]) = some (r, s')) (hb : s.num env b = 0) :
     ∃ fp xs v, r = ⟨[[.acc ⟨fp, .rmw sem (.atom .cas xs 4) (some .ret) v⟩]], []⟩ ∧
       (Upd.atom .cas xs 4 : Upd).eval (.num (2 ^ 32)) = some (.num (s.num env c % 2 ^ 32)) := by
-  obtain ⟨u, n⟩ := ch
   simp [Instr.step, Option.bind_eq_some_iff] at h
   obtain ⟨_, -, l, -, w, hw, y, hy, -, rfl, -⟩ := h
   rw [TState.num_of_val hw] at hb
   subst hb
-  exact ⟨l, _, u, rfl, by simp [Upd.eval, AtomOp.apply, TState.num_of_val hy]⟩
+  exact ⟨l, _, _, rfl, by simp [Upd.eval, AtomOp.apply, TState.num_of_val hy]⟩
 
 
 end Lachesis.Clean

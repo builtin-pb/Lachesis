@@ -33,59 +33,50 @@ set_option linter.unusedSectionVars false
 meeting and arrival at instance `m`, its wait there, its arrival at its CTA's barrier word (its weight toward the
 CTA's count) and its wait for the phase that arrival read to complete. -/
 def barRec (env : Env Reg Loc) (m c : Nat) (ins : Offers) (u0 w0 u w : Val) : StepOut Loc :=
-  ⟨[[.meet (env.meet m) { site := c, arg := 0 } ins,
-      .acc ⟨[env.meet m], .rmw .weak .rendezvousArrive none u0⟩],
-    [.acc ⟨[env.meet m], .read .weak (.wait (.reached (env.peers))) w0⟩],
+  ⟨[[.meet (env.meet full m) { site := c, arg := 0 } ins,
+      .acc ⟨[env.meet full m], .rmw .weak .rendezvousArrive none u0⟩],
+    [.acc ⟨[env.meet full m], .read .weak (.wait (.reached (env.peers full))) w0⟩],
     [.acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩],
     [.acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩]], []⟩
 
-/-- The record of a failed meeting there (`MeetOk`): the meeting alone, after which no step is valid. -/
+/-- The record of a failed meeting there (`MeetOk`): the meeting, then the failure. -/
 def badRec (env : Env Reg Loc) (m c : Nat) (ins : Offers) : StepOut Loc :=
-  ⟨[[.meet (env.meet m) { site := c, arg := 0 } ins]], []⟩
+  ⟨[[.meet (env.meet full m) { site := c, arg := 0 } ins], [.fail]], []⟩
 
 /-- **`bar.sync 0`'s step** at the state's line, the thread's `m + 1`-th: its record is `barRec`, every offer of the
-instance at the line and naming barrier 0, the thread one meeting on; or `badRec`, an offer elsewhere, the meeting
-failed. -/
+instance at the line and naming barrier 0, the thread one meeting on at the next line; or `badRec`, an offer elsewhere, the meeting
+failed, the thread at its end. -/
 theorem barSync_step {env : Env Reg Loc} {s s' : TState Reg} {r : StepOut Loc} {m : Nat}
     (hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) .sync)) (hm : s.meets = m)
     (hv : Valid env s r s') :
     (∃ ins u0 w0 u w, (ins.all (·.site == s.pc) && ins.all (·.arg == 0)) = true ∧ r = barRec env m s.pc ins u0 w0 u w ∧
       s' = { s with meets := s.meets + 1 }.adv) ∨
     (∃ ins, (ins.all (·.site == s.pc) && ins.all (·.arg == 0)) = false ∧ r = badRec env m s.pc ins ∧
-      s' = { s with fault := true }) := by
+      s' = { s with pc := env.code.length, meets := s.meets + 1 }) := by
   subst hm
-  obtain ⟨⟨⟨ins, u0, w0⟩, u, w⟩, h⟩ := valid_line hc hv
+  obtain ⟨told, pick, h⟩ := valid_line hc hv
   have hid : s.barId env (.imm 0) = some 0 := by simp [TState.barId, TState.val]
   have hcnt : env.barCount 0 true = some env.ctaSize := by
     simp [Env.barCount]
   simp only [Instr.step, hid, TState.val, Nat.zero_mod, BarForm.sync_waits, hcnt, Option.bind_eq_bind, Option.bind_some,
     Option.pure_def] at h
-  simp only [meetStep, Option.bind_eq_bind, Option.pure_def] at h
-  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨-, -, h⟩ := Option.bind_eq_some_iff.1 h
-  simp only [MeetOk, ArgOk, Fin.val_zero, Option.map_some, Option.getD_some, barEvs, ite_true, List.cons_append,
-    List.nil_append, Option.some.injEq] at h
-  cases hall : (ins.all (·.site == s.pc) && ins.all (·.arg == 0))
-  · simp only [hall, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at h
-    exact .inr ⟨ins, hall, h.1.symm, h.2.symm⟩
-  · simp only [hall, ↓reduceIte, Prod.mk.injEq] at h
-    exact .inl ⟨ins, u0, w0, u, w, hall, h.1.symm, h.2.symm⟩
-
+  rcases meetStep_cases h with ⟨ok, rfl, rfl⟩ | ⟨bad, rfl, rfl⟩
+  · exact .inl ⟨told.ins, _, _, _, _, ok, rfl, rfl⟩
+  · exact .inr ⟨told.ins, bad, rfl, by simp [TState.past, Instr.holds, Instr.dsts]⟩
 
 /-- **A `bar.sync 0` line's step, given**: at the thread's `m + 1`-th meeting, every offer of the instance at the line
 and naming barrier 0, the record `barRec` of any values read, the thread one meeting on. -/
 theorem bar_valid {env : Env Reg Loc} {s : TState Reg} {c m : Nat}
-    (hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) .sync)) (hf : s.fault = false) (hpc : s.pc = c)
+    (hc : env.code[s.pc]? = some (none, .bar (.imm 0) (.imm 0) .sync)) (hpc : s.pc = c)
     (hm : s.meets = m) {ins : Offers} (hok : ins.all (·.site == c) = true) (harg : ArgOk 0 ins = true)
     (u0 w0 u w : Val) : Valid env s (barRec env m c ins u0 w0 u w) { s with meets := s.meets + 1 }.adv := by
-  refine valid_of hc hf (c := ((ins, u0, w0), u, w)) ?_
+  refine valid_of (told := ⟨fun j => [u0, w0, u, w].getD j u0, fun _ _ => u0, ins⟩) (pick := .all) hc ?_
   have hid : s.barId env (.imm 0) = some 0 := by simp [TState.barId, TState.val]
   have hcnt : env.barCount 0 true = some env.ctaSize := by simp [Env.barCount]
   simp only [Instr.step, hid, TState.val, Nat.zero_mod, BarForm.sync_waits, hcnt, Option.bind_eq_bind, Option.bind_some,
     Option.pure_def]
-  rw [meetStep_some (m := .imm full) rfl rfl (by simp [MeetOk, hpc, hok, harg])]
-  simp [barRec, syncEvs, meetEv, barEvs, hm, hpc]
+  rw [meetStep_some (i := .bar (.imm 0) (.imm 0) .sync) rfl (names_full rfl) (by simp [MeetOk, hpc, hok, harg])]
+  simp [barRec, syncEvs, meetEv, barEvs, hm, hpc, maskAt_full (i := .bar (.imm 0) (.imm 0) .sync) rfl]
 
 /-- A data event of a thread of CTA `c`: the exit, or a load returning its value or a store, of any strength, or an
 `ld.global.nc` read, of bytes no CTA owns (a global or a parameter's byte) or `c`'s shared bytes. -/
@@ -107,7 +98,7 @@ inductive Phased (env : Env Reg Loc) (c : Nat) (site : Nat → Nat) : Nat → Li
   | bar {m : Nat} {rs : List (StepOut Loc)} {ins : Offers} {u0 w0 u w : Val} : Phased env c site m rs →
       Phased env c site (m + 1) (rs ++ [barRec env m (site m) ins u0 w0 u w])
 
-/-- A run stopped anywhere: phased, or phased then a failed meeting. -/
+/-- A run stopped anywhere up to its first failed line: phased, or phased then a failed meeting. -/
 def PhasedUpTo (env : Env Reg Loc) (c : Nat) (site : Nat → Nat) (rs : List (StepOut Loc)) : Prop :=
   (∃ m, Phased env c site m rs) ∨ ∃ m rs0 ins, Phased env c site m rs0 ∧ rs = rs0 ++ [badRec env m (site m) ins]
 
@@ -305,15 +296,15 @@ theorem PhasedUpTo.at_pos {env : Env Reg Loc} {c : Nat} {site : Nat → Nat} {rs
     (hr : rs[i]? = some r) (hst : r.own[k]? = some st) (hx : st[j]? = some x) :
     (r.isBar = false ∧ k = 0 ∧ j = 0 ∧ x.Data c) ∨
     (∃ ins u0 w0 u w, r = barRec env (rnd rs i) (site (rnd rs i)) ins u0 w0 u w ∧
-      ((k = 0 ∧ j = 0 ∧ x = .meet (env.meet (rnd rs i)) { site := site (rnd rs i), arg := 0 } ins) ∨
-       (k = 0 ∧ j = 1 ∧ x = .acc ⟨[env.meet (rnd rs i)], .rmw .weak .rendezvousArrive none u0⟩) ∨
+      ((k = 0 ∧ j = 0 ∧ x = .meet (env.meet full (rnd rs i)) { site := site (rnd rs i), arg := 0 } ins) ∨
+       (k = 0 ∧ j = 1 ∧ x = .acc ⟨[env.meet full (rnd rs i)], .rmw .weak .rendezvousArrive none u0⟩) ∨
        (k = 1 ∧ j = 0 ∧
-         x = .acc ⟨[env.meet (rnd rs i)], .read .weak (.wait (.reached (env.peers))) w0⟩) ∨
+         x = .acc ⟨[env.meet full (rnd rs i)], .read .weak (.wait (.reached (env.peers full))) w0⟩) ∨
        (k = 2 ∧ j = 0 ∧
          x = .acc ⟨[env.bar 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 env.ctaSize (weight env)) none u⟩) ∨
        (k = 3 ∧ j = 0 ∧ x = .acc ⟨[env.bar 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩))) ∨
-    (∃ ins, r = badRec env (rnd rs i) (site (rnd rs i)) ins ∧ k = 0 ∧ j = 0 ∧
-      x = .meet (env.meet (rnd rs i)) { site := site (rnd rs i), arg := 0 } ins) := by
+    (∃ ins, r = badRec env (rnd rs i) (site (rnd rs i)) ins ∧ j = 0 ∧
+      (k = 0 ∧ x = .meet (env.meet full (rnd rs i)) { site := site (rnd rs i), arg := 0 } ins ∨ k = 1 ∧ x = .fail)) := by
   rcases hph.recs hbar hr with hd | ⟨ins, u0, w0, u, w, rfl⟩ | ⟨ins, rfl⟩
   · have hb := hd.isBar
     obtain ⟨-, ho | ⟨y, hy, hyd⟩⟩ := hd
@@ -333,11 +324,9 @@ theorem PhasedUpTo.at_pos {env : Env Reg Loc} {c : Nat} {site : Nat → Nat} {rs
     · exact .inr (.inr (.inr (.inl ⟨rfl, rfl, rfl⟩)))
     · exact .inr (.inr (.inr (.inr ⟨rfl, rfl, rfl⟩)))
   · refine .inr (.inr ⟨ins, rfl, ?_⟩)
-    rcases k with _ | k <;> simp [badRec] at hst
-    subst hst
-    rcases j with _ | j <;> simp at hx
-    subst hx
-    exact ⟨rfl, rfl, rfl⟩
+    rcases k with _ | _ | k <;> simp [badRec] at hst <;> subst hst <;> rcases j with _ | j <;> simp at hx <;> subst hx
+    · exact ⟨rfl, .inl ⟨rfl, rfl⟩⟩
+    · exact ⟨rfl, .inr ⟨rfl, rfl⟩⟩
 
 /-- A data event's bytes: bytes no CTA owns (global or parameter bytes), or its CTA's shared bytes. -/
 theorem Ev.Data.fp {c : Nat} {x : Ev Loc} (h : x.Data c) {l : Loc} (hl : l ∈ x.fp) :
@@ -413,15 +402,15 @@ theorem own_shape {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     ∃ i j rr, r = (t, i) ∧ name e = .own t i k j ∧ (runs t)[i]? = some rr ∧
     ((rr.isBar = false ∧ k = 0 ∧ j = 0 ∧ x.Data t.1) ∨
     (∃ ins u0 w0 u w, rr = barRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site t (rnd (runs t) i)) ins u0 w0 u w ∧
-      ((k = 0 ∧ j = 0 ∧ x = .meet (.meet t.1 (t.2 / 32) (rnd (runs t) i))
+      ((k = 0 ∧ j = 0 ∧ x = .meet (.meet t.1 (t.2 / 32) full (rnd (runs t) i))
           { site := site t (rnd (runs t) i), arg := 0 } ins) ∨
-       (k = 0 ∧ j = 1 ∧ x = .acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) i)], .rmw .weak .rendezvousArrive none u0⟩) ∨
-       (k = 1 ∧ j = 0 ∧ x = .acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) i)], .read .weak (.wait (.reached ((ℓ.env d t.1 t.2).peers))) w0⟩) ∨
+       (k = 0 ∧ j = 1 ∧ x = .acc ⟨[.meet t.1 (t.2 / 32) full (rnd (runs t) i)], .rmw .weak .rendezvousArrive none u0⟩) ∨
+       (k = 1 ∧ j = 0 ∧ x = .acc ⟨[.meet t.1 (t.2 / 32) full (rnd (runs t) i)], .read .weak (.wait (.reached ((ℓ.env d t.1 t.2).peers full))) w0⟩) ∨
        (k = 2 ∧ j = 0 ∧ x = .acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) ∨
        (k = 3 ∧ j = 0 ∧ x = .acc ⟨[.bar t.1 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩))) ∨
-    (∃ ins, rr = badRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site t (rnd (runs t) i)) ins ∧ k = 0 ∧ j = 0 ∧
-      x = .meet (.meet t.1 (t.2 / 32) (rnd (runs t) i))
-        { site := site t (rnd (runs t) i), arg := 0 } ins)) := by
+    (∃ ins, rr = badRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site t (rnd (runs t) i)) ins ∧ j = 0 ∧
+      (k = 0 ∧ x = .meet (.meet t.1 (t.2 / 32) full (rnd (runs t) i)) { site := site t (rnd (runs t) i), arg := 0 } ins ∨
+       k = 1 ∧ x = .fail))) := by
   rcases Prog.name_cases hn (fun t i r hr => (hph t).unit (fun m ins u0 w0 u w => launch_bar _ _ _ _ _ _ _ _ _) hr) e
     with ⟨l, -, h⟩ | ⟨t', i, k', j, x', hnm, hx, h⟩
   · rw [he] at h; cases h
@@ -440,7 +429,7 @@ theorem own_dom {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     X.tcgen05 e = false := by
   obtain ⟨i, j, rr, rfl, -, -, hsh⟩ := own_shape hn hph he
   rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
   · cases x <;> simp [Ev.Data] at hd
     all_goals first
       | (simp [Exec.tcgen05, he]; done)
@@ -465,17 +454,18 @@ theorem arrive_pos {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     {r : (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat} {k : Nat} {l : Loc} {s : Strength (Rd × Wr)} {u : Val}
     (he : X.ev e = .own t r k (.acc ⟨[l], .rmw s .rendezvousArrive none u⟩)) :
     ∃ i j rr, r = (t, i) ∧ name e = .own t i k j ∧ (runs t)[i]? = some rr ∧ rr.isBar = true ∧
-      k = 0 ∧ j = 1 ∧ l = .meet t.1 (t.2 / 32) (rnd (runs t) i) := by
+      k = 0 ∧ j = 1 ∧ l = .meet t.1 (t.2 / 32) full (rnd (runs t) i) := by
   obtain ⟨i, j, rr, rfl, hnm, hrr, hsh⟩ := own_shape hn hph he
   refine ⟨i, j, rr, rfl, hnm, hrr, ?_⟩
   rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u', w, rfl, ⟨-, -, h⟩ | ⟨rfl, rfl, h⟩ | ⟨-, -, h⟩ | ⟨rfl, rfl, h⟩ |
-    ⟨-, -, h⟩⟩ | ⟨ins, -, -, -, h⟩
+    ⟨-, -, h⟩⟩ | ⟨ins, -, -, ⟨-, h⟩ | ⟨-, h⟩⟩
   · simp [Ev.Data] at hd
   · cases h
   · simp at h; exact ⟨rfl, rfl, rfl, h.1⟩
   · simp at h
   · simp at h
   · simp at h
+  · cases h
   · cases h
 
 /-- **A thread arrives once at a warp instance's word**: its barrier records' rounds differ (`bar_unique`). -/
@@ -502,13 +492,14 @@ theorem bar_pos {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     ∃ i rr, r = (t, i) ∧ name e = .own t i 2 0 ∧ (runs t)[i]? = some rr ∧ rr.isBar = true ∧ k = 2 ∧ l = .bar t.1 0 := by
   obtain ⟨i, j, rr, rfl, hnm, hrr, hsh⟩ := own_shape hn hph he
   rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u', w', rfl, ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨rfl, rfl, h⟩ |
-    ⟨-, -, h⟩⟩ | ⟨ins, -, -, -, h⟩
+    ⟨-, -, h⟩⟩ | ⟨ins, -, -, ⟨-, h⟩ | ⟨-, h⟩⟩
   · simp [Ev.Data] at hd
   · cases h
   · simp at h
   · simp at h
   · simp at h; exact ⟨i, _, rfl, hnm, hrr, launch_bar _ _ _ _ _ _ _ _ _, rfl, h.1⟩
   · simp at h
+  · cases h
   · cases h
 
 end Phased
@@ -521,7 +512,7 @@ theorem weight_sum (c : Nat) : ∑ q : Fin ℓ.nthreads, weight (ℓ.env d c q) 
   rw [Fin.sum_univ_eq_sum_range (fun q => weight ((KLaunch.line 1 ℓ.nthreads 0 [] []).env d c q)), hn] at hs
   rw [Fin.sum_univ_eq_sum_range (fun q => weight (ℓ.env d c q)), ← hs]
   refine Finset.sum_congr rfl fun q _ => ?_
-  simp only [weight, Env.peers, Env.lane, KLaunch.env, Front.threadEnv, KLaunch.line, KLaunch.nthreads, PTX.vol, Nat.mul_one]
+  simp only [weight, Env.peers_full, Env.lane, KLaunch.env, Front.threadEnv, KLaunch.line, KLaunch.nthreads, PTX.vol, Nat.mul_one]
   rfl
 
 open Phased in
@@ -547,7 +538,7 @@ theorem rounds (hx : (ℓ.prog d).Executes runs X)
     obtain ⟨i, j, rr, rfl, -, -, hsh⟩ := own_shape hn hph he
     have hl' : Loc.bar (X.cta t0) 0 ∈ x.fp := by simpa [Exec.In, Exec.fp, he] using hl
     rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-      ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+      ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
     · rcases hd.fp hl' with h | ⟨_, _, h⟩
       · simp at h
       · cases h
@@ -600,7 +591,7 @@ theorem rounds (hx : (ℓ.prog d).Executes runs X)
     obtain ⟨i', rr', rfl, -, hrr', hb', rfl, -⟩ := bar_pos hn hph hae
     have hl : rnd (runs t) i' = rnd (runs t) i := by simpa [round, hae, hxe] using hι
     rcases hsh with ⟨hbx, rfl, -, hd⟩ | ⟨ins, u0, w0, u, w, rfl, ⟨rfl, -, rfl⟩ | ⟨rfl, -, rfl⟩ | ⟨rfl, -, rfl⟩ |
-      ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩⟩ | ⟨ins, -, rfl, -, rfl⟩
+      ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
     · refine own_potc hx hph hxe hae (.inl ?_)
       rcases Nat.lt_trichotomy i i' with h | rfl | h
       · exact h
@@ -613,6 +604,7 @@ theorem rounds (hx : (ℓ.prog d).Executes runs X)
       exact own_potc hx hph hxe hae (.inr ⟨rfl, by omega⟩)
     · exact absurd (by simp [Exec.In, Exec.fp, hxe, Ev.fp, hct]) (hox t)
     · exact absurd (by simp [Exec.In, Exec.fp, hxe, Ev.fp, hct]) (hox t)
+    · simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, hxe] at hmx
     · simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, hxe] at hmx
   · rintro y t r k z m hye hmy hoy hm
     obtain ⟨i, j, rr, rfl, -, -, -⟩ := own_shape hn hph hye
@@ -639,7 +631,7 @@ theorem wait_pos (hx : (ℓ.prog d).Executes runs X)
     (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {b : E} (hb : X.blocks b) :
     ∃ t i ins u0 w0 u w,
       (runs t)[i]? = some (barRec (ℓ.env d t.1 t.2) (rnd (runs t) i) (site t (rnd (runs t) i)) ins u0 w0 u w) ∧
-      (X.ev b = .own t (t, i) 1 (.acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) i)], .read .weak (.wait (.reached ((ℓ.env d t.1 t.2).peers))) w0⟩) ∨
+      (X.ev b = .own t (t, i) 1 (.acc ⟨[.meet t.1 (t.2 / 32) full (rnd (runs t) i)], .read .weak (.wait (.reached ((ℓ.env d t.1 t.2).peers full))) w0⟩) ∨
         X.ev b = .own t (t, i) 3 (.acc ⟨[.bar t.1 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩)) := by
   have hx' := hx
   obtain ⟨name, -, -, hn, -⟩ := hx'
@@ -647,7 +639,7 @@ theorem wait_pos (hx : (ℓ.prog d).Executes runs X)
   · simp [Exec.blocks, h, Exec.acc?] at hb
   obtain ⟨i, j, rr, rfl, -, hrr, hsh⟩ := own_shape hn hph he
   rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w, rfl, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨rfl, -, rfl⟩ | ⟨-, -, rfl⟩ |
-    ⟨rfl, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+    ⟨rfl, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
   · cases x with
     | acc a => obtain ⟨fp, a⟩ := a; obtain ⟨-, ⟨s, v, rfl⟩ | ⟨s, n, rfl⟩ | ⟨v, rfl⟩⟩ := hd <;> simp [Exec.blocks, he, Op.blocks, Exec.acc?] at hb
     | _ => simp [Exec.blocks, he, Exec.acc?] at hb
@@ -660,14 +652,14 @@ each of its barriers, the latter with that barrier's index. -/
 theorem arrives_all (hx : (ℓ.prog d).Executes runs X)
     (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) (t : Fin ℓ.nctas × Fin ℓ.nthreads) {m : Nat}
     (hm : m < ((runs t).filter StepOut.isBar).length) :
-    (∃ a r k u, X.ev a = .own t r k (.acc ⟨[.meet t.1 (t.2 / 32) m], .rmw .weak .rendezvousArrive none u⟩)) ∧
+    (∃ a r k u, X.ev a = .own t r k (.acc ⟨[.meet t.1 (t.2 / 32) full m], .rmw .weak .rendezvousArrive none u⟩)) ∧
     ∃ a r k u, X.ev a = .own t r k (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) ∧ round runs X a = m := by
   have hb := fun m ins u0 w0 u w => launch_bar (ℓ := ℓ) (d := d) t.1 t.2 m (site t m) ins u0 w0 u w
   rw [← rnd_length] at hm
   obtain ⟨j, -, rr, hrr, hbar, rfl⟩ := bar_of_lt hm
   rcases (hph t).recs hb hrr with hd | ⟨ins, u0, w0, u, w, rfl⟩ | ⟨ins, rfl⟩
   · rw [hd.isBar] at hbar; cases hbar
-  · have h1 : ownAt runs t j 0 1 = some (.acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) j)], .rmw .weak .rendezvousArrive none u0⟩) := by simp [ownAt, hrr, barRec, KLaunch.env, Front.threadEnv]
+  · have h1 : ownAt runs t j 0 1 = some (.acc ⟨[.meet t.1 (t.2 / 32) full (rnd (runs t) j)], .rmw .weak .rendezvousArrive none u0⟩) := by simp [ownAt, hrr, barRec, KLaunch.env, Front.threadEnv]
     have h2 : ownAt runs t j 2 0 = some (.acc ⟨[.bar t.1 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none u⟩) := by
       simp [ownAt, hrr, barRec, KLaunch.env, Front.threadEnv]
     obtain ⟨a1, e1⟩ := hx.own_event h1
@@ -677,8 +669,8 @@ theorem arrives_all (hx : (ℓ.prog d).Executes runs X)
 
 /-- A warp's participants: the lanes of its warp the launch holds, at most 32, for any launch shape
 (`KLaunch.line_peers` is the 1-D launches' case, its proof). -/
-theorem peers_eq (c t : Nat) : (ℓ.env d c t).peers = min 32 (ℓ.nthreads - t / 32 * 32) := by
-  simp only [Env.peers, KLaunch.env_lanes]
+theorem peers_eq (c t : Nat) : (ℓ.env d c t).peers full = min 32 (ℓ.nthreads - t / 32 * 32) := by
+  simp only [Env.peers_full, KLaunch.env_lanes]
   have hf : ((List.range 32).filter fun k => decide (t / 32 * 32 + k < ℓ.nthreads)) =
       (List.range 32).filter fun k => decide (k < ℓ.nthreads - t / 32 * 32) := by
     apply List.filter_congr; intro k _; simp only [decide_eq_decide]; omega
@@ -733,7 +725,7 @@ theorem mem_pos {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
   refine ⟨i, rr, rfl, hrr, ?_⟩
   rw [hnm]
   rcases hsh with ⟨hb, rfl, rfl, -⟩ | ⟨ins, u0, w0, u, w, rfl, ⟨-, -, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-    ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+    ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
   · simp [hb]
   all_goals first
     | (simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, he] at hm; done)
@@ -746,33 +738,36 @@ theorem mem_off {name : E → Name (Fin ℓ.nctas × Fin ℓ.nthreads) Loc}
     {r : (Fin ℓ.nctas × Fin ℓ.nthreads) × Nat} {k : Nat} {x : Ev Loc} (he : X.ev e = .own t r k x) (hm : X.IsMemOp e)
     (hct : ∀ t : Fin ℓ.nctas × Fin ℓ.nthreads, X.cta t = t.1) (ho : X.OffWords (fun c => .bar c 0) e) :
     ∃ i, r = (t, i) ∧ ((k = 0 ∧ x.Data t.1) ∨
-      ∃ l a, x = .acc ⟨[l], a⟩ ∧ a.obj = true ∧ ∃ c w m, l = .meet c w m) := by
+      ∃ l a, x = .acc ⟨[l], a⟩ ∧ a.obj = true ∧ ∃ c w μ m, l = .meet c w μ m) := by
   obtain ⟨i, j, rr, rfl, -, -, hsh⟩ := own_shape hn hph he
   refine ⟨i, rfl, ?_⟩
   rcases hsh with ⟨-, rfl, -, hd⟩ | ⟨ins, u0, w0, u, w, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
   · exact .inl ⟨rfl, hd⟩
   · simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, he] at hm
-  · exact .inr ⟨_, _, rfl, rfl, _, _, _, rfl⟩
-  · exact .inr ⟨_, _, rfl, rfl, _, _, _, rfl⟩
+  · exact .inr ⟨_, _, rfl, rfl, _, _, _, _, rfl⟩
+  · exact .inr ⟨_, _, rfl, rfl, _, _, _, _, rfl⟩
   · exact absurd (by simp [Exec.In, Exec.fp, he, Ev.fp, hct]) (ho t)
   · exact absurd (by simp [Exec.In, Exec.fp, he, Ev.fp, hct]) (ho t)
+  · simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, he] at hm
   · simp [Exec.IsMemOp, Exec.Reads, Exec.Writes, Exec.acc?, he] at hm
 
 end Phased
 
 open Phased in
 /-- **No race** in an admitted execution of phased runs where two threads' data accesses of one byte, one a write,
-are atomic with each other or of one CTA and two rounds (`Rounds.no_race`). -/
+are atomic with each other or of one CTA and two rounds, and no write touches an `ld.global.nc` read's byte
+(`Rounds.no_race`). -/
 theorem no_race (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
     (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th))
+    (hnc : ∀ {i w : E} {t r k fp v}, X.ev i = .own t r k (.acc ⟨fp, .nc v⟩) → X.Writes w → ¬X.IsInit w → ¬X.Overlap w i)
     (hrule : ∀ a b t t' i i' x y, X.ev a = .own t (t, i) 0 x → X.ev b = .own t' (t', i') 0 y → t ≠ t' →
       x.Data t.1 → y.Data t'.1 → X.Overlap a b → (X.Writes a ∨ X.Writes b) →
       X.AtomicWith a b ∨ ((t.1 : Nat) = t'.1 ∧ rnd (runs t) i ≠ rnd (runs t') i')) : ¬X.Race := by
   have hx' := hx
   obtain ⟨name, hinj, -, hn, -, hcta, -⟩ := hx'
   have hct : ∀ t : Fin ℓ.nctas × Fin ℓ.nthreads, X.cta t = t.1 := fun t => by rw [hcta]; rfl
-  refine Rounds.no_race h (rounds hx hph) (fun e _ hi => ?_) (fun a b t r r' k k' y y' ha hb hma hmb hne _ => ?_)
+  refine Rounds.no_race h (rounds hx hph) (fun e _ hi => ?_) hnc (fun a b t r r' k k' y y' ha hb hma hmb hne pa pb => ?_)
     (fun a b t t' r r' k k' y y' ha hb htt hma hmb hov hwr hoa hob => ?_)
   · rcases ev_cases hx hph e with ⟨l, h'⟩ | ⟨t, r, k, y, he⟩
     · exact absurd ⟨_, _, h'⟩ hi
@@ -781,19 +776,19 @@ theorem no_race (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
     obtain ⟨i, rr, rfl, hrr, hnm⟩ := mem_pos hn hph ha hma
     obtain ⟨i', rr', rfl, hrr', hnm'⟩ := mem_pos hn hph hb hmb
     have hc : ∀ {a b : E} {i i' k k' x y}, X.ev a = .own t (t, i) k x → X.ev b = .own t (t, i') k' y →
-        (i < i' ∨ (i = i' ∧ k < k')) → X.Cause a b := fun ha hb hlt =>
-      h.causalPo_cause (own_potc hx hph ha hb hlt) (proxy_own ha) (proxy_own hb)
+        X.proxy a = .generic → X.proxy b = .generic → (i < i' ∨ (i = i' ∧ k < k')) → X.Cause a b := fun ha hb pa pb hlt =>
+      h.causalPo_cause (own_potc hx hph ha hb hlt) pa pb
     rcases Nat.lt_trichotomy i i' with hl | rfl | hl
-    · exact .inl (hc ha hb (.inl hl))
+    · exact .inl (hc ha hb pa pb (.inl hl))
     · rcases Nat.lt_trichotomy k k' with hk | rfl | hk
-      · exact .inl (hc ha hb (.inr ⟨rfl, hk⟩))
+      · exact .inl (hc ha hb pa pb (.inr ⟨rfl, hk⟩))
       · rw [hrr] at hrr'; cases hrr'
         exact absurd (hinj (hnm.trans hnm'.symm)) hne
-      · exact .inr (hc hb ha (.inr ⟨rfl, hk⟩))
-    · exact .inr (hc hb ha (.inl hl))
+      · exact .inr (hc hb ha pb pa (.inr ⟨rfl, hk⟩))
+    · exact .inr (hc hb ha pb pa (.inl hl))
   · -- two threads' accesses: two data accesses, or two arrivals or waits at a warp instance's word
-    obtain ⟨i, rfl, hda | ⟨l, x, rfl, hxo, c, w, m, rfl⟩⟩ := mem_off hn hph ha hma hct hoa <;>
-      obtain ⟨i', rfl, hdb | ⟨l', x', rfl, hxo', c', w', m', rfl⟩⟩ := mem_off hn hph hb hmb hct hob
+    obtain ⟨i, rfl, hda | ⟨l, x, rfl, hxo, c, w, _, m, rfl⟩⟩ := mem_off hn hph ha hma hct hoa <;>
+      obtain ⟨i', rfl, hdb | ⟨l', x', rfl, hxo', c', w', _, m', rfl⟩⟩ := mem_off hn hph hb hmb hct hob
     · obtain ⟨rfl, hda⟩ := hda
       obtain ⟨rfl, hdb⟩ := hdb
       refine (hrule a b t t' i i' y y' ha hb htt hda hdb hov hwr).imp_right fun ⟨h1, h2⟩ => ⟨?_, ?_⟩
@@ -823,7 +818,7 @@ namespace Phased
 whose writes are arrivals. -/
 theorem word_ev (hx : (ℓ.prog d).Executes runs X)
     (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {l : Loc}
-    (hl : ∃ c w m, l = .meet c w m) {e : E} (he : X.In e l) :
+    (hl : ∃ c w μ m, l = .meet c w μ m) {e : E} (he : X.In e l) :
     (∃ v, X.ev e = .init l v) ∨ (∃ t r k o ins, X.ev e = .own t r k (.meet l o ins)) ∨
       ∃ t r k a, X.ev e = .own t r k (.acc ⟨[l], a⟩) ∧ a.obj = true ∧
         (a.writes = true → ∃ s u, a = .rmw s .rendezvousArrive none u) := by
@@ -835,13 +830,13 @@ theorem word_ev (hx : (ℓ.prog d).Executes runs X)
   obtain ⟨i, j, rr, rfl, -, -, hsh⟩ := own_shape hn hph h
   have hl' : l ∈ x.fp := by simpa [Exec.In, Exec.fp, h] using he
   rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
-  · obtain ⟨c, w, m, rfl⟩ := hl
+    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
+  · obtain ⟨c, w, _, m, rfl⟩ := hl
     rcases hd.fp hl' with h | ⟨_, _, h⟩
     · simp at h
     · cases h
-  all_goals simp only [Ev.fp, List.mem_singleton] at hl'; subst hl'
-  all_goals try (obtain ⟨c, w, m, h'⟩ := hl; cases h'; done)
+  all_goals simp only [Ev.fp, List.mem_singleton, List.not_mem_nil] at hl' <;> subst hl'
+  all_goals try (obtain ⟨c, w, _, m, h'⟩ := hl; cases h'; done)
   · exact .inr (.inl ⟨_, _, _, _, _, h⟩)
   · exact .inr (.inr ⟨_, _, _, _, h, rfl, fun _ => ⟨_, _, rfl⟩⟩)
   · exact .inr (.inr ⟨_, _, _, _, h, rfl, by simp [Op.writes]⟩)
@@ -851,10 +846,10 @@ theorem word_ev (hx : (ℓ.prog d).Executes runs X)
 at it is a lane's meeting, arrival or wait there. -/
 theorem counted (hx : (ℓ.prog d).Executes runs X)
     (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {l : Loc}
-    (hl : ∃ c w m, l = .meet c w m) : X.Counted l := by
+    (hl : ∃ c w μ m, l = .meet c w μ m) : X.Counted l := by
   have hx' := hx
   obtain ⟨name, -, -, hn, -⟩ := hx'
-  obtain ⟨c, w, m, rfl⟩ := hl
+  obtain ⟨c, w, μ, m, rfl⟩ := hl
   refine ⟨?_, fun e hel hi => ?_⟩
   · rintro w' ⟨l', v, hw⟩ hwl
     simp only [Exec.In, Exec.fp, hw, List.mem_singleton] at hwl
@@ -863,9 +858,9 @@ theorem counted (hx : (ℓ.prog d).Executes runs X)
   rcases ev_cases hx hph e with ⟨l', h⟩ | ⟨t, r, k, x, he⟩
   · exact absurd ⟨_, _, h⟩ hi
   obtain ⟨i, j, rr, rfl, -, -, hsh⟩ := own_shape hn hph he
-  have hl' : Loc.meet c w m ∈ x.fp := by simpa [Exec.In, Exec.fp, he] using hel
+  have hl' : Loc.meet c w μ m ∈ x.fp := by simpa [Exec.In, Exec.fp, he] using hel
   rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w', -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
   · rcases hd.fp hl' with h | ⟨_, _, h⟩
     · simp at h
     · cases h
@@ -879,7 +874,7 @@ theorem counted (hx : (ℓ.prog d).Executes runs X)
 /-- A word's reads return an arrival count (`Exec.Counted.rv_arrived`). -/
 theorem word_rv (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
     (hph : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th)) {l : Loc}
-    (hl : ∃ c w m, l = .meet c w m) {b : E} (hb : X.Reads b) (hbi : ¬X.IsInit b) (hbl : X.In b l) :
+    (hl : ∃ c w μ m, l = .meet c w μ m) {b : E} (hb : X.Reads b) (hbi : ¬X.IsInit b) (hbl : X.In b l) :
     ∃ k, X.rv b = .arrived k := by
   classical
   obtain ⟨A, hA, -⟩ := arrivals (fun t a => ∃ r k s u, X.ev a = .own t r k (.acc ⟨[l], .rmw s .rendezvousArrive none u⟩))
@@ -899,7 +894,7 @@ theorem byte_wv (hx : (ℓ.prog d).Executes runs X)
   obtain ⟨i, j, rr, rfl, -, -, hsh⟩ := own_shape hn hph he
   have hl' : l ∈ x.fp := by simpa [Exec.In, Exec.fp, he] using hl
   rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
   · cases x with
     | acc a =>
       obtain ⟨fp, a⟩ := a
@@ -908,7 +903,7 @@ theorem byte_wv (hx : (ℓ.prog d).Executes runs X)
       · simp [Exec.wv, he, Val.obj, Exec.acc?]
       · simp [Exec.Writes, Exec.acc?, he, Op.writes] at hw
     | _ => simp [Exec.Writes, Exec.acc?, he] at hw
-  all_goals simp only [Ev.fp, List.mem_singleton] at hl'; subst hl'; simp at hb
+  all_goals simp only [Ev.fp, List.mem_singleton, List.not_mem_nil] at hl' <;> subst hl' <;> simp at hb
 
 /-- A thread's write of a byte writes a number: a data event's store. -/
 theorem byte_num (hx : (ℓ.prog d).Executes runs X)
@@ -921,7 +916,7 @@ theorem byte_num (hx : (ℓ.prog d).Executes runs X)
   obtain ⟨i, j, rr, rfl, -, -, hsh⟩ := own_shape hn hph he
   have hl' : Loc.byte nm sh b ∈ x.fp := by simpa [Exec.In, Exec.fp, he] using hl
   rcases hsh with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w', -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+    ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
   · cases x with
     | acc a =>
       obtain ⟨fp, a⟩ := a
@@ -956,7 +951,7 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
   have hct : ∀ t : Fin ℓ.nctas × Fin ℓ.nthreads, X.cta t = t.1 := fun t => by
     obtain ⟨-, -, -, -, -, hcta, -⟩ := hx; rw [hcta]; rfl
   have hwr : ∀ {b : E} {t r k} {l : Loc} {a : Op Empty .thread}, X.ev b = .own t r k (.acc ⟨[l], a⟩) →
-      (∃ c w m, l = .meet c w m) → X.Reads b → ∃ n, X.rv b = .arrived n :=
+      (∃ c w μ m, l = .meet c w μ m) → X.Reads b → ∃ n, X.rv b = .arrived n :=
     fun {b t r k l a} he hl hr => word_rv h hx hph (l := l) hl hr
       (not_init_own he) (by simp [Exec.In, Exec.fp, he, Ev.fp])
   have hbr : ∀ {b : E} {t : Fin ℓ.nctas × Fin ℓ.nthreads} {r k} {a : Op Empty .thread}, X.ev b = .own t r k (.acc ⟨[.bar t.1 0], a⟩) →
@@ -979,18 +974,18 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
     have hor' : (t.1 : Nat) ≠ X.home l := by
       simpa [Exec.originCta, he, hx.own_cta he, KLaunch.prog] using hor
     rcases hs with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-      ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+      ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
     · rcases hd.fp hl' with hp | ⟨_, _, rfl⟩
       · rcases d.V.spaceOf_gridByte hp with h | h <;> simp [hsp, KLaunch.prog, h] at hsh
       · simp [hhome, KLaunch.prog, Loc.home] at hor'
-    all_goals simp only [Ev.fp, List.mem_singleton] at hl'; subst hl'; simp [hsp, KLaunch.prog, Vars.spaceOf] at hsh
+    all_goals simp only [Ev.fp, List.mem_singleton, List.not_mem_nil] at hl' <;> subst hl' <;> simp [hsp, KLaunch.prog, Vars.spaceOf] at hsh
   · -- no phase window: no update is an mbarrier's
     rintro ⟨e, hu, -⟩
     rcases ev_cases hx hph e with ⟨l, h'⟩ | ⟨t, r, k, x, he⟩
     · simp [Exec.mbUpdate, Exec.upd?, h', Exec.acc?] at hu
     obtain ⟨i, j, rr, rfl, -, -, hs⟩ := own_shape hn hph he
     rcases hs with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u', w, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-      ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+      ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
     · cases x with
       | acc a => obtain ⟨fp, a⟩ := a; obtain ⟨-, ⟨s, v, rfl⟩ | ⟨s, n, rfl⟩ | ⟨v, rfl⟩⟩ := hd <;> simp [Exec.mbUpdate, Exec.upd?, he, Exec.acc?] at hu
       | _ => simp [Exec.mbUpdate, Exec.upd?, he, Exec.acc?] at hu
@@ -1001,7 +996,7 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
       · simp [Exec.acc?, h'] at hact
       obtain ⟨i, j, rr, rfl, -, -, hs⟩ := own_shape hn hph he
       rcases hs with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-        ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+        ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
       · cases x with
         | acc a' =>
           obtain ⟨fp, a'⟩ := a'
@@ -1021,7 +1016,7 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
       all_goals try (cases hact; done)
       all_goals subst hact
       all_goals first
-        | (obtain ⟨n, hn'⟩ := hwr he ⟨_, _, _, rfl⟩ (by simp [Exec.Reads, Exec.acc?, he, Op.reads])
+        | (obtain ⟨n, hn'⟩ := hwr he ⟨_, _, _, _, rfl⟩ (by simp [Exec.Reads, Exec.acc?, he, Op.reads])
            simp [Exec.rv, he, Op.rv?, Exec.acc?] at hn'; subst hn'; simp [Op.defined, Upd.eval, Cond.eval] at hdef)
         | (obtain ⟨s, hs, hc⟩ := hbr he (by simp [Exec.Reads, Exec.acc?, he, Op.reads])
            simp [Exec.rv, he, Op.rv?, Exec.acc?] at hs; subst hs
@@ -1033,7 +1028,7 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
       obtain ⟨i, j, rr, rfl, -, -, hs⟩ := own_shape hn hph he
       have hl' : l ∈ x.fp := by simpa [Exec.In, Exec.fp, he] using hwl'
       rcases hs with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w1, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-        ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+        ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
       · obtain ⟨p, hp⟩ := hd.bytes l hl'
         simp [byte_wv hx hph hp hw hwl] at hobj
       all_goals first
@@ -1045,11 +1040,11 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
       obtain ⟨i, j, rr, rfl, -, -, hs⟩ := own_shape hn hph he
       have hl' : l ∈ x.fp := by simpa [Exec.In, Exec.fp, he] using hwl
       rcases hs with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w1, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-        ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+        ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
       · rcases hd.fp hl' with hp | ⟨_, _, rfl⟩
         · rcases d.V.spaceOf_gridByte hp with h | h <;> simp [hsp, KLaunch.prog, h] at hpl
         · simp [hsp, KLaunch.prog, Vars.spaceOf] at hpl
-      all_goals simp only [Ev.fp, List.mem_singleton] at hl'; subst hl'; simp [hsp, KLaunch.prog, Vars.spaceOf] at hpl
+      all_goals simp only [Ev.fp, List.mem_singleton, List.not_mem_nil] at hl' <;> subst hl' <;> simp [hsp, KLaunch.prog, Vars.spaceOf] at hpl
   · -- no Tensor Memory held: no write writes an allocator's state but an initial value, all free
     rintro ⟨w, hwv, -⟩
     have hw := Exec.writes_of_owed hwv
@@ -1058,7 +1053,7 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
       exact Bool.false_ne_true ((KLaunch.init_owed _ _ _).symm.trans hwv)
     obtain ⟨i, j, rr, rfl, -, -, hs⟩ := own_shape hn hph he
     rcases hs with ⟨-, -, -, hd⟩ | ⟨ins, u0, w0, u, w1, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩ |
-      ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, -, rfl⟩
+      ⟨-, -, rfl⟩⟩ | ⟨ins, -, -, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩
     · cases x with
       | acc a =>
         obtain ⟨fp, a⟩ := a
@@ -1069,7 +1064,7 @@ theorem quiet (h : X.Admitted) (hx : (ℓ.prog d).Executes runs X)
       | _ => simp [Exec.Writes, Exec.acc?, he] at hw
     all_goals try (simp [Exec.wv, he, Exec.acc?, Val.owed] at hwv; done)
     all_goals first
-      | (obtain ⟨n, hn'⟩ := hwr he ⟨_, _, _, rfl⟩ (by simp [Exec.Reads, Exec.acc?, he, Op.reads])
+      | (obtain ⟨n, hn'⟩ := hwr he ⟨_, _, _, _, rfl⟩ (by simp [Exec.Reads, Exec.acc?, he, Op.reads])
          simp [Exec.rv, he, Op.rv?, Exec.acc?] at hn'; subst hn'; simp [Exec.wv, he, Upd.eval, Exec.acc?, Val.owed] at hwv)
       | (obtain ⟨s, hs, hc⟩ := hbr he (by simp [Exec.Reads, Exec.acc?, he, Op.reads])
          simp [Exec.rv, he, Op.rv?, Exec.acc?] at hs; subst hs
@@ -1135,12 +1130,12 @@ theorem no_hang_at (hx : (ℓ.prog d).Executes runs X)
     rcases hbe with he | he <;> simp [rank, he] at h <;> omega
   rcases hbe with hbe | hbe
   · -- at its warp's instance: its lanes arrive there
-    refine .inl ⟨t, _, 1, .meet t.1 (t.2 / 32) (rnd (runs t) i), _, _, _,
-      counted hx hph ⟨_, _, _, rfl⟩, ?_, hbe, ?_, fun a b' ha hb' hpo' => ?_⟩
-    · obtain ⟨w', hw'⟩ := init_exists hx hph (.meet t.1 (t.2 / 32) (rnd (runs t) i))
+    refine .inl ⟨t, _, 1, .meet t.1 (t.2 / 32) full (rnd (runs t) i), _, _, _,
+      counted hx hph ⟨_, _, _, _, rfl⟩, ?_, hbe, ?_, fun a b' ha hb' hpo' => ?_⟩
+    · obtain ⟨w', hw'⟩ := init_exists hx hph (.meet t.1 (t.2 / 32) full (rnd (runs t) i))
       exact ⟨w', ⟨_, _, hw'⟩, by simp [Exec.In, Exec.fp, hw']⟩
     · let P := fun (t' : Fin ℓ.nctas × Fin ℓ.nthreads) a => ∃ r k s u, X.ev a = .own t' r k
-        (.acc ⟨[.meet t.1 (t.2 / 32) (rnd (runs t) i)], .rmw s .rendezvousArrive none u⟩)
+        (.acc ⟨[.meet t.1 (t.2 / 32) full (rnd (runs t) i)], .rmw s .rendezvousArrive none u⟩)
       have huniq : ∀ t e e', P t e → P t e' → e = e' := by
         rintro t e e' ⟨r, k, s, u, h⟩ ⟨r', k', s', u', h'⟩
         exact arrive_unique hx hph h h'
@@ -1165,7 +1160,7 @@ theorem no_hang_at (hx : (ℓ.prog d).Executes runs X)
     · -- an arrival there is of round `rnd (runs t) i`, its stage 0
       obtain ⟨t', r, k, s, u', hae⟩ := ha
       obtain ⟨i', j, rr, rfl, -, -, -, rfl, rfl, hla⟩ := arrive_pos hn hph hae
-      obtain ⟨-, -, hm'⟩ := Loc.meet.inj hla
+      obtain ⟨-, -, -, hm'⟩ := Loc.meet.inj hla
       have := rank_lt hx hph hae (Nat.zero_le _) hb' hpo'
       have hrb : rank runs X b = 2 * rnd (runs t) i := by simp [rank, hbe]
       rw [hrb]
@@ -1198,20 +1193,22 @@ theorem no_hang_at (hx : (ℓ.prog d).Executes runs X)
       omega
 
 open Phased in
-/-- **The launch does not hang** (`Prog.Hangs`) where every thread's run, stopped anywhere, is phased with at most `M`
-barriers, `M` once exited (`no_hang_at`): at a stall, a least-ranked waiting event's round is below its own thread's
-barriers, so below `M`; each thread whose events are all done has exited, making `M` barriers, and each other waits at
+/-- **The launch does not hang** (`Prog.Hangs`) where no line fails in runs whose meetings read each other's offers (`hq`,
+through `sites`) and every thread's run without a failed line, stopped anywhere, is phased with at most `M` barriers, `M` once no step is left (`no_hang_at`): at a stall, a least-ranked waiting event's round is below its own thread's
+barriers, so below `M`; each thread whose events are all done has no step left, having made `M` barriers, and each other waits at
 no lower rank, so at that round or a later one. -/
 theorem not_hangs {M : Nat} (hn : ∀ th, ((ℓ.prog d).env th).NoCancel)
-    (hph : ∀ th rs s, Run ((ℓ.prog d).env th) ((ℓ.prog d).env th).start rs s →
+    (hq : ∀ runs, (ℓ.prog d).Runs runs → ∀ th, ∀ r ∈ runs th, r.fails = false)
+    (hph : ∀ th rs s, Run ((ℓ.prog d).env th) ((ℓ.prog d).env th).start rs s → (∀ r ∈ rs, r.fails = false) →
       PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) rs ∧ (rs.filter StepOut.isBar).length ≤ M ∧
-        (Exited ((ℓ.prog d).env th) s → Phased (ℓ.env d th.1 th.2) th.1 (site th) M rs)) :
+        ((∀ r s', ¬Valid ((ℓ.prog d).env th) s r s') → Phased (ℓ.env d th.1 th.2) th.1 (site th) M rs)) :
     ¬(ℓ.prog d).Hangs := by
   classical
-  rintro ⟨runs, -, E, X, D, _, hx, hh, hth⟩
+  rintro ⟨runs, hm, E, X, D, _, hx, hh, -, hth⟩
   replace hh := hh.whole
   choose s hs hex using hth
-  have hph' : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th) := fun th => (hph th _ _ (hs th)).1
+  have quiet := hq runs ⟨fun th => ⟨s th, hs th⟩, hm⟩
+  have hph' : ∀ th, PhasedUpTo (ℓ.env d th.1 th.2) th.1 (site th) (runs th) := fun th => (hph th _ _ (hs th) (quiet th)).1
   -- a waiting event's round is below its thread's barriers
   have hlt : ∀ b t, X.blocks b → X.thOf b = some t → rank runs X b / 2 < ((runs t).filter StepOut.isBar).length := by
     intro b t hb hbt
@@ -1225,9 +1222,9 @@ theorem not_hangs {M : Nat} (hn : ∀ th, ((ℓ.prog d).env th).NoCancel)
   obtain ⟨t, r, k, y, hbe⟩ := hb.thread
   have hbt : X.thOf b = some t := by simp [Exec.thOf, hbe]
   by_cases hdone : ∀ e, X.thOf e = some t' → D e
-  · -- an exited thread made `M` barriers
-    rw [(((hph t' _ _ (hs t')).2.2 (hx.exited hn (fun th => ⟨s th, hs th⟩) (hex t' hdone))).recs fun m ins u0 w0 u w => launch_bar _ _ _ _ _ _ _ _ _).1]
-    exact lt_of_lt_of_le (hlt b t hb.2.1 hbt) (hph t _ _ (hs t)).2.1
+  · -- a thread with no step left made `M` barriers
+    rw [(((hph t' _ _ (hs t') (quiet t')).2.2 ((hex t' hdone).resolve_right fun ⟨e, u, q, r, _, k, _⟩ => hx.noCancel hn (fun th => ⟨s th, hs th⟩) e u q r k)).recs fun m ins u0 w0 u w => launch_bar _ _ _ _ _ _ _ _ _).1]
+    exact lt_of_lt_of_le (hlt b t hb.2.1 hbt) (hph t _ _ (hs t) (quiet t)).2.1
   · -- another waits at no lower rank
     push Not at hdone
     obtain ⟨e, he, hne⟩ := hdone
@@ -1256,21 +1253,21 @@ theorem sites {site : Nat → Nat} {rs : Fin ℓ.nctas × Fin ℓ.nthreads → L
     (ins.all (·.site == o.site) && ins.all (·.arg == 0)) = true := by
   -- a meeting of phased runs is at its barrier's instance `m`, offering line `site m` and barrier 0
   have hshape : ∀ {t i k j l o y}, ownAt runs t i k j = some (.meet l o y) →
-      ∃ m, l = .meet t.1 (t.2 / 32) m ∧ o = { site := site m, arg := 0 } := by
+      ∃ m, l = .meet t.1 (t.2 / 32) full m ∧ o = { site := site m, arg := 0 } := by
     intro t i k j l o y h
     simp only [ownAt, Option.bind_eq_some_iff] at h
     obtain ⟨rr, hrr, st, hst, hx⟩ := h
     rcases (hph t).at_pos (fun m ins u0 w0 u w => launch_bar _ _ _ _ _ _ _ _ _) hrr hst hx with ⟨-, -, -, hd⟩ |
-      ⟨ins, u0, w0, u, w, -, ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩⟩ | ⟨ins, -, -, -, h⟩
+      ⟨ins, u0, w0, u, w, -, ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩⟩ | ⟨ins, -, -, ⟨-, h⟩ | ⟨-, h⟩⟩
     · simp [Ev.Data] at hd
     · cases h; exact ⟨_, rfl, rfl⟩
     all_goals first | (cases h; exact ⟨_, rfl, rfl⟩) | cases h
   obtain ⟨m, rfl, ho⟩ := hshape hm
   have hm' := (ownAt_prefix hpre).1 hm
-  have hc : ∀ {t' i' k' j' o' y}, ownAt rs t' i' k' j' = some (.meet (.meet th.1 (th.2 / 32) m) o' y) → o' = o := by
+  have hc : ∀ {t' i' k' j' o' y}, ownAt rs t' i' k' j' = some (.meet (.meet th.1 (th.2 / 32) full m) o' y) → o' = o := by
     intro t' i' k' j' o' y h'
     obtain ⟨m', hl', ho'⟩ := hshape ((ownAt_prefix hpre).2 (hin _ _ _ _ _ _ h') h')
-    obtain ⟨-, -, rfl⟩ := Loc.meet.inj hl'
+    obtain ⟨-, -, -, rfl⟩ := Loc.meet.inj hl'
     rw [ho', ho]
   have h1 := Prog.Met.all hmet hm' (p := (·.site == o.site)) fun _ _ _ _ _ _ h => by simp [hc h]
   have h2 := Prog.Met.all hmet hm' (p := (·.arg == 0)) fun _ _ _ _ _ _ h => by simp [hc h, ho]

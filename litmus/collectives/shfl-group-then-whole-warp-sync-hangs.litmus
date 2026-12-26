@@ -1,0 +1,20 @@
+name A lane that shuffles in a group of its own, then a whole-warp bar.warp.sync
+records PTX S:17324-17326, S:26852-26857
+status PTX
+note Departs D-WARP. The shuffle waits only for the lanes of its mask 1, lane 0, and the bar.warp.sync for both lanes, so both lanes go on and lane 0 stores. The model counts a lane's meetings over all masks: the bar.warp.sync is lane 0's second and lane 1's first, so each waits for good.
+expect allowed
+program clean
+block 2
+decl .global .u32 g;
+thread 0 0
+  mov.u32 %r0, 1;
+  mov.u32 %r1, 0;
+  shfl.sync.bfly.b32 %r2|%p0, %r0, %r1, 31, 1;
+  bra L;
+  L:
+  bar.warp.sync 0xffffffff;
+  st.relaxed.gpu.global.u32 [g], 1;
+  exit;
+thread 0 1
+  bra L;
+final g = 1

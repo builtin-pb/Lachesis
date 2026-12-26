@@ -14,7 +14,7 @@ Every row of every form matches one rule under all three toolchains (`fit.py`: 1
 
 ## The model
 
-Job TRIHWFORMS2 reads each form: `Float.Fmt.round` places a code above its format's `low` bits (`Lachesis/Model/Float.lean`), so `cvt.{rn,rz}.tf32.f32` is `AluOp.fcvt` into `Float.tf32` with `.satfinite` and `.relu`; `.rna` is refused by name. In `Lachesis/Front/Compute.lean`: `cvtPack` composes `max`, `min` and `bfi`; `compareX2` compares each half with `setp` and packs `selp`'s results (`AluOp.pack`) or writes `p` and `q`; the scaled form is the element's conversion, the scale's widening (`CvtSrc.scale`) and `mul.rn.bf16x2`, then under `.satfinite` an exact conversion to `.bf16x2` and `.relu`'s clamp.
+Job ours reads each form: `Float.Fmt.round` places a code above its format's `low` bits (`Lachesis/Model/Float.lean`), so `cvt.{rn,rz}.tf32.f32` is `AluOp.fcvt` into `Float.tf32` with `.satfinite` and `.relu`; `.rna` is refused by name. In `Lachesis/Front/Compute.lean`: `cvtPack` composes `max`, `min` and `bfi`; `compareX2` compares each half with `setp` and packs `selp`'s results (`AluOp.pack`) or writes `p` and `q`; the scaled form is the element's conversion, the scale's widening (`CvtSrc.scale`) and `mul.rn.bf16x2`, then under `.satfinite` an exact conversion to `.bf16x2` and `.relu`'s clamp.
 
 Comparison (`hardware/tests/alu-diff/compare.py`, each row a litmus file stating the machine's result and its twin with bit 0 flipped), on at most 600 rows of each form (`subsample.py`: the first 150, then evenly spaced; the fit covers every row), `evtchk` at job commit 78d30b249e (every mark the same as at 8e46a41553 with the scaled `.satfinite` and `.relu` reading):
 

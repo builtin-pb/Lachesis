@@ -1,5 +1,5 @@
 import Tests.Ins
-import Tools.Cert
+import Proofs.Kit.Walk
 
 /-!
 # CLC: one unit per destination, decided on programs
@@ -33,7 +33,7 @@ PTX gives admitted and a plausible wrong one's not:
 * **`query_cancel` reads D75's fields** (`Instr.clcQuery`, `Front.clcField`, `Front.clcSuccess`, S:30500–30512): `query` (`is_canceled` bit 64,
   `get_first_ctaid` `x` bits 0–31, `y` 32–47, `z` 48–63, the `.v4` form the three, a fourth unspecified; `y` as the
   second 32-bit word not; on a failed response, whose bit 64 is clear, unpredicated `get_first_ctaid` in scalar or `.v4`
-  form has no step, S:30511–30512, certified `¬Safe` by `Cert.not_safe _ (.stuck _)` in `q_fail_not_safe`, while
+  form has no step, S:30511–30512, certified `¬Safe` by `Test.certified` in `q_fail_not_safe`, while
   predicating it on `is_canceled`'s predicate is clean).
 * **Only clusters that start have threads; no two successes name one cluster** (S:30336–30344, `Prog.Scheduled`):
   `tc_three` (in a grid of three one-CTA clusters, CTA 0's success may name CTA 2 while CTA 1 runs, and CTA 2 then
@@ -620,8 +620,9 @@ theorem mc_own : summary mcOwn = some ([], true) ∧ summary (mcOwn.replace "rea
 /-- Mask 3: after only its own destination's completion the issuer reads the peer's chunk old, racing. -/
 theorem mc_peer : summary mcPeer = some (["race"], true) := by native_decide
 
-/-- Mask 5 in a cluster of two: rank 2 has no address, so the copy has no step: the run is undefined. -/
-theorem mc_rank : summary mcRank = some (["undefined"], true) := by native_decide
+/-- Mask 5 in a cluster of two: rank 2 has no address, so the copy has no step: the run is undefined, and rank
+0 rests there, so rank 1 waits for the copy's completion for good (`Prog.Hangs`). -/
+theorem mc_rank : summary mcRank = some (["hang", "undefined"], true) := by native_decide
 
 /-- A success names CTA 1, never the running CTA 0; a failure is admitted. -/
 theorem tc_success : summary tcX = some ([], true) ∧ summary (tcX.replace "final x = 1" "final x = 0") = some ([], false) ∧
@@ -967,16 +968,15 @@ theorem q_fail_decoded : (testOf qFail).toOption.isSome = true := by native_deci
 
 def qFailR : Test := (testOf qFail).toOption.get q_fail_decoded
 
-theorem q_fail_found : ((Id.run (runOf false qFailR 400 64)).runs[0]?).isSome = true := by native_decide
+theorem q_fail_found : (qFailR.sample "undefined").isSome = true := by native_decide
 
-def qFailRun : Found.Run Front.Reg :=
-  (((Id.run (runOf false qFailR 400 64)).runs[0]?).get q_fail_found).2
+def qFailRun : Found.Run Front.Reg := ((qFailR.sample "undefined").get q_fail_found).2
 
 /-- `Found.Run.prog` on `qFail`'s decoded instructions and the search's `Launch` layout, launch and `answer` is proved
-`¬Safe` directly over the model's definitions by `Cert.not_safe _ (.stuck _)` (`Tools/Cert.lean`, `Instr.clcQuery`,
+`¬Safe` directly over the model's definitions by `Test.certified` (`Proofs/Kit/Walk.lean`, `Instr.clcQuery`,
 S:30511–30512). -/
 theorem q_fail_not_safe : ¬(qFailRun.prog qFailR.R.d).Safe :=
-  Cert.not_safe qFailRun.witness (.stuck ⟨0, by native_decide⟩) (by native_decide)
+  (qFailR.certified ((qFailR.sample "undefined").get q_fail_found) (by native_decide)).not_safe
 
 /-- CTA 1's first line is invalid. The issuer reads its fixed thread index before it attempts cancellation. -/
 private def cancelledTrap : String :=
@@ -991,11 +991,12 @@ private def cancelledTrapCheck : Option Bool := do
   let P := run.prog T.R.d
   let w := run.witness
   let t : RTh run ← if h : 1 < run.La.envs.length then some ⟨1, h⟩ else none
-  let j := w.judge P
-  let peer : RTh active ← if h : 1 < active.La.envs.length then some ⟨1, h⟩ else none
-  pure (j.complete && j.bad P w (.stuck t) && active.witness.bad (active.prog T.R.d) (.stuck peer))
+  pure ((w.judge P).complete &&
+    !{ w with steps := fun u => w.steps u ++ if u = t then [Cert.stop (P.env t) (P.env t).start] else [] }.failed P &&
+    T.accepts active (.stuck 1))
 
-/-- Both the complete cancellation run and the active run witness the same invalid peer entry (S:30336–30344). -/
+/-- The run in which CTA 1 starts witnesses its invalid first line. The complete run whose request cancelled CTA 1 does
+not: a cancelled CTA never starts (S:30336–30344), so its thread issues nothing (`Prog.Scheduled`), no failure either. -/
 theorem cancelled_trap : cancelledTrapCheck = some true := by native_decide
 
 #print axioms cancelled_trap
@@ -1061,6 +1062,23 @@ theorem tc_exit : summary (tcExit true false true) = some (["lifetime"], true) �
     summary (tcExit false true true) = some ([], true) ∧ summary (tcExit true true false) = some ([], true) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> native_decide
 
+/-- One thread, its operands good, sends a commit's arrival, or a bulk copy with its signal, to the CTAs that `mask` names. -/
+def toMask (copy : Bool) (mask : Nat) : String :=
+  "name to-mask\nexpect allowed\ndecl .global .align 16 .b8 src[16];\nlocal .shared .align 16 .b8 dst[16];\n" ++
+  "local .shared .align 8 .b64 mb;\nlocal .reg .b16 mask;\nthread 0 0\n  mbarrier.init.shared::cta.b64 [mb], 1;\n" ++
+  s!"  mov.b16 mask, {mask};\n  mov.b32 %r0, mb;\n" ++
+  if copy then "  mbarrier.arrive.expect_tx.shared::cta.b64 _, [mb], 16;\n" ++
+    "  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [dst], [src], 16, [%r0], mask;\n"
+  else "  tcgen05.fence::after_thread_sync;\n  tcgen05.fence::before_thread_sync;\n" ++
+    "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r0], mask;\n"
+
+/-- **A mask that names no CTA leaves no step** (`Env.dests`), even where every operand is good; one that names the thread's
+own does. Wrong reading separated: such an instruction does nothing, which PTX does not say (S:21290–21297,
+S:45150–45156). -/
+theorem no_destination : [(false, 0), (false, 1), (true, 0), (true, 1)].map (fun (c, m) => summary (toMask c m)) =
+    [some (["undefined"], true), some ([], true), some (["undefined"], true), some ([], true)] := by native_decide
+
 #print axioms tc_exit
+#print axioms no_destination
 
 end Lachesis.Clc

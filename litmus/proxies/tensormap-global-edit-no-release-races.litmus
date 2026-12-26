@@ -1,6 +1,6 @@
 name A map edited in place and acquired with no release proxy fence: the tile copy's map read races the edit
-records PTX S:27007-27013 and S:27068-27106 (the tensormap proxy fences; a release proxy fence's sequence synchronizes with an acquire sequence holding an acquire proxy fence, S:27104-27106), S:27081-27083 (a proxy fence orders one direction, from the generic proxy to the tensormap proxy)
-status PTX
+records PTX S:27007-27013 and S:27068-27106 (the tensormap proxy fences; a release proxy fence's sequence synchronizes with an acquire sequence holding an acquire proxy fence, S:27104-27106), S:27081-27083 (a proxy fence orders one direction, from the generic proxy to the tensormap proxy); T1830 (hardware/index/tensor-maps.md:30)
+status HW+ · B (T1830: 20 of 398 M loads and 1,003 of 398 M stores read the map unedited or half edited)
 note Twin of tensormap-global-edit-release-acquire-loads-edited-map without the release proxy fence: PTX orders a generic write before a tensormap-proxy access only through a release proxy fence that synchronizes with an acquire proxy fence (S:27104-27106).
 note FlashAttention 4's variable-length kernels: the map copied to a global workspace slot, its address replaced in place, a tensormap release proxy fence and an acquire, a tile loaded through the slot. Simplifications: the whole map copied (FA4 copies 64 of its 128 bytes: tensormap-partial-copy-undefined), a 2D u32 map of 4 x 2 elements, one thread, one edit where the kernel makes 1 + 5 + 4.
 expect bad [race]

@@ -1,4 +1,4 @@
-// TRIHWGAP1 (T1541): does a try_cancel response's observed completion order a THIRD thread's later generic read of the
+// ours (T1541): does a try_cancel response's observed completion order a THIRD thread's later generic read of the
 // response, the third thread acquiring from the observer's release (D-CLCF as `Cross` carries it on, relayed)? T1119's
 // relay calibration never fired in a flooded four-CTA harness; this one keeps the relay inside one CTA, unflooded, so
 // the hops are short.

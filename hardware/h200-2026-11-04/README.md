@@ -1,6 +1,6 @@
 # H200 (Hopper) runs of B300 tests, November 4, 2026
 
-approved: tests may also run "on Ampere (on Della) and Hopper (on Delta) GPUs ... when they fit". These runs use another group's allocation on Delta (`<delta-account>`), so they are kept small.
+These runs use another group's allocation on Delta (`<delta-account>`), so they are kept small.
 
 ## Job 23521978, batch 1
 
@@ -795,7 +795,7 @@ No other value and no timeout.
 | T426 | same | Identical bits to B300 and A100; refutation reproduces |
 | T430 | same | Question row stale at 33% against 38% unfenced, the same refutation as B300; `.global` fence 0 but spins of 256 cycles leave 3%, as on B300 the fence's own duration is unmeasured; B300 README says sm_90a shows the same reordering (SASS not checked here) |
 | T432 | same, as B300 under 12.9 | `fence.sc.cta` then the load gave 0 early, while the same fence without the load and a 500 ns sleep before the load gave 100% early: the pattern of B300's 12.9 build; B300's README explains why that cannot be credited to D365's anchor (results moved with code outside the measured block), and nothing here removes that objection |
-| T433 | partly run | rows A and B complete as on B300; row C48 (`bar.sync 1, 48`) aborted the process with an illegal instruction, as on the A100, so row D never ran. C48 was on hold the maintainers; it ran here because run12's list predates the hold |
+| T433 | partly run | rows A and B complete as on B300; row C48 (`bar.sync 1, 48`) aborted the process with an illegal instruction, as on the A100, so row D never ran. It ran here because run12's list predates the hold |
 | T434 | uninformative | Both calibrations (rows 0 and 4) are 0 |
 | T436b | uninformative | Calibration modes 0 and 5 are 0 positives |
 | T437 | same | Same pattern: the cluster fence costs ~47% only when consumers re-read L1-resident global data |

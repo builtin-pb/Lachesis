@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIHWX8 (T1474): elect.sync inside a runtime-bounded loop (K:c70-blackwell-gemm:1455-1646,
+# ours (T1474): elect.sync inside a runtime-bounded loop (K:c70-blackwell-gemm:1455-1646,
 # K:triton-descriptor-sm100:935-972). Rows <form>_<row>: forms warp (bar.warp.sync, 32 threads), cta (bar.sync 0,
 # 128 threads), arr (a two-stage mbarrier ring, 64 threads); rows q (the question) and the calibrations of
 # probe.ptx.in: warp_nosync (second bar.warp.sync removed), warp_early (load above the store) (the warp rows are

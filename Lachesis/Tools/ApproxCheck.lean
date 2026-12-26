@@ -4,50 +4,13 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 /-!
 # Approximate results for the search
 
-The model admits an approximate instruction's result by a relation over the reals (`Holds`, `Model/Approx.lean`). The
-relation lives in the step's choice, so `Instr.step` stays computable: `Choice (.approx g ftz …)` is the subtype
-`ApproxChoice g ftz` of results carrying a proof of `Holds`. Unlike every other instruction's choice, it has no default
-value. This untrusted module gives the search proved choices.
+The model admits an approximate instruction's result by a relation over the reals (`Holds`, `Model/Approx.lean`), and a
+step's pick carries the proof (`Pick.approx`), so `Instr.step` stays computable. This untrusted module gives the search
+picks with their proofs.
 
-* `someChoice` is one admitted result for every `g` and `ftz`. On all-zero sources a unary function has an exact
-  corner value (`Fn.special`): `rcp +0 = +Inf`, `sqrt +0 = +0`, `ex2 +0 = 1`, `lg2 +0 = −Inf`, `tanh +0 = +0`. The
-  result is that value rounded. `div`'s divisor is then `+0`, which is not finite and nonzero, so PTX states no bound
-  (`Fn.bound = none`) and any 32-bit value is admitted. The search uses this choice where a disabled guard skips the
-  instruction (`propose`): the skip's record does not depend on the choice, but `Valid`'s `∃ c : Choice i` needs one.
-* `instInhabitedChoice` gives `Inhabited (Choice i)` in the search, the only place that needs it. The trusted model
-  (`Model/Step.lean`) has no such instance, since it cannot build a default approximate choice.
 * The checks decide a step with a given result, each proved to imply `Holds`; `approxChoices` proposes the search's
   candidate results through them.
 -/
-
-namespace Lachesis.Float
-
-/-- One result `Holds g ftz` admits, on all-zero sources: a unary function's exact corner value (`Fn.special`), rounded;
-for `div`, any value, since its `+0` divisor has no bound (`Fn.bound` is `none`). -/
-def someChoice (g : Fn) (ftz : Bool) : ApproxChoice g ftz :=
-  ⟨(List.replicate g.arity 0,
-    ((g.special ((List.replicate g.arity 0).map (f32.ex ftz))).bind (f32.round .rn ftz false)).getD 0), by
-    cases g with
-    | div full =>
-      cases full <;> cases ftz <;> refine ⟨by decide +kernel, fun e he => ?_⟩ <;>
-        · rw [show (Fn.div _).bound ((List.replicate (Fn.div _).arity 0).map (f32.ex _)) = none from rfl] at he
-          cases he
-    | _ => cases ftz <;> exact ⟨by decide +kernel, rfl⟩⟩
-
-end Lachesis.Float
-
-namespace Lachesis
-
-/-- `Inhabited (Choice i)` for the search (`Tools/Search.lean`), which needs a concrete choice to witness the skip of a
-disabled guard. The approximate choice carries a proof, so its default is `Float.someChoice`; every other instruction's
-choice has a default value. -/
-instance instInhabitedChoice {R : Type} (i : Instr R) : Inhabited (Choice i) where
-  default := by
-    cases i
-    case approx g ftz d srcs => exact Float.someChoice g ftz
-    all_goals exact default
-
-end Lachesis
 
 /-!
 ## Deciding an approximate step with a given result
@@ -128,10 +91,10 @@ theorem ex2Check_sound {x : Nat} {lo hi : ℚ} {r : Nat} (h : ex2Check x lo hi r
   obtain ⟨⟨⟨⟨⟨⟨hf, hr⟩, hlo0⟩, hhi0⟩, hlo⟩, hhi⟩, hu⟩ := h
   refine ⟨hr, ?_⟩
   simp only [List.map_cons, List.map_nil, special_ex2 hf]
-  intro e he
+  refine ⟨r, by simp [Fmt.flush], fun e he => ?_⟩
   simp only [Fn.bound, Option.some.injEq] at he
   subst he
-  exact ⟨r, by simp [Fmt.flush], ulpCheck_sound (le_two_rpow hlo0 hlo) (two_rpow_le hhi0 hhi) hu⟩
+  exact ulpCheck_sound (le_two_rpow hlo0 hlo) (two_rpow_le hhi0 hhi) hu
 
 /-- `rcp.approx{.ftz}.f32` of bits `x` gives `r`: `x` finite nonzero (after the flush), `r'` within 1 step of `1/x`'s
 rounding (the enclosure exact: `lo = hi = 1/x`), and `r` the flush of `r'` (the search proposes `r'`). -/
@@ -144,10 +107,10 @@ theorem rcpCheck_sound {ftz : Bool} {x r' r : Nat} (h : rcpCheck ftz x r' r = tr
   obtain ⟨⟨⟨hf, hr⟩, hfl⟩, hu⟩ := h
   refine ⟨hr, ?_⟩
   simp only [List.map_cons, List.map_nil, special_rcp hf]
-  intro e he
+  refine ⟨r', hfl, fun e he => ?_⟩
   simp only [Fn.bound, Option.some.injEq] at he
   subst he
-  exact ⟨r', hfl, ulpCheck_sound (y := Fn.real .rcp [((f32.ex ftz x).toRat : ℝ)]) (by simp [Fn.real]) (by simp [Fn.real]) hu⟩
+  exact ulpCheck_sound (y := Fn.real .rcp [((f32.ex ftz x).toRat : ℝ)]) (by simp [Fn.real]) (by simp [Fn.real]) hu
 
 /-! ### The relative class, and `sqrt` and `rsqrt` -/
 
@@ -202,11 +165,11 @@ theorem sqrtCheck_sound {ftz : Bool} {x : Nat} {lo hi : ℚ} {r' r : Nat} (h : s
   obtain ⟨⟨⟨hp, hr, hlo0, hhi0, hlo, hhi⟩, hfl⟩, hu⟩ := h
   refine ⟨hr, ?_⟩
   simp only [List.map_cons, List.map_nil, Fn.special, hp, ite_true]
-  intro e he
+  refine ⟨r', hfl, fun e he => ?_⟩
   simp only [Fn.bound, Option.some.injEq] at he
   subst he
   obtain ⟨h1, h2⟩ := sqrt_encl (x := ((f32.ex ftz x).toRat : ℝ)) hlo0 hhi0 (by exact_mod_cast hlo) (by exact_mod_cast hhi)
-  exact ⟨r', hfl, relCheck_sound tp_neg23.ge h1 h2 hu⟩
+  exact relCheck_sound tp_neg23.ge h1 h2 hu
 
 /-- `2^-22.9 ≥ e` for `e = 1.07 · 2^-23` (`e^10 ≤ 2^-229`, `le_two_rpow`). -/
 def eRsqrt : ℚ := 107 / 100 / 2 ^ 23
@@ -236,13 +199,13 @@ theorem rsqrtCheck_sound {ftz : Bool} {x : Nat} {lo hi : ℚ} {r' r : Nat} (h : 
   obtain ⟨⟨⟨hp, hr, hlo0, hhi0, hlo, hhi⟩, hfl⟩, hu⟩ := h
   refine ⟨hr, ?_⟩
   simp only [List.map_cons, List.map_nil, Fn.special, hp, ite_true]
-  intro e he
+  refine ⟨r', hfl, fun e he => ?_⟩
   simp only [Fn.bound, Option.some.injEq] at he
   subst he
   obtain ⟨h1, h2⟩ := sqrt_encl (x := ((f32.ex ftz x).toRat⁻¹ : ℚ)) hlo0 hhi0 (by exact_mod_cast hlo) (by exact_mod_cast hhi)
   push_cast at h1 h2
   rw [Real.sqrt_inv] at h1 h2
-  exact ⟨r', hfl, relCheck_sound tp_neg229 h1 h2 hu⟩
+  exact relCheck_sound tp_neg229 h1 h2 hu
 
 /-! ### A proved series enclosure of `2^x` for every finite `x` -/
 
@@ -323,11 +286,11 @@ theorem ex2SeriesCheck_sound {ftz : Bool} {x r' r : Nat} (h : ex2SeriesCheck ftz
   obtain ⟨⟨⟨hf, hr⟩, hfl⟩, hu⟩ := h
   refine ⟨hr, ?_⟩
   simp only [List.map_cons, List.map_nil, special_ex2 hf]
-  intro e he
+  refine ⟨r', hfl, fun e he => ?_⟩
   simp only [Fn.bound, Option.some.injEq] at he
   subst he
   obtain ⟨h1, h2⟩ := ex2Encl_sound (f32.ex ftz x).toRat (N := 14) (by norm_num)
-  exact ⟨r', hfl, ulpCheck_sound h1 h2 hu⟩
+  exact ulpCheck_sound h1 h2 hu
 
 /-! ### `lg2` through the same enclosure, and `div.full` exactly -/
 
@@ -390,8 +353,8 @@ theorem lg2Check_sound {ftz : Bool} {x : Nat} {lo hi : ℚ} {r' r : Nat} (h : lg
   have e2 : Real.logb 2 q ≤ hi := by
     apply (Real.logb_le_iff_le_rpow (by norm_num) hqr).2
     exact (show (q : ℝ) ≤ ((ex2Encl hi 14).1 : ℝ) by exact_mod_cast hq2).trans (ex2Encl_sound hi (N := 14) (by norm_num)).1
-  intro e he
-  refine ⟨r', hfl, hn, ((f32.ex false r').toRat : ℝ), r', ?_, ⟨_, _, le_refl _, le_refl _, hround, hround⟩, by simp⟩
+  refine ⟨r', hfl, fun e he => ?_⟩
+  refine ⟨hn, ((f32.ex false r').toRat : ℝ), r', ?_, ⟨_, _, le_refl _, le_refl _, hround, hround⟩, by simp⟩
   simp only [Fn.real]
   simp only [Fn.bound] at he
   rw [← hqdef] at he
@@ -500,11 +463,11 @@ theorem tanhCheck_sound {ftz : Bool} {x : Nat} {a b : ℚ} {r' r : Nat} (h : tan
   obtain ⟨⟨⟨⟨⟨⟨hf, hr⟩, hfl⟩, hround⟩, hn⟩, he⟩, h1, h2⟩ := h
   refine ⟨hr, ?_⟩
   simp only [List.map_cons, List.map_nil, special_tanh hf]
-  intro e he'
+  refine ⟨r', hfl, fun e he' => ?_⟩
   simp only [Fn.bound, Option.some.injEq] at he'
   subst he'
   obtain ⟨t1, t2⟩ := tanhEncl_sound he
-  refine ⟨r', hfl, hn, ((f32.ex false r').toRat : ℝ), r', ?_, ⟨_, _, le_refl _, le_refl _, hround, hround⟩, by simp⟩
+  refine ⟨hn, ((f32.ex false r').toRat : ℝ), r', ?_, ⟨_, _, le_refl _, le_refl _, hround, hround⟩, by simp⟩
   simp only [Fn.real]
   rw [tp_neg11, zero_add]
   exact abs_sub_le_rel (by norm_num) t1 t2 h1 h2
@@ -525,12 +488,16 @@ theorem divCheck_sound {full ftz : Bool} {a b r' r : Nat} (h : divCheck full ftz
   simp only [divCheck, divInRange, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   obtain ⟨⟨⟨⟨⟨ha, hb⟩, hrange⟩, hr⟩, hfl⟩, hu⟩ := h
   refine ⟨hr, ?_⟩
-  simp only [List.map_cons, List.map_nil, Fn.special]
-  intro e he
-  simp only [Fn.bound, ite_eq_left (And.intro ha (And.intro hb hrange)), Option.some.injEq] at he
+  have hs : Fn.special (.div full) [f32.ex ftz a, f32.ex ftz b] = none := by
+    cases full
+    · exact ite_eq_right fun h => (h.2.trans_le (hrange.resolve_left Bool.false_ne_true).2).false
+    · rfl
+  simp only [List.map_cons, List.map_nil, hs]
+  refine ⟨r', hfl, fun e he => ?_⟩
+  simp only [Fn.bound, ite_eq_left (And.intro ha (And.intro hb (hrange.imp_right And.left))), Option.some.injEq] at he
   subst he
-  exact ⟨r', hfl, ulpCheck_sound (y := Fn.real (.div full) [((f32.ex ftz a).toRat : ℝ), ((f32.ex ftz b).toRat : ℝ)])
-    (by simp [Fn.real]) (by simp [Fn.real]) hu⟩
+  exact ulpCheck_sound (y := Fn.real (.div full) [((f32.ex ftz a).toRat : ℝ), ((f32.ex ftz b).toRat : ℝ)])
+    (by simp [Fn.real]) (by simp [Fn.real]) hu
 
 /-! ## The two-way decider and the search's candidates
 
@@ -609,12 +576,12 @@ theorem checkApproxGives_false {g : Fn} {ftz : Bool} {xs : List Nat} {r : Nat}
   · rename_i hge; exact hge hr2
 
 /-- The corner-table choice and whether the table leaves the NaN payload open. -/
-private def specialChoice (g : Fn) (ftz : Bool) (xs : List Nat) : Option (List (ApproxChoice g ftz) × Bool) := do
+private def specialChoice (g : Fn) (ftz : Bool) (xs : List Nat) : Option (List { n // Holds g ftz xs n } × Bool) := do
   let e ← g.special (xs.map (f32.ex ftz))
   let rounded := f32.round .rn ftz false e
   let r := rounded.getD f32.canon
   if h : checkApproxGives g ftz xs r = some true then
-    return ([⟨(xs, r), checkApproxGives_true h⟩], rounded.isNone)
+    return ([⟨r, checkApproxGives_true h⟩], rounded.isNone)
   else return ([], true)
 
 /-- `n` Newton steps for `√x` from a start above it; every iterate is `≥ √x` (AM–GM: `(h + x/h)/2 ≥ √x`). -/
@@ -668,13 +635,13 @@ private def rootWords (e lo hi : ℚ) : List Nat :=
   | _, _ => []
 
 private def checkedChoices {g : Fn} {ftz : Bool} (xs words : List Nat) (check : Nat → Nat → Bool)
-    (sound : ∀ {r' r}, check r' r = true → Holds g ftz xs r) : List (ApproxChoice g ftz) :=
+    (sound : ∀ {r' r}, check r' r = true → Holds g ftz xs r) : List { n // Holds g ftz xs n } :=
   words.filterMap fun r' =>
     let r := f32.flush ftz r'
-    if h : check r' r = true then some ⟨(xs, r), sound h⟩ else none
+    if h : check r' r = true then some ⟨r, sound h⟩ else none
 
 /-- The candidates for a source outside the corner table, and whether the search leaves results open. -/
-private def boundChoices (g : Fn) (ftz : Bool) (xs : List Nat) (dom : List Nat) : List (ApproxChoice g ftz) × Bool :=
+private def boundChoices (g : Fn) (ftz : Bool) (xs : List Nat) (dom : List Nat) : List { n // Holds g ftz xs n } × Bool :=
   let near := fun (q : ℚ) =>
     (nbrs ((roundRatRn false q).getD 0) ++ dom.map (· % 2 ^ 32)).eraseDups
   match g, xs with
@@ -712,7 +679,7 @@ private def boundChoices (g : Fn) (ftz : Bool) (xs : List Nat) (dom : List Nat) 
   | _, _ => ([], true)
 
 /-- The corner table or the bound gives the search's choices and whether an admitted result may have been omitted. -/
-def approxChoices (g : Fn) (ftz : Bool) (xs : List Nat) (dom : List Nat) : List (ApproxChoice g ftz) × Bool :=
+def approxChoices (g : Fn) (ftz : Bool) (xs : List Nat) (dom : List Nat) : List { n // Holds g ftz xs n } × Bool :=
   let (cs, opened) := match specialChoice g ftz xs with
     | some cs => cs
     | none => boundChoices g ftz xs dom

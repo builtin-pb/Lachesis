@@ -1,0 +1,13 @@
+a3b2ff3ce0aa1d13105e22b8a0902dce9fa71624df5693a27df46880407703e7  ../../tests/map-reedit/audit.py
+9ba151bed425c34e9ba0619ad0fbdc293925c97a257fa20f6edfc7875d70c6b9  ../../tests/map-reedit/build.sh
+2487f988bfed5fa0650864612f82f7b0b605a084bfb7c56e735cb7f40ead1adc  ../../tests/map-reedit/harness.cpp
+2265d080d2f846479b8a35545fce9741b8157956b705000122cca1bc9c26574d  ../../tests/map-reedit/plan.py
+ed4488b7daf519bd6bd45feb71824073bfb43e01a7ca91e424c683d9ad60ec12  ../../tests/map-reedit/probe.cu
+1f71d7a2d195f807681dd33811f831bf3387d366c30396382a89b2fba9f07489  ../../tests/map-reedit/run.sh
+3e2fddbb3b6a1ccef55c89e75333f242751c062c8a5bfcc38799ab3fbbf5b986  ../../tests/map-reedit/table.py
+abb0b11292d66535b63c22fbf6753c60518e19baf956579e9b4074e3671cbc6d  outputs/reedit-12.9.txt.xz
+a3506f6e7222d92d61abc8963f752334e1f873afddd62d4785bcacbbe57eb7fd  outputs/reedit-13.3.txt.xz
+372c2d93bee7ab13e36e5f4b6ad5d5c45adf52896a1635eed6e5f3f6fd72d9df  outputs/run.log
+49f3242cb61aa872f455ef8ce2087d7ee64e3ae177e42d0c18e2a8d38c937e3f  outputs/sum.txt
+81a9adc4944848232c4f8ce1ccb9b2c41f902805b9de829e29f7fc056fdd34ee  README.md
+44eb77096962f3fd85fb0c1d158b82c1a5031a63b66c1fb7440538702da2ee33  sass-excerpts.txt

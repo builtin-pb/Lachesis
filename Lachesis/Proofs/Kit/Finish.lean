@@ -130,7 +130,7 @@ variable {ℓ : KLaunch} {d : KDecoded} {site : Nat → Nat} {c t M : Nat} {rs :
 
 /-- A launch thread's barrier words: its warp's instance word and its CTA's barrier word. -/
 theorem env_meet (ℓ : KLaunch) (d : KDecoded) (c t : Nat) (a : Nat) :
-    (ℓ.env d c t).meet a = .meet c (t / 32) a := rfl
+    (ℓ.env d c t).meet full a = .meet c (t / 32) full a := rfl
 theorem env_bar (ℓ : KLaunch) (d : KDecoded) (c t : Nat) (b : BarId) : (ℓ.env d c t).bar b = .bar c b := rfl
 
 /-- **A phased record**: data, or the barrier record of its round. -/
@@ -360,7 +360,7 @@ variable (ℓ : KLaunch) (d : KDecoded) (site : Nat → Nat → Nat → Nat)
 abbrev Th : Type := Fin ℓ.nctas × Fin ℓ.nthreads
 
 /-- Thread `th`'s warp's word at round `m` (`Env.meet`), and its CTA's barrier word (`Env.bar`). -/
-def W (th : Th ℓ) (m : Nat) : Loc := .meet th.1 (th.2 / 32) m
+def W (th : Th ℓ) (m : Nat) : Loc := .meet th.1 (th.2 / 32) full m
 def R (th : Th ℓ) : Loc := .bar th.1 0
 
 /-- The weights of CTA `c`'s threads below `q` (`weight`). -/
@@ -378,7 +378,7 @@ CTA's word, round `m`'s phase completed. -/
 def bar (th : Th ℓ) (m : Nat) : StepOut Loc :=
   barRec (ℓ.env d th.1 th.2) m (site th.1 (th.2 / 32) m) (KLaunch.lineIns (site th.1 (th.2 / 32) m) ℓ.nthreads (th.2 / 32))
     (.arrived (th.2 % 32))
-    (.arrived ((ℓ.env d th.1 th.2).peers)) (.bar (pre ℓ d th.1 m th.2)) (.bar ⟨List.replicate (m + 1) 0, 0, (0, none), 0⟩)
+    (.arrived ((ℓ.env d th.1 th.2).peers full)) (.bar (pre ℓ d th.1 m th.2)) (.bar ⟨List.replicate (m + 1) 0, 0, (0, none), 0⟩)
 
 /-- **The runs' barrier records read what the round order gives.** -/
 def Canon (runs : Th ℓ → List (StepOut Loc)) : Prop :=
@@ -429,8 +429,8 @@ theorem ev_cases {M : Nat → Nat} {runs : Th ℓ → List (StepOut Loc)}
       ((k = 0 ∧ j = 0 ∧ x = .meet (W ℓ t (rnd (runs t) i)) { site := site t.1 (t.2 / 32) (rnd (runs t) i), arg := 0 }
           (KLaunch.lineIns (site t.1 (t.2 / 32) (rnd (runs t) i)) ℓ.nthreads (t.2 / 32))) ∨
        (k = 0 ∧ j = 1 ∧ x = .acc ⟨[W ℓ t (rnd (runs t) i)], .rmw .weak .rendezvousArrive none (.arrived (t.2 % 32))⟩) ∨
-       (k = 1 ∧ j = 0 ∧ x = .acc ⟨[W ℓ t (rnd (runs t) i)], .read .weak (.wait (.reached ((ℓ.env d t.1 t.2).peers)))
-          (.arrived ((ℓ.env d t.1 t.2).peers))⟩) ∨
+       (k = 1 ∧ j = 0 ∧ x = .acc ⟨[W ℓ t (rnd (runs t) i)], .read .weak (.wait (.reached ((ℓ.env d t.1 t.2).peers full)))
+          (.arrived ((ℓ.env d t.1 t.2).peers full))⟩) ∨
        (k = 2 ∧ j = 0 ∧ x = .acc ⟨[R ℓ t], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 (32 * ((ℓ.nthreads + 31) / 32)) (weight (ℓ.env d t.1 t.2))) none (.bar (pre ℓ d t.1 (rnd (runs t) i) t.2))⟩) ∨
        (k = 3 ∧ j = 0 ∧ x = .acc ⟨[R ℓ t], .read (.strong .acquire .cta) (.wait (.past (rnd (runs t) i))) (.bar ⟨List.replicate (rnd (runs t) i + 1) 0, 0, (0, none), 0⟩)⟩))) := by
   unfold ownAt at hx
@@ -668,7 +668,7 @@ theorem met : (ℓ.prog d).Met runs := by
     · cases h''
     · cases h''
     simp only [Ev.meet.injEq, W, Loc.meet.injEq] at h''
-    obtain ⟨⟨h1, h2, h3⟩, rfl, -⟩ := h''
+    obtain ⟨⟨h1, h2, -, h3⟩, rfl, -⟩ := h''
     have hlane : (t'.2 : Nat) % 32 = q := by simpa [KLaunch.prog, Env.lane, KLaunch.env, Front.threadEnv, Fin.ext_iff] using hl
     have := t'.2.isLt
     simp only [KLaunch.lineIns]; rw [ite_eq_left_of_eq_true _ _ (eq_true (by omega)), h3, h1, h2]
@@ -709,7 +709,7 @@ theorem write_W {t : Th ℓ} {m : Nat} {w : Real.Node runs} (hw : (𝕏).Writes 
     · obtain ⟨p, hp⟩ := hd.bytes _ hin; simp [W, R] at hp
     · simp [Exec.Writes, Exec.acc?, hev] at hw
     · simp only [Ev.fp, List.mem_singleton, W, Loc.meet.injEq] at hin
-      obtain ⟨h1, h2, h3⟩ := hin
+      obtain ⟨h1, h2, -, h3⟩ := hin
       exact ⟨t', i', hn, rfl, h1.symm, h2.symm, h3 ▸ hr, h3.symm⟩
     · simp [Exec.Writes, Exec.acc?, hev, Op.writes] at hw
     · simp [Ev.fp, W, R] at hin
@@ -843,7 +843,7 @@ theorem returns
     exact Phased.bar_unique hr' hr (Phased.launch_bar ..) (Phased.launch_bar ..) (by rw [hrnd'])
   · -- a warp wait: every lane's arrival
     have hfp : (𝕏).fp ⟨.own t i 1 0, h⟩ = [W ℓ t m] := by simp [Exec.fp, hev, Ev.fp]
-    rw [hfp, show (𝕏).rv ⟨.own t i 1 0, h⟩ = .arrived ((ℓ.env d t.1 t.2).peers) by simp [Exec.rv, hev, Op.rv?, Exec.acc?]]
+    rw [hfp, show (𝕏).rv ⟨.own t i 1 0, h⟩ = .arrived ((ℓ.env d t.1 t.2).peers full) by simp [Exec.rv, hev, Op.rv?, Exec.acc?]]
     refine returns_obj (l₀ := W ℓ t m) (fun w l hrf => ?_) rfl (htot _ _ hrd hi (by simp [Exec.In, hfp]))
     have hl : l = W ℓ t m := by
       have : (𝕏).In ⟨.own t i 1 0, h⟩ l := hrf.2.2.1; simpa [Exec.In, hfp] using this
@@ -986,11 +986,11 @@ theorem no_grant : ∀ e s, ¬(𝕏).Joins e s := by
 theorem obs_rank {w r : Real.Node runs} (h : (𝕏).Obs w r) : rank runs w < rank runs r := by
   rcases h with h | ⟨h, -⟩
   · induction h with
-    | single hh => exact hh.1.elim fun _ hrf => hrf.2.2.2.2.2.1
-    | tail _ hh ih => exact hh.1.elim fun _ hrf => by have := hrf.2.2.2.2.2.1; omega
+    | single hh => exact hh.1.1.elim fun _ hrf => hrf.2.2.2.2.2.1
+    | tail _ hh ih => exact hh.1.1.elim fun _ hrf => by have := hrf.2.2.2.2.2.1; omega
   · induction h with
-    | single hh => exact hh.1.elim fun _ hrf => hrf.2.2.2.2.2.1
-    | tail _ hh ih => exact hh.1.elim fun _ hrf => by have := hrf.2.2.2.2.2.1; omega
+    | single hh => exact hh.1.1.elim fun _ hrf => hrf.2.2.2.2.2.1
+    | tail _ hh ih => exact hh.1.1.elim fun _ hrf => by have := hrf.2.2.2.2.2.1; omega
 
 /-- **Causality reaches a thread's data of round `m` from no other thread of that or a later round, nor another CTA**,
 where every access of bytes is weak: from thread `ta`'s data event to thread `tb`'s of round `m`, `tb ≠ ta`, `ta` in
@@ -1113,17 +1113,17 @@ theorem unordered (hweak : ∀ e, (∀ l ∈ (𝕏).fp e, ∃ p, l.ByteAt p) →
             (∀ l ∈ (𝕏).fp z, ∃ p, l.ByteAt p) ∧ rank runs ⟨.own ta ia ka ja, hga⟩ < rank runs z := by
           intro z h
           induction h with
-          | single hh => exact hstep _ _ ⟨_, _, _, _, rfl⟩ hda' hh.1 hh.2
+          | single hh => exact hstep _ _ ⟨_, _, _, _, rfl⟩ hda' hh.1.1 hh.2
           | tail _ hh ih =>
-            obtain ⟨h1, h2, h3⟩ := hstep _ _ ih.1 ih.2.1 hh.1 hh.2
+            obtain ⟨h1, h2, h3⟩ := hstep _ _ ih.1 ih.2.1 hh.1.1 hh.2
             exact ⟨h1, h2, by have := ih.2.2; omega⟩
         exact ⟨(this z h).1, (this z h).2.2⟩
-      · have hrk : ∀ z, Relation.TransGen (fun a b => (∃ l, (𝕏).rf a l b) ∧ (𝕏).AtomicWith a b)
+      · have hrk : ∀ z, Relation.TransGen (fun a b => (𝕏).ReadsFrom a b ∧ (𝕏).AtomicWith a b)
             ⟨.own ta ia ka ja, hga⟩ z → rank runs ⟨.own ta ia ka ja, hga⟩ < rank runs z := by
           intro z h
           induction h with
-          | single hh => exact hh.1.elim fun _ hrf => hrf.2.2.2.2.2.1
-          | tail _ hh ih => exact hh.1.elim fun _ hrf => by have := hrf.2.2.2.2.2.1; omega
+          | single hh => exact hh.1.1.elim fun _ hrf => hrf.2.2.2.2.2.1
+          | tail _ hh ih => exact hh.1.1.elim fun _ hrf => by have := hrf.2.2.2.2.2.1; omega
         refine ⟨?_, hrk z h⟩
         rcases hms with ⟨hst | ⟨hs, -⟩, -⟩
         · exact Real.same_thread hst

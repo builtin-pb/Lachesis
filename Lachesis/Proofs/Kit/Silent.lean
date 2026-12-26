@@ -71,7 +71,7 @@ theorem unsafe_of_stutter (h : P.Runs rs) (hx : P.Executes rs G) (ha : G.Admitte
     {t : Th} (ne : rs t ≠ []) {s u : TState R} (hr : Run (P.env t) (P.env t).start (rs t) s)
     {m : Nat} (reach : Run (P.env t) s (List.replicate m ⟨[],[]⟩) u)
     (loop : Valid (P.env t) u ⟨[],[]⟩ u) : ¬P.Safe := by
-  rintro ⟨_,⟨n,bound⟩,_⟩
+  rintro ⟨⟨n,bound⟩,_⟩
   have repeat_step : ∀ k, Run (P.env t) u (List.replicate k ⟨[],[]⟩) u := by
     intro k
     induction k with
@@ -82,7 +82,7 @@ theorem unsafe_of_stutter (h : P.Runs rs) (hx : P.Executes rs G) (ha : G.Admitte
     (xs := List.replicate (m+(n+1)) ⟨[],[]⟩) (z := u)
     (by rw [List.replicate_add]; exact reach.append (repeat_step _))
     (fun r mem => by simp [(List.mem_replicate.mp mem).2])
-  have big := (bound _ more _ G exec ha).1 t
+  have big := (bound _ more.issued _ G exec ha).1 t
   simp at big
   omega
 

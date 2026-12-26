@@ -103,7 +103,7 @@ def nextPC (length pc : Nat) : Tag → Nat
   | .exit => length
   | _ => pc + 1
 
-/-- A client proves this for its selected symbolic results on every nonfaulting step. -/
+/-- A client proves this for its selected symbolic results on every step that does not fail. -/
 def Results (ρ : Valuation) (s s' : State) (ds : List Nat) (vs : List Value) : Prop :=
   ∀ b, Holds ρ b s → Holds ρ (write b ds vs) s'
 
@@ -119,16 +119,16 @@ theorem Results.two {ρ : Valuation} {s s' : State} {d x p y : Nat} {v w : Value
     Results ρ s s' [d,p] [v,w] :=
   fun _ hb => ((hb.set hv d).set hw p).change h
 
-theorem Results.any {ρ : Valuation} {s s' : State} {ds : List Nat} {cs : List (Val × Nat)}
-    (hc : cs.length = ds.length)
-    (h : s'.regs = ((ds.zip cs).foldl (fun t (d,_,n) => t.set d n) s).regs) :
+theorem Results.any {ρ : Valuation} {s s' : State} {ds ns : List Nat}
+    (hc : ns.length = ds.length)
+    (h : s'.regs = ((ds.zip ns).foldl (fun t (d,n) => t.set d n) s).regs) :
     Results ρ s s' ds (List.replicate ds.length none) := by
   intro b hb
   refine (hb.write ds ?_).change h
   rw [← hc]
   clear hc h
-  induction cs with
+  induction ns with
   | nil => exact .nil
-  | cons c cs ih => rw [List.length_cons, List.replicate_succ]; exact .cons (fits_unknown _ _) ih
+  | cons n ns ih => rw [List.length_cons, List.replicate_succ]; exact .cons (fits_unknown _ _) ih
 
 end Lachesis.Flow

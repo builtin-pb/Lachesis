@@ -13,7 +13,7 @@ bash census3.sh   # census3.ptx    -> census3-<v>.sass
 python3 decode.py census-1*-sm_100a.sass census2-1*.sass census3-1*.sass > decoded-scoreboard-waits.txt
 ```
 
-`decode.py` reads each instruction's control word (the second 64-bit half) and prints, for the scoreboard-relevant opcodes, the write barrier (bits 46-48), the read barrier (bits 49-51) and the wait mask (bits 52-57). `decoded-scoreboard-waits.txt` is its full output for all 15 census SASS files; `decoded-fa4-h3.txt` is a 70-line excerpt of its 448-line output on `fa4.sass` (one snapshot of `kernels/fa4-1cta.ptx` on `origin/main`, covering site H3 in the table's last row). No GPU is needed.
+`decode.py` reads each instruction's control word (the second 64-bit half) and prints, for the scoreboard-relevant opcodes, the write barrier (bits 46-48), the read barrier (bits 49-51) and the wait mask (bits 52-57). `decoded-scoreboard-waits.txt` is its full output for all 15 census SASS files; `decoded-fa4-h3.txt` is a 70-line excerpt of its 448-line output on `fa4.sass` (one snapshot of `kernels/in-scope/fa4-1cta.ptx` on `origin/main`, covering site H3 in the table's last row). No GPU is needed.
 
 ## Result
 

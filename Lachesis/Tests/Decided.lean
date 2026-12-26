@@ -55,10 +55,10 @@ a step of one object's word (`Exec.Obs`'s second way). -/
 theorem obs_first {x z : E} (h : G.Obs x z) : ∃ r l, G.rf x l r ∧ G.AtomicWith x r := by
   rcases h with h | ⟨h, -⟩
   · induction h with
-    | single h => exact ⟨_, h.1.choose, h.1.choose_spec, .inl h.2⟩
+    | single h => exact ⟨_, h.1.1.choose, h.1.1.choose_spec, .inl h.2⟩
     | tail _ _ ih => exact ih
   · induction h with
-    | single h => exact ⟨_, h.1.choose, h.1.choose_spec, h.2⟩
+    | single h => exact ⟨_, h.1.1.choose, h.1.1.choose_spec, h.2⟩
     | tail _ _ ih => exact ih
 
 /-- An observation from a write that is no object's step begins with a hop to a morally strong reader. -/
@@ -86,7 +86,7 @@ theorem cause_closed (S : E → Prop) (hpo : ∀ a b, S a → G.po a b → S b) 
       rcases hs with _ | hs
       exacts [hx, hpo _ _ hx (Racer.aloneBefore_po hu hj hs)]
     | tail _ e ih => exact (Racer.carries_cases hu ha e).elim (hpo _ _ ih) fun h => (hsync ih h).elim
-  simp only [Exec.Cause] at h
+  simp only [Exec.Cause, Exec.not_visible, false_or] at h
   rcases h with h | ⟨z, ho, -⟩ | ⟨hfr, -⟩
   · exact .inl (reach hx h.reach)
   · exact .inr ⟨z, ho⟩
@@ -114,15 +114,15 @@ theorem valid_atom {R L : Type} [DecidableEq R] {env : Env R L} {s s' : TState R
     ∃ l u n, r = ⟨[[.acc ⟨l, .rmw sem (.atom o (srcs.map (s.num env · % 2 ^ (8 * k))) k) (some .ret) u⟩]], []⟩ ∧
       env.bytes sp k k (s.num env a) = some l ∧ srcs.length = o.arity ∧
       Loaded k u n ∧ s' = (s.set d n).adv := by
-  obtain ⟨⟨u, n⟩, h⟩ := valid_line hc h
+  obtain ⟨told, pick, h⟩ := valid_line hc h
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
   obtain ⟨v, hv, l, hl, ys, hys, _, hx, h⟩ := h
-  obtain ⟨hn, hL⟩ := (Option.guard_eq_some' _).mp hx
+  have hn := (Option.guard_eq_some' _).mp hx
   obtain rfl := TState.map_num_of_mapM hys
   rw [← TState.num_of_val hv] at hl
   simp only [Option.pure_def, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
-  exact ⟨l, u, n, by simp [Function.comp_def], hl, by simpa using hn, hL, rfl⟩
+  exact ⟨l, _, _, by simp [Function.comp_def], hl, by simpa using hn, Val.loads .., rfl⟩
 
 /-! ## mixed-size race
 
@@ -149,8 +149,8 @@ def code (t : Fin 2) : List (Instr Reg) :=
   else [.ld (.strong .relaxed .gpu) (.sp .global) 4 [1] (.imm 0), .exit]
 
 def env (t : Fin 2) : Env Reg Loc :=
-  { code := (code t).map (none, ·), tid := 0, locate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1,
-    bar := fun _ => default, meet := fun _ => default }
+  { code := (code t).map (none, ·), tid := 0, locate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains,
+    bar := fun _ => default, meet := fun _ _ => default }
 
 def P : Prog (Fin 2) (Fin 2) Unit Loc Reg :=
   { env, cta := id, clu := fun _ => (), init := fun _ => .num 0, space := fun _ => .global, home := fun _ => 0,
@@ -307,8 +307,8 @@ def code : List (Instr Reg) :=
    .arrive (.strong (.relaxed, .release) .cta) (.sp .shared) 0 (.shared 0) (.imm 1) (.imm 0), .exit]
 
 def env (_ : Fin 1) : Env Reg Loc :=
-  { code := code.map (none, ·), tid := 0, locate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1,
-    bar := fun _ => default, meet := fun _ => default }
+  { code := code.map (none, ·), tid := 0, locate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains,
+    bar := fun _ => default, meet := fun _ _ => default }
 
 def P : Prog (Fin 1) Unit Unit Loc Reg :=
   { env, cta := fun _ => (), clu := fun _ => (), init := fun _ => .leftover, space := fun _ => .shared,
@@ -422,7 +422,7 @@ theorem invalid_of (hinj : Function.Injective name) (hcov : ∀ n, (P.evAt (runs
       obtain ⟨hww0, -, hw0l, -⟩ := h.wf.rf_wf w0 _ arr hw0
       have hobj : (G.wv w0).obj = true := by
         rcases ev_cases hn w0 with ⟨l', he⟩ | ⟨-, he⟩ | ⟨-, he⟩ | ⟨hnx, -⟩ | he
-        · exact (h.no_read_init hw0 (not_nc_acc earr) ⟨_, _, he⟩ wini (inIni _) (not_init_own eini)
+        · exact (h.no_read_init hw0 ⟨_, _, he⟩ wini (inIni _) (not_init_own eini)
             (ne_of_ev eini earr (by simp)) (cause arr (.inr earr))).elim
         · simp [Exec.wv, he, Val.obj, Exec.acc?]
         · simp [Exec.In, Exec.fp, Ev.fp, he, hi4] at hw0l
@@ -487,8 +487,8 @@ def atomRecs (o : AtomOp) (xs : List Nat) (k : Nat) (fp : List XLoc) (sc : Scope
 /-- An atomic thread: `atom.relaxed.sc.sp.add.uk %d, [a], b`. -/
 def atomEnv (sp : Space) (sc : Scope) (k b : Nat) (a : Src (Fin 1)) : Env (Fin 1) XLoc :=
   { code := [(none, .atom (.strong (.relaxed, .relaxed) sc) (.sp sp) k (.alu (.add (8 * k))) 0 a [.imm b]), (none, .exit)], tid := 0,
-    locate := xlocate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1, bar := fun _ => default,
-    meet := fun _ => default }
+    locate := xlocate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains, bar := fun _ => default,
+    meet := fun _ _ => default }
 
 /-- An atomic thread's every complete run. -/
 theorem atom_thread {sp : Space} {sc : Scope} {k b : Nat} {a : Src (Fin 1)} {rs : List (StepOut XLoc)} {s : TState (Fin 1)}
@@ -774,8 +774,8 @@ def code (t : Fin 2) : List (Instr Reg) :=
     .ld (.strong .relaxed .cta) (.sp .shared) 4 [2, 3, 4, 5] (.shared 0), .exit]
 
 def env (t : Fin 2) : Env Reg Loc :=
-  { code := (code t).map (none, ·), tid := t, locate, round := fun _ => default, wgLanes := 3, ctaSize := 32, cluSize := 2,
-    bar := .barrier, meet := .meet }
+  { code := (code t).map (none, ·), tid := t, locate, round := fun _ => default, wgLanes := 3, ctaSize := 32, cluSize := 2, leader := fun _ => 0, policy := cachePolicies.contains,
+    bar := .barrier, meet := fun _ => .meet }
 
 /-- Initial values: `x` holds leftover contents (S:4177–4179); a CTA barrier its first phase, and a meeting instance,
 no arrivals. -/
@@ -794,19 +794,19 @@ def xs (a k : Nat) : List Loc := (List.range k).filterMap fun i => locate .gener
 /-- A lane's `barrier.sync 0` at line `pc`: its warp's rendezvous (`i`: the instance it meets, what its arrival and its
 wait at the instance's word read), then its arrival at the barrier's word with its weight `wt` (`weight`: lane 0 31,
 lane 1 one) of the CTA's 32, and its wait for the phase it joined (reading `u`, `w`). -/
-def bar (pc : Nat) (i : Meet) (u w : Val) (wt : Nat) : StepOut Loc :=
-  ⟨[[.meet (.meet 0) { site := pc } i.1,
-      .acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none i.2.1⟩],
-    [.acc ⟨[.meet 0], .read .weak (.wait (.reached 2)) i.2.2⟩],
+def bar (pc : Nat) (i : Told) (u w : Val) (wt : Nat) : StepOut Loc :=
+  ⟨[[.meet (.meet 0) { site := pc } i.ins,
+      .acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none (i.own 0)⟩],
+    [.acc ⟨[.meet 0], .read .weak (.wait (.reached 2)) (i.own 1)⟩],
     [.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 wt) none u⟩],
     [.acc ⟨[.barrier 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩]], []⟩
 
-def recs0 (i : Meet) (u w : Val) : List (StepOut Loc) :=
+def recs0 (i : Told) (u w : Val) : List (StepOut Loc) :=
   [⟨[[.acc ⟨(xs 0 8), .write .weak 0⟩]], []⟩, ⟨[[.acc ⟨(xs 8 8), .write .weak 0⟩]], []⟩, bar 2 i u w 31, ⟨[], []⟩, ⟨[], []⟩,
    ⟨[[.acc ⟨(xs 0 8), .write (.strong .relaxed .cta) 1⟩, .acc ⟨(xs 8 8), .write (.strong .relaxed .cta) 1⟩]], []⟩,
    ⟨[[.exit]], []⟩]
 
-def recs1 (i : Meet) (u w v0 v1 v2 v3 : Val) : List (StepOut Loc) :=
+def recs1 (i : Told) (u w v0 v1 v2 v3 : Val) : List (StepOut Loc) :=
   [⟨[], []⟩, ⟨[], []⟩, bar 2 i u w 1,
    ⟨[[.acc ⟨(xs 0 4), .read (.strong .relaxed .cta) .ret v0⟩, .acc ⟨(xs 4 4), .read (.strong .relaxed .cta) .ret v1⟩,
       .acc ⟨(xs 8 4), .read (.strong .relaxed .cta) .ret v2⟩, .acc ⟨(xs 12 4), .read (.strong .relaxed .cta) .ret v3⟩]],
@@ -822,7 +822,7 @@ theorem elems4 : (env 1).elems (.sp .shared) 4 4 0 = some [xs 0 4, xs 4 4, xs 8 
 
 set_option maxHeartbeats 2000000 in
 theorem thread0 {rs : List (StepOut Loc)} {s : TState Reg} (g0 : Run (env 0) (env 0).start rs s)
-    (hx : Exited (env 0) s) : ∃ i u w, rs = recs0 i u w := by
+    (hx : Exited (env 0) s) (pass : ∀ r ∈ rs, r.fails = false) : ∃ i u w, rs = recs0 i u w := by
   obtain ⟨r, rs, hrs, s1, h1, g1⟩ := run_cons g0 hx (by rfl); subst hrs; clear g0
   obtain ⟨l, rfl, hl, rfl⟩ := valid_st (by rfl) h1
   obtain rfl := bytes_of hl (bytes8 0 (.inl rfl))
@@ -830,13 +830,13 @@ theorem thread0 {rs : List (StepOut Loc)} {s : TState Reg} (g0 : Run (env 0) (en
   obtain ⟨l, rfl, hl, rfl⟩ := valid_st (by rfl) h1
   obtain rfl := bytes_of hl (bytes8 8 (.inr rfl))
   obtain ⟨r, rs, hrs, s1, h1, g3⟩ := run_cons g2 hx (by rfl); subst hrs; clear g2
-  obtain ⟨i, u, w, rfl, rfl⟩ := valid_barSync (by rfl) h1 g3 hx
+  obtain ⟨i, u, w, rfl, rfl⟩ := valid_barSync (by rfl) h1 (pass _ (by simp))
   obtain ⟨r, rs, hrs, s1, h1, g4⟩ := run_cons g3 hx (by rfl); subst hrs; clear g3
   obtain ⟨rfl, -, rfl⟩ := valid_alu (by rfl) h1
   obtain ⟨r, rs, hrs, s1, h1, g5⟩ := run_cons g4 hx (by rfl); subst hrs; clear g4
   obtain ⟨rfl, -, rfl⟩ := valid_alu (by rfl) h1
   obtain ⟨r, rs, hrs, s1, h1, g6⟩ := run_cons g5 hx (by rfl); subst hrs; clear g5
-  obtain ⟨⟨⟩, h⟩ := valid_line (by rfl) h1
+  obtain ⟨_, _, h⟩ := valid_line (by rfl) h1
   obtain ⟨rfl, rfl⟩ := Instr.step_st h elems8
   obtain ⟨r, rs, hrs, s1, h1, g7⟩ := run_cons g6 hx (by rfl); subst hrs; clear g6
   obtain ⟨rfl, rfl⟩ := valid_exit (by rfl) h1
@@ -847,39 +847,38 @@ theorem thread0 {rs : List (StepOut Loc)} {s : TState Reg} (g0 : Run (env 0) (en
 
 set_option maxHeartbeats 2000000 in
 theorem thread1 {rs : List (StepOut Loc)} {s : TState Reg} (g0 : Run (env 1) (env 1).start rs s)
-    (hx : Exited (env 1) s) : ∃ i u w v0 v1 v2 v3, rs = recs1 i u w v0 v1 v2 v3 := by
+    (hx : Exited (env 1) s) (pass : ∀ r ∈ rs, r.fails = false) : ∃ i u w v0 v1 v2 v3, rs = recs1 i u w v0 v1 v2 v3 := by
   obtain ⟨r, rs, hrs, s1, h1, g1⟩ := run_cons g0 hx (by rfl); subst hrs; clear g0
   obtain ⟨rfl, -, rfl⟩ := valid_alu (by rfl) h1
   obtain ⟨r, rs, hrs, s1, h1, g2⟩ := run_cons g1 hx (by rfl); subst hrs; clear g1
   obtain ⟨rfl, -, rfl⟩ := valid_alu (by rfl) h1
   obtain ⟨r, rs, hrs, s1, h1, g3⟩ := run_cons g2 hx (by rfl); subst hrs; clear g2
-  obtain ⟨i, u, w, rfl, rfl⟩ := valid_barSync (by rfl) h1 g3 hx
+  obtain ⟨i, u, w, rfl, rfl⟩ := valid_barSync (by rfl) h1 (pass _ (by simp))
   obtain ⟨r, rs, hrs, s1, h1, g4⟩ := run_cons g3 hx (by rfl); subst hrs; clear g3
-  obtain ⟨cs, h⟩ := valid_line (by rfl) h1
-  obtain ⟨hlen, -, rfl, rfl⟩ := Instr.step_ld h elems4
-  rcases cs with _ | ⟨⟨v0, n0⟩, _ | ⟨⟨v1, n1⟩, _ | ⟨⟨v2, n2⟩, _ | ⟨⟨v3, n3⟩, _ | ⟨c, cs⟩⟩⟩⟩⟩ <;> simp at hlen
+  obtain ⟨ld, _, h⟩ := valid_line (by rfl) h1
+  obtain ⟨rfl, rfl⟩ := Instr.step_ld h elems4
   obtain ⟨r, rs, hrs, s1, h1, g5⟩ := run_cons g4 hx (by rfl); subst hrs; clear g4
   obtain ⟨rfl, rfl⟩ := valid_exit (by rfl) h1
   obtain ⟨rfl, -⟩ := run_exited g5 (by rfl)
-  exact ⟨i, u, w, v0, v1, v2, v3, by
+  exact ⟨i, u, w, ld.own 0, ld.own 1, ld.own 2, ld.own 3, by
     simp [recs1, bar, syncEvs, barEvs, meetEv, env, Env.start, TState.num, TState.val, TState.set, TState.adv,
       AluOp.apply] <;> first | rfl | exact ⟨by decide, by decide⟩⟩
 
-def runsT (i : Meet) (u w : Val) (i' : Meet) (u' w' v0 v1 v2 v3 : Val) : Fin 2 → List (StepOut Loc) :=
+def runsT (i : Told) (u w : Val) (i' : Told) (u' w' v0 v1 v2 v3 : Val) : Fin 2 → List (StepOut Loc) :=
   fun t => if t = 0 then recs0 i u w else recs1 i' u' w' v0 v1 v2 v3
 
-theorem runs_eq {runs : Fin 2 → List (StepOut Loc)} (hc : P.Complete runs) :
+theorem runs_eq {runs : Fin 2 → List (StepOut Loc)} (hc : P.Complete runs) (pass : ∀ t, ∀ r ∈ runs t, r.fails = false) :
     ∃ i u w i' u' w' v0 v1 v2 v3, runs = runsT i u w i' u' w' v0 v1 v2 v3 := by
   obtain ⟨s0, g0, e0⟩ := hc.run (Prog.not_cancels fun _ => rfl) 0
   obtain ⟨s1, g1, e1⟩ := hc.run (Prog.not_cancels fun _ => rfl) 1
-  obtain ⟨i, u, w, h0⟩ := thread0 g0 e0
-  obtain ⟨i', u', w', v0, v1, v2, v3, h1⟩ := thread1 g1 e1
+  obtain ⟨i, u, w, h0⟩ := thread0 g0 e0 (pass 0)
+  obtain ⟨i', u', w', v0, v1, v2, v3, h1⟩ := thread1 g1 e1 (pass 1)
   refine ⟨i, u, w, i', u', w', v0, v1, v2, v3, funext fun t => ?_⟩
   fin_cases t
   · exact h0
   · exact h1
 
-theorem no_unit {i : Meet} {u w : Val} {i' : Meet} {u' w' v0 v1 v2 v3 : Val} (t : Fin 2) (k : Nat) (r : StepOut Loc)
+theorem no_unit {i : Told} {u w : Val} {i' : Told} {u' w' v0 v1 v2 v3 : Val} (t : Fin 2) (k : Nat) (r : StepOut Loc)
     (h : (runsT i u w i' u' w' v0 v1 v2 v3 t)[k]? = some r) : r.unit = [] := by
   have : ∀ r ∈ runsT i u w i' u' w' v0 v1 v2 v3 t, r.unit = [] := by fin_cases t <;> simp [runsT, recs0, recs1, bar]
   exact this r (List.mem_of_getElem? h)
@@ -888,7 +887,7 @@ theorem no_unit {i : Meet} {u w : Val} {i' : Meet} {u' w' v0 v1 v2 v3 : Val} (t 
 theorem in_xs08 : ∀ l ∈ xs 0 8, ∃ n, l = .x n := by decide
 
 section
-variable {n0 n1 : Meet} {u w u' w' v0 v1 v2 v3 : Val} {E : Type} {G : Exec (ids (Fin 2) Unit Unit Loc) E}
+variable {n0 n1 : Told} {u w u' w' v0 v1 v2 v3 : Val} {E : Type} {G : Exec (ids (Fin 2) Unit Unit Loc) E}
   {name : E → Name (Fin 2) Loc} (hn : ∀ e, P.evAt (runsT n0 u w n1 u' w' v0 v1 v2 v3) (name e) = some ((G.ev e).mapE name))
 include hn
 
@@ -896,17 +895,17 @@ set_option maxHeartbeats 2000000 in
 /-- What each event is: an initial value, or a thread's event at its record and stage. -/
 theorem ev_cases (e : E) : (∃ l, G.ev e = .init l (init l)) ∨
     G.ev e = .own 0 (0, 0) 0 (.acc ⟨(xs 0 8), .write .weak 0⟩) ∨ G.ev e = .own 0 (0, 1) 0 (.acc ⟨(xs 8 8), .write .weak 0⟩) ∨
-    G.ev e = .own 0 (0, 2) 0 (.meet (.meet 0) { site := 2 } n0.1) ∨
-    G.ev e = .own 0 (0, 2) 0 (.acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none n0.2.1⟩) ∨
-    G.ev e = .own 0 (0, 2) 1 (.acc ⟨[.meet 0], .read .weak (.wait (.reached 2)) n0.2.2⟩) ∨
+    G.ev e = .own 0 (0, 2) 0 (.meet (.meet 0) { site := 2 } n0.ins) ∨
+    G.ev e = .own 0 (0, 2) 0 (.acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none (n0.own 0)⟩) ∨
+    G.ev e = .own 0 (0, 2) 1 (.acc ⟨[.meet 0], .read .weak (.wait (.reached 2)) (n0.own 1)⟩) ∨
     G.ev e = .own 0 (0, 2) 2 (.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 31) none u⟩) ∨
     G.ev e = .own 0 (0, 2) 3 (.acc ⟨[.barrier 0], .read (.strong .acquire .cta) (.wait (.past u.phase)) w⟩) ∨
     G.ev e = .own 0 (0, 5) 0 (.acc ⟨(xs 0 8), .write (.strong .relaxed .cta) 1⟩) ∨
     G.ev e = .own 0 (0, 5) 0 (.acc ⟨(xs 8 8), .write (.strong .relaxed .cta) 1⟩) ∨
     G.ev e = .own 0 (0, 6) 0 .exit ∨
-    G.ev e = .own 1 (1, 2) 0 (.meet (.meet 0) { site := 2 } n1.1) ∨
-    G.ev e = .own 1 (1, 2) 0 (.acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none n1.2.1⟩) ∨
-    G.ev e = .own 1 (1, 2) 1 (.acc ⟨[.meet 0], .read .weak (.wait (.reached 2)) n1.2.2⟩) ∨
+    G.ev e = .own 1 (1, 2) 0 (.meet (.meet 0) { site := 2 } n1.ins) ∨
+    G.ev e = .own 1 (1, 2) 0 (.acc ⟨[.meet 0], .rmw .weak .rendezvousArrive none (n1.own 0)⟩) ∨
+    G.ev e = .own 1 (1, 2) 1 (.acc ⟨[.meet 0], .read .weak (.wait (.reached 2)) (n1.own 1)⟩) ∨
     G.ev e = .own 1 (1, 2) 2 (.acc ⟨[.barrier 0], .rmw (.strong (.relaxed, .release) .cta) (.bar (0, none) 0 32 1) none u'⟩) ∨
     G.ev e = .own 1 (1, 2) 3 (.acc ⟨[.barrier 0], .read (.strong .acquire .cta) (.wait (.past u'.phase)) w'⟩) ∨
     G.ev e = .own 1 (1, 3) 0 (.acc ⟨(xs 0 4), .read (.strong .relaxed .cta) .ret v0⟩) ∨
@@ -1012,11 +1011,11 @@ theorem race_of (hcov : ∀ n, (P.evAt (runsT n0 u w n1 u' w' v0 v1 v2 v3) n).is
 
 end
 
-/-- **The tear test is racy**: every well-formed execution of every complete run has a data race, PTX's mixed-size data
-race (S:7124–7129). -/
+/-- **The tear test is racy**: every well-formed execution of every complete run, no line of it having failed, has a data
+race, PTX's mixed-size data race (S:7124–7129). -/
 theorem mixed_race {runs : Fin 2 → List (StepOut Loc)} (hc : P.Complete runs) {E : Type}
-    {G : Exec (ids (Fin 2) Unit Unit Loc) E} (hx : P.Executes runs G) (h : G.WF) : G.Race := by
-  obtain ⟨i, u, w, i', u', w', v0, v1, v2, v3, rfl⟩ := runs_eq hc
+    {G : Exec (ids (Fin 2) Unit Unit Loc) E} (hx : P.Executes runs G) (ok : ¬G.Failed) (h : G.WF) : G.Race := by
+  obtain ⟨i, u, w, i', u', w', v0, v1, v2, v3, rfl⟩ := runs_eq hc (hx.quiet ok)
   obtain ⟨name, -, hcov, hn, hro, -⟩ := hx
   exact race_of hn hcov hro h
 

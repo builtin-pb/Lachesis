@@ -1,0 +1,18 @@
+name A thread traps on the number that its peer stores before it polls the thread's flag
+records PTX S:46393-46405
+status PTX
+expect bad [undefined]
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+thread 0 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  @%p0 trap;
+  st.release.gpu.global.u32 [y], 1;
+thread 1 0
+  st.relaxed.gpu.global.u32 [x], 1;
+  LP:
+  ld.acquire.gpu.global.u32 %r1, [y];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 bra LP;

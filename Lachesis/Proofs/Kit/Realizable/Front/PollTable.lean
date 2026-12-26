@@ -142,7 +142,7 @@ theorem packedSrc_raw {t : PTX.Ty} {xs : List Opd} :
   all_goals first | exact packInto_raw | simp
 
 /-- A call's `.param` variable is read and written by register lines only. -/
-theorem frame_safe (load : Bool) (bs : List Reg) : Emits (frameAccess load bs) := by
+theorem frame_safe (load : Bool) (al : Nat) (bs : List Reg) : Emits (frameAccess load al bs) := by
   unfold frameAccess
   repeat' first
     | with_reducible apply guarded
@@ -163,7 +163,7 @@ theorem load_safe : Emits ld := by
   apply skip; intro _
   apply skip; intro _
   split
-  · exact frame_safe _ _
+  · exact frame_safe _ _ _
   apply skip; intro _
   apply skip; intro _
   apply bind; rintro ⟨sem,s,w,n,t⟩ ht
@@ -213,11 +213,29 @@ theorem red_safe : Emits red := by
   all_goals rcases List.mem_append.mp hi with hi | hi
   all_goals first | exact packedSrc_raw _ hp i hi | simp_all [Raw]
 
+/-- The `multimem` readers' last lines are the instruction and a load's unpacking. -/
+theorem multimem_safe : Emits multiSt ∧ Emits multiRed ∧ Emits ldReduce := by
+  refine ⟨?_, ?_, ?_⟩ <;> [unfold multiSt; unfold multiRed; unfold ldReduce]
+  all_goals
+    repeat' first
+      | with_reducible apply bind (u := packedSrc _ _); rintro ⟨pre, b⟩ hp
+      | with_reducible apply skip; intro x
+      | with_reducible exact abort
+      | (unfold uncovered; with_reducible exact abort)
+      | dsimp only
+      | split
+  all_goals apply returns
+  · intro i hi
+    rcases List.mem_append.mp hi with hi | hi
+    · exact packedSrc_raw _ hp i hi
+    · obtain rfl := List.mem_singleton.1 hi; trivial
+  all_goals simp [Output, Raw, Front.multimem]
+
 theorem store_safe : Emits st := by
   unfold st
   repeat' first
     | with_reducible exact stAsync_safe
-    | with_reducible exact frame_safe _ _
+    | with_reducible exact frame_safe _ _ _
     | with_reducible apply guarded
     | with_reducible apply skip; intro x
     | with_reducible apply returns; simp [Output,Raw]
@@ -293,7 +311,7 @@ private theorem mapa_safe : Emits mapa := by
 set_option maxHeartbeats 6000000 in
 theorem table_ok : ∀ p ∈ table, Emits p.2 := by
   simp only [table,List.map_cons,List.map_nil,List.cons_append,List.nil_append,List.forall_mem_cons,
-    load_safe,atom_safe,red_safe,store_safe,copies.1,copies.2,refused,mov_safe,query_safe,mapa_safe,true_and]
+    load_safe,atom_safe,red_safe,store_safe,multimem_safe.1,multimem_safe.2.1,multimem_safe.2.2,copies.1,copies.2,refused,mov_safe,query_safe,mapa_safe,true_and]
   repeat' apply And.intro
   all_goals try with_reducible exact List.forall_mem_nil _
   all_goals try with_reducible apply checked_tc
@@ -308,6 +326,6 @@ theorem table_ok : ∀ p ∈ table, Emits p.2 := by
   all_goals first
     | exact alu_safe _ _ _ | exact flt_safe _ _ | exact compare_safe _ _ _
     | exact cvtUe8m0_safe | exact cvtRs_safe | exact cvtPack_safe
-    | exact runtime_raw (by assumption)
+    | exact runtime_raw (by assumption) | assumption
 
 end Lachesis.Realizable.Reader

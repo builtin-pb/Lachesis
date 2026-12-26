@@ -1,0 +1,18 @@
+name A launch started early stores the offset that misaligns its prerequisite's access, then waits for that launch
+records PTX S:5611-5614, S:28635-28647
+status PTX
+expect bad [undefined]
+grid 2
+decl .global .u32 x;
+local .shared .align 4 .b8 s[8];
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  mov.u32 %r1, s;
+  add.u32 %r1, %r1, %r0;
+  st.shared.u32 [%r1], 0;
+launch 0 early 0
+thread 1 0
+  st.relaxed.gpu.global.u32 [x], 1;
+  griddepcontrol.wait;

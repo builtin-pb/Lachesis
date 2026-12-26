@@ -1,0 +1,15 @@
+name A launch started early stores, with no wait, what the first launch loads by ld.global.nc
+records PTX S:28635-28652, S:7116-7119
+status PTX
+note The mirror of next-launch-early-reads-before-wait-races: the first launch may still be loading. With the wait, or with a plain start, the store is after the load (next-launch-store-over-nc-load-clean).
+expect bad [race]
+grid 2
+decl .global .u32 x;
+decl .global .u32 flag;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  ld.global.nc.u32 %r1, [x];
+launch 0 early 0
+thread 1 0
+  st.global.u32 [x], 1;

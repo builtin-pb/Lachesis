@@ -1,0 +1,19 @@
+name A launch started early sets the flag that the launch before its prerequisite, on another device, polls
+records PTX S:28635-28639, S:7284-7292
+status PTX
+note The prerequisite starts only once the polling launch completes, and its dependent only once the prerequisite runs griddepcontrol.launch_dependents. Device 0 is free, so nothing waits for room.
+expect bad [hang]
+grid 3
+decl .global .u32 f;
+launch 1
+thread 0 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+launch 0 after 0
+thread 1 0
+  griddepcontrol.launch_dependents;
+launch 0 early 1
+thread 2 0
+  st.release.sys.global.u32 [f], 1;

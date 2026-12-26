@@ -5,7 +5,7 @@ import Proofs.Kit.Warp.LaneStep
 
 Agreement of two lanes' registers outside their certified bits (`Agree`, `RAgree`), what two lanes of one warp share
 (`Mates`), and **the transfer functions' soundness** (`transfer`): two lanes stepping one instruction from agreeing
-states, their meetings reading one nonempty instance and their `.param` reads one number, write every register within
+states, their meetings reading one instance and their `.param` reads one number, write every register within
 the bits `Cert.outM` certifies. Operands the check finds uniform read one value (`val_eq`), a checked meeting's operand
 included (`argOf_eq`). The proof goes arm by arm (`transfer_alu` … `transfer_param`); the operators' bits are
 `opM_agree`, one lemma per operator kind, the carries of additions and multiplications `up_agree`.
@@ -54,13 +54,14 @@ theorem Agree.mono {m m' : Option Nat} (h : maskLE m m' = true) {a b : Option Na
 /-- Every register agrees outside its certified bits (`Cert.M`). -/
 def RAgree (C : Cert) (s s' : TState Reg) : Prop := ∀ r, Agree (C.M r) (s.regs r) (s'.regs r)
 
-/-- **Two lanes of one warp**, as `meet_sites` meets them: one code, one shared window, and one meeting word per
-count, different counts different words. -/
+/-- **Two lanes of one warp**, as `meet_sites` meets them: one code, one shared window, one choice of leaders, and one
+meeting word per membermask and count, different counts different words. -/
 structure Mates (env env' : Env Reg L) : Prop where
   code : env'.code = env.code
   window : env'.window = env.window
+  elected : env'.elected = env.elected
   meet : env'.meet = env.meet
-  inj : Function.Injective env.meet
+  inj : ∀ {m m' n n'}, env.meet m n = env.meet m' n' → n = n'
 
 /-! ## Bits -/
 
@@ -178,6 +179,14 @@ theorem val_eq {C : Cert} {env env' : Env Reg L} {s s' : TState Reg} (hw : env'.
   rw [show C.srcM a = some 0 by simpa [Cert.srcU] using ha] at this
   exact agree_zero.1 this
 
+/-- A uniform membermask is one membermask across the warp. -/
+theorem maskAt_eq {C : Cert} {env env' : Env Reg L} {s s' : TState Reg} (hw : env'.window = env.window)
+    (h : RAgree C s s') {i : Instr Reg} (hi : ∀ m, i.mask = some m → C.srcU m = true) : i.maskAt env s = i.maskAt env' s' := by
+  unfold Instr.maskAt
+  cases hm : i.mask with
+  | none => rfl
+  | some m => simp only [Option.bind_some, val_eq hw h (hi m hm)]
+
 theorem guard_eq {C : Cert} {env env' : Env Reg L} {s s' : TState Reg} (h : RAgree C s s') {g : Guard Reg}
     (hg : C.guardU g = true) : g.eval env s = g.eval env' s' := by
   cases g with
@@ -256,25 +265,15 @@ theorem fold_regs_eq {α : Type} {f : TState Reg → α → TState Reg} {g : α 
       rw [List.foldl_cons, List.foldl_cons, fold_regs_out hout l _ hl, fold_regs_out hout l' _ (hm ▸ hl), hf, hf]
       simp [hxa, ← he.1.1, ← he.1.2]
 
-/-- **A rendezvous step that does not fault**: it holds the lane's meeting at instance `mt.1`, and leaves its
+/-- **A rendezvous step that does not fail**: it holds the lane's meeting at instance `told.ins`, and leaves its
 instruction's own state `s0`, one meeting on. -/
-theorem meetStep_unfaulted {env : Env Reg L} {s s1 : TState Reg} {i : Instr Reg} {x : Nat} {ord ok : Bool} {mt : Meet}
+theorem meetStep_unfailed {env : Env Reg L} {s s1 : TState Reg} {i : Instr Reg} {x : Nat} {ord ok : Bool} {told : Told} {pick : Pick}
     {rest : List (List (Ev L))} {so : Option (TState Reg)} {r : StepOut L}
-    (h : meetStep env s i x ord mt rest so ok = some (r, s1)) (hf : s1.fault = false) :
-    MeetR r (env.meet s.meets) ⟨s.pc, x⟩ mt.1 ∧ ∃ s0, so = some s0 ∧ s1.regs = s0.regs := by
-  simp only [meetStep, Option.bind_eq_bind, Option.pure_def] at h
-  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨-, -, h⟩ := Option.bind_eq_some_iff.1 h
-  simp only [Option.some.injEq] at h
-  split at h
-  · cases so with
-    | none => simp only [Option.map_none, Option.getD_none, Prod.mk.injEq] at h; rw [← h.2] at hf; simp at hf
-    | some s0 =>
-      simp only [Option.map_some, Option.getD_some, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      exact ⟨⟨0, 0, by simp [syncEvs, meetEv]⟩, s0, rfl, rfl⟩
-  · simp only [Prod.mk.injEq] at h; rw [← h.2] at hf; simp at hf
+    (h : meetStep env s i x ord told pick rest so ok = some (r, s1)) (hf : r.fails = false) :
+    MeetR r (env.meet (i.maskAt env s) s.meets) ⟨s.pc, x⟩ told.ins ∧ ∃ s0, so = some s0 ∧ s1.regs = s0.regs := by
+  obtain ⟨-, rfl, rfl⟩ := meetStep_read h
+  cases hk : MeetOk s told.ins && ok <;> cases so <;> simp [hk] at hf ⊢
+  exact ⟨⟨0, 0, rfl⟩, rfl⟩
 
 /-- `shfl.sync.idx` from lane 31 of segment 0 (`c = 31`, no segment mask): every lane reads lane `b % 32`, in range. -/
 theorem shflSrc_idx_last {lane b n : Nat} (h1 : n % 32 = 31) (h2 : n / 256 % 32 = 0) :
@@ -588,27 +587,28 @@ def ReadAt (r : StepOut L) (j : Nat) (v : Val) : Prop :=
 
 section Steps
 
-variable {C : Cert} {env env' : Env Reg L} {s s' s1 s1' : TState Reg} {r r' : StepOut L}
+variable {C : Cert} {env env' : Env Reg L} {s s' s1 s1' : TState Reg} {r r' : StepOut L} {told told' : Told}
+  {pick pick' : Pick}
 
 /-- A register computation of a deterministic operator (`detOp`): `opM`'s bits. -/
 theorem transfer_alu (hw : env'.window = env.window) (hA : RAgree C s s') {o : AluOp} {d : Reg}
-    {srcs : List (Src Reg)} {c c' : Nat} (hd : detOp o = true)
-    (h : Instr.step env s (.alu o d srcs) c = some (r, s1))
-    (h' : Instr.step env' s' (.alu o d srcs) c' = some (r', s1')) :
+    {srcs : List (Src Reg)} (hd : detOp o = true)
+    (h : Instr.step env s told pick (.alu o d srcs) = some (r, s1))
+    (h' : Instr.step env' s' told' pick' (.alu o d srcs) = some (r', s1')) :
     Agree (C.opM o srcs) (s1.regs d) (s1'.regs d) := by
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h h'
   obtain ⟨xs, hx, h⟩ := h
   obtain ⟨ys, hy, h'⟩ := h'
   simp [AluOp.gives, detOp_unspec hd] at h h'
-  obtain ⟨⟨-, rfl⟩, -, rfl⟩ := h
-  obtain ⟨⟨-, rfl⟩, -, rfl⟩ := h'
-  simpa [TState.set, TState.adv] using opM_agree hw hA hx hy
+  obtain ⟨⟨-, e⟩, -, rfl⟩ := h
+  obtain ⟨⟨-, e'⟩, -, rfl⟩ := h'
+  simpa [TState.set, TState.adv, e, e'] using opM_agree hw hA hx hy
 
 /-- `unpack` of a uniform source: one value in each destination. -/
 theorem transfer_unpack (hw : env'.window = env.window) (hA : RAgree C s s') {w : Nat} {ds : List Reg}
-    {a : Src Reg} {c c' : Unit} (hu : C.srcU a = true) {x : Reg} (hx : x ∈ ds)
-    (h : Instr.step env s (.unpack w ds a) c = some (r, s1))
-    (h' : Instr.step env' s' (.unpack w ds a) c' = some (r', s1')) : s1.regs x = s1'.regs x := by
+    {a : Src Reg} (hu : C.srcU a = true) {x : Reg} (hx : x ∈ ds)
+    (h : Instr.step env s told pick (.unpack w ds a) = some (r, s1))
+    (h' : Instr.step env' s' told' pick' (.unpack w ds a) = some (r', s1')) : s1.regs x = s1'.regs x := by
   simp only [Instr.step, Option.bind_eq_bind] at h h'
   rw [← val_eq hw hA hu] at h'
   obtain ⟨v, hv, h⟩ := Option.bind_eq_some_iff.1 h
@@ -621,9 +621,9 @@ theorem transfer_unpack (hw : env'.window = env.window) (hA : RAgree C s s') {w 
 
 /-- `clusterlaunchcontrol.query_cancel` of a uniform response: one value. -/
 theorem transfer_clc (hw : env'.window = env.window) (hA : RAgree C s s') {d : Reg} {hh : Src Reg} {ok : Nat}
-    {fld : Option (Nat × Nat)} {c c' : Unit} (hu : C.srcU hh = true)
-    (h : Instr.step env s (.clcQuery d hh ok fld) c = some (r, s1))
-    (h' : Instr.step env' s' (.clcQuery d hh ok fld) c' = some (r', s1')) : s1.regs d = s1'.regs d := by
+    {fld : Option (Nat × Nat)} (hu : C.srcU hh = true)
+    (h : Instr.step env s told pick (.clcQuery d hh ok fld) = some (r, s1))
+    (h' : Instr.step env' s' told' pick' (.clcQuery d hh ok fld) = some (r', s1')) : s1.regs d = s1'.regs d := by
   simp only [Instr.step, Option.bind_eq_bind] at h h'
   rw [← val_eq hw hA hu] at h'
   obtain ⟨x, hx, h⟩ := Option.bind_eq_some_iff.1 h
@@ -641,23 +641,23 @@ theorem transfer_clc (hw : env'.window = env.window) (hA : RAgree C s s') {d : R
     rw [← h.2, ← h'.2]; simp [TState.set, TState.adv]
 
 /-- A rendezvous step writing a function `F` of the instance to `d`: one value where the lanes read one instance. -/
-theorem meet_set {i i' : Instr Reg} {x x' : Nat} {ord ord' ok ok' : Bool} {mt mt' : Meet}
+theorem meet_set {i i' : Instr Reg} {x x' : Nat} {ord ord' ok ok' : Bool}
     {rest rest' : List (List (Ev L))} {F : Offers → Nat} {d : Reg}
-    (h : meetStep env s i x ord mt rest (some (s.set d (F mt.1))) ok = some (r, s1))
-    (h' : meetStep env' s' i' x' ord' mt' rest' (some (s'.set d (F mt'.1))) ok' = some (r', s1'))
-    (hf : s1.fault = false) (hf' : s1'.fault = false)
+    (h : meetStep env s i x ord told pick rest (some (s.set d (F told.ins))) ok = some (r, s1))
+    (h' : meetStep env' s' i' x' ord' told' pick' rest' (some (s'.set d (F told'.ins))) ok' = some (r', s1'))
+    (hf : r.fails = false) (hf' : r'.fails = false)
     (hI : ∀ l l' o o' ins ins', MeetR r l o ins → MeetR r' l' o' ins' → ins = ins') : s1.regs d = s1'.regs d := by
-  obtain ⟨hm, s0, hs0, hr⟩ := meetStep_unfaulted h hf
-  obtain ⟨hm', s0', hs0', hr'⟩ := meetStep_unfaulted h' hf'
+  obtain ⟨hm, s0, hs0, hr⟩ := meetStep_unfailed h hf
+  obtain ⟨hm', s0', hs0', hr'⟩ := meetStep_unfailed h' hf'
   cases hs0; cases hs0'
   rw [hr, hr', hI _ _ _ _ _ _ hm hm']
   simp [TState.set]
 
 /-- `vote.sync`: a function of the one instance. -/
-theorem transfer_vote {md : VoteMode} {d : Reg} {a mm : Src Reg} {neg : Bool} {c c' : Meet}
-    (h : Instr.step env s (.vote md d a neg mm) c = some (r, s1))
-    (h' : Instr.step env' s' (.vote md d a neg mm) c' = some (r', s1'))
-    (hf : s1.fault = false) (hf' : s1'.fault = false)
+theorem transfer_vote {md : VoteMode} {d : Reg} {a mm : Src Reg} {neg : Bool}
+    (h : Instr.step env s told pick (.vote md d a neg mm) = some (r, s1))
+    (h' : Instr.step env' s' told' pick' (.vote md d a neg mm) = some (r', s1'))
+    (hf : r.fails = false) (hf' : r'.fails = false)
     (hI : ∀ l l' o o' ins ins', MeetR r l o ins → MeetR r' l' o' ins' → ins = ins') : s1.regs d = s1'.regs d := by
   simp only [Instr.step, Option.bind_eq_bind] at h h'
   obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
@@ -665,48 +665,37 @@ theorem transfer_vote {md : VoteMode} {d : Reg} {a mm : Src Reg} {neg : Bool} {c
   exact meet_set h h' hf hf' hI
 
 /-- `redux.sync`: a function of the one instance. -/
-theorem transfer_redux {o : AluOp} {e : Nat} {d : Reg} {a mm : Src Reg} {c c' : Meet}
-    (h : Instr.step env s (.redux o e d a mm) c = some (r, s1))
-    (h' : Instr.step env' s' (.redux o e d a mm) c' = some (r', s1'))
-    (hf : s1.fault = false) (hf' : s1'.fault = false)
+theorem transfer_redux {o : AluOp} {e : Nat} {d : Reg} {a mm : Src Reg}
+    (h : Instr.step env s told pick (.redux o e d a mm) = some (r, s1))
+    (h' : Instr.step env' s' told' pick' (.redux o e d a mm) = some (r', s1'))
+    (hf : r.fails = false) (hf' : r'.fails = false)
     (hI : ∀ l l' o o' ins ins', MeetR r l o ins → MeetR r' l' o' ins' → ins = ins') : s1.regs d = s1'.regs d := by
   simp only [Instr.step, Option.bind_eq_bind] at h h'
   obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨_, -, h'⟩ := Option.bind_eq_some_iff.1 h'
   exact meet_set h h' hf hf' hI
 
-/-- `elect.sync`'s leader: the first lane of the one nonempty instance. -/
-theorem transfer_elect {d p : Reg} {mm : Src Reg} {c c' : Meet × Nat} (hdp : d ≠ p)
-    (h : Instr.step env s (.elect d p mm) c = some (r, s1))
-    (h' : Instr.step env' s' (.elect d p mm) c' = some (r', s1'))
-    (hf : s1.fault = false) (hf' : s1'.fault = false)
-    (hI : ∀ l l' o o' ins ins', MeetR r l o ins → MeetR r' l' o' ins' → ins = ins')
-    (hN : ∀ l o ins, MeetR r l o ins → ∃ q o', ins q = some o') : s1.regs d = s1'.regs d := by
-  simp only [Instr.step, Option.bind_eq_bind] at h h'
-  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨_, -, h'⟩ := Option.bind_eq_some_iff.1 h'
-  obtain ⟨_, -, h'⟩ := Option.bind_eq_some_iff.1 h'
-  obtain ⟨hm, s0, hs0, hr⟩ := meetStep_unfaulted h hf
-  obtain ⟨hm', s0', hs0', hr'⟩ := meetStep_unfaulted h' hf'
-  cases hs0; cases hs0'
-  have he := hI _ _ _ _ _ _ hm hm'
-  obtain ⟨q, o', hq⟩ := hN _ _ _ hm
-  cases hv : (List.finRange 32).findSome? fun j => (c.1.1 j).map (·.arg) with
-  | none =>
-    have := List.findSome?_eq_none_iff.1 hv q (List.mem_finRange q)
-    simp [hq] at this
-  | some v =>
-    rw [he] at hv
-    rw [hr, hr']
-    simp [TState.set, hdp, he, hv]
+/-- `elect.sync`: the lane the warp's one membermask elects. -/
+theorem transfer_elect (hl : env'.elected = env.elected) {d p : Reg} {mm : Src Reg} (hdp : d ≠ p)
+    (h : Instr.step env s told pick (.elect d p mm) = some (r, s1))
+    (h' : Instr.step env' s' told' pick' (.elect d p mm) = some (r', s1'))
+    (hμ : (Instr.elect d p mm).maskAt env s = (Instr.elect d p mm).maskAt env' s')
+    (hf : r.fails = false) (hf' : r'.fails = false) : s1.regs d = s1'.regs d := by
+  obtain ⟨m, hm, l, he, h⟩ := by simpa only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] using h
+  obtain ⟨m', hm', l', he', h'⟩ := by simpa only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] using h'
+  obtain ⟨-, s0, hs0, hr⟩ := meetStep_unfailed h hf
+  obtain ⟨-, s0', hs0', hr'⟩ := meetStep_unfailed h' hf'
+  simp only [Instr.maskAt, Instr.mask, Option.bind_some, hm, hm', Option.getD_some] at hμ
+  rw [← hμ, hl, he] at he'
+  cases he'; cases hs0; cases hs0'
+  simp [hr, hr', TState.set, hdp]
 
 /-- `shfl.sync.idx` from lane `b`'s offer, `b` uniform and in range (`c = 31`). -/
 theorem transfer_shfl (hw : env'.window = env.window) (hA : RAgree C s s') {d p : Reg} {a b mm : Src Reg}
-    {n : Nat} {c c' : Meet} (hb : C.srcU b = true) (h1 : n % 32 = 31) (h2 : n / 256 % 32 = 0)
-    (h : Instr.step env s (.shfl .idx d p a b (.imm n) mm) c = some (r, s1))
-    (h' : Instr.step env' s' (.shfl .idx d p a b (.imm n) mm) c' = some (r', s1'))
-    (hf : s1.fault = false) (hf' : s1'.fault = false)
+    {n : Nat} (hb : C.srcU b = true) (h1 : n % 32 = 31) (h2 : n / 256 % 32 = 0)
+    (h : Instr.step env s told pick (.shfl .idx d p a b (.imm n) mm) = some (r, s1))
+    (h' : Instr.step env' s' told' pick' (.shfl .idx d p a b (.imm n) mm) = some (r', s1'))
+    (hf : r.fails = false) (hf' : r'.fails = false)
     (hI : ∀ l l' o o' ins ins', MeetR r l o ins → MeetR r' l' o' ins' → ins = ins') : s1.regs d = s1'.regs d := by
   simp only [Instr.step, Option.bind_eq_bind] at h h'
   obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
@@ -718,8 +707,8 @@ theorem transfer_shfl (hw : env'.window = env.window) (hA : RAgree C s s') {d p 
   simp only [TState.val, Option.some.injEq] at hvc hvc'
   subst hvc hvc'
   rw [shflSrc_idx_last h1 h2] at h h'
-  obtain ⟨hm, s0, hs0, hr⟩ := meetStep_unfaulted h hf
-  obtain ⟨hm', s0', hs0', hr'⟩ := meetStep_unfaulted h' hf'
+  obtain ⟨hm, s0, hs0, hr⟩ := meetStep_unfailed h hf
+  obtain ⟨hm', s0', hs0', hr'⟩ := meetStep_unfailed h' hf'
   obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.1 hs0
   obtain ⟨o', ho', rfl⟩ := Option.map_eq_some_iff.1 hs0'
   have := val_eq hw hA hb
@@ -778,9 +767,9 @@ theorem runBody_agree (hw : env'.window = env.window) (hA : RAgree C s s') {d : 
 
 /-- A waiting loop whose body computes uniform registers (`bodyU`): one value in each register written. -/
 theorem transfer_wait (hw : env'.window = env.window) (hA : RAgree C s s') {o sc d a ph q body p pos hint}
-    {c c' : Val × Val} (hb : C.bodyU d [] body = true) {x : Reg} (hx : x ∈ d :: body.map (·.2.1))
-    (h : Instr.step env s (.waitLoop o sc d a ph q body p pos hint) c = some (r, s1))
-    (h' : Instr.step env' s' (.waitLoop o sc d a ph q body p pos hint) c' = some (r', s1')) :
+    (hb : C.bodyU d [] body = true) {x : Reg} (hx : x ∈ d :: body.map (·.2.1))
+    (h : Instr.step env s told pick (.waitLoop o sc d a ph q body p pos hint) = some (r, s1))
+    (h' : Instr.step env' s' told' pick' (.waitLoop o sc d a ph q body p pos hint) = some (r', s1')) :
     s1.regs x = s1'.regs x := by
   simp only [Instr.step, Option.bind_eq_bind] at h h'
   obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
@@ -801,60 +790,41 @@ theorem transfer_wait (hw : env'.window = env.window) (hA : RAgree C s s') {o sc
     (fun y hy => by simp at hy; simp [TState.set, hy]) hu hu' x (by simpa using hx)
 
 /-- A `.param` load whose reads give one number at the read's width each (`hP`): one value in each destination. -/
-theorem transfer_param {sem : Strength Rd} {k : Nat} {ds : List Reg} {a : Src Reg} {c c' : List (Val × Nat)}
+theorem transfer_param {sem : Strength Rd} {k : Nat} {ds : List Reg} {a : Src Reg}
     {x : Reg} (hx : x ∈ ds)
-    (h : Instr.step env s (.ld sem (.sp .param) k ds a) c = some (r, s1))
-    (h' : Instr.step env' s' (.ld sem (.sp .param) k ds a) c' = some (r', s1'))
+    (h : Instr.step env s told pick (.ld sem (.sp .param) k ds a) = some (r, s1))
+    (h' : Instr.step env' s' told' pick' (.ld sem (.sp .param) k ds a) = some (r', s1'))
     (hP : ∀ j v v', ReadAt r j v → ReadAt r' j v' →
       ∃ n n', v = .num n ∧ v' = .num n' ∧ n % 2 ^ (8 * k) = n' % 2 ^ (8 * k)) :
     s1.regs x = s1'.regs x := by
-  simp only [Instr.step, loadStep, Option.bind_eq_bind] at h h'
-  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨ls, hls, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨_, hg, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨_, -, h'⟩ := Option.bind_eq_some_iff.1 h'
-  obtain ⟨ls', hls', h'⟩ := Option.bind_eq_some_iff.1 h'
-  obtain ⟨_, hg', h'⟩ := Option.bind_eq_some_iff.1 h'
-  simp only [Option.guard_eq_some'] at hg hg'
-  obtain ⟨hlen, hload⟩ := hg
-  obtain ⟨hlen', hload'⟩ := hg'
-  simp only [Option.pure_def, Option.some.injEq, Prod.mk.injEq] at h h'
-  obtain ⟨rfl, rfl⟩ := h
-  obtain ⟨rfl, rfl⟩ := h'
+  simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
+    Prod.mk.injEq] at h h'
+  obtain ⟨_, -, ls, hls, rfl, rfl⟩ := h
+  obtain ⟨_, -, ls', hls', rfl, rfl⟩ := h'
   have hl := elems_length hls
   have hl' := elems_length hls'
-  have hpt : ∀ j (hj : j < c.length) (hj' : j < c'.length), c[j].2 = c'[j].2 := by
-    intro j hj hj'
-    obtain ⟨n, n', e1, e2, e3⟩ := hP j c[j].1 c'[j].1
-      ⟨ls[j]'(by omega), sem, by simp; exact ⟨c[j].2, List.getElem?_zip_eq_some.2
-        ⟨List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem hj⟩⟩⟩
-      ⟨ls'[j]'(by omega), sem, by simp; exact ⟨c'[j].2, List.getElem?_zip_eq_some.2
-        ⟨List.getElem?_eq_getElem (by omega), List.getElem?_eq_getElem hj'⟩⟩⟩
-    have l1 := hload _ (List.getElem_mem hj)
-    have l2 := hload' _ (List.getElem_mem hj')
-    rw [e1] at l1
-    rw [e2] at l2
-    simp only [Loaded] at l1 l2
-    rw [l1, l2, e3]
-  exact fold_regs_eq (g := Prod.fst) (v := fun p => p.2.2) (fun t p => rfl) _ _ _ _
-    (List.ext_getElem (by simp [hlen, hlen']) fun j h1 h2 => by
-      simp [hpt j (by simp at h1; omega) (by simp at h2; omega)])
-    (by rw [List.map_fst_zip (by omega)]; exact hx)
+  refine (congrArg (TState.regs · x) (List.foldl_ext _ _ s fun t p hp => ?_)).trans
+    (fold_regs_eq (g := Prod.fst) (v := fun p => (told'.own p.2).loaded k (pick'.num p.2)) (fun _ _ => rfl) _ _ s s' rfl
+      (by simpa [List.zipIdx_map_fst] using hx))
+  have hj : p.2 < ds.length := by simpa using (List.mem_zipIdx' hp).1
+  obtain ⟨n, n', e1, e2, e3⟩ := hP p.2 _ _ ⟨ls[p.2], sem, by simp [hl, hj]; rfl⟩ ⟨ls'[p.2], sem, by simp [hl', hj]; rfl⟩
+  simp [e1, e2, e3, Val.loaded]
 
 end Steps
 
-/-- **The transfer functions are sound**: two lanes stepping instruction `i` from agreeing states, their meetings
-reading one nonempty instance and, at a `.param` load, their reads one number each, write every register `i` writes
+/-- **The transfer functions are sound**: two lanes stepping instruction `i` from agreeing states under one
+membermask, their meetings reading one instance and, at a `.param` load, their reads one number each, write every register `i` writes
 (`Instr.dsts`) within the bits `outM` certifies. -/
-theorem transfer {C : Cert} {paramU : Bool} {env env' : Env Reg L} (hw : env'.window = env.window)
-    {s s' s1 s1' : TState Reg} (hA : RAgree C s s') {i : Instr Reg} {c c' : Choice i} {r r' : StepOut L}
-    (h : Instr.step env s i c = some (r, s1)) (h' : Instr.step env' s' i c' = some (r', s1'))
-    (hf : s1.fault = false) (hf' : s1'.fault = false)
+theorem transfer {C : Cert} {paramU : Bool} {env env' : Env Reg L} (hm : Mates env env')
+    {s s' s1 s1' : TState Reg} (hA : RAgree C s s') {i : Instr Reg}
+    {told told' : Told} {pick pick' : Pick} {r r' : StepOut L} (hμ : i.maskAt env s = i.maskAt env' s')
+    (h : Instr.step env s told pick i = some (r, s1)) (h' : Instr.step env' s' told' pick' i = some (r', s1'))
+    (hf : r.fails = false) (hf' : r'.fails = false)
     (hI : ∀ l l' o o' ins ins', MeetR r l o ins → MeetR r' l' o' ins' → ins = ins')
-    (hN : ∀ l o ins, MeetR r l o ins → ∃ q o', ins q = some o')
     (hP : ∀ sem k ds a, i = .ld sem (.sp .param) k ds a → ∀ j v v', ReadAt r j v → ReadAt r' j v' →
       ∃ n n', v = .num n ∧ v' = .num n' ∧ n % 2 ^ (8 * k) = n' % 2 ^ (8 * k))
     {x : Reg} (hx : x ∈ Instr.dsts i) : Agree (C.outM paramU i x) (s1.regs x) (s1'.regs x) := by
+  have hw := hm.window
   cases i <;> (try simp only [Cert.outM]) <;> (try exact True.intro)
   case alu o d srcs =>
     obtain rfl : x = d := by simpa [Instr.dsts] using hx
@@ -896,7 +866,7 @@ theorem transfer {C : Cert} {paramU : Bool} {env env' : Env Reg L} (hw : env'.wi
     · next hc =>
       simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at hc
       obtain ⟨rfl, hdp⟩ := hc
-      exact agree_zero.2 (transfer_elect hdp h h' hf hf' hI hN)
+      exact agree_zero.2 (transfer_elect hm.elected hdp h h' hμ hf hf')
     · exact True.intro
   case ld sem sp k ds a =>
     rcases sp with _ | (_ | _ | _ | _ | _ | _) | _ <;> simp only <;> try exact True.intro

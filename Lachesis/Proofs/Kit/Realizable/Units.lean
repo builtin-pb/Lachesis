@@ -1,13 +1,12 @@
 import Proofs.Kit.Kit
 
 /-!
-# Dependencies of a unit
+# What a unit holds
 
-Every copy names a read of its own unit. An MMA issues only operands
-and a possible result. In particular no signal in it needs to precede
-a result. The only read-modify-writes are reductions and signals.
-Their locations come from the ordinary address map, including at
-each destination of a multicast.
+Every copy names a read of its own unit. An MMA issues only operands and a possible result, so no signal in it needs to
+precede a result. The only read-modify-writes are reductions and signals, whose locations come from the ordinary address
+map, at each destination of a multicast too. Only a copy of boxes reads a map, the one at its operand's address where the
+launch places none there.
 -/
 
 namespace Lachesis.Realizable
@@ -24,173 +23,10 @@ private theorem located {w a k n ls} (h : env.bytes w a k n = some ls) :
   obtain ⟨_, _, he⟩ := mapM_mem row l hl
   exact ⟨_, _, he⟩
 
-set_option maxHeartbeats 2500000 in
-theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
-    (∀ fp src, (⟨fp, .copy src⟩ : Access L Nat .unit) ∈ bs →
-      ∃ fp' o v, bs[src]? = some ⟨fp', .read .weak (.feed o) v⟩) ∧
-    (∀ d shape, Ev.issue (.mma d shape) ∈ r.own[0]?.getD [] → ∀ a ∈ bs, tier a ≤ 2) ∧
-    (∀ fp a u o v, ⟨fp, .rmw a u o v⟩ ∈ bs → ∀ l ∈ fp, ∃ w n, env.locate w 1 n = some l) := by
-  unfold Valid at h
-  split at h
-  swap
-  · exact h.elim
-  rename_i guard i line
-  clear line
-  replace h := post_of_step h
-  rcases h with ⟨-,c,h⟩ | ⟨-,rfl,-⟩
-  swap
-  · cases hb
-  cases i
-  case cpBulk _ _ _ _ _ _ _ g =>
-    obtain ⟨vm,_⟩ := c
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.some.injEq,Prod.mk.injEq] at h
-    obtain ⟨_,_,_,_,mb,_,_,_,_,_,_,_,lm,_,_,hg,h⟩ := h
-    cases vm <;> cases lm <;> simp at hg
-    all_goals
-      cases_type* And Exists
-      subst_vars
-      obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) bs hb
-      simp only [Option.bind_eq_some_iff,Option.some.injEq,Option.bind_none,Option.bind_some,Option.map_some,
-        Option.toList_none,Option.toList_some,List.nil_append,List.length_nil,List.length_singleton] at hh
-      cases_type* And Exists
-      subst_vars
-      refine ⟨?_, by cases mb <;> simp, ?_⟩
-      · intro fp src hcopy
-        split_ifs at hcopy ⊢ <;> simp at hcopy
-        all_goals
-          rcases hcopy with ⟨_,rfl⟩ | hc
-          · exact ⟨_,_,_,rfl⟩
-          subst_vars
-          cases mb <;> cases g <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at *
-      · intro fp a u o v hw
-        split_ifs at hw <;> simp at hw
-        all_goals
-          subst_vars
-          cases mb <;> cases g <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at *
-          all_goals cases_type* And Exists; subst_vars
-          all_goals exact located (by assumption)
-  case tryCancel | commit | tcCp | mma =>
-    try (change _ × _ at c; obtain ⟨_,_⟩ := c)
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.some.injEq,Prod.mk.injEq] at h
-    cases_type* And Exists
-    subst_vars
-    obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) bs hb
-    try casesm* _ × _
-    simp only [Option.bind_eq_some_iff,Option.some.injEq] at hh
-    cases_type* And Exists
-    subst_vars
-    refine ⟨by simp [Access.signal], ?_, ?_⟩
-    · first
-      | solve | simp
-      | intro _ _ _ a ha
-        rcases List.mem_append.mp ha with h | h
-        · obtain ⟨⟨⟨_,_⟩,_⟩,_,rfl⟩ := List.mem_map.mp h
-          exact Nat.zero_le _
-        · split at h <;> simp at h
-          subst a
-          exact le_rfl
-    · intro fp a u o v hw
-      first
-      | solve | simp at hw
-      | solve
-        | simp [Access.signal] at hw
-          cases_type* And
-          subst_vars
-          exact located (by assumption)
-  case cpReduce =>
-    obtain ⟨_,_⟩ := c
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.some.injEq,Prod.mk.injEq] at h
-    cases_type* And Exists
-    subst_vars
-    simp at hb
-    subst bs
-    refine ⟨?_, by simp, ?_⟩
-    · intro fp src hcopy
-      simp at hcopy
-    · intro fp a u o v hw
-      simp at hw
-      cases_type* And Exists
-      subst_vars
-      intro l hl
-      exact located (by assumption) l (List.mem_of_mem_drop (List.mem_of_mem_take hl))
-  case cpAsync =>
-    simp [Instr.step, Option.bind_eq_some_iff] at h
-    cases_type* And Exists
-    split_ifs at * <;> (try simp [Option.bind_eq_some_iff] at *) <;>
-      (try cases_type* And Exists) <;> (try subst_vars) <;> simp_all
-  case stAsync =>
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.some.injEq,Prod.mk.injEq] at h
-    cases_type* And Exists
-    subst_vars
-    simp at hb
-    subst bs
-    refine ⟨by simp [Access.signal], by simp, ?_⟩
-    intro fp a u o v hw
-    simp [Access.signal] at hw
-    cases_type* And
-    subst_vars
-    exact located (by assumption)
-  case redAsync _ _ _ _ _ mb =>
-    obtain ⟨_,_⟩ := c
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.some.injEq,Prod.mk.injEq] at h
-    cases_type* And Exists
-    subst_vars
-    simp at hb
-    subst bs
-    refine ⟨by simp [Access.signal], by simp, ?_⟩
-    intro fp a u o v hw
-    cases mb <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at * <;>
-      cases_type* And Exists Or <;> subst_vars <;> first
-        | exact located (by assumption)
-        | simp at *
-    subst_vars
-    exact located (by assumption)
-  case bar f =>
-    obtain ⟨_,_⟩ := c
-    cases f <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.bind_some] at h <;> cases_type* Exists And <;>
-      (have emp : r.unit = [] := meetStep_unit (by assumption); simp [emp] at hb)
-  case mmaSync | alloc | dealloc | relinquish =>
-    obtain ⟨_,_⟩ := c
-    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-    cases_type* Exists And
-    have emp : r.unit = [] := by first | exact meetStep_unit (by assumption) | exact tcStep_unit (by assumption)
-    simp [emp] at hb
-  case trap => simp [Instr.step] at h
-  case clcQuery _ _ _ fld =>
-    cases fld <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;>
-      (try cases_type* And Exists) <;> (try subst_vars) <;> simp at hb
-  case activemask =>
-    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
-      Prod.mk.injEq] at h
-    obtain ⟨_, -, rfl, -⟩ := h
-    simp at hb
-  case cpFenceProxy =>
-    simp [Instr.step, meetStep, Option.bind_eq_some_iff] at h
-    (try split_ifs at h) <;> (try simp [Option.bind_eq_some_iff] at h) <;> (try cases_type* And Exists) <;>
-      (try subst_vars) <;> simp at hb
-  all_goals
-    simp [Instr.step, loadStep, meetStep, meetEv, tcIssue, Instr.mask, full, Option.bind_eq_some_iff] at h
-    (try split_ifs at h) <;> (try simp at h) <;> (try cases_type* And Exists) <;> (try subst_vars)
-  all_goals simp at hb
-  all_goals subst bs; simp [Access.signal]
-  all_goals first
-    | (rintro _ _ _ _ _ rfl _ _ _ _; exact located (by assumption))
-    | exact located (by assumption)
-    | exact located (by assumption) _ (by assumption)
-
-theorem sourced (h : Valid env s r t) : r.Sourced :=
-  fun _ hb _ _ _ hj => (unit_facts h hb).1 _ _ (List.mem_of_getElem? hj)
-
 omit [DecidableEq R] in
 /-- An MMA reads no map in memory: its operands are shared memory, Tensor Memory and the accumulator. -/
-theorem mmaReads_no_map {x : Mma} {ss : List (Side L)} {h : Nat} {rs} (hr : env.mmaReads x ss h = some rs) (b ok) :
-    ∀ p ∈ rs, p.2 ≠ .map b ok := by
+theorem mmaReads_no_map {x : Mma} {ss : List (Side L)} {h : Nat} {rs} (hr : env.mmaReads x ss h = some rs) (b) :
+    ∀ p ∈ rs, p.2 ≠ .map b := by
   unfold Env.mmaReads at hr
   simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at hr
   obtain ⟨c, -, hr⟩ := hr
@@ -201,7 +37,6 @@ theorem mmaReads_no_map {x : Mma} {ss : List (Side L)} {h : Nat} {rs} (hr : env.
   all_goals (repeat' apply And.intro)
   all_goals first
     | (simp; done)
-    | (split <;> simp)
     | (rintro ⟨a, o⟩ hq
        obtain ⟨_,_,hh⟩ := mapM_mem (by assumption) _ hq
        simp only [Option.map_eq_some_iff] at hh
@@ -209,134 +44,162 @@ theorem mmaReads_no_map {x : Mma} {ss : List (Side L)} {h : Nat} {rs} (hr : env.
        cases hh
        simp)
 
+/-- Read off the values that a step's `do` block binds, as far as its result or the rendezvous it ends in. -/
+local macro "binds " h:ident : tactic => `(tactic| (
+  try simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.pure_def, Option.bind_some] at $h:ident
+  repeat (rw [Option.bind_eq_some_iff] at $h:ident; obtain ⟨_, _, $h⟩ := $h)))
+
 set_option maxHeartbeats 2500000 in
-/-- A unit reads a map in memory only at a tensor copy (`Instr.cpBulk` of a span other than `.bytes`) whose map operand
-names no map the launch places (`Env.tmap`): no other line's step names a map operand. -/
-theorem unit_no_map (h : Valid env s r t)
-    (hc : ∀ g dw sw dst src sz mb cm gg, env.code[s.pc]? = some (g, .cpBulk dw sw dst src sz mb cm gg) →
-      sz matches .bytes _ ∨ ∀ n, s.val env (if sw = .sp .global then src else dst) = some n → (env.tmap n).isSome)
-    {bs} (hb : bs ∈ r.unit) : ∀ x ∈ bs, ∀ b ok, x.op.operand? ≠ some (.map b ok) := by
-  unfold Valid at h
-  split at h
-  swap
-  · exact h.elim
-  rename_i guard i line
-  replace h := post_of_step h
-  rcases h with ⟨-,c,h⟩ | ⟨-,rfl,-⟩
-  swap
-  · cases hb
+/-- What an instruction's step puts in a unit. -/
+theorem step_unit {i : Instr R} {told : Told} {pick : Pick} (h : Instr.step env s told pick i = some (r, t)) {bs} (hb : bs ∈ r.unit) :
+    (∀ fp src, (⟨fp, .copy src⟩ : Access L Nat .unit) ∈ bs →
+      ∃ fp' o v, bs[src]? = some ⟨fp', .read .weak (.feed o) v⟩) ∧
+    (∀ d shape, Ev.issue (.mma d shape) ∈ r.own[0]?.getD [] → ∀ a ∈ bs, tier a ≤ 2) ∧
+    (∀ fp a u o v, ⟨fp, .rmw a u o v⟩ ∈ bs → ∀ l ∈ fp, ∃ w n, env.locate w 1 n = some l) ∧
+    ∀ x ∈ bs, ∀ b, x.op.operand? = some (.map b) → ∃ dw sw dst src sz mb cm g, i = .cpBulk dw sw dst src sz mb cm g ∧
+      (∀ k, sz ≠ .bytes k) ∧ s.val env (if sw = .sp .global then src else dst) = some b ∧ env.tmap b = none := by
   cases i
   case cpBulk dw sw dst src sz mb cm g =>
-    obtain ⟨vm,_⟩ := c
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.some.injEq,Prod.mk.injEq] at h
-    obtain ⟨dv,hd,sv,hs,mb,_,_,_,_,_,_,_,lm,hlm,_,hg,h⟩ := h
-    have hn : lm = none := by
-      rcases hc _ _ _ _ _ _ _ _ _ line with hb' | hp
-      · cases sz <;> simp at hb' hlm
-        exact hlm.symm
-      · have ht := hp (if sw = .sp .global then sv else dv) (by split <;> assumption)
-        rw [← Option.not_isSome, ht] at hlm
-        simp at hlm
-        exact hlm.symm
-    subst hn
-    cases vm <;> simp at hg
-    cases_type* And Exists
-    subst_vars
-    obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) bs hb
-    simp only [Option.bind_eq_some_iff,Option.some.injEq,Option.bind_none,Option.bind_some,Option.map_some,
-      Option.map_none, Option.toList_none,Option.toList_some,List.nil_append,List.length_nil] at hh
-    cases_type* And Exists
-    subst_vars
-    intro x hx b ok
-    split_ifs at hx <;> simp [Access.signal] at hx <;> (try rcases hx with rfl | rfl | hx) <;>
-      (try cases_type* Or And Exists) <;> (try subst_vars) <;> simp [Op.operand?, Access.signal] at *
+    obtain ⟨⟨rest, own, -⟩, -⟩ := cpBulk_own h
+    refine ⟨fun fp j hx => ?_, by cases mb <;> simp [own], fun fp a u o v hx => ?_, fun x hx b hr => ?_⟩
     all_goals
-      cases mb <;> cases g <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at * <;>
-        cases_type* And Exists <;> subst_vars <;> simp [Access.signal]
-  case bar f =>
-    obtain ⟨_,_⟩ := c
-    cases f <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.bind_some] at h <;> cases_type* Exists And <;>
-      (have emp : r.unit = [] := meetStep_unit (by assumption); simp [emp] at hb)
-  case mmaSync | alloc | dealloc | relinquish =>
-    obtain ⟨_,_⟩ := c
-    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-    cases_type* Exists And
-    have emp : r.unit = [] := by first | exact meetStep_unit (by assumption) | exact tcStep_unit (by assumption)
-    simp [emp] at hb
-  case trap => simp [Instr.step] at h
-  case clcQuery _ _ _ fld =>
-    cases fld <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;>
-      (try cases_type* And Exists) <;> (try subst_vars) <;> simp at hb
-  case activemask =>
-    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
-      Prod.mk.injEq] at h
-    obtain ⟨_, -, rfl, -⟩ := h
-    simp at hb
-  case cpFenceProxy =>
-    simp [Instr.step, meetStep, Option.bind_eq_some_iff] at h
-    (try split_ifs at h) <;> (try simp [Option.bind_eq_some_iff] at h) <;> (try cases_type* And Exists) <;>
-      (try subst_vars) <;> simp at hb
-  case tryCancel | commit | tcCp | mma =>
-    try (change _ × _ at c; obtain ⟨_,_⟩ := c)
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.some.injEq,Prod.mk.injEq] at h
-    cases_type* And Exists
-    subst_vars
+      obtain ⟨_,_,e,at_,-,box,no⟩ | ⟨_,_,e,-⟩ | ⟨_,_,_,-,-,⟨_,_,_,_,-,e,hm⟩ | ⟨-,e | ⟨_,_,_,_,e,he⟩⟩⟩ := bulk_access h hb hx <;>
+        first | cases e | (rw [e] at hr; cases hr)
+    · exact ⟨_,_,_,he⟩
+    · exact located hm
+    · cases hr; exact ⟨_,_,_,_,_,_,_,_,rfl,box,at_,no⟩
+    all_goals cases hr
+  case mma =>
+    binds h
+    cases h
+    obtain ⟨_,_,hh⟩ := mapM_mem (by assumption) bs hb
+    simp only [Option.bind_eq_some_iff,Option.some.injEq] at hh
+    obtain ⟨rs, hr, _, _, ds, _, rfl⟩ := hh
+    refine ⟨fun _ _ hx => ?_, fun _ _ _ x hx => ?_, fun _ _ _ _ _ hx => ?_, fun x hx b e => ?_⟩ <;> rcases List.mem_append.1 hx with hx | hx
+    all_goals first
+      | (obtain ⟨⟨⟨_, o⟩, _⟩, hp, e'⟩ := List.mem_map.1 hx
+         first
+           | (cases e'; done)
+           | (cases e'; exact Nat.zero_le _)
+           | (cases e'; cases e; exact (mmaReads_no_map hr b _ (List.fst_mem_of_mem_zipIdx hp) rfl).elim))
+      | (split at hx <;> simp at hx <;> (try subst x) <;> first | exact le_rfl | cases e)
+  case tryCancel | commit | tcCp =>
+    binds h
+    cases h
     obtain ⟨⟨_,_⟩,_,hh⟩ := mapM_mem (by assumption) bs hb
     try casesm* _ × _
     simp only [Option.bind_eq_some_iff,Option.some.injEq] at hh
     cases_type* And Exists
     subst_vars
-    all_goals simp [Access.signal, Op.operand?]
-    all_goals
-      rintro x (⟨a, o, v, hm, rfl⟩ | ⟨-, rfl⟩) b <;> simp
-      exact ⟨mmaReads_no_map (by assumption) b false _ (List.of_mem_zip hm).1,
-        mmaReads_no_map (by assumption) b true _ (List.of_mem_zip hm).1⟩
+    refine ⟨by simp [Access.signal], by simp, ?_, by simp [Access.signal, Op.operand?]⟩
+    intro fp a u o v hw
+    first
+    | solve | simp at hw
+    | solve
+      | simp [Access.signal] at hw
+        cases_type* And
+        subst_vars
+        exact located (by assumption)
   case cpReduce =>
-    obtain ⟨_,_⟩ := c
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.some.injEq,Prod.mk.injEq] at h
+    binds h
+    cases h
+    obtain rfl := List.mem_singleton.1 hb
+    refine ⟨by simp, by simp, ?_, by simp [Op.operand?]⟩
+    intro fp a u o v hw
+    simp at hw
     cases_type* And Exists
     subst_vars
-    simp at hb
-    subst bs
-    simp [Access.signal, Op.operand?]
+    intro l hl
+    exact located (by assumption) l (List.mem_of_mem_drop (List.mem_of_mem_take hl))
   case cpAsync =>
     simp [Instr.step, Option.bind_eq_some_iff] at h
     cases_type* And Exists
     split_ifs at * <;> (try simp [Option.bind_eq_some_iff] at *) <;>
       (try cases_type* And Exists) <;> (try subst_vars) <;> simp_all [Op.operand?]
-  case redAsync _ _ _ _ _ mb =>
-    obtain ⟨_,_⟩ := c
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.some.injEq,Prod.mk.injEq] at h
-    cases_type* And Exists
-    subst_vars
-    simp at hb
-    subst bs
-    simp [Access.signal, Op.operand?]
   case stAsync =>
-    simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
-      Option.some.injEq,Prod.mk.injEq] at h
-    cases_type* And Exists
+    binds h
+    cases h
+    obtain rfl := List.mem_singleton.1 hb
+    refine ⟨by simp [Access.signal], by simp, ?_, ?_⟩
+    · intro fp a u o v hw
+      simp [Access.signal] at hw
+      cases_type* And
+      subst_vars
+      exact located (by assumption)
+    · intro x hx
+      rcases List.mem_append.1 hx with hx | hx
+      · obtain ⟨_, -, rfl⟩ := List.mem_map.1 hx; simp [Op.operand?]
+      · obtain rfl := List.mem_singleton.1 hx; simp [Access.signal, Op.operand?]
+  case redAsync _ _ _ _ _ mb =>
+    binds h
+    cases h
+    obtain rfl := List.mem_singleton.1 hb
+    refine ⟨by simp [Access.signal], by simp, ?_, by simp [Access.signal, Op.operand?]⟩
+    intro fp a u o v hw
+    cases mb <;> simp [Option.mapM, Option.bind_eq_some_iff, Access.signal] at * <;>
+      cases_type* And Exists Or <;> subst_vars <;> first
+        | exact located (by assumption)
+        | simp at *
     subst_vars
-    simp at hb
-    subst bs
-    intro x hx b ok
-    rcases List.mem_append.mp hx with hx | hx
-    · obtain ⟨⟨_, _⟩, -, rfl⟩ := List.mem_map.mp hx
-      simp [Op.operand?]
-    · obtain rfl := List.mem_singleton.mp hx
-      simp [Access.signal, Op.operand?]
+    exact located (by assumption)
+  case cpArrive =>
+    binds h
+    cases h
+    obtain rfl := List.mem_singleton.1 hb
+    refine ⟨by simp [Access.signal], by split <;> simp, ?_, by simp [Access.signal, Op.operand?]⟩
+    intro fp a u o v hw
+    simp [Access.signal] at hw
+    cases_type* And
+    subst_vars
+    exact located (by assumption)
+  case tcLd | tcSt =>
+    binds h
+    rw [(tcIssue_events (P := fun _ => True) h (by simp) trivial trivial).2] at hb
+    obtain rfl := List.mem_singleton.1 hb
+    simp [Op.operand?, tier]
+  case cpFenceProxy => simp [cpFenceProxy_unit h] at hb
   all_goals
-    simp [Instr.step, loadStep, meetStep, meetEv, tcIssue, Instr.mask, full, Option.bind_eq_some_iff] at h
-    (try split_ifs at h) <;> (try simp at h) <;> (try cases_type* And Exists) <;> (try subst_vars)
-  all_goals (try simp at hb)
-  all_goals (try subst bs)
-  all_goals simp [Access.signal, Op.operand?]
-  all_goals (intros; subst_vars; simp [Op.operand?])
+    binds h
+    (try (split at h <;> binds h)) <;> first
+      | (cases h; done)
+      | (cases h; first | (cases hb; done) | (split at hb <;> cases hb))
+      | simp [meetStep_unit h] at hb
+      | simp [tcStep_unit h] at hb
+
+/-- What a line's step puts in a unit (`step_unit`). -/
+theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
+    (∀ fp src, (⟨fp, .copy src⟩ : Access L Nat .unit) ∈ bs →
+      ∃ fp' o v, bs[src]? = some ⟨fp', .read .weak (.feed o) v⟩) ∧
+    (∀ d shape, Ev.issue (.mma d shape) ∈ r.own[0]?.getD [] → ∀ a ∈ bs, tier a ≤ 2) ∧
+    (∀ fp a u o v, ⟨fp, .rmw a u o v⟩ ∈ bs → ∀ l ∈ fp, ∃ w n, env.locate w 1 n = some l) ∧
+    ∀ x ∈ bs, ∀ b, x.op.operand? = some (.map b) →
+      ∃ c dw sw dst src sz mb cm g, env.code[s.pc]? = some (c, .cpBulk dw sw dst src sz mb cm g) ∧
+        (∀ k, sz ≠ .bytes k) ∧ s.val env (if sw = .sp .global then src else dst) = some b ∧ env.tmap b = none := by
+  unfold Valid at h
+  split at h
+  · rename_i c i line
+    rcases post_of_step h with ⟨-,_,_,h⟩ | ⟨-,rfl,-⟩
+    · obtain ⟨h1, h2, h3, h4⟩ := step_unit h hb
+      refine ⟨h1, h2, h3, fun x hx b hr => ?_⟩
+      obtain ⟨_,_,_,_,_,_,_,_,rfl,k⟩ := h4 x hx b hr
+      exact ⟨_,_,_,_,_,_,_,_,_,line,k⟩
+    · cases hb
+  · exact h.elim
+
+theorem sourced (h : Valid env s r t) : r.Sourced :=
+  fun _ hb _ _ _ hj => (unit_facts h hb).1 _ _ (List.mem_of_getElem? hj)
+
+/-- A unit reads a map in memory only at a tensor copy (`Instr.cpBulk` of a span other than `.bytes`) whose map operand
+names no map the launch places (`Env.tmap`): no other line's step names a map operand. -/
+theorem unit_no_map (h : Valid env s r t)
+    (hc : ∀ g dw sw dst src sz mb cm gg, env.code[s.pc]? = some (g, .cpBulk dw sw dst src sz mb cm gg) →
+      sz matches .bytes _ ∨ ∀ n, s.val env (if sw = .sp .global then src else dst) = some n → (env.tmap n).isSome)
+    {bs} (hb : bs ∈ r.unit) : ∀ x ∈ bs, ∀ b, x.op.operand? ≠ some (.map b) := by
+  intro x hx b hr
+  obtain ⟨_,_,_,_,_,sz,_,_,_,line,box,at_,no⟩ := (unit_facts h hb).2.2.2 x hx b hr
+  rcases hc _ _ _ _ _ _ _ _ _ line with hb | hp
+  · cases sz <;> [exact box _ rfl; cases hb; cases hb]
+  · simpa [no] using hp _ at_
 
 #print axioms unit_facts
 #print axioms unit_no_map

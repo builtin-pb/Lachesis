@@ -1,0 +1,15 @@
+name The same with no fence
+records PTX S:28640-28643; T2023 T2050 (hardware/index/admission-pdl.md)
+status HW+ · B: old
+expect allowed
+program bad [race]
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r1, [x];
+reads 1 0

@@ -1,7 +1,7 @@
 name mbarrier handoff, one CTA: store, arrive.release; try_wait loop acquire, load
 records PTX S:29940-29961 (an acquiring wait sees what the phase's releasing arrives released)
 status PTX
-note Completeness order kept (approved: order completeness "reduced to only a few that are very very common and must be granted"): mbarrier handoff in a CTA: store, arrive.release; try_wait.acquire loop, load. data is primed 0 before the barrier.sync that publishes the init, so the stale 0 is a write the reader could see, not shared memory's unwritten bytes. Central kernels relying on it: K:fa4-1cta:352 (try_wait.parity.acquire.cta loop), K:fa4-1cta:5053 (mbarrier.arrive after the warp's stores).
+note Completeness order kept: mbarrier handoff in a CTA: store, arrive.release; try_wait.acquire loop, load. data is primed 0 before the barrier.sync that publishes the init, so the stale 0 is a write the reader could see, not shared memory's unwritten bytes. Central kernels relying on it: K:fa4-1cta:352 (try_wait.parity.acquire.cta loop), K:fa4-1cta:5053 (mbarrier.arrive after the warp's stores).
 expect forbidden
 block 2
 local .shared .b64 bar;

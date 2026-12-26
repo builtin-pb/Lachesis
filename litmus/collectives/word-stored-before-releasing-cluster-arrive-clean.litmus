@@ -1,0 +1,18 @@
+name One warp stores a word, the cluster meets with releasing arrivals, another warp loads the word
+records PTX S:7276 (a cluster barrier's arrival synchronizes with its wait), S:26929-26937 (a relaxed arrival orders nothing), S:41445-41451 (tcgen05.alloc writes the address to shared memory)
+status PTX
+note DeepGEMM's sm100_fp8_fp4_gemm_1d1d.cuh:186-190, deepgemm-fp8-gemm-1d1d lines 279-291 and 2072: tcgen05.alloc writes the address of Tensor Memory to shared memory in warp 2, the cluster meets with cluster_sync_with_relaxed_arrive, and the storing warps load the address. Here with the repair, cute::cluster_sync, whose arrivals release. A plain store stands for the allocation's; fence.mbarrier_init, run by the warp that makes the mbarriers, covers their making alone (S:27046-27049).
+expect forbidden
+program clean
+grid 1
+block 64
+local .shared .align 4 .b32 address;
+thread 0 0
+  st.shared.b32 [address], 1;
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+thread 0 32
+  barrier.cluster.arrive;
+  barrier.cluster.wait;
+  ld.shared.b32 %r1, [address];
+reads 1 0

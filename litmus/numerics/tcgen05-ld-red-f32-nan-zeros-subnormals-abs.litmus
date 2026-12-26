@@ -1,0 +1,63 @@
+name tcgen05.ld.red's reduction is max.f32's or min.f32's over the lane's columns: +0 is above -0, a NaN gives way, subnormals are kept, .NaN gives 0x7fffffff, .abs takes absolute values and leaves the loaded registers as they were
+records T1881 (hardware/b300-2026-12-24/T1881: .32x32b.x2, every ordered pair of 29 special words, these among them); PTX S:41840-41848 (the reduction "is performed on the data that is loaded across columns in each lane"; .abs, .NaN), S:12553-12583 (max.f32)
+status HW+ · B (ptxas 13.3, 12.9)
+note PTX gives ld.red no rule for a NaN without .NaN, for the zeros or for subnormals (its syntax has no .ftz): the words are the machine's. Each separates a wrong reading: x: the zeros taken as equal, the first kept; x+4 and x+8: a NaN that stays, in max and in min; x+12: subnormals flushed; x+16: .NaN without effect, or the NaN's payload kept; x+20: .abs ignored (1.0); x+24: .abs written back to the data (0x40200000).
+note One thread stands for one lane of a warp: it stores each pair to two columns, waits, and loads it with its reduction.
+expect allowed
+block 1
+decl .global .u32 x[7];
+local .shared .align 4 .b32 slot;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 32;
+  ld.shared.u32 %r0, [slot];
+  mov.b32 %r1, 0x80000000;
+  mov.b32 %r2, 0x00000000;
+  tcgen05.st.sync.aligned.32x32b.x2.b32 [%r0+0], {%r1, %r2};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.red.sync.aligned.32x32b.x2.max.f32 {%r3, %r4}, %r5, [%r0+0];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.b32 [x], %r5;
+  mov.b32 %r1, 0x7fc00000;
+  mov.b32 %r2, 0xbf800000;
+  tcgen05.st.sync.aligned.32x32b.x2.b32 [%r0+2], {%r1, %r2};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.red.sync.aligned.32x32b.x2.max.f32 {%r3, %r4}, %r5, [%r0+2];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.b32 [x+4], %r5;
+  mov.b32 %r1, 0xffc00000;
+  mov.b32 %r2, 0x3f800000;
+  tcgen05.st.sync.aligned.32x32b.x2.b32 [%r0+4], {%r1, %r2};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.red.sync.aligned.32x32b.x2.min.f32 {%r3, %r4}, %r5, [%r0+4];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.b32 [x+8], %r5;
+  mov.b32 %r1, 0x80000002;
+  mov.b32 %r2, 0x80000001;
+  tcgen05.st.sync.aligned.32x32b.x2.b32 [%r0+6], {%r1, %r2};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.red.sync.aligned.32x32b.x2.max.f32 {%r3, %r4}, %r5, [%r0+6];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.b32 [x+12], %r5;
+  mov.b32 %r1, 0x3f800000;
+  mov.b32 %r2, 0x7f800001;
+  tcgen05.st.sync.aligned.32x32b.x2.b32 [%r0+8], {%r1, %r2};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.red.sync.aligned.32x32b.x2.max.NaN.f32 {%r3, %r4}, %r5, [%r0+8];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.b32 [x+16], %r5;
+  mov.b32 %r1, 0x3f800000;
+  mov.b32 %r2, 0xc0200000;
+  tcgen05.st.sync.aligned.32x32b.x2.b32 [%r0+10], {%r1, %r2};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.red.sync.aligned.32x32b.x2.max.abs.f32 {%r3, %r4}, %r5, [%r0+10];
+  tcgen05.wait::ld.sync.aligned;
+  st.global.b32 [x+20], %r5;
+  st.global.b32 [x+24], %r4;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+final x = 0x00000000
+final x+4 = 0xbf800000
+final x+8 = 0x3f800000
+final x+12 = 0x80000001
+final x+16 = 0x7fffffff
+final x+20 = 0x40200000
+final x+24 = 0xc0200000

@@ -1,4 +1,4 @@
-// TRIHWX8 (T1472): a CTA barrier inside a loop, the shape of K:d06-triton-ln-bwd-lock:322-339 (each iteration:
+// ours (T1472): a CTA barrier inside a loop, the shape of K:d06-triton-ln-bwd-lock:322-339 (each iteration:
 // bar.sync 0, one thread's st.shared, bar.sync 0, every thread's ld.shared of that word, a back edge). 128 threads
 // (four warps). The loop's trip count is read from memory (gtrips) and marked nounroll, so ptxas keeps one site per
 // barrier and every iteration runs the same BAR.SYNC instructions. Per iteration t, with v = epoch * T + t + 1:

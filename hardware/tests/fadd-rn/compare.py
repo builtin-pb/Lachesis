@@ -2,7 +2,7 @@
 """HWADD1's comparison (README.md).
 
   compare.py MODEL HW        MODEL: gen.py's directory holding the model's pairs.expect and cumsum.expect
-                             (Draft/HWADD1/Expect.lean); HW: one toolchain's directory, OUT/<tag>, whose inputs are
+                             (Expect.lean); HW: one toolchain's directory, OUT/<tag>, whose inputs are
                              OUT/inputs. The pairs.bin and cumsum.bin files themselves must hash alike on both sides.
   compare.py --selftest MODEL  stands in for the hardware with gen.py's exact-arithmetic IEEE add (ieee_add), compares,
                              then injects one wrong word per class and per cumsum record and requires each be caught,

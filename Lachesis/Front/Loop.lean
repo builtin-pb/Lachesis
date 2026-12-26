@@ -115,8 +115,7 @@ def bodyLines (code : Array Stm) (labels : List (String × Nat)) : Except String
         | .ins is => is.map (Line.ins g)
         | .bra l => [Line.bra g l]
         | .brx i t => [Line.brx g i t]
-        | .query qs _ sc d a ph x h => (qs ++ [Instr.test sc d a ph x h]).map (Line.ins g)
-        | .ret => [Line.ins g .exit]).toArray
+        | .query qs _ sc d a ph x h => (qs ++ [Instr.test sc d a ph x h]).map (Line.ins g)).toArray
       pc := pc + 1
   pure (out.toList, pos)
 

@@ -1,6 +1,6 @@
 name A spin on uninitialized shared memory whose exit test, r < 0 unsigned, holds of no value: it never leaves
 status PTX S:4177-4179, S:15697-15784, S:26343-26353
-note The control of spin-leftover-exit-holds-of-every-value: a shared word takes no initializer and holds leftover contents (S:4177-4179), a read of them returns some number, a value unknown but constant (S:6873-6876, Exec.Returns), and no 32-bit number is below 0 unsigned (S:15697-15784), so the spin never leaves and out = 1 is never stored: PTX's text forbids the outcome (the program hangs, Exec.Hang). Not an order the central kernels need: the witness of checker defect (its exit test counted leftover contents as meeting every such wait and admitted out = 1, a MISS before the fix), decided in Lean by Tests/Defects.lean's spin_leftover_none.
+note The control of spin-leftover-exit-holds-of-every-value: a shared word takes no initializer and holds leftover contents (S:4177-4179), a read of them returns some number, a value unknown but constant (S:6873-6876, Exec.Returns), and no 32-bit number is below 0 unsigned (S:15697-15784), so the spin never leaves and out = 1 is never stored: PTX's text forbids the outcome (the program hangs, Prog.Hangs). Not an order the central kernels need: the witness of checker defect (its exit test counted leftover contents as meeting every such wait and admitted out = 1, a MISS before the fix), decided in Lean by Tests/Defects.lean's spin_leftover_none.
 expect forbidden
 block 1
 local .shared .u32 s;

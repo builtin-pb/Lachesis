@@ -1,0 +1,23 @@
+name A launch that runs griddepcontrol.launch_dependents polls a second flag once it has read its early dependent's
+records PTX S:28635-28639
+status PTX
+note The dependent may start, and stores no second flag.
+expect bad [hang]
+grid 2
+decl .global .u32 d;
+decl .global .u32 h;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  ld.acquire.sys.global.u32 %r0, [d];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra DONE;
+  LP:
+  ld.acquire.sys.global.u32 %r1, [h];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 bra LP;
+  DONE:
+  ret;
+launch 0 early 0
+thread 1 0
+  st.release.sys.global.u32 [d], 1;

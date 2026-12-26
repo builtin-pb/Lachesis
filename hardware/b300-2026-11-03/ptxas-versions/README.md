@@ -3,7 +3,7 @@
 These are compile facts, not hardware results. They tell which compiler-ordered rows another available ptxas makes hardware-decided. Only `fence.acq_rel.cta` changes: ptxas 12.9 and earlier lower it to a bare `MEMBAR.ALL.CTA`, and 13.0 and later add an all-scoreboard `NOP`. T398 rebuilt with 12.9 then showed that code built that way does not hold the query (`../T398/`).
 
 **Toolkits available.**
-- On <b300-node> (system `/usr/local/cuda-<v>`): CUDA 11.8, 12.6 (V12.6.85), 12.8 (V12.8.93), 12.9 (V12.9.86), 13.0 (V13.0.88), 13.1 (V13.1.115), 13.2 (V13.2.78), 13.3 (V13.3.73), and from November 7 13.4 (V13.4.92, the 13.4 Update 1 runfile `cuda_13.4.2_linux.run`, md5-checked, installed toolkit-only in `<della-scratch>/cuda-13.4.2` with, approved; `../ptxas-13.4/`). The NVIDIA HPC SDK's copies (24.11 and 25.5) are 12.6 and 12.9 again.
+- On <b300-node> (system `/usr/local/cuda-<v>`): CUDA 11.8, 12.6 (V12.6.85), 12.8 (V12.8.93), 12.9 (V12.9.86), 13.0 (V13.0.88), 13.1 (V13.1.115), 13.2 (V13.2.78), 13.3 (V13.3.73), and from November 7 13.4 (`../ptxas-13.4/`). The NVIDIA HPC SDK's copies (24.11 and 25.5) are 12.6 and 12.9 again.
 - Della's login node lists `/usr/local/cuda-12.3` to `-12.5`, but those directories hold no compiler.
 - No pip or conda `ptxas` was found under our home or the node's scratch.
 - sm_103a needs 12.9 or later. 11.8 predates `cp.async.bulk` and is not probed. 12.6 rejects `.relaxed` queries and `fence.acquire.*` (`Illegal modifier '.relaxed'`), so it builds only rows 3, 4, 9, 10 and 11.

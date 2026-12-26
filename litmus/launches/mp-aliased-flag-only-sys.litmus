@@ -1,8 +1,9 @@
 name Message passing between two devices, the flag stored at one address and polled at another, the data at one address, no fence.proxy.alias
 records T1740, PTX S:7106, S:7252-7256, S:7075-7094
-status HW0 cal. (B300, two GPUs over NVLink, one process and two)
-note PTX's words give the flag no synchronization, so the load may be stale and races; the machine never showed it, with the flag relaxed on either side it did.
-expect unseen
+status HW0 cal. (B300, two GPUs over NVLink, one process and two); D-VA
+note PTX's words give the flag no synchronization. The machine never left the data stale, but did with the flag relaxed on either side.
+expect forbidden
+program clean
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

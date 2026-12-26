@@ -6,7 +6,7 @@ import Mathlib.Tactic.IntervalCases
 /-!
 # Decided programs for the approximate `.f32` instructions
 
-Each of the narrowed instructions `ex2`, `rcp`, `lg2`, `div.full`, `sqrt`, `rsqrt` and `tanh` decided on
+Each of the narrowed instructions `ex2`, `rcp`, `lg2`, `div`, `sqrt`, `rsqrt` and `tanh` decided on
 both sides: a result PTX's bound admits, and — for `ex2` — a program where every admitted result keeps an assertion true
 and the value that would break it is refused; for `tanh`, results outside its bound refused. The safe side rests on one
 proved fact about the model's rounding (`roundMono_f32`, `Tools/ApproxMono.lean`), not a hypothesis. The litmus values
@@ -53,7 +53,8 @@ theorem ex2_safe (r : Nat) (h : Holds .ex2 false [0x3f000000] r) :
   obtain ⟨hr, h⟩ := h
   have hf : (f32.ex false 0x3f000000).finNZ = true := by native_decide
   simp only [List.map_cons, List.map_nil, special_ex2 hf] at h
-  obtain ⟨r', hfl, _, z, c, hz, hc, hk⟩ := h ⟨2, 0, 0⟩ (by simp [Fn.bound])
+  obtain ⟨r', hfl, h⟩ := h
+  obtain ⟨_, z, c, hz, hc, hk⟩ := h ⟨2, 0, 0⟩ (by simp [Fn.bound])
   dsimp only at hk hz
   simp only [Fmt.flush, Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hfl
   subst hfl
@@ -203,6 +204,98 @@ theorem lg2_near_one_zero : Holds .lg2 true [0x3f800001] 0 :=
 theorem div_full_third_up : Holds (.div true) false [0x3f800000, 0x40400000] 0x3eaaaaad :=
   divCheck_sound (r' := 0x3eaaaaad) (by native_decide)
 
+/-- "The maximum ulp error is 2" counts steps of the encoding (D-ULP): `1.0 / 1.0` may be `1 + 2^-22` and `1 − 2^-23`,
+two steps up and down, but not `1 − 2^-22`, two ulps of 1 down and four steps. -/
+theorem ulp_below_one :
+    Holds (.div false) false [0x3f800000, 0x3f800000] 0x3f800002 ∧
+    Holds (.div false) false [0x3f800000, 0x3f800000] 0x3f7ffffe ∧
+    ¬ Holds (.div false) false [0x3f800000, 0x3f800000] 0x3f7ffffc := by
+  refine ⟨divCheck_sound (r' := 0x3f800002) (by native_decide), divCheck_sound (r' := 0x3f7ffffe) (by native_decide), ?_⟩
+  rintro ⟨-, h⟩
+  have hs : (Fn.div false).special ([0x3f800000, 0x3f800000].map (f32.ex false)) = none := by native_decide
+  simp only [hs] at h
+  have hb : (Fn.div false).bound ([0x3f800000, 0x3f800000].map (f32.ex false)) = some ⟨2, 0, 0⟩ := by
+    simp only [List.map_cons, List.map_nil, Fn.bound]
+    rw [if_pos]; native_decide
+  obtain ⟨r', hf, h⟩ := h
+  obtain ⟨-, z, c, hz, hc, hk⟩ := h _ hb
+  have h1 : (f32.ex false 0x3f800000).toRat = 1 := by native_decide
+  simp only [List.map_cons, List.map_nil, h1, Fn.real, Rat.cast_one, div_one, abs_one, mul_one, add_zero,
+    abs_nonpos_iff, sub_eq_zero] at hz
+  subst hz
+  have ho := rounds_ord roundMono_f32 (lo := 1) (hi := 1) (c₀ := 0x3f800000) (by norm_num) (by norm_num)
+    (by native_decide) (by native_decide) hc
+  simp only [Fmt.flush, Bool.false_eq_true, ↓reduceIte] at hf
+  subst hf
+  rw [ho, show f32.ord 0x3f800000 = 0x3f800000 by native_decide, show f32.ord 0x3f7ffffc = 0x3f7ffffc by native_decide] at hk
+  norm_num at hk
+
+/-- No flush gives the least subnormal. -/
+theorem flush_normal (r : Nat) : f32.flush true r ≠ 1 := by
+  intro h
+  simp only [Fmt.flush, ↓reduceIte] at h
+  cases hr : f32.round .rn true false (f32.ex false r) with
+  | none =>
+    simp only [hr, Option.getD_none] at h
+    subst h
+    exact absurd hr (by native_decide)
+  | some c =>
+    simp only [hr, Option.getD_some] at h
+    subst h
+    revert hr
+    cases f32.ex false r with
+    | nan c => cases c <;> native_decide
+    | inf neg => cases neg <;> native_decide
+    | num neg n d q =>
+      have hb : (if n = 0 then 0 else f32.mag .rn neg true n d q) = 0 ∨
+          2 ^ 23 ≤ (if n = 0 then 0 else f32.mag .rn neg true n d q) := by
+        split
+        · exact .inl rfl
+        · simp only [Fmt.mag, show f32.fracWidth = 23 from rfl, Bool.true_and, decide_eq_true_eq]
+          split_ifs <;> omega
+      simp only [Fmt.round, show f32.low = 0 from rfl, pow_zero, mul_one, Option.map_id']
+      generalize (if n = 0 then 0 else f32.mag .rn neg true n d q) = b at hb ⊢
+      split
+      · rw [show f32.sign neg = if neg then 2 ^ 31 else 0 from rfl]
+        intro h
+        have := Option.some.inj h
+        split at this <;> omega
+      · cases neg <;> native_decide
+
+/-- `.ftz` flushes the result where PTX bounds none (S:12246–12248): 1 by an infinity gives any number `div.full.ftz.f32`
+can return, and no subnormal. -/
+theorem div_full_unbounded_ftz :
+    Holds (.div true) true [0x3f800000, 0x7f800000] 0 ∧ Holds (.div true) false [0x3f800000, 0x7f800000] 1 ∧
+    ¬ Holds (.div true) true [0x3f800000, 0x7f800000] 1 := by
+  have hn (z : Bool) : (f32.ex z 0x7f800000).finNZ = false := by cases z <;> native_decide
+  refine ⟨⟨by decide, 0, by native_decide, by simp [Fn.bound, hn]⟩, ⟨by decide, 1, by native_decide, by simp [Fn.bound, hn]⟩, ?_⟩
+  rintro ⟨-, r', hf, -⟩
+  exact flush_normal r' (by simpa using hf)
+
+/-- `div.approx.f32` by more than `2^126` (S:12213–12215), and by the least such divisor (`0x7e800001`): 1 gives +0, not
+the quotient (`2^-127`, `0x007fffff`); −1 gives −0, and so does 1 by a divisor below −2^126; an infinity gives a NaN, not itself, and so does a NaN, not a
+zero. -/
+theorem div_approx_large :
+    Holds (.div false) false [0x3f800000, 0x7f000000] 0 ∧ ¬ Holds (.div false) false [0x3f800000, 0x7f000000] 0x00400000 ∧
+    Holds (.div false) false [0x3f800000, 0x7e800001] 0 ∧ ¬ Holds (.div false) false [0x3f800000, 0x7e800001] 0x007fffff ∧
+    Holds (.div false) false [0xbf800000, 0x7f000000] 0x80000000 ∧ ¬ Holds (.div false) false [0xbf800000, 0x7f000000] 0 ∧
+    Holds (.div false) false [0x3f800000, 0xff000000] 0x80000000 ∧ ¬ Holds (.div false) false [0x3f800000, 0xff000000] 0 ∧
+    Holds (.div false) false [0x7f800000, 0x7f000000] 0x7fc00000 ∧
+    ¬ Holds (.div false) false [0x7f800000, 0x7f000000] 0x7f800000 ∧
+    Holds (.div false) false [0x7fc00000, 0x7f000000] 0x7fc00000 ∧ ¬ Holds (.div false) false [0x7fc00000, 0x7f000000] 0 :=
+  ⟨checkApproxGives_true (by native_decide), checkApproxGives_false (by native_decide),
+   checkApproxGives_true (by native_decide), checkApproxGives_false (by native_decide),
+   checkApproxGives_true (by native_decide), checkApproxGives_false (by native_decide),
+   checkApproxGives_true (by native_decide), checkApproxGives_false (by native_decide),
+   checkApproxGives_true (by native_decide), checkApproxGives_false (by native_decide),
+   checkApproxGives_true (by native_decide), checkApproxGives_false (by native_decide)⟩
+
+/-- By `2^126` itself 1 keeps its quotient `2^-126`, and `div.full.f32` by `2^127` keeps `2^-127`. -/
+theorem div_bounded_large :
+    Holds (.div false) false [0x3f800000, 0x7e800000] 0x00800000 ∧
+    Holds (.div true) false [0x3f800000, 0x7f000000] 0x00400000 :=
+  ⟨divCheck_sound (r' := 0x00800000) (by native_decide), divCheck_sound (r' := 0x00400000) (by native_decide)⟩
+
 /-! ## `tanh.approx.f32`: within 2^-11 relative (S:13540–13542), its corner table exact (S:13514–13538)
 
 Each plausible wrong reading fails one program: the result exact or within a few steps (`tanh_one_in`); the error
@@ -236,7 +329,8 @@ theorem tanhOutside_sound {x r : Nat} {a b : ℚ} (h : tanhOutside x a b r = tru
     simp only [Bool.and_eq_true, decide_eq_true_eq] at h
     obtain ⟨⟨hf, he⟩, hout⟩ := h
     simp only [List.map_cons, List.map_nil, special_tanh hf] at hH
-    obtain ⟨r', hfl, -, z, c, hz, ⟨a', b', ha', hb', hca, hcb⟩, hk⟩ := hH ⟨0, 0, tp (-11)⟩ (by simp [Fn.bound])
+    obtain ⟨r', hfl, hH⟩ := hH
+    obtain ⟨-, z, c, hz, ⟨a', b', ha', hb', hca, hcb⟩, hk⟩ := hH ⟨0, 0, tp (-11)⟩ (by simp [Fn.bound])
     simp only [Fmt.flush, Bool.false_eq_true, ↓reduceIte] at hfl
     subst hfl
     obtain ⟨t1, t2⟩ := tanhEncl_sound he
@@ -309,6 +403,9 @@ theorem tanh_corners :
 #print axioms ex2_outside
 #print axioms rcp_ftz_subnormal
 #print axioms div_full_third_up
+#print axioms ulp_below_one
+#print axioms div_approx_large
+#print axioms div_bounded_large
 #print axioms tanh_one_in
 #print axioms tanh_one_out
 #print axioms tanh_neg_one_in

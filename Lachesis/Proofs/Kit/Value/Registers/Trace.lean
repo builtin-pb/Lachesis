@@ -56,59 +56,50 @@ private theorem Tracked.unpack {a : Origin} (h : Tracked x base b s) (hn : Gives
   | nil => exact h
   | cons p ps ih => exact ih (h.set p.1 (.part (p.2*w) w hn))
 
-private theorem Tracked.vector {cs : List (Val × Nat)} {ds : List Nat} {k : Nat}
-    (h : Tracked x base b s) (hl : cs.length = ds.length)
-    (hv : ∀ j v, cs[j]? = some v → Gives x base (.tensor i (k+j)) v.2) :
+private theorem Tracked.vector {ds : List Nat} {f : Nat → Nat} (h : Tracked x base b s) (k : Nat)
+    (hv : ∀ j, j < k + ds.length → Gives x base (.tensor i j) (f j)) :
     Tracked x base ((ds.zipIdx k).foldl (fun t (d,j) => t.insert d (.tensor i j)) b)
-      ((ds.zip cs).foldl (fun t (d,_,n) => t.set d n) s) := by
-  induction ds generalizing b s cs k with
+      ((ds.zipIdx k).foldl (fun t (d,j) => t.set d (f j)) s) := by
+  induction ds generalizing b s k with
   | nil => exact h
   | cons d ds ih =>
-    rcases cs with _ | ⟨v,cs⟩
-    · simp at hl
-    simp only [List.zipIdx_cons,List.zip_cons_cons,List.foldl_cons]
-    exact ih (h.set d (hv 0 v rfl)) (Nat.succ.inj hl)
-      (fun j u hu => by simpa [Nat.add_comm 1,Nat.add_assoc] using hv (j+1) u hu)
+    simp only [List.length_cons] at hv
+    exact ih (h.set d (hv k (by omega))) (k+1) fun j hj => hv j (by omega)
 
 private theorem Tracked.tensor {sh : TcShape} {ds : List Nat} {a : Src Nat} {o y : Nat}
-    {mt : Meet} {cs : List (Val × Nat)} {s' : State}
-    (h : Tracked x base b s) (hr : rs[base+i]? = some r)
-    (hv : Instr.step e s (.tcLd sh false ds a o y) (mt,cs) = some (r,s')) (hf : s'.fault = false) :
+    {told : Told} {pick : Pick} {s' : State} (h : Tracked x base b s) (hr : rs[base+i]? = some r)
+    (hv : Instr.step e s told pick (.tcLd sh false ds a o y) = some (r,s')) (hf : r.fails = false) :
     Tracked x base (ds.zipIdx.foldl (fun t (d,j) => t.insert d (.tensor i j)) b) s' := by
-  obtain ⟨_,_,ls,hs,hlen,hv',hi⟩ := tcLdStep_cases hv
-  have hl : cs.length = ds.length := by simpa using hlen.trans (Front.tcCells_length hs)
-  replace hlen := hlen.symm
-  rcases tcIssue_cases hi with ⟨_,rfl,rfl⟩ | ⟨_,_,rfl⟩
-  · simp only [tcPack, List.zip_map_right, List.foldl_map]
-    apply h.vector hl
-    intro j v hj
-    have hcs := (List.getElem?_eq_some_iff.mp hj).1
-    have hls : j < ls.length := by rwa [hlen]
-    rw [Nat.zero_add]
-    refine .tensor (ls := [ls[j]]) (v := v.1) hr ?_ (hv' v (List.mem_of_getElem? hj))
-    simp [hcs,hls,(List.getElem?_eq_some_iff.mp hj).2]
+  obtain ⟨_,_,ls,hs,hi⟩ := tcLdStep_cases hv
+  have hl : ls.length = ds.length := by simpa using Front.tcCells_length hs
+  rcases tcIssue_cases hi with ⟨_,rfl,rfl⟩ | ⟨_,rfl,_⟩
+  · rw [show ds.zip (tcPack false _) = ds.zipIdx.map fun (d,j) => (d,(told.unit 0 j).loaded 4 (pick.num j)) from
+      List.ext_getElem (by simp [tcPack,hl]) fun i h1 h2 => by simp [tcPack], List.foldl_map]
+    refine h.vector (f := fun j => (told.unit 0 j).loaded 4 (pick.num j)) 0 fun j hj => ?_
+    have hj : j < ls.length := by omega
+    exact .tensor (ls := [ls[j]]) (v := told.unit 0 j) hr (by simp [hj]) (Val.loads ..)
   · contradiction
 
 private theorem Tracked.advance (h : Tracked x base b (x.st (base+i)))
     (hr : rs[base+i]? = some r) (hl : e.code[(x.st (base+i)).pc]? = some line)
-    (hf : (x.st (base+i+1)).fault = false) (cut : Nat → Bool) :
+    (hf : r.fails = false) (cut : Nat → Bool) :
     Tracked x base (advance cut b (line,i)) (x.st (base+i+1)) := by
   classical
   obtain ⟨g,z⟩ := line
   have hstep := x.step hr
-  obtain ⟨_,_,_,hc,hfacts⟩ := stepFacts hstep
+  obtain ⟨_,_,hc,hfacts⟩ := stepFacts hstep
   cases hc.symm.trans hl
   have fallback : Tracked x base (snapshots (i+1) b (Instr.dsts z)) (x.st (base+i+1)) := by
     apply snapshot_ok
     intro d n hd hh
-    exact h (d := d) ((hfacts.regs hf d hd).symm.trans hh)
+    exact h (d := d) ((hfacts.regs d hd).symm.trans hh)
   simp only [Origin.advance]
   split
   · exact fallback
   rename_i hskip
   have hg : g = none := by simpa using (Bool.or_eq_false_iff.mp (Bool.eq_false_iff.mpr hskip)).1
   subst g
-  obtain ⟨ch,hv⟩ := took hl rfl (x.fault_free (List.getElem?_eq_some_iff.mp hr).1) hstep
+  obtain ⟨told,pick,hv⟩ := took hl rfl hstep
   cases z <;> try exact fallback
   case alu o d as =>
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
@@ -119,15 +110,10 @@ private theorem Tracked.advance (h : Tracked x base b (x.st (base+i)))
   case approx g ftz d as =>
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
       Option.some.injEq, Prod.mk.injEq] at hv
-    obtain ⟨ns,hn,_,_,n,hg,_,hs⟩ := hv
+    obtain ⟨_,_,ns,hn,n,hg,_,hs⟩ := hv
     rw [← hs]
-    unfold Float.stepApprox at hg
-    split at hg
-    · cases hg; subst ns
-      exact h.set d (.approx (h.reads hn) ch.2)
-    · contradiction
+    exact h.set d (.approx (h.reads hn) n.2)
   case unpack w ds a =>
-    cases ch
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
       Option.some.injEq, Prod.mk.injEq] at hv
     obtain ⟨n,hn,_,hs⟩ := hv
@@ -135,7 +121,6 @@ private theorem Tracked.advance (h : Tracked x base b (x.st (base+i)))
     have hm := h.reads (as := [a]) (ns := [n]) (by simp [hn])
     exact h.unpack (List.forall₂_cons.mp hm).1 ds w
   case tcLd _ pk _ _ _ _ =>
-    obtain ⟨mt,cs⟩ := ch
     cases pk
     · exact h.tensor hr hv hf
     · exact fallback
@@ -168,8 +153,9 @@ theorem Segment.sound (h : Segment x base code) (cut : Nat → Bool) :
     rw [scan,List.zipIdx_append,List.foldl_append]
     have hl := h.live
     rw [List.length_append,List.length_singleton] at hl ⊢
+    have hr := List.getElem?_eq_getElem (show base+code.length < rs.length from hl.1)
     simpa only [scan,Nat.add_assoc,Nat.zero_add,List.zipIdx_cons,List.zipIdx_nil,List.foldl_cons,List.foldl_nil]
-      using (ih hi).advance (List.getElem?_eq_getElem hl.1)
-        (h.line (i := code.length) (z := z) (by simp)) hl.2 cut
+      using (ih hi).advance hr (h.line (i := code.length) (z := z) (by simp))
+        (hl.2 _ (List.mem_of_getElem? (i := base+code.length) (by rw [List.getElem?_take_of_lt (by omega),hr]))) cut
 
 end Lachesis.Flow.Origin

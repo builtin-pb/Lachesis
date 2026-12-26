@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIFUZZ1's checker runs (README.md), after alu-diff's model.sh: `evtchk --time TIME` (default 60 s) over every litmus file of LITDIR,
+# ours's checker runs (README.md), after alu-diff's model.sh: `evtchk --time TIME` (default 60 s) over every litmus file of LITDIR,
 # from Lachesis/ (REPO/Lachesis), 16 processes of 4 files each, each under `ulimit -v` 8 GB and a cap of 4 TIME + 240 s; the
 # marks (one line per file: MARK FILE EXPECTATION VERDICT ...) go to MARKS. A file whose process hit the cap or died (a thread
 # not created under the memory cap aborts evtchk) has none, and the rest of its batch is lost; the other batches go on.

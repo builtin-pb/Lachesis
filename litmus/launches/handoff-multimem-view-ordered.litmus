@@ -1,0 +1,19 @@
+name A multicast reduction and a unicast peer load with an event
+records PTX S:18871-18872, S:7051-7053, S:7313-7316, S:7116-7119
+status PTX
+note Each member is updated. Only the API boundary bridges the different addresses here.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 a;
+decl .global .u32 b;
+decl .global .u32 group;
+alias group a
+alias group b
+launch 0
+thread 0 0
+  multimem.red.relaxed.sys.global.add.u32 [group], 1;
+launch 1 after 0
+thread 1 0
+  ld.global.u32 %r0, [b];
+reads 1 0

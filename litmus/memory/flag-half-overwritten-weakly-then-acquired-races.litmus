@@ -1,0 +1,26 @@
+name Message passing by a two-byte flag, one byte of which a weak store has replaced: the acquiring load takes a byte from each
+records PTX S:7252-7257, S:7389-7390, S:7421-7427
+status PTX (unrun)
+note Thread 1 hears of the flag by a relaxed poll, replaces its low byte and hands on by another flag, so no two accesses of the first race. Thread 2's load reads 0x1122, a byte from each. Observation order asks that it "reads the value written by W" (S:7254), so it does not observe the release, and nothing orders thread 0's store of x before thread 2's load.
+expect bad [race]
+grid 3
+decl .global .u32 x;
+decl .global .u16 f;
+decl .global .u32 g;
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.gpu.global.u16 [f], 0x1111;
+thread 1 0
+  LA:
+  ld.relaxed.gpu.global.u16 %r0, [f];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LA;
+  st.global.u8 [f], 0x22;
+  st.release.gpu.global.u32 [g], 1;
+thread 2 0
+  LB:
+  ld.acquire.gpu.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LB;
+  ld.acquire.gpu.global.u16 %r1, [f];
+  ld.global.u32 %r2, [x];

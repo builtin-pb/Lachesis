@@ -60,31 +60,38 @@ def msg (t : String) : String := match decodeKernelText t with
 /-- The message for a kernel whose least launch PTX does not allow. -/
 def noLaunch : String := "refused: a kernel whose directives and pairing admit no launch (`PTX.Launchable`)"
 
-/-- A launch of `grid` CTAs of 32 threads in clusters `cl`, no arguments, allocations or tensor maps. -/
-def launch (grid cl : Nat × Nat × Nat) : KLaunch :=
-  { grid, block := (32, 1, 1), dyn := 0, args := [], allocs := [], cluster := cl }
+/-- A launch of `grid` CTAs of 32 threads in clusters `cl`, no arguments, allocations or tensor maps, on a device of
+architecture `arch`. -/
+def launch (grid cl : Nat × Nat × Nat) (arch : Nat := Env.b300) : KLaunch :=
+  { grid, block := (32, 1, 1), arch, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [], allocs := [], cluster := cl }
 
-/-- What `Admits` asks of such a launch of a kernel with no parameters: the grid's ranges and what PTX asks of a launch
-at its cluster (`PTX.Launchable`). -/
-theorem admits_iff {grid cl : Nat × Nat × Nat} {d : KDecoded} (hp : d.params = []) :
-    (launch grid cl).Admits d ↔
-      (grid.1 < 2 ^ 31 ∧ grid.2.1 ≤ 65535 ∧ grid.2.2 ≤ 65535) ∧
-      PTX.Launchable d.dirs d.peers grid (32, 1, 1) cl := by
-  simp [KLaunch.Admits, launch, hp]
+/-- What `Admits` asks of such a launch of a kernel with no parameters: the grid's ranges, what PTX asks of a launch at
+its cluster (`PTX.Launchable`), a device that runs the target, and the shared variables within their bound. -/
+def Asks (grid cl : Nat × Nat × Nat) (arch : Nat) (d : KDecoded) : Prop :=
+  (grid.1 < 2 ^ 31 ∧ grid.2.1 ≤ 65535 ∧ grid.2.2 ≤ 65535) ∧ PTX.Launchable d.dirs d.peers grid (32, 1, 1) cl ∧
+    d.target.Runs arch ∧ ∀ v ∈ (d.vars 0).vars, v.space = .shared → v.base + v.size ≤ slotSize
 
-/-- Whether a kernel with no parameters decodes, and then whether `Admits` holds of the launch (`admitted_spec`). -/
+instance (g c : Nat × Nat × Nat) (a : Nat) (d : KDecoded) : Decidable (Asks g c a d) := by unfold Asks; infer_instance
+
+theorem admits_iff {grid cl : Nat × Nat × Nat} {arch : Nat} {d : KDecoded} (hp : d.params = []) :
+    (launch grid cl arch).Admits d ↔ Asks grid cl arch d :=
+  ⟨fun h => ⟨h.grid, h.launchable, h.target, h.shared⟩, fun ⟨h1, h2, h3, h4⟩ =>
+    ⟨h1, by simp [launch], h2, h3, h4, by simp [launch, hp], by simp [launch], by simp [launch], by simp [launch],
+      by simp [launch], by simp [launch], by simp [launch], by simp [launch]⟩⟩
+
+/-- The device a target names, which runs it. -/
+def device : PTX.Target → Nat | .a n | .f n | .plain n => n
+
+/-- Whether a kernel with no parameters decodes, and then whether `Admits` holds of the launch on its target's device
+(`admitted_spec`). -/
 def admitted (text : String) (grid cl : Nat × Nat × Nat) : Option Bool :=
   match decodeKernelText text with
-  | .ok d =>
-    if d.params = [] then
-      some (decide ((grid.1 < 2 ^ 31 ∧ grid.2.1 ≤ 65535 ∧ grid.2.2 ≤ 65535) ∧
-        PTX.Launchable d.dirs d.peers grid (32, 1, 1) cl))
-    else none
+  | .ok d => if d.params = [] then some (decide (Asks grid cl (device d.target) d)) else none
   | .error _ => none
 
 theorem admitted_spec {text : String} {grid cl : Nat × Nat × Nat} {b : Bool}
     (h : admitted text grid cl = some b) :
-    ∃ d, decodeKernelText text = .ok d ∧ ((launch grid cl).Admits d ↔ b = true) := by
+    ∃ d, decodeKernelText text = .ok d ∧ ((launch grid cl (device d.target)).Admits d ↔ b = true) := by
   unfold admitted at h
   split at h
   · next d hd =>
@@ -155,17 +162,18 @@ def mapa (target : String) : String := kern target "" "  .reg .u32 %r;
 target, and the front end reads each, so a verdict on it claims nothing (probes, rerun):
 `tcgen05.fence` at sm_90 and sm_100 ("not supported on .target"), the paired relinquish at sm_90a, paired
 tensor copy at sm_90a, `try_cancel` at sm_90 ("requires .target sm_100 or higher"), `mapa` at sm_80, and
-`.reqnctapercluster` and `.explicitcluster` at sm_80 ("requires .target sm_90 or higher"). A `.target` naming two
-architectures is read too; ptxas 13.3 accepts this paired relinquish at `.target sm_90, sm_100a` (`-arch=sm_100a`). What the front end refuses stays
-refused: a target of sm_75 or below, whose meaning it does not read (`checkTarget`). -/
+`.reqnctapercluster` and `.explicitcluster` at sm_80 ("requires .target sm_90 or higher"). What the front end refuses stays
+refused: a target of sm_75 or below or of the `sm_12x` family, whose meaning it does not read (`checkTarget`), nor does
+a plain target's text run on a device of that family (`PTX.Target.Runs`). -/
 theorem targets :
     [fence "sm_90", fence "sm_100", relinquish "sm_90a" "", copy "sm_90a", tryCancel "sm_90", mapa "sm_80",
-      kern "sm_80" ".reqnctapercluster 2" "", kern "sm_80" ".explicitcluster" "", relinquish "sm_90, sm_100a" ""].map
-      msg = List.replicate 9 "" ∧
-    msg (fence "sm_75") ≠ "" := by
+      kern "sm_80" ".reqnctapercluster 2" "", kern "sm_80" ".explicitcluster" ""].map
+      msg = List.replicate 8 "" ∧
+    ["sm_75", "sm_120a", "sm_120f", "sm_120"].all (fun t => msg (fence t) != "") = true ∧
+    [103, 110, 120, 121].map (fun a => decide ((PTX.Target.plain 90).Runs a)) = [true, true, false, false] := by
   native_decide
 
-/-- A kernel with no `.reqnctapercluster` is admitted at one CTA a cluster and at two, at sm_80 as at sm_90 (`sm80ExplicitSingleton`: which device runs a target is the premise's). -/
+/-- A kernel with no `.reqnctapercluster` is admitted at one CTA a cluster and at two, at sm_80 as at sm_90 (`sm80ExplicitSingleton`: what a target's device supports is the premise's). -/
 theorem explicit_target :
     [admitted (kern "sm_80" "" "") (2, 1, 1) (1, 1, 1), admitted (kern "sm_80" "" "") (2, 1, 1) (2, 1, 1),
      admitted (kern "sm_90" "" "") (2, 1, 1) (1, 1, 1), admitted (kern "sm_90" "" "") (2, 1, 1) (2, 1, 1)] =
@@ -437,16 +445,19 @@ def pairedBlock : String := kern "sm_100a" ".reqnctapercluster 2, 2, 1" "  .reg 
   tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;"
 
 /-- **A 2×2 cluster's pairs are its rows** (ranks differing in the last bit, S:41076–41077): on a 4×2 grid CTA 0's
-peer is CTA 1, CTA 4's ((0, 1), rank 2) CTA 5, CTA 5's CTA 4, CTA 6's CTA 7, each pair handing over through its even
-CTA (`Pair.hand`); CTA 5's own rank, read off its window (`Env.rank`), is 3, and its rank-2 shared address names CTA 4's
+peer is CTA 1, CTA 4's ((0, 1), rank 2) CTA 5, CTA 5's CTA 4, CTA 6's CTA 7, each pair sharing one allocator word (`Env.alloc`)
+and handing over through its even CTA (`Pair.hand`); CTA 5's own rank, read off its window (`Env.rank`), is 3, and its rank-2 shared address names CTA 4's
 byte, the pair's even member. Ranks `y` fastest would pair CTA 0 with CTA 4. -/
 theorem blocks_pairs :
     (decodeKernelText pairedBlock).toOption.map (fun d => (d.paired, d.peers)) = some (true, true) ∧
     (decodeKernelText pairedBlock).toOption.map (fun d =>
       [0, 4, 5, 6].map fun c => ((launch (4, 2, 1) (2, 2, 1)).env d c 0).pair.map fun p =>
-        ((p.peer (.alloc c) : Option Loc), (p.hand : Loc))) =
-      some [some (some (.alloc 1), .hand 0), some (some (.alloc 5), .hand 4), some (some (.alloc 4), .hand 4),
-        some (some (.alloc 7), .hand 6)] ∧
+        ((p.peer (.cell c 1 2) : Option Loc), (p.hand : Loc))) =
+      some [some (some (.cell 1 1 2), .hand 0), some (some (.cell 5 1 2), .hand 4), some (some (.cell 4 1 2), .hand 4),
+        some (some (.cell 7 1 2), .hand 6)] ∧
+    (decodeKernelText pairedBlock).toOption.map (fun d => [0, 4, 5, 6].map fun c =>
+      (((launch (4, 2, 1) (2, 2, 1)).env d c 0).alloc, ((launch (4, 2, 1) (2, 2, 1)).env d c 0).side)) =
+      some [(some (.alloc 0 2), 0), (some (.alloc 4 2), 0), (some (.alloc 4 2), 1), (some (.alloc 6 2), 0)] ∧
     (decodeKernelText pairedBlock).toOption.map (fun d =>
       let env := (launch (4, 2, 1) (2, 2, 1)).env d 5 0
       (env.rank env.window, (env.mapa (env.window + sharedBase) 2).bind (env.locate .cluster 8))) =

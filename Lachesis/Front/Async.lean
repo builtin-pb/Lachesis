@@ -228,17 +228,15 @@ def asyncArrive : Form := do
 /-- `cp.reduce.async.bulk{.relaxed.scope}.global.shared::cta.bulk_group.op.type [dst], [src], size` (S:21425–21460; the
 `.global` row, S:21531–21545): `Instr.cpReduce`. Its type and operation are read as `atom`'s (`atomOp`, with the floats
 `.f32`, `.f64`, `.f16` and `.bf16`), always preserving subnormals (S:21500–21503; `.f64` supports them, S:11208–11209).
-`.relaxed.sys` is the default (S:21604). The model's updates take `.gpu`, which among the threads of one device is the
-same and among those of several the stricter, so `.relaxed.sys` and `.relaxed.gpu` are both the form without them.
+`.relaxed.sys` is the default (S:21604) and the scope of the model's updates.
 Refused by name: `.min` and `.max` on `.f16` and `.bf16`, whose NaNs PTX does not state (S:21531–21545); `.relaxed` at
-`.cta` or `.cluster`, a narrower scope than the model's updates (S:21600–21602); the `.shared::cluster` and tensor forms
+a narrower scope (S:21600–21602), which no kernel studied uses; the `.shared::cluster` and tensor forms
 (S:21432, S:22656). -/
 def cpReduce : Form := do
   refuseQ (fun q => ["shared::cluster", "tensor"].contains q)
     "cp.reduce.async.bulk to .shared::cluster, or .tensor (S:21432, S:22656)"
   if ← flag "relaxed" then
-    if (← need "scope" scopes) ∉ [Scope.gpu, .sys] then
-      refuse "cp.reduce.async.bulk.relaxed at .cta or .cluster scope (the reduction's updates are at .gpu, S:21600-21602)"
+    if (← need "scope" scopes) != .sys then refuse "cp.reduce.async.bulk.relaxed at a narrower scope than .sys (S:21600-21602)"
   needs ["global", "shared::cta", "bulk_group"]
   let q := (← getThe Rest).quals
   if let (some o, some t) := (q.find? (["min", "max"].contains ·), q.find? (["f16", "bf16"].contains ·)) then
@@ -262,12 +260,10 @@ def prefetch : Form := do
 
 /-! ## Tensor maps in memory -/
 
-/-- The scope of a tensormap proxy fence (S:27007, S:30262): `.gpu` or `.sys`, which order a kernel's threads
-alike; the model's fences name none (`Fence.tmapRelease`). Refused by name: `.cta` and `.cluster`, whose
-smaller sets of observing threads it would not keep. -/
+/-- The scope of a tensormap proxy fence (S:27007, S:30262): `.gpu`, the model's (`Exec.ProxyFence`). Refused by name:
+the others, which no kernel studied uses. -/
 def tmapScope : R Unit := do
-  if (← need "scope" scopes) ∉ [Scope.gpu, .sys] then
-    refuse "a tensormap proxy fence at .cta or .cluster scope (S:27007, S:30262)"
+  if (← need "scope" scopes) != .gpu then refuse "a tensormap proxy fence at another scope than .gpu (S:27007, S:30262)"
 
 /-- The size operand of a tensormap proxy fence or copy, the one valid value, 128 (S:27070, S:30275). -/
 def size128 : R Unit := do
@@ -294,7 +290,7 @@ def tmapReplace : Form := do
   pure (.ins [.tmapReplace w a f (← src t)])
 
 /-- `tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.scope.sync.aligned [dst], [src], 128`
-(S:30249–30290): `Instr.cpFenceProxy`, at the scopes `tmapScope` takes. -/
+(S:30249–30290): `Instr.cpFenceProxy`, at the scope `tmapScope` takes. -/
 def cpFenceProxy : Form := do
   needs ["global", "shared::cta", "tensormap::generic", "release", "sync", "aligned"]
   tmapScope
@@ -304,7 +300,7 @@ def cpFenceProxy : Form := do
   pure (.ins [.cpFenceProxy d s])
 
 /-- `fence.proxy.tensormap::generic.release.scope` and `fence.proxy.tensormap::generic.acquire.scope [a], 128`
-(S:26995–27106), at the scopes `tmapScope` takes: `Fence.tmapRelease` and `Instr.tmapAcquire`, the address generic
+(S:26995–27106), at the scope `tmapScope` takes: `Fence.tmapRelease` and `Instr.tmapAcquire`, the address generic
 (S:27071–27073). -/
 def tmapFence : Form := do
   let acq ← need "semantics" [("release", false), ("acquire", true)]
@@ -319,11 +315,14 @@ initiate the asynchronous prefetch of tensor data to the cache" (S:22808): the m
 (`Instr.prefetchMap`; "the generic address of the opaque tensor-map object", S:22833), each coordinate then read into
 a scratch register no line reads, so that it is read as every operand is. Not covered: the other load modes, overrides and the eviction priority.
 
-Departure from PTX (looser): D-TPF. The box is no access: PTX treats the prefetch as "a weak memory operation"
-(S:22925), so another thread's unordered write to the box would race with it, which the model does not judge. PTX:
-S:22808, S:22925. Basis: the prefetch changes no value a thread reads; on the B300 it did not fault on never-mapped
+Departure from PTX (looser): D-TPF. The box is no access, nor is the read of the map: PTX treats the prefetch as "a weak
+memory operation" (S:22925), so another thread's unordered write to the box would race with it, and an edit of the map
+before the prefetch completes (S:22836, S:20645–20647), which the model does not judge. Nor does it ask that the address
+hold a map (S:22833), only what `prefetch.tensormap` does (D-PF). PTX: S:22808, S:22833, S:22836, S:22925.
+Basis: the prefetch changes no value a thread reads; on the B300 it did not fault on never-mapped
 memory, in bounds or out, where a tile load of the same box did, and left no stale value after racing or earlier
-prefetches, the calibrations firing (T1641: HW0 cal., ptxas 13.3 and 12.9 and the driver JIT). -/
+prefetches, the calibrations firing (T1641: HW0 cal., ptxas 13.3 and 12.9 and the driver JIT); an edit of the map after
+one is untried. -/
 def prefetchTensor : Form := do
   let dim ← tensorDim
   needs ["L2", "global"]
@@ -359,15 +358,34 @@ def tcShapes : List (String × TcShape × Nat) :=
   [("32x32b", .s32x32b, 1), ("16x64b", .s16x64b, 1), ("16x128b", .s16x128b, 2), ("16x256b", .s16x256b, 4),
    ("16x32bx2", .s16x32bx2, 1)]
 
+/-- The reduction of `tcgen05.ld.red.redOp{.abs}{.NaN}.f32 r, redval, [taddr]` (S:41711–41724, S:41840–41848), "performed
+on the data that is loaded across columns in each lane", its result "written into the corresponding thread's 32-bit
+destination register operand": `redval` as the pick `min` and `max` make (`pickOf`) of the registers `ds` the thread's
+load gives. Those hold their values from the load's step on (`Instr.tcLd`), so `redval` does too, and a use of it needs
+no `tcgen05.wait::ld`, as PTX says of a register dependency (S:41398–41400); a write to it before the wait stands, the
+open corner `Instr.tcLd` states for the load's other registers. A reading: PTX states no rule here for the sign of a
+zero, a subnormal or a NaN without `.NaN`, nor whether a thread's result under `.16x32bx2` covers its own half or both
+of its lane's; the B300 gave this function of the thread's own registers in every row (T1881).
+Tests: `litmus/tcgen05/ld-red-16x32bx2-reduces-its-own-half`. -/
+def tcRed (ds : List Reg) : R (List (Instr Reg)) := do
+  let hi ← need "redOp" [("min", false), ("max", true)]
+  let (abs, nan) := (← flag "abs", ← flag "NaN")
+  pickOf hi nan false abs Float.f32 1 (← dstOf (.bits 32) (← next)) (ds.map .reg)
+
 /-- `tcgen05.ld.sync.aligned.shape.num{.pack::16b}.b32 r, [taddr]{, half}` and
 `tcgen05.st.sync.aligned.shape.num{.unpack::16b}.b32 [taddr]{, half}, r` (S:41686–41757, S:41191–41200). The vector has
-the size the shape and repeat give, at most 128 registers, and `.16x32bx2`'s half-split offset is an immediate. -/
+the size the shape and repeat give, at most 128 registers, and `.16x32bx2`'s half-split offset is an immediate.
+`tcgen05.ld.red.….f32` is the load followed by its reduction (`tcRed`), of at least `.x2` (S:41843–41844) and, by its
+syntax, of the shapes `.32x32b` and `.16x32bx2` without `.pack::16b` (S:41711–41724); of `.u32` and `.s32`, which no
+kernel studied uses, it is refused by name (`SURFACE.md`, Refusals by name). -/
 def tcLdSt (isLd : Bool) : Form := do
   needs ["sync", "aligned"]
-  let (sh, per) ← need "shape" tcShapes
-  let num ← need "repeat" ((List.range 8).map fun i => (s!"x{2 ^ i}", 2 ^ i))
-  let pk ← flag (if isLd then "pack::16b" else "unpack::16b")
-  needs ["b32"]
+  let red ← if isLd then flag "red" else pure false
+  let (sh, per) ← need "shape" (if red then tcShapes.filter (·.2.1 ∈ [.s32x32b, .s16x32bx2]) else tcShapes)
+  let num ← need "repeat" (((List.range 8).drop red.toNat).map fun i => (s!"x{2 ^ i}", 2 ^ i))
+  if red then refuseQ (["u32", "s32"].contains ·) "tcgen05.ld.red of an integer type (S:41718-41725)"
+  let pk ← if red then pure false else flag (if isLd then "pack::16b" else "unpack::16b")
+  needs [if red then "f32" else "b32"]
   let half : R Nat := do
     if sh != .s16x32bx2 then return 0
     let some v ← natLit? (← next) | throw "a half-split offset other than a non-negative immediate"
@@ -377,8 +395,9 @@ def tcLdSt (isLd : Bool) : Form := do
   if isLd then
     let xs ← vecOf n (← next)
     let ds ← xs.mapM (dstOf (.bits 32))
+    let after ← if red then tcRed ds else pure []
     let (t, k) ← tmem
-    pure (.ins [.tcLd sh pk ds t k (← half)])
+    pure (.ins (.tcLd sh pk ds t k (← half) :: after))
   else
     let (t, k) ← tmem
     let h ← half

@@ -9,5 +9,5 @@ b1d4c1609c8a14cba4d287d0ad4c5fcc5f3845083b3205d6b52b53f114054cec  fa4-error/run.
 c5e54da7f866e65d24cebdcb9488128ff16e397afaf82fd537cc7f302c07ecc5  fa4-error/check.cpp
 58628294e80e83cdaf5082ee5357b7cdf9a2d5fb5d39397fb7e2a825a303f7b2  fa4-error/go.sh
 831c93b53f1062e5956a27ec08002b67ce9b80fca54b7aa1dbb0e4fec906aba3  fa4-error/../common/driver.hpp
-e0a80603c895142b0e4de4de88e523ec75d196cf0ab100c5ab72d8ee64ab1bdd  kernels/fa4-1cta.ptx
+e0a80603c895142b0e4de4de88e523ec75d196cf0ab100c5ab72d8ee64ab1bdd  kernels/in-scope/fa4-1cta.ptx
 2c515694733188bda7ec2a879830f74ddcfe000ddb0a279211c21d0ba392b34a  fa4-1cta.cubin (ptxas 13.3.73)

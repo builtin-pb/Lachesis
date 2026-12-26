@@ -196,17 +196,16 @@ theorem holds_total (g : Fn) (ftz : Bool) (xs : List Nat) : ∃ r, Holds g ftz x
     | some r => exact ⟨r, f32_round_lt h, rfl⟩
   · rename_i hv
     cases h : g.bound (xs.map (f32.ex ftz)) with
-    | none => exact ⟨0, by decide, by simp⟩
+    | none => exact ⟨f32.flush ftz 0, flush_lt ftz (by decide), 0, rfl, by simp⟩
     | some e =>
       let y := g.real ((xs.map (f32.ex ftz)).map fun x => (x.toRat : ℝ))
       obtain ⟨c, hc⟩ := rounds_f32 y
       have ⟨a, _, _, _, ha, _⟩ := hc
       obtain ⟨ha0, hr0⟩ := bound_nonneg h
-      refine ⟨f32.flush ftz c, flush_lt ftz (f32_round_lt ha), ?_⟩
-      intro e' he'
+      refine ⟨f32.flush ftz c, flush_lt ftz (f32_round_lt ha), c, rfl, fun e' he' => ?_⟩
       have he : e = e' := Option.some.inj he'
       subst e'
-      refine ⟨c, rfl, roundRat_notNaN a ha, y, c, ?_, hc, ?_⟩
+      refine ⟨roundRat_notNaN a ha, y, c, ?_, hc, ?_⟩
       · change |y - y| ≤ e.abs + e.rel * |y|
         simpa only [sub_self, abs_zero] using add_nonneg ha0 (mul_nonneg hr0 (abs_nonneg y))
       · simp

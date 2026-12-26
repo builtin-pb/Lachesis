@@ -138,12 +138,16 @@ def mma : String := "mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%r8, %r9
 #guard (msg (v "ld.global.u32 %rd1, [%rd2];" "st.global.v8.b16 [%rd2], {%h1, %h1, %h1, %h1, %h1, %h1, %h1, %h1};")).startsWith
   "refused: .v8 of a type other than a 32-bit one"
 -- A membermask literal is converted to 32 bits (S:2409-2412), as ptxas 13.3 converts it: `0x1FFFFFFFF` is the full
--- warp's, read as `-1` is; `0x1FFFFFFFE` is a partial one (D-WARP).
+-- warp's, read as `-1` is; `0x1FFFFFFFE` is read as `0xFFFFFFFE`. `bar.warp.sync` reads the full one only (D-WARP).
 #guard (match decodeKernelText (v "mov.u32 %r14, 0;" "shfl.sync.idx.b32 %r14, %r1, 0, 31, 0x1FFFFFFFF;"),
     decodeKernelText (v "mov.u32 %r14, 0;" "shfl.sync.idx.b32 %r14, %r1, 0, 31, -1;") with
   | .ok a, .ok b => reprStr a.body == reprStr b.body | _, _ => false)
-#guard (msg (v "mov.u32 %r14, 0;" "shfl.sync.idx.b32 %r14, %r1, 0, 31, 0x1FFFFFFFE;")).startsWith
-  "refused: a partial membermask"
+#guard (match decodeKernelText (v "mov.u32 %r14, 0;" "shfl.sync.idx.b32 %r14, %r1, 0, 31, 0x1FFFFFFFE;"),
+    decodeKernelText (v "mov.u32 %r14, 0;" "shfl.sync.idx.b32 %r14, %r1, 0, 31, 0xFFFFFFFE;"),
+    decodeKernelText (v "mov.u32 %r14, 0;" "shfl.sync.idx.b32 %r14, %r1, 0, 31, -1;") with
+  | .ok a, .ok b, .ok c => reprStr a.body == reprStr b.body && reprStr a.body != reprStr c.body | _, _, _ => false)
+#guard msg (v "mov.u32 %r14, 0;" "bar.warp.sync 0x1FFFFFFFF;") == "" &&
+  (msg (v "mov.u32 %r14, 0;" "bar.warp.sync 0x1FFFFFFFE;")).startsWith "refused: bar.warp.sync on a partial membermask"
 -- A range of labels in `.branchtargets` (S:48786-48787) names `L0` and `L1`: the same code as the list; a range
 -- whose prefix ends in a digit is not read, as a register range's.
 #guard (match decodeKernelText k, decodeKernelText (v "TB: .branchtargets L0, L1;" "TB: .branchtargets L<2>;") with
@@ -165,5 +169,14 @@ theorem guarded_no_line :
     msg (v "  griddepcontrol.wait;" "  @%p1 griddepcontrol.wait;") =
       "refused: a predicated statement that lowers to no instruction (its guard reads its predicate, S:7742-7745): `griddepcontrol.wait`" := by
   native_decide
+
+-- The address of a `.global` variable, 64 bits wide, read at 32 (S:17075); at 64, or a `.shared` one's at 32, read.
+def withGlobal (l : String) : String :=
+  (k.replace ".visible .entry" ".global .u32 g;\n.visible .entry").replace "  griddepcontrol.wait;" ("  " ++ l ++ ";")
+#guard [withGlobal "mov.u32 %r9, g", withGlobal "mov.u32 %r9, g+4"].all refused
+#guard [withGlobal "mov.u64 %rd3, g", withGlobal "mov.u32 %r9, s"].all (msg · == "")
+-- An entry's parameter outside `.param` (S:3112–3114), and a vector past 128 bits (S:4117–4118); one of 128, read.
+#guard refused (k.replace "(.param .u64 kp)" "(.param .u64 kp, .global .u32 q)")
+#guard refused (withGlobal ".shared .v4 .f64 v") && msg (withGlobal ".shared .v2 .f64 v") == ""
 
 end Lachesis.Tests.FrontRefusals

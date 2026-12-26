@@ -2,7 +2,7 @@ name A failed load into a register never written before, compared with itself be
 records none. PTX S:5611-5614, S:7506-7533, S:46393-46405. D-UB. No hardware run.
 status PTX
 note If the low bit of x is 1, T0's load of s + 1 fails. Every number equals itself, so the trap is executed and T0 stores nothing. T1 copies y to x. ptxas 12.9 and 13.3 (sm_100a) make the trap unconditional and delete the store.
-note Past the failed load %r4 holds some number (Prog.Past, D-UB), though nothing wrote it before. A model that lets it stay unset fails at the comparison and at the trap's guard, and finds the store and the failure it supplies. Decided in Lean: Tests/FailedLoad.lean.
+note Past the failed load %r4 holds some number (Fails, D-UB), though nothing wrote it before. A model that lets it stay unset fails at the comparison and at the trap's guard, and finds the store and the failure it supplies. Decided in Lean: Tests/FailedLoad.lean.
 expect unseen
 program clean
 grid 2

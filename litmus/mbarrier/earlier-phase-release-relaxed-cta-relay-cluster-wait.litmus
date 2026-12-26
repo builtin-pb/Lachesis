@@ -3,7 +3,7 @@ records PTX S:7099-7108, S:7116-7119, S:7247-7257, S:29956-29961, S:29971-29974;
 status PTX, open both ways; HW0 cal., CO (T1485, T1460, B300)
 note The peer stores x and completes phase 0 by a .release.cluster arrive. The waiter sees phase 0 by a .relaxed.cta wait, completes phase 1 by its own .relaxed.cta arrive, acquires phase 1 at .cluster and loads x.
 note Two of PTX's rules do not order the store before the load: an acquiring wait shows what was requested before a release arrive "during the completed phase" (S:29956-29961), and the peer's was in the phase before; a chain of atomic operations needs every hop morally strong (S:7099-7108, S:7247-7257), and the waiter's .cta steps leave the peer out. Read so, the program races (S:7116-7119). A third names no phase: accesses after the wait "are not performed and not visible to memory accesses performed prior to mbarrier.arrive having release semantics" by the other participants (S:29971-29974), which a stale load would contradict. The model orders them (D-OBJ, Exec.Obs) and finds no fault.
-note No machine decides. T1485 ran this shape and T1460 one with a third thread as the relay, 0 stale of 19,398,656 a row and of 74M, a calibration firing, but ptxas fences the store before the .release.cluster arrive, so the zeros are the compiler's. Expected bad until December 11 (the maintainers, that day: unseen).
+note No machine decides. T1485 ran this shape and T1460 one with a third thread as the relay, 0 stale of 19,398,656 a row and of 74M, a calibration firing, but ptxas fences the store before the .release.cluster arrive, so the zeros are the compiler's. Expected bad until December 11.
 expect unseen
 grid 2
 cluster 2

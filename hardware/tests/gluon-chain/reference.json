@@ -1,6 +1,6 @@
 {
   "sources": {
-    "kernels/gluon-blocked-matmul.ptx": "ec497e8038a7ee889c8eaf2f8d139e7b9cde88a736b895733f37a7ba6764893e",
+    "kernels/in-scope/gluon-blocked-matmul.ptx": "ec497e8038a7ee889c8eaf2f8d139e7b9cde88a736b895733f37a7ba6764893e",
     "Lachesis/lake-manifest.json": "be1967be58c1238b735b830f7d64b37021e6e7ff0e2b12eca1c5020a9faa0cda",
     "Lachesis/lean-toolchain": "ca5f1f601d34c49079e38d7e7041eb0f2a9c227fbc1df0f404820069a052330c",
     "Lachesis/Model/Numerics.lean": "590f4009145d81ef0a4a38e5816066db8ddfbb9ddeb488f972a748c3c76d08e3",

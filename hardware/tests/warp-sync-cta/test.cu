@@ -1,4 +1,4 @@
-// TRIHWGAP1 (T1543): does `bar.warp.sync` carry another lane's earlier store into one lane's later `.cta` release, read
+// ours (T1543): does `bar.warp.sync` carry another lane's earlier store into one lane's later `.cta` release, read
 // by another warp of the same CTA (D-BW at CTA scope)? T979 and T981 read 0 stale, but their relaxed arrive compiled
 // alike and read 0 too; T1097's two-site shape separated a relaxed flag at GPU scope only. Here T1097's shape at CTA
 // scope, with the consumer warp in another SM sub-partition (warp CW = 1) or the same one (CW = 4):

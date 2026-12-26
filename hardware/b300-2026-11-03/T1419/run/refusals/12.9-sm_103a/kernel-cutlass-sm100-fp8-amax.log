@@ -1,2 +1,2 @@
-ptxas <PRIVATE_CHECKOUT>/kernels/cutlass-sm100-fp8-amax.ptx, line 1; fatal   : Unsupported .version 9.0; current version is '8.8'
+ptxas <PRIVATE_CHECKOUT>/kernels/in-scope/cutlass-sm100-fp8-amax.ptx, line 1; fatal   : Unsupported .version 9.0; current version is '8.8'
 ptxas fatal   : Ptx assembly aborted due to errors

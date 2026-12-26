@@ -1,7 +1,7 @@
 name Bulk store source read after cp.async.bulk.wait_group.read 0 without fence.proxy.async races with generic shared overwrite
 records PTX S:20841-20843, S:23083-23100, S:7116-7119; open-fault list item 18 (origin/, notes/open-faults.md; litmus/open-faults/bulk-store-wait-group-read-unfenced-overwrite-races.litmus)
 status PTX
-note .read waits only for the source reads (S:23095-23100), while the implicit generic-async proxy fence follows the copy's completion (S:20841-20843), so the copy's read of s and the later st.shared have no proxy fence between them and race. Expected bad on approved to the .read completion making nothing visible, and December 21, "makes sense" to adding the fence and dropping D-RDF, by which the model crossed there; it was unseen while D-RDF stood. The open-fault list (item 18) expects bad.
+note .read waits only for the source reads (S:23095-23100), while the implicit generic-async proxy fence follows the copy's completion (S:20841-20843), so the copy's read of s and the later st.shared have no proxy fence between them and race. It was unseen while D-RDF stood. The open-fault list (item 18) expects bad.
 note Records: T358 (this program with st.shared::cluster through mapa in a two-CTA cluster, HW0 cal., delay?: litmus/async/bulk-store-wait-read-0-later-store-not-read) and T1489 (a sibling warp's overwrite after the issuer's .read wait and a named barrier, HW0 cal., beyond delay, B300 only: litmus/async/bulk-store-wait-read-1-named-barrier-sibling-overwrite-not-in-copy) never saw the overwrite in the copy; this spelling not run.
 expect bad [race]
 block 1

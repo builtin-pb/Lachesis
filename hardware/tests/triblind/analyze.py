@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIBLIND1's counting rules (frozen with the verdicts, before any GPU run) and its tallies.
+"""ours's counting rules (frozen with the verdicts, before any GPU run) and its tallies.
 
 usage: analyze.py INDEX.json VERDICTS.tsv GUARD.tsv RESULTS.tsv [RESULTS.tsv ...]
 

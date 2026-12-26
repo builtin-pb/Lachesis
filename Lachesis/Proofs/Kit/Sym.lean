@@ -1,5 +1,6 @@
 import Proofs.Kit.Sync
 import Proofs.Kit.Annot
+import Proofs.Kit.Lines
 
 /-!
 # Kernel proofs: a thread's annotation by a checked symbolic run of its code
@@ -40,7 +41,7 @@ cut's; and each of the cut's facts, under the substitution, must be one of the p
 
 **Soundness** (`check_sound`), once for every code: under a passing check, every state a run from the start reaches,
 whose loads all read `μ`'s values (`Agree`), is described by a bank and facts the check explored there under one total
-valuation, the cut's own at a cut (`Good`, `cut_holds`), or faulted. Loads enter as terms of the memory, so the
+valuation, the cut's own at a cut (`Good`, `cut_holds`). Loads enter as terms of the memory, so the
 invariant is conditional on what is read: the kernel discharges `Agree` with the execution (a read of bytes nothing
 writes returns their launch values, `Param.lean`'s `load_of_inits`), the step `Inv` cannot take, since a load's value
 is the step's choice.
@@ -279,14 +280,15 @@ def Bank.learnt (B : Bank R) : Guard R → Bool → List (Fact R)
 /-- The destinations of `i` (`Instr.dsts`), whose steps go to the next line; none where the checker does not read `i` so (a control
 instruction, read apart by `take`, or one not read). -/
 def writes : Instr R → Option (List R)
-  | .bra _ | .brx .. | .exit | .trap | .redAsync .. | .stAsync .. | .tmapReplace .. | .cpFenceProxy .. | .tmapAcquire _ => none
+  | .bra _ | .brx .. | .exit | .trap | .redAsync .. | .stAsync .. | .tmapReplace .. | .cpFenceProxy .. | .tmapAcquire _ | .multimem .. => none
   | i => some i.dsts
 
 /-- `writes` names a line's destinations. -/
 theorem writes_dsts {i : Instr R} {ds : List R} (h : writes i = some ds) : i.dsts = ds := by
   unfold writes at h; split at h <;> cases h; rfl
 
-/-- The successors of instruction `i` at line `pc` taken, in a code of `n` lines: each the next line and its bank. -/
+/-- The successors of instruction `i` at line `pc` taken, in a code of `n` lines: each the next line and its bank, or,
+past a barrier that fails (`TState.past`), the code's end. -/
 def take (n pc : Nat) (B : Bank R) : Instr R → Option (List (Nat × Bank R))
   | .bra t => some [(t, B)]
   | .exit => some [(n, B)]
@@ -294,7 +296,7 @@ def take (n pc : Nat) (B : Bank R) : Instr R → Option (List (Nat × Bank R))
   | .alu o d xs => some [(pc + 1, B.learn d ((xs.mapM B.val).bind fun ts => capped (mkOp o ts)))]
   | .ld _ w k ds a => some [(pc + 1, B.load w k ds (B.val a))]
   | .ldNc k ds a => some [(pc + 1, B.load (.sp .global) k ds (B.val a))]
-  | i => (writes i).map fun ds => [(pc + 1, B.forget ds)]
+  | i => (writes i).map fun ds => (pc + 1, B.forget ds) :: if i.holds then [(n, B.forget ds)] else []
 
 /-- A path's successor: its line, bank and facts. -/
 abbrev Succ (R : Type) := Nat × Bank R × List (Fact R)
@@ -374,19 +376,19 @@ section Frame
 
 variable {env : Env R L} {s s' : TState R} {r : StepOut L}
 
-/-- The frame of a step to the next line: the registers `ds` may change, the rest stay; or a failed meeting. -/
+/-- The frame of a step to the next line: the registers `ds` may change, the rest stay. -/
 def Frame (s s' : TState R) (ds : List R) : Prop :=
-  s'.fault = true ∨ (s'.pc = s.pc + 1 ∧ ∀ x, x ∉ ds → s'.regs x = s.regs x)
+  s'.pc = s.pc + 1 ∧ ∀ x, x ∉ ds → s'.regs x = s.regs x
 
-theorem Frame.adv (s : TState R) (ds : List R) : Frame s s.adv ds := .inr ⟨rfl, fun _ _ => rfl⟩
+theorem Frame.adv (s : TState R) (ds : List R) : Frame s s.adv ds := ⟨rfl, fun _ _ => rfl⟩
 
 theorem Frame.set (s : TState R) {d : R} {ds : List R} (hd : d ∈ ds) (n : Nat) : Frame s (s.set d n).adv ds :=
-  .inr ⟨rfl, fun x hx => by simp [TState.adv, TState.set, show x ≠ d from fun h => hx (h ▸ hd)]⟩
+  ⟨rfl, fun x hx => by simp [TState.adv, TState.set, show x ≠ d from fun h => hx (h ▸ hd)]⟩
 
 /-- A step to the next line from `s0`, at `s`'s line and changing only `ds`. -/
 theorem Frame.of {s0 : TState R} {ds : List R} (hp : s0.pc = s.pc) (hr : ∀ x, x ∉ ds → s0.regs x = s.regs x) :
     Frame s s0.adv ds :=
-  .inr ⟨by simp [TState.adv, hp], fun x hx => by simpa [TState.adv] using hr x hx⟩
+  ⟨by simp [TState.adv, hp], fun x hx => by simpa [TState.adv] using hr x hx⟩
 
 /-- **Registers set in turn**, each among `ds`, change only those. -/
 theorem set_frame {α : Type} (k : α → R) (v : α → Nat) {ds : List R} :
@@ -416,101 +418,112 @@ theorem Frame.loop {d : R} {body : LoopBody R} {s1 : TState R} {x : Nat} (h : it
     Frame s s1.adv (d :: body.map fun l => l.2.1) := by
   unfold iter at h
   obtain ⟨hp, hr⟩ := runBody_frame h
-  refine .inr ⟨by simp [TState.adv, hp, TState.set], fun x hx => ?_⟩
+  refine ⟨by simp [TState.adv, hp, TState.set], fun x hx => ?_⟩
   simp only [List.mem_cons, not_or] at hx
   simp only [TState.adv]
   rw [hr x hx.2]
   simp [TState.set, hx.1]
 
-/-- A rendezvous step leaves its state one meeting on, or a failed meeting's. -/
-theorem meetStep_frame {i : Instr R} {x : Nat} {ord ok : Bool} {mt : Meet} {rest : List (List (Ev L))}
-    {o : Option (TState R)} (h : meetStep env s i x ord mt rest o ok = some (r, s')) :
-    s'.fault = true ∨ ∃ s0, o = some s0 ∧ s' = { s0 with meets := s0.meets + 1 }.adv := by
-  cases o with
-  | none =>
-    simp only [meetStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
-    obtain ⟨_, -, _, -, -, -, h⟩ := h
-    split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> obtain ⟨-, rfl⟩ := h <;> simp
-  | some s0 =>
-    rcases meetStep_cases h with ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩
-    · exact .inr ⟨s0, rfl, rfl⟩
-    · exact .inl rfl
+/-- A rendezvous step leaves its state one meeting on, or, where it fails, the state it began in, past the line. -/
+theorem meetStep_frame {i : Instr R} {x : Nat} {ord ok : Bool} {told : Told} {pick : Pick} {rest : List (List (Ev L))}
+    {o : Option (TState R)} (h : meetStep env s i x ord told pick rest o ok = some (r, s')) :
+    (∃ s0, o = some s0 ∧ s' = { s0 with meets := s.meets + 1 }.adv) ∨ s' = { s.past env i pick with meets := s.meets + 1 } := by
+  obtain ⟨-, -, rfl⟩ := meetStep_read h
+  split
+  · cases o <;> [exact .inr rfl; exact .inl ⟨_, rfl, rfl⟩]
+  · exact .inr rfl
+
+/-- Past a line that fails and holds nothing back, one meeting on. -/
+theorem Frame.past {i : Instr R} {pick : Pick} {n : Nat} {ds : List R} (next : i.holds = false) (sub : ∀ x ∈ i.dsts, x ∈ ds) :
+    Frame s { s.past env i pick with meets := n } ds :=
+  ⟨by simp [TState.past, next], fun x hx => if_neg fun h => hx (sub x h)⟩
 
 /-- A rendezvous whose state after the meeting is `s0`'s, `s0` at the line and changing only `ds`. -/
-theorem Frame.meet {s0 : TState R} {ds : List R}
-    (h : s'.fault = true ∨ ∃ s1, some s0 = some s1 ∧ s' = { s1 with meets := s1.meets + 1 }.adv)
-    (hp : s0.pc = s.pc) (hr : ∀ x, x ∉ ds → s0.regs x = s.regs x) : Frame s s' ds := by
-  rcases h with hf | ⟨s1, hs, rfl⟩
-  · exact .inl hf
-  · cases hs; exact .inr ⟨by simp [TState.adv, hp], fun x hx => by simpa [TState.adv] using hr x hx⟩
+theorem Frame.meet {i : Instr R} {pick : Pick} {s0 : TState R} {ds : List R}
+    (h : (∃ s1, some s0 = some s1 ∧ s' = { s1 with meets := s.meets + 1 }.adv) ∨ s' = { s.past env i pick with meets := s.meets + 1 })
+    (hp : s0.pc = s.pc) (hr : ∀ x, x ∉ ds → s0.regs x = s.regs x) (next : i.holds = false := by rfl)
+    (sub : ∀ x ∈ i.dsts, x ∈ ds := by exact fun _ h => h) : Frame s s' ds := by
+  obtain ⟨s1, hs, rfl⟩ | rfl := h
+  · cases hs; exact ⟨by simp [TState.adv, hp], fun x hx => by simpa [TState.adv] using hr x hx⟩
+  · exact Frame.past next sub
 
-/-- An allocator instruction's step (`tcStep`) changes no register, or fails a meeting. -/
-theorem tcStep_frame {i : Instr R} {x : Nat} {mt : Meet} {rest : Unit → Option (List (List (Ev L)))}
-    {after : List (List (Ev L))} (h : tcStep env s i x mt rest after = some (r, s')) : Frame s s' [] := by
-  obtain ⟨-, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩⟩ := tcStep_cases h
-  · exact Frame.of rfl fun _ _ => rfl
-  · exact .inl rfl
+/-- An allocator instruction's step (`tcStep`) changes no register. -/
+theorem tcStep_frame {i : Instr R} {x : Nat} {told : Told} {pick : Pick} {rest : Unit → Option (List (List (Ev L)))}
+    {after : List (List (Ev L))} (h : tcStep env s i x told pick rest after = some (r, s'))
+    (next : i.holds = false := by rfl) (no : i.dsts = [] := by rfl) : Frame s s' [] := by
+  obtain ⟨-, -, ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩⟩ := tcStep_cases h next no <;> exact ⟨rfl, fun _ _ => rfl⟩
 
 /-- A `tcgen05.ld`'s or `tcgen05.st`'s step (`tcIssue`) leaves the state it names one meeting on, or fails a meeting. -/
-theorem tcIssue_frame {i : Instr R} {x : Nat} {mt : Meet} {c : AsyncOp} {u : List (Access L Nat .unit)}
-    {s0 : TState R} {ds : List R} (h : tcIssue env s i x mt c u s0 = some (r, s')) (hp : s0.pc = s.pc)
-    (hr : ∀ x, x ∉ ds → s0.regs x = s.regs x) : Frame s s' ds := by
+theorem tcIssue_frame {i : Instr R} {x : Nat} {told : Told} {pick : Pick} {c : AsyncOp} {u : List (Access L Nat .unit)}
+    {s0 : TState R} {ds : List R} (h : tcIssue env s i x told pick c u s0 = some (r, s')) (hp : s0.pc = s.pc)
+    (hr : ∀ x, x ∉ ds → s0.regs x = s.regs x) (next : i.holds = false := by rfl)
+    (sub : ∀ x ∈ i.dsts, x ∈ ds := by exact fun _ h => h) : Frame s s' ds := by
   rcases tcIssue_cases h with ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩
   · exact Frame.of hp hr
-  · exact .inl rfl
+  · exact Frame.past next sub
 
-/-- **A step of an instruction `writes` reads** goes to the next line, changing only the registers it gives, or fails a
-meeting. -/
-theorem clcQuery_frame {d : R} {h : Src R} {ok : Nat} {fld : Option (Nat × Nat)} {c : Choice (.clcQuery d h ok fld)}
-    (hs : Instr.step env s (.clcQuery d h ok fld) c = some (r, s')) : Frame s s' [d] := by
+/-- **A step of an instruction `writes` reads** goes to the next line, changing only the registers it gives. -/
+theorem clcQuery_frame {d : R} {h : Src R} {ok : Nat} {fld : Option (Nat × Nat)} {told : Told} {pick : Pick}
+    (hs : Instr.step env s told pick (.clcQuery d h ok fld) = some (r, s')) : Frame s s' [d] := by
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at hs
   obtain ⟨_, -, hs⟩ := hs
   rcases fld with _ | ⟨_, _⟩ <;> simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at hs <;>
     (try casesm* _ ∧ _, ∃ _, _) <;> subst_vars <;> exact Frame.set s (List.mem_singleton_self _) _
 
-theorem cpAsync_frame {dst src n : Src R} {k : Nat} {c : Choice (.cpAsync dst src k n)}
-    (hs : Instr.step env s (.cpAsync dst src k n) c = some (r, s')) : Frame s s' [] := by
+theorem cpAsync_frame {dst src n : Src R} {k : Nat} {told : Told} {pick : Pick}
+    (hs : Instr.step env s told pick (.cpAsync dst src k n) = some (r, s')) : Frame s s' [] := by
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at hs
   obtain ⟨_, -, _, -, _, -, _, -, hs⟩ := hs
   split at hs <;> simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at hs <;>
     (try casesm* _ ∧ _, ∃ _, _) <;> subst_vars <;> exact Frame.adv s _
 
-theorem ldmatrix_frame {tr : Bool} {ds : List R} {a : Src R} {c : Choice (.ldmatrix tr ds a)}
-    (hs : Instr.step env s (.ldmatrix tr ds a) c = some (r, s')) : Frame s s' ds := by
+theorem ldmatrix_frame {tr : Bool} {ds : List R} {a : Src R} {told : Told} {pick : Pick}
+    (hs : Instr.step env s told pick (.ldmatrix tr ds a) = some (r, s')) : Frame s s' ds := by
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at hs
-  obtain ⟨_, -, hs⟩ := hs
-  split at hs <;> obtain ⟨_, -, hs⟩ := hs
-  · exact Frame.meet (meetStep_frame hs) (set_frame Prod.fst _ _ (fun _ h => (List.of_mem_zip h).1) s).1
-      (set_frame Prod.fst _ _ (fun _ h => (List.of_mem_zip h).1) s).2
-  · rcases meetStep_frame hs with hf | ⟨_, h0, -⟩
-    · exact .inl hf
-    · cases h0
+  obtain ⟨_, -, _, -, hs⟩ := hs
+  obtain ⟨s0, hs0, rfl⟩ | rfl := meetStep_frame hs
+  · split at hs0 <;> cases hs0
+    exact Frame.of (set_frame Prod.fst _ _ (fun _ => List.fst_mem_of_mem_zipIdx) s).1
+      (set_frame Prod.fst _ _ (fun _ => List.fst_mem_of_mem_zipIdx) s).2
+  · exact Frame.past rfl fun _ h => h
 
-theorem step_frame {i : Instr R} {c : Choice i} {ds : List R} (hw : writes i = some ds)
-    (h : Instr.step env s i c = some (r, s')) : Frame s s' ds := by
+/-- A step changes only the registers its line writes, and goes to the next line, or, past a barrier that fails and holds what
+follows (`Instr.holds`), to the code's end. -/
+theorem step_frame {i : Instr R} {told : Told} {pick : Pick} {ds : List R} (hw : writes i = some ds)
+    (h : Instr.step env s told pick i = some (r, s')) :
+    Frame s s' ds ∨ i.holds = true ∧ s'.pc = env.code.length ∧ ∀ x, x ∉ ds → s'.regs x = s.regs x := by
   cases i
-  case clcQuery => simp only [writes, Instr.dsts, Option.some.injEq] at hw; subst hw; exact clcQuery_frame h
-  case cpAsync => simp only [writes, Instr.dsts, Option.some.injEq] at hw; subst hw; exact cpAsync_frame h
-  case ldmatrix => simp only [writes, Instr.dsts, Option.some.injEq] at hw; subst hw; exact ldmatrix_frame h
   case bar f =>
     cases f <;> simp only [writes, Instr.dsts, Option.some.injEq] at hw <;> subst hw <;>
       simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.bind_some] at h <;>
       (try casesm* _ ∧ _, ∃ _, _)
-    · exact Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl
-    · exact Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl
-    · exact Frame.meet (meetStep_frame (by assumption)) (by rfl) fun x hx => by
-        simp only [List.mem_singleton] at hx; simp [TState.set, hx]
+    · exact .inl (Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl)
+    · obtain ⟨_, hs, rfl⟩ | rfl := meetStep_frame ‹_›
+      · cases hs; exact .inl ⟨rfl, fun _ _ => rfl⟩
+      · exact .inr ⟨rfl, rfl, fun x hx => by simp_all [TState.past, Instr.dsts]⟩
+    · obtain ⟨_, hs, rfl⟩ | rfl := meetStep_frame (by assumption)
+      · cases hs
+        exact .inl ⟨rfl, fun x hx => by simp only [List.mem_singleton] at hx; simp [TState.adv, TState.set, hx]⟩
+      · exact .inr ⟨rfl, rfl, fun x hx => by simp_all [TState.past, Instr.dsts]⟩
+  all_goals left
+  case clcQuery => simp only [writes, Instr.dsts, Option.some.injEq] at hw; subst hw; exact clcQuery_frame h
+  case cpAsync => simp only [writes, Instr.dsts, Option.some.injEq] at hw; subst hw; exact cpAsync_frame h
+  case cpBulk =>
+    simp only [writes, Instr.dsts, Option.some.injEq] at hw; subst hw; exact (cpBulk_own h).2 ▸ Frame.adv s _
+  case ldmatrix => simp only [writes, Instr.dsts, Option.some.injEq] at hw; subst hw; exact ldmatrix_frame h
   all_goals simp only [writes, Instr.dsts, reduceCtorEq, Option.some.injEq] at hw <;> subst hw <;>
     simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
       Option.some.injEq, Prod.mk.injEq] at h <;> (try casesm* _ ∧ _, ∃ _, _) <;> subst_vars
-  case ld | ldNc =>
-    exact Frame.of (set_frame _ _ _ (fun _ hp => (List.of_mem_zip hp).1) s).1
-      (set_frame _ _ _ (fun _ hp => (List.of_mem_zip hp).1) s).2
+  case ld | ldNc | unpack =>
+    exact Frame.of (set_frame _ _ _ (fun _ => List.fst_mem_of_mem_zipIdx) s).1
+      (set_frame _ _ _ (fun _ => List.fst_mem_of_mem_zipIdx) s).2
   case alu | arrive | approx | atom | test | activemask | mapa => exact Frame.set s (List.mem_singleton_self _) _
-  case createPolicy => exact .inr ⟨rfl, fun x hx => by simp_all [TState.adv, TState.set]⟩
-  case st | fence | groupCommit | asyncWait | mbInit | cpReduce | cpBulk | red | mbInval | mbTx | cpArrive | tryCancel
+  case createPolicy => exact ⟨rfl, fun x hx => by simp_all [TState.adv, TState.set]⟩
+  case st | fence | groupCommit | launchDependents | asyncWait | mbInit | cpReduce | red | mbInval | mbTx | cpArrive | tryCancel
     | prefetchMap | mma | tcCp | commit | policy => exact Frame.adv s _
-  case waitLoop | spin | casSpin => exact Frame.loop ‹_›
+  case waitLoop => exact Frame.loop ‹_›
+  case spin | casSpin =>
+    cases k : iter env s _ _ _ <;> [exact Frame.adv s _; exact Frame.loop k]
   case barWarp | tcWait | setmaxnreg => exact Frame.meet (meetStep_frame ‹_›) rfl fun _ _ => rfl
   case alloc | dealloc | relinquish => exact tcStep_frame ‹_›
   case tcSt => exact tcIssue_frame ‹_› rfl fun _ _ => rfl
@@ -519,8 +532,8 @@ theorem step_frame {i : Instr R} {c : Choice i} {ds : List R} (hw : writes i = s
       (set_frame _ _ _ (fun _ hp => (List.of_mem_zip hp).1) s).2
   case mmaSync =>
     rename_i hm
-    rcases meetStep_frame hm with hf | ⟨s0, hs0, rfl⟩
-    · exact .inl hf
+    obtain ⟨s0, hs0, rfl⟩ | rfl := meetStep_frame hm
+    swap; · exact Frame.past rfl fun _ h => h
     · obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.1 hs0
       exact Frame.of (set_frame _ _ _ (fun _ hp => (List.of_mem_zip hp).1) s).1
         (set_frame _ _ _ (fun _ hp => (List.of_mem_zip hp).1) s).2
@@ -529,20 +542,17 @@ theorem step_frame {i : Instr R} {c : Choice i} {ds : List R} (hw : writes i = s
     exact Frame.meet (meetStep_frame ‹_›) (by simp [TState.set]) fun x hx => by simp_all [TState.set]
   case shfl =>
     rename_i hm
-    rcases meetStep_frame hm with hf | ⟨s0, hs0, rfl⟩
-    · exact .inl hf
+    obtain ⟨s0, hs0, rfl⟩ | rfl := meetStep_frame hm
+    swap; · exact Frame.past rfl fun _ h => h
     · obtain ⟨o, -, rfl⟩ := Option.map_eq_some_iff.1 hs0
       exact Frame.of rfl fun x hx => by simp_all [TState.set]
-  case unpack =>
-    exact Frame.of (set_frame _ _ _ (fun _ => List.fst_mem_of_mem_zipIdx) s).1
-      (set_frame _ _ _ (fun _ => List.fst_mem_of_mem_zipIdx) s).2
   case stmatrix =>
     rename_i hm
-    rcases meetStep_frame hm with hf | ⟨s0, hs0, rfl⟩
-    · exact .inl hf
+    obtain ⟨s0, hs0, rfl⟩ | rfl := meetStep_frame hm
+    swap; · exact Frame.past rfl fun _ h => h
     · split at hs0 <;> simp at hs0
       subst hs0
-      exact .inr ⟨rfl, fun _ _ => rfl⟩
+      exact ⟨rfl, fun _ _ => rfl⟩
 
 theorem mapM_some_mem {α β : Type} {f : α → Option β} {l : List α} {bs : List β} (h : l.mapM f = some bs) :
     ∀ a ∈ l, ∃ b ∈ bs, f a = some b := fun a ha => by
@@ -568,10 +578,10 @@ def Agrees (μ : Mem L) (x : Ev L) : Prop :=
 /-- **Records whose loads read `μ`.** -/
 def Agree (μ : Mem L) (rs : List (StepOut L)) : Prop := ∀ r ∈ rs, ∀ st ∈ r.own, ∀ x ∈ st, Agrees μ x
 
-/-- **What the check makes of a state**: it faulted (no step follows), or some bank describes it under some valuation,
+/-- **What the check makes of a state**: some bank describes it under some valuation,
 the cut's at a cut line, from which every path ends within some fuel. -/
 def Good (env : Env R L) (μ : Mem L) (ini : R → Bool) (A : Ann R) (s : TState R) : Prop :=
-  s.fault = true ∨ ∃ σ B Φ f, B.Holds env μ σ s ∧ (∀ g ∈ Φ, g.Holds env μ σ) ∧
+  ∃ σ B Φ f, B.Holds env μ σ s ∧ (∀ g ∈ Φ, g.Holds env μ σ) ∧
     (∀ C, A.cut s.pc = some C → B = bankOf C.regs ∧ Φ = C.facts) ∧ (longest env.code ini A f s.pc B Φ).isSome
 
 /-! ### Terms -/
@@ -822,15 +832,11 @@ theorem add_covers {rs : List R} {p : Succ R} : ∀ {ns : List (Succ R)},
         exact ⟨u, List.mem_cons_of_mem _ hu, h3⟩
 
 /-- **A load's step** from a state the bank describes, its reads agreeing with `μ`, leaves its destinations' terms. -/
-theorem load_sound {w : Win} {k : Nat} {ds : List R} {a : Src R} {cs : List (Val × Nat)} {ev : List L → Val → Ev L}
+theorem load_sound {w : Win} {k : Nat} {ds : List R} {a : Src R} {told : Told} {pick : Pick} {ev : List L → Val → Ev L}
     (hev : ∀ l v n, Agrees μ (ev l v) → μ l = some n → ∃ y, v = .num y ∧ n = y % 2 ^ (8 * l.length))
-    (h : loadStep env s w k ds a cs ev = some (r, s')) (ha : ∀ st ∈ r.own, ∀ x ∈ st, Agrees μ x)
+    (h : loadStep env s told pick w k ds a ev = some (r, s')) (ha : ∀ st ∈ r.own, ∀ x ∈ st, Agrees μ x)
     (hB : B.Holds env μ σ s) : s'.pc = s.pc + 1 ∧ (B.load w k ds (B.val a)).Holds env μ σ s' := by
-  simp only [loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
-    Prod.mk.injEq] at h
-  obtain ⟨n, hn, ls, hls, _, hg, rfl, rfl⟩ := h
-  simp only [Option.guard_eq_some'] at hg
-  obtain ⟨hlen, hld⟩ := hg
+  obtain ⟨ls, cs, hls, hlen, hld, rfl, rfl⟩ := loadStep_cases h
   obtain ⟨hp, hr⟩ := set_frame Prod.fst (·.2.2) (ds.zip cs) (fun _ hp => (List.of_mem_zip hp).1) s
   refine ⟨by simp [TState.adv, hp], ?_⟩
   cases hva : B.val a with
@@ -840,8 +846,7 @@ theorem load_sound {w : Win} {k : Nat} {ds : List R} {a : Src R} {cs : List (Val
     obtain ⟨v, nv⟩ := c
     simp only [Term.eval, Option.bind_eq_some_iff, Nat.zero_add] at hm
     obtain ⟨n', hn', l, hl, hμ⟩ := hm
-    rw [hB.val hva hn', Option.some.injEq] at hn
-    subst hn
+    rw [TState.num_of_val (hB.val hva hn')] at hls
     simp only [Env.elems, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.guard_eq_some'] at hls
     obtain ⟨-, -, hls⟩ := hls
     obtain ⟨-, hlsj⟩ := mapM_getElem? hls
@@ -859,23 +864,23 @@ theorem load_sound {w : Win} {k : Nat} {ds : List R} {a : Src R} {cs : List (Val
     rw [this, hk]
 
 /-- **An instruction's step**, from a state the bank describes, its reads agreeing with `μ`, leaves a state one of
-`take`'s successors describes, or a failed meeting's. -/
-theorem take_sound {i : Instr R} {c : Choice i} {ns : List (Nat × Bank R)} (h : Instr.step env s i c = some (r, s'))
+`take`'s successors describes. -/
+theorem take_sound {i : Instr R} {told : Told} {pick : Pick} {ns : List (Nat × Bank R)} (h : Instr.step env s told pick i = some (r, s'))
     (ha : ∀ st ∈ r.own, ∀ x ∈ st, Agrees μ x) (hB : B.Holds env μ σ s)
-    (ht : take env.code.length s.pc B i = some ns) : s'.fault = true ∨ ∃ p ∈ ns, s'.pc = p.1 ∧ p.2.Holds env μ σ s' := by
+    (ht : take env.code.length s.pc B i = some ns) : ∃ p ∈ ns, s'.pc = p.1 ∧ p.2.Holds env μ σ s' := by
   cases i
   case bra | exit =>
     simp only [take, Option.some.injEq] at ht; subst ht
     simp only [Instr.step, Option.pure_def, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
-    exact .inr ⟨_, List.mem_singleton_self _, rfl, hB⟩
+    exact ⟨_, List.mem_singleton_self _, rfl, hB⟩
   case trap => simp [Instr.step] at h
   case alu o d xs =>
     simp only [take, Option.some.injEq] at ht; subst ht
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
       Prod.mk.injEq] at h
     obtain ⟨ys, hys, _, hg, -, rfl⟩ := h
-    refine .inr ⟨_, List.mem_singleton_self _, rfl, (hB.learn d fun u m hu hm => ?_).adv⟩
+    refine ⟨_, List.mem_singleton_self _, rfl, (hB.learn d fun u m hu hm => ?_).adv⟩
     obtain ⟨ts, hts, hcap⟩ := Option.bind_eq_some_iff.1 hu
     obtain ⟨-, rfl⟩ : _ ∧ mkOp o ts = u := by simpa [capped] using hcap
     rw [eval_mkOp] at hm
@@ -890,18 +895,18 @@ theorem take_sound {i : Instr R} {c : Choice i} {ns : List (Nat × Bank R)} (h :
   case ld sem w k ds a =>
     simp only [take, Option.some.injEq] at ht; subst ht
     obtain ⟨h1, h2⟩ := load_sound (fun l v n hl hn => hl l v n (.inl ⟨sem, rfl⟩) hn) h ha hB
-    exact .inr ⟨_, List.mem_singleton_self _, h1, h2⟩
+    exact ⟨_, List.mem_singleton_self _, h1, h2⟩
   case ldNc k ds a =>
     simp only [take, Option.some.injEq] at ht; subst ht
     obtain ⟨h1, h2⟩ := load_sound (fun l v n hl hn => hl l v n (.inr rfl) hn) h ha hB
-    exact .inr ⟨_, List.mem_singleton_self _, h1, h2⟩
+    exact ⟨_, List.mem_singleton_self _, h1, h2⟩
   case' bar f => cases f
   all_goals simp only [take, writes, Option.map_some, Option.map_none, Option.some.injEq, reduceCtorEq] at ht
   all_goals
     subst ht
-    rcases step_frame rfl h with hf | ⟨hp, hr⟩
-    · exact .inl hf
-    · exact .inr ⟨_, List.mem_singleton_self _, hp, hB.forget _ hr⟩
+    rcases step_frame rfl h with ⟨hp, hr⟩ | ⟨hold, hp, hr⟩
+    · exact ⟨_, List.mem_cons_self .., hp, hB.forget _ hr⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (by rw [if_pos hold]; exact List.mem_singleton_self _), hp, hB.forget _ hr⟩
 
 theorem negCmp_on (c : Cmp) (w : Nat) (sg : Bool) (x y : Nat) : (negCmp c).on w sg x y = !c.on w sg x y := by
   cases c <;> simp only [negCmp, Cmp.on] <;> split <;> simp [Cmp.test, bne, ← decide_not]
@@ -940,21 +945,22 @@ theorem learnt_holds (hB : B.Holds env μ σ s) {g : Guard R} {b : Bool} (hg : g
       cases (n != 0) <;> cases pos <;> rfl
 
 /-- **A line's step**, from a state the bank describes and the facts hold of, its reads agreeing with `μ`, leaves a
-state one of `next`'s successors covers, or a failed meeting's. -/
+state one of `next`'s successors covers. -/
 theorem next_sound {ns : List (Succ R)} {Φ : List (Fact R)} (hv : Valid env s r s')
     (ha : ∀ st ∈ r.own, ∀ x ∈ st, Agrees μ x) (hB : B.Holds env μ σ s) (hΦ : ∀ g ∈ Φ, g.Holds env μ σ) {rs : List R}
-    (hn : next env.code rs s.pc B Φ = some ns) : s'.fault = true ∨ Covers env μ σ ns s' := by
+    (hn : next env.code rs s.pc B Φ = some ns) : Covers env μ σ ns s' := by
   unfold Valid at hv
   unfold next at hn
   split at hv
   · rename_i g i hc
     simp only [hc] at hn
-    rcases post_of_step hv with ⟨hg, c, h⟩ | ⟨hg, -, rfl⟩
+    rcases post_of_step hv with ⟨hg, _, _, h⟩ | ⟨hg, -, rfl⟩
     · cases hb : B.guard g with
       | none =>
         simp only [hb] at hn
         obtain ⟨ns', hns', rfl⟩ := Option.map_eq_some_iff.1 hn
-        refine (take_sound h ha hB hns').imp_right fun ⟨p, hp, h1, h2⟩ => add_covers (.inl ⟨_, List.mem_map.2 ⟨p, hp, rfl⟩, h1, h2, fun f hf => ?_⟩)
+        obtain ⟨p, hp, h1, h2⟩ := take_sound h ha hB hns'
+        refine add_covers (.inl ⟨_, List.mem_map.2 ⟨p, hp, rfl⟩, h1, h2, fun f hf => ?_⟩)
         rcases List.mem_append.1 hf with hf | hf
         · exact hΦ f hf
         · exact learnt_holds hB hg f hf
@@ -963,12 +969,13 @@ theorem next_sound {ns : List (Succ R)} {Φ : List (Fact R)} (hv : Valid env s r
         cases hg
         simp only [hb] at hn
         obtain ⟨ns', hns', rfl⟩ := Option.map_eq_some_iff.1 hn
-        exact (take_sound h ha hB hns').imp_right fun ⟨p, hp, h1, h2⟩ => ⟨_, List.mem_map.2 ⟨p, hp, rfl⟩, h1, h2, hΦ⟩
+        obtain ⟨p, hp, h1, h2⟩ := take_sound h ha hB hns'
+        exact ⟨_, List.mem_map.2 ⟨p, hp, rfl⟩, h1, h2, hΦ⟩
     · cases hb : B.guard g with
       | none =>
         simp only [hb] at hn
         obtain ⟨ns', -, rfl⟩ := Option.map_eq_some_iff.1 hn
-        refine .inr (add_covers (.inr ⟨rfl, hB, fun f hf => ?_⟩))
+        refine add_covers (.inr ⟨rfl, hB, fun f hf => ?_⟩)
         rcases List.mem_append.1 hf with hf | hf
         · exact hΦ f hf
         · exact learnt_holds hB hg f hf
@@ -977,7 +984,7 @@ theorem next_sound {ns : List (Succ R)} {Φ : List (Fact R)} (hv : Valid env s r
         cases hg
         simp only [hb, Option.some.injEq] at hn
         subst hn
-        exact .inr ⟨_, List.mem_singleton_self _, rfl, hB, hΦ⟩
+        exact ⟨_, List.mem_singleton_self _, rfl, hB, hΦ⟩
   · exact hv.elim
 
 /-! ### Cuts -/
@@ -1015,39 +1022,36 @@ theorem check_cut {ini : R → Bool} {A : Ann R} {F : Nat} {e : Nat} (hc : check
   simpa using hc.2 _ hm
 
 /-- **A successor the line's successors cover keeps `Good`**: from a good state, a state that every bank and facts
-describing it, through `next`, cover (or a failed meeting). -/
+describing it, through `next`, cover. -/
 theorem good_covers {ini : R → Bool} (hi : ∀ r, ini r = true → (env.initial r).isSome) {A : Ann R} {F : Nat}
-    (hc : check env.code env.entry ini A F = true) (hg : Good env μ ini A s) (hf : s.fault = false)
+    (hc : check env.code env.entry ini A F = true) (hg : Good env μ ini A s)
     (hcov : ∀ σ B Φ ns, B.Holds env μ σ s → (∀ g ∈ Φ, g.Holds env μ σ) → next env.code A.regs s.pc B Φ = some ns →
-      s'.fault = true ∨ Covers env μ σ ns s') : Good env μ ini A s' := by
-  rcases hg with hg | ⟨σ, B, Φ, f, hB, hΦ, -, hl⟩
-  · simp [hf] at hg
+      Covers env μ σ ns s') : Good env μ ini A s' := by
+  obtain ⟨σ, B, Φ, f, hB, hΦ, -, hl⟩ := hg
   cases f with
   | zero => simp [longest] at hl
   | succ f =>
     obtain ⟨N, hN⟩ := Option.isSome_iff_exists.1 hl
     simp only [longest, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at hN
     obtain ⟨ns, hns, bs, hbs, -⟩ := hN
-    rcases hcov σ B Φ ns hB hΦ hns with hf | ⟨p, hp, h1, h2, h3⟩
-    · exact .inl hf
-    · obtain ⟨b, -, hb⟩ := mapM_some_mem hbs _ hp
-      right
-      cases hC : A.cut p.1 with
-      | some C =>
-        simp only [hC] at hb
-        split_ifs at hb with hfit
-        obtain ⟨σ', h', h''⟩ := fits_holds hi hfit h2 h3
-        exact ⟨σ', bankOf C.regs, C.facts, F, h', h'', (fun C' hC' => by rw [h1, hC] at hC'; cases hC'; exact ⟨rfl, rfl⟩),
-          by rw [h1]; exact check_cut hc hC⟩
-      | none =>
-        simp only [hC] at hb
-        exact ⟨σ, p.2.1, p.2.2, f, h2, h3, (fun C' hC' => by rw [h1, hC] at hC'; cases hC'), by rw [h1, hb]; rfl⟩
+    obtain ⟨p, hp, h1, h2, h3⟩ := hcov σ B Φ ns hB hΦ hns
+    obtain ⟨b, -, hb⟩ := mapM_some_mem hbs _ hp
+    cases hC : A.cut p.1 with
+    | some C =>
+      simp only [hC] at hb
+      split_ifs at hb with hfit
+      obtain ⟨σ', h', h''⟩ := fits_holds hi hfit h2 h3
+      exact ⟨σ', bankOf C.regs, C.facts, F, h', h'', (fun C' hC' => by rw [h1, hC] at hC'; cases hC'; exact ⟨rfl, rfl⟩),
+        by rw [h1]; exact check_cut hc hC⟩
+    | none =>
+      simp only [hC] at hb
+      exact ⟨σ, p.2.1, p.2.2, f, h2, h3, (fun C' hC' => by rw [h1, hC] at hC'; cases hC'), by rw [h1, hb]; rfl⟩
 
 /-- **The step keeps `Good`.** -/
 theorem good_step {ini : R → Bool} (hi : ∀ r, ini r = true → (env.initial r).isSome) {A : Ann R} {F : Nat}
     (hc : check env.code env.entry ini A F = true) (hg : Good env μ ini A s) (hv : Valid env s r s')
     (ha : ∀ st ∈ r.own, ∀ x ∈ st, Agrees μ x) : Good env μ ini A s' :=
-  good_covers hi hc hg (Valid.fault hv) fun _ _ _ _ hB hΦ hn => next_sound hv ha hB hΦ hn
+  good_covers hi hc hg fun _ _ _ _ hB hΦ hn => next_sound hv ha hB hΦ hn
 
 /-- **Soundness, proved once**: under a passing check, `Good` holds of every state a run from the start reaches whose
 loads read `μ`. -/
@@ -1059,7 +1063,6 @@ theorem check_sound {ini : R → Bool} (hi : ∀ r, ini r = true → (env.initia
       simp only [entryBank, Option.some.injEq] at hr; subst hr; exact ht
     have hc' := hc
     simp only [check, Bool.and_eq_true] at hc'
-    right
     cases hC : A.cut env.entry with
     | some C =>
       simp only [hC] at hc'
@@ -1078,13 +1081,12 @@ theorem check_sound {ini : R → Bool} (hi : ∀ r, ini r = true → (env.initia
 one valuation of its variables. -/
 theorem cut_holds {ini : R → Bool} (hi : ∀ r, ini r = true → (env.initial r).isSome) {A : Ann R} {F : Nat}
     (hc : check env.code env.entry ini A F = true) (μ : Mem L)
-    {rs : List (StepOut L)} (g : Run env env.start rs s) (ha : Agree μ rs) (hf : s.fault = false)
+    {rs : List (StepOut L)} (g : Run env env.start rs s) (ha : Agree μ rs)
     {C : Cut R} (hC : A.cut s.pc = some C) :
     ∃ σ, (bankOf C.regs).Holds env μ σ s ∧ ∀ g ∈ C.facts, g.Holds env μ σ := by
-  rcases (check_sound hi hc μ).run g ha with h | ⟨σ, B, Φ, -, hB, hΦ, hcut, -⟩
-  · simp [hf] at h
-  · obtain ⟨rfl, rfl⟩ := hcut C hC
-    exact ⟨σ, hB, hΦ⟩
+  obtain ⟨σ, B, Φ, -, hB, hΦ, hcut, -⟩ := (check_sound hi hc μ).run g ha
+  obtain ⟨rfl, rfl⟩ := hcut C hC
+  exact ⟨σ, hB, hΦ⟩
 
 /-- No path from a bank describing a state, without cuts, is shorter than a run from it. -/
 theorem longest_sound {ini : R → Bool} {ms : List R} : ∀ (f : Nat) {pc : Nat} {B : Bank R} {Φ : List (Fact R)}
@@ -1096,19 +1098,13 @@ theorem longest_sound {ini : R → Bool} {ms : List R} : ∀ (f : Nat) {pc : Nat
     simp only [longest, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at hb
     obtain ⟨ns, hns, bs, hbs, rfl⟩ := hb
     subst hpc
-    rcases next_sound hv (fun _ _ _ _ _ _ _ _ h => by simp at h) hB hΦ hns with hf | ⟨p, hp, h1, h2, h3⟩
-    · cases rs with
-      | nil => simp
-      | cons r' rs =>
-        obtain ⟨_, hv', -⟩ := hrun
-        have := Valid.fault hv'
-        simp_all
-    · obtain ⟨b, hb, hfb⟩ := mapM_some_mem hbs p hp
-      simp only [Ann.cut, List.lookup_nil] at hfb
-      have h4 := longest_sound f hfb h1 h2 h3 hrun
-      have h5 := le_foldr_max hb
-      simp only [List.length_cons]
-      omega
+    obtain ⟨p, hp, h1, h2, h3⟩ := next_sound hv (fun _ _ _ _ _ _ _ _ h => by simp at h) hB hΦ hns
+    obtain ⟨b, hb, hfb⟩ := mapM_some_mem hbs p hp
+    simp only [Ann.cut, List.lookup_nil] at hfb
+    have h4 := longest_sound f hfb h1 h2 h3 hrun
+    have h5 := le_foldr_max hb
+    simp only [List.length_cons]
+    omega
 
 /-- **Without cuts, a bound**: no run from the start is longer than the longest path from the entry. -/
 theorem longest_bound {ini : R → Bool} {ms : List R} {f N : Nat}
@@ -1140,11 +1136,11 @@ and the cut's facts hold, where the annotation checks on the decoded code (`Sym.
 line 0). -/
 theorem KLaunch.at_cut {d : KDecoded} {A : Sym.Ann Reg} {F : Nat} (hc : Sym.check d.body 0 d.inits A F = true)
     (ℓ : KLaunch) (t : Fin ℓ.nctas × Fin ℓ.nthreads) (μ : Sym.Mem Loc) {rs : List (StepOut Loc)} {s : TState Reg}
-    (g : Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start rs s) (ha : Sym.Agree μ rs) (hf : s.fault = false)
+    (g : Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start rs s) (ha : Sym.Agree μ rs)
     {C : Sym.Cut Reg} (hC : A.cut s.pc = some C) :
     ∃ σ, (Sym.bankOf C.regs).Holds ((ℓ.prog d).env t) μ σ s ∧ ∀ g ∈ C.facts, g.Holds ((ℓ.prog d).env t) μ σ :=
   Sym.cut_holds (fun r h => by
     show (ℓ.env d t.1 t.2).initial r |>.isSome
-    simpa [(ℓ.kenv d t.1 t.2).initial r, KDecoded.inits] using h) hc μ g ha hf hC
+    simpa [(ℓ.kenv d t.1 t.2).initial r, KDecoded.inits] using h) hc μ g ha hC
 
 end Lachesis.Front

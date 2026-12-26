@@ -48,10 +48,10 @@ inductive Loc
   | bar (cta : Nat) (b : Fin 16)
   /-- Round `m` (from 0) of cluster `clu`'s barrier. -/
   | cround (clu : Nat) (m : Nat)
-  /-- The warp's instance of a lane's `n`-th meeting (from 0, `Env.meet`). -/
-  | meet (cta warp n : Nat)
-  /-- The CTA's Tensor Memory allocator. -/
-  | alloc (cta : Nat)
+  /-- The warp's instance, under membermask `mask`, of a lane's `n`-th meeting (from 0, `Env.meet`). -/
+  | meet (cta warp mask n : Nat)
+  /-- The Tensor Memory allocators of the CTA (`n` 1), or of the pair whose even CTA it is (`n` 2; `Env.alloc`). -/
+  | alloc (cta n : Nat)
   /-- The word of the CTA's warpgroup `g`'s `setmaxnreg` rounds (`Env.wg`). -/
   | wg (cta g : Nat)
   /-- The CTA's Tensor Memory cell of lane `lane` and column `col` (32 bits, S:38617–38641). -/
@@ -59,7 +59,8 @@ inductive Loc
   /-- The word in the even CTA `cta`'s shared memory through which its pair's paired allocations hand their base over
   (`Pair.hand`). -/
   | hand (cta : Nat)
-  /-- Byte `b` of global allocation `k` in the host's launch premise (`KLaunch.allocLoc`). -/
+  /-- Byte `b` of global allocation `k` in the host's launch premise (`KLaunch.allocLoc`), or, past the allocations, of a
+  memory's range of multimem addresses (`Launched.multi`); in a litmus file, of the `k`th `alias` line's variable. -/
   | heap (k b : Nat)
   deriving DecidableEq, Repr, Inhabited, Hashable
 
@@ -115,18 +116,21 @@ cluster the pairs are its rows: ranks 0 and 1, CTAs `(0, 0)` and `(1, 0)`; ranks
 def peerCta (K : Clusters) (c : Nat) : Option Nat :=
   if K.rank c ^^^ 1 < PTX.vol K.shape then some (K.cta c (K.rank c ^^^ 1)) else none
 
-/-- CTA `c`'s pair (`Env.pair`, S:41076–41095: the CTAs whose ranks differ in the last bit): a cell's or the
-allocator's place in the peer CTA (`peerCta`), and the even CTA's hand-over byte. -/
+/-- The even CTA of CTA `c`'s pair (S:41076–41077), which names the pair's allocators and holds its hand-over byte. -/
+def evenCta (K : Clusters) (c : Nat) : Nat := K.cta c (K.rank c - K.rank c % 2)
+
+/-- CTA `c`'s pair (`Env.pair`, S:41076–41095: the CTAs whose ranks differ in the last bit): a cell's place in the peer
+CTA (`peerCta`), and the even CTA's hand-over byte. -/
 def pairOf (K : Clusters) (c : Nat) : Pair Loc :=
-  { peer := fun | .cell c l k => (peerCta K c).map (.cell · l k) | .alloc c => (peerCta K c).map .alloc | _ => none,
-    hand := .hand (K.cta c (K.rank c - K.rank c % 2)) }
+  { peer := fun | .cell c l k => (peerCta K c).map (.cell · l k) | _ => none,
+    hand := .hand (evenCta K c) }
 
 /-- A location's home CTA, the CTA of its initial value (`Prog.home`): for a CTA's own location, that CTA (for a
 `.local` byte, its thread's CTA); for a cluster barrier's round, its cluster's name (`Clusters.clu`); and for a global,
 parameter or host-allocation byte, CTA 0. The last is a choice: no CTA holds such a byte, and `Race` judges no initial
 value. -/
 def Loc.home : Loc → Nat
-  | .byte _ (some (c, _)) _ | .bar c _ | .meet c .. | .alloc c | .wg c _ | .cell c .. | .hand c | .cround c _ => c
+  | .byte _ (some (c, _)) _ | .bar c _ | .meet c .. | .alloc c _ | .wg c _ | .cell c .. | .hand c | .cround c _ => c
   | .byte _ none _ | .heap .. => 0
 
 /-- A location's initial value (S:6873–6876):
@@ -146,7 +150,7 @@ def Loc.init (byte : String → Nat → Val) (heap : Nat → Nat → Val) : Loc 
   | .cell .. => .unheld
   | .cround .. | .meet .. => .arrived 0
   | .bar .. => .bar ⟨[], 0, (0, none), 0⟩
-  | .alloc _ => .tmem TmemState.init
+  | .alloc _ n => .tmem (List.replicate n TmemState.init)
   | .wg .. => .wg 0 0
   | .hand _ => .num 0
 
@@ -208,7 +212,7 @@ def Vars.place (vs : List Var) (d : Decl) (i : Item) : Except String Var := do
   if d.ty matches .pred | .f _ 2 then throw s!"refused: {i.name}, a .pred or packed variable (S:4101)"
   if vs.any (·.name == i.id) then throw s!"{i.id}: two variables of one name in the layout"
   let w := d.ty.width / 8
-  let align := d.align.getD (w * d.vec)
+  let align := d.alignment
   let unit := (align.lcm (w * d.vec)).lcm (if d.linkage == some "extern" then 16 else 1)
   if unit.nextPowerOfTwo != unit then throw s!"alignment {align} is not a power of two (S:4262)"
   if i.init.isSome && (space != .global || i.dims.length > 1 || i.dims.length == 1 && d.vec != 1) then
@@ -253,7 +257,7 @@ Departure from PTX (premise, both): D-LAY. Each variable, and each generic windo
 does not fix: an address is aligned beyond its declared alignment; a global's, parameter's or `.local` variable's
 address is never 0; no two addresses alias one location (S:6841–6843) but where the host says so (`HostProgram.mapped`:
 a litmus file's `alias` line, `Launched.memory`); an access between variables names nothing and has no step
-(`Prog.Undefined`), where PTX lets any thread read and write any address of its shared memory (S:3278–3280); an access
+(`Fails`), where PTX lets any thread read and write any address of its shared memory (S:3278–3280); an access
 past a shared variable names the next one's bytes; and an address carried `2^18` or more past a global, parameter or
 `.local` variable may name the next one of its space. A test of an address's alignment or nullness is therefore decided,
 as is a tile's swizzle phase (`Tmap.bytes`), and in one launch an alias never arises. PTX: S:3101–3104, S:3278–3280,
@@ -313,8 +317,8 @@ between contexts (T1145), and these bases are such multiples; the kernels conver
 def sharedGeneric : Nat := 2 ^ 40
 
 /-- The generic address of the kernel `.param` window, which PTX does not give (S:5652–5661). `cvta.param` puts a
-parameter's address there (`cvta`), and the launch its tensor maps (`tmapOf`); an address there names no parameter byte (D-PWIN,
-`Vars.locateIn`). One base for every program and context (D-LAY, at `sharedGeneric`). -/
+parameter's address there (`cvta`), and the launch its tensor maps (`tmapOf`); an access there reaches no parameter byte
+(D-PWIN, `Vars.locateIn`), a prefetch does (`Env.param`). One base for every program and context (D-LAY, at `sharedGeneric`). -/
 def paramGeneric : Nat := 2 ^ 42
 
 /-- The generic address of the thread-relative `.local` window. Generic addressing maps a window of `.local` memory, and
@@ -353,12 +357,11 @@ Departure from PTX (stricter): D-PWIN. A `.global` or generic address in the `.p
 byte. PTX says that "the kernel parameter space window is always contained within the global space window", and that a generic
 address there "maps to an address in the underlying state space by subtracting the window base" (S:3102–3104,
 S:5658–5661). Here a parameter is read by `ld.param` alone, and its window's address (`cvta.param`, `paramGeneric`)
-can name the tensor map the launch places there (`Env.tmap`). A kernel launch can also place an independent heap
-allocation there (`KLaunch.locate`). So no instruction writes a kernel parameter, as none may
-(S:2921–2924, S:3112–3115): `st.param` is refused by name (`Memory.lean`'s `st`), and `atom` and `red` on `.param` are
-refused. Nor can a store whose address the model's unstated No Thin Air leaves free (D-NTA) justify itself by writing
-the pointer it was loaded from (`litmus/operands/param-pointer-stores-justify-each-other`). PTX: S:3102–3104,
-S:5658–5661, S:19560–19577. Basis: in the 192 kernel files studied, a register holding a `cvta.param` result, followed
+can name the tensor map the launch places there (`Env.tmap`) and be prefetched (`Env.param`), and no allocation lies
+there (`KLaunch.Admits`). So no instruction writes a kernel parameter, as none may (S:2921–2924, S:3112–3115):
+`st.param` is refused by name (`Memory.lean`'s `st`), and `atom` and `red` on `.param` are refused. Nor can a store
+whose address the model's unstated No Thin Air leaves free (D-NTA) justify itself by writing the pointer it was loaded
+from (`litmus/operands/param-pointer-stores-justify-each-other`). PTX: S:3102–3104, S:5658–5661, S:19560–19577. Basis: in the 192 kernel files studied, a register holding a `cvta.param` result, followed
 through every instruction, is only the map operand of a `cp.async.bulk.tensor` or `prefetch.tensormap` (348 uses), never
 an `ld`'s, `st`'s or `atom`'s address nor a stored value, and every litmus file with a `cvta.param` has a tensor
 instruction. It forbids no outcome a machine showed: the machine-run program that reads a parameter through its window,
@@ -381,17 +384,6 @@ def Vars.locateIn (V : Vars) (K : Clusters) (cta tid : Nat) (w : Win) (k n : Nat
     if n / PTX.ctaSharedWindow < PTX.vol K.shape then
       V.locate (K.cta cta (n / PTX.ctaSharedWindow)) tid .shared k (n % PTX.ctaSharedWindow)
     else none
-
-/-- `Vars.locateIn`'s generic arm with its windows written out. -/
-theorem Vars.locateIn_generic (V : Vars) (K : Clusters) (cta tid k n : Nat) :
-    V.locateIn K cta tid .generic k n =
-      if sharedGeneric ≤ n ∧ n - sharedGeneric < PTX.vol K.shape * PTX.ctaSharedWindow then
-        V.locate (K.cta cta ((n - sharedGeneric) / PTX.ctaSharedWindow)) tid .shared k
-          ((n - sharedGeneric) % PTX.ctaSharedWindow)
-      else if localGeneric ≤ n ∧ n - localGeneric < slotSpace then V.locate cta tid .local k (n - localGeneric)
-      else V.locate cta tid .global k n := by
-  simp only [Vars.locateIn, genericWindow, Option.bind_some]
-  split_ifs <;> rfl
 
 /-- `mapa`'s address: `a`'s offset in the window part of the cluster's CTA of rank `b` (S:20536–20553); none where `a`
 is not in the cluster's `.shared::cluster` window (S:20546–20547) or `b` is not a rank of the cluster
@@ -435,17 +427,19 @@ def sregOf (K : Clusters) (block : Nat × Nat × Nat) (g c : Nat) (env : Env Reg
     | .gridid => g % 2 ^ 64
 
 /-- The launch a thread sees at its CTA and thread indices, in the launch's clusters `K`, its grid identified by `g`. The clusters tile the grid
-(`PTX.Launchable` asks it), and the caller supplies the number of the CTA's warps, the cluster's threads
-and the mask of the warpgroup's participants (`Prog.Launch`, S:26693–26695, S:26702–26705, S:26910–26917,
-S:36520–36525). The CTA's rank fixes its shared window (T941), and its cluster's name its cluster barrier's rounds
+(`PTX.Launchable` asks it), and the caller supplies the number of the CTA's warps, the cluster's threads,
+the mask of the warpgroup's participants (`Prog.Launch`, S:26693–26695, S:26702–26705, S:26910–26917,
+S:36520–36525), the warp's choice of leaders and the cache policies. The CTA's rank fixes its shared window (T941), and its cluster's name its cluster barrier's rounds
 (`Clusters`). -/
 def threadEnv (K : Clusters) (block : Nat × Nat × Nat) (g c t : Nat) (code : List (Guard Reg × Instr Reg)) (entry : Nat)
     (sregs : List PTX.SReg) (locate : Win → Nat → Nat → Option Loc) (arch : Nat) (maps : List (Nat × Tmap))
-    (mapOf : Nat → Option Tmap) (paired : Bool) (warps cluSize wgLanes : Nat) : Env Reg Loc :=
+    (mapOf : Nat → Option Tmap) (paired : Bool) (warps cluSize wgLanes : Nat) (leader : Nat → Nat) (policy : Nat → Bool) :
+    Env Reg Loc :=
   let env : Env Reg Loc :=
     { code, entry, tid := t, window := K.rank c * PTX.ctaSharedWindow, locate, mapa := mapaOf (PTX.vol K.shape),
-      ctaSize := 32 * warps, cluSize, wgLanes, bar := .bar c, round := .cround (K.clu c),
-      meet := .meet c (t / 32), arch, alloc := some (.alloc c), tmap := fun n => maps.lookup n, mapOf,
+      ctaSize := 32 * warps, cluSize, wgLanes, leader, policy, bar := .bar c, round := .cround (K.clu c),
+      meet := .meet c (t / 32), arch, alloc := some (if paired then .alloc (evenCta K c) 2 else .alloc c 1), tmap := fun n => maps.lookup n, mapOf,
+      param := fun n => paramGeneric ≤ n && (locate (.sp .param) 1 (n - paramGeneric)).isSome,
       wg := some (.wg c (t / wgThreads)), pair := if paired then some (pairOf K c) else none }
   { env with initial := fun r => sregs[r]?.map (sregOf K block g c env) }
 
@@ -483,8 +477,8 @@ def freshReg : DM Reg := do
 
 /-- The environment a decode-time check steps in: no code and no launch, so a step reads only the operands given it. -/
 def noLaunch : Env Reg Unit :=
-  { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 0, cluSize := 0,
-    bar := fun _ => (), round := fun _ => (), meet := fun _ => () }
+  { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 0, cluSize := 0, leader := fun _ => 0, policy := fun _ => false,
+    bar := fun _ => (), round := fun _ => (), meet := fun _ _ => () }
 
 /-! ## Cluster launch control -/
 

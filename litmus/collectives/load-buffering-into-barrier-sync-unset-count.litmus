@@ -1,8 +1,8 @@
 name The value a thread loads leaves the count of its barrier.sync never written, and its later store would supply that value through another CTA
 records none. PTX S:26714-26716 (later accesses wait for .sync and .red), S:26705-26708 (.arrive waits for no other warp), S:7506-7533. D82, D-UB. a check.
 status CO, ptxas 12.9, 13.0 and 13.3, sm_80 to sm_103a, for .sync: the count is selected by the load, so the load returns before the barrier and the barrier precedes the store. No hardware run.
-note The barrier fails on its own operand, before any meeting, and nothing is issued past it. Twin with .arrive: load-buffering-into-barrier-arrive-unset-count.
-expect forbidden
+note The model lets the barrier wait for any count, 32 among them, and finds the program undefined (Fails, D-UB), though here ptxas selects the count by the load. It does not always: lb-relaxed-gpu-load-skips-mov-of-barrier-count-then-store-then-trap, where a branch skips the mov, compiles to a constant count. Twin with .arrive: load-buffering-into-barrier-arrive-unset-count.
+expect forbidden departs D-UB
 program clean
 grid 2
 decl .global .u8 x;

@@ -1,0 +1,21 @@
+name A thread counts both blocks in by a volatile poll, then rewrites the flags both loaded at their start
+records PTX S:7116-7119, S:7174-7194 (a strong read acquires only through an acquire fence after it), S:7529-7533 (a control dependency orders nothing)
+status PTX
+note FlashInfer's LamportFlags (trtllm_mnnvl_allreduce.cuh:262-352), fi-mnnvl-rmsnorm-lamport-cluster lines 67, 99 and 702-715: every thread loads the flags, each cluster counts itself in by red.async.release, and the launch's first thread polls the count with ld.volatile, then stores the next call's flags. A block stands for a cluster.
+expect allowed
+program bad [race]
+grid 2
+decl .global .u32 flags = 5;
+decl .global .u32 count;
+thread 0 0
+  ld.global.b32 %r1, [flags];
+  red.async.release.global.gpu.add.u32 [count], 1;
+  L:
+  ld.volatile.global.b32 %r2, [count];
+  setp.lt.u32 %p1, %r2, 2;
+  @%p1 bra L;
+  st.global.b32 [flags], 6;
+thread 1 0
+  ld.global.b32 %r1, [flags];
+  red.async.release.global.gpu.add.u32 [count], 1;
+final flags = 6

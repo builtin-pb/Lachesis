@@ -1,0 +1,16 @@
+name A plain store and the next task of the stream, eligible for early launch but never signalled
+records PTX S:7286-7287, S:7295-7296, S:28635-28647
+status PTX
+note Taking stream completion literally when no CTA calls, the reader should see the store. T893 shows why that reading fails for reductions on the B300. This probes the scope of D-PDL for a plain store.
+expect forbidden departs D-PDL
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r1, [x];
+  griddepcontrol.wait;
+reads 1 0

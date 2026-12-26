@@ -41,7 +41,7 @@ open Lachesis Lachesis.Front Lachesis.Check
 def kernelSummary (text : String) (args : List Nat) (reads : List (Option Nat)) :
     Option (Bool × Bool × List String × Bool) := do
   let d ← (decodeKernelText text).toOption
-  let ℓ : KLaunch := { grid := (1, 1, 1), block := (1, 1, 1), dyn := 0, args, allocs := [] }
+  let ℓ : KLaunch := { grid := (1, 1, 1), block := (1, 1, 1), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args, allocs := [] }
   let ls : List Loc := d.V.vars.flatMap fun v => match v.space with
     | .shared => (List.range v.size).map (Loc.byte v.name (some (0, none)))
     | .local => (List.range v.size).map (Loc.byte v.name (some (0, some 0)))
@@ -51,8 +51,8 @@ def kernelSummary (text : String) (args : List Nat) (reads : List (Option Nat)) 
   let env0 : Env Reg Nat :=
     { code := e0.code, entry := e0.entry, initial := e0.initial, tid := 0, window := 0,
       locate := fun sp k a => (e0.locate sp k a).bind fun l => if ls.contains l then some (idx l) else none,
-      mapa := e0.mapa, ctaSize := e0.ctaSize, cluSize := e0.cluSize, wgLanes := e0.wgLanes,
-      bar := fun _ => 0, round := fun _ => 0, meet := fun _ => 0, alloc := none }
+      mapa := e0.mapa, ctaSize := e0.ctaSize, cluSize := e0.cluSize, leader := e0.leader, policy := e0.policy, wgLanes := e0.wgLanes,
+      bar := fun _ => 0, round := fun _ => 0, meet := fun _ _ => 0, alloc := none }
   let La : Lachesis.Launch Reg :=
     { envs := [env0], ctas := [0],
       init := fun i => match ls[i]? with | some l => ℓ.init d l | none => .num 0,
@@ -128,8 +128,8 @@ def unclosedWaitLoopLaunch : Launch Nat :=
   let env0 : Env Nat Nat :=
     { code, tid := 0, window := 0,
       locate := fun _ _ a => if a < 8 then some a else none,
-      wgLanes := 1, ctaSize := 32, cluSize := 1,
-      bar := fun _ => 0, round := fun _ => 0, meet := fun _ => 0, alloc := none }
+      wgLanes := 1, ctaSize := 32, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains,
+      bar := fun _ => 0, round := fun _ => 0, meet := fun _ _ => 0, alloc := none }
   { envs := [env0], ctas := [0], init := fun _ => .leftover, shared := [0, 1, 2, 3, 4, 5, 6, 7] }
 
 theorem waitloop_body_reg_undefined :
@@ -250,7 +250,7 @@ theorem param_window_load_undefined :
 
 /-- `cvta.to.param{::entry}.u64` subtracts the window's base (`S:5658–5661`, `hardware/index/accesses.md:13`): of a
 converted parameter's address it is the `.param` address `ld.param` reads, and of a global's address, outside the window,
-undefined (`S:19564–19568`), it names nothing.
+any number (`S:19564–19568`), some naming nothing, so the load is undefined.
 Wrong reading separated: `cvta.param` or `cvta.to.param` as the identity. -/
 def cvtaBackKernel (of : String) : String :=
 s!".version 9.0
@@ -274,7 +274,7 @@ theorem cvta_to_param_back :
     kernelSummary (cvtaBackKernel "cvta.param.u64 %rd1, p;") [0xcafebabe_deadbeef] [some 0xdeadbeef, some 0xcafebabe] =
       some (true, true, [], false) ∧
     kernelSummary (cvtaBackKernel "cvta.global.u64 %rd1, g;") [0xcafebabe_deadbeef] [some 0, some 0] =
-      some (true, false, [], true) := by
+      some (false, false, [], true) := by
   native_decide
 
 /-- `cvta.param.u64` clamps its operand to `2^31`: `2^64 - paramGeneric + 2^32` (`0xffff_fc01_0000_0000`), which is no
@@ -344,13 +344,13 @@ private def seedStore (source : String) : String :=
   wrapKernel ".global .u32 g;" s!"mov.u32 %r1, {source}; st.global.u32 [g], %r1;"
 
 private def seedStoreLaunch : KLaunch :=
-  { grid := (1, 1, 1), block := (2, 1, 1), dyn := 0, args := [0], allocs := [] }
+  { grid := (1, 1, 1), block := (2, 1, 1), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [0], allocs := [] }
 
 private def seedStoreRun : Option (List (StepOut Loc) × Bool) := do
   let d ← (decodeKernelText (seedStore "%tid.x")).toOption
   let env := seedStoreLaunch.env d 0 1
   let (rs, s) ← Cert.runOf env env.start
-    [⟨.alu .mov 1 [.reg 0], 1⟩, ⟨.st .weak (.sp .global) 4 (.imm (2 ^ 32)) [.reg 1], ()⟩, ⟨.exit, ()⟩]
+    [(.all, .all 1), idle, idle]
   pure (rs, env.code[s.pc]?.isNone)
 
 /-- The first real instruction reads thread 1's initial `%tid.x` and its store writes 1 (S:46601–46607). -/
@@ -407,6 +407,44 @@ theorem func_scoped_param :
     (decodeKernelText (wrapKernel "" "{\n    .param .u32 fp;\n  }")).isOk = true := by
   native_decide
 
+/-- A call's `.param` variable holds bytes (`Front.Bind.frame`): two `.b32` stored at offset 0 and one at 8 load as one
+`.b64` whose high half is the second, and a byte `255` loads as `.s8` sign-extended (S:17946–17949). The kernel traps
+unless `%r1` holds `e`. -/
+def frameKernel (body : String) (e : Nat) := kernelSummary (wrapKernel "" (body ++
+  s!"\n  .reg .pred %p;\n  setp.ne.u32 %p, %r1, {e};\n  @%p trap;")) [0] []
+theorem frame_bytes :
+    let b := "{\n  .param .align 16 .b8 v[12];\n  st.param.v2.b32 [v], {6, 7};\n  st.param.b32 [v+8], 8;\n  ld.param.b64 %rd1, [v];\n  ld.param.b32 %r1, [v+8];\n  }\n"
+    let half := "mov.b64 {%r2, %r1}, %rd1;"
+    frameKernel b 8 = some (true, true, [], false) ∧ frameKernel (b ++ half) 7 = some (true, true, [], false) ∧
+      frameKernel (b ++ half) 6 = some (true, false, [], true) := by native_decide
+theorem frame_signed :
+    let b := "{\n  .param .b8 v;\n  st.param.b8 [v], 255;\n  ld.param.s8 %r1, [v];\n  }"
+    frameKernel b (2 ^ 32 - 1) = some (true, true, [], false) ∧ frameKernel b 255 = some (true, false, [], true) := by
+  native_decide
+
+/-- An access of a call's `.param` variable is aligned to its whole size (S:5605–5614), whatever address the ABI gives the
+variable, or refused: at offset 2 and not 1 of an array of alignment 4, its size and not its elements' for a vector, and
+by the type's size where no `.align` is given (S:4266–4270). -/
+theorem frame_aligned :
+    let reads := fun (d s : String) => (decodeKernelText (wrapKernel "" ("{\n  .param " ++ d ++ ";\n  " ++ s ++ ";\n  }"))).isOk
+    reads ".align 4 .b8 v[4]" "st.param.b16 [v+2], 0" = true ∧ reads ".align 4 .b8 v[4]" "st.param.b16 [v+1], 0" = false ∧
+    reads ".align 16 .b8 v[16]" "ld.param.v2.b64 {%rd1, %rd2}, [v]" = true ∧
+    reads ".align 8 .b8 v[16]" "ld.param.v2.b64 {%rd1, %rd2}, [v]" = false ∧
+    reads ".b32 v" "st.param.b32 [v], 0" = true ∧ reads ".b8 v[4]" "st.param.b32 [v], 0" = false := by native_decide
+
+/-- **`cvta` of an address outside its space is the last address** (`Front.cvtaInto`): a shared address one past the CTA's
+window. `cvta.to` of a generic one in no window is any number, so the program that traps on every number but one is
+undefined, whichever the one. Wrong readings separated: the offset added all the same, and an address `2^31` past the
+window's start, which an allocation may hold. -/
+theorem cvta_outside :
+    let gives (conv : String) (n e : Nat) := kernelSummary (wrapKernel "" (s!"mov.u64 %rd1, {n};\n  {conv} %rd2, %rd1;\n  " ++
+      s!".reg .pred %p;\n  setp.ne.u64 %p, %rd2, {e};\n  @%p trap;")) [0] []
+    ["cvta.shared.u64", "cvta.param.u64"].map (fun c => gives c (2 ^ 24) (2 ^ 64 - 1)) =
+      List.replicate 2 (some (true, true, [], false)) ∧
+    ["cvta.to.shared.u64", "cvta.to.local.u64"].all (fun c => [0, 2 ^ 64 - 1].all fun e =>
+      (gives c (2 ^ 24) e).any (·.2.2.2)) = true ∧
+    gives "cvta.shared.u64" (2 ^ 24 - 1) (2 ^ 40 + 2 ^ 24 - 1) = some (true, true, [], false) := by native_decide
+
 #print axioms reg_300_no_alias
 #print axioms fresh_sink_past_256
 #print axioms decode_kernel_past_256
@@ -419,5 +457,8 @@ theorem func_scoped_param :
 #print axioms write_param_undefined
 #print axioms cvta_to_param_back
 #print axioms func_scoped_param
+#print axioms frame_bytes
+#print axioms frame_signed
+#print axioms cvta_outside
 
 end Lachesis.Tests.Params

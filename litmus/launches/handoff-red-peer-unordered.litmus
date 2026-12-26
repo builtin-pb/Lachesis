@@ -1,0 +1,14 @@
+name A narrow reduction and a peer load in unrelated streams
+records PTX S:6901-6913, S:7030-7040, S:7116-7119, S:7286-7296, S:7576-7577
+status PTX
+note A completed reduction writes the counter. Neither device scope nor plain access supplies a peer handoff.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  red.relaxed.gpu.global.add.u32 [x], 1;
+launch 1
+thread 1 0
+  ld.global.u32 %r0, [x];
+reads 1 0

@@ -1,5 +1,5 @@
 name Completed tcgen05.st (wait::st), a named barrier, then another warp's tcgen05.ld with no tcgen05 fence on either side: the load never read the older value
-records T014 T046 T075 T177; hardware/index/tcgen05.md:7 (C-tcgen05-15; ledger tc3: refuted (not PTX's, the maintainers), PTX names the fences)
+records T014 T046 T075 T177; hardware/index/tcgen05.md:7 (C-tcgen05-15; ledger tc3: refuted, PTX names the fences)
 status HW0 cal. · B
 note Writer warp 4 and reader warp 0 share lane quarter 0. The writer stores 1 (the older value), then 2, each followed by wait::st, then runs bar.arrive 1, 64; the reader's bar.sync 1, 64 completes the round and it loads with no tcgen05.fence::after_thread_sync (and the writer has no before-fence). The allocation is handed over with the fences, as PTX asks, before the question.
 note Outcome: the reader's load, stored to out, is the older value 1.

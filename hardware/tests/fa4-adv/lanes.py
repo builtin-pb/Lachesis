@@ -1,4 +1,4 @@
-# lanes.py: list, per softmax path of kernels/fa4-1cta.ptx, the score columns whose exponential is the
+# lanes.py: list, per softmax path of kernels/in-scope/fa4-1cta.ptx, the score columns whose exponential is the
 # FMA-emulated ex2 (clamped by max.f32 ..., 0fC2FE0000 = -127) rather than ex2.approx.ftz.f32.
 # usage: python3 -I lanes.py <fa4-1cta.ptx>
 # A path is a run of 64 `fma.rn.f32x2` (x = s*c + offset for 128 columns), each followed by the `mov.b64` that unpacks

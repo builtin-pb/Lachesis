@@ -1,0 +1,12 @@
+name A multimem.red at an address of one memory, another than its own, is undefined
+records PTX S:6848-6849, S:18878
+status PTX (S:18878)
+expect bad [undefined]
+grid 1
+decl .global .u32 x0;
+decl .global .u32 y;
+alias y x0
+launch 0
+thread 0 0
+  multimem.red.relaxed.sys.global.add.u32 [y], 1;
+final x0 = 1

@@ -1,5 +1,5 @@
 ######## run1
-TRIHWX4 fa4-own run summary (derived from each row's <row>.out and audit files; go.log order)
+ours fa4-own run summary (derived from each row's <row>.out and audit files; go.log order)
 
 == none-0-emb-180  rc=0  soak 180.1 s
   ref vs fp32 SDPA, shape L: max abs err 7.032e-04
@@ -275,7 +275,7 @@ TRIHWX4 fa4-own run summary (derived from each row's <row>.out and audit files; 
   follower shape R: of 66 logged bad launches, 66 touch a follower block (0 only follower, 0 only leader); p_f >= 66/13575; (1 - p_f)^n <= 1.86e-29
 
 ######## run2
-TRIHWX4 fa4-own run summary (derived from each row's <row>.out and audit files; go.log order)
+ours fa4-own run summary (derived from each row's <row>.out and audit files; go.log order)
 
 == none-0-emb-120  rc=0  soak 120.0 s
   ref vs fp32 SDPA, shape L: max abs err 7.032e-04
@@ -390,7 +390,7 @@ TRIHWX4 fa4-own run summary (derived from each row's <row>.out and audit files; 
   follower shape R: of 48 logged bad launches (all), 17 touch a follower block (9 only follower, 31 only leader); p_f >= 17/26853; (1 - p_f)^n <= 4.12e-08
 
 ######## run3
-TRIHWX4 fa4-own run summary (derived from each row's <row>.out and audit files; go.log order)
+ours fa4-own run summary (derived from each row's <row>.out and audit files; go.log order)
 
 == cal_E-2048-133  rc=0  soak 60.1 s
   ref vs fp32 SDPA, shape L: max abs err 7.032e-04

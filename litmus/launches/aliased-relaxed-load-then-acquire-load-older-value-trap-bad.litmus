@@ -1,0 +1,18 @@
+name A reader loads a flag at one address and again at the other, and traps where the second load is older
+records PTX S:7051-7054, T1740
+status PTX
+note One thread's own loads at two addresses pass each other.
+expect bad [undefined]
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+launch 0
+thread 0 0
+  st.release.sys.global.u32 [x], 1;
+launch 0
+thread 1 0
+  ld.relaxed.sys.global.u32 %r0, [y];
+  ld.acquire.sys.global.u32 %r1, [x];
+  setp.lt.u32 %p0, %r1, %r0;
+  @%p0 trap;

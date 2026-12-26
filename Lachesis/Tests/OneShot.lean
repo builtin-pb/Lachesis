@@ -58,7 +58,7 @@ private theorem copy {r : Rec true} {u : S} (hv : Valid (e true) (after true 1) 
     Away true r ∧ u = (after true 1).adv := by
   have hc : (e true).code[(after true 1).pc]? = some (none,.cpAsync cp.1 cp.2 4 (.imm 4)) :=
     by native_decide
-  obtain ⟨_,hq⟩ := valid_line hc hv
+  obtain ⟨_,_,hq⟩ := valid_line hc hv
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at hq
   obtain ⟨n,hn,_,_,d,hd,ld,hld,s,hs,he⟩ := hq
   change some 4 = some n at hn
@@ -93,22 +93,23 @@ private theorem blocked (g : Bool) {rs : List (Rec g)} {z : S} (h : Run (e g) (e
     have eq : z = s := hh
     subst z
     obtain ⟨⟨_,_⟩,hx⟩ := Option.isSome_iff_exists.mp hc
-    exact hn.2 _ _ (Cert.valid_of_stepAt hx)
+    exact hn.2 _ _ (Cert.valid_of hx)
   rcases rs with _ | ⟨q,rs⟩
-  · exact (next (p := ⟨.mbInit (bar g) (.imm 1),()⟩) (by cases g <;> native_decide) h).elim
+  · exact (next (p := idle) (by cases g <;> native_decide) h).elim
   obtain ⟨u,hv,h⟩ := h
   obtain ⟨a,c,rfl,_,_,rfl⟩ := valid_mbInit hinit hv
   rcases rs with _ | ⟨r,xs⟩
-  · exact (next (p := ⟨test g,.leftover⟩) (by cases g <;> native_decide) h).elim
+  · exact (next (p := idle) (by cases g <;> native_decide) h).elim
   obtain ⟨u,hv,h⟩ := h
   unfold test at htest
-  obtain ⟨v,hq⟩ := valid_line htest hv
+  obtain ⟨told,_,hq⟩ := valid_line htest hv
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff] at hq
   obtain ⟨_,ha,b,hb,_,_,n,hv,hq⟩ := hq
   change some 0 = some n at hv
   obtain rfl := Option.some.inj hv
   cases hq
   have eq : phase g = b := by simp [phase,ha,hb]
+  generalize told.own 0 = v at h ⊢
   change Run (e g) (after g (if parity.eval v = some true then 1 else 0)) xs z at h
   by_cases ok : parity.eval v = some true
   · rw [ite_eq_left ok] at h
@@ -137,7 +138,8 @@ private theorem blocked (g : Bool) {rs : List (Rec g)} {z : S} (h : Run (e g) (e
 /-- No ordinary source can make the phase complete. The fresh phase has parity zero,
 and a numerical read value cannot be a completed mbarrier phase. -/
 theorem ordinary (g : Bool) : ¬(program g).OrdinaryFailure := by
-  rintro ⟨rs,_,⟨u,z,h,hn⟩,E,G,hx,ha⟩
+  intro failure
+  obtain ⟨rs,_,⟨u,z,h,hn,_⟩,E,G,hx,ha⟩ := failure.stuck (by cases g <;> native_decide)
   have only : ∀ u, u = t g := by cases g <;> native_decide
   obtain rfl := only u
   obtain ⟨a,c,v,xs,eq,yes,rest⟩ := blocked g h hn

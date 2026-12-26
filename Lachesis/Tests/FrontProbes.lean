@@ -1,3 +1,4 @@
+import Proofs.Kit.Sample
 import Front.Litmus
 import Tools.Cert
 
@@ -654,8 +655,8 @@ def sized (dir : String) : String := s!".version 9.0\n.target sm_100a\n{dir}.vis
 Under `.target sm_75` and below every lane of an `ldmatrix` must hold a valid address (S:34919–34921; `ldmatrix`
 requires sm_75, S:34977), under sm_6x and below a `barrier` without `.aligned` is the aligned form (S:26761–26767),
 and `map_f64_to_f32` runs `.f64` instructions as `.f32` (S:48289–48293); the front end reads none of these, so it
-refuses them (`targetsOf`), `compute_xx` the synonym of `sm_xx` (S:48297). Other targets and options are read and
-dropped; a module not beginning with `.version` and `.target` is refused (S:1890–1891, `decodeKernelText`). -/
+refuses them (`targetOf`), `compute_xx` the synonym of `sm_xx` (S:48297). Other targets
+are read (`Tests/Launches.lean`'s `targets`), one a module, and options dropped; a module not beginning with `.version` and `.target` is refused (S:1890–1891, `decodeKernelText`). -/
 
 /-- The `ret;` module above at `.address_size 64` with `.target tgt`. -/
 def targeted (tgt : String) : String := s!".version 9.0\n.target {tgt}\n.address_size 64\n.visible .entry k()\n\{\n  ret;\n}\n"
@@ -677,10 +678,11 @@ def targeted (tgt : String) : String := s!".version 9.0\n.target {tgt}\n.address
 #guard verdict (".version 9.0\n.address_size 64\n.visible .entry k()\n{\n  ret;\n}\n") == "refused"
 #guard verdict (".version 9.0\n.address_size 64\n.target sm_100a\n.visible .entry k()\n{\n  ret;\n}\n") == "refused"
 #guard verdict (".target sm_100a\n.address_size 64\n.visible .entry k()\n{\n  ret;\n}\n") == "refused"
--- the header is read once (`targetsOf`): a later `.version` is not read, PTX allowing none (S:47932–47933); a later
+-- the header is read once (`targetOf`): a later `.version` is not read, PTX allowing none (S:47932–47933); a later
 -- `.target`, which PTX allows (S:48023–48026) and ptxas 13.3 rejects after `.address_size` ("Parsing error near
 -- '.target'"), is not covered, whatever its target; and a `.target` lists at least one target (S:47958)
 #guard verdict (targeted "sm_100a\n.target sm_90a") == "fail"
+#guard verdict (targeted "sm_90, sm_100a") == "fail" && verdict (targeted "debug") == "fail"
 #guard verdict (targeted "sm_100a\n.target sm_75") == "fail"
 #guard verdict (targeted "sm_100a\n.version 9.0") == "fail"
 #guard verdict (".version 9.0\n.target") == "fail"
@@ -698,30 +700,17 @@ theorem launched_all (s : PTX.SReg) : s ∈ PTX.launched.map (·.2) := by
 /-! ## Entry directives in the launch -/
 
 private def probeLaunch (block : Nat) : KLaunch :=
-  { grid := (1, 1, 1), block := (block, 1, 1), dyn := 0, args := [0], allocs := [] }
+  { grid := (1, 1, 1), block := (block, 1, 1), arch := 100, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [0], allocs := [] }
 
 /-- The same decoded entry admits 128 threads and excludes 129 (S:49047–49053). -/
 theorem probe_launch {d : KDecoded} (hd : decodeKernelText base = .ok d) :
     (probeLaunch 128).Admits d ∧ ¬(probeLaunch 129).Admits d := by
-  have hp : (decodeKernelText base).toOption.map (·.params.length) = some 1 := by native_decide
   have he : (decodeKernelText base).toOption.map (·.dirs) = some [.maxntid (128, 1, 1)] := by native_decide
-  have hc : (decodeKernelText base).toOption.map (·.peers) = some false := by native_decide
-  rw [hd] at hp he hc
-  have hlen : d.params.length = 1 := Option.some.inj hp
-  have hdirs : d.dirs = [.maxntid (128, 1, 1)] := Option.some.inj he
-  have hcl : d.peers = false := Option.some.inj hc
-  constructor
-  · refine ⟨by decide, by decide, by simp [probeLaunch, hlen], ?_, ?_, ?_, ?_, by decide, ?_,
-      by rw [hdirs, hcl]; decide⟩
-    · intro p n h
-      have hn := (List.of_mem_zip h).2
-      simp [probeLaunch] at hn
-      subst n
-      exact Nat.pow_pos (by decide)
-    all_goals simp [probeLaunch]
-  · rintro ⟨-, -, -, -, -, -, -, -, -, h⟩
-    rw [hdirs, hcl] at h
-    exact absurd h (by decide)
+  refine ⟨KLaunch.admits_of_text (by native_decide) hd, fun h => ?_⟩
+  rw [hd] at he
+  have := h.launchable
+  rw [show d.dirs = [.maxntid (128, 1, 1)] from Option.some.inj he] at this
+  exact absurd (this.2.2.2.2.2 _ (List.mem_singleton_self _)) (by decide)
 
 -- Limits compare volume, requirements compare dimensions.
 open PTX in
@@ -812,7 +801,7 @@ private def heapStore (n : Nat) : String := s!".version 9.0
 }"
 
 private def heapLaunch : KLaunch :=
-  { grid := (1, 1, 1), block := (1, 1, 1), dyn := 0, args := [],
+  { grid := (1, 1, 1), block := (1, 1, 1), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [],
     allocs := [⟨4097, 7, fun b => if b = 3 then some 43 else none⟩] }
 
 private def heapEnv (n : Nat) : Option (Env Reg Loc) :=
@@ -832,8 +821,7 @@ theorem heap_lookup :
     some (List.replicate 8 true) := by
   native_decide
 
-private def heapSetup (n : Nat) : List (Pick Reg) :=
-  [⟨.alu .mov 0 [.imm n], n⟩, ⟨.alu .mov 1 [.imm 17], 17⟩]
+private def heapSetup (n : Nat) : List Taken := [(.all, .all n), (.all, .all 17)]
 
 /-- The store at 4100 takes a step. The same store at 4097 has no valid step (S:5605–5614). -/
 theorem heap_store_runs :
@@ -841,7 +829,7 @@ theorem heap_store_runs :
     (∃ env rs s, heapEnv 4097 = some env ∧ Run env env.start rs s ∧ ¬Exited env s ∧
       ∀ r s', ¬Valid env s r s') := by
   constructor
-  · let picks := heapSetup 4100 ++ [⟨.st .weak (.sp .global) 4 (.disp 0 64 0) [.reg 1], ()⟩]
+  · let picks := heapSetup 4100 ++ [idle]
     have h : ((heapEnv 4100).bind fun env => (Cert.runOf env env.start picks).map fun (_, s) => s.pc) =
         some 3 := by native_decide
     obtain ⟨env, he, hs⟩ := Option.bind_eq_some_iff.mp h
@@ -851,7 +839,8 @@ theorem heap_store_runs :
         fun (_, s) => Cert.stuckAt env s) = some true := by native_decide
     obtain ⟨env, he, hs⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨⟨rs, s⟩, hr, hc⟩ := Option.map_eq_some_iff.mp hs
-    exact ⟨env, rs, s, he, Cert.run_of hr, Cert.stuck_of hc⟩
+    exact ⟨env, rs, s, he, Cert.run_of hr, fun hx => by simp [Cert.stuckAt, show env.code[s.pc]? = none from hx] at hc,
+      Cert.not_valid hc⟩
 
 #print axioms heap_lookup
 #print axioms heap_store_runs

@@ -1,0 +1,15 @@
+name A readonly-proxy load in the next launch
+records PTX S:7067-7070, S:7313-7316, S:17791, S:17842-17848
+status PTX
+note The location is required to be read-only for the lifetime of the reading kernel. Only the ordered version guarantees this.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+launch 0 after 0
+thread 1 0
+  ld.global.u32.proxy::readonly %r0, [x];
+reads 1 0

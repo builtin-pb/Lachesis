@@ -1,0 +1,23 @@
+name The last of two blocks, by what its relaxed atomic returns, clears a word the other loaded, behind an acquire fence
+records PTX S:7116-7119, S:7174-7194 (a strong read acquires only through an acquire fence after it), S:7529-7533 (a control dependency orders nothing)
+status PTX
+note FlashInfer's RadixGroupResetStateLastCTA (topk.cuh:232-266), fi-radix-topk-mask-logits lines 891-931: each block marks its exit with fence.acq_rel.gpu and a relaxed atom.add, and the last clears the group's histograms, which the others loaded before their marks; here with the repair, one fence.acquire.gpu after the atomic. One thread a block; the bar.sync on either side of the mark is left out.
+expect allowed
+program clean
+grid 2
+decl .global .u32 hist = 5;
+decl .global .u32 mark;
+thread 0 0
+  BODY:
+  ld.global.b32 %r1, [hist];
+  fence.acq_rel.gpu;
+  atom.relaxed.gpu.global.add.s32 %r2, [mark], 1;
+  fence.acquire.gpu;
+  setp.ne.b32 %p1, %r2, 1;
+  @%p1 bra END;
+  st.global.b32 [hist], 0;
+  END:
+  exit;
+thread 1 0
+  bra BODY;
+final hist = 0

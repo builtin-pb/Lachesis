@@ -1,7 +1,7 @@
 name A store passes by a flag to a thread of a launch on another device, and the next launch after that one bulk-loads it with no proxy fence
 records PTX S:7284-7296, S:7313-7316, S:7325-7341
 status PTX
-note The store reaches the reader's prerequisite, whose end synchronizes with the start of the reader's launch, where proxies are acquired.
+note The store reaches the reader's prerequisite, whose end synchronizes with the start of the reader's launch, where proxies are acquired. Twin: work-handed-to-prerequisite-after-early-start-then-bulk-load-races, whose reader starts early.
 expect forbidden
 program clean
 grid 3

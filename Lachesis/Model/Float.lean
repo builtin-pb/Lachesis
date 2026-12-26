@@ -5,7 +5,7 @@ import FloatLib.Floats.Formats.BinaryInterchange.Model.Carrier
 # Floating-point values
 
 This module defines how the model computes on floating-point elements, in the register computations (`AluOp.flt`, `fcvt`
-and `fsetp`, `Model/Syntax.lean`) and in each element of an MMA (`Model/Numerics.lean`, D15). It follows one rule of
+and `fsetp`, `Model/Alu.lean`) and in each element of an MMA (`Model/Numerics.lean`, D15). It follows one rule of
 PTX: "Instructions that support rounding modifiers are IEEE-754 compliant" (S:11208).
 
 1. **Exact values.** An element read in its format (`Fmt`) is a NaN, a signed infinity or a signed number `n / d · 2^q`
@@ -149,8 +149,9 @@ below its leading place. There is no largest exponent: an overflowing value give
 the leading place is taken no lower than the least normal exponent's, which gives the subnormals. With `ftz` there is no
 least exponent, and a result below the least normal after rounding is zero: PTX flushes a subnormal result
 (S:11208–11213), read as the rounded one (tininess after rounding). T085 shows tininess after rounding, not before, for
-directed `mul.ftz.f32`, and a B300 run shows it for `mul.rn.ftz.f32` and `fma.rn.ftz.f32`; other operations are
-untested.
+directed `mul.ftz.f32`, and a B300 run shows it for `mul.rn.ftz.f32` and `fma.rn.ftz.f32`; ptxas 12.9 and 13.3 compile
+`cvt.{rn,rz,rm,rp}.ftz.f32.f64` with that threshold. The two never differ for a sum, exact so low, or a quotient, which
+rounds to the least normal only from above it. The half-precision operations are untested.
 Tests: `litmus/numerics/ftz-rn-mul-fma-tiny-after-rounding-keeps-least-normal.litmus`. -/
 def Fmt.mag (f : Fmt) (m : Mode) (neg ftz : Bool) (n d : Nat) (q : Int) : Nat :=
   let a := n.log2
@@ -273,14 +274,22 @@ exponent and 0 bits for mantissa", with no infinity and the one NaN `0xff`. Code
 `2^(c − 127)`: the code `0x7f` is "value 1" (S:19721). It has no sign, no fraction and so no zero; FloatLib's layouts
 all have a sign bit and a fraction bit, so it is no `Fmt`, and this is its rounding.
 
-The conversion takes `x`'s magnitude (`Ex.withSign`): `.satfinite` measures "the absolute value of input (ignoring sign)",
-giving "a positive MAX_NORM in .ue8m0x2 ... for which the destination sign is not supported" (S:20122–20124), and the
-model reads a number within range the same way. The magnitude rounds up (`up`, `.rp`) to the least code whose number is
-at least it, or down (`.rz`) to the greatest at most it, PTX's two modes here (`.frnd3`, S:19675). A magnitude below
-`2^-127`, zero included, which no code reaches downward, is the least number, `2^-127` (code 0): PTX states no case, and
-the format has nothing below. Above `2^127` upward, or an infinity, has no code: under `.satfinite` it is the largest,
-`0xfe` (S:20122–20124), and without it the NaN, as `Fmt.round` gives an overflow in a format without an infinity any
-NaN. A NaN gives the NaN (S:20118–20119). -/
+The conversion takes `x`'s magnitude (`Ex.withSign`): `.satfinite` measures "the absolute value of input (ignoring
+sign)", giving "a positive MAX_NORM in .ue8m0x2 ... for which the destination sign is not supported" (S:20122–20124),
+and the model reads a number within range the same way (D-UE8). The magnitude rounds up (`up`, `.rp`) to the least code
+whose number is at least it, or down (`.rz`) to the greatest at most it, PTX's two modes here (`.frnd3`, S:19675). A
+magnitude below `2^-127`, zero included, which no code reaches downward, is the least number, `2^-127` (code 0; D-UE8).
+Above `2^127` upward, or an infinity, has no code: under `.satfinite` it is the largest, `0xfe` (S:20122–20124), and
+without it the NaN (D-UE8), as `Fmt.round` gives an overflow in a format without an infinity any NaN. A NaN gives the
+NaN (S:20118–20119).
+
+Departure from PTX (choice, looser): D-UE8. A zero and a magnitude below `2^-127` give code 0, a negative number within
+range its magnitude's code, and without `.satfinite` an infinity and a magnitude rounded past `2^127` the NaN. PTX gives
+no case for these, so a program may rely on a code another machine would not give. PTX: S:19655, S:19675, S:20115–20124. Basis: NVIDIA's
+header for the same conversion, `cuda_fp8.h` of CUDA 13.3 (lines 384–393, `__nv_cvt_bfloat16raw_to_e8m0`, whose rule
+`__nv_cvt_float_to_e8m0` shares): the "absolute value is rounded to the closest power of two in the direction specified",
+a result below 2^-127 is "clipped to 2^-127", and one above 2^127 converts to NaN unless saturated. No hardware record has
+this conversion. Tests: `Tests/Cvt.lean`, `ue8m0_tiny`, `ue8m0_negative`, `ue8m0_overflow`. -/
 def ue8m0 (up sf : Bool) (x : Ex) : Nat :=
   let num := fun (c : Nat) => Ex.num false 1 1 ((c : Int) - 127)
   match x.withSign false with

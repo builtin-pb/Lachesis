@@ -1,7 +1,6 @@
 name Relaxed cluster wait after a scope-missing relaxed CTA arrive orders the observed remote arrive before post-inval reuse
 records PTX S:7099-7108, S:7116-7119, S:29946-29947; twin of mbarrier/acquire-wait-orders-inval-reuse-clean.litmus; open-fault list item 7 (origin/, notes/open-faults.md)
-status a ruling
-note Every mbarrier operation on gate is .relaxed. approved, ruled the relaxed-query change "Land as built": every query's observation carries causality (D-COBS retired, T1579, T1580), so thread 1's arrive, which the loop observed, precedes thread 0's inval and post-inval store on gate, and the program is clean; the expectation follows that ruling.
+note Every mbarrier operation on gate is .relaxed. Every query's observation carries causality (D-COBS retired, T1579, T1580), so thread 1's arrive, which the loop observed, precedes thread 0's inval and post-inval store on gate, and the program is clean; the expectation follows that ruling.
 expect allowed
 program clean
 grid 2

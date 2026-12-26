@@ -9,8 +9,8 @@ the program it means, the values it gives (`Runner.summary`: the faults found an
 the neighbours it still does not read.
 
 * **`call` to a CUDA runtime function** (D-RT, `Front.runtime`): `vprintf` no line, `__assertfail` a `trap`; their
-  `.extern .func` prototypes read and dropped; any other `.extern .func`, and a callee neither one nor the module's
-  (`Tests/FrontCall.lean`), refused by name.
+  `.extern .func` prototypes read and dropped; any other `.func`, one the module defines included, and any other callee
+  refused by name.
 * **`brkpt`** (S:46281–46299): a `trap`.
 * **`%envreg<32>`** (S:47557–47585): any 32-bit value (`varying`).
 * **`redux.sync.{min,max}{.abs}{.NaN}.f32`** (S:28554–28555, S:28575–28584): the `.f32` pick over the lanes, `.abs` of
@@ -82,6 +82,12 @@ def assertBlock (call : String) : String :=
 #guard verdict (pkern (printBlock "  call.uni (retval0), %rd1, (param0, param1), proto;\n")) == "refused"
 #guard verdict (head ++ ".extern .func  (.param .b64 r) malloc\n(\n  .param .b64 n\n)\n;\n" ++ entry "") == "refused"
 #guard verdict (head ++ ".extern .func vprintf (.param .b64 a, .param .b64 b)\n" ++ entry "") == "fail"
+-- a function of the module's own (S:48558), at any linkage: `f` writes `t` only where `a = 0`, so its second call returns
+-- a register that this call never wrote (S:2989–2991), where one numbering of its registers would give the first call's 7
+#guard ["", ".visible ", ".weak "].all fun l => verdict (head ++ l ++ ".func (.reg .b32 r) f(.reg .b32 a)\n{\n" ++
+  "  .reg .b32 t;\n  .reg .pred p;\n  setp.eq.u32 p, a, 0;\n  @p mov.b32 t, 7;\n  mov.b32 r, t;\n  ret;\n}\n" ++
+  entry "  mov.b32 %r1, 0;\nL:\n  call (%r2), f, (%r1);\n  add.u32 %r1, %r1, 1;\n  setp.lt.u32 %p1, %r1, 2;\n  @%p1 bra L;\n") ==
+  "refused"
 -- a call's `.param` variable (`Bind.frame`): its address taken, or a kernel parameter written, refused by name; so is
 -- a guarded `st.param` (S:18340–18341)
 #guard verdict (pkern "  {\n  .param .b64 param0;\n  mov.u64 %rd2, param0;\n  }\n") == "refused"
@@ -169,10 +175,11 @@ def reduxLone (op ty : String) (a v : Nat) : String :=
 
 /-- A lone offer passes through the operation from its identity (`reduxOf`). witness (item 7): a lone NaN
 under `.max.f32` gives the canonical NaN (S:28583–28584), so the trap is reached; under `.NaN` too (S:28580–28581); a
-lone number is itself, −0, −∞ and +∞ included, under `.abs` its magnitude; each integer operation's lone offer is itself, its identity never
-showing. Wrong readings separated: a lone offer kept unchanged (the NaN's payload, no trap), the identity's NaN or
-infinity showing through (−0 made +0, −∞ under `.max.NaN`), a fold from 0 (`min.u32` and `and` give 0), from the wrong
-extreme (`max.s32` of −2^31 gives 0), and the offer combined with itself (`add` doubles, `xor` gives 0). -/
+lone number is itself, −0, −∞ and +∞ included, under `.abs` its magnitude; each integer operation's lone offer is
+itself, its identity never showing. Wrong readings separated: a lone offer kept unchanged (the NaN's payload, no
+trap), the identity's NaN or infinity showing through (−0 made +0, −∞ under `.max.NaN`), a fold from 0 (`min.u32` and
+`and` give 0), from the wrong extreme (`max.s32` of −2^31 gives 0), and the offer combined with itself (`add` doubles,
+`xor` gives 0). -/
 theorem redux_lone_values :
     ([(reduxLone "max" "f32" 0x7FC00001 0x7FFFFFFF, (["undefined"], true)),
       (reduxLone "max" "f32" 0x7FC00001 0x7FC00001, ([], true)),
@@ -199,26 +206,23 @@ theorem redux_lone_values :
       (fun (t, v) => summary t == some v) = true := by native_decide
 
 -- the forms PTX does not spell are not read: `.add.f32`, `.abs` on an integer type, `.f64`; `.f32` with a partial mask
--- refused (D-WARP)
+-- is
 #guard verdict (kern "  redux.sync.add.f32 %f1, %f2, -1;\n") == "fail"
 #guard verdict (kern "  redux.sync.max.abs.u32 %r1, %r2, -1;\n") == "fail"
 #guard verdict (kern "  redux.sync.max.NaN.s32 %r1, %r2, -1;\n") == "fail"
 #guard verdict (kern "  .reg .f64 %fd<2>;\n  redux.sync.max.f64 %fd1, %fd0, -1;\n") == "fail"
-#guard verdict (kern "  redux.sync.max.f32 %f1, %f2, 1;\n") == "refused"
+#guard verdict (kern "  redux.sync.max.f32 %f1, %f2, 1;\n") == "read"
 #guard verdict (kern "  redux.sync.max.abs.NaN.f32 %f1, %f2, -1;\n") == "read"
 
 /-! ## `.weak .entry` -/
 
 -- an entry's linkage names the same body (S:49866–49868, S:49894–49899): `.weak` decodes to `.visible`'s code, and so
--- does an entry with neither; so a `.weak .func` is read as the module's function (`Tests/FrontCall.lean`), and
--- `.extern .entry` with a body is not read
+-- does an entry with neither; `.extern .entry` with a body is not read
 #guard verdict ((kern "  st.shared.u64 [tile], %rd1;\n").replace ".visible .entry" ".weak .entry") == "read" &&
   kcode ((kern "  st.shared.u64 [tile], %rd1;\n").replace ".visible .entry" ".weak .entry") ==
     kcode (kern "  st.shared.u64 [tile], %rd1;\n") &&
   kcode ((kern "  st.shared.u64 [tile], %rd1;\n").replace ".visible .entry" ".entry") ==
     kcode (kern "  st.shared.u64 [tile], %rd1;\n")
-#guard kcode (head ++ ".weak .func f()\n{\n  ret;\n}\n" ++ entry "  call f;\n") ==
-  kcode (head ++ ".visible .func f()\n{\n  ret;\n}\n" ++ entry "  call f;\n")
 #guard verdict ((kern "").replace ".visible .entry" ".extern .entry") == "fail"
 
 /-! ## `isspacep` -/
@@ -350,13 +354,13 @@ def mbGeneric (addr : String) (v : Nat) : String :=
 /-- **A generic mbarrier address** (S:29144–29146, S:29456–29458, S:29931–29933): `init`, `arrive` and a `try_wait`
 loop through `bar`'s `cvta.shared` address complete, and the loop acquires (`out = 7` admitted, `0` not); `bar`'s
 `.shared` offset (`mov`, no `cvta`, S:5625–5627) and a global's address lie outside the `.shared::cta` window:
-undefined. Wrong readings separated: the generic address taken as a `.shared::cta` one (the first undefined, the third
-clean); the loop's address lines read as a statement of their own, so the query is a one-shot relaxed test (D-Q1) and
-`out = 0` admitted. -/
+undefined, and thread 32 then waits for good. Wrong readings separated: the generic address taken as a `.shared::cta`
+one (the first undefined, the third clean); the loop's address lines read as a statement of their own, so the query is
+a one-shot relaxed test (D-Q1) and `out = 0` admitted. -/
 theorem mbarrier_generic :
     summary (mbGeneric barAddr 7) = some ([], true) ∧ summary (mbGeneric barAddr 0) = some ([], false) ∧
-    summary (mbGeneric "  mov.u64 %rd2, bar;\n" 7) = some (["undefined"], true) ∧
-    summary (mbGeneric globalAddr 7) = some (["undefined"], true) := by native_decide
+    ["  mov.u64 %rd2, bar;\n", globalAddr].map (fun a => (verdictOf (mbGeneric a 7)).toOption.map (·.1.faults)) =
+      [some ["hang", "undefined"], some ["hang", "undefined"]] := by native_decide
 
 /-- In a cluster of two, each CTA's thread 0 initializes its `bar` and the two meet at a cluster barrier; CTA 1's then
 arrives on the generic address `addr`'s lines compute into `%rd2`, meets CTA 0 again and stores 1 to `out`. -/
@@ -371,12 +375,13 @@ def mbPeer (addr : String) : String :=
 /-- Rank 0's `bar`, generic (`mapa`, then `cvta.shared::cluster`). -/
 def peerBar : String := "  mov.u64 %rd1, bar;\n  mapa.shared::cluster.u64 %rd3, %rd1, 0;\n  cvta.shared::cluster.u64 %rd2, %rd3;\n"
 
-/-- A generic `arrive` names the executing CTA's `.shared::cta` window (S:29456–29458): CTA 1's own `bar` completes, rank
-0's, in the cluster's window, is undefined. Wrong reading separated: the generic address in the cluster's window, as
-for `expect_tx` (S:29291–29293), which would reach rank 0's `bar`. And `expect_tx` and `complete_tx` (S:29291–29293,
-S:29378–29380) through the same address reach it, where the `.shared::cta` window would leave them undefined. -/
+/-- A generic `arrive` names the executing CTA's `.shared::cta` window (S:29456–29458): CTA 1's own `bar` completes,
+rank 0's, in the cluster's window, is undefined, and rank 0 waits for good. Wrong reading separated: the generic
+address in the cluster's window, as for `expect_tx` (S:29291–29293), which would reach rank 0's `bar`. And `expect_tx`
+and `complete_tx` (S:29291–29293, S:29378–29380) through the same address reach it, where the `.shared::cta` window
+would leave them undefined. -/
 theorem mbarrier_generic_peer :
-    summary (mbPeer barAddr) = some ([], true) ∧ summary (mbPeer peerBar) = some (["undefined"], true) ∧
+    summary (mbPeer barAddr) = some ([], true) ∧ (verdictOf (mbPeer peerBar)).toOption.map (·.1.faults) = some ["hang", "undefined"] ∧
     (["mbarrier.expect_tx.relaxed.cluster.b64 [%rd2], 16;", "mbarrier.complete_tx.relaxed.cluster.b64 [%rd2], 16;"].map
       fun i => summary ((mbPeer peerBar).replace "mbarrier.arrive.release.cta.b64 %rd5, [%rd2];" i)) =
       [some ([], true), some ([], true)] := by
@@ -406,13 +411,14 @@ def mapaGeneric (addr : String) (r v : Nat) : String :=
   s!"  st.global.u32 [out], %r2;\nfinal out = {v}\n"
 
 /-- **Generic `mapa`** (S:20543–20549): of CTA 0's `tile` (`cvta.shared`) and rank 1, the generic address of rank 1's
-`tile`, so the store lands there (`out = 5` admitted, `0` not); of rank 0, its own; of a global address, undefined.
-Wrong readings separated: `d` the executing CTA's address (`a` itself: `out = 0`, and the global store clean); `d` the
-`.shared::cluster` address, not generic (the generic store would not reach rank 1's `tile`). -/
+`tile`, so the store lands there (`out = 5` admitted, `0` not); of rank 0, its own; of a global address, undefined,
+and the peer waits for good. Wrong readings separated: `d` the executing CTA's address (`a` itself: `out = 0`, and the
+global store clean); `d` the `.shared::cluster` address, not generic (the generic store would not reach rank 1's
+`tile`). -/
 theorem mapa_generic :
     summary (mapaGeneric sharedAddr 1 5) = some ([], true) ∧ summary (mapaGeneric sharedAddr 1 0) = some ([], false) ∧
     summary (mapaGeneric sharedAddr 0 0) = some ([], true) ∧
-    summary (mapaGeneric globalAddr 1 5) = some (["undefined"], true) := by native_decide
+    (verdictOf (mapaGeneric globalAddr 1 5)).toOption.map (·.1.faults) = some ["hang", "undefined"] := by native_decide
 
 -- a generic `.u32`, whose address would not hold a generic one (S:48416–48426), refused by name
 #guard verdict (kern "  mapa.u64 %rd2, %rd1, 1;\n") == "read"
@@ -425,10 +431,11 @@ def xs (op : String) (a b v : Nat) : String :=
   s!"name xorsign\nexpect allowed\nblock 1\ndecl .global .u32 out;\nthread 0 0\n  mov.b32 %r1, {a};\n  mov.b32 %r2, {b};\n" ++
   s!"  {op} %r3, %r1, %r2;\n  st.global.u32 [out], %r3;\nfinal out = {v}\n"
 
-/-- `.f32`: `max.xorsign.abs(-5, 3)` is -5, `(-5, -3)` +5, `min.xorsign.abs(-5, 3)` -3. `.bf16x2`, each half:
-`(2, -3)` gives -3 and `(-1, 1)` -1; `.f16x2` with `.ftz` alike. (A NaN source's `abs` is an open value, which the
-checker tries over the written values only; the NaN cases are decided on the computations below.) Wrong readings separated: no `.abs` (`(-5, 3)` gives
--3), the first source's sign (`(-5, -3)` gives -5), the sign not set (+5 for `(-5, 3)`), the halves' signs crossed. -/
+/-- `.f32`: `max.xorsign.abs(-5, 3)` is -5, `(-5, -3)` +5, `min.xorsign.abs(-5, 3)` -3. `.bf16x2`, each half: `(2,
+-3)` gives -3 and `(-1, 1)` -1; `.f16x2` with `.ftz` alike. (A NaN source's `abs` is an open value, which the checker
+tries over the written values only; the NaN cases are decided on the computations below.) Wrong readings separated: no
+`.abs` (`(-5, 3)` gives -3), the first source's sign (`(-5, -3)` gives -5), the sign not set (+5 for `(-5, 3)`), the
+halves' signs crossed. -/
 theorem xorsign_values :
     ([((xs "max.xorsign.abs.f32" 0xC0A00000 0x40400000 0xC0A00000), ([], true)),
      ((xs "max.xorsign.abs.f32" 0xC0A00000 0x40400000 0xC0400000), ([], false)),
@@ -448,10 +455,10 @@ theorem xorsign_values :
 #guard ((AluOp.flt (.pick true false 2) Float.f32 1 .rn false false).unspec [0x7FC00000, 0xFFC00001]).any fun ok =>
   ok 0x7FC00000 && ok 0xFFC00000 && ok 0x7F800001 && ok 0xFF800001 && !ok 0x40400000
 /-- Under `.NaN` (S:12538, S:12551; T1682) a number is as without it: `max.NaN.xorsign.abs.f32(-5, 3)` is -5, not +5,
-and `.bf16x2`'s halves `(2, -3)` and `(-1, 1)` give -3 and -1. A NaN source's `abs` is open, so the NaN cases are decided
-on the computation the reading ends with, the flipped pick picked with itself under `.NaN`: the canonical NaN flipped
-(`0xffffffff`, the reading T1682 refuted) becomes `0x7fffffff`, `0xffff` at `.f16` `0x7fff`, a NaN half `0x7fff` beside
-a kept -3 (`0xc040`), and a number, -0 included, is kept. -/
+and `.bf16x2`'s halves `(2, -3)` and `(-1, 1)` give -3 and -1. A NaN source's `abs` is open, so the NaN cases are
+decided on the computation the reading ends with, the flipped pick picked with itself under `.NaN`: the canonical NaN
+flipped (`0xffffffff`, the reading T1682 refuted) becomes `0x7fffffff`, `0xffff` at `.f16` `0x7fff`, a NaN half
+`0x7fff` beside a kept -3 (`0xc040`), and a number, -0 included, is kept. -/
 theorem xorsign_nan :
     summary (xs "max.NaN.xorsign.abs.f32" 0xC0A00000 0x40400000 0xC0A00000) = some ([], true) ∧
     summary (xs "max.NaN.xorsign.abs.f32" 0xC0A00000 0x40400000 0x40A00000) = some ([], false) ∧
@@ -520,8 +527,8 @@ type would round (`0.1` at `.f32` and `.f64`, `1.0e39` past `.f32`'s range), or 
 #guard verdict (kern "  cvt.rmi.f32.f32 %f1, %f2;\n") == "read"
 #guard verdict (kern "  cvt.rpi.ftz.f32.f32 %f1, %f2;\n") == "read"
 #guard verdict (kern "  .reg .f64 %fd<2>;\n  cvt.rni.f64.f64 %fd1, %fd0;\n") == "read"
--- to an integer, still any value (D-FL); to a float from another size or from an integer, illegal (S:19974–19976): not
--- read
+-- to an integer, read (its values in `Tests/Cvt.lean`); to a float from another size or from an integer, illegal
+-- (S:19974–19976): not read
 #guard verdict (kern "  cvt.rzi.s32.f32 %r1, %f2;\n") == "read"
 #guard verdict (kern "  cvt.rni.f16.f32 %h1, %f2;\n") == "fail"
 #guard verdict (kern "  cvt.rni.f32.s32 %f1, %r2;\n") == "fail"

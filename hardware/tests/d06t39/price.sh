@@ -7,8 +7,8 @@ cd "$(dirname "$0")"
 H=$PWD
 REPO=$(cd "$H/../../.." && pwd)
 SOURCE=${SOURCE:-$H/out/production-3.9.0.ptx}
-RECORDED=${RECORDED:-$REPO/kernels/d06-triton-ln-bwd-lock.ptx}
-INDEX=${INDEX:-$REPO/kernels/index.json}
+RECORDED=${RECORDED:-$REPO/kernels/in-scope/d06-triton-ln-bwd-lock.ptx}
+INDEX=${INDEX:-$REPO/kernels/in-scope/index.json}
 OUT=${OUT:-$H/out-price}
 ARCH=${ARCH:-sm_90a}
 PTXAS_LIST=${PTXAS_LIST:-$(for p in /usr/local/cuda-*/bin/ptxas; do

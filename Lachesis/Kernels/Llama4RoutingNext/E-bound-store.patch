@@ -1,0 +1,55 @@
+--- a/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh	2026-12-24 21:45:03.959898128 -0500
++++ b/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh	2026-12-24 21:45:03.978899196 -0500
+@@ -798,6 +798,16 @@
+   uint32_t const numTiles =
+       (expandedIdxSize + MaxExpandedIdxPerBlock - 1) / (MaxExpandedIdxPerBlock);
+ 
++  // The lengths of the output arrays, as the host allocates them for its own count of tokens
++  // (getMaxNumCtasInBatchDim and getMaxPermutedPaddedCount in runner.h): no store whose index was
++  // loaded leaves them.
++  int32_t const tileTokens =
++      params.mIsPow2 ? mulLog2<int32_t>(1, params.mPaddingLog2) : params.mTileTokensDim;
++  uint32_t const maxExpandedIdxSize = params.mNumTokens * params.mTopK;
++  uint32_t const filledTiles = min(static_cast<uint32_t>(params.mNumExperts), maxExpandedIdxSize);
++  uint32_t const maxNumTiles = filledTiles + (maxExpandedIdxSize - filledTiles) / tileTokens;
++  uint32_t const maxPermutedIdxSize = maxNumTiles * tileTokens;
++
+   // The expert offsets are common to all tiles of all blocks.
+   // Load the histogram, scan it and write offsets to shared memory.
+ 
+@@ -867,6 +877,9 @@
+     if (expert < params.mNumExperts) {
+       // Strided loop to share this work between blocks.
+       for (int32_t cta = blockIdx.x; cta < numCta[e]; cta += gridDim.x) {
++        if (static_cast<uint32_t>(ctaOffset[e] + cta) >= maxNumTiles) {
++          break;
++        }
+         const int32_t localExpertIdx =
+             (expert - params.mLocalExpertsStartIdx) >> params.mLocalExpertsStrideLog2;
+         params.mPtrCtaIdxXyToBatchIdx[ctaOffset[e] + cta] = localExpertIdx;
+@@ -881,8 +894,9 @@
+           mnLimit2 = mulTileN<int32_t>(ctaOffset[e], params.mTileTokensDim) + count[e];
+         }
+         params.mPtrCtaIdxXyToMnLimit[ctaOffset[e] + cta] = min(mnLimit1, mnLimit2);
+-        initRoutingTilePadding(params.mPtrPermutedIdxToTokenIdx, min(mnLimit1, mnLimit2), mnLimit1);
+-        initRoutingExpandedIdxPadding(params, min(mnLimit1, mnLimit2), mnLimit1);
++        int32_t const paddingBegin = max(min(mnLimit1, mnLimit2), mnLimit1 - tileTokens);
++        initRoutingTilePadding(params.mPtrPermutedIdxToTokenIdx, paddingBegin, mnLimit1);
++        initRoutingExpandedIdxPadding(params, paddingBegin, mnLimit1);
+       }
+     }
+   }
+@@ -1005,10 +1019,11 @@
+       if (params.mPtrExpandedIdxToPermutedIdx != nullptr) {
+         params.mPtrExpandedIdxToPermutedIdx[expandedIdx] = permutedIdx;
+       }
+-      if (params.mPtrPermutedIdxToExpandedIdx != nullptr && isLocalExpert) {
++      auto const inBounds = static_cast<uint32_t>(permutedIdx) < maxPermutedIdxSize;
++      if (params.mPtrPermutedIdxToExpandedIdx != nullptr && isLocalExpert && inBounds) {
+         params.mPtrPermutedIdxToExpandedIdx[permutedIdx] = expandedIdx;
+       }
+-      if (params.mPtrPermutedIdxToTokenIdx != nullptr && isLocalExpert) {
++      if (params.mPtrPermutedIdxToTokenIdx != nullptr && isLocalExpert && inBounds) {
+         params.mPtrPermutedIdxToTokenIdx[permutedIdx] = tokenIdx;
+       }
+     };

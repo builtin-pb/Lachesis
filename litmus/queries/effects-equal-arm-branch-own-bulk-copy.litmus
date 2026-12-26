@@ -1,7 +1,7 @@
 name Branching on a one-shot relaxed.cta query to two identical own cp.async.bulk arms never let the query answer true from that copy (T726 Q1)
 records T726 (test.cu Q1; Q2, the same equal copies under complementary predicates, likewise 0); hardware/index/query-gates-effects.md:7; PTX S:7227-7244
 status CO · B H (T726 Q1: 0 early true of 2,424,832 per mode and build, ptxas 12.9 and 13.0-13.3, against the Q0 calibration's 2,424,832 of 2,424,832 per mode under 13.3; the H200 0 of 2,162,688, R97; no ptxas merged the equal copies, each copy behind a branch or SEL waiting on the query, query-gates-effects.md:7)
-note Under reading (Y) of PTX S:7227-7244 (queries.md:6; approved), a cp.async.bulk copy's mbarrier complete-tx is ordered after its issuing thread's earlier instructions, so the query cannot see it: forbidden.
+note Under reading (Y) of PTX S:7227-7244 (queries.md:6), a cp.async.bulk copy's mbarrier complete-tx is ordered after its issuing thread's earlier instructions, so the query cannot see it: forbidden.
 note Simplifications of T726 (test.cu:67-80, 120): one thread (warp 0 lane 0), one trial, unbounded acquiring try_wait drain loop for the record's 32,768-step loop; warps 1-7 flood dropped; the record's bra.uni written bra.
 note Source branch, commit 660783be603a930f070a02bf7cb811cfdee7732a (its file effects-equal-arm-branch-own-bulk-copy-compiler-bug; T726 Q1 shows no compiler bug).
 expect forbidden

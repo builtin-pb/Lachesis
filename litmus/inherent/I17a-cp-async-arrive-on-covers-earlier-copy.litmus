@@ -1,7 +1,7 @@
 name a check I17a (which operations a completion tracks): a cp.async then the thread's cp.async.mbarrier.arrive.noinc: the waiter that acquires the phase sees the copied word
 records T991; hardware/index/async-chains.md:6; PTX S:29955-29956 with S:29963-29965 (cp.async operations before cp.async.mbarrier.arrive are performed and visible to the waiter), S:7236-7239; ledger px7 (PTX); T991's direct reader of phase 2e (0 stale of 14.8M epochs, twice)
 status PTX; HW0 cal. B A H
-note Census I17. Pair: the signal after the cp.async only (an arrive-on that tracks the thread's earlier cp.async, or a plain release arrive that tracks nothing pending). Two warps of one CTA (the record has a third, idle). The destination word holds 0 before the copy; the copy brings 1. Kernel: K:c92-moe-grouped-gemm:1723 (a 12-stage cp.async ring), kernels/cp-async-mbarrier-ring.ptx.
+note Census I17. Pair: the signal after the cp.async only (an arrive-on that tracks the thread's earlier cp.async, or a plain release arrive that tracks nothing pending). Two warps of one CTA (the record has a third, idle). The destination word holds 0 before the copy; the copy brings 1. Kernel: K:c92-moe-grouped-gemm:1723 (a 12-stage cp.async ring), kernels/in-scope/cp-async-mbarrier-ring.ptx.
 note Reductions from T991's direct row: one 4-byte cp.async.ca where the record issues several 16-byte ones per epoch; one epoch, without the record's per-epoch bar.sync 1, 96 and trailing cp.async.wait_all.
 expect forbidden
 program clean

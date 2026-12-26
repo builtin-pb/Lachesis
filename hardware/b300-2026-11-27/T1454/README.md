@@ -18,8 +18,8 @@ The HWADD1 checkout generated the model inputs and expected words with these com
 ```sh
 python3 -I -B hardware/tests/fadd-rn/gen.py "$MODEL"
 cd Lachesis
-<build>/d5build.sh --timeout=1500 lean --run Draft/HWADD1/Expect.lean pairs "$MODEL/pairs.bin" -o="$MODEL/pairs.expect"
-<build>/d5build.sh --timeout=600 lean --run Draft/HWADD1/Expect.lean cumsum "$MODEL/cumsum.bin" -o="$MODEL/cumsum.expect"
+<build>/d5build.sh --timeout=1500 lean --run Expect.lean pairs "$MODEL/pairs.bin" -o="$MODEL/pairs.expect"
+<build>/d5build.sh --timeout=600 lean --run Expect.lean cumsum "$MODEL/cumsum.bin" -o="$MODEL/cumsum.expect"
 python3 -I -B ../hardware/tests/fadd-rn/compare.py --selftest "$MODEL"
 ```
 

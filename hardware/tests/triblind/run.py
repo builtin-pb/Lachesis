@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIBLIND1's runner.
+"""ours's runner.
 
   run.py build PROGDIR VERDICTS.tsv PTXAS OUTDIR [--launches N] [--names FILE] [--spin-after-setup]
       CPU only. Picks the programs the checker called clean or bad by a race alone (none judged to hang, undefined,

@@ -124,45 +124,42 @@ the chosen register states even for instructions without events. -/
 def Grows (a : Cut P) : Prop :=
   ∃ w : Wave a, w.group.Nonempty ∧ Whole w.extended
 
-def Faults (P : Prog Th Cta Clu L R) : Prop :=
-  ∃ p : Prefix P, Answers p.full ∧ ∃ t, ¬Exited (P.env t) (p.s t) ∧ (p.s t).fault
-
-def Stuck (a : Cut P) : Prop :=
-  ∃ w : Wave a, Joint a w.extended w.stop
+/-- A wave of whole records from the cut holds one that says its line failed. -/
+def Faults (a : Cut P) : Prop :=
+  ∃ w : Wave a, Answers w.extended.full ∧ ∃ t, ∃ r ∈ w.rs t, r.fails = true
 
 namespace Wave
 
 variable (w : Wave a)
 
-/-- Every lane moves its clocks forward in step with the rest of its
-warp. Any record using a meeting word advances the meeting number. -/
+/-- A warp's lanes make their cluster arrivals and waits in step. A record
+using a meeting word carries every launched lane its membermask names past
+that meeting. -/
 structure Clocks : Prop where
-  sync : ∀ t u, a.slot t = a.slot u →
-    (w.state t).meets = (w.state u).meets ∧ (w.state t).clu = (w.state u).clu
+  sync : ∀ t u, Warp P t u → (w.state t).clu = (w.state u).clu
   mono : ∀ t, (a.s t).meets ≤ (w.state t).meets
-  used : ∀ t ∈ w.group, ∀ x ∈ (w.recOf t).own.flatten, ∀ u n,
-    (P.env u).meet n ∈ x.fp → (a.s t).meets < (w.state t).meets
+  used : ∀ t ∈ w.group, ∀ x ∈ (w.recOf t).own.flatten, ∀ u μ n, (P.env u).meet μ n ∈ x.fp →
+    ∀ v, Warp P v t → (a.mask t).testBit (P.env v).lane → (a.s t).meets < (w.state v).meets
 
 /-- An offer in an old record lies below the old clock. Every new
-offer belongs to the meeting which the warp has just passed. -/
-theorem fresh (geo : Fit P) (cl : w.Clocks)
-    (t : Th) (n : Nat) (hn : (w.state t).meets ≤ n)
+offer belongs to a meeting which its lanes have just passed. -/
+theorem fresh (geo : Basis P) (cl : w.Clocks)
+    (t : Th) (μ n : Nat) (ht : μ.testBit (P.env t).lane) (hn : (w.state t).meets ≤ n)
     (u : Th) (i k j : Nat) (x : Ev L) (hx : ownAt w.rs u i k j = some x)
-    (hl : (P.env t).meet n ∈ x.fp) : Budget ((P.env t).meet n) x := by
+    (hl : (P.env t).meet μ n ∈ x.fp) : Budget ((P.env t).meet μ n) x := by
   rcases w.own_cases hx with ⟨_,old⟩ | ⟨_,hu,hm⟩
-  · exact a.fresh t n ((cl.mono t).trans hn) _ _ _ _ _ old hl
-  rcases (geo.address (w.on u hu).valid hm hl (geo.words.1 t n).1).1 t n rfl with he|b
-  · obtain ⟨rfl,warp⟩ := (geo.meets _ _ _ _).mp he
-    have eq := (cl.sync t u (a.slot_iff.mpr warp)).1
-    exact (not_lt_of_ge (eq ▸ hn) (cl.used _ hu x hm _ _ hl)).elim
+  · exact a.fresh t μ n ht ((cl.mono t).trans hn) _ _ _ _ _ old hl
+  rcases (geo.address (w.on u hu).valid hm hl (geo.words.1 t μ n).1).1 t μ n rfl with he|b
+  · obtain ⟨rfl,rfl,warp⟩ := (geo.meets _ _ _ _ _ _).mp he
+    exact (not_lt_of_ge hn (cl.used _ hu x hm _ _ _ hl _ warp ht)).elim
   · exact b
 
-theorem advance (geo : Fit P) (scan : Scan P.space a.memory (Timeline.events w.xs))
+theorem advance (geo : Basis P) (scan : Scan P.space a.memory (Timeline.events w.xs))
     (whole : w.Whole) (cl : w.Clocks) (credit : w.extended.Intact → Cut.Credit P w.finalMem) :
     Exist.Whole w.extended := by
   obtain ⟨ok,snap⟩ := w.whole_answers scan whole
-  exact ⟨ok,fun intact => ⟨⟨w.extended,ok,intact,
-    fun t u h => cl.sync t u (a.slot_iff.mpr h),w.fresh geo cl,w.finalMem,snap,credit intact⟩,rfl⟩⟩
+  exact ⟨ok,fun intact next => ⟨⟨w.extended,ok,intact,next,
+    cl.sync,w.fresh geo cl,w.finalMem,snap,credit intact⟩,rfl⟩⟩
 
 theorem longer (nonempty : w.group.Nonempty) :
     ∃ t, (a.rs t).length < (w.rs t).length := by

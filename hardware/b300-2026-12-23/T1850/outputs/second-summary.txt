@@ -1,0 +1,27 @@
+Second run (two GPUs): trials, then stale on GPU 0 (the writer's, whom .gpu covers) and on GPU 1, summed over traffic modes 1, 17, 8, 16, 2, 9, 64.
+more-13.3.txt
+T1851.y.group-flag-gpu-alias              332,763,686            0            0  timeouts 37,024,346
+T1851.y.group-flag-gpu-read-sum           340,363,163            0      357,439  timeouts 28,311,397
+T1851.y.own-flag-gpu-alias                321,883,450            0            0  timeouts 46,639,782
+T1851.y.own-flag-gpu-read-sum             329,977,868            0      550,809  timeouts 37,549,236
+T1851.z.group-flag-relaxed-alias          339,313,925            0            4  timeouts 30,389,659
+T1851.z.group-flag-relaxed-read-sum       346,043,208            0      420,720  timeouts 22,563,224
+T1851.z.own-flag-gpu                      327,999,726    7,298,889    1,616,491  timeouts 39,251,826
+T1851.z.own-flag-relaxed-alias            336,780,983            7          407  timeouts 32,476,713
+T1851.z.own-flag-relaxed-read-sum         346,539,146    1,949,914    3,798,970  timeouts 21,186,390
+T1855.c.flag-relaxed-poll-sum             349,572,630      523,329      702,075  timeouts 18,260,714
+T1855.c.poll-sum-relaxed                  329,579,485   26,215,331   26,214,907  timeouts 38,619,491
+T1855.q.poll-sum-acquire                  329,998,151            0            0  timeouts 38,240,825
+more-12.9.txt
+T1851.y.group-flag-gpu-alias              367,001,600            0            1
+T1851.y.group-flag-gpu-read-sum           367,001,600            0      358,489
+T1851.y.own-flag-gpu-alias                367,001,600            0           14
+T1851.y.own-flag-gpu-read-sum             367,001,600            0      481,928
+T1851.z.group-flag-relaxed-alias          367,001,600            0          149
+T1851.z.group-flag-relaxed-read-sum       367,001,600            0      412,282
+T1851.z.own-flag-gpu                      367,001,600    6,199,893    1,287,918
+T1851.z.own-flag-relaxed-alias            367,001,600            7          787
+T1851.z.own-flag-relaxed-read-sum         367,001,600    1,932,859    3,423,717
+T1855.c.flag-relaxed-poll-sum             367,001,600      544,755      694,749
+T1855.c.poll-sum-relaxed                  367,001,600   26,215,201   26,214,819
+T1855.q.poll-sum-acquire                  367,001,600            0            0

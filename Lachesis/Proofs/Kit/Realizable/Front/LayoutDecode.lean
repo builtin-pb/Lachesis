@@ -38,8 +38,8 @@ of the reader. -/
 theorem inputs {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok d) :
     (∃ ss, kernelGroup ss = .ok d.paired ∧ needsPeers ss = d.peers) ∧
     Source d.V ∧ ∀ P : Instr Reg → Prop,
-      (∀ {E F n body nb C fuel top s s' b l n' k fr code ys},
-        (readBody E d.V F n body nb C fuel top).run s = .ok ((b,l,n',k,fr),s') →
+      (∀ {E F n body nb s s' b n' k fr code ys},
+        (readBody E d.V F n body nb).run s = .ok ((b,n',k,fr),s') →
         codeOf [b] = .ok (code,ys) → ∀ p ∈ code, P p.2) →
       ∀ p ∈ d.body, P p.2 := by
   unfold decodeKernelText at hd
@@ -64,16 +64,13 @@ theorem inputs {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok 
   obtain rfl := pure_ok.mp heq
   obtain ⟨_,_,hd⟩ := bind_ok.mp hd
   obtain ⟨_,_,hd⟩ := bind_ok.mp hd
-  extract_lets _ _ at hd
-  have hd := skip_if hd (fun e => by cases e)
-  obtain ⟨_,_,hd⟩ := bind_ok.mp hd
   obtain ⟨_,hg,hd⟩ := bind_ok.mp hd
   extract_lets _ _ at hd
   repeat have hd := skip_if hd (fun e => by cases e)
   obtain ⟨_,_,hd⟩ := bind_ok.mp hd
   obtain ⟨named,-,hd⟩ := bind_ok.mp hd
   obtain ⟨V,hV,hd⟩ := bind_ok.mp hd
-  obtain ⟨⟨⟨b,l,n,k,f⟩,s⟩,hb,hd⟩ := bind_ok.mp hd
+  obtain ⟨⟨⟨b,n,k,f⟩,s⟩,hb,hd⟩ := bind_ok.mp hd
   obtain ⟨⟨code,ys⟩,hc,hd⟩ := bind_ok.mp hd
   obtain rfl := pure_ok.mp hd
   exact ⟨⟨_,hg,rfl⟩,⟨_,_,hV⟩,fun P ok => ok hb hc⟩
@@ -82,8 +79,8 @@ theorem inputs {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok 
 `codeOf` to the decoded body. -/
 theorem decoded {text : String} {d : KDecoded} (hd : decodeKernelText text = .ok d) :
     Source d.V ∧ ∀ P : Instr Reg → Prop,
-      (∀ {E F n body nb C fuel top s s' b l n' k fr code ys},
-        (readBody E d.V F n body nb C fuel top).run s = .ok ((b,l,n',k,fr),s') →
+      (∀ {E F n body nb s s' b n' k fr code ys},
+        (readBody E d.V F n body nb).run s = .ok ((b,n',k,fr),s') →
         codeOf [b] = .ok (code,ys) → ∀ p ∈ code, P p.2) →
       ∀ p ∈ d.body, P p.2 :=
   (inputs hd).2

@@ -19,18 +19,55 @@ rev = "1f57cff33a33aceea760e09002b1166733c25356"
 name = "Lachesis"
 allowNonModules = true
 
-# The model, the front end and the checker, compiled: `native_decide` in `Tests/` and `Proofs/` then runs the checker as machine code, not in Lean's interpreter (Tests/Pat.lean: 1,183 s to 41 s). The executables' roots stay out: each exports `main`.
+# The model, the front end and the checker, compiled: `native_decide` in `Tests/` and `Proofs/` then runs the checker as machine code, not in Lean's interpreter (Tests/Pat.lean: 1,183 s to 41 s). The executables' roots stay out: each exports `main`. `Tools.Runner` stands first, for the library is linked in this order: it imports all of `Model/` and `Front/`, which a folder lists in an order of its own in each checkout, and another order was another library, with every file of `Proofs/` and `Tests/` built again.
 [[lean_lib]]
 name = "Tools.Runner"
 allowNonModules = true
 precompileModules = true
-globs = ["Model.+", "Front.+", "Tools.Audit", "Tools.Cert", "Tools.Extend", "Tools.ExtendRel", "Tools.Check", "Tools.Exact", "Tools.Runner", "Tools.Search", "Tools.ApproxCheck", "Tools.ApproxMono"]
+globs = ["Tools.Runner", "Model.+", "Front.+", "Tools.Audit", "Tools.Issued", "Tools.Operands", "Tools.Cert", "Tools.Extend", "Tools.ExtendRel", "Tools.Check", "Tools.Exact", "Tools.Search", "Tools.ApproxCheck", "Tools.ApproxMono", "Tools.Walk", "Tools.Decode.+"]
 
 [[lean_lib]]
-name = "Sources"
+name = "Checked"
 allowNonModules = true
 globs = ["Tests.+", "Proofs.+"]
 needs = ["Tools.Runner"]
+
+# `Tests/` and `Proofs/`, the files that read others as `Readers` builds them: a module is built once, by the library that is asked for it first, and only `Readers` knows what they read.
+[[lean_lib]]
+name = "Sources"
+globs = []
+defaultFacets = ["extraDep"]
+needs = ["Readers", "Checked"]
+
+[[lean_lib]]
+name = "Kernels"
+allowNonModules = true
+globs = ["Kernels.+"]
+
+# The files that a module reads as it is elaborated (`include_str`), which Lake does not see: here they enter the trace of each module of the library that needs them, so a changed text runs its readers anew, and what imports them where they come out different. A module asked for by name, or imported, is the last library's that claims it.
+[[input_dir]]
+name = "texts"
+path = "Kernels"
+filter = { extension = ["ptx", "txt"] }
+text = true
+
+[[input_dir]]
+name = "litmus"
+path = "../litmus"
+filter = { extension = ["litmus"] }
+text = true
+
+[[lean_lib]]
+name = "Texts"
+allowNonModules = true
+needs = ["texts"]
+globs = ["Kernels.Adam.Text", "Kernels.Cast.Text", "Kernels.Example.Text", "Kernels.FA4Causal.Text", "Kernels.GemmFp4.Text", "Kernels.Gemm.Text", "Kernels.GemmListener.Text", "Kernels.GemmSgl.Text", "Kernels.MegaMoeEightGpus.Text", "Kernels.SparseScores.Text", "Kernels.Sampler.Text", "Kernels.TopkMask.Text", "Kernels.Llama4Routing.Text", "Kernels.TopK.Gen", "Kernels.TopK.Text", "Kernels.MoeGemm.Text", "Kernels.MoeGemmSecond.Text", "Kernels.MegaMoe.Text", "Kernels.Llama4RoutingNext.Text"]
+
+[[lean_lib]]
+name = "Readers"
+allowNonModules = true
+needs = ["Tools.Runner", "litmus"]
+globs = ["Tests.Alignment", "Tests.AtomicBuffering", "Tests.BarrierCycles", "Tests.Defects", "Tests.Divergence", "Tests.FailedLoad", "Tests.FlagChain", "Tests.Float", "Tests.KernelLitmus", "Tests.LaunchFirst", "Tests.LaunchPrefix", "Tests.LoadBuffering", "Tests.Masked", "Tests.Membar", "Tests.OneShot", "Tests.Pair", "Tests.PairRoom.Source", "Tests.Pat", "Tests.Poll", "Tests.ProductionCycles", "Tests.Recheck", "Tests.StAsync", "Tests.SyncRestrict", "Tests.TcSync", "Tests.TwoLoads", "Tests.UnfoldedPoll"]
 
 # The checker (`Tools/Main.lean`): `lake exe evtchk FILE...` decides litmus files against the model.
 [[lean_exe]]
@@ -46,3 +83,8 @@ path = "Model"
 [[input_dir]]
 name = "frontSources"
 path = "Front"
+
+# One cluster of a kernel's launch walked through the model's step rules (`Tools/Run.lean`): `lake exe evtrun KERNEL.ptx LAUNCH.json`.
+[[lean_exe]]
+name = "evtrun"
+root = "Tools.Run"

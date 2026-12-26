@@ -80,18 +80,17 @@ private theorem trap (n k : Nat) (h : Run e (guardAt n k) qs z) :
     subst z
     refine ⟨List.nil_prefix,fun no => ⟨rfl,show e.entry+4 = 4 by native_decide,fun zero => no.2 skip (guardAt n k).adv ?_⟩⟩
     unfold Valid; rw [hc]
-    refine ⟨(),?_⟩
+    refine ⟨.all,.all,?_⟩
     have eq : cmp.apply [n,0] = 0 := by simp only [cmp,AluOp.apply,Cmp.on,Cmp.test,zero]; rfl
     simp [step,Guard.eval,guardAt,TState.val,TState.set,TState.adv,eq,skip]
-    rfl
   obtain ⟨u,hv,h⟩ := h
   unfold Valid at hv
   rw [hc] at hv
-  rcases post_of_step hv with ⟨_,_,bad⟩|⟨_,rfl,rfl⟩
+  rcases post_of_step hv with ⟨_,_,_,bad⟩|⟨_,rfl,rfl⟩
   · simp [Instr.step] at bad
   let s := (guardAt n k).adv
   have endpc : e.code[s.pc]? = some (none,.exit) := by change e.code[e.entry+5]? = _; native_decide
-  have exit : Valid e s (one .exit) {s with pc := e.code.length} := valid_of (c := ()) endpc rfl rfl
+  have exit : Valid e s (one .exit) {s with pc := e.code.length} := valid_of (told := .all) (pick := .all) endpc rfl
   rcases qs with _|⟨r,qs⟩
   · have hz : z = s := h
     subst z
@@ -109,7 +108,7 @@ private theorem tail (n k : Nat) (h : Run e (after n k) qs z) :
       (.sp .global) 1 (.imm (base "y")) [.imm 1]) := by change e.code[e.entry+2]? = _; native_decide
   have ly : e.bytes (.sp .global) 1 1 (base "y") = some [Y] := by native_decide
   have hs : Valid e (after n k) (one (st Y 1)) (after n k).adv :=
-    valid_of (c := ()) hc rfl (by simp [Instr.step,Env.elems_one,TState.val,ly,one,st])
+    valid_of (told := .all) (pick := .all) hc (by simp [Instr.step,Env.elems_one,TState.val,ly,one,st])
   rcases qs with _|⟨r,qs⟩
   · have hz : z = after n k := h
     subst z
@@ -141,7 +140,7 @@ private theorem path (h : Run e e.start qs z) :
   · have hz : z = e.start := h
     subst z
     have hv : Valid e e.start (one (ld X (.num 0))) (e.start.set 0 0).adv :=
-      valid_of (c := [(.num 0,0)]) hc rfl (by simp [Instr.step,loadStep,Env.elems_one,TState.val,lx,Loaded,one,ld])
+      ld_steps hc rfl lx (.num 0) 0
     exact ⟨.num 0,0,.num 0,.num 0,rfl,List.nil_prefix,fun no => (no.2 _ _ hv).elim⟩
   obtain ⟨_,hv,h⟩ := h
   obtain ⟨fp,v,n,rfl,hfp,load,rfl⟩ := valid_ld hc hv
@@ -153,18 +152,18 @@ private theorem path (h : Run e e.start qs z) :
   · have hz : z = (e.start.set 0 n).adv := h
     subst z
     have hv : Valid e (e.start.set 0 n).adv (spin n (.num 0) (.num 0)) (after n 0) :=
-      valid_of (c := (.num 0,.num 0,0,(back n).choose)) pc rfl (by
+      valid_of (told := .all) (pick := .all (back n).choose) pc (by
         have rep := (back n).choose_spec
         generalize (back n).choose = m at rep ⊢
-        simp [Instr.step,Cond.loop_cmp,iter_cmp,apart,TState.val,TState.set,TState.adv,bz,Loaded,spin,probe,poll,cond,after,cmp] at rep ⊢
+        simp [Instr.step,Cond.loop_cmp,iter_cmp,apart,TState.val,TState.set,TState.adv,bz,Val.loaded,spin,probe,poll,cond,after,cmp] at rep ⊢
         simp [rep.1,rep.2])
     exact ⟨v,n,.num 0,.num 0,load,(List.prefix_cons_inj _).mpr List.nil_prefix,fun no => (no.2 _ _ hv).elim⟩
   obtain ⟨_,hv,h⟩ := h
-  obtain ⟨⟨a,b,k,m⟩,hv⟩ := valid_line pc hv
+  obtain ⟨told,pick,hv⟩ := valid_line pc hv
   simp [Instr.step,cmp,Cond.loop_cmp,iter_cmp,apart,TState.val,TState.set,TState.adv,bz,Option.bind_eq_some_iff] at hv
   obtain ⟨_,rfl,rfl⟩ := hv
-  obtain ⟨pre,fail⟩ := tail n k h
-  refine ⟨v,n,a,b,load,(List.prefix_cons_inj _).mpr ((List.prefix_cons_inj _).mpr pre),fun no => ?_⟩
+  obtain ⟨pre,fail⟩ := tail n _ h
+  refine ⟨v,n,told.own 0,told.own 1,load,(List.prefix_cons_inj _).mpr ((List.prefix_cons_inj _).mpr pre),fun no => ?_⟩
   obtain ⟨rfl,pc,nz⟩ := fail no
   exact ⟨rfl,pc,nz⟩
 
@@ -249,35 +248,24 @@ private theorem Layout.returned (h : Layout rs v n a b y m)
   have heq : (0 : Int) = Int.ofNat (n % 2^32) := by simpa using ok
   exact Int.ofNat_inj.mp heq.symm
 
-private theorem failing (h : program.Stuck rs) : ∃ v n a b, rs t0 = first v n a b ∧ n % 2^32 ≠ 0 := by
-  obtain ⟨t,z,hr,hz⟩ := h
-  rcases two t with rfl|rfl
-  · obtain ⟨v,n,a,b,_,_,fail⟩ := path hr
-    exact ⟨v,n,a,b,(fail hz).1,(fail hz).2.2⟩
-  exact ((peer hr).1 hz).elim
-
 theorem no_failure : ¬program.Undefined := by
-  rintro ⟨p,hs,rs,hb,_,_,E,G,hx,ha⟩
-  obtain ⟨v,n,a,b,shape,nz⟩ := failing hs
-  obtain ⟨z,tail,hr,eq,ht⟩ := hb t0
-  rw [shape] at eq
-  have valid : tail <+: [skip,one .exit] := by
-    rcases ht with rfl|⟨hn,hi⟩
-    · exact List.nil_prefix
-    obtain ⟨_,_,_,_,_,_,hf⟩ := path hr
-    have pc := (hf hn).2.1
-    exact later_trap (e := e) hn hi (g := some (3,true)) (by rw [pc]; native_decide)
-      (by simp only [TState.adv,pc]; native_decide)
-  obtain ⟨_,ps,hr',eq',ht'⟩ := hb t1
-  obtain ⟨no,y,m,_,_,pref⟩ := peer hr'
-  have := ht'.resolve_right fun h => no h.1
-  subst ps
-  rw [List.append_nil] at eq'
-  have h : Layout rs v n a b y m := ⟨by
-    rw [eq]
-    obtain ⟨more,t⟩ := valid
-    exact ⟨more,by rw [List.append_assoc]; exact congrArg (_ ++ ·) t⟩,by rw [eq']; exact pref⟩
-  exact nz (h.returned hx ha (by rw [eq]; rfl))
+  intro bad
+  have quiet : ∀ t, ∀ gi ∈ (program.env t).code, gi.2.quiet = true := by native_decide
+  obtain ⟨rs,hr,⟨t,z,run,no,_⟩,E,G,hx,ha⟩ := Prog.OrdinaryFailure.stuck (bad.ordinary_of_silent fun _ _ _ t _ z _ run _ past => by
+    obtain ⟨no,later⟩ := past.noStep run (quiet t)
+    rcases two t with rfl|rfl
+    case inr => exact ((peer run).1 no).elim
+    obtain ⟨_,_,_,_,_,_,hf⟩ := path run
+    have pc := (hf no).2.1
+    intro r hr
+    rcases (by simpa using (later_trap (e := e) no later (g := some (3,true)) (by rw [pc]; native_decide)
+      (by simp only [TState.adv,pc]; native_decide)).subset hr) with rfl|rfl <;> simp [Ev.fp]) quiet
+  rcases two t with rfl|rfl
+  case inr => exact (peer run).1 no
+  obtain ⟨v,n,a,b,_,left,fail⟩ := path run
+  obtain ⟨shape,_,nz⟩ := fail no
+  obtain ⟨_,_,_,_,_,right⟩ := peer (hr.1 t1).choose_spec
+  exact nz (Layout.returned ⟨left,right⟩ hx ha (by rw [shape]; rfl))
 
 #print axioms no_failure
 
@@ -357,10 +345,10 @@ private theorem last_zero {u : Val} (h : Layout rs v n a b y m) (hx : program.Ex
 /-- A blocked poll holds the strong store. In the execution of the events already
 done neither load can then read a nonzero value. So the poll can return. -/
 theorem no_hang : ¬program.Hangs := by
-  rintro ⟨rs,hsched,E,G,D,_,hx,hh,hend⟩
+  rintro ⟨rs,hsched,E,G,D,_,hx,hh,_,hend⟩
   have closed := hx.before hh.whole
   have waiting := hh.held
-  obtain ⟨_,_,_,⟨x,tx,miss⟩,_,H,hp,ha,blocked⟩ := hh.whole
+  obtain ⟨_,_,_,⟨x,tx,miss⟩,H,hp,ha,blocked⟩ := hh.whole
   have hr := Prog.Runs.of_post hsched hend
   obtain ⟨v,n,a,b,y,m,h,lx,ly,firstY⟩ := layout hr
   have sites := h.site hx.upTo
@@ -434,9 +422,8 @@ theorem no_hang : ¬program.Hangs := by
   obtain ⟨p,ep⟩ := hx.own_event inputs.2
   have dp := atR.2.2 p (hx.upTo.order ep er (.inr ⟨rfl,by decide⟩))
   have bad := blocked r atR trivial
-  have nf : G.grant? r = none := by rw [Exec.grant?,er]; rfl
   have fp : G.fp r = Z := by rw [Exec.fp,er]; rfl
-  simp only [Exec.Blocked,nf,Option.elim_none,Exec.In,fp] at bad
+  simp only [Exec.Blocked,Exec.In,fp] at bad
   obtain ⟨_,z,ret,ans⟩ := bad
   obtain ⟨k,rfl,hk⟩ := last_zero h upto ha (done dp ep) ret
   rw [Exec.acc?,er,noX] at ans
@@ -445,7 +432,7 @@ theorem no_hang : ¬program.Hangs := by
   contradiction
 
 theorem safe : program.Safe := by
-  refine ⟨no_failure,⟨6,fun rs hr _ G hx ha => ?_⟩,no_hang⟩
+  refine Prog.safe_of no_failure ⟨6,fun rs hr _ G hx ha _ => ?_⟩ no_hang
   obtain ⟨_,_,_,_,_,_,h,_⟩ := layout hr
   have ok := fault_free h hx ha
   refine ⟨fun t => ?_,fun w => ok (.inl w),fun _ => ok⟩
@@ -459,8 +446,9 @@ theorem safe : program.Safe := by
 stay, and the publication remains before that comparison. -/
 private def deletion := (testOf (text.replace "  L:\n  ld.global.u32 %r1, [z];\n  setp.ne.u32 %p0, %r1, %r0;\n  @%p0 bra L;\n" "")).toOption.get (by native_decide)
 
-/-- The deletion, as the search launches it in a run that fails. -/
-def deletedRun := (deletion.sample "undefined" (full := true)).get (by native_decide) |>.2
+/-- The deletion, as the search launches it in a run that fails, up to the line that does. -/
+def deletedRun := let x := ((deletion.sample "undefined" (full := true)).get (by native_decide)).2
+  { x with steps := x.steps.map (List.takeWhile Sum.isLeft) }
 def deleted := deletedRun.prog deletion.R.d
 
 theorem after_deletion : deleted.OrdinaryFailure :=

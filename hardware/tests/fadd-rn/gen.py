@@ -12,7 +12,7 @@ The edge classes come first and the two hashed classes after them, interleaved, 
 pair and an even share of each hashed class (the model side may stop at a prefix). `--hashed N` sets the hashed pairs
 (default 2^24, half per hashed class); `--small` writes a few of each class, for a local check. Exact rational
 arithmetic (`ieee_add`) only sorts constructed pairs into their class (a tie is kept only if it is one); the expected
-words come from the model (`Lachesis/Draft/HWADD1/Expect.lean`), never from here.
+words come from the model (`Expect.lean`), never from here.
 """
 
 import argparse

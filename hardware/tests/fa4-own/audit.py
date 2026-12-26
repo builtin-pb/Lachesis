@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIHWX4 fa4-own: SASS audit of FlashAttention-4's 2-CTA forward cubins (README.md, "SASS audit").
+"""ours fa4-own: SASS audit of FlashAttention-4's 2-CTA forward cubins (README.md, "SASS audit").
 
 usage: audit.py EDIT KERNEL.sass [UNEDITED.sass]
 

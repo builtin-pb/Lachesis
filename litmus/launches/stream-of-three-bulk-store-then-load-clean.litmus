@@ -1,0 +1,25 @@
+name The third launch of a stream loads what the first bulk-stored and never waited for, the host naming only the launch before
+records PTX S:7284-7296, S:7313-7316
+status PTX
+note The twin of stream-of-three-then-bulk-load-clean, out of the asynchronous proxy: the store surfaces at the second launch's start.
+note PTX does not say outright that the bulk store nobody waited for is part of the task whose completion the next launch follows (S:7286; S:7295-7296 names the end of the threads): a reading, stated at Exec.Starts. T699 and T714 saw no stale read of such a store by a later launch of one stream (B300, H200).
+expect forbidden
+program clean
+grid 3
+decl .global .align 16 .u32 buf[4];
+decl .global .u32 z;
+local .shared .align 16 .b8 tile[16];
+launch 0
+thread 0 0
+  mov.u32 %r0, 7;
+  st.shared.v4.u32 [tile], {%r0, %r0, %r0, %r0};
+  fence.proxy.async.shared::cta;
+  cp.async.bulk.global.shared::cta.bulk_group [buf], [tile], 16;
+  cp.async.bulk.commit_group;
+launch 0 after 0
+thread 1 0
+  st.global.u32 [z], 1;
+launch 0 after 1
+thread 2 0
+  ld.global.u32 %r1, [buf];
+reads 2 0

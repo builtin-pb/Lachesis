@@ -1,0 +1,19 @@
+name The same with another CTA that runs launch_dependents at once
+records PTX S:28635-28643
+status PTX
+note The dependent waits until "all other CTAs in the grid issue the same instruction or have completed".
+expect forbidden
+program clean
+grid 3
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+thread 1 0
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 2 0
+  ld.global.u32 %r1, [x];
+reads 2 0

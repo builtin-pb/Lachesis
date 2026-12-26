@@ -1,0 +1,18 @@
+name multimem.ld_reduce.add.acc::f32.bf16x2 of 1 and 3/1024: the farther neighbour of the sum, 1 + 2^-7
+records T1859, PTX S:18943-18960; hardware/b300-2026-12-23/T1850/README.md
+status HW+ · B (13.3, 12.9)
+note 1,249 of 6,398 sums were the farther neighbour.
+expect allowed
+program clean
+grid 1
+decl .global .b32 x0 = 0x3f803f80;
+decl .global .b32 x1 = 0x3b403b40;
+decl .global .b32 g;
+alias g x0
+alias g x1
+decl .global .b32 out;
+launch 0
+thread 0 0
+  multimem.ld_reduce.weak.global.add.acc::f32.bf16x2 %r1, [g];
+  st.global.b32 [out], %r1;
+final out = 1065435009

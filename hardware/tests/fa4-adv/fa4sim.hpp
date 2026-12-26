@@ -1,4 +1,4 @@
-// fa4sim: a CPU simulation of one row of FA4's one-CTA kernel (kernels/fa4-1cta.ptx) as the output proof
+// fa4sim: a CPU simulation of one row of FA4's one-CTA kernel (kernels/in-scope/fa4-1cta.ptx) as the output proof
 // describes it: D15 MMAs (Model/Numerics.lean, blackwell: F = 25, one 16-element chunk per instruction, floor -133,
 // RZ into .f32), IEEE fma/add/mul (RN), the FMA-emulated ex2 on columns 44-47, 60-63, 76-79, 92-95 (K:2428ff), the
 // hardware ex2.approx / rcp.approx / lg2.approx modelled (correctly rounded, ftz) unless a measured table overrides,

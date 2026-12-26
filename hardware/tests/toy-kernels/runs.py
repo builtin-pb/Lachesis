@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIHWTOY1's rows. Usage: runs.py SET VERSION BUILD OUT [TOYRUN]: run every row of SET (`right`, `soak`, `broken`, `delayed`, `traffic`; or one row, below) on
+"""ours's rows. Usage: runs.py SET VERSION BUILD OUT [TOYRUN]: run every row of SET (`right`, `soak`, `broken`, `delayed`, `traffic`; or one row, below) on
 the cubins in BUILD (ptxas VERSION's builds of extract.py's PTX), writing OUT/<VERSION>/<row>.txt (toyrun's output,
 with its command and exit code) and one summary line per row to stdout. Each row runs in its own process under a
 `timeout` 30 s past toyrun's own per-batch watchdog."""

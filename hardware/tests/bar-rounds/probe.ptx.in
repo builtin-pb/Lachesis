@@ -1,4 +1,4 @@
-// TRILIT10 (T1468): does a bar.arrive of one round order its warp's earlier store before a later round's
+// ours (T1468): does a bar.arrive of one round order its warp's earlier store before a later round's
 // participants? Four warps, lane 0 of each running, the other lanes exited at entry. Per trial: warp 0 stores
 // DATA then barrier.arrive 1, 64 (round A, with warp 1's barrier.sync 1, 64); warp 1 then stores FLAG; warps 2
 // and 3 spin on FLAG, then warp 2 barrier.sync 1, 64 and warp 3 barrier.arrive 1, 64 (round B); warp 2 loads

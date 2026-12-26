@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRILIT10 (T1468): rows q_global, q_shared (the question) and cal_<space>_d<delay> (warp 0's store after its
+# ours (T1468): rows q_global, q_shared (the question) and cal_<space>_d<delay> (warp 0's store after its
 # arrive, behind a spin). Each row prints result lines [stale, fresh, trials, 1] per CTA per launch, with their counts.
 # Rows call the harness directly under ROW_CAP (default 120 s), as init-publication/run.sh calls it under its own cap:
 # on a loaded node whole harness runs took 30-53 s, mostly start-up (T1468), past run.inc's 15 s row cap.

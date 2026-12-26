@@ -1,0 +1,16 @@
+name A multimem.st.v2.f32 at an address no multiple of 8 is undefined
+records PTX S:18878-18880, S:5605-5614
+status PTX (S:5605-5614)
+expect bad [undefined]
+grid 1
+decl .global .align 8 .b32 x0[4];
+decl .global .align 8 .b32 x1[4];
+decl .global .align 8 .b32 g[4];
+alias g x0
+alias g x1
+launch 0
+thread 0 0
+  mov.b32 %f1, 0;
+  mov.u64 %rd1, g;
+  multimem.st.weak.global.v2.f32 [%rd1+4], {%f1, %f1};
+final x0 = 0

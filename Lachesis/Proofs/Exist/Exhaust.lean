@@ -20,7 +20,7 @@ variable {Th Cta Clu L R : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq
 private theorem Polled.posted {r : StepOut L} {z : TState R} {a : Cut P} {offers : Th → Option Offer} {t : Th}
     (h : Polled P (P.env t) (a.s t) r z) (off : offers t = none) :
     Posted a offers t r z := by
-  refine ⟨h.valid,?_,?_⟩
+  refine ⟨h.valid,by simp [off],?_,?_,?_⟩
   · intro l o y
     simp only [off,reduceCtorEq,false_and,and_false,iff_false]
     intro hx
@@ -29,11 +29,14 @@ private theorem Polled.posted {r : StepOut L} {z : TState R} {a : Cut P} {offers
   · intro n hx
     obtain ⟨_,e,_⟩ := h.own _ hx
     contradiction
+  · intro hx
+    obtain ⟨_,e,_⟩ := h.own _ hx
+    contradiction
 
-private theorem polled (geo : Fit P) {a : Cut P} {t : Th} {r : StepOut L} {z : TState R}
+private theorem polled (geo : Basis P) {a : Cut P} {t : Th} {r : StepOut L} {z : TState R}
     (h : Polled P (P.env t) (a.s t) r z) (serial : Serial P.space a.memory r) : Grows a := by
   have single : ∃ w : Wave a, w.group = {t} ∧ w.dest t = z ∧ Whole w.extended := by
-    refine one (t := t) geo h.valid serial h.meets h.clu ?_ ?_ ?_
+    refine one (t := t) geo h.valid serial h.meets h.clu ?_ ?_ ?_ ?_
     · intro l o y hx
       obtain ⟨_,e,_⟩ := h.own _ hx
       contradiction
@@ -43,12 +46,15 @@ private theorem polled (geo : Fit P) {a : Cut P} {t : Th} {r : StepOut L} {z : T
     · intro n hx
       obtain ⟨_,e,_⟩ := h.own _ hx
       contradiction
+    · intro hx
+      obtain ⟨_,e,_⟩ := h.own _ hx
+      contradiction
   obtain ⟨w,hg,_,whole⟩ := single
   exact ⟨w,⟨t,by rw [hg]; simp⟩,whole⟩
 
 /-- Issue the polls first. A grant we leave waiting for its hand-over
 has done nothing past that wait, so no byte a poll reads has changed. -/
-private theorem joint (geo : Fit P) {a : Cut P} (no : ¬Grows a)
+private theorem joint (geo : Basis P) {a : Cut P} (no : ¬Grows a)
     {offers : Th → Option Offer} {S T : Set Th} {zone : Set L}
     (meet : Parked a offers T zone) (words : ∀ l ∈ zone, ¬Byte P l)
     (poll : ∀ t ∈ S, PollAt (P.env t) (a.s t))
@@ -112,13 +118,13 @@ private theorem joint (geo : Fit P) {a : Cut P} (no : ¬Grows a)
     rw [Timeline.column_append,offY t (fun h => ht (.inr h)),List.append_nil]
     exact offX t (fun h => ht (.inl h))
 
-theorem waiting (geo : Fit P) (a : Cut P) (no : ¬Grows a)
-    (choices : ∀ t, ¬Exited (P.env t) (a.s t) →
+theorem waiting (geo : Basis P) (a : Cut P) (no : ¬Grows a)
+    (steps : ∀ t, ¬Exited (P.env t) (a.s t) →
       ∃ r s', Valid (P.env t) (a.s t) r s')
     (active : ∀ t g i, (P.env t).code[(a.s t).pc]? = some (g,i) →
       g.eval (P.env t) (a.s t) = some true ∧ independent i = false)
     (live : ∃ t, ¬Exited (P.env t) (a.s t)) :
-    Faults P ∨ Stuck a := by
+    Faults a ∨ Stuck a := by
   classical
   let polls : Set Th := {t | PollAt (P.env t) (a.s t)}
   let crew := Finset.univ.filter fun t => ¬Exited (P.env t) (a.s t) ∧ t ∉ polls
@@ -127,15 +133,16 @@ theorem waiting (geo : Fit P) (a : Cut P) (no : ¬Grows a)
       ∀ ins (M : Mem L), Lane.Prepared P (P.env t) (a.s t) i x ins M := by
     by_cases ht : t ∈ crew
     · obtain ⟨run,np⟩ := (mem t).mp ht
-      obtain ⟨r,z,hv⟩ := choices t run
+      obtain ⟨r,z,hv⟩ := steps t run
       cases line : (P.env t).code[(a.s t).pc]? with
       | none => exact (run line).elim
       | some p =>
         obtain ⟨g,i⟩ := p
         obtain ⟨on_,dep⟩ := active _ _ _ line
         have mask : i.mask ≠ none := fun m => np ⟨g,i,line,on_,m,dep,r,z,hv⟩
-        obtain ⟨x,legal,prep⟩ := Lane.prepare (t := t) geo ⟨_,a.run t⟩ line on_ mask hv
-        exact ⟨i,x,fun _ => ⟨⟨⟨g,line,on_⟩,mask,legal⟩,prep⟩⟩
+        obtain ⟨x,legal,prep⟩ := Lane.prepare (t := t) geo ⟨_,a.run t⟩ line on_ mask
+          (fun c d e => (a.next t).1 g c d (e ▸ line)) hv
+        exact ⟨i,x,fun _ => ⟨⟨⟨g,line,on_⟩,mask,Lane.valid_named line on_ mask hv,legal⟩,prep⟩⟩
     · exact ⟨.exit,0,fun h => (ht h).elim⟩
   choose i x hi using ready
   let F : Frontier a := ⟨crew,i,x,fun t h => (hi t h).1,fun t h => (hi t h).2⟩

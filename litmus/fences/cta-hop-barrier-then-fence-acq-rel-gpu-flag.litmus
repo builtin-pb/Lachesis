@@ -2,7 +2,7 @@ name A .cta hop (barrier.sync 1, 32), then the other thread's fence.acq_rel.gpu 
 records T161 T334f; hardware/index/release-acquire.md:22; F-scopes-2
 status PTX (the barrier synchronizes, the fence's release pattern is cumulative, S:7266-7275, S:7316-7340; coherence S:7373-7377); HW0 cal., delay-matched · B A H (0; spins at the fence's p50 and p99 41 and 3 in T334f)
 note The writer CTA's two threads are lanes 0 and 1 of one warp (T161's two-warp rows use barrier.sync 1, 64; its one-warp row barrier.sync 1, 32, kept here). The observer acquires y and overwrites x behind the branch; the outcome is its read 1 with final x = 1. T161's six stress warps are not kept. 
-note Completeness order kept (approved: order completeness "reduced to only a few that are very very common and must be granted"): a CTA barrier then one thread's fence.acq_rel.gpu and flag publish the other threads' stores (cumulativity). Central kernels relying on it: K:c47-ampere-streamk:2022-2032 (bar.sync 0, fence.acq_rel.gpu, red.relaxed.gpu), K:fi-radix-topk:225-237 (bar.sync 0, fence.acq_rel.gpu, st.release.gpu).
+note Completeness order kept: a CTA barrier then one thread's fence.acq_rel.gpu and flag publish the other threads' stores (cumulativity). Central kernels relying on it: K:c47-ampere-streamk:2022-2032 (bar.sync 0, fence.acq_rel.gpu, red.relaxed.gpu), K:fi-radix-topk:225-237 (bar.sync 0, fence.acq_rel.gpu, st.release.gpu).
 expect forbidden
 grid 2
 block 2

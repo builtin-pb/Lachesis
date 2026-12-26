@@ -30,7 +30,7 @@ theorem valid_gbra {p : R} {t v : Nat} (hc : env.code[s.pc]? = some (some (p, tr
     (hv : Valid env s r s') : r = ⟨[], []⟩ ∧ (v ≠ 0 ∧ s' = { s with pc := t } ∨ v = 0 ∧ s' = s.adv) := by
   unfold Valid at hv
   rw [hc] at hv
-  rcases post_of_step hv with ⟨hg, c, h⟩ | ⟨hg, rfl, rfl⟩
+  rcases post_of_step hv with ⟨hg, _, _, h⟩ | ⟨hg, rfl, rfl⟩
   · simp only [Instr.step, Option.pure_def, Option.some.injEq, Prod.mk.injEq] at h
     simp [Guard.eval, TState.val, hp] at hg
     exact ⟨h.1.symm, .inl ⟨hg, h.2.symm⟩⟩
@@ -40,9 +40,29 @@ theorem valid_gbra {p : R} {t v : Nat} (hc : env.code[s.pc]? = some (some (p, tr
 /-- A step of a line `bra t`: no event, to `t`. -/
 theorem valid_bra {t : Nat} (hc : env.code[s.pc]? = some (none, .bra t)) (hv : Valid env s r s') :
     r = ⟨[], []⟩ ∧ s' = { s with pc := t } := by
-  obtain ⟨c, h⟩ := valid_line hc hv
+  obtain ⟨_, _, h⟩ := valid_line hc hv
   simp only [Instr.step, Option.pure_def, Option.some.injEq, Prod.mk.injEq] at h
   exact ⟨h.1.symm, h.2.symm⟩
+
+/-- **A load's step, read**: one read of each element's bytes, at one stage, the values and numbers `cs` loaded set in
+`ds` in turn. -/
+theorem loadStep_cases {told : Told} {pick : Pick} {sp : Win} {k : Nat} {ds : List R} {a : Src R} {ev : List L → Val → Ev L}
+    (h : loadStep env s told pick sp k ds a ev = some (r, s')) :
+    ∃ (ls : List (List L)) (cs : List (Val × Nat)), env.elems sp k ds.length (s.num env a) = some ls ∧
+      cs.length = ds.length ∧ (∀ c ∈ cs, Loaded k c.1 c.2) ∧ r = ⟨[(ls.zip cs).map fun (l, v, _) => ev l v], []⟩ ∧
+      s' = ((ds.zip cs).foldl (fun t (d, _, n) => t.set d n) s).adv := by
+  simp only [loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+  obtain ⟨x, hx, ls, hls, h⟩ := h
+  rw [TState.num_of_val hx]
+  cases h
+  have pair {A : Type} {xs : List A} (hl : xs.length = ds.length) :
+      xs.zip ((List.range ds.length).map fun j => (told.own j, (told.own j).loaded k (pick.num j))) =
+        xs.zipIdx.map fun (x, j) => (x, told.own j, (told.own j).loaded k (pick.num j)) := by
+    refine List.ext_getElem (by simp [hl]) fun i h1 h2 => by simp
+  refine ⟨ls, (List.range ds.length).map fun j => (told.own j, (told.own j).loaded k (pick.num j)), hls, by simp, ?_, ?_, ?_⟩
+  · rintro _ h; obtain ⟨_, _, rfl⟩ := List.mem_map.1 h; exact Val.loads ..
+  · rw [pair (elems_length hls), List.map_map]; rfl
+  · rw [pair rfl, List.foldl_map]
 
 /-- A step of a line `ld` of `ds.length` elements: one read of each element's bytes, at one stage, the values and
 numbers `cs` loaded set in `ds` in turn (`loadStep`). -/
@@ -52,12 +72,8 @@ theorem valid_ldv {sem : Strength Rd} {sp : Win} {k : Nat} {ds : List R} {a : Sr
       cs.length = ds.length ∧ (∀ c ∈ cs, Loaded k c.1 c.2) ∧
       r = ⟨[(ls.zip cs).map fun (l, v, _) => .acc ⟨l, .read sem .ret v⟩], []⟩ ∧
       s' = ((ds.zip cs).foldl (fun t (d, _, n) => t.set d n) s).adv := by
-  obtain ⟨cs, h⟩ := valid_line hc h
-  simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-  obtain ⟨x, hx, ls, hls, ⟨⟩, hg, h⟩ := h
-  rw [TState.num_of_val hx]
-  simp only [Option.guard_eq_some', Option.pure_def, Option.some.injEq, Prod.mk.injEq] at hg h
-  exact ⟨ls, cs, hls, hg.1, hg.2, h.1.symm, h.2.symm⟩
+  obtain ⟨_, _, h⟩ := valid_line hc h
+  exact loadStep_cases (ev := fun l v => .acc ⟨l, .read sem .ret v⟩) h
 
 /-- A step of a line `ld.global.nc` of `ds.length` elements: one read of each element's bytes, at one stage, the
 values and numbers `cs` loaded set in `ds` in turn (`loadStep`). -/
@@ -66,12 +82,8 @@ theorem valid_ldNc {k : Nat} {ds : List R} {a : Src R} (hc : env.code[s.pc]? = s
     ∃ (ls : List (List L)) (cs : List (Val × Nat)), env.elems (.sp .global) k ds.length (s.num env a) = some ls ∧
       cs.length = ds.length ∧ (∀ c ∈ cs, Loaded k c.1 c.2) ∧
       r = ⟨[(ls.zip cs).map fun (l, v, _) => .acc ⟨l, .nc v⟩], []⟩ ∧ s' = ((ds.zip cs).foldl (fun t (d, _, n) => t.set d n) s).adv := by
-  obtain ⟨cs, h⟩ := valid_line hc h
-  simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-  obtain ⟨x, hx, ls, hls, ⟨⟩, hg, h⟩ := h
-  rw [TState.num_of_val hx]
-  simp only [Option.guard_eq_some', Option.pure_def, Option.some.injEq, Prod.mk.injEq] at hg h
-  exact ⟨ls, cs, hls, hg.1, hg.2, h.1.symm, h.2.symm⟩
+  obtain ⟨_, _, h⟩ := valid_line hc h
+  exact loadStep_cases (ev := fun l v => .acc ⟨l, .nc v⟩) h
 
 /-- A step of a line `st` of `xs.length` sources: one write of each element's bytes, its source's value `ns` on its
 width, at one stage. -/
@@ -80,40 +92,40 @@ theorem valid_stv {sem : Strength Wr} {sp : Win} {k : Nat} {a : Src R} {xs : Lis
     ∃ (ls : List (List L)) (ns : List Nat), env.elems sp k xs.length (s.num env a) = some ls ∧
       xs.mapM (s.val env) = some ns ∧
       r = ⟨[(ls.zip ns).map fun (l, x) => .acc ⟨l, .write sem (x % 2 ^ (8 * k))⟩], []⟩ ∧ s' = s.adv := by
-  obtain ⟨⟨⟩, h⟩ := valid_line hc h
+  obtain ⟨_, _, h⟩ := valid_line hc h
   simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
   obtain ⟨y, hy, ls, hls, ns, hns, h⟩ := h
   rw [TState.num_of_val hy]
   simp only [Option.pure_def, Option.some.injEq, Prod.mk.injEq] at h
   exact ⟨ls, ns, hls, hns, h.1.symm, h.2.symm⟩
 
+/-- An unguarded one-element load whose bytes exist can read any value. -/
+theorem ld_steps {sem : Strength Rd} {sp : Win} {k : Nat} {d : R} {a : Src R} {n : Nat} {l : List L}
+    (hc : env.code[s.pc]? = some (none, .ld sem sp k [d] a)) (ha : s.val env a = some n) (he : env.bytes sp k k n = some l) (v : Val)
+    (m : Nat) : Valid env s ⟨[[.acc ⟨l, .read sem .ret v⟩]], []⟩ (s.set d (v.loaded k m)).adv :=
+  valid_of (told := .all v) (pick := .all m) hc (by simp [Instr.step, loadStep, Env.elems_one, ha, he])
+
 /-- **Progress at a weak load whose bytes exist**: an unguarded `ld`, its address written, reaching its elements. -/
 theorem progress_ld {sem : Strength Rd} {sp : Win} {k : Nat} {ds : List R} {a : Src R} {n : Nat}
-    (hc : env.code[s.pc]? = some (none, .ld sem sp k ds a)) (hf : s.fault = false) (ha : s.val env a = some n)
+    (hc : env.code[s.pc]? = some (none, .ld sem sp k ds a)) (ha : s.val env a = some n)
     (he : (env.elems sp k ds.length n).isSome) : ∃ r s', Valid env s r s' := by
   obtain ⟨lss, he⟩ := Option.isSome_iff_exists.1 he
-  obtain ⟨⟨r, s'⟩, h⟩ := Option.isSome_iff_exists.1 (show (Instr.step env s (.ld sem sp k ds a)
-    (ds.map fun _ => (.num 0, 0))).isSome by simp [Instr.step, loadStep, ha, he, Loaded])
-  exact ⟨r, s', valid_of hc hf h⟩
+  exact ⟨_, _, valid_of (told := .all) (pick := .all) hc (by simp only [Instr.step, loadStep, ha, he, Option.bind_eq_bind, Option.bind_some]; rfl)⟩
 
 /-- **Progress at an `ld.global.nc` whose bytes exist**: unguarded, its address written, reaching its elements. -/
 theorem progress_ldNc {k : Nat} {ds : List R} {a : Src R} {n : Nat}
-    (hc : env.code[s.pc]? = some (none, .ldNc k ds a)) (hf : s.fault = false) (ha : s.val env a = some n)
+    (hc : env.code[s.pc]? = some (none, .ldNc k ds a)) (ha : s.val env a = some n)
     (he : (env.elems (.sp .global) k ds.length n).isSome) : ∃ r s', Valid env s r s' := by
   obtain ⟨lss, he⟩ := Option.isSome_iff_exists.1 he
-  obtain ⟨⟨r, s'⟩, h⟩ := Option.isSome_iff_exists.1 (show (Instr.step env s (.ldNc k ds a)
-    (ds.map fun _ => (.num 0, 0))).isSome by simp [Instr.step, loadStep, ha, he, Loaded])
-  exact ⟨r, s', valid_of hc hf h⟩
+  exact ⟨_, _, valid_of (told := .all) (pick := .all) hc (by simp only [Instr.step, loadStep, ha, he, Option.bind_eq_bind, Option.bind_some]; rfl)⟩
 
 /-- **Progress at a weak store whose bytes exist**: unguarded, its address and sources written, reaching its
 elements. -/
 theorem progress_st {sp : Win} {k : Nat} {a : Src R} {xs : List (Src R)} {n : Nat} {vs : List Nat}
-    (hc : env.code[s.pc]? = some (none, .st .weak sp k a xs)) (hf : s.fault = false) (ha : s.val env a = some n)
+    (hc : env.code[s.pc]? = some (none, .st .weak sp k a xs)) (ha : s.val env a = some n)
     (he : (env.elems sp k xs.length n).isSome) (hx : xs.mapM (s.val env) = some vs) : ∃ r s', Valid env s r s' := by
   obtain ⟨lss, he⟩ := Option.isSome_iff_exists.1 he
-  obtain ⟨⟨r, s'⟩, h⟩ := Option.isSome_iff_exists.1
-    (show (Instr.step env s (.st .weak sp k a xs) ()).isSome by simp [Instr.step, ha, he, hx])
-  exact ⟨r, s', valid_of hc hf h⟩
+  exact ⟨_, _, valid_of (told := .all) (pick := .all) hc (by simp only [Instr.step, ha, he, hx, Option.bind_eq_bind, Option.bind_some]; rfl)⟩
 
 /-- A number below `2^31`, read as an `.s32`: itself. -/
 theorem toInt_small {x : Nat} (hx : x < 2 ^ 31) : toInt 32 x = x := by

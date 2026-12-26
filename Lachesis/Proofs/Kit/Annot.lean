@@ -1,4 +1,5 @@
 import Proofs.Kit.Step
+import Proofs.Kit.Ordinary
 
 /-!
 # Kernel proofs: a thread's runs by an annotation of its code
@@ -46,16 +47,16 @@ theorem Inv.run_from (h : Inv env A) : ∀ {s pre rs s''}, A s pre → Run env s
 theorem Inv.run (h : Inv env A) {rs : List (StepOut L)} {s : TState R} (g : Run env env.start rs s) : A s rs := by
   simpa using h.run_from h.start g
 
-/-- **A kernel's annotation**, from its lines' invariants `ann` over a code of `n` lines: no fault, a line at most `n`
+/-- **A kernel's annotation**, from its lines' invariants `ann` over a code of `n` lines: a line at most `n`
 (line `n`, past the last, is the exited state's), and that line's invariant. -/
 def KAnn (n : Nat) (ann : Nat → TState R → List (StepOut L) → Prop) (s : TState R) (rs : List (StepOut L)) : Prop :=
-  s.fault = false ∧ s.pc ≤ n ∧ ann s.pc s rs
+  s.pc ≤ n ∧ ann s.pc s rs
 
 /-- A run from the start that ends exited ends at the exited line's invariant. -/
 theorem KAnn.exited {n : Nat} {ann : Nat → TState R → List (StepOut L) → Prop} (hn : env.code.length = n)
     (h : Inv env (KAnn n ann)) {rs : List (StepOut L)} {s : TState R} (g : Run env env.start rs s) (hx : Exited env s) :
     ann n s rs := by
-  obtain ⟨-, hle, hA⟩ := h.run g
+  obtain ⟨hle, hA⟩ := h.run g
   have : n ≤ s.pc := hn ▸ List.getElem?_eq_none_iff.1 hx
   rwa [show s.pc = n by omega] at hA
 
@@ -241,13 +242,14 @@ theorem inv (h : Annot env A μ) : Inv env A := ⟨h.start, fun ha hv => (h.step
 
 end Annot
 
-/-- **No thread is stuck** where each thread's runs follow an annotation and, at every state it annotates that has not
-exited, with the records the runs give the thread, some step is valid. -/
-theorem Prog.not_stuck {Th Cta Clu : Type} {P : Prog Th Cta Clu L R} {runs : Th → List (StepOut L)}
-    {A : Th → TState R → List (StepOut L) → Prop} (ha : ∀ t, Inv (P.env t) (A t))
+/-- **No thread is stuck** where each thread's runs follow an annotation, no record of theirs says that its line failed and,
+at every state it annotates that has not exited, with the records the runs give the thread, some step is valid. -/
+theorem Prog.not_stuck {Th Cta Clu : Type} {host : HostProgram Clu L} {P : Prog Th Cta Clu L R host} {runs : Th → List (StepOut L)}
+    {A : Th → TState R → List (StepOut L) → Prop} (ha : ∀ t, Inv (P.env t) (A t)) (quiet : ∀ t, ∀ r ∈ runs t, r.fails = false)
     (hp : ∀ t s, A t s (runs t) → ¬Exited (P.env t) s → ∃ r s', Valid (P.env t) s r s') : ¬P.Stuck runs := by
-  rintro ⟨t, s, g, hx, hn⟩
-  obtain ⟨r, s', hv⟩ := hp t s ((ha t).run g) hx
-  exact hn r s' hv
+  rintro ⟨t, s, g, ⟨hx, hn⟩ | ⟨r, hr, hf⟩⟩
+  · obtain ⟨r, s', hv⟩ := hp t s ((ha t).run g) hx
+    exact hn r s' hv
+  · cases (quiet t r hr).symm.trans hf
 
 end Lachesis

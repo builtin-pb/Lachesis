@@ -15,7 +15,7 @@ export LC_ALL=C CUDA_CACHE_DISABLE=1 CUDA_DISABLE_PTX_JIT=1 CUDA_DEVICE_ORDER=PC
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(cd -- "$here/../../.." && pwd -P)
 whole=$repo/hardware/tests/cta2-whole
-kernel=$repo/kernels/fa4-clc-causal-2cta.ptx
+kernel=$repo/kernels/in-scope/fa4-clc-causal-2cta.ptx
 releases=${RELEASES:-13.3 12.9}
 shapes=${SHAPES:-production witness f4k f8k}
 rounds=${ROUNDS:-400}
@@ -32,7 +32,7 @@ mkdir -p -- "$OUT"
 out=$(cd -- "$OUT" && pwd -P)
 echo "Results: $out"
 git -C "$repo" rev-parse HEAD > "$out/head.txt" 2>/dev/null || true
-(cd "$repo" && sha256sum kernels/fa4-clc-causal-2cta.ptx) > "$out/kernel.sha256"
+(cd "$repo" && sha256sum kernels/in-scope/fa4-clc-causal-2cta.ptx) > "$out/kernel.sha256"
 
 dirs=()
 for release in $releases; do

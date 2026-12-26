@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIHWGAP1 (T1542): builds test.cu under each toolchain (sm_103a SASS kept; the jit build is compute_103a PTX, its
+# ours (T1542): builds test.cu under each toolchain (sm_103a SASS kept; the jit build is compute_103a PTX, its
 # cubin made by the driver through ../xcta-proxy-fence/jitdump.cpp), dumps sm_100a SASS (not run), and runs every row.
 # OUT (a new absolute directory), LAUNCHES (default 300), ROWSEL (a row substring), TOOLCHAINS (default "13.3 12.9 jit"), SASS_ONLY (default
 # "13.0 13.1 13.2": offline SASS only), ROW_CAP seconds per process (default 240), BUILD_ONLY=1 to stop after builds.

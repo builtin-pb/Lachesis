@@ -1,0 +1,20 @@
+name In a chain, the first launch stores after letting the second start; the second ends without waiting; the third waits and loads the store
+records PTX S:28645-28647, T1860
+status HW0 cal. · B
+note The first launch may still be in flight when the second has ended, so the third waits for it too, as for every launch before it in the stream (HostProgram). On the B300 its wait always returned after the first had ended.
+expect forbidden
+program clean
+grid 3
+decl .global .u32 x;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [x], 1;
+launch 0 early 0
+thread 1 0
+  ret;
+launch 0 early 0 1
+thread 2 0
+  griddepcontrol.wait;
+  ld.global.u32 %r1, [x];
+reads 2 0

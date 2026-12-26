@@ -4,7 +4,7 @@ This prices the A/B refill fix from `chk-c70land` finding 3 (`Lachesis/reviews/r
 
 ## What changes
 
-`hardware/tests/c70one/go.sh:73` matched plain `mbarrier.expect_tx`, not `mbarrier.arrive.expect_tx`. It put `RQ_C70_*` in Warp 3's C-load ring **after** the TMA copy issues, before `expect_tx`. The review's reduced C-ring witness ends without those waits; its A/B witness races without a reacquire before the refill. The corpus note in `kernels/index.json:13123` calls the 16 C-load sites refills and the older c70one README says six. Neither is the number of static A/B sites: there are two in each kernel, with six A/B stages in stock and two in the twin.
+`hardware/tests/c70one/go.sh:73` matched plain `mbarrier.expect_tx`, not `mbarrier.arrive.expect_tx`. It put `RQ_C70_*` in Warp 3's C-load ring **after** the TMA copy issues, before `expect_tx`. The review's reduced C-ring witness ends without those waits; its A/B witness races without a reacquire before the refill. The corpus note in `kernels/in-scope/index.json:13123` calls the 16 C-load sites refills and the older c70one README says six. Neither is the number of static A/B sites: there are two in each kernel, with six A/B stages in stock and two in the twin.
 
 The baseline for both kernels drops just the misplaced inline blocks, leaving each `expect_tx` unchanged. The edited arm starts from that same baseline and adds this block immediately before Warp 2's elected producer's `mbarrier.arrive.expect_tx.shared::cta.b64` (thus before either TMA copy is issued). No existing instruction, arrival count, byte count, target, or launch size changes.
 
@@ -18,7 +18,7 @@ The baseline for both kernels drops just the misplaced inline blocks, leaving ea
 
 | Input (corpus-normalized PTX) | `arrive.expect_tx`: `FULL`, `P` | Misplaced C sites removed from both arms |
 | --- | --- | --- |
-| `kernels/c70-blackwell-gemm.ptx` | 739: `%r606`, `%r2536`; 839: `%r648`, `%r2536` | 1985, 2036, 2087, 2138, 2187, 2235, 2283, 2331, 2379, 2427, 2475, 2523, 2571, 2619, 2667, 2715 |
+| `kernels/in-scope/c70-blackwell-gemm.ptx` | 739: `%r606`, `%r2536`; 839: `%r648`, `%r2536` | 1985, 2036, 2087, 2138, 2187, 2235, 2283, 2331, 2379, 2427, 2475, 2523, 2571, 2619, 2667, 2715 |
 | `hardware/tests/minitwins/edited/c70-blackwell-gemm.ptx` | 655: `%r521`, `%r1315`; 757: `%r565`, `%r1315` | 1809, 1868 |
 
 In the source artifacts in `hardware/tests/c70one/out/`, the A/B sites are 758 and 858 in `c70-oneblock.ptx`, and 674 and 776 in `c70-minitwin.ptx`. The 16 stock C sites in the index are numbered against `c70-oneblock.ptx` (each 15 lines later than in the table); the two C sites in `c70-minitwin.ptx` are 1824 and 1883. `inputs.json` records the actual sites and input hashes for the run; the preparer rejects a changed census rather than pricing a different edit.

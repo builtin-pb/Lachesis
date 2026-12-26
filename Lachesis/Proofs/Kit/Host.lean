@@ -56,7 +56,7 @@ theorem KLaunch.Written.init {ℓ : KLaunch} {d : KDecoded} (ha : ℓ.Admits d) 
   obtain ⟨a', ha'⟩ := List.mem_iff_getElem?.1 hA'
   obtain rfl : a' = a := by
     by_contra hne
-    rcases ha.2.2.2.2.2.1 a' a A' A ha' hA hne with h | h <;> omega
+    rcases ha.apart a' a A' A ha' hA hne with h | h <;> omega
   rw [ha'] at hA; cases hA
   exact init_alloc ha' (by simpa [show p - A.base + (x - p) = x - A.base by omega] using hs (x - p) (by omega))
 
@@ -84,7 +84,7 @@ parameter). -/
 theorem KLaunch.find_param {ℓ : KLaunch} {d : KDecoded} (ha : ℓ.Admits d) (hn : (d.params.map (·.name)).Nodup)
     {i : Nat} {q : Var} (hq : d.params[i]? = some q) :
     (d.params.zip ℓ.args).find? (·.1.name == q.name) = some (q, ℓ.arg i) := by
-  have hlen : ℓ.args.length = d.params.length := ha.2.2.1
+  have hlen : ℓ.args.length = d.params.length := ha.args
   unfold KLaunch.arg
   generalize d.params = ps at hlen hn hq
   generalize ℓ.args = as at hlen
@@ -115,13 +115,13 @@ theorem KLaunch.init_arg {ℓ : KLaunch} {d : KDecoded} (ha : ℓ.Admits d) (hn 
 /-- **A parameter's whole bytes hold its argument** (`Admits`: each argument within its parameter's bytes). -/
 theorem KLaunch.field_arg {ℓ : KLaunch} {d : KDecoded} (ha : ℓ.Admits d) {i : Nat} {q : Var}
     (hq : d.params[i]? = some q) : (ℓ.arg i).field 0 q.size = ℓ.arg i := by
-  have hlen : ℓ.args.length = d.params.length := ha.2.2.1
+  have hlen : ℓ.args.length = d.params.length := ha.args
   obtain ⟨hi, rfl⟩ := List.getElem?_eq_some_iff.1 hq
   have hm : (d.params[i], ℓ.args[i]'(by omega)) ∈ d.params.zip ℓ.args :=
     List.mem_iff_getElem.2 ⟨i, by simp [List.length_zip]; omega, by simp⟩
   have harg : ℓ.arg i = ℓ.args[i]'(by omega) := by simp [KLaunch.arg, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (h := (by omega : i < ℓ.args.length))]
   rw [Nat.field, pow_zero, Nat.div_one, harg]
-  exact Nat.mod_eq_of_lt (ha.2.2.2.1 _ _ hm)
+  exact Nat.mod_eq_of_lt (ha.sizes _ _ hm)
 
 /-- A thread's special registers (`sregOf`, the model's). -/
 def KLaunch.sreg (ℓ : KLaunch) (d : KDecoded) (t : Fin ℓ.nctas × Fin ℓ.nthreads) : PTX.SReg → Nat :=
@@ -181,7 +181,7 @@ theorem KLaunch.allocLoc_inj {ℓ : KLaunch} {al al' n n' : Nat} {l : Loc} (h : 
 theorem KLaunch.find_arg {ℓ : KLaunch} {d : KDecoded} (ha : ℓ.Admits d) {q : Var} (hq : q ∈ d.params) :
     ∃ q' a, (d.params.zip ℓ.args).find? (·.1.name == q.name) = some (q', a) := by
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hq
-  have hlen : ℓ.args.length = d.params.length := ha.2.2.1
+  have hlen : ℓ.args.length = d.params.length := ha.args
   have hmem : (d.params[i], ℓ.args[i]'(by omega)) ∈ d.params.zip ℓ.args :=
     List.mem_iff_getElem.2 ⟨i, by simp [List.length_zip]; omega, by simp⟩
   have hs : ((d.params.zip ℓ.args).find? (·.1.name == d.params[i].name)).isSome :=

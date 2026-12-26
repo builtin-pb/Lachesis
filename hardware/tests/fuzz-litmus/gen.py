@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIFUZZ1's generator: small multi-thread memory programs for differential fuzzing (README.md).
+"""ours's generator: small multi-thread memory programs for differential fuzzing (README.md).
 
 usage: gen.py --seed S --count N --out DIR
 
@@ -7,7 +7,7 @@ Writes DIR/progs/<name>.litmus (the program alone: launch, declarations, threads
 `reads` and `final` lines), DIR/progs/<name>.json (the sidecar export.py takes, plus `kind`, `desc` and
 `final_locs`, the globals whose final words the harness records), DIR/index.json and DIR/distribution.json (`DIST`).
 
-Two kinds of program (`DIST["kind"]`). A *cycle* is diy's critical cycle (Alglave, Maranget) as in TRIBLIND1, here of
+Two kinds of program (`DIST["kind"]`). A *cycle* is diy's critical cycle (Alglave, Maranget) as in ours, here of
 2-4 threads on as many locations: thread i's second access and thread i+1's first are joined by a communication edge
 (rf, fr, co) on location i, and each thread's two accesses by an ordering edge (none, a fence, a release write or an
 acquire read, the program's barrier between them); an rf edge may be an mbarrier arrive and its owner's
@@ -16,13 +16,13 @@ program gives each thread 1-4 accesses to random locations with random fences be
 round and one or two mbarrier arrive/wait pairs. Every instance's every counted read and every global's final word
 is recorded either way; the cycle's outcome only steers the mix.
 
-TRIBLIND1's `gen.py` is imported for `pick`, `Regs`, `sem_str` and `SCOPES`; the rest is new, because TRIBLIND1's
+ours's `gen.py` is imported for `pick`, `Regs`, `sem_str` and `SCOPES`; the rest is new, because ours's
 spec is fixed at two accesses a thread and three threads.
 """
 import argparse, importlib.util, json, os, random, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.dont_write_bytecode = True  # importing TRIBLIND1's modules leaves no cache beside them
+sys.dont_write_bytecode = True  # importing ours's modules leaves no cache beside them
 
 
 def _load(name, path):

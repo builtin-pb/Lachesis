@@ -1,4 +1,4 @@
-// TRIHWX7 (T1471): does a CTA barrier order a store by a lane other than its warp's first before another warp's
+// ours (T1471): does a CTA barrier order a store by a lane other than its warp's first before another warp's
 // load after the barrier? PTX: when the barrier completes, every participating thread's prior accesses are
 // performed relative to all participants (S:26712-26716). 128 threads. Per trial, with v a fresh value: warp 0
 // spins PRE cycles (so every other warp already waits at the barrier and warp 0 arrives last), its lane k stores

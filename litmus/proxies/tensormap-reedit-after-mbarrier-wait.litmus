@@ -1,0 +1,47 @@
+name A map edited again once the copy through it is seen complete on its mbarrier: that copy read the map as it was
+records PTX S:20644-20647 (modifying the tensor descriptor before the operation completes is undefined; a thread waits for the completion), S:20688-20691 (the phase's completion implies the operation's); T1830 (hardware/index/tensor-maps.md:30)
+status PTX; HW0 cal. · B (T1830: 0 of 3.39 G loads)
+note A split-KV FlashAttention-4 kernel (K:vllm-fa4-mla-ctx-split-fwd:1137-1163) edits its map each time a block draws a tile of another request. Simplifications: a 2D u32 map of 4 x 2 elements, the map published whole by CUTLASS's `tensormap.cp_fenceproxy` (one write of the slot, so that the search enumerates the copy's map read; FA4 stores 64 of its 128 bytes), one thread where the kernel has a warp, no copy after the edit, one field edited where the kernel edits ten.
+note Outcome: the first copy loads by the edit made after its completion was observed.
+expect forbidden
+program clean
+decl .param .align 64 .b8 m[128];
+decl .global .align 128 .u32 g[16] = {0x11111111, 0, 0, 0, 0x33333333, 0, 0, 0, 0x55555555, 0, 0, 0, 0, 0, 0, 0};
+decl .global .align 128 .u32 h[16] = {0x22222222, 0, 0, 0, 0x44444444, 0, 0, 0, 0x66666666, 0, 0, 0, 0, 0, 0, 0};
+decl .global .align 128 .b8 slot[128];
+decl .global .u32 a;
+tensormap m = g .u32 dims {4, 2} strides {16} box {4, 2} steps {1, 1} swizzle none
+local .shared .align 128 .b8 tile[32];
+local .shared .align 8 .b64 bar;
+local .shared .align 128 .b8 sm[128];
+thread 0 0
+  ld.param.v2.b64 {%rd1, %rd2}, [m+0];
+  st.shared.v2.b64 [sm+0], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+16];
+  st.shared.v2.b64 [sm+16], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+32];
+  st.shared.v2.b64 [sm+32], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+48];
+  st.shared.v2.b64 [sm+48], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+64];
+  st.shared.v2.b64 [sm+64], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+80];
+  st.shared.v2.b64 [sm+80], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+96];
+  st.shared.v2.b64 [sm+96], {%rd1, %rd2};
+  ld.param.v2.b64 {%rd1, %rd2}, [m+112];
+  st.shared.v2.b64 [sm+112], {%rd1, %rd2};
+  mov.u64 %rd17, h;
+  mov.u64 %rd18, slot;
+  tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [%rd18], [sm], 128;
+  fence.proxy.tensormap::generic.acquire.gpu [%rd18], 128;
+  mbarrier.init.shared::cta.b64 [bar], 1;
+  mbarrier.arrive.expect_tx.shared::cta.b64 _, [bar], 32;
+  cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [tile], [%rd18, {0, 0}], [bar];
+  LW:
+  mbarrier.try_wait.parity.shared::cta.b64 %p1, [bar], 0;
+  @!%p1 bra LW;
+  tensormap.replace.tile.global_address.global.b1024.b64 [%rd18], %rd17;
+  ld.shared.u32 %r1, [tile];
+  st.global.u32 [a], %r1;
+final a = 0x22222222

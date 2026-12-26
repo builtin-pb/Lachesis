@@ -1,7 +1,7 @@
 name A tensor load into rank 1's shared memory whose mbarrier lies in rank 2's is undefined under .cta_group::1
 records PTX S:22389-22393
 status PTX
-note Under .cta_group::1, a .shared::cluster tensor load requires its mbarrier to lie in the destination CTA's shared memory (S:22389-22393; Env.ctaWin). Placing the destination in peer rank 1 and the mbarrier in peer rank 2 separates same-CTA equality from "both mine or neither mine".
+note Under .cta_group::1, a .shared::cluster tensor load requires its mbarrier to lie in the destination CTA's shared memory (S:22389-22393; Env.rank). Placing the destination in peer rank 1 and the mbarrier in peer rank 2 separates same-CTA equality from "both mine or neither mine".
 expect bad [undefined]
 grid 3
 cluster 3

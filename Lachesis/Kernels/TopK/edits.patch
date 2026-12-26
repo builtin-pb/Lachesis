@@ -1,0 +1,461 @@
+diff -ur a/csrc/attention/dsa/topk/cooperative_topk.cuh b/csrc/attention/dsa/topk/cooperative_topk.cuh
+--- a/csrc/attention/dsa/topk/cooperative_topk.cuh
++++ b/csrc/attention/dsa/topk/cooperative_topk.cuh
+@@ -305,13 +305,12 @@
+           typename InT>
+ __device__ void large_topk(const InT* __restrict__ row_input,
+                            int32_t* __restrict__ row_output, uint32_t seq_len,
+-                           uint32_t* phases, hist4096::Tie* tie_ws) {
++                           uint32_t* phases, hist4096::Tie* tie_ws,
++                           SmemType* smem) {
+   const auto rank = blockIdx.y;  // this block's position in cluster
+   const auto tx = threadIdx.x;
+ 
+-  extern __shared__ __align__(128) uint8_t smem_raw[];
+-  auto* smem = reinterpret_cast<SmemType*>(smem_raw);
+-  int32_t* s_topk = reinterpret_cast<int32_t*>(smem_raw + sizeof(SmemType));
++  int32_t* s_topk = reinterpret_cast<int32_t*>(smem + 1);
+ 
+   // Partition row across cluster ranks
+   constexpr uint32_t kAlign = kTmaAlign<InT>;
+@@ -326,7 +325,6 @@
+                       my_start;  // actual length of this block
+   const auto num_iters =
+       (my_len + kSizePerStage - 1) / kSizePerStage;  // TMA stages needed
+-  const auto len_aligned = (my_len + kAlign - 1) & ~(kAlign - 1);
+ 
+   if constexpr (kFused) {
+     // Fused init + TMA prologue
+@@ -339,11 +337,29 @@
+       smem->counter_eq = 0;
+       for (uint32_t i = 0; i < num_iters; i++) {
+         const auto off = i * kSizePerStage;
+-        const auto sz = min(kSizePerStage, len_aligned - off) * sizeof(InT);
+-        tma_load(smem->score_buffer[i], row_input + my_start + off, sz,
+-                 &smem->barrier[0][i]);  // cp.async.bulk of size kSizePerStage
+-                                         // × sizeof(InT)
+-        mbarrier_arrive_expect_tx(&smem->barrier[0][i], sz);
++        const auto n = min(kSizePerStage, my_len - off);
++        // Nobody wrote the scores past the row's end: the last 16 bytes are
++        // copied by hand where the row ends in them.
++        const auto whole = n & ~(kAlign - 1);
++        if (whole < n) {
++#pragma unroll
++          for (uint32_t j = 0; j < kAlign; j++) {
++            smem->score_buffer[i][whole + j] =
++                whole + j < n ? row_input[my_start + off + whole + j] : InT{};
++          }
++        }
++        if (whole > 0) {
++          const auto sz = whole * sizeof(InT);
++          tma_load(smem->score_buffer[i], row_input + my_start + off, sz,
++                   &smem->barrier[0][i]);  // cp.async.bulk of size
++                                           // kSizePerStage × sizeof(InT)
++          mbarrier_arrive_expect_tx(&smem->barrier[0][i], sz);
++        } else {
++          cuda::ptx::mbarrier_arrive(cuda::ptx::sem_relaxed,
++                                     cuda::ptx::scope_cta,
++                                     cuda::ptx::space_shared,
++                                     &smem->barrier[0][i]);
++        }
+       }
+     }
+     __syncthreads();
+@@ -484,8 +500,10 @@
+   // Write to global output
+   for (uint32_t i = tx; i < la; i += hist4096::kBlockSize) {
+     // indices are placed contiguously starting at prefix_above
+-    row_output[prefix_above + i] =
+-        s_topk[i] + my_start;  // my_start: block-local -> row-global index
++    if (prefix_above + i < TopK) {
++      row_output[prefix_above + i] =
++          s_topk[i] + my_start;  // my_start: block-local -> row-global index
++    }
+   }
+   for (uint32_t i = tx; i < le; i += hist4096::kBlockSize) {
+     const auto t = smem->tie_buffer[i];
+@@ -608,7 +626,8 @@
+     __syncthreads();
+     uint32_t phases[kFusedStages] =
+         {};  // tracks the parity for mbarrier wait/arrive protocol
+-    large_topk<TopK, CS, FusedSmem, true, InT>(in, out, sl, phases, row_tie_ws);
++    large_topk<TopK, CS, FusedSmem, true, InT>(in, out, sl, phases, row_tie_ws,
++                                                smem);
+   } else {
+     // Streaming path for cluster sizes whose per-block input exceeds the
+     // single-pass staging capacity.
+@@ -621,7 +640,8 @@
+     __syncthreads();
+     uint32_t hp[kStreamingStagesCS4] = {0,
+                                         0};  // histogram+scatter pass counters
+-    large_topk<TopK, CS, Smem4<InT>, false, InT>(in, out, sl, hp, row_tie_ws);
++    large_topk<TopK, CS, Smem4<InT>, false, InT>(in, out, sl, hp, row_tie_ws,
++                                               smem);
+   }
+ }
+ 
+diff -ur a/csrc/attention/dsa/topk/cooperative_topk_overflow.cuh b/csrc/attention/dsa/topk/cooperative_topk_overflow.cuh
+--- a/csrc/attention/dsa/topk/cooperative_topk_overflow.cuh
++++ b/csrc/attention/dsa/topk/cooperative_topk_overflow.cuh
+@@ -252,7 +252,7 @@
+ // Build the first exact FP32 radix digit for a bounded coarse bin.
+ template <uint32_t TopK, uint32_t CS, bool UseResident, typename SmemType,
+           typename InT>
+-__device__ __noinline__ OverflowProbeStatus probe_arbitrary_fp32_overflow(
++__device__ __forceinline__ OverflowProbeStatus probe_arbitrary_fp32_overflow(
+     const InT* __restrict__ row_input, uint32_t my_start, uint32_t my_len,
+     uint32_t coarse_bin, uint32_t coarse_above, SmemType* smem,
+     int32_t* scratch) {
+@@ -296,33 +296,43 @@
+   return OverflowProbeStatus::kFirstDigitReady;
+ }
+ 
+-// Emit candidates saved in the last radix pass if every CTA's staging fits.
+-// `stage` holds above-window indices from the front and window candidates from
+-// the back of `capacity` slots.
+-template <uint32_t TopK, uint32_t CS, typename SmemType, typename InT>
+-__device__ bool emit_staged_candidates(
+-    const InT* __restrict__ row_input, int32_t* __restrict__ row_output,
+-    uint32_t my_start, uint32_t pivot, uint32_t remaining,
+-    uint32_t staged_above, uint32_t staged_candidates, SmemType* smem,
+-    const int32_t* stage, uint32_t capacity) {
++// Whether `ok` holds in every CTA of the cluster. Its shared variables serve
++// both staging layouts, so they are the module's.
++template <uint32_t CS>
++__device__ __forceinline__ bool cluster_all(bool ok) {
+   const uint32_t tx = threadIdx.x;
+-  __shared__ uint32_t rank_staging_ok[CS];
+-  __shared__ uint32_t staging_ok;
++  __shared__ uint32_t rank_ok[CS];
++  __shared__ uint32_t all_ok;
+   auto cluster = cooperative_groups::this_cluster();
+ 
+   if (tx < CS) {
+-    auto* dst = cluster.map_shared_rank(rank_staging_ok, tx);
+-    dst[blockIdx.y] = staged_above + staged_candidates <= capacity;
++    auto* dst = cluster.map_shared_rank(rank_ok, tx);
++    dst[blockIdx.y] = ok;
+   }
+   cluster.sync();
+   if (tx == 0) {
+-    staging_ok = 1;
++    all_ok = 1;
+     for (uint32_t i = 0; i < CS; ++i) {
+-      staging_ok &= rank_staging_ok[i];
++      all_ok &= rank_ok[i];
+     }
+   }
+   __syncthreads();
+-  if (staging_ok == 0) return false;
++  return all_ok != 0;
++}
++
++// Emit candidates saved in the last radix pass if every CTA's staging fits.
++// `stage` holds above-window indices from the front and window candidates from
++// the back of `capacity` slots.
++template <uint32_t TopK, uint32_t CS, typename SmemType, typename InT>
++__device__ bool emit_staged_candidates(
++    const InT* __restrict__ row_input, int32_t* __restrict__ row_output,
++    uint32_t my_start, uint32_t pivot, uint32_t remaining,
++    uint32_t staged_above, uint32_t staged_candidates, SmemType* smem,
++    const int32_t* stage, uint32_t capacity) {
++  const uint32_t tx = threadIdx.x;
++  if (!cluster_all<CS>(staged_above + staged_candidates <= capacity)) {
++    return false;
++  }
+ 
+   if (tx == 0) {
+     smem->counter_gt = 0;
+@@ -346,7 +356,9 @@
+   const auto offsets = candidate_offsets<CS>(staged_above + smem->counter_gt,
+                                              min(smem->counter_eq, remaining));
+   for (uint32_t i = tx; i < staged_above; i += hist4096::kBlockSize) {
+-    row_output[offsets.above + i] = stage[i] + my_start;
++    if (offsets.above + i < TopK) {
++      row_output[offsets.above + i] = stage[i] + my_start;
++    }
+   }
+ 
+   if (tx == 0) {
+@@ -360,11 +372,13 @@
+         hist4096::to_float(row_input[my_start + idx]));
+     if (ordered > pivot) {
+       const uint32_t pos = atomicAdd(&smem->counter_gt, 1);
+-      row_output[offsets.above + staged_above + pos] = idx + my_start;
++      const uint32_t p = offsets.above + staged_above + pos;
++      if (p < TopK) row_output[p] = idx + my_start;
+     } else if (ordered == pivot) {
+       const uint32_t pos = atomicAdd(&smem->counter_eq, 1);
+-      if (offsets.equal + pos < remaining) {
+-        row_output[offsets.total_above + offsets.equal + pos] = idx + my_start;
++      const uint32_t p = offsets.total_above + offsets.equal + pos;
++      if (offsets.equal + pos < remaining && p < TopK) {
++        row_output[p] = idx + my_start;
+       }
+     }
+   }
+@@ -373,7 +387,8 @@
+ 
+ // Write every score above the exact pivot and the first `remaining` equal to
+ // it.
+-template <uint32_t CS, bool UseResident, typename SmemType, typename InT>
++template <uint32_t TopK, uint32_t CS, bool UseResident, typename SmemType,
++          typename InT>
+ __device__ void emit_exact_candidates(const InT* __restrict__ row_input,
+                                       int32_t* __restrict__ row_output,
+                                       uint32_t my_start, uint32_t my_len,
+@@ -396,14 +411,16 @@
+   const uint32_t local_equal = min(smem->counter_eq, remaining);
+   const auto offsets = candidate_offsets<CS>(local_above, local_equal);
+   for (uint32_t i = tx; i < local_above; i += hist4096::kBlockSize) {
+-    row_output[offsets.above + i] = s_topk[i] + my_start;
++    if (offsets.above + i < TopK) {
++      row_output[offsets.above + i] = s_topk[i] + my_start;
++    }
+   }
+   const uint32_t equal_to_write =
+       offsets.equal < remaining ? min(local_equal, remaining - offsets.equal)
+                                 : 0;
+   for (uint32_t i = tx; i < equal_to_write; i += hist4096::kBlockSize) {
+-    row_output[offsets.total_above + offsets.equal + i] =
+-        equal_indices[i] + my_start;
++    const uint32_t p = offsets.total_above + offsets.equal + i;
++    if (p < TopK) row_output[p] = equal_indices[i] + my_start;
+   }
+ }
+ 
+@@ -413,7 +430,7 @@
+ // rescan keeps its register budget.
+ template <uint32_t TopK, uint32_t CS, bool UseResident, typename SmemType,
+           typename InT>
+-__device__ __noinline__ bool unbounded_round0_single_key(
++__device__ __forceinline__ bool unbounded_round0_single_key(
+     const InT* __restrict__ row_input, int32_t* __restrict__ row_output,
+     uint32_t my_start, uint32_t my_len, uint32_t coarse_bin,
+     uint32_t coarse_above, SmemType* smem, int32_t* s_topk) {
+@@ -443,7 +460,7 @@
+   if (keys.lo != keys.hi) {
+     return false;
+   }
+-  emit_exact_candidates<CS, UseResident>(row_input, row_output, my_start,
++  emit_exact_candidates<TopK, CS, UseResident>(row_input, row_output, my_start,
+                                          my_len, keys.lo, TopK - coarse_above,
+                                          smem, s_topk);
+   return true;
+@@ -452,7 +469,7 @@
+ // Resume exact radix selection from the probe state and write selected indices.
+ template <uint32_t TopK, uint32_t CS, bool UseResident, typename SmemType,
+           typename InT>
+-__device__ __noinline__ void exact_topk_rescan_cluster(
++__device__ __forceinline__ void exact_topk_rescan_cluster(
+     const InT* __restrict__ row_input, int32_t* __restrict__ row_output,
+     uint32_t seq_len, uint32_t my_start, uint32_t my_len, uint32_t coarse_bin,
+     uint32_t coarse_above, OverflowProbeState probe, SmemType* smem,
+@@ -514,12 +531,14 @@
+               if (ordered > interval_upper) {
+                 const uint32_t pos = atomicAdd(&smem->counter_gt, 1);
+                 if (pos < kStageCapacity) {
+-                  stage[pos] = static_cast<int32_t>(idx);
++                  atomicExch(&stage[pos], static_cast<int32_t>(idx));
+                 }
+               } else if (ordered >= interval_lower) {
+                 const uint32_t pos = atomicAdd(&smem->counter_eq, 1);
+                 if (pos < kStageCapacity) {
+-                  stage[kStageCapacity - 1 - pos] = static_cast<int32_t>(idx);
++                  // The two ends may meet in a buffer then not used.
++                  atomicExch(&stage[kStageCapacity - 1 - pos],
++                             static_cast<int32_t>(idx));
+                 }
+                 atomicAdd(&smem->histogram[ordered - interval_lower], 1);
+               }
+@@ -564,7 +583,7 @@
+     return;
+   }
+ 
+-  emit_exact_candidates<CS, UseResident>(
++  emit_exact_candidates<TopK, CS, UseResident>(
+       row_input, row_output, my_start, my_len, pivot, remaining, smem, s_topk);
+ }
+ 
+@@ -573,7 +592,7 @@
+ // common kernel's live ranges.
+ template <uint32_t TopK, uint32_t CS, bool UseResident, typename SmemType,
+           typename InT>
+-__device__ __noinline__ void recover_coarse_overflow(
++__device__ __forceinline__ void recover_coarse_overflow(
+     const InT* __restrict__ row_input, int32_t* __restrict__ row_output,
+     uint32_t seq_len, uint32_t my_start, uint32_t my_len, SmemType* smem,
+     int32_t* s_topk) {
+diff -ur a/csrc/attention/dsa/topk/topk_histogram_4096.cuh b/csrc/attention/dsa/topk/topk_histogram_4096.cuh
+--- a/csrc/attention/dsa/topk/topk_histogram_4096.cuh
++++ b/csrc/attention/dsa/topk/topk_histogram_4096.cuh
+@@ -33,6 +33,7 @@
+ 
+ struct alignas(16) MatchBin {
+   uint32_t bin, above_count, equal_count;
++  uint32_t unused = 0;  // written too, as the compiler loads all 16 bytes
+ };
+ struct alignas(8) Tie {
+   uint32_t idx;
+@@ -81,7 +82,7 @@
+ 
+ __device__ __forceinline__ float to_float(float x) { return x; }
+ __device__ __forceinline__ float to_float(__nv_bfloat16 x) {
+-  return __bfloat162float(x);
++  return __uint_as_float(static_cast<uint32_t>(__bfloat16_as_ushort(x)) << 16);
+ }
+ 
+ __device__ __forceinline__ float4 load_score4(const float* ptr) {
+@@ -136,7 +137,9 @@
+ // bin 0-4095)
+ template <uint32_t kBits>
+ __device__ __forceinline__ uint32_t extract_coarse_bin_N(float x) {
+-  __half h = __float2half_rn(x);
++  // PTX leaves a converted NaN's bits open; .NaN makes it the canonical one.
++  const __half inf = __ushort_as_half(0x7C00);
++  __half h = __hmin_nan(__float2half_rn(x), inf);
+   uint16_t bits = __half_as_ushort(h);
+   uint16_t key = (bits & 0x8000) ? static_cast<uint16_t>(~bits)
+                                  : static_cast<uint16_t>(bits | 0x8000);
+@@ -147,8 +150,12 @@
+ // extract_coarse_bin_N gives, from one packed FP16 conversion and key flip.
+ template <uint32_t kBits>
+ __device__ __forceinline__ uint2 extract_coarse_bins_bf16x2(uint32_t w) {
+-  const __half2 h = __floats2half2_rn(__uint_as_float(w << 16),
+-                                      __uint_as_float(w & 0xFFFF0000u));
++  // PTX leaves a converted NaN's bits open; .NaN makes it the canonical one.
++  const __half inf = __ushort_as_half(0x7C00);
++  const __half2 h = __hmin2_nan(
++      __floats2half2_rn(__uint_as_float(w << 16),
++                        __uint_as_float(w & 0xFFFF0000u)),
++      __half2{inf, inf});
+   const uint32_t bits = *reinterpret_cast<const uint32_t*>(&h);
+   const uint32_t sign = bits & 0x80008000u;
+   // Per half: ~bits if negative, else bits | 0x8000.
+@@ -332,7 +339,7 @@
+     __syncthreads();
+ 
+     // Step 3: Scatter
+-    auto [thr, na, _] = s->match;  // threshold bin, num above, unused
++    auto [thr, na, _, unused] = s->match;  // threshold bin, num above, unused
+     if (active) {
+       if (bin > thr) {
+         wpos = num_above +
+@@ -504,7 +511,7 @@
+ // Defined in topk_histogram_4096_overflow.cuh. Only kFp32Rescan instantiations
+ // call it, and their callers include that header.
+ template <uint32_t TopK, uint32_t BlockSize, uint32_t VecSize, typename InT>
+-__device__ __noinline__ void exact_topk_rescan_cold(
++__device__ __forceinline__ void exact_topk_rescan_cold(
+     const InT* __restrict__ scores, int32_t* __restrict__ output,
+     uint32_t length, void* smem);
+ 
+@@ -546,7 +553,8 @@
+   const auto warp_id = tx / kWarpSize;
+ 
+   // Phase 1: Load all data into RF + build histogram
+-  ScoreVec4<InT> vecs[VECS_PER_THREAD];  // 4 vectors x 4 = 16 elements/thread
++  ScoreVec4<InT> vecs[VECS_PER_THREAD] =
++      {};  // 4 vectors x 4 = 16 elements/thread
+   if constexpr (ITEMS_PER_THREAD >= 4) {
+     // Zero the histogram (SMEM writes)
+     for (uint32_t i = 0; i < ITEMS_PER_THREAD / 4; i++)
+@@ -642,7 +650,7 @@
+   __syncthreads();
+ 
+   // Phase 3: Scatter from registers
+-  const auto [thr_bin, num_above, num_equal] = smem->match;
++  const auto [thr_bin, num_above, num_equal, unused] = smem->match;
+   const bool need_tie = (num_equal + num_above > TopK);
+ 
+   // Coarse-bin overflow must be refined before emitting any candidates.
+@@ -676,8 +684,10 @@
+       } else {
+         const uint32_t bin = vec_bin<HIST_BITS>(vecs[v], bins, e);
+         if (bin > thr_bin) {
+-          output[atomicAdd(&smem->counter_gt, 1)] =
+-              idx;  // above -> output directly
++          const auto pos = atomicAdd(&smem->counter_gt, 1);
++          if (pos < TopK) {
++            output[pos] = idx;  // above -> output directly
++          }
+         } else if (bin == thr_bin) {
+           const auto pos = atomicAdd(&smem->counter_eq, 1);
+           if (!need_tie) {
+@@ -701,8 +711,6 @@
+ 
+   // Fast warp-ballot tie-breaking for small tie counts
+   const uint32_t num_ties = min(num_equal, static_cast<uint32_t>(TopK));
+-  const uint32_t topk_remain =
+-      TopK - num_above;  // pick exactly remaining elements to fill topK
+ 
+   auto is_greater = [](const Tie& a, const Tie& b) {
+     return (a.score > b.score) || (a.score == b.score && a.idx < b.idx);
+@@ -714,16 +722,19 @@
+     // comparisons in one instruction per warp. O(1) work.
+     const auto lane_id = tx % kWarpSize;
+     const auto warp_id = tx / kWarpSize;
+-    if (lane_id >= num_ties || warp_id >= num_ties) return;
+-    const uint32_t mask = (1ull << num_ties) - 1u;
+-    const auto tie = smem->tie_buffer[lane_id];  // each lane holds one tie
++    if (warp_id >= num_ties) return;
++    // All 32 lanes vote. Padding must not outrank any real tie, including a
++    // -inf one.
++    const auto tie =  // each lane holds one tie
++        lane_id < num_ties ? smem->tie_buffer[lane_id]
++                           : Tie{0xFFFFFFFF, -__builtin_huge_valf()};
+     const auto target =
+         smem->tie_buffer[warp_id];  // each warp evaluates one candidate
+     const bool pred =
+         is_greater(tie, target);  // compare all ties against target
+     const auto rank = static_cast<uint32_t>(
+-        __popc(VLLM_BALLOT_SYNC_32(mask, pred)));  // count how many are greater
+-    if (lane_id == 0 && rank < topk_remain) {
++        __popc(VLLM_BALLOT_SYNC_32(0xFFFFFFFF, pred)));  // count how many are greater
++    if (lane_id == 0 && num_above + rank < TopK) {
+       output[num_above + rank] = target.idx;  // place at correct position
+     }
+   } else if (num_ties <= kWarpSize * 2) {
+@@ -742,7 +753,7 @@
+           __popc(VLLM_BALLOT_SYNC_32(0xFFFFFFFF, is_greater(tie0, target)));
+       const auto r1 =
+           __popc(VLLM_BALLOT_SYNC_32(0xFFFFFFFF, is_greater(tie1, target)));
+-      if (lane_id == 0 && r0 + r1 < topk_remain)
++      if (lane_id == 0 && num_above + r0 + r1 < TopK)
+         output[num_above + r0 + r1] = target.idx;
+     }
+     if (warp1 < num_ties) {
+@@ -751,7 +762,7 @@
+           __popc(VLLM_BALLOT_SYNC_32(0xFFFFFFFF, is_greater(tie0, target)));
+       const auto r1 =
+           __popc(VLLM_BALLOT_SYNC_32(0xFFFFFFFF, is_greater(tie1, target)));
+-      if (lane_id == 0 && r0 + r1 < topk_remain)
++      if (lane_id == 0 && num_above + r0 + r1 < TopK)
+         output[num_above + r0 + r1] = target.idx;
+     }
+   } else {
+diff -ur a/csrc/attention/dsa/topk/topk_histogram_4096_overflow.cuh b/csrc/attention/dsa/topk/topk_histogram_4096_overflow.cuh
+--- a/csrc/attention/dsa/topk/topk_histogram_4096_overflow.cuh
++++ b/csrc/attention/dsa/topk/topk_histogram_4096_overflow.cuh
+@@ -145,7 +145,7 @@
+           } else if constexpr (FinalCandidateCapacity > 0) {
+             if (final_round && ordered_prefix > prefix) {
+               const uint32_t pos = atomicAdd(&smem->output_counter, 1);
+-              output[pos] = static_cast<int32_t>(idx);
++              if (pos < TopK) output[pos] = static_cast<int32_t>(idx);
+             }
+           }
+         });
+@@ -200,10 +200,10 @@
+     const uint32_t ordered = convert_to_uint32_v2(score);
+     if (ordered > pivot) {
+       const uint32_t pos = atomicAdd(&smem->output_counter, 1);
+-      output[pos] = static_cast<int32_t>(idx);
++      if (pos < TopK) output[pos] = static_cast<int32_t>(idx);
+     } else if (ordered == pivot) {
+       const uint32_t pos = atomicAdd(&smem->histogram[0], 1);
+-      if (pos < equal_count) {
++      if (equal_base + pos < TopK) {
+         output[equal_base + pos] = static_cast<int32_t>(idx);
+       }
+     }

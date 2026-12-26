@@ -11,7 +11,7 @@ OUT=/path/to/new-cpu-output hardware/tests/gluon-chain/run.sh --cpu-dry-run
 
 ## Recorded run
 
-On November 29, 2026, about 16:10 EST, we ran from `<hw-outputs>/hw-gluon-chain-1129`, an export of `job/HWGLUON1` at `a31256474`, on GPU 2 of a node with eight NVIDIA B300 SXM6 AC (idle: 628 MiB, 0%). The export contained `hardware/tests/{gluon-chain,common,minitwins}`, the corpus PTX and the five other pinned files outside the probe. [Reference hashes](reference.json).
+On November 29, 2026, about 16:10 EST, we ran from `<hw-outputs>/hw-gluon-chain-1129`, an export of `HWGLUON1` at `a31256474`, on GPU 2 of a node with eight NVIDIA B300 SXM6 AC (idle: 628 MiB, 0%). The export contained `hardware/tests/{gluon-chain,common,minitwins}`, the corpus PTX and the five other pinned files outside the probe. [Reference hashes](reference.json).
 
 ```sh
 CUDA_HOME=/usr/local/cuda-13.3 CUDA_VISIBLE_DEVICES=2 OUT=$HOME/hw-gluon-chain-1129/out-run timeout 3600 bash hardware/tests/gluon-chain/run.sh
@@ -21,7 +21,7 @@ CUDA 13.3.73 completed the corpus and Part C. The reference and SASS checks pass
 
 ## Corpus launch and inputs
 
-`kernel.ptx` is the byte-for-byte copy of [the decoded corpus PTX](../../../kernels/gluon-blocked-matmul.ptx). Both toolchains assemble it with `ptxas -O3 -arch=sm_103a`. The host builds the tensor maps from [the mini-twin witness](../minitwins/twin-specs.json) and passes their 128-byte contents by value. The launch has one CTA of 128 threads, a 1×1×1 cluster, `K=128` and 16,408 dynamic shared bytes. A and B are row-major binary16 in global memory, with B MN-major in shared. The three maps use 128B swizzle and 64×64 boxes. All output words start at `7e00` and are collected after device synchronization.
+`kernel.ptx` is the byte-for-byte copy of [the decoded corpus PTX](../../../kernels/in-scope/gluon-blocked-matmul.ptx). Both toolchains assemble it with `ptxas -O3 -arch=sm_103a`. The host builds the tensor maps from [the mini-twin witness](../minitwins/twin-specs.json) and passes their 128-byte contents by value. The launch has one CTA of 128 threads, a 1×1×1 cluster, `K=128` and 16,408 dynamic shared bytes. A and B are row-major binary16 in global memory, with B MN-major in shared. The three maps use 128B swizzle and 64×64 boxes. All output words start at `7e00` and are collected after device synchronization.
 
 The 80 directed launches put their terms at the intersection of an active A row and an active B column. Each row below runs at `C[0,0]` and `C[17,35]`, covering two Tensor Memory lane quarters, both halves of the column range, and both packed conversion slots. Every other intersection is zero. A row notation `k:(a,b)` specifies binary16 bit patterns `A[i,k]` and `B[k,j]`.
 

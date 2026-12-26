@@ -1,0 +1,15 @@
+name The same module variable in two successive launches
+records PTX S:1746-1747, S:3058-3063, S:6873-6876, S:7286-7296, S:7116-7119
+status PTX
+note The initializer supplies the value before the program, once. Both launches use this module instance.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x = 7;
+launch 0
+thread 0 0
+  red.relaxed.gpu.global.add.u32 [x], 1;
+launch 0 after 0
+thread 1 0
+  ld.global.u32 %r0, [x];
+reads 1 7

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIHWALU1's model side (README.md): `evtchk` over every litmus file of LITDIR, 8 processes of 2,000 files each,
+# ours's model side (README.md): `evtchk` over every litmus file of LITDIR, 8 processes of 2,000 files each,
 # each under `ulimit -v` 8 GB and a 30-minute cap; the marks (one line per file) go to MARKS.
 #   model.sh EVTCHK LITDIR MARKS
 set -euo pipefail

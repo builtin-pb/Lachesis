@@ -1,0 +1,18 @@
+name The effective trigger is before the publishing fence
+records PTX S:28635-28652, S:7116-7119, S:7576-7577
+status PTX
+note Only a release before the first trigger can order the two stores. One thread makes all calls.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [x], 1;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  st.global.u32 [x], 2;
+  griddepcontrol.wait;
+final x = 1

@@ -17,27 +17,27 @@ open Lachesis Lachesis.Front
 /-- One instruction at pc 0 for the lane of `%tid.x` `t`; registers `Fin 3`; one CTA of six threads, lanes 0–5 of
 warp 0 (its CTA barrier's count 32, its one warp's). -/
 def envW (t : Nat) (i : Instr (Fin 3)) : Env (Fin 3) Nat :=
-  { code := [(none, i), (none, .exit)], tid := t, locate := fun _ _ _ => none, wgLanes := 63, ctaSize := 32, cluSize := 6,
-    round := fun m => m, bar := fun _ => 100, meet := fun k => 200 + k }
+  { code := [(none, i), (none, .exit)], tid := t, locate := fun _ _ _ => none, wgLanes := 63, ctaSize := 32, cluSize := 6, leader := fun _ => 0, policy := cachePolicies.contains,
+    round := fun m => m, bar := fun _ => 100, meet := fun m k => 200 + Nat.pair m k }
 
 /-- An instance: the lanes present and their offers. -/
 def inst (l : List (Nat × Offer)) : Offers := fun k => l.lookup k.val
 
 /-- A meeting at instance `i`, its arrival and its wait reading no arrivals (a step reads no value of the word). -/
-def met (i : Offers) : Meet := (i, .arrived 0, .arrived 0)
+def met (i : Offers) : Told := .all (.arrived 0) i
 
-/-- The registers `d`, `p` after lane `t`'s step on choice `c`, or `none` where it has no step. -/
-def regsAfter (t : Nat) (i : Instr (Fin 3)) (c : Choice i) : Option (Option Nat × Option Nat) :=
-  (Instr.step (envW t i) {} i c).map fun (_, s) => (s.regs 0, s.regs 1)
+/-- The registers `d`, `p` after lane `t`'s step on what it is told, picking `n`, or `none` where it has no step. -/
+def regsAfter (t : Nat) (i : Instr (Fin 3)) (told : Told := .all) (n : Nat := 0) : Option (Option Nat × Option Nat) :=
+  (Instr.step (envW t i) {} told (.all n) i).map fun (_, s) => (s.regs 0, s.regs 1)
 
-/-- The fault flag after lane `t`'s step, and how many events its record holds. -/
-def faultAfter (t : Nat) (i : Instr (Fin 3)) (c : Choice i) : Option (Bool × Nat) :=
-  (Instr.step (envW t i) {} i c).map fun (r, s) => (s.fault, r.size)
+/-- Whether lane `t`'s step says that its line failed, and how many events its record holds, the failure among them. -/
+def failsAfter (t : Nat) (i : Instr (Fin 3)) (told : Told) : Option (Bool × Nat) :=
+  (Instr.step (envW t i) {} told .all i).map fun (r, _) => (r.fails, r.size)
 
 /-- In the launch of lanes 0–5, lane 0 may report lanes 0 and 5. It cannot report lane 6 or omit itself
 (S:28517–28524). -/
-theorem activemask_bounds : regsAfter 0 (.activemask 0) 33 = some (some 33, none) ∧
-    regsAfter 0 (.activemask 0) 65 = none ∧ regsAfter 0 (.activemask 0) 32 = none := by decide
+theorem activemask_bounds : regsAfter 0 (.activemask 0) (n := 33) = some (some 33, none) ∧
+    regsAfter 0 (.activemask 0) (n := 65) = none ∧ regsAfter 0 (.activemask 0) (n := 32) = none := by decide
 
 /-! ## `shfl.sync` (S:17333–17338, S:17361–17390) -/
 
@@ -47,10 +47,10 @@ theorem shfl_source : regsAfter 0 (.shfl .idx 0 1 (.imm 5) (.imm 3) (.imm 31) (.
     (met (inst [(0, ⟨0, 5⟩), (3, ⟨0, 7⟩)])) = some (some 7, some 1) := by decide
 
 /-- The same with lane 3 offering nothing (a lane outside the mask; an exited one never lets the wait answer, D-EX):
-the rendezvous, then the fault (D-SH). Wrong readings separated: an absent source reads 0, the own operand or any
+the rendezvous, then the failure (D-SH). Wrong readings separated: an absent source reads 0, the own operand or any
 value, the lane proceeding. -/
-theorem shfl_absent : faultAfter 0 (.shfl .idx 0 1 (.imm 5) (.imm 3) (.imm 31) (.imm full)) (met (inst [(0, ⟨0, 5⟩)])) =
-    some (true, 3) := by decide
+theorem shfl_absent : failsAfter 0 (.shfl .idx 0 1 (.imm 5) (.imm 3) (.imm 31) (.imm full)) (met (inst [(0, ⟨0, 5⟩)])) =
+    some (true, 4) := by decide
 
 /-- `shfl.sync.up d|p, 5, 1, 0, full` on lane 0: the source is out of range, `d` is the lane's own operand, `p` clear
 (S:17383–17390). Wrong reading separated: an out-of-range source read as an absent one (a fault). -/
@@ -76,92 +76,105 @@ theorem shfl_idx_segment :
 /-- Lane 0's `shfl.sync` on the state `{ regs := m in register 2 }`, its mask register 2. -/
 def maskStep (m : Nat) : Option Bool :=
   (Instr.step (envW 0 (.shfl .idx 0 1 (.imm 5) (.imm 1) (.imm 31) (.reg 2))) { regs := fun r => if r = 2 then some m else none }
-    (.shfl .idx 0 1 (.imm 5) (.imm 1) (.imm 31) (.reg 2)) (met (inst [(0, ⟨0, 5⟩), (1, ⟨0, 6⟩)]))).map (·.2.fault)
+    (met (inst [(0, ⟨0, 5⟩), (1, ⟨0, 6⟩)])) .all (.shfl .idx 0 1 (.imm 5) (.imm 1) (.imm 31) (.reg 2))).map (·.1.fails)
 
-/-- A membermask in a register holding the full warp: the step, no fault. -/
+/-- A membermask in a register holding the full warp: the step, no failure. -/
 theorem mask_full : maskStep full = some false := by decide
 
-/-- A membermask holding `3`, lanes 0 and 1 (every lane present in the instance), and one holding `2`, which leaves
-lane 0 out: no step either way, undefined (D-WARP). Wrong readings separated: a partial mask taken as the lanes to wait
-for (the layer before: a step on `3`), or checked only for the executing lane's bit (a step on `3`, a fault on `2`). -/
-theorem mask_partial : maskStep 3 = none ∧ maskStep 2 = none := by decide
+/-- A membermask holding `3`, lanes 0 and 1 of the six launched: the step, no failure. One holding `2`, which leaves lane
+0 out: no step, undefined (S:17351). Wrong readings separated: only the full mask has a step (the layer before: no step
+on `3`), or the executing lane's bit unchecked (a step on `2`). -/
+theorem mask_partial : maskStep 3 = some false ∧ maskStep 2 = none := by decide
 
-/-- A `shfl.sync` meeting a lane at another line: the meeting alone, then the fault. Wrong reading separated: only an
-`.aligned` instance holds one line (the layer before: no fault). -/
-theorem shfl_two_sites : faultAfter 0 (.shfl .idx 0 1 (.imm 5) (.imm 1) (.imm 31) (.imm full))
-    (met (inst [(0, ⟨0, 5⟩), (1, ⟨7, 6⟩)])) = some (true, 1) := by decide
+/-- The word at which lane `t`, `n` meetings made, meets on a `shfl.sync` line under membermask `m`, and the arrivals it
+waits for there. -/
+def meets (t m n : Nat) : Option (Nat × Nat) :=
+  let i : Instr (Fin 3) := .shfl .idx 0 1 (.imm 5) (.imm t) (.imm 31) (.imm m)
+  (Instr.step (envW t i) { meets := n } (met (inst [(t, ⟨0, 5⟩)])) .all i).bind fun (r, _) =>
+    r.own.flatten.findSome? fun e => match e with
+      | .acc ⟨[l], .read _ (.wait (.reached k)) _⟩ => some (l, k)
+      | _ => none
 
-/-- `barrier.sync 0` meeting a lane at another line: the fault, the same for `bar.sync` and `barrier.sync`, aligned or
+/-- **Two disjoint membermasks at one line**: lanes 0 and 1 (mask 3) are at one word, lanes 2 and 3 (mask 12) at another,
+and each waits for its own two lanes; under mask 0xF0 lane 4 waits for the two lanes of its four that the launch holds.
+Wrong readings separated: one word for the warp's lanes at one count, a wait for the warp's six lanes, or for every lane
+the mask names, launched or not. -/
+theorem masks_disjoint : meets 0 3 0 = meets 1 3 0 ∧ meets 2 12 0 = meets 3 12 0 ∧
+    (meets 0 3 0).map (·.1) ≠ (meets 2 12 0).map (·.1) ∧ (meets 0 3 0).map (·.2) = some 2 ∧
+    (meets 2 12 0).map (·.2) = some 2 ∧ (meets 4 0xF0 0).map (·.2) = some 2 := by decide
+
+/-- **One membermask at two counts**: lanes 0 and 1 under mask 3, lane 1 a meeting ahead, are at two words, so neither
+meets the other (`Env.meet`). Wrong reading separated: the mask alone names the instance. -/
+theorem mask_two_counts : (meets 0 3 0).map (·.1) ≠ (meets 1 3 1).map (·.1) := by decide
+
+/-- A source lane that the membermask does not name, lane 2 under mask 3: the rendezvous of lanes 0 and 1, then the
+failure (D-SH), as `shfl_absent`. Wrong readings separated: no step, or lane 2's operand read from another instance. -/
+theorem mask_source : failsAfter 0 (.shfl .idx 0 1 (.imm 5) (.imm 2) (.imm 31) (.imm 3))
+    (met (inst [(0, ⟨0, 5⟩), (1, ⟨0, 6⟩)])) = some (true, 4) := by decide
+
+/-- `bar.warp.sync` keeps the full membermask: no step under 3, which names lane 0. -/
+theorem mask_whole : Instr.step (envW 0 .exit) {} (met (inst [(0, {})])) .all (.barWarp (.imm 3)) = none := by decide
+
+/-- A `shfl.sync` meeting a lane at another line: the meeting alone, then the failure. Wrong reading separated: only an
+`.aligned` instance holds one line (the layer before: no failure). -/
+theorem shfl_two_sites : failsAfter 0 (.shfl .idx 0 1 (.imm 5) (.imm 1) (.imm 31) (.imm full))
+    (met (inst [(0, ⟨0, 5⟩), (1, ⟨7, 6⟩)])) = some (true, 2) := by decide
+
+/-- `barrier.sync 0` meeting a lane at another line: the failure, the same for `bar.sync` and `barrier.sync`, aligned or
 not (`.aligned` is no field of `Instr.bar`). Wrong reading separated: a barrier's lanes meet by name across lines (the
 layer before, for `barrier.sync`). -/
-theorem bar_two_sites : faultAfter 0 (.bar (.imm 0) (.imm 0) .sync) (met (inst [(0, ⟨0, 0⟩), (1, ⟨7, 0⟩)]), .num 0, .num 0) =
-    some (true, 1) := by decide
+theorem bar_two_sites : failsAfter 0 (.bar (.imm 0) (.imm 0) .sync) (met (inst [(0, ⟨0, 0⟩), (1, ⟨7, 0⟩)])) =
+    some (true, 2) := by decide
 
-/-- `bar.sync 0` with both lanes at its line: no fault; the warp's rendezvous (meeting, arrival, wait), then the barrier
+/-- `bar.sync 0` with both lanes at its line: no failure; the warp's rendezvous (meeting, arrival, wait), then the barrier
 word's arrival and wait. -/
-theorem bar_one_site : faultAfter 0 (.bar (.imm 0) (.imm 0) .sync) (met (inst [(0, ⟨0, 0⟩), (1, ⟨0, 0⟩)]), .num 0, .num 0) =
+theorem bar_one_site : failsAfter 0 (.bar (.imm 0) (.imm 0) .sync) (met (inst [(0, ⟨0, 0⟩), (1, ⟨0, 0⟩)])) =
     some (false, 5) := by decide
 
 /-! ## `elect.sync` (S:28680–28683) and `vote.sync` (S:28388–28419) -/
 
-/-- Lanes 2 and 5 present, lane 2 (the lowest) offering leader 2: lane 5 learns the leader 2 and is not it, whatever
-it offers itself. Wrong reading separated: each lane elects itself. -/
-theorem elect_other : regsAfter 5 (.elect 0 1 (.imm full)) (met (inst [(2, ⟨0, 2⟩), (5, ⟨0, 5⟩)]), 5) = some (some 2, some 0) := by
-  decide
+/-- Lane `t` after `elect.sync` under membermask `m` in a warp of lanes 0 to 5, `lanes` its lanes, whose launch chooses the
+`l`-th. -/
+def electAfter (t l : Nat) (lanes : Nat := 63) (m : Nat := full) : Option (Option Nat × Option Nat) :=
+  let i : Instr (Fin 3) := .elect 0 1 (.imm m)
+  (Instr.step { envW t i with leader := fun _ => l, wgLanes := lanes } {} (met (inst [(2, ⟨0, 0⟩), (5, ⟨0, 0⟩)])) .all i).map fun (_, s) =>
+    (s.regs 0, s.regs 1)
 
-/-- Lane 2 is the leader. -/
-theorem elect_self : regsAfter 2 (.elect 0 1 (.imm full)) (met (inst [(2, ⟨0, 2⟩), (5, ⟨0, 5⟩)]), 2) = some (some 2, some 1) := by
-  decide
+/-- Every lane learns the launch's leader, and only the leader's predicate is set. Wrong readings separated: each lane
+elects itself; the lowest lane is always the leader (S:28688–28689 names no rule); a lane the launch does not hold is
+elected (S:28680–28681). -/
+theorem elect_leader : electAfter 5 2 = some (some 2, some 0) ∧ electAfter 2 2 = some (some 2, some 1) ∧
+    electAfter 5 5 = some (some 5, some 1) ∧ electAfter 5 0 0b100100 = some (some 2, some 0) ∧
+    electAfter 5 7 0b100100 = some (some 5, some 1) := by decide
 
-/-- Lane 2 offering leader 5: lane 5 is elected (S:28688–28689 names no rule). Wrong reading separated: the lowest lane
-is always the leader. -/
-theorem elect_higher : regsAfter 5 (.elect 0 1 (.imm full)) (met (inst [(2, ⟨0, 5⟩), (5, ⟨0, 5⟩)]), 5) = some (some 5, some 1) := by
-  decide
-
-/-- A leader offered that the launch does not hold (lane 7): no step on that choice. -/
-theorem elect_absent : regsAfter 2 (.elect 0 1 (.imm full)) (met (inst [(2, ⟨0, 7⟩)]), 7) = none := by decide
+/-- Under a partial membermask the leader is one of the lanes it names (S:28680–28681), here 2 and 3, and a lane it leaves
+out has no step (S:28686). Wrong readings separated: a leader from the whole warp; the full mask alone. -/
+theorem elect_partial : electAfter 3 0 63 0b1100 = some (some 2, some 0) ∧ electAfter 3 1 63 0b1100 = some (some 3, some 1) ∧
+    electAfter 0 0 63 0b1100 = none := by decide
 
 /-- Lane 1 of a two-lane warp (`lanes = 3`) on the three-line body of
 `litmus/collectives/elect-then-shfl-vs-elect-two-sites-bad`, at its second `elect.sync` (line 2) after a shared first
-`elect.sync` (line 0) elected lane 0 (`elected = some 0`, `meets = 1`). -/
+`elect.sync` (line 0; `meets = 1`). -/
 def lane1Env : Env (Fin 4) Nat :=
   { code := [(none, .elect 1 2 (.imm full)), (none, .shfl .idx 3 0 (.imm 7) (.imm 0) (.imm 31) (.imm full)),
              (none, .elect 3 2 (.imm full)), (none, .exit)],
-    tid := 1, locate := fun _ _ _ => none, wgLanes := 3, ctaSize := 32, cluSize := 2,
-    round := fun m => m, bar := fun _ => 100, meet := fun k => 200 + k }
+    tid := 1, locate := fun _ _ _ => none, wgLanes := 3, ctaSize := 32, cluSize := 2, leader := fun _ => 0, policy := cachePolicies.contains,
+    round := fun m => m, bar := fun _ => 100, meet := fun _ k => 200 + k }
 
-def lane1At2 : TState (Fin 4) := { pc := 2, meets := 1, elected := some 0 }
+def lane1At2 : TState (Fin 4) := { pc := 2, meets := 1 }
 
-/-- After a shared `elect.sync` fixes `elected = some 0`, lane 1's second `elect.sync` at line 2 meeting lane 0's
-`shfl.sync` at line 1 offering 7 (`litmus/collectives/elect-then-shfl-vs-elect-two-sites-bad`): the step exists on lane
-1's own offer 0, emits the meeting alone (`r.size = 1`) and faults (`MeetOk`, D-WARP), leaving lane 1 not exited with no
-valid step (`Prog.Undefined`). Wrong reading separated: checking `s.elected` against the lowest lane's offer `l = 7`
-before `MeetOk` (`guard (s.elected = none ∨ s.elected = some l)`), which gives `none` for every `x`. -/
+/-- After a shared `elect.sync`, lane 1's second one at line 2 meeting lane 0's `shfl.sync` at line 1
+(`litmus/collectives/elect-then-shfl-vs-elect-two-sites-bad`): its record is the meeting alone and the failure
+(`MeetOk`, D-WARP). -/
 theorem elect_two_sites :
-    (step lane1Env lane1At2 none (.elect 3 2 (.imm full)) (met (inst [(0, ⟨1, 7⟩), (1, ⟨2, 0⟩)]), 0)).map
-      (fun (r, s) => (s.fault, r.size)) = some (true, 1) ∧
-    ¬Exited lane1Env { lane1At2 with fault := true } ∧
-    ∀ r s', ¬Valid lane1Env { lane1At2 with fault := true } r s' := by
-  refine ⟨by decide, by simp [Exited, lane1Env, lane1At2], fun r s' hv => ?_⟩
-  simp [Valid, lane1Env, lane1At2, step] at hv
+    (step lane1Env lane1At2 (met (inst [(0, ⟨1, 7⟩), (1, ⟨2, 0⟩)])) .all none (.elect 3 2 (.imm full))).map
+      (fun (r, _) => (r.fails, r.size)) = some (true, 2) := by decide
 
-/-- Control (`litmus/collectives/elect-then-elect-shared-site-clean`): both lanes meet at the shared second `elect.sync`
-at line 2 offering the first election's leader 0: no fault, the rendezvous (`r.size = 3`), and leader 0 kept (`d = 0`,
-`p = 0`, `elected = some 0`). Wrong readings separated: faulting whenever `s.elected.isSome`, or comparing `s.elected`
-with `env.lane`. -/
+/-- Control (`litmus/collectives/elect-then-elect-shared-site-clean`): both lanes meet at the second `elect.sync` at line
+2: no failure, the rendezvous (`r.size = 3`), and the launch's leader 0 again. -/
 theorem elect_same_site :
-    (step lane1Env lane1At2 none (.elect 3 2 (.imm full)) (met (inst [(0, ⟨2, 0⟩), (1, ⟨2, 0⟩)]), 0)).map
-      (fun (r, s) => (s.fault, r.size, s.regs 3, s.regs 2, s.elected)) =
-      some (false, 3, some 0, some 0, some 0) := by decide
-
-/-- With `elected = some 0`, lane 1 cannot offer another live lane `1` at a later `elect.sync` (S:28688–28689), whether
-lane 0 offers `1` or `0`. Wrong readings separated: dropping the `s.elected` guard (the first steps and re-elects `1`),
-and gating `s.elected = some l` on `!MeetOk` (`guard (!MeetOk s mt.1 ∨ s.elected = none ∨ s.elected = some l)`, under
-which the second steps with lane 1 offering `1 ≠ 0` because `l = 0`). -/
-theorem elect_other_offer :
-    Instr.step lane1Env lane1At2 (.elect 3 2 (.imm full)) (met (inst [(0, ⟨2, 1⟩), (1, ⟨2, 1⟩)]), 1) = none ∧
-    Instr.step lane1Env lane1At2 (.elect 3 2 (.imm full)) (met (inst [(0, ⟨2, 0⟩), (1, ⟨2, 1⟩)]), 1) = none := by
-  decide
+    (step lane1Env lane1At2 (met (inst [(0, ⟨2, 0⟩), (1, ⟨2, 0⟩)])) .all none (.elect 3 2 (.imm full))).map
+      (fun (r, s) => (r.fails, r.size, s.regs 3, s.regs 2)) = some (false, 3, some 0, some 0) := by decide
 
 /-- `vote.sync.ballot` over lanes 0, 1 and 4 with predicates 1, 0, 1: bits 0 and 4. Wrong reading separated: the
 ballot counts absent lanes or reads the lane's own predicate alone. -/
@@ -192,7 +205,7 @@ theorem redux_min_signed : regsAfter 0 (.redux (.min 32 true) (2 ^ 31 - 1) 0 (.i
 /-- The count the wait of `bar.warp.sync full` waits for: the lanes the launch holds (`Env.peers`, S:26852–26854),
 whoever the instance holds. -/
 def warpWait (i : Offers) : Option (List Nat) :=
-  (Instr.step (envW 0 (.barWarp (.imm full))) {} (.barWarp (.imm full)) (met i)).map fun (r, _) =>
+  (Instr.step (envW 0 (.barWarp (.imm full))) {} (met i) .all (.barWarp (.imm full))).map fun (r, _) =>
     r.own.flatten.filterMap fun e => match e with
       | .acc ⟨_, .read _ (.wait (.reached k)) _⟩ => some k
       | _ => none
@@ -208,8 +221,7 @@ theorem warp_sync_one : warpWait (inst [(0, {})]) = some [6] := by decide
 lane 1: the warp's 32 (T895), whoever the instance holds (`weight`). Wrong readings separated: each lane adds 1 (a warp of six lanes
 counting 6); the instance's lanes fixing the weight (lane 0 adding 31 with two present). -/
 def added (t : Nat) (i : Offers) : Option Nat :=
-  (Instr.step (envW t (.bar (.imm 1) (.imm 64) .sync)) {} (.bar (.imm 1) (.imm 64) .sync)
-    (met i, .bar ⟨[], 0, (0, none), 0⟩, .bar ⟨[0], 0, (0, none), 0⟩)).bind
+  (Instr.step (envW t (.bar (.imm 1) (.imm 64) .sync)) {} (met i) .all (.bar (.imm 1) (.imm 64) .sync)).bind
     fun (r, _) => r.own.flatten.findSome? fun e => match e with
       | .acc ⟨_, .rmw _ (.bar _ _ _ n) _ _⟩ => some n
       | _ => none
@@ -223,22 +235,19 @@ theorem count_other : added 1 (inst [(0, { arg := 1 }), (1, { arg := 1 })]) = so
 /-- An exiting lane that met one `shfl.sync.idx` instance of the two its warp reaches meets nothing: its record is its
 exit alone; its mates' second instance never completes (D-EX, decided in `Ends.lean`). Wrong reading separated: an exit
 meets the instances it has not reached, offering nothing. -/
-theorem exit_alone : (Instr.step (envW 0 .exit) { meets := 1 } .exit
-    ()).map (·.1) = some ⟨[[.exit]], []⟩ := by decide
+theorem exit_alone : (Instr.step (envW 0 .exit) { meets := 1 } .all .all .exit).map (·.1) = some ⟨[[.exit]], []⟩ := by decide
 
 /-- A second `barrier.cluster.arrive` before a wait has no step (D-CW, S:26918–26919), whatever the warp meetings
 before it. Wrong reading separated: the cluster barrier's round read off the warp's meeting count. -/
 theorem clu_arrive_twice : (Instr.step (envW 0 (.cluArrive .release)) { clu := 1 }
-    (.cluArrive .release) (met (inst [(0, {})]), .num 0)).isNone = true := by decide
+    (met (inst [(0, {})])) .all (.cluArrive .release)).isNone = true := by decide
 
 /-- A `barrier.cluster.wait` with no arrival before it has no step. -/
-theorem clu_wait_first : (Instr.step (envW 0 .cluWait) {} .cluWait (met (inst [(0, {})]), .num 0)).isNone
-    =
-    true := by decide
+theorem clu_wait_first : (Instr.step (envW 0 .cluWait) {} (met (inst [(0, {})])) .all .cluWait).isNone = true := by decide
 
 /-- After one arrival, the wait steps. -/
-theorem clu_wait_after : (Instr.step (envW 0 .cluWait) { clu := 1, meets := 5 } .cluWait
-    (met (inst [(0, {})]), .num 0)).isSome = true := by decide
+theorem clu_wait_after : (Instr.step (envW 0 .cluWait) { clu := 1, meets := 5 } (met (inst [(0, {})])) .all
+    .cluWait).isSome = true := by decide
 
 /-! ## The shared windows (`Front/Decode.lean`) -/
 
@@ -290,8 +299,8 @@ def sP : TState (Fin 3) := { regs := fun r => if r = 2 then some 0 else none }
 joining nothing, so mates that execute the barrier wait for the lane, a hang (S:26734–26737 calls that undefined;
 `Ends.guard_false_split_hangs`), and a guard false for all is fine (`Ends.guard_false_uniform`). Wrong reading
 separated: a skipped `.aligned` barrier undefined (D-AG of the layer before, hunt3 `b1`). -/
-theorem guard_skipped : (step (envW 0 (.bar (.imm 0) (.imm 0) .sync)) sP (some (2, true)) (.bar (.imm 0) (.imm 0) .sync)
-    (met (inst []), .num 0, .num 0)).map (fun (r, s) => (r.size, s.pc)) = some (0, 1) := by decide
+theorem guard_skipped : (step (envW 0 (.bar (.imm 0) (.imm 0) .sync)) sP (met (inst [])) .all (some (2, true))
+    (.bar (.imm 0) (.imm 0) .sync)).map (fun (r, s) => (r.size, s.pc)) = some (0, 1) := by decide
 
 #print axioms shfl_source
 #print axioms shfl_absent
@@ -300,16 +309,17 @@ theorem guard_skipped : (step (envW 0 (.bar (.imm 0) (.imm 0) .sync)) sP (some (
 #print axioms shfl_idx_segment
 #print axioms mask_full
 #print axioms mask_partial
+#print axioms masks_disjoint
+#print axioms mask_two_counts
+#print axioms mask_source
+#print axioms mask_whole
 #print axioms shfl_two_sites
 #print axioms bar_two_sites
 #print axioms bar_one_site
-#print axioms elect_other
-#print axioms elect_self
-#print axioms elect_higher
-#print axioms elect_absent
+#print axioms elect_leader
+#print axioms elect_partial
 #print axioms elect_two_sites
 #print axioms elect_same_site
-#print axioms elect_other_offer
 #print axioms ballot
 #print axioms vote_all
 #print axioms redux_add

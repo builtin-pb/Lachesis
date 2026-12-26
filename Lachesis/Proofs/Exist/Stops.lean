@@ -56,28 +56,27 @@ theorem performs : p.full.RestrictsTo (p.done stop) (p.part stop) := by
   simp only [done,hs] at hd ⊢
   exact hd
 
-theorem admit_part (ok : Answers (p.part stop)) :
-    (byRank (p.part stop) (p.rank ∘ Subtype.val)).Admitted :=
+theorem rank_part (ok : Answers (p.part stop)) :
+    Ranked.Ranked (byRank (p.part stop) (p.rank ∘ Subtype.val)) (p.rank ∘ Subtype.val) :=
   let seq := p.serial_on Subtype.val Subtype.val_injective (p.performs stop).1 ok
   (seq.ranked fun _ l _ _ _ => On.init_write (P := P) (runs := p.rs)
     (ι := (Subtype.val : {e // p.done stop e} → _)) (σ := p.rank ∘ Subtype.val)
-    (fun m => ⟨⟨⟨.init m,trivial⟩,trivial⟩,rfl⟩) l).admitted
+    (fun m => ⟨⟨⟨.init m,trivial⟩,trivial⟩,rfl⟩) l)
 
-/-- Every member of a grant is on the same side of the cut. -/
-def Together : Prop :=
-  ∀ a e, p.done stop e → (p.full.grant? e).isSome → (p.full.grant? a).map Prod.fst = (p.full.grant? e).map Prod.fst → p.done stop a
+theorem admit_part (ok : Answers (p.part stop)) :
+    (byRank (p.part stop) (p.rank ∘ Subtype.val)).Admitted := (p.rank_part stop ok).admitted
 
 def fails (b : Node p.rs) : Prop :=
   p.full.Blocked (p.done stop) (byRank (p.part stop) (p.rank ∘ Subtype.val)) b
 
-theorem hang (ok : Answers (p.part stop)) (together : p.Together stop)
+theorem hang (ok : Answers (p.part stop))
     (later : ∀ e, p.full.IsThread e → ¬p.done stop e →
       ∃ b, p.full.WaitsAt (p.done stop) b ∧ (b = e ∨ p.full.po b e))
     (stopped : ∃ e, p.full.IsThread e ∧ ¬p.done stop e)
     (blocked : ∀ b, p.full.WaitsAt (p.done stop) b → p.fails stop b) :
     p.full.HangAt (p.done stop) := by
   refine ⟨?_,all_held (fun _ _ hd h => p.po_done stop h hd) later,
-    fun _ _ hd hu => (p.unit_done stop hu).mpr hd,stopped,together,byRank (p.part stop) (p.rank ∘ Subtype.val),
+    fun _ _ hd hu => (p.unit_done stop hu).mpr hd,stopped,byRank (p.part stop) (p.rank ∘ Subtype.val),
     p.performs stop,p.admit_part stop ok,fun b hb _ => blocked b hb⟩
   intro e he
   obtain ⟨l,he⟩ := Real.On.isInit he
@@ -106,9 +105,31 @@ theorem first {t : Th} {b : Node p.rs} (hn : b.1 = .own t (stop t).1 (stop t).2 
   simp only [done,h1]
   exact hlt
 
+/-- Every event of a blocked thread that is not done is its wait or follows it. -/
+theorem Blocked.later {t : Th} (h : p.Blocked stop t) {i z j : Nat} (hg : Good p.rs (.own t i z j))
+    (hn : ¬p.done stop ⟨_,hg⟩) :
+    ∃ b, p.full.WaitsAt (p.done stop) b ∧ (b = ⟨_,hg⟩ ∨ p.full.po b ⟨_,hg⟩) ∧ p.fails stop b := by
+  simp only [done] at hn
+  obtain ⟨b,hb,hw,hf⟩ := h.wait
+  refine ⟨b,(p.first stop hb hw).1,?_,hf⟩
+  by_cases atStop : i = (stop t).1 ∧ z = (stop t).2
+  · obtain ⟨rfl,rfl⟩ := atStop
+    left
+    apply Subtype.ext
+    exact hb.trans (congrArg (Name.own t (stop t).1 (stop t).2) (h.alone j hg).symm)
+  right
+  obtain ⟨x,hx⟩ := Option.isSome_iff_exists.mp hg
+  have hbg : Good p.rs (.own t (stop t).1 (stop t).2 0) := hb ▸ b.2
+  have hb' : b = ⟨_,hbg⟩ := Subtype.ext hb
+  obtain ⟨w,hw⟩ := Option.isSome_iff_exists.mp hbg
+  refine ⟨t,_,_,_,_,_,_,hb' ▸ Real.ev_own hbg hw,Real.ev_own hg hx,?_⟩
+  change (t = t ∧ (stop t).1 < i) ∨ ((t, (stop t).1) = (t,i) ∧ (stop t).2 < z)
+  simp only [Prod.mk.injEq, true_and,eq_self]
+  omega
+
 /-- A local criterion on each thread suffices for a hang. No one needs
 to prove facts on units, or on all WaitsAt, for each kind of wait. -/
-theorem at_stops (ok : Answers (p.part stop)) (together : p.Together stop)
+theorem at_stops (ok : Answers (p.part stop))
     (someWait : ∃ t, p.Blocked stop t)
     (each : ∀ t, p.Blocked stop t ∨
       ((stop t).1 = (p.rs t).length ∧ Exited (P.env t) (p.s t))) :
@@ -124,29 +145,13 @@ theorem at_stops (ok : Answers (p.part stop)) (together : p.Together stop)
       rw [full,Real.ev_unit hg hx] at he
       cases he
     | own t i z j =>
-      simp only [done] at hn
       rcases each t with h | ⟨ho,_⟩
-      · obtain ⟨b,hb,hw,hf⟩ := h.wait
-        refine ⟨b,(p.first stop hb hw).1,?_,hf⟩
-        by_cases atStop : i = (stop t).1 ∧ z = (stop t).2
-        · obtain ⟨rfl,rfl⟩ := atStop
-          left
-          apply Subtype.ext
-          exact hb.trans (congrArg (Name.own t (stop t).1 (stop t).2) (h.alone j hg).symm)
-        right
-        obtain ⟨x,hx⟩ := Option.isSome_iff_exists.mp hg
-        have hbg : Good p.rs (.own t (stop t).1 (stop t).2 0) := hb ▸ b.2
-        have hb' : b = ⟨_,hbg⟩ := Subtype.ext hb
-        obtain ⟨w,hw⟩ := Option.isSome_iff_exists.mp hbg
-        refine ⟨t,_,_,_,_,_,_,hb' ▸ Real.ev_own hbg hw,Real.ev_own hg hx,?_⟩
-        change (t = t ∧ (stop t).1 < i) ∨ ((t, (stop t).1) = (t,i) ∧ (stop t).2 < z)
-        simp only [Prod.mk.injEq, true_and,eq_self]
-        omega
+      · exact h.later p stop hg hn
       · obtain ⟨x,hx⟩ := Option.isSome_iff_exists.mp hg
         simp only [ownAt, Option.bind_eq_some_iff] at hx
         obtain ⟨r,hr,_⟩ := hx
         exact (hn (.inl (by rw [ho]; exact (List.getElem?_eq_some_iff.mp hr).1))).elim
-  refine ⟨p.hang stop ok together (fun e he hn => ?_) ?_ ?_,?_⟩
+  refine ⟨p.hang stop ok (fun e he hn => ?_) ?_ ?_,?_⟩
   · obtain ⟨b,hb,h,_⟩ := later e he hn
     exact ⟨b,hb,h⟩
   · obtain ⟨t,h⟩ := someWait

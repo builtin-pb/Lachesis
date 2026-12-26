@@ -1,0 +1,13 @@
+name cvt.rni.s32.f64 of the least .f64 above one half is 1, and ptxas folds it to 0
+records PTX S:19978-19982 (.rni rounds to the nearest integer; the source is not equidistant between two)
+status CO, sm_90a, ptxas 13.3, 13.0, 12.9 and 12.6 compiler bug: they store the constant 0, for .u64 and for the negative source (PTX -1) too, where cvt.rni.f64.f64 folds to 1.0; not run on a GPU
+note A compiler bug, so the outcome is forbidden (litmus/README.md). Of 76,608 conversions of constants in every rounding mode, from four source types into every integer type and register width, ptxas 13.3 folded 25,279, all as PTX gives but those of these two sources by .rni.
+expect forbidden
+block 1
+decl .global .u32 y;
+local .reg .f64 %fd<2>;
+thread 0 0
+  mov.f64 %fd1, 0d3FE0000000000001;
+  cvt.rni.s32.f64 %r1, %fd1;
+  st.global.u32 [y], %r1;
+final y = 0

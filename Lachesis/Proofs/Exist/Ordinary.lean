@@ -14,7 +14,7 @@ namespace Lachesis.Exist
 variable {Th Cta Clu L R : Type} {P : Prog Th Cta Clu L R}
 
 private theorem data_step [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq R] {r : StepOut L}
-    (fit : Fit P) (own : ∀ x ∈ r.own.flatten, ∀ l ∈ x.fp, P.space l ≠ .res)
+    (fit : Basis P) (own : ∀ x ∈ r.own.flatten, ∀ l ∈ x.fp, P.space l ≠ .res)
     (unit : ∀ b ∈ r.unit.flatten, b.op.writes → ∀ l ∈ b.fp, ¬Control P l)
     (x : Effect L) (h : x ∈ steps r) (hw : x.wv ≠ none) (l : L) (hl : l ∈ x.fp) :
     ¬Control P l := by
@@ -31,15 +31,16 @@ private theorem data_step [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] [Deci
 variable [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu]
   [DecidableEq L] [DecidableEq R] [Inhabited Cta] [Inhabited Clu] [Inhabited L] [Fintype Th] {a : Cut P}
 
-theorem one (geo : Fit P) {t : Th} {r : StepOut L} {z : TState R}
+theorem one (geo : Basis P) {t : Th} {r : StepOut L} {z : TState R}
     (valid : Valid (P.env t) (a.s t) r z)
     (serial : Serial P.space a.memory r) (meets : z.meets = (a.s t).meets)
     (clu : z.clu = (a.s t).clu) (noMeet : ∀ l o y, Ev.meet l o y ∉ r.own.flatten)
     (data : ∀ x ∈ r.own.flatten, ∀ l ∈ x.fp, P.space l ≠ .res)
-    (failed : ∀ n, Ev.issue (.tryCancel n) ∈ r.own.flatten → P.answer n = some none) :
+    (failed : ∀ n, Ev.issue (.tryCancel n) ∈ r.own.flatten → P.answer n = some none)
+    (called : Ev.launchDependents false ∉ r.own.flatten) :
     ∃ w : Wave a, w.group = {t} ∧ w.dest t = z ∧ Whole w.extended := by
   have posted : Posted a (fun _ => none) t r z :=
-    ⟨valid,fun l o y => by simp [noMeet],failed⟩
+    ⟨valid,by simp,fun l o y => by simp [noMeet],failed,called⟩
   let w : Wave a := {
     group := {t}
     recOf := fun _ => r
@@ -70,11 +71,11 @@ theorem one (geo : Fit P) {t : Th} {r : StepOut L} {z : TState R}
   have cl : w.Clocks := by
     constructor
     · intro u v h
-      rw [(unchanged u).1,(unchanged u).2,(unchanged v).1,(unchanged v).2]
-      exact a.sync h
+      rw [(unchanged u).2,(unchanged v).2]
+      exact a.clocks _ _ h
     · exact fun u => (unchanged u).1.ge
-    · intro u _ x hx c n hl
-      exact (data x hx _ hl (geo.words.1 c n).1).elim
+    · intro u _ x hx c μ n hl
+      exact (data x hx _ hl (geo.words.1 c μ n).1).elim
   have credit : w.extended.Intact → Cut.Credit P w.finalMem := by
     intro intact c b
     unfold Wave.finalMem
@@ -86,7 +87,7 @@ theorem one (geo : Fit P) {t : Th} {r : StepOut L} {z : TState R}
 
 /-- A nonblocking step extends the cut, including tensor copies with
 out-of-bounds fills and failed try_cancel operations. -/
-theorem ordinary (geo : Fit P) (a : Cut P)
+theorem ordinary (geo : Basis P) (a : Cut P)
     {t : Th} {g : Guard R} {i : Instr R}
     (line : (P.env t).code[(a.s t).pc]? = some (g,i))
     (off : g.eval (P.env t) (a.s t) = some false ∨ independent i)
@@ -96,13 +97,13 @@ theorem ordinary (geo : Fit P) (a : Cut P)
     rcases geo.fails with ⟨n,h⟩ | h
     · exact ⟨n,.inl h⟩
     · exact ⟨0,.inr (h t)⟩
-  obtain ⟨u,z,hv,hs,ht,hc,hw,hf⟩ := Single.replay P.space a.memory n line off choice
-    (geo.maps.2 t _ _ _ _ (a.run t) choice)
+  obtain ⟨u,z,hv,hs,ht,hc,hw,hf,hd⟩ := Single.replay P.space a.memory n (geo.alone t) line off choice
+    ((a.next t).2 _ _ choice)
   have failed (k) (hk : Ev.issue (.tryCancel k) ∈ u.own.flatten) : P.answer k = some none := by
     rw [hf k hk]
     obtain ⟨row,mem,h⟩ := List.mem_flatten.mp hk
     exact hn.resolve_right fun no => hv.noCancel no row mem k h
-  obtain ⟨w,hg,_,whole⟩ := one (a := a) (t := t) geo hv hs ht hc hw (geo.ordinary line off hv) failed
+  obtain ⟨w,hg,_,whole⟩ := one (a := a) (t := t) geo hv hs ht hc hw (geo.ordinary line off hv) failed hd
   exact ⟨w,⟨t,by rw [hg]; simp⟩,whole⟩
 
 #print axioms ordinary

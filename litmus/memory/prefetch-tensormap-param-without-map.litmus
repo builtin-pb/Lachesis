@@ -1,0 +1,14 @@
+name prefetch.tensormap of a parameter whose 128 bytes hold no map (zeros) completes
+records PTX S:19088-19090
+status PTX S:19088-19090 (the prefetch "brings the cache line containing the specified address in the .const or .param memory state space")
+note CUTLASS's Blackwell GEMM epilogue prefetches C's map, and its host leaves zeros there where the kernel has no C, as in SGLang's. Its twin memory/prefetch-tensormap-null-address prefetches an address that names nothing.
+expect allowed
+program clean
+decl .param .align 64 .b8 nomap[128];
+decl .global .u32 out;
+thread 0 0
+  mov.u64 %rd4, nomap;
+  cvta.param.u64 %rd5, %rd4;
+  prefetch.tensormap [%rd5];
+  st.global.u32 [out], 1;
+final out = 1

@@ -1,0 +1,16 @@
+diff --git a/include/flashinfer/topk.cuh b/include/flashinfer/topk.cuh
+--- a/include/flashinfer/topk.cuh
++++ b/include/flashinfer/topk.cuh
+@@ -241,6 +241,12 @@
+   if (tx == 0) {
+     const int exit_target = (barrier_phase + 1) * static_cast<int>(ctas_per_group);
+     s_is_last_cta = (atom_add_release(&state->arrival_counter, 1) + 1 == exit_target);
++    // The last CTA overwrites what the others read before their exit marks, so its own mark acquires theirs.
++#if (__CUDA_ARCH__ >= 900)
++    asm volatile("fence.acquire.gpu;\n" ::: "memory");
++#else
++    asm volatile("fence.acq_rel.gpu;\n" ::: "memory");
++#endif
+   }
+   __syncthreads();
+   if (s_is_last_cta) {

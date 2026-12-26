@@ -1,0 +1,15 @@
+name Unordered .sys launches and a torn read
+records PTX S:7030-7040, S:7099-7119, S:7419-7427
+status PTX
+note Each scope covers both threads. Single-copy atomicity permits zero and 257, but excludes 1.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.relaxed.sys.global.u32 [x], 257;
+launch 1
+thread 1 0
+  ld.relaxed.sys.global.u32 %r0, [x];
+reads 1 1

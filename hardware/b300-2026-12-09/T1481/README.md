@@ -25,6 +25,6 @@ So `.ftz` reads the rounded result: tininess after rounding, for `mul.rn.ftz.f32
 
 **Status.** HW+ · B (one machine, one ptxas: provisional beyond the B300 and CUDA 13.3). Other operations are untested here: `add` cannot reach the window (an exact sum of two `.f32` values this small is a multiple of 2^-149, never strictly inside it), `div` was not tried, nor half precision.
 
-**Caveats.** The sources and binary stay in `<hw-outputs>/trifp1-ftz-rn/` (`sha256.txt`); README there is this record's first draft (unnumbered). TRIFP2 numbered and indexed it.
+**Caveats.** The sources and binary stay in `<hw-outputs>/trifp1-ftz-rn/` (`sha256.txt`); README there is this record's first draft (unnumbered). ours numbered and indexed it.
 
 **Litmus.** `litmus/numerics/ftz-rn-mul-fma-tiny-after-rounding-keeps-least-normal.litmus` (`allowed`).

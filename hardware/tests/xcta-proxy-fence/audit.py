@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIHWX5 (T1469): checks each kern<ARM,FLOOD> in a `cuobjdump -sass` listing keeps the order its row tests.
+"""ours (T1469): checks each kern<ARM,FLOOD> in a `cuobjdump -sass` listing keeps the order its row tests.
 
 Each role is found by the barrier it waits on (`SYNCS.PHASECHK` at offset +0x8 EMPTY: W; +0x10 MID: B; +0x18 EMPTY2:
 X; +0x0 FULL: C); its arrive is the first `SYNCS.ARRIVE` after its first wait, its region the instructions from its

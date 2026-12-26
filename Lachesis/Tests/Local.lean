@@ -167,9 +167,9 @@ theorem generic_pointer_from_other_lane_store :
     Runner.summary (laneExchangeGenericLocal 3 7) = some ([], false) := by
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
 
-/-- `cvta.to.local.u64` on an address outside the generic `.local` window leaves the result undefined (`S:19565–19569`):
-both on a global generic address and on a raw `.local` offset `a`, whose difference `a - localGeneric` has the low 32 bits
-`a`: the decode clamps it to `2^31`, which names nothing (`cvta`). -/
+/-- `cvta.to.local.u64` on an address outside the generic `.local` window gives any number (`S:19565–19569`), some naming
+nothing, so a load through it is undefined: both on a global generic address and on a raw `.local` offset `a`, whose
+difference `a - localGeneric` has the low 32 bits `a`. -/
 def cvtaToLocalFromGlobalKernel : String :=
 ".version 9.0
 .target sm_100a
@@ -206,9 +206,8 @@ def cvtaToLocalFromRawLocalKernel : String :=
 "
 
 theorem cvta_to_local_outside_window_undefined :
-    kernelSummary cvtaToLocalFromGlobalKernel [0] [some 5] = some (true, false, [], true) ∧
-    kernelSummary cvtaToLocalFromRawLocalKernel [0] [some 5] = some (true, false, [], true) := by
-  constructor <;> native_decide
+    [cvtaToLocalFromGlobalKernel, cvtaToLocalFromRawLocalKernel].all (fun k =>
+      (kernelSummary k [0] [some 5]).any (·.2.2.2)) = true := by native_decide
 
 /-- `cvta.local.u64` clamps its operand to `2^31`: `2^64 - localGeneric + 2^32` (`0xffff_f001_0000_0000`), which
 unclamped 64-bit addition would wrap onto the first `.global` variable `g` at `2^32`, clamps to `localGeneric + 2^31`

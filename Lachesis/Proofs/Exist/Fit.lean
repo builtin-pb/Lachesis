@@ -8,7 +8,8 @@ import Proofs.Kit.StepFacts
 A hand-built program chooses its own register type, locations, lane assignment,
 code and initial values. A step alone cannot check that two lanes' views of
 a meeting agree, or that a read can assemble a number from its writes.
-`Fit` gives these hypotheses on the program. There is no execution in them.
+`Basis` gives these hypotheses on the program. There is no execution in them. `Fit` adds that the threads name tensor
+maps the launch places, asked after admitted executions only (`PlacedMaps`).
 
 One check uses paths through the code. A CTA barrier count may come from
 registers. We compare counts between lanes on individual thread runs,
@@ -16,8 +17,8 @@ without requiring a joint run or checking the memory model.
 
 For tiled decoded launches see `fit_of_tiled` and its one-CTA corollary
 `fit_of_decoded`. With immediate counts, `counts_of_immediate` discharges
-the check by inspecting the code. `Tests/PairRoom.lean` checks the rule
-for grants at a stop.
+the check by inspecting the code. `Tests/PairRoom.lean` checks grants
+at a stop.
 -/
 
 namespace Lachesis
@@ -47,15 +48,21 @@ def independent (i : Instr R) : Bool :=
 
 variable (P : Prog Th Cta Clu L R)
 
-/-- Lanes at the same meeting number in one warp share a word. -/
+/-- The membermask of the line at `s` (`Instr.maskAt`), the full one past the code: it names the thread's next instance. -/
+def lineMask (env : Env R L) (s : TState R) : Nat := (env.code[s.pc]?).elim full fun l => l.2.maskAt env s
+
+theorem lineMask_eq {env : Env R L} {s : TState R} {g i} (line : env.code[s.pc]? = some (g,i)) :
+    lineMask env s = i.maskAt env s := by simp [lineMask,line]
+
+/-- The word of a thread's next meeting. -/
+def slotAt (env : Env R L) (s : TState R) : L := env.meet (lineMask env s) s.meets
+
+/-- Lanes at the same meeting number in one warp share a word under each membermask. -/
 def Warp (t u : Th) : Prop :=
   P.cta t = P.cta u ∧ (P.env t).tid / 32 = (P.env u).tid / 32
 
-/-- A grant can name the issuing CTA's allocator and its peer's, even if
-the program lists no threads of the peer. -/
-def Allocator (l : L) : Prop :=
-  ∃ t a, (P.env t).alloc = some a ∧
-    (l = a ∨ ∃ p, (P.env t).pair = some p ∧ p.peer a = some l)
+/-- The word of a CTA's allocator, or of its pair's two. -/
+def Allocator (l : L) : Prop := ∃ t, (P.env t).alloc = some l
 
 /-- Cluster waits test the word of the current round. -/
 def Round (l : L) : Prop := ∃ t n, (P.env t).round n = l
@@ -104,18 +111,25 @@ def Counts : Prop :=
 def Syncs : Prop :=
   ∀ t g b n f, (g, Instr.bar b n f) ∈ (P.env t).code → f = .sync ∨ f = .arrive
 
-/-- The kernel's tensor maps are those the launch places (`Env.tmap`), whose footprints the launch checks: no line
-copies a map in memory (`tensormap.cp_fenceproxy`, whose leader writes before the meeting; not yet covered), and no
-step a thread reaches reads one there. -/
-def PlacedMaps : Prop :=
-  (∀ t g a b, (g, Instr.cpFenceProxy a b) ∉ (P.env t).code) ∧
-  ∀ t rs s r z, Run (P.env t) (P.env t).start rs s → Valid (P.env t) s r z →
-    ∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)
+/-- What a record starts reads no tensor map in memory. -/
+def NamesPlaced (r : StepOut L) : Prop := ∀ u ∈ r.unit, ∀ x ∈ u, ∀ b, x.op.operand? ≠ some (.map b)
 
-/-- Launch and operand conditions under which safety gives a serial run. -/
-structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
-  /-- The participants determine the sizes and live lanes. The two
-  allocator updates of a paired grant must use distinct words. -/
+/-- A thread's next line names its tensor map where the launch places one (`Env.tmap`), whose footprints the launch
+checks: it copies no map in memory (`tensormap.cp_fenceproxy`, whose leader writes before the meeting; not yet covered),
+and no step of it reads one there. -/
+def PlacedAt (env : Env R L) (s : TState R) : Prop :=
+  (∀ g a b, env.code[s.pc]? ≠ some (g, .cpFenceProxy a b)) ∧ ∀ r z, Valid env s r z → NamesPlaced r
+
+/-- After an admitted execution, of one launch or of several, each thread's next line names its tensor map where the
+launch places one (`PlacedAt`): a kernel may name a map by what its threads are told. -/
+def PlacedMaps [Inhabited Cta] {host : HostProgram Clu L} (P : Prog Th Cta Clu L R host) : Prop :=
+  ∀ runs, P.Runs runs → ∀ {E : Type} {G : Exec (ids Th Cta Clu L host) E}, P.Executes runs G → G.Admitted →
+    ∀ t s, Run (P.env t) (P.env t).start (runs t) s → PlacedAt (P.env t) s
+
+/-- Launch and operand conditions under which safety gives a serial run, but for the tensor maps: those are asked of the
+states that a run reaches (`PlacedAt`). -/
+structure Basis [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
+  /-- The participants determine the sizes and live lanes. -/
   launch : P.Launch
   /-- Answering a cancellation request with failure satisfies
   `Scheduled` without dropping a thread that has already run. -/
@@ -123,9 +137,9 @@ structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
   /-- Two simultaneous offers from one lane need not fit in `Met`'s one entry. -/
   places : ∀ t u, P.cta t = P.cta u → (P.env t).tid = (P.env u).tid → t = u
   /-- A location names just one instance, so later offers preserve earlier reads. -/
-  meets : ∀ t u n m, (P.env t).meet n = (P.env u).meet m ↔ n = m ∧ Warp P t u
+  meets : ∀ t u μ ν n m, (P.env t).meet μ n = (P.env u).meet ν m ↔ μ = ν ∧ n = m ∧ Warp P t u
   /-- A lane could otherwise pass its wait before all offers are present. -/
-  fresh : ∀ t n, P.init ((P.env t).meet n) = .arrived 0
+  fresh : ∀ t μ n, P.init ((P.env t).meet μ n) = .arrived 0
   /-- At a common site the lanes perform one instruction and check the
   same matrix rows. They wait on one cluster round and one CTA word. -/
   shared : ∀ t u, Warp P t u →
@@ -140,7 +154,7 @@ structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
   counts : Counts P
   /-- Warp and CTA arrivals leave cluster waits undisturbed.
   Addressed data cannot overwrite these counters or the allocators. -/
-  words : (∀ t n, P.space ((P.env t).meet n) = .res ∧ ¬Round P ((P.env t).meet n)) ∧
+  words : (∀ t μ n, P.space ((P.env t).meet μ n) = .res ∧ ¬Round P ((P.env t).meet μ n)) ∧
     (∀ t b, P.space ((P.env t).bar b) = .res ∧ ¬Round P ((P.env t).bar b)) ∧
     ∀ l, Allocator P l ∨ Round P l → P.space l = .res
   /-- Addressed writes must leave the control words alone. The Tensor
@@ -151,12 +165,12 @@ structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
   in memory. -/
   widths : ∀ t s r z, Valid (P.env t) s r z →
     (∀ a, Ev.acc a ∈ r.own.flatten → a.op.reads → Uniform P a.fp) ∧
-    ((∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)) →
+    (NamesPlaced r →
       ∀ a ∈ r.unit.flatten, a.op.reads → Uniform P a.fp)
   /-- A write cannot require two different values of the same byte; a unit's, where it reads no map in memory. -/
   nodup : ∀ t s r z, Valid (P.env t) s r z →
     (∀ a, Ev.acc a ∈ r.own.flatten → a.op.writes → a.fp.Nodup) ∧
-    ((∀ u ∈ r.unit, ∀ x ∈ u, ∀ b ok, x.op.operand? ≠ some (.map b ok)) →
+    (NamesPlaced r →
       ∀ a ∈ r.unit.flatten, a.op.writes → a.fp.Nodup)
   /-- A poll needs at least one byte to wait on. -/
   polls : ∀ t g i, (g,i) ∈ (P.env t).code → PollLine P.space (P.env t) i
@@ -177,13 +191,18 @@ structure Fit [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
   /-- Data stores must leave the hand-over byte to the two leaders. -/
   pairs : ∀ t p, (P.env t).pair = some p → P.space p.hand = .shared ∧
     ∀ u w n, (P.env u).locate w 1 n ≠ some p.hand
+  /-- No thread has a multimem address (not yet covered), as in a launch alone. -/
+  alone : ∀ t, (P.env t).multi = [] := by exact fun _ => rfl
+
+/-- Launch and operand conditions under which safety gives a serial run. -/
+structure Fit [Fintype Th] [DecidableEq Cta] [Inhabited Cta] [DecidableEq Clu] : Prop extends Basis P where
   /-- Every tile copy reads a map the launch places. -/
   maps : PlacedMaps P
 
-namespace Fit
+namespace Basis
 
 variable {P : Prog Th Cta Clu L R} [Fintype Th] [DecidableEq Cta] [DecidableEq Clu]
-  (fit : Fit P)
+  (fit : Basis P)
 
 include fit
 
@@ -195,7 +214,7 @@ theorem lanes (t : Th) (q : Fin 32) :
     omega⟩
   simp only [Env.lanes,bits,Nat.testBit_mod_two_pow,Nat.testBit_div_two_pow,
     q.isLt,decide_true,Bool.true_and]
-  rw [(fit.launch t).2.2.2 k]
+  rw [(fit.launch t).2.2 k]
   simp only [Warp,Env.lane,Fin.ext_iff,k,wgThreads]
   constructor
   · rintro ⟨u,cta,group,lane⟩
@@ -212,12 +231,6 @@ theorem cluSize {t u : Th} (h : P.cta t = P.cta u) :
     (P.env t).cluSize = (P.env u).cluSize := by
   rw [(fit.launch t).2.1,(fit.launch u).2.1,h]
 
-theorem peer_ne {t p a} (hp : (P.env t).pair = some p) (ha : (P.env t).alloc = some a) :
-    p.peer a ≠ some a := by
-  have h := (fit.launch t).2.2.1
-  rw [hp,ha] at h
-  exact h
-
-end Fit
+end Basis
 end Exist
 end Lachesis

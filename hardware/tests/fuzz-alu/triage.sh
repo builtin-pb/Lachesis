@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIFUZZ1's triage (README.md, Minimizing): every program file of MARKS (twins left out) that is not PASS is sliced at
+# ours's triage (README.md, Minimizing): every program file of MARKS (twins left out) that is not PASS is sliced at
 # its row with the first toolchain that gave its result (`gen.py slice`), and each statement alone is decided; prints one
 # line per such file: the file, its verdict, then each slice that is not PASS with its verdict and its statement (a slice
 # whose batch a checker abort ended is decided alone; CRASH with the abort's message if it prints no mark).

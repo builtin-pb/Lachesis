@@ -2,8 +2,8 @@
 """Extract the proved toy kernels' PTX texts from their Lean files, verbatim, and turn the toys' litmus programs into
 PTX modules, mechanically. Usage: extract.py REPO OUTDIR. Writes OUTDIR/<name>.ptx and OUTDIR/manifest.json.
 
-Lean texts: every `def <id> : String := "...` in the named files, Lean's string escapes undone (`\\\\`, `\\"`, `\\n`,
-`\\t`), nothing else changed.
+Lean texts: every `def <id> : String := "...` in the named files as they stand at commit `PROOFS`, Lean's string
+escapes undone (`\\\\`, `\\"`, `\\n`, `\\t`), nothing else changed.
 
 Litmus programs: one `.entry` named after the file. Each `decl` line becomes a module-scope `.visible` declaration (so
 the host can find and reset it), each `local` line a declaration inside the entry, and thread 0 0's code the entry's
@@ -11,8 +11,9 @@ body; every other listed thread's code must be a single `bra` to a label of thre
 of the launch runs that code, as the litmus file's threads do. Registers the code names (`%r<n>`, `%rd<n>`, `%p<n>`,
 `%f<n>`) are declared as `.reg` arrays. `.version 9.0`, `.target sm_90`, `.address_size 64`, as the Lean texts.
 """
-import json, os, re, sys
+import json, os, re, subprocess, sys
 
+PROOFS = "17e2c04c7b"  # the last commit that holds the toy kernels' proofs
 LEAN = {  # file -> [(def name, program name)]
     "Lachesis/Proofs/Small/BarHandoff/Theorem.lean": [("text", "bar")],
     "Lachesis/Proofs/Small/BarHandoff/Twins.lean": [("textNoBar", "bar-nobar"), ("textSkip", "bar-skip")],
@@ -118,7 +119,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     manifest = {}
     for f, defs in LEAN.items():
-        src = open(os.path.join(repo, f)).read()
+        src = subprocess.run(["git", "-C", repo, "show", f"{PROOFS}:{f}"], check=True, capture_output=True, text=True).stdout
         for d, nm in defs:
             text = lean_string(src, d)
             open(os.path.join(out, nm + ".ptx"), "w").write(text)

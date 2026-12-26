@@ -1,0 +1,11 @@
+E-stage-128: python/sglang/kernels/aot/csrc/gemm/fp8_gemm_kernel.cu:675 in SGLang
+diff --git a/tu.cu b/tu.cu
+--- a/tu.cu
++++ b/tu.cu
+@@ -128,5 +128,5 @@
+   using Gemm = cutlass::gemm::device::GemmUniversalAdapter<GemmKernel>;
+ };
+-using CTAShapeDefault = Shape<_256, _128, _64>;
++using CTAShapeDefault = Shape<_256, _128, _128>;
+ using ClusterShapeDefault = Shape<_2, _2, _1>;
+ using MainloopScheduleType = cutlass::gemm::collective::KernelScheduleAuto;

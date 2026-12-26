@@ -1,5 +1,5 @@
 #!/bin/bash
-# TRIHWX4 fa4-own: build T118's library, then run every row (README.md) on the one GPU CUDA_VISIBLE_DEVICES names,
+# ours fa4-own: build T118's library, then run every row (README.md) on the one GPU CUDA_VISIBLE_DEVICES names,
 # each row one process (run.py) followed by the SASS audit (audit.py) of the kernels it compiled.
 #   OUT=/abs/new/dir [SECONDS_PER_ROW=60] [ROWS="..."] go.sh
 # PY: the Python with flash-attn-4 4.0.0b41 and CuTe DSL 4.8.1 (default: ml-testbed's environment, used read-only).

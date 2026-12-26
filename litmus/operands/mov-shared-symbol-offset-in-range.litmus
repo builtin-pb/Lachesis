@@ -1,7 +1,7 @@
 name A shared symbol's in-range offset in mov names the variable's byte
 records PTX S:5592-5595 (var+immOff), S:17009 (mov.type d, avar+imm), S:17028-17031 (mov places the variable's address in its state space)
 status PTX
-note a check: the accepted side of mov-shared-symbol-offset-wrap.litmus. s+4 is within the signed 32-bit range (Front.dispOf) and within s, so the store writes s's second word.
+note a check: the accepted side of mov-shared-symbol-offset-wrap.litmus. s+4 is within the signed 32-bit range (Front.disp) and within s, so the store writes s's second word.
 expect allowed
 local .shared .align 4 .b8 s[8];
 thread 0 0

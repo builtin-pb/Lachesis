@@ -46,8 +46,7 @@ arrived, is a value the wait read: the arrivals coherence-before it weigh the co
 * `Exec.bar_obs`, `Exec.CountedFp.chain`: a wait for the first phase that returned has every arrival in its word's
   history, an arrival every arrival coherence-before it. `LemSync.bar_publish`: an access before a releasing arrival of the first
   phase is caused before every access after an acquiring wait for it.
-* `Valid.fault` and `Prog.Met.all`: a meeting's failed checks leave a state with no step, which an annotation may hold
-  (the kit's `KAnn` cannot); under `Met` a meeting at a word where every offer has one line and one argument reads an
+* `Prog.Met.all`: under `Met` a meeting at a word where every offer has one line and one argument reads an
   instance of them alone, so it never fails there.
 * For the facts on memory: `Param.rv_of_inits` (a read of bytes only their initial write wrote returns them) and
   coherence over the published edge (a read caused after a store covering its bytes reads none of their initial
@@ -84,31 +83,12 @@ open Lachesis.Exec
 
 set_option linter.unusedSectionVars false
 
-/-! ## A thread -/
-
-section Thread
-
-variable {R L : Type} [DecidableEq R]
-
-/-- **A thread whose meeting failed has no step** (`step`'s first check): its state, the failed meeting's, is where its
-runs stop. -/
-theorem Valid.fault {env : Env R L} {s s' : TState R} {r : StepOut L} (h : Valid env s r s') : s.fault = false := by
-  unfold Valid at h
-  split at h
-  · obtain ⟨c, hc⟩ := h
-    cases hf : s.fault
-    · rfl
-    · simp [step, hf] at hc
-  · exact h.elim
-
-end Thread
-
 /-! ## Meetings -/
 
 section Met
 
 variable {Th Cta Clu L R : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L] [Inhabited Cta]
-  [Inhabited Clu] [Inhabited L] {P : Prog Th Cta Clu L R} {runs : Th → List (StepOut L)}
+  [Inhabited Clu] [Inhabited L] {host : HostProgram Clu L} {P : Prog Th Cta Clu L R host} {runs : Th → List (StepOut L)}
 
 /-- **A meeting reads its word's offers**: under `Met`, where every meeting at the word `l` offers what `p` accepts,
 the instance any of them reads holds such offers alone (so `MeetOk`'s and `ArgOk`'s checks hold there when every
@@ -131,7 +111,7 @@ end Met
 
 namespace Exec
 
-variable {I : Ids} [I.One] {E : Type} {G : Exec I E} [DecidableEq E] {l : I.Loc} {A : Finset E}
+variable {I : Ids} {E : Type} {G : Exec I E} [DecidableEq E] {l : I.Loc} {A : Finset E}
 
 /-- **A location's last write**: where its writes are its initial value and the finite set `A`, some write of it is
 coherence-last. -/
@@ -194,8 +174,8 @@ end Exec
 theorem weight_pos {R L : Type} (env : Env R L) : 0 < weight env := by
   unfold weight
   split
-  · have : env.peers ≤ 32 := by
-      unfold Env.peers; exact (List.length_filter_le _ _).trans (by simp)
+  · have : env.peers full ≤ 32 := by
+      unfold Env.peers Env.mates; exact (List.length_filter_le _ _).trans (by simp)
     omega
   · omega
 
@@ -223,7 +203,6 @@ theorem all_arrived {Th : Type} [Fintype Th] {P : Th → Prop} {n : Nat}
   have : t ∈ Finset.univ.filter P := by rw [hu]; exact Finset.mem_univ t
   exact (Finset.mem_filter.1 this).2
 
-#print axioms Valid.fault
 #print axioms Prog.Met.all
 #print axioms arrivals
 #print axioms all_arrived

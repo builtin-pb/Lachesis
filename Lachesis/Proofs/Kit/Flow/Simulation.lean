@@ -3,7 +3,7 @@ import Proofs.Kit.Flow.Tape
 /-!
 # What a symbolic path proves of a thread
 
-At every reached instruction we get its actual PC and the values of the operands retained by its port. In particular we get them at the first instruction still to run, before assuming that it has a valid step. A continuation depends only on the returned registers of successful instructions. It can therefore be checked before proving that all the meetings in a run succeeded.
+At every reached instruction we get its actual PC and the values of the operands retained by its port. In particular we get them at the first instruction still to run, before assuming that it has a valid step. A continuation depends only on the returned registers of lines that did not fail. It can therefore be checked before proving that no line of a run failed.
 -/
 
 namespace Lachesis.Flow
@@ -30,15 +30,14 @@ namespace Tape
 
 variable (x : Tape e rs) {base i j : Nat}
 
-/-- A run is known up to and including its last state. Only an instruction that has already faulted may stop the traversal early. -/
-def Live (i : Nat) : Prop := i ≤ rs.length ∧ (x.st i).fault = false
+/-- A run is known as far as no line of it has failed. -/
+def Live (_ : Tape e rs) (i : Nat) : Prop := i ≤ rs.length ∧ ∀ r ∈ rs.take i, r.fails = false
 
-theorem live_of_lt (hi : i < rs.length) : x.Live i := ⟨hi.le,x.fault_free hi⟩
+theorem live_of_quiet (quiet : ∀ r ∈ rs, r.fails = false) (hi : i ≤ rs.length) : x.Live i :=
+  ⟨hi,fun r hr => quiet r (List.mem_of_mem_take hr)⟩
 
-theorem Live.earlier {x : Tape e rs} (h : x.Live j) (hi : i ≤ j) : x.Live i := by
-  rcases hi.eq_or_lt with rfl | hlt
-  · exact h
-  exact x.live_of_lt (lt_of_lt_of_le hlt h.1)
+theorem Live.earlier {x : Tape e rs} (h : x.Live j) (hi : i ≤ j) : x.Live i :=
+  ⟨hi.trans h.1,fun r hr => h.2 r (List.take_subset_take_left rs hi hr)⟩
 
 /-- The client's only proof about effects needed to follow a path. -/
 def Replies (base : Nat) (cfg : Config) (ρ : Valuation) (log : Log) : Prop :=
@@ -74,12 +73,12 @@ theorem follows (hw : cfg.window = e.window) (hs : Sound ρ cfg.reduce)
         (x.Live (i+1) → (x.st (i+1)).pc = m.next ∧ Holds ρ m.bank (x.st (i+1))) := by
       obtain ⟨hfirst,hpc,hbank⟩ := hb hi
       rw [← hpc] at hcode hm hmem
-      rcases move_ok hw hs hbank hi.2 hcode (x.directed hfirst hc) hm with
+      rcases move_ok hw hs hbank hcode (x.directed hfirst hc) hm with
         ⟨hem,hcan,hall⟩ | ⟨c,ds,vs,hc',hfire,ha,hr',hnext,hbank'⟩
       · rw [hem]
         refine ⟨⟨hpc,hcan,fun r s hv => (hall r s hv).1⟩, ?_⟩
         intro hi'
-        obtain ⟨-,hp,-,hb'⟩ := hall _ _ (x.step (List.getElem?_eq_getElem hi'.1))
+        obtain ⟨-,hp,hb'⟩ := hall _ _ (x.step (List.getElem?_eq_getElem hi'.1))
         exact ⟨hp,hb'⟩
       · rw [hc'] at hmem ⊢
         refine ⟨⟨hpc,z,ds,hfire,ha⟩,?_⟩

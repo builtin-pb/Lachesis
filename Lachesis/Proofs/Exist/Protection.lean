@@ -17,18 +17,18 @@ open Front
 
 variable {Th Cta Clu L R : Type} [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq R] {P : Prog Th Cta Clu L R}
 
-theorem Fit.writesOnly (fit : Fit P) {t s r z} (h : Valid (P.env t) s r z)
+theorem Basis.writesOnly (fit : Basis P) {t s r z} (h : Valid (P.env t) s r z)
     {bs} (hb : bs ∈ r.unit) {b} (ha : b ∈ bs) (hw : b.op.writes)
     {l} (hl : l ∈ b.fp) (res : P.space l = .res) : ¬b.op.reads := by
   obtain ⟨fp,op⟩ := b
   cases op <;> simp [Op.reads,Op.writes] at hw ⊢
-  obtain ⟨w,n,loc⟩ := (Realizable.unit_facts h hb).2.2 _ _ _ _ _ ha l hl
+  obtain ⟨w,n,loc⟩ := (Realizable.unit_facts h hb).2.2.1 _ _ _ _ _ ha l hl
   exact ((fit.locate t w n l loc).1 res).elim
 
-theorem Fit.control (fit : Fit P) {l} (loc : Control P l) :
+theorem Basis.control (fit : Basis P) {l} (loc : Control P l) :
     P.space l = .res ∧ (P.init l = .arrived 0 ∨ P.init l = .bar ⟨[], 0, (0, none), 0⟩ ∨ ∃ s, P.init l = .tmem s) := by
-  rcases loc with ⟨t,n,rfl⟩|⟨t,b,rfl⟩|al
-  · exact ⟨(fit.words.1 t n).1,.inl (fit.fresh t n)⟩
+  rcases loc with ⟨t,μ,n,rfl⟩|⟨t,b,rfl⟩|al
+  · exact ⟨(fit.words.1 t μ n).1,.inl (fit.fresh t μ n)⟩
   · exact ⟨(fit.words.2.1 t b).1,.inr (.inl (fit.barriers t b).1)⟩
   · exact ⟨fit.alloc al,.inr (.inr (fit.allocators l al).1)⟩
 

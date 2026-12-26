@@ -1,4 +1,4 @@
-// TRIHWWEAK1, row 4 (D-INIT on the H200, the inventory's second weak spot): is an mbarrier.init over a word holding a
+// ours, row 4 (D-INIT on the H200, the inventory's second weak spot): is an mbarrier.init over a word holding a
 // live barrier ordered before the arrive.expect_tx and the bulk copy's complete_tx that follow it? fa3-dq-postprocess
 // (sm_90a, K:fa3-dq-postprocess:93-103): one thread runs mbarrier.init.shared::cta.b64 [mb], 1, then at once, with no
 // fence or barrier, mbarrier.arrive.expect_tx.shared::cta.b64 _, [mb], N and cp.async.bulk.shared::cluster.global

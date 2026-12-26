@@ -1,4 +1,4 @@
-// T1475 peer-copy-cta-wait (TRICAUS3), from T070's harness: does a .cta-scoped wait on a CTA's own mbarrier order the
+// T1475 peer-copy-cta-wait (ours), from T070's harness: does a .cta-scoped wait on a CTA's own mbarrier order the
 // generic reads after it behind a bulk copy the peer CTA issued into this CTA's shared memory, completing on this
 // barrier, and does this harness show a stale read where nothing orders the reads (the calibration, T114's shape)?
 // Rank 0 (producer) fills a 4 KiB tile and hands it to rank 1 (consumer) on rank 1's full barrier; rank 1 waits on

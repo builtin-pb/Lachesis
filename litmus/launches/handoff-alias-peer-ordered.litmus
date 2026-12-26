@@ -1,0 +1,17 @@
+name A peer reads through a second mapping after an event
+records PTX S:7051-7053, S:7116-7119, S:7286-7296, S:7313-7316, S:7353-7354
+status PTX
+note Take API synchronization to bridge the two views of one physical word. Without that path the weak accesses conflict.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+launch 1 after 0
+thread 1 0
+  ld.global.u32 %r0, [y];
+reads 1 0

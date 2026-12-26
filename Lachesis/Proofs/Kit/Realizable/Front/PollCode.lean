@@ -160,55 +160,25 @@ private theorem stmt_ok {E st g o r} (h : Got (readStmt table E st) (g,o,r)) : O
     · cases got_pure h
       exact reader_ok hf (got_catch hv)
 
-set_option maxHeartbeats 800000 in
-theorem body_ok {fuel E V F n body nb C top s s' l n' k fr b}
-    (h : (readBody E V F n body nb C fuel top).run s = .ok ((b,l,n',k,fr),s')) : Good b.code := by
-  induction fuel using Nat.strong_induction_on generalizing E V F n body nb C top s s' l n' k fr b with
-  | _ fuel ih =>
-  have hh : Got (readBody E V F n body nb C fuel top) (b,l,n',k,fr) := ⟨s,s',h⟩
+theorem body_ok {E V F n body nb s s' n' k fr b}
+    (h : (readBody E V F n body nb).run s = .ok ((b,n',k,fr),s')) : Good b.code := by
+  have hh : Got (readBody E V F n body nb) (b,n',k,fr) := ⟨s,s',h⟩
   unfold readBody at hh
   obtain ⟨u,hu,h⟩ := got_bind hh
-  have good : ∀ p ∈ u.2.2.2.2.2.1, Output p.1.2 := by
-    refine for_ok (m := DM) (@Got) (@got_pure) (@got_bind) (fun u => ∀ p ∈ u.2.2.2.2.2.1, Output p.1.2)
+  have good : ∀ p ∈ u.2.2.2.2.1, Output p.1.2 := by
+    refine for_ok (m := DM) (@Got) (@got_pure) (@got_bind) (fun u => ∀ p ∈ u.2.2.2.2.1, Output p.1.2)
       hu (by simp) ?_
     intro it a ha y hy
     cases it
     case stmt st =>
-      dsimp only at hy
-      split at hy
-      · -- a call of the module's function, inlined: the callee's code is good by induction
-        repeat' first
-          | (obtain ⟨_,hthrow,_⟩ := got_bind hy; exact (got_throw hthrow).elim)
-          | split at hy
-          | obtain ⟨_,hrec,hy⟩ := got_bind hy
-        all_goals
-          obtain rfl := got_pure hy
-          obtain ⟨_,_,hr⟩ := ‹Got (readBody _ _ _ _ _ _ _ _ _) _›
-          have hb := ih _ (by omega) hr
-          intro p hp
-          rcases Array.mem_append.mp hp with hp | hp
-          · rcases Array.mem_append.mp hp with hp | hp
-            · rcases Array.mem_append.mp hp with hp | hp
-              · exact ha p hp
-              · rcases List.mem_append.mp (List.mem_toArray.mp hp) with hp | hp
-                · obtain ⟨_,_,rfl⟩ := List.mem_map.mp hp; trivial
-                · obtain rfl := List.mem_singleton.mp hp
-                  intro i hi; obtain ⟨_,_,rfl⟩ := List.mem_map.mp hi; trivial
-            · obtain ⟨q,hq,rfl⟩ := Array.mem_map.mp hp
-              dsimp only
-              split
-              · trivial
-              · exact hb q hq
-          · obtain rfl := Array.mem_singleton.mp hp
-            intro i hi; obtain ⟨_,_,rfl⟩ := List.mem_map.mp hi; trivial
-      · obtain ⟨⟨g,o,r⟩,hr,hy⟩ := got_bind hy
-        have ho := stmt_ok hr
-        obtain rfl := got_pure hy
-        change ∀ p ∈ _root_.Array.push _ ((g,o), _), Output p.1.2
-        intro x hx
-        rcases Array.mem_push.mp hx with hx | rfl
-        · exact ha x hx
-        · exact ho
+      obtain ⟨⟨g,o,r⟩,hr,hy⟩ := got_bind hy
+      have ho := stmt_ok hr
+      obtain rfl := got_pure hy
+      change ∀ p ∈ _root_.Array.push _ ((g,o), _), Output p.1.2
+      intro x hx
+      rcases Array.mem_push.mp hx with hx | rfl
+      · exact ha x hx
+      · exact ho
     case decl d =>
       dsimp only at hy
       repeat' first
@@ -220,7 +190,7 @@ theorem body_ok {fuel E V F n body nb C top s s' l n' k fr b}
   intro x hx
   obtain ⟨⟨⟨g,o⟩,q⟩,hm,rfl⟩ := Array.mem_map.mp hx
   have he := good _ hm
-  cases q <;> cases o <;> first | exact True.intro | exact he
+  cases o <;> first | exact True.intro | exact he
 
 /-! ## Checked loops at a thread's program counter
 
@@ -246,8 +216,7 @@ private theorem ordinary {o : Out} {g : Guard Reg} (h : Output o) :
       | .ins is => is.map (Line.ins g)
       | .bra l => [Line.bra g l]
       | .brx i t => [Line.brx g i t]
-      | .query qs _ sc d a ph x h => (qs ++ [Instr.test sc d a ph x h]).map (Line.ins g)
-      | .ret => [Line.ins g .exit]), LineOk l := by
+      | .query qs _ sc d a ph x h => (qs ++ [Instr.test sc d a ph x h]).map (Line.ins g)), LineOk l := by
   cases o with
   | ins is =>
     intro l hl

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIHWX5 (T1469): builds test.cu under each toolchain, keeps PTX, cubin and SASS, audits the SASS (audit.py) and runs
+# ours (T1469): builds test.cu under each toolchain, keeps PTX, cubin and SASS, audits the SASS (audit.py) and runs
 # every row with 2-CTA clusters and with pairs in 4-CTA clusters. OUT (a new absolute directory), LAUNCHES per row
 # (default 32), TOOLCHAINS (default "13.3 12.9 jit": a version names /usr/local/cuda-<v>; jit builds PTX only with
 # CUDA 13.3 for the driver's JIT, and jitdump.cpp writes the cubin that driver makes of the same PTX), CSS (default

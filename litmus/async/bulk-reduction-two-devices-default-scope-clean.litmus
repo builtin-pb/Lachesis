@@ -1,0 +1,20 @@
+name Bulk reductions of one word by two devices, at the default scope: neither update is lost
+records PTX S:21600-21604, S:7036-7040, S:7431-7436
+status PTX (unrun)
+note "When .sem.scope is not specified, it defaults to .relaxed.sys", and the updates "are element-wise atomic at the specified scope".
+expect forbidden
+program clean
+grid 2
+decl .global .align 16 .u32 x[4];
+local .shared .align 16 .b8 tile[16];
+launch 0
+thread 0 0
+  st.shared.v4.u32 [tile], {1, 1, 1, 1};
+  fence.proxy.async.shared::cta;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [x], [tile], 16;
+launch 1
+thread 1 0
+  st.shared.v4.u32 [tile], {1, 1, 1, 1};
+  fence.proxy.async.shared::cta;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [x], [tile], 16;
+final x = 1

@@ -1,6 +1,6 @@
 import Proofs.Kit.Warp.Arrivals
 import Proofs.Kit.Warp.Valid
-import Proofs.Kit.Shape
+import Proofs.Kit.Launch
 
 /-! Each lane contributed an arrival to the history read by a returned rendezvous wait. -/
 
@@ -39,34 +39,37 @@ def Joined (runs : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc))
     ∃ j o y, ownAt runs t i k j = some (.meet l o y)
 
 theorem peers (hw : ℓ.nthreads % 32 = 0) (t : Fin ℓ.nctas × Fin ℓ.nthreads) :
-    ((ℓ.prog d).env t).peers = 32 := by
-  have := Phased.peers_eq (ℓ := ℓ) (d := d) t.1 t.2
+    ((ℓ.prog d).env t).peers full = 32 := by
   have ht := t.2.isLt
-  change (ℓ.env d t.1 t.2).peers = 32
-  omega
+  change (ℓ.env d t.1 t.2).peers full = 32
+  simp only [Env.peers_full, KLaunch.env_lanes]
+  rw [List.filter_eq_self.2 fun k hk => decide_eq_true (by have := List.mem_range.1 hk; omega)]
+  decide
 
 open Classical in
 /-- **A rendezvous wait's count is its lanes'**: where the arrivals at a meeting word (`A`) coherence-before an arrival
-`w'`, with it, number at least `n ≤ 32`, at least `n` threads arrive there. A lane arrives once at its meeting
+`w'`, with it, number at least `n`, at most the word's participants (`hpe`, `Env.peers`), at least `n` threads arrive there. A lane arrives once at its meeting
 (`syncEvs`); a `tcgen05.alloc`'s leading lane arrives again at the same word (`Instr.step`'s `alloc` arm, `tcStep`), but
-only after its own rendezvous wait has counted the warp's first arrivals. Full warps (`hw`): in a warp of `p < 32`
-lanes, `p + 1 ≤ 32` arrivals come from `p` threads. -/
-theorem wait_lanes (hw : ℓ.nthreads % 32 = 0)
+only after its own rendezvous wait has counted the participants' first arrivals. -/
+theorem wait_lanes (hd : Apart ℓ d)
     (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     (hx : (ℓ.prog d).ExecutesUpTo runs G) (hcov : Covered runs G)
-    (hadm : G.Admitted) {c w m : Nat} {A : Finset E} (hA : ∀ a, a ∈ A ↔ G.Arrival (.meet c w m) a) {w' : E}
-    (hwA : w' ∈ A) {n : Nat} (hn : n ≤ (A.filter (G.co · w')).card + 1) (h32 : n ≤ 32) :
+    (hadm : G.Admitted) {c w μ m : Nat} {A : Finset E} (hA : ∀ a, a ∈ A ↔ G.Arrival (.meet c w μ m) a) {w' : E}
+    (hwA : w' ∈ A) {n : Nat} (hn : n ≤ (A.filter (G.co · w')).card + 1)
+    (hpe : ∀ t : Fin ℓ.nctas × Fin ℓ.nthreads, (t.1 : Nat) = c → (t.2 : Nat) / 32 = w → n ≤ ((ℓ.prog d).env t).peers μ) :
     n ≤ (Finset.univ.filter fun th : Fin ℓ.nctas × Fin ℓ.nthreads => ∃ a,
-      Joined runs G (.meet c w m) th a ∧ (a = w' ∨ G.co a w')).card := by
+      Joined runs G (.meet c w μ m) th a ∧ (a = w' ∨ G.co a w')).card := by
   classical
-  have hC := meet_counted hL hx c w m
+  rcases Nat.eq_zero_or_pos n with rfl | hpos
+  · exact Nat.zero_le _
+  have hC := meet_counted hd hL hx c w μ m
   obtain ⟨name, hinj, -, hn', hro, -⟩ := id hx
-  have hinA : ∀ b ∈ A, G.In b (.meet c w m) := fun b hb => by
+  have hinA : ∀ b ∈ A, G.In b (.meet c w μ m) := fun b hb => by
     obtain ⟨t, r, k, s, u, he⟩ := (hA b).1 hb
     simp [Exec.In, Exec.fp, he, Ev.fp]
   have hnot : ∀ a, a ∉ A.filter (G.co · a) := fun a h => hadm.wf.co_irrefl a (Finset.mem_filter.1 h).2
   -- An early arrival: beside its record's meeting at the word (`arrive_stage`'s first case).
-  let Early : E → Prop := fun a => ∃ th, Joined runs G (.meet c w m) th a
+  let Early : E → Prop := fun a => ∃ th, Joined runs G (.meet c w μ m) th a
   let S := insert w' (A.filter (G.co · w'))
   have hsub : S ⊆ A := Finset.insert_subset hwA (Finset.filter_subset _ _)
   have hcoS : ∀ a ∈ S, a = w' ∨ G.co a w' := by
@@ -85,7 +88,7 @@ theorem wait_lanes (hw : ℓ.nthreads % 32 = 0)
     obtain ⟨B, hB, hS, hnS⟩ := h
     refine hnS.trans ((Finset.card_le_card_of_injOn G.thOf
       (t := (Finset.univ.filter fun th : Fin ℓ.nctas × Fin ℓ.nthreads => ∃ a,
-        Joined runs G (.meet c w m) th a ∧ (a = w' ∨ G.co a w')).map
+        Joined runs G (.meet c w μ m) th a ∧ (a = w' ∨ G.co a w')).map
         ⟨some, Option.some_injective _⟩) ?_ ?_).trans (Finset.card_map _).le)
     · intro a ha
       obtain ⟨th, i, k, s, u, he, hm⟩ := hS a ha
@@ -100,13 +103,13 @@ theorem wait_lanes (hw : ℓ.nthreads % 32 = 0)
       obtain ⟨i0', j', h0', hna', hown'⟩ := Prog.own_name hn' he'
       simp only [Prod.mk.injEq, true_and] at h0 h0'
       subst h0 h0'
-      obtain ⟨rfl, rfl, rfl⟩ := arrive_once hL hown hm hown' hm'
+      obtain ⟨rfl, rfl, rfl⟩ := arrive_once hd hL hown hm hown' hm'
       exact hinj (hna.trans hna'.symm)
   -- Every arrival early: those up to `w'` are of as many threads.
   by_cases hall : ∀ a ∈ S, Early a
   · exact ⟨S, Finset.Subset.refl _, hall, by unfold S; rwa [Finset.card_insert_of_notMem (hnot w')]⟩
-  -- Else a coherence-first late arrival `a2`, after its record's rendezvous wait (`arrive_stage`), which counted 32
-  -- arrivals (`bar_count`), all coherence-before `a2`, so early.
+  -- Else a coherence-first late arrival `a2`, after its record's rendezvous wait (`arrive_stage`), which counted the
+  -- participants' arrivals, all coherence-before `a2`, so early.
   push Not at hall
   obtain ⟨a2, ha2, hmin⟩ := Finset.exists_min_image (S.filter (¬Early ·)) (fun a => (A.filter (G.co · a)).card)
     (let ⟨a, ha, hne⟩ := hall; ⟨a, Finset.mem_filter.2 ⟨ha, hne⟩⟩)
@@ -120,10 +123,10 @@ theorem wait_lanes (hw : ℓ.nthreads % 32 = 0)
     exact Finset.mem_filter.2 ⟨hxA, hadm.wf.co_trans x b a2 hxb hba ⟨_, hinA x hxA, hinA a2 ha2A⟩⟩
   obtain ⟨th, r, k, s, u, he2⟩ := (hA a2).1 ha2A
   obtain ⟨i, j, rfl, -, hown⟩ := Prog.own_name hn' he2
-  obtain ⟨k', hk', j', sem, v, hwait⟩ := (arrive_stage hL hown).resolve_left fun h => ha2e ⟨th, i, k, s, u, he2, h⟩
-  rw [peers hw] at hwait
+  obtain ⟨k', hk', j', sem, v, hwait⟩ := (arrive_stage hd hL hown).resolve_left fun h => ha2e ⟨th, i, k, s, u, he2, h⟩
+  have hpe := hpe th (arrive_meets hd hL hx he2).1 (arrive_meets hd hL hx he2).2.1
   obtain ⟨ew, hew⟩ := hcov he2 hk' hwait
-  obtain ⟨w0, hw0A, hrf, hans⟩ := hC.source hadm hA (by decide) hew
+  obtain ⟨w0, hw0A, hrf, hans⟩ := hC.source hadm hA (hpos.trans_le hpe) hew
   obtain ⟨hww, -, hlw, -⟩ := hadm.wf.rf_wf w0 _ ew hrf
   -- The wait precedes `a2` in time (`Enables`), so it reads no write coherence-after `a2` (`arrive_before`,
   -- `Admitted.time`).

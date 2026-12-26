@@ -1,4 +1,4 @@
-"""TRIHWX6's SASS check for test.cu: audit.py listing.sass. For each kernel handoff<ARM, FLOOD> it finds warp A's
+"""ours's SASS check for test.cu: audit.py listing.sass. For each kernel handoff<ARM, FLOOD> it finds warp A's
 measured Tensor Memory access and the free that follows it (the next UTCATOMSWS.AND in address order) and reports what
 lies between:
 - wr rows: the measured access is the STTM (x1) right after the four STTM.x32; `wait` is whether a FENCE.VIEW.ASYNC.T

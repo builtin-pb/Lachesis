@@ -1,0 +1,42 @@
+ptxas 13.3
+T2050 all work, no fence, call                                                 threads    7577600  while the writer ran    7577600  lines old     6718184  counter short    5438720
+T2050 all work, fence.release.gpu, call                                        threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2050 warp 0 calls at once; the others work, fence .gpu, call                  threads    7577600  while the writer ran    7577600  lines old    60620800  counter short    7577600
+T2050 thread 0 calls at once; the others work, fence .gpu, call                threads    7577600  while the writer ran    7577600  lines old    60620800  counter short    7577600
+T2050 warps 1-3 work; barrier; thread 0 calls                                  threads    7577600  while the writer ran    7577600  lines old     8675619  counter short    6907264
+T2050 warps 1-3 work; barrier; thread 0 fences .gpu, calls                     threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2050 warps 1-3 work; barrier; every thread calls, warps apart                 threads    7577600  while the writer ran    7577600  lines old     9479766  counter short    7079296
+T2050 warps 1-3 work; barrier; every thread fences .gpu, calls, warps apart    threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2051 fence.release.sys                                                        threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2051 fence.release.cta                                                        threads    7577600  while the writer ran    7577600  lines old     6907459  counter short    5484544
+T2051 the fence before the work                                                threads    7577600  while the writer ran    7577600  lines old     6691040  counter short    5404800
+T2051 the fence after the call                                                 threads    7577600  while the writer ran    7577600  lines old     9037832  counter short    6680704
+T2052 no fence, a launch between that calls at once                            threads    7577600  while the writer ran    7577600  lines old     5513885  counter short    5655296
+T2052 fence .gpu, a launch between that calls at once                          threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2053 no fence, ld.global.nc                                                   threads    7577600  while the writer ran    7577600  lines old     6870531  counter short    5413632
+T2053 fence .gpu, ld.global.nc                                                 threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2053 no fence, at another address                                             threads    7577600  while the writer ran    7577600  lines old     8727829  counter short    6882560
+T2053 fence .gpu, at another address                                           threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2053 no fence, bulk copies                                                    threads    1894400  while the writer ran    1894400  lines old      426106  counter short          0
+T2053 fence .gpu, bulk copies                                                  threads    1894400  while the writer ran    1557571  lines old           0  counter short          0
+ptxas 12.9
+T2050 all work, no fence, call                                                 threads    7577600  while the writer ran    7577600  lines old     7050219  counter short    5673472
+T2050 all work, fence.release.gpu, call                                        threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2050 warp 0 calls at once; the others work, fence .gpu, call                  threads    7577600  while the writer ran    7577600  lines old    60620800  counter short    7577600
+T2050 thread 0 calls at once; the others work, fence .gpu, call                threads    7577600  while the writer ran    7577600  lines old    60620800  counter short    7577600
+T2050 warps 1-3 work; barrier; thread 0 calls                                  threads    7577600  while the writer ran    7577600  lines old     7018569  counter short    5663360
+T2050 warps 1-3 work; barrier; thread 0 fences .gpu, calls                     threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2050 warps 1-3 work; barrier; every thread calls, warps apart                 threads    7577600  while the writer ran    7577600  lines old     7009978  counter short    5743680
+T2050 warps 1-3 work; barrier; every thread fences .gpu, calls, warps apart    threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2051 fence.release.sys                                                        threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2051 fence.release.cta                                                        threads    7577600  while the writer ran    7577600  lines old     9004982  counter short    7033088
+T2051 the fence before the work                                                threads    7577600  while the writer ran    7577600  lines old     7206924  counter short    5683072
+T2051 the fence after the call                                                 threads    7577600  while the writer ran    7577600  lines old     9119654  counter short    6522112
+T2052 no fence, a launch between that calls at once                            threads    7577600  while the writer ran    7577600  lines old     5708215  counter short    6788480
+T2052 fence .gpu, a launch between that calls at once                          threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2053 no fence, ld.global.nc                                                   threads    7577600  while the writer ran    7577600  lines old     8434321  counter short    6823936
+T2053 fence .gpu, ld.global.nc                                                 threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2053 no fence, at another address                                             threads    7577600  while the writer ran    7577600  lines old     7387249  counter short    5845248
+T2053 fence .gpu, at another address                                           threads    7577600  while the writer ran    7577600  lines old           0  counter short          0
+T2053 no fence, bulk copies                                                    threads    1894400  while the writer ran    1694976  lines old      260022  counter short          0
+T2053 fence .gpu, bulk copies                                                  threads    1894400  while the writer ran    1574805  lines old           0  counter short          0

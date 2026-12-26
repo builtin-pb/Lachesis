@@ -1,6 +1,5 @@
 # A100 (Ampere) runs of B300 tests, November 4, 2026
 
-approved: tests may also run "on Ampere (on Della) and Hopper (on Delta) GPUs ... when they fit".
 
 **Machine and runs.**
 - Della `<a100-node>`, NVIDIA A100-SXM4-40GB (sm_80, 108 SMs), driver 610.57.04, one GPU under Slurm.
@@ -1298,7 +1297,7 @@ See `../b300-2026-11-03/T502/README.md` and `../b300-2026-11-03/T504/README.md`.
 
 **Machine and run.** Della node `<a100-node>`, NVIDIA A100-SXM4-80GB, driver 615.71.10 (CUDA 13.4 JIT). Job 17292158 (`a70/`) ran on November 10 at 23:59:14–23:59:37 EST. Two processes under 900 s kills; `SANITY OK`, `rc=0`; the GPU was the job's own.
 - **The program.** `a70/T924/test-b.cu` (md5 028deb2a) was written here, at our request, from T924's README ("A whole-kernel price would patch the captured PTX ... and load it through the driver JIT").
-  - It embeds `kernels/cuco-insert.ptx` (md5 9ceaf06d) verbatim and builds each variant by replacing exact, checked lines.
+  - It embeds `kernels/in-scope/cuco-insert.ptx` (md5 9ceaf06d) verbatim and builds each variant by replacing exact, checked lines.
   - Each variant is JIT-compiled by the driver and launched as cuco does: 128 threads, one thread per input.
   - Host code is built with CUDA 13.3 for sm_80 and linked with `-lcuda`.
 - **Variants:**

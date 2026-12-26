@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TRIHWX6: builds test.cu under each toolchain, keeps PTX, cubin and SASS, and runs every row. OUT (a new absolute
+# ours: builds test.cu under each toolchain, keeps PTX, cubin and SASS, and runs every row. OUT (a new absolute
 # directory), LAUNCHES per row (default 64), TOOLCHAINS (default "13.3 12.9 jit": a version names /usr/local/cuda-<v>;
 # jit builds PTX only with CUDA 13.3 for the driver's JIT, and ../xcta-proxy-fence/jitdump.cpp writes the cubin that
 # driver makes of the same PTX), ROW_CAP seconds per process (default 900), BUILD_ONLY=1 to stop after the builds,

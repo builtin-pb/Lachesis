@@ -1,4 +1,4 @@
-// TRIHWWEAK1, row 3: a peer CTA's shared memory, reached over DSMEM before an earlier round of a CTA barrier, and the
+// ours, row 3: a peer CTA's shared memory, reached over DSMEM before an earlier round of a CTA barrier, and the
 // peer's release after the later round (Tests/Ends.lean lifetime_phase_hidden; S:1666-1669; T734: a remote store still
 // pending when its destination CTA exits faults the launch). Clusters of two CTAs, one per SM. Per trial:
 //   rank 1, warp 0 (A): FLOOD (Q remote stores or loads per lane into rank 0's shared memory, all lanes), then lane 0's

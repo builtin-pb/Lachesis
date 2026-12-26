@@ -1,0 +1,29 @@
+name A multimem.st, a multimem.red.release.sys flag, and the next device's load of its own copy with no fence.proxy.alias: a race
+records T1850, PTX S:7049-7061, S:7116-7119; hardware/b300-2026-12-23/T1850/README.md
+status HW0 cal. · B (13.3, 12.9)
+note The store names the byte at the group's address and the load at the memory's own, two proxies (S:7050-7053); the B300 showed 0 stale of 209,715,200.
+expect unseen
+program bad [race]
+grid 2
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+decl .global .u32 f0;
+decl .global .u32 f1;
+decl .global .u32 h;
+alias h f0
+alias h f1
+launch 0
+thread 0 0
+  multimem.st.weak.global.u32 [g], 1;
+  multimem.red.release.sys.global.add.u32 [h], 1;
+launch 1
+thread 1 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f1];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u32 %r1, [x1];
+reads 1 1 0

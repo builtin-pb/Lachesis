@@ -8,7 +8,7 @@ namespace Lachesis.Exec.Counted
 
 section
 
-variable {I : Ids} [I.One] {E : Type} {G : Exec I E} {l : I.Loc} {a b : E}
+variable {I : Ids} {E : Type} {G : Exec I E} {l : I.Loc} [lone : I.Lone l] {a b : E}
 
 theorem reads (hC : G.Counted l) (hm : G.IsMemOp a) (hi : ¬G.IsInit a) (hin : G.In a l) :
     G.Reads a ∧ G.obj a := by
@@ -28,7 +28,7 @@ theorem source (hC : G.Counted l) (ha : G.Admitted) {A : Finset E}
     (hb : G.ev b = .own t r k (.acc ⟨[l], .read sem (.wait (.reached n)) v⟩)) :
     ∃ z ∈ A, G.rf z l b ∧ n ≤ (A.filter (G.co · z)).card + 1 := by
   have hi := not_init_own hb
-  obtain ⟨z, hrf⟩ := ha.wf.rf_total b l (by simp [Reads, acc?, hb, Op.reads]) (by simp [In, fp, hb, Ev.fp])
+  obtain ⟨z, hrf⟩ := ha.wf.rf_total b l (by simp [Reads, acc?, hb, Op.reads]) (by simp [In, fp_own hb, Ev.fp, lone.byte])
   obtain ⟨hw, -, hl, -⟩ := ha.wf.rf_wf z _ b hrf
   have hrv : G.rv b = v := by simp [rv, acc?, hb, Op.rv?]
   have hans := ha.blocks_answers hb rfl
@@ -48,8 +48,8 @@ end
 
 variable {Th Cta Clu L R : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu] [DecidableEq L]
   [Inhabited Cta] [Inhabited Clu] [Inhabited L] [Finite Th]
-  {P : Prog Th Cta Clu L R} {runs : Th → List (StepOut L)}
-  {E : Type} {G : Exec (ids Th Cta Clu L) E} {l : L} {e : E}
+  {host : HostProgram Clu L} {P : Prog Th Cta Clu L R host} {runs : Th → List (StepOut L)}
+  {E : Type} {G : Exec (ids Th Cta Clu L host) E} {l : L} [(ids Th Cta Clu L host).Lone l] {e : E}
 
 theorem finite (hx : P.ExecutesUpTo runs G) (l : L) : {a | G.Arrival l a}.Finite :=
   hx.finite_own fun _ ⟨t,r,k,_,_,he⟩ => ⟨t,r,k,_,he⟩

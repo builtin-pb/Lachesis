@@ -1,0 +1,106 @@
+ptxas 13.3 (12.9 has the same instructions in other registers, but takes |x| before the software fold, not in it):
+
+h2_max: LDTM.STAT.16dp32bit_t0_t15.x2.MAX.F32 R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MAX.F32 R15, R12, tmem[UR9+0x2]
+h2_max_abs: LDTM.STAT.16dp32bit_t0_t15.x2.MAXABS.F32 R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MAXABS.F32 R15, R12, tmem[UR9+0x2]
+h2_max_abs_nan: LDTM.STAT.16dp32bit_t0_t15.x2.MAXABS.F32.NAN R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MAXABS.F32.NAN R15, R12, tmem[UR9+0x2]
+h2_max_nan: LDTM.STAT.16dp32bit_t0_t15.x2.MAX.F32.NAN R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MAX.F32.NAN R15, R12, tmem[UR9+0x2]
+h2_max_s: LDTM.STAT.16dp32bit_t0_t15.x2.MAX.S32 R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MAX.S32 R15, R12, tmem[UR9+0x2]
+h2_max_u: LDTM.STAT.16dp32bit_t0_t15.x2.MAX R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MAX R15, R12, tmem[UR9+0x2]
+h2_min: LDTM.STAT.16dp32bit_t0_t15.x2.MIN.F32 R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MIN.F32 R15, R12, tmem[UR9+0x2]
+h2_min_abs: LDTM.STAT.16dp32bit_t0_t15.x2.MINABS.F32 R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MINABS.F32 R15, R12, tmem[UR9+0x2]
+h2_min_abs_nan: LDTM.STAT.16dp32bit_t0_t15.x2.MINABS.F32.NAN R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MINABS.F32.NAN R15, R12, tmem[UR9+0x2]
+h2_min_nan: LDTM.STAT.16dp32bit_t0_t15.x2.MIN.F32.NAN R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MIN.F32.NAN R15, R12, tmem[UR9+0x2]
+h2_min_s: LDTM.STAT.16dp32bit_t0_t15.x2.MIN.S32 R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MIN.S32 R15, R12, tmem[UR9+0x2]
+h2_min_u: LDTM.STAT.16dp32bit_t0_t15.x2.MIN R15, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x2.MIN R15, R12, tmem[UR9+0x2]
+h8_max: LDTM.STAT.16dp32bit_t0_t15.x8.MAX.F32 R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MAX.F32 R33, R12, tmem[UR9+0x8]
+h8_max_abs: LDTM.STAT.16dp32bit_t0_t15.x8.MAXABS.F32 R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MAXABS.F32 R33, R12, tmem[UR9+0x8]
+h8_max_abs_nan: LDTM.STAT.16dp32bit_t0_t15.x8.MAXABS.F32.NAN R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MAXABS.F32.NAN R33, R12, tmem[UR9+0x8]
+h8_max_nan: LDTM.STAT.16dp32bit_t0_t15.x8.MAX.F32.NAN R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MAX.F32.NAN R33, R12, tmem[UR9+0x8]
+h8_max_s: LDTM.STAT.16dp32bit_t0_t15.x8.MAX.S32 R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MAX.S32 R33, R12, tmem[UR9+0x8]
+h8_max_u: LDTM.STAT.16dp32bit_t0_t15.x8.MAX R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MAX R33, R12, tmem[UR9+0x8]
+h8_min: LDTM.STAT.16dp32bit_t0_t15.x8.MIN.F32 R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MIN.F32 R33, R12, tmem[UR9+0x8]
+h8_min_abs: LDTM.STAT.16dp32bit_t0_t15.x8.MINABS.F32 R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MINABS.F32 R33, R12, tmem[UR9+0x8]
+h8_min_abs_nan: LDTM.STAT.16dp32bit_t0_t15.x8.MINABS.F32.NAN R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MINABS.F32.NAN R33, R12, tmem[UR9+0x8]
+h8_min_nan: LDTM.STAT.16dp32bit_t0_t15.x8.MIN.F32.NAN R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MIN.F32.NAN R33, R12, tmem[UR9+0x8]
+h8_min_s: LDTM.STAT.16dp32bit_t0_t15.x8.MIN.S32 R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MIN.S32 R33, R12, tmem[UR9+0x8]
+h8_min_u: LDTM.STAT.16dp32bit_t0_t15.x8.MIN R33, R12, tmem[UR9] ; LDTM.STAT.16dp32bit_t16_t31.x8.MIN R33, R12, tmem[UR9+0x8]
+x128_max: LDTM.STAT.x128.MAX.F32 R248, R120, tmem[UR10]
+x128_max_abs: LDTM.STAT.x128.MAXABS.F32 R248, R120, tmem[UR10]
+x128_max_abs_nan: LDTM.STAT.x128.MAXABS.F32.NAN R248, R120, tmem[UR10]
+x128_max_nan: LDTM.STAT.x128.MAX.F32.NAN R248, R120, tmem[UR10]
+x128_max_s: LDTM.STAT.x128.MAX.S32 R248, R120, tmem[UR10]
+x128_max_u: LDTM.STAT.x128.MAX R248, R120, tmem[UR10]
+x128_min: LDTM.STAT.x128.MIN.F32 R248, R120, tmem[UR10]
+x128_min_abs: LDTM.STAT.x128.MINABS.F32 R248, R120, tmem[UR10]
+x128_min_abs_nan: LDTM.STAT.x128.MINABS.F32.NAN R248, R120, tmem[UR10]
+x128_min_nan: LDTM.STAT.x128.MIN.F32.NAN R248, R120, tmem[UR10]
+x128_min_s: LDTM.STAT.x128.MIN.S32 R248, R120, tmem[UR10]
+x128_min_u: LDTM.STAT.x128.MIN R248, R120, tmem[UR10]
+x2_max: LDTM.STAT.x2.MAX.F32 R15, R12, tmem[UR9]
+x2_max_abs: LDTM.STAT.x2.MAXABS.F32 R15, R12, tmem[UR9]
+x2_max_abs_nan: LDTM.STAT.x2.MAXABS.F32.NAN R15, R12, tmem[UR9]
+x2_max_nan: LDTM.STAT.x2.MAX.F32.NAN R15, R12, tmem[UR9]
+x2_max_s: LDTM.STAT.x2.MAX.S32 R15, R12, tmem[UR9]
+x2_max_u: LDTM.STAT.x2.MAX R15, R12, tmem[UR9]
+x2_min: LDTM.STAT.x2.MIN.F32 R15, R12, tmem[UR9]
+x2_min_abs: LDTM.STAT.x2.MINABS.F32 R15, R12, tmem[UR9]
+x2_min_abs_nan: LDTM.STAT.x2.MINABS.F32.NAN R15, R12, tmem[UR9]
+x2_min_nan: LDTM.STAT.x2.MIN.F32.NAN R15, R12, tmem[UR9]
+x2_min_s: LDTM.STAT.x2.MIN.S32 R15, R12, tmem[UR9]
+x2_min_u: LDTM.STAT.x2.MIN R15, R12, tmem[UR9]
+x32_max: LDTM.STAT.x32.MAX.F32 R77, R36, tmem[UR9]
+x32_max_abs: LDTM.STAT.x32.MAXABS.F32 R77, R36, tmem[UR9]
+x32_max_abs_nan: LDTM.STAT.x32.MAXABS.F32.NAN R77, R36, tmem[UR9]
+x32_max_nan: LDTM.STAT.x32.MAX.F32.NAN R77, R36, tmem[UR9]
+x32_max_s: LDTM.STAT.x32.MAX.S32 R77, R36, tmem[UR9]
+x32_max_u: LDTM.STAT.x32.MAX R77, R36, tmem[UR9]
+x32_min: LDTM.STAT.x32.MIN.F32 R77, R36, tmem[UR9]
+x32_min_abs: LDTM.STAT.x32.MINABS.F32 R77, R36, tmem[UR9]
+x32_min_abs_nan: LDTM.STAT.x32.MINABS.F32.NAN R77, R36, tmem[UR9]
+x32_min_nan: LDTM.STAT.x32.MIN.F32.NAN R77, R36, tmem[UR9]
+x32_min_s: LDTM.STAT.x32.MIN.S32 R77, R36, tmem[UR9]
+x32_min_u: LDTM.STAT.x32.MIN R77, R36, tmem[UR9]
+
+x32_max, the store of the row, the load, the software fold:
+    STTM.x32 tmem[UR4], R40
+    FENCE.VIEW.ASYNC.T
+    LDTM.STAT.x32.MAX.F32 R77, R36, tmem[UR9]
+    FMNMX3 R5, R40, R41, R42, !PT
+    FMNMX3 R5, R5, R43, R44, !PT
+    FMNMX3 R5, R5, R45, R46, !PT
+    FMNMX3 R5, R5, R47, R48, !PT
+    FMNMX3 R5, R5, R49, R50, !PT
+    FMNMX3 R5, R5, R51, R52, !PT
+    FMNMX3 R6, R5, R53, R54, !PT
+    FMNMX3 R6, R6, R55, R56, !PT
+    FMNMX3 R6, R6, R57, R58, !PT
+    FMNMX3 R6, R6, R59, R60, !PT
+    FMNMX3 R6, R6, R61, R62, !PT
+    FMNMX3 R6, R6, R63, R64, !PT
+    FMNMX3 R6, R6, R65, R66, !PT
+    FMNMX3 R76, R6, R67, R68, !PT
+    FMNMX3 R76, R76, R69, R70, !PT
+    FMNMX R71, R71, R76, !PT
+
+x32_max_abs_nan, the store of the row, the load, the software fold:
+    STTM.x32 tmem[UR4], R40
+    FENCE.VIEW.ASYNC.T
+    LDTM.STAT.x32.MAXABS.F32.NAN R77, R36, tmem[UR9]
+    FMNMX3.NAN R5, |R40|, |R41|, |R42|, !PT
+    FMNMX3.NAN R5, R5, |R43|, |R44|, !PT
+    FMNMX3.NAN R5, R5, |R45|, |R46|, !PT
+    FMNMX3.NAN R5, R5, |R47|, |R48|, !PT
+    FMNMX3.NAN R5, R5, |R49|, |R50|, !PT
+    FMNMX3.NAN R5, R5, |R51|, |R52|, !PT
+    FMNMX3.NAN R6, R5, |R53|, |R54|, !PT
+    FMNMX3.NAN R6, R6, |R55|, |R56|, !PT
+    FMNMX3.NAN R6, R6, |R57|, |R58|, !PT
+    FMNMX3.NAN R6, R6, |R59|, |R60|, !PT
+    FMNMX3.NAN R6, R6, |R61|, |R62|, !PT
+    FMNMX3.NAN R6, R6, |R63|, |R64|, !PT
+    FMNMX3.NAN R6, R6, |R65|, |R66|, !PT
+    FMNMX3.NAN R76, R6, |R67|, |R68|, !PT
+    FMNMX3.NAN R76, R76, |R69|, |R70|, !PT
+    FMNMX.NAN R71, |R71|, R76, !PT
+
+kernels 60, not as meant 0

@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""TRIFUZZ1's runner (README.md), TRIBLIND1's run.py with fuzzrun's manifest.
+"""ours's runner (README.md), ours's run.py with fuzzrun's manifest.
 
   run.py build GENDIR PTXAS RUNDIR [--launches N] [--jobs J]
-      CPU only. Exports every program of GENDIR/runnable.txt (outcomes.py select) with export.py (TRIBLIND1's, with
+      CPU only. Exports every program of GENDIR/runnable.txt (outcomes.py select) with export.py (ours's, with
       warps in a cluster's CTAs; harness v2, `spin_after_setup`), assembles it with PTXAS (-arch=sm_103a -O3), dumps its SASS and writes
       RUNDIR/manifest.tsv in fuzzrun's format (N launches each, default 2000; 5 s watchdog per batch of 32).
   run.py go RUNDIR FUZZRUN --budget SECONDS
-      On the GPU: TRIBLIND1's `go` with fuzzrun for blindrun: runs the manifest's programs not yet in
+      On the GPU: ours's `go` with fuzzrun for blindrun: runs the manifest's programs not yet in
       RUNDIR/results.tsv, restarting after a HANG or FAULT at the next program, until done or the budget is spent.
       fuzzrun writes RUNDIR/<name>.hist.
 """
 import importlib.util, json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.dont_write_bytecode = True  # importing TRIBLIND1's modules leaves no cache beside them
+sys.dont_write_bytecode = True  # importing ours's modules leaves no cache beside them
 
 
 def _load(name, path):
@@ -49,7 +49,7 @@ def build_one(gendir, ptxas, out, launches, n):
 
 
 def build(gendir, ptxas, out, launches, jobs=1):
-    """--jobs J (TRIFUZZ2): J programs exported and assembled at once; the manifest keeps runnable.txt's order."""
+    """--jobs J (ours): J programs exported and assembled at once; the manifest keeps runnable.txt's order."""
     import concurrent.futures
     out = os.path.abspath(out)
     os.makedirs(out, exist_ok=True)

@@ -23,7 +23,7 @@ namespace Poll
 variable {Th Cta Clu L R : Type} [DecidableEq L]
   {P : Prog Th Cta Clu L R} {M N A : Mem L} {fp : List L} {v : Val}
 
-/-- Use one fixed choice per numeric slice, but permit any object
+/-- Use one fixed value per numeric slice, but permit any object
 among the sources, for example one that answers a parity query. -/
 def Choice (M : Mem L) (fp : List L) (v : Val) : Prop :=
   (∃ l ∈ fp, (M l).2.obj ∧ v = (M l).2) ∨
@@ -201,39 +201,33 @@ private theorem read_ok {a : Access L Empty .thread} {v}
 theorem reads {a b : Strength Rd} {use : Use .thread}
      (ne : fp ≠ []) (bytes : ∀ l ∈ fp, Byte P l)
     (test : Test P fp e) (plain : ∀ v, (Op.read (R := Empty) a use v).blocks = false)
-    (leaves : ∀ v, Choice M fp v → e.eval v = some true → ∃ z, Polled P env s
-      ⟨[[.acc ⟨fp,.read a use v⟩],[.acc ⟨fp,.read b (.wait e) v⟩]],[]⟩ z)
-    (stays : ∀ v, ∃ w z, Polled P env s
+    (make : ∀ v w, ∃ z, Polled P env s
       ⟨[[.acc ⟨fp,.read a use v⟩],[.acc ⟨fp,.read b (.wait e) w⟩]],[]⟩ z) :
     Action P env s M N := by
   by_cases yes : Ready P M fp e
-  · obtain ⟨v,hv,hc,hy⟩ := yes
-    obtain ⟨z,hz⟩ := leaves v hc hy
+  · obtain ⟨v,hv,_,hy⟩ := yes
+    obtain ⟨z,hz⟩ := make v v
     left
     refine ⟨_,_,hz,?_⟩
     change (effect Empty.elim (p := .thread) ⟨fp,.read a use v⟩).Ok P.space M ∧
       (effect Empty.elim (p := .thread) ⟨fp,.read b (.wait e) v⟩).Ok P.space M ∧ True
     exact ⟨read_ok rfl hv (by rw [plain]; simp), read_ok rfl hv (fun _ => beq_iff_eq.mpr hy),trivial⟩
   obtain ⟨v,hv,_⟩ := pick bytes
-  obtain ⟨_,z,hz⟩ := stays v
+  obtain ⟨z,hz⟩ := make v v
   right
   refine ⟨_,_,hz,?_,Keeps.refl,?_⟩
   · change (effect Empty.elim (p := .thread) ⟨fp,.read a use v⟩).Ok P.space N ∧ True
     exact ⟨read_ok rfl hv (by rw [plain]; simp),trivial⟩
   · intro F keep Z post
     obtain ⟨x,hx,no⟩ := stuck bytes test yes keep post
-    exact ⟨[[.acc ⟨fp,.read a use v⟩]],_,rfl,rfl,.test (.inl (by simp [Clean])) (by simp [Clean])
-      rfl ne hx no⟩
+    exact ⟨_,x,rfl,rfl,ne,hx,no⟩
 
 theorem cas {sem : Strength (Rd × Wr)} {b x k p : Nat} {body : LoopBody Nat} {rep : Bool}
     (nd : fp.Nodup) (len : fp.length = k) (bytes : ∀ l ∈ fp, Byte P l)
     (inside : ∀ t n ls, (P.env t).mbar (.sp .shared) n = some ls → ∀ l ∈ ls, l ∈ fp → fp ⊆ ls)
     (hk : 0 < k)
     (still : b = x ∨ (Cond.exits body p rep).eval (.num b) = some true)
-    (leaves : ∀ v, Choice M fp v → (Cond.exits body p rep).eval v = some true → ∃ z, Polled P env s
-      ⟨[[.acc ⟨fp,.rmw sem (.cas [b, x] k (.exits body p rep)) (some .ret) v⟩],
-        [.acc ⟨fp,.rmw sem (.atom .cas [b, x] k) (some (.wait (.exits body p rep))) v⟩]],[]⟩ z)
-    (stays : ∀ v, ∃ w z, Polled P env s
+    (make : ∀ v w, ∃ z, Polled P env s
       ⟨[[.acc ⟨fp,.rmw sem (.cas [b, x] k (.exits body p rep)) (some .ret) v⟩],
         [.acc ⟨fp,.rmw sem (.atom .cas [b, x] k) (some (.wait (.exits body p rep))) w⟩]],[]⟩ z) :
     Action P env s M N := by
@@ -246,7 +240,7 @@ theorem cas {sem : Strength (Rd × Wr)} {b x k p : Nat} {body : LoopBody Nat} {r
   · obtain ⟨v,hv,hc,hy⟩ := yes
     obtain ⟨y,rfl⟩ : ∃ y, v = .num y := by cases v <;> simp [cond,Cond.eval] at hy ⊢
     have small : y < 2 ^ (8 * k) := len ▸ hc.small
-    obtain ⟨z,hz⟩ := leaves _ hc hy
+    obtain ⟨z,hz⟩ := make (.num y) (.num y)
     left
     refine ⟨_,_,hz,?_⟩
     change (effect Empty.elim (first (.num y))).Ok P.space M ∧
@@ -259,15 +253,14 @@ theorem cas {sem : Strength (Rd × Wr)} {b x k p : Nat} {body : LoopBody Nat} {r
       Mem.read_num nd hbnd (fun _ h => by rw [Mem.put,ite_eq_left h])
     exact ⟨read_ok rfl hv (by intro h; cases h),read_ok rfl hr (fun _ => beq_iff_eq.mpr hy),trivial⟩
   obtain ⟨v,hv,hc⟩ := pick bytes
-  obtain ⟨_,z,hz⟩ := stays v
+  obtain ⟨z,hz⟩ := make v v
   right
   refine ⟨_,_,hz,?_,keeps_put nd len bytes inside still hc,?_⟩
   · change (effect Empty.elim (first v)).Ok P.space N ∧ True
     exact ⟨read_ok rfl hv (by intro h; cases h),trivial⟩
   · intro F keep Z post
     obtain ⟨y,hy,no⟩ := stuck bytes test yes keep post
-    exact ⟨[[.acc (first v)]],_,rfl,rfl,.test (.inl (by simp [Clean,first]))
-      (by simp [Clean]) rfl ne hy no⟩
+    exact ⟨_,y,rfl,rfl,ne,hy,no⟩
 
 end Poll
 

@@ -1,0 +1,18 @@
+name Two devices' multimem.red.relaxed.sys.add of one word: no addition is lost at a memory
+records T1856, PTX S:18871-18872, S:6900-6913; hardware/b300-2026-12-23/T1850/README.md
+status HW0 cal. · B (13.3, 12.9)
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+launch 0
+thread 0 0
+  multimem.red.relaxed.sys.global.add.u32 [g], 1;
+launch 1
+thread 1 0
+  multimem.red.relaxed.sys.global.add.u32 [g], 1;
+final x1 = 1

@@ -22,14 +22,13 @@ def W : Nat := 8192
 /-- CTA `r`'s Tensor Memory cell at address `a` (lane `a / 2^16`, column `a mod 2^16`). -/
 def cellOf (r a : Nat) : Nat := 2 ^ 24 * (r + 1) + a
 
-/-- Where the test's words lie, past every byte and cell: CTA `r`'s allocator `Z + 900 + r`, its warp's meetings from
-`Z + 50·r`, the pair's hand-over word `Z + 300`. -/
+/-- Where the test's words lie, past every byte and cell: CTA `r`'s allocator `Z + 900 + r`, or in a pair
+`Z + 900` for both, its warp's meetings from `Z + 50·r`, the pair's hand-over word `Z + 300`. -/
 def Z : Nat := 2 ^ 26
 
-/-- The peer of a cell or allocator of CTA 0 or 1. -/
+/-- The peer of a cell of CTA 0 or 1. -/
 def peerOf (l : Nat) : Option Nat :=
-  if 2 ^ 25 ≤ l ∧ l < 3 * 2 ^ 24 then some (l - 2 ^ 24) else if 2 ^ 24 ≤ l ∧ l < 2 ^ 25 then some (l + 2 ^ 24)
-  else if l = Z + 900 then some (Z + 901) else if l = Z + 901 then some (Z + 900) else none
+  if 2 ^ 25 ≤ l ∧ l < 3 * 2 ^ 24 then some (l - 2 ^ 24) else if 2 ^ 24 ≤ l ∧ l < 2 ^ 25 then some (l + 2 ^ 24) else none
 
 /-- The lane of `%cluster_ctarank` `r` in a cluster of `cs` CTAs, one lane to its warp, running `i`: shared bytes and
 cluster-window bytes are their addresses (rank `q`'s window from `q·W`), CTA `r`'s cells `cellOf r`, its allocator,
@@ -41,8 +40,8 @@ def envP (cs r : Nat) (i : Instr (Fin 3)) (pair : Bool := true) : Env (Fin 3) Na
       else if sp = .cluster ∧ a < cs * W ∧ a % al = 0 then some a
       else if sp = .sp .tmem ∧ a / 2 ^ 16 < 128 ∧ a % 2 ^ 16 < 512 then some (cellOf r a) else none,
     mapa := fun a q => if a / W < cs ∧ q < cs then some (q * W + a % W) else none,
-    wgLanes := 1, ctaSize := 32, cluSize := 32 * cs, round := fun m => m, bar := fun _ => 100,
-    meet := fun k => Z + 50 * r + k, alloc := some (Z + 900 + r),
+    wgLanes := 1, ctaSize := 32, cluSize := 32 * cs, leader := fun _ => 0, policy := cachePolicies.contains, round := fun m => m, bar := fun _ => 100,
+    meet := fun _ k => Z + 50 * r + k, alloc := some (if pair then Z + 900 else Z + 900 + r),
     pair := if pair then some ⟨fun l => if cs < 2 then none else peerOf l, Z + 300⟩ else none }
 
 /-- The CTA a test location belongs to (9: none). -/
@@ -66,16 +65,11 @@ def mmaI (m n : Nat) (ms : List Nat := []) (k : MmaKind := .f16) (aT : Option Na
   .mma k (.imm 0) 0 (.imm (desc 0)) aT (.imm (desc 4096)) (.imm (idesc m n)) (ms.map .imm) none
     (.imm (if accumulate then 1 else 0))
 
-/-- Each of `u` units' choice on zero operands: A and B's halves read 0, D all zeros (+0 · +0 = +0), `w` words a
-unit. -/
-def zeroC (w : Nat) (u : Nat := 2) : List (List Val × List Nat) :=
-  List.replicate u (List.replicate (u + 1) (.num 0), List.replicate w 0)
-
-/-- The record of rank `r`'s MMA step in a cluster of `cs`. -/
-def mmaRec (cs r m n : Nat) (c : List (List Val × List Nat)) (ms : List Nat := []) (k : MmaKind := .f16)
-    (aT : Option Nat := none) (pair : Bool := true) (accumulate : Bool := false) : Option (StepOut Nat) :=
+/-- The record of rank `r`'s MMA step in a cluster of `cs`, its units' reads returning 0 where `told` does not say. -/
+def mmaRec (cs r m n : Nat) (ms : List Nat := []) (k : MmaKind := .f16) (aT : Option Nat := none) (pair : Bool := true)
+    (accumulate : Bool := false) (told : Told := .all) : Option (StepOut Nat) :=
   let i := mmaI m n ms k aT accumulate
-  (Instr.step (envP cs r i pair) {} i c).map (·.1)
+  (Instr.step (envP cs r i pair) {} told .all i).map (·.1)
 
 /-- Each unit's accesses as the CTAs their footprints reach. -/
 def shape (r : Option (StepOut Nat)) : Option (List (List (List Nat))) :=
@@ -86,15 +80,15 @@ its own CTA, B one read from each CTA, D in its own CTA; its issue stage one iss
 one unit for both halves; the halves both in the issuer's CTA; B read whole from the issuer's CTA, or as one read
 across both (its bytes placed in one CTA, `Exec.ctaOf`); the odd issuer's half first. -/
 theorem mma_halves :
-    shape (mmaRec 2 0 256 16 (zeroC 2048)) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
-    shape (mmaRec 2 1 256 16 (zeroC 2048)) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
-    (mmaRec 2 0 256 16 (zeroC 2048)).map (·.own) =
+    shape (mmaRec 2 0 256 16) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
+    shape (mmaRec 2 1 256 16) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
+    (mmaRec 2 0 256 16).map (·.own) =
       some [[.issue (.mma 0 (256, 16)), .issue (.mma 0 (256, 16))]] := by native_decide
 
 /-- B's N columns: N/2 (8 columns of 16 two-byte elements, 256 bytes) from each CTA at one descriptor offset. Wrong
 reading separated: B split by K, or each CTA's half its own columns only. -/
 theorem mma_b_split :
-    ((mmaRec 2 0 256 16 (zeroC 2048)).bind fun r => (r.unit[1]?).map fun u =>
+    ((mmaRec 2 0 256 16).bind fun r => (r.unit[1]?).map fun u =>
       (u.drop 1).take 2 |>.map fun a => (a.fp.length, (a.fp.map ctaOfL).eraseDups)) =
       some [(256, [0]), (256, [1])] := by native_decide
 
@@ -103,25 +97,23 @@ column `n mod 8`, for `h = n / 8`: the unit's D is 1024 cells, row 0's column 1 
 lane 64 column 0; A is the CTA's 64 rows (2048 bytes). Wrong reading separated: Layout A's placement at M = 128 (row
 0's column 8 at lane 0 column 8). -/
 theorem mma_m128 :
-    ((mmaRec 2 0 128 16 (zeroC 1024)).bind fun r => (r.unit[0]?).bind fun u => (u[3]?).map fun a =>
+    ((mmaRec 2 0 128 16).bind fun r => (r.unit[0]?).bind fun u => (u[3]?).map fun a =>
       (a.fp.length, a.fp[1]?, a.fp[8]?)) = some (1024, some (cellOf 0 1), some (cellOf 0 (64 * 2 ^ 16))) ∧
-    ((mmaRec 2 0 128 16 (zeroC 1024)).bind fun r => (r.unit[1]?).bind fun u => (u[3]?).map fun a => a.fp[8]?) =
+    ((mmaRec 2 0 128 16).bind fun r => (r.unit[1]?).bind fun u => (u[3]?).map fun a => a.fp[8]?) =
       some (some (cellOf 1 (64 * 2 ^ 16))) ∧
-    ((mmaRec 2 0 128 16 (zeroC 1024)).bind fun r => (r.unit[0]?).bind fun u => (u[0]?).map (·.fp.length)) =
+    ((mmaRec 2 0 128 16).bind fun r => (r.unit[0]?).bind fun u => (u[0]?).map (·.fp.length)) =
       some 2048 := by native_decide
 
 /-- Each unit takes A[0,0] = 1, B[0,0] = 2, B[1,8] from the f16 word 0x3f80, B[0,10] = 4 and C[0,0] = C[0,10] = 2.
-All other elements are +0. Both forms compute 64 rows per unit. The choice proposes `low` and `high` for D[0,0]
-and D[0,10], with +0 everywhere else. -/
-private def accumulateRec (pair : Bool) (low high : Nat) : Option (StepOut Nat) :=
+All other elements are +0. Both forms compute 64 rows per unit. -/
+private def accumulateRec (pair : Bool) : Option (StepOut Nat) :=
   let b₀ := 0x4000
   let b₁ := 0x3f800000 + 0x4400 * 2 ^ (256 * 2)
   let c := 0x40000000 + 0x40000000 * 2 ^ (32 * 10)
   let bs := if pair then [b₀, b₁] else [b₀ + b₁ * 2 ^ (256 * 8)]
   let vs := (0x3c00 :: bs ++ [c]).map Val.num
-  let ws := (List.range (64 * 16)).map fun j => if j == 0 then low else if j == 10 then high else 0
   let k := if pair then 2 else 1
-  mmaRec k 0 (64 * k) 16 (List.replicate k (vs, ws)) (pair := pair) (accumulate := true)
+  mmaRec k 0 (64 * k) 16 (pair := pair) (accumulate := true) (told := { Told.all with unit := fun _ j => vs.getD j (.num 0) })
 
 /-- The first unit's written cell and 32-bit word at the given index. -/
 private def mmaWritten (rec : Option (StepOut Nat)) (j : Nat) : Option (Nat × Nat) := do
@@ -131,31 +123,24 @@ private def mmaWritten (rec : Option (StepOut Nat)) (j : Nat) : Option (Nat × N
   | _ => none
 
 /-- The upper half uses the odd CTA's B columns: D[0,10] is MMA-Sim's 1 × 4 + 2 = 6. Reading the even CTA's packed B
-value at column 10 and taking C from the odd B read gives 0 in the old model. -/
+value at column 10 and taking C from the odd B read gives 0. -/
 theorem mma_accumulate_upper :
-    mmaWritten (accumulateRec true 0x40800000 0x40c00000) 10 = some (cellOf 0 (64 * 2 ^ 16 + 2), 0x40c00000) ∧
-    (accumulateRec true 0x40800000 0).isNone := by native_decide
+    mmaWritten (accumulateRec true) 10 = some (cellOf 0 (64 * 2 ^ 16 + 2), 0x40c00000) := by native_decide
 
 /-- The lower half uses the even CTA's B columns and reads C after both B reads: D[0,0] is MMA-Sim's 1 × 2 + 2 = 4.
 Taking C from the odd B read gives 1 × 2 + 1 = 3, since that read's low 32 bits are the f32 word for 1. -/
 theorem mma_accumulate_lower :
-    mmaWritten (accumulateRec true 0x40800000 0x40c00000) 0 = some (cellOf 0 0, 0x40800000) ∧
-    (accumulateRec true 0x40400000 0x40c00000).isNone := by native_decide
+    mmaWritten (accumulateRec true) 0 = some (cellOf 0 0, 0x40800000) := by native_decide
 
 /-- The same single-CTA multiply reads all of B in one read, then C: MMA-Sim gives the same two values. -/
 theorem mma_accumulate_single :
-    mmaWritten (accumulateRec false 0x40800000 0x40c00000) 0 = some (cellOf 0 0, 0x40800000) ∧
-    mmaWritten (accumulateRec false 0x40800000 0x40c00000) 10 = some (cellOf 0 10, 0x40c00000) ∧
-    (accumulateRec false 0x40400000 0x40c00000).isNone ∧
-    (accumulateRec false 0x40800000 0).isNone := by native_decide
+    mmaWritten (accumulateRec false) 0 = some (cellOf 0 0, 0x40800000) ∧
+    mmaWritten (accumulateRec false) 10 = some (cellOf 0 10, 0x40c00000) := by native_decide
 
 /-- Each unit's D write: its footprint's size, and whether it holds its CTA's cells at the given addresses. -/
 def written (r : Option (StepOut Nat)) (cs : List Nat) : Option (List (Nat × List Bool)) :=
   r.bind fun r => r.unit.zipIdx.mapM fun (u, h) => (u.getLast?).map fun a =>
     (a.fp.length, cs.map fun c => a.fp.contains (cellOf h c))
-
-/-- Each unit's choice on zero operands, A and B's two halves read 0, with its own count of D's words. -/
-def zeroW (ws : List Nat) : List (List Val × List Nat) := ws.map fun w => (List.replicate 3 (.num 0), List.replicate w 0)
 
 /-- The paired disable-output-lane mask's eight words are the pair's 256 lanes, the even CTA's 128 first (S:44171–44189,
 `Mma.on`; T1547: bit `128·c + L` disabled CTA `c`'s lane `L`). At M = 256, N = 16, bit 0 leaves the even unit's lane 0
@@ -165,11 +150,11 @@ unit's lane 0. The cells checked are lanes 0 and 1 at column 0. Wrong readings s
 the even CTA, so this conjunct decides the model's reading, open on hardware: `Mma.on`), and the eight words given no
 step. -/
 theorem mma_mask_pair :
-    written (mmaRec 2 0 256 16 (zeroW [2032, 2048]) [1, 0, 0, 0, 0, 0, 0, 0]) [0, 2 ^ 16] =
+    written (mmaRec 2 0 256 16 [1, 0, 0, 0, 0, 0, 0, 0]) [0, 2 ^ 16] =
       some [(2032, [false, true]), (2048, [true, true])] ∧
-    written (mmaRec 2 1 256 16 (zeroW [2032, 2048]) [1, 0, 0, 0, 0, 0, 0, 0]) [0, 2 ^ 16] =
+    written (mmaRec 2 1 256 16 [1, 0, 0, 0, 0, 0, 0, 0]) [0, 2 ^ 16] =
       some [(2032, [false, true]), (2048, [true, true])] ∧
-    written (mmaRec 2 0 256 16 (zeroW [2048, 2032]) [0, 0, 0, 0, 1, 0, 0, 0]) [0, 2 ^ 16] =
+    written (mmaRec 2 0 256 16 [0, 0, 0, 0, 1, 0, 0, 0]) [0, 2 ^ 16] =
       some [(2048, [true, true]), (2032, [false, true])] := by native_decide
 
 /-- The mask names lanes, not rows of D: a paired M = 128 D (Layout B) holds row 0's columns 0–7 at lane 0 and its
@@ -177,9 +162,9 @@ columns 8–15 at lane 64, so bit 0 leaves 8 of the even unit's 1024 cells unwri
 64 column 0 written) and bit 64 the other 8 (T1547: the M = 128 map equals the M = 256 map). Wrong reading separated:
 the mask indexing D's rows (bit 0 would leave all 16 of row 0's cells). -/
 theorem mma_mask_lanes :
-    written (mmaRec 2 0 128 16 (zeroW [1016, 1024]) [1, 0, 0, 0, 0, 0, 0, 0]) [0, 64 * 2 ^ 16] =
+    written (mmaRec 2 0 128 16 [1, 0, 0, 0, 0, 0, 0, 0]) [0, 64 * 2 ^ 16] =
       some [(1016, [false, true]), (1024, [true, true])] ∧
-    written (mmaRec 2 0 128 16 (zeroW [1016, 1024]) [0, 0, 1, 0, 0, 0, 0, 0]) [0, 64 * 2 ^ 16] =
+    written (mmaRec 2 0 128 16 [0, 0, 1, 0, 0, 0, 0, 0]) [0, 64 * 2 ^ 16] =
       some [(1016, [true, false]), (1024, [true, true])] := by native_decide
 
 /-- A paired `.kind::f8f6f4` MMA (e4m3 operands, idesc types 0) takes `.kind::f16`'s placement, PTX choosing the
@@ -188,10 +173,10 @@ CTAs `mma_halves` gives and hold as many bytes, A's 128 rows of K = 32 one-byte 
 B (256 bytes) from each CTA; at M = 128 D lies in Layout B (`mma_m128`). Wrong readings separated: no step for the
 kind, K = 16 one-byte elements (A 2048 bytes), Layout A at M = 128. -/
 theorem mma_f8_halves :
-    shape (mmaRec 2 0 256 16 (zeroC 2048) [] .f8f6f4) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
-    ((mmaRec 2 0 256 16 (zeroC 2048) [] .f8f6f4).bind fun r => (r.unit[0]?).map fun u => u.map (·.fp.length)) =
+    shape (mmaRec 2 0 256 16 [] .f8f6f4) = some [[[0], [0], [1], [0]], [[1], [0], [1], [1]]] ∧
+    ((mmaRec 2 0 256 16 [] .f8f6f4).bind fun r => (r.unit[0]?).map fun u => u.map (·.fp.length)) =
       some [4096, 256, 256, 2048] ∧
-    ((mmaRec 2 0 128 16 (zeroC 1024) [] .f8f6f4).bind fun r => (r.unit[0]?).bind fun u => (u[3]?).map fun a =>
+    ((mmaRec 2 0 128 16 [] .f8f6f4).bind fun r => (r.unit[0]?).bind fun u => (u[3]?).map fun a =>
       (a.fp.length, a.fp[1]?, a.fp[8]?)) = some (1024, some (cellOf 0 1), some (cellOf 0 (64 * 2 ^ 16))) := by
   native_decide
 
@@ -210,13 +195,13 @@ theorem mma_f8_steps :
 without a peer (a cluster of one CTA); and M = 256 in a `.cta_group::1` kernel (no `pair`). One CTA's M = 128 steps,
 and with eight words has no step. -/
 theorem mma_no_step :
-    (mmaRec 2 0 256 16 (zeroC 2048) (List.replicate 4 0)).isNone ∧
-    (mmaRec 2 0 128 16 (zeroC 1024) [] .f16 (some 0)).isNone ∧
-    (mmaRec 2 0 64 16 (zeroC 512)).isNone ∧
-    (mmaRec 1 0 256 16 (zeroC 2048)).isNone ∧
-    (mmaRec 2 0 256 16 (zeroC 2048 1) (pair := false)).isNone ∧
-    (mmaRec 2 0 128 16 (zeroC 2048 1) (pair := false)).isSome ∧
-    (mmaRec 2 0 128 16 (zeroC 2048 1) (List.replicate 8 0) (pair := false)).isNone := by native_decide
+    (mmaRec 2 0 256 16 (List.replicate 4 0)).isNone ∧
+    (mmaRec 2 0 128 16 [] .f16 (some 0)).isNone ∧
+    (mmaRec 2 0 64 16).isNone ∧
+    (mmaRec 1 0 256 16).isNone ∧
+    (mmaRec 2 0 256 16 (pair := false)).isNone ∧
+    (mmaRec 2 0 128 16 (pair := false)).isSome ∧
+    (mmaRec 2 0 128 16 (List.replicate 8 0) (pair := false)).isNone := by native_decide
 
 /-- DeepGEMM's `tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [0], desc 0, desc 4096, idesc, [256], [260], 0`:
 M = 256, N = 128, E4M3, UE8M0 scales (idesc `0x10A00000`), scale_A at column 256 and scale_B at 260. -/
@@ -226,7 +211,7 @@ def mxI : Instr (Fin 3) :=
 
 /-- Rank `r`'s record of `mxI` on zero operands and scales (+0 in every cell). -/
 def mxRec (r : Nat) : Option (StepOut Nat) :=
-  (Instr.step (envP 2 r mxI) {} mxI (List.replicate 2 (List.replicate 5 (.num 0), List.replicate 16384 0))).map (·.1)
+  (Instr.step (envP 2 r mxI) {} .all .all mxI).map (·.1)
 
 /-- A paired block-scaled MMA's units read their scale factors each from its own CTA's Tensor Memory (T1570): after A
 and B's two halves, scale_A at lane `r`, column 256 + r/32 for its 128 rows, then scale_B for each sub-partition `p` at
@@ -248,26 +233,26 @@ theorem mma_scaled_halves :
 /-- `tcgen05.cp.cta_group::2.128x256b`: each unit copies its CTA's shared memory to its CTA's cells; no step without a
 peer. -/
 theorem cp_halves :
-    shape ((Instr.step (envP 2 0 (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0)))) {}
-      (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0))) [.num 0, .num 0]).map (·.1)) = some [[[0], [0]], [[1], [1]]] ∧
-    ((Instr.step (envP 1 0 (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0)))) {}
-      (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0))) [.num 0, .num 0]).map (·.1)).isNone := by native_decide
+    shape ((Instr.step (envP 2 0 (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0)))) {} .all .all
+      (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0)))).map (·.1)) = some [[[0], [0]], [[1], [1]]] ∧
+    ((Instr.step (envP 1 0 (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0)))) {} .all .all
+      (.tcCp .s128x256b (.imm 0) 0 (.imm (desc 0)))).map (·.1)).isNone := by native_decide
 
 /-- `tcgen05.cp.cta_group::2.32x128b.warpx4`: each CTA's four warp copies are four units, its CTA's shared memory to its
 CTA's cells, the even CTA's first, whichever CTA issues. Wrong reading separated: the multicast to the issuer's CTA
 alone. -/
 theorem cp_warpx4_halves :
-    shape ((Instr.step (envP 2 1 (.tcCp .s32x128b (.imm 0) 0 (.imm (desc 0)))) {}
-      (.tcCp .s32x128b (.imm 0) 0 (.imm (desc 0))) (List.replicate 8 (.num 0))).map (·.1)) =
+    shape ((Instr.step (envP 2 1 (.tcCp .s32x128b (.imm 0) 0 (.imm (desc 0)))) {} .all .all
+      (.tcCp .s32x128b (.imm 0) 0 (.imm (desc 0)))).map (·.1)) =
       some (List.replicate 4 [[0], [0]] ++ List.replicate 4 [[1], [1]]) := by native_decide
 
 /-- Without a mask the commit signals its mbarrier, one unit; with mask `0b11` the mbarrier at its offset in both CTAs,
 one unit each. Wrong reading separated: the multicast signalling the issuer's CTA only. -/
 theorem commit_mask :
-    (Instr.step (envP 2 0 (.commit (.imm 64) none)) {} (.commit (.imm 64) none) [.arrived 0]).map (·.1) =
+    (Instr.step (envP 2 0 (.commit (.imm 64) none)) {} (.all (.arrived 0)) .all (.commit (.imm 64) none)).map (·.1) =
       some ⟨[[.issue .commit]], [[.signal ((List.range 8).map (64 + ·)) (.mb 1 0) (.arrived 0)]]⟩ ∧
-    (Instr.step (envP 2 0 (.commit (.imm 64) (some (.imm 3)))) {} (.commit (.imm 64) (some (.imm 3)))
-      [.arrived 0, .arrived 0]).map (·.1) =
+    (Instr.step (envP 2 0 (.commit (.imm 64) (some (.imm 3)))) {} (.all (.arrived 0)) .all
+      (.commit (.imm 64) (some (.imm 3)))).map (·.1) =
       some ⟨[[.issue .commit, .issue .commit]], [[.signal ((List.range 8).map (64 + ·)) (.mb 1 0) (.arrived 0)],
         [.signal ((List.range 8).map (W + 64 + ·)) (.mb 1 0) (.arrived 0)]]⟩ := by native_decide
 
@@ -281,13 +266,19 @@ theorem route_cases : (route true 2 1, route true 3 0, route false 2 1, route tr
 /-- Every lane below `n` offering `x` at line 0. -/
 def all (n x : Nat) : Offers := fun k => if k.val < n then some ⟨0, x⟩ else none
 
+/-- What lane 0, alone in its warp, is told at a meeting offering `x`: its rendezvous reads no arrivals, and its own reads
+after it return `vs` in order. -/
+def met (x : Nat) (vs : List Val) : Told := .mk (fun j => if j < 2 then .arrived 0 else vs.getD (j - 2) (.num 0)) (fun _ _ => .num 0) (all 1 x)
+
 /-- `tcgen05.alloc.cta_group::k [a], 32`. -/
 def allocI (a : Nat) : Instr (Fin 3) := .alloc (.imm a) (.imm 32)
 
-/-- Rank `r`'s lane's allocation at shared address `a` in a cluster of `cs`: base `b`, blocking where `blk`. -/
+/-- Rank `r`'s lane's allocation at shared address `a` in a cluster of `cs`, blocking where `blk`: base `b`, picked by the even
+lane and told to the odd one, `b + 1` in the hand-over byte. -/
 def allocRec (cs r a b : Nat) (blk : Bool := false) (pair : Bool := true) : Option (StepOut Nat) :=
-  (Instr.step (envP cs r (allocI a) pair) {} (.alloc (.imm a) (.imm 32)) ((all 1 (Nat.pair 32 a), .arrived 0, .arrived 0),
-    .tmem TmemState.init, b, .unheld, .arrived 1, .arrived 2, .tmem TmemState.init, blk)).map (·.1)
+  (Instr.step (envP cs r (allocI a) pair) {}
+    (met (Nat.pair 32 a) [.tmem (List.replicate (if pair then 2 else 1) TmemState.init), .num 0, .unheld, .arrived 1, .arrived 2, .num (if r = 1 then b + 1 else 0)])
+    { Pick.all with num := fun j => if j = 0 then b else blk.toNat } (allocI a)).map (·.1)
 
 /-- A record's stages past its rendezvous: each event's footprint size and the CTAs it reaches (9: an allocator, a
 warp's word or the hand-over byte). -/
@@ -299,27 +290,27 @@ def handWait (c : Cmp) (x : Nat) : List (Ev Nat) :=
   [.acc ⟨[Z + 300], .read (.strong .relaxed .cluster) (.wait (.cmp c 8 false 0 false)) (.num x)⟩]
 def handPut (x : Nat) : List (Ev Nat) := [.acc ⟨[Z + 300], .write (.strong .relaxed .cluster) x⟩]
 
-/-- The even lane: its own allocator, the peer's, both CTAs' cells (128 lanes by 32 columns each), the hand-over
+/-- The even lane: the pair's allocators in one update, both CTAs' cells (128 lanes by 32 columns each), the hand-over
 byte's wait until empty and its put of base + 1, relaxed at cluster scope, its address, then its arrival and wait at
 the warp's word. Wrong readings separated: the peer's allocator or cells left out; the base put before the grants; the
 address before the hand-over wait (every stall there would show an address its allocation never returns:
 `Tests/PollGap.lean`); the hand-over weak (a race, `alloc_weak_races`) or a release (D-PA). -/
 theorem alloc_even :
-    stages (allocRec 2 0 4 0) = some [[(1, [9])], [(1, [9])], [(8192, [0, 1])], [(1, [9])], [(1, [9])], [(4, [0])],
+    stages (allocRec 2 0 4 0) = some [[(1, [9])], [(8192, [0, 1])], [(1, [9])], [(1, [9])], [(4, [0])],
       [(1, [9])], [(1, [9])]] ∧
-    (allocRec 2 0 4 0).map (fun r => ((r.own.drop 2)[3]?, (r.own.drop 2)[4]?)) =
+    (allocRec 2 0 4 0).map (fun r => ((r.own.drop 2)[2]?, (r.own.drop 2)[3]?)) =
       some (some (handWait .eq 0), some (handPut 1)) := by native_decide
 
-/-- PTX's "could block" (S:40995–41007), a choice: blocking, the even lane waits again until the byte is empty, the
+/-- PTX's "could block" (S:40995–41007), a pick: blocking, the even lane waits again until the byte is empty, the
 odd's pick-up; so a program whose odd CTA allocates only after the even's returns may hang. -/
 theorem alloc_blocks :
-    (allocRec 2 0 4 0 true).map (fun r => (r.own.length, (r.own.drop 2)[6]?)) = some (11, some (handWait .eq 0)) ∧
-    (allocRec 2 0 4 0).map (·.own.length) = some 10 := by native_decide
+    (allocRec 2 0 4 0 true).map (fun r => (r.own.length, (r.own.drop 2)[5]?)) = some (10, some (handWait .eq 0)) ∧
+    (allocRec 2 0 4 0).map (·.own.length) = some 9 := by native_decide
 
 /-- The odd lane: the hand-over byte's wait until full, reading base + 1, its address `32·b` at its own slot, the byte
 emptied; no allocator and no cell of its own. Wrong reading separated: the odd lane allocating again. -/
 theorem alloc_odd :
-    stages (allocRec 2 1 (W + 4) 0) = some [[(1, [9])], [(4, [1])], [(1, [9])], [(1, [9])], [(1, [9])]] ∧
+    stages (allocRec 2 1 (W + 4) 1) = some [[(1, [9])], [(4, [1])], [(1, [9])], [(1, [9])], [(1, [9])]] ∧
     (allocRec 2 1 (W + 4) 1).map (fun r => ((r.own.drop 2)[0]?, (r.own.drop 2)[1]?, (r.own.drop 2)[2]?)) =
       some (some (handWait .ne 2), some [.acc ⟨[W + 4, W + 5, W + 6, W + 7], .write .weak 32⟩], some (handPut 0)) := by
   native_decide
@@ -332,21 +323,24 @@ theorem alloc_unpaired :
 
 /-- Rank `r`'s lane's `relinquish_alloc_permit` in a cluster of `cs`, waiting for the peer's where `blk`. -/
 def relinquishRec (cs r : Nat) (blk : Bool) (pair : Bool := true) : Option (StepOut Nat) :=
-  (Instr.step (envP cs r .relinquish pair) {} .relinquish ((all 1 0, .arrived 0, .arrived 0), .tmem TmemState.init,
-    .tmem ⟨List.replicate 16 0, 0⟩, blk)).map (·.1)
+  (Instr.step (envP cs r .relinquish pair) {}
+    (met 0 [.tmem [TmemState.init], .tmem [TmemState.init, ⟨List.replicate 16 0, 0⟩]]) (.all blk.toNat) .relinquish).map (·.1)
 
-/-- PTX's "could block until the second warp in the Peer CTA also performs the operation" (S:40995–41007), a choice:
+/-- PTX's "could block until the second warp in the Peer CTA also performs the operation" (S:40995–41007), a pick:
 the lane relinquishes its own CTA's allocator, then, blocking, waits (weak) until the peer CTA's allocator is
 relinquished; not blocking, nothing more; in a `.cta_group::1` kernel never a wait. Wrong readings separated: a wait
 on its own allocator, a wait in every run, a wait without a pair. -/
 theorem relinquish_waits :
     (relinquishRec 2 0 true).map (·.own.drop 2) =
-      some [[.acc ⟨[Z + 900], .rmw .weak .relinquish none (.tmem TmemState.init)⟩],
-        [.acc ⟨[Z + 901], .read .weak (.wait .relinquished) (.tmem ⟨List.replicate 16 0, 0⟩)⟩]] ∧
+      some [[.acc ⟨[Z + 900], .rmw .weak (.relinquish 0) none (.tmem [TmemState.init])⟩],
+        [.acc ⟨[Z + 900], .read .weak (.wait (.relinquished 1)) (.tmem [TmemState.init, ⟨List.replicate 16 0, 0⟩])⟩]] ∧
+    (relinquishRec 2 1 true).map (·.own.drop 2) =
+      some [[.acc ⟨[Z + 900], .rmw .weak (.relinquish 1) none (.tmem [TmemState.init])⟩],
+        [.acc ⟨[Z + 900], .read .weak (.wait (.relinquished 0)) (.tmem [TmemState.init, ⟨List.replicate 16 0, 0⟩])⟩]] ∧
     (relinquishRec 2 0 false).map (·.own.drop 2) =
-      some [[.acc ⟨[Z + 900], .rmw .weak .relinquish none (.tmem TmemState.init)⟩]] ∧
-    (relinquishRec 2 0 true (pair := false)).map (·.own.drop 2) =
-      some [[.acc ⟨[Z + 900], .rmw .weak .relinquish none (.tmem TmemState.init)⟩]] := by native_decide
+      some [[.acc ⟨[Z + 900], .rmw .weak (.relinquish 0) none (.tmem [TmemState.init])⟩]] ∧
+    (relinquishRec 2 1 true (pair := false)).map (·.own.drop 2) =
+      some [[.acc ⟨[Z + 901], .rmw .weak (.relinquish 0) none (.tmem [TmemState.init])⟩]] := by native_decide
 
 /-- `tcgen05.dealloc.cta_group::k … 0, 32`: the free of the 32 columns at address 0. -/
 def deallocI : Instr (Fin 3) := .dealloc (.imm 0) (.imm 32)
@@ -357,12 +351,11 @@ def freedSt : TmemState := ⟨List.replicate 16 0, 1⟩
 
 /-- Rank `r`'s lane's free in a cluster of `cs`, its allocator holding the unit, waiting for the peer's where `blk`,
 the wait reading `w`. -/
-def deallocRec (cs r : Nat) (blk : Bool) (pair : Bool := true) (w : Val := .tmem freedSt) : Option (StepOut Nat) :=
-  (Instr.step (envP cs r deallocI pair) {} deallocI ((all 1 (Nat.pair 32 0), .arrived 0, .arrived 0), .tmem holding,
-    .num 0, w, blk)).map (·.1)
+def deallocRec (cs r : Nat) (blk : Bool) (pair : Bool := true) (w : Val := .tmem [holding, freedSt]) : Option (StepOut Nat) :=
+  (Instr.step (envP cs r deallocI pair) {} (met (Nat.pair 32 0) [.tmem [holding, holding], .num 0, w]) (.all blk.toNat) deallocI).map (·.1)
 
 /-- PTX's "may block to collectively perform the deallocation with the other peer CTA's warp" (S:41456–41462) and
-"could block until the second warp in the Peer CTA also performs the operation" (S:40995–41007), a choice: the lane frees
+"could block until the second warp in the Peer CTA also performs the operation" (S:40995–41007), a pick: the lane frees
 its own CTA's allocation (its allocator and its own 128 × 32 cells), then, blocking, waits (weak) until the peer CTA's
 allocator no longer holds the allocation at the address it freed; not blocking, nothing more; in a `.cta_group::1`
 kernel never a wait. Wrong readings separated: a wait on its own allocator, a wait before the free, a wait in every
@@ -370,48 +363,71 @@ run, a wait without a pair, the peer's cells freed by this lane. -/
 theorem dealloc_waits :
     stages (deallocRec 2 0 true) = some [[(1, [9]), (4096, [0])], [(1, [9])]] ∧
     (deallocRec 2 0 true).map (·.own.drop 3) =
-      some [[.acc ⟨[Z + 901], .read .weak (.wait (.freed 0 1)) (.tmem freedSt)⟩]] ∧
+      some [[.acc ⟨[Z + 900], .read .weak (.wait (.freed 1 0 1)) (.tmem [holding, freedSt])⟩]] ∧
     stages (deallocRec 2 0 false) = some [[(1, [9]), (4096, [0])]] ∧
     stages (deallocRec 2 0 true (pair := false)) = some [[(1, [9]), (4096, [0])]] := by native_decide
 
 /-- The wait's condition: the peer's allocator holding the allocation fails it, one no longer holding it (freed, or
-never allocated) answers it. Wrong reading separated: waiting until every unit is free. -/
+never allocated) answers it, whatever the lane's own holds. Wrong readings separated: waiting until every unit is free;
+the other CTA's allocator read. -/
 theorem freed_answers :
-    Cond.eval (.freed 0 1) (.tmem holding) = some false ∧ Cond.eval (.freed 0 1) (.tmem freedSt) = some true ∧
-    Cond.eval (.freed 0 1) (.tmem TmemState.init) = some true ∧
-    Cond.eval (.freed 0 1) (.tmem ⟨(TmemState.init.sizes.set 0 1).set 4 4, 4⟩) = some false ∧
-    Cond.eval (.freed 0 1) (.tmem ⟨TmemState.init.sizes.set 4 4, 4⟩) = some true := by decide
+    let ans := fun t => Cond.eval (.freed 1 0 1) (.tmem [holding, t])
+    ans holding = some false ∧ ans freedSt = some true ∧ ans TmemState.init = some true ∧
+    ans ⟨(TmemState.init.sizes.set 0 1).set 4 4, 4⟩ = some false ∧
+    ans ⟨TmemState.init.sizes.set 4 4, 4⟩ = some true ∧
+    Cond.eval (.freed 0 0 1) (.tmem [holding, freedSt]) = some false := by decide
 
-/-- In a `.cta_group::1` kernel (no pair) a free's step is the one it had before the wait: neither the wait's choice nor
-its value bears on it, and the step is the base's definition, verbatim. -/
+/-- **One range in both CTAs** (S:41000–41007, T761, T765): with unit 0 free in one and unit 1 in the other, each has
+room for 32 columns alone and the pair has none (T648, T658); with unit 1 free in both, the pair's grant takes it in
+both, and cannot take a unit free in one alone; with no room the step is there, and waits; a grant past one CTA's bound is
+undefined (S:41509–41512). The free and the relinquish are each CTA's own. Wrong readings
+separated: room asked of each CTA apart; a base free in the even CTA alone; a free or a relinquish of both. -/
+theorem pair_room :
+    let but := fun (us : List Nat) => (⟨(List.range 16).map fun u => if us.contains u then 0 else 1, 1⟩ : TmemState)
+    let room := fun ts => (Cond.room 1).eval (.tmem ts)
+    let step := fun ts b => (Instr.step (envP 2 0 (allocI 4)) {} (met (Nat.pair 32 4) [.tmem ts]) (.all b) (allocI 4)).isSome
+    (room [but [0]], room [but [1]], room [but [0], but [1]], room [but [0, 1], but [1]]) =
+      (some true, some true, some false, some true) ∧
+    (step [but [0, 1], but [1]] 1, step [but [0, 1], but [1]] 0, step [but [0], but [1]] 0) = (true, false, true) ∧
+    (Upd.alloc 1 1).eval (.tmem [but [0, 1], { but [1] with cap := 0 }]) = none ∧
+    (Upd.alloc 1 1).eval (.tmem [but [0, 1], but [1]]) = some (.tmem [but [0], but []]) ∧
+    (Upd.dealloc 1 32 1).eval (.tmem [but [0], but []]) = some (.tmem [but [0], but [1]]) ∧
+    (Upd.relinquish 1).eval (.tmem [but [0], but []]) = some (.tmem [but [0], { but [] with cap := 0 }]) := by
+  native_decide
+
+/-- In a `.cta_group::1` kernel (no pair) a free's step is the one it had before the wait: neither the wait's pick nor its
+value (`w`, own read 4) bears on it, and the step is the base's definition, verbatim. -/
 theorem dealloc_unpaired_step {R L : Type} [DecidableEq R] {env : Env R L} (h : env.pair = none) (s : TState R) (t n : Src R)
-    (mt : Meet) (v u w w' : Val) (blk blk' : Bool) :
-    Instr.step env s (.dealloc t n) (mt, v, u, w, blk) = Instr.step env s (.dealloc t n) (mt, v, u, w', blk') ∧
-    Instr.step env s (.dealloc t n) (mt, v, u, w, blk) = (do
+    (told : Told) (w : Val) (pick pick' : Pick) :
+    Instr.step env s told pick (.dealloc t n) =
+      Instr.step env s { told with own := fun j => if j = 4 then w else told.own j } pick' (.dealloc t n) ∧
+    Instr.step env s told pick (.dealloc t n) = (do
       let t' ← s.val env t
       let n' ← s.val env n
       let k ← nUnits n'
       let la ← env.alloc
-      tcStep env s (.dealloc t n) (Nat.pair n' t') mt fun _ => do
+      tcStep env s (.dealloc t n) (Nat.pair n' t') told pick fun _ => do
         let cs ← env.span t' 128 (32 * k)
-        pure [[.acc ⟨[la], .rmw .weak (.dealloc t' k) none v⟩, .acc ⟨cs, .rmw .weak (.dealloc t' k) none u⟩]]) := by
-  have hw : ∀ (la : L) (b : Bool) (c : Cond) (x : Val), env.peerWait la b c x = [] := by
-    intro la b c x; cases b <;> simp [Env.peerWait, h]
-  simp only [Instr.step, hw, true_and]
+        pure [[.acc ⟨[la], .rmw .weak (.dealloc env.side t' k) none (told.own 2)⟩,
+          .acc ⟨cs, .rmw .weak (.dealloc env.side t' k) none (told.own 3)⟩]]) := by
+  have hw (la : L) (b : Bool) (c : Cond) (x : Val) : env.peerWait la b c x = [] := by simp [Env.peerWait, h]
+  simp only [Instr.step, hw]
+  exact ⟨rfl, trivial⟩
 
-/-- In a paired kernel a free that does not wait (`blk = false`) is the base's step, verbatim: every run the model admitted
+/-- In a paired kernel a free that does not wait (it picks 0) is the base's step, verbatim: every run the model admitted
 before the wait is still a run, so the wait only adds runs (hangs). -/
 theorem dealloc_nowait_step {R L : Type} [DecidableEq R] (env : Env R L) (s : TState R) (t n : Src R)
-    (mt : Meet) (v u w : Val) :
-    Instr.step env s (.dealloc t n) (mt, v, u, w, false) = (do
+    (told : Told) {pick : Pick} (h : pick.num 0 = 0) :
+    Instr.step env s told pick (.dealloc t n) = (do
       let t' ← s.val env t
       let n' ← s.val env n
       let k ← nUnits n'
       let la ← env.alloc
-      tcStep env s (.dealloc t n) (Nat.pair n' t') mt fun _ => do
+      tcStep env s (.dealloc t n) (Nat.pair n' t') told pick fun _ => do
         let cs ← env.span t' 128 (32 * k)
-        pure [[.acc ⟨[la], .rmw .weak (.dealloc t' k) none v⟩, .acc ⟨cs, .rmw .weak (.dealloc t' k) none u⟩]]) := by
-  simp only [Instr.step, Env.peerWait, Bool.false_eq_true, ite_false]
+        pure [[.acc ⟨[la], .rmw .weak (.dealloc env.side t' k) none (told.own 2)⟩,
+          .acc ⟨cs, .rmw .weak (.dealloc env.side t' k) none (told.own 3)⟩]]) := by
+  simp only [Instr.step, Env.peerWait, h, bne_self_eq_false, Bool.false_and, Bool.false_eq_true, if_false]
 
 /-! ## The paired allocator on programs (`Defects.report`: the litmus text's mark and verdict) -/
 

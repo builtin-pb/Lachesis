@@ -15,7 +15,8 @@ variable {R L : Type} [DecidableEq R]
 the answering read of a numeric poll, is a weak data read. With `queries`, exclude one-shot queries as well. -/
 def Instr.weakReads (i : Instr R) (queries := false) : Bool := match i with
   | .test .. => !queries
-  | .ld (.strong ..) .. | .spin (.strong ..) .. | .atom (.strong ..) .. | .casSpin (.strong ..) .. => false
+  | .ld (.strong ..) .. | .spin (.strong ..) .. | .atom (.strong ..) .. | .casSpin (.strong ..) ..
+  | .multimem _ _ _ (.ldReduce (.strong ..) ..) => false
   | _ => true
 
 /-- The two instruction checks are independent. Internal probes followed by a blocking object read do not return data. -/
@@ -30,22 +31,19 @@ private def StepOut.Classified (nc weak queries : Bool) (r : StepOut L) : Prop :
 
 variable {nc weak queries : Bool}
 
-omit [DecidableEq R] in
-private theorem meet_inClass {env : Env R L} {s : TState R} {i : Instr R} {x : Nat} {ord : Bool} {mt : Meet}
+private theorem meet_inClass {env : Env R L} {s : TState R} {i : Instr R} {x : Nat} {ord : Bool} {told : Told} {pick : Pick}
     {rest : List (List (Ev L))} {t : Option (TState R)} {ok : Bool} {r : StepOut L} {s' : TState R}
     (hr : ∀ st ∈ rest, ∀ x ∈ st, Ev.inClass nc weak queries x)
-    (h : meetStep env s i x ord mt rest t ok = some (r, s')) : ∀ st ∈ r.own, ∀ x ∈ st, Ev.inClass nc weak queries x := by
-  simp only [meetStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
-  obtain ⟨_, -, _, -, _, -, h⟩ := h
-  split at h <;> cases h <;> simp [Ev.inClass, syncEvs, meetEv, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj]
-  exact hr
+    (h : meetStep env s i x ord told pick rest t ok = some (r, s')) : ∀ st ∈ r.own, ∀ x ∈ st, Ev.inClass nc weak queries x := by
+  obtain ⟨-, rfl, -⟩ := meetStep_read h
+  dsimp only
+  split <;> split <;> simpa [StepOut.fail, Ev.inClass, syncEvs, meetEv, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj, or_imp, forall_and] using hr
 
-omit [DecidableEq R] in
-private theorem tc_coherent {env : Env R L} {s : TState R} {i : Instr R} {x : Nat} {mt : Meet}
+private theorem tc_coherent {env : Env R L} {s : TState R} {i : Instr R} {x : Nat} {told : Told} {pick : Pick}
     {rest : Unit → Option (List (List (Ev L)))} {after : List (List (Ev L))} {r : StepOut L} {s' : TState R}
     (hr : ∀ l, rest () = some l → ∀ st ∈ l, ∀ x ∈ st, Ev.inClass nc weak queries x)
     (ha : ∀ st ∈ after, ∀ x ∈ st, Ev.inClass nc weak queries x)
-    (h : tcStep env s i x mt rest after = some (r, s')) : r.Classified nc weak queries := by
+    (h : tcStep env s i x told pick rest after = some (r, s')) : r.Classified nc weak queries := by
   unfold tcStep at h
   dsimp only at h
   split at h
@@ -62,12 +60,11 @@ private theorem tc_coherent {env : Env R L} {s : TState R} {i : Instr R} {x : Na
     intro st hst
     exact ha st (by simpa using hst)
 
-omit [DecidableEq R] in
-private theorem tc_ends {env : Env R L} {s : TState R} {i : Instr R} {x : Nat} {mt : Meet}
+private theorem tc_ends {env : Env R L} {s : TState R} {i : Instr R} {x : Nat} {told : Told} {pick : Pick}
     {rest : Unit → Option (List (List (Ev L)))} {a : Access L Empty .thread} {r : StepOut L} {s' : TState R}
-    (h : tcStep env s i x mt rest [[.acc a]] = some (r, s')) (hb : a.op.blocks) (ho : a.op.obj) :
+    (h : tcStep env s i x told pick rest [[.acc a]] = some (r, s')) (hb : a.op.blocks) (ho : a.op.obj) :
     r.Classified nc true queries := by
-  have hm : ∃ pre, meetStep env s i x false mt (pre ++ [[.acc a]]) (some s) (ArgOk x mt.1) = some (r, s') := by
+  have hm : ∃ pre, meetStep env s i x false told pick (pre ++ [[.acc a]]) (some s) (ArgOk x told.ins) = some (r, s') := by
     unfold tcStep at h
     dsimp only at h
     split at h
@@ -76,20 +73,18 @@ private theorem tc_ends {env : Env R L} {s : TState R} {i : Instr R} {x : Nat} {
       | some l => rw [hr] at h; exact ⟨l, h⟩
     · exact ⟨[], h⟩
   obtain ⟨pre, h⟩ := hm
-  simp only [meetStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
-  obtain ⟨_, -, _, -, _, -, h⟩ := h
-  split at h <;> cases h
-  · right; exact ⟨rfl, syncEvs env s x false mt ++ pre, a, List.append_assoc .. |>.symm, hb, ho⟩
-  · left; simp [Ev.inClass, meetEv]
+  obtain ⟨-, rfl, -⟩ := meetStep_read h
+  cases MeetOk s told.ins && ArgOk x told.ins
+  · left; simp [Ev.inClass, meetEv, StepOut.fail]
+  · right; exact ⟨rfl, syncEvs env s (i.maskAt env s) x false told ++ pre, a, List.append_assoc .. |>.symm, hb, ho⟩
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1600000 in
-private theorem coherent_of_step {env : Env R L} {s : TState R} {i : Instr R} {c : Choice i}
+private theorem coherent_of_step {env : Env R L} {s : TState R} {i : Instr R} {told : Told} {pick : Pick}
     {r : StepOut L} {s' : TState R} (hi : nc → ∀ k ds a, i ≠ .ldNc k ds a) (hw : weak → i.weakReads queries)
-    (h : Instr.step env s i c = some (r, s')) : r.Classified nc weak queries := by
+    (h : Instr.step env s told pick i = some (r, s')) : r.Classified nc weak queries := by
   cases i
   case waitLoop =>
-    obtain ⟨_, _⟩ := c
     simp [Instr.step, Option.bind_eq_some_iff] at h
     cases_type* Exists And
     subst_vars
@@ -103,7 +98,6 @@ private theorem coherent_of_step {env : Env R L} {s : TState R} {i : Instr R} {c
     left; simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj, Upd.obj]
   case trap => simp [Instr.step] at h
   case cpFenceProxy =>
-    obtain ⟨_, _, _⟩ := c
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def] at h
     obtain ⟨_, -, _, -, ⟨r0, s0⟩, hm, h⟩ := h
     have h0 := meet_inClass (nc := nc) (weak := weak) (queries := queries) (by simp) hm
@@ -111,49 +105,63 @@ private theorem coherent_of_step {env : Env R L} {s : TState R} {i : Instr R} {c
     split at h <;> simp [Option.bind_eq_some_iff] at h <;> (try cases_type* Exists And) <;> subst_vars <;>
       simpa [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Op.scope?, or_imp, forall_and] using h0
   case mmaSync =>
-    obtain ⟨_, _⟩ := c
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     cases_type* Exists And
     refine .inl (meet_inClass ?_ (by assumption))
     simp
   case bar f =>
-    obtain ⟨_, _⟩ := c
     cases f <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
       Option.bind_some] at h <;> cases_type* Exists And <;> refine .inl (meet_inClass ?_ (by assumption)) <;>
       simp [barEvs, Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj]
   case alloc =>
-    obtain ⟨_, _, _, _, _, _, _, blk⟩ := c
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     cases_type* Exists And
     cases weak
     · refine tc_coherent (fun l hl => ?_) ?_ (by assumption)
       · split at hl <;> simp [Option.bind_eq_some_iff] at hl <;> (try cases_type* And Exists) <;> (try subst_vars) <;>
-          cases blk <;> simp [Ev.inClass] <;> intro st hst <;> cases_type* Or Exists And <;> subst_vars <;> simp
+          simp [Ev.inClass] <;> (try split) <;> (try simp) <;> intro st hst <;> cases_type* Or Exists And <;> subst_vars <;> simp
       · simp [Ev.inClass]
     · refine tc_ends (by assumption) rfl rfl
   case dealloc =>
-    obtain ⟨_, _, _⟩ := c
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     cases_type* Exists And
     refine tc_coherent (fun l hl => ?_) ?_ (by assumption)
     · simp [Option.bind_eq_some_iff] at hl
       (try cases_type* And Exists); (try subst_vars); simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj, Upd.obj]
-    · intro st hst; obtain ⟨_, rfl⟩ := Env.mem_peerWait hst; simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj]
+    · intro st hst; obtain rfl := Env.mem_peerWait hst; simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj]
   case relinquish =>
-    obtain ⟨_, _⟩ := c
     simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     cases_type* Exists And
     refine tc_coherent (fun l hl => ?_) ?_ (by assumption)
     · cases hl; simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj, Upd.obj]
-    · intro st hst; obtain ⟨_, rfl⟩ := Env.mem_peerWait hst; simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj]
+    · intro st hst; obtain rfl := Env.mem_peerWait hst; simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj]
+  case multimem op =>
+    obtain ⟨-, ⟨as, rfl, does⟩, -⟩ := multimem_read h
+    refine .inl fun st hst x hx => ?_
+    obtain rfl := List.mem_singleton.1 hst
+    obtain ⟨⟨fp, b⟩, hb, rfl⟩ := List.mem_map.1 hx
+    rcases op with _ | _ | ⟨_ | _⟩
+    · obtain ⟨_, rfl⟩ := does _ hb; simp [Ev.inClass, Op.readOp]
+    · obtain ⟨_, _, rfl⟩ := does _ hb; simp [Ev.inClass, Op.readOp]
+    · obtain ⟨_, rfl⟩ := does _ hb; simp [Ev.inClass, Op.scope?]
+    · obtain ⟨_, rfl⟩ := does _ hb; exact fun w => by simpa [Instr.weakReads] using hw w
   case cpAsync =>
     simp [Instr.step, Option.bind_eq_some_iff] at h
     cases_type* And Exists
     (try split_ifs at *) <;> (try simp [Option.bind_eq_some_iff] at *) <;> (try cases_type* And Exists) <;>
       (try subst_vars) <;> left <;> simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj, Upd.obj]
-  case cpBulk _ _ _ _ _ mb _ _ =>
-    cases mb <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> (try cases_type* And Exists) <;>
-      (try subst_vars) <;> left <;> simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj, Upd.obj]
+  case cpBulk mb _ _ =>
+    obtain ⟨rest, ho, hf⟩ := (cpBulk_own h).1
+    left
+    rw [ho]
+    intro st hst
+    rcases List.mem_cons.1 hst with rfl | hst
+    · simp [Ev.inClass]
+    · simp [hf st hst, Ev.inClass]
+  case brx =>
+    simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨_, -, rfl, -⟩ := h
+    left; split <;> simp [Ev.inClass, StepOut.fail]
   case cpArrive inc _ =>
     cases inc <;> simp [Instr.step, Option.bind_eq_some_iff] at h <;> (try cases_type* And Exists) <;>
       (try subst_vars) <;> left <;> simp [Ev.inClass, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj, Upd.obj]
@@ -164,8 +172,8 @@ private theorem coherent_of_step {env : Env R L} {s : TState R} {i : Instr R} {c
     simp [Instr.step, loadStep, meetStep, meetEv, tcIssue, Instr.mask, full, Option.bind_eq_some_iff] at h
     (try cases_type* And Exists); (try split_ifs at *) <;> (try simp only [Prod.mk.injEq] at *) <;>
       (try cases_type* And Exists) <;> (try subst_vars)
-  all_goals (try split) <;> left <;>
-    simp [Ev.inClass, syncEvs, meetEv, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj, Upd.obj, Op.scope?]
+  all_goals (try split) <;> (try split) <;> left <;>
+    simp [Ev.inClass, StepOut.fail, syncEvs, meetEv, Op.readOp, Op.obj, Op.query, Op.blocks, Cond.obj, Upd.obj, Op.scope?]
   all_goals try simp [Instr.weakReads] at hw
   all_goals try simp at hi
   all_goals intros; subst_vars
@@ -179,9 +187,9 @@ private theorem Valid.coherent {env : Env R L} {s : TState R} {r : StepOut L} {s
   unfold Valid at h
   split at h
   · rename_i g i hget
-    obtain ⟨c, h⟩ := h
+    obtain ⟨_, _, h⟩ := h
     simp only [step, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
-    obtain ⟨_, -, _, -, h⟩ := h
+    obtain ⟨_, -, h⟩ := h
     split at h
     · exact coherent_of_step (fun hnc k ds a he => hn hnc g k ds a (he ▸ List.mem_of_getElem? hget))
         (fun w => hw w _ (List.mem_of_getElem? hget)) h
@@ -201,8 +209,9 @@ private theorem Run.coherent {env : Env R L} (hn : nc → ∀ g k ds a, (g, Inst
 theorem Prog.Executes.coherent {Th Cta Clu : Type} [DecidableEq Th] [DecidableEq Cta] [DecidableEq Clu]
     [DecidableEq L] [Inhabited Cta] [Inhabited Clu] [Inhabited L] {P : Prog Th Cta Clu L R}
     {runs : Th → List (StepOut L)} {E : Type} {G : Exec (ids Th Cta Clu L) E} (he : P.Executes runs G)
-    (hr : P.Runs runs) (hn : ∀ t g k ds a, (g, Instr.ldNc k ds a) ∉ (P.env t).code) (e : E) : ¬G.IsNc e := by
-  rintro ⟨t, q, k, fp, v, h⟩
+    (hr : P.Runs runs) (hn : ∀ t g k ds a, (g, Instr.ldNc k ds a) ∉ (P.env t).code) (e : E) : G.proxy e ≠ .texture := by
+  intro tex
+  obtain ⟨t, q, k, fp, v, h⟩ := Exec.texture tex
   obtain ⟨name, _, _, ev, _⟩ := he
   obtain ⟨i, j, -, -, hx⟩ := Prog.own_name ev h
   simp only [ownAt, Option.bind_eq_some_iff] at hx

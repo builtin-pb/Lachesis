@@ -58,10 +58,10 @@ private theorem group_cases {t : Th} (ht : t ∈ F.crew) :
     | _ => exact .inl rfl
   · exact .inl rfl
 
-private theorem alone (geo : Fit P) (hc : Counts P)
+private theorem alone (geo : Basis P) (hc : Counts P)
     (good : ∀ u ∈ F.crew, F.Good u) {t : Th} (ht : t ∈ F.crew)
     (solo : F.group t = a.slot t) :
-    (Grows a ∨ Faults P) ∨ Parked a F.offers {u | u ∈ F.lanes t} {a.slot t} := by
+    (Grows a ∨ Faults a) ∨ Parked a F.offers {u | u ∈ F.lanes t} {a.slot t} := by
   by_cases full : F.Full t
   · have start := F.sync good ht full
     by_cases cta : ∃ b k wait, F.duty t = .cta b k wait
@@ -69,24 +69,24 @@ private theorem alone (geo : Fit P) (hc : Counts P)
       cases wait with
       | true =>
         rw [group,ite_eq_left full,h] at solo
-        exact (geo.meet_bar t _ t b solo.symm).elim
+        exact (geo.meet_bar t _ _ t b solo.symm).elim
       | false =>
         have hb : F.AtBar t b false t := ⟨ht,full,b,rfl,by simp [count,h]⟩
-        exact .inl (F.arrive_now geo hc good hb (start _ (by rw [a.fresh_value])))
+        exact .inl (F.arrive_now geo hc good hb (start _ (by rw [a.fresh_value (F.present _ ht).named])))
     · exact F.noncta geo hc good ht full (fun b k w h => cta ⟨b,k,w,h⟩) start
-  · exact .inr (F.incomplete good full)
+  · exact .inr (F.incomplete good ht full)
 
-private theorem grouped (geo : Fit P) (hc : Counts P)
+private theorem grouped (geo : Basis P) (hc : Counts P)
     (good : ∀ u ∈ F.crew, F.Good u)
     {x : L} {qs : List Th} (ne : qs ≠ []) (nd : (qs.map a.slot).Nodup)
     (all : ∀ t ∈ qs, t ∈ F.crew ∧ F.group t = x) :
-    (Grows a ∨ Faults P) ∨ Parked a F.offers {u | u ∈ qs.flatMap F.lanes} (zone a x qs) := by
+    (Grows a ∨ Faults a) ∨ Parked a F.offers {u | u ∈ qs.flatMap F.lanes} (zone a x qs) := by
   by_cases bar : ∃ c b, x = (P.env c).bar b
   · obtain ⟨c,b,rfl⟩ := bar
     have atBar (t) (ht : t ∈ qs) : F.AtBar c b true t := by
       obtain ⟨mem,eq⟩ := all t ht
       rcases F.group_cases mem with hs | ⟨c',b',he,ok⟩
-      · exact (geo.meet_bar t _ c b (hs.symm.trans eq)).elim
+      · exact (geo.meet_bar t _ _ c b (hs.symm.trans eq)).elim
       · obtain ⟨ht,full,j,word,duty⟩ := ok
         exact ⟨ht,full,j,word.trans (he.symm.trans eq),duty⟩
     have hz : zone a ((P.env c).bar b) qs = {l | l = (P.env c).bar b ∨ ∃ t ∈ qs, l = a.slot t} := by
@@ -119,9 +119,9 @@ private theorem grouped (geo : Fit P) (hc : Counts P)
       rw [hz,List.flatMap_cons,List.flatMap_nil,List.append_nil]
       exact F.alone geo hc good (all t List.mem_cons_self).1 hs.1
 
-theorem meetings (geo : Fit P) (hc : Counts P) :
-    (Grows a ∨ Faults P) ∨ ∃ zone, Parked a F.offers (↑F.crew) zone ∧ ∀ l ∈ zone, ¬Byte P l := by
-  by_cases go : Grows a ∨ Faults P
+theorem meetings (geo : Basis P) (hc : Counts P) :
+    (Grows a ∨ Faults a) ∨ ∃ zone, Parked a F.offers (↑F.crew) zone ∧ ∀ l ∈ zone, ¬Byte P l := by
+  by_cases go : Grows a ∨ Faults a
   · exact .inl go
   right
   have good (u) (hu : u ∈ F.crew) : F.Good u := by
@@ -156,8 +156,8 @@ theorem meetings (geo : Fit P) (hc : Counts P) :
     · apply Set.disjoint_left.mpr
       rintro l (⟨hx,c,b,he⟩ | ⟨t,ht,he⟩) (⟨hy,c',b',hf⟩ | ⟨u,hu,hf⟩)
       · exact ne (hx.symm.trans hy)
-      · exact geo.meet_bar u _ c b (hf.symm.trans he)
-      · exact geo.meet_bar t _ c' b' (he.symm.trans hf)
+      · exact geo.meet_bar u _ _ c b (hf.symm.trans he)
+      · exact geo.meet_bar t _ _ c' b' (he.symm.trans hf)
       · exact separate _ ht _ hu (he.symm.trans hf)
   have all : {u | ∃ x ∈ keys, u ∈ threads x} = (↑F.crew : Set Th) := by
     ext u
@@ -174,6 +174,6 @@ theorem meetings (geo : Fit P) (hc : Counts P) :
   refine ⟨_,parked,?_⟩
   rintro l ⟨x,_,⟨_,c,b,rfl⟩ | ⟨t,_,rfl⟩⟩ h
   · exact h.1 (geo.words.2.1 c b).1
-  · exact h.1 (geo.words.1 t _).1
+  · exact h.1 (geo.words.1 t _ _).1
 
 end Lachesis.Exist.Frontier

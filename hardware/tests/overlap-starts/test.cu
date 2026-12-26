@@ -1,4 +1,4 @@
-// TRIHWGAP1 (T1542): are two overlapping accesses with different starting addresses ordered as two at one address
+// ours (T1542): are two overlapping accesses with different starting addresses ordered as two at one address
 // (D160, `PPBase`)? T1480 decided it across two CTAs only; its one-thread rows had no control and its one-CTA message
 // rows' controls hardly fired. Here, in one harness:
 // One thread (kernel `one`, 128 threads per CTA, two CTAs per SM, TRIALS fresh slots per thread): a pair of accesses,

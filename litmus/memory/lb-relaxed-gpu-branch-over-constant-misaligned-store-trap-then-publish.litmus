@@ -2,7 +2,7 @@ name Load buffering into a branch whose misaligned store is followed by a trap t
 records none (scrutiny, no hardware run). PTX S:46393-46405 (trap aborts execution), S:5611-5614, S:7506-7533.
 status PTX
 note As lb-relaxed-gpu-branch-over-constant-misaligned-store-then-publish, with @%p0 trap after the arm's store at the constant misaligned address s+1. Only an odd x enters the arm; T1 copies y to x. Past the failed store the thread reaches a trap whose guard holds, which aborts it, so the publication cannot supply the odd x on that path.
-note D-UB (Prog.Past) stops a thread at every trap it executes, also past an earlier failure: the model judges the program clean. A reading that applies the trap clause only at a thread's first failure would cross the trap and judge it undefined.
+note D-UB (Fails) stops a thread at every trap it executes, also past an earlier failure: the model judges the program clean. A reading that applies the trap clause only at a thread's first failure would cross the trap and judge it undefined.
 expect forbidden
 program clean
 grid 2

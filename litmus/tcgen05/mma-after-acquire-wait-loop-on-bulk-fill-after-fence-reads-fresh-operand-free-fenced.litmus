@@ -1,0 +1,200 @@
+name tcgen05.mma after a default (acquiring) try_wait loop on a bulk copy's mbarrier and tcgen05.fence::after_thread_sync reads the copied operand, not the old shared bytes, the warp's last loads ordered before its free
+records T548 (rows 1-4: default and relaxed try_wait loops, CUTLASS peek, relaxed test_wait loop, each followed by tcgen05.fence::after_thread_sync and the MMA; 0 stale in 19,398,656 lane-trials per row) and R24 (the harness's calibration: a single relaxed query, 85% stale under 12.9); hardware/index/query-loops-tcgen05.md:5; PTX S:29940-29942, S:41264-41265, S:7240-7244 (ledger ac2, qy10)
+status CO · B (ptxas 12.9, 13.0-13.3); PTX orders it (an acquiring wait on the completion, then the after-fence)
+note R24's TMA-to-MMA harness as T548 runs it: a producer warp copies the operand into shared memory with a non-tensor cp.async.bulk.shared::cluster (the record's TMA tile load needs a tensor map, not expressible), the consumer warp waits in a default try_wait loop, issues tcgen05.fence::after_thread_sync (T548 test.cu MMA_COMMIT) and the MMA; repetition dropped. The twin without the fence is mma-after-acquire-wait-loop-on-bulk-fill-reads-fresh-operand.
+note The operand held f16 1.0 before the copy (written by the consumer, then fence.proxy.async.shared::cta and barrier.sync); the copy brings 128 zero bytes from a never-written global. A stale MMA gives D = 16.0 (0x41800000), a fresh one D = 0.
+note Outcome: the consumer's own tcgen05.ld of D (lane 0, column 0, after the commit's wait and the after-fence), stored to out, is 16.0.
+note PTX basis of forbidden: the copy's complete_tx is a release at cluster scope on FULL (S:21326-21328); the default try_wait returning true is an acquire pattern (S:29940-29942); the MMA after tcgen05.fence::after_thread_sync is ordered after that execution-ordering wait; ledger ac2, qy10.
+note Completeness order kept, moved here from the unfenced twin: a bulk-copied (TMA-filled) operand consumed by tcgen05.mma after the acquiring wait and the after-fence. Central kernels relying on it: K:fa4-1cta:376 (cp.async.bulk.tensor ... complete_tx), K:fa4-1cta:832-833 (tcgen05.fence::after_thread_sync, tcgen05.mma).
+note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Lane 0 of each warp keeps its scalar work. All 64 lanes reach the setup bar.sync 0, as in the record.
+note The M = 128 result covers all 32 lanes accessed by the warp's .32x32b load (PTX S:41649-41670). The compact operands still alias the same 128 shared bytes per tile, and the outcome observes the same D row.
+note Twin of tcgen05/mma-after-acquire-wait-loop-on-bulk-fill-after-fence-reads-fresh-operand with two lines more before the free, tcgen05.fence::before_thread_sync and bar.warp.sync: the completed loads of lanes 1-31 are then ordered before it in the model too (D-ORD, D-TL), so the copy against the MMA's operand read is the one order left to judge. Without the after-fence before the MMA those two race.
+expect forbidden
+block 64
+decl .global .align 16 .b8 src[128];
+decl .global .u32 out;
+local .shared .align 1024 .b8 matrix[128];
+local .shared .align 8 .b64 full;
+local .shared .align 8 .b64 bar;
+local .shared .align 4 .b32 taddr;
+thread 0 0
+  WARP0_0:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 0;
+  @%p15 mbarrier.init.shared::cta.b64 [full], 1;
+  @%p15 mbarrier.init.shared::cta.b64 [bar], 1;
+  mov.u32 %r10, 0x3C003C00;
+  @%p15 st.shared.v4.u32 [matrix], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+16], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+32], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+48], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+64], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+80], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+96], {%r10, %r10, %r10, %r10};
+  @%p15 st.shared.v4.u32 [matrix+112], {%r10, %r10, %r10, %r10};
+  @%p15 fence.proxy.async.shared::cta;
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [taddr], 32;
+  mov.u32 %r0, 0;
+  @%p15 ld.shared.u32 %r0, [taddr];
+  shfl.sync.idx.b32 %r0, %r0, 0, 31, 0xffffffff;
+  bra SETUP;
+  CONSUMER:
+  LW:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p1, [full], 0;
+  @!%p1 bra LW;
+  tcgen05.fence::after_thread_sync;
+  mov.u32 %r30, matrix;
+  shr.u32 %r30, %r30, 4;
+  cvt.u64.u32 %rd1, %r30;
+  or.b64 %rd1, %rd1, 0x400000000000;
+  mov.b32 %r1, 0x08020010;
+  setp.ne.u32 %p0, 0, 0;
+  @%p15 tcgen05.mma.cta_group::1.kind::f16 [%r0], %rd1, %rd1, %r1, %p0;
+  @%p15 tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];
+  LD:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p2, [bar], 0;
+  @!%p2 bra LD;
+  tcgen05.fence::after_thread_sync;
+  tcgen05.ld.sync.aligned.32x32b.x1.b32 {%r4}, [%r0];
+  tcgen05.wait::ld.sync.aligned;
+  @%p15 st.global.u32 [out], %r4;
+  tcgen05.fence::before_thread_sync;
+  bar.warp.sync 0xffffffff;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+thread 0 1
+  bra WARP0_0;
+thread 0 2
+  bra WARP0_0;
+thread 0 3
+  bra WARP0_0;
+thread 0 4
+  bra WARP0_0;
+thread 0 5
+  bra WARP0_0;
+thread 0 6
+  bra WARP0_0;
+thread 0 7
+  bra WARP0_0;
+thread 0 8
+  bra WARP0_0;
+thread 0 9
+  bra WARP0_0;
+thread 0 10
+  bra WARP0_0;
+thread 0 11
+  bra WARP0_0;
+thread 0 12
+  bra WARP0_0;
+thread 0 13
+  bra WARP0_0;
+thread 0 14
+  bra WARP0_0;
+thread 0 15
+  bra WARP0_0;
+thread 0 16
+  bra WARP0_0;
+thread 0 17
+  bra WARP0_0;
+thread 0 18
+  bra WARP0_0;
+thread 0 19
+  bra WARP0_0;
+thread 0 20
+  bra WARP0_0;
+thread 0 21
+  bra WARP0_0;
+thread 0 22
+  bra WARP0_0;
+thread 0 23
+  bra WARP0_0;
+thread 0 24
+  bra WARP0_0;
+thread 0 25
+  bra WARP0_0;
+thread 0 26
+  bra WARP0_0;
+thread 0 27
+  bra WARP0_0;
+thread 0 28
+  bra WARP0_0;
+thread 0 29
+  bra WARP0_0;
+thread 0 30
+  bra WARP0_0;
+thread 0 31
+  bra WARP0_0;
+thread 0 32
+  PRODUCER:
+  mov.u32 %r31, %tid.x;
+  setp.eq.u32 %p15, %r31, 32;
+  SETUP:
+  bar.sync 0;
+  setp.lt.u32 %p14, %r31, 32;
+  @%p14 bra CONSUMER;
+  @%p15 mbarrier.arrive.expect_tx.release.cta.shared::cta.b64 %rd0, [full], 128;
+  @%p15 cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [matrix], [src], 128, [full];
+thread 0 33
+  bra PRODUCER;
+thread 0 34
+  bra PRODUCER;
+thread 0 35
+  bra PRODUCER;
+thread 0 36
+  bra PRODUCER;
+thread 0 37
+  bra PRODUCER;
+thread 0 38
+  bra PRODUCER;
+thread 0 39
+  bra PRODUCER;
+thread 0 40
+  bra PRODUCER;
+thread 0 41
+  bra PRODUCER;
+thread 0 42
+  bra PRODUCER;
+thread 0 43
+  bra PRODUCER;
+thread 0 44
+  bra PRODUCER;
+thread 0 45
+  bra PRODUCER;
+thread 0 46
+  bra PRODUCER;
+thread 0 47
+  bra PRODUCER;
+thread 0 48
+  bra PRODUCER;
+thread 0 49
+  bra PRODUCER;
+thread 0 50
+  bra PRODUCER;
+thread 0 51
+  bra PRODUCER;
+thread 0 52
+  bra PRODUCER;
+thread 0 53
+  bra PRODUCER;
+thread 0 54
+  bra PRODUCER;
+thread 0 55
+  bra PRODUCER;
+thread 0 56
+  bra PRODUCER;
+thread 0 57
+  bra PRODUCER;
+thread 0 58
+  bra PRODUCER;
+thread 0 59
+  bra PRODUCER;
+thread 0 60
+  bra PRODUCER;
+thread 0 61
+  bra PRODUCER;
+thread 0 62
+  bra PRODUCER;
+thread 0 63
+  bra PRODUCER;
+reads 0 0
+final out = 0x41800000
+values 0 1 1006648320 16 32 48 64 80 96 112 70368744177728 67239952 128

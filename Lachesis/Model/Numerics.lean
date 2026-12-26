@@ -36,12 +36,13 @@ T945). On the B300, the chain of eight MMAs in Triton's Gluon blocked-matmul tut
 
 Departure from PTX (stricter): D37. An element of D that a nonfinite value enters is any word of D's type, chosen
 independently at each execution, even for equal operands. The value can enter as an operand in the element's row of A or
-column of B, or as a running value, C first (`dot`); `mma.sync` and `tcgen05.mma` are treated alike. Any word includes
-whatever PTX's arithmetic or the machine gives. PTX: S:34253–34277, S:43942–44200. These passages give the products and
-the accumulation a precision, and give no rule for a NaN or an infinity. Basis: an overapproximation that needs no
-analysis across lanes. The measured nonfinite outputs are among the words it allows: beside zero products, an infinite
-`.f32` C stayed infinite and a NaN one became 0x7fffffff (T493, R30), and the A100 kept an overflow in the first half
-through the finite products of the second (T017, T020).
+column of B, or as a running value, C first (`dot`); `mma.sync` and `tcgen05.mma` are treated alike. An overflow of the
+last sum is no such value but D's infinity; in `fp8Sync` that is the second MMA's, to which the addition of C then adds.
+Any word includes whatever PTX's arithmetic or the machine gives. PTX: S:34253–34277, S:43942–44200. These passages give
+the products and the accumulation a precision, and give no rule for a NaN or an infinity. Basis: an overapproximation
+that needs no analysis across lanes. The measured nonfinite outputs are among the words it allows: beside zero products,
+an infinite `.f32` C stayed infinite and a NaN one became 0x7fffffff (T493, R30), and the A100 kept an overflow in the
+first half through the finite products of the second (T017, T020).
 -/
 
 namespace Lachesis.Numerics
@@ -299,7 +300,8 @@ def dot (x : Key) (p : Arch) (sa sb : List Nat) (a b : { xs : List Nat // xs.len
 (T1622; D15). A's and B's elements are converted exactly to `.f16`; the f16 path of half the K (`paths`) takes the
 elements `k` with `k mod 4 < 2` from +0, then the others from its result; and C is added last, in D's type to nearest
 even (`Float.Ex.add`). The B300 computed this in every cell, where MMA-Sim's fused sum missed (T1622). Any value (`none`)
-where a nonfinite value enters, the first MMA's result included (D37). -/
+where a nonfinite value enters, the first MMA's result included (D37); an overflow of the second MMA is an infinity, and
+so is D. -/
 def fp8Sync (x : Key) (a b : { xs : List Nat // xs.length = x.k }) (c : Nat) : Option Nat := do
   let .fl d := x.d | none
   let y := { x with a := f16, b := f16, k := x.k / 2 }

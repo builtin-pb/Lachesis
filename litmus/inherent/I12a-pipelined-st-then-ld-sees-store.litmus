@@ -3,7 +3,8 @@ records PTX S:41191-41195 (tcgen05.st -> tcgen05.ld pipelined in one warp); ledg
 status PTX
 note Census I12. Pair: the earlier writer of lane 0, column 0 is a pipelined tcgen05.st (I12a) or a non-pipelined MMA (I12b), each followed by the same thread's tcgen05.ld with no wait between. Outcome: the load reads the sentinel 5 written and waited for before. Kernel: same-accumulator MMA chains with no wait between, K:c70-blackwell-gemm:1520 (the k-loop's tcgen05.mma into one accumulator), K:fa4-1cta:1028.
 note Warp-wide tcgen05 instructions use one shared site reached by all 32 lanes of their warp (PTX S:41560-41569, S:41891-41901, S:42083-42091). Scalar issuers and observers keep their original lanes.
-expect forbidden
+note The races the model finds are in the setup and teardown, not in what the test asks: the warp's tcgen05.alloc against the first tcgen05.st of lanes 1-31, and their last completed access against its tcgen05.dealloc. PTX orders them in each lane, whose allocation, completion wait and free are synchronous tcgen05 instructions of its own thread (S:41118-41146); the model gives the allocation and the free to the warp's lowest lane, their rendezvous ordering nothing (D-TL).
+expect forbidden departs D-TL
 program clean
 note Program clean (PTX): the first tcgen05.st completes (wait::st) before the second, the second precedes the same warp's tcgen05.ld as a pipelined pair (S:41191), and every Tensor Memory access completes (wait::ld, wait::st) before the dealloc (S:41226-41243, S:41464-41465).
 block 32

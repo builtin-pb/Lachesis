@@ -1,7 +1,7 @@
 name One thread stores x by st.global, then loads x by ld.global.nc: the kernel writes data its .nc load reads (bad), though no other thread writes it
 records PTX S:6802-6803 S:18106-18107
-status PTX: the memory consistency model does not apply to ld.global.nc (S:6802-6803), which may read through the non-coherent read-only cache (S:18106-18107), and the text excepts no writer, the reader's own thread included; PTX calls no such program faulty; the model's stricter choice `NcWritten` (SURFACE.md) faults any program that writes what an ld.global.nc reads. No record tests a thread's own store (T664 and T074 test another CTA's).
-note One thread, so no race decides the program. The wrong reading it separates: only another thread's write makes an ld.global.nc fault.
+status PTX: the memory consistency model does not apply to ld.global.nc (S:6802-6803), which may read through the non-coherent read-only cache (S:18106-18107), and the text excepts no writer, the reader's own thread included; PTX calls no such program faulty; the model's stricter choice (D-NC) is that only a launch's end orders the load with a write, so any other write of its bytes races with it. No record tests a thread's own store (T664 and T074 test another CTA's).
+note The wrong reading it separates: only another thread's write races with an ld.global.nc.
 expect bad
 grid 1
 decl .global .u32 x;

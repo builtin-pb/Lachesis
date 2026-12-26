@@ -1,7 +1,7 @@
 import Proofs.Kit.Warp.Footprint
 import Proofs.Kit.Param
-import Proofs.Kit.Phased
-import Proofs.Kit.Ordinary
+import Proofs.Kit.Round
+import Proofs.Kit.Warp.Later
 
 /-!
 # Uniformity of parameters and agreement of meeting offers
@@ -39,13 +39,19 @@ theorem env_bar (t : Fin ℓ.nctas × Fin ℓ.nthreads) : ((ℓ.prog d).env t).b
 
 theorem env_round (t : Fin ℓ.nctas × Fin ℓ.nthreads) : ((ℓ.prog d).env t).round = .cround ((ℓ.clusters).cta t.1 0) := rfl
 
-/-- **Two threads meeting at one word are lanes of one warp**: one code, one shared window, one meeting word per count. -/
+/-- **Two threads meeting at one word are lanes of one warp**: one code, one shared window, one choice of leaders, one
+meeting word per membermask and count. -/
 theorem mates {t t' : Fin ℓ.nctas × Fin ℓ.nthreads} (hc : (t.1 : Nat) = t'.1) (hw : (t.2 : Nat) / 32 = t'.2 / 32) :
     Mates ((ℓ.prog d).env t) ((ℓ.prog d).env t') where
   code := rfl
   window := by simp [KLaunch.prog, KLaunch.env, threadEnv, hc]
+  elected := by
+    funext m
+    have hl : (ℓ.env d t'.1 t'.2).lanes = (ℓ.env d t.1 t.2).lanes := by rw [KLaunch.env_lanes, KLaunch.env_lanes, hw]
+    simp only [KLaunch.prog, Env.elected, Env.peers, Env.mates, hl]
+    simp only [KLaunch.env, threadEnv, hc, hw]
   meet := by rw [env_meet, env_meet, hc, hw]
-  inj := fun a b h => by simpa [env_meet] using h
+  inj := fun h => by rw [env_meet] at h; exact (Loc.meet.inj h).2.2.2
 
 /-- A run's meeting is the run's. -/
 theorem meetIn_of_ownAt {Th : Type} {rs : Th → List (StepOut Loc)} {t : Th} {i k j : Nat} {l : Loc} {o : Offer}
@@ -81,12 +87,6 @@ theorem met_eq (hm : (ℓ.prog d).Met runs) {t t' : Fin ℓ.nctas × Fin ℓ.nth
   apply Option.ext
   intro a
   rw [hm _ _ _ _ _ _ _ h q a, hm _ _ _ _ _ _ _ h' q a]
-
-/-- A meeting's instance holds the lane's own offer (`Prog.Met`). -/
-theorem met_own (hm : (ℓ.prog d).Met runs) {t : Fin ℓ.nctas × Fin ℓ.nthreads} {l : Loc} {o : Offer} {ins : Offers}
-    (h : MeetIn (runs t) l o ins) : ∃ q o', ins q = some o' := by
-  obtain ⟨i, k, j, h⟩ := ownAt_of_meetIn h
-  exact ⟨_, o, (hm _ _ _ _ _ _ _ h _ o).2 ⟨t, i, k, j, ins, h, rfl⟩⟩
 
 /-- Numbers with one quotient by 32 agree outside the low five bits. -/
 theorem agree_low {x y : Nat} (h : x / 32 = y / 32) : Agree (some 31) (some x) (some y) := by
@@ -205,7 +205,7 @@ theorem param_space {v : Var} (hv : v ∈ d.params) (b : Nat) : d.V.spaceOf (.by
 theorem param_init (hℓ : ℓ.Admits d) {v : Var} (hv : v ∈ d.params) (b : Nat) :
     ∃ x < 256, ℓ.init d (.byte v.name none b) = .num x := by
   obtain ⟨idx, hidx, rfl⟩ := List.getElem_of_mem hv
-  have hlen : d.params.length = ℓ.args.length := hℓ.2.2.1.symm
+  have hlen : d.params.length = ℓ.args.length := hℓ.args.symm
   have hmem : (d.params[idx], ℓ.args[idx]'(hlen ▸ hidx)) ∈ d.params.zip ℓ.args := by
     rw [List.mem_iff_getElem]
     exact ⟨idx, by simp [hlen ▸ hidx, hidx], by simp⟩
@@ -223,9 +223,11 @@ theorem valid_at {env : Env Reg Loc} : ∀ {rs : List (StepOut Loc)} {s t : TSta
     | zero => simp only [List.getElem?_cons_zero, Option.some.injEq] at hi; subst hi; exact ⟨s, s1, hv⟩
     | succ i => exact valid_at h (by simpa using hi)
 
-/-- A record of effects past failed lines (`Prog.Later`) is a valid step's, or a crossing's, which emits nothing. -/
+/-- A record a thread issues (`Prog.Later`) has a valid step's events, besides a failure; or it is a failure alone. -/
 theorem later_at {env : Env Reg Loc} {s : TState Reg} {rs : List (StepOut Loc)} {i : Nat} {r : StepOut Loc}
-    (h : Prog.Later env s rs) (hi : rs[i]? = some r) : (∃ s0 s1, Valid env s0 r s1) ∨ r = ⟨[], []⟩ := by
+    (h : Prog.Later env s rs) (hi : rs[i]? = some r) :
+    (∃ q s0 s1, Valid env s0 q s1 ∧ r.unit = q.unit ∧ ∀ {k j : Nat} {e : Ev Loc}, e ≠ .fail →
+      ((r.own[k]?).bind (·[j]?) = some e ↔ (q.own[k]?).bind (·[j]?) = some e)) ∨ r = .fail ⟨[], []⟩ := by
   obtain ⟨z, h⟩ := h
   induction rs generalizing s i with
   | nil => simp at hi
@@ -235,9 +237,10 @@ theorem later_at {env : Env Reg Loc} {s : TState Reg} {rs : List (StepOut Loc)} 
     | zero =>
       simp only [List.getElem?_cons_zero, Option.some.injEq] at hi
       subst hi
-      rcases hv with hv | ⟨-, rfl, -⟩
-      · exact .inl ⟨_, _, hv⟩
-      · exact .inr rfl
+      rcases hv with hv | hf
+      · exact .inl ⟨_, _, _, hv, rfl, fun _ => .rfl⟩
+      · obtain rfl | ⟨_, q, _, hv, rfl⟩ := hf.record
+        exacts [.inr rfl, .inl ⟨q, _, _, hv, rfl, fun he => by simp [fail_at, he]⟩]
     | succ i => exact ih (by simpa using hi) h
 
 theorem writes_mapR {R R' : Type} {p : Perf} (f : R → R') (a : Op R p) : (a.mapR f).writes = a.writes := by
@@ -248,7 +251,7 @@ theorem writes_mapR {R R' : Type} {p : Perf} (f : R → R') (a : Op R p) : (a.ma
 /-- **A variable's byte** (`Vars.locate`) is no meeting word, and, the names distinct, a `.param` byte only through
 `.param`: a variable of another space has its own name. -/
 theorem vlocate_np {dyn c t al n : Nat} {sp : Space} {l : Loc} (h : (d.vars dyn).locate c t sp al n = some l) :
-    (∀ c w m, l ≠ .meet c w m) ∧ ((d.V.vars.map (·.name)).Nodup → sp ≠ .param → d.V.spaceOf l ≠ .param) := by
+    (∀ c w μ m, l ≠ .meet c w μ m) ∧ ((d.V.vars.map (·.name)).Nodup → sp ≠ .param → d.V.spaceOf l ≠ .param) := by
   unfold Vars.locate at h
   obtain ⟨a, ha, hf⟩ := List.exists_of_findSome?_eq_some h
   rw [List.mem_filter] at ha
@@ -273,10 +276,10 @@ theorem vlocate_np {dyn c t al n : Nat} {sp : Space} {l : Loc} (h : (d.vars dyn)
 word, and, the names distinct, a `.param` byte only through `.sp .param` (`Vars.locateIn`, D-PWIN). -/
 theorem locate_np (t : Fin ℓ.nctas × Fin ℓ.nthreads) {w : Win} {al n : Nat} {l : Loc}
     (h : ((ℓ.prog d).env t).locate w al n = some l) :
-    (∀ c w m, l ≠ .meet c w m) ∧ ((d.V.vars.map (·.name)).Nodup → w ≠ .sp .param → d.V.spaceOf l ≠ .param) := by
+    (∀ c w μ m, l ≠ .meet c w μ m) ∧ ((d.V.vars.map (·.name)).Nodup → w ≠ .sp .param → d.V.spaceOf l ≠ .param) := by
   change ℓ.locate d t.1 t.2 w al n = some l at h
   have hin : (d.vars ℓ.dyn).locateIn (ℓ.clusters) t.1 t.2 w al n = some l →
-      (∀ c w m, l ≠ .meet c w m) ∧ ((d.V.vars.map (·.name)).Nodup → w ≠ .sp .param → d.V.spaceOf l ≠ .param) := by
+      (∀ c w μ m, l ≠ .meet c w μ m) ∧ ((d.V.vars.map (·.name)).Nodup → w ≠ .sp .param → d.V.spaceOf l ≠ .param) := by
     intro h
     by_cases hg : w = .generic
     · subst hg
@@ -289,7 +292,7 @@ theorem locate_np (t : Fin ℓ.nctas × Fin ℓ.nthreads) {w : Win} {al n : Nat}
       | exact ⟨(vlocate_np h).1, fun hn hw => (vlocate_np h).2 hn (fun hs => hw (by rw [hs]))⟩
       | (cases h; simp [Vars.spaceOf])
   have halloc : ℓ.allocLoc al n = some l →
-      (∀ c w m, l ≠ .meet c w m) ∧ ((d.V.vars.map (·.name)).Nodup → w ≠ .sp .param → d.V.spaceOf l ≠ .param) := by
+      (∀ c w μ m, l ≠ .meet c w μ m) ∧ ((d.V.vars.map (·.name)).Nodup → w ≠ .sp .param → d.V.spaceOf l ≠ .param) := by
     intro h
     obtain ⟨_, _, _, _, _, rfl⟩ := allocLoc_byte h
     simp [Vars.spaceOf]
@@ -305,56 +308,38 @@ theorem locate_np (t : Fin ℓ.nctas × Fin ℓ.nthreads) {w : Win} {al n : Nat}
 theorem env_pair (hp : d.paired = false) (t : Fin ℓ.nctas × Fin ℓ.nthreads) : ((ℓ.prog d).env t).pair = none := by
   simp [KLaunch.prog, KLaunch.env, threadEnv, hp]
 
-/-- A paired access outside the local placement goes to the pair's
-handoff byte, tensor cells or allocator. -/
-private theorem peer_location {t : Fin ℓ.nctas × Fin ℓ.nthreads} {l : Loc}
-    {p : Pair Loc} (hp : ((ℓ.prog d).env t).pair = some p)
-    (hit : p.hand = l ∨ ∃ a, p.peer a = some l) :
-    d.V.spaceOf l ≠ .param ∧ ∀ c w m, l ≠ .meet c w m := by
-  simp only [KLaunch.prog,KLaunch.env,threadEnv] at hp
-  split at hp
-  swap
-  · cases hp
-  cases hp
-  rcases hit with rfl | ⟨a,h⟩
-  · simp [pairOf,Vars.spaceOf]
-  cases a <;> simp [pairOf] at h
-  all_goals obtain ⟨_,_,rfl⟩ := h; simp [Vars.spaceOf]
-
 /-- **A launch's placed location** (`Placed`) is no meeting word. -/
 theorem placed_nm {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i : Instr Reg} {wr : Bool} {l : Loc}
-    (h : Placed ((ℓ.prog d).env t) i wr l) (c w m : Nat) : l ≠ .meet c w m := by
-  rcases h with ⟨_, _, _, hl, -⟩ | ⟨b, rfl⟩ | ⟨m', rfl⟩ | hl | hl | ⟨p,pair,hit⟩
-  · exact (locate_np t hl).1 c w m
+    (h : Placed ((ℓ.prog d).env t) i wr l) (c w μ m : Nat) : l ≠ .meet c w μ m := by
+  rcases h with ⟨_, _, _, hl, -⟩ | ⟨b, rfl⟩ | ⟨m', rfl⟩ | hl | hl
+  · exact (locate_np t hl).1 c w μ m
   · simp [env_bar]
   · simp [env_round]
-  · obtain rfl : l = .alloc t.1 := (Option.some.inj hl).symm; simp
+  · obtain ⟨_, _, rfl⟩ := KLaunch.env_alloc hl; simp
   · obtain rfl : l = .wg t.1 (t.2 / 128) := (Option.some.inj hl).symm; simp
-  · exact (peer_location pair hit).2 c w m
 
 /-- **A launch's placed location written by an instruction writing nothing through `.param`** (`writesParam`) is no
 `.param` byte, the names distinct. -/
 theorem placed_np (hn : (d.V.vars.map (·.name)).Nodup) {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i : Instr Reg} {l : Loc}
     (hi : writesParam i = false) (h : Placed ((ℓ.prog d).env t) i true l) : d.V.spaceOf l ≠ .param := by
-  rcases h with ⟨w, al, n, hl, hw⟩ | ⟨b, rfl⟩ | ⟨m, rfl⟩ | hl | hl | ⟨p,pair,hit⟩
+  rcases h with ⟨w, al, n, hl, hw⟩ | ⟨b, rfl⟩ | ⟨m, rfl⟩ | hl | hl
   · exact (locate_np t hl).2 hn fun he => by simp [hw rfl he] at hi
   · simp [Vars.spaceOf, env_bar]
   · simp [Vars.spaceOf, env_round]
-  · obtain rfl : l = .alloc t.1 := (Option.some.inj hl).symm; simp [Vars.spaceOf]
+  · obtain ⟨_, _, rfl⟩ := KLaunch.env_alloc hl; simp [Vars.spaceOf]
   · obtain rfl : l = .wg t.1 (t.2 / 128) := (Option.some.inj hl).symm; simp [Vars.spaceOf]
-  · exact (peer_location pair hit).1
 
 /-- **No step writes a `.param` byte** (`step_fp`): a written location is placed (`placed_np`) or the step's meeting
 word; `st.param` is not decoded, and no other window names a parameter's byte (`Vars.locateIn`, D-PWIN). -/
-theorem step_writes (hn : (d.V.vars.map (·.name)).Nodup)
+theorem step_writes (hpd : d.paired = false) (hn : (d.V.vars.map (·.name)).Nodup)
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true) {t : Fin ℓ.nctas × Fin ℓ.nthreads} {s0 s1 : TState Reg}
     {r : StepOut Loc} (hv : Valid ((ℓ.prog d).env t) s0 r s1) :
     (∀ st ∈ r.own, ∀ b : Access Loc Empty .thread, .acc b ∈ st → b.op.writes → ∀ l ∈ b.fp, d.V.spaceOf l ≠ .param) ∧
       ∀ us ∈ r.unit, ∀ b ∈ us, b.op.writes → ∀ l ∈ b.fp, d.V.spaceOf l ≠ .param := by
-  obtain ⟨g, i, hc, hu, pre, sync, post, he, hs, hpre, hpost⟩ := step_fp hv
+  obtain ⟨g, i, hc, hu, pre, sync, post, he, hs, hpre, hpost⟩ := step_fp (env_pair hpd t) hv
   have hi : writesParam i = false := by
     simpa using List.all_eq_true.1 hpw (g, i) (List.mem_of_getElem? (by simpa [env_code] using hc))
-  have hb : ∀ {sy la : Bool} {b : Access Loc Empty .thread}, Beside ((ℓ.prog d).env t) s0 i sy la (.acc b) →
+  have hb : ∀ {sy la : Bool} {b : Access Loc Empty .thread}, Beside (Placed ((ℓ.prog d).env t) i) ((ℓ.prog d).env t) s0 (i.maskAt ((ℓ.prog d).env t) s0) sy la (.acc b) →
       b.op.writes → ∀ l ∈ b.fp, d.V.spaceOf l ≠ .param := by
     rintro sy la b (hb | ⟨-, -, hfp, -⟩) hw l hl
     · exact placed_np hn hi (by simpa [hw] using hb l hl)
@@ -364,7 +349,7 @@ theorem step_writes (hn : (d.V.vars.map (·.name)).Nodup)
   rw [he, List.mem_append, List.mem_append] at hst
   rcases hst with (hst | hst) | hst
   · exact hb (hpre st hst _ hbs) hw l hl
-  · rcases hs with rfl | ⟨x, ord, mt, rfl⟩
+  · rcases hs with rfl | ⟨x, ord, told, rfl⟩
     · simp at hst
     · simp only [syncEvs, meetEv, List.mem_cons, List.not_mem_nil, or_false] at hst
       rcases hst with rfl | rfl <;> simp at hbs <;> subst hbs <;> simp at hl <;> subst hl <;>
@@ -374,7 +359,7 @@ theorem step_writes (hn : (d.V.vars.map (·.name)).Nodup)
 /-- **The `.param` premise**: in an admitted execution, of records issued past failed lines too (`Prog.Later`), a
 `.param` load's read reads its bytes' initial values, the launch's argument (`KLaunch.init`): no instruction the front
 end decodes writes a `.param` byte (`st.param` is not decoded, and a generic address names no parameter byte, D-PWIN). -/
-theorem param_reads (hn : (d.V.vars.map (·.name)).Nodup)
+theorem param_reads (hpd : d.paired = false) (hn : (d.V.vars.map (·.name)).Nodup)
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true)
     (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t))
     {E : Type} {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E}
@@ -387,31 +372,32 @@ theorem param_reads (hn : (d.V.vars.map (·.name)).Nodup)
   | init l' v => exact ⟨l', v, he⟩
   | own t rr k x =>
     obtain ⟨n, j, rfl, -, hx'⟩ := Prog.own_name hev he
-    simp only [ownAt, Option.bind_eq_some_iff] at hx'
-    obtain ⟨rec, hrec, st, hst, hj⟩ := hx'
-    obtain ⟨s0, s1, hv⟩ | rfl := later_at (hL t) hrec
-    swap; · simp at hst
+    obtain ⟨rec, hrec, hj⟩ := Option.bind_eq_some_iff.1 hx'
     cases x with
     | acc b =>
+      obtain ⟨q, s0, s1, hv, -, hq⟩ | rfl := later_at (hL t) hrec
+      swap; · simp [fail_at] at hj
+      obtain ⟨st, hst, hj⟩ := Option.bind_eq_some_iff.1 ((hq (by simp)).1 hj)
       simp only [Exec.Writes, Exec.acc?, he, Option.any_some, writes_mapR] at hW
       simp only [Exec.In, Exec.fp, he, Ev.fp] at hin
-      exact ((step_writes hn hpw hv).1 st (List.mem_of_getElem? hst) b (List.mem_of_getElem? hj) hW l hin hp).elim
+      exact ((step_writes hpd hn hpw hv).1 st (List.mem_of_getElem? hst) b (List.mem_of_getElem? hj) hW l hin hp).elim
     | _ => simp [Exec.Writes, Exec.acc?, he] at hW
   | unit i b =>
     obtain ⟨t, n, u, j, rec, b0, -, hrec, hb0, -, hb⟩ := Prog.unit_name hev he
     simp only [Access.mk.injEq] at hb
     simp only [Option.bind_eq_some_iff] at hb0
     obtain ⟨us, hus, hj⟩ := hb0
-    obtain ⟨s0, s1, hv⟩ | rfl := later_at (hL t) hrec
-    swap; · simp at hus
+    obtain ⟨q, s0, s1, hv, hq, -⟩ | rfl := later_at (hL t) hrec
+    swap; · simp [StepOut.fail] at hus
+    rw [hq] at hus
     simp only [Exec.Writes, Exec.acc?, he, Option.any_some] at hW
     simp only [Exec.In, Exec.fp, he] at hin
     rw [← writes_mapR name, hb.2, writes_mapR] at hW
     rw [hb.1] at hin
-    exact ((step_writes hn hpw hv).2 us (List.mem_of_getElem? hus) b0 (List.mem_of_getElem? hj) hW l hin hp).elim
+    exact ((step_writes hpd hn hpw hv).2 us (List.mem_of_getElem? hus) b0 (List.mem_of_getElem? hj) hW l hin hp).elim
 
 /-- **A `.param` load reads the launch's bytes** (`paramVal`), from `param_reads`, at every step of the runs. -/
-theorem param_step (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
+theorem param_step (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true)
     (hL : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (runs t)) {E : Type}
     {G : Exec (ids (Fin ℓ.nctas × Fin ℓ.nthreads) Nat Nat Loc) E} (hx : (ℓ.prog d).ExecutesUpTo runs G)
@@ -426,25 +412,25 @@ theorem param_step (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
   obtain ⟨e, he⟩ := covered g sem k ds a hc j fp sem' v hown
   unfold Valid at hv
   rw [hc] at hv
-  rcases post_of_step hv with ⟨-, cs, hs⟩ | ⟨-, rfl, -⟩
+  rcases post_of_step hv with ⟨-, told, pick, hs⟩ | ⟨-, rfl, -⟩
   swap
   · simp at hj
   simp only [Instr.step, loadStep, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-    Option.some.injEq] at hs
-  obtain ⟨x, hx0, ls, hls, -, -, hs⟩ := hs
-  rw [Prod.mk.injEq] at hs
-  obtain ⟨rfl, -⟩ := hs
+    Option.some.injEq, Prod.mk.injEq] at hs
+  obtain ⟨x, hx0, ls, hls, rfl, -⟩ := hs
   simp only [List.getElem?_cons_zero, Option.bind_some, List.getElem?_map, Option.map_eq_some_iff] at hj
-  obtain ⟨⟨l, w, n⟩, hz, hlw⟩ := hj
+  obtain ⟨⟨l, n⟩, hz, hlw⟩ := hj
   simp only [Ev.acc.injEq, Access.mk.injEq, Op.read.injEq] at hlw
-  obtain ⟨rfl, -, -, rfl⟩ := hlw
-  rw [List.getElem?_zip_eq_some] at hz
+  obtain ⟨rfl, -, -, hv'⟩ := hlw
+  rw [List.getElem?_zipIdx, Option.map_eq_some_iff] at hz
+  obtain ⟨_, hz, e⟩ := hz
+  cases e
   -- the element's bytes: `Env.elems`' `j`th, each a `.param` byte (`env_locate_param`)
   have hfp : (List.range k).mapM (fun b => paramLoc d ℓ (x + j * k + b)) = some l := by
     simp only [Env.elems, Option.bind_eq_bind, Option.bind_eq_some_iff] at hls
     obtain ⟨-, -, hls⟩ := hls
     have h1 := mapM_getElem hls j
-    rw [hz.1] at h1
+    rw [hz] at h1
     have hj' : j < ds.length := by
       by_contra hh
       rw [List.getElem?_eq_none (by simpa using hh)] at h1
@@ -464,7 +450,7 @@ theorem param_step (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
     have hin := (hadm.wf.rf_wf w y e hrf).2.2.2
     simp only [Exec.In, Exec.fp, he, Ev.fp] at hin
     obtain ⟨v, hv, b, rfl⟩ := hbyte y hin
-    exact param_reads hn hpw hL hx hadm (by rw [hx.space]; exact param_space hv b) hrf
+    exact param_reads hpd hn hpw hL hx hadm (by rw [hx.space]; exact param_space hv b) hrf
   have hnum : ∀ y ∈ l.map (ℓ.init d), ∃ x < 256, y = .num x := by
     intro y hy
     obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hy
@@ -504,7 +490,7 @@ theorem Inputs.run (hP : Inputs ℓ d runs) (hr : (ℓ.prog d).Runs runs) (t : F
 /-- The inputs on a prefix are determined by the execution of all issued
 records, including those after a failure. -/
 theorem param_steps {issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOut Loc)}
-    (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
+    (hpd : d.paired = false) (hℓ : ℓ.Admits d) (hn : (d.V.vars.map (·.name)).Nodup)
     (hpw : d.body.all (fun gi => !writesParam gi.2) = true)
     (sub : ∀ t, runs t <+: issued t)
     (hl : ∀ t, Prog.Later ((ℓ.prog d).env t) ((ℓ.prog d).env t).start (issued t))
@@ -514,33 +500,32 @@ theorem param_steps {issued : Fin ℓ.nctas × Fin ℓ.nthreads → List (StepOu
   have here : (issued t)[i]? = some r := by
     obtain ⟨_,eq⟩ := sub t
     rwa [← eq,List.getElem?_append_left (List.getElem?_eq_some_iff.mp hi).choose]
-  exact param_step hℓ hn hpw hl hx.upTo hadm here hv
+  exact param_step hpd hℓ hn hpw hl hx.upTo hadm here hv
     fun _ _ _ _ _ _ _ _ _ _ h => hx.own_event h
 
-/-- Meetings at the same word have the same site and agree on every certified operand,
-given agreement of deallocation addresses. -/
+/-- Meetings of a warp at the same count are at one word, have the same site and agree on every certified operand,
+given agreement of deallocation addresses, where only a run's last line may fail (`quiet`). -/
 theorem meet_sites (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
-    (hr : (ℓ.prog d).Runs runs) (hP : Inputs ℓ d runs)
-    {t t' : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j i' k' j' : Nat} {l : Loc} {o o' : Offer} {ins ins' : Offers}
-    (h : ownAt runs t i k j = some (.meet l o ins)) (h' : ownAt runs t' i' k' j' = some (.meet l o' ins')) :
-    o.site = o'.site ∧ (Checked d.body o.site = true →
+    (hr : (ℓ.prog d).Runs runs) (quiet : ∀ t, ∀ r ∈ (runs t).dropLast, r.fails = false) (hP : Inputs ℓ d runs)
+    {t t' : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j i' k' j' c w μ μ' m : Nat} {o o' : Offer} {ins ins' : Offers}
+    (h : ownAt runs t i k j = some (.meet (.meet c w μ m) o ins))
+    (h' : ownAt runs t' i' k' j' = some (.meet (.meet c w μ' m) o' ins')) :
+    μ = μ' ∧ o.site = o'.site ∧ (Checked d.body o.site = true →
       (∀ g t n, d.body[o.site]? = some (g, .dealloc t n) →
         (Nat.unpair o.arg).2 = (Nat.unpair o'.arg).2) → o.arg = o'.arg) := by
   have hm := meetIn_of_ownAt h
   have hm' := meetIn_of_ownAt h'
   obtain ⟨s, hs⟩ := hP.run hr t
   obtain ⟨s', hs'⟩ := hP.run hr t'
-  obtain ⟨m, -, hl⟩ := meets_ge hs.run hm
-  obtain ⟨m', -, hl'⟩ := meets_ge hs'.run hm'
-  rw [env_meet] at hl hl'
-  rw [hl] at hl'
-  simp only [Loc.meet.injEq] at hl'
-  obtain ⟨hct, hw, -⟩ := hl'
+  obtain ⟨_, _, -, hl⟩ := meets_ge hs.run hm
+  obtain ⟨_, _, -, hl'⟩ := meets_ge hs'.run hm'
+  obtain ⟨rfl, rfl, -⟩ := Loc.meet.inj hl
+  obtain ⟨hct, hw, -⟩ := Loc.meet.inj hl'
   have hmt : Mates ((ℓ.prog d).env t) ((ℓ.prog d).env t') := mates hct hw
   have hW : WSync C ((ℓ.prog d).env t).code.length ((ℓ.prog d).env t).start ((ℓ.prog d).env t').start :=
     start_sync hc hb hct hw
-  exact lanes (PV := paramVal d ℓ) hmt hc _ (runs t) (runs t') le_rfl hW hs hs'
-    (fun _ _ _ _ _ h h' => met_eq hr.2.1 h h') (fun _ _ _ h => met_own hr.2.1 h) hm hm'
+  exact (lanes (PV := paramVal d ℓ) (μ := μ) (μ' := μ') (m := m) hmt hc _ (runs t) (runs t') le_rfl hW hs hs' (quiet t) (quiet t')
+    (fun _ _ _ _ _ h h' => met_eq hr.2.1 h h') hm hm').imp_left fun h => (Loc.meet.inj h).2.2.1
 
 /-- A deallocation's address agrees at each meeting word. Its column count already agrees
 by the same certificate as for allocation. -/
@@ -577,14 +562,17 @@ theorem offers_of_same (hr : (ℓ.prog d).Runs runs)
 
 /-- Each offer in the instance agrees on the site and the certified operands. -/
 theorem offers_agree (hc : C.ok true true d.body d.sregs = true) (hb : Blk ℓ)
-    (hr : (ℓ.prog d).Runs runs) (hP : Inputs ℓ d runs)
+    (hr : (ℓ.prog d).Runs runs) (quiet : ∀ t, ∀ r ∈ (runs t).dropLast, r.fails = false) (hP : Inputs ℓ d runs)
     {t : Fin ℓ.nctas × Fin ℓ.nthreads} {i k j : Nat} {l : Loc} {o : Offer} {ins : Offers}
     (h : ownAt runs t i k j = some (.meet l o ins))
     (hD : ∀ g a n, d.body[o.site]? = some (g, .dealloc a n) →
       ∀ t' i' k' j' o' ins', ownAt runs t' i' k' j' = some (.meet l o' ins') →
         (Nat.unpair o.arg).2 = (Nat.unpair o'.arg).2) :
     ins.all (·.site == o.site) = true ∧ (Checked d.body o.site = true → ins.all (·.arg == o.arg) = true) :=
-  offers_of_same hr h (fun h' => meet_sites hc hb hr hP h h') hD
+  offers_of_same hr h (fun h' => by
+    obtain ⟨_, hs⟩ := hP.run hr t
+    obtain ⟨_, _, -, rfl⟩ := meets_ge hs.run (meetIn_of_ownAt h)
+    exact (meet_sites hc hb hr quiet hP h h').2) hD
 
 end Launch
 

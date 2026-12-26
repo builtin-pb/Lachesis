@@ -1,0 +1,44 @@
+== ptxas 13.3, run 1, 2026-12-23 15:50:41
+NVIDIA B300 SXM6 AC, 147 CTAs, 1000 rounds a row
+row           reads     old  other  on M's |  M held   after | late      W      M   look
+chain        147000       0      0  145002 |       0       0 | late      1    147      0
+chain_look   147000       0      0  145000 |  147000       0 | late      0      0      0
+await        147000       0      0  147000 |       0       0 | late      0 147000      0
+await_look   147000       0      0  147000 |   86949   86949 | late      0 147000      0
+event        147000       0      0  147000 |       0       0 | late      0 147000      0
+event_look   147000       0      0  147000 |  133267  133267 | late      0 147000      0
+graph        147000       0      0  146998 |       0       0 | late      0 147000      0
+graph_look   147000       0      0  147000 |   20251   20251 | late      0 147000      0
+== ptxas 12.9, run 1, 2026-12-23 15:51:27
+NVIDIA B300 SXM6 AC, 147 CTAs, 1000 rounds a row
+row           reads     old  other  on M's |  M held   after | late      W      M   look
+chain        147000       0      0  145002 |       0       0 | late      1    147      0
+chain_look   147000       0      0  145000 |  147000       0 | late      0      0      0
+await        147000       0      0  147000 |       0       0 | late      0 147000      0
+await_look   147000       0      0  147000 |   86874   86874 | late      0 147000      0
+event        147000       0      0  147000 |       0       0 | late      0 147000      0
+event_look   147000       0      0  147000 |  134615  134615 | late      0 147000      0
+graph        147000       0      0  146978 |       0       0 | late      0 147000      0
+graph_look   147000       0      0  147000 |   19280   19280 | late      0 147000      0
+== ptxas 13.3, run 2, 2026-12-23 15:52:13
+NVIDIA B300 SXM6 AC, 147 CTAs, 1000 rounds a row
+row           reads     old  other  on M's |  M held   after | late      W      M   look
+chain        147000       0      0  145002 |       0       0 | late      1    147      0
+chain_look   147000       0      0  145000 |  147000       0 | late      0      0      0
+await        147000       0      0  147000 |       0       0 | late      0 147000      0
+await_look   147000       0      0  147000 |   86768   86768 | late      0 147000      0
+event        147000       0      0  147000 |       0       0 | late      0 147000      0
+event_look   147000       0      0  147000 |  128922  128922 | late      0 147000      0
+graph        147000       0      0  147000 |       0       0 | late      0 147000      0
+graph_look   147000       0      0  146999 |   18848   18848 | late      0 147000      0
+== ptxas 12.9, run 2, 2026-12-23 15:52:59
+NVIDIA B300 SXM6 AC, 147 CTAs, 1000 rounds a row
+row           reads     old  other  on M's |  M held   after | late      W      M   look
+chain        147000       0      0  145002 |       0       0 | late      1    147      0
+chain_look   147000       0      0  145000 |  147000       0 | late      0      0      0
+await        147000       0      0  147000 |       0       0 | late      0 147000      0
+await_look   147000       0      0  147000 |   88787   88787 | late      0 147000      0
+event        147000       0      0  146999 |       0       0 | late      0 147000      0
+event_look   147000       0      0  147000 |  133636  133636 | late      0 147000      0
+graph        147000       0      0  147000 |       0       0 | late      0 147000      0
+graph_look   147000       0      0  147000 |   17740   17740 | late      0 147000      0

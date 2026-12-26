@@ -77,7 +77,6 @@ private inductive Record : Rec → Prop
   | exit : Record (one .exit)
   | silent : Record skip
 
-/-- Includes all steps in a putative tail, even before proving none is needed. -/
 private theorem record {r : Rec} (hv : Valid e s r z) : Record r := by
   match hc : s.pc with
   | 0 =>
@@ -95,7 +94,7 @@ private theorem record {r : Rec} (hv : Valid e s r z) : Record r := by
   | 3 =>
     unfold Valid at hv
     rw [code,hc] at hv
-    rcases post_of_step (g := some (2,true)) (i := .bra 1) hv with ⟨_,_,h⟩|⟨_,rfl,_⟩
+    rcases post_of_step (g := some (2,true)) (i := .bra 1) hv with ⟨_,_,_,h⟩|⟨_,rfl,_⟩
     · simp [Instr.step] at h
       exact h.1 ▸ Record.silent
     exact .silent
@@ -110,7 +109,7 @@ private theorem record {r : Rec} (hv : Valid e s r z) : Record r := by
   | 6 =>
     unfold Valid at hv
     rw [code,hc] at hv
-    rcases post_of_step (g := some (3,true)) (i := .trap) hv with ⟨_,_,h⟩|⟨_,rfl,_⟩
+    rcases post_of_step (g := some (3,true)) (i := .trap) hv with ⟨_,_,_,h⟩|⟨_,rfl,_⟩
     · simp [Instr.step] at h
     exact .silent
   | 7 =>
@@ -261,15 +260,14 @@ private theorem check {r} (hv : Valid e s r z) (pc : s.pc = 1)
   obtain rfl := hz v k rfl load
   exact ⟨rfl,v,rfl⟩
 
-private theorem can_check (pc : s.pc = 1) (ok : s.fault = false) : ¬Prog.NoStep e s := by
+private theorem can_check (pc : s.pc = 1) : ¬Prog.NoStep e s := by
   intro no
-  refine no.2 (one (probe (.num 0))) (s.set 1 0).adv (valid_of (c := [(.num 0,0)])
-    (show e.code[s.pc]? = some (none,checkZ) by rw [code,pc]; rfl) ok ?_)
-  simp [Instr.step,loadStep,Env.elems_one,TState.val,lz,Loaded,one,probe,checkZ]
+  exact no.2 (one (probe (.num 0))) (s.set 1 0).adv
+    (ld_steps (show e.code[s.pc]? = some (none,checkZ) by rw [code,pc]; rfl) rfl lz (.num 0) 0)
 
 /-- No trip around the raw loop can publish, or fail, on nonzero x. -/
 private theorem nonzero {n} (nz : n ≠ 0) (lt : n < 256)
-    (h : Run e s qs z) (pc : s.pc = 1) (ok : s.fault = false) (reg : s.regs 0 = some n)
+    (h : Run e s qs z) (pc : s.pc = 1) (reg : s.regs 0 = some n)
     (zero : Zeros qs) : Quiet qs ∧ ¬Exited e z ∧ ¬Prog.NoStep e z := by
   generalize len : qs.length = d
   induction d using Nat.strong_induction_on generalizing s qs
@@ -277,7 +275,7 @@ private theorem nonzero {n} (nz : n ≠ 0) (lt : n < 256)
   rcases qs with _|⟨r,qs⟩
   · have eq : z = s := h
     subst z
-    exact ⟨by simp [Quiet],by simp [Exited,code,pc],can_check pc ok⟩
+    exact ⟨by simp [Quiet],by simp [Exited,code,pc],can_check pc⟩
   obtain ⟨_,hv,h⟩ := h
   obtain ⟨rfl,v,rfl⟩ := check hv pc (fun v k he => zero v k (List.mem_cons.mpr (.inl he)))
   let a := (s.set 1 0).adv
@@ -293,7 +291,7 @@ private theorem nonzero {n} (nz : n ≠ 0) (lt : n < 256)
   rcases qs with _|⟨r,qs⟩
   · have eq : z = a := h
     subst z
-    refine ⟨by simp [Quiet,one,probe,st],by unfold Exited; change ¬ e.code[a.pc]? = none; rw [c]; simp,fun no => no.2 skip b (valid_of (c := 1) c ok ?_)⟩
+    refine ⟨by simp [Quiet,one,probe,st],by unfold Exited; change ¬ e.code[a.pc]? = none; rw [c]; simp,fun no => no.2 skip b (valid_of (told := .all) (pick := .all 1) c ?_)⟩
     have gives : cmp.gives [0,n] 1 = true := by
       have det : cmp.unspec [0,n] = none := rfl
       simp [AluOp.gives,det,ans]
@@ -305,20 +303,20 @@ private theorem nonzero {n} (nz : n ≠ 0) (lt : n < 256)
   have cb : e.code[b.pc]? = some (some (2,true),.bra 1) := by
     change e.code[s.pc+1+1]? = _
     rw [code,pc]; rfl
-  have stepB : step e b (some (2,true)) (.bra 1) () = some (skip,{b with pc := 1}) := by
-    simp [step,Guard.eval,TState.val,Instr.step,skip,b,a,TState.set,TState.adv,ok]
+  have stepB told pick : step e b told pick (some (2,true)) (.bra 1) = some (skip,{b with pc := 1}) := by
+    simp [step,Guard.eval,TState.val,Instr.step,skip,b,a,TState.set,TState.adv]
   rcases qs with _|⟨r,qs⟩
   · have eq : z = b := h
     subst z
     refine ⟨by simp [Quiet,one,probe,st],by unfold Exited; change ¬ e.code[b.pc]? = none; rw [cb]; simp,fun no => no.2 skip {b with pc := 1} ?_⟩
-    unfold Valid; rw [cb]; exact ⟨(),stepB⟩
+    unfold Valid; rw [cb]; exact ⟨.all,.all,stepB _ _⟩
   obtain ⟨u,hv,h⟩ := h
   unfold Valid at hv
   rw [cb] at hv
-  obtain ⟨⟨⟩,hv⟩ := hv
-  obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj (hv.symm.trans stepB))
+  obtain ⟨_,_,hv⟩ := hv
+  obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Option.some.inj (hv.symm.trans (stepB _ _)))
   have dec : qs.length < d := by simp at len; omega
-  obtain ⟨quiet,no⟩ := ih _ dec h rfl ok (by simp [b,a,TState.set,TState.adv,reg])
+  obtain ⟨quiet,no⟩ := ih _ dec h rfl (by simp [b,a,TState.set,TState.adv,reg])
     (fun v k mem => zero v k (by simp [mem])) rfl
   refine ⟨fun l k mem => ?_,no⟩
   simp only [List.mem_cons] at mem
@@ -333,8 +331,7 @@ private theorem prefix_progress (h : Layout rs) (hx : program.Executes rs G)
   · have eq : z = e.start := run
     subst z
     have hv : Valid e e.start (one (ld X (.num 0))) (e.start.set 0 0).adv :=
-      valid_of (c := [(.num 0,0)]) fc rfl (by
-        simp [fetch,Instr.step,loadStep,Env.elems_one,TState.val,lx,Loaded,one,ld])
+      ld_steps fc rfl lx (.num 0) 0
     exact ⟨fun no => no.2 _ _ hv,fun _ => by decide⟩
   obtain ⟨_,hv,run⟩ := run
   obtain ⟨fp,v,n,rfl,hfp,load,rfl⟩ := valid_ld fc hv
@@ -346,7 +343,7 @@ private theorem prefix_progress (h : Layout rs) (hx : program.Executes rs G)
     rcases qs with _|⟨r,qs⟩
     · have eq : z = (e.start.set 0 0).adv := run
       subst z
-      exact ⟨can_check pc rfl,fun _ => by simp⟩
+      exact ⟨can_check pc,fun _ => by simp⟩
     obtain ⟨_,hv,run⟩ := run
     obtain ⟨rfl,_⟩ := check hv pc (fun v k he => zero v k (List.mem_cons.mpr (.inl he)))
     have done : walk e ((e.start.set 0 0).adv.set 1 0).adv 6 =
@@ -359,7 +356,7 @@ private theorem prefix_progress (h : Layout rs) (hx : program.Executes rs G)
     obtain ⟨_,hpre⟩ := pre
     rw [←hpre]; rfl
   obtain ⟨lt,t,stx⟩ := source h hx ha first load (by native_decide) nz
-  obtain ⟨quiet,_,no⟩ := nonzero nz lt run pc rfl rfl zero
+  obtain ⟨quiet,_,no⟩ := nonzero nz lt run pc rfl zero
   refine ⟨no,fun eq => False.elim ?_⟩
   have silent : Quiet (rs t0) := by rw [←eq]; intro l m; simpa [one,ld,st] using quiet l m
   rcases two t with rfl|rfl
@@ -374,30 +371,115 @@ private theorem prefix_progress (h : Layout rs) (hx : program.Executes rs G)
   have bad := pref.subset sty
   simp [other,one,ld,st,Ne.symm outside.2.2] at bad
 
+/-- The registers later lines read, line by line. -/
+private def Known (s : S) : Prop := match s.pc with
+  | 0 | 7 | 8 | 13 => True
+  | 1 | 4 | 5 => (s.regs 0).isSome
+  | 2 => (s.regs 0).isSome ∧ (s.regs 1).isSome
+  | 3 => (s.regs 0).isSome ∧ (s.regs 2).isSome
+  | 6 => (s.regs 3).isSome
+  | _ => False
+
+private theorem known {r : Rec} (hA : Known s) (hv : Valid e s r z) : Known z := by
+  match hc : s.pc with
+  | 0 =>
+    obtain ⟨_,_,_,_,_,_,rfl⟩ := valid_ld (show e.code[s.pc]? = some (none,fetch) by rw [code,hc]; rfl) hv
+    simp [Known,TState.set,TState.adv,hc]
+  | 1 =>
+    obtain ⟨_,_,_,_,_,_,rfl⟩ := valid_ld (show e.code[s.pc]? = some (none,checkZ) by rw [code,hc]; rfl) hv
+    simpa [Known,TState.set,TState.adv,hc] using hA
+  | 2 =>
+    obtain ⟨_,_,rfl⟩ := valid_alu
+      (show e.code[s.pc]? = some (none,.alu cmp 2 [.reg 1,.reg 0]) by rw [code,hc]; rfl) hv
+    simp [Known,hc] at hA
+    simp [Known,TState.set,TState.adv,hc,hA]
+  | 3 =>
+    unfold Valid at hv
+    rw [code,hc] at hv
+    simp [Known,hc] at hA
+    rcases post_of_step (g := some (2,true)) (i := .bra 1) hv with ⟨_,_,_,h⟩|⟨_,_,rfl⟩
+    · simp [Instr.step] at h
+      obtain ⟨_,rfl⟩ := h
+      simp [Known,hA]
+    · simp [Known,TState.adv,hc,hA]
+  | 4 =>
+    obtain ⟨_,_,_,rfl⟩ := valid_st (show e.code[s.pc]? = some (none,put) by rw [code,hc]; rfl) hv
+    simpa [Known,TState.adv,hc] using hA
+  | 5 =>
+    obtain ⟨_,_,rfl⟩ := valid_alu
+      (show e.code[s.pc]? = some (none,.alu cmp 3 [.reg 0,.imm 0]) by rw [code,hc]; rfl) hv
+    simp [Known,TState.set,TState.adv,hc]
+  | 6 =>
+    unfold Valid at hv
+    rw [code,hc] at hv
+    rcases post_of_step (g := some (3,true)) (i := .trap) hv with ⟨_,_,_,h⟩|⟨_,_,rfl⟩
+    · simp [Instr.step] at h
+    simp [Known,TState.adv,hc]
+  | 7 | 8 =>
+    obtain ⟨_,rfl⟩ := valid_exit (show e.code[s.pc]? = some (none,.exit) by rw [code,hc]; rfl) hv
+    simp [Known,code]
+  | 13 => unfold Valid at hv; simp [code,hc] at hv
+  | 9 | 10 | 11 | 12 | _+14 => simp [Known,hc] at hA
+
+/-- The one line where the thread can stop is the trap. -/
+private theorem stops (h : Run e e.start qs z) (no : Prog.NoStep e z) : z.pc = 6 := by
+  have hA : Known z := by
+    have start : Known e.start := by simp [Known,entry]
+    generalize e.start = s at h start
+    induction qs generalizing s with
+    | nil => exact (show z = s from h) ▸ start
+    | cons r qs ih => obtain ⟨u,hv,h⟩ := h; exact ih u h (known start hv)
+  clear h
+  by_contra ne
+  obtain ⟨hx,no⟩ := no
+  suffices ∃ r u, Valid e z r u from let ⟨r,u,h⟩ := this; no r u h
+  match hc : z.pc with
+  | 0 =>
+    exact ⟨_,_,ld_steps (show e.code[z.pc]? = some (none,fetch) by rw [code,hc]; rfl) rfl lx (.num 0) 0⟩
+  | 1 => exact (can_check hc ⟨hx,no⟩).elim
+  | 2 =>
+    simp only [Known,hc,Option.isSome_iff_exists] at hA
+    obtain ⟨⟨n,h0⟩,m,h1⟩ := hA
+    exact ⟨_,_,valid_of (told := .all) (pick := .all (cmp.apply [m,n]))
+      (show e.code[z.pc]? = some (none,.alu cmp 2 [.reg 1,.reg 0]) by rw [code,hc]; rfl)
+      (by simp [Instr.step,TState.val,h0,h1,AluOp.gives,show cmp.unspec [m,n] = none from rfl,show cmp.arity = 2 from rfl]
+          exact ⟨rfl,rfl⟩)⟩
+  | 3 =>
+    simp only [Known,hc,Option.isSome_iff_exists] at hA
+    obtain ⟨_,n,h2⟩ := hA
+    unfold Valid; rw [code,hc]
+    by_cases on : n = 0
+    · exact ⟨skip,z.adv,.all,.all,by simp [step,Guard.eval,TState.val,h2,on,skip]⟩
+    · exact ⟨skip,{z with pc := 1},.all,.all,by simp [step,Guard.eval,TState.val,h2,on,Instr.step,skip]⟩
+  | 4 =>
+    exact ⟨_,_,valid_of (told := .all) (pick := .all) (show e.code[z.pc]? = some (none,put) by rw [code,hc]; rfl)
+      (by simp [put,Instr.step,Env.elems_one,TState.val,ly]; exact ⟨rfl,rfl⟩)⟩
+  | 5 =>
+    obtain ⟨n,h0⟩ := Option.isSome_iff_exists.mp (by simpa [Known,hc] using hA)
+    exact ⟨_,_,(predicate (show e.code[z.pc]? = some (none,.alu cmp 3 [.reg 0,.imm 0]) by rw [code,hc]; rfl)
+      h0 rfl).1⟩
+  | 6 => exact (ne hc).elim
+  | 7 | 8 => exact ⟨_,_,valid_of (told := .all) (pick := .all) (show e.code[z.pc]? = some (none,.exit) by rw [code,hc]; rfl) rfl⟩
+  | 13 => simp [Exited,code,hc] at hx
+  | 9 | 10 | 11 | 12 | _+14 => simp [Known,hc] at hA
+
 theorem no_failure : ¬program.Undefined := by
-  rintro ⟨p,⟨t,z,run,fail⟩,rs,hb,_,_,E,G,hx,ha⟩
+  intro bad
+  have quiet : ∀ t, ∀ gi ∈ (program.env t).code, gi.2.quiet = true := by native_decide
+  obtain ⟨rs,hr,⟨t,z,run,no,_⟩,E,G,hx,ha⟩ := Prog.OrdinaryFailure.stuck (bad.ordinary_of_silent fun _ _ _ t _ z _ run _ past => by
+    obtain ⟨no,later⟩ := past.noStep run (quiet t)
+    rcases two t with rfl|rfl
+    case inr => exact ((peer run).1 no).elim
+    have pc := stops run no
+    intro r hr
+    rcases (by simpa using (later_trap (e := e) no later (g := some (3,true)) (by rw [pc,code]; rfl)
+      (by simp only [TState.adv,pc,code]; rfl)).subset hr) with rfl|rfl <;> simp [Ev.fp]) quiet
   rcases two t with rfl|rfl
-  case inr => exact (peer run).1 fail
-  obtain ⟨_,tail,_,eq,ht⟩ := hb t0
-  have h : Layout rs := by
-    refine ⟨?_,?_⟩
-    · rw [eq,List.forall_mem_append]
-      refine ⟨records (next := Valid e) (fun _ _ _ => record) run,?_⟩
-      rcases ht with rfl|⟨_,_,later⟩
-      · simp
-      exact records (fun _ _ _ hv => by
-        rcases hv with hv|⟨_,rfl,_⟩
-        · exact record hv
-        · exact .silent) later
-    · obtain ⟨_,rest,hr,other,ht'⟩ := hb t1
-      obtain ⟨no,pref⟩ := peer hr
-      have emp := ht'.resolve_right fun u => no u.1
-      rw [other,emp,List.append_nil]
-      exact pref
-  exact (prefix_progress h hx ha run ⟨tail,eq.symm⟩).1 fail
+  case inr => exact (peer run).1 no
+  exact (prefix_progress (layout hr) hx ha run List.prefix_rfl).1 no
 
 theorem safe : program.Safe := by
-  refine ⟨no_failure,⟨8,fun rs hr _ G hx ha => ?_⟩,?_⟩
+  refine Prog.safe_of no_failure ⟨8,fun rs hr _ G hx ha _ => ?_⟩ ?_
   · have h := layout hr
     have ok : ¬G.Faulty := by
       refine StrongWords.fault_free [[X],[Y]] [Z] (by native_decide)
@@ -418,7 +500,7 @@ theorem safe : program.Safe := by
     · exact (prefix_progress h hx ha (hr.1 t0).choose_spec (List.prefix_refl _)).2 rfl
     · obtain ⟨_,_,_,_,pref⟩ := h.2
       exact pref.length_le.trans (by decide : 3 ≤ 8)
-  · rintro ⟨rs,hsched,E,G,D,_,hx,⟨_,blocked,_,⟨u,hu,hnd⟩,_⟩,hend⟩
+  · rintro ⟨rs,hsched,E,G,D,_,hx,⟨_,blocked,_,⟨u,hu,hnd⟩,_⟩,_,hend⟩
     have hr := Prog.Runs.of_post hsched hend
     obtain ⟨b,⟨_,hb,_⟩,_⟩ := (((blocked.2 u hu).1 hnd).resolve_right (Exec.KeptBack.none u)).2
     rcases (layout hr).site hx b with ⟨_,he⟩|⟨t,i,v,he,_,hv⟩

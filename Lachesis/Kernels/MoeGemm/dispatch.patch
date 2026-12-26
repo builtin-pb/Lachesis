@@ -1,0 +1,21 @@
+--- a/csrc/legacy/buffer.hpp
++++ b/csrc/legacy/buffer.hpp
+@@ -1513,7 +1513,8 @@
+             stream_wait(launch_stream, compute_stream);
+ 
+         // Allocate packed tensors
+-        auto packed_recv_x = torch::empty({num_local_experts, num_ranks * num_max_dispatch_tokens_per_rank, hidden},
++        // Zeros: a product that takes an expert's rows by whole tiles also reads rows that no token fills.
++        auto packed_recv_x = torch::zeros({num_local_experts, num_ranks * num_max_dispatch_tokens_per_rank, hidden},
+                                           x.options().dtype(use_fp8 ? torch::kFloat8_e4m3fn : torch::kBFloat16));
+         auto packed_recv_src_info =
+             torch::empty({num_local_experts, num_ranks * num_max_dispatch_tokens_per_rank}, torch::dtype(torch::kInt32).device(torch::kCUDA));
+@@ -1533,7 +1534,7 @@
+                                                     torch::dtype(torch::kFloat32).device(torch::kCUDA));
+             } else {
+                 EP_HOST_ASSERT(round_scale);
+-                packed_recv_x_scales = torch::empty({num_local_experts, hidden / 512, num_ranks * num_max_dispatch_tokens_per_rank},
++                packed_recv_x_scales = torch::zeros({num_local_experts, hidden / 512, num_ranks * num_max_dispatch_tokens_per_rank},
+                                                     torch::dtype(torch::kInt).device(torch::kCUDA));
+             }
+             packed_recv_x_scales = torch::transpose(packed_recv_x_scales.value(), 1, 2);

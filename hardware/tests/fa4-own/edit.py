@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIHWX4 fa4-own: apply one named edit to FlashAttention-4's 2-CTA forward PTX (README.md).
+"""ours fa4-own: apply one named edit to FlashAttention-4's 2-CTA forward PTX (README.md).
 
 usage: edit.py EDIT IN.ptx OUT.ptx [--version=X.Y] [--spin=CYCLES]
 
@@ -37,10 +37,10 @@ def moved(addr, tag):
     spin = ""
     if SPIN:
         spin = (" .reg .b64 trihwx4_t0, trihwx4_t1; .reg .pred trihwx4_p; mov.u64 trihwx4_t0, %clock64;"
-                " TRIHWX4_SPIN: mov.u64 trihwx4_t1, %clock64; sub.u64 trihwx4_t1, trihwx4_t1, trihwx4_t0;"
-                f" setp.lt.u64 trihwx4_p, trihwx4_t1, {SPIN}; @trihwx4_p bra TRIHWX4_SPIN;")
+                " ours_SPIN: mov.u64 trihwx4_t1, %clock64; sub.u64 trihwx4_t1, trihwx4_t1, trihwx4_t0;"
+                f" setp.lt.u64 trihwx4_p, trihwx4_t1, {SPIN}; @trihwx4_p bra ours_SPIN;")
     return ("\t{ .reg .b32 trihwx4_c; mov.b32 trihwx4_c, 1; "
-            f"mbarrier.arrive.shared::cluster.b64 _, [{addr}], trihwx4_c;{spin} }} // TRIHWX4 {tag} spin {SPIN}\n")
+            f"mbarrier.arrive.shared::cluster.b64 _, [{addr}], trihwx4_c;{spin} }} // ours {tag} spin {SPIN}\n")
 
 
 def prev_non_mov(lines, i):
@@ -127,7 +127,7 @@ def main():
             raise SystemExit(f"{edit}: found {len(sites)} sites, expected 2: {[s[0] + 1 for s in sites]}")
         for i, ins, addr in sorted(sites, key=lambda s: -max(s[0], s[1])):
             assert ins < i
-            lines[i] = "\t// TRIHWX4 " + edit + " moved: " + lines[i].strip() + "\n"
+            lines[i] = "\t// ours " + edit + " moved: " + lines[i].strip() + "\n"
             lines.insert(ins, moved(addr, edit))
         for i, ins, addr in sites:
             sys.stderr.write(f"{edit}: arrive on [{addr}] at PTX line {i + 1} moved above line {ins + 1}\n")

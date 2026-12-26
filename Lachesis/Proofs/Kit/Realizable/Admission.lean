@@ -4,7 +4,7 @@ import Proofs.Kit.Ordinary
 /-!
 # Facts for admitting a prefix
 
-An admitted prefix of a defined program supplies a choice for each
+An admitted prefix of a defined program supplies a step for each
 live thread. The serial construction also needs the source of each
 copy and the order of operand reads within an MMA issue.
 -/
@@ -19,14 +19,14 @@ variable {Th Cta Clu L R : Type} [DecidableEq Th] [DecidableEq Cta]
   [DecidableEq Clu] [DecidableEq L] [DecidableEq R] [Inhabited Cta] [Inhabited Clu] [Inhabited L]
   {P : Prog Th Cta Clu L R}
 
-/-- At a whole, admitted prefix, absence of undefined behavior supplies a
-choice. The returned values need not yet agree with the last writes. -/
+/-- At a whole, admitted prefix, absence of undefined behavior supplies a thread whose cluster is not cancelled a
+step. The returned values need not yet agree with the last writes. -/
 theorem enabled (hu : ¬P.Undefined) {rs : Th → List (StepOut L)} (hr : P.Runs rs)
     {E : Type} {G : Exec (ids Th Cta Clu L) E} (hx : P.Executes rs G) (ha : G.Admitted)
     {t : Th} {s : TState R} (h : Run (P.env t) (P.env t).start (rs t) s)
-    (live : ¬Exited (P.env t) s) : ∃ r s', Valid (P.env t) s r s' := by
+    (live : ¬Exited (P.env t) s) (nc : ∀ t' i, ¬P.Cancels rs t' i (P.clu (P.cta t))) : ∃ r s', Valid (P.env t) s r s' := by
   by_contra hn
-  exact hu (Prog.OrdinaryFailure.undefined ⟨rs, hr, ⟨t, s, h, live, fun r s' hv => hn ⟨r,s',hv⟩⟩, E, G, hx, ha⟩)
+  exact hu (Prog.OrdinaryFailure.undefined ⟨rs, hr, E, G, hx, ha, .inr ⟨t, s, h, ⟨live, fun r s' hv => hn ⟨r,s',hv⟩⟩, nc⟩⟩)
 
 end Step
 

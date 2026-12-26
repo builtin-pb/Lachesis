@@ -1,5 +1,5 @@
 Sun Dec  6 10:46:48 PM EST 2026
-TRIEDIT1 edited harness R13d/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=5, ptxas 13.3 sm_103a
+ours edited harness R13d/test (fence.mbarrier_init.release.cluster -> fence.acq_rel.cluster), CUDA_VISIBLE_DEVICES=5, ptxas 13.3 sm_103a
 5, 7585 MiB, 0 %, 615.71.10
 == R13d/test
 SANITY OK

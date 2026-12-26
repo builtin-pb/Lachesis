@@ -1,0 +1,8 @@
+ptxas 13.3
+T2054 the caller loads at another address behind its fence alone               threads   37888000  while the writer ran   37888000  lines old    37888000  counter short          0
+T2054 the caller loads at another address behind a relaxed poll                threads   37888000  while the writer ran   37888000  lines old           0  counter short          0
+T2054 the caller loads at another address behind an acquire poll               threads   37888000  while the writer ran   37888000  lines old           0  counter short          0
+ptxas 12.9
+T2054 the caller loads at another address behind its fence alone               threads   37888000  while the writer ran   37888000  lines old    37888000  counter short          0
+T2054 the caller loads at another address behind a relaxed poll                threads   37888000  while the writer ran   37888000  lines old           0  counter short          0
+T2054 the caller loads at another address behind an acquire poll               threads   37888000  while the writer ran   37888000  lines old           0  counter short          0

@@ -9,7 +9,7 @@
 # Other knobs: CUDA_HOME, CUDA_ARCH (sm_103a), ROWS (names), FLOODS ("0 1 2"), LAUNCHES (256), TRIALS (128).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-kernels=$(cd "$here/../../../kernels" && pwd)
+kernels=$(cd "$here/../../../kernels/in-scope" && pwd)
 # the 13 central kernels (index.json) that initialize a barrier
 central=(tma-scale fa3-dq-postprocess gluon-blocked-matmul gluon-pipelined triton-descriptor-sm100 c92-moe-grouped-gemm c77-fmha-fwd
          c70-blackwell-gemm cutlass-sm100-streamk cutlass-sm100-fp8-amax pt-tma-scatter-add-bulk-reduce fa4-1cta fa4-clc-causal)

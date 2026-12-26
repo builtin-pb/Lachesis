@@ -1,0 +1,17 @@
+name A launch stores, runs a release fence and launch_dependents; the next, started early, reads by ld.global.nc with no wait
+records PTX S:28640-28643, S:7294-7295, S:7313-7316; T2053 (hardware/index/admission-pdl.md)
+status HW0 cal. · B: never old, without the fence often
+note Outside the memory model by S:6801-6803; the start of a launch lets the load see what reached it (D-NC).
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.global.nc.u32 %r1, [x];
+reads 1 0

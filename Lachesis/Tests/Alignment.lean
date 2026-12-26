@@ -46,14 +46,9 @@ theorem after_elision : elided.Undefined := elide.certified elisionRun (by nativ
 
 #print axioms after_elision
 
-private def middle (b : Nat) : List (Pick Front.Reg) :=
-  [⟨.alu (.cvt 64 32 false) 1 [.reg 0], b⟩,
-   ⟨.alu .mov 2 [.imm (base "z")], base "z"⟩,
-   ⟨.alu (.add 64) 3 [.reg 2,.reg 1], base "z" + b⟩,
-   ⟨.alu (.setp .eq 32 false) 4 [.reg 0,.imm 0], 1-b⟩]
+private def middle (b : Nat) : List Taken := [b,base "z",base "z" + b,1-b].map fun n => (.all,.all n)
 
-private def access : Pick Front.Reg :=
-  ⟨.st (.strong .relaxed .gpu) (.sp .global) 2 (.disp 3 64 0) [.imm 1],()⟩
+private def access : Instr Front.Reg := .st (.strong .relaxed .gpu) (.sp .global) 2 (.disp 3 64 0) [.imm 1]
 
 private theorem two : ∀ t : T, t = t0 ∨ t = t1 := by native_decide
 
@@ -78,43 +73,26 @@ private theorem peer (h : Run f f.start qs z) :
 
 /-- A failing store cannot change the predicate on its successor. -/
 private theorem issue (hp : z.pc = 6) (hr : Run e (StrongWords.afterMask e 1) mid z)
-    (hz : Prog.NoStep e z) (h : Prog.Later e z qs) : ∀ r ∈ qs, r = skip ∨ r = one .exit := by
+    (hz : Prog.NoStep e z) (h : Prog.Later e z qs) : ∀ r ∈ qs, r.unit = [] ∧ ∀ a ∈ r.own.flatten, a.fp = [] := by
   rcases qs with _|⟨r,qs⟩
   · simp
   obtain ⟨out,u,hv,ht⟩ := h
-  obtain ⟨_,rfl,eq,pc,_,_,site,-,kept⟩ := hv.resolve_left (hz.2 _ _)
-  have store {a : S} {r : Rec} {b : S} (ha : a.pc = z.pc) (hv : Valid e a r b) : b = a.adv := by
-    have hc : e.code[a.pc]? = some (none,access.1) := by rw [ha,hp]; native_decide
-    unfold access at hc
-    obtain ⟨_,_,_,rfl⟩ := valid_st hc hv
-    rfl
-  have pc' : u.pc = z.adv.pc := by
-    rcases pc with pc|⟨a,r,b,ha,hb,pc⟩
-    · exact pc
-    rw [pc,store ha hb]
-    simp [TState.adv,ha]
-  have regs' : u.regs = z.regs := by
-    have hc : e.code[z.pc]? = some (none,access.1) := by rw [hp]; native_decide
-    cases hc.symm.trans site
-    exact funext kept
-  have hu : u = z.clearFault.adv := by rw [eq,pc',regs']; rfl
-  subst u
-  have hw : walk e (StrongWords.afterMask e 1) 8 = some (mid,some 6) := by native_decide
-  have hv : (Cert.runOf e (StrongWords.afterMask e 1) (middle 1)).any fun (xs,t) =>
-      decide (xs = mid ∧ walk e t.clearFault.adv 3 = some ([skip,one .exit],none)) := by native_decide
-  obtain ⟨⟨_,t⟩,ht',hk⟩ := (Option.any_eq_true _ _).mp hv
-  obtain ⟨rfl,hok⟩ := of_decide_eq_true hk
-  obtain rfl := walk_unique hw (Cert.run_of ht') hr
-  have later := walk_later hok (rs := qs) ⟨out,ht⟩
-  intro a ha
-  rcases List.mem_cons.mp ha with rfl|ha
-  · exact .inl rfl
-  simpa using later.subset ha
+  have hc : e.code[z.pc]? = some (none,access) := by rw [hp]; native_decide
+  have known := StrongWords.reached (n := 8) (pc := 6) (middle 1) (p := fun z =>
+      (access.srcs.all fun a => (z.val e a).isSome) &&
+        decide (walk e z.adv 3 = some ([skip,one .exit],none)))
+    (by native_decide) hr (by native_decide)
+  obtain ⟨set,hw⟩ := Bool.and_eq_true_iff.mp known
+  obtain ⟨rfl,eq,kept⟩ := (hv.resolve_left (hz.2 _ _)).of_set hc (List.all_eq_true.mp set)
+  have hu : u = z.adv := by rw [eq,funext kept]; rfl
+  have later := walk_later (of_decide_eq_true hw) (rs := qs) (hu ▸ ⟨out,ht⟩)
+  refine List.forall_mem_cons.mpr ⟨by simp [Ev.fp],fun a ha => ?_⟩
+  rcases (by simpa using later.subset ha) with rfl|rfl <;> simp [skip,one,Ev.fp]
 
 /-- A failing thread has no store to y. Thus the peer can only copy an initial
 zero to x, contradicting the nonzero bit in the failing load. -/
 theorem no_failure : ¬program.Undefined := by
-  refine StrongWords.no_echo (X := X) (Y := Y) two ?_ (fun _ _ h => peer h)
+  refine StrongWords.no_echo (X := X) (Y := Y) two (by native_decide) ?_ (fun _ _ h => peer h)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
   intro xs s h hz
   obtain ⟨hp,hs,v,n,rfl,load,big⟩ := (path h).2 hz

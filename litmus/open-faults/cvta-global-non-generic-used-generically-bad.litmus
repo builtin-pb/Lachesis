@@ -2,7 +2,7 @@ name Non-generic .global offset from mov.u64 used directly in generic ld.u32 wit
 records T1550 (row raw; comparator conv); hardware/index/accesses.md (T1550); PTX S:4228-4232, S:5624-5627, S:5656-5661; SURFACE.md:309-310 (D-LAY); open-fault list item 33 (origin/, notes/open-faults.md)
 status HW+ · B300 only (sm_103a): the generic ld.u32 read g's value in all 60,620,800 reads under each of ptxas 13.3, 12.9 and the driver JIT (r620.70.10), the initializer 9 in all 303,104 threads of each module's first launch, a fresh host-written value in the 199 launches after; the cvta.global.u64 form (conv) the same; SASS: mov.u64 of g and its cvta.global are one register (LDC.64 c[0x4][RZ] under both ptxas, a UMOV pair relocated at load under the JIT), read by a generic LD.E
 note PTX calls the mismatch undefined: mov gives the variable's address as an offset in .global, and a memory instruction's state space must match its address operand's, "otherwise the behavior is undefined" (S:5624-5627); PTX 3.1 code should form generic addresses with cvta.global or load the non-generic address with ld.global (S:4228-4232). A generic address maps to global memory unless it falls within the const, local or shared window (S:5656-5661). The B300 maps the global window at 0, so a .global address is its own generic address and the generic load reads the variable, as FA4's own LSE stores rely on (K:fa4-1cta:39 to :5452, a host pointer stored through st.global with no conversion).
-note Relabelled allowed from bad on T1550: a machine showed the outcome (approved, to relabelling if the B300 agrees).
+note Relabelled allowed from bad on T1550: a machine showed the outcome.
 expect allowed
 decl .global .u32 g = 9;
 thread 0 0

@@ -1,5 +1,5 @@
 #!/bin/bash
-# usage: verdicts2.sh PROGDIR OUT.tsv [TIME_S] — TRIBLIND2: the checker's full verdict on every litmus file, PAR (default
+# usage: verdicts2.sh PROGDIR OUT.tsv [TIME_S] — ours: the checker's full verdict on every litmus file, PAR (default
 # 24) at once, each under ulimit -v 64 GB and a wall-clock cap; the checker (EVTCHK) is never rebuilt for this job.
 set -u
 dir=$1; out=$2; t=${3:-120}

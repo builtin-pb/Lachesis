@@ -1,0 +1,21 @@
+name A reader loads a released flag at its other address, then acquires it at the store's, then loads the data
+records PTX S:7172-7202, S:7051-7054
+status PTX
+note The two loads are no one acquire pattern (AcqPattern): the second may be older, and then acquires nothing.
+expect unseen
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+alias y x
+decl .global .u32 d;
+launch 0
+thread 0 0
+  st.relaxed.sys.global.u32 [d], 1;
+  st.release.sys.global.u32 [x], 1;
+launch 0
+thread 1 0
+  ld.relaxed.sys.global.u32 %r0, [y];
+  ld.acquire.sys.global.u32 %r1, [x];
+  ld.relaxed.sys.global.u32 %r2, [d];
+reads 1 1 _ 0

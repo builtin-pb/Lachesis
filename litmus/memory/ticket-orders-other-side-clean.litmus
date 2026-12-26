@@ -1,0 +1,35 @@
+name A pair takes the other side's second ticket: every draw acquires and releases, the poll stays relaxed
+records S:7472-7534, S:7538-7542
+status PTX; the ring of DeepGEMM Mega MoE on eight GPUs, claim-mega8dep/kernel.ptx 3581, 3741, 3774, 3889, 3896, 4364, 6067
+note The poll is before the draw that it reads in causality if the orders are opposite, which S:7573-7574 forbids.
+expect unseen
+program clean
+grid 3
+values 7679 7680 7681 13 14 15 54 56 11 12 13
+decl .global .u32 first0 = 11;
+decl .global .u32 first1 = 7679;
+decl .global .u32 second0 = 13;
+decl .global .u32 empty = 54;
+thread 0 0
+  atom.acq_rel.gpu.global.add.u32 %r1, [first1], 1;
+  atom.acq_rel.gpu.global.add.u32 %r2, [second0], 1;
+  setp.lt.u32 %p1, %r1, 7680;
+  @%p1 bra A2;
+  WA:
+  ld.acquire.gpu.global.u32 %r3, [empty];
+  setp.ne.u32 %p2, %r3, 56;
+  @%p2 bra WA;
+  A2:
+  setp.eq.u32 %p3, %r2, 13;
+  @%p3 red.release.gpu.global.add.u32 [empty], 2;
+thread 1 0
+  atom.acq_rel.gpu.global.add.u32 %r2, [second0], 1;
+  atom.acq_rel.gpu.global.add.u32 %r1, [first0], 1;
+  setp.eq.u32 %p3, %r2, 13;
+  @%p3 red.release.gpu.global.add.u32 [empty], 2;
+thread 2 0
+  G0:
+  ld.volatile.global.u32 %r5, [first0];
+  setp.lt.u32 %p4, %r5, 12;
+  @%p4 bra G0;
+  atom.acq_rel.gpu.global.add.u32 %r1, [first1], 1;

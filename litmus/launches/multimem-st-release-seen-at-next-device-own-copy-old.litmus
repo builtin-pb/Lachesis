@@ -1,0 +1,20 @@
+name One multimem.st.release.sys, seen by an acquire at the other device's memory, fence.proxy.alias between, then old at the reader's own
+records T1852, PTX S:6848-6849, S:18868-18869; hardware/b300-2026-12-23/T1850/README.md
+status HW+ · B (13.3, 12.9)
+note 13,160 of 314,572,800 with the fence, 1,834,032 without: the store is no one event at two places.
+expect allowed
+grid 2
+decl .global .u32 f0;
+decl .global .u32 f1;
+decl .global .u32 h;
+alias h f0
+alias h f1
+launch 0
+thread 0 0
+  multimem.st.release.sys.global.u32 [h], 1;
+launch 1
+thread 1 0
+  ld.acquire.sys.global.u32 %r0, [f0];
+  fence.proxy.alias;
+  ld.relaxed.sys.global.u32 %r1, [f1];
+reads 1 1 0

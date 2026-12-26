@@ -7,11 +7,11 @@ H=$PWD
 REPO=$(cd "$H/../../.." && pwd)
 TWINS=$REPO/hardware/tests/minitwins
 SOURCE=${SOURCE:-$TWINS/py/src/triton-c01b6774-05-layer-norm.py}
-RECORDED=${RECORDED:-$REPO/kernels/d06-triton-ln-bwd-lock.ptx}
+RECORDED=${RECORDED:-$REPO/kernels/in-scope/d06-triton-ln-bwd-lock.ptx}
 CORPUS_VENV=${CORPUS_VENV:?set CORPUS_VENV to the corpus Python venv (Triton 3.8.0)}
 CONTROL_PY=${CONTROL_PY:-$CORPUS_VENV/bin/python}
 VENV39=${VENV39:-${CORPUS_VENV}.triton-3.9.0}
-PY39=${TRITON39_PY:-$VENV39/bin/python}
+PY39=${ours_PY:-$VENV39/bin/python}
 BOOTSTRAP_PY=${BOOTSTRAP_PY:-python3}
 OUT=${OUT:-$H/out}
 B=$OUT/build
@@ -37,7 +37,7 @@ control_version=$(triton_version "$CONTROL_PY") || die "cannot import Triton fro
 [ "$control_version" = 3.8.0 ] || die "control Python has Triton $control_version, expected 3.8.0"
 
 if [ ! -x "$PY39" ]; then
-  [ -n "${TRITON39_PY:-}" ] && die "TRITON39_PY is not executable: $PY39"
+  [ -n "${ours_PY:-}" ] && die "ours_PY is not executable: $PY39"
   echo "== create Triton 3.9.0 venv at $VENV39"
   "$BOOTSTRAP_PY" -m venv "$VENV39"
 fi

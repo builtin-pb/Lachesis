@@ -1,4 +1,4 @@
-// T1477 st-red (TRIHWX9), T1476's harness for st.async and red.async: rank 0's warp writes N words of rank 1's shared
+// T1477 st-red (ours), T1476's harness for st.async and red.async: rank 0's warp writes N words of rank 1's shared
 // memory with st.async (or adds 1 to each with red.async.relaxed.cluster), each completing on rank 1's full barrier
 // (mbarrier::complete_tx::bytes); rank 1 arms full for 4N bytes, waits with a .cta-scoped wait, and reads every word
 // tail first with ordinary loads (R ld) or with atom.relaxed.cta.shared::cta.add.u32 of 0 (R atom), then hands the buffer

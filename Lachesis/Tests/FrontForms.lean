@@ -10,7 +10,7 @@ and the ill-formed or unsupported neighbours it still does not read.
 * **`bra.uni`** (S:26346–26347): the same code as `bra`, guarded or not (D-UNI for a guarded one, T1286), each
   counted for its warning (`Warned.uni`); `brx.idx.uni` and `ret.uni` still refused.
 * **Debugging directives** (S:49396, S:49463–49484, S:49544, S:49559, S:49591–49592): valid module-scope
-  `.file`, DWARF sections and `.loc` (both forms) leave the code unchanged. A nested `.file` or malformed DWARF line fails.
+  `.file`, DWARF sections and `.loc` (both forms) leave the code unchanged. A nested `.file` or a section in a body fails.
 * **`sin`, `cos`** (S:13149, S:13242) and **`tanh`**'s half-precision forms (S:14423–14425): any value of the type's
   width (`AluOp.any`); `tanh.approx.f32` (S:13498) a result within PTX's 2^-11 relative error (`Instr.approx .tanh`,
   `Model/Approx.lean`; decided in `Tests/Approx.lean`).
@@ -30,7 +30,7 @@ and the ill-formed or unsupported neighbours it still does not read.
 * **Read since a check** (S:2436–2438, S:20886–20889, S:19478–19480, S:27098–27103): a floating-point literal at
   a floating-point type of another width, where the type holds its value exactly, but a `0f` one (refused: ptxas 13.3 extends its bits at `.f64`); `tcgen05.mma`'s negated
   `enable-input-d`; `cp.async`'s `ignore-src` (`ignore_src`); `isspacep.param{::entry}`; the bidirectional
-  `fence.proxy.alias`, no line; `cp.reduce.async.bulk.relaxed` at `.gpu` or `.sys`, the reduction as without it; an eviction priority on a `.global`
+  `fence.proxy.alias`, no line; `cp.reduce.async.bulk.relaxed.sys`, the reduction as without it; an eviction priority on a `.global`
   `ld` or `st`, a hint.
 * **Read since a check**: `mma.sync`'s literal sources (S:5683–5685) and sink destinations (S:7731–7733), in an
   `.f32` C a 64-bit literal only where its low 32 bits, which ptxas takes there, are its value (`0.`, not `1.5`, `-0.`
@@ -140,18 +140,11 @@ def debugged (body : String) : String :=
 #guard verdict (kern "  .loc 1 4\n  add.u32 %r1, %r1, 1;\n") == "fail"
 #guard verdict (kern "  .loc 1 4 0, function_name f\n  add.u32 %r1, %r1, 1;\n") == "fail"
 #guard verdict (kern "" ++ ".section .debug_info\n{\n.b8 1\n") == "fail"
--- a statement inside a `.section`'s braces, which hold dwarf-lines only, in a body or the module
+-- a section in a body, whatever it holds
 #guard verdict (kern "  .section .debug_info { st.global.u32 [%rd1], %r1; }\n") == "fail"
-#guard verdict (kern "" ++ ".section .debug_info\n{\n.b8 1\nret;\n}\n") == "fail"
 #guard verdict (head ++ ".file 1\n" ++ entry "") == "fail"
 #guard verdict (kern "  .file 1 \"k.cu\"\n") == "fail"
 #guard verdict (kern "  .section .debug_info { .b8 1 }\n") == "fail"
-#guard verdict (kern "" ++ ".section .debug_info { nonsense }\n") == "fail"
-#guard verdict (kern "" ++ ".section .debug_info { .b8 255, 256 }\n") == "fail"
-#guard verdict (kern "" ++ ".section .debug_info { .b8 0, }\n") == "fail"
-#guard verdict (kern "" ++ ".section .debug_info { .b8 L L: }\n") == "fail"
-#guard verdict (kern "" ++ ".section .debug_info { .b32 .b8 }\n") == "fail"
-#guard verdict (kern "" ++ ".section .debug_info { .b32 .target }\n") == "fail"
 #guard verdict (kern "" ++ ".section .target { .b8 1 }\n") == "fail"
 #guard verdict (kern "" ++ ".section .debug_info { .b32 .debug_abbrev\n.b32 .debug_loc+4 }\n") == "read"
 #guard verdict (head ++ ".file 1 \"k.cu\", 0, -1\n" ++ entry "") == "fail"
@@ -352,7 +345,7 @@ theorem paired_mask_words :
 `%cluster_nctaid`, fails here. -/
 theorem ncluster_sregs :
     let env : Env Reg Loc :=
-      { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 32, cluSize := 24,
+      { code := [], tid := 0, locate := fun _ _ _ => none, ctaSize := 32, cluSize := 24, leader := fun _ => 0, policy := cachePolicies.contains,
         bar := .bar 365, round := .cround 0, meet := .meet 365 0 }
     let vals := sregOf ⟨(8, 9, 8), (2, 3, 4)⟩ (1, 1, 1) 0 365 env
     [.nclusterid .x, .nclusterid .y, .nclusterid .z, .clusterNctarank].map vals = [4, 3, 2, 24] := by decide
@@ -446,14 +439,12 @@ theorem ignore_src :
 #guard verdict (kern "  fence.proxy.alias.release.sys;\n") == "refused"
 #guard verdict (kern "  fence.proxy.generic::fabric.alias.release.sys;\n") == "refused"
 
--- `cp.reduce.async.bulk`'s `.relaxed.sys`, the default (S:21604), and `.relaxed.gpu`, the scope of the model's updates:
--- the same code as the form without them; at `.cta` or `.cluster`, a narrower scope, refused.
-#guard kcode (kern "  cp.reduce.async.bulk.relaxed.gpu.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n") ==
-  kcode (kern "  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n")
+-- `cp.reduce.async.bulk`'s `.relaxed.sys`, the default (S:21604): the same code as the form without it; at a narrower
+-- scope, refused.
 #guard kcode (kern "  cp.reduce.async.bulk.relaxed.sys.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n") ==
   kcode (kern "  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n")
 #guard verdict (kern "  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n") == "read"
-#guard verdict (kern "  cp.reduce.async.bulk.relaxed.cta.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n") ==
+#guard verdict (kern "  cp.reduce.async.bulk.relaxed.gpu.global.shared::cta.bulk_group.add.u32 [%rd1], [tile], 16;\n") ==
   "refused"
 
 -- An eviction priority on `ld`, `ld.global.nc` and `st` (S:16961–16963), a performance hint: on `.global` the code of

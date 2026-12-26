@@ -1,5 +1,5 @@
 name Producer tail exit bad neighbour: one producer lane exits early before a full-mask warp shuffle/elect at the tail (D-EX)
-records PTX S:17324-17330, S:28691-28692; D-EX (approved: an exit releases nothing at any barrier or shuffle; cf. K:c77-bwd-sum-odo.tail-exit)
+records PTX S:17324-17330, S:28691-28692; D-EX (cf. K:c77-bwd-sum-odo.tail-exit)
 status D-EX (bad neighbour of async/producer-tail-exit-without-empty-drain-clean)
 note Kernel-edits-drop proving pair (family 1b, bad neighbour): two producer warp lanes (thread 0 0 and thread 0 1) run the producer tail, except lane 1 (%tid.x == 1) exits early before full-mask elect.sync %r5|%p5, 0xffffffff and shfl.sync. Under D-EX an exited lane never arrives at a warp collective, so producer lane 0 hangs.
 expect bad

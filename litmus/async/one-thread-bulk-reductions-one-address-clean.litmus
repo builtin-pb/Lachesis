@@ -1,0 +1,13 @@
+name One thread starts two bulk reductions into one array at one address, with nothing between them
+records PTX S:7099-7108, S:21600-21604
+status PTX
+note Element by element both are .relaxed.sys of one address: morally strong. The twin at two addresses races.
+expect allowed
+program clean
+decl .global .align 16 .u32 x[4];
+local .shared .align 16 .b8 tile[16];
+thread 0 0
+  st.shared.v4.u32 [tile], {1, 1, 1, 1};
+  fence.proxy.async.shared::cta;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [x], [tile], 16;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [x], [tile], 16;

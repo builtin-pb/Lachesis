@@ -29,7 +29,7 @@ def Name.record : Name Th L → Option (Th × Nat)
 
 namespace Prog
 
-variable {P : Prog Th Cta Clu L R} {rs : Th → List (StepOut L)} {G : Exec (ids Th Cta Clu L) E}
+variable {host : HostProgram Clu L} {P : Prog Th Cta Clu L R host} {rs : Th → List (StepOut L)} {G : Exec (ids Th Cta Clu L host) E}
   {name : E → Name Th L}
 
 /-- Two records take part in the same meeting instance. -/
@@ -39,18 +39,19 @@ def Contributes (rs : Th → List (StepOut L)) (a b : Th × Nat) : Prop :=
 
 /-- A record supplies a byte or contributes to a meeting of a distinct record.
 A unit belongs to its issuer's record. -/
-def Supplies (rs : Th → List (StepOut L)) (G : Exec (ids Th Cta Clu L) E) (name : E → Name Th L)
+def Supplies (rs : Th → List (StepOut L)) (G : Exec (ids Th Cta Clu L host) E) (name : E → Name Th L)
     (a b : Th × Nat) : Prop :=
   a ≠ b ∧ ((∃ w l r, G.rf w l r ∧ (name w).record = some a ∧ (name r).record = some b) ∨
     Contributes rs a b)
 
 /-- A retained record `b` requires `a` in the same execution. In addition to sequential
 prefixes and reads-from, keep the contributors which `Met` reads from the same meeting. -/
-def Needs (rs : Th → List (StepOut L)) (G : Exec (ids Th Cta Clu L) E) (name : E → Name Th L)
+def Needs (rs : Th → List (StepOut L)) (G : Exec (ids Th Cta Clu L host) E) (name : E → Name Th L)
     (a b : Th × Nat) : Prop :=
   a.1 = b.1 ∧ a.2 < b.2 ∨ Supplies rs G name a b
 
-private def kept (cut : Th → Nat) (n : Name Th L) := n.record.elim True (fun p => p.2 < cut p.1)
+/-- A cut that keeps `cut t` records of each thread keeps the events they hold, and every initial value. -/
+def kept (cut : Th → Nat) (n : Name Th L) := n.record.elim True (fun p => p.2 < cut p.1)
 
 private theorem own_take {cut : Th → Nat} {t : Th} {i k j} {x : Ev L} :
     ownAt (fun u => (rs u).take (cut u)) t i k j = some x ↔ i < cut t ∧ ownAt rs t i k j = some x := by
@@ -98,7 +99,7 @@ theorem scheduled_take (hs : P.Scheduled rs) (cut : Th → Nat) :
   have sub : ∀ t i c, P.Cancels (fun u => (rs u).take (cut u)) t i c → P.Cancels rs t i c := by
     rintro t i c ⟨r,j,h,hc⟩
     exact ⟨r,j,(own_take.mp h).2,hc⟩
-  refine ⟨fun t i j r h => hs.1 t i j r (own_take.mp h).2,fun _ _ _ _ => rfl,?_⟩
+  refine ⟨fun t i j r h => hs.1 t i j r (own_take.mp h).2,fun t i c h => hs.2.1 t i c (sub _ _ _ h),?_⟩
   intro t i c h
   obtain ⟨huniq,hnever⟩ := hs.2.2 t i c (sub _ _ _ h)
   exact ⟨fun u m h' => huniq u m (sub _ _ _ h'),fun u hc => by simp [hnever u hc]⟩
@@ -128,18 +129,20 @@ private theorem same_record (hn : ∀ e, P.evAt rs (name e) = some ((G.ev e).map
       simp [Event.mapE,hk,hs]
     | _ => simp [Event.mapE,hk]
 
-/-- Every closed cut of the same named execution is an admitted execution of those
-prefixes. `rs` itself need not consist of valid runs. -/
+/-- Every closed cut of the same named execution that keeps the ends of the threads its events wait for, and what let its launches start, is an admitted
+execution of those prefixes. `rs` itself need not consist of valid runs. -/
 theorem Executes.cut (hx : P.Executes rs G) (ha : G.Admitted) (hm : P.Met rs) (hs : P.Scheduled rs) :
     ∃ name : E → Name Th L, Function.Injective name ∧
       (∀ e, P.evAt rs (name e) = some ((G.ev e).mapE name)) ∧
       ∀ cut : Th → Nat, (∀ a b, Needs rs G name a b → b.2 < cut b.1 → a.2 < cut a.1) →
+        (∀ w t, kept cut (name w) → G.WaitsFor w t → G.Ended (fun e => kept cut (name e)) t) →
+        (∀ w t t', kept cut (name w) → G.IsStart w → G.thOf w = some t' → G.InFlight t t' → G.LetsGo (fun e => kept cut (name e)) t) →
         let sub := fun u => (rs u).take (cut u)
         P.Met sub ∧ P.Scheduled sub ∧
-          ∃ (F : Type) (H : Exec (ids Th Cta Clu L) F), P.Executes sub H ∧ H.Admitted := by
+          ∃ (F : Type) (H : Exec (ids Th Cta Clu L host) F), P.Executes sub H ∧ H.Admitted := by
   classical
   obtain ⟨name,inj,cov,hn,ro,layout⟩ := hx
-  refine ⟨name,inj,hn,fun cut hc => ?_⟩
+  refine ⟨name,inj,hn,fun cut hc hg hl => ?_⟩
   let D := fun x => kept cut (name x)
   let H := Cert.subOf G D
   have hres : G.RestrictsTo D H := ⟨fun x => same_record hn cut x,rfl,rfl,rfl,rfl,rfl,rfl⟩
@@ -163,7 +166,7 @@ theorem Executes.cut (hx : P.Executes rs G) (ha : G.Admitted) (hm : P.Met rs) (h
           by_cases eq : p = q
           · subst p; exact hb
           exact hc p q (.inr ⟨eq,.inl ⟨a,l,b,hf,ea,eb⟩⟩) hb
-  refine ⟨met_take hm hc,scheduled_take hs cut,_,H,?_,hclosed.admitted ha⟩
+  refine ⟨met_take hm hc,scheduled_take hs cut,_,H,?_,hclosed.admitted ha hg hl⟩
   refine ⟨fun x => name x.val, fun _ _ h => Subtype.ext (inj h),?_,?_,ro,layout⟩
   · intro n hp
     have hk := kept_of hp
@@ -241,54 +244,43 @@ private theorem loop {A : Type} [Finite A] [Nonempty A] (r : A → A → Prop)
   have hh : y ∈ before y := by rw [he]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hy⟩
   exact ⟨y,(Finset.mem_filter.mp hh).2⟩
 
-private theorem later_split {env : Env R L} {s : TState R} {xs : List (StepOut L)} (h : Later env s xs) :
-    ∃ pre u tail, Run env s pre u ∧ xs = pre ++ tail ∧ (tail = [] ∨ NoStep env u ∧ Later env u tail) := by
-  induction xs generalizing s with
-  | nil => exact ⟨[],s,[],rfl,rfl,.inl rfl⟩
-  | cons r xs ih =>
-    obtain ⟨z,v,hv,hr⟩ := h
-    rcases hv with hv | hf
-    · obtain ⟨pre,u,tail,hg,he,ha⟩ := ih (s := v) ⟨z,hr⟩
-      exact ⟨r::pre,u,tail,⟨v,hv,hg⟩,by rw [he]; rfl,ha⟩
-    · exact ⟨[],s,r::xs,rfl,rfl,.inr ⟨hf.1,z,v,.inr hf,hr⟩⟩
-
 /-- A first failed instruction whose position can reach itself in the issued records.
 The path uses record order, reads-from (units included) and contributions to meetings.
 It need not be a cycle of data or control dependencies. -/
-def FaultCycle (P : Prog Th Cta Clu L R) : Prop :=
-  ∃ issued, (∀ u, Later (P.env u) (P.env u).start (issued u)) ∧ P.Met issued ∧ P.Scheduled issued ∧
-    ∃ (E : Type) (G : Exec (ids Th Cta Clu L) E), P.Executes issued G ∧ G.Admitted ∧
+def FaultCycle (P : Prog Th Cta Clu L R host) : Prop :=
+  ∃ issued, P.Issued issued ∧
+    ∃ (E : Type) (G : Exec (ids Th Cta Clu L host) E), P.Executes issued G ∧ G.Admitted ∧
     ∃ name : E → Name Th L, Function.Injective name ∧
       (∀ e, P.evAt issued (name e) = some ((G.ev e).mapE name)) ∧
-    ∃ t pre s tail, issued t = pre ++ tail ∧ Run (P.env t) (P.env t).start pre s ∧ NoStep (P.env t) s ∧
-      Later (P.env t) s tail ∧ tail ≠ [] ∧
+    ∃ t pre s tail, issued t = pre ++ tail ∧ Run (P.env t) (P.env t).start pre s ∧ Past (P.env t) pre s tail ∧ tail ≠ [] ∧
       Relation.TransGen (Needs issued G name) (t,pre.length) (t,pre.length)
 
 theorem FaultCycle.undefined (h : P.FaultCycle) : P.Undefined := by
-  classical
-  obtain ⟨issued,hl,hm,hs,E,G,hx,ha,_,_,_,t,pre,s,tail,he,hr,hf,hy,_⟩ := h
-  choose run how using fun u => later_split (hl u)
-  let rs := Function.update run t pre
-  have eq : rs t = pre := Function.update_self _ _ _
-  refine ⟨rs,⟨t,s,eq.symm ▸ hr,hf⟩,issued,?_,hm,hs,E,G,hx,ha⟩
-  intro u
-  by_cases hu : u = t
-  · subst u
-    rw [eq]
-    exact ⟨s,tail,hr,he,.inr ⟨hf,hy⟩⟩
-  · simp only [rs,Function.update_of_ne hu]
-    exact how u
+  obtain ⟨_, hi, E, G, hx, ha, _, _, _, t, _, _, _, he, _, ⟨no, hy⟩ | ⟨r, hr, hf⟩, ne, _⟩ := h
+  · exact .of_later hi hx ha he no hy ne
+  · exact ⟨_, hi, E, G, hx, ha, hx.failed_iff.2 ⟨t, r, by simp [he, hr], StepOut.fails_iff.1 hf⟩⟩
 
-/-- Cut at any predicate on local state. A new occurrence requires a cycle through a crossing.
+/-- A thread that issues something is of a cluster that nothing cancels, in a prefix of the records either. -/
+private theorem uncancelled {issued : Th → List (StepOut L)} (hs : P.Scheduled issued) {t : Th} (ne : issued t ≠ [])
+    (sub : ∀ u, rs u <+: issued u) (u : Th) (i : Nat) : ¬P.Cancels rs u i (P.clu (P.cta t)) := by
+  rintro ⟨r,j,h,ha⟩
+  obtain ⟨tail,e⟩ := sub u
+  refine hs.live ne u i ⟨r,j,?_,ha⟩
+  simp only [ownAt,Option.bind_eq_some_iff] at h ⊢
+  obtain ⟨r',hr,h⟩ := h
+  exact ⟨r',by rw [← e,List.getElem?_append_left (List.getElem?_eq_some_iff.1 hr).1,hr],h⟩
+
+/-- Cut at any predicate on a run and its last state. A new occurrence requires a cycle through a crossing.
 If the past of one first failure excludes every crossing, it supplies an ordinary failure.
 Otherwise follow the earlier crossings backwards inside this finite set of threads. -/
-theorem occurrence_or_cycle [Finite Th] {pre issued : Th → List (StepOut L)} (stop : Th → TState R → Prop)
-    (stuck : ∃ t s, Run (P.env t) (P.env t).start (pre t) s ∧ stop t s)
+theorem occurrence_or_cycle [(ids Th Cta Clu L host).One] [Finite Th] {pre issued : Th → List (StepOut L)} (stop : Th → List (StepOut L) → TState R → Prop)
+    (new : pre ≠ issued)
     (hb : ∀ u, ∃ s tail, Run (P.env u) (P.env u).start (pre u) s ∧ issued u = pre u ++ tail ∧
-      (tail ≠ [] → stop u s))
+      (tail ≠ [] → stop u (pre u) s))
     (hm : P.Met issued) (hs : P.Scheduled issued) (hx : P.Executes issued G) (ha : G.Admitted) :
-    (∃ rs, P.Runs rs ∧ (∃ t s, Run (P.env t) (P.env t).start (rs t) s ∧ stop t s) ∧
-      ∃ (F : Type) (H : Exec (ids Th Cta Clu L) F), P.Executes rs H ∧ H.Admitted) ∨ ∃ name, Function.Injective name ∧
+    (∃ rs, P.Runs rs ∧ (∃ t s, Run (P.env t) (P.env t).start (rs t) s ∧ stop t (rs t) s ∧
+        ∀ t' i, ¬P.Cancels rs t' i (P.clu (P.cta t))) ∧
+      ∃ (F : Type) (H : Exec (ids Th Cta Clu L host) F), P.Executes rs H ∧ H.Admitted) ∨ ∃ name, Function.Injective name ∧
       (∀ e, P.evAt issued (name e) = some ((G.ev e).mapE name)) ∧
       ∃ t, (pre t).length < (issued t).length ∧
         Relation.TransGen (Needs issued G name) (t,(pre t).length) (t,(pre t).length) := by
@@ -300,27 +292,21 @@ theorem occurrence_or_cycle [Finite Th] {pre issued : Th → List (StepOut L)} (
     simp [lim,he]
   let Cross := fun u => lim u < (issued u).length
   have first (u : Th) (hu : Cross u) :
-      ∃ s tail, issued u = pre u ++ tail ∧ Run (P.env u) (P.env u).start (pre u) s ∧ stop u s ∧ tail ≠ [] := by
+      ∃ s tail, issued u = pre u ++ tail ∧ Run (P.env u) (P.env u).start (pre u) s ∧ stop u (pre u) s ∧ tail ≠ [] := by
     obtain ⟨s,tail,hr,he,hh⟩ := hb u
     have ne : tail ≠ [] := fun ht => by simp [Cross,lim,he,ht] at hu
     exact ⟨s,tail,he,hr,hh ne,ne⟩
   have nz : Nonempty (Subtype Cross) := by
-    by_contra! nn
-    have same : issued = pre := by
-      funext u
-      have hn : ¬Cross u := fun h => isEmptyElim (α := Subtype Cross) ⟨u,h⟩
-      obtain ⟨s,tail,_,he,_⟩ := hb u
-      simp [Cross,lim,he] at hn
-      simp [he,hn]
-    subst issued
-    exact ho ⟨pre,⟨fun u => ⟨_,(hb u).choose_spec.choose_spec.1⟩,hm,hs⟩,stuck,E,G,hx,ha⟩
+    obtain ⟨u,ne⟩ := Function.ne_iff.1 new
+    obtain ⟨s,tail,_,he,_⟩ := hb u
+    exact ⟨u,by simpa [Cross,lim,he,List.length_pos_iff] using ne⟩
   obtain ⟨name,inj,hn,hcut⟩ := hx.cut ha hm hs
   let path := Relation.TransGen (Needs issued G name)
   let mark := fun u => (u,lim u)
   have prior (t : Subtype Cross) : ∃ u : Subtype Cross, path (mark u.val) (mark t.val) := by
     by_contra! none
     obtain ⟨cut,sub,ht,hc⟩ := ancestors hn lim le t.val (fun u hu => none ⟨u,hu⟩)
-    obtain ⟨hm',hs',hex⟩ := hcut cut hc
+    obtain ⟨hm',hs',hex⟩ := hcut cut hc (fun w t _ h => (Exec.no_waitsFor w t h).elim) fun _ _ _ _ _ _ h => (Exec.no_flight _ _ h).elim
     have eq (u : Th) : (issued u).take (cut u) = (pre u).take (cut u) := by
       obtain ⟨s,tail,hr,he,_⟩ := hb u
       rw [he,List.take_append_of_le_length (sub u)]
@@ -330,70 +316,50 @@ theorem occurrence_or_cycle [Finite Th] {pre issued : Th → List (StepOut L)} (
       rw [eq]
       obtain ⟨s,_,hr,_⟩ := hb u
       exact hr.take _
-    · obtain ⟨s,_,_,hr,hf,_⟩ := first _ t.property
-      exact ⟨t.val,s,by rw [eq,ht]; simpa [lim] using hr,hf⟩
+    · obtain ⟨s,_,he,hr,hf,ne⟩ := first _ t.property
+      have whole : (issued t.val).take (cut t.val) = pre t.val := by rw [eq,ht]; simp [lim]
+      exact ⟨t.val,s,by rw [whole]; exact hr,by rw [whole]; exact hf,uncancelled hs (by simp [he,ne]) fun _ => List.take_prefix ..⟩
   obtain ⟨t,cycle⟩ := loop (fun x y : Subtype Cross => path (mark x.val) (mark y.val))
     (fun _ _ _ p q => p.trans q) prior
   exact ⟨name,inj,hn,t.val,t.property,cycle⟩
 
 #print axioms occurrence_or_cycle
 
-theorem Stuck.ordinary_or_cycle [Finite Th] {pre issued : Th → List (StepOut L)} (stuck : P.Stuck pre)
+theorem Stuck.ordinary_or_cycle [(ids Th Cta Clu L host).One] [Finite Th] {pre issued : Th → List (StepOut L)} (new : pre ≠ issued)
     (hb : ∀ u, ∃ s tail, Run (P.env u) (P.env u).start (pre u) s ∧ issued u = pre u ++ tail ∧
-      (tail ≠ [] → NoStep (P.env u) s))
+      (tail ≠ [] → Halt (P.env u) (pre u) s))
     (hm : P.Met issued) (hs : P.Scheduled issued) (hx : P.Executes issued G) (ha : G.Admitted) :
     P.OrdinaryFailure ∨ ∃ name, Function.Injective name ∧
       (∀ e, P.evAt issued (name e) = some ((G.ev e).mapE name)) ∧
       ∃ t, (pre t).length < (issued t).length ∧
-        Relation.TransGen (Needs issued G name) (t,(pre t).length) (t,(pre t).length) := by
-  exact occurrence_or_cycle (fun t => NoStep (P.env t)) stuck hb hm hs hx ha
+        Relation.TransGen (Needs issued G name) (t,(pre t).length) (t,(pre t).length) :=
+  (occurrence_or_cycle (fun t => Halt (P.env t)) new hb hm hs hx ha).imp_left
+    fun ⟨_,hr,⟨_,_,run,halt,nc⟩,_,_,hx,ha⟩ => halt.ordinary hr hx ha run nc
 
 #print axioms Stuck.ordinary_or_cycle
 
-/-- The finite result for empty crossings followed by later effects. -/
-theorem Undefined.ordinary_or_cycle [Finite Th] (h : P.Undefined) : P.OrdinaryFailure ∨ P.FaultCycle := by
-  obtain ⟨pre,stuck,issued,hb,hm,hs,E,G,hx,ha⟩ := h
-  have sub (u : Th) : ∃ s tail, Run (P.env u) (P.env u).start (pre u) s ∧ issued u = pre u ++ tail ∧
-      (tail ≠ [] → NoStep (P.env u) s) := by
-    obtain ⟨s,tail,hr,he,hh⟩ := hb u
-    exact ⟨s,tail,hr,he,fun ne => (hh.resolve_left ne).1⟩
-  rcases stuck.ordinary_or_cycle sub hm hs hx ha with old|⟨name,inj,hn,t,cross,cycle⟩
+/-- The finite result for what threads issue past lines that fail. -/
+theorem Undefined.ordinary_or_cycle [(ids Th Cta Clu L host).One] [Finite Th] (h : P.Undefined) : P.OrdinaryFailure ∨ P.FaultCycle := by
+  obtain old|⟨pre,issued,new,hi,hb,E,G,hx,ha⟩ := h.crossed
   · exact .inl old
-  have replay (u : Th) : Later (P.env u) (P.env u).start (issued u) := by
-    obtain ⟨s,tail,hr,he,hh⟩ := hb u
-    rw [he]
-    apply later_prepend hr
-    rcases hh with rfl | hh
-    · exact ⟨s,rfl⟩
-    · exact hh.2
+  refine (Stuck.ordinary_or_cycle new (fun u => ?_) hi.2.1 hi.2.2 hx ha).imp_right fun ⟨name,inj,hn,t,cross,cycle⟩ => ?_
+  · obtain ⟨s,tail,hr,he,hh⟩ := hb u
+    exact ⟨s,tail,hr,he,fun ne => (hh ne).halt⟩
   obtain ⟨s,tail,hr,he,hh⟩ := hb t
   have ne : tail ≠ [] := fun ht => by simp [he,ht] at cross
-  obtain ⟨hf,hy⟩ := hh.resolve_left ne
-  exact .inr ⟨issued,replay,hm,hs,E,G,hx,ha,name,inj,hn,t,pre t,s,tail,he,hr,hf,hy,ne,cycle⟩
+  exact ⟨issued,hi,E,G,hx,ha,name,inj,hn,t,pre t,s,tail,he,hr,hh ne,ne,cycle⟩
 
 /-- The additional proof obligation for any finite launch with an existing ordinary safety proof. -/
-theorem undefined_iff [Finite Th] : P.Undefined ↔ P.OrdinaryFailure ∨ P.FaultCycle :=
+theorem undefined_iff [(ids Th Cta Clu L host).One] [Finite Th] : P.Undefined ↔ P.OrdinaryFailure ∨ P.FaultCycle :=
   ⟨Undefined.ordinary_or_cycle,fun h => h.elim OrdinaryFailure.undefined FaultCycle.undefined⟩
 
 #print axioms undefined_iff
 
-theorem Supplies.nonempty {a b : Th × Nat}
-    (h : Supplies rs G name a b) (hn : ∀ e, P.evAt rs (name e) = some ((G.ev e).mapE name)) :
-    (rs a.1)[a.2]? ≠ some ⟨[],[]⟩ := by
-  intro h0
-  rcases h.2 with ⟨w,l,r,_,hw,_⟩ | ⟨_,_,_,_,_,_,_,_,_,ho,_⟩
-  · have hx := hn w
-    cases e : name w <;> rw [e] at hw hx <;> try contradiction
-    all_goals
-      obtain rfl := Option.some.inj hw
-      simp [evAt,ownAt,h0] at hx
-  · simp [ownAt,h0] at ho
-
 /-- Cut at all first failures simultaneously. Unless an ordinary failure exists, some
 record from the omitted suffix has to supply a byte or meeting to a strictly earlier prefix.
 This also applies to launches without a finiteness assumption. -/
-theorem Stuck.cut {pre : Th → List (StepOut L)} (h : P.Stuck pre)
-    (hb : ∀ t, ∃ s tail, Run (P.env t) (P.env t).start (pre t) s ∧ rs t = pre t ++ tail)
+theorem Stuck.cut [(ids Th Cta Clu L host).One] {pre : Th → List (StepOut L)} (new : pre ≠ rs)
+    (hb : ∀ t, ∃ s tail, Run (P.env t) (P.env t).start (pre t) s ∧ rs t = pre t ++ tail ∧ (tail ≠ [] → Halt (P.env t) (pre t) s))
     (hm : P.Met rs) (hs : P.Scheduled rs) (hx : P.Executes rs G) (ha : G.Admitted) :
     P.OrdinaryFailure ∨ ∃ name, Function.Injective name ∧
       (∀ e, P.evAt rs (name e) = some ((G.ev e).mapE name)) ∧
@@ -412,56 +378,17 @@ theorem Stuck.cut {pre : Th → List (StepOut L)} (h : P.Stuck pre)
     exact hcross ⟨a,b,supply,miss,hb'⟩
   have sub : (fun t => (rs t).take (stop t)) = pre := by
     funext t
-    obtain ⟨_,_,_,e⟩ := hb t
+    obtain ⟨_,_,_,e,_⟩ := hb t
     simp [e,stop]
-  have hc := cut stop closed
+  have hc := cut stop closed (fun w t _ h => (Exec.no_waitsFor w t h).elim) fun _ _ _ _ _ _ h => (Exec.no_flight _ _ h).elim
   dsimp only at hc
   rw [sub] at hc
-  exact ⟨pre,⟨fun t => ⟨_,(hb t).choose_spec.choose_spec.1⟩,hc.1,hc.2.1⟩,h,hc.2.2⟩
-
-/-- With an empty record at every first failure and no ordinary failure, some
-strictly later record has to supply a byte or meeting to a strictly earlier prefix.
-This also applies to launches without a finiteness assumption. -/
-theorem Stuck.cut_or_supply {pre : Th → List (StepOut L)} (h : P.Stuck pre)
-    (hb : ∀ t, ∃ s tail, Run (P.env t) (P.env t).start (pre t) s ∧ rs t = pre t ++ tail ∧
-      (tail = [] ∨ ∃ more, tail = ⟨[],[]⟩ :: more))
-    (hm : P.Met rs) (hs : P.Scheduled rs) (hx : P.Executes rs G) (ha : G.Admitted) :
-    P.OrdinaryFailure ∨ ∃ name, Function.Injective name ∧
-      (∀ e, P.evAt rs (name e) = some ((G.ev e).mapE name)) ∧
-      ∃ a b, Supplies rs G name a b ∧ (pre a.1).length < a.2 ∧ b.2 < (pre b.1).length := by
-  have sub (t : Th) : ∃ s tail, Run (P.env t) (P.env t).start (pre t) s ∧ rs t = pre t ++ tail := by
-    obtain ⟨s,tail,r,e,_⟩ := hb t
-    exact ⟨s,tail,r,e⟩
-  rcases h.cut sub hm hs hx ha with hf|⟨name,inj,hn,a,b,sup,le,lt⟩
-  · exact .inl hf
-  refine .inr ⟨name,inj,hn,a,b,sup,?_,lt⟩
-  refine le.lt_of_ne fun eq => ?_
-  obtain ⟨_,tail,_,e,how⟩ := hb a.1
-  have inb := Needs.in_bounds hn (.inr sup) (lt.trans_le (show (pre b.1).length ≤ (rs b.1).length by
-    obtain ⟨_,_,_,e⟩ := sub b.1
-    simp [e]))
-  rcases how with rfl|⟨more,rfl⟩
-  · simp [e,← eq] at inb
-  apply sup.nonempty hn
-  simp [e,← eq]
-
-/-- The projection for the general rule. -/
-theorem Stuck.ordinary_or_supply {pre : Th → List (StepOut L)} (h : P.Stuck pre)
-    (hb : ∀ t, ∃ s tail, Run (P.env t) (P.env t).start (pre t) s ∧ rs t = pre t ++ tail ∧
-      (tail = [] ∨ NoStep (P.env t) s ∧ Later (P.env t) s tail))
-    (hm : P.Met rs) (hs : P.Scheduled rs) (hx : P.Executes rs G) (ha : G.Admitted) :
-    P.OrdinaryFailure ∨ ∃ name, Function.Injective name ∧
-      (∀ e, P.evAt rs (name e) = some ((G.ev e).mapE name)) ∧
-      ∃ a b, Supplies rs G name a b ∧ (pre a.1).length < a.2 ∧ b.2 < (pre b.1).length := by
-  refine h.cut_or_supply (fun t => ?_) hm hs hx ha
-  obtain ⟨s,tail,r,e,how⟩ := hb t
-  refine ⟨s,tail,r,e,?_⟩
-  cases tail with
-  | nil => exact .inl rfl
-  | cons a as =>
-    obtain ⟨no,_,u,next,_⟩ := how.resolve_left (by simp)
-    obtain ⟨_,rfl,_⟩ := next.resolve_left (no.2 _ u)
-    exact .inr ⟨_,rfl⟩
+  obtain ⟨t,ne⟩ := Function.ne_iff.1 new
+  obtain ⟨s,tail,hr,e,no⟩ := hb t
+  have ht : tail ≠ [] := fun h => ne (by simp [e,h])
+  obtain ⟨_,_,hx',ha'⟩ := hc.2.2
+  exact (no ht).ordinary ⟨fun t => ⟨_,(hb t).choose_spec.choose_spec.1⟩,hc.1,hc.2.1⟩ hx' ha' hr
+    (uncancelled hs (by simp [e,ht]) fun u => ⟨_,(hb u).choose_spec.choose_spec.2.1.symm⟩)
 
 /-- To exclude a path back through one crossing, it suffices to assign nondecreasing
 ranks, strictly increasing on edges leaving the crossing. Other cycles are harmless.
@@ -490,7 +417,6 @@ theorem not_loop_iff_rank {A : Type} (needs : A → A → Prop) (p : A) :
     exact Nat.lt_irrefl _ (lt _ h)
 
 #print axioms Stuck.cut
-#print axioms Stuck.ordinary_or_supply
 #print axioms not_loop_iff_rank
 
 end Prog

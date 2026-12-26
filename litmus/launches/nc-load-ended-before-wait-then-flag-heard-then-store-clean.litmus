@@ -1,0 +1,25 @@
+name A launch loads x by ld.global.nc; one started early behind it waits, then releases a flag; a launch on another device hears it and stores x
+records PTX S:7284-7300, S:18104-18107, S:28645-28647
+status PTX: the wait returned once the load's launch had ended, before the flag and so the store
+note The wait hears the load's end and hands it on, though no launch starts after it. It separates a reading in which only a launch's start hears that end. Compare nc-load-then-flag-heard-by-launch-before-store-races, where the loading launch, not ended, releases the flag itself. On one device the hearing launch could keep the releasing one out for good.
+expect forbidden
+program clean
+grid 3
+decl .global .u32 x;
+decl .global .align 128 .u32 flag;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  ld.global.nc.u32 %r1, [x];
+launch 0 early 0
+thread 1 0
+  griddepcontrol.wait;
+  st.release.sys.global.u32 [flag], 1;
+launch 1
+thread 2 0
+  LP:
+  ld.acquire.sys.global.u32 %r9, [flag];
+  setp.eq.u32 %p2, %r9, 0;
+  @%p2 bra LP;
+  st.global.u32 [x], 1;
+reads 0 1

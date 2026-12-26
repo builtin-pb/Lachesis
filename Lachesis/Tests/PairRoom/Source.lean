@@ -1,4 +1,5 @@
 import Tests.PairRoom
+import Proofs.Kit.Launch
 
 /-!
 # The two versions of the no-rescue test
@@ -71,28 +72,28 @@ def core (test : Sample) : Prog (Fin 4) Nat Nat Loc Reg :=
 
 variable (test : Sample)
 
+/-- The code is the script's through the last wait, if there is one. -/
+theorem original_at (t : Fin 4) {i : Nat} {l : Line} (hi : i < third t + 2)
+    (h : (test.script t)[i]? = some l) :
+    (test.program.env t).code[(test.program.env t).entry + i]? = some (none,l.instr) := by
+  have check : ∀ u : Fin 4, ∀ j : Fin 9, j.val < third u + 2 → ((test.script u)[j.val]?).isSome →
+      (test.program.env u).code[(test.program.env u).entry + j.val]? =
+        ((test.script u)[j.val]?).map (fun a => (none,a.instr)) := by cases test <;> native_decide
+  have bound : third t + 2 ≤ 9 := by unfold third; split <;> decide
+  exact (check t ⟨i,hi.trans_le bound⟩ hi (by simp [h])).trans (by simp [h])
+
 theorem code_at (t : Fin 4) {i : Nat} {l : Line} (h : (test.script t)[i]? = some l) :
     (test.core.env t).code[(test.core.env t).entry + i]? = some (none, l.instr) := by
   cases test with
   | request =>
-    have hs : ∀ u, script .request u = PairRoom.script u := by native_decide
-    rw [hs] at h
-    exact PairRoom.code_at t h
+    refine original_at _ t (Nat.lt_succ_of_lt ((List.getElem?_eq_some_iff.mp h).1.trans_eq ?_)) h
+    exact (show ∀ u, (script .request u).length = third u + 1 by native_decide) t
   | barrier =>
     change (atEntry .barrier t)[((program .barrier).env t).entry + i]? = _
     unfold atEntry
     rw [List.getElem?_append_right (by simp), List.length_replicate,Nat.add_sub_cancel_left,
       List.getElem?_map,h]
     rfl
-
-theorem original_at (t : Fin 4) {i : Nat} {l : Line} (hi : i < third t + 2)
-    (h : (script .barrier t)[i]? = some l) :
-    ((program .barrier).env t).code[((program .barrier).env t).entry + i]? = some (none,l.instr) := by
-  have check : ∀ u : Fin 4, ∀ j : Fin 9, j.val < third u + 2 →
-      ((program .barrier).env u).code[((program .barrier).env u).entry + j.val]? =
-        ((script .barrier u)[j.val]?).map (fun a => (none,a.instr)) := by native_decide
-  have bound : third t + 2 ≤ 9 := by unfold third; split <;> decide
-  exact (check t ⟨i,hi.trans_le bound⟩ hi).trans (by simp [h])
 
 private theorem clusters (test : Sample) : test.input.d.clusters = K := by
   have hg : test.input.d.clusters.grid = (2, 1, 1) := by cases test <;> native_decide
@@ -104,22 +105,24 @@ theorem layout (t : Fin 4) :
     (test.core.env t).locate = test.input.V.locateIn K (t.val / 2) (t.val % 2 * 32) ∧
     (test.core.env t).meet = Loc.meet (t.val / 2) (t.val % 2) ∧
     (test.core.env t).round = Loc.cround 0 ∧
-    (test.core.env t).alloc = some (.alloc (t.val / 2)) ∧
+    (test.core.env t).alloc = some (.alloc 0 2) ∧
     (test.core.env t).pair = some (pairOf K (t.val / 2)) := by
   have hplace : ∀ t : Fin 4, test.core.cta t = t.val / 2 ∧ (test.core.env t).tid = t.val % 2 * 32 := by cases test <;> native_decide
   have hpaired : ∀ t : Fin 4, (test.core.env t).pair.isSome = true := by cases test <;> native_decide
   have hmem : test.input.d.threads[t.val]'(by rw [four]; exact t.isLt) ∈ test.input.d.threads := List.getElem_mem _
-  have hl := litmus_thread_layout (read test) hmem
+  have hl := litmus_thread_layout (read test) (by cases test <;> native_decide) hmem
   change (test.core.env t).locate = test.input.V.locateIn test.input.d.clusters (test.core.cta t) (test.core.env t).tid ∧
     (test.core.env t).meet = Loc.meet (test.core.cta t) ((test.core.env t).tid / 32) ∧
     (test.core.env t).round = Loc.cround (test.input.d.clusters.clu (test.core.cta t)) ∧
-    (test.core.env t).alloc = some (.alloc (test.core.cta t)) ∧
-    ∀ p, (test.core.env t).pair = some p → p = pairOf test.input.d.clusters (test.core.cta t) at hl
+    ∀ p, (test.core.env t).pair = some p → p = pairOf test.input.d.clusters (test.core.cta t) ∧
+      (test.core.env t).alloc = some (.alloc (evenCta test.input.d.clusters (test.core.cta t)) 2) at hl
   obtain ⟨p, hp⟩ := Option.isSome_iff_exists.mp (hpaired t)
   have hclu : K.clu (t.val / 2) = 0 := (show ∀ u : Fin 4, K.clu (u.val/2) = 0 by native_decide) t
+  have hev : evenCta K (t.val / 2) = 0 := (show ∀ u : Fin 4, evenCta K (u.val/2) = 0 by native_decide) t
   have hw : t.val % 2 * 32 / 32 = t.val % 2 := by omega
-  rw [clusters, (hplace t).1, (hplace t).2, hclu, hw, hp] at hl
-  exact ⟨hl.1, hl.2.1, hl.2.2.1, hl.2.2.2.1, hp.trans (congrArg some (hl.2.2.2.2 p rfl))⟩
+  rw [clusters, (hplace t).1, (hplace t).2, hclu, hw, hev, hp] at hl
+  obtain ⟨h1, h2, h3, h⟩ := hl
+  exact ⟨h1, h2, h3, (h p rfl).2, hp.trans (congrArg some (h p rfl).1)⟩
 
 theorem tmem_cell (t : Fin 4) {a : Nat} {l : Loc} (h : (test.core.env t).locate (.sp .tmem) 1 a = some l) :
     ∃ x y, l = .cell (t.val / 2) x y := by
@@ -132,8 +135,9 @@ theorem tmem_cell (t : Fin 4) {a : Nat} {l : Loc} (h : (test.core.env t).locate 
 /-- Each thread leads its warp's collective calls (one lane per warp). -/
 theorem leads_all : ∀ t : Fin 4, (test.core.env t).leads = true := by cases test <;> native_decide
 
-/-- A thread's rank in its CTA pair is its CTA's. -/
-theorem rank_all : ∀ t : Fin 4, (test.core.env t).rank (test.core.env t).window = some (t.val / 2) := by cases test <;> native_decide
+/-- A thread's side of the pair is its CTA. -/
+theorem side_all : ∀ t : Fin 4, (test.core.env t).rank (test.core.env t).window = some (t.val / 2) ∧
+    (test.core.env t).side = t.val / 2 := by cases test <;> native_decide
 
 end Sample
 

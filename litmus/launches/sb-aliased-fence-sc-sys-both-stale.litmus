@@ -1,0 +1,25 @@
+name Store buffering, each load at the store's other address, a fence.sc.sys between
+records PTX S:7049-7061, S:7353-7354, S:7412-7414
+status PTX
+note T1740 does not test fence.sc at two addresses. Two addresses are two proxies for causality, as D-VA is of moral strength alone; no record tests it.
+expect unseen
+program clean
+grid 2
+decl .global .u32 a;
+decl .global .u32 b;
+decl .global .u32 a2;
+decl .global .u32 b2;
+alias a2 a
+alias b2 b
+launch 0
+thread 0 0
+  st.relaxed.sys.global.u32 [a], 1;
+  fence.sc.sys;
+  ld.relaxed.sys.global.u32 %r0, [b2];
+launch 1
+thread 1 0
+  st.relaxed.sys.global.u32 [b], 1;
+  fence.sc.sys;
+  ld.relaxed.sys.global.u32 %r0, [a2];
+reads 0 0
+reads 1 0

@@ -38,10 +38,11 @@ structure TmapDecl where
 last line of each kind winning; the architecture (`arch`; a second `arch` line is refused); the variables in order, each
 flagged `true` if a `local` line declares it and `false` if a `decl` line does; the entry directives and tensor maps,
 each in file order; the `local` registers; the threads, each its CTA and thread index (`thread CTA TID`) with its body;
-and the `launch` and `alias` lines. A launch, numbered in file order, has its device, its prerequisites
-(`Front.Launched`), and the place of its first thread; a file of one launch has none. An alias is a `.global` variable's
-name, and the one whose bytes it names at another address. The outcome a test asks about and its expectations belong to
-the checker (`Runner.testOf`). -/
+and the `launch` and `alias` lines. A launch, numbered in file order, has its device, its prerequisites, those
+that may be in flight when it starts (`Front.Launched`), and the place of its first thread; a file of one launch has none. An
+alias is a `.global` variable's name, and the one whose bytes it names at another address; named by several `alias`
+lines, it is a multimem address, of one memory for each (S:6848–6849). The outcome a test asks about
+and its expectations belong to the checker (`Runner.testOf`). -/
 structure LitmusFile where
   grid : Nat × Nat × Nat
   block : Nat
@@ -52,7 +53,7 @@ structure LitmusFile where
   tmaps : List TmapDecl
   regs : List Decl
   threads : List ((Nat × Nat) × List BItem)
-  launches : List (Nat × List Nat × Nat)
+  launches : List (Nat × List Nat × List Nat × Nat)
   aliases : List (String × String)
 
 /-! ## The decoded program -/
@@ -161,7 +162,7 @@ def readHeader (src : String) : Except String LitmusFile := do
   let mut decls : Array (Bool × Decl) := #[]   -- `decl` (`false`) and `local` (`true`) variables, in order
   let mut regs : Array Decl := #[]
   let mut tmaps : Array TmapDecl := #[]
-  let mut launches : Array (Nat × List Nat × Nat) := #[]
+  let mut launches : Array (Nat × List Nat × List Nat × Nat) := #[]
   let mut aliases : Array (String × String) := #[]
   -- the current thread, its indented lines read as a body
   let close : Nat × Nat × Array String → Except String ((Nat × Nat) × List BItem) := fun (c, t, ls) => do
@@ -196,15 +197,21 @@ def readHeader (src : String) : Except String LitmusFile := do
       arch := some a
     | ["alias", y, x] => aliases := aliases.push (y, x)
     | "launch" :: dev :: opts =>
-      if opts.getLast? == some "early" then
-        throw s!"not covered: `{line}`, a launch that may start before its prerequisites complete (HostProgram)"
-      let ps ← match opts with
-        | [] => pure []
-        | "after" :: ks => ks.mapM natOf
-        | _ => throw s!"bad line `{line}`: launch DEVICE [after LAUNCH…]"
+      let (after, early) := opts.span (· != "early")
+      let ks : String → List String → Except String (List Nat) := fun
+        | _, [] => pure []
+        | kw, k :: ks => if k == kw && !ks.isEmpty then ks.mapM natOf else
+          throw s!"bad line `{line}`: launch DEVICE [after LAUNCH…] [early LAUNCH…]"
+      let (ps, fs) := (← ks "after" after, ← ks "early" early)
       if launches.isEmpty && !threads.isEmpty then throw "a thread before the first launch line"
-      if ps.any (launches.size ≤ ·) then throw s!"`{line}` names a launch not before it"
-      launches := launches.push (← natOf dev, ps, threads.size)
+      if (ps ++ fs).any (launches.size ≤ ·) then throw s!"`{line}` names a launch not before it"
+      let flight := fun (p : Nat) => (launches[p]?).elim [] (·.2.2.1)
+      if let some q := (ps.flatMap flight).find? (!ps.contains ·) <|> (fs.flatMap flight).find? (!fs.contains ·) then
+        throw s!"not covered: `{line}`, a launch after one that launch {q} may be in flight for, not after {q} alike (HostProgram)"
+      let dev ← natOf dev
+      if fs.any (fun p => (launches[p]?).map (·.1) != some dev) then
+        throw s!"not covered: `{line}`, a launch started early after one on another device (D-FAIR)"
+      launches := launches.push (dev, ps, fs, threads.size)
     | ["thread", c, t] => cur := some (← natOf c, ← natOf t, #[])
     | "decl" :: _ | "local" :: _ =>
       let (d, r) ← Decl.of true (← toks rest)
@@ -281,13 +288,12 @@ def litmusRegDecls : List Decl :=
   [("%r", .b 32, 32), ("%rd", .b 64, 32), ("%p", .pred, 16), ("%f", .f Float.f32 1, 16)].map fun (x, ty, n) =>
     { space := "reg", ty, items := (List.range n).map fun j => { name := s!"{x}{j}", ranged := true } }
 
-/-- A litmus file decoded: its program with its variables, the file as read, the numbers its program names, 0 first and each once (the checker's values, `Runner.searchOf`), and
-what it read with a warning (`Warned`). -/
+/-- A litmus file decoded: its program with its variables, the file as read, and what it read with a
+warning (`Warned`). -/
 structure LitmusRead where
   d : Decoded
   V : Vars
   L : LitmusFile
-  lits : List Nat
   warned : Warned
 
 /-- A litmus text decoded. The runner's kernel is one block, inside the module's. The kernel's block holds the `local`
@@ -299,7 +305,8 @@ program stands for a module whose address size is 64: a litmus file has no modul
 check (S:48416–48426) does not apply, and the front end's generic windows are 64-bit (`cvta`, `sharedGeneric`). Likewise
 it stands for a target `checkTarget` accepts, above sm_75 (`arch a` is the target `sm_a`, `readHeader`). Its `arch` line
 names the device, which fixes only an MMA's arithmetic (`Env.arch`, D15). Its grid's `%gridid` is 0, one launch's
-(`KLaunch.gridid`). Where `launch` lines give several launches (`HostProgram`), the file's one grid numbers the CTAs of
+(`KLaunch.gridid`); each warp's leader is its lowest lane, and the cache policies are
+`cachePolicies` (the checker tries the others, `Runner.searchOf`). Where `launch` lines give several launches (`HostProgram`), the file's one grid numbers the CTAs of
 all of them, each cluster in one launch; `%ctaid` and the like are read in that grid. -/
 def readLitmus (text : String) : Except String LitmusRead := do
   let L ← readHeader text
@@ -333,11 +340,11 @@ def readLitmus (text : String) : Except String LitmusRead := do
   let E : Names := { name := fun _ => none, sreg, dependent := !L.launches.isEmpty || !L.aliases.isEmpty }
   let modFrame := mods.flatMap (varFrame V)
   let kernel := locals.flatMap (varFrame V) ++ top
-  let step := fun (acc : List Body × List Nat × Nat × Nat × Frame) (b : List BItem) => do
-    let (bs, ls, k, nb, f) := acc
-    let (b, ls', k, nb, f) ← readBody E V [f, modFrame] k b nb
-    pure (bs ++ [b], ls ++ ls', k, nb, f)
-  let ((bs, lits, _), st) ← ((bodies.foldlM step ([], [], n, 1, kernel) : DM _)).run initial
+  let step := fun (acc : List Body × Nat × Nat × Frame) (b : List BItem) => do
+    let (bs, k, nb, f) := acc
+    let (b, k, nb, f) ← readBody E V [f, modFrame] k b nb
+    pure (bs ++ [b], k, nb, f)
+  let ((bs, _), st) ← ((bodies.foldlM step ([], n, 1, kernel) : DM _)).run initial
   let (code, starts) ← codeOf bs
   let ctas := (places.map (·.1)).eraseDups
   let maps ← L.tmaps.mapM fun d => tmapOf V d
@@ -347,33 +354,43 @@ def readLitmus (text : String) : Except String LitmusRead := do
     if let .mmaSync m k a b acc sat .. := i then
       if (Numerics.Key.sync a b acc m k sat arch).check.toOption.isNone then
         throw s!"refused: mma.sync path unmeasured on arch {arch} (D15; S:34102-34310)"
-  -- the launches: each thread's, each cluster's, and a start after its prerequisites' ends (`startAfter`)
-  let own := (List.range places.length).map fun i => (L.launches.filter (·.2.2 ≤ i)).length - 1
+  -- the launches: each thread's, each cluster's, and a start where it has prerequisites (`startAfter`)
+  let own := (List.range places.length).map fun i => (L.launches.filter (·.2.2.2 ≤ i)).length - 1
   if (List.range L.launches.length).any (!own.contains ·) then throw "a launch with no thread"
   let launchOf := ((places.zip own).map fun ((c, _), k) => (K.clu c, k)).eraseDups
   if (launchOf.map (·.1)).eraseDups.length != launchOf.length then throw "a cluster in two launches"
   let global := fun (x : String) => (V.vars.find? (·.name == x)).bind fun v => if v.space == .global then some v else none
   for (y, x) in L.aliases do
     match global y, global x with
-    | some v, some w => if v.size != w.size || (L.aliases.map (·.1)).contains x || v.init != [] then
-        throw s!"bad line `alias {y} {x}`: two .global variables of one size, the first uninitialized and named once"
+    | some v, some w => if v.size != w.size || (L.aliases.map (·.1)).contains x || v.init != [] || L.aliases.count (y, x) != 1 then
+        throw s!"bad line `alias {y} {x}`: two .global variables of one size, the first uninitialized, the line given once"
     | _, _ => throw s!"bad line `alias {y} {x}`: no such .global variables"
   let host : Option (HostProgram Nat Loc) := if L.launches.isEmpty && L.aliases.isEmpty then none else some
     { launch := fun c => (launchOf.lookup c).getD 0, device := fun k => (L.launches[k]?).elim 0 (·.1),
-      prereqs := fun k => (L.launches[k]?).elim [] (·.2.1),
+      prereqs := fun k => (L.launches[k]?).elim [] (·.2.1), inFlight := fun k => (L.launches[k]?).elim [] (·.2.2.1),
       mapped := if L.aliases.isEmpty then none else some fun
-        | .byte y none b => match L.aliases.findIdx? (·.1 == y) with
-          | some i => (.byte ((L.aliases[i]?).elim y (·.2)) none b, i + 1)
-          | none => (.byte y none b, 0)
+        | .heap i b => match L.aliases[i]? with
+          | some (y, x) => (.byte x none b, L.aliases.findIdx (·.1 == y) + 1)
+          | none => (.heap i b, 0)
         | l => (l, 0) }
-  let held := own.map fun k => (L.launches[k]?).any fun (_, ps, _) => !ps.isEmpty
+  -- an aliasing variable's byte, one for each of its `alias` lines, by the line's number: an ordinary access names it
+  -- where there is one, and only a `multimem` one where there are several (S:6848–6852)
+  let lines : Loc → List Loc := fun
+    | .byte y none b => (L.aliases.zipIdx.filter (·.1.1 == y)).map (.heap ·.2 b)
+    | _ => []
+  let held := own.map fun k => (L.launches[k]?).any fun (_, ps, fs, _) => !(ps ++ fs).isEmpty
   let threads := ((places.zip starts).zip held).map fun (((cta, tid), e), held) =>
     let here := places.filter (·.1 == cta)
     let warps := (here.map (·.2 / 32)).eraseDups.length
     let cluSize := (places.filter fun th => K.clu th.1 == K.clu cta).length
     let wgLanes := ((here.filter (·.2 / wgThreads == tid / wgThreads)).map fun th => 2 ^ (th.2 % wgThreads)).sum
-    let env := threadEnv K (L.block, 1, 1) 0 cta tid code e (used.map (·.2)) (V.locateIn K cta tid)
+    let env := threadEnv K (L.block, 1, 1) 0 cta tid code e (used.map (·.2)) (fun w al n =>
+        (V.locateIn K cta tid w al n).bind fun l => match lines l with | [] => some l | [l] => some l | _ => none)
       arch maps mapOfBits paired warps cluSize wgLanes
+      (fun _ => 0) cachePolicies.contains
+    let env := { env with multi := (List.range L.aliases.length).map fun j al n => do
+      let ls := lines (← V.locateIn K cta tid (.sp .global) al n)
+      if 1 < ls.length then ls[j]? else none }
     { cta, env := if held then startAfter env else env : Thr }
   let bytes := V.vars.flatMap fun v => match v.space with
     | .shared => ctas.flatMap fun k => (List.range v.size).map fun b => (Loc.byte v.name (some (k, none)) b, none)
@@ -382,7 +399,6 @@ def readLitmus (text : String) : Except String LitmusRead := do
       match (L.tmaps.zip maps).find? (·.1.var == v.name) with
       | some (_, _, m) => if b < 128 then some (bits (mapBits m) (8 * b) 8) else some (v.initByte b)
       | none => some (v.initByte b))
-  pure ⟨{ threads, bytes, clusters := K, host }, V, L,
-    (0 :: lits).eraseDups, st.warned⟩
+  pure ⟨{ threads, bytes, clusters := K, host }, V, L, st.warned⟩
 
 end Lachesis.Front

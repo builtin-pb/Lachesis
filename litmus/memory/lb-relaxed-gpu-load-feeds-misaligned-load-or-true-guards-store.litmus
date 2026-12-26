@@ -2,7 +2,7 @@ name A failed load feeds an or that every number makes true before a store
 records none. PTX S:5611-5614, S:7506-7533. D-UB. No hardware run.
 status PTX
 note T0 loads x, then the word at s + x, misaligned if x is 1. %p2 is an or with a true predicate, so it is true whatever number the load leaves in %r4, and T0 never stores. T1 copies y to x. ptxas 12.9 and 13.3 (sm_100a) delete the store.
-note Past the failed load %r4 holds some number (Prog.Past, D-UB), as the line's operands all do. A model that lets it hold none fails at the comparison and at the or, leaves the guard open, and finds the store and the failure it supplies.
+note Past the failed load %r4 holds some number (Fails, D-UB), as the line's operands all do. A model that lets it hold none fails at the comparison and at the or, leaves the guard open, and finds the store and the failure it supplies.
 expect unseen
 program clean
 grid 2

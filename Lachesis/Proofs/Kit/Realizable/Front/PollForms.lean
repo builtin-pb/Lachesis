@@ -145,7 +145,9 @@ theorem cvtaInto_raw {toS : Bool} {win : Option (Src Reg × Src Reg × Src Reg �
     rcases List.mem_append.mp hi with hi | hi
     · exact hw i hi
     · simp only [List.mem_cons,List.not_mem_nil,or_false] at hi
-      rcases hi with rfl | rfl | rfl | rfl <;> trivial
+      rcases hi with rfl | rfl | rfl | rfl
+      iterate 3 trivial
+      split <;> trivial
 
 /-- A form converting an address (`cvtaInto`) emits only `Raw` instructions if it does for each conversion's lines. -/
 theorem cvtaInto_bind {toS : Bool} {win : Option (Src Reg × Src Reg × Src Reg × List (Instr Reg))} {a : Src Reg}
@@ -187,6 +189,41 @@ theorem mbMem_bind {xs : List (String × Win)} {g : Win} {k : Win × List (Instr
   obtain ⟨⟨w,ls,a⟩,hm,ho⟩ := gets_bind ho
   exact h w ls a (mbMem_raw hm) o ho
 
+/-- The lines of `min` and `max` (`pickOf`), and so of a `tcgen05.ld.red`'s reduction (`tcRed`), are `.alu`s. -/
+theorem pickOf_raw {hi nan ftz abs f k d xs} {ls : List (Instr Reg)} (h : Gets (pickOf hi nan ftz abs f k d xs) ls) :
+    ∀ i ∈ ls, Raw i := by
+  unfold pickOf at h
+  dsimp only at h
+  split at h
+  · obtain rfl := gets_pure h
+    simp [Raw]
+  · obtain ⟨_, _, h⟩ := gets_bind h
+    obtain rfl := gets_pure h
+    intro i hi
+    rcases List.mem_append.mp hi with hi | hi
+    · obtain ⟨_, _, rfl⟩ := List.mem_map.mp hi; trivial
+    · rw [List.mem_singleton.mp hi]; trivial
+
+theorem pickOf_bind {hi nan ftz abs f k d xs} {g : List (Instr Reg) → Form}
+    (h : ∀ ls, (∀ i ∈ ls, Raw i) → Emits (g ls)) : Emits (pickOf hi nan ftz abs f k d xs >>= g) := by
+  intro o ho
+  obtain ⟨ls, hl, ho⟩ := gets_bind ho
+  exact h ls (pickOf_raw hl) o ho
+
+theorem tcRed_bind {ds : List Reg} {g : List (Instr Reg) → Form}
+    (h : ∀ ls, (∀ i ∈ ls, Raw i) → Emits (g ls)) : Emits (tcRed ds >>= g) := by
+  intro o ho
+  obtain ⟨ls, hl, ho⟩ := gets_bind ho
+  unfold tcRed at hl
+  iterate 5 obtain ⟨_, _, hl⟩ := gets_bind hl
+  exact h ls (pickOf_raw hl) o ho
+
+theorem nil_bind {g : List (Instr Reg) → Form} (h : Emits (g [])) : Emits (pure [] >>= g) := by
+  intro o ho
+  obtain ⟨_, hl, ho⟩ := gets_bind ho
+  obtain rfl := gets_pure hl
+  exact h o ho
+
 scoped macro "checkForms" : tactic => `(tactic|
   repeat' first
   | with_reducible apply guarded
@@ -195,6 +232,9 @@ scoped macro "checkForms" : tactic => `(tactic|
   | with_reducible apply spaceWindow_bind <;> intros
   | with_reducible apply windowOf_bind <;> intros
   | with_reducible apply mbMem_bind; intros
+  | with_reducible apply pickOf_bind; intros
+  | with_reducible apply tcRed_bind; intros
+  | with_reducible apply nil_bind
   | with_reducible apply cvtaInto_bind; simp_all; intros
   | with_reducible apply returns; simp only [Output]; assumption
   | with_reducible apply returns_lines; assumption

@@ -61,7 +61,7 @@ theorem waits (a b) (hw : G.Enables a b) : rk a < rk b := by
 
 theorem obs {a b : E} (ho : G.Obs a b) : rk a < rk b := by
   rcases ho with ho | ⟨ho, -⟩ <;>
-    refine trans_rank ?_ ho <;> exact fun a b e => h.dep a b (.inr e.1)
+    refine trans_rank ?_ ho <;> exact fun a b e => h.dep a b (.inr e.1.1)
 
 theorem sync {x y : E} (hs : G.Sync x y) : rk x < rk y := by
   obtain ⟨hsc | ⟨w, r, ⟨-, hrel⟩, ho, ⟨-, -, hacq⟩⟩, -⟩ := hs
@@ -91,13 +91,14 @@ theorem carries {x u v : E} (hc : G.Carries x u v) : rk u < rk v := by
       omega
   · exact h.pipe _ _ hp
   · exact h.unit _ _ hi
-  · exact (no_grid _ _ hg).elim
+  · exact (no_start _ _ hg).elim
 
 theorem aloneBefore {x s : E} (hc : G.AloneBefore x s) : rk x < rk s := by
-  rcases hc with hr | ⟨-, c, hcs, w, ⟨⟨l, hf⟩, -⟩, t, r, k, k', a, b, hx, hw, hk⟩ | ⟨-, hp⟩
+  rcases hc with hr | ⟨-, c, hcs, w, ⟨⟨⟨l, hf⟩, -⟩, -⟩, t, r, k, k', a, b, hx, hw, hk⟩ | ⟨-, hp⟩ | hg
   · exact h.rep _ _ hr
   · exact ((h.po _ _ ⟨t, r, r, k, k', a, b, hx, hw, .inr ⟨rfl, hk⟩⟩).trans (h.rf _ _ _ hf)).trans (h.po _ _ hcs)
   · exact h.po _ _ hp
+  · exact (no_grid _ _ hg).elim
 
 /-- `BaseCause` goes up, strictly between distinct events. -/
 theorem reach {x y : E} (hr : G.BaseCause x y) : x = y ∨ rk x < rk y := by
@@ -114,9 +115,10 @@ theorem ppBase {x y : E} (hp : G.ProxyPreserved x y) : rk x < rk y :=
   (h.reach hp.reach).resolve_left hp.1
 
 theorem cause {x y : E} (hc : G.Cause x y) : rk x < rk y := by
-  rcases hc with hp | ⟨z, ho, hp⟩ | ⟨-, -, i, hi, hr⟩
+  rcases hc with hp | ⟨z, ho, hp⟩ | hv | ⟨-, -, i, hi, hr⟩
   · exact h.ppBase hp
   · exact (h.obs ho).trans (h.ppBase hp)
+  · exact (not_visible _ _ hv).elim
   · rcases h.reach hr with rfl | h1
     · exact h.unit _ _ hi
     · exact h1.trans (h.unit _ _ hi)
@@ -145,7 +147,7 @@ theorem admitted : G.Admitted := by
   refine ⟨⟨h.rf_wf, h.rf_total, h.rf_unique, h.rv_wf, fun a b hab => ?_, fun a ha => ?_, fun a b c hab hbc hac => ?_,
     fun a b ha hb hov hne => ?_, fun a b hi hb hov hne => ?_, fun a b hab => ?_,
     fun a b ha hb _ hne => ?_⟩, fun x hcyc => ?_, h.waitsSatisfied, gridsEnded_one,
-    fun a b _ _ hcom hc => lt_asymm (h.com hcom) (h.cause hc), fun x hcyc => ?_,
+    fun a b hcom hc => lt_asymm (h.com hcom) (h.cause hc), fun x hcyc => ?_,
     fun w l r hrf hwr => ?_, fun S _ x hcyc => ?_⟩
   · obtain ⟨ha, hb, hov, -⟩ := (h.co _ _).1 hab; exact ⟨ha, hb, hov⟩
   · exact lt_irrefl _ ((h.co _ _).1 ha).2.2.2

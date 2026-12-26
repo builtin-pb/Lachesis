@@ -1,0 +1,15 @@
+name An earlier graph node reads a later node’s store
+records PTX S:7295-7300, S:7571-7574
+status PTX
+note Causality also constrains a read before a write. The reader precedes the writer.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  ld.global.u32 %r0, [x];
+launch 0 after 0
+thread 1 0
+  st.global.u32 [x], 1;
+reads 0 1

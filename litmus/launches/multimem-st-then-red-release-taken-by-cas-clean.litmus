@@ -1,0 +1,30 @@
+name A multimem.st, a multimem.red.release.sys flag that another device takes by an acquiring cas at its own address, then fence.proxy.alias and its own copy: never old
+records T1857, PTX S:7353-7354; hardware/b300-2026-12-23/T1850/README.md
+status HW0 cal. · B (13.3, 12.9)
+note The record has no fence.proxy.alias, and each device also adds to the flag itself.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+decl .global .u32 f0;
+decl .global .u32 f1;
+decl .global .u32 h;
+alias h f0
+alias h f1
+launch 0
+thread 0 0
+  multimem.st.relaxed.sys.global.u32 [g], 1;
+  multimem.red.release.sys.global.add.u32 [h], 1;
+launch 1
+thread 1 0
+  LP:
+  atom.acquire.sys.global.cas.b32 %r0, [f1], 1, 0;
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra LP;
+  fence.proxy.alias;
+  ld.global.u32 %r1, [x1];
+reads 1 1 0

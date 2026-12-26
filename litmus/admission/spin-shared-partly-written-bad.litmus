@@ -1,8 +1,8 @@
 name Poll a shared word whose low half was written and whose high half is leftover
 records PTX S:6873-6876, D-LO (Lachesis/SURFACE.md)
-note PTX gives the unwritten high half an unknown constant, so a nonzero high half can keep the loop spinning. D-LO faults the read of those bytes.
+note PTX gives the unwritten high half an unknown constant, so a nonzero high half keeps the loop spinning.
 expect unseen
-program bad
+program bad [hang]
 block 1
 local .shared .align 4 .u32 x;
 thread 0 0

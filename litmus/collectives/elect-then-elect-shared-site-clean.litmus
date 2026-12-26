@@ -1,7 +1,7 @@
 name Control for elect-then-shfl-vs-elect-two-sites-bad: lanes 0 and 1 meet at both shared elect.sync sites and the elected leader stores 1
 records T885 T886; hardware/index/collectives.md:8; PTX S:28672-28692
 status PTX (S:28680-28692: elect.sync elects one leader of membermask, the same leader every time, and waits for all threads in membermask to execute elect)
-note Control for collectives/elect-then-shfl-vs-elect-two-sites-bad.litmus: both lanes share one body (JOIN) and reach both full-mask elect.sync instructions at the same sites. The second elect.sync keeps the first's leader (TState.elected, S:28688-28689), and only the elected leader (%p2) stores 1 to out, so every run completes cleanly without racing.
+note Control for collectives/elect-then-shfl-vs-elect-two-sites-bad.litmus: both lanes share one body (JOIN) and reach both full-mask elect.sync instructions at the same sites. The second elect.sync keeps the first's leader (Env.leader, S:28688-28689), and only the elected leader (%p2) stores 1 to out, so every run completes cleanly without racing.
 expect allowed
 program clean
 block 2

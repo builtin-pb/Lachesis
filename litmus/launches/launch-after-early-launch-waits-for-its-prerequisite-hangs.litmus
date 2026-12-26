@@ -1,0 +1,26 @@
+name A launch on another device after an early launch: the early launch's prerequisite polls the flag it sets
+records PTX S:7284-7292
+status PTX
+note All that precedes the early launch in its stream precedes the third too: with the second alone named, the front end does not cover the host.
+expect bad [hang]
+grid 3
+decl .global .u32 g;
+decl .global .u32 f;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  ld.acquire.sys.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra DONE;
+  LP:
+  ld.acquire.sys.global.u32 %r1, [f];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 bra LP;
+  DONE:
+  ret;
+launch 0 early 0
+thread 1 0
+  st.release.sys.global.u32 [g], 1;
+launch 1 after 0 1
+thread 2 0
+  st.release.sys.global.u32 [f], 1;

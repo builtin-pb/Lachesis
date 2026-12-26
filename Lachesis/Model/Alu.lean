@@ -75,9 +75,21 @@ def CvtSrc.ex (ftz : Bool) : CvtSrc → Nat → Float.Ex
     | some t => .num (decide (t.sig < 0)) t.sig.natAbs 1 (t.exp - t.frac)
     | none => .nan false
 
+/-- `cvt` of a floating-point element to an integer of `w` bits, signed when `sg` (S:19972–20042): `x`, of format `f` and
+flushed under `.ftz` (`cvtFtz`), rounded to an integer in mode `m` (`Float.Mode.rint`), then clamped to the type's range,
+as `.sat` is there by default (S:20041–20042). A NaN is 0 where `f` is not `.f64` and `w` not 64, and otherwise
+`1 << (w - 1)`: `MININT` signed, `(MAXINT >> 1) + 1` unsigned (S:19996–20002). -/
+def fltInt (w : Nat) (sg : Bool) (f : Float.Fmt) (m : Float.Mode) (ftz : Bool) (x : Nat) : Int :=
+  let lo : Int := if sg then -2 ^ (w - 1) else 0
+  let hi : Int := lo + 2 ^ w - 1
+  match f.ex (cvtFtz ftz f) x with
+  | .nan _ => if f ≠ Float.f64 ∧ w ≠ 64 then 0 else if sg then lo else 2 ^ (w - 1)
+  | .inf neg => if neg then lo else hi
+  | .num neg n d q => max lo (min hi ((if neg then -1 else 1) * m.rint neg n d q))
+
 /-- A register computation: the integer, bit and predicate instructions (S:9337–10836, S:15540–15885,
-S:16134–16775), `mov` (S:16997–17166), `prmt` (S:17407–17440), integer `cvt`, and the floating-point instructions
-whose result PTX gives exactly or by rounding (`flt`, `fcvt`, `ue8m0`, `fsetp`; `Model/Float.lean`). Approximate
+S:16134–16775), `mov` (S:16997–17166), `prmt` (S:17407–17440), `cvt`, and the floating-point instructions
+whose result PTX gives exactly or by rounding (`flt`, `fcvt`, `fint`, `ue8m0`, `fsetp`; `Model/Float.lean`). Approximate
 floating-point instructions are `Instr.approx` or `any`. A source is cut to the instruction type's `w` bits and
 read as that type, signed when `sg` (S:8661–8667). The result is the type's bits, except for `bfind`, `popc` and `clz`,
 whose result is a `.u32` count. `.pred` is the 1-bit type: `and`, `or`, `xor` and `not` list it among their types
@@ -102,6 +114,9 @@ inductive AluOp
   /-- `cvt` between integer types: the source's `sw` bits, sign-extended when `sg`, cut to `dw` bits (S:8661–8667,
   S:19615–19700). -/
   | cvt (dw sw : Nat) (sg : Bool)
+  /-- `cvt` from floating point to an integer type (`fltInt`), extended to a register of `dw` bits, at least `w`, by its
+  sign when signed and by zeros otherwise (S:20134–20137). -/
+  | fint (dw w : Nat) (sg : Bool) (f : Float.Fmt) (m : Float.Mode) (ftz : Bool)
   /-- `not`: `d = ~a` (S:16282–16321). -/
   | not (w : Nat)
   /-- `neg`: `d = -a` (S:10002–10064). -/
@@ -191,10 +206,9 @@ inductive AluOp
   /-- A computation of `n` sources whose value the model leaves open: any `w`-bit value (`AluOp.unspec`).
 
   Departure from PTX (both): D-FL. Stricter (more outcomes): where the model does not compute the value PTX
-  gives, the result is any of a set that holds it, and the machines' too. A floating-point value converted to an
-  integer, which PTX rounds and clamps to the destination's range (S:19974–20044), and an approximate result that
-  `Instr.approx` does not cover, which PTX bounds by a stated error, are any value of the destination's width; so is
-  each read of a `%envreg<n>`, which the driver sets once before the launch (S:47565–47573; `Front.varying`). A `.f64`
+  gives, the result is any of a set that holds it, and the machines' too. An approximate result that `Instr.approx`
+  does not cover, which PTX bounds by a stated error, is any value of the destination's width; so is each read of a
+  `%envreg<n>`, which the driver sets once before the launch (S:47565–47573; `Front.varying`). A `.f64`
   NaN is any NaN, where PTX keeps an input's payload (S:11216–11218, S:12318; `AluOp.unspec`). A 64-bit `bfe` or `bfi`
   with a position or length outside 0..255 is any 64-bit value: PTX's operand ranges exclude it, while its semantics
   blocks mask it to the low byte (S:10504–10505, S:10527–10528, S:10571–10572, S:10581–10582) and the machines take it
@@ -210,10 +224,10 @@ inductive AluOp
   `atom_add_nan`). The `.f32` approximate forms (`rcp.approx`, `sqrt.approx`, `rsqrt.approx`, `ex2`, `lg2`, `tanh`,
   `div.approx`, `div.full`) are not covered here: PTX bounds their error (S:12210–12219, S:12679–12697, S:12878–12881,
   S:12996–13028, S:13347–13387, S:13431–13466, S:13514–13542), and the model takes a result within that bound
-  (`Instr.approx`, `Model/Approx.lean`). PTX: S:19974–20044, S:47565–47573, S:10410–10431, S:10504–10582, S:11216–11221,
-  S:27498, S:27533–27543, S:21499–21503. Basis: simplicity: the model has no integer rounding, no NaN payload and no driver; the
+  (`Instr.approx`, `Model/Approx.lean`). PTX: S:47565–47573, S:10410–10431, S:10504–10582, S:11216–11221,
+  S:27498, S:27533–27543, S:21499–21503. Basis: simplicity: the model has no NaN payload and no driver; the
   stricter parts admit every value PTX or the machine gives. The canonical NaN word changes no verdict: no litmus
-  verdict and no kernel claim reads such a NaN's bits, and any NaN the machine writes is still a NaN. In the production
+  verdict and no kernel claim reads a NaN's bits, and any NaN the machine writes is still a NaN. In the production
   kernels studied, the float atomic adds either never read their destination (`atom.global.add.f32`) or return no
   register (`red…add.noftz.f16x2`, `cp.reduce…add.f32`); no float-atomic litmus test has an infinity or NaN operand; and
   no `.f64` atomic `.add` appears in the kernels or the litmus tests, so the stricter half of the `.f64` case reaches no
@@ -226,7 +240,7 @@ inductive AluOp
 
 /-- The number of sources. -/
 def AluOp.arity : AluOp → Nat
-  | .mov | .cvt .. | .not _ | .neg _ | .brev _ | .bfind .. | .popc _ | .clz _ => 1
+  | .mov | .cvt .. | .fint .. | .not _ | .neg _ | .brev _ | .bfind .. | .popc _ | .clz _ => 1
   | .madLo _ | .selp | .madWide .. | .bfe .. | .fns | .prmt | .dp .. => 3
   | .bfi _ | .lop3 => 4
   | .flt o .. => o.arity
@@ -289,6 +303,7 @@ def AluOp.apply : AluOp → List Nat → Nat
   | .selp, [x, y, z] => if z = 0 then y else x
   | .setp c w sg, [x, y] => if c.on w sg x y then 1 else 0
   | .cvt dw sw sg, [x] => if sg then ofInt dw (toInt sw x) else (x % 2 ^ sw) % 2 ^ dw
+  | .fint dw w sg f m ftz, [x] => ofInt dw (fltInt w sg f m ftz x)
   | .not w, [x] => 2 ^ w - 1 - x % 2 ^ w
   | .neg w, [x] => ofInt w (-(x : Int))
   | .div w sg, [x, y] => if sg then ofInt w ((toInt w x).tdiv (toInt w y)) else x % 2 ^ w / (y % 2 ^ w)
@@ -354,8 +369,11 @@ whose "extra precision bits can become visible" (S:9309–9328). −(−32768) i
 result, +32768, is not its 16-bit result sign-extended. Other 16-bit computations keep their 16-bit results, an open
 corner (`SURFACE.md`). PTX: S:9309–9328. Basis: as compiled by ptxas 12.9 and 13.0–13.2, the promoted negation reached
 `setp.gt.s16` and `cvt.s32.s16`, which a 16-bit result forbids (T923, T958, T1478); the B300 gave `abs.s16` of 0x8000 as
-0x8000 (T1645). An undefined program admits every outcome, the machines' included, and none of the production kernels
-studied or the example kernels proved has `neg.s16` or `abs.s16`. -/
+0x8000 (T1645). Of the 16-bit `add`, `sub`, `mul.lo`, `mad.lo`, `shl`, `not`, `neg`, `abs` and `cvt.s16.s32`, each
+compiled by ptxas 12.9 to 13.3 into 20 readers and evaluated on edge values, only `neg` and `abs` of −32768 reached a
+reader as another value than their 16-bit result, `abs` under 13.3 too (into `cvt.u32.u16`; compiled code, not run). An
+undefined program admits every outcome, the machines' included, and none of the production kernels studied or the
+example kernels proved has `neg.s16` or `abs.s16`. -/
 def AluOp.unspec (o : AluOp) (xs : List Nat) : Option (Nat → Bool) :=
   match o, xs with
   | .any w _, _ => some (decide <| · < 2 ^ w)
@@ -380,5 +398,26 @@ def AluOp.gives (o : AluOp) (xs : List Nat) (n : Nat) : Bool :=
   match o.unspec xs with
   | some ok => ok n
   | none => n == o.apply xs
+
+/-- What `multimem.ld_reduce` computes of the values it loads, one from each memory (S:18863–18866): an integer operation
+(S:18831), associative and commutative, or the sum of numbers of format `f`, "the precision of intermediate accumulation"
+(S:18943–18968) being format `acc`. -/
+inductive Reduction | int (o : AluOp) | sum (f acc : Float.Fmt)
+  deriving DecidableEq, Repr
+
+/-- Whether `n` is a reduction of the values `xs`. PTX names no order, no rounding and no flush of subnormals for a sum
+(S:18943–18968), so any two addends may be added next, partial sums among them (`add`), and each addition and the last
+conversion may round either way: `n` is no less than a sum rounded down throughout (`near g` rounds into format `g`, a
+subnormal to zero where that is lower) and no greater than one rounded up throughout. A bound that is no number bounds
+nothing, so a NaN or an infinity among the values allows any `n`. On the B300 a `bf16` sum is either neighbour of the
+exact one, not always the nearest, and equal elements of one register can differ, while an `.f32` or `.f64` sum is the
+exact one rounded once (T1859); all lie between the bounds. -/
+def Reduction.gives : Reduction → List Nat → Nat → Bool
+  | .int o, xs, n => n == xs.tail.foldl (fun a b => o.apply [a, b]) (xs.headD 0)
+  | .sum f acc, xs, n => [(Float.Mode.rm, Ordering.gt), (.rp, .lt)].all fun (m, out) =>
+    let near := fun (g : Float.Fmt) (x : Float.Ex) => ((g.round m (x.isNeg == (m == .rp)) false x).map (g.ex false)).getD (.nan false)
+    let add := fun (ys : List Float.Ex) => (ys.sublists.filter (·.length = 2)).map fun p => near acc (p.foldl (·.add m ·) (.num false 0 1 0)) :: ys.diff p
+    let sums := (·.flatMap add)^[xs.length - 1] [xs.map fun x => near f (f.ex false x)]
+    sums.flatten.any fun b => !(near f b matches .num ..) || ![none, some out].contains ((near f b).cmp (f.ex false n))
 
 end Lachesis

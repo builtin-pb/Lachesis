@@ -1,8 +1,9 @@
 name The same with the flag too stored at the peer's address and polled at the owner's, both strong at .sys, and the alias fences
 records T1740, PTX S:7106, S:7116-7119 against S:7075-7094
-status HW0 cal. (B300, two GPUs over NVLink, one process and two); PTX open: a question the maintainers
-note By S:7106 the store and the poll use two proxies, so they are not morally strong: they race, and no synchronization forms through them. S:7075-7094 promises that a strong .sys modification "eventually become[s] observable by strong accesses to the same location performed via a different proxy ... even if these used distinct memory addresses", which is progress, not order. Every multi-GPU kernel studied polls so. The model reads S:7106: race.
-expect unseen
+status HW0 cal. (B300, two GPUs over NVLink, one process and two); D-VA
+note By S:7106 the store and the poll use two proxies and race; S:7075-7094 promises only that a strong .sys modification becomes observable across addresses. D-VA takes the two as at one address, as the machine does. Every multi-GPU kernel studied polls so.
+expect forbidden
+program clean
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

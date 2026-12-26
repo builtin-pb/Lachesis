@@ -1,4 +1,4 @@
-// read-cross (TRIHWWEAK1, row 4's third item): does `cp.async.bulk.wait_group.read 1` in the issuing warp, then
+// read-cross (ours, row 4's third item): does `cp.async.bulk.wait_group.read 1` in the issuing warp, then
 // `bar.sync 1, 128`, order the older bulk group's source reads of a shared staging buffer before a sibling warp's
 // generic overwrite of it, with no proxy fence? This is c70-blackwell-gemm's epilogue (K:c70-blackwell-gemm:3120-3163,
 // :3261): the warps write a staging buffer, `fence.proxy.async.shared::cta`, `bar.sync 1, 128`; warp 0 issues

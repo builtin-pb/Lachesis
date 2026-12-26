@@ -1,7 +1,7 @@
 name Warp 0 stores data and joins barrier.sync 1, 64; warp 1 joins it and loads data: the load is not stale
 records PTX S:7273-7274 (a bar{.cta}.sync synchronizes with a bar{.cta}.sync on the same barrier), S:26704-26716
 status PTX
-note Completeness order kept (approved: order completeness "reduced to only a few that are very very common and must be granted"): a named barrier publishes a warp's stores to the warps joining it. Central kernels relying on it: K:fa4-1cta:5047-5055 (st.shared, bar.sync %r309, 64, then ld.shared of the other warps' rows), K:fi-radix-topk:188, K:c47-ampere-streamk:2022 (bar.sync 0 before the CTA's result is published).
+note Completeness order kept: a named barrier publishes a warp's stores to the warps joining it. Central kernels relying on it: K:fa4-1cta:5047-5055 (st.shared, bar.sync %r309, 64, then ld.shared of the other warps' rows), K:fi-radix-topk:188, K:c47-ampere-streamk:2022 (bar.sync 0 before the CTA's result is published).
 note Added: the suite held no decidable test of this order (collectives/named-barrier-behind-acquire-wait-carries, removed here, adds an mbarrier relay before the barrier). Each warp is its lane 0 (threads 0 and 32; the block has 33 threads so that warp 1 is lane 32 alone, and warp 0's other lanes are unlisted, so not launched), so the barrier is the non-aligned barrier.sync: the kernels' bar.sync is barrier.sync.aligned, which needs every non-exited lane of the warp. The word is global (zero at launch, S:4179-4181) rather than shared, so no priming barrier is needed; the barrier's order does not depend on the state space.
 expect forbidden
 block 33

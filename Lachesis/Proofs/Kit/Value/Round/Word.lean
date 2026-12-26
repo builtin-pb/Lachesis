@@ -22,7 +22,7 @@ private theorem fields {x : Nat} {s : Bool} {e r : Nat}
     (f.model x).signBit = s ∧ (f.model x).expField = e ∧ (f.model x).fracField = r := by
   have hv : (f.model x).toNatBits = x % 2^f.bits := by
     change x / 2^f.low % 2^f.bitWidth = x % 2^f.bits
-    rw [Fmt.bits,show f.low = 0 by rcases hf with rfl|rfl|rfl <;> rfl,show f.high = 0 by rcases hf with rfl|rfl|rfl <;> rfl,
+    rw [Fmt.bits,show f.low = 0 by rcases hf with rfl | rfl | rfl <;> rfl,show f.high = 0 by rcases hf with rfl | rfl | rfl <;> rfl,
       pow_zero,Nat.div_one,add_zero,add_zero]
   rw [Model.expField_eq_internal_apply,Model.fracField_eq_internal_apply,
     Model.Internal.expField,Model.Internal.fracField,hv,
@@ -30,7 +30,7 @@ private theorem fields {x : Nat} {s : Bool} {e r : Nat}
     show f.fracMaskNat = 2^f.fracWidth-1 from rfl,Nat.and_two_pow_sub_one_eq_mod,Nat.and_two_pow_sub_one_eq_mod]
   have hs := Model.signBit_eq_true_iff_signMaskNat_le (f.model x)
   rw [hv] at hs
-  rcases hf with rfl|rfl|rfl
+  rcases hf with rfl | rfl | rfl
   · change e < 2^5 at he
     change r < 2^10 at hr
     change x % 2^16 = (if s then 2^15 else 0) + (e*2^10+r) at hx
@@ -95,7 +95,7 @@ theorem Fmt.ex_place (hf : f = f16 ∨ f = bf16 ∨ f = f32) (s : Bool) {L : ℤ
   have hw : f.sign s + b < 2^f.bits ∧ e < 2^f.expWidth-1 := by
     change b ≤ f.maxFin at hb
     dsimp only [e]
-    rcases hf with rfl|rfl|rfl
+    rcases hf with rfl | rfl | rfl
     · change b ≤ 31743 at hb
       change (if s then 2^15 else 0) + b < 2^16 ∧ b / 2^10 < 31
       split <;> omega

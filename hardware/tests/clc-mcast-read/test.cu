@@ -1,4 +1,4 @@
-// TRIHWWEAK1, row 4 (D-CLCF, the inventory's first weak spot): is a generic read of a MULTICAST try_cancel response,
+// ours, row 4 (D-CLCF, the inventory's first weak spot): is a generic read of a MULTICAST try_cancel response,
 // made by a thread of a multi-CTA cluster right after its own wait observed the response's completion on its CTA's
 // barrier, with no proxy fence, ever different from a proxy-fenced re-read? The four central kernels that read the
 // response do exactly this (fa4-clc-causal:785-798: elected try_cancel.multicast, a hinted try_wait.parity loop, then

@@ -1,0 +1,20 @@
+name The same with another thread of the CTA that runs launch_dependents at once
+records PTX S:28635-28643; T2050 (hardware/index/admission-pdl.md)
+status HW+ · B: old in every thread, where one thread or one warp of a CTA calls first
+note "Repeated invocations of this instruction by threads in the current CTA will have no additional side effects past that of the first invocation": so the fence before the second orders nothing, though it precedes a launch_dependents in program order.
+expect allowed
+program bad [race]
+grid 2
+block 64
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+thread 0 32
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r1, [x];
+reads 2 0

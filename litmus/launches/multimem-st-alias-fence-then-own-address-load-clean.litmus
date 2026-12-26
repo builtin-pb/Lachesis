@@ -1,0 +1,17 @@
+name One thread's multimem.st, fence.proxy.alias, then its load at its own address: never old
+records T1854, PTX S:7049-7061, S:7353-7354; hardware/b300-2026-12-23/T1850/README.md
+status HW0 cal. · B (13.3, 12.9)
+expect forbidden
+program clean
+grid 1
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+launch 0
+thread 0 0
+  multimem.st.relaxed.sys.global.u32 [g], 1;
+  fence.proxy.alias;
+  ld.relaxed.sys.global.u32 %r1, [x0];
+reads 0 0

@@ -1,0 +1,24 @@
+name Lanes 0 and 1 exchange a value under a mask of their own group of eight, held in a register
+records PTX S:17324-17330
+status PTX
+note PTX defines a membermask below the full warp. The shape of two production kernels (fi-moe-activation-deepseek-fp8:1949, vllm-per-token-group-quant-fp8:173): 0xff shifted to the first lane of the group, then shfl.bfly.
+expect allowed
+program clean
+block 2
+decl .global .u32 g;
+thread 0 0
+  mov.u32 %r0, 255;
+  mov.u32 %r1, 5;
+  bra L;
+  L:
+  shfl.sync.bfly.b32 %r2|%p0, %r1, 1, 31, %r0;
+  setp.ne.u32 %p1, %r1, 5;
+  @%p1 bra E;
+  st.global.u32 [g], %r2;
+  E:
+  exit;
+thread 0 1
+  mov.u32 %r0, 255;
+  mov.u32 %r1, 7;
+  bra L;
+final g = 7

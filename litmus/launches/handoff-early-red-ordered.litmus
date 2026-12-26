@@ -1,0 +1,18 @@
+name A reduction before the releasing fence, sampled at dependent entry
+records PTX S:28635-28652, S:7116-7119, S:7576-7577, S:6901-6913
+status PTX
+note The reduction is a write. The signal publishes only work preceding the fence, even with the wait after the load.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  red.relaxed.gpu.global.add.u32 [x], 1;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r0, [x];
+  griddepcontrol.wait;
+reads 1 0

@@ -1,9 +1,10 @@
-name One thread loads x with ld.global.nc, synchronizes at bar.sync 0, and writes x with st.global: faulted bad [nc] and kept in order with its own thread's store
+name One thread loads x with ld.global.nc, synchronizes at bar.sync 0, and writes x with st.global: a race
 records PTX S:6802-6803 S:18106-18107 S:26712-26722
 status PTX: the memory consistency model does not apply to ld.global.nc (S:6802-6803, S:18106-18107); not run
 note One warp of one launched lane (block 1) loads [x] via ld.global.nc, executes bar.sync 0, and writes [x] = 1 via st.global. PTX puts ld.global.nc outside the memory consistency model (S:6802-6803) and calls no such program faulty (S:18106-18107), and no machine record tests this program, so by the December 10 label rule the expectation is unseen.
-note The model is stricter than PTX: Exec.NcWritten (Model/Model.lean, SURFACE.md S:6802-6803) calls the program bad [nc], and Exec.proxy / Exec.MorallyStrong / Exec.ScPerLoc keep ld.global.nc in order with its own thread's accesses, giving outcome forbidden (reads 0 1).
+note The model gives the load a proxy that no fence crosses (Exec.proxy, D-NC): only a launch's end orders it with a write, so the pair races and either value is admitted.
 expect unseen
+program bad [race]
 block 1
 decl .global .u32 x;
 thread 0 0

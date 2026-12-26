@@ -1,7 +1,7 @@
 name A wait loop that converts its mbarrier's address on a line before the query still acquires
 records PTX S:29940-29961 (an acquiring wait sees what the phase's releasing arrives released); K:pt-tma-scatter-add-bulk-reduce:153-162, the loop's shape
 status PTX
-note The kernel's loop converts the generic address back to .shared (cvta.to.shared::cta) on each pass, then queries. The line computes alike on every pass, so the loop is one acquiring wait (`Front.loopOf`); read line by line, the query would acquire nothing (D-Q1) and the load could miss the store of 7. The block is 64 threads for the machine's round of bar.sync; threads 0 and 32 are launched. No record ran this exact program; the order is PTX's.
+note The kernel's loop converts the generic address back to .shared (cvta.to.shared::cta) on each pass, then queries. The line computes alike on every pass, so the loop is one acquiring wait (`Front.loopAt`); read line by line, the query would acquire nothing (D-Q1) and the load could miss the store of 7. The block is 64 threads for the machine's round of bar.sync; threads 0 and 32 are launched. No record ran this exact program; the order is PTX's.
 expect forbidden
 program clean
 block 64

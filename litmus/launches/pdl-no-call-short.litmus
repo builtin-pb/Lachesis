@@ -1,0 +1,15 @@
+name A dependent reads the counter at entry, the prerequisite never calls
+records PTX S:7286-7287, S:28635-28647, T893 test-c mode 9 (hardware/index/admission-pdl.md:13)
+status HW+ · B
+note One reduction and one counter stand for the flood of reductions on four counters. Zero represents a short count. The read is before the wait.
+expect allowed
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  red.relaxed.gpu.global.add.u32 [x], 1;
+launch 0 early 0
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  griddepcontrol.wait;
+reads 1 0

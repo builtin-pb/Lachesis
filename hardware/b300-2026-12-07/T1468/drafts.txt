@@ -1,9 +1,9 @@
 # The question's program in the drafts' litmus format (try/rounds4.litmus, header lines dropped), decided by schema binaries:
 # timeout 400 <work>/killers/tryall.sh rounds4.litmus 29 (2026-12-07, about 03:10 EST)
-#   rounds4	TRISYN1	m0	REFUSED	allowed	refused
-#   rounds4	TRISYN1	m29	REFUSED	allowed	refused
-#   rounds4	TRISYN2	m0	PASS	allowed	bad [race], outcome admitted
-#   rounds4	TRISYN2	m29	FAIL	allowed	clean, outcome forbidden
+#   rounds4	ours	m0	REFUSED	allowed	refused
+#   rounds4	ours	m29	REFUSED	allowed	refused
+#   rounds4	ours	m0	PASS	allowed	bad [race], outcome admitted
+#   rounds4	ours	m29	FAIL	allowed	clean, outcome forbidden
 # The expect line below only lets the tool score the run; it is not an expectation (this record gives none, and no litmus file was written).
 # refusal: bar 1: a counted barrier whose rounds are timing (its arrivals exceed one round, and its warps do not make its count or one arrives and uses it again)
 expect allowed

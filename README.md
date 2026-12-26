@@ -7,44 +7,56 @@ Lachesis is a formal model of PTX, the language that every NVIDIA GPU kernel com
 
 ## Kernels we proved
 
-We proved the PTX that the compilers emit for one build of each of nine production kernels, for every launch that the conditions stated in its theorem allow:
+We proved the PTX of one build of each of seventeen production kernels, all but one of them edited, for every launch that the conditions stated in its theorem allow:
 
-| Kernel | What we proved |
-|---|---|
-| FlashAttention-4's forward pass for Blackwell GPUs | safe, every output within a proven error bound of exact attention, and the output bits deterministic and batch-invariant |
-| FlashAttention-4's causal forward pass with persistent blocks | safe, and every output within a proven error bound of exact causal attention |
-| vLLM's FP8 matrix multiplication | safe, and every output within a proven error bound of the exact product |
-| FlashInfer's 4-bit matrix multiplication | safe, and every output within a proven error bound of the exact product |
-| FlashInfer's top-k top-p sampler | safe, and it draws each token with its top-k top-p probability, within a proven error bound |
-| NVIDIA TransformerEngine's FP8 cast | safe, and every FP8 value within a proven error bound of its input |
-| NVIDIA TransformerEngine's FusedAdam optimizer | safe, and every updated weight within a proven error bound of the exact update |
-| SealKV's narrow merge of split attention results | safe, and every merged value within a proven error bound of the exact merge |
-| FlashInfer's DeepSeek-V3 expert router | safe, and it picks each token's top eight experts from its four best groups, by the scores it computes |
+| Kernel | Where it runs | What we proved | Code we proved |
+|---|---|---|---|
+| FlashAttention-4's causal forward pass with persistent blocks | bf16 training on a B300, head dimension 120 or 128 | safe, and every output within a proven error bound of exact causal attention | edited |
+| CUTLASS's FP8 matrix multiplication, in two versions | vLLM's FP8 linear layers on a B300 | safe, and every output within a proven error bound of the exact product | edited |
+| CUTLASS's FP8 matrix multiplication | SGLang's FP8 linear layers on a B300 | safe, and every output within a proven error bound of the exact product | edited |
+| FlashInfer's 4-bit matrix multiplication | vLLM's NVFP4 linear layers on a B300 | safe, and every output within a proven error bound of the exact product | edited |
+| DeepGEMM's grouped FP8 matrix multiplication, in two sizes | vLLM, both products of DeepSeek-V3's experts on B300s | safe, and every output within a proven error bound of the exact product | edited |
+| DeepGEMM's Mega MoE on one GPU | vLLM, ZAYA1-8B's expert layer on a B300 | safe, and every output within a computed error bound of the exact layer | edited |
+| DeepGEMM's Mega MoE on eight GPUs | vLLM, DeepSeek-V4-Pro's expert layer on eight B300s | safe on all eight together, and every output within a proven error bound of the exact layer | edited |
+| DeepGEMM's sparse-attention scores | vLLM, DeepSeek-V3.2's prefill on B300s | safe | edited |
+| vLLM's top-k | DeepSeek-V3.2's sparse attention on a B200 | safe, and it picks the 2,048 best scores of each row | edited |
+| FlashInfer's Llama 4 expert router | vLLM, Llama 4 Scout | safe, and it gives each token whose expert is on this GPU a place of its own in that expert's list | edited |
+| FlashInfer's Llama 4 expert router, a later version that reads the number of tokens on the GPU | FlashInfer, Llama 4 Scout | safe, and it gives each token whose expert is on this GPU a place of its own in that expert's list | edited |
+| FlashInfer's top-k mask | vLLM's sampling on a B300 | safe over any number of calls, and it keeps each row's top k logits, ties included, and masks the rest | edited |
+| FlashInfer's top-k top-p sampler | SGLang on a B300 | safe, and it draws each token with its top-k top-p probability, within a proven error bound, if the random numbers are ideal | edited |
+| NVIDIA TransformerEngine's FP8 cast | Megatron-LM's delayed scaling on a B300 | safe, and every FP8 value within a proven error bound of its input, clipped to FP8's range | as shipped |
+| NVIDIA TransformerEngine's FusedAdam optimizer | Megatron-LM's default optimizer | safe, and every updated weight within a proven error bound of the exact update | edited |
 
-The error bounds and FlashAttention-4's bit-level results assume input values of moderate magnitude, the bit-level results also that each approximate instruction such as `ex2` computes one fixed function of its inputs, and that a kernel never hangs assumes fair scheduling with all its blocks running at once. Most of the kernels needed small edits, such as added fences and waits or explicit rounding; [`kernels/index.json`](kernels/index.json) gives the reason for each.
+*Edited* means that we changed the library's code before proving it. Some edits add what PTX's rules ask for, such as a missing fence; others only make the code easier for our model to judge, or write out how each operation rounds. The proof is about our edited version, which is in this repository, and not about the code that the library ships today. *As shipped* means that we changed nothing. [DETAILS.md](DETAILS.md) counts the edits by kind, and `host.md`, beside each kernel in [`Lachesis/Kernels/`](Lachesis/Kernels/), gives the reason for each and names the orders that our model grants and PTX's text does not.
+
+A proof can follow its kernel to another version of the compiler: moving the finished proof of the Llama 4 router to what a second version of NVIDIA's compiler emits took an AI agent 38 minutes, and then to a third version 8 minutes.
+
+The error bounds assume input values of moderate magnitude. That a kernel never hangs assumes fair scheduling, with all its blocks running at once.
 
 ## Checking the model on real GPUs
 
-A proof is only as good as the model it is checked against, so we tested Lachesis on more than 2,000 small programs that we ran on A100, H200 and B300 GPUs or whose behavior PTX's manual states. The model never rules out a behavior our GPUs showed, with one exception: a compiler fusing a multiply and an add, which the model flags.
+A proof is only as good as the model it is checked against, so we tested Lachesis on more than 2,000 small programs that we ran on A100, H200 and B300 GPUs or whose behavior PTX's manual states. The model never rules out a behavior our GPUs showed, with two exceptions, both from NVIDIA's compiler: it may fuse a multiply and an add, which the model flags, and it miscompiled a few of the test programs.
 
-The FlashAttention-4 error bound also holds on the hardware: on a B300, about 200 million outputs, from random inputs to real Mistral-7B activations, all stayed within it, the closest at about half the bound.
-
-Lean checks every proof, running some of their finite checks as compiled code, so Lean's compiler is trusted too. Beyond Lean, what you trust is the model and its PTX parser, and that NVIDIA's compiler and GPUs follow PTX, which these tests probe.
+Lean's kernel checks every proof of these kernels. Beyond Lean, what you trust is the model and its PTX parser, and that NVIDIA's compiler and GPUs follow PTX, which these tests probe. The model is known to call three faulty test programs clean; none of these proofs relies on one of them, as [DETAILS.md](DETAILS.md) explains.
 
 ## Build
 
-Building re-checks every proof. With [elan](https://github.com/leanprover/elan) installed, it takes about 50 minutes on a 32-core machine with 64 GB of memory:
+Building re-checks every proof. With [elan](https://github.com/leanprover/elan) installed, it took about an hour on 16 cores with 80 GB of memory:
 
 ```
 cd Lachesis
 lake exe cache get
-lake build Lachesis Sources evtchk
+lake build Lachesis Kernels evtchk
 ```
+
+## Prove your own kernel
+
+[GUIDE.md](GUIDE.md) says what a finished proof consists of, and what here can help you or your agent write one: a checker for small programs, a tool that rechecks a file as you edit it, and finished proofs to start from, the smallest for a 15-line kernel.
 
 ## Learn more
 
-[DETAILS.md](DETAILS.md) describes each result in depth, the small kernels we also proved, how to run the tests, the repository's layout, and the model's assumptions and limits. [Lachesis/README.md](Lachesis/README.md) describes the model's design.
+[DETAILS.md](DETAILS.md) describes each result and its conditions, how to run the tests, the repository's layout, and the model's assumptions and limits. [Lachesis/README.md](Lachesis/README.md) describes the model's design.
 
 ## License
 
-Apache-2.0, except the production kernels and some hardware-test sources, which keep their own licenses ([NOTICE](NOTICE)).
+Apache-2.0, except the libraries' kernels and some hardware-test sources, which keep their own licenses ([NOTICE](NOTICE)).

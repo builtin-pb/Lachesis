@@ -1,11 +1,11 @@
-// fuzzrun: TRIBLIND1's blindrun (../triblind/blindrun.cpp) that also records every instance's outcome. It runs
+// fuzzrun: ours's blindrun (../triblind/blindrun.cpp) that also records every instance's outcome. It runs
 // modules from export.py (entries `zero(launch)`, `test(launch, seed)`, `check(launch)`, globals `cnt[8]` u64,
 // `outv[NI*max(NOUT,1)]` u32 and one 128-byte slot per instance in each location's global) and, after each `test`,
 // copies back every instance's stored read registers and the first word of its slot of each named global.
 //
 // Usage: fuzzrun MANIFEST [--start K] [--only NAME]
 // MANIFEST: one program per line, tab-separated: name cubin grid block cluster launches timeout_ms seed ni nout globals
-// (globals: comma-separated names, `-` for none); `#` lines skipped. TRIFUZZ2: an optional 12th field gives one tensor
+// (globals: comma-separated names, `-` for none); `#` lines skipped. ours: an optional 12th field gives one tensor
 // map, `global:type:dims:strides:box` (type u32 or f16; dims, box comma-separated, innermost first; strides the byte
 // strides of dimensions 1 and up, `-` for none), encoded over the module's global by cuTensorMapEncodeTiled (no
 // interleave, no swizzle, element strides 1) and passed to `test` as a third parameter (export.py's map parameter).

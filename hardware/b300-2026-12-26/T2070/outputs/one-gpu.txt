@@ -1,0 +1,187 @@
+artifacts=. arch=sm_103a rounds=128
+Sat Dec 26 03:31:43 AM EST 2026
+b00bcb089b2490e60cc01d5c96410cc37da87c1dece97dc534e86f81b1c67fbe  run.sh
+283ca14c2291436a8f6de8c414602595eb70f8b795d2a779fa3f470c8e6731a9  edges.cu
+458cf2875c3f13ce3f625f6b115c03446c22b8881daff8ae023275d46d1261f4  objects.cu
+2ece120b32f4ce7c799c76db84a7b9f62e02b64392e3ee47c69130353a6b5f22  peers.cu
+f54983b4f3b3039c0bf790317fa950ead6844b4b458477ef92ddb3b9ba83ad85  common.cuh
+123e40e9d4c69b4f5c1114bdaff9f9b70e74af56c64712b367d7261a1b201328  readonly.ptx
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+6d83e9d4e3c855f05f248b5a17990846d8d9d6b94a2ccb6a0c13e2ba3bc1f36f  ./edges
+3185619fa60a35f6ac62e907a6c5b736b77d40f4f9a280308e9b0eaef3360f0b  ./objects
+221448a38075d8f62442448f7567564b8bdc2f4e9f02ae9457b100dc5e95d352  ./peers
+readonly.ptx will use driver JIT
+edges device=NVIDIA B300 SXM6 AC driver_api=13050 domains=4 CTAs=148 lanes=128 adds=1024 rounds=128
+edges reverse arm=C checked=2424832 plain_old=2424832 strong_old=2424832 red_short=2424832 tail_old=2424832 cta0_tail_old=16384 B_old=0 other=0 poll_timeouts=0
+edges stream arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges event arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges query-success arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges independent arm=C checked=2424832 plain_old=2424832 strong_old=2424832 red_short=2424832 tail_old=2424832 cta0_tail_old=16384 B_old=0 other=0 poll_timeouts=0
+edges flag-before-data arm=C checked=2424832 plain_old=2424832 strong_old=2424832 red_short=2424832 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges flag-release-acquire arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges flag-relaxed-acquire arm=C checked=2424832 plain_old=23424 strong_old=43590 red_short=397152 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges graph arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges graph-free arm=C checked=2424832 plain_old=2424832 strong_old=2424832 red_short=2424832 tail_old=2424832 cta0_tail_old=16384 B_old=0 other=0 poll_timeouts=0
+edges graph-chain arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges graph-chain arm=B checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges graph-fork arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=2424832 other=0 poll_timeouts=0
+edges graph-fork arm=B checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges graph-join arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges trigger-before arm=C checked=2424832 plain_old=360960 strong_old=362853 red_short=2326528 tail_old=1540096 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges trigger-after arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges gpu-before arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=1887104 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges gpu-after arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges trigger-omit arm=C checked=2424832 plain_old=360960 strong_old=362247 red_short=2325664 tail_old=1540096 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges gpu-omit arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=1932544 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges sys-before arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=1802624 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges cta-before arm=C checked=2424832 plain_old=360958 strong_old=361952 red_short=2322272 tail_old=1540096 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges repeat-gpu-before arm=C checked=2424832 plain_old=2424832 strong_old=2424832 red_short=2424832 tail_old=2424832 cta0_tail_old=16384 B_old=0 other=0 poll_timeouts=0
+edges cta0-exits-before arm=C checked=2424832 plain_old=262144 strong_old=262320 red_short=2184768 tail_old=2228224 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges cta0-exits-after arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges end-before arm=C checked=2424832 plain_old=19273 strong_old=21930 red_short=2059200 tail_old=32768 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges end-after arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges early-chain-before arm=C checked=2424832 plain_old=311296 strong_old=311513 red_short=2097248 tail_old=1540096 cta0_tail_old=0 B_old=2424832 other=0 poll_timeouts=0
+edges early-chain-before arm=B checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges early-chain-after arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges early-chain-after arm=B checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges early-fork arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=2424832 other=0 poll_timeouts=0
+edges early-fork arm=B checked=2424832 plain_old=360475 strong_old=362182 red_short=2267264 tail_old=1540096 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges graph-begun-before arm=C checked=2424832 plain_old=2424832 strong_old=2424832 red_short=2424832 tail_old=2424832 cta0_tail_old=16384 B_old=0 other=0 poll_timeouts=0
+edges graph-begun-after arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges early-join-before arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges early-join-after arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges mixed-join-before arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges mixed-join-after arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges early-fork-gpu arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=2424832 other=0 poll_timeouts=0
+edges early-fork-gpu arm=B checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=1868032 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges remote-gpu-before arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=1851904 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges remote-sys-before arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=1744384 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges remote-none-before arm=C checked=2424832 plain_old=360956 strong_old=362160 red_short=2322656 tail_old=1540096 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+edges remote-none-after arm=C checked=2424832 plain_old=0 strong_old=0 red_short=0 tail_old=0 cta0_tail_old=0 B_old=0 other=0 poll_timeouts=0
+constant-poll prior total=128 old=0 other=0
+constant-poll may-overlap total=128 old=0 other=0
+constant-poll wait-cycle total=128 old=128 other=0
+constant-poll silent total=128 old=128 other=0
+constant-poll late-trigger total=128 old=128 other=0
+edges exit=0
+reverse ca total=1392640 old=1392640 other=0
+reverse cg total=1392640 old=1392640 other=0
+reverse nc total=1392640 old=1392640 other=0
+plain ca total=1392640 old=0 other=0
+plain cg total=1392640 old=0 other=0
+plain nc total=1392640 old=0 other=0
+plain-prefix ca total=1392640 old=0 other=0
+plain-prefix cg total=1392640 old=0 other=0
+plain-prefix nc total=1392640 old=0 other=0
+plain-before ca total=1392640 old=1392640 other=0
+plain-before cg total=1392640 old=1392640 other=0
+plain-before nc total=1392640 old=1392640 other=0
+plain-wait ca total=1392640 old=0 other=0
+plain-wait cg total=1392640 old=0 other=0
+plain-wait nc total=1392640 old=0 other=0
+module-reverse ca total=1392640 old=1392640 other=0
+module-reverse cg total=1392640 old=1392640 other=0
+module-reverse nc total=1392640 old=1392640 other=0
+module ca total=1392640 old=0 other=0
+module cg total=1392640 old=0 other=0
+module nc total=1392640 old=0 other=0
+module-before ca total=1392640 old=1392640 other=0
+module-before cg total=1392640 old=1392640 other=0
+module-before nc total=1392640 old=1392640 other=0
+module-wait ca total=1392640 old=0 other=0
+module-wait cg total=1392640 old=0 other=0
+module-wait nc total=1392640 old=0 other=0
+red-reverse ca total=1392640 old=1392640 other=0
+red-reverse cg total=1392640 old=1392640 other=0
+red-reverse nc total=1392640 old=1392640 other=0
+red ca total=1392640 old=0 other=0
+red cg total=1392640 old=0 other=0
+red nc total=1392640 old=0 other=0
+bulk-reverse ca total=1392640 old=1392640 other=0
+bulk-reverse cg total=1392640 old=1392640 other=0
+bulk-reverse nc total=1392640 old=1392640 other=0
+bulk-wait ca total=1392640 old=0 other=0
+bulk-wait cg total=1392640 old=0 other=0
+bulk-wait nc total=1392640 old=0 other=0
+bulk-wait-trigger ca total=1392640 old=0 other=0
+bulk-wait-trigger cg total=1392640 old=0 other=0
+bulk-wait-trigger nc total=1392640 old=0 other=0
+bulk-read-trigger ca total=1392640 old=0 other=0
+bulk-read-trigger cg total=1392640 old=0 other=0
+bulk-read-trigger nc total=1392640 old=0 other=0
+bulk-read ca total=1392640 old=0 other=0
+bulk-read cg total=1392640 old=0 other=0
+bulk-read nc total=1392640 old=0 other=0
+bulk-commit ca total=1392640 old=0 other=0
+bulk-commit cg total=1392640 old=0 other=0
+bulk-commit nc total=1392640 old=0 other=0
+bulk-issue ca total=1392640 old=0 other=0
+bulk-issue cg total=1392640 old=0 other=0
+bulk-issue nc total=1392640 old=0 other=0
+bulk-commit-before ca total=1392640 old=1392640 other=0
+bulk-commit-before cg total=1392640 old=1392640 other=0
+bulk-commit-before nc total=1392640 old=1392640 other=0
+bulk-commit-wait ca total=1392640 old=0 other=0
+bulk-commit-wait cg total=1392640 old=0 other=0
+bulk-commit-wait nc total=1392640 old=0 other=0
+bulk-red-reverse ca total=1392640 old=1392640 other=0
+bulk-red-reverse cg total=1392640 old=1392640 other=0
+bulk-red-reverse nc total=1392640 old=1392640 other=0
+bulk-red-wait ca total=1392640 old=0 other=0
+bulk-red-wait cg total=1392640 old=0 other=0
+bulk-red-wait nc total=1392640 old=0 other=0
+bulk-red-wait-trigger ca total=1392640 old=0 other=0
+bulk-red-wait-trigger cg total=1392640 old=0 other=0
+bulk-red-wait-trigger nc total=1392640 old=0 other=0
+bulk-red-read-trigger ca total=1392640 old=0 other=0
+bulk-red-read-trigger cg total=1392640 old=0 other=0
+bulk-red-read-trigger nc total=1392640 old=0 other=0
+bulk-red-read ca total=1392640 old=0 other=0
+bulk-red-read cg total=1392640 old=0 other=0
+bulk-red-read nc total=1392640 old=0 other=0
+bulk-red-commit-before ca total=1392640 old=1392640 other=0
+bulk-red-commit-before cg total=1392640 old=1392640 other=0
+bulk-red-commit-before nc total=1392640 old=1392640 other=0
+bulk-red-commit-wait ca total=1392640 old=0 other=0
+bulk-red-commit-wait cg total=1392640 old=0 other=0
+bulk-red-commit-wait nc total=1392640 old=0 other=0
+bulk-red-commit ca total=1392640 old=0 other=0
+bulk-red-commit cg total=1392640 old=0 other=0
+bulk-red-commit nc total=1392640 old=0 other=0
+bulk-red-issue ca total=1392640 old=0 other=0
+bulk-red-issue cg total=1392640 old=0 other=0
+bulk-red-issue nc total=1392640 old=0 other=0
+alias-reverse ca total=1392640 old=1392640 other=0
+hardware/b300-2026-12-26/ours/objects.cu:203 cuTensorMapEncodeTiled(&tm, CU_TENSOR_MAP_DATA_TYPE_UINT32, 1, p, &dim, nullptr, &box, &step, CU_TENSOR_MAP_INTERLEAVE_NONE, CU_TENSOR_MAP_SWIZZLE_NONE, CU_TENSOR_MAP_L2_PROMOTION_NONE, CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE) failed (invalid argument)
+alias-reverse cg total=1392640 old=1392640 other=0
+alias-reverse nc total=1392640 old=1392640 other=0
+alias ca total=1392640 old=0 other=0
+alias cg total=1392640 old=0 other=0
+alias nc total=1392640 old=0 other=0
+alias-fence ca total=1392640 old=0 other=0
+alias-fence cg total=1392640 old=0 other=0
+alias-fence nc total=1392640 old=0 other=0
+alias-prefix ca total=1392640 old=0 other=0
+alias-prefix cg total=1392640 old=0 other=0
+alias-prefix nc total=1392640 old=0 other=0
+alias-fence-prefix ca total=1392640 old=0 other=0
+alias-fence-prefix cg total=1392640 old=0 other=0
+alias-fence-prefix nc total=1392640 old=0 other=0
+alias-before ca total=1392640 old=1392640 other=0
+alias-before cg total=1392640 old=1392640 other=0
+alias-before nc total=1392640 old=1392640 other=0
+alias-wait ca total=1392640 old=0 other=0
+alias-wait cg total=1392640 old=0 other=0
+alias-wait nc total=1392640 old=0 other=0
+remap-control old-backing total=4177920 old=4177920 other=0
+remap new-backing total=4177920 old=0 other=0
+reuse-control before-free total=4177920 old=4177920 other=0
+reuse same-VA-fresh-store total=4177920 old=0 other=0
+cudaMalloc same_address=128 attempts=128
+objects exit=1
+SKIP peers needs two booked GPUs
+Sat Dec 26 03:32:16 AM EST 2026

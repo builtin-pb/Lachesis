@@ -16,7 +16,7 @@ first deliverable, written before the generator's weights were set: for each ord
 | `proxy:gsrc`: the generic writer's `.global` proxy fence before another thread's bulk load of that source | 5b, 6c | HW+ (T375); 6c calibration only (T695) | calibrated 1 of 3 |
 | `complete:tst`, `complete:tld`: `tcgen05.wait::st`/`::ld` moved after the signal | 7a, 7b | never shown (T1447, T512, T812, T832) | not run: the checker leaves every such program's hang search undecided |
 | `tcfence:before`, `tcfence:after`: a tcgen05 fence dropped | 7f, 7g | never shown (T1508, T1522; compile to nothing) | not run (as above) |
-| `rel`, `acq`, `fence`, `rel:cbar`: the signal's release, acquire, fence or `barrier.cluster.arrive.release` weakened | 8c; T1510 | TRIBLIND1 (T1510): calibrated mostly in grid placement | rel 2 of 13 run; acq 0 of 10; fence 0 of 10; rel:cbar 0 of 1 |
+| `rel`, `acq`, `fence`, `rel:cbar`: the signal's release, acquire, fence or `barrier.cluster.arrive.release` weakened | 8c; T1510 | ours (T1510): calibrated mostly in grid placement | rel 2 of 13 run; acq 0 of 10; fence 0 of 10; rel:cbar 0 of 1 |
 | `late` (no edge: the signaller's access moved after its signal) | — | shape calibration | shows in 10 of 17 run |
 
 Rows not generated: 1b (wrong parity: the no-wait twin), 1c (under-armed `expect_tx`: no record; likely a hang, and the model's program may hang), 3b (`.read` against the full wait: one `DEPBAR` in every ptxas), 4c (cp.async source overwrite after its wait), 7c–7e (`tcgen05.cp`, MMA and commit: the checker ran out of 64 GB on the smallest `tcgen05.cp` program), 8a, 8b, 8d (relays of completions to a third CTA: gen2's relay R forwards the signal only).
@@ -26,7 +26,7 @@ Pilot 2 (try2, seed 2, 89 pad-free files) ran on an exporter that dispatched clu
 ## The records survey
 Read-only survey, December 11, 2026, of the job's checkout at `890e7d86b`. Citations `f.md:N` mean `hardware/index/f.md` line N; `INDEX.md:N` is `hardware/INDEX.md`; `T<n> README` is `hardware/b300-*/T<n>/README.md`. Status words are the index's: HW+ (a machine showed the weak outcome), HW0 cal. (never seen while a calibration fired in the same run), inc./uncal. (never seen, no calibration fired), CO (compiler-ordered). Harness sources: records from T1453 on are under `hardware/tests/<dir>/` in this repo; older ones (T066–T5021) are not in this repo, but their sources and raw outputs are in `<hw-outputs>/b4/T<n>/` (`test.cu`, `out-*.txt`, SASS; each `<hw-outputs>/b4/T<n>/` named in the table was checked to exist). Rates are given only where the index or README gives them.
 
-Two of the brief's example records point elsewhere: T1487 and T1157 are CLC `try_cancel` response records, not bulk-store ones (`proxies-clc-writes.md:6–7`, HW0 cal., beyond delay); T1522 is not at this checkout's HEAD: it is on `origin/job/TRIHWFENCE2`, as is T1508.
+Two of the brief's example records point elsewhere: T1487 and T1157 are CLC `try_cancel` response records, not bulk-store ones (`proxies-clc-writes.md:6–7`, HW0 cal., beyond delay); T1522 is not at this checkout's HEAD: it is on `origin/ours`, as is T1508.
 
 | # | Edge weakened | Shown broken on B300? | Shape | Payload, delays, load | Harness, outputs | How to show it (record's note) |
 |---|---|---|---|---|---|---|

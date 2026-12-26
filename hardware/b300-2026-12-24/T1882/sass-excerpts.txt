@@ -1,0 +1,206 @@
+ptxas 13.3, from the load queued before the question to the next bar.sync:
+
+LD_ST, ld
+    LDTM.x32 R68, tmem[UR9+0x80]
+    LDTM.x32 R36, tmem[UR9]  SB1
+    STTM.x32 tmem[UR9], R100
+    FENCE.VIEW.ASYNC.T  SB1  w1   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+LD_ST, ld.red
+    LDTM.x32 R68, tmem[UR9+0x80]
+    LDTM.STAT.x32.MAX.F32 R186, R36, tmem[UR9]  SB1
+    STTM.x32 tmem[UR9], R100
+    FENCE.VIEW.ASYNC.T  SB1  w1   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+ST_LD, ld
+    LDTM.x32 R100, tmem[UR9+0x80]
+    STTM.x32 tmem[UR9], R36
+    LDTM.x32 R68, tmem[UR9]  SB3
+    FENCE.VIEW.ASYNC.T  SB3  w3   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+ST_LD, ld.red
+    LDTM.x32 R100, tmem[UR9+0x80]
+    STTM.x32 tmem[UR9], R36
+    LDTM.STAT.x32.MAX.F32 R186, R68, tmem[UR9]  SB1
+    FENCE.VIEW.ASYNC.T  SB1  w1   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+MMA_LD, ld
+    LDTM.x32 R68, tmem[UR12+0x80]  SB2
+    LDTM.x32 R36, tmem[UR12]  SB2
+    FENCE.VIEW.ASYNC.T  SB2  w2   <- the first wait on the load
+    SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR8], R144  SB2  w2
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+MMA_LD, ld.red
+    LDTM.x32 R68, tmem[UR12+0x80]  SB2
+    LDTM.STAT.x32.MAX.F32 R168, R36, tmem[UR12]  SB2
+    FENCE.VIEW.ASYNC.T  SB2  w2   <- the first wait on the load
+    SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR8], R155  SB2  w2
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+OWN_MMA_LD, ld
+    LDTM.x32 R36, tmem[UR12+0x80]  SB2
+    @!UP1 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR12], tmem[UR10], idesc[UR11], !UPT  w0
+    @!UP0 UTCBAR [UR5], URZ  w0
+    LDTM.x32 R4, tmem[UR12]  SB1
+    FENCE.VIEW.ASYNC.T  SB1  w1   <- the first wait on the load
+    SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5], R146  SB0  w1
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+OWN_MMA_LD, ld.red
+    LDTM.x32 R36, tmem[UR12+0x80]  SB2
+    @!UP1 UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR12], tmem[UR10], idesc[UR11], !UPT  w0
+    @!UP0 UTCBAR [UR5], URZ  w0
+    LDTM.STAT.x32.MAX.F32 R173, R4, tmem[UR12]  SB1
+    FENCE.VIEW.ASYNC.T  SB1  w1   <- the first wait on the load
+    SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR5], R153  SB0  w1
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND, ld
+    LDTM.x32 R68, tmem[UR13+0x80]
+    LDTM.x32 R4, tmem[UR13]  SB2
+    STS [R3], R4  w2   <- the first wait on the load
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R141+URZ], RZ
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND, ld.red
+    LDTM.x32 R68, tmem[UR13+0x80]
+    LDTM.STAT.x32.MAX.F32 R156, R4, tmem[UR13]  SB2
+    STS [R3], R156  w2   <- the first wait on the load
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R149+URZ], RZ
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND_NOWAIT, ld
+    LDTM.x32 R68, tmem[UR13+0x80]
+    LDTM.x32 R4, tmem[UR13]  SB2
+    STS [R3], R4  w2   <- the first wait on the load
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R141+URZ], RZ
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND_NOWAIT, ld.red
+    LDTM.x32 R68, tmem[UR13+0x80]
+    LDTM.STAT.x32.MAX.F32 R156, R4, tmem[UR13]  SB2
+    STS [R3], R156  w2   <- the first wait on the load
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R149+URZ], RZ
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND_NOUSE, ld
+    LDTM.x32 R68, tmem[UR13+0x80]
+    LDTM.x32 R4, tmem[UR13]  SB2
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R142+URZ], RZ
+    FENCE.VIEW.ASYNC.T  SB2  w2   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND_NOUSE, ld.red
+    LDTM.x32 R68, tmem[UR13+0x80]
+    LDTM.STAT.x32.MAX.F32 R153, R4, tmem[UR13]  SB2
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R154+URZ], RZ
+    FENCE.VIEW.ASYNC.T  SB2  w2   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+LATE, ld
+    LDTM.x32 R4, tmem[UR13+0x80]  SB2
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R68+URZ], RZ
+    LDTM.x32 R68, tmem[UR13]  SB1
+    FENCE.VIEW.ASYNC.T  SB1  w1   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+LATE, ld.red
+    LDTM.x32 R4, tmem[UR13+0x80]  SB2
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R68+URZ], RZ
+    LDTM.STAT.x32.MAX.F32 R157, R68, tmem[UR13]  SB1
+    FENCE.VIEW.ASYNC.T  SB1  w1   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+
+ptxas 12.9, from the load queued before the question to the next bar.sync:
+
+LD_ST, ld
+    LDTM.x32 R68, tmem[UR10+0x80]
+    LDTM.x32 R36, tmem[UR10]  SB3
+    STTM.x32 tmem[UR10], R100
+    FENCE.VIEW.ASYNC.T  SB3  w3   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+LD_ST, ld.red
+    LDTM.x32 R68, tmem[UR10+0x80]
+    LDTM.STAT.x32.MAX.F32 R186, R36, tmem[UR10]  SB3
+    STTM.x32 tmem[UR10], R100
+    FENCE.VIEW.ASYNC.T  SB3  w3   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+ST_LD, ld
+    LDTM.x32 R100, tmem[UR10+0x80]
+    STTM.x32 tmem[UR10], R36
+    LDTM.x32 R68, tmem[UR10]  SB3
+    FENCE.VIEW.ASYNC.T  SB3  w3   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+ST_LD, ld.red
+    LDTM.x32 R100, tmem[UR10+0x80]
+    STTM.x32 tmem[UR10], R36
+    LDTM.STAT.x32.MAX.F32 R187, R68, tmem[UR10]  SB3
+    FENCE.VIEW.ASYNC.T  SB3  w3   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+MMA_LD, ld
+    LDTM.x32 R68, tmem[UR13+0x80]  SB3
+    LDTM.x32 R36, tmem[UR13]  SB2
+    FENCE.VIEW.ASYNC.T  SB2  w2   <- the first wait on the load
+    SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR12], R115  SB2  w2
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+MMA_LD, ld.red
+    LDTM.x32 R68, tmem[UR13+0x80]  SB3
+    LDTM.STAT.x32.MAX.F32 R147, R36, tmem[UR13]  SB2
+    FENCE.VIEW.ASYNC.T  SB2  w2   <- the first wait on the load
+    SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR12], R122  SB2  w2
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+OWN_MMA_LD, ld
+    LDTM.x32 R68, tmem[UR13+0x80]  SB2
+    @!UP1 UTCHMMA gdesc[UR4], gdesc[UR6], tmem[UR13], tmem[UR8], idesc[UR9], !UPT
+    @!UP0 UTCBAR [UR8], URZ
+    LDTM.x32 R36, tmem[UR13]  SB3
+    FENCE.VIEW.ASYNC.T  SB3  w3   <- the first wait on the load
+    SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR12], R115  SB3  w3
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+OWN_MMA_LD, ld.red
+    LDTM.x32 R72, tmem[UR13+0x80]  SB2
+    @!UP1 UTCHMMA gdesc[UR4], gdesc[UR6], tmem[UR13], tmem[UR8], idesc[UR9], !UPT
+    @!UP0 UTCBAR [UR8], URZ
+    LDTM.STAT.x32.MAX.F32 R106, R40, tmem[UR13]  SB3
+    FENCE.VIEW.ASYNC.T  SB3  w3   <- the first wait on the load
+    SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR12], R39  SB3  w3
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND, ld
+    LDTM.x32 R68, tmem[UR12+0x80]
+    LDTM.x32 R36, tmem[UR12]  SB2
+    STS [R101], R36  w2   <- the first wait on the load
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R117+URZ], RZ
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND, ld.red
+    LDTM.x32 R68, tmem[UR12+0x80]
+    LDTM.STAT.x32.MAX.F32 R118, R36, tmem[UR12]  SB2
+    STS [R103], R118  w2   <- the first wait on the load
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R125+URZ], RZ
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND_NOWAIT, ld
+    LDTM.x32 R68, tmem[UR12+0x80]
+    LDTM.x32 R36, tmem[UR12]  SB2
+    STS [R101], R36  w2   <- the first wait on the load
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R117+URZ], RZ
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND_NOWAIT, ld.red
+    LDTM.x32 R68, tmem[UR12+0x80]
+    LDTM.STAT.x32.MAX.F32 R118, R36, tmem[UR12]  SB2
+    STS [R103], R118  w2   <- the first wait on the load
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R125+URZ], RZ
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND_NOUSE, ld
+    LDTM.x32 R68, tmem[UR10+0x80]
+    LDTM.x32 R36, tmem[UR10]  SB2
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R107+URZ], RZ
+    FENCE.VIEW.ASYNC.T  SB2  w2   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+HAND_NOUSE, ld.red
+    LDTM.x32 R68, tmem[UR12+0x80]
+    LDTM.STAT.x32.MAX.F32 R119, R36, tmem[UR12]  SB2
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R114+URZ], RZ
+    FENCE.VIEW.ASYNC.T  SB2  w2   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+LATE, ld
+    LDTM.x32 R68, tmem[UR12+0x80]  SB2
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R37+URZ], RZ
+    LDTM.x32 R36, tmem[UR12]  SB2
+    FENCE.VIEW.ASYNC.T  SB2  w2   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+LATE, ld.red
+    LDTM.x32 R68, tmem[UR12+0x80]  SB2
+    SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [R37+URZ], RZ
+    LDTM.STAT.x32.MAX.F32 R119, R36, tmem[UR12]  SB2
+    FENCE.VIEW.ASYNC.T  SB2  w2   <- the first wait on the load
+    BAR.SYNC.DEFER_BLOCKING 0x1, 0x40
+

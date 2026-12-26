@@ -1,0 +1,16 @@
+name A 16-byte shared load whose upper two words nobody wrote, and which its used_bytes_mask calls unused
+records PTX S:50288-50336, S:6873-6876
+status PTX
+note The mask 0xff says that only the lower eight bytes are used (S:50296-50302), and the program uses no other. The upper words hold "an unknown but constant value" (S:6873-6876), so the load is defined and the sum is 12 whatever they hold. A program with a local variable in place of s would be bad in the model (D-LO), masked or not.
+expect allowed
+program clean
+local .shared .align 16 .b32 s[4];
+decl .global .u32 out;
+thread 0 0
+  st.shared.u32 [s], 5;
+  st.shared.u32 [s+4], 7;
+  .pragma "used_bytes_mask 0xff";
+  ld.shared.v4.u32 {%r1, %r2, %r3, %r4}, [s];
+  add.s32 %r5, %r1, %r2;
+  st.global.u32 [out], %r5;
+final out = 12

@@ -1,4 +1,4 @@
-// TRIHWX6: does the Tensor Memory allocator's hand-off order one incarnation's tcgen05 accesses of a cell before the
+// ours: does the Tensor Memory allocator's hand-off order one incarnation's tcgen05 accesses of a cell before the
 // next incarnation's? One CTA per SM (120 KiB of dynamic shared memory). Warp 0 (A) and warp 4 (B) share
 // sub-partition 0, so lane quarter 0 (lanes 0-31). Every tcgen05 instruction is run by the whole warp. Each trial:
 //   A: alloc COLS, publishes HELD; waits for B's ENTER, runs the arm's body on column 0 (lane i stores or loads its own

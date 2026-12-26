@@ -37,7 +37,7 @@ open Classical
 
 set_option linter.unusedSectionVars false
 
-variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
+variable {I : Ids} {E : Type} {G : Exec I E}
 
 namespace CountedFp
 
@@ -96,13 +96,13 @@ theorem sync (h : G.Admitted) (hc : G.CountedFp fp A) {a b x y : E} (ha : a ∈ 
 /-- **A release side of one synchronizes with an acquire side of a read of a later one's write** (`Sync`): a read `r`
 of a byte `b` wrote, atomic with `b` and morally strong with `a` (an `ld.acquire` spinning on the
 word), is reached from `a` through the chain to `b` and its read of `b`. -/
-theorem sync_read (h : G.Admitted) (hc : G.CountedFp fp A) {a b r x y : E} {l : I.Loc} (ha : a ∈ A) (hb : b ∈ A)
-    (hab : a = b ∨ G.co a b) (hrf : G.rf b l r) (hbr : G.AtomicWith b r) (hm : G.MorallyStrong a r)
+theorem sync_read (h : G.Admitted) (hc : G.CountedFp fp A) {a b r x y : E} (ha : a ∈ A) (hb : b ∈ A)
+    (hab : a = b ∨ G.co a b) (hrf : G.ReadsFrom b r) (hbr : G.AtomicWith b r) (hm : G.MorallyStrong a r)
     (hx : G.RelPattern x a) (hy : G.AcqPattern r y) (hxy : G.MorallyStrong x y) (hne : x ≠ y) : G.Sync x y := by
-  have hch : Relation.TransGen (fun a b => (∃ l, G.rf a l b) ∧ G.AtomicWith a b) a r := by
+  have hch : Relation.TransGen (fun a b => G.ReadsFrom a b ∧ G.AtomicWith a b) a r := by
     rcases hab with rfl | hab
-    · exact .single ⟨⟨l, hrf⟩, hbr⟩
-    · exact .tail (chain h hc a ha b hb hab) ⟨⟨l, hrf⟩, hbr⟩
+    · exact .single ⟨hrf, hbr⟩
+    · exact .tail (chain h hc a ha b hb hab) ⟨hrf, hbr⟩
   exact ⟨.inr ⟨a, r, hx, .inr ⟨hch, hm⟩, hy⟩, hxy, hne⟩
 
 /-- **What is base-before a release side is caused before what is base-after a later acquire side**: an event at or
@@ -112,14 +112,14 @@ both are generic (a thread's events are, `proxy_own`). -/
 theorem publish (h : G.Admitted) (hc : G.CountedFp fp A) {a b x y p q : E} (ha : a ∈ A) (hb : b ∈ A)
     (hab : G.co a b) (hm : G.MorallyStrong a b) (hx : G.RelPattern x a) (hy : G.AcqPattern b y)
     (hxy : G.MorallyStrong x y) (hne : x ≠ y) (hxf : ¬G.IsRestrictedFence x) (hyf : ¬G.IsRestrictedFence y)
-    (hp : p = x ∨ G.BasePath p x) (hq : q = y ∨ G.BasePath y q) (pp : G.proxy p = .generic) (pq : G.proxy q = .generic) :
-    G.Cause p q := by
+    (hp : p = x ∨ G.BasePath p x) (hq : q = y ∨ G.BasePath y q) (pp : G.proxy p = .generic) (pq : G.proxy q = .generic)
+    (ad : G.address p = G.address q := by simp) : G.Cause p q := by
   have hxyb : G.BasePath x y := (sync h hc ha hb hab hm hx hy hxy hne).base hxf hyf
   have hpy : G.BasePath p y := by
     rcases hp with rfl | hp
     · exact hxyb
     · exact hp.trans hxyb
-  refine h.base_cause ?_ pp pq
+  refine h.base_cause ?_ pp pq ad
   rcases hq with rfl | hq
   · exact hpy
   · exact hpy.trans hq

@@ -1,0 +1,16 @@
+name A launch stores what an earlier launch of its stream loaded by ld.global.nc
+records PTX S:7284-7296, S:18104-18107
+status PTX: the earlier launch has ended, its load with it
+note next-launch-nc-load with the two launches exchanged.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+decl .global .u32 flag;
+launch 0
+thread 0 0
+  ld.global.nc.u32 %r1, [x];
+launch 0 after 0
+thread 1 0
+  st.global.u32 [x], 1;
+reads 0 1

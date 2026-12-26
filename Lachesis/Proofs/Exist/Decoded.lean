@@ -62,28 +62,20 @@ theorem pair {t : Th ℓ} {p : Pair Loc} (h : ((ℓ.prog d).env t).pair = some p
   · exact ⟨by assumption,(Option.some.inj h).symm⟩
   · cases h
 
-private theorem allocator {l} (h : Allocator (ℓ.prog d) l) :
-    ∃ c, l = .alloc c := by
-  obtain ⟨t,a,ha,h⟩ := h
-  obtain rfl : Loc.alloc t.1 = a := Option.some.inj ha
-  rcases h with rfl | ⟨p,he,q⟩
-  · exact ⟨_,rfl⟩
-  · obtain ⟨_,rfl⟩ := pair he
-    change (peerCta (ℓ.clusters) t.1).map Loc.alloc = some l at q
-    obtain ⟨u,_,eq⟩ := Option.map_eq_some_iff.mp q
-    exact ⟨u,eq.symm⟩
+private theorem allocator {l} (h : Allocator (ℓ.prog d) l) : ∃ c n, l = .alloc c n :=
+  h.elim fun _ => KLaunch.env_alloc
 
 private theorem round {l} (h : Round (ℓ.prog d) l) : ∃ c n, l = .cround c n := by
   obtain ⟨t,n,rfl⟩ := h
   exact ⟨_,n,rfl⟩
 
 private theorem words :
-    (∀ t n, (ℓ.prog d).space (((ℓ.prog d).env t).meet n) = .res ∧
-      ¬Round (ℓ.prog d) (((ℓ.prog d).env t).meet n)) ∧
+    (∀ t μ n, (ℓ.prog d).space (((ℓ.prog d).env t).meet μ n) = .res ∧
+      ¬Round (ℓ.prog d) (((ℓ.prog d).env t).meet μ n)) ∧
     (∀ t b, (ℓ.prog d).space (((ℓ.prog d).env t).bar b) = .res ∧
       ¬Round (ℓ.prog d) (((ℓ.prog d).env t).bar b)) ∧
     ∀ l, Allocator (ℓ.prog d) l ∨ Round (ℓ.prog d) l → (ℓ.prog d).space l = .res := by
-  refine ⟨fun t n => ⟨rfl,?_⟩,fun t b => ⟨rfl,?_⟩,?_⟩
+  refine ⟨fun t μ n => ⟨rfl,?_⟩,fun t b => ⟨rfl,?_⟩,?_⟩
   · intro h
     obtain ⟨_,_,e⟩ := round h
     cases e
@@ -91,7 +83,7 @@ private theorem words :
     obtain ⟨_,_,e⟩ := round h
     cases e
   · intro l h
-    rcases h.imp allocator round with ⟨_,rfl⟩ | ⟨_,_,rfl⟩ <;> rfl
+    rcases h.imp allocator round with ⟨_,_,rfl⟩ | ⟨_,_,rfl⟩ <;> rfl
 
 private theorem cells (t : Th ℓ) {b k : Nat} (h : b + k ≤ allocUnits) :
     (((ℓ.prog d).env t).span (unitCols * b) tmemLanes (unitCols * k)).isSome := by
@@ -105,10 +97,10 @@ private theorem cells (t : Th ℓ) {b k : Nat} (h : b + k ≤ allocUnits) :
   have h2 : tmemAt (32*b) r n % 65536 < 512 := by simp only [tmemAt,Nat.reducePow]; omega
   simp [KLaunch.env,threadEnv,KLaunch.locate,Vars.locateIn,tmemLane,tmemCol,tmemCols,h1,h2]
 
-private theorem polls {text : String} (hd : decodeKernelText text = .ok d)
+private theorem polls (read : Cluster.Read d)
     {t : Th ℓ} {g i} (h : (g,i) ∈ ((ℓ.prog d).env t).code) :
     PollLine (ℓ.prog d).space ((ℓ.prog d).env t) i := by
-  have ok := Realizable.Reader.decoded_body hd _ h
+  have ok := read.body _ h
   change Realizable.Reader.Checked i at ok
   have bytes (w k) (hw : w ≠ .sp .tmem) :
       PollBytes (ℓ.prog d).space ((ℓ.prog d).env t) w k := by
@@ -144,25 +136,23 @@ theorem syncs_of_immediate
   have lit := List.all_eq_true.mp hi _ h
   cases f <;> first | exact .inl rfl | exact .inr rfl | simp at lit
 
-/-- Fitness on any grid tiled by the launch's cluster shape, each
-cluster with an even number of CTAs if a CTA needs a peer (both
-`KLaunch.Admits`). The remaining checks concern counts, map widths and the maps a copy reads. -/
-theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
+/-- **What a run is built on** (`Basis`), on any grid tiled by the launch's cluster shape, each cluster with an even number
+of CTAs if a CTA needs a peer (both `KLaunch.Admits`). The remaining checks concern counts and map widths. -/
+theorem basis_of_tiled (read : Cluster.Read d)
     (tiles : (ℓ.clusters).Tiles) (pairs : d.peers = true → Even (PTX.vol ℓ.cluster))
-    (hc : Counts (ℓ.prog d)) (hs : Syncs (ℓ.prog d)) (hm : Realizable.Elements ℓ)
-    (maps : PlacedMaps (ℓ.prog d)) :
-    Fit (ℓ.prog d) := by
-  have geo := Cluster.frame hd tiles pairs hm
+    (hc : Counts (ℓ.prog d)) (hs : Syncs (ℓ.prog d)) (hm : Realizable.Elements ℓ) :
+    Basis (ℓ.prog d) := by
+  have geo := Cluster.frame read tiles pairs hm
   have own (t : Th ℓ) (s r z) (hv : Valid ((ℓ.prog d).env t) s r z) :=
-    Cluster.record_own hd geo (t := t.2) t.1.isLt hv
+    Cluster.record_own read geo (t := t.2) t.1.isLt hv
   have record (t : Th ℓ) (s r z) (hv : Valid ((ℓ.prog d).env t) s r z) :=
-    Cluster.record hd geo (t := t.2) t.1.isLt hv
+    Cluster.record read geo (t := t.2) t.1.isLt hv
   refine {
     fails := .inl ⟨0,rfl⟩
     places := fun _ _ eq tid => Prod.ext (Fin.ext eq) (Fin.ext tid)
     launch := ℓ.prog_launch_of_tiles d tiles
     meets := ?_
-    fresh := fun _ _ => rfl
+    fresh := fun _ _ _ => rfl
     shared := ?_
     barriers := ?_
     counts := hc
@@ -170,18 +160,17 @@ theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
     locate := ?_
     widths := fun _ _ _ _ hv => Decoded.widths (own _ _ _ _ hv) (record _ _ _ _ hv)
     nodup := ?_
-    polls := fun _ _ _ h => Decoded.polls hd h
+    polls := fun _ _ _ h => Decoded.polls read h
     syncs := hs
-    aligned := geo.polls hd
+    aligned := geo.polls read
     allocators := ?_
     cells := ?_
-    pairs := ?_
-    maps := maps }
-  · intro t u n m
-    change Loc.meet t.1 (t.2.val/32) n = Loc.meet u.1 (u.2.val/32) m ↔
-      n = m ∧ t.1.val = u.1.val ∧ t.2.val/32 = u.2.val/32
+    pairs := ?_ }
+  · intro t u μ ν n m
+    change Loc.meet t.1 (t.2.val/32) μ n = Loc.meet u.1 (u.2.val/32) ν m ↔
+      μ = ν ∧ n = m ∧ t.1.val = u.1.val ∧ t.2.val/32 = u.2.val/32
     rw [Loc.meet.injEq]
-    exact ⟨fun h => ⟨h.2.2,h.1,h.2.1⟩,fun h => ⟨h.2.1,h.2.2,h.1⟩⟩
+    exact ⟨fun h => ⟨h.2.2.1,h.2.2.2,h.1,h.2.1⟩,fun h => ⟨h.2.2.1,h.2.2.2,h.1,h.2.1⟩⟩
   · intro t u h
     have ct : t.1.val = u.1.val := h.1
     refine ⟨rfl,funext fun n => funext fun ins => ?_,?_,?_⟩
@@ -198,7 +187,7 @@ theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
     obtain ⟨bs,hbs,ha⟩ := List.mem_flatten.mp ha
     exact ((record _ _ _ _ hv nm).work bs hbs a ha).2
   · intro l h
-    obtain ⟨c,rfl⟩ := Decoded.allocator h
+    obtain ⟨c,n,rfl⟩ := Decoded.allocator h
     refine ⟨⟨_,rfl⟩,?_⟩
     intro h
     obtain ⟨_,_,e⟩ := Decoded.round h
@@ -225,6 +214,14 @@ theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
     have h := Realizable.Layout.locate (ℓ := ℓ) (d := d) (c := v.1) (t := v.2)
       (w := w) (al := 1) (n := n) hit
     simp [Realizable.Layout.Data,Realizable.Cell,Realizable.Byte,pairOf] at h
+
+/-- Fitness: every tile copy also reads a map the launch places. -/
+theorem fit_of_tiled {text : String} (hd : decodeKernelText text = .ok d)
+    (tiles : (ℓ.clusters).Tiles) (pairs : d.peers = true → Even (PTX.vol ℓ.cluster))
+    (hc : Counts (ℓ.prog d)) (hs : Syncs (ℓ.prog d)) (hm : Realizable.Elements ℓ)
+    (maps : PlacedMaps (ℓ.prog d)) :
+    Fit (ℓ.prog d) :=
+  { basis_of_tiled (.of_text hd) tiles pairs hc hs hm with maps }
 
 /-- A one-CTA cluster of a kernel that needs no peer tiles any grid. -/
 theorem fit_of_decoded {text : String} (hd : decodeKernelText text = .ok d)

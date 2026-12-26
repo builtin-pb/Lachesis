@@ -1,6 +1,6 @@
 # T1554 (B300) — FA4's one-CTA kernel on inputs built against its proved output bound (then the column bound `epsO·M + 2⁻²⁵`), term by term: none over; at outputs of normal size O reaches 0.647 of it where |attnO| ≈ M and 0.484 at 131,072 keys, and a 2⁻²⁵-sized output 0.997; LSE 0.744, 0.586 and 0.581; every word as predicted; against the later `errorO`, O's 0.649, 0.606 and 0.9985
 
-**Question.** T1552 found the worst O error at 0.337 of the proved bound and the worst LSE error at 0.284, on random and real inputs. approvedThe bound as proved when this test ran (`Lachesis/Proofs/FA4/Output/Statement.lean`; since sharpened to `errorO`, which implies it, [below](#against-erroro-cpu-recheck-december-14)): each O element within `epsO·M + 2⁻²⁵` of exact attention, `epsO = 3·2⁻¹¹ + (2⌈n/128⌉ + κ)·2⁻¹⁷`; each LSE element within `epsL + |attnL|/2²²`, `epsL = 2⁻¹³ + ⌈n/128⌉·2⁻¹⁹ + κ·2⁻¹⁸`; n the key count, B = ⌈n/128⌉ its key blocks, κ the row budget (the row's largest scaled score size), M the column's largest |v|. For each term: what input makes the kernel's error use it as fully as it can, how much of it does the kernel then use, and how much could any input use?
+**Question.** T1552 found the worst O error at 0.337 of the proved bound and the worst LSE error at 0.284, on random and real inputs. The bound as proved when this test ran (`Lachesis/Proofs/FA4/Output/Statement.lean` of the first release; since sharpened to `errorO`, which implies it, [below](#against-erroro-cpu-recheck-december-14)): each O element within `epsO·M + 2⁻²⁵` of exact attention, `epsO = 3·2⁻¹¹ + (2⌈n/128⌉ + κ)·2⁻¹⁷`; each LSE element within `epsL + |attnL|/2²²`, `epsL = 2⁻¹³ + ⌈n/128⌉·2⁻¹⁹ + κ·2⁻¹⁸`; n the key count, B = ⌈n/128⌉ its key blocks, κ the row budget (the row's largest scaled score size), M the column's largest |v|. For each term: what input makes the kernel's error use it as fully as it can, how much of it does the kernel then use, and how much could any input use?
 
 **Result.** **No element exceeded its bound**, and **every word the kernel wrote equals the word a CPU simulation of its arithmetic predicted before the run**: 409,600 O and 3,200 LSE words over nine constructions (0 violations, 0 undecided, 0 unwritten under T1552's comparator). Each term was attacked by its own construction, the others kept small.
 
@@ -34,7 +34,7 @@ Status: HW+ (the bound held at every element measured; a measurement, not a proo
 
 ## What each gap means
 
-Allowances inside the proof are cited from `Lachesis/Proofs/FA4/Output/`: `Row/Finish.lean` (`Totals`, `finishO`, `finishL`), `Row/Induction.lean` (`Steps`) and `ScoreError.lean`.
+Allowances inside the proof are cited from `Lachesis/Proofs/FA4/Output/` of the first release: `Row/Finish.lean` (`Totals`, `finishO`, `finishL`), `Row/Induction.lean` (`Steps`) and `ScoreError.lean`.
 
 - **O, absolute (attained, at a subnormal output).** With Q = 0 and V = (2e+1)·2⁻²⁴ in column e at one key and 0 at the other, attnO = (2e+1)·2⁻²⁵ is an exact tie of the `.f16` grid. Every step before the conversion is exact, and the conversion rounds the tie to even: err = 2⁻²⁵ exactly. At e = 0, M = 2⁻²⁴, so the rest of the bound, epsO·M, is 0.3% of it.
 - **O, floor (2/3 at most; the third third is slack when |attnO| ≈ M).**
@@ -89,7 +89,7 @@ Allowances inside the proof are cited from `Lachesis/Proofs/FA4/Output/`: `Row/F
 
 ## The constructions
 
-Generator `hardware/tests/fa4-adv/construct.cpp`, all in T1552's input layout (q.u16, k.u16, v.u16, meta.txt). Every construction has sq = 128 rows with the same q in each head (one CTA tile). Each head is a variant. Keys are placed bit for bit by searching f16 values of k = (a, b, d) against q = (1, 1, 1, 0, …) under D15, so that x = fma(s, c, −RN(c·m)) gives the exact weight wanted. Kernel facts used, from `kernels/fa4-1cta.ptx`:
+Generator `hardware/tests/fa4-adv/construct.cpp`, all in T1552's input layout (q.u16, k.u16, v.u16, meta.txt). Every construction has sq = 128 rows with the same q in each head (one CTA tile). Each head is a variant. Keys are placed bit for bit by searching f16 values of k = (a, b, d) against q = (1, 1, 1, 0, …) under D15, so that x = fma(s, c, −RN(c·m)) gives the exact weight wanted. Kernel facts used, from `kernels/in-scope/fa4-1cta.ptx`:
 - key blocks are visited last to first (`Steps`: 128·(keys − 1 − z));
 - the lazy rescale keeps the old maximum while RN(c·RN(m_old − m_new)) ≥ −8 (K:3248–3256), so a later block's weights may reach 2⁸;
 - `ex2` is FMA-emulated on columns 44–47, 60–63, 76–79 and 92–95 of every block (both softmax paths, `fa4-adv/lanes.py`) and `ex2.approx.ftz` elsewhere;
@@ -141,12 +141,12 @@ A fresh helper checked the simulator, the constructions and the per-term argumen
 
 ## Run
 
-December 14, 2026, job TRIFA4ADV1, on GPU 1 of our B300 node (NVIDIA B300 SXM6 AC, driver 620.70.10), as agent-bus v2 backfill (`bus run --gpus 1 --kind benchmark-timing`):
+December 14, 2026, job ours, on GPU 1 of our B300 node (NVIDIA B300 SXM6 AC, driver 620.70.10), as agent-bus v2 backfill (`bus run --gpus 1 --kind benchmark-timing`):
 - the nine constructions through T1552's harness, 22:07:45–22:08:13 EST;
 - ten probe runs of `ex2`/`rcp`/`lg2.approx` on listed inputs, 21:14–22:14, seconds each. Those up to 22:06 served the predictions (their values for the constructions are [outputs/approx.tsv](outputs/approx.tsv)); those at 22:12 and 22:14 only extended the simulator's cross-check.
 
 Kernel, cubin and harness are T1552's:
-- `kernels/fa4-1cta.ptx`, SHA-256 `e0a80603…1bdd`;
+- `kernels/in-scope/fa4-1cta.ptx`, SHA-256 `e0a80603…1bdd`;
 - ptxas 13.3.73 cubin `2c515694…b34a`, 128 registers, 0 spills;
 - `hardware/tests/fa4-error/` sources with the hashes in T1552's `sha256.txt` ([outputs/build.txt](outputs/build.txt)).
 
@@ -177,7 +177,7 @@ The cross-check's table (6.3M lines, 138 MB) stays on scratch (`xc2/t4.tsv`). It
 
 ## Against `errorO` (CPU recheck, December 14)
 
-The proof has since sharpened O's bound to `errorO = (3·2⁻¹¹ + (B + κ)·2⁻¹⁷)·A + 5B·2⁻²⁰·M + 2⁻²⁵`, A the attention-weighted mean of the column's |v| (`Lachesis/Proofs/FA4/Theorem.lean`). Since A ≤ M it implies the bound above; the per-term figures above are against the bound as it was. On the CPU, the current `hardware/tests/fa4-error/check.cpp` (SHA-256 `b0e28407…dfde`, which reports both ratios) rerun on the nine runs' dumps reproduced every recorded ratio against the earlier bound and found every word within `errorO`: 0 violations, 0 undecided, 0 unwritten. LSE's bound is unchanged, and so are its ratios.
+The proof has since sharpened O's bound to `errorO = (3·2⁻¹¹ + (B + κ)·2⁻¹⁷)·A + 5B·2⁻²⁰·M + 2⁻²⁵`, A the attention-weighted mean of the column's |v| (`Lachesis/Proofs/FA4/Theorem.lean` of the first release). Since A ≤ M it implies the bound above; the per-term figures above are against the bound as it was. On the CPU, the current `hardware/tests/fa4-error/check.cpp` (SHA-256 `b0e28407…dfde`, which reports both ratios) rerun on the nine runs' dumps reproduced every recorded ratio against the earlier bound and found every word within `errorO`: 0 violations, 0 undecided, 0 unwritten. LSE's bound is unchanged, and so are its ratios.
 
 | run | n | O err/bound as run | O err/`errorO`, max | O err/`errorO`, median | worst word under `errorO` |
 |---|---|---|---|---|---|

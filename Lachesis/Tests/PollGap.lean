@@ -23,7 +23,7 @@ inductive Loc
   | allocator
   | byte (a : Nat)
   | cell (a : Nat)
-  | meeting (n : Nat)
+  | meeting (m n : Nat)
   | barrier (b : BarId)
   | round (n : Nat)
   deriving Inhabited, DecidableEq
@@ -33,12 +33,9 @@ abbrev L := Bool × Loc
 
 def hand : L := (true,.byte 0)
 
-/-- The peer of the allocator, and of any byte, is CTA `true`'s allocator; of any other location, its place in
-CTA `true`. -/
+/-- A location's peer is its place in CTA `true`. -/
 def pair : Pair L where
-  peer
-    | (_,.allocator) | (_,.byte _) => some (true,.allocator)
-    | (_,l) => some (true,l)
+  peer l := some (true,l.2)
   hand := hand
 
 /-- A paired grant of 512 columns, its address stored at shared byte 0. -/
@@ -53,11 +50,13 @@ def lane (t : Bool) : Env Unit L where
   wgLanes := 1
   ctaSize := 32
   cluSize := 1
+  leader := fun _ => 0
+  policy := cachePolicies.contains
   alloc := some (false,.allocator)
   pair := some pair
   bar b := (false,.barrier b)
   round n := (false,.round n)
-  meet n := (t,.meeting n)
+  meet m n := (t,.meeting m n)
   mapa a q := if q = 0 then some a else none
   locate
     | .sp .shared, _, a => some (false,.byte a)
@@ -65,7 +64,7 @@ def lane (t : Bool) : Env Unit L where
     | _, _, _ => none
 
 /-- The program `ca76c30f76` proved safe: each thread in a CTA of its own, every shared byte starting at 1
-(byte 8 of CTA `false` an mbarrier, which nothing uses), both allocators empty. -/
+(byte 8 of CTA `false` an mbarrier, which nothing uses), the pair's allocators empty. -/
 def exampleProgram : Prog Bool Bool Bool L Unit where
   env := lane
   cta := id
@@ -73,9 +72,9 @@ def exampleProgram : Prog Bool Bool Bool L Unit where
   init
     | (false,.byte 8) => .mbar (MbState.fresh 1)
     | (_,.byte _) => .num 1
-    | (_,.allocator) => .tmem TmemState.init
+    | (_,.allocator) => .tmem [TmemState.init, TmemState.init]
     | (_,.barrier _) => .bar ⟨[], 0, (0, none), 0⟩
-    | (_,.meeting _) | (_,.round _) => .arrived 0
+    | (_,.meeting ..) | (_,.round _) => .arrived 0
     | (_,.cell _) => .unheld
   space
     | (_,.byte _) => .shared
@@ -124,72 +123,61 @@ private theorem distinct (a : Nat) : (both a).Nodup := by
   obtain ⟨_,e⟩ := cell_only hl'
   cases e
 
-/-- The grant's choice. -/
-structure Inputs where
-  mt : Meet
-  left : Val
-  base : Nat
-  contents : Val
-  arrive : Val
-  wait : Val
-  right : Val
-  pickup : Bool
-
 def dst : List L := [(false,.byte 0),(false,.byte 1),(false,.byte 2),(false,.byte 3)]
 
-def update (p : Bool) (b : Nat) (v : Val) : Ev L :=
-  .acc ⟨[(p,.allocator)],.rmw .weak (.alloc b 16) (some (.wait (.room 16))) v⟩
+def update (b : Nat) (v : Val) : Ev L :=
+  .acc ⟨[(false,.allocator)],.rmw .weak (.alloc b 16) (some (.wait (.room 16))) v⟩
 
-def arrival (m : Nat) (v : Val) : Ev L := .acc ⟨[(false,.meeting m)],.rmw .weak .rendezvousArrive none v⟩
+def arrival (m : Nat) (v : Val) : Ev L := .acc ⟨[(false,.meeting full m)],.rmw .weak .rendezvousArrive none v⟩
 
-def count (m n : Nat) (v : Val) : Ev L := .acc ⟨[(false,.meeting m)],.read .weak (.wait (.reached n)) v⟩
+def count (m n : Nat) (v : Val) : Ev L := .acc ⟨[(false,.meeting full m)],.read .weak (.wait (.reached n)) v⟩
 
-def ready : Ev L :=
-  .acc ⟨[hand],.read (.strong .relaxed .cluster) (.wait (.cmp .eq 8 false 0 false)) (.num 0)⟩
+def ready (v : Val) : Ev L :=
+  .acc ⟨[hand],.read (.strong .relaxed .cluster) (.wait (.cmp .eq 8 false 0 false)) v⟩
 
-/-- The leader's stages: the meeting, both grants, the cells, the hand-over wait, the put, the address, the
+/-- The leader's stages: the meeting, the grant, the cells, the hand-over wait, the put, the address, the
 optional second wait and the closing meeting. -/
-def record (s : TState Unit) (x : Inputs) : StepOut L :=
-  ⟨[[meetEv (lane false) s (Nat.pair 512 0) x.mt.1, arrival s.meets x.mt.2.1],
-    [count s.meets 1 x.mt.2.2],
-    [update false x.base x.left],
-    [update true x.base x.right],
-    [.acc ⟨both (unitCols * x.base),.rmw .weak (.alloc x.base 16) none x.contents⟩],
-    [ready],
-    [.acc ⟨[hand],.write (.strong .relaxed .cluster) (x.base + 1)⟩],
-    [.acc ⟨dst,.write .weak (unitCols * x.base)⟩]] ++
-    (if x.pickup then [[ready]] else []) ++
-    [[arrival s.meets x.arrive],[count s.meets 2 x.wait]],[]⟩
+def record (s : TState Unit) (told : Told) (pick : Pick) : StepOut L :=
+  let b := pick.num 0
+  ⟨[[meetEv (lane false) s full (Nat.pair 512 0) told.ins, arrival s.meets (told.own 0)],
+    [count s.meets 1 (told.own 1)],
+    [update b (told.own 2)],
+    [.acc ⟨both (unitCols * b),.rmw .weak (.alloc b 16) none (told.own 4)⟩],
+    [ready (told.own 7)],
+    [.acc ⟨[hand],.write (.strong .relaxed .cluster) (b + 1)⟩],
+    [.acc ⟨dst,.write .weak (unitCols * b)⟩]] ++
+    (if pick.num 1 = 0 then [] else [[ready (told.own 8)]]) ++
+    [[arrival s.meets (told.own 5)],[count s.meets 2 (told.own 6)]],[]⟩
 
-def rejected (s : TState Unit) (ins : Offers) : StepOut L := ⟨[[meetEv (lane false) s (Nat.pair 512 0) ins]],[]⟩
+def rejected (s : TState Unit) (ins : Offers) : StepOut L := ⟨[[meetEv (lane false) s full (Nat.pair 512 0) ins],[.fail]],[]⟩
 
-/-- The grant's step: none unless the base fits both allocators' values, else the record, or the rejection
-where the meeting's checks fail. -/
-theorem step_eq (s : TState Unit) (x : Inputs) :
-    Instr.step (lane false) s request (x.mt,x.left,x.base,x.contents,x.arrive,x.wait,x.right,x.pickup) =
-      if x.left.fits x.base 16 && x.right.fits x.base 16 then
-        some (if MeetOk s x.mt.1 && ArgOk (Nat.pair 512 0) x.mt.1 then
-          (record s x, { s with pc := s.pc + 1, meets := s.meets + 1 })
-        else (rejected s x.mt.1, { s with fault := true }))
-      else none := by
+/-- The base picked is free in what the grant read, or nothing is. -/
+def Fits (told : Told) (pick : Pick) : Prop := (Cond.room 16).eval (told.own 2) = some true → (told.own 2).fits (pick.num 0) 16
+instance (told : Told) (pick : Pick) : Decidable (Fits told pick) := by unfold Fits; infer_instance
+
+/-- The grant's step: the record, or the rejection where the meeting's checks fail. -/
+theorem step_eq (s : TState Unit) (told : Told) (pick : Pick) :
+    Instr.step (lane false) s told pick request =
+      if ¬Fits told pick then none else some (if MeetOk s told.ins && ArgOk (Nat.pair 512 0) told.ins then record s told pick else rejected s told.ins,
+        { s with pc := s.pc + 1, meets := s.meets + 1 }) := by
   have ha : (lane false).alloc = some (false,.allocator) := rfl
   have hb : (lane false).bytes (.sp .shared) 4 4 0 = some dst := rfl
   have hp : (lane false).pair = some pair := rfl
   have rank : (lane false).rank (lane false).window = some 0 := rfl
-  have peers : (lane false).peers = 1 := by decide
+  have peers : (lane false).peers full = 1 := by decide
   have hl : (lane false).leads = true := by decide
-  have peer : pair.peer (false,.allocator) = some (true,.allocator) := rfl
-  cases x with
-  | mk mt l b u a w r pickup =>
-    cases pickup <;> by_cases h : l.fits b 16 ∧ r.fits b 16 <;>
-      by_cases ok : MeetOk s mt.1 ∧ ArgOk (Nat.pair 512 0) mt.1 <;>
-      simp [request,Instr.step,TState.val,show nUnits 512 = some 16 from rfl,
-        ha,hb,hp,rank,Env.sides,tcStep,hl,peer,h,span,across,Front.mapM_some_self,
-        meetStep,Instr.mask,full,ok,peers,syncEvs,record,arrival,count,update,ready,both,unitCols,
-        show pair.hand = hand from rfl,show (lane false).meet = (fun n => (false,.meeting n)) from rfl] <;> rfl
+  have all : full % 4294967296 = full := rfl
+  have named : full.testBit (lane false).lane = true := full_names _
+  have side : (lane false).side = 0 := by decide
+  by_cases f : Fits told pick <;> by_cases h : pick.num 1 = 0 <;>
+    by_cases ok : MeetOk s told.ins ∧ ArgOk (Nat.pair 512 0) told.ins <;>
+    simp [request,Instr.step,TState.val,show nUnits 512 = some 16 from rfl,
+      ha,hb,hp,rank,Env.sides,side,tcStep,hl,h,f,show ((Cond.room 16).eval (told.own 2) = some true → (told.own 2).fits (pick.num 0) 16) = Fits told pick from rfl,span,across,Front.mapM_some_self,List.zipIdx_cons,
+      meetStep,TState.past,TState.adv,Instr.holds,Instr.dsts,Instr.mask,all,named,ok,peers,syncEvs,record,arrival,count,update,ready,both,unitCols,
+      show pair.hand = hand from rfl,show (lane false).meet = (fun m n => (false,.meeting m n)) from rfl] <;> first | rfl | exact ⟨rfl,rfl⟩ | exact ⟨rfl,rfl,rfl,rfl,rfl⟩
 
 theorem shape {s z : TState Unit} {r : StepOut L} (hv : Valid (lane false) s r z) :
-    (∃ x, r = record s x) ∨ ∃ ins, r = rejected s ins := by
+    (∃ told pick, r = record s told pick) ∨ ∃ ins, r = rejected s ins := by
   have line : (lane false).code[s.pc]? = some (none,request) := by
     cases hp : s.pc with
     | zero => rfl
@@ -197,15 +185,14 @@ theorem shape {s z : TState Unit} {r : StepOut L} (hv : Valid (lane false) s r z
       unfold Valid at hv
       rw [hp] at hv
       exact hv.elim
-  obtain ⟨⟨mt,v,b,u,w,w',pv,blk⟩, h⟩ := valid_line line hv
-  rw [step_eq s ⟨mt,v,b,u,w,w',pv,blk⟩] at h
+  obtain ⟨told,pick,h⟩ := valid_line line hv
+  rw [step_eq] at h
   split at h
-  · split at h
-    · cases h
-      exact .inl ⟨_,rfl⟩
-    · cases h
-      exact .inr ⟨_,rfl⟩
   · cases h
+  cases h
+  split
+  · exact .inl ⟨_,_,rfl⟩
+  · exact .inr ⟨_,rfl⟩
 
 /-! ## The poll's step -/
 
@@ -221,17 +208,15 @@ theorem poll_step {s z : TState Unit} {r : StepOut L} (hv : Valid (lane true) s 
     s.pc = 0 ∧ z.pc = 1 ∧ ∃ u v, r = ⟨[[ret u],[last v]],[]⟩ := by
   match hp : s.pc with
   | 0 =>
-    obtain ⟨⟨u,v,x,m⟩,h⟩ := valid_line (i := poll) (by rw [hp]; rfl) hv
+    obtain ⟨told,_,h⟩ := valid_line (i := poll) (by rw [hp]; rfl) hv
     simp only [poll,Instr.step,TState.val,show (lane true).bytes (.sp .shared) 1 1 0 = some [(false,.byte 0)] from rfl,
       show Cond.loop (lane true) s () [(.setp .ne 8 false, (), [.reg (), .imm 1])] () false = some test from rfl,
       Option.bind_eq_bind,Option.bind_some,Option.pure_def,Option.bind_eq_some_iff,
       Option.some.injEq,Prod.mk.injEq] at h
-    obtain ⟨_,_,_,hz,rfl,rfl⟩ := h
-    simp [iter,runBody,TState.val,TState.set,Option.bind_eq_some_iff] at hz
-    obtain ⟨_,rfl⟩ := hz
-    exact ⟨rfl,by simp [TState.adv,hp],u,v,rfl⟩
+    obtain ⟨_,_,rfl,rfl⟩ := h
+    exact ⟨rfl,by simp [iter,runBody,TState.val,TState.set,TState.adv,AluOp.arity,AluOp.unspec,hp],told.own 0,told.own 1,rfl⟩
   | 1 =>
-    obtain ⟨_,h⟩ := valid_line (i := .trap) (by rw [hp]; rfl) hv
+    obtain ⟨_,_,h⟩ := valid_line (i := .trap) (by rw [hp]; rfl) hv
     cases h
   | n + 2 =>
     unfold Valid at hv
@@ -273,38 +258,34 @@ private theorem bytes4 : Uniform exampleProgram dst ∧ dst.Nodup := by
 theorem records {t : Bool} {s z : TState Unit} {r : StepOut L} (hv : Valid (lane t) s r z) :
     r.unit = [] ∧ ∀ a, Ev.acc a ∈ r.own.flatten → Uniform exampleProgram a.fp ∧ a.fp.Nodup := by
   cases t
-  · rcases shape hv with ⟨x,rfl⟩ | ⟨ins,rfl⟩
+  · rcases shape hv with ⟨_,pick,rfl⟩ | ⟨ins,rfl⟩
     · refine ⟨rfl,fun a ha => ?_⟩
-      cases hp : x.pickup <;> simp [record,hp,meetEv,arrival,count,update,ready] at ha
+      by_cases hp : pick.num 1 = 0 <;> simp [record,hp,meetEv,arrival,count,update,ready] at ha
+      · rcases ha with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+        exacts [single _,single _,single _,wide _,single _,single _,bytes4,single _,single _]
       · rcases ha with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-        exacts [single _,single _,single _,single _,wide _,single _,single _,bytes4,single _,single _]
-      · rcases ha with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-        exacts [single _,single _,single _,single _,wide _,single _,single _,bytes4,single _,single _,single _]
+        exacts [single _,single _,single _,wide _,single _,single _,bytes4,single _,single _,single _]
     · exact ⟨rfl,fun a ha => by simp [rejected,meetEv] at ha⟩
   · obtain ⟨_,_,u,v,rfl⟩ := poll_step hv
     refine ⟨rfl,fun a ha => ?_⟩
     simp [ret,last] at ha
     rcases ha with rfl|rfl <;> exact single _
 
-private theorem allocator {l : L} (h : Allocator exampleProgram l) : l = (false,.allocator) ∨ l = (true,.allocator) := by
-  obtain ⟨t,a,ha,h⟩ := h
-  obtain rfl : a = (false,.allocator) := (Option.some.inj ha).symm
-  rcases h with h | ⟨p,hp,h⟩
-  · exact .inl h
-  obtain rfl : p = pair := (Option.some.inj hp).symm
-  exact .inr (Option.some.inj h).symm
+private theorem allocator {l : L} (h : Allocator exampleProgram l) : l = (false,.allocator) := by
+  obtain ⟨t,h⟩ := h
+  exact (Option.some.inj h).symm
 
 theorem fit : Fit exampleProgram := by
   refine {
     launch := fun t => by simp only [exampleProgram,lane,Option.elim]; cases t <;> decide
     fails := .inl ⟨0,rfl⟩
     places := fun _ _ h _ => h
-    meets := fun t u n m => by simp [exampleProgram,lane,Warp,and_comm]
-    fresh := fun t _ => by cases t <;> rfl
+    meets := fun t u μ ν n m => by simp [exampleProgram,lane,Warp]; tauto
+    fresh := fun t _ _ => by cases t <;> rfl
     shared := fun t u w => by obtain rfl : t = u := w.1; exact ⟨rfl,rfl,rfl,rfl⟩
     barriers := fun _ _ => ⟨rfl,fun _ _ _ => rfl⟩
     counts := ?_
-    words := ⟨fun _ _ => ⟨rfl,fun ⟨_,_,h⟩ => by cases h⟩,fun _ _ => ⟨rfl,fun ⟨_,_,h⟩ => by cases h⟩,?_⟩
+    words := ⟨fun _ _ _ => ⟨rfl,fun ⟨_,_,h⟩ => by cases h⟩,fun _ _ => ⟨rfl,fun ⟨_,_,h⟩ => by cases h⟩,?_⟩
     locate := ?_
     widths := fun _ _ _ _ hv => ⟨fun _ h _ => ((records hv).2 _ h).1,by simp [(records hv).1]⟩
     nodup := fun _ _ _ _ hv => ⟨fun _ h _ => ((records hv).2 _ h).2,by simp [(records hv).1]⟩
@@ -312,18 +293,20 @@ theorem fit : Fit exampleProgram := by
     syncs := fun t _ _ _ _ mem => by cases t <;> simp [exampleProgram,lane,request,poll] at mem
     aligned := ?_
     allocators := fun l h => by
-      rcases allocator h with rfl|rfl <;> exact ⟨⟨_,rfl⟩,fun ⟨_,_,h⟩ => by cases h⟩
+      obtain rfl := allocator h; exact ⟨⟨_,rfl⟩,fun ⟨_,_,h⟩ => by cases h⟩
     cells := fun t _ _ _ _ _ _ _ => ⟨_,span t _ _,fun p hp => by
       obtain rfl : pair = p := Option.some.inj hp
       exact Option.isSome_iff_exists.mpr ⟨_,across _ _⟩⟩
     pairs := ?_
-    maps := ⟨fun t _ _ _ mem => by cases t <;> simp [exampleProgram,lane,request,poll] at mem,
-      fun _ _ _ _ _ _ hv _ hu => by rw [(records hv).1] at hu; cases hu⟩ }
+    maps := fun _ _ _ _ _ _ t _ _ => ⟨fun _ _ _ line => by
+        have mem := List.mem_of_getElem? line
+        cases t <;> simp [exampleProgram,lane,request,poll] at mem,
+      fun _ _ hv _ hu => by rw [(records hv).1] at hu; cases hu⟩ }
   · intro t u j g b x wait _ h
     have mem := List.mem_of_getElem? h
     cases t <;> simp [exampleProgram,lane,request,poll] at mem
   · rintro l (h|⟨_,_,rfl⟩)
-    · rcases allocator h with rfl|rfl <;> rfl
+    · obtain rfl := allocator h; rfl
     · rfl
   · intro t w n l h
     cases w with

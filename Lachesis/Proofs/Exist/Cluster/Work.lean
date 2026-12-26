@@ -89,22 +89,22 @@ variable (geo : Frame ℓ d)
     (valid : c < ℓ.nctas) {s z : TState Reg} {r : StepOut Loc}
 
 include geo valid in
-theorem mma {k dst o a aT b i ms sc en choices}
-    (h : Instr.step (ℓ.env d c t) s (.mma k dst o a aT b i ms sc en) choices = some (r,z)) :
+theorem mma {k dst o a aT b i ms sc en told pick}
+    (h : Instr.step (ℓ.env d c t) s told pick (.mma k dst o a aT b i ms sc en) = some (r,z)) :
     Writes Action r := by
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
     Option.guard_eq_some',Option.some.injEq,Prod.mk.injEq] at h
-  obtain ⟨x,_,ss,hss,_,⟨ho,_⟩,_,_,_,hu,rfl,_⟩ := h
+  obtain ⟨x,_,ss,hss,_,ho,_,_,_,hu,rfl,_⟩ := h
   have sides := geo.members valid hss
   apply unitOf
   intro bs hb
-  obtain ⟨⟨_,_,_⟩,_,he⟩ := mapM_mem hu bs hb
-  simp only [Option.bind_eq_some_iff,Option.guard_eq_some',Option.some.injEq] at he
-  obtain ⟨_,hr,b,which,_,hd,_,_,rfl⟩ := he
+  obtain ⟨_,_,he⟩ := mapM_mem hu bs hb
+  simp only [Option.bind_eq_some_iff,Option.some.injEq] at he
+  obtain ⟨_,hr,b,which,_,hd,rfl⟩ := he
   intro e he
   rcases List.mem_append.mp he with he|he
   · obtain ⟨⟨⟨l,o⟩,_⟩,hz,rfl⟩ := List.mem_map.mp he
-    exact ⟨mmaReads geo valid sides ho hr (l,o) (List.of_mem_zip hz).1,fun hw => by cases hw⟩
+    exact ⟨mmaReads geo valid sides ho hr (l,o) (List.fst_mem_of_mem_zipIdx hz),fun hw => by cases hw⟩
   · split at he
     · simp at he
     · obtain rfl := List.mem_singleton.mp he
@@ -113,17 +113,17 @@ theorem mma {k dst o a aT b i ms sc en choices}
       exact ⟨⟨_,data⟩,fun _ => nd⟩
 
 include geo valid in
-theorem tcCp {sh dd o sd vs}
-    (h : Instr.step (ℓ.env d c t) s (.tcCp sh dd o sd) vs = some (r,z)) :
+theorem tcCp {sh dd o sd told pick}
+    (h : Instr.step (ℓ.env d c t) s told pick (.tcCp sh dd o sd) = some (r,z)) :
     Writes Action r := by
   simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
     Option.guard_eq_some',Option.some.injEq,Prod.mk.injEq] at h
-  obtain ⟨_,_,_,_,_,_,_,hss,_,_,_,hu,rfl,_⟩ := h
+  obtain ⟨_,_,_,_,_,_,_,_,_,hss,_,hu,rfl,_⟩ := h
   have sides := geo.members valid hss
   apply unitOf
   intro bs hb
   obtain ⟨⟨⟨b,_⟩,_⟩,hz,he⟩ := mapM_mem hu bs hb
-  obtain ⟨_,hb',hq⟩ := List.mem_flatMap.mp (List.of_mem_zip hz).1
+  obtain ⟨_,hb',hq⟩ := List.mem_flatMap.mp (List.fst_mem_of_mem_zipIdx hz)
   obtain ⟨_,hq,⟨⟩⟩ := List.mem_map.mp hq
   obtain ⟨_,side⟩ := sides _ hb'
   simp only [Option.bind_eq_some_iff,Option.some.injEq] at he

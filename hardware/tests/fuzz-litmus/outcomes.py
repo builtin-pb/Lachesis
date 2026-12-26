@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIFUZZ1's model side (README.md): the litmus files asked of `evtchk`, and what its marks say.
+"""ours's model side (README.md): the litmus files asked of `evtchk`, and what its marks say.
 
   outcomes.py pre GENDIR
       GENDIR/pre/<name>.litmus for every generated program: the program with every read `_`, no `final`, `expect
@@ -7,7 +7,7 @@
       per load or atomic (`red` included, answered `_`), an mbarrier wait loop none.
   outcomes.py select GENDIR
       Reads GENDIR/pre-marks.tsv (model.sh's output over GENDIR/pre) into GENDIR/runnable.txt: the programs judged
-      clean or bad by a race alone within the time limit, as TRIBLIND1's run.py picks them (never one judged to hang,
+      clean or bad by a race alone within the time limit, as ours's run.py picks them (never one judged to hang,
       undefined, leftover, undecided or refused, nor one without a mark). A runnable program whose all-`_` outcome
       is not admitted breaks the length rule: listed in GENDIR/length.txt, not run.
   outcomes.py files GENDIR RUNDIR
@@ -179,7 +179,7 @@ MEMBAR = {"cta": "cta", "gl": "gpu", "sys": "sys"}
 
 
 def ptx8_program(p, decls):
-    """The program in TRICHKMEM1's `check/ptx8.py` input (a reading of PTX's memory-model chapter written apart from
+    """The program in ours's `check/ptx8.py` input (a reading of PTX's memory-model chapter written apart from
     the model), or None when it uses what that reading leaves out (barriers, mbarriers, shared memory). `atom` and
     `red` without `.sem` are `.relaxed`, without a scope `.gpu` (S:27292–27299, S:27720–27727); `membar` is `fence.sc`
     at the scope its level names (S:27074–27076). A grid program's CTAs are in no cluster: CTA i is
@@ -218,7 +218,7 @@ def ptx8_program(p, decls):
 
 def ptx8(gendir):
     """GENDIR/ptx8.jsonl: `{"name", "program"}` for every generated program `ptx8_program` covers, the input of
-    TRICHKMEM1's `check/compare.py --corpus file`."""
+    ours's `check/compare.py --corpus file`."""
     rows, skipped = [], 0
     for n in sorted(f[:-5] for f in os.listdir(os.path.join(gendir, "progs")) if f.endswith(".json")):
         text, p = program(gendir, n)

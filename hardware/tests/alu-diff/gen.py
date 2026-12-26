@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIHWALU1's generator (README.md): one table of register computations, each a form (one instruction, or a chain of
+"""ours's generator (README.md): one table of register computations, each a form (one instruction, or a chain of
 two to four), with its inputs; for each form a single-entry PTX module for the GPU, its input rows, and, per input row
 and machine result, a single-thread litmus file for the model.
 
@@ -357,7 +357,7 @@ def extra_forms():
 
 
 def bit_forms():
-    """`popc`, `clz`, `shf` and `prmt` (TRIINS6 decodes them): register operands, immediate shift amounts and selectors
+    """`popc`, `clz`, `shf` and `prmt` (ours decodes them): register operands, immediate shift amounts and selectors
     (ptxas folds them), and three chains of the kernels' uses (a count feeding a shift, a mask counted, two
     permutes)."""
     F = []
@@ -388,7 +388,7 @@ def bit_forms():
 
 
 def float_forms():
-    """The floating-point computations job TRIFP1's front end gives a value (`fltOf`), at the rounding modes, `.ftz`,
+    """The floating-point computations job ours's front end gives a value (`fltOf`), at the rounding modes, `.ftz`,
     `.sat`, `.NaN` and formats the central kernels use and their neighbours, and two it leaves open."""
     F = []
 
@@ -567,7 +567,7 @@ RBITS = sorted({0, 0xffffffff, 0x55555555, 0xaaaaaaaa, 0x7fff7fff, 0x80008000, 0
 
 
 def hwforms_forms(rng):
-    """TRIHWFORMS1's forms: integer `abs` at each width (its minimum among the edges); `dp4a` and `dp2a` at every
+    """ours's forms: integer `abs` at each width (its minimum among the edges); `dp4a` and `dp2a` at every
     type pair on packed bytes 0x00, 0x01, 0x7f, 0x80, 0xff and their neighbours with accumulators at the extremes;
     `cvt` to the 6-bit formats from f32 (`.rn`, `.relu`) on every value, neighbour and tie, and from them
     and `ue8m0x2` to `f16x2`/`bf16x2` on all 65,536 inputs; stochastic rounding `cvt.rs` to every destination class
@@ -656,7 +656,7 @@ def hwforms_forms(rng):
 
 
 def hwforms2_forms(rng):
-    """TRIHWFORMS2's forms: `cvt.pack.sat` to every narrow integer type from `.s32` around each type's range;
+    """ours's forms: `cvt.pack.sat` to every narrow integer type from `.s32` around each type's range;
     `set` and `setp` comparing `.bf16x2` and `.f16x2` at every comparison and destination type, both halves crossed
     over each format's edges; `cvt` to `.tf32` from `.f32` in every mode and modifier on values whose 13 dropped bits
     sit at, below and above the tie; and `cvt.rn.scaled::n2::ue8m0.bf16x2` from the 8-, 6- and 4-bit pairs with
@@ -780,7 +780,7 @@ PREFIX = {'%p': 'p', '%r': 'r', '%rd': 'd', '%rs': 'h', '%f': 'r', '%fd': 'd'}
 
 
 def kernel_forms():
-    """Every distinct register computation of the 22 central kernels (`kernels/index.json`, `central`) with an
+    """Every distinct register computation of the 22 central kernels (`kernels/in-scope/index.json`, `central`) with an
     immediate operand: its opcode and immediates verbatim, each distinct register a test register of its kind (a
     repeated source stays repeated), a float register's values in the opcode's last floating-point type."""
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'kernels', 'in-scope')
@@ -958,7 +958,7 @@ def ptx_module(f, target):
 .target {target}
 .address_size 64
 
-// TRIHWALU1 form {f.id}: thread i loads row i's sources, runs the form's lines, stores row i's destinations.
+// ours form {f.id}: thread i loads row i's sources, runs the form's lines, stores row i's destinations.
 .visible .entry probe(
 	.param .u64 probe_in,
 	.param .u64 probe_out,

@@ -1,0 +1,14 @@
+name An ordinary store at a multimem address is undefined
+records PTX S:6851-6852, S:18805-18806
+status PTX (S:6851-6852)
+expect bad [undefined]
+grid 1
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+launch 0
+thread 0 0
+  st.relaxed.sys.global.u32 [g], 1;
+final x0 = 1

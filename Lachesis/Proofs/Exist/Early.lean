@@ -74,7 +74,7 @@ theorem into {x u v : E} (hc : G.Carries x u v) (hn : n < rk v) (hv : v = w ∨ 
   · exact (free (.inr (.inr ha))).elim
   · rw [own] at hj; cases hj
   · rw [own] at hi; cases hi
-  · exact (no_grid _ _ hg).elim
+  · exact (no_start _ _ hg).elim
 
 include tr
 
@@ -103,10 +103,11 @@ theorem not_base {y : E} (hr : n ≤ rk e) (hy : y = w ∨ G.po y w) (apart : e 
   | single ha =>
     have lt := lt_of_le_of_lt hr (h.aloneBefore ha)
     have hv := h.back tr b hs lt hy
-    rcases ha with ha | ha | ⟨-,ha⟩
+    rcases ha with ha | ha | ⟨-,ha⟩ | ha
     · exact hv.elim (fun q => b.end_.1 (q ▸ .inr (.inl ⟨_,ha⟩))) fun hp => b.quiet _ hp lt (.inr (.inl ⟨_,ha⟩))
     · exact nj _ ha
     · exact none hv ha
+    · exact (no_grid _ _ ha).elim
 
 theorem not_proxy (hr : n ≤ rk e) (apart : e ≠ w ∧ ¬G.po e w) (nj : ∀ s, ¬G.Joins e s) : ¬G.ProxyPreserved e w := by
   have base {y} (hy : y = w ∨ G.po y w) := h.not_base tr b (y := y) hr hy apart nj
@@ -139,7 +140,7 @@ theorem race {l : I.Loc} (hr : n ≤ rk e) (lt : rk e < rk w) (hm : G.IsMemOp e)
     · obtain ⟨_,_,_,_,_,_,_,h1,h2⟩ := hs; exact apart ⟨_,_,_,_,_,_,_,h2,h1⟩
     · simp [ScopeIncludes,scope?,acc?,hw,Op.mapR,Op.scope?] at hs
     · simp [obj,acc?,hw,Op.mapR,Op.obj] at ho
-  rintro (hp | ⟨z,ho,hp⟩ | ⟨-,-,i,hj,-⟩)
+  rintro (hp | ⟨z,ho,hp⟩ | hv | ⟨-,-,i,hj,-⟩)
   · exact h.not_proxy tr b hr ⟨ne,fun q => apart (po_same q)⟩ (join hel) hp
   · -- `z` reads `e`'s bytes, `l` among them
     have hop {a b : E} (hrf : ∃ l, G.rf a l b) (hs : G.AtomicWith a b) : G.SameFp a b ∧ G.Reads b := by
@@ -151,13 +152,14 @@ theorem race {l : I.Loc} (hr : n ≤ rk e) (lt : rk e < rk w) (hm : G.IsMemOp e)
       induction hc with
       | single h => exact hR _ _ h
       | tail _ h ih => exact ⟨fun m => (ih.1 m).trans ((hR _ _ h).1 m),(hR _ _ h).2⟩
-    have hz : G.SameFp e z ∧ G.Reads z := ho.elim (chain fun _ _ h => hop h.1 (.inl h.2))
-      fun h => chain (fun _ _ h => hop h.1 h.2) h.1
+    have hz : G.SameFp e z ∧ G.Reads z := ho.elim (chain fun _ _ h => hop h.1.1 (.inl h.2))
+      fun h => chain (fun _ _ h => hop h.1.1 h.2) h.1
     have hzl : G.In z l := (hz.1 l).1 hel
     have lz := lt_of_le_of_lt hr (h.obs ho)
     by_cases hpo : G.po z w
     · exact b.blind z l hpo lz hz.2 hzl hwl
     · exact h.not_proxy tr b lz.le ⟨hp.1,hpo⟩ (join hzl) hp
+  · exact (not_visible _ _ hv).elim
   · rw [b.end_.2] at hj; cases hj
 
 end
@@ -226,15 +228,15 @@ theorem Continues.wave {a : Prefix P} {b : Cut P} (h : Continues a b.toPrefix) (
     exact Nat.le_add_right _ _
 
 /-- **A safe program runs on from any cut to the end**, step by step. -/
-theorem runs_on (safe : P.Safe) (a : Cut P) :
+theorem runs_on (safe : P.Safe) (maps : PlacedMaps P) (a : Cut P) :
     ∃ p : Prefix P, Continues a.toPrefix p ∧ Answers p.full ∧ ∀ t, Exited (P.env t) (p.s t) := by
   have keep : Invariant (P := P) (Continues a.toPrefix) := {
     single := fun b hb _ _ _ line off _ _ hv =>
       let ⟨w,ne,whole⟩ := ordinary b.fit b line off hv
       ⟨w,ne,whole,hb.wave w⟩
     group := fun _ hb _ w => hb.wave w }
-  obtain ⟨s,hq,last⟩ := keep.maximal (.whole a.toPrefix ⟨a.ok,fun _ => ⟨a,rfl⟩⟩) (.refl _) safe.1 (stopCut_bound safe)
-  exact ⟨s.prefix,hq,(StopCut.outcome last (protection_of_safe safe s.prefix)).resolve_right safe.2.2⟩
+  obtain ⟨s,hq,last⟩ := keep.maximal maps (.whole a.toPrefix ⟨a.ok,fun _ _ => ⟨a,rfl⟩⟩) (.refl _) safe.parts.1 (stopCut_bound safe)
+  exact ⟨s.prefix,hq,(StopCut.outcome safe.parts.1 last (protection_of_safe safe s.prefix)).resolve_right safe.2⟩
 
 /-! ## A store issued early -/
 
@@ -245,10 +247,10 @@ def LetsPass (fp : List L) : Ev L → Prop
   | .fence _ | .asyncWait _ => False
   | _ => True
 
-/-- From state `s`, thread `t` stores `v` to `fp` with a plain store however it runs on, whatever its waits and loads
-return, and nothing before the store holds it. So compiled code may issue the store at `s`. -/
+/-- From state `s`, thread `t` stores `v` to `fp` with a plain store however it runs on without a line that fails, whatever
+its waits and loads return, and nothing before the store holds it. So compiled code may issue the store at `s`. -/
 def Early (P : Prog Th Cta Clu L R) (t : Th) (s : TState R) (fp : List L) (v : Nat) : Prop :=
-  ∀ rs z, Run (P.env t) s rs z → Exited (P.env t) z →
+  ∀ rs z, Run (P.env t) s rs z → (∀ r ∈ rs, r.fails = false) → Exited (P.env t) z →
     ∃ i k j, ownAt (fun _ : Unit => rs) () i k j = some (.acc ⟨fp,.write .weak v⟩) ∧
       ∀ i' k' j' x, (i' < i ∨ i' = i ∧ k' < k) → ownAt (fun _ : Unit => rs) () i' k' j' = some x → LetsPass fp x
 
@@ -268,14 +270,14 @@ def Before (w : Wave a) (u : Th) (n : Nat) (t : Th) (fp : List L) (v : Nat) : Pr
 `t`'s plain store of `v` to `fp` may be issued there, before what `t` waits for. Then whatever threads do next, alone or
 together (`w`), no access of another thread that comes before the store touches a byte of `fp`, unless it writes the
 same number to the same bytes: the store and the access would race. -/
-theorem early_untouched (safe : P.Safe) {a : Cut P} {w : Wave a} (whole : Whole w.extended) {t : Th}
+theorem early_untouched (safe : P.Safe) (maps : PlacedMaps P) {a : Cut P} {w : Wave a} (whole : Whole w.extended) {t : Th}
     {fp : List L} {v : Nat} (st : Early P t (a.s t) fp v) (data : Data P fp) {u : Th} (ne : u ≠ t)
     (hu : u ∈ w.group) {n : Nat} (first : Before w u n t fp v) {es : List (Effect L)}
     (hes : (stages (w.recOf u))[n]? = some es) {x : Effect L} (hx : x ∈ es) {l : L} (hl : l ∈ x.fp) (hf : l ∈ fp) :
     x.rv = none ∧ x.fp = fp ∧ x.wv = some (.num v) := by
   classical
-  obtain ⟨b,hb⟩ := whole.resume (protection_of_safe safe _ whole.ok)
-  obtain ⟨p,cont,ok,ends⟩ := runs_on safe b
+  obtain ⟨b,hb⟩ := whole.resume (protection_of_safe safe _ whole.ok) (maps.placed _ whole.ok)
+  obtain ⟨p,cont,ok,ends⟩ := runs_on safe maps b
   rw [hb] at cont
   -- the store in the run on
   obtain ⟨rs,hrs,run,past⟩ : ∃ rs, p.rs t = a.rs t ++ rs ∧ Run (P.env t) (a.s t) rs (p.s t) ∧ ∀ i k j,
@@ -296,7 +298,8 @@ theorem early_untouched (safe : P.Safe) {a : Cut P} {w : Wave a} (whole : Whole 
     · rw [Wave.state,ite_eq_right ht] at run
       exact ⟨rs,by rw [hrs,Wave.rs,ite_eq_right ht],run,fun i _ _ _ => by
         rw [Wave.rs,ite_eq_right ht]; exact .inl (Nat.le_add_right _ _)⟩
-  obtain ⟨i,k,j,hst,free⟩ := st rs _ run (ends t)
+  obtain ⟨i,k,j,hst,free⟩ := st rs _ run (fun r hr => Bool.eq_false_iff.2 fun hf =>
+    safe.parts.1 (p.undefined ok (t := t) (by rw [hrs]; exact List.mem_append_right _ hr) hf)) (ends t)
   have at_ (i k j) : ownAt p.rs t ((a.rs t).length + i) k j = ownAt (fun _ : Unit => rs) () i k j := by
     simp only [ownAt,hrs,List.getElem?_append_right (Nat.le_add_right _ _),Nat.add_sub_cancel_left]
   have hw := (at_ i k j).trans hst
@@ -491,16 +494,15 @@ theorem early_untouched (safe : P.Safe) {a : Cut P} {w : Wave a} (whole : Whole 
         obtain ⟨v',h⟩ := Option.ne_none_iff_exists'.mp h
         exact nr ((me.read _).mp h).1
       · exact me.fp.symm.trans (hfp.symm.trans hfW)
-  obtain ⟨n,bound⟩ := safe.2.1
-  exact (bound p.rs p.runs _ G p.executes adm).2.1 (.inl race)
+  obtain ⟨n,bound⟩ := safe.1
+  exact (bound p.rs p.runs.issued _ G p.executes adm).2.1 (.inl race)
 
 /-- **A safe program always goes on**: at a state it reaches step by step, unless every thread has exited, some threads
 can take their next records. -/
 theorem goes_on (safe : P.Safe) (a : Cut P) (live : ∃ t, ¬Exited (P.env t) (a.s t)) : Grows a := by
   classical
   by_contra no
-  obtain ⟨hr,_,_,hx,ha⟩ := a.sound a.ok
-  have choices := fun u => Realizable.enabled safe.1 hr hx ha (a.run u)
+  have choices := fun u => a.enabled a.ok safe.parts.1 (t := u)
   have active : ∀ u g i, (P.env u).code[(a.s u).pc]? = some (g,i) →
       g.eval (P.env u) (a.s u) = some true ∧ independent i = false := by
     intro u g i line
@@ -512,29 +514,24 @@ theorem goes_on (safe : P.Safe) (a : Cut P) (live : ∃ t, ¬Exited (P.env t) (a
     rcases post_of_step hv with ⟨on_,_⟩ | ⟨off,_⟩
     · exact ⟨on_,Bool.eq_false_iff.mpr fun h => notOrd (.inr h)⟩
     · exact (notOrd (.inl off)).elim
-  rcases waiting a.fit a no choices active live with ⟨p,ok,u,live',fault⟩ | ⟨w,done⟩
-  · obtain ⟨hr,_,_,hx,ha⟩ := p.sound ok
-    obtain ⟨r,s,hv⟩ := Realizable.enabled safe.1 hr hx ha (p.run u) live'
-    unfold Valid at hv
-    split at hv
-    · obtain ⟨_,h⟩ := hv
-      simp [step,fault] at h
-    · exact hv.elim
-  · obtain ⟨hang,out⟩ := w.extended.at_stops w.stop done.ok done.together done.pending done.each
-    exact safe.2.2 ⟨_,w.extended.runs.2,_,w.extended.full,_,_,w.extended.executes,hang,fun t =>
-      ⟨_,w.extended.run t,fun h => .inl (out t h)⟩⟩
+  rcases waiting a.fit a no choices active live with ⟨w,ok,_,_,hr,hf⟩ | ⟨w,stalls⟩
+  · exact safe.parts.1 (w.extended.undefined ok hr hf)
+  · have done := stalls.joint
+    obtain ⟨hang,out⟩ := w.extended.at_stops w.stop done.ok done.pending done.each
+    exact safe.2 ⟨_,w.extended.runs.2,_,w.extended.full,_,_,w.extended.executes,hang,done.quiet safe.parts.1,fun t =>
+      ⟨_,w.extended.run t,fun h => .inl (out t h).no_valid⟩⟩
 
 /-- **Stores issued early never stop a safe program.** At any state it reaches step by step, whatever plain stores its
 threads may issue early there, some threads can take their next records, and before such a store is made no access of
 another thread touches a byte of it but to write the same number. So with those stores done first the same step is
 there: what comes before a store finds other bytes as they were, and what comes after it finds the store either way. -/
-theorem goes_on_early (safe : P.Safe) (a : Cut P) (live : ∃ t, ¬Exited (P.env t) (a.s t)) :
+theorem goes_on_early (safe : P.Safe) (maps : PlacedMaps P) (a : Cut P) (live : ∃ t, ¬Exited (P.env t) (a.s t)) :
     ∃ w : Wave a, w.group.Nonempty ∧ Whole w.extended ∧ ∀ t fp v, Early P t (a.s t) fp v → Data P fp →
       ∀ u ∈ w.group, u ≠ t → ∀ n es, (stages (w.recOf u))[n]? = some es → Before w u n t fp v →
         ∀ x ∈ es, ∀ l ∈ x.fp, l ∈ fp → x.rv = none ∧ x.fp = fp ∧ x.wv = some (.num v) :=
   let ⟨w,some_,whole⟩ := goes_on safe a live
   ⟨w,some_,whole,fun _ _ _ st data _ hu ne _ _ hes first _ hx _ hl hf =>
-    early_untouched safe whole st data ne hu first hes hx hl hf⟩
+    early_untouched safe maps whole st data ne hu first hes hx hl hf⟩
 
 #print axioms runs_on
 #print axioms early_untouched

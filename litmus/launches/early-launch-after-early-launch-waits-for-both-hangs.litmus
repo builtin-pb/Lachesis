@@ -1,0 +1,29 @@
+name A launch started early after an early launch: its griddepcontrol.wait waits for the first launch too, which polls the flag it sets next
+records PTX S:7284-7292, S:28645-28647
+status PTX
+note The second launch cannot complete before the first.
+expect bad [hang]
+grid 3
+decl .global .u32 g;
+decl .global .u32 f;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  ld.acquire.sys.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra DONE;
+  LP:
+  ld.acquire.sys.global.u32 %r1, [f];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 bra LP;
+  DONE:
+  ret;
+launch 0 early 0
+thread 1 0
+  griddepcontrol.launch_dependents;
+launch 0 early 0 1
+thread 2 0
+  griddepcontrol.launch_dependents;
+  st.release.sys.global.u32 [g], 1;
+  griddepcontrol.wait;
+  st.release.sys.global.u32 [f], 1;

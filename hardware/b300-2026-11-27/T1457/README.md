@@ -1,6 +1,6 @@
 # T1457 (mma-nonfinite-repeat, B300) — one result word per tested nonfinite MMA coordinate
 
-Does a single static `tcgen05.mma.cta_group::1.kind::f16` return the same f32 word at each element that a nonfinite operand enters when the operand bits repeat? D37 lets each execution choose that word independently. STOPFOLD1 Q1 proposes using the load's D199-style `openWord` at the operands and output coordinate, so repeated executions of one instruction within a run would agree on equal operands. The probe tests that equality for the 64×64×16 shared/shared shape used by `gluon-blocked-matmul`. [Lachesis design](../../../docs/model/DESIGN.md), [R30 and T493](../../index/numerics-mma.md), [corpus kernel](../../../kernels/gluon-blocked-matmul.ptx#L89).
+Does a single static `tcgen05.mma.cta_group::1.kind::f16` return the same f32 word at each element that a nonfinite operand enters when the operand bits repeat? D37 lets each execution choose that word independently. STOPFOLD1 Q1 proposes using the load's D199-style `openWord` at the operands and output coordinate, so repeated executions of one instruction within a run would agree on equal operands. The probe tests that equality for the 64×64×16 shared/shared shape used by `gluon-blocked-matmul`. [Lachesis design](../../../docs/model/DESIGN.md), [R30 and T493](../../index/numerics-mma.md), [corpus kernel](../../../kernels/in-scope/gluon-blocked-matmul.ptx#L89).
 
 ## Run
 

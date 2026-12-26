@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIBLIND1's exporter: a generated program's sidecar (gen.py) as a PTX module for blindrun.
+"""ours's exporter: a generated program's sidecar (gen.py) as a PTX module for blindrun.
 
 usage: export.py PROG.json OUT.ptx  (prints the launch line's grid, block, cluster)
 

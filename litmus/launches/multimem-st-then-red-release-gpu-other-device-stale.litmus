@@ -1,0 +1,28 @@
+name A multimem.st, then a multimem.red.release.gpu flag: another device reads its own copy of the data old
+records T1851, PTX S:7010-7043; hardware/b300-2026-12-23/T1850/README.md
+status HW+ · B (13.3, 12.9)
+expect allowed
+program bad [race]
+grid 2
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+decl .global .u32 f0;
+decl .global .u32 f1;
+decl .global .u32 h;
+alias h f0
+alias h f1
+launch 0
+thread 0 0
+  multimem.st.weak.global.u32 [g], 1;
+  multimem.red.release.gpu.global.add.u32 [h], 1;
+launch 1
+thread 1 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [f1];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u32 %r1, [x1];
+reads 1 1 0

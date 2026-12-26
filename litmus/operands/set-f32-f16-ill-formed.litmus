@@ -1,0 +1,13 @@
+name set.eq.f32.f16 is no form of PTX's set
+records PTX S:15904-15916 (a half-precision source goes to .f16, .bf16, .u16, .s16, .u32 or .s32), S:15574-15578 (.f32 is a destination from .f32, .f64 and the integer types); T1690 (hardware/b300-2026-12-19/T1690: ptxas rejects set.CmpOp.f32.f16 and .f32.bf16, all 42 variants)
+status PTX
+note set.eq.u32.f16 and set.eq.f32.f64 are read (Tests/FrontWellFormed.lean).
+expect bad
+block 1
+decl .global .u32 y;
+local .reg .b16 %rs<4>;
+thread 0 0
+  mov.b16 %rs1, 0x3c00;
+  set.eq.f32.f16 %f1, %rs1, %rs1;
+  st.global.f32 [y], %f1;
+final y = 0x3f800000

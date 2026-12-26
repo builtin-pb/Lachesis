@@ -8,7 +8,7 @@ expect forbidden
 program clean
 note Program clean (PTX): the shared tile stores are proxy-fenced before the MMAs (S:20834-20839). The two writes are ordered by the same-address, same-shape rule (S:41163-41181). The final commit, acquiring wait and after-fence place the load after the MMAs (S:45128-45135, S:29940-29942, S:41255-41265). The load completes before dealloc (S:42140-42148, S:41453-41455).
 block 32
-note The after-fence after bar.sync 0 is the central kernels' form (every in-scope MMA site has one after its barrier or wait, kernels since the December 6 edit); PTX also orders a thread's own proxy-fenced stores before its MMA's shared-memory read without it (S:41415-41421).
+note The after-fence after bar.sync 0 is the central kernels' form (every in-scope MMA site has one after its barrier or wait, kernels/since the December 6 edit); PTX also orders a thread's own proxy-fenced stores before its MMA's shared-memory read without it (S:41415-41421).
 decl .global .u32 out;
 local .shared .align 128 .b8 ones[128];
 local .shared .align 128 .b8 twos[128];

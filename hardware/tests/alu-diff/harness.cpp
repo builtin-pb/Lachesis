@@ -1,4 +1,4 @@
-// TRIHWALU1's host side (README.md): every form's module in turn, one thread per input row.
+// ours's host side (README.md): every form's module in turn, one thread per input row.
 //   harness MODDIR EXT INDIR OUTDIR MANIFEST
 // MANIFEST lines: `id rows in_slots out_slots`. Each form's module is MODDIR/<id>.EXT: a cubin (`cubin`) or PTX
 // (`ptx`, linked by the driver's JIT, its cubin written to OUTDIR/<id>.jit.cubin). INDIR/<id>.bin holds the rows'

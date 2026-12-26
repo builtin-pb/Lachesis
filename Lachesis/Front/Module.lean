@@ -5,7 +5,7 @@ import Front.Instr
 
 What a module's text declares, as the readers (`Decl.lean`) build it and the layout (`Vars.of`) and the launch take it: a
 variable or register declaration (`Decl`), and an entry's directives (`EntryDir`) with what PTX asks of a launch
-(`Launchable`).
+(`Launchable`), and its target with the devices that run it (`Target.Runs`).
 -/
 
 namespace Lachesis.Front
@@ -32,6 +32,9 @@ structure Decl where
   ty : PTX.Ty
   items : List Item
   deriving DecidableEq, Repr
+
+/-- The alignment PTX guarantees a declared variable: its `.align`, or its type's or whole vector's size (S:4262–4270). -/
+def Decl.alignment (d : Decl) : Nat := d.align.getD (d.ty.width / 8 * d.vec)
 
 end Lachesis.Front
 
@@ -100,6 +103,21 @@ def Launchable (dirs : List EntryDir) (peers : Bool) (grid block cluster : Nat �
 
 instance (dirs : List EntryDir) (p : Bool) (g b c : Nat × Nat × Nat) : Decidable (Launchable dirs p g b c) := by
   unfold Launchable; infer_instance
+
+/-- A module's target architecture, `sm_<n>`, by its suffix (S:47958–47971). -/
+inductive Target | a (n : Nat) | f (n : Nat) | plain (n : Nat)
+  deriving DecidableEq, Repr
+
+/-- A device of architecture `arch` runs a text of the target (S:47975–47992, Table 70): an "a" target's "on the
+specified architecture only", an "f" target's "only on later generation devices in the same family", `sm_10x` and so on,
+and a plain one's "on later generation devices", each on its own too, but for the `sm_12x` family, which the front end
+does not read (`Front.checkTarget`). -/
+def Target.Runs (arch : Nat) : Target → Prop
+  | .a n => arch = n
+  | .f n => n ≤ arch ∧ arch / 10 = n / 10
+  | .plain n => n ≤ arch ∧ arch / 10 ≠ 12
+
+instance (arch : Nat) (t : Target) : Decidable (t.Runs arch) := by cases t <;> unfold Target.Runs <;> infer_instance
 
 /-- The cluster an entry's `.reqnctapercluster` gives a launch that states none (S:49985–49986). -/
 def reqCluster (dirs : List EntryDir) : Option (Nat × Nat × Nat) :=

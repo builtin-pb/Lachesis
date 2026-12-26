@@ -105,7 +105,7 @@ private theorem Prefix.word (p : Prefix P) (ok : Realizable.Answers p.full)
       refine ⟨by simp [Exec.issueOf,hev],by simp [Exec.fp,hev,Ev.fp],?_⟩
       simpa only [Exec.wv,hev,Exec.acc?,Op.mapR] using step r' _ _ _ _ _ _ _ hev (vv.symm ▸ hs)
 
-private theorem preserves (u : Upd) (s : TmemState) :
+private theorem preserves (u : Upd) (s : List TmemState) :
     ∃ t, (u.eval (.tmem s)).getD (.tmem s) = .tmem t := by
   cases u <;> try exact ⟨_,rfl⟩
   all_goals simp only [Upd.eval]; split <;> exact ⟨_,rfl⟩
@@ -119,16 +119,16 @@ theorem Cut.typed (a : Cut P) : Typed P a.memory := by
     (by rintro _ _ _ _ _ u _ _ _ ⟨s,rfl⟩; exact preserves u s)
   exact (all w hw here).2.2
 
-theorem Cut.fresh_value (a : Cut P) (t : Th) : a.memory (a.slot t) = ([a.slot t],.arrived 0) := by
+theorem Cut.fresh_value (a : Cut P) {t : Th} (ht : a.Named t) : a.memory (a.slot t) = ([a.slot t],.arrived 0) := by
   obtain ⟨w,_,hw,here,he,_⟩ := a.snapshot (a.slot t)
   rw [← he]
   suffices h : a.full.fp w = [a.slot t] ∧ a.full.wv w = .arrived 0 from Prod.ext h.1 h.2
-  refine (a.toPrefix.word a.ok (.inr a.intact) (a.slot t) (.inl ⟨t,_,rfl⟩) (fun v => v = .arrived 0)
-    (by rintro _ rfl; rfl) (a.fit.fresh t _) ?_ w hw here).2
+  refine (a.toPrefix.word a.ok (.inr a.intact) (a.slot t) (.inl ⟨t,_,_,rfl⟩) (fun v => v = .arrived 0)
+    (by rintro _ rfl; rfl) (a.fit.fresh t _ _) ?_ w hw here).2
   rintro e _ _ _ _ _ _ _ ev rfl
   obtain ⟨_,_,_,hn,_⟩ := a.executes
   obtain ⟨i,j,_,_,at_⟩ := Prog.own_name hn ev
-  obtain ⟨_,_,_,_,eq⟩ := a.fresh t _ le_rfl _ i _ j _ at_ (List.mem_singleton_self _)
+  obtain ⟨_,_,_,_,eq⟩ := a.fresh t _ _ ht le_rfl _ i _ j _ at_ (List.mem_singleton_self _)
   cases eq
   rfl
 
@@ -177,10 +177,10 @@ theorem Prefix.intact_of_valid (p : Prefix P) (ok : Realizable.Answers p.full)
 /-- Safety excludes an invalid write in every answered prefix. -/
 theorem protection_of_safe (safe : P.Safe) : Protection P := by
   intro p ok
-  obtain ⟨_,bound⟩ := safe.2.1
+  obtain ⟨_,bound⟩ := safe.1
   have adm := Gen.admitted (G := byRank p.full p.rank) p.executes (p.serial ok)
   have clean : ¬(byRank p.full p.rank).Invalid :=
-    fun h => (bound p.rs p.runs _ (byRank p.full p.rank) p.executes adm).2.1 (.inr (.inr (.inr (.inl h))))
+    fun h => (bound p.rs p.runs.issued _ (byRank p.full p.rank) p.executes adm).2.1 (.inr (.inr (.inr (.inl h))))
   exact p.intact_of_valid ok clean
 
 end Lachesis.Exist

@@ -1,12 +1,12 @@
 # T1458 (gluon-chain, B300) — eight chained MMAs agree with D15
 
-Does D15's measured `tcgen05.mma` function compose across the eight MMAs in `gluon-blocked-matmul` and predict its final binary16 words? The probe launches the decoded corpus PTX on directed and dense inputs. Part C of the archived `tcgen05-group2-f8-chain` probe observes FP32 output from two chained MMAs with a preloaded accumulator to distinguish per-instruction truncation, per-instruction nearest rounding and a fused window. [D15](../../../Lachesis/Model/Numerics.lean#L19) · [Corpus MMAs](../../../kernels/gluon-blocked-matmul.ptx#L138) · [Probe](../../tests/gluon-chain/README.md).
+Does D15's measured `tcgen05.mma` function compose across the eight MMAs in `gluon-blocked-matmul` and predict its final binary16 words? The probe launches the decoded corpus PTX on directed and dense inputs. Part C of the archived `tcgen05-group2-f8-chain` probe observes FP32 output from two chained MMAs with a preloaded accumulator to distinguish per-instruction truncation, per-instruction nearest rounding and a fused window. [D15](../../../Lachesis/Model/Numerics.lean#L19) · [Corpus MMAs](../../../kernels/in-scope/gluon-blocked-matmul.ptx#L138) · [Probe](../../tests/gluon-chain/README.md).
 
 ## Run
 
 November 29, 2026, about 16:10 EST, by us, on GPU 2 of a node with eight NVIDIA B300 SXM6 AC (idle: 628 MiB, 0%). The run used CUDA 13.3 (ptxas and nvcc 13.3.73, driver API 13040). CUDA 13.4 was absent, so its corpus and Part C builds did not run. [Versions](out-run/ptxas-13.3.versions) · [Launch log](out-run/ptxas-13.3.launch.log) · [13.4 corpus diagnostic](out-run/ptxas-13.4.build) · [13.4 Part C diagnostic](out-run/ptxas-13.4.part-c.build).
 
-The working directory was `<hw-outputs>/hw-gluon-chain-1129`, an export of `job/HWGLUON1` at `a31256474` containing `hardware/tests/{gluon-chain,common,minitwins}`, `kernels/gluon-blocked-matmul.ptx` and the five other pinned files outside the probe (`Lachesis/lake-manifest.json`, `Lachesis/lean-toolchain`, `Lachesis/Model/Numerics.lean`, `Lachesis/Proofs/Spec.lean` and `Lachesis/Proofs/Kernels/GluonBlockedMatmul/Spec.lean`). [Reference hashes](../../tests/gluon-chain/reference.json).
+The working directory was `<hw-outputs>/hw-gluon-chain-1129`, an export of `HWGLUON1` at `a31256474` containing `hardware/tests/{gluon-chain,common,minitwins}`, `kernels/in-scope/gluon-blocked-matmul.ptx` and the five other pinned files outside the probe (`Lachesis/lake-manifest.json`, `Lachesis/lean-toolchain`, `Lachesis/Model/Numerics.lean`, `Lachesis/Proofs/Spec.lean` and `Lachesis/Proofs/Kernels/GluonBlockedMatmul/Spec.lean`). [Reference hashes](../../tests/gluon-chain/reference.json).
 
 ```sh
 cd <hw-outputs>/hw-gluon-chain-1129

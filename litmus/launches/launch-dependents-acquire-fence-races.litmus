@@ -1,0 +1,14 @@
+name The same with an acquire fence
+records PTX S:28640-28643
+status PTX
+expect bad [race]
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.acquire.gpu;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r1, [x];

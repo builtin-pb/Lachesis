@@ -56,7 +56,7 @@ Every arm's output equals B's bit for bit, before and after timing, at every sha
   - Per toolchain: every arm's PTX, `.sites`, cubin, SASS, ptxas `-v` log and audit.
   - Per bench: `summary.md`, `timing.csv`, `checks.txt`, `bench.out`, `gpu.csv` and `apps.txt`.
   - The run's manifest, [sha256.txt](sha256.txt): every listed file verifies but three. The redacted `kernel.sha256` fails, and `harness/harness` and `harness/build.log` are not archived (the built binary and an empty build log), as in T1450.
-  - Two files were redacted for a home path: the log's first line, and the path in `kernel.sha256` (now `kernels/...`).
+  - Two files were redacted for a home path: the log's first line, and the path in `kernel.sha256` (now `kernels/in-scope/...`).
   - No other compute process was on the GPU: `apps.txt` is empty in every bench.
 - **Tensor maps:** the B300 driver's encoding of the captured geometry. The captured bytes differ in word 1 and words 8–9 of every map, as in T1450 (`checks.txt`, `bench.out`).
 - **Clocks:** the SM clock's median per bench was:

@@ -1,0 +1,21 @@
+name A module constant supplies the flag before its consumer
+records PTX S:1734-1747, S:3018-3020, S:7286-7296, S:7576-7577
+status PTX
+note Only a prior launch can let the poller finish. The constant keeps its initializer across launches.
+expect forbidden
+program clean
+grid 2
+decl .const .u32 bit = 1;
+decl .global .u32 flag;
+launch 0
+thread 0 0
+  ld.const.u32 %r0, [bit];
+  st.release.gpu.global.u32 [flag], %r0;
+launch 0 after 0
+thread 1 0
+  L:
+  ld.acquire.gpu.global.u32 %r1, [flag];
+  setp.eq.u32 %p0, %r1, 0;
+  @%p0 bra L;
+  ld.const.u32 %r2, [bit];
+final flag = 0

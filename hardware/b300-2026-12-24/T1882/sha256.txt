@@ -1,0 +1,7 @@
+4a854ce3b4601241dc91bc822583231948798edc75385d0b99fedacf0d3041c0  ../../tests/tmem-ldred/regs.h
+1dd88270d06ffd773e67a664ac7103704a9fd230f619205a16dea1217622d597  ../../tests/tmem-ldred/run.sh
+643e8faee88bf03978744211429fbaacc201f68969d69caed380ce6d3b315c39  ../../tests/tmem-ldred/sass.py
+24e7e881bcd6fcd6ee26d70fc611bb5d9a8c2b62e3d554bb05e350b63eae0045  ../../tests/tmem-ldred/orders.cu
+a12d61012f60baaf5a863224654ab9669b9660cca6a57877b2cbf2f617a4d684  outputs/orders-12.9.txt
+44bde25233da7ba9832b4896692a82b3c3be3b6520debc3bd70dc1a2cbb4bae5  outputs/orders-13.3.txt
+f059dde61b86471a29537bfc57142a854481d8b1d4c5365e6238ff9ca7f67d1a  sass-excerpts.txt

@@ -1,0 +1,18 @@
+name The dependent overwrites a word read before the caller's acquire-release fence
+records PTX S:7157-7160, S:28640-28643, S:7295-7296, S:7574
+status PTX
+note Taking the release half of the fence, the load precedes the dependent's store. The store precedes the wait.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  ld.global.u32 %r1, [x];
+  fence.acq_rel.gpu;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  st.global.u32 [x], 1;
+  griddepcontrol.wait;
+reads 0 1

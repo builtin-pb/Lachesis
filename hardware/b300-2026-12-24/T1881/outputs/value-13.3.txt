@@ -1,0 +1,319 @@
+2026-12-24 19:16:11 EST
+device NVIDIA B300 SXM6 AC cc 10.3 SMs 148 driver API 13050
+float rows per kind (.x2 adds 8 x all ordered pairs of the 29 specials): random specials 2048; normal floats, 1 to 3 NaNs 2048; NaNs, 1 to 3 numbers 2048; all NaN 2048; zeros of both signs 2048; zeros of both signs and NaNs 2048; subnormals and zeros 2048; one distinguished value, each column in turn 2048; random normal floats 2048; random bits 2048;
+integer rows per kind (.x2 adds 8 x all ordered pairs of the 11 specials): random specials 2048; one distinguished value, each column in turn 2048; random bits 2048;
+.32x32b.x2.max.f32          rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 7961 | ref depends on the order 0 | flushing subnormals would differ 4979, zeros of the other sign 1366 | NaN results 7fffffff:5046
+.32x32b.x2.max.abs.f32      rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 8302 | ref depends on the order 0 | flushing subnormals would differ 4614, zeros of the other sign 0 | NaN results 7fffffff:5046
+.32x32b.x2.max.NaN.f32      rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 6390 | ref depends on the order 0 | flushing subnormals would differ 3094, zeros of the other sign 1366 | NaN results 7fffffff:13521
+.32x32b.x2.max.abs.NaN.f32  rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 6592 | ref depends on the order 0 | flushing subnormals would differ 2729, zeros of the other sign 0 | NaN results 7fffffff:13521
+.32x32b.x2.min.f32          rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 7921 | ref depends on the order 0 | flushing subnormals would differ 4966, zeros of the other sign 1366 | NaN results 7fffffff:5046
+.32x32b.x2.min.abs.f32      rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 7369 | ref depends on the order 0 | flushing subnormals would differ 5331, zeros of the other sign 0 | NaN results 7fffffff:5046
+.32x32b.x2.min.NaN.f32      rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 6343 | ref depends on the order 0 | flushing subnormals would differ 3081, zeros of the other sign 1366 | NaN results 7fffffff:13521
+.32x32b.x2.min.abs.NaN.f32  rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 5655 | ref depends on the order 0 | flushing subnormals would differ 3446, zeros of the other sign 0 | NaN results 7fffffff:13521
+.32x32b.x2.max.u32          rows 7168  red=ref 7168 differ 0 | red=fold 7168 fold=ref 7168 | data words 14336 differ 0 | own value unique in the CTA 2072 | ref depends on the order 0
+.32x32b.x2.min.u32          rows 7168  red=ref 7168 differ 0 | red=fold 7168 fold=ref 7168 | data words 14336 differ 0 | own value unique in the CTA 2073 | ref depends on the order 0
+.32x32b.x2.max.s32          rows 7168  red=ref 7168 differ 0 | red=fold 7168 fold=ref 7168 | data words 14336 differ 0 | own value unique in the CTA 2074 | ref depends on the order 0
+.32x32b.x2.min.s32          rows 7168  red=ref 7168 differ 0 | red=fold 7168 fold=ref 7168 | data words 14336 differ 0 | own value unique in the CTA 2070 | ref depends on the order 0
+.32x32b.x32.max.f32          rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 655360 differ 0 | own value unique in the CTA 9334 | ref depends on the order 0 | flushing subnormals would differ 2951, zeros of the other sign 4104 | NaN results 7fffffff:2335
+.32x32b.x32.max.abs.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 655360 differ 0 | own value unique in the CTA 9359 | ref depends on the order 0 | flushing subnormals would differ 2669, zeros of the other sign 0 | NaN results 7fffffff:2335
+.32x32b.x32.max.NaN.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 655360 differ 0 | own value unique in the CTA 5938 | ref depends on the order 0 | flushing subnormals would differ 2306, zeros of the other sign 2052 | NaN results 7fffffff:11752
+.32x32b.x32.max.abs.NaN.f32  rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 655360 differ 0 | own value unique in the CTA 5907 | ref depends on the order 0 | flushing subnormals would differ 2186, zeros of the other sign 0 | NaN results 7fffffff:11752
+.32x32b.x32.min.f32          rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 655360 differ 0 | own value unique in the CTA 9263 | ref depends on the order 0 | flushing subnormals would differ 2978, zeros of the other sign 4104 | NaN results 7fffffff:2335
+.32x32b.x32.min.abs.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 655360 differ 0 | own value unique in the CTA 6995 | ref depends on the order 0 | flushing subnormals would differ 1706, zeros of the other sign 0 | NaN results 7fffffff:2335
+.32x32b.x32.min.NaN.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 655360 differ 0 | own value unique in the CTA 5944 | ref depends on the order 0 | flushing subnormals would differ 2316, zeros of the other sign 2052 | NaN results 7fffffff:11752
+.32x32b.x32.min.abs.NaN.f32  rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 655360 differ 0 | own value unique in the CTA 3856 | ref depends on the order 0 | flushing subnormals would differ 587, zeros of the other sign 0 | NaN results 7fffffff:11752
+.32x32b.x32.max.u32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 196608 differ 0 | own value unique in the CTA 2059 | ref depends on the order 0
+.32x32b.x32.min.u32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 196608 differ 0 | own value unique in the CTA 2056 | ref depends on the order 0
+.32x32b.x32.max.s32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 196608 differ 0 | own value unique in the CTA 2055 | ref depends on the order 0
+.32x32b.x32.min.s32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 196608 differ 0 | own value unique in the CTA 2058 | ref depends on the order 0
+.32x32b.x128.max.f32          rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 2621440 differ 0 | own value unique in the CTA 9314 | ref depends on the order 0 | flushing subnormals would differ 2937, zeros of the other sign 4107 | NaN results 7fffffff:2343
+.32x32b.x128.max.abs.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 2621440 differ 0 | own value unique in the CTA 9354 | ref depends on the order 0 | flushing subnormals would differ 2656, zeros of the other sign 0 | NaN results 7fffffff:2343
+.32x32b.x128.max.NaN.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 2621440 differ 0 | own value unique in the CTA 5361 | ref depends on the order 0 | flushing subnormals would differ 2306, zeros of the other sign 2053 | NaN results 7fffffff:12331
+.32x32b.x128.max.abs.NaN.f32  rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 2621440 differ 0 | own value unique in the CTA 5332 | ref depends on the order 0 | flushing subnormals would differ 2188, zeros of the other sign 0 | NaN results 7fffffff:12331
+.32x32b.x128.min.f32          rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 2621440 differ 0 | own value unique in the CTA 9312 | ref depends on the order 0 | flushing subnormals would differ 2929, zeros of the other sign 4102 | NaN results 7fffffff:2343
+.32x32b.x128.min.abs.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 2621440 differ 0 | own value unique in the CTA 7024 | ref depends on the order 0 | flushing subnormals would differ 2057, zeros of the other sign 0 | NaN results 7fffffff:2343
+.32x32b.x128.min.NaN.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 2621440 differ 0 | own value unique in the CTA 5366 | ref depends on the order 0 | flushing subnormals would differ 2313, zeros of the other sign 2053 | NaN results 7fffffff:12331
+.32x32b.x128.min.abs.NaN.f32  rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 2621440 differ 0 | own value unique in the CTA 3280 | ref depends on the order 0 | flushing subnormals would differ 868, zeros of the other sign 0 | NaN results 7fffffff:12331
+.32x32b.x128.max.u32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 786432 differ 0 | own value unique in the CTA 2057 | ref depends on the order 0
+.32x32b.x128.min.u32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 786432 differ 0 | own value unique in the CTA 2055 | ref depends on the order 0
+.32x32b.x128.max.s32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 786432 differ 0 | own value unique in the CTA 2058 | ref depends on the order 0
+.32x32b.x128.min.s32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 786432 differ 0 | own value unique in the CTA 2054 | ref depends on the order 0
+.16x32bx2.x2.max.f32          rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 7961 | ref depends on the order 0 | half and lane differ 10757: red=half 10757 red=lane 0 | flushing subnormals would differ 4979, zeros of the other sign 1366 | NaN results 7fffffff:5046
+.16x32bx2.x2.max.abs.f32      rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 8302 | ref depends on the order 0 | half and lane differ 9735: red=half 9735 red=lane 0 | flushing subnormals would differ 4614, zeros of the other sign 0 | NaN results 7fffffff:5046
+.16x32bx2.x2.max.NaN.f32      rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 6390 | ref depends on the order 0 | half and lane differ 7835: red=half 7835 red=lane 0 | flushing subnormals would differ 3094, zeros of the other sign 1366 | NaN results 7fffffff:13521
+.16x32bx2.x2.max.abs.NaN.f32  rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 6592 | ref depends on the order 0 | half and lane differ 7391: red=half 7391 red=lane 0 | flushing subnormals would differ 2729, zeros of the other sign 0 | NaN results 7fffffff:13521
+.16x32bx2.x2.min.f32          rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 7921 | ref depends on the order 0 | half and lane differ 10680: red=half 10680 red=lane 0 | flushing subnormals would differ 4966, zeros of the other sign 1366 | NaN results 7fffffff:5046
+.16x32bx2.x2.min.abs.f32      rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 7369 | ref depends on the order 0 | half and lane differ 9633: red=half 9633 red=lane 0 | flushing subnormals would differ 5331, zeros of the other sign 0 | NaN results 7fffffff:5046
+.16x32bx2.x2.min.NaN.f32      rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 6343 | ref depends on the order 0 | half and lane differ 7797: red=half 7797 red=lane 0 | flushing subnormals would differ 3081, zeros of the other sign 1366 | NaN results 7fffffff:13521
+.16x32bx2.x2.min.abs.NaN.f32  rows 27264  red=ref 27264 differ 0 | red=fold 27264 fold=ref 27264 | data words 54528 differ 0 | own value unique in the CTA 5655 | ref depends on the order 0 | half and lane differ 7193: red=half 7193 red=lane 0 | flushing subnormals would differ 3446, zeros of the other sign 0 | NaN results 7fffffff:13521
+.16x32bx2.x2.max.u32          rows 7168  red=ref 7168 differ 0 | red=fold 7168 fold=ref 7168 | data words 14336 differ 0 | own value unique in the CTA 2072 | ref depends on the order 0 | half and lane differ 3270: red=half 3270 red=lane 0
+.16x32bx2.x2.min.u32          rows 7168  red=ref 7168 differ 0 | red=fold 7168 fold=ref 7168 | data words 14336 differ 0 | own value unique in the CTA 2073 | ref depends on the order 0 | half and lane differ 3291: red=half 3291 red=lane 0
+.16x32bx2.x2.max.s32          rows 7168  red=ref 7168 differ 0 | red=fold 7168 fold=ref 7168 | data words 14336 differ 0 | own value unique in the CTA 2074 | ref depends on the order 0 | half and lane differ 3293: red=half 3293 red=lane 0
+.16x32bx2.x2.min.s32          rows 7168  red=ref 7168 differ 0 | red=fold 7168 fold=ref 7168 | data words 14336 differ 0 | own value unique in the CTA 2070 | ref depends on the order 0 | half and lane differ 3280: red=half 3280 red=lane 0
+.16x32bx2.x8.max.f32          rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 163840 differ 0 | own value unique in the CTA 9257 | ref depends on the order 0 | half and lane differ 7139: red=half 7139 red=lane 0 | flushing subnormals would differ 3303, zeros of the other sign 3713 | NaN results 7fffffff:2343
+.16x32bx2.x8.max.abs.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 163840 differ 0 | own value unique in the CTA 9341 | ref depends on the order 0 | half and lane differ 6769: red=half 6769 red=lane 0 | flushing subnormals would differ 2794, zeros of the other sign 0 | NaN results 7fffffff:2343
+.16x32bx2.x8.max.NaN.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 163840 differ 0 | own value unique in the CTA 6135 | ref depends on the order 0 | half and lane differ 3774: red=half 3774 red=lane 0 | flushing subnormals would differ 2291, zeros of the other sign 2072 | NaN results 7fffffff:11469
+.16x32bx2.x8.max.abs.NaN.f32  rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 163840 differ 0 | own value unique in the CTA 6131 | ref depends on the order 0 | half and lane differ 3760: red=half 3760 red=lane 0 | flushing subnormals would differ 2211, zeros of the other sign 0 | NaN results 7fffffff:11469
+.16x32bx2.x8.min.f32          rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 163840 differ 0 | own value unique in the CTA 9268 | ref depends on the order 0 | half and lane differ 7170: red=half 7170 red=lane 0 | flushing subnormals would differ 3272, zeros of the other sign 3725 | NaN results 7fffffff:2343
+.16x32bx2.x8.min.abs.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 163840 differ 0 | own value unique in the CTA 7229 | ref depends on the order 0 | half and lane differ 5924: red=half 5924 red=lane 0 | flushing subnormals would differ 2586, zeros of the other sign 0 | NaN results 7fffffff:2343
+.16x32bx2.x8.min.NaN.f32      rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 163840 differ 0 | own value unique in the CTA 6125 | ref depends on the order 0 | half and lane differ 3776: red=half 3776 red=lane 0 | flushing subnormals would differ 2294, zeros of the other sign 2080 | NaN results 7fffffff:11469
+.16x32bx2.x8.min.abs.NaN.f32  rows 20480  red=ref 20480 differ 0 | red=fold 20480 fold=ref 20480 | data words 163840 differ 0 | own value unique in the CTA 4274 | ref depends on the order 0 | half and lane differ 2933: red=half 2933 red=lane 0 | flushing subnormals would differ 696, zeros of the other sign 0 | NaN results 7fffffff:11469
+.16x32bx2.x8.max.u32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 49152 differ 0 | own value unique in the CTA 2070 | ref depends on the order 0 | half and lane differ 2554: red=half 2554 red=lane 0
+.16x32bx2.x8.min.u32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 49152 differ 0 | own value unique in the CTA 2073 | ref depends on the order 0 | half and lane differ 2596: red=half 2596 red=lane 0
+.16x32bx2.x8.max.s32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 49152 differ 0 | own value unique in the CTA 2072 | ref depends on the order 0 | half and lane differ 2581: red=half 2581 red=lane 0
+.16x32bx2.x8.min.s32          rows 6144  red=ref 6144 differ 0 | red=fold 6144 fold=ref 6144 | data words 49152 differ 0 | own value unique in the CTA 2065 | ref depends on the order 0 | half and lane differ 2556: red=half 2556 red=lane 0
+
+.32x32b.x2 over all ordered pairs of special values: row = register 0, column = register 1, both in this order:
+ 0 00000000   1 80000000   2 7f800000   3 ff800000   4 00000001   5 80000001   6 007fffff   7 807fffff   8 00400000   9 80000002
+10 00800000  11 80800000  12 3f800000  13 bf800000  14 c0200000  15 40200000  16 7f7fffff  17 ff7fffff  18 7fc00000  19 ffc00000
+20 7fffffff  21 ffffffff  22 7f800001  23 ff800001  24 7fbfffff  25 ffbfffff  26 7fc12345  27 ffc54321  28 7f812345
+0 = register 0's bits, 1 = register 1's bits (after |.| under .abs), '=' = both have those bits, N = 7fffffff, ? = anything else
+
+max.NaN.f32
+ 0 =01010101010100110NNNNNNNNNNN
+ 1 1=1010101010100110NNNNNNNNNNN
+ 2 00=000000000000000NNNNNNNNNNN
+ 3 111=11111111111111NNNNNNNNNNN
+ 4 0010=0101010100110NNNNNNNNNNN
+ 5 11101=101010100110NNNNNNNNNNN
+ 6 001000=00010100110NNNNNNNNNNN
+ 7 1110111=1110100110NNNNNNNNNNN
+ 8 00100010=010100110NNNNNNNNNNN
+ 9 111011101=10100110NNNNNNNNNNN
+10 0010000000=0100110NNNNNNNNNNN
+11 11101111111=100110NNNNNNNNNNN
+12 001000000000=00110NNNNNNNNNNN
+13 1110111111111=0110NNNNNNNNNNN
+14 11101111111111=110NNNNNNNNNNN
+15 001000000000000=10NNNNNNNNNNN
+16 0010000000000000=0NNNNNNNNNNN
+17 11101111111111111=NNNNNNNNNNN
+18 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+19 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+20 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+21 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+22 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+23 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+24 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+25 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+26 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+27 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+28 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+
+max.abs.NaN.f32
+ 0 ==1111111111111111NNNNNNNNNNN
+ 1 ==1111111111111111NNNNNNNNNNN
+ 2 00==00000000000000NNNNNNNNNNN
+ 3 00==00000000000000NNNNNNNNNNN
+ 4 0011==111111111111NNNNNNNNNNN
+ 5 0011==111111111111NNNNNNNNNNN
+ 6 001100==0011111111NNNNNNNNNNN
+ 7 001100==0011111111NNNNNNNNNNN
+ 8 00110011=011111111NNNNNNNNNNN
+ 9 001100111=11111111NNNNNNNNNNN
+10 0011000000==111111NNNNNNNNNNN
+11 0011000000==111111NNNNNNNNNNN
+12 001100000000==1111NNNNNNNNNNN
+13 001100000000==1111NNNNNNNNNNN
+14 00110000000000==11NNNNNNNNNNN
+15 00110000000000==11NNNNNNNNNNN
+16 0011000000000000==NNNNNNNNNNN
+17 0011000000000000==NNNNNNNNNNN
+18 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+19 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+20 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+21 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+22 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+23 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+24 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+25 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+26 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+27 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+28 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+
+max.abs.f32
+ 0 ==111111111111111100000000000
+ 1 ==111111111111111100000000000
+ 2 00==0000000000000000000000000
+ 3 00==0000000000000000000000000
+ 4 0011==11111111111100000000000
+ 5 0011==11111111111100000000000
+ 6 001100==001111111100000000000
+ 7 001100==001111111100000000000
+ 8 00110011=01111111100000000000
+ 9 001100111=1111111100000000000
+10 0011000000==11111100000000000
+11 0011000000==11111100000000000
+12 001100000000==111100000000000
+13 001100000000==111100000000000
+14 00110000000000==1100000000000
+15 00110000000000==1100000000000
+16 0011000000000000==00000000000
+17 0011000000000000==00000000000
+18 111111111111111111NNNNNNNNNNN
+19 111111111111111111NNNNNNNNNNN
+20 111111111111111111NNNNNNNNNNN
+21 111111111111111111NNNNNNNNNNN
+22 111111111111111111NNNNNNNNNNN
+23 111111111111111111NNNNNNNNNNN
+24 111111111111111111NNNNNNNNNNN
+25 111111111111111111NNNNNNNNNNN
+26 111111111111111111NNNNNNNNNNN
+27 111111111111111111NNNNNNNNNNN
+28 111111111111111111NNNNNNNNNNN
+
+max.f32
+ 0 =0101010101010011000000000000
+ 1 1=101010101010011000000000000
+ 2 00=00000000000000000000000000
+ 3 111=1111111111111100000000000
+ 4 0010=010101010011000000000000
+ 5 11101=10101010011000000000000
+ 6 001000=0001010011000000000000
+ 7 1110111=111010011000000000000
+ 8 00100010=01010011000000000000
+ 9 111011101=1010011000000000000
+10 0010000000=010011000000000000
+11 11101111111=10011000000000000
+12 001000000000=0011000000000000
+13 1110111111111=011000000000000
+14 11101111111111=11000000000000
+15 001000000000000=1000000000000
+16 0010000000000000=000000000000
+17 11101111111111111=00000000000
+18 111111111111111111NNNNNNNNNNN
+19 111111111111111111NNNNNNNNNNN
+20 111111111111111111NNNNNNNNNNN
+21 111111111111111111NNNNNNNNNNN
+22 111111111111111111NNNNNNNNNNN
+23 111111111111111111NNNNNNNNNNN
+24 111111111111111111NNNNNNNNNNN
+25 111111111111111111NNNNNNNNNNN
+26 111111111111111111NNNNNNNNNNN
+27 111111111111111111NNNNNNNNNNN
+28 111111111111111111NNNNNNNNNNN
+
+min.NaN.f32
+ 0 =10101010101011001NNNNNNNNNNN
+ 1 0=0101010101011001NNNNNNNNNNN
+ 2 11=111111111111111NNNNNNNNNNN
+ 3 000=00000000000000NNNNNNNNNNN
+ 4 1101=1010101011001NNNNNNNNNNN
+ 5 00010=010101011001NNNNNNNNNNN
+ 6 110111=11101011001NNNNNNNNNNN
+ 7 0001000=0001011001NNNNNNNNNNN
+ 8 11011101=101011001NNNNNNNNNNN
+ 9 000100010=01011001NNNNNNNNNNN
+10 1101111111=1011001NNNNNNNNNNN
+11 00010000000=011001NNNNNNNNNNN
+12 110111111111=11001NNNNNNNNNNN
+13 0001000000000=1001NNNNNNNNNNN
+14 00010000000000=001NNNNNNNNNNN
+15 110111111111111=01NNNNNNNNNNN
+16 1101111111111111=1NNNNNNNNNNN
+17 00010000000000000=NNNNNNNNNNN
+18 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+19 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+20 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+21 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+22 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+23 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+24 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+25 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+26 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+27 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+28 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+
+min.abs.NaN.f32
+ 0 ==0000000000000000NNNNNNNNNNN
+ 1 ==0000000000000000NNNNNNNNNNN
+ 2 11==11111111111111NNNNNNNNNNN
+ 3 11==11111111111111NNNNNNNNNNN
+ 4 1100==000000000000NNNNNNNNNNN
+ 5 1100==000000000000NNNNNNNNNNN
+ 6 110011==1100000000NNNNNNNNNNN
+ 7 110011==1100000000NNNNNNNNNNN
+ 8 11001100=100000000NNNNNNNNNNN
+ 9 110011000=00000000NNNNNNNNNNN
+10 1100111111==000000NNNNNNNNNNN
+11 1100111111==000000NNNNNNNNNNN
+12 110011111111==0000NNNNNNNNNNN
+13 110011111111==0000NNNNNNNNNNN
+14 11001111111111==00NNNNNNNNNNN
+15 11001111111111==00NNNNNNNNNNN
+16 1100111111111111==NNNNNNNNNNN
+17 1100111111111111==NNNNNNNNNNN
+18 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+19 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+20 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+21 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+22 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+23 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+24 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+25 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+26 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+27 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+28 NNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+
+min.abs.f32
+ 0 ==000000000000000000000000000
+ 1 ==000000000000000000000000000
+ 2 11==1111111111111100000000000
+ 3 11==1111111111111100000000000
+ 4 1100==00000000000000000000000
+ 5 1100==00000000000000000000000
+ 6 110011==110000000000000000000
+ 7 110011==110000000000000000000
+ 8 11001100=10000000000000000000
+ 9 110011000=0000000000000000000
+10 1100111111==00000000000000000
+11 1100111111==00000000000000000
+12 110011111111==000000000000000
+13 110011111111==000000000000000
+14 11001111111111==0000000000000
+15 11001111111111==0000000000000
+16 1100111111111111==00000000000
+17 1100111111111111==00000000000
+18 111111111111111111NNNNNNNNNNN
+19 111111111111111111NNNNNNNNNNN
+20 111111111111111111NNNNNNNNNNN
+21 111111111111111111NNNNNNNNNNN
+22 111111111111111111NNNNNNNNNNN
+23 111111111111111111NNNNNNNNNNN
+24 111111111111111111NNNNNNNNNNN
+25 111111111111111111NNNNNNNNNNN
+26 111111111111111111NNNNNNNNNNN
+27 111111111111111111NNNNNNNNNNN
+28 111111111111111111NNNNNNNNNNN
+
+min.f32
+ 0 =1010101010101100100000000000
+ 1 0=010101010101100100000000000
+ 2 11=11111111111111100000000000
+ 3 000=0000000000000000000000000
+ 4 1101=101010101100100000000000
+ 5 00010=01010101100100000000000
+ 6 110111=1110101100100000000000
+ 7 0001000=000101100100000000000
+ 8 11011101=10101100100000000000
+ 9 000100010=0101100100000000000
+10 1101111111=101100100000000000
+11 00010000000=01100100000000000
+12 110111111111=1100100000000000
+13 0001000000000=100100000000000
+14 00010000000000=00100000000000
+15 110111111111111=0100000000000
+16 1101111111111111=100000000000
+17 00010000000000000=00000000000
+18 111111111111111111NNNNNNNNNNN
+19 111111111111111111NNNNNNNNNNN
+20 111111111111111111NNNNNNNNNNN
+21 111111111111111111NNNNNNNNNNN
+22 111111111111111111NNNNNNNNNNN
+23 111111111111111111NNNNNNNNNNN
+24 111111111111111111NNNNNNNNNNN
+25 111111111111111111NNNNNNNNNNN
+26 111111111111111111NNNNNNNNNNN
+27 111111111111111111NNNNNNNNNNN
+28 111111111111111111NNNNNNNNNNN
+exit 0

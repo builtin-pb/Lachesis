@@ -1,9 +1,9 @@
 # T1452 (tmem-lane, B300): a lane other than the elected one uses a fresh Tensor Memory grant in its own order, as compiled, and the warp frees it after that lane's waits alone, both calibrated under load; the elected lane stores the base
 
-This is `job/HWALLOC1`'s test, filed as T1452. It is two runs: the main run (`run.out`) and a rerun of the P3 calibration after a probe fix (`rerun.out`).
+This is `HWALLOC1`'s test, filed as T1452. It is two runs: the main run (`run.out`) and a rerun of the P3 calibration after a probe fix (`rerun.out`).
 
 **Run.** one B300 GPU (NVIDIA B300 SXM6 AC, 148 SMs, driver 13040), 2026-11-25 21:59–22:12, by us.
-- Code: `job/HWALLOC1` at `3eca403d4`. [The test's README](../../tests/tmem-lane/README.md) there gives the rows, predictions and reading rules.
+- Code: `HWALLOC1` at `3eca403d4`. [The test's README](../../tests/tmem-lane/README.md) there gives the rows, predictions and reading rules.
 - Toolchains: ptxas 12.9.86 and 13.3.73, `sm_103a`, offline cubins, cuobjdump 13.3.
 
 Files:
@@ -87,4 +87,3 @@ Addresses and registers below are from the quiet listings; the load listings dif
 ## Open
 
 - A lowering of `alloc` or `dealloc` without the convergence (another ptxas, or JIT) is untested.
-- Whether a compiler-held order (CO) suffices for WARPACT1's W to land is a ruling under "compiler transformations count".

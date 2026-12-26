@@ -1,7 +1,7 @@
-"""Write one arm of T1652 from kernels/fa4-clc-causal-2cta.ptx as it stands (every recorded edit applied).
+"""Write one arm of T1652 from kernels/in-scope/fa4-clc-causal-2cta.ptx as it stands (every recorded edit applied).
 Usage: python3 -I -B edit.py ARM kernel.ptx out.ptx out.sites, ARM one of PS, RX, DF, CAL.
 
-The 18 sites are E-pair-scope-1 to -18 (kernels/index.json): the MMA warp's eight waits on the pair's
+The 18 sites are E-pair-scope-1 to -18 (kernels/in-scope/index.json): the MMA warp's eight waits on the pair's
 hand-off words, made `.acquire.cluster`, and the ten remote arrives of H-P, H-R and H-E, made `.release.cluster`.
 - PS: the file as it is.
 - RX: PTX's canonical tcgen05 hand-off (S:41348-41395): each of the ten arrives `.relaxed.cluster`, each of the eight

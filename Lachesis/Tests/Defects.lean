@@ -43,7 +43,7 @@ Each item checked against its source and decided in Lean through the checker (`C
   admits every outcome (`fault_reached`); on a path coherence forbids (the thread's load reads its own store) it is
   not reached, so the program stays clean and its outcome forbidden (`fault_infeasible`).
 * **Leftover contents** (S:4177–4179: shared memory takes no initializer; T651: a load reads what earlier CTAs left):
-  reading them is a fault (`Exec.ReadsLeftover`), and a read of them returns some number (`Exec.Returns`). `atom.exch`
+  a read of them returns some number (`Exec.Returns`). `atom.exch`
   writes its operand on every number (S:27538), so a spin after the barrier reads it and the outcome is admitted
   (`exch_leftover`, the litmus file `admission/atom-exch-shared-then-bar-sync-spin-sees-written-value`). A spin whose
   test compares the value read with itself (`%r1 == %r1`, `admission/spin-shared-leftover-tautology-exits`) never
@@ -62,8 +62,8 @@ Each item checked against its source and decided in Lean through the checker (`C
   mark reads it. Decided as `evtchk` runs a file (`Runner.runOf`, `Runner.reportOf`), with its bounds and `--full`:
   a `forbidden` outcome is searched through the stall searches too, whose regrowths may be alone in reaching it
   (`regrown_outcome_found`), so the default run finds the hang beside a complete run (`full_search_hang`'s `someHang`);
-  with no complete run found (`Found.unrun`) neither `clean` nor
-  `forbidden` is decided, and the default run looks for a hang, the reason it takes (`fullHang`; `manyWaits`, whose
+  with no complete run found (`Found.unrun`) neither `clean` nor `forbidden` is decided, and the default run looks for
+  a hang, the reason it takes (`fullHang`; `manyWaits`, whose
   stall search is undecided: outcome not found;, finding 9: `clean, outcome forbidden, execs 0` where the program hangs); a program bound ends the search of programs,
   not the stall searches of those judged
   (`bound_keeps_stall`; the default run finds the hang in the first program's regrowth, before a second is grown, so
@@ -85,7 +85,7 @@ The programs are decided through the checker (`Runner.verdictOf`: runs of the st
 `propose_sound`; each execution judged by the checker on events, `Check.lean`, under its premises, which `verdictOf`
 checks). A fault or `admits` is found with its witness, except `undefined`, which also
 rests on the choices proposed (`choices`, `Search.lean`): a state where none gives a step is read as one where no step is
-valid, which holds where every step fails whatever its choice (an address reaching nothing, a never-written register),
+valid, which holds where every step fails whatever it is told and picks (an address reaching nothing, a never-written register),
 the stuck states the layer has; `forbids` and a missing fault mean none found by a bounded search.
 
 Each verdict but `exch_leftover`'s, `tautology_undefined`'s, the four loop tests', `spin_clears_byte`'s, `spin_own_relay`'s and `checked_witness_settles_unseen`'s (new), `exit_holds`'s (D-EX), and `full_search_hang`'s and `stall_undecided_open`'s (no complete run found) is the one a check gave (no change of meaning, our choice 7, December 9).
@@ -313,15 +313,15 @@ theorem checked_witness_settles_unseen :
         some ("PASS", "bad [undefined], outcome admitted") := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
 
-/-- The divisor is outside PTX's error-bound range (S:12212–12215). The model leaves the result open, so an
+/-- The divisor, 2^-127 unflushed, is below PTX's error-bound range (S:12212–12213). The model leaves the result open, so an
 empty proposal leaves the verdict undecided. Removing the divisor's write instead gives an undefined step (D82). -/
 theorem approx_empty_open :
     let divide (init : List String) := String.intercalate "\n" (
       ["name Fast division with an unbounded or undefined input", "expect allowed", "program clean",
         "block 1", "thread 0 0", "  mov.b32 %f1, 0x40800000;"] ++ init ++
       ["  div.approx.f32 %f3, %f1, %f2;"])
-    report true 400 64 (divide ["  mov.b32 %f2, 0x7f000000;"]) =
-      some ("FAIL", "UNDECIDED no fault found, outcome not found (no approximate result found)") ∧
+    report true 400 64 (divide ["  mov.b32 %f2, 0x00400000;"]) =
+      some ("FAIL", "UNDECIDED no fault found, outcome not found (an open value tried over the written values only)") ∧
     report true 400 64 (divide []) = some ("MISS", "bad [undefined], outcome admitted") := by
   constructor <;> native_decide
 
@@ -351,7 +351,7 @@ theorem fault_reached : summary faultReached = some (["undefined"], true) := by 
 
 theorem fault_infeasible : summary faultInfeasible = some ([], false) := by native_decide
 
-theorem exch_leftover : summary exchLeftover = some (["leftover"], true) := by native_decide
+theorem exch_leftover : summary exchLeftover = some ([], true) := by native_decide
 
 theorem spin_leftover_every : summary spinLeftoverEvery = some (["undefined"], true) := by native_decide
 
@@ -458,11 +458,11 @@ def ncStale (load : String) : String :=
     "  st.global.u32 [x], 5;\n  st.release.gpu.global.u32 [f], 1;\nthread 0 1\n" ++
     s!"  ld.acquire.gpu.global.u32 %r2, [f];\n  {load}.u32 %r1, [x];\nreads 1 1 0\n"
 
-/-- The pruning keeps an `ld.global.nc`'s older sources: no causality binds it (`CohCause`'s premise `¬ IsNc`), so it
+/-- The pruning keeps an `ld.global.nc`'s older sources: no order within a launch leads to it (D-NC), so it
 may return the value before a store caused before it, where a plain load may not. -/
 theorem nc_unpruned :
     report false 400 64 (ncStale "ld.global.nc") =
-      some ("PASS", "bad [nc, race], outcome admitted, search stopped at the witness") ∧
+      some ("PASS", "bad [race], outcome admitted, search stopped at the witness") ∧
     report false 400 64 (ncStale "ld.global") =
       some ("FAIL", "bad [race], outcome forbidden") := by
   constructor <;> native_decide
@@ -543,7 +543,7 @@ def envOne (i : Instr (Fin 3)) : Env (Fin 3) Nat :=
   { code := [(none, i), (none, .exit)], tid := 0,
     locate := fun sp _ a => if sp = .sp .shared then some a else
       if sp = .sp .tmem ∧ a / 2 ^ 16 < 128 ∧ a % 2 ^ 16 < 512 then some (1000000 + a) else none,
-    wgLanes := 1, ctaSize := 32, cluSize := 1, bar := fun _ => 100, round := fun m => m, meet := fun k => 200 + k }
+    wgLanes := 1, ctaSize := 32, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains, bar := fun _ => 100, round := fun m => m, meet := fun _ k => 200 + k }
 
 /-- A shared-memory descriptor (start 0, leading 8, stride 16, version 1) and an M = 64, N = 8 instruction descriptor
 (f16 inputs, f32 accumulator). -/
@@ -552,9 +552,14 @@ def idesc64x8 : Nat := 16 + 2 ^ 17 + 4 * 2 ^ 24
 
 def mma64 : Instr (Fin 3) := .mma .f16 (.imm 0) 0 (.imm descOne) none (.imm descOne) (.imm idesc64x8) [] none (.imm 0)
 
+/-- `choices` for one thread's line `i`, whose unit's first two reads return `v` (`Slots`: unit 0's read `j` is
+`2 * pair 0 j + 1`), 0 and 1 the program's values. -/
+def choicesOn (env : Env (Fin 3) Nat) (i : Instr (Fin 3)) (v : Val) : List Taken × Bool :=
+  choices env {} (fun _ => 0) (.ofList ([0, 1].map fun j => (2 * Nat.pair 0 j + 1, v))) none false [0, 1] i
+
 theorem mma_open_word :
-    (choices (envOne mma64) {} (fun _ => 0) (fun _ => some .leftover) (fun _ => none) [0, 1] mma64).2 = true ∧
-      (choices (envOne mma64) {} (fun _ => 0) (fun _ => some (.num 0)) (fun _ => none) [0, 1] mma64).2 = false := by
+    (choicesOn (envOne mma64) mma64 .leftover).2 = true ∧
+      (choicesOn (envOne mma64) mma64 (.num 0)).2 = false := by
   native_decide
 
 def tcLd2 : Instr (Fin 3) := .tcLd .s32x32b false [0, 1] (.imm 0) 0 0
@@ -565,15 +570,15 @@ def envUse : Env (Fin 3) Nat :=
       (none, .exit)] }
 
 theorem tcld_open_pair :
-    (choices envUse {} (fun _ => 0) (fun _ => some .leftover) (fun _ => none) [0, 1] tcLd2).2 = true ∧
-      (choices envUse {} (fun _ => 0) (fun _ => some (.num 5)) (fun _ => none) [0, 1] tcLd2).2 = false := by
+    (choicesOn envUse tcLd2 .leftover).2 = true ∧
+      (choicesOn envUse tcLd2 (.num 5)).2 = false := by
   native_decide
 
 /-- Registers nothing reads after (`tailLive`: `tcLd2` then `exit`) take one value each, and leave nothing open. -/
 theorem tcld_dead_pair :
-    (choices (envOne tcLd2) {} (fun _ => 0) (fun _ => some .leftover) (fun _ => none) [0, 1] tcLd2).1.length = 1 ∧
-      (choices (envOne tcLd2) {} (fun _ => 0) (fun _ => some .leftover) (fun _ => none) [0, 1] tcLd2).2 = false ∧
-      (choices envUse {} (fun _ => 0) (fun _ => some .leftover) (fun _ => none) [0, 1] tcLd2).1.length = 2 := by
+    (choicesOn (envOne tcLd2) tcLd2 .leftover).1.length = 1 ∧
+      (choicesOn (envOne tcLd2) tcLd2 .leftover).2 = false ∧
+      (choicesOn envUse tcLd2 .leftover).1.length = 2 := by
   native_decide
 
 /-- a collaborator's `tcld-x2-cycle-leftover-diff.litmus`: two leftover cells loaded, their difference
@@ -597,7 +602,7 @@ theorem tcld_leftover_pair : report false 400 64 tcldLeftoverPair =
   native_decide
 
 theorem ld_leftover_pair : report false 400 64 ldLeftoverPair =
-    some ("MISS", "bad [leftover], outcome admitted, search stopped at the witness") := by
+    some ("MISS", "no fault found, outcome admitted, search stopped at the witness") := by
   native_decide
 
 /-! ## A stall in a program no realization gives
@@ -665,38 +670,38 @@ def atomOnLeftover (ins : String) (fin : Nat) : String :=
   "name atom on leftover\nexpect forbidden\nblock 1\nlocal .shared .u32 s;\nthread 0 0\n  " ++ ins ++
     s!"\nfinal s = {fin}\n"
 
-theorem meets_u8_out_of_width : summary (leftoverU8 256) = some (["leftover"], false) := by native_decide
+theorem meets_u8_out_of_width : summary (leftoverU8 256) = some ([], false) := by native_decide
 
-theorem meets_u8_in_width : summary (leftoverU8 255) = some (["leftover"], true) := by native_decide
+theorem meets_u8_in_width : summary (leftoverU8 255) = some ([], true) := by native_decide
 
 theorem exch_leftover_const :
-    summary (atomOnLeftover "atom.relaxed.cta.shared.exch.b32 %r0, [s], 42;" 99) = some (["leftover"], false) ∧
-    summary (atomOnLeftover "atom.relaxed.cta.shared.exch.b32 %r0, [s], 42;" 42) = some (["leftover"], true) := by
+    summary (atomOnLeftover "atom.relaxed.cta.shared.exch.b32 %r0, [s], 42;" 99) = some ([], false) ∧
+    summary (atomOnLeftover "atom.relaxed.cta.shared.exch.b32 %r0, [s], 42;" 42) = some ([], true) := by
   constructor <;> native_decide
 
 theorem and_zero_leftover :
-    summary (atomOnLeftover "atom.relaxed.cta.shared.and.b32 %r0, [s], 0;" 99) = some (["leftover"], false) ∧
-    summary (atomOnLeftover "atom.relaxed.cta.shared.and.b32 %r0, [s], 0;" 0) = some (["leftover"], true) := by
+    summary (atomOnLeftover "atom.relaxed.cta.shared.and.b32 %r0, [s], 0;" 99) = some ([], false) ∧
+    summary (atomOnLeftover "atom.relaxed.cta.shared.and.b32 %r0, [s], 0;" 0) = some ([], true) := by
   constructor <;> native_decide
 
 theorem or_ones_leftover :
-    summary (atomOnLeftover "atom.relaxed.cta.shared.or.b32 %r0, [s], 0xffffffff;" 99) = some (["leftover"], false) ∧
+    summary (atomOnLeftover "atom.relaxed.cta.shared.or.b32 %r0, [s], 0xffffffff;" 99) = some ([], false) ∧
     summary (atomOnLeftover "atom.relaxed.cta.shared.or.b32 %r0, [s], 0xffffffff;" 0xffffffff) =
-      some (["leftover"], true) := by
+      some ([], true) := by
   constructor <;> native_decide
 
 theorem min_zero_u32_leftover :
-    summary (atomOnLeftover "atom.relaxed.cta.shared.min.u32 %r0, [s], 0;" 99) = some (["leftover"], false) ∧
-    summary (atomOnLeftover "atom.relaxed.cta.shared.min.u32 %r0, [s], 0;" 0) = some (["leftover"], true) := by
+    summary (atomOnLeftover "atom.relaxed.cta.shared.min.u32 %r0, [s], 0;" 99) = some ([], false) ∧
+    summary (atomOnLeftover "atom.relaxed.cta.shared.min.u32 %r0, [s], 0;" 0) = some ([], true) := by
   constructor <;> native_decide
 
 theorem min_zero_s32_leftover :
     summary (atomOnLeftover "atom.relaxed.cta.shared.min.s32 %r0, [s], 0;" 0xffffffff) =
-      some (["leftover"], true) := by native_decide
+      some ([], true) := by native_decide
 
 theorem cas_leftover :
     summary (atomOnLeftover "atom.relaxed.cta.shared.cas.b32 %r0, [s], 0, 42;" 99) =
-      some (["leftover"], true) := by native_decide
+      some ([], true) := by native_decide
 
 def bulkReduceAfterLeftoverCopy (op : String) (fin : Nat) : String :=
   "name bulk reduce after leftover copy\nexpect forbidden\nblock 1\n" ++
@@ -713,8 +718,8 @@ def bulkSignalOnLeftoverMbar : String :=
     "thread 0 0\n  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dst], [src], 16, [bar];\n"
 
 theorem bulk_reduce_leftover_not_invalid :
-    summary (bulkReduceAfterLeftoverCopy "add.u32" 99) = some (["leftover"], true) ∧
-    summary (bulkReduceAfterLeftoverCopy "and.b32" 99) = some (["leftover"], false) ∧
+    summary (bulkReduceAfterLeftoverCopy "add.u32" 99) = some ([], true) ∧
+    summary (bulkReduceAfterLeftoverCopy "and.b32" 99) = some ([], false) ∧
     summary bulkSignalOnLeftoverMbar = some (["invalid"], true) := by
   refine ⟨?_, ?_, ?_⟩ <;> native_decide
 
@@ -737,31 +742,109 @@ theorem bulk_reduce_leftover_not_invalid :
 #print axioms bulk_reduce_leftover_not_invalid
 #print axioms co_consistent
 
-/-- A copy from bytes `[0, 1]` (byte 0 holds 7, byte 1 leftover) to `[2, 3]`, its unit issued by `iss` (`tcm` true: the
-destination in Tensor Memory, as the A review's `part1`). -/
+/-- A copy, its unit issued by `iss`, of the first half of its source, which holds 7, and of the second, which holds
+leftover contents, to two locations: two bytes of global memory to two of shared memory, or, `tcm` true, eight bytes of
+shared memory to two Tensor Memory cells (as the A review's `part1`). -/
 def copyTorn (iss : AsyncOp) (tcm : Bool := false) : Check.Layout :=
-  { locs := 4, shared := if tcm then [] else [2, 3], tmem := if tcm then [0, 1, 2, 3] else [],
+  let w := if tcm then 4 else 1
+  let dst := [2 * w, 2 * w + 1]
+  { locs := 2 * w + 2, shared := if tcm then List.range (2 * w) else dst, tmem := if tcm then dst else [],
     answer := fun _ => none,
-    evs := #[.init 0 (.num 7), .init 1 .leftover, .init 2 (.num 0), .init 3 (.num 0),
-      .own 0 0 0 (.issue iss), .unit 4 ⟨[0, 1], .read .weak (.feed .src) (.num 0)⟩, .unit 4 ⟨[2, 3], .copy 5⟩] }
+    evs := ((List.range (2 * w)).map fun l => .init l (if l == 0 then .num 7 else if l < w then .num 0 else .leftover)).toArray ++
+      #[.init (2 * w) (.num 0), .init (2 * w + 1) (.num 0), .own 0 0 0 (.issue iss),
+        .unit (2 * w + 2) ⟨List.range (2 * w), .read .weak (.feed .src) (.num 0)⟩,
+        .unit (2 * w + 2) ⟨dst, .copy (2 * w + 3)⟩] }
 
 def copyAdmits (D : Check.Layout) (v : Nat) : Bool :=
-  let P := D.prog; P.admittedRuns.any fun (W, F) => P.holds W F (.fin [2] v)
+  let P := D.prog; P.admittedRuns.any fun (W, F) => P.holds W F (.fin [D.locs - 2] v)
 
 def copyFaults (D : Check.Layout) : List String :=
   let P := D.prog; (P.admittedRuns.flatMap fun (W, F) => Check.Wit.faults P W F).eraseDups
 
 /-- The checker keeps a copy's given slices (`Check.Wit.freeAt`, `Exec.Returns`): `cp.async`, a bulk copy and
-`tcgen05.cp` reading one known and one leftover byte each fault on the leftover read (`Exec.ReadsLeftover`), and the
-destination's first byte holds 7 in every admitted run, never 99. Wrong reading separated: the whole copy free once its
+`tcgen05.cp` reading one half known and one leftover do not fault, and the destination's first location holds 7 in every admitted run, never 99. Wrong reading separated: the whole copy free once its
 read meets leftover contents (`Wit.freeW`, the check before, which admitted 99: the A review's item 1, `part1`). -/
 theorem copy_keeps_given_slice :
-    [AsyncOp.cpAsync, .bulkGroup].all (fun i => copyFaults (copyTorn i) == ["leftover"] && copyAdmits (copyTorn i) 7 &&
+    [AsyncOp.cpAsync, .bulkGroup].all (fun i => copyFaults (copyTorn i) == [] && copyAdmits (copyTorn i) 7 &&
       !copyAdmits (copyTorn i) 99) ∧
-    copyFaults (copyTorn (.tcCp true) true) = ["leftover"] ∧ copyAdmits (copyTorn (.tcCp true) true) 7 ∧
+    copyFaults (copyTorn (.tcCp true) true) = [] ∧ copyAdmits (copyTorn (.tcCp true) true) 7 ∧
       !copyAdmits (copyTorn (.tcCp true) true) 99 := by native_decide
 
 #print axioms copy_keeps_given_slice
+
+/-- A leftover word `x`, changed by `via`, stored to `a`, which a poll that repeats while `again` holds then reads. -/
+private def leftRelay (via again tail : String) : String :=
+  "name A leftover word stored to another word, then polled there\nexpect allowed\n" ++
+    "decl .global .u32 g;\ndecl .global .u32 h;\nlocal .shared .u32 x;\nlocal .shared .u32 a;\nthread 0 0\n" ++
+    s!"  ld.shared.u32 %r0, [x];\n{via}  st.relaxed.cta.shared.u32 [a], %r0;\n" ++
+    s!"  L:\n  ld.acquire.cta.shared.u32 %r1, [a];\n  setp.{again};\n  @%p0 bra L;\n{tail}"
+
+private def leftRace : String :=
+  "name A leftover word stored to a flag that another lane sets, and polled there\nexpect allowed\nblock 2\n" ++
+    "decl .global .u32 g;\nlocal .shared .u32 x;\nlocal .shared .u32 a;\nthread 0 0\n  B:\n  mov.u32 %r7, %tid.x;\n" ++
+    "  setp.eq.u32 %p7, %r7, 0;\n  @!%p7 bra M;\n  ld.shared.u32 %r0, [x];\n  add.u32 %r0, %r0, 3;\n" ++
+    "  st.relaxed.cta.shared.u32 [a], %r0;\n  M:\n  bar.sync 0;\n  @!%p7 bra W;\n" ++
+    "  L:\n  ld.acquire.cta.shared.u32 %r1, [a];\n  setp.ne.u32 %p0, %r1, 205;\n  @%p0 bra L;\n" ++
+    "  ld.global.u32 %r2, [g];\n  ret;\n  W:\n  st.global.u32 [g], 1;\n  st.release.cta.shared.u32 [a], 205;\n" ++
+    "  ret;\nthread 0 1\n  bra B;\n"
+
+private def leftBody : String :=
+  "name A poll that two instructions decide, over a leftover word\nexpect allowed\ndecl .global .u32 g;\n" ++
+    "local .shared .u32 a;\nthread 0 0\n  L:\n  ld.relaxed.cta.shared.u32 %r1, [a];\n  mul.lo.u32 %r2, %r1, 7;\n" ++
+    "  setp.ne.u32 %p0, %r2, 1435;\n  @%p0 bra L;\n  st.global.u32 [g], 1;\nfinal g = 1\n"
+
+private def leftCopy : String :=
+  "name A poll that two instructions decide, over a leftover word that the thread's own copy may not have written yet\n" ++
+    "expect allowed\ndecl .global .u32 g[4];\ndecl .global .u32 h;\nlocal .shared .align 16 .u32 a;\nthread 0 0\n" ++
+    "  cp.async.ca.shared.global [a], [g], 4;\n  L:\n  ld.relaxed.cta.shared.u32 %r1, [a];\n  mul.lo.u32 %r2, %r1, 7;\n" ++
+    "  setp.ne.u32 %p0, %r2, 1435;\n  @%p0 bra L;\n  st.global.u32 [h], %r1;\nfinal h = 205\n"
+
+private def leftFloat (loops : String) : String :=
+  "name A poll that a float comparison decides, over a leftover word\nexpect bad [hang]\nlocal .shared .f32 a;\n" ++
+    s!"thread 0 0\n  L:\n  ld.relaxed.cta.shared.f32 %f1, [a];\n  setp.{loops};\n  @%p0 bra L;\n"
+
+/-- A poll of a leftover word hangs where some number keeps it going, above a float as above an integer. Wrong reading
+separated: the ends of the integer orders tried alone, none of which is a float above 1 or below 0. -/
+theorem leftover_float_hangs :
+    [leftFloat "gt.f32 %p0, %f1, 1.0", leftFloat "lt.f32 %p0, %f1, 0.0"].all fun t =>
+      (verdictOf t).toOption.any (·.1.faults.contains "hang") := by native_decide
+
+private def rarePoll : String :=
+  "name A poll that two instructions keep going on one number alone, which nothing here writes\nexpect bad\n" ++
+    "local .shared .u32 a;\ndecl .global .u32 g;\ndecl .global .u32 h;\nblock 2\nthread 0 0\n" ++
+    "  st.relaxed.cta.shared.u32 [a], 3;\n  ld.relaxed.cta.global.u32 %r5, [g];\n  setp.eq.u32 %p5, %r5, 1;\n" ++
+    "  @%p5 bra R;\n  L:\n  ld.relaxed.cta.shared.u32 %r1, [a];\n" ++
+    "  mul.lo.u32 %r2, %r1, 7;\n  setp.eq.u32 %p0, %r2, 1435;\n  @%p0 bra L;\n" ++
+    "  exit;\n  R:\n  st.global.u32 [h], 1;\nthread 0 1\n  st.relaxed.cta.global.u32 [g], 1;\n"
+
+/-- Where the search finds no number on which a poll repeats, it says that something is left open, names no fault, and goes
+on: it admits what the branch that skips the poll stores. The program is clean, as its test says once `values` gives the
+number. Wrong readings separated: no step found read as none existing (undefined); the search ending there. -/
+theorem rare_poll_open :
+    (verdictOf rarePoll).toOption.any (fun (v, why) => v.faults.isEmpty && why.isSome) = true ∧
+    (verdictOf (rarePoll ++ "final h = 1\n")).toOption.any (·.1.admits) = true ∧
+    summary (rarePoll.replace "local" "values 205\nlocal") = some ([], true) := by
+  refine ⟨?_, ?_, ?_⟩ <;> native_decide
+
+private def leftBranch : String :=
+  "name A leftover word that only a number written nowhere takes to the store, the other path hanging\n" ++
+    "expect allowed\ndecl .global .u32 g;\ndecl .global .u32 f;\nlocal .shared .u32 s;\nblock 2\nthread 0 0\n" ++
+    "  st.relaxed.cta.shared.u32 [s], 0;\n  st.relaxed.cta.shared.u32 [s], 2;\nthread 0 1\n" ++
+    "  ld.relaxed.cta.shared.u32 %r0, [s];\n  setp.gt.u32 %p0, %r0, 2;\n  @%p0 bra G;\n" ++
+    "  L:\n  ld.relaxed.gpu.global.u32 %r1, [f];\n  setp.ne.u32 %p1, %r1, 1;\n  @%p1 bra L;\n  bra E;\n" ++
+    "  G:\n  st.global.u32 [g], 1;\n  E:\n  ret;\nfinal g = 1\n"
+
+/-- A decision that rests on a leftover word's number is left open, as the search tries the written numbers only
+(`GS.openMasks`): a poll of a word a store carried it to, which on some numbers hangs, or ends on another lane's store
+only on the numbers tried (on 202 it ends on its own lane's, and the load after it races), or hangs on the numbers tried
+(above 10 it ends); a poll over a leftover word whose exit two instructions decide (at 205), also where the thread's own copy to it is under way; and a branch in a run that hangs on the numbers tried. Each was decided, as `clean` or as an outcome
+`forbidden`. -/
+theorem relayed_leftover_open :
+    [leftRelay "" "gt.u32 %p0, %r1, 7" "", leftRace,
+      leftRelay "  max.u32 %r0, %r0, 10;\n" "le.u32 %p0, %r1, 10" "  st.global.u32 [h], 1;\nfinal h = 1\n",
+      leftBody, leftCopy, leftBranch].map (fun t => (verdictOf t).toOption.map (·.2)) =
+    List.replicate 6 (some (some "an open value tried over the written values only")) := by
+  native_decide
 
 private def clcHeader : String :=
   "name A failed try_cancel response (S:30373-30376)\n" ++
@@ -818,8 +901,7 @@ private def clcTrapChecked (text : String) : Option Bool := do
   let T ← (testOf text).toOption
   let r := Id.run (runOf false { T with values := [3] } 400 64)
   let (_, x) ← r.runs.find? fun (cs, _) => cs.any fun | .stuck 0 => true | _ => false
-  let t : RTh x ← if h : 0 < x.La.envs.length then some ⟨0, h⟩ else none
-  pure (x.witness.bad (x.prog T.R.d) (.stuck t))
+  pure (x.witness.failed (x.prog T.R.d))
 
 /-- Supplying the untried value as a proposal gives a model-checked undefined run of each program. -/
 theorem clc_open_bits_trap :

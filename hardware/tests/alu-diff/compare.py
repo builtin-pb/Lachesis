@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIHWALU1's comparison (README.md).
+"""ours's comparison (README.md).
 
     compare.py GEN LITDIR MARKS TAGDIR...
 

@@ -28,11 +28,11 @@ variable {I : Ids} [I.One] {E : Type} {G : Exec I E}
 theorem obs_last {x z : E} (h : G.Obs x z) : ∃ w l, G.rf w l z := by
   rcases h with h | ⟨h, -⟩
   · induction h with
-    | single h => exact ⟨_, h.1.choose, h.1.choose_spec⟩
-    | tail _ h _ => exact ⟨_, h.1.choose, h.1.choose_spec⟩
+    | single h => exact ⟨_, h.1.1.choose, h.1.1.choose_spec⟩
+    | tail _ h _ => exact ⟨_, h.1.1.choose, h.1.1.choose_spec⟩
   · induction h with
-    | single h => exact ⟨_, h.1.choose, h.1.choose_spec⟩
-    | tail _ h _ => exact ⟨_, h.1.choose, h.1.choose_spec⟩
+    | single h => exact ⟨_, h.1.1.choose, h.1.1.choose_spec⟩
+    | tail _ h _ => exact ⟨_, h.1.1.choose, h.1.1.choose_spec⟩
 
 /-- Every earlier event of a thread in program order is the thread's. -/
 theorem po_into {t : I.Th} {a b : E} (hb : ∃ r k x, G.ev b = .own t r k x) (h : G.po a b) :
@@ -67,8 +67,8 @@ def code (t : Fin 3) : List (Instr Reg) :=
   else [.ld (.strong .acquire .gpu) (.sp .global) 4 [2] (.imm 128), .ld (.strong .relaxed .gpu) (.sp .global) 4 [3] (.imm 0), .exit]
 
 def env (t : Fin 3) : Env Reg Loc :=
-  { code := (code t).map (none, ·), tid := 0, locate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1,
-    bar := fun _ => default, meet := fun _ => default }
+  { code := (code t).map (none, ·), tid := 0, locate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains,
+    bar := fun _ => default, meet := fun _ _ => default }
 
 def P : Prog (Fin 3) (Fin 3) Unit Loc Reg :=
   { env, cta := id, clu := fun _ => (), init := fun _ => .num 0, space := fun _ => .global, home := fun _ => 0,

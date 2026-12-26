@@ -1,0 +1,21 @@
+name A store of a register never written, guarded by the load that the store alone could answer
+records none. PTX S:7474-7504 (No Thin Air), S:4179-4181. D82, D-UB, D-NTA. No hardware run.
+status PTX
+note T0 stores %r9, never written, only if x is odd; T1 copies y to x. x is odd only if T0 has stored an odd number, so by No Thin Air it stays 0 and T0 never stores.
+note The model finds the program undefined: the failed store stores any number (Fails, D-UB), one that answers its own guard among them, and D-NTA leaves the guard out of what a store waits for. A false alarm of D-NTA's kind; the twin lb-relaxed-gpu-load-skips-mov-then-store-of-unset-register-then-trap is why the number is any.
+expect forbidden departs D-NTA D-UB
+grid 2
+decl .global .u8 x;
+decl .global .u8 y;
+thread 0 0
+  ld.relaxed.gpu.global.u8 %r1, [x];
+  and.b32 %r6, %r1, 1;
+  setp.ne.u32 %p1, %r6, 0;
+  @%p1 st.relaxed.gpu.global.u8 [y], %r9;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u8 %r2, [y];
+  st.relaxed.gpu.global.u8 [x], %r2;
+  exit;
+reads 0 1
+values 0 1

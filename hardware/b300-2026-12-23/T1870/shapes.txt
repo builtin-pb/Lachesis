@@ -1,0 +1,76 @@
+_Z10t579_mode4PjS_S_S_ji
+    LDG.E.CONSTANT R3, [R2.64] ; 
+    STG.E [R4.64], R3 ; 
+    REDG.E.ADD.STRONG.GPU [R6.64], R11 ; 
+    LDG.E.STRONG.GPU R0, [R8.64] ; 
+    @P0 BRA 0x120 ; 
+    ACQBULK ; 
+    REDG.E.ADD.STRONG.GPU [R2.64], R5 ; 
+_Z10t579_mode2PjS_S_S_ji
+    LDG.E.CONSTANT R2, [R2.64] ; 
+    STG.E [R4.64], RZ ; 
+    REDG.E.ADD.STRONG.GPU [R6.64], R11 ; 
+    ACQBULK ; 
+    REDG.E.ADD.STRONG.GPU [R8.64], R3 ; 
+_Z10t579_mode0PjS_S_S_ji
+    LDG.E.CONSTANT R3, [R2.64] ; 
+    STG.E [R4.64], R3 ; 
+    REDG.E.ADD.STRONG.GPU [R6.64], R13 ; 
+    ACQBULK ; 
+    REDG.E.ADD.STRONG.GPU [R8.64], R11 ; 
+_Z4t579PjS_S_S_ji
+    @!P0 BRA 0x140 ; 
+    @!P0 LDG.E R9, [R2.64] ; 
+    @P0 LDG.E.CONSTANT R9, [R2.64] ; 
+    STG.E [R4.64], R9 ; 
+    REDG.E.ADD.STRONG.GPU [R6.64], R11 ; 
+    @P1 BRA 0x1f0 ; 
+    LDG.E.STRONG.GPU R0, [R4.64] ; 
+    @P1 BRA 0x1c0 ; 
+    @!P0 BRA 0x240 ; 
+    ACQBULK ; 
+    @!P0 BRA 0x260 ; 
+    LDG.E.CONSTANT R2, [R2.64] ; 
+    BRA 0x270 ; 
+    LDG.E R2, [R2.64] ; 
+    REDG.E.ADD.STRONG.GPU [R2.64], R5 ; 
+_Z6primedPjS_S_S_ji
+    LDG.E.CONSTANT R13, [R2.64] ; 
+    STG.E [R4.64], R13 ; 
+    @P0 REDG.E.ADD.STRONG.GPU [R6.64], R15 ; 
+    ACQBULK ; 
+    STG.E [R2.64], R13 ; 
+_Z4loopPjS_S_S_ji
+    LDG.E.STRONG.GPU R0, [R2.64] ; 
+    @P0 BRA 0x40 ; 
+    ACQBULK ; 
+    LDG.E.CONSTANT R3, [R2.64] ; 
+    STG.E [R4.64], R3 ; 
+_Z16branch_then_testPjS_S_S_ji
+    @P0 BRA 0xb0 ; 
+    REDG.E.ADD.STRONG.GPU [R2.64], R5 ; 
+    ACQBULK ; 
+    LDG.E.CONSTANT R3, [R2.64] ; 
+    STG.E [R4.64], R3 ; 
+_Z18branch_then_choicePjS_S_S_ji
+    @P0 BRA 0xf0 ; 
+    REDG.E.ADD.STRONG.GPU [R4.64], R9 ; 
+    ACQBULK ; 
+    @!P1 LDG.E R9, [R2.64] ; 
+    @P1 LDG.E.CONSTANT R9, [R2.64] ; 
+    STG.E [R4.64], R9 ; 
+_Z6branchPjS_S_S_ji
+    LDG.E.CONSTANT R9, [R2.64] ; 
+    @P0 BRA 0x110 ; 
+    REDG.E.ADD.STRONG.GPU [R2.64], R7 ; 
+    ACQBULK ; 
+    STG.E [R4.64], R9 ; 
+_Z6atomicPjS_S_S_ji
+    LDG.E.CONSTANT R3, [R2.64] ; 
+    @P0 REDG.E.ADD.STRONG.GPU [R4.64], R11 ; 
+    ACQBULK ; 
+    STG.E [R6.64], R3 ; 
+_Z10wait_firstPjS_S_S_ji
+    ACQBULK ; 
+    LDG.E.CONSTANT R3, [R2.64] ; 
+    STG.E [R4.64], R3 ; 

@@ -1,0 +1,11 @@
+name A mate has exited, so a lane waits for good at bar.warp.sync; its next line would fail its meeting
+records none. PTX S:26852-26854; D-EX.
+expect bad [hang]
+block 2
+local .shared .align 16 .b8 sh[64];
+thread 0 0
+  bar.warp.sync 0xffffffff;
+  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r4}, [sh+4096];
+  exit;
+thread 0 1
+  exit;

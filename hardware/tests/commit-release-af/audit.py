@@ -17,7 +17,7 @@ ROWS = ["q_direct", "k_direct", "k_direct_d", "q_relay", "k_relay", "q_first", "
         "q_other_w1", "q_other_w4", "q_other_lane", "k_other_w1", "q_other_nofence", "t_empty", "n_store", "c_store",
         "q_other_xsm", "k_other_xsm", "k_first_order", "q_first_order", "k_first_order2", "q_first_order2",
         "n_store_af", "s_store_af", "l_acq_af", "l_rlx_af",
-        "lb_rlx", "lb_rlx_af", "lb_acq_af"]  # TRIORD2 rows
+        "lb_rlx", "lb_rlx_af", "lb_acq_af"]  # ours rows
 KEY = re.compile(r"LDTM|UTCBAR|SYNCS\.ARRIVE|TRYWAIT|UTCHMMA|SR_CLOCK|MEMBAR|CCTL|DEPBAR|STG\.E |STG\.E\.STRONG|LDG|MAPA|ERRBAR|UCGABAR|FENCE|WARPSYNC|STS(\.\d+)? \[[^\]]*0x80[45]0\]|LDS R\d+, \[[^\]]*0x8050\]")
 ORDERING = re.compile(r"MEMBAR|DEPBAR|FENCE|TRYWAIT")
 
@@ -125,7 +125,7 @@ def check(row, ins, npads, flood=0):
             if not st: errs.append("LB: no value store (offset 0x40) after the commit")
             notes.append("LB: " + " | ".join(t for a, t in ops[ld[0]:si + 1]))
             return errs, notes
-        if row in ("l_acq_af", "l_rlx_af"):  # TRIORD2: SASS only; list the load through the commit and the value's store
+        if row in ("l_acq_af", "l_rlx_af"):  # ours: SASS only; list the load through the commit and the value's store
             li = idx(r"^LDG", start)
             si = idx(r"^UTCBAR", li) if li is not None else None
             if li is None or si is None: errs.append("L: no LDG then UTCBAR")

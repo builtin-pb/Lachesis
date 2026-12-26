@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TRIFUZZ1's single-thread fuzzer (README.md): random straight-line PTX over register computations, literals and
+"""ours's single-thread fuzzer (README.md): random straight-line PTX over register computations, literals and
 initialized variables, run on the GPU through alu-diff's harness and decided by `evtchk` as single-thread litmus files.
 
     gen.py pool OUT
@@ -626,7 +626,7 @@ def ptx_module(p):
 .target {TARGET}
 .address_size 64
 
-// TRIFUZZ1 program {p['id']}: thread i loads row i's inputs, runs the program, stores every destination.
+// ours program {p['id']}: thread i loads row i's inputs, runs the program, stores every destination.
 {decls}
 .visible .entry probe(
 	.param .u64 probe_in,

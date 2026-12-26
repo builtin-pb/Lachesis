@@ -1,0 +1,26 @@
+name A launch stores late; every thread of the next waits for it, runs a release fence and launch_dependents; the third reads with no wait
+records PTX S:28640-28643, S:28645-28647; T2023 T2050 (hardware/index/admission-pdl.md)
+status HW0 · B: never old; without the fences never either
+note FlashInfer's all-reduce with its cheaper edit, the launch between the norm of one call and the norm of the next.
+expect forbidden
+program clean
+grid 3
+block 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [x], 1;
+launch 0 early 0
+thread 1 0
+  griddepcontrol.wait;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+thread 1 1
+  griddepcontrol.wait;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+launch 0 early 0 1
+thread 2 0
+  ld.global.u32 %r1, [x];
+reads 3 0

@@ -1,4 +1,4 @@
-// tmem-release, consumer side (TRIHWFENCE2, T1522): does a Tensor Memory operation stay after an acquire load of a
+// tmem-release, consumer side (ours, T1522): does a Tensor Memory operation stay after an acquire load of a
 // flag when tcgen05.fence::after_thread_sync is left out (S:41264-41265; S:41311-41312)?
 //
 // test.cu (T1508) asked about the producer's before-fence; here the producer keeps PTX's pattern and the consumer's

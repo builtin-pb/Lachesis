@@ -6,7 +6,7 @@ import Proofs.Kit.FaultReach
 /-!
 # Production kernels' shapes and D-UB's trap clause
 
-Extracts of production kernels studied and programs on which D-UB's rule (`Prog.Past`: effects issued past a failure
+Extracts of production kernels studied and programs on which D-UB's rule (`Fails`: effects issued past a failure
 count, but none past a trap the thread executes) and its plausible wrong readings differ. D-UB's verdicts are decided in
 Lean; each wrong reading's is argued below. A verdict of undefinedness rests on a run the search finds and the proved check
 (`Cert.undefined_of_failure`, `Cert.not_safe`), as in `Tests/LoadBuffering.lean`.
@@ -112,7 +112,7 @@ private theorem code : ∀ t, (e t).code[(e t).start.pc]? =
 private theorem bytes : ∀ t, (e t).bytes (.sp .global) 1 1 (addr t) = some [byte t] := by native_decide
 
 private def plain : Ev L → Bool
-  | .acc ⟨_,.write ..⟩ | .exit => true
+  | .acc ⟨_,.write ..⟩ | .exit | .fail => true
   | .acc ⟨fp,.read _ .ret _⟩ => fp.all fun l => assertScatterProg.space l == .global
   | _ => false
 
@@ -132,7 +132,7 @@ private theorem plain_step {t : T} {s z : S} {r : Rec} (h : Valid (e t) s r z) :
   next g i hc =>
     have hi := List.all_eq_true.mp (body t) _ (List.mem_of_getElem? hc)
     change simple t g i = true at hi
-    rcases post_of_step h with ⟨_,c,hv⟩ | ⟨_,rfl,_⟩
+    rcases post_of_step h with ⟨_,_,_,hv⟩ | ⟨_,rfl,_⟩
     · cases i <;> try contradiction
       case ld =>
         simp only [simple,decide_eq_true_eq] at hi
@@ -250,8 +250,7 @@ private theorem suffix_of {t : T} {n : Nat} {xs : List Rec} {z : S}
 private theorem ready (t : T) : ¬Prog.NoStep (e t) (e t).start := by
   intro h
   apply h.2 ⟨[[ld t (.num 0)]],[]⟩ ((e t).start.set (dst t) 0).adv
-  refine valid_of (c := [(.num 0, 0)]) (code t) rfl ?_
-  simp [Instr.step,loadStep,Env.elems_one,TState.val,bytes,Loaded,ld]
+  exact ld_steps (code t) rfl (bytes t) (.num 0) 0
 
 private theorem trace (hr : assertScatterProg.Runs rs) (hx : assertScatterProg.Executes rs G) (ha : G.Admitted)
     {t : T} {z : S} (h : Run (e t) (e t).start (rs t) z) :
@@ -354,9 +353,12 @@ private theorem value (hr : assertScatterProg.Runs rs) (hx : assertScatterProg.E
   rw [hv,Exec.wv,he] at eq
   exact Val.num.inj eq
 
+private theorem quiet : ∀ t, ∀ gi ∈ (assertScatterProg.env t).code, gi.2.quiet = true := by native_decide
+
 /-- **No ordinary run of the assert-guarded scatter fails**: both loads read the initial index 0. -/
 theorem assert_scatter_ordinary : ¬assertScatterProg.OrdinaryFailure := by
-  rintro ⟨rs,hr,⟨t,z,h,hz⟩,E,G,hx,ha⟩
+  intro bad
+  obtain ⟨rs,hr,⟨t,z,h,hz,_⟩,E,G,hx,ha⟩ := bad.stuck quiet
   rcases (trace hr hx ha (t := t) h).2 with ⟨_,nh⟩ | ⟨n,xs,he,nh,_⟩
   · exact nh hz
   obtain ⟨r,hv⟩ := hx.own_event (t := t) (i := 0) (k := 0) (j := 0) (x := ld t (.num n)) (by simp [ownAt,he])
@@ -389,49 +391,18 @@ private theorem at_trap (ok : Plain rs) (hx : assertScatterProg.Executes rs G) (
     next hc => exact hc
     next => contradiction
 
-private theorem plain_later {t : T} {s z : S} {rs : List Rec}
-    (h : RunBy (fun a r b => Valid (e t) a r b ∨ Prog.NoStep (e t) a ∧ r = ⟨[], []⟩ ∧ Prog.Past (e t) a b) s rs z) :
-    ∀ r ∈ rs, r.unit = [] ∧ ∀ x ∈ r.own.flatten, plain x := by
-  induction rs generalizing s with
-  | nil => simp
-  | cons r rs ih =>
-    obtain ⟨u,hv,hr⟩ := h
-    intro q hq
-    rcases List.mem_cons.mp hq with rfl | hq
-    · rcases hv with hv | ⟨_,rfl,_⟩
-      · exact plain_step hv
-      · simp
-    · exact ih hr q hq
-
 end Ordinary
 
 open Ordinary Replay in
 /-- **The assert-guarded scatter is not undefined**: a thread that fails stops at its trap, which it executes, so it
-issues nothing past it (`Prog.Past`), and no ordinary run fails. -/
+issues nothing past it (`Fails`), and no ordinary run fails. -/
 theorem assert_scatter : ¬assertScatterProg.Undefined := by
-  rintro ⟨runs,stuck,issued,each,met,sched,E,G,hx,ha⟩
-  have ok : Plain issued := by
-    intro t r hr
-    obtain ⟨s,tail,run,eq,tl⟩ := each t
-    rw [eq] at hr
-    rcases List.mem_append.mp hr with hr | hr
-    · exact plain_run run r hr
-    · rcases tl with rfl | ⟨_,z,hl⟩
-      · simp at hr
-      · exact plain_later hl r hr
-  have same : ∀ t, issued t = runs t := by
-    intro t
-    obtain ⟨s,tail,run,eq,tl⟩ := each t
-    rcases tl with rfl | ⟨hz,hl⟩
-    · simpa using eq
-    · rw [later_holds hz hl (at_trap ok hx ha eq run hz) rfl rfl] at eq
-      simpa using eq
-  have hs : issued = runs := funext same
-  subst hs
-  apply assert_scatter_ordinary
-  refine ⟨issued,⟨fun t => ?_,met,sched⟩,stuck,E,G,hx,ha⟩
-  obtain ⟨s,_,run,_⟩ := each t
-  exact ⟨s,run⟩
+  refine fun bad => assert_scatter_ordinary (bad.ordinary_of_silent fun hi hx ha t _ s _ run eq past r hr => ?_)
+  obtain ⟨no,later⟩ := past.noStep run (quiet t)
+  have ok : Plain _ := fun t => Prog.Later.events (hi.1 t) plain_step rfl
+  obtain rfl : r = ⟨[[.fail]],[]⟩ := by
+    simpa using (later_holds no later (at_trap ok hx ha eq run no) rfl (by simp [Guard.srcs,Instr.srcs])).subset hr
+  simp [Ev.fp]
 
 #print axioms assert_scatter
 #print axioms unchecked_scatter

@@ -1,5 +1,5 @@
 #!/bin/bash
-# TRIHWX4 fa4-own: the ptxas run.py's hook runs (FlashAttention-4's own hook, flash_attn/cute/cute_dsl_ptxas.py, fixed),
+# ours fa4-own: the ptxas run.py's hook runs (FlashAttention-4's own hook, flash_attn/cute/cute_dsl_ptxas.py, fixed),
 # called as: ptxas-wrap.sh -arch=sm_XXX -O3 -o OUT.cubin IN.ptx. It applies the edit named in FA4_EDIT (edit.py),
 # rewrites .version for the real assembler, assembles with FA4_PTXAS, archives the PTX, cubin and SASS under
 # FA4_ARCHIVE as <FA4_KIND>-<FA4_EDIT>.{ptx,cubin,sass} and appends "<kind> <edit> <sha256 of cubin> ptxas <version> spin

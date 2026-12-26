@@ -1,4 +1,4 @@
-// TRIHWX5 (T1469): does a proxy fence run outside the CTA whose shared memory a bulk copy reads cover a generic store
+// ours (T1469): does a proxy fence run outside the CTA whose shared memory a bulk copy reads cover a generic store
 // of those bytes ordered before the copy across CTAs? Pairs of CTAs on two SMs, one CTA per SM: the two CTAs of a 2-CTA
 // cluster (CS=2), or ranks r and r + 2 of a 4-CTA cluster (CS=4, another TPC). In every row the reader C (rank 1's
 // thread 0) waits .acquire.cluster on its FULL barrier, bulk-stores its 256-byte TILE to a fresh global slot

@@ -1,0 +1,19 @@
+name A peer reads after an event following a bulk reduction (read)
+records PTX S:20644-20647, S:20834-20844, S:23078-23100, S:7286-7296, S:21600-21609
+status PTX
+note Only source reads have been waited on. PTX does not explicitly turn grid exit into a destination wait.
+expect unseen
+grid 2
+decl .global .align 16 .u32 x[4];
+local .shared .align 16 .b8 s[16];
+launch 0
+thread 0 0
+  st.shared.v4.u32 [s], {1, 1, 1, 1};
+  fence.proxy.async.shared::cta;
+  cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [x], [s], 16;
+  cp.async.bulk.commit_group;
+  cp.async.bulk.wait_group.read 0;
+launch 1 after 0
+thread 1 0
+  ld.global.u32 %r0, [x];
+reads 1 0

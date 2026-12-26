@@ -1,0 +1,13 @@
+aba91f867bbe4b453d0fb5c48fc5e7e396996fc984ac7982c8f54d5e237b0c5f  ../../tests/wait-past-exit/build.sh
+6bfa490b0c824fc13293fede633f9530880305516b415280dd9e5504ef6f7538  ../../tests/wait-past-exit/harness.cpp
+8c9e0217ef5b6bc85a10c88c18bf35fafd3fc0c8298294fac521d84cb91d6a2d  ../../tests/wait-past-exit/plan.py
+e32d33ff05c073ea15ad8cf1d34e20162934703fb65e353e46da8b29ea409971  ../../tests/wait-past-exit/probe.cu
+0af3ada820846032d74925d5cd77727fec88478e10a2f9c85083189413ef1781  ../../tests/wait-past-exit/run.sh
+910d1756b49c8bcfa89febc10009807b7621a9a1df524054170192b1ae56cf87  ../../tests/wait-past-exit/table.py
+8ba3ba9b045fb70b22a2cf6b0d85ad2cf18e245c7255d404488d35d60990c9e4  outputs/12.9.txt.xz
+6ac12dad3d6a99b9d94efdbe1eb0978500f564a703ab9b3ea46d0e4e3996ddd4  outputs/13.3.txt.xz
+e1e249e42ac1e9bc0e656305e6e96a3cc17f300e75d4550fc7d62a97ebdbec48  outputs/jit.txt.xz
+7b11a96621345f81a9b6d8db2eaf3c8665e2a11ffb0f03f52963d8357677e22f  outputs/run.log
+35859a81df2f1656a1a10a75f63a845cb0da9a5a05c536f971bde7f1e621bf63  outputs/sum.txt
+eef1eaf083a2bfe6e64aeec7555614c5f20d049a1d07562d65550a367435085f  README.md
+d8a07707ae4911a0a6af9776082c8685675cf606ffc99a452c653afb55747808  sass-excerpts.txt

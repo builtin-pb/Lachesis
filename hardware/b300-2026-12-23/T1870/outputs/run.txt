@@ -1,0 +1,56 @@
+== ptxas 13.3, run 1, 2026-12-23 13:22:26
+NVIDIA B300 SXM6 AC, 147 dependent CTAs, 4000 launch pairs a row
+row                         reads        old  other   late
+wait_first_nc              588000          0      0   4000
+all_wait_nc                588000     587853      0      1
+all_wait_weak              588000          0      0      1
+one_waits_nc               588000     587853      0      1
+one_waits_weak             588000          0      0      1
+all_wait_tested_nc         588000     587853      0      1
+all_wait_tested_weak       588000          0      0      1
+barrier_nc                 588000     587853      0      1
+barrier_weak               588000          0      0      1
+no_wait_nc                 588000     587853      0      1
+chain_nc                   588000          0      0      0
+== ptxas 12.9, run 1, 2026-12-23 13:22:35
+NVIDIA B300 SXM6 AC, 147 dependent CTAs, 4000 launch pairs a row
+row                         reads        old  other   late
+wait_first_nc              588000          0      0   4000
+all_wait_nc                588000     587853      0      1
+all_wait_weak              588000          0      0      1
+one_waits_nc               588000     587853      0      1
+one_waits_weak             588000          0      0      1
+all_wait_tested_nc         588000     587853      0      1
+all_wait_tested_weak       588000          0      0      1
+barrier_nc                 588000     587853      0      1
+barrier_weak               588000          0      0      1
+no_wait_nc                 588000     587853      0      1
+chain_nc                   588000          0      0      0
+== ptxas 13.3, run 2, 2026-12-23 13:22:45
+NVIDIA B300 SXM6 AC, 147 dependent CTAs, 4000 launch pairs a row
+row                         reads        old  other   late
+wait_first_nc              588000          0      0   4000
+all_wait_nc                588000     587853      0      1
+all_wait_weak              588000          0      0      1
+one_waits_nc               588000     587853      0      1
+one_waits_weak             588000          0      0      1
+all_wait_tested_nc         588000     587853      0      1
+all_wait_tested_weak       588000          0      0      1
+barrier_nc                 588000     587853      0      1
+barrier_weak               588000          0      0      1
+no_wait_nc                 588000     587853      0      1
+chain_nc                   588000          0      0      0
+== ptxas 12.9, run 2, 2026-12-23 13:22:55
+NVIDIA B300 SXM6 AC, 147 dependent CTAs, 4000 launch pairs a row
+row                         reads        old  other   late
+wait_first_nc              588000          0      0   4000
+all_wait_nc                588000     587853      0      1
+all_wait_weak              588000          0      0      1
+one_waits_nc               588000     587853      0      1
+one_waits_weak             588000          0      0      1
+all_wait_tested_nc         588000     587853      0      1
+all_wait_tested_weak       588000          0      0      1
+barrier_nc                 588000     587853      0      1
+barrier_weak               588000          0      0      1
+no_wait_nc                 588000     587853      0      1
+chain_nc                   588000          0      0      0

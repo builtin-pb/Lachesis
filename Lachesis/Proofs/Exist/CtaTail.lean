@@ -94,7 +94,7 @@ every wait stalls as long as its word stays unchanged. -/
 variable [Fintype Th] [DecidableEq Cta] [DecidableEq Clu]
 
 omit [DecidableEq Th] in
-private theorem after_credit (fit : Fit P) {N : Mem L} {z : BarState} (hc : Cut.Credit P M)
+private theorem after_credit (fit : Basis P) {N : Mem L} {z : BarState} (hc : Cut.Credit P M)
     (away : ∀ l, l ≠ (P.env c).bar b → N l = M l) (last : (N ((P.env c).bar b)).2 = .bar z)
     (good : z.arrived % 32 = 0 ∧
       (z.arrived = 0 ∨ z.arrived < target (P.env c).ctaSize z.form.1)) :
@@ -113,7 +113,7 @@ def Returned (P : Prog Th Cta Clu L R) (M : Mem L) (c : Th) (b : Fin 16) (us : L
     (∀ u ∈ us, ∃ v w, Timeline.column xs u = Lane.rows (rowsAt P c b k wait u v w)) ∧
     (∀ u ∉ us, Timeline.column xs u = [])
 
-theorem arrive (fit : Fit P) (nd : us.Nodup) (credit : Cut.Credit P M)
+theorem arrive (fit : Basis P) (nd : us.Nodup) (credit : Cut.Credit P M)
     (eq : (M ((P.env c).bar b)).2 = .bar s) (sum : (us.map (weightAt P)).sum = 32)
     (pos : ∀ u ∈ us, 0 < weightAt P u)
     (raw : ∀ u ∈ us, 0 < k u ∧ k u % 32 = 0)
@@ -141,7 +141,7 @@ theorem arrive (fit : Fit P) (nd : us.Nodup) (credit : Cut.Credit P M)
   obtain ⟨r,h,_⟩ := on v hv
   exact ⟨.bar r,.leftover,h⟩
 
-theorem release (fit : Fit P) (nd : us.Nodup) (credit : Cut.Credit P M) (eq : (M ((P.env c).bar b)).2 = .bar s)
+theorem release (fit : Basis P) (nd : us.Nodup) (credit : Cut.Credit P M) (eq : (M ((P.env c).bar b)).2 = .bar s)
     (samePhase : same (P.env c).ctaSize s.phase s
       (us.map fun u => (k u,weightAt P u)))
     (fill : (us.map fun u => (k u,weightAt P u)).foldl
@@ -187,10 +187,7 @@ theorem pending (nd : us.Nodup) (eq : (M ((P.env c).bar b)).2 = .bar s)
   refine ⟨.bar v,.bar z,hv,?_⟩
   intro Z hl
   have he : v.phase = z.phase := (hp _ samePhase).trans short.symm
-  refine ⟨[[.acc ⟨[(P.env c).bar b],.rmw (.strong (.relaxed,.release) .cta)
-    (.bar ((k u), none) 0 (target (P.env c).ctaSize (k u)) (weightAt P u)) none (.bar v)⟩]],_,
-    rfl,rfl,.test (.inl (by simp [Clean])) (by simp [Clean]) rfl (by simp)
-      (bar_read (s := z) (by rw [hl]; exact last)) ?_⟩
+  refine ⟨_,.bar z,rfl,rfl,by simp,bar_read (by rw [hl]; exact last),?_⟩
   simp [Op.withVal,Op.answers,Cond.eval,Val.phase,he]
 
 end Lachesis.Exist.Batch

@@ -1,0 +1,609 @@
+== reedit-12.9.txt
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1593 n=7577600 wrong=20.3312% stale=0 ahead=1402147 mixed=138472 split=0 torn=0 timeouts=0
+lT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1080 n=7577600 wrong=59.2911% stale=0 ahead=4335888 mixed=156957 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1324 n=7577600 wrong=1.5111% stale=0 ahead=101948 mixed=12560 split=0 torn=0 timeouts=0
+sT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1288 n=7577600 wrong=3.0417% stale=0 ahead=195861 mixed=34624 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1733 n=7577600 wrong=21.7699% stale=14949 ahead=1634690 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_dim  copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1685 n=7577600 wrong=40.0847% stale=0 ahead=3037457 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1559 n=7577600 wrong=6.8779% stale=0 ahead=515683 mixed=5500 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1321 n=7577600 wrong=8.1419% stale=1842 ahead=615120 mixed=0 split=0 torn=0 timeouts=0
+sT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1324 n=7577600 wrong=0.4271% stale=0 ahead=32355 mixed=9 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=9018 n=30310400 wrong=5.0851% stale=0 ahead=1277252 mixed=264048 split=0 torn=0 timeouts=0
+lt_issued_both_warp_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=8998 n=30310400 wrong=5.1867% stale=0 ahead=1252446 mixed=319674 split=0 torn=0 timeouts=0
+lt_issued_both_peer_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=9719 n=15155200 wrong=0.6632% stale=0 ahead=89667 mixed=10837 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1245 n=7577600 wrong=73.0349% stale=0 ahead=5408286 mixed=126009 split=0 torn=0 timeouts=0
+lT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1724 n=7577600 wrong=84.4438% stale=0 ahead=6222254 mixed=176559 split=0 torn=0 timeouts=0
+lT_issued_both_peer_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1595 n=3788800 wrong=4.4709% stale=0 ahead=155438 mixed=13955 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=5710 n=30310400 wrong=4.4209% stale=0 ahead=1137716 mixed=202285 split=0 torn=0 timeouts=0
+st_issued_both_warp_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=5731 n=30310400 wrong=4.3206% stale=0 ahead=1117428 mixed=192160 split=0 torn=0 timeouts=0
+st_issued_both_peer_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=6065 n=15155200 wrong=0.2943% stale=0 ahead=38286 mixed=6315 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=758 n=7577600 wrong=51.3093% stale=0 ahead=3600991 mixed=287025 split=0 torn=0 timeouts=0
+sT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=748 n=7577600 wrong=50.8801% stale=0 ahead=3500105 mixed=355383 split=0 torn=0 timeouts=0
+sT_issued_both_peer_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=745 n=3788800 wrong=4.6050% stale=0 ahead=162172 mixed=12301 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_addr copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=9232 n=30310400 wrong=6.3055% stale=12036 ahead=1899193 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_dim  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=7842 n=30310400 wrong=6.3541% stale=0 ahead=1925952 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_fused_all    copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=7630 n=30310400 wrong=0.4958% stale=0 ahead=149315 mixed=966 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1261 n=7577600 wrong=73.2462% stale=53059 ahead=5497243 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_dim  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1190 n=7577600 wrong=74.9648% stale=0 ahead=5680531 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1282 n=7577600 wrong=59.8801% stale=0 ahead=4498580 mixed=38891 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_addr copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=5883 n=30310400 wrong=5.4736% stale=6390 ahead=1652669 mixed=0 split=0 torn=0 timeouts=0
+st_issued_both_self_fused_all    copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=5796 n=30310400 wrong=1.4697% stale=0 ahead=443791 mixed=1690 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=746 n=7577600 wrong=52.4970% stale=32889 ahead=3945120 mixed=0 split=0 torn=0 timeouts=0
+sT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=758 n=7577600 wrong=35.7215% stale=0 ahead=2694428 mixed=12404 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=13107 n=121241600 wrong=0.6834% stale=0 ahead=815513 mixed=13049 split=0 torn=0 timeouts=0
+lt_issued_both_warp_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=13246 n=121241600 wrong=0.5810% stale=0 ahead=693101 mixed=11300 split=0 torn=0 timeouts=0
+lt_issued_both_peer_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=15232 n=60620800 wrong=0.0182% stale=0 ahead=10940 mixed=81 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1663 n=7577600 wrong=43.5675% stale=0 ahead=3245821 mixed=55552 split=0 torn=0 timeouts=0
+lT_issued_both_warp_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=2010 n=7577600 wrong=60.5523% stale=0 ahead=4547640 mixed=40768 split=0 torn=0 timeouts=0
+lT_issued_both_peer_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1458 n=3788800 wrong=0.0595% stale=0 ahead=2233 mixed=20 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=10962 n=121241600 wrong=0.3924% stale=0 ahead=469909 mixed=5812 split=0 torn=0 timeouts=0
+st_issued_both_warp_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=10666 n=121241600 wrong=0.3854% stale=0 ahead=461645 mixed=5652 split=0 torn=0 timeouts=0
+st_issued_both_peer_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=11323 n=60620800 wrong=0.0049% stale=0 ahead=2910 mixed=39 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1333 n=7577600 wrong=11.4327% stale=0 ahead=856137 mixed=10188 split=0 torn=0 timeouts=0
+sT_issued_both_warp_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1298 n=7577600 wrong=12.3598% stale=0 ahead=926119 mixed=10459 split=0 torn=0 timeouts=0
+sT_issued_both_peer_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1331 n=3788800 wrong=0.4287% stale=0 ahead=16155 mixed=89 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_addr copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=13124 n=121241600 wrong=1.4225% stale=11907 ahead=1712731 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_dim  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=13066 n=121241600 wrong=1.4903% stale=0 ahead=1806865 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_fused_all    copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=12910 n=121241600 wrong=0.6657% stale=0 ahead=801825 mixed=5291 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_addr copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1678 n=7577600 wrong=49.8758% stale=29491 ahead=3749901 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_dim  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1785 n=7577600 wrong=57.0124% stale=0 ahead=4320168 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_fused_all    copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1627 n=7577600 wrong=31.4748% stale=0 ahead=2365063 mixed=19972 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_addr copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=10610 n=121241600 wrong=0.8013% stale=6048 ahead=965507 mixed=0 split=0 torn=0 timeouts=0
+st_issued_both_self_fused_all    copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=10703 n=121241600 wrong=0.3524% stale=0 ahead=425468 mixed=1801 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_addr copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1326 n=7577600 wrong=19.8944% stale=6906 ahead=1500615 mixed=0 split=0 torn=0 timeouts=0
+sT_issued_both_self_fused_all    copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1333 n=7577600 wrong=11.7956% stale=0 ahead=891344 mixed=2480 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=9453 n=30310400 wrong=2.7766% stale=0 ahead=672860 mixed=168730 split=0 torn=0 timeouts=0
+lt_issued_both_warp_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=9566 n=30310400 wrong=2.9625% stale=0 ahead=711127 mixed=186822 split=0 torn=0 timeouts=0
+lt_issued_both_peer_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=12137 n=15155200 wrong=0.8339% stale=0 ahead=115730 mixed=10648 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=2617 n=7577600 wrong=68.5231% stale=0 ahead=5012265 mixed=180141 split=0 torn=0 timeouts=0
+lT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=3245 n=7577600 wrong=79.2046% stale=0 ahead=5805772 mixed=196037 split=0 torn=0 timeouts=0
+lT_issued_both_peer_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=3098 n=3788800 wrong=3.7950% stale=0 ahead=128326 mixed=15459 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=6872 n=30310400 wrong=4.3028% stale=0 ahead=1134261 mixed=169942 split=0 torn=0 timeouts=0
+st_issued_both_warp_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=6880 n=30310400 wrong=3.9784% stale=0 ahead=1044182 mixed=161673 split=0 torn=0 timeouts=0
+st_issued_both_peer_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=8081 n=15155200 wrong=0.6344% stale=0 ahead=88330 mixed=7820 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=1329 n=7577600 wrong=40.4414% stale=0 ahead=2774075 mixed=290409 split=0 torn=0 timeouts=0
+sT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=1294 n=7577600 wrong=44.7626% stale=0 ahead=3038896 mixed=353038 split=0 torn=0 timeouts=0
+sT_issued_both_peer_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=1332 n=3788800 wrong=2.8864% stale=0 ahead=95678 mixed=13682 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_addr copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=9651 n=30310400 wrong=5.2478% stale=11046 ahead=1579583 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_dim  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=9606 n=30310400 wrong=6.5706% stale=0 ahead=1991588 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_fused_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=8306 n=30310400 wrong=0.3760% stale=0 ahead=113010 mixed=964 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=2634 n=7577600 wrong=72.0813% stale=50472 ahead=5411563 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_dim  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=2718 n=7577600 wrong=81.2296% stale=0 ahead=6155255 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=2638 n=7577600 wrong=51.6704% stale=0 ahead=3880156 mixed=35224 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_addr copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=6743 n=30310400 wrong=5.8491% stale=7841 ahead=1765035 mixed=0 split=0 torn=0 timeouts=0
+st_issued_both_self_fused_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=7011 n=30310400 wrong=1.8847% stale=0 ahead=569371 mixed=1893 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=1326 n=7577600 wrong=49.8630% stale=25128 ahead=3753294 mixed=0 split=0 torn=0 timeouts=0
+sT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=1328 n=7577600 wrong=26.4128% stale=0 ahead=1991018 mixed=10438 split=0 torn=0 timeouts=0
+lt_done_none_self_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1561 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_warp_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=903 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_peer_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1559 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_self_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1549 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=904 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1560 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_self_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=1149 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_warp_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=544 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_peer_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=1111 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=1131 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=543 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=1101 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+st_done_none_self_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1320 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_none_warp_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1231 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_none_peer_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1228 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+st_done_rel_self_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1320 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_rel_warp_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1238 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_rel_peer_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1229 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_self_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=941 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_warp_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=942 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_peer_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=895 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=941 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=943 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=894 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+lt_done_none_self_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=669 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_warp_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=273 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_peer_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=658 n=947200 wrong=99.2188% stale=939800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_self_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=659 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=274 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=656 n=947200 wrong=99.2188% stale=939800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_self_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=755 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_warp_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=274 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_peer_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=698 n=947200 wrong=99.2188% stale=939800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=744 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=273 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=697 n=947200 wrong=99.2188% stale=939800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+st_done_none_self_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=343 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+st_done_none_warp_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=324 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+st_done_none_peer_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=322 n=947200 wrong=100.0000% stale=473600 ahead=0 mixed=0 split=0 torn=473600 timeouts=0
+st_done_rel_self_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=343 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+st_done_rel_warp_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=325 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+st_done_rel_peer_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=322 n=947200 wrong=100.0000% stale=473600 ahead=0 mixed=0 split=0 torn=473600 timeouts=0
+sT_done_none_self_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=452 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+sT_done_none_warp_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=453 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+sT_done_none_peer_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=406 n=947200 wrong=100.0000% stale=473600 ahead=0 mixed=0 split=0 torn=473600 timeouts=0
+sT_done_rel_self_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=452 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+sT_done_rel_warp_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=454 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+sT_done_rel_peer_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=405 n=947200 wrong=100.0000% stale=473600 ahead=0 mixed=0 split=0 torn=473600 timeouts=0
+lt_done_none_self_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3538 n=30310400 wrong=99.2188% stale=30073600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_warp_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2168 n=30310400 wrong=99.2188% stale=30073600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_peer_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3611 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_self_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3601 n=30310400 wrong=99.2188% stale=30073600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2169 n=30310400 wrong=99.2188% stale=30073600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3678 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2546 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1086 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2576 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2615 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1085 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2728 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+st_done_none_self_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3024 n=30310400 wrong=100.0000% stale=15155200 ahead=0 mixed=0 split=0 torn=15155200 timeouts=0
+st_done_none_warp_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2829 n=30310400 wrong=100.0000% stale=15155200 ahead=0 mixed=0 split=0 torn=15155200 timeouts=0
+st_done_none_peer_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2844 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_rel_self_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3024 n=30310400 wrong=100.0000% stale=15155200 ahead=0 mixed=0 split=0 torn=15155200 timeouts=0
+st_done_rel_warp_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2844 n=30310400 wrong=100.0000% stale=15155200 ahead=0 mixed=0 split=0 torn=15155200 timeouts=0
+st_done_rel_peer_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2845 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_acq_warp_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3172 n=30310400 wrong=0.0000% stale=0 ahead=0 mixed=8 split=0 torn=0 timeouts=0
+sT_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1581 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1533 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1533 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1574 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1529 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1533 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_acq_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2595 n=7577600 wrong=0.0004% stale=13 ahead=0 mixed=21 split=0 torn=0 timeouts=0
+sT_done_acq_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2569 n=7577600 wrong=0.0027% stale=30 ahead=0 mixed=176 split=0 torn=0 timeouts=0
+lt_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1809 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1085 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1810 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1813 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1086 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1903 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2546 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1086 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2576 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2614 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1085 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2729 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+st_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1349 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+st_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1275 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+st_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1289 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+st_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1348 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+st_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1277 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+st_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1290 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1581 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1533 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1533 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1574 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1528 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1533 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_acq_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2594 n=7577600 wrong=0.0004% stale=13 ahead=0 mixed=19 split=0 torn=0 timeouts=0
+sT_done_acq_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2571 n=7577600 wrong=0.0027% stale=50 ahead=0 mixed=151 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=5 waited=10060 n=30310400 wrong=5.0420% stale=0 ahead=1248875 mixed=279368 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=250 how=5 waited=9913 n=30310400 wrong=3.1085% stale=0 ahead=762088 mixed=180097 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=1000 how=5 waited=9315 n=30310400 wrong=0.8513% stale=0 ahead=212827 mixed=45219 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=4000 how=5 waited=7821 n=30310400 wrong=0.0029% stale=0 ahead=714 mixed=154 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=5 waited=2537 n=7577600 wrong=70.1632% stale=0 ahead=5173957 mixed=142730 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=250 how=5 waited=2490 n=7577600 wrong=67.6947% stale=0 ahead=4989678 mixed=139957 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=1000 how=5 waited=2353 n=7577600 wrong=61.4018% stale=0 ahead=4506024 mixed=146762 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=4000 how=5 waited=1771 n=7577600 wrong=32.9920% stale=0 ahead=2345057 mixed=154944 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=5 waited=6644 n=30310400 wrong=5.0147% stale=0 ahead=1307077 mixed=212886 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=250 how=5 waited=6868 n=30310400 wrong=3.8257% stale=0 ahead=1010875 mixed=148702 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=1000 how=5 waited=7019 n=30310400 wrong=1.9576% stale=0 ahead=525543 mixed=67801 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=4000 how=5 waited=6261 n=30310400 wrong=0.0228% stale=0 ahead=6057 mixed=857 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=5 waited=1327 n=7577600 wrong=49.9667% stale=0 ahead=3509180 mixed=277097 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=250 how=5 waited=1329 n=7577600 wrong=44.8520% stale=0 ahead=3145472 mixed=253230 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=1000 how=5 waited=1329 n=7577600 wrong=34.7668% stale=0 ahead=2442437 mixed=192054 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=4000 how=5 waited=1329 n=7577600 wrong=11.3287% stale=0 ahead=791548 mixed=66896 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=16000 how=5 waited=1328 n=7577600 wrong=0.0139% stale=0 ahead=914 mixed=142 split=0 torn=0 timeouts=0
+lt_done_rel_self_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=12 waited=868 n=7577600 wrong=98.4375% stale=7459200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=12 waited=534 n=7577600 wrong=98.4375% stale=7459200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=12 waited=864 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=664 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=354 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=631 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=557 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=560 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=511 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+lt_done_rel_self_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=8 waited=868 n=7577600 wrong=98.4375% stale=7459200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=8 waited=534 n=7577600 wrong=98.4375% stale=7459200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=8 waited=864 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=667 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=354 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=634 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=561 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=564 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=514 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+lt_done_rel_self_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=14 waited=2068 n=15155200 wrong=98.4375% stale=14918400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=14 waited=1437 n=15155200 wrong=98.4375% stale=14918400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=14 waited=2118 n=7577600 wrong=98.4375% stale=7459200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1529 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=897 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1603 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1171 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1120 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1122 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+lt_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1274 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=897 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1263 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1529 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=897 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1603 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1171 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1120 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1122 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+lt_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1274 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=896 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1268 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1527 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=896 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1607 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1180 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1129 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1128 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+-- sums: n fresh stale ahead mixed split torn timeouts
+load done acq peer - - 39782400 39782400 0 0 0 0 0 0
+load done acq self - - 79564800 79564800 0 0 0 0 0 0
+load done acq warp - - 79564800 79564800 0 0 0 0 0 0
+load done both peer - - 98508800 98508800 0 0 0 0 0 0
+load done both peer other warp's acquires - 102297600 102297600 0 0 0 0 0 0
+load done both self - - 435712000 435712000 0 0 0 0 0 0
+load done both self other warp's acquires - 856268800 856268800 0 0 0 0 0 0
+load done both warp - - 197017600 197017600 0 0 0 0 0 0
+load done both warp other warp's acquires - 204595200 204595200 0 0 0 0 0 0
+load done none peer - - 39782400 310800 39471600 0 0 0 0 0
+load done none self - - 79564800 621600 78943200 0 0 0 0 0
+load done none warp - - 79564800 621600 78943200 0 0 0 0 0
+load done rel peer - - 68198400 754800 67443600 0 0 0 0 0
+load done rel self - - 136396800 1509600 134887200 0 0 0 0 0
+load done rel warp - - 136396800 1509600 134887200 0 0 0 0 0
+load group both peer - - 30310400 30310400 0 0 0 0 0 0
+load group both peer other warp's acquires - 102297600 102297600 0 0 0 0 0 0
+load group both self - - 242483200 242483200 0 0 0 0 0 0
+load group both self other warp's acquires - 818380800 818380800 0 0 0 0 0 0
+load group both warp - - 60620800 60620800 0 0 0 0 0 0
+load group both warp other warp's acquires - 204595200 204595200 0 0 0 0 0 0
+load issued both peer - - 30310400 30310400 0 0 0 0 0 0
+load issued both peer other warp's acquires - 102297600 101744266 0 502334 51000 0 0 0
+load issued both self - - 242483200 235734302 14949 6589977 143972 0 0 0
+load issued both self other warp's acquires - 856268800 778376503 168011 76393351 1330935 0 0 0
+load issued both self other warp's acquires gap 151552000 138068479 0 12816388 667133 0 0 0
+load issued both warp - - 60620800 56127955 0 4335888 156957 0 0 0
+load issued both warp other warp's acquires - 204595200 184431700 0 19232340 931160 0 0 0
+load read both peer - - 30310400 30310400 0 0 0 0 0 0
+load read both peer other warp's acquires - 102297600 102297600 0 0 0 0 0 0
+load read both self - - 242483200 242483200 0 0 0 0 0 0
+load read both self other warp's acquires - 856268800 856268800 0 0 0 0 0 0
+load read both warp - - 60620800 60620800 0 0 0 0 0 0
+load read both warp other warp's acquires - 204595200 204595200 0 0 0 0 0 0
+store done acq peer - - 39782400 39782400 0 0 0 0 0 0
+store done acq self - - 79564800 79564734 26 0 40 0 0 0
+store done acq warp - - 79564800 79564385 80 0 335 0 0 0
+store done both peer - - 79564800 79564800 0 0 0 0 0 0
+store done both peer other warp's acquires - 102297600 102297600 0 0 0 0 0 0
+store done both self - - 299315200 299315200 0 0 0 0 0 0
+store done both self other warp's acquires - 651673600 651673600 0 0 0 0 0 0
+store done both warp - - 159129600 159129600 0 0 0 0 0 0
+store done both warp other warp's acquires - 204595200 204595200 0 0 0 0 0 0
+store done none peer - - 39782400 0 19891200 0 0 0 19891200 0
+store done none self - - 79564800 0 39782400 0 0 0 39782400 0
+store done none warp - - 79564800 0 39782400 0 0 0 39782400 0
+store done rel peer - - 49254400 0 24627200 0 0 0 24627200 0
+store done rel self - - 98508800 0 49254400 0 0 0 49254400 0
+store done rel warp - - 98508800 0 49254400 0 0 0 49254400 0
+store issued both peer - - 30310400 30310400 0 0 0 0 0 0
+store issued both peer other warp's acquires - 102297600 101853823 0 403531 40246 0 0 0
+store issued both self - - 181862400 181098566 1842 749423 12569 0 0 0
+store issued both self other warp's acquires - 651673600 614715042 85202 35387006 1486350 0 0 0
+store issued both self other warp's acquires gap 151552000 142899472 0 7922846 729682 0 0 0
+store issued both warp - - 60620800 60390315 0 195861 34624 0 0 0
+store issued both warp other warp's acquires - 204595200 193428460 0 10088375 1078365 0 0 0
+store read both peer - - 30310400 30310400 0 0 0 0 0 0
+store read both peer other warp's acquires - 102297600 102297600 0 0 0 0 0 0
+store read both self - - 181862400 181862400 0 0 0 0 0 0
+store read both self other warp's acquires - 651673600 651673600 0 0 0 0 0 0
+store read both warp - - 60620800 60620800 0 0 0 0 0 0
+store read both warp other warp's acquires - 204595200 204595200 0 0 0 0 0 0
+== reedit-13.3.txt
+device=NVIDIA B300 SXM6 AC sm_count=148 driver=13050
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1527 n=7577600 wrong=21.0442% stale=0 ahead=1451478 mixed=143171 split=0 torn=0 timeouts=0
+lT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1057 n=7577600 wrong=59.8114% stale=0 ahead=4377131 mixed=155139 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1215 n=7577600 wrong=1.8399% stale=0 ahead=120898 mixed=18522 split=0 torn=0 timeouts=0
+sT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1181 n=7577600 wrong=3.6319% stale=0 ahead=231851 mixed=43362 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1705 n=7577600 wrong=23.0594% stale=16008 ahead=1731341 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_dim  copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1636 n=7577600 wrong=27.5709% stale=0 ahead=2089212 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1583 n=7577600 wrong=18.2797% stale=0 ahead=1370425 mixed=14741 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1241 n=7577600 wrong=7.3257% stale=1898 ahead=553211 mixed=0 split=0 torn=0 timeouts=0
+sT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=6 waited=1225 n=7577600 wrong=1.6287% stale=0 ahead=123053 mixed=361 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=8967 n=30310400 wrong=5.5492% stale=0 ahead=1021391 mixed=660586 split=0 torn=0 timeouts=0
+lt_issued_both_warp_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=9129 n=30310400 wrong=5.2612% stale=0 ahead=1282768 mixed=311919 split=0 torn=0 timeouts=0
+lt_issued_both_peer_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=9591 n=15155200 wrong=0.6604% stale=0 ahead=90021 mixed=10070 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1098 n=7577600 wrong=72.6968% stale=0 ahead=5388957 mixed=119718 split=0 torn=0 timeouts=0
+lT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1646 n=7577600 wrong=81.8893% stale=0 ahead=6005161 mixed=200084 split=0 torn=0 timeouts=0
+lT_issued_both_peer_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1324 n=3788800 wrong=4.5312% stale=0 ahead=157268 mixed=14411 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=5200 n=30310400 wrong=3.7473% stale=0 ahead=921914 mixed=213903 split=0 torn=0 timeouts=0
+st_issued_both_warp_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=4892 n=30310400 wrong=4.1076% stale=0 ahead=1028701 mixed=216341 split=0 torn=0 timeouts=0
+st_issued_both_peer_inplace_all  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=5727 n=15155200 wrong=0.2978% stale=0 ahead=38878 mixed=6257 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=850 n=7577600 wrong=49.0991% stale=0 ahead=3458620 mixed=261917 split=0 torn=0 timeouts=0
+sT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=764 n=7577600 wrong=51.0013% stale=0 ahead=3501736 mixed=362936 split=0 torn=0 timeouts=0
+sT_issued_both_peer_inplace_all  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=649 n=3788800 wrong=0.9104% stale=0 ahead=30763 mixed=3730 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_addr copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=9182 n=30310400 wrong=6.3012% stale=11960 ahead=1897955 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_dim  copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=7651 n=30310400 wrong=5.1892% stale=0 ahead=1572865 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_fused_all    copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=8649 n=30310400 wrong=3.2086% stale=0 ahead=967639 mixed=4910 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1250 n=7577600 wrong=73.6247% stale=53771 ahead=5525213 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_dim  copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=947 n=7577600 wrong=66.4890% stale=0 ahead=5038273 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=1133 n=7577600 wrong=65.2353% stale=0 ahead=4896705 mixed=46564 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_addr copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=5336 n=30310400 wrong=4.6369% stale=6024 ahead=1399435 mixed=0 split=0 torn=0 timeouts=0
+st_issued_both_self_fused_all    copies=16 maps=4 bulk_ahead=0 gap=0 how=5 waited=5387 n=30310400 wrong=2.7830% stale=0 ahead=840434 mixed=3100 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=819 n=7577600 wrong=51.5369% stale=27765 ahead=3877492 mixed=0 split=0 torn=0 timeouts=0
+sT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=0 gap=0 how=5 waited=848 n=7577600 wrong=44.1932% stale=0 ahead=3324358 mixed=24427 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=13212 n=121241600 wrong=0.6637% stale=0 ahead=792525 mixed=12178 split=0 torn=0 timeouts=0
+lt_issued_both_warp_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=13260 n=121241600 wrong=0.5684% stale=0 ahead=678753 mixed=10443 split=0 torn=0 timeouts=0
+lt_issued_both_peer_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=13369 n=60620800 wrong=0.0073% stale=0 ahead=4414 mixed=38 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1609 n=7577600 wrong=45.1248% stale=0 ahead=3384040 mixed=35337 split=0 torn=0 timeouts=0
+lT_issued_both_warp_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=2079 n=7577600 wrong=61.5592% stale=0 ahead=4621925 mixed=42786 split=0 torn=0 timeouts=0
+lT_issued_both_peer_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1314 n=3788800 wrong=0.0820% stale=0 ahead=3077 mixed=28 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=9078 n=121241600 wrong=0.3834% stale=0 ahead=457844 mixed=7021 split=0 torn=0 timeouts=0
+st_issued_both_warp_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=8963 n=121241600 wrong=0.3923% stale=0 ahead=469786 mixed=5797 split=0 torn=0 timeouts=0
+st_issued_both_peer_inplace_all  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=10296 n=60620800 wrong=0.0047% stale=0 ahead=2809 mixed=14 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1262 n=7577600 wrong=15.4946% stale=0 ahead=1147773 mixed=26346 split=0 torn=0 timeouts=0
+sT_issued_both_warp_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1225 n=7577600 wrong=17.5219% stale=0 ahead=1307873 mixed=19868 split=0 torn=0 timeouts=0
+sT_issued_both_peer_inplace_all  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1222 n=3788800 wrong=0.1391% stale=0 ahead=5218 mixed=54 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_addr copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=13090 n=121241600 wrong=1.5229% stale=13272 ahead=1833084 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_dim  copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=13196 n=121241600 wrong=1.5473% stale=0 ahead=1875987 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_fused_all    copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=12908 n=121241600 wrong=0.7606% stale=0 ahead=916254 mixed=5909 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_addr copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1649 n=7577600 wrong=58.8058% stale=31906 ahead=4424159 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_dim  copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1759 n=7577600 wrong=57.3050% stale=0 ahead=4342341 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_fused_all    copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1650 n=7577600 wrong=35.4189% stale=0 ahead=2661200 mixed=22705 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_addr copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=8880 n=121241600 wrong=0.7740% stale=5608 ahead=932798 mixed=0 split=0 torn=0 timeouts=0
+st_issued_both_self_fused_all    copies=64 maps=1 bulk_ahead=4 gap=0 how=7 waited=9019 n=121241600 wrong=0.3446% stale=0 ahead=416096 mixed=1699 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_addr copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1253 n=7577600 wrong=23.5829% stale=9755 ahead=1777262 mixed=0 split=0 torn=0 timeouts=0
+sT_issued_both_self_fused_all    copies=4 maps=1 bulk_ahead=4 gap=0 how=7 waited=1244 n=7577600 wrong=11.1346% stale=0 ahead=838628 mixed=5107 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=9789 n=30310400 wrong=4.1791% stale=0 ahead=497117 mixed=769570 split=0 torn=0 timeouts=0
+lt_issued_both_warp_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=9537 n=30310400 wrong=2.3387% stale=0 ahead=556429 mixed=152429 split=0 torn=0 timeouts=0
+lt_issued_both_peer_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=11948 n=15155200 wrong=0.8338% stale=0 ahead=116037 mixed=10332 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=2351 n=7577600 wrong=68.4783% stale=0 ahead=5020446 mixed=168563 split=0 torn=0 timeouts=0
+lT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=3238 n=7577600 wrong=78.5833% stale=0 ahead=5763515 mixed=191214 split=0 torn=0 timeouts=0
+lT_issued_both_peer_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=3024 n=3788800 wrong=3.7477% stale=0 ahead=126261 mixed=15730 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=6442 n=30310400 wrong=3.0229% stale=0 ahead=760441 mixed=155813 split=0 torn=0 timeouts=0
+st_issued_both_warp_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=6514 n=30310400 wrong=3.6532% stale=0 ahead=937684 mixed=169621 split=0 torn=0 timeouts=0
+st_issued_both_peer_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=7681 n=15155200 wrong=0.5845% stale=0 ahead=80642 mixed=7935 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=1504 n=7577600 wrong=37.4694% stale=0 ahead=2544885 mixed=294399 split=0 torn=0 timeouts=0
+sT_issued_both_warp_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=1414 n=7577600 wrong=41.3478% stale=0 ahead=2784908 mixed=348264 split=0 torn=0 timeouts=0
+sT_issued_both_peer_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=1341 n=3788800 wrong=0.7264% stale=0 ahead=21296 mixed=6227 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_addr copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=9615 n=30310400 wrong=5.1868% stale=10769 ahead=1561359 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_dim  copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=9570 n=30310400 wrong=5.3150% stale=0 ahead=1610991 mixed=0 split=0 torn=0 timeouts=0
+lt_issued_both_self_fused_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=9338 n=30310400 wrong=2.7837% stale=0 ahead=838967 mixed=4796 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=2492 n=7577600 wrong=72.9839% stale=51121 ahead=5479310 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_dim  copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=2454 n=7577600 wrong=73.0252% stale=0 ahead=5533554 mixed=0 split=0 torn=0 timeouts=0
+lT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=2587 n=7577600 wrong=63.7371% stale=0 ahead=4786045 mixed=43695 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_addr copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=6435 n=30310400 wrong=4.5372% stale=6978 ahead=1368278 mixed=0 split=0 torn=0 timeouts=0
+st_issued_both_self_fused_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=7 waited=6534 n=30310400 wrong=2.9136% stale=0 ahead=879472 mixed=3639 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_addr copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=1454 n=7577600 wrong=45.3076% stale=25907 ahead=3407318 mixed=0 split=0 torn=0 timeouts=0
+sT_issued_both_self_fused_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=7 waited=1412 n=7577600 wrong=34.6023% stale=0 ahead=2602789 mixed=19235 split=0 torn=0 timeouts=0
+lt_done_none_self_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1336 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_warp_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=902 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_peer_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1291 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_self_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1323 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=902 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1305 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_self_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=1041 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_warp_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=555 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_peer_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=1059 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=1022 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=555 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=1053 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+st_done_none_self_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1086 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_none_warp_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1079 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_none_peer_inplace_all    copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1091 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+st_done_rel_self_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1086 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_rel_warp_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1079 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_rel_peer_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=0 waited=1098 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_self_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=930 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_warp_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=930 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_peer_inplace_all    copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=935 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=930 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=930 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=0 waited=935 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+lt_done_none_self_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=639 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_warp_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=272 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_peer_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=631 n=947200 wrong=99.2188% stale=939800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_self_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=629 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=272 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=635 n=947200 wrong=99.2188% stale=939800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_self_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=747 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_warp_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=285 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_peer_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=752 n=947200 wrong=99.2188% stale=939800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=732 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=283 n=1894400 wrong=99.2188% stale=1879600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=752 n=947200 wrong=99.2188% stale=939800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+st_done_none_self_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=312 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+st_done_none_warp_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=306 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+st_done_none_peer_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=317 n=947200 wrong=100.0000% stale=473600 ahead=0 mixed=0 split=0 torn=473600 timeouts=0
+st_done_rel_self_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=312 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+st_done_rel_warp_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=306 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+st_done_rel_peer_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=318 n=947200 wrong=100.0000% stale=473600 ahead=0 mixed=0 split=0 torn=473600 timeouts=0
+sT_done_none_self_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=442 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+sT_done_none_warp_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=442 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+sT_done_none_peer_inplace_all    copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=446 n=947200 wrong=100.0000% stale=473600 ahead=0 mixed=0 split=0 torn=473600 timeouts=0
+sT_done_rel_self_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=441 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+sT_done_rel_warp_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=443 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+sT_done_rel_peer_inplace_all     copies=1 maps=1 bulk_ahead=0 gap=0 how=0 waited=446 n=947200 wrong=100.0000% stale=473600 ahead=0 mixed=0 split=0 torn=473600 timeouts=0
+lt_done_none_self_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3179 n=30310400 wrong=99.2188% stale=30073600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_warp_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2164 n=30310400 wrong=99.2188% stale=30073600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_peer_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3104 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_self_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3232 n=30310400 wrong=99.2188% stale=30073600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2164 n=30310400 wrong=99.2188% stale=30073600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=3207 n=15155200 wrong=99.2188% stale=15036800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2486 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1085 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2504 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2541 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1085 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2652 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_acq_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=4429 n=7577600 wrong=0.0002% stale=0 ahead=0 mixed=14 split=0 torn=0 timeouts=0
+st_done_none_self_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2564 n=30310400 wrong=100.0000% stale=15155200 ahead=0 mixed=0 split=0 torn=15155200 timeouts=0
+st_done_none_warp_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2515 n=30310400 wrong=100.0000% stale=15155200 ahead=0 mixed=0 split=0 torn=15155200 timeouts=0
+st_done_none_peer_inplace_all    copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2549 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_rel_self_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2564 n=30310400 wrong=100.0000% stale=15155200 ahead=0 mixed=0 split=0 torn=15155200 timeouts=0
+st_done_rel_warp_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2515 n=30310400 wrong=100.0000% stale=15155200 ahead=0 mixed=0 split=0 torn=15155200 timeouts=0
+st_done_rel_peer_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2565 n=15155200 wrong=100.0000% stale=7577600 ahead=0 mixed=0 split=0 torn=7577600 timeouts=0
+st_done_acq_self_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=2 waited=2860 n=30310400 wrong=0.0000% stale=0 ahead=0 mixed=4 split=0 torn=0 timeouts=0
+sT_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1569 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1534 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1559 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1565 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1526 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1560 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_acq_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2572 n=7577600 wrong=0.0004% stale=4 ahead=0 mixed=25 split=0 torn=0 timeouts=0
+sT_done_acq_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2551 n=7577600 wrong=0.0025% stale=47 ahead=0 mixed=143 split=0 torn=0 timeouts=0
+lt_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1735 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1077 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1696 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1739 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1077 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1800 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2487 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1085 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2504 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2541 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1085 n=7577600 wrong=99.2188% stale=7518400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2653 n=3788800 wrong=99.2188% stale=3759200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_acq_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=4430 n=7577600 wrong=0.0001% stale=0 ahead=0 mixed=6 split=0 torn=0 timeouts=0
+st_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1239 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+st_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1189 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+st_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1223 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+st_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1239 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+st_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1189 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+st_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1227 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+st_done_acq_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1892 n=7577600 wrong=0.0001% stale=0 ahead=0 mixed=4 split=0 torn=0 timeouts=0
+sT_done_none_self_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1569 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_warp_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1535 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_none_peer_inplace_all    copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1559 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1565 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1526 n=7577600 wrong=100.0000% stale=3788800 ahead=0 mixed=0 split=0 torn=3788800 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=1560 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_acq_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2572 n=7577600 wrong=0.0008% stale=6 ahead=0 mixed=52 split=0 torn=0 timeouts=0
+sT_done_acq_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=2 waited=2550 n=7577600 wrong=0.0031% stale=23 ahead=0 mixed=214 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=5 waited=9994 n=30310400 wrong=5.5418% stale=0 ahead=1002714 mixed=677027 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=250 how=5 waited=9822 n=30310400 wrong=3.3750% stale=0 ahead=621470 mixed=401505 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=1000 how=5 waited=9215 n=30310400 wrong=0.9279% stale=0 ahead=179546 mixed=101696 split=0 torn=0 timeouts=0
+lt_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=4000 how=5 waited=7792 n=30310400 wrong=0.0036% stale=0 ahead=678 mixed=410 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=5 waited=2322 n=7577600 wrong=70.1177% stale=0 ahead=5176054 mixed=137188 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=250 how=5 waited=2266 n=7577600 wrong=67.6727% stale=0 ahead=4991132 mixed=136837 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=1000 how=5 waited=2141 n=7577600 wrong=61.7026% stale=0 ahead=4534130 mixed=141448 split=0 torn=0 timeouts=0
+lT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=4000 how=5 waited=1597 n=7577600 wrong=33.2256% stale=0 ahead=2368062 mixed=149641 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=0 how=5 waited=6151 n=30310400 wrong=3.5335% stale=0 ahead=867677 mixed=203349 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=250 how=5 waited=6355 n=30310400 wrong=2.5456% stale=0 ahead=638786 mixed=132793 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=1000 how=5 waited=6477 n=30310400 wrong=1.1533% stale=0 ahead=299894 mixed=49661 split=0 torn=0 timeouts=0
+st_issued_both_self_inplace_all  copies=16 maps=4 bulk_ahead=4 gap=4000 how=5 waited=5913 n=30310400 wrong=0.0127% stale=0 ahead=3338 mixed=512 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=0 how=5 waited=1661 n=7577600 wrong=46.8758% stale=0 ahead=3268892 mixed=283172 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=250 how=5 waited=1628 n=7577600 wrong=41.3775% stale=0 ahead=2907675 mixed=227747 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=1000 how=5 waited=1570 n=7577600 wrong=30.5298% stale=0 ahead=2126332 mixed=187095 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=4000 how=5 waited=1395 n=7577600 wrong=6.6237% stale=0 ahead=449486 mixed=52435 split=0 torn=0 timeouts=0
+sT_issued_both_self_inplace_all  copies=4 maps=4 bulk_ahead=4 gap=16000 how=5 waited=1213 n=7577600 wrong=0.0001% stale=0 ahead=5 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_self_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=12 waited=755 n=7577600 wrong=98.4375% stale=7459200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=12 waited=532 n=7577600 wrong=98.4375% stale=7459200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=12 waited=739 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=617 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=353 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=605 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=547 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=546 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=12 waited=546 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+lt_done_rel_self_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=8 waited=756 n=7577600 wrong=98.4375% stale=7459200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=8 waited=533 n=7577600 wrong=98.4375% stale=7459200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=8 maps=1 bulk_ahead=0 gap=0 how=8 waited=739 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=620 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=353 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=607 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=550 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=550 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=1 bulk_ahead=0 gap=0 how=8 waited=550 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+lt_done_rel_self_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=14 waited=1881 n=15155200 wrong=98.4375% stale=14918400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=14 waited=1428 n=15155200 wrong=98.4375% stale=14918400 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=16 maps=4 bulk_ahead=4 gap=0 how=14 waited=1878 n=7577600 wrong=98.4375% stale=7459200 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1480 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=888 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1559 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1158 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1112 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1142 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+lt_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1239 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=888 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1207 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1480 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=888 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1559 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1158 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1112 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=14 waited=1142 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+lt_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1248 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=887 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lt_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1214 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1490 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=888 n=3788800 wrong=98.4375% stale=3729600 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+lT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1566 n=1894400 wrong=98.4375% stale=1864800 ahead=0 mixed=0 split=0 torn=0 timeouts=0
+sT_done_rel_self_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1171 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_warp_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1125 n=3788800 wrong=100.0000% stale=1894400 ahead=0 mixed=0 split=0 torn=1894400 timeouts=0
+sT_done_rel_peer_inplace_all     copies=4 maps=4 bulk_ahead=4 gap=0 how=10 waited=1148 n=1894400 wrong=100.0000% stale=947200 ahead=0 mixed=0 split=0 torn=947200 timeouts=0
+-- sums: n fresh stale ahead mixed split torn timeouts
+load done acq peer - - 39782400 39782400 0 0 0 0 0 0
+load done acq self - - 79564800 79564780 0 0 20 0 0 0
+load done acq warp - - 79564800 79564800 0 0 0 0 0 0
+load done both peer - - 98508800 98508800 0 0 0 0 0 0
+load done both peer other warp's acquires - 102297600 102297600 0 0 0 0 0 0
+load done both self - - 435712000 435712000 0 0 0 0 0 0
+load done both self other warp's acquires - 856268800 856268800 0 0 0 0 0 0
+load done both warp - - 197017600 197017600 0 0 0 0 0 0
+load done both warp other warp's acquires - 204595200 204595200 0 0 0 0 0 0
+load done none peer - - 39782400 310800 39471600 0 0 0 0 0
+load done none self - - 79564800 621600 78943200 0 0 0 0 0
+load done none warp - - 79564800 621600 78943200 0 0 0 0 0
+load done rel peer - - 68198400 754800 67443600 0 0 0 0 0
+load done rel self - - 136396800 1509600 134887200 0 0 0 0 0
+load done rel warp - - 136396800 1509600 134887200 0 0 0 0 0
+load group both peer - - 30310400 30310400 0 0 0 0 0 0
+load group both peer other warp's acquires - 102297600 102297600 0 0 0 0 0 0
+load group both self - - 242483200 242483200 0 0 0 0 0 0
+load group both self other warp's acquires - 818380800 818380800 0 0 0 0 0 0
+load group both warp - - 60620800 60620800 0 0 0 0 0 0
+load group both warp other warp's acquires - 204595200 204595200 0 0 0 0 0 0
+load issued both peer - - 30310400 30310400 0 0 0 0 0 0
+load issued both peer other warp's acquires - 102297600 101749913 0 497078 50609 0 0 0
+load issued both self - - 242483200 235666824 16008 6642456 157912 0 0 0
+load issued both self other warp's acquires - 856268800 775342110 172799 78045145 2708746 0 0 0
+load issued both self other warp's acquires gap 151552000 137925445 0 12695018 931537 0 0 0
+load issued both warp - - 60620800 56088530 0 4377131 155139 0 0 0
+load issued both warp other warp's acquires - 204595200 184777774 0 18908551 908875 0 0 0
+load read both peer - - 30310400 30310400 0 0 0 0 0 0
+load read both peer other warp's acquires - 102297600 102297600 0 0 0 0 0 0
+load read both self - - 242483200 242483200 0 0 0 0 0 0
+load read both self other warp's acquires - 856268800 856268800 0 0 0 0 0 0
+load read both warp - - 60620800 60620800 0 0 0 0 0 0
+load read both warp other warp's acquires - 204595200 204595200 0 0 0 0 0 0
+store done acq peer - - 39782400 39782400 0 0 0 0 0 0
+store done acq self - - 79564800 79564709 10 0 81 0 0 0
+store done acq warp - - 79564800 79564369 70 0 361 0 0 0
+store done both peer - - 79564800 79564800 0 0 0 0 0 0
+store done both peer other warp's acquires - 102297600 102297600 0 0 0 0 0 0
+store done both self - - 299315200 299315200 0 0 0 0 0 0
+store done both self other warp's acquires - 651673600 651673600 0 0 0 0 0 0
+store done both warp - - 159129600 159129600 0 0 0 0 0 0
+store done both warp other warp's acquires - 204595200 204595200 0 0 0 0 0 0
+store done none peer - - 39782400 0 19891200 0 0 0 19891200 0
+store done none self - - 79564800 0 39782400 0 0 0 39782400 0
+store done none warp - - 79564800 0 39782400 0 0 0 39782400 0
+store done rel peer - - 49254400 0 24627200 0 0 0 24627200 0
+store done rel self - - 98508800 0 49254400 0 0 0 49254400 0
+store done rel warp - - 98508800 0 49254400 0 0 0 49254400 0
+store issued both peer - - 30310400 30310400 0 0 0 0 0 0
+store issued both peer other warp's acquires - 102297600 102093777 0 179606 24217 0 0 0
+store issued both self - - 181862400 181044457 1898 797162 18883 0 0 0
+store issued both self other warp's acquires - 651673600 614996030 82037 35092406 1503127 0 0 0
+store issued both self other warp's acquires gap 151552000 144476241 0 6425516 650243 0 0 0
+store issued both warp - - 60620800 60345587 0 231851 43362 0 0 0
+store issued both warp other warp's acquires - 204595200 193441685 0 10030688 1122827 0 0 0
+store read both peer - - 30310400 30310400 0 0 0 0 0 0
+store read both peer other warp's acquires - 102297600 102297600 0 0 0 0 0 0
+store read both self - - 181862400 181862400 0 0 0 0 0 0
+store read both self other warp's acquires - 651673600 651673600 0 0 0 0 0 0
+store read both warp - - 60620800 60620800 0 0 0 0 0 0
+store read both warp other warp's acquires - 204595200 204595200 0 0 0 0 0 0

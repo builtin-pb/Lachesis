@@ -18,7 +18,7 @@ from cases import AB, A_WORDS, C, C_WORDS, K, N, cases
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 SOURCES = (
-    "kernels/gluon-blocked-matmul.ptx",
+    "kernels/in-scope/gluon-blocked-matmul.ptx",
     "Lachesis/lake-manifest.json",
     "Lachesis/lean-toolchain",
     "Lachesis/Model/Numerics.lean",

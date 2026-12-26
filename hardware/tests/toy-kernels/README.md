@@ -1,6 +1,6 @@
 # The proved toy kernels on the machine
 
-Runs the PTX texts the model proves (`text` in `Lachesis/Proofs/Small/BarHandoff/Theorem.lean` and in the `Kernel.lean` of `Lachesis/Proofs/Small/MbHandoff/`, `RingKernel/`, `LastArriver/` and `CopyHandoff/`) at many launches, checking every output word against what the theorem says, and their broken copies (the Lean twins in `BarHandoff/Twins.lean` and `MbHandoff/Twin.lean`, and the `expect bad` litmus files of the ring, copy and counter kernels and `mbarrier/mb-handoff-2d-block-races-bad.litmus`). Records T1501–T1505.
+Runs the PTX texts the model proves (`text` in `Lachesis/Proofs/Small/BarHandoff/Theorem.lean` of the first release and in the `Kernel.lean` of `Lachesis/Proofs/Small/MbHandoff/` of the first release, `RingKernel/`, `LastArriver/` and `CopyHandoff/`) at many launches, checking every output word against what the theorem says, and their broken copies (the Lean twins in `BarHandoff/Twins.lean` and `MbHandoff/Twin.lean`, and the `expect bad` litmus files of the ring, copy and counter kernels and `mbarrier/mb-handoff-2d-block-races-bad.litmus`). Records T1501–T1505.
 
 ## Files
 

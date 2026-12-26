@@ -1,0 +1,87 @@
+artifacts=multi-launch.h5CGOM0L arch=sm_103a rounds=128
+Sat Dec 26 03:55:03 AM EST 2026
+88e623d90bdf5f7ff9d460adcce0a3662cc43d03a79a83c7d4cbe4a9dc3af49d  run.sh
+67098ffb4502a0455b16c3269292478dd625f531e736b36e5af83bc92369f91d  bulk.cu
+283ca14c2291436a8f6de8c414602595eb70f8b795d2a779fa3f470c8e6731a9  edges.cu
+27be7a726757c0524fdb899ef777f7caa97b39682fd819ad6325d094e0c89911  objects.cu
+2ece120b32f4ce7c799c76db84a7b9f62e02b64392e3ee47c69130353a6b5f22  peers.cu
+f54983b4f3b3039c0bf790317fa950ead6844b4b458477ef92ddb3b9ba83ad85  common.cuh
+123e40e9d4c69b4f5c1114bdaff9f9b70e74af56c64712b367d7261a1b201328  readonly.ptx
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+819b236ec8166330731da573c5f5789c0cd90c74f1dfe4c0fe874fec64eaf0a9  multi-launch.h5CGOM0L/bulk
+bulk device=NVIDIA B300 SXM6 AC sms=148 shared_per_sm=233472 reserve=131072 rounds=128 queue=31x131072 tail=131072 lanes_sampled=32
+bulk path=scalar end=red arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=445 gap_mean=446 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+UNCALIBRATED no post-exit short scalar count for this observer
+bulk path=scalar end=red arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+UNCALIBRATED no post-exit short scalar count for this observer
+bulk path=scalar end=red arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=live arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=53783 gap_mean=53783 post_issue trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=after-read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=53791 gap_mean=53792 post_read trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=53749 gap_mean=53750 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=53754 gap_mean=53755 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=53767 gap_mean=53768 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=53782 gap_mean=53782 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=commit-trigger arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-copy end=read-trigger arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=live arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=54807 gap_mean=54807 post_issue trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=after-read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=54815 gap_mean=54816 post_read trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=54773 gap_mean=54773 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=54778 gap_mean=54779 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=54791 gap_mean=54792 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=54805 gap_mean=54806 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=commit-trigger arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=device-add end=read-trigger arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=live arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67108 gap_mean=67196 post_issue trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=after-read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67118 gap_mean=67118 post_read trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67075 gap_mean=67076 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67081 gap_mean=67321 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67094 gap_mean=67094 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67108 gap_mean=67108 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=commit-trigger arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-copy end=read-trigger arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=live arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67128 gap_mean=67129 post_issue trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=after-read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67137 gap_mean=67138 post_read trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67094 gap_mean=67095 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67100 gap_mean=67101 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67113 gap_mean=67114 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 paired_trials=0 gap_min=67127 gap_mean=67128 concurrent trials=128 old=4096 old_to_tag=4096 hit_trials=128 other=0 timeout=0 after_wait_old=0 slot trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=issue arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=commit arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=read arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=full arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 stream trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=commit-trigger arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk path=host-queue-device-add end=read-trigger arm_fail=0 slot_fail=0 hold_fail=0 missing=0 final_bad_trials=0 pdl trials=128 old=0 old_to_tag=0 hit_trials=0 other=0 timeout=0 after_wait_old=0
+bulk exit=0
+Sat Dec 26 03:55:14 AM EST 2026

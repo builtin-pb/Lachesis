@@ -2,7 +2,7 @@ name Load buffering past a trap whose guard was never written, before the only s
 records none (no hardware run). PTX S:46393-46405 (trap aborts execution), S:7506-7533 (unconditional stores).
 status PTX
 note Only T0 can store 1 to y; T1 copies y to x. T0 writes its trap's guard %p1 (false) only where it read x other than 1. Reading x = 1 it reaches the guarded trap with %p1 never written, a fault by D82, and so executes no trap; past that failure D-UB keeps its independent store of 1 to y, which T1 copies to x. The model judges the program undefined. Its twin lb-relaxed-gpu-load-feeds-trap-two-ctas, whose guard is written true there, stops at the trap and is judged clean.
-note Separates the trap clause of D-UB (Prog.Past), which stops a thread at a trap it executes, from a reading stopping it at every trap line. The global accesses are all relaxed.gpu.
+note Separates the trap clause of D-UB (Fails), which stops a thread at a trap it executes, from a reading stopping it at every trap line. The global accesses are all relaxed.gpu.
 expect unseen
 grid 2
 decl .global .u8 x;

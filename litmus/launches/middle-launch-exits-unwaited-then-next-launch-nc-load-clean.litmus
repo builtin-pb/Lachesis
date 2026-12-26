@@ -1,0 +1,19 @@
+name The first launch stores after letting the second start; the second ends without waiting; the third starts once both have ended and loads the store by ld.global.nc
+records PTX S:7284-7296, S:28645-28647; T1860, T664 (hardware/index/admission-exit.md)
+status HW0 cal. · B, in two parts: T1860's third launch, started plainly, loads by ld.global, T664's middle launch starts plainly too
+note In a stream an ordinary start waits for every launch before it, so for the first though the second never did (HostProgram).
+expect forbidden
+program clean
+grid 3
+decl .global .u32 x;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [x], 1;
+launch 0 early 0
+thread 1 0
+  ret;
+launch 0 after 0 1
+thread 2 0
+  ld.global.nc.u32 %r1, [x];
+reads 2 0

@@ -1,0 +1,14 @@
+name A GPU-scope store and a peer GPU-scope load without an event
+records PTX S:7030-7040, S:7099-7119, S:7286-7296, S:7576-7577
+status PTX
+note Device scope cannot reach the other GPU. The event can order even narrow accesses.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+launch 0
+thread 0 0
+  st.relaxed.gpu.global.u32 [x], 1;
+launch 1
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r0, [x];
+reads 1 0

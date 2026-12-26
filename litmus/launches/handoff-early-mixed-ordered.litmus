@@ -1,0 +1,21 @@
+name A full predecessor and an in-flight one, load the former before waiting
+records PTX S:28635-28652, S:7116-7119, S:7576-7577, S:7295-7300
+status PTX
+note The full edge already orders the write of x. There is no such edge for y until the wait.
+expect forbidden
+program clean
+grid 3
+decl .global .u32 x;
+decl .global .u32 y;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+launch 0
+thread 1 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [y], 1;
+launch 0 after 0 early 1
+thread 2 0
+  ld.global.u32 %r0, [x];
+  griddepcontrol.wait;
+reads 2 0

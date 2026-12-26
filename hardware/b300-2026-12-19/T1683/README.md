@@ -22,7 +22,7 @@ So the model can read gather4 as four one-row boxes stacked at `max(R, span)` an
 One B300 SXM6 AC, driver 620.70.10, GPU 1 through the agent board (backfill, shared with one non-exclusive run, about 65 GiB of its memory free), December 19, 2026, 18:30–18:33 EST (the recorded run; four earlier runs from 18:18 were the same program before the store rows were split into their own processes and the dgrad and offset-destination rows added, with the same verdicts on every row they shared); ptxas 13.3.73, then 12.9.86 (`nvcc -O3 -std=c++17 -gencode arch=compute_103a,code=sm_103a … -lcuda`), each mode its own process under `timeout 60`:
 
 ```sh
-timeout 1500 bus run --gpus 1 --hours 0.4 --kind benchmark-timing --note "TRIFORMS3 tma-modes placement test (small, <4 GB)" -- 'cd <checkout> && hardware/tests/tma-modes/run.sh <scratch>/run5'
+timeout 1500 bus run --gpus 1 --hours 0.4 --kind benchmark-timing --note "ours tma-modes placement test (small, <4 GB)" -- 'cd <checkout> && hardware/tests/tma-modes/run.sh <scratch>/run5'
 ```
 
 - `outputs/verdicts.txt`: per toolchain and mode, the `PRED`, `CREDITS`, `ALT` and `VERDICT` lines (the five store modes whose box leaves the image, `st-4d-neg`, `st-4d-neg-ctl`, `st-4d-upper`, `st-4d-upper-ctl` and `st-4d-loH-1-ctl`, end `VERDICT … FAIL cuda-error`: the fault is their observation; `st-4d-zero-ctl`, `st-4d-hi-2-ctl` and `st-4d-lo1-ctl` are their passing controls).

@@ -2,7 +2,7 @@ name Two copies of a sum with a register never written differ, and a store follo
 records T1000 (hardware/index/registers.md: two reads of a register never written differ). PTX S:4179-4181, S:7506-7533. D82 and D-UB.
 status PTX
 note If T0 loads 1, %r2 is %r7 + 0, %r7 never written, and %r3 and %r4 are copies of %r2. ptxas 12.9 and 13.3 (sm_100a) drop the sum and give the copies the other path's 7 and 8, so the store no longer waits for the load, and both threads can load 1.
-note Past the failed sum %r2 may hold no number, so that its copies fail in turn and differ (Prog.Past, D-UB). A model that puts a number in it makes them equal and calls the program safe.
+note Past the failed sum %r2 may hold no number, so that its copies fail in turn and differ (Fails, D-UB). A model that puts a number in it makes them equal and calls the program safe.
 expect bad [undefined]
 grid 2
 decl .global .u8 x;

@@ -1,4 +1,4 @@
-// TRIHWTOY1: run a proved toy kernel's cubin (or a litmus program's) many times and check every launch's output words
+// ours: run a proved toy kernel's cubin (or a litmus program's) many times and check every launch's output words
 // against what its theorem (or the litmus file's `final` lines) says. Driver API for the cubin under test; the runtime
 // API only for the harness's own kernels: `poison` (before every launch, one CTA per SM holding all of its shared
 // memory, filling it with POISON, so a load that misses the store it should read returns POISON or an older launch's

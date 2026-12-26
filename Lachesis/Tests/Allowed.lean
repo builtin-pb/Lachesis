@@ -50,8 +50,8 @@ def code (t : Fin 2) : List (Instr Reg) :=
   else [.ld (.strong .relaxed .gpu) (.sp .global) 4 [2, 3] (.imm 0), .exit]
 
 def env (t : Fin 2) : Env Reg Loc :=
-  { code := (code t).map (none, ·), tid := 0, locate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1,
-    bar := fun _ => default, meet := fun _ => default }
+  { code := (code t).map (none, ·), tid := 0, locate, round := fun _ => default, wgLanes := 1, ctaSize := 1, cluSize := 1, leader := fun _ => 0, policy := cachePolicies.contains,
+    bar := fun _ => default, meet := fun _ _ => default }
 
 def P : Prog (Fin 2) (Fin 2) (Fin 2) Loc Reg :=
   { env, cta := id, clu := id, init := fun _ => .num 0, space := fun _ => .global, home := fun _ => 0,
@@ -77,8 +77,9 @@ abbrev runs : Fin 2 → List (StepOut Loc) := fun t => if t = 0 then recs0 else 
 /-! ## The run -/
 
 theorem valid_of_step {env : Env Reg Loc} {s s' : TState Reg} {r : StepOut Loc} {g : Guard Reg} {i : Instr Reg}
-    (c : Choice i) (hc : env.code[s.pc]? = some (g, i)) (h : step env s g i c = some (r, s')) : Valid env s r s' := by
-  unfold Valid; rw [hc]; exact ⟨c, h⟩
+    (told : Told) (pick : Pick) (hc : env.code[s.pc]? = some (g, i)) (h : step env s told pick g i = some (r, s')) :
+    Valid env s r s' := by
+  unfold Valid; rw [hc]; exact ⟨told, pick, h⟩
 
 set_option maxHeartbeats 1000000 in
 /-- Thread 1's run: the load steps with element values 0 and 1, which land in `%r2` and `%r3`. -/
@@ -87,8 +88,8 @@ theorem run1 : ∃ s, Run (P.env 1) (P.env 1).start (runs 1) s ∧ Exited (P.env
   apply Exists.intro
   refine ⟨?_, ?_, ?_, ?_⟩
   · refine ⟨_, valid_of_step (g := none) (i := .ld (.strong .relaxed .gpu) (.sp .global) 4 [2, 3] (.imm 0))
-      [(.num 0, 0), (.num 1, 1)] rfl rfl, ?_⟩
-    exact ⟨_, valid_of_step (g := none) (i := .exit) () rfl rfl, rfl⟩
+      { Told.all with own := fun j => .num j } .all rfl rfl, ?_⟩
+    exact ⟨_, valid_of_step (g := none) (i := .exit) .all .all rfl rfl, rfl⟩
   · rfl
   · rfl
   · rfl
@@ -97,11 +98,11 @@ set_option maxHeartbeats 1000000 in
 theorem run0 : ∃ s, Run (P.env 0) (P.env 0).start (runs 0) s ∧ Exited (P.env 0) s := by
   apply Exists.intro
   constructor
-  · refine ⟨_, valid_of_step (g := none) (i := .alu .mov 0 [.imm 1]) 1 rfl rfl, ?_⟩
-    refine ⟨_, valid_of_step (g := none) (i := .alu .mov 1 [.imm 0x100000001]) 0x100000001 rfl rfl, ?_⟩
-    refine ⟨_, valid_of_step (g := none) (i := .st (.strong .relaxed .gpu) (.sp .global) 4 (.imm 0) [.reg 0]) () rfl rfl, ?_⟩
-    refine ⟨_, valid_of_step (g := none) (i := .st (.strong .relaxed .gpu) (.sp .global) 4 (.imm 4) [.reg 0]) () rfl rfl, ?_⟩
-    exact ⟨_, valid_of_step (g := none) (i := .exit) () rfl rfl, rfl⟩
+  · refine ⟨_, valid_of_step (g := none) (i := .alu .mov 0 [.imm 1]) .all (.all 1) rfl rfl, ?_⟩
+    refine ⟨_, valid_of_step (g := none) (i := .alu .mov 1 [.imm 0x100000001]) .all (.all 0x100000001) rfl rfl, ?_⟩
+    refine ⟨_, valid_of_step (g := none) (i := .st (.strong .relaxed .gpu) (.sp .global) 4 (.imm 0) [.reg 0]) .all .all rfl rfl, ?_⟩
+    refine ⟨_, valid_of_step (g := none) (i := .st (.strong .relaxed .gpu) (.sp .global) 4 (.imm 4) [.reg 0]) .all .all rfl rfl, ?_⟩
+    exact ⟨_, valid_of_step (g := none) (i := .exit) .all .all rfl rfl, rfl⟩
   · rfl
 
 theorem complete : P.Complete runs := by

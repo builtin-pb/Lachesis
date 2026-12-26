@@ -1,4 +1,4 @@
-import Proofs.Kit.Walk
+import Tests.StrongWords
 import Proofs.Kit.Events
 
 /-!
@@ -44,11 +44,13 @@ private def Falls (rs : List Rec) (b : Bool) (i : Nat) : Prop :=
   ∃ v n u m, Loaded 1 v n ∧ Loaded 1 u m ∧ gt.apply [n,m] ≠ 0 ∧
     rs[i]? = some (one (ld (byte b) v)) ∧ rs[i+1]? = some (one (ld (byte b) u))
 
-private inductive Good : Rec → Prop
-  | silent : Good ⟨[],[]⟩
-  | quit : Good (one .exit)
-  | read (l v) : Good (one (ld l v))
-  | write (l) : Good (one (st l))
+private inductive Site : Ev L → Prop
+  | quit : Site .exit
+  | failed : Site .fail
+  | read (l v) : Site (ld l v)
+  | write (l) : Site (st l)
+
+private def Good (r : Rec) : Prop := r.unit = [] ∧ ∀ x ∈ r.own.flatten, Site x
 
 private def simple (t : T) (g : Guard Front.Reg) (i : Instr Front.Reg) : Bool :=
   match i with
@@ -64,7 +66,7 @@ private theorem good {t : T} {s z : S} {r : Rec} (h : Valid (program.env t) s r 
   split at h
   next g i hc =>
     have hi : simple t g i = true := List.all_eq_true.mp (body t) _ (List.mem_of_getElem? hc)
-    rcases post_of_step h with ⟨_,c,hv⟩ | ⟨_,rfl,_⟩
+    rcases post_of_step h with ⟨_,_,_,hv⟩ | ⟨_,rfl,_⟩
     · cases i <;> try contradiction
       case ld =>
         simp only [simple,decide_eq_true_eq] at hi
@@ -74,7 +76,7 @@ private theorem good {t : T} {s z : S} {r : Rec} (h : Valid (program.env t) s r 
         obtain ⟨fp,v,n,rfl,hfp,_⟩ := valid_ld hc h0
         have : fp = [byte b] := Option.some.inj (hfp.symm.trans hu)
         subst fp
-        exact .read _ _
+        exact ⟨rfl,by simpa using .read _ _⟩
       case st =>
         simp only [simple,decide_eq_true_eq] at hi
         obtain ⟨b,hb,hu⟩ := hi
@@ -82,29 +84,15 @@ private theorem good {t : T} {s z : S} {r : Rec} (h : Valid (program.env t) s r 
         obtain ⟨fp,rfl,hfp,_⟩ := valid_st hc h0
         have : fp = [byte b] := Option.some.inj (hfp.symm.trans hu)
         subst fp
-        exact .write _
+        exact ⟨rfl,by simpa using .write _⟩
       case alu =>
         simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff] at hv
         obtain ⟨_,_,_,_,h⟩ := hv
         cases h
-        exact .silent
-      case exit => cases hv; exact .quit
-    · exact .silent
+        simp [Good]
+      case exit => cases hv; exact ⟨rfl,by simpa using .quit⟩
+    · simp [Good]
   next => contradiction
-
-private theorem all_good {t : T} {s z : S} {rs : List Rec} {next : S → Rec → S → Prop}
-    (h : RunBy next s rs z) (ok : ∀ {s r z}, next s r z → Valid (program.env t) s r z ∨ r = ⟨[],[]⟩) :
-    ∀ r ∈ rs, Good r := by
-  induction rs generalizing s with
-  | nil => simp
-  | cons x xs ih =>
-    obtain ⟨v,hv,hr⟩ := h
-    intro r hm
-    rcases List.mem_cons.mp hm with rfl|hm
-    · rcases ok hv with hv|eq
-      · exact good hv
-      · rw [eq]; exact .silent
-    · exact ih hr _ hm
 
 variable {E : Type} {runs : T → List Rec} {G : Exec (ids T Nat Nat L) E}
 
@@ -114,16 +102,12 @@ private theorem property (hx : program.Executes runs G) (all : ∀ t, ∀ r ∈ 
     (ni : ¬G.IsInit e) (hl : G.In e l) :
     G.fp e = [l] ∧ G.scope? e = some .gpu ∧ G.proxy e = .generic ∧ (G.Writes e → G.wv e = .num 1) := by
   obtain ⟨name,_,_,hn,_⟩ := hx
-  have units : ∀ t (i : Nat) (r : Rec), (runs t)[i]? = some r → r.unit = [] := by
-    intro t i r h
-    cases all t r (List.mem_of_getElem? h) <;> rfl
-  rcases Prog.name_cases hn units e with ⟨l,_,hv⟩|⟨t,i,k,j,x,_,ho,hv⟩
+  rcases Prog.name_cases hn (fun t _ r h => (all t r (List.mem_of_getElem? h)).1) e with ⟨l,_,hv⟩|⟨t,i,k,j,x,_,ho,hv⟩
   · exact (ni ⟨_,_,hv⟩).elim
   simp only [ownAt,Option.bind_eq_some_iff] at ho
   obtain ⟨r,hr,es,hs,hj⟩ := ho
   have mem : x ∈ r.own.flatten := List.mem_flatten.mpr ⟨es,List.mem_of_getElem? hs,List.mem_of_getElem? hj⟩
-  cases all t _ (List.mem_of_getElem? hr) <;> simp [one] at mem
-  all_goals subst x; simp [Exec.In,Exec.fp,hv,Ev.fp,ld,st] at hl
+  cases (all t _ (List.mem_of_getElem? hr)).2 x mem <;> simp [Exec.In,Exec.fp,hv,Ev.fp,ld,st] at hl
   all_goals subst l; simp [Exec.fp,Exec.scope?,Exec.proxy,Exec.acc?,Exec.Writes,Exec.wv,hv,ld,st,
     Ev.fp,Op.scope?,Op.mapR,Op.writes]
 
@@ -202,14 +186,10 @@ private theorem proceed (h : Run a s rs z) {n : Nat} (why : n < rs.length ∨ Pr
     exact ⟨u,r,rs,rfl,hv,hr⟩
 
 private theorem fetch (h : Run a s rs z) {i : Nat} (why : i < rs.length ∨ Prog.NoStep a z)
-    {b : Bool} {d : Nat} (hc : a.code[s.pc]? = some (none,load b d)) (hf : s.fault = false := by rfl) :
+    {b : Bool} {d : Nat} (hc : a.code[s.pc]? = some (none,load b d)) :
     ∃ v n qs, Loaded 1 v n ∧ rs = one (ld (byte b) v) :: qs ∧ Run a (s.set d n).adv qs z := by
   have hb : ∀ b, a.bytes (.sp .global) 1 1 (addr b) = some [byte b] := by native_decide
-  have can : Valid a s (one (ld (byte b) (.num 0))) (s.set d 0).adv := by
-    unfold load at hc
-    refine valid_of (c := [(.num 0,0)]) hc hf ?_
-    simp [Instr.step,loadStep,Env.elems_one,TState.val,hb,Loaded,one,ld]
-  obtain ⟨_,_,qs,rfl,hv,hr⟩ := proceed h why can
+  obtain ⟨_,_,qs,rfl,hv,hr⟩ := proceed h why (ld_steps hc rfl (hb b) (.num 0) 0)
   obtain ⟨fp,v,n,rfl,hfp,hn,rfl⟩ := valid_ld hc hv
   have : fp = [byte b] := Option.some.inj (hfp.symm.trans (hb b))
   subst fp
@@ -226,7 +206,7 @@ private theorem first (h : Run a a.start rs z) (why : 4 < rs.length ∨ Prog.NoS
     (show a.code[a.entry + 1]? = some (none,load false 1) by native_decide)
   have ac : a.code[a.entry + 2]? = some (none,.alu gt 2 [.reg 0,.reg 1]) := by native_decide
   have inc : Valid a ((a.start.set 0 n).adv.set 1 m).adv ⟨[],[]⟩ (after n m) :=
-    valid_of (c := gt.apply [n,m]) ac rfl (by
+    valid_of (told := .all) (pick := .all (gt.apply [n,m])) ac (by
       have read : [.reg 0,.reg 1].mapM (((a.start.set 0 n).adv.set 1 m).adv.val a) = some [n,m] := rfl
       rw [Instr.step,read]
       simp [AluOp.gives,show gt.unspec [n,m] = none from rfl,show gt.arity = 2 from rfl,after])
@@ -239,27 +219,28 @@ private theorem first (h : Run a a.start rs z) (why : 4 < rs.length ∨ Prog.NoS
     change a.code[a.entry + 3]? = _
     native_decide
   have ec' : Guard.eval a (after n m) (some (2,false)) = some ((gt.apply [n,m] != 0) == false) := rfl
-  have go {r u} (hs : step a (after n m) (some (2,false)) .exit () = some (r,u)) :
+  have go {r u} (hs : ∀ told pick, step a (after n m) told pick (some (2,false)) .exit = some (r,u)) :
       ∃ qs, rest = r :: qs ∧ Run a u qs z := by
     obtain ⟨_,_,qs,heq,hv,g⟩ := proceed h3 why (show Valid a (after n m) r u by
-      unfold Valid; rw [ec]; exact ⟨(),hs⟩)
+      unfold Valid; rw [ec]; exact ⟨.all,.all,hs _ _⟩)
     unfold Valid at hv
     rw [ec] at hv
-    obtain ⟨⟨⟩,he⟩ := hv
+    obtain ⟨_,_,he⟩ := hv
     rw [hs] at he
     cases he
     exact ⟨_,heq,g⟩
   by_cases eq : gt.apply [n,m] = 0
   · obtain ⟨_,rfl,g⟩ := go (r := one .exit) (u := {after n m with pc := a.code.length})
-      (by simp [step,ec',eq,show (after n m).fault = false from rfl,Instr.step,one])
+      (by simp [step,ec',eq,Instr.step,one])
     obtain ⟨rfl,rfl⟩ := run_exited g (by simp [Exited])
     exact (why.resolve_left (by simp)).1 (by simp [Exited]) |>.elim
   obtain ⟨_,rfl,_⟩ := go (r := ⟨[],[]⟩) (u := (after n m).adv)
-    (by simp [step,ec',eq,show (after n m).fault = false from rfl])
+    (by simp [step,ec',eq])
   exact ⟨v,n,u,m,hn,hm,eq,rfl,rfl⟩
 
 private theorem fault_at_zero (hs : program.Stuck runs) : Falls (runs t0) false 0 := by
   obtain ⟨t,s,h,no⟩ := hs
+  replace no := no.noStep h ((by native_decide : ∀ t, ∀ gi ∈ (program.env t).code, gi.2.quiet = true) t)
   have cases' : ∀ t, t = t0 ∨ t = t1 := by native_decide
   rcases cases' t with eq|eq <;> subst t
   · exact first h (.inr no)
@@ -267,23 +248,15 @@ private theorem fault_at_zero (hs : program.Stuck runs) : Falls (runs t0) false 
   exact (progress_of hp h no).elim
 
 theorem clean : ¬program.Undefined := by
-  rintro ⟨pre,hs,issued,all,_,_,E,G,hx,ha⟩
-  have goods : ∀ t, ∀ r ∈ issued t, Good r := by
-    intro t
-    obtain ⟨s,tail,h,eq,h'⟩ := all t
-    rw [eq]
-    intro r hr
-    rcases List.mem_append.mp hr with hpre|htail
-    · exact all_good h (fun v => .inl v) _ hpre
-    rcases h' with rfl|⟨_,z,g⟩
-    · contradiction
-    exact all_good g (fun v => v.imp_right fun v => v.2.1) _ htail
-  obtain ⟨_,_,_,eq,_⟩ := all t0
+  intro bad
+  obtain ⟨pre,issued,_,later,sub,hs,E,G,hx,ha⟩ := bad.issued
   obtain ⟨v,n,u,m,hn,hm,gt',hv,hu⟩ := fault_at_zero hs
-  apply monotone hx ha goods false 0
-  refine ⟨_,_,_,_,hn,hm,gt',?_,?_⟩
-  · rw [eq,List.getElem?_append_left (List.getElem?_eq_some_iff.mp hv).choose,hv]
-  · rw [eq,List.getElem?_append_left (List.getElem?_eq_some_iff.mp hu).choose,hu]
+  refine monotone hx ha (fun t => Prog.Later.events (later.1 t) good .failed) false 0 ⟨_,_,_,_,hn,hm,gt',?_,?_⟩
+  all_goals
+    obtain ⟨_,eq⟩ := sub t0
+    rw [←eq]
+  · rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp hv).choose,hv]
+  · rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp hu).choose,hu]
 
 #print axioms clean
 

@@ -1,0 +1,40 @@
+artifacts=multi-launch.fdoQuDaA arch=sm_103a rounds=128
+Sat Dec 26 03:54:55 AM EST 2026
+88e623d90bdf5f7ff9d460adcce0a3662cc43d03a79a83c7d4cbe4a9dc3af49d  run.sh
+67098ffb4502a0455b16c3269292478dd625f531e736b36e5af83bc92369f91d  bulk.cu
+283ca14c2291436a8f6de8c414602595eb70f8b795d2a779fa3f470c8e6731a9  edges.cu
+27be7a726757c0524fdb899ef777f7caa97b39682fd819ad6325d094e0c89911  objects.cu
+2ece120b32f4ce7c799c76db84a7b9f62e02b64392e3ee47c69130353a6b5f22  peers.cu
+f54983b4f3b3039c0bf790317fa950ead6844b4b458477ef92ddb3b9ba83ad85  common.cuh
+123e40e9d4c69b4f5c1114bdaff9f9b70e74af56c64712b367d7261a1b201328  readonly.ptx
+ptxas: NVIDIA (R) Ptx optimizing assembler
+Copyright (c) 2005-2026 NVIDIA Corporation
+Built on Tue_Jun_09_02:43:40_PM_PDT_2026
+Cuda compilation tools, release 13.3, V13.3.73
+Build cuda_13.3.r13.3/compiler.38244171_0
+3e3823fc6840cdf853640d5d7f98513c2a2c861db11ec9f89b4fe972a4c0bb3d  multi-launch.fdoQuDaA/objects
+SKIP peer descriptor requires two devices and access to GPU 0
+tensor replace order=reverse release=1 acquire=1 map tile total=32640 old=32640 other=0
+tensor replace order=stream release=0 acquire=0 map tile total=32640 old=0 other=0
+tensor replace order=stream release=0 acquire=1 map tile total=32640 old=0 other=0
+tensor replace order=stream release=1 acquire=0 map tile total=32640 old=0 other=0
+tensor replace order=stream release=1 acquire=1 map tile total=32640 old=0 other=0
+tensor replace order=wait release=0 acquire=0 map tile total=32640 old=0 other=0
+tensor replace order=wait release=0 acquire=1 map tile total=32640 old=0 other=0
+tensor replace order=wait release=1 acquire=0 map tile total=32640 old=0 other=0
+tensor replace order=wait release=1 acquire=1 map tile total=32640 old=0 other=0
+tensor replace order=prefix release=1 acquire=1 map tile total=32640 old=0 other=0
+tensor replace order=prefix-fenced release=1 acquire=1 map tile total=32640 old=0 other=0
+tensor copy order=reverse release=1 acquire=1 map tile total=32640 old=32640 other=0
+tensor copy order=stream release=0 acquire=0 map tile total=32640 old=0 other=0
+tensor copy order=stream release=0 acquire=1 map tile total=32640 old=0 other=0
+tensor copy order=stream release=1 acquire=0 map tile total=32640 old=0 other=0
+tensor copy order=stream release=1 acquire=1 map tile total=32640 old=0 other=0
+tensor copy order=wait release=0 acquire=0 map tile total=32640 old=0 other=0
+tensor copy order=wait release=0 acquire=1 map tile total=32640 old=0 other=0
+tensor copy order=wait release=1 acquire=0 map tile total=32640 old=0 other=0
+tensor copy order=wait release=1 acquire=1 map tile total=32640 old=0 other=0
+tensor copy order=prefix release=1 acquire=1 map tile total=32640 old=0 other=0
+tensor copy order=prefix-fenced release=1 acquire=1 map tile total=32640 old=0 other=0
+objects exit=0
+Sat Dec 26 03:55:03 AM EST 2026

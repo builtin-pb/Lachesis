@@ -1,0 +1,24 @@
+name Two callers in one CTA fence their independent writes without a handoff
+records PTX S:28635-28647, S:7116-7119
+status PTX
+note Thread 0 can launch the reader before thread 32 has done anything. Even a system fence of the latter cannot retroactively publish its work.
+expect bad [race]
+grid 2
+block 64
+decl .global .u32 x;
+decl .global .u32 y;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  fence.release.sys;
+  griddepcontrol.launch_dependents;
+thread 0 32
+  st.global.u32 [y], 1;
+  fence.release.sys;
+  griddepcontrol.launch_dependents;
+launch 0 early 0
+thread 1 0
+  ld.global.u32 %r1, [x];
+  ld.global.u32 %r2, [y];
+  griddepcontrol.wait;
+reads 2 1 0

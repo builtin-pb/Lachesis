@@ -1,7 +1,7 @@
 name bar-sync-float-lit-id-illformed
 records PTX S:7952-8015 (Table 26), S:26691
 status PTX (unrun; ptxas 13.3 rejects `bar.sync 0f00000000` and `bar.sync 0, 0f00000020`: "Arguments mismatch for instruction 'bar'", our reader, <work>/reset/wh0724/mrg7/px/fid.log, fcnt.log)
-note A CTA barrier's id and count are `.u32` (S:26691), on which a `0f` float literal is ill-formed (Table 26): `Instr.typeWellFormed`'s `.barSync` arm refuses it (`Refusal.illFormed`), where the decode would read its bits as id 0. From our reader on a check 35b74f488.
+note A CTA barrier's id and count are `.u32` (S:26691), on which a `0f` float literal is ill-formed (Table 26): `Front.litAt` refuses it, where reading its bits would give id 0. From our reader on a check 35b74f488.
 expect bad
 block 1
 decl .global .u32 x;

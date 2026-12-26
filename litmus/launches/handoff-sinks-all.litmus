@@ -1,0 +1,21 @@
+name A stream follows completion of the whole graph
+records PTX S:7286-7300, S:7116-7119, S:7325-7341
+status PTX
+note The empty first node feeds two branches. The following task needs the branch that wrote x.
+expect forbidden
+program clean
+grid 4
+decl .global .u32 x;
+launch 0
+thread 0 0
+  ret;
+launch 0 after 0
+thread 1 0
+  st.global.u32 [x], 1;
+launch 0 after 0
+thread 2 0
+  ret;
+launch 0 after 1 2
+thread 3 0
+  ld.global.u32 %r0, [x];
+reads 3 0

@@ -2,17 +2,17 @@ d5build: queued, 0 ahead (0s)
 d5build: staging (4s)
 d5build: building (10s)
 pairs: 1536 words in 40 ms
-$W --timeout=300 lean --run Lachesis/Draft/HWADD1/Expect.lean pairs    0.05s user 0.08s system 0% cpu 16.217 total
+$W --timeout=300 lean --run Expect.lean pairs    0.05s user 0.08s system 0% cpu 16.217 total
 d5build: queued, 0 ahead (0s)
 d5build: staging (2s)
 d5build: building (8s)
 d5build: collecting (12s)
 cumsum: 10976 words in 267 ms
-$W --timeout=300 lean --run Lachesis/Draft/HWADD1/Expect.lean cumsum    0.05s user 0.07s system 0% cpu 14.200 total
+$W --timeout=300 lean --run Expect.lean cumsum    0.05s user 0.07s system 0% cpu 14.200 total
 d5build: queued, 0 ahead (0s)
 d5build: staging (4s)
 d5build: building (8s)
 d5build: building (128s)
 d5build: collecting (148s)
 cumsum: 5391104 words in 137195 ms
-$W --timeout=600 lean --run Lachesis/Draft/HWADD1/Expect.lean cumsum    0.39s user 0.70s system 0% cpu 2:29.99 total
+$W --timeout=600 lean --run Expect.lean cumsum    0.39s user 0.70s system 0% cpu 2:29.99 total

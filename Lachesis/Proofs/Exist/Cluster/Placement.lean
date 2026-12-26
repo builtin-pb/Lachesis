@@ -14,7 +14,7 @@ The generic spelling adds the base of the shared window as well.
 namespace Lachesis.Exist.Cluster
 
 open Front Realizable
-open Realizable.Layout (Placed varInfo skip_if pure_ok)
+open Realizable.Layout (Placed varInfo skip_if pure_ok bind_ok)
 
 variable {ℓ : KLaunch} {d : KDecoded} {c t n al : Nat} {w : Win} {l : Loc}
 
@@ -28,10 +28,50 @@ private theorem peers {ss : List Stmt} (h : kernelGroup ss = .ok true) : needsPe
   · exact List.any_eq_true.mpr ⟨s,hs,beq_iff_eq.mpr hg⟩
   · cases hg
 
-/-- A paired kernel needs peers: its `tcgen05` statements name `.cta_group::2`. -/
-theorem needs {text : String} (hd : decodeKernelText text = .ok d) (hp : d.paired) : d.peers = true := by
-  obtain ⟨_,hg,hpe⟩ := (Layout.inputs hd).1
-  exact hpe ▸ peers (hp ▸ hg)
+/-- **What a decode gives of a kernel**: its variables are laid out, a paired one needs peers (its `tcgen05` statements name
+`.cta_group::2`), and each line is one that the reader makes. -/
+structure Read (d : KDecoded) : Prop where
+  source : Layout.Source d.V
+  needs : d.paired → d.peers = true
+  body : ∀ p ∈ d.body, Reader.Checked p.2
+
+open private code_ok from Proofs.Kit.Realizable.Front.PollCode in
+set_option maxHeartbeats 500000 in
+/-- A decode gives it, in a program of several launches (`dependent`) or of one (as `Layout.inputs` and
+`Reader.decoded_body`, which are of one). -/
+theorem Read.of_text {text : String} {several : Bool} (hd : decodeKernelText text (dependent := several) = .ok d) : Read d := by
+  unfold decodeKernelText at hd
+  split at hd
+  swap
+  · cases hd
+  rename_i ts hts
+  split at hd
+  swap
+  · cases hd
+  obtain ⟨rest,htargets,hd⟩ := bind_ok.mp hd
+  obtain ⟨tops,htops,hd⟩ := bind_ok.mp hd
+  have hd := skip_if hd (fun e => by cases e)
+  generalize he : (tops.filterMap fun
+      | .entry nm ps dirs body => if (none : Option String).all (· == nm) then some (nm,ps,dirs,body) else none
+      | _ => none) = es at hd
+  rcases es with _ | ⟨⟨nm,ps,dirs,body⟩,_|⟨_,_⟩⟩
+  · cases hd
+  swap
+  · cases hd
+  obtain ⟨_,heq,hd⟩ := bind_ok.mp hd
+  obtain rfl := pure_ok.mp heq
+  obtain ⟨_,_,hd⟩ := bind_ok.mp hd
+  obtain ⟨_,_,hd⟩ := bind_ok.mp hd
+  obtain ⟨_,hg,hd⟩ := bind_ok.mp hd
+  extract_lets _ _ at hd
+  repeat have hd := skip_if hd (fun e => by cases e)
+  obtain ⟨_,_,hd⟩ := bind_ok.mp hd
+  obtain ⟨named,-,hd⟩ := bind_ok.mp hd
+  obtain ⟨V,hV,hd⟩ := bind_ok.mp hd
+  obtain ⟨⟨⟨b,n,k,f⟩,s⟩,hb,hd⟩ := bind_ok.mp hd
+  obtain ⟨⟨code,ys⟩,hc,hd⟩ := bind_ok.mp hd
+  obtain rfl := pure_ok.mp hd
+  exact ⟨⟨_,_,hV⟩,fun hp => by dsimp only at hp; subst hp; exact peers hg,code_ok (Reader.body_ok hb) hc⟩
 
 /-- A satisfying launch supplies tiling. The decoder lays out the
 variables. The bound on tensor map elements is used only for copies. -/
@@ -59,10 +99,10 @@ private theorem dynamic {d : KDecoded} (h : Placed d.V) (n : Nat) : Placed (d.va
     rw [he]
     exact h.aligned _ hq _ hk (ha' ▸ ha)
 
-theorem frame {text : String} (hd : decodeKernelText text = .ok d) (tiles : (ℓ.clusters).Tiles)
+theorem frame (read : Read d) (tiles : (ℓ.clusters).Tiles)
     (pairs : d.peers = true → Even (PTX.vol ℓ.cluster)) (hm : Elements ℓ) : Frame ℓ d := by
-  have source := (Layout.decoded hd).1
-  refine ⟨dynamic (Layout.source_placed source) _,tiles,fun hp => pairs (needs hd hp),hm,?_⟩
+  have source := read.source
+  refine ⟨dynamic (Layout.source_placed source) _,tiles,fun hp => pairs (read.needs hp),hm,?_⟩
   intro v hv hs
   obtain ⟨q,hq,_,space,base,_⟩ := original hv
   rw [base]
@@ -331,11 +371,10 @@ theorem Frame.inside (valid' : c' < ℓ.nctas) (hs : (ℓ.env d c t).bytes (.sp 
   rw [he',sameByte geo (t' := t') hbr sel] at hcj'
   exact Option.some.inj hcj' ▸ List.getElem_mem _
 
-theorem Frame.polls {text : String} (hd : decodeKernelText text = .ok d)
-    (fr : Frame ℓ d) :
+theorem Frame.polls (read : Read d) (fr : Frame ℓ d) :
     PollLayout (ℓ.prog d) := by
   intro t g sem w k x a xs body p pos line m fp h u n ls hl l hll hit z hz
-  have ok := Reader.decoded_body hd (g,.casSpin sem w k x a xs body p pos) line
+  have ok := read.body (g,.casSpin sem w k x a xs body p pos) line
   exact fr.inside u.1.isLt t.1.isLt (t := u.2) (n := n) hl h ok.2 l hll hit z hz
 
 end Lachesis.Exist.Cluster

@@ -1,0 +1,62 @@
+name Two schedulers draw the two kinds of tickets in opposite orders, each draw needed by the next as in the kernel
+records S:7472-7534, S:7538-7542
+status PTX; the ring of DeepGEMM Mega MoE on eight GPUs, claim-mega8dep/kernel.ptx 3581, 3741, 3889, 1444-1560, 4364, 6067
+note Thread 0 is pair A's scheduler, thread 1 its consumer, thread 2 pair B. A tells its consumer the first ticket; the consumer reads it, branches on it and hands the slot back; only then A draws the second. B polls the first counter for a bound reckoned from its second ticket, then draws a first one. So the run is a ring of dependencies, as No Thin Air names them (S:7474-7477): with the instructions as they stand PTX has no such run, and the program is clean. The model counts no such dependency (D-NTA) and finds the hang. PTX lets an implementation reason a dependency away (S:7529-7531): A draws its second ticket whatever its first was, though only once other threads have answered, B draws its next one only on what the one before says.
+expect unseen departs D-NTA
+program clean
+grid 2
+block 2
+values 7679 7680 7681 13 14 15 54 56 12 24
+decl .global .u32 first = 7679;
+decl .global .u32 second = 13;
+decl .global .u32 empty = 54;
+decl .global .u32 task = 0;
+decl .global .u32 full = 0;
+decl .global .u32 back = 0;
+thread 0 0
+  atom.global.add.u32 %r1, [first], 1;
+  st.global.u32 [task], %r1;
+  st.release.gpu.global.u32 [full], 1;
+  W0:
+  ld.acquire.gpu.global.u32 %r3, [back];
+  setp.ne.u32 %p1, %r3, 1;
+  @%p1 bra W0;
+  atom.global.add.u32 %r2, [second], 1;
+  st.global.u32 [task], %r2;
+  st.release.gpu.global.u32 [full], 2;
+thread 0 1
+  W1:
+  ld.acquire.gpu.global.u32 %r3, [full];
+  setp.ne.u32 %p1, %r3, 1;
+  @%p1 bra W1;
+  ld.global.u32 %r1, [task];
+  setp.eq.u32 %p2, %r1, 0;
+  @%p2 bra END;
+  st.release.gpu.global.u32 [back], 1;
+  setp.lt.u32 %p3, %r1, 7680;
+  @%p3 bra GO;
+  WA:
+  ld.acquire.gpu.global.u32 %r4, [empty];
+  setp.ne.u32 %p4, %r4, 56;
+  @%p4 bra WA;
+  GO:
+  W2:
+  ld.acquire.gpu.global.u32 %r6, [full];
+  setp.ne.u32 %p5, %r6, 2;
+  @%p5 bra W2;
+  ld.global.u32 %r2, [task];
+  setp.eq.u32 %p6, %r2, 13;
+  @%p6 red.release.gpu.global.add.u32 [empty], 2;
+  END:
+  exit;
+thread 1 0
+  atom.global.add.u32 %r2, [second], 1;
+  div.u32 %r6, %r2, 14;
+  mad.lo.u32 %r7, %r6, 12, 12;
+  G0:
+  ld.volatile.global.u32 %r5, [first];
+  setp.lt.u32 %p4, %r5, %r7;
+  @%p4 bra G0;
+  atom.global.add.u32 %r1, [first], 1;
+  setp.eq.u32 %p3, %r2, 13;
+  @%p3 red.release.gpu.global.add.u32 [empty], 2;

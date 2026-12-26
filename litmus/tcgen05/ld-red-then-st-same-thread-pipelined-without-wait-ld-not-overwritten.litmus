@@ -1,0 +1,25 @@
+name A tcgen05.ld.red, then the same thread's tcgen05.st of the cells with no tcgen05.wait::ld between, a pipelined pair: the reduction is over the cells before the store overwrites them
+records PTX S:41165-41168 and S:41195 (tcgen05.ld -> tcgen05.st is a pipelined pair), S:41398-41400 (a use of the register is ordered after the load); T1882 (hardware/b300-2026-12-24/T1882)
+status PTX; HW0 uncal. · B
+note Twin of tcgen05/ld-then-st-same-thread-pipelined-without-wait-ld-not-overwritten with the reduction for the loaded value. PTX's list names tcgen05.ld.sync.aligned; ld.red is a form of it (S:41712-41724), the one access giving both the data and the reduction. The cells hold 1.0 and 2.0, then 4.0 and 4.0. Outcome: the reduction reads the later store.
+expect forbidden
+program clean
+block 1
+decl .global .u32 out;
+local .shared .align 4 .b32 slot;
+thread 0 0
+  tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [slot], 32;
+  ld.shared.u32 %r0, [slot];
+  mov.b32 %r1, 0x3f800000;
+  mov.b32 %r2, 0x40000000;
+  mov.b32 %r3, 0x40800000;
+  tcgen05.st.sync.aligned.32x32b.x2.b32 [%r0], {%r1, %r2};
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.ld.red.sync.aligned.32x32b.x2.max.f32 {%r4, %r5}, %r6, [%r0];
+  tcgen05.st.sync.aligned.32x32b.x2.b32 [%r0], {%r3, %r3};
+  st.global.b32 [out], %r6;
+  tcgen05.wait::ld.sync.aligned;
+  tcgen05.wait::st.sync.aligned;
+  tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r0, 32;
+final out = 0x40800000
+values 0 0x3f800000 0x40000000 0x40800000

@@ -36,7 +36,6 @@ theorem Frame.peer (geo : Frame ℓ d) (hp : d.paired) (valid : c < ℓ.nctas) :
 The shared operand names bytes. -/
 structure SideAt (c u : Nat) (b : Side Loc) : Prop where
   cells : ∀ r k, b.tm (.cell c r k) = some (.cell u r k)
-  word : b.tm (.alloc c) = some (.alloc u)
   shared : ∀ a w n, b.sh a = some (w,n) → w ≠ .sp .tmem
 
 theorem paired_env (hp : d.paired) :
@@ -48,16 +47,17 @@ theorem Frame.sides (geo : Frame ℓ d) (hp : d.paired)
   obtain ⟨p,map,ne⟩ := geo.peer hp valid
   simp only [Env.sides,paired_env hp,Option.bind_eq_bind,Option.bind_eq_some_iff,
     Option.pure_def,Option.some.injEq] at hs
-  obtain ⟨r,_,rfl⟩ := hs
+  obtain ⟨r,hr,rfl⟩ := hs
+  have side : (ℓ.env d c t).side = r % 2 := by simp [Env.side,paired_env hp,hr]
   have sh (a b : Nat) (w : Win) (n : Nat)
       (h : ((ℓ.env d c t).mapa a b).map (.cluster, ·) = some (w,n)) : w ≠ .sp .tmem := by
     obtain ⟨_,_,he⟩ := Option.map_eq_some_iff.mp h
     rw [← (Prod.mk.inj he).1]; decide
   rcases (show r % 2 = 0 ∨ r % 2 = 1 by omega) with h|h
-  · refine ⟨_,_,c,p,rfl,Ne.symm ne,⟨?_,?_,fun _ => sh _ _⟩,⟨?_,?_,fun _ => sh _ _⟩⟩ <;>
-      simp [h,pairOf,map]
-  · refine ⟨_,_,p,c,rfl,ne,⟨?_,?_,fun _ => sh _ _⟩,⟨?_,?_,fun _ => sh _ _⟩⟩ <;>
-      simp [h,pairOf,map]
+  · refine ⟨_,_,c,p,rfl,Ne.symm ne,⟨?_,fun _ => sh _ _⟩,⟨?_,fun _ => sh _ _⟩⟩ <;>
+      simp [side,h,pairOf,map]
+  · refine ⟨_,_,p,c,rfl,ne,⟨?_,fun _ => sh _ _⟩,⟨?_,fun _ => sh _ _⟩⟩ <;>
+      simp [side,h,pairOf,map]
 
 theorem Frame.members (geo : Frame ℓ d) (valid : c < ℓ.nctas)
     (hs : (ℓ.env d c t).sides = some ss) (b) (h : b ∈ ss) : ∃ u, SideAt c u b := by
@@ -65,7 +65,7 @@ theorem Frame.members (geo : Frame ℓ d) (valid : c < ℓ.nctas)
   | false =>
     obtain rfl := Option.some.inj ((ℓ.sides d hp c t).symm.trans hs)
     obtain rfl := List.mem_singleton.mp h
-    refine ⟨c,fun _ _ => rfl,rfl,?_⟩
+    refine ⟨c,fun _ _ => rfl,?_⟩
     intro a w n hw
     cases hw
     decide

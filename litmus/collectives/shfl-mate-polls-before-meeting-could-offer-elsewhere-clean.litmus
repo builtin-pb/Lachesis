@@ -1,0 +1,28 @@
+name A lane polls before the shuffle where it meets its mate; were the poll to return a value nobody writes, it would shuffle at another line
+records PTX S:17324-17330
+status PTX (unrun).
+note Lane 1 can read 0 alone and meets lane 0 at X. A definition of a hang that lets lane 0's shuffle fail on the offer lane 1 would make after reading 2, and then lets lane 0 store 1, finds lane 1 waiting for good (`Prog.Hangs`: no failure is among the events done). Found.
+expect allowed
+program clean
+block 2
+decl .global .align 4 .u32 x = 0;
+thread 0 0
+  W:
+  mov.u32 %r30, %laneid;
+  setp.eq.u32 %p1, %r30, 1;
+  @%p1 bra L;
+  X:
+  shfl.sync.idx.b32 %r4|%p4, 7, 0, 31, 0xffffffff;
+  @!%p1 st.relaxed.gpu.global.u32 [x], 1;
+  exit;
+  L:
+  ld.relaxed.gpu.global.u32 %r1, [x];
+  setp.eq.u32 %p2, %r1, 1;
+  @%p2 bra L;
+  setp.ne.u32 %p3, %r1, 2;
+  @%p3 bra X;
+  shfl.sync.idx.b32 %r4|%p4, 7, 0, 31, 0xffffffff;
+  exit;
+thread 0 1
+  bra W;
+values 0 1 2

@@ -29,28 +29,28 @@ open Exec
 
 namespace Exec
 
-variable {I : Ids} [I.One] {E : Type} {G : Exec I E} [DecidableEq E]
+variable {I : Ids} {E : Type} {G : Exec I E} [DecidableEq E]
 
 /-- **No race, from a table of orders**: where each write `a` and each other access `b` of a byte `a` touches, not of
-`a`'s unit, are atomic or ordered by causality either way, no two accesses race (S:7116–7119). -/
+`a`'s unit but for an operand it reads (`Exec.RaceAt`), are atomic or ordered by causality either way, no two accesses race (S:7116–7119). -/
 theorem no_race_of (ht : ∀ a b l, a ≠ b → G.Writes a → G.IsMemOp b → ¬G.IsInit a → ¬G.IsInit b → G.In a l → G.In b l →
-    ¬G.SameUnit a b → G.AtomicWith a b ∨ G.Cause a b ∨ G.Cause b a) : ¬G.Race := by
+    (G.SameUnit a b → (G.operand? b).any (· != .acc)) → G.AtomicWith a b ∨ G.Cause a b ∨ G.Cause b a) : ¬G.Race := by
   rintro ⟨l, a, b, hw, hmb, hia, hib, hla, hlb, hsu, hat, hc1, hc2, -⟩
-  rcases ht a b l (ne_of_conflict hia hsu hat) hw hmb hia hib hla hlb hsu with h | h | h
+  rcases ht a b l (ne_of_conflict hw hia hsu hat) hw hmb hia hib hla hlb hsu with h | h | h
   exacts [hat h, hc1 h, hc2 h]
 
 omit [DecidableEq E] in
 /-- **No read of leftover contents, from a table**: where no write but an initial value writes leftover contents, and
-each read of leftover initial contents that is no object's operation is not `ld.global.nc` and has a write of the byte
+each read of leftover initial contents that is no object's operation has a write of the byte
 caused before it, no read returns leftover contents (`Admitted.no_read_init`). -/
 theorem no_leftover_of (h : G.Admitted) (hwv : ∀ w, G.Writes w → ¬G.IsInit w → G.wv w ≠ .leftover)
     (hc : ∀ i w l, G.Reads i → ¬G.IsInit i → G.obj i = false → G.rf w l i → G.IsInit w → G.wv w = .leftover →
-      ¬G.IsNc i ∧ ∃ x, G.Writes x ∧ G.In x l ∧ ¬G.IsInit x ∧ x ≠ i ∧ G.Cause x i) (i : E) : ¬G.ReadsLeftover i := by
-  rintro ⟨hobj, w, l, hrf, hwv'⟩
+      ∃ x, G.Writes x ∧ G.In x l ∧ ¬G.IsInit x ∧ x ≠ i ∧ G.Cause x i) (i : E) : ¬G.ReadsLeftover i := by
+  rintro ⟨hobj, w, l, hrf, hwv', -⟩
   obtain ⟨hw, hr, -⟩ := h.wf.rf_wf w l i hrf
   by_cases hwi : G.IsInit w
-  · obtain ⟨hn, x, hx, hxl, hxi, hxr, hcx⟩ := hc i w l hr hr.not_init hobj hrf hwi hwv'
-    exact h.no_read_init hrf hn hwi hx hxl hxi hxr hcx
+  · obtain ⟨x, hx, hxl, hxi, hxr, hcx⟩ := hc i w l hr hr.not_init hobj hrf hwi hwv'
+    exact h.no_read_init hrf hwi hx hxl hxi hxr hcx
   · exact hwv w hw hwi hwv'
 
 omit [DecidableEq E] in
@@ -81,7 +81,7 @@ theorem Upd.mbStep_getD (a : Nat) (b : Int) (s : MbState) : ∃ s', (Upd.mbStep 
 
 namespace Copy
 
-variable {I : Ids} [I.One] {E : Type} {G : Exec I E} [DecidableEq E] {A : Finset E} {i0 : E} {t0 : I.Th} {r0 : I.Rec}
+variable {I : Ids} {E : Type} {G : Exec I E} [DecidableEq E] {A : Finset E} {i0 : E} {t0 : I.Th} {r0 : I.Rec}
   {k0 : Nat} {fp0 : List I.Loc} {c : MbCount} {da : E → Nat} {dt : E → Int}
 
 /-- The step of an update `w` on the state the updates `S` leave: defined (`hok`), and completing the phase only where
@@ -138,7 +138,7 @@ theorem two_updates (h : G.Admitted) {a b : E} (hw : ∀ w, G.Writes w → G.Ove
     · by_cases e : w = i0
       · exact .inl e
       · have hir' : i0 ≠ r := by rintro rfl; exact hir hr
-        have := h.co_of_cause_rf hrf (not_nc_writes hrw) hiw (by simp [Exec.In, hl]) (Ne.symm e) hir' hcr
+        have := h.co_of_cause_rf hrf hiw (by simp [Exec.In, hl]) (Ne.symm e) hir' hcr
         exact (h.co_cycle this (h.wf.co_init w i0 hwi hiw ⟨l, hwl, by simp [Exec.In, hl]⟩ (Ne.symm e).symm)).elim
     · exact .inl e
     · exact .inr (.inl e)
@@ -174,7 +174,7 @@ theorem two_updates (h : G.Admitted) {a b : E} (hw : ∀ w, G.Writes w → G.Ove
 section Tx
 
 variable (h : G.Admitted) (hw : ∀ w, G.Writes w → G.Overlap w i0 → G.IsInit w ∨ w = i0 ∨ w ∈ A)
-  (hi0 : G.ev i0 = .own t0 r0 k0 (.acc ⟨fp0, .fresh c⟩)) {l0 : I.Loc} (hl0 : l0 ∈ fp0)
+  (hi0 : G.ev i0 = .own t0 r0 k0 (.acc ⟨fp0, .fresh c⟩)) {l0 : I.Loc} [lone : I.Lone l0] (hl0 : l0 ∈ fp0)
   (hci : ∀ b, G.Reads b → G.SameFp b i0 → ¬G.IsInit b → G.Cause i0 b)
   (harr : ∀ a ∈ A, G.Reads a ∧ G.Writes a ∧ ¬G.IsInit a ∧ G.SameFp a i0 ∧
     G.wv a = (Upd.mbStep (da a) (dt a) (G.rv a)).getD (G.rv a))
@@ -183,18 +183,18 @@ include h hw hi0 hl0 hci harr hs
 
 /-- **A read of the object returns a state**: the init's fresh one, or an update's, which an update on a state leaves
 (`Upd.mbStep`); by induction on the updates coherence-before it, each update reads one. -/
-theorem tx_read {b : E} (hrd : G.Reads b) (hbl : G.SameFp b i0) (hbi : ¬G.IsInit b) (hbn : ¬G.IsNc b) :
+theorem tx_read {b : E} (hrd : G.Reads b) (hbl : G.SameFp b i0) (hbi : ¬G.IsInit b) :
     ∃ s, G.rv b = .mbar s := by
   classical
   have harr' : ∀ a ∈ A, G.Reads a ∧ G.Writes a ∧ ¬G.IsInit a ∧ G.SameFp a i0 := fun a ha =>
     let ⟨h1, h2, h3, h4, _⟩ := harr a ha; ⟨h1, h2, h3, h4⟩
   have hfresh : (G.wv i0).obj = true := by rw [(LemSync.mb_init hi0).2.2]; rfl
   -- a read of the object from `i0` or from updates that write states returns a state
-  have hsrc : ∀ b, G.Reads b → G.SameFp b i0 → ¬G.IsInit b → ¬G.IsNc b →
+  have hsrc : ∀ b, G.Reads b → G.SameFp b i0 → ¬G.IsInit b →
       (∀ w ∈ A, ∀ l, G.rf w l b → ∃ s, G.wv w = .mbar s) → ∃ s, G.rv b = .mbar s := by
-    intro b hrd hbl hbi hbn hA
-    have hb0 : G.In b l0 := (hbl l0).2 (by simp [Exec.In, Exec.fp, hi0, Ev.fp, hl0])
-    rcases LemSync.mb_src h hw hi0 hci harr' hs hrd hbl hbi hbn with hall | ⟨w, hwA, l, hrf, hall⟩
+    intro b hrd hbl hbi hA
+    have hb0 : G.In b l0 := (hbl l0).2 (by simp only [Exec.In, fp_own hi0, lone.mem]; exact hl0)
+    rcases LemSync.mb_src h hw hi0 hci harr' hs hrd hbl hbi with hall | ⟨w, hwA, l, hrf, hall⟩
     · rw [h.rv_src hrd hall hb0 hfresh, (LemSync.mb_init hi0).2.2]
       exact ⟨_, rfl⟩
     · obtain ⟨s, hs'⟩ := hA w hwA l hrf
@@ -206,7 +206,7 @@ theorem tx_read {b : E} (hrd : G.Reads b) (hbl : G.SameFp b i0) (hbi : ¬G.IsIni
     | _ m ih =>
     intro a ha hm
     obtain ⟨hrd, hwa, hai, hal, hwv⟩ := harr a ha
-    obtain ⟨s, hs'⟩ := hsrc a hrd hal hai (not_nc_writes hwa) fun w hwA' l hrf => by
+    obtain ⟨s, hs'⟩ := hsrc a hrd hal hai fun w hwA' l hrf => by
       have hco : G.co w a := (h.rmw_source hrf hwa).1
       have hal' : G.In a l := (h.wf.rf_wf w l a hrf).2.2.2
       refine ih _ ?_ w hwA' rfl
@@ -217,7 +217,7 @@ theorem tx_read {b : E} (hrd : G.Reads b) (hbl : G.SameFp b i0) (hbi : ¬G.IsIni
       · exact h.wf.co_irrefl w (Finset.mem_filter.1 (hsub (Finset.mem_filter.2 ⟨hwA', hco⟩))).2
     rw [hwv, hs']
     exact Upd.mbStep_getD _ _ _
-  exact hsrc b hrd hbl hbi hbn fun w hw' _ _ => hwA _ w hw' rfl
+  exact hsrc b hrd hbl hbi fun w hw' _ _ => hwA _ w hw' rfl
 
 variable (hok : ∀ S ⊆ A, S.sum da ≤ c.1 ∧ MbState.txOk (S.sum dt) = true ∧ (0 ≤ S.sum dt ∨ ∀ x ∈ S, dt x ≤ 0))
   (hlast : ∀ S ⊆ A, S.sum da = c.1 → S.sum dt = 0 → S = A)
@@ -227,7 +227,7 @@ include hok hlast
 theorem tx_state {a : E} (ha : a ∈ A) :
     ∃ S ⊆ A, a ∉ S ∧ G.rv a = .mbar ⟨c.1, 0, c.1 - S.sum da, S.sum dt⟩ := by
   obtain ⟨hrd, hwa, hai, hal, -⟩ := harr a ha
-  obtain ⟨s, hs'⟩ := tx_read h hw hi0 hl0 hci harr hs hrd hal hai (not_nc_writes hwa)
+  obtain ⟨s, hs'⟩ := tx_read h hw hi0 hl0 hci harr hs hrd hal hai
   obtain ⟨S, hS, haS, rfl, -⟩ := LemSync.mb_count h hw hi0 hci harr hs hok hlast a ha s hs'
   exact ⟨S, hS, haS, hs'⟩
 
@@ -250,8 +250,8 @@ theorem tx_wait {q : E} {t : I.Th} {r : I.Rec} {k : Nat} {fp : List I.Loc} {sq :
   have hans := h.blocks_answers hq (by simp [Op.blocks])
   have hrv0 : G.rv q = v := by simp [Exec.rv, hq, Op.rv?, Exec.acc?]
   simp only [Exec.acc?, hq, Option.map_some, Option.getD_some, Op.answers, beq_iff_eq, Op.mapR] at hans
-  have hq0 : G.In q l0 := (hql l0).2 (by simp [Exec.In, Exec.fp, hi0, Ev.fp, hl0])
-  rcases LemSync.mb_src h hw hi0 hci harr' hs hrd hql hqi (not_nc_acc hq) with hall | ⟨w, hwA, l, hrf, hall⟩
+  have hq0 : G.In q l0 := (hql l0).2 (by simp only [Exec.In, fp_own hi0, lone.mem]; exact hl0)
+  rcases LemSync.mb_src h hw hi0 hci harr' hs hrd hql hqi with hall | ⟨w, hwA, l, hrf, hall⟩
   · rw [← hrv0, h.rv_src hrd hall hq0 (by rw [(LemSync.mb_init hi0).2.2]; rfl),
       (LemSync.mb_init hi0).2.2] at hans
     simp [Cond.eval, MbState.fresh] at hans

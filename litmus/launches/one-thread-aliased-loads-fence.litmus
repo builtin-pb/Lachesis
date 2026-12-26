@@ -1,8 +1,9 @@
 name The same with fence.proxy.alias between
 records T1740, PTX S:7049-7061, S:7353-7354, S:7612-7626
 status HW0 cal. (B300)
-note The reader names the word at the writer's address and at another, so by PTX's words its second load races with the store whatever the fence.
+note Neither load races with the store (D-VA), and the fence orders the second load after the first across the two addresses (S:7353-7354).
 expect unseen
+program clean
 grid 2
 decl .global .u32 x;
 decl .global .u32 y;

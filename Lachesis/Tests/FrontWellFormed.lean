@@ -262,9 +262,21 @@ def kernQ (body : String) : String := kern ("  .reg .b32 %q<256>;\n" ++ body)
 #guard verdict (kern "  tcgen05.ld.sync.aligned.32x32b.x2.pack::16b.b32 {%r2, %r3}, [%r1];\n") == "read"
 #guard verdict (kern "  tcgen05.ld.sync.aligned.32x32b.x2.unpack::16b.b32 {%r2, %r3}, [%r1];\n") != "read"
 #guard verdict (kern "  tcgen05.st.sync.aligned.32x32b.x2.pack::16b.b32 [%r1], {%r2, %r3};\n") != "read"
--- `tcgen05.ld.red` (S:41712–41725, S:41840–41844) and `tcgen05.commit`'s `.sync_restrict::shared::read::mma::a`: refused
--- by name; its multicast mask's width `::32b` (S:45150–45156): read
+-- `tcgen05.ld.red.….f32` (S:41711–41724): of `.32x32b` or `.16x32bx2`, of `.x2` or more (S:41843–41844), without
+-- `.pack::16b`, `.min` or `.max` of `.f32`; ptxas 13.3 rejects each form not read here. An integer type and
+-- `.spcompress` are refused by name
+#guard verdict (kern "  tcgen05.ld.red.sync.aligned.32x32b.x2.max.abs.NaN.f32 {%r2, %r3}, %r4, [%r1];\n") == "read"
+#guard verdict (kern "  tcgen05.ld.red.sync.aligned.16x32bx2.x2.min.f32 {%r2, %r3}, %r4, [%r1], 2;\n") == "read"
+#guard verdict (kern "  tcgen05.ld.red.sync.aligned.32x32b.x1.max.f32 {%r2}, %r4, [%r1];\n") != "read"
+#guard verdict (kern "  tcgen05.ld.red.sync.aligned.16x64b.x2.max.f32 {%r2, %r3}, %r4, [%r1];\n") != "read"
+#guard verdict (kern "  tcgen05.ld.red.sync.aligned.32x32b.x2.pack::16b.max.f32 {%r2, %r3}, %r4, [%r1];\n") != "read"
+#guard verdict (kern "  tcgen05.ld.red.sync.aligned.32x32b.x2.max.ftz.f32 {%r2, %r3}, %r4, [%r1];\n") != "read"
+#guard verdict (kern "  tcgen05.ld.red.sync.aligned.32x32b.x2.max.b32 {%r2, %r3}, %r4, [%r1];\n") != "read"
+#guard verdict (kern "  tcgen05.ld.sync.aligned.32x32b.x2.max.b32 {%r2, %r3}, [%r1];\n") != "read"
 #guard verdict (kern "  tcgen05.ld.red.sync.aligned.32x32b.x2.max.u32 {%r2, %r3}, %r4, [%r1];\n") == "refused"
+#guard verdict (kern "  tcgen05.ld.red.spcompress.sync.aligned.32x32b.x4.max.sp::2:4.f32.b2 {%r2}, {%r3, %r4}, %r1, [%r1];\n") == "refused"
+-- `tcgen05.commit`'s `.sync_restrict::shared::read::mma::a`: refused by name; its multicast mask's width
+-- `::32b` (S:45150–45156): read
 #guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.sync_restrict::shared::read::mma::a.shared::cluster.b64 [bar];\n") == "refused"
 #guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster::32b.b64 [bar], %r2;\n") == "read"
 #guard verdict (kern "  tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [bar];\n") == "read"
@@ -311,6 +323,13 @@ def kernQ (body : String) : String := kern ("  .reg .b32 %q<256>;\n" ++ body)
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  setp.eq.ftz.f64 %p1, %fd1, %fd2;\n") != "read"
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  set.eq.ftz.u32.f64 %r1, %fd1, %fd2;\n") != "read"
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  setp.eq.f64 %p1, %fd1, %fd2;\n") == "read"
+-- `set`'s destination: an integer type from every source, `.f32` from `.f32` or `.f64` alone, a packed type from itself
+#guard ["u32.f16", "s32.bf16"].all fun t => verdict (kern s!"  .reg .b16 %rs<4>;\n  set.eq.{t} %r1, %rs1, %rs2;\n") == "read"
+#guard ["f32.f16", "f32.bf16"].all fun t => verdict (kern s!"  .reg .b16 %rs<4>;\n  set.eq.{t} %r1, %rs1, %rs2;\n") == "refused"
+#guard ["u32.f32", "f32.f32", "s32.f16x2", "f16x2.f16x2", "bf16x2.bf16x2"].all fun t =>
+  verdict (kern s!"  set.eq.{t} %r1, %r2, %r3;\n") == "read"
+#guard ["f32.f16x2", "f16x2.bf16x2", "bf16x2.f32"].all fun t => verdict (kern s!"  set.eq.{t} %r1, %r2, %r3;\n") == "refused"
+#guard verdict (kern "  .reg .f64 %fd<4>;\n  set.eq.f32.f64 %r1, %fd1, %fd2;\n") == "read"
 #guard verdict (kern "  .reg .f32 %f<4>;\n  setp.eq.ftz.f32 %p1, %f1, %f2;\n") == "read"
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  min.f64 %fd1, %fd2, %fd3, %fd1;\n") != "read"
 #guard verdict (kern "  .reg .f64 %fd<4>;\n  min.f64 %fd1, %fd2, %fd3;\n") == "read"

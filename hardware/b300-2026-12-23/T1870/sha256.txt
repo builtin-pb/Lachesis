@@ -1,0 +1,7 @@
+75796ab035f3e5cc4d197d766bdbdf51c1788a1a3dc7c3e5a0e1034a0ae87c09  ../../tests/nc-before-wait/build.sh
+bd5a50c5b335941992b3c2b3c9e4f62709e04764f5d7c10228a8ccb4540fde57  ../../tests/nc-before-wait/probe.cu
+3f296834ff99f89bedaac603fc06adf6f440794458cdc434efea686787d89bd5  ../../tests/nc-before-wait/run.sh
+8da9509848aaf160b566086ada97d6f042c4762e41a571abaf9cc72c6acbd4cc  ../../tests/nc-before-wait/shapes.cu
+707817ec57310f07f1f3f5d6091e836e28474fe00e26f8f849223c74680abbd2  outputs/run.txt
+79b65d00719aeaa0fad399418cc0a63a9b9117d776ccdc08b7338b5d8807aac2  sass-excerpts.txt
+554833a59b153e118797b3d62c308346bcfb0efce259dca1db8059d372969586  shapes.txt

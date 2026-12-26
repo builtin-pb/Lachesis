@@ -1,4 +1,4 @@
-// TRIHWX8 (T1474): elect.sync inside a runtime-bounded loop, the shape of K:c70-blackwell-gemm:1455-1646 and
+// ours (T1474): elect.sync inside a runtime-bounded loop, the shape of K:c70-blackwell-gemm:1455-1646 and
 // K:triton-descriptor-sm100:935-972 (each K iteration the warp runs elect.sync and the elected lane issues the
 // stage's work and its signal). Per iteration t, with v = epoch * T + t + 1, the elected lane of a full-mask
 // elect.sync stores v to a shared word and other lanes read it after a synchronization, counting each read stale

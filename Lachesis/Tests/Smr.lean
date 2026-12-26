@@ -10,8 +10,7 @@ undefined." (S:46453–46457; `.aligned`, S:46481–46484). The model (`Instr.se
 (`.sync`, S:46477–46479), then joins its warpgroup's round at the warpgroup's word (`Env.wg`, `Upd.wg`, `Val.wg`); a
 round is one line, each thread of the warpgroup the launch holds joining it once; a join at another line or a second
 join is undefined (`Upd.eval`, `Exec.Invalid`); a round open at the end is held (`Val.owed`, `Exec.Leak`). A program
-PTX clearly calls undefined is bad, harm shown or not (approved; on
-this one's cost, "sounds good").
+PTX clearly calls undefined is bad, harm shown or not.
 
 Each rule on one step of the word's update (`Upd.eval`, `Val.owed`, `decide`) and on small programs through the checker
 (`Runner.summary`: the program's faults and whether its outcome is admitted, the search exhaustive within its bounds,

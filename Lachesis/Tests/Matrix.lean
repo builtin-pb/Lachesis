@@ -19,8 +19,8 @@ Each rule of `ldmatrix`, `stmatrix`, and `mma.sync` (`Front/Memory.lean`, `Front
   S:34886–34956, S:35130–35195): `matrixCoord` is a bijection on `(Fin 4 × Fin 8 × Fin 8)` in both `.trans = false` and
   `.trans = true` (`coord_bijection`, covering `.x4` across all 32 lanes), and `.m16n8.trans.b8`'s one onto its 512 bytes
   (`coord_bijection_m16n8`); direct `Instr.step` checks cover `.x4`
-  footprints and packing, `.trans` footprints on `ldmatrix` and `stmatrix`, `cat 16` truncation when `Loaded 2` reads an
-  object state, faulting (`s.fault = true`) when a supplier lane is absent from the launch (`Env.matrixCells` `none`),
+  footprints and packing, `.trans` footprints on `ldmatrix` and `stmatrix`, `cat 16` truncation when a half reads an
+  object state, failing (`StepOut.fails`) when a supplier lane is absent from the launch (`Env.matrixCells` `none`),
   and `.x2` second-matrix register order and alignment (`step_x4_trans_and_scrutiny`); whole-program checks cover
   non-transposed and `.trans` fragment placement with `%laneid` at a shared label (`ldmatrix_coord_and_laneid`,
   `stmatrix_coord_and_trans`) and `.x2` across non-contiguous shared arrays for both `ldmatrix.x2` and `stmatrix.x2`
@@ -46,7 +46,7 @@ Each rule of `ldmatrix`, `stmatrix`, and `mma.sync` (`Front/Memory.lean`, `Front
   `.kind::f8f6f4`, `.u8/.s8`, `.u4/.s4`, `.b1`, `.block_scale`, `mma.sp`, `wmma`, `wgmma`, `movmatrix`) are refused by
   name (`mma_parse_and_refusals`); `Instr.step` and fast whole-program checks cover the `D37` nonfinite/finite pair
   (`T493`, both `.f32` and packed `.f16x2`), `d1`/`d2` and `a0`/`a1` separation (`T017`, `T058`), `arch 80` vs `arch 103`
-  `.f16` RNE join (`T298`, `T945`), `.bf16`/`.tf32` (`d = c`), `KLaunch.arch`, missing-lane fault (D-SH),
+  `.f16` RNE join (`T298`, `T945`), `.bf16`/`.tf32` (`d = c`), `KLaunch.arch`, missing-lane failure (D-SH),
   and exited-lane hang (`D-EX`) (`mma_step_and_programs`).
 -/
 
@@ -65,6 +65,14 @@ def warpLanes (lanes : List Nat) (decls body tail : String) : String :=
   let h := lanes.headD 0
   let peers := String.join (lanes.drop 1 |>.map fun k => s!"thread 0 {k}\n  bra W;\n")
   s!"name matrix\nexpect allowed\nblock 32\ndecl .global .u32 out0;\n{decls}thread 0 {h}\n  W:\n{body}{peers}{tail}"
+
+/-- Each lane sets to 0 the element pair it reads of each of `tiles` without `.trans` (at 16 bytes a group of four lanes
+and 4 a lane), so no lane loads contents nobody wrote. -/
+def zeroCells (tiles : List String) : String :=
+  "  mov.u32 %r24, %laneid;\n  and.b32 %r25, %r24, 3;\n  shl.b32 %r25, %r25, 2;\n" ++
+  "  and.b32 %r26, %r24, 28;\n  shl.b32 %r26, %r26, 2;\n  add.u32 %r25, %r25, %r26;\n" ++
+  String.join (tiles.map fun x =>
+    s!"  mov.u32 %r27, {x};\n  add.u32 %r27, %r27, %r25;\n  st.shared.u32 [%r27], 0;\n")
 
 def decodes (text : String) : Bool := (Front.readLitmus text).isOk
 
@@ -175,9 +183,9 @@ theorem coord_bijection_m16n8 :
 
 /-- Step environment with 512 bytes of `.shared::cta` memory `[0, 512)` for direct `Instr.step` checks. -/
 def envM (t : Nat) (i : Instr (Fin 4)) : Env (Fin 4) Nat :=
-  { code := [(none, i), (none, .exit)], tid := t, wgLanes := full, ctaSize := 32, cluSize := 32,
+  { code := [(none, i), (none, .exit)], tid := t, wgLanes := full, ctaSize := 32, cluSize := 32, leader := fun _ => 0, policy := cachePolicies.contains,
     locate := fun sp al a => if sp = .sp .shared ∧ a < 512 ∧ a % al = 0 then some a else none,
-    bar := fun b => 100 + b.val, round := fun m => m, meet := fun k => 200 + k }
+    bar := fun b => 100 + b.val, round := fun m => m, meet := fun _ k => 200 + k }
 
 /-- A 32-lane instance where each lane `q` offers row address `16 · q`. -/
 def rows32 : Offers := fun q => some ⟨0, 16 * q.val⟩
@@ -188,76 +196,69 @@ def inst2 : Offers
   | ⟨1, _⟩ => some { site := 0, arg := 16 }
   | _ => none
 
-def mtOf (i : Offers) : Meet := (i, .arrived 0, .arrived 32)
+/-- What a lane is told at a meeting at instance `i`: the arrivals its rendezvous reads, then `vs` in order. -/
+def mtOf (i : Offers) (vs : List Val := []) : Told := { Told.all with own := fun j => (.arrived 0 :: .arrived 32 :: vs).getD j (.num 0), ins := i }
+
+/-- Lane `t`'s step on what it is told, picking `ns` in order, then 0. -/
+def stepM (t : Nat) (i : Instr (Fin 4)) (told : Told) (ns : List Nat := []) : Option (StepOut Nat × TState (Fin 4)) :=
+  Instr.step (envM t i) {} told { Pick.all with num := fun j => ns.getD j 0 } i
 
 /-- Direct `Instr.step` checks:
 1. `.x4` `ldmatrix` on lane 5 emits the 2 `syncEvs` rendezvous stages plus 8 weak 2-byte reads across supplier lanes
    `1, 9, 17, 25` (`r.own.length = 3`) and packs each `(lo, hi)` pair into `ds[0..3]`; arity 3 has no step;
 2. `.x1.trans` on lane 5 (`g = 1, c = 2, 3`) reads/writes `[34, 35]` (low half, supplier lane 2) and `[50, 51]` (high
    half, supplier lane 3);
-3. `cat 16` truncates `Loaded 2` values on object states (`.mbar (.fresh 1)`, `2 ^ 16 + 5` and `2 ^ 16 + 7`, where
+3. `cat 16` truncates the halves picked on object states (`.mbar (.fresh 1)`, `2 ^ 16 + 5` and `2 ^ 16 + 7`, where
    `lo + 2 ^ 16 * hi ≥ 2 ^ 32` overflowed 32 bits) to 32 bits (`0x00070005 < 2 ^ 32`);
 4. When a supplier lane is absent (`inst2` on lane 1 `.trans`, `i 2 = i 3 = none`), `ldmatrix` and `stmatrix` emit only
-   the 2 rendezvous stages (`r.own.length = 2`, zero memory accesses) with `s.fault = true` (`D-SH`);
+   the 2 rendezvous stages and the failure (`r.own.length = 3`, zero memory accesses; `D-SH`);
 5. `.x2` `stmatrix` on lane 0 writes `%r0` halves to `[0, 1]` and `[2, 3]` and `%r1` halves to `[256, 257]` and
-   `[258, 259]`, faults when supplier lane 9 (`8 ≤ 9 < 16`) offers misaligned `258`, and ignores unused lane 16 (`16 ≥ 8·2`)
+   `[258, 259]`, fails when supplier lane 9 (`8 ≤ 9 < 16`) offers misaligned `258`, and ignores unused lane 16 (`16 ≥ 8·2`)
    offering `258`;
 6. `.m16n8.trans.b8` `stmatrix` on lane 5 writes its elements 0 and 1 to byte 1 of rows 2 and 3, and 2 and 3 to byte 9. -/
 theorem step_x4_trans_and_scrutiny :
-    ((Instr.step (envM 5 (.ldmatrix false [0, 1, 2, 3] (.imm 80))) {}
-      (.ldmatrix false [0, 1, 2, 3] (.imm 80))
-      (mtOf rows32, [(.num 1, 1), (.num 2, 2), (.num 3, 3), (.num 4, 4),
-                     (.num 5, 5), (.num 6, 6), (.num 7, 7), (.num 8, 8)])).map
-      fun (r, s) => (r.own.length, s.fault, [0, 1, 2, 3].map s.regs)) =
+    ((stepM 5 (.ldmatrix false [0, 1, 2, 3] (.imm 80))
+      (mtOf rows32 [.num 1, .num 2, .num 3, .num 4, .num 5, .num 6, .num 7, .num 8])).map
+      fun (r, s) => (r.own.length, r.fails, [0, 1, 2, 3].map s.regs)) =
       some (3, false, [some (1 + 65536 * 2), some (3 + 65536 * 4),
                        some (5 + 65536 * 6), some (7 + 65536 * 8)]) ∧
-    (Instr.step (envM 0 (.stmatrix 2 false (.imm 0) [.imm 1, .imm 2, .imm 3])) {}
-      (.stmatrix 2 false (.imm 0) [.imm 1, .imm 2, .imm 3]) (mtOf rows32)).isNone = true ∧
-    ((Instr.step (envM 5 (.ldmatrix true [0] (.imm 80))) {}
-      (.ldmatrix true [0] (.imm 80))
-      (mtOf rows32, [(.num 0x0021, 0x0021), (.num 0x0031, 0x0031)])).map
-      fun (r, s) => (r.own.getD 2 [], s.fault, s.regs 0)) =
+    (stepM 0 (.stmatrix 2 false (.imm 0) [.imm 1, .imm 2, .imm 3]) (mtOf rows32)).isNone = true ∧
+    ((stepM 5 (.ldmatrix true [0] (.imm 80))
+      (mtOf rows32 [.num 0x0021, .num 0x0031])).map
+      fun (r, s) => (r.own.getD 2 [], r.fails, s.regs 0)) =
       some ([.acc ⟨[34, 35], .read .weak .ret (.num 0x0021)⟩,
              .acc ⟨[50, 51], .read .weak .ret (.num 0x0031)⟩], false, some 0x00310021) ∧
-    ((Instr.step (envM 5 (.stmatrix 2 true (.imm 80) [.imm 0x00bb00aa])) {}
-      (.stmatrix 2 true (.imm 80) [.imm 0x00bb00aa]) (mtOf rows32)).map
-      fun (r, s) => (r.own.getD 2 [], s.fault)) =
+    ((stepM 5 (.stmatrix 2 true (.imm 80) [.imm 0x00bb00aa]) (mtOf rows32)).map
+      fun (r, _) => (r.own.getD 2 [], r.fails)) =
       some ([.acc ⟨[34, 35], .write .weak 0x00aa⟩, .acc ⟨[50, 51], .write .weak 0x00bb⟩], false) ∧
-    ((Instr.step (envM 5 (.stmatrix 1 true (.imm 80) [.imm 0xddccbbaa])) {}
-      (.stmatrix 1 true (.imm 80) [.imm 0xddccbbaa]) (mtOf rows32)).map
-      fun (r, s) => (r.own.getD 2 [], s.fault)) =
+    ((stepM 5 (.stmatrix 1 true (.imm 80) [.imm 0xddccbbaa]) (mtOf rows32)).map
+      fun (r, _) => (r.own.getD 2 [], r.fails)) =
       some ([.acc ⟨[33], .write .weak 0xaa⟩, .acc ⟨[49], .write .weak 0xbb⟩,
              .acc ⟨[41], .write .weak 0xcc⟩, .acc ⟨[57], .write .weak 0xdd⟩], false) ∧
     (let mbs := Val.mbar (MbState.fresh 1)
-     ((Instr.step (envM 0 (.ldmatrix false [0] (.imm 0))) {}
-      (.ldmatrix false [0] (.imm 0))
-      (mtOf inst2, [(mbs, 2 ^ 16 + 5), (mbs, 2 ^ 16 + 7)])).map fun (_, s) => s.regs 0)) =
+     ((stepM 0 (.ldmatrix false [0] (.imm 0))
+      (mtOf inst2 [mbs, mbs]) [2 ^ 16 + 5, 2 ^ 16 + 7]).map fun (_, s) => s.regs 0)) =
       some (some 0x00070005) ∧
-    ((Instr.step (envM 1 (.ldmatrix true [0] (.imm 16))) {}
-      (.ldmatrix true [0] (.imm 16))
-      (mtOf inst2, [(.num 0xbeef, 0xbeef), (.num 0xdead, 0xdead)])).map
-      fun (r, s) => (r.own.length, s.fault, s.regs 0)) =
-      some (2, true, none) ∧
-    ((Instr.step (envM 1 (.stmatrix 2 true (.imm 16) [.imm 0x00070005])) {}
-      (.stmatrix 2 true (.imm 16) [.imm 0x00070005]) (mtOf inst2)).map
-      fun (r, s) => (r.own.length, s.fault)) =
-      some (2, true) ∧
+    ((stepM 1 (.ldmatrix true [0] (.imm 16))
+      (mtOf inst2 [.num 0xbeef, .num 0xdead])).map
+      fun (r, s) => (r.own.length, r.fails, s.regs 0)) =
+      some (3, true, some 0) ∧
+    ((stepM 1 (.stmatrix 2 true (.imm 16) [.imm 0x00070005]) (mtOf inst2)).map
+      fun (r, _) => (r.own.length, r.fails)) =
+      some (3, true) ∧
     (let rows16 : Offers := fun q => if q.val < 8 then some ⟨0, 16 * q.val⟩ else some ⟨0, 256 + 16 * (q.val - 8)⟩
-     ((Instr.step (envM 0 (.stmatrix 2 false (.imm 0) [.imm 0x000b000a, .imm 0x000d000c])) {}
-      (.stmatrix 2 false (.imm 0) [.imm 0x000b000a, .imm 0x000d000c]) (mtOf rows16)).map
-      fun (r, s) => (r.own.getD 2 [], s.fault))) =
+     ((stepM 0 (.stmatrix 2 false (.imm 0) [.imm 0x000b000a, .imm 0x000d000c]) (mtOf rows16)).map
+      fun (r, _) => (r.own.getD 2 [], r.fails))) =
       some ([.acc ⟨[0, 1], .write .weak 0x000a⟩, .acc ⟨[2, 3], .write .weak 0x000b⟩,
              .acc ⟨[256, 257], .write .weak 0x000c⟩, .acc ⟨[258, 259], .write .weak 0x000d⟩], false) ∧
     (let bad9 : Offers := fun q =>
        if q.val = 9 then some ⟨0, 258⟩
        else if q.val < 8 then some ⟨0, 16 * q.val⟩ else some ⟨0, 256 + 16 * (q.val - 8)⟩
-     ((Instr.step (envM 0 (.stmatrix 2 false (.imm 0) [.imm 0, .imm 0])) {}
-      (.stmatrix 2 false (.imm 0) [.imm 0, .imm 0]) (mtOf bad9)).map fun (_, s) => s.fault)) = some true ∧
+     ((stepM 0 (.stmatrix 2 false (.imm 0) [.imm 0, .imm 0]) (mtOf bad9)).map fun (r, _) => r.fails)) = some true ∧
     (let ok16 : Offers := fun q =>
        if q.val = 16 then some ⟨0, 258⟩
        else if q.val < 8 then some ⟨0, 16 * q.val⟩ else some ⟨0, 256 + 16 * (q.val - 8)⟩
-     ((Instr.step (envM 0 (.stmatrix 2 false (.imm 0) [.imm 0, .imm 0])) {}
-      (.stmatrix 2 false (.imm 0) [.imm 0, .imm 0]) (mtOf ok16)).map fun (_, s) => s.fault)) = some false := by
+     ((stepM 0 (.stmatrix 2 false (.imm 0) [.imm 0, .imm 0]) (mtOf ok16)).map fun (r, _) => r.fails)) = some false := by
   repeat (first | refine ⟨?_, ?_⟩ | decide)
 
 /-! ## 3. Whole-program `.m8n8.b16` coordinate map, `.x2` non-contiguous matrices, and `%laneid` at a shared label -/
@@ -267,7 +268,7 @@ theorem step_x4_trans_and_scrutiny :
 lanes compute `tile + 16 * %laneid` and execute `ldmatrix.sync.aligned.m8n8.x1.shared.b16`; lane 5 stores `%r4`. -/
 def ldCoordProg (v : Nat) : String :=
   warpLanes [0, 1, 5] "local .shared .align 16 .b8 tile[128];\n"
-    ("  mov.u32 %r30, %laneid;\n  setp.eq.u32 %p5, %r30, 5;\n" ++
+    (zeroCells ["tile"] ++ "  mov.u32 %r30, %laneid;\n  setp.eq.u32 %p5, %r30, 5;\n" ++
      "  @%p5 st.shared.u32 [tile+20], 0x00130012;\n" ++
      "  @%p5 st.shared.u16 [tile+34], 0x0021;\n" ++
      "  @%p5 st.shared.u16 [tile+50], 0x0031;\n" ++
@@ -285,8 +286,8 @@ def ldTransRaceProg (trans : Bool) : String :=
   let lanes := if trans then List.range 8 else [0, 1, 5]
   let peers := String.join (lanes.drop 1 |>.map fun k => s!"thread 0 {k}\n  bra W;\n")
   s!"name ld-trans-probe\nexpect bad\nblock 32\ndecl .global .u32 out0;\nlocal .shared .align 16 .b8 tile[128];\n" ++
-  "thread 0 0\n  W:\n  mov.u32 %r30, %laneid;\n  setp.eq.u32 %p0, %r30, 0;\n" ++
-  "  @%p0 st.shared.u16 [tile+34], 0x0021;\n" ++
+  "thread 0 0\n  W:\n" ++ (if trans then "" else zeroCells ["tile"]) ++
+  "  mov.u32 %r30, %laneid;\n  setp.eq.u32 %p0, %r30, 0;\n  @%p0 st.shared.u16 [tile+34], 0x0021;\n" ++
   "  shl.b32 %r2, %r30, 4;\n  mov.u32 %r3, tile;\n  add.u32 %r3, %r3, %r2;\n" ++
   s!"  ldmatrix.sync.aligned.m8n8.x1{if trans then ".trans" else ""}.shared.b16 \{%r4}, [%r3];\n" ++
   peers ++ "final out0 = 0\n"
@@ -297,10 +298,10 @@ lane 5 reads row 1 cols 2..3 from supplier lane 1 (`0x00130012` at `[tile+20]`),
 `.trans` (`0x00310021`) and reading its own lane's row 5 (`0x00990088` at `[tile+84]`), and has no race with lane 0's
 store at `[tile+34]`; with `.trans` (`[0..7]`), lane 5's read of row 2 col 1 `[tile+34]` races with lane 0's store. -/
 theorem ldmatrix_coord_and_laneid :
-    execSummary (ldCoordProg 0x00130012) = some (["leftover"], true) ∧
-    execSummary (ldCoordProg 0x00120013) = some (["leftover"], false) ∧
-    execSummary (ldCoordProg 0x00310021) = some (["leftover"], false) ∧
-    execSummary (ldCoordProg 0x00990088) = some (["leftover"], false) ∧
+    execSummary (ldCoordProg 0x00130012) = some ([], true) ∧
+    execSummary (ldCoordProg 0x00120013) = some ([], false) ∧
+    execSummary (ldCoordProg 0x00310021) = some ([], false) ∧
+    execSummary (ldCoordProg 0x00990088) = some ([], false) ∧
     (execSummary (ldTransRaceProg false)).map (·.1.contains "race") = some false ∧
     (witnessSummary (ldTransRaceProg true)).map (·.1.contains "race") = some true := by
   repeat (first | refine ⟨?_, ?_⟩ | native_decide)
@@ -311,7 +312,7 @@ theorem ldmatrix_coord_and_laneid :
 def ldX2Prog (pickSecond : Bool) (v : Nat) : String :=
   warpLanes [0, 2, 8, 10]
     "local .shared .align 16 .b8 tileA[128];\nlocal .shared .align 16 .b8 gap[16];\nlocal .shared .align 16 .b8 tileB[128];\n"
-    ("  mov.u32 %r30, %laneid;\n  setp.eq.u32 %p0, %r30, 0;\n" ++
+    (zeroCells ["tileA", "tileB"] ++ "  mov.u32 %r30, %laneid;\n  setp.eq.u32 %p0, %r30, 0;\n" ++
      "  @%p0 st.shared.u32 [tileA+0], 0x000b000a;\n" ++
      "  @%p0 st.shared.u32 [gap+0], 0x00ff00ee;\n" ++
      "  @%p0 st.shared.u32 [tileB+0], 0x000d000c;\n" ++
@@ -342,11 +343,11 @@ set_option maxHeartbeats 2000000 in
 (`tileB`, `0x000d000c`, not `tileA + 128` = `gap` = `0x00ff00ee`), separating swapped or single-matrix readings on both
 `ldmatrix.x2` (S:34897–34901) and `stmatrix.x2` (S:35183–35185). -/
 theorem matrix_x2_noncontiguous_and_order :
-    execSummary (ldX2Prog false 0x000b000a) = some (["leftover"], true) ∧
-    execSummary (ldX2Prog false 0x000d000c) = some (["leftover"], false) ∧
-    execSummary (ldX2Prog true 0x000d000c) = some (["leftover"], true) ∧
-    execSummary (ldX2Prog true 0x00ff00ee) = some (["leftover"], false) ∧
-    execSummary (ldX2Prog true 0x000b000a) = some (["leftover"], false) ∧
+    execSummary (ldX2Prog false 0x000b000a) = some ([], true) ∧
+    execSummary (ldX2Prog false 0x000d000c) = some ([], false) ∧
+    execSummary (ldX2Prog true 0x000d000c) = some ([], true) ∧
+    execSummary (ldX2Prog true 0x00ff00ee) = some ([], false) ∧
+    execSummary (ldX2Prog true 0x000b000a) = some ([], false) ∧
     execSummary (stX2Prog "[tileB+0]" 0x000d000c) = some ([], true) ∧
     execSummary (stX2Prog "[tileB+0]" 0x000b000a) = some ([], false) ∧
     execSummary (stX2Prog "[tileB+0]" 0x000c000d) = some ([], false) ∧
@@ -401,7 +402,7 @@ def alignProg (isStore : Bool) (badLane badOff : Nat) : String :=
      s!"  setp.eq.u32 %p1, %r30, {badLane};\n  mov.u32 %r5, tile;\n  add.u32 %r5, %r5, {badOff};\n" ++
      "  selp.u32 %r6, %r5, %r3, %p1;\n" ++
      (if isStore then "  stmatrix.sync.aligned.m8n8.x1.shared.b16 [%r6], {%r4};\n"
-      else "  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r7}, [%r6];\n"))
+      else zeroCells ["tile"] ++ "  ldmatrix.sync.aligned.m8n8.x1.shared.b16 {%r7}, [%r6];\n"))
     "final out0 = 0\n"
 
 /-- `.x2` alignment separator on `[0, 2, 8, 10]`: supplier lane 10 (`8 ≤ 10 < 16`) offers misaligned `tileB + 2`. -/
@@ -455,13 +456,13 @@ theorem matrix_alignment_bounds_and_suppliers :
     (summary (alignProg false 7 2)).map (·.1.contains "undefined") = some true ∧
     (summary (alignProg true 7 2)).map (·.1) = some ["undefined"] ∧
     (summary (alignProg false 7 128)).map (·.1.contains "undefined") = some true ∧
-    summary (alignProg false 8 2) = some (["leftover"], true) ∧
+    summary (alignProg false 8 2) = some ([], true) ∧
     summary (alignProg true 8 2) = some ([], true) ∧
     (execSummary alignX2Prog).map (·.1) = some ["undefined"] ∧
-    (summary (missingSupplierProg false)).map (·.1.contains "undefined") = some true ∧
+    (verdictOf (missingSupplierProg false)).toOption.map (·.1.faults.contains "undefined") = some true ∧
     (summary (missingSupplierProg true)).map (·.1) = some ["undefined"] ∧
     summary exitedLaneProg = some (["hang"], false) ∧
-    summary leftoverDistinctHalvesProg = some (["leftover"], true) := by
+    witnessSummary leftoverDistinctHalvesProg = some ([], true) := by
   repeat (first | refine ⟨?_, ?_⟩ | native_decide)
 
 /-! ## 5. `.sync.aligned` warp convergence and predicate guards -/
@@ -502,11 +503,13 @@ theorem matrix_aligned_convergence :
 
 /-! ## 6. Weak memory operations -/
 
-/-- 2-lane warp (`[0, 1]`): lane 1 writes `0x00030002` to `[tile+0..7]`, optionally executes `bar.warp.sync 0xffffffff;`
+/-- 2-lane warp (`[0, 1]`): each lane zeroes the cells it reads, then, after a `bar.warp.sync`, lane 1 writes
+`0x00030002` to `[tile+0..7]`, optionally executes `bar.warp.sync 0xffffffff;`
 (`synced`), and both lanes execute `ldmatrix.x1`; lane 0 stores `%r5` to `out0`. -/
 def ldWeakProg (synced : Bool) (v : Nat) : String :=
   warpLanes [0, 1] "local .shared .align 16 .b8 tile[128];\n"
     ("  mov.u32 %r30, %laneid;\n  setp.eq.u32 %p0, %r30, 0;\n  setp.eq.u32 %p2, %r30, 1;\n" ++
+     zeroCells ["tile"] ++ "  bar.warp.sync 0xffffffff;\n" ++
      "  @%p2 st.shared.u32 [tile+0], 0x00030002;\n  @%p2 st.shared.u32 [tile+4], 0x00030002;\n" ++
      (if synced then "  bar.warp.sync 0xffffffff;\n" else "") ++
      "  shl.b32 %r2, %r30, 4;\n  mov.u32 %r3, tile;\n  add.u32 %r3, %r3, %r2;\n" ++
@@ -528,7 +531,7 @@ def stWeakProg (synced : Bool) (readerLane v : Nat) : String :=
 set_option maxHeartbeats 4000000 in
 /-- `ldmatrix` and `stmatrix` are weak memory operations whose `.sync` orders no memory across lanes (S:34854–34855,
 S:34959, S:35111–35112, S:35197): without `bar.warp.sync`, cross-lane `st.shared → ldmatrix` and `stmatrix → ld.shared`
-race and admit the stale/leftover `0`; with `bar.warp.sync`, both are completely clean and forbid `0`; lane 0 reading
+race and admit the older `0` (`ldWeakProg`'s cells zeroed first, before a `bar.warp.sync`); with `bar.warp.sync`, both are completely clean and forbid `0`; lane 0 reading
 its own `stmatrix` write at `[tile+0]` without `bar.warp.sync` is ordered in program order (`MorallyStrong`) and forbids
 `0`. -/
 theorem matrix_weak_memory :
@@ -622,9 +625,14 @@ theorem two_arch_refused :
   constructor <;> native_decide
 
 def envMma (arch lanes t : Nat) (i : Instr (Fin 4)) : Env (Fin 4) Nat :=
-  { code := [(none, i), (none, .exit)], tid := t, wgLanes := lanes, ctaSize := 32, cluSize := 32,
+  { code := [(none, i), (none, .exit)], tid := t, wgLanes := lanes, ctaSize := 32, cluSize := 32, leader := fun _ => 0, policy := cachePolicies.contains,
     locate := fun _ _ _ => none, bar := fun b => 100 + b.val, round := fun m => m,
-    meet := fun k => 200 + k, arch := arch }
+    meet := fun _ k => 200 + k, arch := arch }
+
+/-- The registers `0 … 3` after lane 0's `mma.sync` at instance `ins` on `arch`, picking `n` for every element left open;
+`none` where it has no step. -/
+def mmaRegs (arch : Nat) (i : Instr (Fin 4)) (ins : Offers) (n : Nat := 0) (s : TState (Fin 4) := {}) : Option (List (Option Nat)) :=
+  (Instr.step (envMma arch full 0 i) s (mtOf ins) (.all n) i).map fun (_, s) => [0, 1, 2, 3].map s.regs
 
 def pack6 (ws : List Nat) : Nat := ws.foldr (fun x a => bits x 0 32 + 2 ^ 32 * a) 0
 
@@ -636,57 +644,44 @@ def fullWarpMma (arch : Nat) (body finals : String) : String :=
 set_option maxHeartbeats 4000000 in
 /-- Step-level and fast whole-program checks for `mma.sync.aligned`:
 1. **`D37` pair (`T493`)**: nonfinite `C[0,0]` (`0x7f800000` in `.f32`, `0x7c00` in packed `.f16x2`) leaves `D[0,0]` open
-   to `0x12345678` / `0x1234` while holding finite sibling `D[0,1]` exact (`0x3f800000` / `0x3c00`); replacing `C[0,0]`
-   with finite `1.0` rejects `0x12345678` / `0x1234`; `mmaSyncChoices` unpacks `0x1234` from `0x3c001234`;
+   to the pick (`0x12345678` / `0x1234`) while holding finite sibling `D[0,1]` exact (`0x3f800000` / `0x3c00`) on the same
+   pick; replacing `C[0,0]` with finite `1.0` leaves nothing to it; `mmaSyncChoices` unpacks `0x1234` from `0x3c001234`;
 2. **V2 (`d1`/`d2` and `a0`/`a1`, `T017`/`T058`)**: `A[0,0]=2`, `A[8,0]=5`, `B[0,0]=2`, `B[0,1]=3` produces
-   `[4.0f, 6.0f, 10.0f, 15.0f]`, rejecting `d1 ↔ d2` swap and `a1 → a0` collapse;
-3. **The `.f16` join of `T298` and `T945`**, on operands of our own: `2048.0 + 1.0 + 1.0` yields `0x00006800` at `arch 80` and `0x00006801` at `arch 103`
-   (refuting the other architecture's result on each);
+   `[4.0f, 6.0f, 10.0f, 15.0f]`, not with `d1 ↔ d2` swapped nor `a1 → a0` collapsed;
+3. **The `.f16` join of `T298` and `T945`**, on operands of our own: `2048.0 + 1.0 + 1.0` yields `0x00006800` at `arch 80` and `0x00006801` at `arch 103`;
 4. **`.bf16`, `.tf32` (`d = c`), and `KLaunch.arch`**: `.bf16` `16 · 1 · 2 = 32.0f` (`0x42000000`); `.tf32` (Figures 75 to
    77's layout, S:33078–33247) with `A[0,0] = 2` (`0x40000001` truncates to it), `A[8,0] = 5`, `A[0,4] = 7`, `B[0,0] = 2`,
    `B[4,0] = 1`, `B[0,1] = 3`, `C[0,0] = 1` gives `[12, 6, 10, 15]`: another value with B transposed, `a1 ↔ a2` or
    `d1 ↔ d2`; and `KLaunch` forwards `arch := 80` into `Env.arch`;
-5. **Missing and exited lanes**: lane 3, part of whose column 7 of `B` lane 31 holds, faults where lane 31 is absent
-   (`s.fault = true`, `["undefined"]`), and an exited warp lane hangs at `syncEvs` (`["hang"]`, `D-EX`). -/
+5. **Missing and exited lanes**: lane 3, part of whose column 7 of `B` lane 31 holds, fails where lane 31 is absent
+   (`StepOut.fails`, `["undefined"]`), and an exited warp lane hangs at `syncEvs` (`["hang"]`, `D-EX`). -/
 theorem mma_step_and_programs :
     (let iF32 : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f32 false [0, 1, 2, 3] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
        [.imm 0x7f800000, .imm 0x3f800000, .imm 0, .imm 0]
      let iFin : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f32 false [0, 1, 2, 3] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
        [.imm 0x3f800000, .imm 0x3f800000, .imm 0, .imm 0]
      let zInst : Offers := fun _ => some ⟨0, 0⟩
-     ((Instr.step (envMma 80 full 0 iF32) {} iF32 (mtOf zInst, [0x12345678, 0x3f800000, 0, 0])).map
-       fun (_, s) => [0, 1, 2, 3].map s.regs) == some [some 0x12345678, some 0x3f800000, some 0, some 0] &&
-     (Instr.step (envMma 80 full 0 iF32) {} iF32 (mtOf zInst, [0x12345678, 0x12345678, 0, 0])).isNone &&
-     (Instr.step (envMma 80 full 0 iFin) {} iFin (mtOf zInst, [0x12345678, 0x3f800000, 0, 0])).isNone) = true ∧
+     mmaRegs 80 iF32 zInst 0x12345678 == some [some 0x12345678, some 0x3f800000, some 0, some 0] &&
+     mmaRegs 80 iFin zInst 0x12345678 == some [some 0x3f800000, some 0x3f800000, some 0, some 0]) = true ∧
     (let iF16 : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f16 false [0, 1] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
        [.imm 0x3c007c00, .imm 0]
      let zInst : Offers := fun _ => some ⟨0, 0⟩
-     ((Instr.step (envMma 80 full 0 iF16) {} iF16 (mtOf zInst, [0x1234, 0x3c00, 0, 0])).map
-       fun (_, s) => s.regs 0) == some (some 0x3c001234) &&
-     (Instr.step (envMma 80 full 0 iF16) {} iF16 (mtOf zInst, [0x1234, 0x5678, 0, 0])).isNone &&
-     ((mmaSyncChoices (envMma 80 full 0 iF16) {} 16 16 Float.f16 Float.f16 Float.f16 false [.imm 0x3c007c00, .imm 0] (mtOf zInst) [0x3c001234]).1.any
-       fun (_, ws) => ws == [0x1234, 0x3c00, 0, 0])) = true ∧
+     mmaRegs 80 iF16 zInst 0x1234 == some [some 0x3c001234, some 0, none, none] &&
+     (mmaSyncChoices (envMma 80 full 0 iF16) {} 16 16 Float.f16 Float.f16 Float.f16 false [.imm 0x3c007c00, .imm 0] zInst
+       [0x3c001234]).1.any (· == [0x1234, 0x3c00, 0, 0])) = true ∧
     (let iV2 : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f32 false [0, 1, 2, 3] [.imm 0x4000, .imm 0x4500, .imm 0, .imm 0]
        [.imm 0x4000, .imm 0] [.imm 0, .imm 0, .imm 0, .imm 0]
      let v2Inst : Offers := fun q =>
        if q.val == 0 then some ⟨0, pack6 [0x4000, 0x4500, 0, 0, 0x4000, 0]⟩
        else if q.val == 4 then some ⟨0, pack6 [0, 0, 0, 0, 0x4200, 0]⟩
        else some ⟨0, 0⟩
-     ((Instr.step (envMma 80 full 0 iV2) {} iV2 (mtOf v2Inst, [0x40800000, 0x40c00000, 0x41200000, 0x41700000])).map
-       fun (_, s) => [0, 1, 2, 3].map s.regs) ==
-         some [some 0x40800000, some 0x40c00000, some 0x41200000, some 0x41700000] &&
-     (Instr.step (envMma 80 full 0 iV2) {} iV2 (mtOf v2Inst, [0x40800000, 0x41200000, 0x40c00000, 0x41700000])).isNone &&
-     (Instr.step (envMma 80 full 0 iV2) {} iV2 (mtOf v2Inst, [0x40800000, 0x40c00000, 0x40800000, 0x40c00000])).isNone) = true ∧
+     mmaRegs 80 iV2 v2Inst == some [some 0x40800000, some 0x40c00000, some 0x41200000, some 0x41700000]) = true ∧
     (let iJoin : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f16 false [0, 1] [.imm 0x3c00, .imm 0, .imm 0x3c00, .imm 0]
        [.imm 0x3c00, .imm 0x3c00] [.imm 0x6800, .imm 0]
      let jInst : Offers := fun q =>
        if q.val == 0 then some ⟨0, pack6 [0x3c00, 0, 0x3c00, 0, 0x3c00, 0x3c00]⟩ else some ⟨0, 0⟩
-     ((Instr.step (envMma 80 full 0 iJoin) {} iJoin (mtOf jInst, [0x6800, 0, 0, 0])).map fun (_, s) => s.regs 0) ==
-       some (some 0x00006800) &&
-     (Instr.step (envMma 80 full 0 iJoin) {} iJoin (mtOf jInst, [0x6801, 0, 0, 0])).isNone &&
-     ((Instr.step (envMma 103 full 0 iJoin) {} iJoin (mtOf jInst, [0x6801, 0, 0, 0])).map fun (_, s) => s.regs 0) ==
-       some (some 0x00006801) &&
-     (Instr.step (envMma 103 full 0 iJoin) {} iJoin (mtOf jInst, [0x6800, 0, 0, 0])).isNone) = true ∧
+     mmaRegs 80 iJoin jInst == some [some 0x00006800, some 0, none, none] &&
+     mmaRegs 103 iJoin jInst == some [some 0x00006801, some 0, none, none]) = true ∧
     (let iBf : Instr (Fin 4) := .mmaSync 16 16 Float.bf16 Float.bf16 Float.f32 false [0, 1, 2, 3]
        [.imm 0x3f803f80, .imm 0x3f803f80, .imm 0x3f803f80, .imm 0x3f803f80]
        [.imm 0x40004000, .imm 0x40004000] [.imm 0, .imm 0, .imm 0, .imm 0]
@@ -698,23 +693,20 @@ theorem mma_step_and_programs :
        else if q.val == 4 then some ⟨0, pack6 [0, 0, 0, 0, 0x40400000, 0]⟩
        else some ⟨0, 0⟩
      let sTf := (((({} : TState (Fin 4)).set 0 0x3f800000).set 1 0).set 2 0).set 3 0
-     ((Instr.step (envMma 80 full 0 iBf) {} iBf (mtOf bfInst, [0x42000000, 0x42000000, 0x42000000, 0x42000000])).map
-       fun (_, s) => s.regs 0) == some (some 0x42000000) &&
-     ((Instr.step (envMma 80 full 0 iTf) sTf iTf (mtOf tfInst, [0x41400000, 0x40c00000, 0x41200000, 0x41700000])).map
-       fun (_, s) => [0, 1, 2, 3].map s.regs) ==
-         some [some 0x41400000, some 0x40c00000, some 0x41200000, some 0x41700000]) = true ∧
+     mmaRegs 80 iBf bfInst == some (List.replicate 4 (some 0x42000000)) &&
+     mmaRegs 80 iTf tfInst (s := sTf) == some [some 0x41400000, some 0x40c00000, some 0x41200000, some 0x41700000]) = true ∧
     (let ktxt := ".version 9.4\n.target sm_80\n.address_size 64\n.visible .entry k()\n{\n  ret;\n}\n"
      match Front.decodeKernelText ktxt with
      | .ok d =>
-       let ℓ80 : Front.KLaunch := { grid := (1, 1, 1), block := (32, 1, 1), dyn := 0, args := [], allocs := [], arch := 80 }
-       let ℓDef : Front.KLaunch := { grid := (1, 1, 1), block := (32, 1, 1), dyn := 0, args := [], allocs := [] }
+       let ℓ80 : Front.KLaunch := { grid := (1, 1, 1), block := (32, 1, 1), dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [], allocs := [], arch := 80 }
+       let ℓDef : Front.KLaunch := { grid := (1, 1, 1), block := (32, 1, 1), arch := Env.b300, dyn := 0, leader := fun _ _ _ => 0, policy := fun _ => false, args := [], allocs := [] }
        (ℓ80.env d 0 0).arch == 80 && (ℓDef.env d 0 0).arch == 103
      | .error _ => false) = true ∧
     (let iZ : Instr (Fin 4) := .mmaSync 16 16 Float.f16 Float.f16 Float.f32 false [0, 1, 2, 3] [.imm 0, .imm 0, .imm 0, .imm 0] [.imm 0, .imm 0]
        [.imm 0, .imm 0, .imm 0, .imm 0]
      let zInst : Offers := fun q => if q.val == 31 then none else some ⟨0, 0⟩
-     ((Instr.step (envMma 80 (full - 2 ^ 31) 3 iZ) {} iZ (mtOf zInst, [0, 0, 0, 0])).map
-       fun (r, s) => (r.own.length, s.fault, s.regs 0)) == some (2, true, none)) = true ∧
+     ((Instr.step (envMma 80 (full - 2 ^ 31) 3 iZ) {} (mtOf zInst) .all iZ).map
+       fun (r, s) => (r.own.length, r.fails, s.regs 0)) == some (3, true, some 0)) = true ∧
     witnessSummary (fullWarpMma 80
       ("  mov.u32 %r1, 0;\n  selp.u32 %r7, 0x3c007c00, 0, %p0;\n  mov.u32 %r8, 0;\n" ++
        "  mma.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%r9, %r10}, {%r1, %r1, %r1, %r1}, {%r1, %r1}, {%r7, %r8};\n" ++
@@ -746,10 +738,7 @@ theorem mma_f64_step :
       else if q.val == 1 || q.val == 2 then some ⟨0, u + 2 ^ 64 * one⟩
       else if q.val == 4 then some ⟨0, 2 ^ 64 * 0x4000000000000000⟩
       else some ⟨0, 0⟩
-    ((Instr.step (envMma 103 full 0 i) {} i (mtOf ins, [one, 0x4000000000000000])).map fun (_, s) => [0, 1].map s.regs) ==
-      some [some one, some 0x4000000000000000] &&
-    (Instr.step (envMma 103 full 0 i) {} i (mtOf ins, [one + 1, 0x4000000000000000])).isNone &&
-    (Instr.step (envMma 80 full 0 i) {} i (mtOf ins, [one, 0x4000000000000000])).isNone = true := by
+    mmaRegs 103 i ins == some [some one, some 0x4000000000000000, none, none] && (mmaRegs 80 i ins).isNone = true := by
   native_decide
 
 /-- `mma.sync`s whose A row is 128 bits (T1622): m16n8k8 at `.f16` into `.f32`, A in two registers and B in one, and
@@ -765,12 +754,8 @@ theorem mma_rows128_step :
     let j : Instr (Fin 4) := .mmaSync 8 16 (.int true 8) (.int true 8) Numerics.s32 false [0, 1] [.imm b] [.imm b]
       [.imm 0, .imm 0]
     let jns : Offers := fun _ => some ⟨0, b + 2 ^ 32 * b⟩
-    ((Instr.step (envMma 103 full 0 i) {} i (mtOf ins, List.replicate 4 0x41000000)).map fun (_, s) =>
-      [0, 1, 2, 3].map s.regs) == some (List.replicate 4 (some 0x41000000)) &&
-    (Instr.step (envMma 103 full 0 i) {} i (mtOf ins, List.replicate 4 0)).isNone &&
-    ((Instr.step (envMma 103 full 0 j) {} j (mtOf jns, [16, 16])).map fun (_, s) => [0, 1].map s.regs) ==
-      some [some 16, some 16] &&
-    (Instr.step (envMma 103 full 0 j) {} j (mtOf jns, [0, 0])).isNone = true := by
+    mmaRegs 103 i ins == some (List.replicate 4 (some 0x41000000)) &&
+    mmaRegs 103 j jns == some [some 16, some 16, none, none] = true := by
   native_decide
 
 #print axioms mma_parse_and_refusals

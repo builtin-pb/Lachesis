@@ -1,0 +1,30 @@
+name A vector store of one register never written, twice, whose two copies differ, then a store and a trap on that path
+records T1000 (hardware/index/registers.md: two reads of a register never written differ). PTX S:4179-4181, S:7506-7533, S:46393-46405. No hardware run.
+status CO
+note ptxas 12.9 and 13.3 (sm_100a) keep the .local pair in registers and give it the other path's 7 and 8 on both paths, so the store to y is unconditional and precedes the load's first use. T1 can copy its 1 to x, T0 can load it and reach the trap.
+note Open corner (SURFACE, "One number for a register a line reads twice"): the model gives the register one number for the whole line, so the pair is equal on that path, nothing is stored and no failure is found. Storing the pair by two lines, the model finds it undefined. Found.
+expect unseen
+grid 2
+decl .global .align 4 .u8 x[4];
+decl .global .align 4 .u8 y[4];
+local .local .align 8 .b8 L[8];
+thread 0 0
+  st.local.v2.u32 [L], {5, 5};
+  ld.relaxed.gpu.global.u32 %r0, [x];
+  setp.eq.u32 %p0, %r0, 1;
+  @%p0 bra A;
+  st.local.v2.u32 [L], {7, 8};
+  bra J;
+  A:
+  st.local.v2.u32 [L], {%r9, %r9};
+  J:
+  ld.local.v2.u32 {%r3, %r4}, [L];
+  setp.ne.u32 %p1, %r3, %r4;
+  @%p1 st.relaxed.gpu.global.u32 [y], 1;
+  @%p0 trap;
+  exit;
+thread 1 0
+  ld.relaxed.gpu.global.u32 %r2, [y];
+  st.relaxed.gpu.global.u32 [x], %r2;
+  exit;
+values 0 1 5 7 8

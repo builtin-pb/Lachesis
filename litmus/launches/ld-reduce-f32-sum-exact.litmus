@@ -1,0 +1,17 @@
+name multimem.ld_reduce.add.f32 of 1.5 and 2.25, whose sum is exact: 3.75 and no other
+records T1859, PTX S:18943-18944; hardware/b300-2026-12-23/T1850/README.md
+status HW0 cal. · B (13.3, 12.9)
+expect forbidden
+program clean
+grid 1
+decl .global .b32 x0 = 0x3fc00000;
+decl .global .b32 x1 = 0x40100000;
+decl .global .b32 g;
+alias g x0
+alias g x1
+decl .global .b32 out;
+launch 0
+thread 0 0
+  multimem.ld_reduce.weak.global.add.f32 %f1, [g];
+  st.global.b32 [out], %f1;
+final out = 1082130432

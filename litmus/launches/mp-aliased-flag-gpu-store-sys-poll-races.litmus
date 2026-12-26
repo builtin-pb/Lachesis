@@ -1,0 +1,22 @@
+name The same, the flag stored at .gpu and polled at .sys
+records PTX S:7049-7061, S:7106, S:7116-7119
+status PTX
+note D-VA takes two addresses as one only where both operations are at .sys.
+expect bad [race]
+grid 2
+decl .global .u32 x;
+decl .global .u32 f;
+decl .global .u32 g;
+alias g f
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.gpu.global.u32 [f], 1;
+launch 0
+thread 1 0
+  LP:
+  ld.acquire.sys.global.u32 %r0, [g];
+  setp.eq.u32 %p0, %r0, 0;
+  @%p0 bra LP;
+  ld.global.u32 %r1, [x];
+reads 1 1 0

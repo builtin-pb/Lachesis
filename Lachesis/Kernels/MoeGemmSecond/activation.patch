@@ -1,0 +1,12 @@
+--- a/vllm/model_executor/layers/fused_moe/experts/batched_deep_gemm_moe.py
++++ b/vllm/model_executor/layers/fused_moe/experts/batched_deep_gemm_moe.py
+@@ -219,7 +219,8 @@
+     tokens_per_expert = tokens_per_expert.to(device=y.device, dtype=torch.int32)
+ 
+     fp8_dtype = current_platform.fp8_dtype()
+-    y_q = torch.empty((E, T, H), dtype=fp8_dtype, device=y.device)
++    # Zeros: the product that follows takes an expert's rows by whole tiles, so it also reads rows that no token fills.
++    y_q = torch.zeros((E, T, H), dtype=fp8_dtype, device=y.device)
+ 
+     ys_shape, ys_strides, ys_dtype = scales_shape_stride_dtype(E, T, G, quant_scale_fmt)
+     y_s = torch.empty_strided(

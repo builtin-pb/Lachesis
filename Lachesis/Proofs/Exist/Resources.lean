@@ -29,11 +29,11 @@ allocators, and nothing else. -/
 def Mutable (P : Prog Th Cta Clu L R) (l : L) :=
   Cell P l ∨ Allocator P l
 
-namespace Fit
+namespace Basis
 
 variable [Fintype Th] [DecidableEq Cta] [DecidableEq Clu]
 
-variable (fit : Fit P)
+variable (fit : Basis P)
 
 include fit
 
@@ -83,23 +83,23 @@ theorem clean {l} (h : P.space l = .res) (r : ¬Round P l)
   have b : ¬Hand P l := fun x => Space.noConfusion (h.symm.trans (fit.hand x))
   exact ⟨fun x => x.elim c a,fun x => x.elim r b⟩
 
-theorem meeting (t n) : ¬Mutable P ((P.env t).meet n) ∧ ¬Stable P ((P.env t).meet n) :=
-  fit.clean (fit.words.1 t n).1 (fit.words.1 t n).2 (by simp [fit.fresh])
+theorem meeting (t μ n) : ¬Mutable P ((P.env t).meet μ n) ∧ ¬Stable P ((P.env t).meet μ n) :=
+  fit.clean (fit.words.1 t μ n).1 (fit.words.1 t μ n).2 (by simp [fit.fresh])
 
 theorem bar (t b) : ¬Mutable P ((P.env t).bar b) ∧ ¬Stable P ((P.env t).bar b) :=
   fit.clean (fit.words.2.1 t b).1 (fit.words.2.1 t b).2
     (by simp [(fit.barriers t b).1])
 
-theorem meet_bar (t n u b) : (P.env t).meet n ≠ (P.env u).bar b := by
+theorem meet_bar (t μ n u b) : (P.env t).meet μ n ≠ (P.env u).bar b := by
   intro h
-  have eq := fit.fresh t n
+  have eq := fit.fresh t μ n
   rw [h,(fit.barriers u b).1] at eq
   contradiction
 
 theorem byte {l} (h : Byte P l) : ¬Stable P l :=
   fun x => x.elim (fun r => h.1 (fit.round r)) h.2.2
 
-end Fit
+end Basis
 
 section
 
@@ -111,13 +111,13 @@ theorem Byte.width {l} (h : Byte P l) : (P.space l).bits = 8 := by
   cases he : P.space l <;> first | rfl | contradiction
 
 /-- The allocator still holds an allocator state, regardless of
-whether an update to it made the program faulty. -/
+whether an update to it was a fault. -/
 def Typed (P : Prog Th Cta Clu L R) (M : Mem L) : Prop :=
   ∀ l, Allocator P l → ∃ s, (M l).2 = .tmem s
 
 def Consumes (P : Prog Th Cta Clu L R) (M N : Mem L) : Prop :=
   ∀ l, Allocator P l → ∀ s, (M l).2 = .tmem s →
-    ∃ t, (N l).2 = .tmem t ∧ ∀ b k, t.fits b k → s.fits b k
+    ∃ t, (N l).2 = .tmem t ∧ ∀ b k, (Val.tmem t).fits b k → (Val.tmem s).fits b k
 
 variable {M N Z : Mem L} {zone : Set L}
 

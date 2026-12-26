@@ -1,0 +1,22 @@
+name A peer executes atom followed by an acquire fence
+records PTX S:7184-7186, S:7199-7202, S:7278-7280, S:7116-7119, S:7429-7437
+status PTX
+note The RMW may run first, so even the atom version can race. Final y of 2 forces it second. Only atom then acquires the publication.
+expect forbidden
+program bad [race]
+grid 2
+decl .global .u32 x;
+decl .global .u32 y;
+decl .global .u32 z;
+launch 0
+thread 0 0
+  st.global.u32 [x], 1;
+  st.release.sys.global.u32 [y], 1;
+launch 1
+thread 1 0
+  atom.relaxed.sys.global.add.u32 %r1, [y], 1;
+  fence.acquire.sys;
+  ld.global.u32 %r0, [x];
+  st.global.u32 [z], %r0;
+final y = 2
+final z = 0

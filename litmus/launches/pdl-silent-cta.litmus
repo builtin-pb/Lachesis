@@ -1,0 +1,20 @@
+name The CTA that did not issue reads a flag of the dependent while its sibling did issue
+records PTX S:28635-28639, S:7219-7222
+status PTX
+note The caller may see the flag. The other CTA must finish before the dependent may start. Both observing it would require the silent CTA to see the future, even with the caller still in flight.
+expect forbidden departs D-PDL
+program clean
+grid 3
+decl .global .u32 d;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  ld.acquire.gpu.global.u32 %r0, [d];
+thread 1 0
+  ld.acquire.gpu.global.u32 %r1, [d];
+launch 0 early 0
+thread 2 0
+  st.release.gpu.global.u32 [d], 1;
+  griddepcontrol.wait;
+reads 0 1
+reads 1 1

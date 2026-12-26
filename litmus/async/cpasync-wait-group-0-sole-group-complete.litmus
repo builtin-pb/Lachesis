@@ -3,7 +3,7 @@ records T485 (R44); hardware/index/async-transfers.md:13; hardware/ledger/orders
 status PTX (ac7, S:20981-20984, S:21031-21047: wait_group 0 waits for every prior group, whose writes are then visible to the thread); HW0 · B A H (all fresh)
 note One thread copies a fresh global word (1s) into its shared tile (0s before) by cp.async.cg, commits and waits as below, then reads the tile with ld.shared. 16 bytes; one copy per group. Outcome: the read is the old 0.
 note T485's wait_group 0 row.
-note Completeness order kept (approved: order completeness "reduced to only a few that are very very common and must be granted"): cp.async, commit_group, wait_group, then a read of the copied data. Central kernels relying on it: K:fa3-fwd-combine:348 (cp.async.ca), K:fa3-fwd-combine:359 (commit_group), K:fa3-fwd-combine:462 (wait_group 3), K:c47-ampere-streamk:866.
+note Completeness order kept: cp.async, commit_group, wait_group, then a read of the copied data. Central kernels relying on it: K:fa3-fwd-combine:348 (cp.async.ca), K:fa3-fwd-combine:359 (commit_group), K:fa3-fwd-combine:462 (wait_group 3), K:c47-ampere-streamk:866.
 expect forbidden
 decl .global .align 16 .b8 src[16];
 local .shared .align 16 .b8 tile[16];

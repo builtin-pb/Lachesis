@@ -2,7 +2,7 @@ name Predicate never written on an arm reached only by load buffering, with a br
 records S:7742-7745, S:26307-26312, S:46405. D82 and D-UB. No hardware run.
 status PTX
 note If x is 1, %p1 has not been written. The failed guard is crossed by D-UB.
-note Past the branch whose guard is never written, T0 may take its target (Prog.Past) and skip the trap.
+note Past the branch whose guard is never written, T0 may take its target (Fails) and skip the trap.
 expect unseen
 grid 2
 decl .global .u8 x;

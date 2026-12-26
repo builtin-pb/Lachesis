@@ -1,6 +1,9 @@
 import Proofs.Kit.Walk
+import Proofs.Kit.Lines
 import Proofs.Kit.Param
 import Proofs.Kit.Loops
+import Proofs.Kit.FaultReach
+import Proofs.Kit.Exit
 
 /-!
 # Safety on disjoint global words
@@ -33,14 +36,14 @@ theorem forward {f : Env Nat L} {z : TState Nat} {qs : List (StepOut L)} {X : L}
   · have he : z = f.start := h
     subst z
     have hv : Valid f f.start (singleton (rd Y (.num 0))) (f.start.set 0 0).adv :=
-      valid_of (c := [(.num 0,0)]) lc rfl (by simp [Instr.step,loadStep,Env.elems_one,TState.val,ly,Loaded,singleton,rd])
+      ld_steps lc rfl ly (.num 0) 0
     exact ⟨fun no => no.2 _ _ hv,.num 0,0,by simp [Loaded],by simp,List.nil_prefix⟩
   obtain ⟨_,hv,h⟩ := h
   obtain ⟨fp,v,n,rfl,hfp,load,rfl⟩ := valid_ld lc hv
   obtain rfl := Option.some.inj (hfp.symm.trans ly)
   let s := (f.start.set 0 n).adv
   have hs : Valid f s (singleton (wr X (n % 256))) s.adv :=
-    valid_of (c := ()) hc rfl (by simp [Instr.step,Env.elems_one,TState.val,lx,singleton,wr,s,TState.adv,TState.set])
+    valid_of (told := .all) (pick := .all) hc (by simp [Instr.step,Env.elems_one,TState.val,lx,singleton,wr,s,TState.adv,TState.set])
   rcases qs with _|⟨r,qs⟩
   · have he : z = s := h
     subst z
@@ -48,7 +51,7 @@ theorem forward {f : Env Nat L} {z : TState Nat} {qs : List (StepOut L)} {X : L}
   obtain ⟨_,hv,h⟩ := h
   obtain ⟨fp,rfl,hfp,rfl⟩ := valid_st hc hv
   obtain rfl := Option.some.inj (hfp.symm.trans lx)
-  have exit : Valid f s.adv (singleton .exit) {s.adv with pc := f.code.length} := valid_of (c := ()) endpc rfl rfl
+  have exit : Valid f s.adv (singleton .exit) {s.adv with pc := f.code.length} := valid_of (told := .all) (pick := .all) endpc rfl
   rcases qs with _|⟨r,qs⟩
   · have he : z = s.adv := h
     subst z
@@ -116,17 +119,17 @@ theorem fault_free {program : Prog T C D L R} (words fixed : List (List L))
       rw [e]; rfl)
     exact ⟨n,(show G.rv a = v by rw [Exec.rv,Exec.acc?,h]; rfl).symm.trans eq⟩
 
-  have shape : ∀ a, G.issueOf a = none ∧ ¬G.IsNc a ∧ ¬G.mbUpdate a ∧
+  have shape : ∀ a, G.issueOf a = none ∧ ¬G.mbUpdate a ∧
       (∀ x ∈ G.acc? a, x.2.defined = true) ∧ (G.strong a → ¬G.IsInit a) ∧ (G.wv a).owed = false := by
     intro a
     rcases site a with ⟨l,he⟩ | ⟨t,i,k,v,he,hs⟩
-    · simp [Exec.issueOf,Exec.IsNc,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.strong,Exec.scope?,Exec.wv,he,init]
+    · simp [Exec.issueOf,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.strong,Exec.scope?,Exec.wv,he,init]
     cases hs
     case' load => obtain ⟨_,rfl⟩ := numbers he
     case' probe => obtain ⟨_,rfl⟩ := numbers he
     case' attempt => obtain ⟨_,rfl⟩ := numbers he
     case' poll => obtain ⟨_,rfl⟩ := numbers he
-    all_goals simp [Exec.issueOf,Exec.IsNc,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.IsInit,Exec.wv,he,
+    all_goals simp [Exec.issueOf,Exec.mbUpdate,Exec.upd?,Exec.acc?,Exec.IsInit,Exec.wv,he,
       Op.mapR,Op.defined,Cond.eval_cmp,Val.obj,Val.owed]
   apply Exec.not_faulty
   · rintro ⟨l,a,b,write,_,hi,hj,hl,hm,_,bad,_⟩
@@ -147,10 +150,10 @@ theorem fault_free {program : Prog T C D L R} (words fixed : List (List L))
   · rintro r ⟨_,w,l,rf,hl⟩
     obtain ⟨_,rd,hw,hr'⟩ := ha.wf.rf_wf w _ _ rf
     obtain ⟨_,he⟩ := source_value rd.not_init hr' hw
-    rw [he] at hl; contradiction
-  · rintro ⟨u,h,_⟩; exact (shape u).2.2.1 h
+    rw [he] at hl; cases hl.1
+  · rintro ⟨u,h,_⟩; exact (shape u).2.1 h
   · rintro (⟨u,a,h,v⟩ | ⟨w,z,h,_,ho,_⟩ | ⟨u,l,hs,hl,sp⟩)
-    · rw [(shape u).2.2.2.1 a h] at v; contradiction
+    · rw [(shape u).2.2.1 a h] at v; contradiction
     · obtain ⟨hw,hz,l,hm,hn⟩ := ha.wf.co_wf _ _ h
       have ni : ¬G.IsInit z := by
         intro hi
@@ -160,16 +163,18 @@ theorem fault_free {program : Prog T C D L R} (words fixed : List (List L))
         exact ha.wf.co_irrefl w (ha.wf.co_trans _ _ _ h hb ⟨l,hm,hm⟩)
       obtain ⟨_,he⟩ := source_value ni hn hm
       rw [he] at ho; contradiction
-    · have ni := (shape u).2.2.2.2.1 hs
+    · have ni := (shape u).2.2.2.1 hs
       rw [hx.space,(disjoint l _ (access ni hl).1 hl).1] at sp
       contradiction
-  · rintro ⟨u,_,h,_⟩; exact (shape u).2.1 h
   · rintro ⟨_,w,_,_,_,h,_⟩; rw [(shape w).1] at h; contradiction
   · rintro ⟨u,l,(hr|⟨_,_,_,he,_⟩),_⟩
     · have sp := hr.2.2.1
       simp [hx.space,(disjoint l _ (access hr.not_init hr.2.1).1 hr.2.1).1] at sp
     · rw [(shape u).1] at he; contradiction
-  · rintro ⟨w,hw,_⟩; rw [(shape w).2.2.2.2.2] at hw; contradiction
+  · rintro ⟨w,hw,_⟩; rw [(shape w).2.2.2.2] at hw; contradiction
+  · rintro ⟨a,_,_,_,bad⟩
+    rcases site a with ⟨_,he⟩ | ⟨_,_,_,_,he,hs⟩ <;> cases bad.symm.trans he
+    cases hs
 
 #print axioms fault_free
 
@@ -195,10 +200,10 @@ theorem safe_of_bound {program : Prog T C D L R} (words : List (List L)) (n : Na
     exact .inr ⟨t,i,k,v,he,(events t r (List.mem_of_getElem? hm)).2 v
       (List.mem_flatten.mpr ⟨stg,List.mem_of_getElem? hs,List.mem_of_getElem? hj⟩)⟩
 
-  refine ⟨no_failure,⟨n,fun rs hr _ G hx ha => ?_⟩,?_⟩
+  refine Prog.safe_of no_failure ⟨n,fun rs hr _ G hx ha _ => ?_⟩ ?_
   · have ok := fault_free words [] init (by simp) (by simpa using disjoint) hx ha (site hr hx)
     exact ⟨bound hr hx ha,fun h => ok (.inl h),fun _ => ok⟩
-  · rintro ⟨rs,hsched,E,G,D,_,hx,⟨_,blocked,_,⟨u,hu,hnd⟩,_⟩,hend⟩
+  · rintro ⟨rs,hsched,E,G,D,_,hx,⟨_,blocked,_,⟨u,hu,hnd⟩,_⟩,_,hend⟩
     have hr := Prog.Runs.of_post hsched hend
     obtain ⟨b,⟨_,hb,_⟩,_⟩ := (((blocked.2 u hu).1 hnd).resolve_right (Exec.KeptBack.none u)).2
     rcases site hr hx b with ⟨_,he⟩ | ⟨t,i,k,v,he,hs⟩
@@ -234,6 +239,16 @@ private theorem masked (e : Env Nat L) (n : Nat) :
   funext r
   by_cases h : r = 0 <;> simp [h]
 
+omit [Inhabited L] in
+/-- What a replay with the choices `ps` finds of the state it ends in holds of a run with the same records. -/
+theorem reached {e : Env R L} {s z : TState R} {qs : List (StepOut L)} {n pc : Nat} (ps : List Taken)
+    {p : TState R → Bool} (fw : walk e s n = some (qs,some pc)) (h : Run e s qs z)
+    (check : (Cert.runOf e s ps).any fun (xs,t) => decide (xs = qs) && p t) : p z := by
+  obtain ⟨⟨xs,t⟩,ht,hp⟩ := (Option.any_eq_true _ _).mp check
+  simp only [Bool.and_eq_true,decide_eq_true_eq] at hp
+  obtain ⟨rfl,hp⟩ := hp
+  exact walk_unique fw (Cert.run_of ht) h ▸ hp
+
 omit [DecidableEq L] [Inhabited L] in
 /-- Check the two paths after the low bit of a byte load. Only a nonzero
 input can reach the failed instruction, after the common records. -/
@@ -251,7 +266,7 @@ theorem low_bit {e : Env Nat L} {qs pre more : List (StepOut L)} {z : TState Nat
   · have he : z = e.start := h
     subst z
     have hv : Valid e e.start (singleton (rd [X] (.num 0))) (e.start.set 0 0).adv :=
-      valid_of (c := [(.num 0,0)]) lc rfl (by simp [Instr.step,loadStep,Env.elems_one,TState.val,lx,Loaded,singleton,rd])
+      ld_steps lc rfl lx (.num 0) 0
     exact ⟨⟨.num 0,List.nil_prefix⟩,fun no => (no.2 _ _ hv).elim⟩
   obtain ⟨_,hv,h1⟩ := h
   obtain ⟨fp,v,n,rfl,hfp,load,rfl⟩ := valid_ld lc hv
@@ -350,15 +365,97 @@ theorem forwarded_zero {program : Prog T C D L R} {E : Type} {G : Exec (ids T C 
 #print axioms low_bit
 #print axioms forwarded_zero
 
-/-- A stuck thread that leaves the peer nothing to copy cannot justify its own
-nonzero input. The state witnessing the fault need not equal the state from which
-the thread's later effects are issued. -/
+/-- **What a thread issues**: no unit's work and only events that `p` holds of, where that is so of every step's record
+and `p` holds of a failure. -/
+theorem _root_.Lachesis.Prog.Later.events {L R : Type} [DecidableEq R] {e : Env R L} {s : TState R}
+    {rs : List (StepOut L)} {p : Ev L → Prop} (h : Prog.Later e s rs)
+    (step : ∀ {a r b}, Valid e a r b → r.unit = [] ∧ ∀ x ∈ r.own.flatten, p x) (fail : p .fail) :
+    ∀ r ∈ rs, r.unit = [] ∧ ∀ x ∈ r.own.flatten, p x := by
+  obtain ⟨z,h⟩ := h
+  induction rs generalizing s with
+  | nil => simp
+  | cons r rs ih =>
+    obtain ⟨u,hv,h⟩ := h
+    refine List.forall_mem_cons.mpr ⟨?_,ih h⟩
+    rcases hv with hv|hf
+    · exact step hv
+    rcases hf.record with rfl|⟨_,_,_,hv,rfl⟩
+    · simpa [StepOut.fail] using fail
+    refine ⟨(step hv).1,?_⟩
+    simp only [StepOut.fail,List.flatten_append,List.forall_mem_append]
+    exact ⟨(step hv).2,by simpa using fail⟩
+
+/-- What a thread issues from a state it cannot exit from (`Prog.Obstructed`), cut at the first line that fails. -/
+theorem _root_.Lachesis.Prog.first_failure {T C D L R : Type} [DecidableEq T] [DecidableEq C] [DecidableEq D]
+    [DecidableEq L] [Inhabited C] [Inhabited D] [Inhabited L] [DecidableEq R] {P : Prog T C D L R} {t : T}
+    {pre rs : List (StepOut L)} {z : TState R} (quiet : ∀ gi ∈ (P.env t).code, gi.2.quiet = true)
+    (h : Run (P.env t) (P.env t).start pre z) (no : ¬P.CanExit t z ∨ ∃ r ∈ pre, r.fails = true)
+    (issued : ∃ s tail, Run (P.env t) (P.env t).start pre s ∧ rs = pre ++ tail ∧
+      (tail = [] ∨ ¬P.CanExit t s ∧ Prog.Later (P.env t) s tail ∨ ∃ r ∈ pre, r.fails = true)) :
+    ∃ ys v tail, Run (P.env t) (P.env t).start ys v ∧ ¬P.CanExit t v ∧ rs = ys ++ tail ∧
+      (tail = [] ∨ Prog.NoStep (P.env t) v ∧ Prog.Later (P.env t) v tail) := by
+  have no_fail (bad : ∃ r ∈ pre, r.fails = true) : False := by
+    obtain ⟨r,m,f⟩ := bad
+    cases (Run.quiet quiet h r m).symm.trans f
+  obtain ⟨s,tail,run,rfl,rfl|⟨no',u,later⟩|bad⟩ := issued
+  · exact ⟨pre,z,[],h,no.resolve_right no_fail,rfl,.inl rfl⟩
+  · obtain ⟨xs,more,v,rfl,g,past,_⟩ := later.split
+    exact ⟨_,v,more,run.append g,fun ⟨ys,w,hw,ex⟩ => no' ⟨_,w,g.append hw,ex⟩,by simp,past.imp_right (·.noStep g quiet)⟩
+  · exact (no_fail bad).elim
+
+/-- **Where nothing past a failure accesses memory, no failure needs what follows one**: the runs alone reach it. -/
+theorem _root_.Lachesis.Prog.Undefined.ordinary_of_silent {T C D L R : Type} [DecidableEq T] [DecidableEq C]
+    [DecidableEq D] [DecidableEq L] [Inhabited C] [Inhabited D] [Inhabited L] [DecidableEq R] {P : Prog T C D L R}
+    (h : P.Undefined)
+    (silent : ∀ {rs : T → List (StepOut L)} {E : Type} {G : Exec (ids T C D L) E}, P.Issued rs → P.Executes rs G →
+      G.Admitted → ∀ t pre s tail, Run (P.env t) (P.env t).start pre s → rs t = pre ++ tail → Prog.Past (P.env t) pre s tail →
+        ∀ r ∈ tail, r.unit = [] ∧ ∀ a ∈ r.own.flatten, a.fp = []) :
+    P.OrdinaryFailure := by
+  obtain old|⟨pre,rs,new,hi,hb,E,G,hx,ha⟩ := h.crossed
+  · exact old
+  have quiet {t : T} {i : Nat} {r : StepOut L} (le : (pre t).length ≤ i) (hr : (rs t)[i]? = some r) :
+      r.unit = [] ∧ ∀ a ∈ r.own.flatten, a.fp = [] := by
+    obtain ⟨s,tail,run,eq,ht⟩ := hb t
+    rw [eq,List.getElem?_append_right le] at hr
+    have mem := List.mem_of_getElem? hr
+    exact silent hi hx ha t _ s tail run eq (ht (List.ne_nil_of_mem mem)) r mem
+  have own {t : T} {i k j : Nat} {a : Ev L} (le : (pre t).length ≤ i) (h : ownAt rs t i k j = some a) : a.fp = [] := by
+    simp only [ownAt,Option.bind_eq_some_iff] at h
+    obtain ⟨r,hr,st,hs,hj⟩ := h
+    exact (quiet le hr).2 a (List.mem_flatten.mpr ⟨st,List.mem_of_getElem? hs,List.mem_of_getElem? hj⟩)
+  refine (Prog.Stuck.cut new (fun t => ?_) hi.2.1 hi.2.2 hx ha).resolve_right ?_
+  · obtain ⟨s,tail,run,eq,ht⟩ := hb t
+    exact ⟨s,tail,run,eq,fun ne => (ht ne).halt⟩
+  rintro ⟨name,_,hn,⟨t,i⟩,b,⟨_,⟨w,l,r,rf,fw,_⟩|⟨_,_,_,_,_,_,_,_,_,ho,_⟩⟩,le,_⟩
+  · have hv := hn w
+    have hl := (ha.wf.rf_wf w l r rf).2.2.1
+    cases e : name w with
+    | init => simp [e,Name.record] at fw
+    | own u i' k j =>
+      obtain ⟨rfl,rfl⟩ : u = t ∧ i' = i := by simpa [e,Name.record] using fw
+      simp only [e,Prog.evAt,Option.map_eq_some_iff] at hv
+      obtain ⟨a,ho,hv⟩ := hv
+      cases h : G.ev w <;> simp [h,Event.mapE] at hv
+      simp [Exec.In,Exec.fp,h,← hv.2.2.2,own le ho] at hl
+    | unit u i' q j =>
+      obtain ⟨rfl,rfl⟩ : u = t ∧ i' = i := by simpa [e,Name.record] using fw
+      simp only [e,Prog.evAt,Option.bind_eq_some_iff] at hv
+      obtain ⟨r,hr,hv⟩ := hv
+      simp [(quiet le hr).1] at hv
+  · simpa [Ev.fp] using own le ho
+
+#print axioms Prog.Later.events
+#print axioms Prog.first_failure
+#print axioms Prog.Undefined.ordinary_of_silent
+
+/-- A stuck thread that leaves the peer nothing to copy, and past its failure accesses nothing, cannot justify its own
+nonzero input. -/
 theorem no_echo {program : Prog T C D L R} {t0 t1 : T} {X : L} {Y : List L}
-    (two : ∀ t, t = t0 ∨ t = t1)
+    (two : ∀ t, t = t0 ∨ t = t1) (quiet : ∀ t, ∀ gi ∈ (program.env t).code, gi.2.quiet = true)
     (path : ∀ ⦃qs z⦄, Run (program.env t0) (program.env t0).start qs z → Prog.NoStep (program.env t0) z →
       (∃ v n, qs[0]? = some (singleton (rd [X] v)) ∧ Loaded 1 v n ∧ 0 < n ∧
         ∀ r ∈ qs, r = singleton (rd [X] v) ∨ r = ⟨[],[]⟩) ∧
-      ∀ ⦃tail⦄, Prog.Later (program.env t0) z tail → ∀ r ∈ tail, r = ⟨[],[]⟩ ∨ r = singleton .exit)
+      ∀ ⦃tail⦄, Prog.Later (program.env t0) z tail → ∀ r ∈ tail, r.unit = [] ∧ ∀ a ∈ r.own.flatten, a.fp = [])
     (peer : ∀ ⦃qs z⦄, Run (program.env t1) (program.env t1).start qs z →
       ¬Prog.NoStep (program.env t1) z ∧ ∃ v n, Loaded Y.length v n ∧
         (n ≠ 0 → qs[0]? = some (singleton (rd Y v))) ∧
@@ -366,39 +463,23 @@ theorem no_echo {program : Prog T C D L R} {t0 t1 : T} {X : L} {Y : List L}
     (diff : X ∉ Y) (x0 : program.init X = .num 0) (bits : (program.space X).bits = 8)
     (init : ∀ l ∈ Y, program.init l = .num 0 ∧ (program.space l).bits = 8) :
     ¬program.Undefined := by
-  rintro ⟨p,⟨t,z,h,hz⟩,rs,hb,_,_,E,G,he,ha⟩
+  intro bad
+  obtain ⟨rs,hr,⟨t,z,h,hz,_⟩,E,G,he,ha⟩ := (bad.ordinary_of_silent fun _ _ _ t _ _ _ run _ past => by
+    obtain ⟨no,later⟩ := past.noStep run (quiet t)
+    rcases two t with rfl|rfl
+    exacts [(path run no).2 later,((peer run).1 no).elim]).stuck quiet
   rcases two t with ht|ht <;> subst t
   case inr => exact (peer h).1 hz
   obtain ⟨v,n,start,load,big,shape⟩ := (path h hz).1
-  obtain ⟨w,tail,hw,eq,ht⟩ := hb t0
-  have later : ∀ r ∈ tail, r = ⟨[],[]⟩ ∨ r = singleton .exit := by
-    rcases ht with rfl|⟨hn,hi⟩
-    · simp
-    exact (path hw hn).2 hi
-  obtain ⟨y,end',hy,ey,ht⟩ := hb t1
-  obtain ⟨no,u,m,copied,first,steps⟩ := peer hy
-  have : end' = [] := ht.resolve_right fun h => no h.1
-  subst end'
-  rw [List.append_nil] at ey
-  have events : ∀ t, ∀ r ∈ rs t, r.unit = [] ∧ ∀ a ∈ r.own.flatten,
-      a ∈ [rd [X] v,rd Y u,wr X (m % 256),.exit] := by
-    intro i r hr
-    rcases two i with hi|hi <;> subst i
-    · rw [eq] at hr
-      rcases List.mem_append.mp hr with hr|hr
-      · rcases shape r hr with rfl|rfl <;> simp [singleton]
-      · rcases later r hr with rfl|rfl <;> simp [singleton]
-    · rw [ey] at hr
-      have hm := steps.subset hr
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
-      rcases hm with rfl|rfl|rfl <;> simp [singleton]
-  refine (Nat.ne_of_gt big) (forwarded_zero (t0 := t0) (t1 := t1)
-    (X := X) (Y := Y) he ha load ?_ copied ?_ events
-    diff x0 bits init)
-  · have len : 0 < (p t0).length := (List.getElem?_eq_some_iff.mp start).choose
-    simp [ownAt,eq,List.getElem?_append_left len,start,singleton]
-  · intro nz
-    simp [ownAt,ey,first nz,singleton]
+  obtain ⟨_,u,m,copied,first,steps⟩ := peer (hr.1 t1).choose_spec
+  refine (Nat.ne_of_gt big) (forwarded_zero (t0 := t0) (t1 := t1) (X := X) (Y := Y) he ha load
+    (by simp [ownAt,start,singleton]) copied (fun nz => by simp [ownAt,first nz,singleton]) ?_ diff x0 bits init)
+  intro i r hr
+  rcases two i with hi|hi <;> subst i
+  · rcases shape r hr with rfl|rfl <;> simp [singleton]
+  · have hm := steps.subset hr
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hm
+    rcases hm with rfl|rfl|rfl <;> simp [singleton]
 
 #print axioms no_echo
 

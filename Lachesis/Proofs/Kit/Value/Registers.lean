@@ -61,11 +61,11 @@ theorem Segment.operands (h : Segment x base code)
     obtain ⟨rfl,rfl⟩ := hc
     have htape := x.step (List.getElem?_eq_getElem (show base+i < rs.length from
       lt_of_lt_of_le (Nat.add_lt_add_left hi _) h.live.1))
-    obtain ⟨y,hy⟩ := took (h.line hl) rfl htape.fault htape
+    obtain ⟨_,_,hy⟩ := took (h.line hl) rfl htape
     simp only [Instr.step,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,
       Option.some.injEq,Prod.mk.injEq] at hy
     obtain ⟨ns,hn,⟨⟩,hg,_,hs⟩ := hy
-    refine ⟨as,d,ns,y,hl,hn,ht.reads hn,?_,((Option.guard_eq_some' _).mp hg).2⟩
+    refine ⟨as,d,ns,_,hl,hn,ht.reads hn,?_,((Option.guard_eq_some' _).mp hg).2⟩
     rw [← hs]
     simp [TState.adv]
   · contradiction

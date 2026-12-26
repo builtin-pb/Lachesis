@@ -1,0 +1,17 @@
+name A multimem.st and another device's weak load of its own copy race
+records PTX S:7116-7119, S:18868-18869
+status PTX (S:7116-7119)
+expect bad [race]
+grid 2
+decl .global .u32 x0;
+decl .global .u32 x1;
+decl .global .u32 g;
+alias g x0
+alias g x1
+launch 0
+thread 0 0
+  multimem.st.weak.global.u32 [g], 1;
+launch 1
+thread 1 0
+  ld.global.u32 %r1, [x1];
+reads 1 1
