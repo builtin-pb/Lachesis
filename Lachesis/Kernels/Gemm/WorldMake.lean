@@ -124,7 +124,7 @@ theorem Did.asks (h : Did k d c w l p m x q r m' q') {j n v : Nat} (hz : (r.own[
     have hL := ‹Loose k _ _ _ _›
     exfalso
     obtain ⟨st, h1, h2⟩ := List.mem_flatten.1 mem
-    rcases hL.1 st h1 _ h2 with ⟨_, e, -⟩ | ⟨_, _, e⟩ | e | e | ⟨_, _, e⟩ <;> cases e
+    rcases hL.1 st h1 _ h2 with ⟨_, e, -⟩ | ⟨_, _, e⟩ | e | e | ⟨_, _, _, e⟩ <;> cases e
   case allocEven blk _ _ _ => cases blk <;> simp [met, allocLast, allocAgain, handWait, handPut, ptrPut] at mem
   case relinquish blk => cases blk <;> by_cases hl : l = 0 <;> simp [met, hl] at mem
   case dealloc blk _ => cases blk <;> by_cases hl : l = 0 <;> simp [met, hl] at mem

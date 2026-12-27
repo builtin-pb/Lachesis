@@ -202,6 +202,8 @@ inductive Op where
   `tcgen05.mma`'s `.kind::i8` (`.s8` and `.u8` into `.s32`, 256 bits of A's row, Table 48, S:39058–39092), whose
   overflow PTX does not state, is read so, limited when its instruction descriptor's bit 3 asks it (Table 51,
   S:40058–40067), on the targets PTX gives it, `sm_100a` and `sm_110a` (S:44300–44306); no record measures it (D15).
+* `tcgen05.mma.ws` BF16 into f32 (S:38766–38788, S:44750–44757) uses that same Blackwell dot (D15).
+  `hardware/b300-2026-12-26/weight-stationary/ws.cu` on B300 separated its window, rounding and exponent choice with and without D.
 * `tcgen05.mma` `kind::f16` (N from 16 to 256, `cta_group::1` and `::2`) and `kind::f8f6f4` with E4M3 were measured on
   the B300 (T032b, T087, T091, T106, T324, R30; `kind::f8f6f4` paired in T1571, every cell as on one CTA), and
   `kind::f8f6f4` with E5M2 on one CTA (T1576); the paired E5M2 MMA is read as the one-CTA one, as T1571 found for E4M3

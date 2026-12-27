@@ -347,7 +347,7 @@ theorem mmaStep_some {s : TState R} {k : MmaKind} {d a b i en : Src R} {o : Nat}
     {rd : List (List L × AsyncOperand)} (hrd : env.mmaReads x = some rd) {ds : List L} (hds : env.mmaCells x = some ds)
     (told : Told) (pick : Pick) :
     Instr.step env s told pick (.mma k d o a aT b i ms sc en) =
-      some (⟨[[.issue (.mma x.d (x.m, x.n))]],
+      some (⟨[[.issue x.issue]],
         [rd.zipIdx.map (fun ((fp, op), j) => ⟨fp, .read .weak (.feed op) (told.unit 0 j)⟩) ++
           if ds.isEmpty then [] else [⟨ds, .write .weak (((x.outs f ((List.range rd.length).map (told.unit 0))).zipIdx.map
             fun (e, i) => e.getD (pick.num (Nat.pair 0 i)) % 2 ^ 32).foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩, s.adv) := by
@@ -363,7 +363,7 @@ theorem mmaStep_cases {s s' : TState R} {k : MmaKind} {d a b i en : Src R} {o : 
     {sc : Option ((Src R × Nat) × (Src R × Nat))} {told : Told} {pick : Pick} {r : StepOut L} {x : Mma} (hp : env.pair = none)
     (hx : env.mmaOf s k d o a aT b i ms sc en = some x) (h : Instr.step env s told pick (.mma k d o a aT b i ms sc en) = some (r, s')) :
     x.ok ∧ ∃ f, x.arith env.arch = some f ∧ ∃ rd, env.mmaReads x = some rd ∧ ∃ ds, env.mmaCells x = some ds ∧
-      r = ⟨[[.issue (.mma x.d (x.m, x.n))]],
+      r = ⟨[[.issue x.issue]],
         [rd.zipIdx.map (fun ((fp, op), j) => ⟨fp, .read .weak (.feed op) (told.unit 0 j)⟩) ++
           if ds.isEmpty then [] else [⟨ds, .write .weak (((x.outs f ((List.range rd.length).map (told.unit 0))).zipIdx.map
             fun (e, i) => e.getD (pick.num (Nat.pair 0 i)) % 2 ^ 32).foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩ ∧ s' = s.adv := by
@@ -547,14 +547,14 @@ theorem Mma.unscaled {x : Mma} {k : Nat} (ok : x.ok k) (h : x.scales = none) : x
   cases hb : x.kind.block <;> simp [hb, h] at this ⊢
 
 /-- **A single CTA's MMA D element at row `r`, column `c`**, without accumulation and without a mask:
-`f` on A's row `r` and B's column `c`, each cut from the value read. -/
+`f` on A's row (`r` in shared memory and the D lane in Tensor Memory) and B's column `c`, each cut from the value read. -/
 theorem Mma.outs_get {x : Mma}
     {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat}
     {vs : List Val} {vA vB r c : Nat} {ea eb : { xs : List Nat // xs.length = x.kind.k }} (hacc : x.accumulate = false)
     (hmask : x.masks = []) (hsc : x.scales = none) (hk : x.kind.block = none)
     (hA : vs[0]? = some (.num vA)) (hB : vs[1]? = some (.num vB))
     (hr : r < x.m) (hc : c < x.n)
-    (hea : ea.1 = (List.range x.kind.k).map fun k => bits (vA / 2 ^ (x.kind.k * x.kind.bits * r) %
+    (hea : ea.1 = (List.range x.kind.k).map fun k => bits (vA / 2 ^ (x.kind.k * x.kind.bits * x.aRow r c 1) %
       2 ^ (x.kind.k * x.kind.bits)) (x.kind.bits * k) x.kind.bits)
     (heb : eb.1 = (List.range x.kind.k).map fun k => bits (vB / 2 ^ (x.kind.k * x.kind.bits * c) %
       2 ^ (x.kind.k * x.kind.bits)) (x.kind.bits * k) x.kind.bits) :

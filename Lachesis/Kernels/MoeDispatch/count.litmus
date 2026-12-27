@@ -1,0 +1,23 @@
+name Dispatch's last block reads a send counter
+records PTX S:7116-7119, 7267-7280, 27292-27294
+status PTX
+note Two tokens. Only the first visits rank zero. Keep lane zero of both blocks, including the CTA barriers. A shuffle to the same lane is the identity. The second block publishes only on receiving the last ticket.
+expect bad [race]
+grid 2
+decl .global .u32 sent;
+decl .global .u32 done;
+thread 0 0
+  atom.global.add.u32 %r0, [sent], 1;
+  bar.sync 0;
+  bar.sync 0;
+  atom.global.add.u32 %r1, [done], 1;
+thread 1 0
+  bar.sync 0;
+  bar.sync 0;
+  atom.global.add.u32 %r0, [done], 1;
+  setp.ne.u32 %p0, %r0, 1;
+  @%p0 bra END;
+  ld.global.u32 %r1, [sent];
+  END:
+  ret;
+reads 1 1 0

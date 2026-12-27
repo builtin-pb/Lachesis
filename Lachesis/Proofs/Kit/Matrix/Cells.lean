@@ -80,13 +80,12 @@ theorem locate_span (ℓ : KLaunch) (d : KDecoded) (c t : Nat) (hm : m ≤ 128) 
 
 /-- A single CTA's D, including masked and strided rows: each element the unit writes at its row's lane. -/
 theorem locate_D (ℓ : KLaunch) (d : KDecoded) (c t : Nat) {x : Mma}
-    (hd : x.d = 2^16 * off + a) (hr : ∀ p ∈ x.cells, off + x.dRow p.1 < 128) (hc : a + x.n ≤ 512) :
-    (ℓ.env d c t).mmaCells x = some (x.cells.map fun p => Loc.cell c (off + x.dRow p.1) (a + p.2)) := by
+    (hd : x.d = 2^16 * off + a) (hr : ∀ p ∈ x.cells, off + (x.dAt p.1 p.2).1 < 128) (hc : ∀ p ∈ x.cells, a + (x.dAt p.1 p.2).2 < 512) :
+    (ℓ.env d c t).mmaCells x = some (x.cells.map fun p => Loc.cell c (off + (x.dAt p.1 p.2).1) (a + (x.dAt p.1 p.2).2)) := by
   unfold Env.mmaCells
   apply mapM_some
   rintro ⟨r, j⟩ h
-  have hj := (Mma.mem_cells.1 h).2.1
-  simpa [Mma.dAt, hd] using locate_tmemAt ℓ d c t (a := a) (col := j) (hr _ h) (by omega)
+  simpa [hd] using locate_tmemAt ℓ d c t (hr _ h) (hc _ h)
 
 /-- A lane's consecutive words of the `.32x32b` shape, indexed by the lane within the warpgroup. -/
 theorem locate_lane (ℓ : KLaunch) (d : KDecoded) (c t h : Nat) (ha : a+n ≤ 512) :

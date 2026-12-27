@@ -1,4 +1,5 @@
 import Kernels.TopkMask.LaneLast
+import Proofs.Kit.Answer
 
 /-! # The leader cannot still wait once the three marks are present
 
@@ -8,26 +9,6 @@ byte by byte. All bytes are supplied by the same 32-bit increment.
 
 namespace Lachesis.TopkMask.Lane
 open Front Exec Classical
-
-private theorem last_num {I : Ids} {E : Type} {G : Exec I E} {w : E}
-    {word : List I.Loc} {n : Nat} {v : Val} {src : E → I.Loc → Prop}
-    (fp : G.fp w = word) (val : G.wv w = .num n)
-    (bits8 : ∀ l ∈ word, (G.space l).bits = 8) (size : n < 2^(8*word.length))
-    (all : ∀ l ∈ word, src w l) (only : ∀ z l, src z l → z = w)
-    (ret : G.Returns src word v) : v = .num n := by
-  rcases ret with ⟨obj,z,l,hz,rfl⟩ | ⟨⟨a,rfl,bound⟩,parts⟩
-  · obtain rfl := only z l hz
-    rw [val] at obj
-    cases obj
-  rw [width_sum bits8] at bound
-  refine congrArg Val.num (num_eq_of_parts bound size ?_)
-  intro i hi
-  have hit : word[i]? = some word[i] := List.getElem?_eq_getElem hi
-  have bits' := bits8 _ (List.getElem_mem hi)
-  have eq := (parts w word[i] (all _ (List.getElem_mem hi))).2 i i (bits n (8*i) 8)
-    hit (by rw [fp]; exact hit) (by rw [val,bits',Val.part])
-  rw [bits',Val.part,Option.some.injEq] at eq
-  exact eq
 
 variable {S : Launches} {E : Type} {D : E → Prop} {R : Nat × Nat → Prop}
     {X : Exec (ids S.Thread (Nat × Nat) (Nat × Nat) (Option Nat × Loc) S.host) E}
@@ -61,7 +42,7 @@ theorem spin (hc : Contract S [text.program]) (ha : S.Admits [text.program])
   rintro ⟨_,z,ret,fail⟩
   rw [fp] at ret
   have eq : z = .num A.card := by
-    refine last_num (G := G) (P.mark w hw).1 val P.bytes bound ?_ ?_ ret
+    refine Exec.last_num (G := G) (P.mark w hw).1 val P.bytes bound ?_ ?_ ret
     · intro l hl
       have st := P.store hw hl
       refine ⟨by rwa [In,fp],st.1,st.2.1,?_⟩

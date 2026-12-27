@@ -1,0 +1,207 @@
+--- a/csrc/trtllm_mnnvl_allreduce.cu
++++ b/csrc/trtllm_mnnvl_allreduce.cu
+@@ -4,6 +4,7 @@
+ using namespace flashinfer::trtllm_mnnvl_allreduce;
+ 
+ using flashinfer::QuantizationSFLayout;
++using tvm::ffi::Array;
+ using tvm::ffi::Optional;
+ 
+ #define DISPATCH_FLOATING_TYPES_FOR_MNNVL_ALLREDUCE(dtype, c_type, ...)             \
+@@ -28,8 +29,9 @@
+   }()
+ 
+ void trtllm_mnnvl_allreduce_fusion(
+-    TensorView input, int64_t multicast_buffer_ptr, int64_t buffer_ptrs_dev,
+-    int64_t buffer_ptr_local, TensorView buffer_flags_mnnvl, int64_t nranks, int64_t rank,
++    TensorView input, int64_t multicast_buffer_ptr, Array<int64_t> buffer_ptrs,
++    int64_t buffer_ptr_local, int64_t lamport_bytes, TensorView buffer_flags_mnnvl, int64_t nranks,
++    int64_t rank,
+     bool rmsnorm_fusion, bool launch_with_pdl, bool use_oneshot, Optional<TensorView> output,
+     Optional<TensorView> residual_out, Optional<TensorView> residual_in, Optional<TensorView> gamma,
+     Optional<double> epsilon, Optional<double> weight_bias, Optional<int64_t> quant_type,
+@@ -68,6 +70,8 @@
+         << "nranks must be between 2 and 64, got " << nranks;
+     TVM_FFI_ICHECK(rank >= 0 && rank < nranks)
+         << "rank must be between 0 and nranks-1, got " << rank;
++    TVM_FFI_ICHECK_EQ(static_cast<int64_t>(buffer_ptrs.size()), nranks)
++        << "buffer_ptrs must hold one pointer per rank";
+     TVM_FFI_ICHECK((residual_in.has_value() && residual_out.has_value() && gamma.has_value() &&
+                     epsilon.has_value()) ||
+                    !rmsnorm_fusion)
+@@ -217,7 +221,12 @@
+     params.rank = rank;
+     params.numTokens = num_tokens;
+     params.tokenDim = token_dim;
+-    params.bufferPtrsDev = reinterpret_cast<void**>(buffer_ptrs_dev);
++    void* bufferPtrs[kMaxRanks];
++    for (int64_t r = 0; r < nranks; ++r) {
++      bufferPtrs[r] = reinterpret_cast<void*>(buffer_ptrs[r]);
++    }
++    params.bufferPtrs = bufferPtrs;
++    params.lamportBytes = static_cast<size_t>(lamport_bytes);
+     params.bufferPtrLocal = reinterpret_cast<void*>(buffer_ptr_local);
+     params.multicastPtr = reinterpret_cast<void*>(multicast_buffer_ptr);
+     params.bufferFlags = reinterpret_cast<uint32_t*>(buffer_flags_mnnvl.data_ptr());
+--- a/flashinfer/comm/trtllm_mnnvl_ar.py
++++ b/flashinfer/comm/trtllm_mnnvl_ar.py
+@@ -7,7 +7,7 @@
+ import math
+ import logging
+ from types import SimpleNamespace
+-from typing import Optional, Tuple, Union
++from typing import List, Optional, Tuple, Union
+ from enum import Enum
+ 
+ import torch
+@@ -363,8 +363,9 @@
+         mutates_args=[
+             "input",
+             "multicast_buffer_ptr",
+-            "buffer_ptrs_dev",
++            "buffer_ptrs",
+             "buffer_ptr_local",
++            "lamport_bytes",
+             "buffer_flags_mnnvl",
+             "nranks",
+             "rank",
+@@ -387,8 +388,9 @@
+     def trtllm_mnnvl_allreduce_fusion(
+         input: torch.Tensor,
+         multicast_buffer_ptr: int,  # Pointer address as integer
+-        buffer_ptrs_dev: int,  # Pointer address as integer
++        buffer_ptrs: List[int],  # every rank's unicast buffer, as integers
+         buffer_ptr_local: int,  # Pointer address as integer
++        lamport_bytes: int,  # bytes of the three Lamport buffers behind each pointer
+         buffer_flags_mnnvl: torch.Tensor,
+         nranks: int,
+         rank: int,
+@@ -413,8 +415,9 @@
+         Args:
+             input: Input tensor
+             multicast_buffer_ptr: Pointer to the multicast buffer as an integer
+-            buffer_ptrs_dev: Pointer to the device array of buffer pointers as an integer
++            buffer_ptrs: Every rank's unicast buffer pointer as an integer
+             buffer_ptr_local: Pointer to local buffer as an integer
++            lamport_bytes: Bytes of the three Lamport buffers behind each buffer pointer
+             buffer_flags_mnnvl: Buffer flags tensor for synchronization
+             nranks: Total number of ranks participating in the all-reduce
+             rank: Current process rank
+@@ -429,8 +432,9 @@
+         module.trtllm_mnnvl_allreduce_fusion(
+             input,
+             multicast_buffer_ptr,
+-            buffer_ptrs_dev,
++            buffer_ptrs,
+             buffer_ptr_local,
++            lamport_bytes,
+             buffer_flags_mnnvl,
+             nranks,
+             rank,
+@@ -542,8 +546,9 @@
+     module.trtllm_mnnvl_allreduce_fusion(
+         input,
+         workspace.mc_ptr,
+-        workspace.uc_ptrs_dev,
++        workspace.ptrs,
+         workspace.uc_ptr_local,
++        workspace.workspace_size_bytes,
+         workspace.buffer_flags,
+         workspace.tp_size,
+         workspace.rank,
+@@ -644,8 +649,9 @@
+     module.trtllm_mnnvl_allreduce_fusion(
+         input,
+         workspace.mc_ptr,
+-        workspace.uc_ptrs_dev,
++        workspace.ptrs,
+         workspace.uc_ptr_local,
++        workspace.workspace_size_bytes,
+         workspace.buffer_flags,
+         workspace.tp_size,
+         workspace.rank,
+@@ -1036,8 +1042,9 @@
+     module.trtllm_mnnvl_allreduce_fusion(
+         input,
+         workspace.mc_ptr,
+-        workspace.uc_ptrs_dev,
++        workspace.ptrs,
+         workspace.uc_ptr_local,
++        workspace.workspace_size_bytes,
+         workspace.buffer_flags,
+         workspace.tp_size,
+         workspace.rank,
+@@ -1122,7 +1129,8 @@
+ def trtllm_mnnvl_all_reduce(
+     inp: torch.Tensor,
+     multicast_buffer_ptr: int,  # Pointer address as integer
+-    buffer_ptrs_dev: int,  # Pointer address as integer
++    buffer_ptrs: List[int],  # every rank's unicast buffer pointer
++    lamport_bytes: int,  # bytes of the three Lamport buffers behind each pointer
+     buffer_M: int,
+     buffer_flags_mnnvl: torch.Tensor,
+     nranks: int,
+@@ -1151,7 +1159,8 @@
+     Args:
+         inp: Local Input Shard
+         multicast_buffer_ptr: Pointer to the multicast buffer as an integer
+-        buffer_ptrs_dev: Pointer to device buffer pointers as an integer
++        buffer_ptrs: Every rank's unicast buffer pointer as an integer
++        lamport_bytes: Bytes of the three Lamport buffers behind each pointer
+         buffer_M: Maximum number of elements // hidden_dim
+         buffer_flags_mnnvl: Tensor containing buffer state flags
+         nranks: Total number of ranks participating in the all-reduce
+@@ -1181,8 +1190,9 @@
+     module.trtllm_mnnvl_allreduce_fusion(
+         inp,
+         multicast_buffer_ptr,
+-        buffer_ptrs_dev,
++        buffer_ptrs,
+         0,  # Allreduce kernel itself does not use this local pointer; still this could be risky but it is only used for legacy code compatibility.
++        lamport_bytes,
+         buffer_flags_mnnvl,
+         nranks,
+         rank,
+@@ -1205,7 +1215,8 @@
+     normed_output: torch.Tensor,
+     shard_input: torch.Tensor,
+     multicast_buffer_ptr: int,  # Pointer address as integer
+-    buffer_ptrs_dev: int,  # Pointer address as integer
++    buffer_ptrs: List[int],  # every rank's unicast buffer pointer
++    lamport_bytes: int,  # bytes of the three Lamport buffers behind each pointer
+     unicast_ptr: int,  # Local unicast buffer pointer
+     buffer_M: int,
+     buffer_flags_mnnvl: torch.Tensor,
+@@ -1231,7 +1242,8 @@
+         normed_output: Output tensor for normalized results
+         shard_input: Input tensor shard
+         multicast_buffer_ptr: Pointer address as integer for multicast buffer
+-        buffer_ptrs_dev: Pointer address as integer for device buffer pointers
++        buffer_ptrs: Every rank's unicast buffer pointer as an integer
++        lamport_bytes: Bytes of the three Lamport buffers behind each pointer
+         unicast_ptr: Pointer address as integer for unicast buffer
+         buffer_M: Maximum number of elements // hidden_dim
+         buffer_flags_mnnvl: Buffer flags for synchronization
+@@ -1278,8 +1290,9 @@
+     module.trtllm_mnnvl_allreduce_fusion(
+         shard_input,
+         multicast_buffer_ptr,
+-        buffer_ptrs_dev,
++        buffer_ptrs,
+         unicast_ptr,
++        lamport_bytes,
+         buffer_flags_mnnvl,
+         nranks,
+         rank,
+--- a/flashinfer/jit/comm.py
++++ b/flashinfer/jit/comm.py
+@@ -58,7 +58,8 @@
+         [
+             jit_env.FLASHINFER_CSRC_DIR / "trtllm_mnnvl_allreduce.cu",
+         ],
+-        extra_cuda_cflags=nvcc_flags,
++        # every rounding as written: no fused multiply-add
++        extra_cuda_cflags=[*nvcc_flags, "-fmad=false"],
+     )
+ 
+ 

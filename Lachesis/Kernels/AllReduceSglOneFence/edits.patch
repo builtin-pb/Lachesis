@@ -1,0 +1,85 @@
+--- a/python/sglang/kernels/jit/csrc/distributed/custom_all_reduce.cuh
++++ b/python/sglang/kernels/jit/csrc/distributed/custom_all_reduce.cuh
+@@ -43,6 +43,7 @@
+ #include <cstdint>
+ #include <cstring>
+ #include <string>
++#include <type_traits>
+
+ // Kept out of sgl_kernel/utils.cuh: every JIT build's cache key covers that
+ // header's contents, so an edit there rebuilds every CUDA kernel.
+@@ -370,7 +371,11 @@
+   const auto impl = Impl{params, vec_offset};
+   PDLWaitPrimary<kUsePDL>();
+   const auto barrier = distributed::Barrier<kWorldSize>{params.ws.semaphores.data(), params.rank};
+-  barrier.arrive_relaxed();
++  if constexpr (std::is_same_v<Impl, MultiCastImpl<vec_t, kWorldSize, false>>) {
++    barrier.publish_copy();
++  } else {
++    barrier.arrive_relaxed();
++  }
+   __syncthreads();
+
+   const auto num_threads = blockDim.x * gridDim.x;
+@@ -392,7 +397,7 @@
+ }
+
+ template <uint32_t N>
+-__global__ void memcpy_kernel(void* __restrict__ dst, const void* __restrict__ src, uint32_t num_vecs) {
++__global__ void memcpy_kernel(void* __restrict__ dst, const void* src, uint32_t num_vecs) {
+   static_assert(N % 4 == 0, "at least 4-bytes aligned for uint32_t load/store");
+   using vec_t = device::AlignedVector<uint32_t, N / 4>;
+   const auto tid = blockIdx.x * blockDim.x + threadIdx.x;
+@@ -531,7 +536,7 @@
+           const uint32_t num_copy_threads = 128u;
+           const uint32_t num_copy_blocks = div_ceil(num_copy_vecs, num_copy_threads);
+           LaunchKernel(num_copy_blocks, num_copy_threads, stream)
+-              .enable_pdl(kUsePDL)(copy_kernel, dst, src, num_copy_vecs);
++              .enable_pdl(kUsePDL && !use_multicast)(copy_kernel, dst, src, num_copy_vecs);
+           return;
+         }
+       }
+@@ -566,7 +571,7 @@
+         constexpr uint32_t kMulticastNumThreads = 512u;
+         const auto num_blocks = comm.get_pull_multicast_blocks();
+         LaunchKernel(num_blocks, kMulticastNumThreads, stream)  //
+-            .enable_pdl(kUsePDL)(kernel, params);
++            .enable_pdl(false)(kernel, params);
+       } else {
+         const auto kernel = use_graph ? all_reduce_2shot_pull_kernel<LS_GRAPH, T, kWorldSize, kUsePDL>
+                                       : all_reduce_2shot_pull_kernel<LS, T, kWorldSize, kUsePDL>;
+--- a/python/sglang/kernels/jit/include/sgl_kernel/distributed/communicator.cuh
++++ b/python/sglang/kernels/jit/include/sgl_kernel/distributed/communicator.cuh
+@@ -100,6 +100,10 @@
+   SGL_DEVICE void put_release() {
+     ptx::red_add_release_sys(&m_release, 1);
+   }
++  /// Same counter as put_release, after a system release fence in this thread.
++  SGL_DEVICE void put_after_fence() {
++    ptx::red_add_relaxed_sys(&m_release, 1);
++  }
+   SGL_DEVICE void put_release_multicast() {
+     ptx::multimem_red_add_release(&m_release, 1);
+   }
+@@ -241,6 +245,21 @@
+         if (tx == m_rank) semaphore->take_relaxed(kWorldSize);
+       }
+     }
++  }
++
++  /// An ordinary stream launch puts the entire preceding copy before this sender.
++  SGL_DEVICE void publish_copy() const {
++    if (blockIdx.x == 0 && threadIdx.x == 0) {
++      ptx::fence_release_sys();
++#pragma unroll 1
++      for (uint32_t r = 0; r < kWorldSize; ++r) {
++#pragma unroll 1
++        for (uint32_t b = 0; b < gridDim.x; ++b) {
++          m_semaphores[r][b].put_after_fence();
++        }
++      }
++    }
++    if (threadIdx.x == m_rank) m_semaphores[m_rank][m_idx].take_acquire(kWorldSize);
+   }
+
+   /// Synchronises only; for an arrival that publishes no data.

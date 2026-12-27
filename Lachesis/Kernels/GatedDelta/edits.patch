@@ -1,0 +1,582 @@
+--- a/flashinfer/gdn_kernels/blackwell/gated_delta_net_chunked.py
++++ b/flashinfer/gdn_kernels/blackwell/gated_delta_net_chunked.py
+@@ -92,6 +92,7 @@ import cuda.bindings.driver as cuda
+ import cutlass
+ import cutlass.cute as cute
+ import cutlass.utils as utils
++from cutlass._mlir.dialects import cute as cute_ir, cute_nvgpu, llvm
+ from cutlass.utils import TensorMapManager, TensorMapUpdateMode
+ import cutlass.pipeline as pipeline
+ from cutlass.pipeline import pipeline_init_arrive, pipeline_init_wait
+@@ -166,6 +167,50 @@ from .gated_delta_net_tile_scheduler import (
+ )
+ 
+ 
++def _asm(code, args=(), constraints=""):
++    llvm.inline_asm(
++        None, list(args), code, constraints, has_side_effects=True,
++        is_align_stack=False, asm_dialect=llvm.AsmDialect.AD_ATT,
++    )
++
++
++def _after_sync():
++    _asm("tcgen05.fence::after_thread_sync;")
++
++
++def _before_sync():
++    _asm("tcgen05.fence::before_thread_sync;")
++
++
++class _SubsetBarrier(pipeline.NamedBarrier):
++    # CuTe's bar.sync spelling requires a converged CTA.
++    def arrive_and_wait(self, *, loc=None, ip=None):
++        _asm(f"barrier.sync {self.barrier_id}, {self.num_threads};", constraints="~{memory}")
++
++
++def _init_map(atom, dst):
++    # CuTe 4.8 copy_tensormap copies just the first 64 bytes of a 128-byte map.
++    with cute.arch.elect_one():
++        ty = cute_ir.PtrType.get(cutlass.Int64.mlir_type, cute.AddressSpace.generic, 64)
++        src = cute_nvgpu.get_tma_desc_addr(ty, cute_nvgpu.atom_make_exec_tma(atom._trait.value))
++        layout = cute.make_layout(16)
++        cute.autovec_copy(
++            cute.make_tensor(src, layout),
++            cute.make_tensor(cute.recast_ptr(dst, dtype=cutlass.Int64), layout),
++        )
++    cute.arch.sync_warp()
++
++
++def _copy_beta(stage, beta, valid):
++    # The copy itself supplies the zeros. src-size, if specified, must be below 4.
++    for i in range(cute.size(beta)):
++        dst = stage.iterator + cute.crd2idx(i, stage.layout)
++        src = beta.iterator + cute.crd2idx(i, beta.layout)
++        args = [dst.toint().ir_value(), src.toint().ir_value()]
++        op = "cp.async.ca.shared.global [$0], [$1], 4"
++        _asm(op + ", !$2;", args + [valid[i].ir_value()], "r,l,b,~{memory}")
++
++
+ # ---------------------------------------------------------------------------
+ # Combined configuration + execution class
+ # ---------------------------------------------------------------------------
+@@ -315,7 +360,7 @@ class GatedDeltaNetChunkedKernel:
+         # all other inter-warp synchronization uses mbarrier-based pipelines
+         # created inside kernel().
+         # ------------------------------------------------------------------
+-        self.tmem_alloc_barrier = pipeline.NamedBarrier(
++        self.tmem_alloc_barrier = _SubsetBarrier(
+             barrier_id=1,
+             num_threads=self.threads_per_warp
+             * len(
+@@ -327,17 +372,17 @@ class GatedDeltaNetChunkedKernel:
+                 )
+             ),
+         )
+-        self.inverse_barrier = pipeline.NamedBarrier(
++        self.inverse_barrier = _SubsetBarrier(
+             barrier_id=2,
+             num_threads=self.threads_per_warp * len(self.compute_group_0_warp_ids),
+         )
+-        # All CG1 warps must have drained their tcgen05.ld before warp 4
+-        # deallocates TMEM.
+-        self.tmem_dealloc_barrier = pipeline.NamedBarrier(
++        # Both compute groups read TMEM. Join them before warp 4 frees it.
++        self.tmem_dealloc_barrier = _SubsetBarrier(
+             barrier_id=3,
+-            num_threads=self.threads_per_warp * len(self.compute_group_1_warp_ids),
++            num_threads=self.threads_per_warp
++            * (len(self.compute_group_0_warp_ids) + len(self.compute_group_1_warp_ids)),
+         )
+-        self.init_state_store_barrier = pipeline.NamedBarrier(
++        self.init_state_store_barrier = _SubsetBarrier(
+             barrier_id=4,
+             num_threads=self.threads_per_warp * len(self.compute_group_1_warp_ids),
+         )
+@@ -1291,6 +1336,8 @@ class GatedDeltaNetChunkedKernel:
+         # ------------------------------------------------------------------
+         # 2. Warp specialization - each warp role owns its own scheduler loop
+         # ------------------------------------------------------------------
++        if warp_idx >= self.mma_warp_id:
++            cute.arch.setmaxregister_decrease(self.num_regs_other)
+ 
+         # ==============================================================
+         # COMPUTE WARP GROUP 0 (warps 0-3)
+@@ -1300,7 +1347,7 @@ class GatedDeltaNetChunkedKernel:
+             and warp_idx <= self.compute_group_0_warp_ids[-1]
+         ):
+             cute.arch.setmaxregister_increase(self.num_regs_compute_group_0)
+-            tmem.wait_for_alloc()
++            self.tmem_alloc_barrier.arrive_and_wait()
+             tmem_ptr = tmem.retrieve_ptr(self.acc_dtype)
+ 
+             scheduler = GDNTileScheduler.create(
+@@ -1358,6 +1405,7 @@ class GatedDeltaNetChunkedKernel:
+                 work = scheduler.get_current_work()
+             a_inv_ready_producer.tail()
+             qk_ready_producer.tail()
++            self.tmem_dealloc_barrier.arrive_and_wait()
+ 
+         # ==============================================================
+         # COMPUTE WARP GROUP 1 (warps 4-7)
+@@ -1369,7 +1417,7 @@ class GatedDeltaNetChunkedKernel:
+             cute.arch.setmaxregister_increase(self.num_regs_compute_group_1)
+             # Total TMEM columns: state + q_state_acc + shared_acc + input staging.
+             tmem.allocate(self.tmem_alloc_cols)
+-            tmem.wait_for_alloc()
++            self.tmem_alloc_barrier.arrive_and_wait()
+             tmem_ptr = tmem.retrieve_ptr(self.acc_dtype)
+ 
+             scheduler = GDNTileScheduler.create(
+@@ -1414,6 +1462,7 @@ class GatedDeltaNetChunkedKernel:
+                             mS_out_indices,
+                             checkpoint_cursor,
+                             mCheckpoint_indices,
++                            mS_init.shape[3],  # shared input and output pool
+                         )
+                     if cutlass.const_expr(self.use_initial_state):
+                         kv_acc_producer = self._load_initial_state(
+@@ -1523,22 +1572,17 @@ class GatedDeltaNetChunkedKernel:
+                 scheduler.advance_to_next_work()
+                 work = scheduler.get_current_work()
+ 
+-            # Drain this warp's TMEM loads, then wait for all CG1 warps before
+-            # warp 4 deallocates the TMEM they were reading from.
+-            cute.arch.fence_view_async_tmem_load()
+             self.tmem_dealloc_barrier.arrive_and_wait()
+             tmem.relinquish_alloc_permit()
+             tmem.free(tmem_ptr)
+ 
+             o_store_producer.tail()
+-            state_inp_ready_producer.tail()
+ 
+         # ==============================================================
+         # CG0 MMA ISSUER (warp 8: KK/QK)
+         # ==============================================================
+         elif warp_idx == self.mma_warp_id:
+-            cute.arch.setmaxregister_decrease(self.num_regs_other)
+-            tmem.wait_for_alloc()
++            self.tmem_alloc_barrier.arrive_and_wait()
+             tmem_ptr = tmem.retrieve_ptr(self.acc_dtype)
+             scheduler = GDNTileScheduler.create(
+                 scheduler_params, (bidx, bidy, bidz), grid_dim
+@@ -1575,8 +1619,7 @@ class GatedDeltaNetChunkedKernel:
+         # CG1 MMA ISSUER (warp 10: KS/QS/NV/QKV/KV)
+         # ==============================================================
+         elif warp_idx == self.mma_cg1_warp_id:
+-            cute.arch.setmaxregister_decrease(self.num_regs_other)
+-            tmem.wait_for_alloc()
++            self.tmem_alloc_barrier.arrive_and_wait()
+             tmem_ptr = tmem.retrieve_ptr(self.acc_dtype)
+             scheduler = GDNTileScheduler.create(
+                 scheduler_params, (bidx, bidy, bidz), grid_dim
+@@ -1686,7 +1729,6 @@ class GatedDeltaNetChunkedKernel:
+         # TMA LOAD WARP (warp 9)
+         # ==============================================================
+         elif warp_idx == self.tma_qkv_warp_id:
+-            cute.arch.setmaxregister_decrease(self.num_regs_other)
+             scheduler = GDNTileScheduler.create(
+                 scheduler_params, (bidx, bidy, bidz), grid_dim
+             )
+@@ -1694,15 +1736,9 @@ class GatedDeltaNetChunkedKernel:
+ 
+             # Init base descriptors once into GMEM (copies embedded atom descriptor)
+             if work.is_valid_tile:
+-                tensormap_manager.init_tensormap_from_atom(
+-                    tma_q.atom, tensormap_q_ptr, self.tma_qkv_warp_id
+-                )
+-                tensormap_manager.init_tensormap_from_atom(
+-                    tma_k.atom, tensormap_k_ptr, self.tma_qkv_warp_id
+-                )
+-                tensormap_manager.init_tensormap_from_atom(
+-                    tma_v.atom, tensormap_v_ptr, self.tma_qkv_warp_id
+-                )
++                _init_map(tma_q.atom, tensormap_q_ptr)
++                _init_map(tma_k.atom, tensormap_k_ptr)
++                _init_map(tma_v.atom, tensormap_v_ptr)
+                 tensormap_manager.fence_tensormap_initialization()
+ 
+             while work.is_valid_tile:
+@@ -1845,7 +1881,6 @@ class GatedDeltaNetChunkedKernel:
+         # EPILOGUE WARP (warp 11)
+         # ==============================================================
+         if warp_idx == self.epilogue_warp_id:
+-            cute.arch.setmaxregister_decrease(self.num_regs_other)
+             scheduler = GDNTileScheduler.create(
+                 scheduler_params, (bidx, bidy, bidz), grid_dim
+             )
+@@ -1853,15 +1888,16 @@ class GatedDeltaNetChunkedKernel:
+ 
+             # Init O descriptor once into GMEM
+             if work.is_valid_tile:
+-                tensormap_manager.init_tensormap_from_atom(
+-                    tma_o.atom, tensormap_o_ptr, self.epilogue_warp_id
+-                )
++                _init_map(tma_o.atom, tensormap_o_ptr)
+                 tensormap_manager.fence_tensormap_initialization()
+ 
+             while work.is_valid_tile:
+                 batch_idx, head_idx, _ = work.tile_idx
+                 batch_start = cu_seqlens[batch_idx]
+                 batch_end = cu_seqlens[batch_idx + 1]
++                # Every lane takes its branches and its map from one lane's counts.
++                batch_start = cute.arch.shuffle_sync(batch_start, 0)
++                batch_end = cute.arch.shuffle_sync(batch_end, 0)
+                 seqlen_b = cutlass.Int32(batch_end - batch_start)
+                 if cutlass.const_expr(self.use_prefix_lens):
+                     lead = self._lead_rows(mPrefix_lens, batch_idx, seqlen_b)
+@@ -1894,10 +1930,11 @@ class GatedDeltaNetChunkedKernel:
+                         gate_first_row = batch_start - lead
+                         gate_row_lo = (batch_start,)
+                     else:
++                        height = cutlass.min(cutlass.max(batch_end, 1), mO.shape[1])
+                         bounded_o = cute.make_tensor(
+                             mO.iterator,
+                             cute.make_layout(
+-                                (mO.shape[0], batch_end, mO.shape[2]),
++                                (mO.shape[0], height, mO.shape[2]),
+                                 stride=(mO.stride[0], mO.stride[1], mO.stride[2]),
+                             ),
+                         )
+@@ -2244,19 +2281,18 @@ class GatedDeltaNetChunkedKernel:
+         rCumprod = cute.make_rmem_tensor_like(tGgGate, self.acc_dtype)
+         tGrCumprod = tiled_copy_gate_g2r.retile(rCumprod)
+ 
+-        # --- Predicate (last/padded tile only): reuse for gate and beta ---
++        # --- Predicate: reuse for gate and beta ---
+         tGcGate = thr_copy_gate_g2r.partition_S(cGate)
+         tGpGate = cute.make_rmem_tensor(
+             ((tGcGate.shape[0][1],), tGcGate.shape[1]), cutlass.Boolean
+         )
+-        if is_last_tile:
+-            for i in range(cute.size(tGpGate)):
+-                if cutlass.const_expr(self.use_prefix_lens):
+-                    tGpGate[i] = cute.elem_less(
+-                        tGcGate[i][0], batch_end
+-                    ) and not cute.elem_less(tGcGate[i][0], batch_start)
+-                else:
+-                    tGpGate[i] = cute.elem_less(tGcGate[i][0], batch_end)
++        for i in range(cute.size(tGpGate)):
++            if cutlass.const_expr(self.use_prefix_lens):
++                tGpGate[i] = cute.elem_less(
++                    tGcGate[i][0], batch_end
++                ) and not cute.elem_less(tGcGate[i][0], batch_start)
++            else:
++                tGpGate[i] = cute.elem_less(tGcGate[i][0], batch_end)
+ 
+         # --- Gate load ---
+         if is_last_tile:
+@@ -2303,19 +2339,8 @@ class GatedDeltaNetChunkedKernel:
+ 
+         # --- Beta load ---
+         beta_handle = load_beta_producer.acquire_and_advance()
+-        if is_last_tile:
+-            # clear OOB slots before predicated cp.async
+-            tBsBeta[None, None, 0, beta_handle.index].fill(0.0)
+-            cute.copy(
+-                tiled_copy_beta_g2s,
+-                tBgBeta,
+-                tBsBeta[None, None, 0, beta_handle.index],
+-                pred=tGpGate,
+-            )
+-        else:
+-            cute.copy(
+-                tiled_copy_beta_g2s, tBgBeta, tBsBeta[None, None, 0, beta_handle.index]
+-            )
++        stage = tBsBeta[None, None, 0, beta_handle.index]
++        _copy_beta(stage, tBgBeta, tGpGate)
+         beta_handle.commit()
+ 
+         return load_gate_producer, load_beta_producer
+@@ -2357,6 +2382,7 @@ class GatedDeltaNetChunkedKernel:
+ 
+         kk0_handle = cg0_acc_producer.acquire_and_advance()
+         k0_handle = load_k_consumer.wait_and_advance()
++        _after_sync()
+         for kphase_idx in cutlass.range(num_kphases, unroll_full=True):
+             tiled_mma_qk.set(tcgen05.Field.ACCUMULATE, kphase_idx != 0)
+             cute.gemm(
+@@ -2370,6 +2396,7 @@ class GatedDeltaNetChunkedKernel:
+ 
+         kk1_handle = cg0_acc_producer.acquire_and_advance()
+         k1_handle = load_k_consumer.wait_and_advance()
++        _after_sync()
+         for kphase_idx in cutlass.range(num_kphases, unroll_full=True):
+             tiled_mma_qk.set(tcgen05.Field.ACCUMULATE, kphase_idx != 0)
+             cute.gemm(
+@@ -2383,6 +2410,7 @@ class GatedDeltaNetChunkedKernel:
+ 
+         q0_handle = load_q_consumer.wait_and_advance()
+         qk0_handle = cg0_acc_producer.acquire_and_advance()
++        _after_sync()
+         for kphase_idx in cutlass.range(num_kphases, unroll_full=True):
+             tiled_mma_qk.set(tcgen05.Field.ACCUMULATE, kphase_idx != 0)
+             cute.gemm(
+@@ -2396,6 +2424,7 @@ class GatedDeltaNetChunkedKernel:
+ 
+         q1_handle = load_q_consumer.wait_and_advance()
+         qk1_handle = cg0_acc_producer.acquire_and_advance()
++        _after_sync()
+         for kphase_idx in cutlass.range(num_kphases, unroll_full=True):
+             tiled_mma_qk.set(tcgen05.Field.ACCUMULATE, kphase_idx != 0)
+             cute.gemm(
+@@ -2407,6 +2436,8 @@ class GatedDeltaNetChunkedKernel:
+             )
+         qk1_handle.commit()
+ 
++        with cute.arch.elect_one():
++            _asm("fence.release.sync_restrict::shared::cta.cluster;", constraints="~{memory}")
+         q0_handle.release()
+         q1_handle.release()
+         k0_handle.release()
+@@ -2516,6 +2547,7 @@ class GatedDeltaNetChunkedKernel:
+         if valid_state:
+             ks_handle = cg1_acc_producer.acquire_and_advance()
+             state_handle = state_inp_ready_consumer.wait_and_advance()
++            _after_sync()
+             for kphase_idx in cutlass.range(num_kphases_qs, unroll_full=True):
+                 tiled_mma_qs.set(tcgen05.Field.ACCUMULATE, kphase_idx != 0)
+                 cute.gemm(
+@@ -2538,13 +2570,14 @@ class GatedDeltaNetChunkedKernel:
+                     tCtQState[None, None, None, qs_handle.index],
+                 )
+             qs_handle.commit()
+-            state_handle.release()
++            # QS completion covers both reads. No intervening wait observes a return.
+ 
+         q_handle.release()
+ 
+         nv_handle = cg1_acc_producer.acquire_and_advance()
+         vks_ready_consumer.wait_and_advance()
+         ainv_handle = a_inv_ready_consumer.wait_and_advance()
++        _after_sync()
+         if valid_state:
+             for kphase_idx in cutlass.range(num_kphases_qkv, unroll_full=True):
+                 tiled_mma_qkv.set(tcgen05.Field.ACCUMULATE, kphase_idx != 0)
+@@ -2571,6 +2604,7 @@ class GatedDeltaNetChunkedKernel:
+         q_state_handle = q_state_acc_producer.acquire_and_advance()
+         qk_handle = qk_ready_consumer.wait_and_advance()
+         nv_ready_consumer.wait_and_advance()
++        _after_sync()
+         for kphase_idx in cutlass.range(num_kphases_qkv, unroll_full=True):
+             tiled_mma_qkv.set(
+                 tcgen05.Field.ACCUMULATE, valid_state or (kphase_idx != 0)
+@@ -3269,6 +3303,7 @@ class GatedDeltaNetChunkedKernel:
+         tKKrKK_out_cal = cute.make_rmem_tensor_like(tKKrKK, self.inverse_dtype)
+         tCrAICal = tiled_ainv_cal_r2s.retile(tKKrKK_out_cal)
+         kk0_handle = cg0_shared_acc_consumer.wait_and_advance()
++        _after_sync()
+         for sub in cutlass.range(tKKrKK.shape[2]):
+             cute.copy(
+                 tiled_shared_t2r,
+@@ -3276,6 +3311,7 @@ class GatedDeltaNetChunkedKernel:
+                 tKKrKK[None, 0, sub],
+             )
+         cute.arch.fence_view_async_tmem_load()
++        _before_sync()
+         kk0_handle.release()
+         for sub in cutlass.range(tKKrKK.shape[2]):
+             self._scale_convert_shared_acc_fragment(
+@@ -3293,7 +3329,9 @@ class GatedDeltaNetChunkedKernel:
+             )
+ 
+         ainv1_handle = a_inv_ready_producer.acquire_and_advance()
++        cute.arch.fence_view_async_shared()
+         kk1_handle = cg0_shared_acc_consumer.wait_and_advance()
++        _after_sync()
+         for sub in cutlass.range(tKKrKK.shape[2]):
+             cute.copy(
+                 tiled_shared_t2r,
+@@ -3301,6 +3339,7 @@ class GatedDeltaNetChunkedKernel:
+                 tKKrKK[None, 0, sub],
+             )
+         cute.arch.fence_view_async_tmem_load()
++        _before_sync()
+         kk1_handle.release()
+         for sub in cutlass.range(tKKrKK.shape[2]):
+             self._scale_convert_shared_acc_fragment(
+@@ -3326,7 +3365,9 @@ class GatedDeltaNetChunkedKernel:
+         )
+ 
+         qk0_ready_handle = qk_ready_producer.acquire_and_advance()
++        cute.arch.fence_view_async_shared()
+         qk0_handle = cg0_shared_acc_consumer.wait_and_advance()
++        _after_sync()
+         tQKrQK = cute.make_rmem_tensor_like(tTR_tScS, self.acc_dtype)
+         tQKrQK_out = cute.make_rmem_tensor_like(tQKrQK, self.io_dtype)
+         tCrQK = tiled_qk_r2s.retile(tQKrQK_out)
+@@ -3346,6 +3387,7 @@ class GatedDeltaNetChunkedKernel:
+             )
+         cute.arch.fence_view_async_shared()
+         cute.arch.fence_view_async_tmem_load()
++        _before_sync()
+         qk0_handle.release()
+         qk0_ready_handle.commit()
+ 
+@@ -3353,7 +3395,9 @@ class GatedDeltaNetChunkedKernel:
+         # Step 3: qk_epi1
+         # ------------------------------------------------------------------
+         qk1_ready_handle = qk_ready_producer.acquire_and_advance()
++        cute.arch.fence_view_async_shared()
+         qk1_handle = cg0_shared_acc_consumer.wait_and_advance()
++        _after_sync()
+ 
+         for sub in cutlass.range(tQKrQK.shape[2]):
+             cute.copy(
+@@ -3371,6 +3415,7 @@ class GatedDeltaNetChunkedKernel:
+             )
+         cute.arch.fence_view_async_shared()
+         cute.arch.fence_view_async_tmem_load()
++        _before_sync()
+         qk1_handle.release()
+         qk1_ready_handle.commit()
+ 
+@@ -3809,6 +3854,7 @@ class GatedDeltaNetChunkedKernel:
+             tOrO_cv_cvt.store(
+                 tOrO_cv[(None, 0), None, None].load().to(mat_16x16.element_type)
+             )
++            cute.arch.sync_warp()
+             cute.copy(O_tiled_copy, tOrO_cv_cvt, tOsO[(None, 0), None, None])
+ 
+     @cute.jit
+@@ -3962,6 +4008,7 @@ class GatedDeltaNetChunkedKernel:
+ 
+         tOrO_cv_cvt = cute.make_rmem_tensor_like(tOrO_cv, mat_32x32.element_type)
+         tOrO_cv_cvt.store(tOrO_cv.load().to(mat_32x32.element_type))
++        cute.arch.sync_warp()
+         cute.copy(O_tiled_copy, tOrO_cv_cvt, tOsO)
+ 
+     @cute.jit
+@@ -4253,6 +4300,7 @@ class GatedDeltaNetChunkedKernel:
+         )[None, None, 0, 0]
+         tGR_tCgState = thr_state_r2t.partition_S(gS_init)
+         kv_acc_handle = kv_acc_producer.acquire_and_advance()
++        _after_sync()
+         for sub in cutlass.range(tGR_tCrState.shape[2]):
+             # 1. Load S_init state_dtype GMEM -> state_dtype registers
+             if cutlass.const_expr(self.slot_mode and mS_indices is not None):
+@@ -4353,7 +4401,7 @@ class GatedDeltaNetChunkedKernel:
+         mS_checkpoints,
+         checkpoint_offset,
+         checkpoint_every_n_tokens,
+-        # Slot mode: (mS_out_indices, checkpoint_cursor, mCheckpoint_indices); else None
++        # Slot mode: (mS_out_indices, checkpoint_cursor, mCheckpoint_indices, slots); else None
+         slot_args,
+     ):
+         """Store final recurrent state from TMEM (fp32) to GMEM mS_out.
+@@ -4364,7 +4412,7 @@ class GatedDeltaNetChunkedKernel:
+         num_threads_cg1 = self.threads_per_warp * len(self.compute_group_1_warp_ids)
+         cg1_tidx = tidx % num_threads_cg1
+         if cutlass.const_expr(self.slot_mode):
+-            mS_out_indices, checkpoint_cursor, mCheckpoint_indices = slot_args
++            mS_out_indices, checkpoint_cursor, mCheckpoint_indices, slots = slot_args
+             # Rows and the end-checkpoint test are resolved before the wait,
+             # once per sequence (not per sub-tile, behind the stores).
+             if cutlass.const_expr(self.store_final_state):
+@@ -4374,6 +4422,9 @@ class GatedDeltaNetChunkedKernel:
+                     final_row = cutlass.Int32(mS_indices[batch_idx])
+                 else:
+                     final_row = cutlass.Int32(batch_idx)
++                in_pool = cutlass.Boolean(llvm.icmp(
++                    llvm.ICmpPredicate.ult, final_row.ir_value(), slots.ir_value()
++                ))
+             if cutlass.const_expr(self.enable_checkpoints):
+                 # The end is a checkpoint when it is the next due position; an
+                 # odd chunk count stored it at the padded chunk.
+@@ -4413,6 +4464,7 @@ class GatedDeltaNetChunkedKernel:
+ 
+         # Wait for last GEMM-7 to finish.
+         kv_acc_handle = kv_acc_consumer.wait_and_advance()
++        _after_sync()
+ 
+         if cutlass.const_expr(self.slot_mode):
+             for sub in cutlass.range(tTR_rState.shape[2]):
+@@ -4454,7 +4506,7 @@ class GatedDeltaNetChunkedKernel:
+                 if cutlass.const_expr(self.store_final_state):
+                     # Final-state row: output_state_indices, else the read row;
+                     # a negative row skips the store.
+-                    if final_row >= 0:
++                    if final_row >= 0 and in_pool:
+                         self._store_state_row(
+                             tRG_rState[None, 0, sub],
+                             thr_state_t2r,
+@@ -4505,6 +4557,8 @@ class GatedDeltaNetChunkedKernel:
+                         tRG_tCgState[None, 0, sub],
+                         l1c_evict_priority=cute.nvgpu.CacheEvictionPriority.NO_ALLOCATE,
+                     )
++        cute.arch.fence_view_async_tmem_load()
++        _before_sync()
+         kv_acc_handle.release()
+         return kv_acc_consumer
+ 
+@@ -4806,10 +4860,8 @@ class GatedDeltaNetChunkedKernel:
+         kv_prev_handle = kv_acc_consumer.current_handle()
+         if valid_state:
+             kv_prev_handle = kv_acc_consumer.wait_and_advance()
+-            # No empty-stage wait is needed before reusing state_inp.  For the
+-            # first publication the stage is initialized empty.  Thereafter,
+-            # CG1 reaches this point only after waiting for the preceding NewV;
+-            # the MMA warp releases state_inp before publishing that NewV.
++            _after_sync()
++            # Each reuse follows the preceding QS completion, covering both reads.
+             state_inp_handle = state_inp_ready_producer.current_handle()
+             state_inp_ready_producer.advance()
+             cute.copy(
+@@ -4825,7 +4877,9 @@ class GatedDeltaNetChunkedKernel:
+                 tRT_rState_inp[None, 0, None],
+                 tRT_tCtState_inp[None, 0, None, state_inp_handle.index],
+             )
++            cute.arch.fence_view_async_tmem_load()
+             cute.arch.fence_view_async_tmem_store()
++            _before_sync()
+             state_inp_handle.commit()
+             checkpoint_token = self.b_t * chunk_iter
+             if cutlass.const_expr(self.slot_mode and self.enable_checkpoints):
+@@ -4981,6 +5035,7 @@ class GatedDeltaNetChunkedKernel:
+ 
+         if valid_state:
+             ks_handle = cg1_shared_acc_consumer.wait_and_advance()
++            _after_sync()
+             tTR_rKS = cute.make_rmem_tensor_like(tTR_tCcKS, self.acc_dtype)
+             cute.copy(
+                 tiled_ks_t2r,
+@@ -4999,10 +5054,12 @@ class GatedDeltaNetChunkedKernel:
+             tRT_tCtVKS_inp[None, None, None, 0],
+         )
+         cute.arch.fence_view_async_tmem_store()
++        _before_sync()
+         vks_handle.commit()
+ 
+         if valid_state:
+             qs_handle = q_state_acc_consumer.wait_and_advance()
++            _after_sync()
+             cute.copy(
+                 tiled_qs_t2r,
+                 tTR_tCtQS[None, None, 0, qs_handle.index],
+@@ -5019,7 +5076,11 @@ class GatedDeltaNetChunkedKernel:
+             qs_handle.release()
+ 
+         nv_handle = cg1_shared_acc_consumer.wait_and_advance()
++        cute.arch.sync_warp()
++        if tidx % self.threads_per_warp == 0:
++            cute.arch.fence_view_async_shared()
+         v_handle.release()
++        _after_sync()
+         tTR_rNv = cute.make_rmem_tensor_like(tTR_tCcShared, self.acc_dtype)
+         tTR_rNv_inp = cute.make_rmem_tensor_like(tTR_rNv, self.io_dtype)
+         for sub in cutlass.range(tTR_rNv.shape[1]):
+@@ -5059,6 +5120,7 @@ class GatedDeltaNetChunkedKernel:
+                 tRT_tCtShared_inp[None, sub, 0, 1],
+             )
+         cute.arch.fence_view_async_tmem_store()
++        _before_sync()
+         nv_ready_handle.commit()
+         decay_v_ready_handle.commit()
+ 
+@@ -5066,6 +5128,7 @@ class GatedDeltaNetChunkedKernel:
+         # O ownership uniform and removes the first/last pending-output cases.
+         o_handle = o_store_producer.acquire_and_advance()
+         o_qs_handle = q_state_acc_consumer.wait_and_advance()
++        _after_sync()
+         tTR_tOrO = cute.make_rmem_tensor_like(tTR_tOcO, self.acc_dtype)
+         tTR_rO_out = cute.make_rmem_tensor_like(tTR_tOrO, self.io_dtype)
+         tRS_tOrO = tiled_o_r2s.retile(tTR_rO_out)

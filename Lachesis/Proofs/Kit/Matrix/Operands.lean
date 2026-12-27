@@ -33,7 +33,7 @@ def inputFP (aTmem acc : Bool) (as bs ds : List L) : List (List L × AsyncOperan
   (as, if aTmem then .tmem else .src) :: (bs,.src) :: (if acc then [(ds,.acc)] else [])
 
 theorem mmaReads_at (hw : env.window = 0) (hsc : x.scales = none) (hk : x.kind.block = none)
-    (ha : if x.aTmem then env.span x.a x.m (x.kind.k * x.kind.bits / 32) = some as
+    (ha : if x.aTmem then env.span x.a tmemLanes (x.kind.k * x.kind.bits / 32) = some as
           else shared_operand env x.kind x.a x.transA x.m as)
     (hb : shared_operand env x.kind x.b x.transB x.n bs)
     (hd : env.mmaCells x = some ds) (hne : ds ≠ []) :

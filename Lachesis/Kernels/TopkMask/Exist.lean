@@ -44,7 +44,7 @@ theorem admitted (ha : S.Admits [text.program]) (hg : g ∈ S.launches) :
 
 theorem runs_of_safe (ha : S.Admits [text.program]) (hc : Contract S [text.program])
     (hs : S.prog.Safe) : Realizable S.prog := by
-  refine Launches.realizable ha ?_ ?_ ?_ ?_ ?_ ?_ hs
+  refine Launches.realizable ha ?_ ?_ ?_ ?_ ?_ hs
   · exact fun _ hd => ⟨text, (List.mem_singleton.mp hd).symm ▸ text.decoded⟩
   · exact fun _ hd => (List.mem_singleton.mp hd).symm ▸ text.checks
   · intro g hg p hp
@@ -55,9 +55,6 @@ theorem runs_of_safe (ha : S.Admits [text.program]) (hc : Contract S [text.progr
     rw [h.ordinary.2] at hik
     unfold memory at hik
     split_ifs at hik <;> omega
-  · intro g hg
-    obtain ⟨_, _, h⟩ := hc.call hg
-    exact h.ordinary.1
   · intro _ _ _ _ _ _ t s _ _ _ _ guard dw sw dst src sz mb cm two n line
     have eq : S.launches[t.1].d = text.program := (admitted ha (List.getElem_mem t.1.isLt)).1
     rw [eq] at line

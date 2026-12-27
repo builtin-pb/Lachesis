@@ -1,0 +1,21 @@
+# From a token to eight expert rows
+
+A DeepSeek-V3 layer has 256 routed experts. Each token needs eight of them. They all see the same token, but each expert wants its own tokens together so a matrix multiply can use one set of weights for a whole tile. FlashInfer uses two launches to change the order, and leaves directions for undoing the change.
+
+This call is for 1–256 tokens in a step, with all experts local and no expert parallelism. Larger steps dispatch elsewhere. The bounds below concern selection. We specify the weight operations without an error bound. Within an expert, tickets can be assigned in different orders on different runs.
+
+**1. Pick eight.** One 256-thread block takes a token. Thread e takes expert e's logit, computes its sigmoid, and adds the expert's correction bias rounded to BF16. Each warp has one group of 32 experts. It adds its two largest corrected scores. After a block barrier the first warp takes the four groups with the highest sums, then the eight best experts among their 128 candidates. Equal score bits favor the smaller index. The bias affects selection only. The eight weights come from the original sigmoids, divided by their sum with a small epsilon and scaled. The block packs one BF16 weight and one 16-bit expert ID into each of eight words. Slot 8t+j belongs to token t and choice j.
+
+The shipped kernel narrows each FP32 bias to BF16 before adding it (trtllm_fused_moe_routing_deepseek.cu:160–163). Between 4 and 8 the step is 1/32. The 256 biases in one layer often differ by less. In DeepSeek-V3 layer 3, 23 distinct values collapse to two. The margin charges this loss as D. With finite logits and bias magnitude at most 16 it allows 4(D + 1/4000) at the group cutoff and 2(D + 1/4000) at the expert cutoff inside retained groups.
+
+**2. Count and take a number.** The dependent cluster has eight blocks of 256 threads. It can start while the first grid is still running. All threads wait for that grid to finish before touching its records. Thread i across the cluster gets slot i if it exists. It copies out the weight and increments its own block's shared counter for the expert. The old value is its ticket. For eight tokens just the first 64 threads take tickets. Even blocks with no tickets help do the scan.
+
+**3. Agree on the layout.** All blocks meet. Thread e of every block now works for expert e. It reads that bin directly in the other blocks' shared memory and its own. A rank known to be empty may be skipped. The thread totals the counts and separately adds those from earlier blocks. All threads announce that they have finished reading peers. In each block a prefix sum of the rounded-up tile counts gives each expert its first tile. Every block gets the same answer. A block adds the earlier blocks' counts to the expert's first row and publishes this starting row to its own threads. A block barrier makes those rows readable. Everyone waits for all the earlier announcements before anyone can exit.
+
+**4. Fill in the maps.** A route's place is its starting row plus its ticket. The cluster stores the place at the slot, and at the place stores the token number. The first multiply uses this second map to gather inputs. A tile's expert selects its weights and its exclusive limit says where to stop. Unused rows in the last tile carry −1. One elected thread gives the products the live tile count and padded length. After the products, the forward map and the eight weights let finalization gather the eight answers for a token. The full slot inverse exists mathematically. This host requests only the token at each place.
+
+If every group sum is a negative NaN, the IDs can all be 256. These absent routes get −1 and no ticket. Safety in this case rests on D-LAY. The sigmoid array’s next word is the already published first corrected score.
+
+For example, with tiles of eight, an expert receiving ten routes starting at row 24 owns tiles 3 and 4. Their limits are 32 and 34. Rows 34 through 39 are padding. If six routes were in earlier blocks, ticket two in the next block lands at row 32.
+
+[The host and build](host.md) · [Choice and its numerical limits](choice.md) · [Ordering, bounds and progress](ordering.md) · [Definitions](Spec.lean) · [Safety claim](Claim.lean) · [Results](Results.lean)

@@ -47,14 +47,14 @@ theorem block_1 : MmaKind.mxf8f6f4.k / MmaKind.mxf8f6f4.block.getD 1 = 1 := by d
 /-- One element of a paired product with scales, from the reads' parts. -/
 theorem outs_scaled {x : Mma} (hk : x.kind = .mxf8f6f4) (hat : x.atype = 0) (hbt : x.btype = 0) (hn : x.n = 128) (hsc : x.scales = some ⟨260, 256, 1, u, u⟩) {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat} {vs : List Val} {h R M : Nat} (hR : R < 128) (hM : M < 128)
     (hcell : (x.cells 2 h)[128 * R + M]? = some (R, M)) {A B SA SB : Val} {xs ys : Nat → Nat} {c wa wb : Nat}
-    (hA : vs[0]? = some A) (hB : vs[1 + M / 64]? = some B) (hx : ∀ i < 32, A.part 8 (32 * R + i) = some (xs i)) (hy : ∀ i < 32, B.part 8 (32 * (M % 64) + i) = some (ys i))
+    (hA : vs[0]? = some A) (hB : vs[1 + M / 64]? = some B) (hx : ∀ i < 32, A.part 8 (32 * x.aRow R M 2 + i) = some (xs i)) (hy : ∀ i < 32, B.part 8 (32 * (M % 64) + i) = some (ys i))
     (hC : (if x.accumulate then vs[3]?.bind (·.part 32 (128 * R + M)) else some 0) = some c) (hSA : vs[3 + x.accumulate.toNat]? = some SA) (hSB : vs[4 + x.accumulate.toNat]? = some SB) (ha : SA.part 32 R = some wa) (hb : SB.part 32 (R / 32 * 128 + M) = some wb) :
     (x.outs f vs 2 h)[128 * R + M]? = some (f [bits wa (8 * u) 8] [bits wb (8 * u) 8] ⟨(List.range x.kind.k).map xs, Numerics.operand_length⟩ ⟨(List.range x.kind.k).map ys, Numerics.operand_length⟩ c) := by
   obtain ⟨⟨dt, a_t, b_t, tA, tB, n, m, sat⟩, kind, aT, d, a, b, acc, masks, scales⟩ := x
-  simp only at hk hat hbt hn hsc hC hSA hSB
+  simp only at hk hat hbt hn hsc hx hC hSA hSB
   subst hk hat hbt hn hsc
   have hK : (0 : Nat) < MmaKind.mxf8f6f4.k := by rw [kind_k]; decide
-  obtain ⟨ya, hya, ea⟩ := parts_of (K := MmaKind.mxf8f6f4.k) (w := 8) (r := R) (a := xs) hK (by rw [kind_k]; exact hx)
+  obtain ⟨ya, hya, ea⟩ := parts_of (K := MmaKind.mxf8f6f4.k) (w := 8) (r := _) (a := xs) hK (by rw [kind_k]; exact hx)
   obtain ⟨yb, hyb, eb⟩ := parts_of (K := MmaKind.mxf8f6f4.k) (w := 8) (r := M % 64) (a := ys) hK (by rw [kind_k]; exact hy)
   unfold Mma.outs
   simp only [List.getElem?_map, List.getElem?_zipIdx, hcell, Option.map_some, Nat.zero_add, width_8, block_1, hA, Option.bind_eq_bind, Option.bind_some, show 128 / 2 = 64 from rfl, hya, show ∀ q, 1 + 2 + q + 0 = 3 + q from fun q => by omega, show ∀ q, 1 + 2 + q + 1 = 4 + q from fun q => by omega, hB, hyb, hSA, hSB, ha, hb, Option.map_some, Option.getD_some, show List.range 1 = [0] from rfl, List.map_cons, List.map_nil, Nat.add_zero]

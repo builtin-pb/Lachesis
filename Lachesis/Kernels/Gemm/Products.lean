@@ -23,7 +23,7 @@ theorem mma_loose (h : Setup k d) {kd : MmaKind} {dr ar br ir er : Src Reg} {o :
   refine ⟨⟨fun st hst y hy => ?_, fun u hu a ha hw l hl => ?_⟩, rfl⟩
   · obtain rfl := List.mem_singleton.1 hst
     obtain ⟨_, -, rfl⟩ := List.mem_map.1 hy
-    exact .inr (.inr (.inr (.inr ⟨_, _, rfl⟩)))
+    exact .inr (.inr (.inr (.inr ⟨_, _, _, rfl⟩)))
   · obtain ⟨i, hi, hu⟩ := mapM_mem hus u hu
     simp only [Option.bind_eq_some_iff, Option.some.injEq] at hu
     obtain ⟨rs, -, σ', hσi, ds, hds, rfl⟩ := hu

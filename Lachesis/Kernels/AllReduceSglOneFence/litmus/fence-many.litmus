@@ -1,0 +1,33 @@
+name SGLang two-shot pull with ordinary stream launches, one system fence for two arrivals
+status PTX S:7153-7160, S:7184-7186, S:7219-7222, S:7249-7256, S:7278-7287, S:7295-7296, S:7313-7316
+note One sender writes both words after its release fence. The peer observes the second word only.
+expect forbidden
+program clean
+grid 3
+decl .global .u32 w0;
+decl .global .u32 w1;
+decl .global .u32 mc;
+alias mc w0
+alias mc w1
+decl .global .u32 first;
+decl .global .u32 sem;
+decl .global .u32 out;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [w0], 1;
+launch 0 after 0
+thread 1 0
+  griddepcontrol.wait;
+  fence.release.sys;
+  red.relaxed.sys.global.add.u32 [first], 1;
+  red.relaxed.sys.global.add.u32 [sem], 1;
+launch 1
+thread 2 0
+  P:
+  ld.acquire.sys.global.u32 %r0, [sem];
+  setp.lt.s32 %p0, %r0, 1;
+  @%p0 bra P;
+  multimem.ld_reduce.weak.global.add.u32 %r1, [mc];
+  st.global.u32 [out], %r1;
+final out = 0

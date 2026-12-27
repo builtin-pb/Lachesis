@@ -192,20 +192,34 @@ theorem Frame.pairSpan (geo : Frame ℓ d) (hp : d.paired)
     exact ne (Loc.cell.inj (h.symm.trans h')).1
   · exact (List.mem_append.mp hl).elim (fun h => (mx _ h).data) (fun h => (my _ h).data)
 
-/-- In a paired MMA with 128 rows, the column's half selects the
-upper or lower 64 lanes. In a 256-row MMA it stays in its own row. -/
+/-- In either split layout, the column's half selects the upper or lower 64 lanes.
+Every layout assigns distinct cells to distinct elements. -/
 private theorem mma_index {x : Mma} {k : Nat} (ho : x.ok k) {r i s j}
     (rr : r < x.m / k) (hi : i < x.n) (rs : s < x.m / k) (hj : j < x.n)
     (he : tmemAt x.d (x.dAt r i k).1 (x.dAt r i k).2 =
       tmemAt x.d (x.dAt s j k).1 (x.dAt s j k).2) : r = s ∧ i = j := by
-  have hm := ho
-  simp only [Mma.ok,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hm
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨_,shape⟩,_⟩,_⟩,low⟩,hi'⟩,div⟩,_⟩,_⟩,_⟩ := hm
-  by_cases special : k = 2 ∧ x.m = 128
-  · obtain ⟨rfl,h⟩ := special
-    have hn : 0 < x.n ∧ x.n % 2 = 0 := by
+  have pos : 0 < k := Nat.pos_of_ne_zero (by rintro rfl; simp at rr)
+  have bounds : x.m / k ≤ 128 ∧ x.n ≤ 256 ∧ (x.splitD k → x.m / k = 64 ∧ x.n % 2 = 0) := by
+    simp only [Mma.ok, Bool.and_eq_true] at ho
+    have form := ho.1.1.2
+    split at form
+    · rename_i ws
+      simp only [Bool.and_eq_true, beq_iff_eq] at form
+      simp only [Bool.or_eq_true, beq_iff_eq] at form
+      rw [show k = 1 by omega, Nat.div_one]
+      omega
+    · rename_i plain
+      simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at form
+      obtain ⟨⟨⟨⟨⟨⟨⟨_,shape⟩,_⟩,_⟩,low⟩,high⟩,div⟩,_⟩ := form
+      refine ⟨?_, high, ?_⟩
+      · rcases shape with ⟨h,_⟩ | h <;> rw [h, Nat.mul_div_cancel _ pos] <;> decide
+      simp only [Mma.splitD, Bool.or_eq_true, plain, Bool.false_eq_true, or_false, Bool.and_eq_true, beq_iff_eq]
+      rintro ⟨rfl,h⟩
       split_ifs at low div <;> omega
-    simp only [Mma.dAt,h,beq_self_eq_true,Bool.and_self,ite_true] at he
+  obtain ⟨rows, cols, halves⟩ := bounds
+  by_cases special : x.splitD k
+  · obtain ⟨h,even⟩ := halves special
+    simp only [Mma.dAt,special,ite_true] at he
     have aux (m : Nat) (hm : m < x.n) :
         m / (x.n / 2) < 2 ∧ m % (x.n / 2) < 512 := by
       have pos : 0 < x.n / 2 := by omega
@@ -218,14 +232,12 @@ private theorem mma_index {x : Mma} {k : Nat} (ho : x.ok k) {r i s j}
     have id := Nat.mod_add_div i (x.n / 2)
     rwa [col,same,Nat.mod_add_div,eq_comm] at id
   have bound (r : Nat) (hr : r < x.m / k) : x.dRow r < 128 := by
-    have pos : 0 < k := Nat.pos_of_ne_zero (by rintro rfl; simp at hr)
-    have lt : r < 128 := by
-      rcases shape with ⟨h,_⟩ | h <;> rw [h,Nat.mul_div_cancel _ pos] at hr <;> omega
+    have lt : r < 128 := by omega
     simp only [Mma.dRow,beq_iff_eq]
     split
     next h => rw [h] at hr; have := Nat.div_le_self 64 k; omega
     exact lt
-  simp only [Mma.dAt,Bool.and_eq_true,beq_iff_eq,special,ite_false] at he
+  simp only [Mma.dAt,special,Bool.false_eq_true,ite_false] at he
   obtain ⟨row,col⟩ := placed_cell (bound r rr) (by omega) (bound s rs) (by omega) he
   simp only [Mma.dRow] at row
   exact ⟨by split_ifs at row <;> omega,col⟩

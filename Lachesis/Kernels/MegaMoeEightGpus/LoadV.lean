@@ -48,7 +48,7 @@ theorem take_px {c g o : Nat} {e i0 : W.E} {t : Thread k} {i δ : Nat} {b : Acce
   obtain ⟨op, v, h, h3⟩ := T.op
   have h4 : ((some op : Option AsyncOperand) matches some (.map ..)) = false := by cases op <;> first | rfl | exact absurd rfl (h3 _)
   unfold Exec.proxy
-  rcases T.kind with ⟨x, y, h5⟩ | ⟨x, h5⟩ <;> cases op <;> first | exact absurd rfl (h3 _) | (simp only [T.ev, h, h2]; simp [Exec.asyncOp, T.issue, h5, Op.operand?, Op.obj, AsyncOp.asyncProxy, AsyncOp.bulk, AsyncOp.tcgen05, AsyncOp.committed])
+  rcases T.kind with ⟨x, y, ws, h5⟩ | ⟨x, h5⟩ <;> cases op <;> first | exact absurd rfl (h3 _) | (simp only [T.ev, h, h2]; simp [Exec.asyncOp, T.issue, h5, Op.operand?, Op.obj, AsyncOp.asyncProxy, AsyncOp.bulk, AsyncOp.tcgen05, AsyncOp.committed])
 
 /-- The bytes of a stage are its own. -/
 theorem one_stage {j j' s s' n n' o : Nat} (h : 3 ≤ j ∧ j ≤ 6) (h' : 3 ≤ j' ∧ j' ≤ 6) (hs : s < 6) (hs' : s' < 6) (hn : n ≤ stLen j) (hn' : n' ≤ stLen j') (a1 : stOff j s ≤ o) (a2 : o < stOff j s + n) (b1 : stOff j' s' ≤ o) (b2 : o < stOff j' s' + n') : j = j' ∧ s = s' := by

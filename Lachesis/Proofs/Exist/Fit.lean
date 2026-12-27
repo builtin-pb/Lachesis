@@ -191,8 +191,11 @@ structure Basis [Fintype Th] [DecidableEq Cta] [DecidableEq Clu] : Prop where
   /-- Data stores must leave the hand-over byte to the two leaders. -/
   pairs : ∀ t p, (P.env t).pair = some p → P.space p.hand = .shared ∧
     ∀ u w n, (P.env u).locate w 1 n ≠ some p.hand
-  /-- No thread has a multimem address (not yet covered), as in a launch alone. -/
-  alone : ∀ t, (P.env t).multi = [] := by exact fun _ => rfl
+  /-- A multimem address names bytes of global memory; a launch alone has none. -/
+  multi : ∀ t, ∀ f ∈ (P.env t).multi, ∀ al n l, f al n = some l → P.space l = .global := by exact fun _ _ h => absurd h List.not_mem_nil
+  /-- Whatever numbers a `multimem.ld_reduce` finds, they have a reduction. -/
+  reduces : ∀ t, (P.env t).multi ≠ [] → ∀ g k m a sem o d, (g, Instr.multimem k m a (.ldReduce sem o d)) ∈ (P.env t).code →
+    ∀ xs, xs ≠ [] → (∀ x ∈ xs, x < 2 ^ (8 * k)) → ∃ n < 2 ^ (8 * k), o.gives xs n = true := by exact fun _ h => absurd rfl h
 
 /-- Launch and operand conditions under which safety gives a serial run. -/
 structure Fit [Fintype Th] [DecidableEq Cta] [Inhabited Cta] [DecidableEq Clu] : Prop extends Basis P where

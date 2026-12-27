@@ -1,0 +1,28 @@
+name SGLang two-shot pull, the first barrier: as shipped, relaxed
+status PTX S:7116-7119, S:7278-7280, S:7353-7354
+note Launch 0 copies rank 0's input into its workspace at its own address; launch 1 is rank 0's reducing kernel, launch 2 rank 1's, which sums over the workspaces at the multicast address. A sum of 0 misses the copy.
+expect bad [race]
+grid 3
+decl .global .u32 w0;
+decl .global .u32 w1;
+decl .global .u32 mc;
+alias mc w0
+alias mc w1
+decl .global .u32 sem;
+decl .global .u32 out;
+launch 0
+thread 0 0
+  st.global.u32 [w0], 1;
+launch 0 early 0
+thread 1 0
+  griddepcontrol.wait;
+  red.relaxed.sys.global.add.u32 [sem], 1;
+launch 1
+thread 2 0
+  P:
+  ld.relaxed.sys.global.u32 %r0, [sem];
+  setp.lt.s32 %p0, %r0, 1;
+  @%p0 bra P;
+  multimem.ld_reduce.weak.global.add.u32 %r1, [mc];
+  st.global.u32 [out], %r1;
+final out = 0

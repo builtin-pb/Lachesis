@@ -130,7 +130,7 @@ theorem touch {b : Access Loc Empty .thread} (hev : H.ev e = .own t (t, i) j (.a
         · exact .inl ⟨x, _, ht, hmm, hd.acc h0 h1 h2⟩
         · right
           intro l hl
-          rcases hL.1 _ h1 _ h2 with ⟨b', e, h⟩ | ⟨_, _, e⟩ | e | e | ⟨_, _, e⟩ <;> cases e
+          rcases hL.1 _ h1 _ h2 with ⟨b', e, h⟩ | ⟨_, _, e⟩ | e | e | ⟨_, _, _, e⟩ <;> cases e
           rcases h l hl with h | ⟨_, _, h⟩ | h
           · exact .inl ⟨_, _, _, h⟩
           · exact .inr (.inl ⟨_, _, _, h⟩)

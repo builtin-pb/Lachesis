@@ -34,6 +34,9 @@ private theorem launch (test : Sample) : test.core.Launch := by
   revert t
   cases test <;> native_decide
 
+private theorem alone (test : Sample) : ∀ t, (test.core.env t).multi = [] := by
+  simp only [← List.isEmpty_iff]; cases test <;> native_decide
+
 theorem fit (test : Sample) : Fit test.core := by
   refine {
     fails := .inr (no_cancellation test)
@@ -54,7 +57,8 @@ theorem fit (test : Sample) : Fit test.core := by
     allocators := ?_
     cells := fun t _ _ _ _ _ _ h => room_cells test h t
     pairs := ?_
-    alone := by simp only [← List.isEmpty_iff]; cases test <;> native_decide
+    multi := fun t _ hf => by rw [alone] at hf; cases hf
+    reduces := fun t h => absurd (alone test t) h
     maps := fun _ _ _ _ _ _ _ _ _ => ⟨fun _ _ _ line => (by obtain ⟨l,h,_⟩ := checked (List.mem_of_getElem? line); cases l <;> cases h),
       fun _ _ hv _ hu => by rw [(clean_record hv).1] at hu; cases hu⟩ }
   · intro t u _ _ n m

@@ -181,7 +181,7 @@ theorem reads_src {e : Env Reg Loc} {x : Mma} {A B D : Fp} (ht : x.aTmem = false
   unfold Env.mmaReads
   simp only [List.getElem?_cons_zero, ht, hsc, Option.bind_eq_bind, Option.bind_some, List.length_singleton, Nat.div_one, Bool.false_eq_true, ↓reduceIte, hA, Option.map_some, List.mapM_cons, List.mapM_nil, hB, Option.pure_def, hD, hne]
   cases x.accumulate <;> rfl
-theorem reads_tmem {e : Env Reg Loc} {x : Mma} {A B D : Fp} (ht : x.aTmem = true) (hsc : x.scales = none) (hA : e.span x.a x.m (x.kind.k * x.kind.bits / 32) = some A) (hB : opFp e x.kind x.b x.transB x.n x.btype = some B)
+theorem reads_tmem {e : Env Reg Loc} {x : Mma} {A B D : Fp} (ht : x.aTmem = true) (hsc : x.scales = none) (hA : e.span x.a tmemLanes (x.kind.k * x.kind.bits / 32) = some A) (hB : opFp e x.kind x.b x.transB x.n x.btype = some B)
     (hD : e.mmaCells x some 1 0 = some D) (hne : D.isEmpty = false) : e.mmaReads x [.own] 0 = some ([(A, .tmem), (B, .src)] ++ if x.accumulate then [(D, .acc)] else []) := by
   unfold opFp at hB
   unfold Env.mmaReads
@@ -264,9 +264,9 @@ theorem Go.mma (h : Setup k d q) {sn : Nat} {ac : Act} {tmem acc : Bool} {g w a 
 
 theorem idesc_eq : IDesc.of 136316048 = some ⟨1, 1, 1, false, false, 128, 128, false⟩ ∧ IDesc.of 136381584 = some ⟨1, 1, 1, false, true, 128, 128, false⟩ := by decide +kernel
 theorem ok_scores {u : Nat} (hu : u < 2) (acc : Bool) (av bv : Nat) : (mmaAt false acc (128 * u) av bv).ok 1 = true := by
-  rw [mmaAt_eq]; simp only [Mma.ok, MmaKind.block, Bool.not_false, Bool.true_or, Bool.true_and]; interval_cases u <;> simp <;> decide
+  rw [mmaAt_eq]; simp only [Mma.ok, Mma.splitD, MmaKind.block, Bool.not_false, Bool.true_or, Bool.true_and]; interval_cases u <;> simp <;> decide
 theorem ok_sums {u i : Nat} (hu : u < 2) (hi : i < 8) (acc : Bool) (bv : Nat) : (mmaAt true acc (256 + 128 * u) (tmemAt (64 + 128 * u) 0 (8 * i)) bv).ok 1 = true := by
-  rw [mmaAt_eq]; simp only [Mma.ok, MmaKind.block]; interval_cases u <;> interval_cases i <;> simp <;> decide
+  rw [mmaAt_eq]; simp only [Mma.ok, Mma.splitD, MmaKind.block]; interval_cases u <;> interval_cases i <;> simp <;> decide
 theorem addr0 {y : Nat} (h : y < 2 ^ 32) : tmemAt y 0 0 = y := by unfold tmemAt; omega
 
 /-- The `i`-th product of a half's queries with a stage's keys, by the elected lane. -/

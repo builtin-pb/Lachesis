@@ -1,0 +1,36 @@
+name SGLang two-shot pull, the next call's copy-in: a release fence and launch_dependents behind the second barrier
+status PTX S:28640-28643, S:28645-28647
+note Rank 1 sums over both workspaces and releases rank 0; launch 1 is rank 0's reducing kernel, launch 2 its copy-out, launch 3 the next call's copy-in, both started early. A sum of 1 has read the next call's number.
+expect forbidden
+program clean
+grid 4
+decl .global .u32 w0;
+decl .global .u32 w1;
+decl .global .u32 mc;
+alias mc w0
+alias mc w1
+decl .global .u32 sem;
+decl .global .u32 out;
+launch 0
+thread 0 0
+  multimem.ld_reduce.weak.global.add.u32 %r1, [mc];
+  st.global.u32 [out], %r1;
+  red.release.sys.global.add.u32 [sem], 1;
+launch 1
+thread 1 0
+  P:
+  ld.acquire.sys.global.u32 %r0, [sem];
+  setp.lt.s32 %p0, %r0, 1;
+  @%p0 bra P;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+launch 1 early 1
+thread 2 0
+  griddepcontrol.wait;
+  griddepcontrol.launch_dependents;
+launch 1 early 1 2
+thread 3 0
+  griddepcontrol.wait;
+  griddepcontrol.launch_dependents;
+  st.global.u32 [w0], 1;
+final out = 1

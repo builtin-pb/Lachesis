@@ -101,7 +101,7 @@ theorem mul_out {va vx vb m u h R M : Nat} {acc : Bool} (hm : 0 < m) {vs : List 
   unfold Mma.outs
   simp only [List.getElem?_map, List.getElem?_zipIdx, hcell, Option.map_some, Nat.zero_add]
   dsimp only [mmaX]
-  simp only [width_8, block_1, hcols, hA, Option.bind_eq_bind, Option.bind_some, hya, show ∀ q, 1 + 2 + q + 0 = 3 + q from fun q => by omega, show ∀ q, 1 + 2 + q + 1 = 4 + q from fun q => by omega, hB, hyb, hSA, hSB, ha, hb, Option.map_some, Option.getD_some, show List.range 1 = [0] from rfl, List.map_cons, List.map_nil, Nat.add_zero]
+  simp only [Mma.aRow, Bool.false_eq_true, ite_false, width_8, block_1, hcols, hA, Option.bind_eq_bind, Option.bind_some, hya, show ∀ q, 1 + 2 + q + 0 = 3 + q from fun q => by omega, show ∀ q, 1 + 2 + q + 1 = 4 + q from fun q => by omega, hB, hyb, hSA, hSB, ha, hb, Option.map_some, Option.getD_some, show List.range 1 = [0] from rfl, List.map_cons, List.map_nil, Nat.add_zero]
   have e1 := congrArg Subtype.val ea
   have e2 := congrArg Subtype.val eb
   simp only at e1 e2

@@ -97,7 +97,7 @@ theorem ordinary (geo : Basis P) (a : Cut P)
     rcases geo.fails with ⟨n,h⟩ | h
     · exact ⟨n,.inl h⟩
     · exact ⟨0,.inr (h t)⟩
-  obtain ⟨u,z,hv,hs,ht,hc,hw,hf,hd⟩ := Single.replay P.space a.memory n (geo.alone t) line off choice
+  obtain ⟨u,z,hv,hs,ht,hc,hw,hf,hd⟩ := Single.replay P.space a.memory n (fun no k m x sem o d h => geo.reduces t no g k m x sem o d (List.mem_of_getElem? (h ▸ line))) line off choice
     ((a.next t).2 _ _ choice)
   have failed (k) (hk : Ev.issue (.tryCancel k) ∈ u.own.flatten) : P.answer k = some none := by
     rw [hf k hk]

@@ -20,7 +20,7 @@ variable {U : H.Trace u} (G : U.Finish)
 include G
 
 theorem acquire_get (leader : u.2.2.val = 0) :
-    U.seq.done[4]? = some (768,⟨[[.fence (.thread .acquire .gpu)]],[]⟩) := by
+    U.seq.done[4]? = some (768,⟨[[.fence exitFence]],[]⟩) := by
   rw [G.eq,Reset.wrote,ite_eq_left leader]
   rfl
 
@@ -36,14 +36,14 @@ theorem fence_path {V : H.Trace t} (J : V.Finish) (clean : ¬H.X.Failed)
     (he : H.X.ev e = .own t (t,V.path.pos (V.seq.endPos+j)) 0 x)
     (lt : J.flagPos < j) (basic : H.X.tcgen05 e = false) :
     ∃ y, H.X.ev y = .own u (u,U.path.pos (U.seq.endPos+4)) 0
-      (.fence (.thread .acquire .gpu)) ∧ H.X.BasePath y e := by
+      (.fence exitFence) ∧ H.X.BasePath y e := by
   obtain ⟨seen,_,hf,_⟩ := J.after_read he lt
   have le : V.lastBar+1 < H.barIndex t (V.path.pos (V.seq.endPos+j)) := by
     refine lt_of_lt_of_le ?_ (H.barIndex_mono t (V.path.inc (Nat.add_lt_add_left lt V.seq.endPos)).le)
     rw [V.reset_clock clean seen hf J.read_weight (by decide)]
     omega
   obtain ⟨done,y,hy⟩ := U.reset_prior V clean hu hb he le (G.acquire_get lead)
-    Lane.Quiet.fence (b := 0) (l := 0) (y := .fence (.thread .acquire .gpu)) rfl
+    Lane.Quiet.fence (b := 0) (l := 0) (y := .fence exitFence) rfl
     (G.acquire_weight lead) (by decide)
   have no := U.not_bar done (U.reset_get (G.acquire_get lead)) Lane.Quiet.fence
   refine ⟨y,hy,H.bar_path hy he hu hb ?_ no (tb := basic)⟩

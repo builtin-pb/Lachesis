@@ -145,7 +145,7 @@ structure Fills (W : World k d C) (c j g : Nat) (e : W.E) (t : Thread k) (i : Na
 /-- **Event `e` takes from a stage** of block `c` in step `g`. -/
 structure Takes (W : World k d C) (c g : Nat) (e : W.E) (t : Thread k) (i δ : Nat) (i0 : W.E) (b : Access Loc W.E .unit) (a : AsyncOp) : Prop where
   issue : W.H.ev i0 = .own t (t, i) 0 (.issue a)
-  kind : (∃ x y, a = .mma x y) ∨ ∃ x, a = .tcCp x
+  kind : (∃ x y ws, a = .mma x y ws) ∨ ∃ x, a = .tcCp x
   ev : W.H.ev e = .unit i0 b
   line : (W.pc t i, δ) ∈ takeL
   who : wp t = 6 ∧ rk t = 0 ∧ ld t.1 = ld c
@@ -203,7 +203,7 @@ theorem fill_of {N : Nat → Nat} (TN : Totals W N) {t : Thread k} {i j n o c : 
       exact fin rfl (fun _ h => .inr h) (.inr ((h10 _ _).1 rfl))
 
 /-- What a line of the matrix unit's starts. -/
-theorem take_issue {t : Thread k} {i δ u : Nat} {rc : Rec} {x : Ev Loc} (hr : (W.runs t)[i]? = some rc) (hv : Valid (env k d t) (W.st t i) rc (W.st t (i + 1))) (hx : (W.pc t i, δ) ∈ takeL) (h : (rc.own[0]?).bind (·[u]?) = some x) : ∃ a : AsyncOp, ((∃ x y, a = .mma x y) ∨ ∃ x, a = .tcCp x) ∧ x = .issue a := by
+theorem take_issue {t : Thread k} {i δ u : Nat} {rc : Rec} {x : Ev Loc} (hr : (W.runs t)[i]? = some rc) (hv : Valid (env k d t) (W.st t i) rc (W.st t (i + 1))) (hx : (W.pc t i, δ) ∈ takeL) (h : (rc.own[0]?).bind (·[u]?) = some x) : ∃ a : AsyncOp, ((∃ x y ws, a = .mma x y ws) ∨ ∃ x, a = .tcCp x) ∧ x = .issue a := by
   have hk := List.all_eq_true.1 takes_ok _ hx
   unfold takeOk at hk
   rw [Bool.and_eq_true] at hk
@@ -219,7 +219,7 @@ theorem take_issue {t : Thread k} {i δ u : Nat} {rc : Rec} {x : Ev Loc} (hr : (
   · rename_i hln
     obtain ⟨_, _, _, _, _, _, -, -, -, rfl⟩ := (W.nx hr).rec_mma hln hv
     rw [List.mem_singleton.1 h1] at h2
-    obtain ⟨_, -, rfl⟩ := List.mem_map.1 h2; exact ⟨_, .inl ⟨_, _, rfl⟩, rfl⟩
+    obtain ⟨_, -, rfl⟩ := List.mem_map.1 h2; exact ⟨_, .inl ⟨_, _, _, rfl⟩, rfl⟩
   · cases hk
 
 /-- And what it reads is no map. -/
@@ -262,7 +262,7 @@ theorem take_of {N : Nat → Nat} (TN : Totals W N) {e i0 : W.E} {b : Access Loc
   obtain ⟨⟨r1, r2, r3⟩, r4, j, r5, r6, r7⟩ := take_at TN g1 hp hv hx h10' h11' hw hlb
   obtain ⟨g, s1, s2, s3, s4⟩ := take_step TN hx hi hp r2 r1
   rw [s2] at r6 r7
-  obtain ⟨a, ha, hx'⟩ : ∃ a, ((∃ x y, a = .mma x y) ∨ ∃ x, a = .tcCp x) ∧ x = .issue a := take_issue g1 hv hx g4
+  obtain ⟨a, ha, hx'⟩ : ∃ a, ((∃ x y ws, a = .mma x y ws) ∨ ∃ x, a = .tcCp x) ∧ x = .issue a := take_issue g1 hv hx g4
   subst hx'
   refine ⟨j, r5, t, i, δ, g, a, r6, ?_, s3, g3, ha, he, hx, ⟨r2, r1, r3⟩, s1, ?_, fun l hl => ?_⟩
   · unfold bytesOf; split at r7

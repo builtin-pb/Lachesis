@@ -1,0 +1,499 @@
+--- a/include/flashinfer/comm/trtllm_mnnvl_allreduce.cuh
++++ b/include/flashinfer/comm/trtllm_mnnvl_allreduce.cuh
+@@ -56,9 +56,10 @@
+   int rank;
+   int numTokens;
+   int tokenDim;
+-  void** bufferPtrsDev;
++  void* const* bufferPtrs;  // host array: every rank's unicast buffer
+   void* bufferPtrLocal;
+   void* multicastPtr;
++  size_t lamportBytes;  // bytes of the three Lamport buffers behind each buffer pointer
+   uint32_t* bufferFlags;
+   bool rmsNormFusion;
+   bool launchWithPdl;
+@@ -83,6 +84,8 @@
+   cudaStream_t stream = nullptr;
+ };
+ 
++constexpr int kMaxRanks = 64;
++
+ template <typename T>
+ struct AllReduceKernelParams {
+   T* outputPtr;
+@@ -90,9 +93,10 @@
+   T const* shardPtr;
+   T const* residualInPtr;
+   T const* gammaPtr;
+-  T** inputPtrs;
++  T* inputPtrs[kMaxRanks];  // by value: no buffer pointer is loaded from memory
+   T* mcastPtr;
+   T* localBufferPtr;
++  size_t lamportBytes;
+   int nRanks;
+   int rank;
+   int numTokens;
+@@ -160,6 +164,16 @@
+   return __half2float(val);
+ }
+ 
++// a + b, rounded to nearest and never fused.
++template <typename T>
++inline __device__ T addRn(T a, T b) {
++  if constexpr (std::is_same_v<T, float>) {
++    return __fadd_rn(a, b);
++  } else {
++    return __hadd_rn(a, b);
++  }
++}
++
+ template <typename T>
+ inline __device__ T fromFloat(float val) {
+   return val;
+@@ -261,8 +275,9 @@
+ template <typename PackedType = float4, bool UseCGA = false>
+ __device__ struct __attribute__((aligned(32))) LamportFlags {
+  public:
+-  __device__ explicit LamportFlags(uint32_t* bufferFlags, uint32_t numStages = 1)
+-      : mBufferFlagsPtr(bufferFlags), mFlagAccessPtr(&bufferFlags[8]) {
++  __device__ explicit LamportFlags(uint32_t* bufferFlags, size_t lamportBytes,
++                                   uint32_t numStages = 1)
++      : mBufferFlagsPtr(bufferFlags), mFlagAccessPtr(&bufferFlags[8]), mLamportBytes(lamportBytes) {
+     mCurBufferLayout.numStages = numStages;
+     uint4 flag = reinterpret_cast<uint4*>(bufferFlags)[0];
+     mCurrentIndex = flag.x;
+@@ -279,6 +294,48 @@
+     return mCurBufferLayout.getStagePtr(bufferBasePtr, mCurrentIndex, stageIdx);
+   }
+ 
++  // Whether the slot at p lies in the Lamport buffers at bufferBasePtr: whatever the flags (read from
++  // memory) hold, nothing is written elsewhere.
++  __device__ bool holds(void const* bufferBasePtr, PackedType const* p) const {
++    static_assert(sizeof(PackedType) == 16);
++    size_t const offset =
++        reinterpret_cast<char const*>(p) - reinterpret_cast<char const*>(bufferBasePtr);
++    return offset <= mLamportBytes - sizeof(PackedType);
++  }
++
++  // Push a payload into a slot that its owner polls: strong, and in four 32-bit words, as every access to a
++  // slot is, since `multimem` has no vector of 64-bit words.
++  __device__ void push(void const* bufferBasePtr, PackedType* p, PackedType const& v) const {
++    if (holds(bufferBasePtr, p)) {
++      auto const* w = reinterpret_cast<uint32_t const*>(&v);
++      asm volatile("st.relaxed.sys.global.v4.b32 [%0], {%1, %2, %3, %4};" ::"l"(p), "r"(w[0]), "r"(w[1]),
++                   "r"(w[2]), "r"(w[3]) : "memory");
++    }
++  }
++
++  // The same at the multicast address: into the slot of every rank. Only `multimem` operations are defined there.
++  __device__ void pushAll(void const* mcastBasePtr, PackedType* p, PackedType const& v) const {
++    if (holds(mcastBasePtr, p)) {
++      auto const* w = reinterpret_cast<float const*>(&v);
++      asm volatile("multimem.st.relaxed.sys.global.v4.f32 [%0], {%1, %2, %3, %4};" ::"l"(p), "f"(w[0]),
++                   "f"(w[1]), "f"(w[2]), "f"(w[3]) : "memory");
++    }
++  }
++
++  // Empty a slot by read-modify-writes as wide as the pushes: having read the last push, each comes right
++  // after it, and so before the next push into the slot, as long as one rank pushes a slot in every call
++  // (one row size a workspace; 2 MiB or more a buffer). The least s32 is the sentinel.
++  __device__ void clear(void const* bufferBasePtr, PackedType* p) const {
++    if (holds(bufferBasePtr, p)) {
++      int32_t old;
++#pragma unroll
++      for (int i = 0; i < 4; i++) {
++        asm volatile("atom.relaxed.sys.global.min.s32 %0, [%1], %2;" : "=r"(old)
++                     : "l"(reinterpret_cast<int32_t*>(p) + i), "r"(INT32_MIN) : "memory");
++      }
++    }
++  }
++
+   // Fill the dirty lamport buffer with the init value; Use stageIdx to select the stage to clear,
+   // -1 to clear all
+   // FIXME: Current kernel may use less stages than the dirty numStages; How to guarantee the
+@@ -341,6 +398,8 @@
+       uint4* flagPtr = reinterpret_cast<uint4*>(mBufferFlagsPtr);
+       while (*reinterpret_cast<uint32_t volatile*>(mFlagAccessPtr) < targetCount) {
+       }
++      // Every CTA read the flags before it counted itself in: acquire their arrivals before rewriting them.
++      asm volatile("fence.acquire.gpu;" ::: "memory");
+       // 'Current' becomes 'Dirty'
+       flagPtr[0] = {(mCurrentIndex + 1) % 3,          // Current index
+                     mCurrentIndex,                    // Dirty index
+@@ -354,6 +413,7 @@
+  private:
+   uint32_t* mBufferFlagsPtr;
+   uint32_t* mFlagAccessPtr;
++  size_t mLamportBytes;
+ 
+   uint32_t mCurrentIndex, mDirtyIndex;
+   // So that we can access it with uint4
+@@ -380,9 +440,9 @@
+     // Round up to the float4 boundary
+     uint32_t clearBoundary = ceil_div<uint32_t>(bytesToClear, sizeof(PackedType));
+     for (uint32_t packedIdx = globalTid; packedIdx < clearBoundary; packedIdx += numThreads) {
+-      reinterpret_cast<PackedType*>(
+-          mDirtyBufferLayout.getStagePtr(bufferBasePtr, dirtyIndex, stageIdx))[packedIdx] =
+-          getPackedLamportInit<PackedType, float>();
++      clear(bufferBasePtr,
++            &reinterpret_cast<PackedType*>(
++                mDirtyBufferLayout.getStagePtr(bufferBasePtr, dirtyIndex, stageIdx))[packedIdx]);
+     }
+   }
+ };
+@@ -404,7 +464,7 @@
+     PackedVec result;
+ #pragma unroll
+     for (int i = 0; i < sizeof(PackedType) / sizeof(T); i++) {
+-      result.elements[i] = elements[i] + other.elements[i];
++      result.elements[i] = addRn(elements[i], other.elements[i]);
+     }
+     return result;
+   }
+@@ -430,80 +490,58 @@
+   return *reinterpret_cast<PackedType const*>(ptr);
+ }
+ 
++// A slot as its owner loads it: four 32-bit words, each of which arrives whole.
+ template <typename PackedType>
+-union VolatilePackedLoad {
++union Slot {
+   PackedType packed;
+-  uint32_t words[sizeof(PackedType) / sizeof(uint32_t)];
++  uint32_t words[4];
++  static_assert(sizeof(PackedType) == 16);
+ };
+ 
+-template <typename PackedType>
+-inline __device__ VolatilePackedLoad<PackedType> loadPackedVolatile(void const* ptr) {
+-  static_assert(sizeof(PackedType) == 0, "Not implemented");
+-  return {};
+-}
+-
+-template <>
+-inline __device__ VolatilePackedLoad<float4> loadPackedVolatile<float4>(void const* ptr) {
+-  VolatilePackedLoad<float4> returnValue;
+-  asm volatile("ld.volatile.global.v4.u32 {%0, %1, %2, %3}, [%4];\n"
+-               : "=r"(returnValue.words[0]), "=r"(returnValue.words[1]), "=r"(returnValue.words[2]),
+-                 "=r"(returnValue.words[3])
+-               : "l"(ptr)
+-               : "memory");
+-  return returnValue;
+-}
+-
+-template <>
+-inline __device__ VolatilePackedLoad<float2> loadPackedVolatile<float2>(void const* ptr) {
+-  VolatilePackedLoad<float2> returnValue;
+-  asm volatile("ld.volatile.global.v2.u32 {%0, %1}, [%2];\n"
+-               : "=r"(returnValue.words[0]), "=r"(returnValue.words[1])
+-               : "l"(ptr)
+-               : "memory");
+-  return returnValue;
+-}
++// The sentinel is a raw word; typed fp compares can flush nearby bit patterns.
++inline __device__ bool isEmpty(uint32_t word) { return word == kNEGZERO_FP32; }
+ 
+ template <typename PackedType>
+-inline __device__ bool isLamportDirty(VolatilePackedLoad<PackedType> const& value) {
+-  // The dirty sentinel is a raw word; typed fp compares can flush nearby bit patterns.
+-  // ptx memeory model only gaurantee atomicity for 64bits granularity so we check every element
+-  // here to make sure the packed payload is consumed.
+-  bool dirty = false;
++inline __device__ Slot<PackedType> loadSlot(void const* ptr) {
++  Slot<PackedType> slot;
++  asm volatile("ld.relaxed.sys.global.v4.b32 {%0, %1, %2, %3}, [%4];"
++               : "=r"(slot.words[0]), "=r"(slot.words[1]), "=r"(slot.words[2]), "=r"(slot.words[3]) : "l"(ptr) : "memory");
++  return slot;
++}
++
++// Wait for N slots. Load all at once; at a slot not yet whole, wait for each empty word by a loop of its
++// own, then load the slot again, whose other words mostly came with it, and at last the later slots.
++template <int N, typename PackedType>
++inline __device__ void waitSlots(void const* const* ptrs, Slot<PackedType>* slots) {
++#pragma unroll
++  for (int r = 0; r < N; r++) {
++    slots[r] = loadSlot<PackedType>(ptrs[r]);
++  }
++#pragma unroll
++  for (int r = 0; r < N; r++) {
++    bool empty = false;
++#pragma unroll
++    for (int i = 0; i < sizeof(slots[r].words) / sizeof(slots[r].words[0]); i++) empty |= isEmpty(slots[r].words[i]);
++    if (empty) {
++#pragma unroll
++      for (int i = 0; i < sizeof(slots[r].words) / sizeof(slots[r].words[0]); i++) {
++        if (isEmpty(slots[r].words[i])) {
++          auto word = slots[r].words[i];
++          do {
++            asm volatile("ld.relaxed.sys.global.b32 %0, [%1];" : "=r"(word)
++                         : "l"(static_cast<uint32_t const*>(ptrs[r]) + i) : "memory");
++          } while (isEmpty(word));
++          slots[r] = loadSlot<PackedType>(ptrs[r]);
++        }
++      }
+ #pragma unroll
+-  for (int i = 0; i < sizeof(PackedType) / sizeof(uint32_t); i++) {
+-    dirty |= value.words[i] == kNEGZERO_FP32;
+-  }
+-  return dirty;
+-}
+-
+-template <int Rank, uint8_t WorldSize, uint8_t LocalRank, typename T, typename PackedType,
+-          int kELTS_PER_THREAD>
+-inline __device__ bool pollOneshotRemoteRank(PackedVec<PackedType, T>* remoteValues,
+-                                             T* stagePtrLocal, int token, int tokenDim,
+-                                             int packedIdx) {
+-  if constexpr (Rank == LocalRank) {
+-    return true;
+-  } else {
+-    auto loaded = loadPackedVolatile<PackedType>(
+-        &stagePtrLocal[token * tokenDim * WorldSize + Rank * tokenDim +
+-                       packedIdx * kELTS_PER_THREAD]);
+-    remoteValues[Rank].packed = loaded.packed;
+-    return !isLamportDirty(loaded);
++      for (int q = r + 1; q < N; q++) {
++        slots[q] = loadSlot<PackedType>(ptrs[q]);
++      }
++    }
+   }
+ }
+ 
+-template <uint8_t WorldSize, uint8_t LocalRank, typename T, typename PackedType,
+-          int kELTS_PER_THREAD, int... Ranks>
+-inline __device__ bool pollOneshotRemoteRanks(PackedVec<PackedType, T>* remoteValues,
+-                                              T* stagePtrLocal, int token, int tokenDim,
+-                                              int packedIdx, std::integer_sequence<int, Ranks...>) {
+-  bool valid = true;
+-  ((valid &= pollOneshotRemoteRank<Ranks, WorldSize, LocalRank, T, PackedType, kELTS_PER_THREAD>(
+-        remoteValues, stagePtrLocal, token, tokenDim, packedIdx)),
+-   ...);
+-  return valid;
+-}
+-
+ template <typename T, typename PackedType, int kELTS_PER_THREAD>
+ inline __device__ void accumulatePacked(float (&accum)[kELTS_PER_THREAD],
+                                         PackedVec<PackedType, T> const& value) {
+@@ -540,14 +578,17 @@
+                                               T* stagePtrLocal, int token, int tokenDim,
+                                               int packedIdx) {
+   static_assert(LocalRank < WorldSize);
+-  while (1) {
+-    bool const valid =
+-        pollOneshotRemoteRanks<WorldSize, LocalRank, T, PackedType, kELTS_PER_THREAD>(
+-            remoteValues, stagePtrLocal, token, tokenDim, packedIdx,
+-            std::make_integer_sequence<int, WorldSize>{});
+-    if (valid) {
+-      break;
+-    }
++  void const* ptrs[WorldSize - 1];
++  Slot<PackedType> slots[WorldSize - 1];
++#pragma unroll
++  for (int i = 0; i < WorldSize - 1; i++) {
++    int const r = i + (i >= LocalRank);
++    ptrs[i] = &stagePtrLocal[token * tokenDim * WorldSize + r * tokenDim + packedIdx * kELTS_PER_THREAD];
++  }
++  waitSlots<WorldSize - 1, PackedType>(ptrs, slots);
++#pragma unroll
++  for (int i = 0; i < WorldSize - 1; i++) {
++    remoteValues[i + (i >= LocalRank)].packed = slots[i].packed;
+   }
+ }
+ 
+@@ -589,25 +630,22 @@
+ #pragma unroll 1
+   for (int rankBase = 0; rankBase < WorldSize; rankBase += kRankChunk) {
+     float chunkAccum[kELTS_PER_THREAD];
+-    while (1) {
+-      bool valid = true;
++    void const* ptrs[kRankChunk];
++    Slot<PackedType> slots[kRankChunk];
+ #pragma unroll
+-      for (int i = 0; i < kELTS_PER_THREAD; i++) {
+-        chunkAccum[i] = 0.f;
+-      }
++    for (int rr = 0; rr < kRankChunk; rr++) {
++      ptrs[rr] = &buffer[token * tokenDim * WorldSize + (rankBase + rr) * tokenDim + tokenOffset];
++    }
++    waitSlots<kRankChunk, PackedType>(ptrs, slots);
+ #pragma unroll
+-      for (int rr = 0; rr < kRankChunk; rr++) {
+-        int const r = rankBase + rr;
+-        auto loaded = loadPackedVolatile<PackedType>(
+-            &buffer[token * tokenDim * WorldSize + r * tokenDim + tokenOffset]);
+-        PackedVec<PackedType, T> value;
+-        value.packed = loaded.packed;
+-        valid &= !isLamportDirty(loaded);
+-        accumulatePacked<T, PackedType, kELTS_PER_THREAD>(chunkAccum, value);
+-      }
+-      if (valid) {
+-        break;
+-      }
++    for (int i = 0; i < kELTS_PER_THREAD; i++) {
++      chunkAccum[i] = 0.f;
++    }
++#pragma unroll
++    for (int rr = 0; rr < kRankChunk; rr++) {
++      PackedVec<PackedType, T> value;
++      value.packed = slots[rr].packed;
++      accumulatePacked<T, PackedType, kELTS_PER_THREAD>(chunkAccum, value);
+     }
+ #pragma unroll
+     for (int i = 0; i < kELTS_PER_THREAD; i++) {
+@@ -906,11 +944,9 @@
+ using utils::blockReduceMax;
+ using utils::blockReduceSum;
+ using utils::fromFloat;
+-using utils::isLamportDirty;
+ using utils::isNegZero;
+ using utils::LamportFlags;
+ using utils::loadPacked;
+-using utils::loadPackedVolatile;
+ using utils::PackedVec;
+ using utils::sanitizeLamportPayload;
+ using utils::toFloat;
+@@ -1067,7 +1103,7 @@
+   cudaGridDependencySynchronize();
+   // We only use 1 stage for the oneshot allreduce
+   constexpr bool kUseLamportCGA = true;
+-  LamportFlags<PackedType, kUseLamportCGA> flag(params.bufferFlags, 1);
++  LamportFlags<PackedType, kUseLamportCGA> flag(params.bufferFlags, params.lamportBytes, 1);
+   T* stagePtrMcast = reinterpret_cast<T*>(flag.getCurLamportBuf(params.mcastPtr, 0));
+   T* stagePtrLocal = reinterpret_cast<T*>(flag.getCurLamportBuf(params.inputPtrs[params.rank], 0));
+ 
+@@ -1082,9 +1118,10 @@
+   val.packed = loadPacked<PackedType>(&params.shardPtr[threadOffset]);
+   sanitizeLamportPayload<PackedType, T>(val);
+ 
+-  reinterpret_cast<PackedType*>(
+-      &stagePtrMcast[token * tokenDim * WorldSize + params.rank * tokenDim])[packedIdx] =
+-      val.packed;
++  flag.pushAll(params.mcastPtr,
++               &reinterpret_cast<PackedType*>(
++                   &stagePtrMcast[token * tokenDim * WorldSize + params.rank * tokenDim])[packedIdx],
++               val.packed);
+ 
+   flag.ctaArrive();
+   // ======================= Lamport Sync and clear the output buffer from previous iteration
+@@ -1434,9 +1471,9 @@
+       .shardPtr = reinterpret_cast<T const*>(params.input),
+       .residualInPtr = reinterpret_cast<T const*>(params.residualIn),
+       .gammaPtr = reinterpret_cast<T const*>(params.gamma),
+-      .inputPtrs = reinterpret_cast<T**>(params.bufferPtrsDev),
+       .mcastPtr = reinterpret_cast<T*>(params.multicastPtr),
+       .localBufferPtr = reinterpret_cast<T*>(params.bufferPtrLocal),
++      .lamportBytes = params.lamportBytes,
+       .nRanks = params.nRanks,
+       .rank = params.rank,
+       .numTokens = params.numTokens,
+@@ -1451,6 +1488,9 @@
+       .tmaAlignedMn = params.tmaAlignedMn,
+       .bufferFlags = params.bufferFlags,
+   };
++  for (int r = 0; r < params.nRanks; ++r) {
++    kernelParams.inputPtrs[r] = static_cast<T*>(params.bufferPtrs[r]);
++  }
+ 
+   switch (params.nRanks) {
+     case 2:
+@@ -1503,8 +1543,14 @@
+   int const destTokenOffset = token / WorldSize;
+ 
+   cudaGridDependencySynchronize();
++  // Everything before this kernel is done. A release fence before the trigger synchronizes with the start of
++  // the kernel behind (PTX, griddepcontrol): it may read the flags and the residual before its own wait.
++  if (blockIdx.x == 0 && blockIdx.y == 0) {
++    asm volatile("fence.release.gpu;" ::: "memory");
++  }
+ 
+-  LamportFlags<PackedType> flag(params.bufferFlags, MNNVLTwoShotStage::NUM_STAGES);
++  LamportFlags<PackedType> flag(params.bufferFlags, params.lamportBytes,
++                                MNNVLTwoShotStage::NUM_STAGES);
+   T* scatterBufLocal = reinterpret_cast<T*>(
+       flag.getCurLamportBuf(params.inputPtrs[params.rank], MNNVLTwoShotStage::SCATTER));
+   T* scatterBufDest = reinterpret_cast<T*>(
+@@ -1519,9 +1565,11 @@
+     val.packed = loadPacked<PackedType>(&params.shardPtr[threadOffset]);
+     sanitizeLamportPayload<PackedType, T>(val);
+ 
+-    reinterpret_cast<PackedType*>(&scatterBufDest[destTokenOffset * params.tokenDim * WorldSize +
+-                                                  params.rank * params.tokenDim])[packedIdx] =
+-        val.packed;
++    flag.push(params.inputPtrs[destRank],
++              &reinterpret_cast<PackedType*>(
++                  &scatterBufDest[destTokenOffset * params.tokenDim * WorldSize +
++                                  params.rank * params.tokenDim])[packedIdx],
++              val.packed);
+   }
+ 
+   cudaTriggerProgrammaticLaunchCompletion();
+@@ -1537,8 +1585,9 @@
+             scatterBufLocal, localToken, params.tokenDim, tokenOffset);
+     // Reduced values can round to the dirty sentinel; sanitize before broadcast polling.
+     sanitizeLamportPayload<PackedType, T>(packedAccum);
+-    reinterpret_cast<PackedType*>(&broadcastBufW[token * params.tokenDim])[packedIdx] =
+-        packedAccum.packed;
++    flag.pushAll(params.mcastPtr,
++                 &reinterpret_cast<PackedType*>(&broadcastBufW[token * params.tokenDim])[packedIdx],
++                 packedAccum.packed);
+   }
+ 
+   flag.clearDirtyLamportBuf(params.inputPtrs[params.rank], MNNVLTwoShotStage::BROADCAST);
+@@ -1548,10 +1597,9 @@
+     flag.ctaArrive();
+ 
+     if (inBounds) {
+-      auto loaded = loadPackedVolatile<PackedType>(&broadcastBufR[threadOffset]);
+-      while (isLamportDirty(loaded)) {
+-        loaded = loadPackedVolatile<PackedType>(&broadcastBufR[threadOffset]);
+-      }
++      void const* const ptr = &broadcastBufR[threadOffset];
++      utils::Slot<PackedType> loaded;
++      utils::waitSlots<1, PackedType>(&ptr, &loaded);
+       reinterpret_cast<PackedType*>(&params.outputPtr[threadOffset])[0] = loaded.packed;
+     }
+ 
+@@ -1597,7 +1645,8 @@
+ 
+   cudaTriggerProgrammaticLaunchCompletion();
+ 
+-  LamportFlags<PackedType, UseCGA> flag(params.bufferFlags, MNNVLTwoShotStage::NUM_STAGES);
++  LamportFlags<PackedType, UseCGA> flag(params.bufferFlags, params.lamportBytes,
++                                        MNNVLTwoShotStage::NUM_STAGES);
+   T* input = reinterpret_cast<T*>(
+       flag.getCurLamportBuf(params.localBufferPtr, MNNVLTwoShotStage::BROADCAST));
+ 
+@@ -1628,10 +1677,9 @@
+     uint32_t const chunkOffset = (i * loadStride + threadOffset) * kELTS_PER_LOAD;
+     uint32_t const tokenOffset = baseTokenOffset + chunkOffset;
+     if (tokenOffset < params.tokenDim) {
+-      auto loaded = loadPackedVolatile<PackedType>(&input[token * params.tokenDim + tokenOffset]);
+-      while (isLamportDirty(loaded)) {
+-        loaded = loadPackedVolatile<PackedType>(&input[token * params.tokenDim + tokenOffset]);
+-      }
++      void const* const ptr = &input[token * params.tokenDim + tokenOffset];
++      utils::Slot<PackedType> loaded;
++      utils::waitSlots<1, PackedType>(&ptr, &loaded);
+       reinterpret_cast<PackedType*>(&smemInput[chunkOffset])[0] = loaded.packed;
+     }
+   }
+@@ -1881,9 +1929,9 @@
+       .shardPtr = reinterpret_cast<T const*>(params.input),
+       .residualInPtr = reinterpret_cast<T const*>(params.residualIn),
+       .gammaPtr = reinterpret_cast<T const*>(params.gamma),
+-      .inputPtrs = reinterpret_cast<T**>(params.bufferPtrsDev),
+       .mcastPtr = reinterpret_cast<T*>(params.multicastPtr),
+       .localBufferPtr = reinterpret_cast<T*>(params.bufferPtrLocal),
++      .lamportBytes = params.lamportBytes,
+       .nRanks = params.nRanks,
+       .rank = params.rank,
+       .numTokens = params.numTokens,
+@@ -1898,6 +1946,9 @@
+       .tmaAlignedMn = params.tmaAlignedMn,
+       .bufferFlags = params.bufferFlags,
+   };
++  for (int r = 0; r < params.nRanks; ++r) {
++    kernelParams.inputPtrs[r] = static_cast<T*>(params.bufferPtrs[r]);
++  }
+ 
+   dim3 arGrid(numTokens, arNumBlocksPerToken);
+ 

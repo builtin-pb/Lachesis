@@ -296,6 +296,18 @@ theorem stAsync_safe : Emits stAsync := by
 
 theorem tcMma_safe : Emits tcMma := by
   unfold tcMma
+  with_reducible apply skip
+  intro ws
+  with_reducible apply skip
+  intro g
+  -- Check the operand reader once for every kind, before splitting on the kind and scale qualifiers.
+  extract_lets msg half operands kinds halfKind
+  have safe (k) : Emits (operands k) := by
+    unfold operands
+    checkForms
+  clear_value operands
+  unfold halfKind kinds
   checkForms
+  all_goals apply safe
 
 end Lachesis.Realizable.Reader

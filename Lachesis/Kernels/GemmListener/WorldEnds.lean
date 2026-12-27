@@ -74,7 +74,7 @@ theorem Did.stay {c w l p m m' : Nat} {x : Act} {q q' : St} (h : Did k d c w l p
   case loose =>
     have hL := ‹Loose k _ _ _ _›
     obtain ⟨st, h1, h2⟩ := List.mem_flatten.1 mem
-    rcases hL.1 st h1 _ h2 with ⟨_, e, -⟩ | ⟨_, _, e⟩ | e | e | ⟨_, _, e⟩ <;> cases e
+    rcases hL.1 st h1 _ h2 with ⟨_, e, -⟩ | ⟨_, _, e⟩ | e | e | ⟨_, _, _, e⟩ <;> cases e
   case allocEven blk _ _ _ => cases blk <;> simp [met, allocLast, allocAgain, handWait, handPut, ptrPut] at mem
   case relinquish blk => cases blk <;> by_cases hl : l = 0 <;> simp [met, hl] at mem
   case dealloc blk _ => cases blk <;> by_cases hl : l = 0 <;> simp [met, hl] at mem

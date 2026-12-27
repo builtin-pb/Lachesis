@@ -1,0 +1,8 @@
+import Kernels.GatedDelta.State
+
+/-! # Piece 2 on the text, threads 80 to 95: each stage -/
+
+namespace Lachesis.GatedDelta.State
+set_option maxRecDepth 100000
+theorem part2_5_0 : ((List.range 16).all fun j => (List.range 2).all fun a => check2 (80+j) 0 a) = true := by decide +kernel
+end Lachesis.GatedDelta.State

@@ -26,19 +26,18 @@ private def KeepsParams (S : Launches) (r : StepOut (Option Nat × Loc)) : Prop 
 
 include H in
 private theorem ends (t : S.Thread) :
-    ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2).Ends := by
+    ((Launches.own S.launches[t.1]).env t.2).Ends := by
   have check : Front.checks S.launches[t.1].d := by rw [H.program]; exact text.checks
   simp only [Front.checks, Bool.and_eq_true] at check
   have ne : S.launches[t.1].d.body ≠ [] := by simpa using check.1.1.2
-  exact Env.ends (e := (S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2)
+  exact Env.ends (e := (Launches.own S.launches[t.1]).env t.2)
     check.1.1.1 (List.length_pos_iff.mpr ne)
 
 include H in
 private theorem valid_keeps (t : S.Thread) {s r z} (h : Valid (S.prog.env t) s r z) :
     KeepsParams S r := by
-  let : Launches.Plain S := ⟨fun κ => by obtain ⟨_, c⟩ := H.call κ; exact c.ordinary.1⟩
   have ren : Pair.Renames (fun l => (some t.1.val, l))
-      (Launches.late S.launches[t.1] ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2)).pair
+      (Launches.late S.launches[t.1] ((Launches.own S.launches[t.1]).env t.2)).pair
       (S.prog.env t).pair := by
     unfold Launches.late
     split <;> exact Launches.pair_own t
@@ -49,7 +48,9 @@ private theorem valid_keeps (t : S.Thread) {s r z} (h : Valid (S.prog.env t) s r
         (some t.1.val, l)) ≠ .param :=
     fun hp => h ((Launches.space_byte t.1 l).symm.trans hp)
   rcases Launches.late_step (H.ends t) hq with ⟨z', hv⟩ | ⟨_, ha⟩
-  · have step := Warp.step_writes (by rw [H.program]; exact unpaired)
+  · obtain ⟨_, c⟩ := H.call t.1
+    rw [Launches.own_plain c.ordinary.1] at hv
+    have step := Warp.step_writes (by rw [H.program]; exact unpaired)
       (by rw [H.program]; exact names) (by rw [H.program]; exact noParam) hv
     intro a hm
     obtain ⟨b, hb, rfl⟩ := Launches.mem_acc hm

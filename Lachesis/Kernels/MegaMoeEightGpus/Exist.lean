@@ -74,7 +74,7 @@ theorem runs_of_safe (hd : texts.mapM (decodeKernelText · (dependent := true)) 
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hd'
         rcases hd' with rfl | rfl
         exacts [⟨_, h1⟩, ⟨_, h2⟩]
-  refine Launches.realizable ha texts_ (fun d' hd' => ?_) (fun g hg => ?_) (fun g hg => ?_) (fun g hg => ?_) ?_ safe
+  refine Launches.realizable ha texts_ (fun d' hd' => ?_) (fun g hg => ?_) (fun g hg => ?_) ?_ safe
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hd'
     rcases hd' with rfl | rfl
     exacts [dec.writer.checks, dec.kernel.checks]
@@ -102,9 +102,6 @@ theorem runs_of_safe (hd : texts.mapM (decodeKernelText · (dependent := true)) 
       rw [show (⟨S, κ⟩ : Job).g.memory i = _ from e, show S.launches[κ].memory i' = _ from e2] at e1
       unfold own at e1
       split at e1 <;> split at e1 <;> omega
-  · obtain ⟨κ, rfl⟩ := index hg
-    rcases kind κ with h | h
-    exacts [(writer_of hC κ h).2.multi, (setup_of hC ha hd κ h).host.multi]
   · rintro runs hr E G he hG ⟨κ, t⟩ s r z run hv g dw sw dst src sz mb cm two n line_ tile on_ hn
     rcases kind κ with h | h
     · dsimp only at line_

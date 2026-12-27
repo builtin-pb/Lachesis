@@ -93,7 +93,7 @@ theorem Did.ans {c w l p m : Nat} {x : Act} {q q' : St} {r : Rec} {m' : Nat} (h 
       swap; · exact .inl h16
       obtain ⟨y, hy⟩ := List.exists_mem_of_length_pos (l := fp) (by omega)
       refine .inr ⟨y, hy, fun o e => ?_⟩
-      rcases h.1 _ (.head _) _ (.head _) with ⟨a, e', hf⟩ | ⟨_, _, e'⟩ | e' | e' | ⟨_, _, e'⟩ <;> cases e'
+      rcases h.1 _ (.head _) _ (.head _) with ⟨a, e', hf⟩ | ⟨_, _, e'⟩ | e' | e' | ⟨_, _, _, e'⟩ <;> cases e'
       rcases hf y hy with h | ⟨_, _, h⟩ | h <;> rw [h, sm_eq] at e <;> cases e
     all_goals rintro ⟨s, -, u, e⟩
     all_goals simp [met] at e

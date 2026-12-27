@@ -1,0 +1,47 @@
+name SGLang two-shot pull with ordinary stream launches, a later arrival standing for a slow one
+status PTX S:7116-7119, S:7157-7160, S:7249-7256, S:7273-7287, S:7295-7296, S:7313-7316, S:7331-7354
+note Rank 0 reads, then reaches rank 1. Rank 1 reaches rank 2 at the following sum. The ordinary starts on both paths carry the original read.
+expect forbidden
+program clean
+grid 6
+decl .global .u32 w0;
+decl .global .u32 w1;
+decl .global .u32 mc;
+alias mc w0
+alias mc w1
+decl .global .u32 fast;
+decl .global .u32 own;
+decl .global .u32 out;
+launch 0
+thread 0 0
+  multimem.ld_reduce.weak.global.add.u32 %r1, [mc];
+  st.global.u32 [out], %r1;
+  red.release.sys.global.add.u32 [fast], 1;
+launch 1
+thread 1 0
+  griddepcontrol.launch_dependents;
+  P:
+  ld.acquire.sys.global.u32 %r0, [fast];
+  setp.lt.s32 %p0, %r0, 1;
+  @%p0 bra P;
+launch 1 after 1
+thread 2 0
+  griddepcontrol.wait;
+  griddepcontrol.launch_dependents;
+launch 1 after 2
+thread 3 0
+  griddepcontrol.wait;
+  fence.release.sys;
+  red.relaxed.sys.global.add.u32 [own], 1;
+launch 2
+thread 4 0
+  griddepcontrol.launch_dependents;
+  Q:
+  ld.acquire.sys.global.u32 %r0, [own];
+  setp.lt.s32 %p0, %r0, 1;
+  @%p0 bra Q;
+launch 2 after 4
+thread 5 0
+  griddepcontrol.wait;
+  st.global.u32 [w0], 1;
+final out = 1

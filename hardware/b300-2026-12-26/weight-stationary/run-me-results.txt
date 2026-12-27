@@ -1,0 +1,82 @@
+Sat Dec 26 04:44:33 PM EST 2026
+layout.cu on B300, GPU 4 (shared), three runs:
+device NVIDIA B300 SXM6 AC sm_103
+QK 0/8192, PV 0/16384 mismatches
+exit 0
+device NVIDIA B300 SXM6 AC sm_103
+QK 0/8192, PV 0/16384 mismatches
+exit 0
+device NVIDIA B300 SXM6 AC sm_103
+QK 0/8192, PV 0/16384 mismatches
+exit 0
+Sat Dec 26 04:46:59 PM EST 2026
+device NVIDIA B300 SXM6 AC sm_103 nvcc 13.3.73
+A=SMEM B=K N=128 acc=0 form=zero bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=K N=128 acc=1 form=zero bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=N N=128 acc=0 form=zero bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=N N=128 acc=1 form=zero bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=K N=128 acc=0 form=zero bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=K N=128 acc=1 form=zero bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=N N=128 acc=0 form=zero bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=N N=128 acc=1 form=zero bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=K N=256 acc=0 form=zero bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=K N=256 acc=1 form=zero bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=N N=256 acc=0 form=zero bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=N N=256 acc=1 form=zero bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=K N=256 acc=0 form=zero bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=K N=256 acc=1 form=zero bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=N N=256 acc=0 form=zero bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=N N=256 acc=1 form=zero bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=K N=128 acc=0 form=omitted bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=K N=128 acc=1 form=omitted bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=N N=128 acc=0 form=omitted bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=N N=128 acc=1 form=omitted bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=K N=128 acc=0 form=omitted bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=K N=128 acc=1 form=omitted bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=N N=128 acc=0 form=omitted bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=N N=128 acc=1 form=omitted bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=K N=256 acc=0 form=omitted bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=K N=256 acc=1 form=omitted bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=N N=256 acc=0 form=omitted bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=N N=256 acc=1 form=omitted bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=K N=256 acc=0 form=omitted bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=K N=256 acc=1 form=omitted bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=N N=256 acc=0 form=omitted bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=N N=256 acc=1 form=omitted bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=K N=128 acc=0 form=chain bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=K N=128 acc=1 form=chain bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=N N=128 acc=0 form=chain bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=N N=128 acc=1 form=chain bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=K N=128 acc=0 form=chain bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=K N=128 acc=1 form=chain bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=N N=128 acc=0 form=chain bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=N N=128 acc=1 form=chain bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=4096 wrongB=8192 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=K N=256 acc=0 form=chain bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=K N=256 acc=1 form=chain bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=N N=256 acc=0 form=chain bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=N N=256 acc=1 form=chain bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=K N=256 acc=0 form=chain bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=K N=256 acc=1 form=chain bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=N N=256 acc=0 form=chain bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=N N=256 acc=1 form=chain bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=8192 wrongB=16384 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=K N=128 acc=0 form=F bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=0 wrongB=0 wrongD=0 wrongMask=0 PASS
+A=SMEM B=N N=128 acc=0 form=F bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=0 wrongB=0 wrongD=0 wrongMask=0 PASS
+A=SMEM B=K N=256 acc=0 form=F bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=0 wrongB=0 wrongD=0 wrongMask=0 PASS
+A=SMEM B=N N=256 acc=0 form=F bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=0 wrongB=0 wrongD=0 wrongMask=0 PASS
+A=SMEM B=K N=128 acc=0 form=striped bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=2048 wrongB=4096 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=K N=128 acc=1 form=striped bad=0 edge=0 guard=0 wrongLayout=6144 wrongA=2048 wrongB=4096 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=N N=128 acc=0 form=striped bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=2048 wrongB=4096 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=N N=128 acc=1 form=striped bad=0 edge=0 guard=0 wrongLayout=6144 wrongA=2048 wrongB=4096 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=K N=128 acc=0 form=striped bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=2048 wrongB=4096 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=K N=128 acc=1 form=striped bad=0 edge=0 guard=0 wrongLayout=6144 wrongA=2048 wrongB=4096 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=N N=128 acc=0 form=striped bad=0 edge=0 guard=0 wrongLayout=8192 wrongA=2048 wrongB=4096 wrongD=8192 wrongMask=4096 PASS
+A=TMEM B=N N=128 acc=1 form=striped bad=0 edge=0 guard=0 wrongLayout=6144 wrongA=2048 wrongB=4096 wrongD=8192 wrongMask=4096 PASS
+A=SMEM B=K N=256 acc=0 form=striped bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=4096 wrongB=8192 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=K N=256 acc=1 form=striped bad=0 edge=0 guard=0 wrongLayout=12288 wrongA=4096 wrongB=8192 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=N N=256 acc=0 form=striped bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=4096 wrongB=8192 wrongD=16384 wrongMask=8192 PASS
+A=SMEM B=N N=256 acc=1 form=striped bad=0 edge=0 guard=0 wrongLayout=12288 wrongA=4096 wrongB=8192 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=K N=256 acc=0 form=striped bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=4096 wrongB=8192 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=K N=256 acc=1 form=striped bad=0 edge=0 guard=0 wrongLayout=12288 wrongA=4096 wrongB=8192 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=N N=256 acc=0 form=striped bad=0 edge=0 guard=0 wrongLayout=16384 wrongA=4096 wrongB=8192 wrongD=16384 wrongMask=8192 PASS
+A=TMEM B=N N=256 acc=1 form=striped bad=0 edge=0 guard=0 wrongLayout=12288 wrongA=4096 wrongB=8192 wrongD=16384 wrongMask=8192 PASS
+ws exit 0

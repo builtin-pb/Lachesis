@@ -1,0 +1,36 @@
+// Stand-in for the local consumers and expert evaluation. Read the entire
+// active dispatch region and place an arbitrary BF16 contribution in each row.
+.version 9.0
+.target sm_103a
+.address_size 64
+
+.visible .entry experts(
+    .param .u64 received,
+    .param .u32 chunks,
+    .param .u64 values,
+    .param .u64 result
+)
+{
+    .reg .b64 %a<4>;
+    .reg .b32 %r<9>;
+    .reg .pred %p;
+    griddepcontrol.launch_dependents;
+    mov.u32 %r0, %ctaid.x;
+    mov.u32 %r1, %tid.x;
+    mad.lo.u32 %r2, %r0, 256, %r1;
+    mul.wide.u32 %a0, %r2, 16;
+    ld.param.u32 %r3, [chunks];
+    setp.ge.u32 %p, %r2, %r3;
+    @%p bra WRITE;
+    ld.param.u64 %a1, [received];
+    add.u64 %a1, %a1, %a0;
+    ld.global.v4.u32 {%r4,%r5,%r6,%r7}, [%a1];
+WRITE:
+    ld.param.u64 %a2, [values];
+    ld.param.u64 %a3, [result];
+    add.u64 %a2, %a2, %a0;
+    add.u64 %a3, %a3, %a0;
+    ld.global.v4.u32 {%r4,%r5,%r6,%r7}, [%a2];
+    st.global.v4.u32 [%a3], {%r4,%r5,%r6,%r7};
+    ret;
+}

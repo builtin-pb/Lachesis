@@ -56,7 +56,7 @@ def announce (t : S.Thread) (target : Nat) : Route :=
       let eq := AluOp.apply (.setp .eq 32 true) [AluOp.apply (.add 32) [old,1], target]
       let write := Action.writes .weak [flag t] [AluOp.apply .selp [1,0,eq]]
       (Action.add (stateWord t 3080) 1 (v.own 0) true, m, Script.put 767 write
-        (Script.put 768 ⟨[[.fence (.thread .acquire .gpu)]], []⟩ (check t)))
+        (Script.put 768 ⟨[[.fence exitFence]], []⟩ (check t)))
 
 def finish (t : S.Thread) (phase : Nat) : Route :=
   Bar.sync (S.prog.env t) Site.last
@@ -101,7 +101,7 @@ theorem finish_go (H : History S) (hc : Call state t.1.val S.launches[t.1])
     let eq := AluOp.apply (.setp .eq 32 true) [inc,target]
     let val := AluOp.apply .selp [1,0,eq]
     refine ⟨some 763, Script.put 767 (Action.writes .weak [flag t] [val])
-      (Script.put 768 ⟨[[.fence (.thread .acquire .gpu)]], []⟩ (check t)),
+      (Script.put 768 ⟨[[.fence exitFence]], []⟩ (check t)),
       Script.asked { Told.all with own := fun _ => v } { Pick.all with num := fun _ => p } rfl, ?_⟩
     refine Go.alu (pc := 764) (ns := [old,1]) (w := inc) h rfl rfl rfl rfl rfl rfl ?_
     refine Go.alu (pc := 765) (ns := [inc,target]) (w := eq) h rfl rfl rfl rfl rfl rfl ?_

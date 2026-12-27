@@ -1,5 +1,6 @@
 import Proofs.Exist.Resources
 import Proofs.Kit.Realizable.Products
+import Proofs.Kit.Lines
 
 /-!
 # The resource addresses of a thread step
@@ -46,7 +47,14 @@ set_option maxHeartbeats 1500000 in
 theorem ordinary (fit : Basis P) (hi : independent i)
     (h : Instr.step (P.env t) s told pick i = some (r,z)) : ∀ x ∈ r.own.flatten, Data P x := by
   cases i <;> try cases hi
-  case multimem => exact absurd (fit.alone t) (multimem_read h).1
+  case multimem =>
+    obtain ⟨-,rows⟩ := multimem_rows h
+    obtain ⟨as,rfl,-⟩ := (multimem_read h).2.1
+    intro x hx l hl
+    obtain ⟨b,-,rfl⟩ := List.mem_map.1 (by simpa using hx)
+    obtain ⟨f,hf,_,row⟩ := rows b hx
+    obtain ⟨_,-,he⟩ := mapM_mem row l hl
+    simp [fit.multi t f hf _ _ _ he]
   case cpBulk =>
     intro x hx
     obtain ⟨⟨rest,own,fails⟩,-⟩ := cpBulk_own h

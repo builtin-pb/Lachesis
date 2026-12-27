@@ -1,15 +1,17 @@
 diff --git a/include/flashinfer/topk.cuh b/include/flashinfer/topk.cuh
 --- a/include/flashinfer/topk.cuh
 +++ b/include/flashinfer/topk.cuh
-@@ -241,6 +241,12 @@
+@@ -241,6 +241,14 @@
    if (tx == 0) {
      const int exit_target = (barrier_phase + 1) * static_cast<int>(ctas_per_group);
      s_is_last_cta = (atom_add_release(&state->arrival_counter, 1) + 1 == exit_target);
-+    // The last CTA overwrites what the others read before their exit marks, so its own mark acquires theirs.
-+#if (__CUDA_ARCH__ >= 900)
-+    asm volatile("fence.acquire.gpu;\n" ::: "memory");
-+#else
++    // Acquire: with the relaxed atom above, this fence forms an acquire pattern, so the last
++    // CTA's reset below is ordered after the other CTAs' final reads of the histograms and
++    // det_scratch (their exit marks are release patterns); __syncthreads() carries it to tx > 0.
++#if (__CUDA_ARCH__ >= 700)
 +    asm volatile("fence.acq_rel.gpu;\n" ::: "memory");
++#else
++    __threadfence();
 +#endif
    }
    __syncthreads();

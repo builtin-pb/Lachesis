@@ -1,0 +1,18 @@
+name SGLang ordinary launches, the last output is the next input
+status PTX S:7286-7287, S:7295-7296, S:7313-7316, S:7571-7577
+note The prior copy out triggers before writing. The next copy in on this stream reads coherently after the prior launch ends.
+expect forbidden
+program clean
+grid 2
+decl .global .u32 tensor;
+launch 0
+thread 0 0
+  griddepcontrol.wait;
+  griddepcontrol.launch_dependents;
+  st.global.u32 [tensor], 1;
+launch 0 after 0
+thread 1 0
+  griddepcontrol.wait;
+  griddepcontrol.launch_dependents;
+  ld.global.u32 %r0, [tensor];
+reads 1 0 0

@@ -1,0 +1,29 @@
+name SGLang two-shot pull with ordinary stream launches, peer store to copy out
+status PTX S:7116-7119, S:7249-7256, S:7273-7287, S:7295-7296, S:7313-7316, S:7331-7354
+note The sum still signals early. The ordinary copy out starts after the sum ends and thus after the acquire.
+expect forbidden
+program clean
+grid 3
+decl .global .u32 w0;
+decl .global .u32 w1;
+decl .global .u32 mc;
+alias mc w0
+alias mc w1
+decl .global .u32 sem;
+launch 0
+thread 0 0
+  multimem.st.weak.global.u32 [mc], 1;
+  red.release.sys.global.add.u32 [sem], 1;
+launch 1
+thread 1 0
+  griddepcontrol.launch_dependents;
+  P:
+  ld.acquire.sys.global.u32 %r0, [sem];
+  setp.lt.s32 %p0, %r0, 1;
+  @%p0 bra P;
+launch 1 after 1
+thread 2 0
+  griddepcontrol.wait;
+  griddepcontrol.launch_dependents;
+  ld.global.u32 %r1, [w0];
+reads 2 0 0

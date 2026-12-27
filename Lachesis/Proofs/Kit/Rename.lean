@@ -315,8 +315,8 @@ theorem mmaReads {ss : List (Side L)} {ss' : List (Side L')} (hs : List.Forall�
   rcases rel_get hs h with ⟨h1, h2⟩ | ⟨c, c', h1, h2, hc⟩ <;> rw [h1, h2]
   · rfl
   simp only [Option.bind_some]
-  have own : (((e.map f pr).span x.a (x.m / ss.length) (x.kind.k * x.kind.bits / 32)).bind fun l => l.mapM c'.tm).map
-      (·, AsyncOperand.tmem) = (((e.span x.a (x.m / ss.length) (x.kind.k * x.kind.bits / 32)).bind fun l => l.mapM c.tm).map
+  have own : (((e.map f pr).span x.a tmemLanes (x.kind.k * x.kind.bits / 32)).bind fun l => l.mapM c'.tm).map
+      (·, AsyncOperand.tmem) = (((e.span x.a tmemLanes (x.kind.k * x.kind.bits / 32)).bind fun l => l.mapM c.tm).map
       (·, AsyncOperand.tmem)).map (Prod.map (List.map f) id) := by
     rw [span, bind_renamed (mapM_tm hc)]
     simp only [Option.map_map]; rfl

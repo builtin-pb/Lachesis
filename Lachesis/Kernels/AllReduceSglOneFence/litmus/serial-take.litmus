@@ -1,0 +1,49 @@
+name SGLang serial entry, two copy CTAs and the second destination word
+status PTX S:7157-7160, S:7176-7178, S:7204-7205, S:7249-7256, S:7278-7287, S:7295-7296, S:7313-7316, S:7325-7341
+note Two CTAs of the same copy grid write separate inputs. One thread in the next ordinary launch publishes both to two counters. On the second counter the peer can pass immediately or poll after a deficit. A stale read of either input would make the AND zero.
+expect forbidden
+program clean
+grid 4
+decl .global .u32 a0;
+decl .global .u32 a1;
+decl .global .u32 b0;
+decl .global .u32 b1;
+decl .global .u32 ma;
+decl .global .u32 mb;
+alias ma a0
+alias ma a1
+alias mb b0
+alias mb b1
+decl .global .u32 first;
+decl .global .u32 sem;
+decl .global .u32 out;
+launch 0
+thread 0 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [a0], 1;
+thread 1 0
+  griddepcontrol.launch_dependents;
+  st.global.u32 [b0], 1;
+launch 0 after 0
+thread 2 0
+  griddepcontrol.wait;
+  fence.release.sys;
+  red.relaxed.sys.global.add.u32 [first], 1;
+  red.relaxed.sys.global.add.u32 [sem], 1;
+launch 1
+thread 3 0
+  fence.release.sys;
+  red.relaxed.sys.global.add.u32 [sem], 1;
+  atom.acquire.sys.global.add.u32 %r0, [sem], -2;
+  setp.ge.s32 %p0, %r0, 2;
+  @%p0 bra READY;
+  LOOK:
+  ld.acquire.sys.global.u32 %r1, [sem];
+  setp.lt.s32 %p1, %r1, 0;
+  @%p1 bra LOOK;
+  READY:
+  multimem.ld_reduce.weak.global.add.u32 %r2, [ma];
+  multimem.ld_reduce.weak.global.add.u32 %r3, [mb];
+  and.b32 %r4, %r2, %r3;
+  st.global.u32 [out], %r4;
+final out = 0

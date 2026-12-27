@@ -1,6 +1,7 @@
 import Proofs.Exist.Launches
 import Proofs.Exist.Decoded
 import Proofs.Kit.Realizable
+import Proofs.Kit.ReduceTotal
 import Proofs.Kit.Sym
 
 /-!
@@ -15,14 +16,15 @@ namespace Lachesis.Front
 
 open Exist (NamesPlaced PlacedAt)
 
-/-- Each line but an unguarded `exit` or `trap` is followed by a line of the code, each branch goes to one, and no line
-copies a tensor map. -/
+/-- Each line but an unguarded `exit` or `trap` is followed by a line of the code, each branch goes to one, no line copies
+a tensor map, and each reduction has a result (`Reduction.fits`). -/
 def stops (body : List (Guard Reg × Instr Reg)) : Bool :=
   body.zipIdx.all fun ((g, i), pc) =>
     (g.isNone && (i matches .exit | .trap) || pc + 1 < body.length) && match i with
       | .bra t => t < body.length
       | .brx _ ts => ts.all (· < body.length)
       | .cpFenceProxy .. => false
+      | .multimem k _ _ (.ldReduce _ o _) => o.fits k
       | _ => true
 
 theorem _root_.Lachesis.Env.ends {L : Type} [DecidableEq L] {e : Env Reg L} (h : stops e.code) (start : e.entry < e.code.length) :
@@ -100,16 +102,16 @@ for a number that the text fixes. -/
 def checks (d : KDecoded) : Bool :=
   stops d.body && !d.body.isEmpty && barred d.sregs.length d.body && fixes (waits d.body) (numbers (waits d.body) d.body) d.body
 
-variable {ℓ : KLaunch} {d : KDecoded}
+variable {ℓ : KLaunch} {d : KDecoded} {g : Launched}
 
 open private lits_val from Proofs.Kit.Realizable in
-private theorem literal_run {r : Reg} {n : Nat} (sreg : d.sregs.length ≤ r)
-    (h : ∀ p ∈ d.body, r ∈ Instr.dsts p.2 → fixedValue (fun _ => none) p.2 = some n) {t rs s} :
-    Run ((ℓ.prog d).env t) ((ℓ.prog d).env t).start rs s → ∀ v, s.regs r = some v → v = n := by
+private theorem literal_run {r : Reg} {n : Nat} (sreg : g.d.sregs.length ≤ r)
+    (h : ∀ p ∈ g.d.body, r ∈ Instr.dsts p.2 → fixedValue (fun _ => none) p.2 = some n) {t rs s} :
+    Run ((Launches.own g).env t) ((Launches.own g).env t).start rs s → ∀ v, s.regs r = some v → v = n := by
   induction rs using List.reverseRecOn generalizing s with
   | nil =>
     rintro rfl v hv
-    simp [Env.start, KLaunch.prog, KLaunch.env, threadEnv, List.getElem?_eq_none sreg] at hv
+    simp [Env.start, Launches.own, KLaunch.env, threadEnv, List.getElem?_eq_none sreg] at hv
   | append_singleton rs x ih =>
     intro run v hv
     obtain ⟨u, hu, step⟩ := run.last
@@ -141,9 +143,9 @@ private theorem literal_run {r : Reg} {n : Nat} (sreg : d.sregs.length ≤ r)
     exact hgv.2
 
 /-- The waits of a checked kernel's threads at one barrier are for one number. -/
-theorem counts_of_checks (h : checks d) : Exist.Counts (ℓ.prog d) := by
+theorem counts_of_checks (h : checks g.d) : Exist.Counts (Launches.own g) := by
   simp only [checks, Bool.and_eq_true] at h
-  intro t u j g b x f _ line s z rs us _ hj hz hs hu _ _ a a' ha ha'
+  intro t u j gd b x f _ line s z rs us _ hj hz hs hu _ _ a a' ha ha'
   have mem := List.mem_of_getElem? line
   have here := List.all_eq_true.mp h.1.2 _ mem
   simp only [Bool.and_eq_true] at here
@@ -152,10 +154,10 @@ theorem counts_of_checks (h : checks d) : Exist.Counts (ℓ.prog d) := by
   | shared | disp => cases here.2
   | reg r =>
     have sreg := of_decide_eq_true here.2
-    have wait : (waits d.body).contains r = true :=
-      List.contains_iff_mem.mpr (List.mem_filterMap.mpr ⟨(g, .bar b (.reg r) f), mem, rfl⟩)
-    have all (p) (hp : p ∈ d.body) (hr : r ∈ Instr.dsts p.2) : fixedValue (fun _ => none) p.2 =
-        some (((numbers (waits d.body) d.body).lookup r).getD 0) := by
+    have wait : (waits g.d.body).contains r = true :=
+      List.contains_iff_mem.mpr (List.mem_filterMap.mpr ⟨(gd, .bar b (.reg r) f), mem, rfl⟩)
+    have all (p) (hp : p ∈ g.d.body) (hr : r ∈ Instr.dsts p.2) : fixedValue (fun _ => none) p.2 =
+        some (((numbers (waits g.d.body) g.d.body).lookup r).getD 0) := by
       have h := List.all_eq_true.mp (List.all_eq_true.mp h.2 p hp) r hr
       rw [wait] at h
       cases hv : fixedValue (fun _ => none) p.2 with
@@ -163,7 +165,7 @@ theorem counts_of_checks (h : checks d) : Exist.Counts (ℓ.prog d) := by
       | some n => simp [hv] at h; simp [h]
     rw [literal_run sreg all hs a ha, literal_run sreg all hu a' ha']
 
-theorem syncs_of_checks (h : checks d) : Exist.Syncs (ℓ.prog d) := by
+theorem syncs_of_checks (h : checks g.d) : Exist.Syncs (g.ℓ.prog g.d) := by
   simp only [checks, Bool.and_eq_true] at h
   intro t g b n f line
   have here := List.all_eq_true.mp h.1.2 _ line
@@ -172,16 +174,58 @@ theorem syncs_of_checks (h : checks d) : Exist.Syncs (ℓ.prog d) := by
 
 /-! ## The theorem -/
 
+/-- A launch with multimem addresses is as fit as without, if the reductions that its kernel asks for have results. -/
+theorem basis_own (fit : Exist.Basis (g.ℓ.prog g.d)) (counts : Exist.Counts (Launches.own g))
+    (sums : ∀ p ∈ g.d.body, ∀ k m a sem o d, p.2 = .multimem k m a (.ldReduce sem o d) → o.fits k = true) :
+    Exist.Basis (Launches.own g) := by
+  have row {t s r z} (h : Valid ((Launches.own g).env t) s r z) : Valid ((g.ℓ.prog g.d).env t) s r z ∨
+      r.unit = [] ∧ ∀ a, Ev.acc a ∈ r.own.flatten → Exist.Uniform (g.ℓ.prog g.d) a.fp ∧ a.fp.Nodup := by
+    refine (Valid.lone h).imp_right ?_
+    rintro ⟨_, _, _, _, _, _, _, -, h⟩
+    obtain ⟨nil, rows⟩ := multimem_rows h
+    refine ⟨nil, fun a ha => ?_⟩
+    obtain ⟨f, hf, n, row⟩ := rows a ha
+    obtain ⟨j, b, -, names⟩ := Launches.own_multi hf
+    refine ⟨⟨8, fun l hl => ?_⟩, ?_⟩
+    · obtain ⟨_, _, he⟩ := mapM_mem row l hl
+      obtain ⟨rfl, -⟩ := names _ _ _ he
+      rfl
+    · have at_ (i) (hi : i < a.fp.length) : a.fp[i]? = some (.heap j (n + i - b)) ∧ b ≤ n + i := by
+        have he := (mapM_getElem? row).2 i
+        rw [List.getElem?_range (by simpa [(mapM_getElem? row).1] using hi), List.getElem?_eq_getElem hi] at he
+        obtain ⟨eq, le⟩ := names _ _ _ he
+        exact ⟨by rw [List.getElem?_eq_getElem hi, eq], le⟩
+      refine List.nodup_iff_getElem?_ne_getElem?.mpr fun i i' lt len eq => ?_
+      rw [(at_ i (lt.trans len)).1, (at_ i' len).1] at eq
+      have := (at_ i (lt.trans len)).2
+      have := (at_ i' len).2
+      have := (Loc.heap.inj (Option.some.inj eq)).2
+      omega
+  exact { fit with
+    counts := counts
+    widths := fun t s r z h => (row h).elim (fit.widths t s r z) fun ⟨nil, h⟩ => ⟨fun a ha _ => (h a ha).1, fun _ a ha => by simp [nil] at ha⟩
+    nodup := fun t s r z h => (row h).elim (fit.nodup t s r z) fun ⟨nil, h⟩ => ⟨fun a ha _ => (h a ha).2, fun _ a ha => by simp [nil] at ha⟩
+    multi := fun t f hf al n l h => by
+      obtain ⟨j, b, -, names⟩ := Launches.own_multi hf
+      obtain ⟨rfl, -⟩ := names _ _ _ h
+      rfl
+    reduces := fun t _ g k m a sem o d line xs ne small => Reduction.exists_gives (sums _ line k m a sem o d rfl) ne small }
+
 /-- **A launch of a checked kernel that its host admits is alone.** -/
-theorem Launches.Alone.of_decoded {g : Launched} {text : String} (hd : decodeKernelText text (dependent := true) = .ok g.d)
+theorem Launches.Alone.of_decoded {text : String} (hd : decodeKernelText text (dependent := true) = .ok g.d)
     (admits : g.ℓ.Admits g.d) (check : checks g.d) (elements : Realizable.Elements g.ℓ)
-    (memory : ∀ i j, i < g.ℓ.allocs.length → j < g.ℓ.allocs.length → g.memory i = g.memory j → i = j)
-    (multi : g.multi = []) : Launches.Alone g := by
-  refine ⟨Exist.basis_of_tiled (.of_text hd) admits.tiles admits.even (counts_of_checks check) (syncs_of_checks check) elements,
-    fun t => ?_, memory, multi⟩
+    (memory : ∀ i j, i < g.ℓ.allocs.length → j < g.ℓ.allocs.length → g.memory i = g.memory j → i = j) : Launches.Alone g := by
+  have plain : Exist.Counts (g.ℓ.prog g.d) := Launches.own_plain (g := { g with multi := [] }) rfl ▸ counts_of_checks (g := { g with multi := [] }) check
+  have fit := Exist.basis_of_tiled (.of_text hd) admits.tiles admits.even plain (syncs_of_checks check) elements
+  have counts := counts_of_checks check
   simp only [checks, Bool.and_eq_true] at check
   have ne : g.d.body ≠ [] := by simpa using check.1.1.2
-  exact Env.ends (e := (g.ℓ.prog g.d).env t) check.1.1.1 (List.length_pos_iff.mpr ne)
+  refine ⟨basis_own fit counts fun p hp k m a sem o d e => ?_, fun t => Env.ends (e := (Launches.own g).env t) check.1.1.1 (List.length_pos_iff.mpr ne), memory⟩
+  obtain ⟨pc, line⟩ := List.getElem?_of_mem hp
+  have h := List.all_eq_true.mp check.1.1.1 (p, pc) (List.mk_mem_zipIdx_iff_getElem?.mpr line)
+  obtain ⟨_, _⟩ := p
+  cases e
+  exact (Bool.and_eq_true_iff.mp h).2
 
 namespace Launches
 
@@ -190,8 +234,7 @@ variable {S : Launches}
 /-- **A safe program of several launches has a complete run**, for launches that a host can make (`admits`) of kernels
 whose decoded bodies pass a check (`check`). Of each launch it asks:
 * `elements`: its tensor maps' elements are of at most 16 bytes;
-* `memory`: it names each memory through one allocation;
-* `plain`: it has no multimem address (not yet covered).
+* `memory`: it names each memory through one allocation.
 
 And of the program's executions one thing (`named`), which a kernel that picks its map by a number told needs: after any
 admitted execution of runs that the threads have, a thread's step at a tensor copy names a map its launch places. -/
@@ -199,7 +242,6 @@ theorem realizable {ds : List KDecoded} (admits : S.Admits ds)
     (decoded : ∀ d ∈ ds, ∃ text, decodeKernelText text (dependent := true) = .ok d) (check : ∀ d ∈ ds, checks d)
     (elements : ∀ g ∈ S.launches, Realizable.Elements g.ℓ)
     (memory : ∀ g ∈ S.launches, ∀ i j, i < g.ℓ.allocs.length → j < g.ℓ.allocs.length → g.memory i = g.memory j → i = j)
-    (plain : ∀ g ∈ S.launches, g.multi = [])
     (named : ∀ runs, S.prog.Runs runs → ∀ (E : Type) (G : Exec (ids (Thread S) (Nat × Nat) (Nat × Nat) (Option Nat × Loc) S.host) E),
       S.prog.Executes runs G → G.Admitted → ∀ (t : Thread S) (s : TState Reg) (r : StepOut (Option Nat × Loc)) (z : TState Reg),
         Run (S.prog.env t) (S.prog.env t).start (runs t) s → Valid (S.prog.env t) s r z → ∀ g dw sw dst src sz mb cm two n,
@@ -208,13 +250,12 @@ theorem realizable {ds : List KDecoded} (admits : S.Admits ds)
           s.val (S.prog.env t) (if sw = .sp .global then src else dst) = some n → (S.launches[t.1].ℓ.maps.lookup n).isSome)
     (safe : S.prog.Safe) : Realizable S.prog := by
   have at_ (k : Fin S.launches.length) : S.launches[k] ∈ S.launches := List.getElem_mem _
-  haveI : Plain S := ⟨fun k => plain _ (at_ k)⟩
   refine realizable_of_safe admits (fun k => ?_) (fun runs hr E G hx ha t s run => ?_) safe
   · obtain ⟨hd, ha, -⟩ := admits.2.1 _ (at_ k)
     obtain ⟨text, hd'⟩ := decoded _ hd
-    exact .of_decoded hd' ha (check _ hd) (elements _ (at_ k)) (memory _ (at_ k)) (plain _ (at_ k))
+    exact .of_decoded hd' ha (check _ hd) (elements _ (at_ k)) (memory _ (at_ k))
   -- a line of the thread's that is neither its start nor what follows it is the body's
-  have code : (S.prog.env t).code = (late S.launches[t.1] ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2)).code := by
+  have code : (S.prog.env t).code = (late S.launches[t.1] ((own S.launches[t.1]).env t.2)).code := by
     rw [env_own t]; rfl
   have tmap : (S.prog.env t).tmap = (S.launches[t.1].ℓ.maps.lookup ·) := by
     rw [env_own t]; unfold late; split <;> rfl

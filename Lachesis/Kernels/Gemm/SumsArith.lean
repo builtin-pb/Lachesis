@@ -49,14 +49,14 @@ theorem acc_get {c R m : Nat} (hR : R < 128) (hm : m < 128) : (accFp c a)[128 * 
 
 /-- One number of a product, from the parts of what it read. -/
 theorem outs_at {x : Mma} (hk : x.kind = .f8f6f4) (hat : x.atype = 0) (hbt : x.btype = 0) (hn : x.n = 128) (hsc : x.scales = none) {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat} {vs : List Val} {h R m : Nat}
-    (hcell : (x.cells 2 h)[128 * R + m]? = some (R, m)) {A B : Val} {xs ys : Nat → Nat} {c : Nat} (hA : vs[0]? = some A) (hB : vs[1 + m / 64]? = some B) (hx : ∀ i < 32, A.part 8 (32 * R + i) = some (xs i)) (hy : ∀ i < 32, B.part 8 (32 * (m % 64) + i) = some (ys i))
+    (hcell : (x.cells 2 h)[128 * R + m]? = some (R, m)) {A B : Val} {xs ys : Nat → Nat} {c : Nat} (hA : vs[0]? = some A) (hB : vs[1 + m / 64]? = some B) (hx : ∀ i < 32, A.part 8 (32 * x.aRow R m 2 + i) = some (xs i)) (hy : ∀ i < 32, B.part 8 (32 * (m % 64) + i) = some (ys i))
     (hC : (if x.accumulate then vs[3]?.bind (·.part 32 (128 * R + m)) else some 0) = some c) :
     (x.outs f vs 2 h)[128 * R + m]? = some (f [] [] ⟨(List.range x.kind.k).map xs, Numerics.operand_length⟩ ⟨(List.range x.kind.k).map ys, Numerics.operand_length⟩ c) := by
   obtain ⟨⟨dt, a_t, b_t, tA, tB, n, m, sat⟩, kind, aT, d, a, b, acc, masks, scales⟩ := x
-  simp only at hk hat hbt hn hsc hC
+  simp only at hk hat hbt hn hsc hx hC
   subst hk hat hbt hn hsc
   have hK : (0 : Nat) < MmaKind.f8f6f4.k := by rw [kind_k]; decide
-  obtain ⟨ya, hya, ea⟩ := parts_of (K := MmaKind.f8f6f4.k) (w := 8) (r := R) (a := xs) hK (by rw [kind_k]; exact hx)
+  obtain ⟨ya, hya, ea⟩ := parts_of (K := MmaKind.f8f6f4.k) (w := 8) (r := _) (a := xs) hK (by rw [kind_k]; exact hx)
   obtain ⟨yb, hyb, eb⟩ := parts_of (K := MmaKind.f8f6f4.k) (w := 8) (r := _ % 64) (a := ys) hK (by rw [kind_k]; exact hy)
   unfold Mma.outs
   simp only [List.getElem?_map, List.getElem?_zipIdx, hcell, Option.map_some, Nat.zero_add, width_8, hA, Option.bind_eq_bind, Option.bind_some, show 128 / 2 = 64 from rfl, hya, hB, hyb]

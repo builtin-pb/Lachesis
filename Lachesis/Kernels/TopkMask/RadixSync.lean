@@ -59,7 +59,7 @@ through a fence even when K921 stores the result in the meantime. -/
 theorem add_acquire {t u q r i j fp v}
     (ha : H.X.ev a = .own t q i (.acc ⟨fp, .rmw (.strong (.relaxed, .relaxed) .gpu)
       (.atom (.alu (.add 32)) [1] 4) (some .ret) v⟩))
-    (hy : H.X.ev y = .own u r j (.fence (.thread .acquire .gpu))) (po : H.X.po a y) :
+    (hy : H.X.ev y = .own u r j (.fence exitFence)) (po : H.X.po a y) :
     H.X.AcqPattern a y := by
   refine ⟨heads_own ha rfl (by simp [Op.query]), ?_, .inr ⟨?_, po, .inl ?_⟩⟩
   · rw [Exec.acq, hy]; rfl
@@ -108,12 +108,18 @@ theorem counter_exit_sync {t u : S.Thread} {q q' i j k l p p' ra va vb}
       (.atom (.alu (.add 32)) [1] 4) ra va⟩)) (px : H.X.po x a)
     (eb : H.X.ev b = .own u p' k (.acc ⟨fp, .rmw (.strong (.relaxed, .relaxed) .gpu)
       (.atom (.alu (.add 32)) [1] 4) (some .ret) vb⟩))
-    (hy : H.X.ev y = .own u q' l (.fence (.thread .acquire .gpu))) (py : H.X.po b y)
+    (hy : H.X.ev y = .own u q' l (.fence exitFence)) (py : H.X.po b y)
     (same : t.1 = u.1) :
     H.X.Sync x y :=
   C.exit_sync H.ok ha hb ((C.co_iff H.ok ha hb).mp co) (H.gpu_strong ea eb same)
     (H.release_add hx ea px) (H.add_acquire eb hy py) (H.gpu_strong hx hy same)
-    (by rintro rfl; rw [hx] at hy; cases hy)
+    (by
+      -- A single fence would put the two increments in reverse program order.
+      rintro rfl
+      apply H.ok.cohCause a b (.inr (.inl co))
+      exact H.ok.base_cause (CausalPo.ordinary (H.graph.po_trans py px)
+        (by simp [tcgen05, eb]) (by simp [tcgen05, ea])).base
+        (by simp [proxy, eb]) (by simp [proxy, ea]) (by simp [address, Ev.fp, eb, ea]))
 
 end Lachesis.TopkMask.History
 

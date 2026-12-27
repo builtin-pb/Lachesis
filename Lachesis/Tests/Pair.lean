@@ -191,6 +191,14 @@ theorem mma_f8_steps :
     f8T.ok 2 = true ∧ { f8T with n := 48 }.ok 2 = false ∧ { f8T with transB := false, n := 48 }.ok 2 = true := by
   decide
 
+/-- A paired MN-major A is read shared, unscaled, for `.kind::f16` at M = 128 (`hardware/b300-2026-12-27/paired-transposed-a/`),
+not at M = 256, for `.kind::f8f6f4`, or from Tensor Memory. -/
+theorem mma_transposed_a :
+    let x : Mma := { f8T with kind := .f16, transA := true, m := 128 }
+    x.ok 2 = true ∧ { x with transB := false }.ok 2 = true ∧ { x with m := 256 }.ok 2 = false ∧
+      { x with kind := .f8f6f4 }.ok 2 = false ∧ { x with aTmem := true }.ok 2 = false := by
+  decide
+
 /-- No step: under `.cta_group::2` a mask of four words (S:44181–44189), A in Tensor Memory at M = 128 (D229), M = 64;
 without a peer (a cluster of one CTA); and M = 256 in a `.cta_group::1` kernel (no `pair`). One CTA's M = 128 steps,
 and with eight words has no step. -/

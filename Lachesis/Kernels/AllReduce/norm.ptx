@@ -1,0 +1,478 @@
+.version 9.3
+.target sm_103a
+.address_size 64
+.extern .shared .align 16 .b8 _ZN10flashinfer22trtllm_mnnvl_allreduce4smemE[];
+.visible .entry _ZN10flashinfer22trtllm_mnnvl_allreduce14rmsNormLamportI13__nv_bfloat16LNS0_9QuantTypeE0ELb0ELi1E6float4EEvNS0_21AllReduceKernelParamsIT_EE(
+	.param .align 8 .b8 _ZN10flashinfer22trtllm_mnnvl_allreduce14rmsNormLamportI13__nv_bfloat16LNS0_9QuantTypeE0ELb0ELi1E6float4EEvNS0_21AllReduceKernelParamsIT_EE_param_0[648]
+)
+.maxntid 1024
+{
+	.reg .pred %p<76>;
+	.reg .b16 %rs<41>;
+	.reg .b32 %r<266>;
+	.reg .b64 %rd<43>;
+	.shared .align 4 .b8 _ZZN10flashinfer22trtllm_mnnvl_allreduce5utils21blockReduceSumPartialIfLb1EEET_S3_E4smem[128];
+	.shared .align 4 .b8 _ZZN10flashinfer22trtllm_mnnvl_allreduce5utils18blockReduceSumFullIfEET_S3_E4smem[128];
+	mov.b64 %rd1, _ZN10flashinfer22trtllm_mnnvl_allreduce14rmsNormLamportI13__nv_bfloat16LNS0_9QuantTypeE0ELb0ELi1E6float4EEvNS0_21AllReduceKernelParamsIT_EE_param_0;
+	mov.u32 %r1, %ctaid.x;
+	mov.u32 %r2, %ntid.x;
+	mov.u32 %r3, %tid.x;
+	ld.param.b32 %r21, [_ZN10flashinfer22trtllm_mnnvl_allreduce14rmsNormLamportI13__nv_bfloat16LNS0_9QuantTypeE0ELb0ELi1E6float4EEvNS0_21AllReduceKernelParamsIT_EE_param_0+588];
+	shl.b32 %r22, %r2, 3;
+	add.s32 %r23, %r22, %r21;
+	add.s32 %r24, %r23, -1;
+	rem.u32 %r25, %r24, %r22;
+	sub.s32 %r26, %r24, %r25;
+	rem.u32 %r27, %r26, %r2;
+	sub.s32 %r28, %r26, %r27;
+	shl.b32 %r29, %r28, 1;
+	mov.b32 %r30, _ZN10flashinfer22trtllm_mnnvl_allreduce4smemE;
+	add.s32 %r31, %r30, %r29;
+	add.s32 %r4, %r31, %r29;
+	griddepcontrol.launch_dependents;
+	ld.param.b64 %rd9, [_ZN10flashinfer22trtllm_mnnvl_allreduce14rmsNormLamportI13__nv_bfloat16LNS0_9QuantTypeE0ELb0ELi1E6float4EEvNS0_21AllReduceKernelParamsIT_EE_param_0+640];
+	cvta.to.global.u64 %rd2, %rd9;
+	add.s64 %rd16, %rd9, 32;
+	.pragma "used_bytes_mask 0xf0f";
+	ld.global.v4.b32 {%r6, %r32, %r5, %r33}, [%rd2];
+	mov.b64 %rd4, {%r5, %r33};
+	mov.b64 %rd3, {%r6, %r32};
+	ld.param.b64 %rd5, [_ZN10flashinfer22trtllm_mnnvl_allreduce14rmsNormLamportI13__nv_bfloat16LNS0_9QuantTypeE0ELb0ELi1E6float4EEvNS0_21AllReduceKernelParamsIT_EE_param_0+560];
+	shl.b32 %r7, %r3, 3;
+	setp.ge.u32 %p1, %r7, %r21;
+	shl.b32 %r34, %r3, 4;
+	add.s32 %r35, %r31, %r34;
+	@%p1 bra $L__BB1_2;
+	ld.param.b64 %rd11, [%rd1+24];
+	mad.lo.s32 %r36, %r21, %r1, %r7;
+	mul.wide.u32 %rd12, %r36, 2;
+	add.s64 %rd10, %rd11, %rd12;
+	cp.async.cg.shared.global [%r35], [%rd10], 16, 16;
+$L__BB1_2:
+	setp.ge.u32 %p2, %r7, %r21;
+	cp.async.commit_group;
+	shl.b32 %r37, %r7, 1;
+	add.s32 %r38, %r4, %r37;
+	@%p2 bra $L__BB1_4;
+	ld.param.b64 %rd14, [%rd1+32];
+	mul.wide.u32 %rd15, %r7, 2;
+	add.s64 %rd13, %rd14, %rd15;
+	cp.async.cg.shared.global [%r38], [%rd13], 16, 16;
+$L__BB1_4:
+	cp.async.commit_group;
+	add.s32 %r8, %r2, 31;
+	and.b32 %r9, %r8, 4064;
+	setp.gt.u32 %p3, %r3, 31;
+	@%p3 bra $L__BB1_7;
+	barrier.cta.sync 1, %r9;
+	setp.ne.b32 %p4, %r3, 0;
+	@%p4 bra $L__BB1_8;
+	mov.b32 %r39, 1;
+	red.async.release.global.gpu.add.u32 [%rd16], %r39;
+	bra.uni $L__BB1_8;
+$L__BB1_7:
+	barrier.cta.arrive 1, %r9;
+$L__BB1_8:
+	setp.ge.u32 %p5, %r7, %r21;
+	mov.b32 %r40, _ZN10flashinfer22trtllm_mnnvl_allreduce4smemE;
+	add.s32 %r10, %r40, %r37;
+	@%p5 bra $L__BB1_26;
+	mad.lo.s32 %r41, %r21, %r1, %r7;
+	shr.u32 %r42, %r5, 1;
+	shl.b32 %r43, %r6, 1;
+	or.b32 %r44, %r43, 1;
+	mul.wide.u32 %rd17, %r44, %r42;
+	add.s64 %rd18, %rd5, %rd17;
+	mul.wide.u32 %rd19, %r41, 2;
+	add.s64 %rd23, %rd18, %rd19;
+	ld.relaxed.sys.global.v4.b32 {%r251, %r252, %r249, %r250}, [%rd23];
+	setp.ne.b32 %p6, %r251, -2147483648;
+	setp.ne.b32 %p7, %r252, -2147483648;
+	and.pred %p8, %p6, %p7;
+	setp.ne.b32 %p9, %r249, -2147483648;
+	and.pred %p10, %p8, %p9;
+	setp.ne.b32 %p11, %r250, -2147483648;
+	and.pred %p12, %p10, %p11;
+	@%p12 bra $L__BB1_25;
+	setp.ne.b32 %p13, %r251, -2147483648;
+	@%p13 bra $L__BB1_13;
+$L__BB1_11:
+	ld.relaxed.sys.global.b32 %r45, [%rd23];
+	setp.eq.b32 %p14, %r45, -2147483648;
+	@%p14 bra $L__BB1_11;
+	ld.relaxed.sys.global.v4.b32 {%r251, %r252, %r249, %r250}, [%rd23];
+$L__BB1_13:
+	setp.ne.b32 %p15, %r252, -2147483648;
+	@%p15 bra $L__BB1_17;
+	add.s64 %rd20, %rd23, 4;
+$L__BB1_15:
+	ld.relaxed.sys.global.b32 %r46, [%rd20];
+	setp.eq.b32 %p16, %r46, -2147483648;
+	@%p16 bra $L__BB1_15;
+	ld.relaxed.sys.global.v4.b32 {%r251, %r252, %r249, %r250}, [%rd23];
+$L__BB1_17:
+	setp.ne.b32 %p17, %r249, -2147483648;
+	@%p17 bra $L__BB1_21;
+	add.s64 %rd21, %rd23, 8;
+$L__BB1_19:
+	ld.relaxed.sys.global.b32 %r47, [%rd21];
+	setp.eq.b32 %p18, %r47, -2147483648;
+	@%p18 bra $L__BB1_19;
+	ld.relaxed.sys.global.v4.b32 {%r251, %r252, %r249, %r250}, [%rd23];
+$L__BB1_21:
+	setp.ne.b32 %p19, %r250, -2147483648;
+	@%p19 bra $L__BB1_25;
+	add.s64 %rd22, %rd23, 12;
+$L__BB1_23:
+	ld.relaxed.sys.global.b32 %r48, [%rd22];
+	setp.eq.b32 %p20, %r48, -2147483648;
+	@%p20 bra $L__BB1_23;
+	ld.relaxed.sys.global.v4.b32 {%r251, %r252, %r249, %r250}, [%rd23];
+$L__BB1_25:
+	st.shared.v4.b32 [%r10], {%r251, %r252, %r249, %r250};
+$L__BB1_26:
+	setp.ge.u32 %p21, %r7, %r21;
+	cp.async.wait_group 1;
+	mov.b32 %r11, 0f00000000;
+	@%p21 bra $L__BB1_30;
+	ld.shared.v4.b32 {%r49, %r50, %r51, %r52}, [%r10];
+	ld.shared.v4.b32 {%r53, %r54, %r55, %r56}, [%r35];
+	mov.b32 {%rs1, %rs3}, %r49;
+	mov.b32 {%rs2, %rs4}, %r53;
+{ add.rn.bf16 %rs17,%rs1,%rs2; }
+{ add.rn.bf16 %rs18,%rs3,%rs4; }
+	mov.b32 {%rs5, %rs7}, %r50;
+	mov.b32 {%rs6, %rs8}, %r54;
+{ add.rn.bf16 %rs19,%rs5,%rs6; }
+{ add.rn.bf16 %rs20,%rs7,%rs8; }
+	mov.b32 {%rs9, %rs11}, %r51;
+	mov.b32 {%rs10, %rs12}, %r55;
+{ add.rn.bf16 %rs21,%rs9,%rs10; }
+{ add.rn.bf16 %rs22,%rs11,%rs12; }
+	mov.b32 {%rs13, %rs15}, %r52;
+	mov.b32 {%rs14, %rs16}, %r56;
+{ add.rn.bf16 %rs23,%rs13,%rs14; }
+{ add.rn.bf16 %rs24,%rs15,%rs16; }
+	ld.param.b64 %rd6, [%rd1+8];
+	setp.eq.b64 %p22, %rd6, 0;
+	@%p22 bra $L__BB1_29;
+	cvta.to.global.u64 %rd24, %rd6;
+	mad.lo.s32 %r57, %r21, %r1, %r7;
+	mul.wide.u32 %rd25, %r57, 2;
+	add.s64 %rd26, %rd24, %rd25;
+	mov.b32 %r58, {%rs23, %rs24};
+	mov.b32 %r59, {%rs21, %rs22};
+	mov.b64 %rd27, {%r59, %r58};
+	mov.b32 %r60, {%rs19, %rs20};
+	mov.b32 %r61, {%rs17, %rs18};
+	mov.b64 %rd28, {%r61, %r60};
+	st.global.v2.b64 [%rd26], {%rd28, %rd27};
+$L__BB1_29:
+{ cvt.f32.bf16 %r253, %rs17;}
+	mul.rn.ftz.f32 %r62, %r253, %r253;
+	add.rn.ftz.f32 %r63, %r62, 0f00000000;
+{ cvt.f32.bf16 %r254, %rs18;}
+	mul.rn.ftz.f32 %r64, %r254, %r254;
+	add.rn.ftz.f32 %r65, %r63, %r64;
+{ cvt.f32.bf16 %r255, %rs19;}
+	mul.rn.ftz.f32 %r66, %r255, %r255;
+	add.rn.ftz.f32 %r67, %r65, %r66;
+{ cvt.f32.bf16 %r256, %rs20;}
+	mul.rn.ftz.f32 %r68, %r256, %r256;
+	add.rn.ftz.f32 %r69, %r67, %r68;
+{ cvt.f32.bf16 %r257, %rs21;}
+	mul.rn.ftz.f32 %r70, %r257, %r257;
+	add.rn.ftz.f32 %r71, %r69, %r70;
+{ cvt.f32.bf16 %r258, %rs22;}
+	mul.rn.ftz.f32 %r72, %r258, %r258;
+	add.rn.ftz.f32 %r73, %r71, %r72;
+{ cvt.f32.bf16 %r259, %rs23;}
+	mul.rn.ftz.f32 %r74, %r259, %r259;
+	add.rn.ftz.f32 %r75, %r73, %r74;
+{ cvt.f32.bf16 %r260, %rs24;}
+	mul.rn.ftz.f32 %r76, %r260, %r260;
+	add.rn.ftz.f32 %r11, %r75, %r76;
+$L__BB1_30:
+	cp.async.wait_group 0;
+	and.b32 %r77, %r2, 31;
+	setp.eq.b32 %p23, %r77, 0;
+	@%p23 bra $L__BB1_45;
+	and.b32 %r12, %r3, 31;
+	shr.u32 %r13, %r3, 5;
+	shr.u32 %r14, %r8, 5;
+	add.s32 %r78, %r14, -1;
+	setp.ne.b32 %p24, %r13, %r78;
+	@%p24 bra $L__BB1_33;
+	and.b32 %r88, %r3, 992;
+	sub.s32 %r89, %r2, %r88;
+	mov.b32 %r90, -1;
+	shl.b32 %r91, %r90, %r89;
+	not.b32 %r92, %r91;
+	xor.b32 %r93, %r12, 16;
+	shfl.sync.bfly.b32 %r94|%p30, %r11, 16, 31, %r92;
+	setp.lt.s32 %p31, %r93, %r89;
+	selp.f32 %r95, %r94, 0f00000000, %p31;
+	add.rn.ftz.f32 %r96, %r11, %r95;
+	xor.b32 %r97, %r12, 8;
+	shfl.sync.bfly.b32 %r98|%p32, %r96, 8, 31, %r92;
+	setp.lt.s32 %p33, %r97, %r89;
+	selp.f32 %r99, %r98, 0f00000000, %p33;
+	add.rn.ftz.f32 %r100, %r96, %r99;
+	xor.b32 %r101, %r12, 4;
+	shfl.sync.bfly.b32 %r102|%p34, %r100, 4, 31, %r92;
+	setp.lt.s32 %p35, %r101, %r89;
+	selp.f32 %r103, %r102, 0f00000000, %p35;
+	add.rn.ftz.f32 %r104, %r100, %r103;
+	xor.b32 %r105, %r12, 2;
+	shfl.sync.bfly.b32 %r106|%p36, %r104, 2, 31, %r92;
+	setp.lt.s32 %p37, %r105, %r89;
+	selp.f32 %r107, %r106, 0f00000000, %p37;
+	add.rn.ftz.f32 %r108, %r104, %r107;
+	xor.b32 %r109, %r12, 1;
+	shfl.sync.bfly.b32 %r110|%p38, %r108, 1, 31, %r92;
+	setp.lt.s32 %p39, %r109, %r89;
+	selp.f32 %r111, %r110, 0f00000000, %p39;
+	add.rn.ftz.f32 %r261, %r108, %r111;
+	bra.uni $L__BB1_34;
+$L__BB1_33:
+	shfl.sync.bfly.b32 %r79|%p25, %r11, 16, 31, -1;
+	add.rn.ftz.f32 %r80, %r11, %r79;
+	shfl.sync.bfly.b32 %r81|%p26, %r80, 8, 31, -1;
+	add.rn.ftz.f32 %r82, %r80, %r81;
+	shfl.sync.bfly.b32 %r83|%p27, %r82, 4, 31, -1;
+	add.rn.ftz.f32 %r84, %r82, %r83;
+	shfl.sync.bfly.b32 %r85|%p28, %r84, 2, 31, -1;
+	add.rn.ftz.f32 %r86, %r84, %r85;
+	shfl.sync.bfly.b32 %r87|%p29, %r86, 1, 31, -1;
+	add.rn.ftz.f32 %r261, %r86, %r87;
+$L__BB1_34:
+	setp.ne.b32 %p40, %r12, 0;
+	@%p40 bra $L__BB1_36;
+	shl.b32 %r112, %r13, 2;
+	mov.b32 %r113, _ZZN10flashinfer22trtllm_mnnvl_allreduce5utils21blockReduceSumPartialIfLb1EEET_S3_E4smem;
+	add.s32 %r114, %r113, %r112;
+	st.shared.b32 [%r114], %r261;
+$L__BB1_36:
+	bar.sync 0;
+	setp.ne.b32 %p41, %r13, 0;
+	@%p41 bra $L__BB1_44;
+	setp.ge.u32 %p42, %r12, %r14;
+	mov.b32 %r262, 0f00000000;
+	@%p42 bra $L__BB1_39;
+	shl.b32 %r115, %r12, 2;
+	mov.b32 %r116, _ZZN10flashinfer22trtllm_mnnvl_allreduce5utils21blockReduceSumPartialIfLb1EEET_S3_E4smem;
+	add.s32 %r117, %r116, %r115;
+	ld.shared.b32 %r262, [%r117];
+$L__BB1_39:
+	setp.ne.b32 %p43, %r14, 1;
+	@%p43 bra $L__BB1_41;
+	mov.b32 %r127, -1;
+	shl.b32 %r128, %r127, %r2;
+	not.b32 %r129, %r128;
+	xor.b32 %r130, %r3, 16;
+	shfl.sync.bfly.b32 %r131|%p49, %r262, 16, 31, %r129;
+	setp.lt.u32 %p50, %r130, %r2;
+	selp.f32 %r132, %r131, 0f00000000, %p50;
+	add.rn.ftz.f32 %r133, %r262, %r132;
+	xor.b32 %r134, %r3, 8;
+	shfl.sync.bfly.b32 %r135|%p51, %r133, 8, 31, %r129;
+	setp.lt.u32 %p52, %r134, %r2;
+	selp.f32 %r136, %r135, 0f00000000, %p52;
+	add.rn.ftz.f32 %r137, %r133, %r136;
+	xor.b32 %r138, %r3, 4;
+	shfl.sync.bfly.b32 %r139|%p53, %r137, 4, 31, %r129;
+	setp.lt.u32 %p54, %r138, %r2;
+	selp.f32 %r140, %r139, 0f00000000, %p54;
+	add.rn.ftz.f32 %r141, %r137, %r140;
+	xor.b32 %r142, %r3, 2;
+	shfl.sync.bfly.b32 %r143|%p55, %r141, 2, 31, %r129;
+	setp.lt.u32 %p56, %r142, %r2;
+	selp.f32 %r144, %r143, 0f00000000, %p56;
+	add.rn.ftz.f32 %r145, %r141, %r144;
+	xor.b32 %r146, %r3, 1;
+	shfl.sync.bfly.b32 %r147|%p57, %r145, 1, 31, %r129;
+	setp.lt.u32 %p58, %r146, %r2;
+	selp.f32 %r148, %r147, 0f00000000, %p58;
+	add.rn.ftz.f32 %r263, %r145, %r148;
+	bra.uni $L__BB1_42;
+$L__BB1_41:
+	shfl.sync.bfly.b32 %r118|%p44, %r262, 16, 31, -1;
+	add.rn.ftz.f32 %r119, %r262, %r118;
+	shfl.sync.bfly.b32 %r120|%p45, %r119, 8, 31, -1;
+	add.rn.ftz.f32 %r121, %r119, %r120;
+	shfl.sync.bfly.b32 %r122|%p46, %r121, 4, 31, -1;
+	add.rn.ftz.f32 %r123, %r121, %r122;
+	shfl.sync.bfly.b32 %r124|%p47, %r123, 2, 31, -1;
+	add.rn.ftz.f32 %r125, %r123, %r124;
+	shfl.sync.bfly.b32 %r126|%p48, %r125, 1, 31, -1;
+	add.rn.ftz.f32 %r263, %r125, %r126;
+$L__BB1_42:
+	setp.ne.b32 %p59, %r12, 0;
+	@%p59 bra $L__BB1_44;
+	st.shared.b32 [_ZZN10flashinfer22trtllm_mnnvl_allreduce5utils21blockReduceSumPartialIfLb1EEET_S3_E4smem], %r263;
+$L__BB1_44:
+	bar.sync 0;
+	ld.shared.b32 %r265, [_ZZN10flashinfer22trtllm_mnnvl_allreduce5utils21blockReduceSumPartialIfLb1EEET_S3_E4smem];
+	bra.uni $L__BB1_50;
+$L__BB1_45:
+	and.b32 %r15, %r3, 31;
+	shfl.sync.bfly.b32 %r149|%p60, %r11, 16, 31, -1;
+	add.rn.ftz.f32 %r150, %r11, %r149;
+	shfl.sync.bfly.b32 %r151|%p61, %r150, 8, 31, -1;
+	add.rn.ftz.f32 %r152, %r150, %r151;
+	shfl.sync.bfly.b32 %r153|%p62, %r152, 4, 31, -1;
+	add.rn.ftz.f32 %r154, %r152, %r153;
+	shfl.sync.bfly.b32 %r155|%p63, %r154, 2, 31, -1;
+	add.rn.ftz.f32 %r156, %r154, %r155;
+	shfl.sync.bfly.b32 %r157|%p64, %r156, 1, 31, -1;
+	add.rn.ftz.f32 %r16, %r156, %r157;
+	setp.ne.b32 %p65, %r15, 0;
+	@%p65 bra $L__BB1_47;
+	shr.u32 %r158, %r3, 3;
+	mov.b32 %r159, _ZZN10flashinfer22trtllm_mnnvl_allreduce5utils18blockReduceSumFullIfEET_S3_E4smem;
+	add.s32 %r160, %r159, %r158;
+	st.shared.b32 [%r160], %r16;
+$L__BB1_47:
+	bar.sync 0;
+	shr.u32 %r161, %r2, 5;
+	setp.ge.u32 %p66, %r15, %r161;
+	mov.b32 %r264, 0f00000000;
+	@%p66 bra $L__BB1_49;
+	shl.b32 %r162, %r15, 2;
+	mov.b32 %r163, _ZZN10flashinfer22trtllm_mnnvl_allreduce5utils18blockReduceSumFullIfEET_S3_E4smem;
+	add.s32 %r164, %r163, %r162;
+	ld.shared.b32 %r264, [%r164];
+$L__BB1_49:
+	shfl.sync.bfly.b32 %r165|%p67, %r264, 16, 31, -1;
+	add.rn.ftz.f32 %r166, %r264, %r165;
+	shfl.sync.bfly.b32 %r167|%p68, %r166, 8, 31, -1;
+	add.rn.ftz.f32 %r168, %r166, %r167;
+	shfl.sync.bfly.b32 %r169|%p69, %r168, 4, 31, -1;
+	add.rn.ftz.f32 %r170, %r168, %r169;
+	shfl.sync.bfly.b32 %r171|%p70, %r170, 2, 31, -1;
+	add.rn.ftz.f32 %r172, %r170, %r171;
+	shfl.sync.bfly.b32 %r173|%p71, %r172, 1, 31, -1;
+	add.rn.ftz.f32 %r265, %r172, %r173;
+$L__BB1_50:
+	setp.ge.u32 %p72, %r7, %r21;
+	cvt.rn.f32.s32 %r174, %r21;
+	div.approx.ftz.f32 %r17, %r265, %r174;
+	@%p72 bra $L__BB1_53;
+	ld.param.b32 %r191, [%rd1+592];
+	add.rn.ftz.f32 %r192, %r17, %r191;
+	rsqrt.approx.ftz.f32 %r193, %r192;
+	ld.shared.v4.b32 {%r194, %r195, %r196, %r197}, [%r38];
+	ld.param.b32 %r198, [%rd1+596];
+	mov.b32 {%rs25, %rs27}, %r194;
+{ cvt.f32.bf16 %r175, %rs25;}
+	add.rn.ftz.f32 %r199, %r198, %r175;
+	mul.rn.ftz.f32 %r200, %r199, %r253;
+	mul.rn.ftz.f32 %r176, %r193, %r200;
+{ cvt.rn.bf16.f32 %rs26, %r176;}
+{ cvt.f32.bf16 %r177, %rs27;}
+	add.rn.ftz.f32 %r201, %r198, %r177;
+	mul.rn.ftz.f32 %r202, %r201, %r254;
+	mul.rn.ftz.f32 %r178, %r193, %r202;
+{ cvt.rn.bf16.f32 %rs28, %r178;}
+	mov.b32 {%rs29, %rs31}, %r195;
+{ cvt.f32.bf16 %r179, %rs29;}
+	add.rn.ftz.f32 %r203, %r198, %r179;
+	mul.rn.ftz.f32 %r204, %r203, %r255;
+	mul.rn.ftz.f32 %r180, %r193, %r204;
+{ cvt.rn.bf16.f32 %rs30, %r180;}
+{ cvt.f32.bf16 %r181, %rs31;}
+	add.rn.ftz.f32 %r205, %r198, %r181;
+	mul.rn.ftz.f32 %r206, %r205, %r256;
+	mul.rn.ftz.f32 %r182, %r193, %r206;
+{ cvt.rn.bf16.f32 %rs32, %r182;}
+	mov.b32 {%rs33, %rs35}, %r196;
+{ cvt.f32.bf16 %r183, %rs33;}
+	add.rn.ftz.f32 %r207, %r198, %r183;
+	mul.rn.ftz.f32 %r208, %r207, %r257;
+	mul.rn.ftz.f32 %r184, %r193, %r208;
+{ cvt.rn.bf16.f32 %rs34, %r184;}
+{ cvt.f32.bf16 %r185, %rs35;}
+	add.rn.ftz.f32 %r209, %r198, %r185;
+	mul.rn.ftz.f32 %r210, %r209, %r258;
+	mul.rn.ftz.f32 %r186, %r193, %r210;
+{ cvt.rn.bf16.f32 %rs36, %r186;}
+	mov.b32 {%rs37, %rs39}, %r197;
+{ cvt.f32.bf16 %r187, %rs37;}
+	add.rn.ftz.f32 %r211, %r198, %r187;
+	mul.rn.ftz.f32 %r212, %r211, %r259;
+	mul.rn.ftz.f32 %r188, %r193, %r212;
+{ cvt.rn.bf16.f32 %rs38, %r188;}
+{ cvt.f32.bf16 %r189, %rs39;}
+	add.rn.ftz.f32 %r213, %r198, %r189;
+	mul.rn.ftz.f32 %r214, %r213, %r260;
+	mul.rn.ftz.f32 %r190, %r193, %r214;
+{ cvt.rn.bf16.f32 %rs40, %r190;}
+	ld.param.b64 %rd7, [%rd1];
+	setp.eq.b64 %p73, %rd7, 0;
+	@%p73 bra $L__BB1_53;
+	mad.lo.s32 %r215, %r21, %r1, %r7;
+	mul.wide.u32 %rd29, %r215, 2;
+	add.s64 %rd30, %rd7, %rd29;
+	mov.b32 %r216, {%rs38, %rs40};
+	mov.b32 %r217, {%rs34, %rs36};
+	mov.b64 %rd31, {%r217, %r216};
+	mov.b32 %r218, {%rs30, %rs32};
+	mov.b32 %r219, {%rs26, %rs28};
+	mov.b64 %rd32, {%r219, %r218};
+	st.v2.b64 [%rd30], {%rd32, %rd31};
+$L__BB1_53:
+	griddepcontrol.wait;
+	mov.u32 %r220, %ctaid.y;
+	mov.u32 %r221, %ctaid.z;
+	mov.u32 %r222, %nctaid.x;
+	mov.u32 %r223, %nctaid.y;
+	mul.wide.u32 %rd33, %r221, %r223;
+	cvt.u64.u32 %rd34, %r222;
+	cvt.u64.u32 %rd35, %r220;
+	cvt.u64.u32 %rd36, %r1;
+	add.s64 %rd37, %rd33, %rd35;
+	mad.lo.s64 %rd38, %rd37, %rd34, %rd36;
+	mov.u32 %r224, %ntid.y;
+	mul.lo.s32 %r225, %r2, %r224;
+	mov.u32 %r226, %ntid.z;
+	mul.wide.u32 %rd39, %r225, %r226;
+	mul.lo.s64 %rd40, %rd38, %rd39;
+	mov.u32 %r227, %tid.y;
+	mov.u32 %r228, %tid.z;
+	mad.lo.s32 %r229, %r228, %r224, %r227;
+	mad.lo.s32 %r230, %r229, %r2, %r3;
+	cvt.u64.u32 %rd41, %r230;
+	neg.s64 %rd42, %rd41;
+	setp.ne.b64 %p74, %rd40, %rd42;
+	mul.lo.s32 %r18, %r222, %r223;
+	@%p74 bra $L__BB1_57;
+	ld.param.b64 %rd8, [%rd1+584];
+	ld.param.b32 %r19, [%rd1+576];
+	mov.u32 %r231, %nctaid.z;
+	mul.lo.s32 %r20, %r18, %r231;
+$L__BB1_55:
+	ld.volatile.global.b32 %r232, [%rd2+32];
+	setp.lt.u32 %p75, %r232, %r20;
+	@%p75 bra $L__BB1_55;
+	mov.b64 {%r233, %r234}, %rd8;
+	add.s32 %r235, %r233, %r19;
+	add.s32 %r236, %r235, -1;
+	shl.b32 %r237, %r234, 1;
+	fence.acquire.gpu;
+	add.s32 %r238, %r6, 1;
+	mul.hi.u32 %r239, %r238, -1431655765;
+	shr.u32 %r240, %r239, 1;
+	mul.lo.s32 %r241, %r240, 3;
+	sub.s32 %r242, %r238, %r241;
+	mov.b64 {%r243, _}, %rd3;
+	mov.b64 {%r244, _}, %rd4;
+	st.global.v4.b32 [%rd2], {%r242, %r243, %r244, 2};
+	rem.s32 %r245, %r236, %r19;
+	sub.s32 %r246, %r236, %r245;
+	mul.lo.s32 %r247, %r237, %r246;
+	mul.lo.s32 %r248, %r237, %r233;
+	st.global.v4.b32 [%rd2+16], {%r247, %r248, 0, 0};
+	st.global.b32 [%rd2+32], 0;
+$L__BB1_57:
+	ret;
+}

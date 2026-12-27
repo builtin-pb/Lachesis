@@ -1,0 +1,23 @@
+Sat Dec 26 04:53:24 PM EST 2026
+GPUs 3,4 shared with others' load
+rank 0 GPU 0 NVIDIA B300 SXM6 AC 0:73:00 nativeAtomic=1 multicast=1
+rank 1 GPU 1 NVIDIA B300 SXM6 AC 0:9a:00 nativeAtomic=1 multicast=1
+mapped 18874368 bytes per rank
+reversed     delay=0 stale=524288/524288 hit_rounds=4/4 other=0 bad_copy=0 bad_flags=0
+no-wait-sum  delay=0 stale=0/52428800 hit_rounds=0/400 other=0 bad_copy=0 bad_flags=0
+shipped      delay=0 stale=0/52428800 hit_rounds=0/400 other=0 bad_copy=0 bad_flags=0
+edited       delay=0 stale=0/52428800 hit_rounds=0/400 other=0 bad_copy=0 bad_flags=0
+ordinary     delay=0 stale=0/52428800 hit_rounds=0/400 other=0 bad_copy=0 bad_flags=0
+live         delay=50000 stale=45235840/52428800 hit_rounds=365/400 other=0 bad_copy=0 bad_flags=0
+no-wait-sum  delay=50000 stale=45219840/52428800 hit_rounds=345/400 other=0 bad_copy=0 bad_flags=0
+shipped      delay=50000 stale=0/52428800 hit_rounds=0/400 other=0 bad_copy=0 bad_flags=0
+edited       delay=50000 stale=0/52428800 hit_rounds=0/400 other=0 bad_copy=0 bad_flags=0
+ordinary     delay=50000 stale=0/52428800 hit_rounds=0/400 other=0 bad_copy=0 bad_flags=0
+live         delay=500000 stale=48168960/52428800 hit_rounds=392/400 other=0 bad_copy=0 bad_flags=0
+no-wait-sum  delay=500000 stale=42074112/52428800 hit_rounds=321/400 other=0 bad_copy=0 bad_flags=0
+shipped      delay=500000 stale=0/52428800 hit_rounds=0/400 other=0 bad_copy=0 bad_flags=0
+edited       delay=500000 stale=0/52428800 hit_rounds=0/400 other=0 bad_copy=0 bad_flags=0
+ordinary     delay=500000 stale=0/52428800 hit_rounds=0/400 other=0 bad_copy=0 bad_flags=0
+delayed controls fired
+faults exit 0
+Sat Dec 26 04:54:01 PM EST 2026

@@ -1,5 +1,5 @@
 import Proofs.Kit.Warp.Lanes
-import Proofs.Kit.Kit
+import Proofs.Kit.Lines
 
 /-! Every step's accesses are placed locations (window, barrier, allocator, warpgroup)
 or rendezvous events. This shared classification serves both parameter immutability
@@ -302,23 +302,11 @@ theorem tcIssue_fp {P : Bool → L → Prop} {x : Nat} {told : Told} {pick : Pic
 /-- A `multimem` access names a byte of a multimem address's in each memory. -/
 theorem multimem_names {ev : Env Reg L} {k m : Nat} {a : Src Reg} {op : MultiOp Reg} {told : Told} {pick : Pick}
     (h : Instr.step ev s told pick (.multimem k m a op) = some (r, s')) :
-    r.unit = [] ∧ ∀ st ∈ r.own, ∀ b, Ev.acc b ∈ st → ∀ l ∈ b.fp, ∃ f ∈ ev.multi, ∃ n, f 1 n = some l := by
-  cases op <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.bind_some, Option.pure_def, Option.some.injEq,
-    Prod.mk.injEq, Option.guard_eq_some'] at h
-  all_goals
-    casesm* _ ∧ _, ∃ _, _
-    subst_vars
-    refine ⟨rfl, fun st hst b hb l hl => ?_⟩
-    rw [List.mem_singleton] at hst; subst hst
-    obtain ⟨⟨⟨fp, i⟩, j⟩, hm, e⟩ := List.mem_map.1 hb
-    cases e
-    obtain ⟨fps, hf, hi⟩ := List.mem_flatMap.1 (List.fst_mem_of_mem_zipIdx hm)
-    obtain ⟨f, hf, he⟩ := List.mem_filterMap.1 hf
-    simp only [Env.elems, Option.bind_eq_bind, Option.bind_eq_some_iff] at he
-    obtain ⟨_, -, he⟩ := he
-    obtain ⟨_, -, he⟩ := mapM_mem he _ (List.fst_mem_of_mem_zipIdx hi)
-    obtain ⟨_, -, he⟩ := mapM_mem he _ hl
-    exact ⟨f, hf, _, he⟩
+    r.unit = [] ∧ ∀ st ∈ r.own, ∀ b, Ev.acc b ∈ st → ∀ l ∈ b.fp, ∃ f ∈ ev.multi, ∃ n, f 1 n = some l :=
+  (multimem_rows h).imp_right fun rows st hst b hb l hl =>
+    let ⟨f, hf, _, he⟩ := rows b (List.mem_flatten.2 ⟨st, hst, hb⟩)
+    let ⟨_, _, he⟩ := mapM_mem he _ hl
+    ⟨f, hf, _, he⟩
 
 /-- A window lemma closes a `Placed` goal. -/
 local macro "placed_fp" : tactic => `(tactic| first

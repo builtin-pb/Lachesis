@@ -1,0 +1,55 @@
+--- a/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh
++++ b/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh
+@@ -140,7 +140,7 @@
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////
+ 
+-static __device__ inline float sigmoid_accurate(float x) { return 0.5f * tanhf(0.5f * x) + 0.5f; }
++static __device__ inline float sigmoid_accurate(float x) { return __fmaf_rn(0.5f, tanhf(0.5f * x), 0.5f); }
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////
+ 
+@@ -190,13 +190,13 @@
+   // Vectorize the bulk stores, including when a caller supplies an offset view.
+   for (; begin < end && reinterpret_cast<uintptr_t>(tokenIdx + begin) % alignof(int4) != 0;
+        ++begin) {
+-    tokenIdx[begin] = -1;
++    __stwb(tokenIdx + begin, -1);
+   }
+   for (; end - begin >= 4; begin += 4) {
+-    *reinterpret_cast<int4*>(tokenIdx + begin) = make_int4(-1, -1, -1, -1);
++    __stwb(reinterpret_cast<int4*>(tokenIdx + begin), make_int4(-1, -1, -1, -1));
+   }
+   for (; begin < end; ++begin) {
+-    tokenIdx[begin] = -1;
++    __stwb(tokenIdx + begin, -1);
+   }
+ }
+ 
+@@ -512,7 +512,7 @@
+       for (int32_t cta = clusterBlockRank; cta < numCta[e]; cta += NumBlocks) {
+         const int32_t localExpertIdx =
+             (expert - params.mLocalExpertsStartIdx) >> params.mLocalExpertsStrideLog2;
+-        params.mPtrCtaIdxXyToBatchIdx[ctaOffset[e] + cta] = localExpertIdx;
++        __stwb(params.mPtrCtaIdxXyToBatchIdx + (ctaOffset[e] + cta), localExpertIdx);
+         // Write CTA-level MnLimits using ctaTile = cgaTile / clusterSize
+         int32_t mnLimit1;
+         int32_t mnLimit2;
+@@ -523,7 +523,7 @@
+           mnLimit1 = mulTileN<int32_t>(ctaOffset[e] + cta + 1, params.mTileTokensDim);
+           mnLimit2 = mulTileN<int32_t>(ctaOffset[e], params.mTileTokensDim) + count[e];
+         }
+-        params.mPtrCtaIdxXyToMnLimit[ctaOffset[e] + cta] = min(mnLimit1, mnLimit2);
++        __stwb(params.mPtrCtaIdxXyToMnLimit + (ctaOffset[e] + cta), min(mnLimit1, mnLimit2));
+         initRoutingTilePadding(params.mPtrPermutedIdxToTokenIdx, min(mnLimit1, mnLimit2), mnLimit1);
+       }
+ 
+@@ -589,7 +589,7 @@
+       params.mPtrPermutedIdxToExpandedIdx[permutedIdx] = expandedIdx;
+     }
+     if (params.mPtrPermutedIdxToTokenIdx != nullptr && isLocalExpert) {
+-      params.mPtrPermutedIdxToTokenIdx[permutedIdx] = tokenIdx;
++      __stwb(params.mPtrPermutedIdxToTokenIdx + permutedIdx, tokenIdx);
+     }
+   }
+ 

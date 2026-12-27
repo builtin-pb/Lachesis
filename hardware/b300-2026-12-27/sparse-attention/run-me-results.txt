@@ -1,0 +1,80 @@
+Sun Dec 27 04:51:31 AM EST 2026
+94bf4b3cab2be45f6ef82f47956783ecb3aa58b8935554a728a31740c29908a7  work/compare
+ce353395361591de9b12d46a23eab66d51bf7f756ac0e189aec2e98643cf7fa8  work/shipped.ptx
+e6f42b422e54e0cafc1fe7f306aa5f96ced358c77139020f0a89be71dfdc10f1  repo/Lachesis/Kernels/SparseAttention/kernel.ptx
+work/shipped.ptx PTX=168049 sm_103a=130552 bytes
+repo/Lachesis/Kernels/SparseAttention/kernel.ptx PTX=166918 sm_103a=128488 bytes
+NVIDIA B300 SXM6 AC sm_103 SMs=148 driver=13050
+case=1 heads=32 n=1 count=0 PTX=PASS control=PASS CPU=PASS
+case=2 heads=32 n=1 count=1 PTX=PASS control=PASS CPU=PASS
+case=3 heads=32 n=1 count=63 PTX=PASS control=PASS CPU=PASS
+case=4 heads=32 n=1 count=64 PTX=PASS control=PASS CPU=PASS
+case=5 heads=32 n=1 count=65 PTX=PASS control=PASS CPU=PASS
+case=6 heads=32 n=1 count=2048 PTX=PASS control=PASS CPU=PASS
+case=7 heads=32 n=2 count=0 PTX=PASS control=PASS CPU=PASS
+case=8 heads=32 n=2 count=1 PTX=PASS control=PASS CPU=PASS
+case=9 heads=32 n=2 count=63 PTX=PASS control=PASS CPU=PASS
+case=10 heads=32 n=2 count=64 PTX=PASS control=PASS CPU=PASS
+case=11 heads=32 n=2 count=65 PTX=PASS control=PASS CPU=PASS
+case=12 heads=32 n=2 count=2048 PTX=PASS control=PASS CPU=PASS
+case=13 heads=32 n=148 count=0 PTX=PASS control=PASS CPU=PASS
+case=14 heads=32 n=148 count=1 PTX=PASS control=PASS CPU=PASS
+case=15 heads=32 n=148 count=63 PTX=PASS control=PASS CPU=PASS
+case=16 heads=32 n=148 count=64 PTX=PASS control=PASS CPU=PASS
+case=17 heads=32 n=148 count=65 PTX=PASS control=PASS CPU=PASS
+case=18 heads=32 n=148 count=2048 PTX=PASS control=PASS CPU=PASS
+case=19 heads=32 n=148 count=-1 PTX=PASS control=PASS CPU=PASS
+case=20 heads=32 n=301 count=0 PTX=PASS control=PASS CPU=PASS
+case=21 heads=32 n=301 count=1 PTX=PASS control=PASS CPU=PASS
+case=22 heads=32 n=301 count=63 PTX=PASS control=PASS CPU=PASS
+case=23 heads=32 n=301 count=64 PTX=PASS control=PASS CPU=PASS
+case=24 heads=32 n=301 count=65 PTX=PASS control=PASS CPU=PASS
+case=25 heads=32 n=301 count=2048 PTX=PASS control=PASS CPU=PASS
+case=26 heads=32 n=301 count=-1 PTX=PASS control=PASS CPU=PASS
+case=27 heads=32 n=3072 count=0 PTX=PASS control=PASS CPU=PASS
+case=28 heads=32 n=3072 count=1 PTX=PASS control=PASS CPU=PASS
+case=29 heads=32 n=3072 count=63 PTX=PASS control=PASS CPU=PASS
+case=30 heads=32 n=3072 count=64 PTX=PASS control=PASS CPU=PASS
+case=31 heads=32 n=3072 count=65 PTX=PASS control=PASS CPU=PASS
+case=32 heads=32 n=3072 count=2048 PTX=PASS control=PASS CPU=PASS
+case=33 heads=32 n=3072 count=-1 PTX=PASS control=PASS CPU=PASS
+case=34 heads=64 n=1 count=0 PTX=PASS control=PASS CPU=PASS
+case=35 heads=64 n=1 count=1 PTX=PASS control=PASS CPU=PASS
+case=36 heads=64 n=1 count=63 PTX=PASS control=PASS CPU=PASS
+case=37 heads=64 n=1 count=64 PTX=PASS control=PASS CPU=PASS
+case=38 heads=64 n=1 count=65 PTX=PASS control=PASS CPU=PASS
+case=39 heads=64 n=1 count=2048 PTX=PASS control=PASS CPU=PASS
+median_us n=1 heads=64 count=2048 pairs=21 shipped=46.688 edited=46.848
+case=40 heads=64 n=2 count=0 PTX=PASS control=PASS CPU=PASS
+case=41 heads=64 n=2 count=1 PTX=PASS control=PASS CPU=PASS
+case=42 heads=64 n=2 count=63 PTX=PASS control=PASS CPU=PASS
+case=43 heads=64 n=2 count=64 PTX=PASS control=PASS CPU=PASS
+case=44 heads=64 n=2 count=65 PTX=PASS control=PASS CPU=PASS
+case=45 heads=64 n=2 count=2048 PTX=PASS control=PASS CPU=PASS
+case=46 heads=64 n=148 count=0 PTX=PASS control=PASS CPU=PASS
+case=47 heads=64 n=148 count=1 PTX=PASS control=PASS CPU=PASS
+case=48 heads=64 n=148 count=63 PTX=PASS control=PASS CPU=PASS
+case=49 heads=64 n=148 count=64 PTX=PASS control=PASS CPU=PASS
+case=50 heads=64 n=148 count=65 PTX=PASS control=PASS CPU=PASS
+case=51 heads=64 n=148 count=2048 PTX=PASS control=PASS CPU=PASS
+median_us n=148 heads=64 count=2048 pairs=21 shipped=47.904 edited=48.288
+case=52 heads=64 n=148 count=-1 PTX=PASS control=PASS CPU=PASS
+case=53 heads=64 n=301 count=0 PTX=PASS control=PASS CPU=PASS
+case=54 heads=64 n=301 count=1 PTX=PASS control=PASS CPU=PASS
+case=55 heads=64 n=301 count=63 PTX=PASS control=PASS CPU=PASS
+case=56 heads=64 n=301 count=64 PTX=PASS control=PASS CPU=PASS
+case=57 heads=64 n=301 count=65 PTX=PASS control=PASS CPU=PASS
+case=58 heads=64 n=301 count=2048 PTX=PASS control=PASS CPU=PASS
+case=59 heads=64 n=301 count=-1 PTX=PASS control=PASS CPU=PASS
+case=60 heads=64 n=3072 count=0 PTX=PASS control=PASS CPU=PASS
+case=61 heads=64 n=3072 count=1 PTX=PASS control=PASS CPU=PASS
+case=62 heads=64 n=3072 count=63 PTX=PASS control=PASS CPU=PASS
+case=63 heads=64 n=3072 count=64 PTX=PASS control=PASS CPU=PASS
+case=64 heads=64 n=3072 count=65 PTX=PASS control=PASS CPU=PASS
+case=65 heads=64 n=3072 count=2048 PTX=PASS control=PASS CPU=PASS
+median_us n=3072 heads=64 count=2048 pairs=21 shipped=825.664 edited=830.048
+case=66 heads=64 n=3072 count=-1 PTX=PASS control=PASS CPU=PASS
+CPU rows=210 worst_abs O=0.00100346299 max=9.49074458e-07 lse=8.33357642e-07
+cases=66 equal=66 bytes=3258147840 controls=66 passed=66
+compare exit 0
+Sun Dec 27 04:51:57 AM EST 2026

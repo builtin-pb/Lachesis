@@ -313,15 +313,15 @@ theorem checked_witness_settles_unseen :
         some ("PASS", "bad [undefined], outcome admitted") := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> native_decide
 
-/-- The divisor, 2^-127 unflushed, is below PTX's error-bound range (S:12212–12213). The model leaves the result open, so an
-empty proposal leaves the verdict undecided. Removing the divisor's write instead gives an undefined step (D82). -/
+/-- The divisor, 2^-127 unflushed, is below PTX's error-bound range (S:12212–12213). The model leaves the result open.
+The search tries IEEE's quotient alone, so it finds the outcome and the verdict stays undecided. Removing the divisor's write instead gives an undefined step (D82). -/
 theorem approx_empty_open :
     let divide (init : List String) := String.intercalate "\n" (
       ["name Fast division with an unbounded or undefined input", "expect allowed", "program clean",
         "block 1", "thread 0 0", "  mov.b32 %f1, 0x40800000;"] ++ init ++
       ["  div.approx.f32 %f3, %f1, %f2;"])
     report true 400 64 (divide ["  mov.b32 %f2, 0x00400000;"]) =
-      some ("FAIL", "UNDECIDED no fault found, outcome not found (an open value tried over the written values only)") ∧
+      some ("FAIL", "UNDECIDED no fault found, outcome admitted (an open value tried over the written values only)") ∧
     report true 400 64 (divide []) = some ("MISS", "bad [undefined], outcome admitted") := by
   constructor <;> native_decide
 

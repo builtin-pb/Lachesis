@@ -276,7 +276,7 @@ theorem Contract.multiply (h : Contract ℓ text.program) {i k j sa sb : Nat} (h
     (fun q hq => by rw [h.reads_at hd (operands_begin.1 k hk j hj) (operands_begin.2 k hk j hj) hj (by unfold bufA; omega) (by unfold bufB; omega) ha hb hq]; rfl) fun q c hc => ?_
   · refine Eq.trans (b := (product (208 * (i % 2)) 0 0 sa sb (acc != 0)).ok 2) rfl ?_
     rcases Nat.mod_two_eq_zero_or_one i with e | e <;>
-      simp [e,Mma.ok,product,MmaKind.bits,MmaKind.block,MmaKind.k,tmemLane,tmemCol,tmemCols] <;> omega
+      simp [e,Mma.ok,Mma.splitD,product,MmaKind.bits,MmaKind.block,MmaKind.k,tmemLane,tmemCol,tmemCols] <;> omega
   · rw [show ((ℓ.prog text.program).env t).arch = Env.b300 from h.arch]
     exact measured
   · have hq : q < 2 := (List.getElem?_eq_some_iff.mp hc).1

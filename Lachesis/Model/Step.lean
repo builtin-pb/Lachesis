@@ -49,11 +49,11 @@ def Val.loaded (k : Nat) : Val → Nat → Nat
 This section states an MMA's descriptors and geometry; its arithmetic is in `Model/Numerics.lean` (D15, D37). -/
 
 /-- The width in bits of the kind's widest element on the paths read (`Numerics.paths`, D15), the one that sets K
-(`MmaKind.k`); `MmaKind.width` is each operand's. -/
-def MmaKind.bits : MmaKind → Nat | .f16 => 16 | .tf32 => 32 | .mxf4 | .mxf4nvf4 => 4 | _ => 8
+(`MmaKind.k`, S:38766–38788 for `.ws.kind::f16`); `MmaKind.width` is each operand's. -/
+def MmaKind.bits : MmaKind → Nat | .f16 | .wsF16 => 16 | .tf32 => 32 | .mxf4 | .mxf4nvf4 => 4 | _ => 8
 
 /-- K counts the elements of each 256-bit row of A and column of B
-(S:38714–38720, S:38744–38752, S:38886–38927, S:38934–38948). -/
+(S:38714–38720, S:38744–38752, S:38766–38788, S:38886–38927, S:38934–38948). -/
 def MmaKind.k (m : MmaKind) : Nat := 256 / m.bits
 
 /-- The bytes occupied by an element for `Desc.address` (S:39490–39644). The 4-bit elements of `.kind::mxf4` and
@@ -62,14 +62,14 @@ alike and `Numerics.dot` sums each group of 16 exactly (T1570). -/
 def MmaKind.bytes (m : MmaKind) : Nat := (m.bits + 7) / 8
 
 /-- The element type that an instruction descriptor's code names under the kind: under `kind::f16`, 0 is f16 and 1 is
-bf16, under `kind::tf32` 2 is tf32, under `kind::f8f6f4` 0 is E4M3 and 1 is E5M2, under `kind::i8` 0 is `.u8` and 1 is
+bf16 (only the latter read under `.ws`, S:38786–38788), under `kind::tf32` 2 is tf32, under `kind::f8f6f4` 0 is E4M3 and 1 is E5M2, under `kind::i8` 0 is `.u8` and 1 is
 `.s8`, under `kind::mxf8f6f4` 0 is E4M3 and 5 is E2M1 (Table 51, S:40017, S:40106–40122; Table 52, S:40286–40312), and
 under `kind::mxf4` and `kind::mxf4nvf4` 1 is E2M1 (Table 53, S:40460–40472). The other types of the two f8 kinds name no
 format here, unmeasured but for `kind::f8f6f4`'s 6- and 4-bit ones, read packed (T1576). Which combinations have
 arithmetic is `Numerics.paths` (D15). -/
 def MmaKind.elt : MmaKind → Nat → Option Numerics.Elt
   | .f16, 0 => some Float.f16
-  | .f16, 1 => some Float.bf16
+  | .f16, 1 | .wsF16, 1 => some Float.bf16
   | .tf32, 2 => some Float.tf32
   | .f8f6f4, 0 | .mxf8f6f4, 0 => some Float.e4m3
   | .f8f6f4, 1 => some Float.e5m2
@@ -116,7 +116,8 @@ Departure from PTX (stricter): D229. A `tcgen05` instruction has no step in a va
 program is undefined there. Such are three forms of this descriptor, a `tcgen05.mma`'s or a `tcgen05.cp`'s: an absolute
 leading address (bit 52), `lut::b`'s offset (bit 53), and 128-byte swizzling with 32-byte atoms (code 1). So are an
 instruction descriptor that is sparse, negates, selects K = 64 or sets the maximum shift (`IDesc.of`, `IDesc.scaled`),
-and an A in Tensor Memory but in one layout (`Mma.ok`). PTX: S:39932–39946, S:39960, S:40052–40056, S:40124–40144,
+and layouts outside `Mma.ok`, including `.ws` outside the measured part of Layout E (S:38766–38788, S:42865–42877).
+PTX: S:39932–39946, S:39960, S:40052–40056, S:40124–40144,
 S:40191–40225, S:42385, S:42719–42830, S:42996–43008. Basis: simplicity; no production kernel studied uses one but
 FlashInfer's NVFP4 GEMM, on a launch whose flags negate (`IDesc.of`). `Desc.address` places only the relative offset and
 the other four swizzling modes. The absolute mode is `sm_103a`'s (S:40008), and `lut::b` belongs to `.decompress::lut::b`
@@ -158,7 +159,7 @@ An instruction descriptor that is sparse (bit 2), negates A or B (bits 13, 14), 
 29, S:38917–38927, S:40210–40211) or sets the maximum shift that `.ws` reads (bits 30–31) gives none, so its
 `tcgen05.mma` has no step (D229, at `Desc.of`); so does a block-scaled one that is sparse or negates (`IDesc.scaled`; S:40052–40056,
 S:40124–40144, S:40191–40225, S:40252–40318, S:40425–40496). `Numerics.dot` has no negation, and the records measure no
-K = 64 path. `.sp` and `.ws` are refused by name (`Front.tc`). No production kernel studied sets these bits in `idesc`
+K = 64 path. `.sp` is refused by name (`Front.tc`). No production kernel studied sets these bits in `idesc`
 but FlashInfer's NVFP4 GEMM, which sets bits 13 and 14 from two flags of its first parameter
 (`fi-mm-fp4-cutedsl.ptx:48–53`, `:689–691`); a launch with them clear has steps. -/
 def IDesc.of (x : Nat) : Option IDesc := do
@@ -200,9 +201,19 @@ structure Mma extends IDesc where
 
 namespace Mma
 
+/-- The accumulator whose accesses can pipeline (S:41177–41181, S:42865–42891). -/
+def issue (x : Mma) : AsyncOp := .mma x.d (x.m, x.n) (x.kind == .wsF16)
+
+/-- Layouts B and E split each row between the two halves of the lanes (S:42966–42973, S:43009–43019,
+T1544 and `hardware/b300-2026-12-26/weight-stationary`, B300). -/
+def splitD (x : Mma) (k : Nat) : Bool := k == 2 && x.m == 128 || x.kind == .wsF16
+
 /-- The forms read beyond those of the descriptors (`Desc.of`, `IDesc.of`). Outside them the MMA has no step, so the
-program is undefined there. `k` is the number of CTAs given by `Env.sides`, one or two. Only an unscaled A in
-shared memory can use the smaller M or be MN-major. On one CTA:
+program is undefined there. `k` is the number of CTAs given by `Env.sides`, one or two. For `.ws` only dense BF16 into f32
+(`MmaKind.elt`, `arith`) in one CTA, M = 64, N = 128 or 256, K-major A, no lane mask, A and D at lane zero
+(S:38766–38788, S:42865–42877, S:44723–44731, D229). Layout E uses all lanes, N/2 columns (`splitD`).
+
+Otherwise only an unscaled A in shared memory can use the smaller M or be MN-major. On one CTA:
 
 * An A in Tensor Memory only for `.kind::f16` and `.kind::tf32` (T1620), M = 128, K-major, at lane 0.
 * M of 64 or 128.
@@ -226,27 +237,33 @@ lane 16 in each sub-partition's upper 16 lanes as at lane 0 in its lower 16 (T11
 
 Spanning `k` CTAs (`.cta_group::k`, `Env.sides`), each CTA's unit computes its `M/k` rows. The paired forms read are M
 128 or 256 with N a multiple of 16, or of 32 for an MN-major 8-bit B or `.kind::i8` (Table 48, S:38700–39092; Table 63, S:42596–42609),
-A K-major, an A in Tensor Memory only at M = 256 (each CTA's half is then the one-CTA M = 128 form), and D at lane 0
+A K-major or a shared MN-major A for unscaled `.kind::f16` at M = 128, an A in Tensor Memory only at M = 256, and D at lane 0
 with its columns there (`dAt`). Each placement is a reading: PTX gives the paired layouts by figure only, choosing among
 them by M, the CTA group and A's sparsity, not by kind (S:42833–42990). The B300 settled them for `.kind::f16`: in 12
 modes, an odd issuer and an N-major B included, every cell lay where `dAt` and `Env.mmaReads` place it (T1544). It
 placed `.kind::f8f6f4`'s so too, its elements one byte where `.kind::f16`'s are two, and computed the one-CTA path's
-function in every cell (T1571), and the block-scaled kinds' at M = 256 (T1570). An MN-major A is not read until a
-hardware run settles it, nor a paired block-scaled MMA of M = 128.
+function in every cell (T1571), and the block-scaled kinds' at M = 256 (T1570). A shared MN-major A
+(S:38734–38752, S:42516–42534, S:42588–42592, S:43050–43056) lies so too: every cell agreed for both B orientations, all N,
+both issuers, FP16 and BF16, at M = 128 and 256 (`hardware/b300-2026-12-27/paired-transposed-a/`). It is read here only for
+`.kind::f16` at M = 128, the form FlashAttention's backward pass issues. A paired block-scaled MMA of M = 128 still has no step.
 
-An A in Tensor Memory is read only for `.kind::f16` and `.kind::tf32` at M = 128 per CTA, K-major, from lane 0 (D229;
+Outside `.ws`, an A in Tensor Memory is read only for `.kind::f16` and `.kind::tf32` at M = 128 per CTA, K-major, from lane 0 (D229;
 S:42385, S:42719–42830, S:42996–43008): `Env.mmaReads` places A's row `r` at lane `r`, 32 bits a cell, which is Layout
-D's placement; no other placement is modeled. The B300 read a `.kind::tf32` A so, and at M = 64 at D's lanes (Layout F,
+D's placement. The B300 read a `.kind::tf32` A so, and at M = 64 at D's lanes (Layout F,
 T1620). -/
 def ok (x : Mma) (k : Nat := 1) : Bool :=
   let step := 8 * k * (if x.kind.bits == 8 && x.transB || x.kind == .i8 && (k == 2 || 32 < x.n) then 2 else 1)
   let unscaledShared := !x.aTmem && x.scales.isNone
-  (!x.aTmem || (x.kind == .f16 || x.kind == .tf32) && tmemLane x.a == 0 && tmemCol x.a + 8 ≤ tmemCols) &&
-  (x.m == 64 * k && unscaledShared || x.m == 128 * k) && (!x.transA || k == 1 && unscaledShared) &&
-  (x.kind != .tf32 || !x.transA && !x.transB) &&
-  step ≤ x.n && x.n ≤ 256 && x.n % step == 0 &&
-  (tmemLane x.d == 0 || x.m == 64 && tmemLane x.d == 16) &&
-  tmemCol x.d + (if k == 2 && x.m == 128 then x.n / 2 else x.n) ≤ tmemCols &&
+  (!x.aTmem || tmemLane x.a == 0 && tmemCol x.a + 8 ≤ tmemCols) &&
+  (if x.kind == .wsF16 then
+    k == 1 && x.m == 64 && (x.n == 128 || x.n == 256) && !x.transA && tmemLane x.d == 0 && x.masks.isEmpty
+   else
+    (!x.aTmem || x.kind == .f16 || x.kind == .tf32) &&
+    (x.m == 64 * k && unscaledShared || x.m == 128 * k) && (!x.transA || unscaledShared && (k == 1 || x.kind == .f16 && x.m == 128)) &&
+    (x.kind != .tf32 || !x.transA && !x.transB) &&
+    step ≤ x.n && x.n ≤ 256 && x.n % step == 0 &&
+    (tmemLane x.d == 0 || x.m == 64 && tmemLane x.d == 16)) &&
+  tmemCol x.d + (if x.splitD k then x.n / 2 else x.n) ≤ tmemCols &&
   (match x.kind.block, x.scales with
     | none, none => x.masks.isEmpty || x.masks.length == 4 * k
     | some b, some s => !x.transB && x.masks.isEmpty && tmemLane s.a == 0 &&
@@ -254,17 +271,23 @@ def ok (x : Mma) (k : Nat := 1) : Bool :=
         s.idA % (x.kind.k / b) == 0 && s.idB % (x.kind.k / b) == 0
     | _, _ => false)
 
-/-- How many lanes past D's address D's row `r` lies (S:42996–43050): `32·(r/16) + r mod 16` for an M = 64 D, and `r`
+/-- How many lanes past D's address an unsplit row `r` lies (S:42996–43008, S:43022–43032): `32·(r/16) + r mod 16` for an M = 64 D, and `r`
 for an M = 128 D. -/
 def dRow (x : Mma) (r : Nat) : Nat := if x.m == 64 then 32 * (r / 16) + r % 16 else r
 
 /-- The lane and column, past D's address, of a CTA's local row `r` and column `n`, for an MMA spanning `k` CTAs. On one
-CTA it is `(dRow r, n)`, and likewise for each CTA's half of a paired M = 256 D (Layout A, S:42958–42965: CTA `c`'s
+CTA outside `.ws` it is `(dRow r, n)`, and likewise for each CTA's half of a paired M = 256 D (Layout A, S:42958–42965: CTA `c`'s
 lane `L` holds D's row `128·c + L`). A paired M = 128 D (Layout B, S:42966–42973) holds its CTA's 64 rows of N columns
 at lane `r + 64·h` and column `n mod N/2`, where `h = n / (N/2)`; the B300 placed every cell so (T1544's modes 3, 9
-and 10). -/
+and 10). Layout E (`.ws`, S:43009–43019) has the same placement on one CTA. On the B300, `layout.cu` (record at `splitD`)
+placed all 8,192 QK and 16,384 PV cells so in three runs. For QK the two halves had distinct A rows. Each used
+the row at its D lane in Tensor Memory. PV used the same shared row for both halves (S:44779–44784). -/
 def dAt (x : Mma) (r n : Nat) (k : Nat := 1) : Nat × Nat :=
-  if k == 2 && x.m == 128 then (r + 64 * (n / (x.n / 2)), n % (x.n / 2)) else (x.dRow r, n)
+  if x.splitD k then (r + 64 * (n / (x.n / 2)), n % (x.n / 2)) else (x.dRow r, n)
+
+/-- A shared A uses the logical row, a Tensor Memory A the lane holding the result
+(S:44779–44784, S:42996–43019, `dAt`; B300 `ws.cu`, lines 14–61 of the record). -/
+def aRow (x : Mma) (r n k : Nat) : Nat := if x.aTmem then (x.dAt r n k).1 else r
 
 /-- Whether the disable-output-lane mask leaves lane `l` of the `h`-th CTA the MMA spans (`Env.sides`, the even CTA
 first) enabled: bit `128·h + l` of the mask clear. Each bit is a lane, the least significant of the first word lane 0
@@ -301,7 +324,8 @@ def arith (x : Mma) (arch : Nat) :
 /-- The elements of D that the `h`-th CTA's unit writes, in the order of `cells`, from the values of `Env.mmaReads`'
 reads: A, then the `k` CTAs' B reads in order, then C when accumulating, then a block-scaled MMA's scale_A and scale_B.
 Each value is packed little-endian, `MmaKind.width` bits an element and 32 a cell. Each element of D is `f` (`arith`'s)
-of the row's and the column's scale factors, A's row, B's column and C's element (+0 without accumulation). Column `n` of
+of the row's and the column's scale factors, A's row (the D lane for Layout E in Tensor Memory, `dAt`),
+B's column and C's element (+0 without accumulation, S:44750–44757). Column `n` of
 B is column `n mod (N/k)` of CTA `n / (N/k)`'s read (`Mma.ok` makes N a positive multiple of k; S:42387, T1544). Row
 `r`'s scale factors are its scale_A cell's bytes from the instruction descriptor's `idA` on, one per block of K (Table
 68, S:43229–43332), and column `n`'s those of its scale_B cell in the row's sub-partition `r / 32` from `idB` on
@@ -318,7 +342,7 @@ def outs (x : Mma) (f : List Nat → List Nat → (a b : { xs : List Nat // xs.l
         (List.range (x.kind.k / x.kind.block.getD 1)).map fun q => bits c (8 * (id s + q)) 8).getD []
     | _, _ => []
   (x.cells k h).zipIdx.map fun ((r, n), i) => do
-    let a ← (← vs[0]?).part (x.kind.k * u) r
+    let a ← (← vs[0]?).part (x.kind.k * u) (x.aRow r n k)
     let b ← (← vs[1 + n / cols]?).part (x.kind.k * w) (n % cols)
     let c ← if x.accumulate then (← vs[1 + k]?).part 32 i else some 0
     f (sf 0 r (·.idA)) (sf 1 (r / 32 * x.n + n) (·.idB)) ⟨ks.map fun k => bits a (u * k) u, Numerics.operand_length⟩
@@ -329,7 +353,7 @@ end Mma
 /-- The Tensor Memory cells of `m` lanes by `c` columns from address `a` (`tmemAt`), lane by lane; none where one is no
 location (`Env.locate`). An allocation of `k` units grants, and a deallocation frees, every lane's `32·k` columns
 ("When a column is allocated, all 128 lanes of the column are allocated", S:38655–38656; 128 lanes, S:38618–38619). An
-MMA's A in Tensor Memory covers its M lanes' 8 columns (`Env.mmaReads`). -/
+MMA's A in Tensor Memory covers 8 columns per lane (`Env.mmaReads`). -/
 def Env.span (env : Env R L) (a m c : Nat) : Option (List L) :=
   ((List.range m).flatMap fun r => (List.range c).map (tmemAt a r)).mapM (env.locate (.sp .tmem) 1)
 
@@ -365,7 +389,8 @@ def Env.mmaCells (env : Env R L) (x : Mma) (tm : L → Option L := some) (k : Na
 
 /-- An MMA's reads by the unit of the `h`-th CTA it spans (`Env.sides`), in order, each with its footprint and operand.
 
-* A: that CTA's `M/k` rows, each K elements in 256 bits. In Tensor Memory, 8 32-bit cells a row (`Env.span`,
+* A: that CTA's `M/k` rows, each K elements in 256 bits. In Tensor Memory, all 128 lanes (including both halves
+  of Layout E, S:42865–42877, `Mma.dAt`), 8 32-bit cells a row (`Env.span`,
   S:38618–38641, `.tmem`); otherwise the row's bytes, through its descriptor (S:39864–39968), in that CTA's shared
   memory (`.src`). Elements narrower than `MmaKind.bits` lie packed from the start of each 16 bytes, and the rest is
   padding (S:42783–42807), which the unit does not read: E2M1 under `kind::mxf8f6f4` in the first 8, as the B300 read
@@ -390,7 +415,7 @@ def Env.mmaReads (env : Env R L) (x : Mma) (ss : List (Side L) := [.own]) (h : N
     ((List.range (x.kind.k * x.kind.bits / 8 / e)).filter fun k =>
         k * e % 16 * x.kind.bits < 16 * x.kind.width code).flatMap fun k => (List.range e).map fun j =>
       env.window + dc.address tr e r k + j).mapM fun a => do let (w, a) ← c.sh a; env.locate w 1 a
-  let as ← if x.aTmem then (do (← env.span x.a (x.m / ss.length) (x.kind.k * x.kind.bits / 32)).mapM c.tm).map (·, .tmem)
+  let as ← if x.aTmem then (do (← env.span x.a tmemLanes (x.kind.k * x.kind.bits / 32)).mapM c.tm).map (·, .tmem)
     else (sh c x.a x.transA (x.m / ss.length) x.atype).map (·, .src)
   let bs ← ss.mapM fun c => (sh c x.b x.transB (x.n / ss.length) x.btype).map (·, .src)
   let cs ← if x.accumulate then (env.mmaCells x c.tm ss.length h).map fun ds => if ds.isEmpty then [] else [(ds, .acc)]
@@ -1061,7 +1086,7 @@ def Instr.step (env : Env R L) (s : TState R) (told : Told) (pick : Pick) : Inst
         e.getD (pick.num (Nat.pair h i)) % 2 ^ 32
       pure (rs.zipIdx.map (fun ((fp, op), j) => (⟨fp, .read .weak (.feed op) (told.unit h j)⟩ : Access L Nat .unit)) ++
         if ds.isEmpty then [] else [⟨ds, .write .weak (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩])
-    pure (⟨[us.map fun _ => .issue (.mma x.d (x.m, x.n))], us⟩, s.adv)
+    pure (⟨[us.map fun _ => .issue x.issue], us⟩, s.adv)
   | .tcCp sh d o sd => do
     let a := tmemAt (← s.val env d) 0 o
     let dc ← Desc.of (← s.val env sd)

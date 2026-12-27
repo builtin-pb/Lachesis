@@ -1,3 +1,4 @@
+import Tools.Walk
 import Tools.ApproxCheck
 import Tools.ApproxMono
 import Model.Syntax
@@ -189,6 +190,52 @@ theorem ex2_log2e_up : Holds .ex2 false [0x3fb8aa3b] 0x402df856 :=
 /-- `ex2.approx.ftz.f32` of −144: `2^-144` is subnormal (bits 32), flushed to +0 under `.ftz`. -/
 theorem ex2_ftz_neg144 : Holds .ex2 true [0xc3100000] 0 :=
   ex2SeriesCheck_sound (r' := 32) (by native_decide)
+
+/-- A rescaling from a finite centre near −10³⁰. Zero passes the proved check and the third
+positive subnormal is outside its two-step window. -/
+theorem ex2_underflow : Holds .ex2 false [0xf149f2ca] 0 ∧ ex2SeriesCheck false 0xf149f2ca 3 3 = false :=
+  ⟨ex2SeriesCheck_sound (r' := 0) (by native_decide), by native_decide⟩
+
+/-- In the upper tail the bracket rounds to positive infinity. -/
+theorem ex2_overflow : Holds .ex2 false [0x7149f2ca] 0x7f800000 ∧
+    ex2SeriesCheck false 0x7149f2ca 0x7f7ffffd 0x7f7ffffd = false :=
+  ⟨ex2SeriesCheck_sound (r' := 0x7f800000) (by native_decide), by native_decide⟩
+
+/-- The exact result lies just above the midpoint between 0x3de7b578 and 0x3de7b579.
+Two steps above the latter passes the check, three steps below it fails. -/
+theorem ex2_midpoint :
+    Holds .ex2 false [0xc0493485] 0x3de7b57b ∧
+    ex2SeriesCheck false 0xc0493485 0x3de7b576 0x3de7b576 = false :=
+  ⟨ex2SeriesCheck_sound (r' := 0x3de7b57b) (by decide +kernel), by decide +kernel⟩
+
+/-- Division by a NaN proposes a NaN without closing the search. -/
+theorem div_nan_open :
+    let choices := approxChoices (.div false) false [0x3f800000, 0x7fc00000] []
+    choices.1.map Subtype.val = [f32.canon] ∧ choices.2 = true := by decide +kernel
+
+#print axioms ex2_midpoint
+#print axioms div_nan_open
+
+-- The walk used to construct an enormous power for a softmax underflow, then find no
+-- proposal near a rounding midpoint or for division by a NaN (an open result).
+#eval show IO Unit from do
+  let launch : Front.KLaunch :=
+    { grid := (1,1,1), block := (1,1,1), dyn := 0, arch := 103,
+      args := [], allocs := [], leader := fun _ _ _ => 0, policy := fun _ => false }
+  let kernel := ".version 9.0
+.target sm_103a
+.address_size 64
+.visible .entry k()
+{
+.reg .f32 %f;
+ex2.approx.f32 %f, 0fF149F2CA;
+ex2.approx.f32 %f, 0fC0493485;
+div.approx.f32 %f, 0f3F800000, 0f7FC00000;
+ret;
+}
+"
+  unless ← Walk.walk kernel launch do
+    throw (IO.userError "approximation walk failed")
 
 /-- `ex2.approx.f32` of 128: `2^128` rounds to +∞; the largest finite value, one step below, is admitted too (the
 steps' order puts each infinity next to the largest finite value). -/

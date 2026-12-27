@@ -129,12 +129,14 @@ A `try_cancel`'s response is written by "the asynchronous copy operations" with 
 on an mbarrier as they do (S:30354–30363). The response travels with the issue, where `Prog.Cancels` reads it.
 
 An MMA's issue carries what PTX's pipelined pairs compare (S:41163–41197): the Tensor Memory address `d` and the shape
-`(M, N)` of its accumulator D (S:38673–38675; "same N and accumulator address and shape", S:41177–41181). K is not part
-of an accumulator's shape: on the B300, MMAs of K16 and K32 at one address and N kept issue order (T942). A
+`(M, N)` of its accumulator D (S:38673–38675; "same N and accumulator address and shape", S:41177–41181). At M = 64 the
+same dimensions can use different lanes (Layouts E and F, S:42865–42891). Conservatively require the same
+layout. Whether an E and an F pipeline together is open (`hardware/b300-2026-12-26/weight-stationary` measured E after E).
+K is not part of an accumulator's shape: on the B300, MMAs of K16 and K32 at one address and N kept issue order (T942). A
 `tcgen05.cp`'s issue carries whether its pair asks a common address ("same N and address", S:41183): all but `.4x256b`'s
 do ("same N", S:41185; `Exec.Pipe`). -/
 inductive AsyncOp | bulkMb | bulkGroup | tryCancel (r : Nat) | cpAsync | cpArrive
-  | mma (d : Nat) (shape : Nat × Nat)
+  | mma (d : Nat) (shape : Nat × Nat) (ws : Bool := false)
   | tcCp (addr : Bool)
   | tcLd | tcSt | commit | elem
   deriving DecidableEq, Repr, Inhabited
@@ -189,13 +191,15 @@ warp of a warpgroup reaching its own 32 lanes (S:41649–41670). Its copies are 
 inductive CpShape | s128x256b | s128x128b | s4x256b | s64x128b0213 | s64x128b0123 | s32x128b
   deriving DecidableEq, Repr
 
-/-- The `tcgen05.mma` kinds the front end decodes (S:43955–43969): `.kind::f16`, 16-bit elements with K = 16,
+/-- The `tcgen05.mma` variants the front end decodes (S:43955–43969): `.kind::f16`, 16-bit elements with K = 16,
 `.kind::tf32`, 32-bit elements with K = 8, `.kind::f8f6f4`, 8-bit elements with K = 32, `.kind::i8`, signed or
 unsigned 8-bit integers with K = 32 (S:42406; S:42514–42685); and with `.block_scale` (S:43195–43228), `.kind::mxf8f6f4`, 8-bit elements with K = 32 and one scale factor for each 32
 (`.scale_vec::1X`, its only size), `.kind::mxf4`, 4-bit elements with K = 64 and one for each 32 (`.block32`,
 `.scale_vec::2X`, its only size), and `.kind::mxf4nvf4`, 4-bit elements with K = 64 and one for each 16 (`.block16`,
-`.scale_vec::4X`) (S:44198–44220; Tables 68 and 69, S:43229–43360). -/
-inductive MmaKind | f16 | tf32 | f8f6f4 | i8 | mxf8f6f4 | mxf4 | mxf4nvf4
+`.scale_vec::4X`) (S:44198–44220; Tables 68 and 69, S:43229–43360).
+`wsF16` is the distinct `.ws.kind::f16` form (S:44723–44731), K = 16, Layout E at M = 64 (S:38766–38788,
+S:42865–42877). -/
+inductive MmaKind | f16 | tf32 | f8f6f4 | i8 | mxf8f6f4 | mxf4 | mxf4nvf4 | wsF16
   deriving DecidableEq, Repr
 
 /-- The Tensor Memory address `r` lanes and `c` columns past address `a`. An address is 32 bits, with the lane in bits
@@ -681,7 +685,9 @@ inductive Instr (R : Type)
   descriptor; B through `b`'s descriptor; and D's cells where `en` holds. The instruction descriptor `i` gives the shape
   and types. Each unit writes its rows of D at `d + o`, except in the lanes the disable-output-lane mask `ms` names
   (S:44171–44189; `Mma.on`, `Mma.cells`). A block-scaled kind (`MmaKind`) has no mask and reads its scale factors from
-  Tensor Memory at `sa + oa` and `sb + ob` (`sc`, S:44194–44202; `Mma.scales`). -/
+  Tensor Memory at `sa + oa` and `sb + ob` (`sc`, S:44194–44202; `Mma.scales`).
+  With `.ws` (S:44723–44731, S:44750–44784) the same single thread issues the same operation in one CTA, with A
+  and D placed by Layout E (`Mma.dAt`), no lane mask or scales and no B columns zeroed (`Front.tcMma`). -/
   | mma (k : MmaKind) (d : Src R) (o : Nat) (a : Src R) (aT : Option Nat) (b i : Src R) (ms : List (Src R))
       (sc : Option ((Src R × Nat) × (Src R × Nat))) (en : Src R)
   /-- `tcgen05.cp.cta_group::k.sh{.multicast} [d + o], sd` (S:42233–42320): the thread issues the copy

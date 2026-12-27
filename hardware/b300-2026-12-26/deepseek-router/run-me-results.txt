@@ -1,0 +1,11 @@
+Sat Dec 26 05:04:17 PM EST 2026
+GPU 4, shared with others' load
+fp32 N=8 T=8 cluster us per launch, plain edited  3.300 3.459  3.697 3.272  3.187 3.274  3.191 3.279
+fp32 N=32 T=8 cluster us per launch, plain edited  3.338 8.681  3.340 3.457  3.336 3.453  3.344 3.453
+fp32 N=256 T=8 cluster us per launch, plain edited  3.291 3.349  3.288 3.353  3.287 3.349  3.291 3.351
+bf16 N=8 T=8 cluster us per launch, plain edited  3.015 3.103  3.016 3.103  3.016 3.103  3.017 3.101
+bf16 N=32 T=8 cluster us per launch, plain edited  3.353 3.465  3.355 3.469  3.356 3.472  3.354 3.471
+bf16 N=256 T=8 cluster us per launch, plain edited  3.269 3.347  3.266 3.346  3.264 3.350  3.267 3.346
+PASS 420 pairs checked, all mutation controls rejected
+exit 0
+Sat Dec 26 05:04:58 PM EST 2026

@@ -1,6 +1,6 @@
 # Moving a proof from the version of December 22
 
-For proofs built on `Proofs/Kit` and `Proofs/Exist` at commit `58e04fcb20`. Lean is still 4.37. Of the 375 modules in these two folders, 184 keep their names, 191 are gone, and 11 are new. The proofs of kernels in that version (`Proofs/FA4`, `FA4Clc`, `AdamW`, `Router`, `SealKV`, `Small`) have not moved: a proof that imports one stays on that commit, or copies what it needs.
+For proofs built on `Proofs/Kit` and `Proofs/Exist` at commit `58e04fcb20`. Lean is still 4.37. Of the 375 modules in these two folders, 185 keep their names, 190 are gone, and 13 are new. The proofs of kernels in that version (`Proofs/FA4`, `FA4Clc`, `AdamW`, `Router`, `SealKV`, `Small`) have not moved: a proof that imports one stays on that commit, or copies what it needs.
 
 ## What breaks first
 
@@ -22,7 +22,7 @@ For proofs built on `Proofs/Kit` and `Proofs/Exist` at commit `58e04fcb20`. Lean
 | December 22 | Now |
 |---|---|
 | `Exist/*` | All 51 stay. `Exist.Fit` is split: `Exist.Basis` holds all but `maps`, and `Fit` extends it. Lemmas that need no map are `Basis.*` (`Fit.lanes`, `Fit.ctaSize`, `Fit.alloc` and others). |
-| `Kit/*.lean` | All stay but `Feedback`, `SymInfer` and `SymLater`, which are gone. |
+| `Kit/*.lean` | All stay but `Feedback` and `SymLater`, which are gone. |
 | `Kit/Barriers/*` (137 modules) | Gone, except `Wait/Minimal`. `Prog.Scheduled.live` is in `Kit/Ordinary`. For a barrier's phases use `Kit/Phase`, `Kit/Phased` and `Kit/Round`. |
 | `Kit/Protocol/*` (10) | Gone, except `Prefix`. |
 | `Kit/Flow/{Private,Retire,Rewrite,Segment}` | Gone. To walk a text, use the new `Kit/Flow/{Plan,Rules,Arith}`. |

@@ -59,6 +59,6 @@ theorem take_done {c g : Nat} {e i0 s is : W.E} {t u : Thread k} {i δ iu j K : 
   unfold Exec.TrackedByArm
   rw [hb']
   refine ⟨po T.issue hi (.inl hlt), .inl ⟨by simp [Exec.asyncOp, hi], ?_⟩⟩
-  rcases T.kind with ⟨x, y, h⟩ | ⟨x, h⟩ <;> rw [h] <;> rfl
+  rcases T.kind with ⟨x, y, ws, h⟩ | ⟨x, h⟩ <;> rw [h] <;> rfl
 end World
 end Lachesis.MegaMoeEightGpus

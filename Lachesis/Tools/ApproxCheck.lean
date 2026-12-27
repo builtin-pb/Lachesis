@@ -1,4 +1,5 @@
 import Model.Prog
+import Tools.ApproxMono
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -209,16 +210,6 @@ theorem rsqrtCheck_sound {ftz : Bool} {x : Nat} {lo hi : ℚ} {r' r : Nat} (h : 
 
 /-! ### A proved series enclosure of `2^x` for every finite `x` -/
 
-def ln2lo : ℚ := 287209 / 414355 - 1 / 10 ^ 10
-def ln2hi : ℚ := 287209 / 414355 + 1 / 10 ^ 10
-
-theorem ln2_encl : (ln2lo : ℝ) ≤ Real.log 2 ∧ Real.log 2 ≤ ln2hi := by
-  have h := Real.log_two_near_10
-  rw [abs_le] at h
-  constructor
-  · push_cast [ln2lo]; linarith [h.1]
-  · push_cast [ln2hi]; linarith [h.2]
-
 /-- The Taylor sum of `exp u` in `N` terms, and the bound on its error. -/
 def tsum (u : ℚ) (N : Nat) : ℚ := ∑ i ∈ range N, u ^ i / (i.factorial : ℚ)
 def terr (u : ℚ) (N : Nat) : ℚ := |u| ^ N * ((N.succ : ℚ) / ((N.factorial : ℚ) * N))
@@ -230,6 +221,20 @@ theorem exp_encl {u : ℚ} (hu : |u| ≤ 1) {N : Nat} (hN : 0 < N) :
   simp only [tsum, terr]
   push_cast at h ⊢
   constructor <;> linarith [h.1, h.2]
+
+/-- Adjacent multiples of 2⁻⁶⁴ bracketing log 2. A 10⁻¹⁰ error can straddle an f32 rounding
+midpoint. Check each endpoint by the same series as the exponentials themselves. -/
+def ln2lo : ℚ := 12786308645202655659 / 2 ^ 64
+def ln2hi : ℚ := 12786308645202655660 / 2 ^ 64
+
+theorem ln2_encl : (ln2lo : ℝ) ≤ Real.log 2 ∧ Real.log 2 ≤ ln2hi := by
+  constructor
+  · apply (Real.le_log_iff_exp_le (by norm_num)).2
+    refine (exp_encl (u := ln2lo) (by norm_num [ln2lo]) (N := 20) (by decide)).2.trans ?_
+    exact_mod_cast (show tsum ln2lo 20 + terr ln2lo 20 ≤ 2 by decide +kernel)
+  · apply (Real.log_le_iff_le_exp (by norm_num)).2
+    refine le_trans ?_ (exp_encl (u := ln2hi) (by norm_num [ln2hi]) (N := 20) (by decide)).1
+    exact_mod_cast (show 2 ≤ tsum ln2hi 20 - terr ln2hi 20 by decide +kernel)
 
 /-- The enclosure of `2^x`, `N` Taylor terms. -/
 def ex2Encl (x : ℚ) (N : Nat) : ℚ × ℚ :=
@@ -274,10 +279,52 @@ theorem ex2Encl_sound (x : ℚ) {N : Nat} (hN : 0 < N) :
   rw [two_rpow_split]
   exact encl_core _ _ (Int.fract_nonneg x) (Int.fract_lt_one x) hN
 
-/-- `ex2.approx{.ftz}.f32` of bits `x` gives `r`: `x` finite nonzero (after the flush), the series enclosure of `2^x`
-rounding to one value, `r'` within 2 steps of it, and `r` its flush. -/
+/-- Endpoints for checking the rounding of exp2. Avoid building an integer or denominator with
+10³⁰ bits for a softmax centre. In the upper tail the second endpoint stands for any rational at
+least 2^128, all of which round to infinity (`round_high`). -/
+private def ex2Ends (x : ℚ) : ℚ × ℚ :=
+  if x ≤ -151 then (0, (2 : ℚ) ^ (-151 : ℤ))
+  else if 128 ≤ x then (2^128, 2^128)
+  else ex2Encl x 20
+
+private theorem round_high (q : ℚ) (h : 2^128 ≤ q) :
+    f32.round .rn false false (ofRat q) = some 0x7f800000 := by
+  have hq : 0 ≤ q := le_trans (by norm_num : (0 : ℚ) ≤ 2^128) h
+  have m := magq_mono (2^128) q false false (by rwa [abs_of_nonneg hq, abs_of_pos (by norm_num : (0 : ℚ) < 2^128)])
+  have large : ¬ (if q.num.natAbs = 0 then 0 else f32.mag .rn false false q.num.natAbs q.den 0) ≤ f32.maxFin :=
+    not_le_of_gt (lt_of_lt_of_le (by decide +kernel) m)
+  simp only [ofRat, Fmt.round, not_lt.mpr hq, decide_false, large, ↓reduceIte]
+  rfl
+
+private theorem ex2Ends_sound (x : ℚ) {r : Nat} (h : ulpCheck f32 2 (ex2Ends x).1 (ex2Ends x).2 r = true) :
+    (⟨2, 0, 0⟩ : Err).Holds f32 ((2 : ℝ) ^ (x : ℝ)) r := by
+  unfold ex2Ends at h
+  split at h
+  next lo =>
+    refine ulpCheck_sound (lo := 0) (hi := (2 : ℚ) ^ (-151 : ℤ)) ?_ ?_ h
+    · rw [Rat.cast_zero]; positivity
+    rw [Rat.cast_zpow, Rat.cast_ofNat, ← Real.rpow_intCast]
+    apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
+    exact_mod_cast lo
+  split at h
+  next hi =>
+    have low : (((2 : ℚ)^128 : ℚ) : ℝ) ≤ (2 : ℝ) ^ (x : ℝ) := by
+      rw [Rat.cast_pow, Rat.cast_ofNat, ← Real.rpow_natCast]
+      apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
+      exact_mod_cast hi
+    obtain ⟨q, hq⟩ := exists_rat_gt ((2 : ℝ) ^ (x : ℝ))
+    refine ulpCheck_sound low hq.le ?_
+    have hq' : (2 : ℚ)^128 ≤ q := Rat.cast_le.mp (low.trans hq.le)
+    change ulpCheck f32 2 (2^128) (2^128) r = true at h
+    unfold ulpCheck at h ⊢
+    rw [round_high q hq', ← round_high (2^128) le_rfl]
+    exact h
+  obtain ⟨a, b⟩ := ex2Encl_sound x (N := 20) (by norm_num)
+  exact ulpCheck_sound a b h
+
+/-- Check the common rounding, the two-step error window and the optional flush. -/
 def ex2SeriesCheck (ftz : Bool) (x r' r : Nat) : Bool :=
-  let e := ex2Encl (f32.ex ftz x).toRat 14
+  let e := ex2Ends (f32.ex ftz x).toRat
   (f32.ex ftz x).finNZ && decide (r < 2 ^ 32) && f32.flush ftz r' == r && ulpCheck f32 2 e.1 e.2 r'
 
 theorem ex2SeriesCheck_sound {ftz : Bool} {x r' r : Nat} (h : ex2SeriesCheck ftz x r' r = true) :
@@ -289,8 +336,7 @@ theorem ex2SeriesCheck_sound {ftz : Bool} {x r' r : Nat} (h : ex2SeriesCheck ftz
   refine ⟨r', hfl, fun e he => ?_⟩
   simp only [Fn.bound, Option.some.injEq] at he
   subst he
-  obtain ⟨h1, h2⟩ := ex2Encl_sound (f32.ex ftz x).toRat (N := 14) (by norm_num)
-  exact ulpCheck_sound h1 h2 hu
+  exact ex2Ends_sound _ hu
 
 /-! ### `lg2` through the same enclosure, and `div.full` exactly -/
 
@@ -472,32 +518,34 @@ theorem tanhCheck_sound {ftz : Bool} {x : Nat} {a b : ℚ} {r' r : Nat} (h : tan
   rw [tp_neg11, zero_add]
   exact abs_sub_le_rel (by norm_num) t1 t2 h1 h2
 
-/-- PTX bounds `div.approx` by two ulps for `|b| ∈ [2^-126, 2^126]` (S:12210–12213).
-`div.full` has the same bound across the finite range (S:12217–12219). -/
-private def divInRange (full : Bool) (a b : Ex) : Bool :=
-  a.fin && b.finNZ && (full || decide ((2 : ℚ) ^ (-126 : ℤ) ≤ |b.toRat| ∧ |b.toRat| ≤ (2 : ℚ) ^ (126 : ℤ)))
+/-- When the two-step bound applies (`Fn.bound`, S:12210–12219). The corner table takes precedence. -/
+private def divBound (full : Bool) (a b : Ex) : Bool :=
+  a.fin && (b.finNZ && (full || decide ((2 : ℚ) ^ (-126 : ℤ) ≤ |b.toRat|)))
 
-/-- Check the two-ulp bound at the exact rational quotient of the flushed operands. -/
+/-- Outside the corner table check the word and flush, and the exact quotient where PTX bounds it. -/
 def divCheck (full ftz : Bool) (a b r' r : Nat) : Bool :=
-  let q := (f32.ex ftz a).toRat / (f32.ex ftz b).toRat
-  divInRange full (f32.ex ftz a) (f32.ex ftz b) && decide (r < 2 ^ 32) &&
-    f32.flush ftz r' == r && ulpCheck f32 2 q q r'
+  let x := f32.ex ftz a
+  let y := f32.ex ftz b
+  let q := x.toRat / y.toRat
+  ((Fn.div full).special [x, y]).isNone && decide (r < 2 ^ 32) && f32.flush ftz r' == r &&
+    (!divBound full x y || ulpCheck f32 2 q q r')
 
 theorem divCheck_sound {full ftz : Bool} {a b r' r : Nat} (h : divCheck full ftz a b r' r = true) :
     Holds (.div full) ftz [a, b] r := by
-  simp only [divCheck, divInRange, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  obtain ⟨⟨⟨⟨⟨ha, hb⟩, hrange⟩, hr⟩, hfl⟩, hu⟩ := h
+  simp only [divCheck, Bool.and_eq_true, Option.isNone_iff_eq_none, decide_eq_true_eq, beq_iff_eq] at h
+  obtain ⟨⟨⟨hs, hr⟩, hfl⟩, hu⟩ := h
   refine ⟨hr, ?_⟩
-  have hs : Fn.special (.div full) [f32.ex ftz a, f32.ex ftz b] = none := by
-    cases full
-    · exact ite_eq_right fun h => (h.2.trans_le (hrange.resolve_left Bool.false_ne_true).2).false
-    · rfl
   simp only [List.map_cons, List.map_nil, hs]
   refine ⟨r', hfl, fun e he => ?_⟩
-  simp only [Fn.bound, ite_eq_left (And.intro ha (And.intro hb (hrange.imp_right And.left))), Option.some.injEq] at he
-  subst he
-  exact ulpCheck_sound (y := Fn.real (.div full) [((f32.ex ftz a).toRat : ℝ), ((f32.ex ftz b).toRat : ℝ)])
-    (by simp [Fn.real]) (by simp [Fn.real]) hu
+  simp only [Fn.bound] at he
+  split at he
+  next hb =>
+    have bound : divBound full (f32.ex ftz a) (f32.ex ftz b) = true := by simpa [divBound] using hb
+    simp only [bound, Bool.not_true, Bool.false_or] at hu
+    cases he
+    exact ulpCheck_sound (y := Fn.real (.div full) [((f32.ex ftz a).toRat : ℝ), ((f32.ex ftz b).toRat : ℝ)])
+      (by simp [Fn.real]) (by simp [Fn.real]) hu
+  next => contradiction
 
 /-! ## The two-way decider and the search's candidates
 
@@ -648,7 +696,7 @@ private def boundChoices (g : Fn) (ftz : Bool) (xs : List Nat) (dom : List Nat) 
   | .rcp, [x] =>
     (checkedChoices [x] (near (f32.ex ftz x).toRat⁻¹) (rcpCheck ftz x) (fun h => rcpCheck_sound h), true)
   | .ex2, [x] =>
-    let (lo, hi) := ex2Encl (f32.ex ftz x).toRat 14
+    let (lo, hi) := ex2Ends (f32.ex ftz x).toRat
     (checkedChoices [x] (near ((lo + hi) / 2)) (ex2SeriesCheck ftz x) (fun h => ex2SeriesCheck_sound h), true)
   | .lg2, [x] =>
     let q := (f32.ex ftz x).toRat
@@ -662,10 +710,11 @@ private def boundChoices (g : Fn) (ftz : Bool) (xs : List Nat) (dom : List Nat) 
   | .div full, [a, b] =>
     let ea := f32.ex ftz a
     let eb := f32.ex ftz b
-    if !divInRange full ea eb then ([], true) else
-    match roundRatRn false (ea.toRat / eb.toRat) with
-    | some c => (checkedChoices [a, b] (divWords c) (divCheck full ftz a b) (fun h => divCheck_sound h), false)
-    | none => ([], true)
+    -- Where PTX leaves the result open, propose IEEE division, including its signed zeros and NaNs.
+    let c := (f32.round .rn false false (ea.div eb)).getD f32.canon
+    let bound := divBound full ea eb
+    let words := if bound then divWords c else [c]
+    (checkedChoices [a, b] words (divCheck full ftz a b) (fun h => divCheck_sound h), !bound)
   | .sqrt, [x] =>
     let (lo, hi) := sqrtIv (f32.ex ftz x).toRat
     let words := rootWords (1 / 2 ^ 23) lo hi

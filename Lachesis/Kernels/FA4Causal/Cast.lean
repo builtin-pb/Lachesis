@@ -55,19 +55,19 @@ theorem cut_cut' {N i b : Nat} (hb : b < 16) : bits (bits N (16 * 16 * i) (16 * 
   congr 3; omega
 
 /-- One element of a product without scales, from its reads. -/
-theorem outs_plain {x : Mma} (hk : x.kind = .f16) (hat : x.atype = 1) (hbt : x.btype = 1) (hn : x.n = 128) (hsc : x.scales = none) {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat} {A B C R M : Nat} (hM : M < 128)
+theorem outs_plain {x : Mma} (hm : x.m = 128) (hk : x.kind = .f16) (hat : x.atype = 1) (hbt : x.btype = 1) (hn : x.n = 128) (hsc : x.scales = none) {f : List Nat → List Nat → (a b : { xs : List Nat // xs.length = x.kind.k }) → Nat → Option Nat} {A B C R M : Nat} (hM : M < 128)
     (hcell : (x.cells 1 0)[128 * R + M]? = some (R, M)) :
     (x.outs f ([.num A, .num B] ++ if x.accumulate then [.num C] else []) 1 0)[128 * R + M]? = some (f [] [] ⟨(List.range x.kind.k).map fun i => cut 16 A (16 * R + i), Numerics.operand_length⟩ ⟨(List.range x.kind.k).map fun i => cut 16 B (16 * M + i), Numerics.operand_length⟩ (if x.accumulate then cut 32 C (128 * R + M) else 0)) := by
   obtain ⟨⟨dt, a_t, b_t, tA, tB, n, m, sat⟩, kind, aT, d, a, b, acc, masks, scales⟩ := x
-  simp only at hk hat hbt hn hsc
-  subst hk hat hbt hn hsc
+  simp only at hm hk hat hbt hn hsc
+  subst hm hk hat hbt hn hsc
   have hK : MmaKind.f16.k = 16 := kind_k
   have e (N i : Nat) : (List.range MmaKind.f16.k).map (fun j => bits (bits N (MmaKind.f16.k * 16 * i) (MmaKind.f16.k * 16)) (16 * j) 16) = (List.range MmaKind.f16.k).map fun j => cut 16 N (16 * i + j) := by
     refine List.map_congr_left fun j hj => ?_
     rw [hK] at hj ⊢; exact cut_cut' (List.mem_range.1 hj)
   unfold Mma.outs
   simp only [List.getElem?_map, List.getElem?_zipIdx, hcell, Option.map_some, Nat.zero_add, kind_w, Nat.div_one, Nat.div_eq_of_lt hM, Nat.mod_eq_of_lt hM]
-  cases acc <;> simp [Val.part, e] <;> rfl
+  cases acc <;> simp [Val.part, e, Mma.aRow, Mma.dAt, Mma.splitD, Mma.dRow] <;> rfl
 
 /-- **A product's cell**: what it added to, and sixteen products. -/
 theorem product_dots {tm ac : Bool} {f : _} (hf : (prodOf tm ac).arith Env.b300 = some f) {A B C : Nat} {ws : List Nat} (hl : ws.length = 128 * 128)
@@ -75,7 +75,7 @@ theorem product_dots {tm ac : Bool} {f : _} (hf : (prodOf tm ac).arith Env.b300 
     Dots (fun i => cut 16 A (16 * R + i)) (fun i => cut 16 B (16 * M + i)) (if ac then cut 32 C (128 * R + M) else 0) (cut 32 (ws.foldr (fun w acc => w + 2 ^ 32 * acc) 0) (128 * R + M)) := by
   intro v hv
   refine part_packed (hl.trans h.1.symm) h.2 ?_
-  have h2 := outs_plain (x := prodOf tm ac) rfl rfl rfl rfl rfl (f := f) (A := A) (B := B) (C := C) hM (prod_cells hR hM)
+  have h2 := outs_plain (x := prodOf tm ac) rfl rfl rfl rfl rfl rfl (f := f) (A := A) (B := B) (C := C) hM (prod_cells hR hM)
   have hf' := (prod_arith tm ac).symm.trans hf
   obtain rfl := Option.some.inj hf'
   refine h2.trans (congrArg some ?_)

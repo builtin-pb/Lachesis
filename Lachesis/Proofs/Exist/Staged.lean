@@ -160,7 +160,8 @@ theorem gate_quiet {p : Prefix (gate Q A)} (e : Node p.rs) (h : thd e.1 = some t
 /-- A stage of whole CTAs is fit where the program is. -/
 theorem Basis.gate (fit : Basis Q) (whole : ∀ t u, Q.cta t = Q.cta u → t ∈ A → u ∈ A) : Basis (gate Q A) where
   launch := fit.launch
-  alone := fit.alone
+  multi := fit.multi
+  reduces t h g k m a sem o d hm := fit.reduces t h g k m a sem o d (gate_mem hm).1
   fails := fit.fails.imp_right fun h t _ _ _ _ hm => h t _ _ _ _ (gate_mem hm).1
   places := fit.places
   meets := fit.meets

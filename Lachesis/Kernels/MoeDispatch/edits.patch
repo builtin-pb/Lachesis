@@ -1,0 +1,162 @@
+--- a/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
++++ b/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
+@@ -252,5 +252,4 @@
+     uint32_t const* address, uint32_t expected, int64_t timeout_cycles, int rank_id, int peer_rank, char const* phase)
+ {
+-    auto const start = clock64();
+     uint32_t observed;
+     do
+@@ -261,14 +260,6 @@
+             expected, address);
+ #endif
+-        if (observed == expected)
+-        {
+-            return true;
+-        }
+-    } while (!check_timeout(start, timeout_cycles));
+-
+-    printf("%s: rank %d timed out waiting for rank %d flag=%u expected=%u\n", phase, rank_id, peer_rank, observed,
+-        expected);
+-    kernel_trap();
+-    return false;
++    } while (observed != expected);
++    return true;
+ }
+
+@@ -299,5 +290,5 @@
+     int const ep_base = num_experts / ep_size;
+     int const ep_remainder = num_experts - ep_base * ep_size;
+-    int const expert_id = token_selected_experts[local_token_idx * TOP_K + k];
++    int const expert_id = k < TOP_K ? token_selected_experts[local_token_idx * TOP_K + k] : -1;
+     // Invalid experts have no destination, but their lanes still participate in warp collectives.
+     bool const valid_expert = expert_id >= 0 && expert_id < num_experts;
+@@ -305,5 +296,13 @@
+
+     // Experts on the same rank share one token transfer; only their first lane allocates a send slot.
+-    uint32_t const same_target = __match_any_sync(lane_mask, target_rank);
++    uint32_t same_target = __ballot_sync(lane_mask, valid_expert);
++    for (int bit = 1; bit < ep_size; bit <<= 1)
++    {
++        bool const set = (target_rank & bit) != 0;
++        uint32_t const ones = __ballot_sync(lane_mask, set);
++        same_target &= set ? ones : ~ones;
++    }
++    if (k >= TOP_K)
++        return;
+     bool should_send = valid_expert && ((__ffs(same_target) - 1) == k);
+     if constexpr (ENABLE_RANK_MASK)
+@@ -402,5 +401,8 @@
+             if (destination != nullptr)
+             {
+-                value.store(destination + offset);
++                if constexpr (VEC_SIZE == 16)
++                    __stwb(reinterpret_cast<int4*>(destination + offset), value.data[0]);
++                else
++                    value.store(destination + offset);
+             }
+         }
+@@ -500,7 +502,7 @@
+ #endif
+         static_assert(TOP_K > 0 && TOP_K <= 32, "routing and destination setup require one warp");
+-        constexpr uint32_t kRoutingLaneMask = make_warp_lane_mask<TOP_K>();
++        constexpr uint32_t kRoutingLaneMask = USE_RANK_COMPACT_ROUTING ? make_warp_lane_mask<TOP_K>() : ~0U;
+         __shared__ uint8_t* destinations[kMaxPayloads][TOP_K];
+-        if (thread_idx < TOP_K)
++        if (thread_idx < (USE_RANK_COMPACT_ROUTING ? TOP_K : warpSize))
+         {
+             route_dispatch_token<TOP_K, ENABLE_RANK_MASK, USE_RANK_COMPACT_ROUTING>(token_selected_experts, ptrs,
+@@ -508,6 +510,9 @@
+                 kRoutingLaneMask);
+             // Compact routing slots may be written by a different lane.
+-            __syncwarp(kRoutingLaneMask);
+-
++            if constexpr (USE_RANK_COMPACT_ROUTING)
++                __syncwarp(kRoutingLaneMask);
++        }
++        if (thread_idx < TOP_K)
++        {
+             // Resolve each payload's destinations once per CTA; unused routes remain null.
+             int const target_index = smem_topk_target_indices[thread_idx];
+@@ -516,5 +521,5 @@
+             {
+                 uint8_t* destination = nullptr;
+-                if (target_index >= 0)
++                if (static_cast<unsigned>(target_index) < static_cast<unsigned>(max_tokens_per_rank))
+                 {
+                     size_t const token = static_cast<size_t>(rank_id) * max_tokens_per_rank + target_index;
+@@ -554,5 +559,7 @@
+             if (local_num_tokens != 0)
+             {
+-                int cnt = atomicAdd(ptrs.local_token_counter, 1);
++                int cnt;
++                asm volatile("atom.release.gpu.global.add.u32 %0, [%1], 1;"
++                    : "=r"(cnt) : "l"(ptrs.local_token_counter) : "memory");
+                 is_last_token = cnt + 1 == local_num_tokens;
+             }
+@@ -566,4 +573,7 @@
+         if (is_last_token)
+         {
++            if (lane_id == 0)
++                asm volatile("fence.acquire.gpu;" ::: "memory");
++            __syncwarp();
+             uint32_t const parity = round_parity(*ptrs.flag_val);
+             int* const round_recv_counters = ptrs.recv_counters[rank_id] + parity * ep_size;
+@@ -650,4 +660,5 @@
+                 }
+             }
++            asm volatile("fence.acquire.sys;" ::: "memory");
+ #endif
+         }
+@@ -1126,5 +1137,5 @@
+ void moe_a2a_prepare_dispatch_launch(MoeA2ADispatchParams const& params)
+ {
+-    launchWithPdlWhenEnabled("moeA2APrepareDispatchKernel", params.enable_pdl, moeA2APrepareDispatchKernel, 1, params.ep_size, 0,
++    launchWithPdlWhenEnabled("moeA2APrepareDispatchKernel", false, moeA2APrepareDispatchKernel, 1, params.ep_size, 0,
+         params.stream, params.send_counters, params.recv_counters[params.ep_rank], params.local_token_counter,
+         params.ep_size, params.flag_val);
+@@ -1423,13 +1434,12 @@
+ {
+     static_assert(TOP_K > 0 && TOP_K <= 32, "combine routing requires TOP_K <= warpSize");
+-    constexpr uint32_t kRoutingLaneMask = make_warp_lane_mask<TOP_K>();
+     __shared__ uint8_t const* sources[TOP_K];
+     __shared__ int source_count;
+-    if (threadIdx.x < TOP_K)
++    if (threadIdx.x < warpSize)
+     {
+         int const k = threadIdx.x;
+         int const index = blockIdx.x * TOP_K + k;
+-        int const target_index = ptrs.topk_target_indices[index];
+-        uint32_t const valid = __ballot_sync(kRoutingLaneMask, target_index >= 0);
++        int const target_index = k < TOP_K ? ptrs.topk_target_indices[index] : -1;
++        uint32_t const valid = __ballot_sync(~0U, target_index >= 0);
+         if (k == 0)
+         {
+@@ -1573,9 +1583,11 @@
+ #endif
+
+-    uint32_t const parity = round_parity(*flag_val_ptr);
++    uint32_t phase;
++    asm volatile("ld.relaxed.gpu.global.u32 %0, [%1];" : "=r"(phase) : "l"(flag_val_ptr));
++    uint32_t const parity = round_parity(phase);
+     int const* const round_recv_counters = recv_counters + parity * ep_size;
+     if (blockIdx.x == 0 && threadIdx.x == 0)
+     {
+-        *flag_val_ptr = *flag_val_ptr + 1;
++        asm volatile("st.relaxed.gpu.global.u32 [%0], %1;" :: "l"(flag_val_ptr), "r"(phase + 1) : "memory");
+     }
+
+@@ -1675,5 +1687,6 @@
+                 }
+                 uint32_t* flag_addr = &ptrs.completion_flags[peer_rank][rank_id];
+-                publish_round_flag(flag_addr, expected_value);
++                asm volatile("fence.proxy.alias; st.release.sys.u32 [%0], %1;"
++                    :: "l"(flag_addr), "r"(expected_value) : "memory");
+ #if ENABLE_DEBUG_PRINT
+                 printf("combine: +++Rank %d setting completion flag to %d for rank %d\n", rank_id, expected_value,
+@@ -2205,5 +2218,5 @@
+     int total_tokens = ep_size * max_tokens_per_rank;
+     int grid = ceilDiv(total_tokens, kBlockSize);
+-    launchWithPdlWhenEnabled("moeA2ASanitizeExpertIdsKernel", enable_pdl, moeA2ASanitizeExpertIdsKernel, grid, kBlockSize, 0,
++    launchWithPdlWhenEnabled("moeA2ASanitizeExpertIdsKernel", false, moeA2ASanitizeExpertIdsKernel, grid, kBlockSize, 0,
+         stream, expert_ids, recv_counters, flag_val, ep_size, max_tokens_per_rank, top_k, invalid_id);
+ }

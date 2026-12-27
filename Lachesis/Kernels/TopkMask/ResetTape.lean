@@ -30,7 +30,7 @@ def wrote (t : S.Thread) (phase : Nat) (ticket : Told × Pick) : Actions :=
     [(761, ⟨[[.fence (.thread .acqRel .gpu)]], []⟩),
      (763, Action.add (stateWord t 3080) 1 (ticket.1.own 0) true),
      (767, Action.writes .weak [flag t] [resetFlag old (3*(phase+1))]),
-     (768, ⟨[[.fence (.thread .acquire .gpu)]], []⟩)]
+     (768, ⟨[[.fence exitFence]], []⟩)]
   else []
 
 def clears (reply : Told × Pick) : Prop :=

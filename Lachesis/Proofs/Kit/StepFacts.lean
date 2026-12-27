@@ -498,7 +498,7 @@ theorem Instr.step_common {env : Env R L} {s : TState R} {told : Told} {pick : P
     simp [Instr.step, loadStep, meetStep, meetEv, barEvs, tcStep, tcIssue, Instr.mask, full, Option.bind_eq_some_iff] at h
     (try cases_type* And Exists) <;> (try split_ifs at *) <;> (try simp only [Prod.mk.injEq] at *) <;>
       (try cases_type* And Exists) <;> (try subst_vars)
-  all_goals (try split) <;> simp [Ev.rare, StepOut.Common, StepOut.fail, syncEvs, meetEv, barEvs]
+  all_goals (try split) <;> simp [Mma.issue, Ev.rare, StepOut.Common, StepOut.fail, syncEvs, meetEv, barEvs]
 
 /-- A step of a line other than a `try_cancel` or an `exit` issues no `try_cancel` and no exit. -/
 theorem step_common {env : Env R L} {s : TState R} {g : Guard R} {told : Told} {pick : Pick} {i : Instr R} {r : StepOut L}

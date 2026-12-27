@@ -1,0 +1,127 @@
+Sat Dec 26 04:51:52 PM EST 2026
+GPUs 3,4 shared with others' load
+rank 0 GPU 0 NVIDIA B300 SXM6 AC 0:73:00 nativeAtomic=1 multicast=1
+rank 1 GPU 1 NVIDIA B300 SXM6 AC 0:9a:00 nativeAtomic=1 multicast=1
+mapped 18874368 bytes per rank
+control rank=1 bytes=8388608 zero-output wrong=67108864/67108864 nonzero-flags=1024/1024
+control rank=0 bytes=8388608 zero-output wrong=67108864/67108864 nonzero-flags=1024/1024
+rows=512 bytes=8388608 copy=2048x128 sum=32x512 samples=101 batch=16 us/call median [p10,p90] paired differences
+shipped        201.244 [  73.914, 270.748] vs shipped    0.000 [   0.000,   0.000] vs today   -9.554 [-166.242, 137.050] wrong=0
+coherent       201.974 [  68.410, 384.714] vs shipped    0.340 [ -71.892, 125.186] vs today   -8.396 [-251.840, 163.976] wrong=0
+ra-only        203.016 [  60.886, 223.232] vs shipped    3.950 [-131.322,  87.538] vs today   -5.074 [-152.756, 126.596] wrong=0
+first          209.148 [  65.632, 246.560] vs shipped    9.538 [-130.068, 149.202] vs today   -0.150 [-135.238, 126.366] wrong=0
+late           200.528 [  58.456, 230.384] vs shipped    0.554 [-139.480, 118.842] vs today   -8.884 [-101.510,  63.620] wrong=0
+today          209.864 [  66.650, 398.968] vs shipped    9.554 [-137.050, 166.242] vs today    0.000 [   0.000,   0.000] wrong=0
+normal-out     204.798 [  63.942, 258.044] vs shipped    6.118 [-140.086, 136.958] vs today   -1.720 [-106.614,  34.458] wrong=0
+extra-alias    209.096 [  79.676, 231.946] vs shipped    9.438 [-128.210, 135.840] vs today   -0.934 [-118.120, 124.598] wrong=0
+normal-sum     205.808 [  64.620, 279.058] vs shipped    4.734 [-131.216, 151.934] vs today   -4.018 [-136.894, 141.372] wrong=0
+normal-both    206.352 [  93.242, 258.068] vs shipped    5.712 [ -97.870, 134.920] vs today   -4.068 [-145.912, 136.600] wrong=0
+ordinary       206.698 [  94.026, 216.366] vs shipped    5.956 [-102.488, 122.082] vs today   -3.260 [-278.252, 131.466] wrong=0
+repeat         201.616 [  67.462, 224.980] vs shipped    0.006 [ -72.560,  90.558] vs today   -8.894 [-161.072, 134.322] wrong=0
+paired ra-only minus coherent    3.656 [-185.460,  75.890]
+paired first minus ra-only    5.248 [ -95.368, 143.090]
+paired today minus first    0.150 [-126.366, 135.238]
+paired today minus late    8.884 [ -63.620, 101.510]
+paired extra-alias minus normal-out    0.932 [ -99.478, 107.586]
+paired normal-out minus first   -1.316 [-133.024, 132.348]
+paired normal-sum minus today   -4.018 [-136.894, 141.372]
+paired normal-both minus normal-out   -2.758 [ -86.014, 174.208]
+paired ordinary minus normal-both    0.154 [-128.022,  97.556]
+control rank=1 bytes=8404992 zero-output wrong=67239936/67239936 nonzero-flags=1024/1024
+control rank=0 bytes=8404992 zero-output wrong=67239936/67239936 nonzero-flags=1024/1024
+rows=513 bytes=8404992 copy=2052x128 sum=32x512 samples=101 batch=16 us/call median [p10,p90] paired differences
+shipped        198.886 [  56.126, 284.532] vs shipped    0.000 [   0.000,   0.000] vs today   -9.332 [-143.468, 137.856] wrong=0
+coherent       194.106 [  56.220, 220.232] vs shipped   -0.112 [-135.920,  58.230] vs today  -10.348 [-152.150,  95.806] wrong=0
+ra-only        204.254 [  61.280, 235.150] vs shipped    4.200 [-133.946, 132.710] vs today   -5.060 [ -90.252, 103.408] wrong=0
+first          206.104 [  66.288, 233.606] vs shipped    9.234 [-132.492, 100.002] vs today   -0.086 [-109.600,  48.978] wrong=0
+late           196.850 [  56.548, 213.880] vs shipped    0.124 [-146.152,  98.954] vs today   -9.266 [-100.106,  37.336] wrong=0
+today          205.590 [  74.230, 229.784] vs shipped    9.332 [-137.856, 143.468] vs today    0.000 [   0.000,   0.000] wrong=0
+normal-out     203.370 [  65.754, 216.678] vs shipped    7.940 [-142.566, 144.116] vs today   -1.424 [ -92.494,  55.112] wrong=0
+extra-alias    205.770 [ 105.084, 215.152] vs shipped    8.746 [-143.172, 121.688] vs today   -0.994 [ -92.440,  92.928] wrong=0
+normal-sum     202.504 [  90.358, 225.954] vs shipped    4.858 [-120.788, 143.070] vs today   -4.658 [-134.382, 126.156] wrong=0
+normal-both    206.674 [ 110.042, 230.610] vs shipped    5.126 [ -81.894, 139.480] vs today   -3.988 [-131.596, 117.734] wrong=0
+ordinary       202.406 [  87.666, 228.924] vs shipped    5.102 [ -99.040, 135.446] vs today   -4.034 [-125.286, 134.310] wrong=0
+repeat         197.466 [  69.810, 227.342] vs shipped   -0.198 [-123.366,  96.030] vs today   -9.092 [-143.524, 127.766] wrong=0
+paired ra-only minus coherent    4.384 [ -83.778, 124.568]
+paired first minus ra-only    4.896 [-101.530,  59.366]
+paired today minus first    0.086 [ -48.978, 109.600]
+paired today minus late    9.266 [ -37.336, 100.106]
+paired extra-alias minus normal-out    0.808 [ -89.140,  78.746]
+paired normal-out minus first   -1.300 [-117.180, 101.416]
+paired normal-sum minus today   -4.658 [-134.382, 126.156]
+paired normal-both minus normal-out   -2.662 [ -74.914, 126.178]
+paired ordinary minus normal-both    0.236 [-102.326,  74.038]
+control rank=1 bytes=9830400 zero-output wrong=78643200/78643200 nonzero-flags=1024/1024
+control rank=0 bytes=9830400 zero-output wrong=78643200/78643200 nonzero-flags=1024/1024
+rows=600 bytes=9830400 copy=2400x128 sum=32x512 samples=101 batch=16 us/call median [p10,p90] paired differences
+shipped        202.152 [ 103.272, 290.264] vs shipped    0.000 [   0.000,   0.000] vs today   -7.708 [-142.014, 117.420] wrong=0
+coherent       206.264 [ 109.636, 254.180] vs shipped    0.918 [ -74.614,  98.480] vs today   -7.798 [-105.230,  97.062] wrong=0
+ra-only        211.106 [ 106.838, 237.694] vs shipped    3.478 [ -90.068, 108.366] vs today   -4.132 [-125.204, 110.070] wrong=0
+first          211.822 [  93.380, 265.168] vs shipped    7.384 [-120.754, 116.346] vs today    1.234 [-133.238, 101.864] wrong=0
+late           205.928 [ 163.042, 236.874] vs shipped    0.422 [ -53.732, 133.182] vs today   -6.972 [ -99.908,  99.714] wrong=0
+today          210.532 [ 116.122, 310.242] vs shipped    7.708 [-117.420, 142.014] vs today    0.000 [   0.000,   0.000] wrong=0
+normal-out     212.530 [ 129.200, 240.516] vs shipped    6.444 [-108.562, 110.800] vs today    0.438 [-136.160,  99.658] wrong=0
+extra-alias    210.770 [ 120.682, 283.080] vs shipped    8.012 [ -89.194, 145.074] vs today    0.612 [-105.648, 145.852] wrong=0
+normal-sum     213.362 [ 196.948, 375.880] vs shipped    8.102 [ -75.776, 164.858] vs today    0.254 [ -98.334, 161.290] wrong=0
+normal-both    210.186 [ 107.008, 236.006] vs shipped    5.286 [-123.488, 105.578] vs today   -1.056 [-138.996,  97.946] wrong=0
+ordinary       210.286 [ 117.746, 241.736] vs shipped    7.328 [-133.180, 124.906] vs today   -0.460 [-135.044, 123.806] wrong=0
+repeat         206.220 [  92.012, 265.952] vs shipped    0.610 [ -54.950,  97.378] vs today   -6.272 [-119.842, 145.568] wrong=0
+paired ra-only minus coherent    3.280 [ -81.394, 107.432]
+paired first minus ra-only    3.868 [-120.550, 103.298]
+paired today minus first   -1.234 [-101.864, 133.238]
+paired today minus late    6.972 [ -99.714,  99.908]
+paired extra-alias minus normal-out    1.580 [ -95.170,  99.830]
+paired normal-out minus first   -0.582 [ -97.384,  97.806]
+paired normal-sum minus today    0.254 [ -98.334, 161.290]
+paired normal-both minus normal-out   -1.076 [-111.470, 121.044]
+paired ordinary minus normal-both    0.460 [ -85.494, 132.414]
+control rank=1 bytes=12582912 zero-output wrong=100663296/100663296 nonzero-flags=1024/1024
+control rank=0 bytes=12582912 zero-output wrong=100663296/100663296 nonzero-flags=1024/1024
+rows=768 bytes=12582912 copy=3072x128 sum=32x512 samples=101 batch=16 us/call median [p10,p90] paired differences
+shipped        220.770 [ 167.704, 392.914] vs shipped    0.000 [   0.000,   0.000] vs today  -10.342 [-161.524, 144.458] wrong=0
+coherent       219.062 [ 138.544, 241.862] vs shipped   -0.892 [-133.296,  51.070] vs today  -11.870 [-232.682,  84.658] wrong=0
+ra-only        225.856 [ 161.480, 435.418] vs shipped    4.686 [-130.860, 189.594] vs today   -6.212 [-201.250, 135.650] wrong=0
+first          225.906 [ 160.556, 448.942] vs shipped    7.702 [-135.938, 217.692] vs today   -2.314 [-137.464, 202.202] wrong=0
+late           219.260 [ 138.700, 278.384] vs shipped    0.112 [-169.498, 135.934] vs today  -10.042 [-175.338,  88.480] wrong=0
+today          230.242 [ 165.056, 427.106] vs shipped   10.342 [-144.458, 161.524] vs today    0.000 [   0.000,   0.000] wrong=0
+normal-out     226.702 [ 131.258, 267.542] vs shipped    8.928 [-172.876, 129.528] vs today   -1.650 [-162.380,  69.706] wrong=0
+extra-alias    230.926 [ 174.342, 256.772] vs shipped   10.326 [-165.304, 103.242] vs today    0.148 [-173.378,  65.858] wrong=0
+normal-sum     222.742 [ 154.716, 308.526] vs shipped    3.232 [-172.524, 173.822] vs today   -6.608 [-158.454, 125.508] wrong=0
+normal-both    225.048 [ 191.162, 268.362] vs shipped    4.058 [-174.394, 121.084] vs today   -6.454 [-179.546,  88.878] wrong=0
+ordinary       222.414 [ 155.360, 246.518] vs shipped    4.172 [-169.432,  54.678] vs today   -6.480 [-170.018,  56.272] wrong=0
+repeat         221.834 [ 164.060, 256.464] vs shipped    0.118 [-154.968, 113.276] vs today   -9.852 [-144.636, 115.024] wrong=0
+paired ra-only minus coherent    5.058 [ -63.324, 149.100]
+paired first minus ra-only    4.098 [-130.116, 188.996]
+paired today minus first    2.314 [-202.202, 137.464]
+paired today minus late   10.042 [ -88.480, 175.338]
+paired extra-alias minus normal-out    1.768 [-131.338, 108.756]
+paired normal-out minus first    0.378 [-194.304,  89.904]
+paired normal-sum minus today   -6.608 [-158.454, 125.508]
+paired normal-both minus normal-out   -3.930 [-139.126, 109.762]
+paired ordinary minus normal-both    0.006 [ -84.890,  54.424]
+control rank=1 bytes=16777216 zero-output wrong=134217728/134217728 nonzero-flags=1024/1024
+control rank=0 bytes=16777216 zero-output wrong=134217728/134217728 nonzero-flags=1024/1024
+rows=1024 bytes=16777216 copy=4096x128 sum=32x512 samples=101 batch=16 us/call median [p10,p90] paired differences
+shipped        235.196 [ 143.262, 264.348] vs shipped    0.000 [   0.000,   0.000] vs today   -9.970 [-280.374,  78.532] wrong=0
+coherent       234.402 [ 144.202, 397.190] vs shipped   -0.348 [ -90.846, 139.236] vs today  -11.002 [-200.306,  80.144] wrong=0
+ra-only        238.478 [ 129.172, 350.202] vs shipped    4.682 [ -87.600,  87.802] vs today   -6.642 [-303.902,  91.370] wrong=0
+first          242.542 [ 146.384, 411.160] vs shipped   10.376 [-104.968, 155.152] vs today    0.058 [-241.798,  79.976] wrong=0
+late           235.920 [ 180.980, 470.478] vs shipped    1.816 [ -67.910, 238.764] vs today   -7.014 [-269.846, 118.616] wrong=0
+today          245.644 [ 188.370, 549.902] vs shipped    9.970 [ -78.532, 280.374] vs today    0.000 [   0.000,   0.000] wrong=0
+normal-out     244.106 [ 177.844, 378.096] vs shipped   10.274 [ -96.278, 148.232] vs today    0.354 [-275.210,  96.898] wrong=0
+extra-alias    243.496 [ 185.634, 326.280] vs shipped    9.392 [ -55.360, 154.664] vs today   -0.136 [-208.338,  90.296] wrong=0
+normal-sum     240.356 [ 172.090, 404.400] vs shipped    6.112 [ -68.018, 160.656] vs today   -4.418 [-188.802, 115.802] wrong=0
+normal-both    240.566 [ 176.826, 363.488] vs shipped    5.468 [ -82.012, 145.656] vs today   -4.114 [-304.828,  86.458] wrong=0
+ordinary       241.890 [ 158.724, 449.468] vs shipped    6.762 [-123.160, 226.414] vs today   -1.856 [-277.246, 128.950] wrong=0
+repeat         235.604 [ 161.910, 353.546] vs shipped   -0.024 [ -70.470, 146.058] vs today   -9.616 [-323.896, 125.350] wrong=0
+paired ra-only minus coherent    4.126 [-170.064, 101.304]
+paired first minus ra-only    5.610 [ -80.234, 158.646]
+paired today minus first   -0.058 [ -79.976, 241.798]
+paired today minus late    7.014 [-118.616, 269.846]
+paired extra-alias minus normal-out   -0.516 [-123.634,  77.616]
+paired normal-out minus first    1.600 [-147.398, 183.106]
+paired normal-sum minus today   -4.418 [-188.802, 115.802]
+paired normal-both minus normal-out   -4.196 [-141.582,  99.762]
+paired ordinary minus normal-both    0.740 [ -88.472, 199.714]
+timing exit 0
+Sat Dec 26 04:53:01 PM EST 2026

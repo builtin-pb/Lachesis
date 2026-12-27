@@ -40,7 +40,7 @@ def WinsReset (κ : Fin S.launches.length) (raw : List (Option Nat × Loc)) (A :
     (m : Nat) (y : H.E) : Prop :=
   ∃ b ∈ A, H.X.rv b = .num (3*(m+1) - 1) ∧ ∃ t : S.Thread, t.1 = κ ∧
     H.Mark raw b t (some .ret) ∧
-    ∃ q i, H.X.ev y = .own t q i (.fence (.thread .acquire .gpu)) ∧ H.X.po b y
+    ∃ q i, H.X.ev y = .own t q i (.fence exitFence) ∧ H.X.po b y
 
 /-- The two raw word names here have different roles. The counter
 events use raw, while the mapped counter footprint is word. The

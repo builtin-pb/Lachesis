@@ -1,4 +1,5 @@
 import Proofs.Kit.Kit
+import Proofs.Kit.Loops
 
 /-!
 # Kernel proofs: a line's step, by instruction
@@ -24,6 +25,55 @@ theorem elems_length {sp : Win} {k m n : Nat} {ls : List (List L)} (h : env.elem
   simp only [Env.elems, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
   obtain ⟨-, -, h⟩ := h
   simpa using (mapM_getElem? h).1
+
+/-- **A `multimem` access's bytes** are `k` that follow one another at one of the memories. -/
+theorem multimem_rows {told : Told} {pick : Pick} {k m : Nat} {a : Src R} {op : MultiOp R}
+    (h : Instr.step env s told pick (.multimem k m a op) = some (r, s')) :
+    r.unit = [] ∧ ∀ b, Ev.acc b ∈ r.own.flatten → ∃ f ∈ env.multi, ∃ n, (List.range k).mapM (fun j => f 1 (n + j)) = some b.fp := by
+  cases op <;> simp only [Instr.step, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.bind_some, Option.pure_def, Option.some.injEq,
+    Prod.mk.injEq, Option.guard_eq_some'] at h
+  all_goals
+    casesm* _ ∧ _, ∃ _, _
+    subst_vars
+    refine ⟨rfl, fun b hb => ?_⟩
+    simp only [List.flatten_cons, List.flatten_nil, List.append_nil] at hb
+    obtain ⟨⟨⟨fp, i⟩, j⟩, hm, e⟩ := List.mem_map.1 hb
+    cases e
+    obtain ⟨fps, hf, hi⟩ := List.mem_flatMap.1 (List.fst_mem_of_mem_zipIdx hm)
+    obtain ⟨f, hf, he⟩ := List.mem_filterMap.1 hf
+    simp only [Env.elems, Option.bind_eq_bind, Option.bind_eq_some_iff] at he
+    obtain ⟨_, -, he⟩ := he
+    obtain ⟨_, -, he⟩ := mapM_mem he _ (List.fst_mem_of_mem_zipIdx hi)
+    exact ⟨f, hf, _, he⟩
+
+set_option maxHeartbeats 1000000 in
+/-- Without its multimem addresses an environment takes the same steps, but at a `multimem` line. -/
+theorem Valid.lone {M : List (Nat → Nat → Option L)} (h : Valid { env with multi := M } s r s') :
+    Valid env s r s' ∨ ∃ g k m a op told pick, env.code[s.pc]? = some (g, .multimem k m a op) ∧
+      Instr.step { env with multi := M } s told pick (.multimem k m a op) = some (r, s') := by
+  unfold Valid at h ⊢
+  change (match env.code[s.pc]? with | some (g, i) => ∃ told pick, step { env with multi := M } s told pick g i = some (r, s') | none => False) at h
+  cases line : env.code[s.pc]? with
+  | none => rw [line] at h; exact h.elim
+  | some gi =>
+    obtain ⟨g, i⟩ := gi
+    rw [line] at h
+    obtain ⟨told, pick, h⟩ := h
+    by_cases hm : ∃ k m a op, i = .multimem k m a op
+    · obtain ⟨k, m, a, op, rfl⟩ := hm
+      rcases post_of_step ⟨told, pick, h⟩ with ⟨-, told, pick, hs⟩ | ⟨off, rfl, rfl⟩
+      · exact .inr ⟨g, k, m, a, op, told, pick, rfl, hs⟩
+      · have off : g.eval env s = some false := by rcases g with _ | ⟨_, _⟩ <;> exact off
+        exact .inl ⟨told, pick, by simp [step, off]⟩
+    · refine .inl ⟨told, pick, h ▸ ?_⟩
+      have val : TState.val env = TState.val { env with multi := M } := by funext s x; cases x <;> rfl
+      have : Instr.step env s told pick i = Instr.step { env with multi := M } s told pick i := by
+        cases i
+        case multimem => exact (hm ⟨_, _, _, _, rfl⟩).elim
+        case waitLoop | spin | casSpin => simp only [Instr.step, iter, Cond.loop_congr val, val]; rfl
+        all_goals rfl
+      unfold step
+      rw [this]; rfl
 
 /-- A step of a line `@p bra t`: no event, to `t` where `p` is nonzero, else to the next line. -/
 theorem valid_gbra {p : R} {t v : Nat} (hc : env.code[s.pc]? = some (some (p, true), .bra t)) (hp : s.regs p = some v)

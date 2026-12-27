@@ -1,0 +1,159 @@
+Sat Dec 26 04:51:23 PM EST 2026
+GPUs 3,4 shared with others' load
+gpu=0 NVIDIA B300 SXM6 AC pci=0:73:00 access=1 multicast=1
+gpu=1 NVIDIA B300 SXM6 AC pci=0:9a:00 access=1 multicast=1
+peer-reverse remote total=4194304 old=4194304 other=0
+peer-reverse local total=4194304 old=4194304 other=0
+peer-reverse timeouts=0 sum_one_of_two=0
+peer-event remote total=4194304 old=0 other=0
+peer-event local total=4194304 old=0 other=0
+peer-event timeouts=0 sum_one_of_two=0
+peer-apart remote total=4194304 old=4194304 other=0
+peer-apart local total=4194304 old=4194304 other=0
+peer-apart timeouts=0 sum_one_of_two=0
+peer-strong-reverse remote total=4194304 old=4194304 other=0
+peer-strong-reverse local total=4194304 old=4194304 other=0
+peer-strong-reverse timeouts=0 sum_one_of_two=0
+peer-strong-event remote total=4194304 old=0 other=0
+peer-strong-event local total=4194304 old=0 other=0
+peer-strong-event timeouts=0 sum_one_of_two=0
+peer-strong-apart remote total=4194304 old=4194304 other=0
+peer-strong-apart local total=4194304 old=4194304 other=0
+peer-strong-apart timeouts=0 sum_one_of_two=0
+peer-nc-reverse remote total=4194304 old=4194304 other=0
+peer-nc-reverse local total=4194304 old=4194304 other=0
+peer-nc-reverse timeouts=0 sum_one_of_two=0
+peer-nc-event remote total=4194304 old=0 other=0
+peer-nc-event local total=4194304 old=0 other=0
+peer-nc-event timeouts=0 sum_one_of_two=0
+peer-nc-apart remote total=4194304 old=3735552 other=0
+peer-nc-apart local total=4194304 old=3735552 other=0
+peer-nc-apart timeouts=0 sum_one_of_two=0
+poll-before-producer remote total=0 old=0 other=0
+poll-before-producer local total=0 old=0 other=0
+poll-before-producer timeouts=4194304 sum_one_of_two=0
+poll-after-producer remote total=4194304 old=0 other=0
+poll-after-producer local total=4194304 old=0 other=0
+poll-after-producer timeouts=0 sum_one_of_two=0
+peer-bulk-read-event remote total=4194304 old=0 other=0
+peer-bulk-read-event local total=4194304 old=0 other=0
+peer-bulk-read-event timeouts=0 sum_one_of_two=0
+peer-bulk-issue-event remote total=4194304 old=0 other=0
+peer-bulk-issue-event local total=4194304 old=0 other=0
+peer-bulk-issue-event timeouts=0 sum_one_of_two=0
+peer-bulk-wait-event remote total=4194304 old=0 other=0
+peer-bulk-wait-event local total=4194304 old=0 other=0
+peer-bulk-wait-event timeouts=0 sum_one_of_two=0
+peer-bulk-reverse remote total=4194304 old=4194304 other=0
+peer-bulk-reverse local total=4194304 old=4194304 other=0
+peer-bulk-reverse timeouts=0 sum_one_of_two=0
+peer-bulk-event remote total=4194304 old=0 other=0
+peer-bulk-event local total=4194304 old=0 other=0
+peer-bulk-event timeouts=0 sum_one_of_two=0
+peer-bulk-apart remote total=4194304 old=4194304 other=0
+peer-bulk-apart local total=4194304 old=4194304 other=0
+peer-bulk-apart timeouts=0 sum_one_of_two=0
+atom-flag-before-data remote total=294912 old=0 other=0
+atom-flag-before-data local total=294912 old=0 other=0
+atom-flag-before-data timeouts=0 rmw_first=3899392
+red-flag-before-data remote total=819200 old=32768 other=0
+red-flag-before-data local total=819200 old=32768 other=0
+red-flag-before-data timeouts=0 rmw_first=3375104
+atom-acquire remote total=131072 old=0 other=0
+atom-acquire local total=131072 old=0 other=0
+atom-acquire timeouts=0 rmw_first=4063232
+red-acquire remote total=819200 old=0 other=0
+red-acquire local total=819200 old=0 other=0
+red-acquire timeouts=0 rmw_first=3375104
+peer-reduce-reverse remote total=4194304 old=4194304 other=0
+peer-reduce-reverse local total=4194304 old=4194304 other=0
+peer-reduce-reverse timeouts=0 sum_one_of_two=0
+peer-reduce-event remote total=4194304 old=0 other=0
+peer-reduce-event local total=4194304 old=0 other=0
+peer-reduce-event timeouts=0 sum_one_of_two=0
+peer-reduce-wait-event remote total=4194304 old=0 other=0
+peer-reduce-wait-event local total=4194304 old=0 other=0
+peer-reduce-wait-event timeouts=0 sum_one_of_two=0
+peer-reduce-read-event remote total=4194304 old=0 other=0
+peer-reduce-read-event local total=4194304 old=0 other=0
+peer-reduce-read-event timeouts=0 sum_one_of_two=0
+peer-reduce-issue-event remote total=4194304 old=0 other=0
+peer-reduce-issue-event local total=4194304 old=0 other=0
+peer-reduce-issue-event timeouts=0 sum_one_of_two=0
+peer-reduce-apart remote total=4194304 old=3768320 other=0
+peer-reduce-apart local total=4194304 old=3768320 other=0
+peer-reduce-apart timeouts=0 sum_one_of_two=0
+peer-flag-before-data remote total=3178496 old=2883584 other=0
+peer-flag-before-data local total=3178496 old=2899712 other=0
+peer-flag-before-data timeouts=1015808 sum_one_of_two=0
+peer-sys remote total=4194304 old=0 other=0
+peer-sys local total=4194304 old=0 other=0
+peer-sys timeouts=0 sum_one_of_two=0
+peer-relaxed remote total=4194304 old=0 other=0
+peer-relaxed local total=4194304 old=0 other=0
+peer-relaxed timeouts=0 sum_one_of_two=0
+peer-gpu remote total=4194304 old=0 other=0
+peer-gpu local total=4194304 old=0 other=0
+peer-gpu timeouts=0 sum_one_of_two=0
+multicast bytes/member=2097152
+multi-weak-reverse remote total=4194304 old=4194304 other=0
+multi-weak-reverse local total=4194304 old=4194304 other=0
+multi-weak-reverse sum total=4194304 old=4194304 other=0
+multi-weak-reverse timeouts=0 sum_one_of_two=0
+multi-weak-event remote total=4194304 old=0 other=0
+multi-weak-event local total=4194304 old=0 other=0
+multi-weak-event sum total=4194304 old=0 other=0
+multi-weak-event timeouts=0 sum_one_of_two=0
+multi-weak-apart remote total=4194304 old=4194304 other=0
+multi-weak-apart local total=4194304 old=4194304 other=0
+multi-weak-apart sum total=4194304 old=4194304 other=0
+multi-weak-apart timeouts=0 sum_one_of_two=0
+multi-store-reverse remote total=4194304 old=4194304 other=0
+multi-store-reverse local total=4194304 old=4194304 other=0
+multi-store-reverse sum total=4194304 old=4194304 other=0
+multi-store-reverse timeouts=0 sum_one_of_two=0
+multi-store-event remote total=4194304 old=0 other=0
+multi-store-event local total=4194304 old=0 other=0
+multi-store-event sum total=4194304 old=0 other=0
+multi-store-event timeouts=0 sum_one_of_two=0
+multi-store-apart remote total=4194304 old=4194304 other=0
+multi-store-apart local total=4194304 old=4194304 other=0
+multi-store-apart sum total=4194304 old=4194304 other=0
+multi-store-apart timeouts=0 sum_one_of_two=0
+multi-add-reverse remote total=4194304 old=4194304 other=0
+multi-add-reverse local total=4194304 old=4194304 other=0
+multi-add-reverse sum total=4194304 old=4194304 other=0
+multi-add-reverse timeouts=0 sum_one_of_two=0
+multi-add-event remote total=4194304 old=0 other=0
+multi-add-event local total=4194304 old=0 other=0
+multi-add-event sum total=4194304 old=0 other=0
+multi-add-event timeouts=0 sum_one_of_two=0
+multi-add-apart remote total=4194304 old=4194304 other=0
+multi-add-apart local total=4194304 old=4194304 other=0
+multi-add-apart sum total=4194304 old=4194304 other=0
+multi-add-apart timeouts=0 sum_one_of_two=0
+unicast-reverse remote total=4194304 old=4194304 other=0
+unicast-reverse local total=4194304 old=4194304 other=0
+unicast-reverse sum total=4194304 old=4194304 other=0
+unicast-reverse timeouts=0 sum_one_of_two=0
+unicast-event remote total=4194304 old=0 other=0
+unicast-event local total=4194304 old=0 other=0
+unicast-event sum total=4194304 old=0 other=0
+unicast-event timeouts=0 sum_one_of_two=0
+unicast-apart remote total=4194304 old=4194304 other=0
+unicast-apart local total=4194304 old=4194304 other=0
+unicast-apart sum total=4194304 old=4194304 other=0
+unicast-apart timeouts=0 sum_one_of_two=0
+non-module calibration=FAILED
+peer-module-relay-reverse remote total=4194304 old=4194304 other=0
+peer-module-relay-reverse independent-module-old-means-changed total=4194304 old=0 other=0
+peer-module-relay-reverse timeouts=0 sum_one_of_two=0
+peer-module-relay-event remote total=4194304 old=0 other=0
+peer-module-relay-event independent-module-old-means-changed total=4194304 old=0 other=0
+peer-module-relay-event timeouts=0 sum_one_of_two=0
+peer-module-relay-apart remote total=4194304 old=2260992 other=0
+peer-module-relay-apart independent-module-old-means-changed total=4194304 old=0 other=0
+peer-module-relay-apart timeouts=0 sum_one_of_two=0
+module0=0x14dadd000000 module1=0x14da9d000000 GPU1-view-of-module0=(nil) query=1 calibration=FAILED
+SKIP peer-module direct, no distinct GPU 1 mapping
+peers exit 2

@@ -1,0 +1,14 @@
+name PrepareCombine reads the odd round as lane zero advances it
+records PTX S:7116-7119, 7267-7280
+status PTX
+note One block, two lanes. The read and write of flag_val precede the guard for an empty copy. Both versions select the same bank.
+expect bad [race]
+grid 1
+block 256
+decl .global .u32 phase = 1;
+thread 0 0
+  ld.global.u32 %r0, [phase];
+  add.s32 %r1, %r0, 1;
+  st.global.u32 [phase], %r1;
+thread 0 1
+  ld.global.u32 %r0, [phase];

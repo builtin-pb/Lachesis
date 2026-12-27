@@ -38,7 +38,7 @@ theorem take_waited {c g : Nat} {e i0 q : W.E} {t : Thread k} {i δ jq : Nat} {b
   obtain ⟨f, hf⟩ := fence_there T.issue hlt (f := .tcAfter) (by rcases h3 with h3 | h3 <;> rw [h4, h3] <;> rfl)
   have c1 : W.H.CausalPo q f := ⟨po hq hf (.inl (Nat.lt_succ_self _)), by simp [Exec.allocator, Exec.tcgen05, hq], .inr (.inr (.inl (by simp [Exec.tcAfterFence, hf])))⟩
   have c2 : W.H.CausalPo f i0 := ⟨po hf T.issue (.inl hlt), by simp [Exec.allocator, Exec.acc?, hf], .inl (by
-    rcases T.kind with ⟨x, y, h⟩ | ⟨x, h⟩ <;> simp [Exec.tcgen05, hf, T.issue, h, AsyncOp.tcgen05, AsyncOp.committed])⟩
+    rcases T.kind with ⟨x, y, ws, h⟩ | ⟨x, h⟩ <;> simp [Exec.tcgen05, hf, T.issue, h, AsyncOp.tcgen05, AsyncOp.committed])⟩
   have hob : W.H.obj e = false := by obtain ⟨o, v, h, -⟩ := T.op; simp [Exec.obj, Exec.acc?, T.ev, h, Op.obj]
   exact (c1.base.trans c2.base).trans (IssueEdge.base ⟨hob, by simp [Exec.issueOf, T.ev]⟩)
 

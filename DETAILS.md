@@ -2,7 +2,7 @@
 
 The short version is in [README.md](README.md).
 
-Lachesis is a formal model of NVIDIA's PTX in Lean 4. To test that it matches real GPUs, we checked it against more than 2,000 litmus tests: small PTX programs whose expected outcomes come from runs on A100, H200 and B300 GPUs, or from the manual's text. Wherever the checker reaches a verdict, the model allows the outcomes our GPUs showed, except in a few compiler bugs, each recorded by its test, and where the compiler fuses an unmarked float multiply and add, as PTX lets it, which Lachesis reads unfused and flags with a warning. We then used it to prove seventeen production kernels safe, with small edits: that they never race, fault or hang, and, for all but one, what they compute and how far that is from exact arithmetic.
+Lachesis is a formal model of NVIDIA's PTX in Lean 4. To test that it matches real GPUs, we checked it against more than 2,000 litmus tests: small PTX programs whose expected outcomes come from runs on A100, H200 and B300 GPUs, or from the manual's text. Wherever the checker reaches a verdict, the model allows the outcomes our GPUs showed, except in a few compiler bugs, each recorded by its test, and where the compiler fuses an unmarked float multiply and add, as PTX lets it, which Lachesis reads unfused and flags with a warning. We then used it to prove twenty-two production kernels safe, all but one with edits: that they never race, fault or hang, and, for all but one, what they compute; for most of those that round, also how far that is from exact arithmetic.
 
 Such proofs need precise semantics, yet PTX's manual is prose, and it says little about many orderings that kernels rely on, above all around the asynchronous units of recent GPUs: TMA (Tensor Memory Accelerator) copies, mbarriers, thread-block clusters and Blackwell's tensor-core instructions (`tcgen05`). A kernel that gets one of these orders wrong can pass every test and still fail rarely, so only a proof shows it right, and a model precise enough for proofs has to decide what the text leaves open. Lachesis is such a model: it states the semantics of PTX ISA 9.4 as Lean definitions, in three parts:
 
@@ -56,14 +56,14 @@ Wherever the checker reaches a verdict, the model allows the outcome a GPU showe
 [`litmus/standing.md`](litmus/standing.md) names them first in its list.
 
 - **An unmarked multiply and add that ptxas fuses** (D-UNF): touches no proof here, since every text spells its roundings.
-- **Two lanes of a warp that meet at one aligned line on different passes of a loop** (D-PASS): no proved kernel does it. That is shown in Lean for CUTLASS's and DeepGEMM's matrix products, FlashAttention and the experts on eight GPUs, by lists of lines or by reading for the others.
+- **Two lanes of a warp that meet at one aligned line on different passes of a loop** (D-PASS): no proved kernel does it. That is shown in Lean for CUTLASS's and DeepGEMM's matrix products, FlashAttention and the experts on eight GPUs, by lists of lines or by reading for the others; for `GatedDelta` and `SparseAttention`, whose loops hold many such lines, by a program that follows which branches can part a warp's lanes.
 - **A write passed on through a restricted acquire fence** (D-RACQ): touches no proof here. PTX says that the effect of `fence.acquire.sync_restrict::shared::cluster` "only applies to operations performed on objects in .shared::cluster state space" (S:27052–27054). The model takes this of the operations that the fence acquires; it can also be read of the thread's operations after the fence, and then a thread that waits for a write and only tells another of it passes nothing on. Where a proof here rests on such a fence, what follows it is the waiting thread's own access to shared memory, which both readings order; the threads that pass on what they waited for acquire in full.
 
-### Seventeen production kernels
+### Twenty-two production kernels
 
-The kernels are in [`Lachesis/Kernels/`](Lachesis/Kernels/), a folder each: the text proved (`kernel.ptx`), the patches that made it from the library's source, the proof, and `host.md`, which holds each condition of the theorem against the lines of the library that launches the kernel, and gives the reason for each change. We compiled each text from the library's source with those changes; a library's prebuilt package may hold another compiler version's text, which the proof does not cover, and `host.md` says so where we know it.
+The kernels are in [`Lachesis/Kernels/`](Lachesis/Kernels/), a folder for each edited text, twenty-four in all, since two kernels are proved with two different sets of edits: the text proved (`kernel.ptx`), the patches that made it from the library's source, the proof, and `host.md`, which holds each condition of the theorem against the lines of the library that launches the kernel, and gives the reason for each change. We compiled each text from the library's source with those changes; a library's prebuilt package may hold another compiler version's text, which the proof does not cover, and `host.md` says so where we know it.
 
-**What each claim says.** Each kernel's `claim` is a `KernelClaim` ([`Front/Prog.lean`](Lachesis/Front/Prog.lean)), and those for eight GPUs and for the top-k mask a `LaunchesClaim`, the same of several launches:
+**What each claim says.** Each kernel's `claim` is a `KernelClaim` ([`Front/Prog.lean`](Lachesis/Front/Prog.lean)), and those for eight GPUs, for the top-k mask and for DeepSeek-V3's router a `LaunchesClaim`, the same of several launches:
 
 - The text decodes, and spells the rounding of every float `add`, `sub` and `mul`, so that no compiler may fuse them.
 - Some launch meets the kernel's `Contract`: the conditions on sizes, buffers and inputs that the host must meet, and nothing about what the kernel does.
@@ -75,6 +75,11 @@ Beside it stands what every complete run computes. Where a bound is stated, the 
 **FlashAttention**
 
 - **The causal forward pass** (`Kernels/FA4Causal/`): bf16, as its host compiles it on a B300, for head dimensions 120 and 128, as many key heads as query heads, up to 65,535 heads and as many sequences, up to 2^31 − 256 queries and keys, and fewer than 2^31 tiles in all and to a group of heads. The host picks this text above 128 query rows with the log-sum-exp. Its blocks are persistent: each asks the hardware for tiles of blocks that have not started. `results`: each output and each log-sum-exp ends within a stated error of attention at the host's rounded scale, where the inputs are moderate and the row's largest sum of |Q| |K|, scaled, is at most 2^10 (`Exact.lean`). Every row of Q, K and V must have been written.
+
+**Other attention**
+
+- **FlashMLA's sparse attention** (`Kernels/SparseAttention/`; vLLM's copy, commit b18ed7442d): the prefill step of DeepSeek-V3.2 on a B300 with a bf16 cache. For each token a list of up to 2,048 entries names rows of the cache, 576 numbers each, and up to 64 heads attend over them; any number of tokens, and any lists. `results`: for each half of 32 heads whose queries and fetched cache rows are written and ordinary (finite, at most 2^16 in size, with a base-two scale from 2^-16 to 1), an output is within (9/2^10 + s/2^14) A + m/2^11 of exact attention over the list's valid entries. Here A is the exact average of the values' sizes, m the largest of them, at least 2^-100, and s, at most 1,024, bounds each row's sum of |Q| |K|, scaled. The log-sum-exp is within 1/2^11 + s/2^15. A row named twice counts twice; a list without a valid entry gives zeros. Nothing is said of whether the list names the best rows. Left out: FP8 caches, lists of another width, and the merge across GPUs. The edited kernel gave the shipped one's bytes in 66 comparisons on a B300, in 0.3 to 0.8% more time.
+- **FlashInfer's gated linear attention** (`Kernels/GatedDelta/`; v0.7.6.post1): the prefill of the gated delta rule as vLLM runs it for Qwen3.6-35B-A3B on a B300 with FP32 states: any number of prompts of any lengths in one call, each from its own saved state or from zero. `results`: each prompt's outputs and final state come from one run of the recurrence, rounded as the kernel rounds it (`Spec.lean`). `rebatch`: what a prompt gets also satisfies the recurrence for that prompt in any other batch. It need not be the same bits, since PTX leaves some approximate instructions room, and its distance from the exact recurrence is not stated. Left out: steps that save a state on the way, which vLLM's prefix cache, on by default, asks of longer prompts, and other head counts and types. The edited kernel gave the shipped one's bytes in 40 comparisons on a B300; its median times were 5% less to 5% more on a shared GPU, and up to 9% more on an idle one before the last edit.
 
 **Matrix multiplication**
 
@@ -98,6 +103,16 @@ Beside it stands what every complete run computes. Where a bound is stated, the 
 
 - **FlashInfer's router for Llama 4** (`Kernels/Llama4Routing/`; v0.7.6.post1): the last of three launches, for more than 256 tokens and up to 128 experts, from the experts and counts that the two before it left. `claim_outputs`: every complete run gives each token whose expert is on this GPU a place among that expert's tiles, and leaves the maps that say so. Which of an expert's tokens has which place is left open. We moved an earlier proof of this kernel from nvcc 13.3's text to 13.0's, which is the one here, and then to 13.4's; those are the 38 and the 8 minutes of the README, with the contract and the results unchanged.
 - **The same kernel as FlashInfer changed it by December 23** (`Kernels/Llama4RoutingNext/`): the same of the tokens within a count that each thread reads on the GPU, whatever it is; nothing is written for the rows from the count on.
+- **FlashInfer's router for DeepSeek-V3** (`Kernels/DeepSeekRouter/`; v0.7.6.post1): two launches on one GPU, the second of which may start before the first has ended, as vLLM calls them with bf16 scores and SGLang with FP32 ones, for 1 to 256 tokens and all 256 experts on the GPU. `results`: for finite scores and biases, the biases at most 2^64 in size, the choice is exactly DeepSeek's rule on the scores as the kernel rounds them, the four best of eight groups and the eight best experts in those. Where the biases are at most 16 in size it is also near the rule on the exact scores: with D the most that rounding the bias to bf16 moves it, at most 1/32, and d = D + 1/4000, a group left out is better by at most 4d, and an expert left out of a chosen group by at most 2d (`Margin` in `Spec.lean`). The maps between tokens and places are each other's inverses, and unused places are marked −1. How the weights are computed is stated, not how far they are from exact. Both edits are for our model, and add 0.3 to 1.2% to the second launch as another compiler version builds it.
+
+**Between eight GPUs**
+
+Each of these claims is of eight B300s that work in one another's memory, over any number of calls one after another, and assumes that all blocks of a launch run at once, which no host line ensures. We ran none of these kernels on eight GPUs.
+
+- **FlashInfer's exchange of tokens** (`Kernels/MoeDispatch/`; v0.7.6.post1, one-sided over NVLink): as vLLM calls it for a mixture-of-experts model of DeepSeek-V3's shape, 256 experts and eight a token, where the busiest GPU has more than 256 tokens and none more than 16,384. A call is six launches on each GPU: five of FlashInfer's and, in place of the experts, one of ours (`expert.ptx`) that reads what came and gives back any numbers. `results`: each token's row arrives once, bit for bit, at each GPU that owns one of its experts, where both maps say; unused places are marked −1; each output row is the sum, as the last kernel rounds it, of one answer from each such GPU; and the workspace is ready for the next call. Nothing is said of the experts' numbers, or of the sum's distance from the exact one. Left out: steps of at most 256 tokens on every GPU, which use another protocol, and the change between the two. The edits also take out the kernels' watchdog, so that a wait has no timeout. Their cost is not measured.
+- **FlashInfer's all-reduce with RMSNorm** (`Kernels/AllReduce/`; 0.7.8): two launches on each GPU, as SGLang runs them for DeepSeek-V3's sum after the experts, 75 to 2,048 rows of 7,168 numbers a call, from a moment when no GPU uses that workspace. `results`: every GPU gets the same sum, added in one order; the residual is added and the row divided by its root mean square and multiplied by the norm's weight; each output byte is written once; the workspace is ready for the next call. For finite inputs whose sizes add up to at most 2^50, and a weight no larger than that (`Inputs.Moderate`), both outputs are within a stated bound of the exact ones (`Spec.lean`). Left out: smaller calls, which run other kernels, and the sum after attention. Above 1,688 rows a GPU cannot hold all the blocks that may wait for one another, so there the proof that it never hangs assumes more than a B300 has room for. The edits took up to 3.7% more time with two ranks on two B300s, and 1.4 to 4.3% with eight ranks on two.
+- **SGLang's all-reduce** (`Kernels/AllReduceSgl/`): three launches on each GPU, a copy in, a sum that reads all eight workspaces at once, a copy out. It is for bf16 tensors of any multiple of 32 bytes that fits the workspace; SGLang uses it above 8 MiB and up to 16, which for Llama 3.3 70B are decode steps of 513 to 1,024 running requests. `results`: every GPU gets the same bits, each number a sum of the eight inputs in some order and with some rounding at each step, as PTX lets `multimem.ld_reduce` add; how far that is from the exact sum is not stated. Tensors must begin at multiples of 32 bytes, where the host checks 16. Left out: steps that replay a CUDA graph, default prefills among them. The edits added 9.6 µs (17%) to a call of 513 rows on two B300s.
+- **The same with other edits** (`Kernels/AllReduceSglOneFence/`): one thread of each GPU issues one fence for all blocks, and each launch starts after the one before has ended. The results are the same; a launch that starts early is outside the contract. A version edited by hand added 2.3 µs (4%) to that call; the build from source, which is the one proved, has no quiet measurement.
 
 **Sampling, casting, optimizing**
 
@@ -106,27 +121,38 @@ Beside it stands what every complete run computes. Where a bound is stated, the 
 - **TransformerEngine's FP8 cast** (`Kernels/Cast/`): bf16 to FP8 E4M3 on a B300 with one scale for the tensor (delayed scaling, Megatron-LM's default, or current scaling; TransformerEngine's own default there, MXFP8, is another kernel). The source is as shipped; a compiler flag writes the rounding on 128 products and changes no byte of the machine code. `results`: each number is the cast of its own input, within 6% of it or 0.001/S at a usable scale S, clipped to ±448/S, and the running maximum is exact, from an old one of 0 or more; or nothing is written, where the host's flag skips the cast.
 - **TransformerEngine's FusedAdam** (`Kernels/Adam/`): FP32 gradients, parameters and moments, in its AdamW and L2 modes, one launch of up to 320 chunks. The one edit writes the rounding on 52 operations; the shipped machine code fuses eight more operations than this text's, so the bounds are of this text. `results`: each parameter and its two moments end within a computed bound of Adam's exact update, where the numbers are finite and no step of the computation leaves a stated range. At a first step with rate 10^-3 and gradient 10^-4 the parameter moves by about 10^-3 and the bound is 3.2 · 10^-9 (`step_one_bounds`).
 
-**What we edited, and where the claims lean on our reading of PTX.** The libraries ship their kernels without our edits. In the table, *PTX* counts the edits that PTX's rules ask for, and *model* those that only our stricter model or its parser asks for; *rounding* means that each float operation's rounding is spelled out, so that the compiler may not fuse two into one; *overflow* fixes a 32-bit index, and *stage size* is for speed. `host.md`, beside each kernel, gives the reason for each. Where the model grants what PTX's text does not say, or picks one reading, it has a name in [`Lachesis/SURFACE.md`](Lachesis/SURFACE.md): the last column has those that each proof uses, beside fair progress (D-FAIR), on which every claim that a kernel ends rests.
+**What we edited, and where the claims lean on our reading of PTX.** The libraries ship their kernels without our edits. In the table, *PTX* counts the edits that PTX's rules ask for, and *model* those that only our stricter model or its parser asks for; *rounding* means that each float operation's rounding is spelled out, so that the compiler may not fuse two into one; *overflow* fixes a 32-bit index, and *stage size* and *unrolling* are for speed. `host.md`, beside each kernel, gives the reason for each. Where the model grants what PTX's text does not say, or picks one reading, it has a name in [`Lachesis/SURFACE.md`](Lachesis/SURFACE.md): the last column has those that each proof uses, beside fair progress (D-FAIR), on which every claim that a kernel ends rests. The rules about all programs, such as D-UB and D-NTA, are not repeated in the rows.
 
 | Kernel | Edits | Departures from PTX's text it rests on |
 |---|---|---|
-| `FA4Causal` | PTX 5, model 2, rounding | D15, D-APART, D-BW, D-CLCF, D-CR, D-FP, D-INIT, D-SAME, D-SMR, D-ULP |
-| `Gemm` | PTX 3, model 5, rounding | D15, D-APART, D-C1, D-CLCF, D-CR, D-EXIT, D-FP, D-INIT, D-PLACE, D-RACQ, D-SAME |
+| `FA4Causal` | PTX 5, model 2, rounding | D15, D-APART, D-BW, D-CLCF, D-CR, D-EXIT, D-FP, D-INIT, D-SAME, D-SMR, D-ULP |
+| `Gemm` | PTX 3, model 5, rounding | D15, D-APART, D-C1, D-CLCF, D-CR, D-EXIT, D-FP, D-INIT, D-PLACE, D-SAME |
 | `GemmListener` | PTX 3, model 5, rounding | D15, D-APART, D-C1, D-CLCF, D-CR, D-EXIT, D-FP, D-INIT, D-PLACE, D-SAME |
 | `GemmSgl` | PTX 4, model 5, rounding, stage size | D15, D-APART, D-C1, D-CLCF, D-CR, D-EXIT, D-FP, D-INIT, D-PLACE, D-SAME |
 | `GemmFp4` | PTX 4, model 3, rounding | D15, D-APART, D-C1, D-CR, D-EXIT, D-FP, D-INIT, D-PLACE, D-SAME |
 | `MoeGemm`, `MoeGemmSecond` | PTX 6 | D15, D-APART, D-BW, D-C1, D-CR, D-EXIT, D-FP, D-INIT, D-PLACE |
 | `SparseScores` | PTX 4, model 2 | D15, D-APART, D-BW, D-C1, D-CR, D-EXIT, D-FP, D-INIT |
-| `MegaMoe` | PTX 11, model 6 | D15, D-APART, D-BW, D-C1, D-CR, D-FP, D-INIT, D-PLACE, D-RACQ, D-SAME, D-SMR, D-ULP |
-| `MegaMoeEightGpus` | PTX 14, model 5 | D15, D-APART, D-BW, D-C1, D-CR, D-FP, D-INIT, D-P64, D-PLACE, D-RACQ, D-SAME, D-SMR, D-ULP, D-VA |
+| `MegaMoe` | PTX 11, model 6 | D15, D-APART, D-BW, D-C1, D-CR, D-FP, D-INIT, D-PLACE, D-SAME, D-SMR, D-ULP |
+| `MegaMoeEightGpus` | PTX 14, model 5 | D15, D-APART, D-BW, D-C1, D-CR, D-FP, D-INIT, D-P64, D-PLACE, D-SAME, D-SMR, D-ULP, D-VA |
 | `TopK` | PTX 2, model 7 | D-INIT, D-SAME |
 | `Llama4Routing`, `Llama4RoutingNext` | model 1 | none |
 | `TopkMask` | PTX 1 | none |
 | `Sampler` | overflow 1, model 1, rounding | D-SAME |
 | `Cast` | none | D-INIT |
 | `Adam` | rounding | D-ULP |
+| `SparseAttention` | PTX 8, model 4, rounding | D15, D-CLCF, D-CR, D-EXIT, D-FP, D-INIT, D-NC, D-ULP |
+| `GatedDelta` | PTX 10, model 3, rounding | D15, D-BW, D-CR, D-FP, D-INIT, D-SAME, D-SMR, D-ULP |
+| `DeepSeekRouter` | model 1, rounding | D-ULP |
+| `MoeDispatch` | PTX 4, model 4, rounding | D-BW, D-VA |
+| `AllReduce` | PTX 5, model 2, rounding | D57, D-ULP, D-VA |
+| `AllReduceSgl` | PTX 3 | D-VA |
+| `AllReduceSglOneFence` | PTX 3, unrolling | D-VA |
 
-`Gemm` and the two of Mega MoE use D-RACQ only as far as both readings of the fence go, not for the faulty program above. Another to know is D-SAME: lanes may store one number to one place at once, which by PTX's letter is a race. A claim is also of its launch alone, its inputs in place when it starts, but for the eight GPUs'.
+One to know is D-SAME: lanes may store one number to one place at once, which by PTX's letter is a race. Two readings have no name. `GatedDelta` changes a copy's tensor map after `cp.async.bulk.wait_group.read`, as CUTLASS does; by PTX's letter the map may not change until the whole copy has completed (S:20645–20647). `AllReduceSgl` counts a launch that starts while two others are unfinished as a dependent of both, where PTX speaks only of "a dependent grid" (S:28640–28643). A claim is also of its launch alone, its inputs in place when it starts, but for the claims of several launches.
+
+### A bound for a four-bit cache
+
+[`Lachesis/Proofs/FourBitCache/`](Lachesis/Proofs/FourBitCache/claim.md) proves something about numbers, not about a kernel. The keys and values of an attention cache are rounded to four bits, each with a random offset (dithering), and `independent` bounds the expected distance of attention's output from the unrounded one, for every cache of finite bf16 numbers and every query fixed before the offsets are drawn. It has to store those offsets, some 12 bits a number in all; `sharedMasks` does the same for offsets made from a few shared random masks, which cost almost nothing to store, and `simple` gives a looser bound with fewer terms. The arithmetic after the stored scale is exact, and the offsets are truly random. Nothing is said of a kernel that does this, of a generator of random numbers, or of a model's accuracy; and where attention is sharp the bounds can be too large to be of use. On Qwen3-8B plain rounding gave smaller errors than dithering in 1,168 of 1,536 pairs of a head and a prompt; what dithering adds is the guarantee.
 
 ### Safe programs run
 
@@ -140,10 +166,10 @@ Every proof and litmus verdict above can be rebuilt on one machine, running Linu
 cd Lachesis
 lake exe cache get                    # Mathlib's prebuilt files
 lake build Lachesis Kernels evtchk    # model and front end, every kernel's proof, the checker
-lake build Sources                    # the small programs decided in Lean, and the rest of the proof library
+lake build Sources                    # the small programs decided in Lean, the bound for a four-bit cache, and the rest of the proof library
 ```
 
-On 16 cores of a busy machine the first of the two builds took 66 minutes and the second 9, within 80 GB of memory. If `lake exe cache get` fails with "error adding trust anchors from file", as on Red Hat's systems, its downloader does not find the system's certificates: `export CURL_CA_BUNDLE=/etc/pki/tls/certs/ca-bundle.crt` first. If Lean stops with "failed to create thread", set `LEAN_NUM_THREADS=4` and build again: the modules already built are kept. To build one kernel's proof, name its module: `lake build Kernels.Llama4Routing.Claim` (for `TopK`, `Kernels.TopK.Proof`). [GUIDE.md](GUIDE.md) shows how to prove another, and [docs/moving-from-december.md](docs/moving-from-december.md) how to move a proof built on the version of December 22 to this one.
+On 16 cores of a busy machine the first of the two builds took 67 minutes and the second 8, within 80 GB of memory. If `lake exe cache get` fails with "error adding trust anchors from file", as on Red Hat's systems, its downloader does not find the system's certificates: `export CURL_CA_BUNDLE=/etc/pki/tls/certs/ca-bundle.crt` first. If Lean stops with "failed to create thread", set `LEAN_NUM_THREADS=4` and build again: the modules already built are kept. To build one kernel's proof, name its module: `lake build Kernels.Llama4Routing.Claim` (for `TopK`, `Kernels.TopK.Proof`). [GUIDE.md](GUIDE.md) shows how to prove another, and [docs/moving-from-december.md](docs/moving-from-december.md) how to move a proof built on the version of December 22 to this one.
 
 Once built, `evtchk` checks a test:
 
@@ -175,7 +201,7 @@ The repository is laid out as follows. Each linked folder opens with a short REA
   - [`Lachesis/Model/`](Lachesis/Model/) and [`Lachesis/Front/`](Lachesis/Front/): the model and the front end, the trusted part. `Lachesis/trusted.txt` lists its modules.
   - [`Lachesis/Tools/`](Lachesis/Tools/): the checker and the proved check of the runs it finds.
   - `Lachesis/Kernels/`: the kernels, each text beside its proof, and `Example/`, the guide's.
-  - `Lachesis/Proofs/`: the library they share, `Kit/`, and `Exist/`, by which a safe program has a complete run.
+  - `Lachesis/Proofs/`: the library they share, `Kit/`, and `Exist/`, by which a safe program has a complete run; and `FourBitCache/`, the theorem below the kernels' table.
   - `Lachesis/Tests/`: decided litmus programs.
 - [`litmus/`](litmus/): the litmus tests, one folder per topic; [`litmus/standing.md`](litmus/standing.md) lists each whose expectation the checker contradicts, by cause.
 - [`tools/leanloop.py`](tools/leanloop.py): checks a Lean file again and again while it is being written.
@@ -195,7 +221,7 @@ Each of these is also marked in the Lean. Likewise, the model cites the manual b
 The main limits:
 
 - **ptxas is assumed correct.** The proofs are about PTX, so compiled code that breaks an order PTX's text gives counts as a compiler bug.
-- **Each theorem covers one grid**, but those of the eight GPUs and of the top-k mask: its inputs are in place at launch, and no other grid writes its memory while it runs.
+- **Each theorem covers one grid**, but those of eight GPUs, of the top-k mask and of DeepSeek-V3's router: its inputs are in place at launch, and no other grid writes its memory while it runs.
 - **"Never hangs" assumes fair progress:** a thread waiting on memory eventually reads the latest write, and all CTAs of a launch run at once. The latter matters only where a CTA waits on another, since the GPU starts the rest as earlier ones finish.
 - **Some orders come from our tests alone.** The manual does not grant them, but our GPUs never broke them; an order seen on one machine only is marked provisional.
 - **Tensor-core arithmetic follows [MMA-Sim](https://arxiv.org/abs/2511.10909)**, a model fitted to hardware measurements; for `tcgen05`, to B300 measurements only. Integer `mma.sync` computes PTX's exact sum, clamped or wrapped, as the B300 did in every cell; `tcgen05`'s `.kind::i8`, which PTX gives only on `sm_100a` and `sm_110a`, not the B300, is read the same way unmeasured. FP8 `mma.sync` computes what ptxas 13.3 and 12.9 compile it to for the B300, two f16 MMAs and an add, which the hardware matched in every cell; another ptxas could compile it differently.

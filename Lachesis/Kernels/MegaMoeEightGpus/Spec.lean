@@ -109,7 +109,7 @@ theorem rec_bulk {dw sw : Win} {dst src : Src Nat} {sz : Span Nat} {mb : Option 
 theorem rec_mma {kd : MmaKind} {a : Src Nat} {o : Nat} {a1 : Src Nat} {aT : Option Nat} {b i : Src Nat} {ms : List (Src Nat)} {sc : Option ((Src Nat × Nat) × (Src Nat × Nat))} {en : Src Nat} (hl : line s.pc = (none, .mma kd a o a1 aT b i ms sc en)) (hv : Valid e s r s') :
     ∃ (x : Mma) (ss : List (Lachesis.Side Loc)) (rs : Nat → List (List Loc × AsyncOperand)) (ds : Nat → List Loc) (v : Nat → Nat) (u : Nat → Nat → Val), e.mmaOf s kd a o a1 aT b i ms sc en = some x ∧ e.sides = some ss ∧
       (∀ h < ss.length, e.mmaReads x ss h = some (rs h) ∧ ∃ c, ss[h]? = some c ∧ e.mmaCells x c.tm ss.length h = some (ds h)) ∧
-      r = ⟨[(List.range ss.length).map fun _ => .issue (.mma x.d (x.m, x.n))], (List.range ss.length).map fun h => (rs h).zipIdx.map (fun ((fp, op), j) => ⟨fp, .read .weak (.feed op) (u h j)⟩) ++ if (ds h).isEmpty then [] else [⟨ds h, .write .weak (v h)⟩]⟩ := by
+      r = ⟨[(List.range ss.length).map fun _ => .issue x.issue], (List.range ss.length).map fun h => (rs h).zipIdx.map (fun ((fp, op), j) => ⟨fp, .read .weak (.feed op) (u h j)⟩) ++ if (ds h).isEmpty then [] else [⟨ds h, .write .weak (v h)⟩]⟩ := by
   obtain ⟨told, pick, h⟩ := N.step_of hl hv
   simp only [Instr.step] at h
   replace h := bind_iff.1 h

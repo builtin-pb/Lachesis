@@ -243,17 +243,30 @@ variable (S : Launches)
 
 abbrev Thread := (k : Fin S.launches.length) × (Fin S.launches[k].ℓ.nctas × Fin S.launches[k].ℓ.nthreads)
 
-/-- What is asked of each launch: that it is fit alone; that its threads end by an `exit`; that it names each memory
-through one allocation; and that it has no multimem address (not yet covered). -/
-structure Alone (g : Launched) : Prop where
-  fit : Exist.Basis (g.ℓ.prog g.d)
-  ends : ∀ t, ((g.ℓ.prog g.d).env t).Ends
-  memory : ∀ i j, i < g.ℓ.allocs.length → j < g.ℓ.allocs.length → g.memory i = g.memory j → i = j
-  multi : g.multi = []
+/-- A launch's program with the multimem addresses that its host has made. -/
+def own (g : Launched) : Prog (Fin g.ℓ.nctas × Fin g.ℓ.nthreads) Nat Nat Loc Reg :=
+  { g.ℓ.prog g.d with
+    env := fun t => { g.ℓ.env g.d t.1 t.2 with
+      multi := g.multi.zipIdx.map fun ((b, n), j) al a => if a % al = 0 ∧ b ≤ a ∧ a < b + n then some (.heap (g.ℓ.allocs.length + j) (a - b)) else none } }
 
-/-- No launch has a multimem address: a thread's environment is then its launch's, renamed (`env_own`). -/
-class Plain (S : Launches) : Prop where
-  multi : ∀ k : Fin S.launches.length, S.launches[k].multi = []
+theorem own_plain {g : Launched} (h : g.multi = []) : own g = g.ℓ.prog g.d := by unfold own; rw [h]; rfl
+
+/-- A multimem address names, in each memory, the bytes of a range that lies past the allocations. -/
+theorem own_multi {g : Launched} {t} {f} (hf : f ∈ ((own g).env t).multi) :
+    ∃ j b, g.ℓ.allocs.length ≤ j ∧ ∀ al n l, f al n = some l → l = .heap j (n - b) ∧ b ≤ n := by
+  obtain ⟨⟨⟨b, n⟩, j⟩, -, rfl⟩ := List.mem_map.1 hf
+  refine ⟨_, b, Nat.le_add_right _ j, fun al a l h => ?_⟩
+  dsimp only at h
+  split at h
+  · rename_i c; cases h; exact ⟨rfl, c.2.1⟩
+  · cases h
+
+/-- What is asked of each launch: that it is fit by itself; that its threads end by an `exit`; and that it names each memory
+through one allocation. -/
+structure Alone (g : Launched) : Prop where
+  fit : Exist.Basis (own g)
+  ends : ∀ t, ((own g).env t).Ends
+  memory : ∀ i j, i < g.ℓ.allocs.length → j < g.ℓ.allocs.length → g.memory i = g.memory j → i = j
 
 variable {S} (k : Fin S.launches.length)
 
@@ -277,18 +290,18 @@ theorem byte_inj {k' : Fin S.launches.length} {l l' : Loc} (h : ∀ j b, l ≠ .
     simp only [Prod.mk.injEq, Option.some.injEq] at eq
     exact ⟨Fin.ext eq.1, eq.2⟩
 
-theorem space_byte (l : Loc) : S.prog.flat.space (byte k l) = (S.launches[k].ℓ.prog S.launches[k].d).space l := by
-  cases l <;> simp [byte, HostProgram.byte, host, Prog.flat, prog, KLaunch.prog, Vars.spaceOf]
+theorem space_byte (l : Loc) : S.prog.flat.space (byte k l) = (own S.launches[k]).space l := by
+  cases l <;> simp [byte, HostProgram.byte, host, Prog.flat, prog, own, KLaunch.prog, Vars.spaceOf]
 
 theorem init_word {l : Loc} (h : ∀ j b, l ≠ .heap j b) : S.prog.flat.init (byte k l) =
-    (S.launches[k].ℓ.prog S.launches[k].d).init l := by
+    (own S.launches[k]).init l := by
   rw [byte_word k h]
-  simp [Prog.flat, prog, KLaunch.prog]
+  simp [Prog.flat, prog, own, KLaunch.prog]
 
 /-- A thread as its launch gives it, held at its start where the launch has prerequisites. -/
 def late (g : Launched) (e : Env Reg Loc) : Env Reg Loc := if g.prereqs.isEmpty && g.inFlight.isEmpty then e else startAfter e
 
-theorem pair_of {g : Launched} {u} {p : Pair Loc} (h : ((g.ℓ.prog g.d).env u).pair = some p) : p = pairOf g.ℓ.clusters u.1 := by
+theorem pair_of {g : Launched} {u} {p : Pair Loc} (h : ((own g).env u).pair = some p) : p = pairOf g.ℓ.clusters u.1 := by
   change (if g.d.paired then some (pairOf g.ℓ.clusters u.1.val) else none) = some p at h
   split at h <;> cases h
   rfl
@@ -297,29 +310,30 @@ theorem peer_heap {K : Clusters} {c j b : Nat} : (pairOf K c).peer (.heap j b) =
 
 /-- Its pair, the launch's own. -/
 theorem pair_own (t : Thread S) : Pair.Renames (fun l => (some t.1.val, l))
-    ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2).pair (S.prog.env t).pair := by
+    ((own S.launches[t.1]).env t.2).pair (S.prog.env t).pair := by
   obtain ⟨k, c, i⟩ := t
-  have eq : (S.prog.env ⟨k, c, i⟩).pair = ((S.launches[k].ℓ.prog S.launches[k].d).env (c, i)).pair.map fun p =>
+  have eq : (S.prog.env ⟨k, c, i⟩).pair = ((own S.launches[k]).env (c, i)).pair.map fun p =>
       ⟨fun (o, l) => if o = some k.val then (p.peer l).map fun l => (some k.val, l) else none, (some k.val, p.hand)⟩ := by
     simp only [prog]
     split <;> rfl
   rw [eq]
-  cases ((S.launches[k].ℓ.prog S.launches[k].d).env (c, i)).pair with
+  cases ((own S.launches[k]).env (c, i)).pair with
   | none => trivial
   | some p => exact ⟨rfl, fun l => by simp⟩
 
-variable [Plain S]
-
 theorem env_own (t : Thread S) : S.prog.env t =
-    (late S.launches[t.1] ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2)).map (fun l => (some t.1.val, l)) (S.prog.env t).pair := by
+    (late S.launches[t.1] ((own S.launches[t.1]).env t.2)).map (fun l => (some t.1.val, l)) (S.prog.env t).pair := by
   obtain ⟨k, c, i⟩ := t
-  simp only [prog, late, Plain.multi k, List.zipIdx_nil, List.map_nil]
-  split <;> rfl
+  have eq : ∀ b n j al a, (if a % al = 0 ∧ b ≤ a ∧ a < b + n then some (some k.val, Loc.heap (S.launches[k].ℓ.allocs.length + j) (a - b)) else none) =
+      (if a % al = 0 ∧ b ≤ a ∧ a < b + n then some (Loc.heap (S.launches[k].ℓ.allocs.length + j) (a - b)) else none).map fun l => (some k.val, l) := by
+    intros; split <;> rfl
+  simp only [prog, late, eq]
+  split <;> simp only [startAfter, own, Env.map, List.map_map] <;> rfl
 
 theorem peers_flat : S.prog.PeersFlat := by
   rintro t p hp ⟨o, l⟩
   have ren := pair_own t
-  cases hq : ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2).pair with
+  cases hq : ((own S.launches[t.1]).env t.2).pair with
   | none => rw [hq, hp] at ren; exact ren.elim
   | some q =>
     obtain rfl := pair_of hq
@@ -344,8 +358,8 @@ theorem peers_flat : S.prog.PeersFlat := by
 
 /-- **A thread's bytes are its launch's**, renamed. -/
 theorem flat_env (t : Thread S) : S.prog.flat.env t =
-    (late S.launches[t.1] ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2)).map (byte t.1) (S.prog.flat.env t).pair ∧
-    Pair.Renames (byte t.1) ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2).pair (S.prog.flat.env t).pair := by
+    (late S.launches[t.1] ((own S.launches[t.1]).env t.2)).map (byte t.1) (S.prog.flat.env t).pair ∧
+    Pair.Renames (byte t.1) ((own S.launches[t.1]).env t.2).pair (S.prog.flat.env t).pair := by
   constructor
   · change (S.prog.env t).map _ _ = _
     conv_lhs => rw [env_own t]
@@ -355,11 +369,15 @@ theorem flat_env (t : Thread S) : S.prog.flat.env t =
     have h2 := (peers_flat (S := S)).renames t
     revert h1 h2
     change _ → Pair.Renames _ _ (S.prog.flat.env t).pair → _
-    cases ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2).pair <;> cases (S.prog.env t).pair <;>
+    cases ((own S.launches[t.1]).env t.2).pair <;> cases (S.prog.env t).pair <;>
       cases (S.prog.flat.env t).pair <;> intro h1 h2 <;> first | trivial | exact h1.elim | exact h2.elim | skip
     refine ⟨h2.1.trans (congrArg _ h1.1), fun l => ?_⟩
     rw [byte, h2.2, h1.2, Option.map_map]
     rfl
+
+theorem flat_multi {k : Fin S.launches.length} {u} : (S.prog.flat.env ⟨k, u⟩).multi =
+    ((own S.launches[k]).env u).multi.map fun f al n => (f al n).map (byte k) := by
+  rw [(flat_env ⟨k, u⟩).1]; unfold late; split <;> rfl
 
 /-! ## A held thread's steps -/
 
@@ -459,9 +477,22 @@ theorem mem_acc {f : Loc → Option Nat × Loc} {r : StepOut Loc} {a} (h : Ev.ac
 
 /-- No two bytes of a launch's record are one byte. -/
 theorem fp_nodup (one : Alone S.launches[k]) {u : Fin S.launches[k].ℓ.nctas × Fin S.launches[k].ℓ.nthreads} {s z : TState Reg} {r : StepOut Loc}
-    (h : Valid ((S.launches[k].ℓ.prog S.launches[k].d).env u) s r z) {fp : List Loc}
+    (h : Valid ((own S.launches[k]).env u) s r z) {fp : List Loc}
     (hf : (∃ a, Ev.acc a ∈ r.own.flatten ∧ a.fp = fp) ∨ ∃ a ∈ r.unit.flatten, a.fp = fp) (nd : fp.Nodup) :
     (fp.map (byte k)).Nodup := by
+  rcases Valid.lone h with h | ⟨_, _, _, _, _, _, _, -, h⟩
+  swap
+  · -- a `multimem` access is of one memory
+    obtain ⟨nil, rows⟩ := multimem_rows h
+    obtain ⟨a, ha, rfl⟩ := hf.resolve_right fun ⟨a, ha, _⟩ => by simp [nil] at ha
+    obtain ⟨f, hf, _, row⟩ := rows a ha
+    obtain ⟨j, b, -, names⟩ := own_multi hf
+    have at_ {l} (hl : l ∈ a.fp) : ∃ o, l = .heap j o := let ⟨_, _, he⟩ := mapM_mem row l hl; ⟨_, (names _ _ _ he).1⟩
+    refine List.Nodup.map_on (fun l hl l' hl' eq => ?_) nd
+    obtain ⟨_, rfl⟩ := at_ hl
+    obtain ⟨_, rfl⟩ := at_ hl'
+    rw [byte_alloc, byte_alloc] at eq
+    cases eq; rfl
   let ok (l : Loc) : Prop := ∀ j b, l = .heap j b → j < S.launches[k].ℓ.allocs.length
   have word {l : Loc} (h : ∀ j b, l ≠ .heap j b) : ok l := fun j b e => (h j b e).elim
   obtain ⟨r', rfl⟩ := Rename.within ok (fun w al n l hl j b e => (KLaunch.locate_heap (e ▸ hl)).1)
@@ -510,22 +541,22 @@ theorem cta_eq {t u : Thread S} (h : S.prog.flat.cta t = S.prog.flat.cta u) : t.
   exact Fin.ext (Prod.mk.inj h).1
 
 theorem warp_iff {k : Fin S.launches.length} {u v} :
-    Warp S.prog.flat ⟨k, u⟩ ⟨k, v⟩ ↔ Warp (S.launches[k].ℓ.prog S.launches[k].d) u v := by
-  have tid (w) : (S.prog.flat.env ⟨k, w⟩).tid = ((S.launches[k].ℓ.prog S.launches[k].d).env w).tid := by
+    Warp S.prog.flat ⟨k, u⟩ ⟨k, v⟩ ↔ Warp (own S.launches[k]) u v := by
+  have tid (w) : (S.prog.flat.env ⟨k, w⟩).tid = ((own S.launches[k]).env w).tid := by
     rw [(flat_env ⟨k, w⟩).1]; unfold late; split <;> rfl
   unfold Warp
   rw [tid, tid]
   exact and_congr_left' ⟨fun h => (Prod.mk.inj h).2, fun h => Prod.ext rfl h⟩
 
 theorem uniform_byte {k : Fin S.launches.length} {fp : List Loc}
-    (h : Uniform (S.launches[k].ℓ.prog S.launches[k].d) fp) : Uniform S.prog.flat (fp.map (byte k)) := by
+    (h : Uniform (own S.launches[k]) fp) : Uniform S.prog.flat (fp.map (byte k)) := by
   obtain ⟨n, h⟩ := h
   refine ⟨n, fun l hl => ?_⟩
   obtain ⟨l', hl', rfl⟩ := List.mem_map.mp hl
   exact (congrArg Space.bits (space_byte k l')).trans (h l' hl')
 
 /-- A thread's fields, its launch's renamed. -/
-theorem fields (t : Thread S) : let e := (S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2
+theorem fields (t : Thread S) : let e := (own S.launches[t.1]).env t.2
     let f := S.prog.flat.env t
     (∀ μ n, f.meet μ n = byte t.1 (e.meet μ n)) ∧ (∀ b, f.bar b = byte t.1 (e.bar b)) ∧ (∀ n, f.round n = byte t.1 (e.round n)) ∧
     f.alloc = e.alloc.map (byte t.1) ∧ f.tid = e.tid ∧ f.ctaSize = e.ctaSize ∧ f.cluSize = e.cluSize ∧ f.wgLanes = e.wgLanes ∧
@@ -534,7 +565,7 @@ theorem fields (t : Thread S) : let e := (S.launches[t.1].ℓ.prog S.launches[t.
     (∀ a m c, f.span a m c = (e.span a m c).map (List.map (byte t.1))) ∧ ∀ s, TState.val f s = TState.val e s := by
   dsimp only
   rw [(flat_env t).1]
-  generalize (S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2 = e
+  generalize (own S.launches[t.1]).env t.2 = e
   generalize (S.prog.flat.env t).pair = pr
   have h (g : Launched) : (late g e).locate = e.locate ∧ (late g e).tid = e.tid ∧ (late g e).window = e.window := by
     unfold late; split <;> exact ⟨rfl, rfl, rfl⟩
@@ -548,39 +579,39 @@ theorem fields (t : Thread S) : let e := (S.launches[t.1].ℓ.prog S.launches[t.
   all_goals (unfold late; split <;> rfl)
 
 private theorem pairs_of {k : Fin S.launches.length} {u} {p} (h : (S.prog.flat.env ⟨k, u⟩).pair = some p) :
-    ∃ q, ((S.launches[k].ℓ.prog S.launches[k].d).env u).pair = some q ∧ p.hand = byte k q.hand ∧
+    ∃ q, ((own S.launches[k]).env u).pair = some q ∧ p.hand = byte k q.hand ∧
       ∀ l, p.peer (byte k l) = (q.peer l).map (byte k) := by
   have ren := (flat_env ⟨k, u⟩).2
   rw [h] at ren
   dsimp only at ren
-  cases hq : ((S.launches[k].ℓ.prog S.launches[k].d).env u).pair with
+  cases hq : ((own S.launches[k]).env u).pair with
   | none => rw [hq] at ren; exact ren.elim
   | some q => rw [hq] at ren; exact ⟨q, rfl, ren⟩
 
 private theorem round_of {k : Fin S.launches.length} {l : Loc} (hl : ∀ j b, l ≠ .heap j b) (h : Round S.prog.flat (byte k l)) :
-    Round (S.launches[k].ℓ.prog S.launches[k].d) l := by
+    Round (own S.launches[k]) l := by
   obtain ⟨⟨k', u⟩, n, h⟩ := h
   rw [(fields ⟨k', u⟩).2.2.1 n] at h
   obtain ⟨rfl, rfl⟩ := byte_inj k hl h.symm
   exact ⟨u, n, rfl⟩
 
 private theorem allocator_of {l : Option Nat × Loc} (h : Allocator S.prog.flat l) : ∃ (k : Fin S.launches.length) (l' : Loc), l = byte k l' ∧
-    Allocator (S.launches[k].ℓ.prog S.launches[k].d) l' ∧ ∀ j b, l' ≠ .heap j b := by
+    Allocator (own S.launches[k]) l' ∧ ∀ j b, l' ≠ .heap j b := by
   obtain ⟨⟨k, u⟩, h⟩ := h
   rw [(fields ⟨k, u⟩).2.2.2.1] at h
   obtain ⟨l, hl, rfl⟩ := Option.map_eq_some_iff.mp h
   refine ⟨k, l, rfl, ⟨u, hl⟩, ?_⟩
-  obtain ⟨_, _, rfl⟩ := KLaunch.env_alloc hl
+  obtain ⟨_, _, rfl⟩ := KLaunch.env_alloc (t := u.2) hl
   rintro _ _ ⟨⟩
 
 private theorem late_ren (t : Thread S) :
-    Pair.Renames (byte t.1) (late S.launches[t.1] ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2)).pair (S.prog.flat.env t).pair := by
+    Pair.Renames (byte t.1) (late S.launches[t.1] ((own S.launches[t.1]).env t.2)).pair (S.prog.flat.env t).pair := by
   have h := (flat_env t).2
   unfold late
   split <;> exact h
 
-private theorem step_own {k : Fin S.launches.length} {u} (ends : ((S.launches[k].ℓ.prog S.launches[k].d).env u).Ends) {s z : TState Reg} {r} (h : Valid (S.prog.flat.env ⟨k, u⟩) s r z) :
-    ∃ r', r = r'.map (byte k) ∧ ((∃ z', Valid ((S.launches[k].ℓ.prog S.launches[k].d).env u) s r' z') ∨
+private theorem step_own {k : Fin S.launches.length} {u} (ends : ((own S.launches[k]).env u).Ends) {s z : TState Reg} {r} (h : Valid (S.prog.flat.env ⟨k, u⟩) s r z) :
+    ∃ r', r = r'.map (byte k) ∧ ((∃ z', Valid ((own S.launches[k]).env u) s r' z') ∨
       r'.unit = [] ∧ ∀ a, Ev.acc a ∉ r'.own.flatten) := by
   have ren := late_ren ⟨k, u⟩
   rw [(flat_env ⟨k, u⟩).1] at h
@@ -588,7 +619,7 @@ private theorem step_own {k : Fin S.launches.length} {u} (ends : ((S.launches[k]
   exact ⟨r', rfl, late_step ends h'⟩
 
 private theorem code_same (one : ∀ k : Fin S.launches.length, Alone S.launches[k]) {k : Fin S.launches.length} {u v}
-    (h : Warp (S.launches[k].ℓ.prog S.launches[k].d) u v) :
+    (h : Warp (own S.launches[k]) u v) :
     (S.prog.flat.env ⟨k, u⟩).code = (S.prog.flat.env ⟨k, v⟩).code := by
   have h1 := ((one k).fit.shared u v h).1
   rw [(flat_env ⟨k, u⟩).1, (flat_env ⟨k, v⟩).1]
@@ -603,14 +634,26 @@ private theorem unmapped {k : Fin S.launches.length} {r : StepOut Loc} (h : Name
 
 /-- **The program's bytes are fit**, where each launch is alone. -/
 theorem fit (one : ∀ k : Fin S.launches.length, Alone S.launches[k]) : Exist.Basis S.prog.flat where
-  alone := fun t => by rw [(flat_env t).1]; unfold late; split <;> rfl
+  multi := by
+    rintro ⟨k, u⟩ _ hf al n _ hn
+    rw [flat_multi] at hf
+    obtain ⟨f, mem, rfl⟩ := List.mem_map.1 hf
+    obtain ⟨l, h, rfl⟩ := Option.map_eq_some_iff.1 hn
+    exact (space_byte k l).trans ((one k).fit.multi u f mem al n l h)
+  reduces := by
+    rintro ⟨k, u⟩ no g w m a sem o d h
+    rw [(flat_env ⟨k, u⟩).1] at h
+    rcases late_mem h with h | h | h
+    · exact (one k).fit.reduces u (fun e => no (by rw [flat_multi, e]; rfl)) g w m a sem o d h
+    · cases h
+    · cases h
   launch := by
     rintro ⟨k, u⟩
     obtain ⟨h1, h2, h4⟩ := (one k).fit.launch u
     let emb : (Fin S.launches[k].ℓ.nctas × Fin S.launches[k].ℓ.nthreads) ↪ Thread S :=
       ⟨fun v => ⟨k, v⟩, fun _ _ h => by cases h; rfl⟩
     have ctas : (Finset.univ.filter fun t : Thread S => S.prog.flat.cta t = S.prog.flat.cta ⟨k, u⟩) =
-        (Finset.univ.filter fun v => (S.launches[k].ℓ.prog S.launches[k].d).cta v = (S.launches[k].ℓ.prog S.launches[k].d).cta u).map emb := by
+        (Finset.univ.filter fun v => (own S.launches[k]).cta v = (own S.launches[k]).cta u).map emb := by
       ext ⟨k', v⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
       constructor
@@ -621,11 +664,11 @@ theorem fit (one : ∀ k : Fin S.launches.length, Alone S.launches[k]) : Exist.B
         cases eq
         exact Prod.ext rfl h
     have clus : (Finset.univ.filter fun t : Thread S => S.prog.flat.clu (S.prog.flat.cta t) = S.prog.flat.clu (S.prog.flat.cta ⟨k, u⟩)) =
-        (Finset.univ.filter fun v => (S.launches[k].ℓ.prog S.launches[k].d).clu ((S.launches[k].ℓ.prog S.launches[k].d).cta v) =
-          (S.launches[k].ℓ.prog S.launches[k].d).clu ((S.launches[k].ℓ.prog S.launches[k].d).cta u)).map emb := by
+        (Finset.univ.filter fun v => (own S.launches[k]).clu ((own S.launches[k]).cta v) =
+          (own S.launches[k]).clu ((own S.launches[k]).cta u)).map emb := by
       have clu (k' : Fin S.launches.length) (v) : S.prog.flat.clu (S.prog.flat.cta ⟨k', v⟩) =
-          (k'.val, (S.launches[k'].ℓ.prog S.launches[k'].d).clu ((S.launches[k'].ℓ.prog S.launches[k'].d).cta v)) := by
-        simp [Prog.flat, prog, KLaunch.prog]
+          (k'.val, (own S.launches[k']).clu ((own S.launches[k']).cta v)) := by
+        simp [Prog.flat, prog, own, KLaunch.prog]
       ext ⟨k', v⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, clu]
       constructor
@@ -699,19 +742,19 @@ theorem fit (one : ∀ k : Fin S.launches.length, Alone S.launches[k]) : Exist.B
   counts := by
     rintro ⟨k, u⟩ ⟨k', v⟩ j g b x f h line s z rs us meets rfl pcs hr hr' on_ on' a a' ha ha'
     obtain rfl := cta_eq h.1
-    have own (w) {rs s} (line : (S.prog.flat.env ⟨k, w⟩).code[s.pc]? = some (g, .bar b x f))
+    have mine (w) {rs s} (line : (S.prog.flat.env ⟨k, w⟩).code[s.pc]? = some (g, .bar b x f))
         (h : Run (S.prog.flat.env ⟨k, w⟩) (S.prog.flat.env ⟨k, w⟩).start rs s) :
-        ∃ rs', Run ((S.launches[k].ℓ.prog S.launches[k].d).env w) ((S.launches[k].ℓ.prog S.launches[k].d).env w).start rs' s ∧
-          ((S.launches[k].ℓ.prog S.launches[k].d).env w).code[s.pc]? = some (g, .bar b x f) := by
+        ∃ rs', Run ((own S.launches[k]).env w) ((own S.launches[k]).env w).start rs' s ∧
+          ((own S.launches[k]).env w).code[s.pc]? = some (g, .bar b x f) := by
       have ren := late_ren ⟨k, w⟩
       rw [(flat_env ⟨k, w⟩).1] at line h
       obtain ⟨rs', h, _⟩ := (Rename.run ren).mp h
       exact late_run ((one k).ends w) h line (by simp) (by simp)
-    obtain ⟨rs, hr, line'⟩ := own u line hr
-    obtain ⟨us, hr', _⟩ := own v (by rw [← code_same one (warp_iff.mp h), ← pcs]; exact line) hr'
+    obtain ⟨rs, hr, line'⟩ := mine u line hr
+    obtain ⟨us, hr', _⟩ := mine v (by rw [← code_same one (warp_iff.mp h), ← pcs]; exact line) hr'
     have val (w s) := (fields (S := S) ⟨k, w⟩).2.2.2.2.2.2.2.2.2.2.2.2 s
     rw [val] at ha ha'
-    have eval (w) (s : TState Reg) : g.eval (S.prog.flat.env ⟨k, w⟩) s = g.eval ((S.launches[k].ℓ.prog S.launches[k].d).env w) s := by
+    have eval (w) (s : TState Reg) : g.eval (S.prog.flat.env ⟨k, w⟩) s = g.eval ((own S.launches[k]).env w) s := by
       cases g with
       | none => rfl
       | some p => simp only [Guard.eval, val]
@@ -768,9 +811,9 @@ theorem fit (one : ∀ k : Fin S.launches.length, Alone S.launches[k]) : Exist.B
         cases hb
   polls := by
     rintro ⟨k, u⟩ g i h
-    have line : (g, i) ∈ (late S.launches[k] ((S.launches[k].ℓ.prog S.launches[k].d).env u)).code := by
+    have line : (g, i) ∈ (late S.launches[k] ((own S.launches[k]).env u)).code := by
       rw [(flat_env ⟨k, u⟩).1] at h; exact h
-    have bytes {w n} (h : PollBytes (S.launches[k].ℓ.prog S.launches[k].d).space ((S.launches[k].ℓ.prog S.launches[k].d).env u) w n) :
+    have bytes {w n} (h : PollBytes (own S.launches[k]).space ((own S.launches[k]).env u) w n) :
         PollBytes S.prog.flat.space (S.prog.flat.env ⟨k, u⟩) w n := by
       intro x fp hf l hl
       rw [(fields _).2.2.2.2.2.2.2.2.2.2.1] at hf
@@ -793,7 +836,7 @@ theorem fit (one : ∀ k : Fin S.launches.length, Alone S.launches[k]) : Exist.B
     · cases h
   aligned := by
     rintro ⟨k, u⟩ g sem w n d a xs body p pos h m fp hf ⟨k', v⟩ q ls hs l hl hlf
-    have line : (g, Instr.casSpin sem w n d a xs body p pos) ∈ (late S.launches[k] ((S.launches[k].ℓ.prog S.launches[k].d).env u)).code := by
+    have line : (g, Instr.casSpin sem w n d a xs body p pos) ∈ (late S.launches[k] ((own S.launches[k]).env u)).code := by
       rw [(flat_env ⟨k, u⟩).1] at h; exact h
     rw [Env.mbar, (fields _).2.2.2.2.2.2.2.2.2.2.1] at hs
     rw [(fields _).2.2.2.2.2.2.2.2.2.2.1] at hf
@@ -820,7 +863,7 @@ theorem fit (one : ∀ k : Fin S.launches.length, Alone S.launches[k]) : Exist.B
     exact ⟨⟨v, (init_word k hl).trans h1⟩, fun h => h2 (round_of hl h)⟩
   cells := by
     rintro ⟨k, u⟩ a n g h b m le
-    have line : (g, Instr.alloc a n) ∈ (late S.launches[k] ((S.launches[k].ℓ.prog S.launches[k].d).env u)).code := by
+    have line : (g, Instr.alloc a n) ∈ (late S.launches[k] ((own S.launches[k]).env u)).code := by
       rw [(flat_env ⟨k, u⟩).1] at h; exact h
     rcases late_mem line with h | h | h
     · obtain ⟨cs, hc, peers⟩ := (one k).fit.cells u a n g h b m le
@@ -870,9 +913,9 @@ theorem hosted (one : ∀ k : Fin S.launches.length, Alone S.launches[k])
     rwa [word _ (by rintro _ _ ⟨⟩), word _ (by rintro _ _ ⟨⟩)] at h
   · exact order u.1 _ (List.getElem?_eq_getElem u.1.isLt) _ (prereq h)
   · have hp := prereq h
-    have code : (S.prog.env u).code = (late S.launches[u.1] ((S.launches[u.1].ℓ.prog S.launches[u.1].d).env u.2)).code := by
+    have code : (S.prog.env u).code = (late S.launches[u.1] ((own S.launches[u.1]).env u.2)).code := by
       rw [env_own u]; rfl
-    have entry : (S.prog.env u).entry = (late S.launches[u.1] ((S.launches[u.1].ℓ.prog S.launches[u.1].d).env u.2)).entry := by
+    have entry : (S.prog.env u).entry = (late S.launches[u.1] ((own S.launches[u.1]).env u.2)).entry := by
       rw [env_own u]; rfl
     rw [Exist.Env.firstEvent, code, entry]
     unfold late
@@ -882,7 +925,7 @@ theorem hosted (one : ∀ k : Fin S.launches.length, Alone S.launches[k])
       replace hp : t.1.val ∈ S.launches[u.1].prereqs ∨ t.1.val ∈ S.launches[u.1].inFlight := hp
       rw [he.1, he.2] at hp
       simp at hp
-    · generalize (S.launches[u.1].ℓ.prog S.launches[u.1].d).env u.2 = e
+    · generalize (own S.launches[u.1]).env u.2 = e
       have line : (startAfter e).code[e.code.length]? = some (none, .asyncWait .start) := by simp [startAfter]
       have le : Exist.quietLines (startAfter e).code ≤ e.code.length := by
         by_contra lt
@@ -892,7 +935,7 @@ theorem hosted (one : ∀ k : Fin S.launches.length, Alone S.launches[k])
       exact line
   · rw [env_own t]
     intro rs s h fine ex
-    have ren : Pair.Renames (fun l => (some t.1.val, l)) (late S.launches[t.1] ((S.launches[t.1].ℓ.prog S.launches[t.1].d).env t.2)).pair
+    have ren : Pair.Renames (fun l => (some t.1.val, l)) (late S.launches[t.1] ((own S.launches[t.1]).env t.2)).pair
         (S.prog.env t).pair := by
       have := pair_own t
       unfold late

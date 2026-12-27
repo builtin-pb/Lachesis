@@ -132,7 +132,7 @@ theorem same (U : UseL W c o e) (V : UseL W c o x) (hw : W.H.Writes e) (h : W.H.
   · have h2 : i2 = i0 := by simpa [Exec.issueOf, T.ev] using h2
     subst h2
     have := F.issue.symm.trans T.issue
-    rcases T.kind with ⟨_, _, rfl⟩ | ⟨_, rfl⟩ <;> cases this
+    rcases T.kind with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ <;> cases this
 
 /-- **Whoever uses it does so in the block's life.** -/
 theorem life (TN : Sums W) (TA : ToldAll W) (hx : k.prog.Executes W.X.all W.H) (ok : ¬W.H.Failed) (hd : k.prog.Complete W.X.all) (U : UseL W c o e) : W.H.InLifetime (k.κ.val, c) e := by

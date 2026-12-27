@@ -1,0 +1,7 @@
+name SGLang's copy: a 32-byte load at a pointer that is a multiple of 16 only, as its host allows
+status PTX S:5605-5614
+expect bad [undefined]
+decl .global .align 32 .b8 src[64];
+grid 1
+thread 0 0
+  ld.global.v4.b64 {%rd1, %rd2, %rd3, %rd4}, [src+16];

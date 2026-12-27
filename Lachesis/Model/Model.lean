@@ -588,7 +588,7 @@ one (S:41557; `Env.pair`, `Front.kernelGroup`), so "same N" always holds. The pa
 * an MMA's A and metadata reads (`AsyncOperand.tmem`: an A in Tensor Memory, a block-scaled MMA's scale factors)
   before a later MMA's D write or a copy's write (S:41171, S:41173), with no premise;
 * an MMA's C read (`AsyncOperand.acc`) before a later MMA's D write, and an MMA's D write before a later MMA's D write
-  or C read, with the same accumulator address and shape (S:41177–41181);
+  or C read, with the same accumulator address and shape, including layout (S:41177–41181, S:42865–42891);
 * a copy's write before a later MMA's A and metadata reads (S:41183, "same N and address"; S:41185, "same N" for a
   `.4x256b` copy), the address premise at `Pipe`;
 * `tcgen05.st` before `tcgen05.ld` or `st`, and `ld` before `st` (S:41191–41195), with no premise.
@@ -599,8 +599,8 @@ def pipes : AsyncOp × Option AsyncOperand → AsyncOp × Option AsyncOperand �
   | (.mma .., some .tmem), (.mma .., none) | (.mma .., some .tmem), (.tcCp _, none)
   | (.tcCp _, none), (.mma .., some .tmem)
   | (.tcSt, none), (.tcLd, some .tmem) | (.tcSt, none), (.tcSt, none) | (.tcLd, some .tmem), (.tcSt, none) => true
-  | (.mma d s, some .acc), (.mma d' s', none) | (.mma d s, none), (.mma d' s', some .acc)
-  | (.mma d s, none), (.mma d' s', none) => d == d' && s == s'
+  | (.mma d s w, some .acc), (.mma d' s' w', none) | (.mma d s w, none), (.mma d' s' w', some .acc)
+  | (.mma d s w, none), (.mma d' s' w', none) => d == d' && s == s' && w == w'
   | _, _ => false
 
 /-- PTX's pipelined pairs, within one thread (D-C4): the pair orders the two operations' accesses of their Tensor

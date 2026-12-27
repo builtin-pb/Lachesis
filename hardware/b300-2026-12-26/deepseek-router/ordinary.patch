@@ -1,0 +1,63 @@
+--- a/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh
++++ b/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh
+@@ -23,6 +23,7 @@
+ 
+ #include <cstdint>
+ #include <cstdlib>
++#include <cuda/ptx>
+ #include <cub/cub.cuh>
+ #include <cute/arch/cluster_sm90.hpp>
+ #include <type_traits>
+@@ -140,7 +141,7 @@
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////
+ 
+-static __device__ inline float sigmoid_accurate(float x) { return 0.5f * tanhf(0.5f * x) + 0.5f; }
++static __device__ inline float sigmoid_accurate(float x) { return __fmaf_rn(0.5f, tanhf(0.5f * x), 0.5f); }
+ 
+ ////////////////////////////////////////////////////////////////////////////////////////////////////
+ 
+@@ -190,13 +191,13 @@
+   // Vectorize the bulk stores, including when a caller supplies an offset view.
+   for (; begin < end && reinterpret_cast<uintptr_t>(tokenIdx + begin) % alignof(int4) != 0;
+        ++begin) {
+-    tokenIdx[begin] = -1;
++    cuda::ptx::st(cuda::ptx::space_global, tokenIdx + begin, -1);
+   }
+   for (; end - begin >= 4; begin += 4) {
+-    *reinterpret_cast<int4*>(tokenIdx + begin) = make_int4(-1, -1, -1, -1);
++    asm("st.global.v4.b32 [%0], {-1, -1, -1, -1};" : : "l"(__cvta_generic_to_global(tokenIdx + begin)) : "memory");
+   }
+   for (; begin < end; ++begin) {
+-    tokenIdx[begin] = -1;
++    cuda::ptx::st(cuda::ptx::space_global, tokenIdx + begin, -1);
+   }
+ }
+ 
+@@ -512,7 +513,7 @@
+       for (int32_t cta = clusterBlockRank; cta < numCta[e]; cta += NumBlocks) {
+         const int32_t localExpertIdx =
+             (expert - params.mLocalExpertsStartIdx) >> params.mLocalExpertsStrideLog2;
+-        params.mPtrCtaIdxXyToBatchIdx[ctaOffset[e] + cta] = localExpertIdx;
++        cuda::ptx::st(cuda::ptx::space_global, params.mPtrCtaIdxXyToBatchIdx + (ctaOffset[e] + cta), localExpertIdx);
+         // Write CTA-level MnLimits using ctaTile = cgaTile / clusterSize
+         int32_t mnLimit1;
+         int32_t mnLimit2;
+@@ -523,7 +524,7 @@
+           mnLimit1 = mulTileN<int32_t>(ctaOffset[e] + cta + 1, params.mTileTokensDim);
+           mnLimit2 = mulTileN<int32_t>(ctaOffset[e], params.mTileTokensDim) + count[e];
+         }
+-        params.mPtrCtaIdxXyToMnLimit[ctaOffset[e] + cta] = min(mnLimit1, mnLimit2);
++        cuda::ptx::st(cuda::ptx::space_global, params.mPtrCtaIdxXyToMnLimit + (ctaOffset[e] + cta), min(mnLimit1, mnLimit2));
+         initRoutingTilePadding(params.mPtrPermutedIdxToTokenIdx, min(mnLimit1, mnLimit2), mnLimit1);
+       }
+ 
+@@ -589,7 +590,7 @@
+       params.mPtrPermutedIdxToExpandedIdx[permutedIdx] = expandedIdx;
+     }
+     if (params.mPtrPermutedIdxToTokenIdx != nullptr && isLocalExpert) {
+-      params.mPtrPermutedIdxToTokenIdx[permutedIdx] = tokenIdx;
++      cuda::ptx::st(cuda::ptx::space_global, params.mPtrPermutedIdxToTokenIdx + permutedIdx, tokenIdx);
+     }
+   }
+ 

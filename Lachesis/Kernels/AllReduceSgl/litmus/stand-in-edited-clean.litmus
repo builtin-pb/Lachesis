@@ -1,0 +1,48 @@
+name SGLang two-shot pull, a fast rank's arrival for a slow one's: as edited
+status PTX S:7278-7280, S:28640-28643
+note Launch 0 is a slow rank that still adds from the owner's workspace, and tells only the fast rank. Launches 1 to 3 are the fast rank: it hears that, lets the launches behind start, and arrives at the owner from the launch after next. Launch 4 is the owner, which goes on with that arrival; launch 5 its next copy in.
+expect forbidden
+program clean
+grid 6
+decl .global .u32 w0;
+decl .global .u32 w1;
+decl .global .u32 mc;
+alias mc w0
+alias mc w1
+decl .global .u32 fast;
+decl .global .u32 own;
+decl .global .u32 out;
+launch 0
+thread 0 0
+  multimem.ld_reduce.weak.global.add.u32 %r1, [mc];
+  st.global.u32 [out], %r1;
+  red.release.sys.global.add.u32 [fast], 1;
+launch 1
+thread 1 0
+  P:
+  ld.acquire.sys.global.u32 %r0, [fast];
+  setp.lt.s32 %p0, %r0, 1;
+  @%p0 bra P;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+launch 1 early 1
+thread 2 0
+  griddepcontrol.wait;
+  griddepcontrol.launch_dependents;
+launch 1 early 1 2
+thread 3 0
+  griddepcontrol.wait;
+  red.release.sys.global.add.u32 [own], 1;
+launch 2
+thread 4 0
+  Q:
+  ld.acquire.sys.global.u32 %r0, [own];
+  setp.lt.s32 %p0, %r0, 1;
+  @%p0 bra Q;
+  fence.release.gpu;
+  griddepcontrol.launch_dependents;
+launch 2 early 4
+thread 5 0
+  griddepcontrol.wait;
+  st.global.u32 [w0], 1;
+final out = 1

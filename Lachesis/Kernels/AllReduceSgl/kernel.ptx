@@ -1,0 +1,99 @@
+.version 9.3
+.target sm_103a
+.address_size 64
+.visible .entry _ZN6sglang28all_reduce_2shot_pull_kernelINS_13MultiCastImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj8ELb0EEE13__nv_bfloat16Lj8ELb1EEEvNS_19AllReducePullParamsIXT1_EEE(
+	.param .align 8 .b8 _ZN6sglang28all_reduce_2shot_pull_kernelINS_13MultiCastImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj8ELb0EEE13__nv_bfloat16Lj8ELb1EEEvNS_19AllReducePullParamsIXT1_EEE_param_0[168]
+)
+.maxntid 1024
+.minnctapersm 1
+{
+	.reg .pred 	%p<14>;
+	.reg .b32 	%r<30>;
+	.reg .b64 	%rd<18>;
+	mov.b64 	%rd3, _ZN6sglang28all_reduce_2shot_pull_kernelINS_13MultiCastImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj8ELb0EEE13__nv_bfloat16Lj8ELb1EEEvNS_19AllReducePullParamsIXT1_EEE_param_0;
+	ld.param.b64 	%rd4, [_ZN6sglang28all_reduce_2shot_pull_kernelINS_13MultiCastImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj8ELb0EEE13__nv_bfloat16Lj8ELb1EEEvNS_19AllReducePullParamsIXT1_EEE_param_0+8];
+	mov.b64 	{%r7, %r8}, %rd4;
+	shr.u32 	%r9, %r7, 3;
+	and.b32 	%r10, %r7, 7;
+	setp.lt.u32 	%p1, %r8, %r10;
+	selp.b32 	%r11, 1, 0, %p1;
+	add.s32 	%r1, %r9, %r11;
+	min.u32 	%r12, %r8, %r10;
+	mad.lo.s32 	%r13, %r8, %r9, %r12;
+	ld.param.b64 	%rd5, [_ZN6sglang28all_reduce_2shot_pull_kernelINS_13MultiCastImplINS_6device13AlignedVectorI14__nv_bfloat162Lm4EEELj8ELb0EEE13__nv_bfloat16Lj8ELb1EEEvNS_19AllReducePullParamsIXT1_EEE_param_0+160];
+	mul.wide.u32 	%rd6, %r13, 16;
+	add.s64 	%rd1, %rd5, %rd6;
+	griddepcontrol.wait;
+	mov.b64 	{_, %r2}, %rd4;
+	mov.u32 	%r3, %ctaid.x;
+	mov.u32 	%r4, %tid.x;
+	setp.gt.u32 	%p2, %r4, 7;
+	mul.wide.u32 	%rd7, %r4, 8;
+	add.s64 	%rd2, %rd3, %rd7;
+	@%p2 bra 	$L__BB0_4;
+	ld.param.b64 	%rd8, [%rd2+24];
+	mul.wide.u32 	%rd9, %r3, 128;
+	add.s64 	%rd10, %rd8, %rd9;
+	add.s64 	%rd11, %rd10, 4;
+	mov.b32 	%r14, 1;
+	red.release.sys.global.add.u32 [%rd11], %r14;
+	setp.ne.b32 	%p3, %r4, %r2;
+	@%p3 bra 	$L__BB0_4;
+	mov.b32 	%r16, -8;
+	atom.acquire.sys.global.add.u32 %r15, [%rd11], %r16;
+	add.s32 	%r17, %r15, -8;
+	setp.gt.s32 	%p4, %r17, -1;
+	@%p4 bra 	$L__BB0_4;
+$L__BB0_3:
+	ld.acquire.sys.global.u32 %r18, [%rd11];
+	setp.lt.s32 	%p5, %r18, 0;
+	@%p5 bra 	$L__BB0_3;
+$L__BB0_4:
+	setp.ne.b32 	%p6, %r4, %r2;
+	@%p6 bra 	$L__BB0_6;
+	fence.proxy.alias;
+$L__BB0_6:
+	bar.sync 	0;
+	mov.u32 	%r5, %ntid.x;
+	mad.lo.s32 	%r29, %r3, %r5, %r4;
+	setp.ge.u32 	%p7, %r29, %r1;
+	@%p7 bra 	$L__BB0_9;
+	mov.u32 	%r19, %nctaid.x;
+	mul.lo.s32 	%r6, %r5, %r19;
+$L__BB0_8:
+	mul.wide.u32 	%rd13, %r29, 16;
+	add.s64 	%rd12, %rd1, %rd13;
+	multimem.ld_reduce.weak.global.add.acc::f32.v4.bf16x2 {%r20, %r21, %r22, %r23}, [%rd12];
+	multimem.st.weak.global.v4.f32 [%rd12], {%r20, %r21, %r22, %r23};
+	add.s32 	%r29, %r29, %r6;
+	setp.lt.u32 	%p8, %r29, %r1;
+	@%p8 bra 	$L__BB0_8;
+$L__BB0_9:
+	setp.gt.u32 	%p9, %r4, 7;
+	bar.sync 	0;
+	@%p9 bra 	$L__BB0_13;
+	setp.ne.b32 	%p10, %r4, %r2;
+	ld.param.b64 	%rd14, [%rd2+24];
+	mul.wide.u32 	%rd15, %r3, 128;
+	add.s64 	%rd16, %rd14, %rd15;
+	add.s64 	%rd17, %rd16, 4;
+	mov.b32 	%r24, 1;
+	red.release.sys.global.add.u32 [%rd17], %r24;
+	@%p10 bra 	$L__BB0_13;
+	mov.b32 	%r26, -8;
+	atom.acquire.sys.global.add.u32 %r25, [%rd17], %r26;
+	add.s32 	%r27, %r25, -8;
+	setp.gt.s32 	%p11, %r27, -1;
+	@%p11 bra 	$L__BB0_13;
+$L__BB0_12:
+	ld.acquire.sys.global.u32 %r28, [%rd17];
+	setp.lt.s32 	%p12, %r28, 0;
+	@%p12 bra 	$L__BB0_12;
+$L__BB0_13:
+	setp.ne.b32 	%p13, %r4, %r2;
+	@%p13 bra 	$L__BB0_15;
+	fence.release.gpu;
+	griddepcontrol.launch_dependents;
+$L__BB0_15:
+	ret;
+}

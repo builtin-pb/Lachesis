@@ -1,0 +1,56 @@
+--- a/python/sglang/kernels/jit/csrc/distributed/custom_all_reduce.cuh
++++ b/python/sglang/kernels/jit/csrc/distributed/custom_all_reduce.cuh
+@@ -370,7 +370,8 @@
+   const auto impl = Impl{params, vec_offset};
+   PDLWaitPrimary<kUsePDL>();
+   const auto barrier = distributed::Barrier<kWorldSize>{params.ws.semaphores.data(), params.rank};
+-  barrier.arrive_relaxed();
++  barrier.arrive_rel_acq();
++  if (threadIdx.x == params.rank) ptx::fence_proxy_alias();
+   __syncthreads();
+ 
+   const auto num_threads = blockDim.x * gridDim.x;
+@@ -381,7 +382,6 @@
+     impl.store_multi(vec, vid);
+   }
+ 
+-  PDLTriggerSecondary<kUsePDL>();
+ #ifdef USE_ROCM
+   // s_barrier does not drain a wave's outstanding stores and the signalling
+   // thread's release covers only its own wave, so each wave publishes its own.
+@@ -389,10 +389,15 @@
+ #endif
+   __syncthreads();
+   barrier.arrive_rel_acq();
++  // the thread that heard from every rank hands the workspace on to the launches behind this one
++  if (threadIdx.x == params.rank) {
++    ptx::fence_release_gpu();
++    PDLTriggerSecondary<kUsePDL>();
++  }
+ }
+ 
+ template <uint32_t N>
+-__global__ void memcpy_kernel(void* __restrict__ dst, const void* __restrict__ src, uint32_t num_vecs) {
++__global__ void memcpy_kernel(void* __restrict__ dst, const void* src, uint32_t num_vecs) {
+   static_assert(N % 4 == 0, "at least 4-bytes aligned for uint32_t load/store");
+   using vec_t = device::AlignedVector<uint32_t, N / 4>;
+   const auto tid = blockIdx.x * blockDim.x + threadIdx.x;
+--- a/python/sglang/kernels/jit/include/sgl_kernel/distributed/ptx.cuh
++++ b/python/sglang/kernels/jit/include/sgl_kernel/distributed/ptx.cuh
+@@ -228,6 +228,16 @@
+   asm volatile("fence.release.sys;" ::: "memory");
+ }
+ 
++/// Hands what this thread has heard to the launches that its `launch_dependents` lets start.
++SGL_DEVICE void fence_release_gpu() {
++  asm volatile("fence.release.gpu;" ::: "memory");
++}
++
++/// Between accesses to one memory at two addresses: a rank's own mapping and a peer's or the multicast one.
++SGL_DEVICE void fence_proxy_alias() {
++  asm volatile("fence.proxy.alias;" ::: "memory");
++}
++
+ /// Owner-side take of a peer-written flag, returning the old value.
+ SGL_DEVICE uint32_t atomic_add_relaxed_sys(uint32_t* ptr, uint32_t val) {
+   uint32_t old;

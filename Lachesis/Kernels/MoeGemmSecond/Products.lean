@@ -45,7 +45,7 @@ theorem mma_step {kd : MmaKind} {o0 : Nat} {dd aa bb ii en : Src Reg} {sc : Opti
     (hx : env.mmaOf s kd dd o0 aa none bb ii [] sc en = some x) (hs : env.sides = some [s0, s1]) (hok : x.ok 2 = true) (hf : (x.arith env.arch).isSome)
     (hR0 : env.mmaReads x [s0, s1] 0 = some R0) (hR1 : env.mmaReads x [s0, s1] 1 = some R1) (hD0 : env.mmaCells x s0.tm 2 0 = some D0) (hD1 : env.mmaCells x s1.tm 2 1 = some D1) (hn0 : D0 ≠ []) (hn1 : D1 ≠ []) :
     ∀ told pick, ∃ f vs0 ws0 vs1 ws1, x.arith env.arch = some f ∧ vs0.length = R0.length ∧ vs1.length = R1.length ∧ (ws0.length = (x.outs f vs0 2 0).length ∧ ∀ p ∈ (x.outs f vs0 2 0).zip ws0, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2)) ∧ (ws1.length = (x.outs f vs1 2 1).length ∧ ∀ p ∈ (x.outs f vs1 2 1).zip ws1, p.2 < 2 ^ 32 ∧ p.1.all (· == p.2)) ∧
-      Instr.step env s told pick (.mma kd dd o0 aa none bb ii [] sc en) = some (⟨[[.issue (.mma x.d (x.m, x.n)), .issue (.mma x.d (x.m, x.n))]], [(R0.zip vs0).map (fun ((fp, op), v) => (⟨fp, .read .weak (.feed op) v⟩ : Access Loc Nat .unit)) ++ [⟨D0, .write .weak (ws0.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩],
+      Instr.step env s told pick (.mma kd dd o0 aa none bb ii [] sc en) = some (⟨[[.issue x.issue, .issue x.issue]], [(R0.zip vs0).map (fun ((fp, op), v) => (⟨fp, .read .weak (.feed op) v⟩ : Access Loc Nat .unit)) ++ [⟨D0, .write .weak (ws0.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩],
           (R1.zip vs1).map (fun ((fp, op), v) => (⟨fp, .read .weak (.feed op) v⟩ : Access Loc Nat .unit)) ++ [⟨D1, .write .weak (ws1.foldr (fun w acc => w + 2 ^ 32 * acc) 0)⟩]]⟩, s.adv) := by
   intro told pick
   obtain ⟨f, hf⟩ := Option.isSome_iff_exists.1 hf

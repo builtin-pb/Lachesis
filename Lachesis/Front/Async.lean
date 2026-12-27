@@ -140,10 +140,21 @@ one (S:44219–44220). `.kind::mxf4nvf4` with a block of 32 is `.kind::mxf4`: th
 and UE8M0 scales, its only scale type at that block before `sm_107f` (S:43405–43406; `MmaKind.scale`); the B300 issued
 both as one instruction word and computed them alike (T1621). A collector usage `::discard` is PTX's default
 (S:44262–44263). A negated `enable-input-d` is its value's complement, taken into a fresh predicate (`predInto`; ptxas
-13.3 takes it). -/
+13.3 takes it).
+
+`.ws` (S:44725–44731) only for group 1, `.kind::f16`, implicit B0 discard (S:44818–44823). No lane mask.
+After the predicate only an absent or literal zero column-mask descriptor: bit 39 clear leaves all B columns
+(S:44786–44790, S:40609–40617, S:40695–40698). PTX names a register. The literal is the spelling assembled
+and run on B300 in `hardware/b300-2026-12-26/weight-stationary` (both probes). -/
 def tcMma : Form := do
+  let ws ← flag "ws"
   let g ← group
-  let k ← need "kind" [("kind::f16", MmaKind.f16), ("kind::tf32", .tf32), ("kind::f8f6f4", .f8f6f4), ("kind::i8", .i8),
+  let unsupported := "tcgen05.mma.ws outside group 1 kind::f16 with no mask or literal zero (S:44725-44746)"
+  let half := "kind::f16"
+  let k ← if ws then do
+    if g || !(← flag half) then refuse unsupported
+    pure MmaKind.wsF16
+  else need "kind" [(half, MmaKind.f16), ("kind::tf32", .tf32), ("kind::f8f6f4", .f8f6f4), ("kind::i8", .i8),
     ("kind::mxf8f6f4", .mxf8f6f4), ("kind::mxf4", .mxf4), ("kind::mxf4nvf4", .mxf4nvf4)]
   if (← flag "block_scale") != k.block.isSome then
     refuse "ill-formed: .block_scale goes with .kind::mxf8f6f4, .kind::mxf4 and .kind::mxf4nvf4 (S:43959-43969)"
@@ -157,8 +168,10 @@ def tcMma : Form := do
       if some b == k.block then pure k
       else if k == .mxf4nvf4 && b == 32 then pure .mxf4
       else refuse s!"ill-formed: a block of {b} under this kind (Table 68, S:43229-43332)"
-  ignore ["collector::a::discard"]
-  ignore ["collector::b::discard"]
+  if !ws then
+    ignore ["collector::a::discard"]
+    ignore ["collector::b::discard"]
+  refuseQ (·.startsWith "collector::") "tcgen05.mma collector usage (S:44262-44263, S:44792-44823)"
   let (d, dk) ← tmem
   let (a, aT) ← match ← next with
     | o@(.mem _) => do let (t, k) ← tmemOf o; pure (t, some k)
@@ -167,10 +180,14 @@ def tcMma : Form := do
   let i ← src (.b 32)
   let (ms, sc, en) ← if k.block.isSome then do pure ([], some (← tmem, ← tmem), ← next) else match ← next with
     | .vec zs => do
+      if ws then refuse unsupported
       if zs.length != (if g then 8 else 4) then refuse "ill-formed: disable-output-lane has 4 elements, 8 with .cta_group::2 (S:44181-44190)"
       pure (← zs.mapM (srcOf (.b 32)), none, ← next)
     | o => do pure ([], none, o)
   let (en, neg) ← predSrcOf en
+  if ws then
+    if let some mask ← next? then
+      if rawLit? mask != some 0 then refuse unsupported
   if !neg then return .ins [.mma k d dk a aT b i ms sc en]
   let t ← freshReg
   pure (.ins [predInto t en true, .mma k d dk a aT b i ms sc (.reg t)])

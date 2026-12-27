@@ -54,7 +54,7 @@ set_option maxHeartbeats 2500000 in
 theorem step_unit {i : Instr R} {told : Told} {pick : Pick} (h : Instr.step env s told pick i = some (r, t)) {bs} (hb : bs ∈ r.unit) :
     (∀ fp src, (⟨fp, .copy src⟩ : Access L Nat .unit) ∈ bs →
       ∃ fp' o v, bs[src]? = some ⟨fp', .read .weak (.feed o) v⟩) ∧
-    (∀ d shape, Ev.issue (.mma d shape) ∈ r.own[0]?.getD [] → ∀ a ∈ bs, tier a ≤ 2) ∧
+    (∀ d shape ws, Ev.issue (.mma d shape ws) ∈ r.own[0]?.getD [] → ∀ a ∈ bs, tier a ≤ 2) ∧
     (∀ fp a u o v, ⟨fp, .rmw a u o v⟩ ∈ bs → ∀ l ∈ fp, ∃ w n, env.locate w 1 n = some l) ∧
     ∀ x ∈ bs, ∀ b, x.op.operand? = some (.map b) → ∃ dw sw dst src sz mb cm g, i = .cpBulk dw sw dst src sz mb cm g ∧
       (∀ k, sz ≠ .bytes k) ∧ s.val env (if sw = .sp .global then src else dst) = some b ∧ env.tmap b = none := by
@@ -75,7 +75,7 @@ theorem step_unit {i : Instr R} {told : Told} {pick : Pick} (h : Instr.step env 
     obtain ⟨_,_,hh⟩ := mapM_mem (by assumption) bs hb
     simp only [Option.bind_eq_some_iff,Option.some.injEq] at hh
     obtain ⟨rs, hr, _, _, ds, _, rfl⟩ := hh
-    refine ⟨fun _ _ hx => ?_, fun _ _ _ x hx => ?_, fun _ _ _ _ _ hx => ?_, fun x hx b e => ?_⟩ <;> rcases List.mem_append.1 hx with hx | hx
+    refine ⟨fun _ _ hx => ?_, fun _ _ _ _ x hx => ?_, fun _ _ _ _ _ hx => ?_, fun x hx b e => ?_⟩ <;> rcases List.mem_append.1 hx with hx | hx
     all_goals first
       | (obtain ⟨⟨⟨_, o⟩, _⟩, hp, e'⟩ := List.mem_map.1 hx
          first
@@ -170,7 +170,7 @@ theorem step_unit {i : Instr R} {told : Told} {pick : Pick} (h : Instr.step env 
 theorem unit_facts (h : Valid env s r t) {bs} (hb : bs ∈ r.unit) :
     (∀ fp src, (⟨fp, .copy src⟩ : Access L Nat .unit) ∈ bs →
       ∃ fp' o v, bs[src]? = some ⟨fp', .read .weak (.feed o) v⟩) ∧
-    (∀ d shape, Ev.issue (.mma d shape) ∈ r.own[0]?.getD [] → ∀ a ∈ bs, tier a ≤ 2) ∧
+    (∀ d shape ws, Ev.issue (.mma d shape ws) ∈ r.own[0]?.getD [] → ∀ a ∈ bs, tier a ≤ 2) ∧
     (∀ fp a u o v, ⟨fp, .rmw a u o v⟩ ∈ bs → ∀ l ∈ fp, ∃ w n, env.locate w 1 n = some l) ∧
     ∀ x ∈ bs, ∀ b, x.op.operand? = some (.map b) →
       ∃ c dw sw dst src sz mb cm g, env.code[s.pc]? = some (c, .cpBulk dw sw dst src sz mb cm g) ∧

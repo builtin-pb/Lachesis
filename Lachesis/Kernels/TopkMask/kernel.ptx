@@ -920,7 +920,7 @@ $L__BB60_147:
 	selp.u32 	%r360, 1, 0, %p152;
 	st.shared.u32 	[_ZZN10flashinfer8sampling27RadixGroupResetStateLastCTAILj1024EEEvPNS0_13RadixRowStateEPNS0_32RadixDeterministicCollectScratchEijjE13s_is_last_cta], %r360;
 	// begin inline asm
-	fence.acquire.gpu;
+	fence.acq_rel.gpu;
 
 	// end inline asm
 $L__BB60_149:

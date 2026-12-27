@@ -62,7 +62,7 @@ def codes (x : Mma) (w : Nat) : List Nat := (List.range (x.kind.k / x.kind.block
 /-- The result at the `i`th element that the `h`-th of `k` CTAs writes, row `row`'s column `col`. -/
 theorem outs_scaled {vs : List Val} {i k h u w : Nat} {sf : Scales} {SA SB : Val} (even : ∀ e, x.kind.width e = x.kind.bits) (hsc : x.scales = some sf) (h0 : sf.idA = 0 ∧ sf.idB = 0)
     (hcell : (x.cells k h)[i]? = some (row, col)) (hA : vs[0]? = some A) (hB : vs[1+col/(x.n/k)]? = some B)
-    (ha : ∀ q < x.kind.k, A.part (x.kind.bits) (x.kind.k*row+q) = some (a q))
+    (ha : ∀ q < x.kind.k, A.part (x.kind.bits) (x.kind.k*x.aRow row col k+q) = some (a q))
     (hb : ∀ q < x.kind.k, B.part (x.kind.bits) (x.kind.k*(col%(x.n/k))+q) = some (b q))
     (hC : (if x.accumulate then (vs[1+k]?).bind (·.part 32 i) else some 0) = some c)
     (hS : vs[1+k+x.accumulate.toNat]? = some SA) (hT : vs[1+k+x.accumulate.toNat+1]? = some SB)

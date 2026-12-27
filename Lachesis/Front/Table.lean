@@ -132,11 +132,10 @@ def call : Form := do
   if let some o ← next? then params o
   pure (.ins is)
 
-/-- A `tcgen05` instruction (S:41435–45160) without the subfeatures the model does not take: refused by name. A collector
-usage other than PTX's default, `::discard` (S:44262–44263, read at `tcMma`), is one. -/
+/-- A `tcgen05` instruction (S:41435–45160) without the subfeatures the model does not take: refused by name.
+`.ws` and collector usage belong to `tcMma` (S:44262–44263, S:44725–44731). -/
 def tc (f : Form) : Form := do
-  refuseQ (fun q => ["ws", "sp", "exclusive", "b8x16", "spcompress"].contains q ||
-      q.startsWith "collector::" && !(["collector::a::discard", "collector::b::discard"].contains q) ||
+  refuseQ (fun q => ["sp", "exclusive", "b8x16", "spcompress"].contains q ||
       q.startsWith "sync_restrict::")
     "tcgen05 unmodeled subfeature (S:41435)"
   f

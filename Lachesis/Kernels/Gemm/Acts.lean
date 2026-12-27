@@ -267,7 +267,7 @@ theorem StoreUnit.bytes {c o x y z : Nat} {U : List (Access Loc Nat .unit)} (h :
 
 /-- What a line does behind a wrong base of Tensor Memory: nothing to the memory that threads share, and to no barrier. -/
 def Loose (c w m : Nat) (r : Rec) : Prop :=
-  (∀ st ∈ r.own, ∀ y ∈ st, (∃ a, y = .acc a ∧ ∀ l ∈ a.fp, l = .meet c w full m ∨ (∃ p q, l = .cell c p q) ∨ l = pool k c) ∨ (∃ o i, y = .meet (.meet c w full m) o i) ∨ y = .fail ∨ y = .issue .tcLd ∨ (∃ x s, y = .issue (.mma x s))) ∧
+  (∀ st ∈ r.own, ∀ y ∈ st, (∃ a, y = .acc a ∧ ∀ l ∈ a.fp, l = .meet c w full m ∨ (∃ p q, l = .cell c p q) ∨ l = pool k c) ∨ (∃ o i, y = .meet (.meet c w full m) o i) ∨ y = .fail ∨ y = .issue .tcLd ∨ (∃ x s ws, y = .issue (.mma x s ws))) ∧
   ∀ u ∈ r.unit, ∀ a ∈ u, a.op.writes = true → ∀ l ∈ a.fp, ∃ c' p q, l = .cell c' p q
 
 /-- `r` is a record of entry `a` at line `p` by lane `l` of warp `w` in block `c`, the thread having made `m` meetings and been told `q`; it has then made `m'` and been told `q'`. -/
